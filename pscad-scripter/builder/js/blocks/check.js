@@ -23,7 +23,7 @@ const CAT = 'check';
 // ---------------------------------------------------------------------------------------------
 // Shared pieces
 
-const seriesIn = (label = 'Time series', tip = 'The curve to check, for example a bus frequency recorded by Run RMS simulation.') =>
+const seriesIn = (label = 'Time series', tip = 'The curve to check, for example a bus frequency taken with Read a channel.') =>
   ({ id: 'series', label, type: 'series', required: true, tip });
 
 const EVENT_TIP = 'When the event happens. Empty: the first event the workflow added to the run (wire the event block\'s Time to be sure).';
@@ -77,11 +77,11 @@ defineBlock({
 defineBlock({
   type: 'sig.nadir', cat: CAT, kind: 'pure',
   title: 'Frequency nadir',
-  desc: 'The lowest frequency after an event, and whether it turned around (settles) or collapsed, with the UFLS flag. Use it after a trip in an RMS run.',
+  desc: 'The lowest frequency after an event, and whether it turned around (settles) or collapsed, with the UFLS flag. Use it after a trip in an EMT run.',
   keywords: ['nadir', 'lowest frequency', 'minimum frequency', 'frequency dip', 'settles', 'turned around', 'collapse', 'UFLS', 'under-frequency',
     'load shedding', 'headroom', 'frequency', 'm:fehz', 'recovery', 'trip'],
   inputs: [
-    seriesIn('Frequency', 'A bus frequency in Hz or p.u., for example Bus 16 m:fehz recorded by Run RMS simulation.'),
+    seriesIn('Frequency', 'A bus frequency in Hz or p.u., for example a frequency meter\'s channel taken with Read a channel.'),
     tEventIn(),
     nominalIn,
     { id: 'extendTo', label: 'Run extended to', type: 'num', unit: 's', fallback: 'extendTo',

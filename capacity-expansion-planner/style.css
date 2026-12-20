@@ -144,12 +144,10 @@ body.is-stale .cx-result,body.is-stale #verdict{opacity:.45;}
 .metric{padding:14px 16px;min-height:96px;}
 .metric .label{display:flex;align-items:center;gap:5px;}
 .metric .value{font-size:1.3rem;}
-.metric .value.warn{color:var(--warning-text);}
-.metric .value.neg{color:var(--negative-em);}
 .metric .sub{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.35;}
 .chart-card{padding:18px 20px;margin-bottom:18px;}
 .chart-card[hidden]{display:none;}
-.chart-card>.sub,.chart-panel>.sub{color:var(--muted);font-size:.8rem;margin:5px 0 0;line-height:1.4;min-height:1.1em;}
+.chart-card>.sub{color:var(--muted);font-size:.8rem;margin:5px 0 0;line-height:1.4;min-height:1.1em;}
 /* Two charts in one card: the second under a rule, its title a step below
    the card's. Each panel is its own chart to Share (SharedShare finds the
    nearest .chart-panel). */
@@ -198,7 +196,7 @@ td.neg{color:var(--negative-em);font-weight:700;}
 .page-footer{max-width:1500px;margin:0 auto;padding:0 24px 24px;}
 
 /* ── Embed: the chart alone ── */
-html.abt-embed .chart-card>.sub,html.abt-embed .chart-panel>.sub{margin-top:0;}
+html.abt-embed .chart-card>.sub{margin-top:0;}
 /* A panel framed alone sits in the card's own padding, as a whole card would. */
 html.abt-embed .chart-panel.abt-embed-card{padding:18px 20px;}
 
@@ -226,4 +224,4 @@ html.abt-embed .chart-panel.abt-embed-card{padding:18px 20px;}
 
 /* A firm Style template draws a light figure (firm-styles.js): its diagram and
    charts keep a white panel, day or night. */
-html[data-firm] .sld-stage,html[data-firm] .canvas-wrap{background:#FFFFFF;}
+html[data-firm] .canvas-wrap{background:#FFFFFF;}

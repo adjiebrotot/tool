@@ -181,6 +181,14 @@
 .ft-dl a:hover { border-color: var(--accent); }
 .ft-dl svg { width: 18px; height: 18px; }
 
+/* Phones: the hero's button downloads the workbook, so the way into the tool stays in the top bar,
+   on a line of its own under Other Tools and the theme button. */
+@media (max-width: 600px) {
+  .gd-top { flex-wrap: wrap; }
+  .gd-top-r { display: contents; }
+  .gd .gd-open-top { display: inline-flex; order: 3; flex: 1 0 100%; }
+}
+
 @media (max-width: 700px) {
   .ft-hub { grid-template-columns: 1fr; }
   .ft-arrows { flex-direction: row; justify-content: center; }
@@ -190,7 +198,7 @@
 }
 
 /* A worked sum's result: the answer, not a warning (learn.css draws it red for the critical path). */
-.ft-col .lx-calc b, .ft-calc b { color: var(--accent-strong, var(--accent)); }
+.ft-col .lx-calc b { color: var(--accent-strong, var(--accent)); }
 
 /* ── Excel or In-tool: one switch a section, all in step (the script in index.html) ── */
 .ft-medium { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 14px; }

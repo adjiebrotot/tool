@@ -282,21 +282,29 @@ function detectDelimiter(text) {
   return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
 }
 
-function splitCSVLine(line, delim) {
-  const result=[]; let cur=''; let inQ=false;
-  for (let i=0;i<line.length;i++) {
-    const c=line[i];
-    if (c==='"') { if(inQ&&line[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
-    else if (c===delim&&!inQ) { result.push(cur.trim()); cur=''; }
-    else cur+=c;
+// One pass over the whole text, so a quoted field may hold a line break
+// (or the delimiter) without splitting its row.
+function splitCSVText(text, delim) {
+  const rows=[]; let row=[], cur='', inQ=false, blank=true;
+  const endField = () => { row.push(cur.trim()); cur=''; };
+  const endRow = () => { endField(); if (!blank) rows.push(row); row=[]; blank=true; };
+  for (let i=0;i<text.length;i++) {
+    const c=text[i];
+    if (c==='"') { blank=false; if(inQ&&text[i+1]==='"'){cur+='"';i++;} else inQ=!inQ; }
+    else if (!inQ && c===delim) { blank=false; endField(); }
+    else if (!inQ && (c==='\n' || c==='\r')) { if (c==='\r' && text[i+1]==='\n') i++; endRow(); }
+    else { if (c.trim()) blank=false; cur+=c; }
   }
-  result.push(cur.trim()); return result;
+  if (cur || row.length) endRow();
+  return rows;
 }
 
 function parseCSV(text, tsv=false) {
   const delim = tsv ? '\t' : detectDelimiter(text);
-  const lines  = text.split(/\r?\n/).filter(l=>l.trim());
-  S.raw = lines.map(l => splitCSVLine(l, delim));
+  // A semicolon file is the European export, where the comma is the decimal
+  // point: 1,5 is one and a half, not fifteen.
+  S.decimalComma = delim === ';';
+  S.raw = splitCSVText(text, delim);
   parseWithHeader();
 }
 
@@ -304,6 +312,7 @@ function parseExcel(buffer) {
   const wb = XLSX.read(buffer, {type:'array'});
   const ws  = wb.Sheets[wb.SheetNames[0]];
   S.raw = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+  S.decimalComma = false;
   parseWithHeader();
 }
 
@@ -356,6 +365,8 @@ function buildAxesUI() {
       const sel = document.getElementById('axisY');
       if (sel && sel.options[1]) sel.options[1].selected = true;
       sel.addEventListener('change', buildSeriesColourPickers);
+      document.getElementById('axisX').addEventListener('change', () => { syncYToX(true); buildSeriesColourPickers(); });
+      syncYToX(false);
     }, 0);
 
   } else if (S.dim === 3) {
@@ -398,6 +409,18 @@ function buildAxesUI() {
   }
 
   refreshStyleTab();
+}
+
+// The 2D X column is not offered again as a Y series. After the reader moves
+// X, a Y selection on the new X column is dropped; a restored chart keeps its
+// own selection as saved.
+function syncYToX(deselect) {
+  const x = document.getElementById('axisX'), y = document.getElementById('axisY');
+  if (!x || !y || !y.multiple) return;
+  Array.from(y.options).forEach(o => {
+    o.disabled = o.value === x.value;
+    if (o.disabled && deselect) o.selected = false;
+  });
 }
 
 // ─── STYLE TAB ────────────────────────────────────────────────────────────────
@@ -471,10 +494,23 @@ function getAxisSelections() {
   return out;
 }
 
+// A cell as a number. Commas are thousands separators, except in a decimal-
+// comma file, where the comma is the point and a dot groups thousands.
+function cellNumber(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v == null ? '' : v).trim();
+  if (S.decimalComma && t.includes(',')) t = t.replace(/\./g,'').replace(',', '.');
+  else if (!S.decimalComma) t = t.replace(/,/g,'');
+  const n = parseFloat(t);
+  return isNaN(n) ? null : n;
+}
+
 function getColumnValues(col, rows, numeric=true) {
   return rows.map(r => {
     const v = r[col];
-    if (numeric) { const n=parseFloat(String(v).replace(/,/g,'')); return isNaN(n)?null:n; }
+    if (numeric) return cellNumber(v);
+    // An X value written with a decimal comma is still a number on the axis.
+    if (S.decimalComma && /^-?[\d.]*\d,\d+$/.test(String(v == null ? '' : v).trim())) return cellNumber(v);
     return v;
   });
 }
@@ -591,7 +627,9 @@ function renderChart() {
         hovertemplate:`<b>${S.headers[ci]}</b><br>${xName}: %{x}<br>Value: %{y}<extra></extra>`,
       };
     });
-    const lg = st.legend;
+    // A key on the right takes a third of a phone-width chart and ends up
+    // over the lines: there it goes above the plot instead.
+    const lg = st.legend === 'right' && document.getElementById('plotDiv').clientWidth < 600 ? 'top' : st.legend;
     const legend = Object.assign({bgcolor:'rgba(0,0,0,0)', bordercolor:gridColor, borderwidth: st.legendBox ? 1 : 0, font:{color:fontColor, size:st.fs}},
       lg === 'top'    ? {orientation:'h', x:0, xanchor:'left', y:1.02, yanchor:'bottom'} :
       lg === 'bottom' ? {orientation:'h', x:0, xanchor:'left', y:-0.16, yanchor:'top'} :
@@ -672,8 +710,13 @@ function renderChart() {
     setInfoRow(`${rows.length} pts`, `${S.colormap} map`, `W: ${S.headers[ax.w]}`);
   }
 
+  // The modebar takes the card's colours (Plotly's own default over a clear
+  // sheet is a dark grey bar). On a narrow chart it would sit on the title,
+  // and the panel's own Save and Reset buttons already do its main jobs.
+  const narrow = document.getElementById('plotDiv').clientWidth < 600;
+  layout.modebar = {bgcolor:'rgba(0,0,0,0)', color: isLight ? '#4C5B76' : '#9FB0CC', activecolor: isLight ? '#0052CC' : '#8DBBFF'};
   Plotly.react('plotDiv', traces, layout, {
-    responsive:true, displayModeBar:true,
+    responsive:true, displayModeBar: !narrow,
     modeBarButtonsToRemove:['sendDataToCloud','editInChartStudio'],
     toImageButtonOptions:{format:'png',filename:title.replace(/\s+/g,'_'),scale:2},
   }).then(() => {
@@ -1187,6 +1230,7 @@ syncAnimUI();
 SharedShare.state({
   save: () => ({
     rows: S.raw ? S.raw.slice(S.headerRow - 1) : null, dim: S.dim,
+    ...(S.decimalComma ? {decimalComma: true} : {}),
     colormap: S.colormap, colors: S.seriesColors, axes: getAxisSelections(),
     title: document.getElementById('chartTitle').value,
     size: document.getElementById('markerSize').value,
@@ -1223,6 +1267,8 @@ SharedShare.state({
     document.getElementById('headerRow').value = 1;
     S.headerRow = 1;
     S.raw = v.rows;
+    // Rows from a decimal-comma file say so; a link made before that reads commas as it always did.
+    S.decimalComma = v.decimalComma === true;
     parseWithHeader();
     // buildAxesUI picks its defaults on the next tick; the shared axes go
     // in after that, as the sample dataset's do.
@@ -1231,6 +1277,7 @@ SharedShare.state({
       pickOne('axisX', a.x); pickOne('axisZ', a.z); pickOne('axisW', a.w); pickOne('axisT', a.t);
       const y = document.getElementById('axisY'), ys = Array.isArray(a.y) ? a.y.map(String) : [];
       if (y && ys.length) Array.from(y.options).forEach(o => { o.selected = y.multiple ? ys.includes(o.value) : o.value === ys[0]; });
+      syncYToX(false);
       buildSeriesColourPickers();
       buildColormapGrid();
       renderChart();

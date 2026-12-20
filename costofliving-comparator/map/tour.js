@@ -84,13 +84,12 @@ window.__TOUR = {
       title: '⑧ Every city',
       body: '<ul><li>Opens from its chevron</li>' +
             '<li>Find a city or country; click a row to fly to it</li>' +
-            '<li><strong>⬇ CSV</strong> downloads the lot</li></ul>'
+            '<li>⬇ CSV downloads the lot</li></ul>'
     },
     {
       target: null,
       title: '✅ You are all set',
       body: '<ul><li>Swap in your own city and salary over the example</li>' +
-            '<li>Everything stays in your browser</li>' +
             '<li>Replay this tour with the 🧭 button</li></ul>'
     }
   ]

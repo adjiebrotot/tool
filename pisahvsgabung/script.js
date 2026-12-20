@@ -7,8 +7,6 @@ const WM_PATH = "M0.82 0V-7.7H2.12L4.66 -2.48L7.19 -7.7H8.49V0H7.39V-5.76L5.08 -
 const WM_PATH_W = 258.0;
 const wmLogoImg = new Image();
 wmLogoImg.src = WM_LOGO_SRC;
-const _wmMeasureCtx = document.createElement('canvas').getContext('2d');
-function measureWmText(text, font){ _wmMeasureCtx.font = font; return _wmMeasureCtx.measureText(text).width; }
 
 const $ = id => document.getElementById(id);
 
@@ -329,10 +327,13 @@ function T(key){ return LANG[lang][key] || LANG['en'][key] || key; }
    TK/0, her own PTKP with no married or dependant additions, so {TK} carries
    no count of its own.
    Keep these in step with the codes SharedAbbr defines for this tool. */
+// Set by computeModel: whether the wife has net income at the current salary.
+// Without it the combined PTKP has no I addition, so {KI} reads K/n.
+let wifeHasNet = true;
 const PTKP_CODES = {
   '{TK}':    () => 'TK/0',
   '{K}':     () => 'K/' + S.dependents,
-  '{KI}':    () => 'K/I/' + S.dependents,
+  '{KI}':    () => (wifeHasNet ? 'K/I/' : 'K/') + S.dependents,
   '{GABUNG}': () => 'K/' + S.dependents + ' + TK/0'
 };
 function TF(key){
@@ -344,40 +345,6 @@ function TF(key){
 function renderInfoBox(){
   const box = $('infoBoxContent');
   if (box) box.innerHTML = TF('infoBoxHtml');
-}
-
-function applyLang() {
-  // Static text nodes
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    const key = el.dataset.i18n;
-    const val = LANG[lang][key];
-    if (val !== undefined) el.textContent = val;
-  });
-  // Select options
-  document.querySelectorAll('[data-i18n-opt]').forEach(el => {
-    const key = el.dataset.i18nOpt;
-    const val = LANG[lang][key];
-    if (val !== undefined) el.textContent = val;
-  });
-  // Tooltip text
-  document.querySelectorAll('[data-i18n-tip]').forEach(el => {
-    const key = el.dataset.i18nTip;
-    const val = LANG[lang][key];
-    if (val !== undefined) el.setAttribute('data-tip', val);
-  });
-  // Native title attributes — the export buttons are glyphs, so this is the
-  // only place they say what they do.
-  document.querySelectorAll('[data-i18n-title]').forEach(el => {
-    const key = el.dataset.i18nTitle;
-    const val = LANG[lang][key];
-    if (val !== undefined) el.setAttribute('title', val);
-  });
-  // Info box (HTML)
-  renderInfoBox();
-  // Bracket column headers
-  $('bracketColFrom').textContent = T('bracketFrom');
-  $('bracketColTo').textContent = T('bracketTo');
-  $('bracketColRate').textContent = T('bracketRate');
 }
 
 /* ── Formatters ── */
@@ -631,12 +598,6 @@ function computeModel() {
   // The I addition is for a wife whose income is combined with her husband's,
   // so a wife with no net income adds nothing: both ways then give K/n.
   const ptkpCombined = wifeNet => ptkpHusband_pisah + (wifeNet > 0 ? S.ptkpSpouse : 0);
-  const ptkpGabung        = S.ptkpBase + S.ptkpMarried + S.ptkpSpouse + dep * S.ptkpDependent;
-
-  if($('ptkpHDisplay')) $('ptkpHDisplay').textContent = fmt.idr(ptkpHusband_pisah,true);
-  if($('ptkpWDisplay')) $('ptkpWDisplay').textContent = fmt.idr(ptkpWife_pisah,true);
-  if($('ptkpGDisplay')) $('ptkpGDisplay').textContent = fmt.idr(ptkpGabung,true);
-  renderInfoBox();
 
   // A deduction is a fixed rupiah amount, so it stays fixed across the salary
   // sweep instead of being re-applied as a percentage of gross. In total mode the
@@ -727,6 +688,13 @@ function computeModel() {
   const curTaxP = curTaxH_p + curTaxW_p;
 
   const curPtkpGabung = ptkpCombined(curWifeNet);
+  // The PTKP line, the codes ({KI}) and the info box name the PTKP the tax
+  // applies, so a wife with no net income reads K/n, not K/I/n.
+  wifeHasNet = curWifeNet > 0;
+  if($('ptkpHDisplay')) $('ptkpHDisplay').textContent = fmt.idr(ptkpHusband_pisah,true);
+  if($('ptkpWDisplay')) $('ptkpWDisplay').textContent = fmt.idr(ptkpWife_pisah,true);
+  if($('ptkpGDisplay')) $('ptkpGDisplay').textContent = fmt.idr(curPtkpGabung,true);
+  renderInfoBox();
   const curTxG = floorPkp(currentNet - curPtkpGabung);
   const curTaxG = calcTaxProgressive(curTxG);
 
@@ -771,9 +739,12 @@ function renderMainChart(rows){
     {key:'gabungTax',colorVar:'--gold',label:TF('legendGabung')},
   ];
   buildLegend('chartLegend',series);
+  // The sweep steps Rp 20M to Rp 1B and Rp 100M above it, so x is a linear
+  // salary axis: on a category axis the change of step bent both lines.
   const labels=rows.map(r=>r.salary);
+  const xLo=labels[0], xHi=labels[labels.length-1];
   const datasets=series.map(s=>({
-    label:s.label,data:rows.map(r=>r[s.key]??0),
+    label:s.label,data:rows.map(r=>({x:r.salary,y:r[s.key]??0})),
     borderColor:cssVar(s.colorVar),backgroundColor:cssVar(s.colorVar)+'22',
     borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,
   }));
@@ -787,27 +758,27 @@ function renderMainChart(rows){
         legend:{display:false},
         tooltip:SharedChartTip.options({
           callbacks:{
-            title:ctx=>T('salaryLabel')+' '+fmt.salaryLabel(ctx[0].label),
+            title:ctx=>T('salaryLabel')+' '+fmt.salaryLabel(ctx[0].parsed.x),
             label:ctx=>'  '+ctx.dataset.label.split('(')[0].trim()+': '+fmt.idr(ctx.parsed.y,true),
           },
           backgroundColor:cssVar('--panel-raised'),titleColor:textColor,bodyColor:mutedColor,borderColor:gridColor,borderWidth:1,padding:10,
           onAfterBody:(items)=>{
             if(!items.length)return;
             const parts=items.map(i=>i.dataset.label.split('(')[0].trim()+': '+fmt.idr(i.parsed.y,true)).join('  |  ');
-            $('hoverBox').textContent=T('salaryLabel')+' '+fmt.salaryLabel(items[0].label)+' · '+parts;
+            $('hoverBox').textContent=T('salaryLabel')+' '+fmt.salaryLabel(items[0].parsed.x)+' · '+parts;
           }
         }),
         /* The shared gesture block: a pan cannot leave the swept salary range,
            and the pinch has a floor, so the chart can never be zoomed past the
            data it holds (SharedZoom, shared.js). */
-        zoom:SharedZoom.options({min:0,max:labels.length-1,points:labels.length}),
+        zoom:SharedZoom.options({min:xLo,max:xHi,points:labels.length}),
         // ...and the y axis follows the x window, so a zoom into the lower
         // salaries shows the gap between the two lines there rather than a
         // flat pair of lines under a scale built for the top of the range.
         sharedYFit:{auto:{axes:['y'],includeZero:true}},
       },
       scales:{
-        x:{ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:(v,i)=>fmt.salaryLabel(labels[i])},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
+        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
         y:{ticks:{color:mutedColor,font:{size:11},callback:v=>fmt.idr(v,true)},grid:{color:gridColor},title:{display:true,text:T('chart1YTitle'),color:mutedColor}},
       }
     }
@@ -818,6 +789,7 @@ function renderMainChart(rows){
     chartInstance.data.labels=labels;chartInstance.data.datasets=datasets;
     chartInstance.options.scales.x.ticks.color=mutedColor;chartInstance.options.scales.x.grid.color=gridColor;
     chartInstance.options.scales.x.title.text=T('chart1XTitle');
+    chartInstance.options.scales.x.min=xLo;chartInstance.options.scales.x.max=xHi;
     chartInstance.options.scales.y.ticks.color=mutedColor;chartInstance.options.scales.y.grid.color=gridColor;
     chartInstance.options.scales.y.title.text=T('chart1YTitle');
     // The limits travel with the data: a different salary range means a
@@ -837,14 +809,15 @@ function renderDiffChart(rows){
     {label:T('legendDiffFull'), spec:{color:cssVar('--muted')+'44', width:1, dash:[4,4]}},
   ]);
   const labels=rows.map(r=>r.salary);
-  const diffData=rows.map(r=>r.diff);
+  const xLo=labels[0], xHi=labels[labels.length-1];
+  const pts=f=>rows.map(r=>({x:r.salary,y:f(r.diff)}));
   const gridColor=cssVar('--chart-grid'),mutedColor=cssVar('--chart-text'),textColor=cssVar('--text');
   const config={
     type:'line',
     data:{labels,datasets:[
-      {label:T('legendPisahWins'),data:diffData.map(d=>d>=0?d:null),borderColor:cssVar('--line-a'),backgroundColor:cssVar('--line-a')+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,spanGaps:false},
-      {label:T('legendGabungWins'),data:diffData.map(d=>d<0?d:null),borderColor:cssVar('--gold'),backgroundColor:cssVar('--gold')+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,spanGaps:false},
-      {label:'Full line',data:diffData,borderColor:cssVar('--muted')+'44',borderWidth:1,pointRadius:0,tension:0.3,fill:false,borderDash:[4,4]},
+      {label:T('legendPisahWins'),data:pts(d=>d>=0?d:null),borderColor:cssVar('--line-a'),backgroundColor:cssVar('--line-a')+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,spanGaps:false},
+      {label:T('legendGabungWins'),data:pts(d=>d<0?d:null),borderColor:cssVar('--gold'),backgroundColor:cssVar('--gold')+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:0.3,fill:false,spanGaps:false},
+      {label:'Full line',data:pts(d=>d),borderColor:cssVar('--muted')+'44',borderWidth:1,pointRadius:0,tension:0.3,fill:false,borderDash:[4,4]},
     ]},
     options:{
       responsive:true,maintainAspectRatio:false,animation:{duration:300},
@@ -853,7 +826,7 @@ function renderDiffChart(rows){
         legend:{display:false},
         tooltip:SharedChartTip.options({
           callbacks:{
-            title:ctx=>T('salaryLabel')+' '+fmt.salaryLabel(ctx[0].label),
+            title:ctx=>T('salaryLabel')+' '+fmt.salaryLabel(ctx[0].parsed.x),
             label:ctx=>{
               if(ctx.datasetIndex===2)return null;
               const v=ctx.parsed.y;if(v==null)return null;
@@ -865,16 +838,16 @@ function renderDiffChart(rows){
           onAfterBody:(items)=>{
             if(!items.length)return;
             const v=rows[items[0].dataIndex]?.diff||0;
-            $('hoverBox2').textContent=T('salaryLabel')+' '+fmt.salaryLabel(items[0].label)+' · '+(v>=0?T('pisahSavesPrefix')+' '+fmt.idr(v,true):T('gabungSavesPrefix')+' '+fmt.idr(-v,true));
+            $('hoverBox2').textContent=T('salaryLabel')+' '+fmt.salaryLabel(items[0].parsed.x)+' · '+(v>=0?T('pisahSavesPrefix')+' '+fmt.idr(v,true):T('gabungSavesPrefix')+' '+fmt.idr(-v,true));
           }
         }),
-        zoom:SharedZoom.options({min:0,max:labels.length-1,points:labels.length}),
+        zoom:SharedZoom.options({min:xLo,max:xHi,points:labels.length}),
         /* Zero is the whole point of this chart — it is the line either side
            wins on — so the refitted axis keeps it whatever window is shown. */
         sharedYFit:{auto:{axes:['y'],includeZero:true}},
       },
       scales:{
-        x:{ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:(v,i)=>fmt.salaryLabel(labels[i])},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
+        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
         y:{ticks:{color:mutedColor,font:{size:11},callback:v=>fmt.idr(v,true)},grid:{color:gridColor},title:{display:true,text:T('chart2YTitle'),color:mutedColor}},
       }
     }
@@ -885,6 +858,7 @@ function renderDiffChart(rows){
     chartInstance2.data.labels=labels;chartInstance2.data.datasets=config.data.datasets;
     chartInstance2.options.scales.x.ticks.color=mutedColor;chartInstance2.options.scales.x.grid.color=gridColor;
     chartInstance2.options.scales.x.title.text=T('chart1XTitle');
+    chartInstance2.options.scales.x.min=xLo;chartInstance2.options.scales.x.max=xHi;
     chartInstance2.options.scales.y.ticks.color=mutedColor;chartInstance2.options.scales.y.grid.color=gridColor;
     chartInstance2.options.scales.y.title.text=T('chart2YTitle');
     chartInstance2.options.plugins.zoom=config.options.plugins.zoom;

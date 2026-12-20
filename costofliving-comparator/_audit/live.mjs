@@ -16,6 +16,8 @@
 //   L9  a rate arriving after the user picked cities redraws the results
 //   L10 a saved live rate is reused on reload without asking the feed again,
 //       and asked for again once it is older than the refresh window
+//   L11 a Detailed remittance row (no index, money crossing the border)
+//       converts at the live rate, not the bundled one
 //
 // Run: node live.mjs
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
@@ -141,6 +143,29 @@ let cachedCtx;
     near(sumGap(g.summary), Math.abs(gap(liveFx)), 1),
     `summary AUD ${sumGap(g.summary)}, live ${Math.abs(gap(liveFx)).toFixed(0)}, bundled ${Math.abs(gap(bundledFx)).toFixed(0)}`);
   cachedCtx = ctx;
+}
+
+// ── L11: a remittance row in Detailed mode crosses at the live rate ──
+{
+  const {page, ctx} = await open({[ER]: erFeed(1.1), [FZ1]: 'fail', [FZ2]: 'fail'});
+  await settle(page);
+  await page.evaluate(()=>document.querySelector('#modeGroup .seg-btn[data-val="detailed"]').click());
+  await page.waitForTimeout(80);
+  await page.evaluate(()=>{
+    const base = window.__COL_TOUR.saveState() || {};
+    window.__COL_TOUR.restoreState(Object.assign({mode:'detailed', goal:'save', housing:'include', savingsTarget:'ratio',
+      fromKey:'', toKey:'', fromSalary:0, toSalary:0, fromExpense:0, customFxSimple:null, fxShock:0,
+      detailToSalaries:[0], detailFromSalary:0, customFreq:false, detailIncomeFreq:'monthly', detailSavingsFreq:'monthly', detailPrevIncomeFreq:null},
+      base, {mode:'detailed', detailFromKey:'Jakarta|Indonesia', detailToCities:['Perth|Australia'],
+      detailRows:[{catId:'remittance', fromAmount:3000000, overrides:{}}], customFxDetailed:[null]}));
+  });
+  await page.waitForTimeout(120);
+  const remit = await page.evaluate(()=>document.querySelector('#detailSec tbody tr[data-ri] input.dt-to-exp[data-ci="0"]')?.placeholder || '');
+  const liveFx = bundledFx*1.1;
+  check('L11 a remittance row in Detailed mode crosses the border at the live rate',
+    near(num(remit), 3000000/liveFx, 0.51),
+    `AUD ${remit}, live ${(3000000/liveFx).toFixed(2)}, bundled ${(3000000/bundledFx).toFixed(2)}`);
+  await ctx.close();
 }
 
 // ── L5: primary down → next source ──

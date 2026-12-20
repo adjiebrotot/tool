@@ -238,14 +238,17 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pxb-tpl-'));
 for (const t of T) {
   const r = generate(t.wf, { runtime: RUNTIME });
   const errs = r.problems.filter(p => p.level === 'error');
+  // A Quick Start opens with no warning either: a warning on a template's own design is false.
+  const warns = r.problems.filter(p => p.level === 'warning');
   const todos = r.problems.filter(p => p.level === 'todo');
   const file = path.join(tmp, t.id + '.py');
   fs.writeFileSync(file, r.code);
   const c = spawnSync('python', ['-m', 'py_compile', file], { encoding: 'utf8' });
-  const ok = errs.length === 0 && c.status === 0;
+  const ok = errs.length === 0 && warns.length === 0 && c.status === 0;
   if (!ok) bad++;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${t.id.padEnd(15)} ${todos.length} to-do${todos.length === 1 ? '' : 's'}`
     + (errs.length ? '  ERRORS: ' + errs.map(p => p.msg).join(' | ') : '')
+    + (warns.length ? '  WARNINGS: ' + warns.map(p => p.msg).join(' | ') : '')
     + (c.status !== 0 ? '  DID NOT COMPILE: ' + (c.stderr || '').split('\n')[1] : ''));
   // Start's project is empty in every template on purpose: the reader puts their own case in,
   // and that is the one to-do a Quick Start is allowed to open with.

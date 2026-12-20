@@ -292,7 +292,7 @@ function evaluateItem(item, k, prep, model, o){
   const fair = model.predict(vec);
   const range = model.model === 'log'
     ? [fair * Math.exp(-model.rmseLog), fair * Math.exp(model.rmseLog)]
-    : [fair - model.rmse, fair + model.rmse];
+    : [Math.max(0, fair - model.rmse), fair + model.rmse];   // a price is never below nothing
   const ask = parseNum(item.asking);
   const asking = ask !== null && ask > 0 ? ask : null;
   const gap = asking === null ? null : asking - fair;
@@ -1241,13 +1241,19 @@ function renderKpis(r){
   const asked = good.filter(it => it.asking !== null).sort((a, b) => a.gapPct - b.gapPct);
   // The fair price is in the answer; the card gives the band around it.
   const lead = asked[0] || good[0];
-  if(lead) setKpi('kpiFair', `${fmt.money(lead.range[0], s)} to ${fmt.money(lead.range[1], s)}`, `${esc(lead.name)}, give or take one typical error`);
+  if(lead){
+    setKpi('kpiFair', '', `${esc(lead.name)}, give or take one typical error`);
+    // In full dollars at every width, like the answer and the typical error:
+    // each end stays whole and the line breaks at "to" when the card is narrow
+    // (a value with children is left alone by the shared fit, which would
+    // shorten it to "$1.08m").
+    $('kpiFair').innerHTML = `<span style="white-space:nowrap">${esc(fmt.money(lead.range[0], s))}</span> to <span style="white-space:nowrap">${esc(fmt.money(lead.range[1], s))}</span>`;
+  }
   else setKpi('kpiFair', '—', 'No complete item yet');
   setKpi('kpiFit', m.r2 === null ? '—' : m.r2.toFixed(2), `${m.n} listings, ${m.k} term${m.k === 1 ? '' : 's'}`);
   setKpi('kpiErr', '±' + fmt.money(m.rmse, s), m.model === 'log' ? `About ±${(Math.expm1(m.rmseLog) * 100).toFixed(1)}% on a typical listing` : `${(m.rmse / (mean(r.prep.priceToday) || 1) * 100).toFixed(1)}% of the average listing`);
 }
 
-function featLabel(f){ return f.unit ? `${f.name} (${f.unit})` : f.name; }
 
 function renderTables(r){
   const s = r.o.sym, cur = r.o.cur;

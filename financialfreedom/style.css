@@ -33,7 +33,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .inline-row .period{flex:0 0 108px;width:108px;}
 /* A basis that can be "% of living" needs a little more room than a period. */
 .inline-row .period.basis{flex-basis:128px;width:128px;}
-.inline-row .age-in{flex:0 0 96px;width:96px;}
 /* shared.css ships .toggle-switch / .toggle-track / .toggle-knob but not the
    row that holds them, which the design reference documents. The switch is a
    <label>, so it only takes a width once this row makes it a flex item. */

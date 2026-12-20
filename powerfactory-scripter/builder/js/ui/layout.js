@@ -163,6 +163,8 @@ export function mountLayout(app) {
   function setFolded(key, folded) {
     state[key].folded = !!folded;
     apply(key);
+    // A phone has room for one panel over the canvas: opening one folds the other.
+    if (!folded && isPhone()) for (const k of Object.keys(docks)) if (k !== key && !state[k].folded) { state[k].folded = true; apply(k); }
     save();
   }
 

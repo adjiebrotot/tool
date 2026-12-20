@@ -75,7 +75,7 @@ window.__TOUR = {
       onEnter: function () { scTour('fitout', 'scurve'); },
       title: '⑥ Read the answer',
       body: '<ul><li>PV, EV and AC to the status date</li>' +
-            '<li>ETC and EAC: the work left at its planned cost, and the total</li>' +
+            '<li>ETC and EAC: the cost of the work left, by the forecast method, and the total</li>' +
             '<li>The forecast finish, from the updated schedule</li></ul>'
     },
     {

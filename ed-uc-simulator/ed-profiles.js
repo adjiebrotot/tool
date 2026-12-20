@@ -124,7 +124,6 @@
     var v = parseFloat(s);
     return pct ? v / 100 : v;
   }
-  ED.cellNum = cellNum;
   function blank(x){ return x === undefined || x === null || (typeof x === 'string' && !x.trim()); }
 
   /* A date and time, in any of the ways a spreadsheet tends to write one:

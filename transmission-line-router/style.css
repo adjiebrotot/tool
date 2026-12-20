@@ -139,6 +139,7 @@ body.light{
 .map-legend:empty{display:none;}
 .lg-key{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
 .lg-sw{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+.lg-sw.clear{box-sizing:border-box;border:1px solid var(--muted);}
 .lg-sw.off{background-image:repeating-linear-gradient(135deg,transparent 0 2px,rgba(0,0,0,.45) 2px 4px);}
 .lg-line{width:18px;height:0;border-top:3px solid var(--tl-route);flex-shrink:0;}
 .lg-line.straight{border-top:2px dashed var(--tl-straight);}
@@ -146,7 +147,8 @@ body.light{
 .lg-line.avoid{border-top-color:var(--negative);}
 .map-foot{font-size:.76rem;color:var(--muted);margin-top:8px;}
 
-.map-wrap{position:relative;width:100%;height:clamp(440px,70vh,800px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);background:var(--input-bg);}
+/* isolation keeps Leaflet's panes (z-index 400 to 1000) inside the map, under the page's floating buttons. */
+.map-wrap{position:relative;isolation:isolate;width:100%;height:clamp(440px,70vh,800px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border);background:var(--input-bg);}
 #map{position:absolute;inset:0;background:var(--input-bg);font-family:inherit;}
 #map.picking,#map.picking .leaflet-interactive{cursor:crosshair;}
 /* Night: the street map is turned to a dark map (the tiles inverted, their hues kept). */
@@ -236,7 +238,7 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
   .map-legend .legend-group-label{flex-basis:100%;}
   .map-card:not(.is-full){display:flex;flex-direction:column;}
   .map-card:not(.is-full) .map-legend{order:2;margin:8px 0 0;font-size:.74rem;}
-  .map-card:not(.is-full) .map-foot,.map-card:not(.is-full)>.map-note{order:3;}
+  .map-card:not(.is-full) .map-foot{order:3;}
   .run-panel{left:8px;bottom:8px;width:calc(100% - 16px);}
 }
 

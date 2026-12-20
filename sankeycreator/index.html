@@ -172,7 +172,7 @@
                     <tr>
                       <th>From</th>
                       <th>To</th>
-                      <th class="th-amt">Amount (current)</th>
+                      <th class="th-amt">Amount</th>
                       <th></th>
                       <th></th>
                     </tr>
@@ -191,7 +191,7 @@
             <div class="group-title">Flows as text <span class="tip-icon" data-tip="One flow per line: <code>source,target,value[,color]</code>, colour optional.<br>Use <code>remaining</code> for what is left from that node, and <code>|</code> in a label to wrap it.">?</span></div>
             <div class="fg-body">
               <textarea class="txt-input" id="textInput" rows="14" spellcheck="false"
-                placeholder="source,target,value,color&#10;Dubai,Applications,3&#10;Applications,Hired,5,#8FCDBD&#10;Applications,Declined,remaining,#FF8B8B"></textarea>
+                placeholder="source,target,value,color&#10;Dubai,Applications,10&#10;Applications,Hired,5,#8FCDBD&#10;Applications,Declined,remaining,#FF8B8B"></textarea>
               <div id="textStatus"></div>
             </div>
           </div>
@@ -386,9 +386,9 @@
         <div class="chart-head">
           <input id="diagramTitle" type="text" placeholder="Diagram title (shown in export)" style="flex:1;min-width:0;font-weight:600;font-size:.9rem;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;padding:6px 10px;outline:none;transition:border-color 150ms;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"/>
           <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-            <button id="exportSvgBtn" class="btn-export">⬇ SVG</button>
-            <button id="exportPngBtn" class="btn-export">⬇ PNG</button>
-            <button id="copyPngBtn" class="btn-export" title="Copy PNG to clipboard">⧉</button>
+            <button id="exportSvgBtn" class="btn-secondary btn-sm" title="Download this diagram as SVG">⬇ SVG</button>
+            <button id="exportPngBtn" class="btn-secondary btn-sm" title="Download this diagram as PNG">⬇ PNG</button>
+            <button id="copyPngBtn" class="btn-secondary btn-sm btn-icon" title="Copy PNG to clipboard" aria-label="Copy PNG to clipboard">⧉</button>
           </div>
         </div>
         <div id="errBanner" style="display:none;margin-bottom:10px" class="error-banner"></div>

@@ -340,7 +340,7 @@
       // --- Graphic Control Extension ---
       out.wb(0x21); out.wb(0xF9); out.wb(4);
       out.wb(0);         // packed: no disposal, no input, no transparency
-      out.ws(delay);     // frame delay in centiseconds
+      out.ws(Array.isArray(delay) ? delay[fi] : delay); // frame delay in centiseconds
       out.wb(0);         // transparent color index (unused)
       out.wb(0);         // block terminator
 
@@ -397,6 +397,7 @@
   const video        = $('video');
   const widthSlider  = $('widthSlider');  const widthVal  = $('widthVal');  const widthWarn = $('widthWarn');
   const fpsSlider    = $('fpsSlider');    const fpsVal    = $('fpsVal');    const fpsWarn   = $('fpsWarn');
+  const memWarn      = $('memWarn');
   const qualSlider   = $('qualSlider');   const qualVal   = $('qualVal');
   const loopCheck    = $('loopCheck');    const reverseCheck = $('reverseCheck');
   const playBtn      = $('playBtn');
@@ -437,7 +438,23 @@
 
   function getHeight()      { return video.videoWidth ? Math.round(S.width * video.videoHeight / video.videoWidth) : Math.round(S.width * 9/16); }
   function getTotalFrames() { return Math.max(1, Math.floor((S.outPoint - S.inPoint) / S.speed * S.fps)); }
-  function getDelay()       { return Math.max(2, Math.round(100 / S.fps)); }
+  // One delay per frame, in centiseconds, carried so the GIF keeps the clip's
+  // length: at 30 fps the frames take 3, 3, 4, 3, 3, 4… rather than 3 each,
+  // which played 10% fast. Browsers stretch a delay under 2, so 2 is the
+  // floor, and above 50 fps the GIF runs a little long.
+  function getDelays(n) {
+    const out = new Array(n);
+    let elapsed = 0;
+    for (let i = 0; i < n; i++) {
+      const d = Math.max(2, Math.round((i + 1) * 100 / S.fps) - elapsed);
+      out[i] = d; elapsed += d;
+    }
+    return out;
+  }
+  // Every captured frame is kept whole in memory until encoding (4 bytes a
+  // pixel); past this a tab runs out and crashes.
+  const MAX_FRAME_PIXELS = 160e6; // about 640 MB
+  function overMemory() { return getTotalFrames() * S.width * getHeight() > MAX_FRAME_PIXELS; }
 
   function setStatus(msg, type) {
     statusMsg.textContent = msg;
@@ -460,8 +477,9 @@
       S.duration = video.duration;
       S.inPoint  = 0;
       S.outPoint = video.duration;
-      // Default width to the video's native width, capped at 3840
-      const nativeW = Math.min(video.videoWidth || 480, 3840);
+      // Default width: the video's own, up to 480 px, a usual size for a GIF
+      // and one a long clip still fits in memory at. The slider goes higher.
+      const nativeW = Math.min(video.videoWidth || 480, 480);
       S.width = nativeW;
       widthSlider.value = nativeW;
       widthVal.textContent = nativeW + ' px';
@@ -473,6 +491,7 @@
       tlEndLbl.textContent   = fmtTime(video.duration);
       updateTimeline();
       updateMetrics();
+      updatePlayhead(); // the clock reads the clip's length before it plays
       setStatus('Ready. Drag the blue handles to trim the clip.', '');
       setProgress(0);
     };
@@ -689,13 +708,15 @@
     if (!S.duration) return;
     const h      = getHeight();
     const frames = getTotalFrames();
-    const dur    = (S.outPoint - S.inPoint) / S.speed;
+    // The GIF's own length: its frame delays added up.
+    const dur    = getDelays(frames).reduce((a, d) => a + d, 0) / 100;
     // Rough estimate: animated GIF ~0.42 bytes/pixel after LZW
     const estBytes = frames * S.width * h * 0.42;
     metFrames.textContent   = frames;
     metDuration.textContent = dur.toFixed(1) + 's';
     metDims.textContent     = S.width + '×' + h;
     metSize.textContent     = fmtBytes(estBytes);
+    memWarn.classList.toggle('visible', overMemory());
   }
 
 
@@ -715,7 +736,7 @@
 
   async function captureFrames() {
     const h      = getHeight();
-    const frames = getTotalFrames(); // already capped at 120
+    const frames = getTotalFrames(); // within MAX_FRAME_PIXELS: Convert checks first
     const canvas = document.createElement('canvas');
     canvas.width  = S.width;
     canvas.height = h;
@@ -768,6 +789,10 @@
 
   convertBtn.addEventListener('click', async () => {
     if (S.converting || !S.duration) return;
+    if (overMemory()) {
+      setStatus('Too many frames at this size for the browser to hold. Trim the clip, or lower the frame rate or the width.', 'err');
+      return;
+    }
     S.converting = true;
     convertBtn.disabled = true;
     gifOutput.classList.remove('visible');
@@ -782,7 +807,7 @@
       await new Promise(r => setTimeout(r, 12)); // let status render
 
       const gifData = await buildGIF(result, w, h, {
-        delay:     getDelay(),
+        delay:     getDelays(result.length),
         loop:      S.loop,
         samplefac: QUAL_SF[S.quality - 1],
         dither:    S.dither,

@@ -57,8 +57,7 @@ window.__TOUR = {
       onEnter: colSeedSimple,
       title: '③ Read the result',
       body: '<ul><li>The sentence on top is the answer: the saving gap, or the salary needed</li>' +
-            '<li>Both cities follow side by side, per month</li>' +
-            '<li>What this assumes opens from its chevron</li></ul>'
+            '<li>Both cities follow side by side, per month</li></ul>'
     },
     {
       target: '#analysisArea',

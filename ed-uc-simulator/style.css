@@ -38,7 +38,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
    a narrow screen it takes room from the label rather than wrap. */
 .field-row.inline>.seg-group{flex:0 0 auto;min-width:52%;flex-wrap:nowrap;}
 .field-row.inline>.seg-group>.seg-btn{flex:1 0 auto;padding:5px 8px;text-align:center;}
-.field-row.is-derived .affix-input{color:var(--muted);border-style:dashed;}
 
 /* ── The Run gate ──
    One solve takes milliseconds, but drawing a network passes through states
@@ -75,8 +74,6 @@ body.is-stale #sldSvg .lyr-res,body.is-stale #sldSvg .ed-soc{opacity:.3;}
 .el-group+.el-group{margin-top:4px;}
 .el-group-title{font-size:.72rem;font-weight:700;color:var(--muted);padding-top:4px;}
 .insp-actions{display:flex;gap:2px;}
-.ends-line{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);flex-wrap:wrap;}
-.ends-line strong{color:var(--text);}
 
 /* ── Label matrix ── */
 #labelMatrix{display:flex;flex-direction:column;gap:10px;}
@@ -94,12 +91,10 @@ body.is-stale #sldSvg .lyr-res,body.is-stale #sldSvg .ed-soc{opacity:.3;}
 .flow-toggle{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;color:var(--text);user-select:none;}
 .flow-toggle input{accent-color:var(--accent);margin:0;width:15px;height:15px;}
 /* The key is a short run of the diagram's own arrows (script.js draws them from
-   LF.GLYPH): solid arrows for active power, open chevrons for reactive. They
-   run while that flow is on and stand still, faded, while it is off. */
+   ED.GLYPH). They run while the flow is on and stand still, faded, while it is off. */
 .flow-key{display:inline-block;width:32px;height:10px;flex-shrink:0;overflow:hidden;stroke-linecap:round;stroke-linejoin:round;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);}
 .flow-key-p{fill:var(--line-a);stroke:var(--line-a);stroke-width:.6;}
-.flow-key-q{fill:none;stroke:var(--gold);stroke-width:1.8;}
 .flow-key .fk-run{animation:lfKey .8s linear infinite;}
 .flow-toggle input:not(:checked)+.flow-key{opacity:.45;}
 .flow-toggle input:not(:checked)+.flow-key .fk-run{animation:none;}
@@ -214,7 +209,6 @@ html.sld-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .canvas-wrap canvas{cursor:pointer;}
 .commit-wrap{height:300px;}
 .chart-card[hidden]{display:none;}
-.inspector-chart{margin:6px 0 2px;}
 
 /* ── Results ── */
 .metrics{grid-template-columns:repeat(4,1fr);}
@@ -230,7 +224,6 @@ html.sld-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .table-wrap{max-height:460px;overflow:auto;}
 th{position:sticky;top:0;background:var(--panel);z-index:1;}
 td.neg{color:var(--negative-em);font-weight:700;}
-td.muted{color:var(--muted);}
 tr.is-sel td{background:rgba(141,187,255,.12);}
 body.light tr.is-sel td{background:rgba(90,145,232,.10);}
 tbody tr{cursor:pointer;}

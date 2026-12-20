@@ -215,7 +215,7 @@ h1.pxb-title span { text-wrap: balance; }
 /* A block that cannot work where a click adds it: greyed, says why, still draggable */
 .pxb-pal-item.is-dim { opacity: .55; }
 .pxb-pal-item.is-dim .pxb-pal-off { color: var(--muted); font-style: italic; }
-.pxb-pal-kinds { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--input-bg); color: var(--muted); font-size: .68rem; font-weight: 600; white-space: nowrap; }
+.pxb-pal-kinds { margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--input-bg); color: var(--muted); font-size: .68rem; font-weight: 600; white-space: nowrap; }
 .pxb-pal-glyph { color: var(--cat); flex-shrink: 0; display: inline-flex; margin-top: 1px; }
 .pxb-pal-glyph svg, .pxb-glyph { width: 16px; height: 16px; }
 .pxb-pal-text { display: flex; flex-direction: column; min-width: 0; }
@@ -441,6 +441,11 @@ h1.pxb-title span { text-wrap: balance; }
 .pxb-note-head { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
 .pxb-note-head .pxb-n-glyph { color: var(--gold); }
 .pxb-note-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; line-height: 1.45; }
+/* Night: the pale gold mixed into the dark panel comes out flat grey, so the note keeps a gold
+   edge and gold title to read as a note. */
+body:not(.light) .pxb-note { border-top-width: 3px; }
+body:not(.light) .pxb-note:not(.is-sel) { border-color: color-mix(in srgb, var(--gold) 70%, var(--border)); border-top-color: var(--gold); }
+body:not(.light) .pxb-note-head { color: var(--gold); }
 
 /* Ports. A flow port is an arrow in the header row; a data port a ring in its type colour.
    ::after widens the hit area (28 px on a touch screen) without changing the look. */

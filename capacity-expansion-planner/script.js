@@ -872,9 +872,9 @@
     max: 'The most of it in service at any one time, existing included: a limit of land, fuel or connection. Blank is no limit.',
     unit: 'Built only in whole units of this size, as large plants are. It makes the plan a mixed-integer problem, which takes longer.',
     cf: 'Its year’s output over its rating × 8,760 hours. The climate’s sun or wind through the typical days is scaled to give it.',
-    prof: 'Its output through each season’s days, as a share of its rating: the climate’s, scaled to the capacity factor; Based on location, from NASA POWER’s hourly weather where it stands; or Custom, from a CSV or Excel file of typical days or a full year.',
+    prof: 'Its output through each season’s days, as a share of its rating: the climate’s, scaled to the capacity factor; Based on location, NASA POWER’s weather there; or Custom, your own CSV or Excel file.',
     locYr: 'The year of NASA POWER’s hourly weather it runs on, from 2001 to last year. Every decision year runs this one year, worked into the climate’s seasons.',
-    trk: 'Single-axis: rows on a north–south axis that turn from east to west through the day, up to 60° each way, backtracking so they do not shade each other, as most new utility farms are built. Fixed tilt: facing the equator. Dual-axis: always facing the sun.',
+    trk: '<ul><li><strong>Single-axis:</strong> rows on a north–south axis turn east to west, up to 60° each way, backtracking, as most new farms are built.</li><li><strong>Fixed tilt:</strong> facing the equator.</li><li><strong>Dual-axis:</strong> always facing the sun.</li></ul>',
     tilt: 'Degrees from flat, facing the equator. Blank takes the latitude’s, up to 60°.',
     ilr: 'The panels’ DC rating over the inverters’ AC rating. Above 1 the inverters clip the brightest hours. Its capacity here is the AC rating.',
     hub: 'Height of the rotor’s centre. NASA gives the wind at 10 and 50 m, and each hour’s own change between the two carries it up to the hub.',
@@ -1009,7 +1009,7 @@
       bits.push('A new kW costs <b>' + F.money(e.capex * a + e.fom, C) + '</b> a year to own at ' + F.rate(o.rate) + '%');
       if(e.learn) bits.push('<b>' + F.money(e.capex * Math.pow(1 + e.learn, o.end - o.start), C) + '/kW</b> to build by ' + o.end);
     }
-    if(e.kind === 'store') bits.push('<b>' + F.mw(e.hours) + ' h</b> of energy for every MW, ' + F.pct(100 * Math.sqrt(e.rte)) + '% efficient each way' + (e.capex > 0 ? ', ' + F.money(e.capex / e.hours, C) + ' a kWh' : ''));
+    if(e.kind === 'store') bits.push('<b>' + fmtField(e.hours) + ' h</b> of energy for every MW, ' + F.pct(100 * Math.sqrt(e.rte)) + '% efficient each way' + (e.capex > 0 ? ', ' + F.money(e.capex / e.hours, C) + ' a kWh' : ''));
     if(isPvWind(e) && CX.isCustom(e.prof)) bits.push('its file gives a capacity factor of <b>' + F.pct(100 * CX.avail(e, CX.sample(app.model, o)).cf) + '%</b> over the year');
     var text = bits.join('; ');
     return bits.length ? '<p class="derived tech-derived">' + text.charAt(0).toUpperCase() + text.slice(1) + '.</p>' : '';
@@ -1129,6 +1129,7 @@
       renderTechs(); changed(); return;
     }
     if(ev.target.closest('.tech-dup')){
+      if(app.model.tech.length >= CX.MAX_TECH){ alert('This tool plans up to ' + CX.MAX_TECH + ' technologies.'); return; }
       var c = JSON.parse(JSON.stringify(e));
       c.id = app.model.next++;
       c.name = CX.nameOf(e) + ' copy';
@@ -1143,9 +1144,23 @@
     var seg = ev.target.closest('.seg-btn');
     if(seg){
       var g = seg.closest('.seg-group'), k = g.getAttribute('data-k');
-      if(k === 'kind' && e.kind !== seg.getAttribute('data-val')){ e.kind = seg.getAttribute('data-val'); renderTechs(); changed(); }
+      if(k === 'kind' && e.kind !== seg.getAttribute('data-val')){ e.kind = seg.getAttribute('data-val'); newKindHours(e); renderTechs(); changed(); }
     }
   });
+  /* Hours worked out for one kind never run another: a place's are worked out
+     again for the new kind, and a file's are kept to pick again under Custom
+     while the farm follows the climate's shape. */
+  function newKindHours(e){
+    var p = e.prof, sc = String(e.id);
+    if(!p) return;
+    delete lastLoc[sc]; delete locJob[e.id]; delete locInfo[e.id];
+    if(CX.isLoc(p)){
+      if(window.REW && isPvWind(e)) p.loc = REW.compact(REW.read(p.loc, e.kind), e.kind);
+      p.ts = null; p.lb = '';
+    } else if(CX.isCustom(p)){
+      lastTs[sc] = p.ts; p.base = ''; p.ts = null;
+    }
+  }
   function readInput(e, el){
     var k = el.getAttribute('data-k'), f = FIELDS.filter(function(x){ return x.k === k; })[0];
     if(k === 'name'){
@@ -1344,7 +1359,6 @@
   // The model the results were solved for, so a plan edited since still reads them right.
   function solvedModel(){ return app.res && app.resModel ? app.resModel : app.model; }
   function nameById(id){ var e = solvedModel().tech.filter(function(x){ return x.id === +id; })[0]; return e ? CX.nameOf(e) : '?'; }
-  function techById(model, id){ return model.tech.filter(function(x){ return x.id === +id; })[0]; }
 
   function shedShare(T){
     var s = 0, e = 0;
@@ -1369,7 +1383,6 @@
   }
   function showResults(){
     var res = app.res, r = res && res.report;
-    ['mNpv', 'mAvg', 'mClean'].forEach(function(id){ $(id).classList.remove('neg'); $(id).classList.remove('warn'); });
     if(!r){ clearKpis(); renderCharts(); renderTable(); renderAssumptions(); return; }
     if(r.blocked || !r.ok){
       var why = r.blocked ? r.blocked.map(function(x){ return x.msg; }).join(' ') : (r.error || 'No result.');
@@ -1460,7 +1473,7 @@
     if(k === 'cap' || EMBED || !window.SharedFold) return;
     folds[k] = SharedFold.attach($(CARD[k]), {
       key: 'capacityexpansion-planner-' + (k === 'day' ? 'typical-days' : k), open: k !== 'day', text: { show: 'Show chart', hide: 'Hide chart' },
-      bodies: ['#' + k + 'Sub'].concat(k === 'day' ? ['.day-pick'] : [], ['#' + k + 'Legend', '.canvas-wrap', '#' + k + 'Hover']),
+      bodies: (k === 'cost' ? ['#costSub'] : []).concat(k === 'day' ? ['.day-pick'] : [], ['#' + k + 'Legend', '.canvas-wrap', '#' + k + 'Hover']),
       onOpen: function(){ var ch = CXCharts.get(k); if(ch) ch.resize(); }
     });
     // Its Share menu and zoom reset open it first, so an export draws the chart.
@@ -1474,7 +1487,7 @@
   function tableData(){
     var res = shownResults(), m = solvedModel(), C = cur(), rows = [], head = ['Technology'], units = '';
     if(!res) return { head: head, rows: rows, units: 'Run the plan to fill the table.' };
-    var yrs = res.periods, K = yrs.length, T = res.totals;
+    var yrs = res.periods, T = res.totals;
     var techs = m.tech.filter(function(e){ return res.tech[e.id]; });
     var row = function(label, vals, fmt, neg){ rows.push({ cells: [label].concat(vals.map(fmt)), neg: neg || [] }); };
     if(tableKind === 'cap' || tableKind === 'build' || tableKind === 'energy'){
@@ -1506,7 +1519,7 @@
       row('Discount factor', res.disc, function(v){ return (Math.round(v * 1000) / 1000).toFixed(3); });
       units = moneyNote(res, C, 'Present cost is each Total times its Discount factor, added up: every year discounted to ' + res.periods[0] + ' at a ' + CX.rateWords(res.report.opts) + '.');
     } else {
-      head = ['Decision year', 'Years it stands for', 'Peak demand MW', 'Demand GWh', 'Unserved GWh', 'Capacity MW', 'Firm and storage MW', 'Clean share %', 'CO2', 'Cost a year', 'Levelised cost per MWh'];
+      head = ['Decision year', 'Years it stands for', 'Peak demand MW', 'Demand GWh', 'Unserved GWh', 'Capacity MW', 'Firm MW after availability, and storage', 'Clean share %', 'CO2', 'Cost a year', 'Levelised cost per MWh'];
       yrs.forEach(function(y, k){
         var cap = 0; techs.forEach(function(e){ cap += res.tech[e.id].cap[k]; });
         rows.push({ cells: [String(y), String(res.years[k]), F.mw(T.peak[k]), F.gwh(T.energy[k]), F.gwh(T.shedEnergy[k]), F.mw(cap), F.mw(T.firm[k]),
@@ -1559,7 +1572,7 @@
     var P = CX.periods(o), S = CX.sample(m, o), Cl = CX.CLIMATES[o.climate];
     if(!m.tech.length){ $('assumptions').innerHTML = '<li>Add the plants in service and the technologies that can be built, then press Run plan.</li>'; return; }
     li.push('<strong>' + P.length + ' decision year' + (P.length === 1 ? '' : 's') + ' from ' + o.start + ' to ' + o.end + ',</strong> each standing for the years up to the next at its own demand: ' +
-      F.mw(o.peak) + ' MW at the peak in ' + o.start + ', growing ' + F.pct(o.growth) + '% a year.');
+      F.mw(o.peak) + ' MW at the peak in ' + o.start + (o.growth > 0 ? ', growing ' + F.pct(o.growth) + '% a year.' : o.growth < 0 ? ', falling ' + F.pct(-o.growth) + '% a year.' : ', flat from year to year.'));
     var L = m.load, fileLoad = CX.isCustom(L), per = { day: 'one typical day', day2: 'a weekday and a weekend day', week: 'a typical week' }[S.sample];
     li.push('<strong>Each year is run hour by hour over ' + per + ' a season</strong> of a ' + (Cl.peaks ? 'temperate' : 'tropical') + ' climate (' +
       (fileLoad ? CX.list(Cl.seasons.map(function(s){ return s.name.toLowerCase(); })) + ', at the levels of the load profile’s file' :
@@ -1995,7 +2008,6 @@
   renderChecks(CX.validate(app.model, plan()));
   showResults();
   updateStale();
-  try { performance.mark('cx-first-render'); } catch(e){}
   // An embed solves the scenario its link carries, once SharedShare has loaded it.
   if(!EMBED && !holdRun) run();
 

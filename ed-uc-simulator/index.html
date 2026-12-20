@@ -241,8 +241,8 @@
         <input class="txt-input" id="edStart" type="datetime-local" min="1900-01-01T00:00" max="2200-12-31T23:00" step="3600" value="2026-01-01T00:00"/>
       </div>
     </div>
-    <div class="field-group" id="profFileGroup">
-      <div class="group-title"><span class="tip-wrap">Profiles from a file <i class="tip-icon" data-tip="One row per hour, one column per load or generator named as in the template. A column with values makes it Custom; a missing column or blank cell keeps its profile."">?</i></span></div>
+    <div class="field-group">
+      <div class="group-title"><span class="tip-wrap">Profiles from a file <i class="tip-icon" data-tip="One row per hour, one column per load or generator named as in the template. A column with values makes it Custom; a missing column or blank cell keeps its profile.">?</i></span></div>
       <div class="prof-file">
         <button type="button" class="btn-secondary btn-sm" data-icon="open" id="profAllBtn" title="Open an Excel or CSV file and take the hours of every load and generator it names">Open file</button>
         <button type="button" class="btn-secondary btn-sm" id="tplCsvBtn" title="A CSV with a row for each hour of the horizon and a column for each load and generator, filled with its profile now">⬇ Template (.csv)</button>
@@ -267,7 +267,7 @@
         <div class="affix-wrap"><span class="prefix" id="vollCur">$</span><input class="affix-input has-suffix" id="edVoll" type="number" inputmode="decimal" min="100" max="100000" step="100" value="10000"/><span class="suffix">/MWh</span></div>
       </div>
     </div>
-    <div class="field-group" id="solverGroup">
+    <div class="field-group">
       <div class="group-title">Solver</div>
       <div class="field-row" id="gapRow">
         <div class="field-label"><span class="tip-wrap">Optimality gap <i class="tip-icon" data-tip="HiGHS stops once its answer is proven within this share of the best possible cost.">?</i></span></div>
@@ -289,12 +289,12 @@
     </div>
   </div>
 
-  <!-- ── Labels: what the diagram shows at each kind of element ── -->
+  <!-- ── Style: the template, and what the diagram shows at each kind of element ── -->
   <div class="ctrl-panel" id="tab-display">
     <div class="field-group">
       <div class="group-title">Style template</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" data-tip="The look of the single-line diagram and every chart: colours, typeface and the colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a light figure in that firm&#39;s colours and typeface. It changes no result.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" data-tip="How the diagram and every chart look: colours, typeface and each series’ colour. Adjie Brotools follows day and night; each firm style draws a light figure in the firm&#39;s colours. It changes no result.">?</i></span></div>
         <select class="sel-input" id="edStyle" aria-label="Style template">
         <option value="brotools">Adjie Brotools</option>
         <option value="engineering">Engineering firm</option>
@@ -320,7 +320,7 @@
 <main>
   <section class="chart-card card sld-card" id="sldCard">
     <div class="chart-head">
-      <h2 id="sldTitle" data-no-abbr>Single-line diagram</h2>
+      <h2 data-no-abbr>Single-line diagram</h2>
       <div class="btn-cluster">
         <button class="btn-secondary btn-sm" id="svgBtn" title="Download this diagram as SVG">⬇ SVG</button>
         <button class="btn-secondary btn-sm" id="pngBtn" title="Download this diagram as PNG">⬇ PNG</button>
@@ -374,7 +374,7 @@
       <div class="sub" id="mPriceSub"></div>
     </div>
     <div class="metric card">
-      <div class="label" id="mUnitsLabel">Unit Commitment</div>
+      <div class="label" id="mUnitsLabel">Unit commitment</div>
       <div class="value" id="mUnits">–</div>
       <div class="sub" id="mUnitsSub"></div>
     </div>
@@ -424,7 +424,7 @@
 
   <section class="chart-card card ed-result" id="commitCard">
     <div class="chart-head">
-      <h2>Unit Commitment</h2>
+      <h2>Unit commitment</h2>
       <div class="btn-cluster">
         <button class="btn-secondary btn-sm" id="commitSvgBtn" title="Download this chart as SVG">⬇ SVG</button>
         <button class="btn-secondary btn-sm" id="commitPngBtn" title="Download this chart as PNG">⬇ PNG</button>
@@ -519,7 +519,7 @@
 <footer class="page-footer">
   <section class="page-footer-info">
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-10-15">15 October 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-19">19 December 2026</time></span></p>
     <p>
       The optimisation engine is <a href="https://github.com/adjiebrotot/PSA.js" target="_blank" rel="noopener">PSA.js</a>, a JavaScript port of <a href="https://github.com/PyPSA/PyPSA" target="_blank" rel="noopener">PyPSA</a>, and the solver is <a href="https://highs.dev" target="_blank" rel="noopener">HiGHS</a> through <a href="https://github.com/lovasoa/highs-js" target="_blank" rel="noopener">highs-js</a>, all used under the <a href="engine/LICENSE.txt" target="_blank" rel="noopener">MIT licence</a>.
     </p>

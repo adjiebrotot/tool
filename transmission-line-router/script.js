@@ -23,7 +23,7 @@
                startName: 'Picton Substation', finishName: 'Kemerton Terminal',
                set: { corridor: 3, approach: 300, clearance: 15 } },
     hunter:  { name: 'Hunter Valley', start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635], bake: 5000,
-               startName: 'Bayswater Substation', finishName: 'Singleton substation',
+               startName: 'Bayswater Substation', finishName: 'Singleton Substation',
                set: { corridor: 4, approach: 300, clearance: 30 } },
     java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860], bake: 4000,
                startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru',
@@ -682,12 +682,14 @@
   }
   function keyHtml(it) {
     if (it.line != null) return '<span class="lg-key"><span class="lg-line' + (it.line ? ' ' + it.line : '') + '"></span>' + esc(it.label) + '</span>';
+    // Open land is left unpainted on the map, so its key is an empty box (the picture tints it).
+    if (it.key === 'open' && !it.off) return '<span class="lg-key"><span class="lg-sw clear"></span>' + esc(it.label) + '</span>';
     return '<span class="lg-key"><span class="lg-sw' + (it.off ? ' off' : '') + '" style="background-color:var(--tl-' + it.key + ')"></span>' + esc(it.label) + '</span>';
   }
   var keyNow = null;
   function legend(present, table, steep) {
     keyNow = { present: present, table: table, steep: steep };
-    $('legend').innerHTML = keyGroups(present, table, steep, false).map(function (g) {
+    $('legend').innerHTML = keyGroups(present, table, steep, true).map(function (g) {
       return '<div class="legend-group"><span class="legend-group-label">' + g.name + ':</span><div class="legend-group-items"' + (g.lines ? ' id="legendLines"' : '') + '>' +
         g.items.map(keyHtml).join('') + '</div></div>';
     }).join('');
@@ -1331,9 +1333,11 @@
     var rows = tableRows(), c = tableCols(o), head = costHead(c), n = head.length;
     var num = function (v) { return '<td class="num">' + (v == null ? '' : v) + '</td>'; };
     var html = '<div class="table-wrap cost-wrap"><table class="data-table land-table cost-table"><thead><tr>' + head.map(function (h) { return '<th>' + esc(h[0]) + (h[1] ? ' <span class="th-unit">' + esc(h[1]) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    // A crossing a few metres long reads "<0.01", not "0.00" beside the money it costs.
+    var small = function (v, dp, unit) { var t = (v / unit).toFixed(dp); return v > 0 && +t === 0 ? '&lt;' + Math.pow(10, -dp).toFixed(dp) : t; };
     rows.forEach(function (r) {
       html += '<tr><td class="name"><span class="sw" style="background:var(--tl-' + r.key + ')"></span>' + esc(r.name) + (r.avoid ? ' (avoided)' : '') + '</td>' +
-        num((r.len / 1000).toFixed(2)) + num((r.share * 100).toFixed(1));
+        num(small(r.len, 2, 1000)) + num(small(r.share, 1, 0.01));
       if (c.parts) {
         html += num(grp(r.build));
         if (c.slope) html += num(grp(r.slope));
@@ -1342,7 +1346,7 @@
       html += num(o.found ? grp(r.cost) : '–') + '<td class="num' + (r.avoid && r.straight > 0 ? ' off' : '') + '">' + (r.straight / 1000).toFixed(2) + '</td></tr>';
     });
     if (o.found) {
-      html += '<tr class="total"><td class="name">Line</td>' + num((o.length / 1000).toFixed(2)) + num('100.0');
+      html += '<tr class="total"><td class="name">Line subtotal</td>' + num((o.length / 1000).toFixed(2)) + num('100.0');
       if (c.parts) {
         html += num(grp(o.buildPart - o.slopePart));
         if (c.slope) html += num(grp(o.slopePart));
@@ -1468,7 +1472,7 @@
       lines.push(v.join(','));
     });
     if (o.found) {
-      var v = ['Line', (o.length / 1000).toFixed(3), '100.00'];
+      var v = ['Line subtotal', (o.length / 1000).toFixed(3), '100.00'];
       if (c.parts) { v.push(r0(o.buildPart - o.slopePart)); if (c.slope) v.push(r0(o.slopePart)); v.push(r0(o.landPart)); }
       v.push(r0(o.lineCost), (o.straight.length / 1000).toFixed(3), '');
       lines.push(v.join(','));
@@ -1695,9 +1699,7 @@
 
   // The tour points at the results: a stale or missing result is found first.
   window.__TLR_TOUR = {
-    ensureResults: function () { if (!running && isStale()) return run(); return pending; },
-    snapshot: function () { return persist.snapshot(); },
-    restore: function (snap) { if (snap) persist.load(snap); }
+    ensureResults: function () { if (!running && isStale()) return run(); return pending; }
   };
   // For the guide's scenes and the checks.
   window.TLRApp = {

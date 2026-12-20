@@ -113,8 +113,14 @@ async function open(list) {
     hook.loads++;
     report('ready', { model: summary(model) });
   } catch (err) {
-    const msg = err && err.friendly ? err.message : 'Something went wrong while opening this (' + (err && err.message || err) + ').';
-    if (!(err && err.friendly)) console.error(err);
+    const raw = String(err && err.message || err);
+    // No WebGL (switched off, or a browser or machine without it) is the
+    // reader's setting, not a broken file: say what it is and what to try.
+    const noGL = !(err && err.friendly) && /WebGL/i.test(raw);
+    const msg = err && err.friendly ? err.message
+      : noGL ? 'This browser has 3D graphics (WebGL) switched off or does not support it, so no model can be shown. Turn on hardware acceleration in the browser settings, or try another browser.'
+      : 'Something went wrong while opening the model (' + raw + ').';
+    if (!(err && err.friendly) && !noGL) console.error(err);
     if (dom.workspace.classList.contains('active')) showNote([msg], true);
     else showDropError(msg);
     report('error', { error: msg });

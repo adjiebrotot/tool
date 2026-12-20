@@ -73,6 +73,13 @@
   // An amount and its share of the budget, for one line of text (Both).
   function fmtDual(v, u) { return v == null || !isFinite(v) ? '–' : fmtV(v, u) + ' (' + fmtPct(pctOf(v)) + ')'; }
   function days(n) { n = Math.abs(n); return n + (n === 1 ? ' day' : ' days'); }
+  // The last day shown on the plan, or the forecast (u), as the Gantt and Network say it (project-kit, lastDay):
+  // a plan that ends on a milestone no task leads into finishes on that milestone's own day.
+  function lastDay(S, u) {
+    var t = (u ? S.upd.finish : S.finish) - 1;
+    S.acts.forEach(function (k) { var x = S.rows[k], o = u ? x.u : x; if (o && o.es != null) t = Math.max(t, PS.finishShown(Object.assign({ D: x.D }, o))); });
+    return t;
+  }
   function wdays(n) { var S = app && app.schedule(); return days(n).replace('day', S && S.cal.biz ? 'working day' : 'day'); }
 
   /* ══ The answer: the cards ═══════════════════════════════════════════════ */
@@ -107,7 +114,7 @@
     }
     if (has) {
       var fv = S.upd.vari;
-      setKpi('mFore', PS.fmt(S.upd.finish - 1), fv === 0 ? 'as planned' : wdays(fv) + (fv > 0 ? ' later' : ' earlier') + ' than the plan\'s ' + PS.fmt(S.finish - 1), fv > 0 ? 'is-bad' : '');
+      setKpi('mFore', PS.fmt(lastDay(S, true)), fv === 0 ? 'as planned' : wdays(fv) + (fv > 0 ? ' later' : ' earlier') + ' than the plan\'s ' + PS.fmt(lastDay(S)), fv > 0 ? 'is-bad' : '');
     } else setKpi('mFore', '–', '');
   }
   function renderChecks() {
@@ -136,7 +143,7 @@
     c.push({ k: 'cumPv', h: 'PV to date', tip: 'PV added up to the end of the period.' });
     c.push({ k: 'cumEv', h: 'EV to date', tip: 'EV added up to the end of the period (to the status date in its period).' });
     if (R.measure === 'cost') c.push({ k: 'cumAc', h: 'AC to date', tip: 'AC added up to the end of the period (to the status date in its period).' });
-    c.push({ k: 'cumFc', h: 'Forecast', tip: R.measure === 'cost' ? 'After the status date: actual cost to date plus the work left at its planned cost, cumulative, at the end of the period. It ends at the EAC.' : 'After the status date: the work done plus the work left as the updated schedule runs it, cumulative, at the end of the period. It ends at 100%.' });
+    c.push({ k: 'cumFc', h: 'Forecast', tip: R.measure === 'cost' ? 'After the status date: actual cost to date plus the cost of the work left (the ETC), cumulative, at the end of the period. It ends at the EAC.' : 'After the status date: the work done plus the work left as the updated schedule runs it, cumulative, at the end of the period. It ends at 100%.' });
     // Every cell carries its own symbol or %, so the header needs no unit line.
     return c;
   }
@@ -166,7 +173,11 @@
     items.push('<strong>Planned value is spread evenly over each task\'s planned ' + (S.cal.biz ? 'working days' : 'days') + '</strong>.');
     items.push('<strong>Earned value is a task\'s ' + (R.measure === 'cost' ? 'budget' : 'weight') + ' × its % complete</strong>, spread evenly from its Actual start to its Actual finish, or to the status date while it runs.');
     if (R.measure === 'cost') items.push('<strong>Actual cost comes from the Actual resources</strong>: a blank one is taken as planned.');
-    items.push('<strong>The forecast costs the work left as planned</strong> (ETC = BAC − EV) and spreads it over the dates the updated schedule gives it' + (R.measure === 'cost' ? ', no performance index.' : '.'));
+    var E = S.evm, by = !E || E.fallback ? 'budget' : E.etcBy;
+    items.push(R.measure === 'cost'
+      ? '<strong>The forecast costs the work left ' + (by === 'cpi' ? 'at the cost efficiency so far' : by === 'budget' ? 'at the budget rate' : 'at CPI × SPI, so falling behind schedule adds to it') + '</strong> (ETC = ' +
+        (by === 'cpi' ? '(BAC − EV) ÷ CPI' : by === 'budget' ? 'BAC − EV' : '(BAC − EV) ÷ (CPI × SPI)') + ') and spreads it over the dates the updated schedule gives it.'
+      : '<strong>The forecast spreads the work left over the dates the updated schedule gives it</strong>, up to 100%.');
     if (dual()) items.push('<strong>Each percent is a share of the budget</strong>: the amount beside it divided by the BAC, so the two axes and the two figures in a cell say the same thing' +
       (S.weightBy === 'cost' ? '.' : '. With Weight by on duration, that is not the % complete that Measure % complete draws.'));
     items.push('<strong>Everything is counted to the end of the status date, ' + PS.fmt(S.status) + '</strong>' + (S.statusToday ? ' (today)' : '') + '.');
@@ -361,7 +372,7 @@
     if (!S.acts.length) return '';
     var s = 'Status date ' + PS.fmt(S.status) + ': PV ' + fmtV(t.pv, u) + ', EV ' + fmtV(t.ev, u);
     if (R.measure === 'cost') s += ', AC ' + fmtV(t.ac, u) + ', EAC ' + fmtV(t.eac, u) + ' against BAC ' + fmtV(t.bac, u);
-    return s + '. Forecast finish ' + PS.fmt(S.upd.finish - 1) + '.';
+    return s + '. Forecast finish ' + PS.fmt(lastDay(S, true)) + '.';
   }
   function downloadBlob(blob, nm) {
     var url = URL.createObjectURL(blob), a = document.createElement('a');

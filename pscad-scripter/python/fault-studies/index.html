@@ -355,7 +355,7 @@ CHECK_ONLY = <span class="py-k">False</span>
             <span class="py-f">ctx_push</span>(<span class="py-s">&quot;Fault duration (s)&quot;</span>, fault_duration_s, fault_duration_s_pass_no, <span class="py-f">len</span>(fault_duration_s_values))
             mark = <span class="py-f">px_mark</span>()
             <span class="py-k">try</span>:
-                <span class="py-c"># -- Step 3: Fault (master:tfaultn: 1 to 1.12 s) --</span>
+                <span class="py-c"># -- Step 3: Fault (master:tfaultn: starts 1 s, lasts from Fault duration (s)) --</span>
                 fault = <span class="py-f">set_fault</span>(app, <span class="py-s">&quot;master:tfaultn&quot;</span>, <span class="py-s">&quot;&quot;</span>, <span class="py-n">1</span>, fault_duration_s, <span class="py-k">True</span>, <span class="py-s">&quot;one&quot;</span>, <span class="py-k">None</span>, <span class="py-k">None</span>)
                 <span class="py-c"># -- Step 4: Run simulation (5 s, 50 us step) --</span>
                 run = <span class="py-f">px_run</span>(app, <span class="py-n">5</span>, <span class="py-n">50</span>, <span class="py-n">250</span>, <span class="py-k">None</span>, events=[(<span class="py-n">1</span>, <span class="py-s">&quot;Fault&quot;</span>)], build=<span class="py-s">&quot;auto&quot;</span>, read=<span class="py-s">&quot;out&quot;</span>, keep_files=<span class="py-k">False</span>)
@@ -486,7 +486,7 @@ CHECK_ONLY = <span class="py-k">False</span>
             <span class="py-f">ctx_push</span>(<span class="py-s">&quot;Fault duration (s)&quot;</span>, fault_duration_s)
             mark = <span class="py-f">px_mark</span>()
             <span class="py-k">try</span>:
-                <span class="py-c"># -- Step 3: Fault (master:tfaultn: 1 to 1.12 s) --</span>
+                <span class="py-c"># -- Step 3: Fault (master:tfaultn: starts 1 s, lasts from Fault duration (s)) --</span>
                 fault = <span class="py-f">set_fault</span>(app, <span class="py-s">&quot;master:tfaultn&quot;</span>, <span class="py-s">&quot;&quot;</span>, <span class="py-n">1</span>, fault_duration_s, <span class="py-k">True</span>, <span class="py-s">&quot;one&quot;</span>, <span class="py-k">None</span>, <span class="py-k">None</span>)
                 <span class="py-c"># -- Step 4: Run simulation (5 s, 50 us step) --</span>
                 run = <span class="py-f">px_run</span>(app, <span class="py-n">5</span>, <span class="py-n">50</span>, <span class="py-n">250</span>, <span class="py-k">None</span>, events=[(<span class="py-n">1</span>, <span class="py-s">&quot;Fault&quot;</span>)], build=<span class="py-s">&quot;auto&quot;</span>, read=<span class="py-s">&quot;out&quot;</span>, keep_files=<span class="py-k">False</span>)

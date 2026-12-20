@@ -18,13 +18,14 @@ p,.muted{color:var(--muted);margin:0}
 .quick-start-row{display:flex;align-items:center;gap:6px 10px;padding:10px 16px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
 .quick-start-label{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .quick-start-label .tico{width:1.05em;height:1.05em}
-.quick-start-btns{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.quick-start-btns{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%;order:1}
 .quick-start-btn{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--muted);padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast);white-space:nowrap;font-family:inherit}
 .quick-start-btn:hover{border-color:var(--accent);color:var(--text)}
 .quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:rgba(143,205,189,.15)}
 .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0}
 .toggle-label{font-weight:700;font-size:.9rem;flex:1}
-.btn-row .btn-secondary{flex:1 1 0}
+/* Clear shares the label's line, as in the other diagram tools; the examples drop to the line below. */
+.btn-clear{margin-left:auto;width:auto;padding:0 8px;font-size:.8rem;font-weight:600}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper .num-input{text-align:center;max-width:90px;padding:7px 8px}
 .stepper .btn-icon{min-width:34px;height:34px;font-size:1rem}
@@ -148,8 +149,6 @@ main{display:flex;flex-direction:column;gap:16px}
 .sl-ov .ov-label{pointer-events:all;cursor:grab}
 .sl-scroll.is-panning,.sl-scroll.is-panning *{cursor:grabbing !important}
 html.abt-embed .sl-scroll{cursor:auto}
-.sl-scroll.cur-ns{cursor:ns-resize}
-.sl-scroll.cur-ew{cursor:ew-resize}
 .sl-edit{position:absolute;z-index:4;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);padding:4px 6px;font-family:'DM Sans',sans-serif;line-height:1.25;text-align:center;box-shadow:var(--shadow-lg);outline:none}
 .sl-zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3}
 .sl-zoom .btn-icon{min-width:32px;padding:4px 0;background:var(--panel);font-size:.95rem}
@@ -189,6 +188,9 @@ html.abt-embed .sl-card>.hover-box{display:none}
   .pal-grid,.pal-grid[hidden]{display:flex;gap:4px;flex:0 0 auto}
   .pal-btn{flex:0 0 48px;height:42px;aspect-ratio:auto}
   .sl-scroll{height:62vh;min-height:340px}
+  /* In a column a zero basis left the stage no height (it hides its overflow); it takes its frame's. */
+  .sl-stage-wrap{flex:0 0 auto}
+  .sl-card.is-full .sl-stage-wrap{flex:1 1 0}
   .sl-card.is-full .sl-palette{flex:0 0 auto}
 }
 @media(max-width:600px){

@@ -60,7 +60,7 @@ function refLito(ti){
 }
 function refMedicare(ti, adults, deps){
   const family = adults >= 2 || deps > 0;
-  const lower = family ? 45907 + 4216*deps : 27222;
+  const lower = family ? 47238 + 4338*deps : 28011;
   if(ti <= lower) return 0;
   if(ti < lower*1.25) return 0.10*(ti - lower);
   return 0.02*ti;
@@ -68,7 +68,7 @@ function refMedicare(ti, adults, deps){
 function refMlsRate(inc, adults, deps){
   const family = adults >= 2 || deps > 0;
   const lift = family ? 1500*Math.max(0, deps-1) : 0;
-  const t = family ? [202000,236000,316000] : [101000,118000,158000];
+  const t = family ? [210000,246000,328000] : [105000,123000,164000];
   if(inc <= t[0]+lift) return 0;
   if(inc <= t[1]+lift) return 0.010;
   if(inc <= t[2]+lift) return 0.0125;
@@ -103,8 +103,10 @@ function refLoanByBisection(pmt, i, n){
   return (lo + hi)/2;
 }
 // Marginal rate measured by finite difference over the reference functions.
-function refMarginal(ti, year, adults, deps){
-  const f = x => Math.max(0, refIncomeTax(x, year) - refLito(x)) + refMedicare(x, adults, deps);
+// The levy is charged on the combined income, so the rest of the household's
+// taxable income (`others`) sits under it when the rate is measured.
+function refMarginal(ti, year, adults, deps, others = 0){
+  const f = x => Math.max(0, refIncomeTax(x, year) - refLito(x)) + refMedicare(x + others, adults, deps);
   return f(ti + 1) - f(ti);
 }
 
@@ -146,7 +148,7 @@ function replay(p){
   const helpComm = p.helpMode === 'commitment' ? helpAll : 0;
   const totalTax = incTax + medicare + mls + helpTax;   // the gross-up already puts the credit in income
   // The higher earner's rate: applicant 1 holds the geared property.
-  const negGear  = p.negGear ? refMarginal(share2 > 0 ? taxable1 : taxable, p.taxYear, p.adults, p.deps) * rentalLoss : 0;
+  const negGear  = p.negGear ? refMarginal(share2 > 0 ? taxable1 : taxable, p.taxYear, p.adults, p.deps, share2 > 0 ? taxable2 : 0) * rentalLoss : 0;
   const netMonthly = (grossAssessable - totalTax + negGear)/12;
 
   // Step 3
@@ -352,8 +354,8 @@ async function reset(){
 {
   await setInputs({ adults:'1', deps:0, incPayg:30000, helpMode:'none', privHealth:true });
   const got = await engine();
-  // 30,000 sits inside the single phase-in band (27,222 to 34,027.5): 10c in the dollar.
-  const expected = 0.10*(30000 - 27222);
+  // 30,000 sits inside the single phase-in band (28,011 to 35,013.75): 10c in the dollar.
+  const expected = 0.10*(30000 - 28011);
   const medicareOnPage = got.totalTax - Math.max(0, refIncomeTax(30000,'2026-27') - refLito(30000));
   check('B3 Medicare levy phases in at 10c in the dollar, not the flat 2%',
     near(medicareOnPage, expected, 0.01),
@@ -516,8 +518,9 @@ async function reset(){
   await setInputs({ incRent:30000, ipCash:38000, ipDep:6000, negGear:true });
   const on = await engine(), p = await inputs(), ref = replay(p);
   // The add-back is at the HIGHER earner's marginal rate, so the expectation is
-  // built on applicant 1's share, not on the pooled figure.
-  const expected = refMarginal(ref.taxable1, p.taxYear, p.adults, p.deps) * 14000;
+  // built on applicant 1's share, not on the pooled figure, with the levy on
+  // the combined income the engine charges it on.
+  const expected = refMarginal(ref.taxable1, p.taxYear, p.adults, p.deps, ref.taxable2) * 14000;
   check('B11 the negative gearing benefit is the marginal rate on the taxable rental loss',
     near(on.negGear, expected, 0.02) && near(on.maxLoan, ref.maxLoan, 1),
     `page ${on.negGear.toFixed(2)} vs ${expected.toFixed(2)} on a 14,000 loss`);

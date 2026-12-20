@@ -242,7 +242,6 @@
     var keys = Object.keys(CX.CLIMATES).filter(fits), north = !!(CX.CLIMATES[cur] && CX.CLIMATES[cur].north);
     return keys.filter(function(k){ return CX.CLIMATES[k].north === north; })[0] || keys[0] || null;
   }
-  var DAYS_OF = { day: [null], day2: ['wd', 'we'], week: [0, 1, 2, 3, 4, 5, 6] };
   function slotName(r, di, h){
     var d = r === 'week' ? CX.DAYS[di] + ' ' : r === 'day2' ? (di ? 'Weekend ' : 'Weekday ') : '';
     return d + two(h) + ':00';

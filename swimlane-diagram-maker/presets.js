@@ -46,11 +46,13 @@
       if (ex.fs) k.fs = ex.fs;
       if (ex.ts) k.ts = ex.ts;
       if (ex.color) k.color = ex.color;
+      if (ex.lp != null) k.lp = ex.lp;
       m.links.push(k);
     });
     var far = 0;
     m.shapes.forEach(function (s) { far = Math.max(far, V ? s.y + s.h : s.x + s.w); });
-    m.len = Math.max(spec.len || 0, far + 40);
+    // On the Lane length slider's 20 px steps, so the slider and its readout agree.
+    m.len = Math.max(spec.len || 0, Math.ceil((far + 40) / 20) * 20);
     return m;
   }
 
@@ -74,7 +76,7 @@
           ['j', 'process', 3, 7, 'Match payment to invoice'],
           ['k', 'terminator', 3, 8, 'Order closed', { fill: F.teal }]
         ],
-        links: [['a', 'b'], ['b', 'c'], ['c', 'e', { label: 'Yes' }], ['c', 'd', { label: 'No' }], ['e', 'f'], ['f', 'g'], ['f', 'h'],
+        links: [['a', 'b'], ['b', 'c'], ['c', 'e', { label: 'Yes', lp: 0.3 }], ['c', 'd', { label: 'No' }], ['e', 'f'], ['f', 'g'], ['f', 'h'],
           ['h', 'i', { dash: 'dashed' }], ['i', 'j'], ['j', 'k']]
       });
     },

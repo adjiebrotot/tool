@@ -293,7 +293,6 @@
     r++;                                           // a gap
     SUMMARY.forEach(function (w) { r++; if (w[0] !== 'sec' && w[0] !== 'gap') WROW[w[0]] = r; if (w[2]) NAMES[w[2]] = r; });
   })();
-  function pcell(key) { return sref('project') + '$B$' + (PROW[key] || WROW[key]); }
 
   /* ── Resources as a formula reads them, and a task's resources cell ── */
   function resRange(key) {

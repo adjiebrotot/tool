@@ -267,14 +267,14 @@
       <div class="group-title">Self-employed</div>
       <div class="stream-head" aria-hidden="true"><span>Amount</span><span>Shading</span></div>
       <div class="field-row">
-        <div class="field-label">Two year average profit after tax (NPAT)</div>
+        <div class="field-label"><span class="tip-wrap">Two year average net profit before personal tax <i class="tip-icon" data-tip="The business profit on your last two tax returns, averaged, before your own income tax comes out. It is taxed here at the personal rates.">?</i></span></div>
         <div class="inline-row">
           <div class="affix-wrap grow"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="incSeNpat" type="text" inputmode="decimal" data-min="0" data-max="100000000" value="0"><span class="suffix">/yr</span></div>
           <div class="affix-wrap shade-wrap"><input class="affix-input has-suffix fmt-pct" id="shdSe" type="text" inputmode="decimal" data-min="0" data-max="100" value="100"><span class="suffix">%</span></div>
         </div>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Add-backs <i class="tip-icon" data-tip="Depreciation, one-off items, super above the compulsory rate, and director wages paid to you. Not a real cash drain, so they count.<br>Shaded like NPAT, and not taxed.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Add-backs <i class="tip-icon" data-tip="Depreciation, one-off items, super above the compulsory rate, and director wages paid to you. Not a real cash drain, so they count.<br>Shaded like the net profit, and not taxed.">?</i></span></div>
         <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="incSeAdd" type="text" inputmode="decimal" data-min="0" data-max="100000000" value="0"><span class="suffix">/yr</span></div>
       </div>
     </div>
@@ -304,7 +304,7 @@
       </div>
       <div class="toggle-row" data-adv="inc">
         <div class="toggle-label"><span class="tip-wrap">Allow negative gearing add-back <i class="tip-icon" data-tip="Only some lenders add the tax saved on a rental loss back to servicing income. Turn it off for the conservative view.">?</i></span></div>
-        <label class="toggle-switch"><input type="checkbox" id="negGear" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="negGear" checked aria-label="Allow negative gearing add-back"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Dividends and distributions <i class="tip-icon" data-tip="Cash received, two year average. Grossed up for franking credits, then shaded to 80%.">?</i></span></div>
@@ -337,7 +337,7 @@
       </div>
       <div class="toggle-row" data-adv="inc">
         <div class="toggle-label"><span class="tip-wrap">Pension is taxable <i class="tip-icon" data-tip="Age pension is taxable, DSP below age pension age is not. Changes the tax line only, not the shading.">?</i></span></div>
-        <label class="toggle-switch"><input type="checkbox" id="pensionTaxable"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="pensionTaxable" aria-label="Pension is taxable"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Child support received <i class="tip-icon" data-tip="Needs a court order or binding agreement plus 6 months of evidence. Tax free, so it is counted in full.">?</i></span></div>
@@ -379,7 +379,7 @@
         <input id="incSplit" type="range" min="0" max="50" step="5" value="50">
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Dependants <i class="tip-icon" data-tip="Children or others who rely on your income. Each one raises the HEM living cost a lender assumes, and lowers the Medicare levy threshold.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Dependants <i class="tip-icon" data-tip="Children or others who rely on your income. Each one raises the HEM living cost a lender assumes, and raises the Medicare levy threshold.">?</i></span></div>
         <select class="sel-input" id="deps">
           <option value="0" selected>No dependants</option>
           <option value="1">1 dependant</option>
@@ -392,12 +392,12 @@
       </div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Declared living expenses <i class="tip-icon" data-tip="Your own monthly figure, <strong>excluding</strong> rent, every debt repayment and investment outgoings. Those are counted under Debts.">?</i></span></div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="declaredExp" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="3,500"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="declaredExp" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="3,500"><span class="suffix">/mo</span></div>
         <div class="field-sub" id="hemNote"></div>
       </div>
       <div class="toggle-row">
         <div class="toggle-label"><span class="tip-wrap">Private hospital cover <i class="tip-icon" data-tip="Without it, the Medicare Levy Surcharge of 1% to 1.5% applies once income passes the singles or family threshold.">?</i></span></div>
-        <label class="toggle-switch"><input type="checkbox" id="privHealth" checked><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="privHealth" checked aria-label="Private hospital cover"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
     </div>
 
@@ -494,7 +494,7 @@
       <div class="group-title">Personal and car loans</div>
       <div class="field-row">
         <div class="field-label">Monthly repayments</div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="persRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="persRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row">
         <div class="field-label">Balances outstanding</div>
@@ -507,7 +507,7 @@
       <div class="group-title">Buy now pay later</div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Monthly instalments <i class="tip-icon" data-tip="Or, where the lender assesses a limit rather than a balance, the limit divided by its assessment period.">?</i></span></div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="bnplRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="bnplRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row">
         <div class="field-label">Total limits</div>
@@ -527,19 +527,19 @@
       </div>
       <div class="field-row" id="rentBoardRow">
         <div class="field-label">Rent or board paid after settlement</div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="rentBoard" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="rentBoard" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row">
         <div class="field-label">Strata, rates and insurance on the new property</div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="newPropCosts" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="350"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="newPropCosts" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="350"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row" data-when="hasSupport">
         <div class="field-label">Child support or maintenance paid</div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="csOut" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="csOut" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row" data-adv="debts" data-when="hasInvest">
         <div class="field-label"><span class="tip-wrap">Investment property outgoings not netted off rent <i class="tip-icon" data-tip="Only what the rental shading misses. Leave it at zero if you shaded rent at 70% to 80%, or you pay the same cost twice.">?</i></span></div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="ipOut" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="ipOut" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
     </div>
 
@@ -547,7 +547,7 @@
       <div class="group-title">Closing at settlement</div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Repayments being refinanced or closed <i class="tip-icon" data-tip="Facilities paid out or closed at settlement. They come off commitments, and their balances off the DTI cap.">?</i></span></div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="refiRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="refiRepay" type="text" inputmode="decimal" data-min="0" data-max="1000000" value="0"><span class="suffix">/mo</span></div>
       </div>
       <div class="field-row">
         <div class="field-label">Balances being refinanced or closed</div>
@@ -571,7 +571,7 @@
     <div class="field-group">
       <div class="group-title">The loan</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Product rate offered</span></div>
+        <div class="field-label">Product rate offered</div>
         <div class="affix-wrap"><input class="affix-input has-suffix fmt-pct" id="prodRate" type="text" inputmode="decimal" data-min="0" data-max="30" value="5.90"><span class="suffix">%/yr</span></div>
       </div>
       <div class="field-row">
@@ -580,7 +580,7 @@
       </div>
       <div class="toggle-row">
         <div class="toggle-label"><span class="tip-wrap">Interest only to start <i class="tip-icon" data-tip="Shortens the window you are tested over to the term minus the interest only period, so capacity drops materially.">?</i></span></div>
-        <label class="toggle-switch"><input type="checkbox" id="hasIo"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="hasIo" aria-label="Interest only to start"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
       <div class="field-row" id="newIoRow" data-when="hasIo">
         <div class="field-label">Interest only period</div>
@@ -601,7 +601,7 @@
       </div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Minimum left each month (UMI) <i class="tip-icon" data-tip="The buffer the lender insists you keep after every outgoing, including the new repayment. Usually $0 to $500 a month.">?</i></span></div>
-        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="umiReq" type="text" inputmode="decimal" data-min="0" data-max="100000" value="250"><span class="suffix" style="right:11px">/mo</span></div>
+        <div class="affix-wrap"><span class="prefix">$</span><input class="affix-input has-suffix fmt-num" id="umiReq" type="text" inputmode="decimal" data-min="0" data-max="100000" value="250"><span class="suffix">/mo</span></div>
       </div>
       <div class="slider-block">
         <div class="slider-head"><div class="slider-label"><span class="tip-wrap">Minimum income cover (NSR) <i class="tip-icon" data-tip="It must clear 1.00, and some lenders want 1.05 to 1.10. This is the secondary sanity check, UMI is the primary test.">?</i></span></div><div class="slider-value" id="nsrValue">1.00</div></div>
@@ -661,14 +661,14 @@
       <div class="group-title">Loan to value</div>
       <div class="toggle-row">
         <div class="toggle-label"><span class="tip-wrap">Lenders Mortgage Insurance <i class="tip-icon" data-tip="Lets a lender go past 80% LVR, up to 95%. The premium is capitalised, so you service the larger balance and serviceability tightens.">?</i></span></div>
-        <label class="toggle-switch"><input type="checkbox" id="lmiCap"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="lmiCap" aria-label="Lenders Mortgage Insurance"><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
       <div class="field-row" id="lmiRow" data-when="lmiCap">
         <div class="field-label">LMI premium</div>
         <div class="affix-wrap"><input class="affix-input has-suffix wide-suffix fmt-pct" id="lmiRate" type="text" inputmode="decimal" data-min="0" data-max="10" value="2.50"><span class="suffix">% of loan</span></div>
       </div>
       <div class="slider-block" data-adv="caps">
-        <div class="slider-head"><div class="slider-label"><span class="tip-wrap">Maximum LVR <i class="tip-icon" data-tip="80% avoids LMI. 85% is waived for some professions such as doctors and lawyers. 90% to 95% is possible with LMI.">?</i></span></div><div class="slider-value" id="lvrValue">80%</div></div>
+        <div class="slider-head"><div class="slider-label"><span class="tip-wrap">Maximum LVR <i class="tip-icon" data-tip="80% avoids LMI. Some lenders waive LMI up to 85% or 90% for professions such as doctors and lawyers. 90% to 95% is possible with LMI.">?</i></span></div><div class="slider-value" id="lvrValue">80%</div></div>
         <input id="lvrMax" type="range" min="50" max="95" step="1" value="80">
       </div>
       <div class="field-sub" data-simple="caps" id="lvrSimpleNote"></div>
@@ -700,7 +700,7 @@
 
   <section class="metrics">
     <div class="metric card"><div class="label"><span class="tip-wrap">Binding constraint <i class="tip-icon" data-tip="The one of the four caps that limits how much you can borrow. Lift this one first.">?</i></span></div><div class="value" id="kpiBind">—</div><div class="sub" id="kpiBindSub"></div></div>
-    <div class="metric card"><div class="label"><span class="tip-wrap">Max purchase price <i class="tip-icon" data-tip="Capacity plus the deposit left over. In percentage duty mode it reads slightly low, so re-enter it as the price to converge.">?</i></span></div><div class="value" id="kpiPrice">—</div><div class="sub" id="kpiPriceSub"></div></div>
+    <div class="metric card"><div class="label"><span class="tip-wrap">Max purchase price <i class="tip-icon" data-tip="Capacity plus the deposit left over. Stamp duty and costs are worked on the price you entered, so this is close rather than exact. Enter it as the price to check it.">?</i></span></div><div class="value" id="kpiPrice">—</div><div class="sub" id="kpiPriceSub"></div></div>
     <div class="metric card"><div class="label"><span class="tip-wrap">Assessed repayment <i class="tip-icon" data-tip="The monthly repayment at the rate the lender tests you at, which is higher than the rate you are offered.">?</i></span></div><div class="value" id="kpiRepay">—</div><div class="sub" id="kpiRepaySub"></div></div>
     <div class="metric card"><div class="label"><span class="tip-wrap">Income cover (NSR) <i class="tip-icon" data-tip="Net Service Ratio: net income divided by living costs, commitments and the new repayment. At 1.00 or more, income covers them all.">?</i></span></div><div class="value" id="kpiNsr">—</div><div class="sub" id="kpiNsrSub"></div></div>
     <div class="metric card"><div class="label"><span class="tip-wrap">Left each month (UMI) <i class="tip-icon" data-tip="Uncommitted Monthly Income: what is left each month after living costs, commitments and the new repayment.">?</i></span></div><div class="value" id="kpiUmi">—</div><div class="sub" id="kpiUmiSub"></div></div>
@@ -709,7 +709,7 @@
   <section class="chart-card card">
     <div class="chart-head">
       <div>
-        <h2>Capacity across the income range <i class="tip-icon" data-tip="Your scenario sits at the centre. Salary, business and investment income scale together, while government payments hold still, being needs tested."></i></h2>
+        <h2>Capacity across the income range <i class="tip-icon" data-tip="Your scenario sits at the centre. Salary, business and investment income scale together, while government payments hold still, being needs tested.">?</i></h2>
       </div>
       <div class="btn-cluster">
         <button class="btn-secondary btn-sm" id="svgBtn" title="Download this chart as SVG">⬇ SVG</button>
@@ -748,7 +748,7 @@
 
   <section class="detail-section card" id="incomeSection">
     <div class="detail-head">
-      <h2>Income shading <i class="tip-icon" data-tip="Shading is the share of each income a lender counts. A bonus might count at 80%, base salary in full."></i></h2>
+      <h2>Income shading <i class="tip-icon" data-tip="Shading is the share of each income a lender counts. A bonus might count at 80%, base salary in full.">?</i></h2>
     </div>
     <div class="table-wrap explainer" id="incomeTableWrap"></div>
   </section>

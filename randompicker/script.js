@@ -72,10 +72,13 @@ function debounce(fn, ms) {
   return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 function sizeCanvasForDPR(canvas) {
+  // The layout size, not getBoundingClientRect: a spun wheel is turned by a CSS
+  // rotate, and the box around a turned square is up to 1.41 times wider, which
+  // drew every label smaller on the next redraw (a theme flip, say).
   const rect = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  const cssW = rect.width || canvas.width;
-  const cssH = rect.height || canvas.height;
+  const cssW = canvas.offsetWidth || rect.width || canvas.width;
+  const cssH = canvas.offsetHeight || rect.height || canvas.height;
   const w = Math.max(1, Math.round(cssW * dpr));
   const h = Math.max(1, Math.round(cssH * dpr));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -83,8 +86,6 @@ function sizeCanvasForDPR(canvas) {
 }
 
 // ── EASING ───────────────────────────────────────────────────────────────
-function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-function easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); }
 function smoothstep(t) { return t * t * (3 - 2 * t); }
 // Overshoots ~1% just before settling, which is what gives the reels their
 // mechanical snap-back at the end of a spin.
@@ -110,15 +111,6 @@ function cubicBezier(x1, y1, x2, y2) {
 const WHEEL_EASE = cubicBezier(0.12, 0.67, 0.14, 1);
 const WHEEL_SPIN_MS = 4800;
 
-function roundRectPath(g, x, y, w, h, r) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
-  g.closePath();
-}
 
 // ── STATE ────────────────────────────────────────────────────────────────
 let currentMode = 'wheel';
@@ -1514,6 +1506,7 @@ $('galtonBatchBtn').addEventListener('click', async () => {
 // ── HISTORY (session only, not persisted) ───────────────────────────────
 let historyArr = [];
 const MODE_ICON = { wheel: '🎡', dice: '🎲', slot: '🎰', galton: '⚪' };
+const MODE_NAME = { wheel: 'Wheel', dice: 'Dice', slot: 'Slot machine', galton: 'Galton board' };
 
 function addHistory(mode, name, noWin) {
   historyArr.unshift({ mode, name, noWin: !!noWin });
@@ -1531,6 +1524,9 @@ function renderHistory() {
     const row = document.createElement('div');
     row.className = 'history-item' + (h.noWin ? ' no-win' : '');
     const icon = document.createElement('span'); icon.className = 'h-icon'; icon.textContent = h.noWin ? '➖' : (MODE_ICON[h.mode] || '🎯');
+    // The picture names the mode for the eye; a screen reader gets the word.
+    const modeName = (h.noWin ? 'No win, ' : '') + (MODE_NAME[h.mode] || 'Pick');
+    icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', modeName); icon.title = modeName;
     const name = document.createElement('span'); name.className = 'h-name'; name.textContent = h.name;
     const num = document.createElement('span'); num.className = 'h-n'; num.textContent = '#' + (historyArr.length - i);
     row.appendChild(icon); row.appendChild(name); row.appendChild(num);
@@ -1591,6 +1587,8 @@ function noWinLabel(mode, res) {
 function showWinner(name) {
   $('winnerName').textContent = name;
   $('winnerOverlay').classList.add('open');
+  // A dialog takes the focus, so Enter keeps the pick and Esc closes it.
+  setTimeout(() => $('winnerCloseBtn').focus({ preventScroll: true }), 0);
 }
 function closeWinner() { $('winnerOverlay').classList.remove('open'); }
 

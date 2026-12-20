@@ -55,6 +55,8 @@ body.is-stale #plotDiv,body.is-stale .info-row{opacity:.45}
    series are picked. */
 select[multiple] option{background:transparent;color:var(--text);padding:2px 4px;border-radius:4px}
 select[multiple] option:checked{background:var(--accent);color:var(--text-inv)}
+/* The column already used as X can't be a Y series: shown greyed. */
+select option:disabled{color:var(--muted)}
 
 /* UPLOAD ZONE */
 .upload-zone{border:2px dashed var(--border);border-radius:12px;padding:22px 16px;text-align:center;cursor:pointer;transition:color 200ms,background-color 200ms,border-color 200ms;margin-bottom:10px;position:relative}

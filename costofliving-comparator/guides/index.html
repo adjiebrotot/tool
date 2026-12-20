@@ -239,7 +239,7 @@
         <figure class="gd-screen"><span class="gd-cap">Singapore on SGD 8,000 against four Australian cities</span></figure>
         <ol class="gd-steps">
           <li><h3>Pick an example</h3><p>Hover a button to read what it holds. A click replaces whatever was on screen.</p></li>
-          <li><h3>Read the Net Income row</h3><p>The net salary each destination needs to save the same share of pay as home: AUD 10,178 a month in Sydney, AUD 7,174 in Melbourne.</p></li>
+          <li><h3>Read the Net salary row</h3><p>The net salary each destination needs to save the same share of pay as home: AUD 10,178 a month in Sydney, AUD 7,174 in Melbourne.</p></li>
           <li><h3>Each row, each city</h3><p>Every expense row priced in each city, with what it comes to in the home currency, and the Savings row at the bottom.</p></li>
         </ol>
       </div>
@@ -316,7 +316,7 @@
           <li><h3>Add a city</h3><p>+ City adds a destination column. The bin in its head takes it away.</p></li>
           <li><h3>Add a row</h3><p>+ Add expense row, then pick its category: thirteen, from rent to remittances. Each ? says how it is priced.</p></li>
           <li><h3>Type over an estimate</h3><p>Know the rent you would pay? Type it. The cell turns yellow and replaces the estimate; clear it to go back.</p></li>
-          <li><h3>Read the answer</h3><p>Net Income at the top, Savings and its ratio at the bottom, per city.</p></li>
+          <li><h3>Read the answer</h3><p>Net salary at the top, Savings and its ratio at the bottom, per city.</p></li>
         </ol>
       </div>
       <div class="gd-demo" data-demo="detailed-more" data-w="1280" data-h="800">
@@ -392,7 +392,7 @@
           <thead><tr><th>Comparator</th><th>Map View</th><th>What differs</th></tr></thead>
           <tbody>
             <tr><th scope="row">From city</th><td data-l="Map View">Your city</td><td data-l="What differs">The Map has no To city: every other city is a destination.</td></tr>
-            <tr><th scope="row">Net salary; Net Income in Detailed</th><td data-l="Map View">Net salary</td><td data-l="What differs">None. A month, after tax.</td></tr>
+            <tr><th scope="row">Net salary</th><td data-l="Map View">Net salary</td><td data-l="What differs">None. A month, after tax.</td></tr>
             <tr><th scope="row">Expenses; the expense rows in Detailed</th><td data-l="Map View">Living cost; the expense rows in Detailed</td><td data-l="What differs">The same thirteen categories and the same estimate. The Map has no typed-over cells and no custom frequency.</td></tr>
             <tr><th scope="row">As part of my expenses: Include or Exclude housing</th><td data-l="Map View">Housing: Include or Exclude</td><td data-l="What differs">None. Simple only on both.</td></tr>
             <tr><th scope="row">Detail: Simple or Detailed</th><td data-l="Map View">Lifestyle, Detail: Simple or Detailed</td><td data-l="What differs">On the comparator, Detailed also brings several destinations.</td></tr>
@@ -549,7 +549,7 @@
             <tr><th scope="row">⚡ Utilities</th><td data-l="Priced by">The 50/20/30 blend above</td><td data-l="Note">A ! beside the cell says a part was missing and reweighted.</td></tr>
             <tr><th scope="row">💡 Electricity, 💧 Water, 🔥 Gas, ⛽ Fuel</th><td data-l="Priced by">Each one's median index</td><td data-l="Note">Use one of these instead of Utilities to price a bill on its own.</td></tr>
             <tr><th scope="row">🩺 Medical Care, 🛡️ Health Insurance</th><td data-l="Priced by">The health index above</td><td data-l="Note">The same care and cover; public schemes paid through tax are left out.</td></tr>
-            <tr><th scope="row">💸 Remittance, ✈️ International Travel</th><td data-l="Priced by">No index: the exchange rate alone</td><td data-l="Note">Converted at your custom rate, else the rate the indices were priced at.</td></tr>
+            <tr><th scope="row">💸 Remittance, ✈️ International Travel</th><td data-l="Priced by">No index: the exchange rate alone</td><td data-l="Note">Converted at your custom rate, else today's market rate.</td></tr>
             <tr><th scope="row">🌐 Other</th><td data-l="Priced by">The cost-of-living index without housing</td><td data-l="Note">Everything else.</td></tr>
           </tbody>
         </table>
@@ -580,7 +580,7 @@
         <table class="gd-table">
           <thead><tr><th>Field</th><th>What it is</th><th>In the maths</th><th>Raise it</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Net salary (home), Net Income</th><td data-l="What it is">Your take-home pay, a month (or the period you pick).</td><td data-l="In the maths"><var>S<sub>h</sub></var>, and through it <var>r</var>.</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">ratio target: ▲ salary needed, one for one</span><span class="gd-eff">nominal: ▲ by the extra savings</span></td></tr>
+            <tr><th scope="row">Net salary</th><td data-l="What it is">Your take-home pay, a month (or the period you pick).</td><td data-l="In the maths"><var>S<sub>h</sub></var>, and through it <var>r</var>.</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">ratio target: ▲ salary needed, one for one</span><span class="gd-eff">nominal: ▲ by the extra savings</span></td></tr>
             <tr><th scope="row">Expenses, or the expense rows</th><td data-l="What it is">What you spend at home in a month, rent included unless you exclude housing.</td><td data-l="In the maths"><var>x<sub>i</sub></var> and <var>E<sub>h</sub></var>: the cost there, and <var>r</var>.</td><td data-l="Raise it"><span class="gd-eff">ratio target: only the mix counts</span><span class="gd-eff gd-eff-neg">nominal: ▲ salary needed</span></td></tr>
             <tr><th scope="row">Net salary (To city)</th><td data-l="What it is">A salary you are offered there (I can save).</td><td data-l="In the maths"><var>S<sub>d</sub></var> typed: savings and ratio there.</td><td data-l="Raise it"><span class="gd-eff gd-eff-pos">▲ savings there</span></td></tr>
             <tr><th scope="row">A typed-over cell</th><td data-l="What it is">Your own figure for a row in a destination (Detailed, yellow).</td><td data-l="In the maths">Replaces that row's estimate in <var>E<sub>d</sub></var>.</td><td data-l="Raise it"><span class="gd-eff gd-eff-neg">▲ salary needed</span></td></tr>
@@ -667,7 +667,7 @@
           <li><span class="gd-calc-l">Other</span><span class="gd-calc-w">SGD 1,000 × 1.09375 × 102.0 ÷ 105.3</span><b>AUD 1,059</b></li>
           <li><span class="gd-calc-l">Cost there, <var>E<sub>d</sub></var></span><span class="gd-calc-w">4,577 + 672 + 996 + 329 + 1,059</span><b>AUD 7,634</b></li>
           <li><span class="gd-calc-l">Savings ratio, <var>r</var></span><span class="gd-calc-w">(8,000 − 6,000) ÷ 8,000</span><b>25%</b></li>
-          <li class="gd-calc-total"><span class="gd-calc-l">Net salary needed</span><span class="gd-calc-w">7,634 ÷ (1 − 0.25), or 8,000 × 7,634 ÷ 6,000. The tool's Net Income for Sydney: AUD 10,178</span><b>AUD 10,178 a month</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Net salary needed</span><span class="gd-calc-w">7,634 ÷ (1 − 0.25), or 8,000 × 7,634 ÷ 6,000. The tool's Net salary for Sydney: AUD 10,178</span><b>AUD 10,178 a month</b></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -743,7 +743,7 @@
         <li>So for a decision: negotiate on the salary needed, but check the rent you would really pay before you trust it, and remember the answer is net of tax.</li>
       </ul>
       <div class="gd-demo" data-demo="live" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">Singapore's Net Income up and down 10%, then more rent</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">Singapore's Net salary up and down 10%, then more rent</span></figure>
         <ol class="gd-steps">
           <li><h3>The base case</h3><p>SGD 8,000 net, saving 25%: Sydney needs AUD 10,178.</p></li>
           <li><h3>Salary up 10%</h3><p>SGD 8,800, spending unchanged, now saving 31.8%. Every destination needs 10% more: Sydney AUD 11,196.</p></li>

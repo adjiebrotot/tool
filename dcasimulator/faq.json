@@ -17,7 +17,7 @@
     {
       "q": "How much does the buy day matter compared with the start date?",
       "a": [
-        "Very little. On $520 a month into SPY from 1 October 2021 ($48,884 on $31,200), moving the buy day from the 1st to the 10th or 20th changes the result by under $200, and filling at the close instead of the next open by $24. Perfect hindsight, buying each month's lowest close, adds only $1,321.",
+        "Very little. On $520 a month into SPY from 1 October 2021 ($48,884 on $31,200), moving the buy day from the 1st to the 10th or 20th changes the result by under $200, and filling at the close instead of the next open by $24. Perfect hindsight, deciding on each month's lowest close and buying at the next open, adds only $1,321.",
         "The Date Range and the Amount per top-up are what matter: starting a year earlier or later moved the result by about $12,000 to $13,000, and 10% more per top-up by about $4,900."
       ]
     },

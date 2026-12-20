@@ -19,8 +19,8 @@
     Line: 'Line: pick it, then drag from one bus to another',
     Transformer: 'Transformer: pick it, then drag from the high-voltage bus to the other',
     Generator: 'Generator: a thermal unit that can be committed. Drag it onto a bus',
-    PV: 'Solar PV: free energy that follows the sun. Drag it onto a bus',
-    Wind: 'Wind farm: free energy that follows the wind. Drag it onto a bus',
+    PV: 'Solar PV: output follows the sun, at no fuel cost. Drag it onto a bus',
+    Wind: 'Wind farm: output follows the wind, at no fuel cost. Drag it onto a bus',
     Grid: 'Grid: imports at a price, up to a limit. Drag it onto a bus',
     Load: 'Load: demand that follows a daily profile. Drag it onto a bus',
     StorageUnit: 'Storage, such as a battery: drag it onto a bus',
@@ -137,7 +137,7 @@
       var nw = ED.NEW[tool] || {};
       if(ED.toolClass(tool) === 'Bus') return { c: 'Bus', id: -1, v_nom: 1, style: nw.style || '', at: [Math.round(p.x / G), Math.round(p.y / G), 8, 0] };
       var hit = nearestBus(p, 6 * G);
-      return { c: ED.toolClass(tool), id: -1, grid: nw.grid || 0, style: nw.style || '', control: nw.control,
+      return { c: ED.toolClass(tool), id: -1, grid: nw.grid || 0, style: nw.style || '',
                bus: hit ? hit.id : null, at: hit ? [hit.a, hit.side] : [Math.round(p.x / G), Math.round(p.y / G)] };
     }
     function busGlow(g){

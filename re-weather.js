@@ -73,7 +73,6 @@
   // The last whole year NASA POWER has sunlight for: its irradiance runs some months behind.
   REW.lastYear = function(now){ return Math.max(REW.YEAR0, new Date((now == null ? Date.now() : now) - 150 * DAY).getUTCFullYear() - 1); };
   REW.TRACKS = ['1ax', 'fix', '2ax'];
-  REW.TRACK_LABEL = { '1ax': 'Single-axis tracker', fix: 'Fixed tilt', '2ax': 'Dual-axis tracker' };
   REW.DEF = { trk: '1ax', tilt: '', ilr: 1.3, hub: 100, ci: 3, vr: 11, co: 25 };
   // The model's fixed figures, said in each tool's What this assumes.
   REW.PV = { gcr: 0.35, maxAngle: 60, albedo: 0.2, b0: 0.05, gamma: -0.0035, loss: 0.14, inv: 0.96, u0: 25, u1: 6.84 };

@@ -266,7 +266,8 @@ defineBlock({
     const pick = cx.lit(cx.s.pick);
     return {
       value: `table_pick(${name}, ${col}, ${pick}, ${of}, ${kind})`,
-      of: `table_pick(${name}, ${of === 'None' ? col : `${of} or ${col}`}, ${pick}, ${of}, "num")`,
+      // A pinned column can come in empty, so it falls back on col; a typed one is used as it is.
+      of: `table_pick(${name}, ${of === 'None' ? col : pinnedKey(cx, 'of') ? `${of} or ${col}` : of}, ${pick}, ${of}, "num")`,
     };
   },
 });

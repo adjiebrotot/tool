@@ -130,8 +130,6 @@ table.dt{width:100%;border-collapse:collapse;font-size:.84rem;}
 /* Rent's row wears a tint of rent's own line colour (gold), as Own's wears blue. */
 .dt tr.out-rent td{background:color-mix(in srgb,var(--gold) 12%,transparent);font-weight:700;}
 .dt tr.out-delta td{background:var(--input-bg);font-weight:700;}
-.pos-val{color:var(--data-pos-em);}
-.neg-val{color:var(--data-neg-em);}
 /* Own minus rent: the colour of whichever option comes out ahead. */
 .own-val{color:var(--line-a);}
 .rent-val{color:var(--gold);}

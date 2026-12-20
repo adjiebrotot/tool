@@ -330,7 +330,9 @@
     var lastW = 0;
     new ResizeObserver(function(){
       var s = stageSize();
-      if(!app.view || !lastW){ lastW = s.w; return; }
+      // A stage that was hidden (0 wide) when a network was framed is framed
+      // again the first time it has a size, unless the reader has moved the view.
+      if(!app.view || !lastW){ lastW = s.w; if(app.view && s.w && !app.userView){ fit(); applyView(); } return; }
       if(!app.userView){ lastW = s.w; fit(); applyView(); return; }
       var k = lastW / app.view.w;
       var cx = app.view.x + app.view.w / 2, cy = app.view.y + app.view.h / 2;
@@ -576,7 +578,7 @@
   function setSub(t){ $('sldSub').textContent = t; }
   function esc(s){ return ED.esc(s); }
   function name(id){ var e = ED.byId(app.model)[id]; return e ? ED.nameOf(e) : '?'; }
-  var MODE_NAME = { uc: 'Unit commitment, mixed-integer', lin: 'Unit commitment, linear relaxation', ed: 'Economic dispatch' };
+  var MODE_NAME = { uc: 'Unit commitment, mixed-integer', lin: 'Unit commitment, linear relaxation', edm: 'Economic dispatch', ed: 'Economic dispatch, no minimum output' };
   /* The line under the diagram says only what the metrics and the hour
      control do not: load shed, a warning in Checks, a run that failed, work
      in progress. */
@@ -645,12 +647,18 @@
     // Congestion
     var brs = app.model.el.filter(function(e){ return ED.BRANCH[e.c] && res.br[e.id]; });
     var top = null, topH = 0;
-    brs.forEach(function(e){
+    // With line limits off only an HVDC link still has a limit to reach.
+    brs.filter(function(e){ return o.limits || e.c === 'Link'; }).forEach(function(e){
       var n = res.br[e.id].load.filter(function(v){ return v >= 99.95; }).length;
       if(n > topH){ top = e; topH = n; }
     });
-    if(!brs.length){ $('mCong').textContent = '–'; $('mCongSub').textContent = 'No branches: one bus, one price.'; }
-    else if(!o.limits){ $('mCong').textContent = 'Off'; $('mCongSub').textContent = 'Line limits are off, so nothing congests.'; }
+    if(!brs.length){ $('mCong').textContent = '–'; $('mCongSub').textContent = app.model.el.filter(function(e){ return e.c === 'Bus'; }).length > 1 ? 'No branches: each bus has its own price.' : 'No branches: one bus, one price.'; }
+    else if(!o.limits && top){
+      $('mCong').textContent = topH + ' h';
+      $('mCongSub').textContent = 'Lines unlimited; ' + ED.nameOf(top) + ' at its ' + F.mwr(res.br[top.id].rating) + ' MW limit for ' + (topH === H ? 'every hour' : topH + ' of ' + H + ' hours') + '.';
+      $('mCong').classList.add('warn');
+    }
+    else if(!o.limits){ $('mCong').textContent = 'Off'; $('mCongSub').textContent = 'Line limits are off, so no line or transformer congests.'; }
     else if(!top){
       var hi = null, hiV = -1;
       brs.forEach(function(e){ res.br[e.id].load.forEach(function(v){ if(isFinite(v) && v > hiV){ hiV = v; hi = e; } }); });
@@ -678,7 +686,7 @@
     var show = window.EDCharts ? EDCharts.render(res, app.model, display(), function(h){ stopPlay(); setHour(h, true); }) : {};
     Object.keys(CARD).forEach(function(k){ $(CARD[k]).hidden = !show[k]; });
   }
-  [['disp', 'Dispatch'], ['price', 'Nodal prices'], ['commit', 'Unit Commitment'], ['store', 'Storage']].forEach(function(c){
+  [['disp', 'Dispatch'], ['price', 'Nodal prices'], ['commit', 'Unit commitment'], ['store', 'Storage']].forEach(function(c){
     var k = c[0];
     var title = function(){ return (app.model.name ? app.model.name + ': ' : '') + c[1]; };
     var file = function(ext){ return fileBase() + '-' + c[1].toLowerCase().replace(/[^a-z]+/g, '-') + '.' + ext; };
@@ -718,12 +726,12 @@
     var sum = function(a){ var s = 0; if(a) for(var t = 0; t < a.length; t++) s += a[t]; return s; };
     if(tableKind === 'unit'){
       head = ['Unit', 'Kind', 'Bus', 'Rating MW', 'Energy MWh', 'Capacity factor %', 'Hours on', 'Starts', 'Cost', 'Average cost per MWh'];
-      units = 'Totals over the horizon, money in ' + (C || 'currency units') + '.';
+      units = 'Totals over the horizon, money in ' + (C || 'currency units') + '; storage counts what it gives back.';
       m.el.forEach(function(e){
         if(e.c !== 'Generator' && e.c !== 'StorageUnit') return;
         var d = res && res.dev[e.id];
         var kind = e.c === 'StorageUnit' ? 'Storage' : e.grid ? 'Grid' : e.style === 'pv' ? 'Solar' : e.style === 'wind' ? 'Wind' : e.committable ? 'Generator, committable' : 'Generator';
-        var en = d ? sum(d.p) : NaN;
+        var en = d ? (e.c === 'StorageUnit' ? sum(d.p.map(function(v){ return Math.max(0, v); })) : sum(d.p)) : NaN;
         var on = d && d.status ? sum(d.status) : NaN, st = d && d.su ? sum(d.su) : NaN;
         rows.push({ id: e.id, cells: [ED.nameOf(e), kind, e.bus ? name(e.bus) : 'not on a bus', F.mwr(e.p_nom), d ? F.mwh(en) : '–',
           d && e.c === 'Generator' && e.p_nom > 0 ? F.pct(100 * en / (e.p_nom * H)) : '–',
@@ -847,7 +855,7 @@
     }
     if(o.shed) li.push('<strong>Load that cannot be served is shed at ' + F.money(o.voll, C) + ' per MWh,</strong> which caps every price.');
     else li.push('<strong>Every MW of demand must be served:</strong> with no load shedding, a shortfall makes the problem infeasible.');
-    if(branches && !o.limits) li.push('<strong>Line and transformer limits are ignored,</strong> so power still splits by reactance but nothing congests.');
+    if(branches && !o.limits) li.push('<strong>Line and transformer limits are ignored,</strong> so power still splits by reactance; an HVDC link still keeps its rating.');
     if(has('Generator', function(e){ return e.committable; }) && ED.commits(o.mode))
       li.push('<strong>Committable units start the horizon as set:</strong> one running has met its minimum up time, one off its minimum down time.');
     if(has('Generator', function(e){ return e.ramp_limit_up < 1 || e.ramp_limit_down < 1; })) li.push('<strong>Ramp limits cap the change in output from one hour to the next.</strong>' +
@@ -1045,7 +1053,7 @@
   /* ── The inspector ── */
   var TIP = {
     locYr: 'The year of NASA POWER’s hourly weather it runs on, from 2001 to last year. The horizon’s dates and hours are taken from that year.',
-    trk: 'Single-axis: rows on a north–south axis that turn from east to west through the day, up to 60° each way, backtracking so they do not shade each other, as most new utility farms are built. Fixed tilt: facing the equator. Dual-axis: always facing the sun.',
+    trk: '<ul><li><strong>Single-axis:</strong> rows on a north–south axis turn east to west, up to 60° each way, backtracking, as most new farms are built.</li><li><strong>Fixed tilt:</strong> facing the equator.</li><li><strong>Dual-axis:</strong> always facing the sun.</li></ul>',
     tilt: 'Degrees from flat, facing the equator. Blank takes the latitude’s, up to 60°.',
     ilr: 'The panels’ DC rating over the inverters’ AC rating. Above 1 the inverters clip the brightest hours. Its rating here is the AC rating.',
     hub: 'Height of the rotor’s centre. NASA gives the wind at 10 and 50 m, and each hour’s own change between the two carries it up to the hub.',
@@ -1708,9 +1716,10 @@
     var counts = {};
     m.el.forEach(function(x){ counts[x.c] = (counts[x.c] || 0) + 1; });
     var isl = ED.islands(m);
+    var cnt = function(k, one, many){ return '<strong>' + k + '</strong> ' + (k === 1 ? one : many); };
     var html = '<div class="field-row"><div class="field-label">Network name</div><input class="txt-input" type="text" id="netName" maxlength="60" value="' + esc(m.name) + '" placeholder="My network"/></div>' +
-      '<p class="stat-line"><strong>' + (counts.Bus || 0) + '</strong> buses, <strong>' + ((counts.Line || 0) + (counts.Transformer || 0) + (counts.Link || 0)) + '</strong> branches, <strong>' +
-      (counts.Generator || 0) + '</strong> generators, <strong>' + (counts.Load || 0) + '</strong> loads, <strong>' + (counts.StorageUnit || 0) + '</strong> storage, <strong>' + isl + '</strong> island' + (isl === 1 ? '' : 's') + '.</p>';
+      '<p class="stat-line">' + cnt(counts.Bus || 0, 'bus', 'buses') + ', ' + cnt((counts.Line || 0) + (counts.Transformer || 0) + (counts.Link || 0), 'branch', 'branches') + ', ' +
+      cnt(counts.Generator || 0, 'generator', 'generators') + ', ' + cnt(counts.Load || 0, 'load', 'loads') + ', <strong>' + (counts.StorageUnit || 0) + '</strong> storage, ' + cnt(isl, 'island', 'islands') + '.</p>';
     html += '<div class="field-group" id="checksGroup"' + (v.errors.length || shownWarnings(v).length ? '' : ' hidden') + '><div class="group-title">Checks</div><div class="fg-body"><ul class="issue-list" id="issueList">' + issuesHtml(v) + '</ul></div></div>';
     html += '<div class="field-group"><div class="group-title">Elements</div>';
     EL_GROUPS.forEach(function(gr){
@@ -2118,8 +2127,8 @@
     ed: '<strong>Economic dispatch, no minimum output:</strong> every unit runs anywhere from zero to its rating, cheapest first. No start-ups, minimum output or up and down times.'
   };
   var LIMITS_TIP = {
-    on: 'Lines, transformers and links carry no more than their ratings. A full one splits the price on either side of it.',
-    off: 'No branch limit binds, so power still splits by reactance but every bus has the same price, bar losses on links.'
+    on: 'Lines and transformers carry no more than their ratings, and an HVDC link always keeps its own. A full one splits the price on either side of it.',
+    off: 'No line or transformer limit binds, so power still splits by reactance. An HVDC link keeps its rating, so prices can still differ across it.'
   };
   function fixForm(){
     var el = $('edVoll'), v = parseFloat(el.value);
@@ -2261,7 +2270,7 @@
   }
   /* Download as GIF asks first: the diagram as it is now, or the hours played
      through (at the pace ▶ plays them) with the charts ticked under it. */
-  var CHART_NAME = { disp: 'Dispatch', curt: 'Curtailment', price: 'Nodal prices', commit: 'Unit Commitment', store: 'Storage' };
+  var CHART_NAME = { disp: 'Dispatch', curt: 'Curtailment', price: 'Nodal prices', commit: 'Unit commitment', store: 'Storage' };
   /* The charts a GIF or an embed can carry. Curtailment is the pane under
      Dispatch, offered after it while the chart shows one. */
   function chartChoices(){
@@ -2702,10 +2711,10 @@
         });
       });
       replaceWith(extra, ED.compact(net));
-      var n = function(f){ return net.el.filter(f).length; };
+      var n = function(f){ return net.el.filter(f).length; }, pl = function(k, one, many){ return k + ' ' + (k === 1 ? one : many); };
       return { label: 'Whole network', el: sld(),
-               value: (net.name ? net.name + ': ' : '') + n(function(e){ return e.c === 'Bus'; }) + ' buses, ' +
-                      n(function(e){ return ED.BRANCH[e.c]; }) + ' branches, ' + n(function(e){ return ED.DEVICE[e.c]; }) + ' devices' };
+               value: (net.name ? net.name + ': ' : '') + pl(n(function(e){ return e.c === 'Bus'; }), 'bus', 'buses') + ', ' +
+                      pl(n(function(e){ return ED.BRANCH[e.c]; }), 'branch', 'branches') + ', ' + pl(n(function(e){ return ED.DEVICE[e.c]; }), 'device', 'devices') };
     }
 
     function describe(key){

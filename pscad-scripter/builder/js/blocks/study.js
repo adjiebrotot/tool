@@ -231,9 +231,18 @@ defineBlock({
     { key: 'on', label: 'Switch the fault on', kind: 'bool', default: true, more: true,
       tip: 'Off: the fault component is disabled for the next run, which is how a base case runs with the fault left in the model.' },
   ],
-  summary(s) {
+  summary(s, node, wf) {
+    // A time wired in comes from the block that feeds it, not from the setting under it.
+    const from = (id) => {
+      const e = wf && node && Array.isArray(wf.edges) ? wf.edges.find(x => x && x.to === node.id && x.in === id) : null;
+      if (!e) return '';
+      const src = (wf.nodes || []).find(m => m && m.id === e.from);
+      return 'from ' + ((src && String(src.label || '').trim()) || 'its input');
+    };
+    const fa = from('at'), fd = from('duration');
     const at = Number(s.at), d = Number(s.duration);
-    const times = Number.isFinite(at) && Number.isFinite(d) ? `${at} to ${(at + d).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} s` : `${s.at} s`;
+    const times = fa || fd ? `starts ${fa || s.at + ' s'}, lasts ${fd || s.duration + ' s'}`
+      : Number.isFinite(at) && Number.isFinite(d) ? `${at} to ${(at + d).toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} s` : `${s.at} s`;
     return `${elemText(s.el, 'the fault')}: ${s.on ? times : 'off'}`;
   },
   helpers: ['px_events'],
@@ -325,7 +334,7 @@ defineBlock({
   helpers: ['snapshots'],
   effects: { writes: ['model'], reads: [] },
   emit(cx) {
-    routeAt(cx);
+    routeAt(cx).fromSnap = true;   // the changes before the next run are meant for the runs that branch from it
     cx.helper('snapshots');
     return [`${cx.out('path')} = snapshot_use(app, ${cx.in('file')})`];
   },
@@ -342,7 +351,7 @@ defineBlock({
   helpers: ['snapshots'],
   effects: { writes: ['model'], reads: [] },
   emit(cx) {
-    routeAt(cx);
+    routeAt(cx).fromSnap = false;
     cx.helper('snapshots');
     return ['snapshot_off(app)'];
   },

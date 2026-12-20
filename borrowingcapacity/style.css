@@ -1,9 +1,5 @@
 /* Borrowing Capacity — page-specific layer.
    Tokens and shared components come from ../dark.css, ../light.css, ../shared.css. */
-@import url('../fonts.css');
-
-:root{ --input-bg:rgba(28,41,66,0.7); }
-
 .container{max-width:1440px;}
 .layout{grid-template-columns:380px 1fr;}
 /* Height and the inner scroller come from shared.css (.controls:has(.ctrl-scroll)),
@@ -16,7 +12,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .quick-start-label{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.82rem;color:var(--muted);white-space:nowrap;flex-shrink:0;}
 .quick-start-label .tico{width:1.05em;height:1.05em;}
 .quick-start-btns{display:flex;gap:6px;flex-wrap:wrap;}
-.quick-start-btn{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--muted);padding:5px 11px;font-size:.78rem;font-weight:600;cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),opacity var(--motion-fast),transform var(--motion-fast),fill var(--motion-fast),stroke var(--motion-fast);white-space:nowrap;}
+.quick-start-btn{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--muted);padding:5px 11px;font-size:.78rem;font-weight:600;font-family:inherit;cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),opacity var(--motion-fast),transform var(--motion-fast),fill var(--motion-fast),stroke var(--motion-fast);white-space:nowrap;}
 .quick-start-btn:hover{border-color:var(--accent);color:var(--text);}
 .quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:rgba(143,205,189,.15);}
 
@@ -43,7 +39,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
    <label>, so it only takes a width once this row makes it a flex item. */
 .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);}
 .toggle-label{font-weight:700;font-size:.88rem;flex:1;}
-.ctrl-panel>.help:first-child{margin:0 0 4px;}
 
 /* ── Mode switches: Simple vs Detailed, Employee vs Self-employed ── */
 .mode-block{border:1px solid var(--border);border-radius:12px;padding:2px 12px 6px;background:var(--bg-subtle);}
@@ -70,7 +65,8 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .metric{padding:14px 16px;min-height:96px;}
 .metric .label{display:flex;align-items:center;gap:5px;}
 .metric .value{font-size:1.35rem;}
-.metric .value.small{font-size:1.02rem;letter-spacing:0;}
+/* A word, the binding cap's name, so it takes the text face, not the figures' mono. */
+.metric .value.small{font-size:1.02rem;letter-spacing:0;font-family:inherit;}
 .metric .sub{color:var(--muted);font-size:.78rem;margin-top:5px;line-height:1.35;}
 .metric .value.pos{color:var(--data-pos-em);}
 .metric .value.neg{color:var(--data-neg-em);}
@@ -130,7 +126,6 @@ td.note{font-family:'DM Sans',sans-serif;color:var(--muted);font-size:.8rem;whit
   .metrics{grid-template-columns:1fr;}
   .metrics>.metric:last-child{grid-column:auto;}
   .canvas-wrap{height:300px;}
-  .btn-row{flex-direction:column;}
   .ctrl-tab{font-size:.7rem;}
 }
 

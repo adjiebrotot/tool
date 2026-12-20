@@ -77,15 +77,14 @@
   }
 
   /* IEEE 738 solar heat gain (W/m) from the sun's position and the clear or industrial
-     atmosphere's polynomial, as pypacity's _solar. q3 given (W/m²) replaces the polynomial. */
+     atmosphere's polynomial, as pypacity's _solar. */
   function ieeeSolar(o) {
     var lat = o.lat * D2R;
     var decl = 23.4583 * Math.sin((284 + o.N) / 365 * 2 * Math.PI) * D2R;
     var omegaDeg = (o.sunTime - 12) * 15, omega = omegaDeg * D2R;
     var Hc = Math.asin(Math.cos(lat) * Math.cos(decl) * Math.cos(omega) + Math.sin(lat) * Math.sin(decl));
     var H = Hc * R2D, Q3;
-    if (o.q3 != null) Q3 = o.q3;
-    else if (o.industrial) Q3 = 53.1821 + 14.211 * H + 0.66138 * H * H - 0.031658 * Math.pow(H, 3) + 5.4654e-4 * Math.pow(H, 4) - 4.3446e-6 * Math.pow(H, 5) + 1.3236e-8 * Math.pow(H, 6);
+    if (o.industrial) Q3 = 53.1821 + 14.211 * H + 0.66138 * H * H - 0.031658 * Math.pow(H, 3) + 5.4654e-4 * Math.pow(H, 4) - 4.3446e-6 * Math.pow(H, 5) + 1.3236e-8 * Math.pow(H, 6);
     else Q3 = -42.2391 + 63.8044 * H - 1.922 * H * H + 0.034692 * Math.pow(H, 3) - 3.6112e-4 * Math.pow(H, 4) + 1.9432e-6 * Math.pow(H, 5) - 4.0761e-9 * Math.pow(H, 6);
     if (H <= 0) return { qs: 0, Hc: H, Zc: 0, Q3: 0 };
     var chi = Math.sin(omega) / (Math.sin(lat) * Math.cos(omega) - Math.cos(lat) * Math.tan(decl));
@@ -106,7 +105,9 @@
     var sin = function (a) { return Math.sin(a * D2R); }, cos = function (a) { return Math.cos(a * D2R); };
     var Hs = Math.asin(sin(o.lat) * sin(ds) + cos(o.lat) * cos(ds) * cos(Z)) * R2D;
     if (Hs < 0) return { qs: 0, Hs: Hs, IT: 0 };
-    var gs = -Math.asin(cos(ds) * sin(Z) / cos(Hs)) * R2D;
+    /* The sun's compass azimuth from its east and north parts. TB 601 prints an asin here,
+       which cannot tell a sun north of the east-west line from one south of it. */
+    var gs = Math.atan2(cos(ds) * sin(Z), sin(ds) * cos(o.lat) - cos(ds) * sin(o.lat) * cos(Z)) * R2D;
     var IB0 = o.Ns * 1280 * sin(Hs) / (sin(Hs) + 0.314);
     var IBy = IB0 > 0 ? IB0 * (1 + 1.4e-4 * o.elev * (1367 / IB0 - 1)) : 0;
     var Id = (430.5 - 0.3288 * IBy) * sin(Hs);
@@ -229,15 +230,14 @@
     var out = { methods: {}, n: hours.length, fallback: 0 };
     s.methods.forEach(function (m) {
       var r = new Float64Array(hours.length), qs = new Float64Array(hours.length), qc = new Float64Array(hours.length), qr = new Float64Array(hours.length);
-      var ang = new Float64Array(hours.length), tc = null, nat = 0;
+      var ang = new Float64Array(hours.length), tc = null;
       for (var i = 0; i < hours.length; i++) {
         var w = heatInputs(m, hours[i], s);
         if (m === s.methods[0] && s.solar === 'measured' && w.src === 'computed') out.fallback++;
         var x = rating(m, s.cond, w, s.Tmax);
         r[i] = x.I; qs[i] = x.qs; qc[i] = x.qc; qr[i] = x.qr; ang[i] = w.angle;
-        if (x.natural) nat++;
       }
-      var res = { rating: r, qs: qs, qc: qc, qr: qr, angle: ang, natural: nat };
+      var res = { rating: r, qs: qs, qc: qc, qr: qr, angle: ang };
       // The static rating: the same conductor under the fixed, cautious weather.
       var sw = { Ta: s.stat.Ta, V: s.stat.V, angle: s.stat.angle, elev: s.elev, eps: s.eps, qs: s.alpha * s.stat.S * s.cond.D / 1000 };
       res.stat = rating(m, s.cond, sw, s.Tmax);

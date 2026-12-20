@@ -1379,7 +1379,7 @@
     (function () {
       var cx0 = M + geo.pad, cy0 = 12 + NR, kx = cx0 + NR + 18, per = gran === 'day' ? 4 : 1, biz = S.cal && S.cal.biz;
       var pair = act && geo.stack, t4 = dayTag(4, gran), t6 = dayTag(6, gran), t9 = dayTag(9, gran);
-      event(cx0, cy0, { crit: false, num: '5', act: pair, e: t4, eu: t6, l: t9, lu: t9, ecol: C['negative-em'], lcol: C['positive-em'] });
+      event(cx0, cy0, { crit: false, num: 'n', act: pair, e: t4, eu: t6, l: t9, lu: t9, ecol: C['negative-em'], lcol: C['positive-em'] });
       var lines = [['Top', 'Event no.'], ['Left, right', 'Earliest, latest'], [dayTag(0, gran), PS.fmt(S.start)]];
       var pitch = 15, y0 = cy0 - (lines.length - 1) * pitch / 2 + 3.5;
       lines.forEach(function (ln, i) {

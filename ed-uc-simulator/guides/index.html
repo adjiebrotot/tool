@@ -125,7 +125,7 @@
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Set the units and the loads</h3>
-          <p>A unit's rating, minimum, marginal cost and commitment limits; a load's peak and profile. The <strong>Dispatch</strong> tab sets the problem and the horizon.</p>
+          <p>A unit's rating, minimum, marginal cost and commitment limits; a load's peak and profile. The Dispatch tab sets the problem and the horizon.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Run and read</h3>
@@ -241,7 +241,7 @@
     <!-- Units -->
     <section class="gd-sec card" id="unit" aria-labelledby="unit-h">
       <h2 id="unit-h">Units and costs</h2>
-      <p class="gd-sub">Select a unit and the <strong>Element</strong> tab shows what decides when it runs: its type, rating, minimum stable loading and marginal cost, then its commitment and ramp limits.</p>
+      <p class="gd-sub">Select a unit and the Element tab shows what decides when it runs: its type, rating, minimum stable loading and marginal cost, then its commitment and ramp limits.</p>
       <div class="gd-demo" data-demo="unit" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Three units: the coal unit</span></figure>
         <ol class="gd-steps">
@@ -462,7 +462,7 @@
         <li>A linear problem has a dual for every row, and the dual of a bus's balance is its price. A mixed-integer one has none, so after the commitment is found the tool solves a second, linear run with every <var>u</var> held as found, and the prices are that run's duals.</li>
         <li>Holding the commitment is why the mixed-integer price at 18:00 is $52, not the peaker's $115. The peaker is on at its 24 MW minimum, so it cannot give one MW less, and the extra MW comes from the combined cycle at $52. With the commitment held, start-up and no-load costs never enter the price.</li>
         <li>The linear relaxation's $122.50 is $115 plus $7.50: one more MW needs another 1/120 of the 120 MW peaker on, and with it 1/120 of its $900 start. That is why its cost, $419,961, is a lower bound on the true one and its prices run high.</li>
-        <li>Economic dispatch from zero lets the peaker give 20 MW, and the price is its $115. With minimums, every unit runs all day at least at its minimum, so the peaker burns 24 MW at $115 through the night and the day costs $43,533 more than unit commitment.</li>
+        <li>Economic dispatch from zero lets the peaker give 20 MW, and the price is its $115. With minimums, every unit runs all day at least at its minimum, so the peaker burns 24 MW at $115 through the night and the day costs $43,534 more than unit commitment.</li>
         <li>A congested line is what makes prices differ. Its shadow price <var>μ</var> is what one more MW of rating would save in that hour, and each bus's price is the reference bus's plus <var>μ</var> times how much a MW used there would load the line.</li>
       </ul>
     </section>

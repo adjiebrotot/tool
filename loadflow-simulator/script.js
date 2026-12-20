@@ -450,8 +450,7 @@
     exportSub = (ac ? 'AC load flow, Newton-Raphson, converged in ' + r.iters + ' iteration' + (r.iters === 1 ? '' : 's') + '. Losses ' + F.p(t.loss) + ' MW.' : 'DC load flow.');
     setSub(warnTxt);
     // KPIs
-    $('mConv').textContent = bad ? 'Not converged' : ac ? r.iters + ' iteration' + (r.iters === 1 ? '' : 's') : 'DC, linear';
-    if(bad) $('mConv').classList.add('neg');
+    $('mConv').textContent = ac ? r.iters + ' iteration' + (r.iters === 1 ? '' : 's') : 'DC, linear';
     $('mConvSub').textContent = ac ? 'Largest mismatch ' + (r.mismatch ? r.mismatch.toExponential(1) : '0') + ' MW' + (r.islands.length > 1 ? ', ' + r.islands.length + ' islands' : '') : 'No iterations needed';
     $('mLoss').textContent = ac ? F.p(t.loss) + ' MW' : F.p(linkLoss) + ' MW';
     $('mLossSub').textContent = ac || linkLoss > 1e-9 ? (t.gen > 0 ? F.pct(100 * (ac ? t.loss : linkLoss) / t.gen) + '% of ' + F.p(t.gen) + ' MW supplied' + (ac ? '' : ', in links only') : '') : 'A DC load flow is lossless';
@@ -969,9 +968,10 @@
     var counts = {};
     m.el.forEach(function(x){ counts[x.c] = (counts[x.c] || 0) + 1; });
     var isl = LF.islands(m).length;
+    var cnt = function(k, one, many){ return '<strong>' + k + '</strong> ' + (k === 1 ? one : many); };
     var html = '<div class="field-row"><div class="field-label">Network name</div><input class="txt-input" type="text" id="netName" maxlength="60" value="' + esc(m.name) + '" placeholder="My network"/></div>' +
-      '<p class="stat-line"><strong>' + (counts.Bus || 0) + '</strong> buses, <strong>' + ((counts.Line || 0) + (counts.Transformer || 0) + (counts.Link || 0)) + '</strong> branches, <strong>' +
-      ((counts.Generator || 0) + (counts.Load || 0) + (counts.ShuntImpedance || 0) + (counts.StorageUnit || 0)) + '</strong> devices, <strong>' + isl + '</strong> island' + (isl === 1 ? '' : 's') + '.</p>';
+      '<p class="stat-line">' + cnt(counts.Bus || 0, 'bus', 'buses') + ', ' + cnt((counts.Line || 0) + (counts.Transformer || 0) + (counts.Link || 0), 'branch', 'branches') + ', ' +
+      cnt((counts.Generator || 0) + (counts.Load || 0) + (counts.ShuntImpedance || 0) + (counts.StorageUnit || 0), 'device', 'devices') + ', ' + cnt(isl, 'island', 'islands') + '.</p>';
     // Checks show only when there is something to fix or to know.
     html += '<div class="field-group" id="checksGroup"' + (v.errors.length || v.warnings.length ? '' : ' hidden') + '><div class="group-title">Checks</div><div class="fg-body"><ul class="issue-list" id="issueList">' + issuesHtml(v) + '</ul></div></div>';
     html += '<div class="field-group"><div class="group-title">Elements</div>';
@@ -1457,9 +1457,9 @@
         });
       });
       replaceWith(extra, LF.compact(net));
-      var n = function(f){ return net.el.filter(f).length; };
-      return { label: 'Whole network', value: (net.name ? net.name + ': ' : '') + n(function(e){ return e.c === 'Bus'; }) + ' buses, ' +
-        n(function(e){ return LF.BRANCH[e.c]; }) + ' branches, ' + n(function(e){ return LF.DEVICE[e.c]; }) + ' devices' };
+      var n = function(f){ return net.el.filter(f).length; }, pl = function(k, one, many){ return k + ' ' + (k === 1 ? one : many); };
+      return { label: 'Whole network', value: (net.name ? net.name + ': ' : '') + pl(n(function(e){ return e.c === 'Bus'; }), 'bus', 'buses') + ', ' +
+        pl(n(function(e){ return LF.BRANCH[e.c]; }), 'branch', 'branches') + ', ' + pl(n(function(e){ return LF.DEVICE[e.c]; }), 'device', 'devices') };
     }
 
     function describe(key){

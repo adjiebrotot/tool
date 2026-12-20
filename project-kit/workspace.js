@@ -302,12 +302,6 @@
     P.rows.forEach(function (r, i) { m[r.id] = S.rows[i].code; });
     return m;
   }
-  function linkTextFor(id, dir, codes) {
-    codes = codes || codeMap();
-    return P.links.filter(function (L) { return dir === 'pred' ? L.to === id : L.from === id; })
-      .map(function (L) { var other = dir === 'pred' ? L.from : L.to; return PS.linkText(codes[other], L.type, L.lag); })
-      .join(', ');
-  }
   function resTextFor(r, key) {
     return (r[key || 'asg'] || []).map(function (a) {
       var res = resById(a.r);
@@ -650,7 +644,7 @@
     var fv = S.upd.vari;
     var h = '<p class="em-status"><span>Status date <b>' + esc(PS.fmt(S.status)) + '</b>' + (S.statusToday ? ' (today)' : '') + '</span>' +
       '<span><b>' + pctText(S.pct) + '%</b> complete, by ' + (S.weightBy === 'cost' ? 'cost' : 'duration') + '</span>' +
-      '<span>Forecast finish <b>' + esc(PS.fmt(S.upd.finish - 1)) + '</b>' + (fv ? ' <span class="' + (fv > 0 ? 'is-bad' : 'is-good') + '">' + dayWord(Math.abs(fv)) + (fv > 0 ? ' late' : ' early') + '</span>' : ', on plan') + '</span></p>';
+      '<span>Forecast finish <b>' + esc(PS.fmt(lastDay(true))) + '</b>' + (fv ? ' <span class="' + (fv > 0 ? 'is-bad' : 'is-good') + '">' + dayWord(Math.abs(fv)) + (fv > 0 ? ' late' : ' early') + '</span>' : ', on plan') + '</span></p>';
     if (!has) {
       h += '<p class="evm-none">Give tasks a cost (Resources with a unit price, or Money) to see earned value.</p>';
       if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
@@ -691,7 +685,7 @@
       emEq(emTerm('AC', m(e.ac)), '+', emTerm('ETC', m(e.etc)), emRes('EAC', m(e.eac))) +
       '</div><div class="em-col"><h4>Against the budget ' + emChip(vacText, overEnd) + '</h4>' +
       emEq(emTerm('BAC', m(e.bac)), '−', emTerm('EAC', m(e.eac)), emRes('VAC', m(e.vac), tone(e.vac, 0))) +
-      emEq(emTerm('Work left', m(e.left)), '÷', emTerm('BAC − AC', m(e.bac - e.ac)), emRes('TCPI', e.tcpi == null ? 'Budget spent' : idxText(e.tcpi), e.tcpi == null || e.tcpi > 1.005 ? ' is-bad' : '')) +
+      emEq(emTerm('Work left', m(e.left)), '÷', emTerm('BAC − AC', m(e.bac - e.ac)), emRes('TCPI', e.tcpi == null ? (e.left <= 0.5 ? 'Work done' : 'Budget spent') : idxText(e.tcpi), (e.tcpi == null && e.left > 0.5) || e.tcpi > 1.005 ? ' is-bad' : '')) +
       '</div></div><p class="em-note">' + esc(note) + '</p>', ' em-wide') + '</div>';
     if (bar._h !== h) { bar._h = h; bar.innerHTML = h; }
   }
@@ -1736,12 +1730,23 @@
   function spanSay(g) { return biz() ? dayWord(S.spanW) : spanText(S.span, g); }
   // The forecast against the plan, once anything has been done: "+4 working days", "on plan".
   function foreSay() { var v = S.upd.vari; return v ? (v > 0 ? '+' : '−') + dayWord(Math.abs(v)) : 'on plan'; }
+  /* The last day a reader sees on the plan, or on the forecast (u: each task's x.u). S.finish is a
+     boundary, so the day before it is the finish, except where the plan ends on a milestone no task
+     leads into: that milestone is on its own day (engine.js, Days), never the day before the start. */
+  function lastDay(u) {
+    var t = (u ? S.upd.finish : S.finish) - 1;
+    S.acts.forEach(function (k) {
+      var x = S.rows[k], o = u ? x.u : x;
+      if (o && o.es != null) t = Math.max(t, PS.finishShown(Object.assign({ D: x.D }, o)));
+    });
+    return t;
+  }
   // The line in the toolbar: the finish, the length and what needs a look.
   function renderTbSummary() {
     var g = gran();
     if (!S.acts.length) { $('tbSummary').innerHTML = ''; return; }
-    var fin = S.finish - 1, h = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanSay(g)) + '</strong> · ' + S.counts.critical + ' critical';
-    if (S.anyActual) h += ' · Forecast <strong>' + esc(PS.fmt(S.upd.finish - 1)) + '</strong> <span class="' + (S.upd.vari > 0 ? 'bad' : '') + '">(' + esc(foreSay()) + ')</span>';
+    var fin = lastDay(), h = 'Finish <strong>' + esc(PS.fmt(fin)) + '</strong> · <strong>' + esc(spanSay(g)) + '</strong> · ' + S.counts.critical + ' critical';
+    if (S.anyActual) h += ' · Forecast <strong>' + esc(PS.fmt(lastDay(true))) + '</strong> <span class="' + (S.upd.vari > 0 ? 'bad' : '') + '">(' + esc(foreSay()) + ')</span>';
     h += (S.counts.late ? ' · <span class="bad">' + S.counts.late + ' late</span>' : '') + (S.counts.conflicts ? ' · <span class="bad">' + S.counts.conflicts + ' conflict' + (S.counts.conflicts > 1 ? 's' : '') + '</span>' : '') +
       (S.counts.flagged ? ' · <span class="bad">' + S.counts.flagged + ' flagged</span>' : '');
     $('tbSummary').innerHTML = h;
@@ -1752,18 +1757,6 @@
   function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function weekday(d) { return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][PS.ymd(d).w]; }
   function deadlineCount() { return S.acts.filter(function (k) { return S.rows[k].deadline != null; }).length; }
-  function critNames() {
-    var n = S.acts.filter(function (k) { return S.rows[k].critical; }).length;
-    return n ? 'no float to spare' : 'every task has float';
-  }
-  // The critical chain as WBS codes, in schedule order (the longest one shown).
-  function critPath() {
-    var crit = S.order.filter(function (k) { return S.rows[k].critical; });
-    if (!crit.length) return '';
-    var codes = crit.map(function (k) { return S.rows[k].code; });
-    if (codes.length > 12) return codes.slice(0, 6).join(' → ') + ' → … → ' + codes.slice(-3).join(' → ');
-    return codes.join(' → ');
-  }
   /* What this assumes: only what this plan uses, each line led by its figure (adjie-writing-style,
      "What this assumes"). No line restates an input, defines a field or names the method the tool
      is built on. */
@@ -2177,8 +2170,6 @@
     if (gOn('gStatus')) add('Time', { kind: 'status', color: C.accent, label: 'Status date' });
     return k;
   }
-  // A time on a network diagram is a point, counted from the first day: D4 (W4, M4 in weeks, months).
-  function timeWord() { var g = gran(); return g === 'week' ? 'week' : g === 'month' ? 'month' : 'day'; }
   // An event's own key (its number, earliest and latest time) is drawn in the corner of the diagram itself.
   function arrowKey(C, exp) {
     var k = [{ kind: 'line', color: C['line-a'], sw: 1.8, label: 'Activity' }, { kind: 'line', color: C.negative, sw: 2.4, label: 'Critical' },
@@ -2693,7 +2684,6 @@
     var x0 = G.X(o.es);
     return { x0: x0, x1: Math.max(G.X(o.ef), x0 + 2), cy: cy, par: x.isParent };
   }
-  function dayAt(x) { var G = lastG; return G.t0 + (x - G.labelW) / G.ppd; }
   // What a press on a bar does there: link from a dot, stretch at the right end, move from the rest.
   function gZone(b, p) {
     if (p.x < b.x0 - 2) return 'linkS';
@@ -3517,8 +3507,8 @@
     var C = D.palette(), g = gran(), title, sub, body, key;
     var span = spanSay(g), act = { gantt: 'gActual', node: 'nActual', arrow: 'aActual' }[kind], withAct = $(act).checked && S.anyActual;
     // With Actuals on, the subtitle says where the project stands on the status date.
-    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(S.upd.finish - 1) + ' (' + foreSay() + ')' : '';
-    sub = PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
+    var tail = withAct ? ' · status ' + PS.fmt(S.status) + ', forecast finish ' + PS.fmt(lastDay(true)) + ' (' + foreSay() + ')' : '';
+    sub = PS.fmt(S.start) + ' to ' + PS.fmt(lastDay()) + ' · ' + span + tail;
     if (kind === 'gantt') {
       var cp = shape || compactOf();
       title = (P.name || 'Project') + ': Gantt chart';
@@ -3541,13 +3531,13 @@
       if (!AON) AON = PS.aon(S);
       body = D.node(AON, S, P, nodeView({ gran: g, page: false, layout: layoutFor('node', AON) }), C).scene;
       title = (P.name || 'Project') + ': node diagram';
-      sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
+      sub = 'Activity on node · ' + PS.fmt(S.start) + ' to ' + PS.fmt(lastDay()) + ' · ' + span + tail;
       key = nodeKey(C);
     } else {
       if (!AOA) AOA = PS.aoa(S);
       body = D.arrow(AOA, S, P, arrowView({ gran: g, page: false, layout: layoutFor('arrow', AOA), labPos: labPos() }), C).scene;
       title = (P.name || 'Project') + ': arrow diagram';
-      sub = 'Activity on arrow · ' + PS.fmt(S.start) + ' to ' + PS.fmt(S.finish - 1) + ' · ' + span + tail;
+      sub = 'Activity on arrow · ' + PS.fmt(S.start) + ' to ' + PS.fmt(lastDay()) + ' · ' + span + tail;
       key = arrowKey(C, true);
     }
     return D.framed(body, title, sub, key, C);

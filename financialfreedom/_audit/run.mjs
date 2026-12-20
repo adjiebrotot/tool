@@ -959,7 +959,7 @@ console.log('\n── Feasibility ──');
   check('F18 with no savings and no assets the plan is declared impossible',
     d.status === 'impossible', `status ${d.status}`);
   check('F18b and says so in the promised words',
-    /mathematically impossible/i.test(d.message || ''), d.message);
+    /never reach financial freedom/i.test(d.message || ''), d.message);
   check('F18c and offers at least one way out', (d.remedies || []).length > 0,
     `${(d.remedies || []).length} remedies`);
 }
@@ -3102,7 +3102,7 @@ console.log('\n── Two sections, one slider ──');
      card under the handle would read as a second, different failure. */
   check('F63d but universal impossibility stays on top, and the slider card goes quiet',
     /bad/.test(r.impossible.top.cls) &&
-    /mathematically impossible/.test(r.impossible.top.head) &&
+    /never reach financial freedom/.test(r.impossible.top.head) &&
     !/visible/.test(r.impossible.slider.cls) && r.impossible.slider.head === '',
     `banner: "${r.impossible.top.head}" || slider card: "${r.impossible.slider.cls}"`);
   check('F63e and when the slider age does clear it, that is what the slider card says',

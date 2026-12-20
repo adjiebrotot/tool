@@ -21,6 +21,8 @@
     p: function(x){
       if(!isFinite(x)) return '–';
       var a = Math.abs(x);
+      // Nothing that rounds to zero at four places prints as 0.0000 or −0.0000.
+      if(a < 5e-5) return '0.00';
       return minus(a >= 100 ? fixed(x, 1) : a >= 1 ? fixed(x, 2) : a >= 0.01 ? fixed(x, 3) : fixed(x, 4));
     },
     v: function(x){ return isFinite(x) ? fixed(x, 3) : '–'; },
@@ -368,7 +370,6 @@
     t = clamp(t, 0, 1);
     return 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(x[i] + (y[i] - x[i]) * t); }).join(',') + ')';
   }
-  LF.mix = mix;
 
   // The diagram's typeface: the Style template's firm (firm-styles.js), else DM Sans.
   LF.sans = function(){ return (root.FirmStyles && root.FirmStyles.font()) || "'DM Sans',system-ui,sans-serif"; };
@@ -384,7 +385,6 @@
     var cls = display.labels && display.labels[e.c];
     return !!(cls && cls[q]);
   }
-  LF.shows = shows;
 
   /* ── The scene ── */
   LF.draw = function(model, L, res, display, paint){

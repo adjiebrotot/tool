@@ -19,7 +19,7 @@ const SVG_CUSTOM='<svg class="tico" viewBox="0 0 24 24" fill="none"><text x="12"
    that resolves to a colour an earlier slot already has is skipped. Cash is
    the theme's muted grey. */
 const PALETTE_VARS = ['--line-a','--gold','--line-c','--line-d','--line-e','--line-f'];
-const PALETTE_FALLBACK = ['#5A91E8','#B45309','#2E8B57','#b45309','#7c3aed','#0891b2'];
+const PALETTE_FALLBACK = ['#5A91E8','#B45309','#4A9E87','#C46A7E','#9B59B6','#0891b2'];
 // The colours every portfolio and asset was given before the palette. A saved
 // file or a cached session that carries one of these never picked it, so it
 // opens on the palette instead of on red.
@@ -145,7 +145,6 @@ let priceHidden = new Set();     // asset indices currently hidden in the price 
 let priceSeriesKey = '';         // last (portfolio + asset set) signature → reset hidden default on change
 
 let priceCache = {};
-let tickerFetchInFlight = {};
 
 // Optimise mode (see OPTIMISE below): the settings swept on the active portfolio,
 // and the sweep on the board (null while the board shows a comparison).
@@ -355,7 +354,10 @@ function computeMetrics(res){
   const sortino= dd>MIN_DEV ? statMean(exc)/dd*Math.sqrt(TRADING_DAYS) : null;
   const years=held.length ? (parseDate(held[held.length-1].date)-parseDate(held[0].date))/(365.25*86400000) : 0;
   const growth=rets.reduce((g,r)=>g*(1+r),1);
-  const cagrTwr = (years>0 && growth>0) ? Math.pow(growth,1/years)-1 : null;
+  // Under a month held, a yearly rate is noise blown up (a 10% two-day move reads
+  // as trillions of percent), so the CAGRs show " - " instead.
+  const longEnough = years>=30/365.25;
+  const cagrTwr = (longEnough && growth>0) ? Math.pow(growth,1/years)-1 : null;
   // Money-weighted: each top-up is an outflow on its date, final value an inflow.
   const flows=[];
   for(let i=0;i<rows.length;i++){
@@ -364,7 +366,7 @@ function computeMetrics(res){
   }
   const last=rows[rows.length-1];
   if(flows.length && last.total>0) flows.push({date:parseDate(last.date), amount:last.total});
-  const cagrMwr = xirr(flows);
+  const cagrMwr = longEnough ? xirr(flows) : null;
   return {sharpe, sortino, cagrTwr, cagrMwr};
 }
 const fmtRatio  = v => (v==null||!isFinite(v)) ? ' - ' : v.toFixed(2);
@@ -381,14 +383,9 @@ const metricCell = (label,val,tip)=>`<div><span data-tip="${tip}" style="color:v
 
 /* ─── DATE UTILS ─── */
 function parseDate(s){ const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d); }
-function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
 function isoDate(d){ return d.toISOString().slice(0,10); }
-function weekKey(d){
-  const dt=parseDate(d), y=dt.getFullYear();
-  const doy=Math.floor((dt-new Date(y,0,1))/86400000);
-  const wk=Math.floor((doy+new Date(y,0,1).getDay())/7);
-  return y+'-'+String(wk).padStart(2,'0');
-}
+// Same week bucket as the main page (shared.js): a week is keyed by its Sunday, so the week holding 1 January stays one week.
+function weekKey(d){ return SharedTA.periodKey(d,'weekly'); }
 
 /* ─── RNG + GBM (seeded, deterministic custom assets) ─── */
 function createSeededRng(seed){
@@ -436,47 +433,6 @@ function generateGBMPrices(startDate, endDate, annualReturn, annualStd, startPri
   return {dates, prices, opens, highs, lows};
 }
 
-/* ─── YAHOO FINANCE FETCH (shared engine from ../../shared.js) ─── */
-// The fetch engine (single self-hosted Cloudflare Worker, batched requests,
-// retries) lives in shared.js, shared with the main simulator. The Worker
-// source is ../yf-proxy-worker.js; point the client at a redeployed one with
-// SharedYF.setEndpoint('https://NAME.SUBDOMAIN.workers.dev').
-async function fetchYahooFinance(ticker, startDate, endDate){
-  if(!window.SharedYF) throw new Error('Market data engine not loaded (shared.js)');
-  return window.SharedYF.fetchPrices(ticker, startDate, endDate);
-}
-async function ensureTickerCached(ticker, reqStart, reqEnd){
-  const tk=String(ticker||'').trim().toUpperCase();
-  if(!tk) throw new Error('Invalid ticker');
-  const entry=priceCache[tk];
-  if(entry && entry.coverageStart<=reqStart && entry.coverageEnd>=reqEnd) return;
-  if(tickerFetchInFlight[tk]){ await tickerFetchInFlight[tk]; return; }
-  tickerFetchInFlight[tk]=(async()=>{
-    const e=priceCache[tk];
-    if(e && e.coverageStart<=reqStart && e.coverageEnd>=reqEnd) return;
-    // Fetch ONLY the missing segment(s) and merge - never re-download the whole
-    // history just to widen the range.
-    const segments=[];
-    if(!e){ segments.push([reqStart, reqEnd]); }
-    else {
-      if(reqStart < e.coverageStart) segments.push([reqStart, e.coverageStart]);
-      if(reqEnd   > e.coverageEnd)   segments.push([SharedYF.tailStart(e), reqEnd]);
-    }
-    let got=false;
-    for(const [segStart, segEnd] of segments){
-      const data=await fetchYahooFinance(tk,segStart,segEnd);
-      if(data && data.dates && data.dates.length){ storeBatchResult(tk, data, segStart, segEnd); got=true; }
-    }
-    const cur=priceCache[tk];
-    if(cur){
-      cur.coverageStart=minIso(cur.coverageStart, reqStart);
-      cur.coverageEnd=maxIso(cur.coverageEnd, reqEnd);
-    } else if(!got){
-      throw new Error('No price data in range');
-    }
-  })();
-  try{ await tickerFetchInFlight[tk]; } finally{ delete tickerFetchInFlight[tk]; }
-}
 function getCachedPriceSlice(ticker, startDate, endDate){
   const tk=String(ticker||'').trim().toUpperCase();
   const e=priceCache[tk]; if(!e) return null;
@@ -667,7 +623,7 @@ function refreshAssetPoolSelect(){
   const tks=loadedTickers();
   const prev=sel.value;
   if(!tks.length && !simPool.length){
-    sel.innerHTML='<option value=""> - add data in the Data tab first - </option>';
+    sel.innerHTML='<option value="">Add data in the Data tab first</option>';
     sel.disabled=true;
     return;
   }
@@ -689,7 +645,7 @@ function refreshRfTickerSelect(){
   const cur=p?((p.rf.ticker||'')).toUpperCase():'';
   const tks=loadedTickers();
   if(!tks.length && !cur){
-    sel.innerHTML='<option value=""> - load tickers in the Data tab first - </option>';
+    sel.innerHTML='<option value="">Load tickers in the Data tab first</option>';
     sel.value='';
     return;
   }
@@ -700,14 +656,6 @@ function refreshRfTickerSelect(){
   sel.value=cur;
 }
 
-// Loading is additive and individual tickers are removed with the chip's bin, so the
-// input is never locked - it always stays open for adding the next batch.
-function setPoolLocked(_locked){
-  const inp=$('tickerPoolInput'), editBtn=$('editTickersBtn');
-  if(inp) inp.disabled=false;
-  if(editBtn) editBtn.style.display='none';
-  updateBtnRow();
-}
 // On the Data tab the bottom action becomes "Load tickers" (it consumes the Date
 // Range below and you can't simulate from here anyway); other tabs show Simulate/Reset.
 function updateBtnRow(){
@@ -1294,7 +1242,7 @@ function triggerParamsHtml(a){
   // show this row: Month open / Week open already carry the bucket in the "From" choice,
   // and a rolling top/bottom anchor has none to set.
   const freqRow=`<div class="param-row"><label>Frequency</label>
-      <select class="num-input trig-period" data-role="freq" data-aid="${aid}" style="cursor:pointer">
+      <select class="sel-input trig-period" data-role="freq" data-aid="${aid}" style="cursor:pointer">
         <option value="monthly" ${tr.period!=='weekly'?'selected':''}>Monthly</option>
         <option value="weekly" ${tr.period==='weekly'?'selected':''}>Weekly</option>
       </select></div>`;
@@ -1310,30 +1258,33 @@ function triggerParamsHtml(a){
     // lookback window the extreme is drawn from instead, and that window is what stops it
     // firing forever.
     const ref=trigRef(tr), cal=ref==='period', lb=trigLookback(tr);
-    const lookbackRow=`<div class="param-row"><label>Lookback</label><input class="num-input trig-lookback" data-aid="${aid}" type="number" min="1" step="1" value="${lb}"/><span class="wt-pct">bars</span></div>
+    const lookbackRow=`<div class="param-row"><label>Lookback</label><div class="affix-wrap unit-days"><input class="affix-input has-suffix trig-lookback" data-aid="${aid}" type="number" inputmode="numeric" min="1" step="1" value="${lb}"/><span class="suffix">bars</span></div></div>
       <div class="field-sub">The previous ${ref} is the ${ref==='top'?'highest':'lowest'} close in the ${lb} ${lb===1?'bar':'bars'} before each day, so it moves with the price and this deploys on every day the move holds.</div>`;
     return `<div class="param-row"><label>Direction</label>
-        <select class="num-input trig-dir" data-aid="${aid}" style="cursor:pointer">
+        <select class="sel-input trig-dir" data-aid="${aid}" style="cursor:pointer">
           <option value="drop" ${tr.direction!=='rise'?'selected':''}>Falls by</option>
           <option value="rise" ${tr.direction==='rise'?'selected':''}>Rises by</option>
         </select></div>
-      <div class="param-row"><label>Amount</label><input class="num-input trig-pct" data-aid="${aid}" type="number" min="0.1" step="0.1" value="${tr.pct}"/><span class="wt-pct">%</span></div>
+      <div class="param-row"><label>Amount</label><div class="affix-wrap unit-x"><input class="affix-input has-suffix trig-pct" data-aid="${aid}" type="number" inputmode="decimal" min="0.1" step="0.1" value="${tr.pct}"/><span class="suffix">%</span></div></div>
       <div class="param-row"><label>From</label>
-        <select class="num-input trig-period" data-role="ref" data-aid="${aid}" style="cursor:pointer">
+        <select class="sel-input trig-period" data-role="ref" data-aid="${aid}" style="cursor:pointer">
           <option value="monthly" ${cal&&tr.period!=='weekly'?'selected':''}>Month open</option>
           <option value="weekly" ${cal&&tr.period==='weekly'?'selected':''}>Week open</option>
           <option value="top" ${ref==='top'?'selected':''}>Previous top</option>
           <option value="bottom" ${ref==='bottom'?'selected':''}>Previous bottom</option>
         </select></div>${cal?eomRow:lookbackRow}`;
   }
-  const maSel=(k,val)=>`<select class="num-input ttk" data-aid="${aid}" data-k="${k}" style="cursor:pointer"><option value="sma" ${val==='sma'?'selected':''}>SMA</option><option value="ema" ${val==='ema'?'selected':''}>EMA</option></select>`;
+  // The same markup as the main page's style settings (script.js styleParamsHtml):
+  // a look-back carries its unit inside the field, and a choice is a sel-input.
+  const maSel=(k,val)=>`<select class="sel-input ttk" data-aid="${aid}" data-k="${k}" style="cursor:pointer"><option value="sma" ${val==='sma'?'selected':''}>SMA</option><option value="ema" ${val==='ema'?'selected':''}>EMA</option></select>`;
   const num=(k,val,min,max,step)=>`<input class="num-input ttk" data-aid="${aid}" data-k="${k}" type="number" min="${min}" max="${max}" step="${step||1}" value="${val}"/>`;
+  const days=(k,val,min,max)=>`<div class="affix-wrap unit-days"><input class="affix-input has-suffix ttk" data-aid="${aid}" data-k="${k}" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${val}"/><span class="suffix">days</span></div>`;
   let body='';
-  if(tr.type==='tech-rsi') body=`<div class="param-row"><label>RSI period</label>${num('rsiPeriod',t.rsiPeriod,2,100)}</div><div class="param-row"><label>Oversold &lt;</label>${num('rsiOversold',t.rsiOversold,1,99)}</div>`;
-  else if(tr.type==='tech-ma-cross') body=`<div class="param-row"><label>Fast MA</label>${maSel('fastMaType',t.fastMaType)}${num('fastMaLen',t.fastMaLen,1,200)}</div><div class="param-row"><label>Slow MA</label>${maSel('slowMaType',t.slowMaType)}${num('slowMaLen',t.slowMaLen,1,400)}</div>`;
-  else if(tr.type==='tech-bollinger') body=`<div class="param-row"><label>Period</label>${num('bbPeriod',t.bbPeriod,2,100)}</div><div class="param-row"><label>Std dev</label>${num('bbStd',t.bbStd,0.5,5,0.1)}</div>`;
-  else if(tr.type==='tech-macd-cross'||tr.type==='tech-macd-hist') body=`<div class="param-row"><label>Fast EMA</label>${num('macdFast',t.macdFast,1,100)}</div><div class="param-row"><label>Slow EMA</label>${num('macdSlow',t.macdSlow,1,200)}</div><div class="param-row"><label>Signal</label>${num('macdSignal',t.macdSignal,1,100)}</div>`;
-  else if(tr.type==='tech-adx') body=`<div class="param-row"><label>ADX period</label>${num('adxPeriod',t.adxPeriod,2,100)}</div><div class="param-row"><label>Threshold &gt;</label>${num('adxThreshold',t.adxThreshold,1,100)}</div>`;
+  if(tr.type==='tech-rsi') body=`<div class="param-row"><label>RSI period</label>${days('rsiPeriod',t.rsiPeriod,2,100)}</div><div class="param-row"><label>Oversold &lt;</label>${num('rsiOversold',t.rsiOversold,1,99)}</div>`;
+  else if(tr.type==='tech-ma-cross') body=`<div class="param-row"><label>Fast MA</label><div class="param-grp">${maSel('fastMaType',t.fastMaType)}${days('fastMaLen',t.fastMaLen,1,400)}</div></div><div class="param-row"><label>Slow MA</label><div class="param-grp">${maSel('slowMaType',t.slowMaType)}${days('slowMaLen',t.slowMaLen,1,400)}</div></div>`;
+  else if(tr.type==='tech-bollinger') body=`<div class="param-row"><label>MA period</label>${days('bbPeriod',t.bbPeriod,2,200)}</div><div class="param-row"><label>Deviations</label><div class="affix-wrap unit-x"><input class="affix-input has-suffix ttk" data-aid="${aid}" data-k="bbStd" type="number" inputmode="decimal" min="0.5" max="5" step="0.1" value="${t.bbStd}"/><span class="suffix">×</span></div></div>`;
+  else if(tr.type==='tech-macd-cross'||tr.type==='tech-macd-hist') body=`<div class="param-row"><label>Fast EMA</label>${days('macdFast',t.macdFast,1,100)}</div><div class="param-row"><label>Slow EMA</label>${days('macdSlow',t.macdSlow,1,200)}</div><div class="param-row"><label>Signal EMA</label>${days('macdSignal',t.macdSignal,1,100)}</div>`;
+  else if(tr.type==='tech-adx') body=`<div class="param-row"><label>ADX period</label>${days('adxPeriod',t.adxPeriod,2,100)}</div><div class="param-row"><label>Trend &gt;</label>${num('adxThreshold',t.adxThreshold,1,100)}</div>`;
   return body+freqRow+eomRow;
 }
 // Compact one-line summary of an asset's trigger, shown on the collapsed card.
@@ -1450,7 +1401,6 @@ $('loadTickersBtn').addEventListener('click', ()=>loadTickerPool());
 { const pf=$('poolFilter'); if(pf) pf.addEventListener('input', filterPoolChips); }
 // The Loaded assets list stays folded until asked for: most visits never need it.
 { const pt=$('poolToggle'), pb=$('poolBody'); if(pt && pb) pt.addEventListener('click', ()=>{ const open=pb.hidden; pb.hidden=!open; pt.setAttribute('aria-expanded', String(open)); }); }
-$('editTickersBtn').addEventListener('click', ()=>{ setPoolLocked(false); const i=$('tickerPoolInput'); if(i) i.focus(); });
 { const cb=$('clearPoolBtn'); if(cb) cb.addEventListener('click', clearPool); }
 $('tickerPoolInput').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); loadTickerPool(); } });
 
@@ -2132,17 +2082,17 @@ const OPT_EXEC = [{v:'close', l:"Same day's close"}, {v:'next-open', l:"Next day
 // The trigger numbers a deploy trigger reads, keyed as in trigger.tech, with the
 // trigger types that show each one and the bounds its field carries.
 const OPT_TECH = {
-  rsiPeriod:    {label:'RSI period',        types:['tech-rsi'],                        min:2,   max:100, int:true, unit:'bars'},
-  rsiOversold:  {label:'oversold level',    types:['tech-rsi'],                        min:1,   max:99,  int:true, unit:'', spread:15},
-  fastMaLen:    {label:'fast MA length',    types:['tech-ma-cross'],                   min:1,   max:200, int:true, unit:'bars'},
-  slowMaLen:    {label:'slow MA length',    types:['tech-ma-cross'],                   min:1,   max:400, int:true, unit:'bars'},
-  bbPeriod:     {label:'Bollinger period',  types:['tech-bollinger'],                  min:2,   max:100, int:true, unit:'bars'},
-  bbStd:        {label:'Bollinger std dev', types:['tech-bollinger'],                  min:0.5, max:5,   dp:1,     unit:'', spread:1},
-  macdFast:     {label:'MACD fast EMA',     types:['tech-macd-cross','tech-macd-hist'], min:1,   max:100, int:true, unit:'bars'},
-  macdSlow:     {label:'MACD slow EMA',     types:['tech-macd-cross','tech-macd-hist'], min:1,   max:200, int:true, unit:'bars'},
-  macdSignal:   {label:'MACD signal',       types:['tech-macd-cross','tech-macd-hist'], min:1,   max:100, int:true, unit:'bars'},
-  adxPeriod:    {label:'ADX period',        types:['tech-adx'],                        min:2,   max:100, int:true, unit:'bars'},
-  adxThreshold: {label:'ADX threshold',     types:['tech-adx'],                        min:1,   max:100, int:true, unit:'', spread:15}
+  rsiPeriod:    {label:'RSI period',           types:['tech-rsi'],                        min:2,   max:100, int:true, unit:'days'},
+  rsiOversold:  {label:'oversold level',       types:['tech-rsi'],                        min:1,   max:99,  int:true, unit:'', spread:15},
+  fastMaLen:    {label:'fast MA length',       types:['tech-ma-cross'],                   min:1,   max:400, int:true, unit:'days'},
+  slowMaLen:    {label:'slow MA length',       types:['tech-ma-cross'],                   min:1,   max:400, int:true, unit:'days'},
+  bbPeriod:     {label:'Bollinger MA period',  types:['tech-bollinger'],                  min:2,   max:200, int:true, unit:'days'},
+  bbStd:        {label:'Bollinger deviations', types:['tech-bollinger'],                  min:0.5, max:5,   dp:1,     unit:'×', spread:1},
+  macdFast:     {label:'MACD fast EMA',        types:['tech-macd-cross','tech-macd-hist'], min:1,   max:100, int:true, unit:'days'},
+  macdSlow:     {label:'MACD slow EMA',        types:['tech-macd-cross','tech-macd-hist'], min:1,   max:200, int:true, unit:'days'},
+  macdSignal:   {label:'MACD signal EMA',      types:['tech-macd-cross','tech-macd-hist'], min:1,   max:100, int:true, unit:'days'},
+  adxPeriod:    {label:'ADX period',           types:['tech-adx'],                        min:2,   max:100, int:true, unit:'days'},
+  adxThreshold: {label:'ADX threshold',        types:['tech-adx'],                        min:1,   max:100, int:true, unit:'', spread:15}
 };
 
 function optClamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
@@ -2164,6 +2114,8 @@ function optFmtNum(spec, v){
   const s=spec.int ? String(Math.round(n)) : String(+n.toFixed(spec.dp==null ? 2 : spec.dp));
   if(spec.unit==='%' || spec.unit==='%/yr') return s+'%';
   if(spec.unit==='bars') return s+(Math.round(n)===1?' bar':' bars');
+  if(spec.unit==='days') return s+(Math.round(n)===1?' day':' days');
+  if(spec.unit==='×') return s+'×';
   return s;
 }
 function optSchedOf(p, which){ return which==='rebalSched' ? p.rebalSched : p.topupSched; }
@@ -2606,7 +2558,7 @@ function optChanged(){
 let optEditKey=null, optEditReturn=null;
 function optUnitAffix(spec){
   const pre=spec.unit==='money' ? (currentCurrencySymbol||'') : '';
-  const suf=spec.unit==='%' ? '%' : spec.unit==='%/yr' ? '%/yr' : spec.unit==='bars' ? 'bars' : '';
+  const suf={'%':'%', '%/yr':'%/yr', bars:'bars', days:'days', '×':'×'}[spec.unit]||'';
   return {pre, suf};
 }
 function optFieldText(spec, v){
@@ -3234,7 +3186,10 @@ function drawOptSurface(){
       marker:{symbol:'circle-open', size:9, color:text, line:{width:3, color:text}}, hovertemplate:'Best<extra></extra>'});
   }
   const bx=at(s0,v0,R.baseVals[0]), by=at(s1,v1,R.baseVals[1]);
-  const hasBase=bx>=0 && by>=0 && isFinite(bx) && isFinite(by);
+  // A list axis gives an index (-1 when the value is not in the list); a number
+  // axis gives the value itself, which may be negative (a histogram threshold).
+  const okAt=(s,v)=> s.kind==='num' ? isFinite(v) : (v>=0);
+  const hasBase=okAt(s0,bx) && okAt(s1,by);
   if(hasBase) data.push({type:'scatter3d', mode:'markers', name:'Your current setting', x:[bx], y:[by], z:[optPlotVal(mk, R.base[mk])],
     marker:{symbol:'square', size:5, color:mark}, hovertemplate:'Your current setting<extra></extra>'});
   const ax=(s,vals)=>Object.assign({title:{text:s.label+(s.kind==='num'?optUnitBracket(s):'')}, color:muted, gridcolor:grid, zerolinecolor:grid, showbackground:false},
@@ -3567,7 +3522,7 @@ function renderViewSelectors(){
   // Security Prices has its own copy of the chooser; both show the one portfolio.
   ['detailPfSelect', 'pricePfSelect'].forEach(id=>{
     const sel=$(id);
-    if(sel){ sel.innerHTML=simResults.map(r=>`<option value="${r.id}">${r.name}</option>`).join(''); sel.value=String(activeDetailId); }
+    if(sel){ sel.innerHTML=simResults.map(r=>`<option value="${r.id}">${escapeHtml(r.name)}</option>`).join(''); sel.value=String(activeDetailId); }
   });
 }
 
@@ -3664,6 +3619,7 @@ function updateValueChart(){
   valueChart=new Chart($('valueCanvas'),{type:'line',data:{labels:dates,datasets},options:opts,plugins:[SharedZoom.plugin,SharedPane.plugin]});
   datasets.forEach((ds,i)=>{ if(ds._type==='topup') valueChart.setDatasetVisibility(i,showTopups); });
   valueChart.update();
+  $('valueHoverBox').textContent='Hover to inspect data points.';
 }
 
 /* ─── COMPOSITION CHART (stacked area for the selected portfolio) ───
@@ -3942,6 +3898,7 @@ function updatePriceChart(){
   // SharedPane (shared.js) keeps each stacked pane's axis text inside its pane.
   priceChart=new Chart($('priceCanvas'),{type:'line',data:{labels:dates,datasets},options:buildPriceOpts(),plugins:[SharedZoom.plugin,SharedPane.plugin]});
   priceChart.update();
+  $('priceHoverBox').textContent='Hover to inspect data points.';
 }
 
 /* ─── SUMMARY TILES (one per portfolio, for comparison) ───
@@ -3968,7 +3925,7 @@ function updateSummary(){
     const isBest=res.id===bestId && simResults.length>1;
     const m=computeMetrics(res);
     sg.innerHTML+=`<div class="tile" style="border-left:3px solid ${pfColor(res)}">
-      <div class="label">${res.name}${isBest?' <span style="color:var(--accent);font-weight:700">★</span>':''}</div>
+      <div class="label">${escapeHtml(res.name)}${isBest?' <span style="color:var(--accent);font-weight:700">★</span>':''}</div>
       <div class="value">${fmt.currency(last.total)}</div>
       <div style="font-size:.75rem;color:var(--muted);margin-top:3px">Net ${fmt.currency(gain)} · ROI ${fmt.pct(roi)}</div>
       <div style="font-size:.72rem;color:var(--muted);margin-top:2px">Topped up ${fmt.currency(last.cumTopup)} · Cash ${fmt.pct(cashPct)}</div>
@@ -4350,7 +4307,7 @@ function normalizeLoadedPortfolio(src, idx){
   return base;
 }
 function importSettings(obj){
-  if(!obj || obj.app!=='dca-portfolio'){ showWarning('That file is not a Portfolio DCA settings file.'); return; }
+  if(!obj || obj.app!=='dca-portfolio'){ showWarning('That file is not a Portfolio DCA Simulator settings file.'); return; }
   const g=obj.global||{};
   readMoneySettings(g, obj.portfolios);
   if(g.randomSeed!=null){ $('randomSeed').value=g.randomSeed; currentRandomSeed=sanitizeSeed(g.randomSeed); }
@@ -4628,6 +4585,8 @@ function setBase(code){
   $('baseCurrency').value = baseCurrency;
   $('currencySymbol').value = DcaMoney.legacySymbol(baseCurrency);
   const pfx=$('topupAmountPrefix'); if(pfx) pfx.textContent=currentCurrencySymbol;
+  // The Composition toggle names the base currency (Rp Value, £ Value), not a fixed $.
+  const cv=document.querySelector('#compViewToggle [data-cv="dollar"]'); if(cv) cv.textContent=currentCurrencySymbol.trim()+' Value';
 }
 DcaMoney.fillBaseSelect($('baseCurrency'));
 DcaMoney.fillAreaSelect($('inflationCountry'));
@@ -4771,7 +4730,7 @@ function resetWorkspace(){
   $('priceHoverBox').textContent="Run a simulation to view the prices of this portfolio's assets.";
   const pcw=$('priceCanvasWrap'); if(pcw) pcw.classList.remove('has-osc');
   hideStatus($('assetFetchStatus')); hideStatus($('dateRangeStatus')); hideWarning();
-  setPoolLocked(false); hideStatus($('poolStatus')); setDataMode('real'); refreshAssetPoolSelect();
+  updateBtnRow(); hideStatus($('poolStatus')); setDataMode('real'); refreshAssetPoolSelect();
 }
 
 /* ─── QUICK START PRESETS ─── */

@@ -10,7 +10,8 @@
  *  - puts it 16px from the bottom-right corner, as every other floating control,
  *    and under dialogs, tours and the consent banner (z-index 50);
  *  - keeps clear of what is already there: when a fixed bar, toast, banner or
- *    panel (or, on an app page that does not scroll, its footer bar) takes the
+ *    panel (or, on an app page that does not scroll, its footer bar), or a control
+ *    in a sticky bar, over a chart's corner or the primary action button, takes the
  *    bottom right, the button goes to the bottom left if that corner is free,
  *    else it rises above whatever is in the way; when tall panels fill both
  *    corners it takes the nearest free spot along the bottom;
@@ -183,13 +184,19 @@
            they show counts. */
         if (!isContent(el) && !(still && (el.closest('footer') || inFloat(el, area)))) continue;
         /* The box that holds it: a fixed bar, toast or panel as a whole. */
-        var box = null, page = false;
+        var box = null, page = false, over = false;
         for (var p = el; p && p !== D.body; p = p.parentElement) {
           var ps = pos(p);
           if (ps === 'fixed') { var b = p.getBoundingClientRect(); if (b.width * b.height < area * 0.6) box = b; else page = true; break; }
           if (ps === 'absolute' && still && !box) box = p.getBoundingClientRect();
+          if (ps === 'sticky' || ps === 'absolute') over = true;
         }
         if (!box && (page || still)) { var fb = el.closest('footer'); box = (fb || el).getBoundingClientRect(); }
+        /* A control the reader needs, on a page that scrolls: a button in a sticky
+           bar or card, one laid over a chart's corner (zoom), or the primary action
+           (Simulate, Run). It counts by its own box; a field's own calendar or
+           unit button inside its input does not. */
+        if (!box) { var c = el.closest && el.closest('button,select,input,textarea,[role="button"]'); if (c && !c.closest('.sdate,.affix-wrap,label') && (over || c.classList.contains('btn-primary'))) box = c.getBoundingClientRect(); }
         if (!box) continue;
         var r = el.getBoundingClientRect();
         if (r.height > H * 0.45 && r.width > W * 0.45) continue; /* a map or a chart the page is drawn on */

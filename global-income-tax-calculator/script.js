@@ -1681,7 +1681,9 @@ function renderVerdict(results){
   const inCc = x => E.convert(x.r.net, x.r.cur, cc);
   const ranked = ok.slice().sort((a, b) => inCc(b) - inCc(a));
   const best = ranked[0], second = ranked[1];
-  const name = x => TF('jobName', { n: x.i + 1, place: jobPlace(JOBS[x.i]) });
+  // The place sits in brackets, so a name that has its own ("Hong Kong (China)")
+  // reads "Hong Kong, China" there rather than as brackets inside brackets.
+  const name = x => TF('jobName', { n: x.i + 1, place: jobPlace(JOBS[x.i]).replace(/\s*\(([^()]*)\)/g, ', $1') });
   const gap = inCc(best) - inCc(second);
   const per = perDiv();
   const allNet = ok.every(x => x.r.solved) && new Set(ok.map(x => Math.round(E.convert(x.r.target, x.r.cur, cc)))).size === 1;
@@ -2320,7 +2322,12 @@ function init(){
   $('themeToggle').addEventListener('click', () => {
     document.body.classList.toggle('light');
     $('themeToggle').textContent = document.body.classList.contains('light') ? '🌙 Dark' : '☀️ Light';
-    if(last) updateChart(last.results);
+    // A job's palette colour is read from the theme, so everything that wears
+    // it (the chip's dot, the cards, the tables and the chart) is redrawn
+    // together, or the dots keep the old theme's colour beside the new lines.
+    if(!last) return;
+    const r = last.results;
+    renderJobs(r); renderMetrics(r); updateChart(r); renderCompare(r); renderLines(r);
   });
   $('csvBtn').addEventListener('click', exportCsv);
   $('linesCsvBtn').addEventListener('click', exportLinesCsv);

@@ -72,6 +72,7 @@ export function mountPython(app) {
     // The words sit in spans so a phone can show the short form, "⬇ (2)", from CSS alone.
     if (dl1.dataset.label !== t) {
       dl1.dataset.label = t;
+      dl1.setAttribute('aria-label', t.replace('⬇ ', ''));   // the whole words, also where a phone hides them
       dl1.innerHTML = '⬇ <span class="pxb-dl-word">Download</span>' +
         (n ? ' <span class="pxb-dl-n">(' + n + '<span class="pxb-dl-word"> problem' + (n === 1 ? '' : 's') + '</span>)</span>' : '');
     }

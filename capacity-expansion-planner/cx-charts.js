@@ -44,7 +44,6 @@
   var charts = {};       // key -> Chart
   var ctx = null;        // the last render: { res, model, display }
   var CANVAS = { cap: 'capCanvas', energy: 'energyCanvas', day: 'dayCanvas', cost: 'costCanvas' };
-  CXCharts.KEYS = Object.keys(CANVAS);
 
   /* ── Colour ── */
   function rgb(c){
@@ -70,7 +69,6 @@
     return lap ? mix(base, cssVar("--panel"), Math.min(0.7, 0.45 * lap)) : base;
   }
   CXCharts.colour = seriesColour;
-  CXCharts.mix = mix;
   /* How strongly a technology's colour fills its areas (alpha(c, SHADE)) and
      its bars, which are opaque so no seam shows where two meet (mix(c, panel,
      1 - SHADE), the same colour over the chart's ground): one technology is
@@ -85,7 +83,6 @@
   // An axis tick in MW: a whole one without the place F.mw keeps below 100 MW.
   function tickMw(v){ var t = F.mw(v); return Math.abs(v - Math.round(v)) < 1e-9 ? t.replace(/\.0$/, '') : t; }
   function axisTitle(text, muted){ return { display: true, text: text, color: muted, font: { size: 11 } }; }
-  var FONT = chartFamily();
   function baseOptions(o){
     var grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
     return {
@@ -379,7 +376,7 @@
           res.order.forEach(function(id){ tot += res.tech[id].cap[k]; });
           var built = changes(res, model, k, 'built'), gone = changes(res, model, k, 'retired');
           hover('capHover', spanOf(res, k) + '  |  ' + F.mw(tot) + ' MW in service for a ' + F.mw(T.peak[k]) + ' MW peak, ' +
-            F.mw(T.firm[k]) + ' MW of it firm or storage.' + (built ? ' ' + res.periods[k] + ' builds ' + built + '.' : '') +
+            F.mw(T.firm[k]) + ' MW of it firm (after availability) or storage.' + (built ? ' ' + res.periods[k] + ' builds ' + built + '.' : '') +
             (gone ? ' Retired by then: ' + gone + '.' : ''));
         }
       },
@@ -496,7 +493,7 @@
     }
   }
   function dayChart(res, model, d){
-    var k = Math.max(0, Math.min(res.periods.length - 1, d.year | 0)), ax = dayAxis(res), ds = [], T = res.totals, o = res.report.opts;
+    var k = Math.max(0, Math.min(res.periods.length - 1, d.year | 0)), ax = dayAxis(res), ds = [], o = res.report.opts;
     var year = res.periods[k], hourLabels = dayLabels(res), labels = ax.spread(hourLabels).map(function(l){ return l || ''; });
     var pos = function(v){ return Math.max(0, v); }, neg = function(v){ return Math.min(0, v); };
     // Cheapest to run at the bottom, as a merit order.
@@ -639,7 +636,7 @@
       },
       scales: function(grid, muted, text){
         return { x: yearScale(cal, muted, text, { stacked: true }),
-                 y: { stacked: true, beginAtZero: true, title: axisTitle('Cost (' + u + ' a year, ' + y0 + ' prices)', muted), ticks: { color: muted, font: { size: 11 }, callback: function(v){ return F.big(v * 1e6, ''); } }, grid: { color: grid } },
+                 y: { stacked: true, beginAtZero: true, title: axisTitle('Cost (' + u + ' a year, ' + y0 + ' prices)', muted), ticks: { color: muted, font: { size: 11 }, callback: function(v){ return v.toLocaleString('en-AU', { maximumFractionDigits: 1 }).replace('-', '−'); } }, grid: { color: grid } },
                  y2: { position: 'right', beginAtZero: true, title: axisTitle('Levelised cost (' + (cur || '') + '/MWh, ' + y0 + ' prices)', muted), ticks: { color: muted, font: { size: 11 }, callback: function(v){ return F.money(v, cur); } }, grid: { drawOnChartArea: false } } };
       } });
     op.plugins.cxPeriods = periods(cal, -0.5);

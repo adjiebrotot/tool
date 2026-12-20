@@ -960,7 +960,7 @@
       r.days = ds;
       ds.forEach(function (d) { if (r.load[d] > r.peak) r.peak = r.load[d]; });
       if (r.type === 'money') {
-        if (r.cap != null && r.total > r.cap + 1e-9) r.issues.push({ kind: 'budget', msg: r.name + ' is over budget by ' + moneyWrap(roundNice(r.total - r.cap), project.cur, false) + '.' });
+        if (r.cap != null && r.total > r.cap + 1e-9) r.issues.push({ kind: 'budget', msg: 'Spending on ' + r.name + ' runs ' + moneyWrap(roundNice(r.total - r.cap), project.cur, false) + ' past its budget.' });
       } else if (r.cap != null) {
         var over = ds.filter(function (d) { return r.load[d] > r.cap + 1e-9; });
         r.overDays = over.length;
@@ -968,7 +968,7 @@
         over.forEach(function (d) { r.overSet[d] = 1; });
         if (over.length) {
           r.firstOver = over[0];
-          r.issues.push({ kind: 'over', msg: r.name + ' is needed beyond its capacity of ' + roundNice(r.cap) + ' on ' + over.length + ' day' + (over.length === 1 ? '' : 's') + ', first on ' + fmt(over[0]) + '.' });
+          r.issues.push({ kind: 'over', msg: 'Demand for ' + r.name + ' passes the capacity of ' + roundNice(r.cap) + ' on ' + over.length + ' day' + (over.length === 1 ? '' : 's') + ', first on ' + fmt(over[0]) + '.' });
         }
       }
       if (r.outside.length) r.issues.push({ kind: 'window', msg: r.name + ' is used outside its availability by ' + r.outside.map(function (k) { return R[k].code; }).join(', ') + '.' });

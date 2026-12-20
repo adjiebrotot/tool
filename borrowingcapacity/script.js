@@ -79,7 +79,7 @@ const fmt = {
     if(compact && abs>=1e3) return sign+'$'+(abs/1e3).toFixed(0)+'k';
     return sign+'$'+abs.toLocaleString('en-AU',{maximumFractionDigits:0});
   },
-  money0(v){ const n=Number(v||0); return (n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-AU',{maximumFractionDigits:0}); },
+  money0(v){ const n=Math.round(Number(v||0)); return (n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-AU',{maximumFractionDigits:0}); },
   pct(v,d=2){ return Number(v||0).toFixed(d)+'%'; },
   num(v,d=0){ return Number(v||0).toLocaleString('en-AU',{minimumFractionDigits:d,maximumFractionDigits:d}); },
   ratio(v,d=2){ return isFinite(v) ? Number(v).toFixed(d)+'×' : '∞'; }
@@ -120,14 +120,17 @@ const TAX_SCALES = {
 const LITO = { max:700, t1:37500, r1:0.05, t2:45000, r2:0.015 };
 
 // Medicare levy: 2%, nil below the low income threshold, phased in at 10c
-// in the dollar up to 1.25 × the threshold. Latest published thresholds.
-const MEDICARE = { rate:0.02, phaseIn:0.10, single:27222, family:45907, perChild:4216 };
+// in the dollar up to 1.25 × the threshold. Latest published thresholds,
+// ATO 2025-26 (the 2026-27 ones come out with the next budget); the Global
+// Income Tax Calculator uses the same single figure.
+const MEDICARE = { rate:0.02, phaseIn:0.10, single:28011, family:47238, perChild:4338 };
 
-// Medicare Levy Surcharge tiers, latest published thresholds. The family
-// threshold lifts by $1,500 for each dependent child after the first.
+// Medicare Levy Surcharge tiers, ATO 2026-27, as in the Global Income Tax
+// Calculator. The family threshold lifts by $1,500 for each dependent child
+// after the first.
 const MLS = {
-  single: [[101000,0],[118000,0.010],[158000,0.0125],[Infinity,0.015]],
-  family: [[202000,0],[236000,0.010],[316000,0.0125],[Infinity,0.015]],
+  single: [[105000,0],[123000,0.010],[164000,0.0125],[Infinity,0.015]],
+  family: [[210000,0],[246000,0.010],[328000,0.0125],[Infinity,0.015]],
   perChildAfterFirst: 1500
 };
 
@@ -151,8 +154,12 @@ function incomeTax(taxable, year){
 
 // Marginal rate on the next dollar, measured rather than looked up, so the
 // LITO withdrawal tapers and the Medicare levy phase-in are both included.
-function marginalTaxRate(taxable, year, adults, deps){
-  const f = x => Math.max(0, incomeTax(x, year) - litoAmount(x)) + medicareLevy(x, adults, deps);
+// The levy is charged on the combined income (see compute), so `others`, the
+// rest of the household's taxable income, sits under it too: a couple's share
+// can fall inside the family phase-in band while the levy they actually pay is
+// a flat 2%. At one applicant `others` is 0 and nothing changes.
+function marginalTaxRate(taxable, year, adults, deps, others = 0){
+  const f = x => Math.max(0, incomeTax(x, year) - litoAmount(x)) + medicareLevy(x + others, adults, deps);
   return f(taxable + 1) - f(taxable);
 }
 
@@ -220,18 +227,20 @@ function compute(p){
   const divGrossUp  = p.div * (p.frankPct/100) * (FRANKING_COMPANY_RATE/(1-FRANKING_COMPANY_RATE));
   const divGrossed  = p.div + divGrossUp;
 
+  // `short` is the name used inside a sentence (What this assumes), cased as
+  // it would be mid-sentence and free of commas, so a list of them stays clear.
   const streams = [
-    { key:'payg',    label:'Base salary (PAYG)',              amount:p.payg,              shade:p.shdPayg    },
-    { key:'ot',      label:'Overtime',                        amount:p.overtime,          shade:p.shdOvertime},
-    { key:'bonus',   label:'Bonus or commission',             amount:p.bonus,             shade:p.shdBonus   },
-    { key:'allow',   label:'Allowances',                      amount:p.allow,             shade:p.shdAllow   },
-    { key:'casual',  label:'Casual or second job',            amount:p.casual,            shade:p.shdCasual  },
-    { key:'se',      label:'Self-employed NPAT plus add-backs', amount:p.seNpat + p.seAdd, shade:p.shdSe     },
-    { key:'rent',    label:'Gross rental income',             amount:p.rent,              shade:p.shdRent    },
-    { key:'div',     label:'Dividends, grossed up',           amount:divGrossed,          shade:p.shdDiv     },
-    { key:'ftb',     label:'Family Tax Benefit A and B',      amount:p.ftb,               shade:p.shdFtb     },
-    { key:'pension', label:'Centrelink pension or DSP',       amount:p.pension,           shade:p.shdPension },
-    { key:'csIn',    label:'Child support received',          amount:p.csIn,              shade:p.shdCsIn    }
+    { key:'payg',    label:'Base salary (PAYG)',              short:'base salary',          amount:p.payg,              shade:p.shdPayg    },
+    { key:'ot',      label:'Overtime',                        short:'overtime',             amount:p.overtime,          shade:p.shdOvertime},
+    { key:'bonus',   label:'Bonus or commission',             short:'bonus or commission',  amount:p.bonus,             shade:p.shdBonus   },
+    { key:'allow',   label:'Allowances',                      short:'allowances',           amount:p.allow,             shade:p.shdAllow   },
+    { key:'casual',  label:'Casual or second job',            short:'casual or second job', amount:p.casual,            shade:p.shdCasual  },
+    { key:'se',      label:'Self-employed net profit plus add-backs', short:'business profit', amount:p.seNpat + p.seAdd, shade:p.shdSe     },
+    { key:'rent',    label:'Gross rental income',             short:'rent',                 amount:p.rent,              shade:p.shdRent    },
+    { key:'div',     label:'Dividends, grossed up',           short:'grossed-up dividends', amount:divGrossed,          shade:p.shdDiv     },
+    { key:'ftb',     label:'Family Tax Benefit A and B',      short:'Family Tax Benefit',   amount:p.ftb,               shade:p.shdFtb     },
+    { key:'pension', label:'Centrelink pension or DSP',       short:'pension',              amount:p.pension,           shade:p.shdPension },
+    { key:'csIn',    label:'Child support received',          short:'child support',        amount:p.csIn,              shade:p.shdCsIn    }
   ];
   streams.forEach(s => { s.assessable = s.amount * s.shade/100; });
 
@@ -281,7 +290,7 @@ function compute(p){
 
   // The higher earner's rate, because a geared property is normally held in
   // that name. shares[0] is applicant 1 by construction.
-  const mRate    = marginalTaxRate(shares[0], p.taxYear, p.adults, p.deps);
+  const mRate    = marginalTaxRate(shares[0], p.taxYear, p.adults, p.deps, taxableIncome - shares[0]);
   const negGear  = p.negGear ? mRate * rentalLoss : 0;
 
   const netMonthly = (grossAssessable - totalTax + negGear) / 12;
@@ -303,7 +312,7 @@ function compute(p){
   const helpCommMonthly = helpAsCommitment / 12;
   const commitLines = [
     { label:'Other home and investment loans, reassessed', value: otherRepay,
-      note: p.olBal>0 ? `${fmt.pct(otherAssessRate)} over ${Math.round(otherMonths/12)} yrs` : '' },
+      note: p.olBal>0 ? `${fmt.pct(otherAssessRate)} over ${yrs(Math.round(otherMonths/12), 'yr')}` : '' },
     { label:'Credit cards and lines of credit',  value: cardRepay,
       note: p.cardLimit>0 ? `${fmt.pct(p.cardPct)} of the ${fmt.money0(p.cardLimit)} limit` : '' },
     { label:'Personal and car loans',            value: p.persRepay,   note:'' },
@@ -350,13 +359,16 @@ function compute(p){
                                                : p.savings - purchaseCosts;
   const Ldep = Math.max(0, availFunds / (1 - lvr) * lvr);
 
+  // With no price there is no property to lend against, so the loan to value
+  // and deposit caps sit out and the answer is what income alone supports.
+  const priced = p.price > 0;
   const caps = [
     { key:'serv', label:'Serviceability',  value:Lserv },
     { key:'dti',  label:'Debt to income',  value:Ldti  },
     { key:'lvr',  label:'Loan to value',   value:Llvr  },
     { key:'dep',  label:'Deposit',         value:Ldep  }
-  ];
-  const maxLoan = Math.min(Lserv, Ldti, Llvr, Ldep);
+  ].filter(c => priced || (c.key !== 'lvr' && c.key !== 'dep'));
+  const maxLoan = Math.min(...caps.map(c => c.value));
   const binding = caps.reduce((a,c) => c.value < a.value ? c : a, caps[0]);
 
   /* ── Step 8: NSR and UMI at the capacity figure ─────────────────── */
@@ -376,7 +388,7 @@ function compute(p){
     hem, living, hemBinds,
     commitLines, commitRaw, commitments, helpCommMonthly, otherRepay, otherAssessRate, otherMonths, cardRepay,
     assessRate, bufferedRate, nMonths, i, lmiFactor,
-    maxRepay, Lserv, Ldti, Llvr, Ldep, caps, maxLoan, binding,
+    maxRepay, Lserv, Ldti, Llvr, Ldep, caps, maxLoan, binding, priced,
     existingDebt, dtiIncome, dtiAtMax, stampDuty, purchaseCosts, availFunds,
     repayAtMax, outgoings, nsr, umi, maxPrice,
     nsrPass: nsr >= p.nsrMin - 1e-9,
@@ -480,6 +492,8 @@ function markFirstRows(){
 const num = id => SharedFmt.parseFormatted($(id).value);
 const bool = id => $(id).checked;
 const str  = id => $(id).value;
+// "1 year", "2 years": the count and its unit, singular at one.
+const yrs = (n, unit = 'year') => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 function readInputs(){
   const p = {
@@ -543,6 +557,11 @@ function readInputs(){
     p.valuation = p.price;
   }
 
+  /* ── Interest only ends before the term does: at or past it there would be
+        no principal and interest window left to test the repayment over. ── */
+  p.olIo  = clamp(p.olIo, 0, Math.max(0, p.olTerm - 1));
+  p.newIo = clamp(p.newIo, 0, Math.max(0, p.termYears - 1));
+
   /* ── Checklists: an unticked box means the thing does not exist. ── */
   if(!bool('hasInvest')){ p.rent = p.ipCash = p.ipDep = p.div = p.ipOut = 0; }
   if(!bool('hasGov')){ p.ftb = p.pension = p.csIn = 0; }
@@ -578,7 +597,8 @@ function buildSweep(p){
       SCALABLE.forEach(key => { q[key] = p[key] * k; });
     }
     const r = compute(q);
-    rows.push({ x:r.grossUnshaded, serv:r.Lserv, dti:r.Ldti, lvr:r.Llvr, dep:r.Ldep, cap:r.maxLoan });
+    rows.push({ x:r.grossUnshaded, serv:r.Lserv, dti:r.Ldti,
+                lvr:r.priced ? r.Llvr : null, dep:r.priced ? r.Ldep : null, cap:r.maxLoan });
   }
   return { rows, tiny };
 }
@@ -598,7 +618,7 @@ const SIMPLE_INC = {
   },
   self: {
     label: 'Business income you draw on',
-    tip: 'Two year average net profit after tax, plus add-backs. Counted in full, as a lender treats an established trading history.'
+    tip: 'Two year average net profit, before personal tax. Counted in full, as a lender treats an established trading history. Add-backs, which are not taxed, are in Detailed.'
   }
 };
 
@@ -630,8 +650,11 @@ function syncUI(){
   $('depositTip').setAttribute('data-tip', depPct ? DEPOSIT_TIPS.pct : DEPOSIT_TIPS.amount);
 
   // What each Simple view is quietly assuming on the user's behalf.
-  const olYears = str('olType')==='io' ? num('olTerm') - num('olIo') : num('olTerm');
-  $('olSimpleNote').textContent = `Reassessed as principal and interest over ${fmt.num(olYears)} years, `
+  // The same window the engine tests: interest only ends at least a year
+  // before the term does (readInputs).
+  const olTerm = num('olTerm');
+  const olYears = Math.max(1, str('olType')==='io' ? olTerm - clamp(num('olIo'), 0, Math.max(0, olTerm - 1)) : olTerm);
+  $('olSimpleNote').textContent = `Reassessed as principal and interest over ${yrs(olYears)}, `
     + `at the higher of this plus the buffer and the lender floor.`;
   $('cardSimpleNote').textContent = `Assessed at ${fmt.pct(num('cardPct'))} of the limit a month, `
     + `whatever the balance.`;
@@ -646,8 +669,11 @@ function syncUI(){
 function renderKpis(r, p){
   $('kpiBind').textContent = r.binding.label;
   $('kpiBind').className = 'value small';
-  const secondLowest = r.caps.filter(c=>c.key!==r.binding.key).reduce((a,c)=>Math.min(a,c.value), Infinity);
-  $('kpiBindSub').textContent = `next limit is ${fmt.money0(secondLowest)}, ${fmt.money0(secondLowest - r.maxLoan)} above`;
+  const second = r.caps.filter(c=>c.key!==r.binding.key).reduce((a,c)=> c.value < a.value ? c : a, { value:Infinity });
+  // A tie, at $0 most often, has no next limit above it to name.
+  $('kpiBindSub').textContent = second.value - r.maxLoan < 0.5
+    ? `${second.label.toLowerCase()} gives the same ${fmt.money0(second.value)}`
+    : `next limit is ${fmt.money0(second.value)}, ${fmt.money0(second.value - r.maxLoan)} above`;
 
   $('kpiPrice').textContent = fmt.money0(r.maxPrice);
   $('kpiPriceSub').textContent = p.depositMode === 'pct'
@@ -655,8 +681,10 @@ function renderKpis(r, p){
     : `loan plus ${fmt.money0(r.availFunds)} deposit after ${fmt.money0(r.purchaseCosts)} of costs`;
 
   $('kpiRepay').textContent = fmt.money0(r.repayAtMax)+'/mo';
-  const actualRepay = amortPayment(r.maxLoan*r.lmiFactor, p.prodRate/100/12, Math.max(1,p.termYears)*12);
-  $('kpiRepaySub').textContent = `at ${fmt.pct(r.assessRate)} over ${Math.round(r.nMonths/12)} years; ${fmt.money0(actualRepay)}/mo at the ${fmt.pct(p.prodRate)} product rate`;
+  // Over the same window as the test, so with interest only both figures are
+  // the principal and interest repayment once the interest only years end.
+  const actualRepay = amortPayment(r.maxLoan*r.lmiFactor, p.prodRate/100/12, r.nMonths);
+  $('kpiRepaySub').textContent = `at ${fmt.pct(r.assessRate)} over ${yrs(Math.round(r.nMonths/12))}; ${fmt.money0(actualRepay)}/mo at the ${fmt.pct(p.prodRate)} product rate`;
 
   $('kpiNsr').textContent = fmt.ratio(r.nsr);
   $('kpiNsr').className = 'value ' + (r.nsrPass ? 'pos' : 'neg');
@@ -719,15 +747,17 @@ function renderBuild(r, p){
   const M = v => fmt.money0(v);
   const A = v => fmt.money0(v*12);
   const rows = [];
+  // A line that rounds to $0 takes no gain or loss colour: a red $0 reads as a cost.
   const push = (label, monthly, note, cls, cellCls) =>
-    rows.push({ cls:cls||'', cells:[label, M(monthly), A(monthly), note||''], cellCls: cellCls || ['','','','note'] });
+    rows.push({ cls:cls||'', cells:[label, M(monthly), A(monthly), note||''],
+                cellCls: Math.round(monthly*12) === 0 ? ['','','','note'] : (cellCls || ['','','','note']) });
 
   push('Gross assessable income', r.grossAssessable/12, `${M(r.grossUnshaded/12)}/mo entered, shaded to ${fmt.pct(r.grossUnshaded? r.grossAssessable/r.grossUnshaded*100 : 0,1)}`);
   push('Income tax after LITO', -r.netIncTax/12, `on ${M(r.taxableIncome/12)}/mo taxable, LITO ${M(r.lito/12)}/mo`, '', ['','neg','neg','note']);
   push('Medicare levy', -r.medicare/12, '', '', ['','neg','neg','note']);
   if(r.surcharge > 0) push('Medicare levy surcharge', -r.surcharge/12, 'no private hospital cover', '', ['','neg','neg','note']);
   if(r.helpAsTax > 0) push('HELP repayment', -r.helpAsTax/12, `on ${M(r.helpIncome/12)}/mo repayment income`, '', ['','neg','neg','note']);
-  push('Total tax', -r.totalTax/12, r.divGrossUp > 0
+  push('Total tax', -r.totalTax/12, r.divGrossUp > 0 && r.totalTax > 0
         ? `includes ${M(r.divGrossUp/12)}/mo of franking credits already counted in income`
         : '', 'total', ['','neg','neg','note']);
   if(r.negGear > 0) push('Negative gearing add-back', r.negGear/12, `${fmt.pct(r.mRate*100,1)} on a ${M(r.rentalLoss/12)}/mo rental loss`, '', ['','pos','pos','note']);
@@ -736,12 +766,12 @@ function renderBuild(r, p){
         ? `HEM ${M(r.hem)}/mo overrides the ${M(p.declaredExp)}/mo declared`
         : `declared ${M(p.declaredExp)}/mo exceeds HEM ${M(r.hem)}/mo`, '', ['','neg','neg','note']);
   push('Existing commitments', -r.commitments, '', '', ['','neg','neg','note']);
-  push('Minimum surplus buffer (UMI)', -p.umiReq, '', '', ['','neg','neg','note']);
-  push('Maximum new repayment', r.maxRepay, '', 'total', r.maxRepay<0 ? ['','neg','neg','note'] : ['','','','note']);
+  push('Minimum left each month (UMI)', -p.umiReq, '', '', ['','neg','neg','note']);
+  push('Maximum new repayment', r.maxRepay, r.maxRepay < 0 ? 'a shortfall, so nothing is left for a repayment' : '', 'total', r.maxRepay<0 ? ['','neg','neg','note'] : ['','','','note']);
   rows.push({ cls:'', cells:['Assessment rate', fmt.pct(r.assessRate), '',
         `higher of ${fmt.pct(r.bufferedRate)} buffered and the ${fmt.pct(p.floorRate)} floor`], cellCls:['','','','note'] });
-  rows.push({ cls:'', cells:['Amortisation window', Math.round(r.nMonths/12)+' yrs', r.nMonths+' mo',
-        p.newType==='io' ? `${p.termYears} yr term less ${p.newIo} yrs interest only` : 'full term, principal and interest'], cellCls:['','','','note'] });
+  rows.push({ cls:'', cells:['Amortisation window', yrs(Math.round(r.nMonths/12), 'yr'), r.nMonths+' mo',
+        p.newType==='io' ? `${p.termYears} yr term less ${yrs(p.newIo, 'yr')} interest only` : 'full term, principal and interest'], cellCls:['','','','note'] });
   if(r.lmiFactor > 1) rows.push({ cls:'', cells:['LMI capitalised', fmt.pct((r.lmiFactor-1)*100), '',
         'serviced on top of the base loan'], cellCls:['','','','note'] });
   rows.push({ cls:'total', cells:['Loan this supports', fmt.money0(r.Lserv), '',
@@ -773,8 +803,8 @@ function renderCommitments(r){
 // uses, so it is stated where it is entered rather than in the banner.
 function renderHemNote(r, p){
   $('hemNote').textContent = r.hemBinds
-    ? `HEM of ${fmt.money0(r.hem)}/mo in ${p.city} will be used instead, it is the higher figure.`
-    : `Used as declared, it is above the ${fmt.money0(r.hem)}/mo HEM for ${p.city}.`;
+    ? `HEM of ${fmt.money0(r.hem)}/mo in ${p.city} will be used instead, because it is the higher figure.`
+    : `Used as declared, because it is above the ${fmt.money0(r.hem)}/mo HEM for ${p.city}.`;
 }
 
 // The deposit means a different quantity in each mode, so the note states the
@@ -798,7 +828,7 @@ function renderWarnings(r, p){
     msgs.push('The facilities closing at settlement are worth more than every other commitment, so commitments were floored at zero.');
   if(p.lvrMax > 80 && !p.lmiCap)
     msgs.push('Above 80% LVR, Lenders Mortgage Insurance is normally payable. Switch it on to feed the premium back into serviceability.');
-  if(r.dtiAtMax > 6 && r.binding.key !== 'dti')
+  if(r.maxLoan >= 1 && r.dtiAtMax > 6 && r.binding.key !== 'dti')
     msgs.push(`At this loan the debt-to-income ratio reaches ${fmt.ratio(r.dtiAtMax)}, which is reportable to APRA as a high-DTI loan.`);
   if(!r.nsrPass)
     msgs.push(`The Net Service Ratio of ${fmt.ratio(r.nsr)} is below the ${p.nsrMin.toFixed(2)} minimum.`);
@@ -855,10 +885,19 @@ function updateChart(sweep, userIdx){
   const xMin = Math.min(...xs), xMax = Math.max(...xs);
   const bounded = isFinite(xMin) && isFinite(xMax) && xMax > xMin;
 
+  // A cap far above the answer, such as the deposit cap of a buyer whose LMI
+  // lets a small deposit go a long way, would set the y axis on its own and
+  // squash the lines that decide the answer into the floor. It still draws and
+  // reads in the hover, it just runs off the top instead of setting the scale.
+  const capTop = Math.max(0, ...sweep.rows.map(r => r.cap));
+  const offScale = key => key !== 'cap' && capTop > 0 &&
+    Math.min(...sweep.rows.map(r => r[key] == null ? Infinity : r[key])) > 1.5 * capTop;
+
   const datasets = SERIES.map(s => {
     const colour = cssVar(s.varName);
     const isCap = s.key === 'cap';
     return {
+      noAutoFit: offScale(s.key),
       label: s.label,
       data: sweep.rows.map(r => ({ x:r.x, y:r[s.key] })),
       borderColor: colour,
@@ -921,7 +960,9 @@ function updateChart(sweep, userIdx){
         type:'linear',
         ...(bounded ? { min:xMin, max:xMax } : {}),
         title:{ display:true, text:'Gross income before tax ($ a year)', color:muted, font:{size:11} },
-        ticks:{ color:muted, maxTicksLimit:9, font:{size:11}, callback:v => fmt.currency(v, true) },
+        // Round ticks only: the sweep's own ends (0.4× and 1.6× income) are odd
+        // figures that would crowd the round ones beside them.
+        ticks:{ color:muted, maxTicksLimit:9, font:{size:11}, includeBounds:false, callback:v => fmt.currency(v, true) },
         grid:{ color:grid }
       },
       y: {
@@ -972,30 +1013,36 @@ function render(){
 function renderAssumptions(r, p){
   const el = $('assumptions'); if(!el) return;
   const pc = v => (+(Number(v)||0).toFixed(2)) + '%';
+  // Interest rates read as they do everywhere else on the page, to 2 places.
+  const rt = v => fmt.pct(v);
   const m = fmt.money0;
   const items = [];
 
   const ioYrs = p.newType === 'io' ? Math.min(p.newIo, p.termYears) : 0;
-  items.push(`<strong>The new loan is tested at ${pc(r.assessRate)},</strong> ` +
+  items.push(`<strong>The new loan is tested at ${rt(r.assessRate)},</strong> ` +
     (p.prodRate + p.buffer >= p.floorRate
-      ? `your ${pc(p.prodRate)} rate plus the ${pc(p.buffer)} buffer`
-      : `the ${pc(p.floorRate)} lender floor, above your ${pc(p.prodRate)} rate plus the ${pc(p.buffer)} buffer`) +
-    `, as principal and interest over ${Math.round(r.nMonths/12)} years${ioYrs ? ' after ' + ioYrs + ' years interest only' : ''}` +
+      ? `your ${rt(p.prodRate)} rate plus the ${rt(p.buffer)} buffer`
+      : `the ${rt(p.floorRate)} lender floor, above your ${rt(p.prodRate)} rate plus the ${rt(p.buffer)} buffer`) +
+    `, as principal and interest over ${yrs(Math.round(r.nMonths/12))}${ioYrs ? ' after ' + yrs(ioYrs) + ' interest only' : ''}` +
     (p.umiReq > 0 ? `, with ${m(p.umiReq)} a month left over (UMI)` : '') +
     '.');
 
+  // Decided by the figures, not the view: Simple still shades rent and
+  // dividends at the lender's standard rate even though it hides the setting.
   const shaded = r.streams.filter(s => s.amount > 0 && s.shade < 100);
-  if(UI.incMode === 'simple' || !shaded.length){
+  if(!shaded.length){
     items.push(`<strong>Your ${m(r.grossUnshaded)} a year of income counts in full.</strong>`);
   } else {
-    items.push(`<strong>Income counts at the share you set:</strong> ` +
-      shaded.map(s => s.label.toLowerCase() + ' ' + pc(s.shade)).join(', ') + `, so ${m(r.grossAssessable)} of ${m(r.grossUnshaded)} is assessed.`);
+    const list = shaded.map(s => s.short + ' at ' + pc(s.shade));
+    const joined = list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
+    items.push(`<strong>Income counts at the share ${UI.incMode === 'simple' ? 'a lender sets' : 'you set'}:</strong> ` +
+      joined + `, so ${m(r.grossAssessable)} of ${m(r.grossUnshaded)} is assessed.`);
   }
-  if(r.rentalLoss > 0 && p.negGear)
+  if(r.negGear > 0)
     items.push(`<strong>The ${m(r.rentalLoss)} rental loss is negatively geared</strong> at the higher earner's ${pc(r.mRate * 100)} marginal rate.`);
 
   const extras = [];
-  if(r.surcharge > 0) extras.push(`the ${m(r.surcharge)} Medicare levy surcharge, without private hospital cover`);
+  if(r.surcharge > 0) extras.push(`the ${m(r.surcharge)} Medicare levy surcharge for having no private hospital cover`);
   if(r.helpAsTax > 0) extras.push(`${m(r.helpAsTax)} of study loan repayments`);
   items.push(`<strong>Tax is the ${p.taxYear} resident scale</strong> with LITO and the Medicare levy` +
     (extras.length ? ', plus ' + extras.join(' and ') : '') +
@@ -1011,14 +1058,18 @@ function renderAssumptions(r, p){
     : `<strong>Living costs are the ${m(r.living)} a month you declared,</strong> above the ${m(r.hem)} HEM benchmark for ${house} in ${where}.`);
 
   if(p.olBal > 0)
-    items.push(`<strong>Your ${m(p.olBal)} of other loans is reassessed at ${pc(r.otherAssessRate)}</strong> over the ${Math.round(r.otherMonths/12)} years left, ${m(r.otherRepay)} a month.`);
+    items.push(`<strong>Your ${m(p.olBal)} of other loans is reassessed at ${rt(r.otherAssessRate)}</strong> over the ${yrs(Math.round(r.otherMonths/12))} left, ${m(r.otherRepay)} a month.`);
   if(p.cardLimit > 0)
     items.push(`<strong>Cards and lines of credit count at ${pc(p.cardPct)} of the ${m(p.cardLimit)} limit,</strong> not the balance.`);
 
   const lvrBase = p.valuation < p.price ? 'the ' + m(p.valuation) + ' valuation' : 'the price';
-  items.push(`<strong>Capacity is the lowest of four caps, here ${r.binding.label.toLowerCase()}.</strong> ` +
-    `Debt is held to ${fmt.num(p.dtiCap, p.dtiCap % 1 ? 1 : 0)}× ${p.dtiBasis === 'assessable' ? 'assessable' : 'gross'} income and the loan to ${pc(p.lvrMax)} of ${lvrBase}` +
-    (p.lmiCap ? `, with LMI of ${pc(p.lmiRate)} added to the loan.` : '.'));
+  const dtiText = `Debt is held to ${fmt.num(p.dtiCap, p.dtiCap % 1 ? 1 : 0)}× ${p.dtiBasis === 'assessable' ? 'assessable' : 'gross'} income`;
+  items.push(r.priced
+    ? `<strong>Capacity is the lowest of four caps, here ${r.binding.label.toLowerCase()}.</strong> ` +
+      `${dtiText} and the loan to ${pc(p.lvrMax)} of ${lvrBase}` +
+      (p.lmiCap ? `, with LMI of ${pc(p.lmiRate)} added to the loan.` : '.')
+    : `<strong>Capacity is the lower of serviceability and debt to income, here ${r.binding.label.toLowerCase()}.</strong> ` +
+      `${dtiText}. The loan to value and deposit caps need a price, and none is entered.`);
 
   if(p.price > 0){
     items.push(p.dutyMode === 'pct'
@@ -1050,8 +1101,8 @@ function exportCsv(){
   lines.push(['Borrowing Capacity, tool.adjiebrotots.com/borrowingcapacity'].map(q).join(','));
   lines.push('');
   lines.push(['Result','Value'].map(q).join(','));
-  [['Borrowing capacity', r.maxLoan], ['Binding constraint', r.binding.label],
-   ['Maximum purchase price', r.maxPrice], ['Assessment rate %', r.assessRate.toFixed(2)],
+  [['Borrowing capacity', Math.round(r.maxLoan)], ['Binding constraint', r.binding.label],
+   ['Maximum purchase price', Math.round(r.maxPrice)], ['Assessment rate %', r.assessRate.toFixed(2)],
    ['Assessed repayment per month', Math.round(r.repayAtMax)],
    ['Gross income entered', Math.round(r.grossUnshaded)],
    ['Gross assessable income', Math.round(r.grossAssessable)],
@@ -1064,12 +1115,13 @@ function exportCsv(){
    ['NSR', isFinite(r.nsr) ? r.nsr.toFixed(3) : 'n/a'],
    ['UMI per month', Math.round(r.umi)],
    ['Serviceability cap', Math.round(r.Lserv)], ['DTI cap', Math.round(r.Ldti)],
-   ['LVR cap', Math.round(r.Llvr)], ['Deposit cap', Math.round(r.Ldep)]
+   ['LVR cap', r.priced ? Math.round(r.Llvr) : ''], ['Deposit cap', r.priced ? Math.round(r.Ldep) : '']
   ].forEach(row => lines.push(row.map(q).join(',')));
   lines.push('');
   lines.push(['Gross income','Serviceability','DTI cap','LVR cap','Deposit cap','Borrowing capacity'].map(q).join(','));
+  const rnd = v => v == null ? '' : Math.round(v);
   sweep.rows.forEach(row => lines.push([Math.round(row.x), Math.round(row.serv), Math.round(row.dti),
-        Math.round(row.lvr), Math.round(row.dep), Math.round(row.cap)].map(q).join(',')));
+        rnd(row.lvr), rnd(row.dep), Math.round(row.cap)].map(q).join(',')));
   downloadBlob(lines.join('\n'), 'borrowing-capacity.csv', 'text/csv;charset=utf-8;');
 }
 
@@ -1259,6 +1311,14 @@ const setAmount = (id, v) => { $(id).value = SharedFmt.formatThousands(String(v)
 
 function carryIncome(nextMode, nextWho){
   const primary = nextWho === 'self' ? 'incSeNpat' : 'incPayg';
+  // On the self-employed side Simple holds the net profit alone, the figure
+  // that is taxed. Add-backs are never taxed, so they live only in Detailed and
+  // the net profit crosses both ways on its own.
+  if(nextWho === 'self'){
+    if(nextMode === 'detailed' && UI.incMode === 'simple') setAmount(primary, num('incSimple'));
+    else if(nextMode === 'simple' && UI.incMode === 'detailed') setAmount('incSimple', num(primary));
+    return;
+  }
   if(nextMode === 'detailed' && UI.incMode === 'simple'){
     const total  = num('incSimple');
     const others = DETAIL_STREAMS[nextWho].filter(id => id !== primary);
@@ -1331,7 +1391,6 @@ const QUICK_START_SCENARIOS = {
      rate. NSW duty on $1.35M = $57,305, which is 4.24%. Strata, rates and insurance on
      an inner Sydney apartment run far above the $350/mo the page opens on. */
   'finance-bro': {
-    label: 'Finance Bro, Sydney',
     modes: { incWho:'employee', incMode:'detailed', debtsMode:'detailed',
              loanMode:'simple', capsMode:'simple' },
     vals: {
@@ -1352,7 +1411,6 @@ const QUICK_START_SCENARIOS = {
      family house in the middle-ring suburbs.
      VIC duty on $920k = $50,270, which is 5.46%. */
   'couple': {
-    label: 'Couple, Melbourne',
     modes: { incWho:'employee', incMode:'simple', debtsMode:'simple',
              loanMode:'simple', capsMode:'simple' },
     vals: {
@@ -1369,7 +1427,6 @@ const QUICK_START_SCENARIOS = {
      townhouse or older house in the outer suburbs, after years of saving.
      WA duty on $560k = $20,615, which is 3.68%. */
   'geoff': {
-    label: 'Average Man, Perth',
     modes: { incWho:'employee', incMode:'simple', debtsMode:'simple',
              loanMode:'simple', capsMode:'simple' },
     vals: {
@@ -1394,7 +1451,6 @@ const QUICK_START_SCENARIOS = {
 
      QLD first home concession is a full exemption to $700,000, so duty is nil. */
   'first-home': {
-    label: 'First home buyer, Brisbane',
     modes: { incWho:'employee', incMode:'simple', debtsMode:'simple',
              loanMode:'simple', capsMode:'simple' },
     vals: {
@@ -1414,7 +1470,6 @@ const QUICK_START_SCENARIOS = {
      northern or southern suburbs.
      SA duty on $780k = $36,730, which is 4.71%. */
   'tradie': {
-    label: 'Self-employed tradie, Adelaide',
     modes: { incWho:'self', incMode:'simple', debtsMode:'simple',
              loanMode:'simple', capsMode:'simple' },
     vals: {
@@ -1477,17 +1532,33 @@ function applyQuickStart(key){
 const UNIT_SWITCHES = {
   dutyMode(to){
     const price = num('price');
-    if(to === 'amount') setAmount('dutyAmt', Math.round(price*num('dutyPct'))/100);
-    else if(price > 0) setPct('dutyPct', num('dutyAmt')/price*100);
+    if(to === 'amount') restate('dutyMode', 'dutyPct', 'dutyAmt', price, () => setAmount('dutyAmt', Math.round(price*num('dutyPct'))/100));
+    else if(price > 0) restate('dutyMode', 'dutyAmt', 'dutyPct', price, () => setPct('dutyPct', num('dutyAmt')/price*100));
   },
   depositMode(to){
     const price = num('price');
     const duty  = str('dutyMode') === 'pct' ? price*num('dutyPct')/100 : num('dutyAmt');
     const costs = duty + num('otherCosts');
-    if(to === 'amount') setAmount('savings', Math.round((price*num('depositPct')/100 + costs)*100)/100);
-    else if(price > 0) setPct('depositPct', Math.min(100, Math.max(0, (num('savings') - costs)/price*100)));
+    const basis = price + '|' + costs;
+    if(to === 'amount') restate('depositMode', 'depositPct', 'savings', basis, () => setAmount('savings', Math.round((price*num('depositPct')/100 + costs)*100)/100));
+    else if(price > 0) restate('depositMode', 'savings', 'depositPct', basis, () => setPct('depositPct', Math.min(100, Math.max(0, (num('savings') - costs)/price*100))));
   }
 };
+/* A round trip gives back the figure it started from. The percentage is held
+   to three decimals, so converting it back would drift ($180,000 coming back
+   as $180,002.86). When nothing was touched since the last switch (the field
+   still holds what the switch wrote, the field it came from still holds what
+   the reader left, and the price and costs are the same), the original is
+   still in its own field and is kept as it is. */
+const unitWrote = {};
+function restate(key, from, to, basis, convert){
+  const w = unitWrote[key];
+  const untouched = w && w.field === from && $(from).value === w.value
+                 && w.keep === $(to).value && w.basis === String(basis);
+  const keep = $(from).value;
+  if(!untouched) convert();
+  unitWrote[key] = { field: to, value: $(to).value, keep, basis: String(basis) };
+}
 const setPct = (id, v) => { $(id).value = SharedFmt.formatThousands(String(Math.round(v*1000)/1000), { maxDecimals:3 }); };
 function syncUnitSwitches(){
   Object.keys(UNIT_SWITCHES).forEach(id => { $(id).dataset.prev = $(id).value; });
@@ -1523,7 +1594,6 @@ function wireSegments(){
         const val = btn.dataset.val;
         if(UI[key] === val) return;
         if(key === 'incMode') carryIncome(val, UI.incWho);
-        if(key === 'incWho' && UI.incMode === 'detailed') carryIncome('detailed', val);
         if(key === 'capsMode') carryCaps(val);
         UI[key] = val;
         if(persist) persist.schedule();
@@ -1587,7 +1657,15 @@ function init(){
         if(!saved || typeof saved !== 'object') return;
         // Only an AI link carries this (agentPatch below); save() never writes it.
         if(saved.agentCarry && typeof saved.agentCarry === 'object') agentCarry(saved.agentCarry, saved);
-        Object.keys(UI_DEFAULTS).forEach(k => { if(saved[k]) UI[k] = saved[k]; });
+        // A value the switch does not know (a hand-edited file, a stray
+        // capital) maps to its nearest option, or stays at the default, so a
+        // section never ends up with both of its views hidden.
+        Object.keys(UI_DEFAULTS).forEach(k => {
+          if(saved[k] == null) return;
+          const s = String(saved[k]).trim().toLowerCase(), words = AGENT_MODES[k].words;
+          const v = Object.keys(words).find(w => w === s || words[w].toLowerCase() === s);
+          if(v) UI[k] = v;
+        });
       }
     }
   });

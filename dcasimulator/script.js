@@ -8,8 +8,6 @@ const WM_PATH = "M0.82 0V-7.7H2.12L4.66 -2.48L7.19 -7.7H8.49V0H7.39V-5.76L5.08 -
 const WM_PATH_W = 248.07;
 const wmLogoImg = new Image();
 wmLogoImg.src = WM_LOGO_SRC;
-const _wmMeasureCtx = document.createElement('canvas').getContext('2d');
-function measureWmText(text, font){ _wmMeasureCtx.font = font; return _wmMeasureCtx.measureText(text).width; }
 
 /* ─── CONSTANTS ─── */
 /* Scenario colours. Scenarios are options a reader is weighing, so they take
@@ -19,7 +17,7 @@ function measureWmText(text, font){ _wmMeasureCtx.font = font; return _wmMeasure
    colour on its tab; a picked colour is kept in both themes. A slot that
    resolves to a colour an earlier slot already has is skipped. */
 const SCENARIO_COLORS = ['--line-a','--gold','--line-c','--line-d','--line-e','--line-f'];
-const SCENARIO_COLORS_FALLBACK = ['#5A91E8','#B45309','#2E8B57','#b45309','#7c3aed','#0891b2'];
+const SCENARIO_COLORS_FALLBACK = ['#5A91E8','#B45309','#4A9E87','#C46A7E','#9B59B6','#0891b2'];
 // The colours every scenario was given before the palette. A saved file or a
 // cached session that carries one of these never picked it, so it opens on
 // the palette instead of on red.
@@ -64,7 +62,6 @@ const CACHE_STORAGE_KEY = 'dca_priceCache_v2';
 /* ─── STATE ─── */
 let securities = [];
 let simResults = [];
-let latestRows = [];
 let priceChartInstance = null;
 let equityChartInstance = null;
 let activeDetailSec = 0;
@@ -118,7 +115,6 @@ let runInFlight = false, editedInFlight = false;
 // can filter from memory without re-fetching (only expand when needed).
 let priceCache = {};
 // { 'AAPL': { dates: [...], prices: [...], cachedStart: 'YYYY-MM-DD', cachedEnd: 'YYYY-MM-DD' } }
-let tickerFetchInFlight = {};
 
 /* ─── HELPERS ─── */
 const $ = id => document.getElementById(id);
@@ -242,7 +238,6 @@ const fmt = {
   // printed any ROI above 100% as 1.50%.
   pct(v,d=2){ return (Number(v||0)*100).toFixed(d)+'%'; },
   num(v,d=0){ return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); },
-  date(d){ return d instanceof Date ? d.toISOString().slice(0,10) : d; },
 };
 
 /* ─── ADVANCED METRICS ───
@@ -307,10 +302,13 @@ function computeMetrics(res){
   const sortino= dd>MIN_DEV ? statMean(exc)/dd*Math.sqrt(TRADING_DAYS) : null;
   const years=held.length ? (parseDate(held[held.length-1].date)-parseDate(held[0].date))/(365.25*86400000) : 0;
   const growth=rets.reduce((g,r)=>g*(1+r),1);
-  const cagrTwr = (years>0 && growth>0) ? Math.pow(growth,1/years)-1 : null;
+  // Under a month held, a yearly rate is noise blown up (a 10% two-day move reads
+  // as trillions of percent), so the CAGRs show " - " instead.
+  const longEnough = years>=30/365.25;
+  const cagrTwr = (longEnough && growth>0) ? Math.pow(growth,1/years)-1 : null;
   const flows=res.investRows.map(r=>({date:parseDate(r.date), amount:-r.amountInvested}));
   if(flows.length && res.finalEquity>0) flows.push({date:parseDate(days[days.length-1].date), amount:res.finalEquity});
-  const cagrMwr = xirr(flows);
+  const cagrMwr = longEnough ? xirr(flows) : null;
   return {sharpe, sortino, cagrTwr, cagrMwr};
 }
 const fmtRatio  = v => (v==null||!isFinite(v)) ? ' - ' : v.toFixed(2);
@@ -327,7 +325,6 @@ const metricCell = (label,val,tip)=>`<div><span data-tip="${tip}" style="color:v
 
 /* ─── DATE UTILS ─── */
 function parseDate(s){ const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d); }
-function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
 function isoDate(d){ return d.toISOString().slice(0,10); }
 
 /* ─── SIMULATED PRICE GENERATION (GBM) ─── */
@@ -388,17 +385,6 @@ function generateGBMPrices(startDate, endDate, annualReturn, annualStd, startPri
     opens.push(open); highs.push(hi); lows.push(Math.max(1e-6,lo));
   }
   return {dates, prices, opens, highs, lows};
-}
-
-/* ─── FETCH via Yahoo Finance chart endpoint ─── */
-// The fetch engine (single self-hosted Cloudflare Worker, batched requests,
-// retries) lives in shared.js so the simulator and the portfolio tool share one
-// hardened implementation. The Worker source is yf-proxy-worker.js; point the
-// client at a redeployed one with
-// SharedYF.setEndpoint('https://NAME.SUBDOMAIN.workers.dev').
-async function fetchYahooFinance(ticker, startDate, endDate){
-  if(!window.SharedYF) throw new Error('Market data engine not loaded (shared.js)');
-  return window.SharedYF.fetchPrices(ticker, startDate, endDate);
 }
 
 /* ─── SECURITY MANAGEMENT ─── */
@@ -541,6 +527,7 @@ function startRenameScenario(tab, sec){
 }
 
 /* ─── CONFIGURE SCENARIO - editor bound to the active scenario ─── */
+const simMigrated=new WeakSet();   // scenarios whose simulated asset renderScenarioConfig has put in the pool
 function renderScenarioConfig(){
   const wrap=$('scenarioConfig'); if(!wrap) return;
   const sec=getActiveSec();
@@ -553,18 +540,28 @@ function renderScenarioConfig(){
   const fmtN=(v,neg)=>SharedFmt.formatThousands(v==null?0:v,{maxDecimals:2,allowNegative:!!neg});
   // Custom scenarios reference a simulated-asset pool entry; migrate older configs
   // / presets that carried inline return & std so they still show in the dropdown.
+  // Once per scenario: after that a simulated asset the reader removed (Clear all)
+  // stays removed, and the menu below names it as not in the list.
   if(sec.type==='custom'){
     if(!sec.simName) sec.simName=sec.name;
-    ensureSimEntry(sec.simName, sec.returnPct, sec.stdPct);
+    if(!simMigrated.has(sec)){ simMigrated.add(sec); ensureSimEntry(sec.simName, sec.returnPct, sec.stdPct); }
   }
   const curVal = sec.type==='ticker' ? ('t:'+sec.ticker) : ('s:'+(sec.simName||sec.name));
-  const assetSelectBody = (tks.length || simPool.length)
+  // A scenario whose ticker was removed from Loaded assets still runs on it (Simulate
+  // downloads it again), so the menu names it rather than showing another ticker.
+  const missingTk = (sec.type==='ticker' && sec.ticker && !tks.includes(sec.ticker)) ? sec.ticker : '';
+  const missingSim = (sec.type==='custom' && !findSim(sec.simName)) ? sec.simName : '';
+  const assetSelectBody = (tks.length || simPool.length || missingTk || missingSim)
     ? `<select class="sel-input" id="cfgAssetSelect">${
-        (tks.length?`<optgroup label="Tickers (real)">${tks.map(tk=>`<option value="t:${tk}" data-chip="${escapeHtml(tickerName(tk))}" ${curVal==='t:'+tk?'selected':''}>${tk}</option>`).join('')}</optgroup>`:'')
+        ((tks.length||missingTk)?`<optgroup label="Tickers (real)">${
+          missingTk?`<option value="t:${escapeHtml(missingTk)}" selected>${escapeHtml(missingTk)} (not loaded)</option>`:''
+        }${tks.map(tk=>`<option value="t:${tk}" data-chip="${escapeHtml(tickerName(tk))}" ${curVal==='t:'+tk?'selected':''}>${tk}</option>`).join('')}</optgroup>`:'')
       }${
-        (simPool.length?`<optgroup label="Simulated">${simPool.map(s=>`<option value="s:${escapeHtml(s.name)}" ${curVal==='s:'+s.name?'selected':''}>ƒ ${escapeHtml(s.name)}</option>`).join('')}</optgroup>`:'')
+        ((simPool.length||missingSim)?`<optgroup label="Simulated">${
+          missingSim?`<option value="s:${escapeHtml(missingSim)}" selected>ƒ ${escapeHtml(missingSim)} (not in the list)</option>`:''
+        }${simPool.map(s=>`<option value="s:${escapeHtml(s.name)}" ${curVal==='s:'+s.name?'selected':''}>ƒ ${escapeHtml(s.name)}</option>`).join('')}</optgroup>`:'')
       }</select>`
-    : `<div class="status-bar status-warn" style="display:block">No assets yet: load tickers or add a simulated asset in the 📥 Data tab first.</div>`;
+    : `<div class="status-bar status-warn" style="display:block">No assets yet: load tickers or add a simulated asset in the Data tab first.</div>`;
   wrap.innerHTML=`
     <div class="add-sec-area" style="border-top:none;padding-top:0">
       <div class="add-sec-row" style="gap:6px;align-items:center">
@@ -578,13 +575,13 @@ function renderScenarioConfig(){
           <label>Amount per top-up ${optBtnHtml('amount','Amount per top-up')}</label>
           <div class="affix-wrap">
             <span class="prefix" id="cfgAmountPrefix">${escapeHtml(sym)}</span>
-            <input class="affix-input money-input" id="cfgAmount" type="text" inputmode="numeric" data-min="0" data-max="100000000000" value="${fmtN(sec.amount)}"/>
+            <input class="affix-input money-input" id="cfgAmount" type="text" inputmode="decimal" data-min="0" data-max="100000000000" value="${fmtN(sec.amount)}"/>
           </div>
         </div>
         <div class="sec-row">
           <label>Yearly increase <span class="tip-icon" data-tip="Grows the invested amount once a year and compounds: 10 makes year 2 +10% and year 3 +21%. 0 keeps it flat.">?</span> ${optBtnHtml('yearlyIncrease','Yearly increase')}</label>
           <div class="affix-wrap">
-            <input class="affix-input money-input has-suffix" id="cfgYearlyInc" type="text" inputmode="numeric" data-min="0" data-max="100" value="${fmtN(sec.yearlyIncrease||0)}"/>
+            <input class="affix-input money-input has-suffix" id="cfgYearlyInc" type="text" inputmode="decimal" data-min="0" data-max="100" value="${fmtN(sec.yearlyIncrease||0)}"/>
             <span class="suffix">%/yr</span>
           </div>
         </div>
@@ -872,62 +869,7 @@ function wireStyleBlock(sec){
   bind(`secAdxThreshold${sec.id}`,v=>{ const n=tf(v); if(n!=null) sec.tech.adxThreshold=n; });
 }
 
-/* ─── FETCH TICKER DATA ─── */
-
 /* ─── PRICE CACHE HELPERS ─── */
-// Ensures priceCache[ticker] covers [requestedStart, requestedEnd].
-// Fetches only when the cache is absent or the range must be expanded.
-// Returns true on success, throws on failure.
-async function ensureTickerCached(ticker, requestedStart, requestedEnd){
-  const tk = String(ticker||'').trim().toUpperCase();
-  if(!tk) throw new Error('Invalid ticker');
-  const entry = priceCache[tk];
-  if(entry && entry.coverageStart <= requestedStart && entry.coverageEnd >= requestedEnd){
-    return; // Cache already covers the full requested range - no fetch needed
-  }
-  if(tickerFetchInFlight[tk]){
-    await tickerFetchInFlight[tk];
-    return;
-  }
-  tickerFetchInFlight[tk] = (async()=>{
-    const latestEntry = priceCache[tk];
-    if(latestEntry && latestEntry.coverageStart <= requestedStart && latestEntry.coverageEnd >= requestedEnd){
-      return;
-    }
-    // Fetch ONLY the segment(s) we don't already hold, then merge - never
-    // re-download the whole history just to widen the range.
-    const segments = [];
-    if(!latestEntry){
-      segments.push([requestedStart, requestedEnd]);
-    } else {
-      if(requestedStart < latestEntry.coverageStart) segments.push([requestedStart, latestEntry.coverageStart]);
-      if(requestedEnd   > latestEntry.coverageEnd)   segments.push([SharedYF.tailStart(latestEntry), requestedEnd]);
-    }
-    let got = false;
-    for(const [segStart, segEnd] of segments){
-      const data = await fetchYahooFinance(tk, segStart, segEnd);
-      if(data && data.dates && data.dates.length){
-        storeBatchResult(tk, data, segStart, segEnd);
-        got = true;
-      }
-    }
-    // Make sure coverage reflects what the caller asked for even if a segment
-    // returned no rows (e.g. a market holiday tail) - past prices are immutable.
-    const e = priceCache[tk];
-    if(e){
-      e.coverageStart = minIso(e.coverageStart, requestedStart);
-      e.coverageEnd   = maxIso(e.coverageEnd, requestedEnd);
-    } else if(!got){
-      throw new Error('No price data in range');
-    }
-  })();
-  try{
-    await tickerFetchInFlight[tk];
-  } finally {
-    delete tickerFetchInFlight[tk];
-  }
-}
-
 // Returns a {dates, prices, [opens, highs, lows]} slice from the cache filtered
 // to [startDate, endDate]. OHLC arrays are included only when the cache holds
 // them (i.e. fetched from a Worker that returns OHLC); otherwise close-only.
@@ -1135,15 +1077,6 @@ function refreshTickerSelect(){
   updateSimBtnState();
 }
 
-// Loading is additive and individual tickers are removed with the chip's bin, so the
-// input is never locked - it always stays open for adding the next batch.
-function setPoolLocked(_locked){
-  const inp = $('tickerPoolInput'), editBtn = $('editTickersBtn');
-  if(inp) inp.disabled = false;
-  if(editBtn) editBtn.style.display = 'none';
-  updateBtnRow();
-}
-
 // Parse the textarea and fetch every NOT-yet-cached ticker, downloading only the
 // data we don't already hold:
 //   • brand-new (or front-gapped) tickers → full [POOL_FETCH_START … today]
@@ -1261,7 +1194,6 @@ $('loadTickersBtn').addEventListener('click', ()=>loadTickerPool());
 { const pf=$('poolFilter'); if(pf) pf.addEventListener('input', filterPoolChips); }
 // The Loaded assets list stays folded until asked for: most visits never need it.
 { const pt=$('poolToggle'), pb=$('poolBody'); if(pt && pb) pt.addEventListener('click', ()=>{ const open=pb.hidden; pb.hidden=!open; pt.setAttribute('aria-expanded', String(open)); }); }
-$('editTickersBtn').addEventListener('click', ()=>{ setPoolLocked(false); const i=$('tickerPoolInput'); if(i) i.focus(); });
 { const cb=$('clearPoolBtn'); if(cb) cb.addEventListener('click', clearPool); }
 $('tickerPoolInput').addEventListener('keydown', e=>{
   // Enter loads; Shift+Enter inserts a newline.
@@ -1384,15 +1316,7 @@ $('riskFreeRate').addEventListener('input',e=>{
 // shared.js (SharedTA) so the portfolio tool reuses the exact same logic. They
 // operate on a close-price series only and are computed lazily. Bound to local
 // names here so the rest of this file reads unchanged.
-const smaSeries        = SharedTA.smaSeries;
-const emaSeries        = SharedTA.emaSeries;
-const maSeries         = SharedTA.maSeries;
-const rsiSeries        = SharedTA.rsiSeries;
-const bollingerSeries  = SharedTA.bollingerSeries;
-const macdSeries       = SharedTA.macdSeries;
-const adxSeries        = SharedTA.adxSeries;
 const buildTech        = SharedTA.buildTech;
-const isoWeekBucket    = SharedTA.isoWeekBucket;
 const periodKey        = SharedTA.periodKey;
 // Group trading-day indices into chronological per-period buckets (dates arrive
 // sorted, so insertion order == chronological order).
@@ -1536,10 +1460,15 @@ function simulateSecurity(sec, exec){
   const tradable=i=>ok(prices[i]);
 
   let totalUnits=0, totalDeposited=0, openProxied=0;
+  // The last usable close. A bad tick values the holding at it, not at 0: a day
+  // at 0 reads as a -100% return and wipes out CAGR (TWR), Sharpe and Sortino.
+  let lastPx=0;
   const investRows=[], dailyRows=[];
   for(let i=0;i<dates.length;i++){
+    if(tradable(i)) lastPx=prices[i];
     if(decidedOn.has(i) && ok(plan.fill[i])){
       const price=plan.fill[i];
+      if(!lastPx) lastPx=price;
       const amt=investAmountAt(sec.amount, yinc, startStr, dates[i]);
       const units=amt/price;
       totalUnits+=units;
@@ -1557,14 +1486,14 @@ function simulateSecurity(sec, exec){
     dailyRows.push({
       date:dates[i], price:prices[i],
       totalUnits, totalDeposited,
-      equity:totalUnits*(tradable(i)?prices[i]:0)
+      equity:totalUnits*lastPx
     });
   }
 
-  // Value the final holding at the closing price, or at nothing if that price is
-  // unusable - never at the old `||1` fallback, which reported the unit count as
-  // dollars.
-  const endPx=tradable(dates.length-1)?prices[dates.length-1]:0;
+  // Value the final holding at the last usable close (the fill price if no close
+  // was usable), never at the old `||1` fallback, which reported the unit count
+  // as dollars.
+  const endPx=lastPx;
   // Decisions on the last day(s) that a next-day fill never reached.
   const unfilled=investIdxs.filter(i=>i+plan.lag>=dates.length).length;
   return { investRows, dailyRows, finalEquity: totalUnits*endPx, totalDeposited, exec:plan.mode, openProxied, unfilled };
@@ -2376,7 +2305,10 @@ function drawOptSurface(){
       marker:{symbol:'circle-open', size:9, color:text, line:{width:3, color:text}}, hovertemplate:'Best<extra></extra>'});
   }
   const bx=at(s0,v0,R.baseVals[0]), by=at(s1,v1,R.baseVals[1]);
-  const hasBase=bx>=0 && by>=0 && isFinite(bx) && isFinite(by);
+  // A list axis gives an index (-1 when the value is not in the list); a number
+  // axis gives the value itself, which may be negative (a histogram threshold).
+  const okAt=(s,v)=> s.kind==='num' ? isFinite(v) : (v>=0);
+  const hasBase=okAt(s0,bx) && okAt(s1,by);
   if(hasBase) data.push({type:'scatter3d', mode:'markers', name:'Your current setting', x:[bx], y:[by], z:[optPlotVal(mk, R.base[mk])],
     marker:{symbol:'square', size:5, color:mark}, hovertemplate:'Your current setting<extra></extra>'});
   const ax=(s,vals)=>Object.assign({title:{text:s.label+(s.kind==='num'?optUnitBracket(s):'')}, color:muted, gridcolor:grid, zerolinecolor:grid, showbackground:false},
@@ -2519,6 +2451,7 @@ function simBlockReason(){
     const sec=getActiveSec();
     if(!sec) return 'Add a scenario to optimise.';
     if(!$('startDate').value || !$('endDate').value) return 'Set a start and end date in the Data tab.';
+    if($('startDate').value>=$('endDate').value) return 'Start date must be before end date.';
     if(sec.type==='ticker' && !sec.ticker) return 'Pick a ticker for this scenario (load tickers in the Data tab first).';
     const plan=optPlan(sec);
     for(let k=0;k<optVars.length;k++){
@@ -2531,6 +2464,7 @@ function simBlockReason(){
   }
   if(!securities.length) return 'Add at least one scenario to simulate.';
   if(!$('startDate').value || !$('endDate').value) return 'Set a start and end date in the Data tab.';
+  if($('startDate').value>=$('endDate').value) return 'Start date must be before end date.';
   // A Ticker scenario with no ticker chosen can't run (runSimulation can still
   // fetch a chosen-but-uncached ticker, so only an empty selection is a blocker).
   if(securities.some(s=>s.type==='ticker' && !s.ticker))
@@ -2607,7 +2541,6 @@ async function prepareRun(secs, startDate, endDate){
       sec.priceData = generateGBMPrices(startDate, endDate, sec.returnPct, sec.stdPct, 100, secRng);
       sec.loaded=true;
     } else {
-      const statusEl = $(`secLoadStatus${sec.id}`);
       const slice = getCachedPriceSlice(sec.ticker, startDate, endDate);
       if(!slice){ showWarning('No data in selected range for '+sec.ticker+'.'); continue; }
       const q = quoteOf(sec.ticker), qCode = DcaMoney.unitOf(q).code;
@@ -2617,20 +2550,19 @@ async function prepareRun(secs, startDate, endDate){
       }
       sec.priceData = DcaMoney.convert(slice, slice.dates, q, baseCurrency);
       sec.loaded = true;
-      if(statusEl){ statusEl.className='status-bar status-ok'; statusEl.textContent='✓ Loaded'; }
     }
   }
 
   // Find common date range
   const loadedSecs = secs.filter(s=>s.priceData&&s.priceData.dates.length);
-  if(!loadedSecs.length){ showWarning('No securities with data loaded.'); return null; }
+  if(!loadedSecs.length){ showWarning('No scenario has prices in the selected range.'); return null; }
 
   // Every scenario runs on the trading days they all share, as the Portfolio
   // tool does. Trimming only the range left each scenario on its own calendar,
   // so two markets with different holidays (or a 7-day crypto series) drew
   // their points under each other's dates on the charts.
   const aligned = alignToCommonDates(loadedSecs.map(s=>s.priceData));
-  if(aligned[0].dates.length<2){ showWarning('No overlapping trading days between scenarios.'); return null; }
+  if(aligned[0].dates.length<2){ showWarning(loadedSecs.length>1 ? 'No overlapping trading days between scenarios.' : 'The selected range holds fewer than two trading days. Widen the dates.'); return null; }
   loadedSecs.forEach((sec,k)=>{ sec.priceData=aligned[k]; });
   return { loadedSecs, axis:aligned[0].dates };
 }
@@ -2938,6 +2870,7 @@ function updatePriceChart(){
     // SharedPane (shared.js) keeps each stacked pane's axis text inside its pane.
     priceChartInstance=new Chart($('priceCanvas'),{type:'line',data:{labels:allDates,datasets},options:buildPriceOpts(),plugins:[SharedZoom.plugin,SharedPane.plugin]});
   }
+  $('priceHoverBox').textContent='Hover to inspect data points.';
 }
 
 // A scenario's indicator lines, from the prices its rule read. In the first
@@ -3058,6 +2991,7 @@ function updateEquityChart(){
     datasets.forEach((ds,i)=>{ if(ds._type==='deposit') equityChartInstance.setDatasetVisibility(i,showDeposited); });
     equityChartInstance.update();
   }
+  $('equityHoverBox').textContent='Hover to inspect data points.';
 }
 
 $('priceResetZoom').addEventListener('click',()=>{ if(priceChartInstance) priceChartInstance.resetZoom(); });
@@ -3122,7 +3056,7 @@ function renderSummary(){
     const m=computeMetrics(res);
     sg.innerHTML+=`
       <div class="tile" style="border-left:3px solid ${getSecColor(res.sec)}">
-        <div class="label">${res.sec.name}</div>
+        <div class="label">${escapeHtml(res.sec.name)}</div>
         <div class="value">${fmt.currency(res.finalEquity)}</div>
         <div style="font-size:.75rem;color:var(--muted);margin-top:3px">ROI: ${fmt.pct(roi)} | Topped up: ${fmt.currency(res.totalDeposited)}</div>
         <div style="font-size:.75rem;color:var(--muted)">Trades: ${res.investRows.length}</div>
@@ -3146,11 +3080,10 @@ function updateTables(){
   // Detail scenario selector (dropdown)
   if(activeDetailSec>=simResults.length) activeDetailSec=0;
   const sel=$('detailSelect');
-  sel.innerHTML=simResults.map((res,i)=>`<option value="${i}">${res.sec.name}</option>`).join('');
+  sel.innerHTML=simResults.map((res,i)=>`<option value="${i}">${escapeHtml(res.sec.name)}</option>`).join('');
   sel.value=String(activeDetailSec);
   renderDetailTable(activeDetailSec);
 
-  latestRows=simResults[0].dailyRows;
   renderVerdict();
   renderAssumptions();
 }
@@ -3228,8 +3161,8 @@ function renderAssumptions(){
   const sims=runs.filter(s=>s.type==='custom');
   if(sims.length){
     const seen=new Set();
-    const desc=sims.filter(s=>{ const k=s.name+'|'+s.returnPct+'|'+s.stdPct; if(seen.has(k)) return false; seen.add(k); return true; })
-      .map(s=>nm(s.name)+' at '+pc(s.returnPct)+' a year, '+pc(s.stdPct)+' standard deviation');
+    const desc=sims.filter(s=>{ const k=(s.simName||s.name)+'|'+s.returnPct+'|'+s.stdPct; if(seen.has(k)) return false; seen.add(k); return true; })
+      .map(s=>nm(s.simName||s.name)+' at '+pc(s.returnPct)+' a year, '+pc(s.stdPct)+' standard deviation');
     items.push('<strong>'+(desc.length===1?'The simulated asset is one random path:':'Each simulated asset is one random path:')+'</strong> '+desc.join('; ')+
       '. Seed '+escapeHtml(String(currentRandomSeed))+' fixes it, so it is a what-if rather than a forecast.');
   }
@@ -3390,7 +3323,7 @@ $('simBtn').addEventListener('click', runSimulation);
    scenario does not set itself, back to their defaults. The price cache is
    deliberately left alone, so switching examples costs no re-download. */
 function resetWorkspace(){
-  securities=[]; simResults=[]; simRaw=[]; latestRows=[];
+  securities=[]; simResults=[]; simRaw=[];
   optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null; optAutoWanted=-1;
   closeOptModal(); $('optMetric').value='roi'; setBoardMode(); syncOptUi();
   markFresh();   // nothing on the board to be out of date
@@ -3411,13 +3344,13 @@ function resetWorkspace(){
   $('detailSelect').innerHTML='';
   activeDetailSec=0;
   $('priceLegend').innerHTML=''; $('equityLegend').innerHTML='';
-  $('priceHoverBox').textContent='Add securities and run to view price data.';
-  $('equityHoverBox').textContent='Add securities and run to view equity data.';
+  $('priceHoverBox').textContent='Add scenarios and run to view price data.';
+  $('equityHoverBox').textContent='Add scenarios and run to view equity data.';
   $('randomSeed').value=DEFAULT_RANDOM_SEED;
   $('riskFreeRate').value=DEFAULT_RISK_FREE_RATE;
   $('execTiming').value=DEFAULT_EXEC_TIMING; currentExecTiming=DEFAULT_EXEC_TIMING;
   hideStatus($('fetchStatus')); hideStatus($('dateRangeStatus')); hideWarning();
-  setPoolLocked(false); hideStatus($('poolStatus')); setDataMode('real');
+  updateBtnRow(); hideStatus($('poolStatus')); setDataMode('real');
 }
 
 /* ─── QUICK START PRESETS ─── */
@@ -3796,7 +3729,7 @@ function readOptVars(o){
 }
 function importSettings(obj){
   if(!obj || obj.app!=='dca-single'){
-    showWarning('That file is not a DCA Simulator settings file.'); return;
+    showWarning('That file is not a DCA Scenario Explorer settings file.'); return;
   }
   const g = obj.global || {};
   readMoneySettings(g, obj.securities);
@@ -3812,7 +3745,7 @@ function importSettings(obj){
   if(Array.isArray(g.simPool)){ simPool=g.simPool.filter(x=>x&&x.name).map(x=>({name:x.name, returnPct:Number(x.returnPct)||0, stdPct:Math.max(0,Number(x.stdPct)||0)})); persistSimPool(); renderPoolChips(); }
   // Rebuild the scenario list from the file (prices re-fetch on run; the cache
   // makes that free for tickers already loaded).
-  securities=[]; simResults=[]; simRaw=[]; latestRows=[]; secIdCounter=0; activeSecurityId=null;
+  securities=[]; simResults=[]; simRaw=[]; secIdCounter=0; activeSecurityId=null;
   // Cleared before the scenarios go back in, so nothing is pruned against a
   // half-built list; the sweep is read once its scenario is active.
   optVars=[]; optResult=null; setBoardMode(); closeOptModal();

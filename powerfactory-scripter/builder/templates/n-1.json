@@ -206,8 +206,8 @@
     {
       "id": "n12",
       "type": "out.table.column",
-      "x": 960,
-      "y": 930,
+      "x": 640,
+      "y": 660,
       "label": "Worst outage",
       "s": {
         "table": "N-1",
@@ -349,8 +349,8 @@
     }
   ],
   "view": {
-    "x": 40,
-    "y": 260,
-    "zoom": 0.55
+    "x": 0,
+    "y": 0,
+    "zoom": 1
   }
 }

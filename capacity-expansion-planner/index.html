@@ -93,7 +93,7 @@
       "name": "How is a whole year of demand represented in the plan?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With One typical day, each season is a single weekday. With the 'A weekday and a weekend day' or 'A typical week' choices it is finer, but slower to solve."
+        "text": "Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With no daily variability, each season is one typical weekday. Turn on Daily variability in a profile and each season becomes a weekday and a weekend day, or a typical week, which is finer but slower to solve."
       }
     },
     {
@@ -343,7 +343,7 @@
          rate and inflation and derives the real rate from them (CX.options). -->
     <div class="field-group">
       <div class="field-row detail-row">
-        <div class="field-label"><span class="tip-wrap">Discount rate <i class="tip-icon" data-tip="<strong>Real:</strong> type the real rate, above inflation. <strong>Nominal:</strong> type a nominal rate and inflation, and the real rate is worked out from them. Either way every cost stays at the first year’s prices.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Discount rate <i class="tip-icon" data-tip="Either way every cost stays at the first year’s prices.<ul><li><strong>Real:</strong> type the real rate, above inflation.</li><li><strong>Nominal:</strong> type a nominal rate and inflation, and the real rate is worked out from them.</li></ul>">?</i></span></div>
         <select class="sel-input" id="cxRateMode" aria-label="Discount rate as">
           <option value="real" selected>Real</option>
           <option value="nominal">Nominal</option>
@@ -416,7 +416,7 @@
     <div class="field-group">
       <div class="group-title">Style template</div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" data-tip="The look of every chart: its colours, typeface and the colour of each technology. Adjie Brotools follows the page by day and night; each firm style draws a light chart in that firm&#39;s colours and typeface. It changes no result.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Template <i class="tip-icon" data-tip="How every chart looks: colours, typeface and each technology’s colour. Adjie Brotools follows day and night; each firm style draws a light chart in that firm&#39;s colours. It changes no result.">?</i></span></div>
         <select class="sel-input" id="cxStyle" aria-label="Style template">
         <option value="brotools">Adjie Brotools</option>
         <option value="engineering">Engineering firm</option>
@@ -566,7 +566,7 @@
     <div class="faq-list">
       <div class="faq-item">
         <h3>How is a whole year of demand represented in the plan?</h3>
-        <p>Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With One typical day, each season is a single weekday. With the 'A weekday and a weekend day' or 'A typical week' choices it is finer, but slower to solve.</p>
+        <p>Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With no daily variability, each season is one typical weekday. Turn on Daily variability in a profile and each season becomes a weekday and a weekend day, or a typical week, which is finer but slower to solve.</p>
       </div>
       <div class="faq-item">
         <h3>How does the plan count the capital cost of a new plant?</h3>
@@ -597,7 +597,7 @@
 <footer class="page-footer">
   <section class="page-footer-info">
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-10-16">16 October 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-19">19 December 2026</time></span></p>
     <p>
       The optimisation engine is <a href="https://github.com/adjiebrotot/PSA.js" target="_blank" rel="noopener">PSA.js</a>, a JavaScript port of <a href="https://github.com/PyPSA/PyPSA" target="_blank" rel="noopener">PyPSA</a>, and the solver is <a href="https://highs.dev" target="_blank" rel="noopener">HiGHS</a> through <a href="https://github.com/lovasoa/highs-js" target="_blank" rel="noopener">highs-js</a>, all used under the <a href="../ed-uc-simulator/engine/LICENSE.txt" target="_blank" rel="noopener">MIT licence</a>.
     </p>

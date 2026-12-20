@@ -37,7 +37,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
    a narrow screen it takes room from the label rather than wrap. */
 .field-row.inline>.seg-group{flex:0 0 auto;min-width:52%;flex-wrap:nowrap;}
 .field-row.inline>.seg-group>.seg-btn{flex:1 0 auto;padding:5px 8px;text-align:center;}
-.field-row.is-derived .affix-input{color:var(--muted);border-style:dashed;}
 
 /* ── The Run gate ──
    One solve takes milliseconds, but drawing a network passes through states
@@ -74,8 +73,6 @@ body.is-stale #sldSvg .lyr-res{opacity:.3;}
 .el-group+.el-group{margin-top:4px;}
 .el-group-title{font-size:.72rem;font-weight:700;color:var(--muted);padding-top:4px;}
 .insp-actions{display:flex;gap:2px;}
-.ends-line{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);flex-wrap:wrap;}
-.ends-line strong{color:var(--text);}
 
 /* ── Label matrix ── */
 #labelMatrix{display:flex;flex-direction:column;gap:10px;}
@@ -225,4 +222,4 @@ html.abt-embed .chart-card>.sub{margin-top:0;}
 
 /* A firm Style template draws a light figure (firm-styles.js): its diagram and
    charts keep a white panel, day or night. */
-html[data-firm] .sld-stage,html[data-firm] .canvas-wrap{background:#FFFFFF;}
+html[data-firm] .sld-stage{background:#FFFFFF;}
