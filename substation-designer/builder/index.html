@@ -172,6 +172,15 @@
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the plan"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
     <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
+    <!-- Drawing aids, as a CAD editor has them: the snap step for drags and arrow keys, and Ortho
+         (F8) to keep a drag square to the plan. Alt held drags freely. Kept in this browser. -->
+    <label class="sdb-snap" title="The step a drag or an arrow key moves by. Auto: 0.5 m for plant and switchyards, 0.05 m for equipment along its bay. Hold Alt while dragging for no snap at all.">
+      <span>Snap</span>
+      <select class="sel-sm" data-snap data-no-persist aria-label="Snap step">
+        <option value="auto">Auto</option><option value="0">Off</option><option value="0.05">0.05 m</option><option value="0.1">0.1 m</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="5">5 m</option>
+      </select>
+    </label>
+    <button type="button" class="btn-secondary sdb-ortho" data-ortho aria-pressed="false" title="Ortho (F8): a drag keeps to east-west or north-south, whichever it is nearer">Ortho</button>
     <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
   <div class="sdb-viewbar sdb-card" id="sdbViewbar" hidden>

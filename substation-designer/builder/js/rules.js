@@ -30,6 +30,9 @@
                    a transformer winding fed by nothing (LV by a bay, an outdoor yard or
                    its LV cable box to a building)                                        warn winding-unfed
                    gantry on a cabled winding, sealing end on open bushings (HV or LV)    warn end-mismatch
+     lines         a line that comes from behind its own gantry (over 100° off the bay)    warn entry-back
+                   two lines' routes to their bearings crossing outside the fence          warn entry-cross
+                   a line's route passing over another bay                                 warn entry-over
      earthing res. an NER with no transformer within 15 m                                  warn ner-alone
                    its only near transformers have no neutral (Dd, Yd ...)                block ner-no-neutral
                    no near neutral at the NER's voltage                                    warn ner-kv
@@ -46,6 +49,10 @@
                    less than the clearance (building roof H, others N, road: 4.5 m vehicle + N)
                                                                                           warn under-wire
                    kiosk, mast or generator closer than N, building closer than E, to live parts  warn live-near
+     cables        a power cable with no trench or duct to where it goes                   warn cable-route
+                   a trench with more cables than its section holds                        warn trench-full
+     connections   a drawn live connection with a loose end, across two voltages, or low  warn conn-loose, conn-kv, conn-low
+                   a drawn earthwire off an earthed top; a trench cable outside the trenches warn ew-loose, cable-open
      secondary     a breaker bay no kiosk serves, or one over 50 m away                    warn no-kiosk
                    a kiosk, transformer or switchgear building the cable trench and duct
                    network from the control building does not reach (gap over 0.5 m)       warn cut-off
@@ -59,6 +66,8 @@
 
    Each finding is { level: 'block' | 'warn', rule, ids[], o, title, text }.                  */
 
+import { cableRoutes, REACH, FULL } from './cables.js';
+import { linkRules } from './links.js';
 import { onPhase } from './parts/line.js';
 import { DEFS } from './library.js';
 import { topZ } from './layout.js';
@@ -216,6 +225,9 @@ export function ruleIssues(d, S) {
     if (!allFed[it.id + ':lv'] && !sw && (cable || lvDrawn)) add('warn', 'winding-unfed', [it.id], nm + ': its LV winding goes nowhere', 'Feed an LV yard bay from it, or run its LV cable box to a switchgear building.');
   }
   if (S) siteRules(d, S, add);
+  if (S) lineRules(S, add);
+  // The cables in the trenches (cables.js), and the connections drawn on the plan (links.js)
+  if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add); } catch (e) { console.error(e); } linkRules(d, S, add, S.cables); }
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
@@ -536,6 +548,50 @@ function secondaryRules(S, items, foot, nm, add) {
   for (const R of cut) add('warn', 'cut-off', [R.item.id], nm(R) + ' is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join its trench to the network, or the cables cannot be pulled in.');
   // An indoor switchboard's building, whose relays the control building's cables reach
   for (const yi of S.yards || []) if (yi.house && !reached.some(p => gapBetween(yi.house, p) < LINK_GAP)) add('warn', 'cut-off', [yi.id], 'The ' + yi.yard.name + ' building is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join a trench to it, or the control cables cannot be pulled in.');
+}
+
+/* Where the lines go (lines.js lineRoutes, for the bays that say where their line comes from):
+   a line that has to turn back past its own gantry crosses its own yard to get there; two routes
+   that cross outside the fence need one line to go over the other, or the bays in another order. */
+const BACK = 100;
+function lineRules(S, add) {
+  const R = S.routes || [];
+  for (const r of R) if (r.dev > BACK) add('warn', 'entry-back', [r.el, r.o], r.name + ' turns back over its own yard', 'Its line comes from ' + r.bearing + '°, ' + r.dev + '° off the way the bay faces, so it would cross the switchyard to reach the gantry. Put the bay on the other side of the busbars, or set where the line comes from again.');
+  const segs = r => r.pts.slice(1).map((p, i) => [r.pts[i], p]);
+  // Over another bay or a building: the line would pass over live plant or a roof to get away
+  const segPoly = (a, b, pg) => {
+    const inP = p => { let c = false; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) { const [xi, yi] = pg[i], [xj, yj] = pg[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
+    for (let k = 1; k < 20; k++) { const t = k / 20; if (inP([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return true; }
+    return false;
+  };
+  for (const r of R) {
+    const hit = (S.bays || []).find(b => b.id !== r.o && b.strip && b.strip.length > 2 && b.placed && b.placed.length && segs(r).some(([a, e]) => segPoly(a, e, b.strip)));
+    if (hit) add('warn', 'entry-over', [r.el, r.o, hit.id], r.name + ' passes over ' + hit.bay.name, 'Its route out to the bearing it comes from runs over another bay\u2019s equipment. Put the bay where its line leaves clear of the yard, or set where the line comes from again.');
+  }
+  const cross = (a, b, c, e) => {
+    const r = [b[0] - a[0], b[1] - a[1]], s = [e[0] - c[0], e[1] - c[1]], den = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(den) < 1e-9) return false;
+    const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+    const on = v => v >= -1e-6 && v <= 1 + 1e-6, mid = v => v > 0.02 && v < 0.98;
+    return on(t) && on(u) && (mid(t) || mid(u));
+  };
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    if (R[i].el === R[j].el) continue;
+    if (segs(R[i]).some(([a, b]) => segs(R[j]).some(([c, e]) => cross(a, b, c, e))))
+      add('warn', 'entry-cross', [R[i].el, R[j].el, R[i].o, R[j].o], R[i].name + ' and ' + R[j].name + ' cross outside the fence', 'Their routes to the bearings they come from cross. Swap the two bays along the busbars, or one line has to cross over the other on taller towers.');
+  }
+}
+
+/* The cables the trenches carry (cables.js): a power cable with no way along the trenches to where
+   it goes (control cables to kiosks, transformers and switchgear say so as cut-off already), and a
+   trench with more cables in it than its section holds. */
+function cableRules(S, add) {
+  const C = S.cables;
+  if (!C) return;
+  for (const c of C.list) if (!c.ok && !c.drawn && c.kind !== 'ctrl')
+    add('warn', 'cable-route', [c.from.id, c.to.id], 'The ' + c.why.toLowerCase() + ' from ' + c.from.name + ' to ' + c.to.name + ' have no trench to run in', 'Draw a trench or duct from ' + (c.miss ? c.miss.name : c.from.name) + ' to the network (within ' + REACH + ' m of it), or the cables cannot be pulled in.');
+  for (const [id, B] of Object.entries(C.byPiece)) if (B.fill > 1 && !B.joint)
+    add('warn', 'trench-full', [id], 'The trench holds more cables than it has room for', 'Its ' + B.n + ' cables take ' + Math.round(B.fill * 100) + '% of its clear section. Widen or deepen it, or run a second trench (concept practice keeps a trench under ' + Math.round(FULL * 100) + '% full).');
 }
 
 /* ---- What a change newly breaks --------------------------------------------------------------- */

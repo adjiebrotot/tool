@@ -92,7 +92,7 @@ export function sldEntries() {
     if (k === 'spare') continue;
     out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
   }
-  // (a bus section and a switchboard's busbar VT panel, which the plan's list makes in Properties)
+  // (a bus section and a switchboard's busbar VT panel)
   out.push({ key: 'bay:section', part: { kind: 'bay', type: 'coupler', section: true }, name: 'Bus section', group: 'bays' });
   out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
   out.push({ key: 'bay:spare', part: { kind: 'bay', type: 'spare' }, name: BAY_KINDS.spare.name, group: 'bays' });
@@ -109,6 +109,10 @@ export function entries() {
   for (const k of Object.keys(BAY_KINDS)) out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
   out.push({ key: 'bus', part: { kind: 'bus' }, name: 'Busbar', group: 'bays' });
   out.push({ key: 'yard', part: { kind: 'yard' }, name: 'Switchyard', group: 'bays' });
+  // (the parts the single line diagram's list has too, so a plan-first design needs no detour)
+  out.push({ key: 'board', part: { kind: 'board' }, name: 'Indoor switchboard', group: 'bays' });
+  out.push({ key: 'bay:section', part: { kind: 'bay', type: 'coupler', section: true }, name: 'Bus section', group: 'bays' });
+  out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
   for (const t of Object.keys(DEFS)) {
     const d = DEFS[t];
     out.push({ key: t, part: { kind: d.kind === 'bay' ? 'eq' : 'item', type: t }, name: d.name, group: d.group || 'site' });
@@ -117,7 +121,7 @@ export function entries() {
 }
 
 // What the drag card says about where a part can go
-const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column' };
+const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column, or on a diameter for its second circuit', board: 'Drop it on the plan', 'bay:section': 'Drop it between two bays of a single busbar', 'bay:vt': 'Drop it on a switchboard' };
 const SLD_WHERE = { 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
@@ -135,7 +139,7 @@ function dragCard(e, g, sld) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
   return card;
 }
 

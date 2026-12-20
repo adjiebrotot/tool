@@ -38,8 +38,9 @@ import { isIndoor } from '../indoor.js';
 import { yardSpot } from '../edit.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
+import { memberOf } from '../group.js';
+import { terminals, termAt } from '../links.js';
 
-const SNAP_EL = 0.05, SNAP_IT = 0.5;
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const snap = (v, s) => Math.round(v / s) * s;
@@ -162,6 +163,7 @@ export function createStage(app, host) {
     for (const n of svg.querySelectorAll('.is-sel,.is-err')) n.classList.remove('is-sel', 'is-err');
     for (const c of app.checks) if (c.sev === 'error' && c.o) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
+    for (const m of app.multi || []) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     if (hov) setHov(hov, true);
     drawHandles();
   }
@@ -195,6 +197,23 @@ export function createStage(app, host) {
     const f = findAny(app.d, o);
     if (!f) return null;
     const kind = map.kind;
+    // A member of the selection set: the whole set moves (group.js)
+    const mem = kind === 'plan' && app.multi.length > 1 ? memberOf(app.d, o) : null;
+    if (mem && app.multi.includes(mem)) {
+      const ids = new Set();
+      for (const id of app.multi) {
+        const g = findAny(app.d, id);
+        if (!g) continue;
+        ids.add(id);
+        if (g.kind === 'yard') {
+          for (const b of g.yard.buses) ids.add(b.id);
+          for (const b of g.yard.bays) { ids.add(b.id); for (const e of b.eq) ids.add(e.id); }
+          if (!isIndoor(g.yard)) for (const it of app.d.items) if (it.yard === g.yard.id && feedsOf(g.yard, it.id)) ids.add(it.id);
+        }
+      }
+      const gm = findAny(app.d, mem), ref = gm.kind === 'yard' ? [gm.yard.x, gm.yard.y] : [gm.item.x, gm.item.y];
+      return { f: gm, kind: 'group', ids: [...ids], ref };
+    }
     // On the single line diagram a bay moves along its busbars, a symbol along its bay: in the order
     if (kind === 'sld') {
       if (f.kind === 'bay' && !f.bay.inline) return { f, kind: 'sldbay', ids: [o, ...f.bay.eq.map(e => e.id)] };
@@ -211,11 +230,11 @@ export function createStage(app, host) {
       if (kind === 'plan') ax = [Math.cos(rec.F.yaw), Math.sin(rec.F.yaw)];
       else if (kind === 'sec' && map.V.bay && map.V.bay.id === f.bay.id) ax = [1, 0];
       else return null;
-      return { f, kind: 'el', ax, ids: [o], x0: f.el.x };
+      return { f, kind: 'el', ax, ids: [o], x0: f.el.x, y0: f.el.dy || 0 };
     }
     if (f.kind === 'item') {
       if (kind !== 'plan') return null;
-      return { f, kind: 'item', ids: [o] };
+      return { f, kind: 'item', ids: [o], ref: [f.item.x, f.item.y] };
     }
     if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline && !board) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
     if ((f.kind === 'bus' || f.kind === 'yard' || board) && kind === 'plan') {
@@ -251,15 +270,35 @@ export function createStage(app, host) {
     }
     const k = map.k, [mdx, mdy] = map.dModel(p1[0] - p0[0], p1[1] - p0[1]);
     if (D.kind === 'el') {
+      const st = mods.alt ? 0.01 : app.snapEl();
       let t = mdx * D.ax[0] + mdy * D.ax[1];
-      t = snap(t, SNAP_EL);
-      const [px, py] = map.dPaper(D.ax[0] * t, D.ax[1] * t);
-      return { t, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' };
+      // Alt: across the bay as well (el.dy), off its centre line; on the plan only
+      let t2 = mods.alt && map.kind === 'plan' ? -mdx * D.ax[1] + mdy * D.ax[0] : 0;
+      if (mods.alt && app.snap.ortho) { if (Math.abs(t) > Math.abs(t2)) t2 = 0; else t = 0; }
+      t = snap(t, st); t2 = snap(t2, st);
+      const [px, py] = map.dPaper(D.ax[0] * t - D.ax[1] * t2, D.ax[1] * t + D.ax[0] * t2);
+      return { t, t2, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' + (t2 || D.y0 ? ', across ' + (D.y0 + t2).toFixed(2) + ' m' : '') };
     }
-    if (D.kind === 'item' || D.kind === 'yard') {
-      const tx = snap(mdx, SNAP_IT), ty = snap(mdy, SNAP_IT);
+    if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group') {
+      const st = mods.alt ? 0.01 : app.snapItem();
+      let tx = mdx, ty = mdy;
+      if (app.snap.ortho && !mods.alt) { if (Math.abs(tx) > Math.abs(ty)) ty = 0; else tx = 0; }
+      tx = snap(tx, st); ty = snap(ty, st);
+      // Tracking: the grabbed thing's centre lines up with another piece of plant's, within a few pixels
+      const guides = [];
+      if (D.ref && !mods.alt) {
+        const tol = 8 / cam.z / map.k, moving = new Set(D.ids), c = [D.ref[0] + tx, D.ref[1] + ty];
+        let bx = null, by = null;
+        for (const it of app.d.items) {
+          if (moving.has(it.id) || DEFS[it.type].route) continue;
+          if (!(app.snap.ortho && ty === 0 && tx !== 0) && Math.abs(it.x - c[0]) < tol && (!bx || Math.abs(it.x - c[0]) < Math.abs(bx.x - c[0]))) bx = it;
+          if (!(app.snap.ortho && tx === 0 && ty !== 0) && Math.abs(it.y - c[1]) < tol && (!by || Math.abs(it.y - c[1]) < Math.abs(by.y - c[1]))) by = it;
+        }
+        if (bx) { tx = Math.round((bx.x - D.ref[0]) * 100) / 100; guides.push([[bx.x, bx.y], [bx.x, D.ref[1] + ty]]); }
+        if (by) { ty = Math.round((by.y - D.ref[1]) * 100) / 100; guides.push([[by.x, by.y], [D.ref[0] + tx, by.y]]); }
+      }
       const [qx, qy] = map.dPaper(tx, ty);
-      return { tx, ty, px: qx, py: qy, label: (tx >= 0 ? '+' : '') + tx.toFixed(1) + ', ' + (ty >= 0 ? '+' : '') + ty.toFixed(1) + ' m' };
+      return { tx, ty, px: qx, py: qy, guides, label: (tx >= 0 ? '+' : '') + tx.toFixed(2) + ', ' + (ty >= 0 ? '+' : '') + ty.toFixed(2) + ' m' + (guides.length ? ', in line' : '') };
     }
     if (D.kind === 'gate') {
       const m0 = map.toModel(p0[0], p0[1]), m1 = map.toModel(p1[0], p1[1]);
@@ -276,8 +315,15 @@ export function createStage(app, host) {
 
   function commitDrag(D, r) {
     if (D.kind === 'el') {
-      if (!r.t) return;
-      app.commit('Move ' + (D.f.el.desig || 'equipment'), d => { const f = findAny(d, D.f.el.id); if (f) f.el.x = Math.round((f.el.x + r.t) * 100) / 100; });
+      if (!r.t && !r.t2) return;
+      app.commit('Move ' + (D.f.el.desig || 'equipment'), d => {
+        const f = findAny(d, D.f.el.id);
+        if (!f) return;
+        f.el.x = Math.round((f.el.x + r.t) * 100) / 100;
+        if (r.t2) { const y = Math.round(((f.el.dy || 0) + r.t2) * 100) / 100; if (Math.abs(y) < 0.005) delete f.el.dy; else f.el.dy = y; }
+      });
+    } else if (D.kind === 'group') {
+      app.moveGroup(r.tx, r.ty);
     } else if (D.kind === 'item' && DEFS[D.f.item.type].route) {
       if (!r.tx && !r.ty) return;
       app.commit('Move ' + (D.f.item.desig || 'it'), d => { NET.moveRoute(d, D.f.item.id, r.tx, r.ty); });
@@ -303,7 +349,32 @@ export function createStage(app, host) {
     }
   }
 
+  /* ---- The selection window: the owners whose drawing lies wholly inside it (dragged left to
+     right), or that it touches (right to left, a crossing window), as a CAD editor picks ---- */
+  function windowPick(a, b) {
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), cross = b[0] < a[0];
+    const out = [];
+    for (const [id, nodes] of idx) {
+      const m = memberOf(app.d, id);
+      if (!m || out.includes(m)) continue;
+      let bx = null;
+      for (const n of nodes) {
+        if (!n.getBBox || n.closest('.sd-labels')) continue;
+        let q;
+        try { q = n.getBBox(); } catch (err) { continue; }
+        if (!q || (!q.width && !q.height)) continue;
+        bx = bx ? [Math.min(bx[0], q.x), Math.min(bx[1], q.y), Math.max(bx[2], q.x + q.width), Math.max(bx[3], q.y + q.height)] : [q.x, q.y, q.x + q.width, q.y + q.height];
+      }
+      if (!bx) continue;
+      const inside = bx[0] >= x0 && bx[2] <= x1 && bx[1] >= y0 && bx[3] <= y1;
+      const touch = bx[0] <= x1 && bx[2] >= x0 && bx[1] <= y1 && bx[3] >= y0;
+      if (cross ? touch : inside) out.push(m);
+    }
+    return out;
+  }
+
   /* ---- Pointer ---- */
+  const mods = { alt: false };
   const pts = new Map();
   let gest = null;
   host.addEventListener('pointerdown', e => {
@@ -361,12 +432,16 @@ export function createStage(app, host) {
       return;
     }
     const t = e.target.closest && e.target.closest('[data-o]');
-    const o = t && e.button === 0 && !e.shiftKey ? t.getAttribute('data-o') : null;
-    gest = { kind: 'press', o, sx: e.clientX, sy: e.clientY, p0: toPaper(e.clientX, e.clientY), cx: cam.cx, cy: cam.cy, moved: false, pan: !o || e.button === 1 };
+    const oAny = t && e.button === 0 ? t.getAttribute('data-o') : null;
+    const o = oAny && !e.shiftKey ? oAny : null;
+    // Shift: a click adds to or takes out of the selection set; a drag from empty ground picks by a window
+    const win = e.button === 0 && e.shiftKey && !oAny && map.kind === 'plan';
+    gest = { kind: 'press', o, oShift: e.shiftKey ? oAny : null, win, sx: e.clientX, sy: e.clientY, p0: toPaper(e.clientX, e.clientY), cx: cam.cx, cy: cam.cy, moved: false, pan: (!o && !win) || e.button === 1 };
     host.setPointerCapture(e.pointerId);
   });
   host.addEventListener('pointermove', e => {
     if (!map) return;
+    mods.alt = e.altKey;
     lastPt = toPaper(e.clientX, e.clientY);
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (gest && gest.kind === 'pinch' && pts.size >= 2) {
@@ -444,6 +519,12 @@ export function createStage(app, host) {
       }
       if (gest.pan) host.classList.add('is-panning');
     }
+    if (gest.win) {
+      gest.p1 = toPaper(e.clientX, e.clientY);
+      const [a, b] = [gest.p0, gest.p1], cross = b[0] < a[0];
+      ghost('<rect class="sd-win' + (cross ? ' is-cross' : '') + '" x="' + Math.min(a[0], b[0]).toFixed(2) + '" y="' + Math.min(a[1], b[1]).toFixed(2) + '" width="' + Math.abs(b[0] - a[0]).toFixed(2) + '" height="' + Math.abs(b[1] - a[1]).toFixed(2) + '" style="stroke-width:' + (1.2 / cam.z).toFixed(3) + 'px;stroke-dasharray:' + (cross ? (6 / cam.z).toFixed(2) + ' ' + (4 / cam.z).toFixed(2) : 'none') + '"/>' + tipAt(e, cross ? 'Crossing: takes what it touches' : 'Window: takes what is wholly inside'));
+      return;
+    }
     if (gest.pan) {
       cam.cx = gest.cx - dx / cam.z; cam.cy = gest.cy - dy / cam.z;
       applyCam();
@@ -456,6 +537,7 @@ export function createStage(app, host) {
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
     if (gest.D.kind === 'gate' && r.g) g += gateGhost(r.g);
+    for (const [a, b] of r.guides || []) g += '<line class="sd-track" x1="' + map.toPaper(a[0], a[1]).map(v => v.toFixed(2)).join('" y1="') + '" x2="' + map.toPaper(b[0], b[1]).map(v => v.toFixed(2)).join('" y2="') + '" style="stroke-width:' + (1 / cam.z).toFixed(3) + 'px;stroke-dasharray:' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"/>';
     // A road or trench moved whole: the network as it would join up again where it lands
     if (gest.D.kind === 'item' && DEFS[gest.D.f.item.type].route && (r.tx || r.ty)) {
       const id = gest.D.f.item.id, tx = r.tx, ty = r.ty;
@@ -532,10 +614,12 @@ export function createStage(app, host) {
       if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
       return;
     }
-    if (e.type === 'pointercancel') { if (G.D) render(); return; }
+    if (e.type === 'pointercancel') { if (G.D) render(); if (G.win) ghost(''); return; }
+    if (G.win) { ghost(''); if (G.moved) app.selectMany(windowPick(G.p0, G.p1 || G.p0)); return; }
     if (!G.moved) {
-      // A click: select what is under it, or nothing
-      app.select(G.o || null);
+      // A click: select what is under it, or nothing; with Shift, in or out of the set
+      if (G.oShift) app.toggleMember(G.oShift);
+      else app.select(G.o || null);
       return;
     }
     if (G.D && G.r) {
@@ -596,10 +680,16 @@ export function createStage(app, host) {
   const pxM = px => px / cam.z / map.k;        // screen pixels to model metres
   const P2 = q => { const v = map.toPaper(q[0], q[1]); return v[0].toFixed(2) + '" y="' + v[1].toFixed(2); };
   const XY = (q, n) => { const v = map.toPaper(q[0], q[1]); return 'x' + n + '="' + v[0].toFixed(2) + '" y' + n + '="' + v[1].toFixed(2) + '"'; };
-  function defW(type) { return type === 'road' ? 4.5 : 0.9; }
+  function defW(type) { return type === 'road' ? 4.5 : type === 'wire' ? 0.3 : 0.9; }
   // Where the pointer snaps: a node or a centre line of the network, else a bearing and length from `from`, else the grid
   function snapAt(m, from, free, skip) {
-    const hit = NET.snapRoute(app.d, route ? route.type : handles.type, m, pxM(14), skip || []);
+    const type = route ? route.type : handles.type;
+    // A connection's ends snap to terminals first: equipment, bay ends, windings, structure tops
+    if (type === 'wire' && !free) {
+      const t = termAt(terminals(app.S), m, pxM(14));
+      if (t) return { p: [Math.round(t.p[0] * 100) / 100, Math.round(t.p[1] * 100) / 100], kind: 'term', label: t.label };
+    }
+    const hit = NET.snapRoute(app.d, type, m, pxM(14), skip || []);
     if (hit) return hit;
     if (from && !free) {
       const st = 15 * Math.PI / 180, a = Math.round(Math.atan2(m[1] - from[1], m[0] - from[0]) / st) * st;
@@ -620,6 +710,7 @@ export function createStage(app, host) {
   }
   function joinWord(s) {
     if (!s || !s.kind) return '';
+    if (s.kind === 'term') return ', on ' + s.label;
     const it = app.d.items.find(i => i.id === s.id);
     return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
   }
@@ -701,7 +792,7 @@ export function createStage(app, host) {
       bar.querySelector('button').addEventListener('click', () => stopRoute());
       host.parentNode.appendChild(bar);
     }
-    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click or drag from point to point. Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '. Esc, a right-click or a second click on the same point ends a run.';
+    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click or drag from point to point. ' + (type === 'wire' ? 'Ends snap to terminals, bay ends, windings and structure tops (Alt: anywhere). Set what it is (conductor, cable, earthwire) in its Properties.' : 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.') + ' Esc, a right-click or a second click on the same point ends a run.';
     bar.hidden = false;
   }
   let bar = null;
@@ -939,7 +1030,7 @@ export function createStage(app, host) {
     const e = dropEv, part = dragging.part;
     if (!e || !part || !map) return;
     const at = dropSpot(e.x, e.y);
-    const key = JSON.stringify([part, at.o, Math.round(at.m[0] / SNAP_EL), Math.round(at.m[1] / SNAP_EL), map.kind]);
+    const key = JSON.stringify([part, at.o, Math.round(at.m[0] / 0.05), Math.round(at.m[1] / 0.05), map.kind]);
     if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
     const r = dropRes, p = toPaper(e.x, e.y), fs = 12 / cam.z;
     let g = '';

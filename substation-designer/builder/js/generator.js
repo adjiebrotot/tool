@@ -27,12 +27,41 @@ import { oilGeom, lvCable, bushGap } from './parts/power.js';
 import { gantryCw, bundleN, BUNDLE_SP } from './parts/structures.js';
 import { lineup, houseOf, isIndoor } from './indoor.js';
 import { bladeReach } from './parts/disconnector.js';
+import { exitDirs, vecBearing } from './lines.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
   hvMode: 'outdoor', lines: 2, cables: 0, txs: 2, spares: 1, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, lvGear: 'auto', feederConn: 'cable', hvConn: 'bush', lvConn: 'auto',
   siteMode: 'auto', W: 140, D: 110, building: true, masts: false, roads: true, trenches: true,
+  // Where the lines come in from (n, e, s, w, or 'auto': the builder's choice, as before the
+  // option) and where they go out: 'same' side (as before), 'opposite' (straight through), 'left'
+  // or 'right' of the incoming lines (an L), 'both' (a T)
+  lineFrom: 'auto', lineOut: 'same',
 };
+
+/* ---- Where the lines come from ------------------------------------------------------------
+   The Quick Builder's lines and cables split into incoming ones (from o.lineFrom) and outgoing
+   ones (o.lineOut), each tagged with its way (_dir on its end: 'in', 'l' and 'r' to the left and
+   right of the incoming lines looking out at them, 'o' the opposite way). The bays are ordered so
+   the left ones stand at the left end of the busbars and the right ones at the right end, the
+   opposite ones across the busbars; the design is turned so the incoming lines face where they
+   come from; and each end gets the true bearing its line comes from (el.entry). */
+export const COMPASS = { n: 0, e: 90, s: 180, w: 270 };
+export function lineDirs(out, n) {
+  if (!n) return [];
+  if (out === 'both') {
+    const k = Math.max(1, Math.floor(n / 3)), nIn = Math.max(1, n - 2 * k);
+    return Array.from({ length: n }, (_, i) => i < nIn ? 'in' : (i - nIn) % 2 === 0 ? 'l' : 'r');
+  }
+  const map = { opposite: 'o', left: 'l', right: 'r' }, d = map[out];
+  if (!d) return Array(n).fill('in');
+  const nIn = Math.ceil(n / 2);
+  return Array.from({ length: n }, (_, i) => i < nIn ? 'in' : d);
+}
+// (the opposite ones first, at the start of the busbars: a lower voltage yard beyond the
+// transformers starts at the first transformer and runs on away from them, so their lines leave clear of it)
+const DIR_RANK = { o: -1, l: 0, in: 1, r: 3 };
+const wantsDirs = o => (o.lineOut && o.lineOut !== 'same') || COMPASS[o.lineFrom] != null;
 
 export const TEMPLATES = [
   { id: 'zone132', name: '132/33 kV zone substation', text: 'Single busbar, two lines, two 60 MVA transformers, outdoor 33 kV yard', o: { title: '132/33 kV zone substation', kv: 132, scheme: 'sbb', lines: 2, txs: 2, mva: 60, lv: 33, lvMode: 'outdoor', lvFeeders: 6, spares: 1 } },
@@ -262,6 +291,7 @@ function candidate(o) {
   for (const yard of d.yards) sizeSwitchgear(yard);
   placeSecondary(ctx);
   fitSite(ctx);
+  assignEntries(d, o);
   const fit = ctx.fit || {};
   if (o.roads && o.ring === false) fit.oneRoad = true;
   if (o.order) fit.order = o.order;
@@ -424,6 +454,16 @@ function buildBays(ctx) {
   const north = [], south = [];
   for (let i = 0; i < o.lines; i++) north.push({ kind: 'line', n: i + 1 });
   for (let i = 0; i < o.cables; i++) north.push({ kind: 'cable', n: i + 1 });
+  // Where each comes from or goes: left ones to the start of the busbars, right ones to the end,
+  // opposite ones across the busbars (on the transformers' side)
+  if (wantsDirs(o)) {
+    const dirs = lineDirs(o.lineOut, north.length);
+    north.forEach((b, i) => { b.dir = dirs[i]; if (b.dir === 'o') b.side = -1; });
+    north.sort((a, b) => DIR_RANK[a.dir] - DIR_RANK[b.dir]);
+  }
+  // (the opposite ones stand first along the busbars, before any transformer: see DIR_RANK)
+  const across = north.filter(b => b.dir === 'o');
+  if (across.length) north.splice(0, north.length, ...north.filter(b => b.dir !== 'o'));
   const txSide = S === 'mtb' ? 1 : -1;
   const txs = [];
   for (let i = 0; i < o.txs; i++) txs.push({ kind: 'tx', n: i + 1 });
@@ -504,6 +544,7 @@ function buildBays(ctx) {
   while (cols.length && cols[cols.length - 1] === null) cols.pop();
   while (cols.length && cols[0] === null) cols.shift();
   if (ord === 'rev' || ord === 'zr') cols.reverse();
+  if (across.length) cols.unshift(...across.map(b => Object.assign({}, b, { side: -1 })));
 
   if (S === 'sbbs') {
     const k = cols.findIndex(v => v?.kind === 'section');
@@ -567,6 +608,7 @@ function buildBays(ctx) {
       eq.push(newEl(d, 'ds', R2(-S2), { bus: 'u2', desig: 'Q7', link: { from: src.id }, P: { variant: 'pg', state: 'open' } }));
     }
     if (b.kind === 'tx') { bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; }
+    if (b.dir) { const end = out.find(e => e.type === 'gantry' || e.type === 'cse'); if (end) end._dir = b.dir; }
     y.bays.push(bay);
   });
   // Transfer coupler: Q1 on the main bus, breaker out front, Q2 to the transfer bus by a span
@@ -652,6 +694,12 @@ function buildBH(ctx) {
   const lines = [];
   for (let i = 0; i < o.lines; i++) lines.push({ kind: 'line', n: i + 1 });
   for (let i = 0; i < o.cables; i++) lines.push({ kind: 'cable', n: i + 1 });
+  // (a diameter's lines leave past bus 1, the other way from buildBays' lines: left and right swap)
+  if (wantsDirs(o)) {
+    const dirs = lineDirs(o.lineOut, lines.length), rank = { r: 0, in: 1, l: 2, o: 3 };
+    lines.forEach((b, i) => { b.dir = dirs[i]; });
+    lines.sort((a, b) => rank[a.dir] - rank[b.dir]);
+  }
   const nD = Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
   // A transformer stands at the end of its diameter: one wider than a diameter (a low voltage
   // yard's narrow bays) keeps the diameters after it far enough along for the next one's bund
@@ -677,6 +725,8 @@ function buildBH(ctx) {
   for (let k = 0; k < nD; k++) {
     const [A, B] = dia[k];
     const D = diameterEq(d, c, G, A, B, Ld);
+    // Each circuit's end (past bus 1, A; past bus 2, B) keeps where its line goes
+    for (const e of D.eq) if ((e.type === 'gantry' || e.type === 'cse') && e.link) { const cc = e.x < 0 ? A : B; if (cc && cc.dir) e._dir = cc.dir; }
     if (D.feeds) col = Math.max(col, lastT + step);
     const bay = { id: 'd' + (k + 1), name: 'Diameter ' + (k + 1) + (D.names.length ? ' (' + D.names.join(', ') + ')' : ''), kind: 'line', col, side: 1, eq: D.eq };
     if (D.feeds) { bay.feeds = D.feeds; bay._tx = B.n; lastT = col; }
@@ -684,6 +734,33 @@ function buildBH(ctx) {
     col++;
   }
   for (let i = 0; i < o.spares; i++) y.bays.push({ id: 'b' + (nD + i), name: 'Future diameter', kind: 'spare', col: col + i, side: 1, eq: [] });
+}
+
+// The model bearing the incoming lines face, laid out as they stand (null with no incoming line)
+function inHeading(d) {
+  const ins = exitDirs(layoutPlant(d)).filter(x => x.el._dir === 'in');
+  if (!ins.length) return null;
+  const v = ins.reduce((a, x) => [a[0] + x.u[0], a[1] + x.u[1]], [0, 0]);
+  return Math.atan2(v[0], v[1]) * 180 / Math.PI;
+}
+/* Each tagged end the true bearing its line comes from: the incoming lines' (o.lineFrom, or the
+   way they face once placed, the builder's choice), the others a quarter left or right of it or
+   the opposite way. The tags go. */
+function assignEntries(d, o) {
+  const ends = d.yards.flatMap(y => y.bays.flatMap(b => b.eq)).filter(e => e._dir);
+  if (!ends.length) return;
+  let B = COMPASS[o.lineFrom];
+  if (B == null) {
+    const S = buildLayout(normalise(JSON.parse(JSON.stringify(d))), { drawingOnly: true, includeSite: false });
+    const byId = new Map(ends.map(e => [e.id, e]));
+    const ins = exitDirs(S).filter(x => byId.get(x.el.id) && byId.get(x.el.id)._dir === 'in');
+    if (ins.length) B = vecBearing(d, ins.reduce((a, x) => [a[0] + x.u[0], a[1] + x.u[1]], [0, 0]));
+  }
+  const add = { in: 0, l: 270, r: 90, o: 180 };
+  for (const e of ends) {
+    if (B != null) e.entry = Math.round((B + add[e._dir]) % 360);
+    delete e._dir;
+  }
 }
 
 /* ---- Transformers ------------------------------------------------------------------------ */
@@ -1831,9 +1908,12 @@ function fitSite(ctx) {
   };
   // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)
   const plot = o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? o.plot : null;
+  // Lines that must come in from a compass point: the turn that faces the incoming lines that way
+  const B_in = COMPASS[o.lineFrom], mb0 = B_in != null ? inHeading(d) : null;
+  const face = mb0 != null ? mb0 - B_in : null;
   if (o.masts && !plot && !inHV) placeMasts(null);
   if (plot) {
-    ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence, turns: turnOf(o), compact: o.compact });
+    ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence, turns: turnOf(o), compact: o.compact, face });
     if (o.masts && ctx.fit.map && !inHV) placeMasts({ map: ctx.fit.map, fence: fenceOf(d.site).pg });
     delete ctx.fit.map;
     if (plot.name && !d.meta.site) d.meta.site = String(plot.name).slice(0, 80);
@@ -1849,11 +1929,12 @@ function fitSite(ctx) {
   let W = Math.ceil((X1 - X0) / 5) * 5, D = Math.ceil((Y1 - Y0) / 5) * 5;
   // Quarter turns of the works in the plot: the reader's (turnOf), else one where the works fit
   // the plot only that way round
-  let q = 0;
+  const forced = face != null ? ((Math.round(face / 90) % 4) + 4) % 4 : null;
+  let q = forced || 0;
   if (o.siteMode === 'fixed') {
     const room = (w, h) => Math.min(w - (X1-X0), h - (Y1-Y0));
     const want = turnOf(o);
-    q = want != null ? want : room(+o.W, +o.D) < 0 && room(+o.D, +o.W) > room(+o.W, +o.D) ? 1 : 0;
+    q = forced != null ? forced : want != null ? want : room(+o.W, +o.D) < 0 && room(+o.D, +o.W) > room(+o.W, +o.D) ? 1 : 0;
     const odd = q % 2 === 1;
     ctx.fit = { required: odd ? [D,W] : [W,D], angle: q * 90 };
     W = +(odd ? o.D : o.W);

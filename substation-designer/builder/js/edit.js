@@ -185,8 +185,17 @@ export function addBay(d, yardId, kind, opts = {}) {
     }
     return bay.id;
   }
-  if (opts.feeds) {
-    bay.feeds = Object.assign({}, opts.feeds);
+  /* Outdoors, a transformer bay put on a yard of the voltage of a transformer's LV side that no
+     bay takes yet is that transformer's incomer (as on a switchboard), else it comes with a
+     transformer of its own */
+  let feeds = opts.feeds;
+  if (!feeds && kind === 'tx' && y.scheme !== 'bh') {
+    const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b !== bay && b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
+    const lv = d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv'));
+    if (lv) feeds = { item: lv.id, w: 'lv' };
+  }
+  if (feeds) {
+    bay.feeds = Object.assign({}, feeds);
     /* An incomer from a transformer's LV side ends as the builder's do: at the sealing ends of the
        cables from its LV cable box (whose arresters stand on the tank), else at its own arresters
        and a landing gantry for the span over the road */

@@ -2,6 +2,7 @@
 
 import { h } from './fields.js';
 import { schedule } from '../schedule.js';
+import { KIND_WORD } from '../cables.js';
 
 const SEV = { error: ['Clearance or rule not met', '✕'], warn: ['Worth a look', '!'], info: ['Notes', 'i'] };
 
@@ -49,4 +50,20 @@ export function renderSchedule(app, host, onCSV) {
   }
   t.appendChild(tb);
   host.appendChild(t);
+  // The cables routed along the trenches (cables.js): from, to, how many, how far, which trenches
+  const C = app.S && app.S.cables;
+  if (C && C.list.length) {
+    const ct = h('table', { class: 'sdb-sched-table' });
+    ct.appendChild(h('thead', null, h('tr', null, h('th', { text: 'Cable route' }), h('th', { text: 'Qty', style: 'text-align:right' }), h('th', { text: 'Length' }))));
+    const cb = h('tbody');
+    cb.appendChild(h('tr', { class: 'grp' }, h('td', { colspan: '3', text: 'Cables, routed along the trenches' })));
+    const name = id => (app.d.items.find(i => i.id === id) || {}).desig || '';
+    for (const c of C.list) {
+      const via = [...new Set(c.via.map(name).filter(Boolean))].join(', ');
+      const item = h('td', null, h('div', { text: c.drawn ? c.from.name + ', drawn' : c.from.name + ' to ' + c.to.name }), h('div', { class: 'spec', text: (KIND_WORD[c.kind] || c.kind) + ', ' + c.why.toLowerCase() }), h('div', { class: 'spec', text: c.ok ? (via ? 'In ' + via : 'Direct buried') : 'No trench to run in' }));
+      cb.appendChild(h('tr', c.ok ? null : { class: 'sdb-sched-miss' }, item, h('td', { class: 'n', text: String(c.n) }), h('td', { text: c.len != null ? c.len + ' m' : '–' })));
+    }
+    ct.appendChild(cb);
+    host.appendChild(ct);
+  }
 }

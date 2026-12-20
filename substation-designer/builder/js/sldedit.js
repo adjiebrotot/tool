@@ -470,10 +470,15 @@ export function track(d, before, sld) {
   const after = sigOf(d);
   const np = new Set((d.arr && d.arr.np) || []), nw = new Set((d.arr && d.arr.nw) || []);
   const n0 = np.size + ':' + nw.size;
+  // (on a site started from nothing and not laid out yet, a part added on the plan waits for
+  // Arrange too, so a design begun on the plan is laid out the same way; moving it by hand takes
+  // it back)
+  const fresh0 = !!(d.arr && d.arr.fresh);
   for (const [id, s] of after) {
     const b = before.get(id);
     if (sld) { if (!b) { np.add(id); nw.add(id); } else if (b[0] !== s[0]) np.add(id); }
-    else if (b && b[1] !== s[1]) { np.delete(id); nw.delete(id); }
+    else if (!b) { if (fresh0) { np.add(id); nw.add(id); } }
+    else if (b[1] !== s[1]) { np.delete(id); nw.delete(id); }
   }
   // (a piece taken out on the diagram leaves its bay changed)
   if (sld) for (const [id, b] of before) if (!after.has(id) && b[0][0] === 'e') { const bay = b[0].slice(1).split('|')[0]; if (after.has(bay)) np.add(bay); }

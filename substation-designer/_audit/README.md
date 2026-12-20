@@ -54,6 +54,18 @@ busbar spacing the Quick Builder gave the template, the site works the template 
 finding. `--verbose` lists the steps that took a rename or a delete, and where equipment stands
 along a bay against the template; `HB_DUMP=<folder>` writes each design drawn by hand there.
 
+Run `node substation-designer/_audit/planbuilt.mjs` (no browser, about six seconds) after a change to
+what a drop on the plan does (`dropTarget` in `builder/js/app.js`), the plan's Components list
+(`builder/js/ui/palette.js`) or the same files as above: every template is drawn again plan-first,
+each part from the plan's own Components list and dropped as the plan drops it (a bay at its yard's
+next column, a diameter's second circuit dropped on the diameter, plant dropped on the bay it ends
+at, an earthing resistor on its transformer, what a bay connects to in Properties), then laid out by
+Arrange. A step only the diagram offers is a GAP; the rest is held against the template as above.
+
+Run `node substation-designer/_audit/cablerun.mjs` (no browser, a few seconds) after a change to how
+cables are routed (`builder/js/cables.js`) or to the trenches the builder lays: every template's
+cables must find a route in its trenches and no trench may be more than 40% full.
+
 Run `node substation-designer/_audit/mechanisms.mjs` (no browser, about two minutes) after changing a
 switch's parts (`builder/js/parts/disconnector*.js`, `earthing-switch.js`) or how moving parts move
 (`movePrim` in `builder/js/geo.js`): every disconnector type and the earthing switch, at every voltage

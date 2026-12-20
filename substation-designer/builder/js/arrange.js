@@ -26,6 +26,7 @@ import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWor
 import * as E from './edit.js';
 import * as NET from './net.js';
 import { sigOf } from './sldedit.js';
+import { bearingVec } from './lines.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -270,7 +271,15 @@ function sideFor(d, y, bay, feeds, txSide) {
     if (own && own.bay === bay) return txSide;
     return null;   // (toward its plant, once that stands)
   }
+  // A line or cable whose end says where it comes from (el.entry): the side of the busbars facing it
+  const end = bay.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
+  if (end) return sideFacing(d, y, end.entry);
   return bay.kind === 'spare' ? bay.side : 1;
+}
+// Of the two sides of a yard's busbars, the one whose bays face nearer a true bearing
+function sideFacing(d, y, bearing) {
+  const R = y.rot * D2R, sv = [-Math.sin(R), Math.cos(R)], v = bearingVec(d, bearing);
+  return sv[0] * v[0] + sv[1] * v[1] >= 0 ? 1 : -1;
 }
 function setSide(y, bay, side) {
   if (side == null || side === bay.side) return false;

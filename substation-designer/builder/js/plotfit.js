@@ -157,7 +157,10 @@ const boxOf = P => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Inf
 
 /* d: the design as the generator laid it out for a rectangle. plot: { ll, access, name }. Gives
    back { ok, short, note } and leaves d fitted to the plot (or the best it could do). */
-export function fitPlot(d, plot, { E, Wr, f, compact, spurId = 'rd6', turns = null }) {
+/* face: where the lines must face, as (the incoming lines' model bearing, laid out) less (the true
+   bearing they come from); each of the plot's directions then takes the one quarter turn that
+   points them that way (generator.js, o.lineFrom), whatever turns says. */
+export function fitPlot(d, plot, { E, Wr, f, compact, spurId = 'rd6', turns = null, face = null }) {
   const ll = plot.ll.map(p => [+p[0], +p[1]]);
   const lat0 = ll.reduce((a, p) => a + p[0], 0) / ll.length, lon0 = ll.reduce((a, p) => a + p[1], 0) / ll.length;
   const en = cleanPg(llToXY(ll, { lat: lat0, lon: lon0, a: 0 }));
@@ -209,7 +212,8 @@ export function fitPlot(d, plot, { E, Wr, f, compact, spurId = 'rd6', turns = nu
       if (m.sweep && (pw > fw + 2 || ph > fh + 2) && (ph > fw + 2 || pw > fh + 2)) continue;
       const F = field(fence, 2, step), accS = acc ? acc.map(([x, y]) => [x * c + y * s, -x * s + y * c]) : null;
       // (only the reader's quarter, when they turned the works themselves)
-      for (let q = 0; q < 4; q++) if (turns == null || q === turns) out.push({ aDeg, a, land, fence, F, q, accS, w: m.w, sweep: !!m.sweep, Pc: turned(coarse, q), Pm: turned(mid, q) });
+      const qf = face == null ? null : ((Math.round((face - aDeg) / 90) % 4) + 4) % 4;
+      for (let q = 0; q < 4; q++) if (qf != null ? q === qf : (turns == null || q === turns)) out.push({ aDeg, a, land, fence, F, q, accS, w: m.w, sweep: !!m.sweep, Pc: turned(coarse, q), Pm: turned(mid, q) });
     }
     return out;
   };
