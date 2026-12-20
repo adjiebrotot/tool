@@ -263,5 +263,28 @@ export function lineRoutes(S, d) {
     const two = bay.eq.filter(e => e.entry != null && (e.type === 'gantry' || e.type === 'cse')).length > 1;
     out.push({ o: bay.id, el: el.id, yard: E.yard, name: bay.name + (two ? ' ' + (el.desig || '') : ''), cable: E.cable, bearing: el.entry, dev, u, v, pts: [a, turn, end], Um: E.Um });
   }
+  /* Lines that leave the same way and turn the same way are staggered, the way their towers would
+     be: the one nearest the side they turn to turns first, each next one a line spacing further
+     out, so one route never runs across another's */
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1], groups = new Map();
+  for (const r of out) {
+    if (r.dev < 10 || r.dev > 170) continue;
+    const k = Math.round(Math.atan2(r.u[1], r.u[0]) / D2R_ / 5) + ':' + Math.round(r.bearing / 5);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((p, q) => dot(q.pts[0], q.v) - dot(p.pts[0], p.v));
+    const gap = Math.max(6, 0.05 * Math.max(...g.map(r => r.Um))), L2 = 30 + 0.05 * Math.max(...g.map(r => r.Um));
+    let last = -Infinity;
+    for (const r of g) {
+      const [a, turn0] = r.pts, u = r.u;
+      const at = Math.max(dot(turn0, u), last + gap);
+      last = at;
+      const turn = [a[0] + u[0] * (at - dot(a, u)), a[1] + u[1] * (at - dot(a, u))];
+      r.pts = [a, turn, [turn[0] + r.v[0] * L2, turn[1] + r.v[1] * L2]];
+    }
+  }
   return out;
 }

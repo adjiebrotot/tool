@@ -158,10 +158,11 @@ function drawnEq(d, y, bay) {
 // (the same pieces: laid out afresh, a coupler or a section stands as the builder stands its own,
 // as every other bay does)
 const asDrawn = (bay, D) => D && bay.eq.length === D.eq.length && D.eq.every(g => bay.eq.some(e => e.type === g.type && e.desig === g.desig));
-function sizeYards(d, feeds, outdoor) {
+function sizeYards(d, feeds, outdoor, only = null) {
   const hv = outdoor[0];
   const hvTx = hv ? new Set(d.items.filter(it => it.type === 'tx' && (ownerOf(feeds, it) || {}).y === hv).map(it => it.id)) : new Set();
   for (const y of outdoor) {
+    if (only && !only.has(y.id)) continue;
     if (!y.fig) y.fig = {};
     // What follows the figures, as the diagram drew it
     const s2 = E.secondBus(y, 'cb'), s2d = E.secondBus(y, 'cbdt'), drawn = y.bays.filter(b => asDrawn(b, drawnEq(d, y, b)));
@@ -299,7 +300,8 @@ function placeLV(d, ly, hv, list, feeds, road) {
   if (!inc.length) return false;
   const side = list[0].bay.side, inSide = -side, c = figs(hv);
   ly.rot = hv.rot;
-  for (const b of ly.bays) if (!b.inline) b.side = inc.includes(b) ? inSide : -inSide;
+  // (a bus section stands on the feeders' side, as the Quick Builder stands it)
+  for (const b of ly.bays) b.side = inc.includes(b) ? inSide : -inSide;
   for (const b of ly.bays) respace(ly, b, true);
   sizeSwitchgear(ly);
   const Wl = figs(ly).W, tOf = b => list.find(t => t.it.id === b.feeds.item);
@@ -607,6 +609,8 @@ function repair(d, np, nw) {
   for (const ly of d.yards) {
     if (!nw.has(ly.id) || isIndoor(ly)) continue;
     const hvY = d.yards.filter(y => y !== ly && !isIndoor(y) && y.kv > ly.kv).sort((a, b) => b.kv - a.kv)[0];
+    // (sized as a site drawn from nothing sizes it: its bays a whole fraction of the bay above)
+    if (hvY) sizeYards(d, feeds, [hvY, ly], new Set([ly.id]));
     const list = [];
     if (hvY) for (const it of d.items) {
       const own = it.type === 'tx' && ownerOf(feeds, it);

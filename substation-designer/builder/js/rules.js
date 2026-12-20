@@ -555,7 +555,8 @@ function secondaryRules(S, items, foot, nm, add) {
    that cross outside the fence need one line to go over the other, or the bays in another order. */
 const BACK = 100;
 function lineRules(S, add) {
-  const R = S.routes || [];
+  // A cable is buried and can pass under the yard or another line: only overhead lines count here
+  const R = (S.routes || []).filter(r => !r.cable);
   for (const r of R) if (r.dev > BACK) add('warn', 'entry-back', [r.el, r.o], r.name + ' turns back over its own yard', 'Its line comes from ' + r.bearing + '°, ' + r.dev + '° off the way the bay faces, so it would cross the switchyard to reach the gantry. Put the bay on the other side of the busbars, or set where the line comes from again.');
   const segs = r => r.pts.slice(1).map((p, i) => [r.pts[i], p]);
   // Over another bay or a building: the line would pass over live plant or a roof to get away

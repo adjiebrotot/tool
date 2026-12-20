@@ -83,7 +83,9 @@ app.commit = function (label, fn, opts = {}) {
       scene = pre || layout(app.d);
       rules = ruleIssues(app.d, scene);
       nb = newBlocks(app.rules || [], rules);
-      if (onSld) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      // (as on the diagram, a part a plan edit put down where the tool chose, such as the
+      // transformer that comes with a transformer bay, waits for Arrange to find it a place)
+      if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
@@ -92,7 +94,7 @@ app.commit = function (label, fn, opts = {}) {
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
   app.last = { key: opts.merge || null, t: now };
   app.redo = [];
-  if (sig0) SL.track(app.d, sig0, onSld);
+  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
   if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
   refresh(opts, scene, rules);
   save();
@@ -242,7 +244,13 @@ app.removeGroup = function () {
 app.duplicateGroup = function () {
   const ids = app.multi.slice();
   if (ids.length < 2) return;
-  const made = app.commit('Copy ' + GRP.groupWords(app.d, ids), d => GRP.duplicateGroup(d, ids));
+  // (the copy goes beside the set where nothing stops it: east, west, south or north of it)
+  let off = null;
+  for (const o of GRP.copyOffsets(app.d, ids)) {
+    const t = clone(app.d);
+    try { GRP.duplicateGroup(t, ids, o); const S = layout(t); if (!newBlocks(app.rules || [], ruleIssues(t, S)).length) { off = o; break; } } catch (e) { /* the next place */ }
+  }
+  const made = app.commit('Copy ' + GRP.groupWords(app.d, ids), d => GRP.duplicateGroup(d, ids, off || [6, 0]));
   if (made && made.length) app.selectMany(made);
   if (ids.some(id => app.d.yards.some(y => y.id === id))) toast('Switchyards are copied a bay at a time: the copy has the plant alone.', 'warn');
 };
@@ -373,13 +381,13 @@ app.addYard = function (kv, at) {
     const yid = E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
     grown = growLand(d);
     return yid;
-  });
+  }, { place: true });
   if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
 };
 // An indoor switchboard (metal-clad or gas-insulated, by its voltage) where it was dropped on the plan
 app.addBoard = function (at) {
   const kv = SL.boardKv(app.d);
-  const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]));
+  const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]), { place: true });
   if (id) { app.select(id); toast('Added a ' + kv + ' kV indoor switchboard. Its panels go in from Components or Properties.'); }
 };
 // A drop on the plan made as the single line diagram makes it (a diameter's second circuit)
@@ -399,6 +407,7 @@ app.addBus = function (yardId) {
 app.addBay = function (kind, yardId, spot) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
   let grown = '';
+  const r0 = app.rules || [];
   const id = app.commit('Add a ' + (BAY_KINDS[kind] ? BAY_KINDS[kind].short.toLowerCase() : 'panel'), d => {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
@@ -406,8 +415,12 @@ app.addBay = function (kind, yardId, spot) {
     const r = E.addBay(d, yy.id, kind, spot || {});
     grown = growLand(d);
     return r;
-  });
-  if (id) { app.select(id); toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+  }, { place: true });
+  if (id) {
+    app.select(id);
+    const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
+    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+  }
   else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
 app.addEquipment = function (type, bayId, opts = {}) {

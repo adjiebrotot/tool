@@ -404,9 +404,11 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
   const leg = (x, y, z, style, peak) => {
-    const key = [...W([x, y, z]), style, peak || 0].map(v => typeof v === 'number' ? v.toFixed(4) : v).join('/');
-    if (S.legs.has(key)) return false;
-    S.legs.add(key);
+    // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
+    // one leg in two)
+    const p = W([x, y, z]), tag = style + '/' + (peak || 0);
+    for (const q of S.legs) if (q.tag === tag && Math.abs(q.p[0] - p[0]) < 0.005 && Math.abs(q.p[1] - p[1]) < 0.005 && Math.abs(q.p[2] - p[2]) < 0.005) return false;
+    S.legs.add({ p, tag });
     return true;
   };
   const els = bay.eq.slice().sort((a, b) => a.x - b.x);

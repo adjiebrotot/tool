@@ -52,6 +52,8 @@ function expand(d, ids) {
     if (f.kind === 'yard') { out.add(f.yard.id); for (const it of fedBy(d, f.yard)) out.add(it.id); }
     else if (f.kind === 'item') out.add(f.item.id);
   }
+  // (a transformer's earthing resistor stands beside it and goes where it goes)
+  for (const id of [...out]) { const it = d.items.find(i => i.id === id); if (it && it.ner && d.items.some(i => i.id === it.ner)) out.add(it.ner); }
   return [...out];
 }
 
@@ -96,23 +98,43 @@ export function turnGroup(d, ids, back = false) {
   }
 }
 
-/* Copies of the set's items beside them (6 m east, as a single copy goes); gives their ids. A
+/* Copies of the set's items, moved by off (metres east, north) from where they stand; a
+   transformer's earthing resistor is copied with it and earths the copy. Gives the copies' ids. A
    switchyard is copied one at a time (a bay at a time), so it is left out. */
-export function duplicateGroup(d, ids) {
-  const made = [];
-  for (const id of ids) {
+export function duplicateGroup(d, ids, off = [6, 0]) {
+  const map = {}, made = [];
+  for (const id of expand(d, ids)) {
     const it = d.items.find(i => i.id === id);
     if (!it) continue;
     const c = duplicateItem(d, id);
-    if (c) made.push(c);
+    if (!c) continue;
+    const ci = d.items.find(i => i.id === c);
+    ci.x = R2(it.x + off[0]); ci.y = R2(it.y + off[1]);
+    map[id] = c; made.push(c);
+  }
+  for (const [id, c] of Object.entries(map)) {
+    const it = d.items.find(i => i.id === id), ci = d.items.find(i => i.id === c);
+    if (it.ner && map[it.ner]) ci.ner = map[it.ner];
   }
   return made;
+}
+
+// Where a copy of the set can go: beside it, east, west, north or south, clear of the set
+export function copyOffsets(d, ids) {
+  const pts = expand(d, ids).map(id => at(d, id)).filter(Boolean);
+  if (!pts.length) return [[6, 0]];
+  const w = Math.max(...pts.map(p => p[0])) - Math.min(...pts.map(p => p[0])) + 14;
+  const h = Math.max(...pts.map(p => p[1])) - Math.min(...pts.map(p => p[1])) + 14;
+  return [[R2(w), 0], [R2(-w), 0], [0, R2(-h)], [0, R2(h)], [6, 0]];
 }
 
 /* Delete every member; gives how many went. */
 export function removeGroup(d, ids) {
   let n = 0;
-  for (const id of ids) if (removeAny(d, id)) n++;
+  // (with a transformer goes its earthing resistor)
+  const all = new Set(ids);
+  for (const id of ids) { const it = d.items.find(i => i.id === id); if (it && it.ner) all.add(it.ner); }
+  for (const id of all) if (removeAny(d, id)) n++;
   return n;
 }
 

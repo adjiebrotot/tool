@@ -109,6 +109,8 @@ export function generate(input) {
     if (fit.required && land) suggestions.push('Allow about ' + fit.required.join(' × ') + ' m for this arrangement, or select “Sized to fit the design”.');
     else if (o.siteMode === 'fixed' && !fit.note && land) suggestions.push('Enlarge the plot or select “Sized to fit the design”.');
     if (land) {
+      // A set line direction fixes which way the yard faces on the plot
+      if (o.siteMode === 'fixed' && COMPASS[o.lineFrom] != null) suggestions.push('Lines coming in from a set compass point fix which way the yard faces; “Wherever the plan suits” lets it turn to fit the plot.');
       if (o.scheme !== 'sbb') suggestions.push('Try a single busbar if the operating requirements allow it.');
       if (o.spares) suggestions.push('Reduce the number of future bays.');
     } else if (fit.bad) {
@@ -458,12 +460,16 @@ function buildBays(ctx) {
   // opposite ones across the busbars (on the transformers' side)
   if (wantsDirs(o)) {
     const dirs = lineDirs(o.lineOut, north.length);
-    north.forEach((b, i) => { b.dir = dirs[i]; if (b.dir === 'o') b.side = -1; });
+    // A transfer busbar holds the far side, and indoor switchgear stands in one hall: there an
+    // opposite line keeps its bay with the others and turns round the yard (Check warns of it)
+    const flip = S !== 'mtb' && o.hvMode !== 'indoor';
+    // (a cable is buried, so it leaves with the others and runs round under the ground)
+    north.forEach((b, i) => { b.dir = dirs[i]; if (b.dir === 'o' && flip && b.kind === 'line') b.side = -1; });
     north.sort((a, b) => DIR_RANK[a.dir] - DIR_RANK[b.dir]);
   }
   // (the opposite ones stand first along the busbars, before any transformer: see DIR_RANK)
-  const across = north.filter(b => b.dir === 'o');
-  if (across.length) north.splice(0, north.length, ...north.filter(b => b.dir !== 'o'));
+  const across = north.filter(b => b.dir === 'o' && b.side === -1);
+  if (across.length) north.splice(0, north.length, ...north.filter(b => !across.includes(b)));
   const txSide = S === 'mtb' ? 1 : -1;
   const txs = [];
   for (let i = 0; i < o.txs; i++) txs.push({ kind: 'tx', n: i + 1 });
@@ -544,7 +550,12 @@ function buildBays(ctx) {
   while (cols.length && cols[cols.length - 1] === null) cols.pop();
   while (cols.length && cols[0] === null) cols.shift();
   if (ord === 'rev' || ord === 'zr') cols.reverse();
-  if (across.length) cols.unshift(...across.map(b => Object.assign({}, b, { side: -1 })));
+  if (across.length) {
+    // Keep the first transformer a column step from the opposite lines, as from another transformer
+    const t0 = cols.findIndex(v => v && v.side === -1);
+    const pad = t0 < 0 ? 0 : Math.max(0, step - 1 - t0);
+    cols.unshift(...across.map(b => Object.assign({}, b, { side: -1 })), ...Array(pad).fill(null));
+  }
 
   if (S === 'sbbs') {
     const k = cols.findIndex(v => v?.kind === 'section');
@@ -700,7 +711,20 @@ function buildBH(ctx) {
     lines.forEach((b, i) => { b.dir = dirs[i]; });
     lines.sort((a, b) => rank[a.dir] - rank[b.dir]);
   }
-  const nD = Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
+  let nD = Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
+  /* With line directions, a circuit's side is where its line goes: past bus 1 (A) for the lines
+     coming in, past bus 2 (B), the other way, for the transformers and the lines going straight
+     through; the lines turning left or right fill whichever side has room */
+  let As = null, Bs = null;
+  if (wantsDirs(o)) {
+    const ins = lines.filter(b => b.dir === 'in'), opp = lines.filter(b => b.dir === 'o'), turn = lines.filter(b => b.dir === 'l' || b.dir === 'r');
+    // (past bus 2 the transformers' lower voltage yard may stand: a line turning there would cross it)
+    const lvBeyond = circuits.length && o.lvMode === 'outdoor';
+    nD = Math.max(nD, ins.length + (lvBeyond ? turn.length : 0), circuits.length + opp.length);
+    As = ins.slice(); Bs = circuits.concat(opp);
+    for (const b of turn) (lvBeyond || (As.length < nD && (As.length <= Bs.length || Bs.length >= nD)) ? As : Bs).push(b);
+    As.sort((a, b) => ({ r: 0, in: 1, l: 2 })[a.dir] - ({ r: 0, in: 1, l: 2 })[b.dir]);
+  }
   // A transformer stands at the end of its diameter: one wider than a diameter (a low voltage
   // yard's narrow bays) keeps the diameters after it far enough along for the next one's bund
   const step = txStep(ctx);
@@ -712,6 +736,7 @@ function buildBH(ctx) {
   const dia = [];
   for (let k = 0; k < nD; k++) {
     // Circuit A, past bus 1, is a line; circuit B, past bus 2, a transformer while one is left
+    if (As) { dia.push([As[k] || null, Bs[k] || null]); continue; }
     const A = li < lines.length && !(ti < circuits.length && nD - k <= circuits.length - ti && lines.length - li <= 0) ? lines[li++] : null;
     const B = ti < circuits.length ? circuits[ti++] : li < lines.length ? lines[li++] : null;
     dia.push([A, B]);
