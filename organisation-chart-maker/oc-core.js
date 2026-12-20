@@ -970,6 +970,8 @@
     // A role and team too long to share two lines each take lines of their own.
     if (T.b3.length > 2 && title && role && team) T.b3 = wrap(role, tw, K.f3, 600, measure, 3).concat(wrap(team, tw, K.f3, 600, measure, 3));
     else if (T.b3.length > 3) T.b3 = wrap(b3, tw, K.f3, 600, measure, 3);
+    // Where the role and team break at their dot, the line break parts them: no dot left at a line's end or start.
+    T.b3 = T.b3.map(function (ln) { return ln.replace(/^·$/, '').replace(/ ·$/, '').replace(/^· /, ''); }).filter(Boolean);
     T.loc = S.loc ? wrap(p.loc, tw - 12 - (rep ? mw(rep, K.fr, 600) + 8 : 0), K.ff, 400, measure, 2) : [];
     var sl = cardSlots(o, S), y = K.y1 + K.ln * Math.max(0, T.name.length - 1);
     T.y2 = y + K.g2; if (T.b2.length) y = T.y2 + K.l2 * (T.b2.length - 1); else if (sl.text) y = T.y2;

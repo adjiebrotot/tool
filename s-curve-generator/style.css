@@ -26,8 +26,6 @@
 /* ── The curve's checks ── */
 .sc-card .checks{margin-top:16px;}
 .sc-card .checks h3{margin:0 0 6px;font-size:.9rem;}
-.sc-card .check-list .ck-error{color:var(--negative-em);}
-.sc-card .check-list .ck-info{color:var(--muted);}
 
 /* ── Period by period ── */
 .sc-result{margin-top:20px;padding-top:14px;border-top:1px solid var(--border);}
@@ -58,7 +56,7 @@
 @media (max-width:480px){ .seg-group.sc-seg .seg-btn{font-size:.76rem;padding:7px 6px;} }
 
 /* ── Quick Start: the five shared examples, then Clear and the scenario file buttons ── */
-.project-card .quick-start-btns{flex:1 1 0;min-width:0;}
+.project-card .quick-start-btns,.project-card .quick-start-row:has(.scenario-io) .quick-start-btns{order:0;flex:1 1 0;min-width:0;}
 .project-card .quick-start-row .btn-clear{margin-left:0;}
 .sc-card .metrics.sc-metrics{margin:14px 0 0;}
 

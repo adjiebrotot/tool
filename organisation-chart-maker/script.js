@@ -1073,7 +1073,8 @@
     var w = c.scroll.clientWidth - 2;
     if (!c.sc || w <= 0) return 1;
     var z = w / c.sc.W;
-    return EMBED ? Math.min(z, 1.5) : Math.max(0.3, Math.min(1, z));
+    // On a phone the chart is not shrunk past the point its cards can be read: it scrolls sideways instead.
+    return EMBED ? Math.min(z, 1.5) : Math.max(w < 640 ? 0.7 : 0.3, Math.min(1, z));
   }
   function draw(which) {
     var c = CH[which];
@@ -1083,6 +1084,8 @@
     var label = which === 'tree' ? 'Organisation chart' : 'Team and role matrix';
     c.stage.innerHTML = OC.toSvg(c.sc, { size: c.zoom, idPrefix: which, attrs: ' role="img" aria-label="' + esc(label) + '"' });
     c.scroll.style.background = c.sc.items[0] && c.sc.items[0].fill || '';
+    // A chart wider than its frame at the fitted size opens on its middle, where a hierarchy's top sits.
+    if (which === 'tree' && !c.user && !c.scroll.scrollLeft && c.scroll.scrollWidth > c.scroll.clientWidth + 1) c.scroll.scrollLeft = (c.scroll.scrollWidth - c.scroll.clientWidth) / 2;
     c.stage.setAttribute('data-share-sig', hash(JSON.stringify([M.name, M.people, M.roles, M.teams, opts(which), $('chartStyle').value])));
     if (pick) markPicked();
     if (which === 'tree' && fitOf()) updateAssumptions();

@@ -79,7 +79,6 @@ body:not(.light) .lx-sheet-dark { display: block; }
 .lx-tl li:last-child > b { background: var(--gold); }
 /* A number that sums a drawing up, as the handoff counts of an is and a should map. */
 .lx-key { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--gold); color: var(--text-inv); font-size: .82rem; font-weight: 700; line-height: 1.5; }
-.lx-fig .lx-ba-h { margin: 0 0 5px; font-size: .86rem; font-weight: 700; color: var(--text); }
 /* Rummler and Brache's nine variables: a three by three grid. */
 .lx-nine { display: grid; grid-template-columns: 9rem repeat(3, 1fr); gap: 6px; max-width: 62rem; margin: 8px 0 6px; font-size: .86rem; line-height: 1.45; }
 .lx-nine > div { padding: 9px 11px; border-radius: 8px; background: var(--input-bg); color: var(--muted); }

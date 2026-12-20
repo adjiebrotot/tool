@@ -21,7 +21,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .quick-start-btn:hover{border-color:var(--accent);color:var(--text);}
 .quick-start-btn.active{border-color:var(--accent2);color:var(--text);background:color-mix(in srgb,var(--accent2) 15%,transparent);}
 .btn-clear{margin-left:auto;width:auto;padding:0 8px;font-size:.8rem;font-weight:600;}
-.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
+.project-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(9rem,1fr) auto auto auto minmax(0,1.8fr);gap:12px 16px;padding:12px 16px 14px;align-items:end;}
 /* Calendar or Business days, with the Holidays button beside it; what a task weighs by. */
 .pf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .pf-cal .seg-group.ps-seg .seg-btn,.pf-weight .seg-group.ps-seg .seg-btn{padding:6px 12px;font-size:.8rem;}
@@ -504,8 +504,11 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
 }
 @media (max-width:760px){
   h1{font-size:1.45rem;}
-  .project-fields{grid-template-columns:1fr 1fr;}
-  .pf-name{grid-column:1/-1;}
+  /* Days and its Holidays button take a line of their own, so the toggle stays on one line and
+     the summary inside its button; Weight by moves up beside Project start. */
+  .project-fields{grid-template-columns:1fr 1fr;grid-auto-flow:row dense;}
+  .pf-name,.pf-cal{grid-column:1/-1;}
+  .pf-hol{max-width:100%;white-space:normal;text-align:left;}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .metric .value{font-size:1.08rem;}
   /* A grid: the view with full screen beside it, the scale, then the files. */
@@ -517,7 +520,7 @@ td.is-err .pk:focus-within,td.is-warn .pk:focus-within{box-shadow:inset 0 0 0 2p
   .tb-scale{grid-column:1/-1;grid-row:3;}
   .tb-style select,.tb-scale select{flex:1 1 auto;}
   .tb-status{grid-column:1/-1;grid-row:4;}
-  .tb-status .tb-label{display:inline;}
+  .tb-status .tb-label,.tb-style .tb-label,.tb-scale .tb-label{display:inline;}
   .tb-status .tb-dpick{flex:1 1 auto;}
   .tb-status .tb-date{width:100%;}
   .tb-files{grid-column:1/-1;grid-row:5;margin-left:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}

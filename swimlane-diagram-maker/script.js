@@ -297,11 +297,6 @@
     SIDES.forEach(function (sd) { o[sd] = [L.ox + P[sd][0], L.oy + P[sd][1]]; });
     return o;
   }
-  function nearPort(s, p, rad) {
-    var P = portsOf(s), best = null, bd = rad;
-    SIDES.forEach(function (sd) { var d = Math.hypot(P[sd][0] - p[0], P[sd][1] - p[1]); if (d < bd) { bd = d; best = sd; } });
-    return best;
-  }
   /* The side of a shape's box nearest a point, and the place on it, as a
      link keeps them (an offset from the middle, a share of the side): null
      when the point is further than rad from every side, which leaves the
@@ -937,7 +932,7 @@
     if (d.mode === 'len') {
       var lv = d.o + (L.V ? dy : dx);
       if (m.snap && !e.altKey) lv = snapTo(lv);
-      m.len = clamp(Math.round(lv), 200, 20000);
+      m.len = clamp(Math.round(lv / 20) * 20, 200, 20000);   // the slider's step
       schedDraw();
       return;
     }
@@ -1150,9 +1145,10 @@
     if (z < 0.4) z = Math.min(1, Math.max(z, Math.min(zh, 0.6)));
     zoom = clamp(EMBED ? zw : z, 0.2, 3);
     draw();
-    var gw = scroll.clientWidth - sc.W * zoom, gh = scroll.clientHeight - sc.H * zoom;
+    // Centred across, and at the top of the frame, so a diagram shorter than its frame shows whole above the fold.
+    var gw = scroll.clientWidth - sc.W * zoom;
     scroll.scrollLeft = EMBED ? 0 : sizer.offsetLeft - Math.max(10, gw / 2);
-    scroll.scrollTop = EMBED ? 0 : sizer.offsetTop - Math.max(10, gh / 2);
+    scroll.scrollTop = EMBED ? 0 : sizer.offsetTop - 10;
     $('zoomPct').textContent = Math.round(zoom * 100) + '%';
   }
   function toggleFull(on) {

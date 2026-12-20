@@ -27,7 +27,7 @@
     {
       "q": "Why do the earned value and actual cost lines stop at the status date?",
       "a": [
-        "Because the status date is the day progress is reported to, today unless you set one. Later periods have not happened yet, so the dashed forecast line takes over from there: the actual cost to date plus the work left at its planned cost, ending at the EAC, over the dates the schedule now gives. The table shows a dash for the periods after it, and the cards are read at the status date."
+        "Because the status date is the day progress is reported to, today unless you set one. Later periods have not happened yet, so the dashed forecast line takes over from there: the actual cost to date plus the cost of the work left (the ETC, by the forecast method on the Table's Metrics side), ending at the EAC, over the dates the schedule now gives. The table shows a dash for the periods after it, and the cards are read at the status date."
       ]
     },
     {

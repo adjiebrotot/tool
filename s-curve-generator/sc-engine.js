@@ -109,9 +109,10 @@
     });
     if (!isFinite(lo)) { lo = S.start; hi = S.finish; }
     if (hi <= lo) hi = lo + 1;
-    var span = hi - lo;
-    if (dd < lo && lo - dd <= span) lo = dd - 1;
-    if (dd > hi && dd - hi <= span) hi = dd;
+    // Near is one span of the plan, and never under two weeks, so a short plan keeps a status date days after it.
+    var span = hi - lo, near = Math.max(span, 14);
+    if (dd < lo && lo - dd <= near) lo = dd - 1;
+    if (dd > hi && dd - hi <= near) hi = dd;
     out.statusIn = dd > lo && dd <= hi;
     if (!out.statusIn) notes.push({ level: 'info', key: 'statusFar', msg: 'The status date, ' + PS.fmt(SD) + ', is far ' + (dd <= lo ? 'before the project starts' : 'after it finishes') + ', so the chart leaves it out.' });
     if (hi - lo > MAX_DAYS) { hi = lo + MAX_DAYS; notes.push({ level: 'warn', key: 'long', msg: 'The project runs over 100 years: the curve shows the first 100.' }); }
