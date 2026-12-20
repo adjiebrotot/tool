@@ -74,17 +74,24 @@ const swOf = print => cls => print ? 'stroke-width="' + pen((WT[cls] || WT.eq)[0
 /* Character heights on the printed sheet, in mm. Each is ISO 3098-0's nominal height h, the
    height of a capital, at the minimum AS 1100.101 and BS EN ISO 3098-0 give for the sheet:
    notes, labels and dimensions 2.5 mm (3.5 on A0), titles and headings a size up, the drawing
-   number a size above that. ASME Y14.2 lands in the same place (3 mm text, a 6 mm drawing
-   number from D size up). Field names in the title block may go down to 1.8 mm. Lines of text
-   sit 1.6 h apart; ISO 3098-0 asks at least 1.5 h. The style's text size scales them all. */
+   number a size above that. Field names in the title block may go down to 1.8 mm. The grid
+   references are 3.5 mm on every size (ISO 5457). AS 1100.101 Table 4.1 asks a drawing title of
+   at least 5 mm on A1 to A4 and 7 mm on A0, the same as the drawing number. ASME Y14.2 sets its
+   own: notes and dimensions 3 mm, the drawing title, number, section letters and zone letters
+   6 mm, block headings in the title block 2.5 mm. Lines of text sit 1.6 h apart; ISO 3098-0
+   asks at least 1.5 h. The style's text size scales them all. */
 const HEIGHTS = {
-  A0: { note: 3.5, head: 5, title: 5, num: 7, lab: 2.5, zone: 5, sec: 7 },
+  A0: { note: 3.5, head: 5, title: 5, num: 7, lab: 2.5, zone: 3.5, sec: 7 },
   A1: { note: 2.5, head: 3.5, title: 3.5, num: 5, lab: 1.8, zone: 3.5, sec: 5 },
+  asme: { note: 3, head: 3.5, title: 6, num: 6, lab: 2.5, zone: 6, sec: 6 },
 };
+const AS_TITLE = { A0: 7, A1: 5 };
 const CAP = 0.7;   // a capital's height in DM Sans (and Arial) as a share of the font size
 // Font sizes for the sheet: T.note is the font size whose capitals stand h.note high
 export function textSizes(sheet) {
-  const base = HEIGHTS[sheet === 'A0' || sheet === 'E' ? 'A0' : 'A1'], k = ST.tsize || 1, h = {}, T = { h, sheet };
+  const big = sheet === 'A0' || sheet === 'E' ? 'A0' : 'A1';
+  const base = Object.assign({}, HEIGHTS[ST.family === 'ansi' ? 'asme' : big]), k = ST.tsize || 1, h = {}, T = { h, sheet };
+  if (ST.std === 'as') base.title = Math.max(base.title, AS_TITLE[big]);
   for (const key of Object.keys(base)) h[key] = Math.round(base[key] * k * 100) / 100;
   for (const key of Object.keys(h)) T[key] = h[key] / CAP;
   T.pitch = 1.6 * h.note;
@@ -214,7 +221,8 @@ export function secLetter(S, bayId) {
 function sheetGeom(d, sh) {
   const [SW, SH] = SHEETS[sh] || SHEETS.A1;
   const small = SW < 500;
-  const fr = { x0: 20, y0: 10, x1: SW - 10, y1: SH - 10 };
+  // ISO 5457: 20 mm on the left for filing, 10 mm elsewhere. ASME Y14.1 Table 4-1: 0.50 in all round
+  const m = ST.family === 'ansi' ? 12.7 : 10, fr = { x0: ST.family === 'ansi' ? m : 20, y0: m, x1: SW - m, y1: SH - m };
   const colW = small ? 128 : 180;
   const area = { x0: fr.x0 + 6, y0: fr.y0 + 6, x1: fr.x1 - colW - 6, y1: fr.y1 - 6 };
   return { SW, SH, small, fr, colW, area, sh };
@@ -639,35 +647,61 @@ function shapeSvg(s, P, C, k, sw, print) {
 }
 
 /* ---- Sheet frame and zones ------------------------------------------------------------------ */
+/* The grid reference fields. ISO 5457 Table 2 gives each A size its fields, long side by short
+   side, 50 mm long measured out from the sheet's axes of symmetry, so the fields at the ends take
+   what is left to the frame. ASME Y14.1 Table 4-1 gives each ANSI size its zones, the frame
+   divided evenly. */
+const FIELDS_ISO = { A0: [24, 16], A1: [16, 12], A2: [12, 8], A3: [8, 6], A4: [6, 4] };
+const ZONES_ASME = { B: [4, 2], C: [4, 4], D: [8, 4], E: [8, 8] };
+// Field letters: capitals, I and O left out (ISO 5457, ASME Y14.1, AS 1100.101), then AA, BB...
+const ZLETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const zoneLetter = j => j < ZLETTERS.length ? ZLETTERS[j] : ZLETTERS[j % ZLETTERS.length].repeat(Math.floor(j / ZLETTERS.length) + 1);
+// The edges of the fields along one side, from lo to hi on the frame: n fields
+function fieldEdges(lo, hi, mid, n, even) {
+  if (even) return Array.from({ length: n + 1 }, (_, i) => lo + (hi - lo) * i / n);
+  const half = n / 2, e = [];
+  for (let i = -half + 1; i < half; i++) e.push(mid + 50 * i);
+  return [lo].concat(e.filter(v => v > lo + 5 && v < hi - 5), [hi]);
+}
+export function zoneGrid(fr, SW, SH, sheet) {
+  const tab = (ST.family === 'ansi' ? ZONES_ASME : FIELDS_ISO)[sheet];
+  const zw = fr.x1 - fr.x0, zh = fr.y1 - fr.y0;
+  // (a sheet with no row in its table keeps 50 mm fields from its axes)
+  const nx = tab ? tab[0] : Math.max(4, 2 * Math.round(zw / 100)), ny = tab ? tab[1] : Math.max(2, 2 * Math.round(zh / 100));
+  const even = ST.family === 'ansi';
+  return { xs: fieldEdges(fr.x0, fr.x1, SW / 2, nx, even), ys: fieldEdges(fr.y0, fr.y1, SH / 2, ny, even) };
+}
 function frame(fr, SW, SH, sw, T) {
   const o = [], zs = T.zone, zh2 = T.h.zone / 2;
-  o.push('<rect class="sd-frame" x="' + fr.x0 + '" y="' + fr.y0 + '" width="' + (fr.x1 - fr.x0) + '" height="' + (fr.y1 - fr.y0) + '" ' + (sw('bld') ? 'stroke-width="' + pen(0.7, ST) + '"' : '') + '/>');
-  const zw = (fr.x1 - fr.x0), zh = (fr.y1 - fr.y0);
-  const nx = Math.max(4, Math.round(zw / 50)), ny = Math.max(3, Math.round(zh / 50));
-  // Centring marks
-  const centring = '<line class="sd-frame" x1="' + (SW / 2) + '" y1="0" x2="' + (SW / 2) + '" y2="' + (fr.y0 + 5) + '"/><line class="sd-frame" x1="' + (SW / 2) + '" y1="' + (fr.y1 - 5) + '" x2="' + (SW / 2) + '" y2="' + SH + '"/>';
+  const heavy = sw('bld') ? 'stroke-width="' + pen(0.7, ST) + '"' : '';
+  o.push('<rect class="sd-frame" x="' + fr.x0 + '" y="' + fr.y0 + '" width="' + (fr.x1 - fr.x0) + '" height="' + (fr.y1 - fr.y0) + '" ' + heavy + '/>');
+  // Centring marks: four, at both ends of both axes of symmetry, from the trimmed edge to 5 mm
+  // into the drawing space, 0.7 mm (ISO 5457)
+  const ln = (x1, y1, x2, y2) => '<line class="sd-frame" x1="' + f2(x1) + '" y1="' + f2(y1) + '" x2="' + f2(x2) + '" y2="' + f2(y2) + '" ' + heavy + '/>';
+  const centring = ln(SW / 2, 0, SW / 2, fr.y0 + 5) + ln(SW / 2, fr.y1 - 5, SW / 2, SH) + ln(0, SH / 2, fr.x0 + 5, SH / 2) + ln(fr.x1 - 5, SH / 2, SW, SH / 2);
   if (!ST.zones) return o.join('') + centring;
-  // ISO 5457 numbers the zones from the left and letters them from the top; ASME Y14.1 numbers
+  // ISO 5457 numbers the fields from the left and letters them from the top; ASME Y14.1 numbers
   // them from the right and letters them from the bottom
+  const { xs, ys } = zoneGrid(fr, SW, SH, T.sheet), nx = xs.length - 1, ny = ys.length - 1;
   const asme = ST.zorder === 'asme';
-  const numAt = i => String(asme ? nx - i : i + 1), letAt = j => String.fromCharCode(65 + (asme ? ny - 1 - j : j));
+  const numAt = i => String(asme ? nx - i : i + 1), letAt = j => zoneLetter(asme ? ny - 1 - j : j);
   for (let i = 1; i < nx; i++) {
-    const x = fr.x0 + zw * i / nx;
-    o.push('<line class="sd-zone" x1="' + f2(x) + '" y1="' + (fr.y0 - 5) + '" x2="' + f2(x) + '" y2="' + fr.y0 + '"/><line class="sd-zone" x1="' + f2(x) + '" y1="' + fr.y1 + '" x2="' + f2(x) + '" y2="' + (fr.y1 + 5) + '"/>');
+    const x = xs[i];
+    o.push('<line class="sd-zone" x1="' + f2(x) + '" y1="' + f2(fr.y0 - 5) + '" x2="' + f2(x) + '" y2="' + fr.y0 + '"/><line class="sd-zone" x1="' + f2(x) + '" y1="' + fr.y1 + '" x2="' + f2(x) + '" y2="' + f2(fr.y1 + 5) + '"/>');
   }
-  // Grid references centred in the border (ISO 5457), letters down the sides, numbers along
+  // Grid references centred in their fields in the border, letters down the sides, numbers along
   const yTop = fr.y0 / 2 + zh2, yBot = (fr.y1 + SH) / 2 + zh2;
   for (let i = 0; i < nx; i++) {
-    const x = fr.x0 + zw * (i + 0.5) / nx;
+    const x = (xs[i] + xs[i + 1]) / 2;
     o.push(textAt(x, yTop, numAt(i), 'sd-zt', 'middle', 0, zs) + textAt(x, yBot, numAt(i), 'sd-zt', 'middle', 0, zs));
   }
   for (let j = 1; j < ny; j++) {
-    const y = fr.y0 + zh * j / ny;
-    o.push('<line class="sd-zone" x1="' + (fr.x0 - 5) + '" y1="' + f2(y) + '" x2="' + fr.x0 + '" y2="' + f2(y) + '"/><line class="sd-zone" x1="' + fr.x1 + '" y1="' + f2(y) + '" x2="' + (fr.x1 + 5) + '" y2="' + f2(y) + '"/>');
+    const y = ys[j];
+    o.push('<line class="sd-zone" x1="' + f2(fr.x0 - 5) + '" y1="' + f2(y) + '" x2="' + fr.x0 + '" y2="' + f2(y) + '"/><line class="sd-zone" x1="' + fr.x1 + '" y1="' + f2(y) + '" x2="' + f2(fr.x1 + 5) + '" y2="' + f2(y) + '"/>');
   }
   for (let j = 0; j < ny; j++) {
-    const y = fr.y0 + zh * (j + 0.5) / ny + zh2, L = letAt(j);
-    o.push(textAt(fr.x0 - 3.5, y, L, 'sd-zt', 'middle', 0, zs) + textAt((fr.x1 + SW) / 2, y, L, 'sd-zt', 'middle', 0, zs));
+    const y = (ys[j] + ys[j + 1]) / 2 + zh2, L = letAt(j);
+    o.push(textAt(fr.x0 >= 15 ? fr.x0 - 3.5 : fr.x0 / 2, y, L, 'sd-zt', 'middle', 0, zs) + textAt((fr.x1 + SW) / 2, y, L, 'sd-zt', 'middle', 0, zs));
   }
   return o.join('') + centring;
 }
@@ -802,7 +836,8 @@ function textAt(x, y, s, cls = 'sd-t', anchor = 'middle', rot = 0, size) {
 function dim(a, b, off, value, sw, label, T, lettering = text) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   if (L < 0.5) return '';
-  const fs = T ? T.note : 3.57, ah = T ? Math.max(2.5, T.h.note) : 2.5;
+  // (AS 1100.101 4.3.3: arrowheads 3 to 5 mm long)
+  const amin = ST.std === 'as' ? 3 : 2.5, fs = T ? T.note : 3.57, ah = T ? Math.max(amin, T.h.note) : amin;
   const ux = dx / L, uy = dy / L, nx = uy, ny = -ux;
   const A = [a[0] + nx * off, a[1] + ny * off], B = [b[0] + nx * off, b[1] + ny * off];
   const sg = Math.sign(off) || 1;
@@ -846,7 +881,8 @@ function terminator(p, ux, uy, ah) {
     const c = Math.SQRT1_2, h = ah * 0.5, vx = (ux - uy) * c * h, vy = (uy + ux) * c * h;
     return '<line class="sd-dimx sd-tick" x1="' + f2(x - vx) + '" y1="' + f2(y - vy) + '" x2="' + f2(x + vx) + '" y2="' + f2(y + vy) + '" stroke-width="' + pen(0.35, ST) + '"/>';
   }
-  if (t === 'dot') return '<circle class="sd-arrow" cx="' + f2(x) + '" cy="' + f2(y) + '" r="' + f2(ah * 0.18) + '"/>';
+  // (AS 1100.101 4.3.4: a dot at least 1.5 mm across)
+  if (t === 'dot') return '<circle class="sd-arrow" cx="' + f2(x) + '" cy="' + f2(y) + '" r="' + f2(ST.std === 'as' ? Math.max(0.75, ah * 0.18) : ah * 0.18) + '"/>';
   const w = ah * (t === 'narrow' ? 1 / 6 : 0.24);
   const p1 = f2(x + ux * ah - uy * w) + ' ' + f2(y + uy * ah + ux * w), p2 = f2(x + ux * ah + uy * w) + ' ' + f2(y + uy * ah - ux * w);
   if (t === 'open') return '<path class="sd-dimx" d="M' + p1 + 'L' + f2(x) + ' ' + f2(y) + 'L' + p2 + '"/>';
@@ -1740,7 +1776,12 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     { cells: [{ w: 0.5, lab: 'Project', val: nm(m.project) }, { w: 0.5, lab: 'Site / location', val: nm(m.site) }] },
     { cells: [{ w: 1, lab: 'Drawing title', lines: [t1, t2, t3], size: 'title' }] },
     { cells: [['Designed', m.designed], ['Drawn', m.drawn], ['Checked', m.checked], ['Approved', m.approved]].map(([lab, v]) => ({ w: 0.25, lab, val: nm(v), date: m.date && v ? dateText(m.date, ST) : '' })) },
-    { h: 11, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
+    // ISO 7200 asks the document type and the date of issue in their own fields, and gives the
+    // language code (ISO 639) as an optional one; ASME Y14.1 asks the design activity's
+    // identification (the CAGE code) in its place
+    { cells: [{ w: 0.44, lab: 'Document type', val: type }, { w: 0.3, lab: 'Date of issue', val: m.date ? dateText(m.date, ST) : '–' },
+      ST.family === 'ansi' ? { w: 0.26, lab: 'CAGE code', val: '–' } : { w: 0.26, lab: 'Language', val: MK + String(ST.lang).split('-')[0] }] },
+    { h: 12, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
     { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: nth + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: m.rev || 'A', size: 'num' }] },
     { foot: ['Do not scale. Use figured dimensions.', (ST.units === 'imperial' ? 'Levels in feet to FGL ' : 'Levels in metres to FGL ') + levelText(0, ST, true) + '. Copyright reserved.', 'File ' + fileName] },
   ];
@@ -1765,15 +1806,20 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       if (c.kind === 'logo') {
         o.push('<rect class="sd-tbc" x="' + f2(x + cp) + '" y="' + f2(y + 2.6 + h.lab) + '" width="' + f2(cw2 - 2 * cp) + '" height="' + f2(rh - 4 - h.lab) + '" stroke-dasharray="1 1"/>');
       } else if (c.kind === 'proj') {
-        // The projection symbol (ISO 5456-2): a truncated cone's side view and its end view. First
-        // angle draws the end view right of the side view, third angle left of it.
-        const pw = Math.min(cw2 - 2 * cp, 16), ph = Math.min(rh - 3.4 - h.lab, 8), third = ST.proj === 'third';
-        const cy = y + 1.8 + h.lab + (rh - h.lab - 2.4) / 2, hh = Math.min(ph, 8) / 2, w1 = pw * 0.42;
-        const px = third ? x + cw2 / 2 + pw / 2 - w1 : x + cw2 / 2 - pw / 2, cxr = third ? x + cw2 / 2 - pw / 2 + hh : px + pw - hh;
-        const lw = 'stroke-width="' + pen(0.25, ST) + '"';
-        o.push('<path class="sd-tbc" ' + lw + ' d="M' + f2(px) + ' ' + f2(cy - hh) + 'L' + f2(px + w1) + ' ' + f2(cy - hh * 0.6) + 'L' + f2(px + w1) + ' ' + f2(cy + hh * 0.6) + 'L' + f2(px) + ' ' + f2(cy + hh) + 'Z"/>' +
-          '<circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh) + '"/><circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh * 0.6) + '"/>' +
-          '<line class="sd-dimx" x1="' + f2(Math.min(px, cxr - hh) - 1) + '" y1="' + f2(cy) + '" x2="' + f2(Math.max(px + w1, cxr + hh) + 1) + '" y2="' + f2(cy) + '"/>');
+        // The projection symbol (ISO 5456-2): a truncated cone's side view and its end view, two
+        // circles. The cone lies the same way in both methods, its narrow end on the left; first
+        // angle draws the end view right of the side view (the wide end facing the circles),
+        // third angle left of it (the narrow end facing them). ISO 5456-2 Annex A: the large
+        // diameter twice the small, the side view as long as the large diameter, the line h/10
+        // of the lettering height h the small diameter is.
+        const third = ST.proj === 'third', hh = Math.min(rh - 3.4 - h.lab, 8) / 2, w1 = Math.min(2 * hh, (cw2 - 2 * cp - 3 * hh) / 1.1);
+        const gap = Math.max(1.2, 0.5 * hh), pw = w1 + gap + 2 * hh, xl = x + cw2 / 2 - pw / 2;
+        const px = third ? xl + 2 * hh + gap : xl, cxr = third ? xl + hh : xl + w1 + gap + hh, cy = y + 1.8 + h.lab + (rh - h.lab - 2.4) / 2;
+        const lw = 'stroke-width="' + f2(Math.max(0.18, hh / 10) * (ST.lw || 1)) + '"';
+        o.push('<path class="sd-tbc" data-proj="' + (third ? 'third' : 'first') + '" ' + lw + ' d="M' + f2(px) + ' ' + f2(cy - hh / 2) + 'L' + f2(px + w1) + ' ' + f2(cy - hh) + 'L' + f2(px + w1) + ' ' + f2(cy + hh) + 'L' + f2(px) + ' ' + f2(cy + hh / 2) + 'Z"/>' +
+          '<circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh) + '"/><circle class="sd-tbc" ' + lw + ' cx="' + f2(cxr) + '" cy="' + f2(cy) + '" r="' + f2(hh / 2) + '"/>' +
+          '<line class="sd-dimx" x1="' + f2(xl - 1) + '" y1="' + f2(cy) + '" x2="' + f2(xl + pw + 1) + '" y2="' + f2(cy) + '"/>' +
+          '<line class="sd-dimx" x1="' + f2(cxr) + '" y1="' + f2(cy - hh - 0.6) + '" x2="' + f2(cxr) + '" y2="' + f2(cy + hh + 0.6) + '"/>');
       } else if (c.lines) {
         let yy = y + 2.4 + h.lab + h[c.size || 'note'];
         for (const ln of c.lines) { const v = fit(ln, cw2 - 2 * cp, T[c.size || 'note'], T.lab, true); o.push(text(x + cp, yy, v.s, 'sd-tbv', 'start', 0, v.fs)); yy += h[c.size || 'note'] + 1.4; }
@@ -1788,13 +1834,34 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     y += rh;
   }
 
-  /* Revisions, over the title block: its headings next to the title block and the revisions
-     going up from them, the newest on top, with ruled rows kept for the ones to come */
-  const rvCols = [['Rev', 0.08], ['Date', 0.16], ['Description', 0.42], ['Drn', 0.1], ['Chk', 0.1], ['App', 0.14]];
-  const rvHead = rH, rvRow = rV, rvN = 4, rvTop = ST.revs ? tbTop - rvHead - rvN * rvRow : tbTop;
-  if (ST.revs) {
+  /* Revisions. ISO and AS: over the title block, its headings next to the title block and the
+     revisions going up from them, the newest on top, with ruled rows kept for the ones to come.
+     ASME Y14.1 (7.1) and Y14.35: a revision history block in the upper right corner of the
+     sheet, headed REVISIONS, with a zone column, the revisions going down. */
+  const asmeRev = ST.family === 'ansi';
+  const rvCols = asmeRev ? [['Zone', 0.1], ['Rev', 0.08], ['Description', 0.38], ['Date', 0.16], ['Approved', 0.28]]
+    : [['Rev', 0.08], ['Date', 0.16], ['Description', 0.42], ['Drn', 0.1], ['Chk', 0.1], ['App', 0.14]];
+  const rvHead = rH, rvRow = rV, rvN = 4;
+  const vals = asmeRev ? ['–', m.rev || 'A', m.status || 'Concept', dateText(m.date, ST), m.approved || '–']
+    : [m.rev || 'A', dateText(m.date, ST), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
+  let rvTop = tbTop, revBottom = fr.y0;
+  if (ST.revs && asmeRev) {
+    const yT = fr.y0, yHead = yT + rvHead, y1 = yHead + rvHead;
+    o.push(cell(x0, yT, colW, rvHead), text(x0 + colW / 2, mid(yT, rvHead, h.lab), 'Revisions', 'sd-tbl', 'middle', 0, T.lab));
     let x = x0;
-    const vals = [m.rev || 'A', dateText(m.date, ST), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
+    rvCols.forEach(([lab, w], i) => {
+      const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
+      o.push(cell(x, yHead, c, rvHead));
+      for (let r = 0; r < rvN; r++) o.push(cell(x, y1 + r * rvRow, c, rvRow));
+      o.push(text(x + cp, mid(yHead, rvHead, h.lab), lab, 'sd-tbl', 'start', 0, T.lab));
+      o.push(text(x + cp, mid(y1, rvRow, h.note), v.s, 'sd-note', 'start', 0, v.fs));
+      x += c;
+    });
+    revBottom = y1 + rvN * rvRow;
+    o.push(frameOf(x0, yT, colW, revBottom - yT));
+  } else if (ST.revs) {
+    rvTop = tbTop - rvHead - rvN * rvRow;
+    let x = x0;
     const yHead = tbTop - rvHead, yRow = yHead - rvRow;
     rvCols.forEach(([lab, w], i) => {
       const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
@@ -1812,12 +1879,13 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
 
   /* From the top down, each block a heading and its lines: notes, the clearances, the legend,
      the key plan, the other drawings of the set. */
-  let top = fr.y0 + pad;
+  let top = (revBottom > fr.y0 ? revBottom : fr.y0) + pad;
   const gapHL = 0.55 * T.pitch, gapB = 0.9 * T.pitch, headH = h.head + gapHL;
   const heading = s => { o.push(text(x0 + pad, top + h.head, s, 'sd-head', 'start', 0, T.head)); return top + headH + h.note; };
   const notes = V.kind === 'sld' ? [
     'Not to scale. One line stands for the three phases.',
-    'Symbols to IEC 60617. Designations as on the plan (IEC 81346).',
+    // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
+    'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.',
     'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'),
   ] : [
     ST.units === 'imperial' ? 'All dimensions in feet and inches and levels in feet above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.'
@@ -1835,7 +1903,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
     const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
-    notes.push('Tags to IEC 81346: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
+    notes.push('Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
     const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
     notes.push((G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
   }

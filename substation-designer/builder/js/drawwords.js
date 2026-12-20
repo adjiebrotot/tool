@@ -51,6 +51,8 @@ const ID = new Map([
   ['drawing title', 'Judul gambar'], ['designed', 'Dirancang'], ['drawn', 'Digambar'], ['checked', 'Diperiksa'], ['approved', 'Disetujui'],
   ['status', 'Status'], ['size', 'Ukuran'], ['projection', 'Proyeksi'], ['drawing no.', 'No. gambar'], ['sheet', 'Lembar'], ['rev', 'Rev'],
   ['date', 'Tanggal'], ['description', 'Uraian'], ['drn', 'Gbr'], ['chk', 'Prs'], ['app', 'Stj'],
+  ['document type', 'Jenis dokumen'], ['date of issue', 'Tanggal terbit'], ['language', 'Bahasa'], ['cage code', 'Kode CAGE'],
+  ['general arrangement', 'Tata letak umum'], ['section', 'Potongan'], ['elevation', 'Tampak'], ['revisions', 'Revisi'], ['zone', 'Zona'],
   ['concept, not for construction', 'Konsep, tidak untuk konstruksi'], ['new substation', 'Gardu induk baru'],
   ['do not scale. use figured dimensions.', 'Jangan mengukur langsung dari gambar. Gunakan ukuran yang tertulis.'],
   ['drawn with adjie brotools substation designer', 'Digambar dengan Adjie Brotools Substation Designer'],
@@ -196,9 +198,9 @@ const ID_PATTERNS = [
   [new RegExp('^' + SCH + ', (Um .+)$', 'i'), m => sch(m[1], true) + ', ' + m[2]],
   [/^clearances in the table to (.+): N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence\.$/i,
     m => 'Jarak bebas pada tabel mengikuti ' + tables(m[1]) + '. N adalah jarak fasa ke tanah dan fasa ke fasa, H adalah tinggi terendah bagian bertegangan di atas jalur akses, dan E adalah jarak dari bagian bertegangan ke pagar.'],
-  [/^tags to (IEC \S+): (=\S+) is a bay, then (-\S+) the circuit breaker, (-\S+) a busbar disconnector, (-\S+) an instrument transformer, (-\S+) an arrester\. (.+)$/i,
-    m => 'Tag mengikuti ' + m[1] + ': ' + m[2] + ' menandai bay, ' + m[3] + ' pemutus tenaga, ' + m[4] + ' pemisah busbar, ' + m[5] + ' trafo instrumen, dan ' + m[6] + ' arrester. ' +
-      (/stands on the bay title/i.test(m[7]) ? 'Tag bay tertulis pada judul bay.' : 'Tag bay tertulis di ujung bay, dan nama setiap bay tercantum pada gambar referensi. Pada denah hanya tertera tag, sedangkan jenis dan rating setiap tag ada di tabel peralatan.')],
+  [/^tags in the (IEC \S+) form with the older (DIN \S+) letter codes: (=\S+) is a bay, then (-\S+) the circuit breaker, (-\S+) a busbar disconnector, (-\S+) an instrument transformer, (-\S+) an arrester\. (.+)$/i,
+    m => 'Tag disusun menurut ' + m[1] + ' dan memakai kode huruf dari standar lama ' + m[2] + ': ' + m[3] + ' menandai bay, ' + m[4] + ' pemutus tenaga, ' + m[5] + ' pemisah busbar, ' + m[6] + ' trafo instrumen, dan ' + m[7] + ' arrester. ' +
+      (/stands on the bay title/i.test(m[8]) ? 'Tag bay tertulis pada judul bay.' : 'Tag bay tertulis di ujung bay, dan nama setiap bay tercantum pada gambar referensi. Pada denah hanya tertera tag, sedangkan jenis dan rating setiap tag ada di tabel peralatan.')],
   [/^(?:earth grid \((IEEE \S+)\), chain-dotted: bare copper (\S+) m deep at (\S+) m mesh, a grading ring (\S+) m outside the fence with rods, a riser to every structure, kiosk and fence post\. )?lightning shielding \((IEEE \S+)\) by masts and earthwires, checked by rolling sphere\. both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design\.$/i,
     m => (m[1] ? 'Grid pentanahan (' + m[1] + ') digambar dengan garis strip-titik: tembaga telanjang sedalam ' + m[2] + ' m dengan mesh ' + m[3] + ' m, cincin perata potensial ' + m[4] + ' m di luar pagar dengan batang pentanahan, dan konduktor penghubung dari grid ke setiap struktur, kiosk, dan tiang pagar. ' : '') +
       'Proteksi petir (' + m[5] + ') memakai tiang penangkal petir dan kawat tanah, diperiksa dengan metode bola bergulir. ' + (m[1] ? 'Keduanya' : 'Perhitungan ini') + ' masih berupa perkiraan tahap konsep, jadi perlu diverifikasi dengan pengukuran resistivitas tanah dan studi proteksi petir sebelum desain rinci.'],
@@ -206,7 +208,7 @@ const ID_PATTERNS = [
     m => 'Potongan diambil pada garis sumbu bay, dilihat searah panah pada denah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya. Busbar yang terpotong digambar sebagai lingkaran, dengan fasa ' + m[1].replace(/, ([^,]+)$/, ', dan $1') + '.'],
   [/^foundations are typical, (\S+) m deep, shown dashed\. (.+)$/i, m => 'Pondasi bersifat tipikal, sedalam ' + m[1] + ' m, digambar putus-putus. ' +
     (/not shown/i.test(m[2]) ? 'Grid pentanahan tidak digambar.' : m[2].replace(/^the earth grid \((IEEE \S+)\) is shown chain-dotted (\S+) m below FGL, under (\S+) mm of crushed rock\.$/i, 'Grid pentanahan ($1) digambar dengan garis strip-titik pada kedalaman $2 m dari FGL, di bawah lapisan batu pecah setebal $3 mm.'))],
-  [/^symbols to (IEC \S+)\. designations as on the plan \((IEC \S+)\)\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah (' + m[2] + ').'],
+  [/^symbols to (.+?)\. designations as on the plan\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah.'],
   // An item and its voltage, a device and its tag, two switchyards in one title
   [/^(.+) (\d[\d.]*) kV$/i, m => word(m[1]) ? word(m[1]) + ' ' + m[2] + ' kV' : null],
   [/^([A-Z]\d+)  (.+)$/, m => word(m[2]) ? m[1] + '  ' + word(m[2]) : null],
