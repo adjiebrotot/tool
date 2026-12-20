@@ -51,9 +51,12 @@
       'display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:8px 14px;' +
       'border:1px solid var(--border,#d0d7e2);border-radius:10px;background:var(--panel,#fff);' +
       'color:var(--text,#14203A);box-shadow:0 4px 20px rgba(0,0,0,.15);font:inherit;font-size:0.9rem;';
-    bar.innerHTML = '<span>A newer version is out.</span>' +
+    // The words follow the page's language, as theme.js and consent.js do.
+    var id = (document.documentElement.lang || '').slice(0, 2) === 'id';
+    bar.innerHTML = '<span>' + (id ? 'Sudah ada versi yang lebih baru.' : 'A newer version is out.') + '</span>' +
       '<button type="button" style="padding:0;border:0;background:none;font:inherit;font-weight:700;' +
-      'color:var(--accent-strong,var(--accent,#3a71c8));text-decoration:underline;cursor:pointer">Reload</button>';
+      'color:var(--accent-strong,var(--accent,#3a71c8));text-decoration:underline;cursor:pointer">' +
+      (id ? 'Muat ulang' : 'Reload') + '</button>';
     bar.querySelector('button').addEventListener('click', function () { location.reload(); });
     document.body.appendChild(bar);
   }

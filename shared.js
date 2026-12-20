@@ -79,6 +79,14 @@
     var maxDecimals = opts.maxDecimals || 0;
     var allowNegative = !!opts.allowNegative;
     var s = String(value == null ? '' : value);
+    // A computed figure ("1234.567", 1e-7) with more decimals than the field shows is
+    // rounded, not cut, and an exponent form is spelled out. Live typing (liveFormat)
+    // keeps cutting, so a digit typed past the limit never changes the ones before it.
+    var m = !opts.typing && /^\s*-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.exec(s);
+    if (m && (m[2] || (m[1].split('.')[1] || '').length > Math.max(0, maxDecimals)) && Math.abs(+s) < 1e21) {
+      s = Number(s).toFixed(Math.max(0, maxDecimals));
+      if (s.indexOf('.') !== -1) s = s.replace(/\.?0+$/, '');
+    }
     var neg = allowNegative && /^\s*-/.test(s);
     if (maxDecimals <= 0) {
       var n = parseInt(s.replace(/[^0-9]/g,''), 10) || 0;
@@ -110,7 +118,7 @@
   function liveFormat(el, opts){
     var pos = el.selectionStart;
     var oldLen = el.value.length;
-    el.value = formatThousands(NUM.typed(el.value), opts);
+    el.value = formatThousands(NUM.typed(el.value), Object.assign({}, opts, { typing: true }));
     var newLen = el.value.length;
     var newPos = Math.max(0, pos + (newLen - oldLen));
     if (document.activeElement === el) el.setSelectionRange(newPos, newPos);
@@ -280,7 +288,6 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillAllCurrency);
 
   global.SharedCurrency = {
-    SYMBOLS: CURRENCY_SYMBOLS,
     fill: fillCurrency,
     has: hasSymbol,
     toSymbol: toSymbol,
@@ -1009,17 +1016,16 @@
     }
     return {signal:sig, lines};
   }
-  // A stable Sunday-aligned "year + week-of-year" key. NOTE: despite the name
-  // this is NOT an ISO-8601 week number (ISO weeks are Monday-aligned and can
-  // roll a late-December date into week 1 of the next year). It is a simple
-  // local-time bucket that every "weekly" feature shares so they group
-  // identically; the name is kept only because both tools import it by this name.
+  // A stable week key: the local date (YYYY-MM-DD) of the Sunday on or before
+  // the day. NOTE: despite the name this is NOT an ISO-8601 week number. Keying
+  // by the week's own start keeps the week that holds 1 January whole (a
+  // "year + week-of-year" key split it in two and weekly plans bought twice).
+  // Every "weekly" feature shares it so they group identically; the name is
+  // kept only because both tools import it by this name.
   function isoWeekBucket(dateStr){
     const dt=taParseDate(dateStr);
-    const y=dt.getFullYear();
-    const doy=Math.floor((dt-new Date(y,0,1))/86400000);
-    const wk=Math.floor((doy+new Date(y,0,1).getDay())/7);
-    return y+'-'+String(wk).padStart(2,'0');
+    const sun=new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()-dt.getDay());
+    return sun.getFullYear()+'-'+String(sun.getMonth()+1).padStart(2,'0')+'-'+String(sun.getDate()).padStart(2,'0');
   }
   function periodKey(dateStr, period){
     return period==='weekly' ? isoWeekBucket(dateStr) : dateStr.slice(0,7);
@@ -1088,7 +1094,6 @@
     inp.click();
   }
 
-  global.SharedConfig = { download: downloadJson, upload: uploadJson };
 
   /* ── SharedIcon: one picture per job, on every tool ──────────────────────
      A reader who learns a button on one tool should read it on the next, so

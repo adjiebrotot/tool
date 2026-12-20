@@ -12,10 +12,19 @@
        the new one, query and hash along (a Share link, an AI link or an embed carries its
        scenario there), before anything is drawn. */
     (function () {
-      var moved = { '/global-salary-calculator/': '/global-income-tax-calculator/' };
+      var moved = {
+        '/global-salary-calculator/': '/global-income-tax-calculator/',
+        /* The Project Scheduler split in two: a network diagram link (viewSel=arrow or node, or a
+           layout) goes to the Network Diagram Maker, any other to the Gantt Chart Maker
+           (the same rule as _ref/agent-check.mjs). */
+        '/project-scheduler/': function () {
+          return /(?:^#|&)(?:viewSel=(?:arrow|node)\b|layout=)/.test(location.hash) ? '/network-diagram-maker/' : '/gantt-chart-maker/';
+        }
+      };
       for (var from in moved) {
         if (location.pathname.indexOf(from) === 0) {
-          location.replace(moved[from] + location.pathname.slice(from.length) + location.search + location.hash);
+          var to = typeof moved[from] === 'function' ? moved[from]() : moved[from];
+          location.replace(to + location.pathname.slice(from.length) + location.search + location.hash);
           return;
         }
       }
