@@ -1145,9 +1145,18 @@ function buildSite(S, d) {
     g.tube([[P0[0], P0[1], 0.01], [P0[0] + ix * lw, P0[1] + iy * lw, 0.01]], 0.01, 'sym').planOnly = true;
   };
   const gate0 = g.p.length;                          // the gate's own pieces, dragged along the fence as one
+  /* Each leaf's pieces carry leaf (its index here) and the leaf its hinge, the way it lies shut,
+     its length and the way it swings: the walk in the 3D view swings them open (view3d.js) */
+  const leaves = [];
+  const hung = (P0, dx, dy, lw, ix, iy) => {
+    const n0 = g.p.length;
+    leaf(P0, dx, dy, lw, H, ix, iy);
+    for (let i = n0; i < g.p.length; i++) if (g.p[i]) g.p[i].leaf = leaves.length;
+    leaves.push({ h: [P0[0], P0[1]], d: [dx, dy], i: [ix, iy], len: lw });
+  };
   if (gw > 0) {
     const ix = -uy, iy = ux;                         // inward, into the site, for the swing
-    const gh = H, lw = gw / 2 - 0.1, yw = Math.atan2(uy, ux);
+    const lw = gw / 2 - 0.1, yw = Math.atan2(uy, ux);
     // Heavy posts: 150 mm square, capped, with a stay down to a footing in the line of the fence
     for (const p of [g0, g1, ...(ped ? [ped.p] : [])]) {
       g.box(p[0], p[1], 0, 0.15, 0.15, H + 0.3, 'galv', yw);
@@ -1157,14 +1166,14 @@ function buildSite(S, d) {
     }
     for (const sg of [0, 1]) {
       const h0 = sg ? g1 : g0, dx = sg ? -ux : ux, dy = sg ? -uy : uy;
-      leaf([h0[0] + dx * 0.12, h0[1] + dy * 0.12], dx, dy, lw, gh, ix, iy);
+      hung([h0[0] + dx * 0.12, h0[1] + dy * 0.12], dx, dy, lw, ix, iy);
     }
     // The meeting post: a drop bolt into a socket on the ground, between the leaves
     only3d(g.cyl((g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2, -0.02, 0.025, 0.06, 'galv'));
     if (ped) {
       // Hinged on the far post, latching on the one next to the vehicle gate
       const dx = -ped.dir * ux, dy = -ped.dir * uy;
-      leaf([ped.p[0] + dx * 0.1, ped.p[1] + dy * 0.1], dx, dy, PW - 0.2, gh, ix, iy);
+      hung([ped.p[0] + dx * 0.1, ped.p[1] + dy * 0.1], dx, dy, PW - 0.2, ix, iy);
     }
   }
   for (let i = gate0; i < g.p.length; i++) if (g.p[i]) g.p[i].gate = true;
@@ -1200,7 +1209,7 @@ function buildSite(S, d) {
   const grid = earthGrid(g, d, S, f, W, D, poly ? { fence, land: boundary } : null);
   const works = siteWorks(S, d, g, { f, W, D, fence: poly ? fence : null, gate: gw > 0 ? [g0, g1] : null, ped, ux, uy });
   for (const p of g.p) { p.o = p.gate ? 'gate' : 'site'; delete p.gate; p.L = 'site'; S.prims.push(p); }
-  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits, grid, gridShown: !(d.draw && d.draw.egrid === false), rockW: rw >= 1.0 ? rw : 0, cctv: works.cctv };
+  S.site = { boundary, fence, gate: { a: g0, b: g1, side: s.gateSide }, ped: ped ? { a: ped.e, b: ped.p } : null, leaves, W, D, f, lights: works.lights, drain: works.drain, pits: works.pits, grid, gridShown: !(d.draw && d.draw.egrid === false), rockW: rw >= 1.0 ? rw : 0, cctv: works.cctv };
   if (poly) Object.assign(S.site, { poly: true, rock, gate: { a: g0, b: g1, side: null, edge: ge } });
 }
 // The least distance from the fence to the land round it: at the fence's corners and the land's

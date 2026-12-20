@@ -758,6 +758,8 @@ function setTab(k) {
   if (k === 'sched' && schedDirty) renderSched();
 }
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
+// The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
+app.showProps = () => setTab('props');
 
 // Docks: fold, and drag by the title bar (double-click puts it back)
 function fold(dock, btn, on) {
