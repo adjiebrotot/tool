@@ -216,8 +216,8 @@
     <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg> Quick Start</span><span class="tip-icon" data-tip="Fills in a worked portfolio comparison, fetches its prices from Yahoo Finance, and runs the simulation for you.">?</span>
     <div class="quick-start-btns">
       <button class="quick-start-btn" data-preset="alloc" data-tip="Compares portfolio weights: 80% equity with 20% cash (DHHF.AX and AAA.AX) against 60% equity with 40% cash, both topped up $1,000 a month.">80/20 vs 60/40</button>
-      <button class="quick-start-btn" data-preset="rebal-freq" data-tip="Compares how often you rebalance: the same 50/50 SPY and GOVT portfolio, rebalanced monthly against quarterly.">Rebal Monthly vs Quarterly</button>
-      <button class="quick-start-btn" data-preset="rebal-vs-alloc" data-tip="Rebalancing methods: SPY and GOVT held at a constant 50/50 against splitting every $1,000 top-up 50/50 and never rebalancing.">Rebal vs Constant Alloc</button>
+      <button class="quick-start-btn" data-preset="rebal-freq" data-tip="Compares how often you rebalance: the same 50/50 SPY and GOVT portfolio, rebalanced monthly against quarterly.">Rebalance Monthly vs Quarterly</button>
+      <button class="quick-start-btn" data-preset="rebal-vs-alloc" data-tip="Rebalancing methods: SPY and GOVT held at a constant 50/50 against splitting every $1,000 top-up 50/50 and never rebalancing.">Rebalance vs Constant Allocation</button>
     </div>
   </div>
   <div class="ctrl-scroll">
@@ -349,13 +349,13 @@
       <div class="field-label">Amount per top-up <button type="button" class="opt-btn" data-opt="topup.amount" title="Add Amount per top-up to optimisation" aria-label="Add Amount per top-up to optimisation"></button></div>
       <div class="affix-wrap">
         <span class="prefix" id="topupAmountPrefix">$</span>
-        <input class="affix-input money-input" id="topupAmount" type="text" inputmode="numeric" data-min="0" data-max="100000000000" value="5,000" />
+        <input class="affix-input money-input" id="topupAmount" type="text" inputmode="decimal" data-min="0" data-max="100000000000" value="5,000" />
       </div>
     </div>
     <div class="field-row">
       <div class="field-label">Yearly increase <span class="tip-icon" data-tip="Grows the top-up once a year and compounds: 10 makes year 2 +10% and year 3 +21%. Only the amount changes, never the schedule.">?</span> <button type="button" class="opt-btn" data-opt="topup.yearlyIncrease" title="Add Yearly increase to optimisation" aria-label="Add Yearly increase to optimisation"></button></div>
       <div class="affix-wrap">
-        <input class="affix-input money-input has-suffix" id="topupYearlyInc" type="text" inputmode="numeric" data-min="0" data-max="100" value="0" />
+        <input class="affix-input money-input has-suffix" id="topupYearlyInc" type="text" inputmode="decimal" data-min="0" data-max="100" value="0" />
         <span class="suffix">%/yr</span>
       </div>
     </div>
@@ -391,7 +391,7 @@
     <div class="field-row" id="rfRateRow">
       <div class="field-label">Risk-free rate <span class="tip-icon" data-tip="The annual yield idle cash earns: 0% for nothing, 1 to 3% for a savings account, more for a money market fund.">?</span> <button type="button" class="opt-btn" data-opt="rf.rate" title="Add Risk-free rate to optimisation" aria-label="Add Risk-free rate to optimisation"></button></div>
       <div class="affix-wrap">
-        <input class="affix-input money-input has-suffix" id="rfRate" type="text" inputmode="numeric" data-min="0" data-max="30" value="0" />
+        <input class="affix-input money-input has-suffix" id="rfRate" type="text" inputmode="decimal" data-min="0" data-max="30" value="0" />
         <span class="suffix">%/yr</span>
       </div>
     </div>
@@ -507,14 +507,14 @@
     <div class="field-row">
       <div class="field-label">Buying fee <button type="button" class="opt-btn" data-opt="rebal.buyFee" title="Add Buying fee to optimisation" aria-label="Add Buying fee to optimisation"></button></div>
       <div class="affix-wrap">
-        <input class="affix-input money-input has-suffix" id="buyFee" type="text" inputmode="numeric" data-min="0" data-max="10" value="0.1" />
+        <input class="affix-input money-input has-suffix" id="buyFee" type="text" inputmode="decimal" data-min="0" data-max="10" value="0.1" />
         <span class="suffix">%</span>
       </div>
     </div>
     <div class="field-row">
       <div class="field-label">Selling fee <span class="tip-icon" data-tip="Charged on every sale: rebalancing trims, and reserve-asset sales that fund a trigger. Purchases pay the buying fee above instead.">?</span> <button type="button" class="opt-btn" data-opt="rebal.sellFee" title="Add Selling fee to optimisation" aria-label="Add Selling fee to optimisation"></button></div>
       <div class="affix-wrap">
-        <input class="affix-input money-input has-suffix" id="sellFee" type="text" inputmode="numeric" data-min="0" data-max="10" value="0.1" />
+        <input class="affix-input money-input has-suffix" id="sellFee" type="text" inputmode="decimal" data-min="0" data-max="10" value="0.1" />
         <span class="suffix">%</span>
       </div>
     </div>
@@ -554,7 +554,6 @@
     <button class="btn-secondary" id="optCancelBtn" type="button" style="flex:1;display:none" title="Stop optimising and go back to comparing portfolios">Cancel</button>
     <button class="btn-primary" id="loadTickersBtn" style="flex:2;display:none">⤓ Load tickers</button>
     <button class="btn-primary" id="addSimBtn" style="flex:2;display:none">+ Add Simulated Asset</button>
-    <button class="btn-secondary" id="editTickersBtn" data-icon="edit" style="flex:1;display:none">Edit list</button>
   </div>
 </aside>
 

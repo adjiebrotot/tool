@@ -59,7 +59,7 @@ window.__TOUR = {
     {
       target: '#simBtn',
       onEnter: function () {
-        // Simulate/Reset are hidden while the Data panel is showing, so the
+        // Simulate is hidden while the Data panel is showing, so the
         // step used to spotlight an element with no box at all. Open the
         // Scenarios panel the step is talking about before highlighting it.
         var tab = document.querySelector('.ctrl-tab[data-tab="securities"]');

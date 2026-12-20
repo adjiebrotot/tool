@@ -173,12 +173,7 @@ function simulateSecurity(sec){
    — instrumented to also return total fees paid for integrity checks.
    ════════════════════════════════════════════════════════════════════ */
 function parseDateP(s){ const [y,m,d]=s.split('-'); return new Date(+y,+m-1,+d); }
-function weekKey(d){
-  const dt=parseDateP(d), y=dt.getFullYear();
-  const doy=Math.floor((dt-new Date(y,0,1))/86400000);
-  const wk=Math.floor((doy+new Date(y,0,1).getDay())/7);
-  return y+'-'+String(wk).padStart(2,'0');
-}
+function weekKey(d){ return SharedTA.periodKey(d,'weekly'); }
 function closestByDom(idxs, dates, targetDom){
   let best=idxs[0];
   for(const i of idxs){ const day=parseInt(dates[i].slice(8,10),10);

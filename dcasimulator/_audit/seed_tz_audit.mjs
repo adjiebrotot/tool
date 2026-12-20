@@ -38,7 +38,7 @@ function extract(src, names){
   return out;
 }
 function buildEngine(src){
-  const fns = extract(src, ['sanitizeSeed','createSeededRng','deriveSeed','generateGBMPrices','parseDate','addDays','isoDate']);
+  const fns = extract(src, ['sanitizeSeed','createSeededRng','deriveSeed','generateGBMPrices','parseDate','isoDate']);
   const body = Object.values(fns).join('\n') +
     '\nreturn {sanitizeSeed, createSeededRng, deriveSeed, generateGBMPrices};';
   // DEFAULT_RANDOM_SEED referenced by sanitizeSeed
@@ -86,7 +86,9 @@ const portSeedKey   = (portSrc.match(/deriveSeed\(currentRandomSeed,\s*`([^`]*)`
 // ── S3: cross-tool — both tools must seed the same identity fields so the same
 //        named custom asset renders the same price path in both. ──
 {
-  const norm = k => k.replace(/\$\{(?:sec|a)\.(\w+)\}/g,'$1'); // strip sec./a. prefixes
+  // strip sec./a. prefixes; the single-asset `simName||name` is the pool asset's
+  // name, which is what a portfolio asset's `name` holds, so both read as name
+  const norm = k => k.replace(/\$\{sec\.simName\|\|sec\.name\}/g,'name').replace(/\$\{(?:sec|a)\.(\w+)\}/g,'$1');
   check('S3 cross-tool: single-asset and portfolio seed on the same identity fields',
     norm(singleSeedKey)===norm(portSeedKey) && norm(singleSeedKey)==='name|returnPct|stdPct',
     `single=\`${singleSeedKey}\`  portfolio=\`${portSeedKey}\``);
