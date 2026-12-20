@@ -156,7 +156,7 @@ body:not(.light) .wc-travel .txt-input{color-scheme:dark;}
   .wc-now{padding:8px 12px 10px;}
   .wc-now-text{font-size:1rem;}
   .wc-now-zone{font-size:.85rem;}
-  .wc-nav{flex-direction:column;gap:6px;}
+  .wc-nav{gap:6px;}
   .wc-nav .btn-theme{padding:7px 10px;justify-content:center;}
   .wc-zoom{top:auto;transform:none;bottom:var(--wc-panel-bottom,150px);right:8px;}
   .wc-travel{left:8px;width:calc(100% - 16px);}

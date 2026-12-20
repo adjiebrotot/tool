@@ -125,14 +125,12 @@ function renderVPC(container){
 
     const body=document.createElement('div');
     body.className='cell-body'; body.dataset.sectionId=s.id;
-    const hint=document.createElement('div');
-    hint.className='add-hint'; hint.textContent='+ dbl-click to add';
-    body.appendChild(hint);
+    body.appendChild(makeAddHint(s,body));
 
     (S.sections[s.id]||[]).forEach(item=>body.appendChild(makeItemEl(s.id,item)));
 
     body.addEventListener('dblclick',e=>{
-      if(e.target.closest('.text-item')) return;
+      if(e.target.closest('.text-item, .add-hint')) return;
       const r=body.getBoundingClientRect();
       addItem(s.id,Math.max(4,e.clientX-r.left-55),Math.max(4,e.clientY-r.top-14),body);
     });
@@ -193,7 +191,7 @@ function applyVPCColWidths(vpc){
 
 function setupVPCColResizer(vpc, rz){
   let startX, startFrac;
-  rz.addEventListener('mousedown',e=>{
+  rz.addEventListener('pointerdown',e=>{
     startX=e.clientX; startFrac=S.cellSizes.vpcColFrac;
     rz.classList.add('dragging');
     document.body.style.userSelect='none'; document.body.style.cursor='col-resize';
@@ -208,11 +206,11 @@ function setupVPCColResizer(vpc, rz){
     const onUp=()=>{
       rz.classList.remove('dragging');
       document.body.style.userSelect=''; document.body.style.cursor='';
-      document.removeEventListener('mousemove',onMove);
-      document.removeEventListener('mouseup',onUp);
+      document.removeEventListener('pointermove',onMove);
+      document.removeEventListener('pointerup',onUp); document.removeEventListener('pointercancel',onUp);
     };
-    document.addEventListener('mousemove',onMove);
-    document.addEventListener('mouseup',onUp);
+    document.addEventListener('pointermove',onMove);
+    document.addEventListener('pointerup',onUp); document.addEventListener('pointercancel',onUp);
     e.preventDefault(); e.stopPropagation();
   });
 }
@@ -252,7 +250,7 @@ function setupVPCRowResizers(left){
   left.querySelectorAll('.vpc-row-resizer').forEach(rz=>{
     const rowIdx=parseInt(rz.dataset.row);
     let startY,f0,f1,f2;
-    rz.addEventListener('mousedown',e=>{
+    rz.addEventListener('pointerdown',e=>{
       startY=e.clientY; [f0,f1,f2]=[...S.cellSizes.vpc];
       rz.classList.add('dragging');
       document.body.style.userSelect='none'; document.body.style.cursor='row-resize';
@@ -268,11 +266,11 @@ function setupVPCRowResizers(left){
       const onUp=()=>{
         rz.classList.remove('dragging');
         document.body.style.userSelect=''; document.body.style.cursor='';
-        document.removeEventListener('mousemove',onMove);
-        document.removeEventListener('mouseup',onUp);
+        document.removeEventListener('pointermove',onMove);
+        document.removeEventListener('pointerup',onUp); document.removeEventListener('pointercancel',onUp);
       };
-      document.addEventListener('mousemove',onMove);
-      document.addEventListener('mouseup',onUp);
+      document.addEventListener('pointermove',onMove);
+      document.addEventListener('pointerup',onUp); document.addEventListener('pointercancel',onUp);
       e.preventDefault(); e.stopPropagation();
     });
   });
@@ -282,7 +280,7 @@ function setupBMCRowResizers(grid){
   grid.querySelectorAll('.bmc-row-resizer').forEach(rz=>{
     const rowIdx=parseInt(rz.dataset.row);
     let startY,f0,f1,f2;
-    rz.addEventListener('mousedown',e=>{
+    rz.addEventListener('pointerdown',e=>{
       startY=e.clientY; [f0,f1,f2]=[...S.cellSizes.bmc];
       rz.classList.add('dragging');
       document.body.style.userSelect='none'; document.body.style.cursor='row-resize';
@@ -298,11 +296,11 @@ function setupBMCRowResizers(grid){
       const onUp=()=>{
         rz.classList.remove('dragging');
         document.body.style.userSelect=''; document.body.style.cursor='';
-        document.removeEventListener('mousemove',onMove);
-        document.removeEventListener('mouseup',onUp);
+        document.removeEventListener('pointermove',onMove);
+        document.removeEventListener('pointerup',onUp); document.removeEventListener('pointercancel',onUp);
       };
-      document.addEventListener('mousemove',onMove);
-      document.addEventListener('mouseup',onUp);
+      document.addEventListener('pointermove',onMove);
+      document.addEventListener('pointerup',onUp); document.addEventListener('pointercancel',onUp);
       e.preventDefault(); e.stopPropagation();
     });
   });
@@ -333,7 +331,7 @@ function setupBMCColResizers(grid){
   grid.querySelectorAll('.bmc-col-resizer').forEach(rz=>{
     const colIdx=parseInt(rz.dataset.col);
     let startX, startFracs;
-    rz.addEventListener('mousedown',e=>{
+    rz.addEventListener('pointerdown',e=>{
       startX=e.clientX; startFracs=[...S.cellSizes.bmcColFracs];
       rz.classList.add('dragging');
       document.body.style.userSelect='none'; document.body.style.cursor='col-resize';
@@ -352,11 +350,11 @@ function setupBMCColResizers(grid){
       const onUp=()=>{
         rz.classList.remove('dragging');
         document.body.style.userSelect=''; document.body.style.cursor='';
-        document.removeEventListener('mousemove',onMove);
-        document.removeEventListener('mouseup',onUp);
+        document.removeEventListener('pointermove',onMove);
+        document.removeEventListener('pointerup',onUp); document.removeEventListener('pointercancel',onUp);
       };
-      document.addEventListener('mousemove',onMove);
-      document.addEventListener('mouseup',onUp);
+      document.addEventListener('pointermove',onMove);
+      document.addEventListener('pointerup',onUp); document.addEventListener('pointercancel',onUp);
       e.preventDefault(); e.stopPropagation();
     });
   });
@@ -376,25 +374,37 @@ function makeCell(sec){
   body.className='cell-body';
   body.dataset.sectionId=sec.id;
 
-  const hint = document.createElement('div');
-  hint.className='add-hint';
-  hint.textContent='+ dbl-click to add';
-
   cell.appendChild(hd);
   cell.appendChild(body);
-  cell.appendChild(hint);
+  cell.appendChild(makeAddHint(sec,body));
 
   // Populate saved items
   (S.sections[sec.id]||[]).forEach(item=>body.appendChild(makeItemEl(sec.id,item)));
 
   // Add item on dblclick
   body.addEventListener('dblclick', e=>{
-    if(e.target.closest('.text-item')) return;
+    if(e.target.closest('.text-item, .add-hint')) return;
     const r=body.getBoundingClientRect();
     addItem(sec.id, Math.max(4,e.clientX-r.left-55), Math.max(4,e.clientY-r.top-14), body);
   });
   body.addEventListener('click', e=>{ if(!e.target.closest('.text-item')) deselectAll(); });
   return cell;
+}
+
+/* The visible way to add a note, beside the double-click: a tap on a phone
+   (where a double tap zooms) or a click for a first-time reader. The new note
+   goes under the lowest one already in the cell. */
+function makeAddHint(sec, body){
+  const b=document.createElement('button');
+  b.type='button'; b.className='add-hint'; b.textContent='+ Add note';
+  b.title=`Add a note to ${sec.label} (or double-click the cell)`;
+  b.addEventListener('click',e=>{
+    e.stopPropagation();
+    let y=8;
+    body.querySelectorAll('.text-item').forEach(el=>{ y=Math.max(y,el.offsetTop+el.offsetHeight+8); });
+    addItem(sec.id, sec.side==='right'?16:8, y, body);
+  });
+  return b;
 }
 
 /* ══ ITEM ELEMENT ════════════════════════════════════ */
@@ -549,14 +559,14 @@ document.getElementById('floatDelBtn').addEventListener('click',()=>{
 /* ══ DRAG ════════════════════════════════════════════ */
 let drag=null;
 function setupDrag(handle, el, sectionId, item){
-  handle.addEventListener('mousedown', e=>{
+  handle.addEventListener('pointerdown', e=>{
     e.preventDefault(); e.stopPropagation();
     selectItem(sectionId,item.id);
     drag={el,item,sx:e.clientX,sy:e.clientY,ox:item.x,oy:item.y};
     el.classList.add('dragging');
   });
 }
-document.addEventListener('mousemove', e=>{
+document.addEventListener('pointermove', e=>{
   if(!drag) return;
   const nx=Math.max(0,drag.ox+(e.clientX-drag.sx));
   const ny=Math.max(0,drag.oy+(e.clientY-drag.sy));
@@ -565,9 +575,11 @@ document.addEventListener('mousemove', e=>{
   if(S.selectedItem?.itemId===drag.item.id) showFloatingBar(drag.el);
   markDirty();
 });
-document.addEventListener('mouseup',()=>{
+function endDrag(){
   if(drag){ drag.el.classList.remove('dragging'); drag=null; }
-});
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
 
 /* ══ CANVAS NAME ═════════════════════════════════════ */
 document.getElementById('canvasNameInput').addEventListener('input',e=>{
@@ -720,6 +732,34 @@ document.getElementById('jsonFileInput').addEventListener('change',e=>{
   r.readAsText(f); e.target.value='';
 });
 
+/* A note keeps its rich text (bold, lists, fonts), but a file can come from
+   anyone, so only formatting tags and their look survive the load: no script,
+   no event handler, no link or image. Parsed in an inert template, so nothing
+   in it runs while it is cleaned. */
+const NOTE_TAGS=new Set(['B','STRONG','I','EM','U','S','STRIKE','BR','DIV','P','SPAN','FONT','OL','UL','LI']);
+const NOTE_ATTRS=new Set(['style','face','size','color']);
+const NOTE_DROP=new Set(['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','TEMPLATE','NOSCRIPT','SVG','MATH','LINK','META']);
+function cleanNoteHtml(html){
+  const t=document.createElement('template');
+  t.innerHTML=String(html??'');
+  const walk=node=>{
+    [...node.childNodes].forEach(ch=>{
+      if(ch.nodeType===Node.TEXT_NODE) return;
+      if(ch.nodeType!==Node.ELEMENT_NODE){ ch.remove(); return; }
+      const tag=ch.tagName.toUpperCase();
+      if(NOTE_DROP.has(tag)){ ch.remove(); return; }
+      walk(ch);
+      if(!NOTE_TAGS.has(tag)){ ch.replaceWith(...ch.childNodes); return; }
+      [...ch.attributes].forEach(a=>{
+        const v=a.value.toLowerCase();
+        if(!NOTE_ATTRS.has(a.name.toLowerCase())||v.includes('url(')||v.includes('expression(')) ch.removeAttribute(a.name);
+      });
+    });
+  };
+  walk(t.content);
+  return t.innerHTML;
+}
+
 // `ask` says whether to confirm before replacing what is on the canvas; by
 // default only unsaved work is protected.
 function doLoad(data, ask=S.isDirty&&hasContent(), toast='Canvas loaded ✓', after=null){
@@ -746,7 +786,7 @@ function doLoad(data, ask=S.isDirty&&hasContent(), toast='Canvas loaded ✓', af
       if(!Array.isArray(raw)) return;
       S.sections[sec.id]=raw.map(r=>({
         id:'i'+(S.nextId++),
-        value: r.value||'',
+        value: cleanNoteHtml(r.value),
         fontSize: r['font-size']||13,
         fontFamily: r['font-family']||'',
         x: r.location?.x??10,
@@ -810,23 +850,25 @@ function unstackSample(){
   requestAnimationFrame(()=>requestAnimationFrame(unstackNow));
 }
 function unstackNow(){
+  let moved=false;
   Object.entries(S.sections).forEach(([id,items])=>{
     const bottom={}; // column x -> bottom edge of the last note placed there
     [...items].sort((a,b)=>a.y-b.y).forEach(item=>{
       const el=document.querySelector(`.text-item[data-item-id="${item.id}"]`);
       if(!el) return;
       if(bottom[item.x]!=null && item.y<bottom[item.x]+8){
-        item.y=bottom[item.x]+8; el.style.top=item.y+'px';
+        item.y=bottom[item.x]+8; el.style.top=item.y+'px'; moved=true;
       }
       bottom[item.x]=item.y+el.offsetHeight;
     });
   });
+  return moved;
 }
 
 /* ══ THEME TOGGLE ════════════════════════════════════ */
-document.getElementById('themeBtn').addEventListener('click',()=>{
+document.getElementById('themeToggle').addEventListener('click',()=>{
   const isLight=document.body.classList.toggle('light');
-  document.getElementById('themeBtn').textContent=isLight?'🌙 Dark':'☀️ Light';
+  document.getElementById('themeToggle').textContent=isLight?'🌙 Dark':'☀️ Light';
 });
 
 /* ══ KEYBOARD ════════════════════════════════════════ */
@@ -841,7 +883,14 @@ document.addEventListener('click',e=>{
 });
 
 /* ══ RESIZE ══════════════════════════════════════════ */
+// The sizes are set in the next frame, not inside the observer: setting them
+// there can resize the wrapper again and log a ResizeObserver loop error.
+let roFrame=0;
 const ro=new ResizeObserver(()=>{
+  cancelAnimationFrame(roFrame);
+  roFrame=requestAnimationFrame(resizeCanvas);
+});
+function resizeCanvas(){
   if(S.canvasType==='vpc'){
     const vpc=document.getElementById('theCanvas');
     if(vpc) applyVPCColWidths(vpc);
@@ -853,7 +902,10 @@ const ro=new ResizeObserver(()=>{
     applyBMCColWidths(grid);
     applyBMCRowHeights(grid);
   }
-});
+  // A narrower canvas wraps notes onto more lines: push any note that now
+  // overlaps the one above it in its column back clear of it.
+  if(unstackNow() && persist) persist.schedule();
+}
 ro.observe(document.getElementById('canvasWrapper'));
 
 /* ══ TOAST ═══════════════════════════════════════════ */
@@ -869,7 +921,12 @@ function showToast(msg,type='success'){
 function triggerScrollHint(){
   if(window.innerWidth>=920) return;
   const h=document.getElementById('scrollHint');
-  const c=h.cloneNode(true); c.id='scrollHint'; h.replaceWith(c);
+  const c=h.cloneNode(true); c.id='scrollHint';
+  // Float it over the canvas, clear of the footer when the footer is in view.
+  const f=document.querySelector('footer');
+  const top=f?Math.min(f.getBoundingClientRect().top,window.innerHeight):window.innerHeight;
+  c.style.bottom=Math.max(16,window.innerHeight-top+12)+'px';
+  h.replaceWith(c);
 }
 
 /* ══ INIT ════════════════════════════════════════════ */

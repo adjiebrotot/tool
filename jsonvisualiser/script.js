@@ -8,8 +8,6 @@ const WM_PATH_W = 244.39;
 const EXPORT_WATERMARK_TEXT = 'Made using tool.adjiebrotots.com/jsonvisualiser';
 const wmLogoImg = new Image();
 wmLogoImg.src = WM_LOGO_SRC;
-const _wmMeasureCtx = document.createElement('canvas').getContext('2d');
-function measureWmText(text, font){ _wmMeasureCtx.font = font; return _wmMeasureCtx.measureText(text).width; }
 // ─── STATE ───────────────────────────────────────────────────────────────────
 let parsedData = null;
 let currentFileName = '';
@@ -197,13 +195,14 @@ function hideStatus(){
 // ─── THEME TOGGLE ────────────────────────────────────────────────────────────
 const themeBtn = $('themeToggle');
 themeBtn.addEventListener('click', () => {
-  const isDark = document.body.classList.toggle('dark');
+  const isDark = !document.body.classList.toggle('light');
   themeBtn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
   localStorage.setItem('jv-theme', isDark ? 'dark' : 'light');
 });
 (function initTheme(){
-  const saved = localStorage.getItem('jv-theme');
-  if(saved === 'dark'){ document.body.classList.add('dark'); themeBtn.textContent = '☀️ Light'; }
+  // theme.js has already put the reader's day or night on the page.
+  if(localStorage.getItem('jv-theme') === 'dark') document.body.classList.remove('light');
+  if(!document.body.classList.contains('light')) themeBtn.textContent = '☀️ Light';
 })();
 
 // ─── DROP ZONE & FILE INPUT ──────────────────────────────────────────────────
@@ -233,8 +232,7 @@ fileInput.addEventListener('change', () => {
 });
 
 function loadFile(file){
-  currentFileName = file.name;
-  currentFileSize = file.size;
+  // The name and size become the document's only once it parses (handleRawJSON).
   showLoading('Reading file...');
   const reader = new FileReader();
   reader.onload = (e) => handleRawJSON(e.target.result, file.name, file.size, 'file');
@@ -254,7 +252,7 @@ $('fetchBtn').addEventListener('click', () => {
     })
     .then(text => {
       const name = url.split('/').pop().split('?')[0] || 'fetched.json';
-      handleRawJSON(text, name, text.length, 'url');
+      handleRawJSON(text, name, byteSize(text), 'url');
     })
     .catch(err => showError('Fetch failed: ' + err.message + '. Check CORS headers on the target server.'));
 });
@@ -266,7 +264,7 @@ $('loadTextBtn').addEventListener('click', () => {
   const text = $('jsonTextInput').value.trim();
   if(!text){ showStatus('statusError','Please paste JSON text.'); return; }
   showLoading('Parsing pasted JSON...');
-  handleRawJSON(text, 'pasted-json.json', text.length, 'paste');
+  handleRawJSON(text, 'pasted-json.json', byteSize(text), 'paste');
 });
 
 $('jsonTextInput').addEventListener('keydown', (e) => {
@@ -305,7 +303,7 @@ $('sampleBtn').addEventListener('click', () => {
   const text = JSON.stringify(SAMPLE_JSON, null, 2);
   $('jsonTextInput').value = text;
   showLoading('Parsing sample JSON...');
-  handleRawJSON(text, 'sample-store.json', text.length, 'paste');
+  handleRawJSON(text, 'sample-store.json', byteSize(text), 'paste');
 });
 
 // ─── LOADING / ERROR STATES ──────────────────────────────────────────────────
@@ -317,10 +315,21 @@ function showLoading(msg='Parsing JSON...'){
   $('treeViewport').style.display = 'none';
 }
 
+// A load that fails leaves the document already open in view, as it was.
 function showError(msg){
   $('loadingOverlay').classList.remove('visible');
-  $('emptyState').style.display = 'flex';
+  if(parsedData !== null){
+    $('treeHeader').style.display = 'flex';
+    $('treeViewport').style.display = viewMode === 'text' ? 'none' : 'block';
+  } else {
+    $('emptyState').style.display = 'flex';
+  }
   showStatus('statusError', msg);
+}
+
+// Size of a JSON text as a UTF-8 file, in bytes (not characters).
+function byteSize(text){
+  return new Blob([text]).size;
 }
 
 // ─── MAIN ENTRY ──────────────────────────────────────────────────────────────
@@ -335,7 +344,7 @@ function handleRawJSON(text, name, size, loadMethod){
       sourceText = text.length <= SOURCE_TEXT_KEEP_LIMIT ? text : null;
       jsonIndent = detectIndent(text);
       isEdited = false;
-      renderTree(data, name, size, text.length, loadMethod);
+      renderTree(data, name, size, size, loadMethod);
     } catch(err) {
       showError('Invalid JSON: ' + err.message);
     }
@@ -478,7 +487,7 @@ function renderNode(desc, parentEl){
     if(isKeyEditable(desc)){
       keySpan.classList.add('is-editable');
       const leaf = isPrimitive(desc.type);
-      keySpan.title = leaf ? 'Click to rename' : 'Double-click to rename';
+      keySpan.title = leaf ? 'Click to rename' : 'Double-click to rename (a single click opens or closes it)';
       keySpan.addEventListener(leaf ? 'click' : 'dblclick', (e) => {
         e.stopPropagation();
         openInlineEditor(desc, 'key', keySpan);
@@ -682,23 +691,23 @@ function getPageButtonConfigs(remaining){
   if(remaining > 100) return [
     { label: 'Next 10', count: 10 },
     { label: 'Next 50', count: 50 },
-    { label: `All (${remaining})`, count: -1 },
+    { label: `Show all ${remaining} more`, count: -1 },
   ];
   if(remaining > 20) return [
     { label: 'Next 10', count: 10 },
     { label: 'Next 20', count: 20 },
-    { label: `All (${remaining})`, count: -1 },
+    { label: `Show all ${remaining} more`, count: -1 },
   ];
   if(remaining > 10) return [
     { label: 'Next 5', count: 5 },
     { label: 'Next 10', count: 10 },
-    { label: `All (${remaining})`, count: -1 },
+    { label: `Show all ${remaining} more`, count: -1 },
   ];
   if(remaining > 5) return [
     { label: 'Next 5', count: 5 },
-    { label: `All (${remaining})`, count: -1 },
+    { label: `Show all ${remaining} more`, count: -1 },
   ];
-  return [{ label: `All (${remaining})`, count: -1 }];
+  return [{ label: `Show all ${remaining} more`, count: -1 }];
 }
 
 function makePageBtn(label, handler){
@@ -1129,7 +1138,7 @@ $('downloadSvgBtn').addEventListener('click', () => {
 
   setTimeout(() => {
     try {
-      const isDark = document.body.classList.contains('dark');
+      const isDark = !document.body.classList.contains('light');
       const fg          = isDark ? '#EAF1FF'  : '#14203A';
       const panelBg     = isDark ? '#1C2942'  : '#FFFFFF';
       const borderColor = isDark ? '#2C3A52'  : '#DCE3F0';
@@ -1534,7 +1543,7 @@ function leaveTextMode(){
   sourceText = text.length <= SOURCE_TEXT_KEEP_LIMIT ? text : null;
   jsonIndent = detectIndent(text);
   isEdited = true;
-  currentByteLen = text.length;
+  currentByteLen = byteSize(text);
   showViewMode('tree');
   refreshDocInfo();
   buildTree(data);

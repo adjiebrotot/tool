@@ -78,12 +78,18 @@
   /* ────────────────────────────────────────────────────────────────
      THEME
      ──────────────────────────────────────────────────────────────── */
+  // The reader's day or night is theme.js's to keep, as on every tool; this
+  // only flips the page (and the PDF's always-light pass) and matches the
+  // code colours to it.
   function applyTheme(light) {
     document.body.classList.toggle('light', light);
+    syncThemeParts();
+  }
+  function syncThemeParts() {
+    const light = document.body.classList.contains('light');
     if (themeToggle) themeToggle.textContent = light ? '🌙 Dark' : '☀️ Light';
     if (hljsLight) hljsLight.disabled = !light;
     if (hljsDark)  hljsDark.disabled  = light;
-    try { localStorage.setItem('md2pdf-theme', light ? 'light' : 'dark'); } catch (e) {}
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -156,20 +162,66 @@
     });
   }
 
-  function renderMath(root) {
-    if (typeof renderMathInElement === 'undefined') return;
-    try {
-      renderMathInElement(root, {
-        delimiters: [
-          { left: '$$', right: '$$', display: true },
-          { left: '\\[', right: '\\]', display: true },
-          { left: '\\(', right: '\\)', display: false },
-          { left: '$', right: '$', display: false }
-        ],
-        throwOnError: false,
-        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  /* Maths is lifted out of the Markdown before marked reads it, so marked
+     cannot eat its backslashes (\, \{ \\) or turn its _ and * into emphasis.
+     Code is left alone. A single $ opens maths only when a character follows it
+     and closes only after a character, with no digit straight after (the pandoc
+     rule), so prose such as "costs $5 and $10" stays prose. */
+  const MATH_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`+[^`]*?`+)|(?<!\\)\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(?=[^\s$])((?:\\.|[^$\\\n])*?[^\s\\])\$(?!\d)/g;
+  function protectMath(src) {
+    const items = [];
+    const text = src.replace(MATH_RE, (m, code, dd, br, pa, single) => {
+      if (code) return m;
+      const tex = dd != null ? dd : br != null ? br : pa != null ? pa : single;
+      items.push({ src: m, tex, display: dd != null || br != null });
+      return 'MDMATHX' + (items.length - 1) + 'X';
+    });
+    return { text, items };
+  }
+  // Put each lifted formula back as its source, in a span renderMath draws.
+  function restoreMath(root, items) {
+    if (!items.length) return;
+    // A formula-like run inside a link or image address goes back as plain text.
+    root.querySelectorAll('[href*="MDMATHX"],[src*="MDMATHX"],[title*="MDMATHX"],[alt*="MDMATHX"]').forEach(el => {
+      ['href', 'src', 'title', 'alt'].forEach(a => {
+        const v = el.getAttribute(a);
+        if (v && v.includes('MDMATHX')) el.setAttribute(a, v.replace(/MDMATHX(\d+)X/g, (m, n) => items[+n] ? items[+n].src : m));
       });
-    } catch (e) {}
+    });
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    while (walker.nextNode()) if (/MDMATHX\d+X/.test(walker.currentNode.nodeValue)) hits.push(walker.currentNode);
+    hits.forEach(node => {
+      const frag = document.createDocumentFragment();
+      node.nodeValue.split(/(MDMATHX\d+X)/).forEach(part => {
+        const m = /^MDMATHX(\d+)X$/.exec(part);
+        const it = m && items[+m[1]];
+        if (!it) { if (part) frag.appendChild(document.createTextNode(part)); return; }
+        const span = document.createElement('span');
+        span.className = 'md-math';
+        span.dataset.display = it.display ? '1' : '';
+        span.textContent = it.src;
+        span._tex = it.tex;
+        frag.appendChild(span);
+      });
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  function renderMath(root) {
+    const spans = root.querySelectorAll('.md-math');
+    if (!spans.length) return;
+    if (typeof katex === 'undefined') {
+      // The library did not load: say so above the document, not in the PDF.
+      const note = document.createElement('p');
+      note.className = 'md-render-note';
+      note.textContent = 'The maths shows as written: the KaTeX library that draws it did not load. Check your connection and reload the page.';
+      root.insertBefore(note, root.firstChild);
+      return;
+    }
+    spans.forEach(span => {
+      if (span._tex == null) return;
+      try { katex.render(span._tex, span, { displayMode: !!span.dataset.display, throwOnError: false }); } catch (e) {}
+    });
   }
 
   function runMermaid(root) {
@@ -492,13 +544,24 @@
     return escHtml(value).replace(/\n/g, '<br>');
   }
 
+  // An emptied document says so, rather than leaving the last one on screen.
+  function showEmptyNote(msg) {
+    mdBody.innerHTML = '';
+    const p = document.createElement('p');
+    p.className = 'md-empty-note';
+    p.textContent = msg || 'This document is empty. Press Edit to write some Markdown, or open a file.';
+    mdBody.appendChild(p);
+    clearStickyHeader();
+  }
+
   function render() {
-    if (!state.text) return;
-    let html;
+    if (!state.text) { showEmptyNote(); return; }
+    let html, math = { items: [] };
     try {
       const fm = splitFrontMatter(state.text);
+      math = protectMath(fm ? fm.body : state.text);
       html = (fm ? frontMatterTable(fm.data, true) : '') +
-        marked.parse(fm ? fm.body : state.text, { gfm: true, breaks: false, headerIds: false, mangle: false });
+        marked.parse(math.text, { gfm: true, breaks: false, headerIds: false, mangle: false });
     } catch (e) {
       html = '<p>Could not parse this Markdown.</p>';
     }
@@ -506,6 +569,7 @@
       html = DOMPurify.sanitize(html, { ADD_ATTR: ['start', 'align', 'colspan', 'rowspan', 'target'] });
     }
     mdBody.innerHTML = html;
+    restoreMath(mdBody, math.items);
 
     assignHeadingIds(mdBody);
     if (state.toc) insertTOC(mdBody);
@@ -797,7 +861,7 @@
     // The on-screen inline TOC is replaced by dedicated TOC page(s) (built
     // below), so keep it out of the flowing content here.
     const blocks = Array.from(sourceBody.children)
-      .filter(b => !(b.classList && b.classList.contains('md-toc')));
+      .filter(b => !(b.classList && (b.classList.contains('md-toc') || b.classList.contains('md-render-note'))));
     blocks.forEach(b => {
       // Unwrap the screen-only drag/scroll box so the PDF paginates the bare
       // table exactly as before (header repetition, shrink-to-fit, etc.).
@@ -996,7 +1060,7 @@
      one-time tip before opening the print dialog. */
   function requestPDF() {
     if (state.editing) setEditing(false);
-    if (!state.text) return;
+    if (!state.text) { showEmptyNote('Nothing to put in a PDF yet: this document is empty. Press Edit to write some Markdown, or open a file.'); return; }
     let skip = false;
     try { skip = localStorage.getItem('md2pdf-skiptip') === '1'; } catch (e) {}
     if (skip || !printTip) { runPrint(); return; }
@@ -1100,7 +1164,7 @@
   const SAMPLE = [
     '# Markdown → PDF — Feature Tour',
     '',
-    'This sample demonstrates every feature of the reader. Toggle **LaTeX**, **Code**, **Diagrams & Charts**, and the **Table of Contents** in the toolbar above, then press **Download PDF** to see the print-ready output.',
+    'This sample demonstrates every feature of the reader. Toggle **LaTeX**, **Code**, **Diagrams & Charts**, and the **Table of Contents** in the toolbar above, then press **⬇ PDF** to see the print-ready output.',
     '',
     '## Typography & Emphasis',
     '',
@@ -1214,10 +1278,10 @@
       mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
     }
 
-    // Theme — default LIGHT (per design brief); honour a saved preference.
-    let saved = 'light';
-    try { saved = localStorage.getItem('md2pdf-theme') || 'light'; } catch (e) {}
-    applyTheme(saved !== 'dark');
+    // Theme: theme.js has already put the reader's day or night on the page.
+    // A flip from anywhere (this toggle, a guide, an embed) re-colours the code.
+    syncThemeParts();
+    new MutationObserver(syncThemeParts).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     themeToggle.addEventListener('click', () => {
       applyTheme(!document.body.classList.contains('light'));
@@ -1308,7 +1372,12 @@
       const a = e.target.closest('a[href^="#"]');
       if (!a) return;
       const target = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
-      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (!target) return;
+      e.preventDefault();
+      // Land the heading below the sticky toolbar, however many rows it wraps to.
+      const tb = document.querySelector('.toolbar');
+      target.style.scrollMarginTop = ((tb ? tb.offsetHeight : 0) + 12) + 'px';
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 

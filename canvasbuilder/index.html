@@ -128,13 +128,13 @@
          placeholder="Canvas name…" value="Untitled Canvas" spellcheck="false" autocomplete="off">
   <div class="dirty-dot" id="dirtyDot" title="Unsaved changes"></div>
   <div class="divider"></div>
-  <button class="btn btn-primary" id="savePngBtn">⬇ PNG</button>
-  <button class="btn btn-primary" id="copyPngBtn" title="Copy PNG to clipboard">⧉</button>
+  <button class="btn" id="savePngBtn" title="Download this canvas as PNG">⬇ PNG</button>
+  <button class="btn btn-icon" id="copyPngBtn" title="Copy PNG to clipboard" aria-label="Copy PNG to clipboard">⧉</button>
   <button class="btn"             id="saveJsonBtn" data-icon="save" title="Save this canvas to a JSON file">Save</button>
   <button class="btn"             id="loadJsonBtn" data-icon="open" title="Open a saved canvas JSON file">Open</button>
   <button class="btn"             id="sampleBtn" title="Fill the canvas with a worked example">Sample</button>
   <div class="divider"></div>
-  <button class="btn" id="themeBtn">🌙 Dark</button>
+  <button class="btn-theme" id="themeToggle">🌙 Dark</button>
   <a href="https://tool.adjiebrotots.com/" class="btn btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
   <input type="file" id="jsonFileInput" accept=".json" style="display:none">
 </header>

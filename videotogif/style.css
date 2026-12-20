@@ -53,7 +53,6 @@
   .header-left { display: flex; align-items: center; gap: 14px; }
   .logo { margin: 0; line-height: inherit; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.04em; }
   .logo span { color: var(--accent); }
-  .tagline { font-size: 0.78rem; color: var(--muted); }
   .btn-theme {
     background: var(--input-bg);
     border: 1px solid var(--border);
@@ -424,8 +423,12 @@
   .page-footer-info a { color: var(--accent); text-decoration: none; }
 
   /* Responsive */
+  /* On a phone the page scrolls as one column, as in the Video Trimmer: the
+     video first, then every setting and the Convert button, none of it
+     hidden in a short inner scroll box. */
   @media (max-width: 900px) {
-    #workspace.active { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    .sidebar { max-height: 260px; }
-    .video-area { min-height: 200px; }
+    #workspace.active { display: flex; flex-direction: column; overflow: visible; height: auto; }
+    .main-content { order: 1; overflow: visible; }
+    .video-area { flex: none; height: 56vw; min-height: 200px; max-height: 60vh; }
+    .sidebar { order: 2; border-right: none; border-top: 1px solid var(--border); overflow: visible; }
   }

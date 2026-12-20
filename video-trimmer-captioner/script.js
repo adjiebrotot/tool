@@ -747,7 +747,7 @@
         '</span>' +
         '<span class="clip-times clip-speed">' +
           '<label>Speed <select class="sel-sm speed-sel" data-k="speed" aria-label="Clip ' + (r.i + 1) + ' speed">' + speedOptions(spd(c)) + '</select></label>' +
-          '<label>Length <input class="time-input" data-k="len" value="' + fmt(outLen(c), 2) + '" aria-label="Clip ' + (r.i + 1) + ' plays for" title="Type the length you want and the speed follows"></label>' +
+          '<label>Length <input class="time-input" data-k="len" value="' + fmt(outLen(c), 3) + '" aria-label="Clip ' + (r.i + 1) + ' plays for" title="Type the length you want and the speed follows"></label>' +
         '</span></div>';
     }).join('');
     const kept = L.total, full = S.sources.reduce((s, x) => s + x.duration, 0);

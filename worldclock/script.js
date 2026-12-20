@@ -738,7 +738,7 @@ function drawLabels() {
         ctx.strokeStyle = z === hover ? C.hoverLine : marked(z) ? C.youText : C.coast; ctx.stroke();
       }
       const area = z.lpArea * k * k, pin = isPinNow(z, k);
-      cands.push({ z, sx, sy, dot, pin, area, pri: marked(z) ? Infinity : pin ? area * 0.25 : area });
+      cands.push({ z, sx, sy, ox, dot, pin, area, pri: marked(z) ? Infinity : pin ? area * 0.25 : area });
     }
   }
   cands.sort((a, b) => b.pri - a.pri);
@@ -767,8 +767,19 @@ function drawLabels() {
       w += 6; h += 2;
       // A pinned label clears the island: its own dot, or half its height.
       const lift = cd.pin ? (cd.dot ? 7 : Math.max(7, (z.lpy - z.bbox[1]) * T.k + 4)) : 0;
-      const box = { x: cd.sx - w / 2, y: cd.pin ? cd.sy - lift - h : cd.sy - h / 2, w, h, key: head };
-      if (box.x < 2 || box.y < 2 || box.x + w > vw - 2 || box.y + h > vh - 2 || hits(box)) continue;
+      const fits = b => !(b.x < 2 || b.y < 2 || b.x + w > vw - 2 || b.y + h > vh - 2 || hits(b));
+      let box = { x: cd.sx - w / 2, y: cd.pin ? cd.sy - lift - h : cd.sy - h / 2, w, h, key: head };
+      // Crowded by its neighbours' labels (South Australia and the Northern
+      // Territory between Perth and Brisbane), a land label may slide off its
+      // centre, a little up, down or sideways, as long as it stays on its zone.
+      if (!fits(box) && !cd.pin && z.hasGeom) {
+        const path = zonePath(z, 2);
+        box = [[0, -0.6], [0, 0.6], [-0.5, 0], [0.5, 0], [-0.5, -0.6], [0.5, -0.6], [-0.5, 0.6], [0.5, 0.6]]
+          .map(([fx, fy]) => ({ x: cd.sx + fx * w - w / 2, y: cd.sy + fy * h - h / 2, w, h, key: head }))
+          .find(b => fits(b) && hitCtx.isPointInPath(path, (b.x + w / 2 - cd.ox) / k, (b.y + h / 2 - T.y) / k, 'evenodd'));
+      }
+      if (!box || !fits(box)) continue;
+      const tx = box.x + w / 2;
       if (tzv && placed.some(p => p.key === head && Math.hypot(p.x - box.x, p.y - box.y) < 260)) break;
       // One clock is enough for neighbouring zones of one country that read
       // the same time (Argentina's provinces, Indiana's counties).
@@ -785,8 +796,8 @@ function drawLabels() {
       let y = box.y + 1;
       for (const ln of lines) {
         ctx.font = ln.f;
-        if (!cd.pin) { ctx.lineWidth = 3.2; ctx.strokeStyle = halo; ctx.strokeText(ln.t, cd.sx, y + ln.h / 2); }
-        ctx.fillStyle = ln.c; ctx.fillText(ln.t, cd.sx, y + ln.h / 2);
+        if (!cd.pin) { ctx.lineWidth = 3.2; ctx.strokeStyle = halo; ctx.strokeText(ln.t, tx, y + ln.h / 2); }
+        ctx.fillStyle = ln.c; ctx.fillText(ln.t, tx, y + ln.h / 2);
         y += ln.h;
       }
       break;

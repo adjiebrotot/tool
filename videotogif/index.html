@@ -153,7 +153,7 @@
       </div>
       <div class="slider-block">
         <div class="slider-head">
-          <span class="slider-label">Frame Rate</span>
+          <span class="slider-label">Frame Rate <span class="tip-icon" data-tip="Frames each second of the GIF. More is smoother but makes a larger file and a slower conversion.">?</span></span>
           <span class="slider-value" id="fpsVal">12 fps</span>
         </div>
         <input type="range" id="fpsSlider" min="4" max="60" step="1" value="12">
@@ -181,7 +181,7 @@
     </div>
 
     <div class="sb-section">
-      <h3>Playback Speed <span class="tip-icon" data-tip="The preview and the exported GIF use the same speed, so what you see is what you get."></span></h3>
+      <h3>Playback Speed <span class="tip-icon" data-tip="The preview and the exported GIF use the same speed, so what you see is what you get.">?</span></h3>
       <div class="toggle-row" id="speedGroup">
         <button class="tbtn" data-speed="0.25">0.25×</button>
         <button class="tbtn" data-speed="0.5">0.5×</button>
@@ -208,11 +208,12 @@
     <div class="sb-section">
       <h3>Estimated Output</h3>
       <div class="metrics-grid">
-        <div class="metric"><div class="m-label">Frames</div><div class="m-val" id="metFrames">—</div></div>
-        <div class="metric"><div class="m-label">Duration</div><div class="m-val" id="metDuration">—</div></div>
-        <div class="metric"><div class="m-label">Dimensions</div><div class="m-val" id="metDims">—</div></div>
-        <div class="metric"><div class="m-label">Est. Size</div><div class="m-val" id="metSize">—</div></div>
+        <div class="metric"><div class="m-label">Frames</div><div class="m-val" id="metFrames">-</div></div>
+        <div class="metric"><div class="m-label">Duration</div><div class="m-val" id="metDuration">-</div></div>
+        <div class="metric"><div class="m-label">Dimensions</div><div class="m-val" id="metDims">-</div></div>
+        <div class="metric"><div class="m-label">Est. size</div><div class="m-val" id="metSize">-</div></div>
       </div>
+      <div class="warn-hint" id="memWarn">⚠ Too many frames at this size for the browser to hold: trim the clip, or lower the frame rate or the width.</div>
     </div>
 
     <div class="sb-section last">
