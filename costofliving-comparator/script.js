@@ -721,7 +721,14 @@ function buildCityPicker(containerId, currentKey, onSelect){
     const filtered=CITIES.filter(c=>{
       const hay=(c.city+' '+c.country+' '+c.currency).toLowerCase();
       return terms.every(t=>hay.includes(t));
-    }).slice(0,60);
+    });
+    // Cities whose own name starts with what was typed come first, then names
+    // that hold it, so "Lon" puts London above Barcelona and Enter picks it.
+    if(terms.length){
+      const t0=terms[0], rank=c=>{const n=c.city.toLowerCase(); return n.startsWith(t0)?0:n.includes(t0)?1:2;};
+      filtered.sort((a,b)=>rank(a)-rank(b));
+    }
+    filtered.splice(60);
     // City (and state, when the data has one) up front; the country rides in a
     // chip on the right so the list scans by city.
     const curKey=current?cityKey(current):'';

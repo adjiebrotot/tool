@@ -194,8 +194,9 @@
         if (!box && (page || still)) { var fb = el.closest('footer'); box = (fb || el).getBoundingClientRect(); }
         /* A control the reader needs, on a page that scrolls: a button in a sticky
            bar or card, one laid over a chart's corner (zoom), or the primary action
-           (Simulate, Run). It counts by its own box. */
-        if (!box) { var c = el.closest && el.closest('button,select,input,textarea,[role="button"]'); if (c && (over || c.classList.contains('btn-primary'))) box = c.getBoundingClientRect(); }
+           (Simulate, Run). It counts by its own box; a field's own calendar or
+           unit button inside its input does not. */
+        if (!box) { var c = el.closest && el.closest('button,select,input,textarea,[role="button"]'); if (c && !c.closest('.sdate,.affix-wrap,label') && (over || c.classList.contains('btn-primary'))) box = c.getBoundingClientRect(); }
         if (!box) continue;
         var r = el.getBoundingClientRect();
         if (r.height > H * 0.45 && r.width > W * 0.45) continue; /* a map or a chart the page is drawn on */

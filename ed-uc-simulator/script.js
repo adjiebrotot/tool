@@ -330,7 +330,9 @@
     var lastW = 0;
     new ResizeObserver(function(){
       var s = stageSize();
-      if(!app.view || !lastW){ lastW = s.w; return; }
+      // A stage that was hidden (0 wide) when a network was framed is framed
+      // again the first time it has a size, unless the reader has moved the view.
+      if(!app.view || !lastW){ lastW = s.w; if(app.view && s.w && !app.userView){ fit(); applyView(); } return; }
       if(!app.userView){ lastW = s.w; fit(); applyView(); return; }
       var k = lastW / app.view.w;
       var cx = app.view.x + app.view.w / 2, cy = app.view.y + app.view.h / 2;

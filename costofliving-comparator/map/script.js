@@ -632,7 +632,14 @@ function buildCityPicker(containerId, currentKey, onSelect){
     const filtered = CITIES.filter(c => {
       const hay = (c.city + ' ' + c.country + ' ' + c.currency).toLowerCase();
       return terms.every(t => hay.includes(t));
-    }).slice(0, 60);
+    });
+    // Cities whose own name starts with what was typed come first, then names
+    // that hold it, so "Lon" puts London above Barcelona.
+    if (terms.length) {
+      const t0 = terms[0], rank = c => { const n = c.city.toLowerCase(); return n.startsWith(t0) ? 0 : n.includes(t0) ? 1 : 2; };
+      filtered.sort((a, b) => rank(a) - rank(b));
+    }
+    filtered.splice(60);
     const curKey = current ? cityKey(current) : '';
     drop.innerHTML = filtered.length
       ? filtered.map((c, i) => { const k = cityKey(c); return `<div class="city-opt combo-opt${k === curKey ? ' selected' : ''}" role="option" data-key="${esc(k)}" data-idx="${i}"><span class="combo-main">${esc(c.city)}</span><span class="combo-chip" title="${esc(c.country)}">${esc(c.country)}</span></div>`; }).join('')
