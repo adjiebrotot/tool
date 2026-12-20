@@ -15,6 +15,9 @@ import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
 import * as OL from './outline.js';
 import { solidGeom } from './rolling.js';
+import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } from './walk.js';
+import { createWalkHud } from './ui/walkhud.js';
+import { DEFS, stateOf } from './library.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -474,6 +477,9 @@ export function createView3d(app, host, msg) {
      the pieces it changed and merges only the materials they are in. */
   const gCache = new Map(), mCache = new Map();
   let siteKey = '';
+  // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
+  // so thin tubes go in a mesh of their own that casts none
+  const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
   // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
   let roofs = true;
   function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
@@ -677,6 +683,7 @@ export function createView3d(app, host, msg) {
       ground.yard.material.color.set(0xb0aa9c).multiplyScalar(dark ? 1.5 : 2.5);   // the rock texture averages mid grey
     }
     rsColours();
+    if (walking && WG) drawMap();
   }
   function resize() {
     if (!renderer || !shown) return;
@@ -687,11 +694,14 @@ export function createView3d(app, host, msg) {
       renderer.setDrawingBufferSize(w, hh, ratio);
     }
     for (const lm of lineMats) lm.resolution.set(w, hh);
+    if (dims) dims.grp.traverse(o => { if (o.material && o.material.resolution) o.material.resolution.set(w, hh); });
     camera.aspect = w / hh; camera.updateProjectionMatrix();
+    if (walking) hudFrame();
     requestRender();
   }
-  function draw() { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); }
-  function requestRender() { if (raf || walkRaf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) draw(); }); }
+  function draw() { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); }
+  // (while walking, the walk's own frame draws: it is only told something changed)
+  function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) draw(); }); }
   // The near plane moves out as the eye moves away: depth precision falls with the square of the
   // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
   function nearPlane() {
@@ -714,10 +724,9 @@ export function createView3d(app, host, msg) {
     model = new T.Group();
     picks = [];
     const byMat = {};
-    // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
-    // so thin tubes go in a mesh of their own that casts none
-    const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q) && (roofs || !q.lid)) (byMat[keyOf(q)] ||= []).push(q);
+    // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
+    leafPrims = [];
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
     const used = new Set();
     let changed = false;
     const geomsOf = q => {
@@ -781,6 +790,7 @@ export function createView3d(app, host, msg) {
     }
     if (rsOn) { try { model.add(rsLayer()); } catch (e) { console.error(e); } }
     else rsFree();
+    drawLeaves(!gateAnim);
     scene.add(model);
     // Ground: grass to the horizon, crushed rock inside the fence
     if (sk !== siteKey) {
@@ -879,13 +889,14 @@ export function createView3d(app, host, msg) {
     requestRender();
   }
   /* Ready views of the yard: 'iso' (the opening view), 'plan' (from above), 'south', 'east',
-     'north', 'west' (low, along each side), 'walk' (eye height at the gate side, looking in). */
+     'north', 'west' (low, along each side), 'walk' (the figure where the eye was looking; asked
+     for again while walking, it ends the walk and leaves the eye where it is). */
   function preset(name) {
     if (!camera) return;
     const st = app.S.site, cx = st.W / 2, cy = st.D / 2, r = Math.hypot(st.W, st.D) / 2;
     const side = { south: [0, -1], north: [0, 1], east: [1, 0], west: [-1, 0] }[name];
     if (name === 'iso') { fit(); return; }
-    if (name === 'walk') { startWalk(); return; }
+    if (name === 'walk') { if (walking) { stopWalk(); setCam(''); } else startWalk(); return; }
     stopWalk();
     if (name === 'plan') place([cx, cy, 0], [cx, cy - 0.01 * r, r * 2.2]);
     else if (side) place([cx, cy, 4], [cx + side[0] * r * 1.8, cy + side[1] * r * 1.8, r * 0.35]);
@@ -897,24 +908,45 @@ export function createView3d(app, host, msg) {
   function setCam(n) { if (n === camName) return; camName = n; if (onCam) onCam(n); }
 
   /* ---- Walk: a figure in a blue safety helmet walks the yard, the eye a few metres behind ----
-     W A S D (or the arrows) walk the way the camera looks, Shift runs, a drag turns the view
-     round the figure and the wheel brings the eye nearer or further. The figure is a rigged
-     mannequin with idle, walk and run clips (models/walker.glb, loaded the first time Walk is
-     asked for); the helmet with the circled A is drawn here and rides on its head bone. */
-  let walker = null, walkerLoad = null, walking = false, walkRaf = 0, walkT = 0, walkHint = false;
+     W A S D (or the arrows) walk the way the camera looks, Shift runs, Space jumps, a drag turns
+     the view round the figure and the wheel brings the eye nearer or further. On a touch screen
+     a pad walks it. Walk starts where the eye was looking (the point it orbited), the eye flying
+     down to it. The figure keeps to what it can stand on (walk.js): it steps onto a kerb, a
+     plinth or a trench cover, walks through a doorway, stops at a wall, a fence, a support or a
+     closed gate, and the eye stops in front of a wall rather than look through it.
+     Walking up to a piece of equipment names it on a card with what it is, its voltage, its
+     state and size: E opens or closes a breaker, disconnector or earthing switch (as a double-
+     click does), or the site gate; I selects it and opens its Properties; M draws its size in
+     the model. The figure is a rigged mannequin with idle, walk and run clips (models/walker.glb,
+     loaded the first time Walk is asked for); the helmet with the circled A is drawn here and
+     rides on its head bone. */
+  let walker = null, walkerLoad = null, walking = false, walkRaf = 0, walkT = 0;
+  let WG = null;                       // the walk grid (walk.js), made when Walk starts and again when the design changes
+  let wz = 0, wvz = 0, jumpReq = false; // the figure's feet height, its upward speed and a jump asked for
+  let wantDist = Math.hypot(4.2, 1.05), camD = wantDist;   // how far behind the figure the eye wants to be, and is
+  let fly = null;                      // the eye's flight down to the figure as Walk starts
+  let walkDirty = false, lastDraw = 0, frameT = 0, focusT = 0;
+  let focus = null, glowMesh = null, dims = null, dimsOn = false, hud = null, mapKey = '';
   const keys = new Set();
   const WALK_KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  const ACT_KEYS = { KeyE: 'operate', KeyI: 'details', KeyM: 'dims', Space: 'jump', Escape: 'back' };
   const WALK_SPEED = 1.45, RUN_SPEED = 3.9;   // m/s, near what the clips step at
+  const EYE = 1.45, JUMP = 3.6, GRAV = 9.81;  // m above the feet the eye orbits; m/s up a jump starts at; m/s² down
   function walkKeys() {
     const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-    // Caught before the page's own keys, so the arrows walk rather than nudge the selection
+    // Caught before the page's own keys, so the arrows walk rather than nudge the selection and
+    // Escape steps back out of the walk rather than only clear the selection
     window.addEventListener('keydown', e => {
       if (!walking || !shown || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       if (e.shiftKey) keys.add('run');
-      const k = WALK_KEYS[e.code];
-      if (!k) return;
+      const k = WALK_KEYS[e.code], a = ACT_KEYS[e.code];
+      if (!k && !a) return;
       e.preventDefault(); e.stopPropagation();
-      keys.add(k);
+      if (k) { keys.add(k); return; }
+      if (e.repeat) return;
+      if (a === 'jump') jumpReq = true;
+      else if (a === 'back') back();
+      else walkAct(a);
     }, true);
     window.addEventListener('keyup', e => {
       if (e.key === 'Shift') keys.delete('run');
@@ -922,6 +954,13 @@ export function createView3d(app, host, msg) {
       if (k) keys.delete(k);
     }, true);
     window.addEventListener('blur', () => keys.clear());
+    // The wheel sets how far behind the eye is (the orbit's own zoom is off while walking)
+    renderer.domElement.addEventListener('wheel', e => {
+      if (!walking) return;
+      e.preventDefault();
+      wantDist = Math.max(1.5, Math.min(30, wantDist * Math.pow(1.0015, e.deltaY)));
+      walkDirty = true;
+    }, { passive: false });
   }
   function loadWalker() {
     if (!walkerLoad) walkerLoad = (async () => {
@@ -1013,61 +1052,369 @@ export function createView3d(app, host, msg) {
     return t;
   }
   async function startWalk() {
-    const st = app.S.site, cx = st.W / 2, cy = st.D / 2, g = st.gate;
-    // Inside the gate, clear of its open leaves with the eye behind, facing the middle of the yard
-    let p = g && g.a && g.b ? [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2] : [cx, st.f];
-    let d = [cx - p[0], cy - p[1]];
-    const dl = Math.hypot(d[0], d[1]) || 1;
-    d = [d[0] / dl, d[1] / dl];
-    p = [p[0] + d[0] * 9, p[1] + d[1] * 9];
+    if (walking || !app.S || !app.S.site) return;
+    const st = app.S.site;
+    WG = walkGrid(app.S); WG.rev = app.rev;
+    // The way the eye faced, on the level (from straight above: the top of the screen)
+    const tg = controls.target, cp = camera.position;
+    let fx = tg.x - cp.x, fy = tg.y - cp.y;
+    if (Math.hypot(fx, fy) < 1e-3 * (cp.distanceTo(tg) + 1)) { const up = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion); fx = up.x; fy = up.y; }
+    const fl = Math.hypot(fx, fy);
+    if (fl > 1e-9) { fx /= fl; fy /= fl; } else { fx = 0; fy = 1; }
+    // Where it was looking: the point the orbit turns round, on the land, at the nearest spot
+    // the figure can stand; failing that, inside the gate facing the middle of the yard
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    let p = freeNear(WG, cl(tg.x, 1.5, st.W - 1.5), cl(tg.y, 1.5, st.D - 1.5), 40);
+    if (!p) {
+      const cx = st.W / 2, cy = st.D / 2, g = st.gate;
+      const q = g && g.a && g.b ? [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2] : [cx, st.f];
+      const dl = Math.hypot(cx - q[0], cy - q[1]) || 1;
+      fx = (cx - q[0]) / dl; fy = (cy - q[1]) / dl;
+      p = [q[0] + fx * 9, q[1] + fy * 9, 0];
+    }
     walking = true;
     setCam('walk');
-    controls.enablePan = false; controls.minDistance = 1.2; controls.maxDistance = 30;
-    place([p[0], p[1], 1.45], [p[0] - d[0] * 4.2, p[1] - d[1] * 4.2, 2.5]);
-    if (!walkHint) { walkHint = true; app.toast('W A S D or the arrows walk, Shift runs, a drag looks round.'); }
+    wz = p[2]; wvz = 0; jumpReq = false; focus = null; focusT = 0; dimsOn = false;
+    controls.enablePan = false; controls.enableZoom = false; controls.minDistance = 0.2; controls.maxDistance = Infinity;
+    controls.enabled = false;
+    // The flight down: from the eye as it is to a few metres behind the figure, a little above
+    camD = wantDist;
+    const t1 = new T.Vector3(p[0], p[1], wz + EYE), back = wantDist * 0.97, up = wantDist * 0.243;
+    const dir = new T.Vector3(-fx * back, -fy * back, up).normalize();
+    const d1 = clearTo(WG, t1.x, t1.y, t1.z, dir.x, dir.y, dir.z, wantDist);
+    const p1 = t1.clone().addScaledVector(dir, d1);
+    fly = { t0: performance.now(), ms: Math.max(500, Math.min(1300, 350 + 3.5 * cp.distanceTo(p1))), p0: cp.clone(), q0: tg.clone(), p1, q1: t1 };
+    if (!hud) hud = createWalkHud(host, { act: walkAct, teleport });
+    walkClass(true);
+    hud.show(); hudFrame(); drawMap(); hud.focus(null);
+    walkLoop();
     try { await loadWalker(); }
-    catch (e) { console.warn('[Substation Designer] walker:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height by the gate.', 'warn'); return; }
+    catch (e) { console.warn('[Substation Designer] walker:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height.', 'warn'); return; }
     if (!walking) return;
-    walker.root.position.set(p[0], p[1], 0);
-    walker.yaw = walker.root.rotation.z = Math.atan2(d[0], -d[1]);
+    walker.root.position.set(p[0], p[1], wz);
+    walker.yaw = walker.root.rotation.z = Math.atan2(fx, -fy);
     scene.add(walker.root);
     walkLoop();
   }
   function stopWalk() {
     if (!walking) return;
     walking = false;
-    keys.clear();
+    keys.clear(); fly = null;
     if (walkRaf) cancelAnimationFrame(walkRaf);
     walkRaf = 0;
     if (walker) scene.remove(walker.root);
-    controls.enablePan = true; controls.minDistance = 0.5; controls.maxDistance = Infinity;
+    controls.enabled = true; controls.enablePan = true; controls.enableZoom = true; controls.minDistance = 0.5; controls.maxDistance = Infinity;
+    focus = null; dimsOn = false; glow(); clearDims();
+    if (hud) hud.hide();
+    walkClass(false);
+    if (gateF || gateAnim) { gateF = 0; gateAnim = null; if (WG) for (const L of WG.leaves) L.f = 0; drawLeaves(true); if (app.selOwners().includes('gate')) highlight(); }
+    WG = null;
     requestRender();
   }
-  function walkLoop() { if (!walkRaf && walking && shown && walker && walker.root.parent) { walkT = 0; walkRaf = requestAnimationFrame(walkFrame); } }
+  // (the app knows a walk is on: the toasts rise clear of the card)
+  // The page around the walk: the app marked walking (and the Components panel folded, app.js)
+  function walkClass(on) {
+    const a = host.closest('.sdb-app');
+    if (a) a.classList.toggle('is-walking', on);
+    if (app.walkMode) app.walkMode(on);
+  }
+  // Escape steps back: the size off, then the selection, then out of the walk
+  function back() {
+    if (dimsOn) walkAct('dims');
+    else if (app.sel) app.select(null);
+    else { stopWalk(); setCam(''); }
+  }
+  /* What the card's buttons and the keys do: operate, details, dims */
+  function walkAct(a) {
+    if (!walking) return;
+    if (!focus && !(a === 'dims' && dimsOn)) { app.toast('Walk up to a piece of equipment first: its name shows at the foot of the view.'); return; }
+    if (a === 'dims') { dimsOn = !dimsOn; showDims(dimsOn ? focus : null); card(); walkDirty = true; return; }
+    const o = focus.o;
+    if (a === 'details') { app.select(o); if (app.showProps) app.showProps(); hudFrame(); }
+    else if (a === 'operate') {
+      if (o === 'gate') swingGate();
+      else {
+        const f = app.S.els[o];
+        if (!f || !stateOf(f.el)) { app.toast(app.nameOf(o) + ' does not open or close. E works a breaker, a disconnector, an earthing switch or the gate.'); return; }
+        operate(o);
+        // A switch moving does not move what the figure walks round (its blades swing overhead)
+        if (WG) WG.rev = app.rev;
+      }
+    }
+    card();
+    walkDirty = true;
+  }
+  // The card for what the figure faces
+  /* The card: the name, a badge for a switch (or the gate) open or closed, then one line of what
+     it is: where it stands, its voltage or rating and its size */
+  function card() {
+    if (!hud) return;
+    if (!focus) { hud.focus(null); return; }
+    const w = focus, fmt = v => (Math.round(v * 100) / 100).toFixed(2), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const size = fmt(w.u1 - w.u0) + ' × ' + fmt(w.v1 - w.v0) + ' m, ' + fmt(w.z1 - w.z0) + ' m high';
+    if (w.o === 'gate') {
+      const open = gateAnim ? gateAnim.f1 > 0.5 : gateF > 0.5;
+      hud.focus({
+        name: 'Site gate', state: open ? 'Open' : 'Closed',
+        sub: w.wide ? +w.wide.toFixed(2) + ' m vehicle gate' + (WG.leaves.length > 2 ? ' and a pedestrian gate' : '') : 'The gate in the fence',
+        op: open ? 'Close' : 'Open', opTip: 'Swings it for this walk only: the drawings keep it shut', dims: dimsOn,
+      });
+      return;
+    }
+    const R = app.S.els[w.o] || app.S.items[w.o], parts = [];
+    if (R && R.el) {
+      const D = DEFS[R.el.type], s = stateOf(R.el);
+      if (R.bay && R.bay.name) parts.push(R.bay.name);
+      if (R.c && R.c.kv) parts.push(R.c.kv + ' kV');
+      parts.push(size);
+      hud.focus({
+        name: (R.el.desig ? R.el.desig + ' ' : '') + (D ? D.name : R.el.type), state: s ? cap(s) : '', sub: parts.join(' · '),
+        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Sets it ' + (s === 'open' ? 'closed' : 'open') + ' in the design, as a double-click does (Undo puts it back)' : '', dims: dimsOn,
+      });
+    } else if (R && R.item) {
+      const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
+      if (t === 'tx') { if (has(P.mva)) parts.push(P.mva + ' MVA'); if (has(P.hv) && has(P.lv)) parts.push(P.hv + '/' + P.lv + ' kV'); }
+      else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
+      else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
+      else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }
+      parts.push(size);
+      hud.focus({ name, state: '', sub: parts.join(' · '), op: '', dims: dimsOn });
+    } else hud.focus(null);
+  }
+  function setFocus(w) {
+    focus = w;
+    glow();
+    if (dimsOn) showDims(w);
+    card();
+    walkDirty = true;
+  }
+  // The thing faced, lit faintly in the selection colour (not when it is the selection, already lit)
+  function glow() {
+    if (glowMesh) { scene.remove(glowMesh); glowMesh.geometry.dispose(); glowMesh.material.dispose(); glowMesh = null; }
+    if (!walking || !focus || focus.o === 'gate' || app.selOwners().includes(focus.o)) return;
+    const list = [], made = [];
+    for (const q of app.S.prims) {
+      if (q.o !== focus.o || q.planOnly || q.only2d || swinging(q) || (!roofs && q.lid)) continue;
+      const c = gCache.get(JSON.stringify(q));
+      if (c) list.push(...c); else { const n = made.length; primGeoms(q, made); list.push(...made.slice(n).filter(Boolean)); }
+    }
+    const g = mergeKept(list.filter(Boolean), false, false);
+    for (const m of made) if (m) m.dispose();
+    if (!g) return;
+    glowMesh = new T.Mesh(g, new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.24, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    glowMesh.renderOrder = 2; glowMesh.raycast = () => {};
+    scene.add(glowMesh);
+  }
+  /* The size of what is faced, drawn in the model: its box, and its length, width and height
+     dimensioned on the sides toward the eye, the figures on labels over the canvas */
+  function clearDims() {
+    if (!dims) return;
+    scene.remove(dims.grp);
+    dims.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    dims = null;
+    if (hud) hud.dimLabels([]);
+  }
+  function showDims(w) {
+    clearDims();
+    if (!w || !scene) return;
+    const P = (u, v, z) => [u * w.c - v * w.s, u * w.s + v * w.c, z];
+    const eu = camera.position.x * w.c + camera.position.y * w.s, ev = camera.position.y * w.c - camera.position.x * w.s;
+    const L = w.u1 - w.u0, B = w.v1 - w.v0, z0 = w.z0 + 0.03, z1 = w.z1;
+    const off = Math.max(0.4, 0.12 * Math.max(L, B)), t = Math.min(0.12, off * 0.3);
+    const sv = ev < (w.v0 + w.v1) / 2 ? -1 : 1, vS = sv < 0 ? w.v0 : w.v1, vL = vS + sv * off;
+    const su = eu < (w.u0 + w.u1) / 2 ? -1 : 1, uS = su < 0 ? w.u0 : w.u1, uW = uS + su * off;
+    const box = [], ln = [], seg = (a, b, out = ln) => out.push(...a, ...b);
+    const cs = [[w.u0, w.v0], [w.u1, w.v0], [w.u1, w.v1], [w.u0, w.v1]];
+    for (let i = 0; i < 4; i++) {
+      const a = cs[i], b = cs[(i + 1) % 4];
+      seg(P(a[0], a[1], z0), P(b[0], b[1], z0), box); seg(P(a[0], a[1], z1), P(b[0], b[1], z1), box); seg(P(a[0], a[1], z0), P(a[0], a[1], z1), box);
+    }
+    // Length, along: extension lines out from the near side, the line, a slash at each end
+    for (const u of [w.u0, w.u1]) { seg(P(u, vS, z0), P(u, vL + sv * t, z0)); seg(P(u - t, vL - t, z0), P(u + t, vL + t, z0)); }
+    seg(P(w.u0, vL, z0), P(w.u1, vL, z0));
+    // Width, across, at the near end
+    for (const v of [w.v0, w.v1]) { seg(P(uS, v, z0), P(uW + su * t, v, z0)); seg(P(uW - t, v - t, z0), P(uW + t, v + t, z0)); }
+    seg(P(uW, w.v0, z0), P(uW, w.v1, z0));
+    // Height, up the outside corner
+    for (const z of [z0, z1]) { seg(P(uS, vS, z), P(uW, vL, z)); seg(P(uW - t, vL, z - t), P(uW + t, vL, z + t)); }
+    seg(P(uW, vL, z0), P(uW, vL, z1));
+    const col = cssColor('--accent2', '#1F7F63'), grp = new T.Group(), wpx = host.clientWidth || 1, hpx = host.clientHeight || 1;
+    for (const [pos, lw, op] of [[box, 1.2, 0.5], [ln, 2, 1]]) {
+      const lg = new L2.Geo(); lg.setPositions(pos);
+      const lm = new L2.Mat({ color: col, linewidth: lw, worldUnits: false, transparent: op < 1, opacity: op, depthTest: false, depthWrite: false, toneMapped: false });
+      lm.resolution.set(wpx, hpx);
+      const ls = new L2.Seg(lg, lm);
+      ls.frustumCulled = false; ls.raycast = () => {}; ls.renderOrder = 7;
+      grp.add(ls);
+    }
+    scene.add(grp);
+    const fmt = v => (Math.round(v * 100) / 100).toFixed(2) + ' m';
+    dims = { grp, at: [P((w.u0 + w.u1) / 2, vL, z0), P(uW, (w.v0 + w.v1) / 2, z0), P(uW, vL, (z0 + z1) / 2)].map(a => new T.Vector3(...a)) };
+    hud.dimLabels([fmt(L), fmt(B), fmt(z1 - w.z0)]);
+  }
+  function placeDims() {
+    if (!dims || !hud) return;
+    const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
+    hud.placeDims(dims.at.map(a => { v.copy(a).project(camera); return v.z > 1 || v.z < -1 ? null : [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }));
+  }
+  // The free area for the walk's card and map: between the panels and below the camera's bar
+  function hudFrame() {
+    if (!hud) return;
+    const ins = app.insets ? app.insets(host) : { l: 12, r: 12, t: 72, b: 40 };
+    // (Properties folded to its title bar, the free area runs to the edge below the bar)
+    const side = document.getElementById('sdbSide');
+    if (side && side.classList.contains('is-folded') && window.innerWidth > 767) ins.r = 12;
+    const bar = document.getElementById('sdbCambar');
+    if (bar && !bar.hidden && bar.offsetHeight) ins.t = Math.max(ins.t, Math.round(bar.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 16));
+    hud.frame(ins);
+  }
+  function drawMap() {
+    if (!hud || !WG) return;
+    const ink = cssColor('--text', '#222').toArray().map(v => Math.round(v * 255)), soft = cssColor('--muted', '#888').toArray().map(v => Math.round(v * 255));
+    hud.map(WG, mapPixels(WG, 336, ink, soft));
+  }
+  // A click on the map: the figure goes to the nearest spot it can stand on there
+  function teleport(x, y) {
+    if (!walking || !WG || !walker || fly) return;
+    const p = freeNear(WG, x, y, 15);
+    if (!p) { app.toast('There is nowhere to stand there.', 'warn'); return; }
+    moveBy(p[0] - walker.root.position.x, p[1] - walker.root.position.y);
+    setZ(p[2]); wvz = 0;
+    walkDirty = true;
+  }
+  // Move the figure, the point the eye orbits and the eye together
+  function moveBy(dx, dy) {
+    walker.root.position.x += dx; walker.root.position.y += dy;
+    camera.position.x += dx; camera.position.y += dy;
+    controls.target.x += dx; controls.target.y += dy;
+  }
+  function setZ(z) {
+    const dz = z - wz;
+    wz = z; walker.root.position.z = z;
+    camera.position.z += dz; controls.target.z += dz;
+  }
+
+  /* The site gate opens and closes for the walk only: its leaves swing in, slowly, about their
+     hinges (layout.js gives each leaf's pieces and hinge), and they stop the figure where they
+     stand at the moment. The design is left as it is: every drawing keeps the gate shut. */
+  let gateF = 0, gateAnim = null, leafPrims = [], leafGrp = null;
+  const GATE_MS = 2200;
+  function swingGate() {
+    const f1 = (gateAnim ? gateAnim.f1 : gateF) > 0.5 ? 0 : 1;
+    gateAnim = { f0: gateF, f1, t0: performance.now() };
+    drawLeaves(false);
+    renderer.shadowMap.needsUpdate = true;
+    if (app.selOwners().includes('gate')) highlight();
+  }
+  function gateFrame(now) {
+    const a = gateAnim, u = Math.min(1, (now - a.t0) / (GATE_MS * Math.max(0.15, Math.abs(a.f1 - a.f0))));
+    gateF = a.f0 + (a.f1 - a.f0) * ease(u);
+    if (WG) for (const L of WG.leaves) L.f = gateF;
+    if (u >= 1) { gateAnim = null; drawLeaves(true); renderer.shadowMap.needsUpdate = true; card(); if (app.selOwners().includes('gate')) highlight(); }
+    else drawLeaves(false);
+  }
+  // A piece of a leaf where it stands at gateF, turned about its hinge
+  function leafPosed(q) {
+    const lf = gateF > 0 && app.S.site && app.S.site.leaves && app.S.site.leaves[q.leaf];
+    return lf ? movePrim(q, { k: 'rot', p: [lf.h[0], lf.h[1], 0], a: [0, 0, 1], ang: (Math.sign(lf.d[0] * lf.i[1] - lf.d[1] * lf.i[0]) || 1) * Math.PI / 2 }, 0, gateF) : q;
+  }
+  // The gate's leaves, a group of their own beside the merged model, posed at gateF; they cast a
+  // shadow only at rest, so the shadows are not drawn again each frame of a swing
+  function drawLeaves(shadow = true) {
+    if (leafGrp) { if (leafGrp.parent) leafGrp.parent.remove(leafGrp); leafGrp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); leafGrp = null; }
+    picks = picks.filter(p => !p.leaf);
+    if (!leafPrims.length || !model) return;
+    const by = {};
+    for (const q of leafPrims) { const n = leafPosed(q); (by[keyOf(n)] ||= []).push(n); }
+    leafGrp = new T.Group();
+    for (const key of Object.keys(by)) {
+      const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, list = [];
+      for (const q of by[key]) primGeoms(q, list);
+      const g = mergeAll(list);
+      if (!g) continue;
+      const mesh = new T.Mesh(g, mat(m));
+      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key; mesh.receiveShadow = m !== 'fence';
+      if (m === 'fence') mesh.renderOrder = 1;
+      leafGrp.add(mesh);
+      picks.push({ mesh, cum: [[(g.index ? g.index.count : g.attributes.position.count) / 3, 'gate']], leaf: true });
+    }
+    model.add(leafGrp);
+  }
+
+  function walkLoop() { if (!walkRaf && walking && shown) { walkT = 0; walkRaf = requestAnimationFrame(walkFrame); } }
   function walkFrame(now) {
     walkRaf = 0;
     if (!walking || !shown || !renderer) return;
-    const dt = walkT ? Math.min(0.1, (now - walkT) / 1000) : 0;
+    // (a slow frame is walked in short steps, so the figure keeps its pace and never steps
+    // through a wall; a long stall, a hidden tab, is not made up)
+    const dt = walkT ? Math.min(0.25, (now - walkT) / 1000) : 0;
     walkT = now;
-    const W = walker, root = W.root, st = app.S.site;
+    let active = walkDirty || !!anim;
+    if (gateAnim) { gateFrame(now); active = true; }
+    // The design changed under the walk (an edit, an undo): the grid again, the gate as it stood
+    if (WG && WG.rev !== app.rev) {
+      const was = WG.leaves.map(L => L.f);
+      WG = walkGrid(app.S); WG.rev = app.rev;
+      WG.leaves.forEach((L, i) => { L.f = was[i] != null ? was[i] : gateF; });
+      drawMap(); focusT = 0; focus = focus && WG.owners.find(w => w.o === focus.o) || null; setFocus(focus);
+    }
+    if (now - frameT > 1000) { frameT = now; hudFrame(); }
+    if (fly) {
+      const u = Math.min(1, (now - fly.t0) / fly.ms), e = ease(u);
+      camera.position.lerpVectors(fly.p0, fly.p1, e);
+      controls.target.lerpVectors(fly.q0, fly.q1, e);
+      camera.lookAt(controls.target);
+      if (u >= 1) { fly = null; controls.enabled = true; camD = camera.position.distanceTo(controls.target); controls.update(); }
+      draw(); lastDraw = now; walkDirty = false;
+      walkRaf = requestAnimationFrame(walkFrame);
+      return;
+    }
+    const W = walker;
+    if (!W || !W.root.parent) {
+      if (active) { controls.update(); draw(); lastDraw = now; walkDirty = false; }
+      walkRaf = requestAnimationFrame(walkFrame);
+      return;
+    }
+    const root = W.root, G = WG;
     // Flat forward and right of the camera
     let fx = controls.target.x - camera.position.x, fy = controls.target.y - camera.position.y;
     const fl = Math.hypot(fx, fy) || 1;
     fx /= fl; fy /= fl;
-    let mx = 0, my = 0;
-    if (keys.has('f')) { mx += fx; my += fy; }
-    if (keys.has('b')) { mx -= fx; my -= fy; }
-    if (keys.has('r')) { mx += fy; my -= fx; }
-    if (keys.has('l')) { mx -= fy; my += fx; }
-    const ml = Math.hypot(mx, my), run = ml > 0 && keys.has('run');
-    if (ml > 0) {
-      const v = (run ? RUN_SPEED : WALK_SPEED) * dt;
-      const m = 1;   // keep to the land, a metre in from its edge
-      const nx = Math.max(m, Math.min(st.W - m, root.position.x + mx / ml * v)), ny = Math.max(m, Math.min(st.D - m, root.position.y + my / ml * v));
-      const dx = nx - root.position.x, dy = ny - root.position.y;
-      root.position.x = nx; root.position.y = ny;
-      camera.position.x += dx; camera.position.y += dy;
-      controls.target.x += dx; controls.target.y += dy;
+    // What is asked: keys, or the pad (its push is how fast; to its edge runs)
+    let ix = 0, iy = 0, run = keys.has('run'), pace = 1;
+    if (keys.has('f')) iy += 1;
+    if (keys.has('b')) iy -= 1;
+    if (keys.has('r')) ix += 1;
+    if (keys.has('l')) ix -= 1;
+    const st = hud && hud.stick;
+    if (st && st.on) { ix = st.x; iy = -st.y; pace = Math.min(1, Math.hypot(ix, iy)); run = pace > 0.92; if (pace < 0.12) ix = iy = 0; }
+    const mx = fx * iy + fy * ix, my = fy * iy - fx * ix, ml = Math.hypot(mx, my), moving = ml > 1e-6;
+    if (jumpReq) { jumpReq = false; if (wvz === 0 && wz <= floorAt(G, root.position.x, root.position.y) + 0.02) wvz = JUMP; }
+    const n = Math.max(1, Math.ceil(dt / 0.04)), h = dt / n, speed = run ? RUN_SPEED : WALK_SPEED * Math.max(0.35, pace);
+    const cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a)), ok = (a, b) => canStand(G, a, b, wz);
+    for (let k = 0; k < n; k++) {
+      if (moving) {
+        const v = speed * h, x = root.position.x, y = root.position.y;
+        // Kept to the land, a metre in from its edge
+        const nx = cl(x + mx / ml * v, 1, G.W - 1), ny = cl(y + my / ml * v, 1, G.D - 1);
+        // Where it cannot go it slides along what stops it; stuck inside something (an edit put it
+        // there, a gate leaf swung onto it) it walks out freely
+        let tx = x, ty = y;
+        if (!ok(x, y) || ok(nx, ny)) { tx = nx; ty = ny; }
+        else if (ok(nx, y)) tx = nx;
+        else if (ok(x, ny)) ty = ny;
+        if (tx !== x || ty !== y) moveBy(tx - x, ty - y);
+      }
+      // Up a step, down off one, a jump
+      const fz = floorAt(G, root.position.x, root.position.y);
+      if (wvz !== 0 || wz > fz + 0.005) {
+        wvz -= GRAV * h;
+        let z = wz + wvz * h;
+        if (z <= fz) { z = fz; wvz = 0; }
+        setZ(z);
+      } else if (wz < fz) setZ(Math.min(fz, wz + Math.max(0.01, (fz - wz) * h * 14)));
+    }
+    if (moving) {
       // Turn to face the way it walks, the short way round
       const want = Math.atan2(mx, -my);
       let da = want - W.yaw;
@@ -1076,14 +1423,31 @@ export function createView3d(app, host, msg) {
       root.rotation.z = W.yaw;
     }
     // Blend the clips toward what it is doing
-    const goal = { idle: ml > 0 ? 0 : 1, walk: ml > 0 && !run ? 1 : 0, run: run ? 1 : 0 };
+    const goal = { idle: moving ? 0 : 1, walk: moving && !run ? 1 : 0, run: run && moving ? 1 : 0 };
+    let blending = false;
     for (const n of Object.keys(W.act)) {
       W.w[n] += (goal[n] - W.w[n]) * Math.min(1, dt * 8);
+      if (Math.abs(goal[n] - W.w[n]) > 0.01) blending = true;
       W.act[n].setEffectiveWeight(W.w[n]);
     }
+    if (W.act.walk) W.act.walk.timeScale = run ? 1 : Math.max(0.5, pace);
     W.mixer.update(dt);
+    // The eye: as far behind as the wheel set, nearer where a wall stands between
+    const tg = controls.target, off = camera.position.clone().sub(tg), len = off.length() || 1;
+    off.multiplyScalar(1 / len);
+    const lim = Math.min(wantDist, clearTo(G, tg.x, tg.y, tg.z, off.x, off.y, off.z, wantDist));
+    camD = lim < camD ? lim : camD + (lim - camD) * Math.min(1, dt * 5);
+    if (Math.abs(camD - len) > 1e-4) { camera.position.copy(tg).addScaledVector(off, camD); active = true; }
     controls.update();
-    draw();
+    // What it faces, ten times a second
+    if (now - focusT > 100) {
+      focusT = now;
+      const w = focusOf(G, root.position.x, root.position.y, fx, fy);
+      if ((w && w.o) !== (focus && focus.o)) setFocus(w);
+    }
+    if (hud) hud.me(root.position.x, root.position.y, Math.atan2(fy, fx));
+    // Drawn every frame while anything moves; standing still, often enough for the idle clip
+    if (active || moving || wvz !== 0 || blending || walkDirty || now - lastDraw >= 33) { draw(); lastDraw = now; walkDirty = false; }
     walkRaf = requestAnimationFrame(walkFrame);
   }
   function pick(x, y) {
@@ -1191,10 +1555,12 @@ export function createView3d(app, host, msg) {
     if (!scene) return;
     grips3d();
     if (hi) { scene.remove(hi); hi.geometry.dispose(); hi.material.dispose(); hi = null; }
+    if (walking) glow();
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
     for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) {
+      if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
       const cached = gCache.get(JSON.stringify(q));
       if (cached) list.push(...cached);
       else primGeoms(q, list);   // a switch that just finished moving
@@ -1659,7 +2025,9 @@ export function createView3d(app, host, msg) {
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
   const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
-    get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; } };
+    get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },
+    // Where the figure is and what it faces (for the audit)
+    walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: gateF, flying: !!fly, dims: dimsOn, dist: camD } : null };
   app.view3d = api;
   return api;
 }

@@ -758,6 +758,8 @@ function setTab(k) {
   if (k === 'sched' && schedDirty) renderSched();
 }
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
+// The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
+app.showProps = () => setTab('props');
 
 // Docks: fold, and drag by the title bar (double-click puts it back)
 function fold(dock, btn, on) {
@@ -783,12 +785,50 @@ for (const [dock, btn] of [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), 
     dock.style.left = x + 'px'; dock.style.top = y + 'px';
     dock.style.setProperty('--sdb-free-top', y + 'px');
   });
-  const end = () => { if (drag) { drag = null; dock.classList.remove('is-dragging'); } };
+  const end = () => { if (drag) { drag = null; dock.classList.remove('is-dragging'); fitBarsSoon(); } };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
-  head.addEventListener('dblclick', e => { if (e.target.closest('button, [role=tab]')) return; dock.classList.remove('is-free'); dock.style.left = dock.style.top = ''; });
+  head.addEventListener('dblclick', e => { if (e.target.closest('button, [role=tab]')) return; dock.classList.remove('is-free'); dock.style.left = dock.style.top = ''; fitBarsSoon(); });
 }
 // A phone opens on the drawing: both panels folded to their title bars
 if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
+// The walk in 3D needs neither panel: both fold for the walk and come back after (those that were
+// open). The walk's Details opens Properties again, for what it selected.
+let walkFolded = [];
+app.walkMode = function (on) {
+  const docks = [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), $('sdbSideToggle')]];
+  if (on) { walkFolded = window.innerWidth > 767 ? docks.filter(([d]) => !d.classList.contains('is-folded')) : []; for (const [d, b] of walkFolded) fold(d, b, true); }
+  else { for (const [d, b] of walkFolded) fold(d, b, false); walkFolded = []; }
+};
+
+/* The bars over the drawing (the Plan's, the section's, the 3D camera's) share the top row with the
+   panels' title bars, so each is centred in the room between the two and, where that is narrow,
+   packs up a step at a time until it fits: no label and closer camera buttons, then no Rolling
+   sphere verdict (the red marks and Checks still give it), then its controls in rows. On a phone the
+   panels fold away and the stylesheet wraps the bar itself. */
+const BARS = [...document.querySelectorAll('.sdb-viewbar')], BAR_STEPS = ['is-tight', 'is-tighter', 'is-rows'];
+function fitBars() {
+  const phone = window.innerWidth <= 767, ar = $('sdbApp').getBoundingClientRect();
+  const pal = $('sdbPalette'), side = $('sdbSide');
+  const l = pal.classList.contains('is-free') ? 12 : pal.getBoundingClientRect().right - ar.left + 12;
+  const r = side.classList.contains('is-free') ? ar.width - 12 : side.getBoundingClientRect().left - ar.left - 12;
+  const room = Math.max(180, r - l);
+  for (const b of BARS) {
+    if (b.hidden) continue;
+    b.classList.remove(...BAR_STEPS);
+    if (phone) { b.style.left = b.style.maxWidth = ''; continue; }
+    b.style.left = Math.round((l + r) / 2) + 'px';
+    b.style.maxWidth = 'none';
+    for (const k of BAR_STEPS) { if (b.offsetWidth <= room) break; b.classList.add(k); }
+    b.style.maxWidth = room + 'px';
+    // Too narrow even in rows (a small tablet): one row across the middle, over the title bars
+    if (b.scrollWidth > b.clientWidth + 1) { b.classList.remove('is-rows'); b.style.left = b.style.maxWidth = ''; }
+  }
+}
+let barFrame = 0;
+function fitBarsSoon() { if (!barFrame) barFrame = requestAnimationFrame(() => { barFrame = 0; fitBars(); }); }
+window.addEventListener('resize', fitBarsSoon);
+// A bar shown, or its verdict or note changed, and a panel folded or opened, all change its size
+if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(fitBarsSoon); for (const e of [...BARS, $('sdbPalette'), $('sdbSide')]) ro.observe(e); }
 
 // Toolbar
 $('sdbUndo').addEventListener('click', app.doUndo);
