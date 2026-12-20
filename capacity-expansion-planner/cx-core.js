@@ -1197,11 +1197,6 @@
     }
   };
   CX.esc = function(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
-  CX.hash = function(s){
-    var h = 0x811c9dc5;
-    for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-    return ('0000000' + h.toString(16)).slice(-8);
-  };
 
   /* ── Quick Start plans (keys are frozen; contents may be improved) ──
      Each is the plan's form fields and its technologies and load profile, in
@@ -1249,7 +1244,7 @@
         T(6, 'battery'),
         T(7, 'phes', { from: 2031 })
       ] } },
-    // A winter-peaking grid of 4 GW, flat demand, closing two coal stations.
+    // A winter-peaking grid of 4 GW, demand growing 1% a year, closing two coal stations.
     coal: { fields: { peak: 4000, growth: 1, climate: 'win', start: 2026, end: 2045, carbon: 25 },
       plan: { v: 2, tech: [
         T(1, 'coal', { name: 'Coal, older station', exist: 2000, retire: 2031, build: 0 }),

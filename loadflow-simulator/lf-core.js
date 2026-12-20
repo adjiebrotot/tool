@@ -41,7 +41,7 @@
   var DEVICE = { Generator: 1, Load: 1, ShuntImpedance: 1, StorageUnit: 1 };
   var WORD = { Bus: 'Bus', Line: 'Line', Transformer: 'Transformer', Generator: 'Generator', Load: 'Load',
                ShuntImpedance: 'Shunt', StorageUnit: 'Storage', Link: 'Link' };
-  LF.CLASSES = CLASSES; LF.BRANCH = BRANCH; LF.PASSIVE = PASSIVE; LF.DEVICE = DEVICE; LF.WORD = WORD;
+  LF.CLASSES = CLASSES; LF.BRANCH = BRANCH; LF.DEVICE = DEVICE; LF.WORD = WORD;
 
   // PyPSA's own defaults, except p_set: PyPSA leaves it NaN, and a power flow
   // then returns NaN for a slack or storage unit, so the tool always sends 0.
@@ -142,7 +142,6 @@
   LF.autoName = function(e){ return WORD[e.c] + ' ' + e.id; };
   LF.nameOf = function(e){ return e.name || LF.autoName(e); };
   LF.isBranch = function(e){ return !!BRANCH[e.c]; };
-  LF.isDevice = function(e){ return !!DEVICE[e.c]; };
 
   /* ── Reading a saved diagram: never throws ── */
   function migrate(raw){
@@ -568,7 +567,16 @@
       Object.keys(res.br).forEach(function(id){ t.loss += res.br[id].loss; });
       report.islands.forEach(function(isl){
         if(isl.slackBus !== null && !isl.slackGen && res.bus[isl.slackBus]){
-          // An island with no generator: its slack bus is an ideal source.
+          // An island with no generator: its slack bus is an ideal source. A bus
+          // alone has no flow to solve, so what it supplies is what it serves.
+          if(isl.buses.length === 1){
+            var at = function(e){ return e.bus === isl.slackBus; }, net = 0;
+            loads.filter(at).forEach(function(e){ net += res.dev[e.id].p; });
+            shunts.filter(at).forEach(function(e){ net += res.dev[e.id].p; });
+            stores.filter(at).forEach(function(e){ net -= res.dev[e.id].p; });
+            links.forEach(function(e){ var r = res.br[e.id]; if(r && e.bus0 === isl.slackBus) net += r.p0; if(r && e.bus1 === isl.slackBus) net += r.p1; });
+            res.bus[isl.slackBus].p = net;
+          }
           t.implicit += res.bus[isl.slackBus].p;
         }
       });
@@ -668,10 +676,11 @@
   function hvdc(){
     var T = 'Al/St 240/40 2-bundle 220.0';
     return { v: 1, name: 'Two areas and an HVDC link', el: [
-      { c: 'Bus', id: 1, name: 'Area A', v_nom: 220, at: [12, 26, 12, 1] },
-      { c: 'Bus', id: 2, name: 'Converter A', v_nom: 220, at: [36, 26, 10, 1] },
-      { c: 'Bus', id: 3, name: 'Converter B', v_nom: 220, at: [64, 26, 10, 1] },
-      { c: 'Bus', id: 4, name: 'Area B', v_nom: 220, v_mag_pu_set: 1.01, at: [88, 26, 12, 1] },
+      // Two rows, A above B, so the diagram fits a screen as well as it fits a wide one.
+      { c: 'Bus', id: 1, name: 'Area A', v_nom: 220, at: [12, 14, 12, 1] },
+      { c: 'Bus', id: 2, name: 'Converter A', v_nom: 220, at: [40, 14, 10, 1] },
+      { c: 'Bus', id: 3, name: 'Converter B', v_nom: 220, at: [40, 40, 10, 1] },
+      { c: 'Bus', id: 4, name: 'Area B', v_nom: 220, v_mag_pu_set: 1.01, at: [12, 40, 12, 1] },
       { c: 'Line', id: 5, bus0: 1, bus1: 2, type: T, length: 80, num_parallel: 2 },
       { c: 'Line', id: 6, bus0: 3, bus1: 4, type: T, length: 120, num_parallel: 2 },
       { c: 'Link', id: 7, name: 'HVDC link', bus0: 2, bus1: 3, p_set: 150, efficiency: 0.97, p_nom: 200 },

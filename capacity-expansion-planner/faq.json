@@ -3,7 +3,7 @@
     {
       "q": "How is a whole year of demand represented in the plan?",
       "a": [
-        "Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With One typical day, each season is a single weekday. With the 'A weekday and a weekend day' or 'A typical week' choices it is finer, but slower to solve."
+        "Each decision year is run hour by hour over typical days of each season, and every hour is weighted by the hours of the year it stands for. A temperate climate has four seasons and a tropical one two. With no daily variability, each season is one typical weekday. Turn on Daily variability in a profile and each season becomes a weekday and a weekend day, or a typical week, which is finer but slower to solve."
       ]
     },
     {

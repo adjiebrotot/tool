@@ -19,19 +19,10 @@
 
   /* ── Formatting ── */
   function fixed(x, d){ return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d); }
-  function minus(s){ return String(s).replace(/^-/, '−'); }
   ED.fmt = {
-    p: function(x){
-      if(!isFinite(x)) return '–';
-      var a = Math.abs(x);
-      return minus(a >= 100 ? fixed(x, 1) : a >= 1 ? fixed(x, 2) : a >= 0.01 ? fixed(x, 3) : fixed(x, 4));
-    },
     v: function(x){ return isFinite(x) ? fixed(x, 3) : '–'; },
-    ang: function(x){ return isFinite(x) ? minus(fixed(x, 2)) : '–'; },
-    kv: function(x){ if(!isFinite(x)) return '–'; var a = Math.abs(x); return a >= 100 ? fixed(x, 1) : a >= 10 ? fixed(x, 2) : fixed(x, 3); },
     pct: function(x){ return isFinite(x) ? (Math.abs(x) >= 10 ? fixed(x, 0) : fixed(x, 1)) : '–'; },
-    ka: function(x){ if(!isFinite(x)) return '–'; return Math.abs(x) >= 1 ? fixed(x, 2) : fixed(x, 3); },
-    pf: function(p, q){ var s = Math.hypot(p, q); return s > 1e-12 && isFinite(s) ? fixed(Math.abs(p) / s, 3) : '–'; }
+    ka: function(x){ if(!isFinite(x)) return '–'; return Math.abs(x) >= 1 ? fixed(x, 2) : fixed(x, 3); }
   };
   // A value past a limit never prints as the limit: 0.9497 against 0.95 reads
   // 0.9497, not 0.950, and 100.4 % against 100 % reads 100.4, not 100.
@@ -42,7 +33,6 @@
     }
     return k;
   }
-  ED.fmt.vl = function(x, lo, hi){ return isFinite(x) ? fixed(x, past(x, 3, lo, hi)) : '–'; };
   ED.fmt.pctl = function(x, max){ return isFinite(x) ? fixed(x, past(x, Math.abs(x) >= 10 ? 0 : 1, -Infinity, max)) : '–'; };
   // Money: a price per MWh to the cent, an amount in whole units, both with the symbol.
   function group(s){ return s.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
@@ -88,7 +78,6 @@
              x1: v ? cx : cx - hw, y1: v ? cy - hw : cy, x2: v ? cx : cx + hw, y2: v ? cy + hw : cy };
   };
   var NODE_R = 5;
-  ED.NODE_R = NODE_R;
   function busCentre(b){ return [b.at[0], b.at[1]]; }
   var DEV_UP = { Generator: 1, StorageUnit: 1 };
 
@@ -418,7 +407,6 @@
     var cls = display.labels && display.labels[e.c];
     return !!(cls && cls[q]);
   }
-  ED.shows = shows;
 
   /* ── The scene ── */
   ED.draw = function(model, L, res, display, paint){
@@ -755,8 +743,7 @@
   };
   /* ── Flow lanes: a stream of arrows ──
      Every mark on a lane is an arrow pointing the way its power flows, so a
-     still picture reads as well as the moving one: a solid arrow for active
-     power, an open chevron for reactive. The arrows sit one period (12 px)
+     still picture reads as well as the moving one. The arrows sit one period (12 px)
      apart and move one period per FLOW_T / n seconds; each rides the lane with
      SMIL, turning its corners, and fades in where the lane starts and out where
      it ends (except where it runs on into the next half of its branch). The
@@ -765,8 +752,7 @@
   ED.FLOW_T = 1.6; // seconds for the slowest lane to move one period
   // Each arrow points along +x around its own middle.
   ED.GLYPH = {
-    p: { d: 'M3.9 0L-0.2 -3.1L-0.2 -1L-4 -1L-4 1L-0.2 1L-0.2 3.1Z', fill: true, width: 0.6 },
-    q: { d: 'M-1.6 -2.8L1.6 0L-1.6 2.8', fill: false, width: 1.8 }
+    p: { d: 'M3.9 0L-0.2 -3.1L-0.2 -1L-4 -1L-4 1L-0.2 1L-0.2 3.1Z', fill: true, width: 0.6 }
   };
   ED.glyphPaint = function(kind, col){
     var gl = ED.GLYPH[kind];

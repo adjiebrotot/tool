@@ -10,7 +10,7 @@
 //       are the DC power flow of the injections (a B-θ solve written here);
 //       no limit, ramp, minimum up or down time or storage level is broken;
 //       start-ups follow the commitment; the cost adds up to PyPSA's objective.
-//       Every Quick Start in all three modes, and 30 seeded random networks.
+//       Every Quick Start in all four modes, and 30 seeded random networks.
 //   A3  Unit commitment is optimal: small cases solved again by enumerating
 //       every commitment schedule there is, each dispatched by merit order.
 //       The relaxation and economic dispatch are never dearer than it.

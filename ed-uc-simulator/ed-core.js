@@ -78,7 +78,7 @@
   var DEVICE = { Generator: 1, Load: 1, StorageUnit: 1 };
   var WORD = { Bus: 'Bus', Line: 'Line', Transformer: 'Transformer', Generator: 'Generator', Load: 'Load',
                StorageUnit: 'Storage', Link: 'Link' };
-  ED.CLASSES = CLASSES; ED.BRANCH = BRANCH; ED.PASSIVE = PASSIVE; ED.DEVICE = DEVICE; ED.WORD = WORD;
+  ED.CLASSES = CLASSES; ED.BRANCH = BRANCH; ED.DEVICE = DEVICE; ED.WORD = WORD;
 
   var DEFAULTS = {
     Bus:         { v_nom: 1, style: '' },
@@ -421,12 +421,10 @@
     if(v.trk === 'fix' || v.trk === '1ax' || v.trk === '2ax') o.trk = v.trk;
     return o;
   }
-  ED.readLoc = function(v){ return readLoc(v, null); };
 
   ED.autoName = function(e){ return WORD[e.c] + ' ' + e.id; };
   ED.nameOf = function(e){ return e.name || ED.autoName(e); };
   ED.isBranch = function(e){ return !!BRANCH[e.c]; };
-  ED.isDevice = function(e){ return !!DEVICE[e.c]; };
 
   /* ── Reading a saved network: never throws ── */
   function migrate(raw){
@@ -990,6 +988,15 @@
         n.add('Link', pyName(e.id), { bus0: pyName(e.bus0), bus1: pyName(e.bus1), p_nom: e.p_nom, efficiency: e.efficiency, p_min_pu: e.both ? -1 : 0 });
       }
     });
+    /* The optimiser needs one priced term to have an objective at all. When
+       nothing here costs anything (free units, shedding off), a unit rated 0 MW
+       at 1 a MWh gives it one and changes nothing else: the cost stays 0. */
+    var priced = shedBuses.length > 0 || links.some(function(e){ return e.both && e.efficiency < 1; }) || gens.some(function(e){
+      var pc = ED.costPieces(e);
+      return pc ? pc.s.some(function(v){ return v !== 0; }) : e.marginal_cost !== 0 ||
+        (e.committable && ED.commits(o.mode) && !fixed && (e.start_up_cost || e.shut_down_cost || e.stand_by_cost));
+    });
+    if(!priced && buses.length) n.add('Generator', 'free0', { bus: pyName(buses[0].id), p_nom: 0, marginal_cost: 1 });
     return { n: n, buses: buses, lines: lines, trs: trs, gens: gens, loads: loads, stores: stores, links: links, shedBuses: shedBuses, busLoad: busLoad, byId: byId, avail: availOf };
   }
 

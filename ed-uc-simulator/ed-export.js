@@ -41,7 +41,7 @@
     var k = Math.min((W - 2 * M) / Math.max(bb.w, 1), 1.6);
     if(bb.h * k > 900) k = 900 / bb.h;
     var dw = bb.w * k, dh = bb.h * k;
-    var anim = { p: !!(res && d.animP), q: false };
+    var anim = { p: !!(res && d.animP) };
     var lanes = scene.lanes.filter(function(l){ return anim[l.kind]; });
     var sub = ctx.stale ? 'Results out of date: run the dispatch to see them.' : (ctx.sub || '');
     var top = 18, titleH = 26, subH = sub ? 18 : 0;
@@ -56,14 +56,13 @@
     var H = Math.round(cy + wmH);
     var P = { scene: scene, C: C, bb: bb, k: k, ox: (W - dw) / 2, oy: dy, dw: dw, dh: dh, H: H, lanes: lanes, anim: anim,
               title: ctx.title, sub: sub, keyY: dy + dh + 12, bg: paint('--panel'), charts: charts, hour: d.hour };
-    P.keyLanes = keyItems(P).map(function(it){ return ED.keyLane(it.kind, it.x, it.y, 30, it.kind === 'p' ? C.p : C.q); });
+    P.keyLanes = keyItems(P).map(function(it){ return ED.keyLane(it.kind, it.x, it.y, 30, C.p); });
     return P;
   }
   // The key: for each flow shown, a short run of its arrows (as on the page) and its name.
   function keyItems(P){
     var items = [];
     if(P.anim.p) items.push({ kind: 'p', label: 'Active power flow' });
-    if(P.anim.q) items.push({ kind: 'q', label: 'Reactive power flow' });
     var kx = W / 2 - items.length * 80, ky = P.keyY + 13;
     items.forEach(function(it, i){ it.x = kx + i * 160 + 2; it.y = ky; });
     return items;
