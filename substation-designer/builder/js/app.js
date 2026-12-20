@@ -791,13 +791,13 @@ for (const [dock, btn] of [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), 
 }
 // A phone opens on the drawing: both panels folded to their title bars
 if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
-// The walk in 3D has no use for the Components panel: it folds for the walk and comes back after
-// (unless it was folded already). Properties stays, for what the walk's Details selects.
-let walkFolded = false;
+// The walk in 3D needs neither panel: both fold for the walk and come back after (those that were
+// open). The walk's Details opens Properties again, for what it selected.
+let walkFolded = [];
 app.walkMode = function (on) {
-  const pal = $('sdbPalette');
-  if (on) { walkFolded = window.innerWidth > 767 && !pal.classList.contains('is-folded'); if (walkFolded) fold(pal, $('sdbPalToggle'), true); }
-  else if (walkFolded) { walkFolded = false; fold(pal, $('sdbPalToggle'), false); }
+  const docks = [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), $('sdbSideToggle')]];
+  if (on) { walkFolded = window.innerWidth > 767 ? docks.filter(([d]) => !d.classList.contains('is-folded')) : []; for (const [d, b] of walkFolded) fold(d, b, true); }
+  else { for (const [d, b] of walkFolded) fold(d, b, false); walkFolded = []; }
 };
 
 /* The bars over the drawing (the Plan's, the section's, the 3D camera's) share the top row with the

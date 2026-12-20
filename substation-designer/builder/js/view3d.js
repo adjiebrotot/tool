@@ -1130,7 +1130,7 @@ export function createView3d(app, host, msg) {
     if (!focus && !(a === 'dims' && dimsOn)) { app.toast('Walk up to a piece of equipment first: its name shows at the foot of the view.'); return; }
     if (a === 'dims') { dimsOn = !dimsOn; showDims(dimsOn ? focus : null); card(); walkDirty = true; return; }
     const o = focus.o;
-    if (a === 'details') { app.select(o); if (app.showProps) app.showProps(); }
+    if (a === 'details') { app.select(o); if (app.showProps) app.showProps(); hudFrame(); }
     else if (a === 'operate') {
       if (o === 'gate') swingGate();
       else {
@@ -1261,6 +1261,9 @@ export function createView3d(app, host, msg) {
   function hudFrame() {
     if (!hud) return;
     const ins = app.insets ? app.insets(host) : { l: 12, r: 12, t: 72, b: 40 };
+    // (Properties folded to its title bar, the free area runs to the edge below the bar)
+    const side = document.getElementById('sdbSide');
+    if (side && side.classList.contains('is-folded') && window.innerWidth > 767) ins.r = 12;
     const bar = document.getElementById('sdbCambar');
     if (bar && !bar.hidden && bar.offsetHeight) ins.t = Math.max(ins.t, Math.round(bar.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 16));
     hud.frame(ins);
