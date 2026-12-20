@@ -61,6 +61,9 @@ const SLD_DESC = {
   gantry: ['Where an overhead line leaves the bay. Drop it on the bay.', 'portal line entry overhead'],
   cse: ['Where a cable leaves the bay. Drop it on the bay.', 'cable termination pothead'],
   cb: ['Drop it on a bay, where it goes in the circuit. A bay takes the breaker type its switchyard uses.', 'breaker CB circuit'],
+  'bay:coupler': ['A breaker between two busbars, with a disconnector to each. Dropped on a single busbar it is a bus section.', 'bus tie coupler transfer'],
+  'bay:section': ['A breaker in line with a single busbar, a disconnector each side. Drop it between two bays: the busbar is cut there into two sections.', 'bus section sectionaliser sectionalizer tie'],
+  'bay:vt': ['A switchboard panel with a voltage transformer on its busbar section, to measure the busbar voltage.', 'busbar VT voltage transformer metering panel'],
 };
 const SLD_GROUPS = [
   { id: 'levels', name: 'Voltage levels', cat: 'bus' },
@@ -85,7 +88,14 @@ export function sldEntries() {
     { key: 'board', part: { kind: 'board' }, name: 'Indoor switchboard', group: 'levels' },
     { key: 'bus', part: { kind: 'bus' }, name: 'Busbar', group: 'levels' },
   ];
-  for (const k of Object.keys(BAY_KINDS)) out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
+  for (const k of Object.keys(BAY_KINDS)) {
+    if (k === 'spare') continue;
+    out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
+  }
+  // (a bus section and a switchboard's busbar VT panel, which the plan's list makes in Properties)
+  out.push({ key: 'bay:section', part: { kind: 'bay', type: 'coupler', section: true }, name: 'Bus section', group: 'bays' });
+  out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
+  out.push({ key: 'bay:spare', part: { kind: 'bay', type: 'spare' }, name: BAY_KINDS.spare.name, group: 'bays' });
   for (const g of Object.keys(SLD_PARTS)) for (const [t, name] of SLD_PARTS[g]) if (DEFS[t]) {
     const part = { kind: DEFS[t].kind === 'bay' ? 'eq' : 'item', type: t };
     if (t === 'cb') part.brk = true;
@@ -108,7 +118,7 @@ export function entries() {
 
 // What the drag card says about where a part can go
 const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column' };
-const SLD_WHERE = { eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
+const SLD_WHERE = { 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
    can go. It sits right of and below the pointer, so the drop point and the preview drawn there

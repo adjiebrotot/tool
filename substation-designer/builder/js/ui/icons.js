@@ -32,6 +32,8 @@ const P = {
   'bay:cable': '<path d="M12 2v5M8.5 7h7l-1.5 8h-4z"/><path d="M12 15v2c0 2.5-3 2.5-3 5M15 22c0-1.5 1-2 2-2.5"/>',
   'bay:tx': '<path d="M12 2v3"/><circle cx="12" cy="10" r="4.5"/><circle cx="12" cy="15.5" r="4.5"/><path d="M12 20v2"/>',
   'bay:coupler': '<path d="M3 4h18M3 20h18M7 4v5M17 20v-5M7 9h4M13 15h4"/><rect x="10" y="9.5" width="4" height="5" rx=".6"/><path d="M11 9h-4M13 15v-.5"/>',
+  'bay:section': '<path d="M2 12h3M19 12h3M5 12l3-2.6M16 9.4l3 2.6"/><rect x="9" y="9" width="6" height="6" rx=".6"/>',
+  'bay:vt': '<path d="M3 4h18M12 4v4"/><circle cx="12" cy="11.5" r="3.5"/><circle cx="12" cy="16.5" r="3.5"/>',
   'bay:spare': '<path d="M6 3h12v18H6z" stroke-dasharray="2.6 2.2"/><path d="M12 9v6M9 12h6"/>',
   bus: '<path d="M2.5 7h19M2.5 12h19M2.5 17h19"/><path d="M6 7v-3M12 12V4M18 17V4" stroke-width="1.2"/>',
   yard: '<path d="M3 20V8M10 20V8M14 20V8M21 20V8M2 9h9M13 9h9M2 13h20"/><path d="M6.5 13v4M17.5 13v4"/>',

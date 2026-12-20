@@ -330,6 +330,7 @@ app.addBay = function (kind, yardId, spot) {
     return r;
   });
   if (id) { app.select(id); toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+  else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
 app.addEquipment = function (type, bayId, opts = {}) {
   const bay = bayId ? (findAny(app.d, bayId) || {}).bay : selBay();
@@ -525,7 +526,7 @@ const sldHit = () => (stage.map && stage.map.kind === 'sld' && stage.map.sld) ||
 function sldApply(part, t, quiet) {
   let res = null, grown = '';
   const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); if (res.id) grown = growLand(d); return res.id; }, { sld: true, label: () => res.label });
-  if (!id) return null;
+  if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return null; }
   app.select(id);
   if (!quiet) toast(res.text + '.' + (grown ? ' The land grew to ' + grown + '.' : ''), 'ok', true);
   return id;
@@ -539,8 +540,13 @@ function sldAdd(part) {
   else if (part.kind === 'bus') {
     if (y && y.indoor) { toast('A switchboard has one busbar, sectioned by its bus section panels.', 'warn'); return; }
     t = { kind: 'bus', yard: y ? y.id : null };
-  } else if (part.kind === 'bay') t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined };
-  else if (part.kind === 'eq') {
+  } else if (part.kind === 'bay') {
+    if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Select one first; outdoors, put a voltage transformer into a bay.', 'warn'); return; }
+    if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
+    const open = bay && y && y.scheme === 'bh' && !y.indoor && ['line', 'cable', 'tx'].includes(part.type) ? E.diameterSides(bay) : null;
+    if (open && (!open.B || (!open.A && part.type !== 'tx'))) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: !open.B ? 'B' : 'A', type: part.type };
+    else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
+  } else if (part.kind === 'eq') {
     if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
     const by = findAny(app.d, bay.id).yard, type = part.brk ? SL.breakerOf(by) : part.type;
     const fit = eqFits(by, bay, type);

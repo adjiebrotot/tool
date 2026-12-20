@@ -60,6 +60,30 @@ export function insertCol(y, band, x, dir) {
   for (let c = Math.max(0, lo); c < right.col; c++) if (!used.has(c)) return c;
   return right.col;
 }
+/* The column a bus section dropped at x cuts the busbar at: the first column of the bay to its
+   right on the diagram (that bay and those after it move along), else past the last. */
+function sectionCol(y, band, x) {
+  const used = usedCols(y), last = Math.max(-1, ...[...used]);
+  if (!band) return last + 1;
+  const right = band.bays.filter(b => b.kind !== 'inline' && b.x > x).sort((a, b) => a.x - b.x)[0];
+  return right ? right.col : last + 1;
+}
+// A diameter's side with no circuit yet, under the pointer: its open end, or the diameter itself
+// when only one side is open
+function openEnd(H, m, f) {
+  let best = null, bd = 9;
+  for (const e of (H && H.ends) || []) {
+    if (!e.open || e.mode !== 'free') continue;
+    const dd = Math.hypot(e.x - m[0], e.y - m[1]);
+    if (dd < bd) { bd = dd; best = e; }
+  }
+  if (best) return best;
+  if (f && f.kind === 'bay') {
+    const own = ((H && H.ends) || []).filter(e => e.bay === f.bay.id && e.open && e.mode === 'free');
+    if (own.length === 1) return own[0];
+  }
+  return null;
+}
 // A bay's main run of stations, in order out from its busbar: { id, k } (k grows along the bay)
 function runOf(H, bayId) {
   const B = H && H.bands && H.bands.flatMap(b => b.bays).find(b => b.id === bayId);
@@ -178,8 +202,24 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'bay') {
     const y = (f && f.yard) || yardOfBand;
+    if (part.type === 'vt' && !(y && isIndoor(y))) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, drop a voltage transformer into a bay.' };
     if (!y) return { kind: 'bay', yard: null, type: part.type };
     const bd = band && band.yard === y.id ? band : bandOf(H, y.id);
+    // A coupler on a single busbar is a bus section: it cuts the busbar where it is dropped
+    if ((part.type === 'coupler' || part.section) && E.singleBus(y)) {
+      const col = sectionCol(y, bd, m[0]);
+      if (!y.bays.some(b => !b.inline && b.col < col)) return { warn: 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then drop it after them.' };
+      const prev = Math.max(...y.bays.filter(b => !b.inline && b.col < col).map(b => b.col));
+      if (y.bays.some(b => b.inline && b.col > prev && b.col < col)) return { warn: 'There is a bus section there already.' };
+      return { kind: 'bay', yard: y.id, type: 'coupler', insert: col, section: true };
+    }
+    if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
+    // A circuit drawn on the open side of a diameter: the diameter's second circuit
+    if (y.scheme === 'bh' && !isIndoor(y) && ['line', 'cable', 'tx'].includes(part.type)) {
+      const e = openEnd(H, m, f);
+      if (e && part.type === 'tx' && e.side === 'A') return { warn: 'A transformer goes on circuit B of a diameter, past bus 2.' };
+      if (e) return { kind: 'circuit', yard: y.id, bay: e.bay, side: e.side, type: part.type };
+    }
     const dir = dirFor(y, part.type, null, isTop(H, bd));
     return { kind: 'bay', yard: y.id, type: part.type, insert: insertCol(y, bd, m[0], dir) };
   }
@@ -202,11 +242,13 @@ export function dropTarget(d, H, part, at) {
       return { kind: 'ner', tx: tx.id };
     }
     if (!PLANT.includes(type)) return { warn: 'That part belongs on the plan.' };
-    let bay = f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null;
-    if (!bay) { const e = endNear(H, m, 7); if (e) bay = findAny(d, e.bay).bay; }
+    let bay = f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null, near = null;
+    if (!bay) { near = endNear(H, m, 7); if (near) bay = findAny(d, near.bay).bay; }
     if (bay) {
       if (bay.feeds && d.items.some(i => i.id === bay.feeds.item)) return { warn: bay.name + ' connects to ' + d.items.find(i => i.id === bay.feeds.item).desig + ' already.' };
       if (bay.kind === 'coupler' || bay.kind === 'spare' || bay.inline) return { warn: 'Connect it to the end of a line, cable or transformer bay.' };
+      // (a diameter's plant is its circuit B, past bus 2)
+      if (near && near.side === 'A' && findAny(d, bay.id).yard.scheme === 'bh') return { warn: 'Plant goes on circuit B of a diameter, past bus 2.' };
       return { kind: 'feed', type, bay: bay.id };
     }
     if (f && f.kind === 'bus') {
@@ -238,8 +280,22 @@ export function applyDrop(d, part, t) {
     if (!y) y = ensureYard(d);
     if (!y.buses.length) E.addBus(d, y.id);
     const id = E.addBay(d, y.id, t.type, t.insert != null ? { insert: t.insert } : {});
+    if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then add it after them.' : 'That cannot go there.' };
     const b = findAny(d, id);
-    return { id, label: 'Add a ' + (BAY_KINDS[t.type] ? BAY_KINDS[t.type].short.toLowerCase() : 'bay'), text: (b ? b.bay.name : 'A bay') + ' on ' + y.name, target: t.yard };
+    if (t.section || (b && b.bay.inline)) return { id, label: 'Add a bus section', text: (b ? b.bay.name : 'A bus section') + ' on ' + y.name + ', its busbar cut there', target: t.yard };
+    return { id, label: 'Add a ' + (t.type === 'vt' ? 'busbar VT panel' : BAY_KINDS[t.type] ? BAY_KINDS[t.type].short.toLowerCase() : 'bay'), text: (b ? b.bay.name : 'A bay') + ' on ' + y.name, target: t.yard };
+  }
+  if (t.kind === 'circuit') {
+    const f = findAny(d, t.bay), y = f.yard;
+    if (t.type === 'tx') {
+      const pf = plantFor(d, y, 'tx'), it = newPlant(d, 'tx', y, pf.P, belowWorks(d, 0));
+      f.bay.feeds = { item: it.id, w: pf.w };
+      E.diameterCircuit(d, y, f.bay, 'tx', 'B', { name: 'Transformer ' + it.desig.replace(/^\D+/, '') });
+      if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, 1); it.x = p[0]; it.y = p[1]; }
+      return { id: it.id, label: 'Connect a transformer to ' + f.bay.name, text: 'Transformer ' + it.desig + ' on circuit B of ' + f.bay.name, target: t.bay };
+    }
+    E.diameterCircuit(d, y, f.bay, t.type, t.side);
+    return { id: t.bay, label: 'Add a ' + (t.type === 'cable' ? 'cable' : 'line') + ' to ' + f.bay.name, text: f.bay.name + ', circuit ' + t.side, target: t.bay };
   }
   if (t.kind === 'eq') {
     const f = findAny(d, t.bay), opts = {};
@@ -261,14 +317,19 @@ export function applyDrop(d, part, t) {
     const f = findAny(d, t.bay), y = f.yard, pf = plantFor(d, y, t.type);
     const it = newPlant(d, t.type, y, pf.P, belowWorks(d, 0));
     f.bay.feeds = { item: it.id, w: pf.w };
+    // (on a diameter: its circuit B, the way the Quick Builder takes a transformer off it)
+    E.diameterCircuit(d, y, f.bay, 'tx', 'B', { name: t.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, d.items.filter(i => PLANT.includes(i.type)).length); it.x = p[0]; it.y = p[1]; }
     return { id: it.id, label: 'Connect ' + lower(nm(t.type)) + ' to ' + f.bay.name, text: nm(t.type) + ' ' + it.desig + ' on the end of ' + f.bay.name + (t.type === 'tx' ? ', its ' + pf.w.toUpperCase() + ' side' : ''), target: t.bay };
   }
   if (t.kind === 'busBay') {
     const y = d.yards.find(v => v.id === t.yard), pf = plantFor(d, y, t.type);
     const it = newPlant(d, t.type, y, pf.P, belowWorks(d, 0));
-    const name = isIndoor(y) ? undefined : bayName(y, pf.w === 'lv' ? 'Incomer' : PLANT_BAY[t.type]);
-    const bid = E.addBay(d, y.id, 'tx', { insert: t.insert, feeds: { item: it.id, w: pf.w }, name });
+    // (on a switchboard, plant other than a transformer takes a feeder panel named for it, as the
+    // Quick Builder's station service panels)
+    const panel = isIndoor(y) && t.type !== 'tx';
+    const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[t.type]) : undefined) : bayName(y, pf.w === 'lv' ? 'Incomer' : PLANT_BAY[t.type]);
+    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', { insert: t.insert, feeds: { item: it.id, w: pf.w }, name });
     const bay = findAny(d, bid).bay;
     if (!E.placeAtEnd(d, y, bay, it)) { const p = belowWorks(d, 1); it.x = p[0]; it.y = p[1]; }
     return { id: it.id, label: 'Add ' + lower(nm(t.type)) + ' with its bay', text: nm(t.type) + ' ' + it.desig + ' with ' + bay.name + ' on ' + y.name, target: t.yard };
@@ -335,13 +396,15 @@ export function applyWire(d, t) {
   if (t.kind === 'feed') {
     const f = findAny(d, t.bay);
     f.bay.feeds = { item: t.item, w: t.w };
+    E.diameterCircuit(d, f.yard, f.bay, 'tx', 'B', { name: it.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     const kv = rateFor(d, it, t.w, f.yard);
     return { id: t.bay, label: 'Connect ' + f.bay.name + ' to ' + it.desig, text: f.bay.name + ' to ' + it.desig + side + kv };
   }
   if (t.kind === 'busBay') {
     const y = d.yards.find(v => v.id === t.yard);
-    const name = isIndoor(y) ? undefined : bayName(y, t.w === 'lv' ? 'Incomer' : PLANT_BAY[it.type] || 'Transformer');
-    const bid = E.addBay(d, y.id, 'tx', { insert: t.insert, feeds: { item: t.item, w: t.w }, name });
+    const panel = isIndoor(y) && it.type !== 'tx';
+    const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[it.type]) : undefined) : bayName(y, t.w === 'lv' ? 'Incomer' : PLANT_BAY[it.type] || 'Transformer');
+    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', { insert: t.insert, feeds: { item: t.item, w: t.w }, name });
     const bay = findAny(d, bid).bay;
     const kv = rateFor(d, it, t.w, y);
     return { id: bid, label: 'Connect ' + it.desig + ' to ' + y.name, text: it.desig + side + ' to ' + y.name + ', by ' + bay.name + kv };

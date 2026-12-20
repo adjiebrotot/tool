@@ -393,6 +393,14 @@ function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX, beyond = false) {
 }
 
 /* ---- What a bay is made of ---------------------------------------------------------------- */
+// Where a diameter's circuit tees off its run: past the first breaker (A) or the second (B)
+function teeOf(core, side) {
+  const named = core.find(e => e.desig === (side === 'A' ? 'Q12' : 'Q22'));
+  if (named) return named.id;
+  const brk = core.map((e, i) => (e.type === 'cb' || e.type === 'cbdt') ? i : -1).filter(i => i >= 0);
+  const k = side === 'A' ? 1 : 2;
+  return brk.length >= 3 && core[brk[k] - 2] ? core[brk[k] - 2].id : null;
+}
 const roleOf = e => (DEFS[e.type] || {}).role;
 function analyse(bay) {
   const eq = bay.eq.filter(e => DEFS[e.type] && roleOf(e) !== 'support');
@@ -548,7 +556,7 @@ function hitOf(sc, bands, ends) {
     rows: b.rows.map(r => ({ y: b.oy + r.y, buses: r.buses.map(u => u.id) })),
     bays: b.bays.map(B => ({ id: B.bay.id, col: B.col, x: b.ox + B.x, dir: B.dir || 1, kind: B.kind, L: B.L, R: B.R })),
   }));
-  H.ends = ends.filter(E => E.x != null && !E.spare).map(E => ({ bay: E.B.bay.id, x: E.x, y: E.yEnd, dir: E.dir, mode: E.mode, item: E.tx ? E.tx.it.id : null, tap: E.kind === 'tap' }));
+  H.ends = ends.filter(E => E.x != null && !E.spare).map(E => ({ bay: E.B.bay.id, x: E.x, y: E.yEnd, dir: E.dir, mode: E.mode, item: E.tx ? E.tx.it.id : null, tap: E.kind === 'tap', side: E.tap ? E.tap.side : null, open: !!E.open }));
   return H;
 }
 
@@ -602,6 +610,9 @@ function planBand(sc, S, yi, isTop) {
       for (const q of B.st) q.len = Math.max(q.len, 22);
       B.len = lenOf(B.st) + GAP;
     } else if (B.kind === 'diam') {
+      // A side with no circuit on it yet keeps its tee point, where one can be drawn on
+      const open = ['A', 'B'].filter(sd => !A.taps.some(t => t.side === sd)).map(sd => ({ side: sd, from: teeOf(A.core, sd) })).filter(v => v.from);
+      for (const v of open) junction.add(v.from);
       const s = stations([...A.lead, ...A.core, A.far], junction);
       B.st = s.st; B.len = lenOf(s.st) + GAP;
       B.dir = rowOf(A.far.bus) > leadRow ? 1 : -1;
@@ -612,7 +623,8 @@ function planBand(sc, S, yi, isTop) {
         const nm = tapsAB.length === 2 ? names[i] : names[0];
         B.ends.push({ kind: 'tap', tap: t, dir: t.side === 'A' ? -B.dir : B.dir, st: ts.st, endType: t.anchor ? (t.anchor.type === 'cse' ? 'cable' : 'line') : ts.endType, endEl: t.anchor, name: nm || (t.side === 'A' ? 'Circuit A' : 'Circuit B') });
       });
-      if (bay.feeds) { const E = B.ends.find(e => e.tap.side === 'B') || B.ends[0]; if (E) E.feeds = bay.feeds; }
+      for (const v of open) B.ends.push({ kind: 'tap', tap: { anchor: null, from: v.from, side: v.side, items: [] }, dir: v.side === 'A' ? -B.dir : B.dir, st: [], endType: null, endEl: null, name: '', open: true });
+      if (bay.feeds) { const E = B.ends.find(e => e.tap.side === 'B') || B.ends[0]; if (E) { E.feeds = bay.feeds; E.open = false; } }
     } else if (B.kind === 'spare') {
       B.dir = isTop ? -1 : 1;
       B.ends.push({ kind: 'main', dir: B.dir, st: [], name: bay.name, spare: true });
@@ -681,6 +693,7 @@ function planBand(sc, S, yi, isTop) {
 function endLen(E) {
   const names = E.title ? wrapName(E.title, 30, FS.bay).length : 1;
   if (E.spare) return 16 + 2 + names * LINE;
+  if (E.open && E.mode === 'free') return 5;
   if (E.mode === 'zone') return (panelCable(E.S, E) ? 8.5 : 0) + 7;
   if (E.mode === 'lvzone') return (panelCable(E.S, E) ? 8.5 : 0) + 5;
   if (E.mode === 'closed') return 4 + LINE;
@@ -1045,6 +1058,12 @@ function endAt(sc, E, x, y, o) {
     const tip = y + dir * 6.8, it = E.tx && E.tx.it, n = wrapName(E.title, 30, FS.bay).length;
     nameAt(sc, E.title, x, tip, dir, o);
     if (it) sc.txt(x, dir < 0 ? tip - 1.4 - n * LINE : tip + 3 + n * LINE, 'To ' + it.desig, FS.el, 'sd-s', 'middle', it.id);
+    return;
+  }
+  if (E.open) {
+    // A place for a circuit still to come: a short stub, left open
+    sc.pl([[x, y], [x, y + dir * 3]], C_COND, o);
+    sc.circ([x, y + dir * 3.8], 0.8, C_COND, o);
     return;
   }
   let yy = y;

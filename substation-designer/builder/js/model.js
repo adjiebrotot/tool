@@ -4,7 +4,7 @@
    reads any older or partial design without throwing.
 
    design { v, meta, site, draw, yards[], items[], seq }
-   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, fig{}, clr{}, buses[], bays[] }
+   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, fig{}, clr{}, buses[], bays[] }
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
    el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
@@ -139,6 +139,7 @@ export function normalise(src) {
       fig: {}, clr: { basis: y.clr && (y.clr.basis === 'custom' || y.clr.basis === 'au') ? y.clr.basis : 'iec' }, buses: [], bays: [],
     };
     if (y.indoor === 'mc' || y.indoor === 'gis') yard.indoor = y.indoor;   // indoor switchgear (indoor.js); absent, an outdoor switchyard
+    if (y.cbType === 'cbdt') yard.cbType = 'cbdt';   // the breakers chosen for a yard with none yet (edit.js yardBreaker); absent, live tank
     // A switchboard below 33 kV keeps its own voltage (6.6, 11, 20 kV...), which no outdoor class has
     if (yard.indoor && num(y.kv, 0) > 0 && num(y.kv, 0) < 30) {
       const m = mvClass(num(y.kv, 11)), top = levelsFor(num(y.Um, m.Um)).slice(-1)[0];

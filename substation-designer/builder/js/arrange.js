@@ -17,11 +17,12 @@
 import { DEFS, resolveParams } from './library.js';
 import { figs } from './model.js';
 import { safety, oilClearance } from './classes.js';
-import { isIndoor } from './indoor.js';
+import { isIndoor, lineup } from './indoor.js';
 import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
-import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, txOutline, layoutPlant, plantBounds } from './generator.js';
+import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, txOutline, layoutPlant, plantBounds,
+  yardFigures, lvFigures, sectionRun, raiseSpan, diameterGeom, houseStation, legOff } from './generator.js';
 import * as E from './edit.js';
 import * as NET from './net.js';
 import { sigOf } from './sldedit.js';
@@ -130,6 +131,74 @@ function respace(y, bay, exact) {
     if (exact || e.x < at - 0.01) set(e, at);
   }
   return moved;
+}
+
+/* ---- Yards sized the builder's way ----------------------------------------------------------
+   A site drawn from nothing takes the figures the builder sizes its own yards to (generator.js
+   yardFigures: a double busbar's phase spacing and bay width, room for a line trap, a tubular
+   busbar's size; lvFigures: a lower voltage yard's bays a whole fraction of the bay above), each
+   one the reader has not set. What the diagram drew to the figures it had before (the second
+   busbar's spacing, a coupler's and a bus section's equipment) follows them, unless the reader
+   changed it since. */
+// The equipment the diagram gives a coupler or a bus section, as it would now
+function drawnEq(d, y, bay) {
+  if (isIndoor(y)) return null;
+  if (bay.inline) {
+    const SR = sectionRun(figs(y), safety(y), y.dsType || 'cb', y.busType, E.yardBreaker(y), true);
+    return { span: SR.span, eq: SR.list.map(e => ({ type: e.type, x: e.x, desig: e.desig, P: e.P || {} })) };
+  }
+  if (bay.kind === 'coupler' && y.buses.length >= 2 && (y.scheme === 'dbb' || y.scheme === 'mtb')) {
+    const seq = d.seq, eq = E.bayEquipment(d, y, 'coupler', bay.side);
+    d.seq = seq;   // (a probe: no ids spent)
+    return { eq };
+  }
+  return null;
+}
+// (the same pieces: laid out afresh, a coupler or a section stands as the builder stands its own,
+// as every other bay does)
+const asDrawn = (bay, D) => D && bay.eq.length === D.eq.length && D.eq.every(g => bay.eq.some(e => e.type === g.type && e.desig === g.desig));
+function sizeYards(d, feeds, outdoor) {
+  const hv = outdoor[0];
+  const hvTx = hv ? new Set(d.items.filter(it => it.type === 'tx' && (ownerOf(feeds, it) || {}).y === hv).map(it => it.id)) : new Set();
+  for (const y of outdoor) {
+    if (!y.fig) y.fig = {};
+    // What follows the figures, as the diagram drew it
+    const s2 = E.secondBus(y, 'cb'), s2d = E.secondBus(y, 'cbdt'), drawn = y.bays.filter(b => asDrawn(b, drawnEq(d, y, b)));
+    const probe = Object.assign({}, y, { fig: {} });
+    const beyond = y !== hv && y.bays.some(b => b.feeds && b.feeds.w === 'lv' && hvTx.has(b.feeds.item));
+    if (beyond) lvFigures(probe, figs(hv).W);
+    else {
+      const txs = d.items.filter(it => it.type === 'tx' && (ownerOf(feeds, it) || {}).y === y).map(it => it.id);
+      const lvY = outdoor.find(v => v !== y && v.kv < y.kv && v.bays.some(b => b.feeds && b.feeds.w === 'lv' && txs.includes(b.feeds.item)));
+      yardFigures(probe, { scheme: y.scheme, lines: y.bays.some(b => b.kind === 'line') ? 1 : 0, txs: txs.length, lvMode: lvY ? 'outdoor' : 'none', lv: lvY ? lvY.kv : 0 });
+    }
+    for (const [k, v] of Object.entries(probe.fig)) if (y.fig[k] == null) y.fig[k] = v;
+    // (the second busbar where the diagram put it, for either kind of breaker)
+    if (s2 != null) { const s = E.secondBus(y); for (const u of y.buses.slice(1)) if (Math.abs(u.s - s2) < 0.01 || Math.abs(u.s - s2d) < 0.01) u.s = s; }
+    for (const bay of drawn) {
+      const D = drawnEq(d, y, bay);
+      for (const g of D.eq) {
+        const e = bay.eq.find(v => v.type === g.type && v.desig === g.desig);
+        if (!e) continue;
+        e.x = g.x; e.P = Object.assign({}, g.P);
+        if (g.rot) e.rot = g.rot; else delete e.rot;
+      }
+      const s0 = bay.span || 1;
+      if (D.span && D.span !== s0) { E.shiftCols(d, y, bay.col + s0 - 0.5, D.span - s0); bay.span = D.span; }
+    }
+  }
+}
+// High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
+function raiseSpans(y) {
+  if (isIndoor(y) || (y.scheme !== 'mtb' && y.scheme !== 'bh') || y.buses.length < 2) return;
+  const c = figs(y), sf = safety(y);
+  if (y.scheme === 'mtb') {
+    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
+    raiseSpan(y, c, sf, far + Math.abs(y.buses[1].s - y.buses[0].s) + c.bp + legOff(c, sf) + 4);
+  } else {
+    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: E.yardBreaker(y) });
+    raiseSpan(y, c, sf, Math.abs(y.buses[1].s - y.buses[0].s) / 2 + G.out1 + 1.7 * c.pitch);
+  }
 }
 
 /* ---- Plant along a yard's row ---------------------------------------------------------------
@@ -389,10 +458,14 @@ function whole(d) {
   const hv = outdoor[0] || null, laid = new Set();
   const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', masts: false, kiosks: true });
   let ctx = null, list = [];
+  // (the site works the reader has drawn already, which Arrange leaves to them)
+  const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine;
+  sizeYards(d, feeds, outdoor);
   const plantRow = y => {
     const txSide = y.scheme === 'mtb' ? 1 : -1;
     for (const bay of y.bays) setSide(y, bay, sideFor(d, y, bay, feeds, txSide));
     for (const bay of y.bays) respace(y, bay, true);
+    raiseSpans(y);
     if (!isIndoor(y)) sizeSwitchgear(y);
     spreadRow(d, y, feeds);
     const out = [];
@@ -420,35 +493,85 @@ function whole(d) {
       if (lvPlant.length) { spreadRow(d, ly, feeds); for (const it of lvPlant) { const own = ownerOf(feeds, it); standAtEnd(d, ly, own.bay, it, own.w); laid.add(it.id); } fireWalls(d, ly, feeds); }
     }
   }
+  /* An indoor substation: no outdoor yard, the top switchboard feeding transformers. The builder's
+     own (generator.js houseStation): the board in its hall with the control rooms at its west end
+     and the switchroom the transformers feed at its east end, the transformers in a row behind. */
+  let inHV = false;
+  const hb = !hv && boards[0];
+  const hbTx = hb ? hb.bays.filter(b => b.feeds && b.feeds.w === 'hv').sort((a, b) => a.col - b.col)
+    .map(b => ({ it: d.items.find(i => i.id === b.feeds.item && i.type === 'tx'), bay: b })).filter(t => t.it) : [];
+  if (hbTx.length) {
+    inHV = true;
+    const lvy = boards.find(b => b !== hb && b.kv < hb.kv && b.bays.some(x => x.feeds && x.feeds.w === 'lv' && hbTx.some(t => t.it.id === x.feeds.item))) || null;
+    for (const t of hbTx) { t.it.rot = 270; if (!t.it.yard) t.it.yard = hb.id; laid.add(t.it.id); }
+    if (lvy) { lvy.rot = 0; if (!lvy.fig) lvy.fig = {}; lvy.fig.joinL = 1; }
+    if (!hb.fig) hb.fig = {};
+    ctx = { d, o, y: hb, c: figs(hb), sf: safety(hb), items: [], walls: [], earthing: null, inHV: true };
+    houseStation(ctx, lineup(d, hb), hbTx, lvy, false);
+    for (const b of boards) if (b !== hb && b !== lvy) placeEast(d, b);
+  }
   // Switchboards: the first beside the transformers, the way the builder places its own; others east
   const own = hv && boards.length && boards[0].kv < hv.kv ? boards[0] : null;
-  for (const b of boards) if (b !== own) { if (!hv && b === boards[0]) { b.rot = 0; b.x = 0; b.y = 0; } else placeEast(d, b); }
-  // Plant no bay stands it at: by the works; earthing resistors by their transformers
-  const loose = d.items.filter(it => !laid.has(it.id) && it.type !== 'ner' && !CIVIL.has(it.type) && it.type !== 'kiosk');
+  if (!inHV) for (const b of boards) if (b !== own) { if (!hv && b === boards[0]) { b.rot = 0; b.x = 0; b.y = 0; } else placeEast(d, b); }
+  // Kiosks beside the breakers, then the roads, the buildings, the trenches and the land
+  const works = (hv || inHV) && !civil;
+  /* Plant no bay stands it at. With the site works laid out, the earthing resistors, the station
+     service transformers and the standby generators go where the builder puts its own, by their
+     transformers and behind the control building, once the roads are down (fitSite, ctx.keep);
+     the rest, and all of it without the works, by the works. */
+  const loose = d.items.filter(it => !laid.has(it.id) && !CIVIL.has(it.type) && it.type !== 'kiosk');
+  const keep = { ner: new Map(), aux: [], dg: [] }, kept = [];
+  if (works) for (const it of loose) {
+    const K = { it, hx: 0, hy: 0 };
+    [K.hx, K.hy] = halfOf(d, it);
+    const tx = it.type === 'ner' && d.items.find(t => t.type === 'tx' && t.ner === it.id);
+    if (tx && !keep.ner.has(tx.id)) keep.ner.set(tx.id, K);
+    else if (it.type === 'aux') keep.aux.push(K);
+    else if (it.type === 'dg') keep.dg.push(K);
+    else continue;
+    kept.push(K);
+  }
+  const held = new Set(kept.map(K => K.it));
+  const rest = loose.filter(it => !held.has(it) && it.type !== 'ner');
   const busy = ground(d, new Set(loose.map(it => it.id))), b = extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
-  for (const it of loose) {
+  for (const it of rest) {
     const [hx, hy] = halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy);
     if (p) { it.x = p[0]; it.y = p[1]; }
   }
-  for (const tx of d.items) if (tx.type === 'tx' && tx.ner) { const ner = d.items.find(i => i.id === tx.ner); if (ner) placeNer(d, busy, ner, tx, feeds); }
-  // Kiosks beside the breakers, then the roads, the buildings, the trenches and the land
-  const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine;
+  const ners = () => { for (const tx of d.items) if (tx.type === 'tx' && tx.ner) { const ner = d.items.find(i => i.id === tx.ner); if (ner && !held.has(ner)) placeNer(d, busy, ner, tx, feeds); } };
+  if (!works) ners();
   let site = false, warn = false;
-  if (hv && !civil) {
+  if (works) {
     const sheet = d.draw.sheet;
+    d.items = d.items.filter(it => !held.has(it));
+    ners();
+    ctx.keep = keep;
     try {
-      placeKiosks(ctx);
+      if (!inHV) placeKiosks(ctx);
       if (own) ctx.board = own;
       siteWorks(ctx);
       site = true;
     } catch (e) { console.error(e); warn = true; }
     d.draw.sheet = sheet;
+    // (what the works left unplaced: free ground by the works or by its transformer)
+    const left = kept.filter(K => !K.done);
+    if (left.length) {
+      for (const K of left) d.items.push(K.it);
+      const gr = ground(d, new Set(left.map(K => K.it.id))), bb = extent(Object.assign({}, d, { items: d.items.filter(it => !left.some(K => K.it === it)) }));
+      for (const K of left) {
+        const tx = K.it.type === 'ner' && d.items.find(t => t.type === 'tx' && t.ner === K.it.id);
+        if (tx) { placeNer(d, gr, K.it, tx, feeds); continue; }
+        const p = freeSpot(gr, bb.x1 + K.hx + 4, (bb.y0 + bb.y1) / 2, K.hx, K.hy);
+        if (p) { K.it.x = p[0]; K.it.y = p[1]; }
+      }
+      if (site) E.fitLand(d, layoutPlant(d), extent(d), false);
+    }
   }
   if (!site && own) placeEast(d, own);
   if (!site) E.fitLand(d, layoutPlant(d), extent(d), !civil);
   const n = d.yards.length, k = laid.size;
   return {
-    text: 'Laid out the plan from the single line diagram: ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ', ' + k + ' plant item' + (k === 1 ? '' : 's') + ' at the ends of their bays' : '') + (site ? ', with its kiosks, roads, control building, cable trenches and land' : '') + '.' + (warn ? ' The roads and buildings could not be laid out round it; draw them on the plan.' : ''),
+    text: 'Laid out the plan from the single line diagram: ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ', ' + k + ' plant item' + (k === 1 ? '' : 's') + (inHV ? ' behind the building' : ' at the ends of their bays') : '') + (site ? ', with ' + (inHV ? '' : 'its kiosks, ') + 'roads, control building, cable trenches and land' : '') + '.' + (warn ? ' The roads and buildings could not be laid out round it; draw them on the plan.' : ''),
     warn,
   };
 }

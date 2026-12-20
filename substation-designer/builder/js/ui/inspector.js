@@ -17,7 +17,7 @@ import { glyph, catOf } from './icons.js';
 import { isPoly, area as plotArea } from '../plot.js';
 import { fenceEdges, sideWords } from '../grips.js';
 import { outlineWords } from '../outline.js';
-import { txCabled, retermTx, retermLine } from '../edit.js';
+import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 // What a switchboard panel takes (rules.js INDOOR_EQ)
@@ -195,6 +195,7 @@ export function createInspector(app, host) {
       select({ label: 'Busbar scheme', value: y.scheme, opts: Object.keys(SCHEMES).map(k => [k, SCHEMES[k]]), sub: 'Sets how bays added from now on tie to the busbars. Quick start lays out a whole yard in a scheme.', onChange: v => set('Change the scheme', yy => { yy.scheme = v; }) }),
       two(select({ label: 'Busbars', value: y.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('Change the busbar type', yy => { yy.busType = v; }) }),
         select({ label: 'Disconnectors', value: y.dsType, opts: DS_TYPES, onChange: v => set('Change the disconnector type', yy => { yy.dsType = v; }) })),
+      select({ label: 'Breakers', value: yardBreaker(y), opts: [['cb', 'Live tank, with separate CTs'], ['cbdt', 'Dead tank, CTs in its bushings']], tip: 'Every bay\'s breaker, and the bays added from now on. A dead tank breaker carries its CTs, so its bay has none of its own.', onChange: v => set('Change the breakers', (yy, dd) => { setBreakers(dd, yy, v); }) }),
       two(num({ label: 'Origin east', unit: 'm', value: y.x, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchyard', yy => { yy.x = v || 0; }) }),
         num({ label: 'Origin north', unit: 'm', value: y.y, min: -2000, max: 2000, step: 0.5, onChange: v => set('Move the switchyard', yy => { yy.y = v || 0; }) })),
       two(rate('Ir', 'Busbar rated current', 'A', 'The busbar\'s rated normal current (IEC 62271-1). Printed on the plan and the single line diagram. Typical for the voltage until you type one.', 50, 20000),
@@ -241,7 +242,7 @@ export function createInspector(app, host) {
     for (const b of bays) bayl.appendChild(row(b.id, b.name, (BAY_KINDS[b.kind] ? BAY_KINDS[b.kind].short : b.inline ? 'Bus section' : 'Bay') + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1) + (b.inline ? '' : b.side > 0 ? ' front' : ' back'),
       [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     const adds = h('div', { class: 'sdb-adds' });
-    for (const k of Object.keys(BAY_KINDS)) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + BAY_KINDS[k].short, onclick: () => app.addBay(k, y.id) }));
+    for (const k of Object.keys(BAY_KINDS)) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + (k === 'coupler' && singleBus(y) ? 'Bus section' : BAY_KINDS[k].short), onclick: () => app.addBay(k, y.id) }));
     wrap.appendChild(group('Bays', bayl, adds));
     wrap.appendChild(actions(delBtn('Delete the switchyard', y.id)));
     return wrap;
