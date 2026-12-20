@@ -148,7 +148,9 @@ export function createPalette(app, list, search) {
   const open = new Set(GROUPS.map(g => g.id).concat(SLD_GROUPS.map(g => g.id)));
   // The list follows the view: the single line diagram's electrical parts, or every part
   let sld = false, drawn = null;
-  const descOf = k => (sld && SLD_DESC[k]) || DESC[k] || [];
+  // (a part only the diagram's list had, a switchboard or a bus section, says the same on the plan)
+  const PLAN_TOO = ['board', 'bay:section', 'bay:vt'];
+  const descOf = k => (sld && SLD_DESC[k]) || DESC[k] || (PLAN_TOO.includes(k) && SLD_DESC[k]) || [];
   function render() {
     sld = app.view === 'sld';
     const all = sld ? sldList : cad, groups = sld ? SLD_GROUPS : GROUPS;

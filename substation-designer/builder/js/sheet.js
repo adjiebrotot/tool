@@ -1229,13 +1229,21 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   }
   // Where each line goes (lines.js lineRoutes): out from its bay to the first structure, then on
   // toward the bearing its line comes from, an arrow and the bay's name with the bearing
+  // (a label that would sit on one put down already steps on, away from the site, a line at a time)
+  const took = [];
   for (const r of S.routes || []) {
     const p = r.pts.map(xy), e = p[p.length - 1], q = p[p.length - 2];
     const L = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1, ux = (e[0] - q[0]) / L, uy = (e[1] - q[1]) / L, al = 3.2, aw = 1.2;
     o.push('<polyline class="sd-lr' + (r.cable ? ' sd-lrc' : '') + '" data-route="' + r.o + '" points="' + p.map(v => f2(v[0]) + ',' + f2(v[1])).join(' ') + '"/>');
     o.push('<path class="sd-arrow" d="M' + f2(e[0] + ux * al) + ' ' + f2(e[1] + uy * al) + 'L' + f2(e[0] - uy * aw) + ' ' + f2(e[1] + ux * aw) + 'L' + f2(e[0] + uy * aw) + ' ' + f2(e[1] - ux * aw) + 'Z"/>');
-    const tx = e[0] + ux * (al + 2), ty = e[1] + uy * (al + 2) + 1;
-    o.push(text(tx, ty, String(r.name || '').toUpperCase() + ', ' + compass16(r.bearing) + ' ' + String(r.bearing).padStart(3, '0') + '°', 'sd-t sd-lrt', ux < -0.3 ? 'end' : ux > 0.3 ? 'start' : 'middle'));
+    const tx = e[0] + ux * (al + 2), anchor = ux < -0.3 ? 'end' : ux > 0.3 ? 'start' : 'middle';
+    const words = String(r.name || '').toUpperCase() + ', ' + compass16(r.bearing) + ' ' + String(r.bearing).padStart(3, '0') + '°';
+    const w = tw(words, T.note), h = T.note * 1.5, x0 = anchor === 'end' ? tx - w : anchor === 'start' ? tx : tx - w / 2;
+    let ty = e[1] + uy * (al + 2) + 1;
+    const hits = y => took.some(b => x0 < b[2] && x0 + w > b[0] && y - h < b[3] && y > b[1]);
+    for (let k = 0; k < 12 && hits(ty); k++) ty += uy > 0.3 ? h : -h;
+    took.push([x0, ty - h, x0 + w, ty]);
+    o.push(text(tx, ty, words, 'sd-t sd-lrt', anchor));
   }
   return o.join('');
 }
