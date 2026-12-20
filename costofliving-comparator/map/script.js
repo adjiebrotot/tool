@@ -70,11 +70,9 @@ async function loadData(){
     currency: c.currency,
     coli_no_housing: c.coli_no_housing,
     coli_with_housing: c.coli_with_housing,
-    housing_index: c.housing_index,
     rent_index_med: c.rent_index && c.rent_index.med != null ? c.rent_index.med : null,
     groceries_index: c.groceries_index,
     eating_out_index: c.eating_out_index,
-    lpp: c.local_purchasing_power_index,
     elec: c.utilities_index && c.utilities_index.electricity ? c.utilities_index.electricity.Median || null : null,
     water: c.utilities_index && c.utilities_index.water ? c.utilities_index.water.Median || null : null,
     gas: c.utilities_index && c.utilities_index.gas ? c.utilities_index.gas.Median || null : null,
@@ -259,12 +257,14 @@ function idxInfo(city, key){
 }
 function getIdx(city, key){ return idxInfo(city, key).idx; }
 // One expense row from one city to another, at the rate the indices were
-// priced at. null when no honest estimate exists.
+// priced at. Remittance and travel are money crossing the border, so they
+// move at today's market rate. null when no honest estimate exists.
 function convertExpense(amount, fromCity, toCity, indexKey){
   if(!fromCity || !toCity) return null;
   if(!amount) return 0;
   const fi = getIdx(fromCity, indexKey), ti = getIdx(toCity, indexKey);
   if(fi == null || ti == null || fi <= 0) return null;
+  if(indexKey === 'currency_only'){ const fx = marketFx(fromCity.currency, toCity.currency); return fx ? amount / fx : null; }
   const fr = getRate(fromCity.currency), tr = getRate(toCity.currency);
   if(!fr || !tr) return null;
   return amount / fr * (ti / fi) * tr;
@@ -563,7 +563,8 @@ function relText(o, homeName){
   if(Math.abs(d) < 5e-4) return 'Same living cost as ' + homeName;
   return Math.round(Math.abs(d) * 100) + '% ' + (d < 0 ? 'cheaper' : 'dearer') + ' than ' + homeName;
 }
-const pctRel = q => (q < 1 ? '-' : '+') + Math.round(Math.abs(q - 1) * 100) + '%';
+// "-12%" or "+8%" against your city; under half a percent either way is "same".
+const pctRel = q => { const p = Math.round(Math.abs(q - 1) * 100); return p ? (q < 1 ? '-' : '+') + p + '%' : 'same'; };
 // "1.35×" for your salary as a multiple of a yardstick.
 const fmtX = m => (m != null && isFinite(m)) ? (m >= 10 ? m.toFixed(1) : m.toFixed(2)) + '×' : '—';
 // "Pay goes 23% further than in Perth" from cq, for Scaled salary mode.
@@ -1181,7 +1182,7 @@ function renderMetrics(){
   setMetric(0, 'Your city', fmtView(R.home, v), esc(R.from.city) + ', the baseline', isNeg(R.home));
   setMetric(1, 'Cheapest', fmtView(lo, v), esc(lo.c.city) + ', ' + esc(lo.c.country) + ' ' + localOf(lo, v), isNeg(lo));
   setMetric(2, 'Dearest', fmtView(hi, v), esc(hi.c.city) + ', ' + esc(hi.c.country) + ' ' + localOf(hi, v), isNeg(hi));
-  setMetric(3, 'Cheaper than ' + R.from.city, R.cheaper + ' of ' + others, R.dearer + ' cities are dearer', false);
+  setMetric(3, 'Cheaper than ' + R.from.city, R.cheaper + ' of ' + others, R.dearer + (R.dearer === 1 ? ' city is dearer' : ' cities are dearer'), false);
 }
 
 function renderMapHead(){
@@ -1214,7 +1215,7 @@ function renderLegend(){
     <div class="lg-scale">
       <div class="lg-title">${scaled ? 'Share of local pay the lifestyle takes, against ' + name : 'Living cost against ' + name + ', for the same lifestyle'}</div>
       <div class="lg-barwrap"><div class="lg-bar" aria-hidden="true">${bar}</div><span class="lg-mark" style="left:${at.toFixed(2)}%"></span></div>
-      <div class="lg-ticks"><span class="t-lo">${pctRel(sc.lo)} cheapest</span><span class="t-mid" style="left:${tickAt.toFixed(2)}%">${name}</span><span class="t-hi">dearest ${pctRel(sc.hi)}</span></div>
+      <div class="lg-ticks"><span class="t-lo">${pctRel(sc.lo) !== 'same' ? pctRel(sc.lo) + ' cheapest' : ''}</span><span class="t-mid" style="left:${tickAt.toFixed(2)}%">${name}</span><span class="t-hi">${pctRel(sc.hi) !== 'same' ? 'dearest ' + pctRel(sc.hi) : ''}</span></div>
     </div>
     <div class="lg-keys">
       <span class="lg-key"><span class="lg-dot" style="background:${ramp(C.cheap, 1)}"></span>${scaled ? 'Pay goes further' : 'Cheaper'}</span>

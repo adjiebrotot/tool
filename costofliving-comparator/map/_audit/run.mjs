@@ -100,7 +100,8 @@ const CAT_INDEX = { rent: 'rent', groceries: 'groceries', eating_out: 'eating_ou
 
 // Expected figures for every city, from the plan alone. Rates are units per
 // USD; the index estimate rides the bundled rate, money crossing a border
-// rides `fxOf` (the bundled pair unless a live rate is given).
+// (an FX-only row, the savings gap, Global salary) rides `fxOf` (the bundled
+// pair unless a live rate is given).
 function replay(plan, fxOf){
   const from = CITY[plan.from], fc = from.currency;
   const fe = plan.detail === 'detailed' ? plan.rows.reduce((s, r) => s + r[1], 0) : plan.expense;
@@ -110,10 +111,16 @@ function replay(plan, fxOf){
     const key = c.city + '|' + c.country;
     let E = null;
     const rf = RATE[fc], rd = RATE[c.currency];
+    const fx = fxOf ? fxOf(fc, c.currency) : (rf && rd ? rf / rd : 0);
     if(plan.detail === 'detailed'){
       E = 0;
       for(const [cat, amt] of plan.rows){
         if(!amt) continue;
+        if(CAT_INDEX[cat] === 'currency_only'){
+          if(!(fx > 0)){ E = null; break; }
+          E += amt / fx;
+          continue;
+        }
         const fi = index(from, CAT_INDEX[cat]), ti = index(c, CAT_INDEX[cat]);
         if(!fi || !ti || !rf || !rd){ E = null; break; }
         E += amt * (rd / rf) * (ti / fi);
@@ -123,7 +130,6 @@ function replay(plan, fxOf){
       const fi = index(from, k), ti = index(c, k);
       E = (fi && ti && rf && rd) ? fe * (rd / rf) * (ti / fi) : null;
     }
-    const fx = fxOf ? fxOf(fc, c.currency) : (rf && rd ? rf / rd : 0);
     let s = null;
     if(E != null && fx > 0){
       if(plan.mode === 'global') s = sal / fx;

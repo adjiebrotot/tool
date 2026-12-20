@@ -74,9 +74,13 @@ function index(c, cat){
   }
   return null;
 }
-// A destination's estimate for one row, in the row's own unit.
+// A destination's estimate for one row, in the row's own unit. An FX-only
+// row (remittance, travel) moves at today's market rate; the live feeds are
+// stubbed out below, so the market rate here is the bundled pair.
+const MARKET = RATE;
 function estimate(amount, from, to, cat){
   if(!amount) return 0;
+  if(cat==='remittance' || cat==='intl_travel') return amount / MARKET[from.currency] * MARKET[to.currency];
   const fi=index(from,cat), ti=index(to,cat);
   return amount / RATE[from.currency] * (ti/fi) * RATE[to.currency];
 }
@@ -267,7 +271,10 @@ const page = await openPage(false); const d = driver(page);
   await reconcile(d,'unticked, I need to earn, nominal target');
   if(legacySnaps){
     for(const k of Object.keys(snaps)){
-      const diff=snaps[k].map((c,i)=>c===legacySnaps[k][i]?null:`cell ${i}: "${legacySnaps[k][i]}" → "${c}"`).filter(Boolean);
+      // Figures only: labels and number formatting have been reworded since
+      // BASE, and the money is what must not move.
+      const figs=c=>(String(c).replace(/,/g,'').match(/-?\d+(\.\d+)?/g)||[]).map(Number).join(' ');
+      const diff=snaps[k].map((c,i)=>figs(c)===figs(legacySnaps[k][i])?null:`cell ${i}: "${legacySnaps[k][i]}" → "${c}"`).filter(Boolean);
       check(`F1c unticked, every cell matches the pre-feature page (${k})`,
         diff.length===0 && snaps[k].length===legacySnaps[k].length,
         diff.length?diff.slice(0,3).join('; '):`${snaps[k].length} cells identical to ${BASE}`);

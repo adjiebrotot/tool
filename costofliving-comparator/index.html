@@ -168,7 +168,7 @@
 
 <!-- MAP LINK -->
 <div id="mapLinkDiv" style="margin-bottom:14px;padding:11px 18px;background:rgba(141,187,255,.07);border:1px solid var(--border);border-radius:var(--radius-xl);font-size:.85rem;color:var(--muted);line-height:1.5;">
-  Comparing against the whole world? See your city against all 500+ at once in the <a href="map/" style="color:var(--accent-strong);font-weight:700;text-decoration:none;">Map View</a>.
+  Comparing against the whole world? See your city against all 500+ at once in the <a href="map/" style="color:var(--accent);font-weight:700;text-decoration:none;">Map View</a>.
 </div>
 
 <!-- agent:start -->
@@ -198,22 +198,22 @@
   <div class="toggle-row">
     <span class="toggle-label">Detail</span>
     <div class="seg-group" id="modeGroup">
-      <button class="seg-btn active" data-val="simple">Simple</button>
-      <button class="seg-btn" data-val="detailed">Detailed</button>
+      <button class="seg-btn active" type="button" aria-pressed="true" data-val="simple">Simple</button>
+      <button class="seg-btn" type="button" aria-pressed="false" data-val="detailed">Detailed</button>
     </div>
   </div>
   <div class="toggle-row" id="goalRow">
     <span class="toggle-label">I want to know how much</span>
     <div class="seg-group" id="goalGroup">
-      <button class="seg-btn active" data-val="save">I can save</button>
-      <button class="seg-btn" data-val="earn">I need to earn</button>
+      <button class="seg-btn active" type="button" aria-pressed="true" data-val="save">I can save</button>
+      <button class="seg-btn" type="button" aria-pressed="false" data-val="earn">I need to earn</button>
     </div>
   </div>
   <div class="toggle-row" id="housingRow">
     <span class="toggle-label">As part of my expenses</span>
     <div class="seg-group" id="housingGroup">
-      <button class="seg-btn active" data-val="include">Include housing</button>
-      <button class="seg-btn" data-val="exclude">Exclude housing</button>
+      <button class="seg-btn active" type="button" aria-pressed="true" data-val="include">Include housing</button>
+      <button class="seg-btn" type="button" aria-pressed="false" data-val="exclude">Exclude housing</button>
     </div>
    
   </div>

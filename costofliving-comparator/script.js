@@ -33,11 +33,9 @@ async function loadData() {
     currency: c.currency,
     coli_no_housing: c.coli_no_housing,
     coli_with_housing: c.coli_with_housing,
-    housing_index: c.housing_index,
     rent_index_med: c.rent_index && c.rent_index.med != null ? c.rent_index.med : null,
     groceries_index: c.groceries_index,
     eating_out_index: c.eating_out_index,
-    lpp: c.local_purchasing_power_index,
     elec: c.utilities_index && c.utilities_index.electricity ? c.utilities_index.electricity.Median || null : null,
     water: c.utilities_index && c.utilities_index.water ? c.utilities_index.water.Median || null : null,
     gas: c.utilities_index && c.utilities_index.gas ? c.utilities_index.gas.Median || null : null,
@@ -224,15 +222,8 @@ function fmtDay(iso){
 }
 
 // ═══════════════════════════════════════════════════════════
-// THEME, and what the page assumes
+// WHAT THE PAGE ASSUMES (theme.js flips the day and night toggle)
 // ═══════════════════════════════════════════════════════════
-{
-  const tt = document.getElementById('themeToggle');
-  if(tt) tt.addEventListener('click', () => {
-    document.body.classList.toggle('light');
-    tt.textContent = document.body.classList.contains('light') ? '🌙 Dark' : '☀️ Light';
-  });
-}
 // Built from the cities, figures and rates on screen: every line names what it
 // rests on, and a feature left unused (a custom rate, the rate slider, a typed
 // override) says nothing.
@@ -435,11 +426,9 @@ function gitcHint(city, kind, monthly, compact){
 }
 const escAttr = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function fmtC(v,curr,compact=false){
+function fmtC(v,curr){
   if(v==null||!isFinite(v))return'—';
   const n=Number(v), abs=Math.abs(n), sign=n<0?'-':'';
-  if(compact&&abs>=1e9)return sign+curr+' '+(abs/1e9).toFixed(1)+'B';
-  if(compact&&abs>=1e6)return sign+curr+' '+(abs/1e6).toFixed(1)+'M';
   return sign+curr+' '+fmtN(abs);
 }
 function fmtP(v,d=1){return(v!=null&&isFinite(v))?Number(v).toFixed(d)+'%':'—';}
@@ -477,7 +466,8 @@ function liveMoney(el, fmt) {
 function formatMoneyValue(val) {
   const n = parseNum(val);
   if(!isFinite(n)) return '';
-  return n.toLocaleString('en-AU', {minimumFractionDigits:0, maximumFractionDigits:2});
+  // Whole amounts stay whole; cents always show two places ("3,499.20", never "3,499.2").
+  return n.toLocaleString('en-AU', {minimumFractionDigits:Number.isInteger(n)?0:2, maximumFractionDigits:2});
 }
 function formatMoneyInput(el) {
   if(!el) return;
@@ -508,10 +498,6 @@ function marketFx(fromCurr,toCurr){
   return(fr&&tr)?fr/tr:0;
 }
 
-// Returns number of fromCurr per 1 toCurr at the market rate (DST/SRC notation)
-function getDefaultFxRate(fromCurr, toCurr){
-  return marketFx(fromCurr,toCurr);
-}
 
 // Convert expense from one city to another.
 // customRate: fromCurr per toCurr (null = use DB).
@@ -520,7 +506,8 @@ function getDefaultFxRate(fromCurr, toCurr){
 // An indexed estimate is a ratio of local prices, so it rides the rate the
 // indices were priced at, never the custom rate, exactly as Simple mode's does
 // (see the FX SHOCK note below). A category with no index (remittance, travel)
-// is money crossing the border, so it takes the custom rate when there is one.
+// is money crossing the border, so it takes the custom rate when there is one,
+// else today's market rate.
 // The custom rate also stands in when the dataset has no rate for one of the
 // two currencies, since some rate beats no estimate.
 function convertExpense(amount, fromCity, toCity, indexKey, customRate){
@@ -531,6 +518,7 @@ function convertExpense(amount, fromCity, toCity, indexKey, customRate){
   const fr=getRate(fromCity.currency), tr=getRate(toCity.currency);
   const custom=customRate!=null&&customRate>0;
   if(custom&&(indexKey==='currency_only'||!fr||!tr))return amount/customRate*(ti/fi);
+  if(indexKey==='currency_only'){const fx=marketFx(fromCity.currency,toCity.currency);return fx?amount/fx:null;}
   if(!fr||!tr)return null;
   return amount/fr*(ti/fi)*tr;
 }
@@ -706,17 +694,20 @@ function buildCityPicker(containerId, currentKey, onSelect){
   const input = document.createElement('input');
   input.type='text'; input.className='city-search combo-input'; input.placeholder='Search city…';
   input.autocomplete='off';
-  if(current){input.value=cityDisplay(current);input.classList.add('has-value');}
+  if(current){input.value=cityDisplay(current);input.title=input.value;input.classList.add('has-value');}
   const drop = document.createElement('div');
   drop.className='city-dropdown combo-list';
   drop.setAttribute('role','listbox');
   const btnClear=document.createElement('button');
   btnClear.type='button'; btnClear.className='city-clear'; btnClear.innerHTML=SharedIcon.svg('clear');
   btnClear.setAttribute('tabindex','-1'); btnClear.setAttribute('aria-label','Clear'); btnClear.title='Clear';
+  // The city picked, so a blur can put its name back over half-typed text.
+  let selKey=current?cityKey(current):'';
   btnClear.addEventListener('mousedown',e=>{
     e.preventDefault();
     input.value=''; input.classList.remove('has-value');
     drop.classList.remove('open');
+    selKey='';
     onSelect(null);
     input.focus();
   });
@@ -745,6 +736,8 @@ function buildCityPicker(containerId, currentKey, onSelect){
         const city=getCity(key);
         input.value=cityDisplay(city); input.classList.add('has-value');
         drop.classList.remove('open');
+        selKey=key;
+        input.blur();
         onSelect(key);
       });
     });
@@ -758,18 +751,27 @@ function buildCityPicker(containerId, currentKey, onSelect){
   drop._place=placeDrop;
   function openDrop(){drop.classList.add('open');placeDrop();}
 
-  input.addEventListener('focus',()=>{renderDrop(input.value);openDrop();});
+  // As the Map View's picker: focus selects the name and lists every city,
+  // Enter takes the first match, and leaving puts the picked city back (and
+  // closes the list, so no document listener piles up on each rebuild).
+  input.addEventListener('focus',()=>{input.select();renderDrop('');openDrop();});
   input.addEventListener('input',()=>{renderDrop(input.value);openDrop();input.classList.remove('has-value');});
+  input.addEventListener('blur',()=>setTimeout(()=>{
+    drop.classList.remove('open');
+    const c=getCity(selKey);
+    input.value=c?cityDisplay(c):'';
+    input.title=input.value;
+    input.classList.toggle('has-value',!!c);
+  },150));
   input.addEventListener('keydown',e=>{
     const opts=drop.querySelectorAll('.city-opt');
-    if(e.key==='ArrowDown'){focusIdx=Math.min(focusIdx+1,opts.length-1);}
-    else if(e.key==='ArrowUp'){focusIdx=Math.max(focusIdx-1,-1);}
-    else if(e.key==='Enter'&&focusIdx>=0){opts[focusIdx].dispatchEvent(new MouseEvent('mousedown'));return;}
-    else if(e.key==='Escape'){drop.classList.remove('open');return;}
+    if(e.key==='ArrowDown'){e.preventDefault();focusIdx=Math.min(focusIdx+1,opts.length-1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();focusIdx=Math.max(focusIdx-1,-1);}
+    else if(e.key==='Enter'){e.preventDefault();const o=opts[focusIdx<0?0:focusIdx];if(o)o.dispatchEvent(new MouseEvent('mousedown'));return;}
+    else if(e.key==='Escape'){input.blur();return;}
     opts.forEach((o,i)=>o.classList.toggle('focused',i===focusIdx));
     if(focusIdx>=0)opts[focusIdx].scrollIntoView({block:'nearest'});
   });
-  document.addEventListener('click',e=>{if(!wrap.contains(e.target))drop.classList.remove('open');},{passive:true});
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -982,7 +984,7 @@ function renderAnalysisArea(){
   if(S.mode==='simple'){
     const from=getCity(S.fromKey), to=getCity(S.toKey);
     if(!from||!to){
-      area.innerHTML=`<div class="card placeholder"><div class="icon">🗺️</div><div>Select a <strong>From</strong> and <strong>To</strong> city above to begin your analysis.</div></div>`;
+      area.innerHTML=`<div class="card placeholder"><div class="icon">🗺️</div><div>Select a From and To city above to begin your analysis.</div></div>`;
       renderAssumptions();
       return;
     }
@@ -998,7 +1000,7 @@ function renderSimpleFxSection(from,to){
   if(!card)return;
   if(!from||!to||from.currency===to.currency){card.style.display='none';card.innerHTML='';return;}
   const fc=from.currency, tc=to.currency;
-  const defRate=getDefaultFxRate(fc,tc);
+  const defRate=marketFx(fc,tc);
   const defFmt=defRate?fmtFx(defRate):'—';
   const pct=fxShockPct();
   card.style.display='flex';
@@ -1007,7 +1009,7 @@ function renderSimpleFxSection(from,to){
       <span style="font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;">Custom FX Rate</span>
       <span style="font-size:0.88rem;white-space:nowrap;">1&nbsp;<strong>${tc}</strong>&nbsp;=</span>
       <input type="text" inputmode="decimal" class="num-input" id="simpleFxInput" data-unit="${fc}" data-min="0" data-max="1000000000"
-        value="${S.customFxSimple!=null?S.customFxSimple:''}"
+        value="${S.customFxSimple!=null?fmtFx(S.customFxSimple):''}"
         placeholder="${defFmt}"
         style="width:130px;"/>
       <span style="font-size:0.88rem;font-family:'DM Mono',monospace;white-space:nowrap;"><strong>${fc}</strong></span>
@@ -1096,7 +1098,7 @@ function renderSimpleSave(area,from,to){
 
   area.innerHTML=`
 <section class="analysis-card card">
-  <div class="summary-box" id="ss_summary">${buildSaveSummary(from,to,fc,tc,fromToMult,toFromMult,fSav,tSav,fRatio,tRatio)}</div>
+  <div class="verdict summary-box" id="ss_summary"></div>
   <div class="compare-cols">
     <div class="col-card">
       <div class="col-header">📍 ${from.city}, ${from.country}</div>
@@ -1151,6 +1153,7 @@ function renderSimpleSave(area,from,to){
     </div>
   </div>
 </section>`;
+  SharedVerdict.set('ss_summary',Object.assign({tone:''},buildSaveSummary(from,to,fc,tc,fromToMult,toFromMult,fSav,tSav,fRatio,tRatio)));
 
   const fsEl = document.getElementById('ss_fs');
   if(fsEl) {
@@ -1169,8 +1172,13 @@ function renderSimpleSave(area,from,to){
   }
 }
 
+// The "I can save" answer: one sentence (the savings gap), then the ratio
+// comparison and any FX scenario under it, through SharedVerdict.
 function buildSaveSummary(from,to,fc,tc,fromToMult,toFromMult,fSav,tSav,fRatio,tRatio){
-  if(!S.fromSalary&&!S.toSalary)return'Enter your salaries above to see the comparison summary.';
+  if(!S.fromSalary&&!S.toSalary)return{title:'Enter your salaries above to see the comparison summary.'};
+  // A gap built on a blank salary would be a confident wrong answer.
+  if(!S.fromSalary)return{title:`Enter your net salary in ${from.city} to compare.`};
+  if(!S.toSalary)return{title:`Enter a net salary in ${to.city} to compare.`};
   // Nominal-savings gap, expressed in the destination currency (and the source
   // currency), converted with the same custom-aware FX the on-screen cells use.
   const nomDiffTC=tSav-fSav*fromToMult;
@@ -1178,20 +1186,22 @@ function buildSaveSummary(from,to,fc,tc,fromToMult,toFromMult,fSav,tSav,fRatio,t
   const ratDiff=tRatio-fRatio;
   const nomPos=nomDiffTC>=0, ratPos=ratDiff>=0;
   const contradict=(nomPos!==ratPos)&&Math.abs(ratDiff)>0.5&&Math.abs(nomDiffTC)>0.5;
-  const toName=`<strong>${to.city}</strong>`;
-  let nomTxt='', ratTxt='';
-  if(Math.abs(nomDiffTC)<0.5){nomTxt=`Living in ${toName} gives roughly the <strong>same nominal savings</strong> as ${from.city}`;}
-  else if(nomPos){nomTxt=`Living in ${toName} gives you <span style="color:var(--positive-em);font-weight:700;">${fmtC(Math.abs(nomDiffTC),tc)}${fc!==tc?' (≈ '+fmtC(Math.abs(nomDiffFC),fc)+')':''}</span> <strong>more</strong> in monthly savings`;}
-  else{nomTxt=`Living in ${toName} gives you <span style="color:var(--negative-em);font-weight:700;">${fmtC(Math.abs(nomDiffTC),tc)}${fc!==tc?' (≈ '+fmtC(Math.abs(nomDiffFC),fc)+')':''}</span> <strong>less</strong> in monthly savings`;}
-  // A ratio needs a salary on both sides; until then the sentence stops at the
-  // savings gap rather than printing a dash inside it.
-  if(tRatio==null||fRatio==null) return `${nomTxt}.`+fxShockLine(from,to,true);
-  if(Math.abs(ratDiff)<0.5){ratTxt=`with a similar savings ratio (${fmtP(tRatio)} vs ${fmtP(fRatio)})`;}
-  else if(ratPos){ratTxt=`<strong>and</strong> a higher savings ratio (${fmtP(tRatio)} vs ${fmtP(fRatio)}, +${fmtP(Math.abs(ratDiff))})`;}
-  else{ratTxt=`${contradict?'<strong>but</strong>':'<strong>and</strong>'} a lower savings ratio (${fmtP(tRatio)} vs ${fmtP(fRatio)}, −${fmtP(Math.abs(ratDiff))})`;}
+  const gap=`${fmtC(Math.abs(nomDiffTC),tc)}${fc!==tc?' (≈ '+fmtC(Math.abs(nomDiffFC),fc)+')':''}`;
+  let title;
+  if(Math.abs(nomDiffTC)<0.5)title=`Living in ${to.city} gives roughly the same nominal savings as ${from.city}.`;
+  else title=`Living in ${to.city} gives you <span class="v-num" style="color:var(${nomPos?'--positive-em':'--negative-em'});font-weight:700;">${gap}</span> ${nomPos?'more':'less'} in monthly savings.`;
   // The nominal gap crosses currencies, so it is the half that moves with the
   // slider; the ratio comparison is FX-free.
-  return `${nomTxt}, ${ratTxt}.`+fxShockLine(from,to,true);
+  const shock=fxShockLine(from,to,true);
+  if(tRatio==null||fRatio==null)return{title,body:shock};
+  let rat;
+  if(Math.abs(ratDiff)<0.5)rat=`The savings ratio is similar: ${fmtP(tRatio)} vs ${fmtP(fRatio)}.`;
+  else{
+    const word=ratPos?'higher':'lower';
+    const lead=contradict?`But the savings ratio is ${word}`:`The savings ratio is ${word}${Math.abs(nomDiffTC)<0.5?'':' too'}`;
+    rat=`${lead}: ${fmtP(tRatio)} vs ${fmtP(fRatio)} (${ratPos?'+':'−'}${fmtP(Math.abs(ratDiff))}).`;
+  }
+  return{title,body:rat+(shock?' '+shock:'')};
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1227,11 +1237,11 @@ function renderSimpleEarn(area,from,to){
   <div class="target-row">
     <span style="font-size:0.85rem;color:var(--muted);">Target:</span>
     <div class="seg-group" id="targetGroup">
-      <button class="seg-btn ${S.savingsTarget==='ratio'?'active':''}" data-val="ratio">Savings ratio</button>
-      <button class="seg-btn ${S.savingsTarget==='nominal'?'active':''}" data-val="nominal">Nominal savings</button>
+      <button class="seg-btn ${S.savingsTarget==='ratio'?'active':''}" type="button" aria-pressed="${S.savingsTarget==='ratio'}" data-val="ratio">Savings ratio</button>
+      <button class="seg-btn ${S.savingsTarget==='nominal'?'active':''}" type="button" aria-pressed="${S.savingsTarget==='nominal'}" data-val="nominal">Nominal savings</button>
     </div>
   </div>
-  <div class="summary-box">${buildEarnSummary(from,to,fc,tc,M,toReq,fSav,fRatPct,toRatio,te,fRatio)}</div>
+  <div class="verdict summary-box" id="ss_summary"></div>
   <div class="compare-cols">
     <div class="col-card">
       <div class="col-header">📍 ${from.city}, ${from.country}</div>
@@ -1252,7 +1262,7 @@ function renderSimpleEarn(area,from,to){
         <div class="sav-block ${fSav>=0?'positive':'negative'}">
           <div class="sav-val">${fmtC(fSav,fc)}</div>
           ${cc(fSav,fc,tc)}
-          <div class="sav-ratio">${fmtP(fRatPct)} savings ratio</div>
+          <div class="sav-ratio">${fs>0?fmtP(fRatPct)+' savings ratio':'—'}</div>
         </div>
       </div>
     </div>
@@ -1288,6 +1298,7 @@ function renderSimpleEarn(area,from,to){
     </div>
   </div>
 </section>`;
+  SharedVerdict.set('ss_summary',Object.assign({tone:''},buildEarnSummary(from,to,fc,tc,M,toReq,fSav,fRatPct,toRatio,te,fRatio)));
 
   const sefsEl = document.getElementById('se_fs');
   if(sefsEl) {
@@ -1314,19 +1325,20 @@ function reqSalNote(te,fRatio,to,tc){
 }
 
 function buildEarnSummary(from,to,fc,tc,M,toReq,fSav,fRatPct,toRatio,te,fRatio){
-  if(!S.fromSalary)return'Enter your current salary and expenses to calculate what you need to earn in '+to.city+'.';
-  if(toReq==null)return reqSalNote(te,fRatio,to,tc);
+  if(!S.fromSalary)return{title:'Enter your current salary and expenses to calculate what you need to earn in '+to.city+'.'};
+  if(toReq==null)return{title:reqSalNote(te,fRatio,to,tc)};
   const cross=fc!==tc?' (≈ '+fmtC(toReq*M.toFromMult,fc)+')':'';
+  const need=`<strong class="v-num">${fmtC(toReq,tc)}</strong>${cross}`;
   if(S.savingsTarget==='ratio'){
     // A ratio target is FX-free on both sides: the required salary and the
     // expenses it has to cover are both in the destination currency.
-    return`To maintain the same <strong>${fmtP(fRatPct)}</strong> savings ratio in <strong>${to.city}</strong>, you need a net monthly salary of <strong>${fmtC(toReq,tc)}</strong>${cross}.`
-      +fxShockLine(from,to,false);
+    return{title:`To keep the same ${fmtP(fRatPct)} savings ratio in ${to.city}, you need a net monthly salary of ${need}.`,
+      body:fxShockLine(from,to,false)};
   } else {
     const fSavInTo=fSav*M.fromToMult;
     const cross2=fc!==tc?' (≈ '+fmtC(fSav,fc)+')':'';
-    return`To maintain the same nominal savings of <strong>${fmtC(fSavInTo,tc)}</strong>${cross2} in <strong>${to.city}</strong>, you need a net monthly salary of <strong>${fmtC(toReq,tc)}</strong>${cross}.`
-      +fxShockLine(from,to,true);
+    return{title:`To keep the same nominal savings of ${fmtC(fSavInTo,tc)}${cross2} in ${to.city}, you need a net monthly salary of ${need}.`,
+      body:fxShockLine(from,to,true)};
   }
 }
 
@@ -1343,10 +1355,9 @@ function estTipFx(from,to){
 function fxShockLine(from,to,exposed){
   const pct=fxShockPct();
   if(!pct||fxShockMult(from,to)===1)return'';   // no shock, or same currency both sides
-  return`<br><span style="opacity:.85;">💱 <strong>Scenario:</strong> ${to.currency} ${Math.abs(pct)}% `
+  return`💱 Scenario: ${to.currency} ${Math.abs(pct)}% `
     +`${pct>0?'stronger':'weaker'}. `
-    +(exposed?`This figure moves with the rate.`:`This ${to.currency} figure does not move with the rate.`)
-    +`</span>`;
+    +(exposed?`This figure moves with the rate.`:`This ${to.currency} figure does not move with the rate.`);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1366,7 +1377,35 @@ function renderDetailed(area){
   const toCities=S.detailToCities.map(k=>getCity(k));
 
   area.innerHTML=`<section class="analysis-card card" id="detailSec">${buildDetailHTML(fromCity,toCities)}</section>`;
+  SharedVerdict.set('dt_summary',Object.assign({tone:''},buildDetailSummary(fromCity,toCities)));
   wireDetail(fromCity,toCities);
+}
+
+// The Detailed answer in one sentence: what each destination must pay (I need
+// to earn), or what each leaves you (I can save), in the table's own periods.
+function joinList(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];}
+function buildDetailSummary(fromCity,toCities){
+  const dests=toCities.map((tc,ci)=>({tc,ci})).filter(d=>d.tc);
+  if(!fromCity||!dests.length)return{title:'Pick a From city and at least one destination to compare.'};
+  const fSalM=fromSalaryMonthly();
+  if(!fSalM)return{title:`Enter your net salary in ${fromCity.city} to compare.`};
+  const fc=fromCity.currency, fSavM=fSalM-fromTotalExp();
+  const incP=PERIODS[validPeriod(S.detailIncomeFreq)], savP=PERIODS[savingsFreq()];
+  if(S.goal==='earn'){
+    const got=dests.map(d=>{const m=calcReqSal(d.ci,fromCity,d.tc);return m==null?null:`${fmtC(m/incomeMult(),d.tc.currency)} in ${d.tc.city}`;}).filter(Boolean);
+    if(!got.length)return{title:'No destination has a single required salary yet.',body:'The ? beside each figure in the Net salary row says why.'};
+    const keep=S.savingsTarget==='ratio'
+      ?`To keep your ${fmtP(fSavM/fSalM*100)} savings ratio from ${fromCity.city}`
+      :`To keep saving ${fmtC(fSavM/savingsMult(),fc)} a ${savP} as in ${fromCity.city}`;
+    return{title:`${keep}, you need a net salary a ${incP} of ${joinList(got)}.`};
+  }
+  const got=dests.map(d=>{
+    const sal=(S.detailToSalaries[d.ci]||0)*incomeMult(), exp=destTotalExp(d.ci,fromCity,d.tc);
+    if(!sal||exp==null)return null;
+    return`${fmtC((sal-exp)/savingsMult(),d.tc.currency)} (${fmtP((sal-exp)/sal*100)}) in ${d.tc.city}`;
+  }).filter(Boolean);
+  if(!got.length)return{title:'Enter a net salary for each destination to compare savings.'};
+  return{title:`You save ${fmtC(fSavM/savingsMult(),fc)} a ${savP} (${fmtP(fSavM/fSalM*100)}) in ${fromCity.city}, against ${joinList(got)}.`};
 }
 
 // A column's grip: n counts the city columns, From first.
@@ -1407,13 +1446,13 @@ function buildDetailHTML(fromCity,toCities){
   let fxTos=toCities.map((tc,i)=>{
     const destCurr=tcs[i];
     if(!tc||!fromCity||destCurr===fc)return`<td class="num-td"></td>`;
-    const defFx=fmtFx(getDefaultFxRate(fc,destCurr));
+    const defFx=fmtFx(marketFx(fc,destCurr));
     const curCustomFx=detailFx(i,fromCity,tc);
     return`<td class="num-td">
       <div style="display:flex;align-items:center;gap:4px;justify-content:flex-end;flex-wrap:wrap;">
         <span style="font-size:0.75rem;white-space:nowrap;">1&nbsp;<strong>${destCurr}</strong>&nbsp;=</span>
         <input type="text" inputmode="decimal" class="num-input dt-fx-inp" data-ci="${i}" data-unit="${fc}" data-min="0" data-max="1000000000"
-          value="${curCustomFx!=null?curCustomFx:''}"
+          value="${curCustomFx!=null?fmtFx(curCustomFx):''}"
           placeholder="${defFx}"
           style="width:80px;padding:4px 6px;font-size:0.78rem;"/>
         <span style="font-size:0.75rem;font-family:'DM Mono',monospace;"><strong>${fc}</strong></span>
@@ -1431,8 +1470,8 @@ function buildDetailHTML(fromCity,toCities){
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <span style="font-size:0.85rem;color:var(--muted);">Target:</span>
       <div class="seg-group" id="dtTargetGroup">
-        <button class="seg-btn ${S.savingsTarget==='ratio'?'active':''}" data-val="ratio">Savings ratio</button>
-        <button class="seg-btn ${S.savingsTarget==='nominal'?'active':''}" data-val="nominal">Nominal savings</button>
+        <button class="seg-btn ${S.savingsTarget==='ratio'?'active':''}" type="button" aria-pressed="${S.savingsTarget==='ratio'}" data-val="ratio">Savings ratio</button>
+        <button class="seg-btn ${S.savingsTarget==='nominal'?'active':''}" type="button" aria-pressed="${S.savingsTarget==='nominal'}" data-val="nominal">Nominal savings</button>
       </div>
     </div>
   </div>`:'';
@@ -1483,7 +1522,7 @@ function buildDetailHTML(fromCity,toCities){
       const ovKey=String(ci);
       const isOv=row.overrides&&(ovKey in row.overrides);
       const cfxCi=detailFx(ci,fromCity,tc);
-      const calc=calcExp(fv,fromCity,tc,cat.index,cfxCi);   // null = no estimate
+      const calc=convertExpense(fv,fromCity,tc,cat.index,cfxCi??null);   // null = no estimate
       const hasCalc=calc!=null&&isFinite(calc);
       const dispVal=isOv?row.overrides[ovKey]:calc;
       const backToFc=hasCalc?(cfxCi?calc*cfxCi:convertCurr(calc,tc.currency,fc)):null;
@@ -1491,8 +1530,8 @@ function buildDetailHTML(fromCity,toCities){
         <div style="display:flex;align-items:center;gap:4px;justify-content:flex-end;">
           <span class="curr-tag" style="font-size:0.73rem;">${tc.currency}</span>
           <input type="text" inputmode="decimal" class="num-input dt-to-exp" data-ri="${ri}" data-ci="${ci}" data-min="0" data-max="100000000000"
-            value="${dispVal!=null&&dispVal>0?rowFieldValue(dispVal,row):''}"
-            placeholder="${hasCalc?(calc>0?Math.round(calc):'0'):'—'}"
+            value="${isOv&&dispVal!=null?rowFieldValue(dispVal,row):''}"
+            placeholder="${hasCalc?(calc>0?(isUnitPrice(row)?rowFieldValue(calc,row):fmtN(calc)):'0'):'—'}"
             title="Edit to override estimate"
             style="width:90px;${isOv?'background:var(--override-bg);border-color:var(--override-border);':''}"/>
         </div>
@@ -1511,11 +1550,11 @@ function buildDetailHTML(fromCity,toCities){
   // period; the ratio is the same in any period.
   const fSalM=fromSalaryMonthly();
   const fSav=fSalM-fromTotalExp();
-  const fRat=fSalM>0?fSav/fSalM*100:0;
+  const fRat=fSalM>0?fSav/fSalM*100:null;
   const sm=savingsMult();
   let savFrom=`<td class="num-td dt-sav-from">
     <div style="color:${fSav>=0?'var(--positive-em)':'var(--negative-em)'};font-weight:700;">${fmtC(fSav/sm,fc)}</div>
-    <div class="sub-num">${fmtP(fRat)} ratio</div>
+    <div class="sub-num">${fRat!=null?fmtP(fRat)+' ratio':'—'}</div>
   </td>`;
   let savTos=toCities.map((tc,ci)=>{
     if(!tc)return`<td class="num-td">—</td>`;
@@ -1532,6 +1571,8 @@ function buildDetailHTML(fromCity,toCities){
 
   return`
 ${goalHtml}
+<div class="verdict" id="dt_summary"></div>
+${cf?'':'<p class="unit-note">Every amount here is monthly.</p>'}
 <div class="detail-scroll">
   <table class="dt">
     <thead>
@@ -1544,7 +1585,7 @@ ${goalHtml}
     </thead>
     <tbody>
       <tr class="salary-tr">
-        <td class="cat-td" style="font-weight:700;">💵 Net Income${incLabel}</td>
+        <td class="cat-td" style="font-weight:700;">💵 Net salary${incLabel}</td>
         ${salFrom}${salTos}
         <td></td>
       </tr>
@@ -1570,10 +1611,6 @@ ${goalHtml}
 <div class="util-note" style="margin-top:8px;">Drag <span class="col-grip" style="cursor:default;display:inline;padding:0;" aria-hidden="true">⠿</span> to move a city column. The first city is the From city, and every figure keeps its value when a column moves. Data in cells with <span style="display:inline-block;padding:1px 6px;background:var(--override-bg);border:1px solid var(--override-border);border-radius:3px;font-size:0.75rem;font-family:'DM Mono',monospace;">yellow background</span> has been manually overridden. Clear the field to revert to the calculated estimate.</div>`;
 }
 
-// null = no honest estimate for this cell (missing index or missing FX rate).
-function calcExp(fromAmt,fromCity,toCity,indexKey,customRate){
-  return convertExpense(fromAmt,fromCity,toCity,indexKey,customRate??null);
-}
 
 // Why a cell has no estimate, for the on-demand tooltip.
 function noEstimateReason(fromCity,toCity,cat){
@@ -1607,7 +1644,7 @@ function destTotalExp(ci,fromCity,toCity){
     const m=rowMult(row);
     if(row.overrides&&(ovKey in row.overrides)){tot+=(row.overrides[ovKey]||0)*m;return;}
     const cat=CATS.find(c=>c.id===row.catId)||CATS[0];
-    const v=calcExp(row.fromAmount||0,fromCity,toCity,cat.index,customFx);
+    const v=convertExpense(row.fromAmount||0,fromCity,toCity,cat.index,customFx??null);
     if(v==null||!isFinite(v)){known=false;return;}
     tot+=v*m;
   });
@@ -1685,14 +1722,14 @@ function moveDetailColumn(from,to){
   const fromCity=cities[0], fc=currOf(fromCity);
   const custom=[null,...S.detailToCities.map((_,i)=>detailFx(i,fromCity,cities[i+1]))];
   // From currency per 1 unit of each column's currency, as the table uses it.
-  const rate=cities.map((c,j)=>j===0?1:(custom[j]||(c&&fromCity?getDefaultFxRate(fc,c.currency):0)));
+  const rate=cities.map((c,j)=>j===0?1:(custom[j]||(c&&fromCity?marketFx(fc,c.currency):0)));
   const shown=S.detailRows.map(row=>{
     const cat=CATS.find(c=>c.id===row.catId)||CATS[0];
     return keys.map((_,j)=>{
       if(j===0)return{v:row.fromAmount||0,ov:false};
       const k=String(j-1);
       if(row.overrides&&(k in row.overrides))return{v:row.overrides[k]||0,ov:true};
-      const v=(fromCity&&cities[j])?calcExp(row.fromAmount||0,fromCity,cities[j],cat.index,custom[j]):null;
+      const v=(fromCity&&cities[j])?convertExpense(row.fromAmount||0,fromCity,cities[j],cat.index,custom[j]??null):null;
       return{v:(v!=null&&isFinite(v))?v:null,ov:false};
     });
   });
@@ -1718,7 +1755,7 @@ function moveDetailColumn(from,to){
     if(!c||!cities[p]||!rate[p]||!rate[q])return null;
     const r=rate[q]/rate[p];
     if(!isFinite(r)||r<=0)return null;
-    const def=getDefaultFxRate(nf,c.currency);
+    const def=marketFx(nf,c.currency);
     return(def&&sameFig(r,def))?null:r;
   });
   S.detailRows.forEach((row,ri)=>{
@@ -1737,7 +1774,7 @@ function moveDetailColumn(from,to){
       const old=shown[ri][q];
       if(old.v==null&&!old.ov)return;
       const c=getCity(S.detailToCities[j]);
-      const est=(nFrom&&c)?calcExp(row.fromAmount,nFrom,c,cat.index,detailFx(j,nFrom,c)):null;
+      const est=(nFrom&&c)?convertExpense(row.fromAmount,nFrom,c,cat.index,detailFx(j,nFrom,c)??null):null;
       if(old.ov||est==null||!isFinite(est)||!sameFig(est,old.v))row.overrides[String(j)]=old.v;
     });
   });
@@ -1908,7 +1945,7 @@ function wireGlobalToggles(){
     grp.querySelectorAll('.seg-btn').forEach(btn=>{
       btn.addEventListener('click',()=>{
         S[stateKey]=btn.dataset.val;
-        grp.querySelectorAll('.seg-btn').forEach(b=>b.classList.toggle('active',b===btn));
+        grp.querySelectorAll('.seg-btn').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn));});
         render();
       });
     });
@@ -1990,6 +2027,7 @@ function syncSegButtons(){
     const grp=document.getElementById(key+'Group');
     if(grp) grp.querySelectorAll('.seg-btn').forEach(b=>{
       b.classList.toggle('active', b.dataset.val===S[key]);
+      b.setAttribute('aria-pressed', String(b.dataset.val===S[key]));
     });
   });
   const fchk=document.getElementById('customFreqChk');
@@ -2072,6 +2110,17 @@ function exactCityKey(name,country){
   const c=CITIES.find(x=>x.city===name&&x.country===country);
   return c?cityKey(c):'';
 }
+// A scenario opened in Detailed also fills Simple, for a reader who switches:
+// the From city and its income and spending, and the first destination.
+function fillSimpleFromDetailed(){
+  S.fromKey=S.detailFromKey||'';
+  S.toKey=S.detailToCities.find(Boolean)||'';
+  S.fromSalary=S.detailFromSalary||0;
+  S.fromExpense=Math.round(fromTotalExp()*100)/100;
+  const ti=S.detailToCities.indexOf(S.toKey);
+  S.toSalary=ti>=0?(S.detailToSalaries[ti]||0):0;
+  S.customFxSimple=null;
+}
 function applyQuickStart(id){
   const q=QUICK_START[id];
   if(!q||!CITIES.length)return;
@@ -2086,6 +2135,7 @@ function applyQuickStart(id){
   S.customFxDetailed=q.to.map(()=>null);
   S.detailFromSalary=q.salary;
   S.detailRows=q.rows.map(([catId,amt])=>({catId,fromAmount:amt,overrides:{}}));
+  fillSimpleFromDetailed();
   buildCityPicker('fromPicker',S.fromKey,key=>{S.fromKey=key;S.customFxSimple=null;render();});
   buildCityPicker('toPicker',S.toKey,key=>{S.toKey=key;S.customFxSimple=null;render();});
   syncSegButtons();
@@ -2459,6 +2509,9 @@ function openFromCalculator(){
   S.detailToSalaries=dests.length?dests.map(d=>d.net):[0];
   S.customFxDetailed=S.detailToCities.map(()=>null);
   S.detailRows=GITC_BUDGET.map(([catId,p])=>({catId,fromAmount:Math.round(from.net*p*100)/100,overrides:{}}));
+  fillSimpleFromDetailed();
+  buildCityPicker('fromPicker',S.fromKey,key=>{S.fromKey=key;S.customFxSimple=null;render();});
+  buildCityPicker('toPicker',S.toKey,key=>{S.toKey=key;S.customFxSimple=null;render();});
   document.querySelectorAll('.quick-start-btn').forEach(b=>b.classList.remove('active'));
   syncSegButtons();
   render();
@@ -2515,5 +2568,9 @@ function init(){
   agentReadyResolve();   // a #load link waits for the data, the pickers and the mini cache
 }
 
-loadData();
+loadData().catch(err=>{
+  console.error(err);
+  const area=document.getElementById('analysisArea');
+  if(area)area.innerHTML='<div class="card placeholder"><div>The cost of living data could not load. Check your connection and reload the page.</div></div>';
+});
 })();

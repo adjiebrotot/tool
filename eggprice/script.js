@@ -108,10 +108,13 @@ function renderCards() {
     const p = packs[i];
     if (!p) return `<div class="egg-card bad" data-i="${i}"><div class="ec-name">${esc(r.name || '—')}</div><div class="ec-sub">—</div></div>`;
     const shellPct = p.egg.shellShare * 100;
-    const vsBest = best >= 0 && i !== best ? p.netPerG / packs[best].netPerG - 1 : 0;
+    // No badge where there is nothing to compare against (no finite best) or
+    // the figure is not a number (a pack that is all shell).
+    const vsBest = best >= 0 && i !== best ? p.netPerG / packs[best].netPerG - 1 : null;
+    const delta = vsBest !== null && isFinite(vsBest) ? `<span class="delta negative ec-badge">▲ +${fmt.pct(vsBest)}</span>` : '';
     return `
       <div class="egg-card${i === best ? ' best' : ''}${i === s ? ' sel' : ''}" data-i="${i}" role="button" tabindex="0">
-        ${i === best ? '<span class="badge badge-success ec-badge">Best buy</span>' : `<span class="delta negative ec-badge">▲ +${fmt.pct(vsBest)}</span>`}
+        ${i === best ? '<span class="badge badge-success ec-badge">Best buy</span>' : delta}
         <div class="ec-name">${esc(r.name || 'Size ' + (i + 1))}</div>
         <div class="ec-sub mono">${fmt.num(p.eggs, 0)} × ${fmt.num(p.egg.W, 1)} g</div>
         <div class="ec-bar" aria-hidden="true"><span class="ec-bar-egg" style="flex:${100 - shellPct}"></span><span class="ec-bar-shell" style="flex:${shellPct}"></span></div>

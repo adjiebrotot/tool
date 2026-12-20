@@ -6,8 +6,8 @@
    like every other colour (readColors() in script.js). The three arms of the
    scale were run through the data-viz validator as a set, all pairs (a map
    puts any two dots side by side): blue for cheaper than your city, amber
-   for dearer, red only where your savings go below zero (Global salary
-   mode). Their extremes clear colour-blind separation in both themes; the
+   for dearer, red only where your savings go below zero (Global and
+   Scaled salary modes). Their extremes clear colour-blind separation in both themes; the
    light amber sits just under 3:1 on the land, which the labels and the
    table relieve. */
 :root{
@@ -178,7 +178,6 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 .pop-rel{margin-top:7px;font-weight:600;}
 .pop-src{margin-top:6px;font-size:.76rem;color:var(--muted);line-height:1.4;}
 .neg{color:var(--negative-em);}
-.nowrap{white-space:nowrap;}
 
 /* ── Table ───────────────────────────────────────────────────────────── */
 .table-card{padding:16px 18px;margin-bottom:18px;}
@@ -215,7 +214,7 @@ html.map-full-open{overflow:hidden;scrollbar-gutter:auto;}
 @media(max-width:400px){ .metrics{grid-template-columns:1fr;} }
 
 /* A pointer to the Global Income Tax Calculator under a salary, where the
-   city's tax rules are loaded there (gitcHint in script.js). Quiet by default:
+   city's tax rules are loaded there (gitcLink in script.js). Quiet by default:
    a muted line with the globe, the link part in the accent. */
 .gitc-hint{font-family:'DM Sans',sans-serif;display:flex;align-items:flex-start;gap:7px;margin-top:8px;padding:7px 10px;border:1px dashed var(--border);border-radius:var(--radius-sm);color:var(--muted);font-size:.78rem;line-height:1.45;text-decoration:none;transition:border-color var(--motion-fast,150ms),background-color var(--motion-fast,150ms),color var(--motion-fast,150ms);}
 .gitc-hint:hover,.gitc-hint:focus-visible{border-style:solid;border-color:var(--accent);background:var(--bg-subtle);color:var(--text);}
