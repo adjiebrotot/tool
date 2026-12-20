@@ -34,7 +34,7 @@ How much an Australian lender would lend for a home, from the applicants' income
 
 ## Fields
 
-- incSimple: Gross income a year before tax, for all applicants together, excluding employer super. Add the applicants up ($120,000 and $85,000 is 205000). For a self-employed applicant it is the two-year average profit after tax plus add-backs. It counts while incMode is simple; the streams below count in Detailed.
+- incSimple: Gross income a year before tax, for all applicants together, excluding employer super. Add the applicants up ($120,000 and $85,000 is 205000). For a self-employed applicant it is the two-year average net profit before personal tax, without add-backs, which only Detailed takes. It counts while incMode is simple; the streams below count in Detailed.
 - incSplit: The second applicant's share of the household income, in %, 0 to 50 in steps of 5 (the slider lands on the nearest step). Used only with 2 adults; it changes the tax, since two applicants are two taxpayers. Send the lower earner's share: $85,000 of $205,000 is about 41, so 40. Send 0 when one applicant earns nearly all of it.
 - adults: How many people are on the loan, 1 or 2.
 - deps: Children or others who rely on the income, 0 to 6. Each one raises the living costs a lender assumes. Use what the user said; with no mention, 0.
@@ -97,8 +97,8 @@ How much an Australian lender would lend for a home, from the applicants' income
 - incBonus: Bonus or commission a year (Employee, Detailed). Lenders shade it to 50 to 80%.
 - incAllow: Non-reimbursable allowances a year (Employee, Detailed).
 - incCasual: Casual or second job income a year (Employee, Detailed).
-- incSeNpat: Two-year average profit after tax (Self-employed, Detailed).
-- incSeAdd: Add-backs a year: depreciation, one-offs, director wages paid to you (Self-employed, Detailed).
+- incSeNpat: Two-year average net profit before personal tax, taxed here at the personal rates (Self-employed, Detailed).
+- incSeAdd: Add-backs a year: depreciation, one-offs, director wages paid to you. Not taxed (Self-employed, Detailed).
 - shdPayg: The share of the base salary the lender counts, %. 100 for salary.
 - shdOvertime: The share of overtime the lender counts, %. Typically 80.
 - shdBonus: The share of a bonus the lender counts, %. 50 to 80.
@@ -131,7 +131,7 @@ Start from the one nearest the household: couple with children, a single average
 
 ## Example
 
-Request: using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120,000 and $85,000 in Sydney borrow?
+Request: using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120k and $85k ($205k together) in Sydney borrow?
 
 Link:
 - qs=couple

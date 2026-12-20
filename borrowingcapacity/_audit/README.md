@@ -56,8 +56,8 @@ And since the Quick Start scenarios landed: each of the five applying its modes,
 its figures and its checklist boxes in full (read off the controls themselves,
 not off readInputs(), which renames and derives, so a scenario writing to an id
 that no longer exists is caught rather than papered over), binding on the cap it
-is documented to bind on, never inheriting the previous scenario's commitments,
-and clearing its highlight on Reset. Two of those checks exist because the
+is documented to bind on, and never inheriting the previous scenario's
+commitments. Two of those checks exist because the
 scenarios got them wrong first: the first home buyer must have more capacity with LMI
 capitalised than without, not merely a different binding cap, and no scenario may bind
 within 5% of its next cap. On a thin margin, capitalising the premium divides

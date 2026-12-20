@@ -1246,7 +1246,7 @@ function diagnose(ui){
   if(ffAge === null){
     return {
       status: 'impossible',
-      message: 'Sorry. At this income and expense level, financial freedom is mathematically impossible.',
+      message: 'Sorry. At this income and expense level, you never reach financial freedom.',
       detail: 'Your savings never catch up with the pot you need, at any age.',
       remedies: solveRemedies(ui)
     };
@@ -2579,11 +2579,24 @@ function baseOptions(res, t, hoverId, ageOf, xMin, xMax, opts){
     },
     scales: {}
   };
+  /* x is today's year plus the years from today, so x = 2026 is THIS month,
+     not 1 January. A year's label therefore sits where that year begins,
+     `thisMonth` twelfths to the left of the whole number, so a crossing in
+     June 2030 lands just past the middle of 2030, as the headline says. */
+  var shift = (res.thisMonth || 0) / 12;
   o.scales.x = {
     type: 'linear', position: 'bottom', min: xMin, max: xMax,
     title: {display: true, text: 'Calendar year', color: t.muted, font: {size: 11}},
     ticks: {color: t.muted, maxTicksLimit: 12, precision: 0, font: {size: 11},
-            callback: function(v){ return String(Math.round(v)); }},
+            callback: function(v){ return String(Math.round(v + shift)); }},
+    afterBuildTicks: function(axis){
+      if(!shift || axis.ticks.length < 2) return;
+      var step = axis.ticks[1].value - axis.ticks[0].value;
+      var vals = axis.ticks.map(function(k){ return k.value - shift; });
+      while(vals[vals.length - 1] + step <= axis.max + 1e-9) vals.push(vals[vals.length - 1] + step);
+      axis.ticks = vals.filter(function(v){ return v >= axis.min - 1e-9 && v <= axis.max + 1e-9; })
+                       .map(function(v){ return {value: v}; });
+    },
     grid: {color: t.grid}
   };
   // The age axis plots nothing. It restates the same x in the unit the
@@ -2661,6 +2674,8 @@ function baseOptions(res, t, hoverId, ageOf, xMin, xMax, opts){
             callback: function(v){ return fmt.currency(v, true); }},
     grid: {color: t.grid}
   };
+  // Room for the last year's label, which is centred on the right edge.
+  o.layout = {padding: {right: 14}};
   return o;
 }
 
@@ -2982,7 +2997,7 @@ function renderCharts(res){
                            lowerPane: {id: 'yBal', title: 'Balance', fitY: fit3,
                                        weight: 1, topWeight: 2}});
   if(sections.length){
-    opts2.layout = {padding: {top: STAGE_LABEL_ROOM}};
+    opts2.layout = {padding: {top: STAGE_LABEL_ROOM, right: 14}};
     opts2.plugins.ffStageSections = {
       sections: sections, panes: ['y', 'yBal'], textColor: t.text,
       chip: withAlpha(t.muted, 0.13), tint: withAlpha(t.muted, 0.04), tint2: withAlpha(t.muted, 0.075)

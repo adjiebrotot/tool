@@ -1147,8 +1147,8 @@ function renderChart(rows){
         sharedYFit:{auto:{axes:['y'],includeZero:true}},
       },
       scales:{
-        x:{title:{display:true,text:T('axisYear'),color:m,font:{family:"'DM Mono', monospace",size:11}},ticks:{color:m,maxTicksLimit:12,font:{family:"'DM Mono', monospace",size:11},callback:xTickCallback},grid:{color:g}},
-        y:{title:{display:true,text:yAxisTitle,color:m,font:{family:"'DM Mono', monospace",size:11}},ticks:{color:m,font:{family:"'DM Mono', monospace",size:11},callback:v=>fmt.currency(v,true)},grid:{color:g}},
+        x:{title:{display:true,text:T('axisYear'),color:m,font:{size:11}},ticks:{color:m,maxTicksLimit:12,font:{size:11},callback:xTickCallback},grid:{color:g}},
+        y:{title:{display:true,text:yAxisTitle,color:m,font:{size:11}},ticks:{color:m,font:{size:11},callback:v=>fmt.currency(v,true)},grid:{color:g}},
       },
     },
   };

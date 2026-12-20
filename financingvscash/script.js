@@ -1278,7 +1278,7 @@ function renderComparisonTable(results,L){
     // A share of the price this offer actually charges, which is the cash
     // price unless offers are priced separately.
     ['Down Payment (%)','—',r=>fmt.pct((r.down/r.price)||0,2)],
-    ['Down Payment Amount','—',r=>fmt.currency(r.down)],['Financed Amount','—',r=>fmt.currency(r.financed)],
+    ['Down Payment Amount','—',r=>fmt.currencyExact(r.down)],['Financed Amount','—',r=>fmt.currencyExact(r.financed)],
     ['Periodic Payment','—',r=>paymentTxt(r)],
     // What the loan really costs, so a flat 5% and an annuity 5% can be read
     // against each other instead of against their headline numbers: first the
@@ -1292,10 +1292,10 @@ function renderComparisonTable(results,L){
       // The same fee every time, so in today's money it shrinks, first to last.
       const a=r.adminFee/priceLevel(L.inflationRate,1/r.ppy),b=r.adminFee/priceLevel(L.inflationRate,r.n/r.ppy);
       return Math.abs(b-a)<0.005?fmt.currencyExact(a)+per:fmt.currencyExact(a)+' → '+fmt.currencyExact(b)+per;}],
-    ['Total Interest Paid',fmt.currency(0),r=>fmt.currencyExact(r.totalInterest)],
-    ['Total Admin Fees',fmt.currency(0),r=>fmt.currencyExact(r.totalAdminFee||0)],
-    ['Total Fees Paid',fmt.currency(0),r=>fmt.currencyExact(r.totalFee)],
-    ['Total Financing Cost',fmt.currency(0),r=>fmt.currencyExact(r.totalFinanceCost)],['Total Out-of-Pocket',fmt.currency(pc),r=>fmt.currencyExact(r.totalOOP)],
+    ['Total Interest Paid',fmt.currencyExact(0),r=>fmt.currencyExact(r.totalInterest)],
+    ['Total Admin Fees',fmt.currencyExact(0),r=>fmt.currencyExact(r.totalAdminFee||0)],
+    ['Total Fees Paid',fmt.currencyExact(0),r=>fmt.currencyExact(r.totalFee)],
+    ['Total Financing Cost',fmt.currencyExact(0),r=>fmt.currencyExact(r.totalFinanceCost)],['Total Out-of-Pocket',fmt.currencyExact(pc),r=>fmt.currencyExact(r.totalOOP)],
     // Every column is measured at its own horizon, so print that horizon and the
     // cash baseline that belongs to it. The cash column runs to the comparison
     // horizon (the longest scenario) to match the chart and the KPI tile; each

@@ -15,9 +15,8 @@ SharedAbbr.glossary('borrowingcapacity', {
   HEM:  ['Household Expenditure Measure', 'the benchmark living cost a lender falls back on when your declared expenses look too low'],
   LITO: ['Low Income Tax Offset', 'a rebate that trims the tax bill on lower incomes and tapers away as income rises'],
   LMI:  ['Lenders Mortgage Insurance', 'a one-off premium that lets a lender go past 80% LVR. It protects the lender, not you'],
-  LOC:  ['Line of Credit', 'a revolving facility, assessed on its limit rather than its balance'],
   LVR:  ['Loan-to-Value Ratio', 'the loan as a share of the property value, or of the bank valuation if that is lower'],
-  NPAT: ['Net Profit After Tax', 'the business profit a lender counts as self-employed income'],
+  NPAT: ['Net Profit After Tax', 'a company\'s profit after company tax. A sole trader\'s profit has no tax taken out yet'],
   NSR:  ['Net Service Ratio', 'assessed income divided by every outgoing. It has to clear 1.00'],
   PAYG: ['Pay As You Go', 'salary taxed at the source by your employer'],
   UMI:  ['Uncommitted Monthly Income', 'what is left each month after living costs, commitments and the new repayment']

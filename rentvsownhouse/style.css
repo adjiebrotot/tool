@@ -43,10 +43,8 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
 .field-row:first-of-type{border-top:none;}
 .field-label{font-weight:700;font-size:.88rem;}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px;}
-.num-input{background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);color:var(--text);font-size:.9rem;font-weight:500;padding:10px 13px;width:100%;outline:none;transition:border-color var(--motion-fast);}
-.num-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,184,248,.15);}
 .input-row{display:flex;gap:8px;align-items:center;}
-.input-row .num-input,.input-row .affix-wrap{flex:1;}
+.input-row .affix-wrap{flex:1;}
 .radio-group{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
 .radio-opt{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-md);cursor:pointer;transition:border-color var(--motion-fast);}
 .radio-opt:hover{border-color:var(--accent);}
@@ -112,7 +110,6 @@ body.light .radio-opt:hover{border-color:var(--accent);}
 }
 .warning{margin:0 18px 18px;padding:10px 12px;border-radius:var(--radius-md);background:rgba(255,210,140,.12);border:1px solid rgba(255,210,140,.25);color:#FFD28C;display:none;font-size:.82rem;line-height:1.5;}
 body.light .warning{background:#FFF0D9;border-color:#F5D08A;color:#7A4A00;}
-.btn-row{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px 16px;border-top:1px solid var(--border);}
 /* Look (fill, ink outline, sticker) comes from shared.css; only the layout is set here. */
 .btn-primary,.btn-secondary{flex:1;}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;}
@@ -190,7 +187,6 @@ h3{font-size:.8125rem;color:var(--muted);font-weight:600;margin-bottom:12px;font
   .container{padding:10px;}
   .summary-grid{grid-template-columns:1fr 1fr;}
   .metrics{grid-template-columns:1fr;}
-  .btn-row{flex-direction:column;}
   .header{padding:14px 16px;}
 }
 .quick-start-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
