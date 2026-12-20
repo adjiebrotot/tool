@@ -12,7 +12,13 @@
 // What the builder lays out its own way (the columns a bay takes, equipment positions, sides) is
 // listed with --verbose and does not fail.
 //
-//   node substation-designer/_audit/handbuilt.mjs [template ...] [--verbose]
+//   node substation-designer/_audit/handbuilt.mjs [template ...] [--verbose] [--plan]
+//
+// --plan (or planbuilt.mjs) draws each one plan-first instead: every part from the plan's own
+// Components list and dropped as the plan drops it (app.js dropTarget), a bay at the next column
+// of its yard, a diameter's second circuit dropped on the diameter, plant dropped on the bay it
+// goes on the end of, an earthing resistor on its transformer, what a bay connects to set in
+// Properties. A step only the diagram offers is a GAP.
 //   (HB_DUMP=<folder> writes each design drawn by hand there, as <template>.json)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +42,7 @@ const { layoutPlant, plantBounds } = await import(B + 'generator.js');
 const { layoutItem } = await import(B + 'layout.js');
 const { itemFoot } = await import(B + 'rules.js');
 
-const args = process.argv.slice(2), verbose = args.includes('--verbose');
+const args = process.argv.slice(2), verbose = args.includes('--verbose'), PLANMODE = args.includes('--plan');
 const only = args.filter(a => !a.startsWith('--'));
 const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8'));
 const PAL = sldEntries(), PLAN = entries();
@@ -82,6 +88,7 @@ function build(k, tpl) {
 
   /* ---- The diagram's own steps ---- */
   const drop = (key, m, o) => {
+    if (PLANMODE) return planDrop(key, o);
     const e = PAL.find(p => p.key === key);
     if (!e) { gap('the diagram\'s Components list has no ' + key); return null; }
     const t = SL.dropTarget(d, H(), e.part, { m, o, kind: 'sld' });
@@ -92,6 +99,59 @@ function build(k, tpl) {
     const t = SL.wireTarget(d, H(), from, { m, o, kind: 'sld' });
     if (t.warn != null) return { warn: t.warn || 'refused' };
     return commit('wire', () => SL.applyWire(d, t));
+  };
+  /* ---- The plan's own steps (--plan): what the plan does with a part dropped on o ---- */
+  const yardHas = o => d.yards.find(y => y.id === o || y.buses.some(b => b.id === o) || y.bays.some(b => b.id === o));
+  const planDrop = (key, o) => {
+    const e = PLAN.find(p => p.key === key);
+    if (!e) { gap('the plan\'s Components list has no ' + key); return null; }
+    const part = e.part, f = o ? findAny(d, o) : null, y = o ? yardHas(o) : null;
+    try {
+      if (part.kind === 'yard') return commit('plan', () => SL.applyDrop(d, part, { kind: 'yard' }));
+      if (part.kind === 'board') return commit('plan', () => ({ id: E.addBoard(d, SL.boardKv(d), null) }));
+      if (part.kind === 'bus') return y ? commit('plan', () => ({ id: E.addBus(d, y.id) })) : { warn: 'no switchyard' };
+      if (part.kind === 'bay') {
+        if (!y) return { warn: 'no switchyard' };
+        if (f && f.kind === 'bay' && y.scheme === 'bh' && !isIndoor(y) && ['line', 'cable', 'tx'].includes(part.type)) {
+          const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+          if (!side) return { warn: 'the diameter has no free side' };
+          return commit('plan', () => SL.applyDrop(d, part, { kind: 'circuit', bay: f.bay.id, type: part.type, side }));
+        }
+        if (part.type === 'vt' && !isIndoor(y)) return { warn: 'a busbar VT panel goes on a switchboard' };
+        if ((part.type === 'coupler' || part.section) && E.singleBus(y)) {
+          const col = Math.max(-1, ...y.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1;
+          return commit('plan', () => ({ id: E.addBay(d, y.id, 'coupler', { insert: col }) }));
+        }
+        if (part.section) return { warn: 'a bus section cuts a single busbar' };
+        return commit('plan', () => ({ id: E.addBay(d, y.id, part.type, {}) }));
+      }
+      if (part.kind === 'item' && part.type === 'ner') {
+        if (!f || f.kind !== 'item' || f.item.type !== 'tx') return { warn: 'not on a transformer' };
+        return commit('plan', () => SL.applyDrop(d, part, { kind: 'ner', tx: f.item.id }));
+      }
+      if (part.kind === 'item' && PLANT.includes(part.type)) {
+        let bay = f && f.kind === 'bay' ? f.bay : null;
+        // On a busbar: a transformer bay at the next column, then the plant dropped on its end
+        // (on a switchboard, plant other than a transformer has a feeder panel, a cable bay)
+        if (!bay && f && f.kind === 'bus') { const id = commit('plan', () => E.addBay(d, y.id, isIndoor(y) && part.type !== 'tx' ? 'cable' : 'tx', {})); bay = id && findAny(d, id).bay; }
+        // (an outdoor transformer bay comes with its transformer: its ratings are set in Properties)
+        const had = bay && bay.feeds && d.items.find(i => i.id === bay.feeds.item);
+        if (had && had.type === part.type) return { id: had.id };
+        if (bay) return commit('plan', () => SL.applyDrop(d, part, { kind: 'feed', type: part.type, bay: bay.id }));
+        // (else on free ground, where the designer would drop it)
+        const at = freeGround(d, { type: part.type, P: {} }) || [d.site.W / 2, d.site.D / 2];
+        return commit('plan', () => ({ id: E.addItem(d, part.type, at[0], at[1]) }));
+      }
+    } catch (err) { return { warn: err.message }; }
+    return { warn: 'the plan has no drop for ' + key };
+  };
+  // An incomer on the plan: its bay at the next column, then Properties, Connects to and Winding
+  const planIncomer = (kind, item, w, o) => {
+    const y = yardHas(o), r = planDrop('bay:' + kind, o);
+    if (!y || !r || r.warn || !r.id) return r || { warn: 'nothing made' };
+    const bay = findAny(d, r.id).bay;
+    props(() => { bay.feeds = { item, w }; });
+    return { id: r.id };
   };
   const band = yid => H().bands.find(b => b.yard === yid);
   const rowY = (yid, uid) => { const b = band(yid); const r = b && b.rows.find(r => r.buses.includes(uid)); return r ? r.y : b ? b.rows[0].y : 0; };
@@ -174,7 +234,7 @@ function build(k, tpl) {
         // An incomer: wired from its transformer's LV winding to the busbar
         how = 'a wire from ' + ti.desig + '’s LV winding';
         const it = iMap.get(ti.id);
-        r = wire({ kind: 'term', item: it, w: 'lv' }, at, uid);
+        r = PLANMODE ? planIncomer(tb.kind, it, 'lv', uid) : wire({ kind: 'term', item: it, w: 'lv' }, at, uid);
         if (r && !r.warn) { r = { id: r.id }; }
       } else if (ti && !iMap.has(ti.id) && !(ty.scheme === 'bh')) {
         // Plant with its own bay: dropped on the busbar
@@ -268,7 +328,7 @@ function build(k, tpl) {
         if (b) { eMap.set(a.id, b.id); prev = b.id; continue; }
         const pal = PAL.find(p => p.key === a.type);
         let id = null;
-        if (pal) {
+        if (pal && !PLANMODE) {
           const h = H(), st = prev && h.st[prev];
           const m = st ? [st.x, (st.y0 + st.y1) / 2 + st.dir * 0.5] : [farRight(y.id), 0];
           const t = SL.dropTarget(d, h, Object.assign({}, pal.part, { brk: false }), { m, o: prev || bay.id, kind: 'sld' });
@@ -276,7 +336,7 @@ function build(k, tpl) {
         }
         if (!id) {
           // Properties: "+ Add" with the bay's equipment list
-          try { id = props(() => E.addEquipment(d, bay.id, a.type, prev ? { after: prev } : {})); notes.push(tb.name + ': ' + a.type + ' added from Properties'); }
+          try { id = commit(PLANMODE ? 'plan' : 'props', () => E.addEquipment(d, bay.id, a.type, prev ? { after: prev } : {})); notes.push(tb.name + ': ' + a.type + (PLANMODE ? ' dropped on the bay after the one before it' : ' added from Properties')); }
           catch (err) { gap(tb.name + ': ' + (a.desig || a.type) + ' cannot go in: ' + err.message); }
         }
         if (id) { eMap.set(a.id, id); prev = id; pr[1] = d.yards.flatMap(v => v.bays).find(v => v.id === bay.id).eq.find(e => e.id === id); }
@@ -342,7 +402,7 @@ function build(k, tpl) {
   // Site parts the diagram does not draw: from the plan's Components list
   for (const ti of want.items) {
     if (PLANT.includes(ti.type) || ti.type === 'ner' || ['road', 'kiosk', 'trench', 'bld', 'duct', 'mast', 'fence', 'gate', 'light', 'wall'].includes(ti.type)) continue;
-    if (PAL.some(p => p.key === ti.type)) continue;
+    if (!PLANMODE && PAL.some(p => p.key === ti.type)) continue;
     if (!PLAN.some(p => p.key === ti.type)) { gap(ti.desig + ': ' + ti.type + ' is on neither Components list'); continue; }
     // (dropped on free ground beside the control building, as a designer would put it)
     const at = freeGround(d, ti);
@@ -408,5 +468,5 @@ for (const [k, tpl] of Object.entries(T)) {
   if (verbose) { for (const x of r.notes) console.log('  note ' + x); console.log('  ' + r.rep.text); }
   totalGaps += r.gaps.length; totalDiffs += r.diffs.length + (r.civil.length ? 1 : 0); totalErr += r.errs.length;
 }
-console.log(totalGaps || totalDiffs || totalErr ? 'FAILED: ' + totalGaps + ' gaps, ' + totalDiffs + ' differences, ' + totalErr + ' error findings' : 'All templates drawn by hand.');
+console.log(totalGaps || totalDiffs || totalErr ? 'FAILED: ' + totalGaps + ' gaps, ' + totalDiffs + ' differences, ' + totalErr + ' error findings' : (PLANMODE ? 'All templates drawn plan-first.' : 'All templates drawn by hand.'));
 process.exit(totalGaps || totalDiffs || totalErr ? 1 : 0);

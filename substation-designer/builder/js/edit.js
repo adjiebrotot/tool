@@ -7,7 +7,7 @@ import { newEl, newYard, nextId, figs, findAny } from './model.js';
 import { classOf, safety, oilClearance, mvClass, levelsFor } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
-import { gap, run, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing } from './generator.js';
+import { gap, run, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { isIndoor } from './indoor.js';
 
@@ -185,8 +185,20 @@ export function addBay(d, yardId, kind, opts = {}) {
     }
     return bay.id;
   }
-  if (opts.feeds) {
-    bay.feeds = Object.assign({}, opts.feeds);
+  /* Outdoors, a transformer bay put on a yard of the voltage of a transformer's LV side that no
+     bay takes yet is that transformer's incomer (as on a switchboard), else it comes with a
+     transformer of its own */
+  let feeds = opts.feeds;
+  if (!feeds && kind === 'tx' && y.scheme !== 'bh') {
+    const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b !== bay && b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
+    const lv = d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv'));
+    if (lv) {
+      feeds = { item: lv.id, w: 'lv' };
+      if (!opts.name) { let n = 1; while (y.bays.some(b => b !== bay && b.name === 'Incomer ' + n)) n++; bay.name = 'Incomer ' + n; }
+    }
+  }
+  if (feeds) {
+    bay.feeds = Object.assign({}, feeds);
     /* An incomer from a transformer's LV side ends as the builder's do: at the sealing ends of the
        cables from its LV cable box (whose arresters stand on the tank), else at its own arresters
        and a landing gantry for the span over the road */
@@ -197,6 +209,8 @@ export function addBay(d, yardId, kind, opts = {}) {
       else if (sa) { const G = { type: 'gantry', P: { stub: 0 } }; bay.eq.push(newEl(d, 'gantry', R2(sa.x + gap(c, sa, G)), { desig: 'G1', P: G.P })); }
     }
   } else if (kind === 'tx') addTransformerFor(d, y, bay);
+  // (its arresters stand as tall as the Quick Builder stands them, clear of the conductor over them)
+  sizeSwitchgear(y, b => b === bay);
   return bay.id;
 }
 
@@ -352,6 +366,7 @@ export function diameterCircuit(d, y, bay, kind, side, opts = {}) {
     add.push(newEl(d, kind === 'cable' ? 'cse' : 'gantry', R2(-out1 - 2 * sh), { desig: kind === 'cable' ? 'X1' : 'G1', rot: 180, link: { from: tee.id } }));
   }
   bay.eq.push(...add);
+  sizeSwitchgear(y, b => b === bay);
   // Its name: the new circuit beside the one it had
   const nm = opts.name || nextName(y, kind), m = /^(.*)\((.*)\)\s*$/.exec(bay.name);
   if (m) bay.name = m[1] + '(' + (side === 'A' ? nm + ', ' + m[2] : m[2] + ', ' + nm) + ')';
@@ -597,6 +612,8 @@ export function duplicateItem(d, id) {
   let n = 1; while (d.items.some(i => i.desig === base + n)) n++;
   c.desig = base + n;
   c.x = R2(it.x + 6); c.y = R2(it.y);
+  // (a copied transformer has no earthing resistor of its own until one is put on it)
+  delete c.ner;
   d.items.push(c);
   return c.id;
 }

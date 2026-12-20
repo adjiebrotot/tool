@@ -27,6 +27,7 @@ export const REVIEW = {
   road: ['IEC 61936-1 and local road requirements', 'Verify gradients, axle loads and the delivery vehicle swept path at each bend.'],
   trench: ['IEC 61936-1 / IEC 60287', 'Check the usable section, cover load class and cable spacing against the thermal study.'],
   duct: ['IEC 61936-1 / IEC 60287', 'Verify cover to the top duct, concrete surround, cable pulling limits and the road loading.'],
+  wire: ['IEC 61936-1 / IEC 60287 / IEC 60865-1', 'A connection drawn by hand. Size the conductor or cable for its current and short-circuit duty, and check its clearances, sag and terminal loads.'],
 };
 
 // Use the connection points the conductor router actually sees, including

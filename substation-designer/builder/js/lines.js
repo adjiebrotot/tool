@@ -224,3 +224,67 @@ function cableIn(S, F, T) {
     S.prims.push({ k: 'tube', pts: roundedRun([a, m, b], 1.2), r, m: 'cable', L: LAYER, hid: 1 });
   });
 }
+
+/* ---- Where each line goes ----------------------------------------------------------------
+   A line or cable bay's end (a gantry or sealing end, el.entry) may say where its circuit comes from, a true bearing: the line
+   arrives from that way, so past the first structure it turns toward it. For each bay that says
+   so, its route on the plan: from where it leaves the bay, straight out to where the first
+   structure stands (the tower row when the lines outside the fence are drawn), then on toward
+   its bearing. The checks read these too (a line that turns back over its own yard, two routes
+   that cross), and the plan draws them as arrows. A bay with no bearing has no route: it leaves
+   straight out, as before the field. */
+const D2R_ = Math.PI / 180;
+export function bearingVec(d, deg) {
+  const mb = ((+deg || 0) + ((d.site && +d.site.north) || 0)) * D2R_;   // model bearing, clockwise from model +y
+  return [Math.sin(mb), Math.cos(mb)];
+}
+export function vecBearing(d, v) {
+  const mb = Math.atan2(v[0], v[1]) / D2R_;
+  return Math.round(((mb - ((d.site && +d.site.north) || 0)) % 360 + 360) % 360);
+}
+// Each end where a circuit leaves the site and the way it faces (model), for the Quick Builder
+export function exitDirs(S) { return exitsOf(S).map(E => ({ el: E.R.el, bay: E.R.bay, u: E.u })); }
+export function lineRoutes(S, d) {
+  const out = [];
+  if (!S.site || !S.site.boundary) return out;
+  const land = S.site.boundary, seen = new Set();
+  for (const E of exitsOf(S)) {
+    const bay = E.R.bay, el = E.R.el;
+    if (!bay || el.entry == null || seen.has(el.id)) continue;
+    seen.add(el.id);
+    const a = [E.mid[0], E.mid[1]], u = E.u;
+    let t = exitAlong(land, a, u) + 6;
+    t = Math.max(t, 25 + 0.06 * E.Um);
+    const T = (S.lines || []).find(L => L.set.some(F => F.R === E.R));
+    const turn = T ? [T.at[0], T.at[1]] : [a[0] + u[0] * t, a[1] + u[1] * t];
+    const v = bearingVec(d, el.entry), L2 = 30 + 0.05 * E.Um;
+    const end = [turn[0] + v[0] * L2, turn[1] + v[1] * L2];
+    const dev = Math.round(Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / D2R_);
+    const two = bay.eq.filter(e => e.entry != null && (e.type === 'gantry' || e.type === 'cse')).length > 1;
+    out.push({ o: bay.id, el: el.id, yard: E.yard, name: bay.name + (two ? ' ' + (el.desig || '') : ''), cable: E.cable, bearing: el.entry, dev, u, v, pts: [a, turn, end], Um: E.Um });
+  }
+  /* Lines that leave the same way and turn the same way are staggered, the way their towers would
+     be: the one nearest the side they turn to turns first, each next one a line spacing further
+     out, so one route never runs across another's */
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1], groups = new Map();
+  for (const r of out) {
+    if (r.dev < 10 || r.dev > 170) continue;
+    const k = Math.round(Math.atan2(r.u[1], r.u[0]) / D2R_ / 5) + ':' + Math.round(r.bearing / 5);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    g.sort((p, q) => dot(q.pts[0], q.v) - dot(p.pts[0], p.v));
+    const gap = Math.max(6, 0.05 * Math.max(...g.map(r => r.Um))), L2 = 30 + 0.05 * Math.max(...g.map(r => r.Um));
+    let last = -Infinity;
+    for (const r of g) {
+      const [a, turn0] = r.pts, u = r.u;
+      const at = Math.max(dot(turn0, u), last + gap);
+      last = at;
+      const turn = [a[0] + u[0] * (at - dot(a, u)), a[1] + u[1] * (at - dot(a, u))];
+      r.pts = [a, turn, [turn[0] + r.v[0] * L2, turn[1] + r.v[1] * L2]];
+    }
+  }
+  return out;
+}

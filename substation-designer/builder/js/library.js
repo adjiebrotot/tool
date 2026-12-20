@@ -48,6 +48,7 @@ import './parts/diesel-generator.js';
 import './parts/road.js';
 import './parts/cable-trench.js';
 import './parts/duct-crossing.js';
+import './parts/connection.js';
 export { DEFS, SWITCH_STATE, stateOf, stateTag };
 
 // Line traps are installed only on the selected carrier phases. A gantry
@@ -57,7 +58,7 @@ export function bayQuantity(R) {
 }
 
 // The palette lists components in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
+const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];

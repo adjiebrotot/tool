@@ -1227,8 +1227,28 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       }
     }
   }
+  // Where each line goes (lines.js lineRoutes): out from its bay to the first structure, then on
+  // toward the bearing its line comes from, an arrow and the bay's name with the bearing
+  // (a label that would sit on one put down already steps on, away from the site, a line at a time)
+  const took = [];
+  for (const r of S.routes || []) {
+    const p = r.pts.map(xy), e = p[p.length - 1], q = p[p.length - 2];
+    const L = Math.hypot(e[0] - q[0], e[1] - q[1]) || 1, ux = (e[0] - q[0]) / L, uy = (e[1] - q[1]) / L, al = 3.2, aw = 1.2;
+    o.push('<polyline class="sd-lr' + (r.cable ? ' sd-lrc' : '') + '" data-route="' + r.o + '" points="' + p.map(v => f2(v[0]) + ',' + f2(v[1])).join(' ') + '"/>');
+    o.push('<path class="sd-arrow" d="M' + f2(e[0] + ux * al) + ' ' + f2(e[1] + uy * al) + 'L' + f2(e[0] - uy * aw) + ' ' + f2(e[1] + ux * aw) + 'L' + f2(e[0] + uy * aw) + ' ' + f2(e[1] - ux * aw) + 'Z"/>');
+    const tx = e[0] + ux * (al + 2), anchor = ux < -0.3 ? 'end' : ux > 0.3 ? 'start' : 'middle';
+    const words = String(r.name || '').toUpperCase() + ', ' + compass16(r.bearing) + ' ' + String(r.bearing).padStart(3, '0') + '°';
+    const w = tw(words, T.note), h = T.note * 1.6, x0 = anchor === 'end' ? tx - w : anchor === 'start' ? tx : tx - w / 2;
+    let ty = e[1] + uy * (al + 2) + 1;
+    const hits = y => took.some(b => x0 < b[2] && x0 + w > b[0] && y - h < b[3] && y > b[1]);
+    for (let k = 0; k < 12 && hits(ty); k++) ty += uy > 0.3 ? h : -h;
+    took.push([x0, ty - h, x0 + w, ty]);
+    o.push(text(tx, ty, words, 'sd-t sd-lrt', anchor, 0, T.note));
+  }
   return o.join('');
 }
+// A bearing as the compass point nearest it (N, NNE, NE ... in sixteenths)
+function compass16(b) { return ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round((((+b || 0) % 360) + 360) % 360 / 22.5) % 16]; }
 
 /* What a tag keeps off on the plan: the outlines of equipment and structures as boxes, the
    conductors as segments, in paper mm. Big shapes (roads, the site) are not obstacles; a tag may
@@ -2203,7 +2223,7 @@ const PRINT_CSS = [
   '.sd-road{fill:#ececec;stroke:#444}', '.sd-rsf{fill:#ececec;stroke:#ececec;stroke-width:.2;stroke-linejoin:round}', '.sd-trench{fill:#f4f4f4;stroke:#444;stroke-dasharray:2 1}', '.sd-stone{fill:#f7f7f7;stroke:#999}',
   '.sd-wall{fill:url(#sdWall)}', '.sd-fence{stroke:#111;fill:none;stroke-dasharray:3 1.2}', '.sd-fencex{stroke:#111;stroke-width:0.25;fill:none}',
   '.sd-boundary{fill:none;stroke:#111;stroke-width:0.5;stroke-dasharray:8 1.5 1.5 1.5}',
-  '.sd-cl{stroke:#444;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}', '.sd-secl{stroke:#111;stroke-width:0.35;stroke-dasharray:8 1.5 1.5 1.5}',
+  '.sd-cl{stroke:#444;stroke-width:0.13;stroke-dasharray:6 1.2 1 1.2;fill:none}', '.sd-lr{stroke:#173f8a;stroke-width:0.35;stroke-dasharray:5 1.5;fill:none}', '.sd-lrc{stroke:#5a3b16}', '.sd-secl{stroke:#111;stroke-width:0.35;stroke-dasharray:8 1.5 1.5 1.5}',
   '.sd-dim,.sd-dimx{stroke:#111;stroke-width:0.13;fill:none}', '.sd-arrow{fill:#111;stroke:none}', '.sd-lead{stroke:#111;stroke-width:0.13}',
   '.sd-safe{stroke:#b45309;stroke-width:0.25;stroke-dasharray:4 1 1 1;fill:none}', '.sd-t-safe{fill:#b45309}',
   '.sd-earth{fill:url(#sdEarth);stroke:none}', '.sd-hatch{stroke:#666;stroke-width:0.13}', '.sd-ground{stroke:#111;stroke-width:0.7}',

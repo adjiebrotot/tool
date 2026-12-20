@@ -7,7 +7,9 @@
    yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, fig{}, clr{}, buses[], bays[] }
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
-   el     { id, type, x, rot, desig, bus?, link?{from}, P{} }
+   el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, P{} }
+                         dy: set off the bay's centre line, across it (m); absent, on it
+                         entry: a gantry or sealing end's line comes from this true bearing; absent, straight out
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }
    arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
                          (np) and added (nw) that the plan has not laid out yet; absent, none
@@ -168,7 +170,13 @@ export function normalise(src) {
         if (v1 && e.type === 'lt' && !('phases' in el.P)) el.P.phases = 'all';
         if (e.otherEndP && (e.type === 'gantry' || e.type === 'cse')) el.otherEndP = cleanP(e.type === 'gantry' ? 'cse' : 'gantry', e.otherEndP);
         if (e.bus) el.bus = String(e.bus);
+        // Set off the bay's centre line, across the bay (m); absent, on it, as before the field
+        if (isFinite(+e.dy) && e.dy !== null && e.dy !== '' && Math.abs(+e.dy) >= 0.005) el.dy = Math.max(-30, Math.min(30, Math.round(+e.dy * 100) / 100));
         if (e.link && e.link.from) el.link = { from: String(e.link.from) };
+        // Where the line or cable this end takes comes from (a gantry or sealing end where the circuit
+        // leaves the site): a true bearing, degrees clockwise from north; absent, straight out of
+        // the bay, as every design before the field
+        if (e.entry !== null && e.entry !== '' && e.entry !== undefined && isFinite(+e.entry) && (e.type === 'gantry' || e.type === 'cse')) el.entry = ((Math.round(+e.entry) % 360) + 360) % 360;
         bay.eq.push(el);
       }
       yard.bays.push(bay);

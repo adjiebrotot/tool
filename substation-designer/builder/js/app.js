@@ -28,6 +28,8 @@ import { LOOK_KEYS, SHOW_KEYS, sheetFor } from './drawstyle.js';
 import { createView3d } from './view3d.js';
 import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
+import * as GRP from './group.js';
+import * as CN from './links.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -36,6 +38,22 @@ const HIST = 80;
 const app = {
   d: blankDesign(), S: null, checks: [], sel: null, view: 'plan', sec: '', rev: 0, qb: null,
   undo: [], redo: [], last: null,
+  // A selection set (group.js): two or more owners picked together on the plan; empty otherwise
+  multi: [],
+};
+
+/* ---- Snap and ortho, the drawing aids a CAD editor has (kept in this browser, not the design) ---- */
+// step: 'auto' (0.5 m for plant and yards, 0.05 m for equipment along a bay, as before), 0 (off,
+// to the centimetre) or a step in metres for everything; ortho: a drag keeps square to the plan
+const SNAP_KEY = 'sdb-snap';
+app.snap = (() => { try { const v = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); if (v && (v.step === 'auto' || v.step >= 0)) return { step: v.step, ortho: !!v.ortho }; } catch (e) { /* default */ } return { step: 'auto', ortho: false }; })();
+app.snapItem = () => app.snap.step === 'auto' ? 0.5 : app.snap.step > 0 ? app.snap.step : 0.01;
+app.snapEl = () => app.snap.step === 'auto' ? 0.05 : app.snap.step > 0 ? app.snap.step : 0.01;
+app.setSnap = function (o) {
+  Object.assign(app.snap, o);
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(app.snap)); } catch (e) { /* private mode */ }
+  for (const s of document.querySelectorAll('[data-snap]')) s.value = String(app.snap.step);
+  for (const b of document.querySelectorAll('[data-ortho]')) b.setAttribute('aria-pressed', app.snap.ortho ? 'true' : 'false');
 };
 window.SDB = app;
 
@@ -65,7 +83,9 @@ app.commit = function (label, fn, opts = {}) {
       scene = pre || layout(app.d);
       rules = ruleIssues(app.d, scene);
       nb = newBlocks(app.rules || [], rules);
-      if (onSld) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      // (as on the diagram, a part a plan edit put down where the tool chose, such as the
+      // transformer that comes with a transformer bay, waits for Arrange to find it a place)
+      if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
@@ -74,7 +94,7 @@ app.commit = function (label, fn, opts = {}) {
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
   app.last = { key: opts.merge || null, t: now };
   app.redo = [];
-  if (sig0) SL.track(app.d, sig0, onSld);
+  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
   if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
   refresh(opts, scene, rules);
   save();
@@ -177,10 +197,62 @@ function emptyMsg() {
 /* ---- Selection ---- */
 app.select = function (id, opts = {}) {
   app.sel = id || null;
+  if (!opts.keepMulti) app.multi = [];
   if (opts.reveal && id) reveal(id);
   if (app.view === '3d') view3d.highlight(); else stage.mark();
   inspector.render();
   if (!opts.quiet && id && window.innerWidth <= 767 && activeTab === 'props') { /* the bottom sheet stays as it is */ }
+};
+/* The selection set: ids (owners picked on the plan) become the set when there are two or more,
+   the last one picked shown in Properties' place by the set's own panel. A single id selects it. */
+app.selectMany = function (ids) {
+  const set = [...new Set(ids.map(id => GRP.memberOf(app.d, id)).filter(Boolean))];
+  if (set.length < 2) { app.select(set[0] || null); return; }
+  app.multi = set;
+  app.select(set[set.length - 1], { keepMulti: true });
+};
+// Shift+click: an owner in or out of the set
+app.toggleMember = function (id) {
+  const m = GRP.memberOf(app.d, id);
+  if (!m) { app.select(id); return; }
+  const cur = app.multi.length ? app.multi.slice() : (app.sel ? [GRP.memberOf(app.d, app.sel)].filter(Boolean) : []);
+  const i = cur.indexOf(m);
+  if (i >= 0) cur.splice(i, 1); else cur.push(m);
+  app.selectMany(cur);
+};
+app.moveGroup = function (dx, dy, opts = {}) {
+  const ids = app.multi.slice();
+  if (ids.length < 2 || (!dx && !dy)) return;
+  app.commit('Move ' + GRP.groupWords(app.d, ids), d => GRP.moveGroup(d, ids, dx, dy), opts);
+  app.multi = ids.filter(id => findAny(app.d, id));
+  stage.mark(); inspector.render();
+};
+app.turnGroup = function (back) {
+  const ids = app.multi.slice();
+  if (ids.length < 2) return;
+  app.commit('Turn ' + GRP.groupWords(app.d, ids), d => GRP.turnGroup(d, ids, back));
+  app.multi = ids; stage.mark(); inspector.render();
+};
+app.removeGroup = function () {
+  const ids = app.multi.slice();
+  if (ids.length < 2) return;
+  const words = GRP.groupWords(app.d, ids);
+  app.commit('Delete ' + words, d => GRP.removeGroup(d, ids));
+  app.select(null);
+  toast('Deleted ' + words + '.', 'ok', true);
+};
+app.duplicateGroup = function () {
+  const ids = app.multi.slice();
+  if (ids.length < 2) return;
+  // (the copy goes beside the set where nothing stops it: east, west, south or north of it)
+  let off = null;
+  for (const o of GRP.copyOffsets(app.d, ids)) {
+    const t = clone(app.d);
+    try { GRP.duplicateGroup(t, ids, o); const S = layout(t); if (!newBlocks(app.rules || [], ruleIssues(t, S)).length) { off = o; break; } } catch (e) { /* the next place */ }
+  }
+  const made = app.commit('Copy ' + GRP.groupWords(app.d, ids), d => GRP.duplicateGroup(d, ids, off || [6, 0]));
+  if (made && made.length) app.selectMany(made);
+  if (ids.some(id => app.d.yards.some(y => y.id === id))) toast('Switchyards are copied a bay at a time: the copy has the plant alone.', 'warn');
 };
 app.selOwners = function () {
   const id = app.sel;
@@ -309,9 +381,23 @@ app.addYard = function (kv, at) {
     const yid = E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
     grown = growLand(d);
     return yid;
-  });
+  }, { place: true });
   if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
 };
+// An indoor switchboard (metal-clad or gas-insulated, by its voltage) where it was dropped on the plan
+app.addBoard = function (at) {
+  const kv = SL.boardKv(app.d);
+  const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]), { place: true });
+  if (id) { app.select(id); toast('Added a ' + kv + ' kV indoor switchboard. Its panels go in from Components or Properties.'); }
+};
+// A drop on the plan made as the single line diagram makes it (a diameter's second circuit)
+function planSl(part, t) {
+  let res = null, grown = '';
+  const id = app.commit('Add a circuit', d => { res = SL.applyDrop(d, part, t); if (res.id) grown = growLand(d); return res.id; }, { label: () => res.label });
+  if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return; }
+  app.select(id);
+  toast(res.text + '.' + (grown ? ' The land grew to ' + grown + '.' : ''), 'ok', true);
+}
 app.addBus = function (yardId) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
   let grown = '';
@@ -321,6 +407,7 @@ app.addBus = function (yardId) {
 app.addBay = function (kind, yardId, spot) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
   let grown = '';
+  const r0 = app.rules || [];
   const id = app.commit('Add a ' + (BAY_KINDS[kind] ? BAY_KINDS[kind].short.toLowerCase() : 'panel'), d => {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
@@ -328,8 +415,12 @@ app.addBay = function (kind, yardId, spot) {
     const r = E.addBay(d, yy.id, kind, spot || {});
     grown = growLand(d);
     return r;
-  });
-  if (id) { app.select(id); toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+  }, { place: true });
+  if (id) {
+    app.select(id);
+    const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
+    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+  }
   else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
 app.addEquipment = function (type, bayId, opts = {}) {
@@ -352,7 +443,15 @@ app.addItem = function (type, at) {
 app.addPart = function (part) {
   if (app.view === 'sld') { sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
-  if (part.kind === 'bay') app.addBay(part.type);
+  // (a line, cable or transformer bay with a diameter selected that has a free side: its second circuit)
+  const sb = part.kind === 'bay' ? selBay() : null, sy = sb ? (findAny(app.d, sb.id) || {}).yard : null;
+  if (sb && sy && sy.scheme === 'bh' && !sy.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
+    const s = E.diameterSides(sb), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+    if (side) { planSl(part, { kind: 'circuit', bay: sb.id, type: part.type, side }); return; }
+  }
+  if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first, or drop the panel on it.', 'warn');
+  else if (part.kind === 'board') app.addBoard(app.view === 'plan' && stage.map ? stage.centre() : null);
+  else if (part.kind === 'bay') app.addBay(part.type);
   else if (part.kind === 'bus') app.addBus();
   else if (part.kind === 'yard') app.addYard();
   else if (part.kind === 'eq') app.addEquipment(part.type);
@@ -361,7 +460,7 @@ app.addPart = function (part) {
 };
 
 /* ---- Roads and trenches: drawn on the plan, piece by piece, joined where they meet (net.js) ---- */
-const ROUTE_WORD = { road: 'road', trench: 'cable trench' };
+const ROUTE_WORD = { road: 'road', trench: 'cable trench', wire: 'connection' };
 app.startRoute = function (type, at) {
   if (app.view !== 'plan') setView('plan');
   stage.startRoute(type, at);
@@ -369,7 +468,14 @@ app.startRoute = function (type, at) {
 app.routeWord = t => ROUTE_WORD[t] || t;
 // Draw a piece from a to b; gives back the ids made (empty when refused)
 app.addRoute = function (type, a, b) {
-  const ids = app.commit('Draw ' + ROUTE_WORD[type], d => NET.addRoute(d, type, a, b), { keepSel: true });
+  let joined = null;
+  const ids = app.commit('Draw ' + ROUTE_WORD[type], d => {
+    const made = NET.addRoute(d, type, a, b);
+    // A live connection drawn from a transformer's winding to a bay's end connects them (connection.js)
+    if (type === 'wire') for (const id of made) { CN.fitHeight(d, app.S, id); const r = CN.joinFeed(d, app.S, id); if (r) joined = r; }
+    return made;
+  }, { keepSel: true });
+  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
   return ids || [];
 };
 app.moveNode = function (type, from, to) {
@@ -442,7 +548,23 @@ function dropTarget(part, at) {
   }
   if (at.kind !== 'plan') return { warn: 'Switch to the plan to place it.' };
   if (at.in3d && part.kind === 'item' && DEFS[part.type].route) return { warn: 'Switch to the plan to draw it.' };
-  if (part.kind === 'item' || part.kind === 'yard') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
+  /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
+     a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
+     connects to goes on the bay's end, the bay fed to it */
+  if (part.kind === 'item' && part.type === 'ner' && f && f.kind === 'item' && f.item.type === 'tx') {
+    if (f.item.ner && app.d.items.some(i => i.id === f.item.ner)) return { warn: f.item.desig + ' has its earthing resistor already.' };
+    return { sl: { kind: 'ner', tx: f.item.id } };
+  }
+  if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
+    return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
+  if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
+  /* A line, cable or transformer bay dropped on a diameter of a breaker-and-a-half yard that has
+     a free side: its second circuit, teed off between the breakers as the Quick Builder and the
+     single line diagram make it (edit.js diameterCircuit) */
+  if (part.kind === 'bay' && f && f.bay && f.yard && f.yard.scheme === 'bh' && !f.yard.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
+    const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+    if (side) return { sl: { kind: 'circuit', bay: f.bay.id, type: part.type, side } };
+  }
   // A bay or a busbar: the yard under the pointer, else the nearest
   let y = f && f.yard ? f.yard : null;
   if (!y && app.d.yards.length) {
@@ -451,12 +573,18 @@ function dropTarget(part, at) {
   }
   if (part.kind === 'bus') return { yard: y };
   const spot = y ? E.yardSpot(y, at.m[0], at.m[1]) : null;
+  if (part.type === 'vt' && !(y && y.indoor)) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, drop a voltage transformer into a bay.' };
+  // A coupler on a single busbar is a bus section: it cuts the busbar at the column it is dropped at
+  if (y && spot && (part.type === 'coupler' || part.section) && E.singleBus(y)) return { yard: y, spot: { insert: spot.col } };
+  if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
   return { yard: y, spot: spot ? { col: spot.col, side: spot.side } : {} };
 }
 app.dropPart = function (part, at) {
   if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
+  if (t.sl) { planSl(part, t.sl); return; }
+  if (part.kind === 'board') { app.addBoard(t.at); return; }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
@@ -477,6 +605,8 @@ app.previewDrop = function (part, at) {
   if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
   if (t.warn) return { warn: t.warn };
+  if (t.sl) return sldPreview(t.sl, (d, tt) => SL.applyDrop(d, part, tt));
+  if (part.kind === 'board') return sldPreview({ kind: 'board', at: t.at }, d => { const id = E.addBoard(d, SL.boardKv(d), t.at); return { id, text: 'An indoor switchboard here' }; });
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
   let id = null, target = null, text = '';
   try {
@@ -672,6 +802,7 @@ app.toast = (m, s) => toast(m, s);
 
 /* ---- Nudge and turn the selection from the keyboard ---- */
 function nudge(dx, dy, big) {
+  if (app.multi.length > 1) { const st = big ? 10 * app.snapItem() : app.snapItem(); app.moveGroup(dx * st, dy * st, { merge: 'ngroup' }); return true; }
   if (app.sel === 'gate' && app.S.site && app.S.site.gate) {
     // Along the fence, onto the next side at a corner
     const g = app.S.site.gate, st = big ? 5 : 0.5, m = [(g.a[0] + g.b[0]) / 2 + dx * st, (g.a[1] + g.b[1]) / 2 + dy * st];
@@ -681,11 +812,11 @@ function nudge(dx, dy, big) {
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
   if (f.kind === 'el') {
-    const s = (big ? 0.5 : 0.05) * (dx || dy);
+    const s = (big ? 10 : 1) * app.snapEl() * (dx || dy);
     app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
     return true;
   }
-  const st = big ? 5 : 0.5;
+  const st = (big ? 10 : 1) * app.snapItem();
   if (f.kind === 'item' && DEFS[f.item.type].route) { app.commit('Move ' + f.item.desig, d => { NET.moveRoute(d, f.item.id, dx * st, dy * st); }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'item') { app.commit('Move ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.x = Math.round((i.x + dx * st) * 100) / 100; i.y = Math.round((i.y + dy * st) * 100) / 100; }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'yard' || f.kind === 'bus') {
@@ -745,6 +876,10 @@ app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !
 const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
 app.palette = palette;
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
+// Snap and Ortho over the plan
+for (const sel of document.querySelectorAll('[data-snap]')) sel.addEventListener('change', () => app.setSnap({ step: sel.value === 'auto' ? 'auto' : +sel.value }));
+for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('click', () => app.setSnap({ ortho: !app.snap.ortho }));
+app.setSnap({});
 
 // Tabs
 let activeTab = 'props';
@@ -944,11 +1079,14 @@ document.addEventListener('keydown', e => {
   if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z')) { if (typing) return; e.preventDefault(); if (e.shiftKey) app.doRedo(); else app.doUndo(); return; }
   if (mod && (e.key === 'y' || e.key === 'Y')) { if (typing) return; e.preventDefault(); app.doRedo(); return; }
   if (typing) return;
-  if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); app.duplicate(); return; }
+  if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); if (app.multi.length > 1) app.duplicateGroup(); else app.duplicate(); return; }
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
-  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel) app.select(null); return; }
+  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (e.key === 'F8') { e.preventDefault(); app.setSnap({ ortho: !app.snap.ortho }); toast('Ortho ' + (app.snap.ortho ? 'on: drags keep square to the plan.' : 'off.')); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && app.multi.length > 1) { e.preventDefault(); app.removeGroup(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
+  if ((e.key === 'r' || e.key === 'R') && app.multi.length > 1) { app.turnGroup(e.shiftKey); return; }
   if (e.key === 'r' || e.key === 'R') { turn(e.shiftKey); return; }
   if (e.key.startsWith('Arrow') && app.sel) {
     const dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;

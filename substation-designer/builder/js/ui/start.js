@@ -248,6 +248,17 @@ export function createStart(app, overlay, body) {
     left.appendChild(group('Voltages and bays',
       two(at('kv', select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) })), lvSel),
       h('div', { class: 'sdb-four-col' }, cnt('lines', 'Lines', 16), cnt('cables', 'Cables', 16), cnt('txs', 'Transformers', 8), cnt('spares', 'Future', 8))));
+    // Where the lines come from and go: a constraint of the site, which the bays are ordered and the
+    // design turned to meet (generator.js lineDirs)
+    if (!inHV && qb.lines + qb.cables > 0) left.appendChild(group('Line directions',
+      two(at('lineFrom', select({ label: 'Lines come in from', value: qb.lineFrom || 'auto', opts: [['auto', 'Wherever the plan suits'], ['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']],
+          tip: 'The compass point the incoming lines and cables arrive from. The design is turned so their bays face it; on a plot drawn on the map, this sets the turn.', onChange: v => set('lineFrom', v) })),
+        at('lineOut', select({ label: 'Outgoing lines go', value: qb.lineOut || 'same', opts: [['same', 'The same way (all one side)'], ['opposite', 'The opposite way (straight through)'], ['left', 'To the left (L-shaped)'], ['right', 'To the right (L-shaped)'], ['both', 'Both ways (T-shaped)']], tip: '', tipOpts: {
+          same: 'every line and cable on one side of the busbars, as before.',
+          opposite: 'half the circuits come in and half leave across the busbars, on the transformers\u2019 side, at the start of the busbars clear of the lower voltage yard.',
+          left: 'half come in, half leave to the left, looking out at the incoming lines: those bays stand at that end of the busbars and their lines turn at the first tower.',
+          right: 'half come in, half leave to the right, looking out at the incoming lines.',
+          both: 'a third or so come in, the rest leave to both sides, each end of the busbars taking the lines that turn its way.' }, onChange: v => set('lineOut', v) })))));
 
     // 3. How the bays are switched: the scheme for the bays and the security asked of them, then
     //    the plant. Keep a selected scheme visible after a voltage change: the generator explains

@@ -26,6 +26,7 @@ import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWor
 import * as E from './edit.js';
 import * as NET from './net.js';
 import { sigOf } from './sldedit.js';
+import { bearingVec } from './lines.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -157,10 +158,11 @@ function drawnEq(d, y, bay) {
 // (the same pieces: laid out afresh, a coupler or a section stands as the builder stands its own,
 // as every other bay does)
 const asDrawn = (bay, D) => D && bay.eq.length === D.eq.length && D.eq.every(g => bay.eq.some(e => e.type === g.type && e.desig === g.desig));
-function sizeYards(d, feeds, outdoor) {
+function sizeYards(d, feeds, outdoor, only = null) {
   const hv = outdoor[0];
   const hvTx = hv ? new Set(d.items.filter(it => it.type === 'tx' && (ownerOf(feeds, it) || {}).y === hv).map(it => it.id)) : new Set();
   for (const y of outdoor) {
+    if (only && !only.has(y.id)) continue;
     if (!y.fig) y.fig = {};
     // What follows the figures, as the diagram drew it
     const s2 = E.secondBus(y, 'cb'), s2d = E.secondBus(y, 'cbdt'), drawn = y.bays.filter(b => asDrawn(b, drawnEq(d, y, b)));
@@ -270,7 +272,15 @@ function sideFor(d, y, bay, feeds, txSide) {
     if (own && own.bay === bay) return txSide;
     return null;   // (toward its plant, once that stands)
   }
+  // A line or cable whose end says where it comes from (el.entry): the side of the busbars facing it
+  const end = bay.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
+  if (end) return sideFacing(d, y, end.entry);
   return bay.kind === 'spare' ? bay.side : 1;
+}
+// Of the two sides of a yard's busbars, the one whose bays face nearer a true bearing
+function sideFacing(d, y, bearing) {
+  const R = y.rot * D2R, sv = [-Math.sin(R), Math.cos(R)], v = bearingVec(d, bearing);
+  return sv[0] * v[0] + sv[1] * v[1] >= 0 ? 1 : -1;
 }
 function setSide(y, bay, side) {
   if (side == null || side === bay.side) return false;
@@ -290,7 +300,8 @@ function placeLV(d, ly, hv, list, feeds, road) {
   if (!inc.length) return false;
   const side = list[0].bay.side, inSide = -side, c = figs(hv);
   ly.rot = hv.rot;
-  for (const b of ly.bays) if (!b.inline) b.side = inc.includes(b) ? inSide : -inSide;
+  // (a bus section stands on the feeders' side, as the Quick Builder stands it)
+  for (const b of ly.bays) b.side = inc.includes(b) ? inSide : -inSide;
   for (const b of ly.bays) respace(ly, b, true);
   sizeSwitchgear(ly);
   const Wl = figs(ly).W, tOf = b => list.find(t => t.it.id === b.feeds.item);
@@ -598,6 +609,8 @@ function repair(d, np, nw) {
   for (const ly of d.yards) {
     if (!nw.has(ly.id) || isIndoor(ly)) continue;
     const hvY = d.yards.filter(y => y !== ly && !isIndoor(y) && y.kv > ly.kv).sort((a, b) => b.kv - a.kv)[0];
+    // (sized as a site drawn from nothing sizes it: its bays a whole fraction of the bay above)
+    if (hvY) sizeYards(d, feeds, [hvY, ly], new Set([ly.id]));
     const list = [];
     if (hvY) for (const it of d.items) {
       const own = it.type === 'tx' && ownerOf(feeds, it);

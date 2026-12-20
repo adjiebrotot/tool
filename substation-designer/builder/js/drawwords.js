@@ -171,7 +171,11 @@ const low = t => /^[A-Z]{2}/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
 const typical = t => t ? ', tipikal untuk ' + t : '';
 
 // Texts the sheets put together, whole. Each takes the match and gives the Indonesian.
+// The 16 points of the compass, as Indonesian drawings shorten them (utara, timur, selatan, barat)
+const ID_COMPASS = { N: 'U', NNE: 'UTL', NE: 'TL', ENE: 'TTL', E: 'T', ESE: 'TTg', SE: 'Tg', SSE: 'STg', S: 'S', SSW: 'SBD', SW: 'BD', WSW: 'BBD', W: 'B', WNW: 'BBL', NW: 'BL', NNW: 'UBL' };
 const ID_PATTERNS = [
+  // A line's route on the plan: its name, where it comes from and its true bearing (sheet.js)
+  [/^(.+), (N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSW|SW|WSW|W|WNW|NW|NNW) (\d{3})°$/, m => { const n = nameId(m[1]); return (m[1] === m[1].toUpperCase() ? n.toUpperCase() : n) + ', ' + ID_COMPASS[m[2]] + ' ' + m[3] + '°'; }],
   [/^section ([A-Z]–[A-Z])$/i, m => 'Potongan ' + m[1]],
   [/^section ([A-Z]–[A-Z]), (=\S+) (.+?)( panel)?$/i, m => 'Potongan ' + m[1] + ', ' + (m[4] ? 'kubikel ' : '') + m[2] + ' ' + nameId(m[3])],
   [/^(=\S+) (.+?)(?:, typical of (.+))?\. Bay width (\S+) m, phase spacing (\S+) m$/i, m => m[1] + ' ' + nameId(m[2]) + typical(m[3]) + '. Lebar bay ' + m[4] + ' m, jarak antarfasa ' + m[5] + ' m'],

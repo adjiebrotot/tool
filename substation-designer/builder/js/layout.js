@@ -36,7 +36,7 @@ import { onPhase } from './parts/line.js';
 import { riser } from './parts/common.js';
 import { pickMesh, gridGeom, connectEarth } from './earth.js';
 import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid, segNear, pip, area as pgArea } from './plot.js';
-import { buildLines } from './lines.js';
+import { buildLines, lineRoutes } from './lines.js';
 import { isIndoor, buildIndoor } from './indoor.js';
 
 const D2R = Math.PI / 180;
@@ -53,6 +53,8 @@ export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
   bondEarthwires(S);
   if (includeSite) { buildSite(S, d); connectEarth(S); }
   if (S.tl) buildLines(S);
+  // Where each line goes, for the bays that say where their line comes from (bay.entry)
+  S.routes = includeSite ? lineRoutes(S, d) : [];
   return S;
 }
 
@@ -402,9 +404,11 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
   const leg = (x, y, z, style, peak) => {
-    const key = [...W([x, y, z]), style, peak || 0].map(v => typeof v === 'number' ? v.toFixed(4) : v).join('/');
-    if (S.legs.has(key)) return false;
-    S.legs.add(key);
+    // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
+    // one leg in two)
+    const p = W([x, y, z]), tag = style + '/' + (peak || 0);
+    for (const q of S.legs) if (q.tag === tag && Math.abs(q.p[0] - p[0]) < 0.005 && Math.abs(q.p[1] - p[1]) < 0.005 && Math.abs(q.p[2] - p[2]) < 0.005) return false;
+    S.legs.add({ p, tag });
     return true;
   };
   const els = bay.eq.slice().sort((a, b) => a.x - b.x);
@@ -462,7 +466,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       });
       ctx.link = { dx, zs, z: Math.min(...zs) };
     }
-    const toBay = v => [el.x + v[0] * sg, v[1] * sg, v[2]];
+    // (set off the centre line by el.dy, across the bay: its terminals with it, so the conductors follow)
+    const dy = el.dy || 0;
+    const toBay = v => [el.x + v[0] * sg, v[1] * sg + dy, v[2]];
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
     let out = defn.build(P, ctx), term = termsOf(out), stag = null;
     // A bus disconnector under its busbar goes on the diagonal: one pole under each busbar phase.
@@ -491,12 +497,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     // the two rigid transforms for everything else, including the fittings.
     const prims = S.drawingOnly ? out.prims.filter(q => !q.only3d) : out.prims;
     if (stag) {
-      const local = place(prims, [el.x, 0, 0], rot);
+      const local = place(prims, [el.x, dy, 0], rot);
       const phaseOf = y => F.ph.reduce((b, v, k) => Math.abs(v - y) < Math.abs(F.ph[b] - y) ? k : b, 0);
       for (const p of local) shiftX(p, stag.dx[phaseOf(primY(p))]);
       for (const p of place(local, F.origin, F.yaw, el.id, 'eq')) S.prims.push(p);
     } else {
-      for (const p of place(prims, W([el.x, 0, 0]), F.yaw + rot, el.id, 'eq')) S.prims.push(p);
+      for (const p of place(prims, W([el.x, dy, 0]), F.yaw + rot, el.id, 'eq')) S.prims.push(p);
     }
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     // A gantry's line-side dead ends and earthwire clamps, in the bay's frame
@@ -510,7 +516,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const lx = mid ? (Math.min(...Object.values(mid).map(v => v[0])) + Math.max(...Object.values(mid).map(v => v[0]))) / 2 : el.x;
     // A switch standing other than its kind usually does carries N.O. or N.C. after its code
     const tg = stateTag(el);
-    S.labels.push({ o: el.id, text: (el.desig || defn.desig) + (tg ? ' ' + tg : ''), at: W([stag ? lx : el.x, 0, tz + 0.6]), kind: 'el', bay: bay.id });
+    S.labels.push({ o: el.id, text: (el.desig || defn.desig) + (tg ? ' ' + tg : ''), at: W([stag ? lx : el.x, dy, tz + 0.6]), kind: 'el', bay: bay.id });
   }
 
   const conds = [], cables = [], portalsAt = [], g = new Geo();
