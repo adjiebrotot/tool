@@ -57,7 +57,7 @@ The current an overhead line conductor can carry (its ampacity or thermal rating
 - solar: The sun's heating: measured (the default, NASA POWER's or the file's irradiance; hours without one take the clear-sky sun), clear (the clear-sky sun every hour, the cautious choice) or off (no sun, as for a night rating).
 - atmosphere: IEEE 738's clear-sky sun: clear (the default) or industrial (hazier air, less sun). Used when the clear-sky sun is computed.
 - ns: CIGRE TB 601's clearness ratio for its computed sun, 0 to 1.5 (1 by default).
-- albedo: CIGRE TB 601's ground reflectance for its computed sun, 0 to 1 (0.1 by default; 0.2 for grass, up to 0.8 for snow).
+- albedo: CIGRE TB 601's ground reflectance for its computed sun, 0 to 1 (0.1 by default, as for forest; 0.2 for grass, up to 0.8 for snow).
 - windFactor: A multiple on the weather's wind speed, 0.2 to 1.5 (1 by default). NASA POWER's wind is for a cell about 50 km across at 10 m; 0.5 to 0.8 suits a span sheltered by a valley, trees or buildings.
 - elev: The height of the line above sea level in m, which thins the air. Blank (the default) takes NASA POWER's ground height at the midpoint, or sea level with a file.
 - sTa: The static rating's air temperature, °C (40 by default). Use the operator's own static rating weather where the user gives it.
@@ -69,7 +69,7 @@ The current an overhead line conductor can carry (its ampacity or thermal rating
 
 ## Quick Starts
 
-Three real lines, each with 2025's NASA POWER weather baked in so it rates without a download: bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km, one LA-280 at 75 °C, no load), hunter (Bayswater Substation to Singleton substation, New South Wales, 19 km, twin Drake at 85 °C, absorptivity and emissivity 0.8, a constant 1,600 A, transient) and java (GITET Saguling to Gardu Induk Padalarang Baru, West Java, 15 km at 920 m, twin LA-455 at 75 °C, no load). Send the user's own fields after qs.
+Three real lines, each with 2025's NASA POWER weather baked in so it rates without a download: bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km, one LA-280 at 75 °C, no load), hunter (Bayswater Substation to Singleton Substation, New South Wales, 19 km, twin Drake at 85 °C, absorptivity and emissivity 0.8, a constant 1,600 A, transient) and java (GITET Saguling to Gardu Induk Padalarang Baru, West Java, 15 km at 920 m, twin LA-455 at 75 °C, no load). Send the user's own fields after qs.
 
 Use one only when the user asks about that place or wants an example; otherwise leave qs out and send start, finish, the dates and the conductor. Ends and dates inside a Quick Start's (its line, any days of 2025) use its baked weather; anything else is downloaded from NASA POWER when the line is rated.
 

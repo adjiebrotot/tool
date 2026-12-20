@@ -227,6 +227,7 @@ export function noteRun(cx) {
   st.built = true;
   st.dirty = false;
   st.events = [];
+  st.fromSnap = false;
   return st;
 }
 
@@ -244,7 +245,9 @@ export function noteModelChange(cx, o = {}) {
   const st = routeAt(cx);
   st.dirty = true;
   if (o.rebuild) st.built = false;
-  if (st.run) noteFor(cx).afterRun = st.run.label;
+  // After Start from a snapshot the next runs branch from the snapshot, so a change made then is
+  // meant for them, not for the run that wrote the snapshot.
+  if (st.run && !st.fromSnap) noteFor(cx).afterRun = st.run.label;
   return st;
 }
 

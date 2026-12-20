@@ -23,7 +23,7 @@
                startName: 'Picton Substation', finishName: 'Kemerton Terminal', zone: 'Australia/Perth',
                set: { conductor: 'LA-280', bundle: '1', tmax: 75, loadMode: 'none' } },
     hunter:  { name: 'Hunter Valley', start: [-32.39912, 150.94525], finish: [-32.53131, 151.07635],
-               startName: 'Bayswater Substation', finishName: 'Singleton substation', zone: 'Australia/Sydney',
+               startName: 'Bayswater Substation', finishName: 'Singleton Substation', zone: 'Australia/Sydney',
                set: { conductor: 'DRAKE', bundle: '2', tmax: 85, loadMode: 'constant', load: 1600, thermal: 'transient', absorp: 0.8, emiss: 0.8 } },
     java:    { name: 'West Java', start: [-6.86437, 107.35376], finish: [-6.83953, 107.48860],
                startName: 'GITET Saguling', finishName: 'Gardu Induk Padalarang Baru', zone: 'Asia/Jakarta',
@@ -391,6 +391,8 @@
     ['I', /(current|^load|amps|^i$|^i[ _(]|line[ _]?amp)/i],
     ['Ta', /(temp|t2m|ambient|^air|^ta$|^t$|^tamb)/i]
   ];
+  // A conductor, dew point or wet bulb temperature is never the air's.
+  var TA_NOT = /(cond|dew|wet|core)/i, TA_AIR = /(air.?temp|temp.*air|ambient|t2m|^ta$|^tamb)/i;
   // A time as UTC ms when it carries its offset (wall: false), else as its wall time read as
   // UTC (wall: true), put on the line's clock at the run.
   function parseTime(s) {
@@ -406,6 +408,7 @@
     } else return NaN;
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 24 || mi > 59) return NaN;
     var t = Date.UTC(y, mo - 1, d, h, mi, se);
+    if (new Date(Date.UTC(y, mo - 1, d)).getUTCDate() !== d) return NaN;   // 31 February is no day
     return tzMin != null ? { t: t - tzMin * 60000, wall: false } : { t: t, wall: true };
   }
   // Each row's w says how its time is kept: 0 in UTC, 1 on the line's clock, 2 in NASA
@@ -423,7 +426,16 @@
     headers.forEach(function (h, i) {
       var k = h.trim(), ku = k.toUpperCase();
       if (ku === 'YEAR' || ku === 'MO' || ku === 'DY' || ku === 'HR') { parts[ku] = i; return; }
-      for (var j = 0; j < COLS.length; j++) if (!(COLS[j][0] in idx) && COLS[j][1].test(k)) { idx[COLS[j][0]] = i; return; }
+      for (var j = 0; j < COLS.length; j++) {
+        if (COLS[j][0] === 'Ta' && TA_NOT.test(k)) continue;
+        if (!(COLS[j][0] in idx) && COLS[j][1].test(k)) { idx[COLS[j][0]] = i; return; }
+      }
+    });
+    // A column named for the air beats one that only says temp, wherever it stands.
+    if ('Ta' in idx && !TA_AIR.test(headers[idx.Ta])) headers.forEach(function (h, i) {
+      if (!TA_AIR.test(h) || TA_NOT.test(h) || TA_AIR.test(headers[idx.Ta])) return;
+      for (var k in idx) if (idx[k] === i) return;
+      idx.Ta = i;
     });
     var nasaTime = 'YEAR' in parts && 'MO' in parts && 'DY' in parts && 'HR' in parts;
     if (!('t' in idx) && !nasaTime) return { error: 'No time column. Name one time, date or timestamp, or use NASA POWER\'s YEAR, MO, DY and HR.' };
@@ -719,7 +731,7 @@
     if (p.source === 'nasa') {
       if (!isFinite(p.t0) || !isFinite(p.t1)) return 'Set the first and last day of the weather.';
       if (p.t1 < p.t0) return 'The last day comes before the first.';
-      var days = Math.round((p.t1 - p.t0) / 86400000) + 1;
+      var days = Math.round((dayMs(p.dateTo) - dayMs(p.dateFrom)) / 86400000) + 1;   // as the date line counts them
       if (days > MAX_DAYS) return 'Ask for a year at most: ' + days + ' days is over ' + MAX_DAYS + '.';
       if (p.t0 < Date.UTC(2001, 0, 1)) return 'NASA POWER\'s hourly data starts on 1 January 2001.';
       if (p.t0 > Date.now() - 2 * 86400000) return 'NASA POWER has no weather yet for days that recent.';
@@ -886,8 +898,7 @@
       for (var i = 0; i < n; i++) dyn[i] = x.rating[i] * p.bundle;
       var stat = x.stat.I * p.bundle, below = 0, minI = Infinity, minAt = 0;
       for (i = 0; i < n; i++) { if (dyn[i] < stat) below++; if (dyn[i] < minI) { minI = dyn[i]; minAt = i; } }
-      var o = { dyn: dyn, stat: stat, statX: x.stat, below: below, min: minI, minAt: minAt, p5: DLR.percentile(dyn, 5), p50: DLR.percentile(dyn, 50),
-                mean: dyn.reduce(function (a, b) { return a + b; }, 0) / (n || 1), max: Math.max.apply(null, Array.prototype.slice.call(dyn)), raw: x };
+      var o = { dyn: dyn, stat: stat, below: below, min: minI, minAt: minAt, p5: DLR.percentile(dyn, 5), p50: DLR.percentile(dyn, 50), raw: x };
       if (x.temp) {
         var hot = -Infinity, hotAt = 0, over = 0, head = Infinity, headAt = 0;
         for (i = 0; i < n; i++) {
@@ -932,7 +943,7 @@
   }
   function renderVerdict(r) {
     var o = r.m[r.main], share = 1 - o.below / r.n, up = o.p50 / o.stat - 1;
-    var title = 'The dynamic rating beats the <span class="v-num">' + esc(amps(o.stat)) + '</span> static rating in <span class="v-num">' + pct(share) + '</span> of hours, at a median of ' + esc(amps(o.p50)) + ' (' + signed(up) + ').';
+    var title = 'The dynamic rating beats the <span class="v-num">' + esc(amps(o.stat)) + '</span> static rating in <span class="v-num">' + pct(share) + '</span> of hours, at a median of ' + esc(amps(o.p50)) + (o.stat > 0 ? ' (' + signed(up) + ')' : '') + '.';   // no share of 0 A
     var body = '', tone = '';
     if (o.temp) {
       var L = r.p.loadMode === 'constant' ? amps(r.p.load) : 'the file\'s current';
@@ -950,7 +961,7 @@
     $('mStatic').textContent = amps(o.stat);
     $('mStaticSub').textContent = r.p.stat.Ta + ' °C, ' + r.p.stat.V + ' m/s at ' + r.p.stat.angle + '°, ' + grp(r.p.stat.S) + ' W/m²' + (two ? '; CIGRE ' + amps(c.stat) : '');
     $('mFirm').textContent = amps(o.p5);
-    $('mFirmSub').textContent = signed(o.p5 / o.stat - 1) + ' on static' + (two ? '; CIGRE ' + amps(c.p5) : '');
+    $('mFirmSub').textContent = (o.stat > 0 ? signed(o.p5 / o.stat - 1) + ' on static' : 'static rating 0 A') + (two ? '; CIGRE ' + amps(c.p5) : '');
     $('mBelow').textContent = pct(o.below / r.n);
     $('mBelowSub').textContent = grp(o.below) + ' of ' + grp(r.n) + ' hours; lowest ' + amps(o.min) + ', ' + whenText(r.hours[o.minAt].t, off);
     var load = !!o.temp;
@@ -1046,8 +1057,9 @@
                            borderDash: o.dash || [], fill: false, tension: 0, spanGaps: false }, o.extra || {});
   }
   /* ── The three charts through the period, and the view they share ──
-     Full range: each day's highest value on the reader's clock, one point a day, so a year
-     reads without a forest of hourly spikes. Typical day: each hour of the day's mean over the
+     Full range: one point a day on the reader's clock, so a year reads without a forest of
+     hourly spikes: the day's lowest rating, since its lowest hours are what limit the line, and
+     the day's highest load, temperature and weather reading. Typical day: each hour of the day's mean over the
      season's days. Seasons go by calendar month: outside the tropics the meteorological four,
      turned round south of the equator; inside them (within 23.44° of the equator) a wet and a
      dry season, wet from November to April south of the equator and May to October north of it. */
@@ -1079,7 +1091,7 @@
   }
   // The seasons the weather covers (a day's hours at least), with how many days each has.
   function viewsOf(r) {
-    var c = clockOf(r), out = [{ key: 'full', label: 'Full range, daily maximum' }];
+    var c = clockOf(r), out = [{ key: 'full', label: 'Full range, one point a day' }];
     seasonList(r.p.mid.lat).forEach(function (x) {
       var days = {}, n = 0;
       for (var i = 0; i < r.n; i++) if (x.months.indexOf(c.mon[i]) >= 0) { n++; days[c.day[i]] = 1; }
@@ -1095,10 +1107,11 @@
   }
   function viewOf(r) {
     var k = $('viewSelect').value;
-    return (r.views || []).filter(function (v) { return v.key === k; })[0] || { key: 'full', label: 'Full range, daily maximum' };
+    return (r.views || []).filter(function (v) { return v.key === k; })[0] || { key: 'full', label: 'Full range, one point a day' };
   }
-  // f(i) for every hour, folded by the view: [{x, y}] by day (the highest) or by hour of the day (the mean).
-  function fold(r, v, f, dp) {
+  // f(i) for every hour, folded by the view: [{x, y}] by day (the highest, or the lowest when
+  // low) or by hour of the day (the mean).
+  function fold(r, v, f, dp, low) {
     var c = clockOf(r), q = Math.pow(10, dp == null ? 1 : dp), out = [], i, y;
     if (v.key === 'full') {
       var cur = null, best = null;
@@ -1109,7 +1122,7 @@
           cur = c.day[i]; best = null;
         }
         y = f(i);
-        if (y != null && isFinite(y) && (best == null || y > best)) best = y;
+        if (y != null && isFinite(y) && (best == null || (low ? y < best : y > best))) best = y;
       }
       return out;
     }
@@ -1123,17 +1136,19 @@
     return out;
   }
   function flat(pts, y) { return pts.length ? [{ x: pts[0].x, y: y }, { x: pts[pts.length - 1].x, y: y }] : []; }
-  function viewText(r, v) {
-    if (v.key === 'full') return { word: 'daily maximum', x: 'Date (' + r.p.clock.label + ')', time: 'day',
-      title: function (it) { var d = new Date(Math.round(it.parsed.x) * 86400000); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', highest of the day'; } };
+  // of: what the day's point is, when it is not the highest (the rating chart's "lowest rating").
+  function viewText(r, v, of) {
+    if (v.key === 'full') return { word: of ? 'daily lowest' : 'daily maximum', x: 'Date (' + r.p.clock.label + ')', time: 'day',
+      title: function (it) { var d = new Date(Math.round(it.parsed.x) * 86400000); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + (of || 'highest') + ' of the day'; } };
     return { word: 'mean of each hour', x: 'Hour of the day (' + r.p.clock.label + ')', time: 'hour',
       title: function (it) { var h = Math.round(it.parsed.x); return two(h) + ':00 to ' + two(h + 1 === 24 ? 0 : h + 1) + ':00, ' + v.name + ', mean of ' + grp(v.days) + ' days'; } };
   }
   var VIEW_TIP = {
-    full: '<strong>Full range:</strong> each day\'s highest value on the line\'s clock, one point a day. The duration curve and the cards still count every hour.',
+    full: '<strong>Full range:</strong> one point a day on the line\'s clock: the day\'s lowest rating, and its highest load, conductor temperature and weather reading. The duration curve and the cards still count every hour.',
     season: '<strong>Typical day:</strong> each hour\'s mean over the season\'s days. A tropical wet season runs November to April south of the equator, May to October north.'
   };
-  function idle(id, text) { $(id).textContent = text; $(id).setAttribute('data-idle', text); }
+  // Leaves makeChart's word that the chart library is missing in place.
+  function idle(id, text) { if (typeof Chart === 'undefined') return; $(id).textContent = text; $(id).setAttribute('data-idle', text); }
 
   function drawCharts() {
     var r = result;
@@ -1162,20 +1177,21 @@
     var r = result;
     if (!r) return;
     var v = viewOf(r), t = viewText(r, v), muted = cssVar('--muted'), full = v.key === 'full';
+    var tr = viewText(r, v, r.p.loadMode === 'file' ? 'lowest rating and highest load' : 'lowest rating');
     $('viewTip').setAttribute('data-tip', full ? VIEW_TIP.full : VIEW_TIP.season);
     var A = function (ctx) { return grp(Math.round(ctx.parsed.y)) + ' A'; };
 
     var ds = [], first = null;
     r.p.methods.forEach(function (m) {
-      var pts = fold(r, v, function (i) { return r.m[m].dyn[i]; });
+      var pts = fold(r, v, function (i) { return r.m[m].dyn[i]; }, null, true);
       first = first || pts;
       ds.push(series('Dynamic, ' + METHOD_NAME[m], cssVar(LINE[m]), pts, { width: 1.8 }));
     });
     ds.push(series('Static, ' + METHOD_NAME[r.main], muted, flat(first, r1(r.m[r.main].stat)), { width: 2, dash: [7, 4] }));
     if (r.p.loadMode === 'constant') ds.push(series('Load', cssVar('--line-c'), flat(first, r.p.load), { width: 1.6 }));
     else if (r.p.loadMode === 'file') ds.push(series('Load, from the file', cssVar('--line-c'), fold(r, v, function (i) { return loadOf(r, i); }), { width: 1.6 }));
-    makeChart('ratingCanvas', ds, { hover: 'ratingHover', legend: 'ratingLegend', time: t.time, xTitle: t.x, yTitle: 'Rating, ' + t.word + ' (A a phase)', zero: true, titleFn: t.title, labelFn: A, yTick: function (y) { return grp(y); } });
-    idle('ratingHover', full ? 'Hover the chart to read each day\'s highest rating.' : 'Hover the chart to read the mean rating at each hour of the day.');
+    makeChart('ratingCanvas', ds, { hover: 'ratingHover', legend: 'ratingLegend', time: tr.time, xTitle: tr.x, yTitle: 'Rating, ' + tr.word + ' (A a phase)', zero: true, titleFn: tr.title, labelFn: A, yTick: function (y) { return grp(y); } });
+    idle('ratingHover', full ? 'Hover the chart to read each day\'s lowest rating.' : 'Hover the chart to read the mean rating at each hour of the day.');
 
     var hasT = !!r.m[r.main].temp;
     $('tempCard').hidden = !hasT;
@@ -1334,7 +1350,7 @@
   }
   function tableRows(r) {
     var g = groups(r), o = r.m[r.main], load = !!o.temp;
-    var head = [['Period'], ['Hours'], ['Air temperature', '°C'], ['Wind speed', 'm/s'], ['Mean rating', 'A'], ['Firm rating', 'A'], ['Lowest rating', 'A'], ['Above static', '%']];
+    var head = [['Period'], ['Hours'], ['Air temperature', '°C'], ['Wind at the line', 'm/s'], ['Mean rating', 'A'], ['Firm rating', 'A'], ['Lowest rating', 'A'], ['Above static', '%']];
     if (load) head.push(['Hottest conductor', '°C'], ['Over the maximum', 'h']);
     var rows = g.list.map(function (gr) {
       var n = gr.idx.length, ta = 0, v = 0, dyn = [], above = 0, hot = -Infinity, over = 0;
@@ -1393,7 +1409,7 @@
     li.push('<strong>The line runs ' + Math.round(p.lineDeg) + '° from north,</strong> so the wind meets it at the angle between that bearing and the hour\'s wind direction' +
       (p.source === 'csv' && !csv.has.dir ? '; the file has no direction, so every hour takes 45°.' : '.'));
     if (p.source === 'nasa') li.push('<strong>The weather is NASA POWER\'s at ' + p.mid.lat.toFixed(3) + ', ' + p.mid.lon.toFixed(3) + ',</strong> an average over a cell about 50 km across, so a valley, a ridge or the coast near the line can differ from it.');
-    else li.push('<strong>The weather is ' + esc(csv.name) + '\'s ' + grp(r.n) + ' rows,</strong> each held until the next one in a transient run.');
+    else li.push('<strong>The weather is ' + esc(csv.name) + '\'s ' + grp(r.n) + ' rows' + (p.loadMode !== 'none' && p.thermal === 'transient' ? ',</strong> each held until the next one in a transient run.' : '.</strong>'));
     li.push('<strong>The wind on the conductor is ' + (p.source === 'nasa' ? 'NASA POWER\'s 10 m wind' : 'the file\'s wind speed') + (p.windFactor !== 1 ? ' times ' + p.windFactor.toFixed(2) : ', unscaled') + ';</strong> a span in a valley or behind trees may feel half of it.');
     var sol = p.solar === 'off' ? 'none' : p.solar === 'clear' ? 'the clear-sky sun' : 'the measured irradiance';
     li.push('<strong>Solar heating is ' + sol + '</strong>' + (p.solar === 'off' ? ', as for a night rating.' :
@@ -1402,7 +1418,8 @@
     li.push('<strong>The conductor runs to ' + p.Tmax + ' °C,</strong> its resistance drawn straight through ' + c.RLO.toFixed(4) + ' Ω/km at ' + c.TLO + ' °C and ' + c.RHI.toFixed(4) + ' Ω/km at ' + c.THI + ' °C' +
       (p.Tmax > c.THI + 10 ? ', past the upper point, where a straight line runs a little low' : '') + ', emissivity ' + p.eps.toFixed(2) + '.');
     if (p.bundle > 1) li.push('<strong>' + p.bundle + ' conductors a phase share the current evenly,</strong> each in the same weather, so the phase rating is ' + p.bundle + ' times one conductor\'s.');
-    li.push('<strong>The air is thinned for ' + grp(Math.round(r.elev)) + ' m</strong>' + (p.elev == null && p.source === 'nasa' ? ', NASA POWER\'s ground height at the midpoint.' : p.elev == null ? ', sea level, as the file gives no height.' : '.'));
+    li.push(p.elev == null && p.source !== 'nasa' && !Math.round(r.elev) ? '<strong>The air is taken at sea level,</strong> as the file gives no height.' :
+      '<strong>The air is thinned for ' + grp(Math.round(r.elev)) + ' m</strong>' + (p.elev == null && p.source === 'nasa' ? ', NASA POWER\'s ground height at the midpoint.' : '.'));
     li.push('<strong>Each hour is rated in steady state,</strong> as if its weather had held long enough for the conductor to settle; a gust or a lull shorter than its 5 to 20 minute time constant does less than the figure shows.');
     if (p.loadMode !== 'none') {
       li.push('<strong>The load is ' + (p.loadMode === 'constant' ? amps(p.load) + ' every hour' : 'the file\'s current' + (r.noI ? ', 0 A in the ' + grp(r.noI) + ' rows without one' : '')) + ',</strong> ' +
@@ -1443,6 +1460,7 @@
   if (window.SharedSlider) SharedSlider.scan();
   document.querySelectorAll('.end-find').forEach(function (b) { b.addEventListener('click', function () { var w = b.getAttribute('data-end'); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); }); });
   document.querySelectorAll('.end-pick').forEach(function (b) { b.addEventListener('click', function () { var w = b.getAttribute('data-end'); setPicking(picking === w ? null : w); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && picking) setPicking(null); });
   ['start', 'finish'].forEach(function (w) {
     var inp = $(w);
     inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', w + 'List'); inp.setAttribute('aria-expanded', 'false');
@@ -1533,9 +1551,7 @@
   started = true;
 
   window.__DLR_TOUR = {
-    ensureResults: function () { if (!running && isStale()) return run(); return pending; },
-    snapshot: function () { return persist.snapshot(); },
-    restore: function (snap) { if (snap) persist.load(snap); }
+    ensureResults: function () { if (!running && isStale()) return run(); return pending; }
   };
   // For the audit, the guide and the checks.
   window.DLRApp = {

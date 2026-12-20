@@ -171,6 +171,10 @@ if (run('straight')) {
   const res = T.search(g, cost, 1000, s, t, 2);
   const pts = T.straighten(g, cost, res.path, 50000);
   check('open ground: one straight span', pts.length === 2 && T.anglePoints(pts).count === 0, pts.length + ' points');
+  // Land that costs nothing and bends that cost nothing: every path ties, and the shortest wins.
+  const c0 = new Float32Array(g.N).fill(0), r0 = T.search(g, c0, 0, s, t, 2), p0 = T.straighten(g, c0, r0.path, 0);
+  const straight = Math.hypot(185, 80) * 10, gl = T.measure(g, { cost: c0, type: new Uint8Array(g.N) }, r0.path.map((i) => [(i % 200 + 0.5) * 10, (Math.floor(i / 200) + 0.5) * 10])).length;
+  check('every cost 0: the grid path is as short as the moves allow, then one straight span', r0.found && gl < straight * 1.03 && p0.length === 2, `${gl.toFixed(0)} m against ${straight.toFixed(0)} m, ${p0.length} points`);
   // With an obstacle, the straightened line with its bends is never dearer than the grid path with its own.
   const c2 = new Float32Array(g.N).fill(1000);
   for (let r = 0; r < 100; r++) for (let c = 90; c < 100; c++) c2[r * 200 + c] = Infinity;

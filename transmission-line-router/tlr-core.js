@@ -916,7 +916,11 @@
     var MIDX = Int32Array.from(midDx), MIDY = Int32Array.from(midDy);
     var dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
     var tc = t % W, tr = (t - tc) / W;
-    var hk = isFinite(minCost) && minCost > 0 ? minCost * cell : 0;
+    // Where some land costs nothing (every price at 0), paths of different lengths tie and the
+    // heap would return whichever wander it meets first. TIE, a millionth of a cost unit a metre
+    // on every step, then breaks the tie toward the shorter path. Where every cell costs
+    // something, a longer path already costs more and TIE stays 0.
+    var TIE = isFinite(minCost) && minCost > 0 ? 0 : 1e-6, hk = isFinite(minCost) && minCost >= 0 ? (minCost + TIE) * cell : 0;
     function h(i) { var c = i % W, r = (i - c) / W; return hk * Math.hypot(c - tc, r - tr); }
     // A binary heap of (f, cell), grown as needed; stale entries are skipped when popped.
     var cap = 1 << 16, hf = new Float64Array(cap), hi = new Int32Array(cap), hn = 0;
@@ -963,7 +967,7 @@
           sum += cc; n++;
         }
         if (blocked) continue;
-        var nd = du + mlen[m] * sum / n;
+        var nd = du + mlen[m] * (sum / n + TIE);
         if (nd < dist[v]) { dist[v] = nd; prev[v] = u; push(nd + h(v), v); }
       }
     }
@@ -1087,7 +1091,9 @@
       for (var k = j - 1; k >= 0 && j - k <= win; k--) {
         if (best[k] === Infinity) continue;
         var pk = pts[cand[k]];
-        var c = best[k] + (k > 0 ? bc : 0);
+        // A bend that costs nothing still loses a tie (a millionth), so two equal ways keep the
+        // one with fewer angle points.
+        var c = best[k] + (k > 0 ? bc || 1e-6 : 0);
         if (c >= best[j]) continue;
         var sc = spanCost(g, cost, pk[0], pk[1], pj[0], pj[1]);
         // Two neighbouring corners are a run of the grid path itself, so always joined.

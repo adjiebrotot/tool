@@ -218,10 +218,10 @@ if (pageSections.some(run)) {
     const parts = t => Object.fromEntries(fmt.formatToParts(new Date(t)).map(p => [p.type, +p.value]));
     const day = t => { const p = parts(t); return Date.UTC(p.year, p.month - 1, p.day) / 86400000; }, mon = t => parts(t).month, hr = t => parts(t).hour % 24;
     const dyn = st.m.ieee.dyn, daily = new Map();
-    st.t.forEach((t, i) => { const d = day(t); daily.set(d, Math.max(daily.has(d) ? daily.get(d) : -Infinity, dyn[i])); });
+    st.t.forEach((t, i) => { const d = day(t); daily.set(d, Math.min(daily.has(d) ? daily.get(d) : Infinity, dyn[i])); });
     const full = await page.evaluate(() => Chart.getChart('ratingCanvas').data.datasets[0].data.map(p => [p.x, p.y]));
     let worst = 0; full.forEach(([x, y]) => { worst = Math.max(worst, Math.abs(y - Math.round(daily.get(x) * 10) / 10)); });
-    check('full range: one point a day, its highest rating', full.length === daily.size && full.length === 365 && worst < 1e-9, full.length + ' days, worst ' + worst);
+    check('full range: one point a day, its lowest rating', full.length === daily.size && full.length === 365 && worst < 1e-9, full.length + ' days, worst ' + worst);
     const opts = await page.evaluate(() => [...document.querySelectorAll('#viewSelect option')].map(o => o.value));
     check('outside the tropics, south: full range and the four seasons', JSON.stringify(opts) === JSON.stringify(['full', 'spring', 'summer', 'autumn', 'winter']), opts.join(' '));
     await page.selectOption('#viewSelect', 'summer');

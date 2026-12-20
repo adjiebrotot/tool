@@ -48,7 +48,9 @@ function W(name, nodes, flow, data, view) {
     const [to, inn] = b.split('.');
     edges.push({ id: 'e' + k++, from, out, to, in: inn });
   }
-  return { app: 'pf-builder', v: 1, name, nodes: ns, edges, view: view || { x: 40, y: 260, zoom: 0.55 } };
+  // No view of its own (x 0, y 0, zoom 1): the page fits the template into the free canvas
+  // between the two panels when it loads, as the PSCAD Scripter's do.
+  return { app: 'pf-builder', v: 1, name, nodes: ns, edges, view: view || { x: 0, y: 0, zoom: 1 } };
 }
 
 const START = (col = 0, row = 0) => ['start', col, row, '', { project: '' }];
@@ -126,7 +128,7 @@ TEMPLATES.push({
       { id: 'c1', name: 'Highest loading (%)' }, { id: 'c2', name: 'Most loaded line' }, { id: 'c3', name: 'Lowest voltage (p.u.)' }, { id: 'c4', name: 'Lowest voltage at' },
       { id: 'c5', name: 'Highest transformer loading (%)' }, { id: 'c6', name: 'Most loaded transformer' }] }],
     n11: ['flow.log', 3, 2.2, 'Print the worst outage', { text: 'Worst outage: {worst}, with a line loaded to {loading:.1f} %' }],
-    n12: ['out.table.column', 3, 3.1, 'Worst outage', { table: 'N-1', col: 'Contingency', pick: 'max', of: 'Highest loading (%)', as: 'text' }],
+    n12: ['out.table.column', 2, 2.2, 'Worst outage', { table: 'N-1', col: 'Contingency', pick: 'max', of: 'Highest loading (%)', as: 'text' }],
   }, ['n1>n3', 'n3.ok>n5', 'n5.body>n6', 'n6.ok>n7', 'n6.ok>n13', 'n6.ok>n8', 'n7>n9', 'n13>n9', 'n8>n9', 'n5.done>n11'],
   ['n7.max>n9.c1', 'n7.at_max>n9.c2', 'n8.min>n9.c3', 'n8.at_min>n9.c4', 'n13.max>n9.c5', 'n13.at_max>n9.c6', 'n12.value>n11.worst', 'n12.of>n11.loading']),
   todo: 1,

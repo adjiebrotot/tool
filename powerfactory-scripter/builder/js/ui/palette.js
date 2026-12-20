@@ -100,7 +100,7 @@ export function mountPalette(app) {
     },
     el('span', { class: 'pfb-pal-glyph', html: blockIcon(def.type, def.kind) }),
     el('span', { class: 'pfb-pal-text' },
-      el('span', { class: 'pfb-pal-title' }, it.title, it.kinds ? el('span', { class: 'pfb-pal-kinds', text: it.kinds + ' kinds' }) : null),
+      el('span', { class: 'pfb-pal-title' }, it.title, it.kinds ? ' ' : null, it.kinds ? el('span', { class: 'pfb-pal-kinds', text: it.kinds + ' kinds' }) : null),
       sub));
     if (hard) return n;
     const add = () => { if (it.off) { app.toast(it.off + ': drag it onto the canvas and wire it there.'); return; } app.clickAdd(def.type); };

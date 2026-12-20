@@ -518,12 +518,12 @@ const SKOPT_GP_URL   = 'https://scikit-optimize.github.io/stable/modules/generat
 
 const ALGORITHM_META = {
   'placeholder':             { label: 'Manual (Placeholder)',                     doc: null,                         method: null,          bounds: false, pyImport: '' },
-  'scipy_nelder_mead':       { label: 'Nelder-Mead — Simplex (scipy)',            doc: 'optimize.minimize-neldermead', method: 'Nelder-Mead', bounds: false, pyImport: 'from scipy.optimize import minimize' },
-  'scipy_powell':            { label: 'Powell — Directional Set (scipy)',          doc: 'optimize.minimize-powell',     method: 'Powell',      bounds: true,  pyImport: 'from scipy.optimize import minimize' },
-  'scipy_lbfgsb':           { label: 'L-BFGS-B — Quasi-Newton (scipy)',           doc: 'optimize.minimize-lbfgsb',     method: 'L-BFGS-B',   bounds: true,  pyImport: 'from scipy.optimize import minimize' },
-  'scipy_slsqp':            { label: 'SLSQP — Sequential Least Squares (scipy)',  doc: 'optimize.minimize-slsqp',      method: 'SLSQP',       bounds: true,  pyImport: 'from scipy.optimize import minimize' },
-  'scipy_cobyla':           { label: 'COBYLA — Constraint Approximation (scipy)', doc: 'optimize.minimize-cobyla',     method: 'COBYLA',      bounds: false, pyImport: 'from scipy.optimize import minimize' },
-  'differential_evolution': { label: 'Differential Evolution — Global (scipy)',   doc: null,                         method: null,          bounds: true,  pyImport: 'from scipy.optimize import differential_evolution' },
+  'scipy_nelder_mead':       { label: 'Nelder-Mead (Simplex, scipy)',            doc: 'optimize.minimize-neldermead', method: 'Nelder-Mead', bounds: false, pyImport: 'from scipy.optimize import minimize' },
+  'scipy_powell':            { label: 'Powell (Directional Set, scipy)',          doc: 'optimize.minimize-powell',     method: 'Powell',      bounds: true,  pyImport: 'from scipy.optimize import minimize' },
+  'scipy_lbfgsb':           { label: 'L-BFGS-B (Quasi-Newton, scipy)',           doc: 'optimize.minimize-lbfgsb',     method: 'L-BFGS-B',   bounds: true,  pyImport: 'from scipy.optimize import minimize' },
+  'scipy_slsqp':            { label: 'SLSQP (Sequential Least Squares, scipy)',  doc: 'optimize.minimize-slsqp',      method: 'SLSQP',       bounds: true,  pyImport: 'from scipy.optimize import minimize' },
+  'scipy_cobyla':           { label: 'COBYLA (Constraint Approximation, scipy)', doc: 'optimize.minimize-cobyla',     method: 'COBYLA',      bounds: false, pyImport: 'from scipy.optimize import minimize' },
+  'differential_evolution': { label: 'Differential Evolution (Global, scipy)',   doc: null,                         method: null,          bounds: true,  pyImport: 'from scipy.optimize import differential_evolution' },
   'gp_minimize':            { label: 'Bayesian Optimisation (scikit-optimize)',   doc: null,                         method: null,          bounds: true,  pyImport: 'from skopt import gp_minimize\nfrom skopt.space import Real, Integer\nfrom skopt.utils import use_named_args' },
 };
 
@@ -1582,7 +1582,7 @@ function refreshObjectiveDropdown() {
   const sel = document.getElementById('optim-objective');
   const current = sel.value;
   const outputVars = getOutputVars();
-  sel.innerHTML = '<option value="">— select output variable —</option>';
+  sel.innerHTML = '<option value="">Select output variable</option>';
   outputVars.forEach(ov => {
     const opt = document.createElement('option');
     opt.value = ov.name;

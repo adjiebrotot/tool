@@ -74,7 +74,7 @@ window.__TOUR = {
       target: '#timeSection .time-head',
       onEnter: dlrResults,
       title: '⑨ Through the period',
-      body: '<ul><li>Full range: each day\'s highest rating, temperature and weather</li>' +
+      body: '<ul><li>Full range: each day\'s lowest rating, and its highest temperature and weather</li>' +
             '<li>Typical day: the mean of each hour over a season, to see the afternoon dip</li></ul>'
     },
     {

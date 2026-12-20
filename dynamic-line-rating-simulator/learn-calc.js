@@ -19,9 +19,9 @@
   function f(v, dp) { return Number(v).toLocaleString('en', { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
   function draw() {
     var c = DLR.conductor(sel.value);
-    var Tmax = num('cTmax', 75), alpha = Math.min(1, Math.max(0, num('cAlpha', 0.5)));
+    var Tmax = num('cTmax', 75), alpha = Math.min(1, Math.max(0.2, num('cAlpha', 0.5)));   // 0.2 to 1, as the simulator's sliders
     var w = { Ta: num('cTa', 40), V: Math.max(0, num('cV', 0.61)), angle: Math.min(90, Math.max(0, num('cAngle', 90))),
-              elev: num('cElev', 0), eps: Math.min(1, Math.max(0, num('cEps', 0.5))) };
+              elev: num('cElev', 0), eps: Math.min(1, Math.max(0.2, num('cEps', 0.5))) };
     w.qs = alpha * Math.max(0, num('cS', 1000)) * c.D / 1000;
     var r = DLR.rating(main, c, w, Tmax), k = DLR[main + 'Cooling'](c, w, Tmax), o = DLR.rating(other, c, w, Tmax);
     $('oRating').textContent = Tmax <= w.Ta ? '0 A' : f(Math.round(r.I), 0) + ' A';

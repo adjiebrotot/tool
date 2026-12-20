@@ -46,9 +46,37 @@ REF.ieeeSolar.forEach(r => {
   const q = DLR.ieeeSolar({ lat: r.lat, N: r.N, sunTime: r.sunTime, lineDeg: r.line, elev: r.elev, alpha: r.alpha, D: r.D, industrial: !!r.industrial }).qs;
   check(`IEEE lat ${r.lat}, day ${r.N}, ${r.sunTime} h, line ${r.line}°`, Math.abs(q - r.qs) < 1e-6 * Math.max(1, r.qs), q.toFixed(4) + ' vs ' + r.qs.toFixed(4) + ' W/m');
 });
+// TB 601's clear-sky sun from a vector: the sun's direction in Earth-fixed axes, dotted with the
+// line's direction in the local east-north-up frame. No azimuth formula, so no quadrant to get
+// wrong. pypacity takes the azimuth from TB 601's printed asin, which mirrors a sun that stands
+// north of the east-west line, so those cases are checked against this instead.
+function vectorCigreSolar(o) {
+  const r = Math.PI / 180, ds = 23.3 * Math.sin(2 * Math.PI * (284 + o.N) / 365) * r;
+  const w = 15 * (o.sunTime - 12) * r, f = o.lat * r, L = o.lineDeg * r;
+  const s = [Math.cos(ds) * Math.cos(-w), Math.cos(ds) * Math.sin(-w), Math.sin(ds)];   // observer at longitude 0
+  const E = [0, 1, 0], N = [-Math.sin(f), 0, Math.cos(f)], U = [Math.cos(f), 0, Math.sin(f)];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const sinHs = dot(s, U);
+  if (sinHs < 0) return 0;
+  const cosEta = Math.sin(L) * dot(s, E) + Math.cos(L) * dot(s, N), sinEta = Math.sqrt(Math.max(0, 1 - cosEta * cosEta));
+  const IB0 = o.Ns * 1280 * sinHs / (sinHs + 0.314);
+  const IBy = IB0 > 0 ? IB0 * (1 + 1.4e-4 * o.elev * (1367 / IB0 - 1)) : 0;
+  const Id = (430.5 - 0.3288 * IBy) * sinHs, F = o.albedo || 0;
+  return Math.max(0, o.alpha * o.D / 1000 * (IBy * (sinEta + Math.PI / 2 * F * sinHs) + Id * (1 + Math.PI / 2 * F)));
+}
 REF.cigreSolar.forEach(r => {
-  const q = DLR.cigreSolar({ lat: r.lat, N: r.N, sunTime: r.sunTime, lineDeg: r.line, elev: r.elev, alpha: r.alpha, D: r.D, Ns: r.Ns, albedo: r.albedo }).qs;
-  check(`CIGRE lat ${r.lat}, day ${r.N}, ${r.sunTime} h, line ${r.line}°`, Math.abs(q - r.qs) < 1e-6 * Math.max(1, r.qs), q.toFixed(4) + ' vs ' + r.qs.toFixed(4) + ' W/m');
+  const o = { lat: r.lat, N: r.N, sunTime: r.sunTime, lineDeg: r.line, elev: r.elev, alpha: r.alpha, D: r.D, Ns: r.Ns, albedo: r.albedo };
+  const q = DLR.cigreSolar(o).qs, v = vectorCigreSolar(o);
+  const north = Math.abs(v - r.qs) > 1e-6 * Math.max(1, r.qs), want = north ? v : r.qs;
+  check(`CIGRE lat ${r.lat}, day ${r.N}, ${r.sunTime} h, line ${r.line}°` + (north ? ' (sun north of east-west: vector sun, pypacity mirrors it)' : ''),
+    Math.abs(q - want) < 1e-6 * Math.max(1, want), q.toFixed(4) + ' vs ' + want.toFixed(4) + ' W/m' + (north ? ', pypacity ' + r.qs.toFixed(4) : ''));
+});
+// Southern winter morning and afternoon on the Hunter Valley line: the sun stands north of the
+// east-west line all day, so a mirrored azimuth swaps the two hours' solar heat.
+[9, 15].forEach(t => {
+  const o = { lat: -32.47, N: 172, sunTime: t, lineDeg: 140, elev: 0, alpha: 0.5, D: 28.1, Ns: 1, albedo: 0.2 };
+  const q = DLR.cigreSolar(o).qs, v = vectorCigreSolar(o);
+  check(`CIGRE southern winter, lat -32.47, 21 June, ${t}:00, line 140° against a vector sun`, Math.abs(q - v) < 1e-9 * Math.max(1, v), q.toFixed(4) + ' vs ' + v.toFixed(4) + ' W/m');
 });
 
 console.log('Transient (pypacity TCDR_vs_time, TB 601, 10 s steps for an hour)');

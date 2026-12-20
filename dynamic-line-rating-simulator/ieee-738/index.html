@@ -287,7 +287,7 @@
         <li>\(\rho_{\text{f}},\ \mu_{\text{f}},\ k_{\text{f}}\) density, viscosity and conductivity of the air at the film temperature, the mean of \(T_{\text{c}}\) and \(T_{\text{a}}\); density falls with elevation</li>
       </ul>
       <div class="lx-prose">
-        <p>The two forced forms cross at a Reynolds number near 1,800: below it the first is larger, above it the second. Both grow with the square root of the wind speed or a little more, so the first metre a second of wind does more than any later one. A wind along the line cools it at 39% of the same wind across it, and still air leaves natural convection alone, which for Drake at 75 °C in 25 °C air is worth a rating of 772 A against 992 A in a 0.61 m/s cross-wind.</p>
+        <p>The two forced forms cross at a Reynolds number near 1,800: below it the first is larger, above it the second. Both grow with the square root of the wind speed or a little more, so the first metre a second of wind does more than any later one. The simulator keeps IEEE 738-2006's metric constant for the strong-wind form, 0.0119 with the diameter in millimetres, which comes to 0.751 in place of the 2012 form's 0.754, so in strong wind its ratings come out up to 0.2% lower. A wind along the line cools it at 39% of the same wind across it, and still air leaves natural convection alone, which for Drake at 75 °C in 25 °C air is worth a rating of 772 A against 992 A in a 0.61 m/s cross-wind.</p>
       </div>
     </section>
 
@@ -318,7 +318,7 @@
         <p>As the simulator works it out. The film temperature is (100 + 40) ÷ 2 = 70 °C.</p>
         <ol>
           <li><span class="gd-calc-l">Air at 70 °C</span><span class="gd-calc-w">density 1.029 kg/m³, viscosity 2.043 × 10⁻⁵ Pa·s, conductivity 0.02945 W/(m·°C)</span><b>Re = 864</b></li>
-          <li><span class="gd-calc-l">Forced convection</span><span class="gd-calc-w">light-wind form 82.1 W/m, strong-wind form 77.0 W/m, natural 42.4 W/m: the largest</span><b>82.1 W/m</b></li>
+          <li><span class="gd-calc-l">Forced convection</span><span class="gd-calc-w">light-wind form 82.1 W/m, strong-wind form 76.7 W/m, natural 42.4 W/m: the largest</span><b>82.1 W/m</b></li>
           <li><span class="gd-calc-l">Radiation</span><span class="gd-calc-w">17.8 × 0.02812 × 0.8 × (3.73⁴ − 3.13⁴)</span><b>39.1 W/m</b></li>
           <li><span class="gd-calc-l">Solar heating</span><span class="gd-calc-w">the sun 74.9° up, 1,027 W/m² in a clear atmosphere, × 0.8 × 0.02812 m × sin θ</span><b>22.4 W/m</b></li>
           <li><span class="gd-calc-l">Resistance at 100 °C</span><span class="gd-calc-w">72.84 µΩ/m at 25 °C and 86.89 at 75 °C, carried on to 100 °C</span><b>93.92 µΩ/m</b></li>

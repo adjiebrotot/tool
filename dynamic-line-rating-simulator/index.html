@@ -258,7 +258,7 @@
         <div class="field-sub" id="csvSub" data-no-abbr></div>
       </div>
       <div class="field-row">
-        <div class="field-label"><span class="tip-wrap">Time zone <i class="tip-icon" id="tzTip" data-tip="The clock for the charts, tables and a CSV file's times, unless the file carries an offset. Auto takes the line's own zone, daylight saving included.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Time zone <i class="tip-icon" data-tip="The clock for the charts, tables and a CSV file's times, unless the file carries an offset. Auto takes the line's own zone, daylight saving included.">?</i></span></div>
         <select class="sel-input" id="tz" aria-label="Time zone"></select>
       </div>
     </div>
@@ -321,7 +321,7 @@
       </div>
       <div class="slider-block">
         <div class="slider-head">
-          <div class="slider-label"><span class="tip-wrap">Emissivity <i class="tip-icon" data-tip="How well the surface radiates heat away, from 0.2 new to 0.9 weathered. IEEE 738's examples take 0.5; TB 601 suggests 0.8 where it is unknown.">?</i></span></div>
+          <div class="slider-label"><span class="tip-wrap">Emissivity <i class="tip-icon" data-tip="How well the surface radiates heat away, from 0.2 new to 0.9 weathered. IEEE 738's example takes 0.8 for an aged line and 0.5 is a common guess; TB 601 suggests 0.8 where it is unknown.">?</i></span></div>
           <div class="slider-value" id="emissValue">0.5</div>
         </div>
         <input id="emiss" type="range" min="0.2" max="1" step="0.05" value="0.5" aria-label="Emissivity"/>
@@ -385,7 +385,7 @@
         <div class="affix-wrap"><input class="affix-input" id="ns" type="number" inputmode="decimal" min="0" max="1.5" step="0.05" value="1" data-unitless/></div>
       </div>
       <div class="field-row sun-cigre-all">
-        <div class="field-label"><span class="tip-wrap">Ground albedo <i class="tip-icon" data-tip="Sunlight the ground reflects onto the conductor, in TB 601's clear-sky sun: about 0.1 for grass, 0.3 for dry sand, 0.6 to 0.8 for snow.">?</i></span></div>
+        <div class="field-label"><span class="tip-wrap">Ground albedo <i class="tip-icon" data-tip="Sunlight the ground reflects onto the conductor, in TB 601's clear-sky sun: about 0.1 for forest, 0.2 for grass and crops, 0.3 for dry sand, 0.6 to 0.8 for snow.">?</i></span></div>
         <div class="affix-wrap"><input class="affix-input" id="albedo" type="number" inputmode="decimal" min="0" max="1" step="0.05" value="0.1" data-unitless/></div>
       </div>
     </div>
@@ -512,7 +512,7 @@
       <div class="btn-cluster">
         <span class="view-label"><span class="tip-wrap">View <i class="tip-icon" id="viewTip" data-tip="" data-tip-options>?</i></span></span>
         <select class="sel-input view-select" id="viewSelect" data-embed-mode data-no-persist title="Choose the span the three charts show" aria-label="View">
-          <option value="full" selected>Full range, daily maximum</option>
+          <option value="full" selected>Full range, one point a day</option>
         </select>
       </div>
     </div>
@@ -528,7 +528,7 @@
       </div>
       <div class="legend" id="ratingLegend"></div>
       <div class="canvas-wrap"><canvas id="ratingCanvas"></canvas></div>
-      <div class="hover-box" id="ratingHover">Hover the chart to read each day's highest rating.</div>
+      <div class="hover-box" id="ratingHover">Hover the chart to read each day's lowest rating.</div>
     </div>
     <div class="detail-subsection" id="tempCard" data-share-view="#viewSelect" hidden>
       <div class="chart-head">
