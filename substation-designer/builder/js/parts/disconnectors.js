@@ -3,15 +3,22 @@
    in it, the current path on top, and the operating mechanisms in cabinets about 1.2 m up.
 
    Centre break: two columns turn, each carries an aluminium tube arm; the arms meet in the
-   middle (a male rod into a finger contact). A crossed coupling rod between the two rotary
-   pedestals makes the columns turn opposite ways, so the arms open together through 90 degrees
-   and end parallel, at right angles to the base frame on the same side of the pole (EGP SGF,
-   Hitachi Energy GW55). Double break: the centre column turns one blade that opens at both
-   ends. Vertical break: the blade is hinged on one column, an operating insulator as tall as
-   the supports lifts it to the vertical. Pantograph: four arms on rotary joints rise from a
-   spring housing on the support insulator to a horizontal counter contact bar hung from the
-   busbar, and fold down onto the bearing frame to open; its pedestal is set so the busbar
-   falls inside the arms' reach (made from 72.5 kV).
+   middle, a flat copper knife on one sliding between an upper and a lower row of spring-loaded
+   fingers on the other. A crossed coupling rod between the two rotary pedestals makes the columns
+   turn opposite ways, so the arms open together through 90 degrees and end parallel, at right
+   angles to the base frame on the same side of the pole (EGP SGF, Hitachi Energy GW55). While
+   they turn the knife moves sideways out of the fingers, so nothing may stand beside it.
+   Double break: the centre column turns one blade with a knife at each end; the fixed contacts
+   on the outer columns stand outside the circle the knives sweep, their fingers above and below
+   the knife. Vertical break: the blade is hinged on a gearbox that bridges the hinge column and
+   the operating insulator beside it, which turns a crank to lift the blade upright; its contact
+   rod lies between fingers either side, open at the top, with guide horns. Pantograph: two lower
+   arms on bearings on the gearbox (on the support insulator and the operating insulator), two
+   upper arms pinned to them at the knees and to a head at the top; each upper arm turns back as
+   far as its lower arm turns (seq in geo.js), so the head rises and falls straight and level. On
+   the head two jaws close round a contact tube hung from the busbar: opening, they let go first
+   and then the arms fold nearly flat. Its pedestal is set so the busbar falls inside the arms'
+   reach (made from 72.5 kV).
 
    An integral earthing switch lies folded along the base frame, beside the column line, and
    rises to a fixed contact under the terminal it earths.
@@ -86,6 +93,15 @@ export function moving(g, open, mv, draw, tag = true) {
   }
 }
 export const UP = [0, 0, 1], QUARTER = Math.PI / 2;
+/* A corona shield ring whose axis is not vertical (round an arm or a contact), drawn as a closed
+   tube so that it turns with the part it is on. */
+export function ringAx(g, c, a, R, r, m = 'alu') {
+  const u = Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
+  const v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+  const pts = [];
+  for (let i = 0; i <= 24; i++) { const t = 2 * Math.PI * i / 24; pts.push([0, 1, 2].map(j => c[j] + R * (u[j] * Math.cos(t) + v[j] * Math.sin(t)))); }
+  return g.tube(pts, r, m);
+}
 /* A pantograph's arms have a fixed length: the closed scissor, gearbox to contact, by Um (m),
    from the makers' overall heights less the insulator (Hitachi Energy GW54, Hapam GSSB, SERW
    1SPJ, ZWAE TFP: about 2.3 m at 145 kV, 3.45 m at 245 kV, 4.5 m at 420 kV). */
@@ -100,16 +116,23 @@ export const ES_G = Um => Um <= 90 ? 0.3 : Um <= 300 ? 0.45 : Um <= 420 ? 0.94 :
    (off to one side of the columns), xs the x of the live part the contact hangs from; closed
    draws it standing in the contact, the folded position dashed. */
 export function earthBlade(g, o) {
-  const { xh, s, y, yc, zf1, zt, xs, Lb, closed } = o, zr = zf1 + 0.16, zc = zr + Lb;
+  const { xh, s, y, yc, zf1, zt, xs, closed } = o, zr = zf1 + 0.16;
+  // The tip stops clear under the jaw's top block and the bracket it hangs from
+  const Lb = Math.min(o.Lb, zt - 0.16 - zr), zc = zr + Lb;
   const sy = Math.sign(yc - y) || 1;
   g.box(xh, (y + yc) / 2, zf1 - 0.08, 0.16, Math.abs(yc - y) + 0.12, 0.1, 'galv');            // bracket off the frame
-  g.box(xh, yc, zf1, 0.18, 0.14, 0.16, 'galv');                                                // hinge block
-  g.cylAx([xh, yc - 0.09, zr], [xh, yc + 0.09, zr], 0.05, 'alu');                                                 // pivot
-  g.box(xh - s * (Lb + 0.02), yc, zf1 + 0.03, 0.06, 0.1, 0.14, 'galv');                        // rest clamp
-  g.tube([[xh, yc - sy * 0.03, zr - 0.05], [xh, y, zf1 + 0.02]], 0.014, 'cu');                // earth braid to the frame
+  // The hinge: a block under the blade, two cheeks either side of its collar and the shaft through them
+  g.box(xh, yc, zf1, 0.18, 0.14, zr - 0.051 - zf1, 'galv');
+  for (const side of [-1, 1]) g.box(xh, yc + side * 0.055, zf1, 0.16, 0.02, zr + 0.06 - zf1, 'galv');
+  g.cylAx([xh, yc - 0.075, zr], [xh, yc + 0.075, zr], 0.05, 'alu').pin = 1;                     // hinge shaft
+  // The rest, a cradle that holds the folded blade
+  const xr = xh - s * Math.max(0.19, Lb - 0.22);
+  g.box(xr, yc, zf1 + 0.03, 0.06, 0.1, zr - 0.03 - zf1 - 0.03, 'galv');
+  for (const side of [-1, 1]) g.box(xr, yc + side * 0.04, zr - 0.035, 0.06, 0.012, 0.045, 'galv');
+  g.tube([[xh, yc - sy * 0.03, zr - 0.06], [xh, y, zf1 + 0.02]], 0.014, 'cu');                // earth braid to the frame
   const d = new Detail(g);
   for (const side of [-1, 1]) {
-    bolt(g, [xh, yc + side * 0.09, zr], [0, side, 0], 0.024);
+    bolt(g, [xh, yc + side * 0.075, zr], [0, side, 0], 0.024);
     bolt(g, [xh, yc + side * 0.046, zc + 0.02], [0, side, 0], 0.012);
     d.cylAx([xh, yc + side * 0.036, zc - 0.06], [xh, yc + side * 0.059, zc - 0.094], 0.009, 'cu');
   }
