@@ -1085,8 +1085,8 @@ export function createView3d(app, host, msg) {
     const p1 = t1.clone().addScaledVector(dir, d1);
     fly = { t0: performance.now(), ms: Math.max(500, Math.min(1300, 350 + 3.5 * cp.distanceTo(p1))), p0: cp.clone(), q0: tg.clone(), p1, q1: t1 };
     if (!hud) hud = createWalkHud(host, { act: walkAct, teleport });
-    hud.show(); hudFrame(); drawMap(); hud.focus(null);
     walkClass(true);
+    hud.show(); hudFrame(); drawMap(); hud.focus(null);
     walkLoop();
     try { await loadWalker(); }
     catch (e) { console.warn('[Substation Designer] walker:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height.', 'warn'); return; }
@@ -1112,7 +1112,12 @@ export function createView3d(app, host, msg) {
     requestRender();
   }
   // (the app knows a walk is on: the toasts rise clear of the card)
-  function walkClass(on) { const a = host.closest('.sdb-app'); if (a) a.classList.toggle('is-walking', on); }
+  // The page around the walk: the app marked walking (and the Components panel folded, app.js)
+  function walkClass(on) {
+    const a = host.closest('.sdb-app');
+    if (a) a.classList.toggle('is-walking', on);
+    if (app.walkMode) app.walkMode(on);
+  }
   // Escape steps back: the size off, then the selection, then out of the walk
   function back() {
     if (dimsOn) walkAct('dims');
@@ -1140,29 +1145,40 @@ export function createView3d(app, host, msg) {
     walkDirty = true;
   }
   // The card for what the figure faces
+  /* The card: the name, a badge for a switch (or the gate) open or closed, then one line of what
+     it is: where it stands, its voltage or rating and its size */
   function card() {
     if (!hud) return;
     if (!focus) { hud.focus(null); return; }
-    const w = focus, fmt = v => (Math.round(v * 100) / 100).toFixed(2);
+    const w = focus, fmt = v => (Math.round(v * 100) / 100).toFixed(2), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     const size = fmt(w.u1 - w.u0) + ' × ' + fmt(w.v1 - w.v0) + ' m, ' + fmt(w.z1 - w.z0) + ' m high';
     if (w.o === 'gate') {
       const open = gateAnim ? gateAnim.f1 > 0.5 : gateF > 0.5;
-      hud.focus({ name: 'Site gate', sub: (w.wide ? 'A ' + +w.wide.toFixed(2) + ' m vehicle gate' + (WG.leaves.length > 2 ? ' and a pedestrian gate' : '') : 'The gate') + ', ' + (open ? 'open' : 'closed') + '. It swings for this walk only; the drawings keep it shut.', op: open ? 'Close' : 'Open', dims: dimsOn });
+      hud.focus({
+        name: 'Site gate', state: open ? 'Open' : 'Closed',
+        sub: w.wide ? +w.wide.toFixed(2) + ' m vehicle gate' + (WG.leaves.length > 2 ? ' and a pedestrian gate' : '') : 'The gate in the fence',
+        op: open ? 'Close' : 'Open', opTip: 'Swings it for this walk only: the drawings keep it shut', dims: dimsOn,
+      });
       return;
     }
     const R = app.S.els[w.o] || app.S.items[w.o], parts = [];
     if (R && R.el) {
       const D = DEFS[R.el.type], s = stateOf(R.el);
-      parts.push(D ? D.name : R.el.type);
+      if (R.bay && R.bay.name) parts.push(R.bay.name);
       if (R.c && R.c.kv) parts.push(R.c.kv + ' kV');
-      if (s) parts.push(s);
       parts.push(size);
-      hud.focus({ name: app.nameOf(w.o), sub: parts.join(' · '), op: s ? (s === 'open' ? 'Close' : 'Open') : '', dims: dimsOn });
+      hud.focus({
+        name: (R.el.desig ? R.el.desig + ' ' : '') + (D ? D.name : R.el.type), state: s ? cap(s) : '', sub: parts.join(' · '),
+        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Sets it ' + (s === 'open' ? 'closed' : 'open') + ' in the design, as a double-click does (Undo puts it back)' : '', dims: dimsOn,
+      });
     } else if (R && R.item) {
-      const P = R.P || {}, t = R.item.type, D = DEFS[t];
-      parts.push(t === 'tx' ? P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV transformer' : t === 'reactor' ? P.mvar + ' Mvar ' + P.hv + ' kV reactor' : t === 'capbank' ? P.mvar + ' Mvar capacitor bank' : t === 'bld' && P.label ? P.label : D ? D.name : t);
+      const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
+      if (t === 'tx') { if (has(P.mva)) parts.push(P.mva + ' MVA'); if (has(P.hv) && has(P.lv)) parts.push(P.hv + '/' + P.lv + ' kV'); }
+      else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
+      else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
+      else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }
       parts.push(size);
-      hud.focus({ name: app.nameOf(w.o), sub: parts.join(' · '), op: '', dims: dimsOn });
+      hud.focus({ name, state: '', sub: parts.join(' · '), op: '', dims: dimsOn });
     } else hud.focus(null);
   }
   function setFocus(w) {
@@ -1241,8 +1257,14 @@ export function createView3d(app, host, msg) {
     const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
     hud.placeDims(dims.at.map(a => { v.copy(a).project(camera); return v.z > 1 || v.z < -1 ? null : [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }));
   }
-  // The card and the map sit in the free area between the panels
-  function hudFrame() { if (hud) hud.frame(app.insets ? app.insets(host) : { l: 12, r: 12, t: 72, b: 40 }); }
+  // The free area for the walk's card and map: between the panels and below the camera's bar
+  function hudFrame() {
+    if (!hud) return;
+    const ins = app.insets ? app.insets(host) : { l: 12, r: 12, t: 72, b: 40 };
+    const bar = document.getElementById('sdbCambar');
+    if (bar && !bar.hidden && bar.offsetHeight) ins.t = Math.max(ins.t, Math.round(bar.getBoundingClientRect().bottom - host.getBoundingClientRect().top + 16));
+    hud.frame(ins);
+  }
   function drawMap() {
     if (!hud || !WG) return;
     const ink = cssColor('--text', '#222').toArray().map(v => Math.round(v * 255)), soft = cssColor('--muted', '#888').toArray().map(v => Math.round(v * 255));

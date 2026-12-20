@@ -281,6 +281,16 @@ h1.sdb-title span { text-wrap: balance; }
 /* The section picker, under the toolbar while the Section view is on */
 .sdb-viewbar { position: absolute; z-index: 25; top: var(--sdb-dock-top); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; border-radius: var(--radius-pill); max-width: calc(100% - 2 * var(--sdb-side-w) - 40px); }
 .sdb-viewbar-label { font-size: .78rem; font-weight: 700; color: var(--muted); }
+/* Between the two panels each bar is centred on the room the drawing has and packs up a step at a
+   time where it is narrow (app.js, fitBars): no Look label and closer camera buttons, then no
+   Rolling sphere verdict (the red marks and Checks still give it), then its controls in rows */
+.sdb-viewbar { width: max-content; }
+#sdbCambar.is-tight > .sdb-viewbar-label { display: none; }
+#sdbCambar.is-tight .seg-btn { padding-left: 7px; padding-right: 7px; }
+.sdb-viewbar.is-tight select { max-width: 200px; }
+.sdb-viewbar.is-tighter .sdb-rs-note { display: none; }
+.sdb-viewbar.is-rows { flex-wrap: wrap; justify-content: center; row-gap: 4px; padding-left: 6px; border-radius: var(--radius-md); }
+.sdb-viewbar.is-rows .sdb-roofs, .sdb-viewbar.is-rows .sdb-arr { border-left: 0; }
 .sdb-viewbar select { min-width: 0; max-width: 340px; }
 .sdb-roofs { display: inline-flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; margin-left: 2px; border-left: 1px solid var(--border); font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .sdb-roofs:hover { color: var(--text); }
@@ -652,20 +662,6 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-brand-sub { display: none; }
   .sdb-viewbar { max-width: calc(100% - 24px); top: calc(var(--sdb-dock-top) + 4px); }
 }
-/* Between the two panels, the bars centre on the room the drawing has (the panels differ in
-   width), and the 3D bar packs up: no Look label, closer camera buttons and, narrower still, no
-   verdict (the red marks, the other bars and Checks still give it) */
-@media (min-width: 1101px) and (max-width: 1400px) {
-  .sdb-viewbar { left: calc(50% + (var(--sdb-pal-w) - var(--sdb-side-w) - 10px) / 2); }
-}
-@media (min-width: 768px) and (max-width: 1400px) {
-  #sdbCambar > .sdb-viewbar-label { display: none; }
-  #sdbCambar .seg-btn { padding-left: 7px; padding-right: 7px; }
-}
-@media (min-width: 768px) and (max-width: 1280px) {
-  #sdbCambar .sdb-rs-note { display: none; }
-  .sdb-viewbar select { max-width: 200px; }
-}
 @media (max-width: 1280px) {
   .sdb-app { --sdb-pal-w: 240px; --sdb-side-w: 360px; }
   .sdb-tabs .ctrl-tab { gap: 5px; padding-left: 6px; padding-right: 6px; }
@@ -763,35 +759,53 @@ body.sdb-modal-open { overflow: hidden; }
 /* The walk (js/ui/walkhud.js): in the free area between the panels, a card at the foot naming
    what the figure faces (or the keys, facing nothing), the map of the yard bottom left, the pad
    bottom right on a touch screen; the size's figures on their own layer over the whole canvas */
-.sdb-walk { position: absolute; inset: 72px 12px 40px 12px; z-index: 2; pointer-events: none; }
-.sdb-walk-card { position: absolute; bottom: 8px; left: 190px; right: 190px; width: fit-content; max-width: calc(100% - 380px); margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 8px 9px 8px 14px; pointer-events: auto; font-size: .84rem; line-height: 1.35; border-radius: var(--radius-lg); }
-.sdb-walk.is-narrow .sdb-walk-card { left: 0; right: 0; max-width: 100%; bottom: 168px; }
-.sdb-walk-what { min-width: 0; }
-.sdb-walk-name { font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
-.sdb-walk-sub { margin-top: 1px; font-size: .78rem; color: var(--muted); }
-.sdb-walk-acts { display: flex; flex-shrink: 0; gap: 6px; }
-.sdb-walk-act { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; font-size: .78rem; white-space: nowrap; }
-.sdb-walk-act.active { border-color: var(--accent2); color: var(--accent2); }
+.sdb-walk { position: absolute; inset: 72px 12px 40px 12px; z-index: 2; pointer-events: none; container-type: inline-size; }
+/* The card: what the figure faces and what it can do there, or facing nothing, the keys */
+.sdb-walk-card { position: absolute; bottom: 8px; left: 0; right: 0; width: fit-content; max-width: min(720px, 100%); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 8px 8px 14px; pointer-events: auto; font-size: .84rem; line-height: 1.35; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sdb-walk-what { flex: 1 1 auto; min-width: 0; }
+.sdb-walk-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sdb-walk-name { min-width: 0; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.sdb-walk-state { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text); font-size: .68rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.sdb-walk-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.sdb-walk-state.is-open { color: var(--muted); }
+.sdb-walk-state.is-open::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.sdb-walk-state[hidden] { display: none; }
+.sdb-walk-sub { margin-top: 2px; font-size: .78rem; color: var(--muted); }
+.sdb-walk-acts { display: flex; flex-shrink: 0; gap: 2px; padding-left: 10px; border-left: 1px solid var(--border); }
+.sdb-walk-act { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-color: transparent; background: transparent; box-shadow: none; font-size: .78rem; white-space: nowrap; }
+.sdb-walk-act:hover { background: color-mix(in srgb, var(--text) 7%, transparent); border-color: transparent; }
+.sdb-walk-act[hidden] { display: none; }
+.sdb-walk-act.active { color: var(--accent2); }
+.sdb-walk-act.active kbd { border-color: var(--accent2); color: var(--accent2); }
 .sdb-walk kbd { display: inline-block; min-width: 1.6em; padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; background: var(--input-bg); color: var(--text); font: 700 .7rem/1.35 var(--sdb-mono); text-align: center; }
 .sdb-walk-keys { display: none; color: var(--muted); font-size: .8rem; }
 .sdb-walk-keys kbd { margin: 0 4px 0 12px; }
 .sdb-walk-keys kbd:first-child { margin-left: 0; }
-.sdb-walk-keys span { display: block; margin-top: 3px; }
-.sdb-walk-card.is-idle { padding: 8px 14px; }
+.sdb-walk-hint { display: block; margin-top: 4px; font-size: .76rem; }
+.sdb-walk-card.is-seen .sdb-walk-hint { display: none; }
+.sdb-walk-card.is-idle { padding: 7px 14px; }
 .sdb-walk-card.is-idle .sdb-walk-what, .sdb-walk-card.is-idle .sdb-walk-acts { display: none; }
 .sdb-walk-card.is-idle .sdb-walk-keys { display: block; }
-.sdb-walk-map { position: absolute; left: 0; bottom: 8px; padding: 6px; line-height: 0; border-radius: var(--radius-lg); pointer-events: auto; cursor: crosshair; transform-origin: 0 100%; }
+/* (narrow, the buttons go under the words, with no divider) */
+@container (max-width: 560px) {
+  .sdb-walk-acts { flex-basis: 100%; margin-left: -6px; padding-left: 0; border-left: 0; }
+}
+/* The map, in the top corner of the free area: north up, the figure an arrow */
+.sdb-walk-map { position: absolute; right: 0; top: 0; padding: 5px; line-height: 0; border-radius: var(--radius-lg); pointer-events: auto; cursor: crosshair; transform-origin: 100% 0; }
 .sdb-walk-map canvas { display: block; border-radius: 4px; background: color-mix(in srgb, var(--text) 5%, var(--panel)); image-rendering: pixelated; }
-.sdb-walk-me { position: absolute; left: 6px; top: 6px; width: 0; height: 0; pointer-events: none; }
+.sdb-walk-north { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 2px 5px; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); color: var(--muted); font: 700 .6rem/1 var(--sdb-mono); pointer-events: none; }
+.sdb-walk-me { position: absolute; left: 5px; top: 5px; width: 0; height: 0; pointer-events: none; }
 .sdb-walk-me svg { position: absolute; left: -9px; top: -9px; fill: var(--accent2); stroke: var(--panel); stroke-width: 1.6; stroke-linejoin: round; }
 .sdb-walk-stick { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; justify-content: center; width: 116px; height: 116px; border-radius: 50%; border: 1px solid var(--border); background: color-mix(in srgb, var(--panel) 72%, transparent); box-shadow: var(--shadow); pointer-events: auto; touch-action: none; }
 .sdb-walk-stick > span { width: 46px; height: 46px; border-radius: 50%; background: var(--accent2); opacity: .9; pointer-events: none; }
 .sdb-walk-dims { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .sdb-walk-dim { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--accent2) 45%, transparent); background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--accent2); font: 700 .76rem/1.4 var(--sdb-mono); white-space: nowrap; }
 .sdb-walk-dim[hidden], .sdb-walk-stick[hidden] { display: none; }
+/* (walking, the bar keeps the camera and the two switches: Arrange is for the drawings) */
+.sdb-app.is-walking #sdbCambar .sdb-arr { display: none; }
 .sdb-app.is-walking ~ .sdb-toasts { bottom: 112px; }
 @media (pointer: coarse) {
-  .sdb-walk-card, .sdb-walk.is-narrow .sdb-walk-card { left: 0; right: 0; max-width: 100%; bottom: 136px; }
+  .sdb-walk-card { bottom: 136px; }
   .sdb-walk-map { transform: scale(.66); }
   .sdb-app.is-walking ~ .sdb-toasts { bottom: 220px; }
 }
