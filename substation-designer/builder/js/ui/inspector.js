@@ -464,7 +464,7 @@ export function createInspector(app, host) {
     wrap.appendChild(head(e.type, defn.group, (e.desig || defn.desig) + ', ' + nm, nm + ' in ' + bay.name, 'Inside the panel, where the gear puts it. Its ratings follow the panel until you type your own.'));
     const busOpts = busTieOk(e.type) || e.bus ? [['', 'None']].concat(y.buses.map(b => [b.id, b.name])) : [['', 'None (behind the breaker)']];
     wrap.appendChild(group('In the panel',
-      two(text({ label: 'Designation', value: e.desig, tip: 'IEC 81346 letter code: Q0 breaker, Q1 busbar disconnector, Q8 earthing, T1 CTs, T5 VTs, X1 cable terminations.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
+      two(text({ label: 'Designation', value: e.desig, tip: 'Letter code, the older DIN 40719-2 kind most utilities keep, in an IEC 81346 tag: Q0 breaker, Q1 busbar disconnector, Q8 earthing, T1 CTs, T5 VTs, X1 cable terminations.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
         select({ label: 'On busbar', value: e.bus || '', opts: busOpts, tip: 'What plugs onto the busbar: the breaker in a metal-clad panel, the three-position switch in a gas-insulated one, a busbar VT.', onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) }))));
     const apply = (label, fn) => set(label, el => { el.P = Object.assign({}, el.P); fn(el.P); });
     const defs = R ? { Ir: R.P.Ir, cable: R.P.cable } : {};
@@ -488,7 +488,7 @@ export function createInspector(app, host) {
     const others = spanOk ? bay.eq.filter(x => x.id !== e.id).sort((a, b) => a.x - b.x) : [];
     wrap.appendChild(group('Placement',
       lineConnection(bay, e),
-      two(text({ label: 'Designation', value: e.desig, tip: 'IEC 81346 letter code: Q0 breaker, Q1/Q2 bus disconnectors, Q9 line disconnector, Q8 earthing, T1 CT, T5 VT, F1 arrester.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
+      two(text({ label: 'Designation', value: e.desig, tip: 'Letter code, the older DIN 40719-2 kind most utilities keep, in an IEC 81346 tag: Q0 breaker, Q1/Q2 bus disconnectors, Q9 line disconnector, Q8 earthing, T1 CT, T5 VT, F1 arrester.', onChange: v => set('Rename ' + (e.desig || 'it'), el => { el.desig = v; }) }),
         num({ label: 'Along the bay', unit: 'm', value: e.x, min: -200, max: 400, step: 0.05, tip: 'From the bay origin on the busbar axis, outwards.', onChange: v => set('Move ' + (e.desig || 'it'), el => { el.x = v || 0; }) })),
       two(select({ label: 'Faces', value: e.rot === 180 ? 180 : 0, opts: [[0, 'Outwards'], [180, 'Turned round']], onChange: v => set('Turn ' + (e.desig || 'it'), el => { el.rot = +v; }) }),
         select({ label: 'Tied to busbar', value: e.bus || '', opts: busOpts, tip: 'A busbar disconnector drops from the busbar to its terminal.', onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) })),

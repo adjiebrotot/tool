@@ -16,7 +16,7 @@ const massTxt = R => R.out && R.out.mass && R.out.mass.total ? ', about ' + R.ou
    (break type, earthing switch, units), rating what it is rated for (Um and the insulation levels
    of IEC 60071-1 for switchgear and instrument transformers, the nameplate for plant); spec is the
    two together, for a one-line listing. Bay equipment is counted in three-phase sets, its
-   designations (IEC 81346-2) listed as they stand in the bays. */
+   designations (=A01-Q0, IEC 81346 tags with DIN 40719-2 letter codes) listed as they stand in the bays. */
 export function schedule(S, d) {
   const rows = [];
   const eq = new Map();

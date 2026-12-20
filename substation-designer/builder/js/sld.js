@@ -44,6 +44,8 @@ const RP = 3.0;             // the pitch of the small rating lines
 // with capitals wider than small letters and at the largest the sheet letters it (SLD_TS_MAX), so an
 // English sheet keeps its spacing and a longer word still clears its neighbour.
 let WST = null;
+// The symbols' family: IEC 60617, or IEEE 315 on a sheet to ASME (its square breaker)
+let SYM = 'iec';
 const cw = s => { let w = 0; for (const c of s) w += /[A-Z]/.test(c) ? 0.68 : /[a-z]/.test(c) ? (/[ijlft]/.test(c) ? 0.3 : 0.52) : /\d/.test(c) ? 0.56 : c === ' ' ? 0.28 : 0.34; return w; };
 const tw = (s, size) => {
   const t = String(s), w = t.length * size * 0.56;
@@ -93,6 +95,13 @@ function H2(F, a, b) { const p = F.T(a, b), q = F.T(a + 1, b); return frame(p[0]
 // at an angle; closed, it lies in line on the fixed contact.
 function contact(sc, F, kind, o, closed) {
   const T = F.T;
+  if (kind === 'cb' && SYM === 'ieee') {
+    // IEEE 315 item 9.4.4 (note 9.4.4A): on a power diagram the circuit breaker is a square, open
+    // or closed alike; a normally open one carries N.O. after its tag
+    sc.pl([T(0, 4.5), T(0, 2.2)], C_EQ, o); sc.pl([T(0, -2.2), T(0, -4.5)], C_EQ, o);
+    sc.pl([T(-2.2, -2.2), T(2.2, -2.2), T(2.2, 2.2), T(-2.2, 2.2), T(-2.2, -2.2)], C_EQ, o);
+    return;
+  }
   sc.pl(closed ? [T(0, 4.5), T(0, -2.2)] : [T(0, 4.5), T(0, 2.2), T(-2.6, -2.3)], C_EQ, o);
   sc.pl([T(0, -2.2), T(0, -4.5)], C_EQ, o);
   if (kind === 'ds') sc.pl([T(-1.4, -2.2), T(1.4, -2.2)], C_EQ, o);
@@ -125,9 +134,17 @@ function series(sc, type, F, o, cores = 0, closed = false) {
   if (type === 'cb' || type === 'cbdt') contact(sc, F, 'cb', o, closed);
   else if (type === 'ds') contact(sc, F, 'ds', o, closed);
   else if (type === 'ct') {
-    // The primary through a ring, a secondary tick for each core (IEC 60617 current transformer)
-    sc.pl([T(0, 3.2), T(0, -3.2)], C_EQ, o); sc.circ(T(0, 0), 2 * F.s, C_EQ, o);
-    for (let i = 0; i < Math.min(cores, 6); i++) { const b = (i - (Math.min(cores, 6) - 1) / 2) * 0.9; sc.pl([T(-1.4, b), T(-2.9, b)], C_EQ, o); }
+    // The primary through a ring for each core, each core's secondary lead out of its own ring
+    // (IEC 60617 S00882, form 1, for single line diagrams): the rings stacked along the primary,
+    // overlapping where there are many
+    const n = Math.max(1, Math.min(cores || 1, 6)), r = n <= 2 ? 1.6 : n <= 4 ? 1.25 : 1.05;
+    const sp = n > 1 ? Math.min(2 * r * 0.95, (7.6 - 2 * r) / (n - 1)) : 0, half = (n - 1) * sp / 2;
+    sc.pl([T(0, Math.max(3.2, half + r + 0.4)), T(0, -Math.max(3.2, half + r + 0.4))], C_EQ, o);
+    for (let i = 0; i < n; i++) {
+      const b = i * sp - half;
+      sc.circ(T(0, b), r * F.s, C_EQ, o);
+      sc.pl([T(-r, b), T(-r - 1.4, b)], C_EQ, o);
+    }
   }
   else if (type === 'lt') {
     // An inductor on the line with its tuning unit across it
@@ -158,7 +175,9 @@ function shunt(sc, type, F, o, closed = false) {
     sc.pl([T(0, 2.3), T(0, 3.6)], C_EQ, o);
     sc.pl([T(-1.6, 3.6), T(1.6, 3.6)], C_EQ, o); sc.pl([T(-1.6, 4.4), T(1.6, 4.4)], C_EQ, o);
     sc.pl([T(0, 4.4), T(0, 6.8)], C_EQ, o); earth(sc, F, 6.8, o);
-    sc.dot(T(0, 3), o);
+    // (the tap between the plates: a junction dot small enough, and with no outline, to leave both
+    // capacitors clear)
+    sc.prims.push({ t: 'c', c: T(0, 3), r: 0.35 * s, cls: 'sd-dot', o, bare: true });
     sc.pl([T(0, 3), T(3, 3)], C_EQ, o);
     sc.pl([T(3, 1.2), T(10.4, 1.2), T(10.4, 6.6), T(3, 6.6), T(3, 1.2)], 'sd-st sd-l', o);
     sc.pl(bumps(H2(F, 3, 3), 0, 3, 2), C_EQ, o);
@@ -276,7 +295,25 @@ const cableOf = (sc, e) => {
   return tstr(R.P && R.P.cable, '1 × ' + (irf <= 630 ? 300 : irf <= 1000 ? 630 : 1000) + ' mm² Cu XLPE');
 };
 // A switch standing other than its kind usually does carries N.O. or N.C. after its tag, as on the plan
-const tagOf = (sc, bayId, e) => { const tg = stateTag(e); return eqTag(sc.X.names, bayId, e.desig || (DEFS[e.type] || {}).desig || '') + (tg ? ' ' + tg : ''); };
+const tagOf = (sc, bayId, e) => { const tg = stateTag(e), pn = plnName(sc, bayId, e); return (pn ? pn + ' ' : '') + eqTag(sc.X.names, bayId, e.desig || (DEFS[e.type] || {}).desig || '') + (tg ? ' ' + tg : ''); };
+/* On a sheet to SNI, each part also carries the name PLN's own diagrams give it, ahead of its tag:
+   PMT a breaker (PMT KOPEL on a coupler), PMS REL-1 and PMS REL-2 the busbar disconnectors,
+   PMS LINE the line disconnector, PMS TANAH an earthing switch, CT, PT, CVT and LA. */
+function plnName(sc, bayId, e) {
+  if (!WST || WST.std !== 'sni' || !e) return '';
+  const B = (sc.X.S.bays || []).find(b => b.id === bayId), kind = B && B.bay ? B.bay.kind : '';
+  const dg = String(e.desig || '').toUpperCase();
+  switch (e.type) {
+    case 'cb': case 'cbdt': return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
+    case 'ds': return /^Q1\b/.test(dg) ? 'PMS REL-1' : /^Q2\b/.test(dg) ? 'PMS REL-2' : /^Q9/.test(dg) ? 'PMS LINE' : 'PMS';
+    case 'es': return 'PMS TANAH';
+    case 'ct': return 'CT';
+    case 'vt': return 'PT';
+    case 'cvt': return 'CVT';
+    case 'sa': return 'LA';
+  }
+  return '';
+}
 /* A switch in its normal state (stateOf, the same the plan, the sections and the 3D model draw),
    and its row in the key, open and closed apart. Anything else as it always was. */
 const isClosed = e => stateOf(e) === 'closed';
@@ -461,6 +498,7 @@ function wrapName(s, w, size) {
 export function sldScene(S, d) {
   const sc = scene();
   WST = Object.assign({}, styleOf(d), { case: 'mixed' });
+  SYM = WST.std === 'asme' ? 'ieee' : 'iec';
   // What every drawing routine reads: the design, its tags, the protection switch, and the points
   // a bay's CTs and VTs sit at (for the secondary leaders)
   sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map(), hit: { st: {}, ends: [], terms: [] } };
@@ -885,6 +923,8 @@ function esOf(sc, e, x, yc, dir, side, bayId) {
     // Its own tag: Q8 on a line side, Q51 on a busbar side
     const t = eqTag(sc.X.names, bayId, ye === inner ? 'Q51' : (e.desig === 'Q9' ? 'Q8' : 'Q52'));
     sc.txt(x + side * 2, ye + dir * 0 - 1.6, t, FS.rt, 'sd-s', side < 0 ? 'end' : 'start', e.id);
+    // (PLN's name over it on a sheet to SNI, so the label grows no wider)
+    if (WST && WST.std === 'sni') sc.txt(x + side * 2, ye - 1.6 - RP, 'PMS TANAH', FS.rt, 'sd-s', side < 0 ? 'end' : 'start', e.id);
   }
 }
 
@@ -1248,7 +1288,7 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null) {
   for (const p of prims) {
     if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
     else if (p.t === 'pg') out.push('<polygon class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
-    else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
+    else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.bare ? ' stroke="none"' : p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
     else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '">' + esc(word(p.s)) + '</text>');
   }
   return out.join('');
@@ -1267,6 +1307,7 @@ const KEY = [
 /* The rows of the key for the symbols used, from (x, y) down, at most maxH tall. */
 export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = null) {
   const sc = scene(), have = new Set(used);
+  if (st) SYM = st.std === 'asme' ? 'ieee' : 'iec';
   const rows = KEY.filter(r => have.has(r[0]));
   const n = Math.min(rows.length, Math.max(0, Math.floor(maxH / rowH)));
   const s = 0.48, xs = x + 4;

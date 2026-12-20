@@ -30,13 +30,13 @@ export const LANGS = [
    family: ISO A sizes or ASME (ANSI) sizes. proj: the projection symbol in the title block.
    term: dimension line ends. dimText: figures along the dimension line, or always level.
    lvl: how a level is written. zorder: the order of the grid references in the border.
-   pens: ISO 128's series of line weights, or ASME Y14.2's two. dimu: metric dimensions in
-   metres or millimetres. */
+   pens: ISO 128's series of line weights, AS 1100.101's thin, medium and thick, or ASME Y14.2's
+   two. dimu: metric dimensions in metres or millimetres. */
 export const STANDARDS = {
   iso: { name: 'ISO', long: 'ISO 128, 129, 5457 and 7200', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'm',
     text: 'First angle, A sizes, filled arrows, figures along the dimension line, levels +12.500.' },
-  as: { name: 'AS 1100', long: 'AS 1100.101 and 1100.301 (Australia)', family: 'iso', proj: 'third', term: 'arrow', dimText: 'aligned', lvl: 'rl', zorder: 'iso', pens: 'iso', dimu: 'mm',
-    text: 'Third angle, A sizes, dimensions in millimetres, levels as RL 12.500.' },
+  as: { name: 'AS 1100', long: 'AS 1100.101 and 1100.301 (Australia)', family: 'iso', proj: 'third', term: 'arrow', dimText: 'aligned', lvl: 'rl', zorder: 'iso', pens: 'as', dimu: 'mm',
+    text: 'Third angle, A sizes, dimensions in millimetres, levels as RL 12.500, three line weights.' },
   bs: { name: 'BS 8888', long: 'BS 8888 (United Kingdom)', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'mm',
     text: 'ISO rules as the UK applies them: first angle, A sizes, dimensions in millimetres.' },
   asme: { name: 'ASME Y14', long: 'ASME Y14.1, Y14.2 and Y14.5 (United States)', family: 'ansi', proj: 'third', term: 'narrow', dimText: 'horiz', lvl: 'el', zorder: 'asme', pens: 'asme', dimu: 'mm',
@@ -60,7 +60,7 @@ export const CHOICES = {
   lvl: [['plus', '+12.500, FGL ±0.000'], ['rl', 'RL 12.500'], ['el', 'EL. 12.500']],
   proj: [['first', 'First angle'], ['third', 'Third angle']],
   zorder: [['iso', 'Letters down, numbers across (ISO 5457)'], ['asme', 'Numbered from the right, lettered from the bottom (ASME Y14.1)']],
-  pens: [['iso', 'ISO 128 series, 0.13 to 0.7 mm'], ['asme', 'Two weights, 0.3 and 0.6 mm (ASME Y14.2)']],
+  pens: [['iso', 'ISO 128 series, 0.13 to 0.7 mm'], ['as', 'Thin, medium and thick, 0.25, 0.35 and 0.5 mm (AS 1100.101)'], ['asme', 'Two weights, 0.3 and 0.6 mm (ASME Y14.2)']],
   case: [['upper', 'Capitals (ISO 3098, AS 1100)'], ['mixed', 'As written']],
   tsize: [[1, 'Standard, 2.5 mm notes on A1'], [1.2, 'Larger, 3 mm notes'], [1.4, 'One size up, 3.5 mm notes']],
   lw: [[0.7, 'Fine'], [1, 'Standard'], [1.4, 'Bold']],
@@ -235,8 +235,12 @@ export function dateText(iso, st) {
   if (f === 'mdy') return m[2] + '/' + m[3] + '/' + m[1];
   return +m[3] + ' ' + MONTHS[st && st.lang === 'id' ? 'id' : 'en'][+m[2] - 1] + ' ' + m[1];
 }
-/* The scales a sheet takes: ISO 5455's metric series, or the US engineer's (1" = 10', 20' ...)
-   and architect's (1/8" = 1'-0") scales as ratios. inside: a switchroom, drawn as buildings are. */
+/* The scales a sheet takes. Metric: ISO 5455's recommended scales (1:20, 1:50, 1:100, 1:200,
+   1:500, 1:1000, 1:2000, 1:5000) with 1:25, 1:250, 1:1250 and 1:2500 between them, the scales
+   ISO 5455 allows only "in exceptional cases" (here, a view that overfills the sheet at the
+   recommended scale above it, which would otherwise drop to the one below). Imperial: the US
+   engineer's (1" = 10', 20' ...) and architect's (1/8" = 1'-0") scales as ratios. inside: a
+   switchroom, drawn as buildings are. */
 export const SCALES_METRIC = [50, 100, 200, 250, 500, 1000, 1250, 2000, 2500, 5000];
 export const SCALES_IMPERIAL = [96, 120, 192, 240, 360, 480, 600, 720, 1200, 2400, 4800];
 export function scalesFor(st, inside = false) {
@@ -314,6 +318,10 @@ export function pen(w, st) {
   let v = +w;
   // (the key plan's hairlines and the sphere's marks are left at their own weight)
   if (st && st.pens === 'asme' && v >= 0.1 && v <= 0.7) v = v < 0.3 ? 0.3 : 0.6;
+  // AS 1100.101: no line under 0.18 mm, and "desirable to restrict line thickness to two on any one
+  // drawing", a medium line allowed in electrical drawings: thin, medium and thick (the frame's
+  // 0.7 mm is a format line, Table 2.6, and stays)
+  if (st && st.pens === 'as' && v >= 0.1 && v < 0.7) v = v < 0.3 ? 0.25 : v < 0.45 ? 0.35 : 0.5;
   if (st && st.lw !== 1) v *= st.lw;
   return Math.round(v * 1000) / 1000;
 }
