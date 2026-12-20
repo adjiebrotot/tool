@@ -36,6 +36,24 @@ each standard and language writes them, every template draws in every look with 
 every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text left in English is listed.
 `WORDS=1` runs the last part alone, in seconds.
 
+Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
+diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator
+steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings, and
+every template edited on the diagram (a line bay put in between its first bays, a transformer on its
+busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
+what was added placed, and the transformers no edit touched where they stood.
+
+Run `node substation-designer/_audit/handbuilt.mjs` (no browser, about four seconds) after the same
+changes, or a change to the palette, the bays' equipment (`builder/js/edit.js`) or the Quick
+Builder's sizing: every template is drawn again by hand from a blank site, one step at a time as a
+designer would take it (a part dropped from the diagram's Components, a wire from a free winding, a
+field in Properties, a delete), then laid out by Arrange. A step the tool offers no way to take is a
+GAP. The result must have the template's circuit (voltage levels, busbars and sections, bays in
+order, their equipment and what each connects to, the plant and its ratings), the layout figures and
+busbar spacing the Quick Builder gave the template, the site works the template has and no error
+finding. `--verbose` lists the steps that took a rename or a delete, and where equipment stands
+along a bay against the template; `HB_DUMP=<folder>` writes each design drawn by hand there.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 

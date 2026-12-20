@@ -164,13 +164,15 @@
   </div>
 
   <!-- Over the drawing, one bar a view: the Plan's, the section to draw and the 3D camera.
-       Each has the Rolling sphere switch, the one setting in all three. -->
+       Each has the Rolling sphere switch, the one setting in all three, and Arrange, which lays the
+       plan out from the single line diagram (and says when the diagram has changed since). -->
   <div class="sdb-viewbar sdb-card sdb-planbar" id="sdbPlanbar" hidden>
     <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
       <span>Rolling sphere</span>
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the plan"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
     <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
+    <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
   <div class="sdb-viewbar sdb-card" id="sdbViewbar" hidden>
     <label class="sdb-viewbar-label" for="sdbSection">Section</label>
@@ -180,6 +182,7 @@
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the section"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
     <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
+    <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
   <div class="sdb-viewbar sdb-card" id="sdbCambar" hidden>
     <span class="sdb-viewbar-label">Look</span>
@@ -201,6 +204,7 @@
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the 3D model"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
     <span class="sdb-rs-note" data-rs-note role="status" hidden></span>
+    <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
 
   <div class="warning sdb-alert" id="sdbAlert" role="alert"></div>
@@ -209,7 +213,7 @@
   <aside class="sdb-dock sdb-palette" id="sdbPalette" aria-label="Components">
     <div class="sdb-dock-head">
       <span class="sdb-grip" aria-hidden="true" title="Drag to move. Double-click to put it back on the side.">⠿</span>
-      <span class="sdb-dock-title">Components <span class="tip-icon" data-tip="Click a part to add it to the selected bay, or drag it onto the drawing. Roads and cable trenches are drawn: pick one, then click point to point on the plan.">?</span></span>
+      <span class="sdb-dock-title">Components <span class="tip-icon" data-tip="Click a part to add it to the selected bay, or drag it where it goes. On the single line diagram, drag from a bay&#39;s free end to wire it; on the plan, roads and trenches are drawn point to point.">?</span></span>
       <button type="button" class="btn-bare sdb-dock-fold" id="sdbPalToggle" aria-expanded="true" aria-controls="sdbPalBody" title="Fold the Components panel" aria-label="Fold the Components panel">▾</button>
     </div>
     <div class="sdb-dock-body" id="sdbPalBody">

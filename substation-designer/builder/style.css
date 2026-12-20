@@ -70,6 +70,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-three canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
 .sdb-canvas-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--muted); font-size: .9rem; pointer-events: none; }
 .sdb-canvas-msg > div { max-width: 440px; pointer-events: auto; }
+.is-part-drag .sdb-canvas-msg > div { pointer-events: none; opacity: .45; }
 
 /* ---- The drawing sheet on screen (js/sheet.js classes) ------------------------------------- */
 .sd-svg { font-family: ISOCPEUR, osifont, Arial, Helvetica, sans-serif; }
@@ -295,6 +296,21 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-rs-note { padding-right: 8px; font-size: .78rem; font-weight: 700; white-space: nowrap; color: var(--accent2); }
 .sdb-rs-note.is-bad { color: var(--negative-em); }
 .sdb-rs-note.is-none { color: var(--muted); font-weight: 600; }
+/* Arrange: the plan laid out from the single line diagram. Marked, with the views that are behind
+   it, while the diagram has changes the plan has not taken */
+.sdb-arr { display: inline-flex; align-items: center; gap: 8px; padding-left: 8px; border-left: 1px solid var(--border); white-space: nowrap; }
+.sdb-arrange { padding: 4px 12px; font-size: .8rem; border-radius: var(--radius-pill); }
+.sdb-arrange.is-due { background: var(--accent2); border-color: var(--accent2); color: var(--text-inv); }
+.sdb-arr-note { padding-right: 8px; font-size: .78rem; font-weight: 700; color: var(--accent2); }
+.sdb-arr-note[hidden] { display: none; }
+.sdb-views .seg-btn.is-due { position: relative; }
+.sdb-views .seg-btn.is-due::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
+/* Ports on the single line diagram: a bay's free end and a winding nothing feeds, where a wire starts */
+.sd-ports .sd-port { fill: var(--sd-paper); stroke: var(--sd-sel); stroke-width: 1.4px; vector-effect: non-scaling-stroke; cursor: crosshair; opacity: .55; }
+.sd-ports .sd-port:hover, .sdb-stage.is-dragging .sd-ports .sd-port { opacity: 1; }
+.sd-ports .sd-port:hover { fill: var(--sd-sel); }
+.sd-overlay .sd-wire { stroke: var(--sd-sel); stroke-width: 1.6px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; fill: none; }
+.sd-overlay .sd-wire.is-bad { stroke: var(--sdb-err); }
 /* (drawing a road or trench puts its own bar where the Plan's stands) */
 .sdb-app:has(.is-route) #sdbPlanbar { display: none; }
 

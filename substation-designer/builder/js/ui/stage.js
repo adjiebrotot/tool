@@ -11,6 +11,11 @@
    A component dragged from the Components panel drops into the bay under the pointer, an item
    where it falls, a whole bay at the column under the pointer.
 
+   The single line diagram is edited the way a diagramming tool is (sldedit.js): a part dropped on
+   it goes where it falls in the circuit, a bay dragged sideways or a symbol dragged along its bay
+   takes its new place in the order, and a drag from a port (the free end of a bay, or a winding
+   nothing feeds yet) draws a wire to what it connects to.
+
    Roads and cable trenches are drawn, not dropped (net.js): with the tool on, a click or a drag
    from point to point lays a piece, and the next starts where it ended until Esc, a right-click
    or a click on the same point. A point snaps to the end of another piece, then onto one's
@@ -84,6 +89,7 @@ export function createStage(app, host) {
     if (!rendering && drawnZoom !== cam.z) {
       if (app.sel) drawHandles();
       if (route) drawRoute();
+      drawPorts();
     }
     drawnZoom = cam.z;
   }
@@ -111,6 +117,7 @@ export function createStage(app, host) {
     if (reuse) {
       if (opts.fit) fit(true); else commitCam(true);
       mark();
+      drawPorts();
       if (route) drawRoute();
       return;
     }
@@ -140,6 +147,7 @@ export function createStage(app, host) {
     else { sheetKey = key; commitCam(true); }
     if (route && map.kind !== 'plan') stopRoute();
     mark();
+    drawPorts();
     if (route) drawRoute();
   }
   function owners(id) {
@@ -187,6 +195,12 @@ export function createStage(app, host) {
     const f = findAny(app.d, o);
     if (!f) return null;
     const kind = map.kind;
+    // On the single line diagram a bay moves along its busbars, a symbol along its bay: in the order
+    if (kind === 'sld') {
+      if (f.kind === 'bay' && !f.bay.inline) return { f, kind: 'sldbay', ids: [o, ...f.bay.eq.map(e => e.id)] };
+      if (f.kind === 'el' && !f.el.bus && !f.el.link) return { f, kind: 'sldel', ids: [o] };
+      return null;
+    }
     // A switchboard's panels stand in their line-up: a drag on any of it moves the whole board
     // (its place in the line-up is a panel's own property)
     const board = (f.kind === 'el' || f.kind === 'bay') && isIndoor(f.yard);
@@ -229,6 +243,12 @@ export function createStage(app, host) {
 
   // The model move a drag stands for, from the pointer's paper delta.
   function dragDelta(D, p0, p1) {
+    // (on the single line diagram a drag is a place in the order, not a distance)
+    if (D.kind === 'sldbay' || D.kind === 'sldel') {
+      const m = map.toModel(p1[0], p1[1]), bay = D.kind === 'sldbay';
+      const order = bay ? app.sldBayOrder(D.f.bay.id, m) : app.sldEqOrder(D.f.el.id, m);
+      return { order, px: bay ? p1[0] - p0[0] : 0, py: bay ? 0 : p1[1] - p0[1], label: order ? order.text : '' };
+    }
     const k = map.k, [mdx, mdy] = map.dModel(p1[0] - p0[0], p1[1] - p0[1]);
     if (D.kind === 'el') {
       let t = mdx * D.ax[0] + mdy * D.ax[1];
@@ -275,6 +295,8 @@ export function createStage(app, host) {
       });
     } else if (D.kind === 'gate') {
       app.moveGate(r.g);
+    } else if (D.kind === 'sldbay' || D.kind === 'sldel') {
+      if (r.order) app.reorder(r.order);
     } else if (D.kind === 'bay') {
       const { col, side } = r.spot;
       if (col !== D.f.bay.col || side !== D.f.bay.side) app.moveBay(D.f.bay.id, col, side);
@@ -331,6 +353,13 @@ export function createStage(app, host) {
       host.setPointerCapture(e.pointerId);
       return;
     }
+    const pt = e.button === 0 && map.kind === 'sld' && e.target.closest && e.target.closest('[data-port]');
+    if (pt) {
+      const [k, a, w] = pt.getAttribute('data-port').split(':');
+      gest = { kind: 'wire', from: k === 'end' ? { kind: 'end', bay: a } : { kind: 'term', item: a, w }, a: [+pt.getAttribute('cx'), +pt.getAttribute('cy')], sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const t = e.target.closest && e.target.closest('[data-o]');
     const o = t && e.button === 0 && !e.shiftKey ? t.getAttribute('data-o') : null;
     gest = { kind: 'press', o, sx: e.clientX, sy: e.clientY, p0: toPaper(e.clientX, e.clientY), cx: cam.cx, cy: cam.cy, moved: false, pan: !o || e.button === 1 };
@@ -351,6 +380,13 @@ export function createStage(app, host) {
       route.hover = routeHit(e);
       drawRoute();
       status();
+      return;
+    }
+    if (gest && gest.kind === 'wire') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      wireMove(gest, e);
       return;
     }
     if (gest && gest.kind === 'handle') {
@@ -464,6 +500,13 @@ export function createStage(app, host) {
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
+    if (G.kind === 'wire') {
+      ghost(''); light([]);
+      if (e.type === 'pointercancel') return;
+      if (!G.moved) app.select(G.from.kind === 'end' ? G.from.bay : G.from.item);
+      else app.connect(G.from, dropSpot(e.clientX, e.clientY));
+      return;
+    }
     if (G.kind === 'outline') {
       ghost('');
       if (e.type !== 'pointercancel' && G.moved && G.res && !G.res.bad) app.setOutline(G.which, G.res.pg);
@@ -845,6 +888,34 @@ export function createStage(app, host) {
     ghost(g);
   }
 
+  /* ---- Wires on the single line diagram ----
+     A port at the free end of each bay and at each winding nothing feeds yet. A drag from one draws
+     a wire to the pointer; what it would connect to lights up, the diagram as it would be is drawn
+     faintly, and a line by the pointer says what it makes (app.previewWire). Release connects. */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function drawPorts() {
+    if (!svg) return;
+    let g = svg.querySelector('.sd-ports');
+    const H = map && map.kind === 'sld' ? map.sld : null;
+    if (!H || (!H.ends.length && !H.terms.length)) { if (g) g.remove(); return; }
+    if (!g) { g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'sd-ports'); svg.insertBefore(g, svg.querySelector('.sd-overlay')); }
+    const r = ((COARSE ? 7 : 4.5) / cam.z).toFixed(3), out = [];
+    const port = (key, x, y, tip) => { const p = map.toPaper(x, y); out.push('<circle class="sd-port" data-port="' + esc(key) + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r + '"><title>' + tip + '</title></circle>'); };
+    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay to plant');
+    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar or the free end of a bay');
+    g.innerHTML = out.join('');
+  }
+  function wireMove(G, e) {
+    const at = dropSpot(e.clientX, e.clientY), r = app.previewWire(G.from, at), p = toPaper(e.clientX, e.clientY);
+    const ok = r.warn == null;
+    light(ok && r.target ? owners(r.target) : []);
+    let g = '<line class="sd-wire' + (r.warn ? ' is-bad' : '') + '" x1="' + G.a[0].toFixed(2) + '" y1="' + G.a[1].toFixed(2) + '" x2="' + p[0].toFixed(2) + '" y2="' + p[1].toFixed(2) + '"/>';
+    if (ok) g += ghostSvg(r.S, map, r.ids, [], r.d);
+    const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To a transformer, a reactor, a capacitor bank or an auxiliary transformer' : 'To a busbar or the free end of a bay');
+    if (msg) g += tipAt(e, msg).replace('class="sd-ghost-t"', 'class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '"');
+    ghost(g);
+  }
+
   /* ---- Drop from the Components panel ----
      While a part is dragged over the drawing, what it would make is drawn where it would land:
      the equipment in its bay at the place it takes (and what it pushes along, fainter), a bay at
@@ -899,9 +970,10 @@ export function createStage(app, host) {
     if (!dropRaf) dropRaf = requestAnimationFrame(showDrop);
   });
   host.addEventListener('dragleave', e => { if (!e.relatedTarget || !host.contains(e.relatedTarget)) endDrop(); });
-  window.addEventListener('dragend', endDrop);
+  const dragDone = () => { endDrop(); document.body.classList.remove('is-part-drag'); };
+  window.addEventListener('dragend', dragDone);
   host.addEventListener('drop', e => {
-    endDrop();
+    dragDone();
     if (!map) return;
     let part;
     try { part = JSON.parse(e.dataTransfer.getData(DT)); } catch (_) { return; }

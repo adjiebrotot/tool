@@ -1,7 +1,12 @@
 /* The Components panel: whole bays first (one click adds a bay with all its equipment), then
    the equipment and plant by group, one name per row. What a bay holds, and anything the name
    alone does not say, is its tooltip. Click adds to what is selected; drag drops it where it
-   falls on the drawing. Search narrows the list by name and by what a part is also called. */
+   falls on the drawing. Search narrows the list by name and by what a part is also called.
+
+   On the single line diagram the panel holds the electrical parts only, the way a diagram is
+   drawn: voltage levels and busbars, bays, switching devices, instrument transformers,
+   protection, circuit ends and the transformers and reactive plant. Roads, buildings, kiosks,
+   masts and the rest of the site belong to the plan, and come back with it. */
 
 import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
@@ -43,6 +48,62 @@ const DESC = {
   road: ['Drawn on the plan from point to point; corners bend and junctions open where it meets other roads.', 'road access'],
 };
 
+// On the single line diagram: what the tooltip says, and where a drop goes
+const SLD_DESC = {
+  yard: ['A new voltage level with its main busbar, below the lowest one drawn. Its voltage and scheme are in Properties.', 'switchyard voltage level outdoor'],
+  board: ['Metal-clad or gas-insulated switchgear of a medium voltage, a panel for each bay.', 'switchboard switchgear indoor panel MV medium'],
+  bus: ['Drop it on a voltage level: a second busbar beside its first.', 'busbar main reserve transfer'],
+  tx: ['Drop it on the end of a bay to connect it, on a busbar to give it a bay of its own, or anywhere to place it unconnected. Drag from its free winding to the busbar it feeds.', 'transformer power'],
+  reactor: ['Drop it on the end of a bay, on a busbar, or anywhere to place it unconnected.', 'reactor shunt'],
+  capbank: ['Drop it on the end of a bay, on a busbar, or anywhere to place it unconnected.', 'capacitor shunt'],
+  aux: ['Station service supply. Drop it on the end of a bay, on a busbar, or anywhere.', 'auxiliary station service'],
+  ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing neutral'],
+  gantry: ['Where an overhead line leaves the bay. Drop it on the bay.', 'portal line entry overhead'],
+  cse: ['Where a cable leaves the bay. Drop it on the bay.', 'cable termination pothead'],
+  cb: ['Drop it on a bay, where it goes in the circuit. A bay takes the breaker type its switchyard uses.', 'breaker CB circuit'],
+  'bay:coupler': ['A breaker between two busbars, with a disconnector to each. Dropped on a single busbar it is a bus section.', 'bus tie coupler transfer'],
+  'bay:section': ['A breaker in line with a single busbar, a disconnector each side. Drop it between two bays: the busbar is cut there into two sections.', 'bus section sectionaliser sectionalizer tie'],
+  'bay:vt': ['A switchboard panel with a voltage transformer on its busbar section, to measure the busbar voltage.', 'busbar VT voltage transformer metering panel'],
+};
+const SLD_GROUPS = [
+  { id: 'levels', name: 'Voltage levels', cat: 'bus' },
+  { id: 'bays', name: 'Whole bays', cat: 'bays' },
+  { id: 'switch', name: 'Switching devices', cat: 'switch' },
+  { id: 'instr', name: 'Instrument transformers', cat: 'instr' },
+  { id: 'protect', name: 'Protection and carrier', cat: 'protect' },
+  { id: 'line', name: 'Circuit ends', cat: 'line' },
+  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx' },
+];
+const SLD_PARTS = {
+  switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch']],
+  instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
+  protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
+  line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
+  tx: [['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['ner', 'Neutral earthing resistor']],
+};
+// The single line diagram's list: electrical parts only
+export function sldEntries() {
+  const out = [
+    { key: 'yard', part: { kind: 'yard' }, name: 'Voltage level', group: 'levels' },
+    { key: 'board', part: { kind: 'board' }, name: 'Indoor switchboard', group: 'levels' },
+    { key: 'bus', part: { kind: 'bus' }, name: 'Busbar', group: 'levels' },
+  ];
+  for (const k of Object.keys(BAY_KINDS)) {
+    if (k === 'spare') continue;
+    out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
+  }
+  // (a bus section and a switchboard's busbar VT panel, which the plan's list makes in Properties)
+  out.push({ key: 'bay:section', part: { kind: 'bay', type: 'coupler', section: true }, name: 'Bus section', group: 'bays' });
+  out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
+  out.push({ key: 'bay:spare', part: { kind: 'bay', type: 'spare' }, name: BAY_KINDS.spare.name, group: 'bays' });
+  for (const g of Object.keys(SLD_PARTS)) for (const [t, name] of SLD_PARTS[g]) if (DEFS[t]) {
+    const part = { kind: DEFS[t].kind === 'bay' ? 'eq' : 'item', type: t };
+    if (t === 'cb') part.brk = true;
+    out.push({ key: t, part, name, group: g });
+  }
+  return out;
+}
+
 export function entries() {
   const out = [];
   for (const k of Object.keys(BAY_KINDS)) out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
@@ -57,12 +118,13 @@ export function entries() {
 
 // What the drag card says about where a part can go
 const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column' };
+const SLD_WHERE = { 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
    can go. It sits right of and below the pointer, so the drop point and the preview drawn there
    stay in sight. The browser takes a picture of it as the drag starts. */
 let card = null;
-function dragCard(e, g) {
+function dragCard(e, g, sld) {
   if (!card) {
     card = document.createElement('div');
     card.className = 'sdb-drag-img';
@@ -73,24 +135,31 @@ function dragCard(e, g) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.part.kind] || '');
   return card;
 }
 
 export function createPalette(app, list, search) {
-  const all = entries();
-  const open = new Set(GROUPS.map(g => g.id));
+  const cad = entries(), sldList = sldEntries();
+  const open = new Set(GROUPS.map(g => g.id).concat(SLD_GROUPS.map(g => g.id)));
+  // The list follows the view: the single line diagram's electrical parts, or every part
+  let sld = false, drawn = null;
+  const descOf = k => (sld && SLD_DESC[k]) || DESC[k] || [];
   function render() {
+    sld = app.view === 'sld';
+    const all = sld ? sldList : cad, groups = sld ? SLD_GROUPS : GROUPS;
     const q = (search.value || '').trim().toLowerCase();
     list.innerHTML = '';
+    list.dataset.mode = sld ? 'sld' : 'cad';
+    drawn = sld;
     let shown = 0;
-    for (const g of GROUPS) {
-      const items = all.filter(e => e.group === g.id && (!q || (e.name + ' ' + (DESC[e.key] || []).join(' ')).toLowerCase().includes(q)));
+    for (const g of groups) {
+      const items = all.filter(e => e.group === g.id && (!q || (e.name + ' ' + descOf(e.key).join(' ')).toLowerCase().includes(q)));
       if (!items.length) continue;
       shown += items.length;
       const cat = document.createElement('div');
       cat.className = 'sdb-cat';
-      cat.style.setProperty('--cat', catOf(g.id));
+      cat.style.setProperty('--cat', catOf(g.cat || g.id));
       const isOpen = q || open.has(g.id);
       const head = document.createElement('button');
       head.type = 'button'; head.className = 'sdb-cat-head'; head.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -115,7 +184,7 @@ export function createPalette(app, list, search) {
     b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-title"></span>';
     b.querySelector('.sdb-pal-title').textContent = DEFS[e.key]?.route ? 'Draw ' + e.name.toLowerCase() : e.name;
     const where = e.part.kind === 'eq' ? fitsWhere(e.key) : null;
-    const tip = [(DESC[e.key] || [''])[0], where ? 'Goes in ' + where + '.' : ''].filter(Boolean).join(' ');
+    const tip = [descOf(e.key)[0] || '', where ? 'Goes in ' + where + '.' : ''].filter(Boolean).join(' ');
     if (tip) { b.dataset.tip = tip; b.setAttribute('aria-label', e.name + '. ' + tip); }
     b.addEventListener('click', () => app.addPart(e.part));
     b.addEventListener('dragstart', ev => {
@@ -124,14 +193,18 @@ export function createPalette(app, list, search) {
       ev.dataTransfer.effectAllowed = 'copy';
       dragging.part = e.part;
       b.classList.add('is-dragged');
+      // (the empty sheet's words let a drop on them through to the drawing)
+      document.body.classList.add('is-part-drag');
       // A drag sends no mouseout, so the row's tooltip is put away here
       b.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null }));
-      try { ev.dataTransfer.setDragImage(dragCard(e, e.group), 2, 2); } catch (_) { /* the browser's own picture of the row */ }
+      const g = (sld ? SLD_GROUPS : GROUPS).find(v => v.id === e.group);
+      try { ev.dataTransfer.setDragImage(dragCard(e, g ? g.cat || g.id : e.group, sld), 2, 2); } catch (_) { /* the browser's own picture of the row */ }
     });
-    b.addEventListener('dragend', () => { dragging.part = null; b.classList.remove('is-dragged'); });
+    b.addEventListener('dragend', () => { dragging.part = null; b.classList.remove('is-dragged'); document.body.classList.remove('is-part-drag'); });
     return b;
   }
   search.addEventListener('input', render);
   render();
-  return { render };
+  // (drawn again only when the view's list is not the one on show)
+  return { render, sync: () => { if (drawn !== (app.view === 'sld')) render(); } };
 }
