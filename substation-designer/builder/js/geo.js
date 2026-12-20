@@ -203,7 +203,7 @@ export function place(prims, o, yaw, owner, layer) {
   const out = [];
   for (const q of prims) {
     const n = Object.assign({}, q);
-    if (q.mv) n.mv = Object.assign({}, q.mv, q.mv.p ? { p: P(q.mv.p) } : {}, q.mv.a ? { a: A(q.mv.a) } : {}, q.mv.ax ? { ax: q.mv.ax.map(A) } : {});
+    if (q.mv) n.mv = mapMv(q.mv, P, A);
     if (q.c) n.c = P(q.c);
     if (q.p && q.k !== 'lat') n.p = P(q.p);
     if (q.a) n.a = A(q.a);
@@ -277,15 +277,52 @@ export function latMembers(q) {
 /* ---- A switch's moving parts --------------------------------------------------------------
    A prim that moves when its switch operates carries mv: how it goes from the closed pose
    (f = 0) to the open one (f = 1), and at, the pose it was built in. Either a turn about the
-   axis a through p by ang radians (a blade on its column or hinge), or a pantograph joint
-   translating along the horizontal and vertical axes of the linkage. movePrim(q, mv, from, to) gives
-   the prim moved from pose from to pose to; the 3D view eases between them to animate the
-   switch, and the parts build their open pose from the closed one with it. */
+   axis a through p by ang radians (a blade on its column or hinge), a chain of such turns
+   (seq, below), or a pantograph joint translating along the horizontal and vertical axes of
+   the linkage. movePrim(q, mv, from, to) gives the prim moved from pose from to pose to; the
+   3D view eases between them to animate the switch, and the parts build their open pose from
+   the closed one with it.
+
+   seq is a linkage: steps, outermost first, each a turn { p, a, ang } (or a shift { d }) that
+   runs over its own part of the stroke, t0 to t1 (default 0 to 1). A part on a link carries
+   the turns of every joint between it and the ground, so a pantograph's upper arm turns about
+   its knee while the knee turns about the base, and a contact jaw can open before the arms
+   move. Every point is given in the closed pose. */
+const stepAt = (st, f) => {
+  const t0 = st.t0 || 0, t1 = st.t1 == null ? 1 : st.t1;
+  return Math.min(1, Math.max(0, (f - t0) / (t1 - t0)));
+};
+function turn(p, a, th) {
+  const k = norm(a), co = Math.cos(th), si = Math.sin(th);
+  return v => { const w = sub(v, p), kv = dot(k, w), kx = cross(k, w); return add(p, [0, 1, 2].map(i => w[i] * co + kx[i] * si + k[i] * kv * (1 - co))); };
+}
+function seqAt(steps, f, inverse) {
+  const fs = steps.map(st => {
+    const u = stepAt(st, f) * (inverse ? -1 : 1);
+    return st.d ? (v => add(v, st.d.map(x => x * u))) : turn(st.p, st.a, st.ang * u);
+  });
+  if (inverse) return v => fs.reduce((w, g) => g(w), v);           // undo the outermost first
+  return v => fs.reduceRight((w, g) => g(w), v);                     // the innermost joint first
+}
+// The same motion seen in another frame (a placed part, a shifted bay): P maps points, A directions.
+export function mapMv(mv, P, A) {
+  const n = Object.assign({}, mv);
+  if (mv.p) n.p = P(mv.p);
+  if (mv.a) n.a = A(mv.a);
+  if (mv.ax) n.ax = mv.ax.map(A);
+  if (mv.steps) n.steps = mv.steps.map(st => Object.assign({}, st, st.p ? { p: P(st.p) } : {}, st.a ? { a: A(st.a) } : {}, st.d ? { d: A(st.d) } : {}));
+  return n;
+}
 export function movePrim(q, mv, from, to) {
   const n = Object.assign({}, q);
   if (from === to) return n;
   let F, D;
-  if (mv.k === 'rot') {
+  if (mv.k === 'seq') {
+    const back = seqAt(mv.steps, from, true), fwd = seqAt(mv.steps, to, false);
+    F = v => fwd(back(v));
+    if (q.k === 'box') for (const st of mv.steps) if (st.a && Math.abs(norm(st.a)[2]) > 0.999)
+      n.yaw = (n.yaw || 0) + (stepAt(st, to) - stepAt(st, from)) * st.ang * Math.sign(st.a[2]);
+  } else if (mv.k === 'rot') {
     const th = (to - from) * mv.ang, k = norm(mv.a), co = Math.cos(th), si = Math.sin(th);
     D = v => { const kv = dot(k, v), kx = cross(k, v); return [0, 1, 2].map(i => v[i] * co + kx[i] * si + k[i] * kv * (1 - co)); };
     F = v => add(mv.p, D(sub(v, mv.p)));

@@ -54,6 +54,14 @@ busbar spacing the Quick Builder gave the template, the site works the template 
 finding. `--verbose` lists the steps that took a rename or a delete, and where equipment stands
 along a bay against the template; `HB_DUMP=<folder>` writes each design drawn by hand there.
 
+Run `node substation-designer/_audit/mechanisms.mjs` (no browser, about two minutes) after changing a
+switch's parts (`builder/js/parts/disconnector*.js`, `earthing-switch.js`) or how moving parts move
+(`movePrim` in `builder/js/geo.js`): every disconnector type and the earthing switch, at every voltage
+class, is posed at 21 points from closed to open, and no moving part may pass more than 3 mm into
+another part, fixed or moving another way. Integral earthing blades swing through their own stroke
+with the main blades open. A pin or bearing through a part carries `pin` and is a joint, not a clash.
+`--kv 132,400` and `--only cb,pg` narrow it; `--verbose` names the parts that meet.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 

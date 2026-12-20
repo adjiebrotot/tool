@@ -29,7 +29,7 @@ import { DEFS, resolveParams, stateTag } from './library.js';
 import { analyse } from './net.js';
 import { figs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
-import { Geo, place, xf, span, hang, roundedRun, downleadPath } from './geo.js';
+import { Geo, place, xf, span, hang, roundedRun, downleadPath, mapMv } from './geo.js';
 import { portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
 import { cvtDims } from './parts/instr.js';
 import { onPhase } from './parts/line.js';
@@ -911,7 +911,7 @@ function shiftX(p, dx) {
   if (p.p) p.p = s(p.p);
   if (p.q) p.q = s(p.q);
   if (p.pts) p.pts = p.pts.map(s);
-  if (p.mv && p.mv.p) p.mv = Object.assign({}, p.mv, { p: s(p.mv.p) });
+  if (p.mv) p.mv = mapMv(p.mv, s, v => v);
 }
 
 function nearestOnBusLocal(bus, k, W, inv, exit, entry) {

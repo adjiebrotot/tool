@@ -81,16 +81,29 @@ console.log('Winding envelope, cooling fans and moving hardware passed.');
 // Every link keeps its length throughout the stroke in either direction,
 // including on a rotated yard with unequal phase landing heights.
 const link = { dx: [-3, 0, 3], zs: [8.5, 8.3, 8.4], z: 8.3 };
+const xz = p => [p[0], p[2]];
 for (const state of ['closed', 'open']) {
   const pg = make('ds', { variant: 'pg', state }, classOf(132), link);
   pg.term.forEach((t, k) => near(t.a[2], link.zs[k]));
+  pg.live.forEach(l => near(l.contactGap, 0));
   const arms = place(pg.prims, [3, 5, 2], 0.7).filter(q => q.mv && q.pts);
-  assert.equal(arms.length, 12);
+  assert.equal(arms.length, 42);                     // per pole: 4 lower arm tubes, 2 upper, 8 in the jaws
   for (const q of arms) for (const f of [0, 0.25, 0.5, 0.75, 1]) {
     const a = movePrim(q, q.mv, q.mv.at, f);
-    for (const i of [0, 1]) near(distance(a.pts[i], a.pts[i + 1]), distance(q.pts[i], q.pts[i + 1]));
+    for (let i = 0; i + 1 < q.pts.length; i++) near(distance(a.pts[i], a.pts[i + 1]), distance(q.pts[i], q.pts[i + 1]));
     const b = movePrim(a, q.mv, f, q.mv.at);
     b.pts.forEach((p, i) => near(distance(p, q.pts[i]), 0));
+  }
+  // The linkage stays closed: each upper arm starts at a lower arm's knee, and ends at the
+  // head's pin, whose two pins stay level (the head rises and falls without tipping)
+  for (const f of [0, 0.3, 0.6, 1]) {
+    const posed = pg.prims.filter(q => q.mv && q.mv.k === 'seq').map(q => movePrim(q, q.mv, q.mv.at, f));
+    const lower = posed.filter(q => q.k === 'tube' && q.mv.steps.length === 1), upper = posed.filter(q => q.k === 'tube' && q.mv.steps.length === 2);
+    assert.equal(upper.length, 6);
+    for (const u of upper) {
+      assert.ok(lower.some(l => distance(xz(l.pts[1]), xz(u.pts[0])) < 1e-9 && Math.abs(l.pts[1][1] - u.pts[0][1]) < 0.2), 'knee ' + f);
+      assert.ok(upper.some(v => v !== u && Math.abs(v.pts[1][1] - u.pts[1][1]) < 1e-9 && Math.abs(v.pts[1][2] - u.pts[1][2]) < 1e-9 && Math.abs(Math.abs(v.pts[1][0] - u.pts[1][0]) - 0.2) < 1e-9), 'head ' + f);
+    }
   }
 }
 for (const variant of ['cb', 'db', 'vb', 'pg']) {
