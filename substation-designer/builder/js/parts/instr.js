@@ -125,21 +125,6 @@ export function topRing(g, y, z, c, R) {
   stays(g, 0, y, z + 0.06, z, R);
   g.ring(0, y, z, R, 0.04);
 }
-// Primary terminal: a stem and a flat four-hole pad each side of the head, P1 and P2
-export function p12(g, y, zm, Rh) {
-  g.cylAx([-(Rh + 0.14), y, zm], [Rh + 0.14, y, zm], 0.05, 'alu');
-  for (const s of [-1, 1]) {
-    g.cylAx([s * Rh, y, zm], [s * (Rh + 0.12), y, zm], 0.07, 'alu');
-    tpad(g, s * (Rh + 0.2), y, zm);
-    // Compression barrel bridges the palm to the P1/P2 connection point.
-    g.cylAx([s * (Rh + 0.24), y, zm], [s * (Rh + 0.33), y, zm], 0.04, 'alu', 0.03);
-    const d = new Detail(g);
-    d.cylAx([s * (Rh + 0.04), y, zm], [s * (Rh + 0.07), y, zm], 0.084, 'steel');
-    for (const v of [-0.037, 0.037]) d.cyl(s * (Rh + 0.2), y + v, zm - 0.058, 0.012, 0.045, 'steel');
-    g.box(s * (Rh + 0.2), y, zm - 0.07, 0.16, 0.12, 0.012, 'steel');
-  }
-}
-
 /* Top-core CT: P1/P2 centre above the base plate by Um (GE OSKF dimension B, Pfiffner JOF),
    and the base and head sizes; the insulator takes what is left. Hairpin CT: the overall height
    (Pfiffner JOF-T 1386 mm to 36 kV and 1580 mm at 72.5 kV, then about a top-core CT's) with a
