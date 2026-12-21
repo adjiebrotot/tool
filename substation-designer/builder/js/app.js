@@ -53,7 +53,7 @@ app.setSnap = function (o) {
   Object.assign(app.snap, o);
   try { localStorage.setItem(SNAP_KEY, JSON.stringify(app.snap)); } catch (e) { /* private mode */ }
   for (const s of document.querySelectorAll('[data-snap]')) s.value = String(app.snap.step);
-  for (const b of document.querySelectorAll('[data-ortho]')) b.setAttribute('aria-pressed', app.snap.ortho ? 'true' : 'false');
+  for (const b of document.querySelectorAll('[data-ortho]')) b.checked = !!app.snap.ortho;
 };
 window.SDB = app;
 
@@ -878,7 +878,7 @@ app.palette = palette;
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
 // Snap and Ortho over the plan
 for (const sel of document.querySelectorAll('[data-snap]')) sel.addEventListener('change', () => app.setSnap({ step: sel.value === 'auto' ? 'auto' : +sel.value }));
-for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('click', () => app.setSnap({ ortho: !app.snap.ortho }));
+for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('change', () => app.setSnap({ ortho: b.checked }));
 app.setSnap({});
 
 // Tabs
