@@ -121,7 +121,25 @@ def({
       }
       detail.box(x, -W / 2 - 0.07, o.head + 0.045, 0.34, 0.14, 0.09, 'sign');
     }
-    for (const o of front) g.box((o.a + o.b) / 2, -W / 2 - 0.5, 0.1, o.b - o.a + 0.4, 1.0, 0.1, 'conc');
+    // Outside each door a landing at floor level (+0.30), so a door that swings out never opens over
+    // a step, then one 100 mm step down to the apron. The equipment double door gets a ramp in its
+    // place instead, the way panels come in on a pallet jack (PJM relay building guide; Western Power
+    // asks for an equipment landing a board can be delivered over).
+    for (const o of front) {
+      const x = (o.a + o.b) / 2, wd = o.b - o.a + 0.6;
+      if (o.leaves === 2) {
+        g.box(x, -W / 2 - 0.125, 0.1, wd, 0.25, F - 0.1, 'conc');
+        // The ramp from the landing down to the apron, poured on a fall: drawn as thin lifts
+        for (let i = 0, n = 10; i < n; i++) {
+          const dy = 0.75 * (n - i) / n;
+          const q = g.box(x, -W / 2 - 0.25 - dy / 2, 0.1, wd, dy, (F - 0.1) * (i + 0.5) / n, 'conc');
+          if (i) q.noPlan = 1;
+        }
+      } else {
+        g.box(x, -W / 2 - 0.3, 0.1, wd, 0.6, F - 0.1, 'conc');
+        g.box(x, -W / 2 - 0.775, 0.1, wd, 0.35, (F - 0.1) / 2, 'conc');
+      }
+    }
 
     // Fit-out
     for (const k of cols) {
@@ -130,17 +148,34 @@ def({
         // Two battery stands (duplicate 110 V DC banks) with an aisle between
         const sl = clamp(Wi - 2.6, 1.5, 6), yc = yi1 - 0.3 - sl / 2;
         // Each stand: a steel rack of two tiers of cells (0.4 m and 0.9 m up) on an acid-proof bund kerb
+        // Each tier is a row of 2 V vented or valve regulated cells, 200 mm apart (55 cells make
+        // 110 V: about 28 a tier), joined by bolted intercell links, with the bank's fused isolator
+        // at the end of the stand nearest the door.
         const stand = u => {
           g.box(u, yc, F, 1.0, sl + 0.1, 0.05, 'kerb');
           g.box(u, yc, F + 0.05, 0.7, sl, 0.1, 'steelw');
-          for (const z of [0.15, 0.65]) g.box(u, yc, F + z, 0.62, sl - 0.1, 0.4, 'batt');
-          g.box(u, yc, F + 1.1, 0.7, sl, 0.05, 'steelw');
+          g.box(u, yc, F + 0.15, 0.62, sl - 0.1, 0.9, 'batt').planOnly = 1;
+          const n = Math.max(1, Math.floor((sl - 0.1) / 0.2)), y0 = yc - (n - 1) * 0.1;
+          for (const z of [0.15, 0.65]) {
+            if (z > 0.2) g.box(u, yc, F + z - 0.04, 0.7, sl, 0.04, 'steelw').noPlan = 1;
+            for (let i = 0; i < n; i++) { detail.box(u, y0 + i * 0.2, F + z, 0.5, 0.18, 0.33, 'batt'); detail.box(u, y0 + i * 0.2, F + z + 0.33, 0.48, 0.17, 0.03, 'paint'); }
+            for (const s of [-1, 1]) detail.box(u + s * 0.14, yc, F + z + 0.36, 0.035, (n - 1) * 0.2 + 0.06, 0.012, 'cu');
+          }
+          for (let y = yc - sl / 2 + 0.02; y <= yc + sl / 2 - 0.01; y += Math.max(0.6, (sl - 0.04) / Math.max(1, Math.round((sl - 0.04) / 1.2)))) {
+            for (const s of [-1, 1]) detail.box(u + s * 0.33, y, F + 0.15, 0.04, 0.04, 1.0, 'steelw');
+          }
+          // open at the top, so the cells can be read and topped up from the aisle
+          for (const s of [-1, 1]) g.box(u + s * 0.33, yc, F + 1.1, 0.05, sl, 0.05, 'steelw');
+          detail.box(u, yc - sl / 2 - 0.1, F + 0.6, 0.34, 0.2, 0.42, 'cab');
         };
         if (w >= 2.8) { stand(k.x0 + 0.65); stand(k.x1 - 0.65); } else stand(k.xc);
         // Eyewash station by the door and a floor sump, as IEC 62485-2 asks for a vented lead-acid room
         g.box(k.x1 - 0.3, yi0 + 0.3, F, 0.3, 0.25, 1.1, 'door');
         g.box(k.x0 + 0.4, yi0 + 0.4, F - 0.02, 0.4, 0.4, 0.04, 'trench');
         g.box(-L / 2 + t / 2, yi1 - 0.8, H - 1.0, t + 0.12, 0.5, 0.5, 'door').noPlan = 1;
+        // Hydrogen rises: a detector on the ceiling over the cells, and a spill kit by the eyewash
+        if (H - slab - F > 2.2) detail.cyl(k.xc, yc, H - slab - 0.06, 0.06, 0.06, 'sign');
+        detail.box(k.x1 - 0.75, yi0 + 0.25, F, 0.45, 0.3, 0.55, 'warn');
         labels.push({ text: 'Battery', at: [k.xc, (yi0 + yc - sl / 2) / 2, F] });
       }
       if (k.id === 'lv') {
@@ -161,6 +196,7 @@ def({
         if (np >= 1 && nr >= 1) {
           for (let r = 0; r < nr; r++) {
             const yb = yi1 - 0.9 - r * RP - 0.3;
+            (k.rows = k.rows || []).push({ y: yb, len: np * 0.8 });
             g.box(k.xc, yb, F - 0.02, np * 0.8 + 0.2, 0.7, 0.04, 'trench');
             for (let i = 0; i < np; i++) panel(g, 'x', k.xc + (i - (np - 1) / 2) * 0.8, yb, 0.8, 0.6, 2.2, F);
           }
@@ -172,10 +208,18 @@ def({
         }
         // Fire indication panel by the equipment door, wall mounted
         g.box(k.x0 + 0.4, yi0 + 0.1, F + 1.3, 0.4, 0.12, 0.5, 'cab');
-        // Wall-mounted split air conditioner over the front panel row, on the back wall
-        if (w >= 6) for (const u of [k.x0 + w * 0.3, k.x0 + w * 0.7]) g.box(u, yi1 - 0.12, F + 2.3, 1.0, 0.22, 0.3, 'paint').noPlan = 1;
         // Operator's desk by the front wall, clear of the double door
-        if (w >= 7) g.box(k.x1 - 3.2, yi0 + 1.0, F, 2.4, 0.8, 0.75, 'cab');
+        if (w >= 7) {
+          g.box(k.x1 - 3.2, yi0 + 1.0, F, 2.4, 0.8, 0.75, 'cab');
+          // The station HMI: two screens and a keyboard on the desk, the operator facing the front wall
+          for (const s of [-1, 1]) {
+            detail.box(k.x1 - 3.2 + s * 0.33, yi0 + 0.78, F + 0.75, 0.2, 0.16, 0.02, 'steelw');
+            detail.box(k.x1 - 3.2 + s * 0.33, yi0 + 0.78, F + 0.77, 0.05, 0.04, 0.2, 'steelw');
+            detail.box(k.x1 - 3.2 + s * 0.33, yi0 + 0.74, F + 0.9, 0.6, 0.04, 0.36, 'steelw');
+            detail.box(k.x1 - 3.2 + s * 0.33, yi0 + 0.765, F + 0.92, 0.56, 0.01, 0.32, 'glass');
+          }
+          detail.box(k.x1 - 3.2, yi0 + 1.1, F + 0.75, 0.45, 0.15, 0.02, 'steelw');
+        }
         labels.push({ text: 'Relay and control', at: [k.xc, nr >= 1 ? yi1 - 0.9 - (nr - 1) * RP - 1.6 : 0, F] });
       }
       if (k.id === 'swgr') {
@@ -220,12 +264,156 @@ def({
       g.box(ce.cableX, sy * (W / 2 - t / 2), F - 0.25, 0.6, t + 0.02, 0.2, 'trench');
       labels.push({ text: 'Cable entry', at: [ce.cableX + 1.4, sy * (W / 2 + 0.9), 0] });
     }
-    // Air conditioning condensers on the ground behind the main room
-    const ac = col('relay') || col('swgr') || cols[0];
+    // Air conditioning: two split systems (duty and standby, each sized for the whole room), the
+    // condensers on the ground behind the main room, each with its isolator on the wall and its
+    // refrigerant pipes in a covered duct up the wall to the head unit inside over the back row.
+    const ac = col('relay') || col('swgr') || cols[0], zc = H - slab, zU = Math.min(F + 2.3, zc - 0.35);
+    const clearOf = (list, u, pad) => list.every(o => u < o.a - pad || u > o.b + pad);
     if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab'); circle(g, u, W / 2 + 0.55, 0.92, 0.18);
       detail.cyl(u, W / 2 + 0.55, 0.9, 0.19, 0.01, 'steelw');
       for (const r of [0.065, 0.12, 0.18]) detail.ring(u, W / 2 + 0.55, 0.916, r, 0.006, 'galv');
-      for (let i = 0; i < 4; i++) detail.box(u, W / 2 + 0.55, 0.918, 0.37, 0.009, 0.01, 'steel', i * Math.PI / 4); }
+      for (let i = 0; i < 4; i++) detail.box(u, W / 2 + 0.55, 0.918, 0.37, 0.009, 0.01, 'steel', i * Math.PI / 4);
+      // the finned coil on the condenser's back face, and its isolator on the wall beside it
+      detail.box(u, W / 2 + 0.55 - 0.23, 0.18, 0.92, 0.012, 0.64, 'galv');
+      if (clearOf(back, u - 0.7, 0.1)) detail.box(u - 0.7, W / 2 + 0.04, 1.0, 0.12, 0.08, 0.18, 'cab');
+      if (zU < F + 1.6) continue;
+      g.box(u, yi1 - 0.12, zU, 1.0, 0.22, 0.3, 'paint').noPlan = 1;
+      const ud = [u, u + 0.6, u - 0.6].find(v => clearOf(back, v, 0.08));
+      if (ud == null) continue;
+      detail.box(ud, W / 2 + 0.06, 0.45, 0.1, 0.12, zU + 0.15 - 0.45, 'paint');
+      if (Math.abs(ud - u) > 0.01) detail.box((u + ud) / 2, W / 2 + 0.06, zU + 0.1, Math.abs(ud - u) + 0.1, 0.12, 0.1, 'paint');
+      detail.box(u, W / 2 - t / 2, zU + 0.1, 0.12, t + 0.14, 0.1, 'paint');
+      detail.cylAx([ud, W / 2 + 0.08, 0.45], [ud, W / 2 + 0.33, 0.45], 0.012, 'cu');
+    }
+
+    // ---- Building services, fixings and the roof ----------------------------------------------
+    const zt = F + Math.min(2.55, zc - F - 0.35);   // overhead cable ladder, clear over the 2.2 m panels
+    const xy = (ax, u, v) => ax === 'x' ? [u, v] : [v, u];
+    // A galvanised cable ladder along x or y on trapeze hangers from the slab, its rungs 300 mm apart
+    // and a bare copper earth wire run along one rail (PJM: a continuous earth on every tray)
+    const ladder = (ax, a, b, v, z, wd) => {
+      const ln = Math.abs(b - a), m = (a + b) / 2;
+      if (ln < 0.3) return;
+      for (const s of [-1, 1]) detail.box(...xy(ax, m, v + s * wd / 2), z, ...xy(ax, ln, 0.012), 0.08, 'galv');
+      const nR = Math.min(300, Math.floor(ln / 0.3));
+      for (let i = 0; i <= nR; i++) detail.box(...xy(ax, Math.min(a, b) + ln * i / nR, v), z + 0.005, ...xy(ax, 0.025, wd), 0.012, 'galv');
+      detail.box(...xy(ax, m, v + wd / 2 - 0.02), z + 0.02, ...xy(ax, ln, 0.008), 0.008, 'cu');
+      const nH = Math.max(1, Math.round(ln / 1.8));
+      for (let i = 0; i <= nH; i++) {
+        const u = Math.min(a, b) + 0.1 + (ln - 0.2) * i / nH;
+        detail.box(...xy(ax, u, v), z - 0.04, ...xy(ax, 0.04, wd + 0.12), 0.04, 'galv');
+        for (const s of [-1, 1]) detail.cyl(...xy(ax, u, v + s * (wd / 2 + 0.04)), z - 0.04, 0.006, zc - z + 0.04, 'steel');
+      }
+    };
+    const inRoom = u => cols.find(k => u > k.x0 + 0.15 && u < k.x1 - 0.15);
+    if (zt >= F + 2.3 && P.rooms !== 'off') {
+      // Over each panel row a ladder the panel wiring drops into; a cross ladder over the cable
+      // trench; and a spine near the front wall through every room the DC and telecom cables reach,
+      // with a fire-stop pillow box where it goes through each partition.
+      const rl = col('relay'), ys = yi0 + 0.45;
+      if (rl && rl.rows) {
+        for (const r of rl.rows) ladder('x', rl.xc - r.len / 2, rl.xc + r.len / 2, r.y, zt, 0.45);
+        const xr = rl.cableX != null ? rl.cableX : rl.xc;
+        ladder('y', ys + 0.25, Math.max(...rl.rows.map(r => r.y)) - 0.25, xr, zt, 0.3);
+      }
+      const sp = cols.filter(k => k.id !== 'swgr');
+      if (sp.length) {
+        const xa = sp.length > 1 ? sp[0].xc : sp[0].x0 + 0.4, xb = sp.length > 1 ? sp[sp.length - 1].xc : sp[0].x1 - 0.4;
+        ladder('x', xa, xb, ys, zt, 0.3);
+        cols.forEach((k, i) => { const x = k.x1 + ti / 2; if (i < cols.length - 1 && x > xa && x < xb) detail.box(x, ys, zt - 0.02, ti + 0.1, 0.42, 0.18, 'paint'); });
+      }
+    }
+    // Ceiling lights (LED battens about 3 m apart), and an aspirating smoke detection pipe along the
+    // ceiling through every room to its detector by the fire indication panel (VESDA, as Western
+    // Power specifies for relay rooms)
+    if (P.rooms !== 'off' || cols.length === 1) for (const k of cols) {
+      const nx = clamp(Math.round(k.w / 3), 1, 14), ny = clamp(Math.round(Wi / 3), 1, 10);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const x = k.x0 + k.w * (i + 0.5) / nx, y = yi0 + Wi * (j + 0.5) / ny;
+        detail.box(x, y, zc - 0.07, 0.16, Math.min(1.2, Wi / ny - 0.3), 0.07, 'sign');
+      }
+    }
+    if (zc - F > 2.2) {
+      const yv = (yi0 + yi1) / 2 + 0.3;
+      g.tube([[cols[0].x0 + 0.3, yv, zc - 0.05], [cols[cols.length - 1].x1 - 0.3, yv, zc - 0.05]], 0.0125, 'indC').only3d = true;
+      const rl = col('relay');
+      if (rl) {
+        const xv = rl.x0 + 0.95;
+        detail.box(xv, yi0 + 0.08, F + 1.3, 0.35, 0.14, 0.3, 'cab');
+        g.tube([[xv, yi0 + 0.1, F + 1.6], [xv, yi0 + 0.1, zc - 0.05], [xv, yv, zc - 0.05]], 0.0125, 'indC').only3d = true;
+      }
+    }
+
+    // At every outside door: a panic bar on each leaf and a closer inside, a lit exit sign over it,
+    // a CO2 extinguisher on the wall beside it, and a bulkhead light outside (PJM: emergency and
+    // doorway lighting, exits with panic bars; Western Power: self-closing doors)
+    const yLeaf = -W / 2 + t / 2 + 0.025;
+    for (const o of front) {
+      if (o.type !== 'door') continue;
+      const n = o.leaves || 1, lw = (o.b - o.a) / n;
+      for (let i = 0; i < n; i++) {
+        const a = o.a + i * lw, hingeA = n === 2 ? i === 0 : o.hinge !== 'b';
+        detail.box(a + lw / 2, yLeaf + 0.04, F + 0.95, lw - 0.2, 0.05, 0.07, 'alu');
+        for (const e of [0.1, lw - 0.1]) detail.box(a + e, yLeaf + 0.025, F + 0.92, 0.05, 0.05, 0.13, 'steelw');
+        const xc = hingeA ? a + 0.3 : a + lw - 0.3;
+        detail.box(xc, yLeaf + 0.04, o.head - 0.13, 0.28, 0.06, 0.07, 'steelw');
+        detail.box(xc + (hingeA ? 0.12 : -0.12), yLeaf + 0.1, o.head - 0.06, 0.04, 0.12, 0.025, 'steelw');
+      }
+      if (o.head + 0.32 < zc) detail.box((o.a + o.b) / 2, yi0 + 0.03, o.head + 0.12, 0.36, 0.05, 0.16, 'indO');
+      const xe = [o.b + 0.4, o.a - 0.4].find(u => inRoom(u) && clearOf(front, u, 0.15));
+      if (xe != null) {
+        detail.box(xe, yi0 + 0.02, F + 0.4, 0.14, 0.04, 0.08, 'steelw');
+        detail.cyl(xe, yi0 + 0.13, F + 0.42, 0.085, 0.62, 'indC');
+        detail.cyl(xe, yi0 + 0.13, F + 1.04, 0.025, 0.12, 'steelw');
+        detail.cylAx([xe + 0.03, yi0 + 0.13, F + 1.1], [xe + 0.14, yi0 + 0.2, F + 0.62], 0.018, 'rubber');
+        if (zc - F > 2.0) detail.box(xe, yi0 + 0.01, F + 1.55, 0.2, 0.02, 0.2, 'indC');
+      }
+      const hw = (o.b - o.a) / 2, xl = [(o.a + o.b) / 2 + hw + 0.32, (o.a + o.b) / 2 - hw - 0.32].find(u => Math.abs(u) < L / 2 - 0.35 && clearOf(front, u, 0.12));
+      if (xl != null) {
+        detail.box(xl, -W / 2 - 0.05, o.head - 0.05, 0.26, 0.1, 0.16, 'alu');
+        detail.box(xl, -W / 2 - 0.101, o.head - 0.03, 0.2, 0.004, 0.11, 'sign');
+      }
+    }
+    // The building's main earth bar by the cable entry, bonded down into the trench to the grid
+    const rl = col('relay');
+    if (rl && rl.cableX != null) {
+      const xb = rl.cableX + (rl.cableX + 1.1 < rl.x1 ? 0.65 : -0.65);
+      detail.box(xb, yi0 + 0.055, F + 0.3, 0.6, 0.012, 0.05, 'cu');
+      for (const s of [-1, 1]) detail.box(xb + s * 0.25, yi0 + 0.025, F + 0.3, 0.04, 0.05, 0.05, 'porcg');
+      detail.box(xb - 0.25, yi0 + 0.06, F - 0.02, 0.03, 0.006, 0.33, 'cu');
+    }
+
+    // The roof: an outlet through the parapet at each rainwater head, a hydrogen vent cowl over the
+    // battery room, a GPS antenna on the parapet for the relays' time sync, and a galvanised ladder
+    // to the roof (a lockable guard at its foot, a safety cage once it climbs over 6 m, AS 1657)
+    for (const s of [-1, 1]) for (const x of [-L / 2 + 0.2, L / 2 - 0.2]) detail.box(x, s * (W / 2 - t / 2 + 0.03), H + 0.005, 0.18, t + 0.06, 0.07, 'galv');
+    const bt = col('bat');
+    if (bt) {
+      detail.cyl(bt.xc, (yi0 + yi1) / 2, H - 0.02, 0.08, 0.57, 'galv');
+      detail.cyl(bt.xc, (yi0 + yi1) / 2, H + 0.55, 0.02, 0.06, 'galv');
+      detail.cyl(bt.xc, (yi0 + yi1) / 2, H + 0.6, 0.2, 0.05, 'galv', 0.06);
+    }
+    const ga = col('tel') || rl || cols[0];
+    detail.box(ga.xc, W / 2 - t / 2, Hp + 0.06, 0.12, 0.12, 0.02, 'galv');
+    detail.cyl(ga.xc, W / 2 - t / 2, Hp + 0.08, 0.02, 0.45, 'galv');
+    detail.cyl(ga.xc, W / 2 - t / 2, Hp + 0.53, 0.055, 0.07, 'sign', 0.03);
+    // The ladder stands on the back wall near an end, clear of its windows and the condensers
+    // (the end walls may abut a switch hall, and the battery room's vents are on the left one)
+    const xl = Hp >= 2.6 && L >= 4 ? [-L / 2 + 1.0, L / 2 - 1.0].find(u => clearOf(back, u, 0.45) && Math.abs(u - ac.x0 - ac.w / 3) > 1.3 && Math.abs(u - ac.x0 - 2 * ac.w / 3) > 1.3 && (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2)) : null;
+    if (xl != null) {
+      const ys = W / 2 + 0.2, zTop = Hp + 1.0;
+      for (const s of [-1, 1]) {
+        detail.box(xl + s * 0.225, ys, 0.1, 0.012, 0.065, zTop - 0.1, 'galv');
+        detail.box(xl + s * 0.225, (W / 2 - t + ys) / 2, zTop - 0.1, 0.012, ys - W / 2 + t, 0.05, 'galv');
+        for (let z = 0.6; z < zTop - 0.2; z += 1.5) detail.box(xl + s * 0.225, W / 2 + 0.1, z, 0.05, 0.2, 0.012, 'galv');
+      }
+      for (let z = 0.4; z < zTop - 0.2; z += 0.3) detail.cylAx([xl - 0.22, ys, z], [xl + 0.22, ys, z], 0.013, 'galv');
+      detail.box(xl, ys + 0.06, 0.4, 0.5, 0.012, 1.8, 'galv');
+      if (zTop - 0.1 > 6) {
+        for (let z = 2.2; z < zTop; z += 0.9) detail.ring(xl, ys + 0.35, z, 0.35, 0.012, 'galv');
+        for (const a of [-0.7, 0, 0.7]) detail.box(xl + 0.35 * Math.sin(a), ys + 0.35 + 0.35 * Math.cos(a), 2.2, 0.04, 0.012, zTop - 2.2, 'galv');
+      }
+    }
     return { prims: g.p, term: {}, foot: { x: L / 2, y: W / 2 }, labels: P.rooms === 'off' ? [] : labels };
   },
 });
