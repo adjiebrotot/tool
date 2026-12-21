@@ -1626,6 +1626,24 @@
     "text": false
    },
    {
+    "k": "medium",
+    "label": "Insulation medium",
+    "unit": "",
+    "tip": "An oil unit has a bellows above the head and an oil level window. An SF6 unit has a rupture disc on the head and a gas density monitor at the base. Hairpin units are oil.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "oil",
+      "Oil and paper"
+     ],
+     [
+      "sf6",
+      "SF6 gas"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "supH",
     "label": "Support height",
     "unit": "m",
@@ -1701,7 +1719,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "Primary current (A) and the tapping, over the 1 A secondary.",
+    "tip": "Primary current (A) and the tapping, over the 1 A secondary. Taps of 1:2 or 1:2:4 change the primary, with a link plate on the head; others are secondary taps. The largest primary current sizes the terminals.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -1732,6 +1750,7 @@
     "title": "Current transformer, Top core (head type), 33 kV",
     "P": {
      "variant": "head",
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "headD": 0.49,
@@ -1747,7 +1766,7 @@
      "W": 5,
      "H": 4.13
     },
-    "glb": 737368
+    "glb": 790816
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -1755,6 +1774,7 @@
     "title": "Current transformer, Top core (head type), 66 kV",
     "P": {
      "variant": "head",
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "headD": 0.52,
@@ -1770,7 +1790,7 @@
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 758112
+    "glb": 811572
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -1778,6 +1798,7 @@
     "title": "Current transformer, Top core (head type), 132 kV",
     "P": {
      "variant": "head",
+     "medium": "oil",
      "supH": 2.7,
      "creep": 25,
      "headD": 0.6,
@@ -1793,7 +1814,7 @@
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 810508
+    "glb": 863956
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -1801,6 +1822,7 @@
     "title": "Current transformer, Top core (head type), 220 kV",
     "P": {
      "variant": "head",
+     "medium": "oil",
      "supH": 3,
      "creep": 25,
      "headD": 0.7,
@@ -1813,10 +1835,10 @@
     },
     "dims": {
      "L": 2.78,
-     "W": 9.82,
+     "W": 9.85,
      "H": 6.54
     },
-    "glb": 887580
+    "glb": 942580
    },
    "current-transformer-head-400kv": {
     "variant": "head",
@@ -1824,6 +1846,7 @@
     "title": "Current transformer, Top core (head type), 400 kV",
     "P": {
      "variant": "head",
+     "medium": "oil",
      "supH": 3.5,
      "creep": 25,
      "headD": 0.87,
@@ -1836,10 +1859,10 @@
     },
     "dims": {
      "L": 2.93,
-     "W": 15.99,
+     "W": 16,
      "H": 8.2
     },
-    "glb": 1035192
+    "glb": 1090188
    },
    "current-transformer-tank-33kv": {
     "variant": "tank",
@@ -1847,6 +1870,7 @@
     "title": "Current transformer, Bottom core (tank type), 33 kV",
     "P": {
      "variant": "tank",
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "headD": 0.43,
@@ -1862,7 +1886,7 @@
      "W": 5,
      "H": 3.89
     },
-    "glb": 728648
+    "glb": 772168
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -1870,6 +1894,7 @@
     "title": "Current transformer, Bottom core (tank type), 66 kV",
     "P": {
      "variant": "tank",
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "headD": 0.46,
@@ -1885,7 +1910,7 @@
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 735552
+    "glb": 779076
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -1893,6 +1918,7 @@
     "title": "Current transformer, Bottom core (tank type), 132 kV",
     "P": {
      "variant": "tank",
+     "medium": "oil",
      "supH": 2.7,
      "creep": 25,
      "headD": 0.52,
@@ -1908,7 +1934,7 @@
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 876668
+    "glb": 920196
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -1916,6 +1942,7 @@
     "title": "Current transformer, Bottom core (tank type), 220 kV",
     "P": {
      "variant": "tank",
+     "medium": "oil",
      "supH": 3,
      "creep": 25,
      "headD": 0.6,
@@ -1931,7 +1958,7 @@
      "W": 9.95,
      "H": 6.4
     },
-    "glb": 1009452
+    "glb": 1054500
    },
    "current-transformer-tank-400kv": {
     "variant": "tank",
@@ -1939,6 +1966,7 @@
     "title": "Current transformer, Bottom core (tank type), 400 kV",
     "P": {
      "variant": "tank",
+     "medium": "oil",
      "supH": 3.5,
      "creep": 25,
      "headD": 0.74,
@@ -1954,7 +1982,7 @@
      "W": 16.12,
      "H": 8.3
     },
-    "glb": 1126968
+    "glb": 1172028
    }
   }
  },
