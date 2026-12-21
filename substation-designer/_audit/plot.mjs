@@ -5,6 +5,7 @@
      node substation-designer/_audit/plot.mjs [plot ...] [--all-templates] [--sides] [--verbose]
      node substation-designer/_audit/plot.mjs --irregular [--masts] [--verbose]
      node substation-designer/_audit/plot.mjs --tight [template ...] [--verbose]
+     node substation-designer/_audit/plot.mjs --circuits [plot ...] [--verbose]
 
    Runs in Node, no browser. For each plot it builds the template that suits its size (every
    template with --all-templates), with lightning masts on (they are off by default, but the
@@ -25,6 +26,12 @@
        and 15% bigger: each fits clean and keeps a road in (the ring, or one road along the
        transformers), but for the 400 kV breaker and a half in the L, whose diameters are wider
        than either arm. The yard may stand at any angle where its plot's own sides leave no room.
+     - with --circuits, the Quick Builder's lines and cables on each plot's own sides (plot.js
+       plotSides: chained clockwise round the outline, each facing out, the first the one facing
+       nearest north): two 132 kV lines on its longest side, two 66 kV cables on the side square
+       to it and one 66 kV line on the side across. Each line and cable leaves at the bearing of its
+       side and the 66 kV yard is turned square to the 132 kV one (an L); a plot under 25,000 m²
+       may refuse, with its reason.
 
    Exit code 1 on any failed assertion. */
 
@@ -145,6 +152,41 @@ if (args.includes('--irregular')) {
       if (!pts.some(([x,y]) => x < pg[5][0] && y > pg[5][1]) ||
           !pts.some(([x,y]) => x > pg[4][0] && y > pg[4][1])) fail(tag, 'expected exits in both arms');
     }
+  }
+  console.log(fails ? fails + ' failed' : 'all passed');
+  process.exit(fails ? 1 : 0);
+}
+
+/* Lines and cables on the plot's own sides (ui/circuits.js): the sides, then an L built to them */
+if (args.includes('--circuits')) {
+  const off = (a, b) => { const t = Math.abs(a - b) % 360; return t > 180 ? 360 - t : t; };
+  for (const [k, v] of Object.entries(FX)) {
+    if (want.length && !want.includes(k)) continue;
+    const S = P.plotSides(v.ll), pg = P.plotXY(v.ll);
+    if (!S || S.length < 3) { fail(k, 'no sides'); continue; }
+    S.forEach((s, i) => {
+      const n = S[(i + 1) % S.length], m = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2], B = s.bear * Math.PI / 180, u = [Math.sin(B), Math.cos(B)];
+      if (Math.hypot(n.a[0] - s.b[0], n.a[1] - s.b[1]) > 1e-6) fail(k, 'side ' + i + ' does not end where the next begins');
+      // (a step out from the middle of the side is further outside the land, or less inside, than a step in)
+      if (!(P.sdist([m[0] + u[0], m[1] + u[1]], pg) < P.sdist([m[0] - u[0], m[1] - u[1]], pg))) fail(k, 'side ' + i + ' at ' + s.bear + '° does not face out');
+      if (off(s.bear, 0) < off(S[0].bear, 0) - 1e-6) fail(k, 'the first side is not the one facing nearest north');
+    });
+    // (the longest side, the side square to it clockwise and the side across)
+    const near = B => S.reduce((m, s, i) => off(s.bear, B) < off(S[m].bear, B) - 0.5 || (Math.abs(off(s.bear, B) - off(S[m].bear, B)) <= 0.5 && s.len > S[m].len) ? i : m, 0);
+    const kH = S.reduce((m, s, i) => s.len > S[m].len ? i : m, 0), kS = near(S[kH].bear + 90), kO = near(S[kH].bear + 180);
+    const on = (n, e, vv, type) => Array.from({ length: n }, () => ({ v: vv, type, edge: e, bear: S[e].bear, side: G.pointOf(S[e].bear) }));
+    const circuits = G.spreadCircuits([...on(2, kH, 'hv', 'ohl'), ...on(2, kS, 'lv', 'cable'), ...on(1, kO, 'lv', 'ohl')], true);
+    const o = { ...G.QB_DEFAULTS, kv: 132, lv: 66, scheme: 'sbb', txs: 2, mva: 60, lvMode: 'outdoor', spares: 0, circuits };
+    const r = run(k, '132/66 kV', -1, v, o);
+    if (!r) continue;
+    if (!r.d) { if (v.A >= 25000) fail(r.tag, 'refused: ' + r.fit.message); else console.log(r.tag.padEnd(24), 'refused, a small plot:', r.fit.message.split('.')[0]); continue; }
+    const [hv, lv] = r.d.yards, ents = y => y.bays.flatMap(b => b.eq.filter(e => e.entry != null).map(e => e.entry)).sort((a, b) => a - b);
+    const same = (L, Bs) => L.length === Bs.length && Bs.slice().sort((a, b) => a - b).every((B, i) => off(L[i], B) <= 0.5);
+    console.log(r.tag.padEnd(24), String(r.ms).padStart(5), 'ms', S.length, 'sides | 132 kV @' + ents(hv).join(',') + ' rot ' + hv.rot + ' | 66 kV @' + ents(lv).join(',') + ' rot ' + lv.rot);
+    if (!same(ents(hv), [S[kH].bear, S[kH].bear])) fail(r.tag, '132 kV lines leave at ' + ents(hv).join(', ') + ', not ' + S[kH].bear);
+    if (!same(ents(lv), [S[kS].bear, S[kS].bear, S[kO].bear])) fail(r.tag, '66 kV circuits leave at ' + ents(lv).join(', ') + ', not ' + [S[kS].bear, S[kO].bear].join(' and '));
+    if (Math.abs((((hv.rot - lv.rot) % 180) + 180) % 180 - 90) > 1e-6) fail(r.tag, 'the 66 kV yard is not square to the 132 kV one');
+    if (verbose) for (const c of r.ch) console.log('      ', c.sev, c.title);
   }
   console.log(fails ? fails + ' failed' : 'all passed');
   process.exit(fails ? 1 : 0);

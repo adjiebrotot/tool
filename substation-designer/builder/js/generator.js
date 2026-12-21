@@ -15,7 +15,7 @@
 
 import { knit } from './net.js';
 import { fitPlot } from './plotfit.js';
-import { sdist, fenceOf, simplify } from './plot.js';
+import { sdist, fenceOf, simplify, plotSides } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
 import { runChecks } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
@@ -66,11 +66,16 @@ const wantsDirs = o => !!o._hv || (o.lineOut && o.lineOut !== 'same') || COMPASS
 
 /* ---- The circuits, each on a side of the land ----------------------------------------------
    The Quick Builder's circuits (o.circuits): each at the higher or the lower voltage (v 'hv' or
-   'lv'), an overhead line or a cable (type 'ohl' or 'cable'), crossing a side of the land (side n,
-   e, s or w; at, 0 to 1 along it, clockwise round the plot). Which way power flows in it changes
-   nothing in the layout, so a circuit has no direction (a role saved with one is skipped). They
-   take the place of the counts of lines, cables and feeders and of the line directions, which a
-   design asked for before them still builds from, exactly as it did.
+   'lv'), an overhead line or a cable (type 'ohl' or 'cable'), crossing a side of the land: on land
+   sized to fit or given by its width and depth one of its four (side n, e, s or w), on a plot
+   traced on the map one of its own (edge, an index into plot.js plotSides, with bear, the bearing
+   that side faced when it was chosen, to find it again on a plot traced anew; side then the compass
+   point nearest, for the same land given by its width and depth). at: 0 to 1 along the side,
+   clockwise round the plot. A circuit on a traced plot with no edge (saved before plots had sides
+   of their own) still builds by its compass side. Which way power flows in it changes nothing in
+   the layout, so a circuit has no direction (a role saved with one is skipped). They take the
+   place of the counts of lines, cables and feeders and of the line directions, which a design
+   asked for before them still builds from, exactly as it did.
 
    The higher voltage bays face the side most of their circuits cross (the main side, H); a circuit
    on the opposite side stands across the busbars, one on a side square to H at that end of the
@@ -81,31 +86,65 @@ const wantsDirs = o => !!o._hv || (o.lineOut && o.lineOut !== 'same') || COMPASS
    as before, its feeders straight on. Each circuit's end keeps the true bearing of its side
    (el.entry), and the design is turned so the ends that face their side do. */
 const SIDES = ['n', 'e', 's', 'w'];
-// The side opposite, and the bearing a quarter turn clockwise (rel 90) from a side
-const relOf = (side, H) => ((COMPASS[side] - COMPASS[H]) % 360 + 360) % 360;
+// The angle between two bearings, 0 to 180
+const angOff = (a, b) => { const t = Math.abs(a - b) % 360; return t > 180 ? 360 - t : t; };
+// The compass point nearest a bearing
+export const pointOf = B => SIDES[Math.round(((B % 360) + 360) % 360 / 90) % 4];
+// The sides of the reader's traced plot, where the land is one (null on land sized to fit or given
+// by its width and depth)
+export const sidesOf = o => o.siteMode === 'fixed' && o.plot && Array.isArray(o.plot.ll) && o.plot.ll.length >= 3 ? plotSides(o.plot.ll) : null;
+/* Which side of a traced plot a circuit crosses: its edge, unless the plot was traced anew and that
+   side now faces another way, then the side facing nearest the bearing it had (the longer of two);
+   null for a circuit with neither (it builds by its compass side). near: that side for a bearing. */
+export function edgeOf(c, sides, near) {
+  if (!sides || !c) return null;
+  const best = B => sides.reduce((m, s, k) => { const a = angOff(s.bear, B), b = angOff(sides[m].bear, B); return a < b - 0.5 || (Math.abs(a - b) <= 0.5 && s.len > sides[m].len) ? k : m; }, 0);
+  if (near != null) return best(near);
+  const k = c.edge === '' || c.edge == null ? NaN : +c.edge, B = c.bear === '' || c.bear == null ? NaN : +c.bear;
+  if (Number.isInteger(k) && k >= 0 && k < sides.length) return Number.isFinite(B) && angOff(sides[k].bear, B) > 45 ? best(B) : k;
+  return Number.isFinite(B) ? best(B) : null;
+}
 export function planCircuits(o) {
-  const list = (Array.isArray(o.circuits) ? o.circuits : []).filter(c => c && typeof c === 'object').map((c, i) => ({
-    i, v: c.v === 'lv' ? 'lv' : 'hv', kind: c.type === 'cable' ? 'cable' : 'line',
-    side: COMPASS[c.side] != null ? c.side : 'w', at: Number.isFinite(+c.at) ? Math.max(0, Math.min(1, +c.at)) : 0.5,
-  }));
+  const sides = sidesOf(o);
+  const list = (Array.isArray(o.circuits) ? o.circuits : []).filter(c => c && typeof c === 'object').map((c, i) => {
+    const r = { i, v: c.v === 'lv' ? 'lv' : 'hv', kind: c.type === 'cable' ? 'cable' : 'line',
+      side: COMPASS[c.side] != null ? c.side : 'w', at: Number.isFinite(+c.at) ? Math.max(0, Math.min(1, +c.at)) : 0.5 };
+    const k = edgeOf(c, sides);
+    // (each crosses its side: the compass one, or the plot's own, the bearing it faces outward)
+    if (k == null) { r.key = r.side; r.bear = COMPASS[r.side]; } else { r.key = 'e' + k; r.edge = k; r.bear = sides[k].bear; }
+    return r;
+  });
   const hv = list.filter(c => c.v === 'hv');
   // The lower voltage circuits only where there is a lower voltage side to take them
   const lv = o.txs > 0 && o.lvMode !== 'none' ? list.filter(c => c.v === 'lv') : [];
-  const count = (L, s) => L.filter(c => c.side === s).length;
-  const most = (L, rank) => SIDES.slice().sort((a, b) => count(L, b) - count(L, a) || rank(b) - rank(a) || SIDES.indexOf(a) - SIDES.indexOf(b))[0];
+  const count = (L, s) => L.filter(c => c.key === s).length, first = (L, s) => L.findIndex(c => c.key === s);
+  const ord = s => SIDES.includes(s) ? SIDES.indexOf(s) : 4 + +s.slice(1);
+  const most = (L, byFirst) => [...new Set(L.map(c => c.key))].sort((a, b) => count(L, b) - count(L, a) || (byFirst ? first(L, a) - first(L, b) : 0) || ord(a) - ord(b))[0];
   // The main side: where most of the higher voltage circuits cross, on a tie the side of the first
   // of them in the list; with none, the side that sends the lower voltage circuits straight on
-  // beyond the transformers
+  // beyond the transformers. BH: the bearing it faces.
   const tRel = o.scheme === 'mtb' ? 0 : 180;   // where the transformers stand from the busbars, from H
-  let H;
-  if (hv.length) H = most(hv, s => { const k = hv.findIndex(c => c.side === s); return k < 0 ? -1e9 : -k; });
-  else if (lv.length) { const L = most(lv, () => 0); H = SIDES[(SIDES.indexOf(L) + 4 - tRel / 90) % 4]; }
-  else H = 'w';
+  let BH;
+  if (hv.length) { const K = most(hv, true); BH = hv.find(c => c.key === K).bear; }
+  else if (lv.length) { const K = most(lv, false); BH = ((lv.find(c => c.key === K).bear - tRel) % 360 + 360) % 360; }
+  else BH = COMPASS.w;
+  const H = pointOf(BH);
+  // Each circuit's way from the main side, to the nearest quarter (a side of a traced plot at 30° to
+  // it counts as square to it at 45° and more)
   const DIR = { 0: 'in', 90: 'r', 180: 'o', 270: 'l' };
-  for (const c of list) { c.rel = relOf(c.side, H); c.dir = DIR[c.rel]; c.bear = COMPASS[c.side]; }
+  for (const c of list) { c.rel = (Math.round(((c.bear - BH) % 360 + 360) % 360 / 90) % 4) * 90; c.dir = DIR[c.rel]; }
+  // al: how far along its side, clockwise round the land, 0 to 1 (at; on a traced plot measured
+  // along the quarter its side counts as, over the whole plot)
+  for (const c of list) {
+    c.al = c.at;
+    if (c.edge == null) continue;
+    const S = sides[c.edge], T = (BH + c.rel + 90) * Math.PI / 180, t = [Math.sin(T), Math.cos(T)];
+    const pr = p => p[0] * t[0] + p[1] * t[1], all = sides.map(s => pr(s.a)), lo = Math.min(...all), hi = Math.max(...all);
+    c.al = hi - lo > 1e-6 ? (pr([S.a[0] + c.at * (S.b[0] - S.a[0]), S.a[1] + c.at * (S.b[1] - S.a[1])]) - lo) / (hi - lo) : c.at;
+  }
   // (along the busbars: the left ones first, then those coming in in the order they cross H, then
   // the right ones; across the busbars in the order they cross the far side)
-  const key = c => c.dir === 'o' ? 1 - c.at : c.at;
+  const key = c => c.dir === 'o' ? 1 - c.al : c.al;
   hv.sort((a, b) => DIR_RANK[a.dir] - DIR_RANK[b.dir] || key(a) - key(b) || a.i - b.i);
   o._hv = hv;
   o._lv = lv;
@@ -115,10 +154,11 @@ export function planCircuits(o) {
   if (lv.length) o.feederConn = lv.every(c => c.kind === 'line') ? 'open' : 'cable';
   o.lineFrom = hv.length ? H : 'auto';
   o._H = H;
-  // An outdoor lower voltage yard turned square to the lines: when more of its feeders cross a side
-  // square to them than go straight on beyond the transformers
-  const perp = lv.filter(c => c.rel === 90 || c.rel === 270).length, straight = lv.filter(c => c.rel === tRel).length;
-  o._lvPerp = o.hvMode !== 'indoor' && o.lvMode === 'outdoor' && o.txs > 0 && perp > straight;
+  // An outdoor lower voltage yard turned square to the lines (an L, or a T) as soon as one of its
+  // circuits crosses a side square to them; the ones going straight on then leave from the far end
+  // of its busbar (buildLVSquare)
+  const perp = lv.filter(c => c.rel === 90 || c.rel === 270).length;
+  o._lvPerp = o.hvMode !== 'indoor' && o.lvMode === 'outdoor' && o.txs > 0 && perp > 0;
   return o;
 }
 
@@ -136,9 +176,12 @@ export function circuitsFrom(o) {
   for (let i = 0; i < n(o.lvFeeders); i++) out.push({ v: 'lv', type: o.feederConn === 'open' ? 'ohl' : 'cable', side: turn(o.scheme === 'mtb' ? 0 : 2) });
   return spreadCircuits(out);
 }
-// Each side's circuits spread evenly along it, in the order they come
-export function spreadCircuits(list) {
-  for (const s of SIDES) { const L = list.filter(c => c.side === s); L.forEach((c, k) => { c.at = R2((k + 0.5) / L.length); }); }
+// Each side's circuits spread evenly along it, in the order they come (byEdge: a traced plot's, by
+// their edge)
+export function spreadCircuits(list, byEdge = false) {
+  const groups = new Map();
+  for (const c of list) { const g = byEdge && Number.isInteger(c.edge) ? 'e' + c.edge : c.side; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); }
+  for (const L of groups.values()) L.forEach((c, k) => { c.at = R2((k + 0.5) / L.length); });
   return list;
 }
 
@@ -1102,7 +1145,7 @@ function tagEnd(eq, cir, face) {
 // those going straight on, the right ones (rel 90) last, each group in the order it crosses its side
 function lvOrder(o) {
   const g = c => c.rel === 270 ? 0 : c.rel === 90 ? 2 : 1, rev = o.scheme === 'bh' ? -1 : 1;
-  return o._lv.slice().sort((a, b) => rev * (g(a) - g(b)) || (g(a) === 1 && a.rel === 180 ? b.at - a.at : a.at - b.at) || a.i - b.i);
+  return o._lv.slice().sort((a, b) => rev * (g(a) - g(b)) || (g(a) === 1 && a.rel === 180 ? b.al - a.al : a.al - b.al) || a.i - b.i);
 }
 
 /* ---- An L or a T: the lower voltage yard turned square to the lines ------------------------
@@ -1143,14 +1186,18 @@ function buildLVSquare(ctx, cl) {
   const cw = dot(right, sL) > 0 ? 1 : -1;
   // (a T: one side's feeders on the first section, the other side's on the second)
   const first = nAt(cw) >= nAt(-cw) ? cw : -cw;
-  const keyOf = f => f.end < 0 ? -1 + f.cir.at * 0.01 : f.end > 0 ? 3 + f.cir.at * 0.01 : (f.side === cw ? f.cir.at : 1 - f.cir.at) + (f.side === first ? 0.5 : 1.5);
+  const keyOf = f => f.end < 0 ? -1 + f.cir.al * 0.01 : f.end > 0 ? 3 + f.cir.al * 0.01 : (f.side === cw ? f.cir.al : 1 - f.cir.al) + (f.side === first ? 0.5 : 1.5);
   fd.sort((a, b) => keyOf(a) - keyOf(b) || a.cir.i - b.cir.i);
-  // The end bays on whichever side has fewer
-  for (const f of fd) if (!f.side) { f.side = nAt(1) + (inSide > 0 ? 0.5 : 0) <= nAt(-1) + (inSide < 0 ? 0.5 : 0) ? 1 : -1; }
+  // The end bays on the side the others face (in a T the side with more of them), away from the
+  // incomers: their lines leave there by the fence and turn along it, clear of the yard
+  const outer = nAt(1) === nAt(-1) ? -inSide : nAt(1) > nAt(-1) ? 1 : -1;
+  for (const f of fd) if (!f.side) f.side = outer;
   // Sections: the first transformer's incomer and the first half of the feeders, then the rest
   const ds = { type: 'ds' }, cb = { type: 'cb' };
   const secSpan = n > 1 ? Math.ceil((dsLen(cL) + 1.6 + 2 * gap(cL, ds, cb)) / Wl) : 0;
-  const k1 = n > 1 ? Math.ceil(fd.length / 2) : fd.length;
+  // (the ones going straight on all on the second section, at the far end of the busbar)
+  const nFar = fd.filter(f => f.end > 0).length;
+  const k1 = n > 1 ? Math.max(Math.min(1, fd.length), Math.min(Math.ceil(fd.length / 2), fd.length - nFar)) : fd.length;
   const inList = [{ type: 'ds', bus: null, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, ...(cl.kv === 33 ? [lineVT(cL)] : []), { type: 'ct', desig: 'T1' }, { type: 'cse', desig: 'X1' }];
   let col = 0, nF = 0;
   const bays = [], depth = { 1: 0, '-1': 0 };

@@ -15,18 +15,18 @@
   "light": {
    "name": "start",
    "theme": "light",
-   "duration": 25.06,
+   "duration": 24.58,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 6.19,
+     "t": 6.03,
      "label": "step 2"
     },
     {
-     "t": 12.74,
+     "t": 12.52,
      "label": "step 3"
     }
    ],
@@ -37,18 +37,18 @@
   "dark": {
    "name": "start",
    "theme": "dark",
-   "duration": 25.27,
+   "duration": 24.56,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 6.17,
+     "t": 6.05,
      "label": "step 2"
     },
     {
-     "t": 12.79,
+     "t": 12.55,
      "label": "step 3"
     }
    ],

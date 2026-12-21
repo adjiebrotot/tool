@@ -633,8 +633,12 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-hit:hover { fill: color-mix(in srgb, var(--accent2) 22%, transparent); }
 .sdb-cir-cmp { font-size: 11px; font-weight: 700; fill: var(--muted); }
 .sdb-cir-rose { stroke: var(--sd-soft); stroke-width: 1; fill: none; }
-.sdb-cir-num { font-size: 10px; font-weight: 700; fill: var(--text); }
+.sdb-cir-edge { font-size: 10px; font-weight: 700; fill: var(--muted); pointer-events: none; }
+.sdb-cir-north path { fill: var(--muted); }
+.sdb-cir-north text { font-size: 9px; font-weight: 700; fill: var(--muted); }
+.sdb-cir-num { font-size: 10px; font-weight: 700; fill: var(--text); pointer-events: none; }
 .sdb-cir-empty { font-size: 11px; fill: var(--muted); }
+.sdb-cir-arw { pointer-events: none; }
 .sdb-cir-arw line { stroke-width: 2.2; fill: none; }
 .sdb-cir-hv line { stroke: var(--sd-ink); }
 .sdb-cir-hv circle { fill: var(--sd-ink); }
