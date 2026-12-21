@@ -143,6 +143,24 @@
     "text": false
    },
    {
+    "k": "horns",
+    "label": "Arcing horns",
+    "unit": "",
+    "tip": "A copper horn on each side of every break. When the disconnector opens on a bus-transfer current, or on the small charging or magnetising current of an unloaded busbar, line end or transformer, the arc runs out along the horns and breaks there, not on the contacts (IEC 62271-102 Annex B). An option the makers fit to order.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "bt",
+      "Bus-transfer horns"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
@@ -238,6 +256,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -250,7 +269,7 @@
      "W": 5.01,
      "H": 3.22
     },
-    "glb": 713124
+    "glb": 937328
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -265,6 +284,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -277,7 +297,7 @@
      "W": 6.21,
      "H": 3.54
     },
-    "glb": 807016
+    "glb": 1022552
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -292,6 +312,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -304,7 +325,7 @@
      "W": 8.23,
      "H": 4.47
     },
-    "glb": 982696
+    "glb": 1202596
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -319,6 +340,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -331,7 +353,7 @@
      "W": 11.4,
      "H": 5.68
     },
-    "glb": 1475112
+    "glb": 1706220
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -346,6 +368,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -358,7 +381,7 @@
      "W": 17.55,
      "H": 7.6
     },
-    "glb": 1809636
+    "glb": 2094040
    },
    "disconnector-double-break-33kv": {
     "variant": "double-break",
@@ -373,6 +396,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -385,7 +409,7 @@
      "W": 5.01,
      "H": 3.27
     },
-    "glb": 861512
+    "glb": 1060768
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -400,6 +424,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -412,7 +437,7 @@
      "W": 6.21,
      "H": 3.77
     },
-    "glb": 1030004
+    "glb": 1229232
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -427,6 +452,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -439,7 +465,7 @@
      "W": 8.23,
      "H": 4.4
     },
-    "glb": 1204852
+    "glb": 1404096
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -454,6 +480,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -466,7 +493,7 @@
      "W": 11.92,
      "H": 5.91
     },
-    "glb": 1982868
+    "glb": 2233516
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -481,6 +508,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -493,7 +521,7 @@
      "W": 19.98,
      "H": 7.48
     },
-    "glb": 2409180
+    "glb": 2598992
    },
    "disconnector-vertical-break-33kv": {
     "variant": "vertical-break",
@@ -508,6 +536,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -520,7 +549,7 @@
      "W": 5.01,
      "H": 3.86
     },
-    "glb": 830800
+    "glb": 992204
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -535,6 +564,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -547,7 +577,7 @@
      "W": 6.21,
      "H": 4.48
     },
-    "glb": 953784
+    "glb": 1112212
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -562,6 +592,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -574,7 +605,7 @@
      "W": 8.23,
      "H": 6.14
     },
-    "glb": 1213444
+    "glb": 1365524
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -589,6 +620,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "common",
@@ -601,7 +633,7 @@
      "W": 11.25,
      "H": 8.17
     },
-    "glb": 1894896
+    "glb": 2057328
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -616,6 +648,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -628,7 +661,7 @@
      "W": 16.08,
      "H": 11.57
     },
-    "glb": 2371260
+    "glb": 2545160
    },
    "disconnector-pantograph-33kv": {
     "variant": "pantograph",
@@ -643,6 +676,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -655,7 +689,7 @@
      "W": 3.84,
      "H": 5.63
     },
-    "glb": 614228
+    "glb": 788184
    },
    "disconnector-pantograph-66kv": {
     "variant": "pantograph",
@@ -670,6 +704,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -682,7 +717,7 @@
      "W": 5.04,
      "H": 5.95
     },
-    "glb": 681036
+    "glb": 854992
    },
    "disconnector-pantograph-132kv": {
     "variant": "pantograph",
@@ -697,6 +732,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -709,7 +745,7 @@
      "W": 7.06,
      "H": 7.38
     },
-    "glb": 838880
+    "glb": 1012836
    },
    "disconnector-pantograph-220kv": {
     "variant": "pantograph",
@@ -724,6 +760,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -736,7 +773,7 @@
      "W": 10.09,
      "H": 9.63
     },
-    "glb": 1204936
+    "glb": 1378892
    },
    "disconnector-pantograph-400kv": {
     "variant": "pantograph",
@@ -751,6 +788,7 @@
      "es": "none",
      "earthA": "open",
      "earthB": "open",
+     "horns": "none",
      "Ir": 2000,
      "Ik": 40,
      "support": "individual",
@@ -763,7 +801,7 @@
      "W": 16.14,
      "H": 12.53
     },
-    "glb": 1604116
+    "glb": 1809172
    }
   }
  },
@@ -1277,7 +1315,7 @@
      "W": 4.83,
      "H": 3.32
     },
-    "glb": 1033396
+    "glb": 1113464
    },
    "dead-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1301,7 +1339,7 @@
      "W": 5.16,
      "H": 3.56
     },
-    "glb": 1087540
+    "glb": 1167608
    },
    "dead-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1325,7 +1363,7 @@
      "W": 6.83,
      "H": 4.33
     },
-    "glb": 1249704
+    "glb": 1329772
    },
    "dead-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1349,7 +1387,7 @@
      "W": 8.43,
      "H": 5.15
     },
-    "glb": 1467148
+    "glb": 1547220
    },
    "dead-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1373,7 +1411,7 @@
      "W": 18.6,
      "H": 7.25
     },
-    "glb": 1936892
+    "glb": 2062040
    }
   }
  },
@@ -1530,7 +1568,7 @@
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 678528
+    "glb": 654424
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1552,7 +1590,7 @@
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 702926
+    "glb": 693600
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1574,7 +1612,7 @@
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 774061
+    "glb": 788052
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1596,7 +1634,7 @@
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 1121876
+    "glb": 1134164
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1618,7 +1656,7 @@
      "W": 16.37,
      "H": 7.31
     },
-    "glb": 1344348
+    "glb": 1382984
    }
   }
  },
@@ -2147,7 +2185,7 @@
      "W": 5,
      "H": 3.81
     },
-    "glb": 604532
+    "glb": 779648
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -2169,7 +2207,7 @@
      "W": 6.2,
      "H": 4.15
     },
-    "glb": 632172
+    "glb": 832068
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -2191,7 +2229,7 @@
      "W": 8.21,
      "H": 5.07
     },
-    "glb": 698416
+    "glb": 900496
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -2213,7 +2251,7 @@
      "W": 9.78,
      "H": 6.39
     },
-    "glb": 814648
+    "glb": 1045868
    },
    "voltage-transformer-400kv": {
     "variant": "",
@@ -2235,7 +2273,7 @@
      "W": 16.07,
      "H": 8.77
     },
-    "glb": 1087544
+    "glb": 1346444
    }
   }
  },
@@ -2418,7 +2456,7 @@
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 473200
+    "glb": 558136
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2442,7 +2480,7 @@
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 538300
+    "glb": 638204
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2466,7 +2504,7 @@
      "W": 9.78,
      "H": 5.9
     },
-    "glb": 730248
+    "glb": 851368
    },
    "capacitor-voltage-transformer-400kv": {
     "variant": "",
@@ -2490,7 +2528,7 @@
      "W": 15.94,
      "H": 7.76
     },
-    "glb": 958648
+    "glb": 1127720
    }
   }
  },
@@ -2623,7 +2661,7 @@
      "W": 4.87,
      "H": 3.38
     },
-    "glb": 471452
+    "glb": 574916
    },
    "surge-arrester-66kv": {
     "variant": "",
@@ -2644,7 +2682,7 @@
      "W": 6.06,
      "H": 3.62
     },
-    "glb": 499132
+    "glb": 602572
    },
    "surge-arrester-132kv": {
     "variant": "",
@@ -2665,7 +2703,7 @@
      "W": 8.08,
      "H": 4.18
     },
-    "glb": 544644
+    "glb": 648084
    },
    "surge-arrester-220kv": {
     "variant": "",
@@ -2686,7 +2724,7 @@
      "W": 9.71,
      "H": 5.23
     },
-    "glb": 719992
+    "glb": 783476
    },
    "surge-arrester-400kv": {
     "variant": "",
@@ -2707,7 +2745,7 @@
      "W": 15.96,
      "H": 6.88
     },
-    "glb": 874952
+    "glb": 1112108
    }
   }
  },
@@ -4771,7 +4809,7 @@
      "W": 1.62,
      "H": 2.87
     },
-    "glb": 234216
+    "glb": 494356
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
@@ -4789,7 +4827,7 @@
      "W": 1.75,
      "H": 4.01
     },
-    "glb": 278456
+    "glb": 1064456
    }
   }
  },
@@ -5082,7 +5120,7 @@
      "W": 12.8,
      "H": 5.16
     },
-    "glb": 504888
+    "glb": 1153696
    }
   }
  },
@@ -5598,7 +5636,7 @@
      "W": 3.2,
      "H": 3.35
     },
-    "glb": 176040
+    "glb": 271756
    },
    "diesel-generator-500kva": {
     "variant": "",
@@ -5617,7 +5655,7 @@
      "W": 3.89,
      "H": 3.94
     },
-    "glb": 201560
+    "glb": 294088
    }
   }
  },
@@ -5848,7 +5886,7 @@
      "W": 3,
      "H": 13.7
     },
-    "glb": 380400
+    "glb": 430472
    },
    "transmission-tower-66kv": {
     "variant": "",
@@ -5875,7 +5913,7 @@
      "W": 6.24,
      "H": 24.2
     },
-    "glb": 871768
+    "glb": 997892
    },
    "transmission-tower-132kv": {
     "variant": "",
@@ -5902,7 +5940,7 @@
      "W": 10.66,
      "H": 34.48
     },
-    "glb": 1138812
+    "glb": 1265592
    },
    "transmission-tower-220kv": {
     "variant": "",
@@ -5929,7 +5967,7 @@
      "W": 15.62,
      "H": 40.08
     },
-    "glb": 1649460
+    "glb": 2222348
    },
    "transmission-tower-400kv": {
     "variant": "",
@@ -5956,7 +5994,7 @@
      "W": 21.3,
      "H": 52.18
     },
-    "glb": 5730736
+    "glb": 7261704
    },
    "transmission-tower-500kv": {
     "variant": "",
@@ -5983,7 +6021,7 @@
      "W": 24.63,
      "H": 38.03
     },
-    "glb": 3070560
+    "glb": 3702584
    }
   }
  }

@@ -45,6 +45,7 @@ export const CONTENT = {
     about: [
       'A disconnector (an isolator) opens a circuit with no load on it, to give a visible gap for maintenance. It is designated Q1, Q2 or Q9 in a bay, and an earthing switch is often built onto the same frame. IEC 62271-102 covers both.',
       'The column spacing, insulator height and overall height follow a maker\'s published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.50 m of insulator for a centre break. The double break uses 2.13 m and 1.43 m respectively.',
+      'Arcing horns are an option on the three turning types: a copper horn on each side of every break, so the arc from a bus transfer, or from the small charging current of an unloaded busbar, burns on the horns and not on the contacts. With an earthing blade, one key passes between the main mechanism and the earthing drive, and it only turns out of the main lock once the main blades are open.',
     ],
     variants: {
       'centre-break': 'Two rotating columns, an arm on each, meeting in the middle. It opens sideways, so it needs the widest phase spacing.',
