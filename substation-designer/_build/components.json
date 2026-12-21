@@ -4235,7 +4235,7 @@
     "k": "L",
     "label": "Rack length",
     "unit": "m",
-    "tip": "The default fits the cans in parallel in a series group, in two halves.",
+    "tip": "The length of one stack. The default fits the cans in parallel in a series group, in two halves.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4244,7 +4244,7 @@
     "k": "rw",
     "label": "Rack width (each phase)",
     "unit": "m",
-    "tip": "",
+    "tip": "Two rows of cans back to back, each can about 350 mm across its row.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4253,12 +4253,20 @@
     "k": "fuse",
     "label": "Unit protection",
     "unit": "",
-    "tip": "External fuses: one expulsion fuse on each can, usual up to 35 kV. Fuseless: cans in series strings, watched by the unbalance CT, usual above 35 kV.",
-    "tipOpts": null,
+    "tip": "",
+    "tipOpts": {
+     "fuseless": "cans in series strings, bushing to bushing, watched by the unbalance CT, usual above 35 kV.",
+     "int": "a fuse on each element inside the can; the cans of a series group in parallel on two buses, at any voltage.",
+     "ext": "an expulsion fuse on each can, usual up to 35 kV."
+    },
     "opts": [
      [
       "fuseless",
       "Fuseless strings"
+     ],
+     [
+      "int",
+      "Internally fused"
      ],
      [
       "ext",
@@ -4271,7 +4279,16 @@
     "k": "tiers",
     "label": "Tiers",
     "unit": "",
-    "tip": "Two series groups to a tier. The default holds the phase voltage on cans of up to 13.8 kV.",
+    "tip": "Two series groups to a tier, all stacks of a phase together. The default holds the phase voltage on cans of up to 13.8 kV.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "stacks",
+    "label": "Stacks per phase",
+    "unit": "",
+    "tip": "The tiers of a phase in stacks side by side along the phase, in series. The default keeps a stack to five tiers.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4313,20 +4330,21 @@
      "mvar": 10,
      "kv": 66,
      "conn": "dstar",
-     "L": 1.94,
-     "rw": 0.9,
+     "L": 1.6,
+     "rw": 1,
      "fuse": "fuseless",
      "tiers": 2,
-     "pitch": 1.63,
+     "stacks": 1,
+     "pitch": 1.73,
      "fenceM": 1.57,
      "shedPitch": 65
     },
     "dims": {
-     "L": 6.75,
-     "W": 9.98,
-     "H": 4.25
+     "L": 6.31,
+     "W": 10.28,
+     "H": 4.81
     },
-    "glb": 1801448
+    "glb": 2228416
    },
    "capacitor-bank-20mvar-132kv": {
     "variant": "",
@@ -4336,20 +4354,21 @@
      "mvar": 20,
      "kv": 132,
      "conn": "dstar",
-     "L": 1.94,
-     "rw": 0.9,
+     "L": 1.6,
+     "rw": 1,
      "fuse": "fuseless",
      "tiers": 3,
-     "pitch": 2.3,
+     "stacks": 1,
+     "pitch": 2.4,
      "fenceM": 2.3,
      "shedPitch": 65
     },
     "dims": {
-     "L": 8.06,
-     "W": 12.78,
-     "H": 7.29
+     "L": 7.62,
+     "W": 13.08,
+     "H": 8.13
     },
-    "glb": 2960820
+    "glb": 3629584
    },
    "capacitor-bank-50mvar-220kv": {
     "variant": "",
@@ -4359,20 +4378,21 @@
      "mvar": 50,
      "kv": 220,
      "conn": "dstar",
-     "L": 2.78,
-     "rw": 0.9,
+     "L": 2.2,
+     "rw": 1,
      "fuse": "fuseless",
      "tiers": 5,
-     "pitch": 3.1,
+     "stacks": 1,
+     "pitch": 3.2,
      "fenceM": 3.1,
      "shedPitch": 65
     },
     "dims": {
-     "L": 10.34,
-     "W": 15.98,
-     "H": 11.33
+     "L": 9.69,
+     "W": 16.28,
+     "H": 12.03
     },
-    "glb": 6549836
+    "glb": 8295048
    }
   }
  },

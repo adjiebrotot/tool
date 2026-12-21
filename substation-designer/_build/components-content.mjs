@@ -225,10 +225,12 @@ export const CONTENT = {
     lead: 'An outdoor shunt capacitor bank in tiers of racks on insulators, with inrush reactors at the entry and a fence around it.',
     about: [
       'A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.',
+      'Each unit is a stainless steel can with two bushings, hung by its end brackets from rails, two rows to a tier. Fused cans sit in parallel on two buses; fuseless cans run in series strings, bushing to bushing. Above five tiers a phase splits into stacks side by side in series, and an air core reactor on a ring of insulators limits the inrush current.',
     ],
-    keys: ['L', 'rw', 'tiers'],
+    keys: ['L', 'rw', 'tiers', 'stacks'],
     faq: [
       ['What is the difference between a fuseless and an externally fused capacitor bank?', 'An externally fused bank has a fuse on each unit, which blows when the unit fails. A fuseless bank puts many elements in series, so one failed element only shorts a small part of the string, and is protected by unbalance current instead.'],
+      ['What is an internally fused capacitor unit?', 'Each element inside the can has its own small fuse, so a failed element drops out and the can stays in service with a little less capacitance. The cans of a group are in parallel, and the unbalance protection counts the blown elements. Makers offer them at any voltage.'],
     ],
   },
   'neutral-earthing-resistor': {
