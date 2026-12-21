@@ -1,7 +1,7 @@
 /* Circuit breaker (dead tank) (cbdt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other circuit breakers is in breakers.js. */
 
-import { Detail, boltCircle, stays } from './detail.js';
+import { Detail, boltCircle, stays, gland } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, insR, PLINTH, pad, anchors } from './common.js';
 import { DT_PP, DT_BUSH, dt, palmW, earthPad, mechCab, gdm, palm } from './breakers.js';
 
@@ -50,29 +50,105 @@ def({
       }
     };
     /* The mechanism cabinet carried on the frame end past yb (the frame supports it: Mitsubishi
-       SFMT, GE DT1-145g), its middle about 1.3 m up, on two brackets off the end legs. */
+       SFMT, GE DT1-145g), its middle about 1.3 m up, on two brackets off the end legs. Beside the
+       position indicator on its door, the spring charge indicator (yellow: charged) and the
+       non-resetting operations counter the makers fit as standard (Siemens SPS2 and CPV2 FA
+       mechanisms). */
+    const cabW = 1.0, cabD = 0.7, zc = 0.6;
     const mechOnFrame = (yb, dir) => {
-      const d = 0.7, w = 1.0, zc = 0.6, hc = Math.max(1.1, Math.min(1.5, zb - 0.1 - zc)), yc = yb + dir * (0.1 + d / 2 + 0.05);
+      const d = cabD, w = cabW, hc = Math.max(1.1, Math.min(1.5, zb - 0.1 - zc)), yc = yb + dir * (0.1 + d / 2 + 0.05);
       for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) {
         g.box(x, yb + dir * 0.18, zc - 0.1, 0.08, 0.36, 0.1, 'steel');
         g.box(x, yb + dir * 0.18, zc + hc - 0.3, 0.08, 0.36, 0.08, 'steel');
       }
       g.box(0, yb + dir * 0.1, zc - 0.1, w, 0.1, 0.1, 'steel');
       mechCab(g, 0, yc, zc, w, d, hc, [0, dir], P.state);
-      return yc;
+      // On the door face, left of the position indicator (mechCab puts that at +0.25 of the door)
+      const dw = w * 0.88, fy = yc + dir * (d / 2 + 0.024 + 0.008), xi = -dw * 0.25, zi = zc + hc * 0.62;
+      const det = new Detail(g);
+      det.box(xi, fy, zi, 0.11, 0.008, 0.06, 'warn');                  // spring charged flag
+      det.box(xi, fy, zi - 0.09, 0.1, 0.008, 0.035, 'rubber');          // operations counter window
+      det.box(xi, fy + dir * 0.004, zi - 0.083, 0.07, 0.004, 0.02, 'sign');
+      return { yc, hc, back: yc - dir * d / 2 };
+    };
+    // A height at which a pipe or conduit at z can enter the cabinet: z, kept within its sides
+    const cabZ = (z, cab) => Math.min(Math.max(z, zc + 0.15), zc + cab.hc - 0.15);
+    /* The interpole linkage (gang operation): under the middle of each tank a crank housing
+       carries the lever on the contact drive's shaft; tubular housings carry the coupling rods
+       from one crank housing to the next and on into the mechanism cabinet (Hitachi PM, SPS2,
+       Mitsubishi SFMT). With a mechanism per pole the drive runs from the pole's own crank
+       housing to its own cabinet. zL is the shaft line under the tanks. */
+    const zL = zt - rt - 0.16;
+    const crank = y => {
+      g.box(0, y, zL - 0.14, 0.34, 0.3, zt - rt + 0.03 - (zL - 0.14), 'tank');
+      boltCircle(g, [0.17, y, zL], 0.1, 6, [1, 0, 0], 0.012);
+    };
+    const drive = (ya, cab) => {
+      // From a crank housing (ya) along y to the cabinet's back face, turning down (or up, on a
+      // low frame) to enter it within its height
+      const zIn = cabZ(zL, cab), yd = cab.back - Math.sign(cab.back - ya) * 0.12;
+      const pts = [[0, ya, zL], [0, yd, zL]];
+      if (Math.abs(zIn - zL) > 1e-3) pts.push([0, yd, zIn]);
+      pts.push([0, cab.back, zIn]);
+      g.tube(pts, 0.055, 'tank');
+    };
+    const coupling = (ya, yb) => {
+      g.cylAx([0, ya, zL], [0, yb, zL], 0.055, 'tank');
+      const det = new Detail(g);
+      for (const [yy, s] of [[ya, 1], [yb, -1]]) det.cylAx([0, yy, zL], [0, yy + s * 0.03, zL], 0.08, 'tank');
+    };
+    /* Secondary wiring of the bushing CTs: each CT housing has its terminal box, and a conduit
+       from it drops straight down to a raceway carried on brackets off the frame beam, past the
+       tank ends, which runs to the cabinet (the CT shorting blocks and the wiring end there).
+       Drawn in 3D only. Rct and Lct are the bushing CT housing's radius and length. */
+    const Rct = 0.26 + 0.0005 * c.Um, Lct = 0.42 + 0.0012 * c.Um;
+    const xRace = Math.max(Lt / 2 + 0.26, Lt / 2 - 0.4 + Math.sin(t) * (0.15 + Lct / 2) + Math.cos(t) * (Rct + 0.06) + 0.04);
+    const raceway = (ya, yb, cab) => {
+      const det = new Detail(g), zr = zb - 0.18;
+      for (const s of [-1, 1]) {
+        const xr = s * xRace;
+        det.box(xr, (ya + yb) / 2, zr, 0.1, yb - ya, 0.1, 'galv');
+        for (const yy of [ya + 0.1, (ya + yb) / 2, yb - 0.1]) det.box((xr + s * (xl + 0.11)) / 2, yy, zr + 0.02, Math.abs(xr) - xl - 0.11, 0.05, 0.05, 'steel');
+        const zIn = cabZ(zr + 0.05, cab);
+        det.tube([[xr, yb, zr + 0.05], [xr, cab.yc, zr + 0.05], [xr, cab.yc, zIn], [s * (cabW / 2 + 0.005), cab.yc, zIn]], 0.025, 'galv');
+      }
+    };
+    /* The SF6 system. A gang-operated breaker on one frame has one gas system for its three tanks
+       (Hitachi PM, SPS2 with the common gas option): a pipe from the bottom of each tank, through
+       its isolating valve, to a header under the tanks and on to a panel on the cabinet side with
+       the one temperature-compensated density monitor and the fill valve (CPV2: a manifold with
+       fill valve, gauge and rupture disc). With a frame per pole each tank has its own. */
+    const gx = -0.35;
+    const gasCommon = (ya, cab) => {
+      const det = new Detail(g), zG = zt - rt - 0.24, xp = -(cabW / 2 + 0.08), zp = zc + cab.hc * 0.55;
+      for (const y of ph) {
+        det.cylAx([gx, y, zt - rt + 0.02], [gx, y, zG], 0.012, 'alu');
+        det.box(gx, y, zt - rt - 0.12, 0.05, 0.05, 0.06, 'brass');      // isolating valve
+      }
+      det.tube([[gx, ya, zG], [gx, cab.back - 0.1, zG], [xp, cab.back - 0.1, zG], [xp, cab.yc, zG], [xp, cab.yc, zp]], 0.012, 'alu');
+      det.box(-(cabW / 2 + 0.015), cab.yc, zp - 0.2, 0.03, 0.3, 0.4, 'steel');     // gauge panel
+      gdm(g, -(cabW / 2 + 0.03), cab.yc, zp, -1);
+      det.box(-(cabW / 2 + 0.06), cab.yc + 0.09, zp - 0.13, 0.06, 0.07, 0.08, 'brass');   // fill valve
     };
     if (perPole) {
+      // Each pole's frame a little wider than its tank, which reaches 1.5 m across at 550 kV
+      const fw = Math.max(0.6, rt + 0.15);
       for (const y of ph) {
-        frame(y - 0.6, y + 0.6);
-        g.cylAx([0, y, zb - 0.05], [0, y + 0.75, zb - 0.05], 0.07, 'tank');
-        mechOnFrame(y + 0.6, 1);
+        frame(y - fw, y + fw);
+        const cab = mechOnFrame(y + fw, 1);
+        crank(y);
+        drive(y + 0.15, cab);
+        raceway(y - fw, y + fw, cab);
       }
     } else {
       const y0 = Math.min(...ph) - 0.6, y1 = Math.max(...ph) + 0.6;
       frame(y0, y1);
-      // Interpole linkage housing under the tanks, into the mechanism cabinet
-      g.cylAx([0, y0 + 0.2, zb - 0.05], [0, y1 + 0.3, zb - 0.05], 0.07, 'tank');
-      mechOnFrame(y1, 1);
+      const cab = mechOnFrame(y1, 1), ys = ph.slice().sort((a, b) => a - b);
+      ys.forEach(crank);
+      for (let i = 0; i + 1 < ys.length; i++) coupling(ys[i] + 0.15, ys[i + 1] - 0.15);
+      drive(ys[ys.length - 1] + 0.15, cab);
+      raceway(y0, y1, cab);
+      gasCommon(ys[0], cab);
     }
     ph.forEach((y, k) => {
       for (const x of [-xl, xl]) if (zt - zb - rt * 0.6 > 0.02) g.box(x, y, zb, 0.25, 0.5, zt - zb - rt * 0.6, 'steel');
@@ -90,18 +166,32 @@ def({
         g.cylAx([s * (Lt / 2 + 0.05), y, zt], [s * (Lt / 2 + 0.16), y, zt], rt, 'tank', rt * 0.6);  // dished end
       }
       g.cyl(0, y, zt + rt - 0.03, 0.2, 0.08, 'tank');          // manhole cover
-      g.cylAx([0, y, zb - 0.05], [0, y, zt - rt + 0.05], 0.1, 'tank');
-      gdm(g, 0.25, y, zt - rt * 0.55, 1, true);
-      // Bring the instrument out past the curved wall.
-      detail.cylAx([0.25, y, zt - rt * 0.55], [0.25, y - rt, zt - rt * 0.55], 0.022, 'brass');
-      gdm(detail, 0.25, y - rt, zt - rt * 0.55, -1);
+      if (perPole) {
+        // Its own gas system: the density monitor brought out past the curved wall, and the fill valve
+        gdm(g, 0.25, y, zt - rt * 0.55, 1, true);
+        detail.cylAx([0.25, y, zt - rt * 0.55], [0.25, y - rt, zt - rt * 0.55], 0.022, 'brass');
+        gdm(detail, 0.25, y - rt, zt - rt * 0.55, -1);
+        detail.box(0.25, y - rt - 0.02, zt - rt * 0.55 - 0.16, 0.06, 0.06, 0.08, 'brass');
+      }
+      /* The rupture disc (one for each interrupter, SPS2): under the tank by its end, past the
+         saddle, its holder and a deflector that turns the gas out and down, away from anyone at
+         the cabinet. */
+      {
+        const xe = -(Lt / 2 - 0.07), zb0 = zt - rt * 0.97;
+        detail.cylAx([xe, y, zb0 + 0.04], [xe, y, zb0 - 0.1], 0.05, 'tank');
+        detail.cylAx([xe, y, zb0 - 0.1], [xe, y, zb0 - 0.13], 0.075, 'steel');
+        detail.cylAx([xe, y, zb0 - 0.13], [xe, y, zb0 - 0.2], 0.07, 'tank');
+        detail.cylAx([xe, y, zb0 - 0.17], [xe - 0.14, y, zb0 - 0.22], 0.06, 'tank', 0.07);
+      }
+      // Lifting lugs on the crown, between the bushing turrets and the cover
+      const xLug = 0.2 + Math.max(0.06, (Lt / 2 - 0.62 - 0.2) / 2);
+      for (const s of [-1, 1]) detail.box(s * xLug, y, zt + rt - 0.03, 0.14, 0.025, 0.12, 'tank');
       g.box(0.25, y - rt - 0.02, zt - 0.1, 0.1, 0.03, 0.14, 'sign').only3d = 1;   // nameplate on the tank
       const ends = [], sy = Math.sign(y), cl = Math.cos(lean);
       for (const s of [-1, 1]) {
         // Along the pole by the V tilt, and for an outer pole out across the phases by its lean
         const b = [s * (Lt / 2 - 0.4), y, zt + rt * 0.8], d = [s * Math.sin(t) * cl, sy * Math.sin(lean), Math.cos(t) * cl];
         const at = (p, L) => [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L];
-        const Rct = 0.26 + 0.0005 * c.Um, Lct = 0.42 + 0.0012 * c.Um;
         const p0 = at(b, 0.15);
         g.cylAx(b, p0, 0.22, 'tank');                       // turret
         const p1 = at(p0, Lct);
@@ -109,6 +199,15 @@ def({
         detail.cylAx(p0, at(p0, 0.04), Rct + 0.018, 'steel');
         detail.cylAx(at(p1, -0.04), p1, Rct + 0.018, 'steel');
         boltCircle(g, p1, Rct * 0.92, 10, d);
+        {
+          // The CT terminal box on the outer face of the housing, and its conduit to the raceway
+          const ox = s - d[0] * d[0] * s, oz = -d[2] * d[0] * s, ol = Math.hypot(ox, oz) || 1;
+          const m = at(p0, Lct / 2), bx = m[0] + ox / ol * (Rct + 0.06), bz = m[2] + oz / ol * (Rct + 0.06);
+          detail.box(bx, m[1], bz - 0.13, 0.13, 0.22, 0.26, 'cab');
+          gland(g, bx, m[1], bz - 0.13, 0.016);
+          const xr = s * xRace, z1 = bz - 0.2;
+          detail.tube([[bx, m[1], bz - 0.15], [bx, m[1], z1], [xr, m[1], z1], [xr, m[1], zb - 0.08]], 0.016, 'galv');
+        }
         const pb = at(p1, 0.06);
         g.cylAx(p1, pb, Rct * 0.75, 'tank');                 // bushing flange
         const p2 = at(pb, P.bushL);
