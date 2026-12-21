@@ -2520,7 +2520,7 @@
     "k": "h",
     "label": "Arrester height",
     "unit": "m",
-    "tip": "Housing height. Grows with the rated voltage Ur the arrester is chosen for.",
+    "tip": "Housing height. Grows with the rated voltage Ur the arrester is chosen for. From about 2.1 m it carries a grading ring, sized by this height.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2529,7 +2529,7 @@
     "k": "units",
     "label": "Stacked units",
     "unit": "",
-    "tip": "Metal-oxide units stack in series, each about 1.7 m at most, flanged end to end.",
+    "tip": "Metal-oxide units stack in series, each about 1.3 m at most, flanged end to end.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2596,7 +2596,7 @@
      "shedPitch": 50
     },
     "dims": {
-     "L": 0.85,
+     "L": 0.83,
      "W": 4.87,
      "H": 3.38
     },
@@ -2617,7 +2617,7 @@
      "shedPitch": 50
     },
     "dims": {
-     "L": 0.85,
+     "L": 0.83,
      "W": 6.06,
      "H": 3.62
     },
@@ -2638,7 +2638,7 @@
      "shedPitch": 50
     },
     "dims": {
-     "L": 0.85,
+     "L": 0.84,
      "W": 8.08,
      "H": 4.18
     },
@@ -2659,8 +2659,8 @@
      "shedPitch": 50
     },
     "dims": {
-     "L": 0.79,
-     "W": 9.78,
+     "L": 0.76,
+     "W": 9.71,
      "H": 5.23
     },
     "glb": 719992
@@ -2674,14 +2674,14 @@
      "Ur": 336,
      "cls": "SH",
      "h": 3,
-     "units": 2,
+     "units": 3,
      "support": "individual",
      "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
-     "L": 1.1,
-     "W": 16.1,
+     "L": 0.96,
+     "W": 15.96,
      "H": 6.88
     },
     "glb": 874952
