@@ -2175,7 +2175,7 @@
     "k": "units",
     "label": "Capacitor units",
     "unit": "",
-    "tip": "",
+    "tip": "Sealed divider sections stacked flange on flange. Makers build them up to about 1.4 m long, so the stack length sets how many: one to 170 kV, two to 362 kV, three above, one more on a long creepage stack.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2314,7 +2314,7 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.8,
+     "L": 1.72,
      "W": 6.2,
      "H": 3.88
     },
@@ -2338,7 +2338,7 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.8,
+     "L": 1.72,
      "W": 8.21,
      "H": 4.65
     },
@@ -2362,7 +2362,7 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.52,
+     "L": 2.44,
      "W": 9.78,
      "H": 5.9
     },
@@ -2386,8 +2386,8 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.59,
-     "W": 15.92,
+     "L": 2.52,
+     "W": 15.94,
      "H": 7.76
     },
     "glb": 958648
