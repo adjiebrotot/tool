@@ -73,7 +73,11 @@ function reactorDims(P) {
      about 7 m long, 3.3 m wide and 4.6 m high with 51 t of oil (TenneT data). Radiators at one end
      up to about 60 Mvar, at both ends above. */
   const m = Math.max(1, P.mvar);
-  const L = 2.0 + 1.05 * Math.pow(m, 0.34);
+  let L = 2.0 + 1.05 * Math.pow(m, 0.34);
+  /* Never so short that the three HV bushings lose their spacing (hvGap, as on a transformer), nor
+     that the neutral bushing, past the outer HV bushing, has its turret clear of the HV turret and
+     0.35 m to the tank end: a small reactor at a high voltage is a long tank. */
+  if (P.hv > 0) L = Math.max(L, Math.ceil(2 * (hvGap(P.hv) + reNeutGap(P) + 0.35) * 20) / 20);
   return { L, W: Math.min(3.4, 1.5 + 0.4 * Math.pow(m, 0.3)), H: 2.0 + 0.6 * Math.pow(m, 0.3), radN: m < 30 ? 1 : 2, radOne: m < 60, single: true };
 }
 export const reactorOil = mvar => Math.round(2100 * Math.pow(Math.max(1, mvar), 0.7) / 100) * 100;
@@ -513,8 +517,14 @@ export function txDims(P) {
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
 
-export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, bushGap(P.hv)));
+export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, hvGap(P.hv)));
 /* ---- Shunt reactor -------------------------------------------------------------------------- */
+// The neutral bushing's voltage: graded insulation, about 0.3 of the line voltage (at most 72.5 kV)
+// when solidly earthed; higher behind a neutral earthing reactor, which lifts the neutral during
+// single-pole dead time (at most 132 kV, the 145 kV class of 400 to 765 kV line reactors).
+export const reNeutKv = P => P.neut === 'ngr' ? Math.min(P.hv * 0.4, 132) : Math.min(P.hv * 0.3, 72.5);
+// From the outer HV bushing to the neutral bushing along the tank: their turrets apart by 0.25 m.
+export const reNeutGap = P => Math.max(0.8, 0.4 + ((P.hv || 0) + reNeutKv(P)) / 1500 + 0.25);
 export function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, single: true, radOne: R.radOne, bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH }); }
 
 /* ---- Capacitor bank -------------------------------------------------------------------------- */

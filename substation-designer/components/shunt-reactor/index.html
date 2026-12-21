@@ -218,8 +218,8 @@
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Oil volume <span class="th-unit">L</span></th></tr></thead><tbody>
 <tr><th scope="row">50 Mvar 132 kV</th><td data-l="L × W × H, m">8.69 × 12.77 × 7.36</td><td data-l="Oil volume, L">32,500</td></tr>
-<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">8.99 × 13.83 × 8.7</td><td data-l="Oil volume, L">52,700</td></tr>
-<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.2 × 14.57 × 10.53</td><td data-l="Oil volume, L">70,100</td></tr>
+<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">8.99 × 14 × 8.7</td><td data-l="Oil volume, L">52,700</td></tr>
+<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.2 × 18.9 × 10.53</td><td data-l="Oil volume, L">70,100</td></tr>
 </tbody></table></div>
     </section>
 
@@ -230,6 +230,9 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">50 Mvar</td><td></td></tr>
 <tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td></td></tr>
+<tr><th scope="row">Neutral</th><td data-l="Default">Solidly earthed</td><td><dl class="cmp-opts"><div><dt>Solidly earthed</dt><dd>The neutral lead runs down the tank through a neutral CT to the earth grid.</dd></div><div><dt>Through a neutral earthing reactor</dt><dd>A small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher.</dd></div></dl></td></tr>
+<tr><th scope="row">Regulation</th><td data-l="Default">Fixed</td><td><dl class="cmp-opts"><div><dt>Fixed</dt><dd>One rating, switched in and out by its breaker.</dd></div><div><dt>Variable (on-load tap changer)</dt><dd>A variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below.</dd></div></dl></td></tr>
+<tr><th scope="row">Lowest rating</th><td data-l="Default">50 %</td><td>The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%.</td></tr>
 <tr><th scope="row">Oil volume</th><td data-l="Default">32,500 L</td><td>About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.</td></tr>
 <tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>Distance from the transformer (radiators included) to the inside of the bund wall.</td></tr>
 <tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td><dl class="cmp-opts"><div><dt>Stone on a grating, open pit</dt><dd>The pit under the grating stays open, so all of it holds oil.</dd></div><div><dt>Pit filled with stone</dt><dd>Oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).</dd></div><div><dt>Open pit</dt><dd>All of it holds oil. Some utilities allow no stone in the bund at all.</dd></div></dl></td></tr>
@@ -306,7 +309,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"reactor","slug":"shunt-reactor","name":"Shunt reactor","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"50mvar-132kv","label":"50 Mvar 132 kV","P":{"mvar":50,"hv":132}},{"id":"100mvar-220kv","label":"100 Mvar 220 kV","P":{"mvar":100,"hv":220}},{"id":"150mvar-400kv","label":"150 Mvar 400 kV","P":{"mvar":150,"hv":400}}],"main":"50mvar-132kv","dims":{"shunt-reactor-50mvar-132kv":{"L":8.69,"W":12.77,"H":7.36},"shunt-reactor-100mvar-220kv":{"L":8.99,"W":13.83,"H":8.7},"shunt-reactor-150mvar-400kv":{"L":9.2,"W":14.57,"H":10.53}}}</script>
+<script type="application/json" id="cmpData">{"type":"reactor","slug":"shunt-reactor","name":"Shunt reactor","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"50mvar-132kv","label":"50 Mvar 132 kV","P":{"mvar":50,"hv":132}},{"id":"100mvar-220kv","label":"100 Mvar 220 kV","P":{"mvar":100,"hv":220}},{"id":"150mvar-400kv","label":"150 Mvar 400 kV","P":{"mvar":150,"hv":400}}],"main":"50mvar-132kv","dims":{"shunt-reactor-50mvar-132kv":{"L":8.69,"W":12.77,"H":7.36},"shunt-reactor-100mvar-220kv":{"L":8.99,"W":14,"H":8.7},"shunt-reactor-150mvar-400kv":{"L":9.2,"W":18.9,"H":10.53}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>
