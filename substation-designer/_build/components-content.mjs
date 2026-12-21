@@ -175,9 +175,10 @@ export const CONTENT = {
     about: [
       'A line entry gantry (a dead end structure, a termination tower) takes the tension of the overhead line and brings it into the bay at a known height. The beam height is the voltage class\'s span height (11.5 m at 132 kV), and the peaks carry the earth wires that shield the yard.',
       'The model includes the tension insulator strings and a short stub of each conductor, so the clearance from the drop to the steel can be checked in section.',
+      'Each string carries the hardware a dead-end assembly has: a strain plate and anchor shackle on the beam, a ball clevis, the glass discs or a composite rod, a socket clevis, a sag adjuster and a compression dead-end with its jumper pad. From 275 kV the strings are doubled on yoke plates, with one dead-end for each sub-conductor of the bundle. Disc strings carry arcing horns from 110 kV, and composite rods carry corona rings from 132 kV. An optical earthwire (OPGW) comes down a column to its splice box, and each column carries a danger notice, an anti-climb guard and two earth leads.',
     ],
     variants: {},
-    keys: ['beamZ', 'peak', 'strL', 'style'],
+    keys: ['beamZ', 'peak', 'strL', 'style', 'ins', 'opgw'],
     faq: [
       ['How high is a 132 kV substation gantry?', 'The beam is at about 11.5 m and the earth wire peaks another 2.7 m above. The span height has to keep the sagged conductor above the height of live parts, N + 2250 mm in IEC 61936-1.'],
     ],
