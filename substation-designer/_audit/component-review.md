@@ -46,7 +46,7 @@ The references below identify what to review for each equipment family. They do 
 | Shunt reactor | Applied the shared oil tank, cooling bank and bushing corrections to the reactor. Checked the neutral interface. | IEC 60076-6 |
 | Capacitor bank | Applied the shared insulator profile and pedestal anchors. Checked rack variants and incoming damping reactor terminals. | IEC 60871-1 |
 | Neutral earthing resistor | Added anchor hardware and corrected the warning plate orientation. Checked bushing and cable entries. | IEC 60076-25 |
-| Auxiliary transformer | Added a gland plate and cable glands. Checked the pole and pad variants. | IEC 60076 |
+| Auxiliary transformer | Sized from makers' tables (Schneider Minera, Fuji): sealed corrugated tank to 3.15 MVA and 36 kV, conservator and panel radiators above, or by choice. Cover fittings (tap changer, pressure relief, protection relay, thermometer, lifting lugs), LV and HV cable boxes, underbase, earthing, drain valve, rating plate; pole tank on a hanger bracket to 315 kVA. Checked 10 kVA to 5 MVA at 1 to 66 kV, pad and pole. | IEC 60076, IEC 61936-1, EN 50216 |
 | Control building | Added ventilation blades at the battery room where provided. Checked the room-dependent arrangement. | IEC 61936-1, IEC 62485-2 |
 | Marshalling kiosk | Added side louvres and nameplate detail. Checked the enclosure and access envelope. | IEC 60529, IEC 62208 |
 | Fire wall | Added a maximum panel span, joints and a cap finishing at the specified height. Corrected the example placement between transformers. | IEC 61936-1 |
