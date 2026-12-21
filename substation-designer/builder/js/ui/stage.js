@@ -28,7 +28,7 @@
    on top for its height. A drag previews the item as it would be and commits on release. The gate
    drags along the fence, round a corner onto the next side. */
 
-import { draw, ghostSvg, effSheet, elevOrigin } from '../sheet.js';
+import { draw, ghostSvg, sldGhost, effSheet, elevOrigin } from '../sheet.js';
 import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
@@ -257,7 +257,22 @@ export function createStage(app, host) {
   }
   function ghost(html) {
     const g = svg && svg.querySelector('.sd-overlay');
-    if (g) g.innerHTML = html || '';
+    if (!g) return;
+    g.innerHTML = html || '';
+    // (a line by the pointer on a card of the paper's colour, legible over the preview under it)
+    for (const t of g.querySelectorAll('.sd-ghost-t')) {
+      let b;
+      try { b = t.getBBox(); } catch (_) { continue; }
+      if (!b || !b.width) continue;
+      const fs = parseFloat(t.style.fontSize) || 3, px = fs * 0.45, py = fs * 0.25;
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('class', 'sd-ghost-pill' + (t.classList.contains('sd-ghost-tbad') ? ' is-bad' : ''));
+      r.setAttribute('x', (b.x - px).toFixed(2)); r.setAttribute('y', (b.y - py).toFixed(2));
+      r.setAttribute('width', (b.width + 2 * px).toFixed(2)); r.setAttribute('height', (b.height + 2 * py).toFixed(2));
+      r.setAttribute('rx', (fs * 0.35).toFixed(2));
+      r.style.strokeWidth = (fs * 0.08).toFixed(3) + 'px';
+      t.parentNode.insertBefore(r, t);
+    }
   }
 
   // The model move a drag stands for, from the pointer's paper delta.
@@ -534,8 +549,10 @@ export function createStage(app, host) {
     }
     const r = dragDelta(gest.D, gest.p0, toPaper(e.clientX, e.clientY));
     gest.r = r;
-    preview(gest.D, r.px, r.py);
     let g = '';
+    // (on the single line diagram: the diagram as the new order would leave it)
+    if (gest.D.kind === 'sldbay' || gest.D.kind === 'sldel') { const pv = app.previewOrder(r.order); g += pv && pv.warn == null ? sldPreview(pv) : sldPreview(null); }
+    else preview(gest.D, r.px, r.py);
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
     if (gest.D.kind === 'gate' && r.g) g += gateGhost(r.g);
@@ -588,7 +605,7 @@ export function createStage(app, host) {
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
     if (G.kind === 'wire') {
-      ghost(''); light([]);
+      ghost(''); light([]); sldPreview(null);
       if (e.type === 'pointercancel') return;
       if (!G.moved) app.select(G.from.kind === 'end' ? G.from.bay : G.from.item);
       else app.connect(G.from, dropSpot(e.clientX, e.clientY));
@@ -619,7 +636,7 @@ export function createStage(app, host) {
       if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
       return;
     }
-    if (e.type === 'pointercancel') { if (G.D) render(); if (G.win) ghost(''); return; }
+    if (e.type === 'pointercancel') { if (G.D) { sldPreview(null); ghost(''); render(); } if (G.win) ghost(''); return; }
     if (G.win) { ghost(''); if (G.moved) app.selectMany(windowPick(G.p0, G.p1 || G.p0)); return; }
     if (!G.moved) {
       // A click: select what is under it, or nothing; with Shift, in or out of the set
@@ -628,7 +645,7 @@ export function createStage(app, host) {
       return;
     }
     if (G.D && G.r) {
-      ghost('');
+      ghost(''); sldPreview(null);
       const rev = app.rev;
       commitDrag(G.D, G.r);
       if (app.rev === rev) render();   // no commit to clear the drag preview
@@ -1005,11 +1022,38 @@ export function createStage(app, host) {
     const at = dropSpot(e.clientX, e.clientY), r = app.previewWire(G.from, at), p = toPaper(e.clientX, e.clientY);
     const ok = r.warn == null;
     light(ok && r.target ? owners(r.target) : []);
-    let g = '<line class="sd-wire' + (r.warn ? ' is-bad' : '') + '" x1="' + G.a[0].toFixed(2) + '" y1="' + G.a[1].toFixed(2) + '" x2="' + p[0].toFixed(2) + '" y2="' + p[1].toFixed(2) + '"/>';
-    if (ok) g += ghostSvg(r.S, map, r.ids, [], r.d);
+    let g = ok ? sldPreview(r) : (sldPreview(null), '');
+    g += '<line class="sd-wire' + (r.warn ? ' is-bad' : '') + '" x1="' + G.a[0].toFixed(2) + '" y1="' + G.a[1].toFixed(2) + '" x2="' + p[0].toFixed(2) + '" y2="' + p[1].toFixed(2) + '"/>';
     const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To a transformer, a reactor, a capacitor bank or an auxiliary transformer' : 'To a busbar or the free end of a bay');
     if (msg) g += tipAt(e, msg).replace('class="sd-ghost-t"', 'class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '"');
     ghost(g);
+  }
+
+  /* ---- A change previewed on the single line diagram ----
+     The diagram as the change would leave it, over the one on screen (sheet.js sldGhost): what is
+     new in the preview's colour, what moves or is numbered afresh fainter at its new place, and the
+     shapes on screen that show where those were faded meanwhile. One preview result (app.js
+     sldPreview) is drawn once, however often the pointer moves over the same target. */
+  const ghCache = new WeakMap();
+  let ghDim = [], ghFor = null;
+  function sldPreview(r) {
+    if (!r || !r.S || !r.d || !map || map.kind !== 'sld') {
+      for (const n of ghDim) n.classList.remove('is-ghosted');
+      ghDim = []; ghFor = null;
+      return '';
+    }
+    let gh = ghCache.get(r);
+    if (!gh || gh.map !== map) {
+      try { gh = Object.assign(sldGhost(map, r.S, r.d, r.anchor || null, r.ids || []), { map }); } catch (err) { console.error(err); gh = { svg: '', dim: [], map }; }
+      ghCache.set(r, gh);
+    }
+    if (ghFor !== gh || ghDim.some(n => !n.isConnected)) {
+      for (const n of ghDim) n.classList.remove('is-ghosted');
+      ghDim = [];
+      for (const id of gh.dim) for (const n of idx.get(id) || []) { n.classList.add('is-ghosted'); ghDim.push(n); }
+      ghFor = gh;
+    }
+    return gh.svg;
   }
 
   /* ---- Drop from the Components panel ----
@@ -1039,10 +1083,10 @@ export function createStage(app, host) {
     if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
     const r = dropRes, p = toPaper(e.x, e.y), fs = 12 / cam.z;
     let g = '';
-    if (r.warn) light([]);
+    if (r.warn) { light([]); sldPreview(null); }
     else {
       light(r.target ? owners(r.target) : []);
-      g += ghostSvg(r.S, map, r.ids, r.moved, r.d);
+      g += map.kind === 'sld' ? sldPreview(r) : ghostSvg(r.S, map, r.ids, r.moved, r.d);
     }
     const msg = r.warn || r.text;
     if (msg) {
@@ -1056,7 +1100,7 @@ export function createStage(app, host) {
     if (dropRaf) cancelAnimationFrame(dropRaf);
     dropRaf = 0; dropEv = null; dropKey = ''; dropRes = null;
     host.classList.remove('is-drop');
-    light([]); ghost('');
+    light([]); sldPreview(null); ghost('');
   }
   host.addEventListener('dragover', e => {
     if (!map || ![...e.dataTransfer.types].includes(DT)) return;

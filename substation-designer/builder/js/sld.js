@@ -12,13 +12,14 @@
    switch) on a branch to earth, a disconnector's own earthing switch on its left. A coupler or a
    transfer bypass comes back to its other busbar on the right of the bay. A breaker-and-a-half
    diameter runs from bus 1 down to bus 2, its two circuits teed off between the breakers, one
-   out past each busbar.
+   out past each busbar. A bay that stands in line at an end of a single busbar is drawn on from
+   that end, turned a quarter turn with all its labels: the busbar runs on into it.
 
    sldScene(S, d) gives { prims, x0, y0, W, H, legend } in diagram units (y down, about a
    millimetre at full size); sheet.js fits it on the sheet and draws it with sldSvg. */
 
 import { DEFS, stateOf, stateTag } from './library.js';
-import { SCHEMES, colOf } from './model.js';
+import { SCHEMES, colOf, isEnd } from './model.js';
 import { designations, eqTag } from './names.js';
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
@@ -519,10 +520,11 @@ export function sldScene(S, d) {
     const hv = [], lv = [];
     for (const B of allB) if (B.bay.feeds && B.bay.feeds.item === it.id) { const E = feedEnd(B); if (E) (B.bay.feeds.w === 'lv' && it.type === 'tx' ? lv : hv).push(E); }
     const p = { it, R, hv, lv, zone: null, lvEnd: null, owner: null };
-    if (it.type === 'tx' && hv.length && hv[0].dir > 0) {
+    // (a bay in line at a busbar's end meets its transformer from its tip, whichever way it runs)
+    if (it.type === 'tx' && hv.length && (hv[0].dir > 0 || hv[0].B.h)) {
       p.zone = hv[0]; hv[0].mode = 'zone';
       const k = bands.indexOf(hv[0].band);
-      const lvE = lv.find(E => bands.indexOf(E.band) > k && E.dir < 0);
+      const lvE = lv.find(E => bands.indexOf(E.band) > k && (E.dir < 0 || E.B.h));
       if (lvE) { p.lvEnd = lvE; lvE.mode = 'lvzone'; lvE.tx = p; }
     } else if (hv.length || lv.length) {
       p.owner = hv[0] || lv[0]; p.owner.mode = 'decor';
@@ -535,7 +537,7 @@ export function sldScene(S, d) {
   for (const E of ends) E.extra = endLen(E);
 
   // Each band's reach above its first busbar and below its last
-  for (const band of bands) extents(band);
+  for (const band of bands) extents(band, sc);
 
   // Stack the bands: a transformer zone under a band whose bays feed transformers
   let y = 0;
@@ -592,7 +594,9 @@ function hitOf(sc, bands, ends) {
   H.bands = bands.map(b => ({
     yard: b.y.id, ox: b.ox, x0: b.ox, x1: b.ox + b.width, top: b.oy - b.up - 4, bottom: b.zoneTop + b.zoneH - 3,
     rows: b.rows.map(r => ({ y: b.oy + r.y, buses: r.buses.map(u => u.id) })),
-    bays: b.bays.map(B => ({ id: B.bay.id, col: B.col, x: b.ox + B.x, dir: B.dir || 1, kind: B.kind, L: B.L, R: B.R })),
+    bays: b.bays.map(B => Object.assign({ id: B.bay.id, col: B.col, x: b.ox + B.x, dir: B.dir || 1, kind: B.kind, L: B.L, R: B.R }, B.h ? { h: B.h, y: B.ay } : {})),
+    // (each busbar's run, and how far a bay in line at either end of it reaches past it)
+    segs: (b.segs || []).filter(q => q.bus).map(q => ({ bus: q.bus.id, row: q.row, x0: q.x0, x1: q.x1, y: q.yr, hl: q.hl || 0, hr: q.hr || 0 })),
   }));
   H.ends = ends.filter(E => E.x != null && !E.spare).map(E => ({ bay: E.B.bay.id, x: E.x, y: E.yEnd, dir: E.dir, mode: E.mode, item: E.tx ? E.tx.it.id : null, tap: E.kind === 'tap', side: E.tap ? E.tap.side : null, open: !!E.open }));
   return H;
@@ -612,6 +616,19 @@ function protLegend(sc) {
     sc.txt(cx + Math.max(q, 5.2) / 2 + (q <= 5.6 ? 0.5 : 0), cy + 0.6, f, FS.dev, 'sd-s', 'middle');
     sc.txt(cx + Math.max(q, 6) + 3.5, cy + 0.7, DEVS[f], FS.rt, 'sd-s', 'start');
   });
+}
+
+/* Whether a bay may leave its busbar either way on the diagram, the reader turning it up or down
+   (bay.sldDir): a line, a cable, a future bay, or one to a reactor, a capacitor bank or an
+   auxiliary transformer. A bay to a transformer's HV side goes down to it and an incomer from its
+   LV side comes up from it; a coupler goes down to its other busbar, a bus section lies in its
+   busbar and a breaker-and-a-half diameter runs from one busbar to the other. fedType: the type
+   of what the bay feeds, if anything. */
+export function turnable(y, bay, fedType) {
+  if (!y || !bay || y.scheme === 'bh' || bay.inline || bay.kind === 'coupler') return false;
+  const f = bay.feeds;
+  if (!f) return bay.kind !== 'tx';
+  return f.w === 'hv' && !!fedType && fedType !== 'tx';
 }
 
 /* ---- One band: rows, bays, columns ---------------------------------------------------------- */
@@ -634,6 +651,11 @@ function planBand(sc, S, yi, isTop) {
     // Busbar disconnectors left to right in the order of their busbars, bus 1 first
     A.lead.sort((a, b) => rowOf(a.bus) - rowOf(b.bus) || a.x - b.x);
     const B = { rec, bay, A, kind: 'normal', ends: [], col: colOf(y, bay) };
+    // (in line at an end of a single busbar: drawn on from that end, turned; -1 the start, 1 the end)
+    B.h = isEnd(bay) && !isIndoor(y) && y.scheme !== 'bh' ? bay.end : 0;
+    // (turned up or down by the reader, where its kind may go either way)
+    const fed = bay.feeds && sc.X.d.items.find(i => i.id === bay.feeds.item);
+    B.turn = (bay.sldDir === 1 || bay.sldDir === -1) && turnable(y, bay, fed ? fed.type : null) ? bay.sldDir : 0;
     const leadBus = A.lead.length ? A.lead[0].bus : (bay.bus || firstBus(B.col));
     B.leadBus = leadBus;
     const leadRow = rowOf(leadBus);
@@ -663,11 +685,11 @@ function planBand(sc, S, yi, isTop) {
       for (const v of open) B.ends.push({ kind: 'tap', tap: { anchor: null, from: v.from, side: v.side, items: [] }, dir: v.side === 'A' ? -B.dir : B.dir, st: [], endType: null, endEl: null, name: '', open: true });
       if (bay.feeds) { const E = B.ends.find(e => e.tap.side === 'B') || B.ends[0]; if (E) { E.feeds = bay.feeds; E.open = false; } }
     } else if (B.kind === 'spare') {
-      B.dir = isTop ? -1 : 1;
+      B.dir = B.h || B.turn || (isTop ? -1 : 1);
       B.ends.push({ kind: 'main', dir: B.dir, st: [], name: bay.name, spare: true });
     } else {
       const f = bay.feeds;
-      B.dir = f && f.w === 'lv' ? -1 : f ? 1 : bay.kind === 'coupler' ? 1 : y.scheme === 'bh' ? (leadRow === 0 ? -1 : 1) : isTop ? -1 : 1;
+      B.dir = B.h || B.turn || (f && f.w === 'lv' ? -1 : f ? 1 : bay.kind === 'coupler' ? 1 : y.scheme === 'bh' ? (leadRow === 0 ? -1 : 1) : isTop ? -1 : 1);
       const s = stations(A.core, junction);
       B.st = s.st;
       // A coupler closes on its other busbar: nothing goes on past it
@@ -695,6 +717,7 @@ function planBand(sc, S, yi, isTop) {
     B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : legs > 1 ? spread + 24 : 14;
     B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(B.beyond ? labR + 10 : labR, pw);
     if (B.kind === 'inline') B.L = Math.max(B.L, B.R);
+    if (B.h && B.kind !== 'normal' && B.kind !== 'spare') B.h = 0;
     band.bays.push(B);
   }
 
@@ -702,6 +725,7 @@ function planBand(sc, S, yi, isTop) {
   // room it needs, so one side's gaps do not widen the other
   const cols = new Map();
   for (const B of band.bays) {
+    if (B.h) continue;   // (in line at a busbar's end: it takes no column)
     if (!cols.has(B.col)) cols.set(B.col, { up: [], down: [], solo: [] });
     const g = cols.get(B.col);
     if (B.kind === 'inline' || B.kind === 'diam') g.solo.push(B); else (B.dir < 0 ? g.up : g.down).push(B);
@@ -717,13 +741,37 @@ function planBand(sc, S, yi, isTop) {
     band.colX[col] = [x0, cur];
   }
   band.width = Math.max(cur, 40);
-  for (const B of band.bays) for (const E of B.ends) E.xRel = B.x + (E.kind === 'tap' ? OFF : 0);
+  // A bay in line at a busbar's end starts where that busbar's columns end, its end a run of
+  // stations further on
+  for (const B of band.bays) if (B.h) {
+    const r = segOf(band, B.bay.bus, B.h);
+    B.x = B.h < 0 ? r[0] : r[1];
+    const main = B.ends[0], reach = (B.A.lead.length ? LEG : 0) + (main ? lenOf(main.st) : 0);
+    for (const E of B.ends) E.xRel = B.x + B.h * reach;
+  }
+  for (const B of band.bays) if (!B.h) for (const E of B.ends) E.xRel = B.x + (E.kind === 'tap' ? OFF : 0);
 
   // Rows: a diameter needs its whole length between its two busbars
   const diamLen = Math.max(0, ...band.bays.filter(B => B.kind === 'diam').map(B => Math.max(B.len, B.protH + 10)));
   let ry = 0;
   band.rows.forEach((r, i) => { r.y = ry; ry += diamLen ? diamLen + 6 : ROWGAP; void i; });
   return band;
+}
+
+/* Where a busbar of the band runs, from its columns (relative to the band's left): [x0, x1]. A bay
+   in line at a busbar's end takes busId's, or the first or last of its row (end -1 or 1). */
+function segOf(band, busId, end) {
+  const y = band.y, row0 = band.rows[0] ? band.rows[0].buses : [];
+  let bus = y.buses.find(u => u.id === busId);
+  if (!bus && row0.length) bus = row0.slice().sort((a, b) => end < 0 ? (a.from ?? -1e9) - (b.from ?? -1e9) : (b.to ?? 1e9) - (a.to ?? 1e9))[0];
+  const keys = Object.keys(band.colX).map(Number);
+  if (!bus || (bus.from == null && bus.to == null) || !keys.length) {
+    const xs = keys.flatMap(k => band.colX[k]);
+    return xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, band.width];
+  }
+  const cs = keys.filter(k => (bus.from == null || k >= bus.from - 0.5) && (bus.to == null || k <= bus.to + 0.5));
+  const xs = cs.flatMap(k => band.colX[k]);
+  return xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, band.width];
 }
 
 // How far an end reaches past its last station
@@ -746,10 +794,18 @@ function panelCable(S, E) {
   const R = E.endType === 'cable' && E.endEl && S && S.els && S.els[E.endEl.id];
   return !!(R && R.indoor);
 }
-function extents(band) {
+function extents(band, sc) {
   const rows = band.rows, last = rows[rows.length - 1].y;
   let up = 6, down = 6;
+  band.hx = { l: 0, r: 0 };
   for (const B of band.bays) {
+    if (B.h) {
+      // (turned: its labels above the busbar, its earthing switches below, as far as they reach)
+      const bb = drawTurned(sc, band, B, 0, 0, true);
+      up = Math.max(up, -bb.y0); down = Math.max(down, bb.y1);
+      if (B.h < 0) band.hx.l = Math.max(band.hx.l, -bb.x0); else band.hx.r = Math.max(band.hx.r, bb.x1);
+      continue;
+    }
     if (B.kind === 'inline') { down = Math.max(down, 14 + (B.boxes.length ? 4 + Math.max(...B.boxes.map(b => b.h)) : 0)); continue; }
     if (B.kind === 'diam') {
       for (const E of B.ends) { const r = lenOf(E.st) + 6 + E.extra; if (E.dir < 0) up = Math.max(up, r); else down = Math.max(down, r); }
@@ -776,6 +832,7 @@ function drawBand(sc, band) {
   const conn = {};
   const at = (busId, x, exact) => { (conn[busId] = conn[busId] || { pts: [], exL: null, exR: null }).pts.push(x); if (exact === 'L') conn[busId].exR = x; if (exact === 'R') conn[busId].exL = x; };
   for (const B of band.bays) {
+    if (B.h) continue;   // (drawn on from its busbar's end, once the busbars are laid: below)
     const x = band.ox + B.x;
     if (B.kind === 'inline') drawInline(sc, band, B, x, Y, at);
     else if (B.kind === 'diam') drawDiam(sc, band, B, x, Y, at);
@@ -803,6 +860,18 @@ function drawBand(sc, band) {
     }
     if (!inRow.length) segs.push({ bus: null, x0: band.ox, x1: band.ox + band.width, yr, row: i });
   });
+  // Bays in line at a busbar's end: the busbar runs to where each starts, and on into it
+  for (const B of band.bays) if (B.h) {
+    const row0 = segs.filter(q => q.row === 0 && q.bus);
+    const sg = segs.find(q => q.bus && q.bus.id === B.bay.bus) || (B.h < 0 ? row0.sort((a, b) => a.x0 - b.x0)[0] : row0.sort((a, b) => b.x1 - a.x1)[0]) || segs[0];
+    if (!sg) continue;
+    const ax = band.ox + B.x;
+    if (B.h < 0) sg.x0 = ax; else sg.x1 = ax;
+    B.ay = sg.yr;
+    const bb = drawTurned(sc, band, B, ax, sg.yr, false);
+    if (B.h < 0) sg.hl = Math.max(sg.hl || 0, -bb.x0); else sg.hr = Math.max(sg.hr || 0, bb.x1);
+  }
+  band.segs = segs;
   for (const s of segs) {
     const o = s.bus ? s.bus.id : y.id;
     sc.pick(s.x0, s.yr - 1.4, s.x1, s.yr + 1.4, o);
@@ -813,11 +882,13 @@ function drawBand(sc, band) {
     const rs = segs.filter(s => s.row === i && s.bus).sort((a, b) => a.x0 - b.x0);
     rs.forEach((s, j) => {
       const nm = (/kV/i.test(s.bus.name) ? '' : kvs(y.kv) + ' ') + upper(s.bus.name), rt = busRating(band.yi);
+      // (past a bay in line at that end of it)
+      const xl = s.x0 - (s.hl ? s.hl + 2 : 0) - 2, xr = s.x1 + (s.hr ? s.hr + 2 : 0) + 2;
       if (j === 0) {
-        sc.txt(s.x0 - 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'end', s.bus.id); sc.txt(s.x0 - 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'end', s.bus.id);
-        left = Math.min(left, s.x0 - 2 - tw(nm, FS.bus), s.x0 - 2 - tw(rt, FS.rt));
-        room = Math.min(room, s.x0 - 2 - lw(nm, FS.bus, true), s.x0 - 2 - lw(rt, FS.rt));
-      } else { sc.txt(s.x1 + 2, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'start', s.bus.id); sc.txt(s.x1 + 2, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'start', s.bus.id); }
+        sc.txt(xl, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'end', s.bus.id); sc.txt(xl, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'end', s.bus.id);
+        left = Math.min(left, xl - tw(nm, FS.bus), xl - tw(rt, FS.rt));
+        room = Math.min(room, xl - lw(nm, FS.bus, true), xl - lw(rt, FS.rt));
+      } else { sc.txt(xr, s.yr - 0.2, nm, FS.bus, 'sd-sbus', 'start', s.bus.id); sc.txt(xr, s.yr + 2.6, rt, FS.rt, 'sd-s sd-soft', 'start', s.bus.id); }
     });
     if (!rs.length) left = Math.min(left, band.ox);
   });
@@ -845,7 +916,7 @@ function drawBand(sc, band) {
     }
   }
   // The yard: its name and arrangement, left of its busbars and clear of the first one's name
-  const xt = Math.min(Math.min(left, ...segs.map(s => s.x0)) - 14, room - 4);
+  const xt = Math.min(Math.min(left, ...segs.map(s => s.x0 - (s.hl || 0))) - 14, room - 4);
   const yt = rows.length > 1 ? (yTop + yBot) / 2 - 1.2 : yTop - 0.6;
   const sub = [SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
   sc.txt(xt, yt, y.name, FS.yard, 'sd-sb', 'end', y.id);
@@ -900,7 +971,7 @@ function drawStations(sc, x, y0, dir, st, o) {
       sc.used.add(useOf(e));
       const lx = x + (e.type === 'cvt' ? 18 : 8.6);
       eqLabel(sc, e, o, lx, a, 'start', oe, e.type === 'vt' || e.type === 'cvt' ? 3.2 : 4.4);
-      if (e.type === 'vt' || e.type === 'cvt') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'vt', x: x + 6 + (e.type === 'cvt' ? 9.2 : 0), y: a + (e.type === 'cvt' ? 0.6 : 2.2) });
+      if (e.type === 'vt' || e.type === 'cvt') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'vt', cvt: e.type === 'cvt', x: x + 6 + (e.type === 'cvt' ? 9.2 : 0), y: a + (e.type === 'cvt' ? 0.6 : 2.2) });
     } else if (s.k === 'node') { seg(ya, yb); nodes[s.id] = [x, yc]; }
     y = yb;
   }
@@ -1005,6 +1076,79 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     const r = drawStations(sc, xt, pt[1], E.dir, E.st, o);
     endAt(sc, E, xt, r.y, o);
   }
+}
+
+/* A bay in line at a busbar's end (B.h: -1 its start, 1 its end), from the busbar's end (ax, ay):
+   drawn as a bay across a busbar is, and turned a quarter turn about that point with its labels,
+   so it runs straight on from the busbar, rightwards from its end, leftwards from its start, its
+   labels reading up from it. What it says about where its stations and ends are on the diagram
+   (hit, E.x, E.yEnd, its CT and VT points) is turned with it. Its protection and metering boxes
+   stay upright, hung below it (protTurned). dry: measured only. Gives its extent about (ax, ay). */
+function drawTurned(sc, band, B, ax, ay, dry) {
+  const sub = scene(), o = B.bay.id;
+  sub.used = dry ? new Set() : sc.used;
+  sub.X = Object.assign({}, sc.X, dry ? { hit: { st: {}, ends: [], terms: [] }, pts: {} } : {}, { prot: false });
+  const had = new Set(Object.keys(sub.X.hit.st)), t0 = sub.X.hit.terms.length, p0 = (sub.X.pts[o] || []).length;
+  const keep = B.ends.map(E => [E.x, E.yEnd, E.o]);
+  drawNormal(sub, band, B, 0, () => 0, 0, 0, () => {});
+  // (u across the bay, v along it) to the diagram: v along the busbar, u up from it
+  const T = (u, v) => [ax + v, ay - u];
+  const pts = (sub.X.pts[o] || []).slice(p0);
+  for (const q of pts) { const r = T(q.x, q.y); q.x = r[0]; q.y = r[1]; q.h = true; }
+  const out = sub.prims.map(p => {
+    if (p.t === 'pl' || p.t === 'pg') return Object.assign({}, p, { pts: p.pts.map(q => T(q[0], q[1])) });
+    if (p.t === 'c') return Object.assign({}, p, { c: T(p.c[0], p.c[1]) });
+    if (p.t === 'tx') { const q = T(p.x, p.y); return Object.assign({}, p, { x: q[0], y: q[1], rot: -90 }); }
+    if (p.t === 'pk') { const a = T(p.x0, p.y0), b = T(p.x1, p.y1); return Object.assign({}, p, { x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]) }); }
+    return p;
+  });
+  if (dry) B.ends.forEach((E, i) => { [E.x, E.yEnd, E.o] = keep[i]; });
+  else {
+    for (const p of out) sc.prims.push(p);
+    for (const [id, st] of Object.entries(sc.X.hit.st)) if (!had.has(id)) {
+      const a = T(st.x, st.y0), b = T(st.x, st.y1);
+      sc.X.hit.st[id] = Object.assign({ bay: st.bay, h: true, y: a[1], x0: a[0], x1: b[0], dir: st.dir }, st.lead ? { lead: true } : {});
+    }
+    for (const t of sc.X.hit.terms.slice(t0)) { const q = T(t.x, t.y); t.x = q[0]; t.y = q[1]; t.h = true; }
+    for (const E of B.ends) if (E.x != null && E.yEnd != null) { const q = T(E.x, E.yEnd); E.x = q[0]; E.yEnd = q[1]; }
+  }
+  let bb = bboxOf(out.filter(p => p.t !== 'pk'));
+  if (sc.X.prot && B.boxes.length) {
+    const ps = scene();
+    ps.used = sub.used; ps.X = sub.X;
+    protTurned(ps, B, ay, bb.y1, pts);
+    if (!dry) for (const p of ps.prims) sc.prims.push(p);
+    const pb = bboxOf(ps.prims.filter(p => p.t !== 'pk'));
+    bb = { x0: Math.min(bb.x0, pb.x0), x1: Math.max(bb.x1, pb.x1), y0: Math.min(bb.y0, pb.y0), y1: Math.max(bb.y1, pb.y1) };
+  }
+  return { x0: bb.x0 - ax, x1: bb.x1 - ax, y0: bb.y0 - ay, y1: bb.y1 - ay };
+}
+/* A turned bay's protection and metering boxes: upright, in a column below it past the last of its
+   CTs and VTs (on the side its end is), clear of all it draws below its line (down to yLow), each
+   fed by a dashed lead from its CT (from under the rings, where its secondaries come out) or its
+   VT (from under its first ring; a capacitor VT's from under its electromagnetic unit, between
+   its divider and its earth), down to a lane of its own, along to the column and in at the box's
+   left side, level with its title, as a bay's boxes are fed. Leads from one transformer share its
+   drop. The first box's leads take the lanes nearest it, so the leads nest and do not cross. */
+function protTurned(sc, B, ay, yLow, pts) {
+  const o = B.bay.id, s = B.h, ct = pts.find(p => p.k === 'ct'), vt = pts.find(p => p.k === 'vt');
+  const leads = [];
+  B.boxes.forEach((b, i) => (b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : [ct, vt]).forEach((p, j) => { if (p) leads.push({ i, j, p }); }));
+  const xs = [ct, vt].filter(Boolean).map(p => p.x);
+  if (!xs.length) xs.push(B.ends[0] && B.ends[0].x != null ? B.ends[0].x : 0);
+  const n = leads.length, w = WB + 2;
+  // (right of them, the leads' lanes between; left of them, round the column's far side)
+  const x0 = s > 0 ? Math.max(...xs) + 4 + n * 1.1 : Math.min(...xs) - 3 - w;
+  const lane0 = yLow + 2;
+  let yt = lane0 + n * 1.1 + 2;
+  const tops = B.boxes.map(b => { const t = yt; drawBox(sc, x0, t, b, o); yt += b.h + 2.5; return t; });
+  leads.forEach((L, k) => {
+    const { p, i, j } = L;
+    const sx = p.k === 'ct' ? p.x : p.x + (p.cvt ? 5 : 1), sy = p.k === 'ct' ? ay + 1.7 : p.y + (p.cvt ? 6.2 : 1.7);
+    const yk = lane0 + (s > 0 ? k : n - 1 - k) * 1.1, xk = x0 - 1.5 - k * 1.1, iy = tops[i] + 1.6 + j * 2.4;
+    sc.pl([[sx, sy], [sx, yk], [xk, yk], [xk, iy], [x0, iy]], 'sd-thin sd-l', o, true);
+    sc.dot([x0, iy], o);
+  });
 }
 
 function drawInline(sc, band, B, xc, Y, at) {
@@ -1264,7 +1408,11 @@ function bboxOf(prims) {
     if (p.t === 'pl' || p.t === 'pg') for (const q of p.pts) add(q[0], q[1]);
     else if (p.t === 'c') { add(p.c[0] - p.r, p.c[1] - p.r); add(p.c[0] + p.r, p.c[1] + p.r); }
     else if (p.t === 'pk') { add(p.x0, p.y0); add(p.x1, p.y1); }
-    else if (p.t === 'tx') {
+    else if (p.t === 'tx' && p.rot === -90) {
+      // (reading up the page: its baseline on x, the letters to its left)
+      const w = tw(p.s, p.size) * 1.3, ya = p.anchor === 'end' ? p.y : p.anchor === 'middle' ? p.y - w / 2 : p.y - w;
+      add(p.x - p.size * 0.8, ya); add(p.x + p.size * 0.25, ya + w);
+    } else if (p.t === 'tx') {
       const w = tw(p.s, p.size) * 1.3, xa = p.anchor === 'end' ? p.x - w : p.anchor === 'middle' ? p.x - w / 2 : p.x;
       add(xa, p.y - p.size * 0.8); add(xa + w, p.y + p.size * 0.25);
     }
@@ -1291,7 +1439,7 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null) {
     if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
     else if (p.t === 'pg') out.push('<polygon class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
     else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.bare ? ' stroke="none"' : p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
-    else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '">' + esc(word(p.s)) + '</text>');
+    else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '"' + (p.rot ? ' transform="rotate(' + p.rot + ' ' + X(p.x) + ' ' + Y(p.y) + ')"' : '') + '>' + esc(word(p.s)) + '</text>');
   }
   return out.join('');
 }

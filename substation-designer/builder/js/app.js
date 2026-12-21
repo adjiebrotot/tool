@@ -709,7 +709,9 @@ function sldPreview(t, make) {
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   // A wire adds nothing: what it connects lights up, and the diagram shows the new connection
   const lit = ids.length ? ids : [res.id];
-  const out = { S, d, id: res.id, ids: lit, moved: [], target: res.target || (t.bay || t.item || null), text: res.text };
+  // (the voltage level it is made in stays where it is on the screen: the preview is lined up on it)
+  const fb = t.bay && findAny(app.d, t.bay), anchor = t.yard || (fb && fb.yard ? fb.yard.id : null);
+  const out = { S, d, id: res.id, ids: lit, moved: [], target: res.target || (t.bay || t.item || null), text: res.text, anchor };
   sldPv = { key, res: out };
   return out;
 }
@@ -730,8 +732,10 @@ app.sldBayOrder = (bayId, m) => SL.bayOrder(app.d, sldHit(), bayId, m);
 app.sldEqOrder = (elId, m) => SL.eqOrder(app.d, sldHit(), elId, m);
 app.reorder = function (o) {
   if (!o) return;
-  app.commit(o.label, d => { if (o.yard) E.reorderBays(d, o.yard, o.ids); else E.reorderEq(d, o.bay, o.ids); }, { sld: true });
+  app.commit(o.label, d => { SL.applyOrder(d, o); }, { sld: true });
 };
+// The diagram as a new order would leave it, for the preview while a bay or a symbol is dragged
+app.previewOrder = o => o ? sldPreview(o, (d, t) => ({ id: SL.applyOrder(d, t), text: t.text })) : null;
 
 /* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ---- */
 const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
