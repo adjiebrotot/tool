@@ -54,12 +54,17 @@ export const SCENES = [
       S.mark('The Quick Builder');
       await S.focus('#sdbStart .sdb-dlg', { pad: 16 });
       await S.click('#sdbStartMode [data-val="qb"]', { after: 900 });
-      // A third line: the plan and the single line diagram redraw with it
-      await S.fill('[data-k="lines"] input', '3', { after: 900 });
       await S.moveTo('.sdb-pv-plan', { ms: 700 });
       await S.wait(1200);
       await S.moveTo('.sdb-pv-sld', { ms: 600 });
       await S.wait(1000);
+      S.mark('Lines and cables');
+      // A third line, from the west: a click on that side of the land adds it, and the plan
+      // and the single line diagram redraw with it
+      await S.reveal('.sdb-cir-fig', 0.35, 600);
+      await S.click('.sdb-cir-hit[data-side="w"]', { after: 900 });
+      await S.moveTo('.sdb-pv-plan', { ms: 700 });
+      await S.wait(1400);
       await S.moveTo('.sdb-qb-sum', { ms: 600 });
       await S.wait(1400);
       S.mark('Or a template');

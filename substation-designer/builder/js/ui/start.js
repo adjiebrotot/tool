@@ -16,6 +16,7 @@ import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
 import { planSketch, sldSketch, fittedSketch } from './preview.js';
 import { footprint } from './footprint.js';
+import { circuitsGroup, countsOf } from './circuits.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 
@@ -212,7 +213,7 @@ export function createStart(app, overlay, body) {
     const ae = document.activeElement, row = keep && ae && body.contains(ae) ? ae.closest('[data-k]') : null;
     const again = row ? [row.dataset.k, [...row.querySelectorAll('input, select, button')].indexOf(ae)] : null;
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
-    left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages and the bays, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
+    left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages, its lines and cables and the side of the land each crosses, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
     const kvOpts = CLASSES.filter(c => qb.hvMode !== 'indoor' || (c.kv >= 33 && c.kv <= 150) || c.kv === +qb.kv).map(c => [c.kv, c.kv + ' kV']);
     const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
     if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
@@ -241,24 +242,16 @@ export function createStart(app, overlay, body) {
     }
     left.appendChild(site);
 
-    // 2. The voltages and the circuits the busbar serves, from the network plan
+    // 2. The voltages and the bays the busbar serves, then the lines and cables, each across a side
+    //    of the land (ui/circuits.js): where they cross is a constraint of the site, which the bays
+    //    are ordered and the design turned to meet
     const cnt = (k, label, max) => at(k, num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) }));
     const lvSel = at('lv', select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', +v) }));
     if (!qb.txs) lvSel.querySelector('select').disabled = true;
     left.appendChild(group('Voltages and bays',
       two(at('kv', select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) })), lvSel),
-      h('div', { class: 'sdb-four-col' }, cnt('lines', 'Lines', 16), cnt('cables', 'Cables', 16), cnt('txs', 'Transformers', 8), cnt('spares', 'Future', 8))));
-    // Where the lines come from and go: a constraint of the site, which the bays are ordered and the
-    // design turned to meet (generator.js lineDirs)
-    if (!inHV && qb.lines + qb.cables > 0) left.appendChild(group('Line directions',
-      two(at('lineFrom', select({ label: 'Lines come in from', value: qb.lineFrom || 'auto', opts: [['auto', 'Wherever the plan suits'], ['n', 'North'], ['e', 'East'], ['s', 'South'], ['w', 'West']],
-          tip: 'The compass point the incoming lines and cables arrive from. The design is turned so their bays face it; on a plot drawn on the map, this sets the turn.', onChange: v => set('lineFrom', v) })),
-        at('lineOut', select({ label: 'Outgoing lines go', value: qb.lineOut || 'same', opts: [['same', 'The same way (all one side)'], ['opposite', 'The opposite way (straight through)'], ['left', 'To the left (L-shaped)'], ['right', 'To the right (L-shaped)'], ['both', 'Both ways (T-shaped)']], tip: '', tipOpts: {
-          same: 'every line and cable on one side of the busbars, as before.',
-          opposite: 'half the circuits come in and half leave across the busbars, on the transformers\u2019 side, at the start of the busbars clear of the lower voltage yard.',
-          left: 'half come in, half leave to the left, looking out at the incoming lines: those bays stand at that end of the busbars and their lines turn at the first tower.',
-          right: 'half come in, half leave to the right, looking out at the incoming lines.',
-          both: 'a third or so come in, the rest leave to both sides, each end of the busbars taking the lines that turn its way.' }, onChange: v => set('lineOut', v) })))));
+      two(cnt('txs', 'Transformers', 8), cnt('spares', 'Future bays', 8))));
+    left.appendChild(circuitsGroup(qb, set, { inHV }));
 
     // 3. How the bays are switched: the scheme for the bays and the security asked of them, then
     //    the plant. Keep a selected scheme visible after a voltage change: the generator explains
@@ -289,14 +282,12 @@ export function createStart(app, overlay, body) {
             auto: 'the usual choice: a cable box up to 36 kV, where the LV side goes to switchgear, and open bushings above.',
             cable: 'a cable box on the tank at any LV voltage, oil-filled above 52 kV.',
             bush: 'open bushings at any LV voltage; an outdoor LV yard then lands the span on a gantry across the road.' }, onChange: v => set('lvConn', v) }))));
-      if (qb.lvMode === 'outdoor') lvSide.appendChild(two(at('lvFeeders', num({ label: 'Feeders', value: qb.lvFeeders, min: 0, max: 24, step: 1, onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) })),
-        qb.lvFeeders > 0 ? at('feederConn', select({ label: 'Feeder connection', value: qb.feederConn,
-          opts: [['open', 'Open-air conductor'], ['cable', 'Cable sealing end']], tip: 'Sets the outdoor feeders. Each bay can be changed separately in Properties.', onChange: v => set('feederConn', v) })) : h('div')));
-      if (qb.lvMode === 'indoor') lvSide.appendChild(two(at('lvFeeders', num({ label: 'Feeder panels', value: qb.lvFeeders, min: 0, max: 24, step: 1, tip: 'Outgoing cable feeders on the switchboard, shared between its busbar sections. Incomers, bus sections, busbar VTs and station service panels come on top.', onChange: v => set('lvFeeders', Math.max(0, Math.round(v || 0))) })),
+      // (its feeders are the lower voltage circuits above; on a switchboard each is a cable panel)
+      if (qb.lvMode === 'indoor') lvSide.appendChild(two(
         at('lvGear', select({ label: 'Switchgear type', value: qb.lvGear || 'auto', opts: [['auto', 'Metal-clad to 24 kV, gas-insulated above'], ['mc', 'Metal-clad, air-insulated'], ['gis', 'Gas-insulated']].filter(([k]) => k !== 'mc' || qb.lv <= 33 || qb.lvGear === 'mc'), tip: '', tipOpts: {
           auto: 'the usual choice at each voltage: withdrawable breakers in air-insulated panels up to 24 kV, gas-insulated panels at 33 kV and above.',
           mc: 'withdrawable vacuum breakers in air-insulated, metal-clad panels (IEC 62271-200), made up to 40.5 kV. Deeper panels and a wider aisle.',
-          gis: 'fixed breakers in gas-insulated panels, narrow and shallow, for a smaller building.' }, onChange: v => set('lvGear', v) }))));
+          gis: 'fixed breakers in gas-insulated panels, narrow and shallow, for a smaller building.' }, onChange: v => set('lvGear', v) })), h('div')));
       left.appendChild(lvSide);
     }
 
@@ -359,9 +350,10 @@ export function createStart(app, overlay, body) {
     sum.removeAttribute('role');
     const failed = !!(res && !res.ok);
     sum.classList.toggle('sdb-qb-failed', failed);
-    sum.textContent = failed ? 'No feasible layout found. ' + refusalOf(res) : summary(qb, qb.lines + qb.cables + qb.txs + qb.spares);
+    const qc = countsOf(qb);
+    sum.textContent = failed ? 'No feasible layout found. ' + refusalOf(res) : summary(qc, qc.lines + qc.cables + qc.txs + qc.spares);
     const W = planBox.clientWidth || 520;
-    const P = view ? fittedSketch(view.foot, { short: !view.ok && !!(view.fit && (view.fit.short > 0 || view.fit.off)) }) : planSketch(qb), D = sldSketch(qb);
+    const P = view ? fittedSketch(view.foot, { short: !view.ok && !!(view.fit && (view.fit.short > 0 || view.fit.off)) }) : planSketch(qc), D = sldSketch(qc);
     let hp = Math.min(P.heightFor(W), Math.round(W * 1.1)), hs = Math.min(D.heightFor(W), Math.round(W * 0.8));
     if (getComputedStyle(pane).position === 'sticky') {
       const room = body.clientHeight - (pane.offsetHeight - planBox.clientHeight - sldBox.clientHeight) - 2;
@@ -492,7 +484,7 @@ export function createStart(app, overlay, body) {
     if (o.cables) parts.push(o.cables + (o.cables > 1 ? ' cable bays' : ' cable bay'));
     if (o.txs) parts.push(o.txs + ' × ' + o.mva + ' MVA ' + o.kv + '/' + o.lv + ' kV transformer' + (o.txs > 1 ? 's' : ''));
     if (o.spares) parts.push(o.spares + ' future bay' + (o.spares > 1 ? 's' : ''));
-    if (!n) return 'Add a line, cable or transformer bay.';
+    if (!n) return 'Add a line, a cable or a transformer.';
     const nf = Math.max(0, Math.round(+o.lvFeeders || 0));
     const inHV = o.hvMode === 'indoor';
     const board = o.txs && (o.lvMode === 'indoor' || (inHV && o.lvMode === 'outdoor')) ? (inHV ? ' ' + o.lv + ' kV switchroom in the same building: ' : ' Indoor ' + o.lv + ' kV switchboard: ') + o.txs + (o.txs > 1 ? ' incomers, ' : ' incomer, ') + nf + (nf === 1 ? ' feeder.' : ' feeders.') : '';

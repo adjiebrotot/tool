@@ -22,7 +22,7 @@ import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, txOutline, layoutPlant, plantBounds,
-  yardFigures, lvFigures, sectionRun, raiseSpan, diameterGeom, houseStation, legOff } from './generator.js';
+  yardFigures, lvFigures, sectionRun, raiseSpan, diameterGeom, houseStation, legOff, squareRot, squareSpot } from './generator.js';
 import * as E from './edit.js';
 import * as NET from './net.js';
 import { sigOf } from './sldedit.js';
@@ -260,6 +260,26 @@ function fireWalls(d, y, feeds, only) {
   return n;
 }
 
+/* ---- The turn of a site laid out whole ------------------------------------------------------
+   The builder's way: the higher voltage bays face where most of their lines and cables come from
+   (their ends' el.entry), the whole site turned a quarter at a time to make them (fitSite, with
+   the site works). Until that turn the bays are laid out unturned, so a bearing is read as it
+   will stand after it (entryVec). */
+let preTurn = 0;
+const entryVec = (d, deg) => bearingVec(d, (+deg || 0) + preTurn);
+function hvTurn(d, hv) {
+  let sx = 0, sy = 0;
+  for (const b of hv.bays) {
+    const end = !b.feeds && !b.inline && endOf(b);
+    if (!end) continue;
+    const v = bearingVec(d, end.entry);
+    sx += v[0]; sy += v[1];
+  }
+  if (Math.hypot(sx, sy) < 1e-6) return 0;
+  const mb = Math.atan2(sx, sy) / D2R;   // (the model bearing they come from, clockwise from +y)
+  return ((Math.round(-mb / 90) % 4) + 4) % 4;
+}
+
 /* ---- Bays' sides --------------------------------------------------------------------------
    As the builder has them: plant on one side of the busbars and lines and cables on the other
    (all on one side with a transfer busbar); a lower voltage incomer toward its transformer. */
@@ -275,11 +295,16 @@ function sideFor(d, y, bay, feeds, txSide) {
   // A line or cable whose end says where it comes from (el.entry): the side of the busbars facing it
   const end = bay.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
   if (end) return sideFacing(d, y, end.entry);
+  // (in a yard turned square to its transformers, feeders stand on both sides: the nearest one's)
+  if (bay.kind !== 'spare' && squareYard(d, y, feeds)) {
+    const near = y.bays.filter(b => b !== bay && !b.inline && !b.feeds && b.kind !== 'spare').sort((a, b) => Math.abs(a.col - bay.col) - Math.abs(b.col - bay.col))[0];
+    if (near) return near.side;
+  }
   return bay.kind === 'spare' ? bay.side : 1;
 }
 // Of the two sides of a yard's busbars, the one whose bays face nearer a true bearing
 function sideFacing(d, y, bearing) {
-  const R = y.rot * D2R, sv = [-Math.sin(R), Math.cos(R)], v = bearingVec(d, bearing);
+  const R = y.rot * D2R, sv = [-Math.sin(R), Math.cos(R)], v = entryVec(d, bearing);
   return sv[0] * v[0] + sv[1] * v[1] >= 0 ? 1 : -1;
 }
 function setSide(y, bay, side) {
@@ -325,6 +350,60 @@ function placeLV(d, ly, hv, list, feeds, road) {
   const p = frame(hv).w(u0, side * sLV);
   ly.x = R2(p[0]); ly.y = R2(p[1]);
   return true;
+}
+
+/* ---- A lower voltage yard turned square to the transformers' yard: an L or a T ----------------
+   Where more of its feeders' lines go off to the left or right of the lines above than straight on
+   past the transformers (a feeder's end says where its line goes, el.entry), it stands turned the builder's
+   way (generator.js buildLVSquare): its busbar running away from the transformers' road, each
+   feeder on the side of the busbar facing where its line goes (else where the reader put it), the
+   incomers on the side with fewer feeders (in a T, each on its own transformer's side), their
+   transformers cabled to them. Its bays keep their order on the diagram. */
+const endOf = b => b.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
+const squareTo = (ly, hv) => ((ly.rot - hv.rot) % 180 + 180) % 180 === 90;
+function wantsSquare(d, ly, hv, side) {
+  const Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)], sH = [-uH[1], uH[0]];
+  let perp = 0, straight = 0;
+  for (const b of ly.bays) {
+    const end = !b.feeds && !b.inline && endOf(b);
+    if (!end) continue;
+    const v = entryVec(d, end.entry), a = v[0] * uH[0] + v[1] * uH[1], sv = (v[0] * sH[0] + v[1] * sH[1]) * side;
+    if (Math.abs(a) > Math.abs(sv)) perp++; else if (sv > 0) straight++;
+  }
+  return perp > straight;
+}
+function placeLVSquare(d, ly, hv, list, feeds, road) {
+  const inc = ly.bays.filter(b => b.feeds && b.feeds.w === 'lv' && list.some(t => t.it.id === b.feeds.item));
+  if (!inc.length) return false;
+  const side = list[0].bay.side;
+  ly.rot = squareRot(hv, side);
+  const R = ly.rot * D2R, sL = [-Math.sin(R), Math.cos(R)], Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)];
+  const fdr = ly.bays.filter(b => !b.inline && !inc.includes(b));
+  for (const b of fdr) {
+    const end = endOf(b);
+    if (!end) continue;
+    const v = entryVec(d, end.entry), a = v[0] * sL[0] + v[1] * sL[1];
+    if (Math.abs(a) > 0.5) b.side = a > 0 ? 1 : -1;
+  }
+  const nAt = sg => fdr.filter(b => b.side === sg && b.kind !== 'spare').length;
+  const inSide = nAt(1) > nAt(-1) ? -1 : 1, tee = nAt(1) > 0 && nAt(-1) > 0;
+  const tOf = b => list.find(t => t.it.id === b.feeds.item), uT = list.reduce((a, t) => a + t.u, 0) / list.length, toS = uH[0] * sL[0] + uH[1] * sL[1];
+  for (const b of inc) { const t = tOf(b); b.side = tee && Math.abs(t.u - uT) > 0.5 ? Math.sign((t.u - uT) * toS) : inSide; }
+  // (a span from open bushings would cross the road at a slant: the incomers take cables)
+  for (const b of inc) {
+    const it = tOf(b).it, was = E.txCabled(d, it);
+    if (!was.lv) { it.P = Object.assign({}, it.P, { lvTerm: 'cable' }); E.retermTx(d, it, was); }
+  }
+  for (const b of ly.bays) respace(ly, b, true);
+  sizeSwitchgear(ly);
+  squareSpot(d, hv, ly, list, Math.max(...list.map(t => t.bx)), road);
+  return true;
+}
+// Is this lower voltage yard turned square to the yard its incomers' transformers stand by?
+function squareYard(d, y, feeds) {
+  const b = y.bays.find(v => v.feeds && v.feeds.w === 'lv');
+  const it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it);
+  return !!(own && own.y !== y && squareTo(y, own.y));
 }
 
 /* ---- Free ground -------------------------------------------------------------------------- */
@@ -443,7 +522,7 @@ export function arrange(d) {
   for (const y of d.yards) for (const b of y.bays) if (b.eq.some(e => np.has(e.id))) np.add(b.id);
   let rep;
   try { rep = fresh ? whole(d) : repair(d, np, nw); }
-  finally { delete d.arr; }
+  finally { delete d.arr; preTurn = 0; }
   // What moved of what was on the plan before, and what was placed new
   const after = sigOf(d);
   // (counted by what stands on the plan: voltage levels, bays and plant, not each piece in a bay)
@@ -490,6 +569,9 @@ function whole(d) {
     fireWalls(d, y, feeds);
     return out;
   };
+  // (turned with the site works, which a site whose works the reader drew does not get)
+  const turn = hv && !civil ? hvTurn(d, hv) : 0;
+  preTurn = 90 * turn;
   if (hv) {
     hv.rot = 0; hv.x = 0; hv.y = 0;
     list = plantRow(hv);
@@ -498,7 +580,8 @@ function whole(d) {
     if (list.length) ctx.tx = { list, bx: list[0].bx, by: list[0].by, P0: list[0].P, G: list[0].G, cable: list[0].cable };
     // The lower voltage yards: beyond their transformers, else east of the works
     for (const ly of outdoor.slice(1)) {
-      if (!placeLV(d, ly, hv, list, feeds, o.roads)) { placeEast(d, ly); plantRow(ly); continue; }
+      const sq = list.length && wantsSquare(d, ly, hv, list[0].bay.side);
+      if (!(sq ? placeLVSquare : placeLV)(d, ly, hv, list, feeds, o.roads)) { placeEast(d, ly); plantRow(ly); continue; }
       // its own plant at the ends of its bays (a capacitor bank, a station service transformer)
       const lvPlant = d.items.filter(it => PLANT.has(it.type) && !laid.has(it.id) && (ownerOf(feeds, it) || {}).y === ly);
       if (lvPlant.length) { spreadRow(d, ly, feeds); for (const it of lvPlant) { const own = ownerOf(feeds, it); standAtEnd(d, ly, own.bay, it, own.w); laid.add(it.id); } fireWalls(d, ly, feeds); }
@@ -560,6 +643,7 @@ function whole(d) {
     try {
       if (!inHV) placeKiosks(ctx);
       if (own) ctx.board = own;
+      if (turn) ctx.face = 90 * turn;
       siteWorks(ctx);
       site = true;
     } catch (e) { console.error(e); warn = true; }
@@ -619,7 +703,9 @@ function repair(d, np, nw) {
       list.push({ it, u: s[0], bay: own.bay, sx: s[1] * own.bay.side, bx: g.near, cable: lvCable(g.P) });
     }
     // (else where it was put when it was drawn, unless that is on something)
-    if (!(list.length && placeLV(d, ly, hvY, list.sort((a, b) => a.u - b.u), feeds, d.items.some(i => i.type === 'road'))) && onOthers(d, ly)) placeEast(d, ly);
+    list.sort((a, b) => a.u - b.u);
+    const place = list.length && wantsSquare(d, ly, hvY, list[0].bay.side) ? placeLVSquare : placeLV;
+    if (!(list.length && place(d, ly, hvY, list, feeds, d.items.some(i => i.type === 'road'))) && onOthers(d, ly)) placeEast(d, ly);
     mark(ly.id);
   }
   // A switchboard drawn new: where it was put, unless that is on something

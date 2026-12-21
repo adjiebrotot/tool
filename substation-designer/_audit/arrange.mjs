@@ -4,6 +4,11 @@
 // level wired to their LV windings, four cables. Arrange must lay it out whole with no error
 // findings, kiosks, roads, a building and land round it.
 //
+// The same site with its lines coming from the west and its cables leaving square to them (an entry
+// bearing on each end): Arrange must turn the 132 kV bays to face west and the 33 kV yard square
+// to them, its feeders all on one side for an L (blank-l) and on both for a T (blank-t), with no
+// error findings.
+//
 // Every template edited on the diagram: a line bay dropped between its first two bays, a
 // transformer dropped on its busbar's far end, an arrester into its first line bay. Arrange
 // must leave no error finding the template did not have after the edits, must place what the
@@ -22,6 +27,7 @@ const { sldScene } = await import(B + 'sld.js');
 const SL = await import(B + 'sldedit.js');
 const { arrange, isFresh } = await import(B + 'arrange.js');
 const { runChecks } = await import(B + 'checks.js');
+const { bearingVec } = await import(B + 'lines.js');
 const { ruleIssues } = await import(B + 'rules.js');
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose');
@@ -30,8 +36,8 @@ let failed = 0;
 const fail = (what) => { failed++; console.log('  FAIL ' + what); };
 const errs = d => { const S = layout(d); return runChecks(S, d, ruleIssues(d, S)).filter(c => c.sev === 'error').map(c => c.code + ' ' + c.title); };
 
-/* ---- A blank site, drawn on the diagram ---- */
-if (!only.length || only.includes('blank')) {
+/* ---- A blank site, drawn on the diagram (ent: where its lines come from and its cables go) ---- */
+const blank = (name, ent) => {
   const d = normalise(Object.assign(blankDesign(), { arr: { fresh: true } }));
   const H = () => sldScene(layout(d), d).hit;
   const drop = (part, m, o) => {
@@ -53,16 +59,30 @@ if (!only.length || only.includes('blank')) {
     SL.applyWire(d, t); SL.track(d, sig, true);
   }
   for (let i = 0; i < 4; i++) drop({ kind: 'bay', type: 'cable' }, [5000, 0], lv.buses[0].id);
+  if (ent) {
+    for (const b of hv.bays) for (const e of b.eq) if (e.type === 'gantry' || e.type === 'cse') e.entry = ent.hv;
+    lv.bays.filter(b => !b.feeds && !b.inline).forEach((b, k) => { const e = b.eq.find(e => e.type === 'gantry' || e.type === 'cse'); if (e) e.entry = ent.lv[k]; });
+  }
   if (!isFresh(d)) fail('the drawn site is not fresh');
   const t0 = Date.now(), rep = arrange(d), ms = Date.now() - t0;
   const e = errs(normalise(d));
   const has = t => d.items.some(i => i.type === t);
-  console.log('blank    ' + String(ms).padStart(5) + ' ms  errors ' + e.length + '  | ' + rep.text);
+  console.log(name.padEnd(9) + String(ms).padStart(5) + ' ms  errors ' + e.length + '  | ' + rep.text);
   for (const x of e) fail(x);
   for (const t of ['kiosk', 'road', 'bld', 'trench']) if (!has(t)) fail('no ' + t + ' laid out');
   if (d.arr) fail('arr is still set after Arrange');
   if (lv.bays.filter(b => b.feeds).length !== 2) fail('the 33 kV level has ' + lv.bays.filter(b => b.feeds).length + ' incomers, not 2');
-}
+  if (ent) {
+    const turn = (((lv.rot - hv.rot) % 180) + 180) % 180, sides = new Set(lv.bays.filter(b => !b.feeds && !b.inline).map(b => b.side));
+    if (turn !== 90) fail('the 33 kV yard is not square to the 132 kV one (' + hv.rot + '° and ' + lv.rot + '°)');
+    if (sides.size !== new Set(ent.lv).size) fail('the 33 kV feeders are on ' + sides.size + ' side(s), not ' + new Set(ent.lv).size);
+    const R = hv.rot * Math.PI / 180, v = bearingVec(d, ent.hv);
+    for (const b of hv.bays) if (b.kind === 'line' && (-Math.sin(R) * v[0] + Math.cos(R) * v[1]) * b.side < 0.9) fail(b.name + ' does not face where its line comes from');
+  }
+};
+if (!only.length || only.includes('blank')) blank('blank', null);
+if (!only.length || only.includes('blank-l')) blank('blank-l', { hv: 270, lv: [0, 0, 0, 0] });
+if (!only.length || only.includes('blank-t')) blank('blank-t', { hv: 270, lv: [0, 0, 180, 180] });
 
 /* ---- Every template, edited on the diagram ---- */
 const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8'));
