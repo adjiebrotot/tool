@@ -10,6 +10,8 @@
    Nothing here is saved: the tags are worked out from the design each time, so they follow the
    yards and bays as they are. */
 
+import { colOf } from './model.js';
+
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 
 // { yards: { yardId: 'A' }, bays: { bayId: '=A01' } } for a design.
@@ -19,7 +21,7 @@ export function designations(d) {
   order.forEach((y, i) => {
     const L = LETTERS[i] || 'Z' + i;
     yards[y.id] = L;
-    const list = y.bays.slice().sort((a, b) => a.col - b.col || b.side - a.side || (a.inline ? 1 : 0) - (b.inline ? 1 : 0));
+    const list = y.bays.slice().sort((a, b) => colOf(y, a) - colOf(y, b) || b.side - a.side || (a.inline ? 1 : 0) - (b.inline ? 1 : 0));
     list.forEach((b, k) => { bays[b.id] = '=' + L + String(k + 1).padStart(2, '0'); });
   });
   return { yards, bays };

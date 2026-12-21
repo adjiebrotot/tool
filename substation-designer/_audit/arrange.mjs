@@ -6,9 +6,12 @@
 //
 // The same site with its lines coming from the west and its cables leaving square to them (an entry
 // bearing on each end): Arrange must turn the 132 kV bays to face west and the 33 kV yard square
-// to them, its feeders all on one side for an L (blank-l) and on both for a T (blank-t), with no
-// error findings. One feeder going straight on east among three going north (blank-m) still makes
-// the L, that feeder on the side the others face.
+// to them, its feeders all on one side for an L (blank-l) and on both for a T (blank-t), its first
+// incomer in line at the busbar's near end, with no error findings. One feeder going straight on
+// east among three going north (blank-m) still makes the L, that feeder in line at the busbar's far
+// end. Three going straight on and one north (blank-e) leave the yard unturned, the one going north
+// in line at that end of its busbar. Lines from the west and the east (blank-j) stand in line at
+// the two ends of the 132 kV busbar, the transformers across it.
 //
 // Every template edited on the diagram: a line bay dropped between its first two bays, a
 // transformer dropped on its busbar's far end, an arrester into its first line bay. Arrange
@@ -61,7 +64,7 @@ const blank = (name, ent) => {
   }
   for (let i = 0; i < 4; i++) drop({ kind: 'bay', type: 'cable' }, [5000, 0], lv.buses[0].id);
   if (ent) {
-    for (const b of hv.bays) for (const e of b.eq) if (e.type === 'gantry' || e.type === 'cse') e.entry = ent.hv;
+    hv.bays.filter(b => b.kind === 'line').forEach((b, k) => { for (const e of b.eq) if (e.type === 'gantry' || e.type === 'cse') e.entry = [].concat(ent.hv)[k] ?? [].concat(ent.hv)[0]; });
     lv.bays.filter(b => !b.feeds && !b.inline).forEach((b, k) => { const e = b.eq.find(e => e.type === 'gantry' || e.type === 'cse'); if (e) e.entry = ent.lv[k]; });
   }
   if (!isFresh(d)) fail('the drawn site is not fresh');
@@ -74,18 +77,32 @@ const blank = (name, ent) => {
   if (d.arr) fail('arr is still set after Arrange');
   if (lv.bays.filter(b => b.feeds).length !== 2) fail('the 33 kV level has ' + lv.bays.filter(b => b.feeds).length + ' incomers, not 2');
   if (ent) {
-    const turn = (((lv.rot - hv.rot) % 180) + 180) % 180, sides = new Set(lv.bays.filter(b => !b.feeds && !b.inline).map(b => b.side));
-    if (turn !== 90) fail('the 33 kV yard is not square to the 132 kV one (' + hv.rot + '° and ' + lv.rot + '°)');
+    const turn = (((lv.rot - hv.rot) % 180) + 180) % 180, sides = new Set(lv.bays.filter(b => !b.feeds && !b.inline && !b.end).map(b => b.side));
+    const square = ent.square !== false;
+    if (square && turn !== 90) fail('the 33 kV yard is not square to the 132 kV one (' + hv.rot + '° and ' + lv.rot + '°)');
+    if (!square && turn !== 0) fail('the 33 kV yard is turned square to the 132 kV one (' + hv.rot + '° and ' + lv.rot + '°)');
     const want = ent.sides || new Set(ent.lv).size;
     if (sides.size !== want) fail('the 33 kV feeders are on ' + sides.size + ' side(s), not ' + want);
-    const R = hv.rot * Math.PI / 180, v = bearingVec(d, ent.hv);
-    for (const b of hv.bays) if (b.kind === 'line' && (-Math.sin(R) * v[0] + Math.cos(R) * v[1]) * b.side < 0.9) fail(b.name + ' does not face where its line comes from');
+    // (in line at the busbar's ends: the feeders and incomers each case stands there)
+    const ends = inc => lv.bays.filter(x => x.end && !!x.feeds === inc).length;
+    if (ends(false) !== (ent.lvEnds || 0)) fail('the 33 kV yard has ' + ends(false) + ' feeder(s) in line at its busbar\'s ends, not ' + (ent.lvEnds || 0));
+    if (ends(true) !== (square ? 1 : 0)) fail('the 33 kV yard has ' + ends(true) + ' incomer(s) in line at its busbar\'s ends, not ' + (square ? 1 : 0));
+    const R = hv.rot * Math.PI / 180;
+    for (const b of hv.bays) {
+      if (b.kind !== 'line') continue;
+      const e = b.eq.find(x => x.entry != null), v = bearingVec(d, e.entry);
+      const faces = b.end ? (Math.cos(R) * v[0] + Math.sin(R) * v[1]) * b.end : (-Math.sin(R) * v[0] + Math.cos(R) * v[1]) * b.side;
+      if (faces < 0.9) fail(b.name + ' does not face where its line comes from');
+    }
+    if (hv.bays.filter(b => b.end).length !== (ent.hvEnds || 0)) fail('the 132 kV yard has ' + hv.bays.filter(b => b.end).length + ' bay(s) in line at its busbar\'s ends, not ' + (ent.hvEnds || 0));
   }
 };
 if (!only.length || only.includes('blank')) blank('blank', null);
 if (!only.length || only.includes('blank-l')) blank('blank-l', { hv: 270, lv: [0, 0, 0, 0] });
 if (!only.length || only.includes('blank-t')) blank('blank-t', { hv: 270, lv: [0, 0, 180, 180] });
-if (!only.length || only.includes('blank-m')) blank('blank-m', { hv: 270, lv: [0, 0, 90, 0], sides: 1 });
+if (!only.length || only.includes('blank-m')) blank('blank-m', { hv: 270, lv: [0, 0, 90, 0], sides: 1, lvEnds: 1 });
+if (!only.length || only.includes('blank-e')) blank('blank-e', { hv: 270, lv: [90, 90, 0, 90], sides: 1, lvEnds: 1, square: false });
+if (!only.length || only.includes('blank-j')) blank('blank-j', { hv: [270, 90], lv: [180, 180, 180, 180], sides: 1, hvEnds: 2, square: false });
 
 /* ---- Every template, edited on the diagram ---- */
 const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8'));

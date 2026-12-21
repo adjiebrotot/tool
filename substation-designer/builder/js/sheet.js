@@ -10,7 +10,7 @@
    the same sheet, not to scale. */
 
 import { project, bboxOf, below } from './project.js';
-import { SCHEMES } from './model.js';
+import { SCHEMES, isEnd } from './model.js';
 import { DEFS, BAY_KINDS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
@@ -1305,7 +1305,7 @@ function planObstacles(V, xy) {
    the line past the bays' far ends the bay dimensions hang from */
 function yardGeom(S, yi, d, k, T, xy) {
   if (yi.indoor) return null;   // a switchboard has no bays on a grid: its building is dimensioned
-  const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline);
+  const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline && !isEnd(b.bay));   // (a bay in line at a busbar's end has no column)
   if (!bays.length) return null;
   const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
   const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
@@ -1593,14 +1593,14 @@ function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const o = [];
   o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
-    const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline).map(b => b.bay.col);
+    const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay)).map(b => b.bay.col);
     if (cols.length) {
       const c0 = Math.min(...cols), c1 = Math.max(...cols);
       for (let i = c0; i <= c1; i++) if ((i + 1) * c.W >= bb.x0 && i * c.W <= bb.x1) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
       // Each column's bays named under its width, when the name fits it
       if (d.draw.labels !== false) for (let i = c0; i <= c1; i++) {
         if ((i + 1) * c.W < bb.x0 || i * c.W > bb.x1) continue;
-        const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && b.bay.col === i).map(b => b.bay.name).join(' / ');
+        const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay) && b.bay.col === i).map(b => b.bay.name).join(' / ');
         if (names && tw(names, T.note) < c.W * k - 1) o.push(text(X((i + 0.5) * c.W), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
       }
     }

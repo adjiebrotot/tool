@@ -18,7 +18,7 @@
    millimetre at full size); sheet.js fits it on the sheet and draws it with sldSvg. */
 
 import { DEFS, stateOf, stateTag } from './library.js';
-import { SCHEMES } from './model.js';
+import { SCHEMES, colOf } from './model.js';
 import { designations, eqTag } from './names.js';
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
@@ -629,12 +629,11 @@ function planBand(sc, S, yi, isTop) {
     const hit = y.buses.find(b => (b.from == null || col >= b.from) && (b.to == null || col <= b.to));
     return hit ? hit.id : y.buses[0] ? y.buses[0].id : null;
   };
-
   for (const rec of S.bays.filter(r => r.yardId === y.id)) {
     const bay = rec.bay, A = analyse(bay);
     // Busbar disconnectors left to right in the order of their busbars, bus 1 first
     A.lead.sort((a, b) => rowOf(a.bus) - rowOf(b.bus) || a.x - b.x);
-    const B = { rec, bay, A, kind: 'normal', ends: [], col: bay.col || 0 };
+    const B = { rec, bay, A, kind: 'normal', ends: [], col: colOf(y, bay) };
     const leadBus = A.lead.length ? A.lead[0].bus : (bay.bus || firstBus(B.col));
     B.leadBus = leadBus;
     const leadRow = rowOf(leadBus);
@@ -793,7 +792,7 @@ function drawBand(sc, band) {
       const c = conn[bus.id] || { pts: [], exL: null, exR: null };
       let x0, x1;
       if (bus.from != null || bus.to != null) {
-        const cs = Object.keys(band.colX).map(Number).filter(k => (bus.from == null || k >= bus.from) && (bus.to == null || k <= bus.to));
+        const cs = Object.keys(band.colX).map(Number).filter(k => (bus.from == null || k >= bus.from - 0.5) && (bus.to == null || k <= bus.to + 0.5));   // (k off the whole: a bay at the busbar's end)
         const xs = cs.flatMap(k => band.colX[k]).map(v => v + band.ox);
         x0 = Math.min(...xs, ...c.pts.map(v => v - 6)); x1 = Math.max(...xs, ...c.pts.map(v => v + 6));
       } else { x0 = Math.min(band.ox, ...c.pts.map(v => v - 6)); x1 = Math.max(band.ox + band.width, ...c.pts.map(v => v + 6)); }

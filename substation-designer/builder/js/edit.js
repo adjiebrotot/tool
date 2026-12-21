@@ -3,11 +3,11 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny } from './model.js';
+import { newEl, newYard, nextId, figs, findAny, isEnd, colOf } from './model.js';
 import { classOf, safety, oilClearance, mvClass, levelsFor } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
-import { gap, run, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear } from './generator.js';
+import { gap, run, endGap, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { isIndoor } from './indoor.js';
 
@@ -15,10 +15,10 @@ const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
 
 /* ---- Bays --------------------------------------------------------------------------------- */
-// Columns a yard's bays take (one bay per column, whichever side).
+// Columns a yard's bays take (one bay per column, whichever side; a bay at a busbar's end, none).
 function usedCols(y) {
   const used = new Set();
-  for (const b of y.bays) { if (b.inline) for (let i = 0; i < (b.span || 1); i++) used.add(b.col + i); else used.add(b.col); }
+  for (const b of y.bays) { if (isEnd(b)) continue; if (b.inline) for (let i = 0; i < (b.span || 1); i++) used.add(b.col + i); else used.add(b.col); }
   return used;
 }
 export function freeCol(y, near) {
@@ -211,6 +211,8 @@ export function addBay(d, yardId, kind, opts = {}) {
   } else if (kind === 'tx') addTransformerFor(d, y, bay);
   // (its arresters stand as tall as the Quick Builder stands them, clear of the conductor over them)
   sizeSwitchgear(y, b => b === bay);
+  // (dropped past an end of a single busbar, in line with it: it stands at that end)
+  if (opts.end) standBay(d, bay.id, opts.end < 0 ? 'start' : 'end');
   return bay.id;
 }
 
@@ -220,8 +222,11 @@ export function addBay(d, yardId, kind, opts = {}) {
    move the same way. Gives the ids of the bays moved. */
 export function shiftCols(d, y, from, n) {
   const moved = new Set();
-  for (const b of y.bays) if (b.col >= from) { b.col += n; moved.add(b.id); }
+  // (a bay at a busbar's end moves with that end)
+  const ends = y.bays.filter(isEnd), was = new Map(ends.map(b => [b.id, colOf(y, b)]));
+  for (const b of y.bays) if (b.col >= from) { b.col += n; if (!isEnd(b)) moved.add(b.id); }
   for (const u of y.buses) { if (u.from != null && u.from > from) u.from += n; if (u.to != null && u.to >= from) u.to += n; }
+  for (const b of ends) if (colOf(y, b) !== was.get(b.id)) moved.add(b.id);
   if (!moved.size || isIndoor(y)) return moved;
   const r = y.rot * D2R, du = n * figs(y).W, go = new Set();
   // (plant that stands at the end of a bay of this yard: a transformer fed from a lower yard stays)
@@ -238,6 +243,8 @@ export function shiftCols(d, y, from, n) {
    not reach its column goes to the section of that busbar row that does, else the section it is
    tied to runs on one column to take it (a bay put in right beside its end). */
 export function retie(y, bay) {
+  // (a bay at a busbar's end is tied to that busbar)
+  if (isEnd(bay)) { const u = y.buses.find(v => v.id === bay.bus); if (u) for (const e of bay.eq) if (e.bus) e.bus = u.id; return; }
   const covers = (u, col) => (u.from == null || col >= u.from) && (u.to == null || col <= u.to);
   for (const e of bay.eq) {
     const u = e.bus && y.buses.find(v => v.id === e.bus);
@@ -266,7 +273,7 @@ const covers = (u, col) => (u.from == null || col >= u.from) && (u.to == null ||
    panel. Gives the bay's id, or null when no bay stands before col to be cut from. */
 export function addSection(d, y, col, name) {
   const indoor = isIndoor(y), row = y.buses.filter(u => Math.abs(u.s - (y.buses[0] ? y.buses[0].s : 0)) < 0.01);
-  const before = y.bays.filter(b => !b.inline && b.col < col);
+  const before = y.bays.filter(b => !b.inline && !isEnd(b) && b.col < col);
   if (!row.length || !before.length) return null;
   const prev = Math.max(...before.map(b => b.col));
   const B = row.find(u => covers(u, prev)) || row[row.length - 1];
@@ -296,7 +303,8 @@ export function addSection(d, y, col, name) {
   let n = 1; while (y.buses.some(u => u.name === 'Bus section ' + n)) n++;
   B2.name = 'Bus section ' + n;
   // The bays past it hang on the new section
-  for (const b of y.bays) if (b.col >= col + span) { for (const e of b.eq) if (e.bus === B.id) e.bus = B2.id; if (b.bus === B.id) b.bus = B2.id; }
+  // (and a bay at its far end, in line with it, stands at the new section's)
+  for (const b of y.bays) if (isEnd(b) ? b.end > 0 && b.bus === B.id : b.col >= col + span) { for (const e of b.eq) if (e.bus === B.id) e.bus = B2.id; if (b.bus === B.id) b.bus = B2.id; }
   if (y.scheme === 'sbb') y.scheme = 'sbbs';
   const eq = indoor
     ? [newEl(d, 'cb', 0.3, { desig: 'Q0', bus: B.id }), newEl(d, 'ct', 0.6, { desig: 'T1' }), newEl(d, 'ds', 0.9, { desig: 'Q2', bus: B2.id })]
@@ -397,7 +405,7 @@ function teeOf(bay, side) {
 export function reorderBays(d, yardId, ids) {
   const y = d.yards.find(v => v.id === yardId);
   if (!y) return [];
-  const bays = ids.map(id => y.bays.find(b => b.id === id)).filter(b => b && !b.inline);
+  const bays = ids.map(id => y.bays.find(b => b.id === id)).filter(b => b && !b.inline && !isEnd(b));
   const slots = bays.map(b => b.col).sort((a, b) => a - b), W = figs(y).W, r = y.rot * D2R, out = [];
   bays.forEach((b, i) => {
     const dc = slots[i] - b.col;
@@ -443,16 +451,29 @@ export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y)) return false;
   const c = figs(y), yaw = y.rot * D2R;
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-  it.rot = (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360;
+  // (a bay at a busbar's end runs on along the busbar from that end)
+  const A = isEnd(bay) ? endAxis(d, bay) : null;
+  it.rot = ((((A ? A.deg : y.rot + (bay.side > 0 ? 90 : -90))) + 180) % 360 + 360) % 360;
   it.x = 0; it.y = 0; it.yard = y.id;
   let near = -2;
+  const ox = A ? Math.cos(A.deg * D2R) : -Math.sin(yaw) * bay.side, oy = A ? Math.sin(A.deg * D2R) : Math.cos(yaw) * bay.side;
   try {
     const R = layoutItem(d, it).items[it.id];
-    if (R) { const ox = -Math.sin(yaw) * bay.side, oy = Math.cos(yaw) * bay.side; near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy)); }
+    if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy));
   } catch (e) { /* a plain allowance */ }
-  const sx = last + 2.5 - near, u = (bay.col + 0.5) * c.W, sv = bay.side * sx;
+  const sx = last + 2.5 - near;
+  if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
+  const u = (bay.col + 0.5) * c.W, sv = bay.side * sx;
   it.x = R2(y.x + u * Math.cos(yaw) - sv * Math.sin(yaw)); it.y = R2(y.y + u * Math.sin(yaw) + sv * Math.cos(yaw));
   return true;
+}
+// Where a bay at a busbar's end starts on the plan, and the way it runs (degrees), as laid out
+function endAxis(d, bay) {
+  try {
+    const B = layout(d).bays.find(b => b.id === bay.id);
+    if (B) return { o: [B.F.origin[0], B.F.origin[1]], deg: B.F.yaw * 180 / Math.PI };
+  } catch (e) { /* none */ }
+  return null;
 }
 
 /* An indoor switchboard of a medium voltage: metal-clad to 24 kV, gas-insulated above, one busbar. */
@@ -480,6 +501,9 @@ export function addTransformerFor(d, y, bay, P = {}) {
   let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
   const it = { id: nextId(d, 'i'), type: 'tx', x: R2(y.x + u * Math.cos(yaw) - s * Math.sin(yaw)), y: R2(y.y + u * Math.sin(yaw) + s * Math.cos(yaw)),
     rot: (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
+  // (at the end of a bay standing at a busbar's end: on along the busbar)
+  const A = isEnd(bay) ? endAxis(d, bay) : null;
+  if (A) { const a = A.deg * D2R; it.x = R2(A.o[0] + sx * Math.cos(a)); it.y = R2(A.o[1] + sx * Math.sin(a)); it.rot = ((A.deg + 180) % 360 + 360) % 360; }
   d.items.push(it);
   bay.feeds = { item: it.id, w: 'hv' };
   return it.id;
@@ -498,6 +522,8 @@ export function duplicateBay(d, bayId) {
   for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
   delete bay.inline; delete bay.span;
   y.bays.push(bay);
+  // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
+  if (isEnd(bay)) { delete bay.feeds; const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col); toColumn(d, y, bay, plain.length ? Math.max(...plain) + 1 : 0, 1); }
   if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
   else delete bay.feeds;
   return bay.id;
@@ -640,12 +666,19 @@ export function removeAny(d, id) {
   return true;
 }
 
-/* Where a world point falls in a yard: its column and side, for a dropped bay. */
+/* Where a world point falls in a yard: its column and side, for a dropped bay; end -1 or 1 past
+   the start or the end of a single busbar, in line with it. */
 export function yardSpot(y, x, yy) {
   const c = figs(y), r = -y.rot * D2R, dx = x - y.x, dy = yy - y.y;
   const u = dx * Math.cos(r) - dy * Math.sin(r), s = dx * Math.sin(r) + dy * Math.cos(r);
   const s0 = y.buses.length ? y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length : 0;
-  return { col: Math.max(0, Math.floor(u / c.W)), side: s >= s0 ? 1 : -1, u, s };
+  const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
+  let end = 0;
+  if (!isIndoor(y) && y.scheme !== 'bh' && y.buses.length && singleBus(y) && plain.length && Math.abs(s - s0) < c.W / 2) {
+    if (u < Math.min(...plain) * c.W) end = -1;
+    else if (u > (Math.max(...plain) + 1) * c.W) end = 1;
+  }
+  return { col: Math.max(0, Math.floor(u / c.W)), side: s >= s0 ? 1 : -1, u, s, end };
 }
 
 /* Grow the land (never shrink it) so everything is inside the fence with E to spare and room to
@@ -672,7 +705,9 @@ export function moveBay(d, bayId, col, side) {
   if (!f || f.kind !== 'bay' || f.bay.inline) return false;
   const y = f.yard, bay = f.bay, oc = bay.col, os = bay.side;
   if (y.bays.some(b => b.inline && col >= b.col && col < b.col + (b.span || 1))) return false;
-  const other = y.bays.find(b => b !== bay && !b.inline && b.col === col);
+  // (a bay standing at a busbar's end goes across the busbar into that column)
+  if (isEnd(bay)) return toColumn(d, y, bay, col, side);
+  const other = y.bays.find(b => b !== bay && !b.inline && !isEnd(b) && b.col === col);
   const W = figs(y).W;
   const place = (b, c2, s2) => {
     const c1 = b.col, s1 = b.side;
@@ -694,6 +729,88 @@ export function moveBay(d, bayId, col, side) {
   place(bay, col, side);
   if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
   return true;
+}
+
+/* Where a bay stands against its busbar (at: 'col', 'start' or 'end'): across it in a column, or
+   in line with it at its start or its end, as a line passes straight on into a busbar. Its
+   equipment is spaced afresh from the busbar, plant it feeds stands at its new end and its kiosk
+   beside it. Only a single busbar (sectioned or not) has ends to stand at. Gives false when
+   nothing changed, 'taken' when a bay already stands at that end. */
+export function standBay(d, bayId, at) {
+  const f = findAny(d, bayId);
+  if (!f || f.kind !== 'bay' || f.bay.inline) return false;
+  const y = f.yard, bay = f.bay, want = at === 'start' ? -1 : at === 'end' ? 1 : 0;
+  if (isIndoor(y) || y.scheme === 'bh' || (bay.end || 0) === want) return false;
+  if (!want) {
+    // Back across the busbar: into a free column between the bays, else next to the end it
+    // stood at (the bays moving along one where it stood at the start of column 0)
+    const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
+    const first = plain.length ? Math.min(...plain) : 0, last = plain.length ? Math.max(...plain) : -1, gap0 = freeCol(y);
+    const col = gap0 < last ? gap0 : bay.end > 0 ? last + 1 : Math.max(0, first - 1);
+    return toColumn(d, y, bay, col, 1);
+  }
+  if (!singleBus(y) || !y.buses.length) return false;
+  // That end of the busbar row: the section that starts first, or ends last
+  const u = y.buses.slice().sort((a, b) => want < 0 ? (a.from ?? -1e9) - (b.from ?? -1e9) : (b.to ?? 1e9) - (a.to ?? 1e9))[0];
+  if (y.bays.some(b => b !== bay && isEnd(b) && b.end === want && (b.bus === u.id || !y.buses.some(v => v.id === b.bus)))) return 'taken';
+  const plain = y.bays.filter(b => b !== bay && !b.inline && !isEnd(b)).map(b => b.col);
+  bay.end = want; bay.bus = u.id; bay.side = 1;
+  bay.col = want < 0 ? -1 : (plain.length ? Math.max(...plain) : 0) + 1;
+  retie(y, bay);
+  spaceEnd(y, bay, true);
+  // (the column it leaves stays free: the bays either side keep their places)
+  settle(d, y, bay);
+  return true;
+}
+// A bay at a busbar's end moved across the busbar into column col on side side
+function toColumn(d, y, bay, col, side) {
+  if (y.bays.some(b => b !== bay && !b.inline && !isEnd(b) && b.col === col)) shiftCols(d, y, col, 1);
+  delete bay.end; delete bay.bus;
+  bay.col = col; bay.side = y.scheme === 'bh' ? 1 : side < 0 ? -1 : 1;
+  retie(y, bay);
+  const c = figs(y), ties = bay.eq.filter(e => e.bus && !e.link), main = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
+  const u = ties.length ? y.buses.find(v => v.id === ties[0].bus) : null;
+  // (from its busbar's centre line, its bus disconnector on the diagonal: generator.js run)
+  const list = (u ? [ties[0]] : []).concat(main), seq = d.seq;
+  const out = run(d, c, u ? bay.side * u.s : 0, list.map(e => Object.assign({ type: e.type, P: e.P || {} }, e.bus ? { bus: e.bus } : {})));
+  d.seq = seq;   // (a probe: no ids spent)
+  list.forEach((e, i) => { e.x = out[i].x; });
+  for (const e of ties.slice(1)) { const v = y.buses.find(w => w.id === e.bus); if (v) e.x = R2(bay.side * v.s + (out[0] ? out[0].x - bay.side * u.s : 0)); }
+  settle(d, y, bay);
+  return true;
+}
+/* A bay at a busbar's end, its equipment spaced along it from the busbar's end as the Quick
+   Builder spaces it (generator.js endRun), its bus disconnector first. exact: laid out afresh;
+   else only pushed out where a piece stands too close to the one before it. Gives whether a
+   piece moved. */
+export function spaceEnd(y, bay, exact) {
+  if (!isEnd(bay) || !bay.eq.length) return false;
+  const c = figs(y), sf = safety(y), u = y.buses.find(v => v.id === bay.bus) || y.buses[0];
+  const list = bay.eq.filter(e => !e.link).sort((a, b) => (a.bus ? 0 : 1) - (b.bus ? 0 : 1) || a.x - b.x);
+  let at = 0, moved = false;
+  list.forEach((e, i) => {
+    at = i ? (exact ? at : list[i - 1].x) + gap(c, list[i - 1], e) : lenOf(c, e.type, e.P) / 2 + endGap(c, sf, (u && u.type) || y.busType || 'strung');
+    if ((exact || e.x < at - 0.01) && Math.abs(e.x - R2(at)) > 0.005) { e.x = R2(at); moved = true; }
+  });
+  return moved;
+}
+// After a bay moved to stand elsewhere: plant it feeds (from its HV side) at its new end, its own
+// kiosk beside it
+function settle(d, y, bay) {
+  const it = bay.feeds && bay.feeds.w === 'hv' && d.items.find(i => i.id === bay.feeds.item);
+  if (it && (!it.yard || it.yard === y.id)) {
+    const x0 = it.x, y0 = it.y, ner = it.ner && d.items.find(i => i.id === it.ner);
+    placeAtEnd(d, y, bay, it);
+    // (its earthing resistor goes with it)
+    if (ner) { ner.x = R2(ner.x + it.x - x0); ner.y = R2(ner.y + it.y - y0); }
+  }
+  const own = d.items.filter(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id);
+  if (!own.length) return;
+  d.items = d.items.filter(i => !own.includes(i));
+  try { placeKiosks({ d, o: { kiosks: true }, only: new Set([bay.id]) }); } catch (e) { d.items.push(...own); }
+  // (it keeps the tag it had)
+  const k = d.items.find(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id && !own.includes(i));
+  if (k) { k.id = own[0].id; k.desig = own[0].desig; }
 }
 
 // A line end keeps its position, orientation, identity and any high-level span link.

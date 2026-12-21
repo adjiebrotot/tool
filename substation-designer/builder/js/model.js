@@ -6,7 +6,9 @@
    design { v, meta, site, draw, yards[], items[], seq }
    yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, fig{}, clr{}, buses[], bays[] }
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
-   bay    { id, name, kind, col, side, inline?, span?, feeds?{item, w}, eq[] }
+   bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, eq[] }
+                         end: 1 or -1, the bay stands at that end of its busbar (bus), in line with
+                         it (1 past its last column, -1 before its first); absent, across it at col
    el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, P{} }
                          dy: set off the bay's centre line, across it (m); absent, on it
                          entry: a gantry or sealing end's line comes from this true bearing; absent, straight out
@@ -50,6 +52,16 @@ export function blankDesign() {
 export function today() {
   const d = new Date(), p = n => (n < 10 ? '0' : '') + n;
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+// A bay that stands at an end of its busbar, in line with it, rather than across it at a column
+export const isEnd = b => !!b && !b.inline && (b.end === 1 || b.end === -1);
+// Where a bay falls among the columns: a bay at a busbar's end goes half a column past that end
+export function colOf(y, b) {
+  if (!isEnd(b)) return b.col;
+  const plain = y.bays.filter(v => !v.inline && !isEnd(v)).map(v => v.col), u = y.buses.find(v => v.id === b.bus) || y.buses[0];
+  if (b.end < 0) return (u && u.from != null ? u.from : plain.length ? Math.min(...plain) : 0) - 0.5;
+  return (u && u.to != null ? u.to : plain.length ? Math.max(...plain) : 0) + 0.5;
 }
 
 export function nextId(d, prefix) { d.seq = (d.seq || 1) + 1; return prefix + d.seq; }
@@ -163,6 +175,8 @@ export function normalise(src) {
       if (!b) continue;
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
       if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
+      // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
+      else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
       if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
       for (const e of Array.isArray(b.eq) ? b.eq : []) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;

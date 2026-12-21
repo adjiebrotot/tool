@@ -15,14 +15,14 @@
   "light": {
    "name": "start",
    "theme": "light",
-   "duration": 24.58,
+   "duration": 24.49,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 6.03,
+     "t": 6.02,
      "label": "step 2"
     },
     {
@@ -37,18 +37,18 @@
   "dark": {
    "name": "start",
    "theme": "dark",
-   "duration": 24.56,
+   "duration": 24.6,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 6.05,
+     "t": 6.03,
      "label": "step 2"
     },
     {
-     "t": 12.55,
+     "t": 12.5,
      "label": "step 3"
     }
    ],

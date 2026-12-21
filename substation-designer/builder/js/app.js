@@ -14,7 +14,7 @@ import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as SL from './sldedit.js';
-import { arrange, isFresh } from './arrange.js';
+import { arrange, isFresh, clearRoutes } from './arrange.js';
 import * as NET from './net.js';
 import { applyGrip, gateAt } from './grips.js';
 import * as OL from './outline.js';
@@ -577,7 +577,7 @@ function dropTarget(part, at) {
   // A coupler on a single busbar is a bus section: it cuts the busbar at the column it is dropped at
   if (y && spot && (part.type === 'coupler' || part.section) && E.singleBus(y)) return { yard: y, spot: { insert: spot.col } };
   if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
-  return { yard: y, spot: spot ? { col: spot.col, side: spot.side } : {} };
+  return { yard: y, spot: spot ? Object.assign({ col: spot.col, side: spot.side }, spot.end ? { end: spot.end } : {}) : {} };
 }
 app.dropPart = function (part, at) {
   if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
@@ -635,7 +635,7 @@ app.previewDrop = function (part, at) {
       id = E.addBay(d, yy.id, part.type, t.spot || {});
       target = t.yard ? yy.id : null;
       const b = findAny(d, id);
-      if (b) text = b.bay.name + ' in ' + yy.name + ', column ' + (b.bay.col + 1) + (b.bay.side > 0 ? ', front' : ', back');
+      if (b) text = b.bay.name + ' in ' + yy.name + (b.bay.end ? ', in line at the ' + (b.bay.end < 0 ? 'start' : 'end') + ' of the busbar' : ', column ' + (b.bay.col + 1) + (b.bay.side > 0 ? ', front' : ', back'));
     }
   } catch (e) { return { warn: 'That cannot go there.' }; }
   if (!id) return { warn: 'That cannot go there.' };
@@ -793,6 +793,14 @@ app.moveBay = function (bayId, col, side) {
   let ok = true;
   app.commit('Move ' + f.bay.name, d => { ok = E.moveBay(d, bayId, col, side); if (ok) growLand(d); });
   if (!ok) toast('That column holds a bus section.', 'warn');
+};
+// A bay stood across its busbar in a column, or in line with it at its start or its end (edit.js standBay)
+app.standBay = function (bayId, at) {
+  const f = findAny(app.d, bayId);
+  if (!f) return;
+  let r = false;
+  app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } growLand(d); } }, { place: true });
+  if (r === 'taken') toast('A bay already stands at that end of the busbar. Move it first.', 'warn');
 };
 app.fitLand = function (shrink) {
   app.commit(shrink ? 'Shrink the land to fit' : 'Fit the land', d => { E.fitLand(d, app.S, extent(d, app.S), shrink); }, { fit: true });
