@@ -215,6 +215,8 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-stage.is-route ~ .sdb-canvas-msg { display: none; }
 .sdb-route-bar { position: absolute; z-index: 25; top: calc(var(--sdb-dock-top, 72px) + 4px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(620px, calc(100% - 2 * var(--sdb-side-w) - 40px)); padding: 6px 6px 6px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--sd-sel, var(--accent2)); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .82rem; line-height: 1.4; }
 .sdb-route-bar[hidden] { display: none; }
+.sdb-route-bar > .sdb-route-txt { flex: 1 1 auto; min-width: 0; }
+.sdb-route-bar > .btn-secondary { flex-shrink: 0; white-space: nowrap; }
 .sd-overlay .sd-rt-band { stroke: var(--sd-sel); stroke-opacity: .28; stroke-linecap: butt; fill: none; }
 .sd-overlay .sd-rt-cl { stroke: var(--sd-sel); fill: none; }
 .sd-overlay .sd-rt-snap { fill: var(--sd-paper); stroke: var(--sd-sel); }
@@ -433,7 +435,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .txt-input, .sdb-insp .affix-input { padding: 8px 11px; font-size: .88rem; width: 100%; }
 .sdb-insp .affix-wrap { width: 100%; }
 .sdb-insp .affix-wrap .affix-input.has-suffix { padding-right: 46px; }
-.sdb-insp select { --sel-pad: 28px; width: 100%; }
+.sdb-insp select { --sel-pad: 28px; width: 100%; padding-top: 8px; padding-bottom: 8px; padding-left: 11px; font-size: .88rem; }
 .sdb-insp .field-sub { font-size: .76rem; }
 /* Two fields to a line are one row of the panel: one hairline over the whole line, as over a
    single field (never one over each half), and the two fields' labels, boxes and notes on
@@ -575,7 +577,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb .txt-input, .sdb-qb .affix-input { padding: 7px 10px; font-size: .86rem; width: 100%; }
 .sdb-qb .affix-wrap { width: 100%; }
 .sdb-qb .affix-wrap .affix-input.has-suffix { padding-right: 44px; }
-.sdb-qb select { --sel-pad: 28px; width: 100%; }
+.sdb-qb select { --sel-pad: 28px; width: 100%; padding-top: 7px; padding-bottom: 7px; padding-left: 10px; font-size: .86rem; }
 .sdb-qb .sdb-three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
 .sdb-qb .sdb-four-col { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .sdb-qb .toggle-row { padding: 7px 0; }
@@ -940,7 +942,7 @@ body.sdb-modal-open { overflow: hidden; }
 /* Snap and Ortho on the plan's bar */
 .sdb-snap { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; border-left: 1px solid var(--border); font-size: .82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .sdb-snap select { width: auto; min-width: 5.2rem; }
-.sdb-ortho[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sdb-planbar .sdb-ortho { margin-left: 0; padding-left: 10px; }
 
 /* A cable with no trench to run in, in the cable schedule */
 .sdb-sched-table tr.sdb-sched-miss td { color: var(--error-text); }

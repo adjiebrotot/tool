@@ -788,11 +788,11 @@ export function createStage(app, host) {
       bar = document.createElement('div');
       bar.className = 'sdb-route-bar';
       bar.setAttribute('role', 'status');
-      bar.innerHTML = '<span class="sdb-route-txt"></span><button type="button" class="btn-secondary">Done</button>';
+      bar.innerHTML = '<span class="sdb-route-txt"></span><button type="button" class="btn-secondary btn-sm">Done</button>';
       bar.querySelector('button').addEventListener('click', () => stopRoute());
       host.parentNode.appendChild(bar);
     }
-    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click or drag from point to point. ' + (type === 'wire' ? 'Ends snap to terminals, bay ends, windings and structure tops (Alt: anywhere). Set what it is (conductor, cable, earthwire) in its Properties.' : 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.') + ' Esc, a right-click or a second click on the same point ends a run.';
+    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click point to point. ' + (type === 'wire' ? 'Ends snap to terminals (Alt: free); set its type in Properties.' : 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.') + ' Esc or right-click to finish.';
     bar.hidden = false;
   }
   let bar = null;
