@@ -178,6 +178,9 @@ export function normalise(src) {
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
       if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
+      // Which way it leaves its busbar on the single line diagram, -1 up or 1 down, where the reader
+      // turned it; absent, the way the diagram draws its kind, as before the field (sld.js)
+      if (+b.sldDir === 1 || +b.sldDir === -1) bay.sldDir = +b.sldDir;
       for (const e of Array.isArray(b.eq) ? b.eq : []) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
         const el = { id: seen(str(e.id, 'e' + (++maxId))), type: e.type, x: num(e.x, 0), rot: +e.rot === 180 ? 180 : 0, desig: str(e.desig, DEFS[e.type].desig), P: cleanP(e.type, e.P) };

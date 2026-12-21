@@ -17,6 +17,7 @@ import { isIndoor } from './indoor.js';
 import { eqFits } from './rules.js';
 import * as E from './edit.js';
 import { extent } from './generator.js';
+import { turnable } from './sld.js';
 
 export const PLANT = ['tx', 'reactor', 'capbank', 'aux'];
 const PLANT_BAY = { tx: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
@@ -41,6 +42,40 @@ function dirFor(y, kind, w, top) {
   if (w || kind === 'tx' || kind === 'coupler') return 1;
   return top ? -1 : 1;
 }
+/* The side of a band's busbars a point is on: -1 above the first row, 1 below the last, 0 on a
+   busbar or between two rows (where a bay takes the way its kind goes) */
+function sideAt(band, m) {
+  if (!band || !band.rows || !band.rows.length) return 0;
+  const top = band.rows[0].y, bot = band.rows[band.rows.length - 1].y;
+  return m[1] < top - 1.5 ? -1 : m[1] > bot + 1.5 ? 1 : 0;
+}
+// The way a bay of kind (feeding w of an item of fedType) goes from a drop at m: the side of the
+// busbar it is dropped on where it may go either way (sld.js turnable), else the way its kind goes
+function dirAt(y, band, m, kind, w, fedType, top) {
+  const nat = dirFor(y, kind, w, top), want = sideAt(band, m);
+  const bay = { kind, feeds: w ? { item: '', w } : null };
+  return want && want !== nat && turnable(y, bay, fedType) ? want : nat;
+}
+/* A point past an end of a single busbar and in line with it, no further out than REACH, where a
+   bay can stand on from that end (edit.js standBay; outdoors, not a breaker-and-a-half, the busbar
+   with bays across it already): { end: -1 its start or 1 its end, taken: a bay stands there
+   already }, else null */
+const REACH = 40;
+function endAt(y, band, m) {
+  if (!y || !band || !band.segs || !band.segs.length || isIndoor(y) || y.scheme === 'bh' || !y.buses.length || !E.singleBus(y)) return null;
+  if (!y.bays.some(b => !b.inline && !isEnd(b))) return null;
+  const row = band.segs.filter(q => q.row === 0);
+  if (!row.length || Math.abs(m[1] - row[0].y) > 6) return null;
+  const x0 = Math.min(...row.map(q => q.x0)), x1 = Math.max(...row.map(q => q.x1));
+  const end = m[0] < x0 - 2 ? -1 : m[0] > x1 + 2 ? 1 : 0;
+  // (near it: further out, a drop is a column of its own past the last, as it always was)
+  if (!end || (end < 0 ? x0 - m[0] : m[0] - x1) > REACH) return null;
+  // (the busbar standBay puts it on: the section that starts first, or ends last)
+  const u = y.buses.slice().sort((a, b) => end < 0 ? (a.from ?? -1e9) - (b.from ?? -1e9) : (b.to ?? 1e9) - (a.to ?? 1e9))[0];
+  const at = y.bays.find(b => isEnd(b) && b.end === end && (b.bus === u.id || !y.buses.some(v => v.id === b.bus)));
+  return { end, taken: at || null };
+}
+const endWord = end => 'in line at the ' + (end < 0 ? 'start' : 'end') + ' of its busbar';
 function usedCols(y) {
   const used = new Set();
   for (const b of y.bays) if (!isEnd(b)) for (let i = 0; i < (b.inline ? b.span || 1 : 1); i++) used.add(b.col + i);
@@ -60,13 +95,25 @@ export function insertCol(y, band, x, dir) {
   for (let c = Math.max(0, lo); c < right.col; c++) if (!used.has(c)) return c;
   return right.col;
 }
-/* The column a bus section dropped at x cuts the busbar at: the first column of the bay to its
-   right on the diagram (that bay and those after it move along), else past the last. */
-function sectionCol(y, band, x) {
+/* Where a bus section dropped at x cuts the busbar: between the bays left of it on the diagram and
+   those right of it, on the busbar section x falls on. The bays above the busbar and those below
+   are drawn each in their own order, so the columns may not run left to right across both; where
+   they do not, the bays right of x take the last columns of that section (order, in the order of
+   their columns, for reorderBays), the section cutting the busbar before the first of them.
+   Gives { col, order }, or { warn }. */
+function sectionCut(y, band, x) {
   const used = usedCols(y), last = Math.max(-1, ...[...used]);
-  if (!band) return last + 1;
-  const right = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && b.x > x).sort((a, b) => a.x - b.x)[0];
-  return right ? right.col : last + 1;
+  if (!band) return { col: last + 1 };
+  const span = id => { const b = y.bays.find(v => v.id === id); return b ? b.span || 1 : 1; };
+  const cuts = band.bays.filter(b => b.kind === 'inline');
+  const lo = cuts.filter(b => b.x <= x).sort((a, b) => b.x - a.x)[0], hi = cuts.filter(b => b.x > x).sort((a, b) => a.x - b.x)[0];
+  const plain = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && (!lo || b.col >= lo.col + span(lo.id)) && (!hi || b.col < hi.col));
+  const left = plain.filter(b => b.x <= x).sort((a, b) => a.col - b.col), right = plain.filter(b => b.x > x).sort((a, b) => a.col - b.col);
+  if (!left.length) return { warn: lo ? 'There is a bus section there already: drop it between two bays of one section.' : 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then drop it after them.' };
+  if (!right.length) return hi ? { warn: 'There is a bus section there already: drop it between two bays of one section.' } : { col: last + 1 };
+  if (left[left.length - 1].col < right[0].col) return { col: right[0].col };
+  const cols = plain.map(b => b.col).sort((a, b) => a - b);
+  return { col: cols[left.length], order: left.concat(right).map(b => b.id) };
 }
 // A diameter's side with no circuit yet, under the pointer: its open end, or the diameter itself
 // when only one side is open
@@ -84,18 +131,21 @@ function openEnd(H, m, f) {
   }
   return null;
 }
-// A bay's main run of stations, in order out from its busbar: { id, k } (k grows along the bay)
+// A bay's main run of stations, in order out from its busbar: { id, k } (k grows along the bay;
+// h: the bay runs across the page, in line at its busbar's end)
 function runOf(H, bayId) {
   const B = H && H.bands && H.bands.flatMap(b => b.bays).find(b => b.id === bayId);
   if (!B) return [];
-  return Object.entries(H.st).filter(([, s]) => s.bay === bayId && !s.lead && Math.abs(s.x - B.x) < 0.01)
-    .map(([id, s]) => ({ id, k: (s.y0 + s.y1) / 2 * s.dir, dir: s.dir })).sort((a, b) => a.k - b.k);
+  return Object.entries(H.st).filter(([, s]) => s.bay === bayId && !s.lead && (s.h ? Math.abs(s.y - B.y) < 0.01 : Math.abs(s.x - B.x) < 0.01))
+    .map(([id, s]) => ({ id, k: (s.h ? s.x0 + s.x1 : s.y0 + s.y1) / 2 * s.dir, dir: s.dir, h: !!s.h })).sort((a, b) => a.k - b.k);
 }
+// How far along a bay's run a point is, in the run's k
+const along = (run, m) => (run[0].h ? m[0] : m[1]) * run[0].dir;
 // Where along a bay a point falls: after which station, or before the first
 function slotIn(H, bayId, m) {
   const run = runOf(H, bayId);
   if (!run.length) return {};
-  const k = m[1] * run[0].dir;
+  const k = along(run, m);
   let after = null;
   for (const q of run) if (q.k < k) after = q.id;
   return after ? { after } : { before: run[0].id };
@@ -207,11 +257,9 @@ export function dropTarget(d, H, part, at) {
     const bd = band && band.yard === y.id ? band : bandOf(H, y.id);
     // A coupler on a single busbar is a bus section: it cuts the busbar where it is dropped
     if ((part.type === 'coupler' || part.section) && E.singleBus(y)) {
-      const col = sectionCol(y, bd, m[0]);
-      if (!y.bays.some(b => !b.inline && b.col < col)) return { warn: 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then drop it after them.' };
-      const prev = Math.max(...y.bays.filter(b => !b.inline && b.col < col).map(b => b.col));
-      if (y.bays.some(b => b.inline && b.col > prev && b.col < col)) return { warn: 'There is a bus section there already.' };
-      return { kind: 'bay', yard: y.id, type: 'coupler', insert: col, section: true };
+      const cut = sectionCut(y, bd, m[0]);
+      if (cut.warn) return { warn: cut.warn };
+      return Object.assign({ kind: 'bay', yard: y.id, type: 'coupler', insert: cut.col, section: true }, cut.order ? { order: cut.order } : {});
     }
     if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
     // A circuit drawn on the open side of a diameter: the diameter's second circuit
@@ -220,8 +268,13 @@ export function dropTarget(d, H, part, at) {
       if (e && part.type === 'tx' && e.side === 'A') return { warn: 'A transformer goes on circuit B of a diameter, past bus 2.' };
       if (e) return { kind: 'circuit', yard: y.id, bay: e.bay, side: e.side, type: part.type };
     }
-    const dir = dirFor(y, part.type, null, isTop(H, bd));
-    return { kind: 'bay', yard: y.id, type: part.type, insert: insertCol(y, bd, m[0], dir) };
+    // Past an end of a single busbar, in line with it: standing on from that end
+    // (where a bay stands there already, the new one takes the next column, as past the end anywhere)
+    const ea = part.type !== 'vt' ? endAt(y, bd, m) : null;
+    if (ea && !ea.taken) return { kind: 'bay', yard: y.id, type: part.type, end: ea.end };
+    // (above the busbar it goes up, below it down, where its kind may go either way)
+    const nat = dirFor(y, part.type, null, isTop(H, bd)), dir = dirAt(y, bd, m, part.type, null, null, isTop(H, bd));
+    return Object.assign({ kind: 'bay', yard: y.id, type: part.type, insert: insertCol(y, bd, m[0], dir) }, dir !== nat ? { dir } : {});
   }
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
@@ -251,9 +304,14 @@ export function dropTarget(d, H, part, at) {
       if (near && near.side === 'A' && findAny(d, bay.id).yard.scheme === 'bh') return { warn: 'Plant goes on circuit B of a diameter, past bus 2.' };
       return { kind: 'feed', type, bay: bay.id };
     }
+    // (past an end of a single busbar, in line with it: with a bay standing on from that end)
+    const yb = yardOfBand || null, ea = !f && yb ? endAt(yb, band, m) : null;
+    if (ea && !ea.taken) { const pf = plantFor(d, yb, type); return { kind: 'busBay', type, yard: yb.id, w: pf.w, end: ea.end }; }
     if (f && f.kind === 'bus') {
       const y = f.yard, pf = plantFor(d, y, type), bd = bandOf(H, y.id);
-      return { kind: 'busBay', type, yard: y.id, bus: f.bus.id, w: pf.w, insert: insertCol(y, bd, m[0], dirFor(y, 'tx', pf.w, isTop(H, bd))) };
+      // (a reactor, a capacitor bank or an auxiliary transformer on the side of the busbar it is dropped on)
+      const nat = dirFor(y, 'tx', pf.w, isTop(H, bd)), dir = dirAt(y, bd, m, 'tx', pf.w, type, isTop(H, bd));
+      return Object.assign({ kind: 'busBay', type, yard: y.id, bus: f.bus.id, w: pf.w, insert: insertCol(y, bd, m[0], dir) }, dir !== nat ? { dir } : {});
     }
     return { kind: 'loose', type };
   }
@@ -279,11 +337,15 @@ export function applyDrop(d, part, t) {
     let y = t.yard ? d.yards.find(v => v.id === t.yard) : null;
     if (!y) y = ensureYard(d);
     if (!y.buses.length) E.addBus(d, y.id);
-    const id = E.addBay(d, y.id, t.type, t.insert != null ? { insert: t.insert } : {});
+    // (a bus section cutting the busbar between bays drawn above it and below it: the bays right
+    // of it take the columns past it first)
+    if (t.order) E.reorderBays(d, y.id, t.order);
+    const id = E.addBay(d, y.id, t.type, t.end ? { end: t.end } : t.insert != null ? { insert: t.insert } : {});
     if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then add it after them.' : 'That cannot go there.' };
     const b = findAny(d, id);
+    if (b && t.dir) b.bay.sldDir = t.dir;
     if (t.section || (b && b.bay.inline)) return { id, label: 'Add a bus section', text: (b ? b.bay.name : 'A bus section') + ' on ' + y.name + ', its busbar cut there', target: t.yard };
-    return { id, label: 'Add a ' + (t.type === 'vt' ? 'busbar VT panel' : BAY_KINDS[t.type] ? BAY_KINDS[t.type].short.toLowerCase() : 'bay'), text: (b ? b.bay.name : 'A bay') + ' on ' + y.name, target: t.yard };
+    return { id, label: 'Add a ' + (t.type === 'vt' ? 'busbar VT panel' : BAY_KINDS[t.type] ? BAY_KINDS[t.type].short.toLowerCase() : 'bay'), text: (b ? b.bay.name : 'A bay') + ' on ' + y.name + (t.end && b && isEnd(b.bay) ? ', ' + endWord(t.end) : ''), target: t.yard };
   }
   if (t.kind === 'circuit') {
     const f = findAny(d, t.bay), y = f.yard;
@@ -329,10 +391,11 @@ export function applyDrop(d, part, t) {
     // Quick Builder's station service panels)
     const panel = isIndoor(y) && t.type !== 'tx';
     const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[t.type]) : undefined) : bayName(y, pf.w === 'lv' ? 'Incomer' : PLANT_BAY[t.type]);
-    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', { insert: t.insert, feeds: { item: it.id, w: pf.w }, name });
+    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', Object.assign({ feeds: { item: it.id, w: pf.w }, name }, t.end ? { end: t.end } : { insert: t.insert }));
     const bay = findAny(d, bid).bay;
+    if (t.dir) bay.sldDir = t.dir;
     if (!E.placeAtEnd(d, y, bay, it)) { const p = belowWorks(d, 1); it.x = p[0]; it.y = p[1]; }
-    return { id: it.id, label: 'Add ' + lower(nm(t.type)) + ' with its bay', text: nm(t.type) + ' ' + it.desig + ' with ' + bay.name + ' on ' + y.name, target: t.yard };
+    return { id: it.id, label: 'Add ' + lower(nm(t.type)) + ' with its bay', text: nm(t.type) + ' ' + it.desig + ' with ' + bay.name + ' on ' + y.name + (t.end && isEnd(bay) ? ', ' + endWord(t.end) : ''), target: t.yard };
   }
   if (t.kind === 'loose') {
     const n = d.items.filter(i => PLANT.includes(i.type) && !d.yards.some(y => y.bays.some(b => b.feeds && b.feeds.item === i.id))).length;
@@ -414,21 +477,37 @@ export function applyWire(d, t) {
 
 /* ---- Reordering by drag -------------------------------------------------------------------- */
 // A bay dragged along its busbars to x: the bays of its row on the diagram in their new order
+// (dragged across its busbars, a bay that may go either way turns: up above them, down below them)
 export function bayOrder(d, H, bayId, m) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay' || f.bay.inline) return null;
   const band = bandOf(H, f.yard.id), me = band && band.bays.find(b => b.id === bayId);
   if (!me) return null;
   const solo = me.kind === 'diam';
-  const grp = band.bays.filter(b => b.id !== bayId && b.kind !== 'inline' && (solo ? b.kind === 'diam' : b.kind !== 'diam' && b.dir === me.dir)).sort((a, b) => a.x - b.x);
+  const label = 'Move ' + f.bay.name;
+  // Past an end of the busbar, in line with it: the bay stands on from that end
+  const ea = !solo ? endAt(f.yard, band, m) : null;
+  if (ea && (f.bay.end === ea.end || ea.taken === f.bay)) return null;
+  if (ea && !ea.taken) {
+    return { yard: f.yard.id, id: bayId, stand: ea.end < 0 ? 'start' : 'end', text: 'In line at the ' + (ea.end < 0 ? 'start' : 'end') + ' of the busbar', label };
+  }
+  const fed = f.bay.feeds && d.items.find(i => i.id === f.bay.feeds.item);
+  const nat = dirFor(f.yard, f.bay.kind, f.bay.feeds && f.bay.feeds.w, isTop(H, band));
+  // (one in line at an end comes back across the busbar, the way its kind goes or the side it is dragged to)
+  const back = isEnd(f.bay), mine = back ? (f.bay.sldDir || nat) : me.dir;
+  const want = !solo && (back || Number.isInteger(me.col)) && turnable(f.yard, f.bay, fed ? fed.type : null) ? sideAt(band, m) : 0;
+  const dir = want || mine, turn = dir !== mine;
+  const grp = band.bays.filter(b => b.id !== bayId && b.kind !== 'inline' && Number.isInteger(b.col) && (solo ? b.kind === 'diam' : b.kind !== 'diam' && b.dir === dir)).sort((a, b) => a.x - b.x);
   const k = grp.filter(b => b.x < m[0]).length;
   const ids = grp.map(b => b.id);
   ids.splice(k, 0, bayId);
   const was = band.bays.filter(b => ids.includes(b.id)).sort((a, b) => a.x - b.x).map(b => b.id);
-  if (ids.join() === was.join()) return null;
+  if (!turn && !back && ids.join() === was.join()) return null;
   const nameOf = id => (f.yard.bays.find(b => b.id === id) || {}).name;
-  const text = k === 0 ? 'First, before ' + nameOf(ids[1]) : k === ids.length - 1 ? 'Last, after ' + nameOf(ids[k - 1]) : 'Between ' + nameOf(ids[k - 1]) + ' and ' + nameOf(ids[k + 1]);
-  return { yard: f.yard.id, ids, text, label: 'Move ' + f.bay.name };
+  let text = ids.length < 2 ? '' : k === 0 ? 'first, before ' + nameOf(ids[1]) : k === ids.length - 1 ? 'last, after ' + nameOf(ids[k - 1]) : 'between ' + nameOf(ids[k - 1]) + ' and ' + nameOf(ids[k + 1]);
+  text = turn || back ? (dir < 0 ? 'Up from the busbar' : 'Down from the busbar') + (text ? ', ' + text : '') : text.charAt(0).toUpperCase() + text.slice(1);
+  // (turned back the way its kind goes, it keeps no turn of its own)
+  return Object.assign({ yard: f.yard.id, id: bayId, ids, text, label: turn && !back ? 'Turn ' + f.bay.name : label }, back ? { stand: 'col' } : {}, turn || back ? { turn: dir === nat ? 0 : dir } : {});
 }
 // A piece of equipment dragged along its bay: the bay's run in its new order
 export function eqOrder(d, H, elId, m) {
@@ -436,13 +515,25 @@ export function eqOrder(d, H, elId, m) {
   if (!f || f.kind !== 'el' || f.el.bus || f.el.link) return null;
   const run = runOf(H, f.bay.id);
   if (run.length < 2 || !run.some(q => q.id === elId)) return null;
-  const rest = run.filter(q => q.id !== elId), k = rest.filter(q => q.k < m[1] * run[0].dir).length;
+  const rest = run.filter(q => q.id !== elId), k = rest.filter(q => q.k < along(run, m)).length;
   const ids = rest.map(q => q.id);
   ids.splice(k, 0, elId);
   if (ids.join() === run.map(q => q.id).join()) return null;
   const tag = id => { const g = findAny(d, id); return g ? g.el.desig || nm(g.el.type) : ''; };
   const text = k === 0 ? 'Before ' + tag(ids[1]) : 'After ' + tag(ids[k - 1]);
-  return { bay: f.bay.id, ids, text, label: 'Move ' + (f.el.desig || nm(f.el.type)) + ' along ' + f.bay.name };
+  return { bay: f.bay.id, id: elId, ids, text, label: 'Move ' + (f.el.desig || nm(f.el.type)) + ' along ' + f.bay.name };
+}
+
+/* Make a new order (bayOrder, eqOrder) in d */
+export function applyOrder(d, o) {
+  // (to stand in line at an end of the busbar, or back across it into the row)
+  if (o.stand && E.standBay(d, o.id, o.stand) !== true) return null;
+  if (o.yard && o.ids) {
+    E.reorderBays(d, o.yard, o.ids);
+    const f = o.turn != null && findAny(d, o.id);
+    if (f && f.bay) { if (o.turn) f.bay.sldDir = o.turn; else delete f.bay.sldDir; }
+  } else if (!o.yard) E.reorderEq(d, o.bay, o.ids);
+  return o.id || o.bay;
 }
 
 /* ---- What the diagram changed --------------------------------------------------------------

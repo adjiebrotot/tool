@@ -209,6 +209,8 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-overlay .sd-ghost-bad { fill: color-mix(in srgb, var(--sdb-err) 12%, transparent); stroke: var(--sdb-err); }
 .sd-overlay .sd-ghost-t { font-size: 3px; font-weight: 700; fill: var(--sd-sel); stroke: var(--sd-paper); stroke-width: .28em; paint-order: stroke; stroke-linejoin: round; }
 .sd-overlay .sd-ghost-tbad { fill: var(--sdb-err); }
+.sd-overlay .sd-ghost-pill { fill: var(--sd-paper); fill-opacity: .94; stroke: color-mix(in srgb, var(--sd-sel) 45%, transparent); }
+.sd-overlay .sd-ghost-pill.is-bad { stroke: color-mix(in srgb, var(--sdb-err) 45%, transparent); }
 .sd-overlay { pointer-events: none; }
 /* Drawing roads and trenches: the piece to come, the snap point, and the selected piece's handles */
 .sdb-stage.is-route { cursor: crosshair; }
@@ -241,6 +243,8 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-overlay .sd-gh-sld { stroke-width: 1.1; }
 .sd-svg .sd-overlay .sd-gh-sld.sd-dot { fill: var(--sd-sel); }
 .sd-svg .sd-overlay .sd-gh-tx { fill: var(--sd-sel); stroke: none; }
+/* (on the single line diagram: what a change moves or numbers afresh, fainter than what it adds) */
+.sd-svg .sd-overlay .sd-gh-mv { opacity: .5; }
 .sd-svg .sd-pick.is-target { fill: color-mix(in srgb, var(--sd-sel) 10%, transparent); stroke: var(--sd-sel); stroke-dasharray: 5 3; }
 .sd-svg .is-target:not(.sd-pick):not(text) { stroke: var(--sd-sel); }
 .sd-svg text.is-target { fill: var(--sd-sel); }

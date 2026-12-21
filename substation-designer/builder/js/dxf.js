@@ -128,6 +128,8 @@ function sldDxf(S, d) {
     } else if (p.t === 'tx') {
       const h = p.size * k * 0.72, just = p.anchor === 'middle' ? 1 : p.anchor === 'end' ? 2 : 0;
       g(0, 'TEXT'); g(8, 'G-ANNO-TEXT'); g(10, n(X(p.x))); g(20, n(Y(p.y))); g(30, 0); g(40, n(h)); g(1, caps(p.s).replace(/[\r\n]+/g, ' '));
+      // (a bay in line at a busbar's end: its words turned with it, reading up)
+      if (p.rot) g(50, n(-p.rot));
       if (just) { g(72, just); g(11, n(X(p.x))); g(21, n(Y(p.y))); g(31, 0); }
     }
   }

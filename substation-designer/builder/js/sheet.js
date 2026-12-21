@@ -316,7 +316,8 @@ function drawSLD(S, d, opts) {
   let svg = out.join('');
   if (opts.idp) svg = svg.replace(/\bsdClip(\w*)\b/g, opts.idp + 'Clip$1');
   // (sld: where the bays, symbols, free ends and windings are, in the diagram's own units)
-  const map = { k: L.k, ox: L.ox, oy: L.oy, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], kind: 'sld', V, sld: L.scn.hit };
+  // (and the diagram itself with the lettering's scale, for a preview drawn over it: sldGhost)
+  const map = { k: L.k, ox: L.ox, oy: L.oy, ts, scn: L.scn, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], kind: 'sld', V, sld: L.scn.hit };
   return { svg, map };
 }
 
@@ -537,15 +538,8 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
 export function ghostSvg(S, map, ids, soft = [], d = null) {
   const on = new Set(ids), light = new Set(soft), keep = q => on.has(q.o) || light.has(q.o);
   let shapes;
-  // The single line diagram: the symbols the drop adds, from the diagram of the design as it
-  // would be, placed by this sheet's own scale and origin so the rest of the diagram lines up
-  if (map.kind === 'sld') {
-    if (!d) return '';
-    const prims = sldScene(S, d).prims.filter(p => p.t !== 'pk' && keep(p));
-    return sldSvg(prims, map.k, map.ox, map.oy, false).replace(/ data-o="[^"]*"/g, '')
-      .replace(/<(polyline|polygon|circle) class="([^"]*)"/g, (m, t, c) => '<' + t + ' class="sd-gh sd-gh-sld ' + c + '"')
-      .replace(/<text class="([^"]*)"/g, (m, c) => '<text class="sd-gh-tx ' + c + '"');
-  }
+  // The single line diagram: the diagram as the drop would leave it (sldGhost)
+  if (map.kind === 'sld') return d ? sldGhost(map, S, d, null, ids).svg : '';
   const o = elevOrigin(map);
   if (map.kind === 'plan') shapes = project(S.prims.filter(keep), { mode: 'plan' });
   // A scene of loose items only (a drag's preview of one, layoutItem): seen as the view sees it
@@ -556,6 +550,59 @@ export function ghostSvg(S, map, ids, soft = [], d = null) {
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
     .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
     .join('');
+}
+
+/* The single line diagram as a change would leave it, drawn over the diagram on screen (map): the
+   whole diagram of the design as it would be (S, d), lined up on the voltage level the change is
+   made in (anchor, a yard's id; else the first level both have), so what stays where it is lies on
+   itself. Every owner whose drawing the change alters is drawn where it goes: what is new (an
+   owner the diagram on screen does not have, or one of ids) in the preview's colour, what moves
+   or changes (the bays pushed along by a new one, tags numbered afresh, a busbar cut in two)
+   fainter. dim: the owners whose shapes on screen show where they were, to be faded while the
+   preview is up. */
+const sigR = v => Math.round(v * 20) / 20;
+function primSig(p, dx, dy) {
+  const P = q => sigR(q[0] + dx) + ',' + sigR(q[1] + dy);
+  if (p.t === 'pl' || p.t === 'pg') return p.t + '|' + p.cls + '|' + (p.dash ? 1 : 0) + '|' + p.pts.map(P).join(' ');
+  if (p.t === 'c') return 'c|' + p.cls + '|' + P(p.c) + '|' + sigR(p.r);
+  if (p.t === 'tx') return 'tx|' + p.cls + '|' + p.anchor + '|' + P([p.x, p.y]) + '|' + p.size + '|' + (p.rot || 0) + '|' + p.s;
+  return '';
+}
+// Each owner's drawing as one signature (the shapes of no owner, each on its own: '#' + shape)
+function ownSigs(prims, dx, dy) {
+  const by = new Map();
+  for (const p of prims) {
+    if (p.t === 'pk') continue;
+    const s = primSig(p, dx, dy), k = p.o || '#' + s;
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(s);
+  }
+  const out = new Map();
+  for (const [k, v] of by) out.set(k, v.sort().join('\n'));
+  return out;
+}
+export function sldGhost(map, S, d, anchor, ids = []) {
+  const scn = sldScene(S, d), H0 = map.sld || {}, H1 = scn.hit || {};
+  const band = (H, id) => (H.bands || []).find(b => b.yard === id);
+  let a0 = anchor ? band(H0, anchor) : null, a1 = anchor ? band(H1, anchor) : null;
+  if (!a0 || !a1) { a0 = a1 = null; for (const b of H0.bands || []) { const c = band(H1, b.yard); if (c) { a0 = b; a1 = c; break; } } }
+  const dx = a0 && a1 ? a0.x0 - a1.x0 : 0, dy = a0 && a1 ? a0.rows[0].y - a1.rows[0].y : 0;
+  const was = map._own || (map._own = map.scn ? ownSigs(map.scn.prims, 0, 0) : new Map());
+  const now = ownSigs(scn.prims, dx, dy), fresh = new Set(ids);
+  const kind = new Map();
+  for (const [k, s] of now) {
+    if (!was.has(k)) kind.set(k, k[0] === '#' ? 'mv' : 'new');
+    else if (was.get(k) !== s) kind.set(k, fresh.has(k) ? 'new' : 'mv');
+  }
+  for (const k of fresh) if (now.has(k)) kind.set(k, 'new');
+  const dim = [...was.keys()].filter(k => k[0] !== '#' && (kind.has(k) || !now.has(k)));
+  const keyOf = p => p.o || '#' + primSig(p, dx, dy);
+  // New on top of what moves, each in its drawing order
+  const pick = w => scn.prims.filter(p => p.t !== 'pk' && kind.get(keyOf(p)) === w);
+  const paint = (prims, cls) => sldSvg(prims, map.k, map.ox + dx * map.k, map.oy + dy * map.k, false, map.ts || 1).replace(/ data-o="[^"]*"/g, '')
+    .replace(/<(polyline|polygon|circle) class="([^"]*)"/g, (m, t, c) => '<' + t + ' class="sd-gh sd-gh-sld' + cls + ' ' + c + '"')
+    .replace(/<text class="([^"]*)"/g, (m, c) => '<text class="sd-gh-tx' + cls + ' ' + c + '"');
+  return { svg: paint(pick('mv'), ' sd-gh-mv') + paint(pick('new'), ''), dim, dx, dy };
 }
 
 // Where a section or an elevation is measured from (model x, y), with map.V.h the way it runs
