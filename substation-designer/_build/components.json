@@ -5156,10 +5156,28 @@
     "text": false
    },
    {
+    "k": "encl",
+    "label": "Enclosure",
+    "unit": "",
+    "tip": "Makers put sets up to about 1000 kVA in a steel canopy on the base tank (Cummins, Cat, FG Wilson). Bigger sets come in a 20 ft or 40 ft high-cube ISO container, the silencers on the roof and the radiator blowing up through a hood.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "canopy",
+      "Sound-attenuated canopy"
+     ],
+     [
+      "container",
+      "ISO container"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "L",
     "label": "Length",
     "unit": "m",
-    "tip": "Of the canopy. Makers give about 4.0 m at 200 kVA and 5.2 m at 500 kVA.",
+    "tip": "Of the canopy or container. Makers give about 1.9 m at 20 kVA, 4.0 m at 200 kVA and 5.2 m at 500 kVA; an ISO container is 6.06 m (20 ft) or 12.19 m (40 ft).",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5168,7 +5186,7 @@
     "k": "W",
     "label": "Width",
     "unit": "m",
-    "tip": "Of the canopy, about 1.2 m at 200 kVA and 1.9 m at 500 kVA.",
+    "tip": "Of the canopy: about 1.0 m at 20 kVA, 1.2 m at 200 kVA, 1.9 m at 500 kVA and 2.5 m at 1000 kVA. An ISO container is 2.44 m.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5177,7 +5195,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "Overall, base tank and canopy: about 2.5 m at 200 kVA and 2.6 m at 500 kVA.",
+    "tip": "Overall, base tank and canopy or container: about 1.5 m at 20 kVA, 2.5 m at 200 kVA and 2.6 m at 500 kVA. A high-cube container (2.9 m) on its tank is about 3.2 m.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5186,7 +5204,7 @@
     "k": "fuel",
     "label": "Base tank",
     "unit": "L",
-    "tip": "Fuel in the base tank: about 1000 L at 200 kVA and 1400 L at 500 kVA. The bund kerb is set to hold 110% of it.",
+    "tip": "Fuel in the base tank: about 150 L at 20 kVA, 1000 L at 200 kVA and 1400 L at 500 kVA, roughly a day at full load on the smaller sets. The bund kerb is set to hold 110% of it.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5199,6 +5217,7 @@
     "title": "Standby diesel generator, 200 kVA",
     "P": {
      "kva": 200,
+     "encl": "canopy",
      "L": 3.9,
      "W": 1.2,
      "H": 2.41,
@@ -5206,8 +5225,8 @@
     },
     "dims": {
      "L": 5.1,
-     "W": 2.8,
-     "H": 3.74
+     "W": 3.2,
+     "H": 3.35
     },
     "glb": 176040
    },
@@ -5217,6 +5236,7 @@
     "title": "Standby diesel generator, 500 kVA",
     "P": {
      "kva": 500,
+     "encl": "canopy",
      "L": 5.4,
      "W": 1.89,
      "H": 2.62,
@@ -5224,8 +5244,8 @@
     },
     "dims": {
      "L": 6.6,
-     "W": 3.49,
-     "H": 3.95
+     "W": 3.89,
+     "H": 3.94
     },
     "glb": 201560
    }
