@@ -34,6 +34,7 @@ import { Detail, boltCircle, bolt, dial, stays, hatch, gland } from './detail.js
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
 import { bundleN, BUNDLE_SP } from './structures.js';
+import { fireWallGeom } from './fire-wall.js';
 
 const RAD_D = 1.15;                     // depth of a radiator bank out from the tank end
 export const ZP = 0.3, ZR = 0.12, ZS = 0.18;   // plinth top over FGL, rail height, skid base depth
@@ -73,7 +74,11 @@ function reactorDims(P) {
      about 7 m long, 3.3 m wide and 4.6 m high with 51 t of oil (TenneT data). Radiators at one end
      up to about 60 Mvar, at both ends above. */
   const m = Math.max(1, P.mvar);
-  const L = 2.0 + 1.05 * Math.pow(m, 0.34);
+  let L = 2.0 + 1.05 * Math.pow(m, 0.34);
+  /* Never so short that the three HV bushings lose their spacing (hvGap, as on a transformer), nor
+     that the neutral bushing, past the outer HV bushing, has its turret clear of the HV turret and
+     0.35 m to the tank end: a small reactor at a high voltage is a long tank. */
+  if (P.hv > 0) L = Math.max(L, Math.ceil(2 * (hvGap(P.hv) + reNeutGap(P) + 0.35) * 20) / 20);
   return { L, W: Math.min(3.4, 1.5 + 0.4 * Math.pow(m, 0.3)), H: 2.0 + 0.6 * Math.pow(m, 0.3), radN: m < 30 ? 1 : 2, radOne: m < 60, single: true };
 }
 export const reactorOil = mvar => Math.round(2100 * Math.pow(Math.max(1, mvar), 0.7) / 100) * 100;
@@ -261,6 +266,19 @@ export function bushing(g, x, y, z, kv, o = {}) {
   d.cyl(x, y, z0 - 0.034, tr + 0.053, 0.008, 'steelw');
   g.ins(x, y, z0, L, ri.r * 1.05, ri.rc * 1.5, mat);
   if (kv >= 33) g.cyl(x, y, z0 + L * 0.12, ri.r * 1.6, 0.05, 'alu');      // mounting flange between the oil end and the air end
+  if (o.ct && kv >= 66) {
+    /* A power transformer's bushing from 66 kV: the condenser bushing's test tap on its flange,
+       and the terminal box of the bushing current transformers in the turret, on the side the
+       horns face, its conduit down to the cover */
+    const [dx, dy] = o.ctDir || o.dir || [1, 0], zf = z0 + L * 0.12 + 0.025, rf = ri.r * 1.6;
+    d.cylAx([x + dx * rf, y + dy * rf, zf], [x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], 0.028, 'alu');
+    d.cylAx([x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], [x + dx * (rf + 0.07), y + dy * (rf + 0.07), zf], 0.034, 'brass').hex = true;
+    const hb = Math.min(0.24, th * 0.6), cx = x + dx * (tr + 0.06), cy = y + dy * (tr + 0.06), zb = z + (th - hb) / 2;
+    g.box(cx, cy, zb, Math.abs(dx) > 0.5 ? 0.12 : 0.26, Math.abs(dx) > 0.5 ? 0.26 : 0.12, hb, 'cab');
+    d.box(cx + dx * 0.065, cy + dy * 0.065, zb + 0.02, Math.abs(dx) > 0.5 ? 0.01 : 0.22, Math.abs(dx) > 0.5 ? 0.22 : 0.01, hb - 0.04, 'paint');
+    gland(g, cx, cy, zb, 0.016);
+    d.tube([[cx, cy, zb - 0.04], [cx, cy, z + 0.02]], 0.016, 'galv');
+  }
   const zt = z0 + L;
   g.cyl(x, y, zt, ri.rc * 1.7, 0.14, 'alu');
   g.cyl(x, y, zt + 0.14, 0.03, 0.14, 'alu');
@@ -305,6 +323,16 @@ export function marshallingBox(g, W, L, z) {
   }
 }
 
+// Half the rail gauge under a tank of length L: 2940 mm, 1435 mm under a short tank
+export const railY = L => L >= 3.6 ? 1.47 : 0.7175;
+/* The Buchholz relay's pipe: up from the cover, then rising (at least 2%) to the conservator.
+   D.fit marks a power transformer, whose fittings (the relay, its valves, the pressure relief
+   device, gauges, rating plate and base) power-transformer.js draws in full. */
+export function buchholzPipe(D, G) {
+  const xp = Math.max(-D.W / 2 + 0.3, Math.min(D.W / 2 - 0.3, G.cx)), yp = G.cy - G.clen * 0.12;
+  return { xp, yp, pB: [xp, yp, G.zc + (D.fit ? 0.2 : 0.35)], pC: [G.cx, yp + 0.5, G.cz - G.cr + 0.02] };
+}
+
 export function oilUnit(g, D, G) {
   const d = new Detail(g);
   const { L, W, H } = D, { radD, zb, zt, zc, px, py, bx } = G;
@@ -312,12 +340,12 @@ export function oilUnit(g, D, G) {
   // Plinth from the pit floor, rail beams out to the removal side kerb, rails, skid base
   g.box(0, 0, floor, 2 * px, 2 * py, ZP - floor, 'conc');
   for (const s of [-1, 1]) {
-    const ry = s * (L >= 3.6 ? 1.47 : 0.7175);   // rails at 2940 mm gauge (1435 mm under a short tank)
+    const ry = s * railY(L);   // rails at 2940 mm gauge (1435 mm under a short tank)
     g.box(-(px + bx) / 2, ry, floor, bx - px, 0.5, ZP - 0.2 - floor, 'conc');
     g.box(0, ry, ZP, 2 * px, 0.09, ZR, 'steel');
     g.box(-(px + bx + WT) / 2, ry, ZP - 0.2, bx + WT - px, 0.09, ZR, 'steel');
   }
-  g.box(0, 0, ZP + ZR, W + 0.1, L + 0.1, ZS, 'tank');
+  if (!D.fit) g.box(0, 0, ZP + ZR, W + 0.1, L + 0.1, ZS, 'tank');
   // Tank, stiffeners, top belt, cover
   g.box(0, 0, zb, W, L, H, 'tank');
   const nr = Math.max(2, Math.floor(L / 1.1));
@@ -347,14 +375,18 @@ export function oilUnit(g, D, G) {
     g.box(sx * (W / 2 + 0.07), sy * (L / 2 - 0.35), zt - 0.55, 0.14, 0.3, 0.3, 'steel');
   }
   // Pressure relief device on the cover
-  g.cyl(-W * 0.15, L * 0.1, zc, 0.16, 0.2, 'tank');
-  g.box(-W * 0.15, L * 0.1 + 0.12, zc + 0.2, 0.36, 0.1, 0.25, 'tank');
+  if (!D.fit) {
+    g.cyl(-W * 0.15, L * 0.1, zc, 0.16, 0.2, 'tank');
+    g.box(-W * 0.15, L * 0.1 + 0.12, zc + 0.2, 0.36, 0.1, 0.25, 'tank');
+  }
 
   // Fittings on the tank sides: rating plate, oil and winding temperature gauges, magnetic oil
   // level gauge, earthing pads at the base corners with their copper leads
-  g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
-  for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
-  g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
+  if (!D.fit) {
+    g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
+    for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
+    g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
+  }
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     g.box(sx * (W / 2 + 0.03), sy * (L / 2 - 0.12), zb + 0.05, 0.06, 0.1, 0.16, 'steel');
     g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu').earthTail = true;
@@ -428,10 +460,9 @@ export function oilUnit(g, D, G) {
     if (!over) g.cylAx([cx, ys, cz - cr - 0.3], [Math.sign(cx) * (W / 2 + 0.05), ys, zt - 0.4], 0.04, 'steel');   // stay to the tank wall
   }
   // Buchholz relay in the pipe rising from the tank cover to the conservator
-  const xp = Math.max(-W / 2 + 0.3, Math.min(W / 2 - 0.3, cx)), yp = cy - clen * 0.12;
-  const pB = [xp, yp, zc + 0.35], pC = [cx, yp + 0.5, cz - cr + 0.02];
+  const { xp, yp, pB, pC } = buchholzPipe(D, G);
   g.tube([[xp, yp, zc], pB, pC], 0.045, 'tank');
-  g.box((pB[0] + pC[0]) / 2, (pB[1] + pC[1]) / 2, (pB[2] + pC[2]) / 2 - 0.15, 0.3, 0.28, 0.3, 'cab');
+  if (!D.fit) g.box((pB[0] + pC[0]) / 2, (pB[1] + pC[1]) / 2, (pB[2] + pC[2]) / 2 - 0.15, 0.3, 0.28, 0.3, 'cab');
   // Silica gel breathers, one per compartment, down the -x side
   // (clear of the marshalling cabinet, and outboard of an LV cable box and its arresters)
   const yb = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, -(L / 2 - 1.45)));
@@ -468,17 +499,11 @@ export function bund(g, D, G) {
   g.tube([[sx, sy, floor - 0.4], [xs, sy, floor - 0.4]], 0.08, 'steelw');
   g.box(xs, sy, floor - 0.8, 1.0, 1.0, 0.85 - floor, 'conc');
   g.box(xs, sy, 0.05, 0.8, 0.8, 0.04, 'steel');
-  // Fire walls at the ends that face a neighbour: panels between columns, footing, coping
+  // Fire walls at the ends that face a neighbour: precast panels between columns (fire-wall.js),
+  // kept within the 0.5 m strip outside the bund wall that the layout leaves them
   const fws = D.fw === 'both' ? [-1, 1] : D.fw === 'l' ? [-1] : D.fw === 'r' ? [1] : [];
   const T = 0.3, len = 2 * (bx + WT) + 1.2;
-  for (const s of fws) {
-    const yw = s * (by + WT + 0.15 + T / 2);
-    g.box(0, yw, -0.6, len + 0.4, T + 0.5, 0.45, 'conc');
-    g.box(0, yw, -0.15, len, T, D.fwH + 0.15, 'wall');
-    const np = Math.max(1, Math.round(len / 4));
-    for (let i = 0; i <= np; i++) g.box(-len / 2 + 0.25 + i * (len - 0.5) / np, yw, -0.15, 0.5, T + 0.2, D.fwH + 0.15, 'wall');
-    g.box(0, yw, D.fwH - 0.1, len + 0.1, T + 0.1, 0.1, 'conc');
-  }
+  for (const s of fws) fireWallGeom(g, { L: len, H: D.fwH, T, span: 5, build: 'post', yc: s * (by + WT + 0.15 + T / 2), maxD: 0.5, side: s });
 }
 
 export const COOLING = { k: 'cooling', label: 'Cooling', opts: [['ONAN', 'ONAN'], ['ONAF', 'ONAN/ONAF'], ['OFAF', 'OFAF']], def: () => 'ONAF', tip: 'Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).' };
@@ -507,14 +532,20 @@ export function tertRow(P) {
 }
 export function txDims(P) {
   const open = !lvCable(P), t = tertRow(P);
-  return { single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
+  return { fit: true, single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
     boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
     L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
 
-export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, bushGap(P.hv)));
+export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, hvGap(P.hv)));
 /* ---- Shunt reactor -------------------------------------------------------------------------- */
+// The neutral bushing's voltage: graded insulation, about 0.3 of the line voltage (at most 72.5 kV)
+// when solidly earthed; higher behind a neutral earthing reactor, which lifts the neutral during
+// single-pole dead time (at most 132 kV, the 145 kV class of 400 to 765 kV line reactors).
+export const reNeutKv = P => P.neut === 'ngr' ? Math.min(P.hv * 0.4, 132) : Math.min(P.hv * 0.3, 72.5);
+// From the outer HV bushing to the neutral bushing along the tank: their turrets apart by 0.25 m.
+export const reNeutGap = P => Math.max(0.8, 0.4 + ((P.hv || 0) + reNeutKv(P)) / 1500 + 0.25);
 export function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, single: true, radOne: R.radOne, bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH }); }
 
 /* ---- Capacitor bank -------------------------------------------------------------------------- */

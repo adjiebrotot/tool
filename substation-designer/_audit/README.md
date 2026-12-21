@@ -71,7 +71,7 @@ switch's parts (`builder/js/parts/disconnector*.js`, `earthing-switch.js`) or ho
 (`movePrim` in `builder/js/geo.js`): every disconnector type and the earthing switch, at every voltage
 class, is posed at 21 points from closed to open, and no moving part may pass more than 3 mm into
 another part, fixed or moving another way. Integral earthing blades swing through their own stroke
-with the main blades open. A pin or bearing through a part carries `pin` and is a joint, not a clash.
+with the main blades open, and every disconnector that can carry arcing horns has them on. A pin or bearing through a part carries `pin` and is a joint, not a clash.
 `--kv 132,400` and `--only cb,pg` narrow it; `--verbose` names the parts that meet.
 
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield

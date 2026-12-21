@@ -25,6 +25,7 @@ import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable, bushGap } from './parts/power.js';
 import { gantryCw, bundleN, BUNDLE_SP } from './parts/structures.js';
+import { mastFoot } from './parts/lightning-mast.js';
 import { lineup, houseOf, isIndoor } from './indoor.js';
 import { bladeReach } from './parts/disconnector.js';
 import { exitDirs, vecBearing } from './lines.js';
@@ -1623,9 +1624,12 @@ function fitSite(ctx) {
         at = near(T, 1.6, 1.4);
         if (at) d.items.push({ id: 'et' + (i + 1), type: 'aux', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), P: { kva: 300, hv: Math.min(66, lvkv), mount: 'pad' } });
       }
-      const p = near(T, 1.5, 1.3, at);
+      // The resistor's own footprint, which grows with its rating
+      const nerP = { entry: 'cable', ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) };
+      const nf = DEFS.ner.build(resolveParams(DEFS.ner, nerP, classOf(nerP.un))).foot;
+      const p = near(T, nf.x, nf.y, at);
       T.t.it.ner = 'ner' + (i + 1);
-      if (p) d.items.push({ id: T.t.it.ner, type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: { entry: 'cable', ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) } });
+      if (p) d.items.push({ id: T.t.it.ner, type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: nerP });
     });
   }
   const sstn = [];
@@ -1836,7 +1840,12 @@ function fitSite(ctx) {
     const inside = new Set(S.yards.filter(yi => yi.indoor).map(yi => yi.id));
     const shapes = project(S.prims.filter(p => (p.L === 'eq' || p.L === 'bus' || p.L === 'cond') && !inside.has(p.yardId)), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
-    const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
+    const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5);
+    // mh: half the mast's foundation (parts/lightning-mast.js), at least the 2.2 m pier the room
+    // below was set for. A tall lattice mast's is wider: masts keep apart and inside the fence by
+    // it. Live parts keep their gaps from the 2.9 m square as before, since at their height the
+    // mast's steel is narrower than its foundation (rules.js measures it there).
+    const mh = Math.max(1.1, mastFoot(resolveParams(DEFS.mast, { h }, c))), tt = Math.sqrt(Math.max(1, Rs * Rs - (Rs - dh) * (Rs - dh))), sMax = Math.min(45, tt * Math.SQRT2);
     // N + 1.2 m from a busbar; between bays, on their boundary line, N + 0.6 m from the outer
     // phase's live parts is room enough for the mast and its pier
     const Nm = ctx.sf.N / 1000 + 1.2, Nb = ctx.sf.N / 1000 + 0.6;
@@ -1874,7 +1883,7 @@ function fitSite(ctx) {
       return false;
     };
     let fenceRoom = 2.5;
-    const free = (x, y2) => !nearLive(x, y2) && (!post || sdist([x, y2], post.fence) >= fenceRoom) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
+    const free = (x, y2) => !nearLive(x, y2) && (!post || sdist([x, y2], post.fence) >= fenceRoom) && (!rg || (x > rg.xL + hf && x < rg.xR - hf && y2 > rg.yS + hf && y2 < rg.yN - hf)) && !boxes.some(b => { const m = b[4] === 'trench' || b[4] === 'duct' ? 1.3 : b[4] === 'mast' ? Math.max(1.6, mh + 0.2) : 1.6; return x > b[0] - m && x < b[2] + m && y2 > b[1] - m && y2 < b[3] + m; })
       && !live.some(r => x > r.x0 - (r.bus ? Nm : Nb) && x < r.x1 + (r.bus ? Nm : Nb) && y2 > r.y0 - (r.bus ? Nm : Nb) && y2 < r.y1 + (r.bus ? Nm : Nb))
       && !sc.feet.some(r => x > r.x0 - Nm && x < r.x1 + Nm && y2 > r.y0 - Nm && y2 < r.y1 + Nm);
     const gx0 = e.x0 - 2.5, gx1 = e.x1 + 2.5, gy0 = e.y0 - 2.5, gy1 = e.y1 + 2.5;
@@ -1889,7 +1898,7 @@ function fitSite(ctx) {
       }
       if (!at) continue;
       d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
-      boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
+      boxes.push([at[0] - mh, at[1] - mh, at[0] + mh, at[1] + mh, 'mast']); n++;
     }
     // Roll the sphere over what is laid out, and put a mast on the clear ground nearest each
     // point it still reaches; where masts alone leave something open, the portals keep their
@@ -1915,7 +1924,7 @@ function fitSite(ctx) {
         if (!best) { const before = todo.length; todo = todo.filter(q => Math.hypot(q[0] - P[0], q[1] - P[1]) > 3); left += before - todo.length; continue; }
         const at = best;
         d.items.push({ id: 'lm' + n, type: 'mast', x: R2(at[0]), y: R2(at[1]), rot: 0, desig: 'LM' + n, P: { h } });
-        boxes.push([at[0] - 1.1, at[1] - 1.1, at[0] + 1.1, at[1] + 1.1]); n++;
+        boxes.push([at[0] - mh, at[1] - mh, at[0] + mh, at[1] + mh, 'mast']); n++;
         segs.push([[at[0], at[1], 0], [at[0], at[1], h]]);
         pk = packSegs(segs);
         todo = todo.filter(q => exposedAt(q, Rs, pk));
@@ -1927,7 +1936,7 @@ function fitSite(ctx) {
     // portals take earthwire peaks too
     // Even at a diagonal fence or a re-entrant corner, keep the whole
     // square pier and base plate (up to 2.3 m across) inside after rounding.
-    if (open > 0 && post) { fenceRoom = 1.15 * Math.SQRT2 + 0.01; rg = null; open = fill(true); }
+    if (open > 0 && post) { fenceRoom = (mh + 0.05) * Math.SQRT2 + 0.01; rg = null; open = fill(true); }
     if (open > 0) { d.site.peaks = true; open = fill(true); }
     if (post) ctx.unshielded = open;
   };

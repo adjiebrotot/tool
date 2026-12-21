@@ -511,11 +511,17 @@ function overheadRules(S, items, foot, nm, add) {
     }
     if (worst) add('warn', 'under-wire', [R.item.id], nm(R) + ' stands under ' + worst.why + ' with too little clearance', 'The conductor is ' + (Math.round(worst.z * 100) / 100) + ' m up over it and ' + (Math.round(worst.need * 100) / 100) + ' m is needed (' + (ty === 'road' ? 'a ' + VEHICLE + ' m vehicle profile plus N' : ty === 'bld' ? 'its roof plus H, people work there' : 'its top plus N') + '). Move it clear of the conductors or raise them.');
     else if (ty !== 'road') {
-      // Beside live parts: N for plant, E for a building people occupy
+      // Beside live parts: N for plant, E for a building people occupy. A part that gives its
+      // plan half-width by height (prof: [z, half] steps, a lightning mast's steel narrowing up
+      // from its foundation) is measured at the live part's own height.
       let bad = null;
+      const prof = R.out && R.out.prof, sq = hw => [[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]].map(p => R.toWorld([p[0], p[1], 0]));
+      const hwMax = prof ? Math.max(...prof.map(q => q[1])) : 0, bbL = prof ? (q => [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))])(sq(hwMax)) : bb;
       for (const l of live) {
-        if (l.p[0] < bb[0] - l.E || l.p[0] > bb[2] + l.E || l.p[1] < bb[1] - l.E || l.p[1] > bb[3] + l.E) continue;
-        const dxy = inPoly(l.p, poly) ? 0 : Math.min(...poly.map((q, i) => ptSeg(l.p, q, poly[(i + 1) % poly.length]))), dz = Math.max(0, l.p[2] - top), dd = Math.hypot(dxy, dz), c = ty === 'bld' ? l.E : l.N;
+        if (l.p[0] < bbL[0] - l.E || l.p[0] > bbL[2] + l.E || l.p[1] < bbL[1] - l.E || l.p[1] > bbL[3] + l.E) continue;
+        let pg = poly;
+        if (prof) { let hw = prof[0][1]; for (const q of prof) if (q[0] <= l.p[2]) hw = q[1]; pg = sq(hw); }
+        const dxy = inPoly(l.p, pg) ? 0 : Math.min(...pg.map((q, i) => ptSeg(l.p, q, pg[(i + 1) % pg.length]))), dz = Math.max(0, l.p[2] - top), dd = Math.hypot(dxy, dz), c = ty === 'bld' ? l.E : l.N;
         if (dd < c - 0.005 && (!bad || dd - c < bad.gap)) bad = { gap: dd - c, dd, c };
       }
       if (bad) add('warn', 'live-near', [R.item.id], nm(R) + ' is ' + (Math.round(bad.dd * 100) / 100) + ' m from live parts', 'Keep at least ' + (Math.round(bad.c * 100) / 100) + ' m (' + (ty === 'bld' ? 'the boundary clearance E' : 'the clearance N') + ') between ' + ITEM_RULES[ty].why + ' and anything live.');

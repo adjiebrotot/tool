@@ -174,6 +174,7 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A marshalling kiosk collects the control, CT and VT wiring of a bay's equipment onto terminal blocks, so a few multicore cables run to the control building instead of one from every device. It stands at the bay's edge on a cable trench.</p>
+          <p>The model is drawn the way utilities specify it: an IP55 stainless or galvanised steel cabinet on a galvanised base frame, bolted to a concrete plinth over its cable pit, with the cables coming up from below. It has double doors with lift-off hinges and a three-point swing handle lock with a padlock hasp, a rain canopy with a drip edge, louvres with insect mesh low on the doors and high on the sides, an IEC 60309 socket box for test equipment, and an earth strap to the base frame. A kiosk wider than 1.6 m is built as sections of doors, and the doors can be front only or front and rear.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -192,7 +193,7 @@
         <div class="cmp-panel">
           <h2 id="dl-h">Download</h2>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="standard" selected>1.2 × 0.6 × 1.5 m on a 0.6 m base</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.5 × 1.35 × 2.16 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">1.5 × 1.35 × 2.13 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -213,7 +214,7 @@
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Width <span class="th-unit">m</span></th><th scope="col">Depth <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">1.2 × 0.6 × 1.5 m on a 0.6 m base</th><td data-l="L × W × H, m">1.5 × 1.35 × 2.16</td><td data-l="Width, m">1.2</td><td data-l="Depth, m">0.6</td><td data-l="Height, m">1.5</td></tr>
+<tr><th scope="row">1.2 × 0.6 × 1.5 m on a 0.6 m base</th><td data-l="L × W × H, m">1.5 × 1.35 × 2.13</td><td data-l="Width, m">1.2</td><td data-l="Depth, m">0.6</td><td data-l="Height, m">1.5</td></tr>
 </tbody></table></div>
     </section>
 
@@ -222,10 +223,11 @@
       <p>Review it against IEC 60529 / IEC 62208. Verify the enclosure rating, cable entry and door swing above the plinth. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this marshalling kiosk from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 1.2 × 0.6 × 1.5 m on a 0.6 m base.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td></td></tr>
+<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td>A kiosk wider than 1.6 m is built as sections side by side, each with its own doors.</td></tr>
 <tr><th scope="row">Depth</th><td data-l="Default">0.6 m</td><td></td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">1.5 m</td><td>Height of the cabinet itself. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.</td></tr>
-<tr><th scope="row">Plinth height</th><td data-l="Default">0.6 m</td><td>Ground to the base of the cabinet: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">1.5 m</td><td>Height of the cabinet itself, under its rain canopy. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.</td></tr>
+<tr><th scope="row">Plinth height</th><td data-l="Default">0.6 m</td><td>Ground to the base of the cabinet, its base frame included: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).</td></tr>
+<tr><th scope="row">Doors</th><td data-l="Default">Front only</td><td>Front only where the kiosk backs onto the cable trench or space is tight. Front and rear where the terminal rails are worked from both sides (EirGrid bay kiosks).</td></tr>
 </tbody></table></div>
     </section>
 
@@ -293,7 +295,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"kiosk","slug":"marshalling-kiosk","name":"Marshalling kiosk","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"standard","label":"1.2 × 0.6 × 1.5 m on a 0.6 m base","P":{}}],"main":"standard","dims":{"marshalling-kiosk-standard":{"L":1.5,"W":1.35,"H":2.16}}}</script>
+<script type="application/json" id="cmpData">{"type":"kiosk","slug":"marshalling-kiosk","name":"Marshalling kiosk","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"standard","label":"1.2 × 0.6 × 1.5 m on a 0.6 m base","P":{}}],"main":"standard","dims":{"marshalling-kiosk-standard":{"L":1.5,"W":1.35,"H":2.13}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

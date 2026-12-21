@@ -197,7 +197,7 @@ export function def(o) {
     const string = o.type === 'gantry';
     o.params.push({
       k: 'shedPitch', label: string ? 'Disc spacing' : 'Shed pitch', unit: 'mm', min: 40, max: 200, step: 1,
-      def: (c, P) => string ? 146 : P.mat === 'poly' ? 50 : 65,
+      def: (c, P) => string ? (P.ins === 'poly' ? 55 : 146) : P.mat === 'poly' ? 50 : 65,
       when: P => (o.type !== 'lt' || P.mount === 'post')
         && (o.type !== 'aux' || P.mount === 'pole' || P.hvTerm === 'bush')
         && (o.type !== 'ner' || P.entry === 'bush' || (P.entry === 'auto' && P.un > 11)),
@@ -220,7 +220,7 @@ export function def(o) {
             const z = h + i * pitch;
             d.cylAx(at(z - pitch * 0.18), at(z + pitch * 0.18), q.rc * 1.55, 'galv', q.rc * 1.15);
           }
-        } else {
+        } else if (!q.bare) {   // bare: sheds moulded straight onto a cable, no end fittings
           const r = Math.min(q.r, q.rc * 1.29);
           d.cylAx(at(0), at(h), r, 'galv');
           d.cylAx(at(q.len - h), at(q.len), r, 'galv');
