@@ -117,11 +117,12 @@ export const CONTENT = {
   },
   'surge-arrester': {
     kw: 'Surge arrester CAD model',
-    desc: 'A metal oxide surge arrester (lightning arrester) with composite housing, grading ring at high voltage and a surge counter.',
+    desc: 'A metal oxide surge arrester (lightning arrester) with a composite or porcelain housing, an insulating base, a grading ring on long housings and a surge counter.',
     lead: 'A three-phase set of metal oxide surge arresters on pedestals, with the housing length and number of units set by the rated voltage.',
     about: [
       'A surge arrester (a lightning arrester) clamps lightning and switching overvoltages before they reach a transformer or a line entry. Modern ones are zinc oxide discs in a silicone housing. It is designated F1 and has to stand close to what it protects: the Substation Designer warns when one is too far from its transformer.',
-      'The rated voltage Ur is about 0.8 times Um at 132 kV in an effectively earthed system, and its class (SL, SM, SH) follows IEC 60099-4. Above 245 kV the housing is in units with a grading ring on top.',
+      'The rated voltage Ur is about 0.8 times Um at 132 kV in an effectively earthed system, and its class (SL, SM, SH) follows IEC 60099-4. A housing longer than about 1.3 m comes in stacked units, and from about 2.1 m (275 kV and up) a grading ring hangs under the top flange.',
+      'The arrester stands on three epoxy insulators, so its current to earth leaves by a terminal on the bottom flange and runs down an insulated lead, held off the steel, through the surge counter at eye height. The counter adds up the discharges, and its meter shows the leakage current, which creeps up as the zinc oxide ages.',
     ],
     keys: ['supH', 'Ur', 'h', 'units'],
     faq: [
