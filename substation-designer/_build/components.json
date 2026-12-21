@@ -1992,6 +1992,27 @@
   "kind": "bay",
   "params": [
    {
+    "k": "medium",
+    "label": "Insulation medium",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "oil": "a bolted tank at the foot, and a head with the oil expansion bellows, its level window and a pressure relief plate.",
+     "sf6": "a cast pressure housing at the foot with a density monitor and filling valve, a composite insulator and a rupture disc on top."
+    },
+    "opts": [
+     [
+      "oil",
+      "Oil-paper"
+     ],
+     [
+      "sf6",
+      "SF6 gas"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "supH",
     "label": "Support height",
     "unit": "m",
@@ -2088,6 +2109,7 @@
     "size": "33kv",
     "title": "Inductive voltage transformer, 33 kV",
     "P": {
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "insH": 0.36,
@@ -2098,9 +2120,9 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.74,
+     "L": 1.66,
      "W": 5,
-     "H": 3.77
+     "H": 3.81
     },
     "glb": 604532
    },
@@ -2109,6 +2131,7 @@
     "size": "66kv",
     "title": "Inductive voltage transformer, 66 kV",
     "P": {
+     "medium": "oil",
      "supH": 2.5,
      "creep": 25,
      "insH": 0.67,
@@ -2119,9 +2142,9 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.75,
+     "L": 1.67,
      "W": 6.2,
-     "H": 4.11
+     "H": 4.15
     },
     "glb": 632172
    },
@@ -2130,6 +2153,7 @@
     "size": "132kv",
     "title": "Inductive voltage transformer, 132 kV",
     "P": {
+     "medium": "oil",
      "supH": 2.7,
      "creep": 25,
      "insH": 1.32,
@@ -2140,9 +2164,9 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.78,
+     "L": 1.71,
      "W": 8.21,
-     "H": 5.03
+     "H": 5.07
     },
     "glb": 698416
    },
@@ -2151,6 +2175,7 @@
     "size": "220kv",
     "title": "Inductive voltage transformer, 220 kV",
     "P": {
+     "medium": "oil",
      "supH": 3,
      "creep": 25,
      "insH": 2.26,
@@ -2161,9 +2186,9 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.59,
-     "W": 9.9,
-     "H": 6.4
+     "L": 2.49,
+     "W": 9.78,
+     "H": 6.39
     },
     "glb": 814648
    },
@@ -2172,6 +2197,7 @@
     "size": "400kv",
     "title": "Inductive voltage transformer, 400 kV",
     "P": {
+     "medium": "oil",
      "supH": 3.5,
      "creep": 25,
      "insH": 3.81,
@@ -2182,9 +2208,9 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.75,
+     "L": 2.77,
      "W": 16.07,
-     "H": 8.79
+     "H": 8.77
     },
     "glb": 1087544
    }
