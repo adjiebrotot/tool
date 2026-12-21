@@ -4810,16 +4810,42 @@
     "k": "L",
     "label": "Length",
     "unit": "m",
-    "tip": "As long as the bund it screens: a 60 MVA unit's bund is about 13 m long and 7 m wide.",
+    "tip": "As long as the bund it screens: a 60 MVA unit's bund is about 13 m long and 7 m wide. NFPA 850 asks for 0.6 m past the tank and radiators, or to the edge of the bund.",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "build",
+    "label": "Construction",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "post": "panels laid between precast columns, each end in a groove, on a ground beam. One can be lifted out for repair.",
+     "cant": "prestressed panels about 2.4 m wide, tongue and groove, set in the pocket of a strip footing and grouted.",
+     "insitu": "poured in lifts on a strip footing, with pilasters at the column spacing."
+    },
+    "opts": [
+     [
+      "post",
+      "Precast panels between columns"
+     ],
+     [
+      "cant",
+      "Vertical precast panels"
+     ],
+     [
+      "insitu",
+      "Cast in place"
+     ]
+    ],
     "text": false
    },
    {
     "k": "panelSpan",
     "label": "Maximum panel span",
     "unit": "m",
-    "tip": "Maximum distance between column centres. Equal bays fit the wall length.",
+    "tip": "Maximum distance between column centres. Equal bays fit the wall length. Vertical panels are kept to 3 m wide.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4828,7 +4854,7 @@
     "k": "T",
     "label": "Thickness",
     "unit": "m",
-    "tip": "",
+    "tip": "Of the panels. About 130 mm of concrete gives 2 h (ACI 216.1) and 120 mm gives EI 120 (EN 1992-1-2); 240 mm precast panels are sold for 4 h.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4837,7 +4863,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "IEC 61936-1 asks for a wall as long as the bund it screens and as high as the conservator top, or the tank top where there is none.",
+    "tip": "IEC 61936-1 asks for a wall as high as the conservator top, or the tank top where there is none. NFPA 850 adds 0.3 m.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4847,36 +4873,110 @@
    "fire-wall-10x7m": {
     "variant": "",
     "size": "10x7m",
-    "title": "Transformer fire wall, 10 m long, 7 m high",
+    "title": "Transformer fire wall, Post and panel, 10 m long, 7 m high",
     "P": {
      "L": 10,
+     "build": "post",
      "panelSpan": 5,
      "T": 0.3,
      "H": 7
     },
     "dims": {
-     "L": 10.8,
-     "W": 1.1,
+     "L": 10.4,
+     "W": 2.09,
      "H": 7
     },
-    "glb": 119132
+    "glb": 94328
    },
    "fire-wall-14x9m": {
     "variant": "",
     "size": "14x9m",
-    "title": "Transformer fire wall, 14 m long, 9 m high",
+    "title": "Transformer fire wall, Post and panel, 14 m long, 9 m high",
     "P": {
      "L": 14,
+     "build": "post",
      "panelSpan": 5,
      "T": 0.3,
      "H": 9
     },
     "dims": {
-     "L": 14.8,
-     "W": 1.1,
+     "L": 14.4,
+     "W": 2.43,
      "H": 9
     },
-    "glb": 170744
+    "glb": 112504
+   },
+   "fire-wall-vertical-10x7m": {
+    "variant": "vertical",
+    "size": "10x7m",
+    "title": "Transformer fire wall, Vertical panel, 10 m long, 7 m high",
+    "P": {
+     "L": 10,
+     "build": "cant",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 7
+    },
+    "dims": {
+     "L": 10.4,
+     "W": 2.09,
+     "H": 7
+    },
+    "glb": 94588
+   },
+   "fire-wall-vertical-14x9m": {
+    "variant": "vertical",
+    "size": "14x9m",
+    "title": "Transformer fire wall, Vertical panel, 14 m long, 9 m high",
+    "P": {
+     "L": 14,
+     "build": "cant",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 9
+    },
+    "dims": {
+     "L": 14.4,
+     "W": 2.43,
+     "H": 9
+    },
+    "glb": 102824
+   },
+   "fire-wall-cast-10x7m": {
+    "variant": "cast",
+    "size": "10x7m",
+    "title": "Transformer fire wall, Cast in place, 10 m long, 7 m high",
+    "P": {
+     "L": 10,
+     "build": "insitu",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 7
+    },
+    "dims": {
+     "L": 10.4,
+     "W": 2.09,
+     "H": 7
+    },
+    "glb": 229492
+   },
+   "fire-wall-cast-14x9m": {
+    "variant": "cast",
+    "size": "14x9m",
+    "title": "Transformer fire wall, Cast in place, 14 m long, 9 m high",
+    "P": {
+     "L": 14,
+     "build": "insitu",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 9
+    },
+    "dims": {
+     "L": 14.4,
+     "W": 2.43,
+     "H": 9
+    },
+    "glb": 348084
    }
   }
  },

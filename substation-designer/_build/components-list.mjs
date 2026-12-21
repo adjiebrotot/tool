@@ -91,7 +91,11 @@ export const COMPONENTS = [
     variants: [{ id: '', P: {} }], main: 'standard',
     sizes: [{ id: 'standard', label: '1.2 × 0.6 × 1.5 m on a 0.6 m base', P: {} }] },
   { slug: 'fire-wall', type: 'fw', name: 'Transformer fire wall', group: 'Site and buildings',
-    variants: [{ id: '', P: {} }], main: '10x7m',
+    variants: [
+      { id: '', label: 'Post and panel', P: { build: 'post' } },
+      { id: 'vertical', label: 'Vertical panel', P: { build: 'cant' } },
+      { id: 'cast', label: 'Cast in place', P: { build: 'insitu' } },
+    ], main: '10x7m',
     sizes: [
       { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
       { id: '14x9m', label: '14 m long, 9 m high', P: { L: 14, H: 9 } },

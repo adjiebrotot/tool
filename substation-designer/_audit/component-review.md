@@ -49,7 +49,7 @@ The references below identify what to review for each equipment family. They do 
 | Auxiliary transformer | Added a gland plate and cable glands. Checked the pole and pad variants. | IEC 60076 |
 | Control building | Added ventilation blades at the battery room where provided. Checked the room-dependent arrangement. | IEC 61936-1, IEC 62485-2 |
 | Marshalling kiosk | Added side louvres and nameplate detail. Checked the enclosure and access envelope. | IEC 60529, IEC 62208 |
-| Fire wall | Added a maximum panel span, joints and a cap finishing at the specified height. Corrected the example placement between transformers. | IEC 61936-1 |
+| Fire wall | Added a maximum panel span, joints and a cap finishing at the specified height. Corrected the example placement between transformers. Drawn three ways (precast panels between grooved columns on pads and a ground beam, vertical cantilever panels in a pocketed strip, cast in place with pilasters), with columns and footings growing with the height, sealed joints, a coping with drips and an earth bond; a transformer's own end walls use the same model. | IEC 61936-1, NFPA 850 |
 | Lightning mast | Added an adjustable air terminal inside the overall height, a rounded tip and two bonding paths. | IEEE 998 |
 | Standby diesel generator | Added louvres, handles and service door arcs. Checked enclosure dimensions. | ISO 8528 |
 | Road | Limited the end radii to available length so short dead ends fit. | IEC 61936-1 and local road requirements |

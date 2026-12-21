@@ -279,11 +279,17 @@ export const CONTENT = {
   },
   'fire-wall': {
     kw: 'Transformer fire wall CAD model',
-    desc: 'A reinforced concrete fire wall between transformers, on its footing.',
+    desc: 'A reinforced concrete fire wall between transformers, built of precast panels between columns, of vertical precast panels or cast in place, on its footings.',
     lead: 'A concrete fire wall to stand between two transformers closer than their oil separation.',
     about: [
-      'IEC 61936-1 asks for a fire wall between transformers that stand closer than the separation their oil volume sets, and between a transformer and a building. The wall should reach the top of the conservator and run the length of the oil sump (the bund) it screens. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120.',
+      'IEC 61936-1 asks for a fire wall between transformers that stand closer than the separation their oil volume sets, and between a transformer and a building. The wall should reach the top of the conservator and run the length of the oil sump (the bund) it screens. IEC gives EI 60 as an example; AS 2067 practice is FRL 120/120/120. NFPA 850 asks for a 2 hour wall 0.3 m over the casing and conservator and 0.6 m past the tank and radiators.',
+      'The model is drawn the three ways utilities buy these walls. Its columns, pilasters and footings grow with the height, since a taller wall takes more wind. Every build has a precast coping with a drip on both faces, and the end columns are bonded to the earth grid.',
     ],
+    variants: {
+      '': 'Precast panels stacked between grooved columns on a ground beam, the joints sealed. A damaged panel lifts out on its own.',
+      vertical: 'Prestressed panels about 2.4 m wide with tongue and groove edges, set in the pocket of a strip footing and grouted.',
+      cast: 'Poured in lifts on a strip footing, with pilasters at the column spacing and the tie holes plugged.',
+    },
     keys: ['L', 'T', 'H'],
     faq: [
       ['How high should a transformer fire wall be?', 'At least to the top of the conservator, IEC 61936-1 says. Some utilities take it to the top of the bushings.'],
