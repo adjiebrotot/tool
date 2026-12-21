@@ -35,7 +35,7 @@ function norm(input) {
 /* A field of the form, as the part of the sketches it sets */
 const PART = {
   siteMode: 'site', W: 'site', D: 'site', plot: 'site', turn: 'site', kv: 'bus', hvMode: 'bus', scheme: 'bus', busType: 'bus',
-  lines: 'line', cables: 'cable', txs: 'tx', spares: 'spare', lv: 'lv', dsType: 'ds', cbType: 'cb',
+  lines: 'line', cables: 'cable', circuits: 'line', txs: 'tx', spares: 'spare', lv: 'lv', dsType: 'ds', cbType: 'cb',
   mva: 'tx', hvConn: 'hvc', lvConn: 'lvc', lvMode: 'lv', lvFeeders: 'feeder', feederConn: 'feeder', lvGear: 'lv',
   building: 'bld', masts: 'mast', roads: 'road', trenches: 'trench',
 };

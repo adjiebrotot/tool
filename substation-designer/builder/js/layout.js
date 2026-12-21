@@ -435,7 +435,14 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
   // bay's transformer: with the lines outside the fence drawn (buildLines), its line or cable is
   // drawn on from there to the first tower
   const txIt = bay.feeds && S.items[bay.feeds.item], txAt = txIt ? inv([txIt.item.x, txIt.item.y, 0]) : null;
-  const exits = el => !(txAt && (txAt[0] - el.x) * (el.rot === 180 ? -1 : 1) > 0);
+  // (a sealing end into a transformer with a cable box on that side leads on to it by cable
+  // wherever it stands, as in a yard turned square to the transformers)
+  const cabled = txIt && txIt.term && txIt.term[bay.feeds.w + 'Cable'];
+  const exits = el => {
+    if (!txAt) return true;
+    const ahead = (txAt[0] - el.x) * (el.rot === 180 ? -1 : 1);
+    return !(ahead > 0 || (cabled && el.type === 'cse'));
+  };
   for (const el of els) {
     const defn = DEFS[el.type];
     if (!defn) continue;
@@ -820,7 +827,22 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
       const A = W(base), E = ends[v.kk];
       const ux = E[0] - ctr[0], uy = E[1] - ctr[1], ul = Math.hypot(ux, uy) || 1;
       const rise = E[2] > 0.6 ? [E[0] + ux / ul * 0.8, E[1] + uy / ul * 0.8] : [E[0], E[1]];
-      const path = [A, [A[0], A[1], depth], [rise[0], rise[1], depth]];
+      const path = [A, [A[0], A[1], depth]];
+      // A transformer beside the bay rather than ahead of it (a yard turned square to the
+      // transformers): the cable runs along the row of bay ends, past the end of the yard where the
+      // transformer stands beyond it, and along that end to the transformer
+      const Rb = inv([rise[0], rise[1], 0]), fwd = v.cse && v.cse.el.rot === 180 ? -1 : 1;
+      if ((Rb[0] - base[0]) * fwd < 0 && Math.abs(Rb[1] - base[1]) > 1) {
+        const Yr = yard.rot * D2R, cy = Math.cos(Yr), sy = Math.sin(Yr);
+        const toY = p => { const dx = p[0] - yard.x, dy = p[1] - yard.y; return [dx * cy + dy * sy, -dx * sy + dy * cy]; };
+        const fromY = (u, s) => [yard.x + u * cy - s * sy, yard.y + u * sy + s * cy, depth];
+        const a = toY(A), r = toY(rise);
+        const uMax = Math.max(0, ...yard.bays.map(b => (b.col + (b.span || 1)) * c.W));
+        const lane = r[0] < -0.5 ? -Math.min(2.5, -r[0] / 2) : r[0] > uMax + 0.5 ? uMax + Math.min(2.5, (r[0] - uMax) / 2) : null;
+        if (lane == null) path.push(fromY(r[0], a[1]));
+        else if (Math.abs(r[1] - a[1]) > 1) path.push(fromY(lane, a[1]), fromY(lane, r[1]));
+      }
+      path.push([rise[0], rise[1], depth]);
       if (E[2] > 0.6) path.push([rise[0], rise[1], E[2] - 0.5]);
       const pts = roundedRun([...path, E], 0.7);
       cables.push({ pts, k: v.k });

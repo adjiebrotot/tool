@@ -38,8 +38,10 @@ every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text l
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
 diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator
-steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings, and
-every template edited on the diagram (a line bay put in between its first bays, a transformer on its
+steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings; the
+same site with its lines from the west and its cables leaving north (an L) or north and south (a T)
+must have its 132 kV bays facing west and its 33 kV yard turned square to them, its feeders on the
+sides they leave by; and every template edited on the diagram (a line bay put in between its first bays, a transformer on its
 busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
 what was added placed, and the transformers no edit touched where they stood.
 

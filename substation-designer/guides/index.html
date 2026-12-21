@@ -50,7 +50,7 @@
   "image": "https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp",
   "tool": { "@type": "HowToTool", "name": "Substation Designer" },
   "step": [
-    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the land, the voltages, the number of lines, cables and transformers and the busbar scheme, or open one of ten templates." },
+    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the land, the voltages, the transformers, the busbar scheme and each line and cable with the side of the land it crosses, or open one of ten templates." },
     { "@type": "HowToStep", "name": "Or draw the diagram first", "text": "On a blank site, drag voltage levels, bays and plant onto the single line diagram and wire them, then press Arrange to lay the plan out from it." },
     { "@type": "HowToStep", "name": "Add bays and equipment", "text": "Select a bay and click a piece in the Components panel, or drag it onto the drawing. A whole bay comes with all its equipment." },
     { "@type": "HowToStep", "name": "Size a piece", "text": "Click a piece on any view and change its figures in Properties: the plan, the sections and the 3D model redraw." },
@@ -112,7 +112,7 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Start a substation</h3>
-          <p>The Quick Builder lays one out from its voltage, busbar scheme, bays and land. Or open one of ten templates, 66 kV to 400 kV.</p>
+          <p>The Quick Builder lays one out from its voltages, busbar scheme, circuits and land. Or open one of ten templates, 66 kV to 400 kV.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Add and size</h3>
@@ -180,12 +180,14 @@
       <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The Quick Builder and the templates</span></figure>
         <ol class="gd-steps">
-          <li><h3>The Quick Builder</h3><p>Choose Quick Builder at the top of the dialog and fill it in the order you know things: the land, the voltages and the number of bays, then the busbar scheme, the switchgear and the transformers. The single line diagram beside the form follows each change. The plan above it is the layout the builder made, in its land with an arrow to north, redrawn a moment after each change, and the line under them says what it will build or what stops it. For a plot of your own, the ↺ and ↻ buttons over the plan turn the plot round the switchyard a quarter at a time, and Auto gives the choice back to the builder.</p></li>
+          <li><h3>The Quick Builder</h3><p>Choose Quick Builder at the top of the dialog and fill it in the order you know things: the land and the voltages, the lines and cables, then the busbar scheme, the switchgear and the transformers. The single line diagram beside the form follows each change. The plan above it is the layout the builder made, in its land with an arrow to north, redrawn a moment after each change, and the line under them says what it will build or what stops it. For a plot of your own, the ↺ and ↻ buttons over the plan turn the plot round the switchyard a quarter at a time, and Auto gives the choice back to the builder.</p></li>
+          <li><h3>Lines and cables</h3><p>Click a side of the land under Lines and cables to add a circuit across it, at the voltage and of the kind set in the row below. Lower voltage circuits on a side square to the one the higher voltage bays face turn the lower voltage yard to face them: an L, or a T with circuits on both sides.</p></li>
           <li><h3>Or a template</h3><p>Template lists ten worked layouts, from a 66/11 kV distribution substation and a 150/20 kV indoor substation to a 400 kV breaker and a half, each with no findings and drawn as a small plan and single line diagram. Click one to open it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
         <li>Five busbar schemes: single busbar, sectionalised busbar, double busbar, main and transfer, and breaker and a half.</li>
+        <li>The higher voltage bays face the side of the land most of their circuits cross, so on a plot of your own the circuits fix which way the yard faces.</li>
         <li>The land is sized to fit the design, or set to the plot you have: its width and depth, or its outline traced on OpenStreetMap. On the map, Take a mapped outline copies the outline you click inside: a substation, a field or a yard someone has already drawn on OpenStreetMap.</li>
         <li>On a traced plot the switchyard is set square to the plot's longest straight sides, as most real yards are, and turned a quarter at a time until it fits. Where those sides leave no room it is tried at every angle, and a tight plot often has the most room on its diagonal. Mark the side the public road runs along and the entrance comes in there: straight, round one bend, or off the ring road.</li>
         <li>A plot too small for the ring road gets one road instead, from the gate past the control building and along the transformers, the way compact substations are reached. The bays may then be set out in another order along the busbar, the lines at one end and the transformers at the other for example, so the long bays take the deep part of the plot. The lightning masts go in last, on the ground the fence leaves.</li>
@@ -262,8 +264,8 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>In Quick Builder, choose Open-air conductor or Cable sealing end under Feeder connection for an outdoor lower voltage yard. To change one circuit, select its bay or end equipment and set Line connection in Properties. A breaker-and-a-half diameter can have an open-air conductor at each end.</li>
-        <li>The lower voltage side can be an indoor switchboard: choose Indoor switchgear building under Switchgear in Quick Builder, then the number of feeder panels and the switchgear type. Every panel is drawn with what it holds: in its enclosure on the single line diagram, in the switchroom on the plan, cut at 1:20 for each kind of panel in Section, and the whole line-up from the front. In 3D, Roofs takes the roofs off to look inside.</li>
+        <li>The feeders of an outdoor lower voltage yard leave on open-air conductor when every lower voltage circuit in Quick Builder is a line, and from cable sealing ends when any is a cable. To change one circuit, select its bay or end equipment and set Line connection in Properties. A breaker-and-a-half diameter can have an open-air conductor at each end.</li>
+        <li>The lower voltage side can be an indoor switchboard: choose Indoor switchgear building under Switchgear in Quick Builder, then the switchgear type, and each lower voltage circuit becomes a feeder panel. Every panel is drawn with what it holds: in its enclosure on the single line diagram, in the switchroom on the plan, cut at 1:20 for each kind of panel in Section, and the whole line-up from the front. In 3D, Roofs takes the roofs off to look inside.</li>
         <li>For a substation under one roof, choose Indoor, gas-insulated under Substation in Quick Builder. The higher voltage bays stand in a hall between the control rooms and the lower voltage switchroom, and the transformers outside behind the building are cabled to both boards. Lines and cables come in underground, so there are no masts: nothing live stands in the open. It is made from 33 to 150 kV, on a single busbar, sectionalised or not.</li>
         <li>Turn on Transmission lines outside the fence in Drawing style (the button under Drawing in Properties) to see the first support in plan and in 3D. A single circuit lands on a pole or a lattice portal. Two adjacent overhead circuits can share a steel monopole or a double-circuit lattice tower. A cable runs underground from its sealing ends to the transition structure.</li>
       </ul>

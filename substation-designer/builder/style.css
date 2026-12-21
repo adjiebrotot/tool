@@ -622,6 +622,47 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-pv-pane .sdb-qb-sum { margin: 1px 0 0; }
 .sdb-pv-pane .sdb-qb-go { margin-top: 0; }
 .sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+
+/* The Quick Builder's lines and cables: the land with a stroke where each crosses it, the Add row, the list (ui/circuits.js) */
+.sdb-cir .sdb-cir-sub { margin: 0 0 8px; line-height: 1.5; }
+.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; }
+.sdb-cir-fig { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; }
+.sdb-cir-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; font-family: inherit; }
+.sdb-cir-plot { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: 1.2; stroke-dasharray: 6 3; }
+.sdb-cir-hit { fill: transparent; stroke: none; cursor: copy; }
+.sdb-cir-hit:hover { fill: color-mix(in srgb, var(--accent2) 22%, transparent); }
+.sdb-cir-cmp { font-size: 11px; font-weight: 700; fill: var(--muted); }
+.sdb-cir-rose { stroke: var(--sd-soft); stroke-width: 1; fill: none; }
+.sdb-cir-num { font-size: 10px; font-weight: 700; fill: var(--text); }
+.sdb-cir-empty { font-size: 11px; fill: var(--muted); }
+.sdb-cir-arw line { stroke-width: 2.2; fill: none; }
+.sdb-cir-hv line { stroke: var(--sd-ink); }
+.sdb-cir-hv circle { fill: var(--sd-ink); }
+.sdb-cir-lv line { stroke: var(--sd-cond); }
+.sdb-cir-lv circle { fill: var(--sd-cond); }
+.sdb-cir-cab line { stroke-dasharray: 4 2.5; }
+.sdb-cir-off { opacity: .35; }
+.sdb-cir-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .72rem; color: var(--muted); line-height: 1.3; }
+.sdb-cir-k { display: inline-flex; align-items: center; gap: 5px; }
+.sdb-cir-k::before { content: ''; width: 16px; height: 0; border-top: 2px solid var(--sd-ink); }
+.sdb-cir-k-lv::before { border-top-color: var(--sd-cond); }
+.sdb-cir-k-cab::before { border-top-style: dashed; }
+.sdb-cir-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0 8px; align-items: end; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 4px; }
+.sdb-cir-add > .field-row { padding: 6px 0 8px; }
+.sdb-cir-addbtn { margin-bottom: 8px; padding: 7px 14px; font-size: .84rem; }
+.sdb-cir-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sdb-cir-row { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 26px; gap: 6px; align-items: center; }
+.sdb-qb .sdb-cir-row select { padding-top: 4px; padding-bottom: 4px; padding-left: 7px; font-size: .78rem; --sel-pad: 22px; }
+.sdb-cir-no { font-size: .74rem; font-weight: 700; color: var(--muted); text-align: right; }
+.sdb-cir-row-off select { opacity: .5; }
+.sdb-cir-del { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+.sdb-cir-del svg { width: 15px; height: 15px; }
+.sdb-cir .sdb-cir-count { margin: 6px 0 0; }
+@media (max-width: 560px) {
+  .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sdb-cir-addbtn { grid-column: span 3; justify-self: start; }
+  .sdb-cir-row { grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 26px; gap: 4px; }
+}
 .sdb-qb-plotrow .sdb-qb-plot-sum { margin-top: 6px; }
 
 /* The sketches: the sheet's colours, strokes that keep their width at any scale */
