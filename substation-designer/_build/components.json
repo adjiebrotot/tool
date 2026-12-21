@@ -921,6 +921,24 @@
     "text": false
    },
    {
+    "k": "pir",
+    "label": "Closing resistors",
+    "unit": "",
+    "tip": "Pre-insertion resistors that limit switching overvoltages when a long line is energised: an option from 362 to 550 kV (Siemens 3AP3, GE GL 317, Hitachi Energy HPL). Each sits in its own housing over its chamber, switched in a few milliseconds before the main contacts close.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "no",
+      "None"
+     ],
+     [
+      "yes",
+      "Fitted"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "mat",
     "label": "Insulation",
     "unit": "",
@@ -981,6 +999,7 @@
      "supStyle": "lattice",
      "mech": "common",
      "gcap": "yes",
+     "pir": "no",
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
@@ -991,7 +1010,7 @@
      "W": 1.94,
      "H": 3.58
     },
-    "glb": 335844
+    "glb": 336872
    },
    "live-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1007,6 +1026,7 @@
      "supStyle": "lattice",
      "mech": "common",
      "gcap": "yes",
+     "pir": "no",
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
@@ -1015,9 +1035,9 @@
     "dims": {
      "L": 1.61,
      "W": 6.03,
-     "H": 4.59
+     "H": 4.61
     },
-    "glb": 719992
+    "glb": 812060
    },
    "live-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1033,6 +1053,7 @@
      "supStyle": "tube",
      "mech": "common",
      "gcap": "yes",
+     "pir": "no",
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
@@ -1041,9 +1062,9 @@
     "dims": {
      "L": 1.68,
      "W": 6.73,
-     "H": 5.34
+     "H": 5.36
     },
-    "glb": 789744
+    "glb": 894556
    },
    "live-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1059,6 +1080,7 @@
      "supStyle": "tube",
      "mech": "pole",
      "gcap": "yes",
+     "pir": "no",
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
@@ -1067,9 +1089,9 @@
     "dims": {
      "L": 1.71,
      "W": 9.79,
-     "H": 7.13
+     "H": 7.19
     },
-    "glb": 1080940
+    "glb": 1176772
    },
    "live-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1085,6 +1107,7 @@
      "supStyle": "tube",
      "mech": "pole",
      "gcap": "yes",
+     "pir": "no",
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
@@ -1095,7 +1118,7 @@
      "W": 15.89,
      "H": 8.01
     },
-    "glb": 2319804
+    "glb": 2411560
    }
   }
  },
