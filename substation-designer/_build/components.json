@@ -2974,6 +2974,71 @@
     "text": false
    },
    {
+    "k": "glaze",
+    "label": "Glaze",
+    "unit": "",
+    "tip": "Brown is the usual IEC glaze. Grey is the ANSI colour, chosen where a brown post would stand out.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "brown",
+      "Brown"
+     ],
+     [
+      "grey",
+      "Grey"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cls",
+    "label": "Bending strength",
+    "unit": "",
+    "tip": "The cantilever load the post takes at its top (IEC 60273 class). By voltage: C4 to 650 kV BIL, C6 to 1050, C8 above, one class more under a tubular busbar. A stronger post has a thicker core and a bigger base flange.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "auto",
+      "By voltage"
+     ],
+     [
+      "4",
+      "4 kN (C4)"
+     ],
+     [
+      "6",
+      "6 kN (C6)"
+     ],
+     [
+      "8",
+      "8 kN (C8)"
+     ],
+     [
+      "10",
+      "10 kN (C10)"
+     ],
+     [
+      "12.5",
+      "12.5 kN (C12.5)"
+     ],
+     [
+      "16",
+      "16 kN (C16)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "creep",
+    "label": "Specific creepage",
+    "unit": "mm/kV",
+    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. The impulse level fixes the height, so the sheds get deeper instead, up to 95 mm. Past that a porcelain post falls short; a composite one goes further.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
@@ -2993,14 +3058,17 @@
      "insH": 0.45,
      "support": "individual",
      "mat": "porc",
+     "glaze": "brown",
+     "cls": "auto",
+     "creep": 25,
      "shedPitch": 65
     },
     "dims": {
      "L": 0.7,
      "W": 3.5,
-     "H": 3.34
+     "H": 3.06
     },
-    "glb": 307656
+    "glb": 320656
    },
    "post-insulator-66kv": {
     "variant": "",
@@ -3011,14 +3079,17 @@
      "insH": 0.77,
      "support": "individual",
      "mat": "porc",
+     "glaze": "brown",
+     "cls": "auto",
+     "creep": 25,
      "shedPitch": 65
     },
     "dims": {
      "L": 0.7,
      "W": 4.7,
-     "H": 3.66
+     "H": 3.38
     },
-    "glb": 335360
+    "glb": 355236
    },
    "post-insulator-132kv": {
     "variant": "",
@@ -3029,14 +3100,17 @@
      "insH": 1.5,
      "support": "individual",
      "mat": "porc",
+     "glaze": "brown",
+     "cls": "auto",
+     "creep": 25,
      "shedPitch": 65
     },
     "dims": {
      "L": 0.71,
      "W": 6.71,
-     "H": 4.59
+     "H": 4.32
     },
-    "glb": 411360
+    "glb": 424368
    },
    "post-insulator-220kv": {
     "variant": "",
@@ -3047,14 +3121,17 @@
      "insH": 2.3,
      "support": "individual",
      "mat": "porc",
+     "glaze": "brown",
+     "cls": "auto",
+     "creep": 25,
      "shedPitch": 65
     },
     "dims": {
-     "L": 0.8,
-     "W": 9.8,
-     "H": 5.69
+     "L": 0.71,
+     "W": 9.71,
+     "H": 5.42
     },
-    "glb": 559280
+    "glb": 516944
    },
    "post-insulator-400kv": {
     "variant": "",
@@ -3065,14 +3142,17 @@
      "insH": 3.65,
      "support": "individual",
      "mat": "porc",
+     "glaze": "brown",
+     "cls": "auto",
+     "creep": 25,
      "shedPitch": 65
     },
     "dims": {
-     "L": 0.94,
-     "W": 15.94,
-     "H": 7.54
+     "L": 0.8,
+     "W": 15.8,
+     "H": 7.28
     },
-    "glb": 740300
+    "glb": 887184
    }
   }
  },
