@@ -145,9 +145,9 @@ lfStyle: Template
   Display only: the look of the single-line diagram. brotools (the default) follows the page;
   engineering, consulting, accounting or utilities draws a light figure in that firm style's colours
   and typeface. It changes no result. Leave it out unless the user asks for a look.
-  Tip on the page: The look of the single-line diagram and every chart: colours, typeface and the
-  colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a
-  light figure in that firm's colours and typeface. It changes no result.
+  Tip on the page: How the diagram and every chart look: colours, typeface and each series’ colour.
+  Adjie Brotools follows day and night; each firm style draws a light figure in the firm's colours.
+  It changes no result.
 
 [Beside the results]
 colourBy: Colour by

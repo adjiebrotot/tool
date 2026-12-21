@@ -79,7 +79,7 @@ Open the link to see the result.
 QUICK STARTS (qs)
 Three real lines, each with 2025's NASA POWER weather baked in so it rates without a download:
 bunbury (Picton Substation to Kemerton Terminal, Western Australia, 23 km, one LA-280 at 75 °C, no
-load), hunter (Bayswater Substation to Singleton substation, New South Wales, 19 km, twin Drake at
+load), hunter (Bayswater Substation to Singleton Substation, New South Wales, 19 km, twin Drake at
 85 °C, absorptivity and emissivity 0.8, a constant 1,600 A, transient) and java (GITET Saguling to
 Gardu Induk Padalarang Baru, West Java, 15 km at 920 m, twin LA-455 at 75 °C, no load). Send the
 user's own fields after qs.
@@ -197,7 +197,8 @@ emiss: Emissivity
   Slider. 0.2 to 1. Default 0.5.
   The conductor's emissivity, 0.2 to 1, usually set equal to absorp (0.5 by default).
   Tip on the page: How well the surface radiates heat away, from 0.2 new to 0.9 weathered. IEEE
-  738's examples take 0.5; TB 601 suggests 0.8 where it is unknown.
+  738's example takes 0.8 for an aged line and 0.5 is a common guess; TB 601 suggests 0.8 where it
+  is unknown.
 
 [Conductor: Load]
 loadMode: Current  (most important)
@@ -245,10 +246,10 @@ ns: Clearness ratio
   industrial or hazy one.
 albedo: Ground albedo
   Number. 0 to 1, step 0.05. Default 0.1.
-  CIGRE TB 601's ground reflectance for its computed sun, 0 to 1 (0.1 by default; 0.2 for grass, up
-  to 0.8 for snow).
+  CIGRE TB 601's ground reflectance for its computed sun, 0 to 1 (0.1 by default, as for forest; 0.2
+  for grass, up to 0.8 for snow).
   Tip on the page: Sunlight the ground reflects onto the conductor, in TB 601's clear-sky sun: about
-  0.1 for grass, 0.3 for dry sand, 0.6 to 0.8 for snow.
+  0.1 for forest, 0.2 for grass and crops, 0.3 for dry sand, 0.6 to 0.8 for snow.
 
 [Assumptions: Site]
 windFactor: Wind factor  (most important)

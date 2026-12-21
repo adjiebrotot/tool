@@ -114,10 +114,10 @@ viewSel: View  (most important)
   sheets with their checks). Send matrix when the user asks who does what, a matrix organisation, or
   people by team and role; table when they want to check or fill in the list.
 chartStyle: Style
-  One of: brotools (Adjie Brotools), brotools-night (Adjie Brotools, night), tinted (Tinted cards),
-  minimal (Minimal), report (Report), slides (Presentation), engineering (Engineering firm),
-  consulting (Consulting firm), accounting (Accounting firm), utilities (Utilities firm). Default
-  brotools.
+  One of: brotools (Adjie Brotools, as the page), brotools-night (Adjie Brotools, night), tinted
+  (Tinted cards), minimal (Minimal), report (Report), slides (Presentation), engineering
+  (Engineering firm), consulting (Consulting firm), accounting (Accounting firm), utilities
+  (Utilities firm). Default brotools.
   The look of both charts: brotools (the site's own, which the tool opens with, following the page's
   day or night), brotools-night (a dark sheet), tinted (cards tinted in their colour), minimal
   (greys, Arial), report (a print palette, Times) slides (vivid colours, larger text), or a firm

@@ -143,7 +143,7 @@
     },
     {
      "key": "incSeNpat",
-     "label": "Two year average profit after tax (NPAT)",
+     "label": "Two year average net profit before personal tax",
      "group": "Income: Self-employed",
      "kind": "number",
      "unit": "$ /yr",
@@ -153,7 +153,7 @@
     },
     {
      "key": "shdSe",
-     "label": "Two year average profit after tax (NPAT)",
+     "label": "Two year average net profit before personal tax",
      "group": "Income: Self-employed",
      "kind": "number",
      "unit": "%",

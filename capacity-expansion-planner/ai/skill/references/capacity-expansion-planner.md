@@ -197,9 +197,9 @@ cxRateMode: Discount rate
   One of: real (Real), nominal (Nominal). Default real.
   How the discount rate is given. real: cxRate is used and cxInflation is not. nominal: cxNomRate is
   used. Leave it on real unless the user gives a nominal rate.
-  Tip on the page: Real: type the real rate, above inflation. Nominal: type a nominal rate and
-  inflation, and the real rate is worked out from them. Either way every cost stays at the first
-  year’s prices.
+  Tip on the page: Either way every cost stays at the first year’s prices. Real: type the real rate,
+  above inflation. Nominal: type a nominal rate and inflation, and the real rate is worked out from
+  them.
 cxRate: Real discount rate
   Slider (%/yr). 0 to 15. Default 7.
   The real discount rate, in % a year (0 to 15). Used when cxRateMode is real. Costs from later
@@ -243,9 +243,9 @@ cxStyle: Template
   Display only: the look of every chart. brotools (the default) follows the page; engineering,
   consulting, accounting or utilities draws a light figure in that firm style's colours and
   typeface. It changes no result. Leave it out unless the user asks for a look.
-  Tip on the page: The look of every chart: its colours, typeface and the colour of each technology.
-  Adjie Brotools follows the page by day and night; each firm style draws a light chart in that
-  firm's colours and typeface. It changes no result.
+  Tip on the page: How every chart looks: colours, typeface and each technology’s colour. Adjie
+  Brotools follows day and night; each firm style draws a light chart in that firm's colours. It
+  changes no result.
 
 COMPACT LISTS
 - `tech.<name>.<param>=<value>`

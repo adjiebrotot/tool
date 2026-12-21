@@ -1094,11 +1094,11 @@
     },
     {
      "key": "rebal-freq",
-     "title": "Rebal Monthly vs Quarterly"
+     "title": "Rebalance Monthly vs Quarterly"
     },
     {
      "key": "rebal-vs-alloc",
-     "title": "Rebal vs Constant Alloc"
+     "title": "Rebalance vs Constant Allocation"
     }
    ]
   }

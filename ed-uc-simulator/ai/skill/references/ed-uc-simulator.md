@@ -143,8 +143,8 @@ edLimits: Line limits  (most important)
   On (the default): lines, transformers and links carry no more than their ratings, so a full one
   splits the price on either side. Off: no branch limit binds. Turn it off only when the user asks
   to ignore the limits.
-  Tip on the page: Lines, transformers and links carry no more than their ratings. A full one splits
-  the price on either side of it.
+  Tip on the page: Lines and transformers carry no more than their ratings, and an HVDC link always
+  keeps its own. A full one splits the price on either side of it.
 
 [Dispatch: Load shedding]
 edShed: Allow load shedding  (most important)
@@ -179,9 +179,9 @@ edStyle: Template
   Display only: the look of the single-line diagram and every chart. brotools (the default) follows
   the page; engineering, consulting, accounting or utilities draws a light figure in that firm
   style's colours and typeface. It changes no result. Leave it out unless the user asks for a look.
-  Tip on the page: The look of the single-line diagram and every chart: colours, typeface and the
-  colour of each series. Adjie Brotools follows the page by day and night; each firm style draws a
-  light figure in that firm's colours and typeface. It changes no result.
+  Tip on the page: How the diagram and every chart look: colours, typeface and each series’ colour.
+  Adjie Brotools follows day and night; each firm style draws a light figure in the firm's colours.
+  It changes no result.
 
 COMPACT LISTS
 - `el.<name>.<param>=<value>`

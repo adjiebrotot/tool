@@ -264,27 +264,27 @@
       },
       {
        "value": "scipy_nelder_mead",
-       "label": "Nelder-Mead — Simplex (scipy)"
+       "label": "Nelder-Mead (Simplex, scipy)"
       },
       {
        "value": "scipy_powell",
-       "label": "Powell — Directional Set (scipy)"
+       "label": "Powell (Directional Set, scipy)"
       },
       {
        "value": "scipy_lbfgsb",
-       "label": "L-BFGS-B — Quasi-Newton (scipy)"
+       "label": "L-BFGS-B (Quasi-Newton, scipy)"
       },
       {
        "value": "scipy_slsqp",
-       "label": "SLSQP — Sequential Least Squares (scipy)"
+       "label": "SLSQP (Sequential Least Squares, scipy)"
       },
       {
        "value": "scipy_cobyla",
-       "label": "COBYLA — Constraint Approximation (scipy)"
+       "label": "COBYLA (Constraint Approximation, scipy)"
       },
       {
        "value": "differential_evolution",
-       "label": "Differential Evolution — Global (scipy)"
+       "label": "Differential Evolution (Global, scipy)"
       },
       {
        "value": "gp_minimize",
