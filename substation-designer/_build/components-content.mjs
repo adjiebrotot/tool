@@ -108,7 +108,7 @@ export const CONTENT = {
     lead: 'A capacitor voltage transformer: the capacitor divider stack on its electromagnetic unit, three phases on a support.',
     about: [
       'A capacitor voltage transformer (CVT or CCVT) divides the line voltage with a stack of capacitors and steps the tap down in an oil-filled unit at the base. The same capacitance couples a power line carrier signal onto the line, which is why it is the usual line VT at transmission voltages.',
-      'The stack is one unit up to about 145 kV, two at 220 kV and three at 400 kV. In a line bay it stands at the line end, designated T5, often under a line trap.',
+      'The stack is built of sealed units up to about 1.4 m long, bolted flange to flange: one unit up to 150 kV, two at 220 to 330 kV and three at 400 and 500 kV, one more where a long creepage stretches it. A metal bellows under the top housing takes up the oil\'s expansion, and from 220 kV a corona ring rings the top. On a phase that couples power line carrier, the terminal box carries the carrier bushing and the carrier earthing switch\'s lever. In a line bay it stands at the line end, designated T5, often under a line trap.',
     ],
     keys: ['supH', 'stackH', 'units', 'C'],
     faq: [
