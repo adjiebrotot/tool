@@ -258,8 +258,8 @@ export const CONTENT = {
       'An auxiliary transformer (a station service transformer) takes a few hundred kVA from the substation\'s lowest voltage, or from a local feeder, to supply the batteries, lighting, heaters and the transformers\' cooling fans. Two are usual in a transmission substation, so one can fail.',
     ],
     variants: {
-      pad: 'A ground-mounted tank on a concrete plinth, with the HV cable in a box on one side and the LV cable to the building on the other.',
-      pole: 'A small tank on a pole, fed from an overhead line outside the yard, with an arrester beside each HV bushing.',
+      pad: 'A ground-mounted tank on a concrete plinth: hermetically sealed with corrugated walls up to about 3.15 MVA and 36 kV, a conservator and panel radiators above that. The HV cable comes into a bolted box on one end and the LV cables leave from a box on the other.',
+      pole: 'A small sealed tank on a pole, fed from an overhead line outside the yard, with drop-out fuses on the cross-arm and an arrester beside each HV bushing. Up to 315 kVA it hangs from a bracket on the pole.',
     },
     keys: ['kva', 'hv'],
     faq: [],
