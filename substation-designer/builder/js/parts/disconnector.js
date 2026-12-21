@@ -407,6 +407,15 @@ def({
           const xc = s * A / 2;
           const bc = g.cyl(xc, y, zt, 0.16, 0.05, 'alu'); bc.pin = 1;                             // stationary bearing ring, the terminal on it
           palm(g, s * (A / 2 + 0.13), y, zt + 0.05, s * 0.26);
+          /* The current transfer from the turning head to the fixed terminal: a bundle of flexible
+             tinned copper foils wound part way round the head, which takes up its quarter turn
+             (Siemens Energy BC; Hitachi Energy, Coelme: a maintenance free flexible connection) */
+          {
+            const a0 = s > 0 ? 0 : Math.PI, n = 12, R = 0.148, zf = zt + 0.064, pts = [];
+            for (let i = 0; i <= n; i++) { const t = a0 + s * (i / n) * 0.85 * Math.PI; pts.push([xc + R * Math.cos(t), y + R * Math.sin(t), zf]); }
+            g.tube(pts, 0.012, 'cond').only3d = true;
+            new Detail(g).box(xc + s * (R + 0.012), y, zt + 0.05, 0.04, 0.045, 0.025, 'alu');                 // its clamp on the terminal ring
+          }
           moving(g, open, { k: 'rot', p: [xc, y, zb], a: UP, ang: -s * QUARTER }, q => {
             q.cyl(xc, y, zt + 0.05, 0.13, zh - zt - 0.11, 'alu');                                 // rotating head
             const kl = Math.min(0.34, A * 0.3);
