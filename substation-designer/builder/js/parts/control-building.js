@@ -276,7 +276,7 @@ def({
       // the finned coil on the condenser's back face, and its isolator on the wall beside it
       detail.box(u, W / 2 + 0.55 - 0.23, 0.18, 0.92, 0.012, 0.64, 'galv');
       if (clearOf(back, u - 0.7, 0.1)) detail.box(u - 0.7, W / 2 + 0.04, 1.0, 0.12, 0.08, 0.18, 'cab');
-      if (zU < F + 1.6) continue;
+      if (zU < F + 1.6 || (zU < F + 2.25 && !clearOf(back, u, 0.55))) continue;
       g.box(u, yi1 - 0.12, zU, 1.0, 0.22, 0.3, 'paint').noPlan = 1;
       const ud = [u, u + 0.6, u - 0.6].find(v => clearOf(back, v, 0.08));
       if (ud == null) continue;
@@ -306,7 +306,7 @@ def({
       }
     };
     const inRoom = u => cols.find(k => u > k.x0 + 0.15 && u < k.x1 - 0.15);
-    if (zt >= F + 2.3 && P.rooms !== 'off') {
+    if (zt >= F + 2.3) {
       // Over each panel row a ladder the panel wiring drops into; a cross ladder over the cable
       // trench; and a spine near the front wall through every room the DC and telecom cables reach,
       // with a fire-stop pillow box where it goes through each partition.
@@ -326,7 +326,7 @@ def({
     // Ceiling lights (LED battens about 3 m apart), and an aspirating smoke detection pipe along the
     // ceiling through every room to its detector by the fire indication panel (VESDA, as Western
     // Power specifies for relay rooms)
-    if (P.rooms !== 'off' || cols.length === 1) for (const k of cols) {
+    for (const k of cols) {
       const nx = clamp(Math.round(k.w / 3), 1, 14), ny = clamp(Math.round(Wi / 3), 1, 10);
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
         const x = k.x0 + k.w * (i + 0.5) / nx, y = yi0 + Wi * (j + 0.5) / ny;
