@@ -4748,7 +4748,7 @@
     "k": "L",
     "label": "Width",
     "unit": "m",
-    "tip": "",
+    "tip": "A kiosk wider than 1.6 m is built as sections side by side, each with its own doors.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4766,7 +4766,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "Height of the cabinet itself. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.",
+    "tip": "Height of the cabinet itself, under its rain canopy. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4775,9 +4775,27 @@
     "k": "base",
     "label": "Plinth height",
     "unit": "m",
-    "tip": "Ground to the base of the cabinet: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).",
+    "tip": "Ground to the base of the cabinet, its base frame included: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "access",
+    "label": "Doors",
+    "unit": "",
+    "tip": "Front only where the kiosk backs onto the cable trench or space is tight. Front and rear where the terminal rails are worked from both sides (EirGrid bay kiosks).",
+    "tipOpts": null,
+    "opts": [
+     [
+      "front",
+      "Front only"
+     ],
+     [
+      "both",
+      "Front and rear"
+     ]
+    ],
     "text": false
    }
   ],
@@ -4790,14 +4808,15 @@
      "L": 1.2,
      "W": 0.6,
      "H": 1.5,
-     "base": 0.6
+     "base": 0.6,
+     "access": "front"
     },
     "dims": {
      "L": 1.5,
      "W": 1.35,
-     "H": 2.16
+     "H": 2.13
     },
-    "glb": 115360
+    "glb": 181540
    }
   }
  },
