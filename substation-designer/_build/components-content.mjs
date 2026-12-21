@@ -157,11 +157,12 @@ export const CONTENT = {
   },
   'cable-sealing-end': {
     kw: 'Cable sealing end CAD model',
-    desc: 'Outdoor cable terminations (sealing ends) on a platform with surge arresters beside, where a cable meets the switchyard.',
+    desc: 'Outdoor cable terminations (sealing ends) on a platform, each on stand-off insulators, the cable in cleats and its sheath bonded through a link box.',
     lead: 'Three outdoor cable terminations on a platform structure, where an underground cable comes up into the yard.',
     about: [
       'A cable sealing end (an outdoor termination) brings an XLPE cable up out of the ground and terminates it on a porcelain or composite insulator, so it can connect to the overhead conductors of the yard. It is designated X1 and goes in a cable feeder or transformer bay.',
-      'The model stands the three terminations on a steel platform with an access walkway and a guard rail.',
+      'The model stands the three terminations on a steel platform with an access walkway and a guard rail. Each insulator\'s base plate sits on four small stand-off insulators, so the cable sheath is earthed only through the link box at the foot of the structure, whose sheath voltage limiters protect it during a fault. The base plate grows with the voltage, as in the makers\' outline drawings: 420 mm square at 132 kV, 700 mm at 400 kV.',
+      'Below the base plate an entrance body and a sealing sleeve close the termination onto the cable sheath, with the bonding lead taken off at its side and run down the structure and through a duct to the link box. The cable rises in two-part cleats, behind a steel guard near the ground. At 33 kV a composite termination is slip-on: silicone sheds on the cable itself, with no base plate.',
     ],
     keys: ['supH', 'insH'],
     faq: [],

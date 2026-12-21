@@ -220,7 +220,7 @@ export function def(o) {
             const z = h + i * pitch;
             d.cylAx(at(z - pitch * 0.18), at(z + pitch * 0.18), q.rc * 1.55, 'galv', q.rc * 1.15);
           }
-        } else {
+        } else if (!q.bare) {   // bare: sheds moulded straight onto a cable, no end fittings
           const r = Math.min(q.r, q.rc * 1.29);
           d.cylAx(at(0), at(h), r, 'galv');
           d.cylAx(at(q.len - h), at(q.len), r, 'galv');
