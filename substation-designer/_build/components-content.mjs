@@ -137,6 +137,7 @@ export const CONTENT = {
     about: [
       'A line trap (a wave trap) is an air-core coil in series with the line that blocks the carrier frequency of power line carrier communication from going into the substation, while passing the power frequency. It is designated L1 and only goes in a line bay.',
       'Here it stands on its own post insulator. It can also hang from the gantry or sit on top of the CVT.',
+      'The turns follow from the inductance and the coil size, and a higher current adds layers of winding in parallel with a cooling duct between them. Inside the coil the tuning device is clamped to the central tie rod, with a metal-oxide arrester across the coil beside it. An aluminium pedestal lifts the coil clear of the insulator caps, which its field would otherwise heat.',
     ],
     keys: ['insH', 'coilD', 'coilH', 'mH'],
     faq: [
