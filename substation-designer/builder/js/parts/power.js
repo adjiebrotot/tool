@@ -261,6 +261,19 @@ export function bushing(g, x, y, z, kv, o = {}) {
   d.cyl(x, y, z0 - 0.034, tr + 0.053, 0.008, 'steelw');
   g.ins(x, y, z0, L, ri.r * 1.05, ri.rc * 1.5, mat);
   if (kv >= 33) g.cyl(x, y, z0 + L * 0.12, ri.r * 1.6, 0.05, 'alu');      // mounting flange between the oil end and the air end
+  if (o.ct && kv >= 66) {
+    /* A power transformer's bushing from 66 kV: the condenser bushing's test tap on its flange,
+       and the terminal box of the bushing current transformers in the turret, on the side the
+       horns face, its conduit down to the cover */
+    const [dx, dy] = o.ctDir || o.dir || [1, 0], zf = z0 + L * 0.12 + 0.025, rf = ri.r * 1.6;
+    d.cylAx([x + dx * rf, y + dy * rf, zf], [x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], 0.028, 'alu');
+    d.cylAx([x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], [x + dx * (rf + 0.07), y + dy * (rf + 0.07), zf], 0.034, 'brass').hex = true;
+    const hb = Math.min(0.24, th * 0.6), cx = x + dx * (tr + 0.06), cy = y + dy * (tr + 0.06), zb = z + (th - hb) / 2;
+    g.box(cx, cy, zb, Math.abs(dx) > 0.5 ? 0.12 : 0.26, Math.abs(dx) > 0.5 ? 0.26 : 0.12, hb, 'cab');
+    d.box(cx + dx * 0.065, cy + dy * 0.065, zb + 0.02, Math.abs(dx) > 0.5 ? 0.01 : 0.22, Math.abs(dx) > 0.5 ? 0.22 : 0.01, hb - 0.04, 'paint');
+    gland(g, cx, cy, zb, 0.016);
+    d.tube([[cx, cy, zb - 0.04], [cx, cy, z + 0.02]], 0.016, 'galv');
+  }
   const zt = z0 + L;
   g.cyl(x, y, zt, ri.rc * 1.7, 0.14, 'alu');
   g.cyl(x, y, zt + 0.14, 0.03, 0.14, 'alu');
@@ -305,6 +318,16 @@ export function marshallingBox(g, W, L, z) {
   }
 }
 
+// Half the rail gauge under a tank of length L: 2940 mm, 1435 mm under a short tank
+export const railY = L => L >= 3.6 ? 1.47 : 0.7175;
+/* The Buchholz relay's pipe: up from the cover, then rising (at least 2%) to the conservator.
+   D.fit marks a power transformer, whose fittings (the relay, its valves, the pressure relief
+   device, gauges, rating plate and base) power-transformer.js draws in full. */
+export function buchholzPipe(D, G) {
+  const xp = Math.max(-D.W / 2 + 0.3, Math.min(D.W / 2 - 0.3, G.cx)), yp = G.cy - G.clen * 0.12;
+  return { xp, yp, pB: [xp, yp, G.zc + (D.fit ? 0.2 : 0.35)], pC: [G.cx, yp + 0.5, G.cz - G.cr + 0.02] };
+}
+
 export function oilUnit(g, D, G) {
   const d = new Detail(g);
   const { L, W, H } = D, { radD, zb, zt, zc, px, py, bx } = G;
@@ -312,12 +335,12 @@ export function oilUnit(g, D, G) {
   // Plinth from the pit floor, rail beams out to the removal side kerb, rails, skid base
   g.box(0, 0, floor, 2 * px, 2 * py, ZP - floor, 'conc');
   for (const s of [-1, 1]) {
-    const ry = s * (L >= 3.6 ? 1.47 : 0.7175);   // rails at 2940 mm gauge (1435 mm under a short tank)
+    const ry = s * railY(L);   // rails at 2940 mm gauge (1435 mm under a short tank)
     g.box(-(px + bx) / 2, ry, floor, bx - px, 0.5, ZP - 0.2 - floor, 'conc');
     g.box(0, ry, ZP, 2 * px, 0.09, ZR, 'steel');
     g.box(-(px + bx + WT) / 2, ry, ZP - 0.2, bx + WT - px, 0.09, ZR, 'steel');
   }
-  g.box(0, 0, ZP + ZR, W + 0.1, L + 0.1, ZS, 'tank');
+  if (!D.fit) g.box(0, 0, ZP + ZR, W + 0.1, L + 0.1, ZS, 'tank');
   // Tank, stiffeners, top belt, cover
   g.box(0, 0, zb, W, L, H, 'tank');
   const nr = Math.max(2, Math.floor(L / 1.1));
@@ -347,14 +370,18 @@ export function oilUnit(g, D, G) {
     g.box(sx * (W / 2 + 0.07), sy * (L / 2 - 0.35), zt - 0.55, 0.14, 0.3, 0.3, 'steel');
   }
   // Pressure relief device on the cover
-  g.cyl(-W * 0.15, L * 0.1, zc, 0.16, 0.2, 'tank');
-  g.box(-W * 0.15, L * 0.1 + 0.12, zc + 0.2, 0.36, 0.1, 0.25, 'tank');
+  if (!D.fit) {
+    g.cyl(-W * 0.15, L * 0.1, zc, 0.16, 0.2, 'tank');
+    g.box(-W * 0.15, L * 0.1 + 0.12, zc + 0.2, 0.36, 0.1, 0.25, 'tank');
+  }
 
   // Fittings on the tank sides: rating plate, oil and winding temperature gauges, magnetic oil
   // level gauge, earthing pads at the base corners with their copper leads
-  g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
-  for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
-  g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
+  if (!D.fit) {
+    g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
+    for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
+    g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
+  }
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     g.box(sx * (W / 2 + 0.03), sy * (L / 2 - 0.12), zb + 0.05, 0.06, 0.1, 0.16, 'steel');
     g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu').earthTail = true;
@@ -428,10 +455,9 @@ export function oilUnit(g, D, G) {
     if (!over) g.cylAx([cx, ys, cz - cr - 0.3], [Math.sign(cx) * (W / 2 + 0.05), ys, zt - 0.4], 0.04, 'steel');   // stay to the tank wall
   }
   // Buchholz relay in the pipe rising from the tank cover to the conservator
-  const xp = Math.max(-W / 2 + 0.3, Math.min(W / 2 - 0.3, cx)), yp = cy - clen * 0.12;
-  const pB = [xp, yp, zc + 0.35], pC = [cx, yp + 0.5, cz - cr + 0.02];
+  const { xp, yp, pB, pC } = buchholzPipe(D, G);
   g.tube([[xp, yp, zc], pB, pC], 0.045, 'tank');
-  g.box((pB[0] + pC[0]) / 2, (pB[1] + pC[1]) / 2, (pB[2] + pC[2]) / 2 - 0.15, 0.3, 0.28, 0.3, 'cab');
+  if (!D.fit) g.box((pB[0] + pC[0]) / 2, (pB[1] + pC[1]) / 2, (pB[2] + pC[2]) / 2 - 0.15, 0.3, 0.28, 0.3, 'cab');
   // Silica gel breathers, one per compartment, down the -x side
   // (clear of the marshalling cabinet, and outboard of an LV cable box and its arresters)
   const yb = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, -(L / 2 - 1.45)));
@@ -507,7 +533,7 @@ export function tertRow(P) {
 }
 export function txDims(P) {
   const open = !lvCable(P), t = tertRow(P);
-  return { single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
+  return { fit: true, single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
     boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
     L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
