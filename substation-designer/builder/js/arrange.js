@@ -353,24 +353,25 @@ function placeLV(d, ly, hv, list, feeds, road) {
 }
 
 /* ---- A lower voltage yard turned square to the transformers' yard: an L or a T ----------------
-   Where more of its feeders' lines go off to the left or right of the lines above than straight on
-   past the transformers (a feeder's end says where its line goes, el.entry), it stands turned the builder's
-   way (generator.js buildLVSquare): its busbar running away from the transformers' road, each
-   feeder on the side of the busbar facing where its line goes (else where the reader put it), the
-   incomers on the side with fewer feeders (in a T, each on its own transformer's side), their
-   transformers cabled to them. Its bays keep their order on the diagram. */
+   Where one of its feeders' lines goes off to the left or right of the lines above (a feeder's end
+   says where its line goes, el.entry), it stands turned the builder's way (generator.js
+   buildLVSquare): its busbar running away from the transformers' road, each feeder on the side of
+   the busbar facing where its line goes (one going on along the busbar on the side the others
+   face; one with no bearing where the reader put it), the incomers on the side with fewer feeders
+   (in a T, each on its own transformer's side), their transformers cabled to them. Its bays keep
+   their order on the diagram. */
 const endOf = b => b.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
 const squareTo = (ly, hv) => ((ly.rot - hv.rot) % 180 + 180) % 180 === 90;
 function wantsSquare(d, ly, hv, side) {
   const Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)], sH = [-uH[1], uH[0]];
-  let perp = 0, straight = 0;
+  // (one feeder whose line goes off square to the lines above is enough, as in the builder)
   for (const b of ly.bays) {
     const end = !b.feeds && !b.inline && endOf(b);
     if (!end) continue;
     const v = entryVec(d, end.entry), a = v[0] * uH[0] + v[1] * uH[1], sv = (v[0] * sH[0] + v[1] * sH[1]) * side;
-    if (Math.abs(a) > Math.abs(sv)) perp++; else if (sv > 0) straight++;
+    if (Math.abs(a) > Math.abs(sv)) return true;
   }
-  return perp > straight;
+  return false;
 }
 function placeLVSquare(d, ly, hv, list, feeds, road) {
   const inc = ly.bays.filter(b => b.feeds && b.feeds.w === 'lv' && list.some(t => t.it.id === b.feeds.item));
@@ -378,13 +379,17 @@ function placeLVSquare(d, ly, hv, list, feeds, road) {
   const side = list[0].bay.side;
   ly.rot = squareRot(hv, side);
   const R = ly.rot * D2R, sL = [-Math.sin(R), Math.cos(R)], Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)];
-  const fdr = ly.bays.filter(b => !b.inline && !inc.includes(b));
+  const fdr = ly.bays.filter(b => !b.inline && !inc.includes(b)), along = [];
+  let n1 = 0, n2 = 0;
   for (const b of fdr) {
     const end = endOf(b);
     if (!end) continue;
     const v = entryVec(d, end.entry), a = v[0] * sL[0] + v[1] * sL[1];
-    if (Math.abs(a) > 0.5) b.side = a > 0 ? 1 : -1;
+    if (Math.abs(a) > 0.5) { b.side = a > 0 ? 1 : -1; if (a > 0) n1++; else n2++; } else along.push(b);
   }
+  // (one whose line goes on along the busbar: on the side the others face, its line leaving by the
+  // fence and turning along it, clear of the yard)
+  for (const b of along) b.side = n1 > n2 ? 1 : -1;
   const nAt = sg => fdr.filter(b => b.side === sg && b.kind !== 'spare').length;
   const inSide = nAt(1) > nAt(-1) ? -1 : 1, tee = nAt(1) > 0 && nAt(-1) > 0;
   const tOf = b => list.find(t => t.it.id === b.feeds.item), uT = list.reduce((a, t) => a + t.u, 0) / list.length, toS = uH[0] * sL[0] + uH[1] * sL[1];

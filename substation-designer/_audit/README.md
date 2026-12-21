@@ -20,7 +20,11 @@ pentagon and a skewed quadrilateral, turned 15° off north) of exactly the land 
 15% more: each must fit with no findings and a road in, whether the ring road, one road along the
 transformers or the bays in another order; a gate squeezed into a corner passes only at the smaller size,
 and the 400 kV breaker-and-a-half yard is not expected in the L, whose arms are narrower than its
-diameters. Each fit must take under 15 seconds.
+diameters. Each fit must take under 15 seconds. `--circuits` takes the sides the Quick Builder's lines and
+cables cross on each plot (one where the outline turns 12° or more, lettered clockwise from the one facing
+north) and builds a 132/66 kV substation with two lines on its longest side, two cables on the side square
+to it and one line across: every one must leave at its side's bearing, with the 66 kV yard square to the
+132 kV one.
 
 Use `node substation-designer/_audit/plot.mjs --irregular` for the 500/132 kV single-bus
 cases. These rotated L and U plots exercise unequal overhead and cable bay lengths, two
@@ -41,7 +45,8 @@ diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.j
 steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings; the
 same site with its lines from the west and its cables leaving north (an L) or north and south (a T)
 must have its 132 kV bays facing west and its 33 kV yard turned square to them, its feeders on the
-sides they leave by; and every template edited on the diagram (a line bay put in between its first bays, a transformer on its
+sides they leave by (one going straight on east among them on the side the others face); and every
+template edited on the diagram (a line bay put in between its first bays, a transformer on its
 busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
 what was added placed, and the transformers no edit touched where they stood.
 

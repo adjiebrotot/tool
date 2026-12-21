@@ -264,6 +264,42 @@ export function xyToLL(pts, g) {
   const { kx, ky } = degLen(g.lat), c = Math.cos((g.a || 0) * D2R), s = Math.sin((g.a || 0) * D2R);
   return pts.map(([x, y]) => { const e = x * c - y * s, n = x * s + y * c; return [g.lat + n / ky, g.lon + e / kx]; });
 }
+// A traced plot's outline as plotfit.js takes it: east and north metres from its first point,
+// cleaned and anticlockwise (null where it is no plot)
+export function plotXY(ll) {
+  if (!Array.isArray(ll) || ll.length < 3 || !ll.every(p => Array.isArray(p) && isFinite(+p[0]) && isFinite(+p[1]))) return null;
+  return cleanPg(llToXY(ll.map(p => [+p[0], +p[1]]), { lat: +ll[0][0], lon: +ll[0][1], a: 0 }));
+}
+/* The sides of a traced plot, which the Quick Builder's lines and cables cross (ui/circuits.js,
+   generator.js planCircuits): the outline cleaned as plotfit.js takes it, run clockwise, a new
+   side where the boundary turns 12° or more from the way the side began (a straight run drawn in
+   several pieces is one side), the first the one facing nearest north. Each side: its ends a and b
+   (east and north metres from the outline's first point), its length and the true bearing it
+   faces outward. Null for an outline the builder cannot use. */
+export function plotSides(ll) {
+  const pg = plotXY(ll);
+  if (!pg) return null;
+  const cw = pg.slice().reverse(), n = cw.length;
+  const dirOf = i => { const a = cw[i % n], b = cw[(i + 1) % n]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const turn = (x, y) => { let t = Math.abs(x - y) % (2 * Math.PI); return t > Math.PI ? 2 * Math.PI - t : t; };
+  // (begun at the sharpest corner, so no side is split where the outline happens to start)
+  let i0 = 0;
+  for (let i = 1; i < n; i++) if (turn(dirOf(i), dirOf(i - 1)) > turn(dirOf(i0), dirOf(i0 - 1 + n))) i0 = i;
+  const ends = [i0];
+  let d0 = dirOf(i0);
+  for (let k = 1; k < n; k++) {
+    const i = (i0 + k) % n;
+    if (turn(dirOf(i), d0) >= 12 * D2R) { ends.push(i); d0 = dirOf(i); }
+  }
+  const sides = ends.map((i, k) => {
+    const a = cw[i], b = cw[ends[(k + 1) % ends.length]], dx = b[0] - a[0], dy = b[1] - a[1];
+    return { a, b, len: Math.hypot(dx, dy), bear: Math.round(((Math.atan2(-dy, dx) / D2R) % 360 + 360) % 360 * 10) / 10 };
+  }).filter(s => s.len > 0.05);
+  if (sides.length < 3) return null;
+  const off = b => Math.min(b, 360 - b), k0 = sides.reduce((m, s, k) => off(s.bear) < off(sides[m].bear) - 1e-6 ? k : m, 0);
+  return sides.slice(k0).concat(sides.slice(0, k0));
+}
+
 // The geo reference of a plan whose origin moves by (dx, dy) in plan metres
 export function moveGeo(g, dx, dy) { const ll = xyToLL([[dx, dy]], g)[0]; return { lat: ll[0], lon: ll[1], a: g.a || 0 }; }
 

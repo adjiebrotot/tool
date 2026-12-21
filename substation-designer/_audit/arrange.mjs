@@ -7,7 +7,8 @@
 // The same site with its lines coming from the west and its cables leaving square to them (an entry
 // bearing on each end): Arrange must turn the 132 kV bays to face west and the 33 kV yard square
 // to them, its feeders all on one side for an L (blank-l) and on both for a T (blank-t), with no
-// error findings.
+// error findings. One feeder going straight on east among three going north (blank-m) still makes
+// the L, that feeder on the side the others face.
 //
 // Every template edited on the diagram: a line bay dropped between its first two bays, a
 // transformer dropped on its busbar's far end, an arrester into its first line bay. Arrange
@@ -75,7 +76,8 @@ const blank = (name, ent) => {
   if (ent) {
     const turn = (((lv.rot - hv.rot) % 180) + 180) % 180, sides = new Set(lv.bays.filter(b => !b.feeds && !b.inline).map(b => b.side));
     if (turn !== 90) fail('the 33 kV yard is not square to the 132 kV one (' + hv.rot + '° and ' + lv.rot + '°)');
-    if (sides.size !== new Set(ent.lv).size) fail('the 33 kV feeders are on ' + sides.size + ' side(s), not ' + new Set(ent.lv).size);
+    const want = ent.sides || new Set(ent.lv).size;
+    if (sides.size !== want) fail('the 33 kV feeders are on ' + sides.size + ' side(s), not ' + want);
     const R = hv.rot * Math.PI / 180, v = bearingVec(d, ent.hv);
     for (const b of hv.bays) if (b.kind === 'line' && (-Math.sin(R) * v[0] + Math.cos(R) * v[1]) * b.side < 0.9) fail(b.name + ' does not face where its line comes from');
   }
@@ -83,6 +85,7 @@ const blank = (name, ent) => {
 if (!only.length || only.includes('blank')) blank('blank', null);
 if (!only.length || only.includes('blank-l')) blank('blank-l', { hv: 270, lv: [0, 0, 0, 0] });
 if (!only.length || only.includes('blank-t')) blank('blank-t', { hv: 270, lv: [0, 0, 180, 180] });
+if (!only.length || only.includes('blank-m')) blank('blank-m', { hv: 270, lv: [0, 0, 90, 0], sides: 1 });
 
 /* ---- Every template, edited on the diagram ---- */
 const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8'));

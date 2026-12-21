@@ -8,7 +8,7 @@
    design replaces the plan sketch, drawn in the plot with an arrow to north, says at once whether
    it builds, and is what Build loads, without making it again. */
 
-import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf } from '../generator.js';
+import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf, sidesOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { CLASSES } from '../classes.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
@@ -16,7 +16,7 @@ import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
 import { planSketch, sldSketch, fittedSketch } from './preview.js';
 import { footprint } from './footprint.js';
-import { circuitsGroup, countsOf } from './circuits.js';
+import { circuitsGroup, countsOf, circuitsOnto } from './circuits.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 
@@ -233,7 +233,7 @@ export function createStart(app, overlay, body) {
         h('p', { class: 'field-sub sdb-qb-plot-sum', text: (plot.name ? plot.name + ': ' : 'Drawn on the map: ') + f + '. ' + (plot.access >= 0 ? 'The entrance comes in from the road side you marked.' : 'The builder picks the side the entrance comes in from.') + ' The switchyard is laid square to the plot\'s longest straight sides where it fits that way, and at another angle where it does not.' }),
         h('div', { class: 'sdb-qb-plot' },
           h('button', { type: 'button', class: 'btn-secondary', text: 'Redraw on the map', onclick: drawPlot }),
-          h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; focusKey = 'plot'; app.qb = Object.assign({}, qb); render(true); } })))));
+          h('button', { type: 'button', class: 'btn-secondary', text: 'Use width and depth instead', onclick: () => { delete qb.plot; if (Array.isArray(qb.circuits)) qb.circuits = circuitsOnto(qb, null); focusKey = 'plot'; app.qb = Object.assign({}, qb); render(true); } })))));
     } else if (qb.siteMode === 'fixed') {
       site.appendChild(two(at('W', num({ label: 'Width, east to west', unit: 'm', value: qb.W, min: 30, max: 1500, step: 5, onChange: v => set('W', v || 140) })),
         at('D', num({ label: 'Depth, north to south', unit: 'm', value: qb.D, min: 30, max: 1500, step: 5, onChange: v => set('D', v || 110) }))));
@@ -393,6 +393,8 @@ export function createStart(app, overlay, body) {
         if (!r) return;
         qb.plot = { ll: r.ll, access: r.access, name: (r.name || '').slice(0, 80) };
         qb.siteMode = 'fixed';
+        // (the lines and cables onto the sides of the plot as drawn now)
+        if (Array.isArray(qb.circuits)) qb.circuits = circuitsOnto(qb, sidesOf(qb));
         app.qb = Object.assign({}, qb);
         render(true);
       })
