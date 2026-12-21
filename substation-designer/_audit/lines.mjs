@@ -12,7 +12,7 @@ import { runChecks } from '../builder/js/checks.js';
 import { dxf } from '../builder/js/dxf.js';
 
 const presets = JSON.parse(readFileSync(new URL('../builder/templates.json', import.meta.url)));
-const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+const near = (a, b, tol = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < tol);
 function checkLines(d) {
   d.draw.tl = true;
   const S = layout(d);
@@ -31,7 +31,9 @@ function checkLines(d) {
       }
       const paths = sorted(F.ends).map((a, i) => {
         // Pair by physical order independently of the router, including reversed diameters.
-        const spans = wires.filter(q => near(q.pts[0], a) && near(q.pts.at(-1), targets[i]));
+        // A bundle's sub-conductors leave their own dead-ends on the gantry's yoke, up to half the
+        // bundle spacing either side of the phase's end (and above and below it in a quad).
+        const spans = wires.filter(q => near(q.pts[0], a, bundleN(F.Um) > 1 ? 0.23 : 1e-6) && near(q.pts.at(-1), targets[i]));
         assert.equal(spans.length, F.cable ? 1 : bundleN(F.Um), F.R.bay.name);
         for (const q of spans) {
           if (F.cable) assert.ok(q.hid && q.pts.every(p => p[2] === -1.2));

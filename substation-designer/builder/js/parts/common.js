@@ -197,7 +197,7 @@ export function def(o) {
     const string = o.type === 'gantry';
     o.params.push({
       k: 'shedPitch', label: string ? 'Disc spacing' : 'Shed pitch', unit: 'mm', min: 40, max: 200, step: 1,
-      def: (c, P) => string ? 146 : P.mat === 'poly' ? 50 : 65,
+      def: (c, P) => string ? (P.ins === 'poly' ? 55 : 146) : P.mat === 'poly' ? 50 : 65,
       when: P => (o.type !== 'lt' || P.mount === 'post')
         && (o.type !== 'aux' || P.mount === 'pole' || P.hvTerm === 'bush')
         && (o.type !== 'ner' || P.entry === 'bush' || (P.entry === 'auto' && P.un > 11)),

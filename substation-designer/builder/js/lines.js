@@ -16,7 +16,8 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
-import { bundleN, bundleParts, strainString, bundleClamp } from './parts/structures.js';
+import { bundleN, bundleParts, bundleClamp } from './parts/structures.js';
+import { gantryString } from './parts/line-gantry.js';
 import { formFor, isFlat, towerDims } from './parts/transmission-tower.js';
 
 const LAYER = 'tl';
@@ -121,7 +122,7 @@ export function buildLines(S) {
         F.order.forEach((k, i) => {
           const start = gantryClamp(S, F, k, side[i]);
           const line = slackSpan(start, side[i]);
-          for (const q of bundleParts(line, nb, r, { t0: 1.2, t1: 1.2, every: 12 })) {
+          for (const q of bundleParts(line, nb, r, { t0: nb > 1 ? 0 : 1.2, t1: 1.2, every: 12 })) {
             S.prims.push(Object.assign(q, { L: LAYER }));
           }
         });
@@ -151,16 +152,16 @@ function gantryClamp(S, F, k, to) {
   d[2] -= 0.1 * Math.hypot(d[0], d[1]);
   const u = norm(d), b = pin.map((v, i) => v + u[i] * R.P.strL);
   const g = new Geo();
-  strainString(g, pin, b, F.Um);
+  const pd = gantryString(g, pin, b, F.c, { ins: R.P.ins }).pad;
   const lead = R.lead && R.lead[k];
   if (lead && lead.defer) hangLead(S, R, k, R.toBay(b));
   else {
     const jumper = Array.from({ length: 13 }, (_, i) => {
-      const a = i / 12, p = lerp(t, b, a);
-      p[2] = t[2] + (b[2] - t[2]) * a * a;
+      const a = i / 12, p = lerp(t, pd, a);
+      p[2] = t[2] + (pd[2] - t[2]) * a * a;
       return p;
     });
-    for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: 0.8 })) g.add({ ...q, phase: k });
+    for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: bundleN(F.Um) > 1 ? 0 : 0.8 })) g.add({ ...q, phase: k });
   }
   for (const q of g.p) if (!S.drawingOnly || !q.only3d) S.prims.push(Object.assign(q, { o: R.el.id, L: 'eq' }));
   R.ends[k] = R.toBay(b);

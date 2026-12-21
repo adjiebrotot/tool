@@ -3352,6 +3352,46 @@
     "text": false
    },
    {
+    "k": "ins",
+    "label": "Tension insulators",
+    "unit": "",
+    "tip": "Cap and pin discs carry arcing horns from 110 kV; a composite rod carries corona rings from 132 kV.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "glass",
+      "Toughened glass discs"
+     ],
+     [
+      "poly",
+      "Composite long rod"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "opgw",
+    "label": "Optical earthwire (OPGW)",
+    "unit": "",
+    "tip": "An earthwire with optical fibres in it comes down a column to a splice box, where the fibre cable to the control building starts.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "one",
+      "One earthwire"
+     ],
+     [
+      "both",
+      "Both earthwires"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "stub",
     "label": "Line shown beyond",
     "unit": "m",
@@ -3380,6 +3420,8 @@
      "peak": 2.18,
      "style": "tubular",
      "strL": 0.9,
+     "ins": "glass",
+     "opgw": "none",
      "stub": 12,
      "shedPitch": 146
     },
@@ -3388,7 +3430,7 @@
      "W": 6.54,
      "H": 10.05
     },
-    "glb": 285288
+    "glb": 419612
    },
    "line-entry-gantry-66kv": {
     "variant": "",
@@ -3399,15 +3441,17 @@
      "peak": 2.36,
      "style": "tubular",
      "strL": 1.1,
+     "ins": "glass",
+     "opgw": "one",
      "stub": 12,
      "shedPitch": 146
     },
     "dims": {
      "L": 13.83,
      "W": 9.06,
-     "H": 11.72
+     "H": 11.73
     },
-    "glb": 300284
+    "glb": 453608
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -3418,15 +3462,17 @@
      "peak": 2.73,
      "style": "lattice",
      "strL": 1.85,
+     "ins": "glass",
+     "opgw": "one",
      "stub": 12,
      "shedPitch": 146
     },
     "dims": {
      "L": 15.14,
      "W": 13.18,
-     "H": 14.79
+     "H": 14.8
     },
-    "glb": 469928
+    "glb": 566944
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -3437,15 +3483,17 @@
      "peak": 3.23,
      "style": "lattice",
      "strL": 2.95,
+     "ins": "glass",
+     "opgw": "one",
      "stub": 12,
      "shedPitch": 146
     },
     "dims": {
      "L": 16.53,
      "W": 18.34,
-     "H": 18.91
+     "H": 18.93
     },
-    "glb": 620028
+    "glb": 714724
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -3456,15 +3504,17 @@
      "peak": 4.1,
      "style": "lattice",
      "strL": 5.45,
+     "ins": "glass",
+     "opgw": "one",
      "stub": 12,
      "shedPitch": 146
     },
     "dims": {
      "L": 19.55,
      "W": 27.62,
-     "H": 26.5
+     "H": 26.52
     },
-    "glb": 1265120
+    "glb": 1357860
    }
   }
  },
