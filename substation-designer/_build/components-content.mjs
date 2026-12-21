@@ -309,8 +309,9 @@ export const CONTENT = {
     lead: 'A standby diesel generator set in a weatherproof acoustic enclosure, for the station supply when the auxiliary transformers are off.',
     about: [
       'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating.',
+      'Up to about 1000 kVA the set comes in a steel canopy on its base tank: doors down both sides, the intake louvres at the alternator end, the controller behind a window with the emergency stop beside it, and only the exhaust outlet above the roof. Bigger sets come in an ISO container, with the radiator blowing up through a roof hood and the silencers on the roof.',
     ],
-    keys: ['kva', 'L', 'W', 'H'],
+    keys: ['kva', 'encl', 'L', 'W', 'H'],
     faq: [],
   },
 };

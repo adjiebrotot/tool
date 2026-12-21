@@ -51,7 +51,7 @@ The references below identify what to review for each equipment family. They do 
 | Marshalling kiosk | Added side louvres and nameplate detail. Checked the enclosure and access envelope. | IEC 60529, IEC 62208 |
 | Fire wall | Added a maximum panel span, joints and a cap finishing at the specified height. Corrected the example placement between transformers. | IEC 61936-1 |
 | Lightning mast | Added an adjustable air terminal inside the overall height, a rounded tip and two bonding paths. | IEEE 998 |
-| Standby diesel generator | Added louvres, handles and service door arcs. Checked enclosure dimensions. | ISO 8528 |
+| Standby diesel generator | Added louvres, handles and service door arcs. Checked enclosure dimensions. Added the canopy and ISO container enclosures, with sizes from makers' data (Cat, Cummins, FG Wilson, Aggreko) from 20 to 2500 kVA. Added doors both sides, the controller window and emergency stop, the intake and discharge air path, the roof outlet with its rain flap or the roof silencers, the base tank's lugs, fill, gauge and drains, and the frame's earth bonds. | ISO 8528, AS 1940 |
 | Road | Limited the end radii to available length so short dead ends fit. | IEC 61936-1 and local road requirements |
 | Cable trench | Added adjustable cover thickness and lifting sockets. Carried the cover setting through the connected trench layout. | IEC 61936-1, IEC 60287 |
 | Duct crossing | Measured cover to the top duct, exposed clear spacing and centred incomplete rows inside the concrete. | IEC 61936-1, IEC 60287 |
