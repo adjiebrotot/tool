@@ -34,6 +34,7 @@ import { Detail, boltCircle, bolt, dial, stays, hatch, gland } from './detail.js
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
 import { bundleN, BUNDLE_SP } from './structures.js';
+import { fireWallGeom } from './fire-wall.js';
 
 const RAD_D = 1.15;                     // depth of a radiator bank out from the tank end
 export const ZP = 0.3, ZR = 0.12, ZS = 0.18;   // plinth top over FGL, rail height, skid base depth
@@ -494,17 +495,11 @@ export function bund(g, D, G) {
   g.tube([[sx, sy, floor - 0.4], [xs, sy, floor - 0.4]], 0.08, 'steelw');
   g.box(xs, sy, floor - 0.8, 1.0, 1.0, 0.85 - floor, 'conc');
   g.box(xs, sy, 0.05, 0.8, 0.8, 0.04, 'steel');
-  // Fire walls at the ends that face a neighbour: panels between columns, footing, coping
+  // Fire walls at the ends that face a neighbour: precast panels between columns (fire-wall.js),
+  // kept within the 0.5 m strip outside the bund wall that the layout leaves them
   const fws = D.fw === 'both' ? [-1, 1] : D.fw === 'l' ? [-1] : D.fw === 'r' ? [1] : [];
   const T = 0.3, len = 2 * (bx + WT) + 1.2;
-  for (const s of fws) {
-    const yw = s * (by + WT + 0.15 + T / 2);
-    g.box(0, yw, -0.6, len + 0.4, T + 0.5, 0.45, 'conc');
-    g.box(0, yw, -0.15, len, T, D.fwH + 0.15, 'wall');
-    const np = Math.max(1, Math.round(len / 4));
-    for (let i = 0; i <= np; i++) g.box(-len / 2 + 0.25 + i * (len - 0.5) / np, yw, -0.15, 0.5, T + 0.2, D.fwH + 0.15, 'wall');
-    g.box(0, yw, D.fwH - 0.1, len + 0.1, T + 0.1, 0.1, 'conc');
-  }
+  for (const s of fws) fireWallGeom(g, { L: len, H: D.fwH, T, span: 5, build: 'post', yc: s * (by + WT + 0.15 + T / 2), maxD: 0.5, side: s });
 }
 
 export const COOLING = { k: 'cooling', label: 'Cooling', opts: [['ONAN', 'ONAN'], ['ONAF', 'ONAN/ONAF'], ['OFAF', 'OFAF']], def: () => 'ONAF', tip: 'Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).' };
