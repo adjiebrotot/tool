@@ -1017,6 +1017,9 @@ function drawInline(sc, band, B, xc, Y, at) {
     sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
     const xm = x + s.len / 2, e = s.e;
     sc.pick(x, yr - 3, x + s.len, yr + 3, e.id);
+    // The station is widened to fit its tag; the conductor runs on to the symbol's own leads
+    const h = (SLEN[e.type] || 6) / 2;
+    if (s.len / 2 > h) { sc.pl([[x, yr], [xm - h, yr]], C_COND, o); sc.pl([[xm + h, yr], [x + s.len, yr]], C_COND, o); }
     series(sc, e.type, H(xm, yr), e.id, e.type === 'ct' ? coresOf((sc.X.S.els[e.id] || { P: {} }).P, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
     sc.used.add(useOf(e));
     withdrawable(sc, e, H(xm, yr));
