@@ -1399,9 +1399,27 @@
     "k": "Ik",
     "label": "Short-time current",
     "unit": "kA",
-    "tip": "",
+    "tip": "Sizes the blade tube and the flexible copper shunts that carry the fault current past the bearings.",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "ic",
+    "label": "Induced current",
+    "unit": "",
+    "tip": "IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "A",
+      "Class A"
+     ],
+     [
+      "B",
+      "Class B, arcing whip"
+     ]
+    ],
     "text": false
    },
    {
@@ -1478,17 +1496,18 @@
      "supH": 2.5,
      "insH": 0.45,
      "Ik": 40,
+     "ic": "A",
      "support": "common",
      "supStyle": "lattice",
      "mat": "porc",
      "shedPitch": 65
     },
     "dims": {
-     "L": 0.91,
+     "L": 0.92,
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 399604
+    "glb": 678528
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1499,17 +1518,18 @@
      "supH": 2.5,
      "insH": 0.77,
      "Ik": 40,
+     "ic": "A",
      "support": "common",
      "supStyle": "lattice",
      "mat": "porc",
      "shedPitch": 65
     },
     "dims": {
-     "L": 0.91,
+     "L": 0.92,
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 438780
+    "glb": 702926
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1520,17 +1540,18 @@
      "supH": 2.7,
      "insH": 1.5,
      "Ik": 40,
+     "ic": "A",
      "support": "common",
      "supStyle": "lattice",
      "mat": "porc",
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.61,
+     "L": 1.62,
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 520552
+    "glb": 774061
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1541,17 +1562,18 @@
      "supH": 3,
      "insH": 2.3,
      "Ik": 40,
+     "ic": "B",
      "support": "common",
      "supStyle": "lattice",
      "mat": "porc",
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.43,
+     "L": 2.5,
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 775848
+    "glb": 1121876
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1562,17 +1584,18 @@
      "supH": 3.5,
      "insH": 3.65,
      "Ik": 40,
+     "ic": "B",
      "support": "individual",
      "supStyle": "tube",
      "mat": "porc",
      "shedPitch": 65
     },
     "dims": {
-     "L": 3.81,
-     "W": 16.03,
+     "L": 3.93,
+     "W": 16.37,
      "H": 7.31
     },
-    "glb": 946724
+    "glb": 1344348
    }
   }
  },
