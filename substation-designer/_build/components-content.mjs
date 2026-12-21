@@ -236,10 +236,11 @@ export const CONTENT = {
   },
   'neutral-earthing-resistor': {
     kw: 'Neutral earthing resistor CAD model',
-    desc: 'An outdoor neutral earthing resistor (NER) in its earthed, ventilated enclosure on steel legs, with a cable box or a bushing.',
-    lead: 'A neutral earthing resistor in its ventilated steel enclosure, earthed and standing on galvanised legs.',
+    desc: 'An outdoor neutral earthing resistor (NER): stainless steel elements in a louvred enclosure on a galvanised stand, sized by its rating, with a cable box or a bushing.',
+    lead: 'A neutral earthing resistor: stainless steel elements in a ventilated enclosure, as big as the fault energy it has to take.',
     about: [
       'A neutral earthing resistor (NER) connects a transformer\'s star point to earth through a resistance, to hold an earth fault current down to a few hundred amps on a distribution system. 20 Ω on a 33 kV system gives about 950 A. It stands beside the transformer whose LV neutral it earths. The neutral comes in by cable to a box with a CT up to 11 kV, and on a bushing above.',
+      'Inside, stamped stainless steel grids (edge-wound strip for small currents) are stacked in tiers on porcelain insulators and linked in series. They take the whole fault as heat, up to about 760 °C for 10 s, so the enclosure grows with phase voltage × current × time: one module of nine tiers for 11 kV at 1000 A, three modules for 33 kV. The earth end leaves through an insulated bushing, a CT and a removable test link, which is opened to test the resistor.',
     ],
     keys: ['ohm', 'un'],
     faq: [
