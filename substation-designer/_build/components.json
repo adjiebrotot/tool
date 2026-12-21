@@ -4920,6 +4920,24 @@
      ]
     ],
     "text": false
+   },
+   {
+    "k": "lights",
+    "label": "Floodlights",
+    "unit": "",
+    "tip": "Yard floodlights carried on the mast. A lattice mast takes a lamp platform with a handrail. A tubular mast becomes a tilt-down mast, hinged at its base, so its lamps are serviced from the ground.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "flood",
+      "Floodlights"
+     ]
+    ],
+    "text": false
    }
   ],
   "files": {
@@ -4930,14 +4948,15 @@
     "P": {
      "h": 15,
      "finial": 1.5,
-     "style": "lattice"
+     "style": "lattice",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.22,
-     "W": 2.2,
+     "L": 1.93,
+     "W": 1.93,
      "H": 15
     },
-    "glb": 301252
+    "glb": 423752
    },
    "lightning-mast-lattice-22m": {
     "variant": "lattice",
@@ -4946,14 +4965,15 @@
     "P": {
      "h": 22,
      "finial": 1.98,
-     "style": "lattice"
+     "style": "lattice",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.33,
-     "W": 2.2,
+     "L": 2.38,
+     "W": 2.38,
      "H": 22
     },
-    "glb": 362100
+    "glb": 549704
    },
    "lightning-mast-lattice-30m": {
     "variant": "lattice",
@@ -4962,14 +4982,15 @@
     "P": {
      "h": 30,
      "finial": 2.7,
-     "style": "lattice"
+     "style": "lattice",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.5,
-     "W": 2.33,
+     "L": 2.9,
+     "W": 2.9,
      "H": 30
     },
-    "glb": 466564
+    "glb": 668240
    },
    "lightning-mast-tubular-15m": {
     "variant": "tubular",
@@ -4978,14 +4999,15 @@
     "P": {
      "h": 15,
      "finial": 1.5,
-     "style": "tubular"
+     "style": "tubular",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.22,
-     "W": 2.2,
+     "L": 1.6,
+     "W": 1.6,
      "H": 15
     },
-    "glb": 186608
+    "glb": 256904
    },
    "lightning-mast-tubular-22m": {
     "variant": "tubular",
@@ -4994,14 +5016,15 @@
     "P": {
      "h": 22,
      "finial": 1.98,
-     "style": "tubular"
+     "style": "tubular",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.22,
-     "W": 2.2,
+     "L": 1.7,
+     "W": 1.7,
      "H": 22
     },
-    "glb": 236304
+    "glb": 294728
    },
    "lightning-mast-tubular-30m": {
     "variant": "tubular",
@@ -5010,14 +5033,15 @@
     "P": {
      "h": 30,
      "finial": 2.7,
-     "style": "tubular"
+     "style": "tubular",
+     "lights": "none"
     },
     "dims": {
-     "L": 2.22,
-     "W": 2.2,
+     "L": 1.91,
+     "W": 1.91,
      "H": 30
     },
-    "glb": 263380
+    "glb": 352068
    }
   }
  },
