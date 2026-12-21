@@ -9,7 +9,8 @@
    move with it, fixed or moving another way; the same is done the other way round. A part that
    is a pin or a bearing through another (its prim carries pin) is a joint, not a clash. An
    integral earthing blade is swung through its own stroke with the main blades open, as its
-   interlock requires. A clash is a sample more than 3 mm inside another part. */
+   interlock requires. Every disconnector that can carry them has its bus-transfer arcing horns on,
+   so their passing is checked too. A clash is a sample more than 3 mm inside another part. */
 
 import { DEFS, resolveParams } from '../builder/js/library.js';
 import { CLASSES, classOf } from '../builder/js/classes.js';
@@ -110,8 +111,8 @@ function clashes(prims) {
 // An integral earthing blade's own stroke: the parts that differ between earth closed and earth
 // open (main blades open), turned about their hinge
 function earthStroke(variant, kv) {
-  const shut = make('ds', { variant, es: 'both', state: 'open', earthA: 'closed', earthB: 'closed' }, kv);
-  const keys = new Set(make('ds', { variant, es: 'both', state: 'open', earthA: 'open', earthB: 'open' }, kv).map(q => JSON.stringify(q)));
+  const shut = make('ds', { variant, es: 'both', horns: 'bt', state: 'open', earthA: 'closed', earthB: 'closed' }, kv);
+  const keys = new Set(make('ds', { variant, es: 'both', horns: 'bt', state: 'open', earthA: 'open', earthB: 'open' }, kv).map(q => JSON.stringify(q)));
   const blade = shut.filter(q => !keys.has(JSON.stringify(q)) && !q.only2d), rest = shut.filter(q => keys.has(JSON.stringify(q)) || q.only2d);
   const moved = [];
   for (const t of blade.filter(q => q.k === 'tube' && q.m === 'alu')) {
@@ -125,7 +126,7 @@ function earthStroke(variant, kv) {
 const cases = [];
 for (const kv of kvs) {
   for (const v of ['cb', 'db', 'vb', 'pg']) if (only.includes(v)) {
-    cases.push([`${v} ${kv} kV`, () => make('ds', { variant: v, es: v === 'pg' ? 'none' : 'both' }, kv)]);
+    cases.push([`${v} ${kv} kV`, () => make('ds', { variant: v, es: v === 'pg' ? 'none' : 'both', horns: 'bt' }, kv)]);
     if (v !== 'pg') cases.push([`${v} ${kv} kV earthing blades`, () => earthStroke(v, kv)]);
   }
   if (only.includes('es')) cases.push([`es ${kv} kV`, () => make('es', {}, kv)]);

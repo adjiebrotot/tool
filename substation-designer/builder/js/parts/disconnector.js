@@ -102,6 +102,20 @@ function mechFittings(g, x, y, m) {
   d.cylAx([xs + 0.012, y, zc - 0.13], [xs + 0.04, y, zc - 0.13], 0.012, 'brass');
   d.box(xs + 0.004, y, m.z + m.h * 0.82, 0.008, 0.09, 0.05, 'sign');                            // position indicator
 }
+/* The main to earth interlock's trapped key (Castell, Fortress; makers fit it beside the
+   mechanical and electrical interlocks): a lock on the main mechanism and one on each earthing
+   switch drive. The key is held in the main lock while the main blades are closed; once they are
+   open it can be turned out and carried to an earthing drive, whose lock then holds it while the
+   earthing blades are closed. keyed says whether the key is in this lock. */
+function keyLock(g, x, y, m, keyed) {
+  const d = new Detail(g), xs = x + m.w / 2, zk = m.z + m.h * 0.25;          // under the crank socket's padlock
+  d.box(xs + 0.004, y, zk - 0.05, 0.008, 0.075, 0.1, 'steelw');                                 // its mounting plate
+  d.cylAx([xs + 0.008, y, zk], [xs + 0.036, y, zk], 0.017, 'brass');                            // lock barrel
+  if (keyed) {
+    d.cylAx([xs + 0.036, y, zk], [xs + 0.056, y, zk], 0.004, 'steelw');                         // the key's shank
+    d.box(xs + 0.068, y, zk - 0.012, 0.012, 0.032, 0.024, 'brass');                             // its bow, stamped with its number
+  }
+}
 def({
   type: 'ds', name: 'Disconnector', short: 'Disconnector', group: 'switch', desig: 'Q1', role: 'series', kind: 'bay', reachesBus: P => P.variant === 'pg',
   params: [
@@ -121,6 +135,8 @@ def({
       when: P => P.variant !== 'pg' && (P.es === side || P.es === 'both'),
       tip: 'Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.'
     })),
+    { k: 'horns', label: 'Arcing horns', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['bt', 'Bus-transfer horns']], def: () => 'none',
+      tip: 'A copper horn on each side of every break. When the disconnector opens on a bus-transfer current, or on the small charging or magnetising current of an unloaded busbar, line end or transformer, the arc runs out along the horns and breaks there, not on the contacts (IEC 62271-102 Annex B). An option the makers fit to order.' },
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 400, max: 8000, step: 50, def: c => c.Irf || 2000, tip: 'Sizes the blade tube.' },
     { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 5, max: 100, step: 1, def: c => c.Ik || 40 },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: (c, P) => P.variant === 'pg' || c.Um >= 300 ? 'individual' : 'common' },
@@ -136,6 +152,14 @@ def({
     const k0 = Math.min(1.25, Math.max(0.9, Math.sqrt((P.Ir || c.Irf || 2000) / (c.Irf || 2000))));
     const rb = (0.035 + 0.00008 * c.Um) * k0;            // blade tube radius, a little larger for a heavier rating
     const indiv = P.support === 'individual';
+    /* Bus-transfer arcing horns: copper rods, one on each side of every break, that stand clear of
+       each other where the contacts meet. The arc that forms as the contacts part runs up onto
+       them and is drawn out until it goes out (Siemens Energy, Hitachi Energy, GE Vernova offer
+       them for bus-transfer and small inductive or capacitive currents, IEC 62271-102 Annex B).
+       On a turning blade they stand at two heights so that, closed, one crosses over the other. */
+    const horns = P.horns === 'bt' && P.variant !== 'pg', hr = 0.012;
+    const hLo = r2(0.16 + 0.0001 * c.Um), hHi = r2(hLo + 0.08);
+    const horn = (q, pts) => q.tube(pts, hr, 'cu');
     const style = P.supStyle || (indiv ? 'tube' : 'lattice');
 
     if (P.variant === 'pg') {
@@ -243,6 +267,9 @@ def({
     const rotating = P.variant === 'cb' ? cols : P.variant === 'db' ? [0] : [xo];
     const line = ctx.lineSide || 1;
     const esSides = P.es === 'both' ? [-1, 1] : P.es === 'a' ? [-line] : P.es === 'b' ? [line] : [];
+    // Where the interlock key is: in the main mechanism's lock, unless the main blades are open and
+    // an earthing switch is closed, whose drive then holds it (0 for the main mechanism)
+    const keyAt = (open && esSides.find(s => P[s === line ? 'earthB' : 'earthA'] === 'closed')) || 0;
     const G = ES_G(c.Um), hinge = s => s * (A / 2 + G);
     const xL = -(A / 2 + (esSides.includes(-1) ? G + 0.1 : 0.25)), xR = A / 2 + (esSides.includes(1) ? G + 0.1 : 0.25);
     const yo = ri.r + 0.14;                              // the earthing blade lies this far off the column line
@@ -331,6 +358,12 @@ def({
           }
           if (hv) { q.ring(0, y, zt + 0.08, 0.3, 0.035); stays(q, 0, y, zt + 0.05, zt + 0.08, 0.28); }
           for (const sx of [-1, 1]) for (const sy of [-1, 1]) bolt(q, [sx * (cl / 2 - 0.05), y + sy * 0.06, zh + 0.06]);
+          // The blade's horn at each end: up from the tube, then out over its fixed contact
+          if (horns) for (const s of [-1, 1]) {
+            const xr = s * (Lt - 0.1);
+            horn(q, [[xr, y, zb], [xr, y, zb + hLo - 0.05], [xr + s * 0.05, y, zb + hLo], [s * (R + 0.06), y, zb + hLo]]);
+            new Detail(q).box(xr, y, zb + rb * 0.7, 0.05, 0.04, 0.03, 'cu');                    // its clamp on the tube
+          }
         });
         for (const s of [-1, 1]) {
           const xc = s * A / 2, xF = s * (R + 0.03);
@@ -341,9 +374,11 @@ def({
           for (const side of [-1, 1]) g.box(xF - s * 0.035, y, zb + side * (tm / 2 + 2 * rf + 0.004) - 0.004, 0.07, wm + 0.02, 0.008, 'steel');   // spring plates
           palm(g, s * (A / 2 + 0.12), y, zt + 0.06, s * 0.26);                                  // terminal pad
           if (hv) ringAx(g, [s * (A / 2 + 0.06), y, zb], [1, 0, 0], 0.2, 0.03);                 // shield round the outer end
+          // The fixed contact's horn: up from the finger holder and back in, above the blade's horn
+          if (horns) horn(g, [[xc, y, zb + 0.05], [xc, y, zb + hHi - 0.05], [xc - s * 0.05, y, zb + hHi], [s * (R - 0.05), y, zb + hHi]]);
         }
         sweep(g, arc(0, y, zb, R, 0, Math.PI / 2)); sweep(g, arc(0, y, zb, R, Math.PI, 3 * Math.PI / 2));
-        top = zb + 0.06;
+        top = zb + (horns ? hHi + hr : 0.06);
       } else if (P.variant === 'vb') {
         // Hinge end: a gearbox bridges the hinge column and the rotating insulator beside it; the
         // insulator turns a crank inside it that lifts the blade on its hinge to stand upright.
@@ -364,6 +399,8 @@ def({
           q.cylAx([A / 2 - 0.2, y, zp], [A / 2 - 0.13, y, zp], rb * 1.12, 'alu');                  // ferrule
           q.cylAx([A / 2 - 0.19, y, zp], [xc, y, zp], rc, 'cu');
           for (const side of [-1, 1]) bolt(q, [xp + 0.12, y + side * rb * 0.5, zp + rb], [0, 0, 1], 0.012);   // blade clamp bolts                                   // contact rod
+          // The blade's horn: up from the contact rod between the finger carriers, its tip turned out
+          if (horns) horn(q, [[A / 2 - 0.01, y, zp], [A / 2 - 0.01, y, zp + hLo - 0.04], [A / 2 + 0.02, y, zp + hLo]]);
         });
         // The jaw
         g.cyl(A / 2, y, zt, 0.13, 0.12, 'alu');
@@ -376,6 +413,13 @@ def({
           g.cylAx([A / 2, y + side * (rc + 2 * rf + 0.01), zp + 0.03], [A / 2 - 0.04, y + side * (rc + 0.16), zp + 0.24], 0.012, 'alu');   // guide horn
         }
         g.box(A / 2 + 0.12, y, zj, 0.04, 0.12, zp + 0.04 - zj, 'alu');                         // end stop
+        // The jaw's horn: beside the blade's plane, up from the jaw base and back over the jaw, so
+        // the blade's horn rises past it as the blade lifts
+        if (horns) {
+          const yh = y + 0.095;
+          horn(g, [[A / 2 + 0.13, yh, zj], [A / 2 + 0.13, yh, zp + hHi - 0.05], [A / 2 + 0.08, yh, zp + hHi], [A / 2 - 0.1, yh, zp + hHi]]);
+          new Detail(g).box(A / 2 + 0.13, yh, zj, 0.05, 0.03, 0.04, 'cu');                      // its foot
+        }
         palm(g, xg0 - 0.0, y, zt + 0.06, -0.26);
         palm(g, A / 2 + 0.16, y, zt + 0.06, 0.26);
         if (big) { g.ring(A / 2, y, zt + 0.05, 0.3, 0.035); stays(g, A / 2, y, zt, zt + 0.05, 0.28); }
@@ -431,11 +475,20 @@ def({
               for (const side of [-1, 1]) q.box(e + gap - 0.035, y, zb + side * (tm / 2 + 2 * rf + 0.004) - 0.004, 0.07, wm + 0.02, 0.008, 'steel');
             }
             if (hv) ringAx(q, [s < 0 ? -g0 - 0.06 : e + gap + hl + 0.06, y, zb], [1, 0, 0], 0.17, 0.03);
+            /* The horns: the knife arm's rises from the knife and reaches high across the meeting
+               point; the finger arm's rises from its holder and reaches lower the other way. The
+               arms turn about their own columns, mirror images of each other, so the horns pass
+               only where one is above the other. */
+            if (horns) {
+              if (s < 0) horn(q, [[-0.13, y, zb], [-0.13, y, zb + hHi - 0.05], [-0.08, y, zb + hHi], [r2(0.12 + 0.0001 * c.Um), y, zb + hHi]]);
+              else horn(q, [[e + gap + hl / 2, y, zb + 0.05], [e + gap + hl / 2, y, zb + hLo - 0.05], [0.08, y, zb + hLo], [-0.08, y, zb + hLo]]);
+            }
             if (big) { q.ring(xc, y, zt + 0.12, 0.3, 0.035); stays(q, xc, y, zt + 0.06, zt + 0.12, 0.28); }
           });
         }
         sweep(g, arc(-A / 2, y, zb, Lr, 0, Math.PI / 2));
         sweep(g, arc(A / 2, y, zb, Lr, Math.PI, Math.PI / 2));
+        if (horns) top = Math.max(top, zb + hHi + hr);
       }
       // Integral earthing switches: one per side, on opposite sides of the frame
       for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + 0.1), Lb, closed: P[s === line ? 'earthB' : 'earthA'] === 'closed' });
@@ -448,14 +501,16 @@ def({
       // the frame to a lever level with the column's, in a bearing on a bracket off the channel
       if (indiv) {
         const xm = -A / 2, ym = y + Math.max(rcol + 0.22, 0.43);   // clear of the pole lever and its stops
-        mechFittings(g, xm, ym, mechBox(g, xm, ym, zl - 0.025, false, y + rcol));
+        const mb = mechBox(g, xm, ym, zl - 0.025, false, y + rcol);
+        mechFittings(g, xm, ym, mb);
+        if (esSides.length) keyLock(g, xm, ym, mb, keyAt === 0);
         g.box(xm, (y + CH.w / 2 + ym + 0.05) / 2, zl - 0.085, 0.08, ym + 0.05 - y - CH.w / 2, 0.025, 'galv');
         g.cyl(xm, ym, zl - 0.09, 0.04, 0.035, 'galv');
         const mt = lever(g, open, xm, ym, zl, rd, -QUARTER / 2, QUARTER, 0.045, false);
         driveTrain(g, open, [xm, ym], mt, [pins[k]], xd + xoff, Math.max(mt[1], y + yAbove), zl, QUARTER);
         for (const s of esSides) {
           const ym = y - rcol - 0.2;
-          mechBox(g, s * A / 2, ym, zf0 - 0.08, true, y - rcol);
+          keyLock(g, s * A / 2, ym, mechBox(g, s * A / 2, ym, zf0 - 0.08, true, y - rcol), keyAt === s);
           rod(g, [s * A / 2, ym, zf0 - 0.08], [hinge(s), ym, zf0 - 0.08], 0.02);
           rod(g, [hinge(s), ym, zf0 - 0.08], [hinge(s), ym, zf1 + 0.06], 0.02);
           rod(g, [hinge(s), ym, zf1 + 0.06], [hinge(s), y + s * yo, zf1 + 0.06], 0.02);
@@ -467,7 +522,9 @@ def({
       // with the poles' levers, in a bearing on a post off the beam, and one interpole tube
       // carries every pole's lever round with it
       const ym = sup.y1 + sup.w / 2 + 0.22, xm = -A / 2, yb = sup.y1 + sup.w / 2;
-      mechFittings(g, xm, ym, mechBox(g, xm, ym, zl - 0.025, false, sup.y1 + sup.w / 2));
+      const mb = mechBox(g, xm, ym, zl - 0.025, false, sup.y1 + sup.w / 2);
+      mechFittings(g, xm, ym, mb);
+      if (esSides.length) keyLock(g, xm, ym, mb, keyAt === 0);
       g.box(xm, yb, zf0, 0.06, 0.06, zl - 0.085 - zf0, 'galv');                                  // bearing post
       g.box(xm, (yb + ym + 0.05) / 2, zl - 0.085, 0.08, ym + 0.05 - yb, 0.025, 'galv');
       g.cyl(xm, ym, zl - 0.09, 0.04, 0.035, 'galv');
@@ -476,7 +533,7 @@ def({
       // The earthing switch drive on the other end leg, its shaft through the blade hinges
       for (const s of esSides) {
         const xe = s * A / 2, ye = sup.y0 - sup.w / 2 - 0.2;
-        mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2);
+        keyLock(g, xe, ye, mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2), keyAt === s);
         rod(g, [xe, ye, zf1 + 0.06], [hinge(s), ye, zf1 + 0.06], 0.02);
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }
