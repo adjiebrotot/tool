@@ -275,6 +275,7 @@ export const CONTENT = {
     lead: 'The outdoor cabinet in each bay where the equipment\'s wiring is gathered before it goes to the control building.',
     about: [
       'A marshalling kiosk collects the control, CT and VT wiring of a bay\'s equipment onto terminal blocks, so a few multicore cables run to the control building instead of one from every device. It stands at the bay\'s edge on a cable trench.',
+      'The model is drawn the way utilities specify it: an IP55 stainless or galvanised steel cabinet on a galvanised base frame, bolted to a concrete plinth over its cable pit, with the cables coming up from below. It has double doors with lift-off hinges and a three-point swing handle lock with a padlock hasp, a rain canopy with a drip edge, louvres with insect mesh low on the doors and high on the sides, an IEC 60309 socket box for test equipment, and an earth strap to the base frame. A kiosk wider than 1.6 m is built as sections of doors, and the doors can be front only or front and rear.',
     ],
     keys: ['L', 'W', 'H'],
     faq: [],
