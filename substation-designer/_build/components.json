@@ -4400,14 +4400,23 @@
     "text": false
    },
    {
+    "k": "sec",
+    "label": "Time rating",
+    "unit": "s",
+    "tip": "How long it carries the full earth fault current. 10 s is usual (IEEE 32, ENWL ES350). The elements, and so the enclosure, grow with the phase voltage times the current times this time.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "entry",
     "label": "Neutral entry",
     "unit": "",
     "tip": "",
     "tipOpts": {
      "auto": "up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.",
-     "cable": "a single-core cable comes in from below, its CT slipped over the cable under the box.",
-     "bush": "its earthed flange at least 2.9 m up (ENWL ES350)."
+     "cable": "a single-core cable comes in from below, its CTs slipped over the cable under the box.",
+     "bush": "its earthed flange at least 2.9 m up (ENWL ES350), fed by a cable up a post to an outdoor termination."
     },
     "opts": [
      [
@@ -4443,13 +4452,14 @@
     "P": {
      "ohm": 6,
      "un": 11,
+     "sec": 10,
      "entry": "auto",
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.85,
-     "W": 2,
-     "H": 2.75
+     "L": 2.9,
+     "W": 1.62,
+     "H": 2.87
     },
     "glb": 234216
    },
@@ -4460,13 +4470,14 @@
     "P": {
      "ohm": 20,
      "un": 33,
+     "sec": 10,
      "entry": "auto",
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.4,
-     "W": 2,
-     "H": 3.89
+     "L": 5.92,
+     "W": 1.75,
+     "H": 4.01
     },
     "glb": 278456
    }
