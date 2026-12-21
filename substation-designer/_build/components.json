@@ -4145,6 +4145,57 @@
     "text": false
    },
    {
+    "k": "neut",
+    "label": "Neutral",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "solid": "the neutral lead runs down the tank through a neutral CT to the earth grid.",
+     "ngr": "a small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher."
+    },
+    "opts": [
+     [
+      "solid",
+      "Solidly earthed"
+     ],
+     [
+      "ngr",
+      "Through a neutral earthing reactor"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "reg",
+    "label": "Regulation",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "fixed": "one rating, switched in and out by its breaker.",
+     "vsr": "a variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below."
+    },
+    "opts": [
+     [
+      "fixed",
+      "Fixed"
+     ],
+     [
+      "vsr",
+      "Variable (on-load tap changer)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "vmin",
+    "label": "Lowest rating",
+    "unit": "%",
+    "tip": "The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "oil",
     "label": "Oil volume",
     "unit": "L",
@@ -4277,6 +4328,9 @@
     "P": {
      "mvar": 50,
      "hv": 132,
+     "neut": "solid",
+     "reg": "fixed",
+     "vmin": 50,
      "oil": 32500,
      "bundM": 1.5,
      "fill": "grating",
@@ -4292,7 +4346,7 @@
      "W": 12.77,
      "H": 7.36
     },
-    "glb": 1010944
+    "glb": 1249212
    },
    "shunt-reactor-100mvar-220kv": {
     "variant": "",
@@ -4301,6 +4355,9 @@
     "P": {
      "mvar": 100,
      "hv": 220,
+     "neut": "solid",
+     "reg": "fixed",
+     "vmin": 50,
      "oil": 52700,
      "bundM": 1.5,
      "fill": "grating",
@@ -4308,15 +4365,15 @@
      "bundD": 1.55,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 7.37,
+     "fwH": 7.35,
      "shedPitch": 65
     },
     "dims": {
      "L": 8.99,
-     "W": 13.83,
+     "W": 14,
      "H": 8.7
     },
-    "glb": 1377796
+    "glb": 1627124
    },
    "shunt-reactor-150mvar-400kv": {
     "variant": "",
@@ -4325,22 +4382,25 @@
     "P": {
      "mvar": 150,
      "hv": 400,
+     "neut": "solid",
+     "reg": "fixed",
+     "vmin": 50,
      "oil": 70100,
      "bundM": 1.5,
      "fill": "grating",
      "water": 12,
-     "bundD": 1.8,
+     "bundD": 1.5,
      "fw": "none",
      "fwTo": "cons",
-     "fwH": 7.77,
+     "fwH": 7.56,
      "shedPitch": 65
     },
     "dims": {
      "L": 9.2,
-     "W": 14.57,
+     "W": 18.9,
      "H": 10.53
     },
-    "glb": 1567792
+    "glb": 1893704
    }
   }
  },
