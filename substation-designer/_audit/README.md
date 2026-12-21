@@ -24,7 +24,8 @@ diameters. Each fit must take under 15 seconds. `--circuits` takes the sides the
 cables cross on each plot (one where the outline turns 12° or more, lettered clockwise from the one facing
 north) and builds a 132/66 kV substation with two lines on its longest side, two cables on the side square
 to it and one line across: every one must leave at its side's bearing, with the 66 kV yard square to the
-132 kV one.
+132 kV one, its first incomer in line at the near end of its busbar and the line going straight on in line
+at the far end.
 
 Use `node substation-designer/_audit/plot.mjs --irregular` for the 500/132 kV single-bus
 cases. These rotated L and U plots exercise unequal overhead and cable bay lengths, two
@@ -45,7 +46,9 @@ diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.j
 steps it borrows): a blank site drawn on the diagram must lay out whole with no error findings; the
 same site with its lines from the west and its cables leaving north (an L) or north and south (a T)
 must have its 132 kV bays facing west and its 33 kV yard turned square to them, its feeders on the
-sides they leave by (one going straight on east among them on the side the others face); and every
+sides they leave by (one going straight on east in line at the far end of the busbar). A single feeder
+on a square side stands in line at that end of the busbar and leaves the yard unturned, and lines from
+east and west stand in line at both ends of the 132 kV busbar with the transformers across it. Every
 template edited on the diagram (a line bay put in between its first bays, a transformer on its
 busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
 what was added placed, and the transformers no edit touched where they stood.

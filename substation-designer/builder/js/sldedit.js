@@ -11,7 +11,7 @@
    bays and the free windings of plant. Points are in the diagram's own units. */
 
 import { DEFS, BAY_KINDS, resolveParams } from './library.js';
-import { findAny, figs } from './model.js';
+import { findAny, figs, isEnd } from './model.js';
 import { CLASSES } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { eqFits } from './rules.js';
@@ -43,7 +43,7 @@ function dirFor(y, kind, w, top) {
 }
 function usedCols(y) {
   const used = new Set();
-  for (const b of y.bays) for (let i = 0; i < (b.inline ? b.span || 1 : 1); i++) used.add(b.col + i);
+  for (const b of y.bays) if (!isEnd(b)) for (let i = 0; i < (b.inline ? b.span || 1 : 1); i++) used.add(b.col + i);
   return used;
 }
 /* The column a bay dropped at x on the band takes: the free column between its neighbours on the
@@ -53,7 +53,7 @@ export function insertCol(y, band, x, dir) {
   const maxCol = Math.max(-1, ...[...used]);
   if (!band) return maxCol + 1;
   const span = id => { const b = y.bays.find(v => v.id === id); return b && b.inline ? b.span || 1 : 1; };
-  const grp = band.bays.filter(b => b.kind === 'inline' || b.kind === 'diam' || b.dir === dir).sort((a, b) => a.x - b.x);
+  const grp = band.bays.filter(b => Number.isInteger(b.col) && (b.kind === 'inline' || b.kind === 'diam' || b.dir === dir)).sort((a, b) => a.x - b.x);   // (not a bay at a busbar's end: it has no column)
   const right = grp.find(b => b.x > x), left = grp.filter(b => b.x <= x).pop();
   if (!right) return maxCol + 1;
   const lo = left ? left.col + span(left.id) : Math.max(0, right.col - 1);
@@ -65,7 +65,7 @@ export function insertCol(y, band, x, dir) {
 function sectionCol(y, band, x) {
   const used = usedCols(y), last = Math.max(-1, ...[...used]);
   if (!band) return last + 1;
-  const right = band.bays.filter(b => b.kind !== 'inline' && b.x > x).sort((a, b) => a.x - b.x)[0];
+  const right = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && b.x > x).sort((a, b) => a.x - b.x)[0];
   return right ? right.col : last + 1;
 }
 // A diameter's side with no circuit yet, under the pointer: its open end, or the diameter itself
@@ -457,7 +457,7 @@ export function sigOf(d) {
     m.set(y.id, ['y' + y.kv + y.scheme + (y.indoor || ''), y.x + ',' + y.y + ',' + y.rot]);
     for (const u of y.buses) m.set(u.id, ['u' + y.id + '|' + u.s + '|' + u.from + '|' + u.to, '']);
     for (const b of y.bays) {
-      m.set(b.id, ['b' + y.id + '|' + b.col + '|' + b.kind + '|' + (b.feeds ? b.feeds.item + b.feeds.w : ''), b.col + ',' + b.side]);
+      m.set(b.id, ['b' + y.id + '|' + b.col + '|' + b.kind + '|' + (b.feeds ? b.feeds.item + b.feeds.w : ''), b.col + ',' + b.side + (isEnd(b) ? ',' + b.end + b.bus : '')]);
       for (const e of b.eq) m.set(e.id, ['e' + b.id + '|' + e.type + '|' + e.x + '|' + (e.bus || '') + '|' + (e.link ? e.link.from : ''), String(e.x)]);
     }
   }

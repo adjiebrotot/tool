@@ -15,7 +15,7 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs } from './model.js';
+import { figs, isEnd } from './model.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
 import { layoutItem } from './layout.js';
@@ -91,6 +91,8 @@ function plantGeom(d, y, bay, it) {
 }
 // Plant at the end of its bay: centred on the column, its near side 2.5 m past the last piece
 function standAtEnd(d, y, bay, it, w) {
+  // (at the end of a bay standing in line at a busbar's end: on along the busbar)
+  if (isEnd(bay)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
   const g = plantGeom(d, y, bay, it), F = frame(y), W = figs(y).W;
   const sx = lastX(bay) + 2.5 + g.near, p = F.w((bay.col + 0.5) * W, bay.side * sx);
   it.x = R2(p[0]); it.y = R2(p[1]);
@@ -100,6 +102,7 @@ function standAtEnd(d, y, bay, it, w) {
 }
 // Is it standing at the end of its bay (on its column, out past its equipment)?
 function atEnd(d, y, bay, it) {
+  if (isEnd(bay)) return false;   // (placed afresh: E.placeAtEnd)
   const F = frame(y), W = figs(y).W, [u, s] = F.us(it.x, it.y);
   const sx = s * bay.side, last = lastX(bay);
   return Math.abs(u - (bay.col + 0.5) * W) <= W / 2 && sx > last && sx < last + 40;
@@ -110,6 +113,7 @@ function atEnd(d, y, bay, it) {
    their poles and of the busbar's steel, each next one a working clearance on (gap). exact: laid
    out afresh; else only pushed out where a piece stands too close to the one before it. */
 function respace(y, bay, exact) {
+  if (isEnd(bay)) return E.spaceEnd(y, bay, exact);
   if (isIndoor(y) || y.scheme === 'bh' || bay.inline || bay.kind === 'coupler' || !bay.eq.length) return false;
   const c = figs(y), side = bay.side, busAt = e => { const u = y.buses.find(b => b.id === e.bus); return u ? side * u.s : 0; };
   let moved = false;
@@ -214,7 +218,7 @@ function spreadRow(d, y, feeds, only) {
   for (const side of [1, -1]) {
     const row = [];
     for (const bay of y.bays) {
-      if (bay.inline || bay.side !== side || !bay.feeds) continue;
+      if (bay.inline || isEnd(bay) || bay.side !== side || !bay.feeds) continue;
       const it = d.items.find(i => i.id === bay.feeds.item);
       const own = it && ownerOf(feeds, it);
       if (own && own.bay === bay) row.push({ bay, it, g: plantGeom(d, y, bay, it) });
@@ -235,7 +239,7 @@ function fireWalls(d, y, feeds, only) {
   for (const it of d.items) {
     if (it.type !== 'tx') continue;
     const own = ownerOf(feeds, it);
-    if (!own || own.y !== y) continue;
+    if (!own || own.y !== y || isEnd(own.bay)) continue;
     const g = plantGeom(d, y, own.bay, it);
     row.push({ it, side: own.bay.side, u: F.us(it.x, it.y)[0], foot: g.P.L + 2 * g.G.radD + 1.0, G: oilClearance(g.P.oil).other });
   }
@@ -284,7 +288,7 @@ function hvTurn(d, hv) {
    As the builder has them: plant on one side of the busbars and lines and cables on the other
    (all on one side with a transfer busbar); a lower voltage incomer toward its transformer. */
 function sideFor(d, y, bay, feeds, txSide) {
-  if (y.scheme === 'bh' || bay.inline || isIndoor(y)) return bay.side;
+  if (y.scheme === 'bh' || bay.inline || isEnd(bay) || isIndoor(y)) return bay.side;
   if (bay.feeds && bay.feeds.item) {
     const it = d.items.find(i => i.id === bay.feeds.item);
     if (!it) return bay.side;
@@ -297,7 +301,7 @@ function sideFor(d, y, bay, feeds, txSide) {
   if (end) return sideFacing(d, y, end.entry);
   // (in a yard turned square to its transformers, feeders stand on both sides: the nearest one's)
   if (bay.kind !== 'spare' && squareYard(d, y, feeds)) {
-    const near = y.bays.filter(b => b !== bay && !b.inline && !b.feeds && b.kind !== 'spare').sort((a, b) => Math.abs(a.col - bay.col) - Math.abs(b.col - bay.col))[0];
+    const near = y.bays.filter(b => b !== bay && !b.inline && !isEnd(b) && !b.feeds && b.kind !== 'spare').sort((a, b) => Math.abs(a.col - bay.col) - Math.abs(b.col - bay.col))[0];
     if (near) return near.side;
   }
   return bay.kind === 'spare' ? bay.side : 1;
@@ -315,6 +319,45 @@ function setSide(y, bay, side) {
 // Toward plant already standing: the side of the busbars it is on
 function sideToward(y, it) { const s = frame(y).us(it.x, it.y)[1]; return s >= 0 ? 1 : -1; }
 
+/* ---- Bays at a busbar's end -----------------------------------------------------------------
+   The builder's way (generator.js buildBays, lvEnds): on a single busbar a line or cable whose line
+   goes off square to the bays across the busbars (its end's el.entry, left or right of them) stands
+   at that end of the busbar, in line with it, and leaves straight on: the first each way in the
+   diagram's order, the others across the busbars at that end, their lines turning at the first
+   tower. Each busbar section keeps a bay across it. sq gives a bay's way (-1, 1, or 0 across). */
+function standEnds(d, y, sq, keep = 1) {
+  if (isIndoor(y) || (y.scheme !== 'sbb' && y.scheme !== 'sbbs') || !y.buses.length) return 0;
+  const cols = y.bays.filter(b => !b.inline && !isEnd(b));
+  const first = cols.filter(b => sq(b) < 0).sort((a, b) => a.col - b.col)[0], last = cols.filter(b => sq(b) > 0).sort((a, b) => b.col - a.col)[0];
+  const ends = [];
+  if (first) ends.push([first, -1]);
+  if (last) ends.push([last, 1]);
+  while (ends.length && cols.length - ends.length < Math.max(keep, y.buses.length)) ends.pop();
+  for (const [b, e] of ends) {
+    const u = y.buses.slice().sort((p, q) => e < 0 ? (p.from ?? -1e9) - (q.from ?? -1e9) : (q.to ?? 1e9) - (p.to ?? 1e9))[0];
+    b.end = e; b.bus = u.id; b.side = 1;
+    E.retie(y, b);
+  }
+  if (ends.length) closeUp(d, y);
+  return ends.length;
+}
+// The way a bay's line goes from a yard turned as y (its end's el.entry): -1 to the start of the
+// busbars, 1 to their end, 0 across them (out from its front, sg 1, or its back, sg -1)
+function wayOf(d, y, b, sg) {
+  const end = !b.feeds && !b.inline && !isEnd(b) && endOf(b);
+  if (!end) return null;
+  const R = y.rot * D2R, v = entryVec(d, end.entry), a = v[0] * Math.cos(R) + v[1] * Math.sin(R), s = -v[0] * Math.sin(R) + v[1] * Math.cos(R);
+  return Math.abs(a) > Math.abs(s) ? { end: Math.sign(a), on: 0 } : { end: 0, on: Math.sign(s) * (sg || 1) };
+}
+// The columns a bay left empty between others, closed up (the bays past it move back one)
+function closeUp(d, y) {
+  const used = () => { const u = new Set(); for (const b of y.bays) if (!isEnd(b)) for (let i = 0; i < (b.inline ? b.span || 1 : 1); i++) u.add(b.col + i); return u; };
+  let u = used();
+  if (!u.size) return;
+  const lo = Math.min(...u), hi = Math.max(...u);
+  for (let c = hi - 1; c > lo; c--) if (!u.has(c)) { E.shiftCols(d, y, c + 1, -1); u = used(); }
+}
+
 /* ---- A lower voltage yard beyond the transformers it takes power from ----------------------
    The builder's way (generator.js buildLV): turned as the yard above, on the transformers' side,
    past them, the road and its incomers' own length; its incomers toward the transformers, its
@@ -325,8 +368,10 @@ function placeLV(d, ly, hv, list, feeds, road) {
   if (!inc.length) return false;
   const side = list[0].bay.side, inSide = -side, c = figs(hv);
   ly.rot = hv.rot;
+  // (a feeder whose line goes off square to the lines above stands at that end of the busbar)
+  standEnds(d, ly, b => { const w = !inc.includes(b) && wayOf(d, ly, b); return w ? w.end : 0; });
   // (a bus section stands on the feeders' side, as the Quick Builder stands it)
-  for (const b of ly.bays) b.side = inc.includes(b) ? inSide : -inSide;
+  for (const b of ly.bays) if (!isEnd(b)) b.side = inc.includes(b) ? inSide : -inSide;
   for (const b of ly.bays) respace(ly, b, true);
   sizeSwitchgear(ly);
   const Wl = figs(ly).W, tOf = b => list.find(t => t.it.id === b.feeds.item);
@@ -364,14 +409,16 @@ const endOf = b => b.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e
 const squareTo = (ly, hv) => ((ly.rot - hv.rot) % 180 + 180) % 180 === 90;
 function wantsSquare(d, ly, hv, side) {
   const Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)], sH = [-uH[1], uH[0]];
-  // (one feeder whose line goes off square to the lines above is enough, as in the builder)
+  // (as the builder turns its own, generator.js planCircuits: where more of its feeders then leave
+  // straight toward where their lines go, one each way standing at an end of an unturned busbar)
+  let left = 0, right = 0, on = 0;
   for (const b of ly.bays) {
     const end = !b.feeds && !b.inline && endOf(b);
     if (!end) continue;
     const v = entryVec(d, end.entry), a = v[0] * uH[0] + v[1] * uH[1], sv = (v[0] * sH[0] + v[1] * sH[1]) * side;
-    if (Math.abs(a) > Math.abs(sv)) return true;
+    if (Math.abs(a) > Math.abs(sv)) { if (a > 0) right++; else left++; } else if (sv > 0) on++;
   }
-  return false;
+  return left + right + Math.min(1, on) > on + Math.min(1, left) + Math.min(1, right);
 }
 function placeLVSquare(d, ly, hv, list, feeds, road) {
   const inc = ly.bays.filter(b => b.feeds && b.feeds.w === 'lv' && list.some(t => t.it.id === b.feeds.item));
@@ -387,13 +434,19 @@ function placeLVSquare(d, ly, hv, list, feeds, road) {
     const v = entryVec(d, end.entry), a = v[0] * sL[0] + v[1] * sL[1];
     if (Math.abs(a) > 0.5) { b.side = a > 0 ? 1 : -1; if (a > 0) n1++; else n2++; } else along.push(b);
   }
-  // (one whose line goes on along the busbar: on the side the others face, its line leaving by the
-  // fence and turning along it, clear of the yard)
-  for (const b of along) b.side = n1 > n2 ? 1 : -1;
-  const nAt = sg => fdr.filter(b => b.side === sg && b.kind !== 'spare').length;
+  // (one whose line goes on along the busbar away from the transformers: the last of them stands at
+  // the busbar's far end, in line with it, its line leaving straight on; the others on the side
+  // the others face, their lines leaving by the fence and turning along it, clear of the yard)
+  const uL = [Math.cos(R), Math.sin(R)], away = b => { const v = entryVec(d, endOf(b).entry); return v[0] * uL[0] + v[1] * uL[1] > 0.5; };
+  standEnds(d, ly, b => along.includes(b) && away(b) ? 1 : 0, 0);
+  for (const b of along) if (!isEnd(b)) b.side = n1 > n2 ? 1 : -1;
+  const nAt = sg => fdr.filter(b => !isEnd(b) && b.side === sg && b.kind !== 'spare').length;
   const inSide = nAt(1) > nAt(-1) ? -1 : 1, tee = nAt(1) > 0 && nAt(-1) > 0;
   const tOf = b => list.find(t => t.it.id === b.feeds.item), uT = list.reduce((a, t) => a + t.u, 0) / list.length, toS = uH[0] * sL[0] + uH[1] * sL[1];
   for (const b of inc) { const t = tOf(b); b.side = tee && Math.abs(t.u - uT) > 0.5 ? Math.sign((t.u - uT) * toS) : inSide; }
+  // (the first incomer stands at the busbar's near end, in line with it, its cable straight in)
+  const in1 = inc.slice().sort((a, b) => a.col - b.col)[0];
+  if (!ly.bays.some(b => isEnd(b) && b.end < 0)) standEnds(d, ly, b => b === in1 ? -1 : 0, 0);
   // (a span from open bushings would cross the road at a slant: the incomers take cables)
   for (const b of inc) {
     const it = tOf(b).it, was = E.txCabled(d, it);
@@ -470,7 +523,7 @@ function onOthers(d, y) {
    A piece that runs into a bay or plant Arrange placed or moved shifts sideways off it, as little
    as clears them all, its joints dragged along (net.js) so the network stays joined. A piece is
    taken as its straight band (the bends at its joints follow it). */
-function clearRoutes(d, ids) {
+export function clearRoutes(d, ids) {
   let moved = 0, last = null;
   for (let pass = 0; pass < 3; pass++) {
     const S = layoutPlant(d), bounds = plantBounds(S), targets = [], all = [];
@@ -579,6 +632,8 @@ function whole(d) {
   preTurn = 90 * turn;
   if (hv) {
     hv.rot = 0; hv.x = 0; hv.y = 0;
+    // (a line or cable whose line comes from a side square to the others: at that end of a single busbar)
+    standEnds(d, hv, b => { const w = wayOf(d, hv, b); return w ? w.end : 0; });
     list = plantRow(hv);
     const sf = safety(hv);
     ctx = { d, o, y: hv, c: figs(hv), sf, items: [], walls: [], earthing: null };

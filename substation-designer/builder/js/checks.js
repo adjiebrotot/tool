@@ -11,7 +11,8 @@
      the fence            live parts at least E inside it, everything inside the land
      transformers         oil fire separation G between transformers and to buildings (IEC
                           61936-1, by liquid volume), bund volume against the oil, bushing heights
-     the layout           bays tied to a busbar, equipment overlaps, bays sharing a column,
+     the layout           bays tied to a busbar, equipment overlaps, bays sharing a column or a
+                          busbar's end,
                           lightning shielding present (IEEE 998)
      the rules            what may connect to what and what may stand where (rules.js)                               */
 
@@ -22,6 +23,7 @@ import { gridCalc, gridCurrent, cabledIn } from './earth.js';
 import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
+import { isEnd } from './model.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -43,16 +45,23 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       // Height is checked on the actual sagged sub-conductors below.
     }
     // Bays in the same column and side
-    const slot = {};
+    const slot = {}, ends = {};
     for (const b of bays) {
       if (b.bay.inline) continue;
+      if (isEnd(b.bay)) {
+        // (at an end of its busbar, in line with it: one bay to an end)
+        const bus = yi.buses.find(B => B.id === b.bay.bus) || yi.buses[0], key = (bus ? bus.id : '') + ':' + b.bay.end;
+        if (ends[key]) add('error', b.id, b.bay.name + ' shares a busbar end with ' + ends[key].bay.name, 'Both stand in line at the ' + (b.bay.end > 0 ? 'end' : 'start') + ' of ' + (bus ? bus.bus.name : 'the busbar') + '. Stand one of them at a column instead.');
+        else ends[key] = b;
+        continue;
+      }
       const key = b.bay.col + ':' + b.bay.side;
       if (slot[key]) add('error', b.id, b.bay.name + ' shares a column with ' + slot[key].bay.name, 'Two bays on the same side of the busbars at column ' + (b.bay.col + 1) + ' sit on top of each other. Move one to a free column.');
       else slot[key] = b;
     }
     // Neighbouring bays: outer phase to outer phase
     for (const b of bays) {
-      if (b.bay.inline || !b.placed.length) continue;
+      if (b.bay.inline || isEnd(b.bay) || !b.placed.length) continue;
       const nb = slot[(b.bay.col + 1) + ':' + b.bay.side];
       if (!nb || !nb.placed.length) continue;
       const hwA = Math.max(...b.placed.flatMap(R => R.live.map(l => Math.max(l.halfW || 0, l.reach || 0)))), hwB = Math.max(...nb.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
@@ -249,7 +258,9 @@ function bayChecks(b, yi, S, add) {
   const tied = bay.eq.some(e => e.bus);
   if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
   if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
-  if (!bay.inline) {
+  if (isEnd(bay)) {
+    if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');
+  } else if (!bay.inline) {
     const cols = yi.buses.filter(bus => (bus.bus.from == null || bus.bus.from <= bay.col) && (bus.bus.to == null || bus.bus.to >= bay.col));
     if (yi.buses.length && !cols.length) add('warn', b.id, bay.name + ' is beyond the busbars', 'No busbar runs past column ' + (bay.col + 1) + '.');
   }

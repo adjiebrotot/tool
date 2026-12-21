@@ -16,11 +16,11 @@
 import { knit } from './net.js';
 import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf, simplify, plotSides } from './plot.js';
-import { blankDesign, newYard, newEl, figs, today, normalise } from './model.js';
+import { blankDesign, newYard, newEl, figs, today, normalise, isEnd } from './model.js';
 import { runChecks } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN, mvClass, levelsFor } from './classes.js';
-import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, jumperRadius } from './layout.js';
+import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, tubeFreeEnd, jumperRadius } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable, bushGap } from './parts/power.js';
@@ -154,11 +154,12 @@ export function planCircuits(o) {
   if (lv.length) o.feederConn = lv.every(c => c.kind === 'line') ? 'open' : 'cable';
   o.lineFrom = hv.length ? H : 'auto';
   o._H = H;
-  // An outdoor lower voltage yard turned square to the lines (an L, or a T) as soon as one of its
-  // circuits crosses a side square to them; the ones going straight on then leave from the far end
-  // of its busbar (buildLVSquare)
-  const perp = lv.filter(c => c.rel === 90 || c.rel === 270).length;
-  o._lvPerp = o.hvMode !== 'indoor' && o.lvMode === 'outdoor' && o.txs > 0 && perp > 0;
+  /* An outdoor lower voltage yard beyond the transformers takes a circuit on a side square to the
+     lines at an end of its busbar, in line with it (the first each way: an L, or both ends); turned
+     square to them (buildLVSquare) it takes them on both sides of its busbar, the first going straight
+     on at its far end. It turns where more of its circuits then leave straight toward their side. */
+  const n = r => lv.filter(c => c.rel === r).length, sq = n(90) + n(270), on = n(tRel === 0 ? 0 : 180);
+  o._lvPerp = o.hvMode !== 'indoor' && o.lvMode === 'outdoor' && o.txs > 0 && sq + Math.min(1, on) > on + Math.min(1, n(90)) + Math.min(1, n(270));
   return o;
 }
 
@@ -549,6 +550,30 @@ export function sectionRun(c, sf, dsType, busType, cbT, cut = true) {
   ] };
 }
 
+/* A bay at an end of its busbar, in line with it (bay.end): its bus disconnector past the busbar's
+   end as a bus section's stands past its busbars' (sectionRun: clear of a strung busbar's end
+   portal and its strings, of a tube's end and N from its last support), each next piece a working
+   clearance on (gap). x from the busbar's end; list as for run, its bus disconnector first. */
+export function endGap(c, sf, busType) {
+  const N = sf.N / 1000, base = Math.max(0.8, R2(sf.Npp / 1000 - 1.6));
+  if (busType !== 'tubular') return R2(base + 0.4);
+  // (the tube runs on past the last column and its last support stands set in from its end, as at
+  // a bus section: layout.js tubeFreeEnd)
+  const t = tubeFreeEnd(c, sf);
+  return R2(Math.max(base, 0.15, t.sup + t.hw + N + 0.1));
+}
+export function endRun(d, c, sf, busType, list) {
+  const out = [];
+  let x = 0, prev = null;
+  for (const e of list) {
+    const { type, P, ...extra } = e;
+    x = prev ? x + gap(c, prev, e) : lenOf(c, type, P) / 2 + endGap(c, sf, busType);
+    out.push(newEl(d, type, x, Object.assign({ P: P || {} }, extra)));
+    prev = e;
+  }
+  return out;
+}
+
 /* Where the second busbar of a double busbar or a main and transfer scheme stands from the first
    (across the busbars, positive: a transfer busbar is behind the main one, at -S2), and where a
    bus coupler's breaker and CT stand between them. */
@@ -604,6 +629,20 @@ function buildBays(ctx) {
   // (the opposite ones stand first along the busbars, before any transformer: see DIR_RANK)
   const across = north.filter(b => b.dir === 'o' && b.side === -1);
   if (across.length) north.splice(0, north.length, ...north.filter(b => !across.includes(b)));
+  /* A circuit crossing a side square to the main one (left or right of the lines, looking out at
+     them) runs along the busbars: on a single busbar the first one each way stands at that end of
+     it, in line with it, and leaves straight on toward its side (of several, the one furthest from
+     the main side; the others stand across the busbars at that end, their lines turning at the
+     first tower). Each busbar section keeps a working bay across it. */
+  const atEnds = [];
+  if (o._hv && (S === 'sbb' || S === 'sbbs')) {
+    const pick = (dir, far) => north.filter(b => b.dir === dir).reduce((m, b) => !m || far(b.cir.al, m.cir.al) ? b : m, null);
+    const L = pick('l', (a, b) => a < b), R = pick('r', (a, b) => a > b);
+    if (L) atEnds.push(Object.assign(L, { end: -1 }));
+    if (R) atEnds.push(Object.assign(R, { end: 1 }));
+    while (atEnds.length && north.filter(b => !atEnds.includes(b)).length + o.txs < (S === 'sbbs' ? 2 : 1)) delete atEnds.pop().end;
+    if (atEnds.length) north.splice(0, north.length, ...north.filter(b => !atEnds.includes(b)));
+  }
   const txSide = S === 'mtb' ? 1 : -1;
   const txs = [];
   for (let i = 0; i < o.txs; i++) txs.push({ kind: 'tx', n: i + 1 });
@@ -705,6 +744,17 @@ function buildBays(ctx) {
 
   const busOf = col => S === 'sbbs' ? (col < cols.findIndex(v => v && v.kind === 'section') ? 'u1' : 'u2') : 'u1';
   const names = { line: 'Line', cable: 'Cable', tx: 'Transformer', spare: 'Future bay' };
+  // A feeder's run from its breaker outward
+  const feederRun = kind => {
+    const list = [{ type: cbT, desig: 'Q0' }].concat(
+      kind === 'tx' && c.kv === 33 ? [lineVT(c)] : [], withCT ? [{ type: 'ct', desig: 'T1' }] : []);
+    // A line trap from 220 kV on the two coupled phases, the CVTs there carrying the carrier
+    // accessories; CVTs are made from 72.5 kV, an inductive VT below
+    if (kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'post', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+    else if (kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
+    else if (kind === 'tx') list.push({ type: 'sa', desig: 'F1' }, ...(o.hvConn === 'cable' ? [{ type: 'cse', desig: 'X1' }] : []));
+    return list;
+  };
   cols.forEach((b, col) => {
     if (!b) return;
     if (b.kind === 'section') {
@@ -736,13 +786,7 @@ function buildBays(ctx) {
     // through every feeder, bypassing the coupler breaker.
     if (S === 'dbb') eq.find(e => e.bus === (col % 2 ? 'u1' : 'u2')).P.state = 'open';
     // The feeder's run outward
-    const list = [{ type: cbT, desig: 'Q0' }].concat(
-      b.kind === 'tx' && c.kv === 33 ? [lineVT(c)] : [], withCT ? [{ type: 'ct', desig: 'T1' }] : []);
-    // A line trap from 220 kV on the two coupled phases, the CVTs there carrying the carrier
-    // accessories; CVTs are made from 72.5 kV, an inductive VT below
-    if (b.kind === 'line') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, ...(c.kv >= 220 ? [{ type: 'lt', desig: 'L1', P: { mount: 'post', phases: 'L1L2' } }] : []), lineVT(c), { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
-    else if (b.kind === 'cable') list.push({ type: 'ds', desig: 'Q9', P: { variant: pg ? 'cb' : o.dsType, es: 'b' } }, { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
-    else if (b.kind === 'tx') list.push({ type: 'sa', desig: 'F1' }, ...(o.hvConn === 'cable' ? [{ type: 'cse', desig: 'X1' }] : []));
+    const list = feederRun(b.kind);
     const x0 = front + busClear(c, lenOf(c, list[0].type, list[0].P), dsP);
     const out = run(d, c, x0, list);
     eq.push(...out);
@@ -760,6 +804,16 @@ function buildBays(ctx) {
     }
     y.bays.push(bay);
   });
+  // The circuits at the busbars' ends: before the first section, past the last. Each bus
+  // disconnector a centre break (a pantograph needs a busbar over it); its end faces its side.
+  const nCol = cols.length;
+  for (const b of atEnds) {
+    const bus = S === 'sbbs' && b.end > 0 ? 'u2' : 'u1';
+    const eq = endRun(d, c, sf, y.busType, [{ type: 'ds', bus, desig: 'Q1', P: pg ? { variant: 'cb' } : {} }, ...feederRun(b.kind)]);
+    const end = eq.find(e => e.type === 'gantry' || e.type === 'cse');
+    if (end) Object.assign(end, { _dir: b.dir, _bear: b.cir.bear, _face: 1 });
+    y.bays[b.end < 0 ? 'unshift' : 'push']({ id: b.end < 0 ? 'bs' : 'be', name: names[b.kind] + ' ' + b.n, kind: b.kind, col: b.end < 0 ? -1 : nCol, side: 1, end: b.end, bus, eq });
+  }
   // Transfer coupler: Q1 on the main bus, breaker out front, Q2 to the transfer bus by a span
   for (const bay of y.bays) if (bay.name === 'Transfer coupler') {
     const list = run(d, c, 0, [{ type: 'ds', bus: 'u1', desig: 'Q1', P: pg ? { variant: 'pg' } : {} }, { type: cbT, desig: 'Q0' }].concat(withCT ? [{ type: 'ct', desig: 'T1' }] : []));
@@ -1105,8 +1159,12 @@ function buildLV(ctx) {
   const useSec = secCol > inCols[0] && secCol + secSpan <= inCols[1];
   const taken = new Set(inCols);
   if (useSec) for (let j = 0; j < secSpan; j++) taken.add(secCol + j);
+  // The circuits on the sides of the land: those turning left at the start of the busbar, right at
+  // its end (their lines turn at the first tower), the ones going straight on between; of those
+  // on a side square to the lines, the first each way at that end of the busbar, in line with it
+  const fd = o._lv ? lvOrder(o) : null, atEnds = fd ? lvEnds(o, y, lv, fd) : [];
   const feedCols = [];
-  for (let col = 0; feedCols.length < o.lvFeeders; col++) if (!taken.has(col)) feedCols.push(col);
+  for (let col = 0; feedCols.length < o.lvFeeders - atEnds.length; col++) if (!taken.has(col)) feedCols.push(col);
   const busFor = col => (useSec && col > secCol) ? 'lu2' : 'lu1';
   if (useSec) lv.buses.push({ id: 'lu1', name: 'Bus section 1', s: 0, to: secCol - 1 }, { id: 'lu2', name: 'Bus section 2', s: 0, from: secCol + secSpan });
   else { lv.scheme = 'sbb'; lv.buses.push({ id: 'lu1', name: cl.kv + ' kV bus', s: 0 }); }
@@ -1117,22 +1175,50 @@ function buildLV(ctx) {
   });
   if (useSec) lv.bays.push({ id: 'ls', name: 'Bus section', kind: 'coupler', col: secCol, side: 1, inline: true, bus: 'lu1', span: secSpan, eq: [
     newEl(d, 'ds', R2(dsLen(cL) / 2 + 0.8), { bus: 'lu1', desig: 'Q1' }), newEl(d, 'cb', R2(secSpan * Wl / 2), { desig: 'Q0' }), newEl(d, 'ds', R2(secSpan * Wl - dsLen(cL) / 2 - 0.8), { bus: 'lu2', desig: 'Q2' })] });
-  // The circuits on the sides of the land: those turning left at the start of the busbar, right at
-  // its end (their lines turn at the first tower), the ones going straight on between
-  const fd = o._lv ? lvOrder(o) : null;
+  const rest = fd ? fd.filter(cir => !atEnds.some(f => f.cir === cir)) : null;
   feedCols.forEach((col, i) => {
-    const cir = fd ? fd[i] : null, open = cir ? cir.kind === 'line' : o.feederConn === 'open';
+    const cir = rest ? rest[i] : null, open = cir ? cir.kind === 'line' : o.feederConn === 'open';
     const eq = lvFeeder(d, cL, cl, busFor(col), open);
     if (cir) tagEnd(eq, cir, cir.rel === (o.scheme === 'mtb' ? 0 : 180));
-    lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (i + 1), kind: open ? 'line' : 'cable', col, side: -inSide, eq });
+    lv.bays.push({ id: 'lf' + i, name: 'Feeder ' + (fd ? fd.indexOf(cir) + 1 : i + 1), kind: open ? 'line' : 'cable', col, side: -inSide, eq });
   });
+  const lastBus = useSec ? 'lu2' : 'lu1', nCol = Math.max(...lv.bays.map(b => b.col + (b.span || 1)));
+  for (const f of atEnds) {
+    const open = f.cir.kind === 'line', bus = f.end < 0 ? 'lu1' : lastBus;
+    const eq = lvFeeder(d, cL, cl, bus, open, safety(lv), lv.busType);
+    tagEnd(eq, f.cir, true);
+    lv.bays.push({ id: 'lf' + (f.end < 0 ? 's' : 'e'), name: 'Feeder ' + (fd.indexOf(f.cir) + 1), kind: open ? 'line' : 'cable', col: f.end < 0 ? -1 : nCol, side: 1, end: f.end, bus, eq });
+  }
   d.yards.push(lv);
   ctx.lv = { yard: lv, sLV, inLen, side };
 }
-// A lower voltage feeder's run from its busbar out: an overhead line to a gantry, a cable to sealing ends
-function lvFeeder(d, cL, cl, bus, open) {
+/* A lower voltage feeder's run from its busbar out: an overhead line to a gantry, a cable to sealing
+   ends (sf, busType: at an end of its busbar, in line with it, from the busbar's end) */
+function lvFeeder(d, cL, cl, bus, open, sf, busType) {
   const end = open ? { type: 'gantry', desig: 'G1' } : { type: 'cse', desig: 'X1' };
-  return run(d, cL, 0, [{ type: 'ds', bus, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, ...(open && cl.kv === 33 ? [lineVT(cL)] : []), { type: 'sa', desig: 'F1' }, end]);
+  const list = [{ type: 'ds', bus, desig: 'Q1' }, { type: 'cb', desig: 'Q0' }, { type: 'ct', desig: 'T1' }, { type: 'ds', desig: 'Q9', P: { variant: 'cb', es: 'b' } }, ...(open && cl.kv === 33 ? [lineVT(cL)] : []), { type: 'sa', desig: 'F1' }, end];
+  return sf ? endRun(d, cL, sf, busType, list) : run(d, cL, 0, list);
+}
+/* Of a lower voltage yard's circuits (fd) on the sides square to the higher voltage lines, the one
+   each way that stands at that end of its busbar (lv, along the yard y's busbars), in line with it:
+   of several, the one whose side it crosses furthest from where the yard's other feeders face, so
+   theirs turn at the first tower clear of its line. Gives [{ cir, end }]. */
+function lvEnds(o, y, lv, fd) {
+  const yaw = y.rot * Math.PI / 180, uH = [Math.cos(yaw), Math.sin(yaw)], sH = [-uH[1], uH[0]];
+  const up = o.scheme === 'bh' ? [-sH[0], -sH[1]] : sH, right = [up[1], -up[0]];
+  const yl = lv.rot * Math.PI / 180, uL = [Math.cos(yl), Math.sin(yl)];
+  // (the feeders face the way the lines do beyond a transfer busbar's transformers, else away)
+  const faceUp = o.scheme === 'mtb', out = [];
+  for (const rel of [270, 90]) {
+    const L = fd.filter(c => c.rel === rel);
+    if (!L.length) continue;
+    // clockwise round the land runs toward the lines on their left (rel 270), away on their right
+    const least = (rel === 270) === faceUp;
+    const cir = L.reduce((m, c) => (least ? c.al < m.al : c.al > m.al) ? c : m);
+    const v = rel === 90 ? right : [-right[0], -right[1]], along = v[0] * uL[0] + v[1] * uL[1];
+    if (Math.abs(along) > 0.5) out.push({ cir, end: Math.sign(along) });
+  }
+  return out;
 }
 // A circuit's end: its side's bearing, and whether its bay faces that side
 function tagEnd(eq, cir, face) {
@@ -1149,16 +1235,18 @@ function lvOrder(o) {
 }
 
 /* ---- An L or a T: the lower voltage yard turned square to the lines ------------------------
-   Where most of the lower voltage circuits cross a side square to the higher voltage lines (the
-   ground on the left or right of them, looking out at them), the yard is turned a quarter: its
-   busbar runs on from the transformers' road, away from them, and its bays face across it, toward
-   the sides their circuits cross. Feeders to one side make an L, to both a T. Each incomer stands at
-   the start of its busbar section, nearest the transformers, on the side with fewer feeders, its
-   transformer's LV winding cabled to it (a span from open bushings would cross the road at a
-   slant); a circuit that goes straight on or back takes a bay at that end of the busbar, its line
-   turning at its first tower. The yard sits across the middle of the transformer row, clear of any
-   line leaving across the higher voltage busbars, with a lane between it and the road for the
-   cable trench into it. */
+   Where more of the lower voltage circuits leave straight toward their sides this way (planCircuits:
+   most of them cross the sides square to the higher voltage lines, the ground on the left or right of
+   them, looking out at them), the yard is turned a quarter: its busbar runs on from the transformers'
+   road, away from them, parallel with the transformer bays, and its bays face across it, toward the
+   sides their circuits cross. Feeders to one side make an L, to both a T. The first transformer's
+   incomer stands at the near end of the busbar, in line with it; each other at the start of its
+   busbar section, nearest the transformers, on the side with fewer feeders. Their LV windings are
+   cabled to them (a span from open bushings would cross the road at a slant). The first circuit
+   going straight on stands at the far end of the busbar, in line with it; another going straight on
+   or back takes a bay at that end of the busbar, its line turning at its first tower. The yard sits
+   across the middle of the transformer row, clear of any line leaving across the higher voltage
+   busbars, with a lane between it and the road for the cable trench into it. */
 function buildLVSquare(ctx, cl) {
   const { d, o, y, c, tx } = ctx;
   const side = tx.list[0].bay.side, n = tx.list.length;
@@ -1191,6 +1279,15 @@ function buildLVSquare(ctx, cl) {
   // The end bays on the side the others face (in a T the side with more of them), away from the
   // incomers: their lines leave there by the fence and turn along it, clear of the yard
   const outer = nAt(1) === nAt(-1) ? -inSide : nAt(1) > nAt(-1) ? 1 : -1;
+  // (the one going straight on at the far end of the busbar, in line with it: of several, the one
+  // crossing the far side nearest the busbar's line, away from the outer side the others stand on)
+  const far = fd.filter(f => f.end > 0);
+  let ahead = null;
+  if (far.length) {
+    const v = dirOf(far[0].cir.rel), cwT = [v[1], -v[0]], least = (cwT[0] * sL[0] + cwT[1] * sL[1]) * outer > 0;
+    ahead = far.reduce((m, f) => (least ? f.cir.al < m.cir.al : f.cir.al > m.cir.al) ? f : m);
+    fd.splice(fd.indexOf(ahead), 1);
+  }
   for (const f of fd) if (!f.side) f.side = outer;
   // Sections: the first transformer's incomer and the first half of the feeders, then the rest
   const ds = { type: 'ds' }, cb = { type: 'cb' };
@@ -1218,7 +1315,9 @@ function buildLVSquare(ctx, cl) {
   const sideOf = t => (tee && Math.abs(t.u - uT0) > 0.5 ? Math.sign((t.u - uT0) * toS) : inSide);
   // Section 1: the first incomer, its feeders
   const inc = i => { const eq = run(d, cL, 0, inList); eq[0].bus = col < secAt ? 'lu1' : 'lu2'; put({ id: 'lb' + i, name: 'Incomer ' + (i + 1), kind: 'tx', col: col++, side: sideOf(txs[i]), feeds: { item: txs[i].it.id, w: 'lv' } }, eq); };
-  inc(0);
+  const sfL = safety(lv);
+  // (the first incomer at the near end of the busbar, in line with it)
+  bays.push({ id: 'lb0', name: 'Incomer 1', kind: 'tx', col: -1, side: 1, end: -1, bus: 'lu1', feeds: { item: txs[0].it.id, w: 'lv' }, eq: endRun(d, cL, sfL, lv.busType, [{ type: 'ds', bus: 'lu1', desig: 'Q1' }, ...inList.slice(1)]) });
   feeders(fd.slice(0, k1));
   if (n > 1) {
     secAt = col;
@@ -1229,6 +1328,11 @@ function buildLVSquare(ctx, cl) {
     feeders(fd.slice(k1));
     lv.buses.push({ id: 'lu1', name: 'Bus section 1', s: 0, to: secAt - 1 }, { id: 'lu2', name: 'Bus section 2', s: 0, from: secAt + secSpan });
   } else { lv.scheme = 'sbb'; lv.buses.push({ id: 'lu1', name: cl.kv + ' kV bus', s: 0 }); }
+  if (ahead) {
+    const open = ahead.cir.kind === 'line', bus = n > 1 ? 'lu2' : 'lu1', eq = lvFeeder(d, cL, cl, bus, open, sfL, lv.busType);
+    tagEnd(eq, ahead.cir, true);
+    bays.push({ id: 'lfe', name: 'Feeder ' + (++nF), kind: open ? 'line' : 'cable', col, side: 1, end: 1, bus, eq });
+  }
   lv.bays = bays;
   const sNear = squareSpot(d, y, lv, tx.list, tx.bx, o.roads);
   d.yards.push(lv);
@@ -1246,15 +1350,17 @@ export function squareSpot(d, y, lv, list, bx, roads) {
   const yaw0 = y.rot * Math.PI / 180, uH = [Math.cos(yaw0), Math.sin(yaw0)], sH = [-uH[1], uH[0]];
   const yl = lv.rot * Math.PI / 180, sL = [-Math.sin(yl), Math.cos(yl)];
   // How far its bays reach on each side of its busbar
-  const depth = { 1: 0, '-1': 0 };
-  for (const b of lv.bays) if (!b.inline && b.eq.length) depth[b.side] = Math.max(depth[b.side], b.eq.reduce((m, e) => Math.max(m, e.x + lenOf(cL, e.type, e.P) / 2), 0));
+  const depth = { 1: 0, '-1': 0 }, reachOf = b => b.eq.reduce((m, e) => Math.max(m, e.x + lenOf(cL, e.type, e.P) / 2), 0);
+  for (const b of lv.bays) if (!b.inline && !isEnd(b) && b.eq.length) depth[b.side] = Math.max(depth[b.side], reachOf(b));
+  // (a bay at its near end, in line with its busbar, reaches back toward the transformers)
+  const head = Math.max(0, ...lv.bays.filter(b => isEnd(b) && b.end < 0).map(reachOf));
   const tMax = Math.max(...list.map(t => t.sx));
   let reach = tMax + bx + 1.5;
   for (const b of layoutPlant(d).bays) {
     if (b.yardId !== y.id || b.bay.side !== side) continue;
     for (const p of b.strip) reach = Math.max(reach, side * (-(p[0] - y.x) * Math.sin(yaw0) + (p[1] - y.y) * Math.cos(yaw0)) + (c.kv >= 220 ? 3 : 1.5) + 0.5);
   }
-  const sNear = reach + (roads ? 6.5 : 0) + 5;
+  const sNear = reach + (roads ? 6.5 : 0) + (head ? head + 2.5 : 5);
   // Across the yard above's busbars it reaches depth[+1] one way and depth[-1] the other
   const pos = sL[0] * uH[0] + sL[1] * uH[1] > 0, lo = pos ? depth[-1] : depth[1], hi = pos ? depth[1] : depth[-1];
   const uT = list.reduce((a, t) => a + t.u, 0) / n;
@@ -1475,7 +1581,7 @@ function placeSecondary(ctx) {
   const trenchX = {};
   for (const yd of d.yards) for (const side of [1, -1]) {
     if (isIndoor(yd)) continue;
-    const cbs = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
+    const cbs = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
     if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
   }
   // The trench strips themselves (0.9 m wide): a kiosk stands against one, never on one
@@ -1485,7 +1591,7 @@ function placeSecondary(ctx) {
     for (const side of [1, -1]) {
       const tx = trenchX[yd.id + ':' + side];
       if (tx == null) continue;
-      const cols = yd.bays.filter(b => !b.inline && b.side === side && b.eq.length).map(b => b.col);
+      const cols = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.col);
       const ua = Math.min(...cols) * cY.W - 6, ub = (Math.max(...cols) + 1) * cY.W, s0 = side * tx - 0.45, s1 = side * tx + 0.45;
       trenches.push([[ua, s0], [ub, s0], [ub, s1], [ua, s1]].map(v => [yd.x + v[0] * c - v[1] * s, yd.y + v[0] * s + v[1] * c]));
     }
@@ -1987,7 +2093,7 @@ function fitSite(ctx) {
     // Main trench along each row of bays, in a clear lane just outboard of the breakers
     for (const yd of d.yards) for (const side of [1, -1]) {
       if (isIndoor(yd)) continue;   // a switchboard's cables are in its own trench, under the panels
-      const bays = sc.S.bays.filter(b => b.yardId === yd.id && !b.bay.inline && b.bay.side === side && b.placed.length);
+      const bays = sc.S.bays.filter(b => b.yardId === yd.id && !b.bay.inline && !isEnd(b.bay) && b.bay.side === side && b.placed.length);   // (a bay at a busbar's end: its kiosk takes a branch)
       // (a yard turned square to the one above, its busbars running along y: the trench too)
       const turned = Math.round(yd.rot / 90) % 2 !== 0;
       const cbs = [];

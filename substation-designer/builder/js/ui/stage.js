@@ -308,7 +308,7 @@ export function createStage(app, host) {
     if (D.kind === 'bay') {
       const m = map.toModel(p1[0], p1[1]);
       const spot = yardSpot(D.f.yard, m[0], m[1]);
-      return { spot, px: p1[0] - p0[0], py: p1[1] - p0[1], label: 'Column ' + (spot.col + 1) + (spot.side > 0 ? ', front' : ', back') };
+      return { spot, px: p1[0] - p0[0], py: p1[1] - p0[1], label: spot.end ? 'In line, at the ' + (spot.end < 0 ? 'start' : 'end') + ' of the busbar' : 'Column ' + (spot.col + 1) + (spot.side > 0 ? ', front' : ', back') };
     }
     return null;
   }
@@ -344,8 +344,10 @@ export function createStage(app, host) {
     } else if (D.kind === 'sldbay' || D.kind === 'sldel') {
       if (r.order) app.reorder(r.order);
     } else if (D.kind === 'bay') {
-      const { col, side } = r.spot;
-      if (col !== D.f.bay.col || side !== D.f.bay.side) app.moveBay(D.f.bay.id, col, side);
+      const { col, side, end } = r.spot;
+      // (past an end of the busbar, in line with it: the bay stands at that end)
+      if (end) { if (end !== D.f.bay.end) app.standBay(D.f.bay.id, end < 0 ? 'start' : 'end'); }
+      else if (col !== D.f.bay.col || side !== D.f.bay.side || D.f.bay.end) app.moveBay(D.f.bay.id, col, side);
     }
   }
 
@@ -553,11 +555,14 @@ export function createStage(app, host) {
     const c = yi.c, y = D.f.yard, r = y.rot * Math.PI / 180;
     // The strip the bay would take: its own strip, moved to the new column and side
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
-    const u0 = spot.col * c.W, u1 = u0 + c.W, s0 = 0, s1 = spot.side * Math.min(L, 120);
+    let u0 = spot.col * c.W, u1 = u0 + c.W, s0 = 0, s1 = spot.side * Math.min(L, 120);
+    // (in line past an end of the busbar: on from that end, as wide as a bay)
+    const B = spot.end && yi.buses.length ? yi.buses.slice().sort((a, b) => spot.end < 0 ? a.u0 - b.u0 : b.u1 - a.u1)[0] : null;
+    if (B) { u0 = spot.end < 0 ? B.u0 : B.u1; u1 = u0 + spot.end * Math.min(L, 120); s0 = B.s - c.W / 2; s1 = B.s + c.W / 2; }
     const W = (u, s) => [y.x + u * Math.cos(r) - s * Math.sin(r), y.y + u * Math.sin(r) + s * Math.cos(r)];
     const P = p => { const q = map.toPaper(p[0], p[1]); return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
     const poly = [W(u0, s0), W(u1, s0), W(u1, s1), W(u0, s1)].map(P).join(' ');
-    const bad = y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
+    const bad = B ? y.bays.some(b => b !== D.f.bay && b.end === spot.end && !b.inline) : y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
     return '<polygon class="sd-ghost' + (bad ? ' sd-ghost-bad' : '') + '" points="' + poly + '"/>';
   }
   // The gate where a drag would put it: the opening and its two leaves swinging in

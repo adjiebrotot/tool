@@ -230,7 +230,7 @@ export function circuitsGroup(qb, set, { inHV }) {
   const count = !list.length ? 'No circuits yet: a substation of transformers alone.'
     : nH + (nH === 1 ? ' circuit' : ' circuits') + ' at ' + qb.kv + ' kV' + (nL ? ' and ' + nL + ' at ' + qb.lv + ' kV' + (lvOn ? '' : ', not built without a lower voltage side') : '') + '.';
   const sub = inHV ? 'An indoor substation takes its lines and cables underground into the hall, so the sides only name them.'
-    : 'The higher voltage bays face the side of the land most of their lines and cables cross. A lower voltage circuit on a side square to that one turns the lower voltage yard to face it: an L, or a T with circuits on both sides.';
+    : 'The higher voltage bays face the side of the land most of their lines and cables cross. On a single busbar, the first circuit on a side square to that one stands in line at that end of the busbar, the way a line passes straight into it. Lower voltage circuits on square sides, more than the ends can take, turn the lower voltage yard to face them: an L, or a T with circuits on both sides.';
   // (one row for the form: the field in focus is found again in it after the form is rebuilt)
   return group('Lines and cables', h('div', { class: 'sdb-cir', 'data-k': 'circuits' },
     h('p', { class: 'field-sub sdb-cir-sub', text: sub }),

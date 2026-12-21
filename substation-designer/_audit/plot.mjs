@@ -30,7 +30,8 @@
        plotSides: chained clockwise round the outline, each facing out, the first the one facing
        nearest north): two 132 kV lines on its longest side, two 66 kV cables on the side square
        to it and one 66 kV line on the side across. Each line and cable leaves at the bearing of its
-       side and the 66 kV yard is turned square to the 132 kV one (an L); a plot under 25,000 m²
+       side and the 66 kV yard is turned square to the 132 kV one (an L), its first incomer in line
+       at its busbar's near end and the line across in line at its far end; a plot under 25,000 m²
        may refuse, with its reason.
 
    Exit code 1 on any failed assertion. */
@@ -186,6 +187,9 @@ if (args.includes('--circuits')) {
     if (!same(ents(hv), [S[kH].bear, S[kH].bear])) fail(r.tag, '132 kV lines leave at ' + ents(hv).join(', ') + ', not ' + S[kH].bear);
     if (!same(ents(lv), [S[kS].bear, S[kS].bear, S[kO].bear])) fail(r.tag, '66 kV circuits leave at ' + ents(lv).join(', ') + ', not ' + [S[kS].bear, S[kO].bear].join(' and '));
     if (Math.abs((((hv.rot - lv.rot) % 180) + 180) % 180 - 90) > 1e-6) fail(r.tag, 'the 66 kV yard is not square to the 132 kV one');
+    const far = lv.bays.find(b => b.end > 0), nearIn = lv.bays.find(b => b.end < 0);
+    if (!far || !far.eq.some(e => e.entry != null && off(e.entry, S[kO].bear) <= 0.5)) fail(r.tag, 'the 66 kV line across does not stand in line at the busbar\'s far end');
+    if (!nearIn || !nearIn.feeds) fail(r.tag, 'no 66 kV incomer stands in line at the busbar\'s near end');
     if (verbose) for (const c of r.ch) console.log('      ', c.sev, c.title);
   }
   console.log(fails ? fails + ' failed' : 'all passed');

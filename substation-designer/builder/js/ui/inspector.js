@@ -7,7 +7,7 @@ import { DEFS, BAY_KINDS, resolveParams } from '../library.js';
 import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, MV_CLASSES, mvClass, levelsFor, safety, classOf } from '../classes.js';
 import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
-import { SCHEMES, figs, findAny } from '../model.js';
+import { SCHEMES, figs, findAny, isEnd, colOf } from '../model.js';
 import { styleOf, styleName, sheetLabel, scaleText } from '../drawstyle.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
@@ -267,9 +267,9 @@ export function createInspector(app, host) {
     if (!y.buses.length) bl.appendChild(h('div', { class: 'sdb-empty', text: 'No busbar. A bay ties to the busbars of its yard.' }));
     wrap.appendChild(group('Busbars', bl, h('button', { type: 'button', class: 'sdb-add', text: '+ Add busbar', onclick: () => app.addBus(y.id) })));
     // Bays
-    const bays = y.bays.slice().sort((a, b) => a.col - b.col || b.side - a.side);
+    const bays = y.bays.slice().sort((a, b) => colOf(y, a) - colOf(y, b) || b.side - a.side);
     const bayl = h('div', { class: 'sdb-list' });
-    for (const b of bays) bayl.appendChild(row(b.id, b.name, (BAY_KINDS[b.kind] ? BAY_KINDS[b.kind].short : b.inline ? 'Bus section' : 'Bay') + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1) + (b.inline ? '' : b.side > 0 ? ' front' : ' back'),
+    for (const b of bays) bayl.appendChild(row(b.id, b.name, (BAY_KINDS[b.kind] ? BAY_KINDS[b.kind].short : b.inline ? 'Bus section' : 'Bay') + ', ' + b.eq.length + ' pieces', isEnd(b) ? (b.end < 0 ? 'start' : 'end') + ', in line' : 'col ' + (b.col + 1) + (b.inline ? '' : b.side > 0 ? ' front' : ' back'),
       [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     const adds = h('div', { class: 'sdb-adds' });
     for (const k of Object.keys(BAY_KINDS)) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + (k === 'coupler' && singleBus(y) ? 'Bus section' : BAY_KINDS[k].short), onclick: () => app.addBay(k, y.id) }));
@@ -414,12 +414,17 @@ export function createInspector(app, host) {
     wrap.appendChild(crumbs([[y.id, y.name]]));
     const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: 'Bus section', spare: 'Spare panel' };
     const kindName = board ? (roleOf(bay) === 'txf' ? 'Transformer feeder' + (y.Um > 40.5 ? ' bay' : ' panel') : PANEL[bay.kind] || 'Panel') : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
-    wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, board ? 'Double-click it for its section. Its place in the line-up is set below.' : 'Drag it on the plan to another column. Double-click it for its section.'));
+    // (a single busbar has ends a bay can stand at, in line with it, as a line passes straight on into it)
+    const ends = !board && !bay.inline && y.scheme !== 'bh' && y.buses.length && y.buses.every(u => Math.abs(u.s - y.buses[0].s) < 0.01);
+    const drag = isEnd(bay) ? 'Drag it on the plan into a column, or past the other end of the busbar.' : ends ? 'Drag it on the plan to another column, or past an end of the busbar to stand it in line.' : 'Drag it on the plan to another column.';
+    wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, board ? 'Double-click it for its section. Its place in the line-up is set below.' : drag + ' Double-click it for its section.'));
     const g = group('Bay', text({ label: 'Name', value: bay.name, onChange: v => set('Rename the bay', b => { b.name = v || b.name; }) }));
     if (!bay.inline && board) {
       g.appendChild(num({ label: 'Place in the line-up', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the first panel. The panels close up in this order.', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }));
     } else if (!bay.inline) {
-      g.appendChild(two(num({ label: 'Column', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the west end of the busbars (or the start, turned).', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }),
+      if (ends || isEnd(bay)) g.appendChild(select({ label: 'Stands', value: bay.end < 0 ? 'start' : bay.end > 0 ? 'end' : 'col', opts: [['col', 'Across the busbar, in a column'], ['start', 'In line, at the start of the busbar'], ['end', 'In line, at the end of the busbar']],
+        tip: 'A bay across the busbar takes a column on its front or back. A bay in line runs on from an end of the busbar, the way a line passes straight into it.', onChange: v => app.standBay(bay.id, v) }));
+      if (!isEnd(bay)) g.appendChild(two(num({ label: 'Column', value: bay.col + 1, min: 1, max: 200, step: 1, tip: 'Counted from the west end of the busbars (or the start, turned).', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }),
         select({ label: 'Side', value: bay.side, opts: [[1, 'Front'], [-1, 'Back']], onChange: v => app.moveBay(bay.id, bay.col, +v) })));
     }
     for (const e of bay.eq) {
