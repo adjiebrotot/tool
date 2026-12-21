@@ -260,6 +260,8 @@ export const SCENES = [
       await S.click('#addCityBtn', { after: 700 });
       await pick(S, 'dtToPicker3', 'dublin', 'Dublin|Ireland');
       S.mark('Add a row');
+      // The answer line above the table pushes the button low: bring it into view first.
+      await S.scrollTo('#detailSec tr[data-ri="3"]', 160, 500);
       await S.focus(['#addRowBtn', '#detailSec tr[data-ri="4"]'], { pad: 20 });
       await S.click('#addRowBtn', { after: 700 });
       await S.focus('#detailSec tr[data-ri="5"]', { pad: 40 });

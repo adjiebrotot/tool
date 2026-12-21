@@ -51,11 +51,12 @@ https://tool.adjiebrotots.com/borrowingcapacity/#load&v=1&qs=<quick start>&<key>
   not know is skipped and listed. Never use the keys s, open or embed.
 
 EXAMPLE
-Request: using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120,000 and
-$85,000 in Sydney borrow?
+Request: using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120k and $85k
+($205k together) in Sydney borrow?
 A reply in that form:
 Your inputs:
 - City: Sydney
+- Total employment income: $205,000 /yr
 Assumptions:
 1. Household: two applicants and no dependants. The link starts from the Couple Quick Start
    (qs=couple), which keeps private hospital cover on, no study loan, a card limit of 15,000, a loan
@@ -93,8 +94,8 @@ incSimple: Total employment income  (most important)
   Number ($ before it, /yr after it). 0 to 100,000,000. Default 140,000.
   Gross income a year before tax, for all applicants together, excluding employer super. Add the
   applicants up ($120,000 and $85,000 is 205000). For a self-employed applicant it is the two-year
-  average profit after tax plus add-backs. It counts while incMode is simple; the streams below
-  count in Detailed.
+  average net profit before personal tax, without add-backs, which only Detailed takes. It counts
+  while incMode is simple; the streams below count in Detailed.
   Tip on the page: Gross pay for the year, before tax and excluding employer super. Counted in full,
   as a lender treats base salary.
 
@@ -141,17 +142,21 @@ shdCasual: Casual or second job
   The share of casual income the lender counts, %. 80 to 100.
 
 [Income: Self-employed]
-incSeNpat: Two year average profit after tax (NPAT)
+incSeNpat: Two year average net profit before personal tax
   Number ($ before it, /yr after it). 0 to 100,000,000. Default 0.
-  Two-year average profit after tax (Self-employed, Detailed).
-shdSe: Two year average profit after tax (NPAT)
+  Two-year average net profit before personal tax, taxed here at the personal rates (Self-employed,
+  Detailed).
+  Tip on the page: The business profit on your last two tax returns, averaged, before your own
+  income tax comes out. It is taxed here at the personal rates.
+shdSe: Two year average net profit before personal tax
   Number (% after it). 0 to 100. Default 100.
   The share of self-employed profit the lender counts, %. 100 for an established business.
 incSeAdd: Add-backs
   Number ($ before it, /yr after it). 0 to 100,000,000. Default 0.
-  Add-backs a year: depreciation, one-offs, director wages paid to you (Self-employed, Detailed).
+  Add-backs a year: depreciation, one-offs, director wages paid to you. Not taxed (Self-employed,
+  Detailed).
   Tip on the page: Depreciation, one-off items, super above the compulsory rate, and director wages
-  paid to you. Not a real cash drain, so they count. Shaded like NPAT, and not taxed.
+  paid to you. Not a real cash drain, so they count. Shaded like the net profit, and not taxed.
 
 [Income]
 hasInvest: Rent, dividends or an investment property
@@ -260,7 +265,7 @@ deps: Dependants  (most important)
   Children or others who rely on the income, 0 to 6. Each one raises the living costs a lender
   assumes. Use what the user said; with no mention, 0.
   Tip on the page: Children or others who rely on your income. Each one raises the HEM living cost a
-  lender assumes, and lowers the Medicare levy threshold.
+  lender assumes, and raises the Medicare levy threshold.
 declaredExp: Declared living expenses  (most important)
   Number ($ before it, /mo after it). 0 to 1,000,000. Default 3,500.
   The user's own living costs a month, excluding rent and every debt repayment. The lender uses the
@@ -503,8 +508,8 @@ lvrMax: Maximum LVR
   Slider (%). 50 to 95. Default 80.
   The most the lender lends as a % of the home's value. 80 avoids LMI; up to 95 with it. Used only
   in the Detailed purchase view; the Simple view uses 80, or 95 with lmiCap on.
-  Tip on the page: 80% avoids LMI. 85% is waived for some professions such as doctors and lawyers.
-  90% to 95% is possible with LMI.
+  Tip on the page: 80% avoids LMI. Some lenders waive LMI up to 85% or 90% for professions such as
+  doctors and lawyers. 90% to 95% is possible with LMI.
 
 [Purchase: Debt to income]
 dtiCap: DTI cap

@@ -57,7 +57,7 @@ https://tool.adjiebrotots.com/borrowingcapacity/#load&v=1&qs=<quick start>&<key>
 
 ## Worked example
 
-**User:** using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120,000 and $85,000 in Sydney borrow?
+**User:** using tool.adjiebrotots.com/borrowingcapacity, how much can a couple earning $120k and $85k ($205k together) in Sydney borrow?
 
 **Spec** (`borrowingcapacity`):
 
@@ -93,6 +93,7 @@ https://tool.adjiebrotots.com/borrowingcapacity/#load&v=1&qs=<quick start>&<key>
 **Your inputs**
 
 - City: Sydney
+- Total employment income: $205,000 /yr
 
 **Assumptions**
 

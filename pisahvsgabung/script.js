@@ -778,7 +778,7 @@ function renderMainChart(rows){
         sharedYFit:{auto:{axes:['y'],includeZero:true}},
       },
       scales:{
-        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
+        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor,font:c=>({size:c.chart.width<340?10.5:12})}},
         y:{ticks:{color:mutedColor,font:{size:11},callback:v=>fmt.idr(v,true)},grid:{color:gridColor},title:{display:true,text:T('chart1YTitle'),color:mutedColor}},
       }
     }
@@ -847,7 +847,7 @@ function renderDiffChart(rows){
         sharedYFit:{auto:{axes:['y'],includeZero:true}},
       },
       scales:{
-        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor}},
+        x:{type:'linear',min:xLo,max:xHi,ticks:{color:mutedColor,maxTicksLimit:12,font:{size:11},callback:v=>fmt.salaryLabel(v)},grid:{color:gridColor},title:{display:true,text:T('chart1XTitle'),color:mutedColor,font:c=>({size:c.chart.width<340?10.5:12})}},
         y:{ticks:{color:mutedColor,font:{size:11},callback:v=>fmt.idr(v,true)},grid:{color:gridColor},title:{display:true,text:T('chart2YTitle'),color:mutedColor}},
       }
     }

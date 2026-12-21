@@ -158,16 +158,16 @@ optim-sense: Sense
   Tip on the page: Minimise: the objective goes to the algorithm as it is. Maximise: it is negated
   internally, since every scipy algorithm minimises.
 optim-objective: Objective
-  One of: (blank) (— select output variable —). Default blank.
+  One of: (blank) (Select output variable). Default blank.
   Only for the optimisation problem type: the name of one of the Quick Start's output variables
   (QUICK START FIGURES names them under objective). Leave it out to keep the Quick Start's.
   Tip on the page: Scalar output variable to optimise. Must be defined first in the Output Variables
   section.
 optim-algorithm: Algorithm  (most important)
-  One of: placeholder (Manual (Placeholder)), scipy_nelder_mead (Nelder-Mead — Simplex (scipy)),
-  scipy_powell (Powell — Directional Set (scipy)), scipy_lbfgsb (L-BFGS-B — Quasi-Newton (scipy)),
-  scipy_slsqp (SLSQP — Sequential Least Squares (scipy)), scipy_cobyla (COBYLA — Constraint
-  Approximation (scipy)), differential_evolution (Differential Evolution — Global (scipy)),
+  One of: placeholder (Manual (Placeholder)), scipy_nelder_mead (Nelder-Mead (Simplex, scipy)),
+  scipy_powell (Powell (Directional Set, scipy)), scipy_lbfgsb (L-BFGS-B (Quasi-Newton, scipy)),
+  scipy_slsqp (SLSQP (Sequential Least Squares, scipy)), scipy_cobyla (COBYLA (Constraint
+  Approximation, scipy)), differential_evolution (Differential Evolution (Global, scipy)),
   gp_minimize (Bayesian Optimisation (scikit-optimize)). Default placeholder.
   Only for the optimisation problem type: the search method. placeholder (Manual) writes a TODO for
   the user's own search. The scipy ones are local searches; differential_evolution and gp_minimize
