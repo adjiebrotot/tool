@@ -357,8 +357,11 @@ function phasesOf(C, A, B, off, keep) {
   // A busbar gives each phase its own drop, set out across the way the conductor leaves it
   const endAt = (E, i, o, k) => E.t === 'u' ? nearestOnBus(E.bus, k, at(i, o)) : E.ph[Math.min(k, E.ph.length - 1)];
   const cost = (E, i, s) => { let c = 0; for (let k = 0; k < n; k++) c += hyp(E.ph[Math.min(k, E.ph.length - 1)], at(i, off[k] * s)); return c; };
-  const side = (E, i) => !E || n < 2 || (E.t === 'u' && Math.abs((way[Math.min(way.length - 1, i)] || [1, 0])[0] * E.run[0] + (way[Math.min(way.length - 1, i)] || [1, 0])[1] * E.run[1]) < 0.5) || E.ph.length < 2 ? 0 : cost(E, i, 1) <= cost(E, i, -1) + 1e-6 ? 1 : -1;
-  const iB = all.length - 1, sa = side(A, 0), sb = side(B, iB), sg = sa || sb || 1, turned = !!(sa && sb && sa !== sb), flip = turned;
+  // (how much an end leans to L1 on one side: 1 or -1 wholly, near 0 where its terminals lie along
+  // the way there and either side suits it; 0 where it leans to neither)
+  const lean = (E, i) => !E || n < 2 || (E.t === 'u' && Math.abs((way[Math.min(way.length - 1, i)] || [1, 0])[0] * E.run[0] + (way[Math.min(way.length - 1, i)] || [1, 0])[1] * E.run[1]) < 0.5) || E.ph.length < 2 ? 0 : (cost(E, i, -1) - cost(E, i, 1)) / (cost(E, i, -1) + cost(E, i, 1) + 1e-9) || 1e-6;
+  const iB = all.length - 1, la = lean(A, 0), lb = lean(B, iB), one = Math.min(Math.abs(la), Math.abs(lb)) < 0.3 ? Math.sign(Math.abs(la) >= Math.abs(lb) ? la : lb) : 0;
+  const sa = la && (one || Math.sign(la)), sb = lb && (one || Math.sign(lb)), sg = sa || sb || 1, turned = !!(sa && sb && sa !== sb), flip = turned;
   const paths = [];
   for (let k = 0; k < n; k++) {
     const o = off[k] * sg, kb = flip && !keep ? n - 1 - k : k, path = [];
@@ -534,7 +537,7 @@ export function layWire(S, d, it, again) {
       const z0 = P.z != null ? P.z : r2(Math.max(sf.H / 1000 + 0.3, ...E.filter(p => p.t !== 'u').map(p => p.p[2]), E.every(p => p.t === 'u') ? E[0].p[2] - sf.Npp / 1000 - 0.35 : 0));
       // (a bend over an end is a rise there, and stands on it)
       C = drawn.map(p => [p[0], p[1], p[2] != null ? p[2] : z0, E.some(e => hyp(e.p, p) < 0.3) ? 0 : 1]);
-      out.z = z0;
+      out.z = drawn.every(p => p[2] != null) ? r2(Math.max(...drawn.map(p => p[2]))) : z0;
       // (off a busbar, plumb under or over the place it leaves it, at the height of the run)
       if (E[0].t === 'u') C.unshift([E[0].p[0], E[0].p[1], C[0][2], 0]);
       if (E[1].t === 'u') C.push([E[1].p[0], E[1].p[1], C.at(-1)[2], 0]);

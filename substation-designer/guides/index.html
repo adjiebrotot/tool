@@ -287,11 +287,14 @@
     <section class="gd-sec card" id="wires" aria-labelledby="wires-h">
       <h2 id="wires-h">Run conductors by hand</h2>
       <p class="gd-sub">The tool runs the conductors inside a bay. Every other one is yours, under Conductors and cables in Components: overhead conductor, tubular conductor, power cable, control cable, earthwire and earth conductor.</p>
-      <ol class="gd-steps">
-        <li><h3>Click two connection points</h3><p>Pick a kind and the points that take it light up on the drawing: a terminal, a busbar, a bushing, a cable box. Click one, then the other, and the tool finds a way between them that keeps the clearances.</p></li>
-        <li><h3>Change the route</h3><p>Drag the conductor to bend it, the way a road or a trench bends, or type each bend's east, north and height in Properties. Each end has its own height. Route it again goes back to the tool's own way.</p></li>
-        <li><h3>Say what it is</h3><p>Type its diameter, conductors per phase, make and spacing. It is counted in the Schedule and drawn on the single line diagram, the sections and the 3D model.</p></li>
-      </ol>
+      <div class="gd-demo" data-demo="wires" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Line 1 and Line 2 tied by a conductor run by hand</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Click two connection points</h3><p>Pick a kind and the points that take it light up on the drawing: a terminal, a busbar, a bushing, a cable box. Click one, then the other, and the tool finds a way between them that keeps the clearances.</p></li>
+          <li><h3>Change the route</h3><p>Drag the conductor to bend it, the way a road or a trench bends, or type each bend's east, north and height in Properties. Each end has its own height. Route it again goes back to the tool's own way.</p></li>
+          <li><h3>Say what it is</h3><p>Type its diameter, conductors per phase, make and spacing. It is counted in the Schedule and drawn on the single line diagram, the sections and the 3D model.</p></li>
+        </ol>
+      </div>
       <ul class="gd-facts">
         <li>The Properties of a piece list its connection points, the kinds each one takes and at what voltage, with a Connect button beside each.</li>
         <li>A bay's own conductors are in its Properties under Conductors. Each can be given another size, taken over to bend by hand, or taken out.</li>
@@ -347,7 +350,8 @@
       <div class="gd-demo" data-demo="checks" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The Checks and Schedule tabs</span></figure>
         <ol class="gd-steps">
-          <li><h3>Checks</h3><p>Every finding, errors first, each naming the rule and the figure. Click one to select the piece; a part that fails turns red on the drawing. Where one step puts it right, a button under the finding takes it. The template here has none.</p></li>
+          <li><h3>Checks</h3><p>Every finding, errors first, each naming the rule and the figure. Click one to select the piece; a part that fails turns red on the drawing. Where one step puts it right, a button under the finding takes it. The template here has one warning, about the lightning masts it leaves for you to place.</p></li>
+          <li><h3>Accept a finding</h3><p>Accept with a reason keeps things as they are. The finding leaves the open list, takes a number, and goes with its reason onto the deviation list the drawing prints.</p></li>
           <li><h3>Schedule</h3><p>Every piece counted by type and rating, with its tags, as the CSV export has it.</p></li>
         </ol>
       </div>

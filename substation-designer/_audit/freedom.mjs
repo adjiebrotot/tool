@@ -229,6 +229,18 @@ part('conductors', () => {
     ok('conductors: crossed over, L1 is on L1', !found(d, L, 'conn-phase').some(f => f.o === rev.id) && [0, 1, 2].every(k => Math.hypot(...L.wires[rev.id].paths[k].at(-1).map((v, i) => v - L.wires[rev.id].ends[1].ph[k][i])) < 0.01));
     ok('conductors: the kind follows the points', CN.kindFor(at(el(b1, 'G1'), 'peak0'), at(el(b2, 'G1'), 'peak0'), 'cond') === 'ew' && CN.kindFor(at(tx.id, 'lv'), null, 'cond') === 'cable');
   }
+  // A tie between two bays' disconnectors, whose terminals lie along it: clear as the tool runs it,
+  // and as clear with a bend pulled out of it, L1 on L1 and at the height it had. And one to a busbar
+  {
+    const d = gen('zone132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), at = (b, n, t) => CN.pointOf(S, { o: el(b, n), t }), errs = (d, S) => runChecks(S, d, ruleIssues(d, S)).filter(c => c.sev === 'error').map(c => c.title), was = errs(d, S).length;
+    const w = CN.addWire(d, at(b1, 'Q9', 'a'), at(b2, 'Q9', 'a')), L = layout(d), z = L.wires[w.id].z;
+    ok('conductors: a tie between two bays finds a clear way', L.wires[w.id].bad === 0 && errs(d, L).length === was, L.wires[w.id].bad);
+    for (const dy of [-2, 1, 3]) {
+      w.pts = [[0, 0, z], [w.b && (CN.pointOf(S, w.b).p[0] - w.x) / 2, dy, z], [CN.pointOf(S, w.b).p[0] - w.x, 0, z]];
+      const B = layout(d);
+      ok('conductors: bent by ' + dy + ' m it keeps its phases, its height and its clearances', !B.wires[w.id].flip && B.wires[w.id].z === z && errs(d, B).length === was, errs(d, B));
+    }
+  }
   // With the rest of the design
   {
     const d = gen('sec132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), at = (o, t) => CN.pointOf(S, { o, t });

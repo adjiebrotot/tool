@@ -18,6 +18,7 @@ import { points, pointAt, pointOf, refOf, addWire, layWire, wiresOf, kindFor } f
 import { CONN_KINDS, overhead, isLive } from '../parts/connection.js';
 import { joinPorts, joinNear } from '../sldedit.js';
 import { clone } from '../model.js';
+import { isOpen } from '../findings.js';
 import { ghostSvg } from '../sheet.js';
 import { h } from './fields.js';
 
@@ -179,7 +180,12 @@ export function createWiring(app, st) {
       id = app.join(a, b, asked);
       const f = id && wiresOf(app.d).find(w => w.id === id);
       k = f ? f.P.kind || 'cond' : null;
-    } else app.commit('Run a conductor', d => { const it = addWire(d, a, b, { kind: asked, pts }); id = it.id; k = it.P.kind || 'cond'; });
+    } else {
+      app.commit('Run a conductor', d => { const it = addWire(d, a, b, { kind: asked, pts }); id = it.id; k = it.P.kind || 'cond'; });
+      // (what it comes too close to is said at once: it may be the way there, or the place itself)
+      const bad = id ? app.checks.filter(c => isOpen(c) && c.sev === 'error' && (c.ids || []).includes(id)) : [];
+      if (bad.length) app.toast(bad[0].title + (bad.length > 1 ? ', and ' + (bad.length - 1) + ' more' : '') + '. Bend it another way, move an end, or accept it with a reason under Checks.', 'warn');
+    }
     if (k && k !== asked) app.toast('Those points take ' + (k === 'cable' ? 'a power cable' : CONN_KINDS.find(q => q[0] === k)[1].toLowerCase()) + ', so it is one.', 'ok');
     pv.key = '';
     say(); draw();
@@ -217,6 +223,12 @@ export function createWiring(app, st) {
   }
   // The bends as the designer's own, whoever made them, on the design's own terms
   const bendsOf = (it, R) => it.pts ? it.pts.map(p => p.slice()) : chain(R).filter(q => !q.end).map(q => [r3(q.p[0] - it.x), r3(q.p[1] - it.y), ...(overhead(R.P.kind) ? [r2(q.p[2])] : [])]);
+  // (a route of the tool's taken over runs at one height, kept as the height of its run)
+  const take = (w, it, R, pts) => {
+    const z = !it.pts && overhead(R.P.kind) && pts.length ? pts[0][2] : null;
+    if (z != null && pts.every(p => p[2] === z)) { pts.forEach(p => { p.length = 2; }); w.P = Object.assign({}, w.P, { z }); }
+    w.pts = pts;
+  };
   // Which bend of the list one of the chain is
   const nth = (C, j) => C.slice(0, j).filter(q => !q.end).length;
   function handlesSvg() {
@@ -264,7 +276,7 @@ export function createWiring(app, st) {
       // (a bend keeps its height; a new one takes that of the bend beside it, or the run's)
       const z = (!ins ? pts[k] : pts[k - 1] || pts[k] || [])[2], p = [r3(s.p[0] - it.x), r3(s.p[1] - it.y), ...(z != null ? [z] : [])];
       pts.splice(k, ins ? 0 : 1, p);
-      w.pts = pts;
+      take(w, it, R, pts);
       return w;
     };
     const v = preview(['b', it.id, what, s.p.join()].join('|'), d => edit(d.wires.find(w => w.id === it.id)));
@@ -296,7 +308,7 @@ export function createWiring(app, st) {
     const it = wire(), R = it && app.S.wires[it.id];
     if (!R || what[0] !== 'b' || what === 'b') return false;
     const k = nth(H.C, +what.slice(1));
-    app.commit('Take a bend out of ' + it.desig, d => { const w = wiresOf(d).find(v => v.id === it.id), pts = bendsOf(it, R); pts.splice(k, 1); if (pts.length) w.pts = pts; else delete w.pts; });
+    app.commit('Take a bend out of ' + it.desig, d => { const w = wiresOf(d).find(v => v.id === it.id), pts = bendsOf(it, R); pts.splice(k, 1); if (pts.length) take(w, it, R, pts); else delete w.pts; });
     return true;
   }
   return {
