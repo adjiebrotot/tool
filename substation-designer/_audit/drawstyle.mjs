@@ -4,7 +4,8 @@
 //   2. figures, levels, scales and dates come out the way each standard and language writes them;
 //   3. every template draws on every standard, language and unit with nothing undefined;
 //   4. every word the sheets print in Bahasa Indonesia is given in Indonesian (the names a reader
-//      typed aside), listing any that is not.
+//      typed aside), listing any that is not, the brownfield design and every arrangement of
+//      _audit/brownfield.mjs among them; and every rule has its title for the deviations.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { layout } from '../builder/js/layout.js';
@@ -14,6 +15,10 @@ import { dxf } from '../builder/js/dxf.js';
 import { generate } from '../builder/js/generator.js';
 import * as DS from '../builder/js/drawstyle.js';
 import { idKnown } from '../builder/js/drawwords.js';
+import { runChecks } from '../builder/js/checks.js';
+import { ruleIssues } from '../builder/js/rules.js';
+import { FOUND } from '../builder/js/findwords.js';
+import { brownfield, arrangementsByHand } from './brownfield.mjs';
 
 const presets = JSON.parse(readFileSync(new URL('../builder/templates.json', import.meta.url)));
 let n = 0;
@@ -79,13 +84,15 @@ const designs = Object.values(presets).map(p => p.design);
 for (const o of [{ kv: 132, scheme: 'dbb', lines: 2, txs: 2, lvMode: 'indoor' }, { kv: 275, scheme: 'bh', lines: 4, txs: 2 }, { kv: 33, scheme: 'sbb', lvMode: 'indoor', lines: 2, txs: 1 }]) {
   try { const g = generate(o); if (g) designs.push(g); } catch (e) { /* a refusal is not this audit's */ }
 }
-const typed = new Set();
+designs.push(brownfield(presets.sec132.design), ...arrangementsByHand());
+const typed = new Set(['ABC', 'XY']);
 for (const src0 of designs) for (const extra of [{ lang: 'id' }, { lang: 'id', prot: true, tl: true, egrid: true, std: 'as' }]) {
   const src = JSON.parse(JSON.stringify(src0));
   Object.assign(src.draw, extra);
   const d = normalise(src), sc = layout(d);
   for (const k of ['title', 'project', 'client', 'site', 'status', 'drawn', 'checked', 'approved', 'designed']) if (d.meta[k]) typed.add(d.meta[k]);
-  for (const v of viewsOf(sc).map(x => x.id).concat('sld')) draw(sc, d, v, { print: true });
+  runChecks(sc, d, ruleIssues(d, sc));
+  for (const v of viewsOf(sc, d).map(x => x.id).concat('sld')) draw(sc, d, v, { print: true });
 }
 DS.collectWords(null);
 const UNITS = /\b(kV|kA|kVA|MVA|MVAr|var|varh|mm|mH|pF|Hz|XLPE|ONAN|ONAF|OLTC|Cu|SF6|Dyn\d+|YN\w+|Ur|Um|LIWV|SIWV|IEC|IEEE|ANSI|NER\d*|FGL|FFL|RL|EL|ft|in|AVR)\b/g;
@@ -94,9 +101,14 @@ const missing = [...new Set([...seen].map(t => t.replace(/\u2063/g, '').trim()))
   .filter(t => t && english(t) && !typed.has(t) && !idKnown(t)).sort();
 if (missing.length) {
   console.log('Not in Indonesian yet (' + missing.length + '):');
-  for (const t of missing.slice(0, 80)) console.log('  ' + JSON.stringify(t));
+  for (const t of missing.slice(0, 200)) console.log('  ' + JSON.stringify(t));
 }
 assert.equal(missing.length, 0, missing.length + ' texts on the Indonesian sheets are still in English');
+// Every rule that can be accepted as a deviation has its title for the drawing, in both languages
+const codes = new Set();
+for (const f of ['checks', 'rules', 'conductors', 'clearances']) for (const m of readFileSync(new URL('../builder/js/' + f + '.js', import.meta.url), 'utf8').matchAll(/\badd\((?:'(error|warn|block)', '([a-z-]+)'|'([a-z-]+)', '(error|warn)')/g)) codes.add(m[2] || m[3]);
+assert.ok(codes.size > 90, 'the rules are read from the source');
+assert.deepEqual([...codes].filter(c => !FOUND[c] || FOUND[c].length !== 2), [], 'rules without a title for the drawing');
 n++;
 
 console.log('drawstyle: ' + n + ' sections passed, ' + sheets + ' sheets drawn in every look, ' + seen.size + ' texts checked in Indonesian');

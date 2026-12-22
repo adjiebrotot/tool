@@ -186,7 +186,7 @@ app.setNeighbours = v => app.commit('Neighbours: ' + NEIGHBOURS[v].toLowerCase()
 // Pins put on or taken off, as one change of the record
 app.pin = (ids, on) => app.commit((on ? 'Pin ' : 'Unpin ') + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])), d => { for (const id of ids) { const f = findAny(d, id), o = thingOf(f); if (!o) continue; if (on) o.pin = true; else delete o.pin; } }, { record: true });
 function pinWords(was, list) {
-  const p = list[0], f = findAny(was, p.id), nm = f.item ? f.item.desig : f.el ? f.bay.name + ' ' + (f.el.desig || DEFS[f.el.type].short) : (f.bay || f.bus || f.yard).name, more = list.length > 1 ? ', and ' + (list.length - 1) + ' more' : '';
+  const p = list[0], f = findAny(was, p.id), nm = f.item ? f.item.desig : f.wire ? f.wire.desig : f.el ? f.bay.name + ' ' + (f.el.desig || DEFS[f.el.type].short) : (f.bay || f.bus || f.yard).name, more = list.length > 1 ? ', and ' + (list.length - 1) + ' more' : '';
   return { title: nm + ' is pinned', text: 'This change would ' + (p.by == null ? 'take it away' : p.by < 0.05 ? 'move it' : 'move it ' + p.by.toFixed(2) + ' m') + more + '. Take the pin off first.' };
 }
 function restoreTo(entry, from, to) {

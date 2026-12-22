@@ -758,7 +758,7 @@ function planBand(sc, S, yi, isTop) {
     const junction = new Set(A.byp.map(b => b.from).concat(A.taps.map(t => t.from)));
     if (B.kind === 'inline') {
       B.st = stations(sc.X, bay, [A.lead[0], ...A.core, A.far], new Set()).st;
-      for (const q of B.st) if (q.e) q.len = Math.max(q.len, 22);
+      for (const q of B.st) if (q.e) q.len = Math.max(q.len, 22, lw(tagOf(sc, bay.id, q.e), FS.el) + 2);
       B.len = lenOf(B.st) + GAP;
     } else if (B.kind === 'diam') {
       // A side with no circuit on it yet keeps its tee point, where one can be drawn on
@@ -806,12 +806,17 @@ function planBand(sc, S, yi, isTop) {
     // Room it takes left and right of its centre line
     const legs = B.kind === 'normal' ? A.lead.length : 0, spread = legs > 1 ? (legs - 1) * 5 : 0;
     const labR = Math.max(TXTW + 4, bay.eq.some(e => e.type === 'cvt') ? 58 : 0, spread + 20, A.byp.length ? OFF + 5 * (A.byp.length - 1) + TXTW + 4 : 0, A.taps.length ? OFF + TXTW + 4 : 0);
+    // (a name put before the tag, PLN's, takes more: beside each of two busbar legs, and over an
+    // earthing switch on the left of the bay)
+    const pln = WST && WST.std === 'sni', legW = legs > 1 && pln ? Math.max(0, ...A.lead.map(l => lw(tagOf(sc, bay.id, l), FS.el))) + 5 : 0, esW = pln && bay.eq.some(e => e.type === 'ds') ? lw('PMS TANAH', FS.rt) + 5 : 0;
     B.px = labR + 7;
     // Boxes go in a column past the end of a bay that simply ends; one that runs on to a transformer keeps them beside it
     B.beyond = B.kind === 'normal' && !bay.feeds && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
     const pw = B.boxes.length && !B.beyond ? B.px + WB + 5 : 0;
-    B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : legs > 1 ? spread + 24 : 14;
-    B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(B.beyond ? labR + 10 : labR, pw);
+    B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : Math.max(legs > 1 ? spread + Math.max(24, legW) : 14, esW);
+    B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(B.beyond ? labR + 10 : labR, pw, legW ? spread + legW : 0);
+    // (a bay on its own is short: its title is the widest thing of it)
+    if (isFree(bay)) { const t = lw(B.title, FS.bay, true) / 2 + 3; B.L = Math.max(B.L, t); B.R = Math.max(B.R, t); }
     if (B.kind === 'inline') B.L = Math.max(B.L, B.R);
     if (B.h && B.kind !== 'normal' && B.kind !== 'spare') B.h = 0;
     band.bays.push(B);

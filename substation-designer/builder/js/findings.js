@@ -9,6 +9,7 @@
    says so (changed), and is accepted again or opened again by the designer. */
 
 import { statusMap } from './status.js';
+import { foundWords } from './findwords.js';
 
 const uniq = a => [...new Set(a.filter(Boolean))];
 export const idsOf = c => uniq(c.ids && c.ids.length ? c.ids : [c.o]);
@@ -38,7 +39,8 @@ export const alike = (list, c) => list.filter(x => x !== c && isOpen(x) && x.cod
 // A first reason to start from, where everything the finding is about stands already
 export function reasonFor(c, d) {
   const st = statusMap(d), ids = idsOf(c).filter(id => st.has(id));
-  return ids.length && ids.every(id => st.get(id) === 'ex') ? 'Existing installation, kept as built.' : '';
+  if (!ids.length || !ids.every(id => st.get(id) === 'ex')) return '';
+  return d.draw && d.draw.lang === 'id' ? 'Instalasi eksisting, dipertahankan sesuai kondisi terpasang.' : 'Existing installation, kept as built.';
 }
 
 export function accept(d, list, why, by, date) {
@@ -63,17 +65,8 @@ export function deviations(d, list) {
     groups.get(k).found.push(c);
   }
   const out = [...groups.values()];
-  for (const g of out) { g.title = commonTitle(g.found.map(c => c.title)); g.changed = g.found.some(c => c.changed); }
+  for (const g of out) { g.title = g.found.length === 1 ? g.found[0].title : foundWords(g.code); g.changed = g.found.some(c => c.changed); }
   return { list: out, stale };
-}
-/* One title for the findings of a deviation: the words they all end with ("live parts too low"),
-   else the first one's */
-function commonTitle(t) {
-  if (t.length === 1) return t[0];
-  const w = t.map(s => s.split(' ')), out = [];
-  for (let i = 1; w.every(a => a.length > i && a[a.length - i] === w[0][w[0].length - i]); i++) out.unshift(w[0][w[0].length - i]);
-  const s = out.join(' ').replace(/^(to|and|in|at|the|is|of)\s+/i, m => /is /i.test(m) ? m : '').trim();
-  return s.length > 6 ? s.charAt(0).toUpperCase() + s.slice(1) : t[0] + ' and ' + (t.length - 1) + ' alike';
 }
 export function cleanAccept(list) {
   const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : ''), out = [], seen = new Set();

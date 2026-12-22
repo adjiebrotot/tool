@@ -81,7 +81,7 @@ export function arrangementChecks(S, add, polyDist) {
   for (const [id,{outside,E}] of failures) {
     add('boundary', 'error', id, names(id) + (outside ? ' outside the fence' : ' too close to the fence'),
       outside ? 'Keep the complete equipment, supports and in-yard conductors inside the fence.' :
-        'Keep the live conductor surface at least ' + E + ' m inside the fence.', 'Site containment');
+        'Keep the live conductor surface at least ' + E + ' m inside the fence.', 'Substation practice');
   }
 
   // Check separate foundations even when the bay origins differ. Shared
@@ -99,7 +99,7 @@ export function arrangementChecks(S, add, polyDist) {
       if (seen.has(key) || polyDist(a.pts,b.pts) >= 0.2 - 1e-6) continue;
       seen.add(key);
       add('foundation', 'error', [a.id, b.id], names(a.id) + ' and ' + names(b.id) + ' foundations clash',
-        'Separate the foundations by at least 200 mm. Check the phase positions and bay width.', 'Layout allowance');
+        'Separate the foundations by at least 200 mm. Check the phase positions and bay width.', 'Substation practice');
     }
   }
 }
@@ -183,13 +183,13 @@ function wireChecks(S, bays, yards, names, add) {
     }
   }
   for (const [id,{z,sf}] of lows) add('height', 'error', id, names(id) + ' conductor too low',
-    'The underside is ' + z.toFixed(2) + ' m above grade. Raise it to at least ' + sf.H/1000 + ' m.', sf.ref);
+    'The underside is ' + z.toFixed(2) + ' m above grade. Raise it to at least ' + sf.H/1000 + ' m.', sf.ref, [z, sf.H / 1000, 'm', 'H']);
   for (const { a,b,gap,need } of worst.values()) {
     const pair = names(a.p.o) + (a.p.o === b.p.o ? '' : ' and ' + names(b.p.o));
     add(b.sf ? 'wire' : 'wire-steel', 'error', [a.p.o, b.p.o], pair + (b.sf ? ' phase clearance' : ' clearance to supporting steel'),
       'L' + (a.p.phase+1) + ' to ' + (b.sf ? 'L' + (b.p.phase+1) : 'steel') +
       ' has ' + Math.max(0,Math.round(gap*1000)) + ' mm clearance. Allow ' + Math.round(need*1000) +
-      ' mm. Increase the separation or change the support arrangement.', a.sf.ref);
+      ' mm. Increase the separation or change the support arrangement.', a.sf.ref, [Math.max(0, gap), need, 'mm', 'N']);
   }
 }
 

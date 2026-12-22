@@ -13,6 +13,7 @@ import { project, bboxOf, below } from './project.js';
 import { SCHEMES, isEnd, isFree, findAny } from './model.js';
 import { STATUS, statusMap, usedStatuses } from './status.js';
 import { idsOf } from './findings.js';
+import { foundWords } from './findwords.js';
 import { marksSvg, marksOn, piecesOf, INKS } from './marks.js';
 import { cutLine, cutOf, revsOf, notesOn, sideOf } from './sheetset.js';
 import { underSvg } from './underlay.js';
@@ -363,7 +364,7 @@ function drawSLD(S, d, opts) {
   // (map.sld: where the bays, symbols, free ends and windings are, in the diagram's own units; scn, ts:
   // the diagram itself with the lettering's scale, for a preview drawn over it, sldGhost)
   out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST, statCls) +
-    '<g class="sd-annot">' + flags(S, d, L.scn.prims.filter(p => p.t !== 'tx' && p.t !== 'pk'), p => [L.ox + p[0] * L.k, L.oy + p[1] * L.k], L.k, T, V, opts) + '</g></g>');
+    '<g class="sd-annot">' + flags(S, d, L.scn.prims.filter(p => p.t !== 'tx' && p.t !== 'pk'), p => [L.ox + p[0] * L.k, L.oy + p[1] * L.k], L.k, T, V, opts, sldWords(L, ts)) + '</g></g>');
   const map = { k: L.k, rot: 0, ox: L.ox, oy: L.oy, ts, scn: L.scn, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], dModel: (dx, dy) => [dx / L.k, dy / L.k], dPaper: (dx, dy) => [dx * L.k, dy * L.k], kind: 'sld', V, sld: L.scn.hit };
   if (!opts.idp) out.push(drawMarks(S, d, V, L.scn.prims, map, 'sld', print, sw, T, fr));
   if (!print) out.push('<g class="sd-overlay"></g>');
@@ -492,12 +493,13 @@ export function draw(S, d, view, opts = {}) {
     pbb = { x0: Math.min(c0[0], c1[0]), x1: Math.max(c0[0], c1[0]), y0: -Math.max(c0[1], c1[1]), y1: -Math.min(c0[1], c1[1]) };
     PX = x => x; PY = y => -y;
   }
+  const words0 = out.length;
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
   if (V.kind === 'plan') out.push(planAnnot(S, d, C, P, k, sw, opts, T, rot, V), cutMarks(S, d, C, T, opts, print));
   else if (V.kind === 'sec') out.push(secAnnot(S, d, V, X, Y, P, k, sw, bb, T));
   else if (V.kind === 'cut') out.push(cutAnnot(S, d, V, X, Y, k, sw, bb, T));
   else out.push(sideAnnot(S, d, V, X, Y, P, k, sw, bb, T));
-  out.push(flags(S, d, V.shapes, C, k, T, V, opts));
+  out.push(flags(S, d, V.shapes, C, k, T, V, opts, wordBoxes(out.slice(words0).join(''))));
   out.push(viewTitle(d, V, PX, PY, pbb, area, scale, T));
   out.push(furniture(S, d, V, PX, PY, pbb, area, T, rot));
   out.push('</g>');
@@ -536,10 +538,27 @@ function planStrips(V, bb, G, fit) {
 }
 
 /* ---- Status and deviations ------------------------------------------------------------------ */
+// The boxes the words of a drawn part take up (its SVG, as textAt() writes them)
+function wordBoxes(svg) {
+  const out = [];
+  for (const m of svg.matchAll(/<text(?: stroke-width="[^"]*")? class="([^"]*)" x="([^"]*)" y="([^"]*)" text-anchor="(\w+)"(?: transform="rotate\(([-\d.]+)[^"]*")?(?: font-size="([^"]*)")?>([^<]*)</g)) {
+    if (m[1] === 'sd-halo' || !m[6]) continue;
+    const x = +m[2], y = +m[3], fs = +m[6], w = tw(MK + m[7], fs, /\bsd-b\b/.test(m[1])), h = fs * 0.72;
+    const l = m[4] === 'middle' ? -w / 2 : m[4] === 'end' ? -w : 0, a = (+m[5] || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const q = [[l, 0], [l + w, 0], [l + w, -h], [l, -h]].map(p => [x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c]);
+    out.push([Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))]);
+  }
+  return out;
+}
+// The same of the single line diagram's words
+const sldWords = (L, ts) => L.scn.prims.filter(p => p.t === 'tx').map(p => {
+  const fs = p.size * L.k * ts, w = tw(p.s, fs, /\bsd-b\b/.test(p.cls)), h = fs * 0.72, x = L.ox + p.x * L.k, y = L.oy + p.y * L.k, l = p.anchor === 'middle' ? -w / 2 : p.anchor === 'end' ? -w : 0;
+  return p.rot ? [x - h, y - l - w, x, y - l] : [x + l, y - h, x + l + w, y];
+});
 /* Over the drawing, for what each owner's shapes take up on it (C: model to paper, k its scale):
    plant to be removed crossed out, and every item a deviation covers flagged with its number in a
    box. A section flags what belongs to its bay alone. */
-function flags(S, d, shapes, C, k, T, V, opts) {
+function flags(S, d, shapes, C, k, T, V, opts, under) {
   const cross = new Set();
   if (STAT && STAT.any) for (const [id, s] of STAT) if (s === 'rm' && (S.els[id] || (S.items[id] && !['road', 'trench', 'wire', 'duct'].includes(S.items[id].item.type)))) cross.add(id);
   const tags = new Map(), mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
@@ -564,16 +583,21 @@ function flags(S, d, shapes, C, k, T, V, opts) {
     const b = box.get(id);
     if (b) o.push('<path class="sd-rmx" d="M' + f2(b[0]) + ' ' + f2(b[1]) + 'L' + f2(b[2]) + ' ' + f2(b[3]) + 'M' + f2(b[0]) + ' ' + f2(b[3]) + 'L' + f2(b[2]) + ' ' + f2(b[1]) + '"/>');
   }
-  const put = [];
+  // Beside the item, on the first side that is clear of the words already there and of other flags
+  // (the diagram writes a symbol's words on its right, so its flags go on the left)
+  const put = under, sides = V.kind === 'sld' ? ['l', 'r'] : ['r', 'l'];
   for (const [id, nos] of tags) {
     const b = box.get(id);
     if (!b) continue;
-    // Beside the item, stepped along until it stands on no other flag
-    const words = nos.join(', '), h = T.h.lab + 1.6, w = tw(words, T.lab, true) + 2;
-    // (the diagram writes a symbol's words on its right, so its flags go on the left)
-    let x = V.kind === 'sld' ? b[0] - w / 2 - 1 : b[2] + w / 2 + 0.8, y = b[1] + h / 2;
-    while (put.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h)) y += h + 0.5;
-    put.push([x, y, w]);
+    const words = nos.join(', '), h = T.h.lab + 1.6, w = tw(words, T.lab, true) + 2, xl = b[0] - w / 2 - 0.8, xr = b[2] + w / 2 + 0.8;
+    const at = [];
+    for (let i = 0; i < 12; i++) for (const q of sides) at.push([q === 'r' ? xr : xl, b[1] + h / 2 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (h + 0.4) / 2]);
+    at.push([(b[0] + b[2]) / 2, b[1] - h / 2 - 0.8], [(b[0] + b[2]) / 2, b[3] + h / 2 + 0.8]);
+    const over = p => put.reduce((n, q) => n + Math.max(0, Math.min(q[2], p[0] + w / 2) - Math.max(q[0], p[0] - w / 2)) * Math.max(0, Math.min(q[3], p[1] + h / 2) - Math.max(q[1], p[1] - h / 2)), 0);
+    let best = null;
+    for (const p of at) { const n = over(p); if (!best || n < best[0] - 1e-6) best = [n, p]; if (n < 1e-6) break; }
+    const [x, y] = best[1];
+    put.push([x - w / 2 - 0.3, y - h / 2 - 0.3, x + w / 2 + 0.3, y + h / 2 + 0.3]);
     o.push('<path class="sd-devf" data-o="' + esc(id) + '" d="M' + f2(x - w / 2) + ' ' + f2(y - h / 2) + 'h' + f2(w) + 'v' + f2(h) + 'h' + f2(-w) + 'Z"/>' + text(x, y + T.h.lab / 2, words, 'sd-t sd-b sd-devt', 'middle', 0, T.lab));
   }
   return o.join('');
@@ -581,14 +605,24 @@ function flags(S, d, shapes, C, k, T, V, opts) {
 // What a deviation covers, by tag and name
 function devItems(S, d, g) {
   const nm = designations(d), one = id => {
-    if (!id || id === 'site') return 'Site';
+    if (!id || id === 'site') return plain(said('Site'));
     const f = findAny(d, id);
     if (!f) return '';
     if (f.kind === 'el') return eqTag(nm, f.bay.id, f.el.desig || DEFS[f.el.type].desig);
-    if (f.kind === 'bay') return (nm.bays[f.bay.id] ? nm.bays[f.bay.id] + ' ' : '') + f.bay.name;
-    return f.kind === 'item' ? f.item.desig || f.item.name || DEFS[f.item.type].name : f.kind === 'bus' ? f.bus.name : f.yard.name;
+    if (f.kind === 'bay') return (nm.bays[f.bay.id] ? nm.bays[f.bay.id] + ' ' : '') + plain(said(f.bay.name));
+    return f.kind === 'item' ? f.item.desig || f.item.name || plain(said(DEFS[f.item.type].name)) : f.wire ? f.wire.desig || '' : plain(said((f.bus || f.yard || {}).name || ''));
   };
-  return [...new Set(g.found.map(c => idsOf(c).slice(0, 2).map(one).filter(Boolean).join(' / ')))].filter(Boolean);
+  const all = [...new Set(g.found.map(c => idsOf(c).slice(0, 2).map(one).filter(Boolean).join(' / ') || one('site')))];
+  return all.length > 30 ? all.slice(0, 28).concat(plain(said('+ ' + (all.length - 28) + ' more'))) : all;
+}
+/* The figures a deviation was found at and the one asked for (checks.js, m): 3.14 m, H = 3.55 m.
+   Several findings give the range between their least and their most. */
+function devFigures(g) {
+  const M = g.found.map(c => c.m).filter(Boolean);
+  if (!M.length) return ['', ''];
+  const [, , u, sym, max] = M[0], say1 = v => u === 'mm' ? Math.round(v * 1000) + ' mm' : u === 'm' ? fm(v) + ' m' : u === 'm³' ? v.toFixed(1) + ' m³' : u === 'kA' ? Math.round(v * 10) / 10 + ' kA' : Math.round(v) + (u === '%' ? '%' : ' ' + u);
+  const span = i => { const v = M.map(m => m[i]), a = say1(Math.min(...v)), b = say1(Math.max(...v)); return a === b ? a : a + ' to ' + b; };
+  return [span(0), (sym ? sym + ' = ' : max ? '≤ ' : '≥ ') + span(1)];
 }
 
 /* The deviation register, a sheet of its own: every finding accepted, what it covers, the
@@ -600,7 +634,7 @@ function drawRegister(S, d, opts) {
   out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
   const x0 = area.x0 + 4, W = area.x1 - area.x0 - 8, yEnd = area.y1 - 6;
-  const cols = [['No.', 0.03], ['Finding', 0.14], ['Items', 0.22], ['As found', 0.24], ['Requirement', 0.11], ['Reason accepted', 0.15], ['By', 0.05], ['Date', 0.06]];
+  const cols = [['No.', 0.03], ['Finding', 0.16], ['Items', 0.19], ['Found', 0.08], ['Required', 0.09], ['Basis', 0.13], ['Reason accepted', 0.18], ['By', 0.07], ['Date', 0.07]];
   const fold = (s, w) => wrapW(s, w - 2 * cp, T.note);
   let y = area.y0 + 6 + h.head;
   out.push('<g class="sd-annot">' + text(x0, y, 'DEVIATION REGISTER', 'sd-t sd-head', 'start', 0, T.head));
@@ -622,15 +656,15 @@ function drawRegister(S, d, opts) {
   const list = devs(S);
   let shown = 0;
   for (const g of list) {
-    const f = g.found[0], its = devItems(S, d, g);
-    const cells = [g.no, g.title, its.join(', '), f.text + (g.found.length > 1 ? ' (the first of ' + g.found.length + ')' : ''), g.ref || '–', g.why, g.by || '–', g.date ? dateText(g.date, ST) : '–'].map((s, i) => fold(s, W * cols[i][1]));
+    const [is, need] = devFigures(g);
+    const cells = [g.no, foundWords(g.code), MK + devItems(S, d, g).join(', '), is || '–', need || '–', g.ref || '–', MK + g.why, MK + (g.by || '–'), g.date ? dateText(g.date, ST) : '–'].map((s, i) => fold(s, W * cols[i][1]));
     const hh = Math.max(...cells.map(c => c.length)) * T.pitch + 1.8;
     if (y + hh > yEnd - T.pitch - 2) break;
     rowOf(cells, hh, 'sd-note', T.note);
     shown++;
   }
   out.push('<rect class="sd-tb" x="' + f2(x0) + '" y="' + f2(yT) + '" width="' + f2(W) + '" height="' + f2(y - yT) + '"/>');
-  if (shown < list.length) out.push(text(x0, y + 1.5 + h.note, '+ ' + (list.length - shown) + ' more, in the schedule file', 'sd-note', 'start', 0, T.note));
+  if (shown < list.length) out.push(text(x0, y + 1.5 + h.note, '+ ' + (list.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
   out.push('</g>');
   const map = { k: 1, ox: 0, oy: 0, rot: 0, scale: 0, SW, SH, kind: 'dev', V, toPaper: (a, b) => [a, b], toModel: (a, b) => [a, b], dModel: (a, b) => [a, b], dPaper: (a, b) => [a, b] };
   if (!opts.idp) out.push(drawMarks(S, d, V, V.shapes, map, 'dev', print, sw, T, fr));
@@ -2322,7 +2356,8 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
       const ind = Math.max(...list.map(g => tw(g.no, T.note, true))) + 2, stop = top + Math.max((yBottom - top) / 3, headH + 5 * T.pitch);
       let y = heading('DEVIATIONS'), n = 0;
       for (const g of list) {
-        const its = devItems(S, d, g).join(', '), ls = wrapW(g.title + (its && !g.title.includes(its) ? ': ' + its : '') + '. ' + g.why, cw - ind, T.note);
+        const its = devItems(S, d, g).join(', '), fig = devFigures(g).filter(Boolean).map(s => plain(said(s))).join('; ');
+        const ls = wrapW(MK + plain(said(foundWords(g.code))) + (fig ? ' (' + fig + ')' : '') + (its ? ': ' + its : '') + '. ' + g.why, cw - ind, T.note);
         const cut = ls.length > 4 ? ls.slice(0, 3).concat(clipW(ls.slice(3).join(' '), cw - ind, T.note)) : ls;
         if (n && y + cut.length * T.pitch > stop - T.pitch) break;
         cut.forEach((l, j) => { if (!j) o.push(text(x0 + pad, y, g.no, 'sd-note sd-b', 'start', 0, T.note)); o.push(text(x0 + pad + ind, y, l, 'sd-note', 'start', 0, T.note)); y += T.pitch; });
@@ -2579,7 +2614,7 @@ function clipW(s, w, fs, bold) {
 function wrapW(s, w, fs) {
   const out = [];
   let line = '';
-  for (const q of plain(said(s)).split(/\s+/)) {
+  for (const q of plain(said(s)).match(/\S*\d\s(?:kV|kA|kVA|MVA|MVAr|mm|m|m²|m³|A|s|V|mH|Hz)(?![A-Za-z0-9])\S*|\S+/g) || []) {
     const t = line ? line + ' ' + q : q;
     if (line && tw(MK + t, fs) > w) { out.push(MK + line); line = q; } else line = t;
   }

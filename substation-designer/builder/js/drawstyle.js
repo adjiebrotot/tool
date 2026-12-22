@@ -282,8 +282,8 @@ const imperial = s => s.replace(/(\d[\d,]*(?:\.\d+)?)\s?(mm|m²|m2|km|m)(?![A-Za
 });
 // The decimal comma: 12.5 becomes 12,5 and a thousands comma a point (Indonesian) or a thin space.
 // A figure run on from letters (IEEE C37.2, 5P20) is a name, not a number, and is left alone, and
-// so is the number of a standard (AS 1100.101, IEC 60076-5, SPLN T5.001).
-const STD_REF = /\b(?:AS\/NZS|AS|IEC|IEEE|ISO|BS|EN|SNI|ANSI|ASME|SPLN|NFPA|NEMA)\s[A-Z]?\d[\w.\-\/:]*/g;
+// so is the number of a standard and its clause (AS 1100.101, SPLN T5.001, IEC 61936-1 7.2).
+const STD_REF = /\b(?:AS\/NZS|AS|IEC|IEEE|ISO|BS|EN|SNI|ANSI|ASME|SPLN|NFPA|NEMA)\s[A-Z]?\d[\w.\-\/:]*(?:\s(?:clause\s|klausul\s)?\d+(?:\.\d+)+(?!\s?[A-Za-z]))?/g;
 const decimalComma = (s, st) => {
   const keep = [];
   return s.replace(STD_REF, m => { keep.push(m); return '\u0003' + (keep.length - 1) + '\u0003'; })

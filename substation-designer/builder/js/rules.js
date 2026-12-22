@@ -72,7 +72,7 @@
    ct, sa, cse on a busbar                                                         error bus-tie
    an incomer whose transformer's side has open bushings                           warn end-mismatch
 
-   Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text }.                  */
+   Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text, m? }.                */
 
 import { cableRoutes, REACH, FULL } from './cables.js';
 import { linkRules, busesOf, wiresOf } from './conductors.js';
@@ -212,7 +212,7 @@ export const stoodOn = b => b.placed.map(R => { const h = R.len / 2, w = b.c.p +
 // S is the layout of d (layout.js). Gives the findings, block first.
 export function ruleIssues(d, S) {
   const out = [];
-  const add = (level, rule, ids, title, text) => out.push({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text });
+  const add = (level, rule, ids, title, text, m) => out.push(Object.assign({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text }, m && { m }));
   for (const y of d.yards) {
     for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, diamBay(y, bay) ? breakersOf(y) : 0, add, S);
     for (const bay of y.free || []) for (const e of bay.eq) interlock(bay, e, S, add);
@@ -396,7 +396,7 @@ function bayRules(d, y, bay, bh, add, S) {
     if (bay.kind === 'tx' && R && it && it.term[bay.feeds.w]) {
       const t = R.term[0] && (R.term[0].t || R.term[0].a || R.term[0].b), p = t && R.toWorld(t), lim = protectiveDistance(y.Um || y.kv);
       const dist = p ? Math.min(...it.term[bay.feeds.w].map(q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))) : 0;
-      if (dist > lim) add('warn', 'arrester-far', [sa.id, it.item.id], nm(sa) + ' is ' + Math.round(dist) + ' m from ' + (it.item.desig || 'the transformer'), 'Past about ' + lim + ' m the surge reflected at the transformer can exceed its impulse level before the arrester limits it (IEC 60099-5 separation distance). Move the arrester next to the bushings.');
+      if (dist > lim) add('warn', 'arrester-far', [sa.id, it.item.id], nm(sa) + ' is ' + Math.round(dist) + ' m from ' + (it.item.desig || 'the transformer'), 'Past about ' + lim + ' m the surge reflected at the transformer can exceed its impulse level before the arrester limits it (IEC 60099-5 separation distance). Move the arrester next to the bushings.', [dist, lim, 'm', '', 'max']);
     }
   }
   if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv' && y.kv >= 33 && !eq.some(e => e.type === 'sa')) add('warn', 'tx-no-arrester', [bay.id], bay.name + ' has no surge arrester', 'Put an arrester close to the transformer terminals (IEC 60071-2 insulation co-ordination).');
@@ -550,7 +550,7 @@ function roadRules(S, items, foot, nm, add) {
   for (const A of areas) {
     if (A.hit) add('error', 'road-over', [A.R.item.id, A.hit], nm(A.R) + ' runs over the foundation of ' + what(A.hit), 'Keep the paving clear of foundations and supports: move the road, or narrow it.');
     if (A.live) add('error', 'road-live', [A.R.item.id, A.live.o], nm(A.R) + ' passes too close to live parts of ' + what(A.live.o),
-      'A vehicle ' + A.veh + ' m high on it comes within ' + m(A.live.gap) + ' of a conductor ' + m(A.live.z) + ' up; the transport clearance is ' + m(A.live.T) + ' (N + 100 mm). Move or narrow the road, raise the conductor, or lower the tallest vehicle in its properties if only smaller ones use it.');
+      'A vehicle ' + A.veh + ' m high on it comes within ' + m(A.live.gap) + ' of a conductor ' + m(A.live.z) + ' up; the transport clearance is ' + m(A.live.T) + ' (N + 100 mm). Move or narrow the road, raise the conductor, or lower the tallest vehicle in its properties if only smaller ones use it.', [A.live.gap, A.live.T, 'm']);
   }
 }
 
@@ -614,7 +614,7 @@ function overheadRules(S, items, foot, nm, add) {
         if (z < need - 0.005 && inPoly(p, poly) && (!worst || z - need < worst.gap)) worst = { gap: z - need, z, need, why: s.why };
       }
     }
-    if (worst) add('warn', 'under-wire', [R.item.id], nm(R) + ' stands under ' + worst.why + ' with too little clearance', 'The conductor is ' + (Math.round(worst.z * 100) / 100) + ' m up over it and ' + (Math.round(worst.need * 100) / 100) + ' m is needed (' + (ty === 'bld' ? 'its roof plus H, people work there' : 'its top plus N') + '). Move it clear of the conductors or raise them.');
+    if (worst) add('warn', 'under-wire', [R.item.id], nm(R) + ' stands under ' + worst.why + ' with too little clearance', 'The conductor is ' + (Math.round(worst.z * 100) / 100) + ' m up over it and ' + (Math.round(worst.need * 100) / 100) + ' m is needed (' + (ty === 'bld' ? 'its roof plus H, people work there' : 'its top plus N') + '). Move it clear of the conductors or raise them.', [worst.z, worst.need, 'm']);
     else {
       // Beside live parts: N for plant, E for a building people occupy. A part that gives its
       // plan half-width by height (prof: [z, half] steps, a lightning mast's steel narrowing up
@@ -629,7 +629,7 @@ function overheadRules(S, items, foot, nm, add) {
         const dxy = inPoly(l.p, pg) ? 0 : Math.min(...pg.map((q, i) => ptSeg(l.p, q, pg[(i + 1) % pg.length]))), dz = Math.max(0, l.p[2] - top), dd = Math.hypot(dxy, dz), c = ty === 'bld' ? l.E : l.N;
         if (dd < c - 0.005 && (!bad || dd - c < bad.gap)) bad = { gap: dd - c, dd, c };
       }
-      if (bad) add('warn', 'live-near', [R.item.id], nm(R) + ' is ' + (Math.round(bad.dd * 100) / 100) + ' m from live parts', 'Keep at least ' + (Math.round(bad.c * 100) / 100) + ' m (' + (ty === 'bld' ? 'the boundary clearance E' : 'the clearance N') + ') between ' + ITEM_RULES[ty].why + ' and anything live.');
+      if (bad) add('warn', 'live-near', [R.item.id], nm(R) + ' is ' + (Math.round(bad.dd * 100) / 100) + ' m from live parts', 'Keep at least ' + (Math.round(bad.c * 100) / 100) + ' m (' + (ty === 'bld' ? 'the boundary clearance E' : 'the clearance N') + ') between ' + ITEM_RULES[ty].why + ' and anything live.', [bad.dd, bad.c, 'm', ty === 'bld' ? 'E' : 'N']);
     }
   }
 }
@@ -664,7 +664,7 @@ function secondaryRules(S, items, foot, nm, add) {
     const mine = kiosks.filter(K => (K.item.bays || []).includes(b.id));
     if (!mine.length) { add('warn', 'no-kiosk', [b.id], b.bay.name + ' has no marshalling kiosk', 'Add a kiosk and list this bay in its properties, so the CT, VT and breaker wiring has somewhere to go.'); continue; }
     const g = Math.min(...mine.map(K => gapBetween(foot(K), b.strip)));
-    if (g > KIOSK_REACH) add('warn', 'no-kiosk', [b.id, mine[0].item.id], b.bay.name + ' is ' + Math.round(g) + ' m from its kiosk', 'Keep the kiosk within ' + KIOSK_REACH + ' m of the bay: CT and VT cables that long overload the CT burden and pick up noise.');
+    if (g > KIOSK_REACH) add('warn', 'no-kiosk', [b.id, mine[0].item.id], b.bay.name + ' is ' + Math.round(g) + ' m from its kiosk', 'Keep the kiosk within ' + KIOSK_REACH + ' m of the bay: CT and VT cables that long overload the CT burden and pick up noise.', [g, KIOSK_REACH, 'm', '', 'max']);
   }
   // Cable routes: from a control building along trenches and ducts
   const { cut, polys: reached, none } = trenchNet(S);
@@ -716,7 +716,7 @@ function cableRules(S, add) {
   for (const c of C.list) if (!c.ok && !c.drawn && c.kind !== 'ctrl')
     add('warn', 'cable-route', [c.from.id, c.to.id], 'The ' + c.why.toLowerCase() + ' from ' + c.from.name + ' to ' + c.to.name + ' have no trench to run in', 'Draw a trench or duct from ' + (c.miss ? c.miss.name : c.from.name) + ' to the network (within ' + REACH + ' m of it), or the cables cannot be pulled in.');
   for (const [id, B] of Object.entries(C.byPiece)) if (B.fill > 1 && !B.joint)
-    add('warn', 'trench-full', [id], 'The trench holds more cables than it has room for', 'Its ' + B.n + ' cables take ' + Math.round(B.fill * 100) + '% of its clear section. Widen or deepen it, or run a second trench (concept practice keeps a trench under ' + Math.round(FULL * 100) + '% full).');
+    add('warn', 'trench-full', [id], 'The trench holds more cables than it has room for', 'Its ' + B.n + ' cables take ' + Math.round(B.fill * 100) + '% of its clear section. Widen or deepen it, or run a second trench (concept practice keeps a trench under ' + Math.round(FULL * 100) + '% full).', [B.fill * 100, FULL * 100, '%', '', 'max']);
 }
 
 /* ---- What a change newly breaks --------------------------------------------------------------- */
