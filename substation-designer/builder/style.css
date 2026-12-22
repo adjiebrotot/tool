@@ -354,6 +354,7 @@ h1.sdb-title span { text-wrap: balance; }
 /* (the camera's buttons stay on one line however full the bar) */
 .sdb-viewbar .seg-group { flex-wrap: nowrap; flex-shrink: 0; }
 .sdb-planbar { padding-left: 6px; }
+.sdb-planbar > .sdb-snap:first-child { border-left: 0; }
 .sdb-planbar .sdb-rs { border-left: 0; margin-left: 0; }
 .sdb-rs-note { padding-right: 8px; font-size: .78rem; font-weight: 700; white-space: nowrap; color: var(--accent2); }
 .sdb-rs-note.is-bad { color: var(--negative-em); }
@@ -1151,6 +1152,16 @@ body.sdb-modal-open { overflow: hidden; }
 /* Snap and Ortho on the plan's bar */
 .sdb-snap { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; border-left: 1px solid var(--border); font-size: .82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .sdb-snap select { width: auto; min-width: 5.2rem; }
+/* (where the room is narrow the plan's bar closes up before it takes two rows) */
+.sdb-planbar.is-tight { gap: 2px; padding-left: 0; }
+.sdb-planbar.is-tight .sdb-snap, .sdb-planbar.is-tight .sdb-roofs { gap: 5px; padding: 0 5px 0 8px; font-size: .78rem; }
+.sdb-planbar.is-tight .sdb-snap select { min-width: 0; padding-left: 8px; }
+.sdb-planbar.is-tight .sdb-roofs .toggle-switch { transform: scale(.88); }
+.sdb-planbar.is-tight .sdb-arrange { padding: 4px 9px; }
+.sdb-planbar.is-tighter { gap: 0; }
+.sdb-planbar.is-tighter .sdb-snap, .sdb-planbar.is-tighter .sdb-roofs { gap: 4px; padding: 0 3px 0 6px; margin-left: 0; }
+.sdb-planbar.is-tighter .sdb-snap select { padding: 5px 20px 5px 6px; background-position: right 6px center; font-size: .78rem; }
+.sdb-viewbar.is-rows .sdb-snap { border-left: 0; }
 .sdb-planbar .sdb-ortho { margin-left: 0; padding-left: 10px; }
 
 /* A cable with no trench to run in, in the cable schedule */

@@ -39,7 +39,16 @@ drawing style (`builder/js/drawstyle.js`, `drawwords.js`, or the words a sheet p
 style keys still draws as before and bad keys are dropped, lengths, levels, scales and dates come out as
 each standard and language writes them, every template draws in every look with nothing undefined, and
 every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text left in English is listed.
-`WORDS=1` runs the last part alone, in seconds.
+`WORDS=1` runs the last part alone, in seconds. That part also draws the brownfield design and every
+busbar arrangement of `brownfield.mjs`, and checks that every rule has its title for the deviation
+register (`builder/js/findwords.js`).
+
+Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
+what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
+standards, a bay's own width and phase spacing, conductors and their routes, joins and the busbar
+arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
+sheets, a survey under the plan, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
+`conductors`, `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
 diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator
