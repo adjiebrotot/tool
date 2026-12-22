@@ -37,7 +37,7 @@ export function createWiring(app, st) {
   function start(kind = 'cond', from = null) {
     st.stopTools();
     tool = { kind, a: null, pts: [], hv: null, view: app.view };
-    host.classList.add('is-route');
+    host.classList.add('is-route'); host.parentNode.classList.add('has-route');
     if (app.sel) app.select(null);
     // (from: a place on the plan, or a connection point by its name)
     const p0 = from && from.o ? onSld(pointOf(app.S, from)) : null, s0 = p0 ? { pt: p0, p: p0.p } : from && !from.o ? spot(from, false) : null;
@@ -51,7 +51,7 @@ export function createWiring(app, st) {
     if (!tool) return;
     tool = null;
     st.sldPreview(null);
-    host.classList.remove('is-route');
+    host.classList.remove('is-route'); host.parentNode.classList.remove('has-route');
     if (bar) bar.hidden = true;
     st.ghost(''); st.handles();
     if (app.palette) app.palette.sync();

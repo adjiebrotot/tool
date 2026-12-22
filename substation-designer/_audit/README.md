@@ -144,7 +144,10 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
 - `live.mjs` — the page through edits, undo and every sheet, in a browser: the drawing put right
   piece by piece (`builder/js/ui/patch.js`) is the one the design draws, the worker's findings
   (`asideworker.js`) are the ones the checks find on the page, and a part held over the plan is
-  allowed or refused as its drop is. Requires Playwright and the static server.
+  allowed or refused as its drop is. A part dropped or a piece let go is on the drawing in the next
+  frame and made behind it in steps (`app.soon` in `builder/js/app.js`): the design and the drawing
+  must be those of the same change made at one go, also where a key, an undo or another view cuts in.
+  Requires Playwright and the static server; about 40 seconds a design, so name one to split it.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
   one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
   on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium. Pass `--3d` to also exercise

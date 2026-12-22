@@ -732,8 +732,9 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
 
 /* The shapes a drop would add, for the preview while a part is dragged over the drawing: the
    owners in ids, from the scene S of the design as it would be, drawn over the sheet that map
-   came from. Those in soft are drawn fainter (equipment the drop pushes along its bay). */
-export function ghostSvg(S, map, ids, soft = [], d = null) {
+   came from. Those in soft are drawn fainter (equipment the drop pushes along its bay). main: the
+   one that is selected once it is dropped (a bay, whose equipment then keeps its own colours). */
+export function ghostSvg(S, map, ids, soft = [], d = null, main = null) {
   const on = new Set(ids), light = new Set(soft), keep = q => on.has(q.o) || light.has(q.o);
   let shapes;
   // The single line diagram: the diagram as the drop would leave it (sldGhost)
@@ -746,7 +747,7 @@ export function ghostSvg(S, map, ids, soft = [], d = null) {
   else return '';
   const C = p => map.toPaper(p[0], p[1]), P = p => { const q = C(p); return f2(q[0]) + ',' + f2(q[1]); };
   return shapes.sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0))
-    .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + ' '))
+    .map(q => shapeSvg(Object.assign({}, q, { o: null }), P, C, map.k, () => '', false).replace('class="', 'class="sd-gh' + (light.has(q.o) ? ' sd-gh-soft' : '') + (main && q.o !== main ? ' sd-gh-in' : '') + ' '))
     .join('');
 }
 
@@ -2521,6 +2522,12 @@ function keyShapes(S, shapes) {
   let sh = KEY_SHAPES.get(S);
   if (!sh) { sh = inOrder(shapes || project(S.prims, { mode: 'plan' })); KEY_SHAPES.set(S, sh); }
   return sh;
+}
+// The part of a sheet's drawing that is kept with the scene, made ahead of the rest (ui/stage.js prepare)
+export function warmView(S, view, d) {
+  if (view === 'sld' || view === 'dev') return;
+  use(d);
+  keyShapes(S);
 }
 function keyBounds(S, d) {
   let x0 = 0, y0 = 0, x1 = d.site.W, y1 = d.site.D;

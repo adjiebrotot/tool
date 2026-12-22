@@ -28,7 +28,7 @@
    on top for its height. A drag previews the item as it would be and commits on release. The gate
    drags along the fence, round a corner onto the next side. */
 
-import { draw, ghostSvg, sldGhost, effSheet, elevOrigin } from '../sheet.js';
+import { draw, viewsOf, warmView, ghostSvg, sldGhost, effSheet, elevOrigin } from '../sheet.js';
 import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
@@ -45,7 +45,7 @@ import { memberOf } from '../group.js';
 import { wallAt } from '../cableway.js';
 import { createDraft } from './draft.js';
 import { createWiring } from './wiring.js';
-import { treeOf, joinTree, patchTree } from './patch.js';
+import { treeOf, joinTree, readyPatch, settle } from './patch.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -137,7 +137,8 @@ export function createStage(app, host) {
       return;
     }
     // (the rolling sphere over the sheet while its switch is on, never on the single line diagram)
-    const out = draw(app.S, app.d, v, { secBay: app.sec, rs: !!app.rs && v !== 'sld' });
+    const P = prep && prep.S === app.S && prep.v === v && prep.sec === app.sec && prep.rs === !!app.rs && prep.found === app.found() ? prep : null;
+    const out = P ? P.out : draw(app.S, app.d, v, { secBay: app.sec, rs: !!app.rs && v !== 'sld' });
     drawnView = v;
     drawnRs = !!app.rs;
     drawnRev = app.rev;
@@ -146,23 +147,18 @@ export function createStage(app, host) {
     // An edit that leaves this sheet as it was (a figure on another sheet, a name not drawn here)
     // keeps the sheet on screen, and any other changes only what it altered on it (patch.js):
     // parsing and laying out a big drawing again is most of an edit's time
-    const soiled = svg && svg.isConnected ? new Set(svg.querySelectorAll('.is-drag,.is-ghosted')) : new Set();
+    const soiled = dirt();
     if (out.svg !== lastSvg || !svg || !svg.isConnected || soiled.size) {
-      const now = treeOf(out.svg);
-      if (!(svg && svg.isConnected && patchTree(tree, now, soiled))) {
+      const made = P && P.was === tree && P.fits && [...soiled].every(n => P.soiled.has(n)), now = made ? P.now : treeOf(out.svg);
+      if (svg && svg.isConnected && (made || readyPatch(tree, now, soiled))) { settle(now); tree = now; }
+      else {
         host.innerHTML = out.svg;
         svg = host.firstElementChild;
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
         tree = now && joinTree(now, svg) ? now : null;
-      } else tree = now;
-      lastSvg = out.svg;
-      idx = new Map();
-      for (const n of svg.querySelectorAll('[data-o]')) {
-        for (const o of [n.getAttribute('data-o'), n.getAttribute('data-ru')]) if (o) {
-          if (!idx.has(o)) idx.set(o, []);
-          idx.get(o).push(n);
-        }
       }
+      lastSvg = out.svg;
+      idx = ownersIn(svg);
     }
     const key = keyOf(v);
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(true); }
@@ -173,6 +169,59 @@ export function createStage(app, host) {
     if (route) drawRoute();
     if (draft.on) draft.redraw();
     if (wiring.on) wiring.draw();
+  }
+  // The shapes of a drawing by what owns them
+  function ownersIn(svg) {
+    const m = new Map();
+    for (const n of svg.querySelectorAll('[data-o]')) for (const o of [n.getAttribute('data-o'), n.getAttribute('data-ru')]) if (o) { const l = m.get(o); if (l) l.push(n); else m.set(o, [n]); }
+    return m;
+  }
+  /* A sheet put by, or the one under the 3D view, brought up to the design as it stands, a step at
+     a time (app.js catchUp). Null where none is behind. */
+  function freshen() {
+    const three = app.view === '3d', ids = new Set(['sld', ...viewsOf(app.S, app.d).map(v => v.id)]);
+    for (const v of [...left.keys()]) if (!ids.has(v)) left.delete(v);
+    const v = [...left.keys(), ...(three && svg && ids.has(drawnView) ? [drawnView] : [])].find(v => !current(v));
+    return v ? freshening(v, v === drawnView) : null;
+  }
+  function* freshening(v, here) {
+    const K = here ? { svg, tree } : left.get(v), rs = !!app.rs, sec = app.sec, S = app.S, still = () => app.S === S && !!app.rs === rs && app.sec === sec && (here ? app.view === '3d' && svg === K.svg && tree === K.tree : left.get(v) === K);
+    warmView(S, v, app.d);
+    yield;
+    if (!still()) return;
+    const out = draw(S, app.d, v, { secBay: sec, rs: rs && v !== 'sld' });
+    yield;
+    if (!still()) return;
+    const now = treeOf(out.svg), fits = readyPatch(K.tree, now, new Set(K.svg.querySelectorAll('.is-drag,.is-ghosted')));
+    yield;
+    if (!still()) return;
+    // (one that has to be read in whole is drawn when it is asked for)
+    if (!fits) { if (here) { drawnView = ''; svg.remove(); svg = null; tree = null; lastSvg = ''; } else left.delete(v); return; }
+    settle(now);
+    const N = { svg: K.svg, tree: now, map: out.map, idx: ownersIn(K.svg), text: out.svg, rev: app.rev, rs, sec };
+    if (!here) { left.set(v, N); return; }
+    ({ tree, map, idx } = N);
+    lastSvg = N.text; drawnRev = N.rev; drawnRs = rs; drawnSec = sec; hov = null;
+  }
+  // The shapes a drag has moved or faded
+  const dirt = () => svg && svg.isConnected ? new Set(svg.querySelectorAll('.is-drag,.is-ghosted')) : new Set();
+  /* The drawing of a change still being worked out (app.js app.soon), made ready a step at a time:
+     S, d the scene and the design as they will be. render() takes it when they are the ones shown. */
+  let prep = null;
+  function prepare(S, d) {
+    prep = null;
+    return S ? preparing(S, d) : null;
+  }
+  function* preparing(S, d) {
+    const v = viewId(), P = { S, v, sec: app.sec, rs: !!app.rs, found: app.found(), was: tree, soiled: dirt() };
+    if (v !== drawnView || !svg || !svg.isConnected) return;
+    warmView(S, v, d);
+    yield;
+    P.out = draw(S, d, v, { secBay: P.sec, rs: P.rs && v !== 'sld' });
+    prep = P;
+    yield;
+    P.now = treeOf(P.out.svg);
+    P.fits = readyPatch(P.was, P.now, P.soiled);
   }
   // Whether a view is on the page, or put by, as the design stands now
   function current(v) {
@@ -752,16 +801,24 @@ export function createStage(app, host) {
   }
   function spinUp(G) {
     ghost('');
-    for (const id of G.F.ids) for (const n of idx.get(id) || []) { n.removeAttribute('transform'); n.classList.remove('is-drag'); }
-    if (!G.by) { drawHandles(); return; }
-    app.turnBy(G.F.id, G.by);
+    const done = () => { for (const id of G.F.ids) for (const n of idx.get(id) || []) { n.removeAttribute('transform'); n.classList.remove('is-drag'); } };
+    if (!G.by) { done(); drawHandles(); return; }
+    land(() => app.turnBy(G.F.id, G.by), done);
   }
   function bayGhost(D, spot) {
-    const yi = app.S.yards.find(v => v.id === D.f.yard.id);
     const bi = app.S.bays.find(b => b.id === D.f.bay.id);
-    if (!yi || !bi) return '';
-    const c = yi.c, y = D.f.yard;
-    // The strip the bay would take: its own strip, moved to the new column and side
+    return bi ? bayStrip(D.f.yard, bi, spot, D.f.bay) : '';
+  }
+  // A new bay before it is laid out: the strip it would take, as deep as one of its yard's
+  function stripGhost(r) {
+    const y = map.kind === 'plan' && app.d.yards.find(v => v.id === r.yard), bi = y && app.S.bays.find(b => b.yardId === y.id && !b.bay.inline);
+    return bi && r.spot.col != null ? bayStrip(y, bi, Object.assign({ side: 1 }, r.spot), null) : '';
+  }
+  // The strip of bay bi of yard y, moved to a column and side (own: the bay itself, where it is one that moves)
+  function bayStrip(y, bi, spot, own) {
+    const yi = app.S.yards.find(v => v.id === y.id);
+    if (!yi || !yi.G || !yi.gr) return '';
+    const c = yi.c;
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
     let u0 = yi.gr.edge(spot.col), u1 = yi.gr.edge(spot.col + 1), s0 = 0, s1 = spot.side * Math.min(L, 120);
     // (in line past an end of the busbar: on from that end, as wide as a bay)
@@ -770,7 +827,7 @@ export function createStage(app, host) {
     const k = B ? yi.G.legAt((B.u0 + B.u1) / 2) : yi.G.legOf(spot.col), W = (u, s) => yi.G.at(u, s, k);
     const P = p => { const q = map.toPaper(p[0], p[1]); return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
     const poly = [W(u0, s0), W(u1, s0), W(u1, s1), W(u0, s1)].map(P).join(' ');
-    const bad = B ? y.bays.some(b => b !== D.f.bay && b.end === spot.end && !b.inline) : y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
+    const bad = B ? y.bays.some(b => b !== own && b.end === spot.end && !b.inline) : y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
     return '<polygon class="sd-ghost' + (bad ? ' sd-ghost-bad' : '') + '" points="' + poly + '"/>';
   }
   // The gate where a drag would put it: the opening and its two leaves swinging in
@@ -791,7 +848,9 @@ export function createStage(app, host) {
     if (!gest) return;
     if (gest.kind === 'pinch') { if (pts.size === 0) gest = null; return; }
     const G = gest; gest = null;
-    clearNetPreview();
+    // (a road or trench let go: the network as it will join up stays drawn until it does)
+    const net = e.type !== 'pointercancel' && G.moved && (G.kind === 'handle' ? !!G.to : !!(G.D && G.r && G.D.kind === 'item' && DEFS[G.D.f.item.type].route));
+    if (!net) clearNetPreview();
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
     if (G.kind === 'draft') { if (e.type !== 'pointercancel') draft.up(G, e); return; }
@@ -819,7 +878,7 @@ export function createStage(app, host) {
     }
     if (G.kind === 'outline') {
       ghost('');
-      if (e.type !== 'pointercancel' && G.moved && G.res && !G.res.bad) app.setOutline(G.which, G.res.pg);
+      if (e.type !== 'pointercancel' && G.moved && G.res && !G.res.bad) { ghost(outlineGhost(G.res)); land(() => app.setOutline(G.which, G.res.pg), () => ghost('')); }
       else { if (G.res && G.res.bad) app.toast(G.res.bad + ': the outline is as it was.'); drawHandles(); }
       return;
     }
@@ -830,16 +889,16 @@ export function createStage(app, host) {
       return;
     }
     if (G.kind === 'grip') {
-      ghost('');
-      for (const n of idx.get(G.F.id) || []) n.classList.remove('is-ghosted');
-      if (e.type !== 'pointercancel' && G.moved && GR.gripChanged(G.F, G.res)) app.grip(G.F.id, G.res);
-      else drawHandles();
+      const done = () => { ghost(''); for (const n of idx.get(G.F.id) || []) n.classList.remove('is-ghosted'); };
+      if (e.type !== 'pointercancel' && G.moved && GR.gripChanged(G.F, G.res)) land(() => app.grip(G.F.id, G.res), done);
+      else { done(); drawHandles(); }
       return;
     }
     if (G.kind === 'handle') {
-      clearNetPreview(); ghost('');
-      if (e.type === 'pointercancel' || !G.moved || !G.to) { drawHandles(); return; }
-      if (G.k === 'm') app.bendRoute(handles.id, G.from, G.to); else app.moveNode(handles.type, G.from, G.to);
+      if (!net) { ghost(''); drawHandles(); return; }
+      const H = handles;
+      ghost(netPv.g);
+      land(() => { if (G.k === 'm') app.bendRoute(H.id, G.from, G.to); else app.moveNode(H.type, G.from, G.to); }, () => { clearNetPreview(); ghost(''); });
       return;
     }
     if (e.type === 'pointercancel') { if (G.D) { sldPreview(null); ghost(''); render(); } if (G.win) ghost(''); return; }
@@ -851,10 +910,10 @@ export function createStage(app, host) {
       return;
     }
     if (G.D && G.r) {
-      ghost(''); sldPreview(null);
-      const rev = app.rev;
-      commitDrag(G.D, G.r);
-      if (app.rev === rev) render();   // no commit to clear the drag preview
+      const sld = G.D.kind === 'sldbay' || G.D.kind === 'sldel', rev = app.rev;
+      if (!sld) ghost(net ? netPv.g : '');
+      land(() => commitDrag(G.D, G.r), () => { if (net) clearNetPreview(); ghost(''); sldPreview(null); });
+      if (!app.busy() && app.rev === rev) render();   // no commit to clear the drag preview
     }
   }
   host.addEventListener('pointerup', endPointer);
@@ -1012,7 +1071,7 @@ export function createStage(app, host) {
   function startRoute(type, at) {
     draft.stop(); wiring.stop();
     route = { type, a: null, W: null, hover: null };
-    host.classList.add('is-route');
+    host.classList.add('is-route'); host.parentNode.classList.add('has-route');
     if (app.sel) app.select(null);
     if (at) { const s = snapAt(at, null, false); route.a = s.p; route.W = s.P ? s.P.W : null; route.hover = s; }
     drawHandles();
@@ -1031,7 +1090,7 @@ export function createStage(app, host) {
     bar.hidden = false;
   }
   let bar = null;
-  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); if (bar) bar.hidden = true; clearNetPreview(); ghost(''); drawHandles(); }
+  function stopRoute() { if (!route) return; route = null; host.classList.remove('is-route'); host.parentNode.classList.remove('has-route'); if (bar) bar.hidden = true; clearNetPreview(); ghost(''); drawHandles(); }
   function routeEsc() {
     if (!route) return false;
     if (route.a) { route.a = null; clearNetPreview(); drawRoute(); } else stopRoute();
@@ -1344,15 +1403,32 @@ export function createStage(app, host) {
   function dropGhost(r) {
     const k = drawnDrop.get(r);
     if (k && k.map === map) return k.svg;
-    const g = ghostSvg(r.S, map, r.ids, r.moved, r.d);
+    const g = ghostSvg(r.S, map, r.ids, r.moved, r.d, r.id);
     drawnDrop.set(r, { map, svg: g });
     return g;
+  }
+  // The drawing of an answer: its own, or until its verdict is in, what can be said of it already
+  function shownDrop(r) {
+    const L = r.wait && r.last && r.last.warn == null ? r.last : null;
+    if (map.kind === 'sld') return sldPreview(r);
+    if (r.S) return dropGhost(r);
+    if (!L || !L.S) return r.spot ? stripGhost(r) : '';
+    // What it was a moment ago, brought under the pointer
+    const a = L.at && r.at && map.kind === 'plan' ? map.toPaper(L.at[0], L.at[1]) : null, b = a && map.toPaper(r.at[0], r.at[1]);
+    return a ? '<g transform="translate(' + (b[0] - a[0]).toFixed(3) + ' ' + (b[1] - a[1]).toFixed(3) + ')">' + dropGhost(L) + '</g>' : dropGhost(L);
   }
   // A verdict is in (app.js lookFor): what waited for it is looked at again, where the pointer is
   function lookAgain() {
     if (dropEv) { dropKey = ''; if (!dropRaf) dropRaf = requestAnimationFrame(showDrop); }
     else if (gest && gest.moved && lastMove) onMove(lastMove);
     else if (wiring.on) wiring.draw();
+  }
+  // A line by the pointer: where the part goes, or why it cannot go there
+  function dropWords(msg, p, x, warn) {
+    if (!msg) return '';
+    // Right of the pointer, or left of it where a panel would cover it
+    const fs = 12 / cam.z, hr = host.getBoundingClientRect(), left = x + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
+    return '<text class="sd-ghost-t' + (warn ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs * 1.4).toFixed(2) + '" y="' + (p[1] - fs * 1.2).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
   }
   function showDrop() {
     dropRaf = 0;
@@ -1362,26 +1438,18 @@ export function createStage(app, host) {
     const key = JSON.stringify([part, at.o, Math.round(at.m[0] / 0.05), Math.round(at.m[1] / 0.05), map.kind]);
     if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
     // (while the verdict here is on its way: the last one on the same place, app.js lookFor)
-    const r = dropRes, L = r.wait && r.last || null, warn = r.warn || (L && L.warn) || '', p = toPaper(e.x, e.y), fs = 12 / cam.z;
+    const r = dropRes, L = r.wait && r.last || null, warn = r.warn || (L && L.warn) || '', p = toPaper(e.x, e.y);
     let g = '';
     if (warn) { light([]); sldPreview(null); }
-    else {
-      light(r.target ? owners(r.target) : []);
-      if (map.kind === 'sld') g += sldPreview(r);
-      else if (r.S) g += dropGhost(r);
-      else if (L && L.S) {
-        // What it was a moment ago, brought under the pointer
-        const a = L.at && r.at && map.kind === 'plan' ? map.toPaper(L.at[0], L.at[1]) : null, b = a && map.toPaper(r.at[0], r.at[1]);
-        g += a ? '<g transform="translate(' + (b[0] - a[0]).toFixed(3) + ' ' + (b[1] - a[1]).toFixed(3) + ')">' + dropGhost(L) + '</g>' : dropGhost(L);
-      }
-    }
-    const msg = warn || r.text;
-    if (msg) {
-      // Right of the pointer, or left of it where a panel would cover it
-      const hr = host.getBoundingClientRect(), left = e.x + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
-      g += '<text class="sd-ghost-t' + (warn ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs * 1.4).toFixed(2) + '" y="' + (p[1] - fs * 1.2).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
-    }
-    ghost(g);
+    else { light(r.target ? owners(r.target) : []); g += shownDrop(r); }
+    ghost(g + dropWords(warn || r.text, p, e.x, !!warn));
+  }
+  /* Let go: what the drag showed stays where it is, drawn as it will be, while the change is made
+     behind it (app.js app.soon). act() makes it; tidy() takes away what the drag left, just before
+     the new drawing comes in its place. */
+  function land(act, tidy) {
+    host.classList.add('is-landing');
+    app.soon(act, () => { host.classList.remove('is-landing'); if (tidy) tidy(); });
   }
   function endDrop() {
     if (dropRaf) cancelAnimationFrame(dropRaf);
@@ -1406,7 +1474,11 @@ export function createStage(app, host) {
     try { part = JSON.parse(e.dataTransfer.getData(DT)); } catch (_) { return; }
     if (!part) return;
     e.preventDefault();
-    app.dropPart(part, dropSpot(e.clientX, e.clientY));
+    const at = dropSpot(e.clientX, e.clientY), v = app.previewDrop(part, at);
+    if (v.warn) { app.dropPart(part, at); return; }
+    // (let go before anything could be drawn of it: the words say where it is going)
+    ghost(shownDrop(v) || dropWords(v.text, toPaper(e.clientX, e.clientY), e.clientX, false));
+    land(() => app.dropPart(part, at), () => { sldPreview(null); ghost(''); });
   });
 
   /* ---- Drawing on the sheets ---- */
@@ -1416,7 +1488,7 @@ export function createStage(app, host) {
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, current, lookAgain, fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    render, current, lookAgain, prepare, freshen, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
     // Esc: the box open by the pointer, a point set, then the tool itself
     toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,

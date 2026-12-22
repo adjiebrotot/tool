@@ -932,12 +932,9 @@ export function createView3d(app, host, msg) {
     }
     return l;
   }
-  // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
-  function meshOf(part, items) {
-    const key = part.split('#')[0], m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
-    const sig = items.map(geomsOf), old = mCache.get(part);
-    if (old && old.sig.length === sig.length && sig.every((l, i) => old.sig[i] === l)) return old;
-    if (old) { old.mesh.geometry.dispose(); mCache.delete(part); }
+  const sameSig = (a, b) => a.length === b.length && b.every((l, i) => a[i] === l);
+  // The pieces of a mesh in one, with how many triangles are whose
+  function merged(m, items, sig) {
     const geoms = [], cum = [];
     let triangles = 0;
     for (let i = 0; i < items.length; i++) {
@@ -947,7 +944,39 @@ export function createView3d(app, host, msg) {
       }
       if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
     }
-    const g = mergeKept(geoms, isPic(m) || MAT[m.split('~')[0]]?.t);
+    return { sig, g: mergeKept(geoms, isPic(m) || MAT[m.split('~')[0]]?.t), cum };
+  }
+  /* What the model will need for the scene S, made a step at a time before it is asked for (app.js
+     app.soon and catchUp): the pieces' geometry, and the meshes they alter. rebuild() finds it. */
+  const ahead = new Map();
+  function prepare(S) {
+    for (const w of ahead.values()) if (w.g) w.g.dispose();
+    ahead.clear();
+    return S && renderer && !warming ? preparing(S) : null;
+  }
+  function* preparing(S) {
+    const byMat = {};
+    let at = performance.now();
+    const late = () => performance.now() - at > 25;
+    for (const q of S.prims) if (!q.planOnly && !q.only2d && !q.pic && q.leaf == null && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) {
+      geomsOf(q);
+      (byMat[keyOf(q)] ||= []).push(q);
+      if (late()) { yield; at = performance.now(); }
+    }
+    for (const [part, items] of partsOf(byMat)) {
+      const key = part.split('#')[0], sig = items.map(geomsOf), old = mCache.get(part);
+      if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, items, sig));
+      if (late()) { yield; at = performance.now(); }
+    }
+  }
+  // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
+  function meshOf(part, items) {
+    const key = part.split('#')[0], m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
+    const sig = items.map(geomsOf), old = mCache.get(part);
+    if (old && sameSig(old.sig, sig)) return old;
+    if (old) { old.mesh.geometry.dispose(); mCache.delete(part); }
+    const w = ahead.get(part), { g, cum } = w && sameSig(w.sig, sig) ? w : merged(m, items, sig);
+    ahead.delete(part);
     if (!g) return null;
     const mesh = new T.Mesh(g, mat(m));
     mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
@@ -1739,11 +1768,13 @@ export function createView3d(app, host, msg) {
   }
   // A verdict is in (app.js lookFor): looked at again where the pointer is
   function lookAgain() { if (dropEv) { dropKey = ''; if (!dropRaf) dropRaf = requestAnimationFrame(showDrop); } }
+  let dropAt = null;   // where the pointer was last looked at, and what is there
   function showDrop() {
     dropRaf = 0;
     const PD = app.partDrag, e = dropEv, part = PD && PD.dragging.part;
     if (!e || !part || !renderer) return;
     const at = dropSpot(e.x, e.y);
+    dropAt = { x: e.x, y: e.y, at };
     const key = JSON.stringify([part, at.o, Math.round(at.m[0] * 4), Math.round(at.m[1] * 4)]);
     if (key !== dropKey) {
       dropKey = key;
@@ -1784,15 +1815,24 @@ export function createView3d(app, host, msg) {
       if (!dropRaf) dropRaf = requestAnimationFrame(showDrop);
     });
     host.addEventListener('dragleave', e => { if (!e.relatedTarget || !host.contains(e.relatedTarget)) endDrop(); });
-    window.addEventListener('dragend', endDrop);
+    let landing = false;
+    window.addEventListener('dragend', () => { if (!landing) endDrop(); });
     host.addEventListener('drop', e => {
       if (!ours(e)) return;
-      endDrop();
+      const left = dropEv && ghost && !dropWarn;
+      if (!left) endDrop();
       let part;
       try { part = JSON.parse(e.dataTransfer.getData(app.partDrag.mime)); } catch (_) { return; }
-      if (!part) return;
+      if (!part) { endDrop(); return; }
       e.preventDefault();
-      app.dropPart(part, dropSpot(e.clientX, e.clientY));
+      // (what the drag showed stays where it is while the change is made behind it: app.js app.soon)
+      const at = dropAt && dropAt.x === e.clientX && dropAt.y === e.clientY ? dropAt.at : dropSpot(e.clientX, e.clientY);
+      dropAt = null;
+      if (!left) { app.dropPart(part, at); return; }
+      if (dropRaf) { cancelAnimationFrame(dropRaf); showDrop(); }
+      dropEv = null; landing = true;
+      if (dropTip) dropTip.hidden = true;
+      app.soon(() => app.dropPart(part, at), () => { landing = false; endDrop(); });
     });
   }
 
@@ -2077,13 +2117,11 @@ export function createView3d(app, host, msg) {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
       controls.enabled = true;
       if (gTip) gTip.hidden = true;
-      clearGhost3();
-      if (ev.type === 'pointerup' && G.res) {
-        if (F.gate) app.moveGate(G.res);
-        else if (F.site) { if (!G.res.bad) app.setOutline(G.res.which, G.res.pg); else app.toast(G.res.bad + ': the outline is as it was.'); }
-        else if (GR.gripChanged(F, G.res)) app.grip(F.id, G.res);
-      }
-      grips3d();
+      const done = () => { clearGhost3(); grips3d(); };
+      if (ev.type !== 'pointerup' || !G.res) { done(); return; }
+      if (F.site && G.res.bad) { app.toast(G.res.bad + ': the outline is as it was.'); done(); return; }
+      if (!F.gate && !F.site && !GR.gripChanged(F, G.res)) { done(); return; }
+      app.soon(() => { if (F.gate) app.moveGate(G.res); else if (F.site) app.setOutline(G.res.which, G.res.pg); else app.grip(F.id, G.res); }, done);
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
@@ -2272,7 +2310,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
+  const api = { show, hide, rebuild, prepare, get stale() { return !!renderer && !warming && built !== app.rev; }, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     // The fans, for the audit: how many there are, whether they are being turned and how far they have gone
     get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },

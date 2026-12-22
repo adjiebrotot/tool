@@ -45,20 +45,20 @@ export function joinTree(tree, node) {
   for (const k of tree.kids) { if (!joinTree(k, n)) return false; n = n.nextSibling; }
   return true;
 }
-/* The page's drawing (was, joined to its nodes) made into now. soiled: nodes a drag has moved or
-   faded, put back from the text. False where it cannot be done, before anything is touched. */
-export function patchTree(was, now, soiled) {
-  if (!was || !now || was.open !== now.open || !was.node.isConnected) return false;
+/* The page's drawing (was, joined to its nodes) made ready to become now, with the page left alone:
+   what is new is read in beside it, and each part of now knows its node; settle(now) then puts it
+   on the page. soiled: nodes a drag has moved or faded, put back from the text. False where it
+   cannot be done, and the drawing is read in whole. */
+export function readyPatch(was, now, soiled) {
+  if (!was || !now || was.open !== now.open) return false;
   const make = [];
   plan(was, now, soiled, make);
-  let nodes = [];
   if (make.length) {
     const box = document.createElement('div');
     box.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg">' + make.map(textOf).join('') + '</svg>';
-    nodes = [...box.firstChild.childNodes];
+    const nodes = [...box.firstChild.childNodes];
     if (nodes.length !== make.length || !make.every((k, i) => joinTree(k, nodes[i]))) return false;
   }
-  settle(now);
   return true;
 }
 const textOf = k => k.kids ? k.open + k.kids.map(textOf).join('') + '</g>' : k.html;
@@ -78,7 +78,7 @@ function plan(was, now, soiled, make) {
   }
 }
 // The page's nodes under a group, as the tree has them: the ones it has no place for go first
-function settle(t) {
+export function settle(t) {
   const at = t.node, keep = new Set();
   for (const k of t.kids) keep.add(k.node);
   for (let n = at.firstChild; n;) { const next = n.nextSibling; if (!keep.has(n)) n.remove(); n = next; }

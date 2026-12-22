@@ -44,7 +44,8 @@ body {
 .sdb-app [hidden], .sdb-toasts [hidden], .sdb-overlay[hidden], .sdb-menu[hidden] { display: none !important; }
 
 /* ---- The page is the app ------------------------------------------------------------------ */
-html:has(> body.sdb-page), body.sdb-page { height: 100%; overflow: hidden; }
+/* (no :has() on what holds the drawing: every shape put in or taken out would have it all styled again) */
+.sdb-html, body.sdb-page { height: 100%; overflow: hidden; }
 body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-app {
   --sdb-dock-top: 72px;
@@ -282,19 +283,22 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-grips .sd-grip:hover { fill: var(--sd-sel); }
 .sd-grips .sd-grip-rot { cursor: var(--sdb-rot-cursor); fill: color-mix(in srgb, var(--sd-sel) 30%, var(--sd-paper)); }
 .sd-grips .sd-grip-box, .sd-grips .sd-grip-stem { fill: none; stroke: var(--sd-sel); }
-.sdb-stage.is-dragging .sd-grips { display: none; }
+.sdb-stage:is(.is-dragging, .is-landing) :is(.sd-grips, .sd-rt-handles) { display: none; }
 .sd-svg .is-ghosted { opacity: .18; }
 .sd-overlay .sd-gate-gh { stroke: var(--sd-sel); stroke-linecap: butt; }
 /* A part dragged in from Components: what it would make, drawn where it would land, and the bay
    or switchyard it would go into */
-.sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
+:where(.sdb-stage:not(.is-landing)) .sd-svg .sd-overlay .sd-gh { stroke: var(--sd-sel); fill: color-mix(in srgb, var(--sd-sel) 16%, var(--sd-paper)); stroke-width: 1.3; opacity: .92; }
 .sd-svg .sd-overlay .sd-gh.sd-l, .sd-svg .sd-overlay .sd-gh.sd-sub { fill: none; }
-.sd-svg .sd-overlay .sd-gh-soft { opacity: .5; stroke-dasharray: 3 2; }
+:where(.sdb-stage:not(.is-landing)) .sd-svg .sd-overlay .sd-gh-soft { opacity: .5; stroke-dasharray: 3 2; }
 .sd-svg .sd-overlay .sd-gh-sld { stroke-width: 1.1; }
 .sd-svg .sd-overlay .sd-gh-sld.sd-dot { fill: var(--sd-sel); }
 .sd-svg .sd-overlay .sd-gh-tx { fill: var(--sd-sel); stroke: none; }
+/* Let go: it is down, and drawn as it will be, selected, while the change is made behind it */
+.is-landing .sd-overlay .sd-gh:not(.sd-gh-soft, .sd-gh-mv, .sd-gh-in) { stroke: var(--sd-sel); stroke-width: 1.8; }
+.is-landing .sd-svg .is-drag { opacity: 1; }
 /* (on the single line diagram: what a change moves or numbers afresh, fainter than what it adds) */
-.sd-svg .sd-overlay .sd-gh-mv { opacity: .5; }
+:where(.sdb-stage:not(.is-landing)) .sd-svg .sd-overlay .sd-gh-mv { opacity: .5; }
 .sd-svg .sd-pick.is-target { fill: color-mix(in srgb, var(--sd-sel) 10%, transparent); stroke: var(--sd-sel); stroke-dasharray: 5 3; }
 .sd-svg .is-target:not(.sd-pick):not(text) { stroke: var(--sd-sel); }
 .sd-svg text.is-target { fill: var(--sd-sel); }
@@ -387,7 +391,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sd-overlay .sd-wire { stroke: var(--sd-sel); stroke-width: 1.6px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; fill: none; }
 .sd-overlay .sd-wire.is-bad { stroke: var(--sdb-err); }
 /* (drawing a road or trench puts its own bar where the Plan's stands) */
-.sdb-canvas:has(> .is-route) ~ #sdbPlanbar, .sdb-canvas:has(> .is-draft) ~ :is(#sdbPlanbar, #sdbViewbar) { display: none; }
+.sdb-canvas.has-route ~ #sdbPlanbar, .sdb-canvas.has-draft ~ :is(#sdbPlanbar, #sdbViewbar) { display: none; }
 
 .sdb-alert.warning { position: absolute; z-index: 40; top: calc(var(--sdb-dock-top) + 48px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); margin: 0; }
 .sdb-alert:empty { display: none; }
