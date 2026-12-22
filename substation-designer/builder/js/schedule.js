@@ -8,6 +8,7 @@ import { ratingTextOf } from './sld.js';
 import { area, perimeter } from './plot.js';
 import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
+import { feedsItem } from './model.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -70,7 +71,7 @@ export function schedule(S, d) {
   const items = new Map();
   for (const R of Object.values(S.items)) {
     const it = R.item, P = R.P;
-    if (['road', 'trench', 'fw'].includes(it.type)) continue;
+    if (['road', 'trench', 'fw', 'barrier'].includes(it.type)) continue;
     let spec = '', desc = '';
     if (it.type === 'tx') {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
@@ -84,15 +85,16 @@ export function schedule(S, d) {
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' ? ', tilt-down, floodlit' : ', floodlit') : '');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
+    else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'reactor', 'capbank', 'ner', 'aux'].includes(it.type);
+    const plate = ['tx', 'reactor', 'capbank', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
     const key = of(it.id) + '|' + it.type + '|' + spec;
     const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
     e.qty++;
-    const fb = S.bays.find(b => b.bay.feeds && b.bay.feeds.item === it.id);
+    const fb = S.bays.find(b => feedsItem(b.bay, it.id));
     e.ds.push(fb ? eqTag(names, fb.bay.id, it.desig || R.defn.desig) : (it.desig || R.defn.desig));
     items.set(key, e);
   }
@@ -120,13 +122,14 @@ export function schedule(S, d) {
   const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
   if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
-  let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0;
+  let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0, barrier = 0;
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
     for (const [a, b] of S.net?.[R.item.id]?.ducts || []) ducts += b - a;
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
+    if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
     if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
@@ -140,6 +143,7 @@ export function schedule(S, d) {
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
+  if (barrier) rows.push({ group: 'Site works', desig: '', item: 'Barrier fences', spec: 'round equipment with low live parts, with gates', unit: 'm', qty: r1(barrier) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; r.status = sm.any ? STATUS[r.st || 'new'].name : ''; delete r.st; }
   return rows;

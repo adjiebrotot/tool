@@ -2,6 +2,7 @@
    foundations and the live leads distinct. An outgoing span can cross the
    boundary, its terminal structure and the in-yard jumper cannot. */
 import { sdist, clipSeg } from './plot.js';
+import { fencedOff } from './fencing.js';
 
 export function corners(p) {
   const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
@@ -136,7 +137,7 @@ function wireChecks(S, bays, yards, names, add) {
     segments.push({ p, a, b, lo, hi, r, sf, yard });
     if (!sf) return;
     reach = Math.max(reach, sf.N/1000, sf.Npp/1000);
-    if (lo[2] < sf.H/1000 - 0.001 && lo[2] < (lows.get(p.o)?.z ?? Infinity))
+    if (lo[2] < sf.H/1000 - 0.001 && lo[2] < (lows.get(p.o)?.z ?? Infinity) && !fencedOff(S, [[a[0], a[1], r], [b[0], b[1], r]], sf.N/1000, sf.Um || 0)?.ok)
       lows.set(p.o, { z: lo[2], sf });
   };
   for (const p of S.prims) {

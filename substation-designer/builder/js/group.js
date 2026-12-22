@@ -9,7 +9,7 @@
    commit, so Undo takes a whole set's move back at once. */
 
 import { DEFS } from './library.js';
-import { findAny } from './model.js';
+import { findAny, feedsItem, besideIds } from './model.js';
 import { isIndoor } from './indoor.js';
 import { endsOf, moveNode, ROUTE_TYPES } from './net.js';
 import { duplicateItem, removeAny } from './edit.js';
@@ -31,7 +31,7 @@ export function memberOf(d, id) {
 // The plant a yard's bays feed, which moves with it (a switchboard's stays where it stands)
 function fedBy(d, y) {
   if (isIndoor(y)) return [];
-  return d.items.filter(it => it.yard === y.id && y.bays.some(b => b.feeds && b.feeds.item === it.id));
+  return d.items.filter(it => it.yard === y.id && y.bays.some(b => feedsItem(b, it.id)));
 }
 
 // Where a member stands: an item's centre, a yard's origin
@@ -52,8 +52,8 @@ function expand(d, ids) {
     if (f.kind === 'yard') { out.add(f.yard.id); for (const it of fedBy(d, f.yard)) out.add(it.id); }
     else if (f.kind === 'item') out.add(f.item.id);
   }
-  // (a transformer's earthing resistor stands beside it and goes where it goes)
-  for (const id of [...out]) { const it = d.items.find(i => i.id === id); if (it && it.ner && d.items.some(i => i.id === it.ner)) out.add(it.ner); }
+  // (a transformer's earthing stands beside it and goes where it goes)
+  for (const id of [...out]) { const it = d.items.find(i => i.id === id); if (it) for (const o of besideIds(d, it)) out.add(o); }
   return [...out];
 }
 
@@ -114,7 +114,7 @@ export function duplicateGroup(d, ids, off = [6, 0]) {
   }
   for (const [id, c] of Object.entries(map)) {
     const it = d.items.find(i => i.id === id), ci = d.items.find(i => i.id === c);
-    if (it.ner && map[it.ner]) ci.ner = map[it.ner];
+    for (const k of ['ner', 'et']) if (it[k] && map[it[k]]) ci[k] = map[it[k]];
   }
   return made;
 }
@@ -131,9 +131,9 @@ export function copyOffsets(d, ids) {
 /* Delete every member; gives how many went. */
 export function removeGroup(d, ids) {
   let n = 0;
-  // (with a transformer goes its earthing resistor)
+  // (with a transformer goes its earthing)
   const all = new Set(ids);
-  for (const id of ids) { const it = d.items.find(i => i.id === id); if (it && it.ner) all.add(it.ner); }
+  for (const id of ids) { const it = d.items.find(i => i.id === id); if (it) for (const o of besideIds(d, it)) all.add(o); }
   for (const id of all) if (removeAny(d, id)) n++;
   return n;
 }

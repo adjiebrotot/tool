@@ -26,6 +26,8 @@ const P = {
   road: '<path d="M3 6h18M3 18h18M3.5 12h3M10 12h4M17.5 12h3"/>',
   capbank: '<path d="M12 2v8M6 10h12M6 14h12M12 14v8"/>',
   ner: '<path d="M12 2v3l3 1.6-6 3 6 3-6 3 3 1.4v2"/><path d="M12 18v1M8 19h8M10 21h4"/>',
+  zig: '<path d="M12 2v3.5"/><circle cx="12" cy="11" r="5.5"/><path d="M12 11V7.6l1.6-.9M12 11l-2.9 1.7.1 1.8M12 11l2.9 1.7 1.5-.9M12 16.5v2M8.5 18.5h7M10.3 20.7h3.4"/>',
+  barrier: '<path d="M3 20V7M9 20V7M15 20V7M21 20V7M3 8h18M3 18h18"/><path d="M3 13l5-5M3 18 13 8M8 18 18 8M13 18l8-8M18 18l3-3M3 13l5 5M3 8l10 10M8 8l10 10M13 8l8 8M18 8l3 3" stroke-width=".8"/>',
   aux: '<circle cx="12" cy="9.5" r="3.8"/><circle cx="12" cy="14.5" r="3.8"/><path d="M12 2v3.7M12 18.3V22"/>',
   // Whole bays and the yard
   'bay:line': '<path d="M12 2 7 22M12 2l5 20M8.4 8h7.2M7 13.5h10M9.7 8l4.9 5.5M14.3 8l-4.9 5.5M6 18h12"/>',

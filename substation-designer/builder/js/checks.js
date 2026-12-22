@@ -24,7 +24,8 @@ import { gridCalc, gridCurrent, cabledIn } from './earth.js';
 import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
-import { isEnd } from './model.js';
+import { isEnd, feedsOf } from './model.js';
+import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
 
 const mm = v => Math.round(v * 1000);
@@ -86,12 +87,13 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const hvY = classOf(P.hv), sfH = safety({ Um: hvY.Um, LI: hvY.LI, SI: hvY.SI, clr: {} });
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
       // (a cable connection is enclosed and earthed, as an LV cable box is)
-      if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv)) add('hv-low', 'error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
+      const open = (w, sf, Um) => { const F = fencedOff(S, R.term[w].map(p => [p[0], p[1], 0.05]), sf.N / 1000, Um); return !(F && F.ok); };
+      if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv) && open('hv', sfH, hvY.Um)) add('hv-low', 'error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
       // An LV cable box is enclosed and earthed: no live part stands open, so H does not apply
       if (R.term.lv && !(R.out && R.out.cable && R.out.cable.lv)) {
         const lvY = classOf(P.lv), sfL = safety({ Um: lvY.Um, LI: lvY.LI, SI: lvY.SI, clr: {} });
         const lvTop = Math.min(...R.term.lv.map(t => t[2]));
-        if (lvTop < sfL.H / 1000) add('lv-low', 'warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier.', 'IEC 61936-1 minimum height H');
+        if (lvTop < sfL.H / 1000 && open('lv', sfL, lvY.Um)) add('lv-low', 'warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier fence round it.', 'IEC 61936-1 minimum height H');
       }
       // Bund
       const bund = R.out.bund;
@@ -111,23 +113,26 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const A = oily[i], B = oily[j], G = oilClearance(Math.max(A.P.oil, B.P.oil)).other;
       const dd = polyDist(foot(A), foot(B));
       if (dd >= G) continue;
-      if (wallBetween(A, B, walls)) { add('fire-ok', 'info', [A.item.id, B.item.id], (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
+      if (wallBetween(A, foot(B), walls, B)) { add('fire-ok', 'info', [A.item.id, B.item.id], (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
       add('oil-tx', 'error', [A.item.id, B.item.id], A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(A.P.oil, B.P.oil).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation');
     }
     for (const Bd of items.filter(R => R.item.type === 'bld')) {
       const A = oily[i], G = oilClearance(A.P.oil);
       const dd = polyDist(foot(A), foot(Bd));
-      if (dd < G.other) add('oil-bld', 'error', [Bd.item.id, A.item.id], A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      const wall = dd < G.combustible && wallBetween(A, foot(Bd), walls);
+      if (wall) add('fire-ok', 'info', [Bd.item.id, A.item.id], A.item.desig + ' and ' + (Bd.item.desig || 'the building') + ': fire wall between', m2(dd) + ' m from the building (under ' + (dd < G.other ? G.other : G.combustible) + ' m), with a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      else if (dd < G.other) add('oil-bld', 'error', [Bd.item.id, A.item.id], A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
       else if (dd < G.combustible) add('oil-near', 'info', [Bd.item.id, A.item.id], (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
     }
     // The building of an indoor switchboard
     for (const yi of S.yards) if (yi.house) {
       const A = oily[i], G = oilClearance(A.P.oil), dd = polyDist(foot(A), yi.house), nmB = 'the ' + yi.yard.name + ' building';
-      if (dd < G.other) add('oil-house', 'error', [yi.id, A.item.id], A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      if (dd < G.other && wallBetween(A, yi.house, walls)) add('fire-ok', 'info', [yi.id, A.item.id], A.item.desig + ' and ' + nmB + ': fire wall between', m2(dd) + ' m from the building (under ' + G.other + ' m), with a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      else if (dd < G.other) add('oil-house', 'error', [yi.id, A.item.id], A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
     }
   }
   // ---- What may connect to what, and what may stand where (rules.js)
-  for (const f of rules) add(f.rule, f.level === 'block' ? 'error' : 'warn', f.ids && f.ids.length ? [f.o, ...f.ids.filter(i => i !== f.o)] : f.o, f.title, f.text, 'Connection and containment rules');
+  for (const f of rules) add(f.rule, f.level === 'warn' ? 'warn' : 'error', f.ids && f.ids.length ? [f.o, ...f.ids.filter(i => i !== f.o)] : f.o, f.title, f.text, 'Connection and containment rules');
 
   // ---- Ratings: what is connected has to carry what the yard can deliver (a figure a part does not carry yet is skipped)
   const num = (...v) => { for (const x of v) if (x != null && isFinite(+x) && +x > 0) return +x; return null; };
@@ -146,7 +151,9 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   }
 
   arrangementChecks(S, add, polyDist);
-  for (const it of S.earthIssues || []) add('neutral', 'error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage.', 'Neutral connection');
+  for (const it of S.earthIssues || []) add('neutral', 'error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage. A delta winding has no neutral: an earthing transformer makes one.', 'Neutral connection');
+  // ---- Internal barrier fences: high enough, and on nothing low alone
+  for (const R of barriers(S)) if (R.P.H < minHeight(R.P.kind) - 0.005) add('barrier-low', 'warn', R.item.id, (R.item.desig || 'Barrier fence') + ' is too low', 'It is ' + m2(R.P.H) + ' m high. IEC 61936-1 asks for at least ' + m2(minHeight(R.P.kind)) + ' m' + (R.P.kind === 'rail' ? ' for a chain or rail.' : ', and until then it counts for nothing.'), 'IEC 61936-1 7.2.3');
 
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
@@ -252,7 +259,7 @@ function indoorChecks(yi, S, add) {
     if (!b.placed.length) { if (role !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
     if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
     if ((role === 'inc' || role === 'txf' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('no-breaker', 'warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
-    if (bay.feeds && !S.items[bay.feeds.item]) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+    if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   }
   const minAisle = G.gear === 'mc' ? Math.round((0.55 * G.D + 1.2) * 10) / 10 : G.hv ? 2.0 : 1.4;
   if (G.aisle < minAisle - 0.005) add('aisle', 'warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(G.aisle) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out on its service trolley, with room to pass it, needs about ' : 'Operating the panels and moving one in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions');
@@ -266,7 +273,7 @@ function bayChecks(b, yi, S, add) {
   if (!b.placed.length) { if (bay.kind !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
   const tied = bay.eq.some(e => e.bus);
   if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
-  if (bay.feeds && !S.items[bay.feeds.item]) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+  if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   if (isEnd(bay)) {
     if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('end-gone', 'warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');
   } else if (!bay.inline) {
@@ -289,11 +296,15 @@ function bayChecks(b, yi, S, add) {
       add('contact', 'error', R.el.id, nm + ' cannot reach its closed position', 'The busbar is too low for the folded linkage and its contact head. Check the busbar, post and support heights.');
     // Heights
     const lows = R.live.map(l => l.lowZ).filter(v => v != null);
-    if (lows.length && Math.min(...lows) < H - 0.005) add('live-low', 'error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');
+    const low = lows.length && Math.min(...lows) < H - 0.005, bases = R.live.map(l => l.insBase).filter(v => v != null), B0 = (sf.base || 2250) / 1000, sunk = bases.length && Math.min(...bases) < B0 - 0.005;
+    // (behind a barrier fence the height gives way to the stand-off from the barrier)
+    const F = low || sunk ? fencedOff(S, livePts(R), N, c.Um) : null;
+    if (F && F.ok) add('fenced', 'info', [R.el.id, F.R.item.id], nm + ' fenced off by ' + F.R.item.desig, 'In ' + bay.name + ' its ' + (low ? 'lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m' : 'insulation starts at ' + m2(Math.min(...bases)) + ' m') + ', and it stands ' + m2(F.room) + ' m or more inside the barrier (' + m2(F.need) + ' m asked).', 'IEC 61936-1 7.2.3');
+    else if (F && !F.low) add('barrier-near', 'error', [R.el.id, F.R.item.id], nm + ' too close to ' + F.R.item.desig, 'Its live parts come within ' + m2(Math.max(0, F.room)) + ' m of the barrier, which stands off ' + m2(F.need) + ' m. Make the enclosure larger.', 'IEC 61936-1 7.2.3');
+    const bare = !F || F.low;
+    if (low && bare) add('live-low', 'error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support, or put a barrier fence round it.', 'IEC 61936-1 minimum height H');
     if (R.el.type === 'ds' && R.P.variant === 'pg' && c.Um < 72.5) add('pg-kv', 'warn', R.el.id, nm + ': no pantograph at this voltage', 'Pantograph disconnectors are made from 72.5 kV (Hitachi Energy, Hapam, SERW). At ' + c.kv + ' kV use a centre break or a vertical break.', 'Maker ranges');
-    const bases = R.live.map(l => l.insBase).filter(v => v != null);
-    const B0 = (sf.base || 2250) / 1000;
-    if (bases.length && Math.min(...bases) < B0 - 0.005) add('base-low', 'error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2');
+    if (sunk && bare) add('base-low', 'error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2');
     // Phase to phase across the bay
     const ph = R.term.map(t => (t.a || t.t || t.b)[1]);
     for (let k = 0; k < R.live.length - 1; k++) {
@@ -339,19 +350,30 @@ export function footprint(R) {
   return [[cx - hx, cy - hy], [cx + hx, cy - hy], [cx + hx, cy + hy], [cx - hx, cy + hy]].map(p => R.toWorld([p[0], p[1], 0]));
 }
 
-function wallBetween(A, B, walls) {
-  const a = [A.item.x, A.item.y], b = [B.item.x, B.item.y];
-  // A transformer's own fire walls stand at its ±y ends
-  for (const R of [A, B]) {
-    const other = R === A ? b : a, fw = R.P.fw;
-    if (!fw || fw === 'none') continue;
-    const yaw = R.yaw, dx = other[0] - R.item.x, dy = other[1] - R.item.y;
-    const ly = -dx * Math.sin(yaw) + dy * Math.cos(yaw), lx = dx * Math.cos(yaw) + dy * Math.sin(yaw);
-    if (Math.abs(ly) < Math.abs(lx)) continue;
-    if (fw === 'both' || (fw === 'r' && ly > 0) || (fw === 'l' && ly < 0)) return true;
-  }
-  for (const W of walls) { const pg = footprint(W); for (let i = 0; i < 4; i++) if (segX(a, b, pg[i], pg[(i + 1) % 4])) return true; }
-  return false;
+/* A fire wall between oil-filled plant A and what stands beside it (its plan outline pg; B, when it
+   is oil-filled plant too): a wall item across the way from the middle of A to the nearest of it,
+   or a wall of A's or B's own on that side. */
+function wallBetween(A, pg, walls, B = null) {
+  const a = [A.item.x, A.item.y], b = nearOn(a, pg);
+  if (ownWall(A, B ? [B.item.x, B.item.y] : b) || (B && ownWall(B, a))) return true;
+  return walls.some(W => footprint(W).some((p, i, w) => segX(a, b, p, w[(i + 1) % w.length])));
+}
+// A transformer's own fire walls stand at its ±y ends: is one on the side of `other`?
+function ownWall(R, other) {
+  const fw = R.P.fw;
+  if (!fw || fw === 'none') return false;
+  const dx = other[0] - R.item.x, dy = other[1] - R.item.y, ly = -dx * Math.sin(R.yaw) + dy * Math.cos(R.yaw), lx = dx * Math.cos(R.yaw) + dy * Math.sin(R.yaw);
+  return Math.abs(ly) >= Math.abs(lx) && (fw === 'both' || (fw === 'r' && ly > 0) || (fw === 'l' && ly < 0));
+}
+// The nearest point of an outline to p
+function nearOn(p, pg) {
+  let best = null, dm = Infinity;
+  pg.forEach((q, i) => {
+    const r = pg[(i + 1) % pg.length], dx = r[0] - q[0], dy = r[1] - q[1], t = Math.max(0, Math.min(1, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dy) / (dx * dx + dy * dy || 1)));
+    const n = [q[0] + dx * t, q[1] + dy * t], d = Math.hypot(n[0] - p[0], n[1] - p[1]);
+    if (d < dm) { dm = d; best = n; }
+  });
+  return best;
 }
 function segX(p, q, r, s) {
   const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));

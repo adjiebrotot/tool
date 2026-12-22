@@ -12,11 +12,10 @@
 
 import { DEFS } from './library.js';
 import { endsOf, paramsOf } from './net.js';
-import { findAny, figs } from './model.js';
+import { findAny, figs, feedsOf, PLANT } from './model.js';
 import { safety } from './classes.js';
 import { isLive, overhead } from './parts/connection.js';
 
-const PLANT = new Set(['tx', 'reactor', 'capbank', 'aux']);
 const mid = a => Array.isArray(a) && Array.isArray(a[0]) ? a[Math.floor(a.length / 2)] : a;
 
 export function terminals(S) {
@@ -43,7 +42,7 @@ export function terminals(S) {
   for (const R of Object.values(S.items || {})) {
     const it = R.item;
     if (it.type === 'mast') { out.push({ p: [it.x, it.y, R.P.h], o: it.id, kind: 'top', label: (it.desig || 'Mast') + ' tip' }); continue; }
-    if (!PLANT.has(it.type)) continue;
+    if (!PLANT.includes(it.type)) continue;
     for (const w of ['hv', 'lv', 'tv']) {
       const t = R.term && R.term[w];
       if (!t) continue;
@@ -85,7 +84,6 @@ export function joinFeed(d, S, id) {
   if (!wind || !end) return null;
   const f = findAny(d, end.bay), plant = d.items.find(i => i.id === wind.o);
   if (!f || f.kind !== 'bay' || !plant || f.bay.feeds) return null;
-  if (d.yards.some(y => y.bays.some(bb => bb.feeds && bb.feeds.item === plant.id && bb.feeds.w === wind.w))) return null;
   f.bay.feeds = { item: plant.id, w: wind.w };
   return 'Connected ' + f.bay.name + ' to ' + (plant.desig || 'the plant') + (plant.type === 'tx' ? '\u2019s ' + wind.w.toUpperCase() + ' side' : '');
 }

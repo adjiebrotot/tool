@@ -18,6 +18,7 @@
                 was; its earthing resistor and fire walls with it; neighbours that would touch,
                 moved apart along the busbars
      kiosks     by their breaker
+     barriers   round the equipment they fence off
      the site   what stood past a yard that grew (a road, a building, another yard) moves out by as
                 much; a lower voltage yard keeps its incomers in line with their transformers
 
@@ -25,7 +26,7 @@
    arranged: a design saved before opens as it was saved. */
 
 import { DEFS } from './library.js';
-import { figs, isEnd, clone, findAny } from './model.js';
+import { figs, isEnd, clone, findAny, beside, besideIds } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot, overlapArea, gapBetween } from './rules.js';
@@ -36,6 +37,7 @@ import { feedMap, ownerOf, raiseSpans, spreadRow, clearRoutes } from './arrange.
 import { terminals, termAt } from './links.js';
 import { endsOf, setEnds, WIRE } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
+import { behind, livePts } from './fencing.js';
 import * as E from './edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -75,6 +77,7 @@ export function refit(d, was, S0, grow = false) {
   row(X);
   site(X);
   clearOf(X);
+  enclosures(X);
   // What moved past what the edit itself moved
   const out = new Set(), sig = y => new Map(y.bays.map(b => [b.id, JSON.stringify([b.col, b.side, b.span, y.x, y.y, y.rot, b.eq.map(e => [e.id, e.x])])]));
   for (const it of d.items) if (edited.has(it.id) && edited.get(it.id) !== placeOf(it)) out.add(it.id);
@@ -98,7 +101,7 @@ export function refit(d, was, S0, grow = false) {
       if (o && o.col === b.col && o.side === b.side && (o.end || 0) === (b.end || 0)) continue;
       if (o || grew || grow) ids.add(b.id);
       const it = b.feeds && d.items.find(i => i.id === b.feeds.item);
-      if (it && X.yardOf.get(it.id) === y.id) { ids.add(it.id); if (it.ner) ids.add(it.ner); }
+      if (it && X.yardOf.get(it.id) === y.id) { ids.add(it.id); for (const o of besideIds(d, it)) ids.add(o); }
     }
     const S = clearRoutes(d, ids, S0 ? { d: asWas, S: S0 } : null) || layoutPlant(d);
     // (a road that ran out over the edge of the land still does, unless the edit itself moved it)
@@ -155,7 +158,7 @@ function context(d, was, S0, off) {
   // earthing resistor, and the kiosks of its bays
   X.yardOf = new Map();
   for (const y of d.yards) for (const b of y.bays) for (const it of d.items) if (it.type === 'kiosk' && it.bays && it.bays[0] === b.id) X.yardOf.set(it.id, y.id);
-  for (const it of d.items) { const own = ownerOf(X.feeds, it); if (own) { X.yardOf.set(it.id, own.y.id); if (it.ner) X.yardOf.set(it.ner, own.y.id); } }
+  for (const it of d.items) { const own = ownerOf(X.feeds, it); if (own) { X.yardOf.set(it.id, own.y.id); for (const o of besideIds(d, it)) X.yardOf.set(o, own.y.id); } }
   return X;
 }
 const belongs = (X, y) => X.d.items.filter(it => X.yardOf.get(it.id) === y.id);
@@ -477,6 +480,13 @@ function plant(X) {
   for (const p of X.pairs) for (const bay of p.y.bays) {
     const it = bay.feeds && d.items.find(i => i.id === bay.feeds.item), it0 = it && X.was0.get(it.id);
     if (it && !it0) X.grown.add(it.id);   // (new with its bay: clear of its neighbours, see row)
+    // (plant on a diameter's circuit A: as far before the bay's first piece as it stood)
+    const ia = bay.feedA && d.items.find(i => i.id === bay.feedA.item), ia0 = ia && X.was0.get(ia.id), b0 = ia0 && p.y0.bays.find(b => b.id === bay.id);
+    if (b0 && !X.held.has(ia.id) && (p.rigid || p.figs || p.busMoved || !same(b0, bay))) {
+      const A0 = bayAxis(p.y0, b0), A1 = bayAxis(p.y, bay), [x, v] = A0.to(ia0.x, ia0.y), first = b => b.eq.reduce((m, e) => Math.min(m, e.x), 0);
+      put(ia, A1.out(x + first(bay) - first(b0), v));
+      if (!near0(A0.deg, A1.deg)) ia.rot = deg360(R2((ia0.rot || 0) + A1.deg - A0.deg));
+    }
     const own = it0 && ownerOf(X.feeds, it), own0 = it0 && ownerOf(X.feeds0, it0);
     if (!own || own.bay !== bay || !own0 || own0.bay.id !== bay.id) continue;
     const bay0 = own0.bay, end = isEnd(bay), end0 = isEnd(bay0);
@@ -505,6 +515,22 @@ function plant(X) {
 
 /* What stands beside plant and goes where it goes: a transformer's earthing resistor, a fire wall
    by it; and a bay's kiosk, by its breaker. */
+// A barrier fence goes with the bay equipment inside it, by as much as that moved on the whole
+function enclosures(X) {
+  const { d, S0 } = X, list = S0 ? d.items.filter(it => it.type === 'barrier' && S0.items[it.id] && X.was0.has(it.id) && placeOf(X.was0.get(it.id)) === placeOf(it) && same(X.was0.get(it.id).P, it.P)) : [];
+  if (!list.length) return;
+  // (a scene's own piece may be the one the edit moved: where it stood is the design before's)
+  const S1 = layoutPlant(d), at = (R, x) => R.F.toWorld([x, 0, 0]);
+  for (const it of list) {
+    const only = { items: { [it.id]: S0.items[it.id] } }, move = [0, 0]; let n = 0;
+    for (const [id, R] of Object.entries(S0.els)) {
+      const N = S1.els[id], e0 = N && findAny(X.was, id);
+      if (!e0 || !behind(only, livePts(R))) continue;
+      const a = at(R, e0.el.x), b = at(N, N.el.x); move[0] += b[0] - a[0] - X.off[0]; move[1] += b[1] - a[1] - X.off[1]; n++;
+    }
+    if (n && Math.hypot(...move) / n > 0.02) put(it, [it.x + move[0] / n, it.y + move[1] / n]);
+  }
+}
 function companions(X) {
   const { d, was, S0 } = X;
   const foot = (w, it) => { try { return itemFoot(layoutItem(w, it).items[it.id]); } catch (e) { return null; } };
@@ -512,7 +538,7 @@ function companions(X) {
   let S1 = null;
   const walls = txs.length ? d.items.filter(it => it.type === 'fw' && X.was0.has(it.id) && !X.held.has(it.id)) : [];
   for (const tx of txs) {
-    const tx0 = X.was0.get(tx.id), with0 = new Set(tx0.ner && tx.ner === tx0.ner ? [tx0.ner] : []);
+    const tx0 = X.was0.get(tx.id), with0 = new Set(besideIds(d, tx).filter(id => besideIds(was, tx0).includes(id)));
     if (walls.length) { const f = foot(was, tx0); for (const w of walls) { const g = f && foot(was, X.was0.get(w.id)); if (g && gapBetween(f, g) < 1.5) with0.add(w.id); } }
     if (!with0.size) continue;
     const yv = d.yards.find(v => v.id === (tx.yard || (d.yards[0] || {}).id)) || d.yards[0], g0 = plantRoom(was, yv, tx0, 0), g1 = plantRoom(d, yv, tx, 0);
@@ -527,7 +553,7 @@ function companions(X) {
       const turn = deg360((tx.rot || 0) - (tx0.rot || 0)), at = (p, q, r) => { put(it, [tx.x + p * Math.cos(r1) - q * Math.sin(r1), tx.y + p * Math.sin(r1) + q * Math.cos(r1)]); it.rot = deg360((o.rot || 0) + turn + r); };
       at(a, b, 0);
       // (turned where it stands: the resistor by the side of it that has room)
-      if (turn && X.held.has(tx.id) && it.type === 'ner') {
+      if (turn && X.held.has(tx.id) && (it.type === 'ner' || it.type === 'zig')) {
         const S = S1 || (S1 = layoutPlant(d)), away = [...S.bays.map(q => q.strip), ...d.items.filter(q => q !== it && q !== tx && !isRoute(q) && S.items[q.id]).map(q => itemFoot(S.items[q.id])), ...S.yards.map(q => q.house).filter(Boolean)];
         const clear = () => { const f = foot(d, it); return !f || away.every(q => overlapArea(f, q) < 0.05); };
         if (!clear()) {
@@ -641,8 +667,8 @@ function sheet(X, p, r0, r1) {
   }
   // (a resistor past the side that grew, its transformer in a bay that did not: across the road from
   // it, and it goes with the road)
-  for (const tx of d.items) if (tx.ner && X.yardOf.get(tx.id) === y.id) {
-    const it = d.items.find(i => i.id === tx.ner), o = it && X.was0.get(it.id), t0 = X.was0.get(tx.id);
+  for (const tx of d.items) if (tx.type === 'tx' && X.yardOf.get(tx.id) === y.id) for (const it of beside(d, tx)) {
+    const o = X.was0.get(it.id), t0 = X.was0.get(tx.id);
     if (!o || !t0 || placeOf(o) !== placeOf(it) || placeOf(t0) !== placeOf(tx) || !same(t0.P, tx.P)) continue;
     const pts = (outline(X, it) || []).map(v => F.us(v[0], v[1]));
     if (pts.length) things.push({ o: it, by: true, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });

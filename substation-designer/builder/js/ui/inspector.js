@@ -7,7 +7,8 @@ import { DEFS, BAY_KINDS, resolveParams } from '../library.js';
 import { busTieOk, EQ_RULES } from '../rules.js';
 import { CLASSES, MV_CLASSES, mvClass, levelsFor, safety, classOf } from '../classes.js';
 import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
-import { SCHEMES, figs, findAny, isEnd, colOf } from '../model.js';
+import { addEarthing, addResistor } from '../fixes.js';
+import { SCHEMES, figs, findAny, isEnd, colOf, PLANT } from '../model.js';
 import { styleOf, styleName, sheetLabel, scaleText } from '../drawstyle.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
@@ -454,7 +455,7 @@ export function createInspector(app, host) {
     }
     // Where its line or cable comes from: a constraint of the site, which Arrange and the checks read
     if (!board) for (const e of bay.eq) { const r = entryField(e); if (r) g.appendChild(r); }
-    const fed = app.d.items.filter(i => i.type === 'tx' || i.type === 'reactor' || i.type === 'capbank' || i.type === 'aux');
+    const fed = app.d.items.filter(i => PLANT.includes(i.type));
     if (fed.length || bay.feeds) {
       g.appendChild(two(select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
         onChange: v => set('Connect the bay', b => { if (!v) delete b.feeds; else b.feeds = { item: v, w: b.feeds ? b.feeds.w : 'hv' }; }) }),
@@ -602,8 +603,26 @@ export function createInspector(app, host) {
       for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + (b.feeds.w === 'lv' ? 'LV' : 'HV') + ' side', null));
       wrap.appendChild(group('Connected bays', l));
     }
+    if (it.type === 'tx' || it.type === 'zig') wrap.appendChild(earthing(it));
+    if (it.type === 'ner' || it.type === 'zig') {
+      const on = app.d.items.find(i => i.ner === it.id || i.et === it.id);
+      wrap.appendChild(group('Earths', on ? h('div', { class: 'sdb-list' }, row(on.id, on.desig, DEFS[on.type].name + (it.type === 'zig' ? ', its LV winding' : ', its neutral'), null)) : h('p', { class: 'sdb-insp-desc', text: 'Nothing yet. Drop it on a transformer to earth it, or pick it in the transformer\u2019s Earthing.' })));
+    }
     wrap.appendChild(actions(btn('Duplicate', () => app.duplicate(it.id), 'duplicate'), delBtn('Delete', it.id)));
     return wrap;
+  }
+
+  // How a transformer's LV neutral is earthed: solidly, through a resistor, or by a zigzag transformer
+  function earthing(it) {
+    const by = (k, type, none) => {
+      const free = app.d.items.filter(i => i.type === type && (i.id === it[k] || !app.d.items.some(t => t.ner === i.id || t.et === i.id)));
+      const opts = [['', none], ...free.map(i => [i.id, i.desig]), ...(it[k] && free.some(i => i.id === it[k]) ? [] : [['+', type === 'ner' ? 'A new resistor' : 'A new earthing transformer']])];
+      return select({ label: DEFS[type].name.replace(/ \(.*/, ''), value: free.some(i => i.id === it[k]) ? it[k] : '', opts, onChange: v => edit('Earth ' + it.desig, d => {
+        const i = d.items.find(q => q.id === it.id);
+        if (v === '+') { if (type === 'zig') addEarthing(d, i, 'zig'); else if (i.type === 'zig') addResistor(d, i); else addEarthing(d, i, 'ner'); } else if (v) i[k] = v; else delete i[k];
+      }, { place: true }) });
+    };
+    return group('Earthing', it.type === 'tx' ? by('et', 'zig', 'None') : null, by('ner', 'ner', 'None: solidly earthed'));
   }
 
   // What its handles do, as the head says it

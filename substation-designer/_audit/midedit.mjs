@@ -13,7 +13,9 @@
      neutral    an earthing resistor stays beside its transformer, clear of it
      kiosk      a kiosk stays beside its bay, off its equipment
      incomer    a lower voltage incomer stays in line with its transformer
-     checks     no new error of the design checks (checks.js)
+     checks     no new error of the design checks (checks.js), but for a change the rules tell of as
+                it is made (rules.js NOTED: plant put in a building's way, a gantry in a bus section),
+                which the reader puts right or accepts
 
    Of some thousands of changes a run tries one in forty, spread over the designs and the kinds of
    change (about a minute); --all tries every one, --every 9 one in nine, --part 3 picks which ninth.
@@ -25,7 +27,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { layout } from '../builder/js/layout.js';
 import { runChecks } from '../builder/js/checks.js';
-import { ruleIssues, newBlocks, itemFoot, overlapArea, gapBetween, eqFits } from '../builder/js/rules.js';
+import { ruleIssues, newBlocks, NOTED, itemFoot, overlapArea, gapBetween, eqFits } from '../builder/js/rules.js';
 import { normalise, figs, isEnd, findAny, clone } from '../builder/js/model.js';
 import { DEFS, resolveParams } from '../builder/js/library.js';
 import { isIndoor } from '../builder/js/indoor.js';
@@ -263,7 +265,8 @@ function broken(d0, S0, M0, err0, r, o) {
   // (one across a road from its transformer goes with the road)
   for (const [id, p] of M0.ner) { const q = M.ner.get(id); if (!q || by.includes(id) || by.includes(d.items.find(i => i.id === id).ner)) continue; if (q.hit > 0.01) out.push(['neutral', nm(id) + ' stands on its earthing resistor']); else if (q.far > p.far + (p.far > 5 ? 12 : 2)) out.push(['neutral', nm(id) + ' is ' + R2(q.far) + ' m from its earthing resistor (it was ' + R2(p.far) + ')']); }
   for (const [id, p] of M0.kiosk) { const now = M.kiosk.get(id), cb = [...p].sort((a, b) => a[1] - b[1])[0]; if (!now || !cb || by.includes(id) || !now.has(cb[0])) continue; const q = now.get(cb[0]); if (q > cb[1] + 3) out.push(['kiosk', nm(id) + ' is ' + R2(q) + ' m from its breaker (it was ' + R2(cb[1]) + ')']); }
-  for (const c of errors(r)) if (!err0.has(c.key) && !(o.own && o.own.test(c.title))) out.push(['checks', c.title]);
+  const had = new Set(rules0.map(f => f.rule + ':' + f.ids.slice().sort()));
+  if (!r.rules.some(f => NOTED.has(f.rule) && !had.has(f.rule + ':' + f.ids.slice().sort()))) for (const c of errors(r)) if (!err0.has(c.key) && !(o.own && o.own.test(c.title))) out.push(['checks', c.title]);
   return out.filter(b => b[0] !== o.skip);
 }
 const errors = r => runChecks(r.S, r.d, r.rules).filter(c => c.sev === 'error').map(c => ({ key: c.o + '|' + c.title, title: c.title + ': ' + c.text.slice(0, 110) }));

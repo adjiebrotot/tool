@@ -33,7 +33,7 @@ import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
-import { findAny } from '../model.js';
+import { findAny, feedsItem } from '../model.js';
 import { isOpen } from '../findings.js';
 import { isIndoor } from '../indoor.js';
 import { yardSpot } from '../edit.js';
@@ -246,7 +246,7 @@ export function createStage(app, host) {
     }
     return null;
   }
-  function feedsOf(y, itemId) { return y.bays.some(b => b.feeds && b.feeds.item === itemId); }
+  function feedsOf(y, itemId) { return y.bays.some(b => feedsItem(b, itemId)); }
 
   function preview(D, dx, dy) {
     // dx, dy in paper mm; the gate is drawn afresh where it goes (it may turn a corner)

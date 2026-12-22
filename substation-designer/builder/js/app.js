@@ -7,8 +7,8 @@
 
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
-import { ruleIssues, newBlocks, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, clone } from './model.js';
+import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
+import { blankDesign, normalise, findAny, clone, feedsItem } from './model.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
@@ -30,6 +30,7 @@ import { createView3d } from './view3d.js';
 import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 import * as GRP from './group.js';
+import { isOpen } from './findings.js';
 import * as CN from './links.js';
 
 const $ = id => document.getElementById(id);
@@ -117,7 +118,13 @@ app.commit = function (label, fn, opts = {}) {
   app.redo = [];
   if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
   if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
+  const had = new Set((app.checks || []).filter(isOpen).map(c => c.key));
   refresh(opts, scene, rules);
+  // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
+  if (!opts.force && !opts.style && !opts.record && !merge) {
+    const fresh = app.checks.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code));
+    if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. Put it right, or accept it with a reason under Checks.', 'warn');
+  }
   save();
   return res;
 };
@@ -457,7 +464,7 @@ app.addPart = function (part) {
   // (a line, cable or transformer bay with a diameter selected that has a free side: its second circuit)
   const sb = part.kind === 'bay' ? selBay() : null, sy = sb ? (findAny(app.d, sb.id) || {}).yard : null;
   if (sb && sy && sy.scheme === 'bh' && !sy.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(sb), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+    const s = E.diameterSides(sb), side = part.type === 'tx' ? (!s.B ? 'B' : !s.A ? 'A' : null) : !s.A ? 'A' : !s.B ? 'B' : null;
     if (side) { planSl(part, { kind: 'circuit', bay: sb.id, type: part.type, side }); return; }
   }
   if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first, or drop the panel on it.', 'warn');
@@ -562,10 +569,7 @@ function dropTarget(part, at) {
   /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
-  if (part.kind === 'item' && part.type === 'ner' && f && f.kind === 'item' && f.item.type === 'tx') {
-    if (f.item.ner && app.d.items.some(i => i.id === f.item.ner)) return { warn: f.item.desig + ' has its earthing resistor already.' };
-    return { sl: { kind: 'ner', tx: f.item.id } };
-  }
+  if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (f.item.type === 'tx' || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
@@ -573,7 +577,7 @@ function dropTarget(part, at) {
      a free side: its second circuit, teed off between the breakers as the Quick Builder and the
      single line diagram make it (edit.js diameterCircuit) */
   if (part.kind === 'bay' && f && f.bay && f.yard && f.yard.scheme === 'bh' && !f.yard.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+    const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (!s.B ? 'B' : !s.A ? 'A' : null) : !s.A ? 'A' : !s.B ? 'B' : null;
     if (side) return { sl: { kind: 'circuit', bay: f.bay.id, type: part.type, side } };
   }
   // A bay or a busbar: the yard under the pointer, else the nearest
@@ -685,7 +689,7 @@ function sldAdd(part) {
     if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Select one first; outdoors, put a voltage transformer into a bay.', 'warn'); return; }
     if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
     const open = bay && y && y.scheme === 'bh' && !y.indoor && ['line', 'cable', 'tx'].includes(part.type) ? E.diameterSides(bay) : null;
-    if (open && (!open.B || (!open.A && part.type !== 'tx'))) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: !open.B ? 'B' : 'A', type: part.type };
+    if (open && (!open.B || !open.A)) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: !open.B ? 'B' : 'A', type: part.type };
     else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
   } else if (part.kind === 'eq') {
     if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
@@ -693,17 +697,24 @@ function sldAdd(part) {
     const fit = eqFits(by, bay, type);
     if (fit && fit.level === 'block') { toast(fit.text, 'warn'); return; }
     t = { kind: 'eq', bay: bay.id, type, after: f && f.kind === 'el' && f.bay.id === bay.id && !(DEFS[type] && DEFS[type].role === 'end') ? f.el.id : undefined };
-  } else if (part.kind === 'item' && part.type === 'ner') {
-    const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
-    if (!tx) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
-    if (tx.ner && app.d.items.some(i => i.id === tx.ner)) { toast(tx.desig + ' has its earthing resistor already.', 'warn'); return; }
-    t = { kind: 'ner', tx: tx.id };
+  } else if (part.kind === 'item' && (part.type === 'ner' || (part.type === 'zig' && f && f.kind === 'item' && f.item.type === 'tx'))) {
+    if (!f || f.kind !== 'item' || (f.item.type !== 'tx' && f.item.type !== 'zig')) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
+    const r = earthTarget(part.type, f.item);
+    if (r.warn) { toast(r.warn, 'warn'); return; }
+    t = r.sl;
   } else if (part.kind === 'item' && SL.PLANT.includes(part.type)) {
     if (bay && !(bay.feeds && app.d.items.some(i => i.id === bay.feeds.item)) && !bay.inline && bay.kind !== 'coupler' && bay.kind !== 'spare') t = { kind: 'feed', type: part.type, bay: bay.id };
     else if (f && f.kind === 'bus') t = { kind: 'busBay', type: part.type, yard: f.yard.id, bus: f.bus.id, insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 };
     else t = { kind: 'loose', type: part.type };
   } else { toast('That part belongs on the plan.', 'warn'); return; }
   sldApply(part, t);
+}
+// A resistor or an earthing transformer dropped on a transformer, unless it has one
+function earthTarget(type, it) {
+  const has = k => it[k] && app.d.items.some(i => i.id === it[k]);
+  if (type === 'zig' && has('et')) return { warn: it.desig + ' has its earthing transformer already.' };
+  if (type === 'ner' && has('ner')) return { warn: it.desig + ' has its earthing resistor already.' };
+  return { sl: { kind: type, tx: it.id } };
 }
 /* A preview on the diagram: the change made on a copy, whose diagram the ghost is drawn from. Its
    result stays while the target is the same, so a drag over the diagram costs one layout a target. */
@@ -843,7 +854,7 @@ function nudge(dx, dy, big) {
     app.commit('Move ' + f.yard.name, d => {
       const y = d.yards.find(v => v.id === f.yard.id);
       y.x = Math.round((y.x + dx * st) * 100) / 100; y.y = Math.round((y.y + dy * st) * 100) / 100;
-      for (const it of d.items) if (it.yard === y.id && y.bays.some(b => b.feeds && b.feeds.item === it.id)) { it.x = Math.round((it.x + dx * st) * 100) / 100; it.y = Math.round((it.y + dy * st) * 100) / 100; }
+      for (const it of d.items) if (it.yard === y.id && y.bays.some(b => feedsItem(b, it.id))) { it.x = Math.round((it.x + dx * st) * 100) / 100; it.y = Math.round((it.y + dy * st) * 100) / 100; }
     }, { merge: 'n' + f.yard.id });
     return true;
   }

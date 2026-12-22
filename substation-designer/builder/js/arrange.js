@@ -15,7 +15,7 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf } from './model.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
 import { layoutItem } from './layout.js';
@@ -30,7 +30,6 @@ import { bearingVec } from './lines.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
-const PLANT = new Set(['tx', 'reactor', 'capbank', 'aux']);
 const CIVIL = new Set(['road', 'trench', 'duct', 'bld', 'mast']);
 
 /* ---- What the diagram left for the plan --------------------------------------------------- */
@@ -56,9 +55,9 @@ const facing = (y, bay, back) => ((((y.rot + (bay.side > 0 ? 90 : -90)) + (back 
 // Which bays feed each item, and which of them it stands at the end of (its HV side's, else the one)
 export function feedMap(d) {
   const m = new Map();
-  for (const y of d.yards) for (const bay of y.bays) if (bay.feeds && bay.feeds.item) {
-    if (!m.has(bay.feeds.item)) m.set(bay.feeds.item, []);
-    m.get(bay.feeds.item).push({ y, bay, w: bay.feeds.w });
+  for (const y of d.yards) for (const bay of y.bays) for (const f of feedsOf(bay)) {
+    if (!m.has(f.item)) m.set(f.item, []);
+    m.get(f.item).push({ y, bay, w: f.w });
   }
   return m;
 }
@@ -92,7 +91,7 @@ function plantGeom(d, y, bay, it) {
 // Plant at the end of its bay: centred on the column, its near side 2.5 m past the last piece
 function standAtEnd(d, y, bay, it, w) {
   // (at the end of a bay standing in line at a busbar's end: on along the busbar)
-  if (isEnd(bay)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
+  if (isEnd(bay) || (bay.feedA && bay.feedA.item === it.id)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
   const g = plantGeom(d, y, bay, it), F = frame(y), W = figs(y).W;
   const sx = lastX(bay) + 2.5 + g.near, p = F.w((bay.col + 0.5) * W, bay.side * sx);
   it.x = R2(p[0]); it.y = R2(p[1]);
@@ -493,12 +492,17 @@ function halfOf(d, it) {
 }
 // An earthing resistor beside its transformer: at one of its ends along the row, else nearby
 function placeNer(d, busy, ner, tx, feeds) {
+  tx = d.items.find(t => t.et === tx.id) || tx;
   const own = ownerOf(feeds, tx), [hx, hy] = halfOf(d, ner);
   let ax = tx.x, ay = tx.y, ex = 1, ey = 0;
   if (own) { const g = plantGeom(d, own.y, own.bay, tx), Y = own.y.rot * D2R; ex = Math.cos(Y); ey = Math.sin(Y); ax = tx.x + ex * (g.hu + hx + 1.2); ay = tx.y + ey * (g.hu + hx + 1.2); }
   else { ax = tx.x + 6; }
   const p = freeSpot(busy, ax, ay, hx, hy) || [ax, ay];
   ner.x = p[0]; ner.y = p[1];
+}
+// The same for one item added now: beside the transformer it belongs to, clear of what stands there
+export function placeBeside(d, it, tx) {
+  placeNer(d, ground(d, new Set([it.id])), it, tx, feedMap(d));
 }
 // Yards that do not hang off another, east of the works with a road's width between
 function placeEast(d, y) {
@@ -639,7 +643,7 @@ function whole(d) {
     spreadRow(d, y, feeds);
     const out = [];
     for (const it of d.items) {
-      const own = PLANT.has(it.type) && ownerOf(feeds, it);
+      const own = PLANT.includes(it.type) && ownerOf(feeds, it);
       if (!own || own.y !== y) continue;
       const g = standAtEnd(d, y, own.bay, it, own.w);
       laid.add(it.id);
@@ -664,7 +668,7 @@ function whole(d) {
       const sq = list.length && wantsSquare(d, ly, hv, list[0].bay.side);
       if (!(sq ? placeLVSquare : placeLV)(d, ly, hv, list, feeds, o.roads)) { placeEast(d, ly); plantRow(ly); continue; }
       // its own plant at the ends of its bays (a capacitor bank, a station service transformer)
-      const lvPlant = d.items.filter(it => PLANT.has(it.type) && !laid.has(it.id) && (ownerOf(feeds, it) || {}).y === ly);
+      const lvPlant = d.items.filter(it => PLANT.includes(it.type) && !laid.has(it.id) && (ownerOf(feeds, it) || {}).y === ly);
       if (lvPlant.length) { spreadRow(d, ly, feeds); for (const it of lvPlant) { const own = ownerOf(feeds, it); standAtEnd(d, ly, own.bay, it, own.w); laid.add(it.id); } fireWalls(d, ly, feeds); }
     }
   }
@@ -703,17 +707,18 @@ function whole(d) {
     if (tx && !keep.ner.has(tx.id)) keep.ner.set(tx.id, K);
     else if (it.type === 'aux') keep.aux.push(K);
     else if (it.type === 'dg') keep.dg.push(K);
-    else continue;
+    // (an earthing transformer and its resistor: free ground by their transformer, off the roads)
+    else if (!besideOf(d, it.id)) continue;
     kept.push(K);
   }
   const held = new Set(kept.map(K => K.it));
-  const rest = loose.filter(it => !held.has(it) && it.type !== 'ner');
+  const rest = loose.filter(it => !held.has(it) && it.type !== 'ner' && !besideOf(d, it.id));
   const busy = ground(d, new Set(loose.map(it => it.id))), b = extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
   for (const it of rest) {
     const [hx, hy] = halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy);
     if (p) { it.x = p[0]; it.y = p[1]; }
   }
-  const ners = () => { for (const tx of d.items) if (tx.type === 'tx' && tx.ner) { const ner = d.items.find(i => i.id === tx.ner); if (ner && !held.has(ner)) placeNer(d, busy, ner, tx, feeds); } };
+  const ners = () => { for (const tx of d.items) if (tx.type === 'tx') for (const o of beside(d, tx)) if (!held.has(o)) placeNer(d, busy, o, tx, feeds); };
   if (!works) ners();
   let site = false, warn = false;
   if (works) {
@@ -734,8 +739,8 @@ function whole(d) {
     if (left.length) {
       for (const K of left) d.items.push(K.it);
       const gr = ground(d, new Set(left.map(K => K.it.id))), bb = extent(Object.assign({}, d, { items: d.items.filter(it => !left.some(K => K.it === it)) }));
-      for (const K of left) {
-        const tx = K.it.type === 'ner' && d.items.find(t => t.type === 'tx' && t.ner === K.it.id);
+      for (const K of left.sort((p, q) => (q.it.type === 'zig') - (p.it.type === 'zig'))) {
+        const tx = besideOf(d, K.it.id);
         if (tx) { placeNer(d, gr, K.it, tx, feeds); continue; }
         const p = freeSpot(gr, bb.x1 + K.hx + 4, (bb.y0 + bb.y1) / 2, K.hx, K.hy);
         if (p) { K.it.x = p[0]; K.it.y = p[1]; }
@@ -798,7 +803,7 @@ function repair(d, np, nw) {
   // as far as a bay that grew asks
   const placedNow = new Set();
   for (const it of d.items) {
-    if (!PLANT.has(it.type)) continue;
+    if (!PLANT.includes(it.type)) continue;
     const own = ownerOf(feeds, it);
     if (!own || !(np.has(it.id) || np.has(own.bay.id))) continue;
     const y = own.y;
@@ -816,8 +821,8 @@ function repair(d, np, nw) {
   const busyNow = () => gr || (gr = ground(d, new Set([...nw].filter(id => !placedNow.has(id)))));
   for (const it of d.items) {
     if (!nw.has(it.id) || placedNow.has(it.id) || it.type === 'kiosk' || CIVIL.has(it.type)) continue;
-    if (it.type === 'ner') {
-      const tx = d.items.find(t => t.type === 'tx' && t.ner === it.id);
+    if (it.type === 'ner' || besideOf(d, it.id)) {
+      const tx = besideOf(d, it.id);
       if (tx) { placeNer(d, busyNow(), it, tx, feeds); mark(it.id); }
       continue;
     }

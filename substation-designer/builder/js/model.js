@@ -6,7 +6,8 @@
    design { v, meta, site, draw, yards[], items[], seq }
    yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, fig{}, clr{}, buses[], bays[] }
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
-   bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, eq[] }
+   bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, feedA?{item, w}, eq[] }
+          (feedA: on a breaker-and-a-half diameter, the plant on its circuit A, before bus 1)
                          end: 1 or -1, the bay stands at that end of its busbar (bus), in line with
                          it (1 past its last column, -1 before its first); absent, across it at col
    el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, diag?, P{} }
@@ -187,6 +188,7 @@ export function normalise(src) {
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
       if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
+      if (b.feedA && b.feedA.item) bay.feedA = { item: String(b.feedA.item), w: b.feedA.w === 'lv' ? 'lv' : 'hv' };
       // Which way it leaves its busbar on the single line diagram, -1 up or 1 down, where the reader
       // turned it; absent, the way the diagram draws its kind, as before the field (sld.js)
       if (+b.sldDir === 1 || +b.sldDir === -1) bay.sldDir = +b.sldDir;
@@ -219,7 +221,8 @@ export function normalise(src) {
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
     mark(item, it);
     if (typeof it.name === 'string') item.name = it.name;
-    if (it.type === 'tx' && typeof it.ner === 'string') item.ner = it.ner;
+    if ((it.type === 'tx' || it.type === 'zig') && typeof it.ner === 'string') item.ner = it.ner;
+    if (it.type === 'tx' && typeof it.et === 'string') item.et = it.et;
     if (it.yard) item.yard = String(it.yard);
     if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);
@@ -299,6 +302,21 @@ function cleanP(type, P) {
 }
 
 /* Lookups */
+// What a bay feeds: the plant past its end and, on a diameter, the plant on its circuit A too
+export const feedsOf = bay => [bay.feeds, bay.feedA].filter(f => f && f.item);
+export const feedsItem = (bay, id) => feedsOf(bay).some(f => f.item === id);
+/* Plant a bay may feed, and what stands beside a transformer and goes where it goes: the resistor on
+   its neutral (ner), the earthing transformer on a delta winding (et) and that one's own resistor. */
+export const PLANT = ['tx', 'reactor', 'capbank', 'zig', 'aux'];
+export function beside(d, it) {
+  const at = id => id && d.items.find(i => i.id === id), et = at(it.et);
+  return [at(it.ner), et, et && at(et.ner)].filter(Boolean);
+}
+export const besideIds = (d, it) => beside(d, it).map(i => i.id);
+// The transformer (or earthing transformer) an item stands beside, if any
+export const besideOf = (d, id) => d.items.find(t => t.ner === id || t.et === id);
+// Taking item id off what a bay feeds
+export function unfeed(bay, id) { if (bay.feeds && bay.feeds.item === id) delete bay.feeds; if (bay.feedA && bay.feedA.item === id) delete bay.feedA; }
 export function findAny(d, id) {
   for (const y of d.yards) {
     if (y.id === id) return { kind: 'yard', yard: y };

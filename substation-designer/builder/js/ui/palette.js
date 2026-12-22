@@ -38,11 +38,13 @@ const DESC = {
   tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
   reactor: ['', 'reactor shunt'],
   capbank: ['On a frame inside its own fence.', 'capacitor shunt'],
-  ner: ['', 'NER resistor earthing'],
+  ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing'],
+  zig: ['Makes a neutral for a delta winding. Drop it on the transformer it earths, or on the end of a bay.', 'zigzag earthing transformer neutral NEC'],
   aux: ['Station service supply.', 'auxiliary station service'],
   bld: ['', 'control building relay'],
   kiosk: ['', 'kiosk cabinet marshalling'],
-  fw: ['Between oil-filled plant closer than the fire separation allows.', 'fire wall barrier'],
+  fw: ['Between oil-filled plant, or facing a building, closer than the fire separation allows.', 'fire wall barrier'],
+  barrier: ['Round equipment whose live parts stand too low to walk under: inside it the height rules give way to the stand-off from the barrier.', 'internal safety fence enclosure screen mesh guard'],
   mast: ['', 'lightning mast shield'],
   trench: ['Drawn on the plan from point to point; it joins the trenches it meets, and goes under a road in ducts.', 'cable trench duct'],
   road: ['Drawn on the plan from point to point; corners bend and junctions open where it meets other roads.', 'road access'],
@@ -58,6 +60,7 @@ const SLD_DESC = {
   capbank: ['Drop it on the end of a bay, on a busbar, or anywhere to place it unconnected.', 'capacitor shunt'],
   aux: ['Station service supply. Drop it on the end of a bay, on a busbar, or anywhere.', 'auxiliary station service'],
   ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing neutral'],
+  zig: ['Makes a neutral for a delta winding. Drop it on the transformer it earths, on the end of a bay or on a busbar.', 'zigzag earthing transformer neutral NEC'],
   gantry: ['Where an overhead line leaves the bay. Drop it on the bay.', 'portal line entry overhead'],
   cse: ['Where a cable leaves the bay. Drop it on the bay.', 'cable termination pothead'],
   cb: ['Drop it on a bay, where it goes in the circuit. A bay takes the breaker type its switchyard uses.', 'breaker CB circuit'],
@@ -79,7 +82,7 @@ const SLD_PARTS = {
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
-  tx: [['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['ner', 'Neutral earthing resistor']],
+  tx: [['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
 // The single line diagram's list: electrical parts only
 export function sldEntries() {

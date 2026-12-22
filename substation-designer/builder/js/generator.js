@@ -2037,14 +2037,14 @@ function fitSite(ctx) {
       let at = null;
       if (earth === 'et') {
         at = near(T, 1.6, 1.4);
-        if (at) d.items.push({ id: 'et' + (i + 1), type: 'aux', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), P: { kva: 300, hv: Math.min(66, lvkv), mount: 'pad' } });
+        if (at) { d.items.push({ id: 'et' + (i + 1), type: 'zig', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), ner: 'ner' + (i + 1), P: { hv: Math.min(66, lvkv) } }); T.t.it.et = 'et' + (i + 1); }
       }
       // The resistor's own footprint, which grows with its rating
       const nerP = { entry: 'cable', ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) };
       const nf = DEFS.ner.build(resolveParams(DEFS.ner, nerP, classOf(nerP.un))).foot;
       const p = near(T, nf.x, nf.y, at);
-      T.t.it.ner = 'ner' + (i + 1);
-      if (p) d.items.push({ id: T.t.it.ner, type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: nerP });
+      if (!at) T.t.it.ner = 'ner' + (i + 1);
+      if (p) d.items.push({ id: 'ner' + (i + 1), type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: nerP });
     });
   }
   const sstn = [];

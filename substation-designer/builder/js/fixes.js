@@ -1,0 +1,136 @@
+/* What puts a finding right in one step, offered beside it under Checks (ui/panels.js), and the
+   earthing of a transformer's winding, which a drop on the diagram uses too.
+
+   fixesOf(S, d, c)       the remedies for one finding: [{ label, title, run(d) }], run changing the
+                          design (app.commit) and giving the id to select, or nothing
+   addEarthing(d, tx, k)  a resistor ('ner') or an earthing transformer ('zig') on a transformer  */
+
+import { DEFS, resolveParams } from './library.js';
+import { findAny, figs, nextId } from './model.js';
+import { itemFoot, neutralOf } from './rules.js';
+import { classOf, safety } from './classes.js';
+import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
+import { placeBeside } from './arrange.js';
+import { statusMap } from './status.js';
+
+const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
+const up = (v, s) => R2(Math.ceil(v / s - 1e-6) * s);
+const num = s => String(Math.round(s * 100) / 100);
+
+/* ---- Earthing a winding ---------------------------------------------------------------------- */
+const freeDesig = (d, type) => { const b = DEFS[type].desig.replace(/\d+$/, ''); let n = 1; while (d.items.some(i => i.desig === b + n)) n++; return b + n; };
+function put(d, type, P, by) {
+  const it = { id: nextId(d, 'i'), type, x: by.x + 6, y: by.y, rot: 0, desig: freeDesig(d, type), P };
+  if (by.yard) it.yard = by.yard;
+  d.items.push(it);
+  placeBeside(d, it, by);
+  return it;
+}
+const paramsOf = (d, it) => { const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0]; return resolveParams(DEFS[it.type], it.P || {}, y ? figs(y) : classOf(132)); };
+export function addEarthing(d, tx, kind) {
+  const P = paramsOf(d, tx), at = id => id && d.items.find(i => i.id === id), delta = !neutralOf(P.vector, P.hv, P.lv).some(v => v === +P.lv);
+  let et = at(tx.et), last = et;
+  if (kind === 'zig' || (delta && !et)) {
+    const ner = at(tx.ner), ohm = ner && paramsOf(d, ner).ohm;
+    et = last = put(d, 'zig', { hv: Math.min(66, +P.lv), amps: ohm ? Math.max(50, Math.round(P.lv * 1000 / Math.sqrt(3) / ohm / 10) * 10) : 400 }, tx);
+    tx.et = et.id;
+    // (the resistor that found no neutral goes on this one)
+    if (ner && delta) { et.ner = ner.id; delete tx.ner; ner.P = Object.assign({}, ner.P, { un: +P.lv }); return et.id; }
+  }
+  return kind === 'ner' ? addResistor(d, delta ? et : tx) : last && last.id;
+}
+// The resistor on a transformer's or an earthing transformer's own neutral
+export function addResistor(d, on) {
+  if (on.ner && d.items.some(i => i.id === on.ner)) return on.ner;
+  const P = paramsOf(d, on), kv = on.type === 'zig' ? +P.hv : +P.lv, amps = on.type === 'zig' ? P.amps : kv >= 20 ? 1000 : 500;
+  const it = put(d, 'ner', { un: kv, ohm: Math.max(0.1, Math.round(kv * 1000 / Math.sqrt(3) / amps * 10) / 10) }, on);
+  on.ner = it.id;
+  return it.id;
+}
+
+/* ---- The remedies ---------------------------------------------------------------------------- */
+const addItem = (d, type, at, P) => { const id = nextId(d, 'i'); d.items.push({ id, type, x: at.x, y: at.y, rot: at.rot || 0, desig: freeDesig(d, type), P }); return id; };
+const fence = (pts, rot, N, Um) => d => {
+  const b = roundThem(pts, rot, standOff('mesh', N, Um) + 0.05);
+  return addItem(d, 'barrier', b, { L: b.L, W: b.W });
+};
+// The low live parts of a finding, each [x, y, reach], and what they are checked with
+function lowOf(S, id) {
+  const R = S.els[id] || S.items[id];
+  if (S.els[id]) return { pts: livePts(R), rot: R.bay && R.F ? R.F.yaw / D2R : 0, N: R.sf.N / 1000, Um: R.c.Um };
+  if (R && R.term) {
+    const kv = classOf(R.P.hv), sf = safety({ Um: kv.Um, LI: kv.LI, SI: kv.SI, clr: {} });
+    return { pts: [...itemFoot(R), ...(R.term.hv || []), ...(R.term.lv || [])].map(p => [p[0], p[1], 0]), rot: R.item.rot || 0, N: sf.N / 1000, Um: kv.Um };
+  }
+  // (a bay's own conductors, or a busbar's)
+  const B = S.bays.find(b => b.id === id), U = S.buses[id], y = U && S.yards.find(v => v.id === U.yardId), sf = B ? B.sf : y && y.sf;
+  if (!sf) return null;
+  const pts = [];
+  for (const p of S.prims) if (p.o === id && p.pts && (p.m === 'cond' || p.m === 'alu')) p.pts.forEach((q, i) => { const n = p.pts[i + 1]; if (Math.min(q[2], n ? n[2] : q[2]) - p.r < sf.H / 1000) { pts.push([q[0], q[1], p.r]); if (n) pts.push([n[0], n[1], p.r]); } });
+  return pts.length ? { pts, rot: B ? B.F.yaw / D2R : y.yard.rot || 0, N: sf.N / 1000, Um: (B ? B.c : y.c).Um } : null;
+}
+
+export function fixesOf(S, d, c) {
+  const out = [], ids = c.ids || (c.o ? [c.o] : []), f = c.o && findAny(d, c.o), old = f && statusMap(d).get(c.o) === 'ex';
+  const fix = (label, title, run) => out.push({ label, title, run });
+  const fenceIt = () => { const w = lowOf(S, c.o); if (w && w.pts.length) fix('Fence it off', 'Put a barrier fence round it, ' + num(standOff('mesh', w.N, w.Um)) + ' m clear of its live parts', fence(w.pts, w.rot, w.N, w.Um)); };
+  if (['live-low', 'base-low'].includes(c.code) && f && f.kind === 'el') {
+    const R = S.els[c.o], p = R && R.defn.params.find(q => q.k === 'supH');
+    const lift = R ? Math.max(0, R.sf.H / 1000 - Math.min(...R.live.map(l => l.lowZ ?? Infinity)), (R.sf.base || 2250) / 1000 - Math.min(...R.live.map(l => l.insBase ?? Infinity))) : 0;
+    const to = p && isFinite(lift) && lift > 0 ? up(+R.P.supH + lift, 0.05) : 0;
+    const raise = () => { if (to && to <= p.max) fix('Raise it to ' + num(to) + ' m', 'A support ' + num(to) + ' m high keeps its live parts and its insulation high enough', D => { const e = findAny(D, c.o).el; e.P = Object.assign({}, e.P, { supH: to }); return e.id; }); };
+    if (old) { fenceIt(); raise(); } else { raise(); fenceIt(); }
+  } else if (['lv-low', 'hv-low'].includes(c.code) && f && f.item) {
+    const w = c.code === 'lv-low' ? 'lvTerm' : 'hvTerm';
+    if (DEFS[f.item.type].params.some(p => p.k === w && p.opts && p.opts.some(o => o[0] === 'cable'))) fix('Fit a cable box', 'Enclosed and earthed: no live part stands open', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { [w]: 'cable' }); return it.id; });
+    fenceIt();
+  } else if (c.code === 'height') {
+    const U = S.buses[c.o], y = U && S.yards.find(v => v.id === U.yardId);
+    if (U && y) { const z = up(+U.z + 0.02 + Math.max(0, y.sf.H / 1000 - Math.min(...S.prims.filter(p => p.o === c.o && p.pts && (p.m === 'cond' || p.m === 'alu')).flatMap(p => p.pts.map(q => q[2] - p.r)))), 0.05);
+      if (z > U.z && z < 40) fix('Raise it to ' + num(z) + ' m', 'The busbar at a height that keeps H under it', D => { const g = findAny(D, c.o); g.bus.z = z; return c.o; }); }
+    fenceIt();
+  } else if (c.code === 'barrier-near') {
+    const w = lowOf(S, ids[0]), B = S.items[ids[1]], F = w && B && fencedOff(S, w.pts, w.N, w.Um);
+    if (F && F.R.item.id === ids[1]) { const by = up(2 * (F.need - F.room), 0.1); fix('Make it larger', num(by) + ' m more each way', D => { const it = findAny(D, ids[1]).item; it.P = Object.assign({}, it.P, { L: R2(B.P.L + by), W: R2(B.P.W + by) }); return it.id; }); }
+  } else if (c.code === 'barrier-low') {
+    const h = minHeight(S.items[c.o].P.kind);
+    fix('Raise it to ' + num(h) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { H: h }); return it.id; });
+  } else if (['oil-tx', 'oil-bld', 'oil-house'].includes(c.code)) {
+    const w = wallFor(S, c);
+    if (w) fix('Put a fire wall between', num(w.P.L) + ' × ' + num(w.P.H) + ' m, facing ' + w.name, D => addItem(D, 'fw', w, w.P));
+  } else if (c.code === 'neutral' || c.code === 'ner-no-neutral') {
+    const id = ids.find(i => S.items[i] && S.items[i].item.type === 'tx'), tx = id && d.items.find(i => i.id === id), T = id && S.items[id];
+    if (tx && !tx.et && !neutralOf(T.P.vector, T.P.hv, T.P.lv).includes(+T.P.lv)) fix('Add an earthing transformer', 'A zigzag transformer makes the neutral the ' + T.P.lv + ' kV delta has not, and the resistor goes on it', D => {
+      const t = D.items.find(i => i.id === id), n = ids.map(i => D.items.find(v => v.id === i)).find(v => v && v.type === 'ner');
+      if (n && !t.ner) t.ner = n.id;
+      return addEarthing(D, t, 'zig');
+    });
+    else if (tx && c.code === 'neutral') fix('Take the resistor off it', 'Its neutral goes straight to earth', D => { delete D.items.find(i => i.id === id).ner; return id; });
+  } else if (c.code === 'bund' && f && f.item) {
+    const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * P.oil / 1000, dp = up(P.bundD * need / vol, 0.05);
+    if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
+  } else if (c.code === 'fence-low' || c.code === 'fence-au') {
+    const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
+    fix('Raise it to ' + num(h) + ' m', '', D => { D.site.fenceH = h; return 'site'; });
+  }
+  return out;
+}
+
+/* A fire wall between oil-filled plant and what it stands too near: square to the shortest way
+   between them, as long as the plant's bund and 0.6 m past it each end, as high as its own fire
+   wall would be; null where there is no room for one. */
+function wallFor(S, c) {
+  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && (R.item.type === 'tx' || R.item.type === 'reactor') && (c.code !== 'oil-tx' || R.item.id === ids[0]));
+  const oid = ids.find(i => i !== A.item.id), O = S.items[oid], yi = S.yards.find(y => y.id === oid), pg = O ? itemFoot(O) : yi && yi.house;
+  if (!A || !pg) return null;
+  const r = A.yaw, ax = [Math.cos(r), Math.sin(r)], ay = [-Math.sin(r), Math.cos(r)], own = itemFoot(A), dot = (p, a) => (p[0] - A.item.x) * a[0] + (p[1] - A.item.y) * a[1];
+  let best = null;
+  for (const [a, b] of [[ax, ay], [ay, ax]]) for (const s of [1, -1]) {
+    const edge = Math.max(...own.map(p => s * dot(p, a))), near = Math.min(...pg.map(p => s * dot(p, a))), room = near - edge;
+    if (room > (best ? best.room : 0.75)) {
+      const v = own.map(p => dot(p, b)), v0 = Math.min(...v), v1 = Math.max(...v), at = s * (edge + Math.min(room / 2, 0.9)), m = (v0 + v1) / 2;
+      best = { room, x: R2(A.item.x + a[0] * at + b[0] * m), y: R2(A.item.y + a[1] * at + b[1] * m), rot: Math.round((r / D2R + (b === ax ? 0 : 90)) * 100) / 100, L: up(v1 - v0 + 1.2, 0.1) };
+    }
+  }
+  return best && { x: best.x, y: best.y, rot: best.rot, name: A.item.desig, P: { L: Math.min(40, best.L), H: A.P.fwH || 7 } };
+}

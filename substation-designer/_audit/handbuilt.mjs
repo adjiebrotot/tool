@@ -380,6 +380,8 @@ function build(k, tpl) {
     if (ti.type !== 'ner') continue;
     const tx = want.items.find(i => i.ner === ti.id), it = tx && iMap.get(tx.id);
     if (!it) { gap(ti.desig + ': no transformer to drop it on'); continue; }
+    // (its vector group first: on a delta winding the drop would make an earthing transformer too)
+    props(() => { const t = d.items.find(i => i.id === it); t.P = Object.assign({}, tx.P, t.P, { vector: tx.P.vector }); });
     const r = drop('ner', [0, 0], it);
     if (!r || r.warn) { gap(ti.desig + ': ' + (r && r.warn)); continue; }
     iMap.set(ti.id, r.id);

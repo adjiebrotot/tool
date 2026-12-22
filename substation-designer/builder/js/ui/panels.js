@@ -4,6 +4,7 @@ import { h } from './fields.js';
 import { schedule } from '../schedule.js';
 import { KIND_WORD } from '../cables.js';
 import { today } from '../model.js';
+import { fixesOf } from '../fixes.js';
 import { isOpen, alike, reasonFor, accept, reopen, deviations } from '../findings.js';
 
 const SEV = { error: ['Clearance or rule not met', '✕'], warn: ['Worth a look', '!'], info: ['Notes', 'i'] };
@@ -41,7 +42,7 @@ export function renderChecks(app, host) {
     const box = h('div', { class: 'sdb-chk-list' });
     for (const c of items) {
       const foot = sev === 'info' ? null : form && form.key === c.key ? acceptForm(app, c, null, again)
-        : h('div', { class: 'sdb-chk-acts' }, h('button', { type: 'button', class: 'sdb-link', text: 'Accept with a reason', title: 'Keep it as it is: it goes on the deviation list printed on the drawing', onclick: () => { form = { key: c.key }; again(); const f = host.querySelector('.sdb-acc textarea'); if (f) f.focus(); } }));
+        : h('div', { class: 'sdb-chk-acts' }, ...fixes(app, c), h('button', { type: 'button', class: 'sdb-link', text: 'Accept with a reason', title: 'Keep it as it is: it goes on the deviation list printed on the drawing', onclick: () => { form = { key: c.key }; again(); const f = host.querySelector('.sdb-acc textarea'); if (f) f.focus(); } }));
       box.appendChild(card(c, sev, foot));
     }
     host.appendChild(box);
@@ -75,6 +76,12 @@ export function renderChecks(app, host) {
   section('info');
   host.appendChild(h('p', { class: 'sdb-chk-basis', text: 'Checked against IEC 61936-1 (minimum clearances N, heights H, fence distances E, transformer separation and oil containment) and IEEE 998 for shielding, on the drawing as it stands. A concept check: the detailed design still needs its own.' }));
   return n;
+}
+// What puts it right in one step (fixes.js), each a button
+function fixes(app, c) {
+  let list = [];
+  try { list = fixesOf(app.S, app.d, c); } catch (e) { console.error(e); }
+  return list.map(f => h('button', { type: 'button', class: 'sdb-fix', text: f.label, title: f.title || f.label, onclick: () => { const id = app.commit(f.label, d => f.run(d), { place: true, grow: true }); if (typeof id === 'string') app.select(id, { reveal: true, tab: false }); } }));
 }
 // A change to the findings' record alone: nothing on the ground moves for it
 const NOTE = { record: true };

@@ -3,7 +3,7 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny, isEnd, colOf } from './model.js';
+import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds } from './model.js';
 import { classOf, safety, oilClearance, mvClass, levelsFor } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
@@ -238,8 +238,8 @@ export function shiftCols(d, y, from, n) {
   const r = y.rot * D2R, du = n * figs(y).W, go = new Set();
   // (plant that stands at the end of a bay of this yard: a transformer fed from a lower yard stays)
   const here = id => { const it = d.items.find(i => i.id === id); return it && (!it.yard || it.yard === y.id); };
-  for (const b of y.bays) if (moved.has(b.id) && b.feeds && b.feeds.item && here(b.feeds.item)) go.add(b.feeds.item);
-  for (const it of d.items) if (go.has(it.id) && it.ner) go.add(it.ner);
+  for (const b of y.bays) if (moved.has(b.id)) for (const f of feedsOf(b)) if (here(f.item)) go.add(f.item);
+  for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) go.add(i);
   for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length && it.bays.every(id => moved.has(id)))) {
     it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
   }
@@ -379,8 +379,11 @@ export function diameterCircuit(d, y, bay, kind, side, opts = {}) {
     const g = newEl(d, kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: kind === 'cable' ? 'X2' : 'G2', link: { from: tee.id } });
     if (kind === 'tx') { g.P = { stub: 0 }; add.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' })); if (opts.cable) add.push(newEl(d, 'cse', R2(Ld + out1 + 4 * sh), { desig: 'X2' })); }
     else { add.push(newEl(d, 'sa', R2(Ld + out1), { desig: 'F1B' })); if (kind === 'line') add.push(newEl(d, 'cvt', R2(Ld + out1 + sh), { desig: 'T5B' })); add.push(g); }
+  } else if (kind === 'tx') {
+    // (a transformer before bus 1: circuit B mirrored, its arresters past the landing gantry)
+    add.push(newEl(d, 'gantry', R2(-out1 - 2 * sh), { desig: 'G1', rot: 180, P: { stub: 0 }, link: { from: tee.id } }), newEl(d, 'sa', R2(-out1 - 3 * sh), { desig: 'F1A', rot: 180 }));
+    if (opts.cable) add.push(newEl(d, 'cse', R2(-out1 - 4 * sh), { desig: 'X1', rot: 180 }));
   } else {
-    if (kind === 'tx') return false;
     add.push(newEl(d, 'sa', R2(-out1), { desig: 'F1A' }));
     if (kind === 'line') add.push(newEl(d, 'cvt', R2(-out1 - sh), { desig: 'T5A' }));
     add.push(newEl(d, kind === 'cable' ? 'cse' : 'gantry', R2(-out1 - 2 * sh), { desig: kind === 'cable' ? 'X1' : 'G1', rot: 180, link: { from: tee.id } }));
@@ -426,9 +429,8 @@ export function reorderBays(d, yardId, ids) {
     out.push(b.id);
     if (!isIndoor(y)) {
       retie(y, b);
-      const fed = b.feeds && b.feeds.item && d.items.find(i => i.id === b.feeds.item);
-      const go = new Set(fed && (!fed.yard || fed.yard === y.id) ? [fed.id] : []);
-      for (const it of d.items) if (go.has(it.id) && it.ner) go.add(it.ner);
+      const go = new Set(feedsOf(b).map(f => d.items.find(i => i.id === f.item)).filter(it => it && (!it.yard || it.yard === y.id)).map(it => it.id));
+      for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) go.add(i);
       for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length === 1 && it.bays[0] === b.id)) {
         it.x = R2(it.x + dc * W * Math.cos(r)); it.y = R2(it.y + dc * W * Math.sin(r));
       }
@@ -460,6 +462,8 @@ export function reorderEq(d, bayId, ids) {
 export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y)) return false;
   const c = figs(y), yaw = y.rot * D2R;
+  // (on a diameter's circuit A, before bus 1: out the other way)
+  if (bay.feedA && bay.feedA.item === it.id) return placeAtHead(d, y, bay, it, c, yaw);
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
   // (a bay at a busbar's end runs on along the busbar from that end)
   const A = isEnd(bay) ? endAxis(d, bay) : null;
@@ -475,6 +479,16 @@ export function placeAtEnd(d, y, bay, it) {
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
   const u = (bay.col + 0.5) * c.W, sv = bay.side * sx;
   it.x = R2(y.x + u * Math.cos(yaw) - sv * Math.sin(yaw)); it.y = R2(y.y + u * Math.sin(yaw) + sv * Math.cos(yaw));
+  return true;
+}
+function placeAtHead(d, y, bay, it, c, yaw) {
+  const first = bay.eq.reduce((m, e) => Math.min(m, e.x), 0), ox = Math.sin(yaw) * bay.side, oy = -Math.cos(yaw) * bay.side;
+  it.rot = ((y.rot + (bay.side > 0 ? 90 : -90)) % 360 + 360) % 360;
+  it.x = 0; it.y = 0; it.yard = y.id;
+  let near = -2;
+  try { const R = layoutItem(d, it).items[it.id]; if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy)); } catch (e) { /* a plain allowance */ }
+  const sx = -first + 2.5 - near, u = (bay.col + 0.5) * c.W;
+  it.x = R2(y.x + u * Math.cos(yaw) + sx * ox); it.y = R2(y.y + u * Math.sin(yaw) + sx * oy);
   return true;
 }
 // Where a bay at a busbar's end starts on the plan, and the way it runs (degrees), as laid out
@@ -531,7 +545,7 @@ export function duplicateBay(d, bayId) {
   bay.name = src.kind && KIND_NAME[src.kind] ? nextName(y, src.kind, null, d) : src.name + ' (copy)';
   for (const e of bay.eq) { const old = e.id; e.id = nextId(d, 'e'); map[old] = e.id; }
   for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
-  delete bay.inline; delete bay.span;
+  delete bay.inline; delete bay.span; delete bay.feedA;
   y.bays.push(bay);
   if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
@@ -556,6 +570,13 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // (off the busbars a pantograph has nothing over it to reach for)
   if (type === 'ds' && y.dsType === 'pg' && !el.P.variant && !isIndoor(y)) el.P.variant = 'cb';
   const list = bay.eq.slice().sort((a, b) => a.x - b.x);
+  if (list.some(e => e.desig === el.desig)) el.desig = nextDesig(list, el.desig);
+  // (with no place given: beside the last of its kind, else a breaker's CTs by the breaker)
+  if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && y.scheme !== 'bh') {
+    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt');
+    if (like.length) opts = Object.assign({}, opts, { after: like[like.length - 1].id });
+    else if (type === 'ct' && brk) opts = Object.assign({}, opts, { after: brk.id });
+  }
   const board = isIndoor(y), was = board ? null : slacks(y, bay), B = board || isEnd(bay) || bay.inline ? null : readBay(y, bay);
   if (opts.x != null) el.x = R2(opts.x);
   else if (opts.after) {
@@ -568,6 +589,15 @@ export function addEquipment(d, bayId, type, opts = {}) {
     if (B && a && B.tail && a === B.tail.e && !B.past.length) a = B.run[B.run.length - 1] || a;
     // (out along a diameter's circuit behind its first busbar)
     el.x = R2(a ? a.x + (B && B.back.includes(a) ? -1 : 1) * gap(c, a, el) : 0);
+    // (what stands past it moves out as far as the new piece asks, each in turn, never past the next)
+    if (a && !(B && B.back.includes(a))) {
+      let p = el, p0 = null;
+      for (const e of list.filter(v => v.x > a.x + 0.005 && !v.bus && !v.link)) {
+        const x0 = e.x, need = p.x + (p0 == null ? gap(c, p, e) : Math.min(gap(c, p, e), x0 - p0));
+        if (x0 >= need - 0.005) break;
+        e.x = R2(need); p = e; p0 = x0;
+      }
+    }
   } else if (B && B.tail && !B.past.length) {
     const a = B.run[B.run.length - 1] || B.head.e;
     el.x = R2(a.x + gap(c, a, el));
@@ -597,6 +627,15 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // Clear of what it stands past, and what follows pushed out where it would now stand too close
   pushOut(y, bay, was);
   return el.id;
+}
+// The next designation free in a bay: F1 taken gives F2. A switch skips the numbers that say what a
+// switch does (Q0 a breaker, Q5 to Q9 earthing and line switches).
+function nextDesig(list, desig) {
+  const m = /^(\D*)(\d+)$/.exec(desig);
+  if (!m) return desig;
+  let n = +m[2] + 1;
+  while (list.some(e => e.desig === m[1] + n) || (m[1] === 'Q' && (n % 10 === 0 || (n % 10 >= 5 && n < 10) || (n > 50 && n < 60)))) n++;
+  return m[1] + n;
 }
 // A piece of equipment copied beside itself, its sizes and the way it faces with it
 export function duplicateEl(d, id) {
@@ -688,8 +727,8 @@ export function duplicateItem(d, id) {
   let n = 1; while (d.items.some(i => i.desig === base + n)) n++;
   c.desig = base + n;
   c.x = R2(it.x + 6); c.y = R2(it.y);
-  // (a copied transformer has no earthing resistor of its own until one is put on it)
-  delete c.ner;
+  // (a copied transformer has no earthing of its own until one is put on it)
+  delete c.ner; delete c.et;
   d.items.push(c);
   return c.id;
 }
@@ -713,7 +752,9 @@ export function removeAny(d, id) {
     for (const e of f.bay.eq) if (e.link && e.link.from === id) { if (next && !isIndoor(f.yard)) e.link = { ...e.link, from: next.id }; else delete e.link; }
   } else if (f.kind === 'item') {
     d.items = d.items.filter(i => i !== f.item);
-    for (const y of d.yards) for (const b of y.bays) if (b.feeds && b.feeds.item === id) delete b.feeds;
+    for (const y of d.yards) for (const b of y.bays) unfeed(b, id);
+    // (an earthing transformer or a resistor taken away on its own: what stood behind it goes back)
+    for (const it of d.items) { if (it.et === id) delete it.et; if (it.ner === id) delete it.ner; }
   }
   return true;
 }
@@ -897,10 +938,10 @@ export function spaceEnd(y, bay, exact) {
 function settle(d, y, bay) {
   const it = bay.feeds && bay.feeds.w === 'hv' && d.items.find(i => i.id === bay.feeds.item);
   if (it && (!it.yard || it.yard === y.id)) {
-    const x0 = it.x, y0 = it.y, ner = it.ner && d.items.find(i => i.id === it.ner);
+    const x0 = it.x, y0 = it.y;
     placeAtEnd(d, y, bay, it);
-    // (its earthing resistor goes with it)
-    if (ner) { ner.x = R2(ner.x + it.x - x0); ner.y = R2(ner.y + it.y - y0); }
+    // (its earthing goes with it)
+    for (const o of beside(d, it)) { o.x = R2(o.x + it.x - x0); o.y = R2(o.y + it.y - y0); }
   }
   const own = d.items.filter(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id);
   if (!own.length) return;

@@ -185,7 +185,7 @@ def({
 });
 
 /* ---- On a plinth ------------------------------------------------------------------------------ */
-function pad(g, P, D) {
+export function pad(g, P, D) {
   const ZP = 0.3, roll = P.kva >= 1000, wr = 0.075, ch = 0.1;
   const zb = ZP + (roll ? 2 * wr + 0.02 : 0) + ch, zt = ZP + D.Hc;
   const { L, W, fd, sealed } = D, open = P.hvTerm === 'bush', gapLo = sealed ? 0.14 : 0.55;
@@ -273,6 +273,8 @@ function pad(g, P, D) {
   const hx = Math.max(xMax, -xMin) + 0.25, hy = Math.max(yHalf, fit.yMax) + 0.25;
   g.box(0, 0, 0, 2 * hx, 2 * hy, ZP, 'conc');
   const term = { hv, lv: [[xl, 0, r2((zl0 + zl1) / 2)]] };
+  // (an earthing transformer: its neutral on a bushing of its own on the cover, by the LV end)
+  if (P.neutral) term.n = dinBushing(g, -L / 2 + 0.16, -Math.min(W * 0.3, W / 2 - 0.12), zc, Math.min(P.hv, 24), true);
   if (hvCable) term.hvCable = hvCable;
   return { prims: g.p, term, foot: { x: r2(hx), y: r2(hy) } };
 }

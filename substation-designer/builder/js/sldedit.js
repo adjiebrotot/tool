@@ -11,15 +11,16 @@
    bays and the free windings of plant. Points are in the diagram's own units. */
 
 import { DEFS, BAY_KINDS, resolveParams } from './library.js';
-import { findAny, figs, isEnd } from './model.js';
+import { findAny, figs, isEnd, feedsOf, PLANT } from './model.js';
 import { CLASSES } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { eqFits } from './rules.js';
 import * as E from './edit.js';
 import { extent } from './generator.js';
 import { turnable } from './sld.js';
+import { addEarthing, addResistor } from './fixes.js';
 
-export const PLANT = ['tx', 'reactor', 'capbank', 'aux'];
+export { PLANT };
 const PLANT_BAY = { tx: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
 const nm = t => (DEFS[t] && (DEFS[t].short || DEFS[t].name)) || t;
 const lower = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
@@ -203,7 +204,20 @@ function windingFor(d, it, y) {
   const P = resolveParams(DEFS.tx, it.P || {}, figs(iy));
   return Math.abs(+P.lv - y.kv) < Math.abs(+P.hv - y.kv) ? 'lv' : 'hv';
 }
-const fedWinding = (d, item, w) => d.yards.some(y => y.bays.some(b => b.feeds && b.feeds.item === item && b.feeds.w === w));
+/* Which end of a bay new plant connects to: its far end, or on a breaker-and-a-half diameter the
+   circuit asked for (A before bus 1, B past bus 2), else a free one. { side } or { warn }. */
+export function feedSide(d, y, bay, want) {
+  const has = f => f && d.items.some(i => i.id === f.item) ? d.items.find(i => i.id === f.item).desig : '';
+  const b = has(bay.feeds), a = has(bay.feedA);
+  if (y.scheme !== 'bh' || isIndoor(y)) return b ? { warn: bay.name + ' connects to ' + b + ' already.' } : { side: 'B' };
+  const s = E.diameterSides(bay), free = [!a && !s.A ? 'A' : null, !b && !s.B ? 'B' : null].filter(Boolean);
+  if (want && free.includes(want)) return { side: want };
+  if (free.includes('B')) return { side: 'B' };
+  if (free.length) return { side: free[0] };
+  return { warn: bay.name + ' has a circuit on both sides already.' };
+}
+// The item connected to the end of a bay: the far one, or circuit A's
+const setFeed = (bay, side, f) => { if (side === 'A') bay.feedA = f; else bay.feeds = f; };
 
 /* ---- Making things ------------------------------------------------------------------------ */
 // Room beside the works for something new: east of what is there, its north at the works' middle
@@ -265,7 +279,6 @@ export function dropTarget(d, H, part, at) {
     // A circuit drawn on the open side of a diameter: the diameter's second circuit
     if (y.scheme === 'bh' && !isIndoor(y) && ['line', 'cable', 'tx'].includes(part.type)) {
       const e = openEnd(H, m, f);
-      if (e && part.type === 'tx' && e.side === 'A') return { warn: 'A transformer goes on circuit B of a diameter, past bus 2.' };
       if (e) return { kind: 'circuit', yard: y.id, bay: e.bay, side: e.side, type: part.type };
     }
     // Past an end of a single busbar, in line with it: standing on from that end
@@ -288,7 +301,9 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'item') {
     const type = part.type;
+    if (type === 'zig' && f && f.kind === 'item' && f.item.type === 'tx') return f.item.et && d.items.some(i => i.id === f.item.et) ? { warn: f.item.desig + ' has its earthing transformer already.' } : { kind: 'zig', tx: f.item.id };
     if (type === 'ner') {
+      if (f && f.kind === 'item' && f.item.type === 'zig') return f.item.ner && d.items.some(i => i.id === f.item.ner) ? { warn: f.item.desig + ' has its earthing resistor already.' } : { kind: 'ner', tx: f.item.id };
       const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
       if (!tx) return { warn: 'Drop it on a transformer: a neutral earthing resistor earths its neutral.' };
       if (tx.ner && d.items.some(i => i.id === tx.ner)) return { warn: tx.desig + ' has its earthing resistor already.' };
@@ -298,11 +313,11 @@ export function dropTarget(d, H, part, at) {
     let bay = f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null, near = null;
     if (!bay) { near = endNear(H, m, 7); if (near) bay = findAny(d, near.bay).bay; }
     if (bay) {
-      if (bay.feeds && d.items.some(i => i.id === bay.feeds.item)) return { warn: bay.name + ' connects to ' + d.items.find(i => i.id === bay.feeds.item).desig + ' already.' };
       if (bay.kind === 'coupler' || bay.kind === 'spare' || bay.inline) return { warn: 'Connect it to the end of a line, cable or transformer bay.' };
-      // (a diameter's plant is its circuit B, past bus 2)
-      if (near && near.side === 'A' && findAny(d, bay.id).yard.scheme === 'bh') return { warn: 'Plant goes on circuit B of a diameter, past bus 2.' };
-      return { kind: 'feed', type, bay: bay.id };
+      // (on a diameter: its circuit A before bus 1 or B past bus 2, whichever is under the pointer or free)
+      const side = feedSide(d, findAny(d, bay.id).yard, bay, near && near.side);
+      if (side.warn) return side;
+      return { kind: 'feed', type, bay: bay.id, side: side.side };
     }
     // (past an end of a single busbar, in line with it: with a bay standing on from that end)
     const yb = yardOfBand || null, ea = !f && yb ? endAt(yb, band, m) : null;
@@ -351,10 +366,10 @@ export function applyDrop(d, part, t) {
     const f = findAny(d, t.bay), y = f.yard;
     if (t.type === 'tx') {
       const pf = plantFor(d, y, 'tx'), it = newPlant(d, 'tx', y, pf.P, belowWorks(d, 0));
-      f.bay.feeds = { item: it.id, w: pf.w };
-      E.diameterCircuit(d, y, f.bay, 'tx', 'B', { name: 'Transformer ' + it.desig.replace(/^\D+/, '') });
+      setFeed(f.bay, t.side, { item: it.id, w: pf.w });
+      E.diameterCircuit(d, y, f.bay, 'tx', t.side || 'B', { name: 'Transformer ' + it.desig.replace(/^\D+/, '') });
       if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, 1); it.x = p[0]; it.y = p[1]; }
-      return { id: it.id, label: 'Connect a transformer to ' + f.bay.name, text: 'Transformer ' + it.desig + ' on circuit B of ' + f.bay.name, target: t.bay };
+      return { id: it.id, label: 'Connect a transformer to ' + f.bay.name, text: 'Transformer ' + it.desig + ' on circuit ' + (t.side || 'B') + ' of ' + f.bay.name, target: t.bay };
     }
     E.diameterCircuit(d, y, f.bay, t.type, t.side);
     return { id: t.bay, label: 'Add a ' + (t.type === 'cable' ? 'cable' : 'line') + ' to ' + f.bay.name, text: f.bay.name + ', circuit ' + t.side, target: t.bay };
@@ -368,19 +383,19 @@ export function applyDrop(d, part, t) {
     return { id, label: 'Add ' + lower(nm(t.type)), target: t.bay,
       text: nm(t.type) + ' into ' + f.bay.name + (ref ? (t.after ? ', after ' : ', before ') + (ref.el.desig || nm(ref.el.type)) : '') };
   }
-  if (t.kind === 'ner') {
-    const tx = d.items.find(i => i.id === t.tx);
-    const y = (tx.yard && d.yards.find(v => v.id === tx.yard)) || null;
-    const it = newPlant(d, 'ner', y, {}, [tx.x + 6, tx.y]);
-    tx.ner = it.id;
-    return { id: it.id, label: 'Earth the neutral of ' + tx.desig, text: 'An earthing resistor on the neutral of ' + tx.desig, target: tx.id };
+  if (t.kind === 'ner' || t.kind === 'zig') {
+    const tx = d.items.find(i => i.id === t.tx), n = d.items.length;
+    if (tx.type === 'zig') { const id = addResistor(d, tx); return { id, label: 'Earth the neutral of ' + tx.desig, text: 'An earthing resistor on the neutral of ' + tx.desig, target: tx.id }; }
+    const id = addEarthing(d, tx, t.kind), both = d.items.length - n > 1;
+    return { id, label: 'Earth ' + tx.desig, text: (t.kind === 'zig' ? 'An earthing transformer on ' : both ? 'An earthing transformer and its resistor on ' : 'An earthing resistor on the neutral of ') + tx.desig + (t.kind === 'zig' || both ? '\u2019s LV side' : ''), target: tx.id };
   }
   if (t.kind === 'feed') {
     const f = findAny(d, t.bay), y = f.yard, pf = plantFor(d, y, t.type);
     const it = newPlant(d, t.type, y, pf.P, belowWorks(d, 0));
-    f.bay.feeds = { item: it.id, w: pf.w };
-    // (on a diameter: its circuit B, the way the Quick Builder takes a transformer off it)
-    E.diameterCircuit(d, y, f.bay, 'tx', 'B', { name: t.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
+    const side = t.side || feedSide(d, y, f.bay).side || 'B';
+    setFeed(f.bay, side, { item: it.id, w: pf.w });
+    // (on a diameter: teed off the way the Quick Builder takes a transformer off it)
+    E.diameterCircuit(d, y, f.bay, 'tx', side, { name: t.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, d.items.filter(i => PLANT.includes(i.type)).length); it.x = p[0]; it.y = p[1]; }
     return { id: it.id, label: 'Connect ' + lower(nm(t.type)) + ' to ' + f.bay.name, text: nm(t.type) + ' ' + it.desig + ' on the end of ' + f.bay.name + (t.type === 'tx' ? ', its ' + pf.w.toUpperCase() + ' side' : ''), target: t.bay };
   }
@@ -417,10 +432,11 @@ export function wireTarget(d, H, from, at) {
     const t = termNear(H, m, 5);
     const it = t ? d.items.find(i => i.id === t.item) : f && f.kind === 'item' ? f.item : null;
     if (it) {
-      if (!PLANT.includes(it.type)) return { warn: 'A bay connects to a transformer, a reactor, a capacitor bank or an auxiliary transformer.' };
+      if (!PLANT.includes(it.type)) return { warn: 'A bay connects to a transformer, a reactor, a capacitor bank, an earthing or an auxiliary transformer.' };
       const w = t && t.item === it.id ? t.w : windingFor(d, it, src.yard);
-      if (fedWinding(d, it.id, w)) return { warn: it.desig + (it.type === 'tx' ? '’s ' + w.toUpperCase() + ' winding' : '') + ' is connected already.' };
-      return { kind: 'feed', bay: src.bay.id, item: it.id, w };
+      if (feedsOf(src.bay).some(v => v.item === it.id && v.w === w)) return { warn: src.bay.name + ' connects to ' + it.desig + ' already.' };
+      const sd = feedSide(d, src.yard, src.bay, from.side);
+      return sd.warn ? sd : { kind: 'feed', bay: src.bay.id, item: it.id, w, side: sd.side };
     }
     if (f && f.kind === 'bus') return { warn: 'A bay is tied to its own busbars already; its end goes to a line, a cable or plant. Two voltages meet through a transformer.' };
     return { warn: '' };
@@ -431,9 +447,9 @@ export function wireTarget(d, H, from, at) {
     const e = endNear(H, m, 6);
     const bay = f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : e ? findAny(d, e.bay).bay : null;
     if (bay) {
-      if (bay.feeds && d.items.some(i => i.id === bay.feeds.item)) return { warn: bay.name + ' connects to ' + d.items.find(i => i.id === bay.feeds.item).desig + ' already.' };
       if (bay.kind === 'coupler' || bay.kind === 'spare' || bay.inline) return { warn: 'Connect it to the end of a line, cable or transformer bay.' };
-      return { kind: 'feed', bay: bay.id, item: it.id, w: from.w };
+      const sd = feedSide(d, findAny(d, bay.id).yard, bay, e && e.bay === bay.id ? e.side : null);
+      return sd.warn ? sd : { kind: 'feed', bay: bay.id, item: it.id, w: from.w, side: sd.side };
     }
     if (f && f.kind === 'bus') {
       const y = f.yard, bd = bandOf(H, y.id);
@@ -458,8 +474,8 @@ export function applyWire(d, t) {
   const side = it && it.type === 'tx' ? '’s ' + t.w.toUpperCase() + ' side' : '';
   if (t.kind === 'feed') {
     const f = findAny(d, t.bay);
-    f.bay.feeds = { item: t.item, w: t.w };
-    E.diameterCircuit(d, f.yard, f.bay, 'tx', 'B', { name: it.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
+    setFeed(f.bay, t.side, { item: t.item, w: t.w });
+    E.diameterCircuit(d, f.yard, f.bay, 'tx', t.side || 'B', { name: it.type === 'tx' ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     const kv = rateFor(d, it, t.w, f.yard);
     return { id: t.bay, label: 'Connect ' + f.bay.name + ' to ' + it.desig, text: f.bay.name + ' to ' + it.desig + side + kv };
   }
@@ -541,18 +557,18 @@ export function applyOrder(d, o) {
    circuit), and where the plan puts it. A change made on the diagram marks the owners whose first
    one changed (arr.np, and arr.nw for what is new), so Arrange knows what to lay out; a change made
    on the plan takes what it moved off those lists, the reader having placed it. */
-const ELEC = new Set(['tx', 'reactor', 'capbank', 'aux', 'ner']);
+const ELEC = new Set([...PLANT, 'ner']);
 export function sigOf(d) {
   const m = new Map();
   for (const y of d.yards) {
     m.set(y.id, ['y' + y.kv + y.scheme + (y.indoor || ''), y.x + ',' + y.y + ',' + y.rot]);
     for (const u of y.buses) m.set(u.id, ['u' + y.id + '|' + u.s + '|' + u.from + '|' + u.to, '']);
     for (const b of y.bays) {
-      m.set(b.id, ['b' + y.id + '|' + b.col + '|' + b.kind + '|' + (b.feeds ? b.feeds.item + b.feeds.w : ''), b.col + ',' + b.side + (isEnd(b) ? ',' + b.end + b.bus : '')]);
+      m.set(b.id, ['b' + y.id + '|' + b.col + '|' + b.kind + '|' + feedsOf(b).map(f => f.item + f.w).join('+'), b.col + ',' + b.side + (isEnd(b) ? ',' + b.end + b.bus : '')]);
       for (const e of b.eq) m.set(e.id, ['e' + b.id + '|' + e.type + '|' + e.x + '|' + (e.bus || '') + '|' + (e.link ? e.link.from : ''), String(e.x)]);
     }
   }
-  for (const it of d.items) if (ELEC.has(it.type)) m.set(it.id, ['i' + it.type + '|' + (it.ner || '') + '|' + (it.P ? [it.P.hv, it.P.lv, it.P.kv].join(',') : ''), it.x + ',' + it.y + ',' + it.rot]);
+  for (const it of d.items) if (ELEC.has(it.type)) m.set(it.id, ['i' + it.type + '|' + (it.ner || '') + (it.et || '') + '|' + (it.P ? [it.P.hv, it.P.lv, it.P.kv].join(',') : ''), it.x + ',' + it.y + ',' + it.rot]);
   return m;
 }
 /* After a change: on the diagram (sld), the owners it added or changed join arr.np (new ones arr.nw

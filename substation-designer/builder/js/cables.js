@@ -22,6 +22,7 @@
    What a trench carries shows in its Properties and in the cable schedule. */
 
 import { endsOf, paramsOf, wallT } from './net.js';
+import { feedsOf } from './model.js';
 
 export const REACH = 3;           // plant this close to a trench (m) has its cables pulled in
 export const FULL = 0.4;          // fill of a trench's clear section at concept stage
@@ -174,7 +175,7 @@ export function cableRoutes(d, S, foot) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt || !(Rt.out && Rt.out.cable && Rt.out.cable.lv)) continue;
     let to = null;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => b.feeds && b.feeds.item === it.id && b.feeds.w === 'lv')) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv'))) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
     if (!to) { const sw = d.items.find(i => isSw(i) && R(i.id)); if (sw) to = ref(sw); }
     // (a cable a phase for each 0.7 kA at medium voltage, 1 kA above it, as single cores are rated)
     const kv = +Rt.P.lv || 33, kA = (+Rt.P.mva || 60) / (Math.sqrt(3) * kv), hv = kv > 36;
@@ -184,7 +185,7 @@ export function cableRoutes(d, S, foot) {
   for (const it of d.items) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt) continue;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => b.feeds && b.feeds.item === it.id && b.feeds.w === 'hv'))
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'hv')))
       add({ id: yi.id, name: yi.yard.name, foot: yi.house }, ref(it), 'hv', 3, 'Transformer HV cables');
   }
   for (const c of list) {
