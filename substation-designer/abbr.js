@@ -2,7 +2,7 @@
    Loaded right after shared.js on every page of this tool, so no other tool
    downloads them and the same letters can mean something else elsewhere.
    Subject-matter jargon only: the vocabulary of substation layout and of the
-   standards it is drawn to. No units next to a number. */
+   standards it is drawn to. No units next to a number and no file formats. */
 
 /* ── Substation Designer ── */
 SharedAbbr.glossary('substation-designer', {
@@ -11,11 +11,9 @@ SharedAbbr.glossary('substation-designer', {
   CB:    ['Circuit Breaker', 'the switch that interrupts fault current'],
   CT:    ['Current Transformer', 'steps the current down for protection and metering'],
   CVT:   ['Capacitor Voltage Transformer', 'a voltage transformer built on a capacitor divider, also a coupling path for carrier signals'],
-  DXF:   ['Drawing Exchange Format', 'the CAD file most drawing programs open'],
   FGL:   ['Finished Ground Level', 'the level of the yard surface every height is measured from'],
   GA:    ['General Arrangement', 'the plan drawing that shows where everything sits'],
   GIS:   ['Gas Insulated Switchgear', 'switchgear sealed in SF6 filled enclosures, far smaller than an outdoor yard'],
-  GLB:   ['glTF Binary', 'a 3D model file most viewers and BIM tools open'],
   HV:    ['High Voltage'],
   LIWV:  ['Lightning Impulse Withstand Voltage', 'the lightning impulse the insulation is rated to withstand'],
   LV:    ['Low Voltage', 'here, the lower voltage side of the transformers'],
