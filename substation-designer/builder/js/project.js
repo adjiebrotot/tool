@@ -183,7 +183,7 @@ function dedupe(pts, eps) {
 function axialShape(q, P, E) {
   const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy), r2 = q.r2 ?? q.r;
   if (L < 1e-7 * q.len) return { t: 'circle', c: P, r: Math.max(q.r, r2) };
-  if (q.k === 'ins') return { t: 'poly', pts: insOutline(P, E, q.r, q.rc, q.n, q.len, q.m) };
+  if (q.k === 'ins') return { t: 'poly', pts: insOutline(P, E, q.r, q.rc, q.n, q.len, q.m, q) };
   const depth = Math.sqrt(Math.max(0, 1 - (L / q.len) ** 2));
   if (depth < 1e-6) return { t: 'poly', pts: quad(P, E, q.r, r2) };
   const u = dx / L, v = dy / L;
@@ -203,9 +203,9 @@ function quad(P, E, r, r2) {
 }
 /* An insulator seen side on: metal flanges at both ends, the core between, and sheds that
    slope down outwards, alternating large and small. */
-export function insOutline(P, E, R, rc, n, length, material) {
+export function insOutline(P, E, R, rc, n, length, material, shape) {
   const dx = E[0] - P[0], dy = E[1] - P[1], L = Math.hypot(dx, dy);
-  const axial = length || L, prof = insProfile(axial, R, rc, n, material);
+  const axial = length || L, prof = insProfile(axial, R, rc, n, material, shape);
   const side = s => prof.map(([u, v]) => [P[0] + dx * u / axial - dy / L * v * s,
     P[1] + dy * u / axial + dx / L * v * s]);
   return side(1).concat(side(-1).reverse());

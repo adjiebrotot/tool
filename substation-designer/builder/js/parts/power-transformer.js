@@ -2,9 +2,9 @@
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
 import { roundedRun } from '../geo.js';
-import { Detail, boltCircle, bolt, hatch, dial, gland, placard } from './detail.js';
+import { Detail, boltCircle, bolt, hatch, dial, gland, placard, face } from './detail.js';
 import { def, r2, Geo, classOf } from './common.js';
-import { txVector, hasTert, COOLING, txDefaults, bushGap, hvGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, hvCable, cableConn, boxUpTo, oilUnit, marshallingBox, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT, railY, buchholzPipe } from './power.js';
+import { txVector, hasTert, COOLING, txDefaults, bushGap, hvGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, hvCable, cableConn, boxUpTo, oilUnit, marshallingBox, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT, railY, buchholzPipe, ratingPlate, handWheel } from './power.js';
 
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
@@ -84,14 +84,13 @@ def({
       const hx = W / 2 - 1.5, hy = hvBox && hvBox.air ? -Math.min(L / 2 - 0.45, hvBox.box + 0.5) : P.hvS / 2;
       oltcAt = { hx, hy };
       boltCircle(g, [hx, hy, zc + 0.18], 0.277, 12);
-      dial(g, [W / 2 + 0.543, hy, G.zb + 1.2], [1, 0, 0], 0.156);
       g.cyl(hx, hy, zc, 0.32, 0.18, 'tank');
       g.cyl(hx, hy, zc + 0.18, 0.22, 0.12, 'tank');
       g.cylAx([hx + 0.3, hy, zc + 0.12], [W / 2 + 0.06, hy, zc + 0.12], 0.025, 'steel');
       g.box(W / 2 + 0.12, hy, zc, 0.16, 0.16, 0.2, 'tank');                 // bevel gear
       g.cylAx([W / 2 + 0.12, hy, zc], [W / 2 + 0.12, hy, G.zb + 1.75], 0.025, 'steel');
       g.box(W / 2 + 0.3, hy, G.zb + 0.55, 0.45, 0.7, 1.2, 'cab');
-      g.box(W / 2 + 0.53, hy, G.zb + 1.0, 0.02, 0.4, 0.4, 'glass');          // position indicator window
+      tapDrive(g, W, hx, hy, zc, G.zb);
       const yo = G.cy + G.clen / 2 - 0.3;
       const zr = Math.min(zc + 0.75, G.cz - G.cr - 0.12);
       g.tube([[hx, hy, zc + 0.3], [hx, hy, zr], [G.cx, yo, zr], [G.cx, yo, G.cz - G.cr + 0.02]], 0.03, 'tank');
@@ -110,6 +109,31 @@ def({
     };
   },
 });
+
+/* The tap changer's drive in close detail: the head's lifting eyes, universal couplings on both
+   shafts and their guard over the cover, the bevel gear's casting, and the motor drive cabinet with its
+   door, hood, tap position window and dial, hand crank socket and glands. */
+function tapDrive(g, W, hx, hy, zc, zb) {
+  const d = new Detail(g), xg = W / 2 + 0.12, up = [0, 0, 1], X = [1, 0, 0], zs = zc + 0.12, xf = W / 2 + 0.525;
+  d.rev([hx, hy, zc + 0.18], up, [[0, 0.3], [0.03, 0.3], [0.03, 0.225], [0.09, 0.22], [0.125, 0.19], [0.14, 0.12], [0.14, 0]], 'tank');
+  for (const s of [-1, 1]) d.box(hx, hy + s * 0.13, zc + 0.3, 0.05, 0.014, 0.07, 'steel');
+  for (const x of [hx + 0.36, W / 2 - 0.02]) d.rev([x, hy, zs], X, [[0, 0], [0, 0.036], [0.05, 0.036], [0.055, 0.026], [0.07, 0.026], [0.075, 0.036], [0.1, 0.036], [0.1, 0]], 'brass', 16);
+  for (const z of [zc - 0.14, zb + 1.8]) d.rev([xg, hy, z], up, [[0, 0], [0, 0.036], [0.05, 0.036], [0.055, 0.026], [0.07, 0.026], [0.075, 0.036], [0.1, 0.036], [0.1, 0]], 'brass', 16);
+  d.rev([xg - 0.11, hy, zs], X, [[0, 0], [0, 0.07], [0.03, 0.075], [0.03, 0.09], [0.045, 0.09]], 'tank', 20);
+  d.cyl(xg, hy, zc + 0.2, 0.05, 0.02, 'steelw');
+  for (const z of [zc - 0.55, zb + 2.0]) if (z > zb + 1.95 && z < zc - 0.3) d.box(W / 2 + 0.07, hy, z, 0.14, 0.09, 0.03, 'steel');   // shaft bearings
+  hatch(g, [xf, hy, zb + 0.6], X, 0.64, 1.08);
+  d.box(W / 2 + 0.31, hy, zb + 1.75, 0.53, 0.78, 0.03, 'cab');
+  d.box(W / 2 + 0.31, hy, zb + 1.78, 0.4, 0.6, 0.02, 'cab');
+  const F = face(g, [xf + 0.027, hy, zb], X);
+  F.panel(-0.04, 1.14, 0.3, 0.34, 0, 0.008, 'steelw');
+  F.panel(-0.04, 1.155, 0.27, 0.31, 0.008, 0.004, 'glass');
+  dial(g, [xf + 0.043, hy - 0.04, zb + 1.33], X, 0.1);
+  F.panel(-0.04, 1.17, 0.12, 0.05, 0.012, 0.004, 'sign');                                  // operation counter
+  d.cylAx([W / 2 + 0.3, hy + 0.35, zb + 1.2], [W / 2 + 0.3, hy + 0.375, zb + 1.2], 0.03, 'steelw');   // hand crank socket
+  for (const v of [-0.18, -0.06, 0.06, 0.18]) gland(g, W / 2 + 0.3, hy + v, zb + 0.55, 0.02);
+  for (const v of [-0.06, 0.06]) d.tube(roundedRun([[W / 2 + 0.3, hy + v, zb + 0.55], [W / 2 + 0.3, hy + v, ZP + 0.12], [W / 2 + 0.42, hy + v, ZP]], 0.2), 0.018, 'cable');
+}
 
 /* ---- The fittings of a power transformer (IEC 60076-22-7, makers' outline drawings) ---------
    What every maker's unit carries besides its tank, cooling and bushings, placed so that it
@@ -179,14 +203,10 @@ function fittings(g, P, D, G, o) {
   const nr = Math.max(2, Math.floor(L / 1.1)), sp = (L - 0.3) / nr;
   const bays = Array.from({ length: nr }, (_, i) => -L / 2 + 0.15 + (i + 0.5) * sp);
   const near = y => bays.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a);
-  // Rating plate on the +x wall, in the bay nearest where oilUnit put it: stainless, its engraved
-  // lines, the connection diagram and four rivets
+  // Rating plate on the +x wall, in the bay nearest where a reactor's stands: blue enamel, its
+  // rows of figures and the connection diagram
   const rp = [W / 2 + 0.012, near(-L * 0.2), zb + 1.3];
-  g.box(rp[0], rp[1], rp[2], 0.012, 0.52, 0.36, 'alu');
-  d.box(rp[0] + 0.007, rp[1], rp[2] + 0.02, 0.004, 0.48, 0.32, 'sign');
-  for (let i = 0; i < 7; i++) d.box(rp[0] + 0.01, rp[1] - 0.05 * (i % 2), rp[2] + 0.26 - i * 0.03, 0.002, 0.36 - 0.1 * (i % 2), 0.008, 'steelw');
-  d.box(rp[0] + 0.01, rp[1] + 0.13, rp[2] + 0.04, 0.002, 0.16, 0.1, 'steelw');   // the connection diagram
-  for (const u of [-0.24, 0.24]) for (const v of [0.03, 0.33]) bolt(g, [rp[0] + 0.006, rp[1] + u, rp[2] + v], [1, 0, 0], 0.008);
+  ratingPlate(g, [W / 2 + 0.004, rp[1], Math.min(zt - 0.4, zb + 1.55)], [1, 0, 0], 0.4, 0.54);
 
   // Buchholz relay in its pipe, as low as keeps it under the conservator: the cast housing with
   // a sight window each side and the terminal box on top, a shut-off valve on the riser from the
@@ -212,12 +232,12 @@ function fittings(g, P, D, G, o) {
     // Shut-off valves: a gate valve on the riser, a butterfly valve towards the conservator
     g.cyl(xp, yp, G.zc + 0.06, 0.07, 0.08, 'steel');
     d.cylAx([xp, yp, G.zc + 0.1], [xp + 0.12, yp, G.zc + 0.1], 0.01, 'steel');
-    d.box(xp + 0.12, yp, G.zc + 0.08, 0.02, 0.16, 0.03, 'paint');
+    d.box(xp + 0.12, yp, G.zc + 0.08, 0.02, 0.16, 0.03, 'valve');
     const tv = t + 0.3, v = at(tv);
     if (tv < len - 0.12 && v[2] + 0.14 < G.cz - G.cr) {
       g.cylAx(at(tv - 0.03), at(tv + 0.03), 0.075, 'steel');
       d.cylAx([v[0], v[1], v[2] + 0.07], [v[0], v[1], v[2] + 0.12], 0.01, 'steel');
-      d.box(v[0], v[1], v[2] + 0.12, 0.03, 0.16, 0.02, 'paint', yaw);
+      d.box(v[0], v[1], v[2] + 0.12, 0.03, 0.16, 0.02, 'valve', yaw);
     }
     // Gas sampling pipe: along the cover to its -x edge, down the wall beside the cabinet
     let yg = -L / 2 + 1.18;
@@ -291,7 +311,7 @@ function fittings(g, P, D, G, o) {
       boltCircle(g, [x0 - 0.05, y, z], r + 0.015, 4, [-1, 0, 0], 0.01);
       d.cylAx([x0 - len, y, z], [x0 - len - 0.03, y, z], r + 0.03, 'steelw');            // blanking plug
       d.cylAx([x0 - len * 0.55, y, z + r], [x0 - len * 0.55, y, z + r + 0.08], 0.01, 'steel');
-      d.cyl(x0 - len * 0.55, y, z + r + 0.08, 0.07, 0.012, 'paint').bore = 0.055;        // hand wheel
+      handWheel(d, [x0 - len * 0.55, y, z + r + 0.085], 0.075);
     };
     if (yv != null) {
       valve(yv, zv, 0.045, 0.24);
@@ -312,14 +332,14 @@ function fittings(g, P, D, G, o) {
       g.cylAx([W / 2, yt, zf], [W / 2 + 0.2, yt, zf], 0.04, 'steel');
       d.cylAx([W / 2 + 0.2, yt, zf], [W / 2 + 0.23, yt, zf], 0.07, 'galv');
       d.cylAx([W / 2 + 0.11, yt, zf + 0.04], [W / 2 + 0.11, yt, zf + 0.1], 0.01, 'steel');
-      d.box(W / 2 + 0.11, yt, zf + 0.1, 0.03, 0.2, 0.02, 'paint');
+      handWheel(d, [W / 2 + 0.11, yt, zf + 0.105], 0.075);
     } else {
       // On the cover, near the -y end of the +x side
       const q = spot(W / 2 - 0.3, -(L / 2 - 0.3), 0.1);
       if (q) {
         g.cyl(q.x, q.y, zc, 0.045, 0.2, 'steel');
         d.cyl(q.x, q.y, zc + 0.2, 0.075, 0.03, 'galv');
-        d.cyl(q.x, q.y, zc + 0.1, 0.07, 0.012, 'paint').bore = 0.055;
+        handWheel(d, [q.x, q.y, zc + 0.106], 0.07);
       }
     }
   }

@@ -166,6 +166,15 @@ export function walkGrid(S) {
       member(q.p, e, r, r, tilt(q.a));
       if (q.k === 'cyl' && r >= 0.2 && Math.min(q.p[2], e[2]) < 2.2 && Math.abs(q.a[2]) > 0.9) { mode = 2; val = Math.min(255, Math.ceil(Math.max(q.p[2], e[2]) / 0.25)); capsule(q.p[0], q.p[1], e[0], e[1], r); }
       if (w) { const rz = r * tilt(q.a); grow(w, q.p[0], q.p[1], q.p[2], r, rz); grow(w, e[0], e[1], e[2], r, rz); }
+    } else if (q.k === 'ring' && q.a && Math.abs(q.a[2]) < 0.9) {
+      // Standing on edge (a fan's guard): as wide as the ring one way, as thick as its wire the other
+      const h = Math.hypot(q.a[0], q.a[1]), dx = -q.a[1] / h * q.R, dy = q.a[0] / h * q.R;
+      put(q.c[2] - q.R, q.c[2] + q.R, () => capsule(q.c[0] - dx, q.c[1] - dy, q.c[0] + dx, q.c[1] + dy, q.r));
+      if (w) for (const s of [-1, 1]) grow(w, q.c[0] + s * dx, q.c[1] + s * dy, q.c[2], q.r, q.R);
+    } else if (q.k === 'rev') {
+      const z = q.prof.map(v => v[0]), r = Math.max(...q.prof.map(v => v[1])), at = t => q.p.map((v, i) => v + q.a[i] * t);
+      member(at(Math.min(...z)), at(Math.max(...z)), r, r, tilt(q.a));
+      if (w) for (const v of q.prof) { const e = at(v[0]); grow(w, e[0], e[1], e[2], v[1], v[1] * tilt(q.a)); }
     } else if (q.k === 'ring' || q.k === 'sph') {
       const R = q.k === 'ring' ? q.R + q.r : q.r;
       put(q.c[2] - q.r, q.c[2] + q.r, () => capsule(q.c[0], q.c[1], q.c[0], q.c[1], R));

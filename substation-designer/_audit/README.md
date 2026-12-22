@@ -106,6 +106,14 @@ another part, fixed or moving another way. Integral earthing blades swing throug
 with the main blades open, and every disconnector that can carry arcing horns has them on. A pin or bearing through a part carries `pin` and is a joint, not a clash.
 `--kv 132,400` and `--only cb,pg` narrow it; `--verbose` names the parts that meet.
 
+Run `node substation-designer/_audit/fans.mjs` (no browser, about ten seconds) after a change to a
+transformer's tank, its cooling (`builder/js/parts/cooling.js`) or any other part with a fan (the control
+building, the diesel generator). It builds each at its smallest and largest sizes and most between, and
+checks that the blades stay inside their shroud and strike nothing as they turn, that fans on a bank do not
+overlap, and that nothing on the tank stands in the radiators, the fans or their cables. `-v` lists the fans
+each rating takes. A fan's blades are a `rotor` primitive (`builder/js/geo.js`), which the 3D views turn and
+the drawings leave out.
+
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 

@@ -18,11 +18,36 @@
    Each component is in a file of its own (current-transformer.js, voltage-transformer.js, capacitor-voltage-transformer.js); this file
    holds the pieces they share. */
 
-import { roundedRun } from '../geo.js';
-import { Detail, hatch, gland, bolt, flangeDetail, stays, dial } from './detail.js';
+import { roundedRun, rounded } from '../geo.js';
+import { Detail, hatch, gland, bolt, flangeDetail, stays, dial, face, placard } from './detail.js';
 import { Geo, insR, def, r2, interp, pad, pedestal, support, cabinet, SUPPORT, SUPH, MAT } from './common.js';
 
 /* ---- Shared details ---------------------------------------------------------------------- */
+/* A turned casting on the axis at y, from z: prof as in rounded() (geo.js). The drawings show the
+   plain cylinders and cones it stands for (each [z0, height, r, r2], r2 the top radius). */
+export function casting(g, y, z, prof, m, plain = []) {
+  for (const [z0, h, r, r2] of plain) g.cyl(0, y, z + z0, r, h, m, r2).only2d = true;
+  return new Detail(g).rev([0, y, z], [0, 0, 1], rounded(prof), m);
+}
+/* The hollow insulator between two flanges: thin drooping sheds, a long and a short one in turn,
+   on a body that narrows a little towards the top, and at each end the cast collar the housing is
+   cemented into. tp: [foot, top] times the core's radius. */
+export function housing(g, y, z, h, ri, mat, tp = [1.05, 0.95]) {
+  const q = Object.assign(g.ins(0, y, z, h, ri.r, ri.rc, mat), { sh: 'slim', tp }), d = new Detail(g), k = Math.min(0.075, h * 0.09);
+  q.n = Math.max(3, Math.round((h - 2 * Math.min(0.06, h * 0.06)) / (mat === 'poly' ? 0.05 : 0.062)));
+  const cup = r => rounded([[0, r * 1.27], [k * 0.45, r * 1.27, 0.008], [k * 0.6, r * 1.235, 0.006], [k, r * 1.235, 0.006], [k, r * 0.9]]);
+  d.rev([0, y, z], [0, 0, 1], cup(ri.rc * tp[0]), 'alu', 24);
+  d.rev([0, y, z + h], [0, 0, -1], cup(ri.rc * tp[1]), 'alu', 24);
+  return q;
+}
+/* The rating plate: stainless, etched (view3d.js draws it), a screw at each corner. c its middle,
+   normal the way it faces. */
+export function plate(g, c, normal, w, h) {
+  const F = face(g, [c[0], c[1], c[2] - h / 2], normal);
+  F.panel(0, -0.004, w + 0.008, h + 0.008, 0, 0.003, 'steelw');
+  placard(g, F.at(0, h / 2, 0.0035), normal, w, h, 'plateSign');
+  for (const u of [-1, 1]) for (const v of [0.008, h - 0.008]) bolt(g, F.at(u * (w / 2 - 0.008), v, 0.003), normal, 0.0035);
+}
 // A metal flange, a thin disc.
 export function flange(g, y, z, r, m = 'alu', h = 0.05) {
   g.cyl(0, y, z, r, h, m);
@@ -41,14 +66,13 @@ export function tbox(g, x, y, z, w = 0.28, d = 0.42, h = 0.42) {
 }
 // A metal-bellows oil expansion housing with its dome, from z, radius r. Gives back its top.
 export function bellows(g, y, z, r, h) {
-  g.cyl(0, y, z, r, h, 'alu');
-  for (let i = 1; i < 3; i++) g.ring(0, y, z + h * i / 3, r, 0.012);
-  g.cyl(0, y, z + h, r, r * 0.45, 'alu', r * 0.35);
+  // A pressed cover: bead at the foot, two swaged beads, a rounded shoulder and a shallow dome
+  const bead = f => [[h * f - 0.014, r], [h * f - 0.007, r + 0.007, 0.006], [h * f + 0.007, r + 0.007, 0.006], [h * f + 0.014, r]], top = h + r * 0.45;
+  casting(g, y, z, [[0, r + 0.012], [0.014, r + 0.012, 0.004], [0.016, r], ...bead(1 / 3), ...bead(2 / 3), [h + r * 0.08, r, r * 0.3], [h + r * 0.38, r * 0.42, r * 0.3], [h + r * 0.38, r * 0.36], [top, r * 0.35, 0.006], [top, 0]], 'alu',
+    [[0, h, r], [h, r * 0.45, r, r * 0.35]]);
   const d = new Detail(g);
-  d.cyl(0, y, z, r + 0.012, 0.014, 'steelw');
-  d.cyl(0, y, z + h, r + 0.018, 0.018, 'galv');
-  d.cyl(0, y, z + h + r * 0.38, r * 0.39, r * 0.07, 'steel');
-  return z + h + r * 0.45;
+  d.cyl(0, y, z + h + r * 0.36, r * 0.39, r * 0.04, 'steelw');
+  return z + top;
 }
 // A steel base plate the equipment bolts to on its support, from z.
 export const base = (g, y, z, s = 0.6) => g.box(0, y, z, s, s, 0.04, 'steel');

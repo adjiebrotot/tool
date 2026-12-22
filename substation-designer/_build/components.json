@@ -1315,7 +1315,7 @@
      "W": 4.83,
      "H": 3.32
     },
-    "glb": 1113464
+    "glb": 1113428
    },
    "dead-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1339,7 +1339,7 @@
      "W": 5.16,
      "H": 3.56
     },
-    "glb": 1167608
+    "glb": 1167572
    },
    "dead-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1363,7 +1363,7 @@
      "W": 6.83,
      "H": 4.33
     },
-    "glb": 1329772
+    "glb": 1329736
    },
    "dead-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1387,7 +1387,7 @@
      "W": 8.43,
      "H": 5.15
     },
-    "glb": 1547220
+    "glb": 1547180
    },
    "dead-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1827,7 +1827,7 @@
      "W": 5,
      "H": 4.13
     },
-    "glb": 790816
+    "glb": 1107400
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -1851,7 +1851,7 @@
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 811572
+    "glb": 1133332
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -1875,7 +1875,7 @@
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 863956
+    "glb": 1231656
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -1899,7 +1899,7 @@
      "W": 9.85,
      "H": 6.54
     },
-    "glb": 942580
+    "glb": 1344420
    },
    "current-transformer-head-400kv": {
     "variant": "head",
@@ -1923,7 +1923,7 @@
      "W": 16,
      "H": 8.2
     },
-    "glb": 1090188
+    "glb": 1524564
    },
    "current-transformer-tank-33kv": {
     "variant": "tank",
@@ -1947,7 +1947,7 @@
      "W": 5,
      "H": 3.89
     },
-    "glb": 772168
+    "glb": 1109844
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -1971,7 +1971,7 @@
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 779076
+    "glb": 1118484
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -1995,7 +1995,7 @@
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 920196
+    "glb": 1278624
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -2019,7 +2019,7 @@
      "W": 9.95,
      "H": 6.4
     },
-    "glb": 1054500
+    "glb": 1425040
    },
    "current-transformer-tank-400kv": {
     "variant": "tank",
@@ -2043,7 +2043,7 @@
      "W": 16.12,
      "H": 8.3
     },
-    "glb": 1172028
+    "glb": 1585600
    }
   }
  },
@@ -2185,7 +2185,7 @@
      "W": 5,
      "H": 3.81
     },
-    "glb": 779648
+    "glb": 1041192
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -2207,7 +2207,7 @@
      "W": 6.2,
      "H": 4.15
     },
-    "glb": 832068
+    "glb": 1100548
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -2229,7 +2229,7 @@
      "W": 8.21,
      "H": 5.07
     },
-    "glb": 900496
+    "glb": 1184528
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -2251,7 +2251,7 @@
      "W": 9.78,
      "H": 6.39
     },
-    "glb": 1045868
+    "glb": 1352940
    },
    "voltage-transformer-400kv": {
     "variant": "",
@@ -2273,7 +2273,7 @@
      "W": 16.07,
      "H": 8.77
     },
-    "glb": 1346444
+    "glb": 1733420
    }
   }
  },
@@ -2456,7 +2456,7 @@
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 558136
+    "glb": 683376
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2480,7 +2480,7 @@
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 638204
+    "glb": 775552
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2504,7 +2504,7 @@
      "W": 9.78,
      "H": 5.9
     },
-    "glb": 851368
+    "glb": 1031908
    },
    "capacitor-voltage-transformer-400kv": {
     "variant": "",
@@ -2528,7 +2528,7 @@
      "W": 15.94,
      "H": 7.76
     },
-    "glb": 1127720
+    "glb": 1363556
    }
   }
  },
@@ -3669,7 +3669,7 @@
      "W": 9.06,
      "H": 11.73
     },
-    "glb": 453608
+    "glb": 453648
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -3690,7 +3690,7 @@
      "W": 13.18,
      "H": 14.8
     },
-    "glb": 566944
+    "glb": 566980
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -3711,7 +3711,7 @@
      "W": 18.34,
      "H": 18.93
     },
-    "glb": 714724
+    "glb": 714764
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -3732,7 +3732,7 @@
      "W": 27.62,
      "H": 26.52
     },
-    "glb": 1357860
+    "glb": 1357900
    }
   }
  },
@@ -4111,7 +4111,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 1648412
+    "glb": 2743448
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -4150,7 +4150,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 1963072
+    "glb": 3200524
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -4189,7 +4189,7 @@
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 2550268
+    "glb": 3804436
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -4228,7 +4228,7 @@
      "W": 18.05,
      "H": 11.25
     },
-    "glb": 3320972
+    "glb": 5064196
    }
   }
  },
@@ -4457,7 +4457,7 @@
      "W": 12.77,
      "H": 7.36
     },
-    "glb": 1253700
+    "glb": 1709788
    },
    "shunt-reactor-100mvar-220kv": {
     "variant": "",
@@ -4484,7 +4484,7 @@
      "W": 14,
      "H": 8.7
     },
-    "glb": 1629308
+    "glb": 2280472
    },
    "shunt-reactor-150mvar-400kv": {
     "variant": "",
@@ -4511,7 +4511,7 @@
      "W": 18.9,
      "H": 10.53
     },
-    "glb": 1900496
+    "glb": 2570228
    }
   }
  },
@@ -4809,7 +4809,7 @@
      "W": 1.62,
      "H": 2.87
     },
-    "glb": 499336
+    "glb": 499292
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
@@ -4827,7 +4827,7 @@
      "W": 1.75,
      "H": 4.1
     },
-    "glb": 1072396
+    "glb": 1099892
    }
   }
  },
@@ -4940,7 +4940,7 @@
      "W": 1.34,
      "H": 1.14
     },
-    "glb": 331044
+    "glb": 465488
    },
    "auxiliary-transformer-pad-500kva-33kv": {
     "variant": "pad",
@@ -4959,7 +4959,7 @@
      "W": 1.47,
      "H": 1.53
     },
-    "glb": 382524
+    "glb": 527000
    },
    "auxiliary-transformer-pole-200kva-11kv": {
     "variant": "pole",
@@ -4978,7 +4978,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 493828
+    "glb": 772100
    },
    "auxiliary-transformer-pole-500kva-33kv": {
     "variant": "pole",
@@ -4997,7 +4997,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 540732
+    "glb": 834544
    }
   }
  },
@@ -5120,7 +5120,7 @@
      "W": 12.8,
      "H": 5.16
     },
-    "glb": 1153696
+    "glb": 1367856
    }
   }
  },
@@ -5636,7 +5636,7 @@
      "W": 3.2,
      "H": 3.35
     },
-    "glb": 271756
+    "glb": 332632
    },
    "diesel-generator-500kva": {
     "variant": "",
@@ -5655,7 +5655,7 @@
      "W": 3.89,
      "H": 3.94
     },
-    "glb": 294088
+    "glb": 360788
    }
   }
  },

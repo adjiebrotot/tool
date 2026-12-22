@@ -1,9 +1,31 @@
 /* Control building (bld): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other buildings is in buildings.js. */
 
-import { Detail } from './detail.js';
+import { Detail, face } from './detail.js';
+import { recessedFan } from './cooling.js';
 import { def, Geo, riser } from './common.js';
 import { clamp, louvres, wallRun, panel, cabRow, circle } from './buildings.js';
+
+/* An air conditioner's outdoor unit against a wall on its -y side, centred on (x, y), its feet at z:
+   a coated steel casing on two rails, the fan in its front face blowing away from the wall, the
+   service panel with its grille beside the fan, the finned coil at its back. */
+function condenser(g, d, x, y, z) {
+  const w = 1.0, dp = 0.45, h = 0.8, dep = 0.2, xf = x - 0.18, r = 0.275, zf = z + 0.42;
+  g.box(x, y, z, w, dp, h, 'cab').only2d = true;
+  circle(g, x, y, z + h + 0.02, 0.18);
+  for (const s of [-1, 1]) d.box(x + s * 0.36, y, z, 0.05, dp + 0.06, 0.04, 'galv');
+  d.box(x, y - dep / 2, z + 0.04, w, dp - dep, h - 0.04, 'cab');
+  // The front part of the casing, open round the fan
+  d.box(x, y + dp / 2 - dep / 2, z + 0.04, dep, w, h - 0.04, 'cab', Math.PI / 2).bores = [[x - xf, zf - z - 0.04 - (h - 0.04) / 2, r]];
+  recessedFan(g, [xf, y + dp / 2, zf], [0, 1, 0], r, dep, { ph: x });
+  d.box(x, y, z + h, w + 0.02, dp + 0.02, 0.012, 'cab');
+  // Service panel: its grille, the maker's label and the pipe valves on the side
+  const F = face(g, [x + 0.32, y + dp / 2, z], [0, 1, 0]);
+  F.panel(0, 0.1, 0.004, h - 0.14, 0, 0.001, 'steelw');
+  for (let i = 0; i < 9; i++) F.panel(0, 0.4 + i * 0.032, 0.24, 0.012, 0, 0.004, 'steelw');
+  F.panel(0.03, 0.16, 0.12, 0.05, 0, 0.002, 'sign');
+  for (const v of [0, 0.07]) { d.cylAx([x + w / 2, y - 0.06 + v, z + 0.2], [x + w / 2 + 0.05, y - 0.06 + v, z + 0.2], 0.014, 'brass'); d.cylAx([x + w / 2 + 0.05, y - 0.06 + v, z + 0.2], [x + w / 2 + 0.065, y - 0.06 + v, z + 0.2], 0.018, 'brass').hex = true; }
+}
 
 def({
   type: 'bld', name: 'Control building', short: 'Control building', group: 'site', desig: 'B1', kind: 'item',
@@ -172,7 +194,14 @@ def({
         // Eyewash station by the door and a floor sump, as IEC 62485-2 asks for a vented lead-acid room
         g.box(k.x1 - 0.3, yi0 + 0.3, F, 0.3, 0.25, 1.1, 'door');
         g.box(k.x0 + 0.4, yi0 + 0.4, F - 0.02, 0.4, 0.4, 0.04, 'trench');
-        g.box(-L / 2 + t / 2, yi1 - 0.8, H - 1.0, t + 0.12, 0.5, 0.5, 'door').noPlan = 1;
+        // The extract fan high in the end wall, an axial fan in a wall sleeve blowing out through its guard
+        const ye = yi1 - 0.8, ze = H - 0.75;
+        Object.assign(g.box(-L / 2 + t / 2, ye, H - 1.0, t + 0.12, 0.5, 0.5, 'door'), { noPlan: 1, only2d: true });
+        detail.box(-L / 2 + t / 2 + 0.03, ye, H - 1.0, t + 0.06, 0.5, 0.5, 'paint');
+        detail.box(-L / 2 - 0.08, ye, H - 1.0, 0.16, 0.5, 0.5, 'paint').bores = [[0, 0, 0.2]];
+        recessedFan(g, [-L / 2 - 0.16, ye, ze], [-1, 0, 0], 0.2, 0.16);
+        for (const s of [-1, 1]) detail.box(-L / 2 - 0.13, ye + s * 0.255, H - 1.0, 0.26, 0.012, 0.52, 'galv');   // rain hood
+        detail.box(-L / 2 - 0.14, ye, H - 0.49, 0.28, 0.522, 0.012, 'galv');
         // Hydrogen rises: a detector on the ceiling over the cells, and a spill kit by the eyewash
         if (H - slab - F > 2.2) detail.cyl(k.xc, yc, H - slab - 0.06, 0.06, 0.06, 'sign');
         detail.box(k.x1 - 0.75, yi0 + 0.25, F, 0.45, 0.3, 0.55, 'warn');
@@ -269,10 +298,7 @@ def({
     // refrigerant pipes in a covered duct up the wall to the head unit inside over the back row.
     const ac = col('relay') || col('swgr') || cols[0], zc = H - slab, zU = Math.min(F + 2.3, zc - 0.35);
     const clearOf = (list, u, pad) => list.every(o => u < o.a - pad || u > o.b + pad);
-    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { g.box(u, W / 2 + 0.55, 0.1, 1.0, 0.45, 0.8, 'cab'); circle(g, u, W / 2 + 0.55, 0.92, 0.18);
-      detail.cyl(u, W / 2 + 0.55, 0.9, 0.19, 0.01, 'steelw');
-      for (const r of [0.065, 0.12, 0.18]) detail.ring(u, W / 2 + 0.55, 0.916, r, 0.006, 'galv');
-      for (let i = 0; i < 4; i++) detail.box(u, W / 2 + 0.55, 0.918, 0.37, 0.009, 0.01, 'steel', i * Math.PI / 4);
+    if (ac.w >= 3) for (const u of [ac.x0 + ac.w / 3, ac.x0 + 2 * ac.w / 3]) if (!ce || !ce.cableBack || Math.abs(u - ce.cableX) > 1.2) { condenser(g, detail, u, W / 2 + 0.55, 0.1);
       // the finned coil on the condenser's back face, and its isolator on the wall beside it
       detail.box(u, W / 2 + 0.55 - 0.23, 0.18, 0.92, 0.012, 0.64, 'galv');
       if (clearOf(back, u - 0.7, 0.1)) detail.box(u - 0.7, W / 2 + 0.04, 1.0, 0.12, 0.08, 0.18, 'cab');

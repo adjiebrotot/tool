@@ -1,10 +1,11 @@
 /* Auxiliary transformer (aux): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other transformers, reactors, capacitor banks and fire walls is in power.js. */
 
-import { roundedRun } from '../geo.js';
-import { Detail, bolt, dial, gland } from './detail.js';
+import { roundedRun, rounded } from '../geo.js';
+import { Detail, bolt, boltCircle, dial, gland, placard } from './detail.js';
 import { def, Geo, classOf, r2 } from './common.js';
-import { bushing } from './power.js';
+import { bushing, ratingPlate, breather } from './power.js';
+import { radiator, bracing } from './cooling.js';
 
 /* ---- Auxiliary (station service) transformer -------------------------------------------------- */
 /* A distribution-class oil transformer, 10 kVA to 5 MVA, as the makers build them (Schneider Minera,
@@ -61,23 +62,29 @@ export function auxDims(P) {
   const W = Wo - 2 * fd;
   if (P.hvTerm === 'bush' && P.mount !== 'pole') L = Math.max(L, 2 * pitch + 0.55 + (din ? 0 : 0.3) + 2 * cr);
   // LV current at 415 V, in single-core cables of up to about 420 A each, or one four-core cable
-  const I = kva * 1000 / (Math.sqrt(3) * 415), four = I <= 250, n = four ? 1 : Math.min(6, Math.ceil(I / 420));
+  const I = (P.lvKva || kva) * 1000 / (Math.sqrt(3) * 415), four = I <= 250, n = four ? 1 : Math.min(6, Math.ceil(I / 420));
   return { L, W, Hc, fd, sealed, din, rs, pitch, radD, cr, I, four, n };
 }
 
-/* A distribution transformer bushing on the cover: porcelain on a clamped flange, brass stem and a
-   clamp terminal, arcing horns on the HV ones. Returns the terminal. */
+/* A distribution transformer bushing on the cover (EN 50180): porcelain with thin drooping sheds
+   held down by a clamping ring and four clamps on a gasket, the brass stem through it with its cap,
+   nuts and a clamp terminal, arcing horns on the HV ones. Returns the terminal. */
 function dinBushing(g, x, y, z, hv, horns) {
   const d = new Detail(g), L = 0.13 + hv * 0.0085, rs = 0.045 + hv * 0.0012, rc = 0.024 + hv * 0.0005;
-  d.cyl(x, y, z, rs * 1.15, 0.018, 'steelw');
-  for (let i = 0; i < 3; i++) {
-    const t = i * 2 * Math.PI / 3 + 0.5;
-    bolt(g, [x + rs * 1.3 * Math.cos(t), y + rs * 1.3 * Math.sin(t), z], undefined, 0.009);
+  const up = [0, 0, 1], zt = z + 0.018 + L, rf = rc * 1.5;
+  d.cyl(x, y, z, rs * 1.08, 0.006, 'rubber');
+  d.rev([x, y, z + 0.006], up, rounded([[0, rs * 1.12], [0.014, rs * 1.12, 0.006], [0.02, rf * 1.12, 0.004], [0.04, rf], [0.04, 0]]), 'galv', 20);
+  for (let i = 0; i < 4; i++) {
+    const t = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(t), v = Math.sin(t);
+    d.box(x + rs * 1.06 * c, y + rs * 1.06 * v, z + 0.02, rs * 0.42, 0.022, 0.01, 'galv', t);
+    bolt(g, [x + rs * 1.16 * c, y + rs * 1.16 * v, z + 0.03], undefined, 0.008);
   }
-  g.ins(x, y, z + 0.018, L, rs, rc);
-  const zt = z + 0.018 + L;
+  Object.assign(g.ins(x, y, z + 0.018, L, rs, rc), { sh: 'slim', tp: [1.12, 0.96], n: Math.max(3, Math.round(L / 0.045)) });
   g.cyl(x, y, zt, 0.012, 0.07, 'brass');
+  d.rev([x, y, zt - 0.004], up, rounded([[0, rc * 1.12], [0.008, rc * 1.12, 0.003], [0.018, 0.02], [0.018, 0]]), 'brass', 16);
+  d.cyl(x, y, zt + 0.014, 0.019, 0.014, 'brass').hex = true;
   d.box(x, y, zt + 0.035, 0.05, 0.03, 0.03, 'brass');
+  for (const u of [-0.016, 0.016]) d.cylAx([x + u, y - 0.02, zt + 0.05], [x + u, y + 0.02, zt + 0.05], 0.0055, 'galv').hex = true;
   if (horns) {
     const h = rs + 0.05, gap = Math.max(0.07, L * 0.45), arm = (L - gap) / 2;
     d.tube([[x + 0.02, y, z + 0.02], [x + h, y, z + 0.05], [x + h, y, z + 0.05 + arm]], 0.006, 'galv');
@@ -107,7 +114,8 @@ function tank(g, D, o) {
   }
   const gap = o.gapLo || 0, uA = -L / 2 + 0.04 + gap, uB = L / 2 - 0.04;
   if (sealed) {
-    // Corrugated wall: deep pressed fins, welded to the bottom and top frames
+    // Corrugated wall: deep pressed fins, each a folded sheet with a round nose and its ends pinched
+    // and welded, steel bars welded across the noses to hold the tall ones apart
     const pitch = D.Hc > 1.8 ? 0.055 : 0.048, t = 0.012, z0 = zb + 0.06, fh = zf - 0.1 - z0;
     for (const f of o.fins) {
       const side = f[1] === 'v', s = f[0] === '+' ? 1 : -1;
@@ -117,22 +125,27 @@ function tank(g, D, o) {
         const a = a0 + i * (a1 - a0) / n;
         if (side) B(a, s * (W / 2 + dep / 2), z0, t, dep, fh, 'rad');
         else B(s * (L / 2 + dep / 2), a, z0, dep, t, fh, 'rad');
+        const nose = side ? P(a, s * (W / 2 + dep)) : P(s * (L / 2 + dep), a);
+        d.cyl(...nose, z0 + 0.012, t * 0.62, fh - 0.024, 'rad');
+      }
+      // The wall sheet the fins are folded from, standing off the tank's frame
+      if (side) B((a0 + a1) / 2, s * (W / 2 + 0.006), z0 - 0.01, a1 - a0 + 0.03, 0.012, fh + 0.02, 'rad', d);
+      else B(s * (L / 2 + 0.006), 0, z0 - 0.01, 0.012, a1 - a0 + 0.03, fh + 0.02, 'rad', d);
+      const bars = fh > 1.2 ? [0.2, 0.5, 0.8] : fh > 0.6 ? [0.28, 0.72] : [0.5];
+      for (const f of bars) {
+        const c = (u, v) => [...(side ? P(u, s * (W / 2 + dep + v)) : P(s * (L / 2 + dep + v), u)), z0 + f * fh];
+        d.cylAx(c(a0 - 0.008, 0.009), c(a1 + 0.008, 0.009), 0.0055, 'rad');
       }
     }
   } else {
-    // Panel radiators off both long sides: top and bottom headers with a valve at the tank, the
-    // panels stacked outward, two tie straps across them
+    // Detachable radiators off both long sides (cooling.js; only the plinth unit has them)
     const radD = D.radD, nr = Math.max(1, Math.floor((uB - uA) / 0.6)), pw = Math.min(0.52, (uB - uA) / nr - 0.06);
-    const zr0 = zb + 0.15, zr1 = zf - 0.15, hr = zr1 - zr0, np = Math.max(5, Math.round((radD - 0.12) / 0.05));
-    for (const s of [-1, 1]) for (let r = 0; r < nr; r++) {
-      const u = uA + (r + 0.5) * (uB - uA) / nr;
-      for (const zh of [zr1 - 0.05, zr0 + 0.05]) {
-        g.cylAx([...P(u, s * W / 2), zh], [...P(u, s * (W / 2 + radD)), zh], 0.035, 'tank');
-        d.cylAx([...P(u, s * (W / 2 + 0.03)), zh], [...P(u, s * (W / 2 + 0.08)), zh], 0.06, 'steel');
-        d.cyl(...P(u, s * (W / 2 + 0.055)), zh + 0.05, 0.012, 0.05, 'brass');
-      }
-      for (let f = 0; f < np; f++) B(u, s * (W / 2 + 0.12 + f * (radD - 0.14) / (np - 1)), zr0, pw, 0.02, hr, 'rad');
-      for (const fz of [0.25, 0.75]) B(u, s * (W / 2 + 0.12 + (radD - 0.14) / 2), zr0 + fz * hr, pw + 0.01, radD - 0.12, 0.025, 'steel', d);
+    const zr0 = zb + 0.15, zr1 = zf - 0.15, np = Math.max(5, Math.round((radD - 0.12) / 0.05));
+    for (const s of [-1, 1]) {
+      const at = { yo: o.yc, s, wall: W / 2, y0: W / 2 + 0.12, y1: W / 2 + radD - 0.02, np, z0: zr0, z1: zr1, w: pw, k: 0.45 };
+      const xs = Array.from({ length: nr }, (_, r) => o.xc + uA + (r + 0.5) * (uB - uA) / nr);
+      for (const x of xs) radiator(g, { ...at, x });
+      bracing(g, at, xs);
     }
   }
   // Lifting lugs at the cover's corners, each a plate with its eye
@@ -161,7 +174,9 @@ function tapChanger(d, x, y, z) {
 // A bolted cover on a cable box face at x = xf (outward s), z0..z1 high, w wide
 function boltedCover(d, xf, s, w, z0, z1) {
   const h = z1 - z0, nb = Math.max(3, Math.round(h / 0.15)), nw = Math.max(2, Math.round(w / 0.15));
-  d.box(xf + s * 0.006, 0, z0 + 0.03, 0.012, w - 0.04, h - 0.06, 'paint');
+  d.box(xf + s * 0.002, 0, z0 + 0.012, 0.006, w - 0.02, h - 0.03, 'rubber');                // gasket
+  d.box(xf + s * 0.008, 0, z0 + 0.016, 0.008, w - 0.026, h - 0.038, 'tank');
+  for (const k of [-1, 1]) d.tube([[xf + s * 0.012, k * w * 0.2 - 0.05, z0 + h * 0.5], [xf + s * 0.05, k * w * 0.2 - 0.05, z0 + h * 0.5], [xf + s * 0.05, k * w * 0.2 + 0.05, z0 + h * 0.5], [xf + s * 0.012, k * w * 0.2 + 0.05, z0 + h * 0.5]], 0.006, 'galv');   // lift-off handles
   for (const sy of [-1, 1]) {
     for (let i = 0; i <= nb; i++) bolt(d, [xf + s * 0.012, sy * (w / 2 - 0.035), z0 + 0.045 + i * (h - 0.09) / nb], [s, 0, 0], 0.008);
     for (let i = 1; i < nw; i++) bolt(d, [xf + s * 0.012, -w / 2 + 0.035 + i * (w - 0.07) / nw, sy < 0 ? z0 + 0.045 : z1 - 0.045], [s, 0, 0], 0.008);
@@ -210,10 +225,10 @@ export function pad(g, P, D) {
   const zc = zt;
   // ---- HV: open bushings on the cover, or plug-in bushings in an air-filled cable box on the +x end
   let hv, hvCable, xMax = L / 2 + (open && sealed ? fd * 0.8 : 0) + 0.08, yHalf = W / 2 + (sealed ? fd : D.radD);
+  // Bushings in a row across the +x end if it fits, else along the cover from that end
+  const across = 2 * D.pitch + 2 * D.rs + 0.06 <= W, along = open && D.din && !across;
   if (open) {
     if (D.din) {
-      // A row across the +x end if it fits, else along the cover from that end
-      const across = 2 * D.pitch + 2 * D.rs + 0.06 <= W;
       hv = [-1, 0, 1].map(i => across
         ? dinBushing(g, L / 2 - 0.08 - D.rs, i * D.pitch, zc, P.hv, true)
         : dinBushing(g, L / 2 - 0.1 - D.rs - (i + 1) * D.pitch, W * 0.1, zc, P.hv, true));
@@ -222,11 +237,15 @@ export function pad(g, P, D) {
     const dx = 0.3 + P.hv * 0.006, wy = Math.max(0.42, 3 * (0.11 + P.hv * 0.0045) + 0.1);
     const top = zt - 0.06, z0 = Math.max(ZP + 0.2, top - (0.55 + P.hv * 0.007)), hb = top - z0, xb = L / 2 + dx / 2 + 0.01, sp = (wy - 0.12) / 3;
     g.box(L / 2 + 0.005, 0, z0 - 0.02, 0.01, wy + 0.06, hb + 0.04, 'tank');                 // flange on the end wall
-    g.box(xb, 0, z0, dx, wy, hb, 'cab');
-    g.box(xb + 0.01, 0, top, dx + 0.06, wy + 0.06, 0.03, 'cab');                           // lid with a drip edge
+    g.box(xb, 0, z0, dx, wy, hb, 'tank');
+    for (const v of [-1, 1]) {   // its flange bolted to the one on the wall
+      d.box(L / 2 + 0.016, v * (wy / 2 + 0.014), z0 - 0.01, 0.012, 0.03, hb, 'tank');
+      for (let i = 0; i < 5; i++) bolt(d, [L / 2 + 0.022, v * (wy / 2 + 0.017), z0 + 0.04 + i * (hb - 0.1) / 4], [1, 0, 0], 0.007);
+    }
+    g.box(xb + 0.01, 0, top, dx + 0.06, wy + 0.06, 0.03, 'tank');                           // lid with a drip edge
     // Bolted front cover (no hinge: the HV terminations are behind it) and its danger plate
     boltedCover(d, L / 2 + 0.01 + dx, 1, wy, z0, top);
-    d.box(L / 2 + dx + 0.026, 0, z0 + hb * 0.62, 0.003, Math.min(0.2, wy * 0.35), 0.14, 'warn');
+    placard(g, [L / 2 + dx + 0.026, 0, z0 + hb * 0.62 + 0.07], [1, 0, 0], 0.2, 0.1, 'voltageSign');
     d.tube([[L / 2 + 0.05, wy / 2 + 0.005, z0 + 0.06], [L / 2 + 0.02, W / 2 + 0.01, z0 + 0.06]], 0.006, 'cu');   // bond to the tank
     hv = [-1, 0, 1].map(i => [xb, i * sp, r2(z0 + hb * 0.7)]);
     hvCable = [-1, 0, 1].map(i => [xb, i * sp, z0]);
@@ -237,25 +256,32 @@ export function pad(g, P, D) {
   }
 
   // ---- LV: side-wall bushings in a flange-mounted cable box on the -x end, gland plate underneath
+  // (an earthing transformer with no station service winding has none: P.noLv)
   const nC = D.four ? 1 : 3 * D.n + Math.max(1, Math.ceil(D.n / 2)), rC = D.four ? 0.016 + D.I / 25000 : 0.016;
   const wyL = Math.max(0.4, Math.min(W + 2 * fd, W * 0.85 + 0.1)), cols = Math.max(1, Math.floor((wyL - 0.08) / 0.075)), rows = Math.ceil(nC / cols);
   const dxL = Math.max(0.3, rows * 0.08 + 0.18), zl0 = zb + 0.22, zl1 = zt - 0.07, xl = -L / 2 - dxL / 2 - 0.01;
-  g.box(-L / 2 - 0.005, 0, zl0 - 0.02, 0.01, wyL + 0.06, zl1 - zl0 + 0.04, 'tank');
-  g.box(xl, 0, zl0, dxL, wyL, zl1 - zl0, 'cab');
-  g.box(xl - 0.01, 0, zl1, dxL + 0.06, wyL + 0.06, 0.03, 'cab');
-  boltedCover(d, -L / 2 - 0.01 - dxL, -1, wyL, zl0, zl1);
-  d.box(xl, 0, zl0 - 0.012, dxL - 0.04, wyL - 0.04, 0.012, 'alu');                       // non-magnetic gland plate
-  for (let i = 0; i < nC; i++) {
-    const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, nC - r * cols);
-    const x = xl + (rows > 1 ? (r / (rows - 1) - 0.5) * (dxL - 0.14) : 0), y = (c - (inRow - 1) / 2) * 0.075;
-    gland(g, x, y, zl0 - 0.012, rC * 1.1);
-    (i === 0 ? g : d).tube(roundedRun([[x, y, zl0 - 0.04], [x, y, ZP - 0.1], [x - 0.3, y, -0.6]], 0.24), rC, 'cable');
+  if (!P.noLv) {
+    g.box(-L / 2 - 0.005, 0, zl0 - 0.02, 0.01, wyL + 0.06, zl1 - zl0 + 0.04, 'tank');
+    g.box(xl, 0, zl0, dxL, wyL, zl1 - zl0, 'tank');
+    for (const v of [-1, 1]) {
+      d.box(-L / 2 - 0.016, v * (wyL / 2 + 0.014), zl0 - 0.01, 0.012, 0.03, zl1 - zl0, 'tank');
+      for (let i = 0; i < 6; i++) bolt(d, [-L / 2 - 0.022, v * (wyL / 2 + 0.017), zl0 + 0.04 + i * (zl1 - zl0 - 0.1) / 5], [-1, 0, 0], 0.007);
+    }
+    g.box(xl - 0.01, 0, zl1, dxL + 0.06, wyL + 0.06, 0.03, 'tank');
+    boltedCover(d, -L / 2 - 0.01 - dxL, -1, wyL, zl0, zl1);
+    d.box(xl, 0, zl0 - 0.012, dxL - 0.04, wyL - 0.04, 0.012, 'alu');                       // non-magnetic gland plate
+    for (let i = 0; i < nC; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = Math.min(cols, nC - r * cols);
+      const x = xl + (rows > 1 ? (r / (rows - 1) - 0.5) * (dxL - 0.14) : 0), y = (c - (inRow - 1) / 2) * 0.075;
+      gland(g, x, y, zl0 - 0.012, rC * 1.1);
+      (i === 0 ? g : d).tube(roundedRun([[x, y, zl0 - 0.04], [x, y, ZP - 0.1], [x - 0.3, y, -0.6]], 0.24), rC, 'cable');
+    }
   }
-  const xMin = -L / 2 - dxL - 0.04;
-  yHalf = Math.max(yHalf, wyL / 2 + 0.03);
+  const xMin = P.noLv ? -L / 2 - 0.15 : -L / 2 - dxL - 0.04;
+  if (!P.noLv) yHalf = Math.max(yHalf, wyL / 2 + 0.03);
 
   // ---- Fittings on the cover and the tank
-  const fit = cover(g, d, P, D, { zt, x0: -L / 2, x1: L / 2 });
+  const fit = cover(g, d, P, D, { zt, x0: -L / 2, x1: L / 2, along });
   // Drain and sampling valve low on the LV end, beside the cable box
   const yv = wyL / 2 + 0.07 < W / 2 ? wyL / 2 + 0.05 : W * 0.3;
   const zv = wyL / 2 + 0.07 < W / 2 ? zb + 0.09 : zb + 0.08;
@@ -272,9 +298,11 @@ export function pad(g, P, D) {
   // Plinth, centred on the tank and clear of everything on it
   const hx = Math.max(xMax, -xMin) + 0.25, hy = Math.max(yHalf, fit.yMax) + 0.25;
   g.box(0, 0, 0, 2 * hx, 2 * hy, ZP, 'conc');
-  const term = { hv, lv: [[xl, 0, r2((zl0 + zl1) / 2)]] };
-  // (an earthing transformer: its neutral on a bushing of its own on the cover, by the LV end)
-  if (P.neutral) term.n = dinBushing(g, -L / 2 + 0.16, -Math.min(W * 0.3, W / 2 - 0.12), zc, Math.min(P.hv, 24), true);
+  const term = { hv };
+  if (!P.noLv) term.lv = [[xl, 0, r2((zl0 + zl1) / 2)]];
+  // (an earthing transformer: its neutral on a bushing of its own on the cover, by the LV end, and
+  // on a free-breathing unit between the legs that carry the conservator over it)
+  if (P.neutral) term.n = dinBushing(g, -L / 2 + (along ? 0.11 : 0.16), !sealed ? 0 : along ? 0.12 - W / 2 : -Math.min(W * 0.3, W / 2 - 0.12), zc, Math.min(P.hv, 24), true);
   if (hvCable) term.hvCable = hvCable;
   return { prims: g.p, term, foot: { x: r2(hx), y: r2(hy) } };
 }
@@ -284,6 +312,7 @@ export function pad(g, P, D) {
    plate, terminal box. x0..x1 is the cover along x; the HV end is +x, the LV end -x. */
 function cover(g, d, P, D, o) {
   const { W, L, fd, sealed, cr } = D, { zt, x0, x1 } = o, zc = zt, yr = W / 2 - 0.12, out = { yMax: 0 };
+  let relay = [];   // the way from the cover's edge to the protection relay's cable gland
   // Tap changer near the HV end (the taps are on the HV winding), on the -y half of the cover
   tapChanger(d, x1 - Math.min(0.42, L * 0.3), -Math.min(yr, W * 0.28), zc);
   // Pressure relief device: a spring-loaded valve with its flag
@@ -297,7 +326,8 @@ function cover(g, d, P, D, o) {
   if (sealed) {
     // Filling pipe with the integral protection relay on it, its sight glass and cable gland; on
     // small units just the filling plug and an oil presence float
-    const x = x0 + L * 0.2, y = Math.min(yr, W * 0.2);
+    // (in the corner, clear of the third bushing, where the HV row runs along the cover)
+    const x = o.along ? x0 + 0.11 : x0 + L * 0.2, y = o.along ? W / 2 - 0.1 : Math.min(yr, W * 0.2);
     d.cyl(x, y, zc, 0.03, 0.06, 'tank');
     if (P.kva >= 250) {
       d.cyl(x, y, zc + 0.06, 0.05, 0.02, 'steel');
@@ -305,6 +335,7 @@ function cover(g, d, P, D, o) {
       d.box(x, y - 0.061, zc + 0.12, 0.05, 0.004, 0.08, 'glass');
       d.cyl(x, y, zc + 0.28, 0.035, 0.04, 'steelw');
       d.cylAx([x + 0.06, y, zc + 0.2], [x + 0.09, y, zc + 0.2], 0.016, 'brass').hex = true;
+      relay = [[x + 0.12, -W / 2 + 0.07, zc + 0.045], [x + 0.12, y, zc + 0.045], [x + 0.12, y, zc + 0.2], [x + 0.09, y, zc + 0.2]];
     } else {
       d.cyl(x, y, zc + 0.06, 0.035, 0.025, 'brass').hex = true;
       d.cyl(x + 0.12, y, zc, 0.03, 0.03, 'glass');
@@ -312,11 +343,13 @@ function cover(g, d, P, D, o) {
   } else {
     // Conservator across the LV end on two saddles: magnetic oil level gauge on its +y end, the
     // Buchholz relay in the pipe from the cover, the breather pipe down to a silica gel breather
-    const cx = x0 + cr + 0.06, clen = Math.max(0.5, W * 0.95), cz = zc + 0.35 + cr;
+    const cx = x0 + cr + 0.06, clen = Math.max(0.5, W * 0.95), cz = zc + (P.neutral ? 0.7 : 0.35) + cr, sad = clen * (P.neutral ? 0.4 : 0.32);
     g.cylAx([cx, -clen / 2, cz], [cx, clen / 2, cz], cr, 'tank');
     for (const s of [-1, 1]) {
-      d.cylAx([cx, s * (clen / 2 - 0.01), cz], [cx, s * (clen / 2 + 0.015), cz], cr + 0.02, 'steel');
-      const ys = s * clen * 0.32;
+      d.rev([cx, s * clen / 2, cz], [0, s, 0], rounded([[-0.012, cr], [-0.012, cr + 0.022], [0.012, cr + 0.022, 0.004], [0.012, 0]]), 'tank', 32);
+      boltCircle(g, [cx, s * (clen / 2 + 0.012), cz], cr + 0.004, 10, [0, s, 0], 0.009);
+      d.rev([cx, s * (sad - 0.03), cz], [0, s, 0], [[0, cr], [0, cr + 0.005], [0.06, cr + 0.005], [0.06, cr]], 'galv', 32);   // strap on the saddle
+      const ys = s * sad;
       g.box(cx, ys, cz - cr * 0.95, cr * 1.4, 0.08, 0.06, 'steel');
       for (const sx of [-1, 1]) g.cyl(cx + sx * cr * 0.5, ys, zc, 0.03, cz - cr * 0.9 - zc, 'steel');
     }
@@ -325,11 +358,11 @@ function cover(g, d, P, D, o) {
     g.tube([[pB[0] + 0.12, pB[1], zc], [pB[0] + 0.12, pB[1], pB[2]], [cx + cr * 0.6, pB[1], cz - cr * 0.6]], 0.03, 'tank');
     g.box(pB[0] + 0.04, pB[1], pB[2] - 0.08, 0.2, 0.16, 0.18, 'cab');                    // Buchholz relay
     d.box(pB[0] + 0.04, pB[1] - 0.081, pB[2] - 0.04, 0.06, 0.004, 0.06, 'glass');
+    d.cylAx([pB[0] - 0.03, pB[1] - 0.08, zc + 0.065], [pB[0] - 0.03, pB[1] - 0.1, zc + 0.065], 0.014, 'brass').hex = true;
+    relay = [[pB[0] - 0.03, -W / 2 + 0.07, zc + 0.045], [pB[0] - 0.03, pB[1] - 0.1, zc + 0.065]];
     const xd = x0 + 0.3, yd = W / 2 + 0.06;
     g.tube(roundedRun([[cx, clen * 0.3, cz - cr], [xd, yd, zc + 0.15], [xd, yd, 1.62]], 0.08), 0.016, 'tank');
-    d.cyl(xd, yd, 1.6, 0.075, 0.03, 'galv');
-    g.cyl(xd, yd, 1.3, 0.065, 0.3, 'glass');
-    d.cyl(xd, yd, 1.2, 0.05, 0.1, 'brass', 0.065);
+    breather(g, xd, yd, 1.63, 0.33, 0.065);
     out.yMax = yd + 0.08;
   }
   // Thermometer: a pocket on every unit; a pointer thermometer from about 630 kVA (and on every
@@ -348,8 +381,8 @@ function cover(g, d, P, D, o) {
   {
     const x = sealed ? x0 + L * 0.68 : x0 + 0.12, off = sealed ? fd : 0, y = W / 2 + off + 0.025, zp = zt - 0.38;
     for (const s of [-1, 1]) d.box(x + s * 0.1, (W / 2 + y) / 2, zt - 0.1, 0.02, y - W / 2, 0.02, 'steel');
-    for (const s of [-1, 1]) d.box(x + s * 0.1, y - 0.004, zp + 0.06, 0.02, 0.008, 0.26, 'steel');
-    d.box(x, y, zp, 0.18, 0.004, 0.14, 'sign');
+    for (const s of [-1, 1]) d.box(x + s * 0.1, y - 0.004, zp + 0.06, 0.02, 0.008, 0.24, 'steel');
+    ratingPlate(g, [x, y + 0.002, zp + 0.13], [0, 1, 0], 0.19, 0.26);
     out.yMax = Math.max(out.yMax, y + 0.01);
   }
   // Terminal box for the relay and thermometer contacts (from about 630 kVA, and on every
@@ -360,11 +393,42 @@ function cover(g, d, P, D, o) {
     d.box(x, y - 0.072, z + 0.02, 0.24, 0.006, 0.26, 'paint');
     d.box(x, y, z + 0.3, 0.3, 0.17, 0.015, 'cab');
     for (const s of [-1, 1]) d.box(x + s * 0.09, -(W / 2 + (off + 0.02) / 2), z + 0.2, 0.02, off + 0.04, 0.02, 'steel');
-    d.tube(roundedRun([[x + 0.08, y + 0.03, z + 0.3], [x + 0.08, y + 0.03, zt + 0.04], [x + 0.08, -W / 2 + 0.1, zt + 0.04]], 0.06), 0.009, 'steelw');
+    // (along the cover's edge to the thermometer's pocket, and across it to the relay's gland)
+    const ye = -W / 2 + 0.07, run = (x, z, ...to) => {
+      const pts = [[x, y + 0.03, zt - 0.2], [x, y + 0.03, z], [x, ye, z], ...to];
+      d.tube(roundedRun(pts.filter((p, i) => !i || Math.hypot(...p.map((v, k) => v - pts[i - 1][k])) > 1e-6), 0.03), 0.008, 'steelw');
+    };
+    run(x + 0.05, zt + 0.02, [x0 + L * 0.62 - 0.02, ye, zt + 0.02]);
+    if (relay.length) run(x + 0.12, zt + 0.045, ...relay);
     d.tube(roundedRun([[x - 0.06, y, z], [x - 0.06, y, 0.3]], 0.05), 0.012, 'steelw');
     out.yMax = Math.max(out.yMax, -y + 0.08);
   }
   return out;
+}
+
+/* A drop-out (expulsion) fuse under the cross-arm at y: a sloping porcelain held at its middle by
+   a bracket from the arm, a hooked contact on top, and the fuse tube standing in front of it,
+   hinged at the bottom, so it swings down and hangs open when the link melts. */
+function dropOut(g, d, y, za) {
+  const top = [0.15, y, za - 0.1], a = [0.2425, 0, -0.9701], at = (t, out, dy = 0) => [top[0] + a[0] * t - a[2] * out, y + dy, top[2] + a[2] * t + a[0] * out];
+  g.cylAx(top, [0.3, y, za - 0.7], 0.03, 'porc').only2d = true;
+  g.box(0.3, y, za - 0.78, 0.08, 0.08, 0.1, 'steel').only2d = true;
+  Object.assign(d.insAx(at(0.06, 0), at(0.56, 0), 0.056, 0.03), { sh: 'slim', n: 9 });
+  d.cylAx(at(0.27, 0), at(0.35, 0), 0.046, 'galv');                                       // clamping band
+  d.tube([[0.03, y, za + 0.01], [0.12, y, za - 0.02], at(0.31, -0.04)], 0.012, 'galv');   // bracket from the arm
+  // Top contact: a sprung strap over the tube's cap with the pull ring and the two loadbreak hooks
+  d.cylAx(at(0.02, 0), at(0.06, 0), 0.034, 'alu');
+  d.tube([at(0.02, 0), at(-0.01, 0.05), at(0.0, 0.14)], 0.009, 'cu');
+  for (const k of [-1, 1]) d.tube([at(0.02, 0.02, 0.03 * k), at(-0.035, 0.12, 0.035 * k), at(-0.01, 0.155, 0.035 * k)], 0.005, 'galv');
+  // The tube with its caps, on the hinge
+  d.cylAx(at(0.03, 0.115), at(0.6, 0.115), 0.013, 'paintd');
+  d.cylAx(at(0.0, 0.115), at(0.06, 0.115), 0.018, 'brass');
+  d.ringAx(at(0.03, 0.155), [0, 1, 0], 0.02, 0.004, 'brass', [5, 14]);
+  d.cylAx(at(0.55, 0.115), at(0.6, 0.115), 0.018, 'brass');
+  d.cylAx(at(0.56, 0), at(0.61, 0), 0.034, 'alu');
+  d.box(0.33, y, za - 0.72, 0.13, 0.022, 0.03, 'cu');
+  d.cylAx(at(0.6, 0.11, -0.035), at(0.6, 0.11, 0.035), 0.009, 'galv');
+  d.box(0.3, y, za - 0.8, 0.045, 0.05, 0.085, 'brass');                                    // terminal for the lead to the tank
 }
 
 /* ---- On a pole -------------------------------------------------------------------------------- */
@@ -416,10 +480,8 @@ function pole(g, P, D) {
     hv.push([0, y, za + 0.6]);
     d.cyl(0, y, za + 0.47, 0.023, 0.13, 'alu');
     d.box(0, y, za + 0.56, 0.105, 0.064, 0.04, 'galv');
-    d.insAx([0, y, za], [0.15, y, za - 0.1], 0.053, 0.024);
-    d.tube([[0, y, za + 0.57], [0.2, y, za + 0.38], [0.15, y, za - 0.1]], 0.012, 'cu');
-    g.cylAx([0.15, y, za - 0.1], [0.3, y, za - 0.7], 0.03, 'porc');      // drop-out fuse
-    g.box(0.3, y, za - 0.78, 0.08, 0.08, 0.1, 'steel');                  // its lower contact
+    dropOut(g, d, y, za);
+    d.tube(roundedRun([[0, y, za + 0.57], [0.17, y, za + 0.42], [0.25, y, za + 0.1], [0.19, y, za - 0.06]], 0.12), 0.007, 'cu');
   }
   // HV bushings along the cover's far edge
   const spread = Math.min(Math.max(D.pitch, 0.25), (L - 0.2) / 2);
@@ -429,10 +491,17 @@ function pole(g, P, D) {
   const xa = xf + fd + 0.2, zbr = zt - 0.3, la = 0.16 + P.hv * 0.009;   // arrester length by its rating
   g.box(xa, 0, zbr - 0.06, 0.1, 2 * spread + 0.3, 0.06, 'steel');
   for (const s of [-1, 1]) d.box((xf + xa) / 2, s * (spread + 0.1), zbr - 0.06, xa - xf, 0.04, 0.04, 'steel');
-  hvB.forEach((t, i) => {
-    g.tube([[0.3, [-0.9, 0, 0.9][i], za - 0.8], [t[0], t[1], t[2] + 0.05]], 0.01, 'cond');
-    g.ins(xa, t[1], zbr, la, 0.05, 0.03, 'poly');
-    g.tube([[xa, t[1], zbr + la], [t[0] + 0.03, t[1], t[2]]], 0.008, 'cond');
+  hvB.forEach((t, i) => {   // each on its own disconnector, which hangs its earth lead off if it fails
+    // The lead from the fuse, bowed a little, and the arrester's tail off the bushing's clamp
+    const top = [0.3, [-0.9, 0, 0.9][i], za - 0.8], end = [t[0], t[1], t[2] - 0.01];
+    g.tube([top, [t[0], t[1], t[2] + 0.05]], 0.01, 'cond').only2d = true;
+    d.tube([0, 0.08, 0.25, 0.45, 0.65, 0.85, 1].map(f => [0, 1, 2].map(k => top[k] + (end[k] - top[k]) * f + (k === 0 ? 0.32 * f * (1 - f) : k === 2 ? -0.1 * f * (1 - f) : 0))), 0.008, 'cu');
+    g.ins(xa, t[1], zbr, la, 0.05, 0.03, 'poly').sh = 'slim';
+    d.cyl(xa, t[1], zbr - 0.11, 0.022, 0.05, 'rubber');
+    d.cyl(xa, t[1], zbr + la - 0.004, 0.034, 0.012, 'alu');
+    d.cyl(xa, t[1], zbr + la + 0.008, 0.009, 0.03, 'galv');
+    g.tube([[xa, t[1], zbr + la], [t[0] + 0.03, t[1], t[2]]], 0.008, 'cond').only2d = true;
+    d.tube(roundedRun([[xa, t[1], zbr + la + 0.03], [xa, t[1], t[2] + 0.06], [t[0] + 0.02, t[1], t[2] - 0.02]], 0.1), 0.006, 'cu');
   });
   g.box(xa - 0.12, 0, zbr - 0.1, 0.04, 2 * spread + 0.2, 0.04, 'cu');                  // earth bar
   g.tube([[xa - 0.12, -spread - 0.1, zbr - 0.08], [xf + fd + 0.05, -L / 2 - fd - 0.05, zb + 0.2], [0.2, -0.3, zb - 0.2], [0.2, -0.3, -0.5]], 0.008, 'cu');
@@ -440,8 +509,8 @@ function pole(g, P, D) {
   const xl = back + 0.1, lv = [], lp = Math.min(0.15, (L - 0.3) / 4);
   for (let i = 0; i < 4; i++) {
     const y = (i - 1.5) * lp;
-    d.cyl(xl, y, zt, 0.04, 0.015, 'steelw');
-    g.ins(xl, y, zt + 0.015, 0.1, 0.035, 0.02);
+    d.rev([xl, y, zt], [0, 0, 1], rounded([[0, 0.046], [0.01, 0.046, 0.004], [0.022, 0.03]]), 'galv', 16);
+    Object.assign(g.ins(xl, y, zt + 0.015, 0.1, 0.035, 0.02), { sh: 'slim', n: 3 });
     g.cyl(xl, y, zt + 0.115, 0.014, 0.05, 'brass');
     d.tube(roundedRun([[xl, y, zt + 0.16], [xl, y, zt + 0.24], [0.2, y * 0.2, zt + 0.2], [0.2, 0, zt - 0.1]], 0.08), 0.011, 'cable');
     lv.push([xl, y, zt + 0.17]);
@@ -454,6 +523,6 @@ function pole(g, P, D) {
   d.cyl(xc, -L / 2 + 0.15, zt, 0.045, 0.06, 'cab');
   d.cyl(xc, -L * 0.12, zt, 0.03, 0.05, 'brass').hex = true;
   for (const s of [-1, 1]) d.box(xf + fd / 2 + 0.02, s * 0.1, zt - 0.1, fd + 0.04, 0.02, 0.02, 'steel');
-  d.box(xf + fd + 0.045, 0, zt - 0.34, 0.004, 0.18, 0.14, 'sign');
+  ratingPlate(g, [xf + fd + 0.043, 0, zt - 0.23], [1, 0, 0], 0.17, 0.23);
   return { prims: g.p, term: { hv, lv }, foot: { x: r2(xa + 0.3), y: 1.3 } };
 }
