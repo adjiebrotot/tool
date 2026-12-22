@@ -35,7 +35,8 @@ const { arrange } = await import(B + 'arrange.js');
 const { refit, keepDiagonal } = await import(B + 'refit.js');
 const { runChecks } = await import(B + 'checks.js');
 const { ruleIssues } = await import(B + 'rules.js');
-const { CLASSES, MV_CLASSES, classOf, mvClass, levelsFor } = await import(B + 'classes.js');
+const { KV_MAX } = await import(B + 'classes.js');
+const { setVoltage } = await import(B + 'ui/standard.js');
 const { DEFS } = await import(B + 'library.js');
 const { isIndoor } = await import(B + 'indoor.js');
 const { sldEntries, entries } = await import(B + 'ui/palette.js');
@@ -51,7 +52,6 @@ const PLANT = ['tx', 'reactor', 'capbank', 'aux'];
 // The fields Properties shows (ui/inspector.js)
 const DS_TYPES = ['cb', 'db', 'vb', 'pg'];
 const ROTS = [0, 90, 180, 270];
-const BOARD_KV = MV_CLASSES.concat(CLASSES.filter(k => k.kv > 33 && k.Um <= 170)).map(k => k.kv);
 const sortX = eq => eq.slice().sort((a, b) => a.x - b.x);
 const R2 = v => Math.round(v * 100) / 100;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -177,14 +177,11 @@ function build(k, tpl) {
     const y = d.yards.find(v => v.id === r.id);
     // Nominal voltage, insulation level
     if (y.kv !== ty.kv) {
-      const okKv = isIndoor(ty) ? BOARD_KV.includes(ty.kv) : CLASSES.some(c => c.kv === ty.kv);
-      if (!okKv) gap(ty.name + ': ' + ty.kv + ' kV is not in the Nominal voltage list');
-      else props(() => { const c = isIndoor(y) ? (ty.kv < 30 ? mvClass(ty.kv) : classOf(ty.kv)) : classOf(ty.kv); y.kv = c.kv; y.Um = c.Um; const l = levelsFor(c.Um); y.LI = l[l.length - 1].LI; y.SI = l[l.length - 1].SI || 0; if (isIndoor(y) && c.Um > 40.5) y.indoor = 'gis'; });
+      if (!(ty.kv >= 1 && ty.kv <= KV_MAX)) gap(ty.name + ': ' + ty.kv + ' kV cannot be typed as the nominal voltage');
+      else props(() => setVoltage(y, ty.kv));
     }
-    if (y.LI !== ty.LI || (y.SI || 0) !== (ty.SI || 0)) {
-      if (!levelsFor(y.Um).some(l => l.LI === ty.LI && (l.SI || 0) === (ty.SI || 0))) gap(ty.name + ': insulation level ' + ty.LI + '/' + ty.SI + ' is not offered');
-      else props(() => { y.LI = ty.LI; y.SI = ty.SI; });
-    }
+    if (y.Um !== ty.Um) props(() => setVoltage(y, y.kv, ty.Um));
+    if (y.LI !== ty.LI || (y.SI || 0) !== (ty.SI || 0)) props(() => { y.LI = ty.LI; y.SI = ty.SI; });
     if (isIndoor(ty) && y.indoor !== ty.indoor) {
       if (ty.indoor === 'mc' && y.Um > 40.5) gap(ty.name + ': metal-clad is not offered at ' + y.kv + ' kV');
       else props(() => { y.indoor = ty.indoor; });
@@ -380,6 +377,8 @@ function build(k, tpl) {
     if (ti.type !== 'ner') continue;
     const tx = want.items.find(i => i.ner === ti.id), it = tx && iMap.get(tx.id);
     if (!it) { gap(ti.desig + ': no transformer to drop it on'); continue; }
+    // (its vector group first: on a delta winding the drop would make an earthing transformer too)
+    props(() => { const t = d.items.find(i => i.id === it); t.P = Object.assign({}, tx.P, t.P, { vector: tx.P.vector }); });
     const r = drop('ner', [0, 0], it);
     if (!r || r.warn) { gap(ti.desig + ': ' + (r && r.warn)); continue; }
     iMap.set(ti.id, r.id);

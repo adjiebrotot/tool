@@ -30,7 +30,7 @@ assert.equal(edgeRoom([3,8],[17,8],notch), 1);
 const bridge = blankDesign();
 bridge.site.land = [[0,0],[100,0],[100,100],[65,100],[65,50],[35,50],[35,100],[0,100]];
 bridge.items.push({ id: 'rd', type: 'road', x: 50, y: 75, rot: 0, P: { W: 5, L: 70 } });
-const roadOutside = d => runChecks(layout(d),d).some(f => f.o === 'rd' && f.code === 'boundary');
+const roadOutside = d => runChecks(layout(d),d).some(f => f.o === 'rd' && f.code === 'item-out');
 assert.ok(roadOutside(normalise(bridge)));
 bridge.items[0].y = 25;
 assert.ok(!roadOutside(normalise(bridge)));

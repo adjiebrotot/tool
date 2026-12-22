@@ -97,7 +97,7 @@ def({
   grips: { rot: true },
   params: [
     { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 500, step: 1, def: () => 50 },
-    { k: 'hv', label: 'Voltage', unit: 'kV', min: 6, max: 800, step: 1, def: c => c.kv || 275 },
+    { k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 275 },
     { k: 'neut', label: 'Neutral', opts: [['solid', 'Solidly earthed'], ['ngr', 'Through a neutral earthing reactor']], def: () => 'solid', tip: '', tipOpts: {
       solid: 'the neutral lead runs down the tank through a neutral CT to the earth grid.',
       ngr: 'a small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher.' } },

@@ -30,6 +30,11 @@ const piece = (S, bay, type) => {
   const R = Object.entries(S.win.SDB.S.els).find(([, r]) => r.el.type === type && r.bay && r.bay.name === bay);
   return R ? R[0] : null;
 };
+// A place on the plan, in metres, as a point of the frame
+const ground = (S, x, y) => {
+  const q = S.win.SDB.stage.map.toPaper(x, y), m = S.doc.querySelector('#sdbStage svg').getScreenCTM();
+  return { x: q[0] * m.a + m.e, y: q[1] * m.d + m.f };
+};
 const park = (S, x = 640, y = 760) => S.glide(x, y, 500);
 
 export const SCENES = [
@@ -131,6 +136,39 @@ export const SCENES = [
     },
   },
   {
+    // Two lines tied by a conductor run by hand: joined, bent and given a second conductor a phase.
+    name: 'wires',
+    async run(S) {
+      await zone(S);
+      const c = ground(S, 75.7, 103);
+      S.doc.getElementById('sdbStage').dispatchEvent(new S.win.WheelEvent('wheel', { deltaY: -1000, clientX: c.x, clientY: c.y, bubbles: true, cancelable: true }));
+      await S.wait(400);
+      S.begin();
+      S.mark('Click two connection points');
+      await S.focus('#sdbPalette', { pad: 20 });
+      await S.reveal('[data-part="wire:cond"]', 0.5, 600);
+      await S.click('[data-part="wire:cond"]', { after: 500 });
+      await S.focus();
+      await S.click(null, { at: ground(S, 62.81, 105.46), after: 500 });
+      await S.moveTo(null, { at: ground(S, 88.61, 105.46), ms: 1100 });
+      await S.wait(900);
+      await S.click(null, { at: ground(S, 88.61, 105.46), after: 900 });
+      await S.key('Escape', { after: 300 });
+      S.mark('Change the route');
+      await S.click(null, { at: ground(S, 70, 105.46), after: 700 });
+      await S.drag(ground(S, 75.71, 105.46), ground(S, 75.71, 108.5), { ms2: 1100, after: 1200 });
+      S.mark('Say what it is');
+      await S.focus('#sdbSide', { pad: 20 });
+      const f = field(S, 'Conductors per phase');
+      await S.reveal(f, 0.45, 700);
+      await S.fill(f, '2', { delay: 160 });
+      await S.key('Enter', { after: 900 });
+      await S.focus();
+      await park(S);
+      await S.wait(1800);
+    },
+  },
+  {
     // The four views of the same design.
     name: 'views',
     async run(S) {
@@ -157,7 +195,7 @@ export const SCENES = [
     },
   },
   {
-    // Checks and the schedule.
+    // Checks, a finding accepted with its reason, and the schedule.
     name: 'checks',
     async run(S) {
       await zone(S);
@@ -165,6 +203,12 @@ export const SCENES = [
       S.mark('Checks');
       await S.focus('#sdbSide', { pad: 20 });
       await S.click('#sdbSide [data-tab="checks"]', { after: 1800 });
+      S.mark('Accept a finding');
+      await S.click('#sdbChecks .sdb-lv-warn .sdb-chk-acts .sdb-link', { after: 700 });
+      await S.fill('.sdb-acc textarea', 'Masts are in the lightning study, issued separately', { click: false, delay: 45, end: null, after: 500 });
+      await S.click('.sdb-acc-go .btn-primary', { after: 900 });
+      await S.reveal('#sdbChecks .sdb-lv-acc', 0.3, 600);
+      await S.wait(1600);
       S.mark('Schedule');
       await S.click('#sdbSide [data-tab="sched"]', { after: 2000 });
       await S.focus();

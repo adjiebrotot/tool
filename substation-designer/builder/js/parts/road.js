@@ -8,6 +8,7 @@ def({
   type: 'road', name: 'Road', short: 'Road', group: 'site', desig: 'RD1', kind: 'item', route: true,
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 2, max: 600, step: 0.5, def: () => 30, hide: true },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 15, step: 0.1, def: () => 4.5, tip: 'Kerb face to kerb face. 5 to 6 m for transformer delivery, 3.5 to 4 m for inspection.' },
+    { k: 'veh', label: 'Tallest vehicle', unit: 'm', min: 1.5, max: 8, step: 0.1, def: () => 4.5, tip: 'The height the checks keep clear of live parts over and beside this road: the vehicle with its load, 4.5 m for a low loader, about 2.5 to 3 m for an inspection vehicle.' },
     { k: 'R', label: 'Corner radius', unit: 'm', min: 1, max: 40, step: 0.5, def: () => 12, tip: 'Inside kerb radius where it turns a corner; a branch off another road turns in on half of it. 9 to 15 m lets a low loader carrying a transformer turn.' },
     { k: 'widen', label: 'Bend widening', opts: [['off', 'None: one width all round the bend'], ['auto', 'For a 24 m low loader, on a road 5 m wide or more']], def: () => 'off', tip: '', tipOpts: {
       off: 'the kerbs are arcs about one centre, the corner radius inside and that plus the width outside.',

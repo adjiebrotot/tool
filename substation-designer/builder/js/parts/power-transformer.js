@@ -12,8 +12,8 @@ def({
   grips: { rot: true },
   params: [
     { k: 'mva', label: 'Rating', unit: 'MVA', min: 1, max: 2000, step: 1, def: () => 60 },
-    { k: 'hv', label: 'HV winding', unit: 'kV', min: 6, max: 800, step: 1, def: c => c.kv || 132 },
-    { k: 'lv', label: 'LV winding', unit: 'kV', min: 0.4, max: 500, step: 0.1, def: () => 33 },
+    { k: 'hv', label: 'HV winding', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 132 },
+    { k: 'lv', label: 'LV winding', unit: 'kV', min: 0.4, max: 765, step: 0.1, def: () => 33 },
     { k: 'vector', label: 'Vector group', text: true, def: (c, P) => txVector(P.hv, P.lv), tip: 'From 220 kV with an LV of 66 kV or more the default is an autotransformer, YNa0d11. A third group starting with d (a delta tertiary) draws its bushings.' },
     { k: 'tv', label: 'Tertiary winding', unit: 'kV', min: 0, max: 66, step: 0.05, def: (c, P) => P.hv >= 330 ? 15.75 : 11, when: P => hasTert(P.vector), tip: 'Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.' },
     COOLING,

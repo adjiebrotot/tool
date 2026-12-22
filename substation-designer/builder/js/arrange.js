@@ -15,22 +15,23 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardGround, bayDeg, gridOf, clone, isDiam, diamBay } from './model.js';
+import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
 import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, txOutline, layoutPlant, plantBounds,
-  yardFigures, lvFigures, sectionRun, raiseSpan, diameterGeom, houseStation, legOff, squareRot, squareSpot } from './generator.js';
+  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot } from './generator.js';
 import * as E from './edit.js';
+import { heldIds, holdFast } from './pins.js';
 import * as NET from './net.js';
 import { sigOf } from './sldedit.js';
 import { bearingVec } from './lines.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
-const PLANT = new Set(['tx', 'reactor', 'capbank', 'aux']);
 const CIVIL = new Set(['road', 'trench', 'duct', 'bld', 'mast']);
 
 /* ---- What the diagram left for the plan --------------------------------------------------- */
@@ -43,22 +44,16 @@ export function isFresh(d) {
 }
 
 /* ---- The yard's own frame: u along the busbars, s across them ------------------------------ */
-function frame(y) {
-  const c = Math.cos(y.rot * D2R), s = Math.sin(y.rot * D2R);
-  return {
-    w: (u, v) => [y.x + u * c - v * s, y.y + u * s + v * c],
-    us: (x, z) => [(x - y.x) * c + (z - y.y) * s, -(x - y.x) * s + (z - y.y) * c],
-  };
-}
+function frame(y) { const G = yardGround(y); return { w: G.at, us: G.us, legOf: G.legOf, mid: G.gr.mid }; }
 const lastX = bay => bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-const facing = (y, bay, back) => ((((y.rot + (bay.side > 0 ? 90 : -90)) + (back ? 0 : 180)) % 360) + 360) % 360;
+const facing = (y, bay, back) => (((bayDeg(y, bay) + (back ? 0 : 180)) % 360) + 360) % 360;
 
 // Which bays feed each item, and which of them it stands at the end of (its HV side's, else the one)
 export function feedMap(d) {
   const m = new Map();
-  for (const y of d.yards) for (const bay of y.bays) if (bay.feeds && bay.feeds.item) {
-    if (!m.has(bay.feeds.item)) m.set(bay.feeds.item, []);
-    m.get(bay.feeds.item).push({ y, bay, w: bay.feeds.w });
+  for (const y of d.yards) for (const bay of y.bays) for (const f of feedsOf(bay)) {
+    if (!m.has(f.item)) m.set(f.item, []);
+    m.get(f.item).push({ y, bay, w: f.w });
   }
   return m;
 }
@@ -81,7 +76,7 @@ function plantGeom(d, y, bay, it) {
   try {
     const R = layoutItem(d, probe).items[it.id];
     if (R) {
-      const Y = y.rot * D2R, ux = Math.cos(Y), uy = Math.sin(Y), ox = -Math.sin(Y) * bay.side, oy = Math.cos(Y) * bay.side;
+      const O = bayDeg(y, bay) * D2R, ox = Math.cos(O), oy = Math.sin(O), ux = oy * bay.side, uy = -ox * bay.side;
       const pts = itemFoot(R);
       hu = Math.max(0.5, ...pts.map(p => Math.abs(p[0] * ux + p[1] * uy)));
       near = Math.max(0.5, ...pts.map(p => -(p[0] * ox + p[1] * oy)));
@@ -92,9 +87,9 @@ function plantGeom(d, y, bay, it) {
 // Plant at the end of its bay: centred on the column, its near side 2.5 m past the last piece
 function standAtEnd(d, y, bay, it, w) {
   // (at the end of a bay standing in line at a busbar's end: on along the busbar)
-  if (isEnd(bay)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
-  const g = plantGeom(d, y, bay, it), F = frame(y), W = figs(y).W;
-  const sx = lastX(bay) + 2.5 + g.near, p = F.w((bay.col + 0.5) * W, bay.side * sx);
+  if (isEnd(bay) || (bay.feedA && bay.feedA.item === it.id)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
+  const g = plantGeom(d, y, bay, it), F = frame(y);
+  const sx = lastX(bay) + 2.5 + g.near, p = F.w(F.mid(bay.col), bay.side * sx, F.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
   it.rot = facing(y, bay, w === 'lv' && it.type === 'tx');
   if (!it.yard) it.yard = y.id;
@@ -103,9 +98,9 @@ function standAtEnd(d, y, bay, it, w) {
 // Is it standing at the end of its bay (on its column, out past its equipment)?
 function atEnd(d, y, bay, it) {
   if (isEnd(bay)) return false;   // (placed afresh: E.placeAtEnd)
-  const F = frame(y), W = figs(y).W, [u, s] = F.us(it.x, it.y);
+  const F = frame(y), G = colGrid(y), [u, s] = F.us(it.x, it.y);
   const sx = s * bay.side, last = lastX(bay);
-  return Math.abs(u - (bay.col + 0.5) * W) <= W / 2 && sx > last && sx < last + 40;
+  return Math.abs(u - G.mid(bay.col)) <= G.w(bay.col) / 2 && sx > last && sx < last + 40;
 }
 
 /* ---- A bay's equipment, spaced the builder's way --------------------------------------------
@@ -114,7 +109,7 @@ function atEnd(d, y, bay, it) {
    out afresh; else only pushed out where a piece stands too close to the one before it. */
 function respace(y, bay, exact) {
   if (isEnd(bay)) return E.spaceEnd(y, bay, exact);
-  if (isIndoor(y) || y.scheme === 'bh' || bay.inline || bay.kind === 'coupler' || !bay.eq.length) return false;
+  if (isIndoor(y) || diamBay(y, bay) || bay.inline || bay.kind === 'coupler' || !bay.eq.length) return false;
   const c = figs(y), side = bay.side, busAt = e => { const u = y.buses.find(b => b.id === e.bus); return u ? side * u.s : 0; };
   let moved = false;
   const set = (e, x) => { x = R2(x); if (Math.abs(e.x - x) > 0.005) { e.x = x; moved = true; } };
@@ -194,19 +189,6 @@ function sizeYards(d, feeds, outdoor, only = null) {
     }
   }
 }
-// High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
-export function raiseSpans(y) {
-  if (isIndoor(y) || (y.scheme !== 'mtb' && y.scheme !== 'bh') || y.buses.length < 2) return;
-  const c = figs(y), sf = safety(y);
-  if (y.scheme === 'mtb') {
-    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
-    raiseSpan(y, c, sf, far + Math.abs(y.buses[1].s - y.buses[0].s) + c.bp + legOff(c, sf) + 4);
-  } else {
-    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: E.yardBreaker(y) });
-    raiseSpan(y, c, sf, Math.abs(y.buses[1].s - y.buses[0].s) / 2 + G.out1 + 1.7 * c.pitch);
-  }
-}
-
 /* ---- Plant along a yard's row ---------------------------------------------------------------
    Plant at the ends of neighbouring bays on one side keeps 1.3 m between bunds or outlines: where
    it would be closer, the bays from the later one on move along (they take their plant with
@@ -227,8 +209,8 @@ export function spreadRow(d, y, feeds, only) {
     for (let i = 1; i < row.length; i++) {
       const A = row[i - 1], B = row[i];
       if (only && !only(A) && !only(B)) continue;
-      const need = Math.max(1, Math.ceil((A.g.hu + B.g.hu + 1.3) / W - 1e-6)), have = B.bay.col - A.bay.col;
-      if (have < need) { E.shiftCols(d, y, B.bay.col, need - have); added += need - have; }
+      const G = colGrid(y), n = Math.ceil((A.g.hu + B.g.hu + 1.3 - (G.mid(B.bay.col) - G.mid(A.bay.col))) / W - 1e-6);
+      if (n > 0) { E.shiftCols(d, y, B.bay.col, n); added += n; }
     }
   }
   return added;
@@ -288,7 +270,7 @@ function hvTurn(d, hv) {
    As the builder has them: plant on one side of the busbars and lines and cables on the other
    (all on one side with a transfer busbar); a lower voltage incomer toward its transformer. */
 function sideFor(d, y, bay, feeds, txSide) {
-  if (y.scheme === 'bh' || bay.inline || isEnd(bay) || isIndoor(y)) return bay.side;
+  if (isDiam(y) || bay.inline || isEnd(bay) || isIndoor(y)) return bay.side;
   if (bay.feeds && bay.feeds.item) {
     const it = d.items.find(i => i.id === bay.feeds.item);
     if (!it) return bay.side;
@@ -377,10 +359,10 @@ function placeLV(d, ly, hv, list, feeds, road) {
   const Wl = figs(ly).W, tOf = b => list.find(t => t.it.id === b.feeds.item);
   // Incomers under their transformers, in the order of the diagram: a column put in where one falls short
   inc.sort((a, b) => a.col - b.col);
-  const u0 = tOf(inc[0]).u - (inc[0].col + 0.5) * Wl;
+  const u0 = tOf(inc[0]).u - colGrid(ly).mid(inc[0].col);
   for (const b of inc.slice(1)) {
-    const want = Math.round((tOf(b).u - u0) / Wl - 0.5);
-    if (want > b.col) E.shiftCols(d, ly, b.col, want - b.col);
+    const n = Math.round((tOf(b).u - u0 - colGrid(ly).mid(b.col)) / Wl);
+    if (n > 0) E.shiftCols(d, ly, b.col, n);
   }
   // Past the transformers, the road and the incomers' length
   const tMax = Math.max(...list.map(t => t.sx)), bx = Math.max(...list.map(t => t.bx));
@@ -493,12 +475,17 @@ function halfOf(d, it) {
 }
 // An earthing resistor beside its transformer: at one of its ends along the row, else nearby
 function placeNer(d, busy, ner, tx, feeds) {
+  tx = d.items.find(t => t.et === tx.id) || tx;
   const own = ownerOf(feeds, tx), [hx, hy] = halfOf(d, ner);
   let ax = tx.x, ay = tx.y, ex = 1, ey = 0;
-  if (own) { const g = plantGeom(d, own.y, own.bay, tx), Y = own.y.rot * D2R; ex = Math.cos(Y); ey = Math.sin(Y); ax = tx.x + ex * (g.hu + hx + 1.2); ay = tx.y + ey * (g.hu + hx + 1.2); }
+  if (own) { const g = plantGeom(d, own.y, own.bay, tx), Y = (bayDeg(own.y, own.bay) - 90 * own.bay.side) * D2R; ex = Math.cos(Y); ey = Math.sin(Y); ax = tx.x + ex * (g.hu + hx + 1.2); ay = tx.y + ey * (g.hu + hx + 1.2); }
   else { ax = tx.x + 6; }
   const p = freeSpot(busy, ax, ay, hx, hy) || [ax, ay];
   ner.x = p[0]; ner.y = p[1];
+}
+// The same for one item added now: beside the transformer it belongs to, clear of what stands there
+export function placeBeside(d, it, tx) {
+  placeNer(d, ground(d, new Set([it.id])), it, tx, feedMap(d));
 }
 // Yards that do not hang off another, east of the works with a road's width between
 function placeEast(d, y) {
@@ -523,8 +510,10 @@ function onOthers(d, y) {
    A piece that runs into a bay or plant Arrange placed or moved shifts sideways off it, as little
    as clears them all, its joints dragged along (net.js) so the network stays joined. A piece is
    taken as its straight band (the bends at its joints follow it). was { d, S }: the design before a
-   change and its layout; a piece no deeper into a thing than it lay then is left where it is. */
-export function clearRoutes(d, ids, was = null) {
+   change and its layout; a piece no deeper into a thing than it lay then is left where it is.
+   hold: what must not move (pins.js). */
+export function clearRoutes(d, ids, was = null, hold = new Set()) {
+  const back = holdFast(d, hold);
   let moved = 0, last = null;
   const lay = was ? layIn(was) : null;
   for (let pass = 0; pass < 3; pass++) {
@@ -543,7 +532,7 @@ export function clearRoutes(d, ids, was = null) {
     const wc = [(wb.x0 + wb.x1) / 2, (wb.y0 + wb.y1) / 2];
     last = S;
     let any = false;
-    for (const it of d.items.filter(i => i.type === 'road' || i.type === 'trench')) {
+    for (const it of d.items.filter(i => (i.type === 'road' || i.type === 'trench') && !hold.has(i.id))) {
       const P = it.P || {}, L = +P.L || 0, hw = (+P.W || (it.type === 'road' ? 4.5 : 0.9)) / 2 + (it.type === 'road' ? 0.15 : 0);
       const m = it.type === 'road' ? 1.0 : 0.3, r = (it.rot || 0) * D2R, ax = Math.cos(r), ay = Math.sin(r), nx = -ay, ny = ax;
       const ca = it.x * ax + it.y * ay, cn = it.x * nx + it.y * ny;
@@ -571,6 +560,7 @@ export function clearRoutes(d, ids, was = null) {
       NET.moveRoute(d, it.id, R2(nx * sg * k), R2(ny * sg * k));
       moved++; any = true;
     }
+    back(d);
     if (!any) return last;
   }
   return null;
@@ -595,13 +585,16 @@ function layIn({ d, S }) {
    Gives { text, warn } to tell the reader what it did. */
 export function arrange(d) {
   if (!d.yards.length && !d.items.length) return { text: 'There is nothing to lay out yet.' };
-  const before = sigOf(d), fresh = isFresh(d);
+  // (what is pinned or stands there already keeps its place: the rest is arranged round it)
+  const before = sigOf(d), hold = heldIds(d), fresh = isFresh(d) && !hold.size;
   const np = new Set((d.arr && d.arr.np) || []), nw = new Set((d.arr && d.arr.nw) || []);
   // (a bay the diagram put a piece into, took one out of or reordered is a bay it changed)
   for (const y of d.yards) for (const b of y.bays) if (b.eq.some(e => np.has(e.id))) np.add(b.id);
+  const was = (d.wires || []).some(w => w.pts) ? clone(d) : null;
   let rep;
-  try { rep = fresh ? whole(d) : repair(d, np, nw); }
+  try { rep = fresh ? whole(d) : repair(d, np, nw, hold); }
   finally { delete d.arr; preTurn = 0; }
+  if (was) { const g0 = gridOf(was), g1 = gridOf(d); carryWires(d, was, layoutPlant(was), layoutPlant(d), [g0[0] - g1[0], g0[1] - g1[1]], true); }
   // What moved of what was on the plan before, and what was placed new
   const after = sigOf(d);
   // (counted by what stands on the plan: voltage levels, bays and plant, not each piece in a bay)
@@ -634,16 +627,16 @@ function whole(d) {
     const txSide = y.scheme === 'mtb' ? 1 : -1;
     for (const bay of y.bays) setSide(y, bay, sideFor(d, y, bay, feeds, txSide));
     for (const bay of y.bays) respace(y, bay, true);
-    raiseSpans(y);
+    E.raiseSpans(y);
     if (!isIndoor(y)) sizeSwitchgear(y);
     spreadRow(d, y, feeds);
     const out = [];
     for (const it of d.items) {
-      const own = PLANT.has(it.type) && ownerOf(feeds, it);
+      const own = PLANT.includes(it.type) && ownerOf(feeds, it);
       if (!own || own.y !== y) continue;
       const g = standAtEnd(d, y, own.bay, it, own.w);
       laid.add(it.id);
-      if (it.type === 'tx') out.push({ it, u: (own.bay.col + 0.5) * figs(y).W, bay: own.bay, sx: lastX(own.bay) + 2.5 + g.near, bx: g.near, by: g.hu, P: g.P, G: g.G, cable: lvCable(g.P) });
+      if (it.type === 'tx') out.push({ it, u: colGrid(y).mid(own.bay.col), bay: own.bay, sx: lastX(own.bay) + 2.5 + g.near, bx: g.near, by: g.hu, P: g.P, G: g.G, cable: lvCable(g.P) });
     }
     fireWalls(d, y, feeds);
     return out;
@@ -664,7 +657,7 @@ function whole(d) {
       const sq = list.length && wantsSquare(d, ly, hv, list[0].bay.side);
       if (!(sq ? placeLVSquare : placeLV)(d, ly, hv, list, feeds, o.roads)) { placeEast(d, ly); plantRow(ly); continue; }
       // its own plant at the ends of its bays (a capacitor bank, a station service transformer)
-      const lvPlant = d.items.filter(it => PLANT.has(it.type) && !laid.has(it.id) && (ownerOf(feeds, it) || {}).y === ly);
+      const lvPlant = d.items.filter(it => PLANT.includes(it.type) && !laid.has(it.id) && (ownerOf(feeds, it) || {}).y === ly);
       if (lvPlant.length) { spreadRow(d, ly, feeds); for (const it of lvPlant) { const own = ownerOf(feeds, it); standAtEnd(d, ly, own.bay, it, own.w); laid.add(it.id); } fireWalls(d, ly, feeds); }
     }
   }
@@ -703,17 +696,18 @@ function whole(d) {
     if (tx && !keep.ner.has(tx.id)) keep.ner.set(tx.id, K);
     else if (it.type === 'aux') keep.aux.push(K);
     else if (it.type === 'dg') keep.dg.push(K);
-    else continue;
+    // (an earthing transformer and its resistor: free ground by their transformer, off the roads)
+    else if (!besideOf(d, it.id)) continue;
     kept.push(K);
   }
   const held = new Set(kept.map(K => K.it));
-  const rest = loose.filter(it => !held.has(it) && it.type !== 'ner');
+  const rest = loose.filter(it => !held.has(it) && it.type !== 'ner' && !besideOf(d, it.id));
   const busy = ground(d, new Set(loose.map(it => it.id))), b = extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
   for (const it of rest) {
     const [hx, hy] = halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy);
     if (p) { it.x = p[0]; it.y = p[1]; }
   }
-  const ners = () => { for (const tx of d.items) if (tx.type === 'tx' && tx.ner) { const ner = d.items.find(i => i.id === tx.ner); if (ner && !held.has(ner)) placeNer(d, busy, ner, tx, feeds); } };
+  const ners = () => { for (const tx of d.items) if (tx.type === 'tx') for (const o of beside(d, tx)) if (!held.has(o)) placeNer(d, busy, o, tx, feeds); };
   if (!works) ners();
   let site = false, warn = false;
   if (works) {
@@ -734,8 +728,8 @@ function whole(d) {
     if (left.length) {
       for (const K of left) d.items.push(K.it);
       const gr = ground(d, new Set(left.map(K => K.it.id))), bb = extent(Object.assign({}, d, { items: d.items.filter(it => !left.some(K => K.it === it)) }));
-      for (const K of left) {
-        const tx = K.it.type === 'ner' && d.items.find(t => t.type === 'tx' && t.ner === K.it.id);
+      for (const K of left.sort((p, q) => (q.it.type === 'zig') - (p.it.type === 'zig'))) {
+        const tx = besideOf(d, K.it.id);
         if (tx) { placeNer(d, gr, K.it, tx, feeds); continue; }
         const p = freeSpot(gr, bb.x1 + K.hx + 4, (bb.y0 + bb.y1) / 2, K.hx, K.hy);
         if (p) { K.it.x = p[0]; K.it.y = p[1]; }
@@ -753,7 +747,8 @@ function whole(d) {
 }
 
 /* A plan that exists: what the diagram changed is placed, the rest moves only where it must. */
-function repair(d, np, nw) {
+function repair(d, np, nw, hold) {
+  const back = holdFast(d, hold);
   const feeds = feedMap(d), touched = new Set(), sig0 = sigOf(d);
   const mark = id => touched.add(id);
   // New bays toward the plant they connect to; a lower voltage yard drawn new goes beyond its transformers
@@ -798,7 +793,7 @@ function repair(d, np, nw) {
   // as far as a bay that grew asks
   const placedNow = new Set();
   for (const it of d.items) {
-    if (!PLANT.has(it.type)) continue;
+    if (!PLANT.includes(it.type)) continue;
     const own = ownerOf(feeds, it);
     if (!own || !(np.has(it.id) || np.has(own.bay.id))) continue;
     const y = own.y;
@@ -816,8 +811,8 @@ function repair(d, np, nw) {
   const busyNow = () => gr || (gr = ground(d, new Set([...nw].filter(id => !placedNow.has(id)))));
   for (const it of d.items) {
     if (!nw.has(it.id) || placedNow.has(it.id) || it.type === 'kiosk' || CIVIL.has(it.type)) continue;
-    if (it.type === 'ner') {
-      const tx = d.items.find(t => t.type === 'tx' && t.ner === it.id);
+    if (it.type === 'ner' || besideOf(d, it.id)) {
+      const tx = besideOf(d, it.id);
       if (tx) { placeNer(d, busyNow(), it, tx, feeds); mark(it.id); }
       continue;
     }
@@ -842,7 +837,8 @@ function repair(d, np, nw) {
   // (and what the diagram itself moved: a bay put in between shifts its neighbours on the plan)
   for (const y of d.yards) for (const b of y.bays) if (np.has(b.id)) ids.add(b.id);
   for (const it of d.items) if (np.has(it.id)) ids.add(it.id);
-  const S = (ids.size && clearRoutes(d, ids)) || layoutPlant(d);
+  back(d);
+  const S = (ids.size && clearRoutes(d, ids, null, hold)) || layoutPlant(d);
   E.fitLand(d, S, extent(d, S), false);
   return {};
 }

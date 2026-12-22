@@ -17,7 +17,8 @@
    the day and night theme without being redrawn. */
 
 import { classOf } from '../classes.js';
-import { QB_DEFAULTS } from '../generator.js';
+import { QB_DEFAULTS, shareOut } from '../generator.js';
+import { isDiam, breakersOf } from '../model.js';
 
 const f = v => Math.round(v * 100) / 100;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -85,7 +86,7 @@ function columns(o, step) {
   return cols;
 }
 
-/* Breaker-and-a-half: circuit A past bus 1 (a line), circuit B past bus 2 (a transformer while
+/* The yards of diameters: circuit A past bus 1 (a line), circuit B past bus 2 (a transformer while
    one is left), as generator.js buildBH pairs them */
 function diameters(o) {
   const lines = [], txs = [];
@@ -94,11 +95,15 @@ function diameters(o) {
   for (let i = 0; i < o.txs; i++) txs.push({ kind: 'tx', n: i + 1 });
   const nD = Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
   const dia = [];
-  let li = 0, ti = 0;
-  for (let k = 0; k < nD; k++) {
+  if (o.scheme === 'dbrk' || o.scheme === 'ring') {
+    // (a ring's circuits on its busbars stand in one column past its two diameters)
+    const v = shareOut(o.scheme, txs, lines), at = sd => (v.out.find(q => q.sd === sd) || {}).b || null;
+    for (const [A, B] of v.dia) dia.push({ A, B, nb: v.nb });
+    if (v.out.length) dia.push({ A: at(0), B: at(1), nb: 0 });
+  } else for (let k = 0, li = 0, ti = 0; k < nD; k++) {
     const A = li < lines.length && !(ti < txs.length && nD - k <= txs.length - ti && lines.length - li <= 0) ? lines[li++] : null;
     const B = ti < txs.length ? txs[ti++] : li < lines.length ? lines[li++] : null;
-    dia.push({ A, B });
+    dia.push({ A, B, nb: breakersOf(o) });
   }
   for (let i = 0; i < o.spares; i++) dia.push({ spare: true });
   return dia;
@@ -151,7 +156,7 @@ function place(b, x, y, w, h, kMax) {
    sketch and, for each kind of plant, the points a callout can point at. */
 function drawPlan(o, lite, multi) {
   if (o.hvMode === 'indoor') return drawIndoor(o, lite);
-  const c = classOf(o.kv), p = c.pitch, bh = o.scheme === 'bh';
+  const c = classOf(o.kv), p = c.pitch, bh = isDiam(o);
   const W = c.W * (o.scheme === 'dbb' ? 1.5 : 1);
   const { bw, bd } = bundOf(o.mva);
   const step = Math.max(1, Math.ceil((bw + 1.8) / W));
@@ -245,8 +250,8 @@ function drawPlan(o, lite, multi) {
     trenchRows.push(yN - 1.6 * p);
     if (cols.some(v => v && v.side < 0)) trenchRows.push(1.5 * p);
   } else {
-    // Breaker-and-a-half: bus 2 to the north (y 0), bus 1 Ld to the south, the diameters across
-    const dia = diameters(o), Ld = 13.3 * p;
+    // By diameters: bus 2 to the north (y 0), bus 1 Ld to the south, the diameters across
+    const dia = diameters(o), nb = dia[0].nb, Ld = 13.3 * p * nb / 3;
     nW = dia.length; ts = -1;
     const x1 = nW * W;
     for (const y of [0, Ld]) {
@@ -262,12 +267,14 @@ function drawPlan(o, lite, multi) {
         S.rect(x - W * 0.42, 0.4 * p, W * 0.84, Ld - 0.8 * p, 'pv-spare', 'spare');
         return;
       }
-      cond(x, 0, Ld, 'bus');
-      for (const t of [1 / 6, 1 / 2, 5 / 6]) {
+      if (dm.nb) cond(x, 0, Ld, 'bus');
+      for (let i = 0; i < dm.nb; i++) {
+        const t = (i + 0.5) / dm.nb;
         cb(x, Ld * t); ds(x, Ld * t - 0.9 * p); ds(x, Ld * t + 0.9 * p);
       }
       const end = (cir, dir) => {
         const y0 = dir < 0 ? 0 : Ld;
+        if (!dm.nb) ds(x, y0 + dir * 0.9 * p);
         if (cir.kind === 'tx') { txs.push(txBay(x, y0, dir, cir.n)); return; }
         const len = cir.kind === 'cable' ? 2.6 * p : 4 * p;
         cond(x, y0, y0 + dir * len, cir.kind);
@@ -277,7 +284,7 @@ function drawPlan(o, lite, multi) {
       if (dm.A) end(dm.A, 1);
       if (dm.B) end(dm.B, -1);
     });
-    trenchRows.push(Ld / 2 - 0.9 * p, Ld / 2 + 0.9 * p);
+    if (nb === 2) trenchRows.push(Ld / 2); else trenchRows.push(Ld / 2 - 0.9 * p, Ld / 2 + 0.9 * p);
   }
   const yard = hvBox.slice();
   rows.push({ y: busY.reduce((a, v) => a + v, 0) / busY.length, s: o.kv + ' kV', k: 'bus' });
@@ -584,7 +591,7 @@ export function sldSketch(input, opt = {}) {
     txs.push([x, y + 21.6, n]);
   };
   let lowY = 0;
-  if (o.scheme !== 'bh') {
+  if (!isDiam(o)) {
     const cols = columns(o, 1).filter(Boolean);
     const dbb = o.scheme === 'dbb', mtb = o.scheme === 'mtb';
     const B2 = dbb ? 13 : mtb ? 15 : 0;
@@ -657,18 +664,24 @@ export function sldSketch(input, opt = {}) {
       lab(X1 + 8, -7, 'Gas-insulated switchgear', 'start', 'bus');
     }
   } else {
-    // Breaker-and-a-half: bus 1 at the top, bus 2 below, each diameter between them
-    const dia = diameters(o), PB = 1.25 * P, Ld = 84, X1 = dia.length * PB;
+    // By diameters: bus 1 at the top, bus 2 below, each diameter between them
+    const dia = diameters(o), PB = 1.25 * P, Ld = 28 * dia[0].nb, X1 = dia.length * PB;
     S.line(0, 0, X1, 0, 'pv-bus', 'bus'); S.line(0, Ld, X1, Ld, 'pv-bus', 'bus');
     lab(-5, 3, o.kv + ' kV', 'end', 'bus');
     lowY = Ld;
     dia.forEach((dm, k) => {
       const x = (k + 0.4) * PB;
       if (dm.spare) { S.line(x, 0, x, Ld, 'pv-dash', 'spare'); dot(x, 0, 'spare'); dot(x, Ld, 'spare'); if (k === dia.findIndex(d => d.spare)) lab(x + 4, Ld / 2 + 3, 'Future', 'start', 'spare'); return; }
+      if (!dm.nb) {
+        // A circuit on a ring's busbar: a disconnector and out
+        if (dm.A) { dot(x, 0, 'bus'); wire([[x, 0], [x, -14]], dm.A.kind); sym('ds', x, -7, 'ds'); outEnd(x, -14, -1, dm.A.kind, dm.A.n); }
+        if (dm.B) { dot(x, Ld, 'bus'); wire([[x, Ld], [x, Ld + 14]], dm.B.kind); sym('ds', x, Ld + 7, 'ds'); if (dm.B.kind === 'tx') txDown(x, Ld + 14, dm.B.n); else outEnd(x, Ld + 14, 1, dm.B.kind, dm.B.n); }
+        return;
+      }
       dot(x, 0, 'bus'); dot(x, Ld, 'bus');
       wire([[x, 0], [x, Ld]], 'bus');
-      for (const t of [1 / 6, 1 / 2, 5 / 6]) sym('cb', x, Ld * t, 'cb');
-      const tA = Ld / 3, tB = 2 * Ld / 3;
+      for (let i = 0; i < dm.nb; i++) sym('cb', x, Ld * (i + 0.5) / dm.nb, 'cb');
+      const tA = Ld / dm.nb, tB = Ld * (dm.nb - 1) / dm.nb;
       if (dm.A) { dot(x, tA, dm.A.kind); wire([[x, tA], [x + 10, tA], [x + 10, -14]], dm.A.kind); outEnd(x + 10, -14, -1, dm.A.kind, dm.A.n); }
       if (dm.B) {
         dot(x, tB, dm.B.kind);

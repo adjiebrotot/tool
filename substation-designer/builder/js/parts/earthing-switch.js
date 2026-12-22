@@ -38,7 +38,7 @@ const LIFT = 0.14;
 def({
   type: 'es', name: 'Earthing switch', short: 'Earthing switch', group: 'switch', desig: 'Q8', role: 'shunt', kind: 'bay',
   params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000), tip: 'The same station post as a disconnector at this insulation level (IEC 60273).' },
-    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 5, max: 100, step: 1, def: c => c.Ik || 40, tip: 'Sizes the blade tube and the flexible copper shunts that carry the fault current past the bearings.' },
+    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40, tip: 'Sizes the blade tube and the flexible copper shunts that carry the fault current past the bearings.' },
     { k: 'ic', label: 'Induced current', opts: [['A', 'Class A'], ['B', 'Class B, arcing whip']], def: c => c.Um >= 245 ? 'B' : 'A', tip: 'IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um >= 300 ? 'individual' : 'common', tip: 'From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.' }, SUPSTYLE, MAT],
   len: P => 0.9 + P.insH * 0.85,

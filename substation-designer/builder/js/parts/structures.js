@@ -102,7 +102,7 @@ export function bundleParts(pts, n, r, o = {}) {
   });
   const first = nrm.find(v => v) || [0, 1];
   for (let i = 0; i < nrm.length; i++) if (!nrm[i]) nrm[i] = first;
-  const offs = n >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : [[1, 0], [-1, 0]];
+  const offs = n >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : n === 3 ? [[0, 1], [-1, -1], [1, -1]] : [[1, 0], [-1, 0]];
   // On a plumb drop both bundle axes are horizontal.
   const vertical = !last;
   const offset = (p, nn, q, w) => [
@@ -122,7 +122,7 @@ export function bundleParts(pts, n, r, o = {}) {
     const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), P = [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t);
     const w = Math.min(1, t0 > 0 ? d / t0 : 1, t1 > 0 ? (tot - d) / t1 : 1) * sp / 2, nn = nrm[i];
     const ps = offs.map(q => offset(P, nn, q, w));
-    if (n >= 4) for (let j = 0; j < 4; j++) spacer(ps[j], ps[(j + 1) % 4]); else spacer(ps[0], ps[1]);
+    if (n >= 3) for (let j = 0; j < ps.length; j++) spacer(ps[j], ps[(j + 1) % ps.length]); else spacer(ps[0], ps[1]);
   }
   return out;
 }
@@ -271,4 +271,15 @@ export function lineStub(p, len, k, dy) {
     out.push([p[0] + x, p[1] + dy * i / n, p[2] - 4 * d * u * (1 - u)]);
   }
   return out;
+}
+
+/* A support insulator under a long equipment-level run: a station post on a tubular pedestal,
+   a clamp on top at the conductor's height p (bay coordinates). */
+export function supportIns(g, p, c) {
+  const ins = c.ins, zs = p[2] - 0.12 - ins, ir = { r: 0.095 + 0.028 * ins, rc: 0.045 + 0.013 * ins };
+  g.box(p[0], p[1], 0, 0.7, 0.7, 0.15, 'conc');
+  g.cyl(p[0], p[1], 0.15, 0.13, Math.max(0.3, zs - 0.15), 'steel', 0.09);
+  g.box(p[0], p[1], zs - 0.03, 0.35, 0.35, 0.03, 'steel');
+  g.ins(p[0], p[1], zs, ins, ir.r, ir.rc, 'porc');
+  g.box(p[0], p[1], zs + ins, 0.22, 0.12, 0.1, 'alu');
 }

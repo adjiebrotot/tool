@@ -362,7 +362,7 @@ export function createDrawStyle(app) {
     let svg;
     try {
       const { d, S } = sample();
-      const v = kind === 'sld' ? 'sld' : kind === 'sec' ? (viewsOf(S).find(x => x.id.startsWith('sec:')) || { id: 'plan' }).id : 'plan';
+      const v = kind === 'sld' ? 'sld' : kind === 'sec' ? (viewsOf(S, d).find(x => x.id.startsWith('sec:')) || { id: 'plan' }).id : 'plan';
       svg = draw(S, d, v, { print: true }).svg;
     } catch (e) { console.error(e); capEl.textContent = 'The sample could not be drawn: ' + (e && e.message ? e.message : e); return; }
     const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
@@ -440,7 +440,7 @@ export function createDrawStyle(app) {
     wholeImg.dataset.url = detailImg.dataset.url = '';
     if (app.onStyleClosed) app.onStyleClosed();
     // The Properties button was drawn again with the new style's name: focus that one
-    const back = opener && document.body.contains(opener) ? opener : document.querySelector('#sdbInspector .sdb-ds-open');
+    const back = opener && document.body.contains(opener) ? opener : document.querySelector('#sdbSheets .sdb-ds-open');
     if (back) { try { back.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
     opener = null;
   }

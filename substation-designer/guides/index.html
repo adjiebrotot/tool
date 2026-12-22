@@ -50,11 +50,11 @@
   "image": "https://tool.adjiebrotots.com/substation-designer/img/hero-3d.webp",
   "tool": { "@type": "HowToTool", "name": "Substation Designer" },
   "step": [
-    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the land, the voltages, the transformers, the busbar scheme and each line and cable with the side of the land it crosses, or open one of ten templates." },
+    { "@type": "HowToStep", "name": "Start a substation", "text": "Give the Quick Builder the land, the voltages, the transformers, the busbar scheme and each line and cable with the side of the land it crosses, or open one of nine templates." },
     { "@type": "HowToStep", "name": "Or draw the diagram first", "text": "On a blank site, drag voltage levels, bays and plant onto the single line diagram and wire them, then press Arrange to lay the plan out from it." },
     { "@type": "HowToStep", "name": "Add bays and equipment", "text": "Select a bay and click a piece in the Components panel, or drag it onto the drawing. A whole bay comes with all its equipment." },
     { "@type": "HowToStep", "name": "Size a piece", "text": "Click a piece on any view and change its figures in Properties: the plan, the sections and the 3D model redraw." },
-    { "@type": "HowToStep", "name": "Check and export", "text": "Read the Checks tab for clearance, fire separation, rating and placement findings, then export the sheets as SVG, PNG, PDF or DXF and the model as GLB." }
+    { "@type": "HowToStep", "name": "Check and export", "text": "Read the Checks tab for clearance, fire separation, rating and placement findings, put each right or accept it with a reason, then export the sheets as SVG, PNG, PDF or DXF and the model as GLB." }
   ],
   "isPartOf": { "@type": "WebApplication", "name": "Substation Designer", "url": "https://tool.adjiebrotots.com/substation-designer/" },
   "author": { "@type": "Person", "@id": "https://www.adjiebrotots.com/#person", "name": "Adjie Brotosukmono", "url": "https://www.adjiebrotots.com/" },
@@ -112,7 +112,7 @@
       <ol class="gd-three">
         <li>
           <h3><span class="gd-n" aria-hidden="true">1</span>Start a substation</h3>
-          <p>The Quick Builder lays one out from its voltages, busbar scheme, circuits and land. Or open one of ten templates, 66 kV to 400 kV.</p>
+          <p>The Quick Builder lays one out from its voltages, busbar scheme, circuits and land. Or open one of nine templates, 66 kV to 400 kV.</p>
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">2</span>Add and size</h3>
@@ -120,7 +120,7 @@
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Check and export</h3>
-          <p>The Checks tab lists every clearance, fire and rating finding. Export the sheets, the 3D model and the schedule.</p>
+          <p>The Checks tab lists every clearance, fire and rating finding, to put right or to accept with a reason. Export the sheets, the 3D model and the schedule.</p>
         </li>
       </ol>
       <nav class="gd-toc" aria-label="On this page">
@@ -129,6 +129,11 @@
         <a href="#sld">Diagram first</a>
         <a href="#add">Add equipment</a>
         <a href="#edit">Size a piece</a>
+        <a href="#standard">Voltages and standards</a>
+        <a href="#existing">Existing plant</a>
+        <a href="#wires">Conductors</a>
+        <a href="#own">Own arrangements</a>
+        <a href="#draw">Draw on the sheets</a>
         <a href="#views">Four views</a>
         <a href="#checks">Checks and schedule</a>
         <a href="#export">Export</a>
@@ -158,13 +163,13 @@
           </div>
         </figure>
         <ol class="gd-key">
-          <li data-b="1"><h3>Components</h3><p>Whole bays, switchgear, instrument transformers, plant and site works, in groups, with a search box. On the single line diagram it holds the electrical parts alone.</p></li>
+          <li data-b="1"><h3>Components and Draw</h3><p>Components holds the switchyards, whole bays, equipment, conductors, plant and site works, in groups, with a search box. On the single line diagram it holds the electrical parts alone. Draw holds dimensions, notes, section lines, shapes and symbols.</p></li>
           <li data-b="2"><h3>Toolbar</h3><p>Undo and redo, the four views, zoom, Quick start, save, open, clear and Export.</p></li>
           <li data-b="3"><h3>Drawing</h3><p>The sheet with its title block. Drag to pan, scroll to zoom, click a piece to select it, double-click a switch to open or close it.</p></li>
-          <li data-b="4"><h3>Properties, Checks, Schedule</h3><p>What is selected and its figures, the findings, and the equipment count.</p></li>
+          <li data-b="4"><h3>Properties, Checks, Sheets, Schedule</h3><p>What is selected and its figures, the findings, the drawing set with its title block, and the equipment count.</p></li>
         </ol>
       </div>
-      <p class="gd-sub">Both panels move by their title bar and fold by their chevron, to give the drawing more room.</p>
+      <p class="gd-sub">Both panels move by their title bar and fold by their chevron, to give the drawing more room. The bar over the plan sets the snap step, Ortho, what the neighbours of a change do, and the rolling sphere.</p>
     </section>
 
     <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
@@ -182,11 +187,11 @@
         <ol class="gd-steps">
           <li><h3>The Quick Builder</h3><p>Choose Quick Builder at the top of the dialog and fill it in the order you know things: the land and the voltages, the lines and cables, then the busbar scheme, the switchgear and the transformers. The single line diagram beside the form follows each change. The plan above it is the layout the builder made, in its land with an arrow to north, redrawn a moment after each change, and the line under them says what it will build or what stops it. For a plot of your own, the ↺ and ↻ buttons over the plan turn the plot round the switchyard a quarter at a time, and Auto gives the choice back to the builder.</p></li>
           <li><h3>Lines and cables</h3><p>Click a side of the land under Lines and cables to add a circuit across it, at the voltage and of the kind set in the row below. On a plot traced on the map the diagram is your outline, and every side of it can take circuits, lettered clockwise from the one facing north. On a single busbar, the first circuit on a side square to the one the bays face stands in line at that end of the busbar, the way a line passes straight into it. Lower voltage circuits on square sides, more than the ends of the busbar can take, turn the lower voltage yard to face them: an L, or a T with circuits on both sides.</p></li>
-          <li><h3>Or a template</h3><p>Template lists ten worked layouts, from a 66/11 kV distribution substation and a 150/20 kV indoor substation to a 400 kV breaker and a half, each with no findings and drawn as a small plan and single line diagram. Click one to open it.</p></li>
+          <li><h3>Or a template</h3><p>Template lists nine worked layouts, from a 66/11 kV distribution substation and a 150/20 kV indoor substation to a 400 kV breaker and a half, each with no findings and drawn as a small plan and single line diagram. Click one to open it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>Five busbar schemes: single busbar, sectionalised busbar, double busbar, main and transfer, and breaker and a half.</li>
+        <li>Seven busbar schemes: single busbar, sectionalised busbar, double busbar, main and transfer, breaker and a half, double breaker, and ring. Any other is joined by hand (see Own arrangements).</li>
         <li>The higher voltage bays face the side of the land most of their circuits cross, so on a plot of your own the circuits fix which way the yard faces.</li>
         <li>The land is sized to fit the design, or set to the plot you have: its width and depth, or its outline traced on OpenStreetMap. On the map, Take a mapped outline copies the outline you click inside: a substation, a field or a yard someone has already drawn on OpenStreetMap.</li>
         <li>On a traced plot the switchyard is set square to the plot's longest straight sides, as most real yards are, and turned a quarter at a time until it fits. Where those sides leave no room it is tried at every angle, and a tight plot often has the most room on its diagonal. Mark the side the public road runs along and the entrance comes in there: straight, round one bend, or off the ring road.</li>
@@ -202,7 +207,7 @@
       <p class="gd-sub">Most substations are designed from the single line diagram out: the circuit is settled first, and the plan, the sections and the 3D model follow it. On the single line diagram the drawing works like a diagram editor.</p>
       <ul class="gd-facts">
         <li>Drag a Voltage level from Components onto the sheet for each voltage, then its bays onto its busbar and the plant beside them. A bay dropped between two others goes in there, and the bays after it move along.</li>
-        <li>A bay that ends free shows a dot at its end, and so do a transformer's windings. Drag from one dot to what it connects to: a transformer bay's end to its transformer, the transformer's LV winding to the lower voltage busbar, which gives it an incomer there. A wire the circuit cannot take is refused with its reason.</li>
+        <li>A bay that ends free shows a dot at its end, and so do a transformer's windings. Drag from one dot to what it connects to: a transformer bay's end to its transformer, the transformer's LV winding to the lower voltage busbar, which gives it an incomer there. One winding can feed two incomers. Two other points are joined with a conductor from Components: click the one, then the other.</li>
         <li>Drop a breaker, a disconnector or an arrester on a bay where it goes in the circuit, and drag a piece or a whole bay along to put it in another order.</li>
         <li>Set a voltage level's busbar scheme and its breakers in Properties before you draw its bays, and each bay dropped after follows them. A Bus section dropped between two bays cuts a single busbar there, and a Busbar VT panel goes on a switchboard.</li>
         <li>A breaker and a half diameter shows a dot on the side that has no circuit yet. A line, a cable or a transformer dropped on that dot becomes the diameter's second circuit.</li>
@@ -221,11 +226,12 @@
         <ol class="gd-steps">
           <li><h3>Pick a bay</h3><p>Click it on the drawing, or in the list under its switchyard in Properties.</p></li>
           <li><h3>Add a piece</h3><p>Click it in Components and it joins the selected bay, after the piece selected in it or at the outer end. Drag it onto the drawing instead to drop it where you let go; the equipment beyond it moves along.</p></li>
-          <li><h3>Where it may go</h3><p>Hover a piece to read which bays take it. A line trap goes only in a line bay, a cable sealing end in a cable or transformer bay.</p></li>
+          <li><h3>Where it belongs</h3><p>Hover a piece to read which bays usually take it. A second arrester set, a third CT set or a voltage transformer in a bus section goes in all the same, and Checks tells you what is unusual about it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>An edit that breaks a connection rule is refused: a breaker, a current transformer or a line trap never ties straight to a busbar, and an earthing switch needs a disconnector between it and the busbar.</li>
+        <li>An edit that breaks a connection rule is kept and reported: a breaker or a current transformer tied straight to a busbar, or an earthing switch with no disconnector between it and the busbar. Put it right, or accept it with a reason. Only what cannot be built is refused, such as an outdoor breaker in a switchboard panel.</li>
+        <li>Equipment dropped outside every bay stands on its own, anywhere on the land and at any angle. Stand on its own, in a bay's Properties, does the same to a whole bay.</li>
         <li>Roads and cable trenches are drawn: click one in Components, then click from point to point on the plan. A corner bends, a road ending on another opens a junction, and a trench crossing a road goes under it in ducts.</li>
         <li>A bay stands across its busbar, in a column on the front or the back, or in line at an end of a single busbar, as a line that passes straight into the bus does while the transformer bays stand across it. Set it with Stands in the bay's Properties, or drag the bay past the end of the busbar on the plan.</li>
         <li>Transformers, buildings, kiosks, masts and fire walls are items on the site, placed anywhere on the plan.</li>
@@ -246,9 +252,76 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>A switchyard's own figures (phase spacing, bay width, busbar height, the impulse level) are in its Properties, and change every piece that follows them.</li>
+        <li>A switchyard's own figures (phase spacing, bay width, busbar height) are in its Properties under Layout figures, and change every piece that follows them. A bay can take its own width and phase spacing over them: a 14 m transformer bay beside 12 m line bays, say. The dimensions between the bay centre lines show the uneven grid.</li>
+        <li>A figure outside what the tool can draw is brought to the nearest it takes, with a message that says which limit it met.</li>
         <li>Double-click a disconnector, earthing switch or breaker to set it normally open or closed. The 3D model swings it, and the single line diagram follows.</li>
         <li>Selected plant shows handles for the sizes that are plainly its own. A building's length and width stretch on the plan and its height in an elevation; in 3D all three, and the round handle turns it. A transformer only turns, because its outline comes from its rating, and switchgear in a bay has none, because its height is its support plus its insulators. Alt stretches about the middle and turns by 1°.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="standard" aria-labelledby="standard-h">
+      <h2 id="standard-h">Voltages and standards</h2>
+      <p class="gd-sub">Select a switchyard and type its nominal voltage: 70 kV, 138 kV or any other up to 800 kV. Its highest voltage, insulation level, clearances and equipment sizes follow, and each of them can be typed over.</p>
+      <ul class="gd-facts">
+        <li>Um, the lightning withstand and, above 245 kV, the switching withstand sit beside the voltage under Voltage and standard.</li>
+        <li>Clearances starts from a basis (IEC 61936-1 or AS 2067) and lists every distance the checks use, from phase to earth to the height of the insulation base. Type your utility's figures over them and name the document they come from: the drawing prints it and the checks cite it.</li>
+        <li>Keep its figures as a standard saves the voltage, the insulation, the clearances and the layout figures under a name, such as Utility 150 kV. Any switchyard in any design can then take them from the Named standard list, and a design file carries the standards it uses.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="existing" aria-labelledby="existing-h">
+      <h2 id="existing-h">Work with existing plant</h2>
+      <p class="gd-sub">Most substation work is an extension or a replacement, on a site whose old equipment was built to other rules. Mark what stands there already, and record what stays as it is.</p>
+      <ol class="gd-steps">
+        <li><h3>Give it a status</h3><p>Status, in the Properties of a switchyard, a bay or a piece, is New, Existing, Future or To be removed. A bay passes its status on to its equipment. Existing plant is drawn thin and grey, future plant in long dashes, and plant to be removed is crossed out.</p></li>
+        <li><h3>Pin what must not move</h3><p>Pinned holds a piece, a bay, a switchyard or a road where it stands: no other change moves, turns or deletes it. For everything else, <strong>Neighbours</strong> over the plan sets whether plant around a change always moves to make room, asks you first, or never moves.</p></li>
+        <li><h3>Accept a finding with a reason</h3><p>In Checks, press Accept with a reason under a finding and say why it stays. Findings about existing plant alone can be accepted together, with one reason. An accepted finding moves to Accepted deviations, and Open again takes it back.</p></li>
+        <li><h3>Print the deviations</h3><p>Each accepted finding is flagged D1, D2 and so on where it occurs, listed beside the plan, and entered in a deviation register on a sheet of its own: what was found, what is required, the clause, the reason, who accepted it and when.</p></li>
+      </ol>
+      <ul class="gd-facts">
+        <li>Live parts too low to walk under can be fenced off instead of raised: put a Barrier fence round the equipment, or press the button for it under the finding. Inside it the height rule gives way to the distance from the barrier.</li>
+        <li>A finding whose figure changes after you accepted it says so, so a reason written for 3.4 m does not cover 3.1 m.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="wires" aria-labelledby="wires-h">
+      <h2 id="wires-h">Run conductors by hand</h2>
+      <p class="gd-sub">The tool runs the conductors inside a bay. Every other one is yours, under Conductors and cables in Components: overhead conductor, tubular conductor, power cable, control cable, earthwire and earth conductor.</p>
+      <div class="gd-demo" data-demo="wires" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Line 1 and Line 2 tied by a conductor run by hand</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Click two connection points</h3><p>Pick a kind and the points that take it light up on the drawing: a terminal, a busbar, a bushing, a cable box. Click one, then the other, and the tool finds a way between them that keeps the clearances.</p></li>
+          <li><h3>Change the route</h3><p>Drag the conductor to bend it, the way a road or a trench bends, or type each bend's east, north and height in Properties. Each end has its own height. Route it again goes back to the tool's own way.</p></li>
+          <li><h3>Say what it is</h3><p>Type its diameter, conductors per phase, make and spacing. It is counted in the Schedule and drawn on the single line diagram, the sections and the 3D model.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The Properties of a piece list its connection points, the kinds each one takes and at what voltage, with a Connect button beside each.</li>
+        <li>A bay's own conductors are in its Properties under Conductors. Each can be given another size, taken over to bend by hand, or taken out.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="own" aria-labelledby="own-h">
+      <h2 id="own-h">Own arrangements and irregular land</h2>
+      <p class="gd-sub">Real busbars grow by extension and seldom match a textbook scheme. Set a switchyard's scheme to Own arrangement and its bays, busbars and windings are joined however you connect them.</p>
+      <ul class="gd-facts">
+        <li>In an own arrangement a bay can stand on either side of any busbar, with or without its busbar disconnector, and a conductor joins any two points: a bay end to a busbar, a busbar to another, a winding to two bays.</li>
+        <li>Every join shows on both the plan and the single line diagram, whichever of the two you draw it on.</li>
+        <li>A switchyard stands at any angle: type it in its Properties or turn it by its handle on the plan.</li>
+        <li>+ Add a bend turns the busbars between two bays, and the rest of the switchyard follows round the corner.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="draw" aria-labelledby="draw-h">
+      <h2 id="draw-h">Draw on the sheets</h2>
+      <p class="gd-sub">The Draw tab adds to a sheet what is not part of the design. Pick a tool, then click its points; Esc puts it down.</p>
+      <ul class="gd-facts">
+        <li>A dimension measures the design between the two points you click, at its true size, and follows the plant it was taken from. Its figure is never typed; words of yours can go after it.</li>
+        <li>A section line cuts anywhere on the plan, at any angle, looking to the side you choose. It gets a letter, its marks on the plan and a sheet of its own.</li>
+        <li>Notes with an arrow, text, lines, shapes, revision clouds and drafting symbols are drawn with the pen, line and colour set below the tools.</li>
+        <li>A background puts a survey under the plan: a DXF, a PDF page or a picture. Set its size from a distance you know on it, or from two points and where they belong on the site grid. It is locked under the design until you switch Locked off.</li>
+        <li>The <strong>Sheets</strong> tab beside Checks holds the title block, the revisions, your own notes and the list of sheets, each with its number and name.</li>
+        <li>The scale is always worked out from the paper and the drawing: you pick one of the standard scales or leave it on auto, and the title block prints the true one.</li>
       </ul>
     </section>
 
@@ -260,7 +333,7 @@
         <ol class="gd-steps">
           <li><h3>Single line diagram</h3><p>IEC 60617 symbols, each piece with its rating. It can show protection and metering by device number.</p></li>
           <li><h3>Plan</h3><p>The general arrangement: yards, bays, plant, roads, trenches and the fence, with the key plan and the equipment list.</p></li>
-          <li><h3>Section</h3><p>A cut along any bay, or a side elevation of a switchyard, with the levels and the minimum height of live parts.</p></li>
+          <li><h3>Section</h3><p>A cut along any bay or any section line you draw, or a side elevation of a switchyard, with the levels and the minimum height of live parts.</p></li>
           <li><h3>3D model</h3><p>Orbit with the pointer; the Look buttons give an iso view, the top, the four sides and a walk at eye height.</p></li>
         </ol>
       </div>
@@ -277,7 +350,8 @@
       <div class="gd-demo" data-demo="checks" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">The Checks and Schedule tabs</span></figure>
         <ol class="gd-steps">
-          <li><h3>Checks</h3><p>Every finding, errors first, each naming the rule and the figure. Click one to select the piece; a part that fails turns red on the drawing. The template here has none.</p></li>
+          <li><h3>Checks</h3><p>Every finding, errors first, each naming the rule and the figure. Click one to select the piece; a part that fails turns red on the drawing. Where one step puts it right, a button under the finding takes it. The template here has one warning, about the lightning masts it leaves for you to place.</p></li>
+          <li><h3>Accept a finding</h3><p>Accept with a reason keeps things as they are. The finding leaves the open list, takes a number, and goes with its reason onto the deviation list the drawing prints.</p></li>
           <li><h3>Schedule</h3><p>Every piece counted by type and rating, with its tags, as the CSV export has it.</p></li>
         </ol>
       </div>
@@ -303,7 +377,7 @@
     <div class="gd-part" id="basis">
       <span class="gd-part-k">Part 2</span>
       <h2>What it checks</h2>
-      <p>The rules every edit is checked against, and where each figure comes from.</p>
+      <p>The rules every design is checked against, and where each figure comes from. A finding never stops you: it is put right or accepted with a reason.</p>
     </div>
 
     <section class="gd-sec card" id="checks-basis" aria-labelledby="clr-h">
@@ -320,7 +394,9 @@
       </table></div>
       <ul class="gd-facts">
         <li>Neighbouring bays, open disconnector blades and the conductors between pieces are checked phase to phase, gantry steel phase to earth, and busbar sag against the height of live parts.</li>
-        <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) goes in as the switchyard's custom basis.</li>
+        <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) is typed over the basis, under Clearances in the switchyard's Properties.</li>
+        <li>Equipment inside a barrier fence is checked for its distance from the barrier instead of its height above the ground.</li>
+        <li>A road is checked against the clearance a vehicle on it needs to the live parts beside and over it, so a maintenance road can pass between two rows of 400 kV equipment.</li>
         <li>Lightning masts and earth wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
         <li>Each gantry and portal carries its own earth wire across its peaks. Some utilities also string it between the structures, peak to peak: turn on Earthwires between structures in the site's properties to run it along each bay from the line gantry to the busbar's portals, across the busbars and along the row of gantries. Either way, each clamp is bonded to its peak and each column goes down to a pier with a riser to the earth grid. Checks reports the spans, the structures they land on and any end that lands on none.</li>
         <li>A new design has no lightning masts, so its earth wires alone shield it. Where they do not reach (a tubular busbar, a transformer bay with no portal), the check names the conductors left open; turn on Lightning masts in Quick Builder to place masts over them.</li>
@@ -331,7 +407,7 @@
 
     <section class="gd-sec card" id="fire" aria-labelledby="fire-h">
       <h2 id="fire-h">Transformer oil and fire</h2>
-      <p class="gd-sub">Two transformers closer than the separation IEC 61936-1 sets for their oil need a fire wall between them, and so does a transformer near a building. The bund is checked to hold 110% of the oil plus the fire water, counting only the open space: under the grating, or between the stones of a pit filled with stone.</p>
+      <p class="gd-sub">Two transformers closer than the separation IEC 61936-1 sets for their oil need a fire wall between them, and so does a transformer near a building; a wall that covers the side counts, and the finding closes. The bund is checked to hold 110% of the oil plus the fire water, counting only the open space: under the grating, or between the stones of a pit filled with stone.</p>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th scope="col">Oil in the unit</th><th scope="col">Separation between transformers</th></tr></thead>
         <tbody>
@@ -346,7 +422,8 @@
     <section class="gd-sec card" id="rules" aria-labelledby="rules-h">
       <h2 id="rules-h">Placement and ratings</h2>
       <ul class="gd-facts">
-        <li>Each piece goes only in the bays that use it, and the connection rules in Add bays and equipment are enforced. Softer rules are reported instead: an arrester too far from the transformer it guards, a line bay with no line disconnector, a kiosk no cable trench reaches.</li>
+        <li>The connection rules in Add bays and equipment come up as errors. Practice comes up as warnings: a second arrester set in a bay, an arrester too far from the transformer it guards, a line bay with no line disconnector, a kiosk no cable trench reaches.</li>
+        <li>A transformer with a delta winding is asked for an earthing transformer (zigzag) on that side, and its earthing resistor then stands on the neutral the zigzag makes.</li>
         <li>Each switchyard takes the ratings typical for its voltage, such as 3150 A on the busbar and 40 kA for 1 s at 145 kV, and you can change them. A breaker that breaks less than the switchyard's fault current is an error, and so is a disconnector or earthing switch that carries less.</li>
         <li>A breaker that feeds a transformer is checked against the transformer's full-load current.</li>
       </ul>

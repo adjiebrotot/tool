@@ -36,7 +36,7 @@ def({
     { k: 'baseZ', label: 'Mounting height', when: P => P.mount === 'hang', unit: 'm', min: 2.5, max: 40, step: 0.05,
       def: (c, P) => r2(P.mount === 'hang' ? c.spanZ : cvtDims(c, { supH: c.sup, stackH: cvtStack(c) }).top + 0.31),
       tip: 'On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.' },
-    { k: 'Ir', label: 'Rated current', unit: 'A', min: 100, max: 6300, step: 50, def: c => c.Irf || 2000, tip: 'Continuous current the winding carries. A higher current means a thicker, taller coil.' },
+    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Continuous current the winding carries. A higher current means a thicker, taller coil.' },
     { k: 'mH', label: 'Inductance', unit: 'mH', min: 0.1, max: 2, step: 0.1, def: c => c.Um >= 245 ? 1.0 : 0.5, tip: 'Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.' },
     { k: 'insH', label: 'Pedestal insulators', when: P => P.mount === 'post', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
     { k: 'coilD', label: 'Coil diameter', unit: 'm', min: 0.4, max: 3, step: 0.05, def: (c, P) => r2(interp(LT_D, P.Ir)[0] + 0.73 * (P.mH - 0.2)) },
@@ -155,7 +155,7 @@ def({
     };
     // A beam of its own for a hung trap: two lattice columns clear of the outer coils by N
     if (P.mount === 'hang' && P.beam !== 'gantry') {
-      const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000, ym = Math.max(...ctx.ph.map(Math.abs)) + R + N + 0.4;
+      const N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000, ym = Math.max(...ctx.ph.map(Math.abs)) + R + N + 0.4;
       for (const yy of [-ym, ym]) {
         pad(g, 0, yy, 0.9);
         g.lat([0, yy, 0.15], [0, yy, P.baseZ + 0.35], 0.5);

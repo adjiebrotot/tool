@@ -11,6 +11,7 @@
    The land that moves under the design is settled again at 0, 0 (settleLand), and the gate
    stays where it was on the ground: on the fence's side nearest it after the change. */
 
+import { enText } from './model.js';
 import { isPoly, landOf, fenceOf, selfCross, area, perimeter, settleLand, rectOf, gateEdgeOf, GATE_SIDES, centroid, cleanPg, llToXY, xyToLL, moveGeo } from './plot.js';
 import { fenceEdges, gateAt } from './grips.js';
 
@@ -32,10 +33,10 @@ function snapCorner(pg, i, m, free, inserting) {
   }
   return [R2(x), R2(y)];
 }
-function describe(pg, i, what) {
+function describe(pg, i, what, at) {
   const n = pg.length, p = pg[i], a = pg[(i + n - 1) % n], b = pg[(i + 1) % n];
   const la = Math.hypot(p[0] - a[0], p[1] - a[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
-  return what + ' corner ' + (i + 1) + ' at E ' + p[0].toFixed(1) + ', N ' + p[1].toFixed(1) + ': sides ' + la.toFixed(1) + ' and ' + lb.toFixed(1) + ' m';
+  return what + ' corner ' + (i + 1) + ' at ' + enText(at, p) + ': sides ' + la.toFixed(1) + ' and ' + lb.toFixed(1) + ' m';
 }
 function judge(pg, which) {
   if (selfCross(pg)) return 'Its sides would cross';
@@ -49,7 +50,7 @@ export function cornerMove(site, which, i, m, free) {
   if (!pg[i]) return null;
   pg[i] = snapCorner(pg, i, m, free, false);
   const bad = judge(pg, which);
-  return { pg, i, label: bad || describe(pg, i, which === 'land' ? 'Land' : 'Fence'), bad };
+  return { pg, i, label: bad || describe(pg, i, which === 'land' ? 'Land' : 'Fence', { site }), bad };
 }
 /* A new corner in the middle of side i (from corner i to corner i + 1), dragged to m */
 export function cornerInsert(site, which, i, m, free) {
@@ -58,7 +59,7 @@ export function cornerInsert(site, which, i, m, free) {
   const q = snapCorner(pg, i + 1, m, free, true);
   pg.splice(i + 1, 0, q);
   const bad = judge(pg, which);
-  return { pg, i: i + 1, label: bad || describe(pg, i + 1, which === 'land' ? 'Land' : 'Fence'), bad };
+  return { pg, i: i + 1, label: bad || describe(pg, i + 1, which === 'land' ? 'Land' : 'Fence', { site }), bad };
 }
 /* Corner i taken out (an outline keeps three at least) */
 export function cornerDelete(site, which, i) {

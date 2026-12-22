@@ -18,6 +18,7 @@ import { solidGeom } from './rolling.js';
 import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } from './walk.js';
 import { createWalkHud } from './ui/walkhud.js';
 import { DEFS, stateOf } from './library.js';
+import { statusMap } from './status.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -644,7 +645,11 @@ export function createView3d(app, host, msg) {
   let siteKey = '';
   // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
   // so thin tubes go in a mesh of their own that casts none
-  const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
+  // What stands already, comes later or goes (status.js) keeps its shape and takes a tint of its own
+  const TINT = { ex: { c: 0x9aa3ad, mix: 0.62 }, fu: { c: 0x5b8def, mix: 0.55, a: 0.38 }, rm: { c: 0xd0453a, mix: 0.6, a: 0.45 } };
+  let stat = null;
+  const tintOf = q => { const s = stat && q.o ? stat.get(q.o) : null; return s && s !== 'new' ? '~' + s : ''; };
+  const keyOf = q => matOf(q) + tintOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
   // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
   let roofs = true;
   function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
@@ -729,8 +734,8 @@ export function createView3d(app, host, msg) {
     try { return new T.Color(v || fallback); } catch (_) { return new T.Color(fallback); }
   }
   // A material as the view draws it; forExport leaves out what a GLB cannot carry
-  function makeMat(m) {
-    const s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
+  function makeMat(name) {
+    const [m, tint] = name.split('~'), s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
     const col = new T.Color(s.c);
     if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
     const clear = m === 'fence';
@@ -738,7 +743,9 @@ export function createView3d(app, host, msg) {
       color: col, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: tx,
       transparent: clear, side: clear ? T.DoubleSide : T.FrontSide, depthWrite: !clear, alphaTest: clear ? 0.02 : 0,
     });
-    M.name = m;
+    const t = tint && TINT[tint];
+    if (t) { M.color.lerp(new T.Color(t.c), t.mix); if (t.a) { M.transparent = true; M.opacity = t.a; M.depthWrite = false; } }
+    M.name = name;
     return M;
   }
   function mat(m) { return matCache[m] || (matCache[m] = makeMat(m)); }
@@ -830,7 +837,7 @@ export function createView3d(app, host, msg) {
     renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
     renderer.domElement.addEventListener('pointerup', e => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
-      app.select(pick(e.clientX, e.clientY));
+      app.select(pick(e.clientX, e.clientY, true));
     });
     // A double-click on a breaker, disconnector or earthing switch operates it, slowly
     renderer.domElement.addEventListener('dblclick', e => { const o = pick(e.clientX, e.clientY); if (o) operate(o); });
@@ -881,7 +888,7 @@ export function createView3d(app, host, msg) {
   function setFans() {
     if (fans) { if (fans.group.parent) fans.group.parent.remove(fans.group); fans.dispose(); fans = null; }
     picks = picks.filter(p => !p.fans);
-    const list = app.S.prims.filter(q => isRotor(q) && (roofs || !q.lid));
+    const list = app.S.prims.filter(q => isRotor(q) && (roofs || !q.lid)).map(q => { const t = tintOf(q); return t ? { ...q, m: q.m + t } : q; });
     if (!list.length) return;
     fans = fanSet(list, mat);
     fans.turn(fanMs);
@@ -942,7 +949,8 @@ export function createView3d(app, host, msg) {
     lineMats = [];
     model = new T.Group();
     picks = [];
-    const byMat = {};
+    const byMat = {}, sm = statusMap(app.d);
+    stat = sm.any ? sm : null;
     setFans();
     // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
     leafPrims = [];
@@ -975,12 +983,12 @@ export function createView3d(app, host, msg) {
           geoms.push(g);
           triangles += (g.index || g.attributes.position).count / 3;
         }
-        if (sig[i].length) cum.push([triangles, items[i].o]);
+        if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
       }
-      const g = mergeKept(geoms, MAT[m]?.t);
+      const g = mergeKept(geoms, MAT[m.split('~')[0]]?.t);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = !NO_SHADOW.has(m) && m === key;
+      mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m);
       mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
       mesh.userData.cached = true;
@@ -1670,7 +1678,8 @@ export function createView3d(app, host, msg) {
     if (active || moving || wvz !== 0 || blending || walkDirty || now - lastDraw >= 33) { draw(); lastDraw = now; walkDirty = false; }
     walkRaf = requestAnimationFrame(walkFrame);
   }
-  function pick(x, y) {
+  // (cond: a bay's own conductor is picked by itself, not as its bay)
+  function pick(x, y, cond) {
     const r = renderer.domElement.getBoundingClientRect();
     const v = new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     const rc = new T.Raycaster();
@@ -1682,8 +1691,8 @@ export function createView3d(app, host, msg) {
       if (!p || hit.faceIndex == null) continue;
       let lo = 0, hi2 = p.cum.length - 1;
       while (lo < hi2) { const mid = (lo + hi2) >> 1; if (p.cum[mid][0] > hit.faceIndex) hi2 = mid; else lo = mid + 1; }
-      const o = p.cum[lo][1];
-      if (o) return o;
+      const [, o, ru] = p.cum[lo];
+      if (o) return cond && ru ? o + '~' + ru : o;
     }
     return null;
   }
@@ -1780,7 +1789,7 @@ export function createView3d(app, host, msg) {
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
-    for (const q of app.S.prims) if (set.has(q.o) && !isRotor(q) && !swinging(q)) {
+    for (const q of app.S.prims) if ((set.has(q.o) || (q.ru && set.has(q.o + '~' + q.ru))) && !isRotor(q) && !swinging(q)) {
       if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
       const cached = gCache.get(JSON.stringify(q));
       if (cached) list.push(...cached);

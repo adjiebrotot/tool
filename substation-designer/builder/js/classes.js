@@ -4,12 +4,14 @@
    Annex A: voltage range I (Um up to 245 kV) by the rated lightning impulse withstand voltage,
    range II (Um above 245 kV) by the rated switching impulse withstand voltage, phase to earth
    (conductor-structure and rod-structure) and phase to phase (conductor-conductor parallel and
-   rod-conductor). The safety clearances that follow from N are IEC 61936-1 clause 7.2's: the
+   rod-conductor). A level between two rows takes N between theirs. The safety clearances that follow from N are IEC 61936-1 clause 7.2's: the
    height of live parts over an accessible surface H = N + 2250 mm (at least 2500 mm), the lowest
    point of insulation at least 2250 mm up, the boundary clearance to an external wire mesh fence
    E = N + 1500 mm, and the transport clearance T = N + 100 mm (at least 500 mm).
-   A national annex can raise these (Sweden H = N + 2500, Norway E = N + 2500): the yard's
-   Clearance basis takes custom figures for that. The Australian basis (AS 2067 as TransGrid and
+   A national annex or a utility's own standard can set others (Sweden H = N + 2500, Norway
+   E = N + 2500): a yard's clr keeps any of them typed (N, Npp, H, base, E, C, T, mm) over its basis.
+   Any voltage can be typed: Um is then the next standard one (umFor), and the layout figures follow
+   Um, between those of the classes either side. The Australian basis (AS 2067 as TransGrid and
    Energy Queensland apply it) puts the lowest point of insulation 2440 mm up and live parts at
    least the section clearance S = 2440 mm plus the exclusion zone above access: 3140 mm to
    33 kV, 3440 mm at 66 kV, 3870 mm at 132 kV, 4665 mm at 220 kV (EQL Table 2), and above that
@@ -19,13 +21,13 @@
    air-insulated outdoor yard, not rules: every one is a parameter the reader can change. */
 
 // Range I: N (mm, outdoor) by rated lightning impulse withstand voltage (kV peak).
-export const N_RANGE1 = { 40: 60, 60: 90, 75: 150, 95: 160, 125: 220, 145: 270, 170: 320, 250: 480, 325: 630, 450: 900,
+export const N_RANGE1 = { 40: 60, 60: 90, 75: 150, 95: 160, 125: 220, 145: 270, 170: 320, 250: 480, 325: 630, 380: 750, 450: 900,
   550: 1100, 650: 1300, 750: 1500, 850: 1700, 950: 1900, 1050: 2100 };
 
 // Range I: the standard lightning impulse levels each Um is offered with (IEC 60071-1 Table 2).
 export const RANGE1 = [
-  { Um: 3.6, LI: [40] }, { Um: 7.2, LI: [60] }, { Um: 12, LI: [75] }, { Um: 17.5, LI: [95] }, { Um: 24, LI: [95, 125] }, { Um: 36, LI: [145, 170] }, { Um: 52, LI: [250] },
-  { Um: 72.5, LI: [325] }, { Um: 123, LI: [450, 550] }, { Um: 145, LI: [550, 650] },
+  { Um: 3.6, LI: [40] }, { Um: 7.2, LI: [60] }, { Um: 12, LI: [75] }, { Um: 17.5, LI: [95] }, { Um: 24, LI: [95, 125] }, { Um: 36, LI: [145, 170] }, { Um: 40.5, LI: [170, 250] }, { Um: 52, LI: [250] },
+  { Um: 72.5, LI: [325] }, { Um: 100, LI: [380, 450] }, { Um: 123, LI: [450, 550] }, { Um: 145, LI: [550, 650] },
   { Um: 170, LI: [650, 750] }, { Um: 245, LI: [850, 950, 1050] },
 ];
 
@@ -43,6 +45,9 @@ export const RANGE2 = [
   { Um: 550, SI: 950,  SIpp: 1615, LI: [1175, 1300], pe: [2200, 2900], pp: [3700, 4300] },
   { Um: 550, SI: 1050, SIpp: 1680, LI: [1300, 1425], pe: [2600, 3400], pp: [3900, 4600] },
   { Um: 550, SI: 1175, SIpp: 1763, LI: [1425, 1550], pe: [3100, 4100], pp: [4200, 5000] },
+  { Um: 800, SI: 1300, SIpp: 2210, LI: [1675, 1800], pe: [3600, 4800], pp: [6100, 7400] },
+  { Um: 800, SI: 1425, SIpp: 2423, LI: [1800, 1950], pe: [4200, 5600], pp: [7200, 9000] },
+  { Um: 800, SI: 1550, SIpp: 2480, LI: [1950, 2100], pe: [4900, 6400], pp: [7600, 9400] },
 ];
 
 /* The classes a yard can be. kv is the nominal system voltage; Um the highest voltage for
@@ -68,21 +73,33 @@ export const CLASSES = [
   { kv: 400, Um: 420,  LI: 1425, SI: 1050, p: 7.5, W: 26.0, pitch: 10.0, sup: 3.5,  ins: 3.65, busZ: 15.5, spanZ: 21.5, bp: 6.5, cond: 0.040, tube: 0.250 },
   { kv: 500, Um: 550,  LI: 1550, SI: 1175, p: 9.0, W: 31.0, pitch: 12.0, sup: 3.8,  ins: 4.60, busZ: 18.0, spanZ: 25.0, bp: 8.0, cond: 0.046, tube: 0.250 },
 ];
+// Above the last class, figures lie on the way to these (765 kV), which no list offers
+const EHV = { kv: 765, Um: 800, LI: 2100, SI: 1550, p: 15.0, W: 50.0, pitch: 18.0, sup: 4.5, ins: 6.80, busZ: 27.0, spanZ: 38.0, bp: 14.0, cond: 0.050, tube: 0.300 };
+export const KV_MAX = 800;
 
-/* The voltages an indoor switchboard can also be (indoor.js), under the outdoor classes: kv the
-   nominal system voltage, Um the rated voltage of its switchgear (IEC 62271-1). */
-export const MV_CLASSES = [
-  { kv: 3.3, Um: 3.6 }, { kv: 6.6, Um: 7.2 }, { kv: 10, Um: 12 }, { kv: 11, Um: 12 }, { kv: 13.8, Um: 17.5 },
-  { kv: 15, Um: 17.5 }, { kv: 20, Um: 24 }, { kv: 22, Um: 24 }, { kv: 33, Um: 36 },
-];
-export function mvClass(kv) {
-  return MV_CLASSES.reduce((a, b) => Math.abs(b.kv - kv) < Math.abs(a.kv - kv) ? b : a);
+// The highest voltages for equipment (IEC 60071-1, IEC 62271-1), and the one for a nominal voltage
+export const UMS = [3.6, 7.2, 12, 17.5, 24, 36, 40.5, 52, 72.5, 100, 123, 145, 170, 245, 300, 362, 420, 550, 800];
+export const umFor = kv => UMS.find(u => u >= kv * 1.03 - 1e-9) || Math.round(kv * 1.05);
+
+/* The class of a nominal voltage. Insulation follows Um, and so do the figures: a voltage with the Um
+   of a class has that class's (380 kV has 400 kV's), one between two has figures between theirs;
+   under 33 kV it is the 33 kV class. Um: the yard's own, where it is not the voltage's usual one. */
+const STEP = { p: 0.05, W: 0.5, pitch: 0.1, sup: 0.05, ins: 0.01, busZ: 0.1, spanZ: 0.1, bp: 0.05, cond: 0.001, tube: 0.01 };
+export function classOf(kv, Um) {
+  const own = !(Um > 0), same = CLASSES.find(c => Math.abs(c.kv - kv) < 0.005);
+  if (same && (own || Um === same.Um)) return same;
+  if (own && !(kv > CLASSES[0].kv)) return CLASSES[0];
+  if (own) Um = umFor(kv);
+  const top = levelsFor(Um).slice(-1)[0], out = { kv, Um, LI: top.LI, SI: top.SI }, list = [...CLASSES, EHV], i = list.findIndex(c => c.Um >= Um - 1e-6), b = i < 0 ? EHV : list[i];
+  const a = i > 0 && b.Um > Um + 1e-6 ? list[i - 1] : b, t = a === b ? 0 : (Um - a.Um) / (b.Um - a.Um);
+  for (const [k, q] of Object.entries(STEP)) out[k] = a === b ? b[k] : Math.round(Math.round((a[k] + (b[k] - a[k]) * t) / q) * q * 1000) / 1000;
+  return out;
 }
-
-export function classOf(kv) {
-  let best = CLASSES[0];
-  for (const c of CLASSES) if (Math.abs(c.kv - kv) < Math.abs(best.kv - kv)) best = c;
-  return best;
+// The same for a switchyard, which keeps a voltage under 33 kV as its own
+export function yardClass(kv) {
+  if (kv >= CLASSES[0].kv) return Object.assign({}, classOf(kv));
+  const Um = umFor(kv), top = levelsFor(Um).slice(-1)[0];
+  return Object.assign({}, CLASSES[0], { kv, Um, LI: top.LI, SI: 0 });
 }
 
 // The impulse levels offered for a Um: [{ LI, SI }] (SI 0 in range I).
@@ -97,24 +114,35 @@ export function levelsFor(Um) {
 }
 
 /* N for a yard, in mm: { pe, pp, peRod, ppRod, range, ref }. pe and pp are what a check uses:
-   rod-structure and rod-conductor in range II, the conservative pair for equipment ends. */
-export function clearanceN(Um, LI, SI) {
+   rod-structure and rod-conductor in range II, the conservative pair for equipment ends. clr: the
+   yard's own figures (clr.N, clr.Npp), which go before the table's. */
+const lerp = (rows, x, key, val) => {
+  let i = rows.findIndex(r => key(r) >= x);
+  i = i < 0 ? rows.length - 1 : Math.max(1, i);
+  if (rows.length < 2) return val(rows[0]);
+  const a = rows[i - 1], b = rows[i];
+  return Math.max(1, Math.round((val(a) + (val(b) - val(a)) * (x - key(a)) / (key(b) - key(a))) / 10) * 10);
+};
+export function clearanceN(Um, LI, SI, clr) {
+  let n;
   if (Um <= 245) {
-    const keys = Object.keys(N_RANGE1).map(Number).sort((a, b) => a - b);
-    let k = keys.find(x => x >= LI);
-    if (k == null) k = keys[keys.length - 1];
-    const n = N_RANGE1[k];
-    return { pe: n, pp: n, peRod: n, ppRod: n, range: 'I', ref: 'IEC 61936-1 Table 1, LIWV ' + k + ' kV' };
+    const rows = Object.entries(N_RANGE1).map(([k, v]) => [+k, v]).sort((a, b) => a[0] - b[0]), at = rows.find(r => r[0] === +LI);
+    const v = at ? at[1] : LI > rows[0][0] ? lerp(rows, +LI, r => r[0], r => r[1]) : rows[0][1];
+    n = { pe: v, pp: v, peRod: v, ppRod: v, range: 'I', ref: 'IEC 61936-1 Table 1, LIWV ' + LI + ' kV' + (at ? '' : ', between its rows') };
+  } else {
+    const same = RANGE2.filter(r => r.Um === Um), near = RANGE2.reduce((a, b) => Math.abs(b.Um - Um) < Math.abs(a.Um - Um) ? b : a).Um;
+    const pool = (same.length ? same : RANGE2.filter(r => r.Um === near)).slice().sort((a, b) => a.SI - b.SI), r = pool.find(x => x.SI === +SI);
+    const g = (k, i) => r ? r[k][i] : lerp(pool, +SI || pool[pool.length - 1].SI, x => x.SI, x => x[k][i]);
+    n = { pe: g('pe', 1), pp: g('pp', 1), peCond: g('pe', 0), ppCond: g('pp', 0), peRod: g('pe', 1), ppRod: g('pp', 1),
+      range: 'II', ref: 'IEC 61936-1 Table 2, SIWV ' + SI + ' kV' + (r ? '' : ', between its rows') };
   }
-  const rows = RANGE2.filter(r => r.Um === Um);
-  const pool = rows.length ? rows : RANGE2;
-  let r = pool.find(x => x.SI === SI) || pool.reduce((a, b) => Math.abs(b.SI - SI) < Math.abs(a.SI - SI) ? b : a);
-  return { pe: r.pe[1], pp: r.pp[1], peCond: r.pe[0], ppCond: r.pp[0], peRod: r.pe[1], ppRod: r.pp[1],
-    range: 'II', ref: 'IEC 61936-1 Table 2, SIWV ' + r.SI + ' kV' };
+  if (clr && clr.N > 0) n.pe = n.peRod = n.peCond = +clr.N;
+  if (clr && clr.Npp > 0) n.pp = n.ppRod = n.ppCond = +clr.Npp;
+  return n;
 }
 
-/* The safety clearances (mm) that follow from N (IEC 61936-1 clause 7.2), with a yard's custom
-   basis applied when it has one: { N, Npp, H, base, E, C, T }. */
+/* The safety clearances (mm) that follow from N, by basis: a basis added here is one more choice of
+   the yard's Clearance basis. figs(N, Um) gives { H, base, E, C, T }. */
 const AU_S = [[36, 3140], [72.5, 3440], [145, 3870], [245, 4665]];
 function auS(Um, N) {
   if (Um > 245) return N + 2565;
@@ -123,26 +151,36 @@ function auS(Um, N) {
   const [a, b] = [AU_S[i - 1], AU_S[i]];
   return Math.round(a[1] + (b[1] - a[1]) * (Um - a[0]) / (b[0] - a[0]));
 }
+export const BASES = {
+  iec: { name: 'IEC 61936-1', long: 'IEC 61936-1, from the insulation level', ref: n => n.ref,
+    figs: N => ({ H: Math.max(N + 2250, 2500), base: 2250, E: N + 1500, C: N + 1000, T: Math.max(N + 100, 500) }) },
+  au: { name: 'AS 2067', long: 'AS 2067, Australian (2.44 m to insulation, section clearance)', ref: n => 'AS 2067 (' + n.ref + ')',
+    figs: (N, Um) => ({ H: Math.max(N + 2250, auS(Um, N), 2500), base: 2440, E: N + 1500, C: N + 1000, T: Math.max(N + 100, 500) }) },
+};
+// Every clearance a yard can have typed (clr), as the panels, the sheets and the checks name it
+export const CLR = {
+  N: ['Phase to earth, N', 'The minimum clearance in air from a live part to earthed steel.'],
+  Npp: ['Phase to phase', 'The minimum clearance in air between live parts of two phases.'],
+  H: ['Live parts above ground, H', 'The least height of a live part over ground people walk on.'],
+  base: ['Lowest insulation above ground', 'From the ground to the lowest point of any insulation.'],
+  E: ['Outer fence, E', 'From live parts to a mesh fence round the site.'],
+  C: ['Outer solid wall, C', 'From live parts to a solid wall round the site.'],
+  T: ['Vehicles, T', 'From live parts to the load gauge of a vehicle on a road.'],
+};
+/* A yard's clearances: { N, Npp, H, base, E, C, T } in mm, its Um, where they come from (ref) and
+   which were typed. */
 export function safety(yard) {
-  const c = yard.clr || {};
-  if (c.basis === 'au') {
-    const n = clearanceN(yard.Um, yard.LI, yard.SI), N = n.pe;
-    return { N, Npp: n.pp, ref: 'AS 2067 (' + n.ref + ')', range: n.range, H: Math.max(N + 2250, auS(yard.Um, N), 2500), hAdd: 2250, base: 2440, E: N + 1500, eAdd: 1500, C: N + 1000, T: Math.max(N + 100, 500) };
-  }
-  const n = clearanceN(yard.Um, yard.LI, yard.SI);
-  const N = c.basis === 'custom' && c.Npe > 0 ? c.Npe : n.pe;
-  const Npp = c.basis === 'custom' && c.Npp > 0 ? c.Npp : n.pp;
-  const hAdd = c.basis === 'custom' && c.hAdd > 0 ? c.hAdd : 2250;
-  const eAdd = c.basis === 'custom' && c.eAdd > 0 ? c.eAdd : 1500;
-  return {
-    N, Npp, ref: c.basis === 'custom' ? 'custom basis' : n.ref, range: n.range,
-    H: Math.max(N + hAdd, 2500), hAdd,
-    base: 2250,
-    E: N + eAdd, eAdd,
-    C: N + 1000,
-    T: Math.max(N + 100, 500),
-  };
+  const clr = yard.clr || {}, B = BASES[clr.basis] || BASES.iec, n = clearanceN(yard.Um, yard.LI, yard.SI, clr), N = n.pe;
+  const out = Object.assign({ N, Npp: n.pp, Um: yard.Um, range: n.range }, B.figs(N, yard.Um)), typed = Object.keys(CLR).filter(k => clr[k] > 0);
+  for (const k of typed) out[k] = +clr[k];
+  out.typed = typed;
+  out.ref = typed.length ? (clr.ref || yard.std || 'own figures') + (typed.length < Object.keys(CLR).length ? ', else ' + B.name : '') : clr.ref || B.ref(n);
+  return out;
 }
+
+// The source of one clearance: the standard's clause, or where the yard's own figure comes from
+const CLAUSE = { H: 'IEC 61936-1 minimum height H', E: 'IEC 61936-1 boundary clearance E', base: 'IEC 61936-1 7.2' };
+export const citing = (sf, k) => sf.typed && sf.typed.includes(k) ? sf.ref.split(', else ')[0] : CLAUSE[k];
 
 /* IEC 61936-1 guide values for outdoor transformer clearances G (m) by liquid volume (litres),
    mineral oil: to another transformer or a non-combustible building surface, and to a

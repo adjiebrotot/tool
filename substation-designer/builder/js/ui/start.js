@@ -10,7 +10,7 @@
 
 import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf, sidesOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
-import { CLASSES } from '../classes.js';
+import { KVS } from './standard.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
 import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
@@ -18,7 +18,14 @@ import { planSketch, sldSketch, fittedSketch } from './preview.js';
 import { footprint } from './footprint.js';
 import { circuitsGroup, countsOf, circuitsOnto } from './circuits.js';
 
+const SCHEME_SUB = {
+  bh: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.',
+  dbrk: 'Double breaker: each circuit has a breaker to each busbar, so either busbar can be out with every circuit in.',
+  ring: 'Ring: as many breakers as circuits, each circuit between two of them. Four breakers up to four circuits, six up to six.',
+};
+
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
+const R1 = v => Math.round(v * 10) / 10;
 
 export function createStart(app, overlay, body) {
   const dlg = overlay.querySelector('.sdb-dlg');
@@ -214,9 +221,8 @@ export function createStart(app, overlay, body) {
     const again = row ? [row.dataset.k, [...row.querySelectorAll('input, select, button')].indexOf(ae)] : null;
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
     left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages, its lines and cables and the side of the land each crosses, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
-    const kvOpts = CLASSES.filter(c => qb.hvMode !== 'indoor' || (c.kv >= 33 && c.kv <= 150) || c.kv === +qb.kv).map(c => [c.kv, c.kv + ' kV']);
-    const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
-    if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
+    const down = LV.filter(v => v < qb.kv);
+    if (!(+qb.lv > 0 && +qb.lv < +qb.kv)) qb.lv = down.length ? down[down.length > 3 ? 3 : down.length - 1] : 11;
     if (qb.lv < 33 && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
     // An indoor substation: gas-insulated switchgear in a hall, its switchroom in the same building
     const inHV = qb.hvMode === 'indoor';
@@ -246,10 +252,10 @@ export function createStart(app, overlay, body) {
     //    of the land (ui/circuits.js): where they cross is a constraint of the site, which the bays
     //    are ordered and the design turned to meet
     const cnt = (k, label, max) => at(k, num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) }));
-    const lvSel = at('lv', select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', +v) }));
-    if (!qb.txs) lvSel.querySelector('select').disabled = true;
+    const lvSel = at('lv', num({ label: 'Lower voltage', unit: 'kV', value: qb.lv, list: down, min: 3, max: R1(qb.kv * 0.95), step: 'any', sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', v || down[down.length - 1] || 11) }));
+    if (!qb.txs) lvSel.querySelector('input').disabled = true;
     left.appendChild(group('Voltages and bays',
-      two(at('kv', select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) })), lvSel),
+      two(at('kv', num({ label: 'Voltage', unit: 'kV', value: qb.kv, list: KVS.filter(k => k >= 33 && k <= (inHV ? 150 : 550)), min: 33, max: inHV ? 150 : 550, step: 'any', tip: 'Pick a usual voltage or type the network\'s own. Clearances, heights and spacings follow it.', onChange: v => set('kv', v || 132) })), lvSel),
       two(cnt('txs', 'Transformers', 8), cnt('spares', 'Future bays', 8))));
     left.appendChild(circuitsGroup(qb, set, { inHV }));
 
@@ -260,13 +266,13 @@ export function createStart(app, overlay, body) {
       two(at('hvMode', select({ label: 'Substation', value: qb.hvMode, opts: [['outdoor', 'Outdoor, air-insulated'], ['indoor', 'Indoor, gas-insulated']], tip: '', tipOpts: {
           outdoor: 'air-insulated busbars, disconnectors and breakers in the open, set out to the clearances of IEC 61936-1.',
           indoor: 'gas-insulated switchgear (IEC 62271-203) in a hall, with the lower voltage switchroom and the control rooms in the same building and the transformers outside behind it. Lines and cables come in underground. Made here from 33 to 150 kV with a single busbar.' }, onChange: v => set('hvMode', v) })),
-        at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
+        at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => k !== 'own' && (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
       inHV ? h('div', { class: 'field-sub', text: 'Each bay of the hall is a module with its three-position disconnector, breaker, current transformers, earthing switch and cable end.' }) :
       h('div', { class: 'sdb-three-col' },
         at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) })),
         at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
         at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),
-      qb.scheme === 'bh' && !inHV ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
+      SCHEME_SUB[qb.scheme] && !inHV ? h('div', { class: 'field-sub', text: SCHEME_SUB[qb.scheme] }) : null));
 
     // 4 and 5. The transformers, then the lower voltage side they feed
     if (qb.txs > 0) {

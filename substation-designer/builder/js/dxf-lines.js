@@ -10,7 +10,7 @@ export function lineTypes(g) {
 
 export function layerRecord(g, name, colour) {
   g(0, 'LAYER'); g(2, name); g(70, 0); g(62, colour);
-  g(6, name.endsWith('-HIDD') ? 'HIDDEN' : 'CONTINUOUS');
+  g(6, /-HIDD|-[DF]$/.test(name) ? 'HIDDEN' : 'CONTINUOUS');
 }
 
 export function hiddenLayer(s) {
@@ -18,3 +18,7 @@ export function hiddenLayer(s) {
   if (s.cls === 'future' || (s.hid && ['cable', 'trench', 'egrid'].includes(s.cls))) return ['C-UTIL-HIDD', 8];
   if (s.hid) return ['E-EQPT-HIDD', 8];
 }
+
+// A line of text as an R12 file holds it: on one line, and a character past ASCII (×, Ω, √, ²) by its
+// code, which every program reads the same whatever code page it opens the file in
+export const dxfText = s => String(s).replace(/\u2063/g, '').replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, c => '\\U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));

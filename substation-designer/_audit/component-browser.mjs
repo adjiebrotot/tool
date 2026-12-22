@@ -20,12 +20,13 @@ try {
     // A fixture with one instance of each type, for inspector coverage only.
     for (const def of Object.values(DEFS)) {
       if (def.kind === 'bay') bay.eq.push(newEl(d, def.type, 5 * (bay.eq.length + 1)));
+      else if (def.type === 'wire') (d.wires = d.wires || []).push({ id: 'iwire', type: 'wire', x: 100, y: 80, a: { at: [0, 0] }, b: { at: [8, 0] }, P: {} });
       else d.items.push({ id: 'i' + def.type, type: def.type, x: 60 + d.items.length % 3 * 20, y: 8 + Math.floor(d.items.length / 3) * 15, P: {} });
     }
     app.load(d, 'Component fixture');
     document.getElementById('sdbStart').hidden = true;
     const seen = [];
-    for (const R of [...Object.values(app.S.items), ...Object.values(app.S.els)]) {
+    for (const R of [...Object.values(app.S.items), ...Object.values(app.S.wires), ...Object.values(app.S.els)]) {
       app.select((R.item || R.el).id);
       const key = R.defn.type;
       if (!document.querySelector('.sdb-insp').textContent.includes(REVIEW[key][0])) throw new Error(key + ' review missing');

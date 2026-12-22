@@ -14,7 +14,7 @@ site layout or the roads: it fits designs into twelve real substation outlines f
 findings, the yard square to the plot; every fit must have its gate where the entrance road crosses the
 fence and the road open through the boundary, and the land must land back on the drawn outline through
 the map reference. `--sides` marks each side of each plot in turn as the road side, and
-`--all-templates` puts all ten templates into every plot (most of them too big, which must be reported
+`--all-templates` puts all nine templates into every plot (most of them too big, which must be reported
 and not throw). `--tight` puts each template into five plot shapes (a trapezoid, an L, a cut corner, a
 pentagon and a skewed quadrilateral, turned 15° off north) of exactly the land its rectangle needs and
 15% more: each must fit with no findings and a road in, whether the ring road, one road along the
@@ -39,7 +39,16 @@ drawing style (`builder/js/drawstyle.js`, `drawwords.js`, or the words a sheet p
 style keys still draws as before and bad keys are dropped, lengths, levels, scales and dates come out as
 each standard and language writes them, every template draws in every look with nothing undefined, and
 every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text left in English is listed.
-`WORDS=1` runs the last part alone, in seconds.
+`WORDS=1` runs the last part alone, in seconds. That part also draws the brownfield design and every
+busbar arrangement of `brownfield.mjs`, and checks that every rule has its title for the deviation
+register (`builder/js/findwords.js`).
+
+Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
+what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
+standards, a bay's own width and phase spacing, conductors and their routes, joins and the busbar
+arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
+sheets, a survey under the plan, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
+`conductors`, `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
 diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator

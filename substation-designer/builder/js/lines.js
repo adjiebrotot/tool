@@ -193,8 +193,8 @@ function hangLead(S, R, k, b) {
     const p = [t[0], t[1], z];
     if (nb > 1) bundleClamp(eq, p, c, false);
     else eq.box(p[0], p[1], p[2] - 0.05, 0.12, 0.10, 0.10, 'alu');
-    cond.add({ k: 'tube', pts: [t, p], r, m: 'cond', phase: k, ck: 'tee' });
-    if (rec) rec.conds.push({ pts: [t, p].map(W), kind: 'tee', k, local: [t, p], rigid: false });
+    cond.add({ k: 'tube', pts: [t, p], r, m: 'cond', phase: k, ck: 'tee', ru: lead.cond && lead.cond.ru });
+    if (rec) rec.conds.push({ pts: [t, p].map(W), kind: 'tee', k, local: [t, p], rigid: false, ru: lead.cond && lead.cond.ru });
   }
   const keep = q => !S.drawingOnly || !q.only3d;
   for (const q of place(eq.p.filter(keep), R.F.origin, R.F.yaw, R.el.id, 'eq')) S.prims.push(q);

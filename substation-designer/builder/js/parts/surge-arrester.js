@@ -47,7 +47,7 @@ def({
     const joint = Math.min(porc ? 0.09 : 0.06, uh * 0.25);
     // The surge counter at eye height (its bottom at zc, 1.5 m at most), on a bracket off the
     // support, its face out along the bay (+x) where it can be read from the ground
-    const zc = Math.min(1.5, z0 - 0.6), xc = 0.3, bd = z0 > 4 ? 0.35 : 0.25, Rk = 0.075, zk = zc + Rk + 0.03;
+    const zc = Math.min(1.5, z0 - 0.6), xc = indiv ? Math.max(0.3, legR(z0) + 0.06) : 0.3, bd = z0 > 4 ? 0.35 : 0.25, Rk = 0.075, zk = zc + Rk + 0.03;
     // What the counter and its lead are held off: the pedestal (individual) or a post of its own
     const px = indiv ? 0 : xc - 0.14, face = z => indiv ? legR(z0) * (1 - 0.18 * Math.max(0, z - PLINTH) / z0) : px + 0.03;
     // The grading ring, by the housing height

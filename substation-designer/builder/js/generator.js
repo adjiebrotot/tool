@@ -16,10 +16,10 @@
 import { knit } from './net.js';
 import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf, simplify, plotSides } from './plot.js';
-import { blankDesign, newYard, newEl, figs, today, normalise, isEnd } from './model.js';
-import { runChecks } from './checks.js';
+import { blankDesign, newYard, newEl, figs, today, normalise, isEnd, isDiam, breakersOf } from './model.js';
+import { runChecks, SITE_RULES } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
-import { classOf, safety, oilClearance, clearanceN, mvClass, levelsFor } from './classes.js';
+import { classOf, yardClass, safety, oilClearance, clearanceN } from './classes.js';
 import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, tubeFreeEnd, jumperRadius } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
@@ -264,6 +264,8 @@ export function generate(input) {
     return refuse({}, 'A sectionalised busbar needs a working bay on each section. Add a circuit or choose a single busbar.');
   if (o.txs && o.lvMode === 'outdoor' && (+o.lv < 33 || +o.lv >= +o.kv))
     return refuse({}, 'The lower yard needs a rating of at least 33 kV and less than the primary voltage. Choose indoor switchgear or omit the lower yard.');
+  if (o.scheme === 'ring' && o.txs + o.lines + o.cables > 6)
+    return refuse({}, 'A ring is normally held to six circuits, six breakers round it. Choose a breaker and a half for more.');
   if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
     return refuse({}, 'The model has no 33 kV pantograph. Select a centre-break disconnector and a scheme without transfer bypasses.');
   if (o.siteMode === 'fixed') {
@@ -280,7 +282,7 @@ export function generate(input) {
     const S = buildLayout(dn, { drawingOnly: true });
     const findings = runChecks(S, dn);
     const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
-    fit.off = blocks.filter(f => f.code === 'boundary').length;
+    fit.off = blocks.filter(f => SITE_RULES.has(f.code)).length;
     fit.bad = blocks.length - fit.off;
     fit.ok = !blocks.length && !fit.looseGate;
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
@@ -309,10 +311,10 @@ export function generate(input) {
     // change places. The first layout's overhang cannot rule out a fit.
     const notch = plotNotch(simplify(best.d.site.land));
     if (notch === null && best.fit.room <= -20) { lastTrial = best.d; return refuse(best.fit, best.fit.reason); }
-    const orders = o.scheme === 'bh' ? ['rev','mid','ends'] : ['rev','z','zr','mid','ends'];
+    const orders = isDiam(o) ? ['rev','mid','ends'] : ['rev','z','zr','mid','ends'];
     if (notch > 0 && o.scheme === 'sbb' && o.lines + o.cables >= 2) orders.push('arms');
     const trials = orders.map(order => ({ order, ring: false, compact: notch !== null, notch: order === 'arms' ? notch : 0 }));
-    if (notch !== null && o.lvMode === 'indoor' && o.txs && o.scheme !== 'bh')
+    if (notch !== null && o.lvMode === 'indoor' && o.txs && !isDiam(o))
       trials.push({ order: 'z', ring: false, compact: true, switchNearGate: true });
     const ranked = [], seen = new Set();
     for (const alt of trials) {
@@ -363,7 +365,7 @@ export function yardFigures(y, o) {
   if (c0.kv === 33) Object.assign(y.fig, rack33);
   // A breaker and a half diameter's take-off portals stand on its edges, their legs' footings
   // (1.06 m) 200 mm clear of the outer disconnector poles' (0.82 m, 2.12 m off the centre line)
-  if (c0.kv === 33 && o.scheme === 'bh') y.fig.W = 6.55;
+  if (c0.kv === 33 && isDiam(o)) y.fig.W = 6.55;
   const sf = safety(y);
   if (o.scheme === 'dbb') {
     // The selector posts stand offset from a phase: the next phase is clear of them by N, and their
@@ -373,7 +375,7 @@ export function yardFigures(y, o) {
     y.fig.W = Math.max(c0.W, Math.ceil(2 * (y.fig.p + offset + sf.N / 1000 + 2)));
   }
   // The line trap's outer grading ring must clear the gantry column.
-  if (o.lines && c0.kv >= 220 && o.scheme !== 'bh') {
+  if (o.lines && c0.kv >= 220 && !isDiam(o)) {
     const c = figs(y), trap = resolveParams(DEFS.lt, {}, c);
     const width = 2 * (c.p + sf.N / 1000) + gantryCw(c.Um) + trap.coilD + 0.2;
     if (width > c.W) y.fig.W = Math.ceil(width * 10) / 10;
@@ -416,7 +418,7 @@ function candidate(o) {
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
 
-  if (o.scheme === 'bh') buildBH(ctx); else buildBays(ctx);
+  if (isDiam(o)) buildBH(ctx); else buildBays(ctx);
   placeTransformers(ctx);
   if (o.txs > 0 && o.lvMode === 'outdoor') buildLV(ctx);
   for (const yard of d.yards) sizeSwitchgear(yard);
@@ -454,9 +456,9 @@ function candidateIndoor(o) {
   const d = blankDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
-  const kv = +o.kv || 150, c0 = kv < 30 ? mvClass(kv) : classOf(kv);
+  const c0 = yardClass(+o.kv || 150);
   const y = newYard(d, c0.kv, { scheme: o.scheme === 'sbbs' ? 'sbbs' : 'sbb', x: 0, y: 0, name: c0.kv + ' kV gas-insulated switchgear' });
-  if (c0.kv !== y.kv) { const top = levelsFor(c0.Um).slice(-1)[0]; Object.assign(y, { kv: c0.kv, Um: c0.Um, LI: top.LI, SI: 0 }); }
+  y.SI = 0;
   y.indoor = c0.Um > 24 ? 'gis' : 'mc';
   if (y.indoor === 'mc') y.name = c0.kv + ' kV indoor switchgear';
   d.yards.push(y);
@@ -475,7 +477,7 @@ function candidateIndoor(o) {
 // carrier accessories on the phases a line trap couples from 220 kV; an inductive VT below
 const lineVT = c => c.Um >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
 export function lenOf(c, type, P) { const defn = DEFS[type], R = resolveParams(defn, P || {}, c); return defn.len ? defn.len(R, c) : 1; }
-const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
+const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI, c.clr); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
 /* Centre to centre of two neighbours along a bay: the yard's equipment pitch, and never less than
    a working clearance between them (N plus room to stand) so one can be made dead and worked on
    with the other live. Line side shunt equipment closes up a little. */
@@ -838,26 +840,31 @@ export function raiseSpan(y, c, sf, L) {
 /* ---- Breaker and a half ------------------------------------------------------------------ */
 // The run of a diameter from bus 1 (x = 0) to bus 2 (x = Ld), and where its circuits leave.
 function diameterGeom(c, sf, o) {
-  const lo = legOff(c, sf), pg = o.dsType === 'pg', cbT = o.cbType === 'cbdt' ? 'cbdt' : 'cb', withCT = cbT === 'cb';
+  const lo = legOff(c, sf), pg = o.dsType === 'pg', cbT = o.cbType === 'cbdt' ? 'cbdt' : 'cb', withCT = cbT === 'cb', nb = o.nb || breakersOf(o);
   const dsP = pg ? { variant: 'cb' } : {}, busP = pg ? { variant: 'pg' } : {};
-  const seq = [['ds', 'Q11'], [cbT, 'Q01'], withCT && ['ct', 'T11'], ['ds', 'Q12'], ['ds', 'Q21'], [cbT, 'Q02'], withCT && ['ct', 'T12'], ['ds', 'Q22'], ['ds', 'Q31'], [cbT, 'Q03'], withCT && ['ct', 'T13']].filter(Boolean);
+  // (each breaker with a disconnector either side; the last one's outer disconnector is bus 2's)
+  const seq = [];
+  for (let k = 1; k <= nb; k++) seq.push(['ds', 'Q' + k + '1'], [cbT, 'Q0' + k], ...(withCT ? [['ct', 'T1' + k]] : []), ...(k < nb ? [['ds', 'Q' + k + '2']] : []));
   // Q11 on the diagonal under bus 1; the first breaker clear of its poles and bus 1's steel
   const xs = [R2(dsHalf(c, busP))];
   let x = busClear(c, lenOf(c, cbT), busP);
   for (let i = 1; i < seq.length; i++) {
-    if (i > 1) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: seq[i][0], P: dsP }) + ((seq[i - 1][1] === 'Q12' || seq[i - 1][1] === 'Q22') ? 1.5 : 0);
+    if (i > 1) x += gap(c, { type: seq[i - 1][0], P: dsP }, { type: seq[i][0], P: dsP }) + (/^Q[1-9]2$/.test(seq[i - 1][1]) ? 1.5 : 0);
     xs.push(R2(x));
   }
   // Bus 2 as far past the last CT as bus 1 is short of the first breaker; Q32 under it
   const Ld = R2(x + lenOf(c, seq[seq.length - 1][0]) / 2 + busClear(c, 0, busP));
   // The circuits leave past the busbars' steel, N clear of it
-  const cw = Math.min(1.2, 0.55 + 0.0014 * c.Um), out1 = Math.max(c.bp + lo + 2.0, c.bp + 0.7 + cw / 2 + sf.N / 1000 + 0.8);
-  return { seq, xs, Ld, lo, pg, dsP, out1, sh: 0.85 * c.pitch, q32: R2(Ld - dsHalf(c, busP)) };
+  const cw = Math.min(1.2, 0.55 + 0.0014 * c.Um), sh = 0.85 * c.pitch;
+  let out1 = Math.max(c.bp + lo + 2.0, c.bp + 0.7 + cw / 2 + sf.N / 1000 + 0.8);
+  // (a ring's gantries stand in one row, its diameters' beside those of the circuits on its busbars)
+  if (o.scheme === 'ring') out1 = Math.max(out1, run({ seq: 1, yards: [], items: [] }, c, 0, ringList(c, o, 'line')).pop().x - 2 * sh);
+  return { seq, xs, nb, Ld, lo, pg, dsP, out1, sh, q32: R2(Ld - dsHalf(c, busP)) };
 }
 /* One diameter: circuit A (a line or cable) past bus 1, circuit B (a transformer, line or cable)
    past bus 2. Ld is where bus 2 is. Gives { eq, feeds?, names }. */
 export function diameterEq(d, c, G, A, B, Ld) {
-  const { seq, xs, pg, dsP, out1, sh, q32: x32 } = G;
+  const { seq, xs, nb, pg, dsP, out1, sh, q32: x32 } = G;
   const eq = [], byDesig = {}, names = [];
   seq.forEach((s, i) => {
     const extra = { desig: s[1], P: s[0] === 'ds' ? Object.assign({}, dsP) : {} };
@@ -865,12 +872,12 @@ export function diameterEq(d, c, G, A, B, Ld) {
     const el = newEl(d, s[0], xs[i], extra);
     byDesig[s[1]] = el; eq.push(el);
   });
-  const q32 = newEl(d, 'ds', x32 != null ? x32 : pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q32', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
+  const q32 = newEl(d, 'ds', x32 != null ? x32 : pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q' + nb + '2', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
   if (pg) q32.rot = 180;
   eq.push(q32);
   let feeds = null;
   if (B) {
-    const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig.Q22.id } });
+    const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig['Q' + (nb - 1) + '2'].id } });
     if (B.kind === 'tx') {
       g.P = { stub: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' }));
       // A transformer with its HV side cabled: the cable's sealing ends past the arresters
@@ -888,10 +895,50 @@ export function diameterEq(d, c, G, A, B, Ld) {
   return { eq, feeds, names };
 }
 export { diameterGeom };
+/* A circuit on a ring's busbar, out from it on side `side`: its disconnector on the busbar, then
+   what a line, a cable or a transformer has past its breaker. */
+function ringList(c, y, kind) {
+  const pg = y.dsType === 'pg', vt = (c.Um || 145) >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
+  const list = [{ type: 'ds', bus: '', desig: 'Q9', P: pg ? { variant: 'pg', es: 'none' } : { variant: y.dsType || 'cb', es: 'b' } }];
+  if (kind === 'line') list.push(vt);
+  list.push({ type: 'sa', desig: 'F1' });
+  if (kind === 'line' || kind === 'cable') list.push(kind === 'line' ? { type: 'gantry', desig: 'G1' } : { type: 'cse', desig: 'X1' });
+  return list;
+}
+export function ringCircuit(d, y, c, sf, kind, side) {
+  const u = y.buses.slice().sort((a, b) => side * (b.s - a.s))[0], x0 = side * u.s, list = ringList(c, y, kind);
+  list[0].bus = u.id;
+  const eq = run(d, c, x0, list), G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', nb: 2, scheme: 'ring' }), e = eq[eq.length - 1];
+  if (kind === 'line' || kind === 'cable') e.x = R2(Math.max(e.x, x0 + G.out1 + 2 * G.sh));
+  return eq;
+}
 
+/* Which circuit stands where in a double breaker and in a ring: dia the diameters, each [past bus 1,
+   past bus 2], out the circuits on a ring's busbars ({ b, sd }: sd 0 bus 1, 1 bus 2), nb the breakers
+   a diameter. A double breaker's transformers stand among its lines. A ring takes a circuit at each
+   point between two breakers, the transformers past bus 2 and the lines past bus 1 as far as they
+   go, and the last two on the busbars at its ends. */
+export function shareOut(scheme, txs, lines) {
+  const past2 = b => b.kind === 'tx' || b.dir === 'o', n = txs.length + lines.length, dia = [], out = [];
+  if (scheme === 'dbrk') {
+    for (let k = 0, t = 0, l = 0; k < n; k++) dia.push(l >= lines.length || (t < txs.length && t * (lines.length + 1) <= l * (txs.length + 1)) ? [null, txs[t++]] : past2(lines[l]) ? [null, lines[l++]] : [lines[l++], null]);
+    if (!n) dia.push([null, null]);
+    return { dia, out, nb: 2 };
+  }
+  const nb = n > 4 ? 3 : 2, full = p => nb === 2 ? p[0] || p[1] : p[0] && p[1];
+  dia.push([null, null], [null, null]);
+  const put = (b, sd) => {
+    const p = dia.find(v => !full(v) && !v[sd]);
+    if (p) p[sd] = b; else if (!out.some(v => v.sd === sd)) out.push({ b, sd }); else return false;
+    return true;
+  };
+  for (const b of txs.concat(lines)) { const sd = past2(b) ? 1 : 0; if (!put(b, sd)) put(b, 1 - sd); }
+  return { dia, out, nb };
+}
 function buildBH(ctx) {
   const { d, o, y, c, sf } = ctx;
-  const G = diameterGeom(c, sf, o);
+  const nb = o.scheme === 'ring' ? (o.txs + (o._hv ? o._hv.length : o.lines + o.cables) > 4 ? 3 : 2) : breakersOf(o);
+  const G = diameterGeom(c, sf, Object.assign({}, o, { nb }));
   const circuits = [];
   for (let i = 0; i < o.txs; i++) circuits.push({ kind: 'tx', n: i + 1, cable: o.hvConn === 'cable' });
   const lines = [];
@@ -906,12 +953,14 @@ function buildBH(ctx) {
     lines.forEach((b, i) => { b.dir = dirs[i]; });
     lines.sort((a, b) => rank[a.dir] - rank[b.dir]);
   }
-  let nD = Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
+  // (a double breaker's diameter carries one circuit, a ring is two diameters: shareOut)
+  const one = o.scheme === 'dbrk', ring = o.scheme === 'ring';
+  let nD = one ? Math.max(circuits.length + lines.length, 1) : ring ? 2 : Math.max(Math.ceil((o.txs + lines.length) / 2), o.txs, 1);
   /* With line directions, a circuit's side is where its line goes: past bus 1 (A) for the lines
      coming in, past bus 2 (B), the other way, for the transformers and the lines going straight
      through; the lines turning left or right fill whichever side has room */
   let As = null, Bs = null;
-  if (wantsDirs(o)) {
+  if (wantsDirs(o) && !one && !ring) {
     const ins = lines.filter(b => b.dir === 'in'), opp = lines.filter(b => b.dir === 'o'), turn = lines.filter(b => b.dir === 'l' || b.dir === 'r');
     // (past bus 2 the transformers' lower voltage yard may stand: a line turning there would cross it)
     const lvBeyond = circuits.length && o.lvMode === 'outdoor';
@@ -929,7 +978,10 @@ function buildBH(ctx) {
   raiseSpan(y, c, sf, Ld / 2 + G.out1 + 1.7 * c.pitch);
   let li = 0, ti = 0;
   const dia = [];
-  for (let k = 0; k < nD; k++) {
+  if (one || ring) y.nb = nb;
+  const share = one || ring ? shareOut(o.scheme, circuits, lines) : null, out = share ? share.out : [];
+  if (share) dia.push(...share.dia);
+  else for (let k = 0; k < nD; k++) {
     // Circuit A, past bus 1, is a line; circuit B, past bus 2, a transformer while one is left
     if (As) { dia.push([As[k] || null, Bs[k] || null]); continue; }
     const A = li < lines.length && !(ti < circuits.length && nD - k <= circuits.length - ti && lines.length - li <= 0) ? lines[li++] : null;
@@ -953,12 +1005,26 @@ function buildBH(ctx) {
       if (cc && cc.cir) { e._bear = cc.cir.bear; if ((e.x < 0 && cc.dir === 'in') || (e.x > 0 && cc.dir === 'o')) e._face = 1; }
     }
     if (D.feeds) col = Math.max(col, lastT + step);
-    const bay = { id: 'd' + (k + 1), name: 'Diameter ' + (k + 1) + (D.names.length ? ' (' + D.names.join(', ') + ')' : ''), kind: 'line', col, side: 1, eq: D.eq };
+    const bay = { id: 'd' + (k + 1), name: one && D.names.length ? D.names[0] : 'Diameter ' + (k + 1) + (D.names.length ? ' (' + D.names.join(', ') + ')' : ''), kind: one && (A || B) ? (A || B).kind : 'line', col, side: 1, eq: D.eq };
     if (D.feeds) { bay.feeds = D.feeds; bay._tx = B.n; lastT = col; }
     y.bays.push(bay);
     col++;
   }
-  for (let i = 0; i < o.spares; i++) y.bays.push({ id: 'b' + (nD + i), name: 'Future diameter', kind: 'spare', col: col + i, side: 1, eq: [] });
+  // A ring's circuits on its busbars: a disconnector and the circuit's own arresters and VTs, its
+  // two breakers those either side of the busbar
+  let far = 0;
+  for (const { b, sd } of out) {
+    const s1 = sd ? 1 : -1, at = sd && b.kind === 'tx' ? Math.max(col, lastT + step) : col, bay = { id: 'd' + (3 + sd), name: { tx: 'Transformer ', cable: 'Cable ', line: 'Line ' }[b.kind] + b.n, kind: b.kind, col: at, side: s1 };
+    bay.eq = ringCircuit(d, y, c, sf, b.kind, s1);
+    if (b.kind === 'tx') { if (b.cable) { const sa = bay.eq.find(e => e.type === 'sa'); bay.eq.push(newEl(d, 'cse', R2(sa.x + gap(c, sa, { type: 'cse' })), { desig: 'X1' })); } bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; lastT = at; }
+    const e = bay.eq.find(q => q.type === 'gantry' || q.type === 'cse');
+    if (e && b.dir) e._dir = b.dir;
+    if (e && b.cir) { e._bear = b.cir.bear; if (sd ? b.dir === 'o' : b.dir === 'in') e._face = 1; }
+    y.bays.push(bay);
+    far = Math.max(far, at + 1);
+  }
+  col = Math.max(col, far);
+  for (let i = 0; i < o.spares; i++) y.bays.push({ id: 'b' + (nD + out.length + i), name: ring ? 'Future bay' : 'Future diameter', kind: 'spare', col: col + i, side: 1, eq: [] });
 }
 
 /* How far the design must turn for the circuits' ends that face their side to face it: the mean
@@ -1035,7 +1101,7 @@ function txParams(o, c) {
 // All units in Quick Builder share a rating and connections. Size one from
 // the failed layout, then use its dimensions for bay spacing, bunds and roads.
 function transformerSize(S, blocks) {
-  const bay = S.bays.find(b => b.bay.feeds && blocks.some(f => f.code === 'wire' && f.o === b.id));
+  const bay = S.bays.find(b => b.bay.feeds && blocks.some(f => f.code.startsWith('wire') && f.o === b.id));
   if (!bay) return null;
   const { P, term } = S.items[bay.bay.feeds.item];
   const { c, sf } = S.yards[0], size = {};
@@ -1205,7 +1271,7 @@ function lvFeeder(d, cL, cl, bus, open, sf, busType) {
    theirs turn at the first tower clear of its line. Gives [{ cir, end }]. */
 function lvEnds(o, y, lv, fd) {
   const yaw = y.rot * Math.PI / 180, uH = [Math.cos(yaw), Math.sin(yaw)], sH = [-uH[1], uH[0]];
-  const up = o.scheme === 'bh' ? [-sH[0], -sH[1]] : sH, right = [up[1], -up[0]];
+  const up = isDiam(o) ? [-sH[0], -sH[1]] : sH, right = [up[1], -up[0]];
   const yl = lv.rot * Math.PI / 180, uL = [Math.cos(yl), Math.sin(yl)];
   // (the feeders face the way the lines do beyond a transfer busbar's transformers, else away)
   const faceUp = o.scheme === 'mtb', out = [];
@@ -1230,7 +1296,7 @@ function tagEnd(eq, cir, face) {
 // The lower voltage circuits along a yard beside the transformers: the left ones first (rel 270),
 // those going straight on, the right ones (rel 90) last, each group in the order it crosses its side
 function lvOrder(o) {
-  const g = c => c.rel === 270 ? 0 : c.rel === 90 ? 2 : 1, rev = o.scheme === 'bh' ? -1 : 1;
+  const g = c => c.rel === 270 ? 0 : c.rel === 90 ? 2 : 1, rev = isDiam(o) ? -1 : 1;
   return o._lv.slice().sort((a, b) => rev * (g(a) - g(b)) || (g(a) === 1 && a.rel === 180 ? b.al - a.al : a.al - b.al) || a.i - b.i);
 }
 
@@ -1258,7 +1324,7 @@ function buildLVSquare(ctx, cl) {
   lv.rot = squareRot(y, side);
   const yl = lv.rot * Math.PI / 180, uL = [Math.cos(yl), Math.sin(yl)], sL = [-uL[1], uL[0]];
   // The way the higher voltage lines face, and so the ground right of them (rel 90)
-  const up = o.scheme === 'bh' ? [-sH[0], -sH[1]] : sH, right = [up[1], -up[0]];
+  const up = isDiam(o) ? [-sH[0], -sH[1]] : sH, right = [up[1], -up[0]];
   const dirOf = rel => rel === 0 ? up : rel === 90 ? right : rel === 180 ? [-up[0], -up[1]] : [-right[0], -right[1]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
   // Each circuit's bay: the side facing it, or the near or far end of the busbar
@@ -1387,12 +1453,12 @@ const SS_PREFIX = 'lss';
 function indoorBoard(ctx, order, nAux) {
   const { d, o } = ctx;
   const ns = Math.max(1, order.length), kv = +o.lv || 11;
-  const cl = kv < 30 ? mvClass(kv) : classOf(kv);
+  const cl = yardClass(kv);
   // An auxiliary transformer is made up to 66 kV (fitSite gives it the board's voltage up to
   // there, 33 kV above): a board above 66 kV has no station service panel to feed it from
   if (cl.kv > 66) nAux = 0;
   const lv = newYard(d, cl.kv, { scheme: ns > 1 ? 'sbbs' : 'sbb', name: cl.kv + ' kV indoor switchgear' });
-  if (cl.kv !== lv.kv) { const top = levelsFor(cl.Um).slice(-1)[0]; Object.assign(lv, { kv: cl.kv, Um: cl.Um, LI: top.LI, SI: 0 }); }
+  lv.SI = 0;
   lv.indoor = o.lvGear === 'gis' || o.lvGear === 'mc' ? o.lvGear : (cl.Um > 24 ? 'gis' : 'mc');
   if (cl.Um > 40.5) lv.indoor = 'gis';
   const run = list => list.map((e, i) => newEl(d, e.type, R2(0.3 * (i + 1)), Object.assign({ desig: e.desig }, e.bus ? { bus: e.bus } : {})));
@@ -2037,14 +2103,14 @@ function fitSite(ctx) {
       let at = null;
       if (earth === 'et') {
         at = near(T, 1.6, 1.4);
-        if (at) d.items.push({ id: 'et' + (i + 1), type: 'aux', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), P: { kva: 300, hv: Math.min(66, lvkv), mount: 'pad' } });
+        if (at) { d.items.push({ id: 'et' + (i + 1), type: 'zig', x: at[0], y: at[1], rot: 0, desig: 'ET' + (i + 1), ner: 'ner' + (i + 1), P: { hv: Math.min(66, lvkv) } }); T.t.it.et = 'et' + (i + 1); }
       }
       // The resistor's own footprint, which grows with its rating
       const nerP = { entry: 'cable', ohm: R2(Math.max(0.1, lvkv * 1000 / Math.sqrt(3) / (lvkv >= 20 ? 1000 : 500))), un: Math.min(132, lvkv) };
       const nf = DEFS.ner.build(resolveParams(DEFS.ner, nerP, classOf(nerP.un))).foot;
       const p = near(T, nf.x, nf.y, at);
-      T.t.it.ner = 'ner' + (i + 1);
-      if (p) d.items.push({ id: T.t.it.ner, type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: nerP });
+      if (!at) T.t.it.ner = 'ner' + (i + 1);
+      if (p) d.items.push({ id: 'ner' + (i + 1), type: 'ner', x: p[0], y: p[1], rot: 0, desig: 'NER' + (i + 1), P: nerP });
     });
   }
   const sstn = [];
@@ -2378,13 +2444,15 @@ function fitSite(ctx) {
       }
       return left + todo.length;
     };
+    d.site.peaks = false;
     let open = fill(false) > 0 ? fill(true) : 0;
     // In a tight plot, ground nearer the fence and outside where the ring would run, before the
     // portals take earthwire peaks too
     // Even at a diagonal fence or a re-entrant corner, keep the whole
     // square pier and base plate (up to 2.3 m across) inside after rounding.
     if (open > 0 && post) { fenceRoom = (mh + 0.05) * Math.SQRT2 + 0.01; rg = null; open = fill(true); }
-    if (open > 0) { d.site.peaks = true; open = fill(true); }
+    if (open > 0) { delete d.site.peaks; open = fill(true); }
+    if (!d.items.some(i => i.type === 'mast')) delete d.site.peaks;
     if (post) ctx.unshielded = open;
   };
   // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)

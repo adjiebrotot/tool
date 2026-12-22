@@ -23,7 +23,7 @@ def({
     // The structure: legs and beams carrying a working platform a jointer stands on, about
     // 1.3 m under the base plates of the terminations, used with the circuit dead. If it is to
     // be reached live, it drops until the insulation base is 2.25 m and the live parts H over it.
-    const N = clearanceN(c.Um, c.LI, c.SI).pe, H = Math.max(N + 2250, 2500) / 1000;
+    const N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe, H = Math.max(N + 2250, 2500) / 1000;
     const zp = P.deck === 'live' ? Math.max(0.6, Math.min(z0 - 2.25, z0 + P.insH - H)) : Math.max(0.6, z0 - 1.3), hx = 0.8;
     support(g, ctx, P, [-0.55, 0.55], zp);
     // A common platform over a wide phase spacing gets a leg pair under each phase too

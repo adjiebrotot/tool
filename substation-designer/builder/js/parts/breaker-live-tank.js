@@ -68,8 +68,8 @@ def({
     { k: 'gcap', label: 'Grading capacitors', opts: [['yes', 'Fitted'], ['no', 'None']], def: () => 'yes', when: P => tee(P), tip: 'Across the chambers of a two- or four-break pole, where the specification asks for them. Many 420 and 550 kV poles have none.' },
     { k: 'pir', label: 'Closing resistors', opts: [['no', 'None'], ['yes', 'Fitted']], def: () => 'no', when: P => tee(P), tip: 'Pre-insertion resistors that limit switching overvoltages when a long line is energised: an option from 362 to 550 kV (Siemens 3AP3, GE GL 317, Hitachi Energy HPL). Each sits in its own housing over its chamber, switched in a few milliseconds before the main contacts close.' },
     MAT,
-    { k: 'Ir', label: 'Rated current', unit: 'A', min: 400, max: 6300, step: 50, def: c => c.Irf || 2000, tip: 'Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.' },
-    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 8, max: 100, step: 0.5, def: c => c.Ik || 40, tip: 'IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.' },
+    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.' },
+    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.' },
   ],
   len: (P, c) => 2 * lt.half(P, c) + 0.1,
   build(P, ctx) {
