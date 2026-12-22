@@ -10,7 +10,9 @@
    the same sheet, not to scale. */
 
 import { project, bboxOf, below } from './project.js';
-import { SCHEMES, isEnd } from './model.js';
+import { SCHEMES, isEnd, findAny } from './model.js';
+import { STATUS, statusMap, usedStatuses } from './status.js';
+import { idsOf } from './findings.js';
 import { DEFS, BAY_KINDS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
@@ -33,9 +35,13 @@ export { caps };
    design before it draws anything (use), so every helper below reads the same one. */
 let ST = styleOf(null);
 const MEMO = new Map();
+// What each owner is (status.js): existing plant drawn thin, future and removed plant dashed
+let STAT = null;
+const statCls = o => { const s = STAT && STAT.any && o ? STAT.get(o) : null; return s && s !== 'new' ? ' sd-is-' + s : ''; };
 function use(d) {
   const s = styleOf(d);
   if (s !== ST) { ST = s; MEMO.clear(); }
+  STAT = statusMap(d);
   return s;
 }
 /* A text as the sheet writes it: in the style's words, units, decimal marker and case. The result
@@ -107,10 +113,14 @@ const tw = (s, fs, bold) => {
   return w * fs * (ST.fw || 1);
 };
 
+// The deviations accepted on this design (findings.js), as the checks last found them
+const devs = S => (S.dev && S.dev.list) || [];
+
 export function viewsOf(S) {
   const v = [{ id: 'plan', name: 'Plan' }];
   for (const b of S.bays) v.push({ id: 'sec:' + b.id, name: 'Section through ' + b.bay.name, bay: b.id });
   for (const y of S.yards) v.push({ id: 'side:' + y.id, name: 'Side elevation, ' + y.yard.name, yard: y.id });
+  if (devs(S).length) v.push({ id: 'dev', name: 'Deviation register' });
   return v;
 }
 
@@ -300,7 +310,7 @@ export function sldLaid(S, d) {
 function drawSLD(S, d, opts) {
   use(d);
   const print = !!opts.print, L = sldLaid(S, d), { SW, SH, fr, colW, area } = L;
-  const V = { kind: 'sld', legend: L.scn.legend }, T = textSizes(L.sh);
+  const V = { kind: 'sld', legend: L.scn.legend.concat(STAT && STAT.any ? usedStatuses(STAT).filter(s => s !== 'new').map(s => 'is-' + s) : []) }, T = textSizes(L.sh);
   const sw = swOf(print);
   const out = [];
   out.push(svgHead(SW, SH, print, ' sd-sld'));
@@ -309,7 +319,8 @@ function drawSLD(S, d, opts) {
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
   // Labels at least the sheet's text height where the diagram has to shrink to fit
   const ts = Math.min(SLD_TS_MAX, Math.max(1, T.note / (SLD_FS_MIN * L.k)));
-  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST) + '</g>');
+  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST, statCls) +
+    '<g class="sd-annot">' + flags(S, d, L.scn.prims.filter(p => p.t !== 'tx' && p.t !== 'pk'), p => [L.ox + p[0] * L.k, L.oy + p[1] * L.k], L.k, T, V, opts) + '</g></g>');
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'sld', print, T));
   out.push('</svg>');
@@ -362,6 +373,7 @@ function svgHead(SW, SH, print, cls) {
 }
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
+  if (view === 'dev') return drawRegister(S, d, opts);
   use(d);
   const V = viewShapes(S, view || 'plan', d);
   if (opts.rs) V.rs = rsGeom(S, d, V);
@@ -440,6 +452,7 @@ export function draw(S, d, view, opts = {}) {
   if (V.kind === 'plan') out.push(planAnnot(S, d, C, P, k, sw, opts, T, rot, V));
   else if (V.kind === 'sec') out.push(secAnnot(S, d, V, X, Y, P, k, sw, bb, T));
   else out.push(sideAnnot(S, d, V, X, Y, P, k, sw, bb, T));
+  out.push(flags(S, d, V.shapes, C, k, T, V, opts));
   out.push(viewTitle(d, V, PX, PY, pbb, area, scale, T));
   out.push(furniture(S, d, V, PX, PY, pbb, area, T, rot));
   out.push('</g>');
@@ -474,6 +487,110 @@ function planStrips(V, bb, G, fit) {
   const wmax = Math.max(xc - bb.x0, bb.x1 - xc) * k, aw = G.area.x1 - G.area.x0 - 60, A = G.area.y1 - G.area.y0;
   if (wmax > aw || 2 * mh * k + 30 + 24 + 34 + 12 > A) return null;
   return { scale: sc, xc };
+}
+
+/* ---- Status and deviations ------------------------------------------------------------------ */
+/* Over the drawing, for what each owner's shapes take up on it (C: model to paper, k its scale):
+   plant to be removed crossed out, and every item a deviation covers flagged with its number in a
+   box. A section flags what belongs to its bay alone. */
+function flags(S, d, shapes, C, k, T, V, opts) {
+  const cross = new Set();
+  if (STAT && STAT.any) for (const [id, s] of STAT) if (s === 'rm' && (S.els[id] || (S.items[id] && !['road', 'trench', 'wire', 'duct'].includes(S.items[id].item.type)))) cross.add(id);
+  const tags = new Map(), mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
+  if (!opts.idp && d.draw.labels !== false) for (const g of devs(S)) for (const c of g.found) {
+    const id = c.o && c.o !== 'site' ? c.o : null;
+    if (!id || (mine && !mine.has(id))) continue;
+    if (!tags.has(id)) tags.set(id, []);
+    if (!tags.get(id).includes(g.no)) tags.get(id).push(g.no);
+  }
+  if (!cross.size && !tags.size) return '';
+  const box = new Map();
+  for (const s of shapes) {
+    if (!cross.has(s.o) && !tags.has(s.o)) continue;
+    if (s.hid || s.ly === 'bey') continue;
+    let b = box.get(s.o);
+    if (!b) box.set(s.o, b = [Infinity, Infinity, -Infinity, -Infinity]);
+    const r = (s.r || 0) * k, pts = s.pts || (s.c ? [s.c] : []);
+    for (const p of pts) { const q = C(p); if (q[0] - r < b[0]) b[0] = q[0] - r; if (q[1] - r < b[1]) b[1] = q[1] - r; if (q[0] + r > b[2]) b[2] = q[0] + r; if (q[1] + r > b[3]) b[3] = q[1] + r; }
+  }
+  const o = [];
+  for (const id of cross) {
+    const b = box.get(id);
+    if (b) o.push('<path class="sd-rmx" d="M' + f2(b[0]) + ' ' + f2(b[1]) + 'L' + f2(b[2]) + ' ' + f2(b[3]) + 'M' + f2(b[0]) + ' ' + f2(b[3]) + 'L' + f2(b[2]) + ' ' + f2(b[1]) + '"/>');
+  }
+  const put = [];
+  for (const [id, nos] of tags) {
+    const b = box.get(id);
+    if (!b) continue;
+    // Beside the item, stepped along until it stands on no other flag
+    const words = nos.join(', '), h = T.h.lab + 1.6, w = tw(words, T.lab, true) + 2;
+    // (the diagram writes a symbol's words on its right, so its flags go on the left)
+    let x = V.kind === 'sld' ? b[0] - w / 2 - 1 : b[2] + w / 2 + 0.8, y = b[1] + h / 2;
+    while (put.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h)) y += h + 0.5;
+    put.push([x, y, w]);
+    o.push('<path class="sd-devf" data-o="' + esc(id) + '" d="M' + f2(x - w / 2) + ' ' + f2(y - h / 2) + 'h' + f2(w) + 'v' + f2(h) + 'h' + f2(-w) + 'Z"/>' + text(x, y + T.h.lab / 2, words, 'sd-t sd-b sd-devt', 'middle', 0, T.lab));
+  }
+  return o.join('');
+}
+// What a deviation covers, by tag and name
+function devItems(S, d, g) {
+  const nm = designations(d), one = id => {
+    if (!id || id === 'site') return 'Site';
+    const f = findAny(d, id);
+    if (!f) return '';
+    if (f.kind === 'el') return eqTag(nm, f.bay.id, f.el.desig || DEFS[f.el.type].desig);
+    if (f.kind === 'bay') return (nm.bays[f.bay.id] ? nm.bays[f.bay.id] + ' ' : '') + f.bay.name;
+    return f.kind === 'item' ? f.item.desig || f.item.name || DEFS[f.item.type].name : f.kind === 'bus' ? f.bus.name : f.yard.name;
+  };
+  return [...new Set(g.found.map(c => idsOf(c).slice(0, 2).map(one).filter(Boolean).join(' / ')))].filter(Boolean);
+}
+
+/* The deviation register, a sheet of its own: every finding accepted, what it covers, the
+   requirement, the reason and who accepted it. */
+function drawRegister(S, d, opts) {
+  use(d);
+  const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh), G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G, sw = swOf(print);
+  const V = { kind: 'dev', shapes: [] }, out = [svgHead(SW, SH, print, '')], h = T.h, cp = 1.6;
+  out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
+  if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
+  const x0 = area.x0 + 4, W = area.x1 - area.x0 - 8, yEnd = area.y1 - 6;
+  const cols = [['No.', 0.03], ['Finding', 0.14], ['Items', 0.22], ['As found', 0.24], ['Requirement', 0.11], ['Reason accepted', 0.15], ['By', 0.05], ['Date', 0.06]];
+  const fold = (s, w) => wrapW(s, w - 2 * cp, T.note);
+  let y = area.y0 + 6 + h.head;
+  out.push('<g class="sd-annot">' + text(x0, y, 'DEVIATION REGISTER', 'sd-t sd-head', 'start', 0, T.head));
+  y += 2 + T.pitch;
+  out.push(text(x0, y, 'Findings of the design checks accepted for this project, each with its reason. The same numbers flag the items on the other sheets.', 'sd-t', 'start', 0, T.note));
+  y += 3;
+  const rowOf = (cells, hh, cls, fs, bold) => {
+    let x = x0;
+    cells.forEach((ls, i) => {
+      const w = W * cols[i][1];
+      out.push('<rect class="sd-tbc" x="' + f2(x) + '" y="' + f2(y) + '" width="' + f2(w) + '" height="' + f2(hh) + '"/>');
+      ls.forEach((l, j) => out.push(text(x + cp, y + 1.4 + h.note + j * T.pitch, l, cls + (bold || !i ? ' sd-b' : ''), 'start', 0, fs)));
+      x += w;
+    });
+    y += hh;
+  };
+  const yT = y;
+  rowOf(cols.map(c => [c[0]]), T.pitch + 1.8, 'sd-tbl', T.note, true);
+  const list = devs(S);
+  let shown = 0;
+  for (const g of list) {
+    const f = g.found[0], its = devItems(S, d, g);
+    const cells = [g.no, g.title, its.join(', '), f.text + (g.found.length > 1 ? ' (the first of ' + g.found.length + ')' : ''), g.ref || '–', g.why, g.by || '–', g.date ? dateText(g.date, ST) : '–'].map((s, i) => fold(s, W * cols[i][1]));
+    const hh = Math.max(...cells.map(c => c.length)) * T.pitch + 1.8;
+    if (y + hh > yEnd - T.pitch - 2) break;
+    rowOf(cells, hh, 'sd-note', T.note);
+    shown++;
+  }
+  out.push('<rect class="sd-tb" x="' + f2(x0) + '" y="' + f2(yT) + '" width="' + f2(W) + '" height="' + f2(y - yT) + '"/>');
+  if (shown < list.length) out.push(text(x0, y + 1.5 + h.note, '+ ' + (list.length - shown) + ' more, in the schedule file', 'sd-note', 'start', 0, T.note));
+  out.push('</g>');
+  if (!print) out.push('<g class="sd-overlay"></g>');
+  if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'dev', print, T));
+  out.push('</svg>');
+  const map = { k: 1, ox: 0, oy: 0, rot: 0, scale: 0, SW, SH, kind: 'dev', V, toPaper: (a, b) => [a, b], toModel: (a, b) => [a, b], dModel: (a, b) => [a, b], dPaper: (a, b) => [a, b] };
+  return { svg: out.join(''), map };
 }
 
 /* The strips drawn: each its own part of the length, both at the one scale, with a match line at the cut */
@@ -665,18 +782,15 @@ function shapeStyle(s) {
   // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
   if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
   if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
+  const q = statCls(s.o);
+  if (q) { cls += q; if (q === ' sd-is-ex') wcls = 'sub'; }
   return { cls, wcls };
 }
 
 /* ---- One shape ----------------------------------------------------------------------------- */
 function shapeSvg(s, P, C, k, sw, print) {
   const o = s.o ? ' data-o="' + esc(s.o) + '"' : '';
-  let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
-  if (s.sub) cls = 'sd-sub sd-' + s.cls;
-  let wcls = s.sub ? 'sub' : s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls;
-  // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
-  if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
-  if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
+  const { cls, wcls } = shapeStyle(s);
   if (s.t === 'line') {
     // Every conductor one weight, whatever its diameter: a single line, as drawing practice has it
     return '<polyline class="' + cls + ' sd-l"' + o + ' points="' + s.pts.map(P).join(' ') + '" ' + sw(wcls) + '/>';
@@ -1711,6 +1825,7 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
     else if (k === 'cut') g = '<rect class="sd-eq" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
     else if (k === 'bey') g = '<rect class="sd-eq sd-bey" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
     else if (k === 'hid') g = ln('sd-eq sd-hid');
+    else if (k.startsWith('is-')) { const q = [f2(x0 + 2), f2(yc - 1.6), f2(x1 - 2), f2(yc + 1.6)]; g = '<rect class="sd-eq sd-' + k + '" x="' + q[0] + '" y="' + q[1] + '" width="' + (sx - 4) + '" height="3.2"/>' + (k === 'is-rm' ? '<path class="sd-rmx" d="M' + q[0] + ' ' + q[1] + 'L' + q[2] + ' ' + q[3] + 'M' + q[0] + ' ' + q[3] + 'L' + q[2] + ' ' + q[1] + '"/>' : ''); }
     else if (k === 'egrid') g = ln('sd-egrid');
     else if (k === 'buscut') g = ln('sd-dimx') .replace('sd-dimx', 'sd-dimx" style="stroke:none') + '<circle class="sd-buscut" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="1"/>' + text(xm + 1.8, yc + T.h.lab / 2 + 0.3, phaseName(d, 0), 'sd-t sd-t-ph', 'start', 0, T.lab);
     else if (k === 'safe') g = ln('sd-safe');
@@ -1725,6 +1840,7 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
 }
 function legendItems(S, V) {
   const rows = legendBase(S, V), R = V.rs;
+  if (STAT && STAT.any) for (const s of usedStatuses(STAT)) if (s !== 'new') rows.push(['is-' + s, STATUS[s].name]);
   if (R) {
     if (R.kind === 'plan' ? R.zones.length : (R.profile || []).some(q => q[1] > 0.05)) rows.push(R.kind === 'plan' ? ['rsz', 'Shielded to the height marked, sphere R ' + R.Rs + ' m'] : ['rsl', 'Lowest reach of the sphere, R ' + R.Rs + ' m']);
     if ((R.hits || []).length) rows.push(['rshit', 'Reached by the sphere']);
@@ -1762,6 +1878,7 @@ function sheetOf(S, d, v) {
     const i = S.yards.findIndex(y => y.id === v.slice(5));
     if (i >= 0) return { no: base + '-2' + String(i + 1).padStart(2, '0'), name: 'Side elevation, ' + S.yards[i].yard.name };
   }
+  if (v === 'dev') return { no: base + '-90', name: 'Deviation register' };
   return { no: base + '-01', name: 'General arrangement, plan' };
 }
 // The file name a sheet's copies go by (no extension): the title and the sheet's number, as the title block says
@@ -1769,7 +1886,7 @@ export function sheetFile(S, d, view) {
   return (String(d.meta.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + sheetOf(S, d, view || 'plan').no.toLowerCase();
 }
 // The drawing set in order: the single line diagram, the plan, the sections, the elevations
-const setOf = S => ['sld', 'plan'].concat(sectioned(S).map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
+const setOf = S => ['sld', 'plan'].concat(sectioned(S).map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id), devs(S).length ? ['dev'] : []);
 const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id : V.kind;
 
 /* The view's own title under it, underlined, with its scale and a scale bar: PLAN, SECTION B–B,
@@ -1831,10 +1948,10 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   /* Title block, from the bottom up: the fields of ISO 7200 and AS 1100.101 */
   const sh = T.sheet, yardNames = S.yards.map(yi => yi.yard.name);
   const t1 = m.title || 'Substation';
-  const t2 = V.kind === 'sld' ? yardNames.join(' and ') : V.kind === 'plan' ? yardNames.join(' and ') : V.kind === 'sec' ? ((S.yards.find(y => y.id === V.bay.yardId) || {}).yard || {}).name || '' : V.yard.yard.name;
-  const t3 = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name : 'Side elevation';
+  const t2 = V.kind === 'sld' || V.kind === 'dev' ? yardNames.join(' and ') : V.kind === 'plan' ? yardNames.join(' and ') : V.kind === 'sec' ? ((S.yards.find(y => y.id === V.bay.yardId) || {}).yard || {}).name || '' : V.yard.yard.name;
+  const t3 = V.kind === 'dev' ? 'Deviation register' : V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name : 'Side elevation';
   // The document type, the sheet in the set and the file a CAD copy goes by
-  const type = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' ? 'Section' : 'Elevation';
+  const type = V.kind === 'dev' ? 'Register' : V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' ? 'Section' : 'Elevation';
   const set = setOf(S), nth = set.indexOf(viewIdOf(V)) + 1;
   const fileName = (String(m.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + me.no.toLowerCase() + '.dxf';
   const nm = (v) => v || '–';
@@ -1848,7 +1965,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     // identification (the CAGE code) in its place
     { cells: [{ w: 0.44, lab: 'Document type', val: type }, { w: 0.3, lab: 'Date of issue', val: m.date ? dateText(m.date, ST) : '–' },
       ST.family === 'ansi' ? { w: 0.26, lab: 'CAGE code', val: '–' } : { w: 0.26, lab: 'Language', val: MK + String(ST.lang).split('-')[0] }] },
-    { h: 12, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
+    { h: 12, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' || V.kind === 'dev' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
     { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: nth + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: m.rev || 'A', size: 'num' }] },
     { foot: ['Do not scale. Use figured dimensions.', (ST.units === 'imperial' ? 'Levels in feet to FGL ' : 'Levels in metres to FGL ') + levelText(0, ST, true) + '. Copyright reserved.', 'File ' + fileName] },
   ];
@@ -1949,7 +2066,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   let top = (revBottom > fr.y0 ? revBottom : fr.y0) + pad;
   const gapHL = 0.55 * T.pitch, gapB = 0.9 * T.pitch, headH = h.head + gapHL;
   const heading = s => { o.push(text(x0 + pad, top + h.head, s, 'sd-head', 'start', 0, T.head)); return top + headH + h.note; };
-  const notes = V.kind === 'sld' ? [
+  const notes = V.kind === 'dev' ? ['Each finding is as the checks read it on the date of this drawing. A finding that reads differently later has to be accepted again.'] : V.kind === 'sld' ? [
     'Not to scale. One line stands for the three phases.',
     // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
     'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.',
@@ -1964,7 +2081,8 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   else if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
   if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
-  if (V.kind === 'sld') {
+  if (V.kind === 'dev') { /* its table says it all */ }
+  else if (V.kind === 'sld') {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
   } else if (S.yards.length) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
@@ -1989,7 +2107,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     top = y - h.note + gapB;
   }
   /* Electrical clearances, one row a switchyard */
-  if (V.kind !== 'sld' && S.yards.length && ST.ctab) {
+  if (V.kind !== 'sld' && V.kind !== 'dev' && S.yards.length && ST.ctab) {
     const si = S.yards.some(yi => yi.yard.SI), imp = ST.units === 'imperial', mmv = v => imp && isFinite(+v) ? MK + ftin(+v / 1000) : v;
     // Each heading over its unit, so the figures' columns stay narrow on a small sheet
     const cols = [['Switchyard', '', yi => yi.yard.name], ['Um', 'kV', yi => yi.yard.Um], ['LIWV', 'kV', yi => yi.yard.LI]]
@@ -2020,11 +2138,31 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     top = y + gapB;
   }
 
+  /* Deviations accepted: each number, what it is, what it covers and why. At most a third of what
+     is left, the rest on the register. A section lists those of its own bay. */
+  if (V.kind !== 'dev' && devs(S).length) {
+    const mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
+    const list = devs(S).filter(g => !mine || g.found.some(c => idsOf(c).some(id => mine.has(id))));
+    if (list.length) {
+      const ind = Math.max(...list.map(g => tw(g.no, T.note, true))) + 2, stop = top + Math.max((yBottom - top) / 3, headH + 5 * T.pitch);
+      let y = heading('DEVIATIONS'), n = 0;
+      for (const g of list) {
+        const its = devItems(S, d, g).join(', '), ls = wrapW(g.title + (its && !g.title.includes(its) ? ': ' + its : '') + '. ' + g.why, cw - ind, T.note);
+        const cut = ls.length > 4 ? ls.slice(0, 3).concat(clipW(ls.slice(3).join(' '), cw - ind, T.note)) : ls;
+        if (n && y + cut.length * T.pitch > stop - T.pitch) break;
+        cut.forEach((l, j) => { if (!j) o.push(text(x0 + pad, y, g.no, 'sd-note sd-b', 'start', 0, T.note)); o.push(text(x0 + pad + ind, y, l, 'sd-note', 'start', 0, T.note)); y += T.pitch; });
+        y += 0.35 * h.note; n++;
+      }
+      o.push(text(x0 + pad + ind, y, (n < list.length ? '+ ' + (list.length - n) + ' more. ' : '') + 'Register: ' + sheetOf(S, d, 'dev').no, 'sd-note', 'start', 0, T.note));
+      top = y + T.pitch - h.note + gapB;
+    }
+  }
+
   /* What is left down to the revisions: the legend, the key plan and the list of the other
      drawings share it, each given what it needs at least before any gets more. */
   const room = yBottom - top;
   const kp = (V.kind === 'sec' || V.kind === 'side') && ST.kplan;
-  const legRows = V.kind === 'sld' ? null : ST.etab ? legendRows(S, V, d) : [];
+  const legRows = V.kind === 'sld' ? null : ST.etab && V.kind !== 'dev' ? legendRows(S, V, d) : [];
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
   const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
   const others = ST.refs ? setOf(S).filter(v => v !== viewIdOf(V)) : [];
@@ -2198,7 +2336,8 @@ function legendRows(S, V, d) {
     if (!groups.has(key)) groups.set(key, { name, rating, tags: new Set(), n: 0 });
     const g = groups.get(key); g.tags.add(tag); g.n++;
   };
-  for (const R of Object.values(S.els)) if (!R.indoor) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
+  const is = id => { const s = STAT && STAT.any ? STAT.get(id) : 'new'; return s && s !== 'new' ? ', ' + STATUS[s].word : ''; };
+  for (const R of Object.values(S.els)) if (!R.indoor) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV' + is(R.el.id), rate(R.el));
   // A switchboard by its panels: one row a kind of panel and rating, tagged by panel
   const nm = designations(d);
   for (const B of S.bays) {
@@ -2215,8 +2354,8 @@ function legendRows(S, V, d) {
   for (const L of S.labels) if (L.kind === 'item' && L.sub) subs[L.o] = L.sub;
   for (const R of Object.values(S.items)) {
     const sub = subs[R.item.id] || '', plain = !sub || sub === R.defn.short || sub === R.defn.name;
-    if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub, '');
-    else add(R.item.desig || R.defn.desig, R.defn.name, plain ? '' : sub);
+    if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub + is(R.item.id), '');
+    else add(R.item.desig || R.defn.desig, R.defn.name + is(R.item.id), plain ? '' : sub);
   }
   for (const L of S.labels) if (L.kind === 'item' && L.o === 'site' && L.sub) add(L.text, L.sub, '');
   const range = set => {
@@ -2251,6 +2390,17 @@ function clipW(s, w, fs, bold) {
   if (tw(s, fs, bold) <= w) return s;
   while (s.length > 2 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
   return s.replace(/[\s,;:]+$/, '') + '…';
+}
+// Lines of a text that fit a width on the sheet (mm at font size fs), its words translated whole
+function wrapW(s, w, fs) {
+  const out = [];
+  let line = '';
+  for (const q of plain(said(s)).split(/\s+/)) {
+    const t = line ? line + ' ' + q : q;
+    if (line && tw(MK + t, fs) > w) { out.push(MK + line); line = q; } else line = t;
+  }
+  if (line) out.push(MK + line);
+  return out;
 }
 function wrap(s, n) {
   const words = String(s).split(/\s+/), out = [];
@@ -2295,5 +2445,8 @@ const PRINT_CSS = [
   // The rolling sphere: the zone it shields in green, what it reaches in red
   '.sd-rs-fill{fill:#1f7f63;fill-opacity:0.08;stroke:none}', '.sd-rs-line{fill:none;stroke:#1f7f63;stroke-width:0.3;stroke-dasharray:3 1.2}',
   '.sd-rs-hit{fill:none;stroke:#c6382f;stroke-width:0.9;stroke-linecap:round}', '.sd-rs-ring{fill:none;stroke:#c6382f;stroke-width:0.3}', '.sd-t-rs{fill:#1f7f63;font-weight:700}',
+  // Status: existing thin and grey, future in long dashes, to be removed in short red ones, crossed out
+  '.sd-is-ex.sd-is-ex{stroke:#8a8a8a}', '.sd-is-ex.sd-dot{fill:#8a8a8a}', '.sd-is-fu.sd-is-fu{stroke-dasharray:3 1.2}', '.sd-is-rm.sd-is-rm{stroke:#c6382f;stroke-dasharray:1.4 0.9}', '.sd-is-rm.sd-dot{fill:#c6382f}',
+  '.sd-rmx{fill:none;stroke:#c6382f;stroke-width:0.35}', '.sd-devf{fill:#fff;stroke:#111;stroke-width:0.25}',
   '.sd-na{fill:#111;stroke:#111;stroke-width:0.25}', '.sd-na-o{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-lgb{fill:#fff;stroke:#111;stroke-width:0.35}',
 ].join('');

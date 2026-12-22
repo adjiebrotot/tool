@@ -21,6 +21,7 @@ export function download(blob, name) {
 function viewName(S, view) {
   if (!view || view === 'plan') return 'plan';
   if (view === 'sld') return 'single-line-diagram';
+  if (view === 'dev') return 'deviation-register';
   const b = view.startsWith('sec:') && S.bays.find(x => x.id === view.slice(4));
   if (b) return 'section-' + slug(b.bay.name);
   const y = view.startsWith('side:') && S.yards.find(x => x.id === view.slice(5));
@@ -86,7 +87,7 @@ export function exportDXF(S, d, view, opts = {}) {
 }
 
 export function exportCSV(S, d) {
-  download(new Blob([scheduleCSV(schedule(S, d), d)], { type: 'text/csv;charset=utf-8' }), slug(d.meta.title) + '-schedule.csv');
+  download(new Blob([scheduleCSV(schedule(S, d), d, S)], { type: 'text/csv;charset=utf-8' }), slug(d.meta.title) + '-schedule.csv');
 }
 
 export function exportJSON(d) {

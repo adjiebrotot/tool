@@ -170,6 +170,15 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-bey.sd-dot { fill: var(--sd-faint); }
 /* What lies beyond a section's cut is background: it cannot be picked or dragged there (pick it in the plan) */
 .sd-svg .sd-bey { pointer-events: none; }
+/* Status (js/status.js): existing plant thin and grey, future in long dashes, what is to be removed in
+   short red ones and crossed out. A deviation's number flags what it covers. */
+.sd-svg .sd-is-ex.sd-is-ex { stroke: color-mix(in srgb, var(--sd-soft) 62%, var(--sd-paper)); stroke-width: .7; }
+.sd-svg .sd-is-ex.sd-dot { fill: color-mix(in srgb, var(--sd-soft) 62%, var(--sd-paper)); }
+.sd-svg .sd-is-fu.sd-is-fu { stroke-dasharray: 8 3; }
+.sd-svg .sd-is-rm.sd-is-rm { stroke: var(--sd-rs-hit); stroke-dasharray: 3 2.4; }
+.sd-svg .sd-is-rm.sd-dot { fill: var(--sd-rs-hit); }
+.sd-svg .sd-rmx { fill: none; stroke: var(--sd-rs-hit); stroke-width: 1.1; pointer-events: none; }
+.sd-svg .sd-devf { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .8; }
 .sd-svg .sd-buscut { fill: var(--sd-paper); stroke: var(--sd-cond); stroke-width: 1.2; }
 .sd-svg .sd-t-ph { font-weight: 700; fill: var(--sd-cond); }
 .sd-svg .sd-ldot { fill: var(--sd-soft); stroke: none; }
@@ -492,16 +501,38 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-chk-head:first-child { margin-top: 0; }
 .sdb-chk-head.sdb-lv-error { color: var(--sdb-err); }
 .sdb-chk-list { display: flex; flex-direction: column; gap: 6px; }
-.sdb-chk { display: flex; gap: 9px; width: 100%; padding: 9px 11px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font: inherit; font-size: .84rem; line-height: 1.45; text-align: left; }
-button.sdb-chk { cursor: pointer; }
-button.sdb-chk:hover, button.sdb-chk:focus-visible { border-color: var(--accent); outline: none; }
+.sdb-chk { border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: .84rem; line-height: 1.45; }
+.sdb-chk-main { display: flex; gap: 9px; width: 100%; padding: 9px 11px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; border-radius: inherit; }
+button.sdb-chk-main { cursor: pointer; }
+.sdb-chk:has(button.sdb-chk-main:hover), .sdb-chk:has(button.sdb-chk-main:focus-visible) { border-color: var(--accent); }
+button.sdb-chk-main:focus-visible { outline: none; }
+.sdb-chk-acts { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 0 11px 9px 34px; font-size: .78rem; }
+.sdb-chk-places { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 0 11px 8px 34px; font-size: .76rem; }
+.sdb-chk-changed { color: var(--sdb-warn); }
+.sdb-chk-why { font-style: normal; overflow-wrap: anywhere; }
+.sdb-chk-no { flex-shrink: 0; font-weight: 700; font-size: .78rem; min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sdb-chk.sdb-lv-acc { border-left: 3px solid var(--muted); }
+.sdb-chk-bar { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 11px; margin-bottom: 8px; border-radius: var(--radius-md); background: var(--info-bg); color: var(--info-text); font-size: .8rem; line-height: 1.4; }
+.sdb-chk-bar .btn-secondary { flex-shrink: 0; padding: 5px 10px; font-size: .78rem; }
+.sdb-chk-gone > summary { cursor: pointer; }
+.sdb-chk-gone > summary .sdb-chk-head { display: inline-flex; }
+.sdb-acc { display: flex; flex-direction: column; gap: 7px; padding: 4px 11px 11px; }
+.sdb-acc textarea { width: 100%; resize: vertical; font: inherit; font-size: .84rem; line-height: 1.4; }
+.sdb-acc textarea.is-bad { border-color: var(--sdb-err); }
+.sdb-acc-why { display: flex; flex-wrap: wrap; gap: 5px; }
+.sdb-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: .72rem; box-shadow: none; cursor: pointer; }
+.sdb-chip:hover, .sdb-chip.is-on { border-color: var(--accent); color: var(--text); }
+.sdb-acc-all { display: flex; align-items: center; gap: 7px; font-size: .8rem; }
+.sdb-acc-go { display: flex; gap: 8px; }
+.sdb-acc-go button { padding: 6px 14px; font-size: .82rem; }
+.sdb-standing { padding-top: 8px; }
 .sdb-chk.sdb-lv-error { border-left: 3px solid var(--sdb-err); }
 .sdb-chk.sdb-lv-warn { border-left: 3px solid var(--sdb-warn); }
 .sdb-chk.sdb-lv-info { border-left: 3px solid var(--info-text); }
 .sdb-chk-ico { flex-shrink: 0; width: 1.1em; text-align: center; }
-.sdb-lv-error > .sdb-chk-ico { color: var(--sdb-err); }
-.sdb-lv-warn > .sdb-chk-ico { color: var(--sdb-warn); }
-.sdb-lv-info > .sdb-chk-ico { color: var(--info-text); }
+.sdb-lv-error .sdb-chk-ico { color: var(--sdb-err); }
+.sdb-lv-warn .sdb-chk-ico { color: var(--sdb-warn); }
+.sdb-lv-info .sdb-chk-ico { color: var(--info-text); }
 .sdb-chk-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .sdb-chk-title { font-weight: 700; overflow-wrap: anywhere; }
 .sdb-chk-text { color: var(--muted); overflow-wrap: anywhere; }

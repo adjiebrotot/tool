@@ -9,6 +9,7 @@ import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
 import { viewShapes, sldLaid } from './sheet.js';
 import { rsGeom, rsRuns } from './rolling.js';
 import { styleOf, say } from './drawstyle.js';
+import { statusMap } from './status.js';
 
 // Layers named the way utility CAD standards do: discipline-type (E electrical, S structural,
 // C civil, A architectural, G general annotation)
@@ -24,8 +25,10 @@ const LAYER = {
 // stretches the sphere reaches
 export function dxf(S, d, view, opts = {}) {
   if (view === 'sld') return sldDxf(S, d);
+  if (view === 'dev') view = 'plan';   // the register is a table: its drawing is the plan's
   const st = styleOf(d), imp = st.units === 'imperial', caps = s => say(s, st);
   const V = viewShapes(S, view, d);
+  stat = statusMap(d);
   const RS = opts.rs ? rsGeom(S, d, V) : null;
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
@@ -105,8 +108,11 @@ function sldDxf(S, d) {
   const st = styleOf(d), caps = s => say(s, st);
   const L = sldLaid(S, d), k = L.k;
   const X = x => L.ox + x * k, Y = y => L.SH - (L.oy + y * k);
-  const layerOfCls = c => /sd-bus/.test(c) ? 'E-BUS' : /sd-cond|sd-dot/.test(c) ? 'E-COND' : /sd-cable/.test(c) ? 'E-CABL' : /sd-future/.test(c) ? 'E-FUTR' : 'E-SYMB';
+  stat = statusMap(d);
+  const layerOfCls = (c, o) => withStatus([clsLayer(c)], o)[0];
+  const clsLayer = c => /sd-bus/.test(c) ? 'E-BUS' : /sd-cond|sd-dot/.test(c) ? 'E-COND' : /sd-cable/.test(c) ? 'E-CABL' : /sd-future/.test(c) ? 'E-FUTR' : 'E-SYMB';
   const COL = { 'E-BUS': 5, 'E-COND': 5, 'E-CABL': 34, 'E-FUTR': 8, 'E-SYMB': 7, 'G-ANNO-TEXT': 7 };
+  if (stat.any) for (const s of new Set(stat.values())) if (FIELD[s]) for (const k of ['E-BUS', 'E-COND', 'E-CABL', 'E-SYMB']) COL[k + FIELD[s][0]] = FIELD[s][1];
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
   const n = v => (Math.round(v * 1000) / 1000).toString();
@@ -119,12 +125,12 @@ function sldDxf(S, d) {
   g(0, 'SECTION'); g(2, 'ENTITIES');
   for (const p of L.scn.prims) {
     if (p.t === 'pl' || p.t === 'pg') {
-      const layer = p.t === 'pg' ? 'E-SYMB' : layerOfCls(p.cls);
+      const layer = p.t === 'pg' ? withStatus(['E-SYMB'], p.o)[0] : layerOfCls(p.cls, p.o);
       g(0, 'POLYLINE'); g(8, layer); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, p.t === 'pg' ? 1 : 0);
       for (const q of p.pts) { g(0, 'VERTEX'); g(8, layer); g(10, n(X(q[0]))); g(20, n(Y(q[1]))); g(30, 0); }
       g(0, 'SEQEND'); g(8, layer);
     } else if (p.t === 'c') {
-      g(0, 'CIRCLE'); g(8, layerOfCls(p.cls)); g(10, n(X(p.c[0]))); g(20, n(Y(p.c[1]))); g(30, 0); g(40, n(p.r * k));
+      g(0, 'CIRCLE'); g(8, layerOfCls(p.cls, p.o)); g(10, n(X(p.c[0]))); g(20, n(Y(p.c[1]))); g(30, 0); g(40, n(p.r * k));
     } else if (p.t === 'tx') {
       const h = p.size * k * 0.72, just = p.anchor === 'middle' ? 1 : p.anchor === 'end' ? 2 : 0;
       g(0, 'TEXT'); g(8, 'G-ANNO-TEXT'); g(10, n(X(p.x))); g(20, n(Y(p.y))); g(30, 0); g(40, n(h)); g(1, caps(p.s).replace(/[\r\n]+/g, ' '));
@@ -137,7 +143,13 @@ function sldDxf(S, d) {
   return out.join('\r\n') + '\r\n';
 }
 
-function layerOf(s) {
+/* A layer's status at its end, as the US National CAD Standard writes it (E existing to remain,
+   D existing to demolish, F future; new work takes none), so a drafter can freeze each */
+let stat = null;
+const FIELD = { ex: ['-E', 8], fu: ['-F', 5], rm: ['-D', 1] };
+const withStatus = (l, o) => { const s = stat && stat.any && o ? FIELD[stat.get(o)] : null; return s ? [l[0] + s[0], s[1]] : l; };
+const layerOf = s => withStatus(baseLayer(s), s.o);
+function baseLayer(s) {
   const hidden = hiddenLayer(s);
   if (hidden) return hidden;
   if (s.L === 'bus' && s.cls === 'cond') return LAYER.bus;

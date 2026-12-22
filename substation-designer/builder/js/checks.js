@@ -1,5 +1,6 @@
 /* Design checks: what a concept layout is held to before anyone details it. Each finding is
-   { sev: 'error' | 'warn' | 'info', o: id to select, title, text, ref }. Distances are in metres
+   { code, sev: 'error' | 'warn' | 'info', o: id to select, ids, title, text, ref }, code its rule and
+   ids all it is about; findings.js adds what the designer decided about it. Distances are in metres
    here and quoted in the units a reader expects (mm for clearances, m for layout).
 
    What is checked
@@ -24,24 +25,29 @@ import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
 import { isEnd } from './model.js';
+import { settle, deviations } from './findings.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
 
+// The findings about where things stand against the fence and the land
+export const SITE_RULES = new Set(['boundary', 'fence-land', 'bay-out', 'bay-fence', 'bus-fence', 'item-out', 'tx-fence']);
+
 export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const out = [];
-  const add = (sev, o, title, text, ref, code) => out.push({ sev, o, title, text, ref: ref || '', code });
+  // o: the one thing it points at, or a list, the first pointed at and all of them what it is about
+  const add = (code, sev, o, title, text, ref) => { const ids = Array.isArray(o) ? o : [o]; out.push({ code, sev, o: ids[0], ids, title, text, ref: ref || '' }); };
 
   // ---- Per yard: the basis, then each bay
   for (const yi of S.yards) {
     if (yi.indoor) { indoorChecks(yi, S, add); continue; }   // a switchboard: its panels are type tested, its room is checked
     const y = yi.yard, sf = yi.sf, c = yi.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
-    add('info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
+    add('basis', 'info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
     const bays = S.bays.filter(b => b.yardId === y.id);
-    if (!y.buses.length && bays.length) add('warn', y.id, y.name + ' has no busbar', 'Add a busbar so the bays have something to connect to.');
+    if (!y.buses.length && bays.length) add('no-busbar', 'warn', y.id, y.name + ' has no busbar', 'Add a busbar so the bays have something to connect to.');
     // Bus portal legs
     for (const bus of yi.buses) {
-      if (bus.legGap < N) add('error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
+      if (bus.legGap < N) add('portal-steel', 'error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
       // Height is checked on the actual sagged sub-conductors below.
     }
     // Bays in the same column and side
@@ -51,12 +57,12 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (isEnd(b.bay)) {
         // (at an end of its busbar, in line with it: one bay to an end)
         const bus = yi.buses.find(B => B.id === b.bay.bus) || yi.buses[0], key = (bus ? bus.id : '') + ':' + b.bay.end;
-        if (ends[key]) add('error', b.id, b.bay.name + ' shares a busbar end with ' + ends[key].bay.name, 'Both stand in line at the ' + (b.bay.end > 0 ? 'end' : 'start') + ' of ' + (bus ? bus.bus.name : 'the busbar') + '. Stand one of them at a column instead.');
+        if (ends[key]) add('end-shared', 'error', [b.id, ends[key].id], b.bay.name + ' shares a busbar end with ' + ends[key].bay.name, 'Both stand in line at the ' + (b.bay.end > 0 ? 'end' : 'start') + ' of ' + (bus ? bus.bus.name : 'the busbar') + '. Stand one of them at a column instead.');
         else ends[key] = b;
         continue;
       }
       const key = b.bay.col + ':' + b.bay.side;
-      if (slot[key]) add('error', b.id, b.bay.name + ' shares a column with ' + slot[key].bay.name, 'Two bays on the same side of the busbars at column ' + (b.bay.col + 1) + ' sit on top of each other. Move one to a free column.');
+      if (slot[key]) add('column-shared', 'error', [b.id, slot[key].id], b.bay.name + ' shares a column with ' + slot[key].bay.name, 'Two bays on the same side of the busbars at column ' + (b.bay.col + 1) + ' sit on top of each other. Move one to a free column.');
       else slot[key] = b;
     }
     // Neighbouring bays: outer phase to outer phase
@@ -66,7 +72,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (!nb || !nb.placed.length) continue;
       const hwA = Math.max(...b.placed.flatMap(R => R.live.map(l => Math.max(l.halfW || 0, l.reach || 0)))), hwB = Math.max(...nb.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
       const gap = c.W - 2 * c.p - hwA - hwB;
-      if (gap < Npp) add('error', b.id, b.bay.name + ' to ' + nb.bay.name, 'Outer phases of neighbouring bays are ' + mm(gap) + ' mm apart, under ' + sf.Npp + ' mm phase to phase. Widen the bay width or close the phase spacing.', sf.ref);
+      if (gap < Npp) add('bay-gap', 'error', [b.id, nb.id], b.bay.name + ' to ' + nb.bay.name, 'Outer phases of neighbouring bays are ' + mm(gap) + ' mm apart, under ' + sf.Npp + ' mm phase to phase. Widen the bay width or close the phase spacing.', sf.ref);
     }
     for (const b of bays) bayChecks(b, yi, S, add);
   }
@@ -80,12 +86,12 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const hvY = classOf(P.hv), sfH = safety({ Um: hvY.Um, LI: hvY.LI, SI: hvY.SI, clr: {} });
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
       // (a cable connection is enclosed and earthed, as an LV cable box is)
-      if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv)) add('error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
+      if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv)) add('hv-low', 'error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', 'IEC 61936-1 minimum height H');
       // An LV cable box is enclosed and earthed: no live part stands open, so H does not apply
       if (R.term.lv && !(R.out && R.out.cable && R.out.cable.lv)) {
         const lvY = classOf(P.lv), sfL = safety({ Um: lvY.Um, LI: lvY.LI, SI: lvY.SI, clr: {} });
         const lvTop = Math.min(...R.term.lv.map(t => t[2]));
-        if (lvTop < sfL.H / 1000) add('warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier.', 'IEC 61936-1 minimum height H');
+        if (lvTop < sfL.H / 1000) add('lv-low', 'warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier.', 'IEC 61936-1 minimum height H');
       }
       // Bund
       const bund = R.out.bund;
@@ -93,7 +99,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
         // Only the open space holds oil: under the grating, or the voids of a stone fill
         const vol = bund.vol != null ? bund.vol : bund.area * (P.bundD || 0.9), need = bund.need != null ? bund.need : 1.1 * P.oil / 1000;
         const water = Math.max(0, need - 1.1 * P.oil / 1000);
-        if (vol < need - 0.05) add('warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'The bund holds about ' + vol.toFixed(1) + ' m³ in its open space' + (bund.fill === 'stone' ? ' (the voids of the stone, about 40%)' : '') + ' for ' + (P.oil / 1000).toFixed(1) + ' m³ of oil. It needs 110% of the oil (' + (1.1 * P.oil / 1000).toFixed(1) + ' m³)' + (water > 0 ? ' and ' + water.toFixed(1) + ' m³ of fire water' : '') + ', ' + need.toFixed(1) + ' m³ in all; widen the bund margin or deepen it.', 'AS 2067, RUS 1724E-302, IEC 61936-1 oil containment');
+        if (vol < need - 0.05) add('bund', 'warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'The bund holds about ' + vol.toFixed(1) + ' m³ in its open space' + (bund.fill === 'stone' ? ' (the voids of the stone, about 40%)' : '') + ' for ' + (P.oil / 1000).toFixed(1) + ' m³ of oil. It needs 110% of the oil (' + (1.1 * P.oil / 1000).toFixed(1) + ' m³)' + (water > 0 ? ' and ' + water.toFixed(1) + ' m³ of fire water' : '') + ', ' + need.toFixed(1) + ' m³ in all; widen the bund margin or deepen it.', 'AS 2067, RUS 1724E-302, IEC 61936-1 oil containment');
       }
     }
   }
@@ -105,23 +111,23 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const A = oily[i], B = oily[j], G = oilClearance(Math.max(A.P.oil, B.P.oil)).other;
       const dd = polyDist(foot(A), foot(B));
       if (dd >= G) continue;
-      if (wallBetween(A, B, walls)) { add('info', A.item.id, (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
-      add('error', A.item.id, A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(A.P.oil, B.P.oil).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation');
+      if (wallBetween(A, B, walls)) { add('fire-ok', 'info', [A.item.id, B.item.id], (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
+      add('oil-tx', 'error', [A.item.id, B.item.id], A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(A.P.oil, B.P.oil).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation');
     }
     for (const Bd of items.filter(R => R.item.type === 'bld')) {
       const A = oily[i], G = oilClearance(A.P.oil);
       const dd = polyDist(foot(A), foot(Bd));
-      if (dd < G.other) add('error', Bd.item.id, A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
-      else if (dd < G.combustible) add('info', Bd.item.id, (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
+      if (dd < G.other) add('oil-bld', 'error', [Bd.item.id, A.item.id], A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      else if (dd < G.combustible) add('oil-near', 'info', [Bd.item.id, A.item.id], (Bd.item.desig || 'Building') + ' near ' + A.item.desig, m2(dd) + ' m from the transformer: fine for a non-combustible wall, short of the ' + G.combustible + ' m a combustible one needs.', 'IEC 61936-1 transformer fire separation');
     }
     // The building of an indoor switchboard
     for (const yi of S.yards) if (yi.house) {
       const A = oily[i], G = oilClearance(A.P.oil), dd = polyDist(foot(A), yi.house), nmB = 'the ' + yi.yard.name + ' building';
-      if (dd < G.other) add('error', yi.id, A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
+      if (dd < G.other) add('oil-house', 'error', [yi.id, A.item.id], A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m to a non-combustible wall (' + G.combustible + ' m to a combustible one), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
     }
   }
   // ---- What may connect to what, and what may stand where (rules.js)
-  for (const f of rules) add(f.level === 'block' ? 'error' : 'warn', f.o, f.title, f.text, 'Connection and containment rules', f.rule);
+  for (const f of rules) add(f.rule, f.level === 'block' ? 'error' : 'warn', f.ids && f.ids.length ? [f.o, ...f.ids.filter(i => i !== f.o)] : f.o, f.title, f.text, 'Connection and containment rules');
 
   // ---- Ratings: what is connected has to carry what the yard can deliver (a figure a part does not carry yet is skipped)
   const num = (...v) => { for (const x of v) if (x != null && isFinite(+x) && +x > 0) return +x; return null; };
@@ -129,18 +135,18 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const Ik = num(yi.c.Ik);
     for (const b of S.bays.filter(q => q.yardId === yi.id)) for (const R of b.placed) {
       const t = R.el.type, nmR = (R.el.desig || R.defn.desig) + ' in ' + b.bay.name;
-      if (Ik && (t === 'cb' || t === 'cbdt')) { const isc = num(R.P.Isc, R.P.Ib); if (isc && isc < Ik - 1e-6) add('error', R.el.id, nmR + ': breaking current under the fault level', 'It breaks ' + isc + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. A breaker that cannot clear the fault cannot be connected here: pick a higher rating.', 'IEC 62271-100'); }
-      if (Ik && (t === 'ds' || t === 'es')) { const ik = num(R.P.Ik); if (ik && ik < Ik - 1e-6) add('error', R.el.id, nmR + ': short-time current under the fault level', 'It carries ' + ik + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. Pick a higher short-time rating.', 'IEC 62271-102'); }
+      if (Ik && (t === 'cb' || t === 'cbdt')) { const isc = num(R.P.Isc, R.P.Ib); if (isc && isc < Ik - 1e-6) add('rate-isc', 'error', R.el.id, nmR + ': breaking current under the fault level', 'It breaks ' + isc + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. A breaker that cannot clear the fault cannot be connected here: pick a higher rating.', 'IEC 62271-100'); }
+      if (Ik && (t === 'ds' || t === 'es')) { const ik = num(R.P.Ik); if (ik && ik < Ik - 1e-6) add('rate-ik', 'error', R.el.id, nmR + ': short-time current under the fault level', 'It carries ' + ik + ' kA, and ' + yi.yard.name + ' can deliver ' + Ik + ' kA. Pick a higher short-time rating.', 'IEC 62271-102'); }
       const feed = t === 'cb' || t === 'cbdt' ? b.bay.feeds && S.items[b.bay.feeds.item] : null;
       if (feed && feed.P.mva) {
         const kv = +(b.bay.feeds.w === 'lv' ? feed.P.lv : feed.P.hv) || yi.yard.kv, need = feed.P.mva * 1000 / (Math.sqrt(3) * kv), ir = num(R.P.Ir, R.P.In);
-        if (ir && ir < need) add('warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A and ' + feed.P.mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A. Pick a higher rated current.', 'IEC 62271-1');
+        if (ir && ir < need) add('rate-ir', 'warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A and ' + feed.P.mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A. Pick a higher rated current.', 'IEC 62271-1');
       }
     }
   }
 
   arrangementChecks(S, add, polyDist);
-  for (const it of S.earthIssues || []) add('error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage.', 'Neutral connection', 'neutral');
+  for (const it of S.earthIssues || []) add('neutral', 'error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage.', 'Neutral connection');
 
   // ---- Fence and land
   const st = S.site, f = st.fence, fx0 = f[0][0], fy0 = f[0][1], fx1 = f[2][0], fy1 = f[2][1];
@@ -151,7 +157,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     let out = 0;
     for (const p of f) out = Math.min(out, sdist(p, st.boundary));
     for (const p of st.boundary) if (pip(p, f)) out = Math.min(out, -edgeNear(p, f).d);
-    if (out < -0.01) add('error', 'site', 'Fence outside the land', 'The fence runs up to ' + m2(-out) + ' m outside the boundary of the land. Move its corners inside (select the fence), or set it back from the land again (Properties, Site).', '', 'boundary');
+    if (out < -0.01) add('fence-land', 'error', 'site', 'Fence outside the land', 'The fence runs up to ' + m2(-out) + ' m outside the boundary of the land. Move its corners inside (select the fence), or set it back from the land again (Properties, Site).', '');
   }
   for (const b of S.bays) {
     const E = b.sf.E / 1000, out1 = [], near = [];
@@ -163,18 +169,18 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (w < 0) out1.push(R.el.desig || R.defn.desig); else if (w < E) near.push(R.el.desig || R.defn.desig);
       worst = Math.min(worst, w);
     }
-    if (out1.length) add('error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).', '', 'boundary');
-    else if (near.length) add('error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E', 'boundary');
+    if (out1.length) add('bay-out', 'error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).', '');
+    else if (near.length) add('bay-fence', 'error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
   }
   for (const yi of S.yards) for (const bus of yi.buses) {
     let worst = Infinity;
     for (const ph of bus.phases) for (const p of ph) worst = Math.min(worst, inset(p));
-    if (worst < yi.sf.E / 1000) add('error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E', 'boundary');
+    if (worst < yi.sf.E / 1000) add('bus-fence', 'error', bus.id, bus.bus.name + (worst < 0 ? ' runs outside the fence' : ' too close to the fence'), (worst < 0 ? 'The busbar crosses the fence.' : 'Busbar ends ' + m2(worst) + ' m inside the fence, under E = ' + m2(yi.sf.E / 1000) + ' m.'), 'IEC 61936-1 boundary clearance E');
   }
   // A road bend tighter than its corner radius: the pieces either side are too short for the arc
   for (const R of items) if (R.item.type === 'road' && S.net && S.net[R.item.id]) for (const A of S.net[R.item.id].arcs) {
     // Still 9 m or more inside, a low loader turns (road.js, Corner radius): a note, not a warning
-    if (A.rq != null && A.ri < A.rq - 0.05) add(A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m corner radius set: a piece either side, or a road branching off near the corner, leaves no room for the full arc. Lengthen the pieces, move the branch along, or lower the corner radius.');
+    if (A.rq != null && A.ri < A.rq - 0.05) add('bend', A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m corner radius set: a piece either side, or a road branching off near the corner, leaves no room for the full arc. Lengthen the pieces, move the branch along, or lower the corner radius.');
   }
   for (const R of items) {
     // An entrance road may cross the fence, but neither kerb can cut
@@ -183,23 +189,23 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const ins = Math.min(...pts.map((a,i) => st.poly
       ? edgeRoom(a, pts[(i+1)%pts.length], road ? st.boundary : f)
       : road ? onLand(a) : inset(a)));
-    if (ins < (road ? -0.01 : 0)) add('error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '', 'boundary');
+    if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
     else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
       const yi = S.yards[0], E = yi ? yi.sf.E / 1000 : 3;
       const w = Math.min(...R.term.hv.map(inset));
-      if (w < E) add('error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E', 'boundary');
+      if (w < E) add('tx-fence', 'error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', 'IEC 61936-1 boundary clearance E');
     }
   }
 
   // ---- Fence height and the earth grid
   const fh = d && d.site ? d.site.fenceH : 2.5, au = S.yards.some(yi => yi.c && yi.c.basis === 'au');
-  if (fh < 1.8) add('warn', null, 'Fence too low', 'The perimeter fence is ' + m2(fh) + ' m high. IEC 61936-1 asks for at least 1.8 m' + (au ? ', and its Australian difference for 2.5 m.' : '.'), 'IEC 61936-1 clause 7.2.6');
-  else if (au && fh < 2.5) add('warn', null, 'Fence lower than AS 2067 asks', 'The perimeter fence is ' + m2(fh) + ' m high; on an Australian basis it is at least 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference');
+  if (fh < 1.8) add('fence-low', 'warn', null, 'Fence too low', 'The perimeter fence is ' + m2(fh) + ' m high. IEC 61936-1 asks for at least 1.8 m' + (au ? ', and its Australian difference for 2.5 m.' : '.'), 'IEC 61936-1 clause 7.2.6');
+  else if (au && fh < 2.5) add('fence-au', 'warn', null, 'Fence lower than AS 2067 asks', 'The perimeter fence is ' + m2(fh) + ' m high; on an Australian basis it is at least 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference');
   if (S.site && S.site.grid && S.bays.length) {
     const G = S.site.grid, rho = (d.site && d.site.rho) || 100, E = gridCalc(G, rho, gridCurrent(d, S));
     const fig = 'A ' + m2(G.mesh) + ' m mesh, ' + Math.round(G.len) + ' m of copper and ' + G.rods + ' rods: grid resistance ' + E.Rg.toFixed(2) + ' Ω, ground potential rise ' + Math.round(E.GPR) + ' V for ' + (E.Ig / 1000).toFixed(1) + ' kA into the grid' + (cabledIn(S) && !(d.site && d.site.If > 0) ? ' (30% of the fault: every circuit comes in by cable and its screens carry the rest)' : '') + ' in ' + rho + ' Ω·m soil. Touch ' + Math.round(E.Em) + ' V against ' + Math.round(E.Et) + ' V allowed, step ' + Math.round(E.Es) + ' V against ' + Math.round(E.Est) + ' V (50 kg, ' + E.ts + ' s, 150 mm of crushed rock).';
-    if (E.ok) add('info', null, 'Earth grid checked', fig + ' A concept estimate: confirm it with measured soil resistivity and the fault current split at detailed design.', 'IEEE 80, AS 2067 Section 8');
-    else add('warn', null, 'Earth grid touch or step voltage too high', fig + ' Close the mesh, add rods, or take a lower fault current into the grid if the earthwires and cable sheaths carry more of it.', 'IEEE 80, AS 2067 Section 8');
+    if (E.ok) add('grid-ok', 'info', null, 'Earth grid checked', fig + ' A concept estimate: confirm it with measured soil resistivity and the fault current split at detailed design.', 'IEEE 80, AS 2067 Section 8');
+    else add('grid-touch', 'warn', null, 'Earth grid touch or step voltage too high', fig + ' Close the mesh, add rods, or take a lower fault current into the grid if the earthwires and cable sheaths carry more of it.', 'IEEE 80, AS 2067 Section 8');
   }
 
   // ---- Shielding
@@ -208,26 +214,29 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   // (with every switchboard indoors and nothing live in the open, the buildings' own lightning
   // protection system covers the site, IEC 62305)
   const enclosed = S.bays.length && S.bays.every(b => b.indoor) && !livePoints(S, 2).length;
-  if (enclosed && !masts && !peaks) add('info', null, 'Nothing live in the open', 'Every switchboard is indoors and the transformers are connected by cable, so no busbar or conductor is exposed to a lightning strike. The buildings take a lightning protection system of their own (IEC 62305): air terminals on the roof and down conductors to the earth grid.', 'IEC 62305');
-  else if (S.bays.length && !masts && !peaks) add('warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
+  if (enclosed && !masts && !peaks) add('shield-none-needed', 'info', null, 'Nothing live in the open', 'Every switchboard is indoors and the transformers are connected by cable, so no busbar or conductor is exposed to a lightning strike. The buildings take a lightning protection system of their own (IEC 62305): air terminals on the roof and down conductors to the earth grid.', 'IEC 62305');
+  else if (S.bays.length && !masts && !peaks) add('no-shield', 'warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
   else if (S.bays.length) {
     const Rs = (d && d.site && d.site.Rs) || 24, rsp = rollingSphere(S, Rs);
     if (rsp.exposed.length) {
       const p = rsp.exposed.reduce((a, b) => b[2] > a[2] ? b : a);
-      add('warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. ' + (masts ? 'Add a mast near them or raise the masts.' : 'The earthwires on the gantries and portals do not reach them: add lightning masts (Lightning masts in Quick Builder places them), or a gantry or portal with an earthwire peak over them.') + ' Rolling sphere, over the Plan, a Section or 3D, marks them in red.', 'IEEE 998 rolling sphere');
-    } else add('info', null, 'Lightning shielding checked', 'A ' + Rs + ' m rolling sphere reaches none of the ' + rsp.n + ' points tested on the busbars and overhead conductors, each settled to about a centimetre. Rolling sphere, over the Plan, a Section or 3D, draws the zone it shields. Confirm it with a shielding study at detailed design.', 'IEEE 998 rolling sphere');
+      add('shield-out', 'warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. ' + (masts ? 'Add a mast near them or raise the masts.' : 'The earthwires on the gantries and portals do not reach them: add lightning masts (Lightning masts in Quick Builder places them), or a gantry or portal with an earthwire peak over them.') + ' Rolling sphere, over the Plan, a Section or 3D, marks them in red.', 'IEEE 998 rolling sphere');
+    } else add('shield-ok', 'info', null, 'Lightning shielding checked', 'A ' + Rs + ' m rolling sphere reaches none of the ' + rsp.n + ' points tested on the busbars and overhead conductors, each settled to about a centimetre. Rolling sphere, over the Plan, a Section or 3D, draws the zone it shields. Confirm it with a shielding study at detailed design.', 'IEEE 998 rolling sphere');
   }
 
   // ---- Earthwires: landed on the structures and through them to the earth grid
   const ew = S.ew;
   if (ew && ew.n) {
     const fig = ew.n + ' earthwire span' + (ew.n === 1 ? '' : 's') + ', ' + Math.round(ew.len) + ' m in all, clamped to the peaks of ' + ew.structures + ' structure' + (ew.structures === 1 ? '' : 's') + (ew.nets > 1 ? ' in ' + ew.nets + ' separate runs' : ' as one network') + '. Each clamp is bonded to its peak by a copper jumper, and each column runs down to a pier with a riser to the earth grid.';
-    if (ew.loose) add('warn', null, 'Earthwire not landed on a structure', ew.loose + ' earthwire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
-    else add('info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Earthwires between structures, in the site\'s properties, strings them into one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
+    if (ew.loose) add('ew-loose', 'warn', null, 'Earthwire not landed on a structure', ew.loose + ' earthwire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
+    else add('ew-ok', 'info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Earthwires between structures, in the site\'s properties, strings them into one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
   }
 
   const order = { error: 0, warn: 1, info: 2 };
   out.sort((a, b) => order[a.sev] - order[b.sev]);
+  // What the designer accepted, and what leaves with plant to be removed (findings.js)
+  settle(out, d);
+  S.dev = deviations(d, out);
   return out;
 }
 
@@ -236,33 +245,33 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
    the room the board stands in: the operating aisle and the clear height. */
 function indoorChecks(yi, S, add) {
   const y = yi.yard, G = yi.indoor, bays = S.bays.filter(b => b.yardId === y.id);
-  add('info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + (G.hv ? ' bays' : ' panels') + ' in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
-  if (!y.buses.length && bays.length) add('warn', y.id, y.name + ' has no busbar', 'Add a busbar section so the panels have something to connect to.');
+  add('indoor', 'info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + (G.hv ? ' bays' : ' panels') + ' in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
+  if (!y.buses.length && bays.length) add('no-busbar', 'warn', y.id, y.name + ' has no busbar', 'Add a busbar section so the panels have something to connect to.');
   for (const b of bays) {
     const bay = b.bay, role = roleOf(bay);
-    if (!b.placed.length) { if (role !== 'spare') add('info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
-    if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
-    if ((role === 'inc' || role === 'txf' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
-    if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+    if (!b.placed.length) { if (role !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
+    if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
+    if ((role === 'inc' || role === 'txf' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('no-breaker', 'warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
+    if (bay.feeds && !S.items[bay.feeds.item]) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   }
   const minAisle = G.gear === 'mc' ? Math.round((0.55 * G.D + 1.2) * 10) / 10 : G.hv ? 2.0 : 1.4;
-  if (G.aisle < minAisle - 0.005) add('warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(G.aisle) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out on its service trolley, with room to pass it, needs about ' : 'Operating the panels and moving one in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions');
+  if (G.aisle < minAisle - 0.005) add('aisle', 'warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(G.aisle) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out on its service trolley, with room to pass it, needs about ' : 'Operating the panels and moving one in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions');
   const minRoom = G.gear === 'mc' ? Math.max(3.0, G.Hd + 0.3) : G.H + 0.5;
-  if (G.room < minRoom - 0.005) add('warn', y.id, y.name + ': room too low', 'The clear height of the room is ' + m2(G.room) + ' m; ' + (G.gear === 'mc' ? 'the arc gas duct over the panels and its way out of the room need at least ' : 'lifting a panel into place and its pressure relief need at least ') + m2(minRoom) + ' m.', 'IEC 62271-200 internal arc classification, maker\'s installation instructions');
+  if (G.room < minRoom - 0.005) add('room-low', 'warn', y.id, y.name + ': room too low', 'The clear height of the room is ' + m2(G.room) + ' m; ' + (G.gear === 'mc' ? 'the arc gas duct over the panels and its way out of the room need at least ' : 'lifting a panel into place and its pressure relief need at least ') + m2(minRoom) + ' m.', 'IEC 62271-200 internal arc classification, maker\'s installation instructions');
 }
 
 function bayChecks(b, yi, S, add) {
   const sf = yi.sf, c = b.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
   const bay = b.bay;
-  if (!b.placed.length) { if (bay.kind !== 'spare') add('info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
+  if (!b.placed.length) { if (bay.kind !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
   const tied = bay.eq.some(e => e.bus);
-  if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
-  if (bay.feeds && !S.items[bay.feeds.item]) add('warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
+  if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
+  if (bay.feeds && !S.items[bay.feeds.item]) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   if (isEnd(bay)) {
-    if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');
+    if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('end-gone', 'warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');
   } else if (!bay.inline) {
     const cols = yi.buses.filter(bus => (bus.bus.from == null || bus.bus.from <= bay.col) && (bus.bus.to == null || bus.bus.to >= bay.col));
-    if (yi.buses.length && !cols.length) add('warn', b.id, bay.name + ' is beyond the busbars', 'No busbar runs past column ' + (bay.col + 1) + '.');
+    if (yi.buses.length && !cols.length) add('past-bus', 'warn', b.id, bay.name + ' is beyond the busbars', 'No busbar runs past column ' + (bay.col + 1) + '.');
   }
   // Equipment overlapping along the bay
   const P = b.placed.slice().sort((p, q) => p.el.x - q.el.x);
@@ -270,21 +279,21 @@ function bayChecks(b, yi, S, add) {
     const a = P[i], e = P[i + 1];
     if (a.el.link || e.el.link || a.mountId === e.el.id || e.mountId === a.el.id) continue;
     const gap = e.el.x - a.el.x - (a.len + e.len) / 2;
-    if (gap < 0.2) add('warn', e.el.id, (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.', 'Layout allowance', 'overlap');
+    if (gap < 0.2) add('overlap', 'warn', [e.el.id, a.el.id], (a.el.desig || a.defn.desig) + ' and ' + (e.el.desig || e.defn.desig) + ' overlap', 'In ' + bay.name + ' they are ' + m2(e.el.x - a.el.x) + ' m apart, centre to centre; give them at least ' + m2((a.len + e.len) / 2 + 0.2) + ' m.', 'Layout allowance');
   }
   for (const R of b.placed) {
     const nm = (R.el.desig || R.defn.desig) + ' (' + R.defn.short.toLowerCase() + ')';
     if (R.el.type === 'lt' && R.P.mount === 'cvt' && !R.mountId)
-      add('warn', R.el.id, nm + ' has no support', 'Set Along the bay to the same distance as the CVT in this bay, or choose a separate pedestal.');
+      add('trap-support', 'warn', R.el.id, nm + ' has no support', 'Set Along the bay to the same distance as the CVT in this bay, or choose a separate pedestal.');
     if (R.el.type === 'ds' && R.live.some(l => l.contactGap > 0.001))
-      add('error', R.el.id, nm + ' cannot reach its closed position', 'The busbar is too low for the folded linkage and its contact head. Check the busbar, post and support heights.');
+      add('contact', 'error', R.el.id, nm + ' cannot reach its closed position', 'The busbar is too low for the folded linkage and its contact head. Check the busbar, post and support heights.');
     // Heights
     const lows = R.live.map(l => l.lowZ).filter(v => v != null);
-    if (lows.length && Math.min(...lows) < H - 0.005) add('error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');
-    if (R.el.type === 'ds' && R.P.variant === 'pg' && c.Um < 72.5) add('warn', R.el.id, nm + ': no pantograph at this voltage', 'Pantograph disconnectors are made from 72.5 kV (Hitachi Energy, Hapam, SERW). At ' + c.kv + ' kV use a centre break or a vertical break.', 'Maker ranges');
+    if (lows.length && Math.min(...lows) < H - 0.005) add('live-low', 'error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support or fence the equipment off.', 'IEC 61936-1 minimum height H');
+    if (R.el.type === 'ds' && R.P.variant === 'pg' && c.Um < 72.5) add('pg-kv', 'warn', R.el.id, nm + ': no pantograph at this voltage', 'Pantograph disconnectors are made from 72.5 kV (Hitachi Energy, Hapam, SERW). At ' + c.kv + ' kV use a centre break or a vertical break.', 'Maker ranges');
     const bases = R.live.map(l => l.insBase).filter(v => v != null);
     const B0 = (sf.base || 2250) / 1000;
-    if (bases.length && Math.min(...bases) < B0 - 0.005) add('error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2');
+    if (bases.length && Math.min(...bases) < B0 - 0.005) add('base-low', 'error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2');
     // Phase to phase across the bay
     const ph = R.term.map(t => (t.a || t.t || t.b)[1]);
     for (let k = 0; k < R.live.length - 1; k++) {
@@ -293,8 +302,8 @@ function bayChecks(b, yi, S, add) {
       const s = Math.abs(ph[k + 1] - ph[k]);
       const closed = s - A.halfW - B.halfW;
       const open = s - Math.max(A.reach || 0, A.halfW) - B.halfW;
-      if (closed < Npp - 0.005) { add('error', R.el.id, nm + ': phases too close', 'Phase to phase ' + mm(closed) + ' mm in ' + bay.name + ', under ' + sf.Npp + ' mm.', sf.ref); break; }
-      if (open < Npp - 0.005) { add('error', R.el.id, nm + ': open blade too close to the next phase', 'With the blade open, ' + mm(open) + ' mm to the next phase in ' + bay.name + ', under ' + sf.Npp + ' mm. Use a double break or vertical break disconnector, or widen the phase spacing.', sf.ref); break; }
+      if (closed < Npp - 0.005) { add('phases', 'error', R.el.id, nm + ': phases too close', 'Phase to phase ' + mm(closed) + ' mm in ' + bay.name + ', under ' + sf.Npp + ' mm.', sf.ref); break; }
+      if (open < Npp - 0.005) { add('blade', 'error', R.el.id, nm + ': open blade too close to the next phase', 'With the blade open, ' + mm(open) + ' mm to the next phase in ' + bay.name + ', under ' + sf.Npp + ' mm. Use a double break or vertical break disconnector, or widen the phase spacing.', sf.ref); break; }
     }
   }
   // Outer phase to the gantry legs: the live parts beside the legs, the gantry's own and any
@@ -306,7 +315,7 @@ function bayChecks(b, yi, S, add) {
     const near = b.placed.filter(R => R === g || Math.abs(R.el.x - g.el.x) - (R.len || 0) / 2 - cw / 2 < N);
     const hw = Math.max(0, ...near.flatMap(R => R.live.map(l => (l && l.halfW) || 0)));
     const gap = b.F.W / 2 - cw / 2 - c.p - hw;
-    if (gap < N) add('error', g.el.id, bay.name + ': phase to earth at the gantry', 'The outer phase is ' + mm(gap) + ' mm from the gantry steel, under N = ' + sf.N + ' mm. Widen the bay or close the phase spacing.', sf.ref);
+    if (gap < N) add('gantry-steel', 'error', g.el.id, bay.name + ': phase to earth at the gantry', 'The outer phase is ' + mm(gap) + ' mm from the gantry steel, under N = ' + sf.N + ' mm. Widen the bay or close the phase spacing.', sf.ref);
   }
 }
 

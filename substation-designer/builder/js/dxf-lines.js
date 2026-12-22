@@ -10,7 +10,7 @@ export function lineTypes(g) {
 
 export function layerRecord(g, name, colour) {
   g(0, 'LAYER'); g(2, name); g(70, 0); g(62, colour);
-  g(6, name.endsWith('-HIDD') ? 'HIDDEN' : 'CONTINUOUS');
+  g(6, /-HIDD|-[DF]$/.test(name) ? 'HIDDEN' : 'CONTINUOUS');
 }
 
 export function hiddenLayer(s) {

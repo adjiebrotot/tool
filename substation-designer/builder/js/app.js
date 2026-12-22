@@ -70,7 +70,7 @@ function laidOut(d, S = null) {
 app.commit = function (label, fn, opts = {}) {
   const before = JSON.stringify(app.d);
   // What the single line diagram shows of each part, to see what this change does to it (sldedit.js)
-  const sig0 = opts.track === false || opts.style ? null : SL.sigOf(app.d);
+  const sig0 = opts.track === false || opts.style || opts.record ? null : SL.sigOf(app.d);
   const onSld = app.view === 'sld' || !!opts.sld;
   let res;
   app.grown = '';   // the land's new size, where this change grew it (opts.grow)
@@ -85,7 +85,7 @@ app.commit = function (label, fn, opts = {}) {
   // What the change left behind keeps its place round it (refit.js), but for a design just opened
   // or arranged, and on a site not laid out yet, which Arrange lays out whole
   let moved = null;
-  if (!opts.force && !opts.style && !(onSld && isFresh(app.d))) {
+  if (!opts.force && !opts.style && !opts.record && !(onSld && isFresh(app.d))) {
     const was = JSON.parse(before);
     try { moved = refit(app.d, was, app.S, opts.grow); } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
     if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
@@ -93,8 +93,9 @@ app.commit = function (label, fn, opts = {}) {
   if (opts.grow && !(moved && moved.land)) try { pre = growLand(app.d); } catch (e) { console.error(e); }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
   let scene, rules;
-  // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were
-  if (opts.style) { scene = app.S; rules = app.rules; }
+  // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were,
+  // and so does one of the record (opts.record: a finding accepted, a status set)
+  if (opts.style || opts.record) { scene = app.S; rules = app.rules; }
   else if (!opts.force) {
     let nb = [];
     try {

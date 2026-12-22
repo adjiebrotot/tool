@@ -15,6 +15,8 @@ import { endsOf, paramsOf } from '../net.js';
 import { REVIEW, terminals } from '../interfaces.js';
 import { glyph, catOf } from './icons.js';
 import { groupWords } from '../group.js';
+import { isOpen } from '../findings.js';
+import { STATUS, statusOf } from '../status.js';
 import { endsOn } from '../links.js';
 import { FULL as CABLE_FULL } from '../cables.js';
 import { isPoly, area as plotArea } from '../plot.js';
@@ -64,6 +66,7 @@ export function createInspector(app, host) {
       else if (f.kind === 'el') host.appendChild(elPanel(f.yard, f.bay, f.el));
       else if (f.kind === 'item') host.appendChild(itemPanel(f.item));
     }
+    if (f) { const p = host.lastElementChild, at = p.querySelector('.field-group'); p.insertBefore(standing(f), at); }
     if (f && (f.kind === 'el' || f.kind === 'item')) {
       const R = f.kind === 'el' ? app.S.els[app.sel] : app.S.items[app.sel];
       if (R && !R.indoor) host.appendChild(reviewPanel(R));
@@ -86,6 +89,8 @@ export function createInspector(app, host) {
       l.appendChild(row(id, nm, f.kind === 'yard' ? 'Switchyard, with the plant its bays feed' : '', null, [iconBtn('trash', 'Take ' + nm + ' out of the set', () => app.selectMany(ids.filter(x => x !== id)))]));
     }
     wrap.appendChild(group('In the set', l));
+    const sts = ids.map(id => { const f = findAny(app.d, id), o = f && (f.item || f.yard); return (o && o.st) || 'new'; });
+    wrap.appendChild(h('div', { class: 'field-group sdb-standing' }, statusField(ids, sts.every(v => v === sts[0]) ? sts[0] : '', null)));
     let dE = 0, dN = 0;
     wrap.appendChild(group('Move by',
       two(num({ label: 'East', unit: 'm', value: 0, min: -2000, max: 2000, step: 0.5, tip: 'A displacement, not a place: how far the whole set moves east (negative, west).', onChange: v => { dE = v || 0; } }),
@@ -93,6 +98,22 @@ export function createInspector(app, host) {
       h('div', { class: 'sdb-adds' }, h('button', { type: 'button', class: 'sdb-add', text: 'Move the set', onclick: () => app.moveGroup(dE, dN) }))));
     wrap.appendChild(actions(btn('Turn 90°', () => app.turnGroup(false), 'edit'), btn('Copy', () => app.duplicateGroup(), 'duplicate'), delBtn('Delete all', null, () => app.removeGroup())));
     return wrap;
+  }
+
+  /* ---- What stands already, and what this design does with it (status.js) ---- */
+  const STATUS_TIPS = { new: 'Built by this project.', ex: 'Stands already and stays. Drawn thin and grey, and its findings can be accepted together.', fu: 'Room is kept for it; it is not built yet. Drawn in long dashes.', rm: 'Stands already and is taken away. Drawn in short dashes and crossed out, and left out of the open findings.' };
+  function statusField(ids, own, up) {
+    const opts = ['new', 'ex', 'fu', 'rm'].map(k => [k, STATUS[k].name]);
+    if (up) opts.unshift(['', 'As the ' + up.of + ' (' + STATUS[up.st].word + ')']);
+    return select({ label: 'Status', value: own || (up ? '' : 'new'), opts, tip: 'New, existing, future or to be removed. A switchyard passes its status on to its bays, and a bay to its equipment.', tipOpts: STATUS_TIPS,
+      onChange: v => edit('Mark ' + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])) + ' ' + (v ? STATUS[v].word : 'as the ' + up.of), d => {
+        for (const id of ids) { const f = findAny(d, id), o = f && (f.el || f.bay || f.bus || f.item || f.yard); if (!o) continue; if (v && !(v === 'new' && !up)) o.st = v; else delete o.st; }
+      }, { record: true }) });
+  }
+  function standing(f) {
+    const o = f.el || f.bus || f.bay || f.item || f.yard;
+    const up = f.kind === 'el' ? { of: 'bay', st: statusOf(f.bay, f.yard) } : f.kind === 'bay' || f.kind === 'bus' ? { of: 'switchyard', st: statusOf(f.yard) } : null;
+    return h('div', { class: 'field-group sdb-standing' }, statusField([o.id], o.st, up));
   }
 
   /* ---- Pieces ---- */
@@ -111,7 +132,7 @@ export function createInspector(app, host) {
   function edit(label, fn, opts) { app.commit(label, fn, opts); }
   function sevOf(id) {
     let s = '';
-    for (const c of app.checks) if (c.o === id) { if (c.sev === 'error') return 'is-err'; if (c.sev === 'warn') s = 'is-warn'; }
+    for (const c of app.checks) if (c.o === id && isOpen(c)) { if (c.sev === 'error') return 'is-err'; if (c.sev === 'warn') s = 'is-warn'; }
     return s;
   }
   function row(id, name, sub, x, actions) {

@@ -34,6 +34,7 @@ import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
 import { findAny } from '../model.js';
+import { isOpen } from '../findings.js';
 import { isIndoor } from '../indoor.js';
 import { yardSpot } from '../edit.js';
 import * as NET from '../net.js';
@@ -161,7 +162,7 @@ export function createStage(app, host) {
   function mark() {
     if (!svg) return;
     for (const n of svg.querySelectorAll('.is-sel,.is-err')) n.classList.remove('is-sel', 'is-err');
-    for (const c of app.checks) if (c.sev === 'error' && c.o) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
+    for (const c of app.checks) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     for (const m of app.multi || []) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     if (hov) setHov(hov, true);

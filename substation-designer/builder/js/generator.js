@@ -17,7 +17,7 @@ import { knit } from './net.js';
 import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf, simplify, plotSides } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise, isEnd } from './model.js';
-import { runChecks } from './checks.js';
+import { runChecks, SITE_RULES } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, safety, oilClearance, clearanceN, mvClass, levelsFor } from './classes.js';
 import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, tubeFreeEnd, jumperRadius } from './layout.js';
@@ -280,7 +280,7 @@ export function generate(input) {
     const S = buildLayout(dn, { drawingOnly: true });
     const findings = runChecks(S, dn);
     const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
-    fit.off = blocks.filter(f => f.code === 'boundary').length;
+    fit.off = blocks.filter(f => SITE_RULES.has(f.code)).length;
     fit.bad = blocks.length - fit.off;
     fit.ok = !blocks.length && !fit.looseGate;
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :

@@ -15,6 +15,9 @@
                          diag: true, a bus disconnector kept on the diagonal whatever stands close to
                          it; absent, on it where its poles have room
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }
+   st     on a yard, bus, bay, el or item: 'ex' existing, 'fu' future, 'rm' to be removed, 'new'
+                         (status.js); absent, as what it belongs to, and new where nothing says
+   accept [{ key, why, by, date, title, text }]  the findings accepted with a reason (findings.js)
    arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
                          (np) and added (nw) that the plan has not laid out yet; absent, none
    site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, ..., land?, fenceLine?, gateEdge?, geo? }
@@ -26,6 +29,8 @@ import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
 import { cleanStyle } from './drawstyle.js';
+import { isStatus } from './status.js';
+import { cleanAccept } from './findings.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -143,17 +148,18 @@ export function normalise(src) {
   }
   const v1 = !(num(src.v, 1) >= 2);
   let maxId = 1;
+  const mark = (o, s) => { if (s && isStatus(s.st)) o.st = s.st; return o; };
   const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };
   for (const y of Array.isArray(src.yards) ? src.yards : []) {
     if (!y || typeof y !== 'object') continue;
     const c = classOf(num(y.kv, 132));
-    const yard = {
+    const yard = mark({
       id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um: num(y.Um, c.Um),
       LI: num(y.LI, c.LI), SI: num(y.SI, c.SI), x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
       scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
       fig: {}, clr: { basis: y.clr && (y.clr.basis === 'custom' || y.clr.basis === 'au') ? y.clr.basis : 'iec' }, buses: [], bays: [],
-    };
+    }, y);
     if (y.indoor === 'mc' || y.indoor === 'gis') yard.indoor = y.indoor;   // indoor switchgear (indoor.js); absent, an outdoor switchyard
     if (y.cbType === 'cbdt') yard.cbType = 'cbdt';   // the breakers chosen for a yard with none yet (edit.js yardBreaker); absent, live tank
     // A switchboard below 33 kV keeps its own voltage (6.6, 11, 20 kV...), which no outdoor class has
@@ -166,7 +172,7 @@ export function normalise(src) {
     if (y.clr) for (const k of ['Npe', 'Npp', 'hAdd', 'eAdd']) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k];
     for (const b of Array.isArray(y.buses) ? y.buses : []) {
       if (!b) continue;
-      const bus = { id: seen(str(b.id, 'u' + (++maxId))), name: str(b.name, 'Bus'), s: num(b.s, 0) };
+      const bus = mark({ id: seen(str(b.id, 'u' + (++maxId))), name: str(b.name, 'Bus'), s: num(b.s, 0) }, b);
       if (isFinite(+b.z) && b.z !== null && b.z !== '') bus.z = +b.z;
       if (b.type === 'tubular' || b.type === 'strung') bus.type = b.type;
       if (isFinite(+b.from) && b.from !== null) bus.from = Math.round(+b.from);
@@ -176,6 +182,7 @@ export function normalise(src) {
     for (const b of Array.isArray(y.bays) ? y.bays : []) {
       if (!b) continue;
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
+      mark(bay, b);
       if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
@@ -186,6 +193,7 @@ export function normalise(src) {
       for (const e of Array.isArray(b.eq) ? b.eq : []) {
         if (!e || !DEFS[e.type] || DEFS[e.type].kind !== 'bay') continue;
         const el = { id: seen(str(e.id, 'e' + (++maxId))), type: e.type, x: num(e.x, 0), rot: +e.rot === 180 ? 180 : 0, desig: str(e.desig, DEFS[e.type].desig), P: cleanP(e.type, e.P) };
+        mark(el, e);
         if (v1 && e.type === 'lt' && !('phases' in el.P)) el.P.phases = 'all';
         if (e.otherEndP && (e.type === 'gantry' || e.type === 'cse')) el.otherEndP = cleanP(e.type === 'gantry' ? 'cse' : 'gantry', e.otherEndP);
         if (e.bus) el.bus = String(e.bus);
@@ -209,6 +217,7 @@ export function normalise(src) {
   for (const it of Array.isArray(src.items) ? src.items : []) {
     if (!it || !DEFS[it.type] || DEFS[it.type].kind !== 'item') continue;
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
+    mark(item, it);
     if (typeof it.name === 'string') item.name = it.name;
     if (it.type === 'tx' && typeof it.ner === 'string') item.ner = it.ner;
     if (it.yard) item.yard = String(it.yard);
@@ -220,6 +229,8 @@ export function normalise(src) {
   // What the plan has not caught up with (arrange.js): absent, the plan is the design as it is
   const arr = cleanArr(d, src.arr);
   if (arr) d.arr = arr;
+  const acc = cleanAccept(src.accept);
+  if (acc.length) d.accept = acc;
   migrateBends(d, bends);
   settleLand(d);
   return d;

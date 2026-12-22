@@ -1424,21 +1424,23 @@ function bboxOf(prims) {
 // Line weights for a file, in millimetres
 const PW = cls => /sd-bus/.test(cls) ? 0.7 : /sd-cond|sd-cable/.test(cls) ? 0.35 : /sd-future/.test(cls) ? 0.25 : 0.25;
 // st: the drawing style (drawstyle.js): the words as it writes them, its line weights in print
-export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null) {
+// stat: the class an owner's status draws it with (sheet.js), else none
+export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null, stat = null) {
   const X = x => f2(ox + x * k), Y = y => f2(oy + y * k);
   const P = pts => pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ');
   const out = [];
   const dat = p => p.o && !print ? ' data-o="' + esc(p.o) + '"' : '';
   const sw = cls => print ? ' stroke-width="' + (st ? pen(PW(cls), st) : PW(cls)) + '"' : '';
+  const is = p => stat ? stat(p.o) : '';
   // The diagram's labels are written in capitals where they are made (upper()); the ratings and
   // notes as written. Both follow the style's words, units and decimal marker; mixed lettering
   // leaves them as they are made.
   const word = s => st ? say(s, Object.assign({}, st, { case: 'mixed' })) : s;
   for (const p of prims) if (p.t === 'pk' && !print) out.push('<rect class="sd-pick"' + dat(p) + ' x="' + X(p.x0) + '" y="' + Y(p.y0) + '" width="' + f2((p.x1 - p.x0) * k) + '" height="' + f2((p.y1 - p.y0) * k) + '"/>');
   for (const p of prims) {
-    if (p.t === 'pl') out.push('<polyline class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
-    else if (p.t === 'pg') out.push('<polygon class="' + p.cls + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
-    else if (p.t === 'c') out.push('<circle class="' + p.cls + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.bare ? ' stroke="none"' : p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
+    if (p.t === 'pl') out.push('<polyline class="' + p.cls + is(p) + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
+    else if (p.t === 'pg') out.push('<polygon class="' + p.cls + is(p) + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
+    else if (p.t === 'c') out.push('<circle class="' + p.cls + is(p) + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.bare ? ' stroke="none"' : p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
     else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '"' + (p.rot ? ' transform="rotate(' + p.rot + ' ' + X(p.x) + ' ' + Y(p.y) + ')"' : '') + '>' + esc(word(p.s)) + '</text>');
   }
   return out.join('');
@@ -1453,6 +1455,7 @@ const KEY = [
   ['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
   ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
   ['wd', 'Withdrawable, its isolating contacts'],
+  ['is-ex', 'Existing'], ['is-fu', 'Future'], ['is-rm', 'To be removed'],
 ];
 /* The rows of the key for the symbols used, from (x, y) down, at most maxH tall. */
 export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = null) {
@@ -1476,6 +1479,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (k === 'aux') { sc.circ([xs, yc - 1], 1.2, C_EQ); sc.circ([xs, yc + 0.8], 1.2, C_EQ); }
     else if (k === 'reactor') sc.pl(bumps(V(xs, yc - 1.8, s), 0, 7.5, 3), C_EQ);
     else if (k === 'capbank') { sc.pl([[xs - 1.8, yc - 0.4], [xs + 1.8, yc - 0.4]], C_EQ); sc.pl([[xs - 1.8, yc + 0.6], [xs + 1.8, yc + 0.6]], C_EQ); sc.pl([[xs, yc - 2], [xs, yc - 0.4]], C_EQ); sc.pl([[xs, yc + 0.6], [xs, yc + 2]], C_EQ); }
+    else if (k.startsWith('is-')) { sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], 'sd-cond sd-l sd-' + k); if (k === 'is-rm') sc.pl([[xs - 1.2, yc - 1.2], [xs + 1.2, yc + 1.2]], 'sd-rmx'), sc.pl([[xs - 1.2, yc + 1.2], [xs + 1.2, yc - 1.2]], 'sd-rmx'); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');
     else if (k === 'ner') { sc.pl([[xs - 0.8, yc - 2], [xs + 0.8, yc - 2], [xs + 0.8, yc + 1], [xs - 0.8, yc + 1], [xs - 0.8, yc - 2]], C_EQ); sc.pl([[xs, yc + 1], [xs, yc + 2.2]], C_EQ); }
     else if (k === 'prot') { sc.circ([xs, yc], 2.1, C_EQ); sc.txt(xs, yc + 0.6, '87', 1.7, 'sd-s', 'middle'); }

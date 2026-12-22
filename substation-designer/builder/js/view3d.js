@@ -18,6 +18,7 @@ import { solidGeom } from './rolling.js';
 import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } from './walk.js';
 import { createWalkHud } from './ui/walkhud.js';
 import { DEFS, stateOf } from './library.js';
+import { statusMap } from './status.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -479,7 +480,11 @@ export function createView3d(app, host, msg) {
   let siteKey = '';
   // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
   // so thin tubes go in a mesh of their own that casts none
-  const keyOf = q => matOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
+  // What stands already, comes later or goes (status.js) keeps its shape and takes a tint of its own
+  const TINT = { ex: { c: 0x9aa3ad, mix: 0.62 }, fu: { c: 0x5b8def, mix: 0.55, a: 0.38 }, rm: { c: 0xd0453a, mix: 0.6, a: 0.45 } };
+  let stat = null;
+  const tintOf = q => { const s = stat && q.o ? stat.get(q.o) : null; return s && s !== 'new' ? '~' + s : ''; };
+  const keyOf = q => matOf(q) + tintOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
   // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
   let roofs = true;
   function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
@@ -564,8 +569,8 @@ export function createView3d(app, host, msg) {
     try { return new T.Color(v || fallback); } catch (_) { return new T.Color(fallback); }
   }
   // A material as the view draws it; forExport leaves out what a GLB cannot carry
-  function makeMat(m) {
-    const s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
+  function makeMat(name) {
+    const [m, tint] = name.split('~'), s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
     const col = new T.Color(s.c);
     if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
     const clear = m === 'fence';
@@ -573,7 +578,9 @@ export function createView3d(app, host, msg) {
       color: col, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: tx,
       transparent: clear, side: clear ? T.DoubleSide : T.FrontSide, depthWrite: !clear, alphaTest: clear ? 0.02 : 0,
     });
-    M.name = m;
+    const t = tint && TINT[tint];
+    if (t) { M.color.lerp(new T.Color(t.c), t.mix); if (t.a) { M.transparent = true; M.opacity = t.a; M.depthWrite = false; } }
+    M.name = name;
     return M;
   }
   function mat(m) { return matCache[m] || (matCache[m] = makeMat(m)); }
@@ -723,7 +730,8 @@ export function createView3d(app, host, msg) {
     lineMats = [];
     model = new T.Group();
     picks = [];
-    const byMat = {};
+    const byMat = {}, sm = statusMap(app.d);
+    stat = sm.any ? sm : null;
     // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
     leafPrims = [];
     for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
@@ -757,10 +765,10 @@ export function createView3d(app, host, msg) {
         }
         if (sig[i].length) cum.push([triangles, items[i].o]);
       }
-      const g = mergeKept(geoms, MAT[m]?.t);
+      const g = mergeKept(geoms, MAT[m.split('~')[0]]?.t);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = !NO_SHADOW.has(m) && m === key;
+      mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m);
       mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
       mesh.userData.cached = true;
