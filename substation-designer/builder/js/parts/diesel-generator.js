@@ -121,9 +121,11 @@ def({
         louvres(g, endF ? 'y' : 'x', endF ? y : x, endF ? x : y, zb + lz, w - 0.16, lh);
       }
       if (o.sign && hd > 0.6) {
-        const [x, y, z] = F.at(u, z0 + hd * 0.9, 0.024), sw = Math.min(0.3, w * 0.38);
-        placard(g, [x, y, z], F.n, sw, 0.065, 'accessSign');
-        F.box(d, u, z0 + hd * 0.9 - 0.0325, sw, 0.065, 0.022, 0.002, 'sign');
+        const [x, y, z] = F.at(u, z0 + hd * 0.9, 0.024);
+        const S = placard(g, [x, y, z], F.n, Math.min(0.3, w * 0.38), 0.075, 'access');
+        F.box(d, u, z0 + hd * 0.9 - S.h / 2, S.w, S.h, 0.022, 0.002, 'sign');
+        // and under it the warning that the set starts by itself
+        if (hd > 1.0) placard(g, F.at(u, z0 + hd * 0.9 - S.h / 2 - 0.14, 0.024), F.n, Math.min(0.3, w * 0.38), 0.2, 'autostart');
       }
     };
     // The emergency stop: a red mushroom in a yellow guard collar on a yellow plate, outside by the controller
@@ -139,6 +141,8 @@ def({
       F.box(d, u + 0.02, z0 + hd * 0.3, w * 0.66, hd * 0.55, 0.022, 0.006, 'steelw');
       F.box(d, u + 0.02, z0 + hd * 0.33, w * 0.6, hd * 0.49, 0.028, 0.004, 'glass');
     };
+    // Beside the controller: the maker's rating plate
+    const ratings = (F, u, zp, pw) => placard(g, F.at(u, zp, 0.003), F.n, pw, pw * 0.7, 'np');
     const zf = zb + ht + 0.02;   // the level of the door swings in plan
     const rp = clamp(0.025 + 0.0032 * Math.sqrt(kva), 0.035, 0.16);   // exhaust pipe: about DN80 at 20 kVA, DN250 at 1000 kVA
     const hs = clamp(0.45 + kva / 800, 0.45, 1.1);                     // stack above the roof or silencer
@@ -186,6 +190,8 @@ def({
       const cw = Math.min(0.8, W * 0.55), ch = Math.min(0.75, h * 0.42), cz = H - 0.12 - ch;
       ctrl(EA, -0.04 * W, cw, cz, ch);
       estop(EA, Math.min(W / 2 - 0.09, cw / 2 - 0.04 * W + 0.12), cz + ch * 0.35);
+      const pw = Math.min(0.18, W / 2 - 0.04 * W - cw / 2 - 0.08);
+      if (pw >= 0.12) ratings(EA, -0.04 * W - cw / 2 - 0.03 - pw / 2, cz + ch * 0.6, pw);
       const gz = ht + 0.08, gh = cz - 0.1 - gz;
       if (gh > 0.15) {
         const n = Math.max(2, Math.round(gh / 0.075));
@@ -273,6 +279,7 @@ def({
           if (xcc + cwc / 2 + 0.3 < L / 2 - cp && chc > 0.3) {
             ctrl(F, xcc, cwc, ht + 1.0, chc);
             estop(F, xcc + cwc / 2 + 0.15, ht + 1.25);
+            if (h >= 1.9) ratings(F, ux(F, xcc + cwc / 2 + 0.15), ht + 1.55, 0.15);
             taken.push([xa - 0.05, xcc + cwc / 2 + 0.25]);
           } else if (xa + 0.12 < L / 2 - cp) { estop(F, xa + 0.06, ht + 1.2); taken.push([xa - 0.05, xa + 0.15]); }
         }

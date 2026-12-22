@@ -1,7 +1,7 @@
 /* Circuit breaker (dead tank) (cbdt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other circuit breakers is in breakers.js. */
 
-import { Detail, boltCircle, stays, gland } from './detail.js';
+import { Detail, boltCircle, stays, gland, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, insR, PLINTH, pad, anchors } from './common.js';
 import { DT_PP, DT_BUSH, dt, palmW, earthPad, mechCab, gdm, palm } from './breakers.js';
 
@@ -186,7 +186,8 @@ def({
       // Lifting lugs on the crown, between the bushing turrets and the cover
       const xLug = 0.2 + Math.max(0.06, (Lt / 2 - 0.62 - 0.2) / 2);
       for (const s of [-1, 1]) detail.box(s * xLug, y, zt + rt - 0.03, 0.14, 0.025, 0.12, 'tank');
-      g.box(0.25, y - rt - 0.02, zt - 0.1, 0.1, 0.03, 0.14, 'sign').only3d = 1;   // nameplate on the tank
+      g.box(0.25, y - rt - 0.02, zt - 0.1, 0.1, 0.03, 0.14, 'steelw').only3d = 1;   // the pole's own plate on the tank
+      placard(g, [0.25, y - rt - 0.035, zt - 0.03], [0, -1, 0], 0.09, 0.13, 'np');
       const ends = [], sy = Math.sign(y), cl = Math.cos(lean);
       for (const s of [-1, 1]) {
         // Along the pole by the V tilt, and for an outer pole out across the phases by its lean

@@ -16,7 +16,7 @@
    housing; a silicone housing moulded straight onto the blocks needs none (the arc burns
    through it). */
 
-import { Detail, dial, bolt } from './detail.js';
+import { Detail, dial, bolt, placard } from './detail.js';
 import { def, SUPH, r2, interp, legR, PLINTH, SUPPORT, Geo, support, pad } from './common.js';
 import { saUr, SA_H, base, tri, flange, tpad } from './line.js';
 
@@ -105,8 +105,8 @@ def({
           low = Math.min(low, zr2 - rr * 0.8);
         }
       }
-      // Rating plate on the bottom flange, facing out along the bay
-      d.box(Rb + 0.003, y, z0 + 0.145, 0.004, 0.08, 0.04, 'sign');
+      // Rating plate on the bottom flange, facing out along the bay, turned clear of the earth flag
+      placard(g, [(Rb + 0.003) * Math.SQRT1_2, y - (Rb + 0.003) * Math.SQRT1_2, z0 + 0.165], [Math.SQRT1_2, -Math.SQRT1_2, 0], 0.08, 0.045, 'np');
       // Earth terminal: a stainless flag off the bottom flange towards the counter
       const xf = Rb + 0.045;
       d.box(Rb + 0.03, y, z0 + 0.15, 0.08, 0.05, 0.012, 'steel');

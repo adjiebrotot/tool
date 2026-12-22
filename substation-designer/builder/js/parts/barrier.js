@@ -48,7 +48,7 @@ def({
         g.box(c[0], c[1], 0.08, w, P.kind === 'solid' ? 0.03 : 0.02, H - 0.1, m, yaw);
         for (const z of [H - 0.02, 0.1]) { const p = at(t0), q = at(t1); only3d(g.tube([[p[0], p[1], z], [q[0], q[1], z]], 0.02, 'galv')); }
         // A danger plate on the outside of each run
-        placard(g, [c[0] + uy * 0.03, c[1] - ux * 0.03, Math.min(1.5, H - 0.25)], [uy, -ux, 0], 0.3, 0.22, 'warn');
+        placard(g, [c[0] + uy * 0.03, c[1] - ux * 0.03, Math.min(1.5, H - 0.25)], [uy, -ux, 0], 0.3, 0.2, 'hv');
       }
       if (gated) {
         const h = at((L - GW) / 2 + 0.04), e = at((L + GW) / 2 - 0.04), c = at(L / 2), ox = uy, oy = -ux;

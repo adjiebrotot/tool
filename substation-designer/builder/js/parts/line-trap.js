@@ -1,7 +1,7 @@
 /* Line trap (lt): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
-import { Detail, bolt, boltCircle } from './detail.js';
+import { Detail, bolt, boltCircle, placard } from './detail.js';
 import { def, SUPH, r2, interp, MAT, Geo, insR, clearanceN, pad, pedestal } from './common.js';
 import { LT_MOUNT, PHASE_SEL, LT_D, vpad, onPhase, tri } from './line.js';
 import { cvtDims, cvtStack } from './instr.js';
@@ -99,7 +99,7 @@ def({
       d.tube([[0, ya, za + LA], [0, ya, zt - 0.05], [0, y + 0.1, zt]], 0.006, 'cond');
       d.tube([[0, ya, za], [0, ya, bottom + 0.05], [0, y + 0.1, zc + 0.06]], 0.006, 'cond');
       // The rating plate on the bottom hub
-      d.box(0, y - 0.125, zc + 0.005, 0.09, 0.004, 0.05, 'sign');
+      placard(g, [0, y - 0.127, zc + 0.03], [0, -1, 0], 0.09, 0.05, 'np');
       if (P.bird === 'yes') {
         // A glass-fibre grid, not metal: a metal rim round the coil would be a shorted turn
         g.cyl(0, y, zt + 0.06, R * 0.97, 0.02, 'fence').only2d = true;

@@ -1,6 +1,7 @@
 /* Small fittings in metres, kept off the arrangement drawings. Write into
    the parent's list so placement, ownership and switch motion apply to them. */
 import { Geo, add, cross, norm } from '../geo.js';
+import { signSize } from './signs.js';
 
 export class Detail extends Geo {
   constructor(parent) { super(); this.p = parent.p; }
@@ -83,10 +84,20 @@ export function gland(g, x, y, z, r) {
   d.cyl(x, y, z - 2.2 * r, r * 1.2, r * 1.1, 'rubber', r * 1.48);
 }
 
-// Printed face on a separate backing, like the catalogue maker's plate.
-// Width and height are physical sizes, with the origin at the centre.
-export function placard(g, centre, normal, w, h, material) {
-  const d = new Detail(g);
-  const q = d.box(centre[0], centre[1], centre[2] - h / 2, w, 0.001, h, material, Math.atan2(normal[0], -normal[1]));
-  q.plate = true;
+/* A sign or a rating plate: a printed face centred on centre, looking along normal. kind is what it
+   says (plates.js draws it from the design: a danger sign, an operating label, the maker's rating
+   plate). w by h is the room it has: a sign takes the largest standard size of its kind that fits
+   (signs.js), so it keeps its proportions whatever the piece's size; a plate fills w by h. o.back
+   (a material) puts a backing plate behind it, a little larger; anything else in o rides along
+   to plates.js (a door sign's room, say). Gives the size it took. */
+export function placard(g, centre, normal, w, h, kind, o = {}) {
+  const d = new Detail(g), [sw, sh] = signSize(kind, w, h), yaw = Math.atan2(normal[0], -normal[1]);
+  const { back, ...more } = o;
+  if (back) {
+    const e = Math.min(0.01, sw * 0.03), t = 0.004;
+    d.box(centre[0] - normal[0] * t / 2, centre[1] - normal[1] * t / 2, centre[2] - sh / 2 - e, sw + 2 * e, t, sh + 2 * e, back, yaw);
+  }
+  const q = d.box(centre[0] + normal[0] * 0.001, centre[1] + normal[1] * 0.001, centre[2] - sh / 2, sw, 0.001, sh, 'sign', yaw);
+  Object.assign(q, more, { plate: true, pic: kind });
+  return { w: sw, h: sh, q };
 }

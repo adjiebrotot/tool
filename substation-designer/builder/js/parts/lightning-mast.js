@@ -28,7 +28,7 @@
      earth braid across the hinge and a lamp head under the spike, so the lamps are serviced at
      ground level. */
 
-import { Detail, bolt, boltCircle } from './detail.js';
+import { Detail, bolt, boltCircle, placard } from './detail.js';
 import { def, Geo, r2, riser, anchors } from './common.js';
 import { tubularAt } from './structures.js';
 
@@ -162,6 +162,12 @@ function lattice(g, P) {
 
   // Anti-climb guard: brackets off each leg, out and up, carrying barbed wire across every face
   if (climb) guard(g, d, w(GUARD) / 2);
+  // A do-not-climb plate on the face beside the climbing leg, under the guard
+  if (climb) {
+    const yf = -w(1.8) / 2 - 0.05;
+    d.box(0, yf - 0.006, 1.565, 0.32, 0.012, 0.47, 'sign');
+    placard(g, [0, yf - 0.012, 1.8], [0, -1, 0], 0.3, 0.45, 'climb');
+  }
   const foot = four ? wb / 2 + ch / 2 : (wb + ch) / 2, flood = P.lights === 'flood';
   // Half the steel's plan width at a height, with what stands off it
   const env = z => z < PIER ? foot : z < z0 + 0.45 ? wb / 2 + 0.25 + (flood ? 0.15 : 0) : z > zt + 0.2 ? 0.1 : Math.max(w(z) / 2 + 0.06,
@@ -256,6 +262,9 @@ function tubular(g, P, tilt) {
       d.cylAx([c * R, s * R, z], [c * (R + 0.17), s * (R + 0.17), z], 0.008, 'galv');
       d.cylAx([c * (R + 0.16), s * (R + 0.16), z], [c * (R + 0.16), s * (R + 0.16), z + 0.05], 0.008, 'galv');
     }
+    // A do-not-climb plate under the first step, its flat back on the pole
+    d.box(0, -(r(1.8) + 0.008), 1.565, 0.32, 0.012, 0.47, 'sign');
+    placard(g, [0, -(r(1.8) + 0.014), 1.8], [0, -1, 0], 0.3, 0.45, 'climb');
     const ra = GUARD + 0.2, rail = z => [0, -(r(z) + 0.11), z];
     {
       g.cylAx(rail(ra), rail(zt + 0.2), 0.013, 'steel');

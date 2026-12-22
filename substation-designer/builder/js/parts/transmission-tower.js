@@ -52,7 +52,8 @@
      its plates and an earthwire bond down to the ground. */
 
 import { norm, sub, lerp, roundedRun } from '../geo.js';
-import { Detail, bolt, boltCircle } from './detail.js';
+import { Detail, bolt, boltCircle, placard } from './detail.js';
+import { signSize } from './signs.js';
 import { def, Geo, r2, classOf, clearanceN, interp } from './common.js';
 import { strainLen, strainString, bundleN, bundleParts, lineStub, earthPeak, BUNDLE_SP } from './structures.js';
 
@@ -270,15 +271,18 @@ def({
       }
     };
     const sq = w => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * w / 2, b * w / 2, a / Math.SQRT2, b / Math.SQRT2]);
-    // A plate on a face whose outward normal is along x (s the side), its centre at (y, z)
-    const plate = (x, y, z, w, h, m, s = -1, back) => {
+    // A plate on a face whose outward normal is along x (s the side), its centre at (y, z): its
+    // backing, its body and what it says (plates.js), at a sign's own size (signs.js)
+    const plate = (x, y, z, w, h, kind, s = -1, back) => {
+      [w, h] = signSize(kind, w, h);
       if (back) dt.box(x + s * 0.012, y, z - h / 2 - 0.02, 0.006, w + 0.04, h + 0.04, back);
-      dt.box(x + s * 0.02, y, z - h / 2, 0.008, w, h, m);
+      dt.box(x + s * 0.02, y, z - h / 2, 0.008, w, h, 'sign');
+      placard(g, [x + s * 0.024, y, z], [s, 0, 0], w, h, kind);
     };
-    // Danger plates on both transverse faces below the guard, the tower number above it
+    // Do-not-climb plates on both transverse faces below the guard, the tower's name and number above it
     const plates = (halfAt, yc = 0) => {
-      for (const s of [-1, 1]) plate(s * halfAt(2.4), yc, 2.6, 0.3, 0.42, 'sign', s, 'indC');
-      plate(-halfAt(zG + 1.0), yc, zG + 1.25, 0.42, 0.32, 'warn', -1, 'steelw');
+      for (const s of [-1, 1]) plate(s * halfAt(2.4), yc, 2.6, 0.3, 0.45, 'climb', s, 'sign');
+      plate(-halfAt(zG + 1.0), yc, zG + 1.25, 0.45, 0.34, 'tower', -1, 'steelw');
     };
     // The fibre earthwire down to its joint box above the guard, the spare coiled beside it, and
     // the underground fibre on down in a guard pipe. path: from the peak, ending at the box.

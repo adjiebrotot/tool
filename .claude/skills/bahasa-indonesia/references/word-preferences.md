@@ -75,3 +75,11 @@ differ and ask if the same context conflicts.
 | W24 | 2026-11-27 | 404 page heading (a train picture) | "Halaman yang kamu cari tidak ketemu." vs "Halaman ini ketinggalan kereta." | "Halaman ini ketinggalan kereta." | Keep the joke | Tool site 404 page | Explicit author selection in chat, 27 Nov 2026 |
 | W25 | 2026-11-27 | Rent vs buy tool: button that opens the CAGR helper | "Tampilkan *tool*" vs "Buka kalkulator CAGR" | "Buka kalkulator CAGR" (and "Tutup kalkulator CAGR") | "fine for this context" | That button; contextual, not a rule to call the tools *kalkulator* | Explicit author selection in chat, 27 Nov 2026 |
 | W26 | 2026-12-19 | Substation Designer: the words printed on drawing sheets in Bahasa Indonesia (offered: relai/rele, parit/trench kabel, pondasi/fondasi, truk/truck, setelan/setting, bersegmen/bersekat, indoor/pasangan dalam) | KBBI forms vs the terms PLN uses | "Use PLN term for all Bahasa Indonesia": rele, trench kabel, pondasi, truck, setting (and wiring), kubikel for MV indoor switchgear, PMT/PMS/LA/trafo PS beside the full names, busbar tunggal dengan bus section, 1½ breaker, proteksi petir, firewall, tower | Readers are PLN engineers and drafters | All electrical and substation terms on the tool site; the PLN term wins over the KBBI form | Explicit author selection in chat, 19 Dec 2026 |
+
+Applied under the second W26 (tool site, 19 Dec 2026), not separate author selections: the
+Substation Designer's 3D rating plates and signs (`substation-designer/builder/js/plates.js`,
+22 Dec 2026) use the PLN names PMT, PMT kopel, PMS rel-1/rel-2, PMS line, PMS tanah, trafo
+pemakaian sendiri, transformator arus (CT), transformator tegangan (PT), CVT, lightning arrester
+(LA), wave trap, NGR, marshalling kiosk, genset, gardu induk, bebas tegangan, tahanan (not
+resistansi), fuse internal/eksternal (not sekering), LOTO, charging pegas, daya standby, and keep
+the English *dead tank*, *tap changer*, OLTC/DETC and the IEC/IEEE symbols as PLN staff write them.

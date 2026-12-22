@@ -206,7 +206,10 @@ function fittings(g, P, D, G, o) {
   // Rating plate on the +x wall, in the bay nearest where a reactor's stands: blue enamel, its
   // rows of figures and the connection diagram
   const rp = [W / 2 + 0.012, near(-L * 0.2), zb + 1.3];
-  ratingPlate(g, [W / 2 + 0.004, rp[1], Math.min(zt - 0.4, zb + 1.55)], [1, 0, 0], 0.4, 0.54);
+  const zp = Math.min(zt - 0.4, zb + 1.55);
+  ratingPlate(g, [W / 2 + 0.004, rp[1], zp], [1, 0, 0], 0.4, 0.54);
+  // Over it, the transformer's name and tag, to be read from the road
+  if (zt - zp >= 0.7) placard(g, [W / 2 + 0.002, rp[1], zp + 0.44], [1, 0, 0], 0.6, 0.2, 'label');
 
   // Buchholz relay in its pipe, as low as keeps it under the conservator: the cast housing with
   // a sight window each side and the terminal box on top, a shut-off valve on the riser from the
@@ -382,11 +385,11 @@ function fittings(g, P, D, G, o) {
       }
       for (let z = z0 + 0.25; z < z1 - 0.95; z += 0.3) d.cylAx([xl, yl - 0.2, z], [xl, yl + 0.2, z], 0.012, 'galv');
       for (const z of [zt - 0.4, zb + 0.8]) for (const s of [-1, 1]) d.box(W / 2 + 0.08, yl + s * 0.2, z, 0.16, 0.04, 0.04, 'steel');
-      // The guard: a hinged plate over the lower rungs, its padlock and the danger sign
+      // The guard: a hinged plate over the lower rungs, its padlock and its do-not-climb sign
       const zg = Math.min(z0 + 1.9, zt - 0.3);
       g.box(xl + 0.06, yl, z0 + 0.1, 0.02, 0.46, zg - z0 - 0.1, 'galv');
       d.box(xl + 0.075, yl + 0.18, z0 + (zg - z0) * 0.5, 0.02, 0.04, 0.08, 'brass');
-      placard(g, [xl + 0.072, yl, z0 + (zg - z0) * 0.72], [1, 0, 0], 0.3, 0.22, 'voltageSign');
+      placard(g, [xl + 0.072, yl, z0 + (zg - z0) * 0.62], [1, 0, 0], 0.3, 0.45, 'climb');
     }
   }
 }
