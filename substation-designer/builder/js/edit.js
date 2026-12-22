@@ -9,7 +9,10 @@ import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, endGap, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
+import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor } from './indoor.js';
+import { endsOf, setEnds, paramsOf } from './net.js';
+import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -106,6 +109,9 @@ export function bayEquipment(d, y, kind, side) {
     eq.push(...run(d, c, front + (head ? gap(c, head, { type: 'cb' }) : 0), [{ type: yardBreaker(y), desig: 'Q0' }, { type: 'ct', desig: 'T1' }]));
     return eq;
   }
+  // (each piece where the Quick Builder stands its own: the bus disconnectors on the diagonal under
+  // their busbars, the run clear of the one furthest out)
+  const stand = () => { const bay = { side, kind, eq }; for (const [e, x] of standard(y, bay)) e.x = R2(x); return eq; };
   /* The feeder's run as the Quick Builder makes it for this yard: the yard's breaker (a dead tank
      breaker carries its own CTs), a line trap on a line from 220 kV, CVTs from 72.5 kV and an
      inductive VT below, so a bay added later stands like the bays beside it */
@@ -123,7 +129,7 @@ export function bayEquipment(d, y, kind, side) {
     // (a pantograph right under the transfer busbar, normally open, as the Quick Builder has it)
     if (tr && src) eq.push(newEl(d, 'ds', R2(bx(tr)), { bus: tr.id, desig: 'Q7', link: { from: src.id }, P: { variant: 'pg', state: 'open' } }));
   }
-  return eq;
+  return stand();
 }
 
 /* A switchboard panel's equipment, as Quick start makes it: a gas-insulated panel's busbar side is
@@ -153,7 +159,8 @@ export function addBay(d, yardId, kind, opts = {}) {
   const y = d.yards.find(v => v.id === yardId) || d.yards[0];
   if (!y) return null;
   if (kind === 'coupler' && singleBus(y)) return addSection(d, y, opts.insert != null ? Math.max(0, Math.round(opts.insert)) : Math.max(-1, ...usedCols(y)) + 1, opts.name);
-  const side = opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' && !isIndoor(y) ? -1 : 1);
+  // (a main and transfer yard's bays all run out on the side away from its transfer busbar)
+  const side = y.scheme === 'mtb' && y.buses.length > 1 && !isIndoor(y) ? (y.buses[1].s > y.buses[0].s ? -1 : 1) : opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' && !isIndoor(y) ? -1 : 1);
   let col;
   if (opts.insert != null) { col = Math.max(0, Math.round(opts.insert)); if (usedCols(y).has(col)) shiftCols(d, y, col, 1); }
   else col = freeCol(y, opts.col);
@@ -324,6 +331,9 @@ export function setBreakers(d, y, type) {
     const brk = bay.eq.filter(e => (e.type === 'cb' || e.type === 'cbdt') && e.type !== type);
     if (!brk.length) continue;
     out.push(bay.id);
+    // (what stands past them moves as the builder's own bays differ: a dead tank and no CT, or the
+    // breaker and its CT)
+    const std0 = isIndoor(y) || bay.inline ? null : standard(y, bay);
     for (const e of brk) {
       e.type = type;
       if (e.P) { delete e.P.frame; }
@@ -331,14 +341,16 @@ export function setBreakers(d, y, type) {
       if (type === 'cbdt' && next && next.type === 'ct') removeAny(d, next.id);
       else if (type === 'cb' && !isIndoor(y) && !(next && next.type === 'ct')) {
         const ct = newEl(d, 'ct', R2(e.x + gap(c, e, { type: 'ct' })), { desig: e.desig && /^Q0(\d)$/.test(e.desig) ? 'T1' + e.desig.slice(2) : 'T1' });
+        // (between the breaker and what follows it, whatever room it has yet)
+        if (next && ct.x >= next.x) ct.x = R2((e.x + next.x) / 2);
         bay.eq.push(ct);
-        const sorted = bay.eq.slice().sort((a, b) => a.x - b.x);
-        for (let k = sorted.indexOf(ct) + 1; k < sorted.length; k++) {
-          const p = sorted[k - 1], q = sorted[k];
-          if (q.bus || q.link) continue;
-          const need = p.x + gap(c, p, q);
-          if (q.x < need - 0.01) q.x = R2(need); else break;
-        }
+      }
+    }
+    if (std0) {
+      const std1 = standard(y, bay);
+      for (const e of bay.eq) {
+        const a = std0.get(e), b = std1.get(e);
+        if (b != null) e.x = R2(a == null || Math.abs(e.x - a) < 0.011 ? b : e.x + b - a);
       }
     }
   }
@@ -431,17 +443,15 @@ export function reorderBays(d, yardId, ids) {
 export function reorderEq(d, bayId, ids) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay') return [];
-  const bay = f.bay, c = figs(f.yard);
+  const bay = f.bay;
   const list = ids.map(id => bay.eq.find(e => e.id === id)).filter(e => e && !e.bus && !e.link);
-  const slots = list.map(e => e.x).sort((a, b) => a - b), out = [];
+  const slots = list.map(e => e.x).sort((a, b) => a - b), out = [], was = isIndoor(f.yard) ? null : slacks(f.yard, bay);
   list.forEach((e, i) => { if (Math.abs(e.x - slots[i]) > 1e-6) { e.x = slots[i]; out.push(e.id); } });
   if (isIndoor(f.yard)) return out;
   // Then out from the busbar, each clear of the one before it
-  const sorted = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
-  for (let i = 1; i < sorted.length; i++) {
-    const need = R2(sorted[i - 1].x + gap(c, sorted[i - 1], sorted[i]));
-    if (sorted[i].x < need - 0.01) { sorted[i].x = need; if (!out.includes(sorted[i].id)) out.push(sorted[i].id); }
-  }
+  const at = new Map(bay.eq.map(e => [e.id, e.x]));
+  pushOut(f.yard, bay, was);
+  for (const e of bay.eq) if (e.x !== at.get(e.id) && !out.includes(e.id)) out.push(e.id);
   return out;
 }
 
@@ -494,8 +504,7 @@ export function addTransformerFor(d, y, bay, P = {}) {
   const c = figs(y);
   const lv = c.kv >= 220 ? 132 : c.kv >= 110 ? 33 : 11;
   const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv, lv }, P);
-  const R = resolveParams(DEFS.tx, Pt, c);
-  const bx = R.W / 2 + 0.6 + R.bundM;
+  const bx = plantRoom(d, y, { type: 'tx', P: Pt, yard: y.id }).near;
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
   const sx = last + 2.5 + bx, u = (bay.col + 0.5) * c.W, s = bay.side * sx, yaw = y.rot * D2R;
   let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
@@ -513,6 +522,8 @@ export function duplicateBay(d, bayId) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay') return null;
   const y = f.yard, src = f.bay;
+  // (a bus section stands in the busbar, in line with it: there is no second place in it for a copy)
+  if (src.inline && !isIndoor(y)) return null;
   const map = {};
   const bay = JSON.parse(JSON.stringify(src));
   bay.id = nextId(d, 'b');
@@ -522,6 +533,7 @@ export function duplicateBay(d, bayId) {
   for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
   delete bay.inline; delete bay.span;
   y.bays.push(bay);
+  if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
   if (isEnd(bay)) { delete bay.feeds; const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col); toColumn(d, y, bay, plain.length ? Math.max(...plain) + 1 : 0, 1); }
   if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
@@ -539,19 +551,37 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // The rules say first whether this part goes into this bay (the app shows the reason)
   const fit = eqFits(y, bay, type);
   if (fit && fit.level === 'block') throw new Error(fit.text);
-  const el = newEl(d, type, 0);
+  const el = newEl(d, type, 0, { P: opts.P ? JSON.parse(JSON.stringify(opts.P)) : {} });
+  if (opts.rot === 180) el.rot = 180;
+  // (off the busbars a pantograph has nothing over it to reach for)
+  if (type === 'ds' && y.dsType === 'pg' && !el.P.variant && !isIndoor(y)) el.P.variant = 'cb';
   const list = bay.eq.slice().sort((a, b) => a.x - b.x);
+  const board = isIndoor(y), was = board ? null : slacks(y, bay), B = board || isEnd(bay) || bay.inline ? null : readBay(y, bay);
   if (opts.x != null) el.x = R2(opts.x);
   else if (opts.after) {
-    const a = list.find(e => e.id === opts.after);
-    el.x = R2(a ? a.x + gap(c, a, el) : 0);
+    // (after one of several bus disconnectors is after the one the circuit runs out from; after a
+    // coupler's far one, the end of its run between the busbars)
+    let a = list.find(e => e.id === opts.after);
+    // (after one strung over the busbars: after the piece its span leaves)
+    if (B && a && a.link && a.bus) a = list.find(e => e.id === a.link.from) || a;
+    if (B && a && B.head && a !== B.head.e && B.ties.some(t => t.e === a && t.dir > 0)) a = B.head.e;
+    if (B && a && B.tail && a === B.tail.e && !B.past.length) a = B.run[B.run.length - 1] || a;
+    // (out along a diameter's circuit behind its first busbar)
+    el.x = R2(a ? a.x + (B && B.back.includes(a) ? -1 : 1) * gap(c, a, el) : 0);
+  } else if (B && B.tail && !B.past.length) {
+    const a = B.run[B.run.length - 1] || B.head.e;
+    el.x = R2(a.x + gap(c, a, el));
   } else {
     const ends = list.filter(e => DEFS[e.type] && DEFS[e.type].role === 'end' && !e.link && e.x >= 0);
     const body = list.filter(e => !ends.includes(e) && e.x >= -0.01);
     const last = body[body.length - 1];
     el.x = R2(last ? last.x + gap(c, last, el) : 0);
   }
+  // (dropped behind the busbars, where nothing but a diameter's circuit stands: first in the run)
+  if (B && B.head && y.scheme !== 'bh' && el.x < B.head.e.x) el.x = R2(B.head.e.x + 0.01);
   bay.eq.push(el);
+  // (an arrester stands clear under the conductor over it, as the Quick Builder's)
+  if (type === 'sa' && !board) { const probe = JSON.parse(JSON.stringify(y)); sizeSwitchgear(probe); const e = findAny({ yards: [probe], items: [] }, el.id); if (e) el.P = e.el.P; }
   // In a switchboard panel the order is all there is: put in after the one it follows, the parts
   // stand 0.3 apart as the Quick Builder sets them
   if (isIndoor(y)) {
@@ -564,16 +594,14 @@ export function addEquipment(d, bayId, type, opts = {}) {
     rest.forEach((e, i) => { e.x = R2(0.3 * (i + 1)); });
     return el.id;
   }
-  // Push later equipment out where it would now overlap
-  const sorted = bay.eq.slice().sort((a, b) => a.x - b.x);
-  const i0 = sorted.indexOf(el);
-  for (let i = i0 + 1; i < sorted.length; i++) {
-    const p = sorted[i - 1], e = sorted[i];
-    if (e.bus || e.link) continue;
-    const need = p.x + gap(c, p, e);
-    if (e.x < need - 0.01) e.x = R2(need); else break;
-  }
+  // Clear of what it stands past, and what follows pushed out where it would now stand too close
+  pushOut(y, bay, was);
   return el.id;
+}
+// A piece of equipment copied beside itself, its sizes and the way it faces with it
+export function duplicateEl(d, id) {
+  const f = findAny(d, id);
+  return f && f.kind === 'el' ? addEquipment(d, f.bay.id, f.el.type, { after: id, P: f.el.P || {}, rot: f.el.rot }) : null;
 }
 
 /* ---- Items, yards, busbars ---------------------------------------------------------------- */
@@ -612,12 +640,34 @@ export function addBus(d, yardId) {
   // The second busbar of a double busbar, a transfer busbar or the far busbar of a breaker and a
   // half stands where the Quick Builder puts it; any other beside the last
   const at = y.buses.length === 1 ? secondBus(y) : null;
-  const s = at != null ? R2(y.buses[0].s + at) : y.buses.length ? R2(sMax + Math.max(2 * c.bp + 2 * legOff(c, sf) + 1, 2.4 * c.pitch)) : 0;
+  const step = busStep(c, sf), leg = c.bp + legOff(c, sf), half = leg + 0.5;
+  // (on the side of the others where no bay stands, the bays all on one side of a single busbar)
+  const sMin = y.buses.length ? Math.min(...y.buses.map(b => b.s)) : 0;
+  const free = s => isIndoor(y) || !y.bays.some(b => !b.inline && !isEnd(b) && b.eq.some(e => !(e.type === 'ds' && e.bus) && Math.abs(b.side * e.x - s) < half + lenOf(c, e.type, e.P) / 2));
+  const spot = () => {
+    const far = [sMax + step, sMin - step];
+    if (free(far[0])) return far[0];
+    if (free(far[1])) return far[1];
+    // (over a row of equipment on either side: where the legs of its steel come down between pieces)
+    const stands = s => ![-leg, leg].some(o => y.bays.some(b => !b.inline && !isEnd(b) && b.eq.some(e => Math.abs(b.side * e.x - s - o) < busPad(c) / 2 + 0.25 + lenOf(c, e.type, e.P) / 2)));
+    for (let k = 0; k <= 20; k++) for (const [f, sg] of [[far[0], 1], [far[1], -1]]) if (stands(f + sg * k * 0.25)) return f + sg * k * 0.25;
+    return far[0];
+  };
+  const s = at != null ? R2(y.buses[0].s + at) : y.buses.length ? R2(spot()) : 0;
   const id = nextId(d, 'u');
   y.buses.push({ id, name: y.scheme === 'mtb' && at != null ? 'Transfer bus' : 'Bus ' + (y.buses.length + 1), s });
   if (y.buses.length === 2 && at != null && y.scheme !== 'mtb' && y.buses[0].name === 'Main bus') y.buses[0].name = 'Bus 1';
+  // (a disconnector standing under it, left by a busbar taken away, is tied to it)
+  if (!isIndoor(y)) for (const b of y.bays) if (!b.inline && !isEnd(b)) for (const e of b.eq) if (e.type === 'ds' && !e.bus) {
+    const probe = Object.assign({}, e, { bus: id }), eq = b.eq.map(q => q === e ? probe : q), x = standard(y, Object.assign({}, b, { eq })).get(probe);
+    if (x != null && Math.abs(x - e.x) < 0.3) e.bus = id;
+  }
   return id;
 }
+/* How far apart two busbars side by side stand: their steel clear of each other, a footing apart
+   (steel: that alone, without the room the builder leaves between them). */
+const busPad = c => tubularAt(c.Um) ? 1.1 : portalCw(c.Um) + 0.45;
+export function busStep(c, sf, steel = false) { return Math.max(2 * c.bp + 2 * legOff(c, sf) + Math.max(1, busPad(c) + 0.25), steel ? 0 : 2.4 * c.pitch); }
 /* Where a yard's second busbar stands from its first, the Quick Builder's way for its scheme
    (generator.js busSpacing, diameterGeom): a transfer busbar behind the main one. null for a
    scheme that has no second busbar of its own. */
@@ -658,7 +708,9 @@ export function removeAny(d, id) {
     f.yard.bays = f.yard.bays.filter(b => b !== f.bay);
   } else if (f.kind === 'el') {
     f.bay.eq = f.bay.eq.filter(e => e !== f.el);
-    for (const e of f.bay.eq) if (e.link && e.link.from === id) delete e.link;
+    // (a span that left it leaves the piece next to it, further along or, none there, the one before)
+    const at = f.bay.eq.filter(e => !e.bus && !e.link && (e.x < 0) === (f.el.x < 0)).sort((a, b) => a.x - b.x), next = at.find(e => e.x > f.el.x) || at[at.length - 1];
+    for (const e of f.bay.eq) if (e.link && e.link.from === id) { if (next && !isIndoor(f.yard)) e.link = { ...e.link, from: next.id }; else delete e.link; }
   } else if (f.kind === 'item') {
     d.items = d.items.filter(i => i !== f.item);
     for (const y of d.yards) for (const b of y.bays) if (b.feeds && b.feeds.item === id) delete b.feeds;
@@ -683,23 +735,64 @@ export function yardSpot(y, x, yy) {
 
 /* Grow the land (never shrink it) so everything is inside the fence with E to spare and room to
    walk round, moving the design over if it hangs off the west or south edge. */
-export function fitLand(d, S, extent, shrink) {
-  const b = extent;
+export function fitLand(d, S, extent, shrink, was = null) {
   // Land drawn to its own outline (a plot on the map) is what it is: it never grows or shrinks
-  if (!isFinite(b.x0) || d.site.land || d.site.fenceLine) return false;
+  if (!isFinite(extent.x0) || d.site.land || d.site.fenceLine) return false;
   const E = Math.max(3, ...S.yards.map(y => y.sf.E / 1000));
   const pad = d.site.fence + E + 3;
+  const b = Object.assign({}, extent), { W: W0, D: D0 } = d.site, f = d.site.fence;
+  /* Roads and trenches inside the fence too, half a metre in; a road that runs out over the edge of
+     the land (as net.js has it, its end within 1.5 m of it) still ends on that edge, and a gate on
+     its way stays on it. was: road id -> the edges its ends were on before a change moved them. */
+  const out = [];
+  for (const it of d.items) if (it.type === 'road' || it.type === 'trench') {
+    const e = endsOf(it), P = paramsOf(it), hw = P.W / 2 + (it.type === 'road' ? 0.15 : 0), L = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) || 1, ux = (e[1][0] - e[0][0]) / L, uy = (e[1][1] - e[0][1]) / L;
+    e.forEach((p, k) => {
+      const sd = it.type !== 'road' ? null : was && was.has(it.id) ? was.get(it.id)[k] : edgeAt(d.site, p, ux);
+      if (sd) { out.push({ it, k, sd, at: sd === 'w' || sd === 'e' ? p[1] : p[0], hw }); return; }
+      const m = f + 0.5 - pad, rx = Math.abs(uy) * hw, ry = Math.abs(ux) * hw;
+      b.x0 = Math.min(b.x0, p[0] - rx - m); b.x1 = Math.max(b.x1, p[0] + rx + m); b.y0 = Math.min(b.y0, p[1] - ry - m); b.y1 = Math.max(b.y1, p[1] + ry + m);
+    });
+  }
+  const side = d.site.gateSide, across = side === 's' || side === 'n', len = (W, D) => Math.max(1, (across ? W : D) - 2 * f);
+  // (each side of the fence is measured anticlockwise about the site)
+  const gate = side === 's' || side === 'e' ? f + d.site.gatePos * len(W0, D0) : (across ? W0 : D0) - f - d.site.gatePos * len(W0, D0);
+  const on = out.some(r => r.sd === side && Math.abs(r.at - gate) < r.hw + 1);
   const dx = b.x0 < pad || shrink ? pad - b.x0 : 0, dy = b.y0 < pad || shrink ? pad - b.y0 : 0;
   if (dx || dy) { for (const y of d.yards) { y.x = R2(y.x + dx); y.y = R2(y.y + dy); } for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); } }
   const W = Math.ceil((b.x1 + dx + pad) / 5) * 5, D = Math.ceil((b.y1 + dy + pad) / 5) * 5;
   d.site.W = shrink ? W : Math.max(d.site.W, W); d.site.D = shrink ? D : Math.max(d.site.D, D);
-  // Roads that ran wall to wall still do
+  const { W: W1, D: D1 } = d.site;
+  for (const r of out) {
+    const e = endsOf(r.it), p = e[r.k], q = r.sd === 'w' || r.sd === 'e' ? p[0] - (r.sd === 'e' ? W1 : 0) : p[1] - (r.sd === 'n' ? D1 : 0);
+    // (an end over the edge as drawn stays as far over it)
+    if (!dx && !dy && W1 === W0 && D1 === D0 && (!was || Math.abs(q) < 1.5)) continue;
+    e[r.k] = r.sd === 'w' ? [0, p[1]] : r.sd === 'e' ? [W1, p[1]] : r.sd === 's' ? [p[0], 0] : [p[0], D1];
+    if (Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) > 1) setEnds(r.it, e[0], e[1]);
+  }
+  if (on && (dx || dy || W1 !== W0 || D1 !== D0)) {
+    const g = gate + (across ? dx : dy), t = side === 's' || side === 'e' ? g - f : (across ? W1 : D1) - f - g;
+    d.site.gatePos = Math.min(1, Math.max(0, Math.round(t / len(W1, D1) * 1e5) / 1e5));
+  }
   return true;
+}
+
+// The edge of the land a road ends on, by the way it runs (ux: how far along x): null, short of all
+function edgeAt(site, p, ux) {
+  const near = (v, L) => Math.abs(v) < 1.5 ? 0 : Math.abs(v - L) < 1.5 ? 1 : null, k = Math.abs(ux) > 0.7 ? near(p[0], site.W) : near(p[1], site.D);
+  return k == null ? null : Math.abs(ux) > 0.7 ? 'we'[k] : 'sn'[k];
+}
+// The edges of the land each road's ends are on (road id -> [start, end])
+export function roadEdges(d) {
+  const out = new Map();
+  for (const it of d.items) if (it.type === 'road') { const e = endsOf(it), L = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) || 1; out.set(it.id, e.map(p => edgeAt(d.site, p, (e[1][0] - e[0][0]) / L))); }
+  return out;
 }
 
 /* Move a bay to another column or side of its yard. A bay already in that column swaps places
    with it; a bay that changes side has its busbar droppers mirrored, and the transformer it feeds
-   follows it. Gives back false when the column holds a bus section. */
+   follows it. Gives back false when the column holds a bus section, 'across' when the bay would run
+   out on the side its transfer busbar stands on, over that busbar and its own bypass. */
 export function moveBay(d, bayId, col, side) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay' || f.bay.inline) return false;
@@ -708,19 +801,24 @@ export function moveBay(d, bayId, col, side) {
   // (a bay standing at a busbar's end goes across the busbar into that column)
   if (isEnd(bay)) return toColumn(d, y, bay, col, side);
   const other = y.bays.find(b => b !== bay && !b.inline && !isEnd(b) && b.col === col);
+  const across = (b, s2) => b && b.side !== s2 && !isIndoor(y) && b.eq.some(e => { const u = e.link && e.bus && y.buses.find(v => v.id === e.bus); return u && s2 * u.s > 0.5; });
+  if (across(bay, side) || (other && across(other, other.side === side && os !== side ? os : other.side))) return 'across';
   const W = figs(y).W;
   const place = (b, c2, s2) => {
     const c1 = b.col, s1 = b.side;
-    b.col = c2; b.side = s2;
-    if (s2 !== s1) for (const e of b.eq) if (e.bus) { const bus = y.buses.find(u => u.id === e.bus); if (bus) e.x = R2(s2 * bus.s); }
+    const last = m => m.eq.reduce((v, e) => Math.max(v, e.x), 0), x1 = last(b);
+    b.col = c2;
+    flipSide(y, b, s2);
+    if (!isIndoor(y) && c2 !== c1) retie(y, b);
     // (a switchboard panel moves along the line-up alone: its transformer stays where it stands)
     if (!b.feeds || isIndoor(y)) return;
+    // (nor one that stands at the end of a bay of the yard above, which this bay takes power from)
     const it = d.items.find(i => i.id === b.feeds.item);
-    if (!it) return;
+    if (!it || (it.yard && it.yard !== y.id)) return;
     const r = y.rot * D2R, du = (c2 - c1) * W;
     if (s2 !== s1) {
       const dx = it.x - y.x, dy = it.y - y.y;
-      const u = dx * Math.cos(r) + dy * Math.sin(r) + du, s = -(-dx * Math.sin(r) + dy * Math.cos(r));
+      const u = dx * Math.cos(r) + dy * Math.sin(r) + du, s = -(-dx * Math.sin(r) + dy * Math.cos(r)) + s2 * (last(b) - x1);
       it.x = R2(y.x + u * Math.cos(r) - s * Math.sin(r)); it.y = R2(y.y + u * Math.sin(r) + s * Math.cos(r));
       it.rot = ((it.rot + 180) % 360 + 360) % 360;
     } else { it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r)); }

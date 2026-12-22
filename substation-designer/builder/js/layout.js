@@ -44,14 +44,16 @@ import { isIndoor, buildIndoor } from './indoor.js';
 const D2R = Math.PI / 180;
 
 // During automatic placement only the arrangement geometry is needed.
-export function layout(d, { drawingOnly = false, includeSite = true } = {}) {
-  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [] };
+export function layout(d, { drawingOnly = false, includeSite = true, pins = null } = {}) {
+  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
   S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
   S.tl = includeSite && !!(d.draw && d.draw.tl);  // the lines and cables outside the fence drawn
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
+  const rows = pins ? null : portalRows(S);
+  if (rows) return layout(d, { drawingOnly, includeSite, pins: rows });
   bondEarthwires(S);
   if (includeSite) { buildSite(S, d); connectEarth(S); }
   if (S.tl) buildLines(S);
@@ -187,6 +189,11 @@ function buildYard(S, d, yard) {
       if (Math.abs(u1 - a) < c.W) u1 = a + (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
       if (Math.abs(u0 - e) < c.W) u0 = e - (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
     }
+    // (the bus section between two of them taken out: a tube's end stands as it did beside it)
+    if (busType(yard, bus) === 'tubular') {
+      if (bus.to != null && Math.abs(u1 - (bus.to + 1) * c.W) < 1e-6 && yard.buses.some(b => b !== bus && b.from > bus.to && Math.abs(b.s - bus.s) < 0.01)) u1 += tEnd();
+      if (bus.from != null && Math.abs(u0 - bus.from * c.W) < 1e-6 && yard.buses.some(b => b !== bus && b.to < bus.from && Math.abs(b.s - bus.s) < 0.01)) u0 -= tEnd();
+    }
     if (u1 - u0 < 2) u1 = u0 + 2;
     // (the ends of it a bay takes, in line with it: a tube runs on into them as into a bus section)
     const taken = yard.bays.filter(b => isEnd(b) && (b.bus === bus.id || (bus === yard.buses[0] && !yard.buses.some(v => v.id === b.bus)))).map(b => b.end);
@@ -199,6 +206,7 @@ function buildYard(S, d, yard) {
   }
   const busMap = {};
   for (const b of yinfo.buses) busMap[b.id] = b;
+  S.tops = gantryTops(yard, c, busMap);
   for (const bay of yard.bays) buildBay(S, d, yard, c, sf, bay, busMap);
   stringEarthwires(S, yard);
   // Yard title over its first busbar end, or else beside the busbars' ends: the drawing takes
@@ -427,6 +435,43 @@ function nearestOnBus(bus, k, P) {
 export const selectorOffset = sf => sf.N / 1000 + 0.65;
 export const jumperRadius = c => Math.max(0.04, c.tube * 0.4);
 
+/* The portals of the high level spans of bays side by side share their columns where they stand in
+   one row. One that would come down a step out of the row, on its neighbour's footing, goes out to
+   the row, its span as much longer. Gives where those stand (key -> x along the bay), or null. */
+function portalRows(S) {
+  const at = S.spanAt, x = new Map(at.map(p => [p.key, p.x])), out = new Map();
+  for (let guard = 0; guard < at.length + 2; guard++) {
+    let did = false;
+    for (const p of at) for (const q of at) {
+      if (p.yard !== q.yard || p.side !== q.side || p.out !== q.out || Math.abs(p.col - q.col) !== 1) continue;
+      const by = (x.get(q.key) - x.get(p.key)) * p.out;
+      if (by > 0.005 && by < p.pad) { x.set(p.key, x.get(q.key)); out.set(p.key, x.get(q.key)); did = true; }
+    }
+    if (!did) break;
+  }
+  return out.size ? out : null;
+}
+/* Where the columns of a yard's gantries stand and how high each goes: one column at each place,
+   the tallest's, whatever its neighbours' beams, peaks and steelwork are. */
+function gantryTops(yard, c, busMap) {
+  const out = [];
+  for (const bay of yard.bays) {
+    const gs = bay.eq.filter(e => e.type === 'gantry');
+    if (!gs.length) continue;
+    const F = bayFrame(yard, c, bay, busMap);
+    for (const el of gs) {
+      const P = resolveParams(DEFS.gantry, el.P, c), i = out.length;
+      for (const y of [-F.W / 2, F.W / 2]) out.push({ el: el.id, i, p: F.toWorld([el.x, y, 0]), h: [P.beamZ, P.peak] });
+    }
+  }
+  return out;
+}
+function higher(tops, el, p) {
+  const at = tops.filter(t => Math.abs(t.p[0] - p[0]) < 0.005 && Math.abs(t.p[1] - p[1]) < 0.005), own = at.find(t => t.el === el.id);
+  const over = (a, b) => Math.abs(a.h[0] - b.h[0]) > 0.005 ? a.h[0] > b.h[0] : Math.abs(a.h[1] - b.h[1]) > 0.005 ? a.h[1] > b.h[1] : a.i < b.i;
+  return !!own && at.some(t => t !== own && t.el !== el.id && over(t, own));
+}
+
 function buildBay(S, d, yard, c, sf, bay, busMap) {
   const F = bayFrame(yard, c, bay, busMap), W = F.toWorld;
   const inv = worldToBay(F);
@@ -490,7 +535,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     const mk = (dir = bx != null && bx > el.x + 0.5 ? -1 : 1) =>
       ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null, lineSide: dir * sg });
     let ctx = mk();
-    if (el.type === 'gantry') ctx.leg = (x, y, ...args) => leg(el.x + x * sg, y * sg, ...args);
+    // (where a neighbour's gantry in the same row is taller, the column they share is its)
+    if (el.type === 'gantry') ctx.leg = (x, y, ...args) => !higher(S.tops, el, W([el.x + x * sg, y * sg, 0])) && leg(el.x + x * sg, y * sg, ...args);
     const exit = (el.type === 'gantry' || el.type === 'cse') && exits(el);
     if (S.tl && exit) ctx.noStub = true;
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
@@ -521,7 +567,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         const L = DEFS[e.type].len ? DEFS[e.type].len(resolveParams(DEFS[e.type], e.P, c), c) : 1;
         return dir * (e.x - dir * L / 2 - far) > 0.3;
       });
-      if (room && el.x > lo - reach - 0.5 && el.x < hi + reach + 0.5) {
+      // (el.diag: one that stood on it keeps to it, whatever was set close to it since: refit.js)
+      if ((room || el.diag) && el.x > lo - reach - 0.5 && el.x < hi + reach + 0.5) {
         ctx = mk(dir);
         out = defn.build(P.support === 'common' ? Object.assign({}, P, { support: 'individual' }) : P, ctx);
         term = termsOf(out);
@@ -786,7 +833,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
 
   // High-level spans: strung between portals clear of the busbars, downleads teed off plumb.
   const cw = Math.min(1.2, 0.55 + 0.0014 * c.Um);
-  const bands = along ? [] : Object.values(busMap).map(b => { const bx = busX(b), h = c.bp + (b.type === 'strung' ? b.legOff : b.legOff || 0.7) + cw / 2 + 0.95 + baseW(cw, c.spanZ + girderD(c.Um)) / 2; return [bx - h, bx + h]; });
+  const bands = along ? [] : Object.values(busMap).map(b => { const bx = busX(b), h = c.bp + Math.max((b.type === 'strung' ? b.legOff : b.legOff || 0.7) + cw / 2 + 0.95, sf.N / 1000 + c.tube / 2 + 0.03) + baseW(cw, c.spanZ + girderD(c.Um)) / 2; return [bx - h, bx + h]; });
   const clearOf = (x, dir) => { for (let i = 0; i < 6; i++) { const b = bands.find(v => x > v[0] && x < v[1]); if (!b) break; x = dir > 0 ? b[1] + 0.01 : b[0] - 0.01; } return x; };
   const groups = {};
   perK.forEach(Pk => Pk.spans.forEach(sp => { const key = sp.src.el.id + '>' + sp.R.el.id; (groups[key] = groups[key] || { src: sp.src, R: sp.R, end: sp.end, ph: [] }).ph.push(sp); }));
@@ -797,12 +844,15 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
     if (!ph.length) continue;
     const fx = ph.map(sp => fromOf(sp.k)[0]), tx = ph.map(sp => sp.to[0]);
     const dir = Math.sign(mean(tx) - mean(fx)) || 1, zs = c.spanZ - 0.55;
-    const xa = clearOf((dir > 0 ? Math.min(...fx) : Math.max(...fx)) - dir * (sL + 0.4), -dir);
+    const pin = (x, w) => (S.pins && S.pins.get(bay.id + '|' + G.R.el.id + '|' + w)) ?? x;
+    const xa = pin(clearOf((dir > 0 ? Math.min(...fx) : Math.max(...fx)) - dir * (sL + 0.4), -dir), 'a');
     const gz = G.end ? (G.R.P.beamZ || c.spanZ) : c.spanZ;
     const face = G.end && G.R.P.style === 'tubular' ? 0.2 : gantryCw(c.Um) / 2;
-    const xb = G.end ? G.R.el.x : clearOf((dir > 0 ? Math.max(...tx) : Math.min(...tx)) + dir * (sL + 0.4), dir);
+    const xb = G.end ? G.R.el.x : pin(clearOf((dir > 0 ? Math.max(...tx) : Math.min(...tx)) + dir * (sL + 0.4), dir), 'b');
+    const by = { yard: yard.id, bay: bay.id, col: bay.col, side: bay.side, pad: baseW(portalCw(c.Um), c.spanZ + girderD(c.Um)) + 0.65 }, id = bay.id + '|' + G.R.el.id + '|';
+    if (!placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - xa) < 1.5)) S.spanAt.push({ ...by, key: id + 'a', x: xa, out: -dir });
     portalsAt.push({ x: xa, dir });
-    if (!G.end) portalsAt.push({ x: xb, dir: -dir });
+    if (!G.end) { portalsAt.push({ x: xb, dir: -dir }); S.spanAt.push({ ...by, key: id + 'b', x: xb, out: dir }); }
     for (const sp of ph) {
       const k = sp.k, y = F.ph[k], from = fromOf(k), runs = perK[k].runs;
       const pA = [xa + dir * sL, y, zs];

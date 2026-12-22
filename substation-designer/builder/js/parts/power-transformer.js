@@ -146,12 +146,12 @@ function fittings(g, P, D, G, o) {
   // The free spot on the cover nearest a wanted one (r its radius), kept inside the cover's edge
   const spot = (x0, y0, r) => {
     let best = null;
-    for (let dy = 0; dy <= L; dy += 0.05) for (const sy of dy ? [-1, 1] : [1]) for (let dx = 0; dx <= W; dx += 0.05) for (const sx of dx ? [-1, 1] : [1]) {
-      const x = x0 + sx * dx, y = y0 + sy * dy;
+    for (let dy = 0; dy <= L && !(best && dy >= best.e); dy += 0.05) for (const sy of dy ? [-1, 1] : [1]) for (let dx = 0; dx <= W; dx += 0.05) for (const sx of dx ? [-1, 1] : [1]) {
+      const x = x0 + sx * dx, y = y0 + sy * dy, e = Math.hypot(dx, dy);
+      if (best && e >= best.e) continue;
       if (Math.abs(x) > W / 2 - r - 0.05 || Math.abs(y) > L / 2 - r - 0.05) continue;
       if (obst.some(([ox, oy, or]) => Math.hypot(x - ox, y - oy) < or + r)) continue;
-      const e = Math.hypot(dx, dy);
-      if (!best || e < best.e) best = { x, y, e };
+      best = { x, y, e };
     }
     if (best) obst.push([best.x, best.y, r]);
     return best;
