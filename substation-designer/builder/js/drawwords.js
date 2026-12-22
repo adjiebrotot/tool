@@ -9,6 +9,8 @@
    any table and prints as typed, except where a whole name is one the tool gives by default
    (Transformer 1, Main bus), which follows the language. */
 
+import { FOUND } from './findwords.js';
+
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /* ---- English ----------------------------------------------------------------------------- */
@@ -125,6 +127,18 @@ const ID = new Map([
   ['gas-insulated, fixed breakers, iec 62271-203', 'Berisolasi gas, PMT tetap, IEC 62271-203'],
   ['gas-insulated, fixed breakers, iec 62271-200', 'Berisolasi gas, PMT tetap, IEC 62271-200'],
   ['metal-clad, air-insulated, withdrawable breakers, iec 62271-200', 'Metal-clad, berisolasi udara, PMT withdrawable, IEC 62271-200'],
+  // What the plant's status says, and the plant added for it
+  ['new', 'Baru'], ['existing', 'Eksisting'], ['future', 'Rencana'], ['to be removed', 'Dibongkar'], ['removed', 'Dibongkar'],
+  ['barrier fence', 'Pagar pengaman'], ['earthing transformer (zigzag)', 'Trafo pentanahan (zigzag)'], ['earthing transformer, zigzag', 'Trafo pentanahan (zigzag)'],
+  ['earthing transformer', 'Trafo pentanahan'], ['highest point cut', 'Titik tertinggi potongan'], ['site', 'Seluruh gardu induk'],
+  // The deviations and their register
+  ['deviations', 'Deviasi'], ['deviation register', 'Daftar deviasi'], ['register', 'Daftar'], ['finding', 'Temuan'], ['items', 'Peralatan atau bay'],
+  ['found', 'Aktual'], ['required', 'Syarat'], ['basis', 'Acuan'], ['reason accepted', 'Alasan diterima'], ['by', 'Disetujui oleh'],
+  ['findings of the design checks accepted for this project, each with its reason. the same numbers flag the items on the other sheets.',
+    'Lembar ini memuat temuan pemeriksaan desain yang diterima pada proyek ini beserta alasannya. Nomor deviasi juga tertera pada peralatan terkait di lembar lainnya.'],
+  ['each finding is as the checks read it on the date of this drawing. a finding that reads differently later has to be accepted again.',
+    'Setiap temuan dicatat sesuai hasil pemeriksaan pada tanggal gambar ini. Jika hasilnya berubah, temuan harus disetujui kembali.'],
+  ['substation practice', 'Praktik umum gardu induk'], ['makers\' ranges', 'Katalog pabrikan'], ['as 2067 ground clearance', 'AS 2067, jarak ke tanah'],
   // Notes said whole
   ['preliminary layout for planning, not for construction. equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
     'Tata letak awal untuk perencanaan, tidak untuk konstruksi. Bentuk peralatan bersifat tipikal dan perlu diganti dengan data pabrikan yang dipilih sebelum desain rinci.'],
@@ -136,12 +150,14 @@ const ID = new Map([
   ['each bay shows its equipment in the order it stands in the bay. protection and metering are shown by device number (ieee c37.2); settings and secondary wiring are not.',
     'Peralatan setiap bay digambar menurut urutan pemasangannya di bay. Proteksi dan pengukuran ditandai dengan nomor perangkat (IEEE C37.2), tanpa setting dan wiring sekunder.'],
   ['section cut on the middle phase of the panel, looking the way the arrows on the plan point. heavy lines are cut or near the plane; thin grey lines lie beyond it. panel outline and compartments are typical of the gear named; the maker\'s drawings govern.',
-    'Potongan diambil pada fasa tengah kubikel, dilihat searah panah pada denah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya. Bentuk kubikel dan kompartemennya hanya tipikal untuk jenis kubikel yang disebut, sedangkan yang berlaku adalah gambar pabrikan.'],
+    'Potongan dibuat pada fasa tengah kubikel dan dilihat ke arah tanda panah pada denah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya. Bentuk kubikel dan kompartemennya hanya tipikal untuk jenis kubikel yang disebut, sedangkan yang berlaku adalah gambar pabrikan.'],
 ]);
+
+for (const [en, id] of Object.values(FOUND)) ID.set(en.toLowerCase(), id);
 
 // Names the tool gives (a bay, a busbar, a switchyard), which a reader may have kept
 const ID_NAMES = [
-  [/^line (\d+)$/i, 'Penghantar $1'], [/^transformer (\d+)$/i, 'Trafo $1'], [/^feeder (\d+)$/i, 'Penyulang $1'], [/^incomer (\d+)$/i, 'Incoming $1'],
+  [/^line (\d+)$/i, 'Penghantar $1'], [/^transformer (\d+)$/i, 'Trafo $1'], [/^feeder (\d+)$/i, 'Penyulang $1'], [/^incomer (\d+)$/i, 'Incoming $1'], [/^cable (\d+)$/i, 'Kabel $1'], [/^stand-alone (\d+)$/i, 'Peralatan nonbay $1'],
   [/^bus section$/i, 'Bus section'], [/^bus section (\d+)$/i, 'Busbar seksi $1'], [/^bus coupler$/i, 'Kopel'], [/^transfer coupler$/i, 'Kopel transfer'],
   [/^busbar vt (\d+)$/i, 'PT busbar $1'], [/^station service (\d+)$/i, 'Pemakaian sendiri $1'], [/^future bay (\d+)$/i, 'Bay rencana $1'], [/^future bay$/i, 'Bay rencana'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],
@@ -162,13 +178,20 @@ const nameId = n => nameOf(n) ?? n;
 // "IEC 61936-1 Table 2 and IEC 61936-1 Table 1" -> "IEC 61936-1 Tabel 1 dan Tabel 2"
 const tables = t => { const m = /^(.+?) Table (\d+) and \1 Table (\d+)$/.exec(t); if (m) { const [a, b] = [+m[2], +m[3]].sort((x, y) => x - y); return m[1] + ' Tabel ' + a + ' dan Tabel ' + b; } return t.replace(/ Table /g, ' Tabel ').replace(/ and /g, ' dan '); };
 const SCHEME_ID = { 'single busbar': 'busbar tunggal', 'single busbar, sectionalised': 'busbar tunggal dengan bus section', 'double busbar': 'busbar ganda',
-  'main and transfer busbar': 'busbar utama dan transfer', 'breaker and a half': '1½ breaker' };
-const SCH = '(single busbar, sectionalised|single busbar|double busbar|main and transfer busbar|breaker and a half)';
+  'main and transfer busbar': 'busbar utama dan transfer', 'breaker and a half': '1½ breaker', 'double breaker': 'busbar ganda dengan dua PMT per bay',
+  'ring (mesh)': 'ring busbar', 'own arrangement': 'konfigurasi khusus' };
+const SCH = '(single busbar, sectionalised|single busbar|double busbar|main and transfer busbar|breaker and a half|double breaker|ring \\(mesh\\)|own arrangement)';
 const sch = (x, first) => { const v = SCHEME_ID[x.toLowerCase()] || x; return first ? v[0].toUpperCase() + v.slice(1) : v; };
 const word = t => ID.get(t.toLowerCase());
 // A name in the middle of a sentence starts in lower case (an abbreviation such as GIS keeps its capitals)
 const low = t => /^[A-Z]{2}/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
 const typical = t => t ? ', tipikal untuk ' + t : '';
+
+const BASIS_ID = [[/ minimum height H\b/, ', tinggi minimum H'], [/ boundary clearance E\b/, ', jarak ke pagar E'], [/ transformer fire separation\b/, ', jarak pemisahan trafo terhadap bahaya kebakaran'],
+  [/ oil containment\b/, ', penampungan minyak'], [/ rolling sphere\b/, ', metode bola bergulir'], [/ internal arc classification\b/, ', klasifikasi busur api internal'],
+  [/maker's installation instructions/, 'petunjuk pemasangan dari pabrikan'], [/Australian national difference/, 'ketentuan nasional Australia'], [/, between its rows/, ', diinterpolasi'],
+  [/own figures/, 'nilai yang ditetapkan sendiri'], [/, else /, ', selebihnya mengikuti '], [/ clause /g, ' klausul '], [/ Section /g, ' bagian '], [/ Table /g, ' Tabel ']];
+const basis = t => BASIS_ID.reduce((s, [re, b]) => s.replace(re, b), t);
 
 // Texts the sheets put together, whole. Each takes the match and gives the Indonesian.
 // The 16 points of the compass, as Indonesian drawings shorten them (utara, timur, selatan, barat)
@@ -183,12 +206,16 @@ const ID_PATTERNS = [
   [/^side elevation, (.+)$/i, m => 'Tampak samping, ' + low(nameId(m[1]))],
   [/^(.+), front view of the switchboard from the operating aisle$/i, m => nameId(m[1]) + ', tampak depan dari lorong operasi'],
   [/^scale at (.+)$/i, m => 'Skala pada ' + m[1]], [/^scale (.+)$/i, m => 'Skala ' + m[1]],
-  [/^file (.+)$/i, m => 'Berkas ' + m[1]], [/^(\d+) of (\d+)$/i, m => m[1] + ' dari ' + m[2]], [/^\+ (\d+) more$/i, m => '+ ' + m[1] + ' lainnya'],
+  [/^file (.+)$/i, m => 'Berkas ' + m[1]], [/^(\d+) of (\d+)$/i, m => m[1] + ' dari ' + m[2]], [/^\+ (\d+) more$/i, m => '+ ' + m[1] + ' lainnya'], [/^\+ (\d+) more, see the schedule$/i, m => '+ ' + m[1] + ' lainnya, lihat daftar peralatan'],
+  [/^(?:\+ (\d+) more\. )?register: (.+)$/i, m => (m[1] ? '+ ' + m[1] + ' lainnya. ' : '') + 'Daftar lengkap: ' + m[2]],
+  [/^([≥≤=\w ]*\d[\d.]* \S+) to (\d[\d.]* \S+)$/, m => m[1] + ' sampai ' + m[2]],
   [/^extension (.+)$/i, m => 'Perluasan ' + m[1]], [/^to (.+)$/i, m => 'Ke ' + m[1]],
   [/^match line (\S+), see above$/i, m => 'Garis sambung ' + m[1] + ', lihat di atas'], [/^match line (\S+), see below$/i, m => 'Garis sambung ' + m[1] + ', lihat di bawah'],
   [/^shielded to the height marked, sphere R (\S+) m$/i, m => 'Terlindung sampai tinggi yang ditandai, bola R ' + m[1] + ' m'],
   [/^shielded to (\S+) m$/i, m => 'Terlindung sampai ' + m[1] + ' m'], [/^lowest reach of the sphere, R (\S+) m$/i, m => 'Jangkauan terendah bola, R ' + m[1] + ' m'],
   [/^H = (\S+) m, minimum height of live parts \((.+)\)$/i, m => 'H = ' + m[1] + ' m, tinggi minimum bagian bertegangan (' + m[2] + ')'],
+  [/^H = (\S+) m, (.+)$/i, m => { const n = nameOf(m[2]); return n != null ? 'H = ' + m[1] + ' m, ' + n : null; }],
+  [/^(.+), leg (\d+)$/i, m => { const n = nameOf(m[1]); return n != null ? n + ', ruas ' + m[2] : null; }],
   [/^earth grid, (\S+) m deep$/i, m => 'Grid pentanahan, kedalaman ' + m[1] + ' m'],
   [/^earth grid (\S+) m below FGL\. (\S+) mm crushed rock$/i, m => 'Grid pentanahan ' + m[1] + ' m di bawah FGL. Batu pecah ' + m[2] + ' mm'],
   [/^(\S+) mm crushed rock$/i, m => 'Batu pecah ' + m[1] + ' mm'], [/^trench (\S+), chequer plate$/i, m => 'Trench ' + m[1] + ', pelat bordes'],
@@ -202,17 +229,23 @@ const ID_PATTERNS = [
   [new RegExp('^' + SCH + ', (Um .+)$', 'i'), m => sch(m[1], true) + ', ' + m[2]],
   [/^clearances in the table to (.+): N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence\.$/i,
     m => 'Jarak bebas pada tabel mengikuti ' + tables(m[1]) + '. N adalah jarak fasa ke tanah dan fasa ke fasa, H adalah tinggi terendah bagian bertegangan di atas jalur akses, dan E adalah jarak dari bagian bertegangan ke pagar.'],
-  [/^tags in the (IEC \S+) form with the older (DIN \S+) letter codes: (=\S+) is a bay, then (-\S+) the circuit breaker, (-\S+) a busbar disconnector, (-\S+) an instrument transformer, (-\S+) an arrester\. (.+)$/i,
-    m => 'Tag disusun menurut ' + m[1] + ' dan memakai kode huruf dari standar lama ' + m[2] + ': ' + m[3] + ' menandai bay, ' + m[4] + ' pemutus tenaga, ' + m[5] + ' pemisah busbar, ' + m[6] + ' trafo instrumen, dan ' + m[7] + ' arrester. ' +
-      (/stands on the bay title/i.test(m[8]) ? 'Tag bay tertulis pada judul bay.' : 'Tag bay tertulis di ujung bay, dan nama setiap bay tercantum pada gambar referensi. Pada denah hanya tertera tag, sedangkan jenis dan rating setiap tag ada di tabel peralatan.')],
+  [/^tags in the (IEC \S+) form with the older (DIN \S+) letter codes: (=\S+) is a bay, then (-\S+) the circuit breaker, (-\S+) a busbar disconnector, (-\S+) an instrument transformer, (-\S+) an arrester\.(?: (.+))?$/i,
+    m => 'Tag disusun menurut ' + m[1] + ' dan memakai kode huruf dari standar lama ' + m[2] + ': ' + m[3] + ' menandai bay, ' + m[4] + ' pemutus tenaga, ' + m[5] + ' pemisah busbar, ' + m[6] + ' trafo instrumen, dan ' + m[7] + ' arrester.' +
+      (!m[8] ? '' : /stands on the bay title/i.test(m[8]) ? ' Tag bay tertulis pada judul bay.' : ' Tag bay tertulis di ujung bay, dan nama setiap bay tercantum pada gambar referensi. Pada denah hanya tertera tag, sedangkan jenis dan rating setiap tag ada di tabel peralatan.')],
   [/^(?:earth grid \((IEEE \S+)\), chain-dotted: bare copper (\S+) m deep at (\S+) m mesh, a grading ring (\S+) m outside the fence with rods, a riser to every structure, kiosk and fence post\. )?lightning shielding \((IEEE \S+)\) by masts and earthwires, checked by rolling sphere\. both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design\.$/i,
     m => (m[1] ? 'Grid pentanahan (' + m[1] + ') digambar dengan garis strip-titik: tembaga telanjang sedalam ' + m[2] + ' m dengan mesh ' + m[3] + ' m, cincin perata potensial ' + m[4] + ' m di luar pagar dengan batang pentanahan, dan konduktor penghubung dari grid ke setiap struktur, kiosk, dan tiang pagar. ' : '') +
       'Proteksi petir (' + m[5] + ') memakai tiang penangkal petir dan kawat tanah, diperiksa dengan metode bola bergulir. ' + (m[1] ? 'Keduanya' : 'Perhitungan ini') + ' masih berupa perkiraan tahap konsep, jadi perlu diverifikasi dengan pengukuran resistivitas tanah dan studi proteksi petir sebelum desain rinci.'],
+  [/^section cut on the line marked (.+?) on the plan, looking the way the arrows on the plan point\. heavy lines are cut or near the plane; thin grey lines lie beyond it\.(?: busbars cut by the plane are drawn as circles, phases (.+)\.)?$/i,
+    m => 'Potongan dibuat menurut garis ' + m[1].split('–')[0] + ' pada denah dan dilihat ke arah tanda panah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya.' + (m[2] ? ' Busbar yang terpotong digambar sebagai lingkaran yang diberi tanda fasa ' + m[2].replace(/, ([^,]+)$/, ', dan $1') + '.' : '')],
   [/^section cut on the bay centre line, looking the way the arrows on the plan point\. heavy lines are cut or near the plane; thin grey lines lie beyond it\. busbars cut by the plane are drawn as circles, phases (.+)\.$/i,
-    m => 'Potongan diambil pada garis sumbu bay, dilihat searah panah pada denah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya. Busbar yang terpotong digambar sebagai lingkaran, dengan fasa ' + m[1].replace(/, ([^,]+)$/, ', dan $1') + '.'],
+    m => 'Potongan dibuat menurut garis sumbu bay dan dilihat ke arah tanda panah pada denah. Garis tebal menandai bagian yang terpotong atau dekat bidang potong, sedangkan garis abu-abu tipis menandai bagian di belakangnya. Busbar yang terpotong digambar sebagai lingkaran yang diberi tanda fasa ' + m[1].replace(/, ([^,]+)$/, ', dan $1') + '.'],
   [/^foundations are typical, (\S+) m deep, shown dashed\. (.+)$/i, m => 'Pondasi bersifat tipikal, sedalam ' + m[1] + ' m, digambar putus-putus. ' +
     (/not shown/i.test(m[2]) ? 'Grid pentanahan tidak digambar.' : m[2].replace(/^the earth grid \((IEEE \S+)\) is shown chain-dotted (\S+) m below FGL, under (\S+) mm of crushed rock\.$/i, 'Grid pentanahan ($1) digambar dengan garis strip-titik pada kedalaman $2 m dari FGL, di bawah lapisan batu pecah setebal $3 mm.'))],
   [/^symbols to (.+?)\. designations as on the plan\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah.'],
+  // An item and what the project does with it
+  [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],
+  // Where a figure comes from: a clause or a table of a standard, or the designer's own
+  [/^(?:IEC|IEEE|AS|SPLN|RUS|own figures)\b.*$/, m => basis(m[0])],
   // An item and its voltage, a device and its tag, two switchyards in one title
   [/^(.+) (\d[\d.]*) kV$/i, m => word(m[1]) ? word(m[1]) + ' ' + m[2] + ' kV' : null],
   [/^([A-Z]\d+)  (.+)$/, m => word(m[2]) ? m[1] + '  ' + word(m[2]) : null],

@@ -33,13 +33,18 @@ import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
-import { findAny } from '../model.js';
+import { findAny, feedsItem, enText, allBays, isFree, deg360 } from '../model.js';
+import { pinOf } from '../pins.js';
+import { isOpen } from '../findings.js';
 import { isIndoor } from '../indoor.js';
-import { yardSpot } from '../edit.js';
+import { yardSpot, midYard } from '../edit.js';
+import { midFree, moveFree } from '../standalone.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
 import { memberOf } from '../group.js';
-import { terminals, termAt } from '../links.js';
+import { wallAt } from '../cableway.js';
+import { createDraft } from './draft.js';
+import { createWiring } from './wiring.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -90,6 +95,8 @@ export function createStage(app, host) {
     if (!rendering && drawnZoom !== cam.z) {
       if (app.sel) drawHandles();
       if (route) drawRoute();
+      if (draft.on) draft.redraw();
+      if (wiring.on) wiring.draw();
       drawPorts();
     }
     drawnZoom = cam.z;
@@ -113,6 +120,8 @@ export function createStage(app, host) {
   function viewId() { return app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan'; }
   function render(opts = {}) {
     const v = viewId();
+    if (draft.on && !draft.can(draft.tool.k, v)) draft.stop();
+    if (wiring.on && v !== wiring.view) wiring.stop();
     // Returning from 3D often needs only the new selection and camera.
     const reuse = drawnRev === app.rev && drawnView === v && drawnRs === !!app.rs && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
@@ -120,6 +129,7 @@ export function createStage(app, host) {
       mark();
       drawPorts();
       if (route) drawRoute();
+      if (wiring.on) wiring.draw();
       return;
     }
     // (the rolling sphere over the sheet while its switch is on, never on the single line diagram)
@@ -138,9 +148,10 @@ export function createStage(app, host) {
       svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
       idx = new Map();
       for (const n of svg.querySelectorAll('[data-o]')) {
-        const o = n.getAttribute('data-o');
-        if (!idx.has(o)) idx.set(o, []);
-        idx.get(o).push(n);
+        for (const o of [n.getAttribute('data-o'), n.getAttribute('data-ru')]) if (o) {
+          if (!idx.has(o)) idx.set(o, []);
+          idx.get(o).push(n);
+        }
       }
     }
     const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
@@ -150,6 +161,20 @@ export function createStage(app, host) {
     mark();
     drawPorts();
     if (route) drawRoute();
+    if (draft.on) draft.redraw();
+    if (wiring.on) wiring.draw();
+  }
+  // What a shape picks: one of a bay's own conductors, else its owner
+  const pickOf = n => n ? n.getAttribute('data-ru') || n.getAttribute('data-o') : null;
+  /* The shape under the pointer; where that is bare ground or a bay's strip, a conductor within a few
+     pixels of it, thin as it is drawn */
+  function under(e, x = e.clientX, y = e.clientY) {
+    const at = (dx, dy) => { const n = document.elementFromPoint(x + dx, y + dy); return n && host.contains(n) && n.closest ? n.closest('[data-o]') : null; };
+    const t = e.target.closest && host !== e.target ? e.target.closest('[data-o]') : at(0, 0);
+    if (t && !t.classList.contains('sd-pick')) return t;
+    const r = COARSE ? 9 : 5, cond = n => n && (n.hasAttribute('data-ru') || (app.d.wires || []).some(w => w.id === n.getAttribute('data-o')));
+    for (const k of [0.6, 1]) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const n = at(dx * r * k, dy * r * k); if (cond(n)) return n; }
+    return t;
   }
   function owners(id) {
     // What lights up for a selection: the thing, and for a yard its busbars too.
@@ -161,9 +186,11 @@ export function createStage(app, host) {
   function mark() {
     if (!svg) return;
     for (const n of svg.querySelectorAll('.is-sel,.is-err')) n.classList.remove('is-sel', 'is-err');
-    for (const c of app.checks) if (c.sev === 'error' && c.o) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
+    for (const c of app.checks) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     for (const m of app.multi || []) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
+    for (const n of svg.querySelectorAll('.is-offer')) n.classList.remove('is-offer');
+    if (app.offer) for (const m of app.offer.ids) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-offer');
     if (hov) setHov(hov, true);
     drawHandles();
   }
@@ -183,7 +210,7 @@ export function createStage(app, host) {
     let s = map.kind === 'sld' ? 'Not to scale, on ' + shn : scaleText(map.scale, st) + ' on ' + shn;
     if (lastPt && map.kind !== 'sld') {
       const m = map.toModel(lastPt[0], lastPt[1]);
-      s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
+      s += map.kind === 'plan' ? '   ' + enText(app.d, m, 2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
     }
     if (el.textContent !== s) el.textContent = s;
   }
@@ -196,6 +223,11 @@ export function createStage(app, host) {
     }
     const f = findAny(app.d, o);
     if (!f) return null;
+    // What is drawn on the sheet, a section line, an unlocked background (draft.js)
+    if (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under') return { f, kind: 'draft', ids: [o] };
+    // A conductor: the run of it taken hold of is bent, or its bend moved (wiring.js)
+    if (f.kind === 'wire') return map.kind === 'plan' ? { f, kind: 'cwire', ids: [o], how: null } : null;
+    if (f.kind === 'run') return dragPlan(f.bay.id);
     const kind = map.kind;
     // A member of the selection set: the whole set moves (group.js)
     const mem = kind === 'plan' && app.multi.length > 1 ? memberOf(app.d, o) : null;
@@ -205,13 +237,14 @@ export function createStage(app, host) {
         const g = findAny(app.d, id);
         if (!g) continue;
         ids.add(id);
+        if (g.kind === 'bay') for (const e of g.bay.eq) ids.add(e.id);
         if (g.kind === 'yard') {
           for (const b of g.yard.buses) ids.add(b.id);
-          for (const b of g.yard.bays) { ids.add(b.id); for (const e of b.eq) ids.add(e.id); }
+          for (const b of allBays(g.yard)) { ids.add(b.id); for (const e of b.eq) ids.add(e.id); }
           if (!isIndoor(g.yard)) for (const it of app.d.items) if (it.yard === g.yard.id && feedsOf(g.yard, it.id)) ids.add(it.id);
         }
       }
-      const gm = findAny(app.d, mem), ref = gm.kind === 'yard' ? [gm.yard.x, gm.yard.y] : [gm.item.x, gm.item.y];
+      const gm = findAny(app.d, mem), ref = gm.kind === 'yard' ? [gm.yard.x, gm.yard.y] : gm.kind === 'bay' ? midFree(gm.yard, gm.bay).p : [gm.item.x, gm.item.y];
       return { f: gm, kind: 'group', ids: [...ids], ref };
     }
     // On the single line diagram a bay moves along its busbars, a symbol along its bay: in the order
@@ -223,6 +256,8 @@ export function createStage(app, host) {
     // A switchboard's panels stand in their line-up: a drag on any of it moves the whole board
     // (its place in the line-up is a panel's own property)
     const board = (f.kind === 'el' || f.kind === 'bay') && isIndoor(f.yard);
+    // What stands on its own is moved where it stands, a piece of several along and across them
+    if (kind === 'plan' && f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) return { f, kind: 'free', ids: [f.bay.id, ...f.bay.eq.map(e => e.id)], ref: midFree(f.yard, f.bay).p };
     if (f.kind === 'el' && !board) {
       const rec = app.S.els[o];
       if (!rec) return null;
@@ -239,13 +274,13 @@ export function createStage(app, host) {
     if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline && !board) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
     if ((f.kind === 'bus' || f.kind === 'yard' || board) && kind === 'plan') {
       const y = f.yard, ids = [y.id, ...y.buses.map(b => b.id)];
-      for (const b of y.bays) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
+      for (const b of allBays(y)) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
       if (!isIndoor(y)) for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
       return { f: board ? Object.assign({}, f, { kind: 'yard' }) : f, kind: 'yard', ids };
     }
     return null;
   }
-  function feedsOf(y, itemId) { return y.bays.some(b => b.feeds && b.feeds.item === itemId); }
+  function feedsOf(y, itemId) { return y.bays.some(b => feedsItem(b, itemId)); }
 
   function preview(D, dx, dy) {
     // dx, dy in paper mm; the gate is drawn afresh where it goes (it may turn a corner)
@@ -283,6 +318,17 @@ export function createStage(app, host) {
       const order = bay ? app.sldBayOrder(D.f.bay.id, m) : app.sldEqOrder(D.f.el.id, m);
       return { order, px: bay ? p1[0] - p0[0] : 0, py: bay ? 0 : p1[1] - p0[1], label: order ? order.text : '' };
     }
+    if (D.kind === 'draft') {
+      const dp = [p1[0] - p0[0], p1[1] - p0[1]];
+      if (app.snap.ortho && !mods.alt) dp[Math.abs(dp[0]) > Math.abs(dp[1]) ? 1 : 0] = 0;
+      const res = draft.dragged(D.ids[0], dp);
+      return { res, px: res.move ? dp[0] : 0, py: res.move ? dp[1] : 0, svg: res.svg, label: '' };
+    }
+    if (D.kind === 'cwire') {
+      if (!D.how) D.how = wiring.grab(map.toModel(p0[0], p0[1]));
+      const res = D.how && wiring.dragged(D.how, map.toModel(p1[0], p1[1]), mods.alt);
+      return { res, px: 0, py: 0, svg: (res && res.svg) || ' ', label: res ? res.label : '' };
+    }
     const k = map.k, [mdx, mdy] = map.dModel(p1[0] - p0[0], p1[1] - p0[1]);
     if (D.kind === 'el') {
       const st = mods.alt ? 0.01 : app.snapEl();
@@ -294,7 +340,7 @@ export function createStage(app, host) {
       const [px, py] = map.dPaper(D.ax[0] * t - D.ax[1] * t2, D.ax[1] * t + D.ax[0] * t2);
       return { t, t2, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' + (t2 || D.y0 ? ', across ' + (D.y0 + t2).toFixed(2) + ' m' : '') };
     }
-    if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group') {
+    if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group' || D.kind === 'free') {
       const st = mods.alt ? 0.01 : app.snapItem();
       let tx = mdx, ty = mdy;
       if (app.snap.ortho && !mods.alt) { if (Math.abs(tx) > Math.abs(ty)) ty = 0; else tx = 0; }
@@ -329,6 +375,8 @@ export function createStage(app, host) {
   }
 
   function commitDrag(D, r) {
+    if (D.kind === 'draft') { draft.dragCommit(D.ids[0], r.res); return; }
+    if (D.kind === 'cwire') { wiring.drop(r.res); return; }
     if (D.kind === 'el') {
       if (!r.t && !r.t2) return;
       app.commit('Move ' + (D.f.el.desig || 'equipment'), d => {
@@ -337,6 +385,8 @@ export function createStage(app, host) {
         f.el.x = Math.round((f.el.x + r.t) * 100) / 100;
         if (r.t2) { const y = Math.round(((f.el.dy || 0) + r.t2) * 100) / 100; if (Math.abs(y) < 0.005) delete f.el.dy; else f.el.dy = y; }
       });
+    } else if (D.kind === 'free') {
+      if (r.tx || r.ty) app.commit('Move ' + app.nameOf(D.f.bay.id), d => { moveFree(d, D.f.bay.id, r.tx, r.ty); });
     } else if (D.kind === 'group') {
       app.moveGroup(r.tx, r.ty);
     } else if (D.kind === 'item' && DEFS[D.f.item.type].route) {
@@ -413,6 +463,30 @@ export function createStage(app, host) {
       drawRoute();
       return;
     }
+    if (wiring.on && e.button === 0) {
+      gest = { kind: 'cwtool', sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      wiring.down(e);
+      return;
+    }
+    const wh = e.button === 0 && e.target.closest && e.target.closest('[data-w]');
+    if (wh) {
+      gest = { kind: 'cwh', k: wh.getAttribute('data-w'), sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (draft.on && e.button === 0) {
+      gest = { kind: 'draft', sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      draft.down(e);
+      return;
+    }
+    const mh = e.button === 0 && e.target.closest && e.target.closest('[data-mh]');
+    if (mh) {
+      gest = { kind: 'mh', k: mh.getAttribute('data-mh'), sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const oc = e.button === 0 && e.target.closest && e.target.closest('[data-oc],[data-om]');
     if (oc && app.sel === 'site') {
       const [which, k] = (oc.getAttribute('data-oc') || oc.getAttribute('data-om')).split(':');
@@ -424,6 +498,11 @@ export function createStage(app, host) {
     const G0 = gg && gateNow();
     if (G0) {
       gest = { kind: 'gatew', keep: gg.getAttribute('data-gg') === 'a' ? 'b' : 'a', G0, cur: getComputedStyle(gg).cursor, sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button === 0 && e.target.closest && e.target.closest('[data-spin]')) {
+      gest = { kind: 'spin', F: spinOf(), sx: e.clientX, sy: e.clientY, moved: false };
       host.setPointerCapture(e.pointerId);
       return;
     }
@@ -448,8 +527,8 @@ export function createStage(app, host) {
       host.setPointerCapture(e.pointerId);
       return;
     }
-    const t = e.target.closest && e.target.closest('[data-o]');
-    const oAny = t && e.button === 0 ? t.getAttribute('data-o') : null;
+    const t = under(e);
+    const oAny = t && e.button === 0 ? (e.shiftKey ? t.getAttribute('data-o') : pickOf(t)) : null;
     const o = oAny && !e.shiftKey ? oAny : null;
     // Shift: a click adds to or takes out of the selection set; a drag from empty ground picks by a window
     const win = e.button === 0 && e.shiftKey && !oAny && map.kind === 'plan';
@@ -471,6 +550,37 @@ export function createStage(app, host) {
       if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 4) gest.moved = true;
       route.hover = routeHit(e);
       drawRoute();
+      status();
+      return;
+    }
+    if (wiring.on && (!gest || gest.kind === 'cwtool')) {
+      if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 5) gest.moved = true;
+      wiring.move(e);
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'cwh') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      for (const n of idx.get(app.sel) || []) n.classList.add('is-ghosted');
+      gest.r = wiring.dragged(gest.k, toModel(e.clientX, e.clientY), e.altKey);
+      ghost(gest.r ? gest.r.svg + (gest.r.label ? tipAt(e, gest.r.label) : '') : '');
+      status();
+      return;
+    }
+    if (draft.on && (!gest || gest.kind === 'draft')) {
+      if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 5) gest.moved = true;
+      draft.move(e);
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'mh') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      for (const n of idx.get(app.sel) || []) n.classList.add('is-ghosted');
+      gest.r = draft.handleMove(gest.k, e);
       status();
       return;
     }
@@ -519,9 +629,17 @@ export function createStage(app, host) {
       status();
       return;
     }
+    if (gest && gest.kind === 'spin') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      spinMove(gest, e);
+      status();
+      return;
+    }
     if (!gest) {
-      const t = e.target.closest && e.target.closest('[data-o]');
-      setHov(t ? t.getAttribute('data-o') : null);
+      const t = under(e);
+      setHov(pickOf(t));
       status();
       return;
     }
@@ -530,7 +648,10 @@ export function createStage(app, host) {
     if (!gest.moved) {
       gest.moved = true;
       if (!gest.pan) {
-        gest.D = dragPlan(gest.o);
+        // (a pinned thing does not follow the pointer: its pin says why)
+        const pin = pinOf(app.d, gest.o);
+        if (pin) app.toast(app.nameOf(gest.o) + (pin === 'own' ? ' is pinned.' : ' is pinned with its ' + (pin === 'bay' ? 'bay' : 'switchyard') + '.') + ' Take the pin off in Properties to move it.', 'warn');
+        gest.D = pin ? null : dragPlan(gest.o);
         if (!gest.D) gest.pan = true;
         else { host.classList.add('is-dragging'); setHov(null); if (app.sel !== gest.o) app.select(gest.o, { quiet: true }); }
       }
@@ -552,6 +673,7 @@ export function createStage(app, host) {
     let g = '';
     // (on the single line diagram: the diagram as the new order would leave it)
     if (gest.D.kind === 'sldbay' || gest.D.kind === 'sldel') { const pv = app.previewOrder(r.order); g += pv && pv.warn == null ? sldPreview(pv) : sldPreview(null); }
+    else if (r.svg) { for (const n of idx.get(gest.D.ids[0]) || []) n.classList.add('is-ghosted', 'is-drag'); g += r.svg; }
     else preview(gest.D, r.px, r.py);
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
@@ -565,18 +687,56 @@ export function createStage(app, host) {
     ghost(g);
     status();
   });
+  /* ---- Turning a switchyard, or what stands on its own: a handle out along it, dragged round its
+     middle by 5° (Alt: by a tenth) ---- */
+  function spinOf() {
+    const f = app.sel && map && map.kind === 'plan' && !route && app.multi.length < 2 ? findAny(app.d, app.sel) : null;
+    if (!f || pinOf(app.d, app.sel)) return null;
+    if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) { const m = midFree(f.yard, f.bay), xs = f.bay.eq.map(e => e.x); return { id: f.bay.id, free: true, name: app.nameOf(f.bay.id), p: m.p, deg: m.deg, half: (Math.max(...xs) - Math.min(...xs)) / 2 + 2, ids: [f.bay.id, ...f.bay.eq.map(e => e.id)] }; }
+    if (f.kind !== 'yard') return null;
+    const y = f.yard, m = midYard(app.d, y), ids = [y.id, ...y.buses.map(b => b.id)];
+    for (const b of allBays(y)) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
+    if (!isIndoor(y)) for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
+    return { id: y.id, name: y.name, p: m.p, deg: m.deg, half: m.half + 3, ids };
+  }
+  function drawSpin() {
+    const old = svg.querySelector('.sd-spin');
+    if (old) old.remove();
+    const F = cam && spinOf();
+    if (!F) return;
+    const r = F.deg * Math.PI / 180, out = F.half + 26 / cam.z / map.k, at = l => map.toPaper(F.p[0] + l * Math.cos(r), F.p[1] + l * Math.sin(r)), a = at(F.half), b = at(out), sw = (1.4 / cam.z).toFixed(3), f2 = v => v.toFixed(2);
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-spin');
+    el.innerHTML = '<line class="sd-grip-stem" x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(b[0]) + '" y2="' + f2(b[1]) + '" style="stroke-width:' + sw + 'px"/><circle class="sd-grip sd-grip-rot" data-spin="1" cx="' + f2(b[0]) + '" cy="' + f2(b[1]) + '" r="' + ((COARSE ? 9 : 5) * 1.15 / cam.z).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to turn it, by 5° (Alt: by 0.1°)</title></circle>';
+    svg.appendChild(el);
+  }
+  function spinMove(G, e) {
+    const m = toModel(e.clientX, e.clientY), F = G.F, st = e.altKey ? 0.1 : 5;
+    const want = Math.atan2(m[1] - F.p[1], m[0] - F.p[0]) * 180 / Math.PI;
+    G.by = Math.round((Math.round(want / st) * st - F.deg) * 10) / 10;
+    // (paper runs down where the plan runs north)
+    const ax = map.dPaper(1, 0), ay = map.dPaper(0, 1), sg = Math.sign(ax[0] * ay[1] - ax[1] * ay[0]) || 1, c = map.toPaper(F.p[0], F.p[1]);
+    for (const id of F.ids) for (const n of idx.get(id) || []) { n.setAttribute('transform', 'rotate(' + (sg * G.by).toFixed(2) + ' ' + c[0].toFixed(3) + ' ' + c[1].toFixed(3) + ')'); n.classList.add('is-drag'); }
+    ghost(tipAt(e, F.name + ' turned ' + deg360(F.deg + G.by) + '°'));
+  }
+  function spinUp(G) {
+    ghost('');
+    for (const id of G.F.ids) for (const n of idx.get(id) || []) { n.removeAttribute('transform'); n.classList.remove('is-drag'); }
+    if (!G.by) { drawHandles(); return; }
+    app.turnBy(G.F.id, G.by);
+  }
   function bayGhost(D, spot) {
     const yi = app.S.yards.find(v => v.id === D.f.yard.id);
     const bi = app.S.bays.find(b => b.id === D.f.bay.id);
     if (!yi || !bi) return '';
-    const c = yi.c, y = D.f.yard, r = y.rot * Math.PI / 180;
+    const c = yi.c, y = D.f.yard;
     // The strip the bay would take: its own strip, moved to the new column and side
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
-    let u0 = spot.col * c.W, u1 = u0 + c.W, s0 = 0, s1 = spot.side * Math.min(L, 120);
+    let u0 = yi.gr.edge(spot.col), u1 = yi.gr.edge(spot.col + 1), s0 = 0, s1 = spot.side * Math.min(L, 120);
     // (in line past an end of the busbar: on from that end, as wide as a bay)
     const B = spot.end && yi.buses.length ? yi.buses.slice().sort((a, b) => spot.end < 0 ? a.u0 - b.u0 : b.u1 - a.u1)[0] : null;
     if (B) { u0 = spot.end < 0 ? B.u0 : B.u1; u1 = u0 + spot.end * Math.min(L, 120); s0 = B.s - c.W / 2; s1 = B.s + c.W / 2; }
-    const W = (u, s) => [y.x + u * Math.cos(r) - s * Math.sin(r), y.y + u * Math.sin(r) + s * Math.cos(r)];
+    const k = B ? yi.G.legAt((B.u0 + B.u1) / 2) : yi.G.legOf(spot.col), W = (u, s) => yi.G.at(u, s, k);
     const P = p => { const q = map.toPaper(p[0], p[1]); return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
     const poly = [W(u0, s0), W(u1, s0), W(u1, s1), W(u0, s1)].map(P).join(' ');
     const bad = B ? y.bays.some(b => b !== D.f.bay && b.end === spot.end && !b.inline) : y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
@@ -603,6 +763,21 @@ export function createStage(app, host) {
     clearNetPreview();
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
+    if (G.kind === 'draft') { if (e.type !== 'pointercancel') draft.up(G, e); return; }
+    if (G.kind === 'cwtool') { if (e.type !== 'pointercancel') wiring.up(G, e); return; }
+    if (G.kind === 'cwh') {
+      ghost('');
+      for (const n of idx.get(app.sel) || []) n.classList.remove('is-ghosted');
+      if (e.type !== 'pointercancel' && G.moved && G.r) wiring.drop(G.r); else drawHandles();
+      return;
+    }
+    if (G.kind === 'mh') {
+      ghost('');
+      for (const n of idx.get(app.sel) || []) n.classList.remove('is-ghosted');
+      if (e.type !== 'pointercancel' && G.moved && G.r) draft.handleUp(G.r); else drawHandles();
+      return;
+    }
+    if (G.kind === 'spin') { if (e.type === 'pointercancel') G.by = 0; spinUp(G); return; }
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
     if (G.kind === 'wire') {
       ghost(''); light([]); sldPreview(null);
@@ -660,26 +835,33 @@ export function createStage(app, host) {
     if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     else { cam.cx += e.deltaX / cam.z; cam.cy += e.deltaY / cam.z; applyCam(); }
   }, { passive: false });
-  host.addEventListener('contextmenu', e => { if (route) { e.preventDefault(); routeEsc(); } });
+  host.addEventListener('contextmenu', e => { if (route) { e.preventDefault(); routeEsc(); } else if (wiring.on) { e.preventDefault(); wiring.finish(); } else if (draft.on) { e.preventDefault(); draft.finish(); } });
   host.addEventListener('dblclick', e => {
-    if (route) return;
+    if (route || wiring.on) return;
+    if (draft.on) { draft.finish(); return; }
     // The pointer is captured by the stage, so the event's target is the stage: look under it
-    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    // Double-click a bend of the selected conductor: it is taken out
+    const wb = hit && hit.closest && host.contains(hit) ? hit.closest('[data-w]') : null;
+    if (wb) { wiring.unbend(wb.getAttribute('data-w')); return; }
     // Double-click a corner of the selected land or fence: it is taken out
-    const oc = under && under.closest && host.contains(under) ? under.closest('[data-oc]') : null;
+    const oc = hit && hit.closest && host.contains(hit) ? hit.closest('[data-oc]') : null;
     if (oc && app.sel === 'site') {
       const [which, k] = oc.getAttribute('data-oc').split(':');
       const r = OL.cornerDelete(app.d.site, which, +k);
       if (r) app.setOutline(which, r.pg, r.label); else app.toast('An outline keeps three corners at least, and its sides cannot cross.');
       return;
     }
-    const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
+    const t = hit && hit.closest && host.contains(hit) ? hit.closest('[data-o]') : null;
     if (!t) { fit(); return; }
+    if (draft.editWords(t.getAttribute('data-o'), e)) return;
+    if (t.getAttribute('data-o').startsWith('c') && (app.d.cuts || []).some(c => c.id === t.getAttribute('data-o'))) { app.showSection('cut:' + t.getAttribute('data-o')); return; }
     // Double-click a switch (breaker, disconnector, earthing switch) in any drawing: it opens or
     // closes, and every view follows
     if (app.toggleSwitch(t.getAttribute('data-o'))) return;
     // Double-click a bay's other equipment in the plan or the single line diagram: its section
     const f = findAny(app.d, t.getAttribute('data-o'));
+    if (f && f.kind === 'wire') return;
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (bay && (map.kind === 'plan' || map.kind === 'sld')) app.showSection('sec:' + bay.id);
   });
@@ -702,17 +884,16 @@ export function createStage(app, host) {
   const pxM = px => px / cam.z / map.k;        // screen pixels to model metres
   const P2 = q => { const v = map.toPaper(q[0], q[1]); return v[0].toFixed(2) + '" y="' + v[1].toFixed(2); };
   const XY = (q, n) => { const v = map.toPaper(q[0], q[1]); return 'x' + n + '="' + v[0].toFixed(2) + '" y' + n + '="' + v[1].toFixed(2) + '"'; };
-  function defW(type) { return type === 'road' ? 4.5 : type === 'wire' ? 0.3 : 0.9; }
+  function defW(type) { return type === 'road' ? 4.5 : 0.9; }
   // Where the pointer snaps: a node or a centre line of the network, else a bearing and length from `from`, else the grid
   function snapAt(m, from, free, skip) {
     const type = route ? route.type : handles.type;
-    // A connection's ends snap to terminals first: equipment, bay ends, windings, structure tops
-    if (type === 'wire' && !free) {
-      const t = termAt(terminals(app.S), m, pxM(14));
-      if (t) return { p: [Math.round(t.p[0] * 100) / 100, Math.round(t.p[1] * 100) / 100], kind: 'term', label: t.label };
-    }
     const hit = NET.snapRoute(app.d, type, m, pxM(14), skip || []);
     if (hit) return hit;
+    const square = square0(m, from, free), wall = type === 'trench' && !free ? wallAt(app.S, square.p, from, Math.min(1.5, pxM(14))) : null;
+    return wall || square;
+  }
+  function square0(m, from, free) {
     if (from && !free) {
       const st = 15 * Math.PI / 180, a = Math.round(Math.atan2(m[1] - from[1], m[0] - from[0]) / st) * st;
       const L = Math.max(0.5, Math.round(Math.hypot(m[0] - from[0], m[1] - from[1]) * 2) / 2);
@@ -732,7 +913,7 @@ export function createStage(app, host) {
   }
   function joinWord(s) {
     if (!s || !s.kind) return '';
-    if (s.kind === 'term') return ', on ' + s.label;
+    if (s.kind === 'wall') return ', into ' + s.name;
     const it = app.d.items.find(i => i.id === s.id);
     return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
   }
@@ -798,6 +979,7 @@ export function createStage(app, host) {
     drawRoute();
   }
   function startRoute(type, at) {
+    draft.stop(); wiring.stop();
     route = { type, a: null, W: null, hover: null };
     host.classList.add('is-route');
     if (app.sel) app.select(null);
@@ -814,7 +996,7 @@ export function createStage(app, host) {
       bar.querySelector('button').addEventListener('click', () => stopRoute());
       host.parentNode.appendChild(bar);
     }
-    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click point to point. ' + (type === 'wire' ? 'Ends snap to terminals (Alt: free); set its type in Properties.' : 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.') + ' Esc or right-click to finish.';
+    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click point to point. ' + 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.' + ' Esc or right-click to finish.';
     bar.hidden = false;
   }
   let bar = null;
@@ -832,8 +1014,12 @@ export function createStage(app, host) {
     if (old) old.remove();
     handles = null;
     drawGrips();
+    drawSpin();
     drawGate();
     drawOutline();
+    drawPins();
+    drawDraft();
+    drawWiring();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -843,6 +1029,52 @@ export function createStage(app, host) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'sd-rt-handles');
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
+    svg.appendChild(g);
+  }
+  // The handles of the conductor selected (wiring.js)
+  function drawWiring() {
+    const old = svg.querySelector('.sd-wire-ui');
+    if (old) old.remove();
+    const html = cam ? wiring.handlesSvg() : '';
+    if (!html) return;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-rt-handles sd-wire-ui');
+    el.innerHTML = html;
+    svg.appendChild(el);
+  }
+  // The handles of the mark or section line selected (draft.js)
+  function drawDraft() {
+    const old = svg.querySelector('.sd-draft-ui');
+    if (old) old.remove();
+    const html = cam ? draft.handlesSvg() : '';
+    if (!html) return;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-draft-ui');
+    el.innerHTML = html;
+    svg.appendChild(el);
+  }
+  const PIN = 'M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z';
+  /* ---- Pins (pins.js): a small pin on each thing pinned itself, on the plan ---- */
+  function drawPins() {
+    const old = svg.querySelector('.sd-pins');
+    if (old) old.remove();
+    if (!map || map.kind !== 'plan' || !cam) return;
+    const at = [], d = app.d;
+    for (const it of d.items) if (it.pin) at.push([it.x, it.y]);
+    for (const y of d.yards) {
+      if (y.pin) at.push([y.x, y.y]);
+      for (const b of allBays(y)) {
+        const B = app.S.bays.find(v => v.id === b.id);
+        if (!B) continue;
+        if (b.pin) at.push(B.F.toWorld([Math.max(0, ...b.eq.map(e => e.x)) + 1.5, 0, 0]));
+        for (const e of b.eq) if (e.pin) at.push(B.F.toWorld([e.x, e.dy || 0, 0]));
+      }
+    }
+    for (const w of d.wires || []) if (w.pin && app.S.wires[w.id]) { const r = app.S.wires[w.id].route; at.push(r[r.length >> 1]); }
+    if (!at.length) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), k = 0.62 / cam.z;
+    g.setAttribute('class', 'sd-pins');
+    g.innerHTML = at.map(p => { const q = map.toPaper(p[0], p[1]); return '<g transform="translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ') scale(' + k.toFixed(4) + ')"><circle r="13"/><path d="' + PIN + '" transform="translate(-9.6 -9.6) scale(.8)"/></g>'; }).join('');
     svg.appendChild(g);
   }
   /* ---- The gate: a wide band across the opening to pick it up by, and when it is selected a
@@ -997,7 +1229,7 @@ export function createStage(app, host) {
       const it = app.d.items.find(i => i.id === mid), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
       g += band(far, s.p, 0.01);
     }
-    g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, 'E ' + s.p[0].toFixed(1) + ', N ' + s.p[1].toFixed(1) + joinWord(s));
+    g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, enText(app.d, s.p) + joinWord(s));
     ghost(g);
   }
 
@@ -1014,8 +1246,8 @@ export function createStage(app, host) {
     if (!g) { g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'sd-ports'); svg.insertBefore(g, svg.querySelector('.sd-overlay')); }
     const r = ((COARSE ? 7 : 4.5) / cam.z).toFixed(3), out = [];
     const port = (key, x, y, tip) => { const p = map.toPaper(x, y); out.push('<circle class="sd-port" data-port="' + esc(key) + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r + '"><title>' + tip + '</title></circle>'); };
-    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay to plant');
-    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar or the free end of a bay');
+    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay: to plant, a busbar or the end of another bay');
+    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar, the end of a bay or another winding');
     g.innerHTML = out.join('');
   }
   function wireMove(G, e) {
@@ -1024,7 +1256,7 @@ export function createStage(app, host) {
     light(ok && r.target ? owners(r.target) : []);
     let g = ok ? sldPreview(r) : (sldPreview(null), '');
     g += '<line class="sd-wire' + (r.warn ? ' is-bad' : '') + '" x1="' + G.a[0].toFixed(2) + '" y1="' + G.a[1].toFixed(2) + '" x2="' + p[0].toFixed(2) + '" y2="' + p[1].toFixed(2) + '"/>';
-    const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To a transformer, a reactor, a capacitor bank or an auxiliary transformer' : 'To a busbar or the free end of a bay');
+    const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To plant, a busbar or the end of another bay' : 'To a busbar, the free end of a bay or another winding');
     if (msg) g += tipAt(e, msg).replace('class="sd-ghost-t"', 'class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '"');
     ghost(g);
   }
@@ -1065,8 +1297,8 @@ export function createStage(app, host) {
   let dropRaf = 0, dropEv = null, dropKey = '', dropRes = null, dropLit = [];
   function dropSpot(x, y) {
     const m = toModel(x, y);
-    const under = document.elementFromPoint(x, y);
-    const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
+    const hit = document.elementFromPoint(x, y);
+    const t = hit && hit.closest && host.contains(hit) ? hit.closest('[data-o]') : null;
     return { m, o: t ? t.getAttribute('data-o') : null, kind: map.kind, secBay: map.V && map.V.bay ? map.V.bay.id : null };
   }
   function light(ids) {
@@ -1122,10 +1354,16 @@ export function createStage(app, host) {
     app.dropPart(part, dropSpot(e.clientX, e.clientY));
   });
 
+  /* ---- Drawing on the sheets ---- */
+  const wiring = createWiring(app, { host, toModel, tipAt, ghost, sldPreview, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+  const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute: () => { stopRoute(); wiring.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, fit: () => fit(), mark, insets, startRoute, stopRoute, routeEsc,
+    render, fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    // Esc: the box open by the pointer, a point set, then the tool itself
+    toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,
     get drawing() { return route ? route.type : null; },
     zoom: f => zoomAt(f),

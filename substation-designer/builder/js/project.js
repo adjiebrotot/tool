@@ -42,6 +42,7 @@ export function project(prims, view) {
     if (q.only3d || (plan ? q.noPlan : q.planOnly)) continue;   // noPlan: above the plan's cut; planOnly: a plan symbol
     const cls = q.dc || MATCLS[q.m] || 'eq';
     const base = { o: q.o, cls, L: q.L };
+    if (q.ru) base.ru = q.ru;
     if (q.hid) base.hid = 1;
     if (plan) projPlan(q, base, out);
     else {

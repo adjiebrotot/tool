@@ -78,7 +78,7 @@ function area(r) { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0
 export function elevGeom(S, d, V) {
   const Rs = rsRadius(d), st = study(S, Rs), sf = surf(st);
   if (V.kind !== 'sec' && V.kind !== 'side') return null;
-  const o = V.kind === 'sec' ? V.bay.F.origin : [V.yard.yard.x, V.yard.yard.y], h = V.h, n = [-h[1], h[0]];
+  const o = V.kind === 'sec' ? V.bay.F.origin : V.o, h = V.h, n = [-h[1], h[0]];
   const X = p => (p[0] - o[0]) * h[0] + (p[1] - o[1]) * h[1], D = p => (p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1];
   // Where along the depth the profile is cut: the bay's centre line, or the middle of the busbars
   let d0 = 0, along = 'bay';

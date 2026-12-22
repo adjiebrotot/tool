@@ -226,7 +226,7 @@ export function settleLand(d) {
     s.land = s.land.map(mv);
     if (s.fenceLine) s.fenceLine = s.fenceLine.map(mv);
     for (const y of d.yards || []) { y.x = r2(y.x + dx); y.y = r2(y.y + dy); }
-    for (const it of d.items || []) { it.x = r2(it.x + dx); it.y = r2(it.y + dy); }
+    for (const it of [...(d.items || []), ...(d.wires || [])]) { it.x = r2(it.x + dx); it.y = r2(it.y + dy); }
     if (s.geo) s.geo = Object.assign({}, s.geo, moveGeo(s.geo, -dx, -dy));
   }
   const e = bbox(s.land);

@@ -39,8 +39,10 @@ import './parts/lightning-mast.js';
 import './parts/power-transformer.js';
 import './parts/shunt-reactor.js';
 import './parts/fire-wall.js';
+import './parts/barrier.js';
 import './parts/capacitor-bank.js';
 import './parts/earthing-resistor.js';
+import './parts/earthing-transformer.js';
 import './parts/auxiliary-transformer.js';
 import './parts/control-building.js';
 import './parts/marshalling-kiosk.js';
@@ -57,26 +59,14 @@ export function bayQuantity(R) {
   return R.el.type === 'gantry' ? 1 : R.el.type === 'lt' ? R.live.length : 3;
 }
 
-// The palette lists components in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'mast', 'trench', 'road', 'capbank', 'ner', 'aux'];
+// The lists a component is picked from run in this order; a type not named here follows the rest.
+const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];
   for (const k of ORDER) if (all[k]) DEFS[k] = all[k];
   for (const k of Object.keys(all)) if (!DEFS[k]) DEFS[k] = all[k];
 }
-
-/* ---- Palette groups ------------------------------------------------------------------------ */
-export const GROUPS = [
-  { id: 'bays', name: 'Whole bays' },
-  { id: 'switch', name: 'Switchgear' },
-  { id: 'instr', name: 'Instrument transformers' },
-  { id: 'protect', name: 'Protection and line' },
-  { id: 'line', name: 'Line and cable' },
-  { id: 'bus', name: 'Busbar' },
-  { id: 'tx', name: 'Transformers and reactive plant' },
-  { id: 'site', name: 'Site and buildings' },
-];
 
 // A whole bay, as the palette offers it: its kind and what it holds from the busbar outwards.
 export const BAY_KINDS = {
@@ -108,6 +98,16 @@ export function resolveParams(defn, given, c) {
     if (!['b', 'both'].includes(P.es)) P.earthB = 'open';
   }
   return P;
+}
+// The parameters given past their limits, which resolveParams holds to them: [{ p, given, used }]
+export function limited(defn, given) {
+  const out = [];
+  for (const p of defn.params) {
+    if (p.opts || p.text || !given || given[p.k] == null || given[p.k] === '' || !Number.isFinite(+given[p.k])) continue;
+    const used = clampNum(+given[p.k], p);
+    if (Math.abs(used - given[p.k]) > 1e-9) out.push({ p, given: +given[p.k], used });
+  }
+  return out;
 }
 function clampNum(v, p) {
   if (!isFinite(v)) return typeof p.def === 'function' ? 0 : p.def;

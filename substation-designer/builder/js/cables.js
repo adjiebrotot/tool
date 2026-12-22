@@ -9,8 +9,8 @@
      LV power  each auxiliary transformer and standby generator to the control building (the
                station's LVAC board); a transformer whose LV winding is cabled (its cable box), three
                cables a phase group to the switchgear building or board its LV side feeds
-     drawn     every Connection drawn as a power or control cable lies in the trenches it runs along
-               (connection.js), and is counted in their fill
+     drawn     every conductor drawn as a power or control cable lies in the trenches it runs along
+               (conductors.js), and is counted in their fill
 
    A cable leaves the network where it reaches the plant it serves: the plant must stand within
    REACH of a trench or duct (its footprint to the trench's), else the cable has no route. The
@@ -22,6 +22,7 @@
    What a trench carries shows in its Properties and in the cable schedule. */
 
 import { endsOf, paramsOf, wallT } from './net.js';
+import { feedsOf } from './model.js';
 
 export const REACH = 3;           // plant this close to a trench (m) has its cables pulled in
 export const FULL = 0.4;          // fill of a trench's clear section at concept stage
@@ -56,7 +57,7 @@ function polySeg(pg, a, b) {
 
 /* The network: pieces (trench or duct, with ends a, b and half width), the points on each in
    order along it (its ends and where others join it), merged into nodes; edges between neighbours. */
-function network(d) {
+export function network(d) {
   const pieces = [];
   for (const it of d.items) {
     if (it.type !== 'trench' && it.type !== 'duct') continue;
@@ -96,11 +97,11 @@ function network(d) {
 
 // Where plant joins the network: every piece within REACH of its footprint, the point on it nearest
 // the plant's centre and the gap to it (the cable runs that far outside the trench)
-function attach(N, foot) {
+function attach(N, foot, reach = REACH) {
   const out = [], c = foot.reduce((a, p) => [a[0] + p[0] / foot.length, a[1] + p[1] / foot.length], [0, 0]);
   for (const s of N.pieces) {
     const g = Math.max(0, polySeg(foot, s.a, s.b) - s.hw);
-    if (g > REACH) continue;
+    if (g > reach) continue;
     const { t, q } = projOn(c, s.a, s.b);
     out.push({ g, s, t: t * s.L, q });
   }
@@ -114,13 +115,13 @@ function route(N, As, Bs) {
   const n0 = N.nodes.length, n1 = n0 + 1, adj = N.adj.map(l => l.slice());
   adj.push([], []);
   let best = null;
-  for (const A of As) for (const B of Bs) if (A.s === B.s) { const L = Math.abs(A.t - B.t) + OUT * (A.g + B.g); if (!best || L < best.len) best = { len: L, ids: [A.s.it.id] }; }
+  for (const A of As) for (const B of Bs) if (A.s === B.s) { const L = Math.abs(A.t - B.t) + OUT * (A.g + B.g); if (!best || L < best.len) best = { len: L, ids: [A.s.it.id], pts: [A.q, B.q] }; }
   const hook = (X, v, out) => {
     const pts = X.s.pts;
     for (let i = 0; i < pts.length - 1; i++) if (X.t >= pts[i].t - 1e-6 && X.t <= pts[i + 1].t + 1e-6) {
       for (const P of [pts[i], pts[i + 1]]) {
         const w = Math.abs(P.t - X.t) + OUT * X.g;
-        if (out) adj[v].push({ n: P.n, w, s: X.s }); else adj[P.n].push({ n: v, w, s: X.s });
+        if (out) adj[v].push({ n: P.n, w, s: X.s, q: X.q }); else adj[P.n].push({ n: v, w, s: X.s, q: X.q });
       }
       break;
     }
@@ -134,14 +135,22 @@ function route(N, As, Bs) {
     for (let i = 0; i < D.length; i++) if (!done[i] && D[i] < Infinity && (u < 0 || D[i] < D[u])) u = i;
     if (u < 0 || u === n1) break;
     done[u] = true;
-    for (const e of adj[u]) if (D[u] + e.w < D[e.n]) { D[e.n] = D[u] + e.w; prev[e.n] = { u, s: e.s }; }
+    for (const e of adj[u]) if (D[u] + e.w < D[e.n]) { D[e.n] = D[u] + e.w; prev[e.n] = { u, s: e.s, q: e.q }; }
   }
   if (D[n1] < Infinity && (!best || D[n1] < best.len)) {
-    const ids = new Set();
-    for (let v = n1; prev[v]; v = prev[v].u) if (prev[v].s) ids.add(prev[v].s.it.id);
-    best = { len: D[n1], ids: [...ids] };
+    const ids = new Set(), pts = [];
+    for (let v = n1; prev[v]; v = prev[v].u) { if (prev[v].s) ids.add(prev[v].s.it.id); if (prev[v].q) pts.push(prev[v].q); if (prev[v].u < n0) pts.push(N.nodes[prev[v].u]); }
+    best = { len: D[n1], ids: [...ids], pts: pts.reverse() };
   }
   return best;
+}
+
+/* The way between two places along the trenches, for a cable drawn from one to the other (its ends
+   within BY of a trench, laid in the ground up to it): { pts, ids }, or null where none leads there. */
+const BY = 15;
+export function along(N, a, b) {
+  const r = route(N, attach(N, [a], BY), attach(N, [b], BY));
+  return r && r.pts && r.len < 6 * dist(a, b) + 60 ? { ids: r.ids, pts: r.pts.filter((p, i, l) => !i || dist(p, l[i - 1]) > 0.02) } : null;
 }
 
 const isSw = it => it.type === 'bld' && /switchgear/i.test(String((it.P && it.P.label) || ''));
@@ -174,7 +183,7 @@ export function cableRoutes(d, S, foot) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt || !(Rt.out && Rt.out.cable && Rt.out.cable.lv)) continue;
     let to = null;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => b.feeds && b.feeds.item === it.id && b.feeds.w === 'lv')) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv'))) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
     if (!to) { const sw = d.items.find(i => isSw(i) && R(i.id)); if (sw) to = ref(sw); }
     // (a cable a phase for each 0.7 kA at medium voltage, 1 kA above it, as single cores are rated)
     const kv = +Rt.P.lv || 33, kA = (+Rt.P.mva || 60) / (Math.sqrt(3) * kv), hv = kv > 36;
@@ -184,7 +193,7 @@ export function cableRoutes(d, S, foot) {
   for (const it of d.items) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt) continue;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => b.feeds && b.feeds.item === it.id && b.feeds.w === 'hv'))
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'hv')))
       add({ id: yi.id, name: yi.yard.name, foot: yi.house }, ref(it), 'hv', 3, 'Transformer HV cables');
   }
   for (const c of list) {
@@ -192,13 +201,15 @@ export function cableRoutes(d, S, foot) {
     c.ok = !!r; c.len = r ? Math.round(r.len) : null; c.via = r ? r.ids : [];
     c.miss = !A.length ? c.from : !B.length ? c.to : null;
   }
-  // Drawn cables (connection.js) in the pieces they run along
-  for (const it of d.items) {
-    if (it.type !== 'wire') continue;
-    const P = paramsOf(it);
-    if (P.kind !== 'cable' && P.kind !== 'ctrl') continue;
-    const [a, b] = endsOf(it, P), via = N.pieces.filter(s => [a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].every(p => dist(p, projOn(p, s.a, s.b).q) <= s.hw + 0.05)).map(s => s.it.id);
-    list.push({ from: { id: it.id, name: it.desig }, to: { id: it.id, name: it.desig }, kind: P.kind === 'ctrl' ? 'ctrl' : 'mv', n: P.kind === 'ctrl' ? 1 : (P.ph === '1' ? 1 : 3), D: P.kind === 'ctrl' ? CABLE_D.ctrl : CABLE_D.mv, why: 'Drawn connection', ok: via.length > 0 || P.lay === 'direct', len: Math.round(dist(a, b)), via, drawn: true });
+  // Drawn cables, in the pieces they run along: those the engine routed them by, and for one bent by
+  // hand every piece its way follows
+  for (const Rw of Object.values(S.wires || {})) {
+    const it = Rw.item;
+    if ( !['cable', 'ctrl'].includes(Rw.P.kind)) continue;
+    const via = Rw.via || N.pieces.filter(s => Rw.bends.some((q, i, l) => i && dist(l[i - 1], q) > 0.3 && [l[i - 1], q, [(l[i - 1][0] + q[0]) / 2, (l[i - 1][1] + q[1]) / 2]].every(p => dist(p, projOn(p, s.a, s.b).q) <= s.hw + 0.05))).map(s => s.it.id);
+    const ctrl = Rw.P.kind === 'ctrl', n = ctrl ? 1 : (Rw.P.ph === '1' ? 1 : 3) * Rw.P.n;
+    const nm = i => (Rw.ends[i] ? Rw.ends[i].label : 'loose end').replace(/, (cable|base|cable entry)$/, '');
+    list.push({ from: { id: it.id, name: nm(0) }, to: { id: it.id, name: nm(1) }, kind: ctrl ? 'ctrl' : 'mv', n, D: Rw.P.d / 1000, why: it.desig || 'Drawn cable', drawn: true, via, ok: true, len: Math.round(Rw.out.run) });
   }
   const byPiece = {};
   for (const s of N.pieces) {

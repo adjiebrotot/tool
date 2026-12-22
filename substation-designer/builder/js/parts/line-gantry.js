@@ -158,7 +158,7 @@ def({
     const fr = tube ? tubeFrame(g, 0, -W / 2, W / 2, { leg, zBot, gd, peak: P.peak })
       : portalFrame(g, 0, -W / 2, W / 2, { leg, zBot, gd, cw, wb, peak: P.peak, colBr: c.Um >= 245 ? 'x' : 'z' });
     const face = tube ? 0.2 : cw / 2, e = Math.max(0.5, P.strL);
-    const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000;
+    const N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000;
     // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
     // itself drops to the first tower). The gantry is a terminal support: the line is strained on
     // its side only, and the bay's downlead leaves the dead-end's jumper pad, looping under the

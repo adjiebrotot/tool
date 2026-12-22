@@ -7,20 +7,29 @@
 
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
-import { ruleIssues, newBlocks, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, clone } from './model.js';
+import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
+import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId, allBays, isFree, freeAt, feedsOf } from './model.js';
+import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
-import { viewsOf } from './sheet.js';
+import { viewsOf, shapesOn } from './sheet.js';
+import { letGo, MARKS, SYMBOLS } from './marks.js';
+import { pruneSheets } from './sheetset.js';
+import * as UN from './underlay.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
+import { isIndoor } from './indoor.js';
 import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit, keepDiagonal } from './refit.js';
 import * as NET from './net.js';
-import { applyGrip, gateAt } from './grips.js';
+import { applyGrip, gateAt, gateFor, setGate } from './grips.js';
 import * as OL from './outline.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
+import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
+import { createDrawPanel } from './ui/drawpanel.js';
+import { createSheetPanel } from './ui/sheetpanel.js';
+import { ACCEPT, isBackdrop, readBackdrop, addBackdrop } from './ui/backdrop.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
@@ -30,7 +39,10 @@ import { createView3d } from './view3d.js';
 import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 import * as GRP from './group.js';
-import * as CN from './links.js';
+import * as SA from './standalone.js';
+import { isOpen } from './findings.js';
+import * as CN from './conductors.js';
+import { isLive } from './parts/connection.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -70,31 +82,36 @@ function laidOut(d, S = null) {
 app.commit = function (label, fn, opts = {}) {
   const before = JSON.stringify(app.d);
   // What the single line diagram shows of each part, to see what this change does to it (sldedit.js)
-  const sig0 = opts.track === false || opts.style ? null : SL.sigOf(app.d);
+  const sig0 = opts.track === false || opts.style || opts.record ? null : SL.sigOf(app.d);
   const onSld = app.view === 'sld' || !!opts.sld;
   let res;
   app.grown = '';   // the land's new size, where this change grew it (opts.grow)
-  try { res = fn(app.d); }
+  let joined = null;
+  try { res = fn(app.d); if (!opts.style && !opts.record) { CN.letGoWires(app.d, app.S); joined = CN.syncFeeds(app.d); } }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
   const size0 = JSON.parse(before).site;
   let pre = null;
   if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   // (what the reader changed, before what follows from it moves: Arrange takes only theirs as placed)
-  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
+  if (sig0) SL.track(app.d, sig0, onSld);
   const edited = JSON.stringify(app.d);
   // What the change left behind keeps its place round it (refit.js), but for a design just opened
   // or arranged, and on a site not laid out yet, which Arrange lays out whole
-  let moved = null;
-  if (!opts.force && !opts.style && !(onSld && isFresh(app.d))) {
-    const was = JSON.parse(before);
-    try { moved = refit(app.d, was, app.S, opts.grow); } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
+  let moved = null, offer = null;
+  if (!opts.force && !opts.style && !opts.record && !(onSld && isFresh(app.d))) {
+    const was = JSON.parse(before), stay = !!app.d.nb;
+    try {
+      moved = refit(app.d, was, app.S, opts.grow, { stay });
+      if (app.d.nb === 'ask') offer = wouldMove(edited, was, opts.grow, moved);
+    } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
     if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   }
   if (opts.grow && !(moved && moved.land)) try { pre = growLand(app.d); } catch (e) { console.error(e); }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
   let scene, rules;
-  // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were
-  if (opts.style) { scene = app.S; rules = app.rules; }
+  // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were,
+  // and so does one of the record (opts.record: a finding accepted, a status set)
+  if (opts.style || opts.record) { scene = app.S; rules = app.rules; }
   else if (!opts.force) {
     let nb = [];
     try {
@@ -104,11 +121,20 @@ app.commit = function (label, fn, opts = {}) {
       // (as on the diagram, a part a plan edit put down where the tool chose, such as the
       // transformer that comes with a transformer bay, waits for Arrange to find it a place)
       // (and what was moved to keep the arrangement is told of by the checks, not refused)
-      if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      if (onSld || opts.place) {
+        const was = JSON.parse(before), there = f => f.ids.filter(id => !findAny(was, id));
+        if (!onSld) SL.wait(app.d, nb.filter(f => PLACE_RULES.has(f.rule)).flatMap(there));
+        nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      }
       else if (moved && moved.size) nb = nb.filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => moved.has(id))));
+      // (nothing pinned may move: pins.js)
+      const was = JSON.parse(before), pb = pinBreaks(was, app.S, app.d, scene);
+      if (pb.length) nb = [pinWords(was, pb)];
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
+  // (what was drawn on a sheet or on a thing that is gone: with it, or left where it stood)
+  if (!opts.style) try { tidyDrawn(JSON.parse(before)); } catch (e) { console.error(e); }
   const now = Date.now();
   const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
@@ -116,15 +142,59 @@ app.commit = function (label, fn, opts = {}) {
   app.redo = [];
   if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
   if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
+  const had = new Set((app.checks || []).filter(isOpen).map(c => c.key));
   refresh(opts, scene, rules);
+  if (!opts.record && !opts.style) offerMoves(offer);
+  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
+  // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
+  if (!opts.force && !opts.style && !opts.record && !merge) {
+    const fresh = app.checks.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code));
+    if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. Put it right, or accept it with a reason under Checks.', 'warn');
+  }
   save();
   return res;
 };
+function tidyDrawn(d0) {
+  pruneSheets(app.d);
+  if (app.d.marks && app.S) letGo(app.S, d0, app.d, id => !!findAny(app.d, id), v => shapesOn(app.S, d0, v));
+}
+/* ---- The neighbours of a change (pins.js) ----
+   Asked first: the change is made and the rest stays; what would move to keep its clearances is
+   offered beside it, and moves as part of the same change if the reader says so. */
+function wouldMove(edited, was, grow, stood) {
+  const d = JSON.parse(edited), moved = refit(d, was, app.S, grow), ids = [...moved].filter(id => !stood.has(id));
+  return ids.length ? { d: JSON.stringify(d), n: ids.length, ids } : null;
+}
+function offerMoves(o) {
+  const box = $('sdbOffer');
+  app.offer = o;
+  box.hidden = !o;
+  if (app.view !== '3d') stage.mark();
+  if (o) $('sdbOfferText').textContent = (o.n === 1 ? '1 neighbour' : o.n + ' neighbours') + ' would move to keep ' + (o.n === 1 ? 'its' : 'their') + ' clearances.';
+}
+app.takeOffer = function (yes) {
+  const o = app.offer;
+  offerMoves(null);
+  if (!o || !yes) return;
+  app.d = normalise(JSON.parse(o.d));
+  app.last = null;
+  refresh({}, laidOut(app.d));
+  save();
+  toast('Moved ' + (o.n === 1 ? '1 neighbour' : o.n + ' neighbours') + ' with it.', 'ok', true);
+};
+app.setNeighbours = v => app.commit('Neighbours: ' + NEIGHBOURS[v].toLowerCase(), d => { if (v === 'always') delete d.nb; else d.nb = v; }, { record: true });
+// Pins put on or taken off, as one change of the record
+app.pin = (ids, on) => app.commit((on ? 'Pin ' : 'Unpin ') + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])), d => { for (const id of ids) { const f = findAny(d, id), o = thingOf(f); if (!o) continue; if (on) o.pin = true; else delete o.pin; } }, { record: true });
+function pinWords(was, list) {
+  const p = list[0], f = findAny(was, p.id), nm = f.item ? f.item.desig : f.wire ? f.wire.desig : f.el ? f.bay.name + ' ' + (f.el.desig || DEFS[f.el.type].short) : (f.bay || f.bus || f.yard).name, more = list.length > 1 ? ', and ' + (list.length - 1) + ' more' : '';
+  return { title: nm + ' is pinned', text: 'This change would ' + (p.by == null ? 'take it away' : p.by < 0.05 ? 'move it' : 'move it ' + p.by.toFixed(2) + ' m') + more + '. Take the pin off first.' };
+}
 function restoreTo(entry, from, to) {
   to.push({ s: JSON.stringify(app.d), label: entry.label });
   app.d = normalise(JSON.parse(entry.s));
   if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site' && app.sel !== 'gate') app.sel = null;
   app.last = null;
+  offerMoves(null);
   refresh();
   save();
 }
@@ -165,6 +235,7 @@ function refresh(opts = {}, scene, rules) {
   if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
   if (opts.view) setView(opts.view, true);
   sections();
+  for (const sel of document.querySelectorAll('[data-nb]')) sel.value = app.d.nb || 'always';
   // (while the Drawing style is open, the sheet behind it is drawn again once it closes)
   if (opts.style && app.drawStyle && app.drawStyle.isOpen()) { if (app.view !== '3d') stageStale = true; }
   else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
@@ -173,10 +244,15 @@ function refresh(opts = {}, scene, rules) {
   arrNote();
   if (!opts.keepPanel) inspector.render();
   const n = renderChecks(app, $('sdbChecks'));
+  // (something newly found is read from the top)
+  const open = new Set((app.checks || []).filter(isOpen).map(c => c.key));
+  if (activeTab !== 'checks' && [...open].some(k => !openWas.has(k))) app.topOf('checks', 0);
+  openWas = open;
   badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
   badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
   schedDirty = true;
   if (activeTab === 'sched') renderSched();
+  if (activeTab === 'sheets' && !opts.keepPanel) sheetPanel.render();
   $('sdbUndo').disabled = !app.undo.length;
   $('sdbRedo').disabled = !app.redo.length;
   $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
@@ -184,6 +260,7 @@ function refresh(opts = {}, scene, rules) {
   emptyMsg();
   if (app.drawStyle) app.drawStyle.sync();
 }
+app.refresh = refresh;
 function badge(el, n, one, many) {
   el.hidden = !n;
   el.textContent = n > 99 ? '99+' : String(n);
@@ -290,9 +367,14 @@ app.nameOf = function (o) {
   const f = findAny(app.d, o);
   if (!f) return o;
   if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
-  if (f.kind === 'bay') return f.bay.name + ' conductors';
+  if (f.kind === 'bay') return f.bay.name + (isFree(f.bay) ? '' : ' conductors');
+  if (f.kind === 'run') return f.bay.name + ' conductor ' + CN.runWords(app.d, f.key);
+  if (f.kind === 'wire') return f.wire.desig + ' ' + CN.wireWords(app.d, f.wire);
   if (f.kind === 'bus') return f.yard.name + ' ' + f.bus.name;
   if (f.kind === 'yard') return f.yard.name;
+  if (f.kind === 'mark') return (f.mark.k === 'sym' ? SYMBOLS[f.mark.sym] : MARKS[f.mark.k]).name.toLowerCase();
+  if (f.kind === 'cut') return 'section line' + (f.cut.name ? ' ' + f.cut.name : '');
+  if (f.kind === 'under') return 'background ' + f.under.name;
   if (f.kind === 'item') return f.item.desig + ' ' + (f.item.name || DEFS[f.item.type].short || DEFS[f.item.type].name);
   return o;
 };
@@ -313,6 +395,7 @@ app.toggleSwitch = function (id) {
 // Bring what a check points at into view: its section if it is in another bay, else the plan
 function reveal(id) {
   const f = findAny(app.d, id);
+  if (f && (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under')) return;
   if (app.view === '3d' || app.view === 'sld') return;
   if (app.view === 'sec') {
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
@@ -324,7 +407,7 @@ function reveal(id) {
 /* ---- Views ---- */
 function sections() {
   const sel = $('sdbSection');
-  const vs = viewsOf(app.S).filter(v => v.id !== 'plan');
+  const vs = viewsOf(app.S, app.d).filter(v => v.id !== 'plan');
   const key = vs.map(v => v.id + v.name).join('|');
   if (sel.dataset.key !== key) {
     sel.innerHTML = '';
@@ -340,7 +423,7 @@ function sections() {
   if (app.view === 'sec' && !app.sec) setView('plan', true);
 }
 function setView(v, quiet) {
-  if (v === 'sec' && !viewsOf(app.S || layout(app.d)).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
+  if (v === 'sec' && !viewsOf(app.S || layout(app.d), app.d).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
   const was = app.view;
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
@@ -359,10 +442,12 @@ function setView(v, quiet) {
     view3d.hide();
     // During refresh the caller draws once, after updating the list of sections.
     if (!quiet) stage.render({ fit: was !== '3d' });
+    if (!quiet && activeTab === 'sheets') sheetPanel.render();
     emptyMsg();
   }
   save();
 }
+app.setView = v => setView(v);
 app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); };
 
 /* ---- Adding, from the palette or Properties ---- */
@@ -424,12 +509,16 @@ app.addBay = function (kind, yardId, spot) {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
     if (!yy.buses.length) E.addBus(d, yy.id);
-    return E.addBay(d, yy.id, kind, spot || {});
+    // (a transformer goes on a diameter that has a line and room for it, as the Quick Builder pairs them)
+    const pair = !spot && kind === 'tx' && !isIndoor(yy) && yy.bays.find(b => sideOn(yy, b, 'tx') === 'B');
+    if (pair) return SL.applyDrop(d, { kind: 'bay', type: 'tx' }, { kind: 'circuit', bay: pair.id, type: 'tx', side: 'B' }).id;
+    return E.addBay(d, yy.id, kind, spot || (app.view === 'sld' ? {} : { side: E.sideFor(d, yy, kind) }));
   }, { place: true, grow: true });
   if (id) {
     app.select(id);
     const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
-    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+    const f = findAny(app.d, id) || {}, on = f.kind === 'item' && app.d.yards.flatMap(v => v.bays).find(b => feedsOf(b).some(q => q.item === id));
+    toast('Added ' + (f.bay ? f.bay.name : f.item ? f.item.desig + (on ? ' on ' + on.name : '') : 'a bay') + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
   }
   else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
@@ -450,13 +539,16 @@ app.addItem = function (type, at) {
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2));
   if (id) app.select(id);
 };
+// The side of a diameter a new circuit goes on: a transformer past bus 2 and a line past bus 1, where free
+const sideOn = (y, bay, type) => { const o = E.openSides(y, bay), w = type === 'tx' ? 'B' : 'A'; return o.includes(w) ? w : o[0] || null; };
 app.addPart = function (part) {
-  if (app.view === 'sld') { sldAdd(part); return; }
+  if (app.view === 'sld') { if (part.kind === 'wire') app.startWire(part.type); else sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
+  if (part.kind === 'wire') { app.startWire(part.type); return; }
   // (a line, cable or transformer bay with a diameter selected that has a free side: its second circuit)
   const sb = part.kind === 'bay' ? selBay() : null, sy = sb ? (findAny(app.d, sb.id) || {}).yard : null;
-  if (sb && sy && sy.scheme === 'bh' && !sy.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(sb), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+  if (sb && sy && ['line', 'cable', 'tx'].includes(part.type)) {
+    const side = sideOn(sy, sb, part.type);
     if (side) { planSl(part, { kind: 'circuit', bay: sb.id, type: part.type, side }); return; }
   }
   if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first, or drop the panel on it.', 'warn');
@@ -470,24 +562,23 @@ app.addPart = function (part) {
 };
 
 /* ---- Roads and trenches: drawn on the plan, piece by piece, joined where they meet (net.js) ---- */
-const ROUTE_WORD = { road: 'road', trench: 'cable trench', wire: 'connection' };
+const ROUTE_WORD = { road: 'road', trench: 'cable trench' };
 app.startRoute = function (type, at) {
   if (app.view !== 'plan') setView('plan');
   stage.startRoute(type, at);
 };
+app.startWire = function (kind, at) {
+  // (what carries the circuit is run on the diagram too, point to point; the rest on the plan)
+  if (app.view !== 'plan' && !(app.view === 'sld' && isLive(kind))) setView('plan');
+  stage.wiring.start(kind, at);
+};
 app.routeWord = t => ROUTE_WORD[t] || t;
 // Draw a piece from a to b; gives back the ids made (empty when refused)
-app.addRoute = function (type, a, b) {
-  let joined = null;
-  const ids = app.commit('Draw ' + ROUTE_WORD[type], d => {
-    const made = NET.addRoute(d, type, a, b);
-    // A live connection drawn from a transformer's winding to a bay's end connects them (connection.js)
-    if (type === 'wire') for (const id of made) { CN.fitHeight(d, app.S, id); const r = CN.joinFeed(d, app.S, id); if (r) joined = r; }
-    return made;
-  }, { keepSel: true });
-  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
-  return ids || [];
-};
+app.addRoute = (type, a, b) => app.commit('Draw ' + ROUTE_WORD[type], d => {
+  const ids = NET.addRoute(d, type, a, b), g = type === 'road' && gateFor(d, ids);
+  if (g) setGate(d.site, g);
+  return ids;
+}, { keepSel: true }) || [];
 app.moveNode = function (type, from, to) {
   app.commit('Move the end of a ' + ROUTE_WORD[type], d => { NET.moveNode(d, type, from, to); });
 };
@@ -506,10 +597,6 @@ app.moveGate = function (g, opts = {}) {
   app.commit('Move the gate', d => { setGate(d.site, g); }, opts);
 };
 // A rectangle's gate is on a named side, an outline's on a numbered one
-function setGate(site, g) {
-  if (g.side) site.gateSide = g.side; else site.gateEdge = g.edge;
-  site.gatePos = g.pos;
-}
 // The land or the fence made a new outline (outline.js), the design moving with the land
 app.setOutline = function (which, pg, what) {
   app.commit(what || (which === 'land' ? 'Change the land' : 'Change the fence'), d => { OL.setOutline(d, which, pg); });
@@ -543,11 +630,22 @@ app.bendRoute = function (id, p, to) {
 /* A drop on the drawing: m is the model point (plan: east, north; section: along, up). Where it
    would go: a bay and a place along it for equipment, a point for plant or a switchyard, a yard
    (and a column of it) for a busbar or a bay, or a warning when it cannot go there. */
+// The outdoor switchyard whose busbars are nearest a place of the plan
+function yardBy(m) {
+  let y = null, best = Infinity;
+  for (const v of app.d.yards) if (!v.indoor) { const s = E.yardSpot(v, m[0], m[1]), L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = v; } }
+  return y;
+}
 function dropTarget(part, at) {
   const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(app.d, at.o) : null;
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
+    // (off the bays: it stands there on its own, at the voltage of the switchyard it is dropped by)
+    if (!bay && at.kind === 'plan') {
+      const y = f && f.yard && !f.yard.indoor ? f.yard : yardBy(at.m);
+      return y ? { free: y, at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] } : { warn: 'Place a switchyard first: the equipment takes its voltage from it.' };
+    }
     if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
     const fit = eqFits(findAny(app.d, bay.id).yard, bay, part.type);
     if (fit && fit.level === 'block') return { warn: fit.text };
@@ -556,23 +654,21 @@ function dropTarget(part, at) {
     const after = at.kind === 'sld' && f && f.kind === 'el' ? f.el.id : undefined;
     return { bay, x: x == null ? undefined : Math.round(x * 20) / 20, after };
   }
-  if (at.kind !== 'plan') return { warn: 'Switch to the plan to place it.' };
+  if (at.kind !== 'plan' || (at.in3d && part.kind === 'wire')) return { warn: part.kind === 'wire' ? 'Switch to the plan to run it.' : 'Switch to the plan to place it.' };
+  if (part.kind === 'wire') return { at: at.m };
   if (at.in3d && part.kind === 'item' && DEFS[part.type].route) return { warn: 'Switch to the plan to draw it.' };
   /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
-  if (part.kind === 'item' && part.type === 'ner' && f && f.kind === 'item' && f.item.type === 'tx') {
-    if (f.item.ner && app.d.items.some(i => i.id === f.item.ner)) return { warn: f.item.desig + ' has its earthing resistor already.' };
-    return { sl: { kind: 'ner', tx: f.item.id } };
-  }
+  if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (f.item.type === 'tx' || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
   /* A line, cable or transformer bay dropped on a diameter of a breaker-and-a-half yard that has
      a free side: its second circuit, teed off between the breakers as the Quick Builder and the
      single line diagram make it (edit.js diameterCircuit) */
-  if (part.kind === 'bay' && f && f.bay && f.yard && f.yard.scheme === 'bh' && !f.yard.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (s.B ? null : 'B') : !s.A ? 'A' : !s.B ? 'B' : null;
+  if (part.kind === 'bay' && f && f.bay && f.yard && ['line', 'cable', 'tx'].includes(part.type)) {
+    const side = sideOn(f.yard, f.bay, part.type);
     if (side) return { sl: { kind: 'circuit', bay: f.bay.id, type: part.type, side } };
   }
   // A bay or a busbar: the yard under the pointer, else the nearest
@@ -590,11 +686,18 @@ function dropTarget(part, at) {
   return { yard: y, spot: spot ? Object.assign({ col: spot.col, side: spot.side }, spot.end ? { end: spot.end } : {}) : {} };
 }
 app.dropPart = function (part, at) {
+  if (at.kind === 'sld' && part.kind === 'wire') { app.startWire(part.type, at.m); return; }
   if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
   if (t.sl) { planSl(part, t.sl); return; }
   if (part.kind === 'board') { app.addBoard(t.at); return; }
+  if (part.kind === 'wire') { app.startWire(part.type, t.at); return; }
+  if (t.free) {
+    const id = app.commit('Add ' + (DEFS[part.type].short || DEFS[part.type].name).toLowerCase(), d => SA.addFree(d, t.free.id, part.type, t.at));
+    if (id) { app.select(id); toast('It stands on its own, at ' + t.free.name + '\u2019s voltage. Drop a part on a bay to put it in the bay.'); }
+    return;
+  }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
@@ -607,20 +710,25 @@ app.dropPart = function (part, at) {
    it pushes along its bay, target what it goes into. Nothing in the design changes. */
 function ownerIds(d) {
   const s = new Set();
-  for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of y.bays) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
-  for (const it of d.items) s.add(it.id);
+  for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of allBays(y)) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
+  for (const it of [...d.items, ...(d.wires || [])]) s.add(it.id);
   return s;
 }
 app.previewDrop = function (part, at) {
+  if (at.kind === 'sld' && part.kind === 'wire') { const p = SL.joinNear(sldHit(), app.S, at.m, 5, part.type); return p ? { text: 'From ' + p.label, target: p.o } : { warn: 'Drop it on a connection point: a bay end, a busbar or a winding.' }; }
   if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
   if (t.warn) return { warn: t.warn };
   if (t.sl) return sldPreview(t.sl, (d, tt) => SL.applyDrop(d, part, tt));
   if (part.kind === 'board') return sldPreview({ kind: 'board', at: t.at }, d => { const id = E.addBoard(d, SL.boardKv(d), t.at); return { id, text: 'An indoor switchboard here' }; });
+  if (part.kind === 'wire') { const p = CN.pointAt(app.S, t.at, 1.5, part.type); return { S: app.S, ids: [], moved: [], text: p ? 'From ' + p.label : 'Drop it on a connection point' }; }
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
   let id = null, target = null, text = '';
   try {
-    if (part.kind === 'eq') {
+    if (t.free) {
+      id = SA.addFree(d, t.free.id, part.type, t.at);
+      text = nm + ' on its own, ' + t.free.name;
+    } else if (part.kind === 'eq') {
       id = E.addEquipment(d, t.bay.id, part.type, { x: t.x, after: t.after });
       target = t.bay.id;
       const after = t.after && findAny(app.d, t.after);
@@ -629,7 +737,7 @@ app.previewDrop = function (part, at) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
       id = E.addItem(d, part.type, t.at[0], t.at[1]);
-      text = nm + ' at E ' + t.at[0].toFixed(1) + ', N ' + t.at[1].toFixed(1);
+      text = nm + ' at ' + enText(app.d, t.at);
     } else if (part.kind === 'yard') {
       const kv = nextKv();
       id = E.addYard(d, kv, t.at);
@@ -654,8 +762,8 @@ app.previewDrop = function (part, at) {
   try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => shift.has(id)))); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   const moved = [];
-  if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
-  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
+  if (part.kind === 'eq' && t.bay) for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
+  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' && t.bay ? t.bay.id : null };
 };
 
 /* ---- The single line diagram, edited like a diagram (sldedit.js) ----
@@ -683,8 +791,8 @@ function sldAdd(part) {
   } else if (part.kind === 'bay') {
     if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Select one first; outdoors, put a voltage transformer into a bay.', 'warn'); return; }
     if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
-    const open = bay && y && y.scheme === 'bh' && !y.indoor && ['line', 'cable', 'tx'].includes(part.type) ? E.diameterSides(bay) : null;
-    if (open && (!open.B || (!open.A && part.type !== 'tx'))) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: !open.B ? 'B' : 'A', type: part.type };
+    const open = bay && y && ['line', 'cable', 'tx'].includes(part.type) ? E.openSides(y, bay) : [];
+    if (open.length) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: open.includes('B') ? 'B' : 'A', type: part.type };
     else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
   } else if (part.kind === 'eq') {
     if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
@@ -692,17 +800,24 @@ function sldAdd(part) {
     const fit = eqFits(by, bay, type);
     if (fit && fit.level === 'block') { toast(fit.text, 'warn'); return; }
     t = { kind: 'eq', bay: bay.id, type, after: f && f.kind === 'el' && f.bay.id === bay.id && !(DEFS[type] && DEFS[type].role === 'end') ? f.el.id : undefined };
-  } else if (part.kind === 'item' && part.type === 'ner') {
-    const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
-    if (!tx) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
-    if (tx.ner && app.d.items.some(i => i.id === tx.ner)) { toast(tx.desig + ' has its earthing resistor already.', 'warn'); return; }
-    t = { kind: 'ner', tx: tx.id };
+  } else if (part.kind === 'item' && (part.type === 'ner' || (part.type === 'zig' && f && f.kind === 'item' && f.item.type === 'tx'))) {
+    if (!f || f.kind !== 'item' || (f.item.type !== 'tx' && f.item.type !== 'zig')) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
+    const r = earthTarget(part.type, f.item);
+    if (r.warn) { toast(r.warn, 'warn'); return; }
+    t = r.sl;
   } else if (part.kind === 'item' && SL.PLANT.includes(part.type)) {
     if (bay && !(bay.feeds && app.d.items.some(i => i.id === bay.feeds.item)) && !bay.inline && bay.kind !== 'coupler' && bay.kind !== 'spare') t = { kind: 'feed', type: part.type, bay: bay.id };
     else if (f && f.kind === 'bus') t = { kind: 'busBay', type: part.type, yard: f.yard.id, bus: f.bus.id, insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 };
     else t = { kind: 'loose', type: part.type };
   } else { toast('That part belongs on the plan.', 'warn'); return; }
   sldApply(part, t);
+}
+// A resistor or an earthing transformer dropped on a transformer, unless it has one
+function earthTarget(type, it) {
+  const has = k => it[k] && app.d.items.some(i => i.id === it[k]);
+  if (type === 'zig' && has('et')) return { warn: it.desig + ' has its earthing transformer already.' };
+  if (type === 'ner' && has('ner')) return { warn: it.desig + ' has its earthing resistor already.' };
+  return { sl: { kind: type, tx: it.id } };
 }
 /* A preview on the diagram: the change made on a copy, whose diagram the ghost is drawn from. Its
    result stays while the target is the same, so a drag over the diagram costs one layout a target. */
@@ -727,16 +842,21 @@ function sldPreview(t, make) {
 }
 // A wire from a free end ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
 app.previewWire = function (from, at) {
-  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at), (d, t) => SL.applyWire(d, t));
+  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at, app.S), (d, t) => SL.applyWire(d, t, app.S));
 };
 app.connect = function (from, at) {
-  const t = SL.wireTarget(app.d, sldHit(), from, at);
+  return joinUp(SL.wireTarget(app.d, sldHit(), from, at, app.S));
+};
+// A conductor from one connection point to another, on the diagram (ui/wiring.js)
+app.previewJoin = (a, b, kind) => sldPreview(SL.joinTarget(app.d, a, b, kind), (d, t) => SL.applyWire(d, t, app.S));
+app.join = (a, b, kind) => joinUp(SL.joinTarget(app.d, a, b, kind));
+function joinUp(t) {
   if (t.warn != null) { if (t.warn) toast(t.warn, 'warn'); return null; }
   let res = null;
-  const id = app.commit('Connect', d => { res = SL.applyWire(d, t); return res.id; }, { sld: true, label: () => res.label });
+  const id = app.commit('Connect', d => { res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, label: () => res.label });
   if (id) { app.select(id); toast(res.text + '.', 'ok', true); }
   return id;
-};
+}
 // A bay dragged along its busbars, a piece of equipment along its bay: the order it would take
 app.sldBayOrder = (bayId, m) => SL.bayOrder(app.d, sldHit(), bayId, m);
 app.sldEqOrder = (elId, m) => SL.eqOrder(app.d, sldHit(), elId, m);
@@ -781,9 +901,9 @@ function arrNudge() {
 app.remove = function (id) {
   const f = findAny(app.d, id);
   if (!f) return;
-  const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.item.desig;
-  const parent = f.kind === 'el' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
-  app.commit('Delete ' + name, d => { E.removeAny(d, id); });
+  const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.kind === 'item' ? f.item.desig : app.nameOf(id);
+  const parent = f.kind === 'el' || f.kind === 'run' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
+  app.commit('Delete ' + name, d => { E.removeAny(d, id); }, { style: ['mark', 'cut', 'under'].includes(f.kind) });
   app.select(parent && findAny(app.d, parent) ? parent : null);
   toast('Deleted ' + name + '.', 'ok', true);
 };
@@ -794,8 +914,34 @@ app.duplicate = function (id) {
   if (f.kind === 'bay') { nid = app.commit('Duplicate ' + f.bay.name, d => E.duplicateBay(d, f.bay.id), { grow: true }); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
   else if (f.kind === 'item') nid = app.commit('Duplicate ' + f.item.desig, d => E.duplicateItem(d, f.item.id));
   else if (f.kind === 'el') nid = app.commit('Duplicate ' + (f.el.desig || 'equipment'), d => E.duplicateEl(d, f.el.id));
+  else if (f.kind === 'mark' || f.kind === 'cut') {
+    // (the copy a little to the right and below, on its own points)
+    const k = f.kind === 'mark' ? 'marks' : 'cuts';
+    nid = app.commit('Copy ' + app.nameOf(f[f.kind].id), d => { const o = clone(f[f.kind]); o.id = nextId(d, k === 'marks' ? 'm' : 'c'); d[k].push(o); return o.id; }, { style: true });
+    if (nid) stage.draft.shift(nid, stage.map.dModel(8, 8), { merge: 'copy' + nid });
+  }
   else return;
   if (nid) app.select(nid);
+};
+// A bay, or a piece out of one, taken out of the columns and left standing where it is
+app.standAlone = function (id) {
+  const name = app.nameOf(id).replace(/ conductors$/, ''), F = app.S.bays.find(b => b.id === (findAny(app.d, id) || { bay: {} }).bay.id);
+  const nid = app.commit('Stand ' + name + ' on its own', d => SA.standAlone(d, id, F && F.F));
+  if (!nid) return;
+  app.select(nid);
+  toast(name + ' stands on its own: drag it anywhere, and run its conductors by hand.', 'ok', true);
+};
+// A switchyard, or what stands on its own, turned about its middle: by so many degrees, or to them
+app.turnBy = function (id, by) {
+  const f = findAny(app.d, id);
+  if (!f || !by) return;
+  app.turnTo(id, (f.kind === 'yard' ? f.yard.rot : freeAt(f.yard, f.bay).deg) + by);
+};
+app.turnTo = function (id, deg) {
+  const f = findAny(app.d, id);
+  if (!f || !Number.isFinite(deg)) return;
+  if (f.kind === 'yard') app.commit('Turn ' + f.yard.name, d => { E.turnYard(d, id, deg); }, { grow: true });
+  else app.commit('Turn ' + app.nameOf(id), d => { SA.placeFree(d, id, SA.midFree(f.yard, f.bay).p, deg); });
 };
 app.moveBay = function (bayId, col, side) {
   const f = findAny(app.d, bayId);
@@ -830,6 +976,16 @@ function nudge(dx, dy, big) {
   }
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
+  if (f.kind === 'mark' || f.kind === 'cut' || (f.kind === 'under' && f.under.free)) {
+    const st = app.view === 'sld' ? (big ? 10 : 1) / stage.map.k : (big ? 10 : 1) * app.snapItem();
+    stage.draft.shift(app.sel, app.view === 'sld' ? [dx * st, -dy * st] : [dx * st, dy * st], { merge: 'n' + app.sel });
+    return true;
+  }
+  if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) {
+    const st = (big ? 10 : 1) * app.snapItem();
+    app.commit('Move ' + app.nameOf(app.sel), d => { SA.moveFree(d, f.bay.id, dx * st, dy * st); }, { merge: 'n' + f.bay.id });
+    return true;
+  }
   if (f.kind === 'el') {
     const s = (big ? 10 : 1) * app.snapEl() * (dx || dy);
     app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
@@ -838,11 +994,17 @@ function nudge(dx, dy, big) {
   const st = (big ? 10 : 1) * app.snapItem();
   if (f.kind === 'item' && DEFS[f.item.type].route) { app.commit('Move ' + f.item.desig, d => { NET.moveRoute(d, f.item.id, dx * st, dy * st); }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'item') { app.commit('Move ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.x = Math.round((i.x + dx * st) * 100) / 100; i.y = Math.round((i.y + dy * st) * 100) / 100; }, { merge: 'n' + f.item.id }); return true; }
+  if (f.kind === 'wire') {
+    // (its bends and its loose ends: what is on a connection point stays on it)
+    if (!f.wire.pts && !f.wire.a.at && !f.wire.b.at) return false;
+    app.commit('Move ' + f.wire.desig, d => { const w = findAny(d, f.wire.id).wire; w.x = Math.round((w.x + dx * st) * 1000) / 1000; w.y = Math.round((w.y + dy * st) * 1000) / 1000; }, { merge: 'n' + f.wire.id });
+    return true;
+  }
   if (f.kind === 'yard' || f.kind === 'bus') {
     app.commit('Move ' + f.yard.name, d => {
       const y = d.yards.find(v => v.id === f.yard.id);
       y.x = Math.round((y.x + dx * st) * 100) / 100; y.y = Math.round((y.y + dy * st) * 100) / 100;
-      for (const it of d.items) if (it.yard === y.id && y.bays.some(b => b.feeds && b.feeds.item === it.id)) { it.x = Math.round((it.x + dx * st) * 100) / 100; it.y = Math.round((it.y + dy * st) * 100) / 100; }
+      for (const it of d.items) if (it.yard === y.id && y.bays.some(b => feedsItem(b, it.id))) { it.x = Math.round((it.x + dx * st) * 100) / 100; it.y = Math.round((it.y + dy * st) * 100) / 100; }
     }, { merge: 'n' + f.yard.id });
     return true;
   }
@@ -851,11 +1013,15 @@ function nudge(dx, dy, big) {
 function turn(back) {
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return;
-  if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
+  if (f.kind === 'yard') app.turnBy(f.yard.id, back ? -90 : 90);
+  else if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) app.turnBy(f.bay.id, back ? -90 : 90);
+  else if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
+  else if (f.kind === 'mark' && (f.mark.k === 'sym' || f.mark.k === 'text')) app.commit('Turn ' + app.nameOf(app.sel), d => { const q = findAny(d, f.mark.id).mark; q.rot = (((q.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; if (!q.rot) delete q.rot; }, { style: true });
   else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.rot = (((i.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; });
 }
 
 /* ---- Toasts ---- */
+limits.say = m => toast(m, 'warn');
 function toast(msg, sev = 'ok', withUndo) {
   const box = $('sdbToasts');
   const t = document.createElement('div');
@@ -887,14 +1053,43 @@ app.view3d = view3d;
 // What a drag from the Components panel carries, for a drop on the 3D view
 app.partDrag = { mime: PART_MIME, dragging };
 const inspector = createInspector(app, $('sdbInspector'));
+const sheetPanel = createSheetPanel(app, $('sdbSheets'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
 const drawStyle = createDrawStyle(app);
 app.drawStyle = drawStyle;
 app.openDrawStyle = () => drawStyle.open();
 app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !== '3d') stage.render(); } };
-const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
-app.palette = palette;
+/* The left panel's two sides: the Components, and what is drawn on the sheets by hand */
+const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch')), drawPanel = createDrawPanel(app, $('sdbDrawList'));
+app.palette = { render: palette.render, sync() { palette.sync(); drawPanel.sync(); } };
+app.palTab = function (k) {
+  for (const t of document.querySelectorAll('#sdbPalette .ctrl-tab')) { const on = t.dataset.pal === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  $('sdbPalParts').hidden = k !== 'parts'; $('sdbPalDraw').hidden = k !== 'draw';
+  if (k !== 'draw') stage.draft.stop();
+  drawPanel.sync();
+};
+for (const t of document.querySelectorAll('#sdbPalette .ctrl-tab')) t.addEventListener('click', () => app.palTab(t.dataset.pal));
+// A drawing tool started, on the plan where it needs the plan
+app.draw = function (k, opts = {}) {
+  if (app.view === '3d' || !stage.draft.can(k)) setView('plan');
+  // (a phone has the sheet to itself while something is drawn on it)
+  if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
+  if (stage.draft.can(k)) stage.draft.start(k, opts); else toast(MARKS[k].name + ' is for ' + (k === 'lvl' ? 'sections and elevations' : 'the plan and the sections') + '.', 'warn');
+};
+// A survey or a picture chosen, for under the plan
+app.pickBackdrop = () => $('sdbUnderInput').click();
+async function openBackdrop(file) {
+  try {
+    const r = await readBackdrop(app, file, n => new Promise(ok => { const box = $('sdbStage').getBoundingClientRect(); stage.draft.ask({ clientX: box.left + box.width / 2 - 120, clientY: box.top + box.height / 3 }, { title: file.name + ' has ' + n + ' pages', fields: [['Page', 'of ' + n, 1]], ok: 'Open it' }, v => ok(v && v[0])); }));
+    if (r) addBackdrop(app, r);
+  } catch (e) { console.error(e); toast('That file could not be used: ' + (e && e.message ? e.message : e), 'error'); }
+}
+$('sdbUnderInput').setAttribute('accept', ACCEPT);
+$('sdbUnderInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openBackdrop(f); });
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
+for (const sel of document.querySelectorAll('[data-nb]')) sel.addEventListener('change', () => app.setNeighbours(sel.value));
+$('sdbOfferYes').addEventListener('click', () => app.takeOffer(true));
+$('sdbOfferNo').addEventListener('click', () => app.takeOffer(false));
 // Snap and Ortho over the plan
 for (const sel of document.querySelectorAll('[data-snap]')) sel.addEventListener('change', () => app.setSnap({ step: sel.value === 'auto' ? 'auto' : +sel.value }));
 for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('change', () => app.setSnap({ ortho: b.checked }));
@@ -903,14 +1098,22 @@ app.setSnap({});
 // Tabs
 let activeTab = 'props';
 for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) t.addEventListener('click', () => setTab(t.dataset.tab));
+let openWas = new Set();
+const tabTop = {};   // how far down each tab was read
 function setTab(k) {
+  if (k !== activeTab) tabTop[activeTab] = $('sdbSideBody').scrollTop;
+  const back = k !== activeTab;
   activeTab = k;
   for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) { const on = t.dataset.tab === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
   for (const p of document.querySelectorAll('#sdbSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k);
   const side = $('sdbSide');
   if (side.classList.contains('is-folded')) fold(side, $('sdbSideToggle'), false);
   if (k === 'sched' && schedDirty) renderSched();
+  if (k === 'sheets') sheetPanel.render();
+  if (back) $('sdbSideBody').scrollTop = tabTop[k] || 0;
 }
+app.tab = () => activeTab;
+app.topOf = (k, top) => { if (k === activeTab) $('sdbSideBody').scrollTop = top; else tabTop[k] = top; };
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
 // The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
 app.showProps = () => setTab('props');
@@ -988,7 +1191,7 @@ if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(fitBar
 $('sdbUndo').addEventListener('click', app.doUndo);
 $('sdbRedo').addEventListener('click', app.doRedo);
 for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view));
-$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); save(); });
+$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); if (app.palette) app.palette.sync(); if (activeTab === 'sheets') sheetPanel.render(); save(); });
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
 // Look: the ready view the camera is in stays marked until the reader moves the eye
@@ -1032,10 +1235,12 @@ $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  if (isBackdrop(file)) { openBackdrop(file); return; }
   file.text().then(txt => {
     let obj;
     try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
     if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
+    UN.takeAssets(obj.assets);
     app.load(obj, 'Opened ' + file.name, { file: true });
   });
 });
@@ -1101,7 +1306,10 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); if (app.multi.length > 1) app.duplicateGroup(); else app.duplicate(); return; }
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
-  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.toolEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (stage.wiring.on && (e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); if (e.key === 'Enter') stage.wiring.finish(); else stage.wiring.back(); return; }
+  if (stage.draft.on && e.key === 'Enter') { e.preventDefault(); stage.draft.finish(); return; }
+  if (stage.draft.on && e.key === 'Backspace') { e.preventDefault(); stage.draft.back(); return; }
   if (e.key === 'F8') { e.preventDefault(); app.setSnap({ ortho: !app.snap.ortho }); toast('Ortho ' + (app.snap.ortho ? 'on: drags keep square to the plan.' : 'off.')); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.multi.length > 1) { e.preventDefault(); app.removeGroup(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
@@ -1133,6 +1341,8 @@ if (restored && restored.d && typeof restored.d === 'object') {
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
   first = !app.d.yards.length && !app.d.items.length;
 }
+// The backgrounds' pictures come back from the browser's own database, a moment after the design
+UN.recall(app.d).then(any => { if (any && app.view !== '3d') stage.render({ force: true }); UN.dropAssets(new Set((app.d.under || []).map(u => u.a))); });
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
 if (first) start.open();

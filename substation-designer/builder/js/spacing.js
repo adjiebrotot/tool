@@ -11,7 +11,7 @@
      plant at the end of the bay: on its column, turned to it, its near side 2.5 m on. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd } from './model.js';
+import { figs, isEnd, isFree, ground, bayDeg, freeAt, isDiam, diamBay, breakersOf } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
@@ -73,7 +73,7 @@ export function standard(y, bay, eq = bay.eq) {
   for (const t of B.ties) out.set(t.e, t.at + (t.e.type === 'ds' ? t.dir * dsHalf(c, t.e.P) : 0));
   for (const e of B.spans) out.set(e, B.at(e));
   let x = 0;
-  B.run.forEach((e, i) => { x = i ? x + gap(c, B.run[i - 1], e) + (y.scheme === 'bh' ? tee(eq, B.run[i - 1]) : 0) : firstAt(c, B, e) ?? 0; out.set(e, x); });
+  B.run.forEach((e, i) => { x = i ? x + gap(c, B.run[i - 1], e) + (isDiam(y) ? tee(eq, B.run[i - 1]) : 0) : firstAt(c, B, e) ?? 0; out.set(e, x); });
   return out;
 }
 const endOrder = eq => eq.filter(e => !e.link).sort((a, b) => (a.bus ? 0 : 1) - (b.bus ? 0 : 1) || a.x - b.x);
@@ -94,7 +94,7 @@ export function respread(y0, bay0, y, bay) {
   const s0 = standard(y0, bay, was), s1 = standard(y, bay, now);
   let moved = false;
   const set = (e, x) => { x = R2(x); if (Math.abs(e.x - x) > 0.004) { e.x = x; moved = true; } };
-  const outer = !isEnd(bay) && y.scheme === 'bh' ? outerOf(y0, bay, was, y, now) : null;
+  const outer = !isEnd(bay) && diamBay(y, bay) ? outerOf(y0, bay, was, y, now) : null;
   now.forEach((e, i) => {
     if (outer && outer.has(e)) { set(e, outer.get(e)); return; }
     const a = s0.get(was[i]), b = s1.get(e);
@@ -105,7 +105,7 @@ export function respread(y0, bay0, y, bay) {
 }
 // A diameter's two circuits stand past its busbars by the busbars' steel, a pitch apart (diameterEq)
 function outerOf(y0, bay, was, y, now) {
-  const G = v => diameterGeom(figs(v), safety(v), { dsType: v.dsType || 'cb', cbType: breakerOf(v) }), g0 = G(y0), g1 = G(y);
+  const G = v => diameterGeom(figs(v), safety(v), { dsType: v.dsType || 'cb', cbType: breakerOf(v), nb: breakersOf(v), scheme: v.scheme }), g0 = G(y0), g1 = G(y);
   const B0 = readBay(y0, bay, was), B1 = readBay(y, bay, now), out = new Map();
   const go = (e0, a0, a1, sg) => { const k = (sg * (e0.x - a0) - g0.out1) / g0.sh; return a1 + sg * (g1.out1 + k * g1.sh); };
   was.forEach((e0, i) => {
@@ -191,7 +191,7 @@ export function slacks(y, bay) {
   const B = readBay(y, bay);
   chain(B.run, 1, e => firstAt(c, B, e));
   // (a diameter's circuits past its busbars: the first piece of each clear of the busbar)
-  const G = y.scheme === 'bh' && (B.past.length || B.back.length) ? diameterGeom(c, safety(y), { dsType: y.dsType || 'cb', cbType: breakerOf(y) }) : null;
+  const G = isDiam(y) && (B.past.length || B.back.length) ? diameterGeom(c, safety(y), { dsType: y.dsType || 'cb', cbType: breakerOf(y), nb: breakersOf(y), scheme: y.scheme }) : null;
   const off = e => G.out1 + Math.max(0, len(c, e) - lenOf(c, 'sa', {})) / 2;
   chain(B.past, 1, e => G ? B.tail.at + off(e) : null);
   chain(B.back, -1, e => G ? (B.ties.length ? Math.min(...B.ties.map(t => t.at)) : 0) - off(e) : null);
@@ -231,9 +231,9 @@ export function overrun(y, bay) {
 // F the frame it was laid out with), y across it. to: site to bay; out: bay to site.
 export function bayAxis(y, bay, F = null) {
   let o, deg;
-  if (F) { o = [F.origin[0], F.origin[1]]; deg = F.yaw / D2R; } else {
-    const r = y.rot * D2R, u = (bay.col + 0.5) * figs(y).W;
-    o = [y.x + u * Math.cos(r), y.y + u * Math.sin(r)]; deg = y.rot + (bay.side > 0 ? 90 : -90);
+  if (F) { o = [F.origin[0], F.origin[1]]; deg = F.yaw / D2R; } else if (isFree(bay)) { const f = freeAt(y, bay); o = f.p; deg = f.deg; } else {
+    const G = ground(y);
+    o = G.at(G.gr.mid(bay.col), 0, G.legOf(bay.col)); deg = bayDeg(y, bay, G);
   }
   const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
   return { deg, o, to: (x, z) => [(x - o[0]) * c + (z - o[1]) * s, -(x - o[0]) * s + (z - o[1]) * c], out: (x, v) => [o[0] + x * c - v * s, o[1] + x * s + v * c] };

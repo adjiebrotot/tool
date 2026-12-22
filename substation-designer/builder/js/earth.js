@@ -118,7 +118,8 @@ export function connectEarth(S) {
   const G = S.site.grid, items = Object.values(S.items);
   const tx = items.filter(R => R.item.type === 'tx');
   const resistors = items.filter(R => R.item.type === 'ner');
-  const assigned = new Set(tx.map(R => R.item.ner).filter(Boolean));
+  const zigs = items.filter(R => R.item.type === 'zig');
+  const assigned = new Set([...tx, ...zigs].map(R => R.item.ner).filter(Boolean));
   const used = new Set();
   S.nerOf = new Map();
   S.earthIssues = [];
@@ -158,6 +159,30 @@ export function connectEarth(S) {
   };
   for (const p of S.prims) if (p.earthTail) {
     bond(p.o, p.pts ? p.pts.at(-1) : [p.c[0],p.c[1],-0.6], p.only3d);
+  }
+  /* An earthing transformer: its winding across the system it earths, by cable from the transformer
+     that names it (et), and its neutral to earth, through its resistor if it has one. */
+  S.etOf = new Map();
+  for (const Z of zigs) {
+    const z = Z.item, T = tx.find(R => R.item.et === z.id), ner = z.ner && resistors.find(n => n.item.id === z.ner);
+    if (ner) { used.add(z.ner); S.nerOf.set(z.id, ner.item); } else if (z.ner) S.earthIssues.push(z);
+    if (T) S.etOf.set(T.item.id, z);
+    if (T && T.term.lv && Z.out.term.hv) {
+      const to = Z.out.term.hvCable || Z.out.term.hv, box = T.term.lvCable, x = -(T.P.W / 2 + (box ? 0 : 0.45));
+      T.out.term.lv.forEach((p, k) => {
+        const q = Z.toWorld(to[k]), a = box ? T.term.lvCable[k] : null;
+        const pts = a ? [a, [a[0], a[1], -0.7]] : [T.term.lv[k], T.toWorld([x, p[1], p[2]]), T.toWorld([x, p[1], -0.7])];
+        wire(z.id, roundedRun([...pts, [q[0], q[1], -0.7], q], 0.3), 'lvCable');
+      });
+    }
+    const n = Z.term.n, foot = Z.out.foot, side = Z.toWorld([-foot.x + 0.12, Z.out.term.n[1], n[2]]);
+    const path = [n, side, [side[0], side[1], ner ? -0.9 : -0.6]];
+    if (ner) {
+      const t = ner.toWorld(ner.out.entry);
+      if (t[2] > 0) path.push(ner.toWorld([1.45, 0, -0.9]), ner.toWorld([1.45, 0, t[2]]));
+      path.push(t);
+    }
+    if (ner || !z.ner) { wire(z.id, roundedRun(path, 0.3), 'lvNeutral'); if (!ner) bond(z.id, path.at(-1)); }
   }
   for (const R of tx) {
     const { item, term, P } = R;

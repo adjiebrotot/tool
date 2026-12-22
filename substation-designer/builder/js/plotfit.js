@@ -25,7 +25,7 @@ import { mainDirs, offset, rayHit, llToXY, bbox, settleLand, cleanPg, perimeter,
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
-const LIVE = new Set(['tx', 'reactor', 'capbank', 'ner', 'aux']);
+const LIVE = new Set(['tx', 'reactor', 'capbank', 'ner', 'zig', 'aux']);
 const CELL = 0.5;          // the raster the design is sampled on, m
 const GRID = 1;            // the fence's distance field, m
 
@@ -466,6 +466,7 @@ function apply(d, F, en, { lat0, lon0, Wr, f, spurId, acc }) {
   const T = p => { const r = rot(p, q); return [R2(r[0] + tx), R2(r[1] + ty)]; };
   for (const y of d.yards) { const p = T([y.x, y.y]); y.x = p[0]; y.y = p[1]; y.rot = ((y.rot || 0) + 90 * q) % 360; }
   for (const it of d.items) { const p = T([it.x, it.y]); it.x = p[0]; it.y = p[1]; it.rot = (((it.rot || 0) + 90 * q) % 360 + 360) % 360; }
+  for (const w of d.wires || []) { const p = T([w.x, w.y]), R = v => { const r = rot(v, q); return [R2(r[0]), R2(r[1]), ...v.slice(2)]; }; w.x = p[0]; w.y = p[1]; for (const e of [w.a, w.b]) if (e.at) e.at = R(e.at); if (w.pts) w.pts = w.pts.map(R); }
   const s = d.site;
   s.land = cleanPg(C.land);
   const land0 = s.land[0].slice();

@@ -44,7 +44,7 @@
   "applicationSubCategory": "Electrical substation layout",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-17",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/home.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -58,11 +58,16 @@
   "featureList": [
     "Drag and drop whole bays: overhead line, cable feeder, transformer, bus coupler and future bays",
     "23 kinds of parametric equipment, from circuit breakers, disconnectors and instrument transformers to power transformers, gantries, lightning masts, buildings and roads",
-    "A Quick Builder that lays out a substation from its voltage, busbar scheme, transformers, land and the lines and cables that cross each side of it, with the lower voltage yard square to the higher voltage one where its feeders leave that way, plus eight templates from 66 kV to 400 kV",
+    "A Quick Builder that lays out a substation from its voltage, busbar scheme, transformers, land and the lines and cables that cross each side of it, with the lower voltage yard square to the higher voltage one where its feeders leave that way, plus nine templates from 66 kV to 400 kV",
     "Land of any shape: trace the plot on OpenStreetMap or take a mapped substation's outline, and the Quick Builder sets the switchyard square to its longest sides, or at any angle where that leaves no room, with the entrance on the road side",
     "Tight plots: one road along the transformers where a ring road does not fit, and the bays set out in another order so the long ones take the deep part of the plot",
     "The corners of the land and of the fence drag on the plan and in 3D",
-    "Single busbar, sectionalised busbar, double busbar, main and transfer, and breaker and a half schemes",
+    "Single busbar, sectionalised busbar, double busbar, main and transfer, breaker and a half, double breaker and ring schemes, or an arrangement of your own joined point to point",
+    "Existing, new, future and to be removed plant on one drawing, pins for what must not move, and findings accepted with a reason and printed as a deviation register",
+    "Any nominal voltage up to 800 kV, with its insulation level and clearances typed and kept as a named standard",
+    "Conductors, tubes and cables run by hand between connection points, routed by the tool and bent where you need",
+    "Switchyards at any angle, busbars with bends, bays of different widths and equipment that stands on its own",
+    "Dimensions, notes, section lines, revisions, shapes and symbols of your own on the sheets, over a survey as a locked background",
     "Plan, a section through every bay, side elevations and a 3D model, on A0 to A3 sheets with a title block",
     "Checks against IEC 61936-1: phase to earth and phase to phase clearances, height of live parts, boundary clearance to the fence, transformer fire separation",
     "Exports SVG, PNG, PDF, DXF in metres, GLB 3D model, a CSV equipment schedule and the design as a file"
@@ -140,7 +145,7 @@
     </section>
 
     <ol class="sdl-steps" aria-label="How it works">
-      <li><span class="sdl-n" aria-hidden="true">1</span><div><h2>Start</h2><p>From the Quick Builder, on your own plot traced from the map, or one of ten templates, 66 to 400 kV.</p></div></li>
+      <li><span class="sdl-n" aria-hidden="true">1</span><div><h2>Start</h2><p>From the Quick Builder, on your own plot traced from the map, or one of nine templates, 66 to 400 kV.</p></div></li>
       <li><span class="sdl-n" aria-hidden="true">2</span><div><h2>Drag and size</h2><p>Whole bays or single pieces, every dimension a parameter.</p></div></li>
       <li><span class="sdl-n" aria-hidden="true">3</span><div><h2>Take the drawings</h2><p>SLD, plan, sections and 3D as SVG, PDF, DXF and GLB.</p></div></li>
     </ol>
@@ -179,7 +184,7 @@
         <li><h3>Fence</h3><p>Boundary clearance from live parts</p></li>
         <li><h3>Oil and fire</h3><p>Transformer separation, fire walls and bunds</p></li>
         <li><h3>Ratings</h3><p>Breaking and short-time current against the fault level</p></li>
-        <li><h3>Placement</h3><p>Each piece only in the bays that use it</p></li>
+        <li><h3>Placement</h3><p>Connection rules and practice, each accepted with a reason where a site needs it</p></li>
         <li><h3>Designations</h3><p>Tags in the IEC 81346 form on every view and the schedule</p></li>
       </ul>
     </section>
@@ -187,7 +192,7 @@
 
   <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-17">17 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
     <div class="sdl-made">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="sdl-flag">
       <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>

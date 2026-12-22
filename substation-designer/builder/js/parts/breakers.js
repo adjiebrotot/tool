@@ -129,7 +129,7 @@ export const lt = {
    terminal at the joint and the upper one on the top cap. */
 export function vacuum(P, ctx) {
   const g = new Geo(), c = ctx.c, z0 = P.supH, term = [], pw = palmW(P.Ir);
-  const Npp = clearanceN(c.Um, c.LI, c.SI).pp / 1000, pp = r2(Math.max(VAC_PP, Npp + 0.3));
+  const Npp = clearanceN(c.Um, c.LI, c.SI, c.clr).pp / 1000, pp = r2(Math.max(VAC_PP, Npp + 0.3));
   const ph = ctx.ph.map(y => Math.sign(y) * pp), mid = 0;
   // The frame: four steel angle legs on one plinth, braced, with the pole plate across their tops
   const ya = pp + 0.2, xa = 0.3, zt = z0 - 0.05;

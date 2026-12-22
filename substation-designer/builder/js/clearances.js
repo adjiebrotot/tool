@@ -2,6 +2,7 @@
    foundations and the live leads distinct. An outgoing span can cross the
    boundary, its terminal structure and the in-yard jumper cannot. */
 import { sdist, clipSeg } from './plot.js';
+import { fencedOff } from './fencing.js';
 
 export function corners(p) {
   const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
@@ -51,7 +52,7 @@ export function arrangementChecks(S, add, polyDist) {
   const yards = new Map(S.yards.map(y => [y.id,y]));
   const names = id => {
     const R = S.els[id];
-    return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || id;
+    return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || S.wires[id]?.item.desig || id;
   };
   wireChecks(S, bays, yards, names, add);
   const bases = [], failures = new Map();
@@ -78,9 +79,9 @@ export function arrangementChecks(S, add, polyDist) {
     }
   }
   for (const [id,{outside,E}] of failures) {
-    add('error', id, names(id) + (outside ? ' outside the fence' : ' too close to the fence'),
+    add('boundary', 'error', id, names(id) + (outside ? ' outside the fence' : ' too close to the fence'),
       outside ? 'Keep the complete equipment, supports and in-yard conductors inside the fence.' :
-        'Keep the live conductor surface at least ' + E + ' m inside the fence.', 'Site containment', 'boundary');
+        'Keep the live conductor surface at least ' + E + ' m inside the fence.', 'Substation practice');
   }
 
   // Check separate foundations even when the bay origins differ. Shared
@@ -97,8 +98,8 @@ export function arrangementChecks(S, add, polyDist) {
       const key = [a.id,b.id].sort().join('/');
       if (seen.has(key) || polyDist(a.pts,b.pts) >= 0.2 - 1e-6) continue;
       seen.add(key);
-      add('error', a.id, names(a.id) + ' and ' + names(b.id) + ' foundations clash',
-        'Separate the foundations by at least 200 mm. Check the phase positions and bay width.', 'Layout allowance', 'foundation');
+      add('foundation', 'error', [a.id, b.id], names(a.id) + ' and ' + names(b.id) + ' foundations clash',
+        'Separate the foundations by at least 200 mm. Check the phase positions and bay width.', 'Substation practice');
     }
   }
 }
@@ -136,7 +137,7 @@ function wireChecks(S, bays, yards, names, add) {
     segments.push({ p, a, b, lo, hi, r, sf, yard });
     if (!sf) return;
     reach = Math.max(reach, sf.N/1000, sf.Npp/1000);
-    if (lo[2] < sf.H/1000 - 0.001 && lo[2] < (lows.get(p.o)?.z ?? Infinity))
+    if (lo[2] < sf.H/1000 - 0.001 && lo[2] < (lows.get(p.o)?.z ?? Infinity) && !fencedOff(S, [[a[0], a[1], r], [b[0], b[1], r]], sf.N/1000, sf.Um || 0)?.ok)
       lows.set(p.o, { z: lo[2], sf });
   };
   for (const p of S.prims) {
@@ -153,6 +154,14 @@ function wireChecks(S, bays, yards, names, add) {
         segment(p,p.p,[p.p[0],p.p[1],p.p[2]+p.len],Math.max(p.r,p.r2));
     }
   }
+  // (equipment on its own has no column to keep it from its neighbours: its terminals, to the others')
+  if (S.bays.some(b => b.bay.free)) for (const b of S.bays) for (const R of b.placed) R.term.forEach((t, i) => {
+    for (const v of Object.values(t)) if (v && v[2] > 0) {
+      const p = R.toWorld(v), sf = b.sf;
+      segments.push({ p: { o: R.el.id, phase: i }, a: p, b: p, lo: p.map(q => q-0.05), hi: p.map(q => q+0.05), r: 0.05, sf, yard: b.yardId, term: b.bay.free ? 1 : 2 });
+      reach = Math.max(reach, sf.N/1000, sf.Npp/1000);
+    }
+  });
   segments.sort((a,b) => a.lo[0]-b.lo[0]);
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];
@@ -160,6 +169,8 @@ function wireChecks(S, bays, yards, names, add) {
       const t = segments[j];
       if (t.lo[0]-s.hi[0] >= reach) break;
       if (!s.sf && !t.sf) continue;
+      if ((s.term === 2 || t.term === 2) && s.term !== 1 && t.term !== 1) continue;
+      if (s.term && t.term && S.els[s.p.o].bay === S.els[t.p.o].bay) continue;
       const a = s.sf ? s : t, b = s.sf ? t : s;
       if (b.sf && a.yard === b.yard && a.p.phase === b.p.phase) continue;
       const need = (b.sf ? Math.max(a.sf.Npp,b.sf.Npp) : a.sf.N)/1000;
@@ -171,14 +182,14 @@ function wireChecks(S, bays, yards, names, add) {
       if (gap < (worst.get(key)?.gap ?? Infinity)) worst.set(key,{ a,b,gap,need });
     }
   }
-  for (const [id,{z,sf}] of lows) add('error', id, names(id) + ' conductor too low',
-    'The underside is ' + z.toFixed(2) + ' m above grade. Raise it to at least ' + sf.H/1000 + ' m.', sf.ref, 'height');
+  for (const [id,{z,sf}] of lows) add('height', 'error', id, names(id) + ' conductor too low',
+    'The underside is ' + z.toFixed(2) + ' m above grade. Raise it to at least ' + sf.H/1000 + ' m.', sf.ref, [z, sf.H / 1000, 'm', 'H']);
   for (const { a,b,gap,need } of worst.values()) {
     const pair = names(a.p.o) + (a.p.o === b.p.o ? '' : ' and ' + names(b.p.o));
-    add('error', a.p.o, pair + (b.sf ? ' phase clearance' : ' clearance to supporting steel'),
+    add(b.sf ? 'wire' : 'wire-steel', 'error', [a.p.o, b.p.o], pair + (b.sf ? ' phase clearance' : ' clearance to supporting steel'),
       'L' + (a.p.phase+1) + ' to ' + (b.sf ? 'L' + (b.p.phase+1) : 'steel') +
       ' has ' + Math.max(0,Math.round(gap*1000)) + ' mm clearance. Allow ' + Math.round(need*1000) +
-      ' mm. Increase the separation or change the support arrangement.', a.sf.ref, 'wire');
+      ' mm. Increase the separation or change the support arrangement.', a.sf.ref, [Math.max(0, gap), need, 'mm', 'N']);
   }
 }
 

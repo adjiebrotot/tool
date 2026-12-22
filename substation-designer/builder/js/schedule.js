@@ -1,12 +1,14 @@
 /* The equipment schedule: what the design holds, counted the way a bill of quantities counts it
    (three-phase sets of bay equipment, single items of plant, lengths and areas of site works). */
 
-import { DEFS, bayQuantity } from './library.js';
-import { footprint } from './checks.js';
+import { bayQuantity } from './library.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 import { area, perimeter } from './plot.js';
 import { GEAR, ROLE, roleOf, partName } from './indoor.js';
+import { STATUS, statusMap } from './status.js';
+import { feedsItem } from './model.js';
+import { CONN_KINDS, isLive } from './parts/connection.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -21,6 +23,8 @@ export function schedule(S, d) {
   const rows = [];
   const eq = new Map();
   const names = designations(d);
+  // Each status is counted on its own: what is bought, what stands already, what comes later or goes
+  const sm = statusMap(d), of = id => sm.get(id) || 'new';
   for (const R of Object.values(S.els)) {
     // (a switchboard's breakers and transformers are bought as its panels, counted below)
     if (R.indoor) continue;
@@ -43,31 +47,42 @@ export function schedule(S, d) {
     const desc = parts.filter(Boolean).join(', ');
     const rate = R.el.type === 'gantry' ? [] : ratingTextOf(S, R.el);
     const rating = R.el.type === 'gantry' ? kv + ' kV bays' : [kv + ' kV, Um ' + R.c.Um + ' kV' + (y.LI ? ', LIWV ' + y.LI + ' kV' : '') + (y.SI ? ', SIWV ' + y.SI + ' kV' : ''), ...rate].join(', ');
-    const key = R.el.type + '|' + desc + '|' + rating;
+    const key = of(R.el.id) + '|' + R.el.type + '|' + desc + '|' + rating;
     const count = bayQuantity(R);
     const unit = R.el.type === 'gantry' ? 'structure' : count === 1 ? 'no.' : 'set of ' + count;
-    const e = eq.get(key) || { group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit, qty: 0, bays: [] };
+    const e = eq.get(key) || { st: of(R.el.id), group: 'Bay equipment', desig: '', ds: new Set(), item: R.defn.name, desc, rating, spec: [desc, rating].filter(Boolean).join(', '), unit, qty: 0, bays: [] };
     e.qty++; e.bays.push(R.bay.name); e.ds.add(eqTag(names, R.bay.id, R.el.desig || R.defn.desig));
     eq.set(key, e);
   }
   for (const e of eq.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...[...eq.values()].sort((a, b) => a.item.localeCompare(b.item) || a.rating.localeCompare(b.rating, 'en', { numeric: true }) || a.desc.localeCompare(b.desc)));
-  rows.push(...boardRows(S, names));
+  rows.push(...boardRows(S, names, of));
   // Busbars: length of each phase conductor or tube
   for (const yi of S.yards) for (const b of yi.yard && yi.indoor ? [] : yi.buses) {
     const L = b.u1 - b.u0;
     const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
-    rows.push({ group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
+    rows.push({ st: of(b.bus.id), group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
   }
-  // Bay conductors
-  let cl = 0;
-  for (const b of S.bays) for (const c of b.conds) for (let i = 0; i < c.pts.length - 1; i++) cl += Math.hypot(c.pts[i + 1][0] - c.pts[i][0], c.pts[i + 1][1] - c.pts[i][1], c.pts[i + 1][2] - c.pts[i][2]);
-  if (cl) rows.push({ group: 'Busbars', desig: '', item: 'Bay connections and droppers', desc: 'flexible conductor, all bays', rating: '', spec: 'flexible conductor, all bays', unit: 'm', qty: r1(cl) });
+  // The conductors: the bays' own, by size, then those run by hand
+  const cl = new Map(), add = (key, row, len) => { const e = cl.get(key) || Object.assign({ st: 'new', group: 'Conductors and cables', desig: '', ds: [], rating: '', unit: 'm', qty: 0 }, row); e.qty += len; cl.set(key, e); return e; };
+  const long = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); return L; };
+  const what = (k, d1, n, spec) => (spec ? spec + ', ' : '') + (k === 'tube' ? 'tube, Ø' : 'Ø') + d1 + ' mm' + (n > 1 ? ', ' + n + ' a phase' : '');
+  for (const b of S.bays) if (!b.indoor) for (const c of [...b.conds, ...(b.cables || [])]) {
+    const own = (b.bay.runs && b.bay.runs[c.ru]) || {}, k = c.kind ? (c.rigid ? 'tube' : 'cond') : 'cable', n = c.n || 1, y = (S.yards.find(v => v.id === b.yardId) || {}).yard || {};
+    const desc = what(k, c.d || Math.round((b.c || {}).cond * 1000) || 30, n, own.spec);
+    add([of(b.id), k, y.kv, desc].join('|'), { st: of(b.id), item: k === 'cable' ? 'Power cable, bay to plant' : k === 'tube' ? 'Bay connections, tubular' : 'Bay connections and droppers', desc, rating: y.kv + ' kV' }, long(c.pts) * n);
+  }
+  for (const R of Object.values(S.wires || {})) {
+    const P = R.P, kv = (R.ends.find(e => e && e.kv) || {}).kv, live = isLive(P.kind), desc = what(P.kind, P.d, P.n || 1, P.spec);
+    const e = add([of(R.item.id), 'w', P.kind, kv, desc].join('|'), { st: of(R.item.id), item: CONN_KINDS.find(k => k[0] === P.kind)[1], desc, rating: live && kv ? kv + ' kV' : '' }, R.paths.reduce((a, p) => a + long(p), 0) * (P.n || 1));
+    e.ds.push(R.item.desig);
+  }
+  for (const e of cl.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; e.qty = r1(e.qty); e.spec = [e.desc, e.rating].filter(Boolean).join(', '); rows.push(e); }
   // Plant and site items
   const items = new Map();
   for (const R of Object.values(S.items)) {
     const it = R.item, P = R.P;
-    if (['road', 'trench', 'fw'].includes(it.type)) continue;
+    if (['road', 'trench', 'fw', 'barrier'].includes(it.type)) continue;
     let spec = '', desc = '';
     if (it.type === 'tx') {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
@@ -81,15 +96,16 @@ export function schedule(S, d) {
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' ? ', tilt-down, floodlit' : ', floodlit') : '');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
+    else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'reactor', 'capbank', 'ner', 'aux'].includes(it.type);
+    const plate = ['tx', 'reactor', 'capbank', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
-    const key = it.type + '|' + spec;
-    const e = items.get(key) || { group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
+    const key = of(it.id) + '|' + it.type + '|' + spec;
+    const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
     e.qty++;
-    const fb = S.bays.find(b => b.bay.feeds && b.bay.feeds.item === it.id);
+    const fb = S.bays.find(b => feedsItem(b.bay, it.id));
     e.ds.push(fb ? eqTag(names, fb.bay.id, it.desig || R.defn.desig) : (it.desig || R.defn.desig));
     items.set(key, e);
   }
@@ -117,13 +133,14 @@ export function schedule(S, d) {
   const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
   if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
-  let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0;
+  let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0, barrier = 0;
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
     for (const [a, b] of S.net?.[R.item.id]?.ducts || []) ducts += b - a;
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
+    if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
     if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
@@ -137,15 +154,16 @@ export function schedule(S, d) {
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
+  if (barrier) rows.push({ group: 'Site works', desig: '', item: 'Barrier fences', spec: 'round equipment with low live parts, with gates', unit: 'm', qty: r1(barrier) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
-  for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; }
+  for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; r.status = sm.any ? STATUS[r.st || 'new'].name : ''; delete r.st; }
   return rows;
 }
 
 /* A switchboard is bought as panels: one row for each kind of panel at each rating, what it holds
    in its description, as the gear's makers list them; then its power cables, by size, as far as
    the site goes (a feeder's beyond the fence is the line's) */
-function boardRows(S, names) {
+function boardRows(S, names, of) {
   const rows = [], panels = new Map(), cables = new Map();
   for (const yi of S.yards) {
     const G = yi.indoor;
@@ -162,8 +180,8 @@ function boardRows(S, names) {
         const holds = [...new Set(own)].map(t => partName(t, gear, G.hv)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
         const desc = GEAR[gear].label + ', ' + Math.round(p.w * 1000) + ' mm wide' + (holds ? ', ' + holds : '');
         const rating = head + (kind === 'vt' ? '' : ', ' + p.Ir + ' A') + ', busbars ' + G.Ibus + ' A';
-        const key = y.id + '|' + kind + '|' + desc + '|' + rating;
-        const e = panels.get(key) || { group: 'Indoor switchgear', desig: '', ds: new Set(), item: (ROLE[kind] || 'Switchgear') + (G.hv ? ' bay' : ' panel'), desc, rating, spec: desc + ', ' + rating, unit: 'no.', qty: 0, bays: [] };
+        const key = of(B.bay.id) + '|' + y.id + '|' + kind + '|' + desc + '|' + rating;
+        const e = panels.get(key) || { st: of(B.bay.id), group: 'Indoor switchgear', desig: '', ds: new Set(), item: (ROLE[kind] || 'Switchgear') + (G.hv ? ' bay' : ' panel'), desc, rating, spec: desc + ', ' + rating, unit: 'no.', qty: 0, bays: [] };
         e.qty++; e.bays.push(B.bay.name); e.ds.add(names.bays[B.bay.id] + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''));
         panels.set(key, e);
       }
@@ -184,9 +202,19 @@ function boardRows(S, names) {
   return rows;
 }
 
-export function scheduleCSV(rows, d) {
+export function scheduleCSV(rows, d, S = null) {
+  const st = rows.some(r => r.status);
   const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const out = [['Group', 'Tags', 'Item', 'Description', 'Rating', 'Quantity', 'Unit', 'Bays'].join(',')];
-  for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.qty, r.unit, r.bays ? [...new Set(r.bays)].join('; ') : ''].map(q).join(','));
-  return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n';
+  const out = [['Group', 'Tags', 'Item', 'Description', 'Rating', 'Quantity', 'Unit', 'Bays'].concat(st ? ['Status'] : []).join(',')];
+  for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.qty, r.unit, r.bays ? [...new Set(r.bays)].join('; ') : ''].concat(st ? [r.status] : []).map(q).join(','));
+  return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n' + deviationCSV(d, S, q);
+}
+
+// The deviations accepted, under the schedule in the same file
+function deviationCSV(d, S, q) {
+  const L = (S && S.dev && S.dev.list) || [];
+  if (!L.length) return '';
+  const rows = [['Deviation', 'Finding', 'As found', 'Requirement', 'Reason accepted', 'Accepted by', 'Date']];
+  for (const g of L) for (const c of g.found) rows.push([g.no, c.title, c.text, c.ref, g.why, g.by, g.date]);
+  return '\n# Deviations accepted\n' + rows.map(r => r.map(q).join(',')).join('\n') + '\n';
 }

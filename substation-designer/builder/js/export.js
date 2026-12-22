@@ -4,6 +4,8 @@
 import { draw, sheetFile } from './sheet.js';
 import { dxf } from './dxf.js';
 import { schedule, scheduleCSV } from './schedule.js';
+import { assetsOf } from './underlay.js';
+import { sideOf } from './sheetset.js';
 
 export function slug(s) {
   return String(s || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'substation';
@@ -21,10 +23,12 @@ export function download(blob, name) {
 function viewName(S, view) {
   if (!view || view === 'plan') return 'plan';
   if (view === 'sld') return 'single-line-diagram';
+  if (view === 'dev') return 'deviation-register';
   const b = view.startsWith('sec:') && S.bays.find(x => x.id === view.slice(4));
   if (b) return 'section-' + slug(b.bay.name);
-  const y = view.startsWith('side:') && S.yards.find(x => x.id === view.slice(5));
-  if (y) return 'elevation-' + slug(y.yard.name);
+  const e = view.startsWith('side:') && sideOf(view), y = e && S.yards.find(x => x.id === e.id);
+  if (y) return 'elevation-' + slug(y.yard.name) + (e.leg ? '-leg-' + (e.leg + 1) : '');
+  if (view.startsWith('cut:')) return 'section-line';
   return 'view';
 }
 
@@ -86,10 +90,11 @@ export function exportDXF(S, d, view, opts = {}) {
 }
 
 export function exportCSV(S, d) {
-  download(new Blob([scheduleCSV(schedule(S, d), d)], { type: 'text/csv;charset=utf-8' }), slug(d.meta.title) + '-schedule.csv');
+  download(new Blob([scheduleCSV(schedule(S, d), d, S)], { type: 'text/csv;charset=utf-8' }), slug(d.meta.title) + '-schedule.csv');
 }
 
 export function exportJSON(d) {
-  const file = Object.assign({ tool: 'Substation Designer', url: 'https://tool.adjiebrotots.com/substation-designer/builder/' }, d);
+  const file = Object.assign({ tool: 'Substation Designer', url: 'https://tool.adjiebrotots.com/substation-designer/builder/' }, d), pics = assetsOf(d);
+  if (Object.keys(pics).length) file.assets = pics;   // (the content of its backgrounds)
   download(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }), slug(d.meta.title) + '.json');
 }

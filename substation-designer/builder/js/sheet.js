@@ -10,8 +10,14 @@
    the same sheet, not to scale. */
 
 import { project, bboxOf, below } from './project.js';
-import { SCHEMES, isEnd } from './model.js';
-import { DEFS, BAY_KINDS, stateTag, bayQuantity } from './library.js';
+import { SCHEMES, isEnd, isFree, findAny } from './model.js';
+import { STATUS, statusMap, usedStatuses } from './status.js';
+import { idsOf } from './findings.js';
+import { foundWords } from './findwords.js';
+import { marksSvg, marksOn, piecesOf, INKS } from './marks.js';
+import { cutLine, cutOf, revsOf, notesOn, sideOf } from './sheetset.js';
+import { underSvg } from './underlay.js';
+import { DEFS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
@@ -33,9 +39,13 @@ export { caps };
    design before it draws anything (use), so every helper below reads the same one. */
 let ST = styleOf(null);
 const MEMO = new Map();
+// What each owner is (status.js): existing plant drawn thin, future and removed plant dashed
+let STAT = null;
+const statCls = o => { const s = STAT && STAT.any && o ? STAT.get(o) : null; return s && s !== 'new' ? ' sd-is-' + s : ''; };
 function use(d) {
   const s = styleOf(d);
   if (s !== ST) { ST = s; MEMO.clear(); }
+  STAT = statusMap(d);
   return s;
 }
 /* A text as the sheet writes it: in the style's words, units, decimal marker and case. The result
@@ -107,10 +117,22 @@ const tw = (s, fs, bold) => {
   return w * fs * (ST.fw || 1);
 };
 
-export function viewsOf(S) {
+// The deviations accepted on this design (findings.js), as the checks last found them
+const devs = S => (S.dev && S.dev.list) || [];
+
+// A bay that stands across the busbars at a column, not in line with them or on its own
+const inCol = b => !b.bay.inline && !isEnd(b.bay) && !isFree(b.bay);
+// The legs of a switchyard its bays stand along: one, and one more past each bend of its busbars
+const legsOf = yi => (yi.G ? yi.G.legs.map((_, k) => k) : [0]);
+// The side elevations: one of each switchyard, along each leg of it
+const sides = S => S.yards.flatMap(y => legsOf(y).map((k, _, l) => ({ id: 'side:' + y.id + (k ? '@' + k : ''), y, leg: k, name: y.yard.name + (l.length > 1 ? ', leg ' + (k + 1) : '') })));
+
+export function viewsOf(S, d) {
   const v = [{ id: 'plan', name: 'Plan' }];
-  for (const b of S.bays) v.push({ id: 'sec:' + b.id, name: 'Section through ' + b.bay.name, bay: b.id });
-  for (const y of S.yards) v.push({ id: 'side:' + y.id, name: 'Side elevation, ' + y.yard.name, yard: y.id });
+  for (const b of S.bays) if (!b.F.free || !b.noSec) v.push({ id: 'sec:' + b.id, name: 'Section through ' + b.bay.name, bay: b.id });
+  for (const e of sides(S)) v.push({ id: e.id, name: 'Side elevation, ' + e.name, yard: e.y.id });
+  for (const c of (d && d.cuts) || []) v.push({ id: 'cut:' + c.id, name: 'Section ' + cutLetter(S, d, c.id) + '–' + cutLetter(S, d, c.id) + (c.name ? ', ' + c.name : ''), cut: c.id });
+  if (devs(S).length) v.push({ id: 'dev', name: 'Deviation register' });
   return v;
 }
 
@@ -141,16 +163,19 @@ export function viewShapes(S, view, d) {
     }
   }
   if (view.startsWith('side:')) {
-    const y = S.yards.find(v => v.id === view.slice(5));
+    const at = sideOf(view), y = S.yards.find(v => v.id === at.id);
     if (y) {
-      const r = y.yard.rot * Math.PI / 180, h = [Math.cos(r), Math.sin(r)];
-      let shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: [y.yard.x, y.yard.y], h, dmin: -1e9, dmax: 1e9 });
+      const leg = y.G && y.G.legs[at.leg] ? at.leg : 0, L = y.G ? y.G.legs[leg] : null, r = L ? 0 : y.yard.rot * Math.PI / 180, h = L ? [L.c, L.s] : [Math.cos(r), Math.sin(r)], org = L ? L.O : [y.yard.x, y.yard.y];
+      let shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: org, h, dmin: -1e9, dmax: 1e9 });
       // A switchboard is looked at from its operating aisle: the front wall, its doors and vents and
       // what stands outside them are left off, so the panels' fronts are seen
       if (y.indoor) shapes = shapes.filter(s => !(s.dh != null && s.dh < -0.05 && s.L !== 'site'));
       // The switchyard looked at is drawn full; another switchyard, plant and buildings seen past
       // it thin and grey, so its rows of equipment stay legible
-      const own = new Set(y.buses.map(v => v.id).concat(S.bays.filter(b => b.yardId === y.id).map(b => b.id), Object.values(S.els).filter(R => R.yard && R.yard.id === y.id).map(R => R.el.id)));
+      // (along one leg of a bent busbar: that leg's bays, and the busbars as far as its corners)
+      const mine = b => b.yardId === y.id && (!y.G || y.G.straight || !inCol(b) || b.F.leg === leg), bent = y.G && !y.G.straight, u0 = bent ? L.u0 - (L.back || 0) : 0, u1 = bent ? L.u1 + (L.run || 0) : 0, bus = new Set(y.buses.map(v => v.id));
+      const own = new Set([...bus].concat(S.bays.filter(mine).flatMap(b => [b.id, ...b.placed.map(R => R.el.id)])));
+      if (bent) shapes = shapes.filter(s => { if (!bus.has(s.o)) return true; const bb = bboxOf([s]); if (bb.x1 < u0 - 1 || bb.x0 > u1 + 1) return false; if (s.pts && s.t === 'line') s.pts = clipX(s.pts, u0, u1); return true; });
       for (const s of shapes) { s.ly = own.has(s.o) ? 'cut' : 'bey'; if (below(s)) s.hid = 1; }
       if (y.indoor) {
         // A switchboard's front view is its room: the panels, the building, the ground, each cut at
@@ -159,7 +184,7 @@ export function viewShapes(S, view, d) {
         const inDepth = s => s.dl == null || (s.dl <= o.s1 + 0.5 && s.dh >= o.s0 - 0.5);
         const keep = shapes.filter(s => { if (!(own.has(s.o) || s.o === y.id || (s.L === 'site' && inDepth(s)))) return false; const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
         for (const s of keep) if (s.pts) s.pts = s.t === 'line' ? clipX(s.pts, lo, hi) : s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
-        return { kind: 'side', yard: y, shapes: keep, h };
+        return { kind: 'side', yard: y, leg, o: org, shapes: keep, h };
       }
       // What lies past the switchyard's own ends (other plant, masts, the land and its roads)
       // is left out or stops a few metres past them, so it never costs the elevation its scale
@@ -170,11 +195,34 @@ export function viewShapes(S, view, d) {
         keep = shapes.filter(s => { if (s.ly === 'cut') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
         for (const s of keep) if (s.ly !== 'cut' && s.pts) s.pts = s.t === 'line' ? clipX(s.pts, a0, a1) : s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       }
-      return { kind: 'side', yard: y, shapes: keep, h };
+      return { kind: 'side', yard: y, leg, o: org, shapes: keep, h };
     }
+  }
+  if (view.startsWith('cut:')) {
+    const c = d && cutOf(d, view);
+    if (c) return cutShapes(S, d, c);
   }
   return { kind: 'plan', shapes: project(S.prims, { mode: 'plan' }) };
 }
+
+/* A section on a line drawn on the plan (sheetset.js): what the plane cuts drawn full, what stands
+   beyond it as far as the line sees thin and grey, from one end of the line to the other. */
+function cutShapes(S, d, c) {
+  const K = cutLine(d, c), all = project(S.prims.filter(p => p.L !== 'tl'), { mode: 'elev', o: K.o, h: K.h, dmin: -0.05, dmax: K.depth });
+  const shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= 0 && bb.x0 <= K.L; });
+  const cuts = s => s.dl != null && s.dl <= 0.05 && s.dh >= -0.05, by = new Set();
+  // (what is cut anywhere is drawn full as a whole, but for the site's own long things and the busbars)
+  const long = s => s.L === 'bus' || s.L === 'site' || !s.o || s.o === 'site';
+  for (const s of shapes) if (!long(s) && cuts(s)) by.add(s.o);
+  for (const s of shapes) {
+    s.ly = cuts(s) || (!long(s) && by.has(s.o)) ? 'cut' : 'bey';
+    if (below(s)) s.hid = 1;
+    if (s.pts) s.pts = s.t === 'line' ? clipX(s.pts, 0, K.L) : s.pts.map(p => [Math.min(K.L, Math.max(0, p[0])), p[1]]);
+  }
+  return { kind: 'cut', cut: c, line: K, shapes, h: K.h, letter: cutLetter(S, d, c.id) };
+}
+// (its letter follows those of the bays' sections)
+export function cutLetter(S, d, id) { return letterAt(sectioned(S).length + Math.max(0, ((d && d.cuts) || []).findIndex(c => c.id === id))); }
 
 /* A section is cut on the bay's centre line, looking across the bay (project.js: depth grows
    away from the viewer). Each shape gets its layer, ly: 'cut' for what the cutting plane passes
@@ -213,7 +261,9 @@ const sectioned = S => S.bays.filter(b => !b.noSec);
 const secOf = (S, bayId) => { const b = S.bays.find(x => x.id === bayId); return b && b.noSec && b.like ? b.like : bayId; };
 export function secLetter(S, bayId) {
   const i = sectioned(S).findIndex(b => b.id === secOf(S, bayId));
-  if (i < 0) return 'A';
+  return letterAt(Math.max(0, i));
+}
+function letterAt(i) {
   return i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length];
 }
 
@@ -233,6 +283,7 @@ function modelBox(d, V) {
   let bb = bboxOf(V.shapes);
   if (V.kind === 'plan') bb = { x0: Math.min(bb.x0, 0), y0: Math.min(bb.y0, 0), x1: Math.max(bb.x1, d.site.W), y1: Math.max(bb.y1, d.site.D) };
   if (!isFinite(bb.x0)) bb = { x0: 0, y0: 0, x1: 10, y1: 10 };
+  if (V.kind === 'cut') { bb.x0 = 0; bb.x1 = V.line.L; bb.y1 = Math.max(bb.y1, 3); }
   if (V.kind !== 'plan') bb.y0 = Math.min(bb.y0, -1.5);
   return bb;
 }
@@ -249,7 +300,8 @@ function fitView(want, V, bb, G, canTurn) {
   const mw = bb.x1 - bb.x0, mh = bb.y1 - bb.y0, turn = canTurn && V.kind === 'plan';
   const fits = (sc, r) => (r ? mh : mw) * 1000 / sc <= aw && (r ? mw : mh) * 1000 / sc <= ah;
   let scale, rot = 0;
-  if (want > 0) { scale = want; if (turn && !fits(scale, 0) && fits(scale, 1)) rot = 1; }
+  // (a scale the reader chose holds while the drawing fits the paper at it, and gives way when it does not)
+  if (want > 0 && scalesFor(ST).includes(want) && (fits(want, 0) || (turn && fits(want, 1)))) { scale = want; if (!fits(scale, 0)) rot = 1; }
   else {
     // (a switchroom's section and front view are drawn as building drawings are, down to 1:20)
     const inside = (V.kind === 'sec' && V.bay && V.bay.indoor) || (V.kind === 'side' && V.yard && V.yard.indoor);
@@ -300,7 +352,7 @@ export function sldLaid(S, d) {
 function drawSLD(S, d, opts) {
   use(d);
   const print = !!opts.print, L = sldLaid(S, d), { SW, SH, fr, colW, area } = L;
-  const V = { kind: 'sld', legend: L.scn.legend }, T = textSizes(L.sh);
+  const V = { kind: 'sld', legend: L.scn.legend.concat(STAT && STAT.any ? usedStatuses(STAT).filter(s => s !== 'new').map(s => 'is-' + s) : []) }, T = textSizes(L.sh);
   const sw = swOf(print);
   const out = [];
   out.push(svgHead(SW, SH, print, ' sd-sld'));
@@ -309,15 +361,17 @@ function drawSLD(S, d, opts) {
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
   // Labels at least the sheet's text height where the diagram has to shrink to fit
   const ts = Math.min(SLD_TS_MAX, Math.max(1, T.note / (SLD_FS_MIN * L.k)));
-  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST) + '</g>');
+  // (map.sld: where the bays, symbols, free ends and windings are, in the diagram's own units; scn, ts:
+  // the diagram itself with the lettering's scale, for a preview drawn over it, sldGhost)
+  out.push('<g clip-path="url(#sdClip)">' + sldSvg(L.scn.prims, L.k, L.ox, L.oy, print, ts, ST, statCls) +
+    '<g class="sd-annot">' + flags(S, d, L.scn.prims.filter(p => p.t !== 'tx' && p.t !== 'pk'), p => [L.ox + p[0] * L.k, L.oy + p[1] * L.k], L.k, T, V, opts, sldWords(L, ts)) + '</g></g>');
+  const map = { k: L.k, rot: 0, ox: L.ox, oy: L.oy, ts, scn: L.scn, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], dModel: (dx, dy) => [dx / L.k, dy / L.k], dPaper: (dx, dy) => [dx * L.k, dy * L.k], kind: 'sld', V, sld: L.scn.hit };
+  if (!opts.idp) out.push(drawMarks(S, d, V, L.scn.prims, map, 'sld', print, sw, T, fr));
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'sld', print, T));
   out.push('</svg>');
   let svg = out.join('');
   if (opts.idp) svg = svg.replace(/\bsdClip(\w*)\b/g, opts.idp + 'Clip$1');
-  // (sld: where the bays, symbols, free ends and windings are, in the diagram's own units)
-  // (and the diagram itself with the lettering's scale, for a preview drawn over it: sldGhost)
-  const map = { k: L.k, ox: L.ox, oy: L.oy, ts, scn: L.scn, scale: 0, SW, SH, toModel: (px, py) => [(px - L.ox) / L.k, (py - L.oy) / L.k], toPaper: (x, y) => [L.ox + x * L.k, L.oy + y * L.k], kind: 'sld', V, sld: L.scn.hit };
   return { svg, map };
 }
 
@@ -362,6 +416,7 @@ function svgHead(SW, SH, print, cls) {
 }
 export function draw(S, d, view, opts = {}) {
   if (view === 'sld') return drawSLD(S, d, opts);
+  if (view === 'dev') return drawRegister(S, d, opts);
   use(d);
   const V = viewShapes(S, view || 'plan', d);
   if (opts.rs) V.rs = rsGeom(S, d, V);
@@ -369,10 +424,10 @@ export function draw(S, d, view, opts = {}) {
   const G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G;
   const bb = modelBox(d, V);
   // A picture on a page of its own (opts.idp) never turns; a sheet's plan may
-  const fit = fitView(d.draw.scale > 0 ? d.draw.scale : 0, V, bb, G, !opts.idp);
+  const own = V.kind === 'plan' && d.draw.scale > 0 ? d.draw.scale : 0, fit = fitView(own, V, bb, G, !opts.idp);
   // A long section or elevation that would land below 1:250 goes in two strips at the next larger
   // scale, cut in a gap between items (the reader's own scale is left alone)
-  if ((V.kind === 'sec' || V.kind === 'side') && !(d.draw.scale > 0) && fit.scale > limits(ST).sec) {
+  if (V.kind !== 'plan' && fit.scale > limits(ST).sec) {
     const st = planStrips(V, bb, G, fit);
     if (st) return drawStrips(S, d, V, view, opts, G, bb, st, T, sh);
   }
@@ -414,6 +469,8 @@ export function draw(S, d, view, opts = {}) {
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
 
   out.push('<g clip-path="url(#sdClip)">');
+  // The survey or picture under it all (underlay.js)
+  if (V.kind === 'plan' && !opts.idp) out.push(underSvg(d, C, print, esc));
   // Pick targets under the drawing: a bay's strip, a yard's area
   if (!print && V.kind === 'plan') {
     for (const b of S.bays) out.push('<polygon class="sd-pick" data-o="' + b.id + '" points="' + b.strip.map(P).join(' ') + '"/>');
@@ -436,13 +493,17 @@ export function draw(S, d, view, opts = {}) {
     pbb = { x0: Math.min(c0[0], c1[0]), x1: Math.max(c0[0], c1[0]), y0: -Math.max(c0[1], c1[1]), y1: -Math.min(c0[1], c1[1]) };
     PX = x => x; PY = y => -y;
   }
+  const words0 = out.length;
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
-  if (V.kind === 'plan') out.push(planAnnot(S, d, C, P, k, sw, opts, T, rot, V));
+  if (V.kind === 'plan') out.push(planAnnot(S, d, C, P, k, sw, opts, T, rot, V), cutMarks(S, d, C, T, opts, print));
   else if (V.kind === 'sec') out.push(secAnnot(S, d, V, X, Y, P, k, sw, bb, T));
+  else if (V.kind === 'cut') out.push(cutAnnot(S, d, V, X, Y, k, sw, bb, T));
   else out.push(sideAnnot(S, d, V, X, Y, P, k, sw, bb, T));
+  out.push(flags(S, d, V.shapes, C, k, T, V, opts, wordBoxes(out.slice(words0).join(''))));
   out.push(viewTitle(d, V, PX, PY, pbb, area, scale, T));
   out.push(furniture(S, d, V, PX, PY, pbb, area, T, rot));
   out.push('</g>');
+  if (!opts.idp) out.push(drawMarks(S, d, V, V.shapes, map, view || 'plan', print, sw, T, fr));
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, scale, sw, view, print, T));
   out.push('</svg>');
@@ -476,6 +537,146 @@ function planStrips(V, bb, G, fit) {
   return { scale: sc, xc };
 }
 
+/* ---- Status and deviations ------------------------------------------------------------------ */
+// The boxes the words of a drawn part take up (its SVG, as textAt() writes them)
+function wordBoxes(svg) {
+  const out = [];
+  for (const m of svg.matchAll(/<text(?: stroke-width="[^"]*")? class="([^"]*)" x="([^"]*)" y="([^"]*)" text-anchor="(\w+)"(?: transform="rotate\(([-\d.]+)[^"]*")?(?: font-size="([^"]*)")?>([^<]*)</g)) {
+    if (m[1] === 'sd-halo' || !m[6]) continue;
+    const x = +m[2], y = +m[3], fs = +m[6], w = tw(MK + m[7], fs, /\bsd-b\b/.test(m[1])), h = fs * 0.72;
+    const l = m[4] === 'middle' ? -w / 2 : m[4] === 'end' ? -w : 0, a = (+m[5] || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    const q = [[l, 0], [l + w, 0], [l + w, -h], [l, -h]].map(p => [x + p[0] * c - p[1] * s, y + p[0] * s + p[1] * c]);
+    out.push([Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))]);
+  }
+  return out;
+}
+// The same of the single line diagram's words
+const sldWords = (L, ts) => L.scn.prims.filter(p => p.t === 'tx').map(p => {
+  const fs = p.size * L.k * ts, w = tw(p.s, fs, /\bsd-b\b/.test(p.cls)), h = fs * 0.72, x = L.ox + p.x * L.k, y = L.oy + p.y * L.k, l = p.anchor === 'middle' ? -w / 2 : p.anchor === 'end' ? -w : 0;
+  return p.rot ? [x - h, y - l - w, x, y - l] : [x + l, y - h, x + l + w, y];
+});
+/* Over the drawing, for what each owner's shapes take up on it (C: model to paper, k its scale):
+   plant to be removed crossed out, and every item a deviation covers flagged with its number in a
+   box. A section flags what belongs to its bay alone. */
+function flags(S, d, shapes, C, k, T, V, opts, under) {
+  const cross = new Set();
+  if (STAT && STAT.any) for (const [id, s] of STAT) if (s === 'rm' && (S.els[id] || (S.items[id] && !['road', 'trench', 'wire', 'duct'].includes(S.items[id].item.type)))) cross.add(id);
+  const tags = new Map(), mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
+  if (!opts.idp && d.draw.labels !== false) for (const g of devs(S)) for (const c of g.found) {
+    const id = c.o && c.o !== 'site' ? c.o : null;
+    if (!id || (mine && !mine.has(id))) continue;
+    if (!tags.has(id)) tags.set(id, []);
+    if (!tags.get(id).includes(g.no)) tags.get(id).push(g.no);
+  }
+  if (!cross.size && !tags.size) return '';
+  const box = new Map();
+  for (const s of shapes) {
+    if (!cross.has(s.o) && !tags.has(s.o)) continue;
+    if (s.hid || s.ly === 'bey') continue;
+    let b = box.get(s.o);
+    if (!b) box.set(s.o, b = [Infinity, Infinity, -Infinity, -Infinity]);
+    const r = (s.r || 0) * k, pts = s.pts || (s.c ? [s.c] : []);
+    for (const p of pts) { const q = C(p); if (q[0] - r < b[0]) b[0] = q[0] - r; if (q[1] - r < b[1]) b[1] = q[1] - r; if (q[0] + r > b[2]) b[2] = q[0] + r; if (q[1] + r > b[3]) b[3] = q[1] + r; }
+  }
+  const o = [];
+  for (const id of cross) {
+    const b = box.get(id);
+    if (b) o.push('<path class="sd-rmx" d="M' + f2(b[0]) + ' ' + f2(b[1]) + 'L' + f2(b[2]) + ' ' + f2(b[3]) + 'M' + f2(b[0]) + ' ' + f2(b[3]) + 'L' + f2(b[2]) + ' ' + f2(b[1]) + '"/>');
+  }
+  // Beside the item, on the first side that is clear of the words already there and of other flags
+  // (the diagram writes a symbol's words on its right, so its flags go on the left)
+  const put = under, sides = V.kind === 'sld' ? ['l', 'r'] : ['r', 'l'];
+  for (const [id, nos] of tags) {
+    const b = box.get(id);
+    if (!b) continue;
+    const words = nos.join(', '), h = T.h.lab + 1.6, w = tw(words, T.lab, true) + 2, xl = b[0] - w / 2 - 0.8, xr = b[2] + w / 2 + 0.8;
+    const at = [];
+    for (let i = 0; i < 12; i++) for (const q of sides) at.push([q === 'r' ? xr : xl, b[1] + h / 2 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * (h + 0.4) / 2]);
+    at.push([(b[0] + b[2]) / 2, b[1] - h / 2 - 0.8], [(b[0] + b[2]) / 2, b[3] + h / 2 + 0.8]);
+    const over = p => put.reduce((n, q) => n + Math.max(0, Math.min(q[2], p[0] + w / 2) - Math.max(q[0], p[0] - w / 2)) * Math.max(0, Math.min(q[3], p[1] + h / 2) - Math.max(q[1], p[1] - h / 2)), 0);
+    let best = null;
+    for (const p of at) { const n = over(p); if (!best || n < best[0] - 1e-6) best = [n, p]; if (n < 1e-6) break; }
+    const [x, y] = best[1];
+    put.push([x - w / 2 - 0.3, y - h / 2 - 0.3, x + w / 2 + 0.3, y + h / 2 + 0.3]);
+    o.push('<path class="sd-devf" data-o="' + esc(id) + '" d="M' + f2(x - w / 2) + ' ' + f2(y - h / 2) + 'h' + f2(w) + 'v' + f2(h) + 'h' + f2(-w) + 'Z"/>' + text(x, y + T.h.lab / 2, words, 'sd-t sd-b sd-devt', 'middle', 0, T.lab));
+  }
+  return o.join('');
+}
+// What a deviation covers, by tag and name
+function devItems(S, d, g) {
+  const nm = designations(d), one = id => {
+    if (!id || id === 'site') return plain(said('Site'));
+    const f = findAny(d, id);
+    if (!f) return '';
+    if (f.kind === 'el') return eqTag(nm, f.bay.id, f.el.desig || DEFS[f.el.type].desig);
+    if (f.kind === 'bay') return (nm.bays[f.bay.id] ? nm.bays[f.bay.id] + ' ' : '') + plain(said(f.bay.name));
+    return f.kind === 'item' ? f.item.desig || f.item.name || plain(said(DEFS[f.item.type].name)) : f.wire ? f.wire.desig || '' : plain(said((f.bus || f.yard || {}).name || ''));
+  };
+  const all = [...new Set(g.found.map(c => idsOf(c).slice(0, 2).map(one).filter(Boolean).join(' / ') || one('site')))];
+  return all.length > 30 ? all.slice(0, 28).concat(plain(said('+ ' + (all.length - 28) + ' more'))) : all;
+}
+/* The figures a deviation was found at and the one asked for (checks.js, m): 3.14 m, H = 3.55 m.
+   Several findings give the range between their least and their most. */
+function devFigures(g) {
+  const M = g.found.map(c => c.m).filter(Boolean);
+  if (!M.length) return ['', ''];
+  const [, , u, sym, max] = M[0], say1 = v => u === 'mm' ? Math.round(v * 1000) + ' mm' : u === 'm' ? fm(v) + ' m' : u === 'm³' ? v.toFixed(1) + ' m³' : u === 'kA' ? Math.round(v * 10) / 10 + ' kA' : Math.round(v) + (u === '%' ? '%' : ' ' + u);
+  const span = i => { const v = M.map(m => m[i]), a = say1(Math.min(...v)), b = say1(Math.max(...v)); return a === b ? a : a + ' to ' + b; };
+  return [span(0), (sym ? sym + ' = ' : max ? '≤ ' : '≥ ') + span(1)];
+}
+
+/* The deviation register, a sheet of its own: every finding accepted, what it covers, the
+   requirement, the reason and who accepted it. */
+function drawRegister(S, d, opts) {
+  use(d);
+  const sh = effSheet(S, d), print = !!opts.print, T = textSizes(sh), G = sheetGeom(d, sh), { SW, SH, fr, colW, area } = G, sw = swOf(print);
+  const V = { kind: 'dev', shapes: [] }, out = [svgHead(SW, SH, print, '')], h = T.h, cp = 1.6;
+  out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
+  if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
+  const x0 = area.x0 + 4, W = area.x1 - area.x0 - 8, yEnd = area.y1 - 6;
+  const cols = [['No.', 0.03], ['Finding', 0.16], ['Items', 0.19], ['Found', 0.08], ['Required', 0.09], ['Basis', 0.13], ['Reason accepted', 0.18], ['By', 0.07], ['Date', 0.07]];
+  const fold = (s, w) => wrapW(s, w - 2 * cp, T.note);
+  const table = { rects: [], texts: [] };   // (as its DXF writes it, in paper mm)
+  let y = area.y0 + 6 + h.head;
+  table.texts.push([x0, y, 'DEVIATION REGISTER', T.head]);
+  out.push('<g class="sd-annot">' + text(x0, y, 'DEVIATION REGISTER', 'sd-t sd-head', 'start', 0, T.head));
+  y += 2 + T.pitch;
+  out.push(text(x0, y, 'Findings of the design checks accepted for this project, each with its reason. The same numbers flag the items on the other sheets.', 'sd-t', 'start', 0, T.note));
+  y += 3;
+  const rowOf = (cells, hh, cls, fs, bold) => {
+    let x = x0;
+    cells.forEach((ls, i) => {
+      const w = W * cols[i][1];
+      out.push('<rect class="sd-tbc" x="' + f2(x) + '" y="' + f2(y) + '" width="' + f2(w) + '" height="' + f2(hh) + '"/>');
+      table.rects.push([x, y, w, hh]);
+      ls.forEach((l, j) => { const ty = y + 1.4 + h.note + j * T.pitch; table.texts.push([x + cp, ty, l, fs]); out.push(text(x + cp, ty, l, cls + (bold || !i ? ' sd-b' : ''), 'start', 0, fs)); });
+      x += w;
+    });
+    y += hh;
+  };
+  const yT = y;
+  rowOf(cols.map(c => [c[0]]), T.pitch + 1.8, 'sd-tbl', T.note, true);
+  const list = devs(S);
+  let shown = 0;
+  for (const g of list) {
+    const [is, need] = devFigures(g);
+    const cells = [g.no, foundWords(g.code), MK + devItems(S, d, g).join(', '), is || '–', need || '–', g.ref || '–', MK + g.why, MK + (g.by || '–'), g.date ? dateText(g.date, ST) : '–'].map((s, i) => fold(s, W * cols[i][1]));
+    const hh = Math.max(...cells.map(c => c.length)) * T.pitch + 1.8;
+    if (y + hh > yEnd - T.pitch - 2) break;
+    rowOf(cells, hh, 'sd-note', T.note);
+    shown++;
+  }
+  out.push('<rect class="sd-tb" x="' + f2(x0) + '" y="' + f2(yT) + '" width="' + f2(W) + '" height="' + f2(y - yT) + '"/>');
+  if (shown < list.length) out.push(text(x0, y + 1.5 + h.note, '+ ' + (list.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
+  out.push('</g>');
+  const map = { k: 1, ox: 0, oy: 0, rot: 0, scale: 0, SW, SH, kind: 'dev', V, toPaper: (a, b) => [a, b], toModel: (a, b) => [a, b], dModel: (a, b) => [a, b], dPaper: (a, b) => [a, b] };
+  if (!opts.idp) out.push(drawMarks(S, d, V, V.shapes, map, 'dev', print, sw, T, fr));
+  if (!print) out.push('<g class="sd-overlay"></g>');
+  if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'dev', print, T));
+  out.push('</svg>');
+  return { svg: out.join(''), map, table };
+}
+
 /* The strips drawn: each its own part of the length, both at the one scale, with a match line at the cut */
 function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
   const print = !!opts.print, { SW, SH, fr, colW, area } = G, k = 1000 / st.scale, sw = swOf(print);
@@ -507,7 +708,7 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
   });
   out.push('<g class="sd-annot" clip-path="url(#sdClip)">');
   strips.forEach((q, i) => {
-    out.push(V.kind === 'sec' ? secAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T) : sideAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T));
+    out.push(V.kind === 'sec' ? secAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T) : V.kind === 'cut' ? cutAnnot(S, d, V, q.X, q.Y, k, sw, q.bb, T) : sideAnnot(S, d, V, q.X, q.Y, () => '', k, sw, q.bb, T));
     // The match line: a chain-thick line at the cut, the same words at both ends
     const xm = q.X(st.xc), y0 = q.Y(bb.y1) - 3, y1 = q.Y(bb.y0) + 2;
     out.push('<line class="sd-match" x1="' + f2(xm) + '" y1="' + f2(y0) + '" x2="' + f2(xm) + '" y2="' + f2(y1) + '" ' + sw('wall') + '/>');
@@ -517,11 +718,6 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
   out.push(viewTitle(d, V, x => x, q2.Y, { x0: cx, x1: cx, y0: bb.y0, y1: bb.y1 }, area, st.scale, T));
   out.push(furniture(S, d, V, x => x, y => -y, { x0: px0, x1: px1, y0: -(q2.top + H), y1: -top1 }, area, T, 0));
   out.push('</g>');
-  if (!print) out.push('<g class="sd-overlay"></g>');
-  if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, st.scale, sw, view, print, T));
-  out.push('</svg>');
-  let svg = out.join('');
-  if (opts.idp) svg = svg.replace(/\bsd(Clip\w*|Earth|Wall)\b/g, opts.idp + '$1');
   const pick = x => x > st.xc ? 1 : 0;
   const map = {
     k, ox: strips[0].X(0), oy: strips[0].Y(0), rot: 0, scale: st.scale, SW, SH, kind: V.kind, V, strips: 2,
@@ -529,6 +725,12 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
     toModel: (px, py) => { const i = py > (strips[0].top + H + strips[1].top) / 2 ? 1 : 0, q = strips[i]; return [(px - cx) / k + (q.lo + q.hi) / 2, bb.y1 - (py - q.top) / k]; },
     dModel: (dx, dy) => [dx / k, -dy / k], dPaper: (dx, dy) => [dx * k, -dy * k],
   };
+  if (!opts.idp) out.push(drawMarks(S, d, V, V.shapes, map, view, print, sw, T, fr));
+  if (!print) out.push('<g class="sd-overlay"></g>');
+  if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, st.scale, sw, view, print, T));
+  out.push('</svg>');
+  let svg = out.join('');
+  if (opts.idp) svg = svg.replace(/\bsd(Clip\w*|Earth|Wall)\b/g, opts.idp + '$1');
   return { svg, map };
 }
 
@@ -606,10 +808,13 @@ export function sldGhost(map, S, d, anchor, ids = []) {
 }
 
 // Where a section or an elevation is measured from (model x, y), with map.V.h the way it runs
+// The shapes a sheet draws, in the units its marks stand in (marks.js)
+export const shapesOn = (S, d, v) => v === 'sld' ? sldLaid(S, d).scn.prims : viewShapes(S, v, d).shapes;
 export function elevOrigin(map) {
   if (!map || !map.V || !map.V.h) return null;
   if (map.kind === 'sec' && map.V.bay) return map.V.bay.F.origin;
-  if (map.kind === 'side' && map.V.yard) return [map.V.yard.yard.x, map.V.yard.yard.y];
+  if (map.kind === 'side' && map.V.yard) return map.V.o;
+  if (map.kind === 'cut') return map.V.line.o;
   return null;
 }
 
@@ -628,7 +833,7 @@ function shapesSvg(shapes, P, C, k, sw, print) {
     if (s.t === 'ring') { flush(); out.push(shapeSvg(s, P, C, k, sw, print)); continue; }
     const st = shapeStyle(s);
     const cls = st.cls + (s.t === 'line' ? ' sd-l' : s.t === 'circle' && s.dot ? ' sd-dot' : '');
-    const o = s.o ? ' data-o="' + esc(s.o) + '"' : '', w = sw(st.wcls), key = cls + '|' + o + '|' + w;
+    const o = ownAttr(s), w = sw(st.wcls), key = cls + '|' + o + '|' + w;
     const fill = s.t !== 'line' && !/\bsd-(l|sub)\b/.test(cls);
     let pd, bx;
     if (s.t === 'circle') {
@@ -657,6 +862,8 @@ function shapesSvg(shapes, P, C, k, sw, print) {
   return out.join('');
 }
 
+// Whose it is: its owner, and of a bay's conductors which (conductors.js, bay~run)
+const ownAttr = s => (s.o ? ' data-o="' + esc(s.o) + '"' + (s.ru ? ' data-ru="' + esc(s.o + '~' + s.ru) + '"' : '') : '');
 // A shape's classes: what it is drawn as on screen (cls) and its printed line weight (wcls)
 function shapeStyle(s) {
   let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
@@ -665,18 +872,15 @@ function shapeStyle(s) {
   // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
   if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
   if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
+  const q = statCls(s.o);
+  if (q) { cls += q; if (q === ' sd-is-ex') wcls = 'sub'; }
   return { cls, wcls };
 }
 
 /* ---- One shape ----------------------------------------------------------------------------- */
 function shapeSvg(s, P, C, k, sw, print) {
-  const o = s.o ? ' data-o="' + esc(s.o) + '"' : '';
-  let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
-  if (s.sub) cls = 'sd-sub sd-' + s.cls;
-  let wcls = s.sub ? 'sub' : s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls;
-  // Hidden outlines dashed, what lies beyond a section's cut thin and grey (ISO 128-20)
-  if (s.hid) { cls += ' sd-hid'; if (!s.sub) wcls = 'hid'; }
-  if (s.ly === 'bey') { cls += ' sd-bey'; wcls = s.sub ? 'sub' : 'bey'; }
+  const o = ownAttr(s);
+  const { cls, wcls } = shapeStyle(s);
   if (s.t === 'line') {
     // Every conductor one weight, whatever its diameter: a single line, as drawing practice has it
     return '<polyline class="' + cls + ' sd-l"' + o + ' points="' + s.pts.map(P).join(' ') + '" ' + sw(wcls) + '/>';
@@ -880,7 +1084,7 @@ function textAt(x, y, s, cls = 'sd-t', anchor = 'middle', rot = 0, size) {
    level stands level across it, the line broken round it by the paper's colour. The line's ends
    are the style's terminator: a filled arrow, a narrow one (3:1), an open one, an oblique tick
    or a dot. */
-function dim(a, b, off, value, sw, label, T, lettering = text) {
+function dim(a, b, off, value, sw, label, T, lettering = text, bases = null) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   if (L < 0.5) return '';
   // (AS 1100.101 4.3.3: arrowheads 3 to 5 mm long)
@@ -888,7 +1092,8 @@ function dim(a, b, off, value, sw, label, T, lettering = text) {
   const ux = dx / L, uy = dy / L, nx = uy, ny = -ux;
   const A = [a[0] + nx * off, a[1] + ny * off], B = [b[0] + nx * off, b[1] + ny * off];
   const sg = Math.sign(off) || 1;
-  const ext = (p, q) => '<line class="sd-dimx" x1="' + f2(p[0] + nx * sg * 1) + '" y1="' + f2(p[1] + ny * sg * 1) + '" x2="' + f2(q[0] + nx * sg * 1.5) + '" y2="' + f2(q[1] + ny * sg * 1.5) + '"/>';
+  // (bases: where the extension lines start, for a line that is not beside its points)
+  const ext = (p, q) => bases ? extTo(p === a ? bases[0] : bases[1], q) : '<line class="sd-dimx" x1="' + f2(p[0] + nx * sg * 1) + '" y1="' + f2(p[1] + ny * sg * 1) + '" x2="' + f2(q[0] + nx * sg * 1.5) + '" y2="' + f2(q[1] + ny * sg * 1.5) + '"/>';
   const ar = (p, s) => terminator(p, ux * s, uy * s, ah);
   let ang = Math.atan2(dy, dx) * 180 / Math.PI;
   if (ang > 90.01) ang -= 180; if (ang < -90.01) ang += 180;
@@ -919,6 +1124,25 @@ function dim(a, b, off, value, sw, label, T, lettering = text) {
     return line + haloed(cx, cy + hc / 2, tx, 'sd-dt', 'middle', 0, fs);
   }
   return line + lettering(mx + upx * gap, my + upy * gap, tx, 'sd-dt', 'middle', ang, fs);
+}
+// An extension line from a point to its end of the dimension line: a millimetre off the one, past the other
+function extTo(p, q) {
+  const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  if (L < 1.2) return '';
+  const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+  return '<line class="sd-dimx" x1="' + f2(p[0] + u[0]) + '" y1="' + f2(p[1] + u[1]) + '" x2="' + f2(q[0] + u[0] * 1.5) + '" y2="' + f2(q[1] + u[1] * 1.5) + '"/>';
+}
+/* What the designer drew on the sheet (marks.js), in the sheet's own lettering, dimensions, arrowheads
+   and level marks; the designer's words stay as they wrote them, in the sheet's case */
+export function markKit(S, d, T, print, sw) {
+  return { T, tw, print, len: fl, pen: w => pen(w, ST), terminator, text: (x, y, s, cls, an, fs, fig) => text(x, y, fig ? s : MK + s, cls, an, 0, fs),
+    dim: q => dim(q.A, q.B, 0, q.v, sw, MK + plain(q.s), T, text, [q.a, q.b]), level: (x, y, v, s) => level(x, y, v, T, '', false, s ? MK + s : '') };
+}
+function drawMarks(S, d, V, shapes, map, view, print, sw, T, fr) {
+  const K = markKit(S, d, T, print, sw), g = marksSvg(S, d, shapes, map, view, K);
+  // (for the DXF, which writes the same pieces, and the drawing tools, which draw one being made)
+  map.marks = { T, K, shapes, pieces: () => marksOn(d, view).map(m => ({ m, L: piecesOf(S, d, shapes, map, m, K) })) };
+  return g && '<clipPath id="sdClipMk"><rect x="' + fr.x0 + '" y="' + fr.y0 + '" width="' + (fr.x1 - fr.x0) + '" height="' + (fr.y1 - fr.y0) + '"/></clipPath><g clip-path="url(#sdClipMk)">' + g + '</g>';
 }
 // A dimension line's end at p, pointing along (ux, uy) into the line, ah long
 function terminator(p, ux, uy, ah) {
@@ -958,10 +1182,10 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   }
   const stripB = S.bays.map(b => pbox(b.strip.map(xy)));
   // ...and the bands the bay dimensions take, past each switchyard's bays
-  if (d.draw.dims !== false) for (const yi of S.yards) {
-    const G = yardGeom(S, yi, d, k, T, xy);
+  if (d.draw.dims !== false) for (const yi of S.yards) for (const leg of legsOf(yi)) {
+    const G = yardGeom(S, yi, d, k, T, xy, leg);
     if (!G) continue;
-    const a = G.U(G.c0 * G.c.W, G.sMax), e = G.U((G.c1 + 1) * G.c.W, G.sMax), q = G.U(G.c0 * G.c.W, G.sMax - G.sg);
+    const a = G.U(G.at(G.c0), G.sMax), e = G.U(G.at(G.c1 + 1), G.sMax), q = G.U(G.at(G.c0), G.sMax - G.sg);
     const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, w = G.c1 > G.c0 ? 18 : 10;
     plant.push(pbox([a, e, [a[0] + nx * w, a[1] + ny * w], [e[0] + nx * w, e[1] + ny * w]]));
   }
@@ -1050,18 +1274,18 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   o.push(...titles);
   // The structure grid: a bubble on each line between bays, numbered along the busbars, out past
   // the bay dimensions (moved further out where plant stands there)
-  if (d.draw.cl !== false) for (const yi of S.yards) {
-    const G = yardGeom(S, yi, d, k, T, xy);
+  if (d.draw.cl !== false) for (const yi of S.yards) for (const leg of legsOf(yi)) {
+    const G = yardGeom(S, yi, d, k, T, xy, leg);
     if (!G) continue;
-    const { U, sMax, sg, c0, c1, c } = G, rb = 0.62 * T.h.head + 1.4;
-    if (c.W * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
+    const { U, sMax, sg, c0, c1, at, n0 } = G, rb = 0.62 * T.h.head + 1.4;
+    if ((at(c1 + 1) - at(c0)) / (c1 - c0 + 1) * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
     let out = (d.draw.dims !== false ? (c1 > c0 ? 14 : 6) : 0) + 3, put = null;
     for (let step = 0; step < 8 && !put; step++, out += 4) {
       const list = [];
       for (let i = c0; i <= c1 + 1; i++) {
-        const a = U(i * c.W, sMax), q = U(i * c.W, sMax - sg), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
+        const a = U(at(i), sMax), q = U(at(i), sMax - sg), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
         const nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, cc = [a[0] + nx * (out + rb + 3), a[1] + ny * (out + rb + 3)];
-        list.push({ a, nx, ny, cc, box: [cc[0] - rb - 0.5, cc[1] - rb - 0.5, cc[0] + rb + 0.5, cc[1] + rb + 0.5], n: i - c0 + 1 });
+        list.push({ a, nx, ny, cc, box: [cc[0] - rb - 0.5, cc[1] - rb - 0.5, cc[0] + rb + 0.5, cc[1] + rb + 0.5], n: n0 + i - c0 });
       }
       if (!list.some(g => hitAny(g.box, plant) || hitAny(g.box, reserved)) || step === 7) put = list;
     }
@@ -1073,10 +1297,10 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     }
   }
   // The bays' dimension chains, drawn later, keep labels off their band
-  if (d.draw.dims !== false) for (const yi of S.yards) {
-    const G = yardGeom(S, yi, d, k, T, xy);
+  if (d.draw.dims !== false) for (const yi of S.yards) for (const leg of legsOf(yi)) {
+    const G = yardGeom(S, yi, d, k, T, xy, leg);
     if (!G) continue;
-    const { U, sMax, sg, c0, c1, c } = G, a = U(c0 * c.W, sMax), b = U((c1 + 1) * c.W, sMax), q = U(c0 * c.W, sMax - sg);
+    const { U, sMax, sg, c0, c1, at } = G, a = U(at(c0), sMax), b = U(at(c1 + 1), sMax), q = U(at(c0), sMax - sg);
     const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, h = (c1 > c0 ? 14 : 6) + T.h.note + 1;
     const pts = [a, b, [a[0] + nx * h, a[1] + ny * h], [b[0] + nx * h, b[1] + ny * h]];
     reserved.push([Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]);
@@ -1118,7 +1342,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         if (ok) roomOk.add(id);
       }
     }
-    const order = { yard: 0, item: 1, bay: 2, bus: 3, el: 4 };
+    const order = { yard: 0, item: 1, bay: 2, bus: 3, wire: 3.5, el: 4 };
     for (let L of S.labels.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
       const p = xy(L.at);
       // On screen a label picks what it names
@@ -1160,21 +1384,20 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         }
         continue;
       }
-      if (L.kind === 'bay') continue;
-      if (L.kind === 'bay') {
-        L = Object.assign({}, L, { text: (names.bays[L.o] ? names.bays[L.o] + ' ' : '') + L.text });
-        const pa = xy([L.at[0], L.at[1]]), pb = xy([L.at[0] + Math.cos(L.yaw || 0), L.at[1] + Math.sin(L.yaw || 0)]);
-        let ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
-        if (ang > 90.01) ang -= 180; if (ang <= -90.01) ang += 180;
-        const vertical = Math.abs(Math.abs(ang) - 90) < 1;
-        const len = tw(L.text, fn, true), th = hn + 0.6;
-        // Turned a quarter, the label runs up (or down) from its start, its letters left (or right) of x
-        const bb = vertical ? (ang < 0 ? [p[0] - th, p[1] - len, p[0] + 0.6, p[1]] : [p[0] - 0.6, p[1], p[0] + th, p[1] + len]) : [p[0] - len / 2, p[1] - th, p[0] + len / 2, p[1] + 0.6];
-        // ...and keeps off the equipment of the other bays
-        const ok = !hit(bb, strips.filter((q, i) => S.bays[i].id !== L.o)) && take(bb, true);
-        if (ok) o.push(text(p[0], p[1], L.text, 'sd-t sd-t-bay', vertical ? 'start' : 'middle', ang, fn));
+      // A conductor's: beside its runs, the longest first, on whichever side is free
+      if (L.kind === 'wire') {
+        const q = L.route.map(xy), w = tw(L.text, fn, true), hh = hn + 0.8, runs = q.slice(1).map((b, i) => ({ a: q[i], b, L: Math.hypot(b[0] - q[i][0], b[1] - q[i][1]) })).filter(r => r.L > 0.5).sort((a, b) => b.L - a.L);
+        let put = false;
+        for (const r of runs) for (const t of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const s of [1, -1]) {
+          if (put) break;
+          const x = r.a[0] + (r.b[0] - r.a[0]) * t, y0 = r.a[1] + (r.b[1] - r.a[1]) * t, nx = -(r.b[1] - r.a[1]) / r.L * s, ny = (r.b[0] - r.a[0]) / r.L * s;
+          const cx = x + nx * (w / 2 + 1), cy = y0 + ny * (hh / 2 + 0.8) + hn / 2;
+          if (free(cx, cy, w, hh, 'middle', true)) { o.push(hal(cx, cy, L.text, 'sd-t sd-t-item', 'middle', 0, fn)); put = true; }
+        }
+        if (!put) o.push(hal(p[0], p[1] - 0.2 * T.pitch, L.text, 'sd-t sd-t-item', 'middle', 0, fn));
         continue;
       }
+      if (L.kind === 'bay') continue;   // (its number is on its section's mark)
       if (L.kind === 'bus') {
         const w = tw(L.text, fn, true), yb = p[1] + hn / 2, bb = [p[0] - w, yb - hn - 0.4, p[0], yb + 0.6];
         if (!hit(bb, strips) && take(bb)) o.push(text(p[0], yb, L.text, 'sd-t sd-t-bus', 'end', 0, fn));
@@ -1258,13 +1481,14 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
       }
     }
     // Each yard: the bay chain along its busbars, the bay length
-    for (const yi of S.yards) {
-      const G = yardGeom(S, yi, d, k, T, xy);
+    for (const yi of S.yards) for (const leg of legsOf(yi)) {
+      if (leg) o.push(bendDim(yi, leg, xy, k, T, sw));
+      const G = yardGeom(S, yi, d, k, T, xy, leg);
       if (!G) continue;
-      const { U, sMax, sg, c0, c1, c, bays } = G;
+      const { U, sMax, sg, c0, c1, at, bays } = G;
       const D = (u0, u1, off, v) => o.push(sg > 0 ? dim(U(u0, sMax), U(u1, sMax), off, v, sw, null, T) : dim(U(u1, sMax), U(u0, sMax), off, v, sw, null, T));
-      for (let i = c0; i <= c1; i++) D(i * c.W, (i + 1) * c.W, 6, c.W);
-      if (c1 > c0) D(c0 * c.W, (c1 + 1) * c.W, 14, (c1 - c0 + 1) * c.W);
+      for (let i = c0; i <= c1; i++) D(at(i), at(i + 1), 6, at(i + 1) - at(i));
+      if (c1 > c0) D(at(c0), at(c1 + 1), 14, at(c1 + 1) - at(c0));
       // Bay length, bus centre line to the end of the longest bay on the + side
       const lb = bays.filter(b => b.bay.side > 0 && b.placed.length).sort((a, b) => b.x1 - a.x1)[0];
       if (lb && yi.buses.length) {
@@ -1350,35 +1574,56 @@ function planObstacles(V, xy) {
 
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
    the line past the bays' far ends the bay dimensions hang from */
-function yardGeom(S, yi, d, k, T, xy) {
+// Whether two convex outlines meet
+function meet(A, B) {
+  for (const [P, Q] of [[A, B], [B, A]]) for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], n = [q[1] - p[1], p[0] - q[0]], on = pg => pg.map(v => v[0] * n[0] + v[1] * n[1]), a = on(P), b = on(Q);
+    if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
+  }
+  return true;
+}
+function yardGeom(S, yi, d, k, T, xy, leg = 0) {
   if (yi.indoor) return null;   // a switchboard has no bays on a grid: its building is dimensioned
-  const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline && !isEnd(b.bay));   // (a bay in line at a busbar's end has no column)
+  const y = yi.yard, c = yi.c, at = yi.gr.edge, all = S.bays.filter(b => b.yardId === y.id && inCol(b)), bays = all.filter(b => b.F.leg === leg);   // (a bay in line at a busbar's end has no column)
   if (!bays.length) return null;
-  const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
-  const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
+  const U = (u, s) => xy(yi.G.at(u, s, leg));
   const pad = d.draw.cl !== false ? Math.max(3, 1 + (21 + T.h.sec) / k) : d.draw.labels !== false ? Math.max(3, 1 + 10 / k) : 3;
   const colsUsed = [...new Set(bays.map(b => b.bay.col))].sort((a, b) => a - b);
-  const c0 = colsUsed[0], c1 = colsUsed[colsUsed.length - 1];
+  // (a leg runs from the bend before it to the one after it, whatever columns there are free)
+  const c0 = leg ? yi.G.legs[leg].col : colsUsed[0], c1 = leg < yi.G.legs.length - 1 ? yi.G.legs[leg + 1].col - 1 : colsUsed[colsUsed.length - 1];
+  // Its first line's number: the lines of the legs before it are counted on
+  const n0 = c0 - Math.min(...all.map(b => b.bay.col)) + leg + 1;
   // The dimensions and grid bubbles go past the bays on the side that is clear: the front (+s)
   // unless plant or another switchyard's bays stand there (a transformer beside an LV yard)
   const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1)) - pad;
-  const box = pg => [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))];
   const others = [];
-  for (const R of Object.values(S.items)) { if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'duct') continue; try { others.push(box(footprint(R).map(xy))); } catch (e) { /* no outline */ } }
-  for (const b of S.bays) if (b.yardId !== y.id && b.strip) others.push(box(b.strip.map(xy)));
+  for (const R of Object.values(S.items)) { if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'duct') continue; try { others.push(footprint(R).map(xy)); } catch (e) { /* no outline */ } }
+  for (const b of S.bays) if ((b.yardId !== y.id || b.F.leg !== leg && inCol(b)) && b.strip) others.push(b.strip.map(xy));
   const hits = sg => {
-    const sE = edge(sg), w = 40 / k, B = box([U(c0 * c.W, sE), U((c1 + 1) * c.W, sE), U(c0 * c.W, sE + sg * w), U((c1 + 1) * c.W, sE + sg * w)]);
-    return others.filter(q => B[0] < q[2] && B[2] > q[0] && B[1] < q[3] && B[3] > q[1]).length;
+    const sE = edge(sg), w = 40 / k, B = [U(at(c0), sE), U(at(c1 + 1), sE), U(at(c1 + 1), sE + sg * w), U(at(c0), sE + sg * w)];
+    // (a bend draws the two legs' dimensions together on its inside)
+    const legs = yi.G.legs, turn = (leg ? legs[leg].deg - legs[leg - 1].deg : 0) + (leg < legs.length - 1 ? legs[leg + 1].deg - legs[leg].deg : 0);
+    return others.filter(q => meet(B, q)).length + (sg * turn > 0 ? 0.5 : 0);
   };
   const sg = hits(1) > hits(-1) ? -1 : 1;
   let sMax = edge(sg);
   for (const line of S.lines || []) {
     if (line.set[0].yard !== y.id) continue;
     const [x, yEnd] = line.end;
-    const along = (yEnd - y.y) * cs - (x - y.x) * sn;
+    const along = yi.G.on(leg, x, yEnd)[1];
     if (sg * along > sg * sMax) sMax = along + sg * 2 / k;
   }
-  return { U, sMax, sg, c0, c1, c, bays };
+  return { U, sMax, sg, c0, c1, c, at, bays, n0 };
+}
+/* Where the busbars bend before leg `leg`: both legs' axes run on to the corner, the angle they turn
+   through and how far the corner is from the last line before it and the first after it */
+function bendDim(yi, leg, xy, k, T, sw) {
+  const A = yi.G.legs[leg - 1], B = yi.G.legs[leg], C = xy(A.corner), turn = B.deg - A.deg, P = q => f2(q[0]) + ',' + f2(q[1]);
+  const a = xy(yi.G.at(A.u1, 0, leg - 1)), b = xy(yi.G.at(B.u0, 0, leg)), on = [C[0] - a[0], C[1] - a[1]], L = Math.hypot(...on) || 1, u = [on[0] / L, on[1] / L], v = [(b[0] - C[0]) / L, (b[1] - C[1]) / L];
+  const r = Math.max(7, 2.4 * T.h.note), past = [C[0] + u[0] * (r + 4), C[1] + u[1] * (r + 4)], p = [C[0] + u[0] * r, C[1] + u[1] * r], q = [C[0] + v[0] * r, C[1] + v[1] * r];
+  const m = [u[0] + v[0], u[1] + v[1]], ml = Math.hypot(...m) || 1, w = T.note * 2.6, at = [C[0] + m[0] / ml * (r + 0.6 * w), C[1] + m[1] / ml * (r + 0.6 * w) + T.h.note / 2];
+  return '<polyline class="sd-cl" points="' + [a, C, past].map(P).join(' ') + '"/><polyline class="sd-cl" points="' + P(b) + ' ' + P(C) + '"/><path class="sd-dim" fill="none" d="M' + P(p) + 'A' + f2(r) + ' ' + f2(r) + ' 0 0 ' + (turn > 0 ? 0 : 1) + ' ' + P(q) + '"/>' +
+    haloed(at[0], at[1], String(Math.round(Math.abs(turn) * 10) / 10) + '°', 'sd-t', 'middle', 0, T.note) + ((A.run || 0) * k > 8 ? dim(a, C, 0, A.run, sw, null, T) + dim(C, b, 0, A.run, sw, null, T) : '');
 }
 /* A section mark for bay b on the plan: { svg, box } in paper mm */
 function secMark(S, b, xy, T, at, dir, small) {
@@ -1444,7 +1689,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const out = Math.min(2 * k, 8), xH0 = X(bb.x0) - out, xH1 = X(bb.x1) + out, yH = Y(sf.H / 1000);
   if (d.draw.clear !== false) {
     o.push('<line class="sd-safe" x1="' + f2(xH0) + '" y1="' + f2(yH) + '" x2="' + f2(xH1) + '" y2="' + f2(yH) + '"/>');
-    o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (IEC 61936-1)', 'sd-t sd-t-safe', 'start', 0, fn));
+    o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (' + (sf.typed.includes('H') ? sf.ref.split(', else ')[0] : 'IEC 61936-1') + ')', 'sd-t sd-t-safe', 'start', 0, fn));
   }
   // Finished ground level: its level mark at the left end of the ground line
   o.push(level(xH0 + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
@@ -1635,20 +1880,113 @@ function level(x, y, v, T, pre = '', zero = false, name = '') {
     (name ? text(x + w + 1.6 + tw(fig, T.note), y - 0.9, name, 'sd-t sd-t-lvn', 'start', 0, T.note) : '');
 }
 
+/* The section lines the designer drew (sheetset.js), on the plan: a chain line, a heavy stroke and an
+   arrow the way it is looked at from each end, and its letter */
+function cutMarks(S, d, xy, T, opts, print) {
+  const o = [];
+  for (const c of d.cuts || []) {
+    const K = cutLine(d, c), a = xy(K.o), e = xy(K.e), L = Math.hypot(e[0] - a[0], e[1] - a[1]);
+    if (L < 1) continue;
+    const u = [(e[0] - a[0]) / L, (e[1] - a[1]) / L], q = xy([K.o[0] - K.h[1], K.o[1] + K.h[0]]), vl = Math.hypot(q[0] - a[0], q[1] - a[1]) || 1, v = [(q[0] - a[0]) / vl, (q[1] - a[1]) / vl];
+    const id = print ? '' : ' data-o="' + c.id + '"', on = opts.secBay === 'cut:' + c.id ? ' sd-secon' : '', w = 6, al = 5, lt = cutLetter(S, d, c.id);
+    o.push('<line class="sd-secl"' + id + ' x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(e[0]) + '" y2="' + f2(e[1]) + '"/>');
+    if (!print) o.push('<line class="sd-mkhit"' + id + ' x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(e[0]) + '" y2="' + f2(e[1]) + '"/>');
+    for (const [p, s] of [[a, 1], [e, -1]]) {
+      const i = [p[0] + u[0] * s * w, p[1] + u[1] * s * w], t = [p[0] + v[0] * al, p[1] + v[1] * al], g = [t[0] + v[0] * 0.95 * T.h.sec, t[1] + v[1] * 0.95 * T.h.sec];
+      o.push('<g' + id + '><line class="sd-secm' + on + '" x1="' + f2(p[0]) + '" y1="' + f2(p[1]) + '" x2="' + f2(i[0]) + '" y2="' + f2(i[1]) + '"/><line class="sd-dim" x1="' + f2(p[0]) + '" y1="' + f2(p[1]) + '" x2="' + f2(t[0] - v[0] * 1.6) + '" y2="' + f2(t[1] - v[1] * 1.6) + '" style="stroke-width:0.35"/>' +
+        '<path class="sd-arrow" d="M' + f2(t[0]) + ' ' + f2(t[1]) + 'L' + f2(t[0] - v[0] * 2.4 - v[1] * 1.2) + ' ' + f2(t[1] - v[1] * 2.4 + v[0] * 1.2) + 'L' + f2(t[0] - v[0] * 2.4 + v[1] * 1.2) + ' ' + f2(t[1] - v[1] * 2.4 - v[0] * 1.2) + 'Z"/>' + haloed(g[0], g[1] + T.h.sec / 2, lt, 'sd-sec', 'middle', 0, T.sec) + '</g>');
+    }
+  }
+  return o.join('');
+}
+/* A section on a line drawn on the plan: ground level, the busbars the plane cuts with their phases,
+   the equipment it passes through named and chained, the switchyard's height H over what it cuts, and
+   the levels up the right side */
+// Where a site place stands on a cut: along its line, and off it
+const onCut = K => q => [(q[0] - K.o[0]) * K.h[0] + (q[1] - K.o[1]) * K.h[1], (q[1] - K.o[1]) * K.h[0] - (q[0] - K.o[0]) * K.h[1]];
+// The part of a cut each outdoor switchyard takes, over which its live parts keep their height
+export function cutHeights(S, V) {
+  const out = [];
+  for (const yi of S.yards) {
+    if (yi.indoor) continue;
+    const own = new Set(S.bays.filter(b => b.yardId === yi.id).flatMap(b => [b.id, ...b.placed.map(R => R.el.id)]).concat(yi.buses.map(b => b.id)));
+    const q = bboxOf(V.shapes.filter(s => s.ly === 'cut' && own.has(s.o)));
+    if (isFinite(q.x0)) out.push({ yi, x0: q.x0, x1: q.x1 });
+  }
+  return out;
+}
+// What a cut passes through within a metre of its centre: [along it, id, tag, name]
+export function cutThings(S, d, V) {
+  const at = onCut(V.line);
+  const names = designations(d), on = [];
+  for (const R of Object.values(S.els)) { const p = at(R.F.toWorld([R.el.x, R.el.dy || 0, 0])); if (R.F.W && Math.abs(p[1]) <= 1 + Math.abs(R.F.ph[2] || 0)) on.push([p[0], R.el.id, eqTag(names, R.bay.id, R.el.desig || R.defn.desig), R.defn.short || R.defn.name]); }
+  for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route) continue; const p = at([R.item.x, R.item.y]); if (Math.abs(p[1]) <= 1) on.push([p[0], R.item.id, R.item.desig || DEFS[R.item.type].name, '']); }
+  return on.sort((a, e) => a[0] - e[0]);
+}
+function cutAnnot(S, d, V, X, Y, k, sw, bb, T) {
+  const o = [], K = V.line, fn = T.note, hn = T.h.note, seen = [], lv = [[0, 'FGL']], at = onCut(K);
+  const inX = x => x >= bb.x0 - 1e-6 && x <= bb.x1 + 1e-6;
+  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  // The height live parts keep over each switchyard's part of the section
+  if (d.draw.clear !== false) for (const { yi, x0, x1 } of cutHeights(S, V)) {
+    if (x1 < bb.x0 || x0 > bb.x1) continue;
+    const a = X(Math.max(x0, bb.x0)) - 3, e = X(Math.min(x1, bb.x1)) + 3, y = Y(yi.sf.H / 1000);
+    o.push('<line class="sd-safe" x1="' + f2(a) + '" y1="' + f2(y) + '" x2="' + f2(e) + '" y2="' + f2(y) + '"/>', haloed(a + 1, y - 1, 'H = ' + fm(yi.sf.H / 1000) + ' m, ' + yi.yard.name, 'sd-t sd-t-safe', 'start', 0, fn));
+  }
+  // The busbars it cuts
+  for (const yi of S.yards) for (const bus of yi.buses) {
+    if (!bus.phases) continue;
+    const ph = [];
+    bus.phases.forEach((pl, i) => { for (let j = 0; j + 1 < pl.length; j++) { const a = at(pl[j]), e = at(pl[j + 1]); if (a[1] * e[1] > 0 || Math.abs(a[1] - e[1]) < 1e-6) continue; const t = a[1] / (a[1] - e[1]), x = a[0] + (e[0] - a[0]) * t; if (inX(x)) ph.push({ i, x, z: pl[j][2] + (pl[j + 1][2] - pl[j][2]) * t }); } });
+    if (!ph.length) continue;
+    ph.sort((a, e) => a.x - e.x);
+    const r = Math.max((bus.type === 'tubular' ? yi.c.tube : yi.c.cond) / 2 * k, 0.9), yd = Y(Math.max(...ph.map(p => p.z))) - r - 5;
+    for (const p of ph) {
+      o.push('<circle class="sd-buscut" cx="' + f2(X(p.x)) + '" cy="' + f2(Y(p.z)) + '" r="' + f2(r) + '" ' + sw('cond') + '/>');
+      if (d.draw.labels !== false) { const s = phaseName(d, p.i), w = tw(s, fn, true), x = X(p.x) + r + 0.6, y = Y(p.z) + r + hn + 0.4; o.push(haloed(x, y, s, 'sd-t sd-t-ph', 'start', 0, fn)); seen.push([x + w / 2, y, w + 1]); }
+    }
+    if (d.draw.dims !== false) for (let i = 0; i + 1 < ph.length; i++) if ((ph[i + 1].x - ph[i].x) * k >= 3) o.push(dim([X(ph[i].x), Y(ph[i].z) - r], [X(ph[i + 1].x), Y(ph[i + 1].z) - r], Y(ph[i].z) - r - yd, ph[i + 1].x - ph[i].x, sw, null, T));
+    if (d.draw.labels !== false) { const x = X((ph[0].x + ph[ph.length - 1].x) / 2), y = yd - (d.draw.dims !== false ? hn + 2.6 : 1); o.push(haloed(x, y, bus.bus.name, 'sd-t sd-t-bus', 'middle', 0, fn)); seen.push([x, y, tw(bus.bus.name, fn, true) + 1]); }
+    lv.push([Math.max(...ph.map(p => p.z)), bus.bus.name]);
+  }
+  // What it passes through within a metre of its centre: named, and chained under the ground
+  const on = cutThings(S, d, V).filter(q => inX(q[0]));
+  if (d.draw.dims !== false) {
+    const pts = [...new Set([bb.x0, bb.x1].concat(on.map(q => q[0])).map(v => Math.round(v * 100) / 100))].sort((a, e) => a - e).filter((v, i, l) => !i || (v - l[i - 1]) * k >= 2);
+    if (pts.length > 2) for (let i = 0; i + 1 < pts.length; i++) o.push(dim([X(pts[i]), Y(0)], [X(pts[i + 1]), Y(0)], -10, pts[i + 1] - pts[i], sw, null, T));
+    o.push(dim([X(bb.x0), Y(0)], [X(bb.x1), Y(0)], pts.length > 2 ? -18 : -10, bb.x1 - bb.x0, sw, null, T));
+  }
+  if (d.draw.labels !== false) for (const [x0, id, s] of on) {
+    const q = bboxOf(V.shapes.filter(v => v.o === id && !v.hid));
+    if (!isFinite(q.y1)) continue;
+    const x = X(x0), top = Y(q.y1), w = tw(s, fn, true) + 2;
+    let y = top - 6 - hn;
+    while (seen.some(v => Math.abs(v[0] - x) < (v[2] + w) / 2 && Math.abs(v[1] - y) < T.pitch)) y -= T.pitch + 0.5;
+    seen.push([x, y, w]);
+    o.push('<line class="sd-lead" x1="' + f2(x) + '" y1="' + f2(y + 1) + '" x2="' + f2(x) + '" y2="' + f2(top) + '"/><circle class="sd-ldot" cx="' + f2(x) + '" cy="' + f2(top) + '" r="0.45"/>', haloed(x, y, s, 'sd-t sd-t-el', 'middle', 0, fn));
+  }
+  if (d.draw.dims !== false && d.draw.levels !== false) {
+    const top = bboxOf(V.shapes.filter(s => s.ly === 'cut'));
+    if (isFinite(top.y1) && top.y1 > 0.5) lv.push([top.y1, 'Highest point cut']);
+    drawLevels(o, lv, Y, k, T, X(bb.x1) + 8 + T.note * 2, sw);
+  }
+  return o.join('');
+}
+
 function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   if (V.yard.indoor) return indoorSideAnnot(S, d, V, X, Y, k, sw, bb, T);
   const o = [];
   o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
-    const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay)).map(b => b.bay.col);
+    const yi = V.yard, at = yi.gr.edge, cols = S.bays.filter(b => b.yardId === yi.id && inCol(b) && b.F.leg === V.leg).map(b => b.bay.col);
     if (cols.length) {
       const c0 = Math.min(...cols), c1 = Math.max(...cols);
-      for (let i = c0; i <= c1; i++) if ((i + 1) * c.W >= bb.x0 && i * c.W <= bb.x1) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
+      for (let i = c0; i <= c1; i++) if (at(i + 1) >= bb.x0 && at(i) <= bb.x1) o.push(dim([X(at(i)), Y(0)], [X(at(i + 1)), Y(0)], -10, at(i + 1) - at(i), sw, null, T));
       // Each column's bays named under its width, when the name fits it
       if (d.draw.labels !== false) for (let i = c0; i <= c1; i++) {
-        if ((i + 1) * c.W < bb.x0 || i * c.W > bb.x1) continue;
-        const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay) && b.bay.col === i).map(b => b.bay.name).join(' / ');
-        if (names && tw(names, T.note) < c.W * k - 1) o.push(text(X((i + 0.5) * c.W), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
+        if (at(i + 1) < bb.x0 || at(i) > bb.x1) continue;
+        const names = S.bays.filter(b => b.yardId === yi.id && inCol(b) && b.bay.col === i).map(b => b.bay.name).join(' / ');
+        if (names && tw(names, T.note) < (at(i + 1) - at(i)) * k - 1) o.push(text(X((at(i) + at(i + 1)) / 2), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
       }
     }
   }
@@ -1710,7 +2048,8 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
     else if (k === 'trench') g = '<rect class="sd-trench" x="' + f2(x0) + '" y="' + f2(yc - 1.2) + '" width="' + sx + '" height="2.4"/>';
     else if (k === 'cut') g = '<rect class="sd-eq" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
     else if (k === 'bey') g = '<rect class="sd-eq sd-bey" x="' + f2(x0 + 2) + '" y="' + f2(yc - 1.6) + '" width="' + (sx - 4) + '" height="3.2"/>';
-    else if (k === 'hid') g = ln('sd-eq sd-hid');
+    else if (k === 'hid') g = '<polyline class="sd-eq sd-hid" points="' + f2(x0) + ',' + f2(yc) + ' ' + f2(x1) + ',' + f2(yc) + '"/>';
+    else if (k.startsWith('is-')) { const q = [f2(x0 + 2), f2(yc - 1.6), f2(x1 - 2), f2(yc + 1.6)]; g = '<rect class="sd-eq sd-' + k + '" x="' + q[0] + '" y="' + q[1] + '" width="' + (sx - 4) + '" height="3.2"/>' + (k === 'is-rm' ? '<path class="sd-rmx" d="M' + q[0] + ' ' + q[1] + 'L' + q[2] + ' ' + q[3] + 'M' + q[0] + ' ' + q[3] + 'L' + q[2] + ' ' + q[1] + '"/>' : ''); }
     else if (k === 'egrid') g = ln('sd-egrid');
     else if (k === 'buscut') g = ln('sd-dimx') .replace('sd-dimx', 'sd-dimx" style="stroke:none') + '<circle class="sd-buscut" cx="' + f2(xm) + '" cy="' + f2(yc) + '" r="1"/>' + text(xm + 1.8, yc + T.h.lab / 2 + 0.3, phaseName(d, 0), 'sd-t sd-t-ph', 'start', 0, T.lab);
     else if (k === 'safe') g = ln('sd-safe');
@@ -1725,6 +2064,7 @@ function furniture(S, d, V, X, Y, bb, area, T, rot) {
 }
 function legendItems(S, V) {
   const rows = legendBase(S, V), R = V.rs;
+  if (STAT && STAT.any) for (const s of usedStatuses(STAT)) if (s !== 'new') rows.push(['is-' + s, STATUS[s].name]);
   if (R) {
     if (R.kind === 'plan' ? R.zones.length : (R.profile || []).some(q => q[1] > 0.05)) rows.push(R.kind === 'plan' ? ['rsz', 'Shielded to the height marked, sphere R ' + R.Rs + ' m'] : ['rsl', 'Lowest reach of the sphere, R ' + R.Rs + ' m']);
     if ((R.hits || []).length) rows.push(['rshit', 'Reached by the sphere']);
@@ -1742,7 +2082,7 @@ function legendBase(S, V) {
   if (!V.shapes.some(s => s.ly === 'bey')) rows.splice(1, 1);
   if (V.shapes.some(s => s.hid)) rows.push(['hid', 'Hidden outline']);
   const inside = V.kind === 'sec' ? V.bay.indoor : V.yard && V.yard.indoor;
-  if (V.kind === 'sec' && !inside) rows.push(['buscut', 'Busbar cut, its phase']);
+  if ((V.kind === 'sec' || V.kind === 'cut') && !inside) rows.push(['buscut', 'Busbar cut, its phase']);
   if (!inside) rows.push(['safe', 'H, least height of live parts']);
   rows.push(['lvl', ST.units === 'imperial' ? 'Level above FGL, ft' : 'Level above FGL, m'], ['ground', 'Finished ground level']);
   if (inside && V.kind === 'side') { rows[0][1] = 'The switchboard'; for (const r of rows) if (r[0] === 'bey') r[1] = 'Seen beyond it'; return rows; }
@@ -1751,7 +2091,9 @@ function legendBase(S, V) {
 }
 
 /* ---- The drawing set: each sheet's number and name ----------------------------------------- */
-function sheetOf(S, d, v) {
+// A sheet's number and name: the designer's own (d.sheets), else what it shows
+export function sheetOf(S, d, v) { const q = sheetBase(S, d, v), own = d.sheets && d.sheets[v]; return own ? { no: own.no || q.no, name: own.name || q.name } : q; }
+export function sheetBase(S, d, v) {
   const base = d.meta.dwg || 'SD-001';
   if (v === 'sld') return { no: base + '-00', name: 'Single line diagram' };
   if (v.startsWith('sec:')) {
@@ -1759,29 +2101,36 @@ function sheetOf(S, d, v) {
     if (i >= 0) { const tg = designations(d).bays[L[i].id]; return { no: base + '-1' + String(i + 1).padStart(2, '0'), name: 'Section ' + secLetter(S, L[i].id) + '–' + secLetter(S, L[i].id) + ', ' + (tg ? tg + ' ' : '') + L[i].bay.name + (L[i].indoor ? ' panel' : '') }; }
   }
   if (v.startsWith('side:')) {
-    const i = S.yards.findIndex(y => y.id === v.slice(5));
-    if (i >= 0) return { no: base + '-2' + String(i + 1).padStart(2, '0'), name: 'Side elevation, ' + S.yards[i].yard.name };
+    const l = sides(S), i = l.findIndex(e => e.id === v);
+    if (i >= 0) return { no: base + '-2' + String(i + 1).padStart(2, '0'), name: 'Side elevation, ' + l[i].name };
   }
+  if (v.startsWith('cut:')) {
+    const c = cutOf(d, v), i = (d.cuts || []).indexOf(c), L = c && cutLetter(S, d, c.id);
+    if (c) return { no: base + '-3' + String(i + 1).padStart(2, '0'), name: 'Section ' + L + '–' + L + (c.name ? ', ' + c.name : '') };
+  }
+  if (v === 'dev') return { no: base + '-90', name: 'Deviation register' };
   return { no: base + '-01', name: 'General arrangement, plan' };
 }
 // The file name a sheet's copies go by (no extension): the title and the sheet's number, as the title block says
 export function sheetFile(S, d, view) {
   return (String(d.meta.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + sheetOf(S, d, view || 'plan').no.toLowerCase();
 }
-// The drawing set in order: the single line diagram, the plan, the sections, the elevations
-const setOf = S => ['sld', 'plan'].concat(sectioned(S).map(b => 'sec:' + b.id), S.yards.map(v => 'side:' + v.yard.id));
-const viewIdOf = V => V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id : V.kind;
+// The drawing set in order: the single line diagram, the plan, the sections, the elevations, the section
+// lines, the register; those the designer left out of the set are not in it
+export const allSheets = (S, d) => ['sld', 'plan'].concat(sectioned(S).map(b => 'sec:' + b.id), sides(S).map(e => e.id), (d.cuts || []).map(c => 'cut:' + c.id), devs(S).length ? ['dev'] : []);
+const setOf = (S, d) => allSheets(S, d).filter(v => !(d.sheets && d.sheets[v] && d.sheets[v].off));
+const viewIdOf = V => V.kind === 'cut' ? 'cut:' + V.cut.id : V.kind === 'sec' ? 'sec:' + V.bay.id : V.kind === 'side' ? 'side:' + V.yard.id + (V.leg ? '@' + V.leg : '') : V.kind;
 
 /* The view's own title under it, underlined, with its scale and a scale bar: PLAN, SECTION B–B,
    SIDE ELEVATION. A section's title names its bay and gives the bay width and phase spacing,
    the two figures the section cannot show. */
 let planLow = -Infinity;
 function viewTitle(d, V, X, Y, bb, area, scale, T) {
-  const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
+  const name = V.kind === 'plan' ? 'PLAN' : V.kind === 'sec' || V.kind === 'cut' ? 'SECTION ' + V.letter + '–' + V.letter : 'SIDE ELEVATION';
   const sub = V.kind === 'sec' && V.bay.indoor ? indoorSub(d, V)
-    : V.kind === 'sec' ? (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name + '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ' + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
+    : V.kind === 'sec' ? (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name + (V.bay.bay.free ? '. Phase spacing ' : '. Bay width ' + fm(V.bay.F.W) + ' m, phase spacing ') + fm(Math.abs(V.bay.F.ph[1] - V.bay.F.ph[0]) || V.bay.c.p) + ' m'
     : V.kind === 'side' && V.yard.indoor ? V.yard.yard.name + ', front view of the switchboard from the operating aisle'
-    : V.kind === 'side' ? V.yard.yard.name : '';
+    : V.kind === 'side' ? V.yard.yard.name + (legsOf(V.yard).length > 1 ? ', leg ' + (V.leg + 1) : '') : V.kind === 'cut' ? V.cut.name || '' : '';
   const board = V.kind === 'side' && V.yard.indoor;
   const under = V.kind === 'plan' ? Math.max(Y(bb.y0) + (d.draw.dims !== false ? 24 : 8), planLow + 4)
     : board ? Math.max(Y(bb.y0), Y(V.yard.indoor.trench.z - 0.3) + (d.draw.dims !== false ? 18 : 6)) + 4
@@ -1809,6 +2158,37 @@ function scaleBar(xc, y, scale, T) {
   return o;
 }
 
+/* The notes a sheet prints of itself, each with the key it can be left off by (d.noteOff) and all of
+   them true to the drawing: [[key, words]] */
+export function stdNotes(S, d, V) {
+  use(d);
+  const imp = ST.units === 'imperial', fgl = 'finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.', cut = V.kind === 'sec' || V.kind === 'cut', o = [];
+  const add = (k, s) => o.push([k, s]);
+  if (V.kind === 'dev') { add('found', 'Each finding is as the checks read it on the date of this drawing. A finding that reads differently later has to be accepted again.'); return o; }
+  if (V.kind === 'sld') {
+    add('nts', 'Not to scale. One line stands for the three phases.');
+    // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
+    add('symbols', 'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.');
+    add('order', 'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'));
+    for (const yi of S.yards) { const yd = yi.yard; add('yards', yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
+    return o;
+  }
+  add('units', imp ? 'All dimensions in feet and inches and levels in feet above ' + fgl : ST.dimu === 'mm' ? 'All dimensions in millimetres and levels in metres above ' + fgl : 'All dimensions in metres and levels in metres above ' + fgl);
+  add('prelim', 'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.');
+  if (V.kind === 'sec' && V.bay.indoor) add('cut', 'Section cut on the middle phase of the panel, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Panel outline and compartments are typical of the gear named; the maker\'s drawings govern.');
+  else if (cut) add('cut', 'Section cut on the ' + (V.kind === 'cut' ? 'line marked ' + V.letter + '–' + V.letter + ' on the plan' : 'bay centre line') + ', looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it' + (V.kind === 'cut' && V.cut.depth ? ', as far as ' + fm(V.cut.depth) + ' m' : '') + '. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
+  if (V.kind !== 'plan') add('footings', 'Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
+  if (V.kind === 'plan') add('marks', 'Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
+  if (!S.yards.length) return o;
+  add('busbars', 'Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
+  const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref); return r.startsWith('IEC') ? r.split(',')[0].trim() : r; }))];
+  add('clear', 'Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
+  add('tags', 'Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : V.kind === 'cut' ? '' : 'The bay tag stands on the bay title.'));
+  const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
+  add('earth', (G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
+  return o;
+}
+
 /* ---- The side column: notes, legend, key plan, reference drawings, revisions, title block --- */
 function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const o = [], m = d.meta, h = T.h, x0 = fr.x1 - colW, x1 = fr.x1, pad = 3, cw = colW - 2 * pad;
@@ -1831,13 +2211,13 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   /* Title block, from the bottom up: the fields of ISO 7200 and AS 1100.101 */
   const sh = T.sheet, yardNames = S.yards.map(yi => yi.yard.name);
   const t1 = m.title || 'Substation';
-  const t2 = V.kind === 'sld' ? yardNames.join(' and ') : V.kind === 'plan' ? yardNames.join(' and ') : V.kind === 'sec' ? ((S.yards.find(y => y.id === V.bay.yardId) || {}).yard || {}).name || '' : V.yard.yard.name;
-  const t3 = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name : 'Side elevation';
+  const own = d.sheets && d.sheets[viewIdOf(V)], t2 = V.kind === 'cut' ? V.cut.name || yardNames.join(' and ') : V.kind === 'sld' || V.kind === 'dev' ? yardNames.join(' and ') : V.kind === 'plan' ? yardNames.join(' and ') : V.kind === 'sec' ? ((S.yards.find(y => y.id === V.bay.yardId) || {}).yard || {}).name || '' : V.yard.yard.name;
+  const t3 = own && own.name ? own.name : V.kind === 'cut' ? 'Section ' + V.letter + '–' + V.letter : V.kind === 'dev' ? 'Deviation register' : V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement plan' : V.kind === 'sec' ? 'Section ' + V.letter + '–' + V.letter + ', ' + (designations(d).bays[V.bay.id] ? designations(d).bays[V.bay.id] + ' ' : '') + V.bay.bay.name : 'Side elevation';
   // The document type, the sheet in the set and the file a CAD copy goes by
-  const type = V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' ? 'Section' : 'Elevation';
-  const set = setOf(S), nth = set.indexOf(viewIdOf(V)) + 1;
+  const type = V.kind === 'dev' ? 'Register' : V.kind === 'sld' ? 'Single line diagram' : V.kind === 'plan' ? 'General arrangement' : V.kind === 'sec' || V.kind === 'cut' ? 'Section' : 'Elevation';
+  const set = setOf(S, d), nth = set.indexOf(viewIdOf(V)) + 1;
   const fileName = (String(m.title || 'substation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'substation') + '-' + me.no.toLowerCase() + '.dxf';
-  const nm = (v) => v || '–';
+  const nm = (v) => v || '–', revs = revsOf(d), last = revs[revs.length - 1];
   const rows = [
     { h: 14, cells: [{ w: 0.26, kind: 'logo', lab: 'Owner logo' }, { w: 0.74, lab: 'Owner / client', val: nm(m.client || m.owner), size: 'title' }] },
     { cells: [{ w: 0.5, lab: 'Project', val: nm(m.project) }, { w: 0.5, lab: 'Site / location', val: nm(m.site) }] },
@@ -1848,8 +2228,8 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     // identification (the CAGE code) in its place
     { cells: [{ w: 0.44, lab: 'Document type', val: type }, { w: 0.3, lab: 'Date of issue', val: m.date ? dateText(m.date, ST) : '–' },
       ST.family === 'ansi' ? { w: 0.26, lab: 'CAGE code', val: '–' } : { w: 0.26, lab: 'Language', val: MK + String(ST.lang).split('-')[0] }] },
-    { h: 12, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
-    { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: nth + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: m.rev || 'A', size: 'num' }] },
+    { h: 12, cells: [{ w: 0.4, lab: 'Status', val: m.status || 'Concept', stamp: 1 }, { w: 0.2, lab: 'Scale at ' + sheetLabel(sh), val: V.kind === 'sld' || V.kind === 'dev' ? 'NTS' : scaleText(scale, ST) }, { w: 0.14, lab: 'Size', val: sheetLabel(sh) }, { w: 0.26, kind: 'proj', lab: 'Projection' }] },
+    { cells: [{ w: 0.6, lab: 'Drawing no.', val: me.no, size: 'num' }, { w: 0.22, lab: 'Sheet', val: (nth || '–') + ' of ' + set.length, size: 'title' }, { w: 0.18, lab: 'Rev', val: last.r || '–', size: 'num' }] },
     { foot: ['Do not scale. Use figured dimensions.', (ST.units === 'imperial' ? 'Levels in feet to FGL ' : 'Levels in metres to FGL ') + levelText(0, ST, true) + '. Copyright reserved.', 'File ' + fileName] },
   ];
   const rowH = r => r.foot ? 3 * (h.lab + 1.1) + 1 : Math.max(r.h || 0, ...r.cells.map(c => h.lab + 2.6 + (c.lines ? c.lines.length * (h[c.size || 'note'] + 1.4) : h[c.size || 'note'] + 1.4)));
@@ -1908,37 +2288,26 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const asmeRev = ST.family === 'ansi';
   const rvCols = asmeRev ? [['Zone', 0.1], ['Rev', 0.08], ['Description', 0.38], ['Date', 0.16], ['Approved', 0.28]]
     : [['Rev', 0.08], ['Date', 0.16], ['Description', 0.42], ['Drn', 0.1], ['Chk', 0.1], ['App', 0.14]];
-  const rvHead = rH, rvRow = rV, rvN = 4;
-  const vals = asmeRev ? ['–', m.rev || 'A', m.status || 'Concept', dateText(m.date, ST), m.approved || '–']
-    : [m.rev || 'A', dateText(m.date, ST), m.status || 'Concept', m.drawn || '–', m.checked || '–', m.approved || '–'];
+  // (the newest are what there is room for, and a ruled row is kept for the next)
+  const rvHead = rH, rvRow = rV, shown = revs.slice(-9), rvN = Math.max(4, shown.length + 1);
+  const cellsOf = r => asmeRev ? ['–', r.r || '–', r.s, r.date ? dateText(r.date, ST) : '–', r.app || '–'] : [r.r || '–', r.date ? dateText(r.date, ST) : '–', r.s, r.drn || '–', r.chk || '–', r.app || '–'];
   let rvTop = tbTop, revBottom = fr.y0;
-  if (ST.revs && asmeRev) {
-    const yT = fr.y0, yHead = yT + rvHead, y1 = yHead + rvHead;
-    o.push(cell(x0, yT, colW, rvHead), text(x0 + colW / 2, mid(yT, rvHead, h.lab), 'Revisions', 'sd-tbl', 'middle', 0, T.lab));
+  if (ST.revs) {
+    const yT = asmeRev ? fr.y0 : tbTop - rvHead - rvN * rvRow, yHead = asmeRev ? yT + rvHead : tbTop - rvHead;
+    const rowY = i => asmeRev ? yHead + rvHead + i * rvRow : yHead - (i + 1) * rvRow;
+    if (asmeRev) o.push(cell(x0, yT, colW, rvHead), text(x0 + colW / 2, mid(yT, rvHead, h.lab), 'Revisions', 'sd-tbl', 'middle', 0, T.lab));
     let x = x0;
     rvCols.forEach(([lab, w], i) => {
-      const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
-      o.push(cell(x, yHead, c, rvHead));
-      for (let r = 0; r < rvN; r++) o.push(cell(x, y1 + r * rvRow, c, rvRow));
-      o.push(text(x + cp, mid(yHead, rvHead, h.lab), lab, 'sd-tbl', 'start', 0, T.lab));
-      o.push(text(x + cp, mid(y1, rvRow, h.note), v.s, 'sd-note', 'start', 0, v.fs));
+      const c = colW * w;
+      o.push(cell(x, yHead, c, rvHead), text(x + cp, mid(yHead, rvHead, h.lab), lab, 'sd-tbl', 'start', 0, T.lab));
+      for (let r = 0; r < rvN; r++) {
+        o.push(cell(x, rowY(r), c, rvRow));
+        if (shown[r]) { const v = fit(cellsOf(shown[r])[i], c - 2 * cp, T.note, T.lab); o.push(text(x + cp, mid(rowY(r), rvRow, h.note), v.s, 'sd-note', 'start', 0, v.fs)); }
+      }
       x += c;
     });
-    revBottom = y1 + rvN * rvRow;
-    o.push(frameOf(x0, yT, colW, revBottom - yT));
-  } else if (ST.revs) {
-    rvTop = tbTop - rvHead - rvN * rvRow;
-    let x = x0;
-    const yHead = tbTop - rvHead, yRow = yHead - rvRow;
-    rvCols.forEach(([lab, w], i) => {
-      const c = colW * w, v = fit(vals[i], c - 2 * cp, T.note, T.lab);
-      o.push(cell(x, yHead, c, rvHead));
-      for (let r = 0; r < rvN; r++) o.push(cell(x, yHead - (r + 1) * rvRow, c, rvRow));
-      o.push(text(x + cp, mid(yHead, rvHead, h.lab), lab, 'sd-tbl', 'start', 0, T.lab));
-      o.push(text(x + cp, mid(yRow, rvRow, h.note), v.s, 'sd-note', 'start', 0, v.fs));
-      x += c;
-    });
-    o.push(frameOf(x0, rvTop, colW, tbTop - rvTop));
+    if (asmeRev) { revBottom = rowY(rvN); o.push(frameOf(x0, yT, colW, revBottom - yT)); }
+    else { rvTop = yT; o.push(frameOf(x0, rvTop, colW, tbTop - rvTop)); }
   }
   const credit = rvTop - 1.6;
   o.push(text(x1 - cp, credit, 'Drawn with Adjie Brotools Substation Designer', 'sd-tbl', 'end', 0, T.lab));
@@ -1949,32 +2318,8 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   let top = (revBottom > fr.y0 ? revBottom : fr.y0) + pad;
   const gapHL = 0.55 * T.pitch, gapB = 0.9 * T.pitch, headH = h.head + gapHL;
   const heading = s => { o.push(text(x0 + pad, top + h.head, s, 'sd-head', 'start', 0, T.head)); return top + headH + h.note; };
-  const notes = V.kind === 'sld' ? [
-    'Not to scale. One line stands for the three phases.',
-    // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
-    'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.',
-    'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'),
-  ] : [
-    ST.units === 'imperial' ? 'All dimensions in feet and inches and levels in feet above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.'
-      : ST.dimu === 'mm' ? 'All dimensions in millimetres and levels in metres above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.'
-      : 'All dimensions in metres and levels in metres above finished ground level (FGL ' + levelText(0, ST, true) + '), unless noted.',
-    'Preliminary layout for planning, not for construction. Equipment outlines are typical; replace them with the chosen manufacturer\'s data before detailed design.',
-  ];
-  if (V.kind === 'sec' && V.bay.indoor) notes.push('Section cut on the middle phase of the panel, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Panel outline and compartments are typical of the gear named; the maker\'s drawings govern.');
-  else if (V.kind === 'sec') notes.push('Section cut on the bay centre line, looking the way the arrows on the plan point. Heavy lines are cut or near the plane; thin grey lines lie beyond it. Busbars cut by the plane are drawn as circles, phases ' + [0, 1, 2].map(i => phaseName(d, i)).join(', ') + '.');
-  if (V.kind === 'sec' || V.kind === 'side') notes.push('Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
-  if (V.kind === 'plan') notes.push('Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
-  if (V.kind === 'sld') {
-    for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
-  } else if (S.yards.length) {
-    notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
-    const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
-    notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
-    notes.push('Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
-    const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
-    notes.push((G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
-  }
-  if (ST.notes) {
+  const notes = stdNotes(S, d, V).filter(n => !(d.noteOff || []).includes(n[0])).map(n => n[1]).concat(notesOn(d, viewIdOf(V)).map(n => MK + n.s));
+  if (ST.notes && notes.length) {
     let y = heading('NOTES');
     const ind = 2.6 * h.note, per = Math.floor((cw - ind) / (T.note * 0.62 * (ST.fw || 1)));
     notes.forEach((n, i) => {
@@ -1989,7 +2334,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     top = y - h.note + gapB;
   }
   /* Electrical clearances, one row a switchyard */
-  if (V.kind !== 'sld' && S.yards.length && ST.ctab) {
+  if (V.kind !== 'sld' && V.kind !== 'dev' && S.yards.length && ST.ctab) {
     const si = S.yards.some(yi => yi.yard.SI), imp = ST.units === 'imperial', mmv = v => imp && isFinite(+v) ? MK + ftin(+v / 1000) : v;
     // Each heading over its unit, so the figures' columns stay narrow on a small sheet
     const cols = [['Switchyard', '', yi => yi.yard.name], ['Um', 'kV', yi => yi.yard.Um], ['LIWV', 'kV', yi => yi.yard.LI]]
@@ -2020,14 +2365,44 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     top = y + gapB;
   }
 
+  /* Deviations accepted: each number, what it is, what it covers and why. At most a third of what
+     is left, the rest on the register. A section lists those of its own bay. */
+  if (V.kind !== 'dev' && devs(S).length) {
+    const mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
+    const list = devs(S).filter(g => !mine || g.found.some(c => idsOf(c).some(id => mine.has(id))));
+    if (list.length) {
+      const ind = Math.max(...list.map(g => tw(g.no, T.note, true))) + 2, stop = top + Math.max((yBottom - top) / 3, headH + 5 * T.pitch);
+      let y = heading('DEVIATIONS'), n = 0;
+      for (const g of list) {
+        const its = devItems(S, d, g).join(', '), fig = devFigures(g).filter(Boolean).map(s => plain(said(s))).join('; ');
+        const ls = wrapW(MK + plain(said(foundWords(g.code))) + (fig ? ' (' + fig + ')' : '') + (its ? ': ' + its : '') + '. ' + g.why, cw - ind, T.note);
+        const cut = ls.length > 4 ? ls.slice(0, 3).concat(clipW(ls.slice(3).join(' '), cw - ind, T.note)) : ls;
+        if (n && y + cut.length * T.pitch > stop - T.pitch) break;
+        cut.forEach((l, j) => { if (!j) o.push(text(x0 + pad, y, g.no, 'sd-note sd-b', 'start', 0, T.note)); o.push(text(x0 + pad + ind, y, l, 'sd-note', 'start', 0, T.note)); y += T.pitch; });
+        y += 0.35 * h.note; n++;
+      }
+      o.push(text(x0 + pad + ind, y, (n < list.length ? '+ ' + (list.length - n) + ' more. ' : '') + 'Register: ' + sheetOf(S, d, 'dev').no, 'sd-note', 'start', 0, T.note));
+      top = y + T.pitch - h.note + gapB;
+    }
+  }
+
   /* What is left down to the revisions: the legend, the key plan and the list of the other
      drawings share it, each given what it needs at least before any gets more. */
   const room = yBottom - top;
-  const kp = (V.kind === 'sec' || V.kind === 'side') && ST.kplan;
-  const legRows = V.kind === 'sld' ? null : ST.etab ? legendRows(S, V, d) : [];
+  const kp = (V.kind === 'sec' || V.kind === 'side' || V.kind === 'cut') && ST.kplan;
+  const legRows = V.kind === 'sld' ? null : ST.etab && V.kind !== 'dev' ? legendRows(S, V, d) : [];
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
-  const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
-  const others = ST.refs ? setOf(S).filter(v => v !== viewIdOf(V)) : [];
+  // The table's columns, and its rows as deep as their words need
+  const legT = legRows && legRows.length ? (() => {
+    const w = (head, i, bold) => Math.max(tw(head, T.lab) + 2 * cp, ...legRows.map(r => tw(r[i], T.note, bold) + 2 * cp));
+    const qw = w('Qty', 2), dw = Math.min(cw * 0.3, w('Item', 0, true)), rw = Math.min(cw * 0.3, w('Rating', 3)), nw = cw - dw - qw - rw;
+    const rows = legRows.map(r => { const b = wrapW(r[1], nw - 2 * cp, T.note), t = r[3] ? wrapW(r[3], rw - 2 * cp, T.note) : [''], n = Math.max(b.length, t.length); return { r, b, t, h: rV + (n - 1) * T.pitch }; });
+    return { dw, qw, rw, nw, rows, h: rows.reduce((a, q) => a + q.h, 0) };
+  })() : null;
+  // How many of its rows stand in a height, and how deep they are
+  const rowsIn = hh => { let n = 0, y = 0; while (legT && n < legT.rows.length && y + legT.rows[n].h <= hh + 0.01) y += legT.rows[n++].h; return { n, h: y }; };
+  const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legT ? headH + rH + legT.h + gapB : 0;
+  const others = ST.refs ? setOf(S, d).filter(v => v !== viewIdOf(V)) : [];
   const refNeed = others.length ? headH + others.length * T.pitch + gapB : 0;
   const kb = keyBounds(S, d), kpNeed = kp ? headH + 2 * h.head + Math.min(cw * kb.h / kb.w, 200) + gapB : 0;
   const want = [legNeed, kpNeed, refNeed];
@@ -2039,8 +2414,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   for (let i = 0; i < 3; i++) if (got[i]) { const g = Math.min(want[i] - got[i], left); got[i] += g; left -= g; }
   // The equipment table takes whole rows: what is over goes on to the key plan, else the list
   if (got[0] && V.kind !== 'sld') {
-    const fits = Math.max(0, Math.floor((got[0] - gapB - headH - rH) / rV + 0.01));
-    const spare = got[0] - (headH + rH + Math.min(fits, legRows.length) * rV + gapB);
+    const spare = got[0] - (headH + rH + rowsIn(got[0] - gapB - headH - rH).h + gapB);
     if (spare > 0) {
       got[0] -= spare;
       const j = got[1] && got[1] < want[1] ? 1 : got[2] ? 2 : -1;
@@ -2061,24 +2435,18 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     } else {
       // A table like the clearances: designation, what it is, how many
       let y = heading(V.kind === 'sec' ? 'EQUIPMENT IN THIS BAY' : 'EQUIPMENT') - h.note;
-      const y0 = y, xa = x0 + pad;
-      const qw = Math.max(tw('Qty', T.lab) + 2 * cp, ...legRows.map(r => tw(r[2], T.note) + 2 * cp));
-      const dw = Math.min(cw * 0.3, Math.max(tw('Item', T.lab) + 2 * cp, ...legRows.map(r => tw(r[0], T.note, true) + 2 * cp)));
-      const rw = Math.min(cw * 0.3, Math.max(tw('Rating', T.lab) + 2 * cp, ...legRows.map(r => tw(r[3], T.note) + 2 * cp)));
-      const nw = cw - dw - qw - rw;
-      const max = Math.max(0, Math.floor((yEnd - y - rH) / rV + 0.01));
-      const shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
+      const y0 = y, xa = x0 + pad, { dw, qw, rw, nw } = legT;
+      const max = rowsIn(yEnd - y - rH).n, shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
       const row = (hh, a, b, r, c, cls, fs, cap, bold) => {
         o.push(cell(xa, y, dw, hh), cell(xa + dw, y, nw, hh), cell(xa + dw + nw, y, rw, hh), cell(xa + dw + nw + rw, y, qw, hh));
-        const yb = mid(y, hh, cap);
+        const yb = mid(y, bold ? rV : hh, cap), lines = (l, x, w) => l.forEach((s, i) => { if (s) o.push(text(x, yb + i * T.pitch, clipW(s, w - 2 * cp, fs), cls, 'start', 0, fs)); });
         o.push(text(xa + cp, yb, clipW(a, dw - 2 * cp, fs, bold), bold ? cls + ' sd-b' : cls, 'start', 0, fs));
-        o.push(text(xa + dw + cp, yb, clipW(b, nw - 2 * cp, fs), cls, 'start', 0, fs));
-        o.push(text(xa + dw + nw + cp, yb, clipW(r, rw - 2 * cp, fs), cls, 'start', 0, fs));
+        lines(b, xa + dw + cp, nw); lines(r, xa + dw + nw + cp, rw);
         o.push(text(xa + cw - cp, yb, c, cls, 'end', 0, fs));
         y += hh;
       };
-      row(rH, 'Item', 'Description', 'Rating', 'Qty', 'sd-tbl', T.lab, h.lab);
-      legRows.slice(0, shown).forEach(r => row(rV, r[0], r[1], r[3], r[2], 'sd-note', T.note, h.note, true));
+      row(rH, 'Item', ['Description'], ['Rating'], 'Qty', 'sd-tbl', T.lab, h.lab);
+      legT.rows.slice(0, shown).forEach(q => row(q.h, q.r[0], q.b, q.t, q.r[2], 'sd-note', T.note, h.note, true));
       o.push(frameOf(xa, y0, cw, y - y0));
       if (shown < legRows.length) o.push(text(xa, y + 1.2 + h.note, '+ ' + (legRows.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
     }
@@ -2152,7 +2520,7 @@ function keyPlan(S, d, V, kb, box, T) {
   o.push('<polygon class="sd-kp sd-kp-site" points="' + st.boundary.map(P).join(' ') + '"/>');
   o.push('<polygon class="sd-kp sd-kp-fence" points="' + st.fence.map(P).join(' ') + '"/>');
   // What the view shows, tinted over the plan
-  const on = b => (V.kind === 'sec' && b.id === V.bay.id) || (V.kind === 'side' && b.yardId === V.yard.id);
+  const on = b => (V.kind === 'sec' && b.id === V.bay.id) || (V.kind === 'side' && b.yardId === V.yard.id && (!inCol(b) || (b.F.leg || 0) === V.leg));
   for (const b of S.bays) if (on(b)) o.push('<polygon class="sd-kp sd-kp-on" points="' + b.strip.map(P).join(' ') + '"/>');
   // The cutting plane (ISO 128-44): a chain line along the bay, arrows the way it is seen
   const arrow = (p, dx, dy, lab) => {
@@ -2169,13 +2537,16 @@ function keyPlan(S, d, V, kb, box, T) {
     // Seen from the right of the bay's axis, looking left (project.js)
     const dx = -Math.sin(b.F.yaw), dy = -Math.cos(b.F.yaw);
     o.push(arrow(pa, dx, dy, V.letter) + arrow(pe, dx, dy, V.letter));
+  } else if (V.kind === 'cut') {
+    const K = V.line, pa = [X(K.o[0]), Y(K.o[1])], pe = [X(K.e[0]), Y(K.e[1])], dx = -K.h[1], dy = -K.h[0];
+    o.push('<line class="sd-kp-cut sd-kp-chain" x1="' + f2(pa[0]) + '" y1="' + f2(pa[1]) + '" x2="' + f2(pe[0]) + '" y2="' + f2(pe[1]) + '"/>', arrow(pa, dx, dy, V.letter), arrow(pe, dx, dy, V.letter));
   } else if (V.kind === 'side') {
-    const yd = V.yard.yard, r = yd.rot * Math.PI / 180, strips = S.bays.filter(b => b.yardId === V.yard.id).flatMap(b => b.strip);
+    const r = Math.atan2(V.h[1], V.h[0]), [ox, oy] = V.o, strips = S.bays.filter(on).flatMap(b => b.strip);
     if (strips.length) {
       // From the side the depth runs away from: behind the yard's lowest s, looking along +s
-      const sv = p => -(p[0] - yd.x) * Math.sin(r) + (p[1] - yd.y) * Math.cos(r), uv = p => (p[0] - yd.x) * Math.cos(r) + (p[1] - yd.y) * Math.sin(r);
+      const sv = p => -(p[0] - ox) * Math.sin(r) + (p[1] - oy) * Math.cos(r), uv = p => (p[0] - ox) * Math.cos(r) + (p[1] - oy) * Math.sin(r);
       const s0 = Math.min(...strips.map(sv)) - 3 / k - T.h.head * 1.2 / k, u0 = Math.min(...strips.map(uv)), u1 = Math.max(...strips.map(uv));
-      const at = u => [yd.x + u * Math.cos(r) - s0 * Math.sin(r), yd.y + u * Math.sin(r) + s0 * Math.cos(r)];
+      const at = u => [ox + u * Math.cos(r) - s0 * Math.sin(r), oy + u * Math.sin(r) + s0 * Math.cos(r)];
       const dx = -Math.sin(r), dy = -Math.cos(r);
       for (const u of [u0 + (u1 - u0) * 0.25, u0 + (u1 - u0) * 0.75]) { const q = at(u); o.push(arrow([X(q[0]) - dx * 5, Y(q[1]) - dy * 5], dx, dy, '')); }
     }
@@ -2198,7 +2569,8 @@ function legendRows(S, V, d) {
     if (!groups.has(key)) groups.set(key, { name, rating, tags: new Set(), n: 0 });
     const g = groups.get(key); g.tags.add(tag); g.n++;
   };
-  for (const R of Object.values(S.els)) if (!R.indoor) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV', rate(R.el));
+  const is = id => { const s = STAT && STAT.any ? STAT.get(id) : 'new'; return s && s !== 'new' ? ', ' + STATUS[s].word : ''; };
+  for (const R of Object.values(S.els)) if (!R.indoor) add(R.el.desig || R.defn.desig, R.defn.name + ' ' + R.c.kv + ' kV' + is(R.el.id), rate(R.el));
   // A switchboard by its panels: one row a kind of panel and rating, tagged by panel
   const nm = designations(d);
   for (const B of S.bays) {
@@ -2213,11 +2585,15 @@ function legendRows(S, V, d) {
   // building's use) is its rating here, or a building's name
   const subs = {};
   for (const L of S.labels) if (L.kind === 'item' && L.sub) subs[L.o] = L.sub;
+  // (a road or a trench is one thing however many pieces it is drawn in: by its length)
+  const runs = new Map();
   for (const R of Object.values(S.items)) {
+    if (R.item.type === 'road' || R.item.type === 'trench') { const k = (R.item.desig || R.defn.desig) + '|' + R.defn.name + is(R.item.id); runs.set(k, (runs.get(k) || 0) + (R.out.area > 0 && R.P.W ? R.out.area / R.P.W : R.out.run != null ? R.out.run : R.P.L || 0)); continue; }
     const sub = subs[R.item.id] || '', plain = !sub || sub === R.defn.short || sub === R.defn.name;
-    if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub, '');
-    else add(R.item.desig || R.defn.desig, R.defn.name, plain ? '' : sub);
+    if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub + is(R.item.id), '');
+    else add(R.item.desig || R.defn.desig, R.defn.name + is(R.item.id), plain ? '' : sub);
   }
+  for (const [k, L] of runs) { const [tag, name] = k.split('|'); add(tag, name, L > 0 ? Math.round(L) + ' m' : ''); }
   for (const L of S.labels) if (L.kind === 'item' && L.o === 'site' && L.sub) add(L.text, L.sub, '');
   const range = set => {
     const t = [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];
@@ -2248,9 +2624,20 @@ function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, Math.max(1
 // Cut a string to a width on the sheet (mm at font size fs), measured the way the sheet measures
 function clipW(s, w, fs, bold) {
   s = said(s);
-  if (tw(s, fs, bold) <= w) return s;
+  if (tw(s, fs, bold) <= w + 0.01) return s;
   while (s.length > 2 && tw(s + '…', fs, bold) > w) s = s.slice(0, -1);
   return s.replace(/[\s,;:]+$/, '') + '…';
+}
+// Lines of a text that fit a width on the sheet (mm at font size fs), its words translated whole
+function wrapW(s, w, fs) {
+  const out = [];
+  let line = '';
+  for (const q of plain(said(s)).match(/\S*\d\s(?:kV|kA|kVA|MVA|MVAr|mm|m|m²|m³|A|s|V|mH|Hz)(?![A-Za-z0-9])\S*|\S+/g) || []) {
+    const t = line ? line + ' ' + q : q;
+    if (line && tw(MK + t, fs) > w) { out.push(MK + line); line = q; } else line = t;
+  }
+  if (line) out.push(MK + line);
+  return out;
 }
 function wrap(s, n) {
   const words = String(s).split(/\s+/), out = [];
@@ -2295,5 +2682,12 @@ const PRINT_CSS = [
   // The rolling sphere: the zone it shields in green, what it reaches in red
   '.sd-rs-fill{fill:#1f7f63;fill-opacity:0.08;stroke:none}', '.sd-rs-line{fill:none;stroke:#1f7f63;stroke-width:0.3;stroke-dasharray:3 1.2}',
   '.sd-rs-hit{fill:none;stroke:#c6382f;stroke-width:0.9;stroke-linecap:round}', '.sd-rs-ring{fill:none;stroke:#c6382f;stroke-width:0.3}', '.sd-t-rs{fill:#1f7f63;font-weight:700}',
+  // Status: existing thin and grey, future in long dashes, to be removed in short red ones, crossed out
+  '.sd-is-ex.sd-is-ex{stroke:#8a8a8a}', '.sd-is-ex.sd-dot{fill:#8a8a8a}', '.sd-is-fu.sd-is-fu{stroke-dasharray:3 1.2}', '.sd-is-rm.sd-is-rm{stroke:#c6382f;stroke-dasharray:1.4 0.9}', '.sd-is-rm.sd-dot{fill:#c6382f}',
+  '.sd-rmx{fill:none;stroke:#c6382f;stroke-width:0.35}', '.sd-devf{fill:#fff;stroke:#111;stroke-width:0.25}',
+  // What the designer drew: in ink, or in one of the drafting colours; a DXF under the plan
+  '.sd-mk{stroke:#111;fill:none}', '.sd-mk-full{fill:#111}', '.sd-mk-paper{fill:#fff}', '.sd-mk-shade{fill:#111;fill-opacity:0.08}', '.sd-mk-hatch{fill:url(#sdEarth)}',
+  ...Object.keys(INKS).filter(k => k !== 'ink').map(k => { const c = INKS[k][1], q = '.sd-mk-' + k + ' '; return q + '.sd-mk,' + q + '.sd-dim,' + q + '.sd-dimx,' + q + '.sd-lvll{stroke:' + c + '}' + q + '.sd-mk-full,' + q + '.sd-arrow,' + q + '.sd-lvl,' + q + 'text{fill:' + c + '}' + q + '.sd-mk-shade{fill:' + c + ';fill-opacity:0.12}'; }),
+  '.sd-ucad{fill:none;stroke:#666}', '.sd-ucadt{fill:#666}',
   '.sd-na{fill:#111;stroke:#111;stroke-width:0.25}', '.sd-na-o{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-lgb{fill:#fff;stroke:#111;stroke-width:0.35}',
 ].join('');
