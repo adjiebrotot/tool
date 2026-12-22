@@ -246,5 +246,4 @@ SharedAbbr.glossary('rentvsownhouse/quickstart-assumptions', {
   'UES/UWS': ['Upper East Side and Upper West Side', 'Manhattan neighbourhoods'],
   ULA:   ['Measure ULA', 'the Los Angeles transfer tax on high-value sales'],
   ZHVI:  ['Zillow Home Value Index', 'Zillow’s typical home value'],
-  ZIP:   ['ZIP code', 'a US postal code area']
 });
