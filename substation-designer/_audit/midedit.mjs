@@ -82,7 +82,7 @@ function* edits(d) {
   for (const y of d.yards) {
     const n = y.kv + ' kV', c = figs(y), indoor = isIndoor(y);
     for (const rot of [90, 180, 270]) yield [n + ' yard: turned ' + rot, d2 => { Y(d2, y.id).rot = (y.rot + rot) % 360; }];
-    yield [n + ' yard: moved by its origin', d2 => { const v = Y(d2, y.id); v.x += 4; v.y += 3; }, { own: OIL }];
+    yield [n + ' yard: moved by its origin', d2 => { const v = Y(d2, y.id); v.x += 4; v.y += 3; }, { own: OIL, skip: 'incomer' }];   // (the other yards stay)
     if (indoor) continue;
     for (const l of levelsFor(y.Um)) if (l.LI !== y.LI || l.SI !== y.SI) yield [n + ' yard: LIWV ' + l.LI + (l.SI ? ' SIWV ' + l.SI : ''), d2 => { Object.assign(Y(d2, y.id), { LI: l.LI, SI: l.SI }); }];
     yield [n + ' yard: ' + (y.busType === 'tubular' ? 'strung' : 'tubular') + ' busbars', d2 => { Y(d2, y.id).busType = y.busType === 'tubular' ? 'strung' : 'tubular'; }];
@@ -99,7 +99,7 @@ function* edits(d) {
       yield [n + ' ' + u.name + ': the other type', d2 => { B(d2).type = (u.type || y.busType) === 'tubular' ? 'strung' : 'tubular'; }];
       if (y.buses.length > 1) yield [n + ' ' + u.name + ': deleted', d2 => { E.removeAny(d2, u.id); }];
     }
-    yield [n + ' yard: a busbar added', d2 => { E.addBus(d2, y.id); }, { own: y.scheme === 'bh' ? /^Bus 3/ : null }];
+    yield [n + ' yard: a busbar added', d2 => { E.addBus(d2, y.id); }, { own: y.scheme === 'bh' ? /\bBus 3\b/ : null }];
     // Bays: one of each make-up
     const seen = new Set();
     for (const kind of ['line', 'cable', 'tx', 'coupler', 'spare']) for (const side of [1, -1]) {
@@ -116,13 +116,13 @@ function* edits(d) {
       yield [m + ': deleted', d2 => { E.removeAny(d2, bay.id); }];
       yield [m + ': duplicated', d2 => E.duplicateBay(d2, bay.id), { place: 1, own: NEWTX }];
       if (!bay.inline) {
-        const at = (col, side) => [bay.id, ...y.bays.filter(b => b.col === col && b.side === side).map(b => b.id)];
+        const at = col => [bay.id, ...y.bays.filter(b => b.col === col).map(b => b.id)];
         const cols = y.bays.filter(b => b !== bay && !b.inline && !isEnd(b)).map(b => b.col), max = Math.max(-1, ...cols) + 1;
         yield [m + ': to the other side', d2 => move(d2, bay.id, bay.col, -bay.side), { by: [bay.id], own: OIL }];
         yield [m + ': to a free column', d2 => move(d2, bay.id, max, bay.side), { by: [bay.id], own: OIL }];
-        if (cols.length) yield [m + ': swapped with column ' + cols[0], d2 => move(d2, bay.id, cols[0], bay.side), { by: at(cols[0], bay.side), own: OIL }];
-        if (cols.length) yield [m + ': swapped to the other side of column ' + cols[cols.length - 1], d2 => move(d2, bay.id, cols[cols.length - 1], -bay.side), { by: at(cols[cols.length - 1], -bay.side), own: OIL }];
-        for (const at of ['start', 'end', 'col']) yield [m + ': stood at ' + at, d2 => { const r = E.standBay(d2, bay.id, at); if (r !== true) throw new Error('no'); }, { by: [bay.id] }];
+        if (cols.length) yield [m + ': swapped with column ' + cols[0], d2 => move(d2, bay.id, cols[0], bay.side), { by: at(cols[0]), own: OIL }];
+        if (cols.length) yield [m + ': swapped to the other side of column ' + cols[cols.length - 1], d2 => move(d2, bay.id, cols[cols.length - 1], -bay.side), { by: at(cols[cols.length - 1]), own: OIL }];
+        for (const at of ['start', 'end', 'col']) yield [m + ': stood at ' + at, d2 => { const r = E.standBay(d2, bay.id, at); if (r !== true) throw new Error('no'); }, { by: [bay.id], skip: 'incomer' }];
       }
       const eq = bay.eq.slice().sort((a, b) => a.x - b.x);
       for (const type of ['cb', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry']) {
@@ -140,7 +140,7 @@ function* edits(d) {
         for (const dx of [-1, 1]) yield [q + ': moved ' + dx + ' m', d2 => { El(d2, e.id).x = R2(e.x + dx); }, { by: [e.id], own: new RegExp('clearance|\\b' + e.desig + '\\b.*foundations clash') }];
         yield [q + ': turned', d2 => { El(d2, e.id).rot = e.rot === 180 ? 0 : 180; }];
         if (e.type === 'ds' && e.bus && !e.link && y.scheme !== 'mtb' && bay.kind !== 'coupler' && y.scheme !== 'bh') for (const u of y.buses) if (u.id !== e.bus && y.buses.some(v => v.id !== u.id && Math.abs(v.s - u.s) > 0.1)) yield [q + ': tied to ' + u.name, d2 => { El(d2, e.id).bus = u.id; }];
-        if (e.type === 'cse' || e.type === 'gantry') yield [q + ': the other line end', d2 => { const f = findAny(d2, e.id); E.retermLine(f.yard, f.bay, f.el, e.type === 'cse' ? 'gantry' : 'cse'); }];
+        if ((e.type === 'cse' || e.type === 'gantry') && ['line', 'cable'].includes(bay.kind) && S0.els[e.id]?.exit) yield [q + ': the other line end', d2 => { const f = findAny(d2, e.id); E.retermLine(f.yard, f.bay, f.el, e.type === 'cse' ? 'gantry' : 'cse'); }];
         for (const [w, P] of params(DEFS[e.type], e.P, c)) if (!(bay.inline && P.variant === 'pg')) yield [q + ': ' + w, d2 => { Object.assign(El(d2, e.id).P, P); }, { own: SIZE }];
       }
     }

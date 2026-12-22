@@ -143,6 +143,12 @@ function context(d, was, S0, off) {
     // (e: the yard as the edit left it, its own figures and pieces to be told from what follows)
     X.pairs.push({ X, y0, y, e: clone(y), reach0: reach(was, y0, X.feeds0) });
   }
+  // (a transformer whose own bay was taken away stands where it stood, not with the lower voltage
+  // yard it still feeds)
+  for (const it of d.items) {
+    const o0 = X.was0.has(it.id) && ownerOf(X.feeds0, it), o1 = o0 && ownerOf(X.feeds, it);
+    if (o1 && o1.bay.id !== o0.bay.id && !d.yards.some(y => y.bays.some(b => b.id === o0.bay.id))) X.feeds.set(it.id, X.feeds.get(it.id).filter(f => isIndoor(f.y)));
+  }
   // The items the edit itself put somewhere: they stay there
   X.held = new Set(d.items.filter(it => { const o = X.was0.get(it.id); return o && placeOf(o) !== placeOf(it); }).map(it => it.id));
   // What belongs to a yard and goes where it goes: the plant its bays stand at the end of, with its
@@ -221,6 +227,9 @@ function figures(X) {
       if (F1[k] == null) delete y.fig[k]; else y.fig[k] = F1[k];
     }
     if (moved && y.kv !== y0.kv) for (const [k, v] of Object.entries(F1)) if (y.fig[k] == null) y.fig[k] = v;
+    // (a figure put back to its default: the builder's own for this yard, where its voltage's would
+    // not hold the arrangement)
+    for (const [k, v] of Object.entries(F1)) if (y0.fig[k] != null && y.fig[k] == null) y.fig[k] = v;
     p.figs = !same(figs(y0), figs(y)) || !same(y0.clr, y.clr) || y0.busType !== y.busType || y0.dsType !== y.dsType;
   }
 }
@@ -388,8 +397,10 @@ function footings(p) {
   let any = false;
   for (const b of mine) {
     const near = y.bays.filter(o => o !== b && at.has(o.id) && Math.abs(o.col - b.col) <= 1 && o.side === b.side).flatMap(o => at.get(o.id));
+    // (and the bay's own: a piece past a portal of its high level span)
+    const legs = at.get(b.id).filter(o => !o.e && o.leg);
     let go = null;
-    for (const f of at.get(b.id)) for (const o of near) {
+    for (const f of at.get(b.id)) for (const o of f.e ? near.concat(legs.filter(q => Math.sign(q.x) === Math.sign(f.x) && Math.abs(q.x) < Math.abs(f.x))) : near) {
       if (Math.abs(f.u - o.u) >= f.hu + o.hu + 0.199 || Math.abs(f.x - o.x) >= f.hs + o.hs + 0.199) continue;
       // (a portal of a high level span: with the piece the span leaves; one behind the busbars, for the
       // row there, stays)
@@ -444,7 +455,8 @@ function retied(y0, bay0, y, bay) {
 function heights(p) {
   const { y0, y, e } = p;
   if (!p.figs && !p.busMoved) return;
-  if (e.fig.spanZ === y0.fig.spanZ) { const q = clone(y0); raiseSpans(q); if (figs(q).spanZ === figs(y0).spanZ) raiseSpans(y); }
+  if (e.fig.spanZ == null && y0.fig.spanZ != null) raiseSpans(y);
+  else if (e.fig.spanZ === y0.fig.spanZ) { const q = clone(y0); raiseSpans(q); if (figs(q).spanZ === figs(y0).spanZ) raiseSpans(y); }
   const q0 = clone(y0), q = clone(y);
   sizeSwitchgear(q0); sizeSwitchgear(q);
   for (const bay of y.bays) for (const el of bay.eq) {
@@ -527,6 +539,7 @@ function companions(X) {
     }
   }
   S1 = null;
+  const moved = [];
   for (const it of d.items) {
     if (it.type !== 'kiosk' || !it.bays || !it.bays.length || X.held.has(it.id) || !X.was0.has(it.id)) continue;
     const p = X.pairs.find(q => q.y.bays.some(b => b.id === it.bays[0])), bay = p && p.y.bays.find(b => b.id === it.bays[0]), bay0 = p && p.y0.bays.find(b => b.id === it.bays[0]);
@@ -546,6 +559,15 @@ function companions(X) {
     if (Math.hypot(q[0] - o.x, q[1] - o.y) < 0.006 && near0(a0.deg, a1.deg)) continue;
     put(it, q);
     if (!near0(a0.deg, a1.deg)) it.rot = deg360(R2((o.rot || 0) + a1.deg - a0.deg));
+    moved.push([it, a1, x + (now ? now.x - by.x : 0), wide && !bay.inline ? v * k : v]);
+  }
+  // (one that came down on another's place, a bay beside it having its own there: along the bay from
+  // it, or by the bay's other edge)
+  for (const [it, a, x, v] of moved) {
+    const others = d.items.filter(o => o !== it && !isRoute(o)).map(o => [o, foot(d, o)]).filter(o => o[1]);
+    const clear = () => { const f = foot(d, it); return !f || others.every(o => overlapArea(f, o[1]) < 0.01); };
+    if (clear()) continue;
+    if (![1.6, -1.6, 3.2, -3.2].some(dx => { put(it, a.out(x + dx, v)); return clear(); }) && ![0, 1.6, -1.6].some(dx => { put(it, a.out(x + dx, -v)); return clear(); })) put(it, a.out(x, v));
   }
 }
 // Transformers that grew, or stand closer in narrower bays, moved apart along the busbars
