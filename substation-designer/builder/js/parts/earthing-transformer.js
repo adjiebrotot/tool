@@ -25,7 +25,7 @@ def({
     { k: 'aux', label: 'Station service winding', unit: 'kVA', min: 0, max: 1600, step: 10, def: () => 0, tip: 'A low voltage winding on the same core supplies the station. 0 for none.' },
     { k: 'hvTerm', label: 'Connection', opts: [['cable', 'Cable box (dead front)'], ['bush', 'Open bushings']], def: () => 'cable', tip: 'Open bushings stand within reach: they need a barrier fence round the unit.' }],
   build(P) {
-    const g = new Geo(), A = { kva: zigKva(P), hv: P.hv, mount: 'pad', hvTerm: P.hvTerm, tank: 'auto', neutral: true };
+    const g = new Geo(), A = { kva: zigKva(P), hv: P.hv, mount: 'pad', hvTerm: P.hvTerm, tank: 'auto', neutral: true, lvKva: P.aux, noLv: !P.aux };
     return pad(g, A, auxDims(A));
   },
 });
