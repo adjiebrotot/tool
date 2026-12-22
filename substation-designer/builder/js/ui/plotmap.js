@@ -1,22 +1,19 @@
-/* The plot on a map: the reader finds the place on OpenStreetMap and draws the land's corners,
-   or clicks inside a plot that is already mapped (a substation, a field, a parcel of land use) to
-   take its outline. Then, for the Quick Builder, the side the road comes in from.
+/* The plot on a map: the reader finds the place on OpenStreetMap and draws the land's corners.
+   Then, for the Quick Builder, the side the road comes in from.
 
    Leaflet (1.9.4, from cdnjs, as the Transmission Line Router loads it) is fetched the first
    time the dialog opens, so the tool itself loads nothing extra. Tiles from tile.openstreetmap.org
-   with its attribution; place search by Photon, which ranks a place near the map's middle first;
-   mapped outlines by Overpass (is_in at the click, then the smallest closed way round it).
+   with its attribution; place search by Photon, which ranks a place near the map's middle first.
 
    openPlotMap({ ll, access, name, title, askAccess }) resolves with { ll: [[lat, lon], ...]
    anticlockwise, access: the side the road comes in from (from corner i to corner i + 1) or -1,
    name }, or null when it is closed without one. */
 
-import { area, perimeter, selfCross, simplify, llToXY, xyToLL } from '../plot.js';
+import { area, perimeter, selfCross, llToXY } from '../plot.js';
 import { h } from './fields.js';
 
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const PHOTON = 'https://photon.komoot.io/api/';
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const MAX_CORNERS = 120;
 
 let leafletP = null;
@@ -70,8 +67,7 @@ export function openPlotMap(opts = {}) {
     const fig = h('span', { class: 'sdb-pm-fig' });
     const input = h('input', { type: 'search', class: 'sdb-pm-q', placeholder: 'Find a place, or paste a latitude, longitude', 'aria-label': 'Find a place', autocomplete: 'off' });
     const list = h('ul', { class: 'sdb-pm-list', role: 'listbox', hidden: '' });
-    const bDraw = h('button', { type: 'button', class: 'btn-secondary is-on', text: 'Draw corners', onclick: () => setMode('draw') });
-    const bPick = h('button', { type: 'button', class: 'btn-secondary', text: 'Take a mapped outline', title: 'Click inside a plot that is already on OpenStreetMap', onclick: () => setMode('pick') });
+    const bDraw = askAccess ? h('button', { type: 'button', class: 'btn-secondary is-on', text: 'Draw corners', onclick: () => setMode('draw') }) : null;
     const bRoad = askAccess ? h('button', { type: 'button', class: 'btn-secondary', text: 'Road side', title: 'Click the side of the plot the road comes in from', onclick: () => setMode('access') }) : null;
     const bUndo = h('button', { type: 'button', class: 'btn-secondary', text: 'Undo corner', onclick: undo });
     const bClear = h('button', { type: 'button', class: 'btn-secondary', text: 'Clear', onclick: () => { pts = []; closed = false; access = -1; setMode('draw'); draw(); } });
@@ -83,7 +79,7 @@ export function openPlotMap(opts = {}) {
         h('button', { type: 'button', class: 'btn-bare sdb-dlg-close', title: 'Close', 'aria-label': 'Close', html: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => close(null) })),
       h('div', { class: 'sdb-pm-bar' },
         h('div', { class: 'sdb-pm-search' }, input, list),
-        h('div', { class: 'sdb-pm-tools' }, bDraw, bPick, bRoad, bUndo, bClear)),
+        h('div', { class: 'sdb-pm-tools' }, bDraw, bRoad, bUndo, bClear)),
       mapEl,
       h('div', { class: 'sdb-pm-foot' }, h('div', { class: 'sdb-pm-say' }, msg, fig),
         h('button', { type: 'button', class: 'btn-secondary', text: 'Cancel', onclick: () => close(null) }), bOk));
@@ -125,7 +121,7 @@ export function openPlotMap(opts = {}) {
     }
     function setMode(m) {
       mode = m;
-      for (const [b, k] of [[bDraw, 'draw'], [bPick, 'pick'], [bRoad, 'access']]) if (b) { b.classList.toggle('is-on', mode === k); b.setAttribute('aria-pressed', String(mode === k)); }
+      for (const [b, k] of [[bDraw, 'draw'], [bRoad, 'access']]) if (b) { b.classList.toggle('is-on', mode === k); b.setAttribute('aria-pressed', String(mode === k)); }
       if (mapEl) mapEl.dataset.mode = mode;
       say();
     }
@@ -134,12 +130,11 @@ export function openPlotMap(opts = {}) {
       const n = pts.length;
       msg.classList.toggle('is-bad', !!(closed && (F.cross || F.A < 100)));
       if (text) msg.textContent = text;
-      else if (mode === 'pick') msg.textContent = 'Click inside a plot that is mapped on OpenStreetMap (a substation, a field, an industrial lot) to take its outline.';
       else if (mode === 'access') msg.textContent = closed ? 'Click the side of the plot the road comes in from. The entrance and the gate go there.' : 'Close the outline first, then click the side the road comes in from.';
       else if (closed && F.cross) msg.textContent = 'Its sides cross: drag a corner until they do not.';
       else if (closed && F.A < 100) msg.textContent = 'That is too small for a substation.';
       else if (closed) msg.textContent = 'Drag a corner to move it, drag a small dot to add one, double-click a corner to take it out.' + (askAccess ? (access >= 0 ? ' The road comes in on side ' + (access + 1) + '.' : ' Then pick the road side, or leave it and the builder picks one.') : '');
-      else if (n === 0) msg.textContent = 'Find the place, then click the map at each corner of the plot. Or take an outline already on the map.';
+      else if (n === 0) msg.textContent = 'Find the place, then click the map at each corner of the plot.';
       else if (n < 3) msg.textContent = 'Click the next corner.';
       else msg.textContent = 'Click the next corner, or the first one again to close the outline.';
       fig.textContent = n >= 3 ? n + ' corners, ' + Math.round(F.A).toLocaleString('en') + ' m² (' + (F.A / 1e4).toFixed(2) + ' ha), ' + Math.round(F.L) + ' m round' : '';
@@ -239,7 +234,6 @@ export function openPlotMap(opts = {}) {
     }
     function onClick(e) {
       const ll = [e.latlng.lat, e.latlng.lng];
-      if (mode === 'pick') { pickOutline(ll); return; }
       if (mode === 'access') {
         if (!closed) return;
         const i = sideNear(e, 30);
@@ -252,49 +246,6 @@ export function openPlotMap(opts = {}) {
       pts.push(ll);
       draw();
     }
-    // A plot already mapped: the smallest closed way that holds the click, simplified to 0.3 m
-    function pickOutline(ll) {
-      say('Asking OpenStreetMap what is mapped there…');
-      const q = '[out:json][timeout:25];is_in(' + ll[0].toFixed(7) + ',' + ll[1].toFixed(7) + ')->.a;way(pivot.a);out geom;way(around:5,' + ll[0].toFixed(7) + ',' + ll[1].toFixed(7) + ')[power=substation];out geom;';
-      const ask = k => fetch(OVERPASS[k], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .catch(err => (k + 1 < OVERPASS.length ? ask(k + 1) : Promise.reject(err)));
-      ask(0).then(js => {
-        let best = null;
-        for (const w of js.elements || []) {
-          const g = (w.geometry || []).map(p => [p.lat, p.lon]);
-          if (g.length < 4 || g[0][0] !== g[g.length - 1][0] || g[0][1] !== g[g.length - 1][1]) continue;
-          g.pop();
-          const F = plotFigures(g);
-          if (F.A < 100 || F.A > 5e6) continue;
-          if (!insideLL(ll, g)) continue;
-          if (!best || F.A < best.A) best = { g, A: F.A, tags: w.tags || {} };
-        }
-        if (!best) { say('Nothing closed is mapped round that point. Draw the corners instead.'); return; }
-        // Simplified in metres, back to latitude and longitude
-        const o = { lat: best.g[0][0], lon: best.g[0][1], a: 0 };
-        let pg = simplify(llToXY(best.g, o), 0.3);
-        if (pg.length > MAX_CORNERS) pg = simplify(pg, 1.5);
-        pts = xyToLL(pg, o); closed = true; access = -1;
-        if (best.tags.name && !name) name = best.tags.name;
-        setMode('draw'); draw();
-        say('Took the outline of ' + (best.tags.name || describeTags(best.tags)) + ', ' + pts.length + ' corners. Drag a corner to change it.');
-      }, () => say('OpenStreetMap did not answer. Draw the corners instead, or try again in a moment.'));
-    }
-    function describeTags(t) {
-      if (t.power === 'substation') return 'a mapped substation';
-      if (t.landuse) return 'an area of ' + t.landuse.replace(/_/g, ' ') + ' land';
-      return 'a mapped area';
-    }
-    function insideLL(p, g) {
-      let c = false;
-      for (let i = 0, j = g.length - 1; i < g.length; j = i++) {
-        const a = g[i], b = g[j];
-        if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c;
-      }
-      return c;
-    }
-
     // Draw the outline, its corners (drag, double-click to take out), the dots mid-side (drag to
     // add a corner) and the road side
     function draw() {

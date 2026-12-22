@@ -62,8 +62,7 @@ export function createDrawPanel(app, host) {
       v === 'plan' ? sec('Sections', grid(tool('cut', 'Section line', 'A section anywhere: two ends and the side to look towards. It gets a letter, marks on the plan and a sheet of its own.', {}, markIcon('cut')))) : '',
       sec('Shapes and text', grid(T('text'), T('line'), T('rect'), T('circ'), T('arc'), T('cloud'))),
       sec('Symbols', h('div', { class: 'sdb-draw-grid is-sym' }, ...symbolsFor(v).map(k => tool('sym', SYMBOLS[k].name, SYMBOLS[k].name + (SYMBOLS[k].m ? ', at its real size' : '') + '.', { sym: k }, symbolIcon(k), 'is-sym')))),
-      sec('Pen', penRow(k => pen()[k], (k, x) => { pen()[k] = x; app.stage.draft.redraw(); })),
-      sec('Background', h('p', { class: 'field-sub', text: 'A survey or a picture under the plan, locked until you unlock it: DXF, PDF, PNG, JPG or SVG.' }), h('button', { type: 'button', class: 'sdb-add', text: '+ Add a background', onclick: () => app.pickBackdrop() })));
+      sec('Pen', penRow(k => pen()[k], (k, x) => { pen()[k] = x; app.stage.draft.redraw(); })));
     for (const e of host.querySelectorAll('.sdb-draw-sec')) if (!e.children.length) e.remove();
   }
   return { render, sync() { const t = app.stage.draft.tool, k = app.view + '|' + (app.view === '3d' ? '' : app.stage.viewId()) + '|' + (t ? t.k + JSON.stringify(t.opts) : ''); if (k !== drawn) { drawn = k; render(); } } };

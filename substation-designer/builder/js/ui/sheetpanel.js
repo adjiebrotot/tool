@@ -1,13 +1,12 @@
-/* The Sheets tab: the title block, the drawing style, every sheet of the set, the revisions, the
-   notes and the backgrounds under the plan. And in Properties, what the designer drew: a mark
-   (marks.js), a section line (sheetset.js), a background (underlay.js). */
+/* The Sheets tab: the title block, the drawing style, every sheet of the set, the revisions and the
+   notes. And in Properties, what the designer drew: a mark
+   (marks.js), a section line (sheetset.js). */
 
 import { MARKS, SYMBOLS, FILLS, symbolsFor, measure, isModelView } from '../marks.js';
-import { NOTE_ON, revsOf, nextRev, shiftGrid } from '../sheetset.js';
+import { NOTE_ON, revsOf, nextRev } from '../sheetset.js';
 import { allSheets, sheetOf, sheetBase, stdNotes, viewShapes, cutLetter } from '../sheet.js';
 import { styleOf, styleName, sheetLabel, scaleText, len, dateText } from '../drawstyle.js';
 import { findAny, gridOf, today } from '../model.js';
-import { asset } from '../underlay.js';
 import { h, num, text, select, toggle, group, two, iconBtn } from './fields.js';
 import { penRow, markIcon, symbolIcon } from './drawpanel.js';
 
@@ -96,18 +95,11 @@ export function createSheetPanel(app, host) {
       std.length ? h('details', { class: 'sdb-std-notes' }, h('summary', { text: 'Standard notes on this sheet' }), ...std) : null);
   }
 
-  function backgrounds() {
-    const L = app.d.under || [];
-    return group('Backgrounds', L.length ? list(...L.map(u => h('div', { class: 'sdb-row' + (u.hide ? ' is-off' : '') }, h('button', { type: 'button', class: 'sdb-row-main', onclick: () => { app.setView('plan'); app.select(u.id); app.showProps(); } }, h('span', { class: 'sdb-row-name', text: u.name }), h('span', { class: 'sdb-row-sub', text: (u.free ? 'unlocked, ' : 'locked, ') + R2(u.w * u.k) + ' × ' + R2(u.h * u.k) + ' m' })),
-      iconBtn('view', u.hide ? 'Show it' : 'Hide it', () => change(u.hide ? 'Show a background' : 'Hide a background', d => { const v = d.under.find(x => x.id === u.id); if (v.hide) delete v.hide; else v.hide = true; }, { keepPanel: false }))))) : h('p', { class: 'field-sub', text: 'A survey drawing or a picture under the plan: DXF, PDF, PNG, JPG or SVG.' }),
-    add('+ Add a background', () => app.pickBackdrop()));
-  }
-
   function render() {
     const p = host.closest('.sdb-panels'), top = p ? p.scrollTop : 0;
     host.className = 'sdb-inspector sdb-insp';
     host.innerHTML = '';
-    host.append(sheets(), revisions(), notes(), backgrounds(), titleBlock(), styleBtn());
+    host.append(sheets(), revisions(), notes(), titleBlock(), styleBtn());
     if (p) p.scrollTop = top;
   }
   return { render };
@@ -115,7 +107,7 @@ export function createSheetPanel(app, host) {
 
 /* ---- Properties of what is drawn. kit: the inspector's own pieces { head, crumbs, btn, actions, delBtn } ---- */
 export function draftPanel(app, f, kit) {
-  return f.kind === 'mark' ? markPanel(app, f.mark, kit) : f.kind === 'cut' ? cutPanel(app, f.cut, kit) : underPanel(app, f.under, kit);
+  return f.kind === 'mark' ? markPanel(app, f.mark, kit) : cutPanel(app, f.cut, kit);
 }
 const areaField = (label, value, onChange) => { const t = h('textarea', { class: 'txt-input', rows: '3', maxlength: '2000', 'aria-label': label }); t.value = value || ''; t.addEventListener('change', () => onChange(t.value)); return h('div', { class: 'field-row' }, h('div', { class: 'sdb-lab' }, h('span', { class: 'field-label', text: label })), t); };
 
@@ -163,25 +155,5 @@ function cutPanel(app, c, kit) {
       num({ label: 'Sees as far as', unit: 'm', value: c.depth || 0, min: 0, max: 2000, step: 1, tip: 'How far beyond the line things are drawn. 0 draws all there is.', onChange: v => edit('Change how far the section sees', q => { q.depth = v || 0; }) }),
       two(en('a', 0, 'Start, E'), en('a', 1, 'Start, N')), two(en('b', 0, 'End, E'), en('b', 1, 'End, N'))),
     kit.actions(kit.btn('Open it', () => app.showSection('cut:' + id), 'view'), kit.btn('Look the other way', () => edit('Turn the section round', q => { q.side = -q.side; })), kit.delBtn('Delete', id)));
-  return wrap;
-}
-
-function underPanel(app, u, kit) {
-  const wrap = h('div'), id = u.id;
-  const edit = (what, fn, o) => app.commit(what, d => { const q = findAny(d, id); if (q) fn(q.under, d); }, Object.assign({ style: true }, o));
-  const own = u.cx != null, at = own && Math.abs(u.x - u.cx) < 0.01 && Math.abs(u.y - u.cy) < 0.01 && !u.rot;
-  wrap.append(kit.crumbs([]), kit.head(null, 'site', u.name, u.kind === 'cad' ? 'Survey drawing, as lines' : 'Picture', 'It lies under the plan and is no part of the design. ' + (u.free ? 'Unlocked: drag it on the plan.' : 'Locked: a click goes through it.') + (asset(u.a) ? '' : ' Its picture was not kept in this browser: open the design from its file, or add it again.'), markIcon('rect')),
-    group('Setting it out',
-      h('div', { class: 'sdb-adds' }, h('button', { type: 'button', class: 'sdb-add', text: 'Scale from a known distance', onclick: () => app.draw('scale', { under: id }) }), h('button', { type: 'button', class: 'sdb-add', text: 'Set out by two points', onclick: () => app.draw('fit', { under: id }) }),
-        own && !at ? h('button', { type: 'button', class: 'sdb-add', text: 'Put it at its own coordinates', onclick: () => edit('Put the background at its own coordinates', q => { q.x = q.cx; q.y = q.cy; q.rot = 0; }) }) : null,
-        own && !at ? h('button', { type: 'button', class: 'sdb-add', text: 'Take the site grid from it', onclick: () => edit('Take the site grid from the survey', (q, d) => { const g = gridOf(d), dx = q.cx - q.x, dy = q.cy - q.y; shiftGrid(d, R3(g[0] + dx), R3(g[1] + dy), true); }, { style: false, record: true }) }) : null),
-      two(num({ label: 'Corner, E', unit: 'm', value: R3(u.x), step: 0.5, onChange: v => edit('Move the background', q => { q.x = v || 0; }) }), num({ label: 'Corner, N', unit: 'm', value: R3(u.y), step: 0.5, onChange: v => edit('Move the background', q => { q.y = v || 0; }) })),
-      two(num({ label: 'Width', unit: 'm', value: R3(u.w * u.k), min: 0.1, step: 1, tip: 'It keeps its shape: the depth follows the width.', onChange: v => { if (v) edit('Size the background', q => { q.k = v / q.w; }); } }), num({ label: 'Turned', unit: '°', value: R3(u.rot || 0), min: -360, max: 360, step: 1, onChange: v => edit('Turn the background', q => { q.rot = (((v || 0) % 360) + 360) % 360; }) })),
-      u.mm ? num({ label: 'Scale printed on the page, 1 to', value: Math.round(u.k / u.mm * 1000), min: 1, max: 100000, step: 50, onChange: v => { if (v) edit('Scale the background', q => { q.k = q.mm * v / 1000; }); } }) : null),
-    group('How it is drawn', num({ label: 'Strength', unit: '%', value: Math.round(u.op * 100), min: 5, max: 100, step: 5, onChange: v => edit('Change how strongly the background is drawn', q => { q.op = (v || 50) / 100; }) }),
-      toggle({ label: 'Locked', value: !u.free, tip: 'Locked, a click or a drag goes through to the design over it.', onChange: v => edit(v ? 'Lock the background' : 'Unlock the background', q => { if (v) delete q.free; else q.free = true; }) }),
-      toggle({ label: 'Shown', value: !u.hide, onChange: v => edit(v ? 'Show the background' : 'Hide the background', q => { if (v) delete q.hide; else q.hide = true; }) }),
-      toggle({ label: 'On the printed sheet too', value: !u.noPrint, onChange: v => edit('Change what is printed', q => { if (v) delete q.noPrint; else q.noPrint = true; }) })),
-    kit.actions(kit.delBtn('Delete', id)));
   return wrap;
 }

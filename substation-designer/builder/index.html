@@ -140,8 +140,7 @@
       <span class="sdb-tb-sep" aria-hidden="true"></span>
       <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
       <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design (.json), or a survey or picture to lie under the plan (DXF, PDF, PNG, JPG, SVG)" aria-label="Open a design, a survey or a picture"></button>
-      <input type="file" id="sdbOpenInput" accept=".json,application/json,.dxf,.pdf,.png,.jpg,.jpeg,.webp,.svg" hidden>
-      <input type="file" id="sdbUnderInput" hidden>
+      <input type="file" id="sdbOpenInput" accept=".json,application/json" hidden>
       <button class="btn-bare sdb-tb sdb-tb-icon sdb-tb-clear" id="sdbClear" type="button" data-icon="trash" title="Clear the design (asks first, and Undo brings it back)" aria-label="Clear the design"></button>
       <button class="btn-primary sdb-export" id="sdbExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sdbExportMenu" title="Download the drawings, the model or the schedule">⬇ <span class="sdb-dl-word">Export</span></button>
     </div>
@@ -168,17 +167,13 @@
        Each has the Rolling sphere switch, the one setting in all three, and Arrange, which lays the
        plan out from the single line diagram (and says when the diagram has changed since). -->
   <div class="sdb-viewbar sdb-card sdb-planbar" id="sdbPlanbar" hidden>
-    <!-- Drawing aids, as a CAD editor has them: the snap step for drags and arrow keys, and Ortho
-         (F8) to keep a drag square to the plan. Alt held drags freely. Kept in this browser. -->
+    <!-- The snap step for drags and arrow keys, as a CAD editor has it. Alt held drags freely. Kept in
+         this browser. -->
     <label class="sdb-snap" title="The step a drag or an arrow key moves by. Auto: 0.5 m for plant and switchyards, 0.05 m for equipment along its bay. Hold Alt while dragging for no snap at all.">
       <span>Snap</span>
       <select class="sel-sm" data-snap data-no-persist aria-label="Snap step">
         <option value="auto">Auto</option><option value="0">Off</option><option value="0.05">0.05 m</option><option value="0.1">0.1 m</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="5">5 m</option>
       </select>
-    </label>
-    <label class="sdb-roofs sdb-ortho" title="Ortho (F8): a drag keeps to east-west or north-south, whichever it is nearer">
-      <span>Ortho</span>
-      <span class="toggle-switch"><input type="checkbox" data-ortho data-no-persist aria-label="Ortho"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
     <!-- What a change does to what stands round it (js/pins.js), kept with the design -->
     <label class="sdb-snap" title="What a change does to what stands round it: move it to keep the clearances, ask first, or leave it where it stands. Pinned and existing plant never moves by itself.">
@@ -213,7 +208,7 @@
       <button class="seg-btn" type="button" data-cam="east" aria-pressed="false" title="Low, from the east side">E</button>
       <button class="seg-btn" type="button" data-cam="north" aria-pressed="false" title="Low, from the north side">N</button>
       <button class="seg-btn" type="button" data-cam="west" aria-pressed="false" title="Low, from the west side">W</button>
-      <button class="seg-btn" type="button" data-cam="walk" aria-pressed="false" title="Walk the yard from where you are looking: W A S D or the arrows walk, Shift runs, Space jumps, E opens or closes the switch you face, I shows its details, M its size">Walk</button>
+      <button class="seg-btn" type="button" data-cam="walk" aria-pressed="false" title="Walk the yard from where you are looking: W A S D or the arrows walk, Shift runs, E opens or closes the switch you face, M shows its size">Walk</button>
     </div>
     <label class="sdb-roofs" title="Roofs on or off: off opens the buildings from above, to look at the switchgear and the rooms inside">
       <span>Roofs</span>

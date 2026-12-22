@@ -14,7 +14,6 @@ import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf, shapesOn } from './sheet.js';
 import { letGo, MARKS, SYMBOLS } from './marks.js';
 import { pruneSheets } from './sheetset.js';
-import * as UN from './underlay.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import { isIndoor } from './indoor.js';
@@ -29,7 +28,6 @@ import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
 import { createDrawPanel } from './ui/drawpanel.js';
 import { createSheetPanel } from './ui/sheetpanel.js';
-import { ACCEPT, isBackdrop, readBackdrop, addBackdrop } from './ui/backdrop.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
@@ -55,18 +53,17 @@ const app = {
   multi: [],
 };
 
-/* ---- Snap and ortho, the drawing aids a CAD editor has (kept in this browser, not the design) ---- */
+/* ---- Snap, the drawing aid a CAD editor has (kept in this browser, not the design) ---- */
 // step: 'auto' (0.5 m for plant and yards, 0.05 m for equipment along a bay, as before), 0 (off,
-// to the centimetre) or a step in metres for everything; ortho: a drag keeps square to the plan
+// to the centimetre) or a step in metres for everything
 const SNAP_KEY = 'sdb-snap';
-app.snap = (() => { try { const v = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); if (v && (v.step === 'auto' || v.step >= 0)) return { step: v.step, ortho: !!v.ortho }; } catch (e) { /* default */ } return { step: 'auto', ortho: false }; })();
+app.snap = (() => { try { const v = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); if (v && (v.step === 'auto' || v.step >= 0)) return { step: v.step }; } catch (e) { /* default */ } return { step: 'auto' }; })();
 app.snapItem = () => app.snap.step === 'auto' ? 0.5 : app.snap.step > 0 ? app.snap.step : 0.01;
 app.snapEl = () => app.snap.step === 'auto' ? 0.05 : app.snap.step > 0 ? app.snap.step : 0.01;
 app.setSnap = function (o) {
   Object.assign(app.snap, o);
   try { localStorage.setItem(SNAP_KEY, JSON.stringify(app.snap)); } catch (e) { /* private mode */ }
   for (const s of document.querySelectorAll('[data-snap]')) s.value = String(app.snap.step);
-  for (const b of document.querySelectorAll('[data-ortho]')) b.checked = !!app.snap.ortho;
 };
 window.SDB = app;
 
@@ -374,7 +371,6 @@ app.nameOf = function (o) {
   if (f.kind === 'yard') return f.yard.name;
   if (f.kind === 'mark') return (f.mark.k === 'sym' ? SYMBOLS[f.mark.sym] : MARKS[f.mark.k]).name.toLowerCase();
   if (f.kind === 'cut') return 'section line' + (f.cut.name ? ' ' + f.cut.name : '');
-  if (f.kind === 'under') return 'background ' + f.under.name;
   if (f.kind === 'item') return f.item.desig + ' ' + (f.item.name || DEFS[f.item.type].short || DEFS[f.item.type].name);
   return o;
 };
@@ -395,7 +391,7 @@ app.toggleSwitch = function (id) {
 // Bring what a check points at into view: its section if it is in another bay, else the plan
 function reveal(id) {
   const f = findAny(app.d, id);
-  if (f && (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under')) return;
+  if (f && (f.kind === 'mark' || f.kind === 'cut')) return;
   if (app.view === '3d' || app.view === 'sld') return;
   if (app.view === 'sec') {
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
@@ -611,8 +607,8 @@ app.drawPlot = async function () {
   app.commit('Draw the land on the map', d => { ok = OL.placeLand(d, r.ll); if (ok && r.name && !d.meta.site) d.meta.site = r.name; }, { fit: true });
   if (!ok) toast('That outline could not be used: its sides cross, or it is too small.');
 };
-app.siteShape = function (how) {
-  app.commit(how === 'rect' ? 'Make the land a rectangle' : 'Set the fence back from the land', d => { if (how === 'rect') OL.rectAgain(d); else OL.setBackAgain(d); });
+app.setFenceBack = function () {
+  app.commit('Set the fence back from the land', d => { OL.setBackAgain(d); });
 };
 // The gate stretched from one end (gateSpan in grips.js): its width and its new middle
 app.sizeGate = function (g) {
@@ -903,7 +899,7 @@ app.remove = function (id) {
   if (!f) return;
   const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.kind === 'item' ? f.item.desig : app.nameOf(id);
   const parent = f.kind === 'el' || f.kind === 'run' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
-  app.commit('Delete ' + name, d => { E.removeAny(d, id); }, { style: ['mark', 'cut', 'under'].includes(f.kind) });
+  app.commit('Delete ' + name, d => { E.removeAny(d, id); }, { style: ['mark', 'cut'].includes(f.kind) });
   app.select(parent && findAny(app.d, parent) ? parent : null);
   toast('Deleted ' + name + '.', 'ok', true);
 };
@@ -959,10 +955,6 @@ app.standBay = function (bayId, at) {
   app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } } }, { place: true, grow: true });
   if (r === 'taken') toast('A bay already stands at that end of the busbar. Move it first.', 'warn');
 };
-app.fitLand = function (shrink) {
-  app.commit(shrink ? 'Shrink the land to fit' : 'Fit the land', d => { E.fitLand(d, app.S, extent(d, app.S), shrink); }, { fit: true });
-  toast('The land is ' + app.d.site.W + ' × ' + app.d.site.D + ' m.');
-};
 app.toast = (m, s) => toast(m, s);
 
 /* ---- Nudge and turn the selection from the keyboard ---- */
@@ -976,7 +968,7 @@ function nudge(dx, dy, big) {
   }
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
-  if (f.kind === 'mark' || f.kind === 'cut' || (f.kind === 'under' && f.under.free)) {
+  if (f.kind === 'mark' || f.kind === 'cut') {
     const st = app.view === 'sld' ? (big ? 10 : 1) / stage.map.k : (big ? 10 : 1) * app.snapItem();
     stage.draft.shift(app.sel, app.view === 'sld' ? [dx * st, -dy * st] : [dx * st, dy * st], { merge: 'n' + app.sel });
     return true;
@@ -1076,23 +1068,12 @@ app.draw = function (k, opts = {}) {
   if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
   if (stage.draft.can(k)) stage.draft.start(k, opts); else toast(MARKS[k].name + ' is for ' + (k === 'lvl' ? 'sections and elevations' : 'the plan and the sections') + '.', 'warn');
 };
-// A survey or a picture chosen, for under the plan
-app.pickBackdrop = () => $('sdbUnderInput').click();
-async function openBackdrop(file) {
-  try {
-    const r = await readBackdrop(app, file, n => new Promise(ok => { const box = $('sdbStage').getBoundingClientRect(); stage.draft.ask({ clientX: box.left + box.width / 2 - 120, clientY: box.top + box.height / 3 }, { title: file.name + ' has ' + n + ' pages', fields: [['Page', 'of ' + n, 1]], ok: 'Open it' }, v => ok(v && v[0])); }));
-    if (r) addBackdrop(app, r);
-  } catch (e) { console.error(e); toast('That file could not be used: ' + (e && e.message ? e.message : e), 'error'); }
-}
-$('sdbUnderInput').setAttribute('accept', ACCEPT);
-$('sdbUnderInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openBackdrop(f); });
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
 for (const sel of document.querySelectorAll('[data-nb]')) sel.addEventListener('change', () => app.setNeighbours(sel.value));
 $('sdbOfferYes').addEventListener('click', () => app.takeOffer(true));
 $('sdbOfferNo').addEventListener('click', () => app.takeOffer(false));
-// Snap and Ortho over the plan
+// Snap over the plan
 for (const sel of document.querySelectorAll('[data-snap]')) sel.addEventListener('change', () => app.setSnap({ step: sel.value === 'auto' ? 'auto' : +sel.value }));
-for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('change', () => app.setSnap({ ortho: b.checked }));
 app.setSnap({});
 
 // Tabs
@@ -1115,8 +1096,6 @@ function setTab(k) {
 app.tab = () => activeTab;
 app.topOf = (k, top) => { if (k === activeTab) $('sdbSideBody').scrollTop = top; else tabTop[k] = top; };
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
-// The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
-app.showProps = () => setTab('props');
 
 // Docks: fold, and drag by the title bar (double-click puts it back)
 function fold(dock, btn, on) {
@@ -1149,7 +1128,7 @@ for (const [dock, btn] of [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), 
 // A phone opens on the drawing: both panels folded to their title bars
 if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
 // The walk in 3D needs neither panel: both fold for the walk and come back after (those that were
-// open). The walk's Details opens Properties again, for what it selected.
+// open).
 let walkFolded = [];
 app.walkMode = function (on) {
   const docks = [[$('sdbPalette'), $('sdbPalToggle')], [$('sdbSide'), $('sdbSideToggle')]];
@@ -1235,12 +1214,10 @@ $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  if (isBackdrop(file)) { openBackdrop(file); return; }
   file.text().then(txt => {
     let obj;
     try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
     if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
-    UN.takeAssets(obj.assets);
     app.load(obj, 'Opened ' + file.name, { file: true });
   });
 });
@@ -1310,7 +1287,6 @@ document.addEventListener('keydown', e => {
   if (stage.wiring.on && (e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); if (e.key === 'Enter') stage.wiring.finish(); else stage.wiring.back(); return; }
   if (stage.draft.on && e.key === 'Enter') { e.preventDefault(); stage.draft.finish(); return; }
   if (stage.draft.on && e.key === 'Backspace') { e.preventDefault(); stage.draft.back(); return; }
-  if (e.key === 'F8') { e.preventDefault(); app.setSnap({ ortho: !app.snap.ortho }); toast('Ortho ' + (app.snap.ortho ? 'on: drags keep square to the plan.' : 'off.')); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.multi.length > 1) { e.preventDefault(); app.removeGroup(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
   if ((e.key === 'r' || e.key === 'R') && app.multi.length > 1) { app.turnGroup(e.shiftKey); return; }
@@ -1341,8 +1317,6 @@ if (restored && restored.d && typeof restored.d === 'object') {
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
   first = !app.d.yards.length && !app.d.items.length;
 }
-// The backgrounds' pictures come back from the browser's own database, a moment after the design
-UN.recall(app.d).then(any => { if (any && app.view !== '3d') stage.render({ force: true }); UN.dropAssets(new Set((app.d.under || []).map(u => u.a))); });
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
 if (first) start.open();

@@ -51,7 +51,6 @@ import { cleanAccept } from './findings.js';
 import { cleanStandard } from './standards.js';
 import { cleanMarks } from './marks.js';
 import { cleanSheetSet, viewIn, pruneSheets } from './sheetset.js';
-import { cleanUnder } from './underlay.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -410,14 +409,12 @@ export function normalise(src) {
   if (src.nb === 'ask' || src.nb === 'never') d.nb = src.nb;
   const acc = cleanAccept(src.accept);
   if (acc.length) d.accept = acc;
-  // The drawing set (sheetset.js), what is drawn on it (marks.js) and what lies under the plan (underlay.js)
-  for (const k of ['marks', 'cuts', 'under']) for (const o of Array.isArray(src[k]) ? src[k] : []) if (o && typeof o.id === 'string') seen(o.id);
+  // The drawing set (sheetset.js) and what is drawn on it (marks.js)
+  for (const k of ['marks', 'cuts']) for (const o of Array.isArray(src[k]) ? src[k] : []) if (o && typeof o.id === 'string') seen(o.id);
   d.seq = Math.max(d.seq, maxId + 1);
   cleanSheetSet(src, d);
   const marks = cleanMarks(src.marks, v => viewIn(d, v));
   if (marks.length) d.marks = marks;
-  const under = cleanUnder(src.under);
-  if (under.length) d.under = under;
   migrateBends(d, bends);
   settleLand(d);
   return d;
@@ -538,7 +535,7 @@ export function findAny(d, id) {
   // (a bay's own conductor, by the two points it joins: b12~e14.b>e15.a)
   const k = String(id).indexOf('~');
   if (k > 0) { const f = findAny(d, id.slice(0, k)); if (f && f.kind === 'bay') return Object.assign({}, f, { kind: 'run', key: id.slice(k + 1), id }); }
-  for (const [k, kind] of [['marks', 'mark'], ['cuts', 'cut'], ['under', 'under']]) for (const o of d[k] || []) if (o.id === id) return { kind, [kind]: o };
+  for (const [k, kind] of [['marks', 'mark'], ['cuts', 'cut']]) for (const o of d[k] || []) if (o.id === id) return { kind, [kind]: o };
   return null;
 }
 

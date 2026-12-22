@@ -4,7 +4,6 @@
 import { draw, sheetFile } from './sheet.js';
 import { dxf } from './dxf.js';
 import { schedule, scheduleCSV } from './schedule.js';
-import { assetsOf } from './underlay.js';
 import { sideOf } from './sheetset.js';
 
 export function slug(s) {
@@ -94,7 +93,6 @@ export function exportCSV(S, d) {
 }
 
 export function exportJSON(d) {
-  const file = Object.assign({ tool: 'Substation Designer', url: 'https://tool.adjiebrotots.com/substation-designer/builder/' }, d), pics = assetsOf(d);
-  if (Object.keys(pics).length) file.assets = pics;   // (the content of its backgrounds)
+  const file = Object.assign({ tool: 'Substation Designer', url: 'https://tool.adjiebrotots.com/substation-designer/builder/' }, d);
   download(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }), slug(d.meta.title) + '.json');
 }

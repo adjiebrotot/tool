@@ -762,15 +762,15 @@ export function createView3d(app, host, msg) {
     scene.add(sun); scene.add(sun.target);
     ro = new ResizeObserver(resize); ro.observe(host);
     window.addEventListener('resize', resize);   // includes display-density changes
-    // A click (no drag) picks
+    // A click (no drag) picks; in a walk the view is for looking, and nothing is picked or operated from it
     let down = null;
     renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
+      if (walking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
       app.select(pick(e.clientX, e.clientY, true));
     });
     // A double-click on a breaker, disconnector or earthing switch operates it, slowly
-    renderer.domElement.addEventListener('dblclick', e => { const o = pick(e.clientX, e.clientY); if (o) operate(o); });
+    renderer.domElement.addEventListener('dblclick', e => { const o = !walking && pick(e.clientX, e.clientY); if (o) operate(o); });
     new MutationObserver(() => { if (shown) { theme(); requestRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   function theme() {
@@ -1072,44 +1072,47 @@ export function createView3d(app, host, msg) {
   function setCam(n) { if (n === camName) return; camName = n; if (onCam) onCam(n); }
 
   /* ---- Walk: a figure in a blue safety helmet walks the yard, the eye a few metres behind ----
-     W A S D (or the arrows) walk the way the camera looks, Shift runs, Space jumps, a drag turns
+     W A S D (or the arrows) walk the way the camera looks, Shift runs, a drag turns
      the view round the figure and the wheel brings the eye nearer or further. On a touch screen
      a pad walks it. Walk starts where the eye was looking (the point it orbited), the eye flying
      down to it. The figure keeps to what it can stand on (walk.js): it steps onto a kerb, a
      plinth or a trench cover, walks through a doorway, stops at a wall, a fence, a support or a
      closed gate, and the eye stops in front of a wall rather than look through it.
      Walking up to a piece of equipment names it on a card with what it is, its voltage, its
-     state and size: E opens or closes a breaker, disconnector or earthing switch (as a double-
-     click does), or the site gate; I selects it and opens its Properties; M draws its size in
-     the model. The figure is a rigged mannequin with idle, walk and run clips (models/walker.glb,
+     state and size: E opens or closes a breaker, disconnector or earthing switch, or the site
+     gate; M draws its size in the model. A click on the model selects nothing, and no handles
+     show. The figure is a rigged mannequin with idle, walk and run clips (models/walker.glb,
      loaded the first time Walk is asked for); the helmet with the circled A is drawn here and
      rides on its head bone. */
   let walker = null, walkerLoad = null, walking = false, walkRaf = 0, walkT = 0;
   let WG = null;                       // the walk grid (walk.js), made when Walk starts and again when the design changes
-  let wz = 0, wvz = 0, jumpReq = false; // the figure's feet height, its upward speed and a jump asked for
+  let wz = 0, wvz = 0;                 // the figure's feet height and its upward speed (it falls off a step)
   let wantDist = Math.hypot(4.2, 1.05), camD = wantDist;   // how far behind the figure the eye wants to be, and is
   let fly = null;                      // the eye's flight down to the figure as Walk starts
   let walkDirty = false, lastDraw = 0, frameT = 0, focusT = 0;
   let focus = null, glowMesh = null, dims = null, dimsOn = false, hud = null, mapKey = '';
   const keys = new Set();
   const WALK_KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  const ACT_KEYS = { KeyE: 'operate', KeyI: 'details', KeyM: 'dims', Space: 'jump', Escape: 'back' };
+  const ACT_KEYS = { KeyE: 'operate', KeyM: 'dims', Escape: 'back' };
   const WALK_SPEED = 1.45, RUN_SPEED = 3.9;   // m/s, near what the clips step at
-  const EYE = 1.45, JUMP = 3.6, GRAV = 9.81;  // m above the feet the eye orbits; m/s up a jump starts at; m/s² down
+  const EYE = 1.45, GRAV = 9.81;              // m above the feet the eye orbits; m/s² down
   function walkKeys() {
     const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
     // Caught before the page's own keys, so the arrows walk rather than nudge the selection and
     // Escape steps back out of the walk rather than only clear the selection
     window.addEventListener('keydown', e => {
-      if (!walking || !shown || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      if (!walking || !shown || typing(e.target)) return;
+      // (the keys that change a selection rest: one made from Checks or the Schedule is only looked at)
+      const mod = e.ctrlKey || e.metaKey;
+      if (e.code === 'Delete' || e.code === 'Backspace' || (mod ? e.code === 'KeyD' : e.code === 'KeyR')) { e.preventDefault(); e.stopPropagation(); return; }
+      if (mod || e.altKey) return;
       if (e.shiftKey) keys.add('run');
       const k = WALK_KEYS[e.code], a = ACT_KEYS[e.code];
       if (!k && !a) return;
       e.preventDefault(); e.stopPropagation();
       if (k) { keys.add(k); return; }
       if (e.repeat) return;
-      if (a === 'jump') jumpReq = true;
-      else if (a === 'back') back();
+      if (a === 'back') back();
       else walkAct(a);
     }, true);
     window.addEventListener('keyup', e => {
@@ -1236,9 +1239,12 @@ export function createView3d(app, host, msg) {
       fx = (cx - q[0]) / dl; fy = (cy - q[1]) / dl;
       p = [q[0] + fx * 9, q[1] + fy * 9, 0];
     }
+    // Nothing stays selected, and Space or Enter does not press the Walk button again
+    app.select(null);
+    if (document.activeElement && document.activeElement.matches('[data-cam]')) document.activeElement.blur();
     walking = true;
     setCam('walk');
-    wz = p[2]; wvz = 0; jumpReq = false; focus = null; focusT = 0; dimsOn = false;
+    wz = p[2]; wvz = 0; focus = null; focusT = 0; dimsOn = false;
     controls.enablePan = false; controls.enableZoom = false; controls.minDistance = 0.2; controls.maxDistance = Infinity;
     controls.enabled = false;
     // The flight down: from the eye as it is to a few metres behind the figure, a little above
@@ -1271,8 +1277,9 @@ export function createView3d(app, host, msg) {
     focus = null; dimsOn = false; glow(); clearDims();
     if (hud) hud.hide();
     walkClass(false);
-    if (gateF || gateAnim) { gateF = 0; gateAnim = null; if (WG) for (const L of WG.leaves) L.f = 0; drawLeaves(true); if (app.selOwners().includes('gate')) highlight(); }
+    if (gateF || gateAnim) { gateF = 0; gateAnim = null; if (WG) for (const L of WG.leaves) L.f = 0; drawLeaves(true); }
     WG = null;
+    highlight();   // (what a panel selected during the walk gets its handles)
     requestRender();
   }
   // (the app knows a walk is on: the toasts rise clear of the card)
@@ -1288,14 +1295,13 @@ export function createView3d(app, host, msg) {
     else if (app.sel) app.select(null);
     else { stopWalk(); setCam(''); }
   }
-  /* What the card's buttons and the keys do: operate, details, dims */
+  /* What the card's buttons and the keys do: operate, dims */
   function walkAct(a) {
     if (!walking) return;
     if (!focus && !(a === 'dims' && dimsOn)) { app.toast('Walk up to a piece of equipment first: its name shows at the foot of the view.'); return; }
     if (a === 'dims') { dimsOn = !dimsOn; showDims(dimsOn ? focus : null); card(); walkDirty = true; return; }
     const o = focus.o;
-    if (a === 'details') { app.select(o); if (app.showProps) app.showProps(); hudFrame(); }
-    else if (a === 'operate') {
+    if (a === 'operate') {
       if (o === 'gate') swingGate();
       else {
         const f = app.S.els[o];
@@ -1333,7 +1339,7 @@ export function createView3d(app, host, msg) {
       parts.push(size);
       hud.focus({
         name: (R.el.desig ? R.el.desig + ' ' : '') + (D ? D.name : R.el.type), state: s ? cap(s) : '', sub: parts.join(' · '),
-        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Sets it ' + (s === 'open' ? 'closed' : 'open') + ' in the design, as a double-click does (Undo puts it back)' : '', dims: dimsOn,
+        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Sets it ' + (s === 'open' ? 'closed' : 'open') + ' in the design (Undo puts it back)' : '', dims: dimsOn,
       });
     } else if (R && R.item) {
       const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
@@ -1553,7 +1559,6 @@ export function createView3d(app, host, msg) {
     const st = hud && hud.stick;
     if (st && st.on) { ix = st.x; iy = -st.y; pace = Math.min(1, Math.hypot(ix, iy)); run = pace > 0.92; if (pace < 0.12) ix = iy = 0; }
     const mx = fx * iy + fy * ix, my = fy * iy - fx * ix, ml = Math.hypot(mx, my), moving = ml > 1e-6;
-    if (jumpReq) { jumpReq = false; if (wvz === 0 && wz <= floorAt(G, root.position.x, root.position.y) + 0.02) wvz = JUMP; }
     const n = Math.max(1, Math.ceil(dt / 0.04)), h = dt / n, speed = run ? RUN_SPEED : WALK_SPEED * Math.max(0.35, pace);
     const cl = (a, lo, hi) => Math.max(lo, Math.min(hi, a)), ok = (a, b) => canStand(G, a, b, wz);
     for (let k = 0; k < n; k++) {
@@ -1569,7 +1574,7 @@ export function createView3d(app, host, msg) {
         else if (ok(x, ny)) ty = ny;
         if (tx !== x || ty !== y) moveBy(tx - x, ty - y);
       }
-      // Up a step, down off one, a jump
+      // Up a step, down off one
       const fz = floorAt(G, root.position.x, root.position.y);
       if (wvz !== 0 || wz > fz + 0.005) {
         wvz -= GRAV * h;
@@ -1881,7 +1886,7 @@ export function createView3d(app, host, msg) {
   }
   function grips3d() {
     clearGrips();
-    if (!scene || !app.sel) { requestRender(); return; }
+    if (!scene || !app.sel || walking) { requestRender(); return; }   // (no handles in a walk)
     let F = null;
     if (app.sel === 'gate') {
       const g = app.S.site && app.S.site.gate;

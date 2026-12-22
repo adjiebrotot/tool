@@ -110,13 +110,6 @@ export function setOutline(d, which, pg) {
   regate(s, gm && [gm[0] - before, gm[1] - beforeY]);
   return d;
 }
-/* Back to a rectangle: the land's extent, the fence f inside it, the gate on the side nearest it */
-export function rectAgain(d) {
-  const s = d.site, gm = gateMiddle(s);
-  delete s.land; delete s.fenceLine; delete s.gateEdge;
-  regate(s, gm);
-  return d;
-}
 /* The fence f inside the land again, along every side */
 export function setBackAgain(d) {
   const s = d.site, gm = gateMiddle(s);

@@ -17,7 +17,6 @@ import { arrange } from '../builder/js/arrange.js';
 import { draw, viewsOf, viewShapes, sheetOf, stdNotes } from '../builder/js/sheet.js';
 import * as K from '../builder/js/marks.js';
 import * as SH from '../builder/js/sheetset.js';
-import * as UN from '../builder/js/underlay.js';
 import { dxf } from '../builder/js/dxf.js';
 import { pinBreaks } from '../builder/js/pins.js';
 import * as C from '../builder/js/classes.js';
@@ -454,17 +453,9 @@ part('sheets', () => {
   ok('a standard note can be left out', stdNotes(layout(R), R, viewShapes(layout(R), 'plan', R)).some(q => q[0] === 'prelim') && !/PRELIMINARY LAYOUT/i.test(words(pl)));
   ok('every revision is in the table', /FIRST ISSUE/i.test(words(pl)) && /BAY ADDED/i.test(words(pl)));
   ok('the next revision follows the last', [['A', 'B'], ['Z', 'AA'], ['0', '1'], ['P1', 'P2'], ['C02', 'C03']].every(([x, z]) => SH.nextRev(x) === z), ['A', 'Z', '0', 'P1', 'C02'].map(SH.nextRev));
-  // A survey as a background: read from a DXF, set to scale, set out by two points
-  const X = dxf(layout(R), R, 'plan'), D = UN.readDxf(X);
-  ok('a DXF is read as a background', D.l.length > 100 && D.t.length > 10 && D.k === 1 && D.w > 100, [D.l.length, D.t.length, D.k, D.w]);
-  ok('a character written by its code reads back', UN.readDxf(X.replace(/(\r\n1\r\n)TR1(?=\r\n)/, '$1\\U+00D7 90')).t.some(t => t[4] === '× 90'));
-  const u = { id: 'u900', name: 'Survey', kind: 'cad', a: UN.keep({ l: D.l, t: D.t }), x: 0, y: 0, w: D.w, h: D.h, k: 1, rot: 0, op: 0.5 };
-  UN.scaleBy(u, [0, 0], [10, 0], 25);
-  const q0 = UN.outOf(u, [0, 0]), q1 = UN.outOf(u, [10, 0]);
-  ok('a background is set to scale from a known distance', Math.abs(Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) - 25) < 1e-6);
-  UN.fitTwo(u, UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40]), [5, 5], [5, 55]);
-  ok('and set out by two points', [[0, 0, 5, 5], [30, 40, 5, 55]].every(([x, z, E0, N0]) => { const p = UN.outOf(u, [x, z]); return Math.hypot(p[0] - E0, p[1] - N0) < 0.01; }), [UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40])]);
-  R.under = [u]; ok('it is drawn under the plan and kept', /sd-ucad/.test(svgOf(again(R), 'plan')) && !/sd-ucad/.test(svgOf(again(R), 'sld')));
+  // A design saved with a survey under its plan, which the tool no longer has, opens without it
+  const old = again(Object.assign(JSON.parse(JSON.stringify(R)), { under: [{ id: 'u900', name: 'Survey', kind: 'cad', a: 'a1b2c3d4', x: 0, y: 0, w: 10, h: 10, k: 1, rot: 0, op: 0.5 }] }));
+  ok('a design with a background from before opens without it', !old.under && svgOf(old, 'plan') === svgOf(R, 'plan'));
 });
 
 /* ---- Drawn by hand on the plan from a blank site ------------------------------------------------ */

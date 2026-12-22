@@ -47,7 +47,7 @@ Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes
 what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
 standards, a bay's own width and phase spacing, conductors and their routes, joins and the busbar
 arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
-sheets, a survey under the plan, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
+sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
 `conductors`, `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line

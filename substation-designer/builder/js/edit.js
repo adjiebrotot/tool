@@ -882,8 +882,8 @@ export function removeAny(d, id) {
     // (one of a bay's own conductors: left out, and put back from the bay's panel)
     f.bay.runs = Object.assign({}, f.bay.runs, { [f.key]: { off: true } });
   } else {
-    // (what is drawn on the sheets, a section line, a background)
-    const k = f.kind === 'mark' ? 'marks' : f.kind === 'cut' ? 'cuts' : 'under';
+    // (what is drawn on the sheets, a section line)
+    const k = f.kind === 'mark' ? 'marks' : 'cuts';
     d[k] = d[k].filter(o => o.id !== id);
     if (!d[k].length) delete d[k];
   }

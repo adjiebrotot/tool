@@ -85,13 +85,11 @@ export function cutLine(d, c) {
   const g = [d.site.e0 || 0, d.site.n0 || 0], a = [c.a[0] - g[0], c.a[1] - g[1]], b = [c.b[0] - g[0], c.b[1] - g[1]], [p, q] = c.side < 0 ? [b, a] : [a, b], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
   return { o: p, e: q, h: [(q[0] - p[0]) / L, (q[1] - p[1]) / L], L, depth: c.depth > 0 ? c.depth : 1e9 };
 }
-/* The site grid's corner set anew: what is drawn on the plan and the section lines stay on the design,
-   and a background stays on the ground it was set out on. all: the background keeps its place too */
-export function shiftGrid(d, e0, n0, all) {
+/* The site grid's corner set anew: what is drawn on the plan and the section lines stay on the design */
+export function shiftGrid(d, e0, n0) {
   const dx = e0 - (d.site.e0 || 0), dy = n0 - (d.site.n0 || 0), R = v => Math.round(v * 1000) / 1000;
   d.site.e0 = e0; d.site.n0 = n0;
   for (const m of d.marks || []) if (m.v === 'plan') for (const q of m.p) { q[0] = R(q[0] + dx); q[1] = R(q[1] + dy); }
   for (const c of d.cuts || []) for (const k of ['a', 'b']) c[k] = [R2(c[k][0] + dx), R2(c[k][1] + dy)];
-  if (all) for (const u of d.under || []) { u.x = R(u.x + dx); u.y = R(u.y + dy); }
 }
 export const cutOf = (d, v) => (d.cuts || []).find(c => c.id === (v.startsWith('cut:') ? v.slice(4) : v));
