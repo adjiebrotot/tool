@@ -62,11 +62,13 @@ assert.ok(coil.only3d && coil.pts.length > 32);
 assert.ok(trap.prims.some(q => q.m === 'coil' && q.k === 'cyl' && q.only2d));
 near(Math.max(...coil.pts.map(p => Math.hypot(p[0], p[1]))) + coil.r, trap.P.coilD / 2);
 near(coil.pts.at(-1)[2] - coil.pts[0][2] + 2 * coil.r, trap.P.coilH);
+// Fans (fans.mjs looks at every one closely): on the radiators' sides, none on an ONAN unit
+const fansOf = P => make('tx', P).prims.filter(q => q.k === 'rotor');
+assert.equal(fansOf({ cooling: 'ONAN' }).length, 0);
 for (const cooling of ['ONAF', 'OFAF']) {
-  const fans = make('tx', { cooling }).prims;
-  const shrouds = fans.filter(q => q.m === 'cab' && q.bore);
-  assert.ok(shrouds.length);
-  assert.equal(fans.filter(q => q.m === 'fan').length, shrouds.length * 6);
+  const fans = fansOf({ cooling });
+  assert.equal(fans.length, 8);
+  assert.ok(fans.every(q => q.only3d && Math.abs(q.a[0]) === 1 && Math.abs(q.c[0]) > 1));
 }
 for (const variant of ['cb', 'db', 'vb', 'pg']) {
   const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv);

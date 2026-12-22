@@ -27,7 +27,8 @@
 
 import { def, Geo, insR } from './common.js';
 import { Detail, boltCircle, dial, gland } from './detail.js';
-import { reactorOil, BUNDM, FILL, WATER, bundDepth, reDims, FW, FWTO, fwHParam, oilGeom, oilUnit, marshallingBox, bund, reS, bushing, bundOut, massOf, WT, ZP, ZR, reNeutKv, reNeutGap } from './power.js';
+import { reactorOil, BUNDM, FILL, WATER, bundDepth, reDims, FW, FWTO, fwHParam, oilGeom, oilUnit, marshallingBox, bund, reS, bushing, bundOut, massOf, WT, ZP, ZR, reNeutKv, reNeutGap, handWheel, ratingPlate, breather } from './power.js';
+import { radiator, bracing } from './cooling.js';
 import { classOf } from '../classes.js';
 import { roundedRun } from '../geo.js';
 
@@ -58,17 +59,19 @@ function neutralReactor(g, d, xc, yc, s, kv, cable) {
   g.box(xc, yc, zb, Wn, Ln, Hn, 'tank');
   for (const k of [-1, 1]) for (const f of [-0.3, 0.3]) g.box(xc + k * (Wn / 2 + 0.03), yc + f * Ln, zb + 0.08, 0.06, 0.08, Hn - 0.16, 'tank');
   g.box(xc, yc, zt, Wn + 0.1, Ln + 0.1, 0.06, 'tank');
-  // Radiator panels on the far end, on top and bottom headers
-  const ye = yc + s * Ln / 2, zr0 = zb + 0.25, zr1 = zt - 0.2;
-  for (const zh of [zr0 + 0.06, zr1 - 0.06]) g.cylAx([xc, ye, zh], [xc, ye + s * 0.55, zh], 0.04, 'tank');
-  for (let f = 0; f < 5; f++) g.box(xc, ye + s * (0.12 + f * 0.09), zr0, Wn * 0.6, 0.02, zr1 - zr0, 'rad');
+  // A radiator on the far end
+  const rad = { x: xc, yo: yc, s, wall: Ln / 2, y0: Ln / 2 + 0.15, y1: Ln / 2 + 0.5, np: 8, z0: zb + 0.25, z1: zt - 0.2, w: 0.52, k: 0.6 };
+  radiator(g, rad);
+  bracing(g, rad, [xc]);
   // Small conservator over the -x half on two legs, its breather down the -x wall
   const cxn = xc - Wn / 2 + 0.16, czn = zc + 0.55, crn = 0.14, yb = yc - s * Ln * 0.2;
   g.cylAx([cxn, yc - Ln * 0.4, czn], [cxn, yc + Ln * 0.4, czn], crn, 'tank');
   for (const f of [-0.25, 0.25]) g.cyl(cxn, yc + f * Ln, zc, 0.03, czn - crn - zc + 0.02, 'steel');
   g.tube([[cxn, yb, czn - crn], [xc - Wn / 2 - 0.15, yb, czn - 0.3], [xc - Wn / 2 - 0.15, yb, 1.6]], 0.018, 'tank');
-  g.cyl(xc - Wn / 2 - 0.15, yb, 1.2, 0.06, 0.4, 'glass');
-  g.box(xc + Wn / 2 + 0.005, yc, zb + 0.8, 0.01, 0.3, 0.2, 'sign');
+  breather(g, xc - Wn / 2 - 0.15, yb, 1.6, 0.4, 0.06);
+  for (const k of [-1, 1]) d.rev([cxn, yc + k * Ln * 0.4, czn], [0, k, 0], [[-0.012, crn], [-0.012, crn + 0.02], [0.012, crn + 0.02], [0.012, 0]], 'tank', 24);
+  dial(g, [cxn, yc - Ln * 0.4 - 0.014, czn], [0, -1, 0], crn * 0.55);
+  ratingPlate(g, [xc + Wn / 2 + 0.002, yc, zb + 0.95], [1, 0, 0], 0.2, 0.28);
   // The neutral comes in on a bushing, or by cable into a box on the +x wall
   let tN;
   if (cable) {
@@ -192,7 +195,7 @@ def({
       g.cylAx([x, y, z], [x + sx * 0.12, y, z], r * 0.75, 'tank');
       g.cylAx([x + sx * 0.12, y, z], [x + sx * 0.26, y, z], r, 'steel');
       d.cyl(x + sx * 0.19, y, z + r * 0.8, 0.015, 0.14, 'steel');
-      d.ring(x + sx * 0.19, y, z + r * 0.8 + 0.14, 0.09, 0.012, 'steel');
+      handWheel(d, [x + sx * 0.19, y, z + r * 0.8 + 0.145], 0.09);
       g.cylAx([x + sx * 0.26, y, z], [x + sx * 0.3, y, z], r * 1.15, 'steel');
       boltCircle(g, [x + sx * 0.3, y, z], r * 0.9, 4, [sx, 0, 0]);
     };

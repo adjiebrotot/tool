@@ -3,6 +3,7 @@
 
 import { Detail, boltCircle, placard, dial } from './detail.js';
 import { def, r2, Geo, riser } from './common.js';
+import { TIP } from './cooling.js';
 import { clamp, swing, circle, louvres } from './buildings.js';
 
 const CANOPY_MAX = 1000;   // kVA: above it a standby set usually comes in an ISO container
@@ -95,7 +96,13 @@ def({
     }
 
     // ---- The enclosure
-    g.box(0, 0, zb + ht, L, W, h, 'cab');
+    // (in the 3D view a canopy's body stops short of its radiator end, which is open behind the louvre)
+    const open = Math.min(0.42, L * 0.14), xo = L / 2 - open;
+    if (box) g.box(0, 0, zb + ht, L, W, h, 'cab');
+    else {
+      g.box(0, 0, zb + ht, L, W, h, 'cab').only2d = true;
+      d.box((xo - L / 2) / 2, 0, zb + ht, xo + L / 2, W, h, 'cab');
+    }
     /* A door on face F, centred on u, w wide, from z0 up hd; its hinges on its left edge (hinge -1) or its
        right (+1). in: the share of its height a louvre panel fills from the bottom. */
     const door = (F, u, w, z0, hd, hinge, o = {}) => {
@@ -186,12 +193,37 @@ def({
         EA.box(d, 0, gz + 0.03, W * 0.76, gh - 0.06, 0.022, 0.003, 'fan');
         for (let i = 0; i < n; i++) EA.box(d, 0, gz + (i + 0.36) * gh / n, W * 0.76, gh * 0.28 / n, 0.022, 0.022, 'galv');
       }
-      // Radiator end: the discharge louvre (the fan behind it drawn in plan)
-      const rz = ht + 0.08, rh = h - 0.22, rw = W * 0.82;
-      ER.box(g, 0, rz - 0.03, rw + 0.06, rh + 0.06, 0, 0.012, 'steelw').noPlan = 1;
-      ER.box(d, 0, rz, rw, rh, 0.012, 0.003, 'fan');
-      { const [x, y] = ER.at(0, 0, 0.03); louvres(g, 'y', y, x, zb + rz, rw, rh); }
-      circle(g, L / 2 - 0.45, 0, zb + z1 + 0.1, Math.min(0.4, W * 0.33, h * 0.4));
+      /* Radiator end: the discharge louvre, and behind it the radiator's tubes and the engine's fan in
+         its shroud, blowing out through them (the fan drawn in plan) */
+      const rz = ht + 0.08, rh = h - 0.22, rw = W * 0.82, Rf = Math.min(0.4, W * 0.33, h * 0.4);
+      Object.assign(ER.box(g, 0, rz - 0.03, rw + 0.06, rh + 0.06, 0, 0.012, 'steelw') || {}, { noPlan: 1, only2d: true });
+      { const [x, y] = ER.at(0, 0, 0.03), k = g.p.length; louvres(g, 'y', y, x, zb + rz, rw, rh); g.p.slice(k).forEach(q => { q.only2d = true; }); }
+      circle(g, L / 2 - 0.45, 0, zb + z1 + 0.1, Rf);
+      const side = (W - rw) / 2, zr0 = zb + rz, zm = zr0 + rh / 2, xe = L / 2;
+      for (const s of [-1, 1]) {
+        d.box(xo + open / 2, s * (W - side) / 2, zb + ht, open, side, h, 'cab');
+        d.box(xe + 0.006, s * (rw / 2 + 0.015), zr0 - 0.03, 0.012, 0.03, rh + 0.06, 'steelw');
+      }
+      d.box(xo + open / 2, 0, zb + ht, open, rw, rz - ht, 'cab');
+      d.box(xo + open / 2, 0, zr0 + rh, open, rw, zb + z1 - zr0 - rh, 'cab');
+      for (const z of [zr0 - 0.03, zr0 + rh]) d.box(xe + 0.006, 0, z, 0.012, rw, 0.03, 'steelw');
+      d.box(xo + 0.003, 0, zr0, 0.006, rw, rh, 'rubber');
+      // Louvre: thin blades on two mullions, open enough to see through
+      const nb = Math.max(3, Math.round(rh / 0.095));
+      for (let i = 0; i < nb; i++) d.box(xe - 0.006, 0, zr0 + (i + 0.5) * rh / nb - 0.006, 0.05, rw, 0.012, 'galv');
+      for (const s of [-1, 1]) d.box(xe - 0.012, s * rw / 6, zr0, 0.02, 0.014, rh, 'galv');
+      // Radiator: its tanks top and bottom and the tubes between
+      const xc = xe - open * 0.3, nt = Math.round(rw / 0.055);
+      for (const z of [zr0, zr0 + rh - 0.05]) d.box(xc, 0, z, 0.06, rw, 0.05, 'fan');
+      for (let i = 0; i <= nt; i++) d.box(xc, (i / nt - 0.5) * (rw - 0.02), zr0 + 0.05, 0.03, 0.008, rh - 0.1, 'steelw');
+      // The fan: its shroud, the belt-driven shaft it runs on
+      const xs = xo + open * 0.36, R = Math.min(Rf, rh / 2 - 0.05, rw / 2 - 0.05) - TIP, w = Math.min(open * 0.3, R * 0.4);
+      if (R > 0.08) {
+        g.rotor([xs, 0, zm], [-1, 0, 0], { r: R, rh: R * 0.24, n: R > 0.3 ? 7 : 6, w, ph: 0.3 }, 'galv');
+        d.rev([xs - w * 0.6, 0, zm], [1, 0, 0], [[0, R + TIP + 0.004], [w * 1.2, R + TIP + 0.004], [w * 1.2, R + TIP], [0, R + TIP], [0, R + TIP + 0.004]], 'fan', 40);
+        d.cylAx([xo, 0, zm], [xs - w / 2 - 0.004, 0, zm], R * 0.12, 'steelw');
+        d.cylAx([xs - w / 2 - 0.03, 0, zm], [xs - w / 2 - 0.006, 0, zm], R * 0.22, 'steelw');
+      }
       // The silencer is inside, over the engine: only the outlet comes up through the roof, in a flashing collar
       const xr = L / 2 - Math.min(0.9, L * 0.22), yr = W * 0.18, zr = zb + z1 + 0.04;
       d.cyl(xr, yr, zr, rp * 2.1, 0.05, 'cab', rp * 1.3);
@@ -265,10 +297,26 @@ def({
       swing(g, 'y', -L / 2, 0, { a: -wl, b: wl, leaves: 2, side: -1 }, zf);
       // Roof: the radiator lies under a hood at the radiator end and blows up through it
       const Lr = Math.min(3.0, L * 0.3), hr = Math.min(0.6, h * 0.2), xrh = L / 2 - 0.25 - Lr / 2, zr = zb + z1 + 0.02;
-      g.box(xrh, 0, zr, Lr, W - 0.3, hr, 'cab');
-      d.box(xrh, 0, zr + hr - 0.01, Lr - 0.1, W - 0.4, 0.012, 'fan');
-      for (let i = 0, n = Math.max(3, Math.round((Lr - 0.1) / 0.09)); i < n; i++) d.box(xrh - (Lr - 0.1) / 2 + (i + 0.5) * (Lr - 0.1) / n, 0, zr + hr, 0.025, W - 0.42, 0.03, 'galv');
-      circle(g, xrh, 0, zr + hr + 0.05, Math.max(0.1, Math.min(0.9, (W - 0.5) / 2, Lr / 2 - 0.05)));
+      const wh = W - 0.3, tw = 0.04;
+      g.box(xrh, 0, zr, Lr, wh, hr, 'cab').only2d = true;
+      for (const s of [-1, 1]) {
+        d.box(xrh, s * (wh - tw) / 2, zr, Lr, tw, hr, 'cab');
+        d.box(xrh + s * (Lr - tw) / 2, 0, zr, tw, wh - 2 * tw, hr, 'cab');
+      }
+      // Open at the top under a grille of flat bars: the radiator core lying in the hood, the electric fans over it
+      const Rc = Math.max(0.1, Math.min(0.9, (W - 0.5) / 2, Lr / 2 - 0.05)), nf = Lr > 2.4 ? 2 : 1, xs = Array.from({ length: nf }, (_, i) => xrh + (i - (nf - 1) / 2) * Lr / nf);
+      circle(g, xrh, 0, zr + hr + 0.05, Rc);
+      d.box(xrh, 0, zr, Lr - 2 * tw, wh - 2 * tw, hr * 0.3, 'fan');
+      for (let i = 0, n = Math.round(Lr / 0.12); i < n; i++) d.box(xrh - Lr / 2 + (i + 0.5) * Lr / n, 0, zr + hr * 0.3, 0.012, wh - 0.1, 0.02, 'steelw');
+      for (let i = 0, n = Math.max(3, Math.round((Lr - 0.1) / 0.13)); i < n; i++) d.box(xrh - (Lr - 0.1) / 2 + (i + 0.5) * (Lr - 0.1) / n, 0, zr + hr - 0.012, 0.012, wh - 2 * tw, 0.03, 'galv');
+      for (const s of [-1, 0, 1]) d.box(xrh, s * wh / 4, zr + hr - 0.02, Lr - 2 * tw, 0.012, 0.012, 'galv');
+      const R = Math.min(Rc, Lr / nf / 2 - 0.1) - TIP, w = Math.min(hr * 0.3, R * 0.35), zf2 = zr + hr * 0.66;
+      if (R > 0.08) xs.forEach((x, i) => {
+        g.rotor([x, 0, zf2], [0, 0, -1], { r: R, rh: R * 0.2, n: 7, w, ph: i }, 'galv');
+        d.rev([x, 0, zf2 - w * 0.6], [0, 0, 1], [[-0.02, R + TIP + 0.03], [0, R + TIP], [w * 1.2, R + TIP], [w * 1.2, R + TIP + 0.02], [0, R + TIP + 0.02], [-0.02, R + TIP + 0.03]], 'fan', 44);
+        d.cyl(x, 0, zr + hr * 0.3, R * 0.17, zf2 - w / 2 - 0.006 - zr - hr * 0.3, 'steelw');              // motor
+        d.box(x, 0, zr + hr * 0.34, 0.05, wh - 2 * tw, hr * 0.09, 'steelw');                             // on its beam
+      });
       // Silencers on saddles on the roof (two above 1800 kVA, one for each bank of a V engine), the stack at their radiator end
       const ns = kva > 1800 ? 2 : 1, rs = Math.min(rp * 2.3, W * 0.2), x1 = xrh - Lr / 2 - 0.25;
       const Ls = Math.min(3.2, Math.max(1.0, L * 0.28), x1 + L / 2 - 0.2), x0 = x1 - Ls;

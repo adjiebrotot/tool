@@ -4,7 +4,8 @@
    with the pointer, and goes (the view is 3D from then on); a size with no picture of its own
    turns it to 3D too, so the model shown is always the one picked. More models shows one row
    of the others, picked at random. A switch in it (a disconnector, an earthing switch) opens and shuts over and over, at a
-   motor drive's pace, unless the reader's system asks for less motion. three.js comes from its
+   motor drive's pace, and its fans (a transformer's, an air conditioner's) turn, unless the reader's
+   system asks for less motion. three.js comes from its
    CDN (the page's importmap) only when the 3D view or a GLB is asked for. */
 
 import { outline, model, rig, dxf2d, dxf3d, sheetSvg } from './cad.js';
@@ -86,8 +87,8 @@ async function show3d() {
       const size = () => { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
       new ResizeObserver(size).observe(view);
       size();
-      (function loop(now) { controls.update(); swing(now || 0); renderer.render(scene, camera); requestAnimationFrame(loop); })();
-      three = { T, GLTFLoader, scene, camera, controls, sun, obj: null, rig: null, posed: null, f: -1 };
+      (function loop(now) { controls.update(); swing(now || 0); spin(now || 0); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+      three = { T, GLTFLoader, scene, camera, controls, sun, obj: null, rig: null, posed: null, f: -1, fans: null };
     }
     await load3d();
     view.classList.add('is-3d');
@@ -102,6 +103,9 @@ async function load3d() {
   const g = await new GLTFLoader().parseAsync(r.still, '');
   if (three.obj) { scene.remove(three.obj); three.obj.traverse(o => o.geometry && o.geometry.dispose()); }
   dropPose();
+  if (three.fans) { scene.remove(three.fans.group); three.fans.dispose(); }
+  three.fans = r.fans;
+  if (r.fans) scene.add(r.fans.group);
   three.obj = g.scene;
   scene.add(g.scene);
   three.rig = r.moving.length ? r : null;
@@ -141,6 +145,8 @@ function swing(now) {
   three.posed = r.pose(f); three.f = f;
   three.scene.add(three.posed);
 }
+
+function spin(now) { if (three && three.fans && !(still && still.matches)) three.fans.turn(now - three.t0); }
 
 /* ---- The outline drawing, for the type and size picked ------------------------------------ */
 let drawn = 0;

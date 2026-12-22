@@ -30,11 +30,12 @@
    holds the pieces they share. */
 
 import { roundedRun } from '../geo.js';
-import { Detail, boltCircle, bolt, dial, stays, hatch, gland } from './detail.js';
+import { Detail, boltCircle, bolt, dial, stays, hatch, gland, face, placard } from './detail.js';
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
 import { bundleN, BUNDLE_SP } from './structures.js';
 import { fireWallGeom } from './fire-wall.js';
+import { coolers } from './cooling.js';
 
 const RAD_D = 1.15;                     // depth of a radiator bank out from the tank end
 export const ZP = 0.3, ZR = 0.12, ZS = 0.18;   // plinth top over FGL, rail height, skid base depth
@@ -251,66 +252,110 @@ export function cableConn(g, P, G, s, kv, S, arr) {
 export const hvNeutral = v => /^(YN|ZN)/.test(String(v == null ? 'YN' : v).trim());
 export const lvNeutral = v => /^[yz]n/.test(String(v || '').trim().replace(/^[A-Z]+/, ''));
 
-/* A bushing on a turret (its CTs inside): flange, porcelain or composite with sheds, oil head and
-   terminal stud. Arcing horns (gap about half the insulation) from 33 to 245 kV, a grading ring
-   from 220 kV. dir: which way the horns face, in the xy plane. Gives the terminal point. */
+/* A bushing on a turret (its CTs inside). Below 52 kV it is a hollow porcelain clamped to the turret,
+   a brass stud through it with its nuts and a flag terminal (EN 50180); above that a condenser
+   bushing (IEC 60137): a cast mounting flange with its lifting lugs and test tap, a tall porcelain
+   that narrows towards the top, and the head with the oil level glass, its cap and the terminal
+   stud with a clamp on it. Arcing horns (gap about half the insulation) from 33 to 245 kV, a
+   grading ring from 220 kV. dir: which way the horns face, in the xy plane. Gives the terminal point. */
 export function bushing(g, x, y, z, kv, o = {}) {
   const mul = o.mul == null ? 1.1 : o.mul, mat = o.mat || 'porc', L = bushLen(kv, mul), ri = insR(L);
-  const tr = 0.2 + kv / 1500, th = o.turret == null ? turretH(kv) : o.turret;
+  const tr = 0.2 + kv / 1500, th = o.turret == null ? turretH(kv) : o.turret, big = kv >= 52, up = [0, 0, 1];
+  const d = new Detail(g), z0 = z + th + 0.06, zt = z0 + L;
   g.cyl(x, y, z, tr, th, 'tank', tr * 0.9);
-  g.cyl(x, y, z + th, tr + 0.05, 0.06, 'tank');
-  const z0 = z + th + 0.06;
-  const bolts = kv >= 220 ? 12 : 8;
-  boltCircle(g, [x, y, z0], tr, bolts, [0, 0, 1], 0.016);
-  const d = new Detail(g);
-  d.cyl(x, y, z0 - 0.034, tr + 0.053, 0.008, 'steelw');
-  g.ins(x, y, z0, L, ri.r * 1.05, ri.rc * 1.5, mat);
-  if (kv >= 33) g.cyl(x, y, z0 + L * 0.12, ri.r * 1.6, 0.05, 'alu');      // mounting flange between the oil end and the air end
+  g.cyl(x, y, z + th, tr + 0.05, 0.06, 'tank').only2d = true;
+  d.rev([x, y, z + th], up, [[-0.012, tr * 0.9], [0, tr + 0.05], [0.026, tr + 0.05], [0.026, tr + 0.046]], 'tank');
+  d.cyl(x, y, z + th + 0.026, tr + 0.046, 0.006, 'rubber');
+  d.rev([x, y, z + th + 0.032], up, [[0, tr + 0.05], [0.028, tr + 0.05], [0.028, 0]], big ? 'alu' : 'tank');
+  boltCircle(g, [x, y, z0], tr + 0.018, kv >= 220 ? 16 : 8, up, 0.015);
+  // The insulating body: r over the sheds, rc the core, wider at the foot of a tall one
+  const R = ri.r * 1.05, rc = ri.rc * 1.5, tp = big ? [1.12, 0.86] : [1.04, 0.96];
+  const hf = big ? Math.min(0.12 * L, 0.1 + 0.0005 * kv) : 0.05, hh = big ? Math.min(0.06 * L, 0.0005 * kv) : 0;
+  const q = g.ins(x, y, z0 + hf, L - hf - hh, R, rc, mat);
+  q.sh = 'slim'; q.tp = tp;
+  const rf = rc * tp[0], rt = rc * tp[1];
+  if (big) {
+    const rn = rf * 1.24;
+    g.cyl(x, y, z0, rn, hf, 'alu').only2d = true;
+    d.rev([x, y, z0], up, [[0, Math.min(tr - 0.012, rn * 1.5)], [0.012, Math.min(tr - 0.02, rn * 1.42)], [0.04, rn * 1.1], [hf - 0.045, rn], [hf - 0.03, rn * 1.05], [hf - 0.006, rn * 1.05], [hf, rn * 0.98], [hf, rf * 0.9]], 'alu');
+    for (const s of [-1, 1]) {   // lifting lugs on the casting, along the cover
+      d.box(x, y + s * (rn + 0.018), z0 + hf * 0.5, 0.02, 0.05, 0.05, 'alu');
+      d.cylAx([x - 0.012, y + s * (rn + 0.025), z0 + hf * 0.5 + 0.026], [x + 0.012, y + s * (rn + 0.025), z0 + hf * 0.5 + 0.026], 0.012, 'steelw');
+    }
+    if (o.ct) {
+      /* The condenser bushing's test tap on its flange, and the terminal box of the bushing current
+         transformers in the turret, on the side the horns face, its conduit down to the cover */
+      const [dx, dy] = o.ctDir || o.dir || [1, 0], zf = z0 + hf * 0.55;
+      d.cylAx([x + dx * rn * 0.95, y + dy * rn * 0.95, zf], [x + dx * (rn + 0.045), y + dy * (rn + 0.045), zf], 0.026, 'alu');
+      d.cylAx([x + dx * (rn + 0.045), y + dy * (rn + 0.045), zf], [x + dx * (rn + 0.065), y + dy * (rn + 0.065), zf], 0.031, 'brass').hex = true;
+    }
+    // Head: the oil expansion space, its level glass and cap, the stud and the clamp on it
+    const z1 = zt - hh, H = hh + 0.14, rb = rt * 1.55;
+    g.cyl(x, y, zt, rc * 1.13, 0.14, 'alu').only2d = true;
+    d.rev([x, y, z1], up, [[0, rt * 0.9], [0, rt * 1.22], [0.022, rt * 1.22], [0.03, rt * 1.16], [0.05, rb], [H - 0.045, rb], [H - 0.03, rb * 0.96], [H - 0.018, rb * 0.8], [H - 0.012, rb * 0.5], [H, 0.045], [H, 0]], 'alu');
+    d.rev([x, y, zt + 0.095], up, [[0, rb], [0.002, rb + 0.012], [0.016, rb + 0.012], [0.018, rb]], 'alu');
+    if (H > 0.17) for (const s of [-1, 1]) {
+      const gz = z1 + H * 0.45;
+      d.cylAx([x - rb * 0.94, y + s * rb * 0.34, gz], [x - rb * 1.0, y + s * rb * 0.36, gz], 0.03, 'steelw');
+      d.cylAx([x - rb * 1.0, y + s * rb * 0.36, gz], [x - rb * 1.02, y + s * rb * 0.367, gz], 0.022, 'glass');
+    }
+    g.cyl(x, y, zt + 0.14, 0.03, 0.14, 'alu');
+    d.cyl(x, y, zt + 0.14, 0.047, 0.03, 'brass').hex = true;
+    d.box(x, y, zt + 0.19, 0.13, 0.085, 0.06, 'alu');
+    for (const u of [-0.047, 0.047]) boltThrough(d, [x + u, y, zt + 0.22]);
+  } else {
+    // A clamp ring over the porcelain's foot, and at the top the cap, nuts and a flag terminal
+    g.cyl(x, y, z0, rf * 1.3, hf, 'alu').only2d = true;
+    d.rev([x, y, z0], up, [[0, rf * 1.42], [0.022, rf * 1.42], [0.032, rf * 1.2], [hf, rf * 1.12], [hf, 0]], 'galv');
+    boltCircle(g, [x, y, z0 + 0.022], rf * 1.3, 6, up, 0.009);
+    g.cyl(x, y, zt, rc * 0.8, 0.1, 'brass').only2d = true;
+    d.rev([x, y, zt], up, [[0, rt * 1.05], [0.018, rt * 1.05], [0.032, rt * 0.7], [0.036, 0.034], [0.05, 0.034], [0.05, 0]], 'brass');
+    g.cyl(x, y, zt + 0.05, 0.016, 0.23, 'brass');
+    d.cyl(x, y, zt + 0.05, 0.032, 0.03, 'brass').hex = true;
+    d.cyl(x, y, zt + 0.15, 0.03, 0.022, 'brass').hex = true;
+    d.box(x, y, zt + 0.172, 0.07, 0.014, 0.085, 'brass');
+    d.cyl(x, y, zt + 0.172, 0.026, 0.05, 'brass');
+    for (const u of [-0.021, 0.021]) d.cylAx([x + u, y - 0.016, zt + 0.236], [x + u, y + 0.016, zt + 0.236], 0.009, 'galv').hex = true;
+  }
   if (o.ct && kv >= 66) {
-    /* A power transformer's bushing from 66 kV: the condenser bushing's test tap on its flange,
-       and the terminal box of the bushing current transformers in the turret, on the side the
-       horns face, its conduit down to the cover */
-    const [dx, dy] = o.ctDir || o.dir || [1, 0], zf = z0 + L * 0.12 + 0.025, rf = ri.r * 1.6;
-    d.cylAx([x + dx * rf, y + dy * rf, zf], [x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], 0.028, 'alu');
-    d.cylAx([x + dx * (rf + 0.05), y + dy * (rf + 0.05), zf], [x + dx * (rf + 0.07), y + dy * (rf + 0.07), zf], 0.034, 'brass').hex = true;
-    const hb = Math.min(0.24, th * 0.6), cx = x + dx * (tr + 0.06), cy = y + dy * (tr + 0.06), zb = z + (th - hb) / 2;
+    const [dx, dy] = o.ctDir || o.dir || [1, 0], hb = Math.min(0.24, th * 0.6), cx = x + dx * (tr + 0.06), cy = y + dy * (tr + 0.06), zb = z + (th - hb) / 2;
     g.box(cx, cy, zb, Math.abs(dx) > 0.5 ? 0.12 : 0.26, Math.abs(dx) > 0.5 ? 0.26 : 0.12, hb, 'cab');
     d.box(cx + dx * 0.065, cy + dy * 0.065, zb + 0.02, Math.abs(dx) > 0.5 ? 0.01 : 0.22, Math.abs(dx) > 0.5 ? 0.22 : 0.01, hb - 0.04, 'paint');
     gland(g, cx, cy, zb, 0.016);
     d.tube([[cx, cy, zb - 0.04], [cx, cy, z + 0.02]], 0.016, 'galv');
   }
-  const zt = z0 + L;
-  g.cyl(x, y, zt, ri.rc * 1.7, 0.14, 'alu');
-  g.cyl(x, y, zt + 0.14, 0.03, 0.14, 'alu');
-  d.cyl(x, y, zt + 0.1, ri.rc * 1.76, 0.022, 'steel');
-  d.cyl(x, y, zt + 0.14, 0.047, 0.039, 'brass').hex = true;
   if (kv >= 220) stays(g, x, y, zt + 0.085, zt - 0.05, 0.25 + kv / 2500);
   if (kv >= 220) g.ring(x, y, zt - 0.05, 0.25 + kv / 2500, 0.035);
   if (kv >= 33 && kv <= 245 && o.horns !== false) {
-    const d = o.dir || [1, 0], h = ri.r + 0.22, gp = 0.25 * L;
-    g.tube([[x + d[0] * tr * 0.7, y + d[1] * tr * 0.7, z0 - 0.02], [x + d[0] * h, y + d[1] * h, z0 + 0.05], [x + d[0] * h, y + d[1] * h, z0 + gp]], 0.012, 'steel');
-    g.tube([[x + d[0] * 0.06, y + d[1] * 0.06, zt + 0.1], [x + d[0] * h, y + d[1] * h, zt + 0.06], [x + d[0] * h, y + d[1] * h, zt - gp]], 0.012, 'steel');
+    const e = o.dir || [1, 0], h = R * tp[0] + 0.1, gp = 0.25 * L;
+    g.tube([[x + e[0] * tr * 0.7, y + e[1] * tr * 0.7, z0 + 0.012], [x + e[0] * h, y + e[1] * h, z0 + 0.05], [x + e[0] * h, y + e[1] * h, z0 + gp]], 0.01, 'steel');
+    g.tube([[x + e[0] * 0.05, y + e[1] * 0.05, zt + 0.1], [x + e[0] * h, y + e[1] * h, zt + 0.06], [x + e[0] * h, y + e[1] * h, zt - gp]], 0.01, 'steel');
+    for (const zz of [z0 + gp, zt - gp]) d.sph(x + e[0] * h, y + e[1] * h, zz, 0.018, 'steel');
   }
   return [x, y, zt + 0.28];
 }
-
-/* ---- The oil-filled unit: plinth, tank, cooling, conservator ---------------------------------- */
-// Fan blades swept back from the hub, inside a rolled shroud. Cross
-// bearers carry the motor and tie the shroud to the radiator headers.
-function coolingFan(d, x, y, z, r, depth) {
-  d.cyl(x, y, z, r, depth * 0.8, 'cab').bore = r * 0.95;
-  d.cyl(x, y, z, r * 0.24, depth * 0.8, 'steelw');
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
-    const blade = [[0.18, -0.09], [0.58, -0.16], [0.88, -0.05], [0.86, 0.22], [0.75, 0.29], [0.47, 0.09], [0.18, 0.07]];
-    d.slab(blade.map(([u, v]) => [x + r * (u * c - v * s), y + r * (u * s + v * c)]), z + depth * 0.42, 0.016, 'fan');
-  }
-  for (const s of [-1, 1]) {
-    d.box(x + s * r * 0.62, y, z + depth * 0.8, 0.038, 1.7 * r, depth * 0.2, 'steel');
-  }
-  d.ring(x, y, z, r * 0.98, 0.012, 'galv');
+// A clamping bolt across a terminal clamp (along y), its head one side and its nut the other
+function boltThrough(d, p) {
+  d.cylAx([p[0], p[1] - 0.055, p[2]], [p[0], p[1] + 0.055, p[2]], 0.008, 'galv');
+  for (const s of [-1, 1]) d.cylAx([p[0], p[1] + s * 0.0425, p[2]], [p[0], p[1] + s * 0.053, p[2]], 0.015, 'galv').hex = true;
 }
 
+/* ---- The oil-filled unit: plinth, tank, cooling, conservator ---------------------------------- */
+/* The rating plate: a blue enamelled plate (view3d.js draws its lines and the winding diagram) on a
+   stainless backing with a screw at each corner. c its middle, normal the way it faces. */
+export function ratingPlate(g, c, normal, w, h) {
+  const F = face(g, [c[0], c[1], c[2] - h / 2], normal);
+  F.panel(0, -0.012, w + 0.024, h + 0.024, 0, 0.006, 'steelw');
+  const p = F.at(0, h / 2, 0.0065);
+  placard(g, p, normal, w, h, 'ratingSign');
+  for (const u of [-1, 1]) for (const v of [0.014, h - 0.014]) bolt(g, F.at(u * (w / 2 - 0.014), v, 0.006), normal, 0.007);
+}
+// A valve's hand wheel, painted red: the rim, four spokes and the hub on its stem
+export function handWheel(d, c, r) {
+  d.ringAx(c, [0, 0, 1], r, r * 0.13, 'valve', [6, 20]);
+  for (const t of [0.4, 0.4 + Math.PI / 2]) d.cylAx([c[0] - r * Math.cos(t), c[1] - r * Math.sin(t), c[2]], [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t), c[2]], r * 0.09, 'valve');
+  d.cyl(c[0], c[1], c[2] - r * 0.18, r * 0.24, r * 0.36, 'valve');
+}
 export function marshallingBox(g, W, L, z) {
   const y = 0.6 - L / 2, x = -W / 2 - 0.3, d = new Detail(g);
   g.box(x, y, z, 0.45, 0.9, 1.45, 'cab');
@@ -358,9 +403,9 @@ export function oilUnit(g, D, G) {
   // Cover joint, closely spaced clamping studs and inspection cover.
   d.box(0, 0, zt + 0.043, W + 0.17, L + 0.17, 0.012, 'steelw');
   for (const s of [-1, 1]) {
-    const ny = Math.ceil(L / 0.32), nx = Math.ceil(W / 0.32);
-    for (let i = 0; i <= ny; i++) bolt(g, [s * (W / 2 + 0.038), L * (i / ny - 0.5), zc], undefined, 0.024);
-    for (let i = 1; i < nx; i++) bolt(g, [W * (i / nx - 0.5), s * (L / 2 + 0.038), zc], undefined, 0.024);
+    const ny = Math.ceil(L / 0.22), nx = Math.ceil(W / 0.22);
+    for (let i = 0; i <= ny; i++) bolt(g, [s * (W / 2 + 0.038), L * (i / ny - 0.5), zc], undefined, 0.018);
+    for (let i = 1; i < nx; i++) bolt(g, [W * (i / nx - 0.5), s * (L / 2 + 0.038), zc], undefined, 0.018);
   }
   d.cyl(0, -L * 0.29, zc, 0.29, 0.05, 'tank');
   boltCircle(g, [0, -L * 0.29, zc + 0.05], 0.248, 12);
@@ -369,10 +414,21 @@ export function oilUnit(g, D, G) {
     d.tube([[x, -L * 0.29 - 0.055, zc + 0.05], [x, -L * 0.29 - 0.055, zc + 0.11],
       [x, -L * 0.29 + 0.055, zc + 0.11], [x, -L * 0.29 + 0.055, zc + 0.05]], 0.012, 'galv');
   }
-  // Jacking pads near the bottom corners, lifting lugs at the top
+  // Jacking pads near the bottom corners (a plate on two gussets), and at the top the lifting lugs:
+  // twin plates standing off the wall, drilled for the shackle pin
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    g.box(sx * (W / 2 + 0.18), sy * (L / 2 - 0.35), zb + 0.3, 0.36, 0.36, 0.14, 'steel');
-    g.box(sx * (W / 2 + 0.07), sy * (L / 2 - 0.35), zt - 0.55, 0.14, 0.3, 0.3, 'steel');
+    const yj = sy * (L / 2 - 0.35), xj = sx * (W / 2 + 0.18);
+    g.box(xj, yj, zb + 0.3, 0.36, 0.36, 0.14, 'steel').only2d = true;
+    d.box(xj, yj, zb + 0.3, 0.36, 0.36, 0.03, 'tank');
+    d.box(xj, yj, zb + 0.41, 0.36, 0.36, 0.03, 'tank');
+    for (const k of [-1, 1]) d.box(xj, yj + k * 0.13, zb + 0.33, 0.34, 0.025, 0.08, 'tank');
+    g.box(sx * (W / 2 + 0.07), yj, zt - 0.62, 0.14, 0.3, 0.3, 'steel').only2d = true;
+    for (const k of [-1, 1]) {
+      const yk = yj + k * 0.075, xo = sx * (W / 2 + 0.115);
+      d.box(sx * (W / 2 + 0.075), yk, zt - 0.62, 0.15, 0.028, 0.3, 'tank');
+      d.cylAx([xo, yk - 0.016, zt - 0.4], [xo, yk + 0.016, zt - 0.4], 0.065, 'tank');
+      d.cylAx([xo, yk - 0.0165, zt - 0.4], [xo, yk + 0.0165, zt - 0.4], 0.036, 'steelw');
+    }
   }
   // Pressure relief device on the cover
   if (!D.fit) {
@@ -383,7 +439,7 @@ export function oilUnit(g, D, G) {
   // Fittings on the tank sides: rating plate, oil and winding temperature gauges, magnetic oil
   // level gauge, earthing pads at the base corners with their copper leads
   if (!D.fit) {
-    g.box(W / 2 + 0.01, -L * 0.2, zb + 1.3, 0.02, 0.5, 0.35, 'sign');
+    ratingPlate(g, [W / 2 + 0.004, -L * 0.2, zb + 1.5], [1, 0, 0], 0.36, 0.5);
     for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
     g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
   }
@@ -391,49 +447,8 @@ export function oilUnit(g, D, G) {
     g.box(sx * (W / 2 + 0.03), sy * (L / 2 - 0.12), zb + 0.05, 0.06, 0.1, 0.16, 'steel');
     g.tube([[sx * (W / 2 + 0.07), sy * (L / 2 - 0.12), zb + 0.1], [sx * (W / 2 + 0.2), sy * (L / 2 - 0.12), ZP - 0.1]], 0.008, 'cu').earthTail = true;
   }
-  // Radiators at both ends: each a stack of panels on top and bottom headers, in banks
-  if (D.radN > 0) {
-    const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + Math.min(H * 0.48, fans ? 0.95 : 0.35), zr1 = zt - Math.min(0.3, H * 0.2), hr = zr1 - zr0;
-    const bw = W * 0.92 / D.radN, nRad = Math.max(1, Math.floor((bw - 0.06) / 0.58));
-    const np = Math.max(6, Math.round((radD - 0.35) / 0.085));
-    for (const s of (D.radOne ? [-1] : [-1, 1])) for (let b = 0; b < D.radN; b++) {
-      const xb = -W * 0.46 + bw * (b + 0.5);
-      for (let r = 0; r < nRad; r++) {
-        const xr = xb + (r - (nRad - 1) / 2) * 0.58;
-        // Top and bottom headers, each with its butterfly valve at the tank and a blanking flange at the far end
-        for (const zh of [zr1 - 0.08, zr0 + 0.08]) {
-          g.cylAx([xr, s * L / 2, zh], [xr, s * (L / 2 + radD - 0.02), zh], 0.05, 'tank');
-          g.cylAx([xr, s * (L / 2 + 0.06), zh], [xr, s * (L / 2 + 0.16), zh], 0.09, 'steel');
-          g.cylAx([xr, s * (L / 2 + radD - 0.06), zh], [xr, s * (L / 2 + radD), zh], 0.1, 'steel');
-          d.cyl(xr, s * (L / 2 + 0.11), zh + 0.06, 0.022, 0.08, 'brass');
-          boltCircle(g, [xr, s * (L / 2 + radD), zh], 0.074, 4, [0, s, 0]);
-          g.box(xr, s * (L / 2 + 0.11), zh + 0.13, 0.2, 0.03, 0.03, 'steel');   // valve lever
-        }
-        // Pressed vertical oil channels on the exposed end sheet and tie straps.
-        const width = Math.min(0.52, bw * 0.9), end = s * (L / 2 + radD - 0.1);
-        for (let i = -3; i <= 3; i++) d.box(xr + i * width / 8, end + s * 0.016, zr0 + 0.05, width / 14, 0.024, hr - 0.1, 'rad');
-        for (const f of [0.23, 0.77]) d.box(xr, end + s * 0.033, zr0 + f * hr, width, 0.016, 0.04, 'steel');
-        for (let f = 0; f < np; f++) g.box(xr, s * (L / 2 + 0.3 + f * (radD - 0.4) / (np - 1)), zr0, Math.min(0.52, bw * 0.9), 0.025, hr, 'rad');
-      }
-      if (fans) {
-        // Fans under the bank, on a frame from the plinth
-        const ym = s * (L / 2 + 0.3 + (radD - 0.4) / 2), nf = Math.max(1, Math.round(nRad / 2));
-        for (let r = 0; r < nf; r++) {
-          const xf = xb + (r - (nf - 1) / 2) * 1.16;
-          const rf = Math.min(0.36, bw * 0.44), depth = Math.min(0.45, (zr0 - ZP) * 0.8);
-          const zf = zr0 - depth;
-          g.cyl(xf, ym, zf, rf, depth * 0.8, 'cab').only2d = true;
-          coolingFan(d, xf, ym, zf, rf, depth);
-          g.cyl(xf, ym, zf - 0.05, rf * 0.3, 0.05, 'steel');
-          for (const r of [0.5, 0.75, 0.98]) g.ring(xf, ym, zf - 0.02, r * rf, 0.006, 'galv').only3d = true;
-          for (const a of [0, Math.PI / 3, 2 * Math.PI / 3])
-            g.box(xf, ym, zf - 0.03, 2 * rf, 0.012, 0.012, 'steel', a).only3d = true;
-        }
-        for (const sx of [-1, 1]) g.cyl(xb + sx * bw * 0.45, s * (L / 2 + radD - 0.1), ZP, 0.04, zr0 - ZP, 'steel');
-        if (D.cooling === 'OFAF') g.cylAx([xb, s * (L / 2 + 0.05), zr0 - 0.1], [xb, s * (L / 2 + 0.5), zr0 - 0.1], 0.14, 'cab');
-      }
-    }
-  }
+  // Radiators at both ends, with their fans and pumps
+  coolers(g, D, G);
 
   // Conservator along the tank: main tank and, at its +y end, the tap changer compartment
   const { clen, cx, cr, cy, cz } = G, ce0 = cy - clen / 2, ce1 = cy + clen / 2;
@@ -456,6 +471,12 @@ export function oilUnit(g, D, G) {
   for (const s of [-1, 1]) {
     const ys = cy + s * clen * 0.32;
     g.box(cx, ys, cz - cr * 0.9, cr * 1.5, 0.12, 0.1, 'steel');
+    d.rev([cx, ys - 0.045, cz], [0, 1, 0], [[0, cr], [0, cr + 0.008], [0.09, cr + 0.008], [0.09, cr]], 'galv', 36);   // strap round the body
+    for (const k of [-1, 1]) d.box(cx + k * cr * 0.62, ys, cz - cr * 0.83, cr * 0.18, 0.12, cr * 0.1, 'steel');
+    if (cz - cr * 0.85 - zl > 0.45) {   // legs cross braced
+      const za = zl + 0.05, ze = cz - cr * 0.95 - 0.02;
+      for (const k of [-1, 1]) d.cylAx([cx + k * cr * 0.55, ys + k * 0.055, za], [cx - k * cr * 0.55, ys + k * 0.055, ze], 0.014, 'steel');
+    }
     for (const sx of [-1, 1]) g.cyl(cx + sx * cr * 0.55, ys, zl, 0.05, cz - cr * 0.85 - zl, 'steel');
     if (!over) g.cylAx([cx, ys, cz - cr - 0.3], [Math.sign(cx) * (W / 2 + 0.05), ys, zt - 0.4], 0.04, 'steel');   // stay to the tank wall
   }
@@ -466,14 +487,24 @@ export function oilUnit(g, D, G) {
   // Silica gel breathers, one per compartment, down the -x side
   // (clear of the marshalling cabinet, and outboard of an LV cable box and its arresters)
   const yb = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, -(L / 2 - 1.45)));
-  for (const yy of D.single ? [yb] : [yb, ce1 - 0.12]) {
+  for (const yy of D.single ? [yb] : [yb, Math.min(ce1 - 0.12, L / 2 - 0.15)]) {
     const xd = D.boxY && Math.abs(yy) < D.boxY + 1.5 ? -W / 2 - (D.boxX || 1.05) : Math.min(cx, -W / 2) - 0.25;
     g.tube([[cx, yy, cz - cr], [xd, yy, cz - cr - 0.3], [xd, yy, 2.0]], 0.025, 'tank');
-    for (const z of [1.49, 1.96]) d.cyl(xd, yy, z, 0.108, 0.05, 'galv');
-    for (const s of [-1, 1]) d.cyl(xd + s * 0.097, yy, 1.5, 0.009, 0.5, 'steel');
-    d.cyl(xd, yy, 1.4, 0.065, 0.09, 'brass', 0.087);
-    g.cyl(xd, yy, 1.5, 0.09, 0.5, 'glass');   // breather hangs to 1.5 m
+    breather(g, xd, yy, 2.0, 0.5, 0.09);                    // hangs to 1.5 m, within reach
   }
+}
+
+/* A silica gel breather hanging at the end of its pipe: orange gel (it goes pale when wet) behind a
+   glass, clamped between two caps by tie rods, an oil cup under it. zt its top, h the glass's
+   height, r its radius. */
+export function breather(g, x, y, zt, h, r) {
+  const d = new Detail(g), z = zt - h;
+  for (const v of [z - 0.01, zt - 0.04]) d.cyl(x, y, v, r * 1.2, 0.05, 'galv');
+  for (const s of [-1, 1]) d.cyl(x + s * r * 1.08, y, z, r * 0.1, h, 'steel');
+  d.cyl(x, y, z - 0.1, r * 0.72, 0.09, 'brass', r * 0.97);
+  g.cyl(x, y, z, r, h, 'glass').only2d = true;
+  d.cyl(x, y, z, r * 0.94, h * 0.8, 'duct');
+  d.cyl(x, y, z + h * 0.8, r * 0.955, h * 0.12, 'glass');
 }
 
 /* ---- The bund: pit with stone fill, walls, sump, drain to an oil separator; fire walls ------- */
@@ -534,6 +565,7 @@ export function txDims(P) {
   const open = !lvCable(P), t = tertRow(P);
   return { fit: true, single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
     boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
+    mva: P.mva, lvY: open || !boxUpTo(P.lv) ? 0 : P.lvS + 0.8 + (P.lv > 20 ? 1.0 : 0.7) + 0.17,
     L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });

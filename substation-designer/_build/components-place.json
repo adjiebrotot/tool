@@ -192,8 +192,8 @@
   "named": [
    "Neutral earthing resistor",
    "Surge arrester",
-   "Disconnector",
    "Post insulator",
+   "Disconnector",
    "Current transformer",
    "Circuit breaker",
    "Busbar"
@@ -204,8 +204,8 @@
   "where": "a 132 kV shunt reactor bay",
   "named": [
    "Surge arrester",
-   "Disconnector",
    "Post insulator",
+   "Disconnector",
    "Current transformer",
    "Circuit breaker",
    "Busbar"
@@ -227,8 +227,8 @@
   "where": "a 132/33 kV transformer bay",
   "named": [
    "Surge arrester",
-   "Disconnector",
    "Post insulator",
+   "Disconnector",
    "Current transformer",
    "Circuit breaker",
    "Power transformer",

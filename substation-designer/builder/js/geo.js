@@ -11,8 +11,18 @@
    tube  { pts, r }                                                     a conductor or a pipe
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
                                                                         (a road surface), z0 its underside
+   rev   { p, a, prof: [[z, r], ...] }                                  a turned or cast shape: the profile
+                                                                        swept round the axis a from p. 3D only
+   rotor { c, a, r, rh, n, w, ph }                                      a fan's hub and blades (r the tip, rh
+                                                                        the hub, n blades, w deep along the axis
+                                                                        a, which points at the side the air comes
+                                                                        from). 3D only: the view turns it
+   A ring is level unless it carries an axis a (a fan's guard, a pipe's flange: 3D only then), and
+   may carry sg, its segments [round the wire, round the ring].
    A box can carry bores ([local y, local z, radius] along local x).
-   A cylinder may have a bore (inside radius) or a hex head. These are
+   A cylinder may have a bore (inside radius) or a hex head. An insulator may carry sh: 'slim'
+   for the thin drooping sheds of a bushing, and tp [foot, top], how much wider than r and rc it
+   is at either end. A bore and a hex head are
    mesh details. The drawings still use the external envelope.
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
@@ -33,6 +43,10 @@ export class Geo {
     return this.add({ k: 'ins', p: p.slice(), a: d.map(v => v / L), len: L, r, rc, n: sheds(L), m });
   }
   ring(x, y, z, R, r, m = 'alu') { return this.add({ k: 'ring', c: [x, y, z], R, r, m }); }
+  // A ring about any axis (a unit vector), for what stands on edge
+  ringAx(c, a, R, r, m = 'alu', sg) { return this.add(Object.assign({ k: 'ring', c: c.slice(), a: a.slice(), R, r, m, only3d: true }, sg ? { sg } : {})); }
+  rev(p, a, prof, m, sg) { return this.add(Object.assign({ k: 'rev', p: p.slice(), a: a.slice(), prof, m, only3d: true }, sg ? { sg } : {})); }
+  rotor(c, a, o, m = 'fan') { return this.add(Object.assign({ k: 'rotor', c: c.slice(), a: a.slice(), m, only3d: true }, o)); }
   sph(x, y, z, r, m) { return this.add({ k: 'sph', c: [x, y, z], r, m }); }
   /* A lattice member from p to q: four angle chords with bracing between them. w is the width
      across one pair of faces at p, h across the other (default w); w2 and h2 the same at q, for
@@ -53,7 +67,8 @@ const collar = L => Math.min(0.06, L * 0.06);
 
 // [axial distance, radius] in metres. A rounded lip, sloping upper face
 // and recessed underside drain water away from the core. Glass discs are uniform.
-export function insProfile(L, r, rc, n, material) {
+export function insProfile(L, r, rc, n, material, shape) {
+  if (shape && (shape.sh || shape.tp)) return bushingProfile(L, r, rc, n, material, shape);
   const f = collar(L), end = Math.min(r, rc * 1.22), pitch = (L - 2 * f) / n;
   const points = [[0, end], [f, end], [f, rc]];
   for (let i = 0; i < n; i++) {
@@ -64,6 +79,45 @@ export function insProfile(L, r, rc, n, material) {
   }
   points.push([L - f, rc], [L - f, end], [L, end]);
   return points;
+}
+/* The housing of a bushing or an instrument transformer, seen close: thin sheds that droop, one
+   long then one short, each with a rounded drip edge and a nearly flat underside, so the core
+   shows between them (IEC 60815 profiles: about 20 mm at the root, 6 to 8 mm at the edge). tp
+   widens the foot and narrows the top, the way a tall hollow porcelain is turned. */
+function bushingProfile(L, r, rc, n, material, { tp }) {
+  const f = collar(L), pitch = (L - 2 * f) / n, poly = material === 'poly';
+  const k = z => (tp ? tp[0] + (tp[1] - tp[0]) * z / L : 1);
+  const points = [[0, Math.min(r, rc * 1.22) * k(0)], [f, Math.min(r, rc * 1.22) * k(f)], [f, rc * k(f)]];
+  for (let i = 0; i < n; i++) {
+    const z = f + pitch * (i + (poly ? 0.3 : 0.34)), c = rc * k(z);
+    const R = c + (r - rc) * (i % 2 === 0 ? 1 : poly ? 0.62 : 0.7);
+    const root = Math.min(pitch * (poly ? 0.3 : 0.46), poly ? 0.014 : 0.03), droop = Math.min(pitch * 0.16, (R - c) * 0.2), lip = root * 0.3;
+    points.push([z, c], [z - droop, R - lip * 0.35], [z - droop + lip * 0.5, R], [z - droop + lip, R - lip * 0.35], [z + root, c]);
+  }
+  const end = Math.min(r, rc * 1.22) * k(L);
+  points.push([L - f, rc * k(L - f)], [L - f, end], [L, end]);
+  return points;
+}
+/* A profile with its corners rounded, as castings and pressed covers are: points [z, r] or
+   [z, r, f], f the radius the corner there is rounded to. */
+export function rounded(prof, n = 4) {
+  const out = [];
+  prof.forEach((q, i) => {
+    const a = prof[i - 1], b = prof[i + 1], f = q[2] || 0;
+    if (!f || !a || !b) { out.push([q[0], q[1]]); return; }
+    const la = Math.hypot(a[0] - q[0], a[1] - q[1]), lb = Math.hypot(b[0] - q[0], b[1] - q[1]);
+    const ua = [(a[0] - q[0]) / la, (a[1] - q[1]) / la], ub = [(b[0] - q[0]) / lb, (b[1] - q[1]) / lb];
+    const half = Math.acos(Math.max(-1, Math.min(1, ua[0] * ub[0] + ua[1] * ub[1]))) / 2;
+    if (half > 1.55 || half < 0.02) { out.push([q[0], q[1]]); return; }
+    // How far back along each side the arc starts: no further than the sides allow
+    const t = Math.min(f / Math.tan(half), la * (a[2] ? 0.49 : 0.98), lb * (b[2] ? 0.49 : 0.98)), r = t * Math.tan(half);
+    const m = [ua[0] + ub[0], ua[1] + ub[1]], lm = Math.hypot(...m), k = r / Math.sin(half) / lm, c = [q[0] + m[0] * k, q[1] + m[1] * k];
+    const t0 = Math.atan2(q[1] + ua[1] * t - c[1], q[0] + ua[0] * t - c[0]);
+    let dt = Math.atan2(q[1] + ub[1] * t - c[1], q[0] + ub[0] * t - c[0]) - t0;
+    if (dt > Math.PI) dt -= 2 * Math.PI; else if (dt < -Math.PI) dt += 2 * Math.PI;
+    for (let j = 0; j <= n; j++) out.push([c[0] + r * Math.cos(t0 + dt * j / n), Math.max(0, c[1] + r * Math.sin(t0 + dt * j / n))]);
+  });
+  return out;
 }
 export function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 export function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }

@@ -19,7 +19,7 @@
 
 import { Detail, bolt, boltCircle, dial, face } from './detail.js';
 import { def, SUPH, SUPPORT, MAT, Geo, insR, support, interp, r2 } from './common.js';
-import { CREEP, vtInsH, vtTank, VT_AB, base, flange, tpad, tbox, topRing, marshal } from './instr.js';
+import { CREEP, vtInsH, vtTank, VT_AB, base, flange, tpad, tbox, topRing, marshal, casting, housing, plate } from './instr.js';
 
 /* Base of the housing, square across, by Um (m): Pfiffner EOF 360 to 72.5 kV, 520 to 170 kV,
    660 at 245 kV; GE OTEF 484 to 145 kV, 550 to 245 kV, 912 at 420 kV. Taken between the two.
@@ -57,7 +57,7 @@ def({
     ctx.ph.forEach((y, k) => {
       const zb = foot(g, y, z0, W, Hf, ri, gas);
       flange(g, y, zb, ri.rc * 1.7);
-      g.ins(0, y, zb + 0.05, P.insH, ri.r, ri.rc, P.mat);
+      housing(g, y, zb + 0.05, P.insH, ri, P.mat, gas ? [1, 1] : [1.06, 0.94]);
       const zt = zb + 0.05 + P.insH;
       flange(g, y, zt, ri.rc * 1.7);
       const h = gas ? gasHead(g, y, zt + 0.05, ri, c) : oilHead(g, y, zt + 0.05, c);
@@ -71,8 +71,7 @@ def({
       const d = new Detail(g);
       for (const v of [-1, 1]) for (const u of [0.08, 0.92]) bolt(g, [xb + 0.13, y + v * (db / 2 - 0.025), zx + hb * u], [1, 0, 0], 0.008);
       const ph = Math.min(0.11, hb * 0.32);
-      d.box(xb, y - db / 2 - 0.003, zx + hb * 0.5 - ph / 2, 0.17, 0.006, ph, 'alu');
-      d.box(xb, y - db / 2 - 0.0065, zx + hb * 0.5 - ph * 0.4, 0.15, 0.002, ph * 0.8, 'sign');
+      plate(g, [xb, y - db / 2 - 0.001, zx + hb * 0.5], [0, -1, 0], ph * 1.5, ph);
     });
     marshal(g, sup, ctx, xb, z0 + 0.1, z0);
     return { prims: g.p, term };
@@ -92,15 +91,14 @@ function foot(g, y, z0, W, Hf, ri, gas) {
   if (gas) {
     // Cast aluminium pressure housing: a drum with a ribbed foot flange and a bolted top flange
     const R = W / 2;
-    g.cyl(0, y, zh, R + 0.02, 0.05, 'alu');
-    g.cyl(0, y, zh + 0.05, R, Hf - 0.17, 'alu');
+    casting(g, y, zh, [[0, R + 0.02], [0.04, R + 0.02, 0.008], [0.05, R], [Hf * 0.4, R], [Hf - 0.15, R, 0.02], [Hf - 0.12, R + 0.02]], 'alu', [[0, 0.05, R + 0.02], [0.05, Hf - 0.17, R]]);
     for (let i = 0; i < 8; i++) {
       const t = (i + 0.5) * Math.PI / 4;
       d.box(Math.cos(t) * (R + 0.008), y + Math.sin(t) * (R + 0.008), zh + 0.05, 0.016, 0.06, 0.12, 'alu', t);
     }
     g.cyl(0, y, zh + Hf - 0.12, R + 0.025, 0.04, 'alu');
     boltCircle(g, [0, y, zh + Hf - 0.08], R + 0.005, 16, [0, 0, 1], 0.01);
-    g.cyl(0, y, zh + Hf - 0.08, R * 0.92, 0.08, 'alu', ri.rc * 2.1);
+    casting(g, y, zh + Hf - 0.08, [[0, R * 0.92], [0.035, R * 0.8, 0.04], [0.08, ri.rc * 1.9, 0.02], [0.08, 0]], 'alu', [[0, 0.08, R * 0.92, ri.rc * 2.1]]);
     // Density monitor on the face along the bay, under its solid sun cover, the test connection
     // under it and the sealable filling valve beside it
     const xm = -R - 0.05, zm = zh + Hf * 0.52;
@@ -138,8 +136,7 @@ function foot(g, y, z0, W, Hf, ri, gas) {
   }
   // Drainage collar: a raised, sloping boss the insulator flange sits on
   const zc = zh + Ht + 0.03, hc = Hf - Ht - 0.03;
-  g.cyl(0, y, zc, ri.rc * 2.6, hc * 0.35, 'tank', ri.rc * 2.0);
-  g.cyl(0, y, zc + hc * 0.35, ri.rc * 1.85, hc * 0.65, 'tank');
+  casting(g, y, zc, [[0, ri.rc * 2.6], [hc * 0.12, ri.rc * 2.5, 0.01], [hc * 0.45, ri.rc * 1.75, 0.04], [hc * 0.85, ri.rc * 1.75], [hc, ri.rc * 1.8, 0.01], [hc, 0]], 'tank', [[0, hc * 0.35, ri.rc * 2.6, ri.rc * 2.0], [hc * 0.35, hc * 0.65, ri.rc * 1.85]]);
   // Lifting lugs at the cover's corners, across the bay
   for (const u of [-1, 1]) for (const v of [-1, 1]) lug(g, u * (W / 2 - 0.07), y + v * W / 2, zh + Ht - 0.1, [0, v, 0]);
   // Sealable oil drain valve low on the face along the bay, its cap wired shut
@@ -174,26 +171,22 @@ function earthPad(g, x, y, z, n) {
 function oilHead(g, y, zh, c) {
   const d = new Detail(g), Re = 0.17 + 0.0003 * c.Um, AB = interp(VT_AB, c.Um)[0];
   const zp = zh + 0.1;
-  g.cyl(0, y, zh, Re + 0.03, 0.2, 'alu', Re + 0.01);
-  d.ring(0, y, zh + 0.2, Re + 0.012, 0.012, 'alu');
+  casting(g, y, zh, [[0, Re + 0.005], [0.03, Re + 0.03, 0.02], [0.16, Re + 0.022, 0.015], [0.175, Re + 0.035, 0.005], [0.2, Re + 0.035, 0.006], [0.2, Re * 0.9]], 'alu', [[0, 0.2, Re + 0.03, Re + 0.01]]);
+  boltCircle(g, [0, y, zh + 0.2], Re + 0.02, 12, [0, 0, 1], 0.007);
   for (const v of [-1, 1]) lug(g, 0, y + v * (Re + 0.01), zh + 0.06, [0, v, 0]);
   g.cylAx([Re, y, zp], [Re + 0.16, y, zp], 0.035, 'alu');
   d.cylAx([Re + 0.005, y, zp], [Re + 0.03, y, zp], 0.055, 'alu');
   tpad(g, Re + 0.24, y, zp);
   // The bellows cover, with its window and scale on the side away from the terminal
   const zc = zh + 0.2, hc = Math.max(0.1, AB - 0.1 - Re * 0.45);
-  g.cyl(0, y, zc, Re, hc, 'alu');
-  d.cyl(0, y, zc, Re + 0.014, 0.016, 'steelw');
-  d.ring(0, y, zc + hc, Re, 0.01, 'alu');
+  const zd = zc + hc, hd = Re * 0.3;
+  casting(g, y, zc, [[0, Re * 1.0], [hc - 0.03, Re * 1.0], [hc - 0.018, Re + 0.008, 0.006], [hc - 0.004, Re + 0.008, 0.006], [hc + 0.008, Re], [hc + hd * 0.3, Re, Re * 0.2], [hc + hd, Re * 0.5, Re * 0.15], [hc + hd, 0]], 'alu', [[0, hc, Re], [hc, hd, Re, Re * 0.42]]);
   const F = face(g, [-Re + 0.004, y, zc + hc * 0.12], [-1, 0, 0]), wh = hc * 0.72;
   F.panel(0, 0, 0.07, wh + 0.02, 0, 0.012, 'steelw');
   F.panel(0, 0.01, 0.045, wh, 0.006, 0.01, 'glass');
   F.panel(0, 0.01 + wh * 0.6, 0.04, 0.018, 0.012, 0.008, 'indC');
   for (const f of [0.15, 0.85]) F.panel(0.042, 0.01 + wh * f, 0.018, 0.006, 0.006, 0.004, 'steelw');
   // Dome, the pressure relief plate on top
-  const zd = zc + hc;
-  const hd = Re * 0.3;
-  g.cyl(0, y, zd, Re, hd, 'alu', Re * 0.42);
   g.cyl(0, y, zd + hd, Re * 0.42, 0.025, 'alu');
   boltCircle(g, [0, y, zd + hd + 0.025], Re * 0.34, 6, [0, 0, 1], 0.008);
   d.cyl(0, y, zd + hd + 0.025, Re * 0.24, 0.012, 'steelw');
@@ -204,11 +197,11 @@ function oilHead(g, y, zh, c) {
    metal cover, the rupture disc. */
 function gasHead(g, y, zh, ri, c) {
   const d = new Detail(g), Re = Math.max(ri.rc * 1.7, 0.15 + 0.0002 * c.Um), zp = zh + 0.06;
-  g.cyl(0, y, zh, Re, 0.1, 'alu', Re * 0.95);
+  casting(g, y, zh, [[0, Re], [0.085, Re * 0.97, 0.03], [0.1, Re * 0.75], [0.1, 0]], 'alu', [[0, 0.1, Re, Re * 0.95]]);
   g.cylAx([Re * 0.9, y, zp], [Re + 0.14, y, zp], 0.035, 'alu');
   tpad(g, Re + 0.22, y, zp);
   g.cyl(0, y, zh + 0.1, Re * 0.7, 0.02, 'alu');
-  g.cyl(0, y, zh + 0.12, Re * 0.6, GAS_TOP - 0.12, 'alu', Re * 0.5);
+  casting(g, y, zh + 0.12, [[0, Re * 0.6], [(GAS_TOP - 0.12) * 0.8, Re * 0.57, 0.02], [GAS_TOP - 0.12, Re * 0.4], [GAS_TOP - 0.12, 0]], 'alu', [[0, GAS_TOP - 0.12, Re * 0.6, Re * 0.5]]);
   for (let i = 0; i < 6; i++) {
     const t = i * Math.PI / 3;
     d.box(Math.cos(t) * Re * 0.57, y + Math.sin(t) * Re * 0.57, zh + 0.125, 0.006, 0.025, 0.012, 'steelw', t);

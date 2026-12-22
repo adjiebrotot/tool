@@ -44,9 +44,9 @@ export function loadThree() {
 const MAT = {
   conc: { c: 0xbab7ae, r: 0.92, t: 'conc', tile: 2.5 }, steel: { c: 0x9ca3a8, r: 0.55, m: 0.5 }, galv: { c: 0xa3a8a9, r: 0.6, m: 0.45 },
   alu: { c: 0xd2d5d8, r: 0.3, m: 0.85 }, cab: { c: 0xc4c9c6, r: 0.55, m: 0.2 }, tank: { c: 0x8c949b, r: 0.5, m: 0.3 },
-  fan: { c: 0x39434c, r: 0.42, m: 0.4 },
+  fan: { c: 0x23282d, r: 0.45, m: 0.3 }, valve: { c: 0xb3231c, r: 0.42 },
   rad: { c: 0x848c93, r: 0.6, m: 0.3 }, coil: { c: 0x6a6f74, r: 0.6, m: 0.2 },
-  porc: { c: 0x6b3220, r: 0.1 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
+  porc: { c: 0x4c2718, r: 0.14 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
   glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
   cu: { c: 0xb87333, r: 0.35, m: 0.8 }, steelw: { c: 0x464b50, r: 0.5, m: 0.5 },
   fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
@@ -62,6 +62,8 @@ const MAT = {
   voltageSign: { c: 0xffffff, r: 0.58, t: 'voltageSign' },
   kioskSign: { c: 0xffffff, r: 0.58, t: 'kioskSign' },
   accessSign: { c: 0xffffff, r: 0.58, t: 'accessSign' },
+  ratingSign: { c: 0xffffff, r: 0.4, t: 'ratingSign' },
+  plateSign: { c: 0xffffff, r: 0.4, m: 0.35, t: 'plateSign' },
   brand: { c: 0xffffff, r: 0.42, m: 0.3, t: 'brand' },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
@@ -153,6 +155,53 @@ function texture(kind) {
       }
     });
     t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+  } else if (kind === 'ratingSign') {
+    // A transformer's rating plate: blue enamel, its rows of figures and the winding diagram
+    // engraved white. Drawn 360 by 500 in the middle half of the texture the plate's UVs use.
+    t = canvasTex(512, c => {
+      c.fillStyle = '#1b3f8f'; c.fillRect(0, 0, 512, 512);
+      c.translate(0, 128); c.scale(512 / 360, 256 / 500);
+      c.strokeStyle = c.fillStyle = '#eef2f8'; c.lineWidth = 3;
+      c.strokeRect(10, 10, 340, 480);
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = 'bold 34px Arial, sans-serif'; c.fillText('TRANSFORMER', 180, 42, 310);
+      c.lineWidth = 2;
+      for (let i = 0; i < 9; i++) {   // the rows: a label, and its figures in a boxed field
+        const y = 74 + i * 25;
+        c.fillRect(26, y + 9, 60 + rnd() * 46, 7);
+        c.strokeRect(150, y, 184, 22); c.fillRect(160, y + 9, 50 + rnd() * 60, 6); c.fillRect(256, y + 9, 26 + rnd() * 40, 6);
+      }
+      for (const x of [70, 180, 290]) {   // a winding over its tapped winding for each phase
+        for (const [y0, k] of [[322, 4], [402, 3]]) for (let i = 0; i < k; i++) { c.beginPath(); c.arc(x, y0 + 8 + i * 16, 8, -1.571, 1.571); c.stroke(); }
+        c.beginPath(); c.moveTo(x, 312); c.lineTo(x, 322); c.moveTo(x, 386); c.lineTo(x, 402); c.moveTo(x, 450); c.lineTo(x, 466); c.stroke();
+      }
+      c.beginPath(); c.moveTo(70, 466); c.lineTo(290, 466); c.stroke();
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
+  } else if (kind === 'plateSign') {
+    // An instrument transformer's rating plate: brushed stainless, its rows and a small winding
+    // diagram etched black. Drawn 480 by 320.
+    t = canvasTex(512, c => {
+      c.fillStyle = '#cdd1d4'; c.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 700; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(70,76,82,0.07)'; c.fillRect(0, rnd() * 512, 512, 1); }
+      c.translate(0, 128); c.scale(512 / 480, 256 / 320);
+      c.strokeStyle = c.fillStyle = '#23282d'; c.lineWidth = 3;
+      c.strokeRect(9, 9, 462, 302);
+      for (const [x, y] of [[24, 24], [456, 24], [24, 296], [456, 296]]) { c.beginPath(); c.arc(x, y, 6, 0, 6.3); c.fill(); }
+      c.fillRect(150, 24, 180, 14);
+      c.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const y = 56 + i * 23;
+        c.fillRect(40, y + 7, 34 + rnd() * 34, 7); c.strokeRect(120, y, 116, 19); c.fillRect(128, y + 7, 30 + rnd() * 62, 6);
+        c.fillRect(256, y + 7, 34 + rnd() * 30, 7); c.strokeRect(330, y, 112, 19); c.fillRect(338, y + 7, 30 + rnd() * 58, 6);
+      }
+      c.beginPath(); c.moveTo(60, 222); c.lineTo(420, 222); c.stroke();
+      for (const x of [130, 240, 350]) {
+        for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x - 24 + i * 16, 244, 8, 3.1416, 0); c.stroke(); }
+        for (const u of [-32, 32]) { c.beginPath(); c.moveTo(x + u, 244); c.lineTo(x + u, 274); c.stroke(); c.beginPath(); c.arc(x + u, 279, 5, 0, 6.3); c.stroke(); }
+      }
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
   } else if (kind === 'brand') {  // a brushed nameplate: the circled A and the name, engraved
     t = canvasTex(512, (c, n) => {
       const h = n / 2, y0 = (n - h) / 2;
@@ -208,7 +257,7 @@ function beam(a, b, r, sides = 4) {
   return orient(g, a, d.map(v => v / L), L);
 }
 function insulator(q) {
-  const pts = insProfile(q.len, q.r, q.rc, q.n, q.m).map(([z, r]) => new T.Vector2(r, z));
+  const pts = insProfile(q.len, q.r, q.rc, q.n, q.m, q).map(([z, r]) => new T.Vector2(r, z));
   // Close both end faces for CAD mesh exports.
   pts.unshift(new T.Vector2(0, 0));
   pts.push(new T.Vector2(0, q.len));
@@ -332,8 +381,17 @@ function primGeoms0(q, out) {
     out.push(orient(g, q.p, q.a, q.len));
   } else if (q.k === 'ins') {
     out.push(insulator(q));
+  } else if (q.k === 'rev') {
+    out.push(revolve(q));
+  } else if (q.k === 'rotor') {
+    const g = rotorGeom(q).clone();
+    g.rotateZ(q.ph || 0);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...q.a)));
+    g.translate(q.c[0], q.c[1], q.c[2]);
+    out.push(g);
   } else if (q.k === 'ring') {
-    const g = new T.TorusGeometry(q.R, q.r, 8, 36);
+    const g = new T.TorusGeometry(q.R, q.r, ...(q.sg || [8, 36]));
+    if (q.a) g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...q.a)));
     g.translate(q.c[0], q.c[1], q.c[2]);
     out.push(g);
   } else if (q.k === 'sph') {
@@ -352,6 +410,69 @@ function primGeoms0(q, out) {
     if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
     else out.push(beam(q.pts[0], q.pts[1], r, sides));
   }
+}
+/* A turned or cast shape: its profile [[z, r], ...] swept round the axis a from p. Neighbouring
+   faces share a normal where the profile bends gently (a rounded shoulder) and keep an edge where
+   it turns sharply (a flange), so a casting shades as one. */
+const CREASE = Math.cos(0.62);
+function revolve(q) {
+  const R = Math.max(...q.prof.map(v => v[1])), n = q.sg || (R > 0.3 ? 32 : R > 0.1 ? 24 : 16), P = q.prof, m = P.length - 1;
+  const face = [];   // each face's normal in the (z, r) plane, out from the axis
+  for (let i = 0; i < m; i++) { const dz = P[i + 1][0] - P[i][0], dr = P[i + 1][1] - P[i][1], L = Math.hypot(dz, dr) || 1; face.push([-dr / L, dz / L]); }
+  const soft = (a, b) => a && b && a[0] * b[0] + a[1] * b[1] > CREASE;
+  const mean = (a, b) => { const v = [a[0] + b[0], a[1] + b[1]], L = Math.hypot(...v) || 1; return [v[0] / L, v[1] / L]; };
+  const pos = [], nor = [], idx = [];
+  for (let i = 0; i < m; i++) {
+    const na = soft(face[i - 1], face[i]) ? mean(face[i - 1], face[i]) : face[i], nb = soft(face[i], face[i + 1]) ? mean(face[i], face[i + 1]) : face[i];
+    const base = pos.length / 3;
+    for (let j = 0; j <= n; j++) {
+      const t = 2 * Math.PI * j / n, c = Math.cos(t), s = Math.sin(t);
+      for (const [v, nn] of [[P[i], na], [P[i + 1], nb]]) { pos.push(v[1] * s, v[0], v[1] * c); nor.push(nn[1] * s, nn[0], nn[1] * c); }
+    }
+    for (let j = 0; j < n; j++) {
+      const a = base + 2 * j;
+      if (P[i][1] > 1e-6) idx.push(a, a + 2, a + 1);
+      if (P[i + 1][1] > 1e-6) idx.push(a + 1, a + 2, a + 3);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return orient(g, q.p, q.a, 0);
+}
+/* A fan's hub and blades about +z, the side the air comes from: sickle blades swept forward the
+   way the fan turns (anticlockwise seen from that side), each a thin cambered plate that is
+   steepest at the hub, its leading edge towards the incoming air. One geometry for every fan of
+   a size. */
+const rotors = {};
+function rotorGeom(q) {
+  const key = [q.r, q.rh, q.n, q.w].map(v => v.toFixed(4)).join();
+  if (rotors[key]) return rotors[key];
+  const NS = 7, NC = 5, list = [], pitch = 2 * Math.PI / q.n, tk = Math.max(0.0015, q.r * 0.007);
+  const at = (i, j) => {
+    const f = i / NS, u = j / NC, r = q.rh * 0.96 + (q.r - q.rh * 0.96) * f;
+    const chord = pitch * (0.86 - 0.2 * f), lead = 0.55 * f ** 1.7 + chord * 0.5 - 0.12 * Math.sin(Math.PI * f);
+    const t = lead - chord * (1 - u), deep = q.w * (0.92 - 0.42 * f);
+    return [r * Math.cos(t), r * Math.sin(t), deep * (u - 0.5) + deep * 0.14 * Math.sin(Math.PI * u)];
+  };
+  for (let k = 0; k < q.n; k++) {
+    const pos = [], idx = [], c = Math.cos(k * pitch), s = Math.sin(k * pitch), N = (NS + 1) * (NC + 1), I = (i, j) => i * (NC + 1) + j;
+    for (const side of [1, -1]) for (let i = 0; i <= NS; i++) for (let j = 0; j <= NC; j++) { const p = at(i, j); pos.push(p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2] + side * tk / 2); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NC; j++) {
+      const a = I(i, j), b = I(i + 1, j), d = I(i, j + 1), e = I(i + 1, j + 1);
+      idx.push(a, b, e, a, e, d, N + a, N + e, N + b, N + a, N + d, N + e);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    list.push(g);
+  }
+  const h = q.w * 0.52, rh = q.rh;
+  const hub = revolve({ p: [0, 0, 0], a: [0, 0, 1], sg: 20, prof: [[-h, 0], [-h, rh * 0.94], [-h * 0.9, rh], [h * 0.8, rh], [h, rh * 0.86], [h, 0]] });
+  list.push(hub);
+  const g = mergeAll(list);
+  g.computeBoundingSphere();
+  return (rotors[key] = g);
 }
 /* One tube swept along a route, so a sagging conductor bends smoothly: a ring of vertices at
    each point, turned with the route (parallel transport) and widened at a bend so the tube
@@ -451,6 +572,10 @@ function mergeKept(list, textured, cache = true) {
    each material its average colour. The component pages draw the rest from the GLB and swing
    these over it, a group a frame, so this is synchronous: three.js must be loaded (loadThree). */
 const plainMats = {};
+function plainMat(m) {
+  if (!plainMats[m]) { const s = MAT[m] || MAT.alu; plainMats[m] = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); }
+  return plainMats[m];
+}
 export function posedGroup(prims, f, opts = {}) {
   const by = {};
   for (const q of prims) if (q.mv) { const n = movePrim(q, q.mv, q.mv.at, f); (by[matOf(n)] = by[matOf(n)] || []).push(n); }
@@ -462,10 +587,50 @@ export function posedGroup(prims, f, opts = {}) {
     const g = mergeAll(list);
     if (!g) continue;
     if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);
-    if (!plainMats[m]) { const s = MAT[m] || MAT.alu; plainMats[m] = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); }
-    grp.add(new T.Mesh(g, plainMats[m]));
+    grp.add(new T.Mesh(g, plainMat(m)));
   }
   return grp;
+}
+// The same for a piece's fans: a group in the file's frame, and turn(ms) to set how far they have gone
+export function fanGroup(prims, opts = {}) {
+  const F = fanSet(prims, plainMat, opts);
+  F.group.rotation.x = -Math.PI / 2;
+  return F;
+}
+
+/* ---- Fans that turn ----
+   A rotor prim (geo.js) is a fan's hub and blades. Rotors stay out of the merged model: those of
+   one size are one instanced mesh, so turning every fan in a yard only sets a matrix for each.
+   They are shown at about 75 turns a minute, a twentieth of a real 450 mm fan's speed: at its own
+   speed the blades would only flicker from frame to frame. Each starts at its own angle and keeps
+   a slightly different pace, as fans on separate motors do. */
+const FAN_RATE = 75 * 2 * Math.PI / 60000;   // radians a millisecond
+const isRotor = q => q.k === 'rotor';
+export function fanSet(prims, matFor, opts = {}) {
+  const by = new Map(), grp = new T.Group(), sets = [];
+  for (const q of prims) if (isRotor(q)) { const k = [matOf(q), q.r, q.rh, q.n, q.w].join(); if (!by.has(k)) by.set(k, []); by.get(k).push(q); }
+  const o = opts.origin || [0, 0];
+  for (const qs of by.values()) {
+    const mesh = new T.InstancedMesh(rotorGeom(qs[0]), matFor(matOf(qs[0])), qs.length);
+    mesh.receiveShadow = true;
+    mesh.userData.cached = true;   // its geometry is every fan's of that size
+    const at = qs.map((q, i) => ({
+      c: new T.Vector3(q.c[0] - o[0], q.c[1] - o[1], q.c[2]), r: q.r, o: q.o, ph: q.ph || 0, pace: 1 + 0.06 * Math.sin(i * 2.4 + qs.length),
+      q: new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...q.a)),
+    }));
+    grp.add(mesh); sets.push({ mesh, at });
+  }
+  const M = new T.Matrix4(), Q = new T.Quaternion(), Z = new T.Vector3(0, 0, 1), one = new T.Vector3(1, 1, 1);
+  // Every fan where it stands ms after the start
+  function turn(ms) {
+    for (const { mesh, at } of sets) {
+      at.forEach((f, i) => mesh.setMatrixAt(i, M.compose(f.c, Q.setFromAxisAngle(Z, f.ph + ms * FAN_RATE * f.pace).premultiply(f.q), one)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  turn(0);
+  for (const { mesh } of sets) mesh.computeBoundingSphere();
+  return { group: grp, sets, turn, n: sets.reduce((s, e) => s + e.at.length, 0), dispose() { for (const { mesh } of sets) mesh.dispose(); } };
 }
 
 export function createView3d(app, host, msg) {
@@ -635,7 +800,7 @@ export function createView3d(app, host, msg) {
     controls.screenSpacePanning = false;
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.minDistance = 0.5;
-    controls.addEventListener('change', requestRender);
+    controls.addEventListener('change', () => { fanSlow = 0; requestRender(); });
     // A drag or a wheel that moves the eye leaves the ready view it was in (walking, it only turns round the figure)
     let camAt = null;
     controls.addEventListener('start', () => { camAt = [camera.position.clone(), controls.target.clone()]; });
@@ -699,9 +864,63 @@ export function createView3d(app, host, msg) {
     if (walking) hudFrame();
     requestRender();
   }
-  function draw() { nearPlane(); syncMarks(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); }
+  function draw() { nearPlane(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
   // (while walking, the walk's own frame draws: it is only told something changed)
   function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) draw(); }); }
+
+  /* The fans turn for as long as one is in view and near enough to see its blades. The rest of the
+     view is drawn only when something changes; while a fan turns it is drawn about 30 times a
+     second, and not at all with the 3D view shut, the tab hidden, no fan in sight, or a reader
+     whose system asks for less motion (they stand still then). On a computer that takes longer
+     than SLOW to draw the yard they turn only while the view is moving, so they never hold up
+     the page. */
+  const FAN_FRAME = 30, FAN_PX = 5, SLOW = 90, SLOW_MAX = 8;
+  const calm = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  if (calm && calm.addEventListener) calm.addEventListener('change', requestRender);
+  let fans = null, fanRaf = 0, fanAt = 0, fanMs = 0, fanLast = 0, fanSlow = 0;
+  function setFans() {
+    if (fans) { if (fans.group.parent) fans.group.parent.remove(fans.group); fans.dispose(); fans = null; }
+    picks = picks.filter(p => !p.fans);
+    const list = app.S.prims.filter(q => isRotor(q) && (roofs || !q.lid));
+    if (!list.length) return;
+    fans = fanSet(list, mat);
+    fans.turn(fanMs);
+    for (const e of fans.sets) picks.push({ mesh: e.mesh, fans: e.at });
+    model.add(fans.group);
+  }
+  const still = () => !!(calm && calm.matches);
+  function turnFans() {
+    if (!fans || still()) return;
+    const now = performance.now();
+    // (time stands still for them while nothing is drawn, so they go on from where they stopped)
+    fanMs += Math.min(100, Math.max(0, now - fanLast)); fanLast = now;
+    fans.turn(fanMs);
+  }
+  const fanF = { m: null, f: null, s: null };
+  function fanSeen() {
+    if (!fanF.f) { fanF.f = new T.Frustum(); fanF.m = new T.Matrix4(); fanF.s = new T.Sphere(); }
+    fanF.f.setFromProjectionMatrix(fanF.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const k = (host.clientHeight || 1) / (2 * Math.tan(camera.fov * Math.PI / 360));   // pixels a metre at a metre
+    for (const e of fans.sets) for (const f of e.at) {
+      if (f.r * k / Math.max(0.1, camera.position.distanceTo(f.c)) < FAN_PX) continue;
+      fanF.s.center.copy(f.c); fanF.s.radius = f.r;
+      if (fanF.f.intersectsSphere(fanF.s)) return true;
+    }
+    return false;
+  }
+  // After a drawing: book the next turn of the fans, if there is one to make
+  function fanNext() {
+    if (fanRaf || walkRaf || walking || !fans || still() || fanSlow > SLOW_MAX || !fanSeen()) return;
+    fanAt = performance.now();
+    fanRaf = requestAnimationFrame(fanFrame);
+  }
+  function fanFrame(now) {
+    fanRaf = 0;
+    if (!shown || !renderer || walking || !fans) return;
+    if (now - fanAt < FAN_FRAME) { fanRaf = requestAnimationFrame(fanFrame); return; }
+    fanSlow = now - fanAt > SLOW ? fanSlow + 1 : 0;
+    if (!raf) draw();     // (a drawing already booked turns them itself)
+  }
   // The near plane moves out as the eye moves away: depth precision falls with the square of the
   // distance over the near plane, and a fixed 0.3 m left the ground flickering from far off
   function nearPlane() {
@@ -724,9 +943,10 @@ export function createView3d(app, host, msg) {
     model = new T.Group();
     picks = [];
     const byMat = {};
+    setFans();
     // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
     leafPrims = [];
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
     const used = new Set();
     let changed = false;
     const geomsOf = q => {
@@ -1194,7 +1414,7 @@ export function createView3d(app, host, msg) {
     if (!walking || !focus || focus.o === 'gate' || app.selOwners().includes(focus.o)) return;
     const list = [], made = [];
     for (const q of app.S.prims) {
-      if (q.o !== focus.o || q.planOnly || q.only2d || swinging(q) || (!roofs && q.lid)) continue;
+      if (q.o !== focus.o || q.planOnly || q.only2d || isRotor(q) || swinging(q) || (!roofs && q.lid)) continue;
       const c = gCache.get(JSON.stringify(q));
       if (c) list.push(...c); else { const n = made.length; primGeoms(q, made); list.push(...made.slice(n).filter(Boolean)); }
     }
@@ -1458,6 +1678,7 @@ export function createView3d(app, host, msg) {
     const hits = rc.intersectObjects(picks.map(p => p.mesh), false);
     for (const hit of hits) {
       const p = picks.find(q => q.mesh === hit.object);
+      if (p && p.fans) { const f = p.fans[hit.instanceId]; if (f && f.o) return f.o; continue; }
       if (!p || hit.faceIndex == null) continue;
       let lo = 0, hi2 = p.cum.length - 1;
       while (lo < hi2) { const mid = (lo + hi2) >> 1; if (p.cum[mid][0] > hit.faceIndex) hi2 = mid; else lo = mid + 1; }
@@ -1559,7 +1780,7 @@ export function createView3d(app, host, msg) {
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
-    for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) {
+    for (const q of app.S.prims) if (set.has(q.o) && !isRotor(q) && !swinging(q)) {
       if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
       const cached = gCache.get(JSON.stringify(q));
       if (cached) list.push(...cached);
@@ -2025,6 +2246,8 @@ export function createView3d(app, host, msg) {
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
   const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
+    // The fans, for the audit: how many there are, whether they are being turned and how far they have gone
+    get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },
     // Where the figure is and what it faces (for the audit)
     walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: gateF, flying: !!fly, dims: dimsOn, dist: camD } : null };

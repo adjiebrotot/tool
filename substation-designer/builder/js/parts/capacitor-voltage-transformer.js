@@ -3,7 +3,7 @@
 
 import { Detail, bolt } from './detail.js';
 import { def, SUPH, SUPPORT, MAT, Geo, support } from './common.js';
-import { CREEP, cvtStack, cvtC, cvtDims, base, tbox, flange, marshal } from './instr.js';
+import { CREEP, cvtStack, cvtC, cvtDims, base, tbox, flange, marshal, casting, plate } from './instr.js';
 
 def({
   type: 'cvt', name: 'Capacitor voltage transformer', short: 'Capacitor VT', group: 'instr', desig: 'T5', role: 'shunt', kind: 'bay',
@@ -58,8 +58,7 @@ def({
       g.box(-T - 0.02, y - 0.12, z0 + 0.19, 0.04, 0.1, 0.12, 'steel');
       for (const v of [-0.03, 0.03]) bolt(g, [-T - 0.04, y - 0.12 + v, z0 + 0.25], [-1, 0, 0], 0.01);
       // Rating plate on the side
-      d.box(0.04, y - T - 0.004, z0 + 0.12, 0.2, 0.006, 0.13, 'steelw');
-      d.box(0.04, y - T - 0.008, z0 + 0.13, 0.18, 0.004, 0.11, 'sign');
+      plate(g, [0.04, y - T - 0.001, z0 + 0.185], [0, -1, 0], 0.18, 0.12);
       // Secondary terminal box on the front, warmed by the tank (no heater): the terminals, the
       // ferroresonance damping device under its sealed cover and, on a carrier phase, the drain
       // coil and its spark gap are inside. A larger box on a carrier phase.
@@ -90,7 +89,9 @@ def({
       for (let i = 0; i < n; i++) {
         // One bolt circle per joint: the bolts run through both flanges
         if (i) flange(g, y, z, Rf, 'alu', fh); else g.cyl(0, y, z, Rf, fh, 'alu');
-        g.ins(0, y, z + fh, uL - 2 * fh, rs, rc, P.mat);
+        const q = g.ins(0, y, z + fh, uL - 2 * fh, rs, rc, P.mat);
+        q.sh = 'slim'; q.n = Math.max(3, Math.round((uL - 2 * fh) / (P.mat === 'poly' ? 0.05 : 0.058)));
+        for (const [za, up] of [[z + fh, 1], [z + uL - fh, -1]]) d.rev([0, y, za], [0, 0, up], [[0, Rf * 1.0], [fh * 0.5, Rf * 1.02], [fh * 0.9, rc * 1.24], [fh * 0.9, rc]], 'alu', 24);
         g.cyl(0, y, z + uL - fh, Rf, fh, 'alu');
         z += uL;
         // Between units the two flanges meet on a gasket, bolted through both
@@ -100,10 +101,8 @@ def({
          expansion) and the compression spring, a domed cover, the oil level window facing the
          terminal box side, and the line terminal, a flat four-hole pad on a stem. */
       const Rh = Rf * 1.04, hh = 0.13;
-      g.cyl(0, y, z, Rh, hh, 'alu');
-      d.cyl(0, y, z + 0.004, Rh + 0.008, 0.018, 'alu');
-      g.cyl(0, y, z + hh, Rh, 0.06, 'alu', Rh * 0.45);
-      d.cyl(0, y, z + hh - 0.008, Rh + 0.01, 0.012, 'steelw');
+      casting(g, y, z, [[0, Rh + 0.004], [0.022, Rh + 0.008, 0.004], [0.024, Rh], [hh - 0.014, Rh], [hh - 0.012, Rh + 0.012, 0.003], [hh + 0.006, Rh + 0.012, 0.003], [hh + 0.008, Rh * 0.98], [hh + 0.022, Rh * 0.96, 0.02], [hh + 0.06, Rh * 0.45, 0.03], [hh + 0.062, 0]], 'alu',
+        [[0, hh, Rh], [hh, 0.06, Rh, Rh * 0.45]]);
       const zw = z + hh * 0.55;
       d.cylAx([Rh - 0.01, y, zw], [Rh + 0.012, y, zw], 0.034, 'steelw');
       d.cylAx([Rh + 0.012, y, zw], [Rh + 0.016, y, zw], 0.026, 'glass');

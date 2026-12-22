@@ -4,8 +4,8 @@
      outline(type, kv, P)      the plan, front and side elevation of one piece, as projected outlines
      model(type, kv, P, name)  the piece as a GLB (an ArrayBuffer): the builder's 3D model of it,
                                one colour per material, centred on its plan, in metres, y up
-     rig(type, kv, P, name)    the same, split into its still parts and the parts a switch moves,
-                               for the page's 3D view to swing open and shut
+     rig(type, kv, P, name)    the same, split into its still parts, the parts a switch moves and the
+                               fans, for the page's 3D view to swing open and shut and to turn
      dxf2d(views, title)       the three views side by side in one DXF, in metres (R12, layered)
      dxf3d(glb, title)         a GLB's triangles as 3DFACE meshes, z up, in metres, a layer per material
 
@@ -53,6 +53,9 @@ function nameplate(prims) {
         const h = w / 2, low = m !== 'cab' && m !== 'tank';
         const z = low ? f.z0 + H / 2 : Math.min(f.z1 - h, f.z0 + H * 0.62);
         const d = f.off + 0.003;
+        // Not where something stands against that face (a cable box on a transformer's end)
+        const at = [q.c[0] + f.n[0] * (d + 0.02), q.c[1] + f.n[1] * (d + 0.02), z];
+        if (prims.some(b => b.k === 'box' && b !== q && !b.planOnly && inBox(at, b))) continue;
         return { k: 'box', plate: true, only3d: true, m: 'brand', s: [w, 0.002, h], yaw: Math.atan2(f.n[0], -f.n[1]),
           c: [q.c[0] + f.n[0] * d, q.c[1] + f.n[1] * d, z], L: 'eq' };
       }
@@ -60,6 +63,11 @@ function nameplate(prims) {
   }
   return null;
 }
+
+const inBox = (p, b) => {
+  const dx = p[0] - b.c[0], dy = p[1] - b.c[1], co = Math.cos(b.yaw || 0), si = Math.sin(b.yaw || 0);
+  return Math.abs(dx * co + dy * si) < b.s[0] / 2 && Math.abs(dy * co - dx * si) < b.s[1] / 2 && Math.abs(p[2] - b.c[2]) < b.s[2] / 2;
+};
 
 export async function outline(type, kv, P) {
   const [{ defn, P: R, prims }, { project, bboxOf, below }] = await Promise.all([piece(type, kv, P), import(B + 'project.js')]);
@@ -103,15 +111,17 @@ export async function model(type, kv, P, name) {
    parts that do not move (the same file as model() less its blades), and moving, the prims that
    do; pose(f) gives them in pose f (0 closed, 1 open) as a three.js group in the file's frame,
    and at is the pose they stand in (the switch's normal state). moving is empty for a piece
-   with nothing that operates, and still is then the whole model. */
+   with nothing that operates. fans is null, or the piece's fans as a group with turn(ms), which
+   sets them as they stand that long after the start. */
 export async function rig(type, kv, P, name) {
-  const [{ defn, prims }, { project, bboxOf }, { createView3d, posedGroup }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
+  const [{ defn, prims }, { project, bboxOf }, { createView3d, posedGroup, fanGroup }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
   const bb = bboxOf(project(prims, { mode: 'plan' })), origin = [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2];
   for (const q of prims) q.o = 'piece';
-  const title = name || defn.name, moving = prims.filter(q => q.mv);
-  const app = { S: { prims: prims.filter(q => !q.mv) }, d: { meta: { title } }, nameOf: () => title };
+  const title = name || defn.name, moving = prims.filter(q => q.mv), rotors = prims.filter(q => q.k === 'rotor');
+  const app = { S: { prims: prims.filter(q => !q.mv && q.k !== 'rotor') }, d: { meta: { title } }, nameOf: () => title };
   const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin, name: title });
-  return { still: await blob.arrayBuffer(), moving, at: moving.length ? moving[0].mv.at : 0, pose: f => posedGroup(moving, f, { origin }) };
+  return { still: await blob.arrayBuffer(), moving, at: moving.length ? moving[0].mv.at : 0, pose: f => posedGroup(moving, f, { origin }),
+    fans: rotors.length ? fanGroup(rotors, { origin }) : null };
 }
 
 // Overall drawing envelope including alternate positions. Measure height

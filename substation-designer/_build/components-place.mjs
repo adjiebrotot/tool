@@ -48,7 +48,7 @@ const LINE_BAY = [
 ];
 const TX_BAY = [
   { t: 'pi', x: 0, bus: true }, { t: 'ds', x: 5.5 }, { t: 'cb', x: 11.5 }, { t: 'ct', x: 16.5 }, { t: 'sa', x: 20.8 },
-  { t: 'ner', x: 25.3, side: true }, { t: 'tx', x: 31.5 },
+  { t: 'ner', x: 25.3, side: true }, { t: 'tx', x: 32.8 },
 ];
 const swap = (bay, from, to, x) => bay.map(p => (p.t === from ? Object.assign({}, p, { t: to }, x == null ? {} : { x }) : p));
 const SCENES = {

@@ -138,7 +138,7 @@ function itemSub(it, defn, P) {
 export function topZ(p) {
   if (p.k === 'box') return p.c[2] + p.s[2] / 2;
   if (p.k === 'cyl' || p.k === 'ins') return Math.max(p.p[2], p.p[2] + p.a[2] * p.len) + (Math.abs(p.a[2]) < 0.9 ? p.r : 0);
-  if (p.k === 'ring') return p.c[2] + p.r;
+  if (p.k === 'ring') return p.c[2] + p.r + (p.a ? p.R * Math.sqrt(Math.max(0, 1 - p.a[2] ** 2)) : 0);
   if (p.k === 'sph') return p.c[2] + p.r;
   if (p.k === 'lat') return Math.max(p.p[2], p.q[2]) + (Math.abs(p.p[2] - p.q[2]) < 0.1 ? p.w / 2 : 0);
   if (p.k === 'tube') return Math.max(...p.pts.map(v => v[2])) + p.r;

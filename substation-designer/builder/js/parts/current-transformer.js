@@ -14,9 +14,9 @@
    - The base carries the secondary terminal box, the oil drain and sampling valve, two earthing
      terminals, the rating plate and the lifting lugs, and is bolted down at four corners. */
 
-import { Detail, bolt, stays, dial, face, flangeDetail } from './detail.js';
+import { Detail, bolt, boltCircle, stays, dial, face, flangeDetail } from './detail.js';
 import { def, SUPH, r2, SUPPORT, MAT, Geo, insR, support } from './common.js';
-import { CREEP, ctInsH, ctTank, base, flange, bellows, ctHead, tbox, marshal } from './instr.js';
+import { CREEP, ctInsH, ctTank, base, flange, bellows, ctHead, tbox, marshal, casting, housing, plate } from './instr.js';
 
 /* The primary currents in the ratio field, largest first ("2000-1000/1 A" gives [2000, 1000]).
    Empty where the field has none. */
@@ -65,10 +65,10 @@ function oilWindow(g, y, z0, r, h) {
    disc in its cap, vented at the sides so a burst blows sideways. Gives back its top. */
 function sf6Top(g, y, z, Rh) {
   const rc = Rh * 0.55, rd = Math.min(0.12, rc * 0.45);
-  g.cyl(0, y, z, rc, 0.06, 'alu', rc * 0.8);
+  casting(g, y, z, [[0, rc], [0.045, rc * 0.92, 0.03], [0.06, rc * 0.75], [0.06, 0]], 'alu', [[0, 0.06, rc, rc * 0.8]]);
   g.cyl(0, y, z + 0.06, rd * 1.25, 0.05, 'alu');
   flangeDetail(g, 0, y, z + 0.06, rd * 1.25, 0.05);
-  g.cyl(0, y, z + 0.11, rd * 1.1, 0.06, 'alu', rd * 0.9);
+  casting(g, y, z + 0.11, [[0, rd * 1.1], [0.05, rd * 1.05, 0.02], [0.06, rd * 0.7], [0.06, 0]], 'alu', [[0, 0.06, rd * 1.1, rd * 0.9]]);
   const d = new Detail(g);
   for (const t of [0, Math.PI / 2, Math.PI, 1.5 * Math.PI]) d.box(Math.cos(t) * rd * 1.07, y + Math.sin(t) * rd * 1.07, z + 0.125, 0.03, 0.03, 0.02, 'steelw', t);
   return z + 0.17;
@@ -90,7 +90,7 @@ function ctBase(g, y, z0, R, xb, hb, sf6) {
   }
   tbox(g, xb, y, z0 + 0.1, 0.26, 0.4, Math.min(0.42, hb));
   const d = new Detail(g);
-  { const [xx, yy] = at(-0.3); d.box(xx, y - yy - 0.003, z0 + hb * 0.38, 0.12, 0.004, 0.08, 'sign'); }
+  { const n = [-0.3, -Math.sqrt(0.91), 0]; plate(g, [n[0] * (R + 0.012), y + n[1] * (R + 0.012), z0 + hb * 0.5], n, 0.15, 0.1); }
   const yf = y + R;
   if (sf6) {
     const zd = z0 + hb * 0.45;
@@ -147,16 +147,17 @@ def({
         const { Rt, Ht, Hh, hbl } = ctTank(c), bs = 2 * Rt + 0.1;
         base(g, y, z0, bs);
         holdDown(g, y, z0, bs);
-        g.cyl(0, y, z0 + 0.04, Rt, Ht * 0.8, 'tank');
-        g.ring(0, y, z0 + 0.04 + Ht * 0.4, Rt, 0.02, 'tank');
-        g.cyl(0, y, z0 + 0.04 + Ht * 0.8, Rt, Ht * 0.2, 'tank', ri.rc * 2);
+        casting(g, y, z0 + 0.04, [[0, Rt + 0.02], [0.02, Rt + 0.02], [0.02, Rt], [Ht * 0.8 - 0.045, Rt], [Ht * 0.8 - 0.045, Rt + 0.03], [Ht * 0.8, Rt + 0.03, 0.004], [Ht * 0.8, Rt * 0.97], [Ht * 0.86, Rt * 0.92, 0.05], [Ht, ri.rc * 2, 0.02], [Ht, 0]], 'tank',
+          [[0, Ht * 0.8, Rt], [Ht * 0.8, Ht * 0.2, Rt, ri.rc * 2]]);
+        boltCircle(g, [0, y, z0 + 0.04 + Ht * 0.8], Rt + 0.008, 16, [0, 0, 1], 0.01);
+        g.ring(0, y, z0 + 0.04 + Ht * 0.4, Rt, 0.02, 'tank').only2d = true;
         ctBase(g, y, z0 + 0.04, Rt, Rt + 0.13, Ht * 0.8, false);
         zb = z0 + 0.04 + Ht;
         flange(g, y, zb, ri.rc * 1.7);
-        g.ins(0, y, zb + 0.05, P.insH, ri.r, ri.rc, P.mat); zc = zb + 0.05 + P.insH;
+        housing(g, y, zb + 0.05, P.insH, ri, P.mat, [1.1, 0.9]); zc = zb + 0.05 + P.insH;
         flange(g, y, zc, ri.rc * 1.7);
-        g.cyl(0, y, zc + 0.05, ri.rc * 1.7, Hh * 0.25, 'alu', Rh);
-        g.cyl(0, y, zc + 0.05 + Hh * 0.25, Rh, Hh * 0.75, 'alu');
+        casting(g, y, zc + 0.05, [[0, ri.rc * 1.7], [Hh * 0.3, Rh, Math.min(0.06, Hh * 0.2)], [Hh * 0.9, Rh, Math.min(0.04, Hh * 0.12)], [Hh, Rh * 0.86, 0.02], [Hh, 0]], 'alu',
+          [[0, Hh * 0.25, ri.rc * 1.7, Rh], [Hh * 0.25, Hh * 0.75, Rh]]);
         zm = zc + 0.05 + Hh * 0.5;
         ztop = bellows(g, y, zc + 0.05 + Hh, Rh * 0.7, hbl);
         oilWindow(g, y, zc + 0.05 + Hh, Rh * 0.7, hbl);
@@ -167,19 +168,22 @@ def({
         const Rb = 0.22 + 0.0004 * c.Um, { Hb, Hh } = ctHead(c), bs = Math.max(0.6, r2(2 * Rb + 0.14));
         base(g, y, z0, bs);
         holdDown(g, y, z0, bs);
-        g.cyl(0, y, z0 + 0.04, Rb, Hb, 'tank');
-        g.ring(0, y, z0 + 0.04 + Hb * 0.5, Rb, 0.015, 'tank');
+        casting(g, y, z0 + 0.04, [[0, Rb + 0.018], [0.02, Rb + 0.018, 0.004], [0.022, Rb], [Hb, Rb, 0.05], [Hb + 0.12, ri.rc * 1.9, 0.02], [Hb + 0.12, 0]], 'tank',
+          [[0, Hb, Rb], [Hb, 0.12, Rb, ri.rc * 1.9]]);
+        g.ring(0, y, z0 + 0.04 + Hb * 0.5, Rb, 0.015, 'tank').only2d = true;
         ctBase(g, y, z0 + 0.04, Rb, Rb + 0.13, Hb, sf6);
-        g.cyl(0, y, z0 + 0.04 + Hb, Rb, 0.12, 'tank', ri.rc * 1.9);
         zb = z0 + 0.16 + Hb;
         flange(g, y, zb, ri.rc * 1.7);
-        g.ins(0, y, zb + 0.05, P.insH, ri.r, ri.rc, P.mat); zc = zb + 0.05 + P.insH;
+        housing(g, y, zb + 0.05, P.insH, ri, P.mat); zc = zb + 0.05 + P.insH;
         flange(g, y, zc, ri.rc * 1.7);
         const hb = Hh * 0.3, zh = zc + 0.05 + Hh;
-        g.cyl(0, y, zc + 0.05, ri.rc * 1.6, hb, 'tank', Rh);
-        g.cyl(0, y, zc + 0.05 + hb, Rh, Hh - hb, 'tank');
-        g.ring(0, y, zc + 0.05 + hb + (Hh - hb) * 0.5, Rh, 0.015, 'tank');
-        g.cyl(0, y, zh, Rh, 0.1, 'tank', Rh * 0.55);
+        // The head: a cast lower shell flaring out from the insulator, the cover over the cores bolted to it all round
+        const fz = hb + 0.025, fr = Rh + 0.026;
+        casting(g, y, zc + 0.05, [[0, ri.rc * 1.7], [0.02, ri.rc * 1.6, 0.02], [hb, Rh * 0.985, Math.min(0.08, hb * 0.5)], [fz, Rh * 0.985], [fz, fr, 0.003], [fz + 0.036, fr, 0.003], [fz + 0.036, Rh], [Hh, Rh, 0.06], [Hh + 0.1, Rh * 0.55, 0.01], [Hh + 0.1, 0]], 'tank',
+          [[0, hb, ri.rc * 1.6, Rh], [hb, Hh - hb, Rh], [Hh, 0.1, Rh, Rh * 0.55]]);
+        boltCircle(g, [0, y, zc + 0.05 + fz + 0.036], Rh + 0.012, Rh > 0.35 ? 20 : 16, [0, 0, 1], 0.009);
+        new Detail(g).rev([0, y, zc + 0.05 + fz + 0.016], [0, 0, 1], [[0, fr], [0, fr + 0.0015], [0.004, fr + 0.0015], [0.004, fr]], 'rubber');
+        g.ring(0, y, zc + 0.05 + hb + (Hh - hb) * 0.5, Rh, 0.015, 'tank').only2d = true;
         zm = zc + 0.05 + hb + (Hh - hb) * 0.5;
         // Lifting eyes on the head's shoulder, across the bay from the terminals
         for (const s of [-1, 1]) {
@@ -197,7 +201,7 @@ def({
       if (ctReconnect(ip)) {
         // Primary changeover housing on the head flank, a link plate per step bolted on its face
         const three = ip.length === 3;
-        g.box(0, y - Rh - 0.04, zm, 0.34, 0.1, 0.2, 'cab');
+        g.box(0, y - Rh - 0.04, zm, 0.34, 0.1, 0.2, 'tank');
         for (const x of three ? [-0.11, 0, 0.11] : [-0.09, 0.09]) {
           g.box(x, y - Rh - 0.1, zm, three ? 0.08 : 0.1, 0.012, 0.12, 'alu');
           for (const v of [0.03, 0.09]) bolt(g, [x, y - Rh - 0.106, zm + v], [0, -1, 0], 0.011);
