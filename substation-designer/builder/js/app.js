@@ -8,10 +8,13 @@
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, clone, feedsItem, enText } from './model.js';
+import { blankDesign, normalise, findAny, clone, feedsItem, enText, nextId } from './model.js';
 import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
-import { viewsOf } from './sheet.js';
+import { viewsOf, shapesOn } from './sheet.js';
+import { letGo, MARKS, SYMBOLS } from './marks.js';
+import { pruneSheets } from './sheetset.js';
+import * as UN from './underlay.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as SL from './sldedit.js';
@@ -23,6 +26,9 @@ import * as OL from './outline.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
+import { createDrawPanel } from './ui/drawpanel.js';
+import { createSheetPanel } from './ui/sheetpanel.js';
+import { ACCEPT, isBackdrop, readBackdrop, addBackdrop } from './ui/backdrop.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
@@ -119,6 +125,8 @@ app.commit = function (label, fn, opts = {}) {
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
+  // (what was drawn on a sheet or on a thing that is gone: with it, or left where it stood)
+  if (!opts.style) try { tidyDrawn(JSON.parse(before)); } catch (e) { console.error(e); }
   const now = Date.now();
   const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
@@ -137,6 +145,10 @@ app.commit = function (label, fn, opts = {}) {
   save();
   return res;
 };
+function tidyDrawn(d0) {
+  pruneSheets(app.d);
+  if (app.d.marks && app.S) letGo(app.S, d0, app.d, id => !!findAny(app.d, id), v => shapesOn(app.S, d0, v));
+}
 /* ---- The neighbours of a change (pins.js) ----
    Asked first: the change is made and the rest stays; what would move to keep its clearances is
    offered beside it, and moves as part of the same change if the reader says so. */
@@ -227,6 +239,7 @@ function refresh(opts = {}, scene, rules) {
   badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
   schedDirty = true;
   if (activeTab === 'sched') renderSched();
+  if (activeTab === 'sheets' && !opts.keepPanel) sheetPanel.render();
   $('sdbUndo').disabled = !app.undo.length;
   $('sdbRedo').disabled = !app.redo.length;
   $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
@@ -344,6 +357,9 @@ app.nameOf = function (o) {
   if (f.kind === 'bay') return f.bay.name + ' conductors';
   if (f.kind === 'bus') return f.yard.name + ' ' + f.bus.name;
   if (f.kind === 'yard') return f.yard.name;
+  if (f.kind === 'mark') return (f.mark.k === 'sym' ? SYMBOLS[f.mark.sym] : MARKS[f.mark.k]).name.toLowerCase();
+  if (f.kind === 'cut') return 'section line' + (f.cut.name ? ' ' + f.cut.name : '');
+  if (f.kind === 'under') return 'background ' + f.under.name;
   if (f.kind === 'item') return f.item.desig + ' ' + (f.item.name || DEFS[f.item.type].short || DEFS[f.item.type].name);
   return o;
 };
@@ -364,6 +380,7 @@ app.toggleSwitch = function (id) {
 // Bring what a check points at into view: its section if it is in another bay, else the plan
 function reveal(id) {
   const f = findAny(app.d, id);
+  if (f && (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under')) return;
   if (app.view === '3d' || app.view === 'sld') return;
   if (app.view === 'sec') {
     const bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
@@ -375,7 +392,7 @@ function reveal(id) {
 /* ---- Views ---- */
 function sections() {
   const sel = $('sdbSection');
-  const vs = viewsOf(app.S).filter(v => v.id !== 'plan');
+  const vs = viewsOf(app.S, app.d).filter(v => v.id !== 'plan');
   const key = vs.map(v => v.id + v.name).join('|');
   if (sel.dataset.key !== key) {
     sel.innerHTML = '';
@@ -391,7 +408,7 @@ function sections() {
   if (app.view === 'sec' && !app.sec) setView('plan', true);
 }
 function setView(v, quiet) {
-  if (v === 'sec' && !viewsOf(app.S || layout(app.d)).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
+  if (v === 'sec' && !viewsOf(app.S || layout(app.d), app.d).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
   const was = app.view;
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
@@ -410,10 +427,12 @@ function setView(v, quiet) {
     view3d.hide();
     // During refresh the caller draws once, after updating the list of sections.
     if (!quiet) stage.render({ fit: was !== '3d' });
+    if (!quiet && activeTab === 'sheets') sheetPanel.render();
     emptyMsg();
   }
   save();
 }
+app.setView = v => setView(v);
 app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); };
 
 /* ---- Adding, from the palette or Properties ---- */
@@ -836,9 +855,9 @@ function arrNudge() {
 app.remove = function (id) {
   const f = findAny(app.d, id);
   if (!f) return;
-  const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.item.desig;
+  const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.kind === 'item' ? f.item.desig : app.nameOf(id);
   const parent = f.kind === 'el' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
-  app.commit('Delete ' + name, d => { E.removeAny(d, id); });
+  app.commit('Delete ' + name, d => { E.removeAny(d, id); }, { style: ['mark', 'cut', 'under'].includes(f.kind) });
   app.select(parent && findAny(app.d, parent) ? parent : null);
   toast('Deleted ' + name + '.', 'ok', true);
 };
@@ -849,6 +868,12 @@ app.duplicate = function (id) {
   if (f.kind === 'bay') { nid = app.commit('Duplicate ' + f.bay.name, d => E.duplicateBay(d, f.bay.id), { grow: true }); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
   else if (f.kind === 'item') nid = app.commit('Duplicate ' + f.item.desig, d => E.duplicateItem(d, f.item.id));
   else if (f.kind === 'el') nid = app.commit('Duplicate ' + (f.el.desig || 'equipment'), d => E.duplicateEl(d, f.el.id));
+  else if (f.kind === 'mark' || f.kind === 'cut') {
+    // (the copy a little to the right and below, on its own points)
+    const k = f.kind === 'mark' ? 'marks' : 'cuts';
+    nid = app.commit('Copy ' + app.nameOf(f[f.kind].id), d => { const o = clone(f[f.kind]); o.id = nextId(d, k === 'marks' ? 'm' : 'c'); d[k].push(o); return o.id; }, { style: true });
+    if (nid) stage.draft.shift(nid, stage.map.dModel(8, 8), { merge: 'copy' + nid });
+  }
   else return;
   if (nid) app.select(nid);
 };
@@ -885,6 +910,11 @@ function nudge(dx, dy, big) {
   }
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
+  if (f.kind === 'mark' || f.kind === 'cut' || (f.kind === 'under' && f.under.free)) {
+    const st = app.view === 'sld' ? (big ? 10 : 1) / stage.map.k : (big ? 10 : 1) * app.snapItem();
+    stage.draft.shift(app.sel, app.view === 'sld' ? [dx * st, -dy * st] : [dx * st, dy * st], { merge: 'n' + app.sel });
+    return true;
+  }
   if (f.kind === 'el') {
     const s = (big ? 10 : 1) * app.snapEl() * (dx || dy);
     app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
@@ -907,6 +937,7 @@ function turn(back) {
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return;
   if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
+  else if (f.kind === 'mark' && (f.mark.k === 'sym' || f.mark.k === 'text')) app.commit('Turn ' + app.nameOf(app.sel), d => { const q = findAny(d, f.mark.id).mark; q.rot = (((q.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; if (!q.rot) delete q.rot; }, { style: true });
   else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.rot = (((i.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; });
 }
 
@@ -943,13 +974,39 @@ app.view3d = view3d;
 // What a drag from the Components panel carries, for a drop on the 3D view
 app.partDrag = { mime: PART_MIME, dragging };
 const inspector = createInspector(app, $('sdbInspector'));
+const sheetPanel = createSheetPanel(app, $('sdbSheets'));
 const start = createStart(app, $('sdbStart'), $('sdbStartBody'));
 const drawStyle = createDrawStyle(app);
 app.drawStyle = drawStyle;
 app.openDrawStyle = () => drawStyle.open();
 app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !== '3d') stage.render(); } };
-const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
-app.palette = palette;
+/* The left panel's two sides: the Components, and what is drawn on the sheets by hand */
+const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch')), drawPanel = createDrawPanel(app, $('sdbDrawList'));
+app.palette = { render: palette.render, sync() { palette.sync(); drawPanel.sync(); } };
+app.palTab = function (k) {
+  for (const t of document.querySelectorAll('#sdbPalette .ctrl-tab')) { const on = t.dataset.pal === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  $('sdbPalParts').hidden = k !== 'parts'; $('sdbPalDraw').hidden = k !== 'draw';
+  if (k !== 'draw') stage.draft.stop();
+  drawPanel.sync();
+};
+for (const t of document.querySelectorAll('#sdbPalette .ctrl-tab')) t.addEventListener('click', () => app.palTab(t.dataset.pal));
+// A drawing tool started, on the plan where it needs the plan
+app.draw = function (k, opts = {}) {
+  if (app.view === '3d' || !stage.draft.can(k)) setView('plan');
+  // (a phone has the sheet to itself while something is drawn on it)
+  if (window.innerWidth <= 767) { fold($('sdbSide'), $('sdbSideToggle'), true); fold($('sdbPalette'), $('sdbPalToggle'), true); }
+  if (stage.draft.can(k)) stage.draft.start(k, opts); else toast(MARKS[k].name + ' is for ' + (k === 'lvl' ? 'sections and elevations' : 'the plan and the sections') + '.', 'warn');
+};
+// A survey or a picture chosen, for under the plan
+app.pickBackdrop = () => $('sdbUnderInput').click();
+async function openBackdrop(file) {
+  try {
+    const r = await readBackdrop(app, file, n => new Promise(ok => { const box = $('sdbStage').getBoundingClientRect(); stage.draft.ask({ clientX: box.left + box.width / 2 - 120, clientY: box.top + box.height / 3 }, { title: file.name + ' has ' + n + ' pages', fields: [['Page', 'of ' + n, 1]], ok: 'Open it' }, v => ok(v && v[0])); }));
+    if (r) addBackdrop(app, r);
+  } catch (e) { console.error(e); toast('That file could not be used: ' + (e && e.message ? e.message : e), 'error'); }
+}
+$('sdbUnderInput').setAttribute('accept', ACCEPT);
+$('sdbUnderInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) openBackdrop(f); });
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
 for (const sel of document.querySelectorAll('[data-nb]')) sel.addEventListener('change', () => app.setNeighbours(sel.value));
 $('sdbOfferYes').addEventListener('click', () => app.takeOffer(true));
@@ -969,6 +1026,7 @@ function setTab(k) {
   const side = $('sdbSide');
   if (side.classList.contains('is-folded')) fold(side, $('sdbSideToggle'), false);
   if (k === 'sched' && schedDirty) renderSched();
+  if (k === 'sheets') sheetPanel.render();
 }
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
 // The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
@@ -1047,7 +1105,7 @@ if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(fitBar
 $('sdbUndo').addEventListener('click', app.doUndo);
 $('sdbRedo').addEventListener('click', app.doRedo);
 for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view));
-$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); save(); });
+$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); if (app.palette) app.palette.sync(); if (activeTab === 'sheets') sheetPanel.render(); save(); });
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
 // Look: the ready view the camera is in stays marked until the reader moves the eye
@@ -1091,10 +1149,12 @@ $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  if (isBackdrop(file)) { openBackdrop(file); return; }
   file.text().then(txt => {
     let obj;
     try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
     if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
+    UN.takeAssets(obj.assets);
     app.load(obj, 'Opened ' + file.name, { file: true });
   });
 });
@@ -1160,7 +1220,9 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); if (app.multi.length > 1) app.duplicateGroup(); else app.duplicate(); return; }
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
-  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.routeEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.toolEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (stage.draft.on && e.key === 'Enter') { e.preventDefault(); stage.draft.finish(); return; }
+  if (stage.draft.on && e.key === 'Backspace') { e.preventDefault(); stage.draft.back(); return; }
   if (e.key === 'F8') { e.preventDefault(); app.setSnap({ ortho: !app.snap.ortho }); toast('Ortho ' + (app.snap.ortho ? 'on: drags keep square to the plan.' : 'off.')); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.multi.length > 1) { e.preventDefault(); app.removeGroup(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
@@ -1192,6 +1254,8 @@ if (restored && restored.d && typeof restored.d === 'object') {
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
   first = !app.d.yards.length && !app.d.items.length;
 }
+// The backgrounds' pictures come back from the browser's own database, a moment after the design
+UN.recall(app.d).then(any => { if (any && app.view !== '3d') stage.render({ force: true }); });
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
 if (first) start.open();

@@ -10,8 +10,9 @@ import { voltageFields, clearanceGroup, standardGroup, KVS } from './standard.js
 import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
 import { SCHEMES, figs, bayFigs, findAny, isEnd, colOf, PLANT, gridOf, enText } from '../model.js';
+import { shiftGrid } from '../sheetset.js';
+import { draftPanel } from './sheetpanel.js';
 import { pinOf, NEIGHBOURS } from '../pins.js';
-import { styleOf, styleName, sheetLabel, scaleText } from '../drawstyle.js';
 import { ratingsOf } from '../classes.js';
 import { h, num, text, select, toggle, group, two, iconBtn, icon } from './fields.js';
 import { endsOf, paramsOf } from '../net.js';
@@ -69,8 +70,9 @@ export function createInspector(app, host) {
       else if (f.kind === 'bay') host.appendChild(bayPanel(f.yard, f.bay));
       else if (f.kind === 'el') host.appendChild(elPanel(f.yard, f.bay, f.el));
       else if (f.kind === 'item') host.appendChild(itemPanel(f.item));
+      else host.appendChild(draftPanel(app, f, { head, crumbs, btn, actions, delBtn }));
     }
-    if (f) { const p = host.lastElementChild, at = p.querySelector('.field-group'); p.insertBefore(standing(f), at); }
+    if (f && ['yard', 'bus', 'bay', 'el', 'item'].includes(f.kind)) { const p = host.lastElementChild, at = p.querySelector('.field-group'); p.insertBefore(standing(f), at); }
     if (f && (f.kind === 'el' || f.kind === 'item')) {
       const R = f.kind === 'el' ? app.S.els[app.sel] : app.S.items[app.sel];
       if (R && !R.indoor) host.appendChild(reviewPanel(R));
@@ -126,8 +128,8 @@ export function createInspector(app, host) {
   }
 
   /* ---- Pieces ---- */
-  function head(gkey, cat, title, kind, desc) {
-    const g = h('span', { class: 'sdb-insp-glyph', html: glyph(gkey) });
+  function head(gkey, cat, title, kind, desc, html) {
+    const g = h('span', { class: 'sdb-insp-glyph', html: html || glyph(gkey) });
     g.style.setProperty('--cat', catOf(cat));
     return h('div', null,
       h('div', { class: 'sdb-insp-head' }, g, h('div', { class: 'sdb-insp-titles' }, h('div', { class: 'sdb-insp-title', text: title }), h('div', { class: 'sdb-insp-kind', text: kind }))),
@@ -160,26 +162,11 @@ export function createInspector(app, host) {
 
   /* ---- The design ---- */
   function designPanel() {
-    const d = app.d, m = d.meta, s = d.site, w = d.draw;
+    const d = app.d, s = d.site;
     const wrap = h('div');
     const nYards = d.yards.length, nBays = d.yards.reduce((a, y) => a + y.bays.length, 0);
-    wrap.appendChild(head('design', 'site', m.title || 'Substation', 'The design',
+    wrap.appendChild(head('design', 'site', d.meta.title || 'Substation', 'The design',
       nYards ? nYards + (nYards > 1 ? ' switchyards, ' : ' switchyard, ') + nBays + (nBays === 1 ? ' bay, ' : ' bays, ') + d.items.length + ' plant items and site works on ' + (app.S.site && app.S.site.poly ? Math.round(Math.abs(plotArea(app.S.site.boundary))).toLocaleString('en') + ' m²' : s.W + ' × ' + s.D + ' m') + ' of land.' : 'Empty. Add a switchyard from the Components panel, or start from Quick start.'));
-    // A title block entry changes the sheets, not this panel, so the panel (and the field just
-    // left) stays as it is; only the heading follows a new title.
-    const meta = (k, label, o = {}) => text(Object.assign({ label, value: m[k], onChange: v => {
-      edit('Change ' + label.toLowerCase(), d => { d.meta[k] = v; }, { keepPanel: true });
-      if (k === 'title') { const t = host.querySelector('.sdb-insp-title'); if (t) t.textContent = app.d.meta.title || 'Substation'; }
-    } }, o));
-    wrap.appendChild(group('Title block',
-      meta('title', 'Title'),
-      two(meta('project', 'Project'), meta('client', 'Client')),
-      meta('site', 'Site or location', { tip: 'Printed in the title block, under the project.' }),
-      two(meta('dwg', 'Drawing number', { tip: 'Sheets take it with a suffix: -01 the plan, -101 on the sections, -201 on the side elevations.' }), meta('rev', 'Revision')),
-      two(meta('designed', 'Designed'), meta('drawn', 'Drawn')),
-      two(meta('checked', 'Checked'), meta('approved', 'Approved')),
-      meta('date', 'Date', { type: 'date' }),
-      meta('status', 'Status')));
     // A rectangle is sized by its width and depth; land of any shape by its corners, on the plan,
     // in 3D or on the map, and its fence set in from it unless the fence has corners of its own
     const poly = isPoly(s), st = app.S.site;
@@ -212,18 +199,9 @@ export function createInspector(app, host) {
     wrap.appendChild(site);
     const [E0, N0] = gridOf(d);
     wrap.appendChild(group('Site grid', two(
-      num({ label: 'East of the corner', unit: 'm', value: E0, min: -1e7, max: 1e7, step: 1, tip: 'The coordinates of the land\u2019s south-west corner on your own grid (a survey\u2019s, say). Every East and North in the tool counts from it.', onChange: v => edit('Set the site grid', d => { d.site.e0 = v || 0; }, { record: true }) }),
-      num({ label: 'North of the corner', unit: 'm', value: N0, min: -1e7, max: 1e7, step: 1, onChange: v => edit('Set the site grid', d => { d.site.n0 = v || 0; }, { record: true }) }))));
+      num({ label: 'East of the corner', unit: 'm', value: E0, min: -1e7, max: 1e7, step: 1, tip: 'The coordinates of the land\u2019s south-west corner on your own grid (a survey\u2019s, say). Every East and North in the tool counts from it.', onChange: v => edit('Set the site grid', d => { shiftGrid(d, v || 0, d.site.n0 || 0); }, { record: true }) }),
+      num({ label: 'North of the corner', unit: 'm', value: N0, min: -1e7, max: 1e7, step: 1, onChange: v => edit('Set the site grid', d => { shiftGrid(d, d.site.e0 || 0, v || 0); }, { record: true }) }))));
     wrap.appendChild(group('Editing', select({ label: 'Neighbours of a change', value: d.nb || 'always', opts: Object.entries(NEIGHBOURS), tip: 'What a change does to what stands round it. Moving keeps every clearance and is how a new site grows; on an existing one, ask first or leave it all where it stands.', onChange: v => app.setNeighbours(v) })));
-    // The drawing style, in its own modal (ui/drawstyle.js): one button here, with the style's
-    // card, its name and the sheet it takes
-    const dst = styleOf(d);
-    const sheetWords = (w.sheet === 'auto' ? 'Auto sheet' : sheetLabel(w.sheet)) + ', ' + (w.scale > 0 ? scaleText(w.scale, dst) : 'auto scale') + (w.sheetOn === false ? ', no frame' : '');
-    wrap.appendChild(group('Drawing',
-      h('button', { type: 'button', class: 'btn-secondary sdb-ds-open', title: 'The standard, language, units, lettering, colours and what the sheets show', onclick: () => app.openDrawStyle() },
-        h('span', { class: 'sdb-ds-open-thumb', html: app.drawStyle ? app.drawStyle.specimen(dst) : '' }),
-        h('span', { class: 'sdb-ds-open-text' }, h('span', { class: 'sdb-ds-open-name', text: styleName(w) }), h('span', { class: 'sdb-ds-open-sub', text: sheetWords })),
-        h('span', { class: 'sdb-ds-open-go', text: 'Edit' }))));
     const yl = h('div', { class: 'sdb-list' });
     for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
     if (!d.yards.length) yl.appendChild(h('div', { class: 'sdb-empty', text: 'No switchyard yet. One holds the busbars and the bays of one voltage.' }));

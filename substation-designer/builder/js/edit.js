@@ -763,6 +763,11 @@ export function removeAny(d, id) {
     for (const y of d.yards) for (const b of y.bays) unfeed(b, id);
     // (an earthing transformer or a resistor taken away on its own: what stood behind it goes back)
     for (const it of d.items) { if (it.et === id) delete it.et; if (it.ner === id) delete it.ner; }
+  } else {
+    // (what is drawn on the sheets, a section line, a background)
+    const k = f.kind === 'mark' ? 'marks' : f.kind === 'cut' ? 'cuts' : 'under';
+    d[k] = d[k].filter(o => o.id !== id);
+    if (!d[k].length) delete d[k];
   }
   return true;
 }

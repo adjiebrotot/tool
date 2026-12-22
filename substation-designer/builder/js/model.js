@@ -40,6 +40,9 @@ import { cleanStyle } from './drawstyle.js';
 import { isStatus } from './status.js';
 import { cleanAccept } from './findings.js';
 import { cleanStandard } from './standards.js';
+import { cleanMarks } from './marks.js';
+import { cleanSheetSet, viewIn, pruneSheets } from './sheetset.js';
+import { cleanUnder } from './underlay.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -56,7 +59,7 @@ export const SCHEMES = {
 export function blankDesign() {
   return {
     v: VERSION,
-    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', rev: 'A', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
+    meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
     site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0 },
     // A new design leaves the earth grid off the drawings (draw.egrid false); a saved one without
     // the key keeps it on, as it was drawn (normalise)
@@ -275,6 +278,14 @@ export function normalise(src) {
   if (src.nb === 'ask' || src.nb === 'never') d.nb = src.nb;
   const acc = cleanAccept(src.accept);
   if (acc.length) d.accept = acc;
+  // The drawing set (sheetset.js), what is drawn on it (marks.js) and what lies under the plan (underlay.js)
+  for (const k of ['marks', 'cuts', 'under']) for (const o of Array.isArray(src[k]) ? src[k] : []) if (o && typeof o.id === 'string') seen(o.id);
+  d.seq = Math.max(d.seq, maxId + 1);
+  cleanSheetSet(src, d);
+  const marks = cleanMarks(src.marks, v => viewIn(d, v));
+  if (marks.length) d.marks = marks;
+  const under = cleanUnder(src.under);
+  if (under.length) d.under = under;
   migrateBends(d, bends);
   settleLand(d);
   return d;
@@ -372,9 +383,11 @@ export function findAny(d, id) {
     }
   }
   for (const it of d.items) if (it.id === id) return { kind: 'item', item: it };
+  for (const [k, kind] of [['marks', 'mark'], ['cuts', 'cut'], ['under', 'under']]) for (const o of d[k] || []) if (o.id === id) return { kind, [kind]: o };
   return null;
 }
 
+export { pruneSheets };
 export function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 export { CLASSES };

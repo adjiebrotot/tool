@@ -2,7 +2,7 @@
    typed voltages and standards, bays of their own width, joins, plant off the grid, manual
    conductors and what is drawn on the sheets. No browser.
 
-     node substation-designer/_audit/freedom.mjs [part of a case's name] [--verbose]
+     node substation-designer/_audit/freedom.mjs [a part, or part of a case's name] [--verbose]
 
    Exit code 1 on any failed case. */
 
@@ -14,7 +14,11 @@ import * as M from '../builder/js/model.js';
 import * as E from '../builder/js/edit.js';
 import { refit } from '../builder/js/refit.js';
 import { arrange } from '../builder/js/arrange.js';
-import { draw } from '../builder/js/sheet.js';
+import { draw, viewsOf, viewShapes, sheetOf, stdNotes } from '../builder/js/sheet.js';
+import * as K from '../builder/js/marks.js';
+import * as SH from '../builder/js/sheetset.js';
+import * as UN from '../builder/js/underlay.js';
+import { dxf } from '../builder/js/dxf.js';
 import { pinBreaks } from '../builder/js/pins.js';
 import * as C from '../builder/js/classes.js';
 import * as STD from '../builder/js/standards.js';
@@ -25,8 +29,10 @@ const args = process.argv.slice(2), verbose = args.includes('--verbose'), only =
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 let n = 0, bad = 0;
-const ok = (name, pass, detail) => { if (only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
-const part = (name, fn) => { try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
+const PARTS = ['pins', 'standard', 'bays', 'sheets'];   // (named alone, that part runs alone)
+let cur = '';
+const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
+const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
 
 // Where everything stands on the designer's grid: id -> [E, N]
 const spots = d => {
@@ -149,6 +155,67 @@ part('bays', () => {
   const e = gen('zone132'), l = bayOf(e, 'line', 1); l.pin = true;
   const r = commit(e, d => { const n = E.addBay(d, Y(d).id, 'line', { insert: l.col, side: l.side }); return n; });
   ok('a bay put in before a pinned one leaves it where it stands', !r.length, r);
+});
+
+/* ---- 7 and 11. What the designer puts on the sheets -------------------------------------------- */
+part('sheets', () => {
+  const again = d => M.normalise(JSON.parse(JSON.stringify(d))), svgOf = (d, v, o) => { const r = draw(layout(d), d, v, o); return r.svg || r; };
+  // Every kind of mark is kept, drawn and written to the DXF, and holds no figure of its own
+  const d = gen('zone132');
+  d.cuts = [{ id: 'c900', a: [10, 30], b: [90, 45], side: 1, depth: 0, name: 'Across the bays' }];
+  const place = v => v === 'plan' ? 1 : 0.1;
+  d.marks = [];
+  for (const v of ['plan', 'sld', 'cut:c900']) {
+    for (const [k, D] of Object.entries(K.MARKS)) if (k !== 'sym' && D.on(v)) d.marks.push({ id: 'm' + (900 + d.marks.length), v, k, p: [[20, 12], [45, 25], [30, 38]].slice(0, k === 'line' ? 3 : D.n).map(p => p.map(q => q * place(v))), off: ['dim', 'ang'].includes(k) ? 9 : D.off ? [9, 9] : undefined, s: D.words ? 'Words of ' + k : k === 'dim' ? 'MIN' : undefined, value: 99 });
+    for (const sym of K.symbolsFor(v)) d.marks.push({ id: 'm' + (900 + d.marks.length), v, k: 'sym', sym, p: [[5 + d.marks.length % 40, 5].map(q => q * place(v))] });
+  }
+  const want = d.marks.length, e = again(d);
+  ok('every kind of mark is kept in the file', e.marks.length === want, [e.marks.length, want]);
+  ok('a dimension keeps no figure', !e.marks.some(m => 'value' in m));
+  for (const v of ['plan', 'sld', 'cut:c900']) {
+    const g = svgOf(e, v, { print: true }), x = dxf(layout(e), e, v), its = e.marks.filter(m => m.v === v);
+    ok('the marks are drawn on ' + v, (g.match(/class="sd-mkg/g) || []).length === its.length && !/NaN|undefined/.test(g), [(g.match(/class="sd-mkg/g) || []).length, its.length]);
+    ok('the marks are in the DXF of ' + v, /G-DRFT/.test(x) && /G-ANNO-NOTE/.test(x) && x.includes('Words of text') && !/NaN|undefined/.test(x));
+  }
+  // A dimension measures what it is taken to, and follows it
+  const a = gen('zone132'), it = a.items.find(i => i.type === 'aux' || i.type === 'auxtx' || i.type === 'mastlps') || a.items.find(i => i.w && i.d && i.x);
+  const Sa = layout(a), sh = viewShapes(Sa, 'plan', a).shapes, p0 = K.pointAt(Sa, a, sh, 'plan', [it.x, it.y], it.id);
+  a.marks = [{ id: 'm900', v: 'plan', k: 'dim', p: [[0, it.y], p0], off: 5 }];
+  const len = q => { const Q = layout(q); return K.measure(Q, q, viewShapes(Q, 'plan', q).shapes, q.marks[0]); }, l0 = len(a);
+  ok('a dimension is measured from the drawing', Math.abs(l0 - it.x) < 0.01, [l0, it.x]);
+  it.x += 3;
+  ok('it follows the plant it is taken to', p0[2] === it.id && Math.abs(len(a) - l0 - 3) < 0.01, len(a));
+  const b0 = JSON.parse(JSON.stringify(a)), Sb = layout(a); E.removeAny(a, it.id);
+  K.letGo(Sb, b0, a, id => !!M.findAny(a, id), v => viewShapes(Sb, v, b0).shapes);
+  ok('and stays where it was when that plant goes', a.marks[0].p[1].length === 2 && Math.abs(a.marks[0].p[1][0] - it.x) < 0.01, a.marks[0].p);
+  // The scale is the paper's and the drawing's: a scale that does not fit is not used
+  for (const scale of [50, 73, 1e-3, 1e9]) { const q = gen('zone132'); q.draw.scale = scale; const r = draw(layout(q), again(q), 'plan'); ok('a plan scale of 1:' + scale + ' that does not fit the sheet is not used', r.map.scale !== scale && [200, 250, 500, 1000, 1250, 2000].includes(r.map.scale), r.map.scale); }
+  // A section line: its own sheet, seen both ways, gone with the line
+  const c = again(d), Sc = layout(c), V = viewsOf(Sc, c).find(v => v.id === 'cut:c900');
+  ok('a section line has a sheet of its own', !!V && /-301$/.test(sheetOf(Sc, c, 'cut:c900').no), V);
+  const w = viewShapes(Sc, 'cut:c900', c).shapes.length; c.cuts[0].side = -1; const w2 = viewShapes(Sc, 'cut:c900', c).shapes.length;
+  ok('it sees what stands on the side it looks to', w > 20 && w2 > 20 && w !== w2, [w, w2]);
+  c.cuts[0].depth = 0.5; ok('and no further than it is told', viewShapes(Sc, 'cut:c900', c).shapes.length < w2);
+  E.removeAny(c, 'c900'); SH.pruneSheets(c);
+  ok('what was drawn on its sheet goes with it', !c.cuts && !c.marks.some(m => m.v === 'cut:c900') && c.marks.length > 10);
+  // Notes, the standard notes left out, the revisions
+  const r = gen('zone132'); r.notes = [{ s: 'Galvanised to AS 1214.', on: '' }, { s: 'On the plan alone.', on: 'plan' }]; r.noteOff = ['prelim'];
+  r.revs = [{ r: 'A', date: '2026-01-02', s: 'First issue' }, { r: 'B', date: '2026-03-04', s: 'Bay added', drn: 'AB' }];
+  const R = again(r), pl = svgOf(R, 'plan'), sl = svgOf(R, 'sld'), words = g => g.replace(/<[^>]+>|\u2063/g, ' ').replace(/\s+/g, ' ');
+  ok('own notes print where they are put', /galvanised to/i.test(words(pl)) && /on the plan alone/i.test(words(pl)) && /galvanised to/i.test(words(sl)) && !/on the plan alone/i.test(words(sl)));
+  ok('a standard note can be left out', stdNotes(layout(R), R, viewShapes(layout(R), 'plan', R)).some(q => q[0] === 'prelim') && !/PRELIMINARY LAYOUT/i.test(words(pl)));
+  ok('every revision is in the table', /FIRST ISSUE/i.test(words(pl)) && /BAY ADDED/i.test(words(pl)));
+  ok('the next revision follows the last', [['A', 'B'], ['Z', 'AA'], ['0', '1'], ['P1', 'P2'], ['C02', 'C03']].every(([x, z]) => SH.nextRev(x) === z), ['A', 'Z', '0', 'P1', 'C02'].map(SH.nextRev));
+  // A survey as a background: read from a DXF, set to scale, set out by two points
+  const X = dxf(layout(R), R, 'plan'), D = UN.readDxf(X);
+  ok('a DXF is read as a background', D.l.length > 100 && D.t.length > 10 && D.k === 1 && D.w > 100, [D.l.length, D.t.length, D.k, D.w]);
+  const u = { id: 'u900', name: 'Survey', kind: 'cad', a: UN.keep({ l: D.l, t: D.t }), x: 0, y: 0, w: D.w, h: D.h, k: 1, rot: 0, op: 0.5 };
+  UN.scaleBy(u, [0, 0], [10, 0], 25);
+  const q0 = UN.outOf(u, [0, 0]), q1 = UN.outOf(u, [10, 0]);
+  ok('a background is set to scale from a known distance', Math.abs(Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) - 25) < 1e-6);
+  UN.fitTwo(u, UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40]), [5, 5], [5, 55]);
+  ok('and set out by two points', [[0, 0, 5, 5], [30, 40, 5, 55]].every(([x, z, E0, N0]) => { const p = UN.outOf(u, [x, z]); return Math.hypot(p[0] - E0, p[1] - N0) < 0.01; }), [UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40])]);
+  R.under = [u]; ok('it is drawn under the plan and kept', /sd-ucad/.test(svgOf(again(R), 'plan')) && !/sd-ucad/.test(svgOf(again(R), 'sld')));
 });
 
 console.log((n - bad) + ' of ' + n + ' cases passed');

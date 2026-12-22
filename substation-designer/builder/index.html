@@ -139,8 +139,9 @@
       <button class="btn-bare sdb-tb sdb-tb-text" id="sdbQsBtn" type="button" title="Start again from a template or the Quick Builder" aria-label="Quick start: a template or the Quick Builder"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
       <span class="sdb-tb-sep" aria-hidden="true"></span>
       <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
-      <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design file (.json)" aria-label="Open a design file (.json)"></button>
-      <input type="file" id="sdbOpenInput" accept=".json,application/json" hidden>
+      <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design (.json), or a survey or picture to lie under the plan (DXF, PDF, PNG, JPG, SVG)" aria-label="Open a design, a survey or a picture"></button>
+      <input type="file" id="sdbOpenInput" accept=".json,application/json,.dxf,.pdf,.png,.jpg,.jpeg,.webp,.svg" hidden>
+      <input type="file" id="sdbUnderInput" hidden>
       <button class="btn-bare sdb-tb sdb-tb-icon sdb-tb-clear" id="sdbClear" type="button" data-icon="trash" title="Clear the design (asks first, and Undo brings it back)" aria-label="Clear the design"></button>
       <button class="btn-primary sdb-export" id="sdbExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sdbExportMenu" title="Download the drawings, the model or the schedule">⬇ <span class="sdb-dl-word">Export</span></button>
     </div>
@@ -234,28 +235,36 @@
   </div>
   <div class="warning sdb-alert" id="sdbAlert" role="alert"></div>
 
-  <!-- Left: the Components panel. Drag its title bar to move it, the chevron folds it. -->
-  <aside class="sdb-dock sdb-palette" id="sdbPalette" aria-label="Components">
-    <div class="sdb-dock-head">
-      <span class="sdb-grip" aria-hidden="true" title="Drag to move. Double-click to put it back on the side.">⠿</span>
-      <span class="sdb-dock-title">Components <span class="tip-icon" data-tip="Click a part to add it to the selected bay, or drag it where it goes. On the single line diagram, drag from a bay&#39;s free end to wire it; on the plan, roads and trenches are drawn point to point.">?</span></span>
-      <button type="button" class="btn-bare sdb-dock-fold" id="sdbPalToggle" aria-expanded="true" aria-controls="sdbPalBody" title="Fold the Components panel" aria-label="Fold the Components panel">▾</button>
+  <!-- Left: the Components, and what is drawn on the sheets by hand (Draw). Drag its title bar to
+       move it, the chevron folds it. -->
+  <aside class="sdb-dock sdb-palette" id="sdbPalette" aria-label="Components and drawing tools">
+    <div class="sdb-dock-head sdb-side-head" title="Drag to move. Double-click to put it back on the side.">
+      <span class="sdb-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs sdb-tabs" role="tablist">
+        <button class="ctrl-tab active" data-pal="parts" role="tab" aria-selected="true" aria-controls="sdbPalParts" type="button" data-tip="Click a part to add it to the selected bay, or drag it where it goes. On the single line diagram, drag from a bay&#39;s free end to wire it; on the plan, roads and trenches are drawn point to point.">Components</button>
+        <button class="ctrl-tab" data-pal="draw" role="tab" aria-selected="false" aria-controls="sdbPalDraw" type="button" data-tip="Dimensions, notes, section lines, shapes and symbols of your own on the sheet, and a survey under the plan.">Draw</button>
+      </div>
+      <button type="button" class="btn-bare sdb-dock-fold" id="sdbPalToggle" aria-expanded="true" aria-controls="sdbPalBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
     <div class="sdb-dock-body" id="sdbPalBody">
-      <div class="sdb-pal-head">
-        <input class="txt-input sdb-pal-search" id="sdbPalSearch" type="search" placeholder="Search, e.g. arrester" aria-label="Search the components" autocomplete="off" spellcheck="false">
+      <div class="sdb-pal-side" id="sdbPalParts" role="tabpanel">
+        <div class="sdb-pal-head">
+          <input class="txt-input sdb-pal-search" id="sdbPalSearch" type="search" placeholder="Search, e.g. arrester" aria-label="Search the components" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="sdb-pal-list" id="sdbPalList"></div>
       </div>
-      <div class="sdb-pal-list" id="sdbPalList"></div>
+      <div class="sdb-pal-side" id="sdbPalDraw" role="tabpanel" hidden><div class="sdb-pal-list sdb-draw-list" id="sdbDrawList"></div></div>
     </div>
   </aside>
 
-  <!-- Right: Properties, Checks and Schedule -->
-  <aside class="sdb-dock sdb-side" id="sdbSide" aria-label="Properties, Checks and Schedule">
+  <!-- Right: Properties, Checks, Sheets and Schedule -->
+  <aside class="sdb-dock sdb-side" id="sdbSide" aria-label="Properties, Checks, Sheets and Schedule">
     <div class="sdb-dock-head sdb-side-head" title="Drag to move. Double-click to put it back on the side.">
       <span class="sdb-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs sdb-tabs" role="tablist">
         <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Properties</span></button>
         <button class="ctrl-tab" data-tab="checks" role="tab" aria-selected="false" aria-controls="tab-checks" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.4"/></svg><span>Checks</span><span class="sdb-badge sdb-lv-error" id="sdbErrCount" hidden></span><span class="sdb-badge sdb-lv-warning" id="sdbWarnCount" hidden></span></button>
+        <button class="ctrl-tab" data-tab="sheets" role="tab" aria-selected="false" aria-controls="tab-sheets" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h13v13M4 7.5h12.5v13H4z"/><path d="M10.5 16.5h6"/></svg><span>Sheets</span></button>
         <button class="ctrl-tab" data-tab="sched" role="tab" aria-selected="false" aria-controls="tab-sched" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Schedule</span></button>
       </div>
       <button type="button" class="btn-bare sdb-dock-fold" id="sdbSideToggle" aria-expanded="true" aria-controls="sdbSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
@@ -263,6 +272,7 @@
     <div class="sdb-dock-body sdb-panels" id="sdbSideBody">
       <div class="ctrl-panel active" id="tab-props" role="tabpanel"><div class="sdb-inspector" id="sdbInspector"></div></div>
       <div class="ctrl-panel" id="tab-checks" role="tabpanel"><div class="sdb-checks" id="sdbChecks"></div></div>
+      <div class="ctrl-panel" id="tab-sheets" role="tabpanel"><div class="sdb-inspector" id="sdbSheets"></div></div>
       <div class="ctrl-panel" id="tab-sched" role="tabpanel"><div class="sdb-sched" id="sdbSched"></div></div>
     </div>
     <!-- Display ad: its own strip under the panel, outside what re-renders, so it loads once per

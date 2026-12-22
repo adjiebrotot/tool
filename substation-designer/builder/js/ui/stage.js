@@ -42,6 +42,7 @@ import * as NET from '../net.js';
 import * as OL from '../outline.js';
 import { memberOf } from '../group.js';
 import { terminals, termAt } from '../links.js';
+import { createDraft } from './draft.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -92,6 +93,7 @@ export function createStage(app, host) {
     if (!rendering && drawnZoom !== cam.z) {
       if (app.sel) drawHandles();
       if (route) drawRoute();
+      if (draft.on) draft.redraw();
       drawPorts();
     }
     drawnZoom = cam.z;
@@ -115,6 +117,7 @@ export function createStage(app, host) {
   function viewId() { return app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan'; }
   function render(opts = {}) {
     const v = viewId();
+    if (draft.on && !draft.can(draft.tool.k, v)) draft.stop();
     // Returning from 3D often needs only the new selection and camera.
     const reuse = drawnRev === app.rev && drawnView === v && drawnRs === !!app.rs && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
@@ -152,6 +155,7 @@ export function createStage(app, host) {
     mark();
     drawPorts();
     if (route) drawRoute();
+    if (draft.on) draft.redraw();
   }
   function owners(id) {
     // What lights up for a selection: the thing, and for a yard its busbars too.
@@ -200,6 +204,8 @@ export function createStage(app, host) {
     }
     const f = findAny(app.d, o);
     if (!f) return null;
+    // What is drawn on the sheet, a section line, an unlocked background (draft.js)
+    if (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under') return { f, kind: 'draft', ids: [o] };
     const kind = map.kind;
     // A member of the selection set: the whole set moves (group.js)
     const mem = kind === 'plan' && app.multi.length > 1 ? memberOf(app.d, o) : null;
@@ -287,6 +293,12 @@ export function createStage(app, host) {
       const order = bay ? app.sldBayOrder(D.f.bay.id, m) : app.sldEqOrder(D.f.el.id, m);
       return { order, px: bay ? p1[0] - p0[0] : 0, py: bay ? 0 : p1[1] - p0[1], label: order ? order.text : '' };
     }
+    if (D.kind === 'draft') {
+      const dp = [p1[0] - p0[0], p1[1] - p0[1]];
+      if (app.snap.ortho && !mods.alt) dp[Math.abs(dp[0]) > Math.abs(dp[1]) ? 1 : 0] = 0;
+      const res = draft.dragged(D.ids[0], dp);
+      return { res, px: res.move ? dp[0] : 0, py: res.move ? dp[1] : 0, svg: res.svg, label: '' };
+    }
     const k = map.k, [mdx, mdy] = map.dModel(p1[0] - p0[0], p1[1] - p0[1]);
     if (D.kind === 'el') {
       const st = mods.alt ? 0.01 : app.snapEl();
@@ -333,6 +345,7 @@ export function createStage(app, host) {
   }
 
   function commitDrag(D, r) {
+    if (D.kind === 'draft') { draft.dragCommit(D.ids[0], r.res); return; }
     if (D.kind === 'el') {
       if (!r.t && !r.t2) return;
       app.commit('Move ' + (D.f.el.desig || 'equipment'), d => {
@@ -417,6 +430,18 @@ export function createStage(app, host) {
       drawRoute();
       return;
     }
+    if (draft.on && e.button === 0) {
+      gest = { kind: 'draft', sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      draft.down(e);
+      return;
+    }
+    const mh = e.button === 0 && e.target.closest && e.target.closest('[data-mh]');
+    if (mh) {
+      gest = { kind: 'mh', k: mh.getAttribute('data-mh'), sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
     const oc = e.button === 0 && e.target.closest && e.target.closest('[data-oc],[data-om]');
     if (oc && app.sel === 'site') {
       const [which, k] = (oc.getAttribute('data-oc') || oc.getAttribute('data-om')).split(':');
@@ -475,6 +500,21 @@ export function createStage(app, host) {
       if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 4) gest.moved = true;
       route.hover = routeHit(e);
       drawRoute();
+      status();
+      return;
+    }
+    if (draft.on && (!gest || gest.kind === 'draft')) {
+      if (gest && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) >= 5) gest.moved = true;
+      draft.move(e);
+      status();
+      return;
+    }
+    if (gest && gest.kind === 'mh') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      for (const n of idx.get(app.sel) || []) n.classList.add('is-ghosted');
+      gest.r = draft.handleMove(gest.k, e);
       status();
       return;
     }
@@ -559,6 +599,7 @@ export function createStage(app, host) {
     let g = '';
     // (on the single line diagram: the diagram as the new order would leave it)
     if (gest.D.kind === 'sldbay' || gest.D.kind === 'sldel') { const pv = app.previewOrder(r.order); g += pv && pv.warn == null ? sldPreview(pv) : sldPreview(null); }
+    else if (r.svg) { for (const n of idx.get(gest.D.ids[0]) || []) n.classList.add('is-ghosted', 'is-drag'); g += r.svg; }
     else preview(gest.D, r.px, r.py);
     if (r.label) g += tipAt(e, r.label);
     if (gest.D.kind === 'bay' && r.spot) g += bayGhost(gest.D, r.spot);
@@ -610,6 +651,13 @@ export function createStage(app, host) {
     clearNetPreview();
     host.classList.remove('is-panning', 'is-dragging');
     host.removeAttribute('data-grip-cursor');
+    if (G.kind === 'draft') { if (e.type !== 'pointercancel') draft.up(G, e); return; }
+    if (G.kind === 'mh') {
+      ghost('');
+      for (const n of idx.get(app.sel) || []) n.classList.remove('is-ghosted');
+      if (e.type !== 'pointercancel' && G.moved && G.r) draft.handleUp(G.r); else drawHandles();
+      return;
+    }
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
     if (G.kind === 'wire') {
       ghost(''); light([]); sldPreview(null);
@@ -667,9 +715,10 @@ export function createStage(app, host) {
     if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     else { cam.cx += e.deltaX / cam.z; cam.cy += e.deltaY / cam.z; applyCam(); }
   }, { passive: false });
-  host.addEventListener('contextmenu', e => { if (route) { e.preventDefault(); routeEsc(); } });
+  host.addEventListener('contextmenu', e => { if (route) { e.preventDefault(); routeEsc(); } else if (draft.on) { e.preventDefault(); draft.finish(); } });
   host.addEventListener('dblclick', e => {
     if (route) return;
+    if (draft.on) { draft.finish(); return; }
     // The pointer is captured by the stage, so the event's target is the stage: look under it
     const under = document.elementFromPoint(e.clientX, e.clientY);
     // Double-click a corner of the selected land or fence: it is taken out
@@ -682,6 +731,8 @@ export function createStage(app, host) {
     }
     const t = under && under.closest && host.contains(under) ? under.closest('[data-o]') : null;
     if (!t) { fit(); return; }
+    if (draft.editWords(t.getAttribute('data-o'), e)) return;
+    if (t.getAttribute('data-o').startsWith('c') && (app.d.cuts || []).some(c => c.id === t.getAttribute('data-o'))) { app.showSection('cut:' + t.getAttribute('data-o')); return; }
     // Double-click a switch (breaker, disconnector, earthing switch) in any drawing: it opens or
     // closes, and every view follows
     if (app.toggleSwitch(t.getAttribute('data-o'))) return;
@@ -805,6 +856,7 @@ export function createStage(app, host) {
     drawRoute();
   }
   function startRoute(type, at) {
+    draft.stop();
     route = { type, a: null, W: null, hover: null };
     host.classList.add('is-route');
     if (app.sel) app.select(null);
@@ -842,6 +894,7 @@ export function createStage(app, host) {
     drawGate();
     drawOutline();
     drawPins();
+    drawDraft();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -852,6 +905,17 @@ export function createStage(app, host) {
     g.setAttribute('class', 'sd-rt-handles');
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
     svg.appendChild(g);
+  }
+  // The handles of the mark or section line selected (draft.js)
+  function drawDraft() {
+    const old = svg.querySelector('.sd-draft-ui');
+    if (old) old.remove();
+    const html = cam ? draft.handlesSvg() : '';
+    if (!html) return;
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-draft-ui');
+    el.innerHTML = html;
+    svg.appendChild(el);
   }
   const PIN = 'M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z';
   /* ---- Pins (pins.js): a small pin on each thing pinned itself, on the plan ---- */
@@ -1153,10 +1217,15 @@ export function createStage(app, host) {
     app.dropPart(part, dropSpot(e.clientX, e.clientY));
   });
 
+  /* ---- Drawing on the sheets ---- */
+  const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, fit: () => fit(), mark, insets, startRoute, stopRoute, routeEsc,
+    render, fit: () => fit(), mark, insets, startRoute, stopRoute, draft, viewId,
+    // Esc: the box open by the pointer, a point set, then the tool itself
+    toolEsc: () => draft.esc() || routeEsc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,
     get drawing() { return route ? route.type : null; },
     zoom: f => zoomAt(f),

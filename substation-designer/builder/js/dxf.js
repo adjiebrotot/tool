@@ -6,7 +6,9 @@
    text is in the style's words, units and lettering (drawstyle.js). */
 
 import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
-import { viewShapes, sldLaid } from './sheet.js';
+import { viewShapes, sldLaid, draw } from './sheet.js';
+import { marksOn } from './marks.js';
+import { markLayers, writeMarks } from './dxf-marks.js';
 import { rsGeom, rsRuns } from './rolling.js';
 import { styleOf, say } from './drawstyle.js';
 import { statusMap } from './status.js';
@@ -33,6 +35,7 @@ export function dxf(S, d, view, opts = {}) {
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
   const layers = new Map([['G-ANNO-TEXT', 7], ['C-SITE', 6], ['G-ANNO-CLRN', 30]]);
+  for (const [name, colour] of markLayers(d, view)) layers.set(name, colour);
   if (RS) { layers.set('G-LPS-ZONE', 3); layers.set('G-LPS-EXPD', 1); }
   for (const s of V.shapes) {
     const [name, colour] = layerOf(s);
@@ -97,6 +100,9 @@ export function dxf(S, d, view, opts = {}) {
     else for (const r of rsRuns(RS.profile || [])) poly(r, false, 'G-LPS-ZONE');
     for (const l of RS.hits || []) poly(l.length > 1 ? l : [l[0], [l[0][0] + 0.05, l[0][1]]], false, 'G-LPS-EXPD');
   }
+  // What the designer drew stands on paper: laid back on the drawing at the sheet's scale
+  const map = marksOn(d, view).length ? draw(S, d, view, { print: true }).map : null, across = map && map.dModel(1, 0);
+  writeMarks(g, { S, d, view, sheet: map && map.marks, X: p => map.toModel(p[0], p[1]), k: { paper: map ? 1 / map.k : 1, site: 1 }, turn: map ? Math.atan2(across[1], across[0]) * 180 / Math.PI : 0, n, st, site: p => p });
   g(0, 'ENDSEC');
   g(0, 'EOF');
   return out.join('\r\n') + '\r\n';
@@ -113,6 +119,7 @@ function sldDxf(S, d) {
   const clsLayer = c => /sd-bus/.test(c) ? 'E-BUS' : /sd-cond|sd-dot/.test(c) ? 'E-COND' : /sd-cable/.test(c) ? 'E-CABL' : /sd-future/.test(c) ? 'E-FUTR' : 'E-SYMB';
   const COL = { 'E-BUS': 5, 'E-COND': 5, 'E-CABL': 34, 'E-FUTR': 8, 'E-SYMB': 7, 'G-ANNO-TEXT': 7 };
   if (stat.any) for (const s of new Set(stat.values())) if (FIELD[s]) for (const k of ['E-BUS', 'E-COND', 'E-CABL', 'E-SYMB']) COL[k + FIELD[s][0]] = FIELD[s][1];
+  for (const [name, c] of markLayers(d, 'sld')) COL[name] = c;
   const out = [];
   const g = (c, v) => out.push(String(c), String(v));
   const n = v => (Math.round(v * 1000) / 1000).toString();
@@ -139,6 +146,8 @@ function sldDxf(S, d) {
       if (just) { g(72, just); g(11, n(X(p.x))); g(21, n(Y(p.y))); g(31, 0); }
     }
   }
+  const map = marksOn(d, 'sld').length ? draw(S, d, 'sld', { print: true }).map : null;
+  if (map) writeMarks(g, { S, d, view: 'sld', sheet: map.marks, X: p => [p[0], map.SH - p[1]], k: { paper: 1, site: 1 }, turn: 0, n, st });
   g(0, 'ENDSEC'); g(0, 'EOF');
   return out.join('\r\n') + '\r\n';
 }
