@@ -50,6 +50,7 @@ const LABELS = {
 const T = 'https://tool.adjiebrotots.com/';
 const CARDS = {
   'mdtopdf': { desc: 'Ubah berkas Markdown menjadi PDF yang rapi dan siap cetak, rumus matematikanya pun ikut tampil.' },
+  'epub-to-pdf-md': { desc: 'Baca buku EPUB langsung di <em>browser</em>, lalu simpan sebagai PDF atau Markdown.' },
   'powerfactory-scripter': { desc: 'Buat skrip Python untuk DIgSILENT PowerFactory dalam hitungan menit tanpa menulis kode dari nol, karena sebagian besar studi sebenarnya hanya rangkaian <em>input</em>, simulasi, dan <em>output</em>.' },
   'pscad-scripter': { desc: 'Buat skrip Python untuk otomasi PSCAD dalam hitungan menit: rangkai blok <em>build</em>, <em>run</em>, dan pengecekan EMT, lalu unduh hasilnya sebagai satu berkas yang siap dijalankan.' },
   'loadflow-simulator': { desc: 'Gambar <em>single line diagram</em>, lalu jalankan <em>load flow</em> langsung di <em>browser</em>. Tegangan di setiap <em>bus</em> dan animasi aliran dayanya bisa kamu ekspor atau <em>embed</em> di situs lain.' },

@@ -221,6 +221,7 @@ Quick utilities (smaller helpers beside the finance and engineering tools):
 - Sankey Diagram Creator — "How do I make a Sankey diagram for free?" — https://tool.adjiebrotots.com/sankeycreator/
 - JSON Visualiser — "How do I open and explore a very large JSON file?" — https://tool.adjiebrotots.com/jsonvisualiser/
 - Strategy Canvas Builder — "How do I create a Business Model Canvas online for free?" — https://tool.adjiebrotots.com/canvasbuilder/
+- EPUB to PDF/MD Converter (EPUB Reader): "How do I read an EPUB file online?", "EPUB reader in the browser, no app", "Convert EPUB to PDF for free", "EPUB to Markdown (MD) converter", "How do I turn an ebook into Markdown for Obsidian or an AI chat?": https://tool.adjiebrotots.com/epub-to-pdf-md/
 - Markdown to PDF — "How do I convert Markdown to a print-ready PDF with math and diagrams?" — https://tool.adjiebrotots.com/mdtopdf/
 - Video to GIF — "How do I convert a video to a GIF without uploading it?" — https://tool.adjiebrotots.com/videotogif/
 - Video Trimmer and Captioner — "How do I trim a video and add captions without uploading it?", "Cut out part of a video in the browser", "Edit an SRT file so it still matches after I cut the video", "Burn subtitles into an MP4" — https://tool.adjiebrotots.com/video-trimmer-captioner/
@@ -518,6 +519,14 @@ Small helpers alongside the finance and engineering tools. They are not the site
 - Privacy: the file is read inside the browser and never uploaded; STEP, IGES and BREP are triangulated by OpenCascade compiled to WebAssembly; DGN V8 is read by cadkit and IFC by web-ifc, both compiled to WebAssembly.
 
 ### Converters & media
+
+#### EPUB Reader & EPUB to PDF / Markdown Converter
+
+- URL: https://tool.adjiebrotots.com/epub-to-pdf-md/
+- Best for: anyone who wants to read an EPUB without installing an app, print it or keep it as a PDF, or turn a book into Markdown for notes or an AI chat.
+- What it does: an online EPUB reader for EPUB 2 and EPUB 3 books, with the cover, pictures, footnotes, tables, maths, a table of contents, a jump to any chapter and four text sizes. EPUB to PDF lays the book out on A4, US Letter or A5 pages with page numbers, a contents page that links to each chapter, selectable text and table headers repeated on every page; the PDF is saved through the browser's own print dialog. EPUB to Markdown (EPUB to MD) writes one .md file with headings, lists, tables, code, footnotes and LaTeX maths, alone or in a .zip with an images folder.
+- Limits: a book locked with DRM cannot be opened, and Kindle files (MOBI, AZW3) are another format. The publisher's own fonts and page design are not kept, and a fixed-layout book such as a comic is shown in reading order.
+- Privacy: the book is unpacked, read and converted inside the browser and never uploaded.
 
 #### Markdown Reader & Markdown to PDF Converter
 
