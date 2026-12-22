@@ -22,7 +22,8 @@ export function designations(d) {
     const L = LETTERS[i] || 'Z' + i;
     yards[y.id] = L;
     const list = y.bays.slice().sort((a, b) => colOf(y, a) - colOf(y, b) || b.side - a.side || (a.inline ? 1 : 0) - (b.inline ? 1 : 0));
-    list.forEach((b, k) => { bays[b.id] = '=' + L + String(k + 1).padStart(2, '0'); });
+    // (what stands on its own counts on after the bays)
+    list.concat(y.free || []).forEach((b, k) => { bays[b.id] = '=' + L + String(k + 1).padStart(2, '0'); });
   });
   return { yards, bays };
 }

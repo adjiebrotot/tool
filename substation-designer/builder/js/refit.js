@@ -30,7 +30,7 @@
    arranged: a design saved before opens as it was saved. */
 
 import { DEFS } from './library.js';
-import { figs, isEnd, clone, findAny, beside, besideIds, colGrid, bayFigs, isDiam } from './model.js';
+import { figs, isEnd, clone, findAny, beside, besideIds, besideOf, colGrid, ground, bendsOf, carryOver, bayFigs, isDiam } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot, overlapArea, gapBetween } from './rules.js';
@@ -55,10 +55,7 @@ const isBrk = e => e.type === 'cb' || e.type === 'cbdt';
 const placeOf = it => it.x + ',' + it.y + ',' + (it.rot || 0);
 
 // A yard's own frame: u along its busbars, s across them
-function frame(y) {
-  const c = Math.cos(y.rot * D2R), s = Math.sin(y.rot * D2R);
-  return { w: (u, v) => [y.x + u * c - v * s, y.y + u * s + v * c], us: (x, z) => [(x - y.x) * c + (z - y.y) * s, -(x - y.x) * s + (z - y.y) * c], d: (u, v) => [u * c - v * s, u * s + v * c] };
-}
+function frame(y) { const G = ground(y); return { G, w: G.at, us: G.us, on: G.on, d: G.step, deg: G.deg, leg: (x, z) => G.us(x, z)[2] }; }
 const put = (it, p) => { it.x = R2(p[0]); it.y = R2(p[1]); };
 
 /* d: the design after the edit, changed in place; was: the design before it; S0: its layout.
@@ -191,17 +188,25 @@ function carry(X, y, dx, dy) {
 function turnWith(X, p) {
   const { d, was } = X, { y0, y, e } = p;
   const turn = deg360(y.rot - y0.rot);
-  p.rigid = turn !== 0 || !near0(e.x, y0.x) || !near0(e.y, y0.y);   // (e: keepBays sets the origin back on its own)
+  const bent = !same(bendsOf(y0), bendsOf(y));
+  p.rigid = turn !== 0 || bent || !near0(e.x, y0.x) || !near0(e.y, y0.y);   // (e: keepBays sets the origin back on its own)
   if (!p.rigid) return;
-  const A = frame(y0), B = frame(y);
-  const go = o => B.w(...A.us(o.x, o.y));
-  const move = (o, o0) => { put(o, go(o0)); if (turn) o.rot = deg360((o.rot || 0) + turn); };
+  const A = frame(y0).G, B = frame(y).G;
+  const go = o => B.at(...A.us(o.x, o.y).slice(0, 2));
+  // (on the leg its bay stands on, before and after, or the leg it is nearest)
+  const bayOf = o => { const w = ownerOf(X.feeds, o), id = w && w.y === y ? w.bay.id : o.bays && o.bays[0], b0 = id && y0.bays.find(b => b.id === id), b = id && y.bays.find(b => b.id === id); return b0 && b ? [b0, b] : null; };
+  const move = (o, o0) => {
+    const t = o.buses ? null : bayOf(o) || bayOf(besideOf(d, o.id) || o), k0 = t ? A.legOf(t[0].col) : A.us(o0.x, o0.y)[2];
+    const q = { x: o0.x, y: o0.y, rot: 0 };
+    carryOver(q, A, k0, B, t ? B.legOf(t[1].col) : B.legAt(A.us(o0.x, o0.y)[0]));
+    put(o, [q.x, q.y]); if (q.rot) o.rot = deg360((o.rot || 0) + q.rot);
+  };
   const take = new Set([y.id]);
   if (turn) for (const q of X.pairs) if (q !== p && same([q.y0.x, q.y0.y, q.y0.rot], [q.y.x, q.y.y, q.y.rot]) && q.y0.bays.some(b => b.feeds && b.feeds.w === 'lv' && X.yardOf.get(b.feeds.item) === y.id)) { move(q.y, q.y0); q.rigid = true; take.add(q.y.id); }
   // (a yard the edit itself turned with it)
   if (turn) for (const q of X.pairs) { const at = go(q.y0); if (q !== p && deg360(q.y.rot - q.y0.rot) === turn && near0(q.y.x, at[0], 0.05) && near0(q.y.y, at[1], 0.05)) take.add(q.y.id); }
   for (const it of d.items) if (take.has(X.yardOf.get(it.id)) && !X.held.has(it.id) && X.was0.has(it.id)) { move(it, X.was0.get(it.id)); X.held.add(it.id); }
-  if (!turn || X.turned || d.yards.some(v => !take.has(v.id) && !isIndoor(v)) || d.site.land || d.site.fenceLine) return;
+  if (!turn || turn % 90 || X.turned || d.yards.some(v => !take.has(v.id) && !isIndoor(v)) || d.site.land || d.site.fenceLine) return;
   X.turned = Math.round(turn / 90);
   // (indoor boards and everything loose with them)
   for (const v of d.yards) if (isIndoor(v)) { const o = was.yards.find(q => q.id === v.id); if (o && same([o.x, o.y, o.rot], [v.x, v.y, v.rot])) move(v, o); }
@@ -640,7 +645,7 @@ function reach(d, y, feeds) {
     else take(G.edge(b.col), G.edge(b.col + 1), b.side > 0 ? x0 : -x1, b.side > 0 ? x1 : -x0);
     const it = b.feeds && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it);
     if (!own || own.bay !== b) continue;
-    const [u, s] = F.us(it.x, it.y), g = plantRoom(d, y, it, deg360((it.rot || 0) - y.rot));
+    const k = F.G.legOf(b.col), [u, s] = F.on(k, it.x, it.y), g = plantRoom(d, y, it, deg360((it.rot || 0) - F.deg(k)));
     if (Math.abs(u - G.mid(b.col)) < 3 * c.W || isEnd(b)) take(u - g.far, u + g.far, s - g.hu, s + g.hu);
   }
   return isFinite(lo[0]) ? { lo, hi } : null;
@@ -681,17 +686,17 @@ function sheet(X, p, r0, r1) {
   const loose = d.items.filter(it => !X.yardOf.has(it.id) && X.was0.has(it.id) && !X.held.has(it.id));
   const things = [];
   for (const o of [...d.yards.filter(v => v !== y && !stands(X, v) && X.was.yards.some(q => q.id === v.id)), ...loose.filter(it => !isRoute(it))]) {
-    const pts = (outline(X, o) || []).map(v => F.us(v[0], v[1]));
+    const at = outline(X, o) || [], leg = at.length ? F.leg(at.reduce((a, v) => a + v[0], 0) / at.length, at.reduce((a, v) => a + v[1], 0) / at.length) : 0, pts = at.map(v => F.on(leg, v[0], v[1]));
     if (!pts.length) continue;
-    things.push({ o, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
+    things.push({ o, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
   }
   // (a resistor past the side that grew, its transformer in a bay that did not: across the road from
   // it, and it goes with the road)
   for (const tx of d.items) if (tx.type === 'tx' && X.yardOf.get(tx.id) === y.id) for (const it of beside(d, tx)) {
     const o = X.was0.get(it.id), t0 = X.was0.get(tx.id);
     if (!o || !t0 || placeOf(o) !== placeOf(it) || placeOf(t0) !== placeOf(tx) || !same(t0.P, tx.P)) continue;
-    const pts = (outline(X, it) || []).map(v => F.us(v[0], v[1]));
-    if (pts.length) things.push({ o: it, by: true, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
+    const leg = F.leg(it.x, it.y), pts = (outline(X, it) || []).map(v => F.on(leg, v[0], v[1]));
+    if (pts.length) things.push({ o: it, by: true, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
   }
   for (const it of loose.filter(isRoute)) things.push({ o: it, route: endsOf(it).map(v => F.us(v[0], v[1])), hw: ((it.P && +it.P.W) || (it.type === 'road' ? 4.5 : 0.9)) / 2, go: [[0, 0], [0, 0]] });
   const box = t => t.route ? { lo: [0, 1].map(k => Math.min(t.route[0][k], t.route[1][k]) - t.hw), hi: [0, 1].map(k => Math.max(t.route[0][k], t.route[1][k]) + t.hw) } : t;
@@ -727,7 +732,7 @@ function sheet(X, p, r0, r1) {
       continue;
     }
     if (near0(t.go[0], 0) && near0(t.go[1], 0)) continue;
-    const g = F.d(t.go[0], t.go[1]);
+    const g = F.d(t.go[0], t.go[1], t.leg);
     if (t.o.buses) carry(X, t.o, g[0], g[1]); else { t.o.x = R2(t.o.x + g[0]); t.o.y = R2(t.o.y + g[1]); }
   }
 }

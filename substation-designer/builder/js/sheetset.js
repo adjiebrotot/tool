@@ -14,6 +14,8 @@ const fin = v => v !== null && v !== '' && isFinite(+v);
 const R2 = v => Math.round(v * 100) / 100;
 
 export const NOTE_ON = [['', 'Every sheet'], ['plan', 'The plan'], ['sec', 'Every section'], ['side', 'Every side elevation'], ['sld', 'The single line diagram']];
+// The switchyard a side elevation is of, and the leg of it (past which of its busbars' bends)
+export const sideOf = v => { const [id, k] = v.slice(5).split('@'); return { id, leg: +k || 0 }; };
 // The kind of sheet a view is, for the notes: a section line's is a section
 export const kindOf = v => v.startsWith('cut:') || v.startsWith('sec:') ? 'sec' : v.startsWith('side:') ? 'side' : v;
 export const notesOn = (d, v) => (d.notes || []).filter(n => !n.on || n.on === v || n.on === kindOf(v));
@@ -51,7 +53,7 @@ export function viewIn(d, v) {
   if (v === 'plan' || v === 'sld' || v === 'dev') return true;
   const id = v.slice(v.indexOf(':') + 1);
   if (v.startsWith('sec:')) return d.yards.some(y => y.bays.some(b => b.id === id));
-  if (v.startsWith('side:')) return d.yards.some(y => y.id === id);
+  if (v.startsWith('side:')) { const e = sideOf(v); return d.yards.some(y => y.id === e.id && (!e.leg || (y.bends || []).length >= e.leg)); }
   return v.startsWith('cut:') && (d.cuts || []).some(c => c.id === id);
 }
 // What belongs to a sheet the design no longer has goes with the sheet

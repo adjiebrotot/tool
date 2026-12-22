@@ -13,7 +13,7 @@
    'never'. */
 
 import { statusMap } from './status.js';
-import { figs, bayFigs, colGrid, isEnd } from './model.js';
+import { figs, bayFigs, colGrid, isEnd, allBays, ground, freeAt, setFree } from './model.js';
 import { endsOf } from './net.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -24,7 +24,7 @@ function* things(d) {
   for (const y of d.yards) {
     yield { id: y.id, kind: 'yard', o: y, yard: y };
     for (const u of y.buses) yield { id: u.id, kind: 'bus', o: u, yard: y };
-    for (const b of y.bays) { yield { id: b.id, kind: 'bay', o: b, yard: y, bay: b }; for (const e of b.eq) yield { id: e.id, kind: 'el', o: e, yard: y, bay: b }; }
+    for (const b of allBays(y)) { yield { id: b.id, kind: 'bay', o: b, yard: y, bay: b }; for (const e of b.eq) yield { id: e.id, kind: 'el', o: e, yard: y, bay: b }; }
   }
   for (const it of d.items) yield { id: it.id, kind: it.type === 'road' || it.type === 'trench' ? 'route' : 'item', o: it };
   for (const w of d.wires || []) yield { id: w.id, kind: 'wire', o: w };
@@ -92,8 +92,12 @@ export function keepBays(was, d) {
     // (columns put in before it, not the bay itself taken to another place)
     const b = keep[0], o = y0.bays.find(v => v.id === b.id), left = (v, q) => v.bays.filter(w => w.col < q.col && y.bays.some(z => z.id === w.id) && y0.bays.some(z => z.id === w.id)).map(w => w.id).sort().join();
     if (o.col !== b.col && (left(y0, o) !== left(y, b) || y.bays.every(w => w === b || y0.bays.some(z => z.id === w.id && z.col === w.col)))) continue;
-    const G1 = colGrid(y), du = G0.mid(o.col) - G1.mid(b.col), r = y.rot * Math.PI / 180;
-    if (Math.abs(du) > 1e-6) { y.x = R2(y.x + du * Math.cos(r)); y.y = R2(y.y + du * Math.sin(r)); }
+    // (where the bay's centre line meets the busbars, before and after)
+    const apart = (y.free || []).map(v => [v, freeAt(y, v)]);
+    const g0 = ground(y0, G0), g1 = ground(y), p = g0.at(G0.mid(o.col), 0, g0.legOf(o.col)), q = g1.at(g1.gr.mid(b.col), 0, g1.legOf(b.col));
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6) { y.x = R2(y.x + p[0] - q[0]); y.y = R2(y.y + p[1] - q[1]); }
+    // (what stands on its own stays where it is)
+    for (const [v, a] of apart) setFree(y, v, a.p, a.deg);
   }
 }
 

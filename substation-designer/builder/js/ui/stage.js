@@ -33,11 +33,12 @@ import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
-import { findAny, feedsItem, enText } from '../model.js';
+import { findAny, feedsItem, enText, allBays, isFree, deg360 } from '../model.js';
 import { pinOf } from '../pins.js';
 import { isOpen } from '../findings.js';
 import { isIndoor } from '../indoor.js';
-import { yardSpot } from '../edit.js';
+import { yardSpot, midYard } from '../edit.js';
+import { midFree, moveFree } from '../standalone.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
 import { memberOf } from '../group.js';
@@ -235,13 +236,14 @@ export function createStage(app, host) {
         const g = findAny(app.d, id);
         if (!g) continue;
         ids.add(id);
+        if (g.kind === 'bay') for (const e of g.bay.eq) ids.add(e.id);
         if (g.kind === 'yard') {
           for (const b of g.yard.buses) ids.add(b.id);
-          for (const b of g.yard.bays) { ids.add(b.id); for (const e of b.eq) ids.add(e.id); }
+          for (const b of allBays(g.yard)) { ids.add(b.id); for (const e of b.eq) ids.add(e.id); }
           if (!isIndoor(g.yard)) for (const it of app.d.items) if (it.yard === g.yard.id && feedsOf(g.yard, it.id)) ids.add(it.id);
         }
       }
-      const gm = findAny(app.d, mem), ref = gm.kind === 'yard' ? [gm.yard.x, gm.yard.y] : [gm.item.x, gm.item.y];
+      const gm = findAny(app.d, mem), ref = gm.kind === 'yard' ? [gm.yard.x, gm.yard.y] : gm.kind === 'bay' ? midFree(gm.yard, gm.bay).p : [gm.item.x, gm.item.y];
       return { f: gm, kind: 'group', ids: [...ids], ref };
     }
     // On the single line diagram a bay moves along its busbars, a symbol along its bay: in the order
@@ -253,6 +255,8 @@ export function createStage(app, host) {
     // A switchboard's panels stand in their line-up: a drag on any of it moves the whole board
     // (its place in the line-up is a panel's own property)
     const board = (f.kind === 'el' || f.kind === 'bay') && isIndoor(f.yard);
+    // What stands on its own is moved where it stands, a piece of several along and across them
+    if (kind === 'plan' && f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) return { f, kind: 'free', ids: [f.bay.id, ...f.bay.eq.map(e => e.id)], ref: midFree(f.yard, f.bay).p };
     if (f.kind === 'el' && !board) {
       const rec = app.S.els[o];
       if (!rec) return null;
@@ -269,7 +273,7 @@ export function createStage(app, host) {
     if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline && !board) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
     if ((f.kind === 'bus' || f.kind === 'yard' || board) && kind === 'plan') {
       const y = f.yard, ids = [y.id, ...y.buses.map(b => b.id)];
-      for (const b of y.bays) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
+      for (const b of allBays(y)) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
       if (!isIndoor(y)) for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
       return { f: board ? Object.assign({}, f, { kind: 'yard' }) : f, kind: 'yard', ids };
     }
@@ -335,7 +339,7 @@ export function createStage(app, host) {
       const [px, py] = map.dPaper(D.ax[0] * t - D.ax[1] * t2, D.ax[1] * t + D.ax[0] * t2);
       return { t, t2, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' + (t2 || D.y0 ? ', across ' + (D.y0 + t2).toFixed(2) + ' m' : '') };
     }
-    if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group') {
+    if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group' || D.kind === 'free') {
       const st = mods.alt ? 0.01 : app.snapItem();
       let tx = mdx, ty = mdy;
       if (app.snap.ortho && !mods.alt) { if (Math.abs(tx) > Math.abs(ty)) ty = 0; else tx = 0; }
@@ -380,6 +384,8 @@ export function createStage(app, host) {
         f.el.x = Math.round((f.el.x + r.t) * 100) / 100;
         if (r.t2) { const y = Math.round(((f.el.dy || 0) + r.t2) * 100) / 100; if (Math.abs(y) < 0.005) delete f.el.dy; else f.el.dy = y; }
       });
+    } else if (D.kind === 'free') {
+      if (r.tx || r.ty) app.commit('Move ' + app.nameOf(D.f.bay.id), d => { moveFree(d, D.f.bay.id, r.tx, r.ty); });
     } else if (D.kind === 'group') {
       app.moveGroup(r.tx, r.ty);
     } else if (D.kind === 'item' && DEFS[D.f.item.type].route) {
@@ -491,6 +497,11 @@ export function createStage(app, host) {
     const G0 = gg && gateNow();
     if (G0) {
       gest = { kind: 'gatew', keep: gg.getAttribute('data-gg') === 'a' ? 'b' : 'a', G0, cur: getComputedStyle(gg).cursor, sx: e.clientX, sy: e.clientY, moved: false };
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button === 0 && e.target.closest && e.target.closest('[data-spin]')) {
+      gest = { kind: 'spin', F: spinOf(), sx: e.clientX, sy: e.clientY, moved: false };
       host.setPointerCapture(e.pointerId);
       return;
     }
@@ -617,6 +628,14 @@ export function createStage(app, host) {
       status();
       return;
     }
+    if (gest && gest.kind === 'spin') {
+      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
+      gest.moved = true;
+      host.classList.add('is-dragging');
+      spinMove(gest, e);
+      status();
+      return;
+    }
     if (!gest) {
       const t = under(e);
       setHov(pickOf(t));
@@ -667,18 +686,56 @@ export function createStage(app, host) {
     ghost(g);
     status();
   });
+  /* ---- Turning a switchyard, or what stands on its own: a handle out along it, dragged round its
+     middle by 5° (Alt: by a tenth) ---- */
+  function spinOf() {
+    const f = app.sel && map && map.kind === 'plan' && !route && app.multi.length < 2 ? findAny(app.d, app.sel) : null;
+    if (!f || pinOf(app.d, app.sel)) return null;
+    if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) { const m = midFree(f.yard, f.bay), xs = f.bay.eq.map(e => e.x); return { id: f.bay.id, free: true, name: app.nameOf(f.bay.id), p: m.p, deg: m.deg, half: (Math.max(...xs) - Math.min(...xs)) / 2 + 2, ids: [f.bay.id, ...f.bay.eq.map(e => e.id)] }; }
+    if (f.kind !== 'yard') return null;
+    const y = f.yard, m = midYard(app.d, y), ids = [y.id, ...y.buses.map(b => b.id)];
+    for (const b of allBays(y)) { ids.push(b.id); for (const e of b.eq) ids.push(e.id); }
+    if (!isIndoor(y)) for (const it of app.d.items) if (it.yard === y.id && feedsOf(y, it.id)) ids.push(it.id);
+    return { id: y.id, name: y.name, p: m.p, deg: m.deg, half: m.half + 3, ids };
+  }
+  function drawSpin() {
+    const old = svg.querySelector('.sd-spin');
+    if (old) old.remove();
+    const F = cam && spinOf();
+    if (!F) return;
+    const r = F.deg * Math.PI / 180, out = F.half + 26 / cam.z / map.k, at = l => map.toPaper(F.p[0] + l * Math.cos(r), F.p[1] + l * Math.sin(r)), a = at(F.half), b = at(out), sw = (1.4 / cam.z).toFixed(3), f2 = v => v.toFixed(2);
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'sd-grips sd-spin');
+    el.innerHTML = '<line class="sd-grip-stem" x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(b[0]) + '" y2="' + f2(b[1]) + '" style="stroke-width:' + sw + 'px"/><circle class="sd-grip sd-grip-rot" data-spin="1" cx="' + f2(b[0]) + '" cy="' + f2(b[1]) + '" r="' + ((COARSE ? 9 : 5) * 1.15 / cam.z).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to turn it, by 5° (Alt: by 0.1°)</title></circle>';
+    svg.appendChild(el);
+  }
+  function spinMove(G, e) {
+    const m = toModel(e.clientX, e.clientY), F = G.F, st = e.altKey ? 0.1 : 5;
+    const want = Math.atan2(m[1] - F.p[1], m[0] - F.p[0]) * 180 / Math.PI;
+    G.by = Math.round((Math.round(want / st) * st - F.deg) * 10) / 10;
+    // (paper runs down where the plan runs north)
+    const ax = map.dPaper(1, 0), ay = map.dPaper(0, 1), sg = Math.sign(ax[0] * ay[1] - ax[1] * ay[0]) || 1, c = map.toPaper(F.p[0], F.p[1]);
+    for (const id of F.ids) for (const n of idx.get(id) || []) { n.setAttribute('transform', 'rotate(' + (sg * G.by).toFixed(2) + ' ' + c[0].toFixed(3) + ' ' + c[1].toFixed(3) + ')'); n.classList.add('is-drag'); }
+    ghost(tipAt(e, F.name + ' turned ' + deg360(F.deg + G.by) + '°'));
+  }
+  function spinUp(G) {
+    ghost('');
+    for (const id of G.F.ids) for (const n of idx.get(id) || []) { n.removeAttribute('transform'); n.classList.remove('is-drag'); }
+    if (!G.by) { drawHandles(); return; }
+    app.turnBy(G.F.id, G.by);
+  }
   function bayGhost(D, spot) {
     const yi = app.S.yards.find(v => v.id === D.f.yard.id);
     const bi = app.S.bays.find(b => b.id === D.f.bay.id);
     if (!yi || !bi) return '';
-    const c = yi.c, y = D.f.yard, r = y.rot * Math.PI / 180;
+    const c = yi.c, y = D.f.yard;
     // The strip the bay would take: its own strip, moved to the new column and side
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
     let u0 = yi.gr.edge(spot.col), u1 = yi.gr.edge(spot.col + 1), s0 = 0, s1 = spot.side * Math.min(L, 120);
     // (in line past an end of the busbar: on from that end, as wide as a bay)
     const B = spot.end && yi.buses.length ? yi.buses.slice().sort((a, b) => spot.end < 0 ? a.u0 - b.u0 : b.u1 - a.u1)[0] : null;
     if (B) { u0 = spot.end < 0 ? B.u0 : B.u1; u1 = u0 + spot.end * Math.min(L, 120); s0 = B.s - c.W / 2; s1 = B.s + c.W / 2; }
-    const W = (u, s) => [y.x + u * Math.cos(r) - s * Math.sin(r), y.y + u * Math.sin(r) + s * Math.cos(r)];
+    const k = B ? yi.G.legAt((B.u0 + B.u1) / 2) : yi.G.legOf(spot.col), W = (u, s) => yi.G.at(u, s, k);
     const P = p => { const q = map.toPaper(p[0], p[1]); return q[0].toFixed(2) + ',' + q[1].toFixed(2); };
     const poly = [W(u0, s0), W(u1, s0), W(u1, s1), W(u0, s1)].map(P).join(' ');
     const bad = B ? y.bays.some(b => b !== D.f.bay && b.end === spot.end && !b.inline) : y.bays.some(b => b.inline && spot.col >= b.col && spot.col < b.col + (b.span || 1));
@@ -719,6 +776,7 @@ export function createStage(app, host) {
       if (e.type !== 'pointercancel' && G.moved && G.r) draft.handleUp(G.r); else drawHandles();
       return;
     }
+    if (G.kind === 'spin') { if (e.type === 'pointercancel') G.by = 0; spinUp(G); return; }
     if (G.kind === 'route') { if (e.type !== 'pointercancel') routeUp(G, e); return; }
     if (G.kind === 'wire') {
       ghost(''); light([]); sldPreview(null);
@@ -950,6 +1008,7 @@ export function createStage(app, host) {
     if (old) old.remove();
     handles = null;
     drawGrips();
+    drawSpin();
     drawGate();
     drawOutline();
     drawPins();
@@ -998,7 +1057,7 @@ export function createStage(app, host) {
     for (const it of d.items) if (it.pin) at.push([it.x, it.y]);
     for (const y of d.yards) {
       if (y.pin) at.push([y.x, y.y]);
-      for (const b of y.bays) {
+      for (const b of allBays(y)) {
         const B = app.S.bays.find(v => v.id === b.id);
         if (!B) continue;
         if (b.pin) at.push(B.F.toWorld([Math.max(0, ...b.eq.map(e => e.x)) + 1.5, 0, 0]));

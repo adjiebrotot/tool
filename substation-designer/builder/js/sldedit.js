@@ -11,7 +11,7 @@
    bays and the free windings of plant. Points are in the diagram's own units. */
 
 import { DEFS, BAY_KINDS, resolveParams } from './library.js';
-import { findAny, figs, isEnd, feedsOf, PLANT, isDiam, diamBay } from './model.js';
+import { findAny, figs, isEnd, allBays, feedsOf, PLANT, isDiam, diamBay } from './model.js';
 import { CLASSES } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { eqFits } from './rules.js';
@@ -599,7 +599,7 @@ export function sigOf(d) {
   for (const y of d.yards) {
     m.set(y.id, ['y' + y.kv + y.scheme + (y.indoor || ''), y.x + ',' + y.y + ',' + y.rot]);
     for (const u of y.buses) m.set(u.id, ['u' + y.id + '|' + u.s + '|' + u.from + '|' + u.to, '']);
-    for (const b of y.bays) {
+    for (const b of allBays(y)) {
       m.set(b.id, ['b' + y.id + '|' + b.col + '|' + b.kind + '|' + feedsOf(b).map(f => f.item + f.w).join('+'), b.col + ',' + b.side + (isEnd(b) ? ',' + b.end + b.bus : '')]);
       for (const e of b.eq) m.set(e.id, ['e' + b.id + '|' + e.type + '|' + e.x + '|' + (e.bus || '') + '|' + (e.link ? e.link.from : ''), String(e.x)]);
     }

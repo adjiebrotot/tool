@@ -30,7 +30,7 @@ export function statusMap(d) {
     const sy = statusOf(y);
     m.set(y.id, sy);
     for (const u of y.buses) m.set(u.id, statusOf(u, y));
-    for (const b of y.bays) {
+    for (const b of y.bays.concat(y.free || [])) {
       m.set(b.id, statusOf(b, y));
       for (const e of b.eq) m.set(e.id, statusOf(e, b, y));
     }

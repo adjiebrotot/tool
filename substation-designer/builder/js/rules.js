@@ -74,12 +74,12 @@
    Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text }.                  */
 
 import { cableRoutes, REACH, FULL } from './cables.js';
-import { linkRules, busesOf } from './conductors.js';
+import { linkRules, busesOf, wiresOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
 import { topZ } from './layout.js';
 import { isIndoor, roleOf } from './indoor.js';
-import { feedsOf, PLANT, diamBay, breakersOf } from './model.js';
+import { feedsOf, allBays, PLANT, diamBay, breakersOf } from './model.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -202,6 +202,9 @@ export function itemFits(d, S, type, at) {
 // Can this element connect straight to a busbar?
 export function busTieOk(type) { return !!(EQ_RULES[type] && EQ_RULES[type].bus); }
 
+// The ground each piece of a bay stands on: along it its own length, across it from outer phase to outer phase
+export const stoodOn = b => b.placed.map(R => { const h = R.len / 2, w = b.c.p + 0.4, x = R.el.x, v = R.el.dy || 0; return [[x - h, v - w], [x + h, v - w], [x + h, v + w], [x - h, v + w]].map(p => R.toWorld([p[0], p[1], 0])); });
+
 /* ---- Every rule over a whole design ---------------------------------------------------------- */
 // S is the layout of d (layout.js). Gives the findings, block first.
 export function ruleIssues(d, S) {
@@ -209,6 +212,7 @@ export function ruleIssues(d, S) {
   const add = (level, rule, ids, title, text) => out.push({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text });
   for (const y of d.yards) {
     for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, diamBay(y, bay) ? breakersOf(y) : 0, add, S);
+    for (const bay of y.free || []) for (const e of bay.eq) interlock(bay, e, S, add);
     // One bay per transformer winding
     const fed = {};
     for (const bay of y.bays) for (const f of feedsOf(bay)) {
@@ -226,8 +230,10 @@ export function ruleIssues(d, S) {
   }
   // A figure in the file past what its part can be drawn with
   const held = (e, on) => { for (const { p, given, used } of DEFS[e.type] ? limited(DEFS[e.type], e.P) : []) { const u = p.unit ? ' ' + p.unit : ''; add('warn', 'limited', [e.id], (e.desig || DEFS[e.type].name) + ': ' + (p.label || p.k).toLowerCase() + ' limited', 'It is ' + given + u + (on ? ' in ' + on.name : '') + ', and drawn as ' + used + u + ': ' + (p.min != null ? p.min : '') + ' to ' + (p.max != null ? p.max : '') + u + ' can be drawn.'); } };
-  for (const y of d.yards) for (const bay of y.bays) for (const e of bay.eq) held(e, bay);
+  for (const y of d.yards) for (const bay of allBays(y)) for (const e of bay.eq) held(e, bay);
   for (const it of d.items) held(it);
+  // (a winding with a conductor of the designer's own on it is connected to what that runs to)
+  for (const w of wiresOf(d)) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) if (p.o && q.o && ['hv', 'lv'].includes(p.t)) allFed[p.o + ':' + p.t] = allFed[p.o + ':' + p.t] || { by: w };
   // Each transformer winding is connected to something
   const lvDrawn = Object.keys(allFed).some(k => /:lv$/.test(k));
   for (const it of d.items) {
@@ -278,6 +284,13 @@ function indoorBayRules(d, y, bay, bh, add, S) {
   }
 }
 
+// A disconnector's main and earth blades are never closed together
+function interlock(bay, e, S, add) {
+  const P = S?.els?.[e.id]?.P;
+  if (e.type === 'ds' && P && P.state === 'closed' && (P.earthA === 'closed' || P.earthB === 'closed'))
+    add('block', 'ds-interlock', [e.id, bay.id], (e.desig || DEFS.ds.desig) + ' has the main and earth blades closed together',
+      'Open the integral earthing blades before closing the disconnector. These drawing positions do not establish electrical isolation.');
+}
 function bayRules(d, y, bay, bh, add, S) {
   const eq = bay.eq.slice().sort((a, b) => a.x - b.x);
   const nm = e => (e.desig || (DEFS[e.type] && DEFS[e.type].desig) || e.type);
@@ -299,11 +312,7 @@ function bayRules(d, y, bay, bh, add, S) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('warn', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not normally go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
-    const P = S?.els?.[e.id]?.P;
-    if (e.type === 'ds' && P && P.state === 'closed' && (P.earthA === 'closed' || P.earthB === 'closed')) {
-      add('block', 'ds-interlock', [e.id, bay.id], nm(e) + ' has the main and earth blades closed together',
-        'Open the integral earthing blades before closing the disconnector. These drawing positions do not establish electrical isolation.');
-    }
+    interlock(bay, e, S, add);
     const key = isCb(e.type) ? 'cb' : e.type;
     counts[key] = (counts[key] || 0) + 1;
   }
@@ -435,7 +444,8 @@ function siteRules(d, S, add) {
     if (!r || r.inBay || R.item.type === 'road') continue;   // (a road by its clearances: roadRules)
     for (const b of S.bays || []) {
       if (!b.placed || !b.placed.length || !b.strip) continue;
-      if (overlapArea(foot(R), b.strip) > 0.25) {
+      // (what stands on its own takes only the ground its pieces stand on)
+      if (b.bay.kind === 'free' ? stoodOn(b).some(p => overlapArea(foot(R), p) > 0.05) : overlapArea(foot(R), b.strip) > 0.25) {
         add('error', 'in-bay', [R.item.id, b.id], nm(R) + ' is inside ' + b.bay.name, cap(r.why) + ' stands on the bay\'s equipment area. Move it clear of the bay.');
         break;
       }

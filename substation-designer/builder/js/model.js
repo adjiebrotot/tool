@@ -8,6 +8,13 @@
           kv, Um, LI, SI: any figure (classes.js); clr: the basis, and any clearance typed over it (mm)
           fig: layout figures typed over the voltage's own; kinds: W and p by kind of bay
           std: the named standard they came from, kept in d.stds (standards.js)
+          rot: the way its busbars run, degrees anticlockwise from east, any angle; x, y: where column 1 starts on them
+          bends: [{ at, deg, run? }]  where they turn: before column at, by deg to the left (less than
+          0, to the right), straight for run metres each side of the corner (absent, the least there is
+          room in); see ground()
+          free: [bay...]  equipment that stands on its own, clear of the columns: groups of kind
+          'free' with free { u, s, rot } (metres along and across the yard's own axes, and the way the
+          group runs in them) in place of a column
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, feedA?{item, w}, eq[] }
           (feedA: on a breaker-and-a-half diameter, the plant on its circuit A, before bus 1)
@@ -32,12 +39,13 @@
           land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
           the fence is set in from it by fence, as before they existed                        */
 
-import { CLASSES, classOf, yardClass, levelsFor, ratingsOf, umFor, CLR, BASES, KV_MAX } from './classes.js';
+import { CLASSES, classOf, yardClass, levelsFor, ratingsOf, umFor, safety, CLR, BASES, KV_MAX } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
 import { cleanStyle } from './drawstyle.js';
 import { cleanWire } from './parts/connection.js';
+import { portalCw, strainLen } from './parts/structures.js';
 import { isStatus } from './status.js';
 import { cleanAccept } from './findings.js';
 import { cleanStandard } from './standards.js';
@@ -140,6 +148,92 @@ export function colGrid(y, c = figs(y)) {
   return { edge, mid: i => edge(i) + w(i) / 2, w, at, even: !odd.length, key: odd.length ? JSON.stringify(odd) : '', c: i => own.has(i) && (own.get(i).W !== c.W || own.get(i).p !== c.p) ? Object.assign({}, c, own.get(i)) : c };
 }
 
+/* ---- The ground a switchyard stands on --------------------------------------------------------
+   u runs along the busbars from the start of column 0 and s across them. Straight, that is one frame,
+   turned y.rot; where the busbars bend it is a leg on each side of the bend, u going on from one to
+   the next as the columns do, the corner itself lying between them. */
+const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
+export const deg360 = a => ((R2(a) % 360) + 360) % 360;
+// The bends of a yard that part two of its columns, in order (one inside a bus section, at its far side)
+export function bendsOf(y) {
+  if (y.indoor || !y.bends || !y.bends.length) return [];
+  const cols = y.bays.filter(b => !isEnd(b)).flatMap(b => [b.col, b.col + (b.inline ? b.span || 1 : 1) - 1]).concat(y.buses.flatMap(u => [u.from, u.to]).filter(v => v != null));
+  const lo = Math.min(...cols), hi = Math.max(...cols), out = [];
+  for (const b of y.bends.slice().sort((p, q) => p.at - q.at)) {
+    const over = y.bays.find(v => v.inline && b.at > v.col && b.at < v.col + (v.span || 1)), at = over ? over.col + (over.span || 1) : b.at;
+    if (b.deg && at > lo && at <= hi && !out.some(v => v.at === at)) out.push(Object.assign({}, b, { at }));
+  }
+  return out;
+}
+/* How far the busbars run from the last column to the corner, and on from it to the next column: on
+   the inside of the bend the end structures of the two legs stand clear of each other, and the span
+   across the corner takes a full strain string at each end. */
+export function bendRun(y, b, c = figs(y)) {
+  const half = Math.abs(b.deg) / 2 * D2R, sg = Math.sign(b.deg), sf = safety(y), cw = portalCw(c.Um);
+  const least = Math.max(1.5, ...y.buses.map(u => {
+    const strung = (u.type || y.busType) !== 'tubular', s = sg * u.s + c.bp;
+    if (!strung) return Math.max(0, s + 0.6) * Math.tan(half) + 1.2;
+    return Math.max(Math.max(0, s + Math.max(1.8, sf.N / 1000 + cw / 2 + 0.5) / Math.cos(half) + cw) * Math.tan(half) + 0.6, s * Math.tan(half) + (strainLen(c.Um) + cw / 2 + 0.6) / Math.cos(half));
+  }));
+  return { least: R2(least), run: Math.max(R2(least), +b.run || 0) };
+}
+export function ground(y, gr = colGrid(y)) {
+  const legs = [{ O: [y.x, y.y], deg: y.rot, col: -Infinity, u0: -Infinity, u1: Infinity }], bends = bendsOf(y);
+  if (bends.length) {
+    const c = figs(y);
+    for (const b of bends) {
+      const L = legs[legs.length - 1], U = gr.edge(b.at), t = bendRun(y, b, c).run, a = L.deg * D2R, deg = L.deg + b.deg, r = deg * D2R;
+      const C = [L.O[0] + (U + t) * Math.cos(a), L.O[1] + (U + t) * Math.sin(a)];
+      L.u1 = U; L.corner = C; L.run = t;
+      legs.push({ O: [C[0] + (t - U) * Math.cos(r), C[1] + (t - U) * Math.sin(r)], deg, col: b.at, u0: U, u1: Infinity, back: t });
+    }
+  }
+  for (const L of legs) { L.c = Math.cos(L.deg * D2R); L.s = Math.sin(L.deg * D2R); }
+  const pick = f => { let k = legs.length - 1; while (k > 0 && !f(legs[k])) k--; return k; };
+  // (the leg a place along the busbars, or a column, is on)
+  const legAt = u => pick(L => L.u0 <= u + 1e-6), legOf = col => pick(L => L.col <= col);
+  const at = (u, s, k = legAt(u)) => { const L = legs[k]; return [L.O[0] + u * L.c - s * L.s, L.O[1] + u * L.s + s * L.c]; };
+  const on = (L, x, z) => [(x - L.O[0]) * L.c + (z - L.O[1]) * L.s, -(x - L.O[0]) * L.s + (z - L.O[1]) * L.c];
+  // A place on the site as [u, s, leg]: of the leg whose columns it is abreast of, else the nearest
+  const us = (x, z) => {
+    if (legs.length === 1) return [...on(legs[0], x, z), 0];
+    let best = null;
+    legs.forEach((L, k) => {
+      const [u, s] = on(L, x, z), off = Math.max(0, L.u0 - (L.back || 0) - u, u - L.u1 - (L.run || 0)), w = off * 1000 + Math.abs(s);
+      if (!best || w < best.w) best = { w, r: [u, s, k] };
+    });
+    return best.r;
+  };
+  // The way a leg runs (degrees), and a step du, ds in its directions on the site
+  const step = (du, ds, k = 0) => [du * legs[k].c - ds * legs[k].s, du * legs[k].s + ds * legs[k].c];
+  return { gr, legs, legAt, legOf, at, us, on: (k, x, z) => on(legs[k], x, z), step, deg: k => legs[k].deg, straight: legs.length === 1 };
+}
+/* What stands at a bay, taken where the bay went: from its leg of the ground G0 to its leg of G1, du
+   on along the busbars, turned as the leg is. Changes { x, y, rot } in place. */
+export function carryOver(o, G0, k0, G1, k1, du = 0) {
+  const [u, s] = G0.on(k0, o.x, o.y), p = G1.at(u + du, s, k1), turn = G1.deg(k1) - G0.deg(k0);
+  o.x = R2(p[0]); o.y = R2(p[1]);
+  if (turn) o.rot = deg360((o.rot || 0) + turn);
+}
+// The way a bay runs out from the busbars (degrees)
+export const bayDeg = (y, b, G = ground(y)) => G.deg(G.legOf(b.col)) + (b.side > 0 ? 90 : -90);
+
+/* ---- Equipment that stands on its own -------------------------------------------------------- */
+export const isFree = b => !!b && !!b.free;
+// Every bay of a switchyard, with what stands on its own in it
+export const allBays = y => (y.free && y.free.length ? y.bays.concat(y.free) : y.bays);
+// Where a group stands on the site, and the way it runs (degrees): it keeps its place in the yard's
+// own axes, whatever its columns do
+export function freeAt(y, b) {
+  const a = y.rot * D2R, { u, s, rot } = b.free;
+  return { p: [y.x + u * Math.cos(a) - s * Math.sin(a), y.y + u * Math.sin(a) + s * Math.cos(a)], deg: y.rot + rot };
+}
+// The same turned round: the group stood at a place of the site, running a way
+export function setFree(y, b, p, deg) {
+  const a = y.rot * D2R, dx = p[0] - y.x, dy = p[1] - y.y;
+  b.free = { u: R2(dx * Math.cos(a) + dy * Math.sin(a)), s: R2(-dx * Math.sin(a) + dy * Math.cos(a)), rot: deg360(deg - y.rot) };
+}
+
 // The insulation of a voltage in the design, for plant that stands in no bay: a switchyard's of that
 // voltage, or its class's
 export function insulationAt(d, kv) {
@@ -218,7 +312,7 @@ export function normalise(src) {
     const c = yardClass(Math.min(KV_MAX, Math.max(1, num(y.kv, 132)))), Um = Math.min(1200, Math.max(1, num(y.Um, umFor(c.kv)))), top = levelsFor(Um).slice(-1)[0];
     const yard = mark({
       id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um,
-      LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
+      LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: deg360(num(y.rot, 0)),
       scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
       fig: {}, clr: { basis: y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec' }, buses: [], bays: [],
@@ -240,8 +334,7 @@ export function normalise(src) {
       if (isFinite(+b.to) && b.to !== null) bus.to = Math.round(+b.to);
       yard.buses.push(bus);
     }
-    for (const b of Array.isArray(y.bays) ? y.bays : []) {
-      if (!b) continue;
+    const readBay = b => {
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
       mark(bay, b);
       for (const k of ['W', 'p']) if (!bay.inline && !b.inline && num(b[k], 0) > 0) bay[k] = Math.min(200, num(b[k], 0));   // (its own width and phase spacing)
@@ -274,7 +367,21 @@ export function normalise(src) {
       }
       const runs = cleanRuns(b.runs);
       if (runs) bay.runs = runs;
-      yard.bays.push(bay);
+      return bay;
+    };
+    for (const b of Array.isArray(y.bays) ? y.bays : []) if (b) yard.bays.push(readBay(b));
+    // What stands on its own, and where the busbars turn
+    if (!yard.indoor) {
+      const free = (Array.isArray(y.free) ? y.free : []).filter(b => b && b.free && Array.isArray(b.eq) && b.eq.length).map(b => {
+        const g = readBay(b);
+        for (const k of ['feeds', 'feedA', 'inline', 'end', 'bus', 'span', 'sldDir']) delete g[k];
+        for (const e of g.eq) { delete e.bus; delete e.link; delete e.diag; }
+        return Object.assign(g, { kind: 'free', col: 0, side: 1, free: { u: num(b.free.u, 0), s: num(b.free.s, 0), rot: deg360(num(b.free.rot, 0)) } });
+      }).filter(g => g.eq.length);
+      if (free.length) yard.free = free;
+      const turns = (Array.isArray(y.bends) ? y.bends : []).filter(b => b && isFinite(+b.at) && Math.abs(num(b.deg, 0)) >= 1)
+        .map(b => Object.assign({ at: Math.round(+b.at), deg: Math.max(-135, Math.min(135, R2(+b.deg))) }, num(b.run, 0) > 0 ? { run: Math.min(500, num(b.run, 0)) } : {}));
+      if (turns.length) yard.bends = turns.sort((p, q) => p.at - q.at);
     }
     d.yards.push(yard);
   }
@@ -348,7 +455,7 @@ function cleanArr(d, a) {
   if (!a || typeof a !== 'object') return null;
   const out = {};
   const have = new Set();
-  for (const y of d.yards) { have.add(y.id); for (const b of y.buses) have.add(b.id); for (const b of y.bays) { have.add(b.id); for (const e of b.eq) have.add(e.id); } }
+  for (const y of d.yards) { have.add(y.id); for (const b of y.buses) have.add(b.id); for (const b of allBays(y)) { have.add(b.id); for (const e of b.eq) have.add(e.id); } }
   for (const it of d.items) have.add(it.id);
   for (const k of ['np', 'nw']) {
     if (!Array.isArray(a[k])) continue;
@@ -421,7 +528,7 @@ export function findAny(d, id) {
   for (const y of d.yards) {
     if (y.id === id) return { kind: 'yard', yard: y };
     for (const b of y.buses) if (b.id === id) return { kind: 'bus', yard: y, bus: b };
-    for (const bay of y.bays) {
+    for (const bay of allBays(y)) {
       if (bay.id === id) return { kind: 'bay', yard: y, bay };
       for (const el of bay.eq) if (el.id === id) return { kind: 'el', yard: y, bay, el };
     }

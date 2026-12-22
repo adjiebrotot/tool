@@ -3,16 +3,17 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid, isDiam, diamBay, breakersOf, teeOf } from './model.js';
+import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid, ground, bayDeg, carryOver, isDiam, isFree, deg360, diamBay, breakersOf, teeOf } from './model.js';
 import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { portalCw, tubularAt } from './parts/structures.js';
-import { isIndoor } from './indoor.js';
+import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { dropWires, copyWires } from './conductors.js';
+import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -255,23 +256,25 @@ export function shiftCols(d, y, from, n) {
   // (a bay at a busbar's end moves with that end)
   const ends = y.bays.filter(isEnd), was = new Map(ends.map(b => [b.id, colOf(y, b)])), at = b => b.inline ? G.edge(b.col) : isEnd(b) ? G.edge(colOf(y, b)) : G.mid(b.col);
   let G = colGrid(y);
-  const u0 = new Map(y.bays.map(b => [b.id, at(b)]));
+  const u0 = new Map(y.bays.map(b => [b.id, at(b)])), ground0 = ground(y, G), leg0 = new Map(y.bays.map(b => [b.id, ground0.legOf(colOf(y, b))]));
   for (const b of y.bays) if (b.col >= from) { b.col += n; if (!isEnd(b)) moved.add(b.id); }
   for (const u of y.buses) { if (u.from != null && u.from > from) u.from += n; if (u.to != null && u.to >= from) u.to += n; }
+  // (a bend stays between the columns it parts; a column put in at one goes in past it)
+  for (const b of y.bends || []) if (b.at > from || (n < 0 && b.at === from)) b.at += n;
   for (const b of ends) if (colOf(y, b) !== was.get(b.id)) moved.add(b.id);
   if (!moved.size || isIndoor(y)) return moved;
-  const r = y.rot * D2R, go = new Map();
+  const go = new Map();
   // (as far as the bay it goes with went)
   G = colGrid(y);
-  const by = new Map(y.bays.map(b => [b.id, at(b) - u0.get(b.id)]));
+  const ground1 = ground(y, G), by = new Map(y.bays.map(b => [b.id, [at(b) - u0.get(b.id), leg0.get(b.id), ground1.legOf(colOf(y, b))]]));
   // (plant that stands at the end of a bay of this yard: a transformer fed from a lower yard stays)
   const here = id => { const it = d.items.find(i => i.id === id); return it && (!it.yard || it.yard === y.id); };
   for (const b of y.bays) if (moved.has(b.id)) for (const f of feedsOf(b)) if (here(f.item) && !go.has(f.item)) go.set(f.item, by.get(b.id));
   for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) if (!go.has(i)) go.set(i, go.get(it.id));
   for (const it of d.items) if (it.type === 'kiosk' && it.bays && it.bays.length && it.bays.every(id => moved.has(id)) && !go.has(it.id)) go.set(it.id, by.get(it.bays[0]));
   for (const it of d.items) if (go.has(it.id)) {
-    const du = go.get(it.id);
-    it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
+    const [du, k0, k1] = go.get(it.id);
+    carryOver(it, ground0, k0, ground1, k1, du);
   }
   return moved;
 }
@@ -452,9 +455,9 @@ export function reorderBays(d, yardId, ids) {
   const y = d.yards.find(v => v.id === yardId);
   if (!y) return [];
   const bays = ids.map(id => y.bays.find(b => b.id === id)).filter(b => b && !b.inline && !isEnd(b));
-  const slots = bays.map(b => b.col).sort((a, b) => a - b), r = y.rot * D2R, out = [], G0 = colGrid(y), from = bays.map(b => G0.mid(b.col)), cols = bays.map(b => b.col);
+  const slots = bays.map(b => b.col).sort((a, b) => a - b), out = [], G0 = colGrid(y), ground0 = ground(y, G0), from = bays.map(b => G0.mid(b.col)), cols = bays.map(b => b.col);
   bays.forEach((b, i) => { b.col = slots[i]; });
-  const G1 = colGrid(y);
+  const G1 = colGrid(y), ground1 = ground(y, G1);
   bays.forEach((b, i) => {
     const du = G1.mid(b.col) - from[i];
     if (b.col === cols[i] && Math.abs(du) < 1e-6) return;
@@ -464,7 +467,7 @@ export function reorderBays(d, yardId, ids) {
       const go = new Set(feedsOf(b).map(f => d.items.find(i => i.id === f.item)).filter(it => it && (!it.yard || it.yard === y.id)).map(it => it.id));
       for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) go.add(i);
       for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length === 1 && it.bays[0] === b.id)) {
-        it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
+        carryOver(it, ground0, ground0.legOf(cols[i]), ground1, ground1.legOf(b.col), du);
       }
     }
   });
@@ -493,34 +496,35 @@ export function reorderEq(d, bayId, ids) {
    centred on its column, its near side 2.5 m past the bay's last piece. */
 export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y)) return false;
-  const c = figs(y), yaw = y.rot * D2R;
+  const G = ground(y), deg = bayDeg(y, bay, G);
   // (on a diameter's circuit A, before bus 1: out the other way)
-  if (bay.feedA && bay.feedA.item === it.id) return placeAtHead(d, y, bay, it, c, yaw);
+  if (bay.feedA && bay.feedA.item === it.id) return placeAtHead(d, y, bay, it, G);
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
   // (a bay at a busbar's end runs on along the busbar from that end)
   const A = isEnd(bay) ? endAxis(d, bay) : null;
-  it.rot = ((((A ? A.deg : y.rot + (bay.side > 0 ? 90 : -90))) + 180) % 360 + 360) % 360;
+  const way = A ? A.deg : deg;
+  it.rot = ((way + 180) % 360 + 360) % 360;
   it.x = 0; it.y = 0; it.yard = y.id;
   let near = -2;
-  const ox = A ? Math.cos(A.deg * D2R) : -Math.sin(yaw) * bay.side, oy = A ? Math.sin(A.deg * D2R) : Math.cos(yaw) * bay.side;
+  const ox = Math.cos(way * D2R), oy = Math.sin(way * D2R);
   try {
     const R = layoutItem(d, it).items[it.id];
     if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy));
   } catch (e) { /* a plain allowance */ }
   const sx = last + 2.5 - near;
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
-  const u = colGrid(y, c).mid(bay.col), sv = bay.side * sx;
-  it.x = R2(y.x + u * Math.cos(yaw) - sv * Math.sin(yaw)); it.y = R2(y.y + u * Math.sin(yaw) + sv * Math.cos(yaw));
+  const p = G.at(G.gr.mid(bay.col), bay.side * sx, G.legOf(bay.col));
+  it.x = R2(p[0]); it.y = R2(p[1]);
   return true;
 }
-function placeAtHead(d, y, bay, it, c, yaw) {
-  const first = bay.eq.reduce((m, e) => Math.min(m, e.x), 0), ox = Math.sin(yaw) * bay.side, oy = -Math.cos(yaw) * bay.side;
-  it.rot = ((y.rot + (bay.side > 0 ? 90 : -90)) % 360 + 360) % 360;
+function placeAtHead(d, y, bay, it, G) {
+  const first = bay.eq.reduce((m, e) => Math.min(m, e.x), 0), deg = bayDeg(y, bay, G), ox = -Math.cos(deg * D2R), oy = -Math.sin(deg * D2R);
+  it.rot = (deg % 360 + 360) % 360;
   it.x = 0; it.y = 0; it.yard = y.id;
   let near = -2;
   try { const R = layoutItem(d, it).items[it.id]; if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy)); } catch (e) { /* a plain allowance */ }
-  const sx = -first + 2.5 - near, u = colGrid(y, c).mid(bay.col);
-  it.x = R2(y.x + u * Math.cos(yaw) + sx * ox); it.y = R2(y.y + u * Math.sin(yaw) + sx * oy);
+  const p = G.at(G.gr.mid(bay.col), -bay.side * (-first + 2.5 - near), G.legOf(bay.col));
+  it.x = R2(p[0]); it.y = R2(p[1]);
   return true;
 }
 // Where a bay at a busbar's end starts on the plan, and the way it runs (degrees), as laid out
@@ -552,10 +556,10 @@ export function addTransformerFor(d, y, bay, P = {}) {
   const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv, lv }, P);
   const bx = plantRoom(d, y, { type: 'tx', P: Pt, yard: y.id }).near;
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-  const sx = last + 2.5 + bx, u = colGrid(y, c).mid(bay.col), s = bay.side * sx, yaw = y.rot * D2R;
+  const sx = last + 2.5 + bx, G = ground(y), p = G.at(G.gr.mid(bay.col), bay.side * sx, G.legOf(bay.col));
   let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
-  const it = { id: nextId(d, 'i'), type: 'tx', x: R2(y.x + u * Math.cos(yaw) - s * Math.sin(yaw)), y: R2(y.y + u * Math.sin(yaw) + s * Math.cos(yaw)),
-    rot: (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
+  const it = { id: nextId(d, 'i'), type: 'tx', x: R2(p[0]), y: R2(p[1]),
+    rot: ((bayDeg(y, bay, G) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
   // (at the end of a bay standing at a busbar's end: on along the busbar)
   const A = isEnd(bay) ? endAxis(d, bay) : null;
   if (A) { const a = A.deg * D2R; it.x = R2(A.o[0] + sx * Math.cos(a)); it.y = R2(A.o[1] + sx * Math.sin(a)); it.rot = ((A.deg + 180) % 360 + 360) % 360; }
@@ -567,6 +571,7 @@ export function addTransformerFor(d, y, bay, P = {}) {
 export function duplicateBay(d, bayId) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay') return null;
+  if (isFree(f.bay)) return copyFree(d, bayId);
   const y = f.yard, src = f.bay;
   // (a bus section stands in the busbar, in line with it: there is no second place in it for a copy)
   if (src.inline && !isIndoor(y)) return null;
@@ -597,6 +602,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay') return null;
   const y = f.yard, bay = f.bay, c = figs(y);
+  if (isFree(bay)) return joinFree(d, bay, y, type, opts);
   // The rules say first whether this part goes into this bay (the app shows the reason)
   const fit = eqFits(y, bay, type);
   if (fit && fit.level === 'block') throw new Error(fit.text);
@@ -696,6 +702,22 @@ export function addItem(d, type, x, y, opts = {}) {
   return it.id;
 }
 
+/* A switchyard turned any way about its middle: its busbars and its bays with it, and what stands
+   by them (refit.js turnWith). */
+export function midYard(d, y) {
+  const G = ground(y), cols = y.bays.filter(b => !isEnd(b)).map(b => b.col), o = isIndoor(y) ? lineup(d, y).outer : null;
+  const u0 = o ? o.u0 : cols.length ? G.gr.edge(Math.min(...cols)) : 0, u1 = o ? o.u1 : cols.length ? G.gr.edge(Math.max(...cols) + 1) : 0;
+  return { p: G.at((u0 + u1) / 2, o ? (o.s0 + o.s1) / 2 : 0), deg: G.deg(G.legAt((u0 + u1) / 2)), half: (u1 - u0) / 2 };
+}
+export function turnYard(d, id, deg) {
+  const y = d.yards.find(v => v.id === id);
+  if (!y || !Number.isFinite(deg)) return false;
+  const { p } = midYard(d, y);
+  const r = (deg - y.rot) * D2R, dx = y.x - p[0], dy = y.y - p[1];
+  y.x = R2(p[0] + dx * Math.cos(r) - dy * Math.sin(r)); y.y = R2(p[1] + dx * Math.sin(r) + dy * Math.cos(r));
+  y.rot = deg360(deg);
+  return true;
+}
 export function addYard(d, kv, at) {
   const y = newYard(d, kv, { scheme: 'sbb', x: at ? at[0] : 10, y: at ? at[1] : 10 });
   y.buses.push({ id: nextId(d, 'u'), name: 'Main bus', s: 0 });
@@ -769,6 +791,7 @@ export function duplicateItem(d, id) {
 }
 
 /* Remove anything by id; what referred to it lets go (a bay's feed, a link, a busbar tie). */
+const dropFree = (y, b) => { if (!isFree(b)) return; y.free = y.free.filter(v => v !== b); if (!y.free.length) delete y.free; };
 export function removeAny(d, id) {
   const f = findAny(d, id);
   if (!f) return false;
@@ -780,11 +803,13 @@ export function removeAny(d, id) {
     for (const b of f.yard.bays) { for (const e of b.eq) if (e.bus === id) delete e.bus; if (b.bus === id) b.bus = f.yard.buses[0] ? f.yard.buses[0].id : ''; }
   } else if (f.kind === 'bay') {
     f.yard.bays = f.yard.bays.filter(b => b !== f.bay);
+    dropFree(f.yard, f.bay);
   } else if (f.kind === 'el') {
     f.bay.eq = f.bay.eq.filter(e => e !== f.el);
     // (a span that left it leaves the piece next to it, further along or, none there, the one before)
     const at = f.bay.eq.filter(e => !e.bus && !e.link && (e.x < 0) === (f.el.x < 0)).sort((a, b) => a.x - b.x), next = at.find(e => e.x > f.el.x) || at[at.length - 1];
     for (const e of f.bay.eq) if (e.link && e.link.from === id) { if (next && !isIndoor(f.yard)) e.link = { ...e.link, from: next.id }; else delete e.link; }
+    if (!f.bay.eq.length) dropFree(f.yard, f.bay);
   } else if (f.kind === 'item') {
     d.items = d.items.filter(i => i !== f.item);
     for (const y of d.yards) for (const b of y.bays) unfeed(b, id);
@@ -807,11 +832,9 @@ export function removeAny(d, id) {
 /* Where a world point falls in a yard: its column and side, for a dropped bay; end -1 or 1 past
    the start or the end of a single busbar, in line with it. */
 export function yardSpot(y, x, yy) {
-  const c = figs(y), r = -y.rot * D2R, dx = x - y.x, dy = yy - y.y;
-  const u = dx * Math.cos(r) - dy * Math.sin(r), s = dx * Math.sin(r) + dy * Math.cos(r);
+  const c = figs(y), G = colGrid(y, c), [u, s] = ground(y, G).us(x, yy);
   const s0 = y.buses.length ? y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length : 0;
   const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
-  const G = colGrid(y, c);
   let end = 0;
   if (!isIndoor(y) && !isDiam(y) && y.buses.length && singleBus(y) && plain.length && Math.abs(s - s0) < c.W / 2) {
     if (u < G.edge(Math.min(...plain))) end = -1;
@@ -896,7 +919,7 @@ export function moveBay(d, bayId, col, side) {
   const across = (b, s2) => b && b.side !== s2 && !isIndoor(y) && b.eq.some(e => { const u = e.link && e.bus && y.buses.find(v => v.id === e.bus); return u && s2 * u.s > 0.5; });
   if (across(bay, side) || (other && across(other, other.side === side && os !== side ? os : other.side))) return 'across';
   // (the two of them in their new columns: how far each centre line goes)
-  const G0 = colGrid(y), G1 = colGrid(Object.assign({}, y, { bays: y.bays.map(b => b === bay ? Object.assign({}, b, { col }) : b === other ? Object.assign({}, b, { col: oc }) : b) }));
+  const y1 = Object.assign({}, y, { bays: y.bays.map(b => b === bay ? Object.assign({}, b, { col }) : b === other ? Object.assign({}, b, { col: oc }) : b) }), G0 = ground(y), G1 = ground(y1);
   const place = (b, c2, s2) => {
     const c1 = b.col, s1 = b.side;
     const last = m => m.eq.reduce((v, e) => Math.max(v, e.x), 0), x1 = last(b);
@@ -908,13 +931,13 @@ export function moveBay(d, bayId, col, side) {
     // (nor one that stands at the end of a bay of the yard above, which this bay takes power from)
     const it = d.items.find(i => i.id === b.feeds.item);
     if (!it || (it.yard && it.yard !== y.id)) return;
-    const r = y.rot * D2R, du = G1.mid(c2) - G0.mid(c1);
+    const k0 = G0.legOf(c1), k1 = G1.legOf(c2), du = G1.gr.mid(c2) - G0.gr.mid(c1);
+    // (across to the other side: as far out from the busbars there, turned round)
     if (s2 !== s1) {
-      const dx = it.x - y.x, dy = it.y - y.y;
-      const u = dx * Math.cos(r) + dy * Math.sin(r) + du, s = -(-dx * Math.sin(r) + dy * Math.cos(r)) + s2 * (last(b) - x1);
-      it.x = R2(y.x + u * Math.cos(r) - s * Math.sin(r)); it.y = R2(y.y + u * Math.sin(r) + s * Math.cos(r));
-      it.rot = ((it.rot + 180) % 360 + 360) % 360;
-    } else { it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r)); }
+      const [u, s] = G0.on(k0, it.x, it.y), p = G0.at(u, -s + s2 * (last(b) - x1), k0);
+      it.x = p[0]; it.y = p[1]; it.rot = ((it.rot + 180) % 360 + 360) % 360;
+    }
+    carryOver(it, G0, k0, G1, k1, du);
   };
   if (diamBay(y, bay) || isIndoor(y)) side = 1; else if (isDiam(y) && bay.eq.length) side = bay.side;
   place(bay, col, side);

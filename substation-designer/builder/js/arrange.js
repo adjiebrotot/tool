@@ -15,7 +15,7 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, gridOf, clone, isDiam, diamBay, breakersOf } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardGround, bayDeg, gridOf, clone, isDiam, diamBay, breakersOf } from './model.js';
 import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
@@ -44,15 +44,9 @@ export function isFresh(d) {
 }
 
 /* ---- The yard's own frame: u along the busbars, s across them ------------------------------ */
-function frame(y) {
-  const c = Math.cos(y.rot * D2R), s = Math.sin(y.rot * D2R);
-  return {
-    w: (u, v) => [y.x + u * c - v * s, y.y + u * s + v * c],
-    us: (x, z) => [(x - y.x) * c + (z - y.y) * s, -(x - y.x) * s + (z - y.y) * c],
-  };
-}
+function frame(y) { const G = yardGround(y); return { w: G.at, us: G.us, legOf: G.legOf, mid: G.gr.mid }; }
 const lastX = bay => bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-const facing = (y, bay, back) => ((((y.rot + (bay.side > 0 ? 90 : -90)) + (back ? 0 : 180)) % 360) + 360) % 360;
+const facing = (y, bay, back) => (((bayDeg(y, bay) + (back ? 0 : 180)) % 360) + 360) % 360;
 
 // Which bays feed each item, and which of them it stands at the end of (its HV side's, else the one)
 export function feedMap(d) {
@@ -82,7 +76,7 @@ function plantGeom(d, y, bay, it) {
   try {
     const R = layoutItem(d, probe).items[it.id];
     if (R) {
-      const Y = y.rot * D2R, ux = Math.cos(Y), uy = Math.sin(Y), ox = -Math.sin(Y) * bay.side, oy = Math.cos(Y) * bay.side;
+      const O = bayDeg(y, bay) * D2R, ox = Math.cos(O), oy = Math.sin(O), ux = oy * bay.side, uy = -ox * bay.side;
       const pts = itemFoot(R);
       hu = Math.max(0.5, ...pts.map(p => Math.abs(p[0] * ux + p[1] * uy)));
       near = Math.max(0.5, ...pts.map(p => -(p[0] * ox + p[1] * oy)));
@@ -95,7 +89,7 @@ function standAtEnd(d, y, bay, it, w) {
   // (at the end of a bay standing in line at a busbar's end: on along the busbar)
   if (isEnd(bay) || (bay.feedA && bay.feedA.item === it.id)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
   const g = plantGeom(d, y, bay, it), F = frame(y);
-  const sx = lastX(bay) + 2.5 + g.near, p = F.w(colGrid(y).mid(bay.col), bay.side * sx);
+  const sx = lastX(bay) + 2.5 + g.near, p = F.w(F.mid(bay.col), bay.side * sx, F.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
   it.rot = facing(y, bay, w === 'lv' && it.type === 'tx');
   if (!it.yard) it.yard = y.id;
@@ -497,7 +491,7 @@ function placeNer(d, busy, ner, tx, feeds) {
   tx = d.items.find(t => t.et === tx.id) || tx;
   const own = ownerOf(feeds, tx), [hx, hy] = halfOf(d, ner);
   let ax = tx.x, ay = tx.y, ex = 1, ey = 0;
-  if (own) { const g = plantGeom(d, own.y, own.bay, tx), Y = own.y.rot * D2R; ex = Math.cos(Y); ey = Math.sin(Y); ax = tx.x + ex * (g.hu + hx + 1.2); ay = tx.y + ey * (g.hu + hx + 1.2); }
+  if (own) { const g = plantGeom(d, own.y, own.bay, tx), Y = (bayDeg(own.y, own.bay) - 90 * own.bay.side) * D2R; ex = Math.cos(Y); ey = Math.sin(Y); ax = tx.x + ex * (g.hu + hx + 1.2); ay = tx.y + ey * (g.hu + hx + 1.2); }
   else { ax = tx.x + 6; }
   const p = freeSpot(busy, ax, ay, hx, hy) || [ax, ay];
   ner.x = p[0]; ner.y = p[1];

@@ -27,13 +27,16 @@ import { liveWires } from '../builder/js/sldjoin.js';
 import { limited, DEFS } from '../builder/js/library.js';
 import * as CN from '../builder/js/conductors.js';
 import { schedule } from '../builder/js/schedule.js';
+import * as SA from '../builder/js/standalone.js';
+import * as GRP from '../builder/js/group.js';
+import { designations } from '../builder/js/names.js';
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'sheets'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -53,6 +56,9 @@ function commit(d, fn, stay = !!d.nb) {
   refit(d, was, S0, true, { stay });
   return pinBreaks(was, S0, d, layout(d));
 }
+const commitId = (d, fn) => { let id = null; commit(d, q => { id = fn(q); }); return id; };
+// Whether a stand-alone group keeps its distances to a yard's bays through a change
+const near2 = (d, y, g) => { const f = q => { const S = layout(q), p = SA.midFree(y, g).p; return S.bays.filter(b => b.yardId === y.id && !b.bay.free).slice(0, 4).map(b => Math.hypot(b.F.origin[0] - p[0], b.F.origin[1] - p[1])); }, a = f(d); return q => f(q).every((v, i) => Math.abs(v - a[i]) < 0.05); };
 const worldU = (d, it) => { const y = d.yards[0], r = y.rot * Math.PI / 180; return (it.x - y.x) * Math.cos(r) + (it.y - y.y) * Math.sin(r); };
 const bayOf = (d, kind, k = 0, y = 0) => d.yards[y].bays.filter(b => b.kind === kind)[k];
 
@@ -291,6 +297,95 @@ part('arrangements', () => {
     const S1 = layout(d), t0 = performance.now(), g = draw(S1, d, 'sld').svg, ms = performance.now() - t0, miss = shown(d, g);
     ok('arrangements: ' + id + ', a dozen joins at random all show', !miss.length && !/NaN|undefined/.test(g), miss);
     ok('arrangements: ' + id + ', and in good time', ms < 2500, Math.round(ms) + ' ms');
+  }
+});
+
+/* ---- 9. Off the grid: a switchyard at any angle, busbars with bends, equipment on its own ------- */
+part('ground', () => {
+  const bad = d => { const S = layout(d); return runChecks(S, d, ruleIssues(d, S)).filter(f => f.sev === 'error' || f.sev === 'block'); };
+  const near = (a, b, e = 0.03) => Math.hypot(a[0] - b[0], a[1] - b[1]) < e;
+  const nan = d => { const S = layout(d); const no = v => Array.isArray(v) ? v.some(no) : typeof v === 'number' && !Number.isFinite(v); return S.prims.some(p => no([p.p, p.c, p.pts, p.pg])); };
+  const flat = v => v && typeof v === 'object' ? Array.isArray(v) ? v.map(flat) : Object.fromEntries(Object.keys(v).sort().filter(k => k !== 'seq' && !(/^[en]0$/.test(k) && !v[k])).map(k => [k, flat(v[k])])) : v, kept = d => JSON.stringify(flat(again(d))) === JSON.stringify(flat(d));
+  const pairs = d => { const P = [...Object.values(layout(d).els)].map(R => [R.el.id, R.F.toWorld([R.el.x, 0, 0])]); return new Map(P); };
+  const rigid = (a, b, ids) => { const L = ids.filter(id => a.has(id) && b.has(id)), d = (m, i, j) => Math.hypot(m.get(i)[0] - m.get(j)[0], m.get(i)[1] - m.get(j)[1]); return L.every((id, k) => !k || Math.abs(d(a, L[0], id) - d(b, L[0], id)) < 0.06); };
+  // Any angle: everything of the yard keeps its place in it, and nothing new is wrong
+  for (const key of ['zone132', 'dbb150']) for (const deg of [17, 45, 213.5]) {
+    const d = gen(key), a = pairs(d), ids = d.yards[0].bays.flatMap(b => b.eq.map(e => e.id)), tx = d.items.find(i => i.type === 'tx'), fb = d.yards[0].bays.find(b => b.feeds && b.feeds.item === tx.id), end = () => pairs(d).get(fb.eq[fb.eq.length - 1].id), was = Math.hypot(tx.x - end()[0], tx.y - end()[1]), onGrid = () => { const p = E.midYard(d, d.yards[0]).p, g = M.gridOf(d); return [p[0] + g[0], p[1] + g[1]]; }, mid = onGrid();
+    commit(d, q => E.turnYard(q, q.yards[0].id, deg));
+    ok(key + ' turned to ' + deg + '\u00b0 keeps its shape', d.yards[0].rot === deg && rigid(a, pairs(d), ids) && !nan(d));
+    ok(key + ' turned to ' + deg + '\u00b0 takes its transformers with it', Math.abs(Math.hypot(tx.x - end()[0], tx.y - end()[1]) - was) < 0.05 && near(onGrid(), mid, 0.05), [mid, onGrid()]);
+    ok(key + ' turned to ' + deg + '\u00b0 is saved as it stands', kept(d));
+    const e = bad(d).filter(f => ['phases', 'wire', 'bay-gap', 'live-low', 'foundation', 'height', 'portal-steel'].includes(f.code)); ok(key + ' turned to ' + deg + '\u00b0 keeps its clearances', !e.length, e.map(f => f.title));
+  }
+  // Bends: the bays past one turn with it, the rest stay, their plant with them
+  for (const type of ['strung', 'tubular']) for (const [deg, at] of [[30, 3], [-40, 4], [20, 2]]) {
+    const d = gen('zone132'), y = d.yards[0]; y.busType = type;
+    d.items = d.items.filter(i => !['road', 'trench', 'fw', 'mast', 'kiosk', 'bld'].includes(i.type)); d.yards.length = 1;
+    const a = pairs(d); commit(d, q => { q.yards[0].bends = [{ at, deg }]; });
+    const b = pairs(d), fst = y.bays.filter(v => v.col < at).flatMap(v => v.eq.map(e => e.id)), S = layout(d), nm = type + ' busbar bent ' + deg + '\u00b0 at ' + at;
+    ok(nm + ': the bays before it stay', fst.every(id => near(a.get(id), b.get(id))));
+    ok(nm + ': every bay runs square off its leg', S.bays.every(B => { const q = S.yards[0].G, w = M.bayDeg(y, B.bay, q); return Math.abs(Math.cos(B.F.yaw - w * Math.PI / 180) - 1) < 1e-6; }));
+    ok(nm + ': one busbar the whole way', S.buses[y.buses[0].id].phases.every(p => p.length > 2 && p.every((v, i) => !i || Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]) < 80)));
+    const e = bad(d).filter(f => ['phases', 'wire', 'wire-steel', 'portal-steel', 'height', 'foundation'].includes(f.code)); ok(nm + ': clear of its own steel', !e.length, e.map(f => f.title));
+    ok(nm + ': a side elevation for each leg', viewsOf(S, d).filter(v => /^side:/.test(v.id)).length === 2 && viewsOf(S, d).every(v => draw(S, d, v.id, { print: true }).svg.length > 2000));
+    ok(nm + ': saved as it stands', kept(d) && !nan(d));
+  }
+  {
+    // The corner never closes up on the structures beside it, and a bend outside the bays is not built
+    const d = gen('zone132'), y = d.yards[0]; y.bends = [{ at: 3, deg: 60, run: 1 }];
+    ok('a run too short for the corner is made up to what it needs', M.bendRun(y, y.bends[0]).run === M.bendRun(y, y.bends[0]).least && M.bendRun(y, y.bends[0]).least > 2);
+    y.bends = [{ at: 40, deg: 30 }]; ok('a bend past the last bay is not built', !M.bendsOf(y).length && layout(d).yards[0].G.straight);
+    // A column put in before a bend moves it on, one taken out moves it back
+    y.bends = [{ at: 3, deg: 30 }]; const id = commitId(d, q => E.addBay(q, y.id, 'line', { insert: 1 }));
+    ok('a bay put in before a bend moves it on', d.yards[0].bends[0].at === 4, d.yards[0].bends);
+    commit(d, q => E.reorderBays(q, y.id, y.bays.filter(b => !b.inline).sort((p, q2) => q2.col - p.col).map(b => b.id)));
+    ok('bays put in another order go round the corner', !nan(d) && !!M.findAny(d, id));
+    // Its plant follows a bay from leg to leg
+    const f = gen('zone132'), v = f.yards[0], b = v.bays.find(k => k.feeds), it = () => f.items.find(i => i.id === b.feeds.item), last = () => { const S = layout(f), B = S.bays.find(k => k.id === b.id); return B.F.toWorld([Math.max(...b.eq.map(e => e.x)), 0, 0]); }, gap = () => Math.hypot(it().x - last()[0], it().y - last()[1]);
+    const g0 = gap(); v.bends = [{ at: 3, deg: 50 }]; commit(f, q => { E.moveBay(q, b.id, 4, b.side); });
+    ok('a transformer goes round the corner with its bay', Math.abs(gap() - g0) < 0.6, [g0, gap()]);
+    // The busbar a conductor is tied to is found on the leg it is on
+    const S = layout(f), B = S.buses[v.buses[0].id], end = B.phases[1].at(-1), P = CN.pointAt(S, [end[0], end[1]], 0.4, 'cond');
+    ok('a conductor takes hold of the busbar past a bend', !!P && P.o === B.id && near(P.p, end, 2), P && P.p);
+  }
+  {
+    // Equipment on its own: put down, added to, joined, moved, turned, copied, named, drawn, saved
+    const d = gen('zone132'), y = d.yards[0], n0 = layout(d).bays.length;
+    const e1 = SA.addFree(d, y.id, 'cvt', [8, 20], { deg: 0 }), g = M.findAny(d, e1).bay;
+    ok('equipment stands where it is put', near(layout(d).els[e1].F.toWorld([0, 0, 0]), [8, 20]) && layout(d).bays.length === n0 + 1 && M.isFree(g));
+    const e2 = E.addEquipment(d, g.id, 'sa'), e3 = E.addEquipment(d, g.id, 'es', { after: e1 });
+    ok('more goes in line with it, clear of what is there', g.eq.length === 3 && (x => x(e3) > x(e1) && x(e2) > x(e3))(id => g.eq.find(e => e.id === id).x) && !bad(d).some(f => f.code === 'overlap'));
+    ok('it has a tag past the bays', designations(d).bays[g.id] === '=A' + String(y.bays.length + 1).padStart(2, '0'), designations(d).bays[g.id]);
+    const at0 = SA.midFree(y, g); commit(d, q => SA.moveFree(q, g.id, 3, -2)); ok('moved by hand it goes as far as it is moved', near(SA.midFree(y, g).p, [at0.p[0] + 3, at0.p[1] - 2]));
+    commit(d, q => SA.turnFree(q, g.id, 37)); ok('turned about its middle', near(SA.midFree(y, g).p, [at0.p[0] + 3, at0.p[1] - 2]) && SA.midFree(y, g).deg === 37);
+    ok('connected to nothing it says so', runChecks(layout(d), d).some(f => f.code === 'free-open' && f.o === g.id));
+    const S = layout(d), w = CN.addWire(d, CN.pointOf(S, { o: e1, t: 't' }), CN.pointAt(S, layout(d).buses[y.buses[0].id].phases[1][0], 3, 'cond'), { kind: 'cond', yard: y.id });
+    ok('a conductor joins it to the busbar', !runChecks(layout(d), d).some(f => f.code === 'free-open') && /data-o="w/.test(draw(layout(d), d, 'sld').svg), w && w.id);
+    ok('it is on the plan, the diagram and in the schedule', ['plan', 'sld'].every(v => draw(layout(d), d, v).svg.includes('data-o="' + e2 + '"')) && JSON.stringify(schedule(layout(d), d)).includes(g.name));
+    const c = E.duplicateBay(d, g.id), cg = M.findAny(d, c).bay; ok('a copy stands beside it', cg.eq.length === 3 && !near(SA.midFree(y, cg).p, SA.midFree(y, g).p, 2) && M.isFree(cg));
+    const made = GRP.duplicateGroup(d, [c], [0, 9]); GRP.moveGroup(d, [c, d.items[0].id], 1, 1); GRP.turnGroup(d, [c, ...made]); ok('sets take it with plant', made.length === 1 && !nan(d));
+    ok('all of it is saved', kept(d));
+    // A yard turned or moved takes it along; a bay put in leaves it where it is
+    const before = near2(d, y, g); commit(d, q => E.turnYard(q, y.id, 25)); ok('it turns with its switchyard', before(d));
+    const p1 = SA.midFree(d.yards[0], g).p, g1 = M.gridOf(d); commit(d, q => E.addBay(q, y.id, 'line', { insert: 0 })); const p2 = SA.midFree(d.yards[0], g).p, g2 = M.gridOf(d);
+    ok('it stays when a bay is put in', near([p1[0] + g1[0], p1[1] + g1[1]], [p2[0] + g2[0], p2[1] + g2[1]], 0.05), [p1, p2]);
+    for (const e of g.eq.slice()) E.removeAny(d, e.id); ok('emptied, it goes', !M.findAny(d, g.id));
+    // Too close to what is live
+    const q = gen('zone132'), Bq = layout(q).buses[q.yards[0].buses[0].id].phases[0][0]; SA.addFree(q, q.yards[0].id, 'sa', [Bq[0] + 1, Bq[1]], { deg: 0, P: { support: 5 } });
+    ok('live parts of its own are held off the busbar', bad(q).some(f => f.code === 'wire' || f.code === 'wire-steel' || f.code === 'foundation'), bad(q).map(f => f.code));
+  }
+  {
+    // A bay, and one piece of a bay, taken out of the columns
+    const d = gen('zone132'), y = d.yards[0], b = y.bays.find(v => v.kind === 'line'), a = pairs(d), ids = b.eq.map(e => e.id);
+    const id = SA.standAlone(d, b.id); ok('a bay stood on its own does not move', !!id && !y.bays.includes(b) && ids.every(i => near(a.get(i), pairs(d).get(i))) && !nan(d));
+    const b2 = y.bays.find(v => v.kind === 'line'), sa = b2.eq.find(e => e.type === 'sa'), at = pairs(d).get(sa.id); SA.standAlone(d, sa.id);
+    ok('nor does a piece taken out of one', near(at, pairs(d).get(sa.id)) && !b2.eq.includes(sa) && y.free.length === 2, [at, pairs(d).get(sa.id)]);
+    ok('every sheet still draws', viewsOf(layout(d), d).every(v => draw(layout(d), d, v.id, { print: true }).svg.length > 2000) && dxf(layout(d), d, 'plan').length > 1e4);
+  }
+  {
+    // Arrange lays out a bent and turned yard, and leaves what stands on its own in its place in it
+    const d = gen('zone132'); E.turnYard(d, d.yards[0].id, 20); SA.addFree(d, d.yards[0].id, 'sa', [6, 6]); const f0 = JSON.stringify(d.yards[0].free);
+    arrange(d); ok('Arrange keeps an angle', d.yards[0].rot === 20 && JSON.stringify(d.yards[0].free) === f0 && !nan(d));
   }
 });
 

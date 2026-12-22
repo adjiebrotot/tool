@@ -21,7 +21,7 @@
    millimetre at full size); sheet.js fits it on the sheet and draws it with sldSvg. */
 
 import { DEFS, stateOf, stateTag } from './library.js';
-import { SCHEMES, colOf, colGrid, isEnd, feedsOf, PLANT, isDiam, teeOf } from './model.js';
+import { SCHEMES, colOf, colGrid, isEnd, isFree, feedsOf, PLANT, isDiam, teeOf } from './model.js';
 import { designations, eqTag } from './names.js';
 import { liveWires, sidesOf, linkOf, wired, port, drawJoins } from './sldjoin.js';
 import { ratingsOf as CL_RT } from './classes.js';
@@ -680,7 +680,7 @@ function hitOf(sc, bands, ends) {
   H.bands = bands.map(b => ({
     yard: b.y.id, ox: b.ox, x0: b.ox, x1: b.ox + b.width, top: b.oy - b.up - 4, bottom: b.zoneTop + b.zoneH - 3,
     rows: b.rows.map(r => ({ y: b.oy + r.y, buses: r.buses.map(u => u.id) })),
-    bays: b.bays.map(B => Object.assign({ id: B.bay.id, col: B.col, x: b.ox + B.x, dir: B.dir || 1, kind: B.kind, L: B.L, R: B.R }, B.h ? { h: B.h, y: B.ay } : {})),
+    bays: b.bays.map(B => Object.assign({ id: B.bay.id, col: isFree(B.bay) ? null : B.col, x: b.ox + B.x, dir: B.dir || 1, kind: B.kind, L: B.L, R: B.R }, B.h ? { h: B.h, y: B.ay } : {})),
     // (each busbar's run, and how far a bay in line at either end of it reaches past it)
     segs: (b.segs || []).filter(q => q.bus).map(q => ({ bus: q.bus.id, row: q.row, x0: q.x0, x1: q.x1, y: q.yr, hl: q.hl || 0, hr: q.hr || 0 })),
   }));
@@ -735,11 +735,14 @@ function planBand(sc, S, yi, isTop) {
     const hit = y.buses.find(b => (b.from == null || col >= b.from) && (b.to == null || col <= b.to));
     return hit ? hit.id : y.buses[0] ? y.buses[0].id : null;
   };
+  // (what stands on its own is drawn past the last column)
+  const past = Math.max(-1, ...y.bays.map(b => Math.ceil(colOf(y, b)) + (b.inline ? (b.span || 1) - 1 : 0))) + 1;
+  band.past = past;
   for (const rec of S.bays.filter(r => r.yardId === y.id)) {
     const bay = rec.bay, A = analyse(bay);
     // Busbar disconnectors left to right in the order of their busbars, bus 1 first
     A.lead.sort((a, b) => rowOf(a.bus) - rowOf(b.bus) || a.x - b.x);
-    const B = { rec, bay, A, kind: 'normal', ends: [], col: colOf(y, bay) };
+    const B = { rec, bay, A, kind: 'normal', ends: [], col: isFree(bay) ? past + y.free.indexOf(bay) : colOf(y, bay) };
     // (in line at an end of a single busbar: drawn on from that end, turned; -1 the start, 1 the end)
     B.h = isEnd(bay) && !isIndoor(y) && !isDiam(y) ? bay.end : 0;
     // (turned up or down by the reader, where its kind may go either way)
@@ -787,7 +790,7 @@ function planBand(sc, S, yi, isTop) {
       B.st = s.st;
       // A coupler closes on its other busbar: nothing goes on past it
       const last = A.core[A.core.length - 1];
-      const closed = A.byp.some(b => b.far) || (bay.kind === 'coupler' && !s.endType && !f) || (!!last && !s.endType && !f && A.byp.some(b => b.from === last.id));
+      const closed = (isFree(bay) && !s.endType) || A.byp.some(b => b.far) || (bay.kind === 'coupler' && !s.endType && !f) || (!!last && !s.endType && !f && A.byp.some(b => b.from === last.id));
       B.ends.push({ kind: 'main', dir: B.dir, st: s.st, endType: s.endType, endEl: s.endEl, last: s.last || A.lead[A.lead.length - 1], name: bay.name, closed, feeds: f && !closed ? f : null });
       for (const t of A.taps) {
         const ts = stations(sc.X, bay, t.items.concat(t.anchor ? [t.anchor] : []), new Set(), t.side === 'A' ? -1 : 1);
@@ -857,7 +860,7 @@ function segOf(band, busId, end) {
   const y = band.y, row0 = band.rows[0] ? band.rows[0].buses : [];
   let bus = y.buses.find(u => u.id === busId);
   if (!bus && row0.length) bus = row0.slice().sort((a, b) => end < 0 ? (a.from ?? -1e9) - (b.from ?? -1e9) : (b.to ?? 1e9) - (a.to ?? 1e9))[0];
-  const keys = Object.keys(band.colX).map(Number);
+  const keys = Object.keys(band.colX).map(Number).filter(k => k < band.past);
   if (!bus || (bus.from == null && bus.to == null) || !keys.length) {
     const xs = keys.flatMap(k => band.colX[k]);
     return xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, band.width];

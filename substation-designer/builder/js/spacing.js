@@ -11,7 +11,7 @@
      plant at the end of the bay: on its column, turned to it, its near side 2.5 m on. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, colGrid, isDiam, diamBay, breakersOf } from './model.js';
+import { figs, isEnd, isFree, ground, bayDeg, freeAt, isDiam, diamBay, breakersOf } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
@@ -231,9 +231,9 @@ export function overrun(y, bay) {
 // F the frame it was laid out with), y across it. to: site to bay; out: bay to site.
 export function bayAxis(y, bay, F = null) {
   let o, deg;
-  if (F) { o = [F.origin[0], F.origin[1]]; deg = F.yaw / D2R; } else {
-    const r = y.rot * D2R, u = colGrid(y).mid(bay.col);
-    o = [y.x + u * Math.cos(r), y.y + u * Math.sin(r)]; deg = y.rot + (bay.side > 0 ? 90 : -90);
+  if (F) { o = [F.origin[0], F.origin[1]]; deg = F.yaw / D2R; } else if (isFree(bay)) { const f = freeAt(y, bay); o = f.p; deg = f.deg; } else {
+    const G = ground(y);
+    o = G.at(G.gr.mid(bay.col), 0, G.legOf(bay.col)); deg = bayDeg(y, bay, G);
   }
   const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
   return { deg, o, to: (x, z) => [(x - o[0]) * c + (z - o[1]) * s, -(x - o[0]) * s + (z - o[1]) * c], out: (x, v) => [o[0] + x * c - v * s, o[1] + x * s + v * c] };

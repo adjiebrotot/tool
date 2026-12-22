@@ -46,7 +46,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const y = yi.yard, sf = yi.sf, c = yi.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
     add('basis', 'info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
     const bays = S.bays.filter(b => b.yardId === y.id);
-    if (!y.buses.length && bays.length) add('no-busbar', 'warn', y.id, y.name + ' has no busbar', 'Add a busbar so the bays have something to connect to.');
+    if (!y.buses.length && y.bays.length) add('no-busbar', 'warn', y.id, y.name + ' has no busbar', 'Add a busbar so the bays have something to connect to.');
     // Bus portal legs
     for (const bus of yi.buses) {
       if (bus.legGap < N) add('portal-steel', 'error', bus.id, bus.bus.name + ': phase to earth at the portals', 'The outer phase is ' + mm(bus.legGap) + ' mm from the portal steel, under N = ' + sf.N + ' mm.', sf.ref);
@@ -55,7 +55,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     // Bays in the same column and side
     const slot = {}, ends = {};
     for (const b of bays) {
-      if (b.bay.inline) continue;
+      if (b.bay.inline || b.bay.free) continue;
       if (isEnd(b.bay)) {
         // (at an end of its busbar, in line with it: one bay to an end)
         const bus = yi.buses.find(B => B.id === b.bay.bus) || yi.buses[0], key = (bus ? bus.id : '') + ':' + b.bay.end;
@@ -69,7 +69,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     }
     // Neighbouring bays: outer phase to outer phase
     for (const b of bays) {
-      if (b.bay.inline || isEnd(b.bay) || !b.placed.length) continue;
+      if (b.bay.inline || b.bay.free || isEnd(b.bay) || !b.placed.length) continue;
       const nb = slot[(b.bay.col + 1) + ':' + b.bay.side];
       if (!nb || !nb.placed.length) continue;
       const hwA = Math.max(...b.placed.flatMap(R => R.live.map(l => Math.max(l.halfW || 0, l.reach || 0)))), hwB = Math.max(...nb.placed.flatMap(R => R.live.map(l => l.halfW || 0)));
@@ -177,7 +177,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (w < 0) out1.push(R.el.desig || R.defn.desig); else if (w < E) near.push(R.el.desig || R.defn.desig);
       worst = Math.min(worst, w);
     }
-    if (out1.length) add('bay-out', 'error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).', '');
+    if (out1.length) add('bay-out', 'error', b.id, b.bay.name + ' is outside the fence', (out1.length === b.placed.length ? b.bay.free ? 'All of it' : 'The whole bay' : out1.join(', ')) + ' outside the fence. Move the yard, or fit the land to the design (Properties, Site).', '');
     else if (near.length) add('bay-fence', 'error', b.id, b.bay.name + ' too close to the fence', near.join(', ') + ': live parts ' + m2(worst) + ' m inside the fence, under E = ' + m2(E) + ' m.', citing(b.sf, 'E'));
   }
   for (const yi of S.yards) for (const bus of yi.buses) {
@@ -272,11 +272,13 @@ function bayChecks(b, yi, S, d, add) {
   const sf = yi.sf, c = b.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
   const bay = b.bay;
   if (!b.placed.length) { if (bay.kind !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
-  if (!bay.inline && yi.buses.length && !bay.eq.some(e => e.link) && !busesOf(d, bay).size) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to), or run a conductor from it to one.');
+  const col = !bay.inline && !bay.free;
+  if (bay.free && !(d.wires || []).some(w => [w.a, w.b].some(e => e.o && bay.eq.some(q => q.id === e.o)))) add('free-open', 'warn', b.id, bay.name + ' is connected to nothing', 'It stands on its own: run a conductor to it (Draw, then its kind), from one connection point to the other.');
+  if (col && yi.buses.length && !bay.eq.some(e => e.link) && !busesOf(d, bay).size) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to), or run a conductor from it to one.');
   if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   if (isEnd(bay)) {
     if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('end-gone', 'warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');
-  } else if (!bay.inline) {
+  } else if (col) {
     const cols = yi.buses.filter(bus => (bus.bus.from == null || bus.bus.from <= bay.col) && (bus.bus.to == null || bus.bus.to >= bay.col));
     if (yi.buses.length && !cols.length) add('past-bus', 'warn', b.id, bay.name + ' is beyond the busbars', 'No busbar runs past column ' + (bay.col + 1) + '.');
   }

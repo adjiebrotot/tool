@@ -154,6 +154,14 @@ function wireChecks(S, bays, yards, names, add) {
         segment(p,p.p,[p.p[0],p.p[1],p.p[2]+p.len],Math.max(p.r,p.r2));
     }
   }
+  // (equipment on its own has no column to keep it from its neighbours: its terminals, to the others')
+  if (S.bays.some(b => b.bay.free)) for (const b of S.bays) for (const R of b.placed) R.term.forEach((t, i) => {
+    for (const v of Object.values(t)) if (v && v[2] > 0) {
+      const p = R.toWorld(v), sf = b.sf;
+      segments.push({ p: { o: R.el.id, phase: i }, a: p, b: p, lo: p.map(q => q-0.05), hi: p.map(q => q+0.05), r: 0.05, sf, yard: b.yardId, term: b.bay.free ? 1 : 2 });
+      reach = Math.max(reach, sf.N/1000, sf.Npp/1000);
+    }
+  });
   segments.sort((a,b) => a.lo[0]-b.lo[0]);
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];
@@ -161,6 +169,8 @@ function wireChecks(S, bays, yards, names, add) {
       const t = segments[j];
       if (t.lo[0]-s.hi[0] >= reach) break;
       if (!s.sf && !t.sf) continue;
+      if ((s.term === 2 || t.term === 2) && s.term !== 1 && t.term !== 1) continue;
+      if (s.term && t.term && S.els[s.p.o].bay === S.els[t.p.o].bay) continue;
       const a = s.sf ? s : t, b = s.sf ? t : s;
       if (b.sf && a.yard === b.yard && a.p.phase === b.p.phase) continue;
       const need = (b.sf ? Math.max(a.sf.Npp,b.sf.Npp) : a.sf.N)/1000;

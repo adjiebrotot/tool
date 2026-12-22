@@ -8,7 +8,7 @@
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId } from './model.js';
+import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId, allBays, isFree, freeAt } from './model.js';
 import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf, shapesOn } from './sheet.js';
@@ -38,6 +38,7 @@ import { createView3d } from './view3d.js';
 import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 import * as GRP from './group.js';
+import * as SA from './standalone.js';
 import { isOpen } from './findings.js';
 import * as CN from './conductors.js';
 import { isLive } from './parts/connection.js';
@@ -357,7 +358,7 @@ app.nameOf = function (o) {
   const f = findAny(app.d, o);
   if (!f) return o;
   if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
-  if (f.kind === 'bay') return f.bay.name + ' conductors';
+  if (f.kind === 'bay') return f.bay.name + (isFree(f.bay) ? '' : ' conductors');
   if (f.kind === 'run') return f.bay.name + ' conductor ' + CN.runWords(app.d, f.key);
   if (f.kind === 'wire') return f.wire.desig + ' ' + CN.wireWords(app.d, f.wire);
   if (f.kind === 'bus') return f.yard.name + ' ' + f.bus.name;
@@ -616,11 +617,22 @@ app.bendRoute = function (id, p, to) {
 /* A drop on the drawing: m is the model point (plan: east, north; section: along, up). Where it
    would go: a bay and a place along it for equipment, a point for plant or a switchyard, a yard
    (and a column of it) for a busbar or a bay, or a warning when it cannot go there. */
+// The outdoor switchyard whose busbars are nearest a place of the plan
+function yardBy(m) {
+  let y = null, best = Infinity;
+  for (const v of app.d.yards) if (!v.indoor) { const s = E.yardSpot(v, m[0], m[1]), L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = v; } }
+  return y;
+}
 function dropTarget(part, at) {
   const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(app.d, at.o) : null;
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
+    // (off the bays: it stands there on its own, at the voltage of the switchyard it is dropped by)
+    if (!bay && at.kind === 'plan') {
+      const y = f && f.yard && !f.yard.indoor ? f.yard : yardBy(at.m);
+      return y ? { free: y, at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] } : { warn: 'Place a switchyard first: the equipment takes its voltage from it.' };
+    }
     if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
     const fit = eqFits(findAny(app.d, bay.id).yard, bay, part.type);
     if (fit && fit.level === 'block') return { warn: fit.text };
@@ -668,6 +680,11 @@ app.dropPart = function (part, at) {
   if (t.sl) { planSl(part, t.sl); return; }
   if (part.kind === 'board') { app.addBoard(t.at); return; }
   if (part.kind === 'wire') { app.startWire(part.type, t.at); return; }
+  if (t.free) {
+    const id = app.commit('Add ' + (DEFS[part.type].short || DEFS[part.type].name).toLowerCase(), d => SA.addFree(d, t.free.id, part.type, t.at));
+    if (id) { app.select(id); toast('It stands on its own, at ' + t.free.name + '\u2019s voltage. Drop a part on a bay to put it in the bay.'); }
+    return;
+  }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
@@ -680,7 +697,7 @@ app.dropPart = function (part, at) {
    it pushes along its bay, target what it goes into. Nothing in the design changes. */
 function ownerIds(d) {
   const s = new Set();
-  for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of y.bays) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
+  for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of allBays(y)) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
   for (const it of [...d.items, ...(d.wires || [])]) s.add(it.id);
   return s;
 }
@@ -695,7 +712,10 @@ app.previewDrop = function (part, at) {
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
   let id = null, target = null, text = '';
   try {
-    if (part.kind === 'eq') {
+    if (t.free) {
+      id = SA.addFree(d, t.free.id, part.type, t.at);
+      text = nm + ' on its own, ' + t.free.name;
+    } else if (part.kind === 'eq') {
       id = E.addEquipment(d, t.bay.id, part.type, { x: t.x, after: t.after });
       target = t.bay.id;
       const after = t.after && findAny(app.d, t.after);
@@ -729,8 +749,8 @@ app.previewDrop = function (part, at) {
   try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => shift.has(id)))); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   const moved = [];
-  if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
-  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' ? t.bay.id : null };
+  if (part.kind === 'eq' && t.bay) for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
+  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' && t.bay ? t.bay.id : null };
 };
 
 /* ---- The single line diagram, edited like a diagram (sldedit.js) ----
@@ -890,6 +910,26 @@ app.duplicate = function (id) {
   else return;
   if (nid) app.select(nid);
 };
+// A bay, or a piece out of one, taken out of the columns and left standing where it is
+app.standAlone = function (id) {
+  const name = app.nameOf(id).replace(/ conductors$/, ''), F = app.S.bays.find(b => b.id === (findAny(app.d, id) || { bay: {} }).bay.id);
+  const nid = app.commit('Stand ' + name + ' on its own', d => SA.standAlone(d, id, F && F.F));
+  if (!nid) return;
+  app.select(nid);
+  toast(name + ' stands on its own: drag it anywhere, and run its conductors by hand.', 'ok', true);
+};
+// A switchyard, or what stands on its own, turned about its middle: by so many degrees, or to them
+app.turnBy = function (id, by) {
+  const f = findAny(app.d, id);
+  if (!f || !by) return;
+  app.turnTo(id, (f.kind === 'yard' ? f.yard.rot : freeAt(f.yard, f.bay).deg) + by);
+};
+app.turnTo = function (id, deg) {
+  const f = findAny(app.d, id);
+  if (!f || !Number.isFinite(deg)) return;
+  if (f.kind === 'yard') app.commit('Turn ' + f.yard.name, d => { E.turnYard(d, id, deg); }, { grow: true });
+  else app.commit('Turn ' + app.nameOf(id), d => { SA.placeFree(d, id, SA.midFree(f.yard, f.bay).p, deg); });
+};
 app.moveBay = function (bayId, col, side) {
   const f = findAny(app.d, bayId);
   if (!f) return;
@@ -928,6 +968,11 @@ function nudge(dx, dy, big) {
     stage.draft.shift(app.sel, app.view === 'sld' ? [dx * st, -dy * st] : [dx * st, dy * st], { merge: 'n' + app.sel });
     return true;
   }
+  if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) {
+    const st = (big ? 10 : 1) * app.snapItem();
+    app.commit('Move ' + app.nameOf(app.sel), d => { SA.moveFree(d, f.bay.id, dx * st, dy * st); }, { merge: 'n' + f.bay.id });
+    return true;
+  }
   if (f.kind === 'el') {
     const s = (big ? 10 : 1) * app.snapEl() * (dx || dy);
     app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
@@ -955,7 +1000,9 @@ function nudge(dx, dy, big) {
 function turn(back) {
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return;
-  if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
+  if (f.kind === 'yard') app.turnBy(f.yard.id, back ? -90 : 90);
+  else if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) app.turnBy(f.bay.id, back ? -90 : 90);
+  else if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
   else if (f.kind === 'mark' && (f.mark.k === 'sym' || f.mark.k === 'text')) app.commit('Turn ' + app.nameOf(app.sel), d => { const q = findAny(d, f.mark.id).mark; q.rot = (((q.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; if (!q.rot) delete q.rot; }, { style: true });
   else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.rot = (((i.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; });
 }

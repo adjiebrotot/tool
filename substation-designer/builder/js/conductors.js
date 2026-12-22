@@ -28,7 +28,7 @@
    conductors, so none passes under another. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, findAny, PLANT, nextId, isDiam } from './model.js';
+import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree } from './model.js';
 import { safety } from './classes.js';
 import { isLive, overhead } from './parts/connection.js';
 import { Geo, hang, roundedRun } from './geo.js';
@@ -220,7 +220,7 @@ export function syncFeeds(d) {
     if (!isLive((it.P && it.P.kind) || 'cond')) continue;
     for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
       const plant = w.o && ['hv', 'lv', 'tv'].includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
-      if (!plant || !f || f.kind !== 'el') continue;
+      if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
       const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
       if (k) live.set(f.bay.id + '/' + k, { bay: f.bay, k, plant, w: w.t === 'lv' ? 'lv' : 'hv', id: it.id });
@@ -239,7 +239,7 @@ export function syncFeeds(d) {
 /* The busbars a bay is joined to: its own disconnectors' ties, a conductor drawn from it to a
    busbar, or one to a bay beside it that is. far: those reached through other bays too. */
 export function busesOf(d, bay, far = true) {
-  const buses = new Set(d.yards.flatMap(y => y.buses.map(b => b.id))), bays = d.yards.flatMap(y => y.bays), of = new Map(bays.flatMap(b => b.eq.map(e => [e.id, b])));
+  const buses = new Set(d.yards.flatMap(y => y.buses.map(b => b.id))), bays = d.yards.flatMap(allBays), of = new Map(bays.flatMap(b => b.eq.map(e => [e.id, b])));
   const got = new Set(), seen = new Set([bay]), next = [bay], live = wiresOf(d).filter(w => isLive((w.P && w.P.kind) || 'cond') && w.a.o && w.b.o);
   while (next.length) {
     const b = next.pop();
@@ -298,7 +298,7 @@ export function letGoWires(d, S) {
   }
   if (gone.length) dropWires(d, i => gone.includes(i.id));
   // (what was set of a bay's own conductor between pieces no longer there)
-  for (const y of d.yards) for (const b of y.bays) if (b.runs) {
+  for (const y of d.yards) for (const b of allBays(y)) if (b.runs) {
     for (const k of Object.keys(b.runs)) if (!(k.match(/\b[a-z]+\d+(?=\.|>|$)/g) || []).every(id => findAny(d, id))) delete b.runs[k];
     if (!Object.keys(b.runs).length) delete b.runs;
   }
@@ -520,7 +520,7 @@ export function layWire(S, d, it, again) {
   const off = one ? [0] : [-P.p, 0, P.p];
   // (a free end's phases stand abreast, square to the way there)
   E.forEach((p, i) => { if (p.t !== 'free' || one) return; const q = (it.pts && it.pts.length ? (i ? it.pts.at(-1) : it.pts[0]).map((v, k) => k < 2 ? v + (k ? it.y : it.x) : v) : E[1 - i].p), w = unit([q[0] - p.p[0], q[1] - p.p[1]]) || [1, 0], s = i ? -1 : 1; p.ph = off.map(o => [p.p[0] - w[1] * o * s, p.p[1] + w[0] * o * s, p.p[2]]); });
-  const yaw = y ? (y.rot || 0) * D2R : 0, prims = [], posts = [], neutral = ends.some(e => e && e.neutral);
+  const yG = y && y.bends ? ground(y) : null, yaw = yG ? yG.deg(yG.us(E[0].p[0], E[0].p[1])[2]) * D2R : y ? (y.rot || 0) * D2R : 0, prims = [], posts = [], neutral = ends.some(e => e && e.neutral);
   const out = { item: it, defn: DEFS.wire, P, c, sf, ends, yaw: 0, auto: !(it.pts && it.pts.length), toWorld: v => v };
   const mat = P.kind === 'tube' ? 'alu' : P.kind === 'cond' ? 'cond' : P.kind === 'ew' ? 'steelw' : P.kind === 'earth' ? 'cu' : 'cable', r = P.d / 2000;
   const drawn = (it.pts || []).map(p => [it.x + p[0], it.y + p[1], p[2]]);
@@ -676,7 +676,7 @@ export const endsOn = (S, it) => [it.a, it.b].map(e => pointOf(S, e));
 const KIND = { cond: 'a conductor', tube: 'a tubular conductor', cable: 'a power cable', ctrl: 'a control cable', ew: 'an earthwire', earth: 'an earth conductor' };
 export function linkRules(d, S, add) {
   const joined = new Set(wiresOf(d).flatMap(w => [w.a, w.b]).filter(e => e.o).map(e => e.o + '.' + e.t));
-  for (const y of d.yards) for (const b of y.bays) for (const [key, v] of Object.entries(b.runs || {})) {
+  for (const y of d.yards) for (const b of allBays(y)) for (const [key, v] of Object.entries(b.runs || {})) {
     if (!v.off) continue;
     const ends = key.split('>').filter(t => t !== 'tee' && !t.startsWith('bus:'));
     if (!ends.every(t => findAny(d, t.split('.')[0])) || ends.some(t => joined.has(t))) continue;
