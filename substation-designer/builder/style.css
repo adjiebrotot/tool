@@ -216,9 +216,6 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-mkg.is-hov:not(.is-sel) { --mk: var(--accent-strong); stroke: none !important; }
 .sd-svg .sd-draft { opacity: .85; pointer-events: none; }
 .sd-svg .sd-draft .sd-mkg { --mk: var(--sd-sel); }
-/* The survey or picture under the plan (js/underlay.js) */
-.sd-svg .sd-ucad { fill: none; stroke: var(--sd-ink); stroke-width: .8; vector-effect: non-scaling-stroke; }
-.sd-svg .sd-ucadt { fill: var(--sd-ink); }
 .sd-svg .sd-gbub { fill: var(--sd-paper); stroke: var(--sd-ink); stroke-width: .7; }
 .sd-svg .sd-gl { fill: none; stroke: var(--sd-faint); stroke-width: .5; stroke-dasharray: 12 3 2 3; }
 .sd-svg .sd-na { fill: var(--sd-ink); stroke: var(--sd-ink); stroke-width: .6; }
@@ -430,8 +427,6 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-ask { position: absolute; z-index: 40; width: 280px; padding: 10px 12px 12px; box-shadow: var(--shadow-lg); }
 .sdb-ask-title { font-weight: 700; font-size: .84rem; margin-bottom: 7px; }
 .sdb-ask textarea { width: 100%; resize: vertical; min-height: 58px; font-size: .86rem; }
-.sdb-ask-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px 10px; }
-.sdb-ask-f { display: flex; flex-direction: column; gap: 4px; }
 .sdb-ask-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 9px; }
 .sdb-pal-head { padding: 8px 10px 6px; }
 .sdb-pal-search { width: 100%; padding: 7px 11px; font-size: .86rem; }
@@ -1149,7 +1144,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-pm-map .leaflet-marker-icon.sdb-pm-mid { cursor: copy; }
 @media (pointer: coarse) { .sdb-pm-corner { transform-origin: center; scale: 1.5; } .sdb-pm-mid { scale: 1.6; } }
 
-/* Snap and Ortho on the plan's bar */
+/* Snap on the plan's bar */
 .sdb-snap { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; border-left: 1px solid var(--border); font-size: .82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .sdb-snap select { width: auto; min-width: 5.2rem; }
 /* (where the room is narrow the plan's bar closes up before it takes two rows) */
@@ -1162,7 +1157,6 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-planbar.is-tighter .sdb-snap, .sdb-planbar.is-tighter .sdb-roofs { gap: 4px; padding: 0 3px 0 6px; margin-left: 0; }
 .sdb-planbar.is-tighter .sdb-snap select { padding: 5px 20px 5px 6px; background-position: right 6px center; font-size: .78rem; }
 .sdb-viewbar.is-rows .sdb-snap { border-left: 0; }
-.sdb-planbar .sdb-ortho { margin-left: 0; padding-left: 10px; }
 
 /* A cable with no trench to run in, in the cable schedule */
 .sdb-sched-table tr.sdb-sched-miss td { color: var(--error-text); }

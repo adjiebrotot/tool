@@ -1,10 +1,9 @@
-/* Drawing on the sheets (marks.js): the tools of the Draw panel, a section line across the plan and
-   setting out a survey background.
+/* Drawing on the sheets (marks.js): the tools of the Draw panel and a section line across the plan.
 
    A tool is on from its button until Esc, a right-click or Done. A click sets a point; with two
    points a press, a drag and a release sets both. A point snaps to corners, ends, centres and the
-   middle of sides of what the sheet draws (Alt: anywhere), and Ortho holds a line level or upright
-   (Shift: to 15° steps). What a click would make is drawn under the pointer as it will stand.
+   middle of sides of what the sheet draws (Alt: anywhere), and Shift holds a line
+   to 15° steps. What a click would make is drawn under the pointer as it will stand.
 
    The selected mark shows a handle at each of its points, and one where a figure or its words stand.
    Dragging a dimension, a level or a note moves its figure or words, and leaves the points on what
@@ -13,7 +12,6 @@
 import * as MK from '../marks.js';
 import { cutLine } from '../sheetset.js';
 import { findAny, nextId, gridOf } from '../model.js';
-import { fitTwo, scaleBy } from '../underlay.js';
 import { h } from './fields.js';
 
 const R2 = v => Math.round(v * 100) / 100, R3 = v => Math.round(v * 1000) / 1000;
@@ -32,8 +30,6 @@ const HOW = {
   cloud: ['Click one corner, or drag to the other.', 'Click the opposite corner.'],
   sym: ['Click where the symbol goes.'],
   cut: ['Click one end of the section line.', 'Click the other end.', 'Click the side to look towards.'],
-  scale: ['Click one end of a distance you know on the background.', 'Click its other end.'],
-  fit: ['Click a point on the background whose coordinates you know.', 'Click a second one, far from the first.'],
 };
 
 export function createDraft(app, st) {
@@ -47,9 +43,9 @@ export function createDraft(app, st) {
   const S = () => app.S, grid = () => (view() === 'plan' ? gridOf(app.d) : [0, 0]);
 
   /* ---- Tools ---- */
-  const nameOf = k => k === 'cut' ? 'Section line' : k === 'scale' ? 'Set the scale' : k === 'fit' ? 'Set by two points' : MK.MARKS[k].name;
-  const can = (k, v = view()) => k === 'cut' || k === 'scale' || k === 'fit' ? v === 'plan' : !!MK.MARKS[k] && MK.MARKS[k].on(v);
-  const need = k => k === 'cut' ? 2 : k === 'scale' || k === 'fit' ? 2 : MK.MARKS[k].n;
+  const nameOf = k => k === 'cut' ? 'Section line' : MK.MARKS[k].name;
+  const can = (k, v = view()) => k === 'cut' ? v === 'plan' : !!MK.MARKS[k] && MK.MARKS[k].on(v);
+  const need = k => k === 'cut' ? 2 : MK.MARKS[k].n;
   const hasOff = k => k === 'cut' || !!(MK.MARKS[k] && MK.MARKS[k].off);
   function start(k, opts = {}) {
     if (!can(k)) return false;
@@ -57,7 +53,7 @@ export function createDraft(app, st) {
     st.stopRoute();
     tool = { k, opts, pts: [], hover: null };
     host.classList.add('is-draft');
-    if (app.sel && !['scale', 'fit'].includes(k)) app.select(null);
+    if (app.sel) app.select(null);
     say(); st.handles(); redraw(); changed();
     host.focus({ preventScroll: true });
     return true;
@@ -95,7 +91,6 @@ export function createDraft(app, st) {
     if (last && !e.altKey) {
       const dx = m[0] - last[0], dy = m[1] - last[1];
       if (e.shiftKey) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * Math.PI / 12, L = dx * Math.cos(a) + dy * Math.sin(a); return { m: [last[0] + L * Math.cos(a), last[1] + L * Math.sin(a)] }; }
-      if (app.snap.ortho && !['rect', 'cloud', 'dim'].includes(tool.k)) return { m: Math.abs(dx) > Math.abs(dy) ? [m[0], last[1]] : [last[0], m[1]] };
     }
     return { m };
   }
@@ -141,11 +136,7 @@ export function createDraft(app, st) {
     let g = '';
     const e = tool.ev, tip = [];
     if (tool.k === 'cut') g += cutGhost(hv);
-    else if (tool.k === 'scale' || tool.k === 'fit') {
-      const P = tool.pts.concat(hv && tool.pts.length < 2 ? [hv] : []).map(q => st.map.toPaper(q.m[0], q.m[1]));
-      if (P.length > 1 && tool.k === 'scale') g += line(P[0], P[1]);
-      for (const p of P) g += dot(p, 'is-start');
-    } else {
+    else {
       const m = draftMark(hv);
       if (m) g += '<g class="sd-draft">' + MK.markSvg(S(), app.d, kit().shapes, st.map, m, kit().K) + '</g>';
       if (m && m.k === 'line' && tool.pts.length) { const a = tool.pts[tool.pts.length - 1].m; if (hv && MK.isModelView(view())) tip.push(Math.hypot(hv.m[0] - a[0], hv.m[1] - a[1]).toFixed(2) + ' m'); }
@@ -217,12 +208,11 @@ export function createDraft(app, st) {
   function settle(q, e) {
     const k = tool.k;
     if (k === 'cut') { addCut(q); return; }
-    if (k === 'scale' || k === 'fit') { setOut(e); return; }
     const m = draftMark(q);
     if (!m) return;
     if (k === 'text' || k === 'lead') {
       const t = tool; tool = Object.assign({}, t, { wait: true });
-      ask(e, { title: k === 'text' ? 'Text' : 'Leader note', area: true, ok: 'Place it', value: '' }, s => { tool = t; if (s) { make({ s }, m); stop(); } else { t.pts = []; say(); draw(t.hover); } });
+      ask(e, { title: k === 'text' ? 'Text' : 'Leader note', ok: 'Place it', value: '' }, s => { tool = t; if (s) { make({ s }, m); stop(); } else { t.pts = []; say(); draw(t.hover); } });
       return;
     }
     make({}, m);
@@ -246,25 +236,14 @@ export function createDraft(app, st) {
     if (id) { app.select(id); app.toast('Drawn. Its section is in the list of sections, and in the set.', 'ok', true); }
   }
 
-  /* ---- A background set out ---- */
-  function setOut(e) {
-    const id = tool.opts.under, g = grid(), [p, q] = tool.pts.map(t => [t.m[0] + g[0], t.m[1] + g[1]]), k = tool.k;
-    stop();
-    const change = (what, fn) => { let ok = true; app.commit(what, d => { const u = (d.under || []).find(v => v.id === id); ok = !!u && fn(u); }, { style: true }); if (!ok) app.toast('That could not be used: the two points are too close together.', 'warn'); app.select(id); };
-    if (k === 'scale') ask(e, { title: 'The distance between the two points', fields: [['Distance', 'm', R2(dist(p, q))]], ok: 'Set the scale' }, v => { if (v && v[0] > 0) change('Set the scale of the background', u => scaleBy(u, p, q, v[0])); });
-    else ask(e, { title: 'Where the two points belong', fields: [['First, E', 'm', R2(p[0])], ['First, N', 'm', R2(p[1])], ['Second, E', 'm', R2(q[0])], ['Second, N', 'm', R2(q[1])]], ok: 'Set it out' }, v => { if (v) change('Set out the background', u => fitTwo(u, p, q, [v[0], v[1]], [v[2], v[3]])); });
-  }
-
-  /* ---- A small box by the pointer, for words or figures ---- */
+  /* ---- A small box by the pointer, for words ---- */
   function closeBox() { if (box) { const b = box; box = null; b.el.remove(); b.done(null); } }
   function ask(e, o, done) {
     closeBox();
-    const pr = host.parentNode.getBoundingClientRect(), inputs = [];
-    const get = () => o.area ? inputs[0].value.replace(/\s+$/, '') : inputs.map(i => i.value.trim() === '' ? NaN : +i.value);
-    const ok = () => { const v = get(); if (o.area ? !v : v.some(n => !isFinite(n))) { inputs[0].focus(); return; } const b = box; box = null; b.el.remove(); done(v); host.focus({ preventScroll: true }); };
-    const el = h('div', { class: 'sdb-card sdb-ask', role: 'dialog', 'aria-label': o.title }, h('div', { class: 'sdb-ask-title', text: o.title }));
-    if (o.area) { const t = h('textarea', { class: 'txt-input', rows: '3', maxlength: '2000', 'aria-label': o.title, placeholder: 'Shift+Enter for a new line' }); t.value = o.value || ''; inputs.push(t); el.appendChild(t); }
-    else el.appendChild(h('div', { class: 'sdb-ask-grid' }, ...o.fields.map(([lab, unit, val]) => { const i = h('input', { class: 'affix-input has-suffix', type: 'number', step: 'any', value: String(val), 'aria-label': lab }); inputs.push(i); return h('label', { class: 'sdb-ask-f' }, h('span', { class: 'field-label', text: lab }), h('span', { class: 'affix-wrap' }, i, h('span', { class: 'suffix', text: unit }))); })));
+    const pr = host.parentNode.getBoundingClientRect(), t = h('textarea', { class: 'txt-input', rows: '3', maxlength: '2000', 'aria-label': o.title, placeholder: 'Shift+Enter for a new line' });
+    t.value = o.value || '';
+    const ok = () => { const v = t.value.replace(/\s+$/, ''); if (!v) { t.focus(); return; } const b = box; box = null; b.el.remove(); done(v); host.focus({ preventScroll: true }); };
+    const el = h('div', { class: 'sdb-card sdb-ask', role: 'dialog', 'aria-label': o.title }, h('div', { class: 'sdb-ask-title', text: o.title }), t);
     el.appendChild(h('div', { class: 'sdb-ask-foot' }, h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Cancel', onclick: closeBox }), h('button', { type: 'button', class: 'btn-primary btn-sm', text: o.ok, onclick: ok })));
     el.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') closeBox(); else if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); ok(); } });
     host.parentNode.appendChild(el);
@@ -272,13 +251,13 @@ export function createDraft(app, st) {
     el.style.left = Math.max(8, Math.min(pr.width - w - 8, e.clientX - pr.left + 12)) + 'px';
     el.style.top = Math.max(8, Math.min(pr.height - hh - 8, e.clientY - pr.top + 12)) + 'px';
     box = { el, done };
-    inputs[0].focus(); inputs[0].select();
+    t.focus(); t.select();
   }
   // The words of a mark typed again where it stands (a double-click on it)
   function editWords(id, e) {
     const f = findAny(app.d, id);
     if (!f || f.kind !== 'mark' || !(MK.MARKS[f.mark.k].words || f.mark.k === 'cloud' || (f.mark.k === 'sym' && MK.SYMBOLS[f.mark.sym].words))) return false;
-    ask(e, { title: MK.MARKS[f.mark.k].name, area: true, ok: 'Keep', value: f.mark.s || '' }, s => { if (s) app.commit('Change the words', d => { const g = findAny(d, id); if (g) g.mark.s = s; }, { style: true }); });
+    ask(e, { title: MK.MARKS[f.mark.k].name, ok: 'Keep', value: f.mark.s || '' }, s => { if (s) app.commit('Change the words', d => { const g = findAny(d, id); if (g) g.mark.s = s; }, { style: true }); });
     return true;
   }
 
@@ -350,7 +329,7 @@ export function createDraft(app, st) {
     app.commit('Change ' + app.nameOf(id), d => { const f = findAny(d, id); if (!f) return; if (r.mark) { f.mark.p = r.mark.p; f.mark.off = r.mark.off; if (r.mark.off == null) delete f.mark.off; } else Object.assign(f.cut, r.cut); }, { style: true });
   }
 
-  /* ---- Dragging a mark, a section line or an unlocked background ---- */
+  /* ---- Dragging a mark, a section line ---- */
   // d: how far on paper. Gives what the drag makes of it, and how its drawing moves meanwhile.
   function dragged(id, dp) {
     const f = findAny(app.d, id);
@@ -372,12 +351,11 @@ export function createDraft(app, st) {
       if (!f) return;
       if (f.kind === 'mark') for (let i = 0; i < f.mark.p.length; i++) { const q = f.mark.p[i], a = MK.placeOf(S(), d, kit().shapes, f.mark.v, q), g = grid(); f.mark.p[i] = [R3(a[0] + g[0] + dx), R3(a[1] + g[1] + dy)]; }
       else if (f.kind === 'cut') for (const k of ['a', 'b']) f.cut[k] = [R2(f.cut[k][0] + dx), R2(f.cut[k][1] + dy)];
-      else if (f.kind === 'under') { f.under.x = R3(f.under.x + dx); f.under.y = R3(f.under.y + dy); }
     }, Object.assign({ style: true }, opts));
   }
 
   return {
-    start, stop, esc, back, finish, down, move, up, redraw, can, pen, ask, editWords, handlesSvg, handleMove, handleUp, dragged, dragCommit, shift,
+    start, stop, esc, back, finish, down, move, up, redraw, can, pen, editWords, handlesSvg, handleMove, handleUp, dragged, dragCommit, shift,
     get on() { return !!tool; }, get tool() { return tool ? { k: tool.k, opts: tool.opts } : null; },
   };
 }

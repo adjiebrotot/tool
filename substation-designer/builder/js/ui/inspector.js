@@ -202,8 +202,7 @@ export function createInspector(app, host) {
       two(gateSel,
         num({ label: 'Gate along it', unit: '%', value: Math.round(s.gatePos * 100), min: 0, max: 100, step: 1, onChange: v => edit('Move the gate', d => { d.site.gatePos = v == null ? 0.5 : v / 100; }) })),
       two(num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) })),
-      poly ? actions(btn('Draw the land on a map', () => app.drawPlot()), s.fenceLine ? btn('Set the fence back from the land', () => app.siteShape('setback')) : null, btn('Make it a rectangle', () => app.siteShape('rect')))
-        : actions(btn('Fit the land to the design', () => app.fitLand(false)), btn('Shrink to fit', () => app.fitLand(true)), btn('Draw the land on a map', () => app.drawPlot())));
+      actions(btn('Draw the land on a map', () => app.drawPlot()), poly && s.fenceLine ? btn('Set the fence back from the land', () => app.setFenceBack()) : null));
     const earth = fold('earth', 'Earthing and lightning', { sum: (s.rho == null ? 100 : s.rho) + ' Ω·m, ' + (s.Rs == null ? 24 : s.Rs) + ' m sphere' },
       two(num({ label: 'Soil resistivity', unit: 'Ω·m', value: s.rho == null ? 100 : s.rho, min: 5, max: 10000, step: 5, tip: 'Of the ground under the yard, for the earth grid\'s touch and step voltage check. Take it from a Wenner survey at the site; 100 Ω·m is a moist loam.', onChange: v => edit('Change the soil resistivity', d => { d.site.rho = v == null ? 100 : v; }) }),
         num({ label: 'Earth grid mesh', unit: 'm', value: s.mesh || 0, min: 0, max: 20, step: 0.5, tip: 'Spacing of the copper grid, 0.6 m deep; a closer mesh lowers the touch voltage. 0 takes the widest from 7 to 3 m that passes the touch and step check.', onChange: v => edit('Change the earth grid mesh', d => { d.site.mesh = v > 0 ? Math.max(2, v) : 0; }) })),

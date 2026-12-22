@@ -16,7 +16,6 @@ import { idsOf } from './findings.js';
 import { foundWords } from './findwords.js';
 import { marksSvg, marksOn, piecesOf, INKS } from './marks.js';
 import { cutLine, cutOf, revsOf, notesOn, sideOf } from './sheetset.js';
-import { underSvg } from './underlay.js';
 import { DEFS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
 import { designations } from './names.js';
@@ -469,8 +468,6 @@ export function draw(S, d, view, opts = {}) {
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
 
   out.push('<g clip-path="url(#sdClip)">');
-  // The survey or picture under it all (underlay.js)
-  if (V.kind === 'plan' && !opts.idp) out.push(underSvg(d, C, print, esc));
   // Pick targets under the drawing: a bay's strip, a yard's area
   if (!print && V.kind === 'plan') {
     for (const b of S.bays) out.push('<polygon class="sd-pick" data-o="' + b.id + '" points="' + b.strip.map(P).join(' ') + '"/>');
@@ -2685,9 +2682,8 @@ const PRINT_CSS = [
   // Status: existing thin and grey, future in long dashes, to be removed in short red ones, crossed out
   '.sd-is-ex.sd-is-ex{stroke:#8a8a8a}', '.sd-is-ex.sd-dot{fill:#8a8a8a}', '.sd-is-fu.sd-is-fu{stroke-dasharray:3 1.2}', '.sd-is-rm.sd-is-rm{stroke:#c6382f;stroke-dasharray:1.4 0.9}', '.sd-is-rm.sd-dot{fill:#c6382f}',
   '.sd-rmx{fill:none;stroke:#c6382f;stroke-width:0.35}', '.sd-devf{fill:#fff;stroke:#111;stroke-width:0.25}',
-  // What the designer drew: in ink, or in one of the drafting colours; a DXF under the plan
+  // What the designer drew: in ink, or in one of the drafting colours
   '.sd-mk{stroke:#111;fill:none}', '.sd-mk-full{fill:#111}', '.sd-mk-paper{fill:#fff}', '.sd-mk-shade{fill:#111;fill-opacity:0.08}', '.sd-mk-hatch{fill:url(#sdEarth)}',
   ...Object.keys(INKS).filter(k => k !== 'ink').map(k => { const c = INKS[k][1], q = '.sd-mk-' + k + ' '; return q + '.sd-mk,' + q + '.sd-dim,' + q + '.sd-dimx,' + q + '.sd-lvll{stroke:' + c + '}' + q + '.sd-mk-full,' + q + '.sd-arrow,' + q + '.sd-lvl,' + q + 'text{fill:' + c + '}' + q + '.sd-mk-shade{fill:' + c + ';fill-opacity:0.12}'; }),
-  '.sd-ucad{fill:none;stroke:#666}', '.sd-ucadt{fill:#666}',
   '.sd-na{fill:#111;stroke:#111;stroke-width:0.25}', '.sd-na-o{fill:#fff;stroke:#111;stroke-width:0.25}', '.sd-lgb{fill:#fff;stroke:#111;stroke-width:0.35}',
 ].join('');

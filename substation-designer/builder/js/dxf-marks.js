@@ -1,18 +1,15 @@
-/* What the designer drew (marks.js), the section lines and the survey under the plan, for the DXF:
-   lines, circles and words on layers of their own, in the drawing's own units. A picture has no lines
-   to write, so it stays out. */
+/* What the designer drew (marks.js) and the section lines, for the DXF: lines, circles and
+   words on layers of their own, in the drawing's own units. */
 
 import { INKS, marksOn } from './marks.js';
 import { cutLine } from './sheetset.js';
 import { cutLetter } from './sheet.js';
-import { asset, outOf } from './underlay.js';
 import { dxfText } from './dxf-lines.js';
 import { level } from './drawstyle.js';
 
-const DIMS = ['G-ANNO-DIMS', 7], NOTE = ['G-ANNO-NOTE', 7], DRFT = ['G-DRFT', 7], SECT = ['G-ANNO-SECT', 7], SURV = ['V-SURV', 8];
+const DIMS = ['G-ANNO-DIMS', 7], NOTE = ['G-ANNO-NOTE', 7], DRFT = ['G-DRFT', 7], SECT = ['G-ANNO-SECT', 7];
 const layerOf = m => ['dim', 'ang', 'lvl', 'xy'].includes(m.k) ? DIMS : ['lead', 'text', 'cloud'].includes(m.k) ? NOTE : DRFT;
-export const markLayers = (d, view) => marksOn(d, view).map(layerOf).concat(view === 'plan' && (d.cuts || []).length ? [SECT] : [], view === 'plan' && cads(d).length ? [SURV] : []);
-const cads = d => (d.under || []).filter(u => u.kind === 'cad' && !u.hide && !u.noPrint && asset(u.a));
+export const markLayers = (d, view) => marksOn(d, view).map(layerOf).concat(view === 'plan' && (d.cuts || []).length ? [SECT] : []);
 
 /* The pieces of a mark (marks.js piecesOf) as plain lines, circles, filled triangles and words, still
    on paper: { t: 'pl', pts, shut } | { t: 'c', c, r } | { t: 'so', pts } | { t: 'tx', x, y, s, h, an, rot } */
@@ -49,12 +46,6 @@ export function writeMarks(g, { S, d, view, sheet, X, k, turn, n, st, site }) {
   const pl = (pts, shut, layer, col) => { g(0, 'POLYLINE'); g(8, layer); if (col) g(62, col); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, shut ? 1 : 0); for (const p of pts) { g(0, 'VERTEX'); g(8, layer); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); } g(0, 'SEQEND'); g(8, layer); };
   const tx = (p, h, s, layer, col, an, rot) => { const j = an === 'middle' ? 1 : an === 'end' ? 2 : 0; g(0, 'TEXT'); g(8, layer); if (col) g(62, col); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); g(40, n(h)); g(1, dxfText(s)); if (Math.abs(rot) > 1e-6) g(50, n(rot)); if (j) { g(72, j); g(11, n(p[0])); g(21, n(p[1])); g(31, 0); } };
   if (view === 'plan') {
-    const e = [d.site.e0 || 0, d.site.n0 || 0], at = (u, q) => { const p = outOf(u, q); return site([p[0] - e[0], p[1] - e[1]]); };
-    for (const u of cads(d)) {
-      const v = asset(u.a);
-      for (const l of v.l) { const pts = []; for (let i = 0; i < l.length; i += 2) pts.push(at(u, [l[i], l[i + 1]])); pl(pts, false, SURV[0]); }
-      for (const t of v.t || []) tx(at(u, [t[0], t[1]]), t[2] * u.k * k.site, String(t[4]), SURV[0], 0, 'start', t[3] + u.rot);
-    }
     for (const c of d.cuts || []) {
       const K = cutLine(d, c), s = cutLetter(S, d, c.id);
       pl([site(K.o), site(K.e)], false, SECT[0]);

@@ -24,7 +24,7 @@
    (along and across it, as the bay or the item is turned), for the name card, the focus and
    the size the walk shows. No three.js here: the audit runs it in Node. */
 
-const STEP = 0.4;          // m: the highest the figure steps up without a jump
+const STEP = 0.4;          // m: the highest the figure steps up
 const HEAD = 1.9;          // m: the room it needs over its floor (1.76 m and a helmet)
 const SPLIT = 1.0;         // m: a part with its underside below this stands on the ground
 const OVH_MAX = 3.4;       // m: a part with its underside above this is out of reach

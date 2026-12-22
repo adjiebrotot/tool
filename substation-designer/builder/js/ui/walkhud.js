@@ -1,11 +1,11 @@
 /* What the walk shows over the 3D view (view3d.js): a card at the foot of the free area naming
    what the figure faces (its name and, for a switch, whether it is open, then one line of facts)
-   with what it can do there (E operate, I details, M size) or, facing nothing, the keys; a small
+   with what it can do there (E operate, M size) or, facing nothing, the keys; a small
    map of the yard in the top corner with the figure on it (a click there takes it there); on a
    touch screen a pad to walk with; and the lengths of the size drawn in the model. Only words and
    boxes: the 3D view decides what they say and where the labels go. */
 
-const ACTS = [['operate', 'E', ''], ['details', 'I', 'Details'], ['dims', 'M', 'Size']];
+const ACTS = [['operate', 'E', ''], ['dims', 'M', 'Size']];
 
 export function createWalkHud(host, cb) {
   const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
@@ -26,7 +26,6 @@ export function createWalkHud(host, cb) {
     b.innerHTML = '<kbd></kbd><span></span>';
     b.firstChild.textContent = key; b.lastChild.textContent = label;
     b.addEventListener('click', () => cb.act(k));
-    if (k === 'details') b.title = 'Select it and show its properties';
     if (k === 'dims') b.title = 'Draw its length, width and height in the model';
     btn[k] = b;
   }
@@ -35,7 +34,7 @@ export function createWalkHud(host, cb) {
   const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   help.innerHTML = (touch
     ? 'Drag the pad to walk, to its edge to run; drag the view to look round.'
-    : '<kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>Esc</kbd> leave')
+    : '<kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Esc</kbd> leave')
     + '<span class="sdb-walk-hint">Walk up to equipment to see what it is.</span>';
 
   // The map

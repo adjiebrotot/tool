@@ -223,8 +223,8 @@ export function createStage(app, host) {
     }
     const f = findAny(app.d, o);
     if (!f) return null;
-    // What is drawn on the sheet, a section line, an unlocked background (draft.js)
-    if (f.kind === 'mark' || f.kind === 'cut' || f.kind === 'under') return { f, kind: 'draft', ids: [o] };
+    // What is drawn on the sheet, a section line (draft.js)
+    if (f.kind === 'mark' || f.kind === 'cut') return { f, kind: 'draft', ids: [o] };
     // A conductor: the run of it taken hold of is bent, or its bend moved (wiring.js)
     if (f.kind === 'wire') return map.kind === 'plan' ? { f, kind: 'cwire', ids: [o], how: null } : null;
     if (f.kind === 'run') return dragPlan(f.bay.id);
@@ -320,7 +320,6 @@ export function createStage(app, host) {
     }
     if (D.kind === 'draft') {
       const dp = [p1[0] - p0[0], p1[1] - p0[1]];
-      if (app.snap.ortho && !mods.alt) dp[Math.abs(dp[0]) > Math.abs(dp[1]) ? 1 : 0] = 0;
       const res = draft.dragged(D.ids[0], dp);
       return { res, px: res.move ? dp[0] : 0, py: res.move ? dp[1] : 0, svg: res.svg, label: '' };
     }
@@ -335,7 +334,6 @@ export function createStage(app, host) {
       let t = mdx * D.ax[0] + mdy * D.ax[1];
       // Alt: across the bay as well (el.dy), off its centre line; on the plan only
       let t2 = mods.alt && map.kind === 'plan' ? -mdx * D.ax[1] + mdy * D.ax[0] : 0;
-      if (mods.alt && app.snap.ortho) { if (Math.abs(t) > Math.abs(t2)) t2 = 0; else t = 0; }
       t = snap(t, st); t2 = snap(t2, st);
       const [px, py] = map.dPaper(D.ax[0] * t - D.ax[1] * t2, D.ax[1] * t + D.ax[0] * t2);
       return { t, t2, px, py, label: 'x = ' + (D.x0 + t).toFixed(2) + ' m' + (t2 || D.y0 ? ', across ' + (D.y0 + t2).toFixed(2) + ' m' : '') };
@@ -343,7 +341,6 @@ export function createStage(app, host) {
     if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group' || D.kind === 'free') {
       const st = mods.alt ? 0.01 : app.snapItem();
       let tx = mdx, ty = mdy;
-      if (app.snap.ortho && !mods.alt) { if (Math.abs(tx) > Math.abs(ty)) ty = 0; else tx = 0; }
       tx = snap(tx, st); ty = snap(ty, st);
       // Tracking: the grabbed thing's centre lines up with another piece of plant's, within a few pixels
       const guides = [];
@@ -352,8 +349,8 @@ export function createStage(app, host) {
         let bx = null, by = null;
         for (const it of app.d.items) {
           if (moving.has(it.id) || DEFS[it.type].route) continue;
-          if (!(app.snap.ortho && ty === 0 && tx !== 0) && Math.abs(it.x - c[0]) < tol && (!bx || Math.abs(it.x - c[0]) < Math.abs(bx.x - c[0]))) bx = it;
-          if (!(app.snap.ortho && tx === 0 && ty !== 0) && Math.abs(it.y - c[1]) < tol && (!by || Math.abs(it.y - c[1]) < Math.abs(by.y - c[1]))) by = it;
+          if (Math.abs(it.x - c[0]) < tol && (!bx || Math.abs(it.x - c[0]) < Math.abs(bx.x - c[0]))) bx = it;
+          if (Math.abs(it.y - c[1]) < tol && (!by || Math.abs(it.y - c[1]) < Math.abs(by.y - c[1]))) by = it;
         }
         if (bx) { tx = Math.round((bx.x - D.ref[0]) * 100) / 100; guides.push([[bx.x, bx.y], [bx.x, D.ref[1] + ty]]); }
         if (by) { ty = Math.round((by.y - D.ref[1]) * 100) / 100; guides.push([[by.x, by.y], [D.ref[0] + tx, by.y]]); }
