@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "EPUB questions"
+  },
+  "en": [
+    {
+      "q": "Why will my EPUB file not open?",
+      "a": [
+        "The usual reason is DRM, the copy protection some shops add: the text is encrypted, and only the shop's own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. An EPUB without DRM opens here whether it is version 2 or 3."
+      ]
+    },
+    {
+      "q": "Why do page numbers in an EPUB not match the printed book?",
+      "a": [
+        "An EPUB has no fixed pages. The text flows to fit the screen, so the page count depends on the paper and text size you pick: A5 (148 by 210 mm) comes closest to a paperback. When you cite from a converted PDF, give the chapter or section, not the page, so a reader with another edition can find it."
+      ]
+    },
+    {
+      "q": "Is EPUB to Markdown better than PDF for ChatGPT or Claude?",
+      "a": [
+        "Yes, for text. Markdown marks chapters, lists and tables plainly, while a PDF makes the model work around page breaks and repeated page numbers. In English a token is about three quarters of a word, so a 90,000-word novel is around 120,000 tokens. Choose the text-only file, and paste one chapter at a time if the chat refuses the whole book."
+      ]
+    },
+    {
+      "q": "What happens to footnotes, equations and pictures in Markdown?",
+      "a": [
+        "Footnotes become [^1] references with their notes. Equations stored as MathML become LaTeX between dollar signs, which Obsidian and many other Markdown apps draw. An equation the publisher stored as a picture stays a picture. Pictures go into an images folder beside the .md file in the zip; the text-only file keeps their descriptions."
+      ]
+    }
+  ]
+}

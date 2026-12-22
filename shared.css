@@ -1007,7 +1007,11 @@ button.agent-go:focus-visible{outline:2px solid var(--accent-strong);outline-off
      Display 2    4447514374  between result cards, only with a screen of results (600px or more,
                               desktop and phone) on each side; a short results column has none
      Display 3    9911594045  PowerFactory Scripter's landing, legacy form, samples and Builder panel
-     Multiplex 1  9720022354  after a tool's results, before "What this assumes"
+     Display 4    3134432708  the Quick Utilities' whitespace: the rail in a wide window's gutter or
+                              beside an open document, the box in a short column, the drawer of a
+                              full-page tool (quick-utility.css, quick-utility.js)
+     Multiplex 1  9720022354  after a tool's results, before "What this assumes"; on a Quick Utility,
+                              just before its questions and footer
      Multiplex 2  4659267360  near the end of a long reading page: a guide, before its Sensitivity
                               card; a PowerFactory reference page, above Related (endAd in
                               powerfactory-scripter/_pages/lib.mjs)
@@ -1020,7 +1024,7 @@ button.agent-go:focus-visible{outline:2px solid var(--accent-strong);outline-off
      In-feed      8828371845  image above, 2777521705 title above, 6995134169 text only: the next
                               tries when a gap tile comes back unfilled (same places)
    The blog has In-article 2 7068974137 and Multiplex 3 6347753554, www's about pages Display 5
-   1821351030; Display 4 3134432708 is spare. Never beside a button, a demo or a table of
+   1821351030. Never beside a button, a demo or a table of
    contents, and never two units within a screen of each other. The slot takes no room until
    Google fills it: an unfilled or blocked unit leaves no gap and no orphaned label. */
 .ad-slot{margin:0;text-align:center;}

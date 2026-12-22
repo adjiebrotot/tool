@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Time zone questions"
+  },
+  "en": [
+    {
+      "q": "Why is New York sometimes 4 hours behind London instead of 5?",
+      "a": [
+        "The two change their clocks on different dates. In 2027 the United States moves on 14 March and 7 November, the United Kingdom on 28 March and 31 October. For the two weeks in March and one week in autumn between those dates the gap is 4 hours, so a weekly call set in New York time lands an hour early in London."
+      ]
+    },
+    {
+      "q": "What time is it in Melbourne when it is 3pm in Perth?",
+      "a": [
+        "5pm from early April to early October, and 6pm for the rest of the year. Western Australia has no daylight saving, while Victoria moves its clocks forward on the first Sunday of October and back on the first Sunday of April. Adelaide is on neither: 4:30pm in winter and 5:30pm in summer."
+      ]
+    },
+    {
+      "q": "Can it be three different dates in the world at once?",
+      "a": [
+        "Yes, for part of every day. From 10:00 to 10:59 UTC it is still yesterday in American Samoa (UTC-11), today in London, and already tomorrow on Kiritimati in Kiribati (UTC+14). The two islands are only about 2,300 km apart, yet their clocks differ by 25 hours."
+      ]
+    },
+    {
+      "q": "Which countries have half-hour or 45-minute time zones?",
+      "a": [
+        "India and Sri Lanka (UTC+5:30), Iran (+3:30), Afghanistan (+4:30), Myanmar (+6:30) and Nepal (+5:45) use one nationwide. Parts of Australia, Canada, French Polynesia and New Zealand do too: Adelaide, Newfoundland, the Marquesas and the Chatham Islands. Lord Howe Island even moves by only half an hour for daylight saving."
+      ]
+    }
+  ]
+}

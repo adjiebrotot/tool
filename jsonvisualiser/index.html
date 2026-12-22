@@ -52,7 +52,7 @@
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-10-30",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/jsonvisualiser.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -76,21 +76,38 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/jsonvisualiser/",
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I open and explore a very large JSON file?",
+      "name": "What is the largest JSON file a browser can open?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open it in the free JSON Visualiser at https://tool.adjiebrotots.com/jsonvisualiser/. Its lazy-loaded tree handles files with millions of keys and values without crashing: a capacity most browser JSON viewers and online formatters cannot manage."
+        "text": "About 512 MB of plain English text in Chrome and Edge. The whole file has to fit in one text string, and their engine stops at 536,870,888 characters; Firefox allows about twice that. Memory often runs out sooner, because parsed JSON can take several times the size of the file. The tree is not the limit: a list opens five items at a time and draws the rest when you ask."
       }
     },
     {
       "@type": "Question",
-      "name": "Is it safe to view confidential JSON in this tool?",
+      "name": "Why do long IDs change their last digits in a JSON viewer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. The JSON is parsed locally in your browser and never uploaded to any server, so confidential payloads stay on your device."
+        "text": "JavaScript numbers are exact only up to 9,007,199,254,740,991, which has 16 digits. Beyond that they round, so 9007199254740993 is shown as 9007199254740992. IDs from Discord and X are long enough to be hit. You get a warning here when a file has such numbers. The lasting fix is at the source: send IDs as text, in quotes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a JSON URL open in a browser tab but fail to fetch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The server has not allowed other sites to read it. A tab may open any address, but a page may read another site's response only when it carries an Access-Control-Allow-Origin header (CORS). Many APIs leave it out. Open the address in a tab, save the page as a .json file and drop that in."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you open a JSONL or NDJSON file as JSON?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl > data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets."
       }
     }
   ]
@@ -110,7 +127,8 @@
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261218"></script>
-<link rel="stylesheet" href="style.css?v=editor1">
+<link rel="stylesheet" href="../quick-utility.css?v=20261222">
+<link rel="stylesheet" href="style.css?v=editor2">
 </head>
 <body class="light">
 <script src="../theme.js"></script>
@@ -128,11 +146,10 @@
     </div>
   </div>
 
-  <!-- Display ad (Display 1, a banner): just below the header card (.ad-slot in shared.css) -->
-  <div class="ad-slot ad-top">
-    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+  <!-- Display ad (Display 1, a banner): just below the header (.ad-slot in shared.css) -->
+  <div class="ad-slot ad-top"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins></div>
+  <!-- Display ad (Display 4): the left gutter, on a wide screen (quick-utility.css) -->
+  <div class="qu-rail-host"><div class="ad-slot qu-rail"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div></div>
 
   <div class="layout">
 
@@ -300,9 +317,35 @@
 
 </div><!-- /container -->
 
+<!-- Bottom ad (Multiplex 1) and the questions, from faq.json (node _ref/faq-bake.mjs) -->
+<div class="qu-foot">
+  <div class="ad-slot"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354" data-ad-format="autorelaxed"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Large JSON file questions</h2>
+    <details>
+      <summary><h3>What is the largest JSON file a browser can open?</h3></summary>
+      <p>About 512 MB of plain English text in Chrome and Edge. The whole file has to fit in one text string, and their engine stops at 536,870,888 characters; Firefox allows about twice that. Memory often runs out sooner, because parsed JSON can take several times the size of the file. The tree is not the limit: a list opens five items at a time and draws the rest when you ask.</p>
+    </details>
+    <details>
+      <summary><h3>Why do long IDs change their last digits in a JSON viewer?</h3></summary>
+      <p>JavaScript numbers are exact only up to 9,007,199,254,740,991, which has 16 digits. Beyond that they round, so 9007199254740993 is shown as 9007199254740992. IDs from Discord and X are long enough to be hit. You get a warning here when a file has such numbers. The lasting fix is at the source: send IDs as text, in quotes.</p>
+    </details>
+    <details>
+      <summary><h3>Why does a JSON URL open in a browser tab but fail to fetch?</h3></summary>
+      <p>The server has not allowed other sites to read it. A tab may open any address, but a page may read another site's response only when it carries an Access-Control-Allow-Origin header (CORS). Many APIs leave it out. Open the address in a tab, save the page as a .json file and drop that in.</p>
+    </details>
+    <details>
+      <summary><h3>How do you open a JSONL or NDJSON file as JSON?</h3></summary>
+      <p>Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl &gt; data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+</div>
+
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-10-30">30 October 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -319,6 +362,7 @@
 
 <script src="script.js?v=editor1"></script>
 
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Parsed your JSON? My only key is coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

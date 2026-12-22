@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Video trimming and caption questions"
+  },
+  "en": [
+    {
+      "q": "Does trimming a video reduce its quality?",
+      "a": [
+        "A little, when the cut is exact. Video stores a full picture only every second or so and the changes in between, so a cut without re-encoding must land on one of those full pictures. Here you can cut on any frame, and the export encodes the video again. Pick a higher quality for footage with fast motion, and edit from the original, not from an earlier export."
+      ]
+    },
+    {
+      "q": "Should you burn captions in or add a subtitle track?",
+      "a": [
+        "Burn them in for social media. Many sites and players drop a subtitle track without telling you, and burned-in captions show everywhere because they are part of the picture. A track suits a file you keep: VLC and mpv let the viewer switch it on and off. For YouTube, upload the SRT file next to the video instead, so viewers can switch the captions off or have them translated."
+      ]
+    },
+    {
+      "q": "How do you fix SRT captions that are out of sync after a cut?",
+      "a": [
+        "Cut the video with the SRT loaded and there is nothing to fix: each caption is tied to its footage, moves with it, and is saved with new times. If a file was already early or late by the same amount throughout, move all captions at once by that many seconds. If the gap grows through the video, the SRT was made for another frame rate."
+      ]
+    }
+  ]
+}

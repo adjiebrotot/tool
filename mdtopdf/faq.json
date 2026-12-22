@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Markdown to PDF questions"
+  },
+  "en": [
+    {
+      "q": "Why can't I select or search the text in my PDF?",
+      "a": [
+        "It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links."
+      ]
+    },
+    {
+      "q": "Why does Markdown ignore my line breaks?",
+      "a": [
+        "A single line break counts as a space, so lines typed one under the other join into one paragraph. Leave a blank line to start a new paragraph. For a break inside a paragraph, such as an address or a poem, end the line with two spaces or a backslash. GitHub comments break on every line, which is why the same text looks different there."
+      ]
+    },
+    {
+      "q": "Which LaTeX math delimiters work in Markdown?",
+      "a": [
+        "Use $...$ or \\(...\\) inside a sentence, and $$...$$ or \\[...\\] for an equation on its own line. Prices are safe: in \"$5 and $10\" the dollar signs stay as they are, because a closing dollar may not follow a space or come before a digit. If a dollar sign is still taken for maths, write it as \\$."
+      ]
+    },
+    {
+      "q": "How do you stop a table or heading splitting across PDF pages?",
+      "a": [
+        "Headings move to the next page together with the text below them, so none is left alone at the foot of a page. A table longer than the room left is split between rows, and its header row is repeated at the top of each new page. Pages are A4. If a short table still breaks, a paragraph more or less above it moves the split."
+      ]
+    }
+  ]
+}

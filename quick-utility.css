@@ -1,0 +1,71 @@
+/* ── Quick Utilities: ads, questions and the drawer ───────────────────────
+   Loaded after shared.css by every tool in the home page's Quick Utilities group,
+   with quick-utility.js. A tool has at most two ads: one in the empty space of its
+   first screen and one at the bottom, above its questions and the footer.
+     .ad-slot.qu-rail   a 160 × 600 in the left gutter, on a screen wide enough for
+                        it (left, as the coffee button lives on the right)
+     .ad-slot.ad-top    the banner under the header, when there is no rail
+     .ad-slot.qu-box    a 300 × 250 in an empty column (Random Picker)
+     .qu-foot           the bottom ad (.ad-slot) and the questions (.qu-faq,
+                        written by _ref/faq-bake.mjs)
+     .qu-drawer         the same, with the footer, folded away on a full-page tool
+   The slots, their units and the unfilled rules are .ad-slot's in shared.css. */
+
+/* ── Bottom of the page ── */
+.qu-foot{width:100%;max-width:var(--qu-width,none);margin:0 auto;padding:0 20px;box-sizing:border-box;flex-shrink:0;}
+.qu-foot .ad-slot:has(ins.adsbygoogle[data-ad-status="filled"]){margin:24px 0;}
+
+/* ── Questions: every question in view, each answer folded ── */
+.qu-faq{padding:16px 18px;margin:20px 0 0;text-align:left;}
+.qu-faq h2{margin:0 0 6px;font-size:1.1rem;line-height:1.35;letter-spacing:normal;color:var(--text);}
+.qu-faq details{border-top:1px solid var(--border);}
+.qu-faq summary{display:flex;align-items:baseline;gap:10px;padding:11px 2px;cursor:pointer;list-style:none;}
+.qu-faq summary::-webkit-details-marker{display:none;}
+.qu-faq summary::before{content:"";flex:none;width:6px;height:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(-45deg);transition:transform var(--transition-fast,150ms);}
+.qu-faq details[open]>summary::before{transform:translateY(-3px) rotate(45deg);}
+.qu-faq summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--radius-sm);}
+.qu-faq summary h3{margin:0;font-size:.95rem;font-weight:600;line-height:1.4;letter-spacing:normal;color:var(--text);}
+.qu-faq summary:hover h3{color:var(--accent-strong);}
+.qu-faq p{max-width:78ch;margin:4px 0 14px 18px;font-size:.9rem;line-height:1.65;color:var(--muted);}
+@media (prefers-reduced-motion:reduce){.qu-faq summary::before{transition:none;}}
+
+/* ── In the whitespace ── */
+/* The banner under a full-width header, over the drop zone. It goes when a file is
+   open: the workspace fills the window. */
+.qu-top-wide{padding:0 28px;flex-shrink:0;}
+.ad-slot.qu-top-wide:has(ins.adsbygoogle[data-ad-status="filled"]){margin:18px 0 -8px;}
+body:has(#workspace.active) .qu-top-wide{display:none;}
+
+/* The rail hangs outside its host's left edge, so it moves nothing. Its page sets
+   the screen width it needs (.qu-rail in the tool's style.css). */
+.qu-rail-host{position:relative;}
+.ad-slot.qu-rail{display:none;position:absolute;top:0;right:calc(100% + 18px);width:160px;margin:0;}
+.ad-slot.qu-rail:has(ins.adsbygoogle[data-ad-status="filled"]){margin:0;}
+.qu-rail ins{display:inline-block;width:160px;height:600px;}
+
+.qu-box ins{display:inline-block;width:300px;height:250px;}
+.ad-slot.qu-box:has(ins.adsbygoogle[data-ad-status="filled"]){margin:0;}
+
+/* ── The drawer on a full-page tool ── */
+.qu-drawer-btn{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:var(--radius-sm);background:none;color:var(--muted);font:600 .78rem/1.5 'DM Sans',system-ui,sans-serif;cursor:pointer;}
+.qu-drawer-btn:hover{color:var(--text);}
+.qu-drawer-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.qu-drawer-btn svg{width:14px;height:14px;transition:transform var(--transition-fast,150ms);}
+.qu-drawer-btn[aria-expanded="true"] svg{transform:rotate(180deg);}
+.qu-drawer{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:min(80vh,720px);max-height:min(80dvh,720px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0 20px 20px;background:var(--panel);border-top:1px solid var(--border);border-radius:var(--radius-lg) var(--radius-lg) 0 0;box-shadow:var(--shadow-lg);color:var(--text);}
+.qu-drawer[hidden]{display:none;}
+.qu-drawer-in{max-width:1080px;margin:0 auto;}
+.qu-drawer-head{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;padding:10px 0 6px;background:var(--panel);}
+.qu-drawer .qu-faq{margin:0;padding:0;border:0;background:none;box-shadow:none;}
+.qu-drawer .page-footer-info{margin-top:18px;}
+.qu-drawer-ad ins{display:inline-block;width:300px;height:100px;}
+.ad-slot.qu-drawer-ad:has(ins.adsbygoogle[data-ad-status="filled"]){margin:0 0 18px;}
+/* Room for both: the ad stands beside the questions, and the questions take the
+   whole width when no ad comes. */
+@media (min-width:900px){
+  .qu-drawer-main{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:28px;}
+  .qu-drawer .qu-faq{flex:1;min-width:0;}
+  .qu-drawer-ad{flex:none;}
+  .qu-drawer-ad ins{width:300px;height:250px;}
+}
+@media print{.qu-foot,.qu-drawer{display:none !important;}}

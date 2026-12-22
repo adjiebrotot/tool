@@ -131,3 +131,9 @@ main{display:flex;flex-direction:column;gap:13px;min-width:0}
 /* ─── RESPONSIVE ─── */
 @media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.container{padding:10px}.header{flex-direction:column;align-items:flex-start;padding:14px}.metrics{grid-template-columns:1fr 1fr}h1{font-size:1.25rem}.chart-head{flex-direction:column;align-items:stretch}}
+
+/* Ads and questions (quick-utility.css): as wide as the page, with the left gutter's
+   ad in place of the banner once the window leaves it room. */
+.qu-foot{--qu-width:1560px;padding:0 24px;}
+@media(min-width:1900px){.ad-slot.qu-rail{display:block;}.ad-slot.ad-top{display:none;}}
+@media(max-width:600px){.qu-foot{padding:0 10px;}}

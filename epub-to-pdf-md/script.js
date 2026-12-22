@@ -19,7 +19,7 @@
   let markdown = {};           // written once per setting
 
   const mdBody = $('mdBody'), docScroll = $('docScroll'), workspace = $('workspace'), dropZone = $('dropZone'),
-    about = $('about'), fileInput = $('fileInput'), pdfStage = $('pdfStage'), overlay = $('pdfOverlay'),
+    fileInput = $('fileInput'), pdfStage = $('pdfStage'), overlay = $('pdfOverlay'),
     chapterSel = $('chapterSel'), textSel = $('textSel'), mdSource = $('mdSource'), sourceBtn = $('sourceBtn'),
     copyBtn = $('copyMdBtn'), toolbar = document.querySelector('.toolbar');
 
@@ -126,7 +126,7 @@
     document.title = title + ' | EPUB Reader';
 
     workspace.classList.add('active');
-    dropZone.style.display = 'none'; about.hidden = true;
+    dropZone.style.display = 'none';
     applySettings();
     if (state.spot) goToSpot(state.spot); else window.scrollTo(0, 0);
     trackChapter();
@@ -372,7 +372,7 @@
       setSource(false);
       mdBody.textContent = '';
       workspace.classList.remove('active');
-      dropZone.style.display = ''; about.hidden = false; fail('');
+      dropZone.style.display = ''; fail('');
       document.title = pageTitle;
       forgetBook(); saveState();
       window.scrollTo(0, 0);

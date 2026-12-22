@@ -89,45 +89,38 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/epub-to-pdf-md/",
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I open and read an EPUB file online?",
+      "name": "Why will my EPUB file not open?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Drop the .epub file on this page, or click to pick it. The EPUB reader shows the whole book as one page with its cover, pictures, footnotes and table of contents. Jump between chapters from the toolbar and choose a text size. The book and your place in it are still there on your next visit."
+        "text": "The usual reason is DRM, the copy protection some shops add: the text is encrypted, and only the shop's own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. An EPUB without DRM opens here whether it is version 2 or 3."
       }
     },
     {
       "@type": "Question",
-      "name": "How do I convert an EPUB to PDF?",
+      "name": "Why do page numbers in an EPUB not match the printed book?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open the book, press ⬇ PDF, choose A4, US Letter or A5, and pick Save as PDF in the print dialog. The PDF has page numbers, a contents page with links, and text you can select and search. Tables repeat their header row on each page, and headings stay with the text below them."
+        "text": "An EPUB has no fixed pages. The text flows to fit the screen, so the page count depends on the paper and text size you pick: A5 (148 by 210 mm) comes closest to a paperback. When you cite from a converted PDF, give the chapter or section, not the page, so a reader with another edition can find it."
       }
     },
     {
       "@type": "Question",
-      "name": "How do I convert an EPUB to Markdown (MD)?",
+      "name": "Is EPUB to Markdown better than PDF for ChatGPT or Claude?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open the book and press ⬇ MD. Chapters become # headings, and lists, tables, code, links and footnotes keep their Markdown form. Save one .md file with the text only, or a .zip with the .md file and an images folder. Copy the Markdown to paste a book into Obsidian, Notion or an AI chat such as Claude or ChatGPT."
+        "text": "Yes, for text. Markdown marks chapters, lists and tables plainly, while a PDF makes the model work around page breaks and repeated page numbers. In English a token is about three quarters of a word, so a 90,000-word novel is around 120,000 tokens. Choose the text-only file, and paste one chapter at a time if the chat refuses the whole book."
       }
     },
     {
       "@type": "Question",
-      "name": "Is my book uploaded when I convert it?",
+      "name": "What happens to footnotes, equations and pictures in Markdown?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. The EPUB is unpacked, read and converted inside your browser, so the file never leaves your device."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Why will my EPUB not open?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "The usual reason is DRM, the copy protection some shops add: the text is encrypted and only the shop’s own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. Both EPUB 2 and EPUB 3 open here."
+        "text": "Footnotes become [^1] references with their notes. Equations stored as MathML become LaTeX between dollar signs, which Obsidian and many other Markdown apps draw. An equation the publisher stored as a picture stays a picture. Pictures go into an images folder beside the .md file in the zip; the text-only file keeps their descriptions."
       }
     }
   ]
@@ -144,6 +137,7 @@
   <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
   <link rel="stylesheet" href="../shared.css?v=20261218">
+  <link rel="stylesheet" href="../quick-utility.css?v=20261222">
   <link rel="stylesheet" href="style.css">
   <style id="paper">@page { size: 794px 1123px; margin: 0; }</style>
 </head>
@@ -161,6 +155,9 @@
   </div>
 </header>
 
+<!-- Display ad (Display 1, a banner): just below the header (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top qu-top-wide"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins></div>
+
 <!-- ── DROP ZONE ── -->
 <div id="dropZone">
   <input type="file" id="fileInput" accept=".epub,application/epub+zip" aria-label="Open an EPUB file">
@@ -175,31 +172,6 @@
   <button class="btn-secondary" id="sampleBtn" type="button" style="margin-top:6px">Load a sample book</button>
   <p class="drop-error" id="dropError" role="alert" hidden></p>
 </div>
-
-<!-- ── QUESTIONS (the FAQPage block above says the same, word for word) ── -->
-<section class="about" id="about" aria-labelledby="aboutTitle">
-  <h2 id="aboutTitle">EPUB reader and converter: questions</h2>
-  <details>
-    <summary><h3>How do I open and read an EPUB file online?</h3></summary>
-    <p>Drop the .epub file on this page, or click to pick it. The EPUB reader shows the whole book as one page with its cover, pictures, footnotes and table of contents. Jump between chapters from the toolbar and choose a text size. The book and your place in it are still there on your next visit.</p>
-  </details>
-  <details>
-    <summary><h3>How do I convert an EPUB to PDF?</h3></summary>
-    <p>Open the book, press ⬇ PDF, choose A4, US Letter or A5, and pick Save as PDF in the print dialog. The PDF has page numbers, a contents page with links, and text you can select and search. Tables repeat their header row on each page, and headings stay with the text below them.</p>
-  </details>
-  <details>
-    <summary><h3>How do I convert an EPUB to Markdown (MD)?</h3></summary>
-    <p>Open the book and press ⬇ MD. Chapters become # headings, and lists, tables, code, links and footnotes keep their Markdown form. Save one .md file with the text only, or a .zip with the .md file and an images folder. Copy the Markdown to paste a book into Obsidian, Notion or an AI chat such as Claude or ChatGPT.</p>
-  </details>
-  <details>
-    <summary><h3>Is my book uploaded when I convert it?</h3></summary>
-    <p>No. The EPUB is unpacked, read and converted inside your browser, so the file never leaves your device.</p>
-  </details>
-  <details>
-    <summary><h3>Why will my EPUB not open?</h3></summary>
-    <p>The usual reason is DRM, the copy protection some shops add: the text is encrypted and only the shop’s own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. Both EPUB 2 and EPUB 3 open here.</p>
-  </details>
-</section>
 
 <!-- ── WORKSPACE ── -->
 <div id="workspace">
@@ -246,6 +218,8 @@
 
   <!-- THE BOOK -->
   <div class="doc-scroll" id="docScroll">
+    <!-- Display ad (Display 4): the left gutter, on a wide screen (quick-utility.css) -->
+    <div class="qu-rail-host qu-rail-doc"><div class="ad-slot qu-rail"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div></div>
     <div class="book-line" data-no-abbr><span class="book-title" id="bookTitle"></span><span class="book-by" id="bookBy"></span></div>
     <p class="fixed-note" id="fixedNote" hidden>This is a fixed-layout book, such as a comic or a picture book. Its text and pictures are shown in reading order, not in their original places on the page.</p>
     <article class="md-paper" id="docView" data-no-abbr>
@@ -312,6 +286,32 @@
   </div>
 </div>
 
+<!-- Bottom ad (Multiplex 1) and the questions, from faq.json (node _ref/faq-bake.mjs) -->
+<div class="qu-foot">
+  <div class="ad-slot"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354" data-ad-format="autorelaxed"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">EPUB questions</h2>
+    <details>
+      <summary><h3>Why will my EPUB file not open?</h3></summary>
+      <p>The usual reason is DRM, the copy protection some shops add: the text is encrypted, and only the shop's own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. An EPUB without DRM opens here whether it is version 2 or 3.</p>
+    </details>
+    <details>
+      <summary><h3>Why do page numbers in an EPUB not match the printed book?</h3></summary>
+      <p>An EPUB has no fixed pages. The text flows to fit the screen, so the page count depends on the paper and text size you pick: A5 (148 by 210 mm) comes closest to a paperback. When you cite from a converted PDF, give the chapter or section, not the page, so a reader with another edition can find it.</p>
+    </details>
+    <details>
+      <summary><h3>Is EPUB to Markdown better than PDF for ChatGPT or Claude?</h3></summary>
+      <p>Yes, for text. Markdown marks chapters, lists and tables plainly, while a PDF makes the model work around page breaks and repeated page numbers. In English a token is about three quarters of a word, so a 90,000-word novel is around 120,000 tokens. Choose the text-only file, and paste one chapter at a time if the chat refuses the whole book.</p>
+    </details>
+    <details>
+      <summary><h3>What happens to footnotes, equations and pictures in Markdown?</h3></summary>
+      <p>Footnotes become [^1] references with their notes. Equations stored as MathML become LaTeX between dollar signs, which Obsidian and many other Markdown apps draw. An equation the publisher stored as a picture stays a picture. Pictures go into an images folder beside the .md file in the zip; the text-only file keeps their descriptions.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+</div>
+
 <footer class="page-footer">
   <section class="page-footer-info">
     <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
@@ -338,6 +338,7 @@
 <script src="markdown.js"></script>
 <script src="paginate.js"></script>
 <script src="script.js"></script>
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your book is saved. My coffee cup is on its last page!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

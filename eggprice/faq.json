@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Egg size and price questions"
+  },
+  "en": [
+    {
+      "q": "Which egg size is the best value for money?",
+      "a": [
+        "The one with the lowest price per gram of egg inside, not per gram of pack. Smaller eggs carry more shell: about 11.1% of a 42 g egg against 9.5% of a 67 g one. A dozen Jumbo (800 g) holds 35% more egg than a dozen Large (600 g), so Jumbo wins until it costs 35% more."
+      ]
+    },
+    {
+      "q": "How much does an egg weigh without the shell?",
+      "a": [
+        "A 50 g egg has about 45 g of egg inside and 5 g of shell; a 58 g egg has about 52 g. The shell is about 0.36 mm thick whatever the size, so its weight follows the surface of the egg while the contents follow the volume. Take off a tenth and you are close for any hen's egg."
+      ]
+    },
+    {
+      "q": "How many medium eggs replace large eggs in a recipe?",
+      "a": [
+        "Six Medium for five Large. A Medium egg of 42 g holds about 37 g of egg and a Large one of 50 g about 45 g, so six Medium and five Large both come to about 223 g. For one or two eggs the difference is small enough to ignore, except in sponges and custards."
+      ]
+    },
+    {
+      "q": "Is a Large egg the same weight in every country?",
+      "a": [
+        "No. A dozen Large weighs at least 24 oz in the United States, about 57 g an egg, while a European L is 63 to 73 g. The Large used here, 600 g a dozen, is 50 g an egg. Compare packs by the weight printed on them, not the name, and check whether a recipe is American or European before you count eggs."
+      ]
+    }
+  ]
+}

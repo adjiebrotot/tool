@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "CSV and Excel chart questions"
+  },
+  "en": [
+    {
+      "q": "Why do Excel dates turn into numbers like 46023 on a chart?",
+      "a": [
+        "Excel stores a date as a count of days from 1900, and 46023 is 1 January 2026. The date you see is only a cell format, which a chart reading the raw file does not get. Format the column as yyyy-mm-dd, save the sheet as CSV and open that: the axis then reads real dates."
+      ]
+    },
+    {
+      "q": "How do you chart a CSV with semicolons and decimal commas?",
+      "a": [
+        "Open it as it is. Excel in much of Europe separates columns with semicolons because the comma is already the decimal point. When semicolons outnumber commas in the first line, 1,5 is read as one and a half and 1.234,5 as 1234.5. In every other file a comma inside a number is a thousands separator."
+      ]
+    },
+    {
+      "q": "Why does my line chart zigzag back and forth?",
+      "a": [
+        "The rows are out of order. A line joins points in the order the file lists them, not from left to right, so an unsorted X column sends it backwards. Sort the sheet by the X column first. If it still doubles back, two groups share one column: give each group its own Y column."
+      ]
+    },
+    {
+      "q": "How do you make a 3D or 4D graph from a spreadsheet?",
+      "a": [
+        "A 3D graph needs three number columns, one row per point. The fourth dimension is either a colour or time. For time, repeat the whole X and Y grid for every moment, with the time in its own column: a 21 by 21 surface over 20 moments is 8,820 rows. Each moment becomes one frame, and the animation saves as a GIF."
+      ]
+    }
+  ]
+}

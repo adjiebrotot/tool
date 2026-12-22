@@ -104,3 +104,11 @@ tr.bad .c-gross,tr.bad .c-net{color:var(--negative-em);}
 /* Keeps the page intact if the KaTeX stylesheet ever fails to load. */
 .mx-f .katex-mathml{position:absolute;clip:rect(1px,1px,1px,1px);padding:0;border:0;height:1px;width:1px;overflow:hidden;}
 .mx-f{max-width:100%;overflow:hidden;}
+
+/* Ads and questions (quick-utility.css): as wide as the page, with the left gutter's
+   ad in place of the banner once the window leaves it room. */
+.qu-foot{--qu-width:1180px;padding:0 24px;}
+@media(min-width:1520px){.ad-slot.qu-rail{display:block;}.ad-slot.ad-top{display:none;}}
+/* The footer sits inset under the content, as on the other tools. */
+.page-footer{max-width:1180px;margin:0 auto;padding:0 24px 24px;}
+@media(max-width:600px){.qu-foot,.page-footer{padding-left:10px;padding-right:10px;}}

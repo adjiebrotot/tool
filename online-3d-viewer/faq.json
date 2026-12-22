@@ -1,0 +1,37 @@
+{
+  "title": {
+    "en": "STEP, STL, IFC and DGN questions"
+  },
+  "en": [
+    {
+      "q": "What does a STEP file keep that an STL file loses?",
+      "a": [
+        "Exact surfaces, units, part names and colours. A hole in a STEP file is a true cylinder with a radius; in an STL it is a ring of flat triangles, and the file does not say whether it is 10 mm or 10 inches wide. Ask for STEP when you need to measure or machine a part, and STL when you only need to print it."
+      ]
+    },
+    {
+      "q": "Why does my STL file open at the wrong size?",
+      "a": [
+        "An STL stores numbers without a unit, and most slicers read them as millimetres. A part drawn in inches then comes out 25.4 times too small, and one drawn in metres 1,000 times too small. Check the Size line against a dimension you know, then scale by 25.4 or 1,000. STEP files carry their unit, so they do not have this problem."
+      ]
+    },
+    {
+      "q": "Can you convert STL to a STEP file you can edit?",
+      "a": [
+        "You can convert it, but the triangles do not turn back into CAD features. Flat triangles in one plane merge into a single face, and a closed mesh becomes a solid that CAD programs accept. A cylinder stays a many-sided prism, with no radius to change. For a part you must edit, trace over the STEP in CAD or ask for the original."
+      ]
+    },
+    {
+      "q": "How do you see the levels or layers in a STEP or DGN file?",
+      "a": [
+        "Open the file and look for the Levels list, which appears when the file has them. Each level shows its colour and its number of parts. Untick one to hide it, or pick Only to see it alone. Measure snaps to the levels in view, and Download saves only those, which is a quick way to pull one discipline out of a MicroStation file."
+      ]
+    },
+    {
+      "q": "How do you open an IFC file without Revit?",
+      "a": [
+        "Any IFC2X3, IFC4 or IFC4X3 file opens here directly, zipped as .ifczip too, with walls, slabs and other elements drawn in the file's own colours. A Revit .rvt file is a different, closed format that few programs outside Autodesk can read. Ask its author to export IFC from Revit instead."
+      ]
+    }
+  ]
+}

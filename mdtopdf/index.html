@@ -52,7 +52,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-06-10",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/mdtopdf.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -70,21 +70,38 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/mdtopdf/",
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I convert Markdown to a print-ready PDF, including math and diagrams?",
+      "name": "Why can't I select or search the text in my PDF?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open the free Markdown to PDF converter at https://tool.adjiebrotots.com/mdtopdf/, paste or open your Markdown, and export a paginated, print-ready PDF with LaTeX math, code highlighting, Mermaid diagrams, and an automatic table of contents, all rendered in your browser."
+        "text": "It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I convert Markdown to PDF without uploading the document?",
+      "name": "Why does Markdown ignore my line breaks?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. The conversion runs entirely in your browser, so the document is never uploaded: suitable for private or confidential notes and reports."
+        "text": "A single line break counts as a space, so lines typed one under the other join into one paragraph. Leave a blank line to start a new paragraph. For a break inside a paragraph, such as an address or a poem, end the line with two spaces or a backslash. GitHub comments break on every line, which is why the same text looks different there."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which LaTeX math delimiters work in Markdown?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use $...$ or \\(...\\) inside a sentence, and $$...$$ or \\[...\\] for an equation on its own line. Prices are safe: in \"$5 and $10\" the dollar signs stay as they are, because a closing dollar may not follow a space or come before a digit. If a dollar sign is still taken for maths, write it as \\$."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you stop a table or heading splitting across PDF pages?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Headings move to the next page together with the text below them, so none is left alone at the foot of a page. A table longer than the room left is split between rows, and its header row is repeated at the top of each new page. Pages are A4. If a short table still breaks, a paragraph more or less above it moves the split."
       }
     }
   ]
@@ -106,6 +123,7 @@
   <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
   <link rel="stylesheet" href="../shared.css?v=20261218">
+  <link rel="stylesheet" href="../quick-utility.css?v=20261222">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -121,6 +139,9 @@
     <button class="btn-theme" id="themeToggle">🌙 Dark</button>
   </div>
 </header>
+
+<!-- Display ad (Display 1, a banner): just below the header (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top qu-top-wide"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins></div>
 
 <!-- ── DROP ZONE ── -->
 <div id="dropZone">
@@ -181,6 +202,8 @@
 
   <!-- DOCUMENT VIEW -->
   <div class="doc-scroll" id="docScroll">
+    <!-- Display ad (Display 4): the left gutter, on a wide screen (quick-utility.css) -->
+    <div class="qu-rail-host qu-rail-doc"><div class="ad-slot qu-rail"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div></div>
     <article class="md-paper" id="docView" data-no-abbr>
       <div class="md-body" id="mdBody"></div>
     </article>
@@ -220,9 +243,35 @@
   </div>
 </div>
 
+<!-- Bottom ad (Multiplex 1) and the questions, from faq.json (node _ref/faq-bake.mjs) -->
+<div class="qu-foot">
+  <div class="ad-slot"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354" data-ad-format="autorelaxed"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Markdown to PDF questions</h2>
+    <details>
+      <summary><h3>Why can't I select or search the text in my PDF?</h3></summary>
+      <p>It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links.</p>
+    </details>
+    <details>
+      <summary><h3>Why does Markdown ignore my line breaks?</h3></summary>
+      <p>A single line break counts as a space, so lines typed one under the other join into one paragraph. Leave a blank line to start a new paragraph. For a break inside a paragraph, such as an address or a poem, end the line with two spaces or a backslash. GitHub comments break on every line, which is why the same text looks different there.</p>
+    </details>
+    <details>
+      <summary><h3>Which LaTeX math delimiters work in Markdown?</h3></summary>
+      <p>Use $...$ or \(...\) inside a sentence, and $$...$$ or \[...\] for an equation on its own line. Prices are safe: in "$5 and $10" the dollar signs stay as they are, because a closing dollar may not follow a space or come before a digit. If a dollar sign is still taken for maths, write it as \$.</p>
+    </details>
+    <details>
+      <summary><h3>How do you stop a table or heading splitting across PDF pages?</h3></summary>
+      <p>Headings move to the next page together with the text below them, so none is left alone at the foot of a page. A table longer than the room left is split between rows, and its header row is repeated at the top of each new page. Pages are A4. If a short table still breaks, a paragraph more or less above it moves the split.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+</div>
+
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-06-10">10 June 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -247,6 +296,7 @@
 <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261218"></script>
 <script src="script.js"></script>
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your Markdown is now a PDF. My coffee mug is now empty!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>
