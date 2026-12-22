@@ -44,7 +44,7 @@ body {
 .sdb-app [hidden], .sdb-toasts [hidden], .sdb-overlay[hidden], .sdb-menu[hidden] { display: none !important; }
 
 /* ---- The page is the app ------------------------------------------------------------------ */
-html:has(body.sdb-page), body.sdb-page { height: 100%; overflow: hidden; }
+html:has(> body.sdb-page), body.sdb-page { height: 100%; overflow: hidden; }
 body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-app {
   --sdb-dock-top: 72px;
@@ -71,6 +71,21 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-three > canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
 .sdb-canvas-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--muted); font-size: .9rem; pointer-events: none; }
 .sdb-canvas-msg > div { max-width: 440px; pointer-events: auto; }
+/* What is being made ready, and how far it is */
+.sdb-load { display: flex; text-align: left; flex-direction: column; gap: 10px; width: min(260px, 80%); padding: 14px 18px 16px; border-radius: var(--radius-md); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow-lg); color: var(--text); font-weight: 600; }
+.sdb-load-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent2) 18%, transparent); overflow: hidden; }
+.sdb-load-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent2); transform: scaleX(0); transform-origin: 0 50%; transition: transform .18s ease-out; }
+/* Another view asked for and not drawn yet (app.js openView): the sheet there fades, and a card says
+   what is being drawn if that takes more than a moment. Opacity and transform alone move, so they
+   run on while the page is busy drawing. */
+.sdb-turn { position: absolute; inset: 0; z-index: 2; display: none; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+.is-turning .sdb-turn { display: flex; animation: sdb-turn-in .14s .12s ease-out forwards; }
+.is-turning .sdb-stage > svg { animation: sdb-turn-out .16s ease-out forwards; }
+.sdb-turn .sdb-load-bar i { width: 40%; will-change: transform; animation: sdb-turn-run 1.1s ease-in-out infinite; }
+@keyframes sdb-turn-in { to { opacity: 1; } }
+@keyframes sdb-turn-out { to { opacity: .35; } }
+@keyframes sdb-turn-run { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .sdb-turn .sdb-load-bar i { width: 100%; transform: none; opacity: .5; animation: none; } }
 .is-part-drag .sdb-canvas-msg > div { pointer-events: none; opacity: .45; }
 
 /* ---- The drawing sheet on screen (js/sheet.js classes) ------------------------------------- */
@@ -372,7 +387,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sd-overlay .sd-wire { stroke: var(--sd-sel); stroke-width: 1.6px; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; fill: none; }
 .sd-overlay .sd-wire.is-bad { stroke: var(--sdb-err); }
 /* (drawing a road or trench puts its own bar where the Plan's stands) */
-.sdb-app:has(.is-route) #sdbPlanbar, .sdb-app:has(.is-draft) :is(#sdbPlanbar, #sdbViewbar) { display: none; }
+.sdb-canvas:has(> .is-route) ~ #sdbPlanbar, .sdb-canvas:has(> .is-draft) ~ :is(#sdbPlanbar, #sdbViewbar) { display: none; }
 
 .sdb-alert.warning { position: absolute; z-index: 40; top: calc(var(--sdb-dock-top) + 48px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); margin: 0; }
 .sdb-alert:empty { display: none; }
@@ -608,6 +623,14 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-empty { padding: 14px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px dashed var(--border); color: var(--muted); font-size: .84rem; line-height: 1.5; }
 
 /* Checks */
+/* The last change is still being checked: what was found before it stays, fainter, under a line
+   that says so. Both wait a moment, so a quick check shows neither. */
+.sdb-checks { position: relative; }
+.sdb-checks::before { content: 'Checking the last change…'; display: none; position: absolute; top: 0; right: 0; z-index: 1; padding: 5px 10px; border-radius: var(--radius-md); background: var(--bg-subtle); color: var(--text); font-size: .8rem; opacity: 0; pointer-events: none; }
+.sdb-checks.is-wait::before { display: block; animation: sdb-wait-in .2s .35s forwards; }
+.sdb-checks.is-wait > * { animation: sdb-wait-dim .2s .35s forwards; }
+@keyframes sdb-wait-in { to { opacity: 1; } }
+@keyframes sdb-wait-dim { to { opacity: .55; } }
 .sdb-chk-none { padding: 14px; border-radius: var(--radius-md); background: var(--success-bg); color: var(--success-text); font-size: .88rem; }
 .sdb-chk-head { display: flex; align-items: center; gap: 6px; margin: 14px 0 6px; font-size: .8125rem; font-weight: 700; color: var(--muted); }
 .sdb-chk-head:first-child { margin-top: 0; }

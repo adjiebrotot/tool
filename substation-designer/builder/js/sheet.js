@@ -249,7 +249,8 @@ function clipX(pts, lo, hi) {
     if (!q) break;
     for (const e of [lo, hi]) if ((p[0] - e) * (q[0] - e) < 0) { const t = (e - p[0]) / (q[0] - p[0]); out.push([e, p[1] + (q[1] - p[1]) * t]); }
   }
-  return out.length > 1 ? out : pts;
+  // (the same array where nothing was trimmed off it: what is drawn of it is kept by the array)
+  return out.length > 1 && !(out.length === pts.length && out.every((p, i) => p === pts[i])) ? out : pts;
 }
 /* Each bay's section has its own letter, in the order of the set: A, B, ... (I, O and Q left
    out, as they read as figures), then AA, AB and on. */
@@ -477,9 +478,8 @@ export function draw(S, d, view, opts = {}) {
   if (V.rs) out.push(rsUnder(V.rs, P));
   // The drawing itself, far to near
   // In a section, what lies beyond the cut goes down first, so the cut is drawn over it
-  const rank = s => s.ly === 'bey' ? 0 : 1;
-  const shapes = V.shapes.slice().sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
-  out.push(shapesSvg(shapes, P, C, k, sw, print));
+  const shapes = V.kind === 'plan' ? keyShapes(S, V.shapes) : V.shapes.slice().sort(farToNear);
+  out.push(shapesSvg(shapes, P, C, k, sw, print, drawnAt([cx, cy, mx, my, k, rot])));
   if (V.rs) out.push(rsOver(V.rs, P, C, T, undefined, V.kind === 'plan' ? busyOf(V, S, C) : null));
   out.push('</g>');
 
@@ -691,14 +691,13 @@ function drawStrips(S, d, V, view, opts, G, bb, st, T, sh) {
     '<pattern id="sdWall" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.6" class="sd-hatch"/></pattern></defs>');
   out.push('<rect class="sd-paper" x="0" y="0" width="' + SW + '" height="' + SH + '"/>');
   if (d.draw.sheetOn !== false || print) out.push(frame(fr, SW, SH, sw, T));
-  const rank = s => s.ly === 'bey' ? 0 : 1;
   strips.forEach((q, i) => {
     const C = p => [q.X(p[0]), q.Y(p[1])], P = p => { const c = C(p); return f2(c[0]) + ',' + f2(c[1]); };
     out.push('<g clip-path="url(#sdClipS' + i + ')">');
     out.push(ground({ x0: q.lo, x1: q.hi }, q.X, q.Y, k, sw, T, d));
     if (V.rs) out.push(rsUnder(V.rs, P));
-    const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort((a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0));
-    out.push(shapesSvg(shapes, P, C, k, sw, print));
+    const shapes = V.shapes.filter(s => { const b = bboxOf([s]); return b.x1 >= q.lo - 1 && b.x0 <= q.hi + 1; }).sort(farToNear);
+    out.push(shapesSvg(shapes, P, C, k, sw, print, drawnAt([cx, q.lo, q.hi, q.top, bb.y1, k])));
     // (the lowest point is written on the strip it falls in)
     if (V.rs) out.push(rsOver(V.rs, P, C, T, x => x >= q.lo && x <= q.hi));
     out.push('</g>');
@@ -821,8 +820,10 @@ export function elevOrigin(map) {
    the same look and the same owner go into one path, as subpaths: lines always (they are
    unfilled, so their order among themselves shows nowhere), filled outlines only while none of
    them overlaps another of the run, so no outline is drawn over one that was nearer before.
-   What it looks like, picks and lights up is the same. */
-function shapesSvg(shapes, P, C, k, sw, print) {
+   What it looks like, picks and lights up is the same.
+   kept: what each shape came to at this place and scale (drawnAt), by its points: the shapes an
+   edit leaves alone are the same objects as before it (project.js). */
+function shapesSvg(shapes, P, C, k, sw, print, kept) {
   const out = [];
   let head = null, d = [], boxes = [], filled = false;
   const flush = () => { if (head) out.push('<path class="' + head.cls + '"' + head.o + ' d="' + d.join('') + '" ' + head.sw + '/>'); head = null; d = []; boxes = []; };
@@ -832,21 +833,20 @@ function shapesSvg(shapes, P, C, k, sw, print) {
     const cls = st.cls + (s.t === 'line' ? ' sd-l' : s.t === 'circle' && s.dot ? ' sd-dot' : '');
     const o = ownAttr(s), w = sw(st.wcls), key = cls + '|' + o + '|' + w;
     const fill = s.t !== 'line' && !/\bsd-(l|sub)\b/.test(cls);
+    const by = s.pts || s.c, was = kept.get(by);
     let pd, bx;
-    if (s.t === 'circle') {
+    if (was) { if (!was.pd) continue; pd = was.pd; bx = was.bx || (fill ? was.bx = boxOn(s.pts, C) : null); }
+    else if (s.t === 'circle') {
       const c = C(s.c), r = Math.max(s.r * k, s.dot ? 0.35 : 0.05);
       pd = 'M' + f2(c[0] - r) + ' ' + f2(c[1]) + 'a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(2 * r) + ' 0a' + f2(r) + ' ' + f2(r) + ' 0 1 0 ' + f2(-2 * r) + ' 0Z';
       bx = [c[0] - r, c[1] - r, c[0] + r, c[1] + r];
     } else {
       const q = s.pts.map(P);
-      if (!q.length) continue;
+      if (!q.length) { kept.set(by, {}); continue; }
       pd = 'M' + q.join('L') + (s.t === 'line' || s.open ? '' : 'Z');
-      if (fill) {
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const p of s.pts) { const c = C(p); if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }
-        bx = [x0, y0, x1, y1];
-      }
+      if (fill) bx = boxOn(s.pts, C);
     }
+    if (!was) kept.set(by, { pd, bx });
     // Keep long dashed grid lines separate on screen. A single compound path
     // forces the browser to tessellate every off-screen dash at high zoom.
     if (head && (head.key !== key || head.fill !== fill || d.length >= 200 || (!print && s.cls === 'egrid' && !fill) ||
@@ -859,8 +859,44 @@ function shapesSvg(shapes, P, C, k, sw, print) {
   return out.join('');
 }
 
+function boxOn(pts, C) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { const c = C(p); if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }
+  return [x0, y0, x1, y1];
+}
+// What was drawn at a place and scale on the paper, for the last few of them
+const DRAWN = new Map();
+function drawnAt(at) {
+  const k = at.join('|'), m = DRAWN.get(k) || new WeakMap();
+  DRAWN.delete(k); DRAWN.set(k, m);
+  if (DRAWN.size > 6) DRAWN.delete(DRAWN.keys().next().value);
+  return m;
+}
+/* Far to near, and in a section what lies beyond the cut before what it cuts. The plan's shapes
+   come in the order they were in last time but for the few an edit made afresh, so they are put in
+   order from there (shapes at one height keep the order they came in). */
+const rank = s => s.ly === 'bey' ? 0 : 1;
+const farToNear = (a, b) => rank(a) - rank(b) || b.d - a.d || (a.sub || 0) - (b.sub || 0);
+let lastOrder = [];
+function inOrder(shapes) {
+  const at = new Map();
+  shapes.forEach((s, i) => at.set(s, i));
+  if (at.size !== shapes.length) return shapes.slice().sort(farToNear);
+  const l = [];
+  for (const s of lastOrder) if (at.has(s)) l.push(s);
+  if (l.length < shapes.length) { const had = new Set(l); for (const s of shapes) if (!had.has(s)) l.push(s); }
+  return lastOrder = l.sort((a, b) => farToNear(a, b) || at.get(a) - at.get(b));
+}
+
 // Whose it is: its owner, and of a bay's conductors which (conductors.js, bay~run)
-const ownAttr = s => (s.o ? ' data-o="' + esc(s.o) + '"' + (s.ru ? ' data-ru="' + esc(s.o + '~' + s.ru) + '"' : '') : '');
+const OWN = new Map();
+function ownAttr(s) {
+  if (!s.o) return '';
+  const k = s.ru ? s.o + '~' + s.ru : s.o;
+  let t = OWN.get(k);
+  if (t == null) { if (OWN.size > 9000) OWN.clear(); OWN.set(k, t = ' data-o="' + esc(s.o) + '"' + (s.ru ? ' data-ru="' + esc(k) + '"' : '')); }
+  return t;
+}
 // A shape's classes: what it is drawn as on screen (cls) and its printed line weight (wcls)
 function shapeStyle(s) {
   let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
@@ -2481,9 +2517,9 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
    switchyard tinted and the way it is seen. */
 // The plan's shapes for the key plan, worked out once for a scene however many sheets ask
 const KEY_SHAPES = new WeakMap();
-function keyShapes(S) {
+function keyShapes(S, shapes) {
   let sh = KEY_SHAPES.get(S);
-  if (!sh) { sh = project(S.prims, { mode: 'plan' }).sort((a, b) => b.d - a.d || (a.sub || 0) - (b.sub || 0)); KEY_SHAPES.set(S, sh); }
+  if (!sh) { sh = inOrder(shapes || project(S.prims, { mode: 'plan' })); KEY_SHAPES.set(S, sh); }
   return sh;
 }
 function keyBounds(S, d) {
@@ -2502,17 +2538,22 @@ function keyPlan(S, d, V, kb, box, T) {
   const st = S.site;
   // The plan's own shapes, far to near as the plan draws them. Left out: alternate positions and
   // swept paths (dashed, too fine to read here) and anything under a fifth of a millimetre across.
-  const min = 0.2 / k;
-  const shapes = keyShapes(S).filter(q => {
+  const min = 0.2 / k, kept = drawnAt(['key', ox, oy, k]);
+  const shown = q => {
     if (q.hid || q.cls === 'sym') return false;
     if (q.t === 'circle' || q.t === 'ring') return q.r >= min / 2;
     const bb = bboxOf([q]);
     return bb.x1 - bb.x0 >= min || bb.y1 - bb.y0 >= min;
-  });
+  };
   const clip = 'sdClipKey';
   o.push('<clipPath id="' + clip + '"><rect x="' + f2(box.x0) + '" y="' + f2(box.y0) + '" width="' + f2(bw) + '" height="' + f2(box.y1 - box.y0) + '"/></clipPath>');
   o.push('<g class="sd-kpg" clip-path="url(#' + clip + ')">');
-  for (const q of shapes) o.push(shapeSvg(q.o ? Object.assign({}, q, { o: null }) : q, P, C, k, () => '', true));
+  // (each kept as it was drawn here before)
+  for (const q of keyShapes(S)) {
+    let t = kept.get(q);
+    if (t == null) kept.set(q, t = shown(q) ? shapeSvg(q.o ? Object.assign({}, q, { o: null }) : q, P, C, k, () => '', true) : '');
+    if (t) o.push(t);
+  }
   o.push('</g>');
   o.push('<polygon class="sd-kp sd-kp-site" points="' + st.boundary.map(P).join(' ') + '"/>');
   o.push('<polygon class="sd-kp sd-kp-fence" points="' + st.fence.map(P).join(' ') + '"/>');

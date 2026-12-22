@@ -39,7 +39,7 @@ export function createSheetPanel(app, host) {
       h('span', { class: 'sdb-ds-open-text' }, h('span', { class: 'sdb-ds-open-name', text: styleName(w) }), h('span', { class: 'sdb-ds-open-sub', text: words })),
       h('span', { class: 'sdb-ds-open-go', text: 'Edit' })));
   }
-  const showView = v => { if (v === 'plan' || v === 'sld') app.setView(v); else app.showSection(v); };
+  const showView = v => { if (v === 'plan' || v === 'sld') app.openView(v); else app.showSection(v); };
   const here = () => app.view === '3d' ? 'plan' : app.stage.viewId();
 
   function sheets() {

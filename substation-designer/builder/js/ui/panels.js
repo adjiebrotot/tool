@@ -19,7 +19,7 @@ let form = null;
    reasons, then those about plant to be removed. Gives how many are open of each kind. */
 export function renderChecks(app, host) {
   host.innerHTML = '';
-  const list = app.checks, n = { error: 0, warn: 0, info: 0 };
+  const list = app.found(), n = { error: 0, warn: 0, info: 0 };
   for (const c of list) if (c.sev === 'info' || isOpen(c)) n[c.sev]++;
   if (!app.d.yards.length && !app.d.items.length) { host.appendChild(h('div', { class: 'sdb-empty', text: 'Nothing to check yet.' })); return n; }
   const again = () => renderChecks(app, host);
@@ -89,7 +89,7 @@ const NOTE = { record: true };
 /* The reason, who accepts it, and whether the others of the same rule go with it. set: these
    findings and no choice (all about existing plant). */
 function acceptForm(app, c, set, again) {
-  const others = set ? [] : alike(app.checks, c), last = (app.d.accept || []).slice(-1)[0], m = app.d.meta;
+  const others = set ? [] : alike(app.found(), c), last = (app.d.accept || []).slice(-1)[0], m = app.d.meta;
   if (form.why == null) form.why = reasonFor(c, app.d);
   if (form.by == null) form.by = last ? last.by : m.checked || m.designed || m.drawn || '';
   const why = h('textarea', { class: 'txt-input', rows: '2', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Why it is acceptable here' });

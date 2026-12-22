@@ -674,7 +674,8 @@ export function buildWires(S, d) {
 }
 function swapPhases(S, bay) {
   for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
-  for (const p of S.prims) if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) p.phase = 2 - p.phase;
+  // (a primitive is never written to once it is out: the same piece stands in other layouts, keep.js)
+  S.prims.forEach((p, i) => { if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) S.prims[i] = Object.assign({}, p, { phase: 2 - p.phase }); });
   cache.delete(S);
 }
 // The middle of its longest run, for its name

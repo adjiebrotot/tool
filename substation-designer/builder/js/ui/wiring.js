@@ -183,8 +183,10 @@ export function createWiring(app, st) {
     } else {
       app.commit('Run a conductor', d => { const it = addWire(d, a, b, { kind: asked, pts }); id = it.id; k = it.P.kind || 'cond'; });
       // (what it comes too close to is said at once: it may be the way there, or the place itself)
-      const bad = id ? app.checks.filter(c => isOpen(c) && c.sev === 'error' && (c.ids || []).includes(id)) : [];
-      if (bad.length) app.toast(bad[0].title + (bad.length > 1 ? ', and ' + (bad.length - 1) + ' more' : '') + '. Bend it another way, move an end, or accept it with a reason under Checks.', 'warn');
+      if (id) app.whenChecked(() => {
+        const bad = app.found().filter(c => isOpen(c) && c.sev === 'error' && (c.ids || []).includes(id));
+        if (bad.length) app.toast(bad[0].title + (bad.length > 1 ? ', and ' + (bad.length - 1) + ' more' : '') + '. Bend it another way, move an end, or accept it with a reason under Checks.', 'warn');
+      });
     }
     if (k && k !== asked) app.toast('Those points take ' + (k === 'cable' ? 'a power cable' : CONN_KINDS.find(q => q[0] === k)[1].toLowerCase()) + ', so it is one.', 'ok');
     pv.key = '';

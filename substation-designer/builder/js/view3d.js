@@ -533,10 +533,12 @@ export function createView3d(app, host, msg) {
   let renderer = null, scene = null, camera = null, controls = null, model = null, hi = null, ground = null;
   let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {}, lineMats = [], env = null, hemi = null;
   /* What a rebuild keeps from the last one. Every edit lays the design out afresh, but most of
-     the model is as it was: each primitive's geometry is kept by what the primitive is (gCache),
-     and each material's merged mesh by the primitives in it (mCache), so an edit builds only
-     the pieces it changed and merges only the materials they are in. */
-  const gCache = new Map(), mCache = new Map();
+     the model is as it was: each primitive's geometry is kept with the primitive (gCache: the
+     layout hands out the same one until something changes it, keep.js), and each merged mesh by
+     the primitives in it (mCache), so an edit builds only the pieces it changed and merges only
+     the meshes they are in. A material with many pieces is several meshes, by owner. */
+  let gCache = new WeakMap();
+  const mCache = new Map();
   let siteKey = '';
   // A wire thinner than a texel of the shadow map casts a broken shadow (dashes on the ground),
   // so thin tubes go in a mesh of their own that casts none
@@ -698,21 +700,53 @@ export function createView3d(app, host, msg) {
     return rt.texture;
   }
 
+  /* Opened: three.js loaded and the model built, with a card over the canvas that says so and how far
+     it is. The canvas goes in, or the card off it, once the first picture is drawn. A model already
+     built comes back at once, with what changed since. */
+  let warming = false, opening = 0;
+  function saying(text) {
+    msg.hidden = false;
+    msg.innerHTML = '<div class="sdb-load" role="status"><span class="sdb-load-t"></span><span class="sdb-load-bar"><i></i></span></div>';
+    msg.querySelector('.sdb-load-t').textContent = text;
+    const bar = msg.querySelector('i');
+    return f => { bar.style.transform = 'scaleX(' + Math.min(1, f).toFixed(3) + ')'; };
+  }
   async function show() {
     shown = true;
     host.hidden = false;
-    msg.hidden = false;
-    msg.innerHTML = '<div>Loading the 3D view…</div>';
-    try { await loadThree(); }
-    catch (e) {
-      msg.innerHTML = '<div>The 3D view needs three.js from the jsDelivr CDN, and it did not load (offline, or blocked). The plan, the sections and every file except the 3D model still work.</div>';
-      return false;
+    const mine = ++opening, here = () => shown && mine === opening;
+    if (!T) {
+      saying('Loading the 3D view')(0.03);
+      try { await loadThree(); }
+      catch (e) {
+        if (here()) msg.innerHTML = '<div>The 3D view needs three.js from the jsDelivr CDN, and it did not load (offline, or blocked). The plan, the sections and every file except the 3D model still work.</div>';
+        return false;
+      }
+      if (!here()) return false;
     }
-    if (!shown) return false;
+    if (!renderer || unbuilt() > 1500) {
+      const say = saying('Building the 3D model');
+      warming = true;
+      try {
+        say(0.03); await breathe();
+        if (!here()) return false;
+        if (!renderer) { init(); await breathe(); }
+        while (here() && !await warm(say));
+        if (!here()) return false;
+        warming = false;
+        resize(); rebuild(); say(0.98);
+        // (the card stays until there is a picture under it)
+        try { await renderer.compileAsync(scene, camera); } catch (e) { /* made as it is first drawn */ }
+        if (!here()) return false;
+        draw();
+      } finally { if (mine === opening) warming = false; }
+    } else {
+      msg.hidden = true;
+      if (built !== app.rev) { await breathe(); if (!here()) return false; }
+      resize(); rebuild();
+    }
+    if (!renderer.domElement.parentNode) host.appendChild(renderer.domElement);
     msg.hidden = true;
-    if (!renderer) init();
-    resize();
-    rebuild();
     if (walking) walkLoop();
     return true;
   }
@@ -726,7 +760,6 @@ export function createView3d(app, host, msg) {
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = T.SRGBColorSpace;
-    host.appendChild(renderer.domElement);
     renderer.domElement.setAttribute('aria-label', 'The 3D model. Drag to orbit, right-drag to pan, scroll to zoom, click to select, double-click a switch to open or close it.');
     renderer.domElement.tabIndex = 0;
     scene = new T.Scene();
@@ -865,9 +898,85 @@ export function createView3d(app, host, msg) {
     if (Math.abs(n - camera.near) > 0.01) { camera.near = n; camera.updateProjectionMatrix(); }
   }
 
+  /* The scene's primitives by the material they are drawn in. The site gate's leaves are drawn on
+     their own (drawLeaves), to swing open on a walk. */
+  function sorted() {
+    const byMat = {}, sm = statusMap(app.d);
+    stat = sm.any ? sm : null;
+    picsFrom(app);
+    leafPrims = [];
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
+    return byMat;
+  }
+  // Each mesh to make, [its key, its primitives]: a solid material with many of them in a few, by owner
+  const ownN = new Map();
+  function partsOf(byMat) {
+    const out = [];
+    for (const key of Object.keys(byMat)) {
+      const all = byMat[key], n = isPic(key) || key === 'fence' || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
+      if (n === 1) { out.push([key, all]); continue; }
+      const by = Array.from({ length: n }, () => []);
+      for (const q of all) { const o = q.o || ''; let h = ownN.get(o); if (h === undefined) ownN.set(o, h = Math.abs(hash(o))); by[h % n].push(q); }
+      by.forEach((l, i) => { if (l.length) out.push([key + '#' + n + '.' + i, l]); });
+    }
+    return out;
+  }
+  function geomsOf(q) {
+    let l = gCache.get(q);
+    if (!l) {
+      l = [];
+      primGeoms(q, l);
+      l = l.filter(Boolean);
+      if (!q.pic && !MAT[matOf(q)]?.t) for (const g of l) g.deleteAttribute('uv');
+      gCache.set(q, l);
+    }
+    return l;
+  }
+  // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
+  function meshOf(part, items) {
+    const key = part.split('#')[0], m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
+    const sig = items.map(geomsOf), old = mCache.get(part);
+    if (old && old.sig.length === sig.length && sig.every((l, i) => old.sig[i] === l)) return old;
+    if (old) { old.mesh.geometry.dispose(); mCache.delete(part); }
+    const geoms = [], cum = [];
+    let triangles = 0;
+    for (let i = 0; i < items.length; i++) {
+      for (const g of sig[i]) {
+        geoms.push(g);
+        triangles += (g.index || g.attributes.position).count / 3;
+      }
+      if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
+    }
+    const g = mergeKept(geoms, isPic(m) || MAT[m.split('~')[0]]?.t);
+    if (!g) return null;
+    const mesh = new T.Mesh(g, mat(m));
+    mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
+    mesh.receiveShadow = m !== 'fence';
+    if (m === 'fence') mesh.renderOrder = 1;
+    mesh.userData.cached = true;
+    // Cumulative triangle counts to owners, for picking
+    const e = { sig, mesh, pick: { mesh, cum }, live: built };
+    mCache.set(part, e);
+    return e;
+  }
+  /* The first build, a few hundredths of a second at a time so the page stays live and can show how
+     far it is: every piece's geometry, then the meshes and their surfaces, all kept, so rebuild()
+     only has to put them together. False where the design changed or the view was left meanwhile. */
+  const breathe = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 120); });
+  async function warm(say) {
+    const S = app.S, SLICE = 30, parts = partsOf(sorted()), n = parts.reduce((k, p) => k + p[1].length, 0);
+    let at = performance.now(), done = 0;
+    const pause = async f => { if (performance.now() - at < SLICE) return true; say(f); await breathe(); at = performance.now(); return shown && app.S === S; };
+    for (const [, items] of parts) for (const q of items) { geomsOf(q); if (!(++done % 40) && !await pause(done / n * 0.75)) return false; }
+    for (let i = 0; i < parts.length; i++) { meshOf(...parts[i]); if (!await pause(0.75 + 0.2 * (i + 1) / parts.length)) return false; }
+    say(0.95);
+    await breathe();
+    return shown && app.S === S;
+  }
+  const unbuilt = () => { let n = 0; for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !gCache.has(q)) n++; return n; };
   /* Build the model from the scene the drawings use */
   function rebuild(force) {
-    if (!renderer) return;
+    if (!renderer || warming) return;   // (still being built: show() takes the design as it stands then)
     const key = app.rev;
     if (!force && key === built) { highlight(); return; }
     const first = !built;
@@ -879,64 +988,22 @@ export function createView3d(app, host, msg) {
     lineMats = [];
     model = new T.Group();
     picks = [];
-    const byMat = {}, sm = statusMap(app.d);
-    stat = sm.any ? sm : null;
-    picsFrom(app);
+    const byMat = sorted();
     setFans();
-    // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
-    leafPrims = [];
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
-    const used = new Set();
     let changed = false;
-    const geomsOf = q => {
-      const k = JSON.stringify(q);
-      used.add(k);
-      let l = gCache.get(k);
-      if (!l) {
-        l = [];
-        primGeoms(q, l);
-        l = l.filter(Boolean);
-        if (!q.pic && !MAT[matOf(q)]?.t) for (const g of l) g.deleteAttribute('uv');
-        gCache.set(k, l);
-      }
-      return l;
-    };
-    for (const key of Object.keys(byMat)) {
-      const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
-      const items = byMat[key], sig = items.map(geomsOf), old = mCache.get(key);
-      if (old && old.sig.length === sig.length && sig.every((l, i) => old.sig[i] === l)) { model.add(old.mesh); picks.push(old.pick); old.live = built; continue; }
-      changed = true;
-      if (old) { old.mesh.geometry.dispose(); mCache.delete(key); }
-      const geoms = [], cum = [];
-      let triangles = 0;
-      for (let i = 0; i < items.length; i++) {
-        for (const g of sig[i]) {
-          geoms.push(g);
-          triangles += (g.index || g.attributes.position).count / 3;
-        }
-        if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
-      }
-      const g = mergeKept(geoms, isPic(m) || MAT[m.split('~')[0]]?.t);
-      if (!g) continue;
-      const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
-      mesh.receiveShadow = m !== 'fence';
-      if (m === 'fence') mesh.renderOrder = 1;
-      mesh.userData.cached = true;
-      model.add(mesh);
-      // Cumulative triangle counts to owners, for picking
-      const pick = { mesh, cum };
-      picks.push(pick);
-      mCache.set(key, { sig, mesh, pick, live: built });
+    for (const [key, items] of partsOf(byMat)) {
+      const old = mCache.get(key), e = meshOf(key, items);
+      if ((e || undefined) !== old) changed = true;
+      if (!e) continue;
+      model.add(e.mesh); picks.push(e.pick); e.live = built;
     }
     // What this build did not use goes: a material with nothing in it now, a piece no longer drawn
     for (const [key, e] of mCache) if (e.live !== built) { e.mesh.geometry.dispose(); mCache.delete(key); changed = true; }
     // (and a sign or plate no longer shown, its texture with it)
-    const keep = new Set([...mCache.keys()].map(k => k.split('~')[0]));
+    const keep = new Set([...mCache.keys()].map(k => k.split('#')[0].split('~')[0]));
     for (const q of leafPrims) if (q.pic) keep.add(picKey(q));
     for (const k of Object.keys(matCache)) if (isPic(k) && !keep.has(k.split('~')[0])) { const M = matCache[k]; if (M.map) M.map.dispose(); M.dispose(); delete matCache[k]; }
     for (const k of PICS.keys()) if (!keep.has(k)) PICS.delete(k);
-    for (const [k, l] of gCache) if (!used.has(k)) { for (const g of l) g.dispose(); gCache.delete(k); }
     // Conductors and earthwires also as lines a few pixels wide, so they stay seen when the
     // tube is thinner than a pixel; where the tube is wider it hides the line
     const LW = { cond: [0xc4c9ce, 1.6], steelw: [0x5a6066, 1.2] };
@@ -1365,7 +1432,7 @@ export function createView3d(app, host, msg) {
     const list = [], made = [];
     for (const q of app.S.prims) {
       if (q.o !== focus.o || q.planOnly || q.only2d || isRotor(q) || swinging(q) || (!roofs && q.lid)) continue;
-      const c = gCache.get(JSON.stringify(q));
+      const c = gCache.get(q);
       if (c) list.push(...c); else { const n = made.length; primGeoms(q, made); list.push(...made.slice(n).filter(Boolean)); }
     }
     const g = mergeKept(list.filter(Boolean), false, false);
@@ -1642,7 +1709,7 @@ export function createView3d(app, host, msg) {
      it would land (see-through, in the selection colour; what it pushes along its bay fainter),
      with a line by the pointer saying where it goes or why it cannot. The point under the
      pointer is where its ray meets the ground; the piece under it, the bay it goes into. */
-  let ghost = null, dropTip = null, dropKey = '', dropRes = null, dropRaf = 0, dropEv = null;
+  let ghost = null, ghostFor = null, dropWarn = '', dropTip = null, dropKey = '', dropRes = null, dropRaf = 0, dropEv = null;
   function groundAt(x, y) {
     const r = renderer.domElement.getBoundingClientRect();
     const rc = new T.Raycaster();
@@ -1670,6 +1737,8 @@ export function createView3d(app, host, msg) {
     }
     return g;
   }
+  // A verdict is in (app.js lookFor): looked at again where the pointer is
+  function lookAgain() { if (dropEv) { dropKey = ''; if (!dropRaf) dropRaf = requestAnimationFrame(showDrop); } }
   function showDrop() {
     dropRaf = 0;
     const PD = app.partDrag, e = dropEv, part = PD && PD.dragging.part;
@@ -1679,16 +1748,22 @@ export function createView3d(app, host, msg) {
     if (key !== dropKey) {
       dropKey = key;
       dropRes = app.previewDrop(part, at);
-      clearGhost();
-      if (!dropRes.warn && dropRes.S) { ghost = ghostOf(dropRes); scene.add(ghost); }
+      // (while the verdict here is on its way: the last one on the same place, app.js lookFor)
+      const L = dropRes.wait && dropRes.last || null, r = dropRes.S ? dropRes : L && L.S ? L : null;
+      dropWarn = dropRes.warn || (L && L.warn) || '';
+      if (dropWarn || !r || ghostFor !== r) clearGhost();
+      if (!dropWarn && r) {
+        if (!ghost) { ghost = ghostOf(r); ghostFor = r; scene.add(ghost); }
+        ghost.position.set(r !== dropRes && r.at && dropRes.at ? dropRes.at[0] - r.at[0] : 0, r !== dropRes && r.at && dropRes.at ? dropRes.at[1] - r.at[1] : 0, 0);
+      }
       requestRender();
     }
     if (!dropTip) { dropTip = document.createElement('div'); dropTip.className = 'sdb-drop-tip'; host.appendChild(dropTip); }
-    const msg = dropRes.warn || dropRes.text || '';
+    const msg = dropWarn || dropRes.text || '';
     const hr = host.getBoundingClientRect();
     dropTip.hidden = !msg;
     dropTip.textContent = msg;
-    dropTip.classList.toggle('is-bad', !!dropRes.warn);
+    dropTip.classList.toggle('is-bad', !!dropWarn);
     // Right of the pointer, or left of it where the panel on the right would cover it
     const ins = app.insets ? app.insets(host) : { r: 0 }, left = e.x + 16 + dropTip.offsetWidth > hr.right - ins.r;
     dropTip.style.left = (left ? e.x - hr.left - 16 - dropTip.offsetWidth : e.x - hr.left + 16) + 'px';
@@ -1732,7 +1807,7 @@ export function createView3d(app, host, msg) {
     const set = new Set(ids), list = [];
     for (const q of app.S.prims) if ((set.has(q.o) || (q.ru && set.has(q.o + '~' + q.ru))) && !isRotor(q) && !swinging(q)) {
       if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
-      const cached = gCache.get(JSON.stringify(q));
+      const cached = gCache.get(q);
       if (cached) list.push(...cached);
       else primGeoms(q, list);   // a switch that just finished moving
     }
@@ -2197,7 +2272,7 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, highlight, fit, look, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
+  const api = { show, hide, rebuild, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     // The fans, for the audit: how many there are, whether they are being turned and how far they have gone
     get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },

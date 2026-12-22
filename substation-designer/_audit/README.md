@@ -137,6 +137,14 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
 - `part.mjs <type> [--kv 132] [--P '{"variant":"double"}'] [--out dir] [--no3d]` — one component
   on its own as a maker's outline drawing (plan, front and side elevation at 1:50) drawn from the
   same primitives as the tool, plus two 3D close-ups from the app (`SDB.view3d.look`).
+- `incremental.mjs` — a run of edits on each ready design, laid out, checked and drawn from what is
+  kept of the last layout (`builder/js/keep.js`, `project.js`, `sheet.js`) and again from nothing: the
+  two must be the same, to the character of the SVG. Every primitive a layout hands out is frozen, so
+  a line that writes to one fails here. No browser, about 15 seconds a design; name some to split it.
+- `live.mjs` — the page through edits, undo and every sheet, in a browser: the drawing put right
+  piece by piece (`builder/js/ui/patch.js`) is the one the design draws, the worker's findings
+  (`asideworker.js`) are the ones the checks find on the page, and a part held over the plan is
+  allowed or refused as its drop is. Requires Playwright and the static server.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
   one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
   on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium. Pass `--3d` to also exercise

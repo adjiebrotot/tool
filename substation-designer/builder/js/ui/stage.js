@@ -45,6 +45,7 @@ import { memberOf } from '../group.js';
 import { wallAt } from '../cableway.js';
 import { createDraft } from './draft.js';
 import { createWiring } from './wiring.js';
+import { treeOf, joinTree, patchTree } from './patch.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -55,7 +56,9 @@ export function createStage(app, host) {
   // Input updates the paper camera immediately. Paint the latest viewBox once per
   // frame, so even the last wheel step gets a native-resolution vector drawing.
   let camFrame = 0, drawnZoom = 0;
-  let hov = null, drawnRev = -1, drawnView = '', drawnRs = false;
+  let hov = null, drawnRev = -1, drawnView = '', drawnRs = false, drawnSec = '', tree = null;
+  // The sheets left a moment ago, as they were: going back to one puts it back, and draws only what changed since
+  const left = new Map(), KEEP = 4;
 
   /* ---- Camera: a centre on the paper (mm) and a zoom (screen px per paper mm) ---- */
   // The canvas edges the panels cover, in px from each side of `ref` (the drawing, or the 3D view)
@@ -122,10 +125,11 @@ export function createStage(app, host) {
     const v = viewId();
     if (draft.on && !draft.can(draft.tool.k, v)) draft.stop();
     if (wiring.on && v !== wiring.view) wiring.stop();
-    // Returning from 3D often needs only the new selection and camera.
-    const reuse = drawnRev === app.rev && drawnView === v && drawnRs === !!app.rs && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
+    const prevKind = map ? map.kind : '', turned = v !== drawnView && turnTo(v);
+    // Returning from 3D or another sheet often needs only the new selection and camera.
+    const reuse = current(v) && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
-      if (opts.fit) fit(true); else commitCam(true);
+      if (opts.fit || turned) { sheetKey = keyOf(v); fit(true); } else commitCam(true);
       mark();
       drawPorts();
       if (route) drawRoute();
@@ -137,15 +141,21 @@ export function createStage(app, host) {
     drawnView = v;
     drawnRs = !!app.rs;
     drawnRev = app.rev;
-    const prevKind = map ? map.kind : '';
+    drawnSec = app.sec;
     map = out.map;
     // An edit that leaves this sheet as it was (a figure on another sheet, a name not drawn here)
-    // keeps the sheet on screen: parsing and laying out a big drawing again is most of an edit's time
-    if (out.svg !== lastSvg || !svg || !svg.isConnected || opts.force || svg.querySelector('.is-drag')) {
+    // keeps the sheet on screen, and any other changes only what it altered on it (patch.js):
+    // parsing and laying out a big drawing again is most of an edit's time
+    const soiled = svg && svg.isConnected ? new Set(svg.querySelectorAll('.is-drag,.is-ghosted')) : new Set();
+    if (out.svg !== lastSvg || !svg || !svg.isConnected || soiled.size) {
+      const now = treeOf(out.svg);
+      if (!(svg && svg.isConnected && patchTree(tree, now, soiled))) {
+        host.innerHTML = out.svg;
+        svg = host.firstElementChild;
+        svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        tree = now && joinTree(now, svg) ? now : null;
+      } else tree = now;
       lastSvg = out.svg;
-      host.innerHTML = out.svg;
-      svg = host.firstElementChild;
-      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
       idx = new Map();
       for (const n of svg.querySelectorAll('[data-o]')) {
         for (const o of [n.getAttribute('data-o'), n.getAttribute('data-ru')]) if (o) {
@@ -154,7 +164,7 @@ export function createStage(app, host) {
         }
       }
     }
-    const key = v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
+    const key = keyOf(v);
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(true); }
     else { sheetKey = key; commitCam(true); }
     if (route && map.kind !== 'plan') stopRoute();
@@ -163,6 +173,28 @@ export function createStage(app, host) {
     if (route) drawRoute();
     if (draft.on) draft.redraw();
     if (wiring.on) wiring.draw();
+  }
+  // Whether a view is on the page, or put by, as the design stands now
+  function current(v) {
+    const k = v === drawnView ? { rev: drawnRev, rs: drawnRs, sec: drawnSec, svg } : left.get(v);
+    return !!(k && k.svg && k.rev === app.rev && k.rs === !!app.rs && (v !== 'plan' || k.sec === app.sec) && (v !== drawnView || svg.isConnected));
+  }
+  // Another view in the place of the one on the page, which is put by as it is
+  const keyOf = v => v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
+  function turnTo(v) {
+    if (svg && svg.isConnected && drawnView && !svg.querySelector('.is-drag')) {
+      ghost(''); setHov(null);
+      left.set(drawnView, { svg, tree, map, idx, text: lastSvg, rev: drawnRev, rs: drawnRs, sec: drawnSec });
+      if (left.size > KEEP) left.delete(left.keys().next().value);
+    }
+    const k = left.get(v);
+    left.delete(v);
+    // (a sheet not drawn yet: the one on the page stays on it until the new one is ready)
+    if (!k) { tree = null; lastSvg = ''; return false; }
+    host.replaceChildren(k.svg);
+    ({ svg, tree, map, idx } = k);
+    lastSvg = k.text; drawnRev = k.rev; drawnRs = k.rs; drawnSec = k.sec; drawnView = v; drawnZoom = 0;
+    return true;
   }
   // What a shape picks: one of a bay's own conductors, else its owner
   const pickOf = n => n ? n.getAttribute('data-ru') || n.getAttribute('data-o') : null;
@@ -186,7 +218,7 @@ export function createStage(app, host) {
   function mark() {
     if (!svg) return;
     for (const n of svg.querySelectorAll('.is-sel,.is-err')) n.classList.remove('is-sel', 'is-err');
-    for (const c of app.checks) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
+    for (const c of app.found()) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     for (const m of app.multi || []) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     for (const n of svg.querySelectorAll('.is-offer')) n.classList.remove('is-offer');
@@ -532,7 +564,9 @@ export function createStage(app, host) {
     gest = { kind: 'press', o, oShift: e.shiftKey ? oAny : null, win, sx: e.clientX, sy: e.clientY, p0: toPaper(e.clientX, e.clientY), cx: cam.cx, cy: cam.cy, moved: false, pan: (!o && !win) || e.button === 1 };
     host.setPointerCapture(e.pointerId);
   });
-  host.addEventListener('pointermove', e => {
+  let lastMove = null;
+  host.addEventListener('pointermove', e => { lastMove = e; onMove(e); });
+  function onMove(e) {
     if (!map) return;
     mods.alt = e.altKey;
     lastPt = toPaper(e.clientX, e.clientY);
@@ -683,7 +717,7 @@ export function createStage(app, host) {
     }
     ghost(g);
     status();
-  });
+  }
   /* ---- Turning a switchyard, or what stands on its own: a handle out along it, dragged round its
      middle by 5° (Alt: by a tenth) ---- */
   function spinOf() {
@@ -1266,6 +1300,8 @@ export function createStage(app, host) {
   const ghCache = new WeakMap();
   let ghDim = [], ghFor = null;
   function sldPreview(r) {
+    // (its verdict on its way: what was shown stays until it is in)
+    if (r && r.wait && r.warn == null && map && map.kind === 'sld') return ghFor && ghFor.map === map ? ghFor.svg : '';
     if (!r || !r.S || !r.d || !map || map.kind !== 'sld') {
       for (const n of ghDim) n.classList.remove('is-ghosted');
       ghDim = []; ghFor = null;
@@ -1303,6 +1339,21 @@ export function createStage(app, host) {
     dropLit = [];
     for (const id of ids) for (const n of idx.get(id) || []) { n.classList.add('is-target'); dropLit.push(n); }
   }
+  // What a drop would make, drawn once for each answer however often the pointer moves
+  const drawnDrop = new WeakMap();
+  function dropGhost(r) {
+    const k = drawnDrop.get(r);
+    if (k && k.map === map) return k.svg;
+    const g = ghostSvg(r.S, map, r.ids, r.moved, r.d);
+    drawnDrop.set(r, { map, svg: g });
+    return g;
+  }
+  // A verdict is in (app.js lookFor): what waited for it is looked at again, where the pointer is
+  function lookAgain() {
+    if (dropEv) { dropKey = ''; if (!dropRaf) dropRaf = requestAnimationFrame(showDrop); }
+    else if (gest && gest.moved && lastMove) onMove(lastMove);
+    else if (wiring.on) wiring.draw();
+  }
   function showDrop() {
     dropRaf = 0;
     const e = dropEv, part = dragging.part;
@@ -1310,18 +1361,25 @@ export function createStage(app, host) {
     const at = dropSpot(e.x, e.y);
     const key = JSON.stringify([part, at.o, Math.round(at.m[0] / 0.05), Math.round(at.m[1] / 0.05), map.kind]);
     if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
-    const r = dropRes, p = toPaper(e.x, e.y), fs = 12 / cam.z;
+    // (while the verdict here is on its way: the last one on the same place, app.js lookFor)
+    const r = dropRes, L = r.wait && r.last || null, warn = r.warn || (L && L.warn) || '', p = toPaper(e.x, e.y), fs = 12 / cam.z;
     let g = '';
-    if (r.warn) { light([]); sldPreview(null); }
+    if (warn) { light([]); sldPreview(null); }
     else {
       light(r.target ? owners(r.target) : []);
-      g += map.kind === 'sld' ? sldPreview(r) : ghostSvg(r.S, map, r.ids, r.moved, r.d);
+      if (map.kind === 'sld') g += sldPreview(r);
+      else if (r.S) g += dropGhost(r);
+      else if (L && L.S) {
+        // What it was a moment ago, brought under the pointer
+        const a = L.at && r.at && map.kind === 'plan' ? map.toPaper(L.at[0], L.at[1]) : null, b = a && map.toPaper(r.at[0], r.at[1]);
+        g += a ? '<g transform="translate(' + (b[0] - a[0]).toFixed(3) + ' ' + (b[1] - a[1]).toFixed(3) + ')">' + dropGhost(L) + '</g>' : dropGhost(L);
+      }
     }
-    const msg = r.warn || r.text;
+    const msg = warn || r.text;
     if (msg) {
       // Right of the pointer, or left of it where a panel would cover it
       const hr = host.getBoundingClientRect(), left = e.x + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
-      g += '<text class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs * 1.4).toFixed(2) + '" y="' + (p[1] - fs * 1.2).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
+      g += '<text class="sd-ghost-t' + (warn ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs * 1.4).toFixed(2) + '" y="' + (p[1] - fs * 1.2).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
     }
     ghost(g);
   }
@@ -1358,7 +1416,7 @@ export function createStage(app, host) {
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    render, current, lookAgain, fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
     // Esc: the box open by the pointer, a point set, then the tool itself
     toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,

@@ -730,7 +730,7 @@ export function addItem(d, type, x, y, opts = {}) {
   const defn = DEFS[type];
   let S = null;
   // A drop on a bay's equipment area, a future bay or other plant is refused with its reason
-  if (!opts.noCheck && d.yards.length) { let fit = null; try { S = layout(d); fit = itemFits(d, S, type, [x, y]); } catch (e) { /* the layout answers later */ } if (fit && fit.level === 'block') throw new Error(fit.text); }
+  if (!opts.noCheck && d.yards.length) { let fit = null; try { S = opts.S || layout(d); fit = itemFits(d, S, type, [x, y]); } catch (e) { /* the layout answers later */ } if (fit && fit.level === 'block') throw new Error(fit.text); }
   let n = 1; const base = defn.desig.replace(/\d+$/, '');
   while (d.items.some(i => i.desig === base + n)) n++;
   const it = { id: nextId(d, 'i'), type, x: R2(x), y: R2(y), rot: opts.rot || 0, desig: base + n, P: opts.P || {} };

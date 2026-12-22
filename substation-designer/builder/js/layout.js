@@ -42,6 +42,7 @@ import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid,
 import { buildLines, lineRoutes } from './lines.js';
 import { buildWires, nearestOnBus } from './conductors.js';
 import { isIndoor, buildIndoor } from './indoor.js';
+import { built, placed as put, nameOf, again } from './keep.js';
 
 const D2R = Math.PI / 180;
 
@@ -62,6 +63,7 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   if (S.tl) buildLines(S);
   // Where each line goes, for the bays that say where their line comes from (bay.entry)
   S.routes = includeSite ? lineRoutes(S, d) : [];
+  if (!drawingOnly) again(S.prims);   // what came out as it was is the same object (keep.js)
   return S;
 }
 
@@ -99,19 +101,24 @@ function crossedTrench(P, net) {
   return { prims, term: {}, nolabel: !run || P.tag === 'off', run };
 }
 
+// What a component built, and the same without what only the 3D view shows, for a layout made to measure
+const whole = (out, live) => ({ out, live });
+const flat = b => b.flat || (b.flat = Object.assign({}, b.out, { prims: b.out.prims.filter(q => !q.only3d) }));
+
 function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
   const P = resolveParams(defn, it.P, c);
   const net = S.net && S.net[it.id];
-  const out = net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net });
-  if (S.drawingOnly) out.prims = out.prims.filter(q => !q.only3d);
+  const b = built('i|' + it.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + (net ? JSON.stringify(net) : ''),
+    () => whole(net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net })));
+  const out = S.drawingOnly ? flat(b) : b.out;
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
   const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
-  for (const p of place(out.prims, [it.x, it.y, 0], yaw, it.id, layer)) S.prims.push(p);
+  for (const p of put(b, (S.drawingOnly ? '|d|' : '|') + it.id + '|' + it.x + '|' + it.y + '|' + yaw, () => place(out.prims, [it.x, it.y, 0], yaw, it.id, layer))) S.prims.push(p);
   const term = {};
   for (const k of Object.keys(out.term || {})) term[k] = Array.isArray(out.term[k][0]) ? out.term[k].map(W) : W(out.term[k]);
   S.items[it.id] = { item: it, defn, P, c, term, out, toWorld: W, yaw };
-  const top = out.prims.length ? Math.max(...out.prims.map(topZ)) : 0;
+  const tk = S.drawingOnly ? 'top0' : 'top', top = b[tk] == null ? b[tk] = out.prims.length ? Math.max(...out.prims.map(topZ)) : 0 : b[tk];
   if (!out.nolabel) S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
   for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
 }
@@ -512,15 +519,19 @@ function higher(tops, el, p) {
 }
 
 function buildBay(S, d, yard, c, sf, bay, busMap, G) {
-  const F = bayFrame(yard, c, bay, busMap, G), W = F.toWorld, gr = G.gr;
+  const F = bayFrame(yard, c, bay, busMap, G), W = F.toWorld, gr = G.gr, from = S.prims.length;   // (where the bay's own begin)
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
-  const leg = (x, y, z, style, peak) => {
-    // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
-    // one leg in two)
+  // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
+  // one leg in two)
+  const stood = (x, y, z, style, peak) => {
     const p = W([x, y, z]), tag = style + '/' + (peak || 0);
-    for (const q of S.legs) if (q.tag === tag && Math.abs(q.p[0] - p[0]) < 0.005 && Math.abs(q.p[1] - p[1]) < 0.005 && Math.abs(q.p[2] - p[2]) < 0.005) return false;
-    S.legs.add({ p, tag });
+    for (const q of S.legs) if (q.tag === tag && Math.abs(q.p[0] - p[0]) < 0.005 && Math.abs(q.p[1] - p[1]) < 0.005 && Math.abs(q.p[2] - p[2]) < 0.005) return true;
+    return false;
+  };
+  const leg = (x, y, z, style, peak) => {
+    if (stood(x, y, z, style, peak)) return false;
+    S.legs.add({ p: W([x, y, z]), tag: style + '/' + (peak || 0) });
     return true;
   };
   const els = bay.eq.slice().sort((a, b) => a.x - b.x);
@@ -574,9 +585,18 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const bx = bus ? busX(bus) : null;
     const mk = (dir = bx != null && bx > el.x + 0.5 ? -1 : 1) =>
       ({ c, ph: F.ph.map(v => v * sg), W: F.W, live: [], link: null, lineSide: dir * sg });
-    let ctx = mk();
+    let ctx = mk(), legs = null;
     // (where a neighbour's gantry in the same row is taller, the column they share is its)
-    if (el.type === 'gantry') ctx.leg = (x, y, ...args) => !higher(S.tops, el, W([el.x + x * sg, y * sg, 0])) && leg(el.x + x * sg, y * sg, ...args);
+    if (el.type === 'gantry') {
+      const own = (x, y) => !higher(S.tops, el, W([el.x + x * sg, y * sg, 0]));
+      legs = { take: (x, y, ...args) => own(x, y) && leg(el.x + x * sg, y * sg, ...args), peek: (x, y, ...args) => own(x, y) && !stood(el.x + x * sg, y * sg, ...args) };
+    }
+    const make = P => {
+      const b = built('e|' + el.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + JSON.stringify([ctx.ph, ctx.W, ctx.link, ctx.lineSide, !!ctx.noStub]),
+        take => { if (take) ctx.leg = take; const out = defn.build(P, ctx); return whole(out, ctx.live); }, legs);
+      ctx.live = b.live;
+      return b;
+    };
     const exit = (el.type === 'gantry' || el.type === 'cse') && exits(el);
     if (S.tl && exit) ctx.noStub = true;
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
@@ -593,7 +613,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const dy = el.dy || 0;
     const toBay = v => [el.x + v[0] * sg, v[1] * sg + dy, v[2]];
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
-    let out = defn.build(P, ctx), term = termsOf(out), stag = null;
+    let b = make(P), out = b.out, term = termsOf(out), stag = null;
     // A bus disconnector under its busbar goes on the diagonal: one pole under each busbar phase.
     if (bus && !reaches && !along && !el.link && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
       const bxs = F.ph.map((y, k) => inv(nearestOnBus(bus, k, W([el.x, y, 0])))[0]);
@@ -610,7 +630,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       // (el.diag: one that stood on it keeps to it, whatever was set close to it since: refit.js)
       if ((room || el.diag) && el.x > lo - reach - 0.5 && el.x < hi + reach + 0.5) {
         ctx = mk(dir);
-        out = defn.build(P.support === 'common' ? Object.assign({}, P, { support: 'individual' }) : P, ctx);
+        b = make(P.support === 'common' ? Object.assign({}, P, { support: 'individual' }) : P);
+        out = b.out;
         term = termsOf(out);
         const dx = term.map((t, k) => bxs[k] - (dir > 0 ? Math.min(t.a[0], t.b[0]) : Math.max(t.a[0], t.b[0])));
         term = term.map((t, k) => { const o = {}; for (const key of Object.keys(t)) o[key] = [t[key][0] + dx[k], t[key][1], t[key][2]]; return o; });
@@ -619,15 +640,14 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     }
     // Only staggered poles need the intermediate bay frame. Compose
     // the two rigid transforms for everything else, including the fittings.
-    const prims = S.drawingOnly ? out.prims.filter(q => !q.only3d) : out.prims;
-    if (stag) {
-      const local = place(prims, [el.x, dy, 0], rot);
+    const prims = () => S.drawingOnly ? flat(b).prims : out.prims;
+    for (const p of put(b, (S.drawingOnly ? '|d|' : '|') + el.id + '|' + JSON.stringify([F.origin, F.yaw, el.x, dy, stag && stag.dx]), () => {
+      if (!stag) return place(prims(), W([el.x, dy, 0]), F.yaw + rot, el.id, 'eq');
+      const local = place(prims(), [el.x, dy, 0], rot);
       const phaseOf = y => F.ph.reduce((b, v, k) => Math.abs(v - y) < Math.abs(F.ph[b] - y) ? k : b, 0);
       for (const p of local) shiftX(p, stag.dx[phaseOf(primY(p))]);
-      for (const p of place(local, F.origin, F.yaw, el.id, 'eq')) S.prims.push(p);
-    } else {
-      for (const p of place(prims, W([el.x, dy, 0]), F.yaw + rot, el.id, 'eq')) S.prims.push(p);
-    }
+      return place(local, F.origin, F.yaw, el.id, 'eq');
+    })) S.prims.push(p);
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     // A gantry's line-side dead ends and earthwire clamps, in the bay's frame
     if (out.ends) { rec.ends = out.ends.map(toBay); rec.tips = (out.tips || []).map(toBay); }
@@ -880,7 +900,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   // The gantry's own jumper loop gives way to the bend off its clamp where a downlead leaves it
   const deferred = (R, k) => R.lead && R.lead[k] && R.lead[k].defer;
   for (const { R, k, L, E } of leads) {
-    for (let i = S.prims.length - 1; i >= 0; i--) { const q = S.prims[i]; if (q.jl && q.o === R.el.id && q.phase === k) S.prims.splice(i, 1); }
+    for (let i = S.prims.length - 1; i >= from; i--) { const q = S.prims[i]; if (q.jl && q.o === R.el.id && q.phase === k) S.prims.splice(i, 1); }
     // defer: lines.js draws the string, the lead (cond) and its taps, aimed at the first tower
     (R.lead = R.lead || [])[k] = { q: L.q, tq: L.tq, E, defer: !!(S.tl && R.exit), taps: [], conds };
     if (R.lead[k].defer) continue;

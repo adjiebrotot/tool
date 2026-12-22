@@ -38,6 +38,9 @@ try {
       for (const view of ['plan', 'sec', 'sld']) {
         document.querySelector('#sdbViews [data-view="' + view + '"]').click();
         await frame();
+        // (a view not drawn yet shows its button first, then draws: app.js openView)
+        while (document.querySelector('.is-turning')) await frame();
+        if (SDB.view !== view) throw Error(view + ' did not open');
         const svg = host.firstElementChild, original = svg.getAttribute('viewBox');
         const w = svg.viewBox.baseVal.width;
         const cursor = new DOMPoint(602, 372);

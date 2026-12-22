@@ -9,7 +9,13 @@
    can tell what its cutting plane passes through from what lies beyond it.
 
    A primitive may name its own drawing class in dc (a kerb, a cover slab, a hidden edge),
-   which wins over its material's; hid: 1 draws it as a hidden outline (ISO 128-20 dashed). */
+   which wins over its material's; hid: 1 draws it as a hidden outline (ISO 128-20 dashed).
+
+   A primitive is the same object from one layout to the next while nothing about it changed
+   (keep.js), so what it projects to is worked out once and kept by it: its shapes on the plan,
+   and in each of the last few directions a section or an elevation was looked at from. The plan's
+   shapes are shared, never written to; an elevation's are handed out as copies, which sheet.js
+   layers and trims. */
 
 import { latMembers, insProfile } from './geo.js';
 
@@ -38,25 +44,44 @@ export function project(prims, view) {
     Dp = p => (p[0] - ox) * dx + (p[1] - oy) * dy;
     keep = (lo, hi) => !(hi < view.dmin || lo > view.dmax);
   }
+  const seen = plan ? PLAN : fromHere(view);
   for (const q of prims) {
     if (q.only3d || (plan ? q.noPlan : q.planOnly)) continue;   // noPlan: above the plan's cut; planOnly: a plan symbol
-    const cls = q.dc || MATCLS[q.m] || 'eq';
-    const base = { o: q.o, cls, L: q.L };
-    if (q.ru) base.ru = q.ru;
-    if (q.hid) base.hid = 1;
-    if (plan) projPlan(q, base, out);
-    else {
-      const [lo, hi] = depthRange(q, Dp);
-      if (!keep(lo, hi)) continue;
+    let e = seen.get(q);
+    if (plan) {
+      if (!e) seen.set(q, e = []), projPlan(q, baseOf(q), e);
+      for (const s of e) out.push(s);
+      continue;
+    }
+    if (!e) seen.set(q, e = { at: depthRange(q, Dp), sh: null });
+    const [lo, hi] = e.at;
+    if (!keep(lo, hi)) continue;
+    if (!e.sh) {
+      const base = baseOf(q), sh = e.sh = [];
       base.dl = lo; base.dh = hi;
-      projElev(q, base, out, H, Dp, (lo + hi) / 2, view);
+      projElev(q, base, sh, H, Dp, (lo + hi) / 2, view);
       // A plinth standing on the ground has a pad under it, typical and drawn hidden (ISO 128-20),
       // in sections and elevations only
       const f = fdnOf(q);
-      if (f) projElev(f, Object.assign({}, base, { hid: 1, fdn: 1 }), out, H, Dp, (lo + hi) / 2, view);
+      if (f) projElev(f, Object.assign({}, base, { hid: 1, fdn: 1 }), sh, H, Dp, (lo + hi) / 2, view);
     }
+    for (const s of e.sh) out.push(Object.assign({}, s));
   }
   return out;
+}
+const PLAN = new WeakMap(), ELEV = new Map();
+function baseOf(q) {
+  const base = { o: q.o, cls: q.dc || MATCLS[q.m] || 'eq', L: q.L };
+  if (q.ru) base.ru = q.ru;
+  if (q.hid) base.hid = 1;
+  return base;
+}
+// What was seen from there before, for the last few places looked from
+function fromHere(view) {
+  const k = view.o[0] + '|' + view.o[1] + '|' + view.h[0] + '|' + view.h[1], m = ELEV.get(k) || new WeakMap();
+  ELEV.delete(k); ELEV.set(k, m);
+  if (ELEV.size > 4) ELEV.delete(ELEV.keys().next().value);
+  return m;
 }
 
 /* The pad under a concrete plinth that stands on finished ground: 0.15 m wider each side, 1.0 m
