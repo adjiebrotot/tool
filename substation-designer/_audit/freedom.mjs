@@ -30,13 +30,16 @@ import { schedule } from '../builder/js/schedule.js';
 import * as SA from '../builder/js/standalone.js';
 import * as GRP from '../builder/js/group.js';
 import { designations } from '../builder/js/names.js';
+import { fixesOf } from '../builder/js/fixes.js';
+import * as SL from '../builder/js/sldedit.js';
+import * as NET from '../builder/js/net.js';
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets', 'drawn'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -448,6 +451,51 @@ part('sheets', () => {
   UN.fitTwo(u, UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40]), [5, 5], [5, 55]);
   ok('and set out by two points', [[0, 0, 5, 5], [30, 40, 5, 55]].every(([x, z, E0, N0]) => { const p = UN.outOf(u, [x, z]); return Math.hypot(p[0] - E0, p[1] - N0) < 0.01; }), [UN.outOf(u, [0, 0]), UN.outOf(u, [30, 40])]);
   R.under = [u]; ok('it is drawn under the plan and kept', /sd-ucad/.test(svgOf(again(R), 'plan')) && !/sd-ucad/.test(svgOf(again(R), 'sld')));
+});
+
+/* ---- Drawn by hand on the plan from a blank site ------------------------------------------------ */
+part('drawn', () => {
+  const all = d => { const S = layout(d); return { S, c: runChecks(S, d, ruleIssues(d, S)) }; };
+  const errs = d => all(d).c.filter(c => c.sev === 'error' || c.sev === 'block').map(c => c.code + ': ' + c.title);
+  const site = (kv, scheme, kinds, W = 260, D = 420) => {
+    const d = M.blankDesign(); d.site.W = W; d.site.D = D;
+    const id = E.addYard(d, kv, [60, 90]), y = d.yards.find(v => v.id === id); E.setScheme(d, y, scheme);
+    if (!y.buses.length) E.addBus(d, y.id);
+    for (const q of kinds) commit(d, w => E.addBay(w, y.id, q, {}));
+    return again(d);
+  };
+  // Whatever the voltage and the scheme, the bays drawn stand clear of each other and of the busbars
+  for (const [kv, scheme] of [[70, 'dbb'], [150, 'dbb'], [275, 'ring'], [275, 'dbrk'], [500, 'bh'], [345, 'mtb'], [230, 'dbb']]) {
+    const d = site(kv, scheme, ['line', 'line', 'line']), b = errs(d).filter(t => /clearance|too low/.test(t));
+    ok(kv + ' kV ' + scheme + ' drawn by hand keeps its clearances', !b.length && d.yards[0].buses.length === (scheme === 'sbb' ? 1 : 2), b.slice(0, 4));
+  }
+  { const d = site(132, 'sbb', ['line']), y = d.yards[0]; E.setScheme(d, y, 'dbb'); ok('a scheme changed under bays that stand leaves their busbar as it is', y.buses.length === 1 && y.scheme === 'dbb'); }
+  { const d = site(275, 'ring', ['line', 'line', 'line', 'line', 'line', 'line']); ok('two circuits on one corner of a ring are told of', ruleIssues(d, layout(d)).some(r => r.rule === 'ring-share')); }
+  { const d = site(275, 'ring', ['line', 'line', 'line', 'line']); ok('one on each corner is as it should be', !ruleIssues(d, layout(d)).some(r => r.rule === 'ring-share')); }
+  // The one-step fixes: each puts right what it is offered for
+  const fix = (d, code, label) => { const { S, c } = all(d), hit = c.find(q => q.code === code), f = hit && fixesOf(S, d, hit).find(q => label.test(q.label)); if (!f) return hit ? 'no fix ' + fixesOf(S, d, hit).map(q => q.label) : 'no finding'; commit(d, q => f.run(q)); return null; };
+  const has = (d, code) => all(d).c.some(q => q.code === code);
+  const d = site(132, 'sbb', ['line', 'line'], 140, 110), b = E.addItem(d, 'bld', 24, 70);
+  ok('a building goes in', !!b);
+  let e = fix(d, 'no-kiosk', /each of/); ok('a kiosk goes by each bay', !e && !has(d, 'no-kiosk') && d.items.filter(i => i.type === 'kiosk').length === 2, e);
+  NET.addRoute(d, 'trench', [32, 70], [44, 70]);
+  e = fix(d, 'cut-off', /to all/); ok('and a trench reaches them', !e && !has(d, 'cut-off'), e);
+  const h = site(132, 'dbb', ['line', 'line', 'tx', 'coupler'], 160, 200);
+  e = fix(h, 'shield-out', /masts/); ok('masts go where the rolling sphere touches', !e && !has(h, 'shield-out') && h.items.some(i => i.type === 'mast'), e);
+  ok('the earthwires on the portals stay with them', h.site.peaks !== false);
+  { const q = again(d); q.site.peaks = false; ok('and are left out when told so', again(q).site.peaks === false && layout(again(q)).peaks === false); }
+  { const q = site(132, 'sbb', ['line'], 140, 110), g = q.site; NET.addRoute(q, 'road', [g.gateSide === 'E' ? 0 : 140, 30], [70, 30]); e = fix(q, 'road-fence', /gate/); ok('the gate goes to the road that crosses the fence', !e && !has(q, 'road-fence'), e); }
+  // Parts put down on the plan of a site drawn on the plan stay where they are: nothing waits for Arrange
+  const w = M.blankDesign(), step = fn => { const s0 = SL.sigOf(w); fn(w); SL.track(w, s0, false); };
+  step(q => { const y = E.addYard(q, 132, [40, 40]); E.addBus(q, y); q.items.length; }); step(q => E.addItem(q, 'bld', 100, 80));
+  ok('what is put on the plan does not wait for Arrange', !(w.arr && ((w.arr.np || []).length || (w.arr.nw || []).length)) || (w.arr.fresh && again(w).arr.pl.length > 0), w.arr);
+  // A piece on its own takes its phases from the first conductor run to it, whichever way it faces
+  for (const rot of [0, 90, 180, 270]) {
+    const q = site(132, 'sbb', ['line', 'line'], 140, 110), y = q.yards[0], S0 = layout(q), sa = y.bays[1].eq.find(v => v.type === 'sa'), at = S0.els[sa.id].toWorld([sa.x, 0, 0]);
+    const id = SA.addFree(q, y.id, 'sa', [at[0] + 22, at[1]]), own = y.free[0]; own.free.rot = rot;
+    const P = t => CN.points(layout(q)).find(v => v.o === t && v.t === 't'); CN.addWire(q, P(sa.id), P(own.eq[0].id));
+    ok('a stand-alone piece turned ' + rot + '\u00b0 joins phase to phase', !!id && !ruleIssues(q, layout(q)).some(r => r.rule === 'conn-phase'));
+  }
 });
 
 console.log((n - bad) + ' of ' + n + ' cases passed');

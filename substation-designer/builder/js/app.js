@@ -8,7 +8,7 @@
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId, allBays, isFree, freeAt } from './model.js';
+import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId, allBays, isFree, freeAt, feedsOf } from './model.js';
 import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf, shapesOn } from './sheet.js';
@@ -17,6 +17,7 @@ import { pruneSheets } from './sheetset.js';
 import * as UN from './underlay.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
+import { isIndoor } from './indoor.js';
 import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit, keepDiagonal } from './refit.js';
@@ -92,7 +93,7 @@ app.commit = function (label, fn, opts = {}) {
   let pre = null;
   if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   // (what the reader changed, before what follows from it moves: Arrange takes only theirs as placed)
-  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
+  if (sig0) SL.track(app.d, sig0, onSld);
   const edited = JSON.stringify(app.d);
   // What the change left behind keeps its place round it (refit.js), but for a design just opened
   // or arranged, and on a site not laid out yet, which Arrange lays out whole
@@ -120,7 +121,11 @@ app.commit = function (label, fn, opts = {}) {
       // (as on the diagram, a part a plan edit put down where the tool chose, such as the
       // transformer that comes with a transformer bay, waits for Arrange to find it a place)
       // (and what was moved to keep the arrangement is told of by the checks, not refused)
-      if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      if (onSld || opts.place) {
+        const was = JSON.parse(before), there = f => f.ids.filter(id => !findAny(was, id));
+        if (!onSld) SL.wait(app.d, nb.filter(f => PLACE_RULES.has(f.rule)).flatMap(there));
+        nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      }
       else if (moved && moved.size) nb = nb.filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => moved.has(id))));
       // (nothing pinned may move: pins.js)
       const was = JSON.parse(before), pb = pinBreaks(was, app.S, app.d, scene);
@@ -239,6 +244,10 @@ function refresh(opts = {}, scene, rules) {
   arrNote();
   if (!opts.keepPanel) inspector.render();
   const n = renderChecks(app, $('sdbChecks'));
+  // (something newly found is read from the top)
+  const open = new Set((app.checks || []).filter(isOpen).map(c => c.key));
+  if (activeTab !== 'checks' && [...open].some(k => !openWas.has(k))) app.topOf('checks', 0);
+  openWas = open;
   badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
   badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
   schedDirty = true;
@@ -500,12 +509,16 @@ app.addBay = function (kind, yardId, spot) {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
     if (!yy.buses.length) E.addBus(d, yy.id);
+    // (a transformer goes on a diameter that has a line and room for it, as the Quick Builder pairs them)
+    const pair = !spot && kind === 'tx' && !isIndoor(yy) && yy.bays.find(b => sideOn(yy, b, 'tx') === 'B');
+    if (pair) return SL.applyDrop(d, { kind: 'bay', type: 'tx' }, { kind: 'circuit', bay: pair.id, type: 'tx', side: 'B' }).id;
     return E.addBay(d, yy.id, kind, spot || (app.view === 'sld' ? {} : { side: E.sideFor(d, yy, kind) }));
   }, { place: true, grow: true });
   if (id) {
     app.select(id);
     const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
-    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+    const f = findAny(app.d, id) || {}, on = f.kind === 'item' && app.d.yards.flatMap(v => v.bays).find(b => feedsOf(b).some(q => q.item === id));
+    toast('Added ' + (f.bay ? f.bay.name : f.item ? f.item.desig + (on ? ' on ' + on.name : '') : 'a bay') + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
   }
   else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
@@ -1085,7 +1098,11 @@ app.setSnap({});
 // Tabs
 let activeTab = 'props';
 for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) t.addEventListener('click', () => setTab(t.dataset.tab));
+let openWas = new Set();
+const tabTop = {};   // how far down each tab was read
 function setTab(k) {
+  if (k !== activeTab) tabTop[activeTab] = $('sdbSideBody').scrollTop;
+  const back = k !== activeTab;
   activeTab = k;
   for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) { const on = t.dataset.tab === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); }
   for (const p of document.querySelectorAll('#sdbSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k);
@@ -1093,7 +1110,10 @@ function setTab(k) {
   if (side.classList.contains('is-folded')) fold(side, $('sdbSideToggle'), false);
   if (k === 'sched' && schedDirty) renderSched();
   if (k === 'sheets') sheetPanel.render();
+  if (back) $('sdbSideBody').scrollTop = tabTop[k] || 0;
 }
+app.tab = () => activeTab;
+app.topOf = (k, top) => { if (k === activeTab) $('sdbSideBody').scrollTop = top; else tabTop[k] = top; };
 function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
 // The Properties tab brought up (the walk's Details: the panel unfolds if it was folded)
 app.showProps = () => setTab('props');

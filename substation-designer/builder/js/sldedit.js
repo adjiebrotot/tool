@@ -622,22 +622,31 @@ export function track(d, before, sld) {
   const n0 = np.size + ':' + nw.size;
   // (on a site started from nothing and not laid out yet, a part added on the plan waits for
   // Arrange too, so a design begun on the plan is laid out the same way; moving it by hand takes
-  // it back)
-  const fresh0 = !!(d.arr && d.arr.fresh);
+  // it back. Once something stands where the reader put it, what they added on the plan stands
+  // where it is too: arr.pl)
+  const fresh0 = !!(d.arr && d.arr.fresh), pl = new Set((d.arr && d.arr.pl) || []);
   for (const [id, s] of after) {
     const b = before.get(id);
-    if (sld) { if (!b) { np.add(id); nw.add(id); } else if (b[0] !== s[0]) np.add(id); }
-    else if (!b) { if (fresh0) { np.add(id); nw.add(id); } }
+    if (sld) { if (!b) { np.add(id); nw.add(id); } else if (b[0] !== s[0]) { np.add(id); pl.delete(id); } }
+    else if (!b) { if (fresh0) { np.add(id); nw.add(id); pl.add(id); } }
     else if (b[1] !== s[1]) { np.delete(id); nw.delete(id); }
   }
   // (a piece taken out on the diagram leaves its bay changed)
   if (sld) for (const [id, b] of before) if (!after.has(id) && b[0][0] === 'e') { const bay = b[0].slice(1).split('|')[0]; if (after.has(bay)) np.add(bay); }
+  if (fresh0 && !sld && ![...d.yards, ...d.items].every(v => np.has(v.id))) { for (const id of pl) { np.delete(id); nw.delete(id); } pl.clear(); }
   for (const id of [...np]) if (!after.has(id)) np.delete(id);
+  for (const id of [...pl]) if (!np.has(id)) pl.delete(id);
   for (const id of [...nw]) if (!after.has(id)) nw.delete(id);
-  const fresh = !!(d.arr && d.arr.fresh);
+  const fresh = fresh0 && (np.size > 0 || (!d.yards.length && !d.items.length));
   if (!np.size && !nw.size && !fresh) { const had = !!d.arr; delete d.arr; return had; }
-  d.arr = Object.assign({}, fresh ? { fresh: true } : {}, np.size ? { np: [...np] } : {}, nw.size ? { nw: [...nw] } : {});
+  d.arr = Object.assign({}, fresh ? { fresh: true } : {}, np.size ? { np: [...np] } : {}, nw.size ? { nw: [...nw] } : {}, pl.size ? { pl: [...pl] } : {});
   return n0 !== np.size + ':' + nw.size;
+}
+// What the plan had no room for where it was put waits for Arrange to find it a place
+export function wait(d, ids) {
+  if (!ids.length) return;
+  const a = d.arr = d.arr || {};
+  for (const k of ['np', 'nw']) a[k] = [...new Set([...(a[k] || []), ...ids])];
 }
 // How many changes on the diagram the plan has not caught up with
 export const staleCount = d => (d.arr && d.arr.np ? d.arr.np.length : 0);

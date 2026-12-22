@@ -54,7 +54,7 @@ export function createInspector(app, host) {
 
   function render() {
     const prevKey = host.dataset.key || '';
-    scrollKeep[prevKey] = host.closest('.sdb-panels') ? host.closest('.sdb-panels').scrollTop : 0;
+    if (app.tab() === 'props') scrollKeep[prevKey] = host.closest('.sdb-panels').scrollTop;
     host.innerHTML = '';
     host.className = 'sdb-inspector sdb-insp';
     const f = app.sel && app.sel !== 'site' ? findAny(app.d, app.sel) : null;
@@ -89,9 +89,9 @@ export function createInspector(app, host) {
       if (cp) host.appendChild(cp);
       if (R && !R.indoor) host.appendChild(reviewPanel(R));
     }
+    if (f && f.kind === 'wire' && app.S.wires[app.sel]) host.appendChild(reviewPanel(app.S.wires[app.sel]));
     host.dataset.key = key;
-    const panels = host.closest('.sdb-panels');
-    if (panels) panels.scrollTop = key === prevKey ? scrollKeep[prevKey] || 0 : 0;
+    app.topOf('props', key === prevKey ? scrollKeep[prevKey] || 0 : 0);
     if (app.sel === 'site' || app.sel === 'gate') { const s = host.querySelector('[data-sec="site"]'); if (s) s.scrollIntoView({ block: 'start' }); }
   }
 

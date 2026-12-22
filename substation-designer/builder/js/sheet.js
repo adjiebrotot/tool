@@ -2339,7 +2339,16 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   const kp = (V.kind === 'sec' || V.kind === 'side' || V.kind === 'cut') && ST.kplan;
   const legRows = V.kind === 'sld' ? null : ST.etab && V.kind !== 'dev' ? legendRows(S, V, d) : [];
   const kf = 1.3, keyRowH = Math.max(5.4, (2 * h.note + 0.6) / kf);
-  const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legRows.length ? headH + rH + legRows.length * rV + gapB : 0;
+  // The table's columns, and its rows as deep as their words need
+  const legT = legRows && legRows.length ? (() => {
+    const w = (head, i, bold) => Math.max(tw(head, T.lab) + 2 * cp, ...legRows.map(r => tw(r[i], T.note, bold) + 2 * cp));
+    const qw = w('Qty', 2), dw = Math.min(cw * 0.3, w('Item', 0, true)), rw = Math.min(cw * 0.3, w('Rating', 3)), nw = cw - dw - qw - rw;
+    const rows = legRows.map(r => { const b = wrapW(r[1], nw - 2 * cp, T.note), t = r[3] ? wrapW(r[3], rw - 2 * cp, T.note) : [''], n = Math.max(b.length, t.length); return { r, b, t, h: rV + (n - 1) * T.pitch }; });
+    return { dw, qw, rw, nw, rows, h: rows.reduce((a, q) => a + q.h, 0) };
+  })() : null;
+  // How many of its rows stand in a height, and how deep they are
+  const rowsIn = hh => { let n = 0, y = 0; while (legT && n < legT.rows.length && y + legT.rows[n].h <= hh + 0.01) y += legT.rows[n++].h; return { n, h: y }; };
+  const legNeed = V.kind === 'sld' && !ST.etab ? 0 : V.kind === 'sld' ? headH + kf * sldKey(V.legend, 0, 0, cw, 1e6, print, keyRowH, T.note, ST).h + gapB : legT ? headH + rH + legT.h + gapB : 0;
   const others = ST.refs ? setOf(S, d).filter(v => v !== viewIdOf(V)) : [];
   const refNeed = others.length ? headH + others.length * T.pitch + gapB : 0;
   const kb = keyBounds(S, d), kpNeed = kp ? headH + 2 * h.head + Math.min(cw * kb.h / kb.w, 200) + gapB : 0;
@@ -2352,8 +2361,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
   for (let i = 0; i < 3; i++) if (got[i]) { const g = Math.min(want[i] - got[i], left); got[i] += g; left -= g; }
   // The equipment table takes whole rows: what is over goes on to the key plan, else the list
   if (got[0] && V.kind !== 'sld') {
-    const fits = Math.max(0, Math.floor((got[0] - gapB - headH - rH) / rV + 0.01));
-    const spare = got[0] - (headH + rH + Math.min(fits, legRows.length) * rV + gapB);
+    const spare = got[0] - (headH + rH + rowsIn(got[0] - gapB - headH - rH).h + gapB);
     if (spare > 0) {
       got[0] -= spare;
       const j = got[1] && got[1] < want[1] ? 1 : got[2] ? 2 : -1;
@@ -2374,24 +2382,18 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     } else {
       // A table like the clearances: designation, what it is, how many
       let y = heading(V.kind === 'sec' ? 'EQUIPMENT IN THIS BAY' : 'EQUIPMENT') - h.note;
-      const y0 = y, xa = x0 + pad;
-      const qw = Math.max(tw('Qty', T.lab) + 2 * cp, ...legRows.map(r => tw(r[2], T.note) + 2 * cp));
-      const dw = Math.min(cw * 0.3, Math.max(tw('Item', T.lab) + 2 * cp, ...legRows.map(r => tw(r[0], T.note, true) + 2 * cp)));
-      const rw = Math.min(cw * 0.3, Math.max(tw('Rating', T.lab) + 2 * cp, ...legRows.map(r => tw(r[3], T.note) + 2 * cp)));
-      const nw = cw - dw - qw - rw;
-      const max = Math.max(0, Math.floor((yEnd - y - rH) / rV + 0.01));
-      const shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
+      const y0 = y, xa = x0 + pad, { dw, qw, rw, nw } = legT;
+      const max = rowsIn(yEnd - y - rH).n, shown = legRows.length > max ? Math.max(0, max - 1) : legRows.length;
       const row = (hh, a, b, r, c, cls, fs, cap, bold) => {
         o.push(cell(xa, y, dw, hh), cell(xa + dw, y, nw, hh), cell(xa + dw + nw, y, rw, hh), cell(xa + dw + nw + rw, y, qw, hh));
-        const yb = mid(y, hh, cap);
+        const yb = mid(y, bold ? rV : hh, cap), lines = (l, x, w) => l.forEach((s, i) => { if (s) o.push(text(x, yb + i * T.pitch, clipW(s, w - 2 * cp, fs), cls, 'start', 0, fs)); });
         o.push(text(xa + cp, yb, clipW(a, dw - 2 * cp, fs, bold), bold ? cls + ' sd-b' : cls, 'start', 0, fs));
-        o.push(text(xa + dw + cp, yb, clipW(b, nw - 2 * cp, fs), cls, 'start', 0, fs));
-        o.push(text(xa + dw + nw + cp, yb, clipW(r, rw - 2 * cp, fs), cls, 'start', 0, fs));
+        lines(b, xa + dw + cp, nw); lines(r, xa + dw + nw + cp, rw);
         o.push(text(xa + cw - cp, yb, c, cls, 'end', 0, fs));
         y += hh;
       };
-      row(rH, 'Item', 'Description', 'Rating', 'Qty', 'sd-tbl', T.lab, h.lab);
-      legRows.slice(0, shown).forEach(r => row(rV, r[0], r[1], r[3], r[2], 'sd-note', T.note, h.note, true));
+      row(rH, 'Item', ['Description'], ['Rating'], 'Qty', 'sd-tbl', T.lab, h.lab);
+      legT.rows.slice(0, shown).forEach(q => row(q.h, q.r[0], q.b, q.t, q.r[2], 'sd-note', T.note, h.note, true));
       o.push(frameOf(xa, y0, cw, y - y0));
       if (shown < legRows.length) o.push(text(xa, y + 1.2 + h.note, '+ ' + (legRows.length - shown) + ' more, see the schedule', 'sd-note', 'start', 0, T.note));
     }
@@ -2530,11 +2532,15 @@ function legendRows(S, V, d) {
   // building's use) is its rating here, or a building's name
   const subs = {};
   for (const L of S.labels) if (L.kind === 'item' && L.sub) subs[L.o] = L.sub;
+  // (a road or a trench is one thing however many pieces it is drawn in: by its length)
+  const runs = new Map();
   for (const R of Object.values(S.items)) {
+    if (R.item.type === 'road' || R.item.type === 'trench') { const k = (R.item.desig || R.defn.desig) + '|' + R.defn.name + is(R.item.id); runs.set(k, (runs.get(k) || 0) + (R.out.area > 0 && R.P.W ? R.out.area / R.P.W : R.out.run != null ? R.out.run : R.P.L || 0)); continue; }
     const sub = subs[R.item.id] || '', plain = !sub || sub === R.defn.short || sub === R.defn.name;
     if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub + is(R.item.id), '');
     else add(R.item.desig || R.defn.desig, R.defn.name + is(R.item.id), plain ? '' : sub);
   }
+  for (const [k, L] of runs) { const [tag, name] = k.split('|'); add(tag, name, L > 0 ? Math.round(L) + ' m' : ''); }
   for (const L of S.labels) if (L.kind === 'item' && L.o === 'site' && L.sub) add(L.text, L.sub, '');
   const range = set => {
     const t = [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];

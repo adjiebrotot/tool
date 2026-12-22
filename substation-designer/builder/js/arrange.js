@@ -15,7 +15,7 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardGround, bayDeg, gridOf, clone, isDiam, diamBay, breakersOf } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardGround, bayDeg, gridOf, clone, isDiam, diamBay } from './model.js';
 import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
@@ -23,7 +23,7 @@ import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, txOutline, layoutPlant, plantBounds,
-  yardFigures, lvFigures, sectionRun, raiseSpan, diameterGeom, houseStation, legOff, squareRot, squareSpot } from './generator.js';
+  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot } from './generator.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
 import * as NET from './net.js';
@@ -189,19 +189,6 @@ function sizeYards(d, feeds, outdoor, only = null) {
     }
   }
 }
-// High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
-export function raiseSpans(y) {
-  if (isIndoor(y) || (y.scheme !== 'mtb' && !isDiam(y)) || y.buses.length < 2) return;
-  const c = figs(y), sf = safety(y);
-  if (y.scheme === 'mtb') {
-    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
-    raiseSpan(y, c, sf, far + Math.abs(y.buses[1].s - y.buses[0].s) + c.bp + legOff(c, sf) + 4);
-  } else {
-    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: E.yardBreaker(y), nb: breakersOf(y), scheme: y.scheme });
-    raiseSpan(y, c, sf, Math.abs(y.buses[1].s - y.buses[0].s) / 2 + G.out1 + 1.7 * c.pitch);
-  }
-}
-
 /* ---- Plant along a yard's row ---------------------------------------------------------------
    Plant at the ends of neighbouring bays on one side keeps 1.3 m between bunds or outlines: where
    it would be closer, the bays from the later one on move along (they take their plant with
@@ -640,7 +627,7 @@ function whole(d) {
     const txSide = y.scheme === 'mtb' ? 1 : -1;
     for (const bay of y.bays) setSide(y, bay, sideFor(d, y, bay, feeds, txSide));
     for (const bay of y.bays) respace(y, bay, true);
-    raiseSpans(y);
+    E.raiseSpans(y);
     if (!isIndoor(y)) sizeSwitchgear(y);
     spreadRow(d, y, feeds);
     const out = [];

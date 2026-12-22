@@ -457,7 +457,7 @@ function cleanArr(d, a) {
   const have = new Set();
   for (const y of d.yards) { have.add(y.id); for (const b of y.buses) have.add(b.id); for (const b of allBays(y)) { have.add(b.id); for (const e of b.eq) have.add(e.id); } }
   for (const it of d.items) have.add(it.id);
-  for (const k of ['np', 'nw']) {
+  for (const k of ['np', 'nw', 'pl']) {
     if (!Array.isArray(a[k])) continue;
     const ids = [...new Set(a[k].filter(id => typeof id === 'string' && have.has(id)))].slice(0, 5000);
     if (ids.length) out[k] = ids;

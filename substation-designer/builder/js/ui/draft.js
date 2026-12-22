@@ -201,6 +201,7 @@ export function createDraft(app, st) {
   function finish() {
     if (!tool) return;
     if (tool.k === 'line' && tool.pts.length > 1) make();
+    else if (hasOff(tool.k) && tool.pts.length >= need(tool.k) && tool.hover) settle(tool.hover);
     else if (tool.pts.length) { tool.pts = []; say(); draw(tool.hover); }
     else stop();
   }

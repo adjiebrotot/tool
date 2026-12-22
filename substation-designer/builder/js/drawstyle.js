@@ -262,7 +262,7 @@ export function scaleText(scale, st) {
 /* Lettering is upper case (ISO 3098, AS 1100.101). Unit symbols and the symbols of quantities
    keep their case (kV, mm, Um), or the drawing would say a megavolt-ampere is a milli-anything. */
 const UNIT = { KV: 'kV', MM: 'mm', KA: 'kA', HZ: 'Hz', M: 'm', S: 's', KN: 'kN', KG: 'kg', KM: 'km', MW: 'MW', MVA: 'MVA', MVAR: 'MVAr', A: 'A', FT: 'ft', MI: 'mi' };
-const KEEP = /\b(Um|Ur|Ik|Ir|Irf|tk|ph|Ik'')\b/g;
+const KEEP = /\b(Um|Ur|Ik|Ir|Irf|tk|ph|Ik''|kV|kA|mm|Hz|kVA|MVAr|mH|pF)\b/g;
 export function caps(s) {
   s = String(s == null ? '' : s);
   const keep = [];

@@ -7,7 +7,7 @@ import { newEl, newYard, nextId, figs, bayFigs, findAny, isEnd, colOf, feedsOf, 
 import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
-import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures } from './generator.js';
+import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures, raiseSpan } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
@@ -205,6 +205,7 @@ export function addBay(d, yardId, kind, opts = {}) {
   let col;
   if (opts.insert != null) { col = Math.max(0, Math.round(opts.insert)); if (usedCols(y).has(col)) shiftCols(d, y, col, 1); }
   else col = freeCol(y, opts.col);
+  fitYard(y, kind);
   const bay = { id: nextId(d, 'b'), name: opts.name || (dia || (kind === 'spare' && isDiam(y)) ? diameterName(y, kind) : nextName(y, kind, null, d)), kind, col, side, eq: bayEquipment(d, y, kind, side) };
   y.bays.push(bay);
   if (!isIndoor(y)) { retie(y, bay); fitBay(y, bay); }
@@ -262,6 +263,17 @@ export function addBay(d, yardId, kind, opts = {}) {
   return bay.id;
 }
 
+// A switchyard before its first bay: the bay width and phase spacing its scheme needs, the second
+// busbar as far off as those take, and its spans over the busbars high enough. Typed figures stay.
+function fitYard(y, kind) {
+  if (isIndoor(y) || y.bays.some(b => b.eq.length)) return;
+  const probe = Object.assign({}, y, { fig: {} }), c = figs(y), own = k => y.fig && y.fig[k] > 0;
+  yardFigures(probe, { scheme: y.buses.length > 1 ? y.scheme : 'sbb', lines: kind === 'line' ? 1 : 0 });
+  for (const k of ['p', 'W']) if (probe.fig[k] > c[k] + 1e-6 && !own(k)) y.fig = Object.assign({}, y.fig, { [k]: probe.fig[k] });
+  const s2 = y.buses.length === 2 ? secondBus(y) : null;
+  if (s2 != null && Math.abs(s2) > Math.abs(y.buses[1].s - y.buses[0].s) + 0.01) y.buses[1].s = R2(y.buses[0].s + s2);
+  if (!own('spanZ')) raiseSpans(y);
+}
 /* A bay drawn by hand is as wide, and its phases as far apart, as the Quick Builder would make it: two
    selector banks need more than one. The first bay of a switchyard sets the figures of the yard; one
    put beside bays that stand takes its own. A figure typed for the yard is kept. */
@@ -796,6 +808,18 @@ export function addBus(d, yardId) {
 export function setScheme(d, y, scheme) {
   y.scheme = scheme;
   if (y.buses.length === 1 && !y.bays.some(b => b.eq.length) && secondBus(y) != null) addBus(d, y.id);
+}
+// High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
+export function raiseSpans(y) {
+  if (isIndoor(y) || (y.scheme !== 'mtb' && !isDiam(y)) || y.buses.length < 2) return;
+  const c = figs(y), sf = safety(y);
+  if (y.scheme === 'mtb') {
+    const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
+    raiseSpan(y, c, sf, far + Math.abs(y.buses[1].s - y.buses[0].s) + c.bp + legOff(c, sf) + 4);
+  } else {
+    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: yardBreaker(y), nb: breakersOf(y), scheme: y.scheme });
+    raiseSpan(y, c, sf, Math.abs(y.buses[1].s - y.buses[0].s) / 2 + G.out1 + 1.7 * c.pitch);
+  }
 }
 /* How far apart two busbars side by side stand: their steel clear of each other, a footing apart
    (steel: that alone, without the room the builder leaves between them). */

@@ -186,6 +186,7 @@ export function kindFor(a, b, want) {
 
 /* ---- The design's side of a conductor --------------------------------------------------------- */
 export const wiresOf = d => d.wires || [];
+export const kindOf = w => (w.P && w.P.kind) || 'cond';
 export const wireParams = (d, it) => resolveParams(DEFS.wire, it.P, wireFigs(d, it));
 export function wireYard(d, it) {
   for (const id of [it.yard, ...[it.a, it.b].map(e => { const f = e && e.o && findAny(d, e.o); return f ? (f.yard ? f.yard.id : f.item && f.item.yard) : null; })]) { const y = id && d.yards.find(v => v.id === id); if (y) return y; }
@@ -217,7 +218,7 @@ export function syncFeeds(d) {
   let said = null;
   const live = new Map();
   for (const it of wiresOf(d)) {
-    if (!isLive((it.P && it.P.kind) || 'cond')) continue;
+    if (!isLive(kindOf(it))) continue;
     for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
       const plant = w.o && ['hv', 'lv', 'tv'].includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
@@ -641,10 +642,21 @@ export function runByHand(d, S, bayId, key) {
   return w;
 }
 
-/* Every conductor of the design, once the bays and the plant are in place. */
+/* Every conductor of the design, once the bays and the plant are in place. A piece standing on its
+   own has no phases of its own: the first conductor run to it from a bay, a busbar or a winding
+   numbers them, so the outer two change places where they would land the other way round. */
 export function buildWires(S, d) {
-  for (const it of wiresOf(d)) {
-    const R = layWire(S, d, it);
+  const alone = e => { const R = e && e.o && S.els[e.o]; return R && isFree(R.bay) ? R.bay : null; }, known = new Set();
+  const numbered = e => !!(e && e.o) && (!alone(e) || known.has(alone(e).id)), left = wiresOf(d).slice();
+  while (left.length) {
+    const it = left.splice(Math.max(0, left.findIndex(w => isLive(kindOf(w)) && (numbered(w.a) || numbered(w.b)))), 1)[0];
+    let R = layWire(S, d, it);
+    if (isLive(R.P.kind)) for (const e of [it.b, it.a]) {
+      const bay = alone(e);
+      if (!bay || known.has(bay.id)) continue;
+      if (R.flip) { swapPhases(S, bay); R = layWire(S, d, it); }
+      known.add(bay.id);
+    }
     S.wires[it.id] = R;
     for (const p of R.out.prims) {
       if (S.drawingOnly && p.only3d) continue;
@@ -654,6 +666,11 @@ export function buildWires(S, d) {
     }
     if (!R.out.nolabel) S.labels.push({ o: it.id, text: it.desig || 'C', sub: '', at: middle(R), route: R.route, kind: 'wire' });
   }
+}
+function swapPhases(S, bay) {
+  for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
+  for (const p of S.prims) if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) p.phase = 2 - p.phase;
+  cache.delete(S);
 }
 // The middle of its longest run, for its name
 function middle(R) {

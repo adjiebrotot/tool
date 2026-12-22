@@ -149,7 +149,9 @@ export function analyse(d) {
       // The arc ends short of the far end of either piece, and short of a road branching off either
       // one near the corner (its kerb returns need straight kerb to meet)
       const room = e => {
-        let r = 0.48 * e.s.L;
+        // (all of a piece that ends free, half of one that goes on)
+        const far = ends.find(f => f.s === e.s && f.k !== e.k), on = !far || ends.some(g => g.s !== e.s && dist(g.p, far.p) < TOL) || hostOf(segs, far);
+        let r = on ? 0.48 * e.s.L : e.s.L - e.s.W / 2 - 0.5;
         for (const f of ends) {
           if (f.s === s1 || f.s === s2) continue;
           const h = hostOf(segs, f);

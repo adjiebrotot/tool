@@ -37,7 +37,7 @@ import { itemFoot, overlapArea, gapBetween } from './rules.js';
 import { layoutItem } from './layout.js';
 import { yardFigures, lvFigures, sizeSwitchgear, layoutPlant, extent, lenOf, busClear } from './generator.js';
 import { standard, respread, readBay, slacks, pushOut, overrun, lastX, bayAxis, plantRoom } from './spacing.js';
-import { feedMap, ownerOf, raiseSpans, spreadRow, clearRoutes } from './arrange.js';
+import { feedMap, ownerOf, spreadRow, clearRoutes } from './arrange.js';
 import { carryWires, wiresOf } from './conductors.js';
 import { endsOf, setEnds } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
@@ -483,8 +483,8 @@ function retied(y0, bay0, y, bay) {
 function heights(p) {
   const { y0, y, e } = p;
   if (!p.figs && !p.busMoved) return;
-  if (e.fig.spanZ == null && y0.fig.spanZ != null) raiseSpans(y);
-  else if (e.fig.spanZ === y0.fig.spanZ) { const q = clone(y0); raiseSpans(q); if (figs(q).spanZ === figs(y0).spanZ) raiseSpans(y); }
+  if (e.fig.spanZ == null && y0.fig.spanZ != null) E.raiseSpans(y);
+  else if (e.fig.spanZ === y0.fig.spanZ) { const q = clone(y0); E.raiseSpans(q); if (figs(q).spanZ === figs(y0).spanZ) E.raiseSpans(y); }
   const q0 = clone(y0), q = clone(y);
   sizeSwitchgear(q0); sizeSwitchgear(q);
   for (const bay of y.bays) for (const el of bay.eq) {

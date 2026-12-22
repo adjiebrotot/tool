@@ -82,7 +82,7 @@ import { endsOf } from './net.js';
 import { meet } from './grips.js';
 import { topZ } from './layout.js';
 import { isIndoor, roleOf } from './indoor.js';
-import { feedsOf, allBays, PLANT, diamBay, breakersOf } from './model.js';
+import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -216,6 +216,11 @@ export function ruleIssues(d, S) {
   for (const y of d.yards) {
     for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, diamBay(y, bay) ? breakersOf(y) : 0, add, S);
     for (const bay of y.free || []) for (const e of bay.eq) interlock(bay, e, S, add);
+    // A ring has a breaker either side of every circuit
+    if (y.scheme === 'ring' && isDiam(y)) for (const u of y.buses) {
+      const on = y.bays.filter(b => ['line', 'cable', 'tx'].includes(b.kind) && !diamBay(y, b) && b.eq.some(e => e.type === 'ds' && e.bus === u.id));
+      if (on.length > 1) add('warn', 'ring-share', on.map(b => b.id), on.map(b => b.name).join(' and ') + ' share one corner of the ring', 'No breaker parts them on ' + u.name + ', so a fault on one takes the other out with it. ' + (breakersOf(y) === 3 ? 'A breaker and a half suits more than six circuits.' : 'Three breakers a diameter give each circuit a corner of its own, up to six.'));
+    }
     // One bay per transformer winding
     const fed = {};
     for (const bay of y.bays) for (const f of feedsOf(bay)) {

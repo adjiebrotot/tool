@@ -103,7 +103,7 @@ const res = await page.evaluate(async () => {
   try {
     const d = M.normalise(M.blankDesign());
     d.site.W = 200; d.site.D = 200;
-    NET.addRoute(d, 'road', [80, 100], [100, 100], { P: { W: 5.5, R: 12 } }); NET.addRoute(d, 'road', [100, 100], [100, 120], { P: { W: 5.5, R: 12 } });
+    NET.addRoute(d, 'road', [86, 100], [100, 100], { P: { W: 5.5, R: 12 } }); NET.addRoute(d, 'road', [100, 100], [100, 114], { P: { W: 5.5, R: 12 } });
     const S = layout(d), all = bends(d, S);
     ok('short pieces: one bend', all.length === 1, all.length + ' bends');
     if (all.length) {
@@ -111,6 +111,16 @@ const res = await page.evaluate(async () => {
       ok('short pieces: arc cut down', all[0].A.ri < 12 - 0.05, 'ri ' + f3(all[0].A.ri));
     }
   } catch (e) { ok('short pieces', false, String(e && e.stack || e)); }
+
+  // ---- A piece whose far end is free gives the bend all of its length: the radius set is kept
+  try {
+    const d = M.normalise(M.blankDesign());
+    d.site.W = 200; d.site.D = 200;
+    NET.addRoute(d, 'road', [80, 100], [100, 100], { P: { W: 5.5, R: 12 } }); NET.addRoute(d, 'road', [100, 100], [100, 120], { P: { W: 5.5, R: 12 } });
+    const S = layout(d), all = bends(d, S);
+    ok('free ends: one bend', all.length === 1, all.length + ' bends');
+    if (all.length) { holds('free ends', all[0], 5.5, null); ok('free ends: the radius set', Math.abs(all[0].A.ri - 12) < 0.01, 'ri ' + f3(all[0].A.ri)); }
+  } catch (e) { ok('free ends', false, String(e && e.stack || e)); }
 
   // ---- Every template's bends
   for (const t of G.TEMPLATES) {
