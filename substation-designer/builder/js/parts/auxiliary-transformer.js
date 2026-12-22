@@ -245,7 +245,7 @@ export function pad(g, P, D) {
     g.box(xb + 0.01, 0, top, dx + 0.06, wy + 0.06, 0.03, 'tank');                           // lid with a drip edge
     // Bolted front cover (no hinge: the HV terminations are behind it) and its danger plate
     boltedCover(d, L / 2 + 0.01 + dx, 1, wy, z0, top);
-    placard(g, [L / 2 + dx + 0.026, 0, z0 + hb * 0.62 + 0.07], [1, 0, 0], 0.2, 0.1, 'voltageSign');
+    placard(g, [L / 2 + dx + 0.026, 0, z0 + hb * 0.62 + 0.07], [1, 0, 0], 0.2, 0.1, 'hv');
     d.tube([[L / 2 + 0.05, wy / 2 + 0.005, z0 + 0.06], [L / 2 + 0.02, W / 2 + 0.01, z0 + 0.06]], 0.006, 'cu');   // bond to the tank
     hv = [-1, 0, 1].map(i => [xb, i * sp, r2(z0 + hb * 0.7)]);
     hvCable = [-1, 0, 1].map(i => [xb, i * sp, z0]);

@@ -26,11 +26,12 @@ async function piece(type, kv, P) {
   const R = resolveParams(defn, P, c);
   const o = defn.build(R, defn.kind === 'bay' ? { c, ph: [-c.p, 0, c.p], W: c.W, live: [], link: null } : { c });
   const plate = nameplate(o.prims);
-  return { defn, P: R, prims: plate ? o.prims.concat(plate) : o.prims };
+  return { defn, P: R, c, prims: plate ? o.prims.concat(plate) : o.prims };
 }
 
 /* The maker's plate every downloaded model carries, as a maker's own nameplate sits on its
-   plant: a small brushed plate with the circled A, adjiebrotot and the licence, on the side
+   plant: a small brushed plate with the circled A and its bolt, the maker's name and the
+   licence (builder/js/plates.js draws it), on the side
    of the mechanism cabinet, or on a footing where the piece has no cabinet (a building's
    cabinets are indoors, so it goes on its plinth). 3D only: the drawings never show it. */
 function nameplate(prims) {
@@ -56,7 +57,7 @@ function nameplate(prims) {
         // Not where something stands against that face (a cable box on a transformer's end)
         const at = [q.c[0] + f.n[0] * (d + 0.02), q.c[1] + f.n[1] * (d + 0.02), z];
         if (prims.some(b => b.k === 'box' && b !== q && !b.planOnly && inBox(at, b))) continue;
-        return { k: 'box', plate: true, only3d: true, m: 'brand', s: [w, 0.002, h], yaw: Math.atan2(f.n[0], -f.n[1]),
+        return { k: 'box', plate: true, only3d: true, m: 'sign', pic: 'brand', lic: true, s: [w, 0.002, h], yaw: Math.atan2(f.n[0], -f.n[1]),
           c: [q.c[0] + f.n[0] * d, q.c[1] + f.n[1] * d, z], L: 'eq' };
       }
     }
@@ -97,12 +98,13 @@ function stamp(glb) {
 }
 
 export async function model(type, kv, P, name) {
-  const [{ defn, prims }, { project, bboxOf }, { createView3d }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
+  const [{ defn, P: R, c, prims }, { project, bboxOf }, { createView3d }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
   const bb = bboxOf(project(prims, { mode: 'plan' }));
   for (const q of prims) q.o = 'piece';
-  // The builder's 3D model, given just this piece (exportGLB reads only these three)
+  // The builder's 3D model, given just this piece (exportGLB reads only these, and its rating
+  // plates read the piece's own figures from S.own)
   const title = name || defn.name;
-  const app = { S: { prims }, d: { meta: { title } }, nameOf: () => title };
+  const app = { S: { prims, own: { piece: { type, P: R, c } } }, d: { meta: { title } }, nameOf: () => title };
   const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin: [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2], name: title });
   return stamp(await blob.arrayBuffer());
 }
@@ -114,11 +116,11 @@ export async function model(type, kv, P, name) {
    with nothing that operates. fans is null, or the piece's fans as a group with turn(ms), which
    sets them as they stand that long after the start. */
 export async function rig(type, kv, P, name) {
-  const [{ defn, prims }, { project, bboxOf }, { createView3d, posedGroup, fanGroup }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
+  const [{ defn, P: R, c, prims }, { project, bboxOf }, { createView3d, posedGroup, fanGroup }] = await Promise.all([piece(type, kv, P), import(B + 'project.js'), import(B + 'view3d.js')]);
   const bb = bboxOf(project(prims, { mode: 'plan' })), origin = [(bb.x0 + bb.x1) / 2, (bb.y0 + bb.y1) / 2];
   for (const q of prims) q.o = 'piece';
   const title = name || defn.name, moving = prims.filter(q => q.mv), rotors = prims.filter(q => q.k === 'rotor');
-  const app = { S: { prims: prims.filter(q => !q.mv && q.k !== 'rotor') }, d: { meta: { title } }, nameOf: () => title };
+  const app = { S: { prims: prims.filter(q => !q.mv && q.k !== 'rotor'), own: { piece: { type, P: R, c } } }, d: { meta: { title } }, nameOf: () => title };
   const blob = await createView3d(app, null, null).exportGLB({ plain: true, origin, name: title });
   return { still: await blob.arrayBuffer(), moving, at: moving.length ? moving[0].mv.at : 0, pose: f => posedGroup(moving, f, { origin }),
     fans: rotors.length ? fanGroup(rotors, { origin }) : null };

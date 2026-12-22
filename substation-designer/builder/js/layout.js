@@ -28,6 +28,7 @@
                                                      cable below ground (LV, or a cable box)     */
 
 import { DEFS, resolveParams, stateTag } from './library.js';
+import { placard } from './parts/detail.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
 import { safety, ratingsOf } from './classes.js';
@@ -1293,10 +1294,12 @@ function buildSite(S, d) {
       const o = arm * ca * k / 5, z = H - 0.05 + arm * ca * k / 5;
       only3d(g.tube([[a[0] + ox * o, a[1] + oy * o, z], [b[0] + ox * o, b[1] + oy * o, z]], 0.005, 'steelw'));
     }
-    // Danger signs on the outside of the mesh, about every 40 m, and not on the plan
+    // Danger signs on the outside of the mesh, about every 40 m, and not on the plan: danger, high
+    // voltage, keep out (AS 1319, ISO 7010 or ANSI Z535 as the sheet is drawn), 450 by 300
     for (let q = 0; q * 40 + 20 < L; q++) {
       const t = (q * 40 + 20) / L, x = a[0] + (b[0] - a[0]) * t + ox * 0.03, y = a[1] + (b[1] - a[1]) * t + oy * 0.03;
-      noPlan(g.box(x, y, 1.45, 0.5, 0.012, 0.35, 'sign', yaw)); noPlan(g.box(x + ox * 0.007, y + oy * 0.007, 1.7, 0.5, 0.012, 0.1, 'warn', yaw));
+      noPlan(g.box(x, y, 1.35, 0.45, 0.012, 0.3, 'sign', yaw));
+      placard(g, [x + ox * 0.007, y + oy * 0.007, 1.5], [ox, oy, 0], 0.45, 0.3, 'keepout');
     }
   }
   // One leaf of gate: a braced frame of tube with mesh, from the hinge post hp toward the free end
@@ -1309,7 +1312,8 @@ function buildSite(S, d) {
     only3d(g.tube([at(P0, gh * 0.5), at(P1, gh * 0.5)], 0.016, 'gate'));
     for (const k of [1, 2, 3, 4]) only3d(g.tube([at(P0, gh + 0.1 * k), at(P1, gh + 0.1 * k)], 0.005, 'steelw'));   // wire along the top
     only3d(g.tube([[P0[0] - dx * 0.1, P0[1] - dy * 0.1, 0.3], [P0[0] - dx * 0.05 - ix * 0.08, P0[1] - dy * 0.05 - iy * 0.08, 0.22], [P0[0] + dx * 0.02, P0[1] + dy * 0.02, 0.3]], 0.008, 'cu'));   // flexible bond to the post
-    noPlan(g.box(m[0] - ix * 0.04, m[1] - iy * 0.04, 1.45, 0.5, 0.012, 0.35, 'sign', yw));
+    noPlan(g.box(m[0] - ix * 0.04, m[1] - iy * 0.04, 1.35, 0.45, 0.012, 0.3, 'sign', yw));
+    placard(g, [m[0] - ix * 0.047, m[1] - iy * 0.047, 1.5], [-ix, -iy, 0], 0.45, 0.3, 'keepout');
     // The swing, on the plan: a quarter arc from the closed leaf to its open position inside
     const pts = [];
     for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; pts.push([P0[0] + lw * (dx * Math.cos(a) + ix * Math.sin(a)), P0[1] + lw * (dy * Math.cos(a) + iy * Math.sin(a)), 0.01]); }
@@ -1346,6 +1350,22 @@ function buildSite(S, d) {
       // Hinged on the far post, latching on the one next to the vehicle gate
       const dx = -ped.dir * ux, dy = -ped.dir * uy;
       hung([ped.p[0] + dx * 0.1, ped.p[1] + dy * 0.1], dx, dy, PW - 0.2, ix, iy);
+    }
+    /* The site's name board outside the fence beside the gate, on the side away from the
+       pedestrian gate where it has room: the substation's name and voltages, who may enter and
+       the owner (plates.js writes it). On two posts, 1.2 by 0.6 m, its face to the road; in 3D
+       only, and moved with the gate */
+    const bw = 1.2, bh = 0.6, side = ped ? -ped.dir : 1;
+    const tb = [gc + side * (gw / 2 + 2.4), gc - side * (gw / 2 + (ped ? PW : 0) + 2.4)].find(t => t > bw / 2 + 0.5 && t < glen - bw / 2 - 0.5);
+    if (tb != null) {
+      const [cx, cy] = at1(tb), bx = cx - ix * 1.2, by = cy - iy * 1.2;
+      for (const sd of [-1, 1]) {
+        const px = bx + ux * sd * (bw / 2 - 0.1) + ix * 0.05, py = by + uy * sd * (bw / 2 - 0.1) + iy * 0.05;
+        only3d(g.box(px, py, 0, 0.06, 0.06, 1.75, 'galv', yw));
+        only3d(g.box(px, py, 0, 0.25, 0.25, 0.04, 'conc', yw));
+      }
+      only3d(g.box(bx, by, 1.05, bw + 0.04, 0.03, bh + 0.04, 'paint', yw));
+      placard(g, [bx - ix * 0.016, by - iy * 0.016, 1.07 + bh / 2], [-ix, -iy, 0], bw, bh, 'name');
     }
   }
   for (let i = gate0; i < g.p.length; i++) if (g.p[i]) g.p[i].gate = true;

@@ -510,7 +510,7 @@ def({
         driveTrain(g, open, [xm, ym], mt, [pins[k]], xd + xoff, Math.max(mt[1], y + yAbove), zl, QUARTER);
         for (const s of esSides) {
           const ym = y - rcol - 0.2;
-          keyLock(g, s * A / 2, ym, mechBox(g, s * A / 2, ym, zf0 - 0.08, true, y - rcol), keyAt === s);
+          keyLock(g, s * A / 2, ym, mechBox(g, s * A / 2, ym, zf0 - 0.08, true, y - rcol, s === line ? 'b' : 'a'), keyAt === s);
           rod(g, [s * A / 2, ym, zf0 - 0.08], [hinge(s), ym, zf0 - 0.08], 0.02);
           rod(g, [hinge(s), ym, zf0 - 0.08], [hinge(s), ym, zf1 + 0.06], 0.02);
           rod(g, [hinge(s), ym, zf1 + 0.06], [hinge(s), y + s * yo, zf1 + 0.06], 0.02);
@@ -533,7 +533,7 @@ def({
       // The earthing switch drive on the other end leg, its shaft through the blade hinges
       for (const s of esSides) {
         const xe = s * A / 2, ye = sup.y0 - sup.w / 2 - 0.2;
-        keyLock(g, xe, ye, mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2), keyAt === s);
+        keyLock(g, xe, ye, mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2, s === line ? 'b' : 'a'), keyAt === s);
         rod(g, [xe, ye, zf1 + 0.06], [hinge(s), ye, zf1 + 0.06], 0.02);
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }

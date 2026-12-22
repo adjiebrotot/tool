@@ -283,8 +283,8 @@ function txSym(sc, x, y, dir, P, w0, o, s = 1, opt = {}) {
 const pos = v => isFinite(+v) && +v > 0 ? +v : 0;
 const tstr = (v, def) => typeof v === 'string' && v.trim() ? v.trim() : def;
 const num1 = v => String(Math.round(v * 10) / 10);
-const SA_UR = [[36, 30], [72.5, 60], [123, 96], [145, 120], [170, 138], [245, 198], [300, 240], [362, 288], [420, 336], [550, 444]];
-function figOf(R) {
+export const SA_UR = [[36, 30], [72.5, 60], [123, 96], [145, 120], [170, 138], [245, 198], [300, 240], [362, 288], [420, 336], [550, 444]];
+export function figOf(R) {
   const c = R.c || {}, y = R.yard || {}, r = CL_RT(c.Um || y.Um || 145);
   const f = y.fig || {}, pick = k => pos(f[k]) || pos(c[k]) || r[k];
   return { Ir: pick('Ir'), Irf: pick('Irf'), Ik: pick('Ik'), tk: pick('tk') };
@@ -296,7 +296,7 @@ function coreLine(s) {
   for (const k of l) { const t = out[out.length - 1]; if (t && t.k === k) t.n++; else out.push({ k, n: 1 }); }
   return out.map(t => (t.n > 1 ? t.n + '×' : '') + t.k).join(', ');
 }
-const coresOf = (P, Um) => tstr(P.cores, Um >= 245 ? '5P20, 5P20, 5P20, 0.5, 0.2S' : Um >= 72.5 ? '5P20, 5P20, 0.5, 0.2S' : '5P20, 0.5, 0.2S');
+export const coresOf = (P, Um) => tstr(P.cores, Um >= 245 ? '5P20, 5P20, 5P20, 0.5, 0.2S' : Um >= 72.5 ? '5P20, 5P20, 0.5, 0.2S' : '5P20, 0.5, 0.2S');
 const clip = s => s.length > 34 ? s.slice(0, 33) + '…' : s;
 /* The rating lines (after the tag) a bay part carries beside its symbol */
 function ratingLines(sc, e) {

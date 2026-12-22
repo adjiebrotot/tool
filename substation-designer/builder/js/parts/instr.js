@@ -40,12 +40,12 @@ export function housing(g, y, z, h, ri, mat, tp = [1.05, 0.95]) {
   d.rev([0, y, z + h], [0, 0, -1], cup(ri.rc * tp[1]), 'alu', 24);
   return q;
 }
-/* The rating plate: stainless, etched (view3d.js draws it), a screw at each corner. c its middle,
-   normal the way it faces. */
+/* The rating plate: stainless, etched with the piece's ratings (plates.js), a screw at each corner.
+   c its middle, normal the way it faces. */
 export function plate(g, c, normal, w, h) {
   const F = face(g, [c[0], c[1], c[2] - h / 2], normal);
   F.panel(0, -0.004, w + 0.008, h + 0.008, 0, 0.003, 'steelw');
-  placard(g, F.at(0, h / 2, 0.0035), normal, w, h, 'plateSign');
+  placard(g, F.at(0, h / 2, 0.0035), normal, w, h, 'np');
   for (const u of [-1, 1]) for (const v of [0.008, h - 0.008]) bolt(g, F.at(u * (w / 2 - 0.008), v, 0.003), normal, 0.0035);
 }
 // A metal flange, a thin disc.

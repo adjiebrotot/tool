@@ -341,13 +341,14 @@ function boltThrough(d, p) {
 }
 
 /* ---- The oil-filled unit: plinth, tank, cooling, conservator ---------------------------------- */
-/* The rating plate: a blue enamelled plate (view3d.js draws its lines and the winding diagram) on a
-   stainless backing with a screw at each corner. c its middle, normal the way it faces. */
+/* The rating plate: the maker's plate (plates.js writes it from the piece's own ratings and draws
+   it, with the winding diagram) on a stainless backing with a screw at each corner. c its middle,
+   normal the way it faces. */
 export function ratingPlate(g, c, normal, w, h) {
   const F = face(g, [c[0], c[1], c[2] - h / 2], normal);
   F.panel(0, -0.012, w + 0.024, h + 0.024, 0, 0.006, 'steelw');
   const p = F.at(0, h / 2, 0.0065);
-  placard(g, p, normal, w, h, 'ratingSign');
+  placard(g, p, normal, w, h, 'np');
   for (const u of [-1, 1]) for (const v of [0.014, h - 0.014]) bolt(g, F.at(u * (w / 2 - 0.014), v, 0.006), normal, 0.007);
 }
 // A valve's hand wheel, painted red: the rim, four spokes and the hub on its stem
@@ -440,6 +441,7 @@ export function oilUnit(g, D, G) {
   // level gauge, earthing pads at the base corners with their copper leads
   if (!D.fit) {
     ratingPlate(g, [W / 2 + 0.004, -L * 0.2, zb + 1.5], [1, 0, 0], 0.36, 0.5);
+    if (zt - zb >= 2.15) placard(g, [W / 2 + 0.002, -L * 0.2, zb + 1.92], [1, 0, 0], 0.6, 0.2, 'label');   // its name and tag
     for (const dy of [0, 0.3]) g.box(-W / 2 - 0.08, L * 0.2 + dy, zt - 0.9, 0.16, 0.22, 0.26, 'cab');
     g.cylAx([W / 2 + 0.02, L * 0.32, zt - 0.7], [W / 2 + 0.12, L * 0.32, zt - 0.7], 0.12, 'glass');
   }

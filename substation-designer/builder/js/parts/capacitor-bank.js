@@ -144,7 +144,7 @@ def({
             }
             d.box(x, B.yy, z + can.h - 0.02, can.d + 0.014, can.w + 0.014, 0.02, 'galv');   // the welded lid seam
             for (const e of [-1, 1]) d.box(x, B.yy + e * (can.w / 2 + 0.012), z + can.h * 0.5, 0.11, 0.024, 0.06, 'galv');   // hanger brackets on the narrow ends
-            d.box(x, B.yy + R.side * (can.w / 2 + 0.004), z + can.h * 0.18, 0.1, 0.008, 0.07, 'sign');   // nameplate
+            placard(g, [x, B.yy + R.side * (can.w / 2 + 0.001), z + can.h * 0.18 + 0.035], [0, R.side, 0], 0.1, 0.07, 'np');   // nameplate
             if (fuse === 'ext') {
               // Expulsion fuse: its tube from the outer bushing out and up to the fuse bus, the spring at its top
               g.cylAx([x, B.yOut, B.zs - 0.02], [x, B.yO, B.zO], 0.012, 'porc');
@@ -288,9 +288,9 @@ def({
     // The gate's lock: a key interlock lock that takes the key the earthing switch frees
     d.box(fx0 - 0.06, 0, 1.16, 0.036, 0.27, 0.09, 'steelw');
     d.box(fx0 - 0.085, -0.09, 1.07, 0.04, 0.09, 0.12, 'brass');
-    d.box(fx0 - 0.058, gw / 4, 1.22, 0.38, 0.01, 0.28, 'sign', Math.PI / 2);
-    placard(g, [fx0 - 0.065, gw / 4, 1.36], [-1, 0, 0], 0.38, 0.28, 'voltageSign');
-    d.box(fx0 - 0.065, gw / 4, 0.86, 0.008, 0.38, 0.2, 'warn');           // stored charge notice: wait, then earth
+    // On the gate: danger, and the stored charge notice (wait, then earth)
+    placard(g, [fx0 - 0.065, gw / 4, 1.36], [-1, 0, 0], 0.3, 0.2, 'hv', { back: 'sign' });
+    placard(g, [fx0 - 0.065, gw / 4, 1.0], [-1, 0, 0], 0.3, 0.2, 'cap', { back: 'sign' });
     return { prims: g.p, term, foot: { x: Math.max(-fx0, fx1), y: fy }, gate: { x: fx0, w: gw }, plan: { series: plan.ns, parallel: plan.np, cans: 3 * plan.ns * plan.np, kvar: Math.round(can.kvar), stacks: S } };
   },
 });

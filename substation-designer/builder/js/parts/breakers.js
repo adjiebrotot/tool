@@ -13,7 +13,7 @@
    Each component is in a file of its own (breaker-live-tank.js, breaker-dead-tank.js); this file
    holds the pieces they share. */
 
-import { Detail, dial, face as facePanel, flangeDetail, boltCircle, bolt, gland } from './detail.js';
+import { Detail, dial, face as facePanel, flangeDetail, boltCircle, bolt, gland, placard } from './detail.js';
 import { Geo, insR, def, r2, interp, clearanceN, legR, legW, pad, palm, support, cabinet, PLINTH, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
@@ -36,7 +36,7 @@ export const colR = (h, c) => Math.max(legR(h), 0.1 + 0.00028 * c.Um);
 // Terminal palm width by rated current (IEC 62271-1 preferred values): bigger current, wider pad.
 export const palmW = Ir => Ir <= 1250 ? 0.1 : Ir <= 2500 ? 0.12 : 0.15;
 /* A mechanism cabinet (w along x, d along y, from z up) with its door on the face looking along
-   face = [fx, fy], a nameplate and a handle on the door, and the operator's door swing marked
+   face = [fx, fy], its operating label, the maker's rating plate and a handle on the door, and the operator's door swing marked
    in the plan: a dashed square the open leaf sweeps, in front of the door. On the door, the
    position indicator (IEC 62271-1): red I when the breaker is closed, green O when open. A
    breaker looks the same either way, so this is how the 3D model shows its normal state (st);
@@ -55,7 +55,13 @@ export function mechCab(g, x, y, z, w, d, h, face, st) {
   g.box(cx, cy, z + h * 0.07, fx ? t : dw, fx ? dw : t, h * 0.86, 'paint');   // door, same RAL 7035 grey as the cabinet
   const hx = x + fx * (w / 2 + t + 0.008), hy = y + fy * (d / 2 + t + 0.008);
   g.box(hx, hy, z + h * 0.45, fx ? 0.016 : 0.05, fx ? 0.05 : 0.016, 0.14, 'steel');
-  g.box(hx, hy + (fx ? dw * 0.3 : 0), z + h * 0.8, fx ? 0.006 : 0.12, fx ? 0.12 : 0.006, 0.07, 'sign');
+  // The operating label across the top of the door; the rating plate level with the indicator,
+  // on the other half of the door. The drawings keep the plate they always showed.
+  g.box(hx, hy + (fx ? dw * 0.3 : 0), z + h * 0.8, fx ? 0.006 : 0.12, fx ? 0.12 : 0.006, 0.07, 'sign').only2d = true;
+  const dx = x + fx * (w / 2 + t + 0.001), dy = y + fy * (d / 2 + t + 0.001), n = [fx, fy, 0];
+  if (h >= 0.8) placard(g, [dx, dy, z + h * 0.93 - 0.075], n, Math.min(0.3, dw * 0.9), 0.1, 'label');
+  const pw = Math.min(0.18, dw * 0.42);
+  placard(g, [dx - (fx ? 0 : dw * 0.25), dy + (fx ? dw * 0.25 : 0), z + h * 0.62 + 0.055], n, pw, pw * 0.7, 'np');
   // Recessed indicator bezel and a pair of door hinges on the latch's opposite edge.
   for (const f of [0.2, 0.76]) g.cyl(cx + fy * dw * 0.49, cy - fx * dw * 0.49, z + f * h, 0.014, h * 0.09, 'galv').noPlan = 1;
   if (st) g.box(hx - fx * 0.006 + (fx ? 0 : dw * 0.25), hy - fy * 0.006 - (fx ? dw * 0.25 : 0), z + h * 0.62 - 0.015,

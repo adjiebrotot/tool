@@ -128,9 +128,9 @@ def({
           // Front, first leaf: the kiosk nameplate, the maker's rating plate under it
           if (fy < 0 && i === 0 && j === 0) {
             const pw = Math.min(0.3, lw * 0.7), ph = Math.min(0.075, dh * 0.15), zn = dz1 - Math.min(0.1, dh * 0.15);
-            placard(g, [u, -W / 2 - 0.031, zn], [0, -1, 0], pw, ph, 'kioskSign');
-            g.box(u, -W / 2 - 0.025, zn - ph / 2, pw, 0.01, ph, 'sign').noPlan = 1;
-            if (dh >= 0.9 && lw >= 0.25) placard(g, [u, -W / 2 - 0.0215, zn - ph - 0.07], [0, -1, 0], 0.1, 0.05, 'brand');
+            const S = placard(g, [u, -W / 2 - 0.031, zn], [0, -1, 0], pw, ph, 'kiosk');
+            g.box(u, -W / 2 - 0.025, zn - S.h / 2, S.w, 0.01, S.h, 'sign').noPlan = 1;
+            if (dh >= 0.9 && lw >= 0.25) placard(g, [u, -W / 2 - 0.0215, zn - S.h / 2 - 0.08], [0, -1, 0], 0.13, 0.09, 'np');
           }
         }
         swing(g, 'x', fy * W / 2, 0, { a, b, leaves: nl, side: fy }, pz);

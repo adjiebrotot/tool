@@ -31,7 +31,7 @@
    Each component is in a file of its own (disconnector.js, earthing-switch.js); this file
    holds the pieces they share. */
 
-import { Detail, bolt, flangeDetail } from './detail.js';
+import { Detail, bolt, flangeDetail, placard } from './detail.js';
 import { movePrim } from '../geo.js';
 import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
@@ -40,12 +40,23 @@ export { palm } from './common.js';
 /* An operating mechanism on its support: a cabinet whose middle is about 1.2 m up (motor
    operated; small for a manual earthing switch drive), bolted to the support leg whose face is
    at yLeg by two channel brackets, and a vertical drive shaft from its top to zTop. */
-export function mechBox(g, x, y, zTop, small, yLeg) {
+export function mechBox(g, x, y, zTop, small, yLeg, es) {
   const w = small ? 0.38 : 0.5, d = small ? 0.28 : 0.34, h = small ? 0.5 : 0.72, z = 1.2 - h / 2;
   cabinet(g, x, y, z, w, d, h);
   if (yLeg != null) {
     const s = Math.sign(y - yLeg) || 1, yb = y - s * d / 2, L = Math.abs(yb - yLeg) + 0.08;
     for (const zz of [z + 0.08, z + h - 0.14]) g.box(x, (yb + yLeg) / 2, zz, 0.06, L, 0.06, 'galv');
+    /* On the face away from the leg (the door, 27 mm proud, when that is the -y face): the
+       operating label with the bay, what the switch is and its tag, and on a main mechanism the
+       maker's rating plate under it, clear of the door handle. A drive of an earthing switch
+       carries its label beside the position indicator (earthing-switch.js cabinetFace); es says
+       which side's earthing switch a disconnector's own drive works ('a' busbar, 'b' line). */
+    const n = [0, s, 0], yf = y + s * (d / 2 + (s < 0 ? 0.028 : 0.001));
+    if (small) placard(g, [x + 0.065, yf, z + h * 0.88], n, 0.225, 0.075, 'label', es ? { es } : {});
+    else {
+      placard(g, [x, yf, z + h - 0.09], n, 0.3, 0.1, 'label');
+      placard(g, [x - 0.06, yf, z + h * 0.66], n, 0.14, 0.1, 'np');
+    }
   }
   if (zTop > z + h + 0.2) {
     g.cyl(x, y, z + h + 0.04, 0.035, 0.08, 'galv');

@@ -1,7 +1,7 @@
 /* Control building (bld): one component of the library, in a file of its own (library.js gathers them).
    What it shares with the other buildings is in buildings.js. */
 
-import { Detail, face } from './detail.js';
+import { Detail, face, placard } from './detail.js';
 import { recessedFan } from './cooling.js';
 import { def, Geo, riser } from './common.js';
 import { clamp, louvres, wallRun, panel, cabRow, circle } from './buildings.js';
@@ -81,14 +81,14 @@ def({
     const door = (list, uc, w, extra = {}) => list.push(Object.assign({ a: uc - w / 2, b: uc + w / 2, type: 'door', head: F + 2.1 }, extra));
     const win = (list, uc, w, sill = 1.0, head = 2.2) => list.push({ a: uc - w / 2, b: uc + w / 2, type: 'win', sill: F + sill, head: F + head, side: 1 });
     for (const k of cols) {
-      if (k.id === 'bat') door(front, k.xc, 1.0, { side: -1, hinge: 'a' });
-      if (k.id === 'lv') door(front, k.xc, 1.0, { side: -1, hinge: 'b' });
+      if (k.id === 'bat') door(front, k.xc, 1.0, { side: -1, hinge: 'a', room: 'bat' });
+      if (k.id === 'lv') door(front, k.xc, 1.0, { side: -1, hinge: 'b', room: 'lv' });
       if (k.id === 'relay' || k.id === 'swgr') {
         // An equipment double door (2.4 m wide) the panels come in by
         const big = Math.min(2.4, k.w - 1.2);
-        if (big >= 1.6) door(front, k.x0 + Math.min(k.w / 2, big / 2 + 1.0), big, { leaves: 2, side: -1, head: F + (k.id === 'swgr' ? 2.7 : 2.4) });
-        else door(front, k.xc, Math.min(1.0, k.w - 0.4), { side: -1 });
-        if (k.id === 'swgr' && k.w >= 10) door(front, k.x1 - 1.0, 1.0, { side: -1, hinge: 'b' });   // a second way out of a long switchroom
+        if (big >= 1.6) door(front, k.x0 + Math.min(k.w / 2, big / 2 + 1.0), big, { leaves: 2, side: -1, head: F + (k.id === 'swgr' ? 2.7 : 2.4), room: k.id });
+        else door(front, k.xc, Math.min(1.0, k.w - 0.4), { side: -1, room: k.id });
+        if (k.id === 'swgr' && k.w >= 10) door(front, k.x1 - 1.0, 1.0, { side: -1, hinge: 'b', room: 'swgr' });   // a second way out of a long switchroom
         if (k.id === 'relay' || !col('relay')) for (let n = Math.floor(k.w / 4.5), i = 0; i < n; i++) win(back, k.x0 + k.w * (i + 0.5) / n, 1.2);
       }
       if (k.id === 'amen') door(front, k.xc, 1.0, { side: -1, hinge: 'b', head: F + 2.4 });   // the main entry, 2400 x 1000
@@ -399,6 +399,14 @@ def({
         detail.box(xl, -W / 2 - 0.05, o.head - 0.05, 0.26, 0.1, 0.16, 'alu');
         detail.box(xl, -W / 2 - 0.101, o.head - 0.03, 0.2, 0.004, 0.11, 'sign');
       }
+    }
+    // By each room's outside door, on the latch side at eye height, the room's sign: what it is
+    // and what it warns of (no smoking or naked flames at the battery room, danger at a switchroom)
+    for (const o of front) {
+      if (o.type !== 'door' || !o.room || P.rooms === 'off') continue;
+      const sw = 0.45, gap = 0.15 + sw / 2, latchB = o.leaves === 2 || o.hinge !== 'b';
+      const u = (latchB ? [o.b + gap, o.a - gap] : [o.a - gap, o.b + gap]).find(v => Math.abs(v) < L / 2 - sw / 2 - 0.1 && clearOf(front, v, sw / 2 + 0.05));
+      if (u != null) placard(g, [u, -W / 2 - 0.001, F + 1.6], [0, -1, 0], sw, sw / 2, 'room', { room: o.room });
     }
     // The building's main earth bar by the cable entry, bonded down into the trench to the grid
     const rl = col('relay');

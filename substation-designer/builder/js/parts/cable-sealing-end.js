@@ -174,7 +174,7 @@ def({
     });
     // The link box's earth conductor up from the grid, its danger notice
     riser(g, lb[0] + 0.05, lb[1] + 0.06, 0.48);
-    placard(g, [lb[0] + 0.18, lb[1] - 0.13, 0.86], [1, 0, 0], 0.11, 0.075, 'warn');
+    placard(g, [lb[0] + 0.18, lb[1] - 0.13, 0.86], [1, 0, 0], 0.1, 0.07, 'hv');
     // ends: where each phase's cable runs on below ground, away from the yard
     return { prims: g.p, term, ends: ph.map(y => [1.6, y, -1.2]) };
   },

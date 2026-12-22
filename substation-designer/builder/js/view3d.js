@@ -19,6 +19,7 @@ import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } fr
 import { createWalkHud } from './ui/walkhud.js';
 import { DEFS, stateOf } from './library.js';
 import { statusMap } from './status.js';
+import { plateCtx, picSpec, drawPic, picPixels, picSurface, hash } from './plates.js';
 
 export function loadThree() {
   if (T) return Promise.resolve(T);
@@ -59,13 +60,6 @@ const MAT = {
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
-  // The maker's plate on a downloaded component (components/cad.js): its own picture, not a tiled grain
-  voltageSign: { c: 0xffffff, r: 0.58, t: 'voltageSign' },
-  kioskSign: { c: 0xffffff, r: 0.58, t: 'kioskSign' },
-  accessSign: { c: 0xffffff, r: 0.58, t: 'accessSign' },
-  ratingSign: { c: 0xffffff, r: 0.4, t: 'ratingSign' },
-  plateSign: { c: 0xffffff, r: 0.4, m: 0.35, t: 'plateSign' },
-  brand: { c: 0xffffff, r: 0.42, m: 0.3, t: 'brand' },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
 };
@@ -130,104 +124,6 @@ function texture(kind) {
       for (let i = 0; i < 9000; i++) { const k = rnd(); c.fillStyle = k < 0.5 ? 'rgba(40,70,25,0.35)' : k < 0.85 ? 'rgba(140,165,80,0.35)' : 'rgba(150,130,70,0.3)'; c.fillRect(rnd() * n, rnd() * n, 1 + rnd() * 2, 2 + rnd() * 5); }
       for (let i = 0; i < 20; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(20,40,10,0.07)' : 'rgba(180,190,100,0.07)'; c.beginPath(); c.arc(rnd() * n, rnd() * n, 30 + rnd() * 80, 0, 6.3); c.fill(); }
     });
-  } else if (kind === 'voltageSign' || kind === 'accessSign' || kind === 'kioskSign') {
-    // The plate's UVs use the middle half of the square texture.
-    t = canvasTex(512, c => {
-      const hazard = kind === 'voltageSign';
-      c.fillStyle = hazard ? '#ffce32' : '#ecf0f3';
-      c.fillRect(0, 0, 512, 512);
-      c.strokeStyle = c.fillStyle = '#16212b';
-      c.lineWidth = 9;
-      c.strokeRect(9, 137, 494, 238);
-      if (hazard) {
-        c.lineJoin = 'round';
-        c.stroke(new Path2D('M 126 163 L 38 346 H 214 Z'));
-        c.fill(new Path2D('M 136 205 L 88 279 H 122 L 110 326 L 163 254 H 128 L 157 205 Z'));
-      }
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.font = 'bold 58px Arial, sans-serif';
-      if (hazard) {
-        c.fillText('HIGH', 354, 221);
-        c.fillText('VOLTAGE', 354, 295, 244);
-      } else {
-        c.font = 'bold 112px Arial, sans-serif';
-        c.fillText(kind === 'accessSign' ? 'SERVICE ACCESS' : 'MARSHALLING', 256, 256, 442);
-      }
-    });
-    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-  } else if (kind === 'ratingSign') {
-    // A transformer's rating plate: blue enamel, its rows of figures and the winding diagram
-    // engraved white. Drawn 360 by 500 in the middle half of the texture the plate's UVs use.
-    t = canvasTex(512, c => {
-      c.fillStyle = '#1b3f8f'; c.fillRect(0, 0, 512, 512);
-      c.translate(0, 128); c.scale(512 / 360, 256 / 500);
-      c.strokeStyle = c.fillStyle = '#eef2f8'; c.lineWidth = 3;
-      c.strokeRect(10, 10, 340, 480);
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = 'bold 34px Arial, sans-serif'; c.fillText('TRANSFORMER', 180, 42, 310);
-      c.lineWidth = 2;
-      for (let i = 0; i < 9; i++) {   // the rows: a label, and its figures in a boxed field
-        const y = 74 + i * 25;
-        c.fillRect(26, y + 9, 60 + rnd() * 46, 7);
-        c.strokeRect(150, y, 184, 22); c.fillRect(160, y + 9, 50 + rnd() * 60, 6); c.fillRect(256, y + 9, 26 + rnd() * 40, 6);
-      }
-      for (const x of [70, 180, 290]) {   // a winding over its tapped winding for each phase
-        for (const [y0, k] of [[322, 4], [402, 3]]) for (let i = 0; i < k; i++) { c.beginPath(); c.arc(x, y0 + 8 + i * 16, 8, -1.571, 1.571); c.stroke(); }
-        c.beginPath(); c.moveTo(x, 312); c.lineTo(x, 322); c.moveTo(x, 386); c.lineTo(x, 402); c.moveTo(x, 450); c.lineTo(x, 466); c.stroke();
-      }
-      c.beginPath(); c.moveTo(70, 466); c.lineTo(290, 466); c.stroke();
-    });
-    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-  } else if (kind === 'plateSign') {
-    // An instrument transformer's rating plate: brushed stainless, its rows and a small winding
-    // diagram etched black. Drawn 480 by 320.
-    t = canvasTex(512, c => {
-      c.fillStyle = '#cdd1d4'; c.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 700; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(70,76,82,0.07)'; c.fillRect(0, rnd() * 512, 512, 1); }
-      c.translate(0, 128); c.scale(512 / 480, 256 / 320);
-      c.strokeStyle = c.fillStyle = '#23282d'; c.lineWidth = 3;
-      c.strokeRect(9, 9, 462, 302);
-      for (const [x, y] of [[24, 24], [456, 24], [24, 296], [456, 296]]) { c.beginPath(); c.arc(x, y, 6, 0, 6.3); c.fill(); }
-      c.fillRect(150, 24, 180, 14);
-      c.lineWidth = 2;
-      for (let i = 0; i < 6; i++) {
-        const y = 56 + i * 23;
-        c.fillRect(40, y + 7, 34 + rnd() * 34, 7); c.strokeRect(120, y, 116, 19); c.fillRect(128, y + 7, 30 + rnd() * 62, 6);
-        c.fillRect(256, y + 7, 34 + rnd() * 30, 7); c.strokeRect(330, y, 112, 19); c.fillRect(338, y + 7, 30 + rnd() * 58, 6);
-      }
-      c.beginPath(); c.moveTo(60, 222); c.lineTo(420, 222); c.stroke();
-      for (const x of [130, 240, 350]) {
-        for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x - 24 + i * 16, 244, 8, 3.1416, 0); c.stroke(); }
-        for (const u of [-32, 32]) { c.beginPath(); c.moveTo(x + u, 244); c.lineTo(x + u, 274); c.stroke(); c.beginPath(); c.arc(x + u, 279, 5, 0, 6.3); c.stroke(); }
-      }
-    });
-    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-  } else if (kind === 'brand') {  // a brushed nameplate: the circled A and the name, engraved
-    t = canvasTex(512, (c, n) => {
-      const h = n / 2, y0 = (n - h) / 2;
-      c.clearRect(0, 0, n, n);
-      const gr = c.createLinearGradient(0, y0, 0, y0 + h);
-      gr.addColorStop(0, '#d6d9dc'); gr.addColorStop(0.5, '#c3c7cb'); gr.addColorStop(1, '#cfd2d5');
-      c.fillStyle = gr; c.fillRect(0, y0, n, h);
-      for (let i = 0; i < 900; i++) { c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(60,64,70,0.05)'; c.fillRect(0, y0 + rnd() * h, n, 1); }
-      c.strokeStyle = '#7d838a'; c.lineWidth = 6; c.strokeRect(5, y0 + 5, n - 10, h - 10);
-      for (const [x, y] of [[22, y0 + 22], [n - 22, y0 + 22], [22, y0 + h - 22], [n - 22, y0 + h - 22]]) { c.fillStyle = '#8e949a'; c.beginPath(); c.arc(x, y, 7, 0, 6.3); c.fill(); }
-      // The circled A (logos/logo.svg), at 0.24 of its 680 unit box
-      c.save(); c.translate(40, y0 + h / 2 - 82); c.scale(0.24, 0.24);
-      c.fillStyle = '#0052cc'; c.beginPath(); c.arc(340, 340, 300, 0, 6.2832); c.fill();
-      c.strokeStyle = '#ffffff'; c.lineWidth = 46;
-      c.stroke(new Path2D('M 242,570 A 250,250 0 0 1 234,113 A 250,250 0 0 1 446,113 A 250,250 0 0 1 438,570'));
-      c.lineWidth = 42; c.lineCap = 'round'; c.beginPath(); c.moveTo(113, 354); c.lineTo(567, 354); c.stroke();
-      c.restore();
-      c.fillStyle = '#2a2f36'; c.textBaseline = 'middle';
-      c.font = 'bold 50px Arial, Helvetica, sans-serif'; c.fillText('adjiebrotot', 222, y0 + h / 2 - 22);
-      c.fillStyle = '#4a5058'; c.font = '21px Arial, Helvetica, sans-serif';
-      c.fillText('tool.adjiebrotots.com', 224, y0 + h / 2 + 26);
-      c.fillText('CC BY-NC 4.0', 224, y0 + h / 2 + 54);
-    });
-    t.wrapS = t.wrapT = T.ClampToEdgeWrapping;
-    t.userData = { mean: 1 };
   } else if (kind === 'mesh') {   // chain-link: diamond wires on a clear ground
     t = canvasTex(128, (c, n) => {
       const s = n / 3;
@@ -361,10 +257,9 @@ function ductBank(q) {
 function primGeoms0(q, out) {
   if (q.planOnly || q.only2d) return;   // a plan symbol only (a door swing, a road centre line)
   if (q.plate) {
-    // A nameplate: one face, its picture the middle band of the square texture, facing the way
-    // yaw turns -y, shared by the equipment labels and the maker's plate
-    const g = new T.PlaneGeometry(q.s[0], q.s[2]), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 0.25 + 0.5 * uv.getY(i));
+    // A sign or a plate: one face, facing the way yaw turns -y, its picture (plates.js) drawn
+    // to its own proportions and filling it
+    const g = new T.PlaneGeometry(q.s[0], q.s[2]);
     g.rotateX(Math.PI / 2);
     if (q.yaw) g.rotateZ(q.yaw);
     g.translate(q.c[0], q.c[1], q.c[2]);
@@ -649,7 +544,26 @@ export function createView3d(app, host, msg) {
   const TINT = { ex: { c: 0x9aa3ad, mix: 0.62 }, fu: { c: 0x5b8def, mix: 0.55, a: 0.38 }, rm: { c: 0xd0453a, mix: 0.6, a: 0.45 } };
   let stat = null;
   const tintOf = q => { const s = stat && q.o ? stat.get(q.o) : null; return s && s !== 'new' ? '~' + s : ''; };
-  const keyOf = q => matOf(q) + tintOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
+  const keyOf = q => (q.pic ? picKey(q) : matOf(q)) + tintOf(q) + (q.k === 'tube' && q.r < 0.05 ? THIN : '');
+  /* Signs and plates (plates.js): each picture is a material of its own, keyed by what it shows,
+     so the same sign anywhere in the yard is one texture, and a rating plate its piece's own (the
+     three phases of a piece share theirs). PICS holds each key's picture; picX the design they
+     are read from. */
+  const PICS = new Map();
+  let picX = null, picK = new WeakMap();
+  function picsFrom(a) { picX = plateCtx(a); picK = new WeakMap(); }
+  function picKey(q) {
+    let k = picK.get(q);
+    if (k) return k;
+    if (!picX) picsFrom(app);
+    let s;
+    try { s = picSpec(q, picX); } catch (e) { console.error(e); s = { k: q.pic, w: q.s[0], h: q.s[2] }; }
+    k = 'pic:' + hash(JSON.stringify(s)).toString(36);
+    if (!PICS.has(k)) PICS.set(k, s);
+    picK.set(q, k);
+    return k;
+  }
+  const isPic = m => m.startsWith('pic:');
   // Roofs off: the buildings open from above, to look at the switchgear and rooms inside
   let roofs = true;
   function setRoofs(on) { roofs = !!on; if (renderer) rebuild(true); }
@@ -735,6 +649,7 @@ export function createView3d(app, host, msg) {
   }
   // A material as the view draws it; forExport leaves out what a GLB cannot carry
   function makeMat(name) {
+    if (isPic(name)) return picMat(name);
     const [m, tint] = name.split('~'), s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
     const col = new T.Color(s.c);
     if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
@@ -745,10 +660,25 @@ export function createView3d(app, host, msg) {
     });
     const t = tint && TINT[tint];
     if (t) { M.color.lerp(new T.Color(t.c), t.mix); if (t.a) { M.transparent = true; M.opacity = t.a; M.depthWrite = false; } }
-    M.name = name;
+    // (named for what it is: a GLB's materials become a DXF's layers, which take no colon)
+    M.name = s.k === 'np' ? 'rating_plate' : 'sign_' + s.k;
     return M;
   }
   function mat(m) { return matCache[m] || (matCache[m] = makeMat(m)); }
+  // A sign's or a plate's material: its picture on a canvas of its own proportions
+  function picMat(name) {
+    const [k, tint] = name.split('~'), s = PICS.get(k) || { k: 'x', w: 0.1, h: 0.1 }, [W, H] = picPixels(s);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    try { drawPic(cv.getContext('2d'), s, W, H); } catch (e) { console.error(e); }
+    const tx = new T.CanvasTexture(cv);
+    tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
+    tx.userData.mimeType = 'image/jpeg';   // opaque, and the brushed grain packs far smaller than as PNG in a GLB
+    const sf = picSurface(s), M = new T.MeshStandardMaterial({ color: 0xffffff, map: tx, roughness: sf.r, metalness: sf.m });
+    const t = tint && TINT[tint];
+    if (t) { M.color.lerp(new T.Color(t.c), t.mix); if (t.a) { M.transparent = true; M.opacity = t.a; M.depthWrite = false; } }
+    M.name = name;
+    return M;
+  }
 
   /* The sky the metal and glaze reflect: a blue to pale horizon gradient, a ground that bounces
      warm grey, and a bright sun patch where the sun light sits. Built once, z up as the scene. */
@@ -951,6 +881,7 @@ export function createView3d(app, host, msg) {
     picks = [];
     const byMat = {}, sm = statusMap(app.d);
     stat = sm.any ? sm : null;
+    picsFrom(app);
     setFans();
     // The site gate's leaves are drawn on their own (drawLeaves), to swing open on a walk
     leafPrims = [];
@@ -965,7 +896,7 @@ export function createView3d(app, host, msg) {
         l = [];
         primGeoms(q, l);
         l = l.filter(Boolean);
-        if (!MAT[matOf(q)]?.t) for (const g of l) g.deleteAttribute('uv');
+        if (!q.pic && !MAT[matOf(q)]?.t) for (const g of l) g.deleteAttribute('uv');
         gCache.set(k, l);
       }
       return l;
@@ -985,10 +916,10 @@ export function createView3d(app, host, msg) {
         }
         if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
       }
-      const g = mergeKept(geoms, MAT[m.split('~')[0]]?.t);
+      const g = mergeKept(geoms, isPic(m) || MAT[m.split('~')[0]]?.t);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m);
+      mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
       mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
       mesh.userData.cached = true;
@@ -1000,6 +931,11 @@ export function createView3d(app, host, msg) {
     }
     // What this build did not use goes: a material with nothing in it now, a piece no longer drawn
     for (const [key, e] of mCache) if (e.live !== built) { e.mesh.geometry.dispose(); mCache.delete(key); changed = true; }
+    // (and a sign or plate no longer shown, its texture with it)
+    const keep = new Set([...mCache.keys()].map(k => k.split('~')[0]));
+    for (const q of leafPrims) if (q.pic) keep.add(picKey(q));
+    for (const k of Object.keys(matCache)) if (isPic(k) && !keep.has(k.split('~')[0])) { const M = matCache[k]; if (M.map) M.map.dispose(); M.dispose(); delete matCache[k]; }
+    for (const k of PICS.keys()) if (!keep.has(k)) PICS.delete(k);
     for (const [k, l] of gCache) if (!used.has(k)) { for (const g of l) g.dispose(); gCache.delete(k); }
     // Conductors and earthwires also as lines a few pixels wide, so they stay seen when the
     // tube is thinner than a pixel; where the tube is wider it hides the line
@@ -1561,7 +1497,7 @@ export function createView3d(app, host, msg) {
       const g = mergeAll(list);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key; mesh.receiveShadow = m !== 'fence';
+      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = m !== 'fence';
       if (m === 'fence') mesh.renderOrder = 1;
       leafGrp.add(mesh);
       picks.push({ mesh, cum: [[(g.index ? g.index.count : g.attributes.position.count) / 3, 'gate']], leaf: true });
@@ -2214,20 +2150,22 @@ export function createView3d(app, host, msg) {
     root.name = opts.name || app.d.meta.title || 'Substation';
     root.rotation.x = -Math.PI / 2;
     const byOwner = new Map();
+    // (each sign and plate with its own picture, as the view shows it)
+    picsFrom(app);
     for (const q of app.S.prims) {
       const o = q.o || 'site';
       if (only && !only.has(o)) continue;
       if (!byOwner.has(o)) byOwner.set(o, {});
-      const g = byOwner.get(o);
-      (g[matOf(q)] = g[matOf(q)] || []).push(q);
+      const g = byOwner.get(o), k = q.pic ? picKey(q) : matOf(q);
+      (g[k] = g[k] || []).push(q);
     }
     const mats = {};
     // The same materials as the view (their canvas textures go into the file too); the fence
     // panel is cut out with a mask, which every glTF viewer draws
     // Keep cutouts and printed faces even in a compact component GLB.
-    const textured = m => m === 'fence' || m === 'brand' || MAT[m]?.t?.endsWith('Sign');
-    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: textured(m) ? texture(MAT[m].t) : null }); M.name = m; return M; };
-    const matFor = m => mats[m] || (mats[m] = opts.plain && m !== 'fence' ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
+    const textured = m => m === 'fence' || isPic(m);
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
+    const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && m !== 'fence' ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);
@@ -2239,7 +2177,7 @@ export function createView3d(app, host, msg) {
         if (opts.origin) g.translate(-opts.origin[0], -opts.origin[1], 0);   // that point of the plan at 0, 0
         if (opts.plain && !textured(m)) { g.deleteAttribute('uv'); g = BGU.mergeVertices(g, 1e-4); }
         const mesh = new T.Mesh(g, matFor(m));
-        mesh.name = node.name + ' ' + m;
+        mesh.name = node.name + ' ' + (isPic(m) ? (PICS.get(m) || {}).k === 'np' ? 'rating plate' : 'sign' : m);
         node.add(mesh);
       }
       root.add(node);

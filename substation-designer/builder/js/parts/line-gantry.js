@@ -221,6 +221,7 @@ def({
     const hx = z => tube ? rAt(z) : (wb + (cw - wb) * (z - z0) / Math.max(1, zTop - z0)) / 2;
     const hy = z => tube ? rAt(z) : cw / 2;
     const opgw = P.peak > 0 ? (P.opgw === 'both' ? [-W / 2, W / 2] : P.opgw === 'one' ? [W / 2] : []) : [];
+    let board = false;
     for (const y of [-W / 2, W / 2]) {
       if (!built.get(y)) continue;
       const so = Math.sign(y) || 1;
@@ -229,8 +230,15 @@ def({
       riser(g, -ax / 2 - 0.01, y, 0.45, -1, 0);
       // Anti-climb guard: the climbing column has its own with the step bolts
       if (y !== -W / 2 && zTop > 3) g.box(0, y, 2.3, 2 * hx(2.45) + 0.5, 2 * hy(2.45) + 0.5, 0.3, 'fence');
-      // A danger notice on the bay face of each column
-      placard(g, [-hx(2.0) - 0.03, y, 2.0], [-1, 0, 0], 0.3, 0.22, 'voltageSign');
+      // A do-not-climb notice on the bay face of each column
+      new Detail(g).box(-hx(2.0) - 0.024, y, 1.765, 0.012, 0.32, 0.47, 'sign');
+      placard(g, [-hx(2.0) - 0.031, y, 2.0], [-1, 0, 0], 0.3, 0.45, 'climb');
+      // and under it, on the first column, the bay's name board: its name and voltage
+      if (!board) {
+        board = true;
+        new Detail(g).box(-hx(1.45) - 0.024, y, 1.33, 0.012, 0.62, 0.22, 'sign');
+        placard(g, [-hx(1.45) - 0.031, y, 1.44], [-1, 0, 0], 0.6, 0.2, 'bay');
+      }
       // Bolted splices where a column is longer than a transported length (about 7 m)
       const H = zTop - z0, ns = Math.floor(H / 7);
       for (let i = 1; i <= ns; i++) {

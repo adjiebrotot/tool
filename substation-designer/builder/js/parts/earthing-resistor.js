@@ -229,9 +229,9 @@ def({
     const zs = z0 + H * 0.55;
     g.box(0, -hw - 0.03, zs, 0.3, 0.03, 0.2, 'sign').only2d = true;
     d.box(0, -hw - 0.04, zs, 0.3, 0.02, 0.2, 'sign');
-    placard(g, [0, -hw - 0.051, zs + 0.1], [0, -1, 0], 0.3, 0.2, 'voltageSign');
+    placard(g, [0, -hw - 0.051, zs + 0.1], [0, -1, 0], 0.3, 0.2, 'hv');
     d.box(hl - 0.3, -hw - 0.035, z0 + 0.25, 0.2, 0.01, 0.13, 'steelw');
-    d.box(hl - 0.3, -hw - 0.041, z0 + 0.26, 0.19, 0.002, 0.11, 'alu');
+    placard(g, [hl - 0.3, -hw - 0.041, z0 + 0.315], [0, -1, 0], 0.19, 0.11, 'np');
 
     return { prims: g.p, term: { n: t }, entry, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
   },
