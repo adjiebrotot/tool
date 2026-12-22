@@ -21,6 +21,8 @@ const P = {
   bld: '<path d="M4 21V10l8-5.5 8 5.5v11z"/><path d="M10 21v-5h4v5M7 12h2M15 12h2"/>',
   kiosk: '<rect x="6.5" y="3.5" width="11" height="17" rx="1"/><path d="M6.5 8h11M14.5 12v3"/>',
   fw: '<rect x="3" y="7" width="18" height="10"/><path d="M6 17l4-10M11 17l4-10M16 17l4-10"/>',
+  dg: '<rect x="3" y="8" width="18" height="10" rx="1"/><path d="M6 8V4.5h3V8M5 18v2.5M19 18v2.5M18 11v4M15.5 11v4"/><circle cx="9" cy="13" r="2.8"/>',
+  duct: '<path d="M2.5 6h19M2.5 18h19"/><path d="M7 6v12M17 6v12" stroke-dasharray="2 1.8"/><circle cx="12" cy="9.8" r="1.6"/><circle cx="12" cy="14.2" r="1.6"/>',
   mast: '<path d="M8.5 22 11 3h2l2.5 19M9.8 15h4.4M10.5 9h3"/><path d="M17 3l-1.8 3h2.6L16 9.5"/>',
   trench: '<path d="M3 8v8h18V8"/><circle cx="8" cy="13" r="1.4"/><circle cx="12" cy="13" r="1.4"/><circle cx="16" cy="13" r="1.4"/>',
   'wire:cond': '<path d="M3 5v3M21 5v3"/><path d="M3 8c4 6.5 14 6.5 18 0"/><circle cx="3" cy="4" r="1.4"/><circle cx="21" cy="4" r="1.4"/>',

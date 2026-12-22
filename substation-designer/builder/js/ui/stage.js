@@ -42,6 +42,7 @@ import { midFree, moveFree } from '../standalone.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
 import { memberOf } from '../group.js';
+import { wallAt } from '../cableway.js';
 import { createDraft } from './draft.js';
 import { createWiring } from './wiring.js';
 
@@ -889,6 +890,10 @@ export function createStage(app, host) {
     const type = route ? route.type : handles.type;
     const hit = NET.snapRoute(app.d, type, m, pxM(14), skip || []);
     if (hit) return hit;
+    const square = square0(m, from, free), wall = type === 'trench' && !free ? wallAt(app.S, square.p, from, Math.min(1.5, pxM(14))) : null;
+    return wall || square;
+  }
+  function square0(m, from, free) {
     if (from && !free) {
       const st = 15 * Math.PI / 180, a = Math.round(Math.atan2(m[1] - from[1], m[0] - from[0]) / st) * st;
       const L = Math.max(0.5, Math.round(Math.hypot(m[0] - from[0], m[1] - from[1]) * 2) / 2);
@@ -908,6 +913,7 @@ export function createStage(app, host) {
   }
   function joinWord(s) {
     if (!s || !s.kind) return '';
+    if (s.kind === 'wall') return ', into ' + s.name;
     const it = app.d.items.find(i => i.id === s.id);
     return it ? (s.kind === 'node' ? ', joins ' : ', branches off ') + (it.desig || '') : '';
   }

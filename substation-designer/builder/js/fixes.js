@@ -7,11 +7,16 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { findAny, figs, nextId, insulationAt } from './model.js';
-import { itemFoot, neutralOf } from './rules.js';
+import { itemFoot, neutralOf, trenchNet, gapBetween } from './rules.js';
 import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
 import { placeBeside } from './arrange.js';
+import { layout } from './layout.js';
+import { bareBays, placeFor, trenchTo, mastsFor } from './cableway.js';
 import { statusMap } from './status.js';
+import { sdist } from './plot.js';
+import { gateAt, setGate, meet } from './grips.js';
+import { endsOf } from './net.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
 const up = (v, s) => R2(Math.ceil(v / s - 1e-6) * s);
@@ -109,6 +114,22 @@ export function fixesOf(S, d, c) {
   } else if (c.code === 'bund' && f && f.item) {
     const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * P.oil / 1000, dp = up(P.bundD * need / vol, 0.05);
     if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
+  } else if (c.code === 'shield-out' || c.code === 'no-shield') {
+    fix('Put masts where they are needed', 'On clear ground, each where it shields the most, until the rolling sphere touches no conductor', D => mastsFor(D, S)[0]);
+  } else if (c.code === 'road-fence' && f && f.item) {
+    fix('Move the gate to it', '', D => { const e = endsOf(D.items.find(i => i.id === c.o)), F = S.site.fence, p = F.map((a, i) => meet(e[0], e[1], a, F[(i + 1) % F.length])).find(Boolean); setGate(D.site, gateAt(D.site, p)); return 'site'; });
+  } else if (c.code === 'no-kiosk') {
+    const bare = bareBays(S).map(b => b.id), kiosks = d.items.filter(i => i.type === 'kiosk');
+    if (!bare.includes(c.o)) return out;
+    // (one that stands near by and has room on its list)
+    const B = S.bays.find(b => b.id === c.o), K = kiosks.map(k => ({ k, g: Math.max(0, -sdist([k.x, k.y], B.strip)) })).filter(v => v.g < 15).sort((a, b) => a.g - b.g)[0];
+    if (kiosks.length) fix('Put one by it', 'A kiosk beside its breaker, clear of live parts', D => placeFor(D, [c.o])[0]);
+    if (K) fix('Serve it from ' + K.k.desig, num(R2(K.g)) + ' m away', D => { const k = D.items.find(i => i.id === K.k.id); k.bays = [...new Set([...(k.bays || []), c.o])]; return k.id; });
+    if (bare.length > 1) fix('Put one by each of ' + bare.length + ' bays', 'A kiosk beside each breaker, clear of live parts', D => placeFor(D, bare)[0]);
+  } else if (c.code === 'cut-off') {
+    const N = trenchNet(S), all = [...N.cut.map(R => R.item.id), ...S.yards.filter(y => y.house && !N.polys.some(p => gapBetween(y.house, p) < 0.5)).map(y => y.id)];
+    fix('Run a trench to it', 'The shortest way from the trenches that reach the control building, clear of foundations', D => trenchTo(D, S, [c.o], layout)[0]);
+    if (all.length > 1) fix('Run a trench to all ' + all.length, 'The nearest first, each one carrying the next', D => trenchTo(D, S, all, layout)[0]);
   } else if (c.code === 'fence-low' || c.code === 'fence-au') {
     const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
     fix('Raise it to ' + num(h) + ' m', '', D => { D.site.fenceH = h; return 'site'; });

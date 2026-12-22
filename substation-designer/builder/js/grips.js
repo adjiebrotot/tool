@@ -15,7 +15,7 @@
    middle), steps by the parameter's own step, and turns by 15° (Alt: 1°). */
 
 import { DEFS } from './library.js';
-import { isPoly, fenceOf, GATE_SIDES, compass } from './plot.js';
+import { isPoly, fenceOf, gateEdgeOf, GATE_SIDES, compass } from './plot.js';
 
 export const ROT_STEP = 15;
 const r2 = v => Math.round(v * 100) / 100;
@@ -205,6 +205,32 @@ export function gateSpan(site, g, keep, m) {
     side: E.key, edge: E.i, pos: Math.round(t / L * 1e6) / 1e6, a: at(t - gw / 2), b: at(t + gw / 2), in: [-uy, ux], gw,
     label: 'Gate ' + gw.toFixed(1) + ' m wide on ' + w.name,
   };
+}
+// The gate where a road just drawn (its pieces) goes out through the fence, unless a road has it already
+export function gateFor(d, ids) {
+  const E = fenceEdges(d.site), g = gateNow(d.site, E);
+  const out = it => { const r = (it.rot || 0) * Math.PI / 180, h = (it.P && it.P.L || 0) / 2, u = [Math.cos(r) * h, Math.sin(r) * h]; return E.map(e => meet([it.x - u[0], it.y - u[1]], [it.x + u[0], it.y + u[1]], e.a, e.b)).find(Boolean); };
+  const at = d.items.filter(i => i.type === 'road').map(it => ({ it, p: out(it) })).filter(v => v.p);
+  if (!g || at.some(v => !ids.includes(v.it.id) && dist(v.p, g.p) < g.gw / 2)) return null;
+  const mine = at.find(v => ids.includes(v.it.id));
+  return mine && dist(mine.p, g.p) > 0.3 ? gateAt(d.site, mine.p) : null;
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// Where a-b crosses c-e
+export function meet(a, b, c, e) {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [e[0] - c[0], e[1] - c[1]], den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t >= -1e-6 && t <= 1 + 1e-6 && u >= 0 && u <= 1 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null;
+}
+function gateNow(site, E) {
+  const e = E[gateEdgeOf(site, E.length)] || E[0], gw = Math.min(+site.gateW || 0, 1e3);
+  if (!e || !gw) return null;
+  return { gw, p: [e.a[0] + (e.b[0] - e.a[0]) * site.gatePos, e.a[1] + (e.b[1] - e.a[1]) * site.gatePos] };
+}
+export function setGate(site, g) {
+  if (g.side) site.gateSide = g.side; else site.gateEdge = g.edge;
+  site.gatePos = g.pos;
 }
 export function gateAt(site, m) {
   let best = null;

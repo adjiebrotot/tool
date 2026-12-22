@@ -8,7 +8,7 @@
    protection, circuit ends and the transformers and reactive plant. Roads, buildings, kiosks,
    masts and the rest of the site belong to the plan, and come back with it. */
 
-import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
+import { DEFS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
 import { fitsWhere } from '../rules.js';
@@ -48,7 +48,9 @@ const DESC = {
   ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing'],
   zig: ['Makes a neutral for a delta winding. Drop it on the transformer it earths, or on the end of a bay.', 'zigzag earthing transformer neutral NEC'],
   aux: ['Station service supply.', 'auxiliary station service'],
-  bld: ['', 'control building relay'],
+  bld: ['Relay, control and battery rooms, or switchgear, laid out inside.', 'control building relay'],
+  dg: ['Backs up the station supply, in its own enclosure.', 'standby diesel generator genset emergency'],
+  duct: ['Takes the cables of a trench under a road.', 'duct bank crossing sleeve'],
   kiosk: ['', 'kiosk cabinet marshalling'],
   fw: ['Between oil-filled plant, or facing a building, closer than the fire separation allows.', 'fire wall barrier'],
   barrier: ['Round equipment whose live parts stand too low to walk under: inside it the height rules give way to the stand-off from the barrier.', 'internal safety fence enclosure screen mesh guard'],
@@ -78,6 +80,20 @@ const SLD_DESC = {
   'wire:tube': ['A rigid tube between any two points. Click the two.', 'wire connection join rigid aluminium pipe'],
   'wire:cable': ['Between cable sealing ends and cable boxes. Click the two.', 'wire connection join XLPE underground'],
 };
+// The plan's list, in the order a substation is put together: the switchyard, its bays and what goes
+// in them, what joins them, then the plant and the site round them
+const GROUPS = [
+  { id: 'levels', name: 'Switchyards and busbars', cat: 'bus', keys: ['yard', 'board', 'bus', 'pi'] },
+  { id: 'bays', name: 'Whole bays', cat: 'bays', keys: ['bay:line', 'bay:cable', 'bay:tx', 'bay:coupler', 'bay:section', 'bay:vt', 'bay:spare'] },
+  { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'ds', 'es'] },
+  { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
+  { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
+  { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_KINDS.map(k => 'wire:' + k[0]) },
+  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
+  { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
+  { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
+  { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'mast'] },
+];
 const SLD_GROUPS = [
   { id: 'levels', name: 'Voltage levels', cat: 'bus' },
   { id: 'bays', name: 'Whole bays', cat: 'bays' },
@@ -120,20 +136,15 @@ export function sldEntries() {
 }
 
 export function entries() {
-  const out = [];
-  for (const k of Object.keys(BAY_KINDS)) out.push({ key: 'bay:' + k, part: { kind: 'bay', type: k }, name: BAY_KINDS[k].name, group: 'bays' });
-  out.push({ key: 'bus', part: { kind: 'bus' }, name: 'Busbar', group: 'bays' });
-  out.push({ key: 'yard', part: { kind: 'yard' }, name: 'Switchyard', group: 'bays' });
-  // (the parts the single line diagram's list has too, so a plan-first design needs no detour)
-  out.push({ key: 'board', part: { kind: 'board' }, name: 'Indoor switchboard', group: 'bays' });
-  out.push({ key: 'bay:section', part: { kind: 'bay', type: 'coupler', section: true }, name: 'Bus section', group: 'bays' });
-  out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
-  for (const t of Object.keys(DEFS)) {
-    const d = DEFS[t];
-    if (d.kind === 'wire') { for (const [k, name] of CONN_KINDS) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' }); continue; }
-    out.push({ key: t, part: { kind: d.kind === 'bay' ? 'eq' : 'item', type: t }, name: d.name, group: d.group || 'site' });
-  }
-  return out;
+  const all = new Map();
+  const add = (key, part, name) => all.set(key, { key, part, name });
+  for (const k of Object.keys(BAY_KINDS)) add('bay:' + k, { kind: 'bay', type: k }, BAY_KINDS[k].name);
+  add('bay:section', { kind: 'bay', type: 'coupler', section: true }, 'Bus section');
+  add('bay:vt', { kind: 'bay', type: 'vt' }, 'Busbar VT panel');
+  add('bus', { kind: 'bus' }, 'Busbar'); add('yard', { kind: 'yard' }, 'Switchyard'); add('board', { kind: 'board' }, 'Indoor switchboard');
+  for (const [k, name] of CONN_KINDS) add('wire:' + k, { kind: 'wire', type: k }, name);
+  for (const t of Object.keys(DEFS)) if (DEFS[t].kind !== 'wire') add(t, { kind: DEFS[t].kind === 'bay' ? 'eq' : 'item', type: t }, DEFS[t].name);
+  return GROUPS.flatMap(g => g.keys.map(k => Object.assign({ group: g.id }, all.get(k))));
 }
 
 // What the drag card says about where a part can go

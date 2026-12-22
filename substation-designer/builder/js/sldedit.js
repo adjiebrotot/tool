@@ -199,7 +199,13 @@ export function joinTarget(d, a, b, kind = 'cond') {
 
 /* ---- Voltages ----------------------------------------------------------------------------- */
 // The next voltage level down from the lowest drawn (as the app's Add switchyard picks it)
+// (the winding of a transformer that waits for a switchyard of its voltage, the highest one)
+const openWinding = (d, most = 1e9) => {
+  const fed = new Set(d.yards.flatMap(y => y.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
+  return Math.max(0, ...d.items.filter(i => i.type === 'tx').flatMap(i => ['hv', 'lv'].filter(w => !fed.has(i.id + ':' + w)).map(w => +(i.P || {})[w] || 0)).filter(kv => kv <= most && !d.yards.some(y => Math.abs(y.kv - kv) <= 0.15 * y.kv)));
+};
 export function nextKv(d) {
+  if (openWinding(d)) return openWinding(d);
   if (!d.yards.length) return 132;
   const lo = Math.min(...d.yards.map(y => y.kv));
   const down = CLASSES.filter(c => c.kv < lo).map(c => c.kv);
@@ -207,6 +213,7 @@ export function nextKv(d) {
 }
 // A switchboard's voltage: the usual distribution voltage under the lowest level drawn
 export function boardKv(d) {
+  if (openWinding(d, 40.5)) return openWinding(d, 40.5);
   if (!d.yards.length) return 20;
   const lo = Math.min(...d.yards.map(y => y.kv));
   return lo >= 66 ? 20 : lo > 11 ? 11 : 6.6;

@@ -2444,13 +2444,15 @@ function fitSite(ctx) {
       }
       return left + todo.length;
     };
+    d.site.peaks = false;
     let open = fill(false) > 0 ? fill(true) : 0;
     // In a tight plot, ground nearer the fence and outside where the ring would run, before the
     // portals take earthwire peaks too
     // Even at a diagonal fence or a re-entrant corner, keep the whole
     // square pier and base plate (up to 2.3 m across) inside after rounding.
     if (open > 0 && post) { fenceRoom = (mh + 0.05) * Math.SQRT2 + 0.01; rg = null; open = fill(true); }
-    if (open > 0) { d.site.peaks = true; open = fill(true); }
+    if (open > 0) { delete d.site.peaks; open = fill(true); }
+    if (!d.items.some(i => i.type === 'mast')) delete d.site.peaks;
     if (post) ctx.unshielded = open;
   };
   // A plot of its own shape (drawn on the map): the works as they are, fitted into it (plotfit.js)

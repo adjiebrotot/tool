@@ -3,16 +3,17 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid, ground, bayDeg, carryOver, isDiam, isFree, deg360, diamBay, breakersOf, teeOf } from './model.js';
+import { newEl, newYard, nextId, figs, bayFigs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid, ground, bayDeg, carryOver, isDiam, isFree, deg360, diamBay, breakersOf, teeOf } from './model.js';
 import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
-import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
+import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { dropWires, copyWires } from './conductors.js';
+import { nearBay } from './cableway.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 
@@ -177,6 +178,21 @@ function panelEquipment(d, y, kind) {
 /* A bay added at a column of the single line diagram (opts.insert): the bays from that column on
    move along one, with what they feed and their kiosks, so the new bay takes its place in the row.
    opts.feeds: the plant it connects to (no transformer is made for it); opts.name its name. */
+// The transformer whose LV side waits for a bay in a yard of its voltage
+function waitingLv(d, y) {
+  const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
+  return d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv')) || null;
+}
+/* The side of the busbars a bay added on the plan runs out on: an incomer towards its transformer,
+   any other away from the transformers the yard is fed by. undefined: whichever its scheme gives it. */
+export function sideFor(d, y, kind) {
+  if (isIndoor(y) || !y.buses.length) return undefined;
+  const G = ground(y), mid = y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length, sideOf = it => (G.us(it.x, it.y)[1] > mid ? 1 : -1);
+  const own = kind === 'tx' && waitingLv(d, y);
+  if (own) return sideOf(own);
+  const fed = y.bays.filter(b => b.feeds && b.feeds.w === 'lv').map(b => d.items.find(i => i.id === b.feeds.item)).filter(Boolean);
+  return fed.length ? -sideOf(fed[0]) : undefined;
+}
 export function addBay(d, yardId, kind, opts = {}) {
   const y = d.yards.find(v => v.id === yardId) || d.yards[0];
   if (!y) return null;
@@ -191,7 +207,7 @@ export function addBay(d, yardId, kind, opts = {}) {
   else col = freeCol(y, opts.col);
   const bay = { id: nextId(d, 'b'), name: opts.name || (dia || (kind === 'spare' && isDiam(y)) ? diameterName(y, kind) : nextName(y, kind, null, d)), kind, col, side, eq: bayEquipment(d, y, kind, side) };
   y.bays.push(bay);
-  if (!isIndoor(y)) retie(y, bay);
+  if (!isIndoor(y)) { retie(y, bay); fitBay(y, bay); }
   if (isIndoor(y)) {
     // The panel hangs on the busbar section its place in the line-up is on (the nearest, past
     // the end of the board), and that section runs on to take it
@@ -221,8 +237,7 @@ export function addBay(d, yardId, kind, opts = {}) {
      transformer of its own */
   let feeds = opts.feeds;
   if (!feeds && kind === 'tx' && !dia) {
-    const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b !== bay && b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
-    const lv = d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv'));
+    const lv = waitingLv(d, y);
     if (lv) {
       feeds = { item: lv.id, w: 'lv' };
       if (!opts.name) { let n = 1; while (y.bays.some(b => b !== bay && b.name === 'Incomer ' + n)) n++; bay.name = 'Incomer ' + n; }
@@ -245,6 +260,20 @@ export function addBay(d, yardId, kind, opts = {}) {
   // (dropped past an end of a single busbar, in line with it: it stands at that end)
   if (opts.end) standBay(d, bay.id, opts.end < 0 ? 'start' : 'end');
   return bay.id;
+}
+
+/* A bay drawn by hand is as wide, and its phases as far apart, as the Quick Builder would make it: two
+   selector banks need more than one. The first bay of a switchyard sets the figures of the yard; one
+   put beside bays that stand takes its own. A figure typed for the yard is kept. */
+function fitBay(y, bay) {
+  if (bay.inline || !bay.eq.length) return;
+  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => e.type === 'ds' && e.bus).map(e => e.bus)).size > 1;
+  const probe = Object.assign({}, y, { fig: {} }), now = bayFigs(y, bay), first = !y.bays.some(b => b !== bay && b.eq.length);
+  yardFigures(probe, { scheme: two ? 'dbb' : y.scheme, lines: bay.kind === 'line' ? 1 : 0 });
+  for (const k of ['p', 'W']) {
+    if (!(probe.fig[k] > now[k] + 1e-6) || (y.fig && y.fig[k] > 0)) continue;
+    if (first) y.fig = Object.assign({}, y.fig, { [k]: probe.fig[k] }); else bay[k] = probe.fig[k];
+  }
 }
 
 /* The bays of a yard from column `from` on move along n columns, the busbar ranges with them (a
@@ -687,8 +716,9 @@ export function duplicateEl(d, id) {
 /* ---- Items, yards, busbars ---------------------------------------------------------------- */
 export function addItem(d, type, x, y, opts = {}) {
   const defn = DEFS[type];
+  let S = null;
   // A drop on a bay's equipment area, a future bay or other plant is refused with its reason
-  if (!opts.noCheck && d.yards.length) { let fit = null; try { fit = itemFits(d, layout(d), type, [x, y]); } catch (e) { /* the layout answers later */ } if (fit && fit.level === 'block') throw new Error(fit.text); }
+  if (!opts.noCheck && d.yards.length) { let fit = null; try { S = layout(d); fit = itemFits(d, S, type, [x, y]); } catch (e) { /* the layout answers later */ } if (fit && fit.level === 'block') throw new Error(fit.text); }
   let n = 1; const base = defn.desig.replace(/\d+$/, '');
   while (d.items.some(i => i.desig === base + n)) n++;
   const it = { id: nextId(d, 'i'), type, x: R2(x), y: R2(y), rot: opts.rot || 0, desig: base + n, P: opts.P || {} };
@@ -698,6 +728,8 @@ export function addItem(d, type, x, y, opts = {}) {
     for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd; } }
     if (best) it.yard = best.id;
   }
+  // (a kiosk serves the bay it is put down by)
+  if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
   d.items.push(it);
   return it.id;
 }
@@ -759,6 +791,11 @@ export function addBus(d, yardId) {
     if (x != null && Math.abs(x - e.x) < 0.3) e.bus = id;
   }
   return id;
+}
+// The scheme of a yard, with the second busbar it needs while no bay stands in the way of one
+export function setScheme(d, y, scheme) {
+  y.scheme = scheme;
+  if (y.buses.length === 1 && !y.bays.some(b => b.eq.length) && secondBus(y) != null) addBus(d, y.id);
 }
 /* How far apart two busbars side by side stand: their steel clear of each other, a footing apart
    (steel: that alone, without the room the builder leaves between them). */

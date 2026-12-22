@@ -59,7 +59,7 @@ export function bayQuantity(R) {
   return R.el.type === 'gantry' ? 1 : R.el.type === 'lt' ? R.live.length : 3;
 }
 
-// The palette lists components in this order; a type not named here follows the rest.
+// The lists a component is picked from run in this order; a type not named here follows the rest.
 const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
@@ -67,19 +67,6 @@ const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'c
   for (const k of ORDER) if (all[k]) DEFS[k] = all[k];
   for (const k of Object.keys(all)) if (!DEFS[k]) DEFS[k] = all[k];
 }
-
-/* ---- Palette groups ------------------------------------------------------------------------ */
-export const GROUPS = [
-  { id: 'bays', name: 'Whole bays' },
-  { id: 'switch', name: 'Switchgear' },
-  { id: 'instr', name: 'Instrument transformers' },
-  { id: 'protect', name: 'Protection and line' },
-  { id: 'line', name: 'Line and cable' },
-  { id: 'wire', name: 'Conductors and cables' },
-  { id: 'bus', name: 'Busbar' },
-  { id: 'tx', name: 'Transformers and reactive plant' },
-  { id: 'site', name: 'Site and buildings' },
-];
 
 // A whole bay, as the palette offers it: its kind and what it holds from the busbar outwards.
 export const BAY_KINDS = {

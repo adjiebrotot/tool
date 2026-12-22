@@ -48,7 +48,7 @@ const D2R = Math.PI / 180;
 export function layout(d, { drawingOnly = false, includeSite = true, pins = null } = {}) {
   const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, wires: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
-  S.keepPeaks = !!(d.site && d.site.peaks);   // earthwire peaks on the portals as well as masts
+  S.peaks = !(d.site && d.site.peaks === false);   // the portals carry earthwire peaks
   S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
   S.tl = includeSite && !!(d.draw && d.draw.tl);  // the lines and cables outside the fence drawn
   for (const it of d.items) buildItem(S, d, it);
@@ -266,9 +266,9 @@ export function tubeFreeEnd(c, sf, zs = c.busZ - c.tube / 2 - 0.15 - c.ins) {
    Strung: lattice portals (A-frame columns on piers, a lattice girder) at both ends and at bay
    boundaries no more than about two bays apart. Each span is strained between portals on strain
    strings off the girder's bottom chord; at an intermediate portal a jumper loops under the
-   girder, N clear of it. With no lightning masts on the site, or where masts alone cannot cover
-   the busbars (site.peaks), the columns carry earthwire peaks and shield wires run the length
-   of the busbar (IEEE 998).
+   girder, N clear of it. Unless the masts are to cover the
+   busbars alone (site.peaks false), the columns carry earthwire peaks and shield wires run the
+   length of the busbar (IEEE 998).
    Tubular: the tube on station post insulators with clamps, one support per phase on a steel
    pedestal (tubular, or lattice when tall), at the ends and at bay boundaries. */
 function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
@@ -371,8 +371,7 @@ function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
     // Portal legs far enough out that the outer phase keeps N to the steel
     legOff = Math.max(1.8, N + cw / 2 + 0.5); legGap = legOff - cw / 2;
     const sa = bus.s - c.bp - legOff, sb = bus.s + c.bp + legOff;
-    const masts = Object.values(S.items).some(R => R.item.type === 'mast');
-    const peak = masts && !S.keepPeaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10;
+    const peak = !S.peaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10;
     const tips = [];
     // (an end a bay takes, in line with the busbar: its portal's legs N clear of that bay's phases too,
     // where they stand wider than the busbar's)
@@ -1056,12 +1055,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (seen.some(x => Math.abs(x - p.x) < 1.5)) continue;
     if (placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - p.x) < 1.5)) continue;
     seen.push(p.x);
-    const tips = portal(g, p.x, p.dir, F, c, leg, S.items && Object.values(S.items).some(R => R.item.type === 'mast') && !S.keepPeaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
+    const tips = portal(g, p.x, p.dir, F, c, leg, !S.peaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
     if (tips && tips.length > 1) ptips.push({ x: p.x, tips });
   }
   // With peaks kept beside the masts and the earthwires not strung between the structures
   // (site.ewLink), they run along the bay from portal to portal over the high-level spans
-  if (S.keepPeaks && !S.ewLink) {
+  if (S.peaks && !S.ewLink && Object.values(S.items || {}).some(R => R.item.type === 'mast')) {
     ptips.sort((a, b) => a.x - b.x);
     for (let i = 0; i < ptips.length - 1; i++) if (ptips[i + 1].x - ptips[i].x > 3) for (const j of [0, 1]) g.tube(bundleSag(ptips[i].tips[j], ptips[i + 1].tips[j]), 0.006, 'steelw');
   }

@@ -5,7 +5,7 @@
 import { CLASSES, UMS, KV_MAX, RANGE1, RANGE2, BASES, CLR, levelsFor, umFor, safety } from '../classes.js';
 import { findAny } from '../model.js';
 import { applyStandard, readStandard, carryStandard, follows, standardsFor, savedStandards, saveStandard, forgetStandard } from '../standards.js';
-import { h, num, text, select, group, two } from './fields.js';
+import { h, num, text, select, group, fold, two } from './fields.js';
 
 const uniq = a => [...new Set(a)].sort((x, y) => x - y);
 const MV = [3.3, 6.6, 10, 11, 13.8, 15, 20, 22, 24, 34.5];
@@ -44,22 +44,24 @@ export function clearanceGroup(y, set) {
     rows.push(num({ label, unit: 'mm', value: sf[k], def, custom: clr[k] > 0, min: 10, max: 30000, step: 10, tip: tip + ' By default from the basis' + (k === 'N' || k === 'Npp' ? ' and the insulation level.' : ', which adds to N.'),
       onChange: v => set('Change ' + label.toLowerCase(), yy => { yy.clr = Object.assign({}, yy.clr); if (v == null) delete yy.clr[k]; else yy.clr[k] = v; }) }));
   }
-  const g = group(h('div', { class: 'group-title' }, 'Clearances', sf.typed.length ? h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every clearance back to its basis', onclick: () => set('Restore the clearances', yy => { yy.clr = { basis: clr.basis }; }) }) : null),
+  const g = fold('clr', 'Clearances', { sum: 'N ' + sf.N + ' mm, ' + (sf.typed.length ? 'typed' : BASES[BASES[clr.basis] ? clr.basis : 'iec'].name) },
     select({ label: 'Basis', value: BASES[clr.basis] ? clr.basis : 'iec', opts: Object.entries(BASES).map(([k, b]) => [k, b.long]), onChange: v => set('Change the clearance basis', yy => { yy.clr = Object.assign({}, yy.clr, { basis: v }); }) }));
   for (let i = 0; i < rows.length; i += 2) g.appendChild(rows[i + 1] ? two(rows[i], rows[i + 1]) : rows[i]);
   if (sf.typed.length) g.appendChild(text({ label: 'Where your figures come from', value: clr.ref || '', placeholder: 'The utility\'s standard and clause', tip: 'Printed on the drawing and cited by the checks beside the figures you typed.', onChange: v => set('Name the source of the clearances', yy => { yy.clr = Object.assign({}, yy.clr); if (v.trim()) yy.clr.ref = v.trim(); else delete yy.clr.ref; }) }));
   g.appendChild(h('p', { class: 'field-sub', text: 'From ' + sf.ref + '.' }));
+  if (sf.typed.length) g.appendChild(h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every clearance back to its basis', onclick: () => set('Restore the clearances', yy => { yy.clr = { basis: clr.basis }; }) }));
   return g;
 }
 
-/* The named standard of a yard: pick one, keep these figures as one, or bring one up to date */
-export function standardGroup(app, y, edit) {
+/* The voltage of a yard and the named standard that sets it with its other figures: pick one, keep
+   these figures as one, or bring one up to date */
+export function standardGroup(app, y, edit, fields) {
   const d = app.d, list = standardsFor(d), now = y.std && list.find(s => s.name === y.std), same = now && follows(y, now);
   const change = (label, fn) => edit(label, dd => { const f = findAny(dd, y.id); if (f) fn(f.yard, dd); });
-  const g = group('Standard', select({ label: 'Named standard', value: now ? y.std : '', opts: [['', 'None: the figures below'], ...list.map(s => [s.name, s.name + ' (' + s.kv + ' kV)'])], tip: 'The voltage, insulation level, clearances and layout figures of a network, kept under a name to use again in any design.',
+  const g = group('Voltage and standard', select({ label: 'Named standard', value: now ? y.std : '', opts: [['', 'None: its own figures'], ...list.map(s => [s.name, s.name + ' (' + s.kv + ' kV)'])], tip: 'The voltage, insulation level, clearances and layout figures of a network, kept under a name to use again in any design.',
     onChange: v => change(v ? 'Use the standard ' + v : 'Take the standard off', (yy, dd) => { const s = list.find(q => q.name === v); if (s) { applyStandard(dd, yy, s); if (yy.indoor && yy.Um > 40.5) yy.indoor = 'gis'; } else delete yy.std; }) }));
   const btn = (words, title, onclick) => h('button', { type: 'button', class: 'sdb-add', text: words, title, onclick });
-  if (now && !same) g.append(h('p', { class: 'field-sub', text: 'Figures here have changed since ' + y.std + ' was applied.' }),
+  if (now && !same) g.append(h('p', { class: 'field-sub', text: 'Its figures have changed since ' + y.std + ' was applied.' }),
     h('div', { class: 'sdb-adds' },
       btn('Apply it again', 'Every figure back to the standard\'s', () => change('Use the standard ' + y.std, (yy, dd) => applyStandard(dd, yy, now))),
       btn('Update the standard', 'Save the figures here as ' + y.std + ', for every switchyard that follows it', () => change('Update the standard ' + y.std, (yy, dd) => {
@@ -67,8 +69,9 @@ export function standardGroup(app, y, edit) {
         saveStandard(s); carryStandard(dd, s);
         for (const v of on) applyStandard(dd, v, s);
       }))));
+  g.append(...fields);
   let name = '';
-  const field = text({ label: 'Keep the figures below as', value: '', placeholder: 'For example, Utility 150 kV', max: 60, onChange: v => { name = v.trim(); } }), inp = field.querySelector('input');
+  const field = text({ label: 'Keep its figures as a standard', value: '', placeholder: 'For example, Utility 150 kV', max: 60, onChange: v => { name = v.trim(); } }), inp = field.querySelector('input');
   inp.addEventListener('input', () => { name = inp.value.trim(); });
   g.append(h('div', { class: 'sdb-std-new' }, field, btn('Save', 'Save the voltage, insulation level, clearances and layout figures under this name', () => {
     if (!name) { inp.focus(); return; }

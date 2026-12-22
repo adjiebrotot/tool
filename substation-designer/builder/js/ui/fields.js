@@ -113,6 +113,16 @@ export function group(title, ...kids) {
   return h('div', { class: 'field-group' }, t, ...kids);
 }
 
+// A group that folds, its heading saying what it holds while it is shut. Open or shut, it stays as
+// the reader left it for every switchyard or bay after.
+const folds = new Map();
+export function fold(key, title, { open = false, sum = '' } = {}, ...kids) {
+  const d = h('details', { class: 'field-group sdb-fold' }, h('summary', { class: 'group-title' }, h('span', { text: title }), sum ? h('span', { class: 'sdb-fold-sum', text: sum }) : null), ...kids);
+  d.open = folds.has(key) ? folds.get(key) : open;
+  d.addEventListener('toggle', () => folds.set(key, d.open));
+  return d;
+}
+
 export function two(...kids) { return h('div', { class: 'sdb-two' }, ...kids); }
 
 export function icon(name) {

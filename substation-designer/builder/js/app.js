@@ -21,7 +21,7 @@ import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit, keepDiagonal } from './refit.js';
 import * as NET from './net.js';
-import { applyGrip, gateAt } from './grips.js';
+import { applyGrip, gateAt, gateFor, setGate } from './grips.js';
 import * as OL from './outline.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { limits } from './ui/fields.js';
@@ -500,7 +500,7 @@ app.addBay = function (kind, yardId, spot) {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
     if (!yy.buses.length) E.addBus(d, yy.id);
-    return E.addBay(d, yy.id, kind, spot || {});
+    return E.addBay(d, yy.id, kind, spot || (app.view === 'sld' ? {} : { side: E.sideFor(d, yy, kind) }));
   }, { place: true, grow: true });
   if (id) {
     app.select(id);
@@ -561,7 +561,11 @@ app.startWire = function (kind, at) {
 };
 app.routeWord = t => ROUTE_WORD[t] || t;
 // Draw a piece from a to b; gives back the ids made (empty when refused)
-app.addRoute = (type, a, b) => app.commit('Draw ' + ROUTE_WORD[type], d => NET.addRoute(d, type, a, b), { keepSel: true }) || [];
+app.addRoute = (type, a, b) => app.commit('Draw ' + ROUTE_WORD[type], d => {
+  const ids = NET.addRoute(d, type, a, b), g = type === 'road' && gateFor(d, ids);
+  if (g) setGate(d.site, g);
+  return ids;
+}, { keepSel: true }) || [];
 app.moveNode = function (type, from, to) {
   app.commit('Move the end of a ' + ROUTE_WORD[type], d => { NET.moveNode(d, type, from, to); });
 };
@@ -580,10 +584,6 @@ app.moveGate = function (g, opts = {}) {
   app.commit('Move the gate', d => { setGate(d.site, g); }, opts);
 };
 // A rectangle's gate is on a named side, an outline's on a numbered one
-function setGate(site, g) {
-  if (g.side) site.gateSide = g.side; else site.gateEdge = g.edge;
-  site.gatePos = g.pos;
-}
 // The land or the fence made a new outline (outline.js), the design moving with the land
 app.setOutline = function (which, pg, what) {
   app.commit(what || (which === 'land' ? 'Change the land' : 'Change the fence'), d => { OL.setOutline(d, which, pg); });

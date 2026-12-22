@@ -6,7 +6,7 @@ import { CONN_KINDS, overhead } from '../parts/connection.js';
 import { DEFS } from '../library.js';
 import { bundleN } from '../parts/structures.js';
 import { figs, findAny, gridOf } from '../model.js';
-import { h, num, text, select, group, two, iconBtn } from './fields.js';
+import { h, num, text, select, group, two, iconBtn, fold } from './fields.js';
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const KIND = Object.fromEntries(CONN_KINDS);
@@ -91,7 +91,7 @@ export function createWirePanel(app, kit) {
     const l = h('div', { class: 'sdb-list' });
     for (const r of own) l.appendChild(row(bay.id + '~' + r.key, runWords(app.d, r.key), r.off ? 'taken out' : r.kind === 'tube' ? 'tube' : r.kind === 'cable' ? 'cable' : 'conductor', r.off ? null : r.len.toFixed(1) + ' m'));
     for (const w of hand) l.appendChild(row(w.id, w.desig + ' ' + wireWords(app.d, w), 'run by hand', app.S.wires[w.id].out.run.toFixed(1) + ' m', [iconBtn('trash', 'Delete ' + w.desig, () => app.remove(w.id))]));
-    return h('details', { class: 'field-group sdb-fold' }, h('summary', { class: 'group-title', text: 'Conductors, ' + (own.filter(r => !r.off).length + hand.length) }), l);
+    return fold('conds', 'Conductors', { sum: String(own.filter(r => !r.off).length + hand.length) }, l);
   }
 
   /* ---- The connection points of a piece ---- */
@@ -108,7 +108,7 @@ export function createWirePanel(app, kit) {
         ...on.map(([o, t]) => h('button', { type: 'button', class: 'sdb-link', text: t, onclick: () => app.select(o) }))),
         h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Connect', title: 'Run a conductor from here', onclick: () => app.startWire(p.takes[0], { o: p.o, t: p.t }) })));
     }
-    return h('details', { class: 'field-group sdb-fold' }, h('summary', { class: 'group-title', text: 'Connection points, ' + list.length }), l);
+    return fold('points', 'Connection points', { sum: String(list.length) }, l);
   }
   return { wirePanel, runPanel, bayConductors, connections };
 }

@@ -50,6 +50,7 @@
                    error in-bay; road into plant or a bay's foundations error road-over; a road
                    nearer than the vehicle clearance T to live parts error road-live; trench under a plinth warn
                    under-plinth; trench across a road without a duct crossing warn trench-road;
+                   road through the fence away from its gate warn road-fence;
                    fire wall alone warn alone
                    kiosk, building, mast, generator or road under a strung conductor with
                    less than the clearance (building roof H, others N, road: 4.5 m vehicle + N)
@@ -77,6 +78,8 @@ import { cableRoutes, REACH, FULL } from './cables.js';
 import { linkRules, busesOf, wiresOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
+import { endsOf } from './net.js';
+import { meet } from './grips.js';
 import { topZ } from './layout.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf } from './model.js';
@@ -532,6 +535,12 @@ function roadRules(S, items, foot, nm, add) {
       }
     }
   }
+  // Out through the fence only at the gate
+  const F = S.site && S.site.fence, G = F && S.site.gate;
+  if (F) for (const R of roads) {
+    const e = endsOf(R.item, R.P), x = F.map((a, i) => meet(e[0], e[1], a, F[(i + 1) % F.length])).find(p => p && !(G && G.a && ptSeg(p, G.a, G.b) < 0.3 && Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1]) > 1));
+    if (x) add('warn', 'road-fence', [R.item.id], nm(R) + ' goes through the fence where there is no gate', 'A road leaves the site through its gate. Move the gate to it, or bring the road to the gate.');
+  }
   const m = v => (Math.round(v * 100) / 100) + ' m';
   for (const A of areas) {
     if (A.hit) add('error', 'road-over', [A.R.item.id, A.hit], nm(A.R) + ' runs over the foundation of ' + what(A.hit), 'Keep the paving clear of foundations and supports: move the road, or narrow it.');
@@ -620,12 +629,31 @@ function overheadRules(S, items, foot, nm, add) {
   }
 }
 
+// The bays whose wiring a kiosk marshals (an indoor switchboard's panels marshal their own, in their low-voltage compartments)
+const breakerBays = S => (S.bays || []).filter(b => !b.indoor && b.placed.length && b.strip && b.placed.some(R => isCb(R.el.type)));
+export function bareBays(S) {
+  const served = new Set(Object.values(S.items).flatMap(R => (R.item.type === 'kiosk' && R.item.bays) || []));
+  return breakerBays(S).filter(b => !served.has(b.id));
+}
+/* The trench and duct network: roots, the control buildings it starts from; reached, what of it
+   they reach, and polys their outlines; cutRoutes, the pieces they do not; cut, the plant that
+   needs a cable and none of it reaches. */
+export function trenchNet(S) {
+  const items = Object.values(S.items || {}), foot = R => R.foot || itemFoot(R);
+  const isSw = R => R.item.type === 'bld' && /switchgear/i.test(String((R.P && R.P.label) || ''));
+  const route = items.filter(R => R.item.type === 'trench' || R.item.type === 'duct'), roots = items.filter(R => R.item.type === 'bld' && !isSw(R));
+  const net = roots.concat(route), at = net.map(foot), seen = new Set(roots.map((_, i) => i)), todo = [...seen];
+  while (todo.length) { const i = todo.pop(); for (let j = 0; j < net.length; j++) if (!seen.has(j) && !(i < roots.length && j < roots.length) && gapBetween(at[i], at[j]) < LINK_GAP) { seen.add(j); todo.push(j); } }
+  const polys = at.filter((_, i) => seen.has(i)), none = !route.length || !roots.length;
+  return { roots, reached: net.filter((_, i) => seen.has(i)), polys, none, cutRoutes: net.filter((_, i) => !seen.has(i)),
+    cut: none ? [] : items.filter(R => (R.item.type === 'kiosk' || R.item.type === 'tx' || isSw(R)) && !polys.some(p => gapBetween(groundOf(R), p) < LINK_GAP)) };
+}
+
 /* The secondary side: a kiosk for every bay, and the cable routes that reach every kiosk,
    transformer and switchgear building from the control building. */
 function secondaryRules(S, items, foot, nm, add) {
   const kiosks = items.filter(R => R.item.type === 'kiosk');
-  // (an indoor switchboard's panels marshal their own wiring in their low-voltage compartments)
-  const bays = (S.bays || []).filter(b => !b.indoor && b.placed.length && b.strip && b.placed.some(R => isCb(R.el.type)));
+  const bays = breakerBays(S);
   if (bays.length && !kiosks.length) add('warn', 'no-kiosk', [bays[0].id], 'No marshalling kiosk serves the bays', 'Each bay with a breaker needs a marshalling kiosk for its CT, VT and breaker wiring (' + bays.length + ' bays have none).');
   else for (const b of bays) {
     const mine = kiosks.filter(K => (K.item.bays || []).includes(b.id));
@@ -634,15 +662,9 @@ function secondaryRules(S, items, foot, nm, add) {
     if (g > KIOSK_REACH) add('warn', 'no-kiosk', [b.id, mine[0].item.id], b.bay.name + ' is ' + Math.round(g) + ' m from its kiosk', 'Keep the kiosk within ' + KIOSK_REACH + ' m of the bay: CT and VT cables that long overload the CT burden and pick up noise.');
   }
   // Cable routes: from a control building along trenches and ducts
-  const isSw = R => R.item.type === 'bld' && /switchgear/i.test(String((R.P && R.P.label) || ''));
-  const route = items.filter(R => R.item.type === 'trench' || R.item.type === 'duct');
-  const roots = items.filter(R => R.item.type === 'bld' && !isSw(R));
-  if (!route.length || !roots.length) return;
-  const net = roots.concat(route), polys = net.map(foot), seen = new Set(roots.map((_, i) => i)), todo = [...seen];
-  while (todo.length) { const i = todo.pop(); for (let j = 0; j < net.length; j++) if (!seen.has(j) && !(i < roots.length && j < roots.length) && gapBetween(polys[i], polys[j]) < LINK_GAP) { seen.add(j); todo.push(j); } }
-  const reached = polys.filter((_, i) => seen.has(i));
-  const cut = items.filter(R => (R.item.type === 'kiosk' || R.item.type === 'tx' || isSw(R)) && !reached.some(p => gapBetween(foot(R), p) < LINK_GAP));
+  const { cut, polys: reached, none } = trenchNet(S);
   for (const R of cut) add('warn', 'cut-off', [R.item.id], nm(R) + ' is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join its trench to the network, or the cables cannot be pulled in.');
+  if (none) return;
   // An indoor switchboard's building, whose relays the control building's cables reach
   for (const yi of S.yards || []) if (yi.house && !reached.some(p => gapBetween(yi.house, p) < LINK_GAP)) add('warn', 'cut-off', [yi.id], 'The ' + yi.yard.name + ' building is not reached by a cable trench or duct', 'No trench or duct runs from the control building to it (nearest gap over ' + LINK_GAP + ' m). Join a trench to it, or the control cables cannot be pulled in.');
 }
@@ -714,6 +736,11 @@ const plural = t => PLURAL[t] || t;
 // changes (each layout makes new ones), so its outline is worked out once: the site rules ask
 // for it once for every pair of items.
 const FOOT = new WeakMap();
+// The ground a piece of plant takes, its oil bund with it
+export function groundOf(R) {
+  const B = R.out && R.out.bund;
+  return B && B.bx ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([v[0] * (B.bx + 0.2), v[1] * (B.by + 0.2), 0])) : itemFoot(R);
+}
 export function itemFoot(R) {
   let f = FOOT.get(R);
   if (!f) { f = itemFoot0(R); FOOT.set(R, f); }
