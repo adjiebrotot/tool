@@ -55,7 +55,26 @@ export const SCHEMES = {
   dbb: 'Double busbar',
   mtb: 'Main and transfer busbar',
   bh: 'Breaker and a half',
+  dbrk: 'Double breaker',
+  ring: 'Ring (mesh)',
+  own: 'Own arrangement',
 };
+/* The schemes switched by diameters: breakers in series between two busbars with the circuits
+   teed off between them, three in a breaker and a half, two in a double breaker (one circuit each)
+   and two or three in a ring, which is two diameters closed by the busbars at their ends, each
+   busbar a corner of the ring that takes a circuit of its own (y.nb). */
+export const isDiam = y => !!y && !y.indoor && (y.scheme === 'bh' || y.scheme === 'dbrk' || y.scheme === 'ring');
+export const breakersOf = y => y.scheme === 'dbrk' ? 2 : y.scheme === 'ring' ? (+y.nb === 3 ? 3 : 2) : 3;
+// A bay that is a diameter: tied to two busbars, the breakers between them (a ring's other bays
+// are circuits on its busbars)
+export const diamBay = (y, bay) => isDiam(y) && !!bay && new Set(bay.eq.filter(e => e.bus && !e.link).map(e => e.bus)).size > 1;
+/* Where a diameter's circuit tees off: past the first breaker's run (A, before the first busbar) or
+   before the last breaker's (B, past the second); the same point between two breakers. */
+export function teeOf(eq, side) {
+  const run = eq.filter(e => !e.bus && !e.link && DEFS[e.type] && DEFS[e.type].role === 'series').sort((a, b) => a.x - b.x);
+  const brk = run.map((e, i) => e.type === 'cb' || e.type === 'cbdt' ? i : -1).filter(i => i >= 0);
+  return brk.length < 2 ? null : run[brk[side === 'A' ? 1 : brk.length - 1] - 2] || null;
+}
 
 export function blankDesign() {
   return {
@@ -200,7 +219,7 @@ export function normalise(src) {
     const yard = mark({
       id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um,
       LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
-      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
+      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
       fig: {}, clr: { basis: y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec' }, buses: [], bays: [],
     }, y);

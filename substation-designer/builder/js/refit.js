@@ -30,7 +30,7 @@
    arranged: a design saved before opens as it was saved. */
 
 import { DEFS } from './library.js';
-import { figs, isEnd, clone, findAny, beside, besideIds, colGrid, bayFigs } from './model.js';
+import { figs, isEnd, clone, findAny, beside, besideIds, colGrid, bayFigs, isDiam } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot, overlapArea, gapBetween } from './rules.js';
@@ -348,7 +348,7 @@ function widen(p) {
 /* A bay put across to the side a busbar stands on that its run is not tied to (a transfer busbar):
    the pieces that would stand under its steel go on past it, and those after them. */
 function offBusbars(y, bay) {
-  if (bay.inline || isEnd(bay) || y.scheme === 'bh') return;
+  if (bay.inline || isEnd(bay) || isDiam(y)) return;
   const c = figs(y), B = readBay(y, bay), tied = new Set(B.ties.map(t => t.e.bus));
   for (const u of y.buses.filter(v => !tied.has(v.id) && bay.side * v.s > 0.5).sort((a, b) => bay.side * (a.s - b.s))) {
     const at = bay.side * u.s, q = B.spans.find(e => e.bus === u.id), d = e => busClear(c, lenOf(c, e.type, e.P), q && q.P);
@@ -395,7 +395,7 @@ function basesOf(d, y) {
    comes down clear of the footings under it, if there is such a place near. */
 function newBusbar(p) {
   const { y, y0 } = p, fresh = y.buses.filter(u => !y0.buses.some(v => v.id === u.id));
-  if (fresh.length !== 1 || !y0.buses.length || y.scheme === 'bh') return;
+  if (fresh.length !== 1 || !y0.buses.length || isDiam(y)) return;
   const u = fresh[0], s0 = u.s, sg = Math.sign(u.s - y0.buses[0].s) || 1, rest = basesOf(p.X.d, Object.assign({}, y, { buses: y0.buses, bays: y.bays }));
   const mine = basesOf(p.X.d, Object.assign({}, y, { bays: y.bays.map(b => b.inline ? b : Object.assign({}, b, { eq: [] })) })).filter(q => q.o === u.id);
   const clear = ds => mine.every(m => rest.every(q => Math.abs(m.u - q.u) >= (m.a + q.b) / 2 + 0.2 || Math.abs(m.s + ds - q.s) >= (m.b + q.a) / 2 + 0.2));
@@ -429,7 +429,7 @@ function footings(p) {
       // row there, stays)
       const spans = b.eq.filter(q => q.link).map(q => b.eq.find(v => v.id === q.link.from)).filter(Boolean);
       const e = f.e || spans.sort((a, q) => Math.abs(a.x - f.x) - Math.abs(q.x - f.x))[0], sg = Math.sign(f.x) || 1;
-      if (!e || e.bus || (e.x < 0 && y.scheme !== 'bh') || Math.sign(e.x) !== sg || Math.abs(f.x - e.x) > 12) continue;
+      if (!e || e.bus || (e.x < 0 && !isDiam(y)) || Math.sign(e.x) !== sg || Math.abs(f.x - e.x) > 12) continue;
       const row = f.leg && o.leg && Math.abs(f.hs - o.hs) < 0.06 && Math.abs(f.u - o.u) < 0.01, past = sg * (o.x - f.x);
       const by = row && past > 0.004 ? past : past + f.hs + o.hs + 0.21;
       if (!go || sg * e.x < sg * go.e.x || (e === go.e && by > go.by)) go = { e, by, sg };

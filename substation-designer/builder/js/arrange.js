@@ -15,7 +15,7 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, gridOf, clone } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, gridOf, clone, isDiam, diamBay, breakersOf } from './model.js';
 import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
@@ -115,7 +115,7 @@ function atEnd(d, y, bay, it) {
    out afresh; else only pushed out where a piece stands too close to the one before it. */
 function respace(y, bay, exact) {
   if (isEnd(bay)) return E.spaceEnd(y, bay, exact);
-  if (isIndoor(y) || y.scheme === 'bh' || bay.inline || bay.kind === 'coupler' || !bay.eq.length) return false;
+  if (isIndoor(y) || diamBay(y, bay) || bay.inline || bay.kind === 'coupler' || !bay.eq.length) return false;
   const c = figs(y), side = bay.side, busAt = e => { const u = y.buses.find(b => b.id === e.bus); return u ? side * u.s : 0; };
   let moved = false;
   const set = (e, x) => { x = R2(x); if (Math.abs(e.x - x) > 0.005) { e.x = x; moved = true; } };
@@ -197,13 +197,13 @@ function sizeYards(d, feeds, outdoor, only = null) {
 }
 // High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
 export function raiseSpans(y) {
-  if (isIndoor(y) || (y.scheme !== 'mtb' && y.scheme !== 'bh') || y.buses.length < 2) return;
+  if (isIndoor(y) || (y.scheme !== 'mtb' && !isDiam(y)) || y.buses.length < 2) return;
   const c = figs(y), sf = safety(y);
   if (y.scheme === 'mtb') {
     const far = Math.max(0, ...y.bays.flatMap(b => b.eq.filter(e => e.desig === 'Q9' || e.desig === 'T1').map(e => e.x)));
     raiseSpan(y, c, sf, far + Math.abs(y.buses[1].s - y.buses[0].s) + c.bp + legOff(c, sf) + 4);
   } else {
-    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: E.yardBreaker(y) });
+    const G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: E.yardBreaker(y), nb: breakersOf(y), scheme: y.scheme });
     raiseSpan(y, c, sf, Math.abs(y.buses[1].s - y.buses[0].s) / 2 + G.out1 + 1.7 * c.pitch);
   }
 }
@@ -289,7 +289,7 @@ function hvTurn(d, hv) {
    As the builder has them: plant on one side of the busbars and lines and cables on the other
    (all on one side with a transfer busbar); a lower voltage incomer toward its transformer. */
 function sideFor(d, y, bay, feeds, txSide) {
-  if (y.scheme === 'bh' || bay.inline || isEnd(bay) || isIndoor(y)) return bay.side;
+  if (isDiam(y) || bay.inline || isEnd(bay) || isIndoor(y)) return bay.side;
   if (bay.feeds && bay.feeds.item) {
     const it = d.items.find(i => i.id === bay.feeds.item);
     if (!it) return bay.side;

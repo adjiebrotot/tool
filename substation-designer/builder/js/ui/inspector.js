@@ -9,7 +9,7 @@ import { classOf } from '../classes.js';
 import { voltageFields, clearanceGroup, standardGroup, KVS } from './standard.js';
 import { isIndoor, lineup, GEAR, gearText, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
-import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, colOf, PLANT, gridOf, enText } from '../model.js';
+import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, isDiam, colOf, PLANT, gridOf, enText } from '../model.js';
 import { shiftGrid } from '../sheetset.js';
 import { draftPanel } from './sheetpanel.js';
 import { pinOf, NEIGHBOURS } from '../pins.js';
@@ -237,7 +237,8 @@ export function createInspector(app, host) {
     wrap.appendChild(group('Switchyard',
       text({ label: 'Name', value: y.name, onChange: v => set('Rename the switchyard', yy => { yy.name = v || yy.name; }) }),
       ...voltageFields(y, set),
-      select({ label: 'Busbar scheme', value: y.scheme, opts: Object.keys(SCHEMES).map(k => [k, SCHEMES[k]]), sub: 'Sets how bays added from now on tie to the busbars. Quick start lays out a whole yard in a scheme.', onChange: v => set('Change the scheme', yy => { yy.scheme = v; }) }),
+      select({ label: 'Busbar scheme', value: y.scheme, opts: Object.keys(SCHEMES).map(k => [k, SCHEMES[k]]), sub: y.scheme === 'own' ? 'Bays added from now on are tied to nothing: run a conductor from each to what it goes to, on the single line diagram or the plan.' : 'Sets how bays added from now on tie to the busbars. Quick start lays out a whole yard in a scheme.', onChange: v => set('Change the scheme', yy => { yy.scheme = v; }) }),
+      y.scheme === 'ring' ? select({ label: 'Breakers a diameter', value: y.nb === 3 ? '3' : '2', opts: [['2', 'Two, a circuit on each busbar beside them'], ['3', 'Three, two circuits between them']], sub: 'For the diameters added from now on.', onChange: v => set('Change the breakers a diameter', yy => { if (v === '3') yy.nb = 3; else delete yy.nb; }) }) : null,
       two(select({ label: 'Busbars', value: y.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('Change the busbar type', yy => { yy.busType = v; }) }),
         select({ label: 'Disconnectors', value: y.dsType, opts: DS_TYPES, onChange: v => set('Change the disconnector type', yy => { yy.dsType = v; }) })),
       select({ label: 'Breakers', value: yardBreaker(y), opts: [['cb', 'Live tank, with separate CTs'], ['cbdt', 'Dead tank, CTs in its bushings']], tip: 'Every bay\'s breaker, and the bays added from now on. A dead tank breaker carries its CTs, so its bay has none of its own.', onChange: v => set('Change the breakers', (yy, dd) => { setBreakers(dd, yy, v); }) }),
@@ -416,7 +417,7 @@ export function createInspector(app, host) {
     const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: 'Bus section', spare: 'Spare panel' };
     const kindName = board ? (roleOf(bay) === 'txf' ? 'Transformer feeder' + (y.Um > 40.5 ? ' bay' : ' panel') : PANEL[bay.kind] || 'Panel') : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
     // (a single busbar has ends a bay can stand at, in line with it, as a line passes straight on into it)
-    const ends = !board && !bay.inline && y.scheme !== 'bh' && y.buses.length && y.buses.every(u => Math.abs(u.s - y.buses[0].s) < 0.01);
+    const ends = !board && !bay.inline && !isDiam(y) && y.buses.length && y.buses.every(u => Math.abs(u.s - y.buses[0].s) < 0.01);
     const drag = isEnd(bay) ? 'Drag it on the plan into a column, or past the other end of the busbar.' : ends ? 'Drag it on the plan to another column, or past an end of the busbar to stand it in line.' : 'Drag it on the plan to another column.';
     wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name, board ? 'Double-click it for its section. Its place in the line-up is set below.' : drag + ' Double-click it for its section.'));
     const g = group('Bay', text({ label: 'Name', value: bay.name, onChange: v => set('Rename the bay', b => { b.name = v || b.name; }) }));

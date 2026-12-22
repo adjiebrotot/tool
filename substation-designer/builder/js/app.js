@@ -40,6 +40,7 @@ import * as X from './export.js';
 import * as GRP from './group.js';
 import { isOpen } from './findings.js';
 import * as CN from './conductors.js';
+import { isLive } from './parts/connection.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -524,14 +525,16 @@ app.addItem = function (type, at) {
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2));
   if (id) app.select(id);
 };
+// The side of a diameter a new circuit goes on: a transformer past bus 2 and a line past bus 1, where free
+const sideOn = (y, bay, type) => { const o = E.openSides(y, bay), w = type === 'tx' ? 'B' : 'A'; return o.includes(w) ? w : o[0] || null; };
 app.addPart = function (part) {
-  if (app.view === 'sld') { sldAdd(part); return; }
+  if (app.view === 'sld') { if (part.kind === 'wire') app.startWire(part.type); else sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
   if (part.kind === 'wire') { app.startWire(part.type); return; }
   // (a line, cable or transformer bay with a diameter selected that has a free side: its second circuit)
   const sb = part.kind === 'bay' ? selBay() : null, sy = sb ? (findAny(app.d, sb.id) || {}).yard : null;
-  if (sb && sy && sy.scheme === 'bh' && !sy.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(sb), side = part.type === 'tx' ? (!s.B ? 'B' : !s.A ? 'A' : null) : !s.A ? 'A' : !s.B ? 'B' : null;
+  if (sb && sy && ['line', 'cable', 'tx'].includes(part.type)) {
+    const side = sideOn(sy, sb, part.type);
     if (side) { planSl(part, { kind: 'circuit', bay: sb.id, type: part.type, side }); return; }
   }
   if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first, or drop the panel on it.', 'warn');
@@ -551,7 +554,8 @@ app.startRoute = function (type, at) {
   stage.startRoute(type, at);
 };
 app.startWire = function (kind, at) {
-  if (app.view !== 'plan') setView('plan');
+  // (what carries the circuit is run on the diagram too, point to point; the rest on the plan)
+  if (app.view !== 'plan' && !(app.view === 'sld' && isLive(kind))) setView('plan');
   stage.wiring.start(kind, at);
 };
 app.routeWord = t => ROUTE_WORD[t] || t;
@@ -638,8 +642,8 @@ function dropTarget(part, at) {
   /* A line, cable or transformer bay dropped on a diameter of a breaker-and-a-half yard that has
      a free side: its second circuit, teed off between the breakers as the Quick Builder and the
      single line diagram make it (edit.js diameterCircuit) */
-  if (part.kind === 'bay' && f && f.bay && f.yard && f.yard.scheme === 'bh' && !f.yard.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
-    const s = E.diameterSides(f.bay), side = part.type === 'tx' ? (!s.B ? 'B' : !s.A ? 'A' : null) : !s.A ? 'A' : !s.B ? 'B' : null;
+  if (part.kind === 'bay' && f && f.bay && f.yard && ['line', 'cable', 'tx'].includes(part.type)) {
+    const side = sideOn(f.yard, f.bay, part.type);
     if (side) return { sl: { kind: 'circuit', bay: f.bay.id, type: part.type, side } };
   }
   // A bay or a busbar: the yard under the pointer, else the nearest
@@ -657,6 +661,7 @@ function dropTarget(part, at) {
   return { yard: y, spot: spot ? Object.assign({ col: spot.col, side: spot.side }, spot.end ? { end: spot.end } : {}) : {} };
 }
 app.dropPart = function (part, at) {
+  if (at.kind === 'sld' && part.kind === 'wire') { app.startWire(part.type, at.m); return; }
   if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
@@ -680,6 +685,7 @@ function ownerIds(d) {
   return s;
 }
 app.previewDrop = function (part, at) {
+  if (at.kind === 'sld' && part.kind === 'wire') { const p = SL.joinNear(sldHit(), app.S, at.m, 5, part.type); return p ? { text: 'From ' + p.label, target: p.o } : { warn: 'Drop it on a connection point: a bay end, a busbar or a winding.' }; }
   if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
   if (t.warn) return { warn: t.warn };
@@ -752,8 +758,8 @@ function sldAdd(part) {
   } else if (part.kind === 'bay') {
     if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Select one first; outdoors, put a voltage transformer into a bay.', 'warn'); return; }
     if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
-    const open = bay && y && y.scheme === 'bh' && !y.indoor && ['line', 'cable', 'tx'].includes(part.type) ? E.diameterSides(bay) : null;
-    if (open && (!open.B || !open.A)) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: !open.B ? 'B' : 'A', type: part.type };
+    const open = bay && y && ['line', 'cable', 'tx'].includes(part.type) ? E.openSides(y, bay) : [];
+    if (open.length) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: open.includes('B') ? 'B' : 'A', type: part.type };
     else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
   } else if (part.kind === 'eq') {
     if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
@@ -803,16 +809,21 @@ function sldPreview(t, make) {
 }
 // A wire from a free end ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
 app.previewWire = function (from, at) {
-  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at), (d, t) => SL.applyWire(d, t));
+  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at, app.S), (d, t) => SL.applyWire(d, t, app.S));
 };
 app.connect = function (from, at) {
-  const t = SL.wireTarget(app.d, sldHit(), from, at);
+  return joinUp(SL.wireTarget(app.d, sldHit(), from, at, app.S));
+};
+// A conductor from one connection point to another, on the diagram (ui/wiring.js)
+app.previewJoin = (a, b, kind) => sldPreview(SL.joinTarget(app.d, a, b, kind), (d, t) => SL.applyWire(d, t, app.S));
+app.join = (a, b, kind) => joinUp(SL.joinTarget(app.d, a, b, kind));
+function joinUp(t) {
   if (t.warn != null) { if (t.warn) toast(t.warn, 'warn'); return null; }
   let res = null;
-  const id = app.commit('Connect', d => { res = SL.applyWire(d, t); return res.id; }, { sld: true, label: () => res.label });
+  const id = app.commit('Connect', d => { res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, label: () => res.label });
   if (id) { app.select(id); toast(res.text + '.', 'ok', true); }
   return id;
-};
+}
 // A bay dragged along its busbars, a piece of equipment along its bay: the order it would take
 app.sldBayOrder = (bayId, m) => SL.bayOrder(app.d, sldHit(), bayId, m);
 app.sldEqOrder = (elId, m) => SL.eqOrder(app.d, sldHit(), elId, m);

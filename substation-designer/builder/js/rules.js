@@ -74,12 +74,12 @@
    Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text }.                  */
 
 import { cableRoutes, REACH, FULL } from './cables.js';
-import { linkRules } from './conductors.js';
+import { linkRules, busesOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
 import { topZ } from './layout.js';
 import { isIndoor, roleOf } from './indoor.js';
-import { feedsOf, PLANT } from './model.js';
+import { feedsOf, PLANT, diamBay, breakersOf } from './model.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -166,7 +166,7 @@ export function eqFits(y, bay, type) {
   if (bay.inline && ['cse', 'gantry', 'lt'].includes(type)) return { level: 'warn', text: cap(r.why) + ' is unusual in a bus section: nothing leaves the yard there.' };
   if (!bay.inline && known(bay.kind) && !r.bays.includes(bay.kind) && !(r.soft || []).includes(bay.kind)) return { level: 'warn', text: cap(r.why) + ' does not normally go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[type] || '') };
   const n = bay.eq.filter(e => e.type === type || (isCb(type) && isCb(e.type))).length;
-  const max = r.max * (y && y.scheme === 'bh' ? 3 : 1);
+  const max = r.max * (y && diamBay(y, bay) ? breakersOf(y) : 1);
   if (n >= max) return { level: 'warn', text: bayName(bay) + ' already has ' + (max === 1 ? r.why : max + ' of ' + plural(type)) + '; one circuit usually takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + '.' };
   if (!bay.inline && known(bay.kind) && (r.soft || []).includes(bay.kind)) return { level: 'warn', text: cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '.' };
   return null;
@@ -208,8 +208,7 @@ export function ruleIssues(d, S) {
   const out = [];
   const add = (level, rule, ids, title, text) => out.push({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text });
   for (const y of d.yards) {
-    const bh = y.scheme === 'bh';
-    for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, bh, add, S);
+    for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, diamBay(y, bay) ? breakersOf(y) : 0, add, S);
     // One bay per transformer winding
     const fed = {};
     for (const bay of y.bays) for (const f of feedsOf(bay)) {
@@ -309,8 +308,8 @@ function bayRules(d, y, bay, bh, add, S) {
     counts[key] = (counts[key] || 0) + 1;
   }
   for (const k of Object.keys(counts)) {
-    const r = EQ_RULES[k], max = r.max * (bh ? 3 : 1);
-    if (counts[k] > max) add('warn', 'too-many', [bay.id, ...eq.filter(e => e.type === k || (k === 'cb' && isCb(e.type))).map(e => e.id)], bay.name + ' has ' + counts[k] + ' ' + plural(k), 'One circuit usually takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + (bh ? ' (three times that in a breaker and a half diameter)' : '') + '. Keep them if they are there for redundancy or for a separate metering or protection chain.');
+    const r = EQ_RULES[k], max = r.max * (bh || 1);
+    if (counts[k] > max) add('warn', 'too-many', [bay.id, ...eq.filter(e => e.type === k || (k === 'cb' && isCb(e.type))).map(e => e.id)], bay.name + ' has ' + counts[k] + ' ' + plural(k), 'One circuit usually takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + (bh ? ' (' + (bh > 2 ? 'three times' : 'twice') + ' that in a diameter)' : '') + '. Keep them if they are there for redundancy or for a separate metering or protection chain.');
   }
   // To a busbar
   for (const e of eq) if (e.bus && EQ_RULES[e.type] && !EQ_RULES[e.type].bus) add('error', 'bus-tie', [e.id, bay.id], nm(e) + ' connects straight to a busbar', cap(EQ_RULES[e.type].why) + ' does not connect straight to a busbar: put a disconnector between them, so it can be isolated.');
@@ -387,7 +386,7 @@ function bayRules(d, y, bay, bh, add, S) {
   if (bay.kind === 'line' && !eq.some(e => e.type === 'gantry')) add('warn', 'no-end', [bay.id], bay.name + ' has no line entry gantry', 'An overhead line bay ends at a gantry that takes the line in.');
   if (bay.kind === 'cable' && !eq.some(e => e.type === 'cse')) add('warn', 'no-end', [bay.id], bay.name + ' has no cable sealing end', 'A cable bay ends at the sealing ends where the cable leaves the yard.');
   if (bay.kind === 'tx' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
-  if (bay.kind === 'coupler' && y.buses.length >= 2 && new Set(eq.filter(e => e.bus).map(e => e.bus)).size < 2) add('warn', 'coupler-one-bus', [bay.id], bay.name + ' ties to one busbar only', 'A bus coupler joins two busbars; tie its other disconnector to the second one.');
+  if (bay.kind === 'coupler' && y.buses.length >= 2 && busesOf(d, bay, false).size < 2) add('warn', 'coupler-one-bus', [bay.id], bay.name + ' ties to one busbar only', 'A bus coupler joins two busbars; tie its other disconnector to the second one.');
   // The winding fed has to be this yard's voltage
   for (const F of feedsOf(bay)) {
     const it = d.items.find(i => i.id === F.item);

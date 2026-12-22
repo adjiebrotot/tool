@@ -119,7 +119,7 @@ export function createStage(app, host) {
   function render(opts = {}) {
     const v = viewId();
     if (draft.on && !draft.can(draft.tool.k, v)) draft.stop();
-    if (wiring.on && v !== 'plan') wiring.stop();
+    if (wiring.on && v !== wiring.view) wiring.stop();
     // Returning from 3D often needs only the new selection and camera.
     const reuse = drawnRev === app.rev && drawnView === v && drawnRs === !!app.rs && svg?.isConnected && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
@@ -1181,8 +1181,8 @@ export function createStage(app, host) {
     if (!g) { g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'sd-ports'); svg.insertBefore(g, svg.querySelector('.sd-overlay')); }
     const r = ((COARSE ? 7 : 4.5) / cam.z).toFixed(3), out = [];
     const port = (key, x, y, tip) => { const p = map.toPaper(x, y); out.push('<circle class="sd-port" data-port="' + esc(key) + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r + '"><title>' + tip + '</title></circle>'); };
-    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay to plant');
-    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar or the free end of a bay');
+    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay: to plant, a busbar or the end of another bay');
+    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar, the end of a bay or another winding');
     g.innerHTML = out.join('');
   }
   function wireMove(G, e) {
@@ -1191,7 +1191,7 @@ export function createStage(app, host) {
     light(ok && r.target ? owners(r.target) : []);
     let g = ok ? sldPreview(r) : (sldPreview(null), '');
     g += '<line class="sd-wire' + (r.warn ? ' is-bad' : '') + '" x1="' + G.a[0].toFixed(2) + '" y1="' + G.a[1].toFixed(2) + '" x2="' + p[0].toFixed(2) + '" y2="' + p[1].toFixed(2) + '"/>';
-    const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To a transformer, a reactor, a capacitor bank or an auxiliary transformer' : 'To a busbar or the free end of a bay');
+    const msg = ok ? r.text : r.warn || (G.from.kind === 'end' ? 'To plant, a busbar or the end of another bay' : 'To a busbar, the free end of a bay or another winding');
     if (msg) g += tipAt(e, msg).replace('class="sd-ghost-t"', 'class="sd-ghost-t' + (r.warn ? ' sd-ghost-tbad' : '') + '"');
     ghost(g);
   }
@@ -1290,7 +1290,7 @@ export function createStage(app, host) {
   });
 
   /* ---- Drawing on the sheets ---- */
-  const wiring = createWiring(app, { host, toModel, tipAt, ghost, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+  const wiring = createWiring(app, { host, toModel, tipAt, ghost, sldPreview, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
   const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute: () => { stopRoute(); wiring.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
 
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);

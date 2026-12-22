@@ -3,11 +3,11 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid } from './model.js';
+import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid, isDiam, diamBay, breakersOf, teeOf } from './model.js';
 import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
-import { gap, run, endGap, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
+import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
 import { hvCable, lvCable } from './parts/power.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor } from './indoor.js';
@@ -59,6 +59,9 @@ export function yardBreaker(y) {
   for (const b of y.bays) for (const e of b.eq) { if (e.type === 'cb') live++; else if (e.type === 'cbdt') dead++; }
   return dead > live ? 'cbdt' : live > dead ? 'cb' : y.cbType === 'cbdt' ? 'cbdt' : 'cb';
 }
+/* Whether a bay added to a yard is a diameter between its two busbars: always in a breaker and a
+   half and a double breaker, the first two of a ring; the ring's others stand on its busbars. */
+export const asDiameter = (y, kind) => isDiam(y) && y.buses.length >= 2 && kind !== 'spare' && (y.scheme !== 'ring' || kind === 'coupler' || y.bays.filter(b => diamBay(y, b)).length < 2);
 /* The equipment of a new bay of this kind, for the yard it joins: tied to the yard's busbars the
    way its scheme ties them. */
 export function bayEquipment(d, y, kind, side) {
@@ -67,14 +70,16 @@ export function bayEquipment(d, y, kind, side) {
   const pg = o.dsType === 'pg';
   const buses = y.buses.slice();
   if (kind === 'spare') return [];
-  if (y.scheme === 'bh' && buses.length >= 2) {
-    const G = diameterGeom(c, sf, o), u2 = buses.find(b => b.id === 'u2') || buses[1];
+  if (asDiameter(y, kind)) {
+    const G = diameterGeom(c, sf, Object.assign(o, { nb: breakersOf(y), scheme: y.scheme })), u2 = buses.find(b => b.id === 'u2') || buses[1];
     const Ld = Math.max(G.Ld, u2 ? u2.s : G.Ld);
     const A = kind === 'line' || kind === 'cable' ? { kind, n: 0 } : null, B = kind === 'tx' ? { kind: 'tx', n: 0 } : null;
     const D = diameterEq(d, c, G, A, B, Ld);
     for (const e of D.eq) { if (e.bus === 'u1') e.bus = buses[0].id; if (e.bus === 'u2') e.bus = u2.id; }
     return D.eq;
   }
+  if (y.scheme === 'ring' && buses.length >= 2) return ringCircuit(d, y, c, sf, kind, side);
+  if (y.scheme === 'own') return ownEquipment(d, y, c, kind, side, o);
   // Bus disconnectors: one under each busbar the scheme ties this bay to, from the back forward
   const bx = b => side * b.s;
   let tied = [];
@@ -133,6 +138,21 @@ export function bayEquipment(d, y, kind, side) {
   return stand();
 }
 
+/* A bay of an arrangement of the designer's own: what a bay of its kind has, its busbar
+   disconnectors with it, tied to nothing. The designer joins its ends to what they go to. */
+function ownEquipment(d, y, c, kind, side, o) {
+  const cbT = yardBreaker(y), V = o.dsType === 'pg' ? 'cb' : o.dsType, ds = (desig, es) => ({ type: 'ds', desig, P: Object.assign({ variant: V }, es ? { es } : {}) });
+  const vt = (c.Um || 145) >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
+  const list = [ds('Q1'), { type: cbT, desig: 'Q0' }].concat(cbT === 'cb' ? [{ type: 'ct', desig: 'T1' }] : []);
+  if (kind === 'coupler') list.push(ds('Q2'));
+  else if (kind === 'line') list.push(ds('Q9', 'b'), vt, { type: 'sa', desig: 'F1' }, { type: 'gantry', desig: 'G1' });
+  else if (kind === 'cable') list.push(ds('Q9', 'b'), { type: 'sa', desig: 'F1' }, { type: 'cse', desig: 'X1' });
+  else if (kind === 'tx') list.push({ type: 'sa', desig: 'F1' });
+  // (out past every busbar on its side)
+  const front = Math.max(0, ...y.buses.map(b => side * b.s));
+  return run(d, c, R2(front + busClear(c, lenOf(c, 'ds', list[0].P), {})), list);
+}
+
 /* A switchboard panel's equipment, as Quick start makes it: a gas-insulated panel's busbar side is
    a three-position switch, a metal-clad panel's breaker is withdrawable and isolates by racking out.
    A feeder ends in its cable terminations, an incomer has its voltage transformers too; a bus
@@ -161,12 +181,14 @@ export function addBay(d, yardId, kind, opts = {}) {
   if (!y) return null;
   if (kind === 'coupler' && singleBus(y)) return addSection(d, y, opts.insert != null ? Math.max(0, Math.round(opts.insert)) : Math.max(-1, ...usedCols(y)) + 1, opts.name);
   // (a main and transfer yard's bays all run out on the side away from its transfer busbar)
-  const side = y.scheme === 'mtb' && y.buses.length > 1 && !isIndoor(y) ? (y.buses[1].s > y.buses[0].s ? -1 : 1) : opts.side || (kind === 'tx' && y.scheme !== 'mtb' && y.scheme !== 'bh' && !isIndoor(y) ? -1 : 1);
+  const dia = asDiameter(y, kind), ring = y.scheme === 'ring' && isDiam(y) && !dia && kind !== 'spare';
+  // (on a ring, out from the busbar with no circuit on it yet: a line from the first, a transformer from the second)
+  const free = sd => !y.bays.some(b => !b.inline && b.eq.length && b.side === sd && !diamBay(y, b)), nat = kind === 'tx' ? 1 : -1;
+  const side = y.scheme === 'mtb' && y.buses.length > 1 && !isIndoor(y) ? (y.buses[1].s > y.buses[0].s ? -1 : 1) : ring ? (free(nat) ? nat : free(-nat) ? -nat : opts.side || nat) : dia ? 1 : opts.side || (kind === 'tx' && y.scheme !== 'mtb' && !isDiam(y) && !isIndoor(y) ? -1 : 1);
   let col;
   if (opts.insert != null) { col = Math.max(0, Math.round(opts.insert)); if (usedCols(y).has(col)) shiftCols(d, y, col, 1); }
   else col = freeCol(y, opts.col);
-  const bay = { id: nextId(d, 'b'), name: opts.name || (y.scheme === 'bh' && !isIndoor(y) ? diameterName(y, kind) : nextName(y, kind, null, d)), kind, col, side, eq: bayEquipment(d, y, kind, y.scheme === 'bh' ? 1 : side) };
-  if (y.scheme === 'bh') bay.side = 1;
+  const bay = { id: nextId(d, 'b'), name: opts.name || (dia || (kind === 'spare' && isDiam(y)) ? diameterName(y, kind) : nextName(y, kind, null, d)), kind, col, side, eq: bayEquipment(d, y, kind, side) };
   y.bays.push(bay);
   if (!isIndoor(y)) retie(y, bay);
   if (isIndoor(y)) {
@@ -197,7 +219,7 @@ export function addBay(d, yardId, kind, opts = {}) {
      bay takes yet is that transformer's incomer (as on a switchboard), else it comes with a
      transformer of its own */
   let feeds = opts.feeds;
-  if (!feeds && kind === 'tx' && y.scheme !== 'bh') {
+  if (!feeds && kind === 'tx' && !dia) {
     const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b !== bay && b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
     const lv = d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv'));
     if (lv) {
@@ -211,7 +233,7 @@ export function addBay(d, yardId, kind, opts = {}) {
        cables from its LV cable box (whose arresters stand on the tank), else at its own arresters
        and a landing gantry for the span over the road */
     const it = kind === 'tx' && bay.feeds.w === 'lv' && d.items.find(i => i.id === bay.feeds.item);
-    if (it && y.scheme !== 'bh') {
+    if (it && !dia) {
       const c = figs(y), sa = bay.eq.find(e => e.type === 'sa' && !e.bus && !e.link);
       if (txCabled(d, it).lv && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
       else if (sa) { const G = { type: 'gantry', P: { stub: 0 } }; bay.eq.push(newEl(d, 'gantry', R2(sa.x + gap(c, sa, G)), { desig: 'G1', P: G.P })); }
@@ -368,6 +390,8 @@ export function setBreakers(d, y, type) {
    Builder names them, "Diameter 2 (Line 3, Transformer 2)"; a spare one is a future diameter. */
 function diameterName(y, kind) {
   if (kind === 'spare') { let nm = 'Future diameter', k = 2; while (y.bays.some(b => b.name === nm)) nm = 'Future diameter ' + k++; return nm; }
+  // (a double breaker's carries one circuit and is named for it)
+  if (y.scheme === 'dbrk' && kind !== 'coupler') return nextName(y, kind);
   let n = 1; while (y.bays.some(b => new RegExp('^Diameter ' + n + '\\b').test(b.name))) n++;
   return 'Diameter ' + n + ' (' + nextName(y, kind) + ')';
 }
@@ -375,12 +399,11 @@ function diameterName(y, kind) {
    teed off between the breakers, as the Quick Builder makes it (generator.js diameterEq), and the
    diameter's name says it. side 'A' past bus 1, 'B' past bus 2. Gives whether it was added. */
 export function diameterCircuit(d, y, bay, kind, side, opts = {}) {
-  if (y.scheme !== 'bh' || isIndoor(y)) return false;
-  if (diameterSides(bay)[side]) return false;
-  const c = figs(y), sf = safety(y), G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: yardBreaker(y) });
+  if (!diamBay(y, bay) || diameterSides(bay)[side]) return false;
+  const c = figs(y), sf = safety(y), G = diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: yardBreaker(y), nb: breakersOf(y), scheme: y.scheme });
   const u2 = y.buses.find(b => b.id === 'u2') || y.buses[1];
   const Ld = Math.max(G.Ld, u2 ? u2.s - (y.buses[0] ? y.buses[0].s : 0) : G.Ld);
-  const tee = bay.eq.find(e => e.desig === (side === 'A' ? 'Q12' : 'Q22')) || teeOf(bay, side);
+  const tee = teeOf(bay.eq, side);
   if (!tee) return false;
   const { out1, sh } = G, add = [];
   if (side === 'B') {
@@ -400,6 +423,7 @@ export function diameterCircuit(d, y, bay, kind, side, opts = {}) {
   sizeSwitchgear(y, b => b === bay);
   // Its name: the new circuit beside the one it had
   const nm = opts.name || nextName(y, kind), m = /^(.*)\((.*)\)\s*$/.exec(bay.name);
+  if (y.scheme === 'dbrk' && /^Diameter \d+$/.test(bay.name)) { bay.name = nm; return true; }
   if (m) bay.name = m[1] + '(' + (side === 'A' ? nm + ', ' + m[2] : m[2] + ', ' + nm) + ')';
   else bay.name = bay.name + ' (' + nm + ')';
   return true;
@@ -412,14 +436,13 @@ export function diameterSides(bay) {
   const x0 = ties.length ? Math.min(...ties) : 0, x1 = ties.length ? Math.max(...ties) : 0;
   return { A: ends.some(e => e.x < x0), B: ends.some(e => e.x > x1) };
 }
-// Where a circuit tees off a diameter that lost its designations: after the first or the second
-// breaker's run
-function teeOf(bay, side) {
-  const run = bay.eq.filter(e => !e.bus && !e.link && e.x >= 0).sort((a, b) => a.x - b.x);
-  const brk = run.map((e, i) => (e.type === 'cb' || e.type === 'cbdt') ? i : -1).filter(i => i >= 0);
-  const k = side === 'A' ? 1 : 2;
-  if (brk.length < 3) return null;
-  return run[brk[k] - 2] || null;
+/* The sides of a diameter a circuit can still go on: a breaker and a half's and a six-breaker
+   ring's two, or either side of the one point between a pair of breakers. */
+export function openSides(y, bay) {
+  if (!diamBay(y, bay)) return [];
+  const s = diameterSides(bay), a = teeOf(bay.eq, 'A'), b = teeOf(bay.eq, 'B');
+  if (a && a === b) return s.A || s.B ? [] : ['A', 'B'];
+  return [!s.A && a ? 'A' : null, !s.B && b ? 'B' : null].filter(Boolean);
 }
 
 /* Bays of one yard put in a new order along the busbars (the single line diagram's order): they
@@ -584,7 +607,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   const list = bay.eq.slice().sort((a, b) => a.x - b.x);
   if (list.some(e => e.desig === el.desig)) el.desig = nextDesig(list, el.desig);
   // (with no place given: beside the last of its kind, else a breaker's CTs by the breaker)
-  if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && y.scheme !== 'bh') {
+  if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && !diamBay(y, bay)) {
     const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt');
     if (like.length) opts = Object.assign({}, opts, { after: like[like.length - 1].id });
     else if (type === 'ct' && brk) opts = Object.assign({}, opts, { after: brk.id });
@@ -620,7 +643,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
     el.x = R2(last ? last.x + gap(c, last, el) : 0);
   }
   // (dropped behind the busbars, where nothing but a diameter's circuit stands: first in the run)
-  if (B && B.head && y.scheme !== 'bh' && el.x < B.head.e.x) el.x = R2(B.head.e.x + 0.01);
+  if (B && B.head && !diamBay(y, bay) && el.x < B.head.e.x) el.x = R2(B.head.e.x + 0.01);
   bay.eq.push(el);
   // (an arrester stands clear under the conductor over it, as the Quick Builder's)
   if (type === 'sa' && !board) { const probe = JSON.parse(JSON.stringify(y)); sizeSwitchgear(probe); const e = findAny({ yards: [probe], items: [] }, el.id); if (e) el.P = e.el.P; }
@@ -723,9 +746,9 @@ export function busStep(c, sf, steel = false) { return Math.max(2 * c.bp + 2 * l
    (generator.js busSpacing, diameterGeom): a transfer busbar behind the main one. null for a
    scheme that has no second busbar of its own. */
 export function secondBus(y, cbT = yardBreaker(y)) {
-  if (isIndoor(y) || !['dbb', 'mtb', 'bh'].includes(y.scheme)) return null;
+  if (isIndoor(y) || !(isDiam(y) || ['dbb', 'mtb'].includes(y.scheme))) return null;
   const c = figs(y), sf = safety(y);
-  if (y.scheme === 'bh') return diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: cbT }).Ld;
+  if (isDiam(y)) return diameterGeom(c, sf, { dsType: y.dsType || 'cb', cbType: cbT, nb: breakersOf(y), scheme: y.scheme }).Ld;
   const S2 = busSpacing(c, sf, y.scheme, y.dsType || 'cb', cbT).S2;
   return y.scheme === 'mtb' ? -S2 : S2;
 }
@@ -790,7 +813,7 @@ export function yardSpot(y, x, yy) {
   const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
   const G = colGrid(y, c);
   let end = 0;
-  if (!isIndoor(y) && y.scheme !== 'bh' && y.buses.length && singleBus(y) && plain.length && Math.abs(s - s0) < c.W / 2) {
+  if (!isIndoor(y) && !isDiam(y) && y.buses.length && singleBus(y) && plain.length && Math.abs(s - s0) < c.W / 2) {
     if (u < G.edge(Math.min(...plain))) end = -1;
     else if (u > G.edge(Math.max(...plain) + 1)) end = 1;
   }
@@ -893,7 +916,7 @@ export function moveBay(d, bayId, col, side) {
       it.rot = ((it.rot + 180) % 360 + 360) % 360;
     } else { it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r)); }
   };
-  if (y.scheme === 'bh' || isIndoor(y)) side = 1;
+  if (diamBay(y, bay) || isIndoor(y)) side = 1; else if (isDiam(y) && bay.eq.length) side = bay.side;
   place(bay, col, side);
   if (other) place(other, oc, other.side === side && os !== side ? os : other.side);
   return true;
@@ -908,7 +931,7 @@ export function standBay(d, bayId, at) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay' || f.bay.inline) return false;
   const y = f.yard, bay = f.bay, want = at === 'start' ? -1 : at === 'end' ? 1 : 0;
-  if (isIndoor(y) || y.scheme === 'bh' || (bay.end || 0) === want) return false;
+  if (isIndoor(y) || isDiam(y) || (bay.end || 0) === want) return false;
   if (!want) {
     // Back across the busbar: into a free column between the bays, else next to the end it
     // stood at (the bays moving along one where it stood at the start of column 0)
@@ -934,7 +957,7 @@ export function standBay(d, bayId, at) {
 function toColumn(d, y, bay, col, side) {
   if (y.bays.some(b => b !== bay && !b.inline && !isEnd(b) && b.col === col)) shiftCols(d, y, col, 1);
   delete bay.end; delete bay.bus;
-  bay.col = col; bay.side = y.scheme === 'bh' ? 1 : side < 0 ? -1 : 1;
+  bay.col = col; bay.side = isDiam(y) ? 1 : side < 0 ? -1 : 1;
   retie(y, bay);
   const c = figs(y), ties = bay.eq.filter(e => e.bus && !e.link), main = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
   const u = ties.length ? y.buses.find(v => v.id === ties[0].bus) : null;
@@ -996,7 +1019,7 @@ export function retermLine(y, bay, el, type) {
   const rename = name => /^(Line|Cable) \d+$/.test(name)
     ? nextName(y, kind, name.replace(/^\w+/, KIND_NAME[kind])) : name;
   // Keep user labels. The SLD reads the generated circuit names out of the diameter title.
-  if (y.scheme !== 'bh') {
+  if (!diamBay(y, bay) || y.scheme === 'dbrk') {
     bay.kind = kind;
     bay.name = rename(bay.name);
   } else {

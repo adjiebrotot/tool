@@ -25,6 +25,7 @@ import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
 import { isEnd, feedsOf, insulationAt } from './model.js';
+import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
 
@@ -41,7 +42,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
 
   // ---- Per yard: the basis, then each bay
   for (const yi of S.yards) {
-    if (yi.indoor) { indoorChecks(yi, S, add); continue; }   // a switchboard: its panels are type tested, its room is checked
+    if (yi.indoor) { indoorChecks(yi, S, d, add); continue; }   // a switchboard: its panels are type tested, its room is checked
     const y = yi.yard, sf = yi.sf, c = yi.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
     add('basis', 'info', y.id, y.name + ': clearance basis', 'N = ' + sf.N + ' mm phase to earth, ' + sf.Npp + ' mm phase to phase, H = ' + sf.H + ' mm, E = ' + sf.E + ' mm (' + sf.ref + ').', 'IEC 61936-1');
     const bays = S.bays.filter(b => b.yardId === y.id);
@@ -75,7 +76,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       const gap = (b.F.W + nb.F.W) / 2 - b.c.p - nb.c.p - hwA - hwB;
       if (gap < Npp) add('bay-gap', 'error', [b.id, nb.id], b.bay.name + ' to ' + nb.bay.name, 'Outer phases of neighbouring bays are ' + mm(gap) + ' mm apart, under ' + sf.Npp + ' mm phase to phase. Widen the bay width or close the phase spacing.', sf.ref);
     }
-    for (const b of bays) bayChecks(b, yi, S, add);
+    for (const b of bays) bayChecks(b, yi, S, d, add);
   }
 
   // ---- Transformers and other plant
@@ -250,14 +251,14 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
 /* An indoor switchboard (indoor.js). Its panels are type tested as a whole (IEC 62271-200), so
    clearances in air inside them are the maker's; what is checked is how the bays are tied, and
    the room the board stands in: the operating aisle and the clear height. */
-function indoorChecks(yi, S, add) {
+function indoorChecks(yi, S, d, add) {
   const y = yi.yard, G = yi.indoor, bays = S.bays.filter(b => b.yardId === y.id);
   add('indoor', 'info', y.id, y.name + ': indoor switchgear', gearText(y) + ': ' + G.panels.length + (G.hv ? ' bays' : ' panels') + ' in a line ' + m2(G.Lp) + ' m long, ' + m2(G.D) + ' m deep, busbars ' + G.Ibus + ' A. The room is ' + m2(G.inner.u1 - G.inner.u0) + ' × ' + m2(G.inner.s1 - G.inner.s0) + ' m inside, ' + m2(G.room) + ' m clear, with a ' + m2(G.aisle) + ' m operating aisle.', 'IEC 62271-200');
   if (!y.buses.length && bays.length) add('no-busbar', 'warn', y.id, y.name + ' has no busbar', 'Add a busbar section so the panels have something to connect to.');
   for (const b of bays) {
     const bay = b.bay, role = roleOf(bay);
     if (!b.placed.length) { if (role !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a spare panel.'); continue; }
-    if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !bay.eq.some(e => e.bus)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
+    if (['inc', 'txf', 'fdr', 'vt'].includes(role) && y.buses.length && !busesOf(d, bay).size) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its breaker (or its voltage transformer) to a busbar section (Properties, Connected to).');
     if ((role === 'inc' || role === 'txf' || role === 'fdr') && !bay.eq.some(e => e.type === 'cb' || e.type === 'cbdt')) add('no-breaker', 'warn', b.id, bay.name + ' has no breaker', 'An incomer or feeder panel switches its circuit with a breaker. Add one and tie it to the busbar.');
     if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   }
@@ -267,12 +268,11 @@ function indoorChecks(yi, S, add) {
   if (G.room < minRoom - 0.005) add('room-low', 'warn', y.id, y.name + ': room too low', 'The clear height of the room is ' + m2(G.room) + ' m; ' + (G.gear === 'mc' ? 'the arc gas duct over the panels and its way out of the room need at least ' : 'lifting a panel into place and its pressure relief need at least ') + m2(minRoom) + ' m.', 'IEC 62271-200 internal arc classification, maker\'s installation instructions');
 }
 
-function bayChecks(b, yi, S, add) {
+function bayChecks(b, yi, S, d, add) {
   const sf = yi.sf, c = b.c, N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
   const bay = b.bay;
   if (!b.placed.length) { if (bay.kind !== 'spare') add('empty', 'info', b.id, bay.name + ' is empty', 'Add equipment from the palette, or mark it as a future bay.'); return; }
-  const tied = bay.eq.some(e => e.bus);
-  if (!bay.inline && yi.buses.length && !tied && !bay.eq.some(e => e.link)) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to).');
+  if (!bay.inline && yi.buses.length && !bay.eq.some(e => e.link) && !busesOf(d, bay).size) add('no-tie', 'warn', b.id, bay.name + ' is not connected to a busbar', 'Tie its first disconnector to a busbar (Properties, Connected to), or run a conductor from it to one.');
   if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   if (isEnd(bay)) {
     if (yi.buses.length && !yi.buses.some(B => B.id === bay.bus)) add('end-gone', 'warn', b.id, bay.name + ' stands at the end of a busbar that is gone', 'It stands at the ' + (bay.end > 0 ? 'end' : 'start') + ' of ' + yi.buses[0].bus.name + ' instead. Pick its busbar in its properties.');

@@ -28,7 +28,7 @@
    conductors, so none passes under another. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, findAny, PLANT, nextId } from './model.js';
+import { figs, findAny, PLANT, nextId, isDiam } from './model.js';
 import { safety } from './classes.js';
 import { isLive, overhead } from './parts/connection.js';
 import { Geo, hang, roundedRun } from './geo.js';
@@ -222,7 +222,7 @@ export function syncFeeds(d) {
       const plant = w.o && ['hv', 'lv', 'tv'].includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el') continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
-      const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && f.yard.scheme === 'bh' ? 'feedA' : null;
+      const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
       if (k) live.set(f.bay.id + '/' + k, { bay: f.bay, k, plant, w: w.t === 'lv' ? 'lv' : 'hv', id: it.id });
     }
   }
@@ -235,6 +235,23 @@ export function syncFeeds(d) {
     v.bay[v.k] = { item: v.plant.id, w: v.w, by: v.id };
   }
   return said;
+}
+/* The busbars a bay is joined to: its own disconnectors' ties, a conductor drawn from it to a
+   busbar, or one to a bay beside it that is. far: those reached through other bays too. */
+export function busesOf(d, bay, far = true) {
+  const buses = new Set(d.yards.flatMap(y => y.buses.map(b => b.id))), bays = d.yards.flatMap(y => y.bays), of = new Map(bays.flatMap(b => b.eq.map(e => [e.id, b])));
+  const got = new Set(), seen = new Set([bay]), next = [bay], live = wiresOf(d).filter(w => isLive((w.P && w.P.kind) || 'cond') && w.a.o && w.b.o);
+  while (next.length) {
+    const b = next.pop();
+    for (const e of b.eq) if (e.bus && buses.has(e.bus)) got.add(e.bus);
+    for (const w of live) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) {
+      if (of.get(p.o) !== b) continue;
+      if (buses.has(q.o)) got.add(q.o);
+      const n = far && of.get(q.o);
+      if (n && !seen.has(n)) { seen.add(n); next.push(n); }
+    }
+  }
+  return got;
 }
 /* Copies of the conductors that run between things copied (map: old id to new), between the copies */
 export function copyWires(d, map) {
@@ -353,8 +370,20 @@ function phasesOf(C, A, B, off, keep) {
   return { paths, flip: turned && !keep && !A.wind && !B.wind, cross: turned && keep, sg };
 }
 
+/* What stands near a place in plan: the obstacles in cells of 3 m, each in every one it comes within
+   m of. A route is tried at thousands of places, each with only a few of them about it. */
+function cellsOf(list, m) {
+  const G = 3, at = new Map(), none = [];
+  for (const o of list) {
+    for (let i = Math.floor((o.lo[0] - m) / G); i <= Math.floor((o.hi[0] + m) / G); i++) for (let j = Math.floor((o.lo[1] - m) / G); j <= Math.floor((o.hi[1] + m) / G); j++) {
+      const k = i * 65536 + j, l = at.get(k);
+      if (l) l.push(o); else at.set(k, [o]);
+    }
+  }
+  return (x, y) => at.get(Math.floor(x / G) * 65536 + Math.floor(y / G)) || none;
+}
 /* How badly a set of paths fouls what is around it: 0 clear, else the sum of what is missing. */
-function fouls(S, near, paths, ends, clr, H, yard, max) {
+function fouls(S, cells, paths, ends, clr, H, yard, max) {
   let bad = 0;
   const free = q => ends.some(e => e && e.ph.some(p => dist3(p, q) < clr.N * 1.25));
   for (let k = 0; k < paths.length; k++) {
@@ -366,7 +395,7 @@ function fouls(S, near, paths, ends, clr, H, yard, max) {
         const t = j / n, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
         const nearEnd = free(q);
         if (H && q[2] < H - 0.01 && !nearEnd) worst = Math.max(worst, 0.4 + (H - q[2]) / H);
-        for (const o of near) {
+        for (const o of cells(q[0], q[1])) {
           if (o.live && o.ph === k && o.yard === yard) continue;
           const need = o.live || !o.solid ? clr.Npp : clr.N;
           if (q[0] < o.lo[0] - need || q[0] > o.hi[0] + need || q[1] < o.lo[1] - need || q[1] > o.hi[1] + need || q[2] < o.lo[2] - need || q[2] > o.hi[2] + need) continue;
@@ -454,16 +483,16 @@ function route(S, A, B, P, c, sf, yaw, off) {
   }
   cands.sort((x, y) => x.cost - y.cost);
   let best = null;
-  const PEN = 30;
+  const PEN = 30, cells = cellsOf(near, Math.max(N, Npp) + 0.6);
   for (const v of cands) {
     if (best && v.cost >= best.score) break;
     const F = phasesOf(v.C, A, B, off, P.ord === 'keep');
-    let bad = fouls(S, near, F.paths, [A, B], clr, H, yard, best ? (best.score - v.cost) / PEN : Infinity);
+    let bad = fouls(S, cells, F.paths, [A, B], clr, H, yard, best ? (best.score - v.cost) / PEN : Infinity);
     // The posts at its bends, clear of what stands on the ground
     if (P.sup !== 'none') v.C.forEach((pt, i) => {
       if (pt[3]) for (const path of F.paths) {
         const q = path[i + 1], top = [q[0], q[1], Math.max(0.3, q[2] - c.ins - 0.1)], foot = [q[0], q[1], 0.1], m = N + 0.15;
-        for (const n of near) {
+        for (const n of cells(q[0], q[1])) {
           if (n.lo[0] > q[0] + m || n.hi[0] < q[0] - m || n.lo[1] > q[1] + m || n.hi[1] < q[1] - m) continue;
           if (n.live) { const g = segGap(foot, top, n.a, n.b) - n.r - 0.13; if (g < N) bad += 0.3 + (N - g) / N; }
           else if (n.lo[2] < 1.5 && q[0] > n.lo[0] - 0.55 && q[0] < n.hi[0] + 0.55 && q[1] > n.lo[1] - 0.55 && q[1] < n.hi[1] + 0.55) bad += 0.5;

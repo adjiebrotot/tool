@@ -12,7 +12,7 @@ import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
 import { fitsWhere } from '../rules.js';
-import { CONN_KINDS } from '../parts/connection.js';
+import { CONN_KINDS, isLive } from '../parts/connection.js';
 
 // The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
@@ -74,6 +74,9 @@ const SLD_DESC = {
   'bay:coupler': ['A breaker between two busbars, with a disconnector to each. Dropped on a single busbar it is a bus section.', 'bus tie coupler transfer'],
   'bay:section': ['A breaker in line with a single busbar, a disconnector each side. Drop it between two bays: the busbar is cut there into two sections.', 'bus section sectionaliser sectionalizer tie'],
   'bay:vt': ['A switchboard panel with a voltage transformer on its busbar section, to measure the busbar voltage.', 'busbar VT voltage transformer metering panel'],
+  'wire:cond': ['Joins any two points: a bay end, a busbar, a side of a piece of equipment or a winding. Click the two.', 'wire connection join jumper dropper'],
+  'wire:tube': ['A rigid tube between any two points. Click the two.', 'wire connection join rigid aluminium pipe'],
+  'wire:cable': ['Between cable sealing ends and cable boxes. Click the two.', 'wire connection join XLPE underground'],
 };
 const SLD_GROUPS = [
   { id: 'levels', name: 'Voltage levels', cat: 'bus' },
@@ -83,6 +86,7 @@ const SLD_GROUPS = [
   { id: 'protect', name: 'Protection and carrier', cat: 'protect' },
   { id: 'line', name: 'Circuit ends', cat: 'line' },
   { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx' },
+  { id: 'wire', name: 'Conductors', cat: 'wire' },
 ];
 const SLD_PARTS = {
   switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch']],
@@ -111,6 +115,7 @@ export function sldEntries() {
     if (t === 'cb') part.brk = true;
     out.push({ key: t, part, name, group: g });
   }
+  for (const [k, name] of CONN_KINDS) if (isLive(k)) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' });
   return out;
 }
 
@@ -133,7 +138,7 @@ export function entries() {
 
 // What the drag card says about where a part can go
 const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column, or on a diameter for its second circuit', board: 'Drop it on the plan', 'bay:section': 'Drop it between two bays of a single busbar', 'bay:vt': 'Drop it on a switchboard' };
-const SLD_WHERE = { 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
+const SLD_WHERE = { wire: 'Drop it where the conductor starts', 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
    can go. It sits right of and below the pointer, so the drop point and the preview drawn there

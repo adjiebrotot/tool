@@ -25,7 +25,7 @@ export function createWirePanel(app, kit) {
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
     wrap.appendChild(head('wire:' + P.kind, 'wire', w.desig + ', ' + KIND[P.kind].toLowerCase(), wireWords(app.d, w),
-      'Drag an end onto another connection point, a bend to move it, or a run of it to pull a bend out. Double-click a bend to take it out.'));
+      app.view === 'sld' ? 'Joined at its two ends. Its route is on the plan, where the ends and the bends are dragged.' : 'Drag an end onto another connection point, a bend to move it, or a run of it to pull a bend out. Double-click a bend to take it out.'));
     const ends = ['a', 'b'].map((k, i) => {
       const p = R.ends[i], e = w[k], name = i ? 'Far end' : 'Start';
       if (p) {

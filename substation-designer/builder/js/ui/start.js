@@ -18,6 +18,12 @@ import { planSketch, sldSketch, fittedSketch } from './preview.js';
 import { footprint } from './footprint.js';
 import { circuitsGroup, countsOf, circuitsOnto } from './circuits.js';
 
+const SCHEME_SUB = {
+  bh: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.',
+  dbrk: 'Double breaker: each circuit has a breaker to each busbar, so either busbar can be out with every circuit in.',
+  ring: 'Ring: as many breakers as circuits, each circuit between two of them. Four breakers up to four circuits, six up to six.',
+};
+
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
 const R1 = v => Math.round(v * 10) / 10;
 
@@ -260,13 +266,13 @@ export function createStart(app, overlay, body) {
       two(at('hvMode', select({ label: 'Substation', value: qb.hvMode, opts: [['outdoor', 'Outdoor, air-insulated'], ['indoor', 'Indoor, gas-insulated']], tip: '', tipOpts: {
           outdoor: 'air-insulated busbars, disconnectors and breakers in the open, set out to the clearances of IEC 61936-1.',
           indoor: 'gas-insulated switchgear (IEC 62271-203) in a hall, with the lower voltage switchroom and the control rooms in the same building and the transformers outside behind it. Lines and cables come in underground. Made here from 33 to 150 kV with a single busbar.' }, onChange: v => set('hvMode', v) })),
-        at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
+        at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => k !== 'own' && (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
       inHV ? h('div', { class: 'field-sub', text: 'Each bay of the hall is a module with its three-position disconnector, breaker, current transformers, earthing switch and cable end.' }) :
       h('div', { class: 'sdb-three-col' },
         at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) })),
         at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
         at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),
-      qb.scheme === 'bh' && !inHV ? h('div', { class: 'field-sub', text: 'Breaker and a half: two circuits a diameter, three breakers between the two busbars.' }) : null));
+      SCHEME_SUB[qb.scheme] && !inHV ? h('div', { class: 'field-sub', text: SCHEME_SUB[qb.scheme] }) : null));
 
     // 4 and 5. The transformers, then the lower voltage side they feed
     if (qb.txs > 0) {

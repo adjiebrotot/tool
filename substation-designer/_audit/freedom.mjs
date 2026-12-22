@@ -22,7 +22,8 @@ import { dxf } from '../builder/js/dxf.js';
 import { pinBreaks } from '../builder/js/pins.js';
 import * as C from '../builder/js/classes.js';
 import * as STD from '../builder/js/standards.js';
-import { generate } from '../builder/js/generator.js';
+import { generate, QB_DEFAULTS } from '../builder/js/generator.js';
+import { liveWires } from '../builder/js/sldjoin.js';
 import { limited, DEFS } from '../builder/js/library.js';
 import * as CN from '../builder/js/conductors.js';
 import { schedule } from '../builder/js/schedule.js';
@@ -30,8 +31,9 @@ import { schedule } from '../builder/js/schedule.js';
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
+const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'sheets'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'sheets'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -237,9 +239,64 @@ part('conductors', () => {
   }
 });
 
+/* ---- 8. Busbar arrangements, and joins on the single line diagram ------------------------------ */
+part('arrangements', () => {
+  const find = (d, S = layout(d)) => runChecks(S, d, ruleIssues(d, S)), has = (l, code) => l.filter(c => c.code === code || c.rule === code);
+  const sldOf = d => draw(layout(d), d, 'sld').svg;
+  // The conductors that carry the circuit, each on the diagram: as a line of its own or in the bay
+  const shown = (d, g) => liveWires(d).filter(w => !g.includes('data-o="' + w.id + '"')).map(w => w.desig);
+  // The schemes with two breakers or a ring, laid out whole
+  for (const [nm, o] of [['a double breaker at 400 kV', { kv: 400, scheme: 'dbrk', lines: 3, txs: 2, mva: 300 }], ['a ring of four', { kv: 220, scheme: 'ring', lines: 2, txs: 2, mva: 160 }], ['a ring of six', { kv: 220, scheme: 'ring', lines: 4, txs: 2, mva: 160 }], ['a ring at 132 kV', { kv: 132, scheme: 'ring', lines: 2, txs: 1, mva: 60 }]]) {
+    const r = generate(Object.assign({}, QB_DEFAULTS, { lvMode: 'none' }, o)), d = r && again(r), l = d ? find(d).filter(c => c.sev === 'error') : [];
+    ok('arrangements: ' + nm + ' is laid out with no error', !!d && !l.length, l.slice(0, 4).map(c => c.title));
+    if (!d) continue;
+    const y = d.yards[0], cb = y.bays.flatMap(b => b.eq).filter(e => e.type === 'cb' || e.type === 'cbdt').length, n = o.lines + o.txs;
+    ok('arrangements: ' + nm + ' has its breakers', cb === (o.scheme === 'dbrk' ? 2 * n : Math.max(n, 4)) || o.scheme === 'ring' && cb >= n, [cb, n]);
+  }
+  // By hand, bay by bay, in every scheme: nothing refused, and every bay on the diagram
+  for (const scheme of Object.keys(M.SCHEMES)) {
+    const d = M.blankDesign(); d.site.W = 260; d.site.D = 220;
+    const y = M.newYard(d, 132, { scheme, x: 90, y: 100 }); d.yards.push(y);
+    if (!y.buses.length) E.addBus(d, y.id);
+    for (const k of ['line', 'tx', 'line', 'cable']) E.addBay(d, y, k);
+    const e = again(d), g = sldOf(e), l = has(find(e), 'no-tie');
+    ok('arrangements: ' + scheme + ' drawn by hand', e.yards[0].bays.every(b => g.includes('data-o="' + b.id + '"')) && !/NaN|undefined/.test(g), e.yards[0].bays.map(b => b.name));
+    ok('arrangements: ' + scheme + (scheme === 'own' ? ' ties a bay to nothing' : ' ties its bays'), scheme === 'own' ? l.length === e.yards[0].bays.length : !l.length, l.map(c => c.title));
+  }
+  // An arrangement of the designer's own: two busbars, bays joined by hand to one, to the other, across them, to one another
+  {
+    const d = M.blankDesign(); d.site.W = 180; d.site.D = 150;
+    const y = M.newYard(d, 132, { scheme: 'own', x: 60, y: 60 }); y.buses = [{ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: 30 }]; d.yards.push(y);
+    for (const k of ['line', 'line', 'tx', 'coupler']) E.addBay(d, y, k);
+    const first = i => y.bays[i].eq[0].id, last = i => y.bays[i].eq.at(-1).id;
+    const join = (a, b) => { const S = layout(d), A = CN.pointOf(S, a); let B = CN.pointOf(S, b); if (B.t === 'u') B = CN.pointOf(S, { o: B.o, t: 'u', u: CN.alongBus(B.bus, A.p).u }); return CN.addWire(d, A, B); };
+    join({ o: first(0), t: 'a' }, { o: 'u1', t: 'u', u: 0 });
+    ok('arrangements: a bay joined by hand to a busbar is tied to it', [...CN.busesOf(d, y.bays[0])].join() === 'u1' && has(find(d), 'no-tie').length === 3, has(find(d), 'no-tie').map(c => c.title));
+    join({ o: first(1), t: 'a' }, { o: first(0), t: 'a' });
+    ok('arrangements: and one joined to that bay, through it', [...CN.busesOf(d, y.bays[1])].join() === 'u1' && !CN.busesOf(d, y.bays[1], false).size);
+    join({ o: first(2), t: 'a' }, { o: 'u2', t: 'u', u: 0 }); join({ o: first(3), t: 'a' }, { o: 'u1', t: 'u', u: 0 });
+    ok('arrangements: a coupler joined to one busbar is told of', has(find(d), 'coupler-one-bus').length === 1);
+    join({ o: last(3), t: 'b' }, { o: 'u2', t: 'u', u: 0 });
+    ok('arrangements: joined to both, it is a coupler', !has(find(d), 'coupler-one-bus').length && !has(find(d), 'no-tie').length);
+    ok('arrangements: every join shows on the diagram', !shown(d, sldOf(d)).length, shown(d, sldOf(d)));
+  }
+  // Any two points of a substation joined, a dozen at a time: every join is on the diagram, in good time
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(20261);
+  for (const id of Object.keys(T)) {
+    const d = gen(id), S = layout(d), P = CN.points(S).filter(p => ['a', 'b', 't', 'hv', 'lv', 'tv'].includes(p.t) && !(S.els[p.o] && S.els[p.o].defn.role === 'support')), U = Object.keys(S.buses).map(o => CN.pointOf(S, { o, t: 'u', u: 5 })).filter(Boolean);
+    for (let i = 0; i < 12 && P.length > 1; i++) {
+      const a = P[Math.floor(rnd() * P.length)], b = i % 4 ? P[Math.floor(rnd() * P.length)] : U[Math.floor(rnd() * U.length)];
+      if (a !== b && a && b) CN.addWire(d, a, b);
+    }
+    const S1 = layout(d), t0 = performance.now(), g = draw(S1, d, 'sld').svg, ms = performance.now() - t0, miss = shown(d, g);
+    ok('arrangements: ' + id + ', a dozen joins at random all show', !miss.length && !/NaN|undefined/.test(g), miss);
+    ok('arrangements: ' + id + ', and in good time', ms < 2500, Math.round(ms) + ' ms');
+  }
+});
+
 /* ---- 7 and 11. What the designer puts on the sheets -------------------------------------------- */
 part('sheets', () => {
-  const again = d => M.normalise(JSON.parse(JSON.stringify(d))), svgOf = (d, v, o) => { const r = draw(layout(d), d, v, o); return r.svg || r; };
+  const svgOf = (d, v, o) => { const r = draw(layout(d), d, v, o); return r.svg || r; };
   // Every kind of mark is kept, drawn and written to the DXF, and holds no figure of its own
   const d = gen('zone132');
   d.cuts = [{ id: 'c900', a: [10, 30], b: [90, 45], side: 1, depth: 0, name: 'Across the bays' }];
