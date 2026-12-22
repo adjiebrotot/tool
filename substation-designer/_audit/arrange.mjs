@@ -30,6 +30,8 @@ const { layout } = await import(B + 'layout.js');
 const { sldScene } = await import(B + 'sld.js');
 const SL = await import(B + 'sldedit.js');
 const { arrange, isFresh } = await import(B + 'arrange.js');
+const { refit, keepDiagonal } = await import(B + 'refit.js');
+const { layoutPlant } = await import(B + 'generator.js');
 const { runChecks } = await import(B + 'checks.js');
 const { bearingVec } = await import(B + 'lines.js');
 const { ruleIssues } = await import(B + 'rules.js');
@@ -110,7 +112,8 @@ for (const [k, tpl] of Object.entries(T)) {
   if (only.length && !only.includes(k)) continue;
   const d = normalise(clone(tpl.design));
   const H = () => sldScene(layout(d), d).hit;
-  const step = (what, fn) => { const sig = SL.sigOf(d); try { const r = fn(); SL.track(d, sig, true); return r; } catch (e) { if (verbose) console.log('  ' + what + ' refused: ' + e.message); return null; } };
+  // (as the app makes a change: what it leaves round it put right after it, app.js commit)
+  const step = (what, fn) => { const sig = SL.sigOf(d), was = clone(d); try { const r = fn(), S0 = layoutPlant(was); SL.track(d, sig, true); refit(d, was, S0, true); keepDiagonal(d, S0, layoutPlant(d)); return r; } catch (e) { if (verbose) console.log('  ' + what + ' refused: ' + e.message); return null; } };
   const top = d.yards.slice().sort((a, b) => b.kv - a.kv)[0];
   const band = H().bands.find(b => b.yard === top.id);
   const bays = band.bays.filter(b => b.kind !== 'inline').sort((a, b) => a.x - b.x);

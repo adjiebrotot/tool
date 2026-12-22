@@ -54,7 +54,7 @@ const lastX = bay => bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
 const facing = (y, bay, back) => ((((y.rot + (bay.side > 0 ? 90 : -90)) + (back ? 0 : 180)) % 360) + 360) % 360;
 
 // Which bays feed each item, and which of them it stands at the end of (its HV side's, else the one)
-function feedMap(d) {
+export function feedMap(d) {
   const m = new Map();
   for (const y of d.yards) for (const bay of y.bays) if (bay.feeds && bay.feeds.item) {
     if (!m.has(bay.feeds.item)) m.set(bay.feeds.item, []);
@@ -62,7 +62,7 @@ function feedMap(d) {
   }
   return m;
 }
-function ownerOf(feeds, it) {
+export function ownerOf(feeds, it) {
   const fs = feeds.get(it.id) || [];
   return fs.find(f => f.w === 'hv' && !isIndoor(f.y)) || fs.find(f => !isIndoor(f.y)) || null;
 }
@@ -195,7 +195,7 @@ function sizeYards(d, feeds, outdoor, only = null) {
   }
 }
 // High level spans over the busbars: a transfer busbar's bypasses, a diameter's take-offs
-function raiseSpans(y) {
+export function raiseSpans(y) {
   if (isIndoor(y) || (y.scheme !== 'mtb' && y.scheme !== 'bh') || y.buses.length < 2) return;
   const c = figs(y), sf = safety(y);
   if (y.scheme === 'mtb') {
@@ -211,7 +211,7 @@ function raiseSpans(y) {
    Plant at the ends of neighbouring bays on one side keeps 1.3 m between bunds or outlines: where
    it would be closer, the bays from the later one on move along (they take their plant with
    them). Gives how many columns were put in. */
-function spreadRow(d, y, feeds, only) {
+export function spreadRow(d, y, feeds, only) {
   if (isIndoor(y)) return 0;
   const W = figs(y).W;
   let added = 0;
@@ -522,15 +522,19 @@ function onOthers(d, y) {
 /* ---- Roads and trenches in the way ---------------------------------------------------------
    A piece that runs into a bay or plant Arrange placed or moved shifts sideways off it, as little
    as clears them all, its joints dragged along (net.js) so the network stays joined. A piece is
-   taken as its straight band (the bends at its joints follow it). */
-export function clearRoutes(d, ids) {
+   taken as its straight band (the bends at its joints follow it). was { d, S }: the design before a
+   change and its layout; a piece no deeper into a thing than it lay then is left where it is. */
+export function clearRoutes(d, ids, was = null) {
   let moved = 0, last = null;
+  const lay = was ? layIn(was) : null;
   for (let pass = 0; pass < 3; pass++) {
     const S = layoutPlant(d), bounds = plantBounds(S), targets = [], all = [];
-    for (const B of S.bays) { const r = ofPts(B.strip); all.push(r); if (ids.has(B.id)) targets.push(r); }
+    // (a trench runs through the bays, along their breakers: only a road keeps off a bay's strip)
+    const strips = new Set(), own = new Map();
+    for (const B of S.bays) { const r = ofPts(B.strip); strips.add(r); own.set(r, B.id); all.push(r); if (ids.has(B.id)) targets.push(r); }
     for (const [id, b] of bounds) {
       if (!isFinite(b.x0) || !S.items[id] || CIVIL.has(S.items[id].item.type)) continue;
-      all.push(b);
+      all.push(b); own.set(b, id);
       if (ids.has(id)) targets.push(b);
     }
     for (const yi of S.yards) if (yi.house) all.push(ofPts(yi.house));
@@ -548,11 +552,13 @@ export function clearRoutes(d, ids) {
       const need = (list, c) => {
         let k = 0;
         for (const T of list) {
+          if (it.type === 'trench' && strips.has(T)) continue;
           const q = [[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]];
           const pa = q.map(p => p[0] * ax + p[1] * ay);
           if (Math.max(...pa) < ca - L / 2 || Math.min(...pa) > ca + L / 2) continue;
           const pn = q.map(p => p[0] * nx + p[1] * ny), t0 = Math.min(...pn) - m, t1 = Math.max(...pn) + m;
           if (t1 <= c - hw || t0 >= c + hw) continue;
+          if (c === cn && lay && lay(it.id, own.get(T)) > Math.min(t1 - (c - hw), (c + hw) - t0) - 0.05) continue;
           k = Math.max(k, sg > 0 ? t1 - (c - hw) : (c + hw) - t0);
         }
         return k;
@@ -568,6 +574,21 @@ export function clearRoutes(d, ids) {
     if (!any) return last;
   }
   return null;
+}
+
+// How deep a road or trench lay into a bay or a piece of plant in a design (0: clear of it)
+function layIn({ d, S }) {
+  const at = new Map(S.bays.map(B => [B.id, ofPts(B.strip)])), items = new Map(d.items.map(i => [i.id, i]));
+  for (const [id, b] of plantBounds(S)) if (isFinite(b.x0) && !at.has(id)) at.set(id, b);
+  return (id, owner) => {
+    const it = items.get(id), T = at.get(owner);
+    if (!it || !T) return 0;
+    const P = it.P || {}, L = +P.L || 0, road = it.type === 'road', hw = (+P.W || (road ? 4.5 : 0.9)) / 2 + (road ? 0.15 : 0), m = road ? 1.0 : 0.3;
+    const r = (it.rot || 0) * D2R, ax = Math.cos(r), ay = Math.sin(r), q = [[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]].map(p => [p[0] - it.x, p[1] - it.y]);
+    const pa = q.map(p => p[0] * ax + p[1] * ay), pn = q.map(p => -p[0] * ay + p[1] * ax);
+    if (Math.max(...pa) < -L / 2 || Math.min(...pa) > L / 2) return 0;
+    return Math.max(0, Math.min(Math.max(...pn) + m + hw, hw + m - Math.min(...pn)));
+  };
 }
 
 /* ---- Arrange --------------------------------------------------------------------------------

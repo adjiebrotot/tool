@@ -233,7 +233,7 @@ export function createInspector(app, host) {
       two(rate('Ik', 'Short-time withstand', 'kA', 'The short-time withstand current of the yard, its short-circuit level. Breaker breaking current and disconnector short-time current follow it.', 1, 100),
         rate('tk', 'Duration', 's', 'How long the short-time withstand current is carried, 1 s or 3 s.', 0.1, 10)),
       select({ label: 'Busbars run', value: y.rot, opts: [[0, 'East–west, bays north and south'], [90, 'North–south, bays east and west'], [180, 'West–east, turned round'], [270, 'South–north, turned round']], onChange: v => set('Turn the switchyard', yy => { yy.rot = +v; }) })));
-    const fg = group(h('div', { class: 'group-title' }, 'Layout figures', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every figure back to the default for ' + y.kv + ' kV', onclick: () => set('Restore the layout figures', yy => { yy.fig = {}; }) })));
+    const fg = group(h('div', { class: 'group-title' }, 'Layout figures', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every figure back to what the Quick Builder gives a ' + y.kv + ' kV yard like this one', onclick: () => set('Restore the layout figures', yy => { yy.fig = {}; }) })));
     const rows = [];
     for (const [k, label, unit, tip] of FIG) {
       const custom = y.fig && y.fig[k] > 0;

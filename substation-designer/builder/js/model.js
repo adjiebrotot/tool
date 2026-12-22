@@ -9,9 +9,11 @@
    bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, eq[] }
                          end: 1 or -1, the bay stands at that end of its busbar (bus), in line with
                          it (1 past its last column, -1 before its first); absent, across it at col
-   el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, P{} }
+   el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, diag?, P{} }
                          dy: set off the bay's centre line, across it (m); absent, on it
                          entry: a gantry or sealing end's line comes from this true bearing; absent, straight out
+                         diag: true, a bus disconnector kept on the diagonal whatever stands close to
+                         it; absent, on it where its poles have room
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }
    arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
                          (np) and added (nw) that the plan has not laid out yet; absent, none
@@ -189,6 +191,9 @@ export function normalise(src) {
         if (e.bus) el.bus = String(e.bus);
         // Set off the bay's centre line, across the bay (m); absent, on it, as before the field
         if (isFinite(+e.dy) && e.dy !== null && e.dy !== '' && Math.abs(+e.dy) >= 0.005) el.dy = Math.max(-30, Math.min(30, Math.round(+e.dy * 100) / 100));
+        // Kept on the diagonal under its busbar whatever stands next to it (refit.js); absent, on it
+        // where its poles have room, as before the field
+        if (e.diag === true && e.type === 'ds' && e.bus) el.diag = true;
         if (e.link && e.link.from) el.link = { from: String(e.link.from) };
         // Where the line or cable this end takes comes from (a gantry or sealing end where the circuit
         // leaves the site): a true bearing, degrees clockwise from north; absent, straight out of

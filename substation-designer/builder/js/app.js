@@ -15,6 +15,7 @@ import { extent } from './generator.js';
 import * as E from './edit.js';
 import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
+import { refit, keepDiagonal } from './refit.js';
 import * as NET from './net.js';
 import { applyGrip, gateAt } from './grips.js';
 import * as OL from './outline.js';
@@ -61,18 +62,35 @@ window.SDB = app;
 // Rules about where things stand on the plan: a change made on the single line diagram does not
 // wait for them (its plan is provisional until Arrange lays it out)
 const PLACE_RULES = new Set(['road-over', 'stands-on', 'in-bay']);
+// A change laid out, the bus disconnectors that were on the diagonal kept on it (refit.js)
+function laidOut(d, S = null) {
+  S = S || layout(d);
+  return keepDiagonal(d, app.S, S) ? layout(d) : S;
+}
 app.commit = function (label, fn, opts = {}) {
   const before = JSON.stringify(app.d);
   // What the single line diagram shows of each part, to see what this change does to it (sldedit.js)
   const sig0 = opts.track === false || opts.style ? null : SL.sigOf(app.d);
   const onSld = app.view === 'sld' || !!opts.sld;
   let res;
-  laid = null;
+  app.grown = '';   // the land's new size, where this change grew it (opts.grow)
   try { res = fn(app.d); }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
-  const after = JSON.stringify(app.d), pre = laid && laid.key === after ? laid.S : null;
-  laid = null;
-  if (after === before) { refresh(opts); return res; }
+  const size0 = JSON.parse(before).site;
+  let pre = null;
+  if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
+  // (what the reader changed, before what follows from it moves: Arrange takes only theirs as placed)
+  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
+  const edited = JSON.stringify(app.d);
+  // What the change left behind keeps its place round it (refit.js), but for a design just opened
+  // or arranged, and on a site not laid out yet, which Arrange lays out whole
+  let moved = null;
+  if (!opts.force && !opts.style && !(onSld && isFresh(app.d))) {
+    const was = JSON.parse(before);
+    try { moved = refit(app.d, was, app.S, opts.grow); } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
+    if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
+  }
+  if (opts.grow && !(moved && moved.land)) try { pre = growLand(app.d); } catch (e) { console.error(e); }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
   let scene, rules;
   // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were
@@ -80,12 +98,14 @@ app.commit = function (label, fn, opts = {}) {
   else if (!opts.force) {
     let nb = [];
     try {
-      scene = pre || layout(app.d);
+      scene = moved ? laidOut(app.d, pre) : pre || layout(app.d);
       rules = ruleIssues(app.d, scene);
       nb = newBlocks(app.rules || [], rules);
       // (as on the diagram, a part a plan edit put down where the tool chose, such as the
       // transformer that comes with a transformer bay, waits for Arrange to find it a place)
+      // (and what was moved to keep the arrangement is told of by the checks, not refused)
       if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
+      else if (moved && moved.size) nb = nb.filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => moved.has(id))));
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
@@ -94,8 +114,8 @@ app.commit = function (label, fn, opts = {}) {
   if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
   app.last = { key: opts.merge || null, t: now };
   app.redo = [];
-  if (sig0) SL.track(app.d, sig0, onSld || !!opts.place);
   if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
+  if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
   refresh(opts, scene, rules);
   save();
   return res;
@@ -357,15 +377,12 @@ function selBay() {
   return f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : null;
 }
 const nextKv = () => SL.nextKv(app.d);
-// Grow the land round what was just added, so a one-click add never lands outside the fence.
-// (where the land already fits, the layout it was measured on is the one the change is checked on)
-let laid = null;
+// Grow the land round what was just added (opts.grow), so a one-click add never lands outside the
+// fence. Gives the layout it was measured on where the land already fits: the change is checked on it.
 function growLand(d) {
-  const before = d.site.W + 'x' + d.site.D;
   const S = layout(d), key = JSON.stringify(d);
   E.fitLand(d, S, extent(d, S), false);
-  laid = JSON.stringify(d) === key ? { key, S } : null;
-  return before !== d.site.W + 'x' + d.site.D ? d.site.W + ' × ' + d.site.D + ' m' : '';
+  return JSON.stringify(d) === key ? S : null;
 }
 function ensureYard(d) {
   if (d.yards.length) return d.yards[0];
@@ -374,15 +391,12 @@ function ensureYard(d) {
 }
 app.addYard = function (kv, at) {
   kv = kv || nextKv();
-  let grown = '';
   const id = app.commit('Add a ' + kv + ' kV switchyard', d => {
     let p = at;
     if (!p) { const b = d.yards.length ? extent(d) : null; p = b ? [b.x1 + 18, (b.y0 + b.y1) / 2] : [20, Math.max(30, d.site.D / 2)]; }
-    const yid = E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
-    grown = growLand(d);
-    return yid;
-  }, { place: true });
-  if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (grown ? ' The land grew to ' + grown + '.' : '')); }
+    return E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
+  }, { place: true, grow: true });
+  if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '')); }
 };
 // An indoor switchboard (metal-clad or gas-insulated, by its voltage) where it was dropped on the plan
 app.addBoard = function (at) {
@@ -392,34 +406,30 @@ app.addBoard = function (at) {
 };
 // A drop on the plan made as the single line diagram makes it (a diameter's second circuit)
 function planSl(part, t) {
-  let res = null, grown = '';
-  const id = app.commit('Add a circuit', d => { res = SL.applyDrop(d, part, t); if (res.id) grown = growLand(d); return res.id; }, { label: () => res.label });
+  let res = null;
+  const id = app.commit('Add a circuit', d => { res = SL.applyDrop(d, part, t); return res.id; }, { grow: true, label: () => res.label });
   if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return; }
   app.select(id);
-  toast(res.text + '.' + (grown ? ' The land grew to ' + grown + '.' : ''), 'ok', true);
+  toast(res.text + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : ''), 'ok', true);
 }
 app.addBus = function (yardId) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
-  let grown = '';
-  const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); const r = E.addBus(d, yy.id); grown = growLand(d); return r; });
-  if (id) { app.select(id); if (grown) toast('The land grew to ' + grown + ' to fit it.'); }
+  const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); return E.addBus(d, yy.id); }, { grow: true });
+  if (id) { app.select(id); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
 };
 app.addBay = function (kind, yardId, spot) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
-  let grown = '';
   const r0 = app.rules || [];
   const id = app.commit('Add a ' + (BAY_KINDS[kind] ? BAY_KINDS[kind].short.toLowerCase() : 'panel'), d => {
     let yy = y ? d.yards.find(v => v.id === y.id) : null;
     if (!yy) { yy = ensureYard(d); if (!yy.buses.length) E.addBus(d, yy.id); }
     if (!yy.buses.length) E.addBus(d, yy.id);
-    const r = E.addBay(d, yy.id, kind, spot || {});
-    grown = growLand(d);
-    return r;
-  }, { place: true });
+    return E.addBay(d, yy.id, kind, spot || {});
+  }, { place: true, grow: true });
   if (id) {
     app.select(id);
     const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
-    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (grown ? ' The land grew to ' + grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+    toast('Added ' + (findAny(app.d, id) || { bay: { name: 'a bay' } }).bay.name + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
   }
   else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
 };
@@ -639,9 +649,9 @@ app.previewDrop = function (part, at) {
     }
   } catch (e) { return { warn: 'That cannot go there.' }; }
   if (!id) return { warn: 'That cannot go there.' };
-  let S;
-  try { S = layout(d); } catch (e) { return { warn: 'That cannot go there.' }; }
-  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
+  let S, shift = null;
+  try { shift = refit(d, app.d, app.S); S = laidOut(d); } catch (e) { return { warn: 'That cannot go there.' }; }
+  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => shift.has(id)))); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
   const moved = [];
   if (part.kind === 'eq') for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
@@ -654,11 +664,11 @@ app.previewDrop = function (part, at) {
    what it adds or changes is marked for Arrange to lay out on the plan. */
 const sldHit = () => (stage.map && stage.map.kind === 'sld' && stage.map.sld) || null;
 function sldApply(part, t, quiet) {
-  let res = null, grown = '';
-  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); if (res.id) grown = growLand(d); return res.id; }, { sld: true, label: () => res.label });
+  let res = null;
+  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); return res.id; }, { sld: true, grow: true, label: () => res.label });
   if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return null; }
   app.select(id);
-  if (!quiet) toast(res.text + '.' + (grown ? ' The land grew to ' + grown + '.' : ''), 'ok', true);
+  if (!quiet) toast(res.text + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : ''), 'ok', true);
   return id;
 }
 // A click on a part in Components, on the diagram: into what is selected, or at the end
@@ -703,7 +713,7 @@ function sldPreview(t, make) {
   if (sldPv.key === key) return sldPv.res;
   const d = clone(app.d);
   let res, S;
-  try { res = make(d, t); if (!res || !res.id) return { warn: 'That cannot go there.' }; S = layout(d); }
+  try { res = make(d, t); if (!res || !res.id) return { warn: 'That cannot go there.' }; if (!isFresh(app.d)) refit(d, app.d, app.S); S = laidOut(d); }
   catch (e) { return { warn: e && e.message ? e.message : 'That cannot go there.' }; }
   try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !PLACE_RULES.has(f.rule)); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
   const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
@@ -781,13 +791,9 @@ app.duplicate = function (id) {
   const f = findAny(app.d, id || app.sel);
   if (!f) return;
   let nid = null;
-  if (f.kind === 'bay') { let grown = ''; nid = app.commit('Duplicate ' + f.bay.name, d => { const r = E.duplicateBay(d, f.bay.id); grown = growLand(d); return r; }); if (grown) toast('The land grew to ' + grown + ' to fit it.'); }
+  if (f.kind === 'bay') { nid = app.commit('Duplicate ' + f.bay.name, d => E.duplicateBay(d, f.bay.id), { grow: true }); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
   else if (f.kind === 'item') nid = app.commit('Duplicate ' + f.item.desig, d => E.duplicateItem(d, f.item.id));
-  else if (f.kind === 'el') nid = app.commit('Duplicate ' + (f.el.desig || 'equipment'), d => {
-    const r = E.addEquipment(d, f.bay.id, f.el.type, { after: f.el.id });
-    const nf = findAny(d, r); if (nf) { nf.el.P = clone(f.el.P || {}); nf.el.rot = f.el.rot; }
-    return r;
-  });
+  else if (f.kind === 'el') nid = app.commit('Duplicate ' + (f.el.desig || 'equipment'), d => E.duplicateEl(d, f.el.id));
   else return;
   if (nid) app.select(nid);
 };
@@ -795,15 +801,16 @@ app.moveBay = function (bayId, col, side) {
   const f = findAny(app.d, bayId);
   if (!f) return;
   let ok = true;
-  app.commit('Move ' + f.bay.name, d => { ok = E.moveBay(d, bayId, col, side); if (ok) growLand(d); });
-  if (!ok) toast('That column holds a bus section.', 'warn');
+  app.commit('Move ' + f.bay.name, d => { ok = E.moveBay(d, bayId, col, side); }, { grow: true });
+  if (ok === 'across') toast('The transfer busbar stands on that side. The bays of this yard run out on the other.', 'warn');
+  else if (!ok) toast('That column holds a bus section.', 'warn');
 };
 // A bay stood across its busbar in a column, or in line with it at its start or its end (edit.js standBay)
 app.standBay = function (bayId, at) {
   const f = findAny(app.d, bayId);
   if (!f) return;
   let r = false;
-  app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } growLand(d); } }, { place: true });
+  app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } } }, { place: true, grow: true });
   if (r === 'taken') toast('A bay already stands at that end of the busbar. Move it first.', 'warn');
 };
 app.fitLand = function (shrink) {

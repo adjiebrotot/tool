@@ -64,13 +64,26 @@ busbar spacing the Quick Builder gave the template, the site works the template 
 finding. `--verbose` lists the steps that took a rename or a delete, and where equipment stands
 along a bay against the template; `HB_DUMP=<folder>` writes each design drawn by hand there.
 
-Run `node substation-designer/_audit/planbuilt.mjs` (no browser, about six seconds) after a change to
+Run `node substation-designer/_audit/planbuilt.mjs` (no browser, about a minute) after a change to
 what a drop on the plan does (`dropTarget` in `builder/js/app.js`), the plan's Components list
 (`builder/js/ui/palette.js`) or the same files as above: every template is drawn again plan-first,
 each part from the plan's own Components list and dropped as the plan drops it (a bay at its yard's
 next column, a diameter's second circuit dropped on the diameter, plant dropped on the bay it ends
 at, an earthing resistor on its transformer, what a bay connects to in Properties), then laid out by
 Arrange. A step only the diagram offers is a GAP; the rest is held against the template as above.
+Each step is followed by the refit the app runs after it (`builder/js/refit.js`).
+
+Run `node substation-designer/_audit/midedit.mjs` (no browser, about a minute) after a change to what
+an edit does (`builder/js/edit.js`, `sldedit.js`, `group.js`), to what puts right the rest of the
+arrangement after it (`builder/js/refit.js`, `spacing.js`), or to a component's size. It makes one
+change at a time on each ready design, the way `app.commit` makes it: every figure, busbar, bay,
+component and piece of plant changed, added, copied, moved, turned or deleted. What stood right before
+the change must stand right after it: bus disconnectors on the diagonal, the working clearance along a
+bay, plant on its bay's column and clear of its last piece, earthing resistors by their transformers,
+kiosks by their bays, incomers in line, and no new error of the design checks. A plain run tries one
+change in forty; `--every 9 --part 3` tries one in nine (`--part` picks which ninth), `--all` every
+one (most of an hour), `--only text` those whose label holds a text, `--list` prints each failure and
+`--raw` leaves the refit out, to see what the change alone does.
 
 Run `node substation-designer/_audit/cablerun.mjs` (no browser, a few seconds) after a change to how
 cables are routed (`builder/js/cables.js`) or to the trenches the builder lays: every template's

@@ -32,6 +32,7 @@ const { sldScene } = await import(B + 'sld.js');
 const SL = await import(B + 'sldedit.js');
 const E = await import(B + 'edit.js');
 const { arrange } = await import(B + 'arrange.js');
+const { refit, keepDiagonal } = await import(B + 'refit.js');
 const { runChecks } = await import(B + 'checks.js');
 const { ruleIssues } = await import(B + 'rules.js');
 const { CLASSES, MV_CLASSES, classOf, mvClass, levelsFor } = await import(B + 'classes.js');
@@ -83,7 +84,13 @@ function build(k, tpl) {
   const gaps = [], diffs = [], notes = [], steps = { diagram: 0, wire: 0, props: 0, plan: 0 };
   const gap = s => { if (!gaps.includes(s)) gaps.push(s); };
   const H = () => sldScene(layout(d), d).hit;
-  const commit = (route, fn) => { const sig = SL.sigOf(d); const r = fn(); SL.track(d, sig, route !== 'plan'); steps[route]++; return r; };
+  // (a change made on the plan puts right what it leaves round it, as the app does: app.js commit)
+  const commit = (route, fn) => {
+    const sig = SL.sigOf(d), was = PLANMODE ? JSON.parse(JSON.stringify(d)) : null, r = fn();
+    SL.track(d, sig, route !== 'plan'); steps[route]++;
+    if (was && JSON.stringify(was) !== JSON.stringify(d)) { const S0 = layoutPlant(was); refit(d, was, S0, route === 'plan'); if (keepDiagonal(d, S0, layoutPlant(d))) notes.push('a bus disconnector kept on the diagonal'); }
+    return r;
+  };
   const props = fn => commit('props', fn);
 
   /* ---- The diagram's own steps ---- */
