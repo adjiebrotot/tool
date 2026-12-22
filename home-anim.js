@@ -173,6 +173,23 @@
         '<rect class="fg sw t" x="69" y="83" width="34" height="18" rx="4"/>' +
         '<text class="fw" x="86" y="96" font-size="11">PDF</text></g></g>',
 
+    // An open book: a page turns, fresh lines write across both pages, then a PDF and an MD tag slide out from under it.
+    'epub-to-pdf-md':
+      '<g class="tg"><rect class="fg" x="15" y="85" width="42" height="22" rx="4"/>' +
+        '<text class="fw" x="36" y="101" font-size="14">PDF</text></g>' +
+      '<g class="tg" style="animation-delay:-6.72s"><rect class="fm" x="63" y="85" width="42" height="22" rx="4"/>' +
+        '<text class="fw" x="84" y="101" font-size="14">MD</text></g>' +
+      '<path class="w" d="M60 24C50 16 28 14 12 18V74C28 70 50 72 60 80Z"/><path class="w" d="M60 24C70 16 92 14 108 18V74C92 70 70 72 60 80Z"/>' +
+      '<path class="sB" stroke-width="4" d="M22 31C30 30 36 30.5 41 32"/><path class="sq" d="M22 44C33 42.5 43 43.5 51 47M22 57C33 55.5 43 56.5 51 60"/>' +
+      '<g class="rp"><path class="ln ol sq" d="M69 34C77 30.5 87 29.5 98 31" style="animation-delay:-6.37s"/>' +
+        '<path class="ln ol sq" d="M69 47C77 43.5 87 42.5 98 44" style="animation-delay:-6.16s"/>' +
+        '<path class="ln ol sq" d="M69 60C74 57.7 79 56.6 85 56" style="animation-delay:-5.95s"/></g>' +
+      '<g class="lf" opacity="0"><path class="w" d="M60 24C70 16 92 14 108 18V74C92 70 70 72 60 80Z"/>' +
+        '<path class="lt sq" d="M69 34C77 30.5 87 29.5 98 31M69 47C77 43.5 87 42.5 98 44M69 60C74 57.7 79 56.6 85 56"/></g>' +
+      '<path class="ln ol sB" stroke-width="4" d="M22 31C30 30 36 30.5 41 32"/>' +
+      '<path class="ln ol sq" d="M22 44C33 42.5 43 43.5 51 47" style="animation-delay:-6.79s"/>' +
+      '<path class="ln ol sq" d="M22 57C33 55.5 43 56.5 51 60" style="animation-delay:-6.58s"/>',
+
     // A code window: a prompt, script lines typing in, then the PowerFactory badge stamps on its corner
     // and its red corner slides home.
     'powerfactory-scripter':
@@ -550,6 +567,18 @@
     mdtopdf: '&{--d:6s}&.ln{animation-name:taMd1}&.st{animation-name:taMd2}' +
       '@keyframes taMd1{0%{transform:scaleX(0)}9%,58%{transform:none;opacity:1}66%,100%{transform:none;opacity:0}}' +
       '@keyframes taMd2{0%,36%{transform:scale(1.8);opacity:0}44%{transform:scale(.92);opacity:1}50%,80%{transform:none;opacity:1}90%,100%{transform:none;opacity:0}}',
+
+    // The leaf turns about the spine, lifting its outer edge, and lands blank over the old left page; the new lines
+    // write on top of it. It is dropped at 92%, when the page under it looks the same, so the loop never jumps.
+    'epub-to-pdf-md': '&{--d:7s}&.lf{transform-box:view-box;transform-origin:60px 24px}&.ln{animation-name:taEb1}&.rp{animation-name:taEb2}' +
+      '&.lf{animation-name:taEb3}&.lt{animation-name:taEb4}&.tg{animation-name:taEb5}' +
+      '@keyframes taEb1{0%,23%{transform:none;opacity:1}24%{transform:none;opacity:0}25%,42%{transform:scaleX(0);opacity:0}43%{opacity:1}50%,100%{transform:none;opacity:1}}' +
+      '@keyframes taEb2{0%,21.5%{opacity:1}22%,41%{opacity:0}42%,100%{opacity:1}}' +
+      '@keyframes taEb3{0%,20.5%{transform:none;opacity:0}21%,22%{transform:none;opacity:1;animation-timing-function:ease-in}' +
+        '31%{transform:skewY(-40deg) scaleX(.01);opacity:1}31.01%{transform:skewY(40deg) scaleX(-.01);opacity:1;animation-timing-function:ease-out}' +
+        '40%,92%{transform:scaleX(-1);opacity:1}92.5%,100%{transform:scaleX(-1);opacity:0}}' +
+      '@keyframes taEb4{0%,30.5%{opacity:1}31%,100%{opacity:0}}' +
+      '@keyframes taEb5{0%,12%{transform:none}20%,62%{transform:translateY(-36px)}69%{transform:translateY(2.5px)}73%,100%{transform:none}}',
 
     'powerfactory-scripter': '&{--d:5s}&.ln{animation-name:taPf1}&.cu{animation-name:taPf2}&.bt{animation-name:taPf3}&.rc{animation-name:taPf4}' +
       '@keyframes taPf1{0%{transform:scaleX(0)}10%,60%{transform:none;opacity:1}70%,100%{transform:none;opacity:0}}' +

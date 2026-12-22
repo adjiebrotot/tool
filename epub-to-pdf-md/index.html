@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EPUB Reader and EPUB to PDF / Markdown Converter | Adjie Brotools</title>
+<meta name="description" content="Read an EPUB online, then convert it: EPUB to PDF with clickable contents, or EPUB to Markdown (MD) with its pictures. Free, no upload, no account.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/epub-to-pdf-md/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="EPUB Reader, EPUB to PDF and EPUB to Markdown Converter">
+<meta property="og:description" content="Open an EPUB and read it in your browser, then save it as a PDF with page numbers and clickable contents, or as Markdown with headings, tables, footnotes and pictures.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/epub-to-pdf-md/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/epub-to-pdf-md.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EPUB Reader, EPUB to PDF and EPUB to Markdown Converter, a free tool on Adjie Brotools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="EPUB Reader, EPUB to PDF and EPUB to Markdown Converter">
+<meta name="twitter:description" content="Read an EPUB online, then convert it: EPUB to PDF with clickable contents, or EPUB to Markdown (MD) with its pictures. Free, no upload, no account.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/epub-to-pdf-md.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "EPUB to PDF/MD Converter",
+  "alternateName": [
+    "EPUB Reader",
+    "EPUB to PDF Converter",
+    "EPUB to Markdown Converter",
+    "EPUB to MD Converter"
+  ],
+  "url": "https://tool.adjiebrotots.com/epub-to-pdf-md/",
+  "description": "Open an EPUB and read it in your browser, then save it as a PDF with page numbers and clickable contents, or as Markdown with headings, tables, footnotes and pictures.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-22",
+  "screenshot": "https://tool.adjiebrotots.com/og/epub-to-pdf-md.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "inLanguage": "en",
+  "featureList": [
+    "EPUB reader for EPUB 2 and EPUB 3, with the cover, pictures, footnotes, table of contents and a choice of text size",
+    "EPUB to PDF on A4, US Letter or A5, with selectable text, page numbers and a clickable contents page",
+    "EPUB to Markdown with headings, lists, tables, code, links, footnotes and LaTeX maths",
+    "Pictures saved in an images folder beside the Markdown, or a single text-only .md file",
+    "The book is read and converted in the browser and never uploaded"
+  ],
+  "keywords": "EPUB reader, EPUB reader online, open EPUB file, EPUB viewer, EPUB to PDF, convert EPUB to PDF, EPUB to PDF converter, EPUB to MD, EPUB to Markdown, convert EPUB to Markdown, ebook to PDF, ebook to Markdown",
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How do I open and read an EPUB file online?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Drop the .epub file on this page, or click to pick it. The EPUB reader shows the whole book as one page with its cover, pictures, footnotes and table of contents. Jump between chapters from the toolbar and choose a text size. The book and your place in it are still there on your next visit."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I convert an EPUB to PDF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open the book, press ⬇ PDF, choose A4, US Letter or A5, and pick Save as PDF in the print dialog. The PDF has page numbers, a contents page with links, and text you can select and search. Tables repeat their header row on each page, and headings stay with the text below them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I convert an EPUB to Markdown (MD)?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open the book and press ⬇ MD. Chapters become # headings, and lists, tables, code, links and footnotes keep their Markdown form. Save one .md file with the text only, or a .zip with the .md file and an images folder. Copy the Markdown to paste a book into Obsidian, Notion or an AI chat such as Claude or ChatGPT."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my book uploaded when I convert it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The EPUB is unpacked, read and converted inside your browser, so the file never leaves your device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why will my EPUB not open?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The usual reason is DRM, the copy protection some shops add: the text is encrypted and only the shop’s own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. Both EPUB 2 and EPUB 3 open here."
+      }
+    }
+  ]
+}
+</script>
+  <link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+  <script src="../pwa.js" defer></script>
+  <link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../fonts.css">
+
+  <link rel="stylesheet" href="../dark.css">
+  <link rel="stylesheet" href="../light.css">
+<script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
+  <link rel="stylesheet" href="../shared.css?v=20261218">
+  <link rel="stylesheet" href="style.css">
+  <style id="paper">@page { size: 794px 1123px; margin: 0; }</style>
+</head>
+<body class="light">
+<script src="../theme.js"></script>
+
+<!-- ── HEADER ── -->
+<header class="header">
+  <div class="header-left">
+    <h1 class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M12 6.5C10 4.8 7 4.3 3 4.5v13c4-.2 7 .3 9 2 2-1.7 5-2.2 9-2v-13c-4-.2-7 .3-9 2z"/> <path stroke="var(--accent2)" d="M12 9v6.5M9.3 13l2.7 2.7 2.7-2.7"/> </svg>EPUB to <span>PDF/MD</span></h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <button class="btn-theme" id="themeToggle">🌙 Dark</button>
+  </div>
+</header>
+
+<!-- ── DROP ZONE ── -->
+<div id="dropZone">
+  <input type="file" id="fileInput" accept=".epub,application/epub+zip" aria-label="Open an EPUB file">
+  <div class="drop-icon">📖</div>
+  <div class="drop-title">Drop your EPUB file here</div>
+  <div class="drop-sub">or click to browse: read it, then save it as PDF or Markdown</div>
+  <div class="drop-badges">
+    <span class="fmt-badge">.epub</span>
+    <span class="fmt-badge">EPUB 2</span>
+    <span class="fmt-badge">EPUB 3</span>
+  </div>
+  <button class="btn-secondary" id="sampleBtn" type="button" style="margin-top:6px">Load a sample book</button>
+  <p class="drop-error" id="dropError" role="alert" hidden></p>
+</div>
+
+<!-- ── QUESTIONS (the FAQPage block above says the same, word for word) ── -->
+<section class="about" id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">EPUB reader and converter: questions</h2>
+  <details>
+    <summary><h3>How do I open and read an EPUB file online?</h3></summary>
+    <p>Drop the .epub file on this page, or click to pick it. The EPUB reader shows the whole book as one page with its cover, pictures, footnotes and table of contents. Jump between chapters from the toolbar and choose a text size. The book and your place in it are still there on your next visit.</p>
+  </details>
+  <details>
+    <summary><h3>How do I convert an EPUB to PDF?</h3></summary>
+    <p>Open the book, press ⬇ PDF, choose A4, US Letter or A5, and pick Save as PDF in the print dialog. The PDF has page numbers, a contents page with links, and text you can select and search. Tables repeat their header row on each page, and headings stay with the text below them.</p>
+  </details>
+  <details>
+    <summary><h3>How do I convert an EPUB to Markdown (MD)?</h3></summary>
+    <p>Open the book and press ⬇ MD. Chapters become # headings, and lists, tables, code, links and footnotes keep their Markdown form. Save one .md file with the text only, or a .zip with the .md file and an images folder. Copy the Markdown to paste a book into Obsidian, Notion or an AI chat such as Claude or ChatGPT.</p>
+  </details>
+  <details>
+    <summary><h3>Is my book uploaded when I convert it?</h3></summary>
+    <p>No. The EPUB is unpacked, read and converted inside your browser, so the file never leaves your device.</p>
+  </details>
+  <details>
+    <summary><h3>Why will my EPUB not open?</h3></summary>
+    <p>The usual reason is DRM, the copy protection some shops add: the text is encrypted and only the shop’s own app can read it. Kindle files (MOBI, AZW3) are a different format and need saving as EPUB first. Both EPUB 2 and EPUB 3 open here.</p>
+  </details>
+</section>
+
+<!-- ── WORKSPACE ── -->
+<div id="workspace">
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="tb-toggles" id="toggleBar">
+      <label class="tb-field" id="chapterBox">
+        <span class="tb-toggle-label">Chapter</span>
+        <select class="tb-select" id="chapterSel" aria-label="Chapter"></select>
+      </label>
+      <label class="tb-field">
+        <span class="tb-toggle-label">Text</span>
+        <select class="tb-select" id="textSel">
+          <option value="14">Small</option>
+          <option value="16" selected>Medium</option>
+          <option value="19">Large</option>
+          <option value="23">Extra large</option>
+        </select>
+      </label>
+      <label class="tb-toggle" id="imagesToggle">
+        <span class="toggle-switch">
+          <input type="checkbox" id="tgImages" checked>
+          <span class="toggle-track"><span class="toggle-knob"></span></span>
+        </span>
+        <span class="tb-toggle-label">Pictures</span>
+      </label>
+      <label class="tb-toggle">
+        <span class="toggle-switch">
+          <input type="checkbox" id="tgToc" checked>
+          <span class="toggle-track"><span class="toggle-knob"></span></span>
+        </span>
+        <span class="tb-toggle-label">≡ Table of Contents</span>
+      </label>
+    </div>
+    <div class="tb-actions">
+      <button class="btn-secondary" id="newFileBtn" type="button" title="Close this book and open another">+ New file</button>
+      <button class="btn-secondary" id="copyMdBtn" type="button" title="Copy the whole book as Markdown" hidden>⧉ Copy</button>
+      <button class="btn-secondary" id="sourceBtn" type="button" title="Switch between the book and its Markdown">&lt;/&gt; Markdown</button>
+      <button class="btn-secondary" id="downloadMdBtn" type="button">⬇ MD</button>
+      <button class="btn-primary" id="downloadBtn" type="button">⬇ PDF</button>
+    </div>
+  </div>
+
+  <!-- THE BOOK -->
+  <div class="doc-scroll" id="docScroll">
+    <div class="book-line" data-no-abbr><span class="book-title" id="bookTitle"></span><span class="book-by" id="bookBy"></span></div>
+    <p class="fixed-note" id="fixedNote" hidden>This is a fixed-layout book, such as a comic or a picture book. Its text and pictures are shown in reading order, not in their original places on the page.</p>
+    <article class="md-paper" id="docView" data-no-abbr>
+      <div class="md-body" id="mdBody"></div>
+    </article>
+    <textarea class="md-editor" id="mdSource" spellcheck="false" readonly aria-label="The book as Markdown"></textarea>
+  </div>
+
+</div><!-- #workspace -->
+
+<!-- ── PAGES FOR PRINT (off screen) ── -->
+<div id="pdfStage" aria-hidden="true" data-no-abbr></div>
+
+<!-- ── PDF: PAPER, AND HOW TO SAVE A REAL PDF ── -->
+<div class="print-tip" id="printTip" aria-hidden="true">
+  <div class="print-tip-card" role="dialog" aria-modal="true" aria-labelledby="printTipTitle">
+    <div class="print-tip-title" id="printTipTitle">📄 Save the book as a PDF</div>
+    <div class="print-tip-opts">
+      <label class="tb-field">
+        <span class="tb-toggle-label">Paper</span>
+        <select class="tb-select" id="pageSel">
+          <option value="a4" selected>A4</option>
+          <option value="letter">US Letter</option>
+          <option value="a5">A5 (book size)</option>
+        </select>
+      </label>
+      <label class="tb-toggle">
+        <span class="toggle-switch">
+          <input type="checkbox" id="newPageChk" checked>
+          <span class="toggle-track"><span class="toggle-knob"></span></span>
+        </span>
+        <span class="tb-toggle-label">Chapters on a new page</span>
+      </label>
+    </div>
+    <p class="print-tip-text">A print dialog opens next. Set its <strong>Destination</strong> to:</p>
+    <div class="print-tip-do">✓ “Save as PDF” <span>(Chrome, Edge, Safari)</span> or “Save to PDF” <span>(Firefox)</span></div>
+    <div class="print-tip-dont">⚠ Avoid “Microsoft Print to PDF” and other printer drivers: they turn each page into an image, so the text can’t be searched and the contents can’t be clicked.</div>
+    <div class="print-tip-actions">
+      <button class="btn-secondary" data-cancel type="button">Cancel</button>
+      <button class="btn-primary" id="printTipGo" type="button">Open print dialog</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MARKDOWN: WITH OR WITHOUT THE PICTURES ── -->
+<div class="print-tip" id="mdTip" aria-hidden="true">
+  <div class="print-tip-card" role="dialog" aria-modal="true" aria-labelledby="mdTipTitle">
+    <div class="print-tip-title" id="mdTipTitle">Save the book as Markdown</div>
+    <p class="print-tip-text" id="mdTipText"></p>
+    <div class="print-tip-actions">
+      <button class="btn-secondary" data-cancel type="button">Cancel</button>
+      <button class="btn-secondary" id="mdTextBtn" type="button">Text only (.md)</button>
+      <button class="btn-primary" id="mdZipBtn" type="button">With pictures (.zip)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROGRESS ── -->
+<div id="pdfOverlay">
+  <div class="pdf-overlay-card" role="status">
+    <div class="spinner"></div>
+    <div class="pdf-overlay-msg" id="pdfOverlayMsg"></div>
+    <button class="btn-secondary btn-sm" id="pdfOverlayStop" type="button" hidden>Cancel</button>
+  </div>
+</div>
+
+<footer class="page-footer">
+  <section class="page-footer-info">
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+    <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.85rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: free to use, modify, and share with source code disclosed.</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+        <span style="color:var(--muted);font-size:0.85rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+      </div>
+    </div>
+  </section>
+</footer>
+
+<!-- Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="../dropdown.js"></script>
+<script src="../chart-kit.js"></script>
+<script src="../shared.js?v=20261218"></script>
+<script src="epub.js"></script>
+<script src="markdown.js"></script>
+<script src="paginate.js"></script>
+<script src="script.js"></script>
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Your book is saved. My coffee cup is on its last page!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
