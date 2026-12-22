@@ -1035,7 +1035,7 @@ function txParams(o, c) {
 // All units in Quick Builder share a rating and connections. Size one from
 // the failed layout, then use its dimensions for bay spacing, bunds and roads.
 function transformerSize(S, blocks) {
-  const bay = S.bays.find(b => b.bay.feeds && blocks.some(f => f.code === 'wire' && f.o === b.id));
+  const bay = S.bays.find(b => b.bay.feeds && blocks.some(f => f.code.startsWith('wire') && f.o === b.id));
   if (!bay) return null;
   const { P, term } = S.items[bay.bay.feeds.item];
   const { c, sf } = S.yards[0], size = {};

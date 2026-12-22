@@ -8,7 +8,7 @@
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, clone, feedsItem, enText, nextId } from './model.js';
+import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId } from './model.js';
 import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf, shapesOn } from './sheet.js';
@@ -39,7 +39,7 @@ import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 import * as GRP from './group.js';
 import { isOpen } from './findings.js';
-import * as CN from './links.js';
+import * as CN from './conductors.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -83,7 +83,8 @@ app.commit = function (label, fn, opts = {}) {
   const onSld = app.view === 'sld' || !!opts.sld;
   let res;
   app.grown = '';   // the land's new size, where this change grew it (opts.grow)
-  try { res = fn(app.d); }
+  let joined = null;
+  try { res = fn(app.d); if (!opts.style && !opts.record) { CN.letGoWires(app.d, app.S); joined = CN.syncFeeds(app.d); } }
   catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
   const size0 = JSON.parse(before).site;
   let pre = null;
@@ -137,6 +138,7 @@ app.commit = function (label, fn, opts = {}) {
   const had = new Set((app.checks || []).filter(isOpen).map(c => c.key));
   refresh(opts, scene, rules);
   if (!opts.record && !opts.style) offerMoves(offer);
+  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
   // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
   if (!opts.force && !opts.style && !opts.record && !merge) {
     const fresh = app.checks.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code));
@@ -175,7 +177,7 @@ app.takeOffer = function (yes) {
 };
 app.setNeighbours = v => app.commit('Neighbours: ' + NEIGHBOURS[v].toLowerCase(), d => { if (v === 'always') delete d.nb; else d.nb = v; }, { record: true });
 // Pins put on or taken off, as one change of the record
-app.pin = (ids, on) => app.commit((on ? 'Pin ' : 'Unpin ') + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])), d => { for (const id of ids) { const f = findAny(d, id), o = f && (f.el || f.bay || f.bus || f.item || f.yard); if (!o) continue; if (on) o.pin = true; else delete o.pin; } }, { record: true });
+app.pin = (ids, on) => app.commit((on ? 'Pin ' : 'Unpin ') + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])), d => { for (const id of ids) { const f = findAny(d, id), o = thingOf(f); if (!o) continue; if (on) o.pin = true; else delete o.pin; } }, { record: true });
 function pinWords(was, list) {
   const p = list[0], f = findAny(was, p.id), nm = f.item ? f.item.desig : f.el ? f.bay.name + ' ' + (f.el.desig || DEFS[f.el.type].short) : (f.bay || f.bus || f.yard).name, more = list.length > 1 ? ', and ' + (list.length - 1) + ' more' : '';
   return { title: nm + ' is pinned', text: 'This change would ' + (p.by == null ? 'take it away' : p.by < 0.05 ? 'move it' : 'move it ' + p.by.toFixed(2) + ' m') + more + '. Take the pin off first.' };
@@ -355,6 +357,8 @@ app.nameOf = function (o) {
   if (!f) return o;
   if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
   if (f.kind === 'bay') return f.bay.name + ' conductors';
+  if (f.kind === 'run') return f.bay.name + ' conductor ' + CN.runWords(app.d, f.key);
+  if (f.kind === 'wire') return f.wire.desig + ' ' + CN.wireWords(app.d, f.wire);
   if (f.kind === 'bus') return f.yard.name + ' ' + f.bus.name;
   if (f.kind === 'yard') return f.yard.name;
   if (f.kind === 'mark') return (f.mark.k === 'sym' ? SYMBOLS[f.mark.sym] : MARKS[f.mark.k]).name.toLowerCase();
@@ -523,6 +527,7 @@ app.addItem = function (type, at) {
 app.addPart = function (part) {
   if (app.view === 'sld') { sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
+  if (part.kind === 'wire') { app.startWire(part.type); return; }
   // (a line, cable or transformer bay with a diameter selected that has a free side: its second circuit)
   const sb = part.kind === 'bay' ? selBay() : null, sy = sb ? (findAny(app.d, sb.id) || {}).yard : null;
   if (sb && sy && sy.scheme === 'bh' && !sy.indoor && ['line', 'cable', 'tx'].includes(part.type)) {
@@ -540,24 +545,18 @@ app.addPart = function (part) {
 };
 
 /* ---- Roads and trenches: drawn on the plan, piece by piece, joined where they meet (net.js) ---- */
-const ROUTE_WORD = { road: 'road', trench: 'cable trench', wire: 'connection' };
+const ROUTE_WORD = { road: 'road', trench: 'cable trench' };
 app.startRoute = function (type, at) {
   if (app.view !== 'plan') setView('plan');
   stage.startRoute(type, at);
 };
+app.startWire = function (kind, at) {
+  if (app.view !== 'plan') setView('plan');
+  stage.wiring.start(kind, at);
+};
 app.routeWord = t => ROUTE_WORD[t] || t;
 // Draw a piece from a to b; gives back the ids made (empty when refused)
-app.addRoute = function (type, a, b) {
-  let joined = null;
-  const ids = app.commit('Draw ' + ROUTE_WORD[type], d => {
-    const made = NET.addRoute(d, type, a, b);
-    // A live connection drawn from a transformer's winding to a bay's end connects them (connection.js)
-    if (type === 'wire') for (const id of made) { CN.fitHeight(d, app.S, id); const r = CN.joinFeed(d, app.S, id); if (r) joined = r; }
-    return made;
-  }, { keepSel: true });
-  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
-  return ids || [];
-};
+app.addRoute = (type, a, b) => app.commit('Draw ' + ROUTE_WORD[type], d => NET.addRoute(d, type, a, b), { keepSel: true }) || [];
 app.moveNode = function (type, from, to) {
   app.commit('Move the end of a ' + ROUTE_WORD[type], d => { NET.moveNode(d, type, from, to); });
 };
@@ -626,7 +625,8 @@ function dropTarget(part, at) {
     const after = at.kind === 'sld' && f && f.kind === 'el' ? f.el.id : undefined;
     return { bay, x: x == null ? undefined : Math.round(x * 20) / 20, after };
   }
-  if (at.kind !== 'plan') return { warn: 'Switch to the plan to place it.' };
+  if (at.kind !== 'plan' || (at.in3d && part.kind === 'wire')) return { warn: part.kind === 'wire' ? 'Switch to the plan to run it.' : 'Switch to the plan to place it.' };
+  if (part.kind === 'wire') return { at: at.m };
   if (at.in3d && part.kind === 'item' && DEFS[part.type].route) return { warn: 'Switch to the plan to draw it.' };
   /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
@@ -662,6 +662,7 @@ app.dropPart = function (part, at) {
   if (t.warn) { toast(t.warn, 'warn'); return; }
   if (t.sl) { planSl(part, t.sl); return; }
   if (part.kind === 'board') { app.addBoard(t.at); return; }
+  if (part.kind === 'wire') { app.startWire(part.type, t.at); return; }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type, t.at);
   else if (part.kind === 'item') app.addItem(part.type, t.at);
@@ -675,7 +676,7 @@ app.dropPart = function (part, at) {
 function ownerIds(d) {
   const s = new Set();
   for (const y of d.yards) { s.add(y.id); for (const b of y.buses) s.add(b.id); for (const b of y.bays) { s.add(b.id); for (const e of b.eq) s.add(e.id); } }
-  for (const it of d.items) s.add(it.id);
+  for (const it of [...d.items, ...(d.wires || [])]) s.add(it.id);
   return s;
 }
 app.previewDrop = function (part, at) {
@@ -684,6 +685,7 @@ app.previewDrop = function (part, at) {
   if (t.warn) return { warn: t.warn };
   if (t.sl) return sldPreview(t.sl, (d, tt) => SL.applyDrop(d, part, tt));
   if (part.kind === 'board') return sldPreview({ kind: 'board', at: t.at }, d => { const id = E.addBoard(d, SL.boardKv(d), t.at); return { id, text: 'An indoor switchboard here' }; });
+  if (part.kind === 'wire') { const p = CN.pointAt(app.S, t.at, 1.5, part.type); return { S: app.S, ids: [], moved: [], text: p ? 'From ' + p.label : 'Drop it on a connection point' }; }
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
   let id = null, target = null, text = '';
   try {
@@ -856,7 +858,7 @@ app.remove = function (id) {
   const f = findAny(app.d, id);
   if (!f) return;
   const name = f.kind === 'el' ? (f.el.desig || 'equipment') + ' from ' + f.bay.name : f.kind === 'bay' ? f.bay.name : f.kind === 'bus' ? f.bus.name : f.kind === 'yard' ? f.yard.name : f.kind === 'item' ? f.item.desig : app.nameOf(id);
-  const parent = f.kind === 'el' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
+  const parent = f.kind === 'el' || f.kind === 'run' ? f.bay.id : f.kind === 'bay' || f.kind === 'bus' ? f.yard.id : null;
   app.commit('Delete ' + name, d => { E.removeAny(d, id); }, { style: ['mark', 'cut', 'under'].includes(f.kind) });
   app.select(parent && findAny(app.d, parent) ? parent : null);
   toast('Deleted ' + name + '.', 'ok', true);
@@ -923,6 +925,12 @@ function nudge(dx, dy, big) {
   const st = (big ? 10 : 1) * app.snapItem();
   if (f.kind === 'item' && DEFS[f.item.type].route) { app.commit('Move ' + f.item.desig, d => { NET.moveRoute(d, f.item.id, dx * st, dy * st); }, { merge: 'n' + f.item.id }); return true; }
   if (f.kind === 'item') { app.commit('Move ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.x = Math.round((i.x + dx * st) * 100) / 100; i.y = Math.round((i.y + dy * st) * 100) / 100; }, { merge: 'n' + f.item.id }); return true; }
+  if (f.kind === 'wire') {
+    // (its bends and its loose ends: what is on a connection point stays on it)
+    if (!f.wire.pts && !f.wire.a.at && !f.wire.b.at) return false;
+    app.commit('Move ' + f.wire.desig, d => { const w = findAny(d, f.wire.id).wire; w.x = Math.round((w.x + dx * st) * 1000) / 1000; w.y = Math.round((w.y + dy * st) * 1000) / 1000; }, { merge: 'n' + f.wire.id });
+    return true;
+  }
   if (f.kind === 'yard' || f.kind === 'bus') {
     app.commit('Move ' + f.yard.name, d => {
       const y = d.yards.find(v => v.id === f.yard.id);
@@ -1221,6 +1229,7 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 's' || e.key === 'S')) { e.preventDefault(); $('sdbSave').click(); return; }
   if (mod) return;
   if (e.key === 'Escape') { if (!menu.hidden) menuOpen(false); else if (stage.toolEsc()) { /* the drawing tool took it */ } else if (app.sel || app.multi.length) app.select(null); return; }
+  if (stage.wiring.on && (e.key === 'Enter' || e.key === 'Backspace')) { e.preventDefault(); if (e.key === 'Enter') stage.wiring.finish(); else stage.wiring.back(); return; }
   if (stage.draft.on && e.key === 'Enter') { e.preventDefault(); stage.draft.finish(); return; }
   if (stage.draft.on && e.key === 'Backspace') { e.preventDefault(); stage.draft.back(); return; }
   if (e.key === 'F8') { e.preventDefault(); app.setSnap({ ortho: !app.snap.ortho }); toast('Ortho ' + (app.snap.ortho ? 'on: drags keep square to the plan.' : 'off.')); return; }

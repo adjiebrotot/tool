@@ -35,7 +35,7 @@ export function statusMap(d) {
       for (const e of b.eq) m.set(e.id, statusOf(e, b, y));
     }
   }
-  for (const it of d.items) m.set(it.id, statusOf(it));
+  for (const it of [...d.items, ...(d.wires || [])]) m.set(it.id, statusOf(it));
   m.any = [...m.values()].some(s => s !== 'new');
   return m;
 }

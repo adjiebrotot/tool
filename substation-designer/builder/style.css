@@ -35,6 +35,7 @@ body {
   --sdb-cat-instr: var(--line-d);
   --sdb-cat-protect: var(--accent3);
   --sdb-cat-line: color-mix(in srgb, var(--accent) 50%, var(--accent2));
+  --sdb-cat-wire: color-mix(in srgb, var(--accent2) 70%, var(--accent));
   --sdb-cat-bus: var(--gold);
   --sdb-cat-tx: color-mix(in srgb, var(--gold) 55%, var(--accent3));
   --sdb-cat-site: var(--muted);
@@ -105,6 +106,7 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-fence { stroke: var(--sd-ink); fill: none; stroke-width: 1; stroke-dasharray: 6 3; }
 .sd-svg .sd-fencex { stroke: var(--sd-ink); fill: none; stroke-width: .6; }
 .sd-svg .sd-boundary { fill: none; stroke: var(--sd-ink); stroke-width: 1.3; stroke-dasharray: 14 3 3 3; }
+.sd-svg .sd-cl:not([data-o]) { pointer-events: none; }
 .sd-svg .sd-cl { stroke: var(--sd-soft); stroke-width: .5; stroke-dasharray: 12 3 2 3; fill: none; }
 /* A line's route past its bay toward the bearing it comes from (lines.js lineRoutes) */
 .sd-svg .sd-lr { stroke: var(--sd-cond, #2563eb); stroke-width: 1.2; stroke-dasharray: 10 4; fill: none; }
@@ -252,11 +254,13 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sdb-route-bar { position: absolute; z-index: 25; top: calc(var(--sdb-dock-top, 72px) + 4px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(620px, calc(100% - 2 * var(--sdb-side-w) - 40px)); padding: 6px 6px 6px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--sd-sel, var(--accent2)); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .82rem; line-height: 1.4; }
 .sdb-route-bar[hidden] { display: none; }
 .sdb-route-bar > .sdb-route-txt { flex: 1 1 auto; min-width: 0; }
+.sdb-route-bar > .sdb-route-kind { flex-shrink: 0; width: auto; max-width: 190px; padding: 4px 8px; font-size: .82rem; }
 .sdb-route-bar > .btn-secondary { flex-shrink: 0; white-space: nowrap; }
 .sd-overlay .sd-rt-band { stroke: var(--sd-sel); stroke-opacity: .28; stroke-linecap: butt; fill: none; }
 .sd-overlay .sd-rt-cl { stroke: var(--sd-sel); fill: none; }
 .sd-overlay .sd-rt-snap { fill: var(--sd-paper); stroke: var(--sd-sel); }
 .sd-overlay .sd-rt-snap.is-join, .sd-overlay .sd-rt-snap.is-start { fill: var(--sd-sel); }
+.sd-overlay .sd-pt { fill: var(--sd-paper); stroke: var(--sd-sel); stroke-opacity: .75; }
 .sd-rt-handles .sd-rt-h { fill: var(--sd-paper); stroke: var(--sd-sel); cursor: grab; pointer-events: all; }
 .sd-rt-handles .sd-rt-h.is-mid { fill: color-mix(in srgb, var(--sd-sel) 35%, var(--sd-paper)); }
 .sd-rt-handles .sd-rt-h:hover { fill: var(--sd-sel); }
@@ -443,6 +447,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-pal-item:hover, .sdb-pal-item:focus-visible { background: var(--input-bg); border-color: var(--border); outline: none; }
 .sdb-pal-item:focus-visible { border-color: var(--accent); }
 .sdb-pal-item.is-dim { opacity: .55; }
+.sdb-pal-item.is-on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); }
 .sdb-pal-glyph { flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; color: var(--cat); background: color-mix(in srgb, var(--cat) 13%, transparent); }
 .sdb-pal-glyph svg { width: 20px; height: 20px; }
 .sdb-pal-title { min-width: 0; font-weight: 600; line-height: 1.25; padding: 2px 0; }
@@ -470,6 +475,28 @@ h1.sdb-title span { text-wrap: balance; }
 @media print { .sdb-ad { display: none !important; } }
 
 /* Inspector */
+/* Conductors: the two ends, the bends, and the connection points of a piece */
+.sdb-end { padding: 8px 0; border-top: 1px solid var(--border); }
+.sdb-end-t { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .84rem; font-weight: 700; }
+.sdb-end-t .sdb-link { text-align: right; min-width: 0; }
+.sdb-end-loose { color: var(--sdb-warn); font-weight: 700; }
+.sdb-end > .field-sub { margin: 2px 0 0; }
+.sdb-end-at { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; }
+.sdb-end-at > .field-row { border-top: 0; padding: 6px 0 0; display: block; }
+.sdb-bends { width: 100%; border-collapse: collapse; font-size: .8rem; margin: 4px 0 8px; }
+.sdb-bends th { text-align: left; font-weight: 700; color: var(--muted); padding: 3px 4px 3px 0; }
+.sdb-bends td { padding: 2px 4px 2px 0; }
+.sdb-bends td input { width: 100%; min-width: 0; padding: 4px 6px; font-size: .8rem; }
+.sdb-bends td:last-child { width: 28px; padding-right: 0; }
+.sdb-fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; margin: 0; }
+.sdb-fold > summary::-webkit-details-marker { display: none; }
+.sdb-fold > summary::after { content: '▸'; color: var(--muted); }
+.sdb-fold[open] > summary::after { content: '▾'; }
+.sdb-fold[open] > summary { margin-bottom: 8px; }
+.sdb-pt { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg); font-size: .82rem; }
+.sdb-pt-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.sdb-pt-t .sdb-link { text-align: left; }
+.sdb-pt > .btn-secondary { flex-shrink: 0; }
 .sdb-terminals { margin-top: 10px; font-size: .78rem; }
 .sdb-terminals summary { cursor: pointer; color: var(--accent); font-weight: 700; }
 .sdb-terminals > div { overflow-x: auto; }

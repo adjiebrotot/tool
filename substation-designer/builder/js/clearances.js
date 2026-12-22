@@ -52,7 +52,7 @@ export function arrangementChecks(S, add, polyDist) {
   const yards = new Map(S.yards.map(y => [y.id,y]));
   const names = id => {
     const R = S.els[id];
-    return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || id;
+    return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || S.wires[id]?.item.desig || id;
   };
   wireChecks(S, bays, yards, names, add);
   const bases = [], failures = new Map();

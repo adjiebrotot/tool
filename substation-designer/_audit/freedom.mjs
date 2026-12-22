@@ -24,12 +24,14 @@ import * as C from '../builder/js/classes.js';
 import * as STD from '../builder/js/standards.js';
 import { generate } from '../builder/js/generator.js';
 import { limited, DEFS } from '../builder/js/library.js';
+import * as CN from '../builder/js/conductors.js';
+import { schedule } from '../builder/js/schedule.js';
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'sheets'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'sheets'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -155,6 +157,84 @@ part('bays', () => {
   const e = gen('zone132'), l = bayOf(e, 'line', 1); l.pin = true;
   const r = commit(e, d => { const n = E.addBay(d, Y(d).id, 'line', { insert: l.col, side: l.side }); return n; });
   ok('a bay put in before a pinned one leaves it where it stands', !r.length, r);
+});
+
+/* ---- 10. Conductors run by hand -------------------------------------------------------------- */
+part('conductors', () => {
+  const found = (d, S, code) => runChecks(S, d, ruleIssues(d, S)).filter(c => c.code === code || c.rule === code);
+  const byName = (d, name) => d.yards[0].bays.find(b => b.name === name), el = (b, desig) => b.eq.find(e => e.desig === desig).id;
+  // What a component's connection points are, and what each takes
+  {
+    const d = gen('sec132'), S = layout(d), P = CN.points(S), b = byName(d, 'Line 1'), tx = d.items.find(i => i.type === 'tx');
+    ok('conductors: a breaker has a point each side, for bare conductors at its voltage', ['a', 'b'].every(t => P.some(p => p.o === el(b, 'Q0') && p.t === t && p.takes.join() === 'cond,tube' && p.kv === 132 && p.ph.length === 3)));
+    ok('conductors: a transformer has its windings, its neutral and its base', ['hv', 'lv', 'n', 'base'].every(t => P.some(p => p.o === tx.id && p.t === t)), P.filter(p => p.o === tx.id).map(p => p.t).join());
+    ok('conductors: a cabled winding takes a cable, at its own voltage', P.some(p => p.o === tx.id && p.t === 'lv' && p.takes.join() === 'cable' && p.kv === 33));
+    ok('conductors: a gantry peak takes an earthwire', P.some(p => p.t === 'peak0' && p.takes.join() === 'ew'));
+    ok('conductors: every point has a name and stands somewhere', P.every(p => p.label && p.p.every(isFinite)));
+  }
+  // Two points joined, and routed
+  {
+    const d = gen('sec132'), S0 = layout(d), y = d.yards[0], b = byName(d, 'Transformer 1'), tx = d.items.find(i => i.type === 'tx'), H = S0.yards[0].sf.H / 1000;
+    const last = b.eq.reduce((m, e) => e.x > m.x ? e : m);
+    delete b.feeds;
+    const said0 = CN.syncFeeds(d), S1 = layout(d), w = CN.addWire(d, CN.pointOf(S1, { o: last.id, t: last.type === 'sa' ? 't' : 'b' }), CN.pointOf(S1, { o: tx.id, t: 'hv' })), said = CN.syncFeeds(d);
+    ok('conductors: from a bay to a winding, the bay feeds it', !said0 && /Connected/.test(said || '') && b.feeds && b.feeds.item === tx.id && b.feeds.by === w.id, JSON.stringify(b.feeds));
+    const S = layout(d), R = S.wires[w.id];
+    ok('conductors: each phase starts and ends on its own terminal', R.paths.length === 3 && R.paths.every(p => Math.hypot(p[0][0] - R.route[0][0], p[0][1] - R.route[0][1]) < 4 && R.ends[1].ph.some(q => Math.hypot(q[0] - p.at(-1)[0], q[1] - p.at(-1)[1], q[2] - p.at(-1)[2]) < 0.01)));
+    ok('conductors: the tool\u2019s own route keeps every clearance there', !R.bad && !found(d, S, 'wire').length && !found(d, S, 'height').some(f => f.o === w.id), R.bad);
+    ok('conductors: the bay draws none of its own to the winding as well', !CN.runsOf(S, b.id).some(r => r.key.endsWith('.hv')));
+    CN.dropWires(d, v => v.id === w.id); CN.syncFeeds(d);
+    ok('conductors: taken away, the bay feeds nothing', !b.feeds && !d.wires);
+  }
+  // Bends of the designer's own, kept through a save and as what it is on moves
+  {
+    const d = gen('sec132'), S0 = layout(d), b = byName(d, 'Line 1'), key = CN.runsOf(S0, b.id).find(r => r.key === el(b, 'Q0') + '.b>' + el(b, 'T1') + '.a').key, w = CN.runByHand(d, S0, b.id, key);
+    w.pts = [[2, 1.5, 6.2]];
+    const e = M.normalise(JSON.parse(JSON.stringify(d))), S = layout(e), R = S.wires[w.id];
+    ok('conductors: one of a bay\u2019s own taken over, run by hand in its place', !!R && CN.runsOf(S, b.id).find(r => r.key === key).off === true && !found(e, S, 'conn-open').length);
+    ok('conductors: its bend stands where it was put, at the height given', !R.auto && R.bends.length === 1 && Math.abs(R.bends[0][2] - 6.2) < 1e-6);
+    const q0 = byName(e, 'Line 1').eq.find(v => v.desig === 'Q0'), at0 = R.route[0].slice(); q0.x += 0.5;
+    const R2 = layout(e).wires[w.id];
+    ok('conductors: an end stays on its terminal as it moves', Math.abs(Math.hypot(R2.route[0][0] - at0[0], R2.route[0][1] - at0[1]) - 0.5) < 0.01 && Math.hypot(R2.bends[0][0] - R.bends[0][0], R2.bends[0][1] - R.bends[0][1]) < 1e-6);
+    const S2 = layout(e); E.removeAny(e, q0.id); CN.letGoWires(e, S2);
+    ok('conductors: what it was on gone, the end stays there loose', !e.wires[0].a.o && !!e.wires[0].a.at && found(e, layout(e), 'conn-loose').length === 1);
+    const f = gen('sec132'), S3 = layout(f), k3 = byName(f, 'Line 1'); E.removeAny(f, k3.id + '~' + key.replace(/e\d+/g, v => v));
+    ok('conductors: one taken out and not replaced is told of', found(f, layout(f), 'conn-open').length === 1, S3 && JSON.stringify(k3.runs));
+    k3.runs = { [key]: { d: 45, n: 2, spec: 'AAC 850' } };
+    const g = M.normalise(JSON.parse(JSON.stringify(f))), r = CN.runsOf(layout(g), k3.id).find(v => v.key === key);
+    ok('conductors: a bay\u2019s own takes a size and a make of its own', r.d === 45 && r.n === 2 && schedule(layout(g), g).some(v => /AAC 850, Ø45 mm, 2 a phase/.test(v.spec)));
+  }
+  // What a point expects, and the phases
+  {
+    const d = gen('sec132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), tx = d.items.find(i => i.type === 'tx'), at = (o, t) => CN.pointOf(S, { o, t });
+    const kv = CN.addWire(d, at(el(b1, 'G1'), 't'), at(tx.id, 'lv'), { kind: 'cond' }), rev = CN.addWire(d, at(el(b1, 'G1'), 't'), at(el(b2, 'G1'), 't'));
+    kv.P.kind = 'cond';
+    let L = layout(d);
+    ok('conductors: two voltages joined is an error', found(d, L, 'conn-kv').length === 1);
+    ok('conductors: a kind a point does not take is told of', found(d, L, 'conn-type').length >= 1);
+    ok('conductors: ends in opposite phase order are told of', found(d, L, 'conn-phase').some(f => f.o === rev.id));
+    rev.P.ord = 'keep'; L = layout(d);
+    ok('conductors: crossed over, L1 is on L1', !found(d, L, 'conn-phase').some(f => f.o === rev.id) && [0, 1, 2].every(k => Math.hypot(...L.wires[rev.id].paths[k].at(-1).map((v, i) => v - L.wires[rev.id].ends[1].ph[k][i])) < 0.01));
+    ok('conductors: the kind follows the points', CN.kindFor(at(el(b1, 'G1'), 'peak0'), at(el(b2, 'G1'), 'peak0'), 'cond') === 'ew' && CN.kindFor(at(tx.id, 'lv'), null, 'cond') === 'cable');
+  }
+  // With the rest of the design
+  {
+    const d = gen('sec132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), at = (o, t) => CN.pointOf(S, { o, t });
+    const ew = CN.addWire(d, at(el(b1, 'G1'), 'peak1'), at(el(b2, 'G1'), 'peak1')), bld = d.items.find(i => i.type === 'bld'), ct = CN.addWire(d, at(el(b1, 'Q0'), 'base'), CN.pointOf(S, { o: bld.id, t: 'base' }), { kind: 'ctrl' });
+    let L = layout(d); ruleIssues(d, L);
+    ok('conductors: a control cable takes the trenches and is counted in them', ct.P.kind === 'ctrl' && L.wires[ct.id].via.length > 0 && L.cables.list.some(c => c.why === ct.desig), L.wires[ct.id].via);
+    ok('conductors: an earthwire hangs from peak to peak', L.wires[ew.id].P.kind === 'ew' && L.wires[ew.id].paths.length === 1);
+    const inb = CN.runByHand(d, S, b1.id, CN.runsOf(S, b1.id).find(r => /\.b>\w+\.a$/.test(r.key)).key), n = d.wires.length;
+    const id = E.duplicateBay(d, b1.id), nb = M.findAny(d, id).bay;
+    ok('conductors: a copied bay has its own copy of the ones inside it', d.wires.length === n + 1 && nb.eq.some(e => e.id === d.wires.at(-1).a.o) && Object.keys(nb.runs || {}).every(k => k.match(/\be\d+/g).every(q => nb.eq.some(e => e.id === q))), JSON.stringify(nb.runs));
+    inb.pts = [[1, 1]];
+    const p0 = [inb.x + M.gridOf(d)[0], inb.y + M.gridOf(d)[1]], tx = d.items.find(i => i.type === 'tx'); tx.x = -20;
+    E.fitLand(d, layout(d), { x0: -30, y0: -30, x1: d.site.W, y1: d.site.D });
+    ok('conductors: land that grows to the west moves none of them', Math.hypot(inb.x + M.gridOf(d)[0] - p0[0], inb.y + M.gridOf(d)[1] - p0[1]) < 0.02);
+    const svg = draw(layout(d), d, 'plan', { print: true }).svg, R = schedule(layout(d), d);
+    ok('conductors: drawn on the plan by name, and in the schedule', svg.replace(/<[^>]+>/g, ' ').includes(ew.desig) && R.some(r => r.item === 'Earthwire (shield wire)' && r.desig === ew.desig && r.qty > 5));
+    ok('conductors: in the DXF as well', /LINE/.test(dxf(layout(d), d, 'plan')));
+  }
 });
 
 /* ---- 7 and 11. What the designer puts on the sheets -------------------------------------------- */

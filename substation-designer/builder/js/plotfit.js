@@ -466,6 +466,7 @@ function apply(d, F, en, { lat0, lon0, Wr, f, spurId, acc }) {
   const T = p => { const r = rot(p, q); return [R2(r[0] + tx), R2(r[1] + ty)]; };
   for (const y of d.yards) { const p = T([y.x, y.y]); y.x = p[0]; y.y = p[1]; y.rot = ((y.rot || 0) + 90 * q) % 360; }
   for (const it of d.items) { const p = T([it.x, it.y]); it.x = p[0]; it.y = p[1]; it.rot = (((it.rot || 0) + 90 * q) % 360 + 360) % 360; }
+  for (const w of d.wires || []) { const p = T([w.x, w.y]), R = v => { const r = rot(v, q); return [R2(r[0]), R2(r[1]), ...v.slice(2)]; }; w.x = p[0]; w.y = p[1]; for (const e of [w.a, w.b]) if (e.at) e.at = R(e.at); if (w.pts) w.pts = w.pts.map(R); }
   const s = d.site;
   s.land = cleanPg(C.land);
   const land0 = s.land[0].slice();

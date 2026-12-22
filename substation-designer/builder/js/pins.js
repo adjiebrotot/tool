@@ -27,6 +27,7 @@ function* things(d) {
     for (const b of y.bays) { yield { id: b.id, kind: 'bay', o: b, yard: y, bay: b }; for (const e of b.eq) yield { id: e.id, kind: 'el', o: e, yard: y, bay: b }; }
   }
   for (const it of d.items) yield { id: it.id, kind: it.type === 'road' || it.type === 'trench' ? 'route' : 'item', o: it };
+  for (const w of d.wires || []) yield { id: w.id, kind: 'wire', o: w };
 }
 // The pin a thing is held by: its own, or its bay's or switchyard's
 export function pinOf(d, id) {
@@ -55,7 +56,7 @@ export function holdFast(d, ids) {
   const pick = (o, ks) => { const v = {}; for (const k of ks) v[k] = J(o[k]); return v; };
   for (const t of things(d)) {
     if (!ids.has(t.id)) continue;
-    keep(t.id, pick(t.o, t.kind === 'item' || t.kind === 'route' ? ['x', 'y', 'rot', 'P'] : t.kind === 'el' ? ['x', 'rot', 'P', 'diag'] : t.kind === 'bay' ? ['col', 'side', 'end', 'span'] : t.kind === 'bus' ? ['s', 'z'] : ['x', 'y', 'rot', 'fig']));
+    keep(t.id, pick(t.o, t.kind === 'item' || t.kind === 'route' ? ['x', 'y', 'rot', 'P'] : t.kind === 'wire' ? ['x', 'y', 'a', 'b', 'pts'] : t.kind === 'el' ? ['x', 'rot', 'P', 'diag'] : t.kind === 'bay' ? ['col', 'side', 'end', 'span'] : t.kind === 'bus' ? ['s', 'z'] : ['x', 'y', 'rot', 'fig']));
     if (t.kind !== 'yard' && t.yard) keep(t.yard.id, pick(t.yard, ['x', 'y', 'rot', 'fig']));
     if (t.kind === 'el') keep(t.bay.id, pick(t.bay, ['col', 'side', 'end', 'span']));
   }
@@ -106,6 +107,7 @@ export function pinBreaks(was, S0, d, S) {
   const seat = (w, sc, t, g) => {
     const f = p => [p[0] + g[0], p[1] + g[1]];
     if (t.kind === 'route') return endsOf(t.o).flatMap(f);
+    if (t.kind === 'wire') return (t.o.pts || []).concat([t.o.a, t.o.b].map(e => e.at).filter(Boolean)).flatMap(p => f([t.o.x + p[0], t.o.y + p[1]]));
     if (t.kind === 'item') return [...f([t.o.x, t.o.y]), 0.05 * ((((t.o.rot || 0) % 360) + 360) % 360)];
     if (t.kind === 'yard') return [...f([t.o.x, t.o.y]), 0.05 * ((((t.o.rot || 0) % 360) + 360) % 360)];
     if (t.kind === 'bus') return [t.o.s, t.o.z || 0];

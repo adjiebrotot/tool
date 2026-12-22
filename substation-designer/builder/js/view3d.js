@@ -672,7 +672,7 @@ export function createView3d(app, host, msg) {
     renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
     renderer.domElement.addEventListener('pointerup', e => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || e.button !== 0) return;
-      app.select(pick(e.clientX, e.clientY));
+      app.select(pick(e.clientX, e.clientY, true));
     });
     // A double-click on a breaker, disconnector or earthing switch operates it, slowly
     renderer.domElement.addEventListener('dblclick', e => { const o = pick(e.clientX, e.clientY); if (o) operate(o); });
@@ -763,7 +763,7 @@ export function createView3d(app, host, msg) {
           geoms.push(g);
           triangles += (g.index || g.attributes.position).count / 3;
         }
-        if (sig[i].length) cum.push([triangles, items[i].o]);
+        if (sig[i].length) cum.push([triangles, items[i].o, items[i].ru]);
       }
       const g = mergeKept(geoms, MAT[m.split('~')[0]]?.t);
       if (!g) continue;
@@ -1458,7 +1458,8 @@ export function createView3d(app, host, msg) {
     if (active || moving || wvz !== 0 || blending || walkDirty || now - lastDraw >= 33) { draw(); lastDraw = now; walkDirty = false; }
     walkRaf = requestAnimationFrame(walkFrame);
   }
-  function pick(x, y) {
+  // (cond: a bay's own conductor is picked by itself, not as its bay)
+  function pick(x, y, cond) {
     const r = renderer.domElement.getBoundingClientRect();
     const v = new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     const rc = new T.Raycaster();
@@ -1469,8 +1470,8 @@ export function createView3d(app, host, msg) {
       if (!p || hit.faceIndex == null) continue;
       let lo = 0, hi2 = p.cum.length - 1;
       while (lo < hi2) { const mid = (lo + hi2) >> 1; if (p.cum[mid][0] > hit.faceIndex) hi2 = mid; else lo = mid + 1; }
-      const o = p.cum[lo][1];
-      if (o) return o;
+      const [, o, ru] = p.cum[lo];
+      if (o) return cond && ru ? o + '~' + ru : o;
     }
     return null;
   }
@@ -1567,7 +1568,7 @@ export function createView3d(app, host, msg) {
     const ids = app.selOwners();
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
-    for (const q of app.S.prims) if (set.has(q.o) && !swinging(q)) {
+    for (const q of app.S.prims) if ((set.has(q.o) || (q.ru && set.has(q.o + '~' + q.ru))) && !swinging(q)) {
       if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
       const cached = gCache.get(JSON.stringify(q));
       if (cached) list.push(...cached);

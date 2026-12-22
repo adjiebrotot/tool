@@ -12,6 +12,7 @@ import { hvCable, lvCable } from './parts/power.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
+import { dropWires, copyWires } from './conductors.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -554,6 +555,9 @@ export function duplicateBay(d, bayId) {
   for (const e of bay.eq) { const old = e.id; e.id = nextId(d, 'e'); map[old] = e.id; }
   for (const e of bay.eq) if (e.link && map[e.link.from]) e.link.from = map[e.link.from];
   delete bay.inline; delete bay.span; delete bay.feedA;
+  // (what was changed about its conductors goes with it, and the ones run inside it by hand)
+  if (bay.runs) bay.runs = Object.fromEntries(Object.entries(bay.runs).map(([k, v]) => [k.replace(/\be\d+/g, id => map[id] || id), v]));
+  copyWires(d, map);
   y.bays.push(bay);
   if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
@@ -763,6 +767,11 @@ export function removeAny(d, id) {
     for (const y of d.yards) for (const b of y.bays) unfeed(b, id);
     // (an earthing transformer or a resistor taken away on its own: what stood behind it goes back)
     for (const it of d.items) { if (it.et === id) delete it.et; if (it.ner === id) delete it.ner; }
+  } else if (f.kind === 'wire') {
+    dropWires(d, w => w.id === id);
+  } else if (f.kind === 'run') {
+    // (one of a bay's own conductors: left out, and put back from the bay's panel)
+    f.bay.runs = Object.assign({}, f.bay.runs, { [f.key]: { off: true } });
   } else {
     // (what is drawn on the sheets, a section line, a background)
     const k = f.kind === 'mark' ? 'marks' : f.kind === 'cut' ? 'cuts' : 'under';
@@ -815,7 +824,7 @@ export function fitLand(d, S, extent, shrink, was = null) {
   const on = out.some(r => r.sd === side && Math.abs(r.at - gate) < r.hw + 1);
   const dx = b.x0 < pad || shrink ? pad - b.x0 : 0, dy = b.y0 < pad || shrink ? pad - b.y0 : 0;
   if (dx || dy) {
-    for (const v of [...d.yards, ...d.items]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
+    for (const v of [...d.yards, ...d.items, ...(d.wires || [])]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
     // (the land's corner on the designer's grid: what stood at E 60 still does)
     d.site.e0 = R2((d.site.e0 || 0) - dx); d.site.n0 = R2((d.site.n0 || 0) - dy);
   }

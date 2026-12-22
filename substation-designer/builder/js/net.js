@@ -26,10 +26,7 @@ export const TOL = 0.3;                 // ends this close meet
 export const KERB = 0.15;
 const D2R = Math.PI / 180;
 const R2 = v => Math.round(v * 100) / 100;
-// (a Connection, parts/connection.js, is drawn and edited the same way, but is not a network: its
-// pieces never join, cut or bend into each other, as a conductor crossing another does not touch it)
-export const WIRE = 'wire';
-const isRoute = it => it && (ROUTE_TYPES.includes(it.type) || it.type === WIRE);
+const isRoute = it => it && ROUTE_TYPES.includes(it.type);
 const perp = u => [-u[1], u[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const crs = (a, b) => a[0] * b[1] - a[1] * b[0];
@@ -41,7 +38,7 @@ const ang = v => Math.atan2(v[1], v[0]);
 const sweep = (a0, a1) => { let s = a1 - a0; while (s > Math.PI) s -= 2 * Math.PI; while (s <= -Math.PI) s += 2 * Math.PI; return [a0, a0 + s]; };
 
 export function paramsOf(it) { return resolveParams(DEFS[it.type], it.P || {}, {}); }
-export function minLen(type) { return type === 'road' ? 2 : type === WIRE ? 0.5 : 1; }
+export function minLen(type) { return type === 'road' ? 2 : 1; }
 
 /* ---- Ends ------------------------------------------------------------------------------------ */
 export function endsOf(it, P) {
@@ -395,13 +392,13 @@ export function addRoute(d, type, a, b, opts = {}) {
   const near = [snapRoute(d, type, a, TOL), snapRoute(d, type, b, TOL)].find(Boolean);
   const src = near ? d.items.find(i => i.id === near.id) : null;
   const P = {};
-  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb'] : type === WIRE ? ['kind', 'ph', 'z', 'p', 'lay', 'spec'] : ['W', 'D', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
+  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb'] : ['W', 'D', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
   Object.assign(P, opts.P || {});
-  const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : type === WIRE ? 'C' : 'W');
+  const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : 'W');
   if (src) P.tag = 'off';
   // Cut where it crosses its own kind
   const cuts = [];
-  if (type !== WIRE) for (const s of segs) { const x = crossing(a, b, s.a, s.b); if (x) cuts.push(x.t); }
+  for (const s of segs) { const x = crossing(a, b, s.a, s.b); if (x) cuts.push(x.t); }
   cuts.sort((p, q) => p - q);
   const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], stops = [0, ...cuts, L], ids = [];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -460,7 +457,6 @@ export function splitRoute(d, id, p) {
    drawn across another makes a crossroads that stays one. ids: the pieces that changed (all of
    this kind if none are given). Gives back the ids of the pieces it made. */
 export function knit(d, type, ids) {
-  if (type === WIRE) return [];
   const want = ids ? new Set(ids) : null, made = [];
   const cut = (s, p) => { const two = splitAt(d, s.it, p); if (two) { made.push(two.id); if (want && want.has(s.id)) want.add(two.id); } return !!two; };
   for (let guard = 0; guard < 400; guard++) {

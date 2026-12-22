@@ -75,6 +75,7 @@ export const GROUPS = [
   { id: 'instr', name: 'Instrument transformers' },
   { id: 'protect', name: 'Protection and line' },
   { id: 'line', name: 'Line and cable' },
+  { id: 'wire', name: 'Conductors and cables' },
   { id: 'bus', name: 'Busbar' },
   { id: 'tx', name: 'Transformers and reactive plant' },
   { id: 'site', name: 'Site and buildings' },

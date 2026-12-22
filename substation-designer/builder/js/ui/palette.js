@@ -12,6 +12,7 @@ import { DEFS, GROUPS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
 import { fitsWhere } from '../rules.js';
+import { CONN_KINDS } from '../parts/connection.js';
 
 // The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
@@ -34,6 +35,12 @@ const DESC = {
   pi: ['Holds a conductor or tube between pieces of equipment.', 'post insulator support'],
   cse: ['Where a cable meets the overhead connection, on its own structure.', 'cable termination pothead'],
   gantry: ['Lattice portal where the line enters the bay.', 'portal tower'],
+  'wire:cond': ['From one connection point to another: click the two, and it is routed. A click on the ground between them makes a bend.', 'wire connection dropper jumper ACSR AAC strung'],
+  'wire:tube': ['A rigid tube on its terminals and on post insulators at its bends.', 'wire connection rigid aluminium pipe'],
+  'wire:cable': ['Between cable sealing ends and cable boxes. It takes the trenches where they run.', 'wire connection XLPE underground'],
+  'wire:ctrl': ['From a piece of equipment to a kiosk or the control building, counted in the trenches it runs along.', 'wire multicore protection'],
+  'wire:ew': ['Between two gantry peaks or mast tips. It joins the lightning shielding study.', 'wire shield overhead ground OPGW'],
+  'wire:earth': ['A buried conductor bonding plant to the earth grid.', 'wire ground bonding copper'],
   tower: ['The first tower or pole of a line outside the site, sized for its voltage. Drawing, Transmission lines outside the fence draws one for every line and cable bay.', 'pylon pole monopole lattice transmission overhead'],
   tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
   reactor: ['', 'reactor shunt'],
@@ -118,6 +125,7 @@ export function entries() {
   out.push({ key: 'bay:vt', part: { kind: 'bay', type: 'vt' }, name: 'Busbar VT panel', group: 'bays' });
   for (const t of Object.keys(DEFS)) {
     const d = DEFS[t];
+    if (d.kind === 'wire') { for (const [k, name] of CONN_KINDS) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' }); continue; }
     out.push({ key: t, part: { kind: d.kind === 'bay' ? 'eq' : 'item', type: t }, name: d.name, group: d.group || 'site' });
   }
   return out;
@@ -142,7 +150,7 @@ function dragCard(e, g, sld) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route ? 'Drop to start a line on the plan' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route || e.part.kind === 'wire' ? 'Drop it where the line starts' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
   return card;
 }
 
@@ -191,6 +199,7 @@ export function createPalette(app, list, search) {
     b.type = 'button'; b.className = 'sdb-pal-item'; b.draggable = true;
     b.dataset.part = e.key;
     b.innerHTML = '<span class="sdb-pal-glyph">' + glyph(e.key) + '</span><span class="sdb-pal-title"></span>';
+    b.classList.toggle('is-on', e.part.kind === 'wire' && !!app.stage && app.stage.wiring.kind === e.part.type);
     b.querySelector('.sdb-pal-title').textContent = DEFS[e.key]?.route ? 'Draw ' + e.name.toLowerCase() : e.name;
     const where = e.part.kind === 'eq' ? fitsWhere(e.key) : null;
     const tip = [descOf(e.key)[0] || '', where ? 'Goes in ' + where + '.' : ''].filter(Boolean).join(' ');
@@ -215,5 +224,9 @@ export function createPalette(app, list, search) {
   search.addEventListener('input', render);
   render();
   // (drawn again only when the view's list is not the one on show)
-  return { render, sync: () => { if (drawn !== (app.view === 'sld')) render(); } };
+  return { render, sync: () => {
+    if (drawn !== (app.view === 'sld')) { render(); return; }
+    const k = app.stage && app.stage.wiring.kind;
+    for (const b of list.querySelectorAll('[data-part^="wire:"]')) b.classList.toggle('is-on', b.dataset.part === 'wire:' + k);
+  } };
 }

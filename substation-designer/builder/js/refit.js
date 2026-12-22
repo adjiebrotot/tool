@@ -38,8 +38,8 @@ import { layoutItem } from './layout.js';
 import { yardFigures, lvFigures, sizeSwitchgear, layoutPlant, extent, lenOf, busClear } from './generator.js';
 import { standard, respread, readBay, slacks, pushOut, overrun, lastX, bayAxis, plantRoom } from './spacing.js';
 import { feedMap, ownerOf, raiseSpans, spreadRow, clearRoutes } from './arrange.js';
-import { terminals, termAt } from './links.js';
-import { endsOf, setEnds, WIRE } from './net.js';
+import { carryWires, wiresOf } from './conductors.js';
+import { endsOf, setEnds } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
 import { behind, livePts } from './fencing.js';
 import * as E from './edit.js';
@@ -102,7 +102,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
   /* The site round what moved: roads and trenches off it, drawn connections on the terminals they
      were on, the land out to it */
   const grew = X.pairs.some(p => p.grew) || d.yards.some(y => { const o = isIndoor(y) && was.yards.find(v => v.id === y.id); return o && o.rot !== y.rot; });
-  if (d.items.some(it => it.type === WIRE)) wires(X, out);
+  wires(X, out);
   if (out.size || grew || grow) {
     out.land = true;
     const ids = new Set(out);
@@ -693,7 +693,7 @@ function sheet(X, p, r0, r1) {
     const pts = (outline(X, it) || []).map(v => F.us(v[0], v[1]));
     if (pts.length) things.push({ o: it, by: true, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
   }
-  for (const it of loose.filter(isRoute)) if (it.type !== WIRE) things.push({ o: it, route: endsOf(it).map(v => F.us(v[0], v[1])), hw: ((it.P && +it.P.W) || (it.type === 'road' ? 4.5 : 0.9)) / 2, go: [[0, 0], [0, 0]] });
+  for (const it of loose.filter(isRoute)) things.push({ o: it, route: endsOf(it).map(v => F.us(v[0], v[1])), hw: ((it.P && +it.P.W) || (it.type === 'road' ? 4.5 : 0.9)) / 2, go: [[0, 0], [0, 0]] });
   const box = t => t.route ? { lo: [0, 1].map(k => Math.min(t.route[0][k], t.route[1][k]) - t.hw), hi: [0, 1].map(k => Math.max(t.route[0][k], t.route[1][k]) + t.hw) } : t;
   for (const [k, sg, dg] of grow) {
     if (dg < 0.01) continue;
@@ -806,22 +806,7 @@ function clearOf(X) {
   }
 }
 
-/* A drawn connection's ends stay on the terminals they were on (links.js), where those went. */
+/* A conductor's ends are on their connection points wherever those went: its bends go with them. */
 function wires(X, out) {
-  const { d, S0 } = X;
-  const list = d.items.filter(it => it.type === WIRE && X.was0.has(it.id) && same(X.was0.get(it.id), it));
-  if (!list.length || !S0) return;
-  const T0 = terminals(S0).map(t => Object.assign({}, t, { p: [t.p[0] + X.off[0], t.p[1] + X.off[1], t.p[2]] })), T1 = terminals(layoutPlant(d));
-  const key = t => [t.o, t.kind, t.w || ''].join('|'), nth = (T, t) => T.filter(q => key(q) === key(t));
-  for (const it of list) {
-    const e = endsOf(it), now = e.map(p => {
-      const t = termAt(T0, p);
-      if (!t) return p;
-      const a = nth(T0, t), b = nth(T1, t), i = a.findIndex(q => q.p === t.p);
-      return b.length === a.length && b[i] ? [p[0] + b[i].p[0] - t.p[0], p[1] + b[i].p[1] - t.p[1]] : p;
-    });
-    if (e.every((p, i) => Math.hypot(p[0] - now[i][0], p[1] - now[i][1]) < 0.006) || Math.hypot(now[0][0] - now[1][0], now[0][1] - now[1][1]) < 0.5) continue;
-    setEnds(it, now[0], now[1]);
-    out.add(it.id);
-  }
+  if (wiresOf(X.d).some(w => w.pts) && X.S0) for (const id of carryWires(X.d, X.was, X.S0, layoutPlant(X.d), X.off)) out.add(id);
 }

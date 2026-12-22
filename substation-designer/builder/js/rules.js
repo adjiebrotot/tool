@@ -57,8 +57,9 @@
                    kiosk, mast or generator closer than N, building closer than E, to live parts  warn live-near
      cables        a power cable with no trench or duct to where it goes                   warn cable-route
                    a trench with more cables than its section holds                        warn trench-full
-     connections   a drawn live connection with a loose end, across two voltages, or low  warn conn-loose, conn-kv, conn-low
-                   a drawn earthwire off an earthed top; a trench cable outside the trenches warn ew-loose, cable-open
+     conductors    a loose end, two voltages, a kind a point does not take, phases crossed,
+                   one of a bay's own taken out with nothing in its place                 warn conn-*
+                   a drawn earthwire off an earthed top                                   warn ew-loose
      secondary     a breaker bay no kiosk serves, or one over 50 m away                    warn no-kiosk
                    a kiosk, transformer or switchgear building the cable trench and duct
                    network from the control building does not reach (gap over 0.5 m)       warn cut-off
@@ -73,7 +74,7 @@
    Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text }.                  */
 
 import { cableRoutes, REACH, FULL } from './cables.js';
-import { linkRules } from './links.js';
+import { linkRules } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
 import { topZ } from './layout.js';
@@ -241,7 +242,7 @@ export function ruleIssues(d, S) {
   if (S) siteRules(d, S, add);
   if (S) lineRules(S, add);
   // The cables in the trenches (cables.js), and the connections drawn on the plan (links.js)
-  if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add); } catch (e) { console.error(e); } linkRules(d, S, add, S.cables); }
+  if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add); } catch (e) { console.error(e); } linkRules(d, S, add); }
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }

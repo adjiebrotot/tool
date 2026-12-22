@@ -1,14 +1,14 @@
 /* The equipment schedule: what the design holds, counted the way a bill of quantities counts it
    (three-phase sets of bay equipment, single items of plant, lengths and areas of site works). */
 
-import { DEFS, bayQuantity } from './library.js';
-import { footprint } from './checks.js';
+import { bayQuantity } from './library.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 import { area, perimeter } from './plot.js';
 import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
+import { CONN_KINDS, isLive } from './parts/connection.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -63,10 +63,21 @@ export function schedule(S, d) {
     const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
     rows.push({ st: of(b.bus.id), group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
   }
-  // Bay conductors
-  let cl = 0;
-  for (const b of S.bays) for (const c of b.conds) for (let i = 0; i < c.pts.length - 1; i++) cl += Math.hypot(c.pts[i + 1][0] - c.pts[i][0], c.pts[i + 1][1] - c.pts[i][1], c.pts[i + 1][2] - c.pts[i][2]);
-  if (cl) rows.push({ group: 'Busbars', desig: '', item: 'Bay connections and droppers', desc: 'flexible conductor, all bays', rating: '', spec: 'flexible conductor, all bays', unit: 'm', qty: r1(cl) });
+  // The conductors: the bays' own, by size, then those run by hand
+  const cl = new Map(), add = (key, row, len) => { const e = cl.get(key) || Object.assign({ st: 'new', group: 'Conductors and cables', desig: '', ds: [], rating: '', unit: 'm', qty: 0 }, row); e.qty += len; cl.set(key, e); return e; };
+  const long = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); return L; };
+  const what = (k, d1, n, spec) => (spec ? spec + ', ' : '') + (k === 'tube' ? 'tube, Ø' : 'Ø') + d1 + ' mm' + (n > 1 ? ', ' + n + ' a phase' : '');
+  for (const b of S.bays) if (!b.indoor) for (const c of [...b.conds, ...(b.cables || [])]) {
+    const own = (b.bay.runs && b.bay.runs[c.ru]) || {}, k = c.kind ? (c.rigid ? 'tube' : 'cond') : 'cable', n = c.n || 1, y = (S.yards.find(v => v.id === b.yardId) || {}).yard || {};
+    const desc = what(k, c.d || Math.round((b.c || {}).cond * 1000) || 30, n, own.spec);
+    add([of(b.id), k, y.kv, desc].join('|'), { st: of(b.id), item: k === 'cable' ? 'Power cable, bay to plant' : k === 'tube' ? 'Bay connections, tubular' : 'Bay connections and droppers', desc, rating: y.kv + ' kV' }, long(c.pts) * n);
+  }
+  for (const R of Object.values(S.wires || {})) {
+    const P = R.P, kv = (R.ends.find(e => e && e.kv) || {}).kv, live = isLive(P.kind), desc = what(P.kind, P.d, P.n || 1, P.spec);
+    const e = add([of(R.item.id), 'w', P.kind, kv, desc].join('|'), { st: of(R.item.id), item: CONN_KINDS.find(k => k[0] === P.kind)[1], desc, rating: live && kv ? kv + ' kV' : '' }, R.paths.reduce((a, p) => a + long(p), 0) * (P.n || 1));
+    e.ds.push(R.item.desig);
+  }
+  for (const e of cl.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; e.qty = r1(e.qty); e.spec = [e.desc, e.rating].filter(Boolean).join(', '); rows.push(e); }
   // Plant and site items
   const items = new Map();
   for (const R of Object.values(S.items)) {

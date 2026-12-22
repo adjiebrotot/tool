@@ -786,7 +786,7 @@ function shapesSvg(shapes, P, C, k, sw, print) {
     if (s.t === 'ring') { flush(); out.push(shapeSvg(s, P, C, k, sw, print)); continue; }
     const st = shapeStyle(s);
     const cls = st.cls + (s.t === 'line' ? ' sd-l' : s.t === 'circle' && s.dot ? ' sd-dot' : '');
-    const o = s.o ? ' data-o="' + esc(s.o) + '"' : '', w = sw(st.wcls), key = cls + '|' + o + '|' + w;
+    const o = ownAttr(s), w = sw(st.wcls), key = cls + '|' + o + '|' + w;
     const fill = s.t !== 'line' && !/\bsd-(l|sub)\b/.test(cls);
     let pd, bx;
     if (s.t === 'circle') {
@@ -815,6 +815,8 @@ function shapesSvg(shapes, P, C, k, sw, print) {
   return out.join('');
 }
 
+// Whose it is: its owner, and of a bay's conductors which (conductors.js, bay~run)
+const ownAttr = s => (s.o ? ' data-o="' + esc(s.o) + '"' + (s.ru ? ' data-ru="' + esc(s.o + '~' + s.ru) + '"' : '') : '');
 // A shape's classes: what it is drawn as on screen (cls) and its printed line weight (wcls)
 function shapeStyle(s) {
   let cls = 'sd-' + (s.L === 'bus' && s.cls === 'cond' ? 'bus' : s.cls);
@@ -830,7 +832,7 @@ function shapeStyle(s) {
 
 /* ---- One shape ----------------------------------------------------------------------------- */
 function shapeSvg(s, P, C, k, sw, print) {
-  const o = s.o ? ' data-o="' + esc(s.o) + '"' : '';
+  const o = ownAttr(s);
   const { cls, wcls } = shapeStyle(s);
   if (s.t === 'line') {
     // Every conductor one weight, whatever its diameter: a single line, as drawing practice has it
@@ -1293,7 +1295,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         if (ok) roomOk.add(id);
       }
     }
-    const order = { yard: 0, item: 1, bay: 2, bus: 3, el: 4 };
+    const order = { yard: 0, item: 1, bay: 2, bus: 3, wire: 3.5, el: 4 };
     for (let L of S.labels.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
       const p = xy(L.at);
       // On screen a label picks what it names
@@ -1335,21 +1337,20 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
         }
         continue;
       }
-      if (L.kind === 'bay') continue;
-      if (L.kind === 'bay') {
-        L = Object.assign({}, L, { text: (names.bays[L.o] ? names.bays[L.o] + ' ' : '') + L.text });
-        const pa = xy([L.at[0], L.at[1]]), pb = xy([L.at[0] + Math.cos(L.yaw || 0), L.at[1] + Math.sin(L.yaw || 0)]);
-        let ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]) * 180 / Math.PI;
-        if (ang > 90.01) ang -= 180; if (ang <= -90.01) ang += 180;
-        const vertical = Math.abs(Math.abs(ang) - 90) < 1;
-        const len = tw(L.text, fn, true), th = hn + 0.6;
-        // Turned a quarter, the label runs up (or down) from its start, its letters left (or right) of x
-        const bb = vertical ? (ang < 0 ? [p[0] - th, p[1] - len, p[0] + 0.6, p[1]] : [p[0] - 0.6, p[1], p[0] + th, p[1] + len]) : [p[0] - len / 2, p[1] - th, p[0] + len / 2, p[1] + 0.6];
-        // ...and keeps off the equipment of the other bays
-        const ok = !hit(bb, strips.filter((q, i) => S.bays[i].id !== L.o)) && take(bb, true);
-        if (ok) o.push(text(p[0], p[1], L.text, 'sd-t sd-t-bay', vertical ? 'start' : 'middle', ang, fn));
+      // A conductor's: beside its runs, the longest first, on whichever side is free
+      if (L.kind === 'wire') {
+        const q = L.route.map(xy), w = tw(L.text, fn, true), hh = hn + 0.8, runs = q.slice(1).map((b, i) => ({ a: q[i], b, L: Math.hypot(b[0] - q[i][0], b[1] - q[i][1]) })).filter(r => r.L > 0.5).sort((a, b) => b.L - a.L);
+        let put = false;
+        for (const r of runs) for (const t of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const s of [1, -1]) {
+          if (put) break;
+          const x = r.a[0] + (r.b[0] - r.a[0]) * t, y0 = r.a[1] + (r.b[1] - r.a[1]) * t, nx = -(r.b[1] - r.a[1]) / r.L * s, ny = (r.b[0] - r.a[0]) / r.L * s;
+          const cx = x + nx * (w / 2 + 1), cy = y0 + ny * (hh / 2 + 0.8) + hn / 2;
+          if (free(cx, cy, w, hh, 'middle', true)) { o.push(hal(cx, cy, L.text, 'sd-t sd-t-item', 'middle', 0, fn)); put = true; }
+        }
+        if (!put) o.push(hal(p[0], p[1] - 0.2 * T.pitch, L.text, 'sd-t sd-t-item', 'middle', 0, fn));
         continue;
       }
+      if (L.kind === 'bay') continue;   // (its number is on its section's mark)
       if (L.kind === 'bus') {
         const w = tw(L.text, fn, true), yb = p[1] + hn / 2, bb = [p[0] - w, yb - hn - 0.4, p[0], yb + 0.6];
         if (!hit(bb, strips) && take(bb)) o.push(text(p[0], yb, L.text, 'sd-t sd-t-bus', 'end', 0, fn));

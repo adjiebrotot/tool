@@ -85,8 +85,8 @@ export function liveRuns(S, step = 2) {
   };
   for (const yi of S.yards || []) for (const bus of yi.buses || []) for (const ph of bus.phases || []) along(ph, bus.id, yi.id);
   for (const b of S.bays || []) for (const cnd of b.conds || []) if (cnd.kind !== 'cable' && cnd.pts && cnd.pts.some(p => p[2] > 2)) along(cnd.pts, b.id, b.yardId);
-  // A live connection drawn on the plan (parts/connection.js): each of its conductors
-  for (const R of Object.values(S.items || {})) if (R.item.type === 'wire' && (R.P.kind === 'cond' || R.P.kind === 'tube')) for (const q of R.out.prims) if (q.pts) along(q.pts.map(R.toWorld), R.item.id, R.item.yard || null);
+  // A live conductor run by hand (conductors.js): each of its phases
+  for (const R of Object.values(S.wires || {})) if ((R.P.kind === 'cond' || R.P.kind === 'tube')) for (const p of R.paths) along(p, R.item.id, R.item.yard || null);
   return runs;
 }
 /* The live points alone, in the same order */

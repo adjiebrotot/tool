@@ -15,7 +15,8 @@
    reader moves on the plan afterwards stays where they put it. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid } from './model.js';
+import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, gridOf, clone } from './model.js';
+import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
 import { layoutItem } from './layout.js';
@@ -608,9 +609,11 @@ export function arrange(d) {
   const np = new Set((d.arr && d.arr.np) || []), nw = new Set((d.arr && d.arr.nw) || []);
   // (a bay the diagram put a piece into, took one out of or reordered is a bay it changed)
   for (const y of d.yards) for (const b of y.bays) if (b.eq.some(e => np.has(e.id))) np.add(b.id);
+  const was = (d.wires || []).some(w => w.pts) ? clone(d) : null;
   let rep;
   try { rep = fresh ? whole(d) : repair(d, np, nw, hold); }
   finally { delete d.arr; preTurn = 0; }
+  if (was) { const g0 = gridOf(was), g1 = gridOf(d); carryWires(d, was, layoutPlant(was), layoutPlant(d), [g0[0] - g1[0], g0[1] - g1[1]], true); }
   // What moved of what was on the plan before, and what was placed new
   const after = sigOf(d);
   // (counted by what stands on the plan: voltage levels, bays and plant, not each piece in a bay)

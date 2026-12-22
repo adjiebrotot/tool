@@ -37,6 +37,7 @@ import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
 import { cleanStyle } from './drawstyle.js';
+import { cleanWire } from './parts/connection.js';
 import { isStatus } from './status.js';
 import { cleanAccept } from './findings.js';
 import { cleanStandard } from './standards.js';
@@ -228,8 +229,8 @@ export function normalise(src) {
       if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
-      if (b.feeds && b.feeds.item) bay.feeds = { item: String(b.feeds.item), w: b.feeds.w === 'lv' ? 'lv' : 'hv' };
-      if (b.feedA && b.feedA.item) bay.feedA = { item: String(b.feedA.item), w: b.feedA.w === 'lv' ? 'lv' : 'hv' };
+      // (by: the conductor that connects them, where one is run by hand: conductors.js)
+      for (const k of ['feeds', 'feedA']) if (b[k] && b[k].item) bay[k] = Object.assign({ item: String(b[k].item), w: b[k].w === 'lv' ? 'lv' : 'hv' }, typeof b[k].by === 'string' ? { by: b[k].by } : {});
       // Which way it leaves its busbar on the single line diagram, -1 up or 1 down, where the reader
       // turned it; absent, the way the diagram draws its kind, as before the field (sld.js)
       if (+b.sldDir === 1 || +b.sldDir === -1) bay.sldDir = +b.sldDir;
@@ -252,6 +253,8 @@ export function normalise(src) {
         if (e.entry !== null && e.entry !== '' && e.entry !== undefined && isFinite(+e.entry) && (e.type === 'gantry' || e.type === 'cse')) el.entry = ((Math.round(+e.entry) % 360) + 360) % 360;
         bay.eq.push(el);
       }
+      const runs = cleanRuns(b.runs);
+      if (runs) bay.runs = runs;
       yard.bays.push(bay);
     }
     d.yards.push(yard);
@@ -269,6 +272,9 @@ export function normalise(src) {
     d.items.push(item);
     if (it.type === 'road' && it.P && (it.P.e1 === 'bendL' || it.P.e1 === 'bendR')) bends.push({ item, sd: it.P.e1 === 'bendL' ? 1 : -1 });
   }
+  // The conductors run by hand from one connection point to another (conductors.js)
+  const wires = (Array.isArray(src.wires) ? src.wires : []).filter(w => w && typeof w === 'object').map(w => mark(cleanWire({ id: seen(str(w.id, 'w' + (++maxId))), type: 'wire', x: num(w.x, 0), y: num(w.y, 0), desig: str(w.desig, 'C'), P: cleanP('wire', w.P), ...(w.yard ? { yard: String(w.yard) } : {}) }, w), w));
+  if (wires.length) d.wires = wires;
   d.seq = Math.max(num(src.seq, 1), maxId + 1);
   // What the plan has not caught up with (arrange.js): absent, the plan is the design as it is
   const arr = cleanArr(d, src.arr);
@@ -334,6 +340,23 @@ function cleanArr(d, a) {
   return Object.keys(out).length ? out : null;
 }
 
+/* What the designer changed about a bay's own conductors, by the two points each joins (layout.js):
+   off, taken out; k, flexible or tube; d, its diameter; n, conductors a phase; spec, its make. */
+function cleanRuns(src) {
+  const out = {};
+  if (src && typeof src === 'object') for (const [key, v] of Object.entries(src)) {
+    if (!v || typeof v !== 'object' || !/^[\w:.]+>[\w:.]+$/.test(key)) continue;
+    const o = {};
+    if (v.off === true) o.off = true;
+    if (v.k === 'cond' || v.k === 'tube') o.k = v.k;
+    if (+v.d > 0) o.d = Math.min(400, +v.d);
+    if (+v.n >= 1) o.n = Math.min(6, Math.round(+v.n));
+    if (typeof v.spec === 'string' && v.spec) o.spec = v.spec.slice(0, 120);
+    if (Object.keys(o).length) out[key] = o;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 // Keep only parameters the component knows, as numbers or one of its options.
 function cleanP(type, P) {
   const out = {}, defn = DEFS[type];
@@ -371,6 +394,8 @@ export const enText = (d, p, dp = 1) => 'E ' + (p[0] + (d.site.e0 || 0)).toFixed
 export const besideIds = (d, it) => beside(d, it).map(i => i.id);
 // The transformer (or earthing transformer) an item stands beside, if any
 export const besideOf = (d, id) => d.items.find(t => t.ner === id || t.et === id);
+// The object a lookup found, for its status and its pin (one of a bay's own conductors has none)
+export const thingOf = f => !f || f.kind === 'run' ? null : f.el || f.bus || f.bay || f.item || f.wire || f.yard || null;
 // Taking item id off what a bay feeds
 export function unfeed(bay, id) { if (bay.feeds && bay.feeds.item === id) delete bay.feeds; if (bay.feedA && bay.feedA.item === id) delete bay.feedA; }
 export function findAny(d, id) {
@@ -383,6 +408,10 @@ export function findAny(d, id) {
     }
   }
   for (const it of d.items) if (it.id === id) return { kind: 'item', item: it };
+  for (const w of d.wires || []) if (w.id === id) return { kind: 'wire', wire: w };
+  // (a bay's own conductor, by the two points it joins: b12~e14.b>e15.a)
+  const k = String(id).indexOf('~');
+  if (k > 0) { const f = findAny(d, id.slice(0, k)); if (f && f.kind === 'bay') return Object.assign({}, f, { kind: 'run', key: id.slice(k + 1), id }); }
   for (const [k, kind] of [['marks', 'mark'], ['cuts', 'cut'], ['under', 'under']]) for (const o of d[k] || []) if (o.id === id) return { kind, [kind]: o };
   return null;
 }
