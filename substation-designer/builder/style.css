@@ -493,6 +493,10 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-add:hover { border-color: var(--accent); color: var(--text); box-shadow: none; transform: none; }
 .sdb-adds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .sdb-adds .sdb-add { margin-top: 0; }
+/* A field with its button at the end of the line */
+.sdb-std-new { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.sdb-std-new .field-row { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sdb-std-new .sdb-add { flex-shrink: 0; margin: 0; min-height: 38px; }
 .sdb-empty { padding: 14px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px dashed var(--border); color: var(--muted); font-size: .84rem; line-height: 1.5; }
 
 /* Checks */
@@ -558,6 +562,13 @@ button.sdb-chk-main:focus-visible { outline: none; }
 .sdb-status:empty { display: none; }
 
 /* ---- Toasts ---------------------------------------------------------------------------------- */
+/* What would move with a change, asked first (js/pins.js) */
+.sdb-offer { position: absolute; z-index: 30; left: 50%; top: 122px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border-radius: var(--radius-pill); font-size: .84rem; max-width: calc(100vw - 32px); }
+.sdb-offer button { flex-shrink: 0; padding: 5px 12px; font-size: .8rem; }
+.sd-svg .is-offer:not(.sd-pick):not(text) { stroke: var(--sdb-warn); }
+.sd-pins circle { fill: var(--sd-paper); stroke: var(--sd-sel); stroke-width: 1.6; }
+.sd-pins path { fill: var(--sd-sel); }
+.sd-pins { pointer-events: none; }
 .sdb-toasts { position: fixed; z-index: 800; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
 .sdb-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 7px 6px 7px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); border-left: 4px solid var(--accent2); background: var(--panel-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: .85rem; line-height: 1.4; opacity: 0; transform: translateY(8px); transition: opacity var(--motion-base), transform var(--motion-base); }
 .sdb-toast.show { opacity: 1; transform: none; }

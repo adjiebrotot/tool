@@ -36,7 +36,12 @@ function labelRow(id, label, extra) {
     h('span', { class: 'sdb-lab-fill' }), extra && extra.right ? extra.right : null);
 }
 
-/* A number with its unit. o: { label, value, unit, min, max, step, def (the default, shown and
+// Told when a typed number is held to its limits (the app shows it): limits.say(text)
+export const limits = { say: null };
+const unitOf = o => (o.unit ? (o.unit === '%' || o.unit === '°' ? '' : ' ') + o.unit : '');
+const range = o => (o.min != null && o.max != null ? fmt(o.min) + ' to ' + fmt(o.max) : o.min != null ? fmt(o.min) + ' or more' : 'up to ' + fmt(o.max)) + unitOf(o);
+
+/* A number with its unit. o: { list: usual values offered as it is typed, label, value, unit, min, max, step, def (the default, shown and
    restored by ↺ when the value differs), tip, sub, onChange(v | null) } */
 export function num(o) {
   const id = nid();
@@ -45,19 +50,21 @@ export function num(o) {
   // The default goes under the box, beside the note if there is one: in the label's line it
   // squeezed a label of two fields to a line onto two lines
   const dflt = o.def != null && custom ? 'Default ' + fmt(o.def) + (o.unit ? ' ' + o.unit : '') : '';
-  const inp = h('input', { class: 'affix-input' + (o.unit ? ' has-suffix' : ''), id, type: 'number', inputmode: 'decimal', step: o.step || 'any', min: o.min, max: o.max, value: fmt(o.value), 'data-unitless': o.unit ? null : '' });
+  const inp = h('input', { class: 'affix-input' + (o.unit ? ' has-suffix' : ''), id, type: 'number', inputmode: 'decimal', step: o.step || 'any', min: o.min, max: o.max, value: fmt(o.value), list: o.list ? id + 'l' : null, 'data-unitless': o.unit ? null : '' });
   inp.addEventListener('change', () => {
     const raw = inp.value.trim();
     if (raw === '') { o.onChange(null); return; }
     let v = +raw;
     if (!isFinite(v)) { inp.value = fmt(o.value); return; }
+    const typed = v;
     if (o.min != null && v < o.min) v = o.min;
     if (o.max != null && v > o.max) v = o.max;
-    o.onChange(v);
+    if (v !== typed) { inp.value = fmt(v); if (limits.say) limits.say(o.label + ' takes ' + range(o) + ': ' + fmt(typed) + unitOf(o) + ' was set to ' + fmt(v) + unitOf(o) + '.'); }
+    if (v !== o.value) o.onChange(v);
   });
   return h('div', { class: 'field-row' + (custom ? ' sdb-custom' : '') },
     labelRow(id, o.label, { tip: o.tip, right: reset }),
-    h('div', { class: 'affix-wrap' }, inp, o.unit ? h('span', { class: 'suffix', text: o.unit }) : null),
+    h('div', { class: 'affix-wrap' }, inp, o.list ? h('datalist', { id: id + 'l' }, ...o.list.map(v => h('option', { value: v }))) : null, o.unit ? h('span', { class: 'suffix', text: o.unit }) : null),
     o.sub || dflt ? h('div', { class: 'field-sub' + (dflt ? ' sdb-dflt' : ''), text: [dflt, o.sub].filter(Boolean).join('. ') }) : null);
 }
 
@@ -95,7 +102,7 @@ export function select(o) {
 export function toggle(o) {
   const id = nid();
   const inp = h('input', { type: 'checkbox', id });
-  inp.checked = !!o.value;
+  inp.checked = !!o.value; if (o.disabled) inp.disabled = true;
   inp.addEventListener('change', () => o.onChange(inp.checked));
   return h('div', { class: 'toggle-row' }, labelTip(id, 'toggle-label', o.label, o.tip),
     h('label', { class: 'toggle-switch' }, inp, h('span', { class: 'toggle-track' }, h('span', { class: 'toggle-knob' }))));

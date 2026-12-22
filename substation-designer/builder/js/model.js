@@ -4,7 +4,10 @@
    reads any older or partial design without throwing.
 
    design { v, meta, site, draw, yards[], items[], seq }
-   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, fig{}, clr{}, buses[], bays[] }
+   yard   { id, name, kv, Um, LI, SI, x, y, rot, scheme, dsType, busType, indoor?, cbType?, std?, fig{}, kinds?{}, clr{}, buses[], bays[] }
+          kv, Um, LI, SI: any figure (classes.js); clr: the basis, and any clearance typed over it (mm)
+          fig: layout figures typed over the voltage's own; kinds: W and p by kind of bay
+          std: the named standard they came from, kept in d.stds (standards.js)
    bus    { id, name, s, z?, type?, from?, to? }          from/to: column range it covers, else every bay on it
    bay    { id, name, kind, col, side, inline?, span?, end?, bus?, feeds?{item, w}, feedA?{item, w}, eq[] }
           (feedA: on a breaker-and-a-half diameter, the plant on its circuit A, before bus 1)
@@ -18,20 +21,25 @@
    item   { id, type, x, y, rot, desig, name?, P{}, yard? }
    st     on a yard, bus, bay, el or item: 'ex' existing, 'fu' future, 'rm' to be removed, 'new'
                          (status.js); absent, as what it belongs to, and new where nothing says
+   pin    on the same, true: it is not to be moved (pins.js); absent, it may be
+   nb     'ask' or 'never': what the neighbours of a change do; absent, they move to keep their
+                         clearances (pins.js, refit.js)
    accept [{ key, why, by, date, title, text }]  the findings accepted with a reason (findings.js)
    arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
                          (np) and added (nw) that the plan has not laid out yet; absent, none
-   site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, ..., land?, fenceLine?, gateEdge?, geo? }
+   site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, e0?, n0?, ..., land?, fenceLine?, gateEdge?, geo? }
+          e0, n0: the land's south-west corner on the designer's own grid; absent, 0, 0
           land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
           the fence is set in from it by fence, as before they existed                        */
 
-import { CLASSES, classOf, levelsFor, ratingsOf, mvClass } from './classes.js';
+import { CLASSES, classOf, yardClass, levelsFor, ratingsOf, umFor, CLR, BASES, KV_MAX } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
 import { cleanStyle } from './drawstyle.js';
 import { isStatus } from './status.js';
 import { cleanAccept } from './findings.js';
+import { cleanStandard } from './standards.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -77,8 +85,9 @@ export function nextId(d, prefix) { d.seq = (d.seq || 1) + 1; return prefix + d.
 // The figures a yard is laid out with: its class defaults, then the reader's own. Its ratings
 // (Ir, Irf, Ik, tk, see ratingsOf) ride along, so a part's rating defaults can read them from c.
 export function figs(yard) {
-  const c = Object.assign({}, classOf(yard.kv));
-  c.kv = yard.kv; c.Um = yard.Um || c.Um;
+  const c = Object.assign({}, classOf(yard.kv, yard.Um > 40.5 ? yard.Um : 0));
+  c.kv = yard.kv; c.Um = yard.Um || c.Um; c.LI = yard.LI || c.LI; c.SI = yard.SI != null ? yard.SI : c.SI;
+  c.clr = yard.clr || {};
   Object.assign(c, ratingsOf(c.Um));
   const f = yard.fig || {};
   for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube', 'Ir', 'Irf', 'Ik', 'tk']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
@@ -88,9 +97,37 @@ export function figs(yard) {
   return c;
 }
 
+/* The figures of one bay: its switchyard's, with the width and the phase spacing typed on it (bay.W,
+   bay.p) or given to its kind (yard.kinds). A bus section has the busbars' own. */
+const ownFig = (y, b, k) => +b[k] > 0 ? +b[k] : y.kinds && y.kinds[b.kind] && y.kinds[b.kind][k] > 0 ? y.kinds[b.kind][k] : 0;
+export function bayFigs(y, b, c = figs(y)) {
+  const W = b.inline || y.indoor ? 0 : ownFig(y, b, 'W'), p = b.inline || y.indoor ? 0 : ownFig(y, b, 'p');
+  return W || p ? Object.assign({}, c, { W: W || c.W, p: p || c.p }) : c;
+}
+/* The columns of a switchyard along its busbars, each as wide as the wider of the bays in it (front
+   and back): edge(i) where column i starts, mid(i) its centre line, w(i) its width, at(u) the column a
+   place falls in, c(i) the figures of the bays in it (their widest phase spacing), key what they are. */
+export function colGrid(y, c = figs(y)) {
+  const own = new Map();
+  if (!y.indoor) for (const b of y.bays) if (!b.inline && !isEnd(b)) { const f = bayFigs(y, b, c), o = own.get(b.col); own.set(b.col, o ? { W: Math.max(o.W, f.W), p: Math.max(o.p, f.p) } : { W: f.W, p: f.p }); }
+  const odd = [...own].filter(v => Math.abs(v[1].W - c.W) > 1e-6).map(([i, f]) => [i, f.W - c.W]);
+  const w = i => own.has(i) ? own.get(i).W : c.W;
+  const edge = i => odd.reduce((u, [k, dw]) => k >= 0 && k < i ? u + dw : k < 0 && k >= i ? u - dw : u, i * c.W);
+  const at = u => { let i = Math.floor(u / c.W + 1e-9); while (edge(i) > u + 1e-9) i--; while (edge(i + 1) <= u + 1e-9) i++; return i; };
+  return { edge, mid: i => edge(i) + w(i) / 2, w, at, even: !odd.length, key: odd.length ? JSON.stringify(odd) : '', c: i => own.has(i) && (own.get(i).W !== c.W || own.get(i).p !== c.p) ? Object.assign({}, c, own.get(i)) : c };
+}
+
+// The insulation of a voltage in the design, for plant that stands in no bay: a switchyard's of that
+// voltage, or its class's
+export function insulationAt(d, kv) {
+  const y = d && d.yards.find(v => Math.abs(v.kv - kv) < 0.005) || d && d.yards.find(v => !v.indoor && Math.abs(v.kv - kv) < 0.06 * kv);
+  if (y) return { kv, Um: y.Um, LI: y.LI, SI: y.SI, clr: y.clr || {}, std: y.std };
+  const c = classOf(kv);
+  return { kv, Um: c.Um, LI: c.LI, SI: c.SI, clr: {} };
+}
+
 export function newYard(d, kv, opts = {}) {
-  const c = classOf(kv), lv = levelsFor(c.Um);
-  const top = lv[lv.length - 1];
+  const c = yardClass(kv), top = levelsFor(c.Um).slice(-1)[0];
   const y = {
     id: nextId(d, 'y'), name: opts.name || (kv + ' kV switchyard'), kv: c.kv, Um: c.Um, LI: top.LI, SI: top.SI,
     x: opts.x != null ? opts.x : 20, y: opts.y != null ? opts.y : 40, rot: opts.rot || 0,
@@ -120,6 +157,7 @@ export function normalise(src) {
     d.site.gateSide = ['n', 's', 'e', 'w'].includes(s.gateSide) ? s.gateSide : 's';
     d.site.gatePos = Math.min(1, Math.max(0, num(s.gatePos, 0.5)));
     d.site.gateW = Math.max(0, num(s.gateW, 6)); d.site.north = num(s.north, 0);
+    for (const k of ['e0', 'n0']) if (num(s[k], 0)) d.site[k] = num(s[k], 0);
     d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
     if (s.peaks === true) d.site.peaks = true;
     if (s.ewLink === true) d.site.ewLink = true;   // earthwires strung between the structures; off unless said
@@ -149,28 +187,27 @@ export function normalise(src) {
   }
   const v1 = !(num(src.v, 1) >= 2);
   let maxId = 1;
-  const mark = (o, s) => { if (s && isStatus(s.st)) o.st = s.st; return o; };
+  // (what it is to the site, status.js, and whether it may be moved, pins.js)
+  const mark = (o, s) => { if (s && isStatus(s.st)) o.st = s.st; if (s && s.pin === true) o.pin = true; return o; };
   const seen = id => { const n = parseInt(String(id).replace(/\D/g, ''), 10); if (n > maxId) maxId = n; return id; };
   for (const y of Array.isArray(src.yards) ? src.yards : []) {
     if (!y || typeof y !== 'object') continue;
-    const c = classOf(num(y.kv, 132));
+    const c = yardClass(Math.min(KV_MAX, Math.max(1, num(y.kv, 132)))), Um = Math.min(1200, Math.max(1, num(y.Um, umFor(c.kv)))), top = levelsFor(Um).slice(-1)[0];
     const yard = mark({
-      id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um: num(y.Um, c.Um),
-      LI: num(y.LI, c.LI), SI: num(y.SI, c.SI), x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
+      id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um,
+      LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: [0, 90, 180, 270].includes(+y.rot) ? +y.rot : 0,
       scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
-      fig: {}, clr: { basis: y.clr && (y.clr.basis === 'custom' || y.clr.basis === 'au') ? y.clr.basis : 'iec' }, buses: [], bays: [],
+      fig: {}, clr: { basis: y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec' }, buses: [], bays: [],
     }, y);
     if (y.indoor === 'mc' || y.indoor === 'gis') yard.indoor = y.indoor;   // indoor switchgear (indoor.js); absent, an outdoor switchyard
     if (y.cbType === 'cbdt') yard.cbType = 'cbdt';   // the breakers chosen for a yard with none yet (edit.js yardBreaker); absent, live tank
-    // A switchboard below 33 kV keeps its own voltage (6.6, 11, 20 kV...), which no outdoor class has
-    if (yard.indoor && num(y.kv, 0) > 0 && num(y.kv, 0) < 30) {
-      const m = mvClass(num(y.kv, 11)), top = levelsFor(num(y.Um, m.Um)).slice(-1)[0];
-      yard.kv = m.kv; yard.Um = num(y.Um, m.Um); yard.LI = num(y.LI, top.LI); yard.SI = 0;
-      if (!str(y.name, '')) yard.name = m.kv + ' kV switchgear';
-    }
+    if (yard.indoor) { yard.SI = 0; if (!str(y.name, '')) yard.name = c.kv + ' kV switchgear'; }
     if (y.fig && typeof y.fig === 'object') for (const k of Object.keys(y.fig)) if (isFinite(+y.fig[k]) && +y.fig[k] > 0) yard.fig[k] = +y.fig[k];
-    if (y.clr) for (const k of ['Npe', 'Npp', 'hAdd', 'eAdd']) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k];
+    if (y.clr) { for (const k of Object.keys(CLR)) if (isFinite(+y.clr[k]) && +y.clr[k] > 0) yard.clr[k] = +y.clr[k]; if (str(y.clr.ref, '')) yard.clr.ref = y.clr.ref.slice(0, 120); }
+    // What each kind of bay has its own width and phase spacing by, and the standard it all came from
+    if (y.kinds && typeof y.kinds === 'object') for (const [k, v] of Object.entries(y.kinds)) { const q = {}; for (const f of ['W', 'p']) if (v && num(v[f], 0) > 0) q[f] = num(v[f], 0); if (Object.keys(q).length) (yard.kinds = yard.kinds || {})[k] = q; }
+    if (str(y.std, '')) yard.std = y.std;
     for (const b of Array.isArray(y.buses) ? y.buses : []) {
       if (!b) continue;
       const bus = mark({ id: seen(str(b.id, 'u' + (++maxId))), name: str(b.name, 'Bus'), s: num(b.s, 0) }, b);
@@ -184,6 +221,7 @@ export function normalise(src) {
       if (!b) continue;
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
       mark(bay, b);
+      for (const k of ['W', 'p']) if (!bay.inline && !b.inline && num(b[k], 0) > 0) bay[k] = Math.min(200, num(b[k], 0));   // (its own width and phase spacing)
       if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
@@ -232,6 +270,9 @@ export function normalise(src) {
   // What the plan has not caught up with (arrange.js): absent, the plan is the design as it is
   const arr = cleanArr(d, src.arr);
   if (arr) d.arr = arr;
+  const stds = (Array.isArray(src.stds) ? src.stds : []).map(cleanStandard).filter(Boolean);
+  if (stds.length) d.stds = stds;
+  if (src.nb === 'ask' || src.nb === 'never') d.nb = src.nb;
   const acc = cleanAccept(src.accept);
   if (acc.length) d.accept = acc;
   migrateBends(d, bends);
@@ -312,6 +353,10 @@ export function beside(d, it) {
   const at = id => id && d.items.find(i => i.id === id), et = at(it.et);
   return [at(it.ner), et, et && at(et.ner)].filter(Boolean);
 }
+/* A place on the designer's own grid: the site's coordinates start at the land's south-west corner,
+   which stands at site.e0, site.n0 there. enText: as the panels write it. */
+export const gridOf = d => [d.site.e0 || 0, d.site.n0 || 0];
+export const enText = (d, p, dp = 1) => 'E ' + (p[0] + (d.site.e0 || 0)).toFixed(dp) + ', N ' + (p[1] + (d.site.n0 || 0)).toFixed(dp);
 export const besideIds = (d, it) => beside(d, it).map(i => i.id);
 // The transformer (or earthing transformer) an item stands beside, if any
 export const besideOf = (d, id) => d.items.find(t => t.ner === id || t.et === id);

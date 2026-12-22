@@ -19,7 +19,7 @@ import { sdist, fenceOf, simplify, plotSides } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise, isEnd } from './model.js';
 import { runChecks, SITE_RULES } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
-import { classOf, safety, oilClearance, clearanceN, mvClass, levelsFor } from './classes.js';
+import { classOf, yardClass, safety, oilClearance, clearanceN } from './classes.js';
 import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, tubeFreeEnd, jumperRadius } from './layout.js';
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
@@ -454,9 +454,9 @@ function candidateIndoor(o) {
   const d = blankDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
-  const kv = +o.kv || 150, c0 = kv < 30 ? mvClass(kv) : classOf(kv);
+  const c0 = yardClass(+o.kv || 150);
   const y = newYard(d, c0.kv, { scheme: o.scheme === 'sbbs' ? 'sbbs' : 'sbb', x: 0, y: 0, name: c0.kv + ' kV gas-insulated switchgear' });
-  if (c0.kv !== y.kv) { const top = levelsFor(c0.Um).slice(-1)[0]; Object.assign(y, { kv: c0.kv, Um: c0.Um, LI: top.LI, SI: 0 }); }
+  y.SI = 0;
   y.indoor = c0.Um > 24 ? 'gis' : 'mc';
   if (y.indoor === 'mc') y.name = c0.kv + ' kV indoor switchgear';
   d.yards.push(y);
@@ -475,7 +475,7 @@ function candidateIndoor(o) {
 // carrier accessories on the phases a line trap couples from 220 kV; an inductive VT below
 const lineVT = c => c.Um >= 72.5 ? { type: 'cvt', desig: 'T5', P: c.kv >= 220 ? { hf: 'L1L2' } : {} } : { type: 'vt', desig: 'T5' };
 export function lenOf(c, type, P) { const defn = DEFS[type], R = resolveParams(defn, P || {}, c); return defn.len ? defn.len(R, c) : 1; }
-const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
+const Nof = c => { const n = clearanceN(c.Um, c.LI, c.SI, c.clr); return { N: n.pe / 1000, Npp: n.pp / 1000 }; };
 /* Centre to centre of two neighbours along a bay: the yard's equipment pitch, and never less than
    a working clearance between them (N plus room to stand) so one can be made dead and worked on
    with the other live. Line side shunt equipment closes up a little. */
@@ -1387,12 +1387,12 @@ const SS_PREFIX = 'lss';
 function indoorBoard(ctx, order, nAux) {
   const { d, o } = ctx;
   const ns = Math.max(1, order.length), kv = +o.lv || 11;
-  const cl = kv < 30 ? mvClass(kv) : classOf(kv);
+  const cl = yardClass(kv);
   // An auxiliary transformer is made up to 66 kV (fitSite gives it the board's voltage up to
   // there, 33 kV above): a board above 66 kV has no station service panel to feed it from
   if (cl.kv > 66) nAux = 0;
   const lv = newYard(d, cl.kv, { scheme: ns > 1 ? 'sbbs' : 'sbb', name: cl.kv + ' kV indoor switchgear' });
-  if (cl.kv !== lv.kv) { const top = levelsFor(cl.Um).slice(-1)[0]; Object.assign(lv, { kv: cl.kv, Um: cl.Um, LI: top.LI, SI: 0 }); }
+  lv.SI = 0;
   lv.indoor = o.lvGear === 'gis' || o.lvGear === 'mc' ? o.lvGear : (cl.Um > 24 ? 'gis' : 'mc');
   if (cl.Um > 40.5) lv.indoor = 'gis';
   const run = list => list.map((e, i) => newEl(d, e.type, R2(0.3 * (i + 1)), Object.assign({ desig: e.desig }, e.bus ? { bus: e.bus } : {})));

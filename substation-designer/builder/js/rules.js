@@ -75,7 +75,7 @@
 import { cableRoutes, REACH, FULL } from './cables.js';
 import { linkRules } from './links.js';
 import { onPhase } from './parts/line.js';
-import { DEFS } from './library.js';
+import { DEFS, limited } from './library.js';
 import { topZ } from './layout.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, PLANT } from './model.js';
@@ -224,6 +224,10 @@ export function ruleIssues(d, S) {
     if (allFed[k] && allFed[k].y !== y) add('warn', 'feed-twice', [bay.id, allFed[k].bay.id], bay.name + ' and ' + allFed[k].bay.name + ' share one winding', 'Two switchyards meet on one winding. Check the interlocking between the two bays.');
     allFed[k] = { y, bay };
   }
+  // A figure in the file past what its part can be drawn with
+  const held = (e, on) => { for (const { p, given, used } of DEFS[e.type] ? limited(DEFS[e.type], e.P) : []) { const u = p.unit ? ' ' + p.unit : ''; add('warn', 'limited', [e.id], (e.desig || DEFS[e.type].name) + ': ' + (p.label || p.k).toLowerCase() + ' limited', 'It is ' + given + u + (on ? ' in ' + on.name : '') + ', and drawn as ' + used + u + ': ' + (p.min != null ? p.min : '') + ' to ' + (p.max != null ? p.max : '') + u + ' can be drawn.'); } };
+  for (const y of d.yards) for (const bay of y.bays) for (const e of bay.eq) held(e, bay);
+  for (const it of d.items) held(it);
   // Each transformer winding is connected to something
   const lvDrawn = Object.keys(allFed).some(k => /:lv$/.test(k));
   for (const it of d.items) {

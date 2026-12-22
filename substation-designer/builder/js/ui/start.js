@@ -10,7 +10,7 @@
 
 import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf, sidesOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
-import { CLASSES } from '../classes.js';
+import { KVS } from './standard.js';
 import { h, num, text, select, toggle, group, two } from './fields.js';
 import { llToXY } from '../plot.js';
 import { outlineWords } from '../outline.js';
@@ -19,6 +19,7 @@ import { footprint } from './footprint.js';
 import { circuitsGroup, countsOf, circuitsOnto } from './circuits.js';
 
 const LV = [11, 20, 22, 33, 66, 110, 132, 150, 220];
+const R1 = v => Math.round(v * 10) / 10;
 
 export function createStart(app, overlay, body) {
   const dlg = overlay.querySelector('.sdb-dlg');
@@ -214,9 +215,8 @@ export function createStart(app, overlay, body) {
     const again = row ? [row.dataset.k, [...row.querySelectorAll('input, select, button')].indexOf(ae)] : null;
     const left = h('div', { class: 'sdb-start-left sdb-qb' });
     left.appendChild(h('p', { class: 'sdb-start-lede', text: 'Tell it the land, the voltages, its lines and cables and the side of the land each crosses, then the plant. It lays out the switchyard, the transformers, the lower voltage side and the site, with clearances from IEC 61936-1. Change anything afterwards.' }));
-    const kvOpts = CLASSES.filter(c => qb.hvMode !== 'indoor' || (c.kv >= 33 && c.kv <= 150) || c.kv === +qb.kv).map(c => [c.kv, c.kv + ' kV']);
-    const lvOpts = LV.filter(v => v < qb.kv).map(v => [v, v + ' kV']);
-    if (!lvOpts.some(o => +o[0] === +qb.lv)) qb.lv = lvOpts.length ? lvOpts[lvOpts.length > 3 ? 3 : lvOpts.length - 1][0] : 11;
+    const down = LV.filter(v => v < qb.kv);
+    if (!(+qb.lv > 0 && +qb.lv < +qb.kv)) qb.lv = down.length ? down[down.length > 3 ? 3 : down.length - 1] : 11;
     if (qb.lv < 33 && qb.lvMode === 'outdoor') qb.lvMode = 'indoor';
     // An indoor substation: gas-insulated switchgear in a hall, its switchroom in the same building
     const inHV = qb.hvMode === 'indoor';
@@ -246,10 +246,10 @@ export function createStart(app, overlay, body) {
     //    of the land (ui/circuits.js): where they cross is a constraint of the site, which the bays
     //    are ordered and the design turned to meet
     const cnt = (k, label, max) => at(k, num({ label, value: qb[k], min: 0, max, step: 1, onChange: v => set(k, Math.max(0, Math.min(max, Math.round(v || 0)))) }));
-    const lvSel = at('lv', select({ label: 'Lower voltage', value: qb.lv, opts: lvOpts, sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', +v) }));
-    if (!qb.txs) lvSel.querySelector('select').disabled = true;
+    const lvSel = at('lv', num({ label: 'Lower voltage', unit: 'kV', value: qb.lv, list: down, min: 3, max: R1(qb.kv * 0.95), step: 'any', sub: qb.txs > 0 ? null : 'With a transformer', onChange: v => set('lv', v || down[down.length - 1] || 11) }));
+    if (!qb.txs) lvSel.querySelector('input').disabled = true;
     left.appendChild(group('Voltages and bays',
-      two(at('kv', select({ label: 'Voltage', value: qb.kv, opts: kvOpts, onChange: v => set('kv', +v) })), lvSel),
+      two(at('kv', num({ label: 'Voltage', unit: 'kV', value: qb.kv, list: KVS.filter(k => k >= 33 && k <= (inHV ? 150 : 550)), min: 33, max: inHV ? 150 : 550, step: 'any', tip: 'Pick a usual voltage or type the network\'s own. Clearances, heights and spacings follow it.', onChange: v => set('kv', v || 132) })), lvSel),
       two(cnt('txs', 'Transformers', 8), cnt('spares', 'Future bays', 8))));
     left.appendChild(circuitsGroup(qb, set, { inHV }));
 

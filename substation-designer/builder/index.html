@@ -184,6 +184,13 @@
       <span>Ortho</span>
       <span class="toggle-switch"><input type="checkbox" data-ortho data-no-persist aria-label="Ortho"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
+    <!-- What a change does to what stands round it (js/pins.js), kept with the design -->
+    <label class="sdb-snap" title="What a change does to what stands round it: move it to keep the clearances, ask first, or leave it where it stands. Pinned and existing plant never moves by itself.">
+      <span>Neighbours</span>
+      <select class="sel-sm" data-nb data-no-persist aria-label="What the neighbours of a change do">
+        <option value="always">Always move</option><option value="ask">Ask first</option><option value="never">Never move</option>
+      </select>
+    </label>
     <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
   <div class="sdb-viewbar sdb-card" id="sdbViewbar" hidden>
@@ -219,6 +226,12 @@
     <span class="sdb-arr"><button type="button" class="btn-secondary sdb-arrange" data-arrange>Arrange</button><span class="sdb-arr-note" data-arr-note role="status" hidden></span></span>
   </div>
 
+  <!-- After a change with Neighbours at Ask first: what would move, and whether it does -->
+  <div class="sdb-offer sdb-card" id="sdbOffer" role="status" hidden>
+    <span id="sdbOfferText"></span>
+    <button type="button" class="btn-primary" id="sdbOfferYes">Move them</button>
+    <button type="button" class="btn-secondary" id="sdbOfferNo">Leave them</button>
+  </div>
   <div class="warning sdb-alert" id="sdbAlert" role="alert"></div>
 
   <!-- Left: the Components panel. Drag its title bar to move it, the chevron folds it. -->

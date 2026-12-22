@@ -8,7 +8,8 @@
 import { layout } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
-import { blankDesign, normalise, findAny, clone, feedsItem } from './model.js';
+import { blankDesign, normalise, findAny, clone, feedsItem, enText } from './model.js';
+import { pinBreaks, NEIGHBOURS } from './pins.js';
 import { DEFS, BAY_KINDS, stateOf } from './library.js';
 import { viewsOf } from './sheet.js';
 import { extent } from './generator.js';
@@ -20,6 +21,7 @@ import * as NET from './net.js';
 import { applyGrip, gateAt } from './grips.js';
 import * as OL from './outline.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
+import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
 import { createInspector } from './ui/inspector.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
@@ -85,10 +87,13 @@ app.commit = function (label, fn, opts = {}) {
   const edited = JSON.stringify(app.d);
   // What the change left behind keeps its place round it (refit.js), but for a design just opened
   // or arranged, and on a site not laid out yet, which Arrange lays out whole
-  let moved = null;
+  let moved = null, offer = null;
   if (!opts.force && !opts.style && !opts.record && !(onSld && isFresh(app.d))) {
-    const was = JSON.parse(before);
-    try { moved = refit(app.d, was, app.S, opts.grow); } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
+    const was = JSON.parse(before), stay = !!app.d.nb;
+    try {
+      moved = refit(app.d, was, app.S, opts.grow, { stay });
+      if (app.d.nb === 'ask') offer = wouldMove(edited, was, opts.grow, moved);
+    } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
     if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
   }
   if (opts.grow && !(moved && moved.land)) try { pre = growLand(app.d); } catch (e) { console.error(e); }
@@ -108,6 +113,9 @@ app.commit = function (label, fn, opts = {}) {
       // (and what was moved to keep the arrangement is told of by the checks, not refused)
       if (onSld || opts.place) nb = nb.filter(f => !PLACE_RULES.has(f.rule));
       else if (moved && moved.size) nb = nb.filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => moved.has(id))));
+      // (nothing pinned may move: pins.js)
+      const was = JSON.parse(before), pb = pinBreaks(was, app.S, app.d, scene);
+      if (pb.length) nb = [pinWords(was, pb)];
     } catch (e) { console.error(e); }
     if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
   }
@@ -120,6 +128,7 @@ app.commit = function (label, fn, opts = {}) {
   if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
   const had = new Set((app.checks || []).filter(isOpen).map(c => c.key));
   refresh(opts, scene, rules);
+  if (!opts.record && !opts.style) offerMoves(offer);
   // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
   if (!opts.force && !opts.style && !opts.record && !merge) {
     const fresh = app.checks.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code));
@@ -128,11 +137,43 @@ app.commit = function (label, fn, opts = {}) {
   save();
   return res;
 };
+/* ---- The neighbours of a change (pins.js) ----
+   Asked first: the change is made and the rest stays; what would move to keep its clearances is
+   offered beside it, and moves as part of the same change if the reader says so. */
+function wouldMove(edited, was, grow, stood) {
+  const d = JSON.parse(edited), moved = refit(d, was, app.S, grow), ids = [...moved].filter(id => !stood.has(id));
+  return ids.length ? { d: JSON.stringify(d), n: ids.length, ids } : null;
+}
+function offerMoves(o) {
+  const box = $('sdbOffer');
+  app.offer = o;
+  box.hidden = !o;
+  if (app.view !== '3d') stage.mark();
+  if (o) $('sdbOfferText').textContent = (o.n === 1 ? '1 neighbour' : o.n + ' neighbours') + ' would move to keep ' + (o.n === 1 ? 'its' : 'their') + ' clearances.';
+}
+app.takeOffer = function (yes) {
+  const o = app.offer;
+  offerMoves(null);
+  if (!o || !yes) return;
+  app.d = normalise(JSON.parse(o.d));
+  app.last = null;
+  refresh({}, laidOut(app.d));
+  save();
+  toast('Moved ' + (o.n === 1 ? '1 neighbour' : o.n + ' neighbours') + ' with it.', 'ok', true);
+};
+app.setNeighbours = v => app.commit('Neighbours: ' + NEIGHBOURS[v].toLowerCase(), d => { if (v === 'always') delete d.nb; else d.nb = v; }, { record: true });
+// Pins put on or taken off, as one change of the record
+app.pin = (ids, on) => app.commit((on ? 'Pin ' : 'Unpin ') + (ids.length > 1 ? ids.length + ' items' : app.nameOf(ids[0])), d => { for (const id of ids) { const f = findAny(d, id), o = f && (f.el || f.bay || f.bus || f.item || f.yard); if (!o) continue; if (on) o.pin = true; else delete o.pin; } }, { record: true });
+function pinWords(was, list) {
+  const p = list[0], f = findAny(was, p.id), nm = f.item ? f.item.desig : f.el ? f.bay.name + ' ' + (f.el.desig || DEFS[f.el.type].short) : (f.bay || f.bus || f.yard).name, more = list.length > 1 ? ', and ' + (list.length - 1) + ' more' : '';
+  return { title: nm + ' is pinned', text: 'This change would ' + (p.by == null ? 'take it away' : p.by < 0.05 ? 'move it' : 'move it ' + p.by.toFixed(2) + ' m') + more + '. Take the pin off first.' };
+}
 function restoreTo(entry, from, to) {
   to.push({ s: JSON.stringify(app.d), label: entry.label });
   app.d = normalise(JSON.parse(entry.s));
   if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site' && app.sel !== 'gate') app.sel = null;
   app.last = null;
+  offerMoves(null);
   refresh();
   save();
 }
@@ -173,6 +214,7 @@ function refresh(opts = {}, scene, rules) {
   if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
   if (opts.view) setView(opts.view, true);
   sections();
+  for (const sel of document.querySelectorAll('[data-nb]')) sel.value = app.d.nb || 'always';
   // (while the Drawing style is open, the sheet behind it is drawn again once it closes)
   if (opts.style && app.drawStyle && app.drawStyle.isOpen()) { if (app.view !== '3d') stageStale = true; }
   else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
@@ -192,6 +234,7 @@ function refresh(opts = {}, scene, rules) {
   emptyMsg();
   if (app.drawStyle) app.drawStyle.sync();
 }
+app.refresh = refresh;
 function badge(el, n, one, many) {
   el.hidden = !n;
   el.textContent = n > 99 ? '99+' : String(n);
@@ -634,7 +677,7 @@ app.previewDrop = function (part, at) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
       id = E.addItem(d, part.type, t.at[0], t.at[1]);
-      text = nm + ' at E ' + t.at[0].toFixed(1) + ', N ' + t.at[1].toFixed(1);
+      text = nm + ' at ' + enText(app.d, t.at);
     } else if (part.kind === 'yard') {
       const kv = nextKv();
       id = E.addYard(d, kv, t.at);
@@ -868,6 +911,7 @@ function turn(back) {
 }
 
 /* ---- Toasts ---- */
+limits.say = m => toast(m, 'warn');
 function toast(msg, sev = 'ok', withUndo) {
   const box = $('sdbToasts');
   const t = document.createElement('div');
@@ -907,6 +951,9 @@ app.onStyleClosed = () => { if (stageStale) { stageStale = false; if (app.view !
 const palette = createPalette(app, $('sdbPalList'), $('sdbPalSearch'));
 app.palette = palette;
 for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => app.arrange());
+for (const sel of document.querySelectorAll('[data-nb]')) sel.addEventListener('change', () => app.setNeighbours(sel.value));
+$('sdbOfferYes').addEventListener('click', () => app.takeOffer(true));
+$('sdbOfferNo').addEventListener('click', () => app.takeOffer(false));
 // Snap and Ortho over the plan
 for (const sel of document.querySelectorAll('[data-snap]')) sel.addEventListener('change', () => app.setSnap({ step: sel.value === 'auto' ? 'auto' : +sel.value }));
 for (const b of document.querySelectorAll('[data-ortho]')) b.addEventListener('change', () => app.setSnap({ ortho: b.checked }));

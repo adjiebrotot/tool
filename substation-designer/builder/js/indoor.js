@@ -40,7 +40,7 @@
    at s = 0 and their backs at s = D; the aisle is at s < 0. Floor level F = 0.3 m. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs } from './model.js';
+import { figs, colGrid } from './model.js';
 import { safety } from './classes.js';
 import { Geo, place, xf, roundedRun } from './geo.js';
 import { Detail, face } from './parts/detail.js';
@@ -582,7 +582,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
   const G = lineup(d, yard), c = G.c, sf = safety(yard), Y = yard.rot * D2R, yx = xf([yard.x, yard.y, 0], Y);
   const inv = v => { const dx = v[0] - yard.x, dy = v[1] - yard.y, co = Math.cos(Y), si = Math.sin(Y); return [dx * co + dy * si, -dx * si + dy * co, v[2] || 0]; };
   const cols = yard.bays.filter(b => !b.inline).map(b => b.col);
-  const yinfo = { id: yard.id, yard, c, sf, buses: [], minC: cols.length ? Math.min(...cols) : 0, maxC: cols.length ? Math.max(...cols) : 0, indoor: G };
+  const yinfo = { id: yard.id, yard, c, sf, gr: colGrid(yard, c), buses: [], minC: cols.length ? Math.min(...cols) : 0, maxC: cols.length ? Math.max(...cols) : 0, indoor: G };
   S.yards.push(yinfo);
   const put = (prims, owner, layer) => { for (const q of place(prims, [yard.x, yard.y, 0], Y, owner, layer)) S.prims.push(Object.assign(q, { yardId: yard.id })); };
   const drop = gg => S.drawingOnly ? gg.p.filter(q => !q.only3d) : gg.p;

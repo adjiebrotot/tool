@@ -3,8 +3,8 @@
    for Undo) and gives back the id of what it made, to select. */
 
 import { DEFS, resolveParams } from './library.js';
-import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds } from './model.js';
-import { classOf, safety, oilClearance, mvClass, levelsFor } from './classes.js';
+import { newEl, newYard, nextId, figs, findAny, isEnd, colOf, feedsOf, unfeed, beside, besideIds, colGrid } from './model.js';
+import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, endGap, legOff, lenOf, diameterGeom, diameterEq, sectionRun, busSpacing, sizeSwitchgear, placeKiosks } from './generator.js';
@@ -230,17 +230,24 @@ export function addBay(d, yardId, kind, opts = {}) {
 export function shiftCols(d, y, from, n) {
   const moved = new Set();
   // (a bay at a busbar's end moves with that end)
-  const ends = y.bays.filter(isEnd), was = new Map(ends.map(b => [b.id, colOf(y, b)]));
+  const ends = y.bays.filter(isEnd), was = new Map(ends.map(b => [b.id, colOf(y, b)])), at = b => b.inline ? G.edge(b.col) : isEnd(b) ? G.edge(colOf(y, b)) : G.mid(b.col);
+  let G = colGrid(y);
+  const u0 = new Map(y.bays.map(b => [b.id, at(b)]));
   for (const b of y.bays) if (b.col >= from) { b.col += n; if (!isEnd(b)) moved.add(b.id); }
   for (const u of y.buses) { if (u.from != null && u.from > from) u.from += n; if (u.to != null && u.to >= from) u.to += n; }
   for (const b of ends) if (colOf(y, b) !== was.get(b.id)) moved.add(b.id);
   if (!moved.size || isIndoor(y)) return moved;
-  const r = y.rot * D2R, du = n * figs(y).W, go = new Set();
+  const r = y.rot * D2R, go = new Map();
+  // (as far as the bay it goes with went)
+  G = colGrid(y);
+  const by = new Map(y.bays.map(b => [b.id, at(b) - u0.get(b.id)]));
   // (plant that stands at the end of a bay of this yard: a transformer fed from a lower yard stays)
   const here = id => { const it = d.items.find(i => i.id === id); return it && (!it.yard || it.yard === y.id); };
-  for (const b of y.bays) if (moved.has(b.id)) for (const f of feedsOf(b)) if (here(f.item)) go.add(f.item);
-  for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) go.add(i);
-  for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length && it.bays.every(id => moved.has(id)))) {
+  for (const b of y.bays) if (moved.has(b.id)) for (const f of feedsOf(b)) if (here(f.item) && !go.has(f.item)) go.set(f.item, by.get(b.id));
+  for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) if (!go.has(i)) go.set(i, go.get(it.id));
+  for (const it of d.items) if (it.type === 'kiosk' && it.bays && it.bays.length && it.bays.every(id => moved.has(id)) && !go.has(it.id)) go.set(it.id, by.get(it.bays[0]));
+  for (const it of d.items) if (go.has(it.id)) {
+    const du = go.get(it.id);
     it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
   }
   return moved;
@@ -421,18 +428,19 @@ export function reorderBays(d, yardId, ids) {
   const y = d.yards.find(v => v.id === yardId);
   if (!y) return [];
   const bays = ids.map(id => y.bays.find(b => b.id === id)).filter(b => b && !b.inline && !isEnd(b));
-  const slots = bays.map(b => b.col).sort((a, b) => a - b), W = figs(y).W, r = y.rot * D2R, out = [];
+  const slots = bays.map(b => b.col).sort((a, b) => a - b), r = y.rot * D2R, out = [], G0 = colGrid(y), from = bays.map(b => G0.mid(b.col)), cols = bays.map(b => b.col);
+  bays.forEach((b, i) => { b.col = slots[i]; });
+  const G1 = colGrid(y);
   bays.forEach((b, i) => {
-    const dc = slots[i] - b.col;
-    if (!dc) return;
-    b.col = slots[i];
+    const du = G1.mid(b.col) - from[i];
+    if (b.col === cols[i] && Math.abs(du) < 1e-6) return;
     out.push(b.id);
     if (!isIndoor(y)) {
       retie(y, b);
       const go = new Set(feedsOf(b).map(f => d.items.find(i => i.id === f.item)).filter(it => it && (!it.yard || it.yard === y.id)).map(it => it.id));
       for (const it of d.items) if (go.has(it.id)) for (const i of besideIds(d, it)) go.add(i);
       for (const it of d.items) if (go.has(it.id) || (it.type === 'kiosk' && it.bays && it.bays.length === 1 && it.bays[0] === b.id)) {
-        it.x = R2(it.x + dc * W * Math.cos(r)); it.y = R2(it.y + dc * W * Math.sin(r));
+        it.x = R2(it.x + du * Math.cos(r)); it.y = R2(it.y + du * Math.sin(r));
       }
     }
   });
@@ -477,7 +485,7 @@ export function placeAtEnd(d, y, bay, it) {
   } catch (e) { /* a plain allowance */ }
   const sx = last + 2.5 - near;
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
-  const u = (bay.col + 0.5) * c.W, sv = bay.side * sx;
+  const u = colGrid(y, c).mid(bay.col), sv = bay.side * sx;
   it.x = R2(y.x + u * Math.cos(yaw) - sv * Math.sin(yaw)); it.y = R2(y.y + u * Math.sin(yaw) + sv * Math.cos(yaw));
   return true;
 }
@@ -487,7 +495,7 @@ function placeAtHead(d, y, bay, it, c, yaw) {
   it.x = 0; it.y = 0; it.yard = y.id;
   let near = -2;
   try { const R = layoutItem(d, it).items[it.id]; if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy)); } catch (e) { /* a plain allowance */ }
-  const sx = -first + 2.5 - near, u = (bay.col + 0.5) * c.W;
+  const sx = -first + 2.5 - near, u = colGrid(y, c).mid(bay.col);
   it.x = R2(y.x + u * Math.cos(yaw) + sx * ox); it.y = R2(y.y + u * Math.sin(yaw) + sx * oy);
   return true;
 }
@@ -502,9 +510,9 @@ function endAxis(d, bay) {
 
 /* An indoor switchboard of a medium voltage: metal-clad to 24 kV, gas-insulated above, one busbar. */
 export function addBoard(d, kv, at) {
-  const cl = kv < 30 ? mvClass(kv) : classOf(kv);
+  const cl = yardClass(kv);
   const y = newYard(d, cl.kv, { scheme: 'sbb', x: at ? at[0] : 10, y: at ? at[1] : 10, name: cl.kv + ' kV switchgear' });
-  if (cl.kv !== y.kv) { const top = levelsFor(cl.Um).slice(-1)[0]; Object.assign(y, { kv: cl.kv, Um: cl.Um, LI: top.LI, SI: 0 }); }
+  y.SI = 0;
   y.indoor = cl.Um > 24 ? 'gis' : 'mc';
   y.buses.push({ id: nextId(d, 'u'), name: cl.kv + ' kV bus', s: 0 });
   let name = y.name, n = 2; while (d.yards.some(v => v.name === name)) name = y.name + ' ' + n++;
@@ -520,7 +528,7 @@ export function addTransformerFor(d, y, bay, P = {}) {
   const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv, lv }, P);
   const bx = plantRoom(d, y, { type: 'tx', P: Pt, yard: y.id }).near;
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
-  const sx = last + 2.5 + bx, u = (bay.col + 0.5) * c.W, s = bay.side * sx, yaw = y.rot * D2R;
+  const sx = last + 2.5 + bx, u = colGrid(y, c).mid(bay.col), s = bay.side * sx, yaw = y.rot * D2R;
   let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
   const it = { id: nextId(d, 'i'), type: 'tx', x: R2(y.x + u * Math.cos(yaw) - s * Math.sin(yaw)), y: R2(y.y + u * Math.sin(yaw) + s * Math.cos(yaw)),
     rot: (((y.rot + (bay.side > 0 ? 90 : -90)) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
@@ -766,12 +774,13 @@ export function yardSpot(y, x, yy) {
   const u = dx * Math.cos(r) - dy * Math.sin(r), s = dx * Math.sin(r) + dy * Math.cos(r);
   const s0 = y.buses.length ? y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length : 0;
   const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
+  const G = colGrid(y, c);
   let end = 0;
   if (!isIndoor(y) && y.scheme !== 'bh' && y.buses.length && singleBus(y) && plain.length && Math.abs(s - s0) < c.W / 2) {
-    if (u < Math.min(...plain) * c.W) end = -1;
-    else if (u > (Math.max(...plain) + 1) * c.W) end = 1;
+    if (u < G.edge(Math.min(...plain))) end = -1;
+    else if (u > G.edge(Math.max(...plain) + 1)) end = 1;
   }
-  return { col: Math.max(0, Math.floor(u / c.W)), side: s >= s0 ? 1 : -1, u, s, end };
+  return { col: Math.max(0, G.at(u)), side: s >= s0 ? 1 : -1, u, s, end };
 }
 
 /* Grow the land (never shrink it) so everything is inside the fence with E to spare and room to
@@ -800,11 +809,16 @@ export function fitLand(d, S, extent, shrink, was = null) {
   const gate = side === 's' || side === 'e' ? f + d.site.gatePos * len(W0, D0) : (across ? W0 : D0) - f - d.site.gatePos * len(W0, D0);
   const on = out.some(r => r.sd === side && Math.abs(r.at - gate) < r.hw + 1);
   const dx = b.x0 < pad || shrink ? pad - b.x0 : 0, dy = b.y0 < pad || shrink ? pad - b.y0 : 0;
-  if (dx || dy) { for (const y of d.yards) { y.x = R2(y.x + dx); y.y = R2(y.y + dy); } for (const it of d.items) { it.x = R2(it.x + dx); it.y = R2(it.y + dy); } }
+  if (dx || dy) {
+    for (const v of [...d.yards, ...d.items]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
+    // (the land's corner on the designer's grid: what stood at E 60 still does)
+    d.site.e0 = R2((d.site.e0 || 0) - dx); d.site.n0 = R2((d.site.n0 || 0) - dy);
+  }
   const W = Math.ceil((b.x1 + dx + pad) / 5) * 5, D = Math.ceil((b.y1 + dy + pad) / 5) * 5;
   d.site.W = shrink ? W : Math.max(d.site.W, W); d.site.D = shrink ? D : Math.max(d.site.D, D);
   const { W: W1, D: D1 } = d.site;
   for (const r of out) {
+    if (r.it.pin || r.it.st === 'ex') continue;   // (it ends where it ends: pins.js)
     const e = endsOf(r.it), p = e[r.k], q = r.sd === 'w' || r.sd === 'e' ? p[0] - (r.sd === 'e' ? W1 : 0) : p[1] - (r.sd === 'n' ? D1 : 0);
     // (an end over the edge as drawn stays as far over it)
     if (!dx && !dy && W1 === W0 && D1 === D0 && (!was || Math.abs(q) < 1.5)) continue;
@@ -844,7 +858,8 @@ export function moveBay(d, bayId, col, side) {
   const other = y.bays.find(b => b !== bay && !b.inline && !isEnd(b) && b.col === col);
   const across = (b, s2) => b && b.side !== s2 && !isIndoor(y) && b.eq.some(e => { const u = e.link && e.bus && y.buses.find(v => v.id === e.bus); return u && s2 * u.s > 0.5; });
   if (across(bay, side) || (other && across(other, other.side === side && os !== side ? os : other.side))) return 'across';
-  const W = figs(y).W;
+  // (the two of them in their new columns: how far each centre line goes)
+  const G0 = colGrid(y), G1 = colGrid(Object.assign({}, y, { bays: y.bays.map(b => b === bay ? Object.assign({}, b, { col }) : b === other ? Object.assign({}, b, { col: oc }) : b) }));
   const place = (b, c2, s2) => {
     const c1 = b.col, s1 = b.side;
     const last = m => m.eq.reduce((v, e) => Math.max(v, e.x), 0), x1 = last(b);
@@ -856,7 +871,7 @@ export function moveBay(d, bayId, col, side) {
     // (nor one that stands at the end of a bay of the yard above, which this bay takes power from)
     const it = d.items.find(i => i.id === b.feeds.item);
     if (!it || (it.yard && it.yard !== y.id)) return;
-    const r = y.rot * D2R, du = (c2 - c1) * W;
+    const r = y.rot * D2R, du = G1.mid(c2) - G0.mid(c1);
     if (s2 !== s1) {
       const dx = it.x - y.x, dy = it.y - y.y;
       const u = dx * Math.cos(r) + dy * Math.sin(r) + du, s = -(-dx * Math.sin(r) + dy * Math.cos(r)) + s2 * (last(b) - x1);

@@ -11,7 +11,7 @@
      plant at the end of the bay: on its column, turned to it, its near side 2.5 m on. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd } from './model.js';
+import { figs, isEnd, colGrid } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
@@ -232,7 +232,7 @@ export function overrun(y, bay) {
 export function bayAxis(y, bay, F = null) {
   let o, deg;
   if (F) { o = [F.origin[0], F.origin[1]]; deg = F.yaw / D2R; } else {
-    const r = y.rot * D2R, u = (bay.col + 0.5) * figs(y).W;
+    const r = y.rot * D2R, u = colGrid(y).mid(bay.col);
     o = [y.x + u * Math.cos(r), y.y + u * Math.sin(r)]; deg = y.rot + (bay.side > 0 ? 90 : -90);
   }
   const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R);

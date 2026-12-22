@@ -6,7 +6,7 @@
    addEarthing(d, tx, k)  a resistor ('ner') or an earthing transformer ('zig') on a transformer  */
 
 import { DEFS, resolveParams } from './library.js';
-import { findAny, figs, nextId } from './model.js';
+import { findAny, figs, nextId, insulationAt } from './model.js';
 import { itemFoot, neutralOf } from './rules.js';
 import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
@@ -55,11 +55,11 @@ const fence = (pts, rot, N, Um) => d => {
   return addItem(d, 'barrier', b, { L: b.L, W: b.W });
 };
 // The low live parts of a finding, each [x, y, reach], and what they are checked with
-function lowOf(S, id) {
+function lowOf(S, d, id) {
   const R = S.els[id] || S.items[id];
   if (S.els[id]) return { pts: livePts(R), rot: R.bay && R.F ? R.F.yaw / D2R : 0, N: R.sf.N / 1000, Um: R.c.Um };
   if (R && R.term) {
-    const kv = classOf(R.P.hv), sf = safety({ Um: kv.Um, LI: kv.LI, SI: kv.SI, clr: {} });
+    const kv = insulationAt(d, R.P.hv), sf = safety(kv);
     return { pts: [...itemFoot(R), ...(R.term.hv || []), ...(R.term.lv || [])].map(p => [p[0], p[1], 0]), rot: R.item.rot || 0, N: sf.N / 1000, Um: kv.Um };
   }
   // (a bay's own conductors, or a busbar's)
@@ -73,7 +73,7 @@ function lowOf(S, id) {
 export function fixesOf(S, d, c) {
   const out = [], ids = c.ids || (c.o ? [c.o] : []), f = c.o && findAny(d, c.o), old = f && statusMap(d).get(c.o) === 'ex';
   const fix = (label, title, run) => out.push({ label, title, run });
-  const fenceIt = () => { const w = lowOf(S, c.o); if (w && w.pts.length) fix('Fence it off', 'Put a barrier fence round it, ' + num(standOff('mesh', w.N, w.Um)) + ' m clear of its live parts', fence(w.pts, w.rot, w.N, w.Um)); };
+  const fenceIt = () => { const w = lowOf(S, d, c.o); if (w && w.pts.length) fix('Fence it off', 'Put a barrier fence round it, ' + num(standOff('mesh', w.N, w.Um)) + ' m clear of its live parts', fence(w.pts, w.rot, w.N, w.Um)); };
   if (['live-low', 'base-low'].includes(c.code) && f && f.kind === 'el') {
     const R = S.els[c.o], p = R && R.defn.params.find(q => q.k === 'supH');
     const lift = R ? Math.max(0, R.sf.H / 1000 - Math.min(...R.live.map(l => l.lowZ ?? Infinity)), (R.sf.base || 2250) / 1000 - Math.min(...R.live.map(l => l.insBase ?? Infinity))) : 0;
@@ -90,7 +90,7 @@ export function fixesOf(S, d, c) {
       if (z > U.z && z < 40) fix('Raise it to ' + num(z) + ' m', 'The busbar at a height that keeps H under it', D => { const g = findAny(D, c.o); g.bus.z = z; return c.o; }); }
     fenceIt();
   } else if (c.code === 'barrier-near') {
-    const w = lowOf(S, ids[0]), B = S.items[ids[1]], F = w && B && fencedOff(S, w.pts, w.N, w.Um);
+    const w = lowOf(S, d, ids[0]), B = S.items[ids[1]], F = w && B && fencedOff(S, w.pts, w.N, w.Um);
     if (F && F.R.item.id === ids[1]) { const by = up(2 * (F.need - F.room), 0.1); fix('Make it larger', num(by) + ' m more each way', D => { const it = findAny(D, ids[1]).item; it.P = Object.assign({}, it.P, { L: R2(B.P.L + by), W: R2(B.P.W + by) }); return it.id; }); }
   } else if (c.code === 'barrier-low') {
     const h = minHeight(S.items[c.o].P.kind);

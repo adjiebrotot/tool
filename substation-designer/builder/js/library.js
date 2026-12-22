@@ -111,6 +111,16 @@ export function resolveParams(defn, given, c) {
   }
   return P;
 }
+// The parameters given past their limits, which resolveParams holds to them: [{ p, given, used }]
+export function limited(defn, given) {
+  const out = [];
+  for (const p of defn.params) {
+    if (p.opts || p.text || !given || given[p.k] == null || given[p.k] === '' || !Number.isFinite(+given[p.k])) continue;
+    const used = clampNum(+given[p.k], p);
+    if (Math.abs(used - given[p.k]) > 1e-9) out.push({ p, given: +given[p.k], used });
+  }
+  return out;
+}
 function clampNum(v, p) {
   if (!isFinite(v)) return typeof p.def === 'function' ? 0 : p.def;
   if (p.min != null && v < p.min) v = p.min;

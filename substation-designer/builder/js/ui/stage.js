@@ -33,7 +33,8 @@ import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
 import * as GR from '../grips.js';
 import { DEFS } from '../library.js';
-import { findAny, feedsItem } from '../model.js';
+import { findAny, feedsItem, enText } from '../model.js';
+import { pinOf } from '../pins.js';
 import { isOpen } from '../findings.js';
 import { isIndoor } from '../indoor.js';
 import { yardSpot } from '../edit.js';
@@ -165,6 +166,8 @@ export function createStage(app, host) {
     for (const c of app.checks) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
     for (const m of app.multi || []) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
+    for (const n of svg.querySelectorAll('.is-offer')) n.classList.remove('is-offer');
+    if (app.offer) for (const m of app.offer.ids) for (const id of owners(m)) for (const n of idx.get(id) || []) n.classList.add('is-offer');
     if (hov) setHov(hov, true);
     drawHandles();
   }
@@ -184,7 +187,7 @@ export function createStage(app, host) {
     let s = map.kind === 'sld' ? 'Not to scale, on ' + shn : scaleText(map.scale, st) + ' on ' + shn;
     if (lastPt && map.kind !== 'sld') {
       const m = map.toModel(lastPt[0], lastPt[1]);
-      s += map.kind === 'plan' ? '   E ' + m[0].toFixed(2) + '  N ' + m[1].toFixed(2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
+      s += map.kind === 'plan' ? '   ' + enText(app.d, m, 2) + ' m' : '   x ' + m[0].toFixed(2) + '  z ' + m[1].toFixed(2) + ' m';
     }
     if (el.textContent !== s) el.textContent = s;
   }
@@ -531,7 +534,10 @@ export function createStage(app, host) {
     if (!gest.moved) {
       gest.moved = true;
       if (!gest.pan) {
-        gest.D = dragPlan(gest.o);
+        // (a pinned thing does not follow the pointer: its pin says why)
+        const pin = pinOf(app.d, gest.o);
+        if (pin) app.toast(app.nameOf(gest.o) + (pin === 'own' ? ' is pinned.' : ' is pinned with its ' + (pin === 'bay' ? 'bay' : 'switchyard') + '.') + ' Take the pin off in Properties to move it.', 'warn');
+        gest.D = pin ? null : dragPlan(gest.o);
         if (!gest.D) gest.pan = true;
         else { host.classList.add('is-dragging'); setHov(null); if (app.sel !== gest.o) app.select(gest.o, { quiet: true }); }
       }
@@ -573,7 +579,7 @@ export function createStage(app, host) {
     const c = yi.c, y = D.f.yard, r = y.rot * Math.PI / 180;
     // The strip the bay would take: its own strip, moved to the new column and side
     const L = Math.max(...bi.strip.map(p => Math.hypot(p[0] - bi.F.origin[0], p[1] - bi.F.origin[1])));
-    let u0 = spot.col * c.W, u1 = u0 + c.W, s0 = 0, s1 = spot.side * Math.min(L, 120);
+    let u0 = yi.gr.edge(spot.col), u1 = yi.gr.edge(spot.col + 1), s0 = 0, s1 = spot.side * Math.min(L, 120);
     // (in line past an end of the busbar: on from that end, as wide as a bay)
     const B = spot.end && yi.buses.length ? yi.buses.slice().sort((a, b) => spot.end < 0 ? a.u0 - b.u0 : b.u1 - a.u1)[0] : null;
     if (B) { u0 = spot.end < 0 ? B.u0 : B.u1; u1 = u0 + spot.end * Math.min(L, 120); s0 = B.s - c.W / 2; s1 = B.s + c.W / 2; }
@@ -835,6 +841,7 @@ export function createStage(app, host) {
     drawGrips();
     drawGate();
     drawOutline();
+    drawPins();
     const it = app.sel && map && map.kind === 'plan' && !route ? app.d.items.find(i => i.id === app.sel) : null;
     if (!it || !DEFS[it.type] || !DEFS[it.type].route) return;
     const e = NET.endsOf(it), mid = [(e[0][0] + e[1][0]) / 2, (e[0][1] + e[1][1]) / 2];
@@ -844,6 +851,29 @@ export function createStage(app, host) {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'sd-rt-handles');
     g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
+    svg.appendChild(g);
+  }
+  const PIN = 'M9 3h6l-1 6 4 4v2h-5v6l-1 1-1-1v-6H6v-2l4-4z';
+  /* ---- Pins (pins.js): a small pin on each thing pinned itself, on the plan ---- */
+  function drawPins() {
+    const old = svg.querySelector('.sd-pins');
+    if (old) old.remove();
+    if (!map || map.kind !== 'plan' || !cam) return;
+    const at = [], d = app.d;
+    for (const it of d.items) if (it.pin) at.push([it.x, it.y]);
+    for (const y of d.yards) {
+      if (y.pin) at.push([y.x, y.y]);
+      for (const b of y.bays) {
+        const B = app.S.bays.find(v => v.id === b.id);
+        if (!B) continue;
+        if (b.pin) at.push(B.F.toWorld([Math.max(0, ...b.eq.map(e => e.x)) + 1.5, 0, 0]));
+        for (const e of b.eq) if (e.pin) at.push(B.F.toWorld([e.x, e.dy || 0, 0]));
+      }
+    }
+    if (!at.length) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), k = 0.62 / cam.z;
+    g.setAttribute('class', 'sd-pins');
+    g.innerHTML = at.map(p => { const q = map.toPaper(p[0], p[1]); return '<g transform="translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ') scale(' + k.toFixed(4) + ')"><circle r="13"/><path d="' + PIN + '" transform="translate(-9.6 -9.6) scale(.8)"/></g>'; }).join('');
     svg.appendChild(g);
   }
   /* ---- The gate: a wide band across the opening to pick it up by, and when it is selected a
@@ -998,7 +1028,7 @@ export function createStage(app, host) {
       const it = app.d.items.find(i => i.id === mid), q = NET.endsOf(it), far = Math.hypot(q[0][0] - G.from[0], q[0][1] - G.from[1]) < NET.TOL ? q[1] : q[0];
       g += band(far, s.p, 0.01);
     }
-    g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, 'E ' + s.p[0].toFixed(1) + ', N ' + s.p[1].toFixed(1) + joinWord(s));
+    g += dot(s.p, s.kind ? 'is-join' : '') + label(s.p, enText(app.d, s.p) + joinWord(s));
     ghost(g);
   }
 

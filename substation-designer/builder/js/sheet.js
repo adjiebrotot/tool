@@ -1075,7 +1075,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   if (d.draw.dims !== false) for (const yi of S.yards) {
     const G = yardGeom(S, yi, d, k, T, xy);
     if (!G) continue;
-    const a = G.U(G.c0 * G.c.W, G.sMax), e = G.U((G.c1 + 1) * G.c.W, G.sMax), q = G.U(G.c0 * G.c.W, G.sMax - G.sg);
+    const a = G.U(G.at(G.c0), G.sMax), e = G.U(G.at(G.c1 + 1), G.sMax), q = G.U(G.at(G.c0), G.sMax - G.sg);
     const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, w = G.c1 > G.c0 ? 18 : 10;
     plant.push(pbox([a, e, [a[0] + nx * w, a[1] + ny * w], [e[0] + nx * w, e[1] + ny * w]]));
   }
@@ -1167,13 +1167,13 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   if (d.draw.cl !== false) for (const yi of S.yards) {
     const G = yardGeom(S, yi, d, k, T, xy);
     if (!G) continue;
-    const { U, sMax, sg, c0, c1, c } = G, rb = 0.62 * T.h.head + 1.4;
-    if (c.W * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
+    const { U, sMax, sg, c0, c1, at } = G, rb = 0.62 * T.h.head + 1.4;
+    if ((at(c1 + 1) - at(c0)) / (c1 - c0 + 1) * k < 2.6 * rb) continue;   // too small a scale for a bubble a bay
     let out = (d.draw.dims !== false ? (c1 > c0 ? 14 : 6) : 0) + 3, put = null;
     for (let step = 0; step < 8 && !put; step++, out += 4) {
       const list = [];
       for (let i = c0; i <= c1 + 1; i++) {
-        const a = U(i * c.W, sMax), q = U(i * c.W, sMax - sg), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
+        const a = U(at(i), sMax), q = U(at(i), sMax - sg), L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1;
         const nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, cc = [a[0] + nx * (out + rb + 3), a[1] + ny * (out + rb + 3)];
         list.push({ a, nx, ny, cc, box: [cc[0] - rb - 0.5, cc[1] - rb - 0.5, cc[0] + rb + 0.5, cc[1] + rb + 0.5], n: i - c0 + 1 });
       }
@@ -1190,7 +1190,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   if (d.draw.dims !== false) for (const yi of S.yards) {
     const G = yardGeom(S, yi, d, k, T, xy);
     if (!G) continue;
-    const { U, sMax, sg, c0, c1, c } = G, a = U(c0 * c.W, sMax), b = U((c1 + 1) * c.W, sMax), q = U(c0 * c.W, sMax - sg);
+    const { U, sMax, sg, c0, c1, at } = G, a = U(at(c0), sMax), b = U(at(c1 + 1), sMax), q = U(at(c0), sMax - sg);
     const L = Math.hypot(a[0] - q[0], a[1] - q[1]) || 1, nx = (a[0] - q[0]) / L, ny = (a[1] - q[1]) / L, h = (c1 > c0 ? 14 : 6) + T.h.note + 1;
     const pts = [a, b, [a[0] + nx * h, a[1] + ny * h], [b[0] + nx * h, b[1] + ny * h]];
     reserved.push([Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]);
@@ -1375,10 +1375,10 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     for (const yi of S.yards) {
       const G = yardGeom(S, yi, d, k, T, xy);
       if (!G) continue;
-      const { U, sMax, sg, c0, c1, c, bays } = G;
+      const { U, sMax, sg, c0, c1, at, bays } = G;
       const D = (u0, u1, off, v) => o.push(sg > 0 ? dim(U(u0, sMax), U(u1, sMax), off, v, sw, null, T) : dim(U(u1, sMax), U(u0, sMax), off, v, sw, null, T));
-      for (let i = c0; i <= c1; i++) D(i * c.W, (i + 1) * c.W, 6, c.W);
-      if (c1 > c0) D(c0 * c.W, (c1 + 1) * c.W, 14, (c1 - c0 + 1) * c.W);
+      for (let i = c0; i <= c1; i++) D(at(i), at(i + 1), 6, at(i + 1) - at(i));
+      if (c1 > c0) D(at(c0), at(c1 + 1), 14, at(c1 + 1) - at(c0));
       // Bay length, bus centre line to the end of the longest bay on the + side
       const lb = bays.filter(b => b.bay.side > 0 && b.placed.length).sort((a, b) => b.x1 - a.x1)[0];
       if (lb && yi.buses.length) {
@@ -1466,7 +1466,7 @@ function planObstacles(V, xy) {
    the line past the bays' far ends the bay dimensions hang from */
 function yardGeom(S, yi, d, k, T, xy) {
   if (yi.indoor) return null;   // a switchboard has no bays on a grid: its building is dimensioned
-  const y = yi.yard, c = yi.c, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline && !isEnd(b.bay));   // (a bay in line at a busbar's end has no column)
+  const y = yi.yard, c = yi.c, at = yi.gr.edge, bays = S.bays.filter(b => b.yardId === y.id && !b.bay.inline && !isEnd(b.bay));   // (a bay in line at a busbar's end has no column)
   if (!bays.length) return null;
   const yaw = y.rot * Math.PI / 180, cs = Math.cos(yaw), sn = Math.sin(yaw);
   const U = (u, s) => xy([y.x + u * cs - s * sn, y.y + u * sn + s * cs]);
@@ -1481,7 +1481,7 @@ function yardGeom(S, yi, d, k, T, xy) {
   for (const R of Object.values(S.items)) { if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'duct') continue; try { others.push(box(footprint(R).map(xy))); } catch (e) { /* no outline */ } }
   for (const b of S.bays) if (b.yardId !== y.id && b.strip) others.push(box(b.strip.map(xy)));
   const hits = sg => {
-    const sE = edge(sg), w = 40 / k, B = box([U(c0 * c.W, sE), U((c1 + 1) * c.W, sE), U(c0 * c.W, sE + sg * w), U((c1 + 1) * c.W, sE + sg * w)]);
+    const sE = edge(sg), w = 40 / k, B = box([U(at(c0), sE), U(at(c1 + 1), sE), U(at(c0), sE + sg * w), U(at(c1 + 1), sE + sg * w)]);
     return others.filter(q => B[0] < q[2] && B[2] > q[0] && B[1] < q[3] && B[3] > q[1]).length;
   };
   const sg = hits(1) > hits(-1) ? -1 : 1;
@@ -1492,7 +1492,7 @@ function yardGeom(S, yi, d, k, T, xy) {
     const along = (yEnd - y.y) * cs - (x - y.x) * sn;
     if (sg * along > sg * sMax) sMax = along + sg * 2 / k;
   }
-  return { U, sMax, sg, c0, c1, c, bays };
+  return { U, sMax, sg, c0, c1, c, at, bays };
 }
 /* A section mark for bay b on the plan: { svg, box } in paper mm */
 function secMark(S, b, xy, T, at, dir, small) {
@@ -1558,7 +1558,7 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const out = Math.min(2 * k, 8), xH0 = X(bb.x0) - out, xH1 = X(bb.x1) + out, yH = Y(sf.H / 1000);
   if (d.draw.clear !== false) {
     o.push('<line class="sd-safe" x1="' + f2(xH0) + '" y1="' + f2(yH) + '" x2="' + f2(xH1) + '" y2="' + f2(yH) + '"/>');
-    o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (IEC 61936-1)', 'sd-t sd-t-safe', 'start', 0, fn));
+    o.push(haloed(xH0 + 1, yH - 1, 'H = ' + fm(sf.H / 1000) + ' m, minimum height of live parts (' + (sf.typed.includes('H') ? sf.ref.split(', else ')[0] : 'IEC 61936-1') + ')', 'sd-t sd-t-safe', 'start', 0, fn));
   }
   // Finished ground level: its level mark at the left end of the ground line
   o.push(level(xH0 + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
@@ -1754,15 +1754,15 @@ function sideAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
   const o = [];
   o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * T.h.note + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
-    const yi = V.yard, c = yi.c, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay)).map(b => b.bay.col);
+    const yi = V.yard, at = yi.gr.edge, cols = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay)).map(b => b.bay.col);
     if (cols.length) {
       const c0 = Math.min(...cols), c1 = Math.max(...cols);
-      for (let i = c0; i <= c1; i++) if ((i + 1) * c.W >= bb.x0 && i * c.W <= bb.x1) o.push(dim([X(i * c.W), Y(0)], [X((i + 1) * c.W), Y(0)], -10, c.W, sw, null, T));
+      for (let i = c0; i <= c1; i++) if (at(i + 1) >= bb.x0 && at(i) <= bb.x1) o.push(dim([X(at(i)), Y(0)], [X(at(i + 1)), Y(0)], -10, at(i + 1) - at(i), sw, null, T));
       // Each column's bays named under its width, when the name fits it
       if (d.draw.labels !== false) for (let i = c0; i <= c1; i++) {
-        if ((i + 1) * c.W < bb.x0 || i * c.W > bb.x1) continue;
+        if (at(i + 1) < bb.x0 || at(i) > bb.x1) continue;
         const names = S.bays.filter(b => b.yardId === yi.id && !b.bay.inline && !isEnd(b.bay) && b.bay.col === i).map(b => b.bay.name).join(' / ');
-        if (names && tw(names, T.note) < c.W * k - 1) o.push(text(X((i + 0.5) * c.W), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
+        if (names && tw(names, T.note) < (at(i + 1) - at(i)) * k - 1) o.push(text(X((at(i) + at(i + 1)) / 2), Y(0) + 10 + T.pitch + 1.5, names, 'sd-t', 'middle', 0, T.note));
       }
     }
   }
@@ -2086,7 +2086,7 @@ function sideColumn(S, d, V, fr, colW, scale, sw, view, print, T) {
     for (const yi of S.yards) { const yd = yi.yard; notes.push(yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
   } else if (S.yards.length) {
     notes.push('Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
-    const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref || 'IEC 61936-1'); return r.startsWith('IEC') ? r.split(',')[0].trim() : 'a custom basis'; }))];
+    const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref); return r.startsWith('IEC') ? r.split(',')[0].trim() : r; }))];
     notes.push('Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
     notes.push('Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : 'The bay tag stands on the bay title.'));
     const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;

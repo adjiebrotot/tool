@@ -29,7 +29,7 @@
 
 import { DEFS, resolveParams, stateTag } from './library.js';
 import { analyse } from './net.js';
-import { figs, isEnd, feedsOf } from './model.js';
+import { figs, isEnd, feedsOf, colGrid, bayFigs } from './model.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, hang, roundedRun, downleadPath, mapMv } from './geo.js';
 import { portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
@@ -147,18 +147,19 @@ export function topZ(p) {
 }
 
 /* ---- Yards ------------------------------------------------------------------------------- */
-function bayFrame(yard, c, bay, busMap) {
+function bayFrame(yard, c, bay, busMap, gr = colGrid(yard, c)) {
   const Y = yard.rot * D2R, buses = Object.values(busMap).map(b => b.bus);
   let O, phi, ph, W;
+  const own = bayFigs(yard, bay, c);
   // (at an end of its busbar, as it is laid out: phase k in line with the busbar's phase k)
   const B = isEnd(bay) ? busMap[bay.bus] || Object.values(busMap)[0] : null;
   if (bay.inline) {
     const bus = buses.find(b => b.id === bay.bus) || buses[0] || { s: 0 };
-    O = [bay.col * c.W, bus.s]; phi = 0; ph = [-c.bp, 0, c.bp]; W = 2 * c.bp + 3;
+    O = [gr.edge(bay.col), bus.s]; phi = 0; ph = [-c.bp, 0, c.bp]; W = 2 * c.bp + 3;
   } else if (B) {
-    O = [bay.end > 0 ? B.u1 : B.u0, B.s]; phi = bay.end > 0 ? 0 : Math.PI; ph = [-c.p, 0, c.p].map(v => v * bay.end); W = c.W;
+    O = [bay.end > 0 ? B.u1 : B.u0, B.s]; phi = bay.end > 0 ? 0 : Math.PI; ph = [-own.p, 0, own.p].map(v => v * bay.end); W = own.W;
   } else {
-    O = [(bay.col + 0.5) * c.W, 0]; phi = bay.side > 0 ? Math.PI / 2 : -Math.PI / 2; ph = [-c.p, 0, c.p]; W = c.W;
+    O = [gr.mid(bay.col), 0]; phi = bay.side > 0 ? Math.PI / 2 : -Math.PI / 2; ph = [-own.p, 0, own.p]; W = gr.w(bay.col);
   }
   const yx = yardXf(yard), o = yx([O[0], O[1], 0]);
   const yaw = Y + phi;
@@ -174,40 +175,41 @@ function buildYard(S, d, yard) {
   const cols = yard.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
   const inl = yard.bays.filter(b => b.inline);
   const minC = cols.length ? Math.min(...cols) : 0, maxC = cols.length ? Math.max(...cols) : 0;
-  const yinfo = { id: yard.id, yard, c, sf, buses: [], minC, maxC };
+  const gr = colGrid(yard, c), yinfo = { id: yard.id, yard, c, sf, gr, buses: [], minC, maxC };
   S.yards.push(yinfo);
 
   // Busbars first: the bays drop onto them.
   for (const bus of yard.buses) {
-    let u0 = (bus.from != null ? bus.from : minC) * c.W;
-    let u1 = ((bus.to != null ? bus.to : maxC) + 1) * c.W;
+    // (the columns at its two ends, whose bays its end supports stand clear of)
+    const i0 = bus.from != null ? bus.from : minC, i1 = bus.to != null ? bus.to : maxC, cE = [gr.c(i0), gr.c(i1)];
+    let u0 = gr.edge(i0), u1 = gr.edge(i1 + 1);
     // A section bay's ends meet the busbars either side of it: a strung busbar ends at its portal
     // short of the section, a tube runs into the section's column (tubeEnd)
-    const tEnd = () => tubeEnd(c, sf, busZ(c, bus) - c.tube / 2 - 0.15 - c.ins).end;
+    const tEnd = k => tubeEnd(cE[k], sf, busZ(c, bus) - c.tube / 2 - 0.15 - c.ins).end;
     for (const b of inl) {
-      const a = b.col * c.W, e = (b.col + (b.span || 1)) * c.W;
-      if (Math.abs(u1 - a) < c.W) u1 = a + (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
-      if (Math.abs(u0 - e) < c.W) u0 = e - (busType(yard, bus) === 'tubular' ? tEnd() : -0.4);
+      const a = gr.edge(b.col), e = gr.edge(b.col + (b.span || 1));
+      if (Math.abs(u1 - a) < c.W) u1 = a + (busType(yard, bus) === 'tubular' ? tEnd(1) : -0.4);
+      if (Math.abs(u0 - e) < c.W) u0 = e - (busType(yard, bus) === 'tubular' ? tEnd(0) : -0.4);
     }
     // (the bus section between two of them taken out: a tube's end stands as it did beside it)
     if (busType(yard, bus) === 'tubular') {
-      if (bus.to != null && Math.abs(u1 - (bus.to + 1) * c.W) < 1e-6 && yard.buses.some(b => b !== bus && b.from > bus.to && Math.abs(b.s - bus.s) < 0.01)) u1 += tEnd();
-      if (bus.from != null && Math.abs(u0 - bus.from * c.W) < 1e-6 && yard.buses.some(b => b !== bus && b.to < bus.from && Math.abs(b.s - bus.s) < 0.01)) u0 -= tEnd();
+      if (bus.to != null && Math.abs(u1 - gr.edge(bus.to + 1)) < 1e-6 && yard.buses.some(b => b !== bus && b.from > bus.to && Math.abs(b.s - bus.s) < 0.01)) u1 += tEnd(1);
+      if (bus.from != null && Math.abs(u0 - gr.edge(bus.from)) < 1e-6 && yard.buses.some(b => b !== bus && b.to < bus.from && Math.abs(b.s - bus.s) < 0.01)) u0 -= tEnd(0);
     }
     if (u1 - u0 < 2) u1 = u0 + 2;
     // (the ends of it a bay takes, in line with it: a tube runs on into them as into a bus section)
     const taken = yard.bays.filter(b => isEnd(b) && (b.bus === bus.id || (bus === yard.buses[0] && !yard.buses.some(v => v.id === b.bus)))).map(b => b.end);
     if (busType(yard, bus) === 'tubular') {
-      const e = tubeFreeEnd(c, sf, busZ(c, bus) - c.tube / 2 - 0.15 - c.ins).end;
-      if (taken.includes(-1) && bus.from == null) u0 -= e;
-      if (taken.includes(1) && bus.to == null) u1 += e;
+      const e = k => tubeFreeEnd(cE[k], sf, busZ(c, bus) - c.tube / 2 - 0.15 - c.ins).end;
+      if (taken.includes(-1) && bus.from == null) u0 -= e(0);
+      if (taken.includes(1) && bus.to == null) u1 += e(1);
     }
-    yinfo.buses.push(buildBus(S, yard, c, sf, bus, u0, u1, taken));
+    yinfo.buses.push(buildBus(S, yard, c, sf, bus, u0, u1, taken, gr, cE));
   }
   const busMap = {};
   for (const b of yinfo.buses) busMap[b.id] = b;
-  S.tops = gantryTops(yard, c, busMap);
-  for (const bay of yard.bays) buildBay(S, d, yard, c, sf, bay, busMap);
+  S.tops = gantryTops(yard, c, busMap, gr);
+  for (const bay of yard.bays) buildBay(S, d, yard, bayFigs(yard, bay, c), sf, bay, busMap, gr);
   stringEarthwires(S, yard);
   // Yard title over its first busbar end, or else beside the busbars' ends: the drawing takes
   // the first of these spots that is clear of bays and plant.
@@ -261,14 +263,15 @@ export function tubeFreeEnd(c, sf, zs = c.busZ - c.tube / 2 - 0.15 - c.ins) {
    of the busbar (IEEE 998).
    Tubular: the tube on station post insulators with clamps, one support per phase on a steel
    pedestal (tubular, or lattice when tall), at the ends and at bay boundaries. */
-function buildBus(S, yard, c, sf, bus, u0, u1, taken = []) {
+function buildBus(S, yard, c, sf, bus, u0, u1, taken, gr, cE) {
   const g = new Geo(), z = busZ(c, bus), type = busType(yard, bus), off = OFF(c), yx = yardXf(yard), Y = yard.rot * D2R;
   const phases = [], N = sf.N / 1000;
   let legOff = 0.7, legGap = c.ins + 0.15;
-  // Stations: the two ends, and bay boundaries so no gap exceeds gmax
+  // Stations: the two ends, and bay boundaries so no gap exceeds gmax (every one with no gmax)
   const stations = gmax => {
     const cand = [];
-    for (let j = Math.ceil((u0 + 0.6 * c.W) / c.W); j * c.W <= u1 - 0.6 * c.W + 1e-6; j++) cand.push(j * c.W);
+    for (let j = gr.at(u0); gr.edge(j) <= u1 - 0.6 * cE[1].W + 1e-6; j++) if (gr.edge(j) >= u0 + 0.6 * cE[0].W - 1e-6) cand.push(gr.edge(j));
+    if (!gmax) return [u0, ...cand, u1];
     // As few stations as keep every gap within gmax, each the boundary nearest an even split
     const n = Math.max(1, Math.ceil((u1 - u0) / gmax - 1e-6)), xs = [u0];
     for (let i = 1; i < n && cand.length; i++) {
@@ -285,11 +288,11 @@ function buildBus(S, yard, c, sf, bus, u0, u1, taken = []) {
     // Keep standards on bay boundaries, outside the diagonal disconnectors.
     // The tube projects past the end clamps. Long spans need a mechanical check. Beside a bus
     // section the end support keeps N from the last bay's outer phase (tubeEnd).
-    const endInset = tubeInset(c, sf), te = tubeEnd(c, sf, zs);
+    const endInset = cE.map(v => tubeInset(v, sf)), te = cE.map(v => tubeEnd(v, sf, zs));
     // (an end a bay takes, in line with the busbar: its last support set in, clear of the riser)
-    const fe = tubeFreeEnd(c, sf, zs), t0 = taken.includes(-1) && bus.from == null ? -fe.sup : 0.15, t1 = taken.includes(1) && bus.to == null ? -fe.sup : 0.15;
-    const us = stations(c.W).map((u, i, a) => i === 0 ? (bus.from != null ? Math.max(u + endInset, bus.from * c.W - te.sup) : u + t0)
-      : i === a.length - 1 ? (bus.to != null ? Math.min(u - endInset, (bus.to + 1) * c.W + te.sup) : u - t1) : u);
+    const fe = cE.map(v => tubeFreeEnd(v, sf, zs)), t0 = taken.includes(-1) && bus.from == null ? -fe[0].sup : 0.15, t1 = taken.includes(1) && bus.to == null ? -fe[1].sup : 0.15;
+    const us = stations().map((u, i, a) => i === 0 ? (bus.from != null ? Math.max(u + endInset[0], gr.edge(bus.from) - te[0].sup) : u + t0)
+      : i === a.length - 1 ? (bus.to != null ? Math.min(u - endInset[1], gr.edge(bus.to + 1) + te[1].sup) : u - t1) : u);
     const ir = { r: 0.095 + 0.028 * c.ins, rc: 0.045 + 0.013 * c.ins };
     const fixedGap = us.length > 1 ? Math.min(...us.slice(1).map((v, i) => Math.abs(v - (u0 + u1) / 2)).concat(Math.abs(us[0] - (u0 + u1) / 2))) + 0.01 : 1e9;
     for (const u of us) for (const o of off) {
@@ -345,7 +348,7 @@ function buildBus(S, yard, c, sf, bus, u0, u1, taken = []) {
     const tips = [];
     // (an end a bay takes, in line with the busbar: its portal's legs N clear of that bay's phases too,
     // where they stand wider than the busbar's)
-    const wide = Math.max(0, c.p - c.bp);
+    const wide = Math.max(0, ...yard.bays.filter(b => isEnd(b)).map(b => bayFigs(yard, b, c).p - c.bp), c.p - c.bp);
     for (const [i, u] of xs.entries()) {
       const w = (i === 0 && taken.includes(-1)) || (i === xs.length - 1 && taken.includes(1)) ? wide : 0;
       const fr = portalFrame(g, u, sa - w, sb + w, { zBot, gd, cw, wb, peak, colBr: c.Um >= 245 ? 'x' : 'z', tube: tubularAt(c.Um) });
@@ -453,12 +456,12 @@ function portalRows(S) {
 }
 /* Where the columns of a yard's gantries stand and how high each goes: one column at each place,
    the tallest's, whatever its neighbours' beams, peaks and steelwork are. */
-function gantryTops(yard, c, busMap) {
+function gantryTops(yard, c, busMap, gr) {
   const out = [];
   for (const bay of yard.bays) {
     const gs = bay.eq.filter(e => e.type === 'gantry');
     if (!gs.length) continue;
-    const F = bayFrame(yard, c, bay, busMap);
+    const F = bayFrame(yard, c, bay, busMap, gr);
     for (const el of gs) {
       const P = resolveParams(DEFS.gantry, el.P, c), i = out.length;
       for (const y of [-F.W / 2, F.W / 2]) out.push({ el: el.id, i, p: F.toWorld([el.x, y, 0]), h: [P.beamZ, P.peak] });
@@ -472,8 +475,8 @@ function higher(tops, el, p) {
   return !!own && at.some(t => t !== own && t.el !== el.id && over(t, own));
 }
 
-function buildBay(S, d, yard, c, sf, bay, busMap) {
-  const F = bayFrame(yard, c, bay, busMap), W = F.toWorld;
+function buildBay(S, d, yard, c, sf, bay, busMap, gr) {
+  const F = bayFrame(yard, c, bay, busMap, gr), W = F.toWorld;
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
   const leg = (x, y, z, style, peak) => {
@@ -931,7 +934,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap) {
         const toY = p => { const dx = p[0] - yard.x, dy = p[1] - yard.y; return [dx * cy + dy * sy, -dx * sy + dy * cy]; };
         const fromY = (u, s) => [yard.x + u * cy - s * sy, yard.y + u * sy + s * cy, depth];
         const a = toY(A), r = toY(rise);
-        const uMax = Math.max(0, ...yard.bays.filter(b => !isEnd(b)).map(b => (b.col + (b.span || 1)) * c.W));
+        const uMax = Math.max(0, ...yard.bays.filter(b => !isEnd(b)).map(b => gr.edge(b.col + (b.span || 1))));
         const lane = r[0] < -0.5 ? -Math.min(2.5, -r[0] / 2) : r[0] > uMax + 0.5 ? uMax + Math.min(2.5, (r[0] - uMax) / 2) : null;
         if (lane == null) path.push(fromY(r[0], a[1]));
         else if (Math.abs(r[1] - a[1]) > 1) path.push(fromY(lane, a[1]), fromY(lane, r[1]));
