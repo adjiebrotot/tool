@@ -14,7 +14,7 @@ site layout or the roads: it fits designs into twelve real substation outlines f
 findings, the yard square to the plot; every fit must have its gate where the entrance road crosses the
 fence and the road open through the boundary, and the land must land back on the drawn outline through
 the map reference. `--sides` marks each side of each plot in turn as the road side, and
-`--all-templates` puts all ten templates into every plot (most of them too big, which must be reported
+`--all-templates` puts all nine templates into every plot (most of them too big, which must be reported
 and not throw). `--tight` puts each template into five plot shapes (a trapezoid, an L, a cut corner, a
 pentagon and a skewed quadrilateral, turned 15° off north) of exactly the land its rectangle needs and
 15% more: each must fit with no findings and a road in, whether the ring road, one road along the
