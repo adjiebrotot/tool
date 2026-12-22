@@ -10,6 +10,10 @@
 // An /id/ page reads its parent's faq.json, the "id" list. Plain text only: the script
 // escapes it. Edit the JSON and re-run, never the HTML between the faq markers.
 //
+// A Quick Utility (a page that loads quick-utility.css) has no "What this assumes": its
+// questions are a list of <details> under the bottom ad, each answer folded, written where
+// the page keeps the faq markers (inside the drawer on a full-page tool).
+//
 // Why static: the assumptions list is drawn by script from the reader's plan, so a crawler
 // that does not run JavaScript sees an empty card. The questions are written into the HTML,
 // folded by SharedFold.assumes() (display:none, still in the page), and the FAQPage block
@@ -31,7 +35,10 @@ const TITLE = { en: 'Questions', id: 'Pertanyaan' };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Every page with a "What this assumes" card, as a path from the root ending in '/'.
+const isUtility = (html) => /quick-utility\.css/.test(html);
+
+// Every page with a "What this assumes" card, and every Quick Utility, as a path from the
+// root ending in '/'.
 export function faqPages() {
   const out = [];
   (function walk(dir) {
@@ -39,7 +46,9 @@ export function faqPages() {
       if (name.startsWith('.') || name.startsWith('_') || name === 'node_modules') continue;
       const p = join(dir, name);
       if (statSync(p).isDirectory()) { walk(p); continue; }
-      if (name === 'index.html' && /class="assumes-card\b/.test(readFileSync(p, 'utf8')))
+      if (name !== 'index.html') continue;
+      const html = readFileSync(p, 'utf8');
+      if (/class="assumes-card\b/.test(html) || isUtility(html))
         out.push(relative(ROOT, dir).split('\\').join('/') + '/');
     }
   })(ROOT);
@@ -71,6 +80,15 @@ function card(items, title) {
     `    <h2 id="faqTitle">${esc(title)}</h2>\n    <div class="faq-list">\n${rows}\n    </div>\n  </section>\n  ${END}\n`;
 }
 
+function utilityCard(items, title) {
+  const rows = items.map((it) =>
+    `    <details>\n      <summary><h3>${esc(it.q)}</h3></summary>\n` +
+    it.a.map((p) => `      <p>${esc(p)}</p>\n`).join('') +
+    `    </details>`).join('\n');
+  return `  ${START}\n  <section class="qu-faq card" aria-labelledby="faqTitle">\n` +
+    `    <h2 id="faqTitle">${esc(title)}</h2>\n${rows}\n  </section>\n  ${END}\n`;
+}
+
 function ld(items, lang, page) {
   const data = {
     '@context': 'https://schema.org',
@@ -92,7 +110,7 @@ const isFaqLd = (body) => { try { return JSON.parse(body)['@type'] === 'FAQPage'
 export function applyFaq(html, page) {
   const f = load(page);
   if (!f) return html;
-  const block = card(f.items, f.title);
+  const block = (isUtility(html) ? utilityCard : card)(f.items, f.title);
   if (BLOCK_RE.test(html)) html = html.replace(BLOCK_RE, () => block);
   else {
     const m = html.match(/<section class="assumes-card\b[\s\S]*?<\/section>\n/);

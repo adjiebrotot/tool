@@ -52,7 +52,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-09-25",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/worldclock.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -70,21 +70,38 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/worldclock/",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why is New York sometimes 4 hours behind London instead of 5?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The two change their clocks on different dates. In 2027 the United States moves on 14 March and 7 November, the United Kingdom on 28 March and 31 October. For the two weeks in March and one week in autumn between those dates the gap is 4 hours, so a weekly call set in New York time lands an hour early in London."
+      }
+    },
     {
       "@type": "Question",
       "name": "What time is it in Melbourne when it is 3pm in Perth?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It depends on the date. Western Australia has no daylight saving, so 3pm in Perth is 5pm in Melbourne from early April to early October, and 6pm in Melbourne from early October to early April while Victoria is on daylight saving. Open the World Clock at https://tool.adjiebrotots.com/worldclock/ and use Time Travel to check any date."
+        "text": "5pm from early April to early October, and 6pm for the rest of the year. Western Australia has no daylight saving, while Victoria moves its clocks forward on the first Sunday of October and back on the first Sunday of April. Adelaide is on neither: 4:30pm in winter and 5:30pm in summer."
       }
     },
     {
       "@type": "Question",
-      "name": "Does the World Clock handle daylight saving time?",
+      "name": "Can it be three different dates in the world at once?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Every clock on the map is worked out by your browser from the IANA time zone database, the same rules your phone and computer use, so daylight saving is applied for today and for any date you Time Travel to. Hover over a place to see when its clocks next change."
+        "text": "Yes, for part of every day. From 10:00 to 10:59 UTC it is still yesterday in American Samoa (UTC-11), today in London, and already tomorrow on Kiritimati in Kiribati (UTC+14). The two islands are only about 2,300 km apart, yet their clocks differ by 25 hours."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which countries have half-hour or 45-minute time zones?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "India and Sri Lanka (UTC+5:30), Iran (+3:30), Afghanistan (+4:30), Myanmar (+6:30) and Nepal (+5:45) use one nationwide. Parts of Australia, Canada, French Polynesia and New Zealand do too: Adelaide, Newfoundland, the Marquesas and the Chatham Islands. Lord Howe Island even moves by only half an hour for daylight saving."
       }
     }
   ]
@@ -100,6 +117,7 @@
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261218">
+<link rel="stylesheet" href="../quick-utility.css?v=20261222">
 <link rel="stylesheet" href="style.css">
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
@@ -187,20 +205,54 @@
     </div>
 
     <footer class="wc-foot">
-      <button class="wc-foot-peek" id="footPeek" type="button">© Credits &amp; licence ↓</button>
-      <div class="wc-foot-body" id="footBody">
-      <span class="wc-foot-item footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-09-25">25 September 2026</time></span></span>
-      <span class="wc-foot-item"><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
-      <span class="wc-foot-item"><img loading="lazy" src="../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
-      <span class="wc-foot-item">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors via <a href="https://github.com/evansiroky/timezone-boundary-builder" target="_blank" rel="noopener">timezone-boundary-builder</a>, <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></span>
-      </div>
+      <span class="wc-foot-item">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span>
+      <button class="qu-drawer-btn" id="quDrawerBtn" type="button" aria-expanded="false" aria-controls="quDrawer">Questions, credits and licence <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
     </footer>
   </div>
 
 </main>
 
+<!-- ── QUESTIONS, AD AND FOOTER: folded away until asked for (quick-utility.js) ── -->
+<section class="qu-drawer" id="quDrawer" aria-label="Questions, credits and licence" hidden>
+  <div class="qu-drawer-in">
+    <div class="qu-drawer-head"><button class="btn-bare qu-drawer-close" type="button" data-icon="close" title="Close" aria-label="Close questions and credits"></button></div>
+    <div class="qu-drawer-main">
+      <!-- Display ad (Display 4) -->
+      <div class="ad-slot qu-drawer-ad"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Time zone questions</h2>
+    <details>
+      <summary><h3>Why is New York sometimes 4 hours behind London instead of 5?</h3></summary>
+      <p>The two change their clocks on different dates. In 2027 the United States moves on 14 March and 7 November, the United Kingdom on 28 March and 31 October. For the two weeks in March and one week in autumn between those dates the gap is 4 hours, so a weekly call set in New York time lands an hour early in London.</p>
+    </details>
+    <details>
+      <summary><h3>What time is it in Melbourne when it is 3pm in Perth?</h3></summary>
+      <p>5pm from early April to early October, and 6pm for the rest of the year. Western Australia has no daylight saving, while Victoria moves its clocks forward on the first Sunday of October and back on the first Sunday of April. Adelaide is on neither: 4:30pm in winter and 5:30pm in summer.</p>
+    </details>
+    <details>
+      <summary><h3>Can it be three different dates in the world at once?</h3></summary>
+      <p>Yes, for part of every day. From 10:00 to 10:59 UTC it is still yesterday in American Samoa (UTC-11), today in London, and already tomorrow on Kiritimati in Kiribati (UTC+14). The two islands are only about 2,300 km apart, yet their clocks differ by 25 hours.</p>
+    </details>
+    <details>
+      <summary><h3>Which countries have half-hour or 45-minute time zones?</h3></summary>
+      <p>India and Sri Lanka (UTC+5:30), Iran (+3:30), Afghanistan (+4:30), Myanmar (+6:30) and Nepal (+5:45) use one nationwide. Parts of Australia, Canada, French Polynesia and New Zealand do too: Adelaide, Newfoundland, the Marquesas and the Chatham Islands. Lord Howe Island even moves by only half an hour for daylight saving.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+    </div>
+    <div class="page-footer-info wc-credits">
+      <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+      <p><img loading="lazy" src="../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</p>
+      <p><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></p>
+      <p>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors via <a href="https://github.com/evansiroky/timezone-boundary-builder" target="_blank" rel="noopener">timezone-boundary-builder</a>, <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></p>
+    </div>
+  </div>
+</section>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="script.js"></script>
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer data-bmc-drag data-bmc-dock=".wc-foot"></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="It's coffee time in some time zone, probably mine!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

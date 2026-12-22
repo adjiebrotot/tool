@@ -197,3 +197,11 @@ html.abt-embed #winnerRemoveBtn,html.abt-embed .winner-hint{display:none;}
   .slot-machine{transform:scale(.68);}
   .slot3d{height:320px;}
 }
+
+/* Ads and questions (quick-utility.css): the ad fills the empty foot of the choices
+   column, and the banner stands in where there is one column. */
+.qu-foot{--qu-width:1280px;padding:0 24px;}
+.qu-box{text-align:center;}
+@media(min-width:1101px){.ad-slot.ad-top{display:none;}}
+@media(max-width:1100px){.ad-slot.qu-box{display:none;}}
+@media(max-width:600px){.qu-foot{padding:0 10px;}}

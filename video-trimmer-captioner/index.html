@@ -51,7 +51,7 @@
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-11-25",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/video-trimmer-captioner.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -76,21 +76,30 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/video-trimmer-captioner/",
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I trim a video and add captions without uploading it?",
+      "name": "Does trimming a video reduce its quality?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open the free Video Trimmer and Captioner at https://tool.adjiebrotots.com/video-trimmer-captioner/, drop in your video and, if you have one, its SRT or VTT file. Cut, trim and reorder the clips, edit the captions, then export. Everything runs in your browser, so the video never leaves your device."
+        "text": "A little, when the cut is exact. Video stores a full picture only every second or so and the changes in between, so a cut without re-encoding must land on one of those full pictures. Here you can cut on any frame, and the export encodes the video again. Pick a higher quality for footage with fast motion, and edit from the original, not from an earlier export."
       }
     },
     {
       "@type": "Question",
-      "name": "Do the captions stay in sync after I cut the video?",
+      "name": "Should you burn captions in or add a subtitle track?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Each caption is pinned to the footage it belongs to, so when you delete, trim or move a clip its captions go with it, and the SRT or VTT you download is retimed to the new cut."
+        "text": "Burn them in for social media. Many sites and players drop a subtitle track without telling you, and burned-in captions show everywhere because they are part of the picture. A track suits a file you keep: VLC and mpv let the viewer switch it on and off. For YouTube, upload the SRT file next to the video instead, so viewers can switch the captions off or have them translated."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do you fix SRT captions that are out of sync after a cut?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cut the video with the SRT loaded and there is nothing to fix: each caption is tied to its footage, moves with it, and is saved with new times. If a file was already early or late by the same amount throughout, move all captions at once by that many seconds. If the gap grows through the video, the SRT was made for another frame rate."
       }
     }
   ]
@@ -109,6 +118,7 @@
   <script src="../dropdown.js"></script>
   <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261218"></script>
+  <link rel="stylesheet" href="../quick-utility.css?v=20261222">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -124,6 +134,9 @@
     <button class="btn-theme" id="themeToggle">☀️ Light</button>
   </div>
 </header>
+
+<!-- Display ad (Display 1, a banner): just below the header (.ad-slot in shared.css) -->
+<div class="ad-slot ad-top qu-top-wide"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4716600974" data-ad-format="horizontal"></ins></div>
 
 <!-- ── STEP 1: DROP ZONE ── -->
 <div id="dropZone">
@@ -397,9 +410,31 @@
   </main>
 </div><!-- #workspace -->
 
+<!-- Bottom ad (Multiplex 1) and the questions, from faq.json (node _ref/faq-bake.mjs) -->
+<div class="qu-foot">
+  <div class="ad-slot"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354" data-ad-format="autorelaxed"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Video trimming and caption questions</h2>
+    <details>
+      <summary><h3>Does trimming a video reduce its quality?</h3></summary>
+      <p>A little, when the cut is exact. Video stores a full picture only every second or so and the changes in between, so a cut without re-encoding must land on one of those full pictures. Here you can cut on any frame, and the export encodes the video again. Pick a higher quality for footage with fast motion, and edit from the original, not from an earlier export.</p>
+    </details>
+    <details>
+      <summary><h3>Should you burn captions in or add a subtitle track?</h3></summary>
+      <p>Burn them in for social media. Many sites and players drop a subtitle track without telling you, and burned-in captions show everywhere because they are part of the picture. A track suits a file you keep: VLC and mpv let the viewer switch it on and off. For YouTube, upload the SRT file next to the video instead, so viewers can switch the captions off or have them translated.</p>
+    </details>
+    <details>
+      <summary><h3>How do you fix SRT captions that are out of sync after a cut?</h3></summary>
+      <p>Cut the video with the SRT loaded and there is nothing to fix: each caption is tied to its footage, moves with it, and is saved with new times. If a file was already early or late by the same amount throughout, move all captions at once by that many seconds. If the gap grows through the video, the SRT was made for another frame rate.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+</div>
+
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-11-25">25 November 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -415,6 +450,7 @@
 </footer>
 
 <script src="script.js"></script>
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer data-bmc-drag data-bmc-pin></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Cut the boring bits for free. A coffee keeps the scissors sharp!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

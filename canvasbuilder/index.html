@@ -52,7 +52,7 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-06-06",
+  "dateModified": "2026-12-22",
   "screenshot": "https://tool.adjiebrotots.com/og/canvasbuilder.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -75,21 +75,38 @@
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/canvasbuilder/",
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How do I create a Business Model Canvas online for free?",
+      "name": "What order should you fill in a Business Model Canvas?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Use the free Strategy Canvas Builder at https://tool.adjiebrotots.com/canvasbuilder/. Fill in a Business Model Canvas, Value Proposition Canvas, or similar framework and download it in pitch-ready quality, no account, no watermark, and your content stays in your browser."
+        "text": "Start with Customer Segments, then Value Propositions, Channels, Customer Relationships and Revenue Streams. Fill the left side after that: Key Resources, Key Activities, Key Partners and, last, Cost Structure. Every block on the left exists to deliver something on the right, so starting with partners or costs usually describes a business nobody has asked for yet."
       }
     },
     {
       "@type": "Question",
-      "name": "Is there a pitch-ready canvas tool for a business case competition?",
+      "name": "What is the difference between a Business Model Canvas and a Lean Canvas?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. The Strategy Canvas Builder produces beautiful, presentation-quality canvases you can download straight into a pitch deck: ideal for student business case competitions and startup pitches."
+        "text": "Five of the nine blocks are the same. Lean Canvas swaps the other four: Problem replaces Key Partners, Solution replaces Key Activities, Key Metrics replaces Key Resources, and Unfair Advantage replaces Customer Relationships. Use the Lean Canvas while you are still testing whether the problem is real, and the Business Model Canvas once you need to show how the business runs."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When do you need a Value Proposition Canvas as well?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "When a judge or investor asks why customers would switch to you. It enlarges two blocks of the Business Model Canvas, Customer Segments and Value Propositions, and sets customer jobs, pains and gains against your products, pain relievers and gain creators. Draw one per segment: two segments on one canvas hide which pain belongs to whom."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a canvas look blurry in PowerPoint, and how do you avoid it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A screenshot has only the pixels on your screen, and the slide stretches them. The PNG here is drawn at twice its size on screen, so a canvas in a 1,440 px wide window comes out about 2,800 px wide, more than a full HD slide needs (1,920 px). Widen the window before you export and the picture gets larger with it."
       }
     }
   ]
@@ -108,6 +125,7 @@
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261218">
+<link rel="stylesheet" href="../quick-utility.css?v=20261222">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -195,23 +213,55 @@
 <script src="../shared.js?v=20261218"></script>
 <script src="script.js"></script>
 
-<footer style="padding:0 20px 16px;flex-shrink:0">
-  <section style="margin-top:8px;padding:16px 18px;background:var(--panel);border:1px solid var(--border);border-radius:10px">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-06-06">6 June 2026</time></span></p>
-    <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
-      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
-      <div style="display:flex;align-items:center;gap:10px">
-        <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-        <span style="color:var(--muted);font-size:0.85rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener" style="color:inherit">GNU GPL</a>: free to use, modify, and share with source code disclosed.</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-        <span style="color:var(--muted);font-size:0.85rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+<footer class="cb-bar"><button class="qu-drawer-btn" id="quDrawerBtn" type="button" aria-expanded="false" aria-controls="quDrawer">Questions, credits and licence <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></footer>
+
+<!-- ── QUESTIONS, AD AND FOOTER: folded away until asked for (quick-utility.js) ── -->
+<section class="qu-drawer" id="quDrawer" aria-label="Questions, credits and licence" hidden>
+  <div class="qu-drawer-in">
+    <div class="qu-drawer-head"><button class="btn-bare qu-drawer-close" type="button" data-icon="close" title="Close" aria-label="Close questions and credits"></button></div>
+    <div class="qu-drawer-main">
+      <!-- Display ad (Display 4) -->
+      <div class="ad-slot qu-drawer-ad"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div>
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Business Model Canvas questions</h2>
+    <details>
+      <summary><h3>What order should you fill in a Business Model Canvas?</h3></summary>
+      <p>Start with Customer Segments, then Value Propositions, Channels, Customer Relationships and Revenue Streams. Fill the left side after that: Key Resources, Key Activities, Key Partners and, last, Cost Structure. Every block on the left exists to deliver something on the right, so starting with partners or costs usually describes a business nobody has asked for yet.</p>
+    </details>
+    <details>
+      <summary><h3>What is the difference between a Business Model Canvas and a Lean Canvas?</h3></summary>
+      <p>Five of the nine blocks are the same. Lean Canvas swaps the other four: Problem replaces Key Partners, Solution replaces Key Activities, Key Metrics replaces Key Resources, and Unfair Advantage replaces Customer Relationships. Use the Lean Canvas while you are still testing whether the problem is real, and the Business Model Canvas once you need to show how the business runs.</p>
+    </details>
+    <details>
+      <summary><h3>When do you need a Value Proposition Canvas as well?</h3></summary>
+      <p>When a judge or investor asks why customers would switch to you. It enlarges two blocks of the Business Model Canvas, Customer Segments and Value Propositions, and sets customer jobs, pains and gains against your products, pain relievers and gain creators. Draw one per segment: two segments on one canvas hide which pain belongs to whom.</p>
+    </details>
+    <details>
+      <summary><h3>Why does a canvas look blurry in PowerPoint, and how do you avoid it?</h3></summary>
+      <p>A screenshot has only the pixels on your screen, and the slide stretches them. The PNG here is drawn at twice its size on screen, so a canvas in a 1,440 px wide window comes out about 2,800 px wide, more than a full HD slide needs (1,920 px). Widen the window before you export and the picture gets larger with it.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+    </div>
+    <div class="page-footer-info">
+      <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+      <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
+        <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img loading="lazy" src="../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+          <span style="color:var(--muted);font-size:0.85rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener" style="color:inherit">GNU GPL</a>: free to use, modify, and share with source code disclosed.</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
+          <span style="color:var(--muted);font-size:0.85rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+        </div>
       </div>
     </div>
-  </section>
-</footer>
+  </div>
+</section>
 
+<script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer data-bmc-drag></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Built your strategy? Mine runs on coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

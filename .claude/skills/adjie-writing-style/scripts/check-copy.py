@@ -68,7 +68,7 @@ class Page(HTMLParser):
             return
         if self.skip:
             return
-        if tag == 'u' or (tag == 'ins' and 'adsbygoogle' not in (a.get('class') or '')):
+        if tag == 'u' or (tag == 'ins' and 'data-ad-slot' not in a and 'adsbygoogle' not in (a.get('class') or '')):
             self.found.append(('ERROR', self.getpos()[0], '<%s>: underline is never used' % tag))
         if tag not in VOID:
             self.stack.append((tag, a.get('class', '') or ''))

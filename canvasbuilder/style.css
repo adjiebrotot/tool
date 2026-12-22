@@ -402,6 +402,7 @@ body.light .text-item.selected, .export-light-theme .text-item.selected { box-sh
 }
 /* Shown only once script.js has placed it clear of the footer. */
 @media(max-width:920px){ .scroll-hint[style]{display:block} }
+body:has(#quDrawer:not([hidden])) .scroll-hint{display:none}
 /* On a phone the toolbar wraps into rows rather than scrolling sideways,
    which hid Save, Load and the way back off the right edge:
    name and theme/back on top, the canvas picker and title, then the actions. */
@@ -422,3 +423,6 @@ body.light .text-item.selected, .export-light-theme .text-item.selected { box-sh
 
 /* The footer links take the site colour, not the browser default blue. */
 footer a { color: var(--accent-strong); }
+
+/* ── THE BAR UNDER THE CANVAS: opens the questions, credits and licence ── */
+.cb-bar { flex-shrink:0; display:flex; justify-content:center; padding:0 16px 8px; }

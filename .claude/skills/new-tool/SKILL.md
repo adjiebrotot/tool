@@ -166,6 +166,12 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
   when a screen of results (600px or more, desktop and phone) sits on each side of it. A guide
   takes In-article 3 between cards and, when long, Multiplex 2 before its Sensitivity card.
   Never beside a button, a demo or a table of contents, never two units within a screen.
+- **A Quick Utility** loads `quick-utility.css` and `quick-utility.js` (which fills each ad when
+  its slot is shown, so its `<ins>` tags carry no `adsbygoogle` class). It ends with `.qu-foot`:
+  Multiplex 1, the questions from `<tool>/faq.json`, the footer. One Display 4 or Display 1 goes
+  in the whitespace, only one of them shown at any width. A tool that fills the window and does
+  not scroll (World Clock, Canvas Builder) puts the questions, one Display 4 and the footer in a
+  drawer, closed until its button is pressed.
 
 **A sub-tool** (a page under another tool's folder, such as `dcasimulator/portfolio/` or
 `costofliving-comparator/map/`) belongs to its parent everywhere:

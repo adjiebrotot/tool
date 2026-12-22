@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Sankey diagram questions"
+  },
+  "en": [
+    {
+      "q": "How should you lay out Excel data for a Sankey diagram?",
+      "a": [
+        "Use three columns: source, target and value, with one row per flow. A middle stage comes from repeating a name: when Savings is the target of one row and the source of another, it sits between them. The spelling and capitals must match exactly, or one stage splits into two. Save the sheet as CSV to load it."
+      ]
+    },
+    {
+      "q": "Why do the flows in and out of a Sankey node not match?",
+      "a": [
+        "The rows do not add up, and the diagram shows it. A node is drawn as tall as the larger of its two totals, so a shortfall leaves bare bar on the other side. Type remaining as the value of one outgoing row to fill it with whatever is left. If several rows say remaining, they share it equally."
+      ]
+    },
+    {
+      "q": "Can a Sankey diagram have a loop?",
+      "a": [
+        "Not in this layout. Nodes are placed from left to right by who feeds whom, so a flow that returns to an earlier node has no place to go. Split the returning node in two instead: Recycled steel (out) at the end and Recycled steel (in) at the start, with the same value."
+      ]
+    },
+    {
+      "q": "How do you show a loss in an income statement Sankey?",
+      "a": [
+        "Add it as a source. A flow's width cannot be negative, so a loss is drawn as the money that covered it. With revenue of 80 and costs of 100, send 80 from Revenue and 20 from Loss into Total Costs, then split the costs. In a profitable year, give the costs their figures and mark each profit row remaining."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Large JSON file questions"
+  },
+  "en": [
+    {
+      "q": "What is the largest JSON file a browser can open?",
+      "a": [
+        "About 512 MB of plain English text in Chrome and Edge. The whole file has to fit in one text string, and their engine stops at 536,870,888 characters; Firefox allows about twice that. Memory often runs out sooner, because parsed JSON can take several times the size of the file. The tree is not the limit: a list opens five items at a time and draws the rest when you ask."
+      ]
+    },
+    {
+      "q": "Why do long IDs change their last digits in a JSON viewer?",
+      "a": [
+        "JavaScript numbers are exact only up to 9,007,199,254,740,991, which has 16 digits. Beyond that they round, so 9007199254740993 is shown as 9007199254740992. IDs from Discord and X are long enough to be hit. You get a warning here when a file has such numbers. The lasting fix is at the source: send IDs as text, in quotes."
+      ]
+    },
+    {
+      "q": "Why does a JSON URL open in a browser tab but fail to fetch?",
+      "a": [
+        "The server has not allowed other sites to read it. A tab may open any address, but a page may read another site's response only when it carries an Access-Control-Allow-Origin header (CORS). Many APIs leave it out. Open the address in a tab, save the page as a .json file and drop that in."
+      ]
+    },
+    {
+      "q": "How do you open a JSONL or NDJSON file as JSON?",
+      "a": [
+        "Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl > data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets."
+      ]
+    }
+  ]
+}

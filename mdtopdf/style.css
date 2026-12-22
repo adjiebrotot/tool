@@ -553,3 +553,10 @@ body {
   /* Force light tokens during print regardless of on-screen theme */
   .pdf-page, .pdf-page * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* The drop zone keeps the first screen to itself, over the ad and the questions. */
+#dropZone { min-height: min(62vh, 560px); box-sizing: border-box; }
+
+/* ── The ad beside the page (quick-utility.css) ── */
+.qu-rail-doc { max-width: 820px; margin: 0 auto; }
+@media (min-width: 1220px) { .ad-slot.qu-rail { display: block; } }

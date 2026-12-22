@@ -268,6 +268,13 @@ must not read as keyword stuffing:
 
 `node _ref/faq-bake.mjs --check` fails on a stale page or a broken rule.
 
+A **Quick Utility** (graph, JSON, Sankey, converters, pickers) has no What this assumes, so its
+questions stand on their own at the foot of the page: `.qu-faq`, every question in view and each
+answer folded in a `<details>`, baked by the same command and styled by `quick-utility.css`. The
+same rules hold, with one difference: a question may be about the reader's problem rather than a
+model (why a long ID changes its last digits), as long as the answer is not common knowledge. A
+tool that fills the window keeps them in its drawer (`#quDrawer`) with the ad and the footer.
+
 ### Page text
 
 No em-dashes in page text, tips or placeholders; a lone `—` marking an empty

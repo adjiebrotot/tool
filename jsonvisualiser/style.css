@@ -254,3 +254,9 @@ body:not(.light) .tj-node.expandable:hover{background:rgba(141,187,255,0.08)}
 .loading-overlay.visible{display:flex}
 .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 .loading-text{color:var(--muted);font-size:.9rem}
+
+/* Ads and questions (quick-utility.css): as wide as the page, with the left gutter's
+   ad in place of the banner once the window leaves it room. */
+.qu-foot{--qu-width:1440px;padding:0 24px;}
+@media(min-width:1780px){.ad-slot.qu-rail{display:block;}.ad-slot.ad-top{display:none;}}
+@media(max-width:600px){.qu-foot{padding:0 10px;}}

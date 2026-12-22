@@ -1,0 +1,31 @@
+{
+  "title": {
+    "en": "Random picker questions"
+  },
+  "en": [
+    {
+      "q": "Is an online wheel spinner really random?",
+      "a": [
+        "Yes, for everyday choices. The winner is drawn first from the browser's random number generator, with the same chance for every line, and the wheel is then turned to stop there. How hard it seems to spin changes nothing. That generator is not built for security, so a prize draw with legal rules needs a certified one."
+      ]
+    },
+    {
+      "q": "Why does the same name keep coming up on the wheel?",
+      "a": [
+        "Because every spin starts fresh. With 5 names, the last winner has a 1 in 5 chance of winning again. In a class of 30, ten spins pick somebody twice about 82% of the time. If everyone should get a turn, choose Remove from list after each win: the wheel then works like drawing names from a hat."
+      ]
+    },
+    {
+      "q": "How do you make a weighted wheel, with better odds for one name?",
+      "a": [
+        "Write the name on more than one line. Every line is an equal slice, so a name listed twice among five lines has a 2 in 5 chance. To give Pizza a 50% chance against three other choices, list it three times: three slices out of six."
+      ]
+    },
+    {
+      "q": "Why does a Galton board land in the middle so often?",
+      "a": [
+        "More paths lead there. With 5 choices the ball meets 4 rows of pegs and goes left or right at each, which makes 16 equally likely paths. Six of them end in the middle slot and only one at each edge, so the middle wins 37.5% of drops and an edge 6.25%. Use the wheel when the odds should be equal."
+      ]
+    }
+  ]
+}
