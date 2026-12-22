@@ -5,8 +5,8 @@
    line diagram is written as it stands on the sheet, in paper millimetres ($INSUNITS 4). Every
    text is in the style's words, units and lettering (drawstyle.js). */
 
-import { lineTypes, layerRecord, hiddenLayer } from './dxf-lines.js';
-import { viewShapes, sldLaid, draw } from './sheet.js';
+import { lineTypes, layerRecord, hiddenLayer, dxfText } from './dxf-lines.js';
+import { viewShapes, sldLaid, draw, cutHeights, cutThings } from './sheet.js';
 import { marksOn } from './marks.js';
 import { markLayers, writeMarks } from './dxf-marks.js';
 import { rsGeom, rsRuns } from './rolling.js';
@@ -27,7 +27,7 @@ const LAYER = {
 // stretches the sphere reaches
 export function dxf(S, d, view, opts = {}) {
   if (view === 'sld') return sldDxf(S, d);
-  if (view === 'dev') view = 'plan';   // the register is a table: its drawing is the plan's
+  if (view === 'dev') return registerDxf(S, d);
   const st = styleOf(d), imp = st.units === 'imperial', caps = s => say(s, st);
   const V = viewShapes(S, view, d);
   stat = statusMap(d);
@@ -64,7 +64,7 @@ export function dxf(S, d, view, opts = {}) {
     g(0, 'SEQEND'); g(8, layer);
   };
   const circle = (c, r, layer) => { g(0, 'CIRCLE'); g(8, layer); g(10, n(c[0])); g(20, n(c[1])); g(30, 0); g(40, n(r)); };
-  const text = (p, h, s, layer, rot = 0) => { g(0, 'TEXT'); g(8, layer); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); g(40, n(h)); g(1, caps(s).replace(/[\r\n]+/g, ' ')); if (rot) g(50, n(rot)); };
+  const text = (p, h, s, layer, rot = 0) => { g(0, 'TEXT'); g(8, layer); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); g(40, n(h)); g(1, dxfText(caps(s))); if (rot) g(50, n(rot)); };
   for (const s of V.shapes) {
     const L = layerOf(s)[0];
     if (s.t === 'circle') circle(s.c, Math.max(s.r, 0.005), L);
@@ -84,11 +84,17 @@ export function dxf(S, d, view, opts = {}) {
     for (const s of V.shapes) for (const p of s.pts || (s.c ? [s.c] : [])) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; }
     x0 -= 3; x1 += 3;
     g(0, 'LINE'); g(8, 'C-SITE'); g(10, n(x0)); g(20, 0); g(30, 0); g(11, n(x1)); g(21, 0); g(31, 0);
-    if (V.kind === 'sec' && d.draw.clear !== false) {
-      const H = V.bay.sf.H / 1000;
-      g(0, 'LINE'); g(8, 'G-ANNO-CLRN'); g(10, n(x0)); g(20, n(H)); g(30, 0); g(11, n(x1)); g(21, n(H)); g(31, 0);
-      text([x0, H + 0.15], 0.35, 'H = ' + H.toFixed(2) + ' m, minimum height of live parts', 'G-ANNO-CLRN');
-      for (const R of V.bay.placed) text([R.el.x, 0.3 + Math.max(...R.term.flatMap(t => Object.values(t).map(v => v[2])), 1) + 0.8], 0.4, R.el.desig || R.defn.desig, 'G-ANNO-TEXT');
+    const hLine = (a, b, H, name) => {
+      g(0, 'LINE'); g(8, 'G-ANNO-CLRN'); g(10, n(a)); g(20, n(H)); g(30, 0); g(11, n(b)); g(21, n(H)); g(31, 0);
+      text([a, H + 0.15], 0.35, 'H = ' + H.toFixed(2) + ' m' + (name || ', minimum height of live parts'), 'G-ANNO-CLRN');
+    };
+    const top = id => { let z = 1; for (const s of V.shapes) if (s.o === id) for (const p of s.pts || (s.c ? [s.c] : [])) if (p[1] > z) z = p[1]; return z; };
+    if (V.kind === 'sec') {
+      if (d.draw.clear !== false) hLine(x0, x1, V.bay.sf.H / 1000);
+      for (const R of V.bay.placed) text([R.el.x, top(R.el.id) + 0.5], 0.4, R.el.desig || R.defn.desig, 'G-ANNO-TEXT');
+    } else if (V.kind === 'cut') {
+      if (d.draw.clear !== false) for (const c of cutHeights(S, V)) hLine(c.x0 - 1, c.x1 + 1, c.yi.sf.H / 1000, ', ' + c.yi.yard.name);
+      for (const [x, id, tag] of cutThings(S, d, V)) text([x, top(id) + 0.5], 0.4, tag, 'G-ANNO-TEXT');
     }
   }
   if (RS) {
@@ -140,7 +146,7 @@ function sldDxf(S, d) {
       g(0, 'CIRCLE'); g(8, layerOfCls(p.cls, p.o)); g(10, n(X(p.c[0]))); g(20, n(Y(p.c[1]))); g(30, 0); g(40, n(p.r * k));
     } else if (p.t === 'tx') {
       const h = p.size * k * 0.72, just = p.anchor === 'middle' ? 1 : p.anchor === 'end' ? 2 : 0;
-      g(0, 'TEXT'); g(8, 'G-ANNO-TEXT'); g(10, n(X(p.x))); g(20, n(Y(p.y))); g(30, 0); g(40, n(h)); g(1, caps(p.s).replace(/[\r\n]+/g, ' '));
+      g(0, 'TEXT'); g(8, 'G-ANNO-TEXT'); g(10, n(X(p.x))); g(20, n(Y(p.y))); g(30, 0); g(40, n(h)); g(1, dxfText(caps(p.s)));
       // (a bay in line at a busbar's end: its words turned with it, reading up)
       if (p.rot) g(50, n(-p.rot));
       if (just) { g(72, just); g(11, n(X(p.x))); g(21, n(Y(p.y))); g(31, 0); }
@@ -148,6 +154,26 @@ function sldDxf(S, d) {
   }
   const map = marksOn(d, 'sld').length ? draw(S, d, 'sld', { print: true }).map : null;
   if (map) writeMarks(g, { S, d, view: 'sld', sheet: map.marks, X: p => [p[0], map.SH - p[1]], k: { paper: 1, site: 1 }, turn: 0, n, st });
+  g(0, 'ENDSEC'); g(0, 'EOF');
+  return out.join('\r\n') + '\r\n';
+}
+
+/* The deviation register: its table, in paper millimetres */
+function registerDxf(S, d) {
+  const st = styleOf(d), R = draw(S, d, 'dev', { print: true }), T = R.table, SH = R.map.SH, out = [];
+  const g = (c, v) => out.push(String(c), String(v)), n = v => (Math.round(v * 1000) / 1000).toString(), Y = y => SH - y;
+  const layers = [['G-ANNO-TABL', 7], ['G-ANNO-TEXT', 7], ...markLayers(d, 'dev')];
+  g(0, 'SECTION'); g(2, 'HEADER'); g(9, '$ACADVER'); g(1, 'AC1009'); g(9, '$INSUNITS'); g(70, 4); g(9, '$MEASUREMENT'); g(70, 1); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'TABLES'); lineTypes(g);
+  g(0, 'TABLE'); g(2, 'LAYER'); g(70, layers.length); for (const [name, c] of layers) layerRecord(g, name, c); g(0, 'ENDTAB'); g(0, 'ENDSEC');
+  g(0, 'SECTION'); g(2, 'ENTITIES');
+  for (const [x, y, w, h] of T.rects) {
+    g(0, 'POLYLINE'); g(8, 'G-ANNO-TABL'); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, 1);
+    for (const [a, b] of [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]) { g(0, 'VERTEX'); g(8, 'G-ANNO-TABL'); g(10, n(a)); g(20, n(Y(b))); g(30, 0); }
+    g(0, 'SEQEND'); g(8, 'G-ANNO-TABL');
+  }
+  for (const [x, y, s, size] of T.texts) { g(0, 'TEXT'); g(8, 'G-ANNO-TEXT'); g(10, n(x)); g(20, n(Y(y))); g(30, 0); g(40, n(size * 0.72)); g(1, dxfText(say(s, st))); }
+  if (marksOn(d, 'dev').length) writeMarks(g, { S, d, view: 'dev', sheet: R.map.marks, X: p => [p[0], Y(p[1])], k: { paper: 1, site: 1 }, turn: 0, n, st });
   g(0, 'ENDSEC'); g(0, 'EOF');
   return out.join('\r\n') + '\r\n';
 }

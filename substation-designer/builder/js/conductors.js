@@ -386,9 +386,9 @@ function cellsOf(list, m) {
 /* How badly a set of paths fouls what is around it: 0 clear, else the sum of what is missing. */
 function fouls(S, cells, paths, ends, clr, H, yard, max) {
   let bad = 0;
-  const free = q => ends.some(e => e && e.ph.some(p => dist3(p, q) < clr.N * 1.25));
   for (let k = 0; k < paths.length; k++) {
-    const path = paths[k];
+    // (about its own two ends it is among the parts it joins: on a busbar each phase has its own place)
+    const path = paths[k], own = [path[0], path.at(-1)], free = q => ends.some((e, i) => e && (dist3(own[i], q) < clr.N * 1.25 || e.ph.some(p => dist3(p, q) < clr.N * 1.25)));
     for (let i = 0; i < path.length - 1; i++) {
       const a = path[i], b = path[i + 1], L = dist3(a, b), n = Math.max(1, Math.ceil(L / 0.6));
       let worst = 0;
@@ -469,6 +469,8 @@ function route(S, A, B, P, c, sf, yaw, off) {
     const p = leave(A, ea), q = leave(B, eb);
     const s0 = ea ? 1 : 0, s1 = eb ? 1 : 0, P0 = from(p[0], p[1], z, s0), P1 = from(q[0], q[1], z, s1);
     push([P0, P1]);
+    // (a dropper: slanting to a place under the busbar, then up to it)
+    if (isBus(A) !== isBus(B)) push([isBus(A) ? P0 : P1]);
     if (Math.abs(p[0] - q[0]) > 0.05 && Math.abs(p[1] - q[1]) > 0.05) { push([P0, from(p[0], q[1], z, 1), P1]); push([P0, from(q[0], p[1], z, 1), P1]); }
     if (ea !== eb && ea && eb) continue;
     const step = 2 * half + Npp + 0.6;

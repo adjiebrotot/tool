@@ -1342,7 +1342,7 @@ if (restored && restored.d && typeof restored.d === 'object') {
   first = !app.d.yards.length && !app.d.items.length;
 }
 // The backgrounds' pictures come back from the browser's own database, a moment after the design
-UN.recall(app.d).then(any => { if (any && app.view !== '3d') stage.render({ force: true }); });
+UN.recall(app.d).then(any => { if (any && app.view !== '3d') stage.render({ force: true }); UN.dropAssets(new Set((app.d.under || []).map(u => u.a))); });
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
 if (first) start.open();

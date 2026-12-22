@@ -81,16 +81,6 @@ export const KV_MAX = 800;
 export const UMS = [3.6, 7.2, 12, 17.5, 24, 36, 40.5, 52, 72.5, 100, 123, 145, 170, 245, 300, 362, 420, 550, 800];
 export const umFor = kv => UMS.find(u => u >= kv * 1.03 - 1e-9) || Math.round(kv * 1.05);
 
-/* The voltages an indoor switchboard can also be (indoor.js), under the outdoor classes: kv the
-   nominal system voltage, Um the rated voltage of its switchgear (IEC 62271-1). */
-export const MV_CLASSES = [
-  { kv: 3.3, Um: 3.6 }, { kv: 6.6, Um: 7.2 }, { kv: 10, Um: 12 }, { kv: 11, Um: 12 }, { kv: 13.8, Um: 17.5 },
-  { kv: 15, Um: 17.5 }, { kv: 20, Um: 24 }, { kv: 22, Um: 24 }, { kv: 33, Um: 36 },
-];
-export function mvClass(kv) {
-  return MV_CLASSES.reduce((a, b) => Math.abs(b.kv - kv) < Math.abs(a.kv - kv) ? b : a);
-}
-
 /* The class of a nominal voltage. Insulation follows Um, and so do the figures: a voltage with the Um
    of a class has that class's (380 kV has 400 kV's), one between two has figures between theirs;
    under 33 kV it is the 33 kV class. Um: the yard's own, where it is not the voltage's usual one. */

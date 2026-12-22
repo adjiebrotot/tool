@@ -130,7 +130,7 @@ export function createInspector(app, host) {
   }
   function standing(f) {
     const o = thingOf(f);
-    const up = f.kind === 'el' ? { of: 'bay', st: statusOf(f.bay, f.yard) } : f.kind === 'bay' || f.kind === 'bus' ? { of: 'switchyard', st: statusOf(f.yard) } : null;
+    const up = f.kind === 'el' ? { of: isFree(f.bay) ? 'switchyard' : 'bay', st: statusOf(f.bay, f.yard) } : f.kind === 'bay' || f.kind === 'bus' ? { of: 'switchyard', st: statusOf(f.yard) } : null;
     const by = pinOf(app.d, o.id);
     return h('div', { class: 'field-group sdb-standing' }, statusField([o.id], o.st, up), pinField([o.id], !!by, by === 'bay' || by === 'yard' ? by : ''));
   }
@@ -217,7 +217,7 @@ export function createInspector(app, host) {
       num({ label: 'North of the corner', unit: 'm', value: N0, min: -1e7, max: 1e7, step: 1, onChange: v => edit('Set the site grid', d => { shiftGrid(d, d.site.e0 || 0, v || 0); }, { record: true }) })));
     const nb = fold('nb', 'Neighbours', { sum: NEIGHBOURS[d.nb || 'always'].toLowerCase() }, select({ label: 'Neighbours of a change', value: d.nb || 'always', opts: Object.entries(NEIGHBOURS), tip: 'What a change does to what stands round it. Moving keeps every clearance and is how a new site grows; on an existing one, ask first or leave it all where it stands.', onChange: v => app.setNeighbours(v) }));
     const yl = h('div', { class: 'sdb-list' });
-    for (const y of d.yards) yl.appendChild(row(y.id, y.name, SCHEMES[y.scheme] + ', ' + y.bays.length + ' bays', null));
+    for (const y of d.yards) yl.appendChild(row(y.id, y.name, y.bays.length + (y.bays.length === 1 ? ' bay, ' : ' bays, ') + SCHEMES[y.scheme].replace(/^\w/, c => c.toLowerCase()), null));
     if (!d.yards.length) yl.appendChild(h('div', { class: 'sdb-empty', text: 'No switchyard yet. One holds the busbars and the bays of one voltage.' }));
     let kv = 132;
     const kvBox = num({ label: 'Voltage of a new switchyard', unit: 'kV', value: kv, min: 1, max: 800, step: 'any', list: KVS.filter(k => k >= 33), onChange: v => { kv = v || 132; } });
@@ -461,7 +461,7 @@ export function createInspector(app, host) {
   function freePanel(y, bay) {
     const wrap = h('div'), list = bay.eq.slice().sort((a, b) => a.x - b.x);
     wrap.appendChild(crumbs([[y.id, y.name]]));
-    wrap.appendChild(head(list[0] ? list[0].type : 'bay:spare', 'bays', bay.name, 'On its own, by ' + y.name, 'Drag it anywhere on the plan and turn it by its handle. Its conductors are run by hand (Draw).'));
+    wrap.appendChild(head(list[0] ? list[0].type : 'bay:spare', 'bays', bay.name, 'On its own, by ' + y.name, 'Drag it anywhere on the plan and turn it by its handle. Join it with Conductors and cables in Components.'));
     wrap.appendChild(group('Placement', text({ label: 'Name', value: bay.name, onChange: v => edit('Rename ' + bay.name, d => { const f = findAny(d, bay.id); f.bay.name = v || f.bay.name; }) }), ...freePlace(y, bay)));
     const el = h('div', { class: 'sdb-list' });
     for (const e of list) el.appendChild(row(e.id, e.desig || DEFS[e.type].desig, DEFS[e.type].short || DEFS[e.type].name, e.x.toFixed(2) + ' m', [iconBtn('trash', 'Delete ' + (e.desig || 'it'), () => app.remove(e.id))]));
@@ -710,7 +710,7 @@ export function createInspector(app, host) {
         if (seen.has(k.id)) continue;
         seen.add(k.id);
         const o = app.d.items.find(i => i.id === k.id);
-        if (o) l.appendChild(row(o.id, o.desig, HOW[k.how] || '', null));
+        if (o) { const Q = app.S.items[o.id]; l.appendChild(row(o.id, o.desig, (HOW[k.how] || '') + (Q && Q.P.L > 0 ? ', ' + f1(Q.P.L) + ' m long' : ''), null)); }
       }
       wrap.appendChild(group('Joined to', l));
     }

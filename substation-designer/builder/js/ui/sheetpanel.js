@@ -49,7 +49,7 @@ export function createSheetPanel(app, host) {
       const s = sheetOf(app.S, d, v), own = (d.sheets || {})[v] || {}, off = !!own.off;
       const set = (what, fn) => change(what, dd => { const all = dd.sheets = dd.sheets || {}, o = all[v] = all[v] || {}; fn(o); for (const k of Object.keys(o)) if (!o[k]) delete o[k]; if (!Object.keys(o).length) delete all[v]; if (!Object.keys(all).length) delete dd.sheets; }, { keepPanel: false });
       out.push(h('div', { class: 'sdb-row' + (v === cur ? ' is-on' : '') + (off ? ' is-off' : '') },
-        h('button', { type: 'button', class: 'sdb-row-main', title: 'Show this sheet', onclick: () => showView(v) }, h('span', { class: 'sdb-row-x', text: s.no }), h('span', { class: 'sdb-row-name', text: s.name })),
+        h('button', { type: 'button', class: 'sdb-row-main', title: 'Show ' + s.name, onclick: () => showView(v) }, h('span', { class: 'sdb-row-x', text: s.no }), h('span', { class: 'sdb-row-name', text: s.name.replace(/^Section (?=\S+, )/, '') })),
         iconBtn('edit', openSheet === v ? 'Close' : 'Number and name of this sheet', () => { openSheet = openSheet === v ? '' : v; render(); })));
       if (openSheet === v) {
         const b = sheetBase(app.S, d, v);

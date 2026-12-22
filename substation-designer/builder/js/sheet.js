@@ -636,7 +636,9 @@ function drawRegister(S, d, opts) {
   const x0 = area.x0 + 4, W = area.x1 - area.x0 - 8, yEnd = area.y1 - 6;
   const cols = [['No.', 0.03], ['Finding', 0.16], ['Items', 0.19], ['Found', 0.08], ['Required', 0.09], ['Basis', 0.13], ['Reason accepted', 0.18], ['By', 0.07], ['Date', 0.07]];
   const fold = (s, w) => wrapW(s, w - 2 * cp, T.note);
+  const table = { rects: [], texts: [] };   // (as its DXF writes it, in paper mm)
   let y = area.y0 + 6 + h.head;
+  table.texts.push([x0, y, 'DEVIATION REGISTER', T.head]);
   out.push('<g class="sd-annot">' + text(x0, y, 'DEVIATION REGISTER', 'sd-t sd-head', 'start', 0, T.head));
   y += 2 + T.pitch;
   out.push(text(x0, y, 'Findings of the design checks accepted for this project, each with its reason. The same numbers flag the items on the other sheets.', 'sd-t', 'start', 0, T.note));
@@ -646,7 +648,8 @@ function drawRegister(S, d, opts) {
     cells.forEach((ls, i) => {
       const w = W * cols[i][1];
       out.push('<rect class="sd-tbc" x="' + f2(x) + '" y="' + f2(y) + '" width="' + f2(w) + '" height="' + f2(hh) + '"/>');
-      ls.forEach((l, j) => out.push(text(x + cp, y + 1.4 + h.note + j * T.pitch, l, cls + (bold || !i ? ' sd-b' : ''), 'start', 0, fs)));
+      table.rects.push([x, y, w, hh]);
+      ls.forEach((l, j) => { const ty = y + 1.4 + h.note + j * T.pitch; table.texts.push([x + cp, ty, l, fs]); out.push(text(x + cp, ty, l, cls + (bold || !i ? ' sd-b' : ''), 'start', 0, fs)); });
       x += w;
     });
     y += hh;
@@ -671,7 +674,7 @@ function drawRegister(S, d, opts) {
   if (!print) out.push('<g class="sd-overlay"></g>');
   if (d.draw.sheetOn !== false || print) out.push(sideColumn(S, d, V, fr, colW, 0, sw, 'dev', print, T));
   out.push('</svg>');
-  return { svg: out.join(''), map };
+  return { svg: out.join(''), map, table };
 }
 
 /* The strips drawn: each its own part of the length, both at the one scale, with a match line at the cut */
@@ -1899,17 +1902,35 @@ function cutMarks(S, d, xy, T, opts, print) {
 /* A section on a line drawn on the plan: ground level, the busbars the plane cuts with their phases,
    the equipment it passes through named and chained, the switchyard's height H over what it cuts, and
    the levels up the right side */
-function cutAnnot(S, d, V, X, Y, k, sw, bb, T) {
-  const o = [], K = V.line, fn = T.note, hn = T.h.note, seen = [], lv = [[0, 'FGL']], at = q => [(q[0] - K.o[0]) * K.h[0] + (q[1] - K.o[1]) * K.h[1], (q[1] - K.o[1]) * K.h[0] - (q[0] - K.o[0]) * K.h[1]];
-  const inX = x => x >= bb.x0 - 1e-6 && x <= bb.x1 + 1e-6;
-  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
-  // The height live parts keep over each switchyard's part of the section
-  if (d.draw.clear !== false) for (const yi of S.yards) {
+// Where a site place stands on a cut: along its line, and off it
+const onCut = K => q => [(q[0] - K.o[0]) * K.h[0] + (q[1] - K.o[1]) * K.h[1], (q[1] - K.o[1]) * K.h[0] - (q[0] - K.o[0]) * K.h[1]];
+// The part of a cut each outdoor switchyard takes, over which its live parts keep their height
+export function cutHeights(S, V) {
+  const out = [];
+  for (const yi of S.yards) {
     if (yi.indoor) continue;
     const own = new Set(S.bays.filter(b => b.yardId === yi.id).flatMap(b => [b.id, ...b.placed.map(R => R.el.id)]).concat(yi.buses.map(b => b.id)));
     const q = bboxOf(V.shapes.filter(s => s.ly === 'cut' && own.has(s.o)));
-    if (!isFinite(q.x0) || q.x1 < bb.x0 || q.x0 > bb.x1) continue;
-    const a = X(Math.max(q.x0, bb.x0)) - 3, e = X(Math.min(q.x1, bb.x1)) + 3, y = Y(yi.sf.H / 1000);
+    if (isFinite(q.x0)) out.push({ yi, x0: q.x0, x1: q.x1 });
+  }
+  return out;
+}
+// What a cut passes through within a metre of its centre: [along it, id, tag, name]
+export function cutThings(S, d, V) {
+  const at = onCut(V.line);
+  const names = designations(d), on = [];
+  for (const R of Object.values(S.els)) { const p = at(R.F.toWorld([R.el.x, R.el.dy || 0, 0])); if (R.F.W && Math.abs(p[1]) <= 1 + Math.abs(R.F.ph[2] || 0)) on.push([p[0], R.el.id, eqTag(names, R.bay.id, R.el.desig || R.defn.desig), R.defn.short || R.defn.name]); }
+  for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route) continue; const p = at([R.item.x, R.item.y]); if (Math.abs(p[1]) <= 1) on.push([p[0], R.item.id, R.item.desig || DEFS[R.item.type].name, '']); }
+  return on.sort((a, e) => a[0] - e[0]);
+}
+function cutAnnot(S, d, V, X, Y, k, sw, bb, T) {
+  const o = [], K = V.line, fn = T.note, hn = T.h.note, seen = [], lv = [[0, 'FGL']], at = onCut(K);
+  const inX = x => x >= bb.x0 - 1e-6 && x <= bb.x1 + 1e-6;
+  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  // The height live parts keep over each switchyard's part of the section
+  if (d.draw.clear !== false) for (const { yi, x0, x1 } of cutHeights(S, V)) {
+    if (x1 < bb.x0 || x0 > bb.x1) continue;
+    const a = X(Math.max(x0, bb.x0)) - 3, e = X(Math.min(x1, bb.x1)) + 3, y = Y(yi.sf.H / 1000);
     o.push('<line class="sd-safe" x1="' + f2(a) + '" y1="' + f2(y) + '" x2="' + f2(e) + '" y2="' + f2(y) + '"/>', haloed(a + 1, y - 1, 'H = ' + fm(yi.sf.H / 1000) + ' m, ' + yi.yard.name, 'sd-t sd-t-safe', 'start', 0, fn));
   }
   // The busbars it cuts
@@ -1929,10 +1950,7 @@ function cutAnnot(S, d, V, X, Y, k, sw, bb, T) {
     lv.push([Math.max(...ph.map(p => p.z)), bus.bus.name]);
   }
   // What it passes through within a metre of its centre: named, and chained under the ground
-  const names = designations(d), on = [];
-  for (const R of Object.values(S.els)) { const p = at(R.F.toWorld([R.el.x, R.el.dy || 0, 0])); if (R.F.W && Math.abs(p[1]) <= 1 + Math.abs(R.F.ph[2] || 0) && inX(p[0])) on.push([p[0], R.el.id, eqTag(names, R.bay.id, R.el.desig || R.defn.desig), R.defn.short || R.defn.name]); }
-  for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route) continue; const p = at([R.item.x, R.item.y]); if (Math.abs(p[1]) <= 1 && inX(p[0])) on.push([p[0], R.item.id, R.item.desig || DEFS[R.item.type].name, '']); }
-  on.sort((a, e) => a[0] - e[0]);
+  const on = cutThings(S, d, V).filter(q => inX(q[0]));
   if (d.draw.dims !== false) {
     const pts = [...new Set([bb.x0, bb.x1].concat(on.map(q => q[0])).map(v => Math.round(v * 100) / 100))].sort((a, e) => a - e).filter((v, i, l) => !i || (v - l[i - 1]) * k >= 2);
     if (pts.length > 2) for (let i = 0; i + 1 < pts.length; i++) o.push(dim([X(pts[i]), Y(0)], [X(pts[i + 1]), Y(0)], -10, pts[i + 1] - pts[i], sw, null, T));

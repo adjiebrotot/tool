@@ -33,13 +33,14 @@ import { designations } from '../builder/js/names.js';
 import { fixesOf } from '../builder/js/fixes.js';
 import * as SL from '../builder/js/sldedit.js';
 import * as NET from '../builder/js/net.js';
+import { brownfield, checked } from './brownfield.mjs';
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url)));
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets', 'drawn'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets', 'cad', 'drawn'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -444,6 +445,7 @@ part('sheets', () => {
   // A survey as a background: read from a DXF, set to scale, set out by two points
   const X = dxf(layout(R), R, 'plan'), D = UN.readDxf(X);
   ok('a DXF is read as a background', D.l.length > 100 && D.t.length > 10 && D.k === 1 && D.w > 100, [D.l.length, D.t.length, D.k, D.w]);
+  ok('a character written by its code reads back', UN.readDxf(X.replace(/(\r\n1\r\n)TR1(?=\r\n)/, '$1\\U+00D7 90')).t.some(t => t[4] === '× 90'));
   const u = { id: 'u900', name: 'Survey', kind: 'cad', a: UN.keep({ l: D.l, t: D.t }), x: 0, y: 0, w: D.w, h: D.h, k: 1, rot: 0, op: 0.5 };
   UN.scaleBy(u, [0, 0], [10, 0], 25);
   const q0 = UN.outOf(u, [0, 0]), q1 = UN.outOf(u, [10, 0]);
@@ -454,6 +456,17 @@ part('sheets', () => {
 });
 
 /* ---- Drawn by hand on the plan from a blank site ------------------------------------------------ */
+part('cad', () => {
+  // Every sheet of a brownfield design as a DXF: the register its own table, a drawn section's tags
+  // and heights, and no character a code page could turn into another
+  const d = brownfield(T.sec132.design), S = checked(d).S;
+  const vs = ['plan', 'sld', 'dev', ...viewsOf(S, d).map(v => v.id)].filter((v, i, l) => l.indexOf(v) === i), X = Object.fromEntries(vs.map(v => [v, dxf(S, d, v)]));
+  ok('every sheet has its DXF', vs.length > 8 && vs.every(v => X[v].length > 3000 && !/NaN|undefined|Infinity/.test(X[v])), vs.length);
+  ok('in ASCII, its × and Ω by their codes', vs.every(v => /^[\r\n\x20-\x7e]*$/.test(X[v])) && /\\U\+00D7/.test(X.sld));
+  ok('the register is its table', /DEVIATION REGISTER/.test(X.dev) && /G-ANNO-TABL/.test(X.dev) && !/E-EQPT/.test(X.dev));
+  ok('a drawn section has its tags and heights', /=A0\d-[A-Z]\d/.test(X['cut:c901']) && /H = \d/.test(X['cut:c901']));
+});
+
 part('drawn', () => {
   const all = d => { const S = layout(d); return { S, c: runChecks(S, d, ruleIssues(d, S)) }; };
   const errs = d => all(d).c.filter(c => c.sev === 'error' || c.sev === 'block').map(c => c.code + ': ' + c.title);

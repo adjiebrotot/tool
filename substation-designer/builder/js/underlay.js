@@ -52,7 +52,7 @@ export async function recall(d) {
   for (const u of d.under || []) if (!STORE.has(u.a)) { try { const v = await run('readonly', s => s.get(u.a)); if (v && okAsset(v)) { STORE.set(u.a, v); any = true; } } catch (e) { /* none kept */ } }
   return any;
 }
-// Those no design in the undo history uses any more
+// Those the design opened from the last visit no longer uses, let go before anything can be undone
 export function dropAssets(used) { run('readonly', s => s.getAllKeys()).then(ks => { const gone = (ks || []).filter(k => !used.has(k)); if (gone.length) return run('readwrite', s => { for (const k of gone) s.delete(k); }); }).catch(() => {}); }
 
 /* ---- Where a point of it stands ---- */
@@ -176,7 +176,7 @@ export function readDxf(text) {
       else if (ty === 'SPLINE') { const x = e.c.get(11) || e.c.get(10) || [], y = e.c.get(11) ? e.c.get(21) : e.c.get(20) || []; put(x.map((v, j) => [+v, +y[j]]), M); }
       else if (ty === 'SOLID' || ty === '3DFACE') put([[g(10), g(20)], [g(11), g(21)], [g(13), g(23)], [g(12), g(22)], [g(10), g(20)]], N);
       else if (ty === 'TEXT' || ty === 'MTEXT') {
-        const t = (ty === 'MTEXT' ? (e.c.get(3) || []).join('') + s(1) : s(1)).replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\]*;|[{}]|\\[LlOoKk]/g, '').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[cC]/g, 'Ø').trim();
+        const t = (ty === 'MTEXT' ? (e.c.get(3) || []).join('') + s(1) : s(1)).replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\]*;|[{}]|\\[LlOoKk]/g, '').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%[cC]/g, 'Ø').trim();
         const h = g(40) * size;
         if (t && h > 0 && words.length < 4000) { const q = N([g(10), g(20)]); words.push([q[0], q[1], h, g(50) + turn, t.slice(0, 200)]); }
       } else if (ty === 'INSERT' && deep < 6) {

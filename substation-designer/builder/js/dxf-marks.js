@@ -6,6 +6,7 @@ import { INKS, marksOn } from './marks.js';
 import { cutLine } from './sheetset.js';
 import { cutLetter } from './sheet.js';
 import { asset, outOf } from './underlay.js';
+import { dxfText } from './dxf-lines.js';
 import { level } from './drawstyle.js';
 
 const DIMS = ['G-ANNO-DIMS', 7], NOTE = ['G-ANNO-NOTE', 7], DRFT = ['G-DRFT', 7], SECT = ['G-ANNO-SECT', 7], SURV = ['V-SURV', 8];
@@ -46,7 +47,7 @@ function flat(L, T, st) {
    are the designer's own, and stay as they were typed); site: a site place to the drawing's units (the plan only) */
 export function writeMarks(g, { S, d, view, sheet, X, k, turn, n, st, site }) {
   const pl = (pts, shut, layer, col) => { g(0, 'POLYLINE'); g(8, layer); if (col) g(62, col); g(66, 1); g(10, 0); g(20, 0); g(30, 0); g(70, shut ? 1 : 0); for (const p of pts) { g(0, 'VERTEX'); g(8, layer); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); } g(0, 'SEQEND'); g(8, layer); };
-  const tx = (p, h, s, layer, col, an, rot) => { const j = an === 'middle' ? 1 : an === 'end' ? 2 : 0; g(0, 'TEXT'); g(8, layer); if (col) g(62, col); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); g(40, n(h)); g(1, String(s).replace(/[\r\n]+/g, ' ')); if (Math.abs(rot) > 1e-6) g(50, n(rot)); if (j) { g(72, j); g(11, n(p[0])); g(21, n(p[1])); g(31, 0); } };
+  const tx = (p, h, s, layer, col, an, rot) => { const j = an === 'middle' ? 1 : an === 'end' ? 2 : 0; g(0, 'TEXT'); g(8, layer); if (col) g(62, col); g(10, n(p[0])); g(20, n(p[1])); g(30, 0); g(40, n(h)); g(1, dxfText(s)); if (Math.abs(rot) > 1e-6) g(50, n(rot)); if (j) { g(72, j); g(11, n(p[0])); g(21, n(p[1])); g(31, 0); } };
   if (view === 'plan') {
     const e = [d.site.e0 || 0, d.site.n0 || 0], at = (u, q) => { const p = outOf(u, q); return site([p[0] - e[0], p[1] - e[1]]); };
     for (const u of cads(d)) {
