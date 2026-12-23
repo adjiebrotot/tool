@@ -1,0 +1,19 @@
+{
+  "p": "P_i = V_i \\sum_{k=1}^{N} V_k \\big( G_{ik} \\cos \\theta_{ik} + B_{ik} \\sin \\theta_{ik} \\big)",
+  "q": "Q_i = V_i \\sum_{k=1}^{N} V_k \\big( G_{ik} \\sin \\theta_{ik} - B_{ik} \\cos \\theta_{ik} \\big)",
+  "mis": "\\Delta P_i = P_i - \\big( P_i^{\\text{in}} - P_i^{\\text{out}} \\big), \\qquad \\Delta Q_i = Q_i - \\big( Q_i^{\\text{in}} - Q_i^{\\text{out}} \\big)",
+  "newton": "J \\begin{bmatrix} \\Delta \\theta \\\\ \\Delta V \\end{bmatrix} = - \\begin{bmatrix} \\Delta P \\\\ \\Delta Q \\end{bmatrix}",
+  "dslack": "P_g = P_g^{\\text{set}} + w_g \\Big( P^{\\text{load}} + P^{\\text{loss}} - \\sum_{h} P_h^{\\text{set}} \\Big), \\qquad w_g = \\frac{s_g}{\\sum_{h} s_h}",
+  "loss": "P_b^{\\text{loss}} = P_b^{\\text{from}} + P_b^{\\text{to}}",
+  "load": "\\ell_b = \\frac{\\max \\big( S_b^{\\text{from}}, \\, S_b^{\\text{to}} \\big)}{S_b^{\\text{rated}}}, \\qquad S = \\sqrt{P^2 + Q^2}",
+  "link": "P^{\\text{arrive}} = \\eta \\, P^{\\text{send}}",
+  "dcflow": "P_{ik} = \\frac{\\theta_i - \\theta_k}{x_{ik}}",
+  "dcbal": "\\sum_{k \\ne i} P_{ik} = P_i^{\\text{in}} - P_i^{\\text{out}}",
+  "dcload": "\\ell_b = \\frac{|P_b|}{S_b^{\\text{rated}}}",
+  "s_Vi": "V_i, \\, \\theta_i", "s_tik": "\\theta_{ik}", "s_N": "N", "s_Y": "G_{ik} + j B_{ik}", "s_Pi": "P_i, \\, Q_i",
+  "s_Pin": "P_i^{\\text{in}}, \\, P_i^{\\text{out}}", "s_J": "J", "s_dV": "\\Delta \\theta, \\, \\Delta V", "s_dP": "\\Delta P, \\, \\Delta Q",
+  "s_g": "g, \\, h", "s_Pset": "P_g^{\\text{set}}", "s_PL": "P^{\\text{load}}, \\, P^{\\text{loss}}", "s_sg": "s_g", "s_wg": "w_g",
+  "s_Pb": "P_b^{\\text{from}}, \\, P_b^{\\text{to}}", "s_lb": "\\ell_b", "s_Sr": "S_b^{\\text{rated}}", "s_Sb": "S_b^{\\text{from}}, \\, S_b^{\\text{to}}",
+  "s_eta": "\\eta", "s_Ps": "P^{\\text{send}}, \\, P^{\\text{arrive}}",
+  "s_Pik": "P_{ik}", "s_ti": "\\theta_i, \\, \\theta_k", "s_x": "x_{ik}", "s_Pabs": "P_b"
+}

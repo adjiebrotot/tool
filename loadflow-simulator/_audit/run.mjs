@@ -248,6 +248,8 @@ async function fresh(viewport = { width: 1440, height: 1000 }) {
   await c.route(/fonts\.(googleapis|gstatic)\.com|googletagmanager/, r => r.fulfill({ status: 200, body: '' }));
   // Opened as a returning visitor: a first-visit tour would cover the page.
   await c.addInitScript(() => { const g = Storage.prototype.getItem; Storage.prototype.getItem = function(k){ return /-tour-v\d+-seen$/.test(k) ? '1' : g.call(this, k); }; });
+  // The site's note after a download covers the page, and on a slow machine it opens under the next click.
+  await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.dl-note-overlay{display:none!important}'; document.head.appendChild(st); }));
   const page = await c.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message)));
@@ -255,7 +257,7 @@ async function fresh(viewport = { width: 1440, height: 1000 }) {
 }
 // The control card starts folded on every sidebar tool: open it, as a reader would, before using it.
 const openCtrl = page => page.evaluate(() => { if (window.SharedCtrl && !SharedCtrl.isOpen()) SharedCtrl.open(); });
-const solved = page => page.waitForFunction(() => window.__lf && window.__lf.app.res && !document.getElementById('runBtn').disabled, null, { timeout: 20000 });
+const solved = page => page.waitForFunction(() => window.__lf && window.__lf.app.res && document.getElementById('runBtn').getAttribute('aria-busy') === 'false', null, { timeout: 20000 });
 
 {
   const { c, page, errors } = await fresh();
@@ -330,24 +332,39 @@ const solved = page => page.waitForFunction(() => window.__lf && window.__lf.app
   await page.click('.quick-start-btn[data-preset="wscc9"]');
   await solved(page);
   const gate = await page.evaluate(async () => {
-    const a = window.__lf.app, st = () => [document.body.classList.contains('is-stale'), document.getElementById('runBtn').classList.contains('needs-run')].join('');
+    const a = window.__lf.app, run = document.getElementById('runBtn'), rep = document.getElementById('reportBtn');
+    const st = () => [document.body.classList.contains('is-stale'), run.classList.contains('needs-run')].join('');
+    // Run is off while the result belongs to the inputs, and the report is off exactly when Run is on.
+    const btns = () => [run.disabled, run.getAttribute('aria-busy'), rep.hidden, rep.disabled].join(' ');
     const sig0 = document.getElementById('sldStage').getAttribute('data-share-sig');
-    const out = { start: st() };
+    const out = { start: st(), btn: [btns()] };
     a.model.el.find(e => e.id === 22).p_set = 150; a.change('elec');
-    out.edit = st();
-    a.undo(); out.undo = st();
+    out.edit = st(); out.btn.push(btns());
+    a.undo(); out.undo = st(); out.btn.push(btns());
     out.sigBack = document.getElementById('sldStage').getAttribute('data-share-sig') === sig0;
     const b = a.model.el.find(e => e.id === 7); b.at = [b.at[0] + 2, b.at[1], b.at[2], b.at[3]]; a.change('geom');
     out.move = st();
     a.model.el.find(e => e.id === 22).p_set = 150; a.change('elec');
     await window.__lf.run();
-    out.run = st();
+    out.run = st(); out.btn.push(btns());
     out.p = a.res.dev[22].p;
+    // A limit is not an input; a network with no solution has nothing to report and nothing to run again.
+    const lim = document.getElementById('lfLoadMax'); lim.value = '60'; lim.dispatchEvent(new Event('input', { bubbles: true })); lim.dispatchEvent(new Event('change', { bubbles: true }));
+    out.btn.push(btns());
+    const l = a.model.el.find(e => e.id === 22), was = l.p_set; l.p_set = 9000; a.change('elec');
+    const going = window.__lf.run(); out.btn.push(btns()); await going;
+    out.btn.push(btns());
+    l.p_set = was; a.change('elec'); out.btn.push(btns()); await window.__lf.run(); out.btn.push(btns());
+    lim.value = '100'; lim.dispatchEvent(new Event('input', { bubbles: true })); lim.dispatchEvent(new Event('change', { bubbles: true }));
     return out;
   });
   check('B4 the Run gate: an edit makes results stale, undo clears it, a move does not, Run refreshes',
         gate.start === 'falsefalse' && gate.edit === 'truetrue' && gate.undo === 'falsefalse' && gate.sigBack && gate.move === 'falsefalse' && gate.run === 'falsefalse' && gate.p === 150,
         JSON.stringify(gate));
+  const OFF = 'true false false false', ON = 'false false false true';
+  check('B4 Run and Download Report: Run off and the report on while the result is current, the other way round after an edit; a limit moves neither; no solution leaves neither',
+        JSON.stringify(gate.btn) === JSON.stringify([OFF, ON, OFF, OFF, OFF, gate.btn[5], 'true false true ' + gate.btn[6].split(' ')[3], gate.btn[7], OFF]) && gate.btn[5].startsWith('true true') && gate.btn[7].startsWith('false false'),
+        gate.btn.join(' | '));
 
   // A big network still solves at once.
   const big = await page.evaluate(() => {
