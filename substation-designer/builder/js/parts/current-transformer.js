@@ -168,7 +168,7 @@ function oilWindow(g, y, z0, r, h) {
 }
 /* The pressed cover over the bellows, from z, radius r and H high in all: a lip at the foot, two beads,
    a rounded shoulder and a shallow crown. Gives back its top. */
-function bellowsCover(g, y, z, r, H) {
+export function bellowsCover(g, y, z, r, H) {
   const hs = H - r * 0.2, bead = f => [[hs * f - 0.014, r], [hs * f - 0.007, r + 0.006, 0.006], [hs * f + 0.007, r + 0.006, 0.006], [hs * f + 0.014, r]];
   casting(g, y, z, [[0, r * 0.5], [0, r + 0.01], [0.012, r + 0.01, 0.003], [0.014, r], ...bead(0.1 + 0.02 / hs), ...bead(0.94), [hs + r * 0.05, r, r * 0.12], [H - 0.012, r * 0.3], [H - 0.012, r * 0.16], [H, r * 0.15, 0.004], [H, 0]], 'paint',
     [[0, hs, r], [hs, H - hs, r, r * 0.3]]);
@@ -189,7 +189,7 @@ function ruptureDisc(g, y, z, Rh) {
   return z + 0.17;
 }
 // Two lifting lugs standing on a flange of radius R whose top is at z, across the bay from the terminals
-function lugs(g, y, z, R, m) {
+export function lugs(g, y, z, R, m) {
   const { pg, holes } = lug(0.04, 0.07, 0.0175);
   for (const s of [-1, 1]) g.ext([-0.01, y + s * (R - 0.006), z - 0.002], [1, 0, 0], 0.02, pg, m, { u: [0, 0, 1], holes });
 }
@@ -198,7 +198,7 @@ function lugs(g, y, z, R, m) {
 /* The secondary terminal box on the unit's flank, from x0 to x1, z its underside. A core's leads come to
    their own terminals, and its cable leaves through its own gland in the plate below, so the box is as wide
    as the number of cores asks for. The cables gather into the mouth of the conduit at x, zg. */
-function secondaryBox(g, y, x0, x1, x, z, h, n, zg) {
+export function secondaryBox(g, y, x0, x1, x, z, h, n, zg) {
   const w = clamp(0.2 + 0.05 * n, 0.3, 0.6), xm = (x0 + x1) / 2, d = new Detail(g), { panel, at } = face(g, [x1, y, z], [1, 0, 0]);
   g.box(xm, y, z, x1 - x0, w, h, 'cab');
   // The door: a seal, the folded cover hung on one side, captive screws on the other, a lifting handle
@@ -221,7 +221,7 @@ function secondaryBox(g, y, x0, x1, x, z, h, n, zg) {
    with two 14 mm holes 50 mm apart, one bonded to the steel below by a copper strap (zp its top); on the
    side away from the box the oil valve and the tan delta tap, or the SF6 filling valve; and on an SF6 unit
    the density monitor. */
-function flankFittings(g, y, R, z0, z1, zp, sf6, m) {
+export function flankFittings(g, y, R, z0, z1, zp, sf6, m) {
   const d = new Detail(g), h = z1 - z0, ze = z0 + Math.max(0.055, h * 0.3), P = (a, r, z) => [Math.cos(a) * r, y + Math.sin(a) * r, z];
   for (const s of [-1, 1]) {
     sheet(g, [0, y + s * (R - 0.012), ze], [0, s, 0], rrect(0.05, 0.1, 0.006, 1), 0.024, m, { holes: [[0, 0.025, 0.007], [0, -0.025, 0.007]] });
@@ -258,7 +258,7 @@ function flankFittings(g, y, R, z0, z1, zp, sf6, m) {
 
 /* The steel plate the feet bolt to on the support, s square and t thick from z. On a tube (its radius rt
    at the top, under a cap plate) four ribs carry the feet's load from the corners back to it. */
-function mountPlate(g, y, z, s, t, rt) {
+export function mountPlate(g, y, z, s, t, rt) {
   g.box(0, y, z, s, s, t, 'galv').only2d = true;
   sheet(g, [0, y, z], [0, 0, 1], rrect(s, s, 0.02, 2), t, 'galv');
   if (!rt) return;

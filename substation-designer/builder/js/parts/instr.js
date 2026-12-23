@@ -116,7 +116,7 @@ export function itBase(g, y, z0, R, xb, hb = 0.4) {
    at (xb, y, zg); on a common support they run under the beam to a box bolted to its outer leg,
    on individual supports down each pedestal and under the ground to a box on its own post
    beside the middle phase. One conduit takes the cores on to the cable trench. r: a phase's conduit,
-   wider where it holds more cables. */
+   wider where it holds more cables. Gives back where the box is. */
 export function marshal(g, sup, ctx, xb, zg, z0, { r = 0.022 } = {}) {
   const ph = ctx.ph, xm = xb + (sup ? 0 : 0.75);
   const ym = sup ? sup.y0 - sup.w / 2 - 0.22 : 0, zmb = 1.0;
@@ -143,6 +143,7 @@ export function marshal(g, sup, ctx, xb, zg, z0, { r = 0.022 } = {}) {
   const yo = ym - 0.08;
   gland(g, xm, yo, bottom, 0.03);
   g.tube(roundedRun([[xm, yo, bottom], [xm, yo, -0.45], [xm + 0.9, yo, -0.45]], 0.35), 0.03, 'steel');
+  return { x: xm, y: ym, z0: bottom, z1: top, w: 0.4, d: 0.26 };
 }
 // A ring either side of the primary head or top fitting, for the higher systems
 export function topRing(g, y, z, c, R) {

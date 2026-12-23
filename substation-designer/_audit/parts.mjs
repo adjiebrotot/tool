@@ -15,7 +15,12 @@ import { DEFS, make, solid } from './parts/lib.mjs';
 // type.key: where it shows instead
 export const SAYS = JSON.parse(fs.readFileSync(new URL('./parts/says.json', import.meta.url), 'utf8'));
 // Values to try in a text parameter that the model reads, unless it lists its own (eg); any other is tried with 'A' and 'B'
-const TEXT = { 'ct.ratio': ['600/1 A', '4000/1 A', '1200-600-300/1 A'], 'ct.cores': ['0.2S', '5P20, 5P20, TPY, TPY, 0.5, 0.2S'] };
+const TEXT = {
+  'ct.ratio': ['600/1 A', '4000/1 A', '1200-600-300/1 A'],
+  'ct.cores': ['0.2S', '5P20, 5P20, TPY, TPY, 0.5, 0.2S'],
+  'vt.ratio': ['132/√3 : 0.11/√3 kV', '132/√3 : 0.11/√3 : 0.11/√3 : 0.11/3 kV'],
+  'vt.cls': ['0.2/3P', '0.1 300 VA/0.5 100 VA/3P 100 VA'],
+};
 const args = process.argv.slice(2), list = args.includes('--list'), only = args.filter(a => !a.startsWith('--'));
 let bad = 0, n = 0;
 const S = (type, P, kv) => solid(make(type, P, kv)).map(q => JSON.stringify(q, (k, v) => (typeof v === 'number' ? +v.toFixed(5) : v)));

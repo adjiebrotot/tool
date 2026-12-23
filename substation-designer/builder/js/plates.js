@@ -340,7 +340,7 @@ function plate(X, q, R, t) {
     const kv = c.kv || 132, cls = tstr(P.cls, '0.2/3P').split('/');
     top(nf(X, Um)); row('std', stdOf(X, t)); row('ins', insRow(X, I)); row('freq', hz + ' Hz');
     row('ratio', tstr(P.ratio, nf(X, kv, 1) + '/√3 : 0' + dp(X) + '11/√3 : 0' + dp(X) + '11/√3 kV'));
-    cls.forEach((k, i) => rows.push([L(X, 'wdg') + ' ' + (i + 1) + 'a-' + (i + 1) + 'n', k.trim() + ', ' + (/P/.test(k) ? 50 : 25) + ' VA']));
+    cls.forEach((k, i) => rows.push([L(X, 'wdg') + ' ' + (i + 1) + 'a-' + (i + 1) + 'n', /\d\s*VA\b/i.test(k) ? k.trim() : k.trim() + ', ' + (/P/.test(k) ? 50 : 25) + ' VA']));
     row('vf', '1' + dp(X) + '2 ' + V(X, 'cont') + ', 1' + dp(X) + '5 30 s');
     if (t === 'cvt') row('cap', nf(X, pos(P.C) || 4400) + ' pF');
     row('mass', kg(X, (t === 'cvt' ? 160 : 140) + Um * 2.8));
