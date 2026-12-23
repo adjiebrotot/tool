@@ -174,10 +174,10 @@ export const CONTENT = {
     lead: 'Three outdoor cable terminations on a platform structure, where an underground cable comes up into the yard.',
     about: [
       'A cable sealing end (an outdoor termination) brings an XLPE cable up out of the ground and terminates it on a porcelain or composite insulator, so it can connect to the overhead conductors of the yard. It is designated X1 and goes in a cable feeder or transformer bay.',
-      'The model stands the three terminations on a steel platform with an access walkway and a guard rail. Each insulator\'s base plate sits on four small stand-off insulators, so the cable sheath is earthed only through the link box at the foot of the structure, whose sheath voltage limiters protect it during a fault. The base plate grows with the voltage, as in the makers\' outline drawings: 420 mm square at 132 kV, 700 mm at 400 kV.',
-      'Below the base plate an entrance body and a sealing sleeve close the termination onto the cable sheath, with the bonding lead taken off at its side and run down the structure and through a duct to the link box. The cable rises in two-part cleats, behind a steel guard near the ground. At 33 kV a composite termination is slip-on: silicone sheds on the cable itself, with no base plate.',
+      'The model stands the three terminations on a steel platform with an access walkway and a guard rail. Each insulator\'s base plate sits on four small stand-off insulators, so the cable sheath is earthed only through the link box at the foot of the structure, whose sheath voltage limiters protect it during a fault. The base plate grows with the voltage, as in the makers\' outline drawings: about 400 mm square at 132 kV, 700 mm at 400 kV. The cable text sets the rest: 2 × 1600 mm² draws two terminations a phase with a link box for each group of three, and a larger conductor gives a thicker cable, a wider bend and a heavier top bolt.',
+      'Below the base plate an entrance body and a sealing sleeve close the termination onto the cable sheath, with an insulated bonding lead taken off at its side, down inside the cable\'s channel and underground to the link box. The cable rises in two-part cleats, behind an aluminium guard near the ground. At 33 kV a composite termination is slip-on: silicone sheds on the cable itself, with no base plate.',
     ],
-    keys: ['supH', 'insH'],
+    keys: ['supH', 'insH', 'cable'],
     faq: [],
   },
   'line-entry-gantry': {
@@ -298,13 +298,14 @@ export const CONTENT = {
   },
   'marshalling-kiosk': {
     kw: 'Marshalling kiosk CAD model',
-    desc: 'An outdoor substation marshalling kiosk: a stainless or galvanised cabinet 1.2 × 0.6 × 1.5 m on a 0.6 m base.',
+    desc: 'An outdoor substation marshalling kiosk: a stainless, galvanised, painted or aluminium cabinet 1.2 × 0.6 × 1.5 m on a 0.6 m base, with its terminals inside.',
     lead: 'The outdoor cabinet in each bay where the equipment\'s wiring is gathered before it goes to the control building.',
     about: [
       'A marshalling kiosk collects the control, CT and VT wiring of a bay\'s equipment onto terminal blocks, so a few multicore cables run to the control building instead of one from every device. It stands at the bay\'s edge on a cable trench.',
-      'The model is drawn the way utilities specify it: an IP55 stainless or galvanised steel cabinet on a galvanised base frame, bolted to a concrete plinth over its cable pit, with the cables coming up from below. It has double doors with lift-off hinges and a three-point swing handle lock with a padlock hasp, a rain canopy with a drip edge, louvres with insect mesh low on the doors and high on the sides, an IEC 60309 socket box for test equipment, and an earth strap to the base frame. A kiosk wider than 1.6 m is built as sections of doors, and the doors can be front only or front and rear.',
+      'The model is drawn the way utilities specify it: an IP55 cabinet of stainless steel, galvanised or painted steel or aluminium on a galvanised base frame, bolted to a concrete plinth over its cable pit, with the cables coming up from below. It has double doors on lift-off hinges with a padlocked three-point handle, a sloping rain canopy with a drip edge, louvres low on the doors and high on the sides, 230 V and three-phase sockets for test equipment, and an earth strap at each end. A kiosk wider than 1.6 m is built as sections of doors, and the doors can be front only or front and rear.',
+      'Its size sets what it holds. Each 165 mm of width takes one more row of terminals and each 8.2 mm of height one more terminal in a row, so the 1.2 m kiosk has six rows of 86. From 0.8 m deep there is room for a swing frame with the bay control unit. The doors can be drawn open to show the terminals, wiring ducts, circuit breakers, heater and cable glands.',
     ],
-    keys: ['L', 'W', 'H'],
+    keys: ['L', 'W', 'H', 'sheet'],
     faq: [],
   },
   'fire-wall': {
@@ -345,13 +346,13 @@ export const CONTENT = {
   },
   'diesel-generator': {
     kw: 'Substation diesel generator CAD model',
-    desc: 'A standby diesel generator in its acoustic enclosure, with the exhaust stack, on a plinth.',
-    lead: 'A standby diesel generator set in a weatherproof acoustic enclosure, for the station supply when the auxiliary transformers are off.',
+    desc: 'A standby diesel generator in a canopy, a container or on an open frame, with its base tank, exhaust and bunded slab.',
+    lead: 'A standby diesel generator set for the station supply when the auxiliary transformers are off, in a sound-attenuated canopy, an ISO container or on an open frame.',
     about: [
-      'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating.',
-      'Up to about 1000 kVA the set comes in a steel canopy on its base tank: doors down both sides, the intake louvres at the alternator end, the controller behind a window with the emergency stop beside it, and only the exhaust outlet above the roof. Bigger sets come in an ISO container, with the radiator blowing up through a roof hood and the silencers on the roof.',
+      'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating. At full load a set burns about 45 L an hour at 200 kVA and 217 L at 1000 kVA. Ask for more hours than the base tank gives and a double-walled bulk tank stands beside it.',
+      'Up to about 1000 kVA the set comes in a steel canopy on its base tank: doors down both sides, the intake louvres at the alternator end, the controller behind a window with the emergency stop beside it, and only the exhaust outlet above the roof. Bigger sets come in an ISO container, with the radiator blowing up through a roof hood and the silencers on the roof. An open set, for a plant room, shows the machine: a six-cylinder 7 L engine at 200 kVA, a V12 of 30 L at 1000 kVA, a V16 of 65 L at 2000 kVA.',
     ],
-    keys: ['kva', 'encl', 'L', 'W', 'H'],
+    keys: ['kva', 'encl', 'L', 'W', 'H', 'fuel'],
     faq: [],
   },
 };
