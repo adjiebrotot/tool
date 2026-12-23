@@ -57,7 +57,7 @@
   // A list of names takes the plural.
   R.verb = function(name, one, many){
     if(Array.isArray(name)){ if(name.length !== 1) return many; name = name[0]; }
-    var w = String(name).replace(/\(.*?\)/g, '').split(',')[0].trim().split(/\s+/).pop();
+    var w = String(name).replace(/\(.*?\)/g, '').split(/,| (?:with|for|at|in|of|on|near|from) /)[0].trim().split(/\s+/).pop();
     return /[a-z]{3,}s$/.test(w) && !/(ss|us|is|gas|news)$/i.test(w) ? many : one;
   };
   // Money in words: "$4.8 billion".
@@ -67,11 +67,29 @@
     return (x < 0 ? '−' : '') + (cur || '') + (u[1] ? (v >= 99.5 ? R.group(v) : v >= 9.95 ? R.group(v) : v.toFixed(1).replace(/\.0$/, '')) + u[1] : R.group(v));
   };
   R.pct = function(share){ var p = 100 * share; return (p > 0 && p < 1 ? p.toFixed(1) : p < 100 && p > 99 ? p.toFixed(1) : String(Math.round(p))) + '%'; };
-  // A share as people say it, for a summary; null where only the figure will do.
+  // A share as people say it: "nearly half", "about a third"; the figure where no fraction is near.
   R.part = function(share){
     var S = [[0.25, 'a quarter'], [1 / 3, 'a third'], [0.5, 'half'], [2 / 3, 'two thirds'], [0.75, 'three quarters']];
-    for(var i = 0; i < S.length; i++) if(Math.abs(share - S[i][0]) < 0.012) return S[i][1];
-    return null;
+    if(share > 0.995) return share > 0.9999 ? 'all' : 'nearly all';
+    for(var i = 0; i < S.length; i++){
+      var gap = share - S[i][0];
+      if(Math.abs(gap) < 0.012) return 'about ' + S[i][1];
+      if(Math.abs(gap) < 0.035) return (gap < 0 ? 'nearly ' : 'just over ') + S[i][1];
+    }
+    return R.pct(share);
+  };
+  /* How a figure moves over the years, for the sentence that tells it: up or
+     down without a turn, flat, or with a turn (at: the year it turns in). A
+     step the other way of less than slack does not count as a turn. */
+  R.shape = function(a, slack){
+    var n = a.length - 1, hi = R.argmax(a), lo = R.argmin(a), tol = slack || 0.01, back = 0, fore = 0;
+    for(var i = 1; i <= n; i++){ if(a[i] < a[i - 1] * (1 - tol)) back++; if(a[i] > a[i - 1] * (1 + tol)) fore++; }
+    if(a[hi] <= a[lo] * 1.02) return { is: 'flat' };
+    if(!back && a[n] > a[0]) return { is: 'up' };
+    if(!fore && a[n] < a[0]) return { is: 'down' };
+    if(lo > 0 && lo < n && a[lo] < Math.min(a[0], a[n]) * (1 - tol)) return { is: 'dip', at: lo };
+    if(hi > 0 && hi < n && a[hi] > Math.max(a[0], a[n]) * (1 + tol)) return { is: 'hump', at: hi };
+    return { is: 'mixed' };
   };
   R.sum = function(a, f){ var s = 0; for(var i = 0; i < a.length; i++) s += f ? f(a[i], i) : a[i]; return s; };
   R.argmax = function(a){ var b = 0; a.forEach(function(v, i){ if(v > a[b]) b = i; }); return b; };
@@ -150,6 +168,11 @@
     return { src: c.toDataURL('image/png'), w: c.width / k, h: c.height / k };
   };
 
+  // A number keeps its unit, and a figure its number, on one line: the space between them does not break.
+  function tie(s){
+    return s.replace(/(\d) (?=(?:MW|GW|kW|MWh|GWh|MVA|kV|A|km|m|bn|t|million|billion|thousand|tonnes?|hours?|years?|months?)\b)/g, '$1\u00a0').replace(/\b(Figures?|Tables?|Section|Equations?) (?=\d)/g, '$1\u00a0');
+  }
+
   /* ── A report as it is written ── */
   function Doc(tool, def, o){
     this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.n = { fig: 0, tab: 0, eq: 0 };
@@ -165,14 +188,23 @@
     bullets: function(items){ items = items.filter(Boolean); if(items.length) this.put({ t: 'ul', items: items }); },
     metrics: function(items){ this.put({ t: 'metrics', items: items }); },
     fig: function(key, pic, caption){ this.names['fig:' + key] = 'Figure ' + (++this.n.fig); this.put({ t: 'fig', n: this.n.fig, pic: pic, text: caption }); },
-    /* cols: [{ head, w, left }]; rows of cells; total: how many rows at the foot are totals. */
-    table: function(key, o){ this.names['tab:' + key] = 'Table ' + (++this.n.tab); this.put({ t: 'table', n: this.n.tab, text: o.caption, cols: o.cols, rows: o.rows, total: o.total || 0, note: o.note || '' }); },
+    /* cols: [{ head, w, left }], a number's width left out to fit what it holds;
+       rows of cells; total: how many rows at the foot are totals. A table with no
+       caption has no number either, and stands for the heading above it. more
+       carries on the table before, under its number. */
+    table: function(key, o){
+      var n = !o.caption ? 0 : o.more ? this.n.tab : ++this.n.tab;
+      if(n) this.names['tab:' + key] = 'Table ' + n;
+      this.put({ t: 'table', n: n, text: o.caption ? o.caption + (o.more ? ' (continued)' : '') : '', more: !!o.more, cols: o.cols, rows: o.rows, total: o.total || 0, note: o.note || '' });
+    },
+    // Inputs and their values, two columns under the heading that names them.
+    pairs: function(rows){ this.put({ t: 'pairs', rows: rows.filter(Boolean) }); },
     math: function(key){ var e = this.eq[key]; if(!e) throw new Error('No formula ' + key); this.put({ t: 'eq', n: ++this.n.eq, eq: e }); },
     where: function(rows){ var eq = this.eq; this.put({ t: 'where', rows: rows.filter(Boolean).map(function(r){ if(!eq['s_' + r[0]]) throw new Error('No symbol ' + r[0]); return [eq['s_' + r[0]], r[1]]; }) }); },
     end: function(){
       var names = this.names;
       var fill = function(v){
-        if(typeof v === 'string') return v.indexOf('{') < 0 ? v : v.replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; });
+        if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : v.replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
         if(Array.isArray(v)) return v.map(fill);
         if(v && typeof v === 'object' && !v.svg && !v.src){ var o = {}; Object.keys(v).forEach(function(k){ o[k] = fill(v[k]); }); return o; }
         return v;

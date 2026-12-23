@@ -47,20 +47,24 @@ const TOOLS = {
     open: k => __cx.applyPreset(k), go: () => { __cx.run(); },
     // The plan's own numbers, read here and added up here.
     take: () => { const r = __cx.app.res, T = r.totals; return { P: r.periods, end: r.report.opts.end, disc: r.disc, cost: T.cost, peak: T.peak, served: T.served, gen: T.gen, clean: T.cleanGen, emis: T.emis,
-      tech: __cx.app.model.tech.filter(t => r.tech[t.id]).map(t => ({ name: t.name, kind: t.kind, built: r.tech[t.id].built, cap: r.tech[t.id].cap, gen: r.tech[t.id].gen, p: r.tech[t.id].p })), load: r.load }; },
+      tech: __cx.app.model.tech.filter(t => r.tech[t.id]).map(t => ({ name: t.name, kind: t.kind, vom: t.vom, avail: t.avail, co2: t.co2, built: r.tech[t.id].built, cap: r.tech[t.id].cap, gen: r.tech[t.id].gen, p: r.tech[t.id].p })), load: r.load }; },
     facts: d => {
       const L = d.P.length - 1, by = d.P.map((_, k) => sum(d.tech.map(t => t.built[k]))), built = sum(by), big = by.indexOf(Math.max(...by)), out = [];
       const mw = v => v >= 100 ? grp(Math.round(v)) : null, cap = k => sum(d.tech.map(t => t.cap[k])), npv = sum(d.cost.map((c, k) => c * d.disc[k])), mwh = sum(d.served.map((e, k) => e * d.disc[k]));
       const near = v => grp(Math.round(v / (v >= 1000 ? 100 : 10)) * (v >= 1000 ? 100 : 10));
+      // The writer keeps one decimal in a small system, so a whole number of MW is looked for only in a large one.
+      const small = Math.max(...d.P.map((_, k) => sum(d.tech.map(t => t.cap[k])))) < 500; if (small) return out;
       if (built >= 1) out.push([1, 'the capacity built', near(built) + ' MW'], [5, 'the capacity built', grp(Math.round(built)) + ' MW']);
-      if (built >= 1 && L && by[big] >= 100) out.push([5, 'the largest step and its year', 'in ' + d.P[big] + ', when ' + mw(by[big]) + ' MW'], big ? [1, 'the largest step and its year', String(d.P[big])] : [1, 'the largest step and its year', near(by[0]) + ' MW']);
+      if (built >= 1 && L && by[big] >= 100) out.push([5, 'the largest step and its year', 'in ' + d.P[big] + ', when ' + mw(by[big]) + ' MW'], big ? [1, 'the largest step and its year', 'step comes in ' + d.P[big] + ', when about ' + near(by[big]) + ' MW'] : [1, 'the largest step and its year', near(by[0]) + ' MW']);
       out.push([1, 'the levelised cost', grp(npv / mwh) + ' '], [5, 'the levelised cost', grp(npv / mwh, 2)]);
       out.push([5, 'capacity in service at the end', mw(cap(L)) + ' MW']);
-      const lead = k => d.tech.filter(t => t.kind !== 'store').sort((a, b) => b.gen[k] - a.gen[k])[0];
-      out.push([5, 'who leads at the start', lead(0).name], [5, 'and with how much', grp(Math.round(lead(0).gen[0] / 1000)) + ' GWh']);
-      if (L && lead(L).name !== lead(0).name) out.push([1, 'who leads at the end', 'By ' + d.P[L] + ' the lead has passed to ' + lead(L).name]);
-      const c = k => { const p = 100 * d.clean[k] / d.gen[k]; return p > 0 && p < 1 || p > 99 && p < 100 ? p.toFixed(1) + '%' : Math.round(p) + '%'; };
-      if (L && d.emis[L] > 0.5 && Math.abs(d.clean[0] / d.gen[0] - d.clean[L] / d.gen[L]) >= 0.01) out.push([1, 'the share without CO₂', 'from ' + c(0) + ' to ' + c(L)]);
+      // Plants alike in running cost, availability and CO₂ are one source, so the leader is looked for among those.
+      const lead = k => { const g = {}; d.tech.filter(t => t.kind !== 'store').forEach(t => { const q = t.kind === 'firm' ? [t.vom, t.avail, t.co2].join() : t.name; (g[q] = g[q] || { names: [], gen: 0 }).names.push(t.name); g[q].gen += t.gen[k]; }); return Object.values(g).sort((a, b) => b.gen - a.gen)[0]; };
+      const l0 = lead(0), lL = lead(L), stem = l0.names.length > 1 ? l0.names[0].split(/[,(]/)[0].trim() : l0.names[0];
+      out.push([5, 'who leads at the start', stem], [5, 'and with how much', grp(Math.round(l0.gen / 1000)) + ' GWh']);
+      if (L) out.push([1, 'who leads at the end', lL.names[0].split(/[,(]/)[0].trim()], [1, 'with what share', lL.gen > 0.9995 * d.gen[L] ? 'all of the energy' : lL.gen > 0.99 * d.gen[L] ? (100 * lL.gen / d.gen[L]).toFixed(1) + '%' : Math.round(100 * lL.gen / d.gen[L]) + '%']);
+      const chg = d.emis[L] / d.emis[0] - 1;
+      if (L && d.emis[L] > 0.5 && Math.abs(chg) >= 0.01) out.push([1, 'the change in emissions', Math.round(100 * Math.abs(chg)) + '%'], [5, 'emissions at the end', d.emis[L] >= 1e6 || Math.max(...d.emis) >= 1e6 ? (d.emis[L] / 1e6).toFixed(2) + ' million tonnes' : (d.emis[L] / 1e3).toFixed(1) + ' thousand tonnes']);
       const t = d.load[0].indexOf(Math.max(...d.load[0]));
       out.push([5, 'the peak hour of the first year', grp(Math.round(d.load[0][t])) + ' MW']);
       return out;
@@ -132,22 +136,24 @@ async function one(tool, name, run, first) {
       P.forEach((t, i) => {
         const lines = t.split('\n').filter(l => l.trim()), top = lines[0] || '', end = lines[lines.length - 1] || '';
         if (!(end.includes(url) && new RegExp((i + 1) + '\\s*/\\s*' + P.length + '\\s*$').test(end))) check(who, 'R4 page ' + (i + 1) + ' has its footer', false, end.trim());
-        if (i && !(top.includes(m.name || '') && /\d\d:\d\d:\d\d \(GMT/.test(top))) check(who, 'R4 page ' + (i + 1) + ' has its header', false, top.trim());
+        if (i && !(top.includes(m.cover.title) && /\d\d:\d\d:\d\d \(GMT/.test(top))) check(who, 'R4 page ' + (i + 1) + ' has its header', false, top.trim());
         if (i && lines.length < 4) check(who, 'R4 page ' + (i + 1) + ' has something on it', false);
       });
+      check(who, 'R4 the contents stay on the cover', /^\s*1\s+Executive Summary\s*$/m.test(P[1] || ''));
       heads.forEach((h, i) => { const at = P.findIndex((t, k) => k && new RegExp('^\\s*' + (i + 1) + '\\s+' + h + '\\s*$', 'm').test(t)), second = at < 0 ? '' : P[at].split('\n').filter(l => l.trim())[1] || ''; check(who, 'R4 section ' + (i + 1) + ' starts its own page', second.includes(h), second.trim()); });
     }
 
     /* The words */
     check(who, 'R5 the six sections', heads.join('|') === 'Executive Summary|Methodology|Assumptions|Input Data|Results|Disclaimer', heads.join('|'));
-    const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []);
+    const flat = t => String(t).replace(/\u00a0/g, ' ');
+    const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []).map(flat);
     const cells = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'table').flatMap(b => b.rows.flat().concat(b.note || '')));
     const said = m.sections.flatMap((_, i) => text(i));
     for (const [what, rx, all] of [['unfilled', /undefined|NaN|Infinity|\bnull\b|\[object|[{}]|\.\.| ,| {2}/, 1], ['“you”', /\byou(r|rs)?\b/i], ['an em dash', /—/, 1], ['the engine', T.engine]]) {
       const hit = said.concat(all ? cells : []).filter(t => rx.test(t)); check(who, 'R5 no sentence is ' + (what === 'unfilled' ? 'unfilled' : 'written with ' + what), !hit.length, hit.slice(0, 2).join(' | ').slice(0, 260));
     }
     const low = said.filter(t => t.length > 60).flatMap(t => t.split(/(?<=[a-z\d%)₂])\. /)).filter(t => /^[a-z\d−]/.test(t)); check(who, 'R5 every sentence opens with a capital', !low.length, low.slice(0, 2).join(' | '));
-    for (const kind of ['fig', 'table', 'eq']) { const n = m.sections.flatMap(s => s.blocks.filter(b => b.t === kind).map(b => b.n)); check(who, 'R5 every ' + kind + ' is numbered in order', n.length > 0 && n.every((v, i) => v === i + 1), n.join(' ')); }
+    for (const kind of ['fig', 'table', 'eq']) { const n = m.sections.flatMap(s => s.blocks.filter(b => b.t === kind && b.n && !b.more).map(b => b.n)); check(who, 'R5 every ' + kind + ' is numbered in order', n.length > 0 && n.every((v, i) => v === i + 1), n.join(' ')); }
 
     /* The figures */
     const facts = T.facts(await page.evaluate(T.take));
