@@ -138,11 +138,11 @@ def({
   type: 'gantry', name: 'Line entry gantry', short: 'Line gantry', group: 'line', desig: 'G1', role: 'end', kind: 'bay',
   params: [
     { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Height of the girder centre line, where the line is strained off.' },
-    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.' },
+    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'How far the columns rise above the beam, for a shield wire strung from them.' },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um) ? 'tubular' : 'lattice' },
     { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'Overall length of each tension insulator string with its fittings. Double strings from 300 kV.' },
     { k: 'ins', label: 'Tension insulators', opts: [['glass', 'Toughened glass discs'], ['poly', 'Composite long rod']], def: () => 'glass', tip: 'Cap and pin discs carry arcing horns from 110 kV; a composite rod carries corona rings from 132 kV.' },
-    { k: 'opgw', label: 'Optical earthwire (OPGW)', opts: [['none', 'None'], ['one', 'One earthwire'], ['both', 'Both earthwires']], def: c => c.Um >= 72.5 ? 'one' : 'none', tip: 'An earthwire with optical fibres in it comes down a column to a splice box, where the fibre cable to the control building starts.' },
+    { k: 'opgw', label: 'Optical earthwire (OPGW)', opts: [['none', 'None'], ['one', 'One earthwire'], ['both', 'Both earthwires']], def: c => c.Um >= 72.5 ? 'one' : 'none', tip: 'Where a shield wire is on the gantry: one with optical fibres in it comes down a column to a splice box, where the fibre cable to the control building starts.' },
     { k: 'stub', label: 'Line shown beyond', unit: 'm', min: 0, max: 60, step: 1, def: () => 12, tip: 'Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.' },
   ],
   len: (P, c) => baseW(gantryCw(c.Um), P.beamZ),
@@ -198,12 +198,13 @@ def({
       ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
     });
     // The earthwire across the gantry from peak to peak, and out to the first tower
-    if (P.peak > 0 && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
-    if (P.peak > 0 && P.stub > 0 && !ctx.noStub) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw').stub = true;
+    // (ctx.ew: 'none' where no shield wire is on this gantry, 'clamps' where one run by hand is)
+    if (P.peak > 0 && fr.tips.length > 1 && !ctx.ew) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
+    if (P.peak > 0 && P.stub > 0 && !ctx.noStub && !ctx.ew) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw').stub = true;
     // Earthwire tension sets at each peak: a strain plate on the cap, a shackle and a tension clamp
     // towards the line and towards the other peak (layout.js bonds each clamp to the peak with
     // its copper jumper)
-    if (P.peak > 0) for (const tp of fr.tips) {
+    if (P.peak > 0 && ctx.ew !== 'none') for (const tp of fr.tips) {
       if (!built.get(tp[1] < 0 ? -W / 2 : W / 2)) continue;
       const sy = -Math.sign(tp[1]) || 1, z = tp[2] - 0.05;
       g.box(tp[0] + 0.05, tp[1], z - 0.06, 0.34, 0.016, 0.12, 'galv');
@@ -220,7 +221,7 @@ def({
     // Half the column's width along the line pull (x) at z, out to the angle chords
     const hx = z => tube ? rAt(z) : (wb + (cw - wb) * (z - z0) / Math.max(1, zTop - z0)) / 2;
     const hy = z => tube ? rAt(z) : cw / 2;
-    const opgw = P.peak > 0 ? (P.opgw === 'both' ? [-W / 2, W / 2] : P.opgw === 'one' ? [W / 2] : []) : [];
+    const opgw = P.peak > 0 && ctx.ew !== 'none' ? (P.opgw === 'both' ? [-W / 2, W / 2] : P.opgw === 'one' ? [W / 2] : []) : [];
     let board = false;
     for (const y of [-W / 2, W / 2]) {
       if (!built.get(y)) continue;

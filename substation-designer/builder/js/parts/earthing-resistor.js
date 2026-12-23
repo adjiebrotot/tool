@@ -233,6 +233,6 @@ def({
     d.box(hl - 0.3, -hw - 0.035, z0 + 0.25, 0.2, 0.01, 0.13, 'steelw');
     placard(g, [hl - 0.3, -hw - 0.041, z0 + 0.315], [0, -1, 0], 0.19, 0.11, 'np');
 
-    return { prims: g.p, term: { n: t }, entry, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
+    return { prims: g.p, term: { n: t }, entry, boxed: cable, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
   },
 });

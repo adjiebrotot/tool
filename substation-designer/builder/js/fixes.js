@@ -12,7 +12,7 @@ import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
 import { placeBeside } from './arrange.js';
 import { layout } from './layout.js';
-import { bareBays, placeFor, trenchTo, mastsFor } from './cableway.js';
+import { bareBays, placeFor, trenchTo, trenchWith, mastsFor } from './cableway.js';
 import { statusMap } from './status.js';
 import { sdist } from './plot.js';
 import { gateAt, setGate, meet } from './grips.js';
@@ -130,6 +130,9 @@ export function fixesOf(S, d, c) {
     const N = trenchNet(S), all = [...N.cut.map(R => R.item.id), ...S.yards.filter(y => y.house && !N.polys.some(p => gapBetween(y.house, p) < 0.5)).map(y => y.id)];
     fix('Run a trench to it', 'The shortest way from the trenches that reach the control building, clear of foundations', D => trenchTo(D, S, [c.o], layout)[0]);
     if (all.length > 1) fix('Run a trench to all ' + all.length, 'The nearest first, each one carrying the next', D => trenchTo(D, S, all, layout)[0]);
+  } else if (c.code === 'cable-off') {
+    const w = (d.wires || []).find(v => v.id === c.o);
+    if (w) fix('Lay a trench for it', w.pts ? 'Its bends taken out: from the trenches there are, the shortest way to its two ends' : 'The shortest way to its two ends, from the trenches there are', D => { const v = D.wires.find(q => q.id === c.o); delete v.pts; trenchWith(D, S, v); return v.id; });
   } else if (c.code === 'fence-low' || c.code === 'fence-au') {
     const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
     fix('Raise it to ' + num(h) + ' m', '', D => { D.site.fenceH = h; return 'site'; });

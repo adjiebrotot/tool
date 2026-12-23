@@ -45,10 +45,11 @@ register (`builder/js/findwords.js`).
 
 Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
 what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
-standards, a bay's own width and phase spacing, conductors and their routes, joins and the busbar
+standards, a bay's own width and phase spacing, conductors and their routes, what each connection point
+takes, how many circuits it is made for and what may be joined to what (`connect.js`), the busbar
 arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
-sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
-`conductors`, `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
+sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`, `conductors`, `points`, `slots`,
+`arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
 diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator

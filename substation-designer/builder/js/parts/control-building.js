@@ -448,6 +448,6 @@ def({
         for (const a of [-0.7, 0, 0.7]) detail.box(xl + 0.35 * Math.sin(a), ys + 0.35 + 0.35 * Math.cos(a), 2.2, 0.04, 0.012, zTop - 2.2, 'galv');
       }
     }
-    return { prims: g.p, term: {}, foot: { x: L / 2, y: W / 2 }, labels: P.rooms === 'off' ? [] : labels };
+    return { prims: g.p, term: {}, ce: ce ? [ce.cableX, (ce.cableBack ? 1 : -1) * (W / 2 + 0.9), 0] : null, foot: { x: L / 2, y: W / 2 }, labels: P.rooms === 'off' ? [] : labels };
   },
 });

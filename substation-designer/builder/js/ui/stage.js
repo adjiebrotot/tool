@@ -662,7 +662,7 @@ export function createStage(app, host) {
       host.classList.add('is-dragging');
       for (const n of idx.get(app.sel) || []) n.classList.add('is-ghosted');
       gest.r = wiring.dragged(gest.k, toModel(e.clientX, e.clientY), e.altKey);
-      ghost(gest.r ? gest.r.svg + (gest.r.label ? tipAt(e, gest.r.label) : '') : '');
+      ghost(gest.r ? gest.r.svg + (gest.r.label ? tipAt(e, gest.r.label, gest.r.bad) : '') : '');
       status();
       return;
     }
@@ -1316,10 +1316,10 @@ export function createStage(app, host) {
     ghost(G.ghost + tipAt(e, res.label));
   }
   // A line by the pointer: right of it, or left of it where a panel would cover it
-  function tipAt(e, msg) {
+  function tipAt(e, msg, bad = false) {
     const p = toPaper(e.clientX, e.clientY), fs = 12 / cam.z;
     const hr = host.getBoundingClientRect(), left = e.clientX + 18 + msg.length * 6.6 > hr.right - insets().r + 12;
-    return '<text class="sd-ghost-t" x="' + (p[0] + (left ? -1 : 1) * fs).toFixed(2) + '" y="' + (p[1] - fs).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
+    return '<text class="sd-ghost-t' + (bad ? ' sd-ghost-tbad' : '') + '" x="' + (p[0] + (left ? -1 : 1) * fs).toFixed(2) + '" y="' + (p[1] - fs).toFixed(2) + '" text-anchor="' + (left ? 'end' : 'start') + '" style="font-size:' + fs.toFixed(3) + 'px;stroke-width:' + (fs * 0.28).toFixed(3) + 'px">' + esc(msg) + '</text>';
   }
   function handleMove(G, e) {
     const m = toModel(e.clientX, e.clientY), H = handles;
@@ -1456,7 +1456,8 @@ export function createStage(app, host) {
     if (key !== dropKey) { dropKey = key; dropRes = app.previewDrop(part, at); }
     // (while the verdict here is on its way: the last one on the same place, app.js lookFor)
     const r = dropRes, L = r.wait && r.last || null, warn = r.warn || (L && L.warn) || '', p = toPaper(e.x, e.y);
-    let g = '';
+    // (a conductor: the connection points it can start at are marked all the while)
+    let g = part.kind === 'wire' ? wiring.marks(part.type) : '';
     if (warn) { light([]); sldPreview(null); }
     else { light(r.target ? owners(r.target) : []); g += shownDrop(r); }
     ghost(g + dropWords(warn || r.text, p, e.x, !!warn));

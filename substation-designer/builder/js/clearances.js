@@ -55,6 +55,9 @@ export function arrangementChecks(S, add, polyDist) {
     return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || S.wires[id]?.item.desig || id;
   };
   wireChecks(S, bays, yards, names, add);
+  // (what stands off the site on purpose: a tower or pole, and the span or the cable run out to it)
+  const off = new Set(Object.values(S.items).filter(R => R.item.type === 'tower').map(R => R.item.id));
+  for (const R of Object.values(S.wires || {})) if (R.ends.some(p => p && p.ext === 'off')) off.add(R.item.id);
   const bases = [], failures = new Map();
   for (const p of S.prims) {
     if (p.only3d || p.planOnly || p.stub || !['bus','eq','cond','item','bld'].includes(p.L)) continue;
@@ -64,7 +67,7 @@ export function arrangementChecks(S, add, polyDist) {
     const sf = bays.get(p.o)?.sf || S.els[p.o]?.sf || yards.get(p.yardId || S.buses[p.o]?.yardId)?.sf;
     const E = live && sf ? sf.E / 1000 : 0;
     const margin = E + r;
-    for (let i = 0; i < pts.length; i++) {
+    if (!off.has(p.o)) for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[i+1] || (closed ? pts[0] : a);
       const room = poly ? edgeRoom(a, b, fence) :
         Math.min(a[0]-lo[0], a[1]-lo[1], hi[0]-a[0], hi[1]-a[1]);

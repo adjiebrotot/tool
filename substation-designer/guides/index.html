@@ -286,16 +286,45 @@
 
     <section class="gd-sec card" id="wires" aria-labelledby="wires-h">
       <h2 id="wires-h">Run conductors by hand</h2>
-      <p class="gd-sub">The tool runs the conductors inside a bay. Every other one is yours, under Conductors and cables in Components: overhead conductor, tubular conductor, power cable, control cable, earthwire and earth conductor.</p>
+      <p class="gd-sub">The tool runs the conductors inside a bay. Every other one is yours, under Conductors and cables in Components, from one connection point to another.</p>
       <div class="gd-demo" data-demo="wires" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Line 1 and Line 2 tied by a conductor run by hand</span></figure>
         <ol class="gd-steps">
-          <li><h3>Click two connection points</h3><p>Pick a kind and the points that take it light up on the drawing: a terminal, a busbar, a bushing, a cable box. Click one, then the other, and the tool finds a way between them that keeps the clearances.</p></li>
-          <li><h3>Change the route</h3><p>Drag the conductor to bend it, the way a road or a trench bends, or type each bend's east, north and height in Properties. Each end has its own height. Route it again goes back to the tool's own way.</p></li>
+          <li><h3>Click two connection points</h3><p>Pick a kind and every point it can start from is marked on the drawing. Click one, and only the points it can end on stay marked: those of the same voltage that take that kind. Click the second, and the tool finds a way between them that keeps the clearances.</p></li>
+          <li><h3>Change the route</h3><p>Drag an overhead or tubular conductor to bend it, or type each bend's east, north and height in Properties. Drag an end to land it on another marked point. Route it again goes back to the tool's own way.</p></li>
           <li><h3>Say what it is</h3><p>Type its diameter, conductors per phase, make and spacing. It is counted in the Schedule and drawn on the single line diagram, the sections and the 3D model.</p></li>
         </ol>
       </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Kind</th><th scope="col">Runs between</th></tr></thead>
+        <tbody>
+          <tr><td>Flexible or tubular conductor</td><td>Equipment terminals, busbars, bushings and gantry jumpers of one voltage</td></tr>
+          <tr><td>Overhead line span</td><td>A line gantry's dead ends and a tower or pole outside the fence</td></tr>
+          <tr><td>HV and MV power cable</td><td>Cable sealing ends, switchboard panels, cable boxes and the cable riser of a tower outside</td></tr>
+          <tr><td>LV power cable</td><td>An auxiliary transformer or a generator, and a building, a switchboard or a kiosk</td></tr>
+          <tr><td>Neutral cable</td><td>A transformer's neutral and the earthing resistor of its voltage</td></tr>
+          <tr><td>Earth conductor</td><td>The earth studs and bases of plant and structures</td></tr>
+          <tr><td>Shield wire</td><td>The peaks of gantries and portals, the tips of lightning masts and the peak of a tower</td></tr>
+          <tr><td>Control cable</td><td>Equipment or a marshalling box, and a kiosk, a switchboard or the control building</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px">A terminal is rated for the current and the pull of the conductor on it, so most points are made for one circuit. The bay's own conductors count as yours do. A point with all it is made for on it has a dot in its ring, and picking it asks whether to take off what is there or keep both. Keep both, and the point is listed under Checks.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Connection point</th><th scope="col">Made for</th></tr></thead>
+        <tbody>
+          <tr><td>Bushings, cable box, sealing end, switchboard panel, one side of a breaker or CT, dead ends and jumpers of a gantry, neutral, earthing resistor</td><td>One circuit</td></tr>
+          <tr><td>One side of a disconnector, top of an arrester, VT or earth switch, auxiliary transformer or generator terminals</td><td>Two</td></tr>
+          <tr><td>Post insulator</td><td>Three: a conductor through it and a tee</td></tr>
+          <tr><td>LV supply to a building or a switchboard</td><td>Two in (normal and standby), any number out</td></tr>
+          <tr><td>LV supply to a kiosk</td><td>One in, any number out</td></tr>
+          <tr><td>Busbar, earth stud, shield wire peak, control cable entry</td><td>Any number</td></tr>
+        </tbody>
+      </table></div>
       <ul class="gd-facts">
+        <li>A tap that ends on an arrester, a VT, an earth switch or an auxiliary transformer does not count as a circuit.</li>
+        <li>Over a point that will not do, the words beside the pointer say why: another voltage, or a kind it does not take.</li>
+        <li>Power, neutral and control cables follow the cable trenches. Where no trench reaches an end, a new one is laid with the cable, and the tool says how many metres.</li>
+        <li>What stands off the diagram meets the yard at an external connection point, marked with a diamond: the dead ends of a line gantry for an overhead line, a cable sealing end or a switchboard panel for a cable.</li>
         <li>The Properties of a piece list its connection points, the kinds each one takes and at what voltage, with a Connect button beside each.</li>
         <li>A bay's own conductors are in its Properties under Conductors. Each can be given another size, taken over to bend by hand, or taken out.</li>
       </ul>
@@ -396,9 +425,9 @@
         <li>A national annex that asks for more (Sweden's H = N + 2500 mm, Norway's E = N + 2500 mm) is typed over the basis, under Clearances in the switchyard's Properties.</li>
         <li>Equipment inside a barrier fence is checked for its distance from the barrier instead of its height above the ground.</li>
         <li>A road is checked against the clearance a vehicle on it needs to the live parts beside and over it, so a maintenance road can pass between two rows of 400 kV equipment.</li>
-        <li>Lightning masts and earth wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
-        <li>Each gantry and portal carries its own earth wire across its peaks. Some utilities also string it between the structures, peak to peak: turn on Earthwires between structures in the site's properties to run it along each bay from the line gantry to the busbar's portals, across the busbars and along the row of gantries. Either way, each clamp is bonded to its peak and each column goes down to a pier with a riser to the earth grid. Checks reports the spans, the structures they land on and any end that lands on none.</li>
-        <li>A new design has no lightning masts, so its earth wires alone shield it. Where they do not reach (a tubular busbar, a transformer bay with no portal), the check names the conductors left open; turn on Lightning masts in Quick Builder to place masts over them.</li>
+        <li>Lightning masts and shield wires are checked by the rolling sphere method of IEEE 998 (a 24 m sphere): a point on a busbar or conductor the sphere can reach is reported.</li>
+        <li>A new design has no shield wires. Run one by hand from peak to peak, or set Shield wires in the site's properties (Earthing and lightning): On each structure puts one across the peaks of every gantry and portal, and Strung between the structures runs them along each bay from the line gantry to the busbar's portals, across the busbars and along the row of gantries. Each clamp is bonded to its peak, and each column goes down to a pier with a riser to the earth grid.</li>
+        <li>A new design has no lightning masts either, so Checks says it has no lightning shielding until you add one or the other. Lightning masts in Quick Builder places masts over the busbars and conductors.</li>
         <li>The earth grid under the yard is checked for touch and step voltage by IEEE 80, from the soil resistivity, mesh and earth fault current in the site's properties. A mesh of 0 takes the widest that passes. Replace it with a study on measured resistivity before detailed design. A new design leaves the grid off the drawings (Earth grid, in Drawing style); it is still sized and checked, and turning the toggle on draws it.</li>
         <li>A fence lower than 1.8 m is reported, and lower than 2.5 m on an Australian basis.</li>
       </ul>

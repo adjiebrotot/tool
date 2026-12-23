@@ -367,6 +367,7 @@ export function marshallingBox(g, W, L, z) {
     gland(g, x, y + off, z, 0.026);
     d.tube(roundedRun([[x, y + off, z], [x, y + off, ZP + 0.15], [x - 0.15, y + off, ZP]], 0.24), 0.024, 'cable');
   }
+  return [x - 0.15, y, 0];   // where its cables come up
 }
 
 // Half the rail gauge under a tank of length L: 2940 mm, 1435 mm under a short tank

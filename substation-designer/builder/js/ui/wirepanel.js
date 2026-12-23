@@ -1,7 +1,7 @@
 /* Properties of conductors: one run by hand, one of a bay's own, the list of a bay's conductors and
    the connection points of a piece of equipment or plant (conductors.js). */
 
-import { points, wiresOf, wireYard, runsOf, runWords, wireWords, runByHand, refIs } from '../conductors.js';
+import { points, pointOf, wiresOf, wireYard, runsOf, runWords, wireWords, runByHand, refIs, takesWords as takes, accepts, validPoints, hasLevel, kvWords, circuitsAt, heldBy, heldWords, heldRef } from '../conductors.js';
 import { CONN_KINDS, overhead } from '../parts/connection.js';
 import { DEFS } from '../library.js';
 import { bundleN } from '../parts/structures.js';
@@ -10,22 +10,20 @@ import { h, num, text, select, group, two, iconBtn, fold } from './fields.js';
 
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const KIND = Object.fromEntries(CONN_KINDS);
-const WHO = { cond: 'an overhead conductor', tube: 'a tube', cable: 'a power cable', ctrl: 'a control cable', ew: 'an earthwire', earth: 'an earth conductor' };
-const listed = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1] : l[0] || '';
 // What a connection point is made for, in words
-export const takesWords = p => 'Takes ' + listed(p.takes.map(k => WHO[k])) + (p.kv ? ', ' + p.kv + ' kV' : '');
+export const takesWords = p => (p.takes.length ? 'Takes ' + takes(p) : 'Kept for the conductor on it') + (p.kv ? ', ' + kvWords(p.kv) : '');
 
 export function createWirePanel(app, kit) {
   const { head, crumbs, btn, actions, delBtn, row, params, edit } = kit;
 
   /* ---- A conductor run by hand ---- */
   function wirePanel(w) {
-    const R = app.S.wires[w.id], P = R.P, over = overhead(P.kind), [E0, N0] = gridOf(app.d);
+    const R = app.S.wires[w.id], P = R.P, over = overhead(P.kind), bend = P.kind === 'cond' || P.kind === 'tube', [E0, N0] = gridOf(app.d);
     const set = (label, fn, o) => edit(label, d => { const f = findAny(d, w.id); if (f) fn(f.wire, d); }, o);
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
     wrap.appendChild(head('wire:' + P.kind, 'wire', w.desig + ', ' + KIND[P.kind].toLowerCase(), wireWords(app.d, w),
-      app.view === 'sld' ? 'Joined at its two ends. Its route is on the plan, where the ends and the bends are dragged.' : 'Drag an end onto another connection point, a bend to move it, or a run of it to pull a bend out. Double-click a bend to take it out.'));
+      app.view === 'sld' ? 'Joined at its two ends. Its route is on the plan, where the ends' + (bend ? ' and the bends' : '') + ' are dragged.' : 'Drag an end onto another connection point that suits it' + (bend ? ', a bend to move it, or a run of it to pull a bend out. Double-click a bend to take it out.' : '.')));
     const ends = ['a', 'b'].map((k, i) => {
       const p = R.ends[i], e = w[k], name = i ? 'Far end' : 'Start';
       if (p) {
@@ -40,14 +38,24 @@ export function createWirePanel(app, kit) {
           num({ label: 'North', unit: 'm', value: r3(at[1] + N0), min: N0 - 5000, max: N0 + 5000, step: 0.5, onChange: v => put(1, v) }),
           num({ label: 'Height', unit: 'm', value: r2(R.route[i ? R.route.length - 1 : 0][2]), min: -5, max: 60, step: 0.1, onChange: v => set('Raise an end of ' + w.desig, q => { q[k].z = v; }) })));
     });
-    wrap.appendChild(group('Connects', text({ label: 'Designation', value: w.desig, onChange: v => set('Rename ' + w.desig, q => { q.desig = v || q.desig; }) }), ...ends));
+    wrap.appendChild(group('Connects', text({ label: 'Designation', value: w.desig, onChange: v => set('Rename ' + w.desig, q => { q.desig = v || q.desig; }) }), level(w, R, set), ...ends));
     wrap.appendChild(routeGroup(w, R, set, over));
+    // (what it is: only what both its ends take)
+    const can = k => k === P.kind || R.ends.every(p => !p || accepts(p, k));
+    const defn = Object.assign({}, DEFS.wire, { params: DEFS.wire.params.map(p => p.k === 'kind' ? Object.assign({}, p, { opts: p.opts.filter(([k]) => can(k)) }) : p) });
     const c = figs(wireYard(app.d, w) || {}), apply = (label, fn) => set(label, q => { q.P = Object.assign({}, q.P); fn(q.P); });
-    wrap.appendChild(group(h('div', { class: 'group-title' }, 'What it is', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every parameter back to its default for its kind', onclick: () => set('Restore defaults', q => { q.P = q.P.kind ? { kind: q.P.kind } : {}; }) })),
-      ...params(DEFS.wire, w.P, c, apply, { defs: { z: R.z } }),
+    wrap.appendChild(group(h('div', { class: 'group-title' }, 'What it is', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every parameter back to its default for its kind', onclick: () => set('Restore defaults', q => { const { kind, kv } = q.P; q.P = {}; if (kind) q.P.kind = kind; if (kv) q.P.kv = kv; }) })),
+      ...params(defn, w.P, c, apply, { defs: { z: R.z } }),
       app.d.yards.length > 1 ? select({ label: 'Sized for', value: (wireYard(app.d, w) || {}).id, opts: app.d.yards.map(v => [v.id, v.name]), tip: 'The switchyard whose voltage sets its size, spacing and clearances.', onChange: v => set('Size ' + w.desig, q => { q.yard = v; }) }) : null));
     wrap.appendChild(actions(btn('Run another', () => app.startWire(P.kind), 'edit'), delBtn('Delete', w.id)));
     return wrap;
+  }
+  /* Its voltage level: what its ends are at. Typed only where neither says (a conductor of an older
+     design with nothing at its ends) */
+  function level(w, R, set) {
+    if (!hasLevel(R.P.kind)) return h('p', { class: 'field-sub', text: R.P.kind === 'ctrl' ? 'Voltage level: signals and auxiliary supplies.' : 'Voltage level: earth potential.' });
+    if (R.ends.some(p => p && p.kv)) return h('p', { class: 'field-sub', text: 'Voltage level: ' + (R.kv ? kvWords(R.kv) : 'not set') + ', from the points it is on.' });
+    return num({ label: 'Voltage level', unit: 'kV', value: R.kv, min: 0.1, max: 1200, step: 0.1, tip: 'Neither end says what voltage it is at.', onChange: v => set('Set the voltage of ' + w.desig, q => { q.P = Object.assign({}, q.P); if (v) q.P.kv = v; else delete q.P.kv; }) });
   }
   function routeGroup(w, R, set, over) {
     const [E0, N0] = gridOf(app.d), drawn = !!w.pts, run = R.out.run, via = (R.via || []).map(id => (findAny(app.d, id) || { item: {} }).item.desig).filter(Boolean);
@@ -96,19 +104,25 @@ export function createWirePanel(app, kit) {
 
   /* ---- The connection points of a piece ---- */
   function connections(id) {
-    const list = points(app.S).filter(p => p.o === id);
+    // (one that takes nothing of its own shows where an older design has a conductor on it)
+    const list = points(app.S).filter(p => p.o === id && !p.as && (p.takes.length || wiresOf(app.d).some(w => [w.a, w.b].some(e => refIs(e, p)))));
     if (!list.length) return null;
-    const f = findAny(app.d, id), own = f && f.kind === 'el' ? runsOf(app.S, f.bay.id) : [], l = h('div', { class: 'sdb-list' });
+    const l = h('div', { class: 'sdb-list' });
     for (const p of list) {
-      const on = [];
-      for (const w of wiresOf(app.d)) if ([w.a, w.b].some(e => refIs(e, p))) on.push([w.id, w.desig]);
-      for (const r of own) if (!r.off && r.key.split('>').includes(p.o + '.' + p.t)) on.push([f.bay.id + '~' + r.key, runWords(app.d, r.key)]);
+      // (all that is on it, whoever ran it, and how much of its room that takes)
+      const on = heldBy(app.d, app.S, p), c = p.slots || p.supply ? circuitsAt(app.d, app.S, p) : null;
+      const room = !c ? '' : p.slots ? ', ' + c.n + ' of ' + p.slots + ' in use' : ', ' + c.in.length + ' of ' + p.supply + ' LV suppl' + (p.supply > 1 ? 'ies' : 'y') + ' in';
       const nm = p.label.includes(', ') ? p.label.split(', ').slice(1).join(', ') : p.label.replace(/^\S+ /, '');
-      l.appendChild(h('div', { class: 'sdb-pt' }, h('div', { class: 'sdb-pt-t' }, h('b', { text: nm.charAt(0).toUpperCase() + nm.slice(1) }), h('span', { class: 'field-sub', text: takesWords(p) }),
-        ...on.map(([o, t]) => h('button', { type: 'button', class: 'sdb-link', text: t, onclick: () => app.select(o) }))),
-        h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Connect', title: 'Run a conductor from here', onclick: () => app.startWire(p.takes[0], { o: p.o, t: p.t }) })));
+      l.appendChild(h('div', { class: 'sdb-pt' }, h('div', { class: 'sdb-pt-t' }, h('b', { text: nm.charAt(0).toUpperCase() + nm.slice(1) }), h('span', { class: 'field-sub' + (c && (p.slots ? c.n > p.slots : c.in.length > p.supply) ? ' is-over' : ''), text: takesWords(p) + room }),
+        ...on.map(e => h('button', { type: 'button', class: 'sdb-link', text: heldWords(app.d, e).replace(/^./, v => v.toUpperCase()), onclick: () => app.select(heldRef(e)) }))),
+        p.takes.length ? h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Connect', title: 'Run a conductor from here', onclick: () => connect(p) }) : null));
     }
     return fold('points', 'Connection points', { sum: String(list.length) }, l);
+  }
+  // From a point: the first kind it takes that has somewhere to go, or the first with the reason why not
+  function connect(p) {
+    const q = pointOf(app.S, { o: p.o, t: p.t }), k = p.takes.find(v => validPoints(app.d, app.S, v, q).length);
+    app.startWire(k || p.takes[0], { o: p.o, t: p.t });
   }
   return { wirePanel, runPanel, bayConductors, connections };
 }

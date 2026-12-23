@@ -2445,13 +2445,16 @@ function fitSite(ctx) {
       return left + todo.length;
     };
     d.site.peaks = false;
-    let open = fill(false) > 0 ? fill(true) : 0;
+    // (with no shield wire strung, a mast that closes nothing is left out: what is open yet is the
+    // checks' to say, for a wire run by hand)
+    const last = d.site.ew !== 'none';
+    let open = fill(false) > 0 ? fill(last) : 0;
     // In a tight plot, ground nearer the fence and outside where the ring would run, before the
     // portals take earthwire peaks too
     // Even at a diagonal fence or a re-entrant corner, keep the whole
     // square pier and base plate (up to 2.3 m across) inside after rounding.
-    if (open > 0 && post) { fenceRoom = (mh + 0.05) * Math.SQRT2 + 0.01; rg = null; open = fill(true); }
-    if (open > 0) { delete d.site.peaks; open = fill(true); }
+    if (open > 0 && post) { fenceRoom = (mh + 0.05) * Math.SQRT2 + 0.01; rg = null; open = fill(last); }
+    if (open > 0) { delete d.site.peaks; open = fill(last); }
     if (!d.items.some(i => i.type === 'mast')) delete d.site.peaks;
     if (post) ctx.unshielded = open;
   };
