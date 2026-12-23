@@ -13,7 +13,7 @@
          files: ['report-eq.js', 'report.js'], // in that folder, in order
          state: function(){ return 'ready'; }, // 'none' | 'busy' | 'stale' | 'ready'
          data: function(){ return {...}; }     // what report.js writes from
-       });
+       });                                     // lang: 'id' on an Indonesian page, with that report's own file in files
        report.sync();                          // whenever the state may have moved
 
    none   no result yet: the link is not shown
@@ -32,7 +32,11 @@
     en: { link: 'Download Report', title: 'Preparing your report', load: 'Opening the report writer…', draw: 'Drawing the figures…', write: 'Laying out the pages…',
           done: 'Your report is ready', pages: function(n){ return n + (n === 1 ? ' page' : ' pages'); }, again: 'Download again', retry: 'Try again',
           failed: 'The report could not be made', net: 'A file it needs did not load. Check your connection.', other: 'Something in this result could not be written up.',
-          stale: 'Run the tool again to report on the new inputs.', close: 'Close' }
+          stale: 'Run the tool again to report on the new inputs.', close: 'Close' },
+    id: { link: 'Unduh Laporan', title: 'Menyiapkan laporan', load: 'Memuat penyusun laporan…', draw: 'Menggambar grafik…', write: 'Menata halaman…',
+          done: 'Laporan siap', pages: function(n){ return n + ' halaman'; }, again: 'Unduh lagi', retry: 'Coba lagi',
+          failed: 'Laporan gagal dibuat', net: 'Ada berkas yang gagal dimuat. Periksa koneksi internetmu.', other: 'Ada bagian dari hasil ini yang tidak dapat ditulis.',
+          stale: 'Hitung ulang dulu supaya laporannya memakai input terbaru.', close: 'Tutup' }
   };
 
   /* ── What the click brings in ── */

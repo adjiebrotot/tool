@@ -12,8 +12,11 @@ so ten are drawn from its own and put under the tnum feature: each centred in th
 same width, the 1 with a foot that fills it. The tables ask for them; prose does not.
 
   pip install fonttools
-  npm i @expo-google-fonts/noto-sans     (anywhere; pass the folder it lands in)
-  python3 _ref/report-font.py <folder with NotoSans_400Regular.ttf and _600SemiBold.ttf>
+  npm i @expo-google-fonts/noto-sans @expo-google-fonts/dm-sans     (anywhere; pass the folder they land in)
+  python3 _ref/report-font.py <folder with NotoSans_400Regular.ttf, _600SemiBold.ttf and DMSans_400Regular_Italic.ttf>
+
+report-400i.ttf is DM Sans Italic with the same characters less the ones it lacks: it sets the
+foreign words of an Indonesian report and nothing else, so only that report loads it.
 """
 import glob, os, sys
 from fontTools.ttLib import TTFont
@@ -92,6 +95,15 @@ def main(folder):
         path = os.path.join(OUT, 'report-%d.ttf' % wght)
         f.save(path)
         print(os.path.relpath(path), os.path.getsize(path), 'bytes; still missing:', ' '.join('U+%04X' % c for c in left) or 'none')
+
+    f = TTFont(glob.glob(os.path.join(folder, '**', 'DMSans_400Regular_Italic.ttf'), recursive=True)[0])
+    o = subset.Options(); o.layout_features = ['kern']; o.name_IDs = [1, 2, 4, 6, 13, 14]; o.hinting = False; o.notdef_outline = True
+    s = subset.Subsetter(o); s.populate(unicodes=KEEP); s.subset(f)
+    for r in f['name'].names:
+        if r.nameID in (1, 4): r.string = 'Brotools Report Italic'
+        if r.nameID == 6: r.string = 'BrotoolsReport-400i'
+    path = os.path.join(OUT, 'report-400i.ttf'); f.save(path)
+    print(os.path.relpath(path), os.path.getsize(path), 'bytes')
 
 
 if __name__ == '__main__':

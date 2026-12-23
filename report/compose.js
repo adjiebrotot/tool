@@ -15,12 +15,16 @@
    In any text, {fig:cap}, {tab:build} and {sec:Assumptions} become the number
    that figure, table or section ends up with. A name with no figure, table or
    section behind it is an error, so a report never points at nothing.
+
+   A tool with an Indonesian page writes its Indonesian report on its own:
+   define(tool, {...}, 'id'), with R speaking Indonesian and *a foreign word*
+   set in italics. Its sections are {sec:Data Input}, {sec:Metodologi}, ….
    ────────────────────────────────────────────────────────────────────────── */
 (function(global){
   'use strict';
   var T = global.ToolReport = global.ToolReport || {};
   var tools = {}, eqs = {};
-  T.define = function(tool, def){ tools[tool] = def; };
+  T.define = function(tool, def, lang){ tools[tool + (lang === 'id' ? '|id' : '')] = def; };
   // Formulas drawn ahead of time (_ref/report-eq.mjs): each letter's outline once, named ~n~ in a formula.
   T.equations = function(tool, shapes, set){
     Object.keys(set).forEach(function(k){ set[k].svg = set[k].svg.replace(/~(\d+)~/g, function(_, n){ return shapes[+n]; }); });
@@ -116,13 +120,19 @@
   };
 
   /* ── The date and time of the report, on the reader's own clock ── */
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var SAYS = {
+    en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+          months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+          fig: 'Figure', tab: 'Table', sec: 'Section', more: 'continued', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address', file: 'report' },
+    id: { days: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+          months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+          fig: 'Gambar', tab: 'Tabel', sec: 'Bagian', more: 'lanjutan', contents: 'Daftar Isi', made: 'Dibuat dengan', at: 'Dibuat pada', address: 'Alamat', file: 'laporan' }
+  };
   function two(n){ return (n < 10 ? '0' : '') + n; }
-  function stamp(t){
+  function stamp(t, S){
     var m = -t.getTimezoneOffset(), a = Math.abs(m), zone = 'GMT' + (m ? (m < 0 ? '−' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + two(a % 60) : '') : '');
-    var date = t.getDate() + ' ' + MONTHS[t.getMonth()] + ' ' + t.getFullYear(), time = two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds());
-    return { long: DAYS[t.getDay()] + ', ' + date + ', ' + time + ' (' + zone + ')', short: date + ', ' + time + ' (' + zone + ')', iso: t.toISOString(),
+    var date = t.getDate() + ' ' + S.months[t.getMonth()] + ' ' + t.getFullYear(), time = two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds());
+    return { long: S.days[t.getDay()] + ', ' + date + ', ' + time + ' (' + zone + ')', short: date + ', ' + time + ' (' + zone + ')', iso: t.toISOString(),
              file: t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + '-' + two(t.getHours()) + two(t.getMinutes()) };
   }
 
@@ -170,34 +180,105 @@
     return { src: c.toDataURL('image/png'), w: c.width / k, h: c.height / k };
   };
 
+  /* A drawing that is already an SVG goes in as one, so its lines and letters stay
+     sharp. svg: its text, or the element on the stage or on the page, whose
+     colours and letters are read from the style sheet and written on each part
+     (the PDF knows no style sheet). A label with an outline in the ground's colour
+     is drawn twice, outline first: the PDF paints a stroke over its fill. */
+  var DRAWN = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'font-size', 'font-weight', 'font-style', 'text-anchor'];
+  R.vector = function(svg){
+    var el;
+    if(typeof svg === 'string') el = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+    else {
+      el = svg.cloneNode(true);
+      var from = svg.querySelectorAll('*'), to = el.querySelectorAll('*'), drop = [];
+      for(var i = 0; i < from.length; i++){
+        if(!/^(g|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|use)$/i.test(from[i].tagName)) continue;
+        var cs = getComputedStyle(from[i]);
+        if(cs.display === 'none' || cs.visibility === 'hidden'){ drop.push(to[i]); continue; }
+        DRAWN.forEach(function(k){ var v = cs.getPropertyValue(k); if(v && v !== 'normal' && v !== 'auto') to[i].setAttribute(k, v.replace(/px$/, '')); });
+        if(/stroke/.test(cs.paintOrder)) to[i].setAttribute('paint-order', 'stroke');
+      }
+      drop.forEach(function(d){ d.remove(); });
+    }
+    el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    var box = (el.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if(box.length !== 4){ box = [0, 0, parseFloat(el.getAttribute('width')), parseFloat(el.getAttribute('height'))]; el.setAttribute('viewBox', box.join(' ')); }
+    el.removeAttribute('width'); el.removeAttribute('height'); el.removeAttribute('style'); el.removeAttribute('class');
+    [].forEach.call(el.querySelectorAll('style,script,title,desc,foreignObject'), function(q){ q.remove(); });
+    [].forEach.call(el.querySelectorAll('*'), function(q){ q.removeAttribute('class'); q.removeAttribute('style'); q.removeAttribute('font-family'); });
+    [].forEach.call(el.querySelectorAll('text[paint-order]'), function(q){
+      if(!/^stroke/.test(q.getAttribute('paint-order')) || !(parseFloat(q.getAttribute('stroke-width')) > 0)) return;
+      var top = q.cloneNode(true);
+      [top].concat([].slice.call(top.querySelectorAll('*'))).forEach(function(n){ n.removeAttribute('stroke'); n.removeAttribute('stroke-width'); });
+      q.parentNode.insertBefore(top, q.nextSibling);
+    });
+    el.removeAttribute('font-family');
+    return { svg: new XMLSerializer().serializeToString(el), w: box[2], h: box[3] };
+  };
+
   // A number keeps its unit, and a figure its number, on one line: the space between them does not break.
   function tie(s){
-    return s.replace(/(\d) (?=(?:MW|GW|kW|MWh|GWh|MVA|kV|A|km|m|bn|t|million|billion|thousand|tonnes?|hours?|years?|months?)\b)/g, '$1\u00a0').replace(/\b(Figures?|Tables?|Section|Equations?) (?=\d)/g, '$1\u00a0');
+    return s.replace(/(\d) (?=(?:MW|GW|kW|MWh|GWh|MVA|Mvar|kV|A|km|m|bn|t|million|billion|trillion|thousand|tonnes?|hours?|years?|months?|juta|miliar|triliun|ribu|tahun|bulan)\b)/g, '$1\u00a0')
+      .replace(/\b(Figures?|Tables?|Section|Equations?|Gambar|Tabel|Bagian|Persamaan) (?=\d)/g, '$1\u00a0').replace(/\bRp (?=\d)/g, 'Rp\u00a0');
   }
+
+  /* ── The same helpers in Indonesian: 1.234,5 and "Rp1,2 miliar" ── */
+  var I = R.id = Object.create(R);
+  var flip = function(s){ return s.replace(/[.,]/g, function(c){ return c === '.' ? ',' : '.'; }); };
+  I.list = function(parts){
+    if(parts.length < 2) return parts.join('');
+    var hard = parts.some(function(p){ return /, /.test(p); }) && parts.length > 2, sep = hard ? '; ' : ', ';
+    return parts.slice(0, -1).join(sep) + (hard ? '; dan ' : parts.length > 2 ? ', dan ' : ' dan ') + parts[parts.length - 1];
+  };
+  I.count = function(n){ return ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'][n] || String(n); };
+  I.group = function(x, d){ return flip(R.group(x, d)); };
+  I.about = function(x){ return flip(R.about(x)).replace('about ', 'sekitar '); };
+  I.an = function(n){ return String(n); };
+  I.verb = function(name, one){ return one; };
+  I.money = function(x, cur){
+    var a = Math.abs(x), u = a >= 999.5e9 ? [1e12, ' triliun'] : a >= 999.5e6 ? [1e9, ' miliar'] : a >= 999.5e3 ? [1e6, ' juta'] : [1, ''], v = a / u[0];
+    return (x < 0 ? '−' : '') + (cur || '') + (u[1] ? (v >= 9.95 ? I.group(v) : flip(v.toFixed(1)).replace(/,0$/, '')) + u[1] : I.group(v));
+  };
+  I.pct = function(share){ return flip(R.pct(share)); };
+  I.part = function(share){
+    var S = [[0.25, 'seperempat'], [1 / 3, 'sepertiga'], [0.5, 'separuh'], [2 / 3, 'dua pertiga'], [0.75, 'tiga perempat']];
+    if(share > 0.995) return share > 0.9999 ? 'seluruh' : 'hampir seluruh';
+    for(var i = 0; i < S.length; i++){
+      var gap = share - S[i][0];
+      if(Math.abs(gap) < 0.012) return 'sekitar ' + S[i][1];
+      if(Math.abs(gap) < 0.035) return (gap < 0 ? 'hampir ' : 'sedikit di atas ') + S[i][1];
+    }
+    return I.pct(share);
+  };
 
   /* ── A report as it is written ── */
   function Doc(tool, def, o){
     this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.n = { fig: 0, tab: 0, eq: 0 };
-    this.when = stamp(o.when); this.model = { v: 1, tool: tool, name: def.name, lang: o.lang, url: 'tool.adjiebrotots.com/' + tool + '/', when: this.when };
+    var S = this.says = SAYS[o.lang] || SAYS.en;
+    this.when = stamp(o.when, S);
+    this.model = { v: 1, tool: tool, name: def.name, lang: o.lang, url: 'tool.adjiebrotots.com/' + tool + '/' + (o.lang === 'id' ? 'id/' : ''), when: this.when,
+                   says: { fig: S.fig, tab: S.tab, contents: S.contents, made: S.made, at: S.at, address: S.address } };
   }
   Doc.prototype = {
     cover: function(c){ this.model.cover = c; },
-    section: function(title){ this.sections.push({ title: title, blocks: [] }); this.names['sec:' + title] = 'Section ' + this.sections.length; this.sub = 0; },
+    section: function(title){ this.sections.push({ title: title, blocks: [] }); this.names['sec:' + title] = this.says.sec + ' ' + this.sections.length; this.sub = 0; },
     put: function(b){ this.sections[this.sections.length - 1].blocks.push(b); return b; },
     h: function(title){ this.sub++; this.put({ t: 'h', n: this.sections.length + '.' + this.sub, text: title }); },
     // Sentences may come with gaps (a false, an empty string) where a plan has nothing to say.
     p: function(){ var s = [].concat.apply([], arguments).filter(Boolean).join(' '); if(s) this.put({ t: 'p', text: s }); },
     bullets: function(items){ items = items.filter(Boolean); if(items.length) this.put({ t: 'ul', items: items }); },
     metrics: function(items){ this.put({ t: 'metrics', items: items }); },
-    fig: function(key, pic, caption){ this.names['fig:' + key] = 'Figure ' + (++this.n.fig); this.put({ t: 'fig', n: this.n.fig, pic: pic, text: caption }); },
+    // pic: from R.picture (a drawn chart) or R.vector (an SVG). It prints as wide as the text, or as tall as pic.maxH (points; 540 if not given).
+    fig: function(key, pic, caption){ this.names['fig:' + key] = this.says.fig + ' ' + (++this.n.fig); this.put({ t: 'fig', n: this.n.fig, pic: pic, text: caption }); },
     /* cols: [{ head, w, left }], a number's width left out to fit what it holds;
        rows of cells; total: how many rows at the foot are totals. A table with no
        caption has no number either, and stands for the heading above it. more
        carries on the table before, under its number. */
     table: function(key, o){
       var n = !o.caption ? 0 : o.more ? this.n.tab : ++this.n.tab;
-      if(n) this.names['tab:' + key] = 'Table ' + n;
-      this.put({ t: 'table', n: n, text: o.caption ? o.caption + (o.more ? ' (continued)' : '') : '', more: !!o.more, cols: o.cols, rows: o.rows, total: o.total || 0, note: o.note || '' });
+      if(n) this.names['tab:' + key] = this.says.tab + ' ' + n;
+      this.put({ t: 'table', n: n, text: o.caption ? o.caption + (o.more ? ' (' + this.says.more + ')' : '') : '', more: !!o.more, cols: o.cols, rows: o.rows, total: o.total || 0, note: o.note || '' });
     },
     // Inputs and their values, two columns under the heading that names them.
     pairs: function(rows){ this.put({ t: 'pairs', rows: rows.filter(Boolean) }); },
@@ -212,13 +293,14 @@
         return v;
       };
       this.model.sections = fill(this.sections);
-      this.model.file = this.tool.replace(/\//g, '-') + '-report-' + this.when.file + '.pdf';
+      this.model.file = this.tool.replace(/\//g, '-') + '-' + this.says.file + '-' + this.when.file + '.pdf';
       return this.model;
     }
   };
 
   /* ── The last page, the same words on every report but for the tool's own ── */
   function disclaimer(d, def){
+    if(d.model.lang === 'id') return penafian(d, def);
     d.section('Disclaimer');
     d.p('This report was generated automatically by ' + d.model.url + ' on ' + d.when.long + '. It has not been reviewed by the creator of the tool.');
     d.p('The results follow from the inputs in {sec:Input Data} and from the simplified model described in {sec:Methodology} and {sec:Assumptions}. The tool and this report are free and are provided as they are. They are general information and are not ' + def.advice + ' advice.');
@@ -227,11 +309,20 @@
     d.p('Rights that the law does not allow to be excluded, including those under the Australian Consumer Law, are not affected. The full terms are at tool.adjiebrotots.com/disclaimer/.');
   }
 
+  function penafian(d, def){
+    d.section('Penafian');
+    d.p('Laporan ini dibuat secara otomatis oleh ' + d.model.url + ' pada ' + d.when.long + '. Pembuat *tool* belum memeriksanya.');
+    d.p('Hasil di dalam laporan ini berasal dari *input* pada {sec:Data Input} dan dari model sederhana yang dijelaskan pada {sec:Metodologi} dan {sec:Asumsi}. *Tool* dan laporan ini gratis dan disediakan sebagaimana adanya. Isinya adalah informasi umum, bukan nasihat ' + def.advice + '.');
+    [].concat(def.disclaimer).forEach(function(s){ d.p(s); });
+    d.p('Sejauh maksimum yang diizinkan oleh hukum, Adjie Brotosukmono selaku pembuat *tool* tidak bertanggung jawab atas hasil yang ditampilkan oleh *tool* maupun laporan ini, atau atas kerugian apa pun yang timbul karena mengandalkannya. Orang yang membuat laporan ini bertanggung jawab sepenuhnya untuk memeriksa *input* dan hasilnya, serta atas setiap keputusan yang diambil berdasarkan laporan ini.');
+    d.p('Hak yang menurut hukum tidak dapat dikesampingkan, termasuk hak berdasarkan Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen, tidak terpengaruh. Ketentuan lengkapnya ada di tool.adjiebrotots.com/disclaimer/id/.');
+  }
+
   T.compose = function(tool, input, o){
-    var def = tools[tool];
+    var def = tools[tool + (o.lang === 'id' ? '|id' : '')];
     if(!def) throw new Error('No report is written for ' + tool);
     var d = new Doc(tool, def, o);
-    def.write(d, input, R);
+    def.write(d, input, o.lang === 'id' ? R.id : R);
     disclaimer(d, def);
     return d.end();
   };

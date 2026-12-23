@@ -45,14 +45,24 @@
   var air = 1;
   // A short last word keeps the one before it, so no paragraph ends on a line of its own.
   function close(t){ return t.replace(/ (\S{1,8})$/, '\u00a0$1'); }
+  // In an Indonesian report *a foreign word* is set in italics.
+  var slant = false;
+  function rich(t){
+    if(!slant || String(t).indexOf('*') < 0) return t;
+    return String(t).split(/\*([^*\s](?:[^*]*[^*\s])?)\*/).map(function(q, i){ return i % 2 ? { text: q, italics: true } : { text: q }; }).filter(function(q){ return q.text; });
+  }
   // Running text. A unit such as "25 m/s" would be split at its slash, so a word that holds one is set whole.
   function run(t){
-    t = close(t);
-    return /\w\/\w/.test(t) ? t.split(/([^ ]*\w\/\w[^ ]*)/).filter(Boolean).map(function(q){ return /\w\/\w/.test(q) ? { text: q, noWrap: true } : { text: q }; }) : t;
+    var parts = rich(close(t));
+    if(!/\w\/\w/.test(t)) return parts;
+    return [].concat.apply([], [].concat(parts).map(function(b){
+      var q = b.text || b;
+      return q.split(/([^ ]*\w\/\w[^ ]*)/).filter(Boolean).map(function(w){ var n = { text: w }; if(/\w\/\w/.test(w)) n.noWrap = true; if(b.italics) n.italics = true; return n; });
+    }));
   }
   var DRAW = {
     p: function(b){ return { text: run(b.text), margin: [0, 0, 0, 8.5 * air] }; },
-    h: function(b){ return { text: [{ text: b.n, color: ACCENT }, '   ' + b.text], style: 'h2', margin: [0, 8 * air, 0, 6 * air], id: 's' + b.n }; },
+    h: function(b){ return { text: [{ text: b.n, color: ACCENT }, '   '].concat(rich(b.text)), style: 'h2', margin: [0, 8 * air, 0, 6 * air], id: 's' + b.n }; },
     ul: function(b){
       return { stack: b.items.map(function(t){
         return { columns: [{ width: 13, canvas: [{ type: 'ellipse', x: 3, y: 6.4, r1: 1.7, r2: 1.7, color: ACCENT }] }, { width: '*', text: run(t) }], margin: [0, 0, 0, 2.6 * air], unbreakable: true };
@@ -60,14 +70,19 @@
     },
     metrics: function(b){
       return { table: { widths: b.items.map(function(){ return '*'; }), body: [b.items.map(function(m){
-        return { stack: [{ text: m.label, fontSize: 8.2, color: MUTED }, { text: m.value, fontSize: 16.5, bold: true, lineHeight: 1.15, margin: [0, 3, 0, 3] }, { text: m.sub || ' ', fontSize: 7.8, color: MUTED, lineHeight: 1.05 }], margin: [11, 10, 9, 10] };
+        return { stack: [{ text: rich(m.label), fontSize: 8.2, color: MUTED }, { text: m.value, fontSize: 16.5, bold: true, lineHeight: 1.15, margin: [0, 3, 0, 3] }, { text: rich(m.sub || ' '), fontSize: 7.8, color: MUTED, lineHeight: 1.05 }], margin: [11, 10, 9, 10] };
       })] }, layout: { hLineWidth: function(){ return 0; }, vLineWidth: function(i, n){ return i > 0 && i < n.table.widths.length ? 0.7 : 0; }, vLineColor: function(){ return RULE; }, fillColor: function(){ return SOFT; },
         paddingLeft: zero, paddingRight: zero, paddingTop: zero, paddingBottom: zero }, margin: [0, 4, 0, 16] };
     },
-    fig: function(b){ return { stack: [{ image: b.pic.src, width: BODY }, caption('Figure ' + b.n, b.text, [0, 5, 0, 13])] }; },
+    // As wide as the text, or less where that would make it too tall for a page.
+    fig: function(b){
+      var p = b.pic, w = Math.min(BODY, (p.maxH || 540) * p.w / p.h), node = p.svg ? { svg: p.svg, width: w, font: 'Report' } : { image: p.src, width: w };
+      if(w < BODY - 1) node.margin = [(BODY - w) / 2, 0, 0, 0];
+      return { stack: [node, caption(says.fig + ' ' + b.n, b.text, [0, 5, 0, 13])] };
+    },
     table: function(b){
       var cols = b.cols, n = cols.length, size = n > 10 ? 7.5 : 8.2, W = widths(b, size), GUT = gut(n);
-      var cell = function(t, c, o){ var x = { text: String(t), alignment: c.left ? 'left' : 'right', fontSize: size, lineHeight: 1.05 }; if(!c.left){ x.fontFeatures = ['tnum']; x.noWrap = x.text.indexOf('\n') < 0; } for(var k in o) x[k] = o[k]; return x; };
+      var cell = function(t, c, o){ var x = { text: c.left ? rich(String(t)) : String(t), alignment: c.left ? 'left' : 'right', fontSize: size, lineHeight: 1.05 }; if(!c.left){ x.fontFeatures = ['tnum']; x.noWrap = String(t).indexOf('\n') < 0; } for(var k in o) x[k] = o[k]; return x; };
       var foot = b.rows.length - b.total;
       var body = [cols.map(function(c){ return cell(c.head, c, { bold: true, color: MUTED, fontSize: size - 0.4 }); })].concat(b.rows.map(function(r, i){
         return r.map(function(t, j){ return cell(t, cols[j], i >= foot ? { bold: true } : null); });
@@ -76,12 +91,12 @@
         hLineWidth: function(i, t){ return i === 0 ? 0 : i === 1 || i === foot + 1 && b.total ? 0.9 : i === t.table.body.length ? 0.9 : 0.4; },
         hLineColor: function(i, t){ return i === 1 || i === t.table.body.length || i === foot + 1 && b.total ? '#8C99B0' : RULE; },
         vLineWidth: zero, paddingLeft: function(i){ return i ? GUT : 0; }, paddingRight: function(i, t){ return i === t.table.widths.length - 1 ? 0 : GUT; }, paddingTop: function(){ return 4; }, paddingBottom: function(){ return 3.2; } } };
-      var out = b.text ? [caption('Table ' + b.n, b.text, [0, 6, 0, 5]), node] : [node];
-      out.push(b.note ? { text: b.note, fontSize: 7.8, color: MUTED, lineHeight: 1.1, margin: [0, 5, 0, 14] } : { text: '', margin: [0, 0, 0, 13] });
+      var out = b.text ? [caption(says.tab + ' ' + b.n, b.text, [0, 6, 0, 5]), node] : [node];
+      out.push(b.note ? { text: rich(b.note), fontSize: 7.8, color: MUTED, lineHeight: 1.1, margin: [0, 5, 0, 14] } : { text: '', margin: [0, 0, 0, 13] });
       return { stack: out, unbreakable: b.rows.length <= 22 };
     },
     pairs: function(b){
-      return { unbreakable: true, table: { widths: [190, '*'], body: b.rows.map(function(r){ return [{ text: r[0], color: MUTED, fontSize: 8.6, lineHeight: 1.05 }, { text: r[1], fontSize: 8.6, lineHeight: 1.05 }]; }) }, layout: {
+      return { unbreakable: true, table: { widths: [190, '*'], body: b.rows.map(function(r){ return [{ text: rich(r[0]), color: MUTED, fontSize: 8.6, lineHeight: 1.05 }, { text: rich(r[1]), fontSize: 8.6, lineHeight: 1.05 }]; }) }, layout: {
         hLineWidth: function(i, t){ return i === 0 || i === t.table.body.length ? 0.9 : 0.4; }, hLineColor: function(i, t){ return i === 0 || i === t.table.body.length ? '#8C99B0' : RULE; },
         vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 4; }, paddingBottom: function(){ return 3.2; } }, margin: [0, 2, 0, 14] };
     },
@@ -93,13 +108,14 @@
     where: function(b){
       var size = 8.8, rows = [], one = b.rows.length < 3, half = one ? b.rows.length : Math.ceil(b.rows.length / 2), sym = 38;
       b.rows.forEach(function(r){ sym = Math.max(sym, Math.ceil(r[0].w * size) + 4); });
-      var pair = function(r){ return r ? [eqNode(r[0], size, { margin: [0, Math.max(0, 8.1 - r[0].up * size), 0, 0] }), { text: r[1], fontSize: 8.6, lineHeight: 1.05, color: INK }] : [{ text: '' }, { text: '' }]; };
+      var pair = function(r){ return r ? [eqNode(r[0], size, { margin: [0, Math.max(0, 8.1 - r[0].up * size), 0, 0] }), { text: rich(r[1]), fontSize: 8.6, lineHeight: 1.05, color: INK }] : [{ text: '' }, { text: '' }]; };
       for(var i = 0; i < half; i++) rows.push(one ? pair(b.rows[i]) : pair(b.rows[i]).concat([{ text: '' }], pair(b.rows[i + half])));
       return { unbreakable: true, table: { widths: one ? [sym, '*'] : [sym, '*', 6, sym, '*'], body: rows, dontBreakRows: true }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: function(i){ return i % 3 === 2 ? 0 : 4; }, paddingTop: function(){ return 1.6; }, paddingBottom: function(){ return 1.6; } }, margin: [0, 0, 0, 13 * air] };
     }
   };
+  var says = { fig: 'Figure', tab: 'Table', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address' };
   function zero(){ return 0; }
-  function caption(n, t, m){ return { text: [{ text: n + '.  ', bold: true, color: ACCENT }, { text: t }], fontSize: 8.6, lineHeight: 1.1, color: MUTED, margin: m }; }
+  function caption(n, t, m){ return { text: [{ text: n + '.  ', bold: true, color: ACCENT }, { text: rich(t) }], fontSize: 8.6, lineHeight: 1.1, color: MUTED, margin: m }; }
 
   /* A heading stays with what follows it, and a figure with the line that
      introduces it: they are set as one piece that a page never splits. */
@@ -123,6 +139,7 @@
 
   // closer: the sections to set closer, by index. A mark of no size ends each section, to be asked afterwards where it came to stand.
   function lay(m, closer){
+    slant = m.lang === 'id'; says = m.says || says;
     var C = m.cover, content = [], ends = [];
     var row = function(k, v, link){ return [{ text: k, color: MUTED, fontSize: 9 }, { text: v, fontSize: 9, link: link || undefined, color: link ? ACCENT : INK }]; };
     var toc = [];
@@ -132,7 +149,7 @@
     m.sections.forEach(function(s, i){
       var line = function(n, t, id, sub){
         var z = sub ? 8.9 : 10.2;
-        return [{ text: n, color: sub ? MUTED : ACCENT, bold: !sub, fontSize: z, lineHeight: lh, linkToDestination: id }, { text: t, bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh, linkToDestination: id },
+        return [{ text: n, color: sub ? MUTED : ACCENT, bold: !sub, fontSize: z, lineHeight: lh, linkToDestination: id }, { text: rich(t), bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh, linkToDestination: id },
                 { pageReference: id, alignment: 'right', bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh }];
       };
       toc.push(line(String(i + 1), s.title, 'sec' + (i + 1)));
@@ -140,10 +157,10 @@
     });
     content.push({ columns: [{ width: 30, svg: MARK }, { width: '*', text: 'Adjie Brotools', bold: true, fontSize: 12, margin: [11, 7.5, 0, 0] }] },
       { text: C.title, fontSize: 30, bold: true, lineHeight: 1.12, margin: [0, 46, 40, 10] },
-      { text: C.subtitle, fontSize: 13, color: MUTED, lineHeight: 1.35, margin: [0, 0, 60, 24] },
+      { text: rich(C.subtitle), fontSize: 13, color: MUTED, lineHeight: 1.35, margin: [0, 0, 60, 24] },
       rule(BODY, 0, ACCENT, 2),
-      { table: { widths: [92, '*'], body: [row('Prepared with', m.name)].concat(C.of ? [row(C.of[0], C.of[1])] : [], [row('Generated on', m.when.long), row('Address', m.url, 'https://' + m.url)]) }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 2.6; }, paddingBottom: function(){ return 2.6; } }, margin: [0, 14, 0, 30] },
-      { text: 'Contents', fontSize: 13, bold: true, margin: [0, 0, 0, 8] },
+      { table: { widths: [92, '*'], body: [row(says.made, m.name)].concat(C.of ? [row(C.of[0], C.of[1])] : [], [row(says.at, m.when.long), row(says.address, m.url, 'https://' + m.url)]) }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 2.6; }, paddingBottom: function(){ return 2.6; } }, margin: [0, 14, 0, 30] },
+      { text: says.contents, fontSize: 13, bold: true, margin: [0, 0, 0, 8] },
       { table: { widths: [30, '*', 40], body: toc, dontBreakRows: true }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(i, t){ return i && t.table.body[i][0].bold ? (tight ? 3.4 : 5) : tight ? 0.3 : 1.1; }, paddingBottom: function(){ return tight ? 0.3 : 1.1; } } });
     m.sections.forEach(function(s, i){
       content.push({ stack: [{ text: [{ text: String(i + 1), color: ACCENT }, '   ' + s.title], fontSize: 21, bold: true, lineHeight: 1.15, id: 'sec' + (i + 1) }, rule(BODY, 7)], margin: [0, 0, 0, 15], pageBreak: 'before' });
@@ -156,7 +173,7 @@
     });
     return { ends: ends, dd: {
       pageSize: 'A4', pageMargins: [L, 74, RGT, 62], content: content,
-      info: { title: C.title + ': ' + C.subtitle, author: 'Adjie Brotools', subject: m.name, creator: m.url, producer: m.url },
+      info: { title: C.title + ': ' + (slant ? C.subtitle.replace(/\*/g, '') : C.subtitle), author: 'Adjie Brotools', subject: m.name, creator: m.url, producer: m.url },
       defaultStyle: { font: 'Report', fontSize: 9.9, lineHeight: 1.15, color: INK },
       styles: { h2: { fontSize: 13, bold: true, lineHeight: 1.1 } },
       header: function(page){
@@ -170,11 +187,13 @@
   /* ── Fonts, once a worker ── */
   function base64(buf){ var a = new Uint8Array(buf), s = ''; for(var i = 0; i < a.length; i += 32768) s += String.fromCharCode.apply(null, a.subarray(i, i + 32768)); return btoa(s); }
   function net(e){ e = e instanceof Error ? e : new Error(String(e)); e.net = true; return e; }
-  function fonts(base){
-    return Promise.all(['400', '600'].map(function(w){
+  function fonts(base, faces){
+    return Promise.all((faces || ['400', '600']).map(function(w){
       return fetch(base + 'fonts/report-' + w + '.ttf').then(function(r){ if(!r.ok) throw new Error('fonts ' + r.status); return r.arrayBuffer(); }).then(base64);
     })).catch(function(e){ throw net(e); });
   }
+  // The slanted face is for the foreign words of an Indonesian report, so only that one fetches it.
+  function allFaces(base, two, m){ return m.lang !== 'id' ? two : fonts(base, ['400i']).then(function(it){ return two.concat(it); }); }
   // The sections whose last page holds only a line or two, told by the mark set after each.
   function thin(ends){
     var at = ends.map(function(e){ return e.positions && e.positions[0] || { pageNumber: 0, verticalRatio: 1 }; });
@@ -193,8 +212,8 @@
   /* A section that ends on a page of a line or two is set once more, a little
      closer, and the report that comes out shorter is the one that is kept. */
   function build(pdfMake, faces, m, onProgress){
-    pdfMake.vfs = { 'r400.ttf': faces[0], 'r600.ttf': faces[1] };
-    pdfMake.fonts = { Report: { normal: 'r400.ttf', bold: 'r600.ttf', italics: 'r400.ttf', bolditalics: 'r600.ttf' } };
+    pdfMake.vfs = { 'r400.ttf': faces[0], 'r600.ttf': faces[1], 'i400.ttf': faces[2] || faces[0] };
+    pdfMake.fonts = { Report: { normal: 'r400.ttf', bold: 'r600.ttf', italics: 'i400.ttf', bolditalics: 'r600.ttf' } };
     return draw(pdfMake, m, null, function(p){ onProgress(p * 0.6); }).then(function(a){
       if(!a.thin.length) return a;
       return draw(pdfMake, m, a.thin, function(p){ onProgress(0.6 + p * 0.4); }).then(function(b){ return b.pages < a.pages ? b : a; });
@@ -205,11 +224,11 @@
     // pdfmake is written for a page and looks for these two; it draws with neither.
     self.window = self;
     self.document = { createElement: function(){ return { style: {} }; }, createElementNS: function(){ return {}; }, documentElement: { style: {} } };
-    var faces = fonts(self.location.href.replace(/pdf\.js.*$/, '')), lib = null;
+    var base = self.location.href.replace(/pdf\.js.*$/, ''), faces = fonts(base), lib = null;
     faces.catch(function(){});
     try { self.importScripts(LIB); lib = self.pdfMake; } catch(e){ /* told when a report is asked for */ }
     self.onmessage = function(ev){
-      Promise.resolve().then(function(){ if(!lib) throw net('pdfmake did not load'); return faces; }).then(function(f){
+      Promise.resolve().then(function(){ if(!lib) throw net('pdfmake did not load'); return faces; }).then(function(f){ return allFaces(base, f, ev.data); }).then(function(f){
         return build(lib, f, ev.data, function(p){ self.postMessage({ progress: p }); });
       }).then(function(out){ self.postMessage(out, [out.pdf]); }, function(e){ self.postMessage({ error: String(e && e.stack || e), net: !!(e && e.net) }); });
     };
@@ -220,7 +239,7 @@
         var s = document.createElement('script');
         s.src = LIB; s.onload = resolve; s.onerror = function(){ s.remove(); reject(net('pdfmake did not load')); };
         document.head.appendChild(s);
-      }).then(function(){ return fonts(base); }).then(function(f){ return build(self.pdfMake, f, m, onProgress); });
+      }).then(function(){ return fonts(base); }).then(function(f){ return allFaces(base, f, m); }).then(function(f){ return build(self.pdfMake, f, m, onProgress); });
     };
   }
 })(self);
