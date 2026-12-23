@@ -95,6 +95,7 @@ export const COMPONENTS = [
       { id: '', label: 'Post and panel', P: { build: 'post' } },
       { id: 'vertical', label: 'Vertical panel', P: { build: 'cant' } },
       { id: 'cast', label: 'Cast in place', P: { build: 'insitu' } },
+      { id: 'steel', label: 'Steel frame', P: { build: 'steel' } },
     ], main: '10x7m',
     sizes: [
       { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
