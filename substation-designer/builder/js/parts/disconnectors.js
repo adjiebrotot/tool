@@ -31,9 +31,9 @@
    Each component is in a file of its own (disconnector.js, earthing-switch.js); this file
    holds the pieces they share. */
 
-import { Detail, bolt, bolts, flangeDetail, placard } from './detail.js';
+import { Detail, bolt, bolts, boltCircle, gland, flangeDetail, placard } from './detail.js';
 import { movePrim, cross } from '../geo.js';
-import { rrect, strip } from './shapes.js';
+import { rrect, circle, strip, U, pad } from './shapes.js';
 import { Geo, insR, def, r2, interp, DS_CB, DS_DB, legR, pedestal, support, cabinet, SUPPORT, SUPSTYLE, SUPH, MAT, STATE } from './common.js';
 
 /* ---- Shared pieces ---------------------------------------------------------------------- */
@@ -206,4 +206,139 @@ export function earthBlade(g, o) {
   const pts = [];
   for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; pts.push([xh - s * Lb * Math.cos(a), yc, zr + Lb * Math.sin(a)]); }
   sweep(g, pts);
+}
+
+/* ---- What the disconnector and the earthing switch are both built with ------------------------- */
+// A shape the arrangement drawings keep plain, its real form drawn beside it in 3D only
+export const flat = q => { q.only2d = true; return q; };
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* The least radius of an aluminium blade tube for a short-time current (kA) over tk seconds: 88 A/mm2
+   for a second takes aluminium from 70 to 200 degrees, by its heat capacity; the wall is a quarter of
+   the radius. */
+export const hotR = (Ik, tk = 1) => Math.sqrt(Ik * 1000 * Math.sqrt(tk || 1) / 88 / 1.374) / 1000;
+/* The girth of the post insulators against what they have at the class's usual short-time current.
+   The head carries the pull of the conductors and the force of the short-circuit peak (2.5 Ik) over
+   the length l that hangs on it, a the phase spacing; a solid core's strength goes with the cube of
+   its radius. */
+const PULL = [[72.5, 400], [123, 500], [170, 600], [245, 800], [300, 1000], [420, 1600]];   // N, along the bay
+export function girth(c, Ik, l) {
+  const F = I => interp(PULL, c.Um)[0] + 0.173 * (2.5 * I) ** 2 * l / c.p;
+  return clamp(Math.cbrt(F(Ik) / F(c.Ik || 40)), 0.8, 1.35);
+}
+/* The mechanism's own fittings, on its cabinet (mechBox's): the output coupling under the drive
+   shaft, the down-pipe with a universal joint at either end (they take up what the cabinet stands
+   out of line), a pointer on it that says open or closed, the socket for the hand crank on the side
+   with its padlockable shutter, the crank in its clips below, the position indicator window and
+   the control cables in their conduit (Acrastyle, Siemens Energy 3DV8, Hapam: manual or motor
+   operation, padlock, auxiliary switches). zb is the underside of the shaft's top bearing. */
+export function mechFittings(g, x, y, m, zb, open) {
+  const d = new Detail(g), zt = m.z + m.h + 0.04, xs = x + m.w / 2;
+  d.cyl(x, y, zt + 0.075, 0.045, 0.03, 'galv');                                                  // shaft coupling
+  boltCircle(g, [x, y, zt + 0.105], 0.032, 4, UP, 0.007);
+  const z0 = zt + 0.2, z1 = zb - 0.12;
+  if (z1 - z0 > 0.2) {
+    d.cyl(x, y, z0, 0.03, z1 - z0, 'galv');                                                      // down-pipe
+    // A universal joint: a fork on the pipe and one on the shaft, crossed on a spider
+    for (const [z, up] of [[z0, -1], [z1, 1]]) {
+      const zc = z + up * 0.035;
+      d.ext([x, y - 0.014, zc - up * 0.05], [0, 1, 0], 0.028, rrect(0.07, 0.07, 0.012), 'galv', { u: [1, 0, 0] });
+      d.cylAx([x - 0.045, y, zc], [x + 0.045, y, zc], 0.011, 'steelw');
+      d.cylAx([x, y - 0.045, zc], [x, y + 0.045, zc], 0.011, 'steelw');
+    }
+  }
+  // The pointer, turning with the shaft over its two marks
+  d.box(x, y, zt + 0.001, 0.2, 0.2, 0.003, 'steelw');
+  moving(g, open, { k: 'rot', p: [x, y, zt], a: UP, ang: QUARTER }, q => { new Detail(q).ext([x, y, zt + 0.106], UP, 0.005, [[0.03, -0.016], [0.1, -0.004], [0.1, 0.004], [0.03, 0.016]], 'warn', { u: [0, -1, 0] }); });
+  const zc = m.z + m.h * 0.62;
+  d.cylAx([xs, y, zc], [xs + 0.035, y, zc], 0.03, 'steelw');                                    // hand crank socket
+  d.box(xs + 0.006, y, zc - 0.1, 0.012, 0.07, 0.05, 'steelw');                                  // its shutter, padlocked
+  d.cylAx([xs + 0.012, y, zc - 0.086], [xs + 0.04, y, zc - 0.086], 0.012, 'brass');
+  d.box(xs + 0.004, y, m.z + m.h * 0.82, 0.008, 0.09, 0.05, 'sign');                            // position indicator
+  // The crank, hung in two clips on the cabinet's side
+  const yk = y + 0.115, xk = xs + 0.022;
+  d.tube([[xk, yk, zc + 0.1], [xk, yk, zc - 0.22], [xk + 0.09, yk, zc - 0.22], [xk + 0.09, yk, zc - 0.34]], 0.009, 'steelw');
+  for (const z of [zc + 0.03, zc - 0.17]) d.box(xs + 0.013, yk, z, 0.026, 0.034, 0.016, 'galv');
+  const xg = x - m.w * 0.25;
+  gland(g, xg, y, m.z, 0.016);
+  d.cyl(xg, y, 0, 0.022, m.z - 0.03, 'galv');
+}
+/* The main to earth interlock's trapped key (Castell, Fortress; makers fit it beside the
+   mechanical and electrical interlocks): a lock on the main mechanism and one on each earthing
+   switch drive. The key is held in the main lock while the main blades are closed; once they are
+   open it can be turned out and carried to an earthing drive, whose lock then holds it while the
+   earthing blades are closed. keyed says whether the key is in this lock. */
+export function keyLock(g, x, y, m, keyed) {
+  const d = new Detail(g), xs = x + m.w / 2, zk = m.z + m.h * 0.25;          // under the crank socket's padlock
+  d.box(xs + 0.004, y, zk - 0.05, 0.008, 0.075, 0.1, 'steelw');                                 // its mounting plate
+  d.cylAx([xs + 0.008, y, zk], [xs + 0.036, y, zk], 0.017, 'brass');                            // lock barrel
+  if (keyed) {
+    d.cylAx([xs + 0.036, y, zk], [xs + 0.056, y, zk], 0.004, 'steelw');                         // the key's shank
+    d.box(xs + 0.062, y, zk - 0.012, 0.012, 0.032, 0.024, 'brass');                             // its bow, stamped with its number
+  }
+}
+export const CH = { w: 0.24, t: 0.012 };   // the base frame's width and its seat plates' thickness (m)
+/* The base frame: two rolled channels back to back from x0 to x1 on the support at the feet xf,
+   tied by end plates, and on them a seat plate under each bearing (from a to b in seats). The
+   height is the drawings' frame's: fh from zf0. hw half its width; big feet take 8 bolts, others 4. */
+export function frame(g, y, x0, x1, zf0, fh, xf, seats, c, hw = CH.w / 2) {
+  const d = new Detail(g), zf1 = zf0 + fh, h = fh - CH.t, S = U(h, 0.025 + 0.25 * h, 0.0075, 0.011);
+  flat(g.box((x0 + x1) / 2, y, zf1 - CH.t, x1 - x0, 2 * hw, CH.t, 'galv'));
+  for (const s of [-1, 1]) {
+    flat(g.box((x0 + x1) / 2, y + s * (hw - CH.t / 2), zf0, x1 - x0, CH.t, fh - CH.t, 'galv'));
+    d.ext([x0, y + s * hw, zf0 + h / 2], [1, 0, 0], x1 - x0, S, 'galv', { u: [0, -s, 0] });
+  }
+  for (const [x, s] of [[x0, 1], [x1, -1]]) d.box(x + s * 0.005, y, zf0 + 0.012, 0.01, 2 * hw - 0.016, h - 0.024, 'galv');
+  const at = [];
+  for (const [a, b] of seats) {
+    d.box((a + b) / 2, y, zf1 - CH.t, b - a, 2 * hw, CH.t, 'galv');
+    for (const x of [a + 0.025, b - 0.025]) for (const s of [-1, 1]) at.push([x, y + s * (hw - 0.03), zf1]);
+  }
+  bolts(g, at, UP, 0.011);
+  const e = c.Um >= 245 ? 0.135 : 0.075, n = c.Um >= 245 ? [-1, -0.33, 0.33, 1] : [-1, 1], fb = [];
+  for (const x of xf) {
+    d.box(x, y, zf0, 2 * e + 0.06, 2 * hw + 0.12, 0.012, 'galv');
+    for (const i of n) for (const s of [-1, 1]) fb.push([x + i * e, y + s * (hw + 0.032), zf0 + 0.012]);
+  }
+  bolts(g, fb, UP, 0.015);
+}
+/* What a column stands on, bh high between the frame's seat and the insulator's flange (radius rp).
+   A turning column: the bearing's flange, its shaft (radius neck; the levers are clamped on it) and
+   the plate on its head. A fixed one: a stool. Either way the insulator stands off the plate on
+   the nuts of its studs, which set it plumb and bring the contacts into line (M16 in the Hapam
+   SGF; jack screws in the Southern States EV-2). */
+const NUT = 0.0155;
+export function seat(g, x, y, zf1, bh, rp, turns, neck, zc = zf1 + 0.08) {
+  const d = new Detail(g), zp = zf1 + bh - 1.2 * NUT - 0.012;
+  flat(g.cyl(x, y, zf1, turns ? 0.16 : 0.13, bh, 'galv'));
+  if (turns) {
+    d.cyl(x, y, zf1, neck + 0.02, 0.01, 'galv');
+    d.cyl(x, y, zf1 + 0.01, neck, (zp - zc > 0.012 ? zc : zp) - zf1 - 0.01, 'galv');
+    if (zp - zc > 0.012) d.cyl(x, y, zc, neck, zp - zc, 'galv', Math.min(rp - 0.045, neck + (zp - zc)));
+    d.cyl(x, y, zp, rp, 0.012, 'galv');
+  } else d.rev([x, y, zf1], UP, [[0, Math.max(0.12, rp * 0.9)], [0.012, Math.max(0.12, rp * 0.9)], [0.012, 0.085], [bh - 1.2 * NUT - 0.03, 0.08], [bh - 1.2 * NUT - 0.012, rp], [bh - 1.2 * NUT, rp], [bh - 1.2 * NUT, 0]], 'galv');
+  boltCircle(g, [x, y, zf1 + bh - 1.2 * NUT], rp - 0.022, rp > 0.15 ? 8 : 4, UP, NUT);
+}
+/* A two-part clamp round a tube of radius r, drawn along it: a saddle and a cap with an ear on
+   either side for its bolts. */
+export function clampOf(r, wall = 0.014, ear = 0.05) {
+  const R = r + wall, h = 0.014, t0 = Math.asin(h / R), half = Array.from({ length: 9 }, (_, i) => { const t = t0 + (Math.PI - 2 * t0) * i / 8; return [R * Math.cos(t), R * Math.sin(t)]; });
+  return { pg: [[r + ear, -h], [r + ear, h], ...half, [-r - ear, h], [-r - ear, -h], ...half.map(([x, y]) => [-x, -y])], holes: [circle(r, 14)] };
+}
+export function tubeClamp(q, a, dir, len, r, n, side = [0, 1, 0]) {
+  const { pg, holes } = clampOf(r), up = cross(dir, side), at = [];
+  q.ext(a, dir, len, pg, 'alu', { u: side, holes });
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) at.push(a.map((v, j) => v + dir[j] * len * (i + 0.5) / n + side[j] * s * (r + 0.034) + UP[j] * 0.014));
+  bolts(q, at, Math.abs(up[2]) > 0.5 ? UP : up, 0.011);
+}
+/* The end of a blade tube pressed from round to flat: from p along dir, its half width along side
+   going from r to a and the other half to b. */
+export const flatEnd = (q, p, dir, len, r, side, a, b, m = 'alu') => q.ext(p, dir, len, circle(r, 14), m, { u: side, s2: [a / r, b / r] });
+/* A drilled terminal pad from x, its holes centred on the terminal, dx further on, where the line's
+   clamp lands. */
+export function termPadAt(g, x, y, z, dx, R) {
+  const s = Math.sign(dx), L = Math.abs(dx) + (R.nx - 1) * R.p / 2 + Math.max(0.018, (R.w - (R.ny - 1) * R.p) / 2);
+  flat(g.box(x + s * L / 2, y, z - R.t / 2, L, R.w, R.t, 'alu'));
+  const at = pad(g, [x, y, z], [s, 0, 0], UP, L, R.w, R.t, 'alu', { nx: R.nx, ny: R.ny, p: R.p });
+  bolts(g, at, UP, 0.013);
+  bolts(g, at.map(p => [p[0], p[1], p[2] - R.t]), [0, 0, -1], 0.013);
 }
