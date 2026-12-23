@@ -327,16 +327,18 @@ export const CONTENT = {
   },
   'lightning-mast': {
     kw: 'Lightning mast CAD model',
-    desc: 'A substation lightning mast (shield mast) as a lattice tower or a tapered tubular pole, 15 to 30 m.',
+    desc: 'A substation lightning mast (shield mast) as a lattice tower or a tapered tubular pole, 5 to 60 m.',
     lead: 'A free-standing shield mast that catches lightning before it reaches the busbars and equipment.',
     about: [
       'Lightning masts and earth wires over the gantries shield a substation\'s live parts from direct strikes. The rolling sphere method (IEEE 998) finds the zone a set of masts protects. The Substation Designer places masts on a grid and checks the busbars and conductors against a rolling sphere.',
+      'The steel carries the stroke to earth itself, so the mast has no separate down conductor. Two bonds at its foot join it to the earth grid, each through a clamp that opens for testing. A taller mast has a wider foot because the wind sets its size.',
+      'Floodlights can share the mast. A lattice mast carries them on a platform. A tubular one brings them down to the ground, by tilting on a hinge or on a ring lowered by a winch.',
     ],
     variants: {
       lattice: 'A square galvanised angle tower, the common kind in a transmission yard.',
-      tubular: 'A tapered steel pole, neater and smaller at its foot, common in distribution substations.',
+      tubular: 'A tapered pole folded from steel plate, its sections slipped one over the other. Smaller at its foot, and common in distribution substations.',
     },
-    keys: ['h'],
+    keys: ['h', 'finial'],
     faq: [],
   },
   'diesel-generator': {
