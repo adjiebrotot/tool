@@ -171,7 +171,7 @@
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../shared.css?v=20261223">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../tour-shared.css">
@@ -483,7 +483,7 @@
           <div class="radio-opt-text"><strong>Separate schedule</strong>Top-ups stay in the Risk-Free Account until the next rebalance; a full rebalance (buy &amp; sell) then runs on its own schedule below.</div>
         </label>
       </div>
-      <div id="rebalScheduleWrap" style="display:none">
+      <div id="rebalScheduleWrap" class="field-stack" style="display:none">
         <div class="field-row">
           <div class="field-label">Rebalance period <button type="button" class="opt-btn" data-opt="rebalSched.period" title="Add Rebalance period to optimisation" aria-label="Add Rebalance period to optimisation"></button></div>
           <select class="sel-input" id="rebalPeriod">
@@ -790,9 +790,9 @@
       <h2 id="optModalTitle">Optimise</h2>
       <button type="button" class="btn-bare opt-modal-close" data-icon="close" id="optCloseBtn" title="Close. The range is already kept" aria-label="Close. The range is already kept"></button>
     </div>
-    <div class="opt-modal-body">
+    <div class="opt-modal-body field-stack">
       <div class="opt-modal-sub" id="optModalSub"></div>
-      <div id="optNumFields">
+      <div id="optNumFields" class="field-stack">
         <div class="opt-range-row">
           <div class="field-row">
             <div class="field-label">Start value</div>
@@ -853,7 +853,7 @@
 
 <script src="../../chart-kit.js"></script>
 <script src="../chart-kit.js"></script>
-<script src="../../shared.js?v=20261218"></script>
+<script src="../../shared.js?v=20261223"></script>
 <script src="../abbr.js"></script>
 <script src="../ticker/names.js"></script>
 <script src="../opt-auto.js"></script>

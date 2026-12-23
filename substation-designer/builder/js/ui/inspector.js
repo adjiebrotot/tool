@@ -440,7 +440,7 @@ export function createInspector(app, host) {
       const live = bendsOf(y).find(q => q.at === b.at), t = bendRun(y, b);
       return h('div', { class: 'sdb-list' }, h('div', { class: 'sdb-row is-on' }, h('span', { class: 'sdb-row-main' }, h('span', { class: 'sdb-row-name', text: 'Bend ' + (i + 1) }), h('span', { class: 'sdb-row-sub', text: 'corner between columns ' + b.at + ' and ' + (b.at + 1) })),
         iconBtn('trash', 'Take out bend ' + (i + 1), () => set('Straighten the busbars', l => { l.splice(i, 1); }))),
-      h('div', { class: 'sdb-row-form' }, two(num({ label: 'After column', value: b.at, min: 1, max: 200, step: 1, onChange: v => set('Move the bend', l => { l[i] = Object.assign({}, l[i], { at: Math.max(1, Math.round(v || 1)) }); }) }),
+      h('div', { class: 'sdb-row-form field-stack' }, two(num({ label: 'After column', value: b.at, min: 1, max: 200, step: 1, onChange: v => set('Move the bend', l => { l[i] = Object.assign({}, l[i], { at: Math.max(1, Math.round(v || 1)) }); }) }),
           num({ label: 'Turns by', unit: '°', value: b.deg, min: -135, max: 135, step: 5, tip: 'Anticlockwise, looking along the busbars.', onChange: v => set('Turn the bend', l => { l[i] = Object.assign({}, l[i], { deg: v || 1 }); }) })),
         num({ label: 'Straight run each side', unit: 'm', value: R2(t.run), def: t.least, custom: b.run > 0, min: t.least, max: 500, step: 0.5, tip: 'Column to corner. At least ' + t.least + ' m here, for the end structures and the strings.', onChange: v => set('Change the run at the bend', l => { l[i] = Object.assign({}, l[i]); if (v == null) delete l[i].run; else l[i].run = v; }) }),
         live ? null : h('div', { class: 'field-sub', text: 'Not built: no bay stands on both sides of it.' })));

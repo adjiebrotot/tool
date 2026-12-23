@@ -43,6 +43,9 @@ const onEdge = (c, sides, k) => Object.assign(c, { edge: k, bear: sides[k].bear,
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const f1 = v => Math.round(v * 10) / 10;
 
+// The room round the land in the diagram: a circuit's stroke runs 22 out of it and its number is
+// centred 29 out, so less than 40 cuts the number at the drawing's edge
+const ROOM = 40;
 // Each circuit: from outside the land over the boundary at p (nrm: the way out), a dot where it
 // lands on the bays, its number beyond
 function circuitMark(o, c, i, p, nrm, lvOn) {
@@ -57,7 +60,7 @@ function circuitMark(o, c, i, p, nrm, lvOn) {
 /* The diagram of a traced plot: its outline north up, scaled into the box, each side a band to click
    with its letter inside the land, clear of the circuits on it */
 function plotDiagram(list, sides, pg, lvOn) {
-  const VW = 320, m = 36, xs = pg.map(p => p[0]), ys = pg.map(p => p[1]);
+  const VW = 320, m = ROOM, xs = pg.map(p => p[0]), ys = pg.map(p => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   const k = Math.min((VW - 2 * m) / Math.max(1, maxX - minX), 300 / Math.max(1, maxY - minY));
   const w = (maxX - minX) * k, hh = (maxY - minY) * k, VH = Math.round(hh + 2 * m);
@@ -97,7 +100,7 @@ function plotDiagram(list, sides, pg, lvOn) {
 function rectDiagram(list, qb, lvOn) {
   let ratio = 4 / 3;
   if (qb.siteMode === 'fixed' && +qb.W > 0 && +qb.D > 0) ratio = Math.max(0.6, Math.min(1.8, +qb.W / +qb.D));
-  const VW = 320, m = 32, w = VW - 2 * m, hh = Math.round(w / ratio), VH = hh + 2 * m;
+  const VW = 320, m = ROOM, w = VW - 2 * m, hh = Math.round(w / ratio), VH = hh + 2 * m;
   const x0 = m, y0 = m, x1 = m + w, y1 = m + hh;
   // A point along a side, clockwise round the plot, and the outward normal there
   const at = (side, t) => side === 'n' ? [[x0 + t * w, y0], [0, -1]] : side === 'e' ? [[x1, y0 + t * hh], [1, 0]] : side === 's' ? [[x1 - t * w, y1], [0, 1]] : [[x0, y1 - t * hh], [-1, 0]];
@@ -195,7 +198,7 @@ export function circuitsGroup(qb, set, { inHV }) {
   const sideSel = sides
     ? select({ label: 'Side', value: String(edgeOf({}, sides, pick.bear)), opts: sideOpts(sides), onChange: v => { pick.bear = sides[+v].bear; pick.side = pointOf(pick.bear); } })
     : select({ label: 'Side', value: pick.side, opts: SIDES, onChange: v => { pick.side = v; pick.bear = COMPASS[v]; } });
-  const addRow = h('div', { class: 'sdb-cir-add' },
+  const addRow = h('div', { class: 'field-cols sdb-cir-add' },
     sel('Voltage', 'v', lvOn ? vOpts : vOpts.slice(0, 1)), sel('Type', 'type', typeOpts), sideSel,
     h('button', { type: 'button', class: 'btn-secondary sdb-cir-addbtn', text: 'Add', onclick: () => add(fresh()) }));
 

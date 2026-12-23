@@ -34,8 +34,7 @@ p,.muted{color:var(--muted);line-height:1.55;margin:0;}
 .ctrl-tab.active{color:var(--text);border-bottom-color:var(--accent);}
 .ctrl-panel{display:none;padding:16px 18px 20px;}
 .ctrl-panel.active{display:block;}
-.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;border-top:1px solid var(--border);}
-.field-row:first-of-type{border-top:none;}
+.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;}
 .field-label{font-weight:700;font-size:.88rem;}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px;}
 /* A note under a control may carry a link out of the tool. It wears the
@@ -44,8 +43,8 @@ p,.muted{color:var(--muted);line-height:1.55;margin:0;}
 .field-sub a:hover{text-decoration:underline;}
 .num-input{background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-size:.9rem;font-weight:600;padding:10px 13px;width:100%;outline:none;transition:border-color .15s;font-family:inherit;}
 .num-input:focus{border-color:var(--accent);}
-.slider-block{padding:12px 0 16px;border-top:1px solid var(--border);}
-.slider-block:first-of-type{border-top:none;padding-top:4px;}
+.slider-block{padding:12px 0 16px;}
+.slider-block:first-of-type{padding-top:4px;}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;}
 .slider-label{font-weight:700;font-size:.88rem;}
 .slider-value{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;font-size:.88rem;font-family:'DM Mono',monospace;}

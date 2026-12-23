@@ -137,6 +137,7 @@
     font-weight: 700;}
 
   .slider-block { margin-bottom: 11px; }
+  .sb-section > .slider-block:not(:first-of-type) { border-top: 1px solid var(--border); }
   .slider-block:last-of-type { margin-bottom: 0; }
   .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .slider-label { font-weight: 600; font-size: 0.85rem; }

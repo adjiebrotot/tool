@@ -103,7 +103,7 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261218">
+<link rel="stylesheet" href="${up}shared.css?v=20261223">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="${up}substation-designer/components/components.css">
 ${extra}</head>`;
@@ -120,7 +120,7 @@ function foot(up, scripts = '', models = false) {
     </div>
   </footer>
 </div>
-<script src="${up}shared.js?v=20261218" defer></script>
+<script src="${up}shared.js?v=20261223" defer></script>
 <script src="${up}dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

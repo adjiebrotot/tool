@@ -11,7 +11,7 @@
 import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf, sidesOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { KVS } from './standard.js';
-import { h, num, text, select, toggle, group, two } from './fields.js';
+import { h, num, text, select, toggle, group, two, three } from './fields.js';
 import { llToXY } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { planSketch, sldSketch, fittedSketch } from './preview.js';
@@ -262,7 +262,7 @@ export function createStart(app, overlay, body) {
       two(at('hvMode', select({ label: 'Substation', value: qb.hvMode, opts: [['outdoor', 'Outdoor, air-insulated'], ['indoor', 'Indoor, gas-insulated']], tipOpts: {
           indoor: 'IEC 62271-203 switchgear in a hall, 33 to 150 kV on a single busbar, with cable entry only.' }, onChange: v => set('hvMode', v) })),
         at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => k !== 'own' && (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
-      inHV ? null : h('div', { class: 'sdb-three-col' },
+      inHV ? null : three(
         at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) })),
         at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
         at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),

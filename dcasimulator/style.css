@@ -29,8 +29,7 @@ p,.muted{color:var(--muted);line-height:1.55}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .slider-value{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;font-size:.88rem;cursor:text;font-family:'DM Mono',monospace;}
 input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
-.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px;border-top:1px solid var(--border)}
-.field-row:first-of-type{border-top:none}
+.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px}
 .field-label{font-weight:700;font-size:.88rem}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px}
 /* Plain number/text inputs share the standardised affix-input look (shared.css)

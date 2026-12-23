@@ -147,7 +147,7 @@ balance, the annuities, discounting and costs, which must equal PyPSA's objectiv
 optimality against small cases solved by enumeration. It runs on the ED/UC Simulator's engine,
 whose build also solves the planner's Quick Starts through the shipping bundle.
 
-Eleven cross-tool checks live in `_ref/`. `node _ref/quickstart-check.mjs` drives every tool that
+Twelve cross-tool checks live in `_ref/`. `node _ref/quickstart-check.mjs` drives every tool that
 ships Quick Start scenarios instead of a Reset button and proves the claim that lets it: it
 applies each scenario to a freshly loaded page and to a page whose every control has been
 scribbled over, and the two have to land on identical form state across every tab — plus, where a
@@ -259,6 +259,12 @@ holds every dropdown to the one look in `dropdown.css`: each `<select>` (hidden 
 DM Sans at weight 500 with a 1.5px `--border`, the field fill, the chevron and the shared option
 colours, every searchable list on the shared `.combo-list`, and on each page a mouse click
 opens the shared list and a pick fires exactly one `change`. `ONLY=<path>` runs one page.
+
+`node _ref/layout-check.mjs` loads every page at a desk's width and a phone's, opens its folded
+panels and the dialogs it knows (`STATES` in the file), and fails a hairline over part of a row
+of fields, two hairlines one just under the other, words cut at the edge of an inline SVG, a
+button that is not at the end of its row of fields, and a tool's stylesheet that puts a line on
+a bare `.field-row`. Name the tool (`node _ref/layout-check.mjs substation-designer`) to run one.
 
 ## Multi-language pages
 
