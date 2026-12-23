@@ -49,6 +49,11 @@ export function nerSize(P) {
   return { uph, amps, mj, cols, rows, f, clr, insH, kg, mm2, len, kind, plates, t,
     L: cols * MOD + 2 * clr, W: rows * (PACK + 0.25) + 2 * clr, H: 0.55 + insH + f * TIER + clr };
 }
+/* Its mass, kg: the elements with their rods and insulators, and an enclosure of about 50 kg a square
+   metre with its frame. URJA's 57.6 MJ unit is 1320 kg; its 235 kg of elements in its
+   own body give 1350. */
+export const nerMass = P => { const z = nerSize(P); return 1.3 * z.kg + 50 * 2 * ((z.L + z.W) * z.H + z.L * z.W); };
+
 /* The neutral switch's compartment, between the resistor and the terminal end: a gap to earth all
    round a single pole, so it grows with the voltage */
 export const nerSwitch = P => (P.sw === 'iso' || P.sw === 'vc' ? 0.7 + 0.01 * P.un / Math.sqrt(3) : 0);

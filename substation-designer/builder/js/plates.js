@@ -27,6 +27,7 @@ import { umFor, levelsFor } from './classes.js';
 import { DEFS } from './library.js';
 import { feedsItem } from './model.js';
 import { SIGNS } from './parts/signs.js';
+import { nerMass } from './parts/earthing-resistor.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -321,7 +322,7 @@ function plate(X, q, R, t) {
     top(nf(X, P.ohm, 1) + '/' + nf(X, P.un, 1)); row('std', stdOf(X, 'ner'));
     row('Usys', nf(X, P.un, 1) + ' kV'); row('Uph', nf(X, Uph, 2) + ' kV'); row('In0', nf(X, A) + ' A'); row('time', nf(X, P.sec || 10) + ' s');
     row('R', nf(X, P.ohm, 2) + ' Ω'); row('freq', hz + ' Hz'); row('rise', '760 K'); row('element', V(X, 'steelEl')); row('IP', 'IP23');
-    row('mass', kg(X, 250 + Uph * A * (P.sec || 10) * 0.004));
+    row('mass', kg(X, nerMass(P)));
   } else if (t === 'capbank') {
     const pl = (R && R.out && R.out.plan) || {}, kvar = pl.kvar || 500, ser = pl.series || 1;
     const Uu = P.kv / Math.sqrt(3) / ser, C = kvar * 1000 / (2 * Math.PI * hz * (Uu * 1000) ** 2) * 1e6;
