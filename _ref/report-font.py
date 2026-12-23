@@ -7,6 +7,10 @@ characters it lacks from Noto Sans (and the few neither has from DejaVu Sans),
 and keeps only what a report can print. All three are free to embed and change
 (SIL OFL; DejaVu's own licence).
 
+DM Sans has no digits of one width, and a column of figures needs them to line up,
+so ten are drawn from its own and put under the tnum feature: each centred in the
+same width, the 1 with a foot that fills it. The tables ask for them; prose does not.
+
   pip install fonttools
   npm i @expo-google-fonts/noto-sans     (anywhere; pass the folder it lands in)
   python3 _ref/report-font.py <folder with NotoSans_400Regular.ttf and _600SemiBold.ttf>
@@ -18,6 +22,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools import subset
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'report', 'fonts')
@@ -49,6 +54,29 @@ def borrow(font, src, cps):
     return left
 
 
+def tabular(font, wght):
+    wide, thick = (620, 66) if wght == 400 else (640, 108)
+    glyf, gs = font['glyf'], font.getGlyphSet()
+    names = [font.getBestCmap()[ord(d)] for d in '0123456789']
+    order = list(font.getGlyphOrder())
+    for d, n in enumerate(names):
+        g = glyf[n]; g.recalcBounds(glyf)
+        pen = TTGlyphPen(None)
+        # The 1 stands on its stem, a little right of the middle for its flag; the others are centred by their ink.
+        dx = round(wide / 2 + 25 + thick / 2) - g.xMax if d == 1 else round((wide - g.xMax + g.xMin) / 2) - g.xMin
+        gs[n].draw(TransformPen(pen, (1, 0, 0, 1, dx, 0)))
+        if d == 1:
+            for k, at in enumerate(((90, 0), (90, thick), (wide - 90, thick), (wide - 90, 0))): (pen.lineTo if k else pen.moveTo)(at)
+            pen.closePath()
+        order.append(n + '.tnum')
+        font.setGlyphOrder(order)
+        new = glyf.glyphs[n + '.tnum'] = pen.glyph()
+        glyf.glyphOrder = order
+        new.recalcBounds(glyf)
+        font['hmtx'].metrics[n + '.tnum'] = (wide, new.xMin)
+    addOpenTypeFeaturesFromString(font, 'feature tnum { %s } tnum;' % ' '.join('sub %s by %s.tnum;' % (n, n) for n in names), tables=['GSUB'])
+
+
 def main(folder):
     for wght, noto, dj in ((400, '400Regular', ''), (600, '600SemiBold', '-Bold')):
         f = instantiateVariableFont(TTFont(os.path.join(HERE, 'fonts', 'DMSans.ttf')), {'wght': wght, 'opsz': 12})
@@ -60,6 +88,7 @@ def main(folder):
         for r in f['name'].names:
             if r.nameID in (1, 4): r.string = 'Brotools Report'
             if r.nameID == 6: r.string = 'BrotoolsReport-%d' % wght
+        tabular(f, wght)
         path = os.path.join(OUT, 'report-%d.ttf' % wght)
         f.save(path)
         print(os.path.relpath(path), os.path.getsize(path), 'bytes; still missing:', ' '.join('U+%04X' % c for c in left) or 'none')

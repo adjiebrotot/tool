@@ -218,7 +218,7 @@
   /* ── The last page, the same words on every report but for the tool's own ── */
   function disclaimer(d, def){
     d.section('Disclaimer');
-    d.p('This report was generated automatically from ' + d.model.url + ' on ' + d.when.long + '. It has not been checked by its creator or by anyone else.');
+    d.p('This report was generated automatically by ' + d.model.url + ' on ' + d.when.long + '. It has not been reviewed by the creator of the tool.');
     d.p('The results follow from the inputs in {sec:Input Data} and from the simplified model described in {sec:Methodology} and {sec:Assumptions}. The tool and this report are free and are provided as they are. They are general information and are not ' + def.advice + ' advice.');
     [].concat(def.disclaimer).forEach(function(s){ d.p(s); });
     d.p('To the maximum extent permitted by law, Adjie Brotosukmono, the creator of the tool, takes no responsibility and accepts no liability for the results shown by the tool or in this report, or for any loss that comes from relying on them. The person who generated this report is solely responsible for checking its inputs and results, and for any decision made with it.');

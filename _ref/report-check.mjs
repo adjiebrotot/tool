@@ -55,14 +55,17 @@ const TOOLS = {
       // The writer keeps one decimal in a small system, so a whole number of MW is looked for only in a large one.
       const small = Math.max(...d.P.map((_, k) => sum(d.tech.map(t => t.cap[k])))) < 500; if (small) return out;
       if (built >= 1) out.push([1, 'the capacity built', near(built) + ' MW'], [5, 'the capacity built', grp(Math.round(built)) + ' MW']);
-      if (built >= 1 && L && by[big] >= 100) out.push([5, 'the largest step and its year', 'in ' + d.P[big] + ', when ' + mw(by[big]) + ' MW'], big ? [1, 'the largest step and its year', 'step comes in ' + d.P[big] + ', when about ' + near(by[big]) + ' MW'] : [1, 'the largest step and its year', near(by[0]) + ' MW']);
+      if (built >= 1 && L && by[big] >= 100) out.push([5, 'the largest step and its year', new RegExp('largest step is in ' + d.P[big] + '\\b[^]{0,120}?\\badds ' + mw(by[big]) + ' MW')],
+        [1, 'the largest step and its year', new RegExp(big ? 'largest step, about ' + near(by[big]) + ' MW, comes in ' + d.P[big] : 'about ' + near(by[0]) + ' MW[^.]* in ' + d.P[0])]);
       out.push([1, 'the levelised cost', grp(npv / mwh) + ' '], [5, 'the levelised cost', grp(npv / mwh, 2)]);
       out.push([5, 'capacity in service at the end', mw(cap(L)) + ' MW']);
       // Plants alike in running cost, availability and CO₂ are one source, so the leader is looked for among those.
       const lead = k => { const g = {}; d.tech.filter(t => t.kind !== 'store').forEach(t => { const q = t.kind === 'firm' ? [t.vom, t.avail, t.co2].join() : t.name; (g[q] = g[q] || { names: [], gen: 0 }).names.push(t.name); g[q].gen += t.gen[k]; }); return Object.values(g).sort((a, b) => b.gen - a.gen)[0]; };
       const l0 = lead(0), lL = lead(L), stem = l0.names.length > 1 ? l0.names[0].split(/[,(]/)[0].trim() : l0.names[0];
       out.push([5, 'who leads at the start', stem], [5, 'and with how much', grp(Math.round(l0.gen / 1000)) + ' GWh']);
-      if (L) out.push([1, 'who leads at the end', lL.names[0].split(/[,(]/)[0].trim()], [1, 'with what share', lL.gen > 0.9995 * d.gen[L] ? 'all of the energy' : lL.gen > 0.99 * d.gen[L] ? (100 * lL.gen / d.gen[L]).toFixed(1) + '%' : Math.round(100 * lL.gen / d.gen[L]) + '%']);
+      // Where solar and wind are curtailed in the same hour, which of them is cut is arbitrary, so the report may give the two as one.
+      const pct = v => Math.round(100 * v / d.gen[L]), sky = d.tech.filter(t => /pv|wind|solar/i.test(t.kind)), both = sum(sky.map(t => t.gen[L]));
+      if (L) out.push([1, 'who leads at the end', lL.names[0].split(/[,(]/)[0].trim()], [1, 'with what share', lL.gen > 0.9995 * d.gen[L] ? /all of the energy|gives all/ : lL.gen > 0.99 * d.gen[L] ? /almost all/ : new RegExp('\\b' + pct(lL.gen) + '%' + (sky.length > 1 && sky.some(t => lL.names.includes(t.name)) ? '|together[^.]* ' + pct(both) + '%' : ''))]);
       const chg = d.emis[L] / d.emis[0] - 1;
       if (L && d.emis[L] > 0.5 && Math.abs(chg) >= 0.01) out.push([1, 'the change in emissions', Math.round(100 * Math.abs(chg)) + '%'], [5, 'emissions at the end', d.emis[L] >= 1e6 || Math.max(...d.emis) >= 1e6 ? (d.emis[L] / 1e6).toFixed(2) + ' million tonnes' : (d.emis[L] / 1e3).toFixed(1) + ' thousand tonnes']);
       const t = d.load[0].indexOf(Math.max(...d.load[0]));
@@ -157,7 +160,7 @@ async function one(tool, name, run, first) {
 
     /* The figures */
     const facts = T.facts(await page.evaluate(T.take));
-    for (const [sec, what, want] of facts) check(who, 'R6 section ' + sec + ' gives ' + what, text(sec - 1).join(' ').includes(want), 'wanted “' + want + '”');
+    for (const [sec, what, want] of facts) check(who, 'R6 section ' + sec + ' gives ' + what, want instanceof RegExp ? want.test(text(sec - 1).join(' ')) : text(sec - 1).join(' ').includes(want), 'wanted “' + want + '”');
     const blank = await page.evaluate(async () => { const out = []; for (const s of ToolReport.last.model.sections) for (const b of s.blocks) if (b.t === 'fig' && b.src) { const im = new Image(); im.src = b.src; await im.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 30; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.width, im.height * 0.6, 0, 0, 60, 30); const d = g.getImageData(0, 0, 60, 30).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && d[i] + d[i + 1] + d[i + 2] < 700) ink++; if (ink < 60) out.push(b.n + ' (' + ink + ')'); } return out; });
     check(who, 'R7 every picture is drawn', !blank.length, blank.join(', '));
   } catch (e) { check(who, 'finishes', false, String(e.message || e).split('\n')[0]); } finally { await ctx.close(); }

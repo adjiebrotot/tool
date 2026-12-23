@@ -17,8 +17,9 @@ D. how it is built · E. how it is judged and checked · F. decisions.
 - **Page 1 is a cover**: the A mark, the study's title, what it covers, the tool, the date and time, the
   address, and the contents with page numbers.
 - **Every section starts on a new page.** Inside a section a heading never stands apart from what it
-  introduces, a figure stays with the paragraph that reads it, and a short table is never split. A table of
-  more than eleven years carries on in even parts under the same number.
+  introduces, a figure stays with the sentence that brings it in, and a short table is never split. A table of
+  more than eleven years (eight, where the figures are long) carries on in even parts under the same number.
+- Body text is 9.9 pt. The figures of a table line up digit under digit.
 - **Header**, every page but the cover: the study's title on the left, date and time of download on the right.
 - **Footer**, every page: the tool's address on the left, `page / total` on the right.
 - Date and time: `Wednesday, 23 December 2026, 20:53:07 (GMT+8)`, on the reader's own clock.
@@ -82,7 +83,7 @@ full table stays in the tool's `⬇ CSV`.
 ### A6. Disclaimer page
 
 > This report was generated automatically from tool.adjiebrotots.com/{tool} on {DDDD, D MMMM YYYY,
-> HH:mm:ss (GMT+X)}. It has not been checked by its creator or by anyone else.
+> HH:mm:ss (GMT+X)}. It has not been reviewed by the creator of the tool.
 >
 > The results follow from the inputs in section 4 and from the simplified model in sections 2 and 3.
 > The tool and this report are free and provided as is. They are general information and not
@@ -120,27 +121,34 @@ its own from the run in hand, under A3.
 
 ### 1. Capacity Expansion Planner (built)
 
-1. **Executive Summary.** As the program writes it today for Growing grid: "This study looks at a growing
-   power system. Its peak demand is 1,000 MW in 2026 and reaches about 1,800 MW by 2046, the last decision
-   year. Over the same years it loses 700 MW of the plant it relies on today, as Coal retires in 2036. The
-   question is what to build, how much of it and in which year, so that demand is met at the lowest total
-   cost to 2050." Then the answer, what it changes in energy and CO₂, what it costs, and the
-   simplifications that matter.
-2. **Methodology.** The least-cost plan (objective) · What every plan must respect (balance, availability,
+1. **Executive Summary.** As the program writes it today for Growing grid: "This study plans a growing power
+   system that loses its main source of energy along the way. Peak demand rises from 1,000 MW in 2026 to
+   about 1,800 MW by 2046, while Coal, which supplies 73% of generation at the start, leaves service in
+   2036. The question is what to build, how much of it and when, so that demand is met at the lowest total
+   cost to 2050." Then the answer, what it changes in energy and CO₂, what it costs and when that moves,
+   demand left unserved where there is any, and the simplifications that matter.
+2. **Methodology.** The least-cost plan (the total, then the cost of one year) · What every plan must respect (balance, availability,
    capacity carried over between years, storage, and build limits, unit sizes and net zero only when in
    use) · A year in a few typical days (weights) · Money across the years (yearly amount, discount factor,
    present cost and levelised cost).
 3. **Assumptions.** Years and money · Demand · Generation and storage · The system as a whole. Left out:
    the solar panel and wind turbine conversion chain, and the first-payment timing of the yearly amounts.
-4. **Input Data.** Demand and planning years · Policy and economics · Plant in service today · Technologies
-   that can be built (cost, then performance and limits) · Where the solar and wind data come from.
+   Where typical days stand for different numbers of days, the section says that storage can give back more
+   than its efficiency implies.
+4. **Input Data.** Every input as it was typed. Demand and planning years (an edited load profile hour by
+   hour) · Policy and economics · Plant in service today · Technologies
+   that can be built (cost, then performance and limits) · Where the solar and wind data come from · Weather
+   within a week, where it varies.
 5. **Results.**
    - Key figures: present cost, levelised cost, generation without CO₂, new capacity.
    - Capacity: Figure 1, then capacity added and retired, and capacity in service.
-   - Energy: Figure 2, who leads and when that changes, and energy by source.
+   - Energy: Figure 2, who leads and when that changes, and energy by source. Where solar and wind are
+     curtailed in the same hour, which of them is cut makes no difference to the cost, so two close leaders
+     are given together.
    - Typical days: the first and the last decision year side by side in Figures 3 and 4, read at the hour of
      highest demand, with the hours storage fills and empties and what is curtailed.
-   - Cost: Figure 5, the largest part, the largest move from one decision year to the next.
+   - Cost: Figure 5, how much of the change is growth and how much dearer energy, the largest move from one
+     decision year to the next, and what the money pays for.
    - The decision years side by side: emissions, and firm plant against the peak.
    - A one-year study has no energy figure and its tables merge.
 
@@ -491,8 +499,8 @@ Same sections, with these differences:
   - `report/button.js`: the button's states, the loading card, the download.
   - `report/compose.js`: numbering, references, the sentence helpers and the disclaimer.
   - `report/pdf.js`: the page, header, footer, contents, tables and figures (pdfmake).
-  - `report/fonts/`: DM Sans with the characters it lacks (Greek, ₂, currency signs), made by
-    `_ref/report-font.py`.
+  - `report/fonts/`: DM Sans with the characters it lacks (Greek, ₂, currency signs) and digits of one
+    width for the tables, made by `_ref/report-font.py`.
   - `<tool>/report.js`: that tool's words, tables and figures.
   - `<tool>/report-eq.json`: its formulas, drawn ahead of time as vectors into `report-eq.js` by
     `_ref/report-eq.mjs`, so no maths library is loaded.
