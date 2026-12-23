@@ -44,10 +44,13 @@
      .turns       every salary where the cheaper way changes: [{ at (read in a straight line between two rows), from, to
                   (ways), lo, hi (the rows on either side), level: 0, or the last salary at which the two cost the same
                   where they do for a while between lo and hi, and then say lo and hi rather than at }]
+                  Where level is set, "from is cheaper up to lo, to is cheaper above level": every section quotes level,
+                  not hi. Where .level is set, the first stretch is cheaper only above .level.to, so quote that too.
      .zones       the stretches between the turns: [{ way, lo, hi, first, last (where it is the cheaper), ties (level at
                   some salaries in it), gaps (level at some between first and last) }]; none when the two never differ
      .most        G, P: null, or for that way: max (its largest saving), at (the salary with it, the first if there are many), holds (it
                   stays there to hi), grows (it never shrinks before at), last (still growing at hi), end (saving at hi)
+     .twoWays     each way is the cheaper somewhere in lo to hi, so a largest saving has to say whose it is
      .minor       the way that wins somewhere, but by under 2% of what the other saves at most; or null
      .level       { to, nil } the two are the same from lo up to this salary (nil: no tax there), or null
      .here        'in', 'below' or 'above': where this household's salary lies against lo to hi
@@ -159,6 +162,7 @@
     }
     W.most = { G: most('G'), P: most('P') };
     var g = W.most.G, p = W.most.P;
+    W.twoWays = !!(g && p);
     W.minor = g && p ? (g.max < 0.02 * p.max ? 'G' : p.max < 0.02 * g.max ? 'P' : null) : null;
     var k = 0; while(k <= n && rows[k].way === 'same') k++;
     W.level = k ? { to: rows[k - 1].s, nil: rows[k - 1].G < EVEN && rows[k - 1].P < EVEN } : null;

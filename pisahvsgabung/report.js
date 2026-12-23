@@ -68,7 +68,7 @@
         return 'Two effects cancel out. Gabung Harta goes through the lower brackets twice, while Pisah Harta leaves more of the income untaxed, and here the two are worth the same.';
       }
       if(x.way === 'G'){
-        if(L >= EVEN) return ['The names suggest the opposite, yet it is Pisah Harta that adds the two incomes together. Its tax is worked out on the couple’s combined income, which climbs a single set of tax brackets. Under Gabung Harta the wife’s salary is taxed on its own, so it starts again from the first bracket.',
+        if(L >= EVEN) return ['Pisah Harta works its tax out on the couple’s combined income, which climbs a single set of tax brackets. Under Gabung Harta the wife’s salary is taxed on its own, so it starts again from the first bracket.',
           A <= -EVEN && 'Gabung Harta also leaves more of the income untaxed, with the allowances entered here.', A >= EVEN && 'Part of that advantage is lost, since the allowances entered here leave more of the income untaxed under Pisah Harta.'].filter(Boolean).join(' ');
         return 'The difference lies in the tax-free allowances (PTKP) entered here. Gabung Harta leaves ' + ab(untaxed.G) + ' of the couple’s income untaxed, and Pisah Harta ' + ab(untaxed.P) + '.';
       }
@@ -79,13 +79,13 @@
       }
       if(A >= EVEN) return 'The difference lies in the tax-free allowances (PTKP) entered here. Pisah Harta leaves ' + ab(untaxed.P) + ' of the couple’s income untaxed, and Gabung Harta ' + ab(untaxed.G) + '.' +
         (L >= EVEN ? ' That outweighs the lower brackets, which Gabung Harta goes through twice.' : '');
-      return 'With the brackets entered here, one sum on the couple’s combined income reaches lower rates than two separate sums do.';
+      return 'Some of the brackets entered here have a lower rate than the one before, so one sum on the couple’s combined income comes to less tax than two separate sums do.';
     }
     // What becomes of the answer at other salaries.
     function growth(way){
-      var m = way && W.most[way], who = 'The saving' + (x.way === way ? '' : ' with ' + NAME[way]);
+      var m = way && W.most[way], who = (W.here === 'in' ? 'The' : 'Within that range, the') + ' saving' + (x.way === way && !W.twoWays ? '' : ' with ' + NAME[way]);
       if(!m) return '';
-      if(m.holds && x.way === way && x.pay.all >= m.at) return who + ' no longer grows at this salary: it is level at ' + big(m.max) + ' a year from ' + sal(m.at) + ' of household salary to ' + rp(W.hi) + '.';
+      if(m.holds && W.here === 'in' && x.way === way && x.pay.all >= m.at) return who + ' no longer grows at this salary: it is level at ' + big(m.max) + ' a year from ' + sal(m.at) + ' of household salary to ' + rp(W.hi) + '.';
       if(m.holds) return who + (m.grows ? ' grows to ' : ' settles at ') + big(m.max) + ' a year, which it reaches at a household salary of ' + sal(m.at) + ', and stays there up to ' + rp(W.hi) + '.';
       return who + ' is largest, ' + big(m.max) + ' a year, at ' + (m.last ? 'the top of that range.' : 'a household salary of ' + sal(m.at) + '.');
     }
@@ -95,13 +95,13 @@
       var a = Z[0], A = NAME[a.way], main = W.zone && W.zone.way, S = x.pay.all;
       if(Z.length === 1) return [R.cap(kept + (a.gaps ? A + ' is never the dearer way at a household salary ' + RANGE + '.'
           : a.last < W.hi && a.first === W.lo ? A + ' costs less at every household salary from ' + rp(W.lo) + ' to ' + sal(a.last) + ' a year. Above that the two are level.'
-          : a.last < W.hi ? A + ' costs less only at ' + (a.last - a.first < 1e6 ? 'a household salary of ' + sal(a.first) : 'household salaries from ' + sal(a.first) + ' to ' + sal(a.last)) + ' a year. At every other salary ' + RANGE + ' the two are level.'
-          : A + ' costs less at every household salary from ' + sal(a.first) + ' to ' + rp(a.last) + ' a year.' + (a.first > W.lo ? ' Below that ' + (W.level.nil ? 'neither way leaves any tax to pay.' : 'the two are level.') : ''))), growth(a.way)].join(' ');
+          : a.last < W.hi ? A + ' costs less only at ' + (a.last - a.first < 1e6 ? 'a household salary of ' + sal(a.first) : 'household salaries ' + (W.level ? 'above ' + sal(W.level.to) + ' and up to ' : 'from ' + sal(a.first) + ' to ') + sal(a.last)) + ' a year. At every other salary ' + RANGE + ' the two are level.'
+          : A + ' costs less at every household salary ' + (W.level ? 'above ' + sal(W.level.to) + ' and up to ' : 'from ' + rp(a.first) + ' to ') + rp(a.last) + ' a year.' + (W.level ? ' Below that ' + (W.level.nil ? 'neither way leaves any tax to pay.' : 'the two are level.') : ''))), growth(a.way)].join(' ');
       if(Z.length === 2){
         // Where the two are level between the turns, below ends at lo and above starts at hi.
         var t = W.turns[0], b = Z[1], B = NAME[b.way], lo = t.level ? t.lo : t.at, hi = t.level || t.at, m6 = function(v){ return 'about ' + rp(Math.round(v / 1e6) * 1e6); }, place, says;
         if(W.minor === a.way){ lo = hi; says = 'the two hardly differ below ' + m6(hi) + ' a year, where ' + A + ' saves ' + big(W.most[a.way].max) + ' at most. Above that, ' + B + ' costs less' + (b.ties ? ' or the same' : '') + '.'; }
-        else if(W.minor === b.way){ hi = lo; says = A + ' costs less' + (a.ties ? ' or the same' : '') + ' below ' + m6(lo) + ' a year. Above that the two hardly differ, and ' + B + ' saves ' + big(W.most[b.way].max) + ' at most.'; }
+        else if(W.minor === b.way){ hi = lo; says = A + ' costs less' + (a.ties ? ' or the same' : '') + ' below ' + m6(lo) + ' a year. Above that the two hardly differ, and ' + B + ' saves ' + big(W.most[b.way].max) + ' at most' + (W.here === 'above' ? ' up to ' + rp(W.hi) : '') + '.'; }
         else says = A + ' costs less' + (a.ties ? ' or the same' : '') + ' below ' + m6(lo) + ' a year, and ' + B + (b.ties ? ' costs less or the same' : '') + ' above ' + (t.level ? m6(hi) + '. In between the two are level.' : 'it.');
         if(W.near){
           var off = Math.abs(t.at - S);
@@ -109,9 +109,24 @@
         } else place = Math.abs(S - hi) < 5e5 ? 'This household is at that point.' : lo !== hi && S >= lo && S <= hi ? 'This household is in between.' : 'This household is ' + (S > 1.5 * hi || S < 0.67 * lo ? 'well ' : '') + (S > hi ? 'above ' : 'below ') + (lo !== hi ? 'both of those points.' : 'that point.');
         return ['The answer depends on how much the couple earns.', R.cap(kept + says), place, main !== W.minor && growth(main)].filter(Boolean).join(' ');
       }
-      return ['The cheaper way changes ' + (W.turns.length === 2 ? 'twice' : R.count(W.turns.length) + ' times') + ' as the household salary rises ' + RANGE + '.', R.cap(kept + R.list(Z.map(function(z, i){
-        var t = W.turns[i], was = W.turns[i - 1], far = t && (t.level ? sal(t.lo) : at(t));
-        return NAME[z.way] + (i ? '' : ' costs less') + (!i ? ' up to ' + far : was.level ? ' from ' + sal(was.hi) + (t ? ' to ' + far : '') : t ? ' from there to ' + far : ' above that'); })) + '.'), W.turns.some(function(t){ return t.level; }) && 'Where neither is named, the two are level.', growth(main)].filter(Boolean).join(' ');
+      // One sentence for the first stretch, one for each level spell, and one for each run of changes between them.
+      var T = W.turns, told = [], run = [];
+      var costs = function(z){ return NAME[z.way] + (z.gaps ? ' costs the same or less' : ' costs less'); };
+      var far = function(t){ return t.level ? sal(t.lo) : at(t); };
+      function close(){
+        if(run.length === 1) told.push(run[0].t ? 'From there ' + costs(run[0].z) + ' up to ' + far(run[0].t) + '.' : 'Above that, ' + costs(run[0].z) + '.');
+        else if(run.length) told.push('From there ' + run.map(function(q, i){
+          return (i === 0 ? costs(q.z) : (i < run.length - 1 ? ', then ' : run.length > 2 ? ', and ' : ', and then ') + NAME[q.z.way] + (q.z.gaps ? ', the same or less,' : '')) + (q.t ? ' up to ' + far(q.t) : ' above that'); }).join('') + '.');
+        run = [];
+      }
+      told.push(costs(Z[0]) + (W.level ? ' between ' + sal(W.level.to) + ' and ' : ' up to ') + far(T[0]) + '.');
+      Z.slice(1).forEach(function(z, i){
+        if(T[i].level){ close(); told.push('The two are then level up to ' + sal(T[i].level) + '.'); }
+        run.push({ z: z, t: T[i + 1] });
+      });
+      close();
+      if(kept) told[0] = kept + told[0];
+      return ['The cheaper way changes ' + (T.length === 2 ? 'twice' : R.count(T.length) + ' times') + ' as the household salary rises ' + RANGE + '.', told.join(' '), growth(main)].filter(Boolean).join(' ');
     }
 
     /* ── 2 ── */
@@ -128,7 +143,7 @@
       d.math('gabung');
       d.p('Pisah Harta is a return from each spouse, but the tax is worked out on their combined net income with the couple’s allowance, K/I/n (Pasal 8 ayat 3). There is one sum, and it goes through the brackets once.');
       d.math('pisah');
-      d.p('The names therefore run against intuition: Gabung means joined and Pisah means apart, yet it is Pisah Harta that taxes the two incomes as one.', 'Each figure in this report goes by the name the law gives it.');
+      d.p('The names therefore run against intuition: Gabung means joined and Pisah means apart, yet it is Pisah Harta that taxes the two incomes as one.');
       d.p('Under Pisah Harta the one tax is then shared between the spouses by net income. That settles what each of them owes and leaves the total as it is.');
       d.math('share');
       d.where([['TG', 'tax for the year under Gabung Harta'], ['TP', 'tax for the year under Pisah Harta'], ['TPH', 'the husband’s part of it'], ['TPW', 'the wife’s part of it'], ['T', 'the tax brackets, applied to taxable income'], ['floor', 'rounded down to whole thousands of rupiah, never below nil'],
@@ -150,7 +165,7 @@
     d.math((h1 ? 'ptkp_h' : 'ptkp_g') + none);
     if(!h1) d.math('ptkp_p' + none);
     d.where([['B', 'the base, ' + full(P.base)], ['K', 'added if married, ' + full(P.married)], !h1 && ['I', 'added when the wife’s income is combined, ' + full(P.spouse)], x.n && ['C', 'added for each dependant, ' + full(P.each)], x.n && ['n', 'dependants, ' + R.count(x.n) + ' here']]);
-    d.p(!h1 && P.spouse === P.base && 'The addition for the wife equals the base, so the couple’s allowance under Pisah Harta is the same as the two allowances under Gabung Harta together.');
+    d.p(!h1 && P.spouse === P.base && !why.gap && 'The addition for the wife equals the base, so the couple’s allowance under Pisah Harta is the same as the two allowances under Gabung Harta together.');
     d.h('Tax brackets');
     d.p('Each rate applies only to the part of taxable income that lies inside its bracket, so moving into a higher bracket leaves the tax on the income below it unchanged.');
     d.math('brackets');
@@ -211,7 +226,6 @@
 
     /* ── 5 ── */
     d.section('Results');
-    d.p('The first part takes the household as it is, and the rest follows it across other salaries.');
     d.h('Tax for this household');
     d.metrics([{ label: 'Gabung Harta', value: full(x.G.tax), sub: rate(x.G.rate) + ' of gross salary' }, { label: 'Pisah Harta', value: full(x.P.tax), sub: rate(x.P.rate) + ' of gross salary' },
                { label: x.way === 'same' ? 'Difference' : NAME[x.way] + ' saves', value: full(x.save), sub: x.way === 'same' ? 'a year' : 'a year, ' + share(x.part) + ' less tax' }]);
@@ -230,8 +244,8 @@
     else {
       d.p(!idle && !why.gap && 'The two allowances under Gabung Harta add up to the one under Pisah Harta, so ' + (x.G.pkp === x.P.pkp ? '' : 'almost ') + 'the same amount of income is taxed either way' + (x.nil ? '.' : Math.abs(why.ladder) >= EVEN ? ' and the brackets make the whole difference.' : '.'),
           !idle && why.gap && 'The allowances entered leave ' + full(Math.abs(untaxed.P - untaxed.G)) + ' more of the income untaxed under ' + (untaxed.P > untaxed.G ? 'Pisah Harta.' : 'Gabung Harta.'),
-          x.net.w <= 0 && !x.nil && 'The wife has no net income, so her own allowance does no work under Gabung Harta, and Pisah Harta has no addition for her.',
-          idle && x.net.w > 0 && !x.nil && (idle === 'w' ? 'The wife’s' : 'The husband’s') + ' allowance is ' + full(idle === 'w' ? why.idleW : why.idleH) + ' more than ' + (idle === 'w' ? 'her' : 'his') + ' net income, and under Gabung Harta that part of it does no work.' + (x.G.pkp > x.P.pkp ? ' The taxable income under Pisah Harta is ' + full(x.G.pkp - x.P.pkp) + ' lower.' : ''),
+          x.net.w <= 0 && !x.nil && 'The wife has no net income, so her own allowance is not used under Gabung Harta, and Pisah Harta has no addition for her.',
+          idle && x.net.w > 0 && !x.nil && (idle === 'w' ? 'The wife’s' : 'The husband’s') + ' allowance is ' + full(idle === 'w' ? why.idleW : why.idleH) + ' more than ' + (idle === 'w' ? 'her' : 'his') + ' net income, and that part is not used under Gabung Harta.' + (x.G.pkp > x.P.pkp ? ' The taxable income under Pisah Harta is ' + full(x.G.pkp - x.P.pkp) + ' lower.' : ''),
           x.nil && 'No income is left to tax under either way.');
       if(!x.nil){
         var b0 = x.bands[0];
@@ -254,7 +268,7 @@
       salaryAxis: 'Household gross salary (Rp million a year)', taxAxis: 'Tax (Rp million a year)', gapAxis: 'Difference (Rp million a year)', num: function(v, k){ return R.group(v, k); } });
     var first = W.table[0], end = W.table[W.table.length - 1];
     d.h('Tax at other salaries');
-    d.p('{fig:tax} follows the household’s tax as its salary goes ' + RANGE + ', with ' + R.list([split, ded && 'the ' + (x.bj.on ? 'other ' : '') + 'deductions at ' + full(x.ded.all), !split && !ded && 'the rest of the household as it is'].filter(Boolean)) + '.', x.bj.on && 'Biaya jabatan is worked out again at each salary.');
+    d.p('{fig:tax} follows the household’s tax as its salary goes ' + RANGE + ', with ' + R.list([split, ded && 'the ' + (x.bj.on ? 'other ' : '') + 'deductions ' + (x.ded.cut ? 'as entered, ' + full(x.ded.all) + ', each counting only as far as the salary it comes off' : 'at ' + full(x.ded.all)), !split && !ded && 'the rest of the household as it is'].filter(Boolean)) + '.', x.bj.on && 'Biaya jabatan is worked out again at each salary.');
     d.fig('tax', pics.tax, 'Tax for the year by household salary');
     d.p(W.here !== 'in' && 'This household’s own salary, ' + ab(x.pay.all) + ', lies ' + W.here + ' the range drawn.', ends(first), ends(end),
         W.here === 'in' && x.way !== 'same' && end.way === x.way && !x.slight && 'The difference is ' + share(x.part) + ' of the dearer tax for this household and ' + share(Math.abs(end.d) / Math.max(end.G, end.P)) + ' at ' + rp(end.s) + '.');
@@ -268,7 +282,8 @@
       d.h('Which way costs less');
       d.p('{fig:gap} draws the tax under Pisah Harta less the tax under Gabung Harta. Above nil Gabung Harta costs less, and below nil Pisah Harta.');
       d.fig('gap', pics.gap, 'Difference between the two ways by household salary');
-      d.p(crossings(), largest('G'), largest('P'));
+      var flat = !W.turns.length, away = W.here !== 'in' ? 'Within the range drawn, ' : '', g = largest('G', flat, away);
+      d.p(crossings(), g, largest('P', flat, g ? '' : away));
       if(pics.near){
         d.p('{fig:near} shows the lower salaries on a wider scale.');
         d.fig('near', pics.near, 'The same difference, up to a household salary of ' + rp(x.closeup[1]));
@@ -276,16 +291,29 @@
     }
     function crossings(){
       var T = W.turns, lvl = W.level ? (W.level.nil ? 'No tax is due up to ' + sal(W.level.to) + ' a year.' : 'The two are level up to ' + sal(W.level.to) + ' a year.') : '';
-      if(!T.length) return [lvl, NAME[W.zones[0].way] + (W.zones[0].ties ? ' costs the same or less throughout.' : ' costs less throughout.')].join(' ').trim();
-      return [lvl].concat(T.map(function(t, i){
-        return t.level ? NAME[t.from] + ' costs less up to ' + sal(t.lo) + ' and ' + NAME[t.to] + ' from ' + sal(t.hi) + ', with the two level in between.'
-          : (i ? (i === 1 ? 'The cheaper way changes again at ' : 'It changes again at ') + at(t) + ', to ' + NAME[t.to] + '.' : 'The cheaper way changes from ' + NAME[t.from] + ' to ' + NAME[t.to] + ' at a household salary of ' + at(t) + ' a year.');
-      })).filter(Boolean).join(' ');
+      var above = lvl ? 'Above that, ' : '';
+      if(!T.length) return [lvl, above + NAME[W.zones[0].way] + (W.zones[0].ties && !lvl || W.zones[0].gaps ? ' costs the same or less throughout.' : ' costs less throughout.')].join(' ').trim();
+      var told = [lvl], next = [];
+      function close(){
+        if(next.length) told.push('It then changes ' + R.list(next) + '.');
+        next = [];
+      }
+      T.forEach(function(t, i){
+        if(t.level){
+          close();
+          var apart = NAME[t.from] + ' costs less up to ' + sal(t.lo) + ' and ' + NAME[t.to] + ' above ' + sal(t.level) + ', with the two level in between.';
+          told.push(i ? 'The cheaper way changes again: ' + apart : above + apart);
+        } else if(i) next.push('to ' + NAME[t.to] + ' at ' + at(t));
+        else told.push('The cheaper way changes from ' + NAME[t.from] + ' to ' + NAME[t.to] + ' at a household salary of ' + at(t) + ' a year.');
+      });
+      close();
+      return told.filter(Boolean).join(' ');
     }
-    function largest(way){
+    function largest(way, it, lead){
       var m = W.most[way];
       if(!m) return '';
-      return NAME[way] + ' saves ' + (m.holds ? big(m.max) + ' a year at most, from ' + sal(m.at) + ' to ' + rp(W.hi) + '.' : big(m.max) + ' a year at most, at ' + sal(m.at) + '.') + (!m.holds && !m.last && m.end ? ' By ' + rp(W.hi) + ' that has come down to ' + ab(m.end) + '.' : '');
+      var who = it ? (lead ? 'it' : 'It') : NAME[way];
+      return lead + who + ' saves ' + (m.holds ? big(m.max) + ' a year at most, from ' + sal(m.at) + ' to ' + rp(W.hi) + '.' : big(m.max) + ' a year at most, at ' + sal(m.at) + '.') + (!m.holds && !m.last && m.end ? ' By ' + rp(W.hi) + ' that has come down to ' + ab(m.end) + '.' : '');
     }
 
     d.h('Figures by salary');
