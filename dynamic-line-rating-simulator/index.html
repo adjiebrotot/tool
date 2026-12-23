@@ -155,6 +155,7 @@
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261223">
+<link rel="stylesheet" href="../report/button.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../tour-shared.css">
@@ -430,6 +431,7 @@
   <div class="btn-row">
     <p class="stale-note" id="staleNote" role="status">Press Rate the line to work it out.</p>
     <button class="btn-primary" id="runBtn" type="button" style="flex:1" title="Rate the line (Ctrl+Enter)">▶ Rate the line</button>
+    <button type="button" class="report-link" id="reportBtn" hidden>Download Report</button>
   </div>
 </aside>
 
@@ -655,6 +657,7 @@
 <script src="../shared.js?v=20261223"></script>
 <script src="abbr.js"></script>
 <script src="dlr-core.js"></script>
+<script src="../report/button.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../tour-shared.js"></script>

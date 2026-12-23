@@ -59,7 +59,7 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
     d.section('Executive Summary');          // the six titles are fixed: Executive Summary, Methodology, Assumptions, Input Data, Results
     d.p('A sentence.', x.tie && 'A sentence only some runs have.', 'Another.');   // one paragraph; false and '' are skipped
     d.section('Methodology');
-    d.h('Repayments'); d.p('Each repayment is the same, as {eq…} …'); d.math('pay'); d.where([['P', 'amount borrowed'], ['r', 'rate per period']]);
+    d.h('Repayments'); d.p('Each repayment is the same size.'); d.math('pay'); d.where([['P', 'amount borrowed'], ['r', 'rate per period']]);
     d.section('Assumptions'); d.p('…'); d.h('The loan'); d.bullets(['…', cond && '…']);
     d.section('Input Data'); d.p('…'); d.h('Purchase'); d.pairs([['Price', '$640,000'], cond && ['Deposit', '20%']]);
     d.table('offers', { caption: 'The loan offers', cols: [{ head: 'Offer', left: true }, { head: 'Rate\n(a year)' }], rows: [['Fixed', '5.90%']], total: 0, note: '' });
