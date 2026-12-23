@@ -112,7 +112,10 @@ export const COMPONENTS = [
       { id: '30m', label: '30 m', P: { h: 30 } },
     ] },
   { slug: 'diesel-generator', type: 'dg', name: 'Standby diesel generator', group: 'Site and buildings',
-    variants: [{ id: '', P: {} }], main: '200kva',
+    variants: [
+      { id: '', label: 'Canopy', P: {} },
+      { id: 'open', label: 'Open set', P: { encl: 'open' } },
+    ], main: '200kva',
     sizes: [
       { id: '200kva', label: '200 kVA', P: { kva: 200 } },
       { id: '500kva', label: '500 kVA', P: { kva: 500 } },

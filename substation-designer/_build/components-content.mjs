@@ -350,8 +350,12 @@ export const CONTENT = {
     lead: 'A standby diesel generator set for the station supply when the auxiliary transformers are off, in a sound-attenuated canopy, an ISO container or on an open frame.',
     about: [
       'A standby generator keeps the substation\'s batteries charged and its essential loads supplied when both auxiliary supplies are lost. 200 kVA is typical for a transmission substation. It stands near the control building on a bunded base that holds its fuel tank, sized from the rating. At full load a set burns about 45 L an hour at 200 kVA and 217 L at 1000 kVA. Ask for more hours than the base tank gives and a double-walled bulk tank stands beside it.',
-      'Up to about 1000 kVA the set comes in a steel canopy on its base tank: doors down both sides, the intake louvres at the alternator end, the controller behind a window with the emergency stop beside it, and only the exhaust outlet above the roof. Bigger sets come in an ISO container, with the radiator blowing up through a roof hood and the silencers on the roof. An open set, for a plant room, shows the machine: a six-cylinder 7 L engine at 200 kVA, a V12 of 30 L at 1000 kVA, a V16 of 65 L at 2000 kVA.',
+      'Up to about 1000 kVA the set comes in a steel canopy on its base tank: doors down both sides, the intake louvres at the alternator end, the controller behind a window with the emergency stop beside it, and only the exhaust outlet above the roof. Bigger sets come in an ISO container, with the radiator blowing up through a roof hood and the silencers on the roof. An open set shows the machine: a six-cylinder 7 L engine at 200 kVA, a V12 of 30 L at 1000 kVA, a V16 of 65 L at 2000 kVA.',
     ],
+    variants: {
+      '': 'A steel canopy with sound attenuation on its base tank, for a set that stands outdoors.',
+      open: 'The engine and alternator on their frame with no enclosure, for a plant room.',
+    },
     keys: ['kva', 'encl', 'L', 'W', 'H', 'fuel'],
     faq: [],
   },
