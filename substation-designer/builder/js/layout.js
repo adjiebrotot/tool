@@ -673,6 +673,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   const rigidR = jumperRadius(c);
   const sL = strainLen(c.Um) + (tubularAt(c.Um) ? 0.2 : portalCw(c.Um) / 2);       // tension string, as the portals draw it
   const landing = (R, k) => R.term[k].t;
+  // A post insulator whose clamp holds the bundle open: phase k's conductors do not narrow at p there
+  const open = (k, p) => placed.some(R => R.live && R.live[k] && R.live[k].wide && R.term[k].t.every((v, i) => Math.abs(v - p[i]) < 1e-6));
   const zAt = (pts, x) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const p = pts[i], q = pts[i + 1], lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]);
@@ -705,7 +707,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     // keep: a height the jumper stays above, where it loops in a shunt (its earthed base plus N)
     const join = (a, b, keep) => {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if ((tubularYard || c.Um >= 245) && Math.abs(a[2] - b[2]) < 0.6 && L < 2 * c.pitch) push([a, b], 'run', null, true);
+      if ((tubularYard || (c.Um >= 245 && !open(k, a) && !open(k, b))) && Math.abs(a[2] - b[2]) < 0.6 && L < 2 * c.pitch) push([a, b], 'run', null, true);
       else if (L > 2 * c.pitch && Math.abs(a[2] - b[2]) < 1.5) {
         const n = Math.ceil(L / (1.5 * c.pitch)), pts = [a];
         for (let i = 1; i < n; i++) { const p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, Math.max(a[2], b[2])]; if (!out()) supportIns(g, p, c); pts.push(p); }
@@ -1061,12 +1063,15 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       conds.push({ pts, kind: r.kind, k, local: r.pts, rigid: !!r.rigid, ru: r.ru, n, d: Math.round((r.rigid ? rr || rigidR : rc) * 2000), d0: Math.round((r.rigid ? rigidR : c.cond / 2) * 2000) });
       if (r.lead && deferred(r.lead.R, k)) { r.lead.R.lead[k].cond = conds.at(-1); continue; }
       const bundle = o => { for (const q of bundleParts(pts, n, rc, o)) S.prims.push(Object.assign(q, mine)); };
+      // (open at a post that holds the bundle at its spacing, square across the bay in its jaws)
+      const across = () => { const a = W([0, 0, 0]), b = W([0, 1, 0]); return [b[0] - a[0], b[1] - a[1]]; };
+      const ends = o => [r.pts[0], r.pts[r.pts.length - 1]].reduce((q, p, i) => (open(k, p) ? { ...q, ['t' + i]: 0, ['n' + i]: across() } : q), o);
       const hl = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
-      if (r.bund && (hl > 4 || r.bund.keep)) { bundle(r.bund); continue; }
+      if (r.bund && (hl > 4 || r.bund.keep)) { bundle(ends(r.bund)); continue; }
       // From 300 kV every flexible conductor is a bundle (twin, quad from 500 kV), the spans and
       // the droppers and jumpers to the equipment alike, for the bay's current and corona;
       // a jumper narrows to one conductor over its last half metre at each terminal
-      if (!r.rigid && !r.single && n > 1 && (hl > 4 || r.kind !== 'span')) bundle({ t0: 0.5, t1: 0.5 });
+      if (!r.rigid && !r.single && n > 1 && (hl > 4 || r.kind !== 'span')) bundle(ends({ t0: 0.5, t1: 0.5 }));
       else S.prims.push(Object.assign(r.rigid ? { k: 'tube', pts, r: rr || rigidR, m: 'alu' } : { k: 'tube', pts, r: rc, m: 'cond' }, mine));
     }
   }

@@ -79,7 +79,8 @@ export function bundleClamp(g, p, c, transverse) {
 /* The primitives of a bundle of n round about the centre line pts (r each): the sub-conductor
    tubes, offset square to the run in plan (and in height for a quad), and the spacers. A run that
    is plumb takes the direction of the last one that was not. Taper t0 / t1 (m) brings the bundle
-   to a point over that length at the start / end, where it lands on one terminal. */
+   to a point over that length at the start / end, where it lands on one terminal; n0 / n1 set the
+   level direction it spreads in there. */
 export function bundleParts(pts, n, r, o = {}) {
   const sp = o.sp || BUNDLE_SP, t0 = o.t0 || 0, t1 = o.t1 || 0, m = o.m || 'cond';
   if (n < 2 || pts.length < 2) return [{ k: 'tube', pts: pts.map(v => v.slice()), r, m }];
@@ -102,6 +103,8 @@ export function bundleParts(pts, n, r, o = {}) {
   });
   const first = nrm.find(v => v) || [0, 1];
   for (let i = 0; i < nrm.length; i++) if (!nrm[i]) nrm[i] = first;
+  // (n0, n1: the way a clamp at the start or the end holds the bundle across, whatever way it leaves)
+  for (const [i, v] of [[0, o.n0], [nrm.length - 1, o.n1]]) if (v) nrm[i] = v[0] * nrm[i][0] + v[1] * nrm[i][1] < 0 ? [-v[0], -v[1]] : v;
   const offs = n >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : n === 3 ? [[0, 1], [-1, -1], [1, -1]] : [[1, 0], [-1, 0]];
   // On a plumb drop both bundle axes are horizontal.
   const vertical = !last;
