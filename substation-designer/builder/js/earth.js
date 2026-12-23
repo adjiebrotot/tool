@@ -120,6 +120,9 @@ export function connectEarth(S) {
   const resistors = items.filter(R => R.item.type === 'ner');
   const zigs = items.filter(R => R.item.type === 'zig');
   const assigned = new Set([...tx, ...zigs].map(R => R.item.ner).filter(Boolean));
+  // (a neutral run to a resistor by hand, conductors.js: that is its cable, and no other is laid)
+  const hand = new Map();
+  for (const w of Object.values(S.wires || {})) for (const [p, q] of [w.ends, w.ends.slice().reverse()]) if (p && q && p.neutral === 'wind' && q.neutral === 'ner') { hand.set(p.o + '.' + p.t, q.o); assigned.add(q.o); }
   const used = new Set();
   S.nerOf = new Map();
   S.earthIssues = [];
@@ -164,8 +167,8 @@ export function connectEarth(S) {
      that names it (et), and its neutral to earth, through its resistor if it has one. */
   S.etOf = new Map();
   for (const Z of zigs) {
-    const z = Z.item, T = tx.find(R => R.item.et === z.id), ner = z.ner && resistors.find(n => n.item.id === z.ner);
-    if (ner) { used.add(z.ner); S.nerOf.set(z.id, ner.item); } else if (z.ner) S.earthIssues.push(z);
+    const z = Z.item, T = tx.find(R => R.item.et === z.id), byHand = hand.get(z.id + '.n'), at = byHand || z.ner, ner = at && resistors.find(n => n.item.id === at);
+    if (ner) { used.add(at); S.nerOf.set(z.id, ner.item); } else if (z.ner) S.earthIssues.push(z);
     if (T) S.etOf.set(T.item.id, z);
     if (T && T.term.lv && Z.out.term.hv) {
       const to = Z.out.term.hvCable || Z.out.term.hv, box = T.term.lvCable, x = -(T.P.W / 2 + (box ? 0 : 0.45));
@@ -175,6 +178,7 @@ export function connectEarth(S) {
         wire(z.id, roundedRun([...pts, [q[0], q[1], -0.7], q], 0.3), 'lvCable');
       });
     }
+    if (byHand) continue;
     const n = Z.term.n, foot = Z.out.foot, side = Z.toWorld([-foot.x + 0.12, Z.out.term.n[1], n[2]]);
     const path = [n, side, [side[0], side[1], ner ? -0.9 : -0.6]];
     if (ner) {
@@ -188,7 +192,8 @@ export function connectEarth(S) {
     const { item, term, P } = R;
     const distance = n => Math.hypot(item.x-n.item.x,item.y-n.item.y);
     const match = n => !used.has(n.item.id) && Math.abs(n.P.un-P.lv) <= 0.15*P.lv;
-    const ner = term.ln && resistors.filter(n => match(n) &&
+    const byHand = hand.get(item.id + '.ln');
+    const ner = byHand ? resistors.find(n => n.item.id === byHand) : term.ln && resistors.filter(n => match(n) &&
       (item.ner ? item.ner === n.item.id : !assigned.has(n.item.id) && distance(n) <= 20))
       .sort((a,b) => distance(a)-distance(b))[0];
     if (ner) {
@@ -198,7 +203,7 @@ export function connectEarth(S) {
     for (const key of ['n','ln']) {
       const start = term[key], lv = key === 'ln';
       // Never substitute a direct bond for a missing specified resistor.
-      if (!start || (lv && item.ner && !ner)) continue;
+      if (!start || (lv && item.ner && !ner) || hand.has(item.id + '.' + key)) continue;
       const target = lv && ner ? ner.toWorld(ner.out.entry) : null;
       const side = lv ? -1 : 1, local = R.out.term[key];
       const x = side * (P.W/2 + (term[lv ? 'lvCable' : 'hvCable'] ? 1.2 : 0.45));

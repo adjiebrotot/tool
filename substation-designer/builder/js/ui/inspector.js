@@ -23,6 +23,8 @@ import { groupWords } from '../group.js';
 import { isOpen } from '../findings.js';
 import { STATUS, statusOf } from '../status.js';
 import { createWirePanel } from './wirepanel.js';
+import { askSwap } from './swap.js';
+import { crowdOf } from '../sldedit.js';
 import { FULL as CABLE_FULL } from '../cables.js';
 import { isPoly, area as plotArea } from '../plot.js';
 import { fenceEdges, sideWords } from '../grips.js';
@@ -207,9 +209,10 @@ export function createInspector(app, host) {
       two(num({ label: 'Soil resistivity', unit: 'Ω·m', value: s.rho == null ? 100 : s.rho, min: 5, max: 10000, step: 5, tip: 'Of the ground under the yard, for the earth grid\'s touch and step voltage check. Take it from a Wenner survey at the site; 100 Ω·m is a moist loam.', onChange: v => edit('Change the soil resistivity', d => { d.site.rho = v == null ? 100 : v; }) }),
         num({ label: 'Earth grid mesh', unit: 'm', value: s.mesh || 0, min: 0, max: 20, step: 0.5, tip: 'Spacing of the copper grid, 0.6 m deep; a closer mesh lowers the touch voltage. 0 takes the widest from 7 to 3 m that passes the touch and step check.', onChange: v => edit('Change the earth grid mesh', d => { d.site.mesh = v > 0 ? Math.max(2, v) : 0; }) })),
       num({ label: 'Earth fault current into the grid', unit: 'kA', value: s.If || 0, min: 0, max: 100, step: 0.5, tip: 'The part of the worst earth fault current that returns through the soil. 0 takes 60% of the highest switchgear short-circuit rating, or 30% where every switchboard is indoors and every circuit comes in by cable.', onChange: v => edit('Change the earth fault current', d => { if (v) d.site.If = v; else delete d.site.If; }) }),
-      toggle({ label: 'Earthwires between structures', value: s.ewLink === true, tip: 'Strings the earthwire from peak to peak between the gantries and portals: along each bay from the line gantry to the busbar portals, across the busbars and along a row of gantries. Off, each structure carries its own earthwire.', onChange: v => edit('Earthwires between structures ' + (v ? 'on' : 'off'), d => { if (v) d.site.ewLink = true; else delete d.site.ewLink; }) }),
-      toggle({ label: 'Earthwire peaks on the portals', value: s.peaks !== false, tip: 'The busbar and span portals carry the earthwire above their girders. Off, the lightning masts have to cover the busbars alone.', onChange: v => edit('Earthwire peaks ' + (v ? 'on' : 'off'), d => { if (v) delete d.site.peaks; else d.site.peaks = false; }) }),
-      num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls it over the masts, the earthwires and the earthed steel structures; Rolling sphere over the drawing shows the zone. 24 m is Western Power and TransGrid practice; IEEE 998 gives about 20 m at 132 kV.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) }));
+      select({ label: 'Shield wires', value: s.ewLink === true ? 'link' : s.ew === 'none' ? 'none' : 'each', opts: [['none', 'None, or run by hand'], ['each', 'On each structure'], ['link', 'Strung between the structures']], tip: 'None leaves every peak bare: run a shield wire from one to another with Shield wire, under Conductors and cables. On each structure puts one across every gantry, and on to the first tower where the lines outside the fence are shown. Strung between the structures runs them from peak to peak along each bay, across the busbars and along a row of gantries.',
+        onChange: v => edit('Change the shield wires', d => { delete d.site.ew; delete d.site.ewLink; if (v === 'link') d.site.ewLink = true; else if (v === 'none') d.site.ew = 'none'; }) }),
+      toggle({ label: 'Shield wire peaks on the portals', value: s.peaks !== false, tip: 'The busbar and span portals carry peaks above their girders, for a shield wire. Off, the lightning masts have to cover the busbars alone.', onChange: v => edit('Shield wire peaks ' + (v ? 'on' : 'off'), d => { if (v) delete d.site.peaks; else d.site.peaks = false; }) }),
+      num({ label: 'Rolling sphere radius', unit: 'm', value: s.Rs == null ? 24 : s.Rs, min: 5, max: 60, step: 1, tip: 'The lightning shielding check rolls it over the masts, the shield wires and the earthed steel structures; Rolling sphere over the drawing shows the zone. 24 m is Western Power and TransGrid practice; IEEE 998 gives about 20 m at 132 kV.', onChange: v => edit('Change the rolling sphere', d => { d.site.Rs = v == null ? 24 : v; }) }));
     const [E0, N0] = gridOf(d);
     const grid = fold('grid', 'Site grid', { sum: E0 || N0 ? 'corner at E ' + R2(E0) + ', N ' + R2(N0) : 'from the corner' }, two(
       num({ label: 'East of the corner', unit: 'm', value: E0, min: -1e7, max: 1e7, step: 1, tip: 'The coordinates of the land\u2019s south-west corner on your own grid (a survey\u2019s, say). Every East and North in the tool counts from it.', onChange: v => edit('Set the site grid', d => { shiftGrid(d, v || 0, d.site.n0 || 0); }, { record: true }) }),
@@ -507,10 +510,13 @@ export function createInspector(app, host) {
     // Where its line or cable comes from: a constraint of the site, which Arrange and the checks read
     if (!board) for (const e of bay.eq) { const r = entryField(e); if (r) g.appendChild(r); }
     const fed = app.d.items.filter(i => PLANT.includes(i.type));
+    // (a winding another bay or a conductor is on: the reader is asked which stays)
+    const feed = (label, f) => askSwap(app, f ? crowdOf(app.d, app.S, Object.assign({ bay: bay.id }, f)) : [], edit => connect(label, f, edit), () => render());
+    const connect = (label, f, off) => edit(label, d => { if (off) off(d); const q = findAny(d, bay.id); if (!q) return; if (f) q.bay.feeds = f; else delete q.bay.feeds; });
     if (fed.length || bay.feeds) {
       const to = select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
-        onChange: v => set('Connect the bay', b => { if (!v) delete b.feeds; else b.feeds = { item: v, w: b.feeds ? b.feeds.w : 'hv' }; }) });
-      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: [['hv', 'HV bushings'], ['lv', 'LV bushings']], onChange: v => set('Change the winding', b => { if (b.feeds) b.feeds.w = v; }) })));
+        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : 'hv' }) });
+      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: [['hv', 'HV bushings'], ['lv', 'LV bushings']], onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
     }
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);

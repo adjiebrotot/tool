@@ -31,6 +31,7 @@ import { createPalette } from './ui/palette.js';
 import { createDrawPanel } from './ui/drawpanel.js';
 import { createSheetPanel } from './ui/sheetpanel.js';
 import { createInspector } from './ui/inspector.js';
+import { askSwap } from './ui/swap.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
 import { createDrawStyle } from './ui/drawstyle.js';
@@ -42,7 +43,7 @@ import * as GRP from './group.js';
 import * as SA from './standalone.js';
 import { isOpen, settle, deviations } from './findings.js';
 import * as CN from './conductors.js';
-import { isLive } from './parts/connection.js';
+import { onSld } from './parts/connection.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -820,7 +821,7 @@ app.startRoute = function (type, at) {
 };
 app.startWire = function (kind, at) {
   // (what carries the circuit is run on the diagram too, point to point; the rest on the plan)
-  if (app.view !== 'plan' && !(app.view === 'sld' && isLive(kind))) setView('plan');
+  if (app.view !== 'plan' && !(app.view === 'sld' && onSld(kind))) setView('plan');
   stage.wiring.start(kind, at);
 };
 app.routeWord = t => ROUTE_WORD[t] || t;
@@ -906,7 +907,7 @@ function dropTarget(part, at) {
     return { bay, x: x == null ? undefined : Math.round(x * 20) / 20, after };
   }
   if (at.kind !== 'plan' || (at.in3d && part.kind === 'wire')) return { warn: part.kind === 'wire' ? 'Switch to the plan to run it.' : 'Switch to the plan to place it.' };
-  if (part.kind === 'wire') return { at: at.m };
+  if (part.kind === 'wire') return wireDrop(part, at);
   if (at.in3d && part.kind === 'item' && DEFS[part.type].route) return { warn: 'Switch to the plan to draw it.' };
   /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
@@ -936,8 +937,13 @@ function dropTarget(part, at) {
   if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
   return { yard: y, spot: spot ? Object.assign({ col: spot.col, side: spot.side }, spot.end ? { end: spot.end } : {}) : {} };
 }
+// A conductor dropped from the parts list starts at the connection point it is let go on
+function wireDrop(part, at) {
+  const s = stage.wiring.near(part.type, at.m);
+  return s.ok ? { at: at.m, pt: s.pt } : { warn: s.why || 'Drop it on a highlighted connection point.' };
+}
 app.dropPart = function (part, at) {
-  if (at.kind === 'sld' && part.kind === 'wire') { app.startWire(part.type, at.m); return; }
+  if (at.kind === 'sld' && part.kind === 'wire') { const w = onSld(part.type) ? wireDrop(part, at) : { warn: 'It is run on the plan.' }; if (w.warn) toast(w.warn, 'warn'); else app.startWire(part.type, at.m); return; }
   if (at.kind === 'sld') { const t = SL.dropTarget(app.d, sldHit(), part, at); if (t.warn) toast(t.warn, 'warn'); else sldApply(part, t); return; }
   const t = dropTarget(part, at);
   if (t.warn) { toast(t.warn, 'warn'); return; }
@@ -998,13 +1004,13 @@ function sendLook(q) {
 }
 app.previewDrop = function (part, at) {
   app.settle();
-  if (at.kind === 'sld' && part.kind === 'wire') { const p = SL.joinNear(sldHit(), app.S, at.m, 5, part.type); return p ? { text: 'From ' + p.label, target: p.o } : { warn: 'Drop it on a connection point: a bay end, a busbar or a winding.' }; }
+  if (at.kind === 'sld' && part.kind === 'wire') { const w = onSld(part.type) ? wireDrop(part, at) : { warn: 'It is run on the plan.' }; return w.warn ? w : { text: 'From ' + w.pt.label }; }
   if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
   if (t.warn) return { warn: t.warn };
   if (t.sl) return sldPreview(t.sl, (d, tt) => SL.applyDrop(d, part, tt));
   if (part.kind === 'board') return sldPreview({ kind: 'board', at: t.at }, d => { const id = E.addBoard(d, SL.boardKv(d), t.at); return { id, text: 'An indoor switchboard here' }; });
-  if (part.kind === 'wire') { const p = CN.pointAt(app.S, t.at, 1.5, part.type); return { S: app.S, ids: [], moved: [], text: p ? 'From ' + p.label : 'Drop it on a connection point' }; }
+  if (part.kind === 'wire') return { S: app.S, ids: [], moved: [], text: 'From ' + t.pt.label };
   const d = clone(app.d), nm = part.type && DEFS[part.type] ? DEFS[part.type].short || DEFS[part.type].name : '';
   let id = null, target = null, text = '';
   try {
@@ -1134,18 +1140,21 @@ function sldPreview(t, make) {
 }
 // A wire from a free end ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
 app.previewWire = function (from, at) {
-  return sldPreview(SL.wireTarget(app.d, sldHit(), from, at, app.S), (d, t) => SL.applyWire(d, t, app.S));
+  const t = SL.wireTarget(app.d, sldHit(), from, at, app.S), r = sldPreview(t, (d, t) => SL.applyWire(d, t, app.S));
+  return r && r.warn == null && r.text && SL.crowdOf(app.d, app.S, t).length ? Object.assign({}, r, { text: r.text + ', in use' }) : r;
 };
+// (onto something in use already: the reader says whether to change it, ui/swap.js)
 app.connect = function (from, at) {
-  return joinUp(SL.wireTarget(app.d, sldHit(), from, at, app.S));
+  const t = SL.wireTarget(app.d, sldHit(), from, at, app.S);
+  askSwap(app, SL.crowdOf(app.d, app.S, t), edit => joinUp(t, edit));
 };
 // A conductor from one connection point to another, on the diagram (ui/wiring.js)
-app.previewJoin = (a, b, kind) => sldPreview(SL.joinTarget(app.d, a, b, kind), (d, t) => SL.applyWire(d, t, app.S));
-app.join = (a, b, kind) => joinUp(SL.joinTarget(app.d, a, b, kind));
-function joinUp(t) {
+app.previewJoin = (a, b, kind) => sldPreview(SL.joinTarget(app.d, a, b, kind, app.S), (d, t) => SL.applyWire(d, t, app.S));
+app.join = (a, b, kind, edit) => joinUp(SL.joinTarget(app.d, a, b, kind, app.S), edit);
+function joinUp(t, edit) {
   if (t.warn != null) { if (t.warn) toast(t.warn, 'warn'); return null; }
   let res = null;
-  const id = app.commit('Connect', d => { res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, pick: true, label: () => res.label });
+  const id = app.commit('Connect', d => { if (edit) edit(d); res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, pick: true, label: () => res.label });
   if (id) { app.select(id); toast(res.text + '.', 'ok', true); }
   return id;
 }

@@ -12,7 +12,7 @@ import { DEFS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
 import { fitsWhere } from '../rules.js';
-import { CONN_KINDS, isLive } from '../parts/connection.js';
+import { CONN_KINDS, CONN_GROUPS, onSld } from '../parts/connection.js';
 
 // The tooltip, where the name needs one, and the other words a search should find a part by.
 const DESC = {
@@ -35,12 +35,15 @@ const DESC = {
   pi: ['Holds a conductor or tube between pieces of equipment.', 'post insulator support'],
   cse: ['Where a cable meets the overhead connection, on its own structure.', 'cable termination pothead'],
   gantry: ['Lattice portal where the line enters the bay.', 'portal tower'],
-  'wire:cond': ['From one connection point to another: click the two, and it is routed. A click on the ground between them makes a bend.', 'wire connection dropper jumper ACSR AAC strung'],
-  'wire:tube': ['A rigid tube on its terminals and on post insulators at its bends.', 'wire connection rigid aluminium pipe'],
-  'wire:cable': ['Between cable sealing ends and cable boxes. It takes the trenches where they run.', 'wire connection XLPE underground'],
-  'wire:ctrl': ['From a piece of equipment to a kiosk or the control building, counted in the trenches it runs along.', 'wire multicore protection'],
-  'wire:ew': ['Between two gantry peaks or mast tips. It joins the lightning shielding study.', 'wire shield overhead ground OPGW'],
-  'wire:earth': ['A buried conductor bonding plant to the earth grid.', 'wire ground bonding copper'],
+  'wire:cond': ['Between terminals, busbars and bushings of one voltage. Pick it, and the points it can join are marked: click the start, then the end.', 'wire connection dropper jumper ACSR AAC strung overhead bare phase'],
+  'wire:tube': ['A rigid tube between the same points, on post insulators where it bends.', 'wire connection rigid aluminium pipe busbar phase'],
+  'wire:line': ['From a line gantry\'s dead ends to a tower or pole outside the fence, at its voltage.', 'wire slack span transmission external connection landing'],
+  'wire:cable': ['Between cable sealing ends, switchboard panels, cable boxes and the riser of a tower outside, at one voltage. It runs in the cable trenches; where none is near, one is laid with it.', 'wire connection XLPE underground HV MV'],
+  'wire:lv': ['400 V, from an auxiliary transformer or a generator to a control building, a switchboard or a kiosk. It runs in the cable trenches.', 'wire station service supply 400 V 230 V'],
+  'wire:neu': ['From a transformer\'s neutral to the earthing resistor of its voltage. It runs in the cable trenches.', 'wire NER earthing resistor star point'],
+  'wire:earth': ['Bonds plant to the earth grid: between the earth stud of one piece and another.', 'wire ground bonding copper'],
+  'wire:ew': ['Between two peaks: of line gantries, busbar portals, lightning masts or a tower. None is strung until you run one, and it joins the lightning shielding study.', 'wire shield earthwire overhead ground OPGW lightning'],
+  'wire:ctrl': ['From a breaker, a disconnector, a CT, a VT or a marshalling box to a kiosk, a switchboard or the control building. It runs in the cable trenches.', 'wire multicore protection'],
   tower: ['The first tower or pole of a line outside the site, sized for its voltage. Drawing, Transmission lines outside the fence draws one for every line and cable bay.', 'pylon pole monopole lattice transmission overhead'],
   tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
   reactor: ['', 'reactor shunt'],
@@ -76,9 +79,9 @@ const SLD_DESC = {
   'bay:coupler': ['A breaker between two busbars, with a disconnector to each. Dropped on a single busbar it is a bus section.', 'bus tie coupler transfer'],
   'bay:section': ['A breaker in line with a single busbar, a disconnector each side. Drop it between two bays: the busbar is cut there into two sections.', 'bus section sectionaliser sectionalizer tie'],
   'bay:vt': ['A switchboard panel with a voltage transformer on its busbar section, to measure the busbar voltage.', 'busbar VT voltage transformer metering panel'],
-  'wire:cond': ['Joins any two points: a bay end, a busbar, a side of a piece of equipment or a winding. Click the two.', 'wire connection join jumper dropper'],
-  'wire:tube': ['A rigid tube between any two points. Click the two.', 'wire connection join rigid aluminium pipe'],
-  'wire:cable': ['Between cable sealing ends and cable boxes. Click the two.', 'wire connection join XLPE underground'],
+  'wire:cond': ['Joins two points of one voltage: a bay end, a busbar, a side of a piece of equipment or a winding. The points it can join are marked: click the two.', 'wire connection join jumper dropper'],
+  'wire:tube': ['A rigid tube between two of the same points. Click the two.', 'wire connection join rigid aluminium pipe'],
+  'wire:cable': ['Between cable sealing ends, switchboard panels and cable boxes of one voltage. Click the two.', 'wire connection join XLPE underground'],
 };
 // The plan's list, in the order a substation is put together: the switchyard, its bays and what goes
 // in them, what joins them, then the plant and the site round them
@@ -88,7 +91,7 @@ const GROUPS = [
   { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'ds', 'es'] },
   { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
   { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
-  { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_KINDS.map(k => 'wire:' + k[0]) },
+  { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_GROUPS.flatMap(([, l]) => l.map(k => 'wire:' + k)), subs: CONN_GROUPS },
   { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
@@ -131,7 +134,7 @@ export function sldEntries() {
     if (t === 'cb') part.brk = true;
     out.push({ key: t, part, name, group: g });
   }
-  for (const [k, name] of CONN_KINDS) if (isLive(k)) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' });
+  for (const [k, name] of CONN_KINDS) if (onSld(k)) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' });
   return out;
 }
 
@@ -149,7 +152,7 @@ export function entries() {
 
 // What the drag card says about where a part can go
 const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column, or on a diameter for its second circuit', board: 'Drop it on the plan', 'bay:section': 'Drop it between two bays of a single busbar', 'bay:vt': 'Drop it on a switchboard' };
-const SLD_WHERE = { wire: 'Drop it where the conductor starts', 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
+const SLD_WHERE = { wire: 'Drop it on a marked point, where it starts', 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
    can go. It sits right of and below the pointer, so the drop point and the preview drawn there
@@ -166,7 +169,7 @@ function dragCard(e, g, sld) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route || e.part.kind === 'wire' ? 'Drop it where the line starts' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : e.part.kind === 'wire' ? 'Drop it on a marked point, where it starts' : DEFS[e.key]?.route ? 'Drop it where the line starts' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
   return card;
 }
 
@@ -203,7 +206,13 @@ export function createPalette(app, list, search) {
       if (isOpen) {
         const box = document.createElement('div');
         box.className = 'sdb-cat-items';
-        for (const e of items) box.appendChild(item(e));
+        // (a group with sorts within it: a line of its own over each)
+        let sort = null;
+        for (const e of items) {
+          const s = g.subs && g.subs.find(([, l]) => l.includes(e.part.type));
+          if (s && s !== sort) { sort = s; const t = document.createElement('div'); t.className = 'sdb-cat-sub'; t.textContent = s[0]; box.appendChild(t); }
+          box.appendChild(item(e));
+        }
         cat.appendChild(box);
       }
       list.appendChild(cat);

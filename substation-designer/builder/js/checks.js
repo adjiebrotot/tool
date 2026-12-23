@@ -199,6 +199,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const ins = Math.min(...pts.map((a,i) => st.poly
       ? edgeRoom(a, pts[(i+1)%pts.length], road ? st.boundary : f)
       : road ? onLand(a) : inset(a)));
+    if (R.item.type === 'tower') continue;   // (a line's first structure stands outside)
     if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
     else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
       const sf = safety(insulationAt(d, R.P.hv)), E = sf.E / 1000;
@@ -220,26 +221,29 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
 
   // ---- Shielding
   const masts = items.some(R => R.item.type === 'mast');
-  const peaks = S.shieldWires || Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
+  const drawnEw = Object.values(S.wires || {}).some(R => R.P.kind === 'ew'), noWire = S.ewNone && !drawnEw && !masts;
+  const peaks = S.shieldWires || drawnEw || Object.values(S.els).some(R => R.el.type === 'gantry' && R.P.peak > 0);
   // (with every switchboard indoors and nothing live in the open, the buildings' own lightning
   // protection system covers the site, IEC 62305)
   const enclosed = S.bays.length && S.bays.every(b => b.indoor) && !livePoints(S, 2).length;
   if (enclosed && !masts && !peaks) add('shield-none-needed', 'info', null, 'Nothing live in the open', 'Every switchboard is indoors and the transformers are connected by cable, so no busbar or conductor is exposed to a lightning strike. The buildings take a lightning protection system of their own (IEC 62305): air terminals on the roof and down conductors to the earth grid.', 'IEC 62305');
-  else if (S.bays.length && !masts && !peaks) add('no-shield', 'warn', null, 'No lightning shielding', 'There are no lightning masts and no earthwire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
+  else if (S.bays.length && !masts && !peaks) add('no-shield', 'warn', null, 'No lightning shielding', 'There are no lightning masts and no shield wire peaks on the gantries. Add masts or shield wires and check the zone they protect.', 'IEEE 998');
   else if (S.bays.length) {
     const Rs = (d && d.site && d.site.Rs) || 24, rsp = rollingSphere(S, Rs);
-    if (rsp.exposed.length) {
+    const aloft = 'string a shield wire over them between two peaks (Shield wire, under Conductors and cables)';
+    if (rsp.exposed.length && noWire) add('no-shield', 'warn', null, 'No lightning shielding', 'There are no lightning masts and no shield wires, and a ' + Rs + ' m rolling sphere reaches ' + rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors. Add masts, or ' + aloft + '.', 'IEEE 998 rolling sphere');
+    else if (rsp.exposed.length) {
       const p = rsp.exposed.reduce((a, b) => b[2] > a[2] ? b : a);
-      add('shield-out', 'warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. ' + (masts ? 'Add a mast near them or raise the masts.' : 'The earthwires on the gantries and portals do not reach them: add lightning masts (Lightning masts in Quick Builder places them), or a gantry or portal with an earthwire peak over them.') + ' Rolling sphere, over the Plan, a Section or 3D, marks them in red.', 'IEEE 998 rolling sphere');
+      add('shield-out', 'warn', null, 'Conductors outside the shielded zone', rsp.exposed.length + ' of ' + rsp.n + ' points on the busbars and overhead conductors can be reached by a ' + Rs + ' m rolling sphere, the highest at x ' + m2(p[0]) + ', y ' + m2(p[1]) + ', ' + m2(p[2]) + ' m up. ' + (masts ? 'Add a mast near them, raise the masts or ' + aloft + '.' : 'The shield wires do not cover them: add lightning masts (Lightning masts in Quick Builder places them), or ' + aloft + '.') + ' Rolling sphere, over the Plan, a Section or 3D, marks them in red.', 'IEEE 998 rolling sphere');
     } else add('shield-ok', 'info', null, 'Lightning shielding checked', 'A ' + Rs + ' m rolling sphere reaches none of the ' + rsp.n + ' points tested on the busbars and overhead conductors, each settled to about a centimetre. Rolling sphere, over the Plan, a Section or 3D, draws the zone it shields. Confirm it with a shielding study at detailed design.', 'IEEE 998 rolling sphere');
   }
 
-  // ---- Earthwires: landed on the structures and through them to the earth grid
+  // ---- Shield wires: landed on the structures and through them to the earth grid
   const ew = S.ew;
   if (ew && ew.n) {
-    const fig = ew.n + ' earthwire span' + (ew.n === 1 ? '' : 's') + ', ' + Math.round(ew.len) + ' m in all, clamped to the peaks of ' + ew.structures + ' structure' + (ew.structures === 1 ? '' : 's') + (ew.nets > 1 ? ' in ' + ew.nets + ' separate runs' : ' as one network') + '. Each clamp is bonded to its peak by a copper jumper, and each column runs down to a pier with a riser to the earth grid.';
-    if (ew.loose) add('ew-loose', 'warn', null, 'Earthwire not landed on a structure', ew.loose + ' earthwire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
-    else add('ew-ok', 'info', null, 'Earthwires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Earthwires between structures, in the site\'s properties, strings them into one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
+    const fig = ew.n + ' shield wire span' + (ew.n === 1 ? '' : 's') + ', ' + Math.round(ew.len) + ' m in all, clamped to the peaks of ' + ew.structures + ' structure' + (ew.structures === 1 ? '' : 's') + (ew.nets > 1 ? ' in ' + ew.nets + ' separate runs' : ' as one network') + '. Each clamp is bonded to its peak by a copper jumper, and each column runs down to a pier with a riser to the earth grid.';
+    if (ew.loose) add('ew-loose', 'warn', null, 'Shield wire not landed on a structure', ew.loose + ' shield wire span' + (ew.loose === 1 ? ' ends' : 's end') + ' away from any structure\'s peak, so a strike on it has no path to the earth grid. Move the structure or its peak so the wire lands on a clamp. ' + fig, 'IEEE 998, IEEE 80');
+    else add('ew-ok', 'info', null, 'Shield wires bonded to the earth grid', fig + (ew.nets > 1 && !(d && d.site && d.site.ewLink) ? ' Shield wires strung between structures, in the site\'s properties, make them one network, so a strike\'s current shares out over more structures; leaving each on its own is also common practice.' : ''), 'IEEE 998, IEEE 80');
   }
 
   const order = { error: 0, warn: 1, info: 2 };

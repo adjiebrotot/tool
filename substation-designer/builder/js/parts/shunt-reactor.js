@@ -292,7 +292,7 @@ def({
       }
     }
 
-    marshallingBox(g, W, L, zb + 0.5);
+    const mb = marshallingBox(g, W, L, zb + 0.5);
 
     /* The neutral earthing reactor past the end: the neutral strung to it over a post insulator on
        a steel column between the two bunds, its top about level with the line; or, past a fire
@@ -322,7 +322,7 @@ def({
     }
 
     return {
-      prims: g.p, term: { hv, n }, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: fy },
+      prims: g.p, term: { hv, n }, mb, ngr: !!ngr, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: fy },
       bund: bundOut(D, G), mass: massOf(P.oil, true), consTop: G.consTop,
       route: { dir: [-1, 0], x: -(G.bx + WT), w: W + 0.6 },
     };

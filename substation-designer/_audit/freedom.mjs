@@ -25,6 +25,8 @@ import { generate, QB_DEFAULTS } from '../builder/js/generator.js';
 import { liveWires } from '../builder/js/sldjoin.js';
 import { limited, DEFS } from '../builder/js/library.js';
 import * as CN from '../builder/js/conductors.js';
+import { CONN_KINDS, CONN_GROUPS, inTrench } from '../builder/js/parts/connection.js';
+import { trenchWith } from '../builder/js/cableway.js';
 import { schedule } from '../builder/js/schedule.js';
 import * as SA from '../builder/js/standalone.js';
 import * as GRP from '../builder/js/group.js';
@@ -39,7 +41,7 @@ const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'arrangements', 'ground', 'sheets', 'cad', 'drawn'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'points', 'arrangements', 'ground', 'sheets', 'cad', 'drawn'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -180,7 +182,7 @@ part('conductors', () => {
     ok('conductors: a breaker has a point each side, for bare conductors at its voltage', ['a', 'b'].every(t => P.some(p => p.o === el(b, 'Q0') && p.t === t && p.takes.join() === 'cond,tube' && p.kv === 132 && p.ph.length === 3)));
     ok('conductors: a transformer has its windings, its neutral and its base', ['hv', 'lv', 'n', 'base'].every(t => P.some(p => p.o === tx.id && p.t === t)), P.filter(p => p.o === tx.id).map(p => p.t).join());
     ok('conductors: a cabled winding takes a cable, at its own voltage', P.some(p => p.o === tx.id && p.t === 'lv' && p.takes.join() === 'cable' && p.kv === 33));
-    ok('conductors: a gantry peak takes an earthwire', P.some(p => p.t === 'peak0' && p.takes.join() === 'ew'));
+    ok('conductors: a gantry peak takes a shield wire', P.some(p => p.t === 'peak0' && p.takes.join() === 'ew'));
     ok('conductors: every point has a name and stands somewhere', P.every(p => p.label && p.p.every(isFinite)));
   }
   // Two points joined, and routed
@@ -246,7 +248,7 @@ part('conductors', () => {
     const ew = CN.addWire(d, at(el(b1, 'G1'), 'peak1'), at(el(b2, 'G1'), 'peak1')), bld = d.items.find(i => i.type === 'bld'), ct = CN.addWire(d, at(el(b1, 'Q0'), 'base'), CN.pointOf(S, { o: bld.id, t: 'base' }), { kind: 'ctrl' });
     let L = layout(d); ruleIssues(d, L);
     ok('conductors: a control cable takes the trenches and is counted in them', ct.P.kind === 'ctrl' && L.wires[ct.id].via.length > 0 && L.cables.list.some(c => c.why === ct.desig), L.wires[ct.id].via);
-    ok('conductors: an earthwire hangs from peak to peak', L.wires[ew.id].P.kind === 'ew' && L.wires[ew.id].paths.length === 1);
+    ok('conductors: a shield wire hangs from peak to peak', L.wires[ew.id].P.kind === 'ew' && L.wires[ew.id].paths.length === 1);
     const inb = CN.runByHand(d, S, b1.id, CN.runsOf(S, b1.id).find(r => /\.b>\w+\.a$/.test(r.key)).key), n = d.wires.length;
     const id = E.duplicateBay(d, b1.id), nb = M.findAny(d, id).bay;
     ok('conductors: a copied bay has its own copy of the ones inside it', d.wires.length === n + 1 && nb.eq.some(e => e.id === d.wires.at(-1).a.o) && Object.keys(nb.runs || {}).every(k => k.match(/\be\d+/g).every(q => nb.eq.some(e => e.id === q))), JSON.stringify(nb.runs));
@@ -255,7 +257,7 @@ part('conductors', () => {
     E.fitLand(d, layout(d), { x0: -30, y0: -30, x1: d.site.W, y1: d.site.D });
     ok('conductors: land that grows to the west moves none of them', Math.hypot(inb.x + M.gridOf(d)[0] - p0[0], inb.y + M.gridOf(d)[1] - p0[1]) < 0.02);
     const svg = draw(layout(d), d, 'plan', { print: true }).svg, R = schedule(layout(d), d);
-    ok('conductors: drawn on the plan by name, and in the schedule', svg.replace(/<[^>]+>/g, ' ').includes(ew.desig) && R.some(r => r.item === 'Earthwire (shield wire)' && r.desig === ew.desig && r.qty > 5));
+    ok('conductors: drawn on the plan by name, and in the schedule', svg.replace(/<[^>]+>/g, ' ').includes(ew.desig) && R.some(r => r.item === 'Shield wire' && r.desig === ew.desig && r.qty > 5));
     ok('conductors: in the DXF as well', /LINE/.test(dxf(layout(d), d, 'plan')));
   }
 });
@@ -316,6 +318,143 @@ part('arrangements', () => {
 });
 
 /* ---- 9. Off the grid: a switchyard at any angle, busbars with bends, equipment on its own ------- */
+/* What may be joined to what (connect.js): a conductor goes from one connection point to another that
+   takes its kind, at its voltage, with room for it; a cable has a trench all its way; what stands
+   off the diagram meets the yard only where a circuit leaves it. */
+part('points', () => {
+  const found = (d, S, code) => runChecks(S, d, ruleIssues(d, S)).filter(c => c.code === code || c.rule === code);
+  const byName = (d, name) => d.yards[0].bays.find(b => b.name === name), el = (b, desig) => b.eq.find(e => e.desig === desig).id;
+  const kinds = CONN_KINDS.map(k => k[0]);
+  ok('points: every kind is in one group of the parts list', CONN_GROUPS.flatMap(g => g[1]).sort().join() === kinds.slice().sort().join());
+  for (const id of ['zone132', 'bh400', 'gis150']) {
+    const d = gen(id), S = layout(d), P = CN.points(S);
+    ok('points: ' + id + ', what each takes is a kind there is', P.every(p => p.takes.every(k => kinds.includes(k)) && new Set(p.takes).size === p.takes.length));
+    let n = 0, off = [], loose = [];
+    for (const k of kinds) for (const a of CN.startPoints(d, S, k).filter(p => p.t !== 'u').filter((_, i) => i % 7 === 0)) {
+      const to = CN.validPoints(d, S, k, a);
+      if (!to.length) loose.push(k + ' ' + a.label);
+      for (const b of to) { n++; if (!b.takes.includes(k) || b.o === a.o && k !== 'ew' || CN.hasLevel(k) && a.kv && b.kv && !CN.sameKv(a.kv, b.kv)) off.push([k, a.label, b.label]); }
+    }
+    ok('points: ' + id + ', an end offered takes the kind, on another component, at the start\u2019s voltage', n > 20 && !off.length, off.slice(0, 3));
+    ok('points: ' + id + ', a start offered has somewhere to go', !loose.length, loose);
+  }
+  const d = gen('zone132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), at = (o, t) => CN.pointOf(S, { o, t }), tx = d.items.find(i => i.type === 'tx'), ner = d.items.find(i => i.type === 'ner');
+  const why = (k, a, b) => CN.mates(d, S, k, a, b);
+  ok('points: an earthing resistor takes a neutral cable, from a neutral of its voltage and nothing else', at(ner.id, 'n').takes.join() === 'neu' && !why('neu', at(tx.id, 'ln'), at(ner.id, 'n')) && !!why('neu', at(tx.id, 'n'), at(ner.id, 'n')) && CN.validPoints(d, S, 'neu', at(ner.id, 'n')).every(p => p.kv === 33 && p.neutral === 'wind') && kinds.filter(k => k !== 'neu').every(k => !CN.validPoints(d, S, k).some(p => p.o === ner.id && p.t === 'n')));
+  ok('points: two voltages are refused, with the voltages in the words', /33 kV.*132 kV/.test(why('cond', at(el(b1, 'Q0'), 'a'), CN.points(S).find(p => p.kv === 33 && p.takes.includes('cond'))) || ''));
+  ok('points: a bay\u2019s own conductor is not run twice', !!why('cond', at(el(b1, 'T5'), 't'), at(el(b1, 'F1'), 't')) && !why('cond', at(el(b1, 'T5'), 't'), at(el(b2, 'T5'), 't')));
+  // No shield wire until one is run, and that one on its own
+  {
+    const e = again(d), L0 = layout(e), w = CN.addWire(e, at(el(b1, 'G1'), 'peak0'), at(el(b2, 'G1'), 'peak0'), { kind: 'ew' }), L = layout(e);
+    ok('points: a new design has no shield wire, and has the one that is run', M.blankDesign().site.ew === 'none' && !L0.ew.n && !L0.prims.some(p => p.m === 'steelw' && p.k === 'tube' && (p.L === 'eq' || p.L === 'cond' || p.L === 'bus' || p.L === 'tl')) && L.wires[w.id].paths.length === 1 && !found(e, L, 'ew-loose').length && !found(e, L, 'conn-mate').length);
+    const s = JSON.parse(JSON.stringify(e)); delete s.site.ew; delete s.wires;
+    ok('points: one saved before has its shield wires still', layout(M.normalise(s)).ew.n > 0);
+  }
+  // A tower off the site: a line from the dead ends of a gantry, and from nothing else
+  {
+    const e = again(d), g = at(el(b1, 'G1'), 'end');
+    e.items.push({ id: 'tw9', type: 'tower', desig: 'TW9', yard: g.yard, x: g.p[0], y: g.p[1] + 40, rot: 0, P: {} });
+    const f = M.normalise(e); let L = layout(f);
+    const T = CN.pointOf(L, { o: 'tw9', t: 'c1' });
+    ok('points: a tower takes a line from a gantry\u2019s dead ends alone', T.ext === 'off' && !CN.mates(f, L, 'line', CN.pointOf(L, g), T) && !!CN.mates(f, L, 'cond', CN.pointOf(L, { o: el(b1, 'Q0'), t: 'a' }), T) && CN.validPoints(f, L, 'line', T).every(p => p.ext === 'on'));
+    ok('points: a tower joined to nothing is told of', found(f, L, 'tower-free').length === 1);
+    CN.addWire(f, CN.pointOf(L, g), T, { kind: 'line' }); L = layout(f);
+    ok('points: joined, it is not, and the span may cross the fence', !found(f, L, 'tower-free').length && !found(f, L, 'conn-mate').length && !found(f, L, 'boundary').length && !found(f, L, 'item-out').length);
+  }
+  // A cable goes by the trenches, and has one laid where there is none
+  {
+    for (const k of kinds.filter(inTrench)) {
+      const e = again(d); let L = layout(e), dug = 0, run = 0, off = [];
+      for (const a of CN.startPoints(e, L, k).filter((_, i) => i % 9 === 0).slice(0, 4)) {
+        const to = CN.validPoints(e, L, k, a), b = to[to.length >> 1];
+        if (!b) continue;
+        const w = CN.addWire(e, a, b, { kind: k }); dug += trenchWith(e, L, w).length; L = layout(e); run++;
+        ruleIssues(e, L);
+        if (!L.wires[w.id].via.length || found(e, L, 'cable-off').length) off.push(a.label + ' to ' + b.label);
+        ok('points: ' + k + ', the trench is there and no other is laid', !trenchWith(e, L, w).length);
+      }
+      ok('points: ' + k + ' runs in the trenches all its way', run > 0 && !off.length, off);
+    }
+  }
+  // An older design, with ends on nothing: it opens, draws, and says so
+  {
+    const e = again(d); e.wires = [{ id: 'w9', type: 'wire', desig: 'C9', x: 20, y: 20, P: { kind: 'cable', lay: 'direct' }, a: { at: [0, 0] }, b: { at: [12, 4] }, pts: [[6, 0]] }, { id: 'w8', type: 'wire', desig: 'C8', x: 20, y: 24, P: {}, a: { o: el(b1, 'T5'), t: 't' }, b: { at: [3, 4], z: 6 } }];
+    const f = M.normalise(e), L = layout(f);
+    ok('points: a loose end of an older design is kept, and told of', !!L.wires.w9 && !!L.wires.w8 && f.wires[0].pts.length === 1 && found(f, L, 'conn-loose').length === 2);
+  }
+});
+
+// How many a connection point takes (connect.js SLOTS, crowd), and what changing one does
+part('slots', () => {
+  const found = (d, S, code) => runChecks(S, d, ruleIssues(d, S)).filter(c => c.code === code || c.rule === code);
+  const byName = (d, name) => d.yards[0].bays.find(b => b.name === name), el = (b, desig) => b.eq.find(e => e.desig === desig).id;
+  const labels = l => l.map(c => c.p.label);
+  for (const id of ['zone132', 'dbb150', 'mtb220', 'bh400', 'gis150']) {
+    const d = gen(id), S = layout(d), over = CN.points(S).filter(p => { const c = CN.circuitsAt(d, S, p); return p.slots && c.n > p.slots || p.supply && c.in.length > p.supply; });
+    ok('slots: ' + id + ', nothing the tool lays out is over what a point is made for', !over.length, over.map(p => p.label));
+  }
+  const d = gen('zone132'), S = layout(d), b1 = byName(d, 'Line 1'), b2 = byName(d, 'Line 2'), t1 = byName(d, 'Transformer 1'), at = (o, t, L = S) => CN.pointOf(L, { o, t }), txs = d.items.filter(i => i.type === 'tx'), [tx, tx2] = txs, ners = d.items.filter(i => i.type === 'ner');
+  const crowd = (k, a, b, e = d, L = S) => CN.crowd(e, L, k, a, b);
+  // One circuit on a set of bushings, a side of a breaker, a CT
+  const hv = at(tx.id, 'hv'), q9 = at(el(b1, 'Q9'), 'a'), c0 = crowd('cond', q9, hv);
+  ok('slots: a second bay on a set of bushings is asked about, not refused', !CN.mates(d, S, 'cond', q9, hv) && labels(c0).join() === hv.label && c0[0].on.length === 1 && c0[0].on[0].bay === t1.id && CN.validPoints(d, S, 'cond', q9).find(p => p.key === hv.key).busy === true);
+  ok('slots: so is a second one on a breaker\u2019s side, with the bay\u2019s own named', labels(crowd('cond', q9, at(el(b2, 'Q0'), 'b'))).length === 1 && /own conductor/.test(CN.heldWords(d, crowd('cond', q9, at(el(b2, 'Q0'), 'b'))[0].on[0])));
+  // Any number on a busbar, on an earth stud and a kiosk's control side
+  {
+    const e = again(d), bus = d.yards[0].buses[0].id, L = layout(e); let none = true;
+    for (let i = 0; i < 4; i++) { const u = CN.pointOf(L, { o: bus, t: 'u', u: 4 + 3 * i }); none = none && !crowd('cond', null, u, e, L).length; CN.addWire(e, u, [30 + i, 40, 5], { kind: 'cond' }); }
+    ok('slots: a busbar takes any number', none);
+    const k = d.items.find(i => i.type === 'kiosk'), K = at(k.id, 'base'), P = CN.points(S).filter(p => p.t === 'base' && p.takes.includes('ctrl') && p.o !== k.id).slice(0, 6), f = again(d);
+    ok('slots: a kiosk takes any number of control cables', P.every(p => { const n = crowd('ctrl', p, K, f, S).length; CN.addWire(f, p, K, { kind: 'ctrl' }); return !n; }) && f.wires.length === 6);
+  }
+  // A disconnector: one more, and then it asks
+  {
+    const e = again(d), L = layout(e), A = at(el(b1, 'Q9'), 'a', L), B = at(el(b2, 'Q9'), 'a', L), first = crowd('cond', A, B, e, L).length;
+    CN.addWire(e, A, B, { kind: 'cond' });
+    const L2 = layout(e), more = crowd('cond', CN.pointOf(L2, { o: el(b1, 'Q9'), t: 'a' }), CN.pointOf(L2, { o: d.yards[0].buses[0].id, t: 'u', u: 5 }), e, L2);
+    ok('slots: a disconnector\u2019s side takes one more conductor, and a third asks which goes', !first && !found(e, L2, 'conn-full').length && more.length === 1 && more[0].slots === 2 && more[0].on.length === 2);
+  }
+  // Changed: what was there is taken off, and what is run stands alone
+  {
+    const e = again(d); for (const x of c0[0].on) CN.takeAway(e, x);
+    CN.addWire(e, q9, hv, { kind: 'cond' }); CN.syncFeeds(e);
+    const L = layout(M.normalise(e));
+    ok('slots: changed, the bay that fed the winding lets go of it', !e.yards[0].bays.find(b => b.id === t1.id).feeds && CN.circuitsAt(e, L, CN.pointOf(L, { o: tx.id, t: 'hv' })).n === 1 && !found(e, L, 'conn-full').length && !found(e, L, 'feed-twice').length);
+    const g = again(d), o = crowd('cond', at(d.yards[0].buses[0].id, 'u'), at(el(b1, 'T1'), 'a'))[0].on;
+    for (const x of o) CN.takeAway(g, x);
+    ok('slots: changed on a bay\u2019s own conductor, that one is left out of the bay', o.length === 1 && g.yards[0].bays.find(b => b.id === b1.id).runs[o[0].key].off === true && !CN.circuitsAt(g, layout(g), at(el(b1, 'T1'), 'a')).n);
+    const h = again(d); CN.addWire(h, q9, hv, { kind: 'cond' }); CN.syncFeeds(h);
+    const H = layout(h);
+    ok('slots: both kept, Checks says so', found(h, H, 'conn-full').length + found(h, H, 'feed-twice').length === 1);
+  }
+  // A tap to an arrester takes no slot, until it is led on to a second circuit
+  {
+    const e = again(d), id = SA.addFree(e, e.yards[0].id, 'sa', [hv.p[0] + 7, hv.p[1]]), f = M.normalise(e); let L = layout(f);
+    const sa = f.yards[0].free[0].eq[0].id, T = CN.pointOf(L, { o: sa, t: 't' }), H = CN.pointOf(L, { o: tx.id, t: 'hv' });
+    const tap = crowd('cond', H, T, f, L).length;
+    CN.addWire(f, H, T, { kind: 'cond' }); L = layout(f);
+    const on = crowd('cond', CN.pointOf(L, { o: sa, t: 't' }), CN.pointOf(L, { o: el(b1, 'Q9'), t: 'a' }), f, L);
+    ok('slots: a tap to an arrester is no circuit, and led on to a bay it is one on the bushings', !!id && !tap && !found(f, L, 'conn-full').length && labels(on).includes(hv.label), [tap, labels(on)]);
+  }
+  // One in and many out: a kiosk's supply, a board's two
+  {
+    const src = CN.points(S).filter(p => p.rank === 3), k = d.items.find(i => i.type === 'kiosk'), K = at(k.id, 'base'), bld = at(d.items.find(i => i.type === 'bld').id, 'ce'), k2 = at(d.items.filter(i => i.type === 'kiosk')[1].id, 'base'), e = again(d);
+    ok('slots: the design has a supply to run', src.length > 0);
+    const n1 = crowd('lv', bld, K, e).length; CN.addWire(e, bld, K, { kind: 'lv' });
+    const n2 = crowd('lv', src[0], K, e), n3 = crowd('lv', K, k2, e).length, n4 = crowd('lv', bld, k2, e).length;
+    ok('slots: a kiosk has one LV supply in, and feeds others on', !n1 && n2.length === 1 && n2[0].supply && n2[0].on.length === 1 && !n3 && !n4);
+    const g = again(d); let asked = [];
+    for (let i = 0; i < 3; i++) { const l = crowd('lv', src[0], bld, g); asked.push(l.filter(c => c.supply).length); CN.addWire(g, src[0], bld, { kind: 'lv' }); }
+    ok('slots: a board has a normal and a standby supply, and a third asks', asked.join() === '0,0,1', asked);
+  }
+  // Neutrals: one resistor each, and the lead the tool lays counts
+  if (ners.length > 1) {
+    const r = ners.find(n => n.id !== tx.ner), a = crowd('neu', at(tx.id, 'ln'), at(r.id, 'n'));
+    ok('slots: a neutral earthed already can only be changed, and the resistor it goes to asks too', a.length === 2 && a.some(c => c.only) && a.some(c => c.p.neutral === 'ner' && c.on[0].item === tx2.id));
+    const e = again(d); for (const c of a) for (const x of c.on) CN.takeAway(e, x);
+    ok('slots: changed, both leads are let go', !e.items.find(i => i.id === tx.id).ner && !e.items.find(i => i.id === tx2.id).ner);
+  }
+});
 part('ground', () => {
   const bad = d => { const S = layout(d); return runChecks(S, d, ruleIssues(d, S)).filter(f => f.sev === 'error' || f.sev === 'block'); };
   const near = (a, b, e = 0.03) => Math.hypot(a[0] - b[0], a[1] - b[1]) < e;
@@ -497,8 +636,11 @@ part('drawn', () => {
   NET.addRoute(d, 'trench', [32, 70], [44, 70]);
   e = fix(d, 'cut-off', /to all/); ok('and a trench reaches them', !e && !has(d, 'cut-off'), e);
   const h = site(132, 'dbb', ['line', 'line', 'tx', 'coupler'], 160, 200);
-  e = fix(h, 'shield-out', /masts/); ok('masts go where the rolling sphere touches', !e && !has(h, 'shield-out') && h.items.some(i => i.type === 'mast'), e);
-  ok('the earthwires on the portals stay with them', h.site.peaks !== false);
+  // (none and no shield wire, a new design: and with a shield wire on each structure, as one was before)
+  const hw = again(h); delete hw.site.ew;
+  e = fix(h, 'no-shield', /masts/); ok('masts go where nothing shields the yard', !e && !has(h, 'no-shield') && !has(h, 'shield-out') && h.items.some(i => i.type === 'mast'), e);
+  e = fix(hw, 'shield-out', /masts/); ok('masts go where the rolling sphere touches', !e && !has(hw, 'shield-out') && hw.items.some(i => i.type === 'mast'), e);
+  ok('the shield wire peaks on the portals stay with them', h.site.peaks !== false);
   { const q = again(d); q.site.peaks = false; ok('and are left out when told so', again(q).site.peaks === false && layout(again(q)).peaks === false); }
   { const q = site(132, 'sbb', ['line'], 140, 110), g = q.site; NET.addRoute(q, 'road', [g.gateSide === 'E' ? 0 : 140, 30], [70, 30]); e = fix(q, 'road-fence', /gate/); ok('the gate goes to the road that crosses the fence', !e && !has(q, 'road-fence'), e); }
   // Parts put down on the plan of a site drawn on the plan stay where they are: nothing waits for Arrange

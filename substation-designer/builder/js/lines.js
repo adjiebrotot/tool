@@ -55,7 +55,8 @@ function exitsOf(S) {
 export function buildLines(S) {
   S.lines = [];   // (none where no circuit leaves the yard in the open, an indoor substation's)
   if (!S.site || !S.site.boundary) return;
-  const land = S.site.boundary, exits = exitsOf(S);
+  // (one a line or a cable is run to by hand has its tower where the designer put it)
+  const land = S.site.boundary, exits = exitsOf(S).filter(E => !E.R.byHand);
   if (!exits.length) return;
   // Group by side: the same switchyard and much the same heading
   const groups = new Map();
@@ -132,7 +133,7 @@ export function buildLines(S) {
         // their inner peak and are bonded across their beams.
         const tips = set.flatMap(F => F.tips).sort((a, b) => lat(a) - lat(b));
         const peaks = T.ew.slice().sort((a, b) => lat(a) - lat(b));
-        if (tips.length >= 2) peaks.forEach((b, i) => {
+        if (tips.length >= 2 && !S.ewNone) peaks.forEach((b, i) => {
           const a = i ? tips[tips.length - 1] : tips[0];
           S.prims.push({ k: 'tube', pts: slackSpan(a, b, true), r: 0.006, m: 'steelw', L: LAYER });
         });
@@ -146,7 +147,8 @@ export function buildLines(S) {
 // Leave the bay terminal fixed under the beam. The jumper drops clear of the beam
 // first and rounds smoothly onto that terminal. Where the bay takes a downlead off the clamp
 // (R.lead), the clamp has moved with the string: the downlead and its taps hang from it here.
-function gantryClamp(S, F, k, to) {
+// F: { R, c, Um, ends }, the gantry as laid out; a span run by hand calls this too (conductors.js).
+export function gantryClamp(S, F, k, to) {
   const R = F.R, pin = R.toWorld(R.pins[k]), t = R.toWorld(R.term[k].t);
   const d = sub(to, pin);
   d[2] -= 0.1 * Math.hypot(d[0], d[1]);

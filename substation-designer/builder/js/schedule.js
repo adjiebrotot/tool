@@ -73,8 +73,8 @@ export function schedule(S, d) {
     add([of(b.id), k, y.kv, desc].join('|'), { st: of(b.id), item: k === 'cable' ? 'Power cable, bay to plant' : k === 'tube' ? 'Bay connections, tubular' : 'Bay connections and droppers', desc, rating: y.kv + ' kV' }, long(c.pts) * n);
   }
   for (const R of Object.values(S.wires || {})) {
-    const P = R.P, kv = (R.ends.find(e => e && e.kv) || {}).kv, live = isLive(P.kind), desc = what(P.kind, P.d, P.n || 1, P.spec);
-    const e = add([of(R.item.id), 'w', P.kind, kv, desc].join('|'), { st: of(R.item.id), item: CONN_KINDS.find(k => k[0] === P.kind)[1], desc, rating: live && kv ? kv + ' kV' : '' }, R.paths.reduce((a, p) => a + long(p), 0) * (P.n || 1));
+    const P = R.P, kv = R.kv, desc = what(P.kind, P.d, P.n || 1, P.spec);
+    const e = add([of(R.item.id), 'w', P.kind, kv, desc].join('|'), { st: of(R.item.id), item: CONN_KINDS.find(k => k[0] === P.kind)[1], desc, rating: kv ? kv + ' kV' : '' }, R.paths.reduce((a, p) => a + long(p), 0) * (P.n || 1));
     e.ds.push(R.item.desig);
   }
   for (const e of cl.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; e.qty = r1(e.qty); e.spec = [e.desc, e.rating].filter(Boolean).join(', '); rows.push(e); }
@@ -124,7 +124,7 @@ export function schedule(S, d) {
   const cams = (st.cctv || []).filter(c => c[2] === 'camera').length;
   if (cams) rows.push({ group: 'Site works', desig: '', item: 'CCTV pole', spec: '6 m, hinged, camera and IR floodlight', unit: 'no.', qty: cams });
   if ((st.cctv || []).some(c => c[2] === 'reader')) rows.push({ group: 'Site works', desig: '', item: 'Access control', spec: 'card reader at the gate', unit: 'no.', qty: 1 });
-  if (S.ew && S.ew.n) rows.push({ group: 'Site works', desig: '', item: 'Overhead earthwire', spec: 'galvanised steel strand, 7/3.25 mm, clamped and bonded to the structure peaks, ' + S.ew.n + ' spans', unit: 'm', qty: r1(S.ew.len) });
+  if (S.ew && S.ew.n) rows.push({ group: 'Site works', desig: '', item: 'Shield wire', spec: 'galvanised steel strand, 7/3.25 mm, clamped and bonded to the structure peaks, ' + S.ew.n + ' spans', unit: 'm', qty: r1(S.ew.len) });
   if (st.grid) {
     rows.push({ group: 'Site works', desig: '', item: 'Earth grid', spec: 'bare copper 0.6 m deep, ' + st.grid.mesh + ' m mesh, grading ring 1 m outside the fence', unit: 'm', qty: r1(st.grid.len) });
     if (st.grid.rods) rows.push({ group: 'Site works', desig: '', item: 'Earth rod', spec: st.grid.rodL + ' m, copper bonded steel, on the grading ring', unit: 'no.', qty: st.grid.rods });

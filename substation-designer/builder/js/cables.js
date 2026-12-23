@@ -9,7 +9,7 @@
      LV power  each auxiliary transformer and standby generator to the control building (the
                station's LVAC board); a transformer whose LV winding is cabled (its cable box), three
                cables a phase group to the switchgear building or board its LV side feeds
-     drawn     every conductor drawn as a power or control cable lies in the trenches it runs along
+     drawn     every power, neutral or control cable run by hand lies in the trenches it runs along
                (conductors.js), and is counted in their fill
 
    A cable leaves the network where it reaches the plant it serves: the plant must stand within
@@ -18,11 +18,13 @@
    between its walls by its depth below the covers), a square packing; FULL is the most a trench
    is filled at concept stage, leaving room for cables added later and for heat to get away.
 
-   Findings (rules.js): a cable with no route (cable-route), a trench filled past FULL (trench-full).
+   Findings (rules.js): a cable with no route (cable-route), one run by hand outside the trenches
+   (cable-off), a trench filled past FULL (trench-full).
    What a trench carries shows in its Properties and in the cable schedule. */
 
 import { endsOf, paramsOf, wallT } from './net.js';
 import { feedsOf } from './model.js';
+import { inTrench } from './parts/connection.js';
 
 export const REACH = 3;           // plant this close to a trench (m) has its cables pulled in
 export const FULL = 0.4;          // fill of a trench's clear section at concept stage
@@ -97,8 +99,8 @@ export function network(d) {
 
 // Where plant joins the network: every piece within REACH of its footprint, the point on it nearest
 // the plant's centre and the gap to it (the cable runs that far outside the trench)
-function attach(N, foot, reach = REACH) {
-  const out = [], c = foot.reduce((a, p) => [a[0] + p[0] / foot.length, a[1] + p[1] / foot.length], [0, 0]);
+function attach(N, foot, reach = REACH, from = null) {
+  const out = [], c = from || foot.reduce((a, p) => [a[0] + p[0] / foot.length, a[1] + p[1] / foot.length], [0, 0]);
   for (const s of N.pieces) {
     const g = Math.max(0, polySeg(foot, s.a, s.b) - s.hw);
     if (g > reach) continue;
@@ -146,11 +148,36 @@ function route(N, As, Bs) {
 }
 
 /* The way between two places along the trenches, for a cable drawn from one to the other (its ends
-   within BY of a trench, laid in the ground up to it): { pts, ids }, or null where none leads there. */
+   within BY of a trench, laid in the ground up to it; an end off the site, far[i], from wherever
+   the trenches come nearest it): { pts, ids }, or null where none leads there. */
 const BY = 15;
-export function along(N, a, b) {
-  const r = route(N, attach(N, [a], BY), attach(N, [b], BY));
-  return r && r.pts && r.len < 6 * dist(a, b) + 60 ? { ids: r.ids, pts: r.pts.filter((p, i, l) => !i || dist(p, l[i - 1]) > 0.02) } : null;
+export function along(N, a, b, far = []) {
+  const by = (p, i) => { const l = attach(N, [p], far[i] ? Infinity : BY); return far[i] ? l.sort((x, y) => x.g - y.g).slice(0, 1) : l; };
+  const r = route(N, by(a, 0), by(b, 1));
+  return r && r.pts && (far.some(Boolean) || r.len < 6 * dist(a, b) + 60) ? { ids: r.ids, pts: r.pts.filter((p, i, l) => !i || dist(p, l[i - 1]) > 0.02) } : null;
+}
+
+/* Whether the trenches lead from one place to another with both within REACH of one: a, b each
+   { foot, p }, the outline it is reached by and where on it the cable goes. */
+export function served(N, a, b) {
+  return !!route(N, attach(N, a.foot, REACH, a.p), attach(N, b.foot, REACH, b.p));
+}
+export const reaches = (N, a) => attach(N, a.foot, REACH, a.p).length > 0;
+/* How far a cable runs outside the trenches, past what it needs to reach one at each end: free(p)
+   says where it may (its own plant's ground, outside the fence). */
+export function outside(N, path, free) {
+  let run = 0, off = 0;
+  const L = path.slice(1).reduce((s, q, i) => s + dist(path[i], q), 0);
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], l = dist(a, b), n = Math.max(1, Math.ceil(l / 0.5));
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], at = run + l * t;
+      if (at < REACH || L - at < REACH || free(p) || N.pieces.some(s => dist(p, projOn(p, s.a, s.b).q) <= s.hw + 0.6)) continue;
+      off += l / n;
+    }
+    run += l;
+  }
+  return off;
 }
 
 const isSw = it => it.type === 'bld' && /switchgear/i.test(String((it.P && it.P.label) || ''));
@@ -182,6 +209,8 @@ export function cableRoutes(d, S, foot) {
   for (const it of d.items) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt || !(Rt.out && Rt.out.cable && Rt.out.cable.lv)) continue;
+    // (fed by a cable run by hand: that is counted with the drawn ones)
+    if ((S.yards || []).some(yi => yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv' && f.by)))) continue;
     let to = null;
     for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv'))) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
     if (!to) { const sw = d.items.find(i => isSw(i) && R(i.id)); if (sw) to = ref(sw); }
@@ -193,7 +222,7 @@ export function cableRoutes(d, S, foot) {
   for (const it of d.items) {
     const Rt = R(it.id);
     if (it.type !== 'tx' || !Rt) continue;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'hv')))
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'hv' && !f.by)))
       add({ id: yi.id, name: yi.yard.name, foot: yi.house }, ref(it), 'hv', 3, 'Transformer HV cables');
   }
   for (const c of list) {
@@ -205,11 +234,11 @@ export function cableRoutes(d, S, foot) {
   // hand every piece its way follows
   for (const Rw of Object.values(S.wires || {})) {
     const it = Rw.item;
-    if ( !['cable', 'ctrl'].includes(Rw.P.kind)) continue;
+    if (!inTrench(Rw.P.kind)) continue;
     const via = Rw.via || N.pieces.filter(s => Rw.bends.some((q, i, l) => i && dist(l[i - 1], q) > 0.3 && [l[i - 1], q, [(l[i - 1][0] + q[0]) / 2, (l[i - 1][1] + q[1]) / 2]].every(p => dist(p, projOn(p, s.a, s.b).q) <= s.hw + 0.05))).map(s => s.it.id);
-    const ctrl = Rw.P.kind === 'ctrl', n = ctrl ? 1 : (Rw.P.ph === '1' ? 1 : 3) * Rw.P.n;
-    const nm = i => (Rw.ends[i] ? Rw.ends[i].label : 'loose end').replace(/, (cable|base|cable entry)$/, '');
-    list.push({ from: { id: it.id, name: nm(0) }, to: { id: it.id, name: nm(1) }, kind: ctrl ? 'ctrl' : 'mv', n, D: Rw.P.d / 1000, why: it.desig || 'Drawn cable', drawn: true, via, ok: true, len: Math.round(Rw.out.run) });
+    const one = Rw.P.kind !== 'cable', n = one ? 1 : (Rw.P.ph === '1' ? 1 : 3) * Rw.P.n;
+    const nm = i => (Rw.ends[i] ? Rw.ends[i].label : 'loose end').replace(/, (cable|base|cable entry|marshalling box|terminal box|switchgear cables)$/, '');
+    list.push({ from: { id: it.id, name: nm(0) }, to: { id: it.id, name: nm(1) }, kind: one ? Rw.P.kind : 'mv', n, D: Rw.P.d / 1000, why: it.desig || 'Drawn cable', drawn: true, via, ok: true, len: Math.round(Rw.out.run) });
   }
   const byPiece = {};
   for (const s of N.pieces) {
@@ -231,4 +260,4 @@ export function cableRoutes(d, S, foot) {
   return { list, byPiece };
 }
 
-export const KIND_WORD = { ctrl: 'Control multicore', lv: 'LV power', mv: 'Power cable', hv: 'HV power cable' };
+export const KIND_WORD = { ctrl: 'Control multicore', lv: 'LV power', neu: 'Neutral cable', mv: 'Power cable', hv: 'HV power cable' };

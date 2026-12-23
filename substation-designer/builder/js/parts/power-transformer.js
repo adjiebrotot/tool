@@ -97,11 +97,11 @@ def({
       g.box(hx, hy, zc + 0.42, 0.2, 0.2, 0.18, 'cab');                       // its protective relay
     }
     // Marshalling (control) cabinet on the -x wall
-    marshallingBox(g, W, L, G.zb + 0.5);
+    const mb = marshallingBox(g, W, L, G.zb + 0.5);
     fittings(g, P, D, G, { hvBox, lvBox, cable, hvc, hn, ln, tr, oltcAt });
     const tops = term.hv.concat(term.lv).map(t => t[2]);
     return {
-      prims: g.p, term, lowZ: Math.min(...tops) - 0.3,
+      prims: g.p, term, mb, lowZ: Math.min(...tops) - 0.3,
       foot: { x: W / 2 + Math.max(lvBox ? lvBox.ext : 0.6, hvBox ? hvBox.ext : 0.6), y: L / 2 + G.radD + 0.5 },
       bund: bundOut(D, G), mass: massOf(P.oil, false),
       cable: { lv: cable, lvc, hv: hvc }, consTop: G.consTop,

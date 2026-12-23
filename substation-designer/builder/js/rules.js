@@ -57,9 +57,11 @@
                                                                                           warn under-wire
                    kiosk, mast or generator closer than N, building closer than E, to live parts  warn live-near
      cables        a power cable with no trench or duct to where it goes                   warn cable-route
+                   a cable run by hand with no trench round it                             warn cable-off
                    a trench with more cables than its section holds                        warn trench-full
-     conductors    a loose end, two voltages, a kind a point does not take, phases crossed,
-                   one of a bay's own taken out with nothing in its place                 warn conn-*
+     conductors    a loose end, two voltages, a kind a point does not take, two points that do not
+                   go together, phases crossed, a tower no line is run to, one of
+                    a bay's own taken out with nothing in its place                 warn conn-*
                    a drawn earthwire off an earthed top                                   warn ew-loose
      secondary     a breaker bay no kiosk serves, or one over 50 m away                    warn no-kiosk
                    a kiosk, transformer or switchgear building the cable trench and duct
@@ -74,13 +76,15 @@
 
    Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text, m? }.                */
 
-import { cableRoutes, REACH, FULL } from './cables.js';
+import { cableRoutes, network, outside, REACH, FULL } from './cables.js';
+import { inTrench } from './parts/connection.js';
 import { linkRules, busesOf, wiresOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
 import { endsOf } from './net.js';
 import { meet } from './grips.js';
 import { topZ } from './layout.js';
+import { sdist } from './plot.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
 
@@ -255,7 +259,7 @@ export function ruleIssues(d, S) {
   if (S) siteRules(d, S, add);
   if (S) lineRules(S, add);
   // The cables in the trenches (cables.js), and the connections drawn on the plan (links.js)
-  if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add); } catch (e) { console.error(e); } linkRules(d, S, add); }
+  if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add, d); } catch (e) { console.error(e); } linkRules(d, S, add); }
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
@@ -510,7 +514,7 @@ function roadRules(S, items, foot, nm, add) {
   if (!roads.length) return;
   const yards = new Map((S.yards || []).map(y => [y.id, y])), bays = new Map((S.bays || []).map(b => [b.id, b]));
   const sfOf = p => (bays.get(p.o) || (S.els || {})[p.o] || yards.get(p.yardId || ((S.buses || {})[p.o] || {}).yardId) || {}).sf;
-  const what = o => { const R = (S.els || {})[o]; return R ? (R.el.desig || R.defn.desig) + ' of ' + R.bay.name : bays.has(o) ? bays.get(o).bay.name : ((S.buses || {})[o] || { bus: { name: 'the busbar' } }).bus.name; };
+  const what = o => { const R = (S.els || {})[o]; return R ? (R.el.desig || R.defn.desig) + ' of ' + R.bay.name : bays.has(o) ? bays.get(o).bay.name : (S.wires || {})[o] ? S.wires[o].item.desig || 'a conductor' : ((S.buses || {})[o] || { bus: { name: 'the busbar' } }).bus.name; };
   const box = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
   const areas = roads.map(R => { const pg = foot(R); return { R, pg, bb: box(pg), veh: +R.P.veh || VEHICLE, live: null, hit: null }; });
   for (const p of S.prims || []) {
@@ -710,9 +714,17 @@ function lineRules(S, add) {
 /* The cables the trenches carry (cables.js): a power cable with no way along the trenches to where
    it goes (control cables to kiosks, transformers and switchgear say so as cut-off already), and a
    trench with more cables in it than its section holds. */
-function cableRules(S, add) {
+function cableRules(S, add, d) {
   const C = S.cables;
   if (!C) return;
+  // A cable run by hand with no trench round it: past the plant at its two ends, inside the fence
+  const fence = S.site ? S.site.fence : null;
+  for (const Rw of Object.values(S.wires || {})) {
+    if (!inTrench(Rw.P.kind) || Rw.P.lay === 'direct' || !Rw.ends.every(Boolean)) continue;
+    const own = [...new Set(Rw.ends.map(e => e.o))].map(o => S.items[o] ? groundOf(S.items[o]) : (S.yards.find(y => y.id === o) || {}).house).filter(pg => pg && pg.length > 2);
+    const net = S.trenchNet || (S.trenchNet = network(d)), off = outside(net, Rw.route.map(p => [p[0], p[1]]), p => own.some(pg => sdist(p, pg) > 0) || (Array.isArray(fence) && fence.length > 2 && sdist(p, fence) < 0));
+    if (off > 2) add('warn', 'cable-off', [Rw.item.id], (Rw.item.desig || 'A cable') + ' runs outside the cable trenches', Math.round(off) + ' m of it has no trench. Lay one along it, or take its bends out so it follows the trenches there are.');
+  }
   for (const c of C.list) if (!c.ok && !c.drawn && c.kind !== 'ctrl')
     add('warn', 'cable-route', [c.from.id, c.to.id], 'The ' + c.why.toLowerCase() + ' from ' + c.from.name + ' to ' + c.to.name + ' have no trench to run in', 'Draw a trench or duct from ' + (c.miss ? c.miss.name : c.from.name) + ' to the network (within ' + REACH + ' m of it), or the cables cannot be pulled in.');
   for (const [id, B] of Object.entries(C.byPiece)) if (B.fill > 1 && !B.joint)

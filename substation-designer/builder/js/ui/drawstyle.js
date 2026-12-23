@@ -293,7 +293,7 @@ export function createDrawStyle(app) {
           shows('egrid', 'Earth grid', 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.')),
         part('Plan',
           shows('cl', 'Bay centre lines'),
-          shows('tl', 'Transmission lines outside the fence', 'The first tower or pole of every line and cable that leaves the site, with the slack span, earthwires or buried cable to it. On the plan and in 3D.', true)),
+          shows('tl', 'Transmission lines outside the fence', 'The first tower or pole of every line and cable that leaves the site, with the slack span, the shield wires where there are any, or the buried cable to it. On the plan and in 3D.', true)),
         part('Sections',
           shows('levels', 'Height chain and levels', 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.'),
           shows('clear', 'Clearance line (H)', 'The dash-dot line at H, the least height of live parts over access ways.')),
