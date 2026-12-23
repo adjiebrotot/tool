@@ -8,7 +8,10 @@
    ring  { c, R, r }                                                    a horizontal torus
    sph   { c, r }
    lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
-   tube  { pts, r }                                                     a conductor or a pipe
+   tube  { pts, r, bar }                                                a conductor or a pipe; with bar, a flat
+                                                                        bar 2r high whose outer face (the right
+                                                                        of the way it runs) stands r out from the
+                                                                        path and which is bar deep (3D only)
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
                                                                         (a road surface), z0 its underside
    rev   { p, a, prof: [[z, r], ...] }                                  a turned or cast shape: the profile

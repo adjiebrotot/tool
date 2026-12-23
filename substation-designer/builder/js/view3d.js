@@ -60,6 +60,8 @@ const MAT = {
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
+  // The light grey enamel air-core coils are finished in (Munsell N6.5, ANSI 70)
+  enamel: { c: 0xa3a6a6, r: 0.5, m: 0.1 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
 };
@@ -356,9 +358,30 @@ function primGeoms0(q, out) {
     out.push(g);
   } else if (q.k === 'tube') {
     const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6;
-    if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
+    if (q.bar) out.push(flatBar(q));
+    else if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
     else out.push(beam(q.pts[0], q.pts[1], r, sides));
   }
+}
+/* A tube with bar: a flat bar laid along the path (geo.js tube), square edged, its faces upright and
+   level whichever way the path turns. Four sides, so half a round tube's triangles. */
+function flatBar({ pts: P, r, bar }) {
+  const n = P.length, C = [[r, -r], [r, r], [r - bar, r], [r - bar, -r]], pos = [], nor = [], idx = [];
+  const out = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / L, (a[0] - b[0]) / L]; });
+  const at = (i, [o, z]) => [P[i][0] + out[i][0] * o, P[i][1] + out[i][1] * o, P[i][2] + z];
+  for (let k = 0; k < 4; k++) {
+    const base = pos.length / 3, s = [1, 0, -1, 0][k], z = [0, 1, 0, -1][k];
+    for (let i = 0; i < n; i++) for (const c of [C[k], C[(k + 1) % 4]]) { pos.push(...at(i, c)); nor.push(out[i][0] * s, out[i][1] * s, z); }
+    for (let i = 0; i < n - 1; i++) { const a = base + 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  for (const [i, s] of [[0, -1], [n - 1, 1]]) {
+    const base = pos.length / 3;
+    for (const c of C) { pos.push(...at(i, c)); nor.push(-out[i][1] * s, out[i][0] * s, 0); }
+    s > 0 ? idx.push(base, base + 2, base + 1, base, base + 3, base + 2) : idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
 }
 /* A section drawn out along its axis (geo.js ext): the outline and its holes capped at both ends,
    its sides sharing a normal round a rounded corner and keeping an edge at a square one. */
