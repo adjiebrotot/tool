@@ -10,7 +10,8 @@
    lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers);
                                                                         leg, bl, e, open give its steel (latFit); a
                                                                         plain number for leg or bar is the width of
-                                                                        its corner angles or bracing (view3d.js)
+                                                                        its corner angles or bracing, and trim cuts the
+                                                                        bracing off inside them (view3d.js)
    tube  { pts, r, bar }                                                a conductor or a pipe; with bar, a flat
                                                                         bar 2r high whose outer face (the right
                                                                         of the way it runs) stands r out from the

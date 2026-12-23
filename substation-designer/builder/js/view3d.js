@@ -231,7 +231,9 @@ function lattice(q, out) {
     const d = sub(b, a);
     if (Math.hypot(...d) < 1e-4) continue;
     const u = unit(d), n = flat(fnv.map(x => -x), u), v = cross(n, u), o = n.map((x, i) => x * t - v[i] * w / 2);
-    bar(a.map((x, i) => x + o[i]), b.map((x, i) => x + o[i]), v, n, angleOf(w, Math.max(0.004, w * 0.1)), out);
+    // (trim: a bar cut short of the corner angle's heel at each leg it meets, so no end stands proud of it)
+    const c = Math.abs(dot(u, M.u)), e = q.trim ? (w / 2 * c + leg * 0.1) / Math.max(0.2, Math.sqrt(1 - c * c)) : 0, eb = q.br === 'k' && c > 0.1 ? 0 : e;
+    bar(a.map((x, i) => x + o[i] + u[i] * e), b.map((x, i) => x + o[i] - u[i] * eb), v, n, angleOf(w, Math.max(0.004, w * 0.1)), out);
   }
 }
 /* Texture coordinates for a textured material: metres over the tile, taken from the world
@@ -400,7 +402,8 @@ function latticeFit(q, out) {
   for (const b of M.br) bar(b.a, b.b, b.v, b.n, angleOf(...(q.bl || q.leg)), out);
 }
 /* A section drawn out along its axis (geo.js ext): the outline and its holes capped at both ends,
-   its sides sharing a normal round a rounded corner and keeping an edge at a square one. */
+   its sides sharing a normal round a rounded corner and keeping an edge at a square one (flat: at
+   every one, a pole folded from plate). */
 function extrude(q) {
   const { unit, cross } = V3, a = q.a, u = q.u, v = cross(a, u), k = q.s2 || [1, 1];
   const area = pg => pg.reduce((s, p, i) => { const r = pg[(i + 1) % pg.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0);

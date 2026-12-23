@@ -33,7 +33,9 @@ for (const [type, d] of Object.entries(DEFS)) {
   for (const p of d.params) {
     let most = 0;
     const vals = P0 => { const c = make(type, P0).P[p.k]; return p.opts ? p.opts.map(o => o[0]) : p.text ? p.eg || TEXT[type + '.' + p.k] || ['A', 'B'] : [p.min, c, p.max].filter(v => v != null); };
-    search: for (const kv of d.kind === 'bay' ? [132, 400, 33] : [132]) for (const o of others) {
+    // (one that shows only for certain settings may need two of them at once)
+    const pairs = p.when ? others.flatMap((a, i) => others.slice(1, i).map(b => ({ ...b, ...a }))) : [];
+    search: for (const kv of d.kind === 'bay' ? [132, 400, 33] : [132]) for (const o of [...others, ...pairs]) {
       if (p.k in o) continue;
       const vs = vals(o), base = S(type, { ...o, [p.k]: vs[0] }, kv), was = new Set(base);
       for (const v of vs.slice(1)) { const now = S(type, { ...o, [p.k]: v }, kv); most = Math.max(most, now.filter(q => !was.has(q)).length + Math.max(0, base.length - now.length)); }
