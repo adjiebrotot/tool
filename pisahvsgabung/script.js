@@ -97,6 +97,7 @@ const LANG = {
     btnCopyTitle: 'Copy PNG to clipboard',
     btnResetZoomTitle: 'Reset zoom',
     btnCsvTitle: 'Download this table as CSV',
+    reportBtn: 'Download Report',
     hoverBox1: 'Hover over the chart to inspect a salary point.',
     chart2Title: 'Tax difference (Pisah − Gabung)',
     chart2YTitle: 'Tax difference (Rp a year)',
@@ -242,6 +243,7 @@ const LANG = {
     btnCopyTitle: 'Salin PNG ke clipboard',
     btnResetZoomTitle: 'Reset zoom',
     btnCsvTitle: 'Unduh tabel ini sebagai CSV',
+    reportBtn: 'Unduh Laporan',
     hoverBox1: 'Arahkan kursor ke grafik untuk melihat detail gaji.',
     chart2Title: 'Selisih pajak (Pisah − Gabung)',
     chart2YTitle: 'Selisih pajak (Rp per tahun)',
@@ -521,6 +523,8 @@ const els = {
 };
 
 let latestRows = [];
+let latestState = null;
+let report = null; // Download Report (assigned at init)
 let activeTab = 'comparison';
 let chartInstance = null;
 let chartInstance2 = null;
@@ -1074,6 +1078,7 @@ function rerender(){
 
   const state=computeModel();
   latestRows=state.rows;
+  latestState=state;
 
   renderMainChart(state.rows);
   renderDiffChart(state.rows);
@@ -1082,6 +1087,7 @@ function rerender(){
   updateSummary(state);
   updateDetailTable(state.rows);
   renderAssumptions(state);
+  if(report) report.sync();
 }
 
 /* ── What this assumes ──
@@ -1623,6 +1629,20 @@ persist = Persist.init('pisahvsgabung', {
 // One namespace for the English and Indonesian pages, so a file saved on one
 // opens on the other.
 SharedScenario.mount('.quick-start-row', { tool: 'pisahvsgabung', persist: persist });
+
+/* ── Download Report (report/) ──
+   The answer is live, so there is always one to report on while a salary is
+   entered. report-facts.js works from what data() returns, for both languages. */
+report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+  tool: 'pisahvsgabung', button: $('reportBtn'), lang: lang,
+  files: ['report-eq.js', 'report-facts.js', lang === 'id' ? 'report-id.js' : 'report.js'],
+  state: () => latestState && latestState.summary.current.totalGross > 0 ? 'ready' : 'none',
+  data: () => ({
+    s: JSON.parse(JSON.stringify(S)), state: latestState,
+    bj: { rate: BIAYA_JABATAN_RATE, cap: BIAYA_JABATAN_MAX },
+    law: { ptkp: { base: PTKP_BASE_DEFAULT, married: PTKP_MARRIED_DEFAULT, spouse: PTKP_SPOUSE_DEFAULT, each: PTKP_DEPENDENT_DEFAULT }, brackets: BRACKETS_DEFAULT }
+  })
+}) : null;
 
 /* ── AI assistant links (SharedAgent in shared.js) ─────────────────────────
    #load&qs=<even|single|double>&<field id>=<value>... opens the page set up by
