@@ -35,7 +35,8 @@
   'use strict';
   var CX = root.CX;
   var CXCharts = root.CXCharts = {};
-  var $ = function(id){ return document.getElementById(id); };
+  var stage = null;      // the downloaded report's own elements by id, while it draws (CXCharts.onStage)
+  var $ = function(id){ return stage && stage[id] || document.getElementById(id); };
   // A token as the charts see it: the Style template's firm (firm-styles.js), else the page's own.
   function cssVar(n){ return (root.FirmStyles ? FirmStyles.cs('chart') : getComputedStyle(document.body)).getPropertyValue(n).trim(); }
   function chartFamily(){ return (root.FirmStyles && FirmStyles.font()) || '"DM Sans", sans-serif'; }
@@ -868,6 +869,28 @@
       return new Blob(['<?xml version="1.0" encoding="utf-8"?>\n' + new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
     });
   }
+  /* The downloaded report (report.js) draws every chart again on elements of
+     its own. While fn runs, $ finds those, and the page's charts, their zoom
+     and their keys stay as the reader left them. */
+  CXCharts.onStage = function(els, fn){
+    var mine = charts, last = ctx;
+    charts = {}; stage = els;
+    try { return fn(); } finally { CXCharts.clear(); charts = mine; ctx = last; stage = null; }
+  };
+  // A chart's key in rows no wider than maxW, and how a row is painted at k pixels to one.
+  CXCharts.key = function(key, maxW){
+    var FONT = chartFamily(), mc = document.createElement('canvas').getContext('2d'), k = $(CANVAS[key]).width / $(CANVAS[key]).clientWidth;
+    var font = function(head){ return (head ? '600 ' : '500 ') + 11 * k + 'px ' + FONT; }, markW = SharedLegend.W * k, gap = 6 * k, pad = 16 * k, ink = exportTokens().fg;
+    var measure = function(s, head){ mc.font = font(head); return mc.measureText(s).width; };
+    return { rows: legendRows(key + 'Legend', measure, maxW, markW, gap, pad), row: function(g, row, x, y){
+      var write = function(t, at, head){ g.font = font(head); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, at, y); };
+      if(row.head) write(row.head, x, true);
+      x += row.headW || 0;
+      row.items.forEach(function(item){
+        x += keyEntry(item, x, measure, markW, gap, function(spec, at){ SharedLegend.paint(g, spec, at, y, k); }, function(t, at){ write(t, at); }) + pad;
+      });
+    } };
+  };
   CXCharts.png = chartPng;
   CXCharts.svg = chartSvg;
   CXCharts.save = saveBlob;

@@ -1,10 +1,10 @@
 # Plan: a downloadable PDF report for the Engineering and Finance tools
 
-For Adjie's review. Nothing here is built yet. The figures in the sample summaries are the ones each
-tool shows today on the example it opens with.
+Second version, after Adjie's review. The shared report maker and the Capacity Expansion Planner's report
+are built from it; the other tools follow.
 
-Contents: A. what every report shares · B. the content, tool by tool · C. the button · D. how it is
-built and checked · E. how the brief was read.
+Contents: A. what every report shares · B. the content, tool by tool · C. the button and the loading card ·
+D. how it is built · E. how it is judged and checked · F. decisions.
 
 ---
 
@@ -12,34 +12,57 @@ built and checked · E. how the brief was read.
 
 ### A1. The page
 
-- A4, always the light theme, whatever theme the reader is on. Target 5 to 9 pages.
-- Page 1 opens with a title block (the A mark, the tool's name, the study's title, the date and time)
-  and goes straight into the Executive Summary. No separate cover and no contents page, as in the
-  attached example.
-- **Header**, every page: tool name on the left, date and time of download on the right.
+- A4, always the light theme, whatever theme the reader is on. **No length target**: a report is as long
+  as its content, and two tools need not be alike.
+- **Page 1 is a cover**: the A mark, the study's title, what it covers, the tool, the date and time, the
+  address, and the contents with page numbers.
+- **Every section starts on a new page.** Inside a section a heading never stands apart from what it
+  introduces, and a short table is never split.
+- **Header**, every page but the cover: tool name on the left, date and time of download on the right.
 - **Footer**, every page: the tool's address on the left, `page / total` on the right.
-- Date and time: `Wednesday, 23 December 2026 20:53:07 (GMT+8)`, on the reader's own clock.
+- Date and time: `Wednesday, 23 December 2026, 20:53:07 (GMT+8)`, on the reader's own clock.
 - File name: `capacity-expansion-planner-report-20261223-2053.pdf`.
-- Figures and tables are numbered and captioned (Figure 1, Table 1), so the text can point at them.
+- Figures, tables and equations are numbered, so the text can point at them.
 
 ### A2. The six sections
 
-| # | Section | What it holds | Length |
-| --- | --- | --- | --- |
-| 1 | Executive Summary | The verdict and the metric cards, in sentences: what was studied, on what inputs, what came out | 1 or 2 paragraphs |
-| 2 | Methodology | "How the numbers work" from the guide, reworded for a report, with its main formulas and their symbols. No field tables ("Raise it"), no worked example, no "What moves it most" | ½ to 1 page |
-| 3 | Assumptions | An introductory sentence, then the lines of "What this assumes" for this very run, reworded. Lines about the engine rather than the study are left out (named per tool in B) | ½ page |
-| 4 | Input Data | An introductory sentence, then the reader's inputs in grouped tables with units. Only inputs that count in this run: a feature that is off is not listed | ½ to 1½ pages |
-| 5 | Results | A strip of key figures, then each figure with its insights under it, then the tables | 2 to 4 pages |
-| 6 | Disclaimer | The text in A5, on its own page | 1 page |
+| # | Section | What it holds |
+| --- | --- | --- |
+| 1 | Executive Summary | The study as a short account (A3) |
+| 2 | Methodology | "How the numbers work" from the guide, reworded for a report, with its main formulas and their symbols. No field tables, no worked example, no "What moves it most" |
+| 3 | Assumptions | An introductory sentence, then the lines of "What this assumes" for this very run, reworded and grouped. Nothing about the engine: no run time, no solver or library name, no source repository, no hardware, no tolerance |
+| 4 | Input Data | An introductory sentence, then the reader's inputs in grouped tables with units. Only inputs that count in this run: a feature that is off is not listed |
+| 5 | Results | An introductory sentence, a strip of key figures, then each figure with its insights under it and its table |
+| 6 | Disclaimer | The text in A6 |
 
-### A3. Voice
+### A3. The Executive Summary
 
-- Third person and past tense: "the study", "the plan", "the $640,000 loan". Never "you" or "your",
-  which the page's own assumption lines use.
+It is written to be enjoyed by someone who has not seen the tool, and it reads as one account. Each
+paragraph has one job:
+
+1. **The situation and the question.** Who or what is studied, what is about to change for them, and what
+   the study sets out to answer.
+2. **The answer**, in a sentence, then the one or two facts that make it understandable.
+3. **What it means or changes.** The trade-off, the turning point or the runner-up.
+4. **What it costs or is worth**, where the first three have not said so.
+5. **How to read it.** The one or two simplifications that matter most, and where the detail is.
+
+Rules:
+
+- A paragraph opens by linking to the one before it, and an opening or a bridge always carries a fact of
+  this run. A sentence that could be taken out without losing anything is filler and is not written.
+- At most two or three figures a paragraph, rounded the way people say them (about 4,400 MW, a third,
+  $4.8 billion). Section 5 gives them in full.
+- A paragraph whose subject is absent from this run is left out, and its bridge with it.
+
+### A4. Voice
+
+- Third person: "the study", "the plan", "the $640,000 loan". Never "you" or "your".
 - Only the option in use is described: an economic dispatch says nothing about unit commitment.
+- The words follow `adjie-writing-style` (its blog original included), and verbs agree with whatever a
+  reader has named their plant, loan or asset.
 
-### A4. Insights under a figure
+### A5. Insights under a figure
 
 Two to four sentences a figure, written by rules from the very series drawn in it:
 
@@ -52,13 +75,13 @@ Every number in an insight is a point, a sum or a difference of what the figure 
 model does not hold, no forecast, no recommendation. Ties, single series and flat lines have wording
 of their own.
 
-**Long tables** stay readable: about 30 rows at most. Past that the report keeps the rows that matter
-(rule named per tool in B) and says how many it left out. The full table stays in the tool's `⬇ CSV`.
+**Long tables** keep the rows that matter (rule named per tool in B) and say how many are left out. The
+full table stays in the tool's `⬇ CSV`.
 
-### A5. Disclaimer page
+### A6. Disclaimer page
 
-> This report was generated automatically from tool.adjiebrotots.com/{tool} on {DDDD, D MMMM YYYY
-> HH:mm:ss (GMT+X)}. Nobody has reviewed it.
+> This report was generated automatically from tool.adjiebrotots.com/{tool} on {DDDD, D MMMM YYYY,
+> HH:mm:ss (GMT+X)}. It has not been checked by its creator or by anyone else.
 >
 > The results follow from the inputs in section 4 and from the simplified model in sections 2 and 3.
 > The tool and this report are free and provided as is. They are general information and not
@@ -389,13 +412,15 @@ Same sections, with these differences:
 
 ---
 
-## C. The button
+## C. The button and the loading card
 
 ### C1. Where it sits
 
-- `Download Report`, a plain link centred under the run button, in the panel's pinned bottom row.
-- Rent vs Own Sensitivity: `⬇ Report` beside `⬇ CSV`, in the same shape and in the primary colour. That page has
-  no run button, so its report always follows the table on screen.
+- **Tools with a run button**: `Download Report`, a plain link centred under it, in the panel's pinned
+  bottom row.
+- **Tools that answer live** (Borrowing Capacity, Global Income Tax, Pisah vs Gabung, Rent vs Own):
+  `Download Report` at the bottom of `.ctrl-panel`. They keep answering live. No run button is added.
+- **Rent vs Own Sensitivity**: `⬇ Report` beside `⬇ CSV`, in the same shape and in the primary colour.
 
 ### C2. When each one works
 
@@ -404,71 +429,80 @@ Same sections, with these differences:
 | No result yet | on | not shown |
 | Running | off, with its progress words as today | off |
 | Result on screen, inputs unchanged | off | on |
-| An input changed | on, results dimmed as today | off (greyed) |
+| An input changed | on, results dimmed as today | off |
 | Changed back to exactly what was run | off | on |
 | Failed for a reason outside the inputs (weather, prices or engine did not load) | on, to try again | off |
-| No valid answer (infeasible, not converged, no route) | off until an input changes | off |
-| Building the PDF | off | reads `Preparing…` |
+| No valid answer (infeasible, not converged, no route) | off until an input changes | not shown |
 
+- In a tool that answers live, Download Report is on whenever there is a valid answer on screen.
 - Ctrl+Enter follows the run button.
 - What only changes how a result reads does not count as an input: chart metric, zoom, colours, a renamed
   scenario, today's money, Colour by, style template, day and night. The report takes today's money and
   the display currency as they are on screen.
-- Controls that work on their own today keep doing so (the retirement age in Financial Freedom), and the
-  report follows them.
+- While a tool works its run button says `aria-busy`. Guides and checks wait on that, since "the run button
+  is on" no longer means "it has finished".
 
-### C3. New run buttons
+### C3. The loading card
 
-Borrowing Capacity, Global Income Tax, Pisah vs Gabung and Rent vs Own answer live today. Each gets
-`▶ Calculate` (`▶ Hitung` in Indonesian). The form stays live (currency signs, helper lines, which fields
-show); the answer waits for the button. Opening the page, a Quick Start, a saved file, a Share link or an
-AI link still calculates by itself.
-
-What that touches beyond the button:
-
-- **Their guides.** The live demos of these four move a field and watch the answer change. Each such step
-  gains a press of Calculate, and the text around it (English and Indonesian) changes with it.
-- **Their tours and AI notes**, where they say the answer follows the inputs.
-- **Design reference.** It says a tool that recomputes in under 50 ms gets no run button. That rule is
-  rewritten to this one.
-- **Tests and demos of the engineering tools.** The guide demos and checks of Capacity Expansion, ED/UC and
-  Load Flow read "run button is on" as "the solve has finished". That will now mean the opposite, so they
-  move to a separate finished signal.
+- A small card in the corner, a sheet at the bottom of a phone. It never covers the page or stops the
+  reader from using it.
+- It draws a page that fills with lines as the work moves, names the step (Reading the results, Drawing the
+  figures, Laying out the pages) and shows a bar that follows the real progress.
+- Then "Your report is ready", with the pages and size, and Download again in case the browser held the
+  file back. A failure says so and offers Try again.
+- It is announced to screen readers, can be closed at any time, and stays still for a reader who asked for
+  less motion.
 
 ---
 
-## D. How it is built and checked
+## D. How it is built
 
-- **A real PDF file, in one click.** Built in the browser with pdfmake, loaded only on the click, so no
-  page gets heavier. No print dialog. Tried here on Borrowing Capacity: 3 pages with a chart and an 80-row
-  table took 0.3 s and 50 KB, with selectable text.
-- **Charts** come from the tool's own export at desktop size and 3x sharpness, drawn in the light theme and
-  at full range, whatever the reader zoomed to.
-- **Diagrams and the route map** go in as vectors. Tried on the Load Flow, ED/UC and Router exports: the
-  PDF library paints a label's white outline over the label, so each label is drawn twice, outline first
-  (tried on the Load Flow diagram, every label then shows). A tall route map is fitted to one page.
-- **Formulas** are the guide's, drawn ahead of time as vectors, so the PDF needs no maths library.
-- **Type** is DM Sans. It lacks ₱ ฿ ₫ ₩ ₪ ₦ ₿, ∠ and Greek letters, so a small second font covers those.
-- **Files.** `report.js` (page, header, footer, tables, figures, insight rules, disclaimer) and
-  `<tool>/report.js` (that tool's words and tables). The run and report states live once in `shared.js`.
-- **Indonesian.** The four Indonesian pages give an Indonesian report, written and reviewed under
-  `bahasa-indonesia`.
+- **Nothing loads with the page but the button** (`report/button.css`, `report/button.js`). The report's
+  code, words, formulas, fonts and the PDF library are fetched on the first click.
+- **The PDF is laid out in the background**, in a Web Worker, so the page stays free. Where a browser
+  refuses one, the same code runs on the page.
+- **Files.**
+  - `report/button.js`: the button's states, the loading card, the download.
+  - `report/compose.js`: numbering, references, the sentence helpers and the disclaimer.
+  - `report/pdf.js`: the page, header, footer, contents, tables and figures (pdfmake).
+  - `report/fonts/`: DM Sans with the characters it lacks (Greek, ₂, currency signs), made by
+    `_ref/report-font.py`.
+  - `<tool>/report.js`: that tool's words, tables and figures.
+  - `<tool>/report-eq.json`: its formulas, drawn ahead of time as vectors into `report-eq.js` by
+    `_ref/report-eq.mjs`, so no maths library is loaded.
+- **Charts** are drawn afresh on a hidden stage, in the light theme, at one size and at full range. What
+  is on the reader's screen is not touched.
+- **Diagrams and the route map** go in as vectors. The PDF library paints a label's white outline over the
+  label, so each label is drawn twice, outline first. A tall route map is fitted to one page.
+- **Indonesian.** The Indonesian pages give an Indonesian report. Its words are written from the meaning
+  and reviewed under `bahasa-indonesia`, never translated line by line.
 - **Nothing saved changes.** No input, field name, Share link or AI link is renamed.
-- **New check**, `_ref/report-check.mjs <tool>`: presses the button on every Quick Start; every number in
-  sections 1 and 5 matches the tool's own result; every insight number is in its figure; no "you", no
-  "undefined"; header, footer, date and page count on every page; nothing cut off; each row of C2 holds.
-
-**Order of work.** (1) The shared parts and Capacity Expansion Planner, with its PDF for review before the
-rest. (2) The other engineering tools. (3) Finance tools that already have a run button. (4) The four new
-run buttons, with their guides, and their reports. (5) The Indonesian reports.
 
 ---
 
-## E. How the brief was read
+## E. How it is judged and checked
 
-1. "No need to exclude worked example & What moves it most because this meant to be general highlight":
-   read as **leave both out**, since the reason given points that way. **To confirm.**
-2. "You might want something that … too engine-mechanism specific": read as leave those lines out.
-3. "HH:mm:dd": read as HH:mm:ss, with the month as a word.
-4. "etc that currently has no run button gate": Pisah vs Gabung and Rent vs Own are the other two.
+**The loop, for each tool.** (1) Make reports from every Quick Start and from unusual runs: one scenario
+only, a tie, nothing to build, a failure, a very long name. (2) AI judges read the PDFs apart from one
+another: one for the truth of every sentence against its table and figure, one for the language under the
+writing skill, one for the layout. (3) Fix the program, never the one report. (4) Make them again and have
+them judged again, until no judge finds a wrong statement or a broken page.
+
+**The check**, `_ref/report-check.mjs <tool>`: presses the button on every Quick Start; nothing of the
+report is loaded before the click; every number in sections 1 and 5 can be traced to the tool's own result;
+no "you", no engine name, no unfilled word; header, footer, date and page count on every page; each section
+starts on its own page; each row of C2 holds.
+
+**Order of work.** (1) The shared parts and the Capacity Expansion Planner. (2) The other engineering
+tools. (3) Finance tools with a run button. (4) Finance tools that answer live, and Sensitivity. (5) The
+Indonesian reports.
+
+---
+
+## F. Decisions
+
+1. The worked example and "What moves it most" are left out.
+2. Assumptions about the engine are left out.
+3. The time is `HH:mm:ss`.
+4. No new run buttons: tools that answer live get Download Report at the bottom of `.ctrl-panel`.
 5. Tools with an Indonesian page get an Indonesian report there.

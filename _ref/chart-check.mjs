@@ -526,7 +526,7 @@ const PAGES = [
     charts: ['capCanvas', 'energyCanvas', 'dayCanvas', 'costCanvas'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="coal"]');
-      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && __cx.app.res.report.opts.peak === 4000 && !document.getElementById('runBtn').disabled && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && __cx.app.res.report.opts.peak === 4000 && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
       await page.evaluate(() => window.__cx.unfold('day'));
       await page.waitForTimeout(400);
     },
@@ -539,7 +539,7 @@ const PAGES = [
     url: '/capacity-expansion-planner/',
     charts: ['dayCanvas'],
     async prep(page) {
-      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && !document.getElementById('runBtn').disabled && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
       await page.evaluate(() => { window.__cx.unfold('day'); window.__cx.setYear(__cx.app.res.periods.length - 1); });
       await page.waitForFunction(() => Chart.getChart('dayCanvas').scales.yCurt, null, { timeout: 10000 });
       await page.waitForTimeout(400);

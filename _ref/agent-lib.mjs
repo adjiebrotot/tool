@@ -1013,7 +1013,7 @@ export function cxProbe() {
 export function cxSolved() {
   const X = window.__cx, a = X && X.app, r = a && a.res && a.res.report, btn = document.getElementById('runBtn');
   const npv = document.getElementById('mNpv');
-  if (!r || !r.ok || !a.solvedKey || !btn || btn.disabled || btn.classList.contains('needs-run') || !npv) return false;
+  if (!r || !r.ok || !a.solvedKey || !btn || btn.getAttribute('aria-busy') === 'true' || btn.classList.contains('needs-run') || !npv) return false;
   return a.solvedKey === X.solveKey() && /\d/.test(npv.textContent);
 }
 

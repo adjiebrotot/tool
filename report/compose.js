@@ -1,0 +1,204 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   ToolReport.compose: from a tool's result to a report written down as data
+
+   Loaded on the click, with the tool's own report.js. That file says what to
+   write (ToolReport.define); this one gives it the pieces: sections, figures
+   and tables that number themselves, the hidden stage its charts are drawn on,
+   and the small grammar every report shares. What comes out is plain data, no
+   layout: pdf.js sets it on pages.
+
+       ToolReport.define('capacity-expansion-planner', {
+         name: 'Capacity Expansion Planner',
+         write: function(d, input, R){ d.cover({...}); d.section('Executive Summary'); d.p('…'); … }
+       });
+
+   In any text, {fig:cap}, {tab:build} and {sec:Assumptions} become the number
+   that figure, table or section ends up with. A name with no figure, table or
+   section behind it is an error, so a report never points at nothing.
+   ────────────────────────────────────────────────────────────────────────── */
+(function(global){
+  'use strict';
+  var T = global.ToolReport = global.ToolReport || {};
+  var tools = {}, eqs = {};
+  T.define = function(tool, def){ tools[tool] = def; };
+  // Formulas drawn ahead of time (_ref/report-eq.mjs): each letter's outline once, named ~n~ in a formula.
+  T.equations = function(tool, shapes, set){
+    Object.keys(set).forEach(function(k){ set[k].svg = set[k].svg.replace(/~(\d+)~/g, function(_, n){ return shapes[+n]; }); });
+    eqs[tool] = set;
+  };
+
+  /* ── The words every report shares ── */
+  var R = T.words = {};
+  // "a", "a and b", "a, b and c"; with semicolons where the parts hold commas of their own.
+  R.list = function(parts){
+    if(parts.length < 2) return parts.join('');
+    var sep = parts.some(function(p){ return /, /.test(p); }) && parts.length > 2 ? '; ' : ', ';
+    return parts.slice(0, -1).join(sep) + (sep === '; ' ? '; and ' : ' and ') + parts[parts.length - 1];
+  };
+  R.cap = function(s){ return s.charAt(0).toUpperCase() + s.slice(1); };
+  R.count = function(n){ return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n); };
+  R.group = function(x, d){
+    var s = Math.abs(x).toFixed(d || 0).split('.');
+    return (x < 0 && +Math.abs(x).toFixed(d || 0) ? '−' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (s[1] ? '.' + s[1] : '');
+  };
+  /* A figure as a sentence says it, to two or three figures: 4,409 reads
+     "about 4,400". near() is the rounded number, about() the words. */
+  R.near = function(x){
+    var a = Math.abs(x);
+    var step = a >= 1e5 ? Math.pow(10, Math.floor(Math.log(a) / Math.LN10) - 2) : a >= 1000 ? 100 : a >= 100 ? 10 : a >= 10 ? 1 : 0.1;
+    return Math.round(x / step) * step;
+  };
+  R.about = function(x){
+    var n = R.near(x), d = Math.abs(x) < 10 ? 1 : 0;
+    var s = R.group(n, d).replace(/\.0$/, '');
+    return (Math.abs(n - x) > 1e-6 * Math.max(1, Math.abs(x)) ? 'about ' : '') + s;
+  };
+  // The verb a reader's own name takes: "Solar PV gives", "Diesel engines give". A name in brackets or after a comma is not what the verb follows.
+  // A list of names takes the plural.
+  R.verb = function(name, one, many){
+    if(Array.isArray(name)){ if(name.length !== 1) return many; name = name[0]; }
+    var w = String(name).replace(/\(.*?\)/g, '').split(',')[0].trim().split(/\s+/).pop();
+    return /[a-z]{3,}s$/.test(w) && !/(ss|us|is|gas|news)$/i.test(w) ? many : one;
+  };
+  // Money in words: "$4.8 billion".
+  R.money = function(x, cur){
+    var a = Math.abs(x), u = a >= 999.5e6 ? [1e9, ' billion'] : a >= 999.5e3 ? [1e6, ' million'] : [1, ''];
+    var v = a / u[0];
+    return (x < 0 ? '−' : '') + (cur || '') + (u[1] ? (v >= 99.5 ? R.group(v) : v >= 9.95 ? R.group(v) : v.toFixed(1).replace(/\.0$/, '')) + u[1] : R.group(v));
+  };
+  R.pct = function(share){ var p = 100 * share; return (p > 0 && p < 1 ? p.toFixed(1) : p < 100 && p > 99 ? p.toFixed(1) : String(Math.round(p))) + '%'; };
+  // A share as people say it, for a summary; null where only the figure will do.
+  R.part = function(share){
+    var S = [[0.25, 'a quarter'], [1 / 3, 'a third'], [0.5, 'half'], [2 / 3, 'two thirds'], [0.75, 'three quarters']];
+    for(var i = 0; i < S.length; i++) if(Math.abs(share - S[i][0]) < 0.012) return S[i][1];
+    return null;
+  };
+  R.sum = function(a, f){ var s = 0; for(var i = 0; i < a.length; i++) s += f ? f(a[i], i) : a[i]; return s; };
+  R.argmax = function(a){ var b = 0; a.forEach(function(v, i){ if(v > a[b]) b = i; }); return b; };
+  R.argmin = function(a){ var b = 0; a.forEach(function(v, i){ if(v < a[b]) b = i; }); return b; };
+  // Hours of the day (0 to 23) as clock spans, a run through midnight kept whole: "09:00 to 16:00". keep(hours) may drop a span.
+  R.hours = function(on, keep){
+    var h2 = function(h){ return h % 24 === 0 ? 'midnight' : (h % 24 < 10 ? '0' : '') + (h % 24) + ':00'; };
+    if(on.every(Boolean)) return ['every hour'];
+    var out = [], start = 0;
+    while(on[(start + 23) % 24] && start < 24) start++;
+    for(var i = 0; i < 24; i++){
+      var h = (start + i) % 24;
+      if(!on[h]) continue;
+      var n = 1;
+      while(n < 24 && on[(h + n) % 24]) n++;
+      var hrs = [];
+      for(var j = 0; j < n; j++) hrs.push((h + j) % 24);
+      if(!keep || keep(hrs)) out.push(h2(h) + ' to ' + h2(h + n));
+      i += n - 1;
+    }
+    return out;
+  };
+
+  /* ── The date and time of the report, on the reader's own clock ── */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function two(n){ return (n < 10 ? '0' : '') + n; }
+  function stamp(t){
+    var m = -t.getTimezoneOffset(), a = Math.abs(m), zone = 'GMT' + (m ? (m < 0 ? '−' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + two(a % 60) : '') : '');
+    var date = t.getDate() + ' ' + MONTHS[t.getMonth()] + ' ' + t.getFullYear(), time = two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds());
+    return { long: DAYS[t.getDay()] + ', ' + date + ', ' + time + ' (' + zone + ')', short: date + ', ' + time + ' (' + zone + ')', iso: t.toISOString(),
+             file: t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + '-' + two(t.getHours()) + two(t.getMinutes()) };
+  }
+
+  /* ── The hidden stage ──
+     A report's charts are drawn again, off screen: in the light theme, at the
+     width they print at, three pixels to one, with every series showing. The
+     whole of it happens in one go, so the browser never paints the light page
+     behind it, and the reader's own charts, zoom and keys are not touched.
+
+       R.stage(660, { cap: 340 }, function(els){ …draw into els.cap.canvas…; return …; })  */
+  var DPR = 3;
+  R.stage = function(width, heights, fn){
+    var box = document.createElement('div'), els = {}, light = document.body.classList.contains('light');
+    var own = Object.getOwnPropertyDescriptor(global, 'devicePixelRatio');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + width + 'px;pointer-events:none;';
+    Object.keys(heights).forEach(function(k){
+      var wrap = document.createElement('div'), canvas = document.createElement('canvas'), legend = document.createElement('div');
+      wrap.style.cssText = 'position:relative;width:' + width + 'px;height:' + heights[k] + 'px;';
+      legend.className = 'legend';
+      wrap.appendChild(canvas); box.appendChild(wrap); box.appendChild(legend);
+      els[k] = { wrap: wrap, canvas: canvas, legend: legend };
+    });
+    document.body.appendChild(box);
+    if(!light) document.body.classList.add('light');
+    try { Object.defineProperty(global, 'devicePixelRatio', { configurable: true, get: function(){ return DPR; } }); } catch(e){ /* the screen's own then */ }
+    try { return fn(els); }
+    finally {
+      if(own) Object.defineProperty(global, 'devicePixelRatio', own); else delete global.devicePixelRatio;
+      if(!light) document.body.classList.remove('light');
+      box.remove();
+    }
+  };
+  /* A chart on the stage as a picture: the canvas with its key under it.
+     key.rows are { items, head, headW, width } and key.entry(g, item, x, y, k)
+     draws one and returns its width, both the tool's own. */
+  R.picture = function(canvas, key){
+    var k = canvas.width / canvas.clientWidth || DPR, rowH = 19 * k, pad = 9 * k;
+    var c = document.createElement('canvas'), n = key ? key.rows.length : 0;
+    c.width = canvas.width; c.height = canvas.height + (n ? n * rowH + pad : 0);
+    var g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(canvas, 0, 0);
+    if(n) key.rows.forEach(function(row, i){ key.row(g, row, (c.width - row.width) / 2, canvas.height + pad + rowH * (i + 0.5), k); });
+    return { src: c.toDataURL('image/png'), w: c.width / k, h: c.height / k };
+  };
+
+  /* ── A report as it is written ── */
+  function Doc(tool, def, o){
+    this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.n = { fig: 0, tab: 0, eq: 0 };
+    this.when = stamp(o.when); this.model = { v: 1, tool: tool, name: def.name, lang: o.lang, url: 'tool.adjiebrotots.com/' + tool + '/', when: this.when };
+  }
+  Doc.prototype = {
+    cover: function(c){ this.model.cover = c; },
+    section: function(title){ this.sections.push({ title: title, blocks: [] }); this.names['sec:' + title] = 'Section ' + this.sections.length; this.sub = 0; },
+    put: function(b){ this.sections[this.sections.length - 1].blocks.push(b); return b; },
+    h: function(title){ this.sub++; this.put({ t: 'h', n: this.sections.length + '.' + this.sub, text: title }); },
+    // Sentences may come with gaps (a false, an empty string) where a plan has nothing to say.
+    p: function(){ var s = [].concat.apply([], arguments).filter(Boolean).join(' '); if(s) this.put({ t: 'p', text: s }); },
+    bullets: function(items){ items = items.filter(Boolean); if(items.length) this.put({ t: 'ul', items: items }); },
+    metrics: function(items){ this.put({ t: 'metrics', items: items }); },
+    fig: function(key, pic, caption){ this.names['fig:' + key] = 'Figure ' + (++this.n.fig); this.put({ t: 'fig', n: this.n.fig, pic: pic, text: caption }); },
+    /* cols: [{ head, w, left }]; rows of cells; total: how many rows at the foot are totals. */
+    table: function(key, o){ this.names['tab:' + key] = 'Table ' + (++this.n.tab); this.put({ t: 'table', n: this.n.tab, text: o.caption, cols: o.cols, rows: o.rows, total: o.total || 0, note: o.note || '' }); },
+    math: function(key){ var e = this.eq[key]; if(!e) throw new Error('No formula ' + key); this.put({ t: 'eq', n: ++this.n.eq, eq: e }); },
+    where: function(rows){ var eq = this.eq; this.put({ t: 'where', rows: rows.filter(Boolean).map(function(r){ if(!eq['s_' + r[0]]) throw new Error('No symbol ' + r[0]); return [eq['s_' + r[0]], r[1]]; }) }); },
+    end: function(){
+      var names = this.names;
+      var fill = function(v){
+        if(typeof v === 'string') return v.indexOf('{') < 0 ? v : v.replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; });
+        if(Array.isArray(v)) return v.map(fill);
+        if(v && typeof v === 'object' && !v.svg && !v.src){ var o = {}; Object.keys(v).forEach(function(k){ o[k] = fill(v[k]); }); return o; }
+        return v;
+      };
+      this.model.sections = fill(this.sections);
+      this.model.file = this.tool.replace(/\//g, '-') + '-report-' + this.when.file + '.pdf';
+      return this.model;
+    }
+  };
+
+  /* ── The last page, the same words on every report but for the tool's own ── */
+  function disclaimer(d, def){
+    d.section('Disclaimer');
+    d.p('This report was generated automatically from ' + d.model.url + ' on ' + d.when.long + '. It has not been checked by its creator or by anyone else.');
+    d.p('The results follow from the inputs in {sec:Input Data} and from the simplified model described in {sec:Methodology} and {sec:Assumptions}. The tool and this report are free and are provided as they are. They are general information and are not ' + def.advice + ' advice.');
+    [].concat(def.disclaimer).forEach(function(s){ d.p(s); });
+    d.p('To the maximum extent permitted by law, Adjie Brotosukmono, the creator of the tool, takes no responsibility and accepts no liability for the results shown by the tool or in this report, or for any loss that comes from relying on them. The person who generated this report is solely responsible for checking its inputs and results, and for any decision made with it.');
+    d.p('Rights that the law does not allow to be excluded, including those under the Australian Consumer Law, are not affected. The full terms are at tool.adjiebrotots.com/disclaimer/.');
+  }
+
+  T.compose = function(tool, input, o){
+    var def = tools[tool];
+    if(!def) throw new Error('No report is written for ' + tool);
+    var d = new Doc(tool, def, o);
+    def.write(d, input, R);
+    disclaimer(d, def);
+    return d.end();
+  };
+})(window);

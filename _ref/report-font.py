@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""The downloaded report's typeface: report/fonts/report-400.ttf and report-600.ttf.
+
+A PDF embeds static TrueType, and DM Sans has no Greek and not every currency
+sign, so this instances DM Sans (_ref/fonts/DMSans.ttf) at two weights, adds the
+characters it lacks from Noto Sans (and the few neither has from DejaVu Sans),
+and keeps only what a report can print. All three are free to embed and change
+(SIL OFL; DejaVu's own licence).
+
+  pip install fonttools
+  npm i @expo-google-fonts/noto-sans     (anywhere; pass the folder it lands in)
+  python3 _ref/report-font.py <folder with NotoSans_400Regular.ttf and _600SemiBold.ttf>
+"""
+import glob, os, sys
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools import subset
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', 'report', 'fonts')
+DEJAVU = '/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'
+ADD = ([0x2080 + i for i in range(10)] + [0x20A0 + i for i in range(0x21)] + [0x0E3F]
+       + list(range(0x391, 0x3CA)) + [0x25B2, 0x25BC, 0x2220, 0x2605])
+KEEP = (list(range(0x20, 0x7F)) + list(range(0xA0, 0x250)) + list(range(0x2010, 0x2028)) + [0x2030, 0x2032, 0x2033, 0x2039, 0x203A]
+        + [0x2070, 0xB9, 0xB2, 0xB3] + list(range(0x2074, 0x207A)) + [0x2122, 0x2190, 0x2191, 0x2192, 0x2193, 0x2206, 0x2211, 0x2212, 0x221A, 0x221E,
+           0x2248, 0x2260, 0x2264, 0x2265, 0x00D7, 0x00F7] + ADD)
+
+
+def borrow(font, src, cps):
+    have, theirs, gs = font.getBestCmap(), src.getBestCmap(), src.getGlyphSet()
+    scale = font['head'].unitsPerEm / src['head'].unitsPerEm
+    order, left = list(font.getGlyphOrder()), []
+    for cp in cps:
+        if cp in have: continue
+        if cp not in theirs: left.append(cp); continue
+        rec = DecomposingRecordingPen(gs); gs[theirs[cp]].draw(rec)
+        pen = TTGlyphPen(None); rec.replay(TransformPen(pen, (scale, 0, 0, scale, 0, 0)))
+        name = 'rep%04X' % cp
+        order.append(name)
+        font.setGlyphOrder(order)
+        font['glyf'].glyphs[name] = pen.glyph()
+        font['glyf'].glyphOrder = order
+        font['hmtx'].metrics[name] = (round(src['hmtx'][theirs[cp]][0] * scale), 0)
+        for t in font['cmap'].tables:
+            if t.isUnicode(): t.cmap[cp] = name
+    return left
+
+
+def main(folder):
+    for wght, noto, dj in ((400, '400Regular', ''), (600, '600SemiBold', '-Bold')):
+        f = instantiateVariableFont(TTFont(os.path.join(HERE, 'fonts', 'DMSans.ttf')), {'wght': wght, 'opsz': 12})
+        src = glob.glob(os.path.join(folder, '**', 'NotoSans_%s.ttf' % noto), recursive=True)[0]
+        left = borrow(f, TTFont(src), ADD)
+        left = borrow(f, TTFont(DEJAVU % dj), left)
+        o = subset.Options(); o.layout_features = ['kern']; o.name_IDs = [1, 2, 4, 6, 13, 14]; o.hinting = False; o.notdef_outline = True
+        s = subset.Subsetter(o); s.populate(unicodes=KEEP); s.subset(f)
+        for r in f['name'].names:
+            if r.nameID in (1, 4): r.string = 'Brotools Report'
+            if r.nameID == 6: r.string = 'BrotoolsReport-%d' % wght
+        path = os.path.join(OUT, 'report-%d.ttf' % wght)
+        f.save(path)
+        print(os.path.relpath(path), os.path.getsize(path), 'bytes; still missing:', ' '.join('U+%04X' % c for c in left) or 'none')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

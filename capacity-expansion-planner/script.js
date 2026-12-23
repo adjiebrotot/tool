@@ -1235,8 +1235,28 @@
   var running = false, runQueued = null, queuedResolve = null, current = null;
   // The solve in hand and any queued behind it, done when they are; first any weather it waits for.
   function solved(){ return locWaiting || (running ? (runQueued || current) : Promise.resolve()); }
+  /* Run plan is on while there is something to run: an input moved, nothing is
+     solved yet, or a farm's weather did not come and a run would ask again. It
+     says aria-busy while it works, which is not the same as being off. */
+  function busyBtn(text){
+    $('runBtn').setAttribute('aria-busy', String(!!text));
+    $('runBtn').textContent = text || '▶ Run plan';
+    syncBtns();
+  }
+  function syncBtns(){
+    var busy = running || !!locWaiting, late = app.res && app.res.validation && app.res.validation.warnings.some(function(x){ return x.wait; });
+    $('runBtn').disabled = busy || (!isStale() && !late);
+    if(report) report.sync();
+  }
+  var report = window.ToolReport && !EMBED ? ToolReport.attach({
+    tool: 'capacity-expansion-planner', button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    staleTitle: 'The plan changed. Run it again to report on it.',
+    state: function(){ return !shownResults() ? 'none' : running || locWaiting ? 'busy' : isStale() ? 'stale' : 'ready'; },
+    data: function(){ return { res: app.res, model: solvedModel(), cur: cur() }; }
+  }) : null;
   function updateStale(){
     var stale = !running && isStale();
+    syncBtns();
     document.body.classList.toggle('is-stale', stale && !!app.res);
     $('runBtn').classList.toggle('needs-run', stale);
     $('staleNote').textContent = app.res ? 'The plan changed. Press Run plan to solve it.' : 'Press Run plan to solve it.';
@@ -1256,14 +1276,12 @@
     var w = locWaiting || locWait();
     if(!w) return solveNow();
     if(!locWaiting){
-      $('runBtn').disabled = true;
-      $('runBtn').textContent = '▶ Fetching weather…';
       locWaiting = w.then(function(){
         locWaiting = null;
-        $('runBtn').disabled = false;
-        $('runBtn').textContent = '▶ Run plan';
+        busyBtn('');
         return run();
       });
+      busyBtn('▶ Fetching weather…');
     }
     return locWaiting;
   }
@@ -1274,8 +1292,7 @@
     }
     var model = CX.load(CX.compact(app.model)), o = plan(), key = solveKey();
     running = true;
-    $('runBtn').disabled = true;
-    $('runBtn').textContent = '▶ Solving…';
+    busyBtn('▶ Solving…');
     var v = CX.validate(model, o);
     renderChecks(v);
     setVerdictBusy(o, model);
@@ -1300,8 +1317,7 @@
       if(window.console) console.warn(err);
     }).then(function(){
       running = false;
-      $('runBtn').disabled = false;
-      $('runBtn').textContent = '▶ Run plan';
+      busyBtn('');
       showResults();
       updateStale();
       if(runQueued){ var q = queuedResolve; runQueued = null; queuedResolve = null; solveNow().then(q); }
@@ -1310,7 +1326,7 @@
   }
   app.run = run;
   $('runBtn').addEventListener('click', function(){ run(); });
-  document.addEventListener('keydown', function(ev){ if((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter'){ ev.preventDefault(); run(); } });
+  document.addEventListener('keydown', function(ev){ if((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter'){ ev.preventDefault(); if(!$('runBtn').disabled || running) run(); } });
 
   /* An AI link written with run=0 (SharedAgent) opens the plan without solving it: the
      reader presses Run plan. The hash is read here, before the loader takes it off the

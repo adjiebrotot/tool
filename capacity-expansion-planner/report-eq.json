@@ -1,0 +1,21 @@
+{
+  "obj": "\\min \\; \\sum_{k} d_k \\Big[ \\sum_{g} c_g \\, P_{g,k} + \\sum_{t} w_t \\sum_{g} m_{g,k} \\, p_{g,t,k} \\Big]",
+  "obj_shed": "\\min \\; \\sum_{k} d_k \\Big[ \\sum_{g} c_g \\, P_{g,k} + \\sum_{t} w_t \\Big( \\sum_{g} m_{g,k} \\, p_{g,t,k} + V s_{t,k} \\Big) \\Big]",
+  "bal": "\\sum_{g} p_{g,t,k} = D_k \\, \\ell_t",
+  "bal_shed": "\\sum_{g} p_{g,t,k} + s_{t,k} = D_k \\, \\ell_t",
+  "bal_store": "\\sum_{g} p_{g,t,k} + p^{\\text{dis}}_{t,k} - p^{\\text{ch}}_{t,k} = D_k \\, \\ell_t",
+  "bal_store_shed": "\\sum_{g} p_{g,t,k} + p^{\\text{dis}}_{t,k} - p^{\\text{ch}}_{t,k} + s_{t,k} = D_k \\, \\ell_t",
+  "avail": "0 \\le p_{g,t,k} \\le a_{g,t} \\, P_{g,k}",
+  "store": "e_t = e_{t-1} + \\sqrt{\\eta} \\, p^{\\text{ch}}_t - \\frac{p^{\\text{dis}}_t}{\\sqrt{\\eta}}, \\qquad 0 \\le e_t \\le h \\, P_{\\text{store}}",
+  "cap": "P_{g,k} \\le \\overline{P}_g",
+  "netzero": "\\sum_{t} w_t \\sum_{g} \\gamma_g \\, p_{g,t,k} = 0 \\quad \\text{from the net-zero year}",
+  "weight": "\\sum_{t} w_t = 8{,}760",
+  "disc": "d_k = \\sum_{j=0}^{Y_k - 1} \\frac{1}{(1 + r)^{\\,y_k - y_0 + j}}",
+  "disc_zero": "d_k = Y_k",
+  "annuity": "c_g = \\text{capex} \\times \\frac{r}{1 - (1 + r)^{-L}} + \\text{fixed O\\&M}",
+  "annuity_zero": "c_g = \\frac{\\text{capex}}{L} + \\text{fixed O\\&M}",
+  "lcoe": "\\text{LCOE} = \\frac{\\sum_{k} d_k \\, C_k}{\\sum_{k} d_k \\, E_k}",
+  "s_k": "k", "s_t": "t", "s_g": "g", "s_dk": "d_k", "s_cg": "c_g", "s_P": "P_{g,k}", "s_wt": "w_t", "s_m": "m_{g,k}", "s_p": "p_{g,t,k}",
+  "s_s": "s_{t,k}", "s_V": "V", "s_D": "D_k", "s_l": "\\ell_t", "s_a": "a_{g,t}", "s_pch": "p^{\\text{ch}}, \\, p^{\\text{dis}}", "s_e": "e_t", "s_eta": "\\eta",
+  "s_h": "h", "s_Ps": "P_{\\text{store}}", "s_Pmax": "\\overline{P}_g", "s_gam": "\\gamma_g", "s_r": "r", "s_y": "y_k, \\, y_0", "s_Y": "Y_k", "s_L": "L", "s_C": "C_k", "s_E": "E_k"
+}
