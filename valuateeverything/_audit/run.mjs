@@ -381,7 +381,7 @@ console.log('\n── 8. The form ──');
   const f1e = await ve(() => ({ code: window.__VE.state.columns[0].unit, sym: document.getElementById('currency').value,
     head: window.__VE.toDelimited(window.__VE.state.columns, [], ',', ', ').split('\n')[0], open: !!document.querySelector('body > .combo-list') }));
   check('f1e a pick sets the code, its symbol, and the header "Price (GBP)"', f1e.code === 'GBP' && f1e.sym === '£' && /^Price \(GBP\)/.test(f1e.head) && !f1e.open, JSON.stringify(f1e));
-  await page.click('#valuateBtn').catch(() => {});
+  // A new code changes no number, so the page takes it at once and the button stays off.
   await page.waitForTimeout(400);
   const f1h = await ve(() => { const p = window.__plots[window.__plots.length - 1];
     return { y: p && p.layout.yaxis.title.text, items: document.getElementById('itemsUnit').textContent, data: document.getElementById('dataUnit').textContent }; });
