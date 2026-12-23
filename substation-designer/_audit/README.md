@@ -148,6 +148,12 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   frame and made behind it in steps (`app.soon` in `builder/js/app.js`): the design and the drawing
   must be those of the same change made at one go, also where a key, an undo or another view cuts in.
   Requires Playwright and the static server; about 40 seconds a design, so name one to split it.
+- `switch.mjs` — a hurried reader: random runs of parts dropped, views asked for, undo, redo and
+  presses, one in the middle of another, held to the same steps made one at a time. A view's button
+  is lit at once, no view comes without the part let go before it, a change turned down leaves
+  nothing behind, and a page closed straight after a drop has saved it. `--seeds`, `--from` pick the
+  runs, `--3d` takes the 3D view in. Requires Playwright and the static server; about 30 seconds a
+  design.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
   one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
   on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium. Pass `--3d` to also exercise

@@ -72,7 +72,7 @@ window.SDB = app;
 /* ---- Changes ---- */
 // A change laid out (verdict.js)
 const laidOut = (d, S) => laid(d, app.S, S);
-let turning = 0;   // the view asked for last (openView)
+let nextView = null;   // the view asked for last and not on the page yet (openView)
 let picked = null;
 app.commit = function (label, fn, opts = {}) {
   if (plan) { plan.fn = fn; plan.opts = opts; throw plan; }   // (app.soon: only what the change is was asked)
@@ -186,31 +186,53 @@ app.soon = function (act, tidy) {
   try { act(); } catch (e) { if (e !== P) { plan = null; if (tidy) tidy(); throw e; } } finally { plan = null; }
   // (it only had something to say: there is no change to make)
   if (!P.fn) { if (tidy) tidy(); return; }
-  const G = going = { act, tidy, steps: rehearse(P.fn, P.opts) };
+  const G = going = { act, tidy, to: null, wait: 0, run: 0 };
+  G.steps = rehearse(P.fn, P.opts, G);
+  carry(G);
+};
+// The steps of a change, one after another from the next frame on
+function carry(G) {
+  const run = ++G.run;
   const go = () => {
-    if (going !== G) return;
-    let end = false;
-    try { end = G.steps.next().done; } catch (e) { console.error(e); end = true; }
-    if (end) make(G); else soonest(go);
+    if (going !== G || G.run !== run) return;
+    if (pressed()) { setTimeout(go, 0); return; }
+    let r = { done: true };
+    try { r = G.steps.next(); } catch (e) { console.error(e); }
+    if (r.done) make(G); else if (r.value === WAIT) setTimeout(go, 16); else soonest(go);
   };
   painted(go);
-};
-// The change at last: what the drag left on the drawing goes, and the new drawing comes, in one frame
+}
+const WAIT = {};
+// (a key or a press that has come in during the last step goes before the next one, where the browser can tell)
+const pressed = () => { const s = navigator.scheduling; return !!(s && s.isInputPending && s.isInputPending()); };
+/* The change at last: what the drag left on the drawing goes, and the new drawing comes, in one frame.
+   Where the reader has asked for another view meanwhile (G.to: openView), that is the drawing that
+   comes: the one they are leaving is not drawn again for it, and follows later (catchUp). */
 function make(G) {
+  const to = G.to;
   going = null;
   staged = true;
-  try { if (G.tidy) G.tidy(); G.act(); } finally { staged = false; ready = null; stage.prepare(null); if (app.view === '3d') view3d.prepare(null); }
+  away = !!to;
+  stage.hold(away);
+  try { if (G.tidy) G.tidy(); G.act(); }
+  finally {
+    away = false; stage.hold(false);
+    try { if (to) turned(to); }
+    finally { staged = false; ready = null; stage.prepare(null); if (app.view === '3d') view3d.prepare(null); }
+  }
   // (the panels beside the drawing after it: refresh)
   if (rest) { const r = rest; painted(() => { if (rest === r) { rest = null; r(); } }); }
 }
 // (whether a change is still being worked out)
-app.busy = () => !!going;
+app.busy = () => !!going || !!nextView;
+let away = false;   // a change being made whose drawing comes in another view
 app.settle = function () {
   if (staged || plan) return;
-  if (going) { const G = going; try { finish(G.steps); } catch (e) { console.error(e); } make(G); }
+  if (going) { const G = going; G.wait = 0; try { finish(G.steps); } catch (e) { console.error(e); } make(G); }
+  else if (nextView) turned(nextView);
   if (rest) { const r = rest; rest = null; r(); }
 };
-function* rehearse(fn, opts) {
+function* rehearse(fn, opts, G) {
   const before = JSON.stringify(app.d), S0 = app.S, grown = app.grown;
   let d = JSON.parse(before);
   // (app.d is the copy while a step runs, and the design again between two steps)
@@ -226,8 +248,15 @@ function* rehearse(fn, opts) {
   if (C.same || C.refused || !C.scene) return;
   yield;
   if (C.scene !== S0) C.scene.dev = deviations(C.d, settle(found, C.d));
-  const p = app.view === '3d' ? view3d.prepare(C.scene) : stage.prepare(C.scene, C.d);
-  if (p) while (!on(() => p.next()).done) yield;
+  // The drawing it will be seen in: the view on the page, or the one asked for since
+  const at = () => { const v = G.to ? G.to.v : app.view; return v === 'sec' ? app.sec : v; };
+  for (let v = null; v !== at();) {
+    v = at();
+    const p = v === '3d' ? view3d.behind || app.view === '3d' ? view3d.prepare(C.scene) : null : stage.prepare(C.scene, C.d, v);
+    if (p) while (v === at() && !on(() => p.next()).done) yield;
+    // (a view's button is held down: which view it is to be is known as it is let go)
+    while (v === at() && G.wait > performance.now()) yield WAIT;
+  }
 }
 /* The other views the reader has opened follow a change while the page has nothing else to do, so
    that going back to one shows it as it stands without a wait. One never opened is not drawn until
@@ -244,7 +273,7 @@ function catchUp() {
   const later = t => { catching = setTimeout(() => idle(go), t); };
   const go = () => {
     if (app.rev !== rev) return;
-    if (going || rest || due || document.hidden || stage.busy()) { later(400); return; }
+    if (going || nextView || rest || due || document.hidden || stage.busy()) { later(400); return; }
     try { if (!g.next().done) idle(go); } catch (e) { console.error(e); }
   };
   later(500);
@@ -259,8 +288,20 @@ const line = new MessageChannel(), queue = [];
 line.port1.onmessage = () => { const f = queue.shift(); if (f) f(); };
 function soonest(f) { queue.push(f); line.port2.postMessage(0); }
 let staged = false;
-// (not a click: the one that ends the drag comes right after it, and any other is a press first)
-for (const t of ['pointerdown', 'keydown', 'dragstart', 'dragover', 'input', 'change', 'pagehide']) window.addEventListener(t, () => app.settle(), { capture: true, passive: true });
+// (not a click: the one that ends the drag comes right after it, and any other is a press first; nor
+// what only asks for another view: the change goes on behind it and lands in that one, openView)
+const asksView = e => (e.type === 'keydown' && e.key >= '1' && e.key <= '4' && !e.ctrlKey && !e.metaKey && !e.altKey)
+  || ((e.type === 'keydown' || e.type === 'pointerdown') && !!(e.target && e.target.closest && e.target.closest('#sdbViews')));
+for (const t of ['pointerdown', 'keydown', 'dragstart', 'dragover', 'input', 'change']) window.addEventListener(t, e => {
+  if (!asksView(e)) app.settle();
+  else if (going && t === 'pointerdown') going.wait = performance.now() + 600;
+}, { capture: true, passive: true });
+/* Closed, loaded again or put away with a change still being made: it is finished and saved there and
+   then. (The save on leaving, shared.js Persist, may already have run, and one booked never would.) */
+const leave = () => { if (!app.busy()) return; app.settle(); if (persist) persist.save(); };
+for (const t of ['beforeunload', 'pagehide']) window.addEventListener(t, leave, { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => setTimeout(() => { if (going) going.wait = 0; }, 0), { capture: true, passive: true });
 
 function tidyDrawn(d0) {
   pruneSheets(app.d);
@@ -408,7 +449,7 @@ function refresh(opts = {}, scene, rules) {
   for (const sel of document.querySelectorAll('[data-nb]')) sel.value = app.d.nb || 'always';
   // (while the Drawing style is open, the sheet behind it is drawn again once it closes)
   if (opts.style && app.drawStyle && app.drawStyle.isOpen()) { if (app.view !== '3d') stageStale = true; }
-  else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
+  else if (app.view === '3d') { if (!opts.style && !away) view3d.rebuild(); }
   else stage.render({ fit: opts.fit });
   if (!due || opts.record) showChecks();   // (a finding accepted or opened again shows at once; anything else once it is checked)
   $('sdbUndo').disabled = !app.undo.length;
@@ -468,7 +509,7 @@ app.select = function (id, opts = {}) {
   app.sel = id || null;
   if (!opts.keepMulti) app.multi = [];
   if (opts.reveal && id) reveal(id);
-  if (app.view === '3d') view3d.highlight(); else stage.mark();
+  if (app.view !== '3d') stage.mark(); else if (!away) view3d.highlight();
   inspector.render();
   if (!opts.quiet && id && window.innerWidth <= 767 && activeTab === 'props') { /* the bottom sheet stays as it is */ }
 };
@@ -594,10 +635,11 @@ function sections() {
   if (app.view === 'sec' && !app.sec) setView('plan', true);
 }
 function setView(v, quiet) {
+  if (!staged) { nextView = null; if (going) going.to = null; }   // (the last view asked for is the one shown)
   app.settle();
   if (v === 'sec' && !viewsOf(app.S || layout(app.d), app.d).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
   const was = app.view;
-  turning++; $('sdbCanvas').classList.remove('is-turning');   // (openView: the last view asked for is the one shown)
+  $('sdbCanvas').classList.remove('is-turning');
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -621,15 +663,16 @@ function setView(v, quiet) {
   save();
 }
 app.setView = v => setView(v);
-/* A view asked for by the reader. One already drawn comes at once. One still to be drawn holds the
-   page for as long as that takes, so what was pressed shows first and the old sheet fades, with a
-   card over it if it is not quick: its movement runs on while the page draws (style.css .sdb-turn). */
-const TURN = { sld: 'Drawing the single line diagram', plan: 'Drawing the plan', sec: 'Drawing the section' };
+/* A view asked for by the reader. One already drawn comes at once. One still to be drawn takes a
+   moment, so what was pressed shows first and the old sheet fades, with a card over it if it is not
+   quick (style.css .sdb-turn), and it is made ready a step at a time: another view can be asked for
+   before it is there. Asked for while a change is still being worked out (a part let go a moment ago),
+   it waits for the change, which then comes with it: the reader never sees it without the part. */
+const TURN = { sld: 'Drawing the single line diagram', plan: 'Drawing the plan', sec: 'Drawing the section', '3d': 'Updating the 3D model' };
 app.openView = v => openView(v);
 function openView(v, then = () => setView(v)) {
-  app.settle();
-  const mine = ++turning, canvas = $('sdbCanvas'), done = () => { canvas.classList.remove('is-turning'); };
-  if (v === '3d' || stage.current(v === 'sec' ? app.sec : v)) { done(); then(); return; }
+  const T = nextView = { v, then }, canvas = $('sdbCanvas'), id = v === 'sec' ? app.sec : v;
+  if (!going && (v === '3d' ? !view3d.behind : stage.current(id))) { turned(T); return; }
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.classList.toggle('active', b.dataset.view === v);
   let card = canvas.querySelector('.sdb-turn');
   if (!card) {
@@ -640,9 +683,21 @@ function openView(v, then = () => setView(v)) {
   }
   card.querySelector('.sdb-load-t').textContent = TURN[v];
   canvas.classList.add('is-turning');
-  let gone = false;
-  const go = () => { if (gone) return; gone = true; if (mine === turning) try { then(); } finally { done(); } };
-  requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 150);
+  if (app.view === '3d' && v !== '3d') view3d.leave();
+  if (going) { going.to = T; going.wait = 0; carry(going); return; }
+  const steps = v === '3d' ? view3d.prepare(app.S) : stage.prepare(app.S, app.d, id);
+  const go = () => {
+    if (nextView !== T) return;
+    if (pressed()) { setTimeout(go, 0); return; }
+    let end = true;
+    try { end = !steps || steps.next().done; } catch (e) { console.error(e); }
+    if (end) turned(T); else soonest(go);
+  };
+  painted(go);
+}
+function turned(T) {
+  if (nextView === T) nextView = null;
+  try { T.then(); } finally { $('sdbCanvas').classList.remove('is-turning'); if (!staged) stage.prepare(null); }
 }
 app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; openView('sec'); };
 

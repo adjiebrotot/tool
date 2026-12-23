@@ -332,7 +332,8 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-tb-text { gap: 6px; padding: 0 10px; font-size: .82rem; font-weight: 700; }
 .sdb-tb-text .tico { width: 15px; height: 15px; color: var(--gold); }
 .sdb-views.seg-group { margin: 0 2px; flex-wrap: nowrap; flex-shrink: 0; }
-.sdb-views .seg-btn { white-space: nowrap; }
+/* (lit the moment it is pressed: a fade would wait on the page, which is busy drawing the view) */
+.sdb-views .seg-btn { white-space: nowrap; transition: none; }
 .sdb-views .seg-btn { padding: 6px 12px; font-size: .8rem; }
 .sdb-export { flex-shrink: 0; margin-left: 6px; padding: 7px 15px; font-size: .84rem; white-space: nowrap; border-radius: var(--radius-pill); }
 .sdb-export[aria-expanded="true"] { filter: brightness(1.06); }

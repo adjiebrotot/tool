@@ -121,7 +121,10 @@ export function createStage(app, host) {
 
   /* ---- Drawing ---- */
   function viewId() { return app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan'; }
+  // (held while a change is made whose drawing comes in another view: app.js make)
+  let held = false;
   function render(opts = {}) {
+    if (held) return;
     const v = viewId();
     if (draft.on && !draft.can(draft.tool.k, v)) draft.stop();
     if (wiring.on && v !== wiring.view) wiring.stop();
@@ -152,10 +155,14 @@ export function createStage(app, host) {
       const made = P && P.was === tree && P.fits && [...soiled].every(n => P.soiled.has(n)), now = made ? P.now : treeOf(out.svg);
       if (svg && svg.isConnected && (made || readyPatch(tree, now, soiled))) { settle(now); tree = now; }
       else {
-        host.innerHTML = out.svg;
-        svg = host.firstElementChild;
+        // (read in already where it was made ready: preparing)
+        if (P && P.node) { host.replaceChildren(P.node); svg = P.node; tree = P.now; }
+        else {
+          host.innerHTML = out.svg;
+          svg = host.firstElementChild;
+          tree = now && joinTree(now, svg) ? now : null;
+        }
         svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-        tree = now && joinTree(now, svg) ? now : null;
       }
       lastSvg = out.svg;
       idx = ownersIn(svg);
@@ -204,24 +211,32 @@ export function createStage(app, host) {
     lastSvg = N.text; drawnRev = N.rev; drawnRs = rs; drawnSec = sec; hov = null;
   }
   // The shapes a drag has moved or faded
-  const dirt = () => svg && svg.isConnected ? new Set(svg.querySelectorAll('.is-drag,.is-ghosted')) : new Set();
-  /* The drawing of a change still being worked out (app.js app.soon), made ready a step at a time:
-     S, d the scene and the design as they will be. render() takes it when they are the ones shown. */
+  const dirt = (of = svg && svg.isConnected ? svg : null) => of ? new Set(of.querySelectorAll('.is-drag,.is-ghosted')) : new Set();
+  /* The drawing of a change still being worked out (app.js app.soon), or of a view asked for (app.js
+     openView), made ready a step at a time: S, d the scene and the design as they will be, v the
+     sheet. render() takes it when they are the ones shown. */
   let prep = null;
-  function prepare(S, d) {
+  function prepare(S, d, v = viewId()) {
     prep = null;
-    return S ? preparing(S, d) : null;
+    return S && v ? preparing(S, d, v) : null;
   }
-  function* preparing(S, d) {
-    const v = viewId(), P = { S, v, sec: app.sec, rs: !!app.rs, found: app.found(), was: tree, soiled: dirt() };
-    if (v !== drawnView || !svg || !svg.isConnected) return;
+  function* preparing(S, d, v) {
+    const K = v !== drawnView ? left.get(v) : svg && svg.isConnected ? { svg, tree } : null;
+    const P = { S, v, sec: app.sec, rs: !!app.rs, found: app.found(), was: K ? K.tree : null, soiled: K ? dirt(K.svg) : new Set() };
     warmView(S, v, d);
     yield;
     P.out = draw(S, d, v, { secBay: P.sec, rs: P.rs && v !== 'sld' });
     prep = P;
     yield;
     P.now = treeOf(P.out.svg);
-    P.fits = readyPatch(P.was, P.now, P.soiled);
+    P.fits = !!K && readyPatch(P.was, P.now, P.soiled);
+    if (P.fits) return;
+    yield;
+    const box = document.createElement('div');
+    box.innerHTML = P.out.svg;
+    const node = box.firstElementChild;
+    if (!(P.now && joinTree(P.now, node))) P.now = null;
+    P.node = node;
   }
   // Whether a view is on the page, or put by, as the design stands now
   function current(v) {
@@ -231,9 +246,11 @@ export function createStage(app, host) {
   // Another view in the place of the one on the page, which is put by as it is
   const keyOf = v => v + '|' + map.SW + '|' + map.SH + '|' + (v === 'plan' ? map.scale + '|' + map.rot : '');
   function turnTo(v) {
-    if (svg && svg.isConnected && drawnView && !svg.querySelector('.is-drag')) {
+    // (what a drag let go has moved on it is put right when it is brought up to date; one under way is not put by)
+    const moved = svg && !!svg.querySelector('.is-drag');
+    if (svg && svg.isConnected && drawnView && !(moved && gest)) {
       ghost(''); setHov(null);
-      left.set(drawnView, { svg, tree, map, idx, text: lastSvg, rev: drawnRev, rs: drawnRs, sec: drawnSec });
+      left.set(drawnView, { svg, tree, map, idx, text: lastSvg, rev: moved ? -1 : drawnRev, rs: drawnRs, sec: drawnSec });
       if (left.size > KEEP) left.delete(left.keys().next().value);
     }
     const k = left.get(v);
@@ -265,7 +282,7 @@ export function createStage(app, host) {
     return ids;
   }
   function mark() {
-    if (!svg) return;
+    if (!svg || held) return;
     for (const n of svg.querySelectorAll('.is-sel,.is-err')) n.classList.remove('is-sel', 'is-err');
     for (const c of app.found()) if (c.sev === 'error' && c.o && isOpen(c)) for (const n of idx.get(c.o) || []) n.classList.add('is-err');
     if (app.sel) for (const id of owners(app.sel)) for (const n of idx.get(id) || []) n.classList.add('is-sel');
@@ -1488,7 +1505,7 @@ export function createStage(app, host) {
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, current, lookAgain, prepare, freshen, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    render, current, lookAgain, prepare, freshen, hold: on => { held = on; }, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
     // Esc: the box open by the pointer, a point set, then the tool itself
     toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,

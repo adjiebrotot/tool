@@ -711,8 +711,10 @@ export function createView3d(app, host, msg) {
     const bar = msg.querySelector('i');
     return f => { bar.style.transform = 'scaleX(' + Math.min(1, f).toFixed(3) + ')'; };
   }
+  // (being left for a view still to be drawn: no more pictures of the model meanwhile, app.js openView)
+  let leaving = false;
   async function show() {
-    shown = true;
+    shown = true; leaving = false;
     host.hidden = false;
     const mine = ++opening, here = () => shown && mine === opening;
     if (!T) {
@@ -742,7 +744,8 @@ export function createView3d(app, host, msg) {
       } finally { if (mine === opening) warming = false; }
     } else {
       msg.hidden = true;
-      if (built !== app.rev) { await breathe(); if (!here()) return false; }
+      // (not where its pieces are made ready: the picture of before would show for a frame)
+      if (built !== app.rev && aheadOf !== app.S) { await breathe(); if (!here()) return false; }
       resize(); rebuild();
     }
     if (!renderer.domElement.parentNode) host.appendChild(renderer.domElement);
@@ -750,7 +753,7 @@ export function createView3d(app, host, msg) {
     if (walking) walkLoop();
     return true;
   }
-  function hide() { shown = false; host.hidden = true; msg.hidden = true; keys.clear(); }
+  function hide() { shown = false; leaving = false; host.hidden = true; msg.hidden = true; keys.clear(); }
 
   function init() {
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -836,7 +839,7 @@ export function createView3d(app, host, msg) {
   }
   function draw() { nearPlane(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
   // (while walking, the walk's own frame draws: it is only told something changed)
-  function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown) draw(); }); }
+  function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown && !leaving) draw(); }); }
 
   /* The fans turn for as long as one is in view and near enough to see its blades. The rest of the
      view is drawn only when something changes; while a fan turns it is drawn about 30 times a
@@ -886,7 +889,7 @@ export function createView3d(app, host, msg) {
   }
   function fanFrame(now) {
     fanRaf = 0;
-    if (!shown || !renderer || walking || !fans) return;
+    if (!shown || leaving || !renderer || walking || !fans) return;
     if (now - fanAt < FAN_FRAME) { fanRaf = requestAnimationFrame(fanFrame); return; }
     fanSlow = now - fanAt > SLOW ? fanSlow + 1 : 0;
     if (!raf) draw();     // (a drawing already booked turns them itself)
@@ -949,9 +952,12 @@ export function createView3d(app, host, msg) {
   /* What the model will need for the scene S, made a step at a time before it is asked for (app.js
      app.soon and catchUp): the pieces' geometry, and the meshes they alter. rebuild() finds it. */
   const ahead = new Map();
+  let aheadOf = null;   // the scene they are made ready for, once they all are
   function prepare(S) {
+    if (S && aheadOf === S) return null;   // (made ready while the page was idle)
     for (const w of ahead.values()) if (w.g) w.g.dispose();
     ahead.clear();
+    aheadOf = null;
     return S && renderer && !warming ? preparing(S) : null;
   }
   function* preparing(S) {
@@ -968,6 +974,7 @@ export function createView3d(app, host, msg) {
       if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, items, sig));
       if (late()) { yield; at = performance.now(); }
     }
+    aheadOf = S;
   }
   // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
   function meshOf(part, items) {
@@ -2310,7 +2317,9 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, prepare, get stale() { return !!renderer && !warming && built !== app.rev; }, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
+  const api = { show, hide, rebuild, prepare, leave: () => { leaving = true; }, get stale() { return !!renderer && !warming && !!built && built !== app.rev; },
+    // (stale by a few pieces: brought up to date in a moment, where a whole model is built by show() with its own progress)
+    get behind() { return this.stale && unbuilt() <= 1500; }, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     // The fans, for the audit: how many there are, whether they are being turned and how far they have gone
     get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },
