@@ -163,8 +163,8 @@ export function radiator(g, o) {
     d.cylAx([x, Y(wall + 0.094 * k), z + 0.065 * u], [x, Y(wall + 0.094 * k), z + 0.1 * u], 0.01, 'steel');
     d.box(x + 0.045, Y(wall + 0.094 * k), z + 0.1 * u, 0.12, 0.022, 0.008, 'valve');
   });
-  // Lifting eye on the top
-  const ye = Y((y0 + y1) / 2);
+  // Lifting eye on the top, welded to the panel nearest the middle (an even number has none there)
+  const ye = Y(y0 + Math.floor((np - 1) / 2) * step);
   d.box(x, ye, z1 - 0.005, 0.07, 0.012, 0.055, 'tank');
   d.cylAx([x, ye - 0.008, z1 + 0.026], [x, ye + 0.008, z1 + 0.026], 0.014, 'steelw');
 }

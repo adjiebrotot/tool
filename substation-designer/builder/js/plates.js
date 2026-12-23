@@ -98,6 +98,7 @@ const LBL = {
   Is: ['Short-circuit rating Is', 'Arus hubung singkat Is'], housing: ['Housing', 'Bahan isolator'], L: ['Rated inductance', 'Induktansi pengenal'],
   band: ['Blocking band', 'Rentang frekuensi yang diblokir'], R: ['Resistance at 20 °C', 'Tahanan pada 20 °C'], time: ['Rated time', 'Durasi pengenal'],
   Uph: ['Rated voltage, phase to earth', 'Tegangan pengenal, fasa ke tanah'], Usys: ['System voltage', 'Tegangan sistem'], In0: ['Rated neutral current', 'Arus netral pengenal'],
+  icls: ['Induced current class', 'Kelas arus induksi'],
   element: ['Resistor elements', 'Elemen resistor'], IP: ['Degree of protection', 'Tingkat proteksi'], Z0: ['Zero-sequence impedance', 'Impedansi urutan nol'],
   aux: ['Station service winding', 'Belitan pemakaian sendiri'], conn: ['Connection', 'Hubungan belitan'], reg: ['Regulation', 'Jenis pengaturan'],
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
@@ -377,6 +378,7 @@ function plate(X, q, R, t) {
     row('volt', nf(X, Um, 1) + ' kV'); if (t === 'ds') row('curr', nf(X, ir) + ' A'); row('freq', hz + ' Hz');
     row('Ik', nf(X, Ik, 1) + ' kA, ' + nf(X, f.tk || 1) + ' s'); row('Ip', nf(X, Ik * (hz === 60 ? 2.6 : 2.5), 1) + ' kA');
     row('Ud', I.AC + (t === 'ds' ? ' (' + Math.round(I.AC * 1.15) + ')' : '') + ' kV'); row('Up', I.LI + (t === 'ds' ? ' (' + Math.round(I.LI * 1.15) + ')' : '') + ' kV');
+    if (t === 'es') row('icls', P.ic === 'B' ? 'B' : 'A');
     row('mech', V(X, 'motor')); row('ctrl', '110 V DC'); row('mass', kg(X, (t === 'ds' ? 300 : 150) + Um * (t === 'ds' ? 5 : 2)));
   } else if (t === 'kiosk') {
     top(Math.round((P.L || 1.2) * 1000) + '×' + Math.round((P.H || 1.5) * 1000)); row('std', stdOf(X, 'kiosk'));
