@@ -27,8 +27,9 @@
                                                                         finger, a gusset. The outline's x runs
                                                                         along u, its y along a x u; s2 [kx, ky]
                                                                         scales it at the far end (a tapered
-                                                                        arm). 3D only (parts/shapes.js has the
-                                                                        outlines and the steel tables)
+                                                                        arm); flat keeps the edges of a many
+                                                                        sided pole. 3D only (parts/shapes.js has
+                                                                        the outlines and the steel tables)
    bolts { pts, a, r }                                                  bolt heads (hexagon on a washer), all
                                                                         facing a, r half a head's width. 3D only
                                                                         (plain: true, the hexagon alone)
@@ -76,7 +77,14 @@ export class Geo {
      single warren of alternate diagonals (the default), 'n' single diagonals with horizontals,
      'x' cross bracing, 'k' K bracing (diagonals meeting at the middle of each horizontal). pan
      is the panel length (default: about the local width, so diagonals run near 45 degrees); hz
-     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member. */
+     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member.
+     A tower's body names its own panels instead: at, the panel points in metres from p; brs, a
+     pattern for each panel, with 'v' for K bracing the other way up (from the middle of the
+     horizontal below out to the chords); hz a list of the panel points that have a horizontal
+     besides those the K bracing needs; open 1 for none at p (nothing joins a tower's feet), 2 for
+     none at q. 3D only: red, for each K panel the lengths its redundants divide the chord into;
+     dia, the panel points with plan bracing; leg and bar, the sizes of the angles. plumb keeps the
+     ends of a member that is not level upright, as a crossarm's root lies against the tower. */
   lat(p, q, w, m = 'steel', o) { return this.add(Object.assign({ k: 'lat', p: p.slice(), q: q.slice(), w, m }, o || {})); }
   tube(pts, r, m = 'cond') { return this.add({ k: 'tube', pts: pts.map(v => v.slice()), r, m }); }
   slab(pg, z0, h, m) { return this.add({ k: 'slab', pg: pg.map(v => [v[0], v[1]]), z0, h, m }); }
@@ -122,7 +130,7 @@ function bushingProfile(L, r, rc, n, material, { tp }) {
   points.push([L - f, rc * k(L - f)], [L - f, end], [L, end]);
   return points;
 }
-/* A string of cap and pin discs (IEC 60305 U70BL to U160BL: 254 to 280 mm across, 146 mm apart), 3D
+/* A string of cap and pin discs (glass, or porcelain marked disc; IEC 60305 U70BL to U160BL: 254 to 280 mm across, 146 mm apart), 3D
    only: each shell a dome that falls from its cap to a rounded rim, hollow under it with two ribs.
    A string that hangs opens downwards; one that lies along a span opens to its live end. */
 export function discProfile(q) {
@@ -316,7 +324,8 @@ export function xf(o, yaw) {
 
 /* The members of a lattice primitive in 3D, for the drawings and the 3D view alike:
    { chords: [[a, b] x4], faces: [{ n (outward normal), br: [[a, b]...] bracing and horizontals }],
-     ends: [corners at p, corners at q], taper: bool, u (unit axis), L }.
+     ends: [corners at p, corners at q], taper: bool, u (unit axis), L, ks (panel points),
+     sec: [[a, b, n]...] redundants and plan bracing, which the drawings leave out }.
    The faces are numbered so that opposite faces carry the same pattern, so a face seen square
    on hides the one behind it in a drawing, as a draughtsman draws a tower face. */
 export function latMembers(q) {
@@ -326,7 +335,7 @@ export function latMembers(q) {
   let v;
   if (Math.abs(u[2]) > 0.95) v = [Math.cos(q.yaw || 0), Math.sin(q.yaw || 0), 0];
   else { v = [-u[1], u[0], 0]; const n = Math.hypot(v[0], v[1]); v = v.map(x => x / n); }
-  const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const w = q.plumb ? [0, 0, 1] : [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const w0 = q.w, w1 = q.w2 == null ? q.w : q.w2, h0 = q.h == null ? q.w : q.h;
   const h1 = q.h2 == null ? h0 * (w0 > 0 ? w1 / w0 : 1) : q.h2;
   const A = k => (w0 + (w1 - w0) * k / L) / 2, B = k => (h0 + (h1 - h0) * k / L) / 2;
@@ -337,7 +346,8 @@ export function latMembers(q) {
   const f = br === 'x' ? 1.25 : 1;
   const c0 = Math.max(0.3, Math.max(w0, h0) * f), c1 = Math.max(0.3, Math.max(w1, h1) * f);
   const ks = [0];
-  if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
+  if (q.at) ks.push(...q.at.slice(1));
+  else if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
     const n = Math.max(1, Math.round(L / (q.pan > 0 ? q.pan : c0)));
     for (let i = 1; i <= n; i++) ks.push(L * i / n);
   } else {
@@ -347,22 +357,38 @@ export function latMembers(q) {
   const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const chords = cs.map(([s, t]) => [C(s, t, 0), C(s, t, L)]);
   // Faces: t fixed (normal -w, +w) and s fixed (normal -v, +v), each running from -1 to +1
+  const pat = i => (q.brs ? q.brs[i] : br), level = i => (q.brs ? pat(i - 1) === 'k' || pat(i) === 'v' || (Array.isArray(q.hz) && q.hz.includes(i)) : q.hz || br === 'k' || br === 'n');
+  const mid = (a, b, t = 0.5) => a.map((x, i) => x + (b[i] - x) * t), sec = [];   // sec: the light members, [from, to, face normal]
   const faces = [[0, -1, w, -1], [1, 1, v, 1], [0, 1, w, 1], [1, -1, v, -1]].map(([sFixed, val, nv, sg]) => {
     const P = (x, k) => sFixed ? C(val, x, k) : C(x, val, k);
-    const segs = [], hzAll = q.hz || br === 'k' || br === 'n';
+    const segs = [];
     for (let i = 0; i < ks.length - 1; i++) {
-      const k0 = ks[i], k1 = ks[i + 1];
-      if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
+      const k0 = ks[i], k1 = ks[i + 1], br = pat(i), [e0, e1] = [P(-1, k0), P(1, k0)], wd = Math.hypot(e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]);
+      // (the narrow side of an oblong body: a K there would stand too steep, so crosses one over another)
+      const nx = q.brs && br !== 'x' && k1 - k0 > 1.8 * wd ? Math.round((k1 - k0) / (1.1 * wd)) : 0;
+      for (let j = 0; j < nx; j++) { const a = k0 + (k1 - k0) * j / nx, b = k0 + (k1 - k0) * (j + 1) / nx; segs.push([P(-1, a), P(1, b)], [P(1, a), P(-1, b)]); }
+      if (nx) { /* braced already */ }
+      else if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
       else if (br === 'k') { const a = P(-1, k1), b = P(1, k1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; segs.push([P(-1, k0), m], [P(1, k0), m]); }
+      else if (br === 'v') { const m = mid(P(-1, k0), P(1, k0)); segs.push([m, P(-1, k1)], [m, P(1, k1)]); }
       else if (br === 'n') segs.push([P(-1, k0), P(1, k1)]);
       else segs.push(i % 2 ? [P(1, k0), P(-1, k1)] : [P(-1, k0), P(1, k1)]);
-      if (hzAll && i > 0) segs.push([P(-1, k0), P(1, k0)]);
+      if (i > 0 && level(i)) segs.push([P(-1, k0), P(1, k0)]);
+      // Redundants: from the chord to the diagonal beside it and back, up from where the two meet
+      const n = !nx && q.red && (br === 'k' || br === 'v') ? q.red[i] : 0, [a, b] = br === 'v' ? [k1, k0] : [k0, k1];
+      for (const s of n > 1 ? [-1, 1] : []) for (let j = 1; j < n; j++) {
+        const o = P(s, a), c = P(s, b), m = mid(P(-1, b), P(1, b)), e = mid(o, m, j / n);
+        sec.push([mid(o, c, j / n), e, nv.map(x => x * sg)], [e, mid(o, c, (j + 1) / n), nv.map(x => x * sg)]);
+      }
     }
-    segs.push([P(-1, 0), P(1, 0)], [P(-1, L), P(1, L)]);
+    if (!(q.open & 1)) segs.push([P(-1, 0), P(1, 0)]);
+    if (!(q.open & 2)) segs.push([P(-1, L), P(1, L)]);
     return { n: nv.map(x => x * sg), br: segs };
   });
+  // Plan bracing: a diamond between the middles of the horizontals
+  for (const i of q.dia || []) { const c = cs.map(([s, t]) => C(s, t, ks[i])), m = c.map((v, j) => mid(v, c[(j + 1) % 4])); m.forEach((v, j) => sec.push([v, m[(j + 1) % 4], u.map(x => -x)])); }
   const ends = [0, L].map(k => cs.map(([s, t]) => C(s, t, k)));
-  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks };
+  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks, sec };
 }
 
 /* ---- A switch's moving parts --------------------------------------------------------------

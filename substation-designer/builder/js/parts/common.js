@@ -207,12 +207,12 @@ export function def(o) {
       const d = new Detail({ p: out.prims });
       for (const q of out.prims) {
         if (q.k !== 'ins' || q.len < 0.2) continue;
-        if (P.shedPitch && (string || q.m !== 'glass')) q.n = sheds(q.len, P.shedPitch);
+        if (P.shedPitch && (string || q.m !== 'glass' && !q.disc)) q.n = sheds(q.len, P.shedPitch);
         // Metal ferrules follow the actual axis, including V bushings and
         // horizontal interrupters. Separate cap-and-pin links on glass strings.
         const at = s => q.p.map((x, i) => x + q.a[i] * s);
         const h = Math.min(0.06, q.len * 0.06);
-        if (q.m === 'glass') {
+        if (q.m === 'glass' || q.disc) {
           const pitch = (q.len - 2 * h) / q.n;
           for (let i = 0; i <= q.n; i++) {
             const z = h + i * pitch;

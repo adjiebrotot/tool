@@ -62,6 +62,8 @@ const MAT = {
   sign: { c: 0xf1f1ee, r: 0.6 },
   // The light grey enamel air-core coils are finished in (Munsell N6.5, ANSI 70)
   enamel: { c: 0xa3a6a6, r: 0.5, m: 0.1 },
+  // The third phase's colour on a line's phase plates (red and yellow are indC and warn)
+  phB: { c: 0x1f4f9e, r: 0.5 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
 };
@@ -166,11 +168,11 @@ function beam(a, b, r, sides = 4) {
 }
 function insulator(q) {
   // Close up every housing has its drooping sheds, whatever outline the drawings give it
-  const pts = (q.m === 'glass' ? discProfile(q) : insProfile(q.len, q.r, q.rc, q.n, q.m, q.sh || q.tp ? q : { ...q, sh: 'slim' })).map(([z, r]) => new T.Vector2(r, z));
+  const pts = (q.m === 'glass' || q.disc ? discProfile(q) : insProfile(q.len, q.r, q.rc, q.n, q.m, q.sh || q.tp ? q : { ...q, sh: 'slim' })).map(([z, r]) => new T.Vector2(r, z));
   // Close both end faces for CAD mesh exports.
   pts.unshift(new T.Vector2(0, 0));
   pts.push(new T.Vector2(0, q.len));
-  const g = new T.LatheGeometry(pts, q.m === 'glass' ? 14 : q.r > 0.17 ? 20 : 16);
+  const g = new T.LatheGeometry(pts, q.m === 'glass' || q.disc ? 14 : q.r > 0.17 ? 20 : 16);
   return orient(g, q.p, q.a, 0);   // the lathe runs 0..len along +y, so its base lands on p
 }
 /* The same seen from across the yard: a saw-tooth body, no more than a shed every 0.13 m, on eight
@@ -210,7 +212,7 @@ function lattice(q, out) {
   const M = latMembers(q);
   if (!M) return;
   const { sub, dot, cross, unit } = V3, big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
-  const leg = Math.min(0.15, Math.max(0.045, 0.03 + 0.07 * big)), t = Math.max(0.005, leg * 0.1), bl = Math.max(0.035, leg * 0.58), bt = Math.max(0.004, bl * 0.1);
+  const leg = q.leg || Math.min(0.15, Math.max(0.045, 0.03 + 0.07 * big)), t = Math.max(0.005, leg * 0.1), bl = q.bar || Math.max(0.035, leg * 0.58);
   const flat = (v, d) => { const k = dot(v, d); return unit(v.map((x, i) => x - d[i] * k)); };
   const fn = M.faces.map(F => F.n);
   // The chords' corners run [-,-] [+,-] [+,+] [-,+] over the faces -w, +v, +w, -v
@@ -219,16 +221,17 @@ function lattice(q, out) {
     const d = unit(sub(b, a)), [f, h] = at[i].map(k => flat(fn[k].map(x => -x), d));
     bar(a, b, f, h, angleOf(leg, t), out);
   });
-  const seen = new Set();
-  for (const F of M.faces) for (const [a, b] of F.br) {
+  const seen = new Set(), rl = Math.max(0.04, bl * 0.7);
+  // (the redundants and the plan bracing in a lighter angle)
+  for (const [a, b, fnv, w] of [...M.faces.flatMap(F => F.br.map(v => [...v, F.n, bl])), ...M.sec.map(v => [...v, rl])]) {
     // A horizontal at a corner is shared by two faces: one bar
     const key = [a, b].map(v => v.map(x => Math.round(x * 200)).join(',')).sort().join('|');
     if (seen.has(key)) continue;
     seen.add(key);
     const d = sub(b, a);
     if (Math.hypot(...d) < 1e-4) continue;
-    const u = unit(d), n = flat(F.n.map(x => -x), u), v = cross(n, u), o = n.map((x, i) => x * t - v[i] * bl / 2);
-    bar(a.map((x, i) => x + o[i]), b.map((x, i) => x + o[i]), v, n, angleOf(bl, bt), out);
+    const u = unit(d), n = flat(fnv.map(x => -x), u), v = cross(n, u), o = n.map((x, i) => x * t - v[i] * w / 2);
+    bar(a.map((x, i) => x + o[i]), b.map((x, i) => x + o[i]), v, n, angleOf(w, Math.max(0.004, w * 0.1)), out);
   }
 }
 /* Texture coordinates for a textured material: metres over the tile, taken from the world
@@ -408,7 +411,7 @@ function extrude(q) {
   const put = (p, n) => { pos.push(...p); nor.push(...n); return pos.length / 3 - 1; };
   for (const pg of loops) {
     const n = pg.length, face = pg.map((p, i) => { const r = pg[(i + 1) % n], L = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [(r[1] - p[1]) / L, (p[0] - r[0]) / L]; });
-    const N = (f, g) => { const m = g && f[0] * g[0] + f[1] * g[1] > 0.7 ? [f[0] + g[0], f[1] + g[1]] : f; return unit([0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1])); };
+    const N = (f, g) => { const m = g && !q.flat && f[0] * g[0] + f[1] * g[1] > 0.7 ? [f[0] + g[0], f[1] + g[1]] : f; return unit([0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1])); };
     for (let i = 0; i < n; i++) {
       const p = pg[i], r = pg[(i + 1) % n], n0 = N(face[i], face[(i + n - 1) % n]), n1 = N(face[i], face[(i + 1) % n]);
       const A = put(at(p, false), n0), B = put(at(r, false), n1), C = put(at(r, true), n1), D = put(at(p, true), n0);
