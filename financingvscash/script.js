@@ -1101,34 +1101,27 @@ function xLabelOf(v){const n=+v,u=xAxisTitle().slice(0,-1);return Number.isInteg
 // clears float dust like 12.000000000000002.
 function snapUnit(x){const r=Math.round(x);return Math.abs(x-r)<1e-9?r:x;}
 
-function renderMainChart(results){
-  const metric=$('chartMetric').value;
-  const titles={wealth:'Ending Wealth Over Time',netBenefit:'Net Benefit vs Cash Purchase',investmentValue:'Investment Value Over Time',loanBalance:'Loan Balance Over Time'};
-  $('chartTitle').textContent=titles[metric]||'Chart';
-  const tips={wealth:'<strong>Ending Wealth:</strong> the cash you still have invested, minus what you still owe on the loan.',
-    netBenefit:'<strong>Net Benefit:</strong> how far ahead of paying cash each scenario is. Below zero, paying cash is better.',
-    investmentValue:'<strong>Investment Value:</strong> the cash you keep invested, after each repayment comes out of it.',
-    loanBalance:'<strong>Loan Balance:</strong> what you still owe on the loan.'};
-  const tipEl=$('tipChartMetric');if(tipEl)tipEl.setAttribute('data-tip',tips[metric]||'');
+/* The lines of one metric over the whole comparison, as numbers. The chart
+   draws them, and so does the downloaded report, which also reads its
+   sentences off them. L is the run (latestResults), results its engine runs. */
+function chartSeries(results,metric,L){
   // Plot on a real-time x-axis so scenarios with different payment
   // frequencies align by actual duration, not by raw period index. The unit is
   // the finest repayment period on show: three monthly plans read in months
   // (not 0.25 of a year), and a yearly loan beside a weekly one reads in weeks.
   const maxYears=results.reduce((m,r)=>r?Math.max(m,r.n/r.ppy):m,0);
-  if(chartInstance&&chartInstance._fvcOpt){chartInstance.destroy();chartInstance=null;}
-  if(maxYears===0){if(chartInstance){chartInstance.destroy();chartInstance=null;}return;}
+  if(maxYears===0)return null;
   const axisFreq=results.reduce((f,r)=>r&&periodsPerYear(r.freq)>periodsPerYear(f)?r.freq:f,'yearly');
   const upy=periodsPerYear(axisFreq);
-  chartXUnit=freqLabel(axisFreq);
-  const rfAnnual=latestResults.riskFreeRate/100;
-  const left=Math.max(0,latestResults.availableCash-latestResults.purchaseCost);
+  const rfAnnual=L.riskFreeRate/100;
+  const left=Math.max(0,L.availableCash-L.purchaseCost);
   // Shared sampling grid, one point per axis period: every line uses identical
   // x positions so the multi-scenario tooltip stays aligned. A horizon that
   // ends part-way through a period gets that end point too.
   const maxX=snapUnit(maxYears*upy);
   const xs=[];for(let k=0;k<maxX;k++)xs.push(k);xs.push(maxX);
   // In today's money each point is read at its own date (x is in axis periods).
-  const today=todayOn(),infl=latestResults.inflationRate;
+  const today=todayOn(),infl=L.inflationRate;
   const dfl=x=>today?priceLevel(infl,x/upy):1;
 
   // Metric value of a result at a (possibly fractional) period index. Within the
@@ -1151,32 +1144,53 @@ function renderMainChart(results){
     if(metric==='investmentValue')return grown;
     return 0; // loanBalance after payoff
   }
+  const lineOf=(r,rfP)=>xs.map(x=>periodValue(r,x/upy*r.ppy,rfP)/dfl(x));
+  const lines=[];
+  results.forEach(r=>{if(!r)return;
+    const rfP_r=Math.pow(1+rfAnnual,1/r.ppy)-1,line={r,y:lineOf(r,rfP_r),lo:null,hi:null};
+    if(r.bandLo&&r.bandHi){
+      const lo=lineOf(r.bandLo,rfP_r),hi=lineOf(r.bandHi,rfP_r);
+      let maxDiff=0;for(let k=0;k<xs.length;k++)maxDiff=Math.max(maxDiff,Math.abs(hi[k]-lo[k]));
+      // A band narrower than fifty cents is noise, not information.
+      if(maxDiff>0.5){line.lo=lo;line.hi=hi;}
+    }
+    lines.push(line);
+  });
+  return{unit:freqLabel(axisFreq),upy,xs,maxX,lines,
+    cash:metric==='wealth'?xs.map(x=>left*Math.pow(1+rfAnnual,x/upy)/dfl(x)):null};
+}
+
+function renderMainChart(results){
+  const metric=$('chartMetric').value;
+  const titles={wealth:'Ending Wealth Over Time',netBenefit:'Net Benefit vs Cash Purchase',investmentValue:'Investment Value Over Time',loanBalance:'Loan Balance Over Time'};
+  $('chartTitle').textContent=titles[metric]||'Chart';
+  const tips={wealth:'<strong>Ending Wealth:</strong> the cash you still have invested, minus what you still owe on the loan.',
+    netBenefit:'<strong>Net Benefit:</strong> how far ahead of paying cash each scenario is. Below zero, paying cash is better.',
+    investmentValue:'<strong>Investment Value:</strong> the cash you keep invested, after each repayment comes out of it.',
+    loanBalance:'<strong>Loan Balance:</strong> what you still owe on the loan.'};
+  const tipEl=$('tipChartMetric');if(tipEl)tipEl.setAttribute('data-tip',tips[metric]||'');
+  if(chartInstance&&chartInstance._fvcOpt){chartInstance.destroy();chartInstance=null;}
+  const S=chartSeries(results,metric,latestResults);
+  if(!S){if(chartInstance){chartInstance.destroy();chartInstance=null;}return;}
+  const {xs,maxX}=S;
+  chartXUnit=S.unit;
 
   const datasets=[],legendItems=[],bandDatasets=[],bandColors=[];
   // The key is built from each entry's OWN spec rather than from datasets[i]:
   // the band adds two datasets that are one mark, so the two lists no longer
   // run in lockstep.
   const pushSeries=(ds,label)=>{datasets.push(ds);legendItems.push({label,spec:SharedLegend.specOf(ds)});};
-  if(metric==='wealth'){
-    const cd=xs.map(x=>({x,y:left*Math.pow(1+rfAnnual,x/upy)/dfl(x)}));
+  if(S.cash){
+    const cd=xs.map((x,k)=>({x,y:S.cash[k]}));
     pushSeries({label:'Cash Purchase',data:cd,borderColor:cssVar('--muted'),backgroundColor:'transparent',borderWidth:2,borderDash:[6,4],pointRadius:0,pointHoverRadius:4,tension:.3,fill:false},'Cash Purchase');
   }
-  results.forEach(r=>{if(!r)return;const color=r.color;
-    const rfP_r=Math.pow(1+rfAnnual,1/r.ppy)-1;
-    const data=xs.map(x=>({x,y:periodValue(r, x/upy*r.ppy, rfP_r)/dfl(x)}));
+  S.lines.forEach(({r,y,lo,hi})=>{const color=r.color;
     r.bandSeries=null;
-    pushSeries({label:r.name,data,borderColor:color,backgroundColor:color+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:.3,fill:false,fvcRef:r},r.name);
-    if(r.bandLo&&r.bandHi){
-      const lo=xs.map(x=>periodValue(r.bandLo, x/upy*r.bandLo.ppy, rfP_r)/dfl(x));
-      const hi=xs.map(x=>periodValue(r.bandHi, x/upy*r.bandHi.ppy, rfP_r)/dfl(x));
-      let maxDiff=0;for(let k=0;k<xs.length;k++)maxDiff=Math.max(maxDiff,Math.abs(hi[k]-lo[k]));
-      // A band narrower than fifty cents is noise, not information.
-      if(maxDiff>0.5){
-        r.bandSeries={lo,hi};bandColors.push(color);
-        bandDatasets.push({label:r.name+' (band)',data:xs.map((x,k)=>({x,y:hi[k]})),borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.3,fill:false,isBand:true});
-        bandDatasets.push({label:r.name+' (band)',data:xs.map((x,k)=>({x,y:lo[k]})),borderColor:'transparent',backgroundColor:color+'30',borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.3,fill:'-1',isBand:true});
-      }
-    }
+    pushSeries({label:r.name,data:xs.map((x,k)=>({x,y:y[k]})),borderColor:color,backgroundColor:color+'22',borderWidth:2.5,pointRadius:0,pointHoverRadius:5,tension:.3,fill:false,fvcRef:r},r.name);
+    if(!lo)return;
+    r.bandSeries={lo,hi};bandColors.push(color);
+    bandDatasets.push({label:r.name+' (band)',data:xs.map((x,k)=>({x,y:hi[k]})),borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.3,fill:false,isBand:true});
+    bandDatasets.push({label:r.name+' (band)',data:xs.map((x,k)=>({x,y:lo[k]})),borderColor:'transparent',backgroundColor:color+'30',borderWidth:0,pointRadius:0,pointHoverRadius:0,tension:.3,fill:'-1',isBand:true});
   });
   // Appended last because Chart.js paints datasets last to first, so the
   // shading lands beneath every line with no draw-order juggling.
@@ -1964,6 +1978,7 @@ function saveEditor(){
   if(d.freq!==scenarios[editingIdx].freq)updateTermLabel(d.freq);
   scenarios[editingIdx]=d;
   renderScenarioList();refreshResultLabels();
+  if(ranInputs!==null&&!runInFlight)settleStale();
 }
 // Edits apply as they are made, a beat after the last keystroke, so the
 // charts follow the form and closing the editor can never lose work. A click
@@ -2724,13 +2739,57 @@ $('chartSvgBtn').addEventListener('click', () => {
    verdict that no longer belongs to the numbers on screen. Nothing is marked
    before the first run, because there is no answer to doubt yet. The name and
    colour of an offer, and the currency it is read in, are labels rather than
-   assumptions (data-no-stale), so they redraw the board in place instead. */
-let stale=false,runInFlight=false,editedInFlight=false;
+   assumptions (data-no-stale), so they redraw the board in place instead.
+
+   Out of date is a comparison, not a memory of an edit: the inputs on the form
+   against the ones the board was run on, so an input put back to what it was
+   brings the answer back with it. ▶ Simulate is on only while it has something
+   to run, and Download Report only while the board answers the form. */
+let stale=false,runInFlight=false;
+let ranInputs=null,ranSweep=null; // what the board was run on: the inputs, and the sweep if it was one
+let report=null;                  // Download Report (ToolReport), attached at init
 let pendingRun=false;  // a run asked for while a sweep was still going (a Quick Start, a file)
 function boardHas(){return !!(latestResults||optResult);}
+/* What one offer's answer rests on. A field its loan type does not read, a fee
+   of nothing and a price said another way are left out, since none moves it. */
+function offerKey(sc,I){
+  const type=sc.loanType||'annuity',term=Math.max(1,Math.round(sc.termPeriods||1)),fee=Math.max(0,sc.feeAmt||0);
+  return[type,sc.freq,term,Math.min(100,Math.max(0,sc.downPaymentPct||0)),fee,fee?sc.feeType:'',fee?sc.feeTreatment||'upfront':'',Math.max(0,sc.adminFee||0),
+    I.offerPricing?+resolveOfferPrice(sc.priceType,sc.priceValue,I.purchaseCost).toFixed(4):'',ioPeriodCount(sc,term),type==='balloon'?sc.residualPct||0:0,
+    type==='knownPayment'?normalisePaymentPeriods(sc.paymentMode==='schedule'?sc.paymentPeriods:null,term,sc.knownPayment)
+      :[supportsSchedule(type)&&sc.rateMode==='schedule',scenarioRateNorm(sc)]];
+}
+function inputsKey(I){
+  return JSON.stringify([I.purchaseCost,I.availableCash,I.riskFreeRate,I.inflationRate,I.rateConvention,I.offerPricing,I.scenarios.map(sc=>offerKey(sc,I))]);
+}
+// A sweep also rests on which offer it ran, what it swept and the units those are typed in.
+function sweepKey(){
+  const sc=liveScenario();
+  return optVars.length&&sc?JSON.stringify([editingIdx,sc.feeType,sc.priceType,optVars]):null;
+}
+// The inputs as the form reads now, the offer in the editor included.
+function formInputs(){
+  const I=readInputs();
+  if(editorDraft&&I.scenarios[editingIdx])I.scenarios[editingIdx]=JSON.parse(JSON.stringify(editorScenarioDraft()));
+  return I;
+}
+function boardMoved(){
+  return ranInputs===null||inputsKey(formInputs())!==ranInputs||(ranSweep!==null&&sweepKey()!==ranSweep);
+}
+// A comparison on the board still answers the form when a sweep is picked, but the sweep has yet to run.
+function runWanted(){return boardMoved()||(ranSweep===null&&optVars.length>0);}
+/* An edit was made. ▶ Simulate comes on at once, and whether the board is out
+   of date is settled when the field's own handlers have run. */
 function markStale(){
-  if(runInFlight)editedInFlight=true;   // a sweep reads its inputs once, at the start
-  if(stale||!boardHas())return;
+  const b=$('simBtn');if(b&&b.dataset.running!=='1')b.disabled=false;
+  queueMicrotask(settleStale);setTimeout(settleStale,0);
+}
+function settleStale(){
+  if(boardHas()&&boardMoved())dimBoard();else markFresh();
+  updateSimBtnState();
+}
+function dimBoard(){
+  if(stale)return;
   stale=true;
   document.body.classList.add('is-stale');
   const b=$('simBtn');if(b)b.classList.add('needs-run');
@@ -2795,6 +2854,9 @@ function updateSimBtnState(){
   const reason=simBlockReason();
   if(reason){b.classList.add('is-disabled');b.setAttribute('aria-disabled','true');b.setAttribute('data-tip',reason);}
   else{b.classList.remove('is-disabled');b.removeAttribute('aria-disabled');b.removeAttribute('data-tip');}
+  b.disabled=!reason&&!runWanted();
+  b.setAttribute('aria-busy','false');
+  if(report)report.sync();
 }
 
 /* ▶ Simulate: the comparison of every offer, on the inputs as they stand.
@@ -2805,9 +2867,10 @@ function runSimulation(){
   if(optVars.length&&!formCashBlock())return runOptimisation();
   saveEditor();
   simInputs=readInputs();
+  ranInputs=inputsKey(simInputs);ranSweep=null;
   optResult=null;setBoardMode();
   renderSimBoard();
-  markFresh();
+  settleStale();
   if(persist)persist.schedule();
 }
 $('simBtn').addEventListener('click',()=>{
@@ -3051,11 +3114,10 @@ function syncOptUi(){
   renderStaleNote();
   updateSimBtnState();
 }
-// After any change to what is swept: save, and send a sweep on the board (or
-// one still running) out of date. A comparison on the board still answers the
-// form, so it is left alone.
+// After any change to what is swept: save, and send a sweep on the board out
+// of date. A comparison on the board still answers the form, so it is left alone.
 function optChanged(){
-  if(optResult||runInFlight)markStale();
+  markStale();
   if(persist)persist.schedule();
 }
 
@@ -3205,9 +3267,11 @@ async function runOptimisation(){
   const specs=vars.map(v=>optSpec(v.key,sc0,I.offerPricing));
   const values=vars.map((v,k)=>optValues(specs[k],v));
   const n0=values[0].length,n1=values[1]?values[1].length:1,total=n0*n1;
-  const btn=$('simBtn');btn.dataset.running='1';btn.disabled=true;btn.classList.remove('is-disabled');btn.removeAttribute('data-tip');
+  const key=inputsKey(I),swept=sweepKey();
+  const btn=$('simBtn');btn.dataset.running='1';btn.setAttribute('aria-busy','true');btn.disabled=true;btn.classList.remove('is-disabled');btn.removeAttribute('data-tip');
   btn.innerHTML='<span class="spinner"></span>Optimising…';
-  optAbort=false;editedInFlight=false;runInFlight=true;
+  optAbort=false;runInFlight=true;
+  if(report)report.sync();
   try{
     const baseM=withInputs(I,()=>scenarioMetrics(sc0,I,I.riskFreeRate));
     const grid=new Array(total);
@@ -3224,17 +3288,15 @@ async function runOptimisation(){
         lastPaint=performance.now();
       }
     }
-    simInputs=I;
+    simInputs=I;ranInputs=key;ranSweep=swept;
     optResult={idx,name:sc0.name,color:scenarioColor(sc0,idx),sc0,I,vars,specs,values,grid,base:baseM,
       baseVals:specs.map(sp=>sp.get(base))};
     setBoardMode();
     renderOptBoard();
-    markFresh();
-    if(editedInFlight)markStale();
     if(persist)persist.schedule();
   } finally {
     runInFlight=false;
-    btn.disabled=false;btn.textContent=simBtnLabel();delete btn.dataset.running;updateSimBtnState();
+    btn.textContent=simBtnLabel();delete btn.dataset.running;settleStale(); // an edit made while it ran shows here
     if(pendingRun){pendingRun=false;setTimeout(runSimulation,0);}
   }
 }
@@ -3552,6 +3614,45 @@ SharedSeg.fromSelect($('chartMetric'),{className:'chart-switch',ariaLabel:'Chart
   labelOf:o=>({wealth:'Ending Wealth',netBenefit:'Net Benefit',investmentValue:'Investment Value',loanBalance:'Loan Balance'})[o.value]||o.textContent});
 // One row per repayment is the most specific thing here, so it opens closed.
 SharedFold.attach($('amortSection'),{key:'financingvscash',bodies:['#amortUnitNote','#amortTabs','#amortTableWrap']});
+/* ─── DOWNLOAD REPORT ──────────────────────────────────────────────────────────
+   report.js writes the report from what this hands it at the click: the run on
+   the board, scored again by the engine, the lines its charts draw and how the
+   board is being read (today's money, the target, the objective, the symbol). */
+function reportOffer(sc,i,I,run){
+  return{i,sc,name:sc.name,typed:isHexColor(sc.color)?sc.color:null,color:()=>scenarioColor(sc,i),run,shown:shownResult(run,I.inflationRate),
+    why:run?null:dropReason(sc,I.purchaseCost,I.availableCash),price:scenarioPrice(sc,I.purchaseCost),
+    rates:scenarioRateNorm(sc),floats:scenarioHasFloat(sc),span:ioPeriodCount(sc,sc.termPeriods),
+    pays:sc.loanType==='knownPayment'?normalisePaymentPeriods(sc.paymentMode==='schedule'?sc.paymentPeriods:null,sc.termPeriods,sc.knownPayment):null};
+}
+function reportCash(I,years,rf){return shownCash(computeCashBaseline(I.purchaseCost,I.availableCash,years,rf==null?I.riskFreeRate:rf,I.inflationRate,I.inflationEnabled),years,I.inflationRate).endWealth;}
+function reportData(){
+  const I=simInputs,o={I,symbol:moneySymbol(),today:todayOn(),ppy:periodsPerYear};
+  return withInputs(I,()=>{
+    if(optResult){
+      const R=optResult,mk=optMetricKey(),best=optBestIdx(R,mk),worst=optWorstIdx(R,mk);
+      const full=(vals,rf)=>{const x=vals?optVariant({sc:R.sc0,I},R.specs,vals):{sc:R.sc0,I};
+        return{vals:vals||R.baseVals,rf:x.I.riskFreeRate,offer:reportOffer(x.sc,R.idx,I,scoreScenario(x.sc,I,x.I.riskFreeRate))};};
+      const base=full(null);
+      o.sweep={metric:mk,label:OPT_METRICS[mk].label,hi:OPT_METRICS[mk].hi,kind:OPT_METRICS[mk].kind,specs:R.specs,values:R.values,baseVals:R.baseVals,
+        v:R.grid.map((g,i)=>optVal(R,i,mk)),rows:R.grid.map((g,i)=>g&&g.m?{nb:optVal(R,i,'netBenefit'),end:optVal(R,i,'endWealth'),interest:optVal(R,i,'totalInterest'),cost:optVal(R,i,'totalFinanceCost'),rate:optVal(R,i,'effectiveRate')}:null),baseV:optBaseVal(R,mk),bestAt:best,worstAt:worst,
+        best:full(optValsAt(R,best)),worst:full(optValsAt(R,worst)),base,range:R.specs.map((sp,k)=>optRangeText(sp,R.values[k]))};
+      o.offers=[base.offer];
+      return o;
+    }
+    const L=latestResults,runs=[];
+    o.offers=I.scenarios.map((sc,i)=>{const run=scoreScenario(sc,I);if(run)run.name=sc.name;runs.push(run);return reportOffer(sc,i,I,run);});
+    Object.assign(o,{best:L.bestIdx,target:$('optTarget').value,years:L.maxTerm,cash:reportCash(I,L.maxTerm),
+      wealth:chartSeries(runs,'wealth',L),debt:chartSeries(runs,'loanBalance',L)});
+    return o;
+  });
+}
+if(window.ToolReport&&!(window.SharedShare&&SharedShare.embedded))report=ToolReport.attach({
+  tool:'financingvscash',button:$('reportBtn'),files:['report-eq.js','report.js'],
+  staleTitle:'The inputs changed. Run them again to report on them.',
+  state:()=>runInFlight?'busy':!(optResult?optResult.grid.some(g=>g.m):latestResults&&latestResults.results.some(Boolean))?'none':stale?'stale':'ready',
+  data:reportData
+});
+
 scenarios.push(defaultScenario('60mo Monthly @ 5%',5));
 scenarios.push({...defaultScenario('36mo Monthly @ 7%',7),termPeriods:36,financeRate:7});
 setupFmtInputs();selectScenario(0);syncForm();runSimulation();

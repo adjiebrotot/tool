@@ -51,13 +51,14 @@
     if(!slant || String(t).indexOf('*') < 0) return t;
     return String(t).split(/\*([^*\s](?:[^*]*[^*\s])?)\*/).map(function(q, i){ return i % 2 ? { text: q, italics: true } : { text: q }; }).filter(function(q){ return q.text; });
   }
-  // Running text. A unit such as "25 m/s" would be split at its slash, so a word that holds one is set whole.
+  // Running text. "25 m/s" would be split at its slash and "−$2,518" after its sign, so such a word is set whole.
+  var WHOLE = /\w\/\w|−[^\d\s]/, WORD = /([^ ]*(?:\w\/\w|−[^\d\s])[^ ]*)/;
   function run(t){
     var parts = rich(close(t));
-    if(!/\w\/\w/.test(t)) return parts;
+    if(!WHOLE.test(t)) return parts;
     return [].concat.apply([], [].concat(parts).map(function(b){
       var q = b.text || b;
-      return q.split(/([^ ]*\w\/\w[^ ]*)/).filter(Boolean).map(function(w){ var n = { text: w }; if(/\w\/\w/.test(w)) n.noWrap = true; if(b.italics) n.italics = true; return n; });
+      return q.split(WORD).filter(Boolean).map(function(w){ var n = { text: w }; if(WHOLE.test(w)) n.noWrap = true; if(b.italics) n.italics = true; return n; });
     }));
   }
   var DRAW = {

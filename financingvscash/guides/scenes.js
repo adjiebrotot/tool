@@ -307,7 +307,9 @@ export const SCENES = [
       S.mark('Back to comparing');
       await S.focus();
       await S.scrollTop(700);
+      await settle(S, '#optCancelBtn');
       await S.click('#optCancelBtn', { after: 700 });
+      await S.until((w) => !w.document.body.classList.contains('is-optimise'), 4000, 'Cancel');
       await simulate(S, 1600);
     },
   },
