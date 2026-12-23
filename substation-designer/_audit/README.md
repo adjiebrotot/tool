@@ -8,6 +8,19 @@ bus selection, shunt taps, neutral assignment and clearance regression cases.
 Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
 orthographic projections, mechanisms, connections and published dimensions without a browser.
 
+Run `node substation-designer/_audit/parts.mjs [type ...]` (no browser, a few seconds) after a change
+to any component in `builder/js/parts/`: every parameter must change something in its 3D model, or be
+in `parts/says.json` with where it shows instead (a rating plate, a drawing), and each component's own
+test in `parts/<type>.mjs` holds what its parameters do to figures (a rated current to its conductor, a
+voltage to its number of units). `--list` prints how many primitives each parameter changes.
+
+`node substation-designer/_audit/look.mjs <type>` draws one component close up in a studio, from any side,
+near a point (`--at`, `--r`), with a switch part way open (`--pose`) or with one parameter at each of its
+values side by side (`--sweep`). `--count` prints the primitives and triangles it takes at every voltage.
+A 400 kV yard holds hundreds of these, so build shapes from one `ext`, `rev` or `bolts` primitive
+(`builder/js/geo.js`, `parts/shapes.js`), not from stacks of boxes. In the builder, fittings under 70 mm
+are drawn only within 45 m of the eye and insulators lose their sheds past it (`NEAR` in `view3d.js`).
+
 Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
 site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
 (`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no

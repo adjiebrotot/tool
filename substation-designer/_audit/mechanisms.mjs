@@ -67,8 +67,23 @@ function samples(q) {
     const t = 2 * Math.PI * i / 96, ph = 2 * Math.PI * j / 8, R = q.R + q.r * Math.cos(ph);
     out.push([q.c[0] + R * Math.cos(t), q.c[1] + R * Math.sin(t), q.c[2] + q.r * Math.sin(ph)]);
   }
+  else if (q.k === 'bolts') for (const p of q.pts) cylPts(p, q.a, q.r * 1.2, q.r, q.r, out);
+  else if (q.k === 'ext') {
+    // Its outline, its holes and a grid over both ends
+    const v = cross(q.a, q.u), k = q.s2 || [1, 1], n = Math.max(1, Math.ceil(q.len / 0.012));
+    const at = (x, y, t) => add(q.p, add(mul(q.a, q.len * t), add(mul(q.u, x * (1 + (k[0] - 1) * t)), mul(v, y * (1 + (k[1] - 1) * t)))));
+    for (const pg of [q.pg, ...(q.holes || [])]) pg.forEach((a, i) => {
+      const b = pg[(i + 1) % pg.length], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.012));
+      for (let j = 0; j < m; j++) for (let t = 0; t <= n; t++) out.push(at(a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, t / n));
+    });
+    const xs = q.pg.map(p => p[0]), ys = q.pg.map(p => p[1]);
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.012) for (let y = Math.min(...ys); y < Math.max(...ys); y += 0.012) if (inOutline(x, y, q)) out.push(at(x, y, 0), at(x, y, 1));
+  }
   return out;
 }
+const inside = (x, y, pg) => { let c = false; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) { const a = pg[i], b = pg[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const inOutline = (x, y, q) => inside(x, y, q.pg) && !(q.holes || []).some(h => inside(x, y, h));
+const toEdge = (x, y, pg) => { let d = Infinity; for (let i = 0; i < pg.length; i++) { const a = pg[i], b = pg[(i + 1) % pg.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return d; };
 const segD = (p, a, b) => { const d = sub(b, a), L2 = dot(d, d), t = L2 ? Math.max(0, Math.min(1, dot(sub(p, a), d) / L2)) : 0; return Math.hypot(...sub(p, add(a, mul(d, t)))); };
 // How far p is inside q (negative outside)
 function depth(p, q) {
@@ -83,6 +98,14 @@ function depth(p, q) {
     const c = Math.cos(-(q.yaw || 0)), s = Math.sin(-(q.yaw || 0)), d = sub(p, q.c);
     return Math.min(q.s[0] / 2 - Math.abs(d[0] * c - d[1] * s), q.s[1] / 2 - Math.abs(d[0] * s + d[1] * c), q.s[2] / 2 - Math.abs(d[2]));
   }
+  if (q.k === 'bolts') { let best = -1; for (const c of q.pts) best = Math.max(best, depth(p, { k: 'cyl', p: c, a: q.a, len: q.r * 1.2, r: q.r })); return best; }
+  if (q.k === 'ext') {
+    const d = sub(p, q.p), t = dot(d, q.a);
+    if (t <= 0 || t >= q.len) return -1;
+    const k = q.s2 || [1, 1], f = t / q.len, x = dot(d, q.u) / (1 + (k[0] - 1) * f), y = dot(d, cross(q.a, q.u)) / (1 + (k[1] - 1) * f);
+    if (!inOutline(x, y, q)) return -1;
+    return Math.min(t, q.len - t, toEdge(x, y, q.pg), ...(q.holes || []).map(h => toEdge(x, y, h)));
+  }
   if (q.k === 'sph') return q.r - Math.hypot(...sub(p, q.c));
   if (q.k === 'ring') { const d = sub(p, q.c); return q.r - Math.hypot(Math.hypot(d[0], d[1]) - q.R, d[2]); }
   return -1;
@@ -92,7 +115,7 @@ const name = q => `${q.k} ${q.m} at ${(q.c || q.p || q.pts[0]).map(x => x.toFixe
 function clashes(prims) {
   const found = [];
   for (const f of FRAMES) {
-    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring'].includes(q.k) && !q.plate).map(q => {
+    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring', 'ext', 'bolts'].includes(q.k) && !q.plate).map(q => {
       const pts = samples(q), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
       for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
       return { q, pts, lo, hi, g: group(q) };

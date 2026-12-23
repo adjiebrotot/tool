@@ -1,0 +1,46 @@
+/* Every parameter of every component does something you can see, and does what it does in life.
+
+     node substation-designer/_audit/parts.mjs [type ...] [--list]
+
+   No server or browser. First, for every parameter of every type, the piece is built at each of the
+   parameter's options (or its least, default and greatest) and one of them must change what stands
+   in the 3D model, in some variant and at some voltage. A parameter that only says something (a
+   ratio on a rating plate, a drawing tag) is in SAYS with where it shows. --list prints how many
+   primitives each one changes. Then _audit/parts/<type>.mjs is run for each type that has one: what
+   that parameter should do, in figures. */
+
+import fs from 'node:fs';
+import { DEFS, make, solid } from './parts/lib.mjs';
+
+// type.key: where it shows instead
+export const SAYS = JSON.parse(fs.readFileSync(new URL('./parts/says.json', import.meta.url), 'utf8'));
+const args = process.argv.slice(2), list = args.includes('--list'), only = args.filter(a => !a.startsWith('--'));
+let bad = 0, n = 0;
+const S = (type, P, kv) => solid(make(type, P, kv)).map(q => JSON.stringify(q, (k, v) => (typeof v === 'number' ? +v.toFixed(5) : v)));
+for (const [type, d] of Object.entries(DEFS)) {
+  if (only.length && !only.includes(type)) continue;
+  // The settings a parameter may need to matter: each option of the others, one at a time
+  const others = [{}, ...d.params.flatMap(p => (p.opts || []).map(o => ({ [p.k]: o[0] })))];
+  for (const p of d.params) {
+    let most = 0;
+    const vals = P0 => { const c = make(type, P0).P[p.k]; return p.opts ? p.opts.map(o => o[0]) : p.text ? ['A', 'B'] : [p.min, c, p.max].filter(v => v != null); };
+    search: for (const kv of d.kind === 'bay' ? [132, 400, 33] : [132]) for (const o of others) {
+      if (p.k in o) continue;
+      const vs = vals(o), base = S(type, { ...o, [p.k]: vs[0] }, kv), was = new Set(base);
+      for (const v of vs.slice(1)) { const now = S(type, { ...o, [p.k]: v }, kv); most = Math.max(most, now.filter(q => !was.has(q)).length + Math.max(0, base.length - now.length)); }
+      if (most) break search;
+    }
+    n++;
+    const says = SAYS[type + '.' + p.k];
+    if (list) console.log(`${type}.${p.k}: ${most || says || 'nothing'}`);
+    if (!most && !says) { bad++; console.log(`${type}.${p.k} (${p.label}) changes nothing in the model`); }
+    if (most && says) console.log(`${type}.${p.k} changes ${most} primitives: take it out of says.json`);
+  }
+}
+console.log(`${n} parameters, ${bad} that change nothing.`);
+for (const f of fs.readdirSync(new URL('./parts/', import.meta.url)).filter(f => f.endsWith('.mjs') && f !== 'lib.mjs')) {
+  const type = f.slice(0, -4);
+  if (only.length && !only.includes(type)) continue;
+  try { await import('./parts/' + f); console.log(type + ': its parameters do what they should'); } catch (e) { bad++; console.log(type + ': ' + (e.message || e).split('\n')[0] + '\n  ' + ((e.stack || '').match(/parts\/\w+\.mjs:\d+/) || [''])[0]); }
+}
+if (bad) process.exitCode = 1;

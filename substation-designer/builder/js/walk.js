@@ -171,6 +171,13 @@ export function walkGrid(S) {
       const h = Math.hypot(q.a[0], q.a[1]), dx = -q.a[1] / h * q.R, dy = q.a[0] / h * q.R;
       put(q.c[2] - q.R, q.c[2] + q.R, () => capsule(q.c[0] - dx, q.c[1] - dy, q.c[0] + dx, q.c[1] + dy, q.r));
       if (w) for (const s of [-1, 1]) grow(w, q.c[0] + s * dx, q.c[1] + s * dy, q.c[2], q.r, q.R);
+    } else if (q.k === 'ext') {
+      // A section or a plate: the bar its outline sweeps
+      let R = 0;
+      for (const v of q.pg) R = Math.max(R, Math.hypot(v[0], v[1]));
+      const e = q.p.map((v, i) => v + q.a[i] * q.len);
+      member(q.p, e, R, R, tilt(q.a));
+      if (w) { const rz = R * tilt(q.a); grow(w, q.p[0], q.p[1], q.p[2], R, rz); grow(w, e[0], e[1], e[2], R, rz); }
     } else if (q.k === 'rev') {
       const z = q.prof.map(v => v[0]), r = Math.max(...q.prof.map(v => v[1])), at = t => q.p.map((v, i) => v + q.a[i] * t);
       member(at(Math.min(...z)), at(Math.max(...z)), r, r, tilt(q.a));

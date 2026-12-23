@@ -17,6 +17,16 @@
                                                                         the hub, n blades, w deep along the axis
                                                                         a, which points at the side the air comes
                                                                         from). 3D only: the view turns it
+   ext   { p, a, u, len, pg: [[x, y], ...], holes, s2 }                  a section of any outline drawn out
+                                                                        along a from p: a rolled steel
+                                                                        section, a terminal pad, a contact
+                                                                        finger, a gusset. The outline's x runs
+                                                                        along u, its y along a x u; s2 [kx, ky]
+                                                                        scales it at the far end (a tapered
+                                                                        arm). 3D only (parts/shapes.js has the
+                                                                        outlines and the steel tables)
+   bolts { pts, a, r }                                                  bolt heads (hexagon on a washer), all
+                                                                        facing a, r half a head's width. 3D only
    A ring is level unless it carries an axis a (a fan's guard, a pipe's flange: 3D only then), and
    may carry sg, its segments [round the wire, round the ring].
    A box can carry bores ([local y, local z, radius] along local x).
@@ -47,6 +57,13 @@ export class Geo {
   ringAx(c, a, R, r, m = 'alu', sg) { return this.add(Object.assign({ k: 'ring', c: c.slice(), a: a.slice(), R, r, m, only3d: true }, sg ? { sg } : {})); }
   rev(p, a, prof, m, sg) { return this.add(Object.assign({ k: 'rev', p: p.slice(), a: a.slice(), prof, m, only3d: true }, sg ? { sg } : {})); }
   rotor(c, a, o, m = 'fan') { return this.add(Object.assign({ k: 'rotor', c: c.slice(), a: a.slice(), m, only3d: true }, o)); }
+  // o: { u, holes, s2, m, ... }; u is squared up to the axis, so a rough direction will do
+  ext(p, a, len, pg, m, o = {}) {
+    if (!(len > 1e-6)) return null;
+    const { u, ...more } = o, ax = norm(a), g = u || (Math.abs(ax[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]), k = dot(g, ax);
+    return this.add(Object.assign({ k: 'ext', p: p.slice(), a: ax, u: norm(g.map((v, i) => v - ax[i] * k)), len, pg, m, only3d: true }, more));
+  }
+  bolts(pts, a, r = 0.014, m = 'galv') { return pts.length ? this.add({ k: 'bolts', pts: pts.map(v => v.slice()), a: norm(a), r, m, only3d: true }) : null; }
   sph(x, y, z, r, m) { return this.add({ k: 'sph', c: [x, y, z], r, m }); }
   /* A lattice member from p to q: four angle chords with bracing between them. w is the width
      across one pair of faces at p, h across the other (default w); w2 and h2 the same at q, for
@@ -92,11 +109,23 @@ function bushingProfile(L, r, rc, n, material, { tp }) {
     const z = f + pitch * (i + (poly ? 0.3 : 0.34)), c = rc * k(z);
     const R = c + (r - rc) * (i % 2 === 0 ? 1 : poly ? 0.62 : 0.7);
     const root = Math.min(pitch * (poly ? 0.3 : 0.46), poly ? 0.014 : 0.03), droop = Math.min(pitch * 0.16, (R - c) * 0.2), lip = root * 0.3;
-    points.push([z, c], [z - droop, R - lip * 0.35], [z - droop + lip * 0.5, R], [z - droop + lip, R - lip * 0.35], [z + root, c]);
+    points.push([z, c], [z - droop, R - lip * 0.2], [z - droop + lip, R], [z + root, c]);
   }
   const end = Math.min(r, rc * 1.22) * k(L);
   points.push([L - f, rc * k(L - f)], [L - f, end], [L, end]);
   return points;
+}
+/* A string of cap and pin discs (IEC 60305 U70BL to U160BL: 254 to 280 mm across, 146 mm apart), 3D
+   only: each shell a dome that falls from its cap to a rounded rim, hollow under it with two ribs.
+   A string that hangs opens downwards; one that lies along a span opens to its live end. */
+export function discProfile(q) {
+  const { len: Ls, r, rc, n } = q, f = collar(Ls), pitch = (Ls - 2 * f) / n, down = q.a[2] > 0.3 ? -1 : 1, prof = [[0, rc]], shell = [];
+  // One shell about its middle, from the cap side to the pin side
+  const d = Math.min(pitch * 0.42, 0.055);
+  shell.push([-d * 0.75, rc], [-d * 0.2, rc + (r - rc) * 0.74], [d * 0.3, r], [d * 0.46, r * 0.95], [d * 0.05, r * 0.8], [d * 0.58, r * 0.62], [d * 0.2, rc]);
+  for (let i = 0; i < n; i++) { const z = f + pitch * (i + 0.5), s = shell.map(([u, v]) => [z + u * down, v]); prof.push(...(down > 0 ? s : s.reverse())); }
+  prof.push([Ls, rc]);
+  return prof;
 }
 /* A profile with its corners rounded, as castings and pressed covers are: points [z, r] or
    [z, r, f], f the radius the corner there is rounded to. */
@@ -263,7 +292,8 @@ export function place(prims, o, yaw, owner, layer) {
     if (q.a) n.a = A(q.a);
     if (q.k === 'box') n.yaw = (q.yaw || 0) + yaw;
     if (q.k === 'lat') { n.p = P(q.p); n.q = P(q.q); n.yaw = (q.yaw || 0) + yaw; }
-    if (q.k === 'tube') n.pts = q.pts.map(P);
+    if (q.u) n.u = A(q.u);
+    if (q.pts) n.pts = q.pts.map(P);
     if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
     if (owner != null && n.o == null) n.o = owner;
     if (layer != null && n.L == null) n.L = layer;
@@ -390,7 +420,7 @@ export function movePrim(q, mv, from, to) {
     const dz = height(to) - height(from), dx = (width(to) - width(from)) * mv.side;
     const shift = (v, joint) => v.map((x, i) => x + (i === 2 ? dz * joint / 2 : 0)
       + (joint === 1 ? dx * mv.ax[0][i] : 0));
-    if (q.pts) {
+    if (q.k === 'tube') {
       n.pts = q.pts.map(shift); // lower pin, knee, upper pin
       return n;
     }
@@ -399,6 +429,10 @@ export function movePrim(q, mv, from, to) {
     const ax = mv.ax || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], fac = i => (1 + (mv.s[i] - 1) * to) / (1 + (mv.s[i] - 1) * from);
     F = v => { const d = sub(v, mv.p); let r = mv.p.slice(); for (let i = 0; i < 3; i++) r = add(r, ax[i].map(x => x * dot(d, ax[i]) * fac(i))); return r; };
   }
+  // A direction goes as the difference of two points does
+  const turned = (v, at) => norm(sub(F(add(at, v)), F(at)));
+  if (q.k === 'ext') n.u = turned(q.u, q.p);
+  if (q.k === 'bolts') n.a = turned(q.a, q.pts[0]);
   if (q.pts) n.pts = q.pts.map(F);
   if (q.c) n.c = F(q.c);
   if (q.q) n.q = F(q.q);

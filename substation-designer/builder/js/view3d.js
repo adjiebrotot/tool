@@ -9,7 +9,7 @@
 
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
-import { movePrim, insProfile, latMembers } from './geo.js';
+import { movePrim, insProfile, discProfile, latMembers, sub, dot, cross, norm } from './geo.js';
 export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
@@ -66,6 +66,14 @@ const MAT = {
 let SUN_DIR = null;   // set once three is loaded
 // A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
 const THIN = '~thin';
+/* What is drawn only near the eye, so a yard of detailed equipment still turns quickly: the small
+   fittings (bolts, washers, lugs) are left out past NEAR metres, where they are under a pixel, and
+   an insulator is drawn with every shed up to there and as a plain saw-tooth body beyond. Each is a
+   mesh a CELL of the yard, shown or not by how far off that square is. */
+const FINE = '~fine', CLOSE = '~close', FAR = '~far', NEAR = 45, CELL = 16;
+const LOD = /~(fine|close|far)$/;
+const fineOf = q => q.only3d && !q.pic && (q.k === 'bolts' || (q.k === 'cyl' ? Math.max(q.r, q.r2 || 0, q.len / 2) < 0.036 : q.k === 'box' ? Math.max(...q.s) < 0.072
+  : q.k === 'ring' ? q.R + q.r < 0.036 : q.k === 'sph' ? q.r < 0.03 : false));
 const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence']);
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
 const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
@@ -139,6 +147,7 @@ function texture(kind) {
 }
 
 /* ---- Primitives to geometry ---- */
+const V3 = { sub, dot, cross, unit: norm };
 const UP = () => new T.Vector3(0, 1, 0);
 function orient(g, p, a, len) {
   const q = new T.Quaternion().setFromUnitVectors(UP(), new T.Vector3(a[0], a[1], a[2]).normalize());
@@ -154,29 +163,69 @@ function beam(a, b, r, sides = 4) {
   return orient(g, a, d.map(v => v / L), L);
 }
 function insulator(q) {
-  const pts = insProfile(q.len, q.r, q.rc, q.n, q.m, q).map(([z, r]) => new T.Vector2(r, z));
+  // Close up every housing has its drooping sheds, whatever outline the drawings give it
+  const pts = (q.m === 'glass' ? discProfile(q) : insProfile(q.len, q.r, q.rc, q.n, q.m, q.sh || q.tp ? q : { ...q, sh: 'slim' })).map(([z, r]) => new T.Vector2(r, z));
   // Close both end faces for CAD mesh exports.
   pts.unshift(new T.Vector2(0, 0));
   pts.push(new T.Vector2(0, q.len));
-  const g = new T.LatheGeometry(pts, 16);
+  const g = new T.LatheGeometry(pts, q.m === 'glass' ? 14 : q.r > 0.17 ? 20 : 16);
   return orient(g, q.p, q.a, 0);   // the lathe runs 0..len along +y, so its base lands on p
 }
+/* The same seen from across the yard: a saw-tooth body, no more than a shed every 0.13 m, on eight
+   sides. A twelfth of the triangles, and the same outline to the pixel from there. */
+function insulatorFar(q) {
+  const n = Math.max(3, Math.min(q.n, Math.round(q.len / 0.13))), f = Math.min(0.06, q.len * 0.06), pitch = (q.len - 2 * f) / n, k = z => (q.tp ? q.tp[0] + (q.tp[1] - q.tp[0]) * z / q.len : 1);
+  const pts = [[0, 0], [q.rc * k(0), 0]];
+  for (let i = 0; i < n; i++) { const z = f + pitch * i; pts.push([q.rc * k(z), z], [q.rc * k(z) + (q.r - q.rc) * 0.94, z + pitch * 0.45]); }
+  pts.push([q.rc * k(q.len), q.len - f], [q.rc * k(q.len), q.len], [0, q.len]);
+  return orient(new T.LatheGeometry(pts.map(v => new T.Vector2(...v)), 8), q.p, q.a, 0);
+}
 
-// A lattice member: four angle chords and the bracing of every face (geo.js latMembers), as thin
-// square bars. Each bar is a few triangles; the yard merges them by material.
+/* An angle or a flat from a to b: the outline [x, y] drawn out along the bar, x along u and y along
+   v. The ends stay open: they are always against another member. */
+function bar(a, b, u, v, pg, out) {
+  const n = pg.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = [], P = (c, q) => [0, 1, 2].map(i => c[i] + u[i] * q[0] + v[i] * q[1]);
+  for (let k = 0; k < n; k++) {
+    const q = pg[k], r = pg[(k + 1) % n], L = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, m = [(r[1] - q[1]) / L, (q[0] - r[0]) / L], N = [0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1]);
+    [P(a, q), P(a, r), P(b, r), P(b, q)].forEach((p, j) => { pos.set(p, (k * 4 + j) * 3); nor.set(N, (k * 4 + j) * 3); });
+    const o = k * 4;
+    // (which way round the faces wind depends on the hand of u, v and the bar)
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const d = V3.sub(b, a), hand = V3.dot(V3.cross(u, v), d);
+  if (hand < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setIndex(idx);
+  out.push(g);
+}
+const angleOf = (w, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, w], [0, w]];
+/* A lattice member as it is built: an equal angle at each corner with its heel out, and on every
+   face its bracing, lighter angles bolted flat to the inside of the corner angles with their free
+   legs turned in. Sizes follow the member's width (L45 on a 0.3 m support leg, L150 at the foot of
+   a tower). */
 function lattice(q, out) {
   const M = latMembers(q);
   if (!M) return;
-  const big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
-  const cr = Math.min(0.07, Math.max(0.022, 0.012 + 0.03 * big)), br = Math.max(0.011, cr * 0.5);
-  for (const [a, b] of M.chords) out.push(beam(a, b, cr));
+  const { sub, dot, cross, unit } = V3, big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
+  const leg = Math.min(0.15, Math.max(0.045, 0.03 + 0.07 * big)), t = Math.max(0.005, leg * 0.1), bl = Math.max(0.035, leg * 0.58), bt = Math.max(0.004, bl * 0.1);
+  const flat = (v, d) => { const k = dot(v, d); return unit(v.map((x, i) => x - d[i] * k)); };
+  const fn = M.faces.map(F => F.n);
+  // The chords' corners run [-,-] [+,-] [+,+] [-,+] over the faces -w, +v, +w, -v
+  const at = [[3, 0], [1, 0], [1, 2], [3, 2]];
+  M.chords.forEach(([a, b], i) => {
+    const d = unit(sub(b, a)), [f, h] = at[i].map(k => flat(fn[k].map(x => -x), d));
+    bar(a, b, f, h, angleOf(leg, t), out);
+  });
   const seen = new Set();
   for (const F of M.faces) for (const [a, b] of F.br) {
     // A horizontal at a corner is shared by two faces: one bar
     const key = [a, b].map(v => v.map(x => Math.round(x * 200)).join(',')).sort().join('|');
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(beam(a, b, br));
+    const d = sub(b, a);
+    if (Math.hypot(...d) < 1e-4) continue;
+    const u = unit(d), n = flat(F.n.map(x => -x), u), v = cross(n, u), o = n.map((x, i) => x * t - v[i] * bl / 2);
+    bar(a.map((x, i) => x + o[i]), b.map((x, i) => x + o[i]), v, n, angleOf(bl, bt), out);
   }
 }
 /* Texture coordinates for a textured material: metres over the tile, taken from the world
@@ -277,6 +326,10 @@ function primGeoms0(q, out) {
     out.push(orient(g, q.p, q.a, q.len));
   } else if (q.k === 'ins') {
     out.push(insulator(q));
+  } else if (q.k === 'ext') {
+    out.push(extrude(q));
+  } else if (q.k === 'bolts') {
+    out.push(boltHeads(q));
   } else if (q.k === 'rev') {
     out.push(revolve(q));
   } else if (q.k === 'rotor') {
@@ -306,6 +359,60 @@ function primGeoms0(q, out) {
     if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
     else out.push(beam(q.pts[0], q.pts[1], r, sides));
   }
+}
+/* A section drawn out along its axis (geo.js ext): the outline and its holes capped at both ends,
+   its sides sharing a normal round a rounded corner and keeping an edge at a square one. */
+function extrude(q) {
+  const { unit, cross } = V3, a = q.a, u = q.u, v = cross(a, u), k = q.s2 || [1, 1];
+  const area = pg => pg.reduce((s, p, i) => { const r = pg[(i + 1) % pg.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0);
+  const way = (pg, ccw) => (area(pg) > 0) === ccw ? pg : pg.slice().reverse();
+  const loops = [way(q.pg, true), ...(q.holes || []).map(h => way(h, false))];
+  const pos = [], nor = [], idx = [];
+  const at = (p, far) => { const x = far ? p[0] * k[0] : p[0], y = far ? p[1] * k[1] : p[1], z = far ? q.len : 0; return [0, 1, 2].map(i => q.p[i] + u[i] * x + v[i] * y + a[i] * z); };
+  const put = (p, n) => { pos.push(...p); nor.push(...n); return pos.length / 3 - 1; };
+  for (const pg of loops) {
+    const n = pg.length, face = pg.map((p, i) => { const r = pg[(i + 1) % n], L = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [(r[1] - p[1]) / L, (p[0] - r[0]) / L]; });
+    const N = (f, g) => { const m = g && f[0] * g[0] + f[1] * g[1] > 0.7 ? [f[0] + g[0], f[1] + g[1]] : f; return unit([0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1])); };
+    for (let i = 0; i < n; i++) {
+      const p = pg[i], r = pg[(i + 1) % n], n0 = N(face[i], face[(i + n - 1) % n]), n1 = N(face[i], face[(i + 1) % n]);
+      const A = put(at(p, false), n0), B = put(at(r, false), n1), C = put(at(r, true), n1), D = put(at(p, true), n0);
+      idx.push(A, B, C, A, C, D);
+    }
+  }
+  const tri = T.ShapeUtils.triangulateShape(loops[0].map(p => new T.Vector2(...p)), loops.slice(1).map(l => l.map(p => new T.Vector2(...p)))), all = loops.flat();
+  for (const far of [false, true]) {
+    const base = pos.length / 3, n = far ? a : a.map(x => -x);
+    for (const p of all) put(at(p, far), n);
+    for (const [x, y, z] of tri) far ? idx.push(base + x, base + y, base + z) : idx.push(base + x, base + z, base + y);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+/* Bolt heads: each a hexagon on a round washer, r half the head's width across its corners. One
+   unit head, set down at every place, in one geometry. */
+let head;
+function boltHeads(q) {
+  if (!head) {
+    const w = new T.CylinderGeometry(1.35, 1.35, 0.25, 10, 1, true).translate(0, 0.125, 0), top = new T.RingGeometry(0.7, 1.35, 10, 1).rotateX(-Math.PI / 2).translate(0, 0.25, 0);
+    const h = new T.CylinderGeometry(1, 1, 0.95, 6, 1, true).toNonIndexed(), cap = new T.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 1.2, 0);
+    h.computeVertexNormals(); h.translate(0, 0.725, 0);
+    // (the cap's corners meet the hexagon's: a cylinder starts its corners a quarter turn round from a circle)
+    cap.rotateY(Math.PI / 2);
+    head = mergeAll([w, top, BGU.mergeVertices(h), cap]);
+  }
+  const n = q.pts.length, P = head.attributes.position, N = head.attributes.normal, I = head.index, V = P.count, pos = new Float32Array(V * n * 3), nor = new Float32Array(V * n * 3), idx = new Array(I.count * n);
+  const Q = new T.Quaternion().setFromUnitVectors(UP(), new T.Vector3(...q.a)), v = new T.Vector3();
+  for (let i = 0; i < V; i++) {
+    v.fromBufferAttribute(P, i).multiplyScalar(q.r).applyQuaternion(Q);
+    for (let j = 0; j < n; j++) { const o = (j * V + i) * 3; pos[o] = v.x + q.pts[j][0]; pos[o + 1] = v.y + q.pts[j][1]; pos[o + 2] = v.z + q.pts[j][2]; }
+    v.fromBufferAttribute(N, i).applyQuaternion(Q);
+    for (let j = 0; j < n; j++) { const o = (j * V + i) * 3; nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z; }
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < I.count; i++) idx[j * I.count + i] = I.getX(i) + j * V;
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
 }
 /* A turned or cast shape: its profile [[z, r], ...] swept round the axis a from p. Neighbouring
    faces share a normal where the profile bends gently (a rounded shoulder) and keep an edge where
@@ -837,7 +944,13 @@ export function createView3d(app, host, msg) {
     if (walking) hudFrame();
     requestRender();
   }
-  function draw() { nearPlane(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
+  // Show the near or the far of each square of the yard, by how far off it is (further on a finer screen)
+  function nearFar() {
+    if (!model) return;
+    const D = NEAR * Math.min(2, Math.max(1, renderer.domElement.height / 1000)) + CELL * 0.71;
+    for (const o of model.children) if (o.userData.lod) { const near = camera.position.distanceTo(o.userData.at) < D; o.visible = o.userData.lod === 'far' ? !near : near; }
+  }
+  function draw() { nearPlane(); nearFar(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
   // (while walking, the walk's own frame draws: it is only told something changed)
   function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown && !leaving) draw(); }); }
 
@@ -903,12 +1016,19 @@ export function createView3d(app, host, msg) {
 
   /* The scene's primitives by the material they are drawn in. The site gate's leaves are drawn on
      their own (drawLeaves), to swing open on a walk. */
+  // Into the list of its material (keyOf), and of how near it is drawn from
+  function bin(byMat, q) {
+    const k = keyOf(q);
+    if (q.k === 'ins') { (byMat[k + CLOSE] ||= []).push(q); (byMat[k + FAR] ||= []).push(q); }
+    else (byMat[fineOf(q) ? k + FINE : k] ||= []).push(q);
+  }
+  const cellOf = q => { const p = q.c || q.p || q.pts[0]; return Math.floor(p[0] / CELL) + '_' + Math.floor(p[1] / CELL); };
   function sorted() {
     const byMat = {}, sm = statusMap(app.d);
     stat = sm.any ? sm : null;
     picsFrom(app);
     leafPrims = [];
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else bin(byMat, q); }
     return byMat;
   }
   // Each mesh to make, [its key, its primitives]: a solid material with many of them in a few, by owner
@@ -916,6 +1036,12 @@ export function createView3d(app, host, msg) {
   function partsOf(byMat) {
     const out = [];
     for (const key of Object.keys(byMat)) {
+      if (LOD.test(key)) {
+        const by = new Map();
+        for (const q of byMat[key]) { const c = cellOf(q); if (!by.has(c)) by.set(c, []); by.get(c).push(q); }
+        for (const [c, l] of by) out.push([key + '#c' + c, l]);
+        continue;
+      }
       const all = byMat[key], n = isPic(key) || key === 'fence' || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
       if (n === 1) { out.push([key, all]); continue; }
       const by = Array.from({ length: n }, () => []);
@@ -935,6 +1061,15 @@ export function createView3d(app, host, msg) {
     }
     return l;
   }
+  const farCache = new WeakMap();
+  function farOf(q) {
+    let l = farCache.get(q);
+    if (!l) { l = [insulatorFar(q)]; l[0].deleteAttribute('uv'); farCache.set(q, l); }
+    return l;
+  }
+  const geomsIn = part => part.split('#')[0].endsWith(FAR) ? farOf : geomsOf;
+  // The material a mesh's key names, without what else the key says
+  const plainKey = key => key.replace(LOD, '').replace(THIN, '');
   const sameSig = (a, b) => a.length === b.length && b.every((l, i) => a[i] === l);
   // The pieces of a mesh in one, with how many triangles are whose
   function merged(m, items, sig) {
@@ -966,30 +1101,32 @@ export function createView3d(app, host, msg) {
     const late = () => performance.now() - at > 25;
     for (const q of S.prims) if (!q.planOnly && !q.only2d && !q.pic && q.leaf == null && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) {
       geomsOf(q);
-      (byMat[keyOf(q)] ||= []).push(q);
+      if (q.k === 'ins') farOf(q);
+      bin(byMat, q);
       if (late()) { yield; at = performance.now(); }
     }
     for (const [part, items] of partsOf(byMat)) {
-      const key = part.split('#')[0], sig = items.map(geomsOf), old = mCache.get(part);
-      if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, items, sig));
+      const sig = items.map(geomsIn(part)), old = mCache.get(part);
+      if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(plainKey(part.split('#')[0]), items, sig));
       if (late()) { yield; at = performance.now(); }
     }
     aheadOf = S;
   }
   // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
   function meshOf(part, items) {
-    const key = part.split('#')[0], m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
-    const sig = items.map(geomsOf), old = mCache.get(part);
+    const [key, cell] = part.split('#'), m = plainKey(key), lod = (key.match(LOD) || [])[1];
+    const sig = items.map(geomsIn(part)), old = mCache.get(part);
     if (old && sameSig(old.sig, sig)) return old;
     if (old) { old.mesh.geometry.dispose(); mCache.delete(part); }
     const w = ahead.get(part), { g, cum } = w && sameSig(w.sig, sig) ? w : merged(m, items, sig);
     ahead.delete(part);
     if (!g) return null;
     const mesh = new T.Mesh(g, mat(m));
-    mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
+    mesh.castShadow = !NO_SHADOW.has(m) && !key.includes(THIN) && lod !== 'fine' && !/~(fu|rm)/.test(m) && !isPic(m);
     mesh.receiveShadow = m !== 'fence';
     if (m === 'fence') mesh.renderOrder = 1;
     mesh.userData.cached = true;
+    if (lod) { const [i, j] = cell.slice(1).split('_').map(Number); Object.assign(mesh.userData, { lod, at: new T.Vector3((i + 0.5) * CELL, (j + 0.5) * CELL, 4) }); }
     // Cumulative triangle counts to owners, for picking
     const e = { sig, mesh, pick: { mesh, cum }, live: built };
     mCache.set(part, e);
@@ -1003,7 +1140,7 @@ export function createView3d(app, host, msg) {
     const S = app.S, SLICE = 30, parts = partsOf(sorted()), n = parts.reduce((k, p) => k + p[1].length, 0);
     let at = performance.now(), done = 0;
     const pause = async f => { if (performance.now() - at < SLICE) return true; say(f); await breathe(); at = performance.now(); return shown && app.S === S; };
-    for (const [, items] of parts) for (const q of items) { geomsOf(q); if (!(++done % 40) && !await pause(done / n * 0.75)) return false; }
+    for (const [key, items] of parts) { const of = geomsIn(key); for (const q of items) { of(q); if (!(++done % 40) && !await pause(done / n * 0.75)) return false; } }
     for (let i = 0; i < parts.length; i++) { meshOf(...parts[i]); if (!await pause(0.75 + 0.2 * (i + 1) / parts.length)) return false; }
     say(0.95);
     await breathe();
