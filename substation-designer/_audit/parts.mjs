@@ -20,6 +20,8 @@ const TEXT = {
   'ct.cores': ['0.2S', '5P20, 5P20, TPY, TPY, 0.5, 0.2S'],
   'vt.ratio': ['132/√3 : 0.11/√3 kV', '132/√3 : 0.11/√3 : 0.11/√3 : 0.11/3 kV'],
   'vt.cls': ['0.2/3P', '0.1 300 VA/0.5 100 VA/3P 100 VA'],
+  'cvt.ratio': ['132/√3 : 0.11/√3 kV', '132/√3 : 0.11/√3 : 0.11/√3 : 0.11/3 kV'],
+  'cvt.cls': ['0.2/3P', '0.2 25 VA/3P 25 VA', '0.2 200 VA/3P 50 VA'],
 };
 const args = process.argv.slice(2), list = args.includes('--list'), only = args.filter(a => !a.startsWith('--'));
 let bad = 0, n = 0;

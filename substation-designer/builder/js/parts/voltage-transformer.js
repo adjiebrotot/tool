@@ -34,7 +34,7 @@
 import { Detail, bolt, bolts, boltCircle, face } from './detail.js';
 import { rrect, lug, upn, steel, plate as sheet, pad, gusset } from './shapes.js';
 import { def, SUPH, SUPPORT, MAT, Geo, insR, support, interp, r2, legR } from './common.js';
-import { CREEP, vtInsH, vtTank, VT_AB, flange, marshal, casting, housing } from './instr.js';
+import { CREEP, vtInsH, vtTank, VT_AB, vtClasses, flange, marshal, casting, housing } from './instr.js';
 import { bellowsCover, lugs, secondaryBox, flankFittings, mountPlate } from './current-transformer.js';
 import { clearanceN } from '../classes.js';
 
@@ -66,12 +66,7 @@ export const vtStd = (c, P) => ({ sf6: 3000, resin: 800 })[vtBuild(c, P)] || (c.
 /* The secondary windings the ratio lists, after the primary: "132000/√3 : 110/√3 : 110/3" has two, the
    second a residual one. Empty where there is no ":". */
 export const vtSecondaries = ratio => String(ratio || '').split(':').slice(1).map(s => s.trim()).filter(Boolean).map(s => ({ s, da: /\/\s*3(?![\d.])/.test(s) }));
-// The classes with their burdens: "0.2 100 VA/3P 50 VA", "100 VA 0.2/3P", IEEE's "0.3 WXYZ" too
-const IEEE = { W: 12.5, X: 25, M: 35, Y: 75, Z: 200 };
-export const vtClasses = text => String(text || '').replace(/(\d),(\d)/g, '$1.$2').split('/').map(s => s.trim()).filter(Boolean).map(s => {
-  const va = s.match(/([\d.]+)\s*VA/i), k = s.replace(/[\d.]+\s*VA/i, '').match(/\d*\.?\d+/), w = s.match(/[WXMYZ]+/);
-  return { cls: k ? +k[0] : 0, VA: va ? +va[1] : w ? w[0] === 'ZZ' ? 400 : Math.max(...[...w[0]].map(l => IEEE[l])) : 0 };
-});
+export { vtClasses };   // (read in instr.js, for the CVT's tank too)
 // The output a core must be made for to hold those classes at those burdens
 export const vtNeed = text => 5000 / 1500 * vtClasses(text).reduce((s, w) => s + (w.cls > 0 ? w.VA / w.cls : 0), 0);
 export const vtWindings = P => clamp(Math.max(vtSecondaries(P.ratio).length, vtClasses(P.cls).length), 1, 6);

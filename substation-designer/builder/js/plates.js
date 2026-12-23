@@ -28,6 +28,7 @@ import { DEFS } from './library.js';
 import { feedsItem } from './model.js';
 import { SIGNS } from './parts/signs.js';
 import { nerMass } from './parts/earthing-resistor.js';
+import { cvtMass } from './parts/capacitor-voltage-transformer.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -345,7 +346,7 @@ function plate(X, q, R, t) {
     cls.forEach((k, i) => rows.push([L(X, 'wdg') + ' ' + (i + 1) + 'a-' + (i + 1) + 'n', /\d\s*VA\b/i.test(k) ? k.trim() : k.trim() + ', ' + (/P/.test(k) ? 50 : 25) + ' VA']));
     row('vf', '1' + dp(X) + '2 ' + V(X, 'cont') + ', 1' + dp(X) + '5 30 s');
     if (t === 'cvt') row('cap', nf(X, pos(P.C) || 4400) + ' pF');
-    row('mass', kg(X, (t === 'cvt' ? 160 : 140) + Um * 2.8));
+    row('mass', kg(X, t === 'cvt' && P.stackH ? cvtMass({ ...c, Um }, P) : (t === 'cvt' ? 160 : 140) + Um * 2.8));
   } else if (t === 'sa') {
     const ur = pos(P.Ur) || (SA_UR.find(r => r[0] >= Um) || SA_UR[SA_UR.length - 1])[1];
     top(nf(X, ur)); row('std', stdOf(X, 'sa')); row('Ur', nf(X, ur) + ' kV'); row('Uc', nf(X, Math.round(ur * 0.8)) + ' kV');
