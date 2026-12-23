@@ -51,7 +51,7 @@ const MAT = {
   porc: { c: 0x4c2718, r: 0.14 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
   glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
   cu: { c: 0xb87333, r: 0.35, m: 0.8 }, steelw: { c: 0x464b50, r: 0.5, m: 0.5 },
-  fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
+  fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1, net: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
   road: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, trench: { c: 0xa6a49d, r: 0.95, t: 'conc', tile: 2.5 },
   bld: { c: 0xd9d4c8, r: 0.9, t: 'conc', tile: 2.5 }, roof: { c: 0x5d6670, r: 0.45, m: 0.35 }, door: { c: 0x4d5b69, r: 0.55, m: 0.2 },
   wall: { c: 0xb6b2a8, r: 0.95, t: 'conc', tile: 2.5 }, stone: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
@@ -66,6 +66,8 @@ const MAT = {
   phB: { c: 0x1f4f9e, r: 0.5 },
   // Brushed stainless sheet
   inox: { c: 0xc8cbcc, r: 0.42, m: 0.35 },
+  // Meshes at their true size (parts/barrier.js): 50 mm chain link, 50 x 200 mm and 76.2 x 12.7 mm welded
+  chain: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'chain', tile: 0.2121, net: 1 }, weld: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weld', tile: 0.2, net: 1 }, weldf: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weldf', tile: 0.0762, net: 1 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
   // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
@@ -82,7 +84,9 @@ const FINE = '~fine', CLOSE = '~close', FAR = '~far', NEAR = 45, CELL = 16;
 const LOD = /~(fine|close|far)$/;
 const fineOf = q => q.only3d && !q.pic && (q.k === 'bolts' || (q.k === 'cyl' ? Math.max(q.r, q.r2 || 0, q.len / 2) < 0.036 : q.k === 'box' ? Math.max(...q.s) < 0.072
   : q.k === 'ring' ? q.R + q.r < 0.036 : q.k === 'sph' ? q.r < 0.03 : false));
-const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence']);
+const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence', 'chain', 'weld', 'weldf']);
+// A material seen through: its texture is wires on a clear ground
+const isNet = m => !!(MAT[m] && MAT[m].net);
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
 const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
 
@@ -168,6 +172,21 @@ function texture(kind) {
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = g(195 + rnd() * 25 | 0); c.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); }
     });
     t.userData = { mean: 0.6 };
+  } else if (kind === 'chain' || kind === 'weld' || kind === 'weldf') {
+    /* [cells across, cells up, wire in px] of a 256 px tile. Its smaller copies are drawn, not averaged: true wires
+       under a pixel wide would fade to nothing, so they thicken with distance and end as an even grey veil */
+    const [nx, ny, w] = kind === 'chain' ? [3, 3, 6.5] : kind === 'weld' ? [4, 1, 9] : [1, 6, 14], levels = [];
+    for (let n = 256, l = 0; n >= 1; n /= 2, l++) canvasTex(n, c => {
+      levels.push(c.canvas);
+      if (n / Math.max(nx, ny) < 7) { c.fillStyle = 'rgba(178,184,187,' + (kind === 'weldf' ? 0.55 : 0.36) + ')'; c.fillRect(0, 0, n, n); return; }
+      const v = Math.max(1, w * n / 256 * (1 + 0.35 * l));
+      const line = (x0, y0, x1, y1) => { for (const [col, lw] of [['#767c7f', v], ['#f4f6f7', v * 0.55]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } };
+      if (kind === 'chain') for (let i = -nx; i <= 2 * nx; i++) { line(i * n / nx, 0, i * n / nx + n, n); line(i * n / nx, n, i * n / nx + n, 0); }
+      else { for (let i = 0; i < nx; i++) line((i + 0.5) * n / nx, 0, (i + 0.5) * n / nx, n); for (let i = 0; i < ny; i++) line(0, (i + 0.5) * n / ny, n, (i + 0.5) * n / ny); }
+    });
+    t = canvasTex(256, c => c.drawImage(levels[0], 0, 0));
+    t.mipmaps = levels; t.generateMipmaps = false;
+    t.userData = { mean: 1 };
   }
   return (TEX[kind] = t);
 }
@@ -281,10 +300,10 @@ function lattice(q, out) {
    A chain-link panel instead runs along its own length and up its height. */
 function projUV(g, tile, q) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), k = 1 / tile;
-  const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), fence = q.m === 'fence' && q.k === 'box';
+  const bent = q.k === 'ext' && isNet(q.m), c = bent ? q.a[0] : Math.cos(q.yaw || 0), s = bent ? q.a[1] : Math.sin(q.yaw || 0), fence = bent || isNet(q.m) && q.k === 'box';
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (fence) { uv[i * 2] = (q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
+    if (fence) { uv[i * 2] = (bent || q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
     if (az >= ax && az >= ay) { uv[i * 2] = x * k; uv[i * 2 + 1] = y * k; }
     else if (ay >= ax) { uv[i * 2] = x * k; uv[i * 2 + 1] = z * k; }
@@ -845,7 +864,7 @@ export function createView3d(app, host, msg) {
     const [m, tint] = name.split('~'), s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
     const col = new T.Color(s.c);
     if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
-    const clear = m === 'fence';
+    const clear = isNet(m);
     const M = new T.MeshStandardMaterial({
       color: col, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: tx,
       transparent: clear, side: clear ? T.DoubleSide : T.FrontSide, depthWrite: !clear, alphaTest: clear ? 0.02 : 0,
@@ -1125,7 +1144,7 @@ export function createView3d(app, host, msg) {
         for (const [c, l] of by) out.push([key + '#c' + c, l]);
         continue;
       }
-      const all = byMat[key], n = isPic(key) || key === 'fence' || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
+      const all = byMat[key], n = isPic(key) || isNet(key) || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
       if (n === 1) { out.push([key, all]); continue; }
       const by = Array.from({ length: n }, () => []);
       for (const q of all) { const o = q.o || ''; let h = ownN.get(o); if (h === undefined) ownN.set(o, h = Math.abs(hash(o))); by[h % n].push(q); }
@@ -1206,8 +1225,8 @@ export function createView3d(app, host, msg) {
     if (!g) return null;
     const mesh = new T.Mesh(g, mat(m));
     mesh.castShadow = !NO_SHADOW.has(m) && !key.includes(THIN) && lod !== 'fine' && !/~(fu|rm)/.test(m) && !isPic(m);
-    mesh.receiveShadow = m !== 'fence';
-    if (m === 'fence') mesh.renderOrder = 1;
+    mesh.receiveShadow = !isNet(m);
+    if (isNet(m)) mesh.renderOrder = 1;
     mesh.userData.cached = true;
     if (lod) { const [i, j] = cell.slice(1).split('_').map(Number); Object.assign(mesh.userData, { lod, at: new T.Vector3((i + 0.5) * CELL, (j + 0.5) * CELL, 4) }); }
     // Cumulative triangle counts to owners, for picking
@@ -1828,8 +1847,8 @@ export function createView3d(app, host, msg) {
       const g = mergeAll(list);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = m !== 'fence';
-      if (m === 'fence') mesh.renderOrder = 1;
+      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = !isNet(m);
+      if (isNet(m)) mesh.renderOrder = 1;
       leafGrp.add(mesh);
       picks.push({ mesh, cum: [[(g.index ? g.index.count : g.attributes.position.count) / 3, 'gate']], leaf: true });
     }
@@ -2508,11 +2527,12 @@ export function createView3d(app, host, msg) {
     }
     const mats = {};
     // The same materials as the view (their canvas textures go into the file too); the fence
-    // panel is cut out with a mask, which every glTF viewer draws
+    // panel is cut out with a mask, which every glTF viewer draws. The finer meshes keep blending: a mask
+    // drops wires thinner than half a pixel
     // Keep cutouts and printed faces even in a compact component GLB.
-    const textured = m => m === 'fence' || isPic(m);
+    const textured = m => isNet(m) || isPic(m);
     const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
-    const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && m !== 'fence' ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
+    const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && !isNet(m) ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);

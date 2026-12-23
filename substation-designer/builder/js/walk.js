@@ -35,7 +35,7 @@ export const WALK = { STEP, HEAD, R: 0.26, NONE };
 // Tubes that are wires or cables: overhead, in a trench or too thin to stop anyone
 const WIRE = new Set(['cond', 'cable', 'steelw', 'cu', 'duct']);
 // See-through: never hides the figure
-const CLEAR = new Set(['fence', 'glass', 'gate']);
+const CLEAR = new Set(['fence', 'chain', 'weld', 'weldf', 'glass', 'gate']);
 // Items walked on or under, not shown as a thing to look at
 const FLAT = new Set(['road', 'trench', 'duct']);
 
