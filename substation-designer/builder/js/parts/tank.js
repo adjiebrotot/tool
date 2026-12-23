@@ -40,16 +40,19 @@ export const breathers = hv => hv >= 220 ? 3 : hv >= 66 ? 2 : 1;
 /* D: txDims and besides oct (the length of the tap changer's compartment), lvHalf (how far along the
    tank what stands on the LV wall reaches from the middle, 0 for open bushings), lvLow (the underside
    of the LV arresters' bracket, if there is one), lvBar (where an LV neutral's bar comes down the
-   wall), hvK (the HV, kV) */
+   wall), hvK (the HV, kV). A shunt reactor also gives reactor (its masses), stiff (draws its own wall
+   stiffeners, from 0.1 m over the tank's bottom up hs) and wallOut (how far off the wall its pipes run,
+   to pass outside those) */
 export function txTank(g, D, G) {
-  const d = new Detail(g), { L, W, H } = D, { zb, zt, zc } = G, mass = massOf(D.oil).total;
+  const d = new Detail(g), { L, W, H } = D, { zb, zt, zc } = G, mass = massOf(D.oil, D.reactor).total;
   // The shell, its corners bent from the plate
   flat(g.box(0, 0, zb, W, L, H, 'tank'));
   d.ext([0, 0, zb], up, H + 0.015, rrect(W, L, 0.07, 3), 'tank', { u: X });
   // Stiffeners up to the belt under the rim
   const { ribs } = wallBays(L), dp = Math.min(0.115, Math.max(0.07, 0.026 * H)), hs = H - 0.4;
+  if (D.stiff) D.stiff(g, d, hs);
   for (const s of [-1, 1]) {
-    for (const y of ribs) {
+    for (const y of D.stiff ? [] : ribs) {
       flat(g.box(s * (W / 2 + 0.05), y, zb + 0.1, 0.1, 0.12, H - 0.2, 'tank'));
       if (hs > 0.25) d.ext([s * W / 2, y + s * 0.06, zb + 0.1], [0, -s, 0], 0.12, [[0, 0], [dp, 0.05], [dp, hs], [0, hs]], 'tank', { u: [s, 0, 0] });
     }
@@ -166,7 +169,7 @@ function conservator(g, D, G) {
      no such gap: both then drop between the LV cable box and its arresters and hang under these. */
   const z1 = ZP + ZR + 1.2 + 0.4, n = breathers(D.hvK || 0), oil = Math.max(500, D.oil || 0);
   const r = Math.min(0.09, Math.max(0.055, 0.09 * Math.cbrt(oil / n / 30000))), r2 = Math.max(0.055, r * 0.85), pitch = q => 2.4 * q + 0.05;
-  const xw = -W / 2 - 0.235, wall = (x, y, z) => d.box((x - W / 2) / 2, y, z, -(x + W / 2), 0.05, 0.05, 'steel');
+  const xw = -W / 2 - (D.wallOut || 0.235), wall = (x, y, z) => d.box((x - W / 2) / 2, y, z, -(x + W / 2), 0.05, 0.05, 'steel');
   /* k breathers in series of radius q about y, their tops at z, on a pipe from the conservator over the edge of the
      cover and down the wall x; via: the level place it comes down at, if not over them; leg: the y of the
      conservator's leg it is clamped to, where that stands off the wall */

@@ -351,8 +351,15 @@ function neutralBar(g, G, W, s, n, xo, held) {
                  from 40 MVA, the top filter valve diagonally opposite, a fixed ladder to the
                  cover behind a lockable guard, the rating plate, covered cable trays under the rim
                  from the bushing current transformers to the marshalling cabinet, whose door has a
-                 window over the oil and winding temperature indicators, and the neutral's copper bar */
-function fittings(g, P, D, G, o) {
+                 window over the oil and winding temperature indicators, and the neutral's copper bar
+   A shunt reactor carries the same ones (shunt-reactor.js), and says besides: o.plain (no taps at all),
+   o.headY (where along the tank the tap changer's head goes), o.busy (more
+   circles on the cover, [x, y, r], to keep clear of), o.wall (more places on the +x wall, [y, half width]), o.noBar (its neutral does not come down
+   the tank) and o.walls (its own stiffeners: { p, m } for the +x and -x wall, each { ribs, bays } as
+   wallBays gives them, hw half a stiffener's width and off how far one stands off the wall: its plates go
+   on one, wide enough for them, not between two).
+   Gives { spot (finds and takes a free place on the cover), heads, topValve }. */
+export function fittings(g, P, D, G, o) {
   const d = new Detail(g), { W, L, H } = P, { zb, zt, zc } = G, T = o.T;
   const trR = kv => 0.2 + kv / 1500;          // a bushing turret's radius (bushing())
   // What stands on the cover, as circles in plan, for placing what still has to go there
@@ -362,6 +369,7 @@ function fittings(g, P, D, G, o) {
   if (!o.cable) for (const i of [-1, 0, 1]) obst.push([-W / 2 + 0.45, i * P.lvS, trR(P.lv) + 0.12]);
   if (o.ln) obst.push([o.ln.x, o.ln.y, trR(o.ln.kv) + 0.1]);
   if (o.tr) for (const x of o.tr.xs) obst.push([x, o.tr.y, trR(Math.max(12, P.tv * 1.5)) + 0.1]);
+  if (o.busy) obst.push(...o.busy);
   const over = Math.abs(G.cx) + G.cr * 0.3 <= W / 2;
   if (over) for (const s of [-1, 1]) for (const sx of [-1, 1]) obst.push([G.cx + sx * G.cr * 0.55, G.cy + s * G.clen * 0.32, 0.12]);
   const bp = buchholzPipe(D, G);
@@ -371,7 +379,7 @@ function fittings(g, P, D, G, o) {
      else between two phases; the others along the tank where the cover has room */
   const heads = [];
   if (T) {
-    const hx = Math.max(W / 2 - 1.5, Math.min(0, -W / 2 + T.R + 0.1)), hy = o.hvBox && o.hvBox.air ? -Math.min(L / 2 - 0.45, o.hvBox.box + 0.5) : P.hvS / 2;
+    const hx = Math.max(W / 2 - 1.5, Math.min(0, -W / 2 + T.R + 0.1)), hy = o.headY != null ? o.headY : o.hvBox && o.hvBox.air ? -Math.min(L / 2 - 0.45, o.hvBox.box + 0.5) : P.hvS / 2;
     const take = y => { heads.push([hx, y]); obst.push([hx, y, T.R + 0.08], [hx - (T.R + 0.16) * Math.SQRT1_2, y + (T.R + 0.16) * Math.SQRT1_2, 0.14]); };
     take(hy);
     obst.push([hx + 0.6, hy, 0.12]);
@@ -383,7 +391,7 @@ function fittings(g, P, D, G, o) {
       if (best != null) take(best);
     }
     tapChanger(g, P, G, T, heads);
-  } else tapWheel(g, P, G, tapPlan(P));
+  } else if (!o.plain) tapWheel(g, P, G, tapPlan(P));
   // The free spot on the cover nearest a wanted one (r its radius), kept inside the cover's edge
   const spot = (x0, y0, r) => {
     let best = null;
@@ -413,19 +421,19 @@ function fittings(g, P, D, G, o) {
     }
   }
 
-  const { bays, ribs } = wallBays(L);
-  const near = y => bays.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a);
+  const { bays, ribs } = o.walls ? o.walls.p : wallBays(L), lvBays = o.walls ? o.walls.m.bays : bays, ribW = o.walls ? o.walls.hw + 0.09 : 0.15, off = o.walls ? o.walls.off : 0;
+  const near = y => (o.walls && ribs.length ? ribs : bays).reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a);
   // Rating plate on the +x wall, in the bay nearest where a reactor's stands: blue enamel, its
   // rows of figures and the connection diagram
   const rp = [W / 2 + 0.012, near(-L * 0.2), zb + 1.3];
   const zp = Math.min(zt - 0.4, zb + 1.55);
-  ratingPlate(g, [W / 2 + 0.004, rp[1], zp], [1, 0, 0], 0.4, 0.54);
+  ratingPlate(g, [W / 2 + 0.004 + off, rp[1], zp], [1, 0, 0], 0.4, 0.54);
   // Over it, the transformer's name and tag, to be read from the road
-  if (zt - zp >= 0.75) placard(g, [W / 2 + 0.002, rp[1], zp + 0.42], [1, 0, 0], 0.6, 0.2, 'label');
+  if (zt - zp >= 0.75) placard(g, [W / 2 + 0.002 + off, rp[1], zp + 0.42], [1, 0, 0], off ? 0.42 : 0.6, 0.2, 'label');
 
   // The neutral's bar, on the line the yard's lead takes: held off the wall where it runs beside it
   const barH = o.hn && !o.hvc ? o.hn.y : null;
-  if (o.hn) neutralBar(g, G, W, 1, o.term.n, W / 2 + (o.hvc ? 1.2 : 0.45), !o.hvc);
+  if (o.hn && !o.noBar) neutralBar(g, G, W, 1, o.term.n, W / 2 + (o.hvc ? 1.2 : 0.45), !o.hvc);
   if (o.ln) neutralBar(g, G, W, -1, o.term.ln, W / 2 + 0.45, true);
   else if (o.term.ln) {
     // Out of the LV cable box through a bushing in its front, then down clear of the cables
@@ -558,7 +566,7 @@ function fittings(g, P, D, G, o) {
     const tray = (a, b, u) => steel(d, a, b, S, u);
     if (!o.hvc) {
       if (P.hv >= 66) {
-        tray([xh, ye - 0.041, z], [xh, P.hvS + 0.2, z]);
+        tray([xh, ye - 0.041, z], [xh, o.walls && o.hn ? Math.max(P.hvS + 0.2, o.hn.y) : P.hvS + 0.2, z]);
         const xb = Math.min(W / 2 + 0.05, W / 2 - 0.5 + trR(P.hv) + 0.06), xe = W / 2 + 0.105;
         for (const i of [-1, 0, 1]) d.tube(roundedRun([[xb, i * P.hvS, zc + 0.03], [xe, i * P.hvS, zc + 0.03], [xe, i * P.hvS, z], [xh + 0.03, i * P.hvS, z]], 0.04), 0.014, 'galv');
         if (o.hn && o.hn.kv >= 66) { const y = o.hn.y - trR(o.hn.kv) - 0.06; d.tube(roundedRun([[o.hn.x, y, zc + 0.03], [xe, y, zc + 0.03], [xe, y, z], [xh + 0.03, y, z]], 0.04), 0.014, 'galv'); }
@@ -635,7 +643,7 @@ function fittings(g, P, D, G, o) {
   // Valves at the +y end of the -x wall: drain, sampling, bottom filter; a DGA monitor from 40 MVA
   {
     // In the wall's bays, clear of conservator legs on the ground
-    const bay = (y, not = []) => bays.filter(b => clearOfLegs(b) && not.every(n => Math.abs(b - n) > 0.3)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    const bay = (y, not = []) => lvBays.filter(b => clearOfLegs(b) && not.every(n => Math.abs(b - n) > 0.3)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
     const yv = bay(L / 2 - 0.75), x0 = -W / 2, zv = zb + 0.22;
     const valve = (y, z, r, len) => {
       g.cylAx([x0, y, z], [x0 - len, y, z], r, 'steel');
@@ -659,9 +667,10 @@ function fittings(g, P, D, G, o) {
     }
     // Top filter valve diagonally opposite, on the +x wall at the -y end: between two stiffeners,
     // clear of the lifting lug, the rating plate, the neutral's bar and the tap changer's drive
-    const zf = zt - 0.48, inWay = [...ribs.map(y => [y, 0.15]), [-(L / 2 - 0.35), 0.24], [rp[1], 0.42]];
+    const zf = zt - 0.48, inWay = [...ribs.map(y => [y, ribW]), [-(L / 2 - 0.35), 0.24], [rp[1], 0.42]];
     if (barH != null) inWay.push([barH, 0.28]);
-    if (heads.length) inWay.push([heads[0][1], 0.45]); else inWay.push([-L * 0.05, 0.3]);
+    if (o.wall) for (const [y, w] of o.wall) inWay.push([y, w + 0.1]);
+    if (heads.length) inWay.push([heads[0][1], 0.45]); else if (!o.plain) inWay.push([-L * 0.05, 0.3]);
     if (o.hvBox) inWay.push([0, o.hvBox.box + 0.25]);
     for (let y = -L / 2 + 0.2; y <= 0 && topValve == null; y += 0.025) if (inWay.every(([b, w]) => Math.abs(y - b) >= w)) topValve = y;
     if (topValve != null) {
@@ -700,10 +709,13 @@ function fittings(g, P, D, G, o) {
     const busy = [[rp[1], 0.3]];
     if (topValve != null) busy.push([topValve, 0.15]);
     if (barH != null) busy.push([barH, 0.2]);
-    if (T) busy.push([heads[0][1], T.drive.w / 2 + 0.05]); else busy.push([-L * 0.05, 0.2]);
+    if (o.wall) busy.push(...o.wall);
+    if (T) busy.push([heads[0][1], T.drive.w / 2 + 0.05]); else if (!o.plain) busy.push([-L * 0.05, 0.2]);
+    if (o.walls) for (const y of ribs) busy.push([y, o.walls.hw - 0.03]);
     const turrets = [];
     for (const i of [-1, 0, 1]) turrets.push([W / 2 - 0.5, i * P.hvS, trR(P.hv)]);
     if (o.hn) turrets.push([o.hn.x, o.hn.y, trR(o.hn.kv)]);
+    if (o.busy) turrets.push(...o.busy.map(([x, y, r]) => [x, y, r - 0.16]));
     let yl = null;
     for (let y = L / 2 - 0.8; y >= -(L / 2 - 0.8); y -= 0.05) {
       if (busy.some(([b, w]) => Math.abs(y - b) < w + 0.25)) continue;
@@ -729,4 +741,5 @@ function fittings(g, P, D, G, o) {
       placard(g, [xl + 0.072, yl, z0 + (zg - z0) * 0.62], [1, 0, 0], 0.3, 0.45, 'climb');
     }
   }
+  return { spot, heads, topValve };
 }

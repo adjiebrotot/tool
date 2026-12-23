@@ -74,13 +74,38 @@ function reactorDims(P) {
   /* A gapped-core shunt reactor in a tank built to the railway profile: a 120 Mvar 420 kV unit is
      about 7 m long, 3.3 m wide and 4.6 m high with 51 t of oil (TenneT data). Radiators at one end
      up to about 60 Mvar, at both ends above. */
-  const m = Math.max(1, P.mvar);
-  let L = 2.0 + 1.05 * Math.pow(m, 0.34);
+  const m = Math.max(1, P.mvar), k = reGrow(P), lean = reLean(P);
+  let L = reLength(P);
   /* Never so short that the three HV bushings lose their spacing (hvGap, as on a transformer), nor
      that the neutral bushing, past the outer HV bushing, has its turret clear of the HV turret and
      0.35 m to the tank end: a small reactor at a high voltage is a long tank. */
-  if (P.hv > 0) L = Math.max(L, Math.ceil(2 * (hvGap(P.hv) + reNeutGap(P) + 0.35) * 20) / 20);
-  return { L, W: Math.min(3.4, 1.5 + 0.4 * Math.pow(m, 0.3)), H: 2.0 + 0.6 * Math.pow(m, 0.3), radN: m < 30 ? 1 : 2, radOne: m < 60, single: true };
+  if (lean) L = lean.L;
+  else if (P.hv > 0) L = Math.max(L, Math.ceil(2 * (hvGap(P.hv) + reNeutGap(P) + 0.35) * 20) / 20);
+  return { L, W: Math.min(3.4, 1.5 + 0.4 * Math.pow(m, 0.3)) + 2 * k, H: 2.0 + 0.6 * Math.pow(m, 0.3), radN: m < 30 ? 1 : 2, radOne: m < 60, single: true };
+}
+// The length its rating alone asks for
+const reLength = P => 2.0 + 1.05 * Math.pow(Math.max(1, P.mvar), 0.34) + 6 * reGrow(P);
+/* What a variable reactor's range asks of its tank. Reactance goes with the square of the turns, so the
+   lowest rating r (a share of the full one) needs 1 / sqrt(r) times the turns: 1.41 times at 50%, 2.24
+   times at 20%. The extra turns are a regulating winding outside the main one (ABB Review special
+   report, Variable shunt reactors), so its depth widens the tank by twice as much and lengthens it by
+   that for each of three limbs. Here: the change in that depth from the usual 50% range, m. With 0.05 m
+   at 50%, a 250 Mvar 400 kV unit that goes down to 20% weighs the 367 t of Siemens' for Amprion. */
+export const reGrow = P => P.reg === 'vsr' && P.vmin > 0 ? Math.round(500 * ((1 / Math.sqrt(P.vmin / 100) - 1) / (Math.SQRT2 - 1) - 1)) / 1e4 || 0 : 0;
+// The oil that adds, L: about 0.6 of the volume the tank gains, as on a transformer
+export const reOil = P => { const k = reGrow(P), D = reactorDims({ ...P, hv: 0 }); return k ? Math.round(600 * D.H * (D.W * D.L - (D.W - 2 * k) * (D.L - 6 * k)) / 100) * 100 : 0; };
+/* Outer HV bushings that lean out (offered here from 110 kV, judged): the terminals stay as far
+   apart, and the tank is only as long as its core (BHEL's 400 kV reactors for PGCIL, drawings 3 469 00
+   01822 and 01831: 28 degrees on a 6.8 m tank of 125 Mvar, 30 degrees on one of 80 Mvar, terminals
+   5.12 m apart). They lean as far as that takes, 12 to 30 degrees, and leave room for the neutral's
+   turret between the middle phase and an outer one. a the angle, y where a turret stands, s the
+   terminals' spacing, up how far along its axis a bushing stands clear of the cover. */
+export function reLean(P) {
+  if (P.bush !== 'lean' || !(P.hv >= 110)) return null;
+  const tr = 0.2 + P.hv / 1500, up = 0.55 * tr, top = up + bushTop(P.hv, 1.12), s = Math.max(0.5 + P.hv / 160, hvGap(P.hv)), L0 = reLength(P);
+  const least = 2 * tr + 2 * (0.2 + reNeutKv(P) / 1500) + 0.3;
+  const y = Math.max(least, s - top * 0.5, Math.min(L0 / 2 - tr - 0.5, s - top * 0.208));
+  return s - y < top * 0.05 ? null : { s, y, up, a: Math.asin((s - y) / top), L: Math.max(L0, Math.ceil(2 * (y + tr + 0.5) * 20) / 20) };
 }
 export const reactorOil = mvar => Math.round(2100 * Math.pow(Math.max(1, mvar), 0.7) / 100) * 100;
 // Masses in t: oil at 0.88 kg/L; filled about 3.2 times the oil (3.7 for a reactor), shipped
@@ -95,7 +120,7 @@ function oilGeom(D) {
   const radD = D.radN > 0 ? RAD_D : 0;
   const zb = ZP + ZR + ZS, zt = zb + D.H, zc = zt + 0.1;
   const px = D.W / 2 + 0.4, py = D.L / 2 + radD + 0.3;
-  const bx = D.W / 2 + 0.6 + D.bundM, by = D.L / 2 + radD + 0.5 + D.bundM;
+  const bx = D.W / 2 + 0.6 + D.bundM, by = Math.max(D.L / 2 + radD + 0.5 + D.bundM, D.byMin || 0);
   const area = Math.max(1, 4 * bx * by - 4 * px * py - 2 * 0.5 * Math.max(0, bx - px));
   /* Conservator: about 8.5% of the oil in a horizontal cylinder along the tank (most of its length),
      on brackets over the LV side. It keeps that volume; where it stands, not how long it is, keeps
@@ -393,11 +418,12 @@ export function marshallingBox(g, W, L, z, o = {}) {
 // Half the rail gauge under a tank of length L: 2940 mm, 1435 mm under a short tank
 export const railY = L => L >= 3.6 ? 1.47 : 0.7175;
 /* The Buchholz relay's pipe: up from the cover, then rising (at least 2%) to the conservator.
-   D.fit marks a power transformer, whose fittings (the relay, its valves, the pressure relief
-   device, gauges, rating plate and base) power-transformer.js draws in full. */
+   D.fit marks a unit whose fittings (the relay, its valves, the pressure relief device, gauges,
+   rating plate and base) power-transformer.js draws in full. D.pipeH: how high over the cover the
+   pipe turns, where not at the usual height. D.byMin: the least half length of the bund. */
 export function buchholzPipe(D, G) {
   const xp = Math.max(-D.W / 2 + 0.3, Math.min(D.W / 2 - 0.3, G.cx)), yp = G.cy - G.clen * 0.12;
-  return { xp, yp, pB: [xp, yp, G.zc + (D.fit ? 0.2 : 0.35)], pC: [G.cx, yp + 0.5, G.cz - G.cr + 0.02] };
+  return { xp, yp, pB: [xp, yp, G.zc + (D.pipeH || (D.fit ? 0.2 : 0.35))], pC: [G.cx, yp + 0.5, G.cz - G.cr + 0.02] };
 }
 
 export function oilUnit(g, D, G) {
@@ -594,7 +620,7 @@ export function txDims(P) {
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
 
-export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, hvGap(P.hv)));
+export const reS = (P, R) => reLean(P) ? reLean(P).s : Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, hvGap(P.hv)));
 /* ---- Shunt reactor -------------------------------------------------------------------------- */
 // The neutral bushing's voltage: graded insulation, about 0.3 of the line voltage (at most 72.5 kV)
 // when solidly earthed; higher behind a neutral earthing reactor, which lifts the neutral during
@@ -602,7 +628,10 @@ export const reS = (P, R) => Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, 
 export const reNeutKv = P => P.neut === 'ngr' ? Math.min(P.hv * 0.4, 132) : Math.min(P.hv * 0.3, 72.5);
 // From the outer HV bushing to the neutral bushing along the tank: their turrets apart by 0.25 m.
 export const reNeutGap = P => Math.max(0.8, 0.4 + ((P.hv || 0) + reNeutKv(P)) / 1500 + 0.25);
-export function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, single: true, radOne: R.radOne, bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH }); }
+/* A terminal that leans out over the end keeps its phase to earth clearance N to a fire wall there: the
+   bund, and the wall on its edge, move out as far as that takes */
+const reWall = (P, R) => { if (!reLean(P) || !P.fw || P.fw === 'none') return 0; const c = classOf(P.hv); return reS(P, R) + clearanceN(c.Um, c.LI, c.SI).pe / 1000 + 0.2 - WT - 0.15; };
+export function reDims(P) { const R = reactorDims(P); return Object.assign(R, { hv: P.hv, hvS: reS(P, R), hvX: R.W / 2 - 0.55, single: true, radOne: R.radOne, byMin: reWall(P, R), bundM: P.bundM, oil: P.oil, cooling: 'ONAN', bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH }); }
 
 /* ---- Capacitor bank -------------------------------------------------------------------------- */
 /* The bank follows its rating: units (cans) of up to about 13.8 kV and 700 kvar, the fewest series
