@@ -435,6 +435,7 @@ export function movePrim(q, mv, from, to) {
   const turned = (v, at) => norm(sub(F(add(at, v)), F(at)));
   if (q.k === 'ext') n.u = turned(q.u, q.p);
   if (q.k === 'bolts') n.a = turned(q.a, q.pts[0]);
+  if (q.a && (q.k === 'rev' || q.k === 'ring')) n.a = turned(q.a, q.p || q.c);
   if (q.pts) n.pts = q.pts.map(F);
   if (q.c) n.c = F(q.c);
   if (q.q) n.q = F(q.q);

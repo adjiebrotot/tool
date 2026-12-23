@@ -34,8 +34,9 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => a.map(x => x * s);
 const norm = a => { const L = Math.hypot(...a) || 1; return a.map(x => x / L); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const frame = a => { const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])); return [u, cross(a, u)]; };
 function cylPts(p, a, len, r0, r1, out, st = 0.01) {
-  const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(a, u);
+  const [u, v] = frame(a);
   const n = Math.max(2, Math.ceil(len / st)), m = Math.max(8, Math.ceil(2 * Math.PI * Math.max(r0, r1) / st));
   for (let i = 0; i <= n; i++) {
     const r = r0 + (r1 - r0) * i / n, c = add(p, mul(a, len * i / n));
@@ -63,9 +64,20 @@ function samples(q) {
   } else if (q.k === 'sph') for (let i = 0; i < 200; i++) {
     const z = -1 + 2 * (i + 0.5) / 200, th = i * 2.4, r = Math.sqrt(1 - z * z);
     out.push(add(q.c, mul([r * Math.cos(th), r * Math.sin(th), z], q.r)));
-  } else if (q.k === 'ring') for (let i = 0; i < 96; i++) for (let j = 0; j < 8; j++) {
-    const t = 2 * Math.PI * i / 96, ph = 2 * Math.PI * j / 8, R = q.R + q.r * Math.cos(ph);
-    out.push([q.c[0] + R * Math.cos(t), q.c[1] + R * Math.sin(t), q.c[2] + q.r * Math.sin(ph)]);
+  } else if (q.k === 'ring') {
+    const a = q.a || [0, 0, 1], [u, v] = frame(a);
+    for (let i = 0; i < 96; i++) for (let j = 0; j < 8; j++) {
+      const t = 2 * Math.PI * i / 96, ph = 2 * Math.PI * j / 8, R = q.R + q.r * Math.cos(ph);
+      out.push(add(q.c, add(mul(a, q.r * Math.sin(ph)), add(mul(u, R * Math.cos(t)), mul(v, R * Math.sin(t))))));
+    }
+  }
+  // A turned part: a cone's worth of points for each step of its profile, [along the axis, radius]
+  else if (q.k === 'rev') for (let i = 0; i + 1 < q.prof.length; i++) {
+    const [t0, r0] = q.prof[i], [t1, r1] = q.prof[i + 1], [u, v] = frame(q.a), n = Math.max(1, Math.ceil(Math.hypot(r1 - r0, t1 - t0) / 0.012));
+    for (let j = 0; j <= n; j++) for (let k = 0; k < 24; k++) {
+      const r = r0 + (r1 - r0) * j / n, th = Math.PI * k / 12;
+      out.push(add(q.p, add(mul(q.a, t0 + (t1 - t0) * j / n), add(mul(u, r * Math.cos(th)), mul(v, r * Math.sin(th))))));
+    }
   }
   else if (q.k === 'bolts') for (const p of q.pts) cylPts(p, q.a, q.r * 1.2, q.r, q.r, out);
   else if (q.k === 'ext') {
@@ -107,7 +119,12 @@ function depth(p, q) {
     return Math.min(t, q.len - t, toEdge(x, y, q.pg), ...(q.holes || []).map(h => toEdge(x, y, h)));
   }
   if (q.k === 'sph') return q.r - Math.hypot(...sub(p, q.c));
-  if (q.k === 'ring') { const d = sub(p, q.c); return q.r - Math.hypot(Math.hypot(d[0], d[1]) - q.R, d[2]); }
+  if (q.k === 'ring') { const d = sub(p, q.c), t = dot(d, q.a || [0, 0, 1]); return q.r - Math.hypot(Math.sqrt(Math.max(0, dot(d, d) - t * t)) - q.R, t); }
+  if (q.k === 'rev') {
+    // In the half plane through the axis, against the profile closed along the axis
+    const d = sub(p, q.p), t = dot(d, q.a), r = Math.sqrt(Math.max(0, dot(d, d) - t * t)), pg = [...q.prof, [q.prof.at(-1)[0], 0], [q.prof[0][0], 0]];
+    return inside(t, r, pg) ? toEdge(t, r, [...q.prof, ...q.prof.slice(1, -1).reverse()]) : -1;
+  }
   return -1;
 }
 const group = q => q.mv ? JSON.stringify(Object.assign({}, q.mv, { at: 0 })) : 'fixed';
@@ -115,7 +132,7 @@ const name = q => `${q.k} ${q.m} at ${(q.c || q.p || q.pts[0]).map(x => x.toFixe
 function clashes(prims) {
   const found = [];
   for (const f of FRAMES) {
-    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring', 'ext', 'bolts'].includes(q.k) && !q.plate).map(q => {
+    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring', 'rev', 'ext', 'bolts'].includes(q.k) && !q.plate).map(q => {
       const pts = samples(q), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
       for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
       return { q, pts, lo, hi, g: group(q) };
