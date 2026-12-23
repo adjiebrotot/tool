@@ -20,12 +20,12 @@
 (function(global){
   'use strict';
 
-  global.ToolReport.define('valuateeverything', {
-    name: 'Valuate Everything',
-    advice: 'financial, investment or valuation',
-    disclaimer: 'A fair price in this report is what the listings entered suggest for an item with the same features. It is not a professional valuation, and it does not take the place of an inspection of the item or of a valuer’s judgement.',
-    write: write
-  });
+  const DEF = { name: 'Valuate Everything', advice: 'financial, investment or valuation', write: write };
+  global.ToolReport.define('valuateeverything', DEF);
+  const OWN = {
+    priced: 'A fair price in this report is what the listings entered suggest for an item with the same features. It is not a professional valuation, and it does not take the place of an inspection of the item or of a valuer’s judgement.',
+    model: 'The price model in this report describes the listings entered and nothing else. It is not a professional valuation, and it does not take the place of a valuer’s judgement.'
+  };
 
   const NB = '\u00a0';
 
@@ -43,11 +43,14 @@
     x.money = v => (v < 0 && !zero(v) ? '−' : '') + o.sym + R.group(Math.abs(v), dp);
     x.signed = v => (v > 0 && !zero(v) ? '+' : '') + x.money(v);
     // As a sentence says it: "about $34,800", "about $1.2 million".
+    const bigOf = a => a >= 999.5e9 ? 0 : a >= 999.5e6 ? 1e9 : a >= 999.5e3 ? 1e6 : 0;
+    const nearOf = a => { const big = bigOf(a); return dp || a < 1 ? +a.toFixed(dp) : big ? +(a / big).toFixed(a / big < 9.95 ? 2 : a / big < 99.5 ? 1 : 0) * big : R.near(a); };
+    // A fair price told beside its gap is never rounded by enough to blur the gap.
+    x.fairSaid = q => Math.abs(nearOf(q.fair) - q.fair) > 0.1 * Math.abs(q.gap) ? x.money(q.fair) : x.said(q.fair);
     x.said = v => {
       const a = Math.abs(v);
       if(dp || a < 1){ const s = x.money(a); return (Math.abs(+a.toFixed(dp) - a) > 1e-6 * a ? 'about ' : '') + s; }
-      const big = a >= 999.5e9 ? 0 : a >= 999.5e6 ? 1e9 : a >= 999.5e3 ? 1e6 : 0;
-      const near = big ? +(a / big).toFixed(a / big < 9.95 ? 2 : a / big < 99.5 ? 1 : 0) * big : R.near(a);
+      const big = bigOf(a), near = nearOf(a);
       const s = big ? o.sym + String(+(a / big).toFixed(a / big < 9.95 ? 2 : a / big < 99.5 ? 1 : 0)) + (big === 1e9 ? ' billion' : ' million') : o.sym + R.group(near);
       return (Math.abs(near - a) > 1e-6 * a ? 'about ' : '') + s;
     };
@@ -84,7 +87,7 @@
     x.effect = (f, named, round) => {
       const s = x.step(f), d = f.a * s, amt = x.isLog ? Math.expm1(d) : d, nil = x.isLog ? Math.abs(amt) < 5e-4 : zero(amt);
       const who = f.type === 'bool' ? (named ? 'a Yes' : 'a Yes in ' + f.name) : f.type === 'year' ? 'each year of age' + (named || x.F.filter(q => q.type === 'year').length < 2 ? '' : ' (' + f.name + ')')
-        : 'each ' + (f.unit ? (s === 1 ? '' : x.num(s) + NB) + f.unit : 'step of ' + x.num(s)) + (named ? '' : ' in ' + f.name);
+        : (f.unit ? 'each ' + (s === 1 ? '' : x.num(s) + NB) + f.unit : 'each increase of ' + x.num(s)) + (named ? '' : ' in ' + f.name);
       const how = x.isLog ? x.part(amt) : round ? x.said(amt) : x.money(Math.abs(amt));
       return who + (nil ? ' leaves the price where it is' : amt < 0 ? ' takes ' + how + ' off' : ' adds ' + how);
     };
@@ -94,7 +97,8 @@
     x.oldest = Math.min.apply(null, prep.dataYear);
     x.newest = Math.max.apply(null, prep.dataYear);
     x.cur = o.cur;
-    x.inMoney = o.dated ? o.year + ' money' : '';
+    x.raised = x.older > 0 && o.inflation > 0;   // older prices brought up; at 0% they stay as listed
+    x.inMoney = o.dated && (x.raised || !x.older) ? o.year + ' money' : '';
     x.unit = [x.cur, x.inMoney].filter(Boolean).join(', ');
 
     // The typical error, and how a sentence gives it: an amount, or a share either way for Log-linear.
@@ -188,18 +192,20 @@
     if(A.length){
       const b = A[0], s = A[1], out = [];
       const field = A.length < P.length ? 'of the ' + R.count(A.length) + ' that could be priced' : two ? 'of the two' : 'of the ' + R.count(A.length) + (A.length < I.length ? ' with an asking price' : '');
-      const suggest = ', which the listings put at ' + x.said(b.fair);
+      const suggest = ', which the listings put at ' + x.fairSaid(b), around = () => { const s = x.fairSaid(b); return s.indexOf('about ') ? 'the ' + s + ' that the listings suggest' : 'what the listings suggest, ' + s; };
+      // Within 1%: equal to the figure, or near it.
+      const atFair = name => 'The asking price of ' + name + (x.zero(b.gap) ? ' is fair: it equals the fair price of ' + x.money(b.fair) + ' that the listings suggest.' : ' is fair: it is within 1% of ' + around() + '.');
       if(A.length === 1){
         out.push(b.side ? 'At ' + x.money(b.ask) + ', ' + b.name + ' costs ' + off(x, b, R) + (b.side < 0 ? ' less' : ' more') + ' than its fair price' + suggest + '.'
-          : 'The asking price of ' + b.name + ' is fair: it is within 1% of the ' + x.said(b.fair) + ' that the listings suggest.');
+          : atFair(b.name));
       } else {
         const tied = s.g - b.g < 0.005, tie = A.filter(q => q.g - b.g < 0.005);
         const over = 'None of the ' + R.count(A.length) + ' items' + (A.length < I.length ? ' with an asking price' : '') + ' is offered at or below its fair price';
         if(tied) out.push((tie.length === A.length ? 'Little separates ' + (two ? 'the two' : 'the ' + R.count(A.length) + ' items') : b.side > 0 ? over + ', and little separates the ' + R.count(tie.length) + ' that come closest, ' + x.names(tie) : 'Little separates the ' + R.count(tie.length) + ' best buys, ' + x.names(tie)) + ': measured against their fair prices, their asking prices are within half a percentage point of each other.',
           b.side ? 'The asking price of ' + b.name + ' is ' + off(x, b, R) + (b.side < 0 ? ' below' : ' above') + ' its fair price' + suggest + '.' : 'They ask about what the listings suggest, give or take 1%.');
         else if(b.side < 0) out.push('The ' + (two ? 'better' : 'best') + ' buy ' + field + ' is ' + b.name + '. Its asking price is ' + off(x, b, R) + ' below its fair price' + suggest + '.');
-        else if(!b.side) out.push('The ' + (two ? 'better' : 'best') + ' buy ' + field + ' is ' + b.name + ', although it is no bargain: its asking price is within 1% of the ' + x.said(b.fair) + ' that the listings suggest.');
-        else out.push((two ? 'Neither item is offered at or below its fair price' : over) + '. The closest is ' + b.name + ', whose asking price is ' + off(x, b, R) + ' above the ' + x.said(b.fair) + ' that the listings suggest.');
+        else if(!b.side) out.push('The ' + (two ? 'better' : 'best') + ' buy ' + field + ' is ' + b.name + ', although it is no bargain: its asking price ' + (x.zero(b.gap) ? 'equals the fair price of ' + x.money(b.fair) + ' that the listings suggest.' : 'is within 1% of ' + around() + '.'));
+        else out.push((two ? 'Neither item is offered at or below its fair price' : over) + '. The closest is ' + b.name + ', whose asking price is ' + off(x, b, R) + ' above its fair price' + suggest + '.');
         const rest = A.slice(tied ? tie.length : 1), num = k => rest.filter(q => q.side === k).length;
         if(rest.length === 1) out.push(rest[0].side ? 'The asking price of ' + rest[0].name + ' is ' + (rest[0].side === b.side ? 'also ' : '') + (rest[0].side < 0 ? 'below' : 'above') + ' its fair price, by ' + x.part(rest[0].g) + '.' : 'The asking price of ' + rest[0].name + ' is within 1% of its fair price.');
         else if(rest.length){
@@ -228,11 +234,11 @@
 
     // How to read it.
     const extra = x.good.filter(q => q.out.length);
-    d.p('These prices rest on ' + (x.used.length === 1 ? 'one feature' : R.count(x.used.length) + ' features') + ' and nothing else' + (A.length && A[0].side < 0 ? ', so a low asking price may have a reason that the listings do not record.' : ', so anything else that sets one item apart from another is not in them.'),
-      x.few && 'With ' + x.many + ' listings for the ' + x.terms + (x.k === 1 ? ' term' : ' terms') + ' of the model, the prices themselves are uncertain.',
+    d.p((I.length ? 'These prices rest on ' : 'The price model rests on ') + (x.used.length === 1 ? 'one feature' : R.count(x.used.length) + ' features') + ' and nothing else' + (A.length && A[0].side < 0 ? ', so a low asking price may have a reason that the listings do not record.' : I.length ? ', so anything else that sets one item apart from another is not in them.' : ', so anything else that moves a price is not in it.'),
+      x.few && (x.k === 1 ? 'With only ' + x.many + ' listings to fit the model, ' : 'With ' + x.many + ' listings for the ' + x.terms + ' terms of the model, ') + (I.length ? 'the prices themselves are uncertain.' : 'its effects are uncertain.'),
       extra.length > 2 ? 'The listings do not cover the features of ' + R.count(extra.length) + ' of the items, so those fair prices are extrapolations.'
         : extra.length && 'The ' + R.list(extra.map(q => (q.out.length > 2 ? R.count(q.out.length) + ' features' : R.list(q.out.map(f => f.name))) + ' of ' + q.name)) + (extra.length === 1 && extra[0].out.length === 1 ? ' lies' : ' lie') + ' outside what the listings cover, so ' + (extra.length === 1 ? 'that fair price is an extrapolation.' : 'those fair prices are extrapolations.'),
-      '{sec:Assumptions} lists the assumptions, and {sec:Results} gives every price in full.');
+      '{sec:Assumptions} lists the assumptions, and {sec:Results} gives ' + (x.good.length ? 'every price' : 'the model') + ' in full.');
   }
 
   function trust(x, R){
@@ -242,7 +248,11 @@
     const how = r2 < 0.005 ? 'almost none' : r2 < 0.2 ? 'only ' + R.pct(r2) : R.part(r2);
     out.push('A price model is never exact. This one explains ' + how + ' of the differences in price between the listings, and a listing typically sits ' +
       (x.isLog ? (x.even ? 'about ' + R.pct(x.up) + ' from the price' : 'between ' + R.pct(x.down) + ' below and ' + R.pct(x.up) + ' above the price') : x.said(x.m.rmse) + ' from the price') + ' the model gives it.');
-    if(b && b.side) out.push((b.side < 0 ? 'The saving on ' : 'The excess on ') + b.name + ' is ' + against(b, R) + '.');
+    if(b && b.side){
+      const long = b.name.length > 30 && !(x.asked[1] && x.asked[1].g - b.g < 0.005);
+      const on = !long ? b.name : x.asked.length === 1 ? 'that item' : b.side < 0 ? 'the best buy' : 'the closest item';
+      out.push((x.isLog ? 'In proportion to the price, the ' : 'The ') + (b.side < 0 ? 'saving on ' : 'excess on ') + on + ' is ' + against(b, R) + '.');
+    }
     if(x.thin) out.push('With ' + x.many + ' listings for ' + x.terms + (x.k === 1 ? ' term' : ' terms') + ', that error is understated' + (b && b.side ? ', and the comparison is only a rough guide.' : '.'));
     return out;
   }
@@ -273,14 +283,16 @@
   function methodology(d, x, R){
     const m = x.m, o = x.o, years = x.F.filter(f => f.type === 'year'), bools = x.F.filter(f => f.type === 'bool');
     d.section('Methodology');
-    d.p('The study explains the price of each listing by its features with a regression, the way an appraiser prices a house by its rooms and its land. It then prices each item with the fitted model and compares the asking price with the result.');
-    if(x.older && o.inflation > 0){
+    d.p('The study explains the price of each listing by its features with a regression, the way an appraiser prices a house by its rooms and its land.',
+      x.asked.length ? 'It then prices each item with the fitted model and compares the asking price with the result.'
+        : x.good.length ? 'It then prices each item with the fitted model.' : 'The fitted model then says what each feature adds to the price or takes from it.');
+    if(x.raised){
       d.h('Prices in One Year’s Money');
       d.p('A price seen in an earlier year is raised to ' + o.year + ' money at one rate of inflation, so that listings from different years can be compared.');
       d.math('money');
       d.where([['P', 'price of listing i, as listed'], ['Ps', 'the same price in ' + o.year + ' money'], ['Y', 'year the price was seen'], ['C', 'current year, ' + o.year], ['pi', 'inflation a year']]);
     }
-    const plain = !(x.older && o.inflation > 0);
+    const plain = !x.raised;
     d.h('Features on One Scale');
     if(years.length){
       d.p('Buyers pay for how old an item is, so ' + (years.length === 1 ? 'a year becomes an age' : 'years become ages') + ': for a listing, the age when its price was seen; for an item to buy, the age in ' + o.year + '.', bools.length && 'A Yes counts as 1 and a No as 0.');
@@ -306,7 +318,7 @@
     d.h('How Well the Model Fits');
     d.p('R² is the share of the differences in price between the listings that the features explain: 1 is a perfect fit, 0 explains nothing.' + (M === 'log' ? ' It is worked out on prices, not on their logarithms.' : ''));
     d.math('r2');
-    d.where([['m', 'average price of the listings' + (o.dated ? ', in ' + o.year + ' money' : '')]]);
+    d.where([['m', 'average price of the listings' + (x.inMoney ? ', in ' + x.inMoney : '')]]);
     const dof = m.n - m.k - 1;
     d.p('The typical error is how far a listing usually sits from the model.' + (dof > 0 ? ' It pays for every term fitted, so a model with more terms has to earn them.' : ' With so few listings for the terms fitted, it is averaged over the listings alone, which makes it look smaller than it is.'));
     d.math(dof > 0 ? 'rmse' : 'rmse_n');
@@ -319,7 +331,7 @@
       if(ask){ d.math('gap'); d.where([['F', 'fair price of an item'], ['A', 'its asking price'], ['G', 'gap'], ['Gp', 'gap as a share of the fair price']]); }
       if(M === 'log'){
         d.p('The range is the fair price give or take one typical error, taken here as a percentage because the model is fitted to logarithms.');
-        d.math('range_log'); d.where([!ask && ['F', 'fair price of an item'], ['s', 'typical error on the log of the price' + (dof > 0 ? ', worked out as RMSE is' : '')]]);
+        d.math('range_log'); d.where([!ask && ['F', 'fair price of an item'], ['s', 'typical error of the logarithms of the prices' + (dof > 0 ? ', found by the same formula as RMSE' : '')]]);
       } else {
         d.p('The range is the fair price give or take one typical error. It shows how widely real listings scatter around the model. It is not a confidence interval, and it leaves out the uncertainty of the model itself.');
         d.math('range'); if(!ask) d.where([['F', 'fair price of an item']]);
@@ -327,7 +339,8 @@
     }
     if(x.used.length > 1 || x.F.length > 1){
       d.h('Listings beside the Line');
-      d.p('A figure can show one feature at a time. Every other feature is held at one value, and each listing is moved from its own values to the held ones by the model, keeping its own miss. A listing then sits off the line by ' + (M === 'log' ? 'the same percentage' : 'the same amount') + ' as it misses the model.');
+      d.p('A figure can show one feature at a time. Every other feature is held at one value, and each listing is moved from its own values to the held ones by the model, keeping its own miss. A listing then sits off the line by ' + (M === 'log' ? 'the same percentage' : 'the same amount') + ' as it misses the model.',
+        x.good.length && x.used.length > 1 && 'An item to buy is moved in the same way: its asking price keeps its gap to the model, ' + (M === 'log' ? 'as a percentage.' : 'as an amount.'));
       d.math(M === 'log' ? 'dot_log' : 'dot');
       d.where([['D', 'price at which listing i is drawn'], ['xi', 'its features'], ['xh', 'the same with every other feature held']]);
     }
@@ -343,7 +356,7 @@
     d.bullets([
       'The ' + x.many + ' listings are taken as a fair sample of the market. The model knows no other price' + (x.n < 15 ? ', and with so few of them a single odd listing moves the answer.' : '.'),
       'A listing far from the others is kept, and pulls the model toward it.',
-      sk.length && 'For a blank or unreadable value, ' + R.count(sk.length) + (sk.length === 1 ? ' more row is' : ' more rows are') + ' left out: ' + R.list(Object.keys(why).map(k => x.brief(k) + ' in ' + (why[k].length === 1 ? 'row ' : 'rows ') + (why[k].length > 6 ? why[k].slice(0, 6).join(', ') + ' and ' + (why[k].length - 6) + ' more' : R.list(why[k].map(String))))) + '.'
+      sk.length && 'For a blank or unreadable value, ' + R.count(sk.length) + (sk.length === 1 ? ' row is' : ' rows are') + ' left out: ' + R.list(Object.keys(why).map(k => x.brief(k) + ' in ' + (why[k].length === 1 ? 'row ' : 'rows ') + (why[k].length > 6 ? why[k].slice(0, 6).join(', ') + ' and ' + (why[k].length - 6) + ' more' : R.list(why[k].map(String))))) + '.'
     ]);
     d.h('The Model');
     d.bullets([
@@ -460,7 +473,7 @@
     d.p('This section gives ' + R.list([G.length && 'the price of each item', 'what each feature is worth', 'the model beside the listings'].filter(Boolean)) + '.' + (x.inMoney ? ' Prices are in ' + x.inMoney + '.' : ''));
     const lead = b || G[0];
     d.metrics([
-      b && { label: A.length === 1 ? 'Gap to the fair price' : b.side > 0 ? 'Closest to its fair price' : 'Best value', value: x.pct(b.g), sub: R.cap(b.name.replace(/^the /, '')) + (A.length === 1 ? '' : ', against its fair price') },
+      b && { label: A.length === 1 ? 'Gap to the fair price' : b.side > 0 ? 'Closest to its fair price' : 'Best value', value: x.pct(b.g), sub: R.cap(b.name.replace(/^the /, '')) + (A.length === 1 || b.side > 0 ? '' : ', against its fair price') },
       lead && { label: 'Fair price', value: tight(x, lead.fair, R), sub: (b ? '' : R.cap(lead.name.replace(/^the /, '')) + ', ') + (x.exact ? 'the model leaves no error' : 'between ' + tight(x, lead.lo, R) + ' and ' + tight(x, lead.hi, R)) },
       !lead && { label: 'Average listing', value: tight(x, x.avg, R), sub: x.inMoney ? 'in ' + x.inMoney : 'as listed' },
       { label: 'Model fit (R²)', value: x.r2 === null ? 'none' : R.group(x.r2, 2), sub: many(x.n, 'listing') + ', ' + many(x.k, 'term') },
@@ -492,7 +505,10 @@
       else if(s.length === 1) out.push((A.length === 2 ? 'Both asking prices are ' : 'All ' + R.count(A.length) + ' asking prices are ') + s[0].t + ' their ranges' + (s[0].t === 'inside' ? ', so ' + (A.length === 2 ? 'neither' : 'no') + ' gap is as large as the typical error.' : '.'));
       else out.push(R.list(s.map((q, i) => { const one = q.a.length === 1; return (i ? (one ? 'that of ' : 'those of ') : one ? 'The asking price of ' : 'The asking prices of ') + who(q.a) + (one ? ' is ' : ' are ') + q.t + (one ? ' its' : ' their') + (i ? ' own' : one ? ' range' : ' ranges'); })) + '.');
       const e = A.map(q => R.group(q.errs, 1));
-      if(A.length > 1 && A.length <= 4) out.push('Counted in typical errors, the gap is ' + (e.every(q => q === e[0]) ? e[0] + ' for each of them.' : R.list(A.map((q, i) => e[i] + ' for ' + q.name)) + '.'));
+      // A gap just short of one error, or just past it, must not read as sitting on it.
+      A.forEach((q, i) => { if(Math.abs(q.errs - 1) < 0.05 && Math.abs(q.errs - 1) > 1e-9) e[i] = (q.errs < 1 ? 'just under ' : 'just over ') + '1'; });
+      const unit = x.isLog ? 'Counted in typical errors as a share of the price, not in the ' + x.money(x.m.rmse) + ' of money, ' : 'Counted in typical errors, ';
+      if(A.length > 1 && A.length <= 4) out.push(unit + 'the gap is ' + (e.every(q => q === e[0]) ? e[0] + ' for each of them.' : R.list(A.map((q, i) => e[i] + ' for ' + q.name)) + '.'));
     }
     const none = G.filter(q => !q.asked);
     if(A.length && none.length) out.push('No asking price is given for ' + who(none) + '.');
@@ -509,7 +525,9 @@
       rows.push([x.head(f), x.num(f.a, 4)].concat(isLog ? [x.pct2(Math.expm1(f.a))] : [], [w(m.beta[t1 + 1])]));
       if(t2 >= 0) rows.push([x.head(f) + ', squared', x.num(f.q, 4)].concat(isLog ? [''] : [], [w(m.beta[t2 + 1])]));
     });
-    d.p('{tab:terms} gives the terms of the model. The weight is the effect of one standard deviation of a feature over the listings, so weights can be compared across units.');
+    d.p('{tab:terms} gives the terms of the model.', m.terms.some(t => t.pow === 2)
+      ? 'A weight is the effect of one standard deviation of the column fitted, so weights can be compared across units. For a squared term that column is the square of the feature’s distance from its average. A feature with one therefore has two weights, and neither alone says what the feature is worth.'
+      : 'The weight is the effect of one standard deviation of a feature over the listings, so weights can be compared across units.');
     d.table('terms', { caption: 'Terms of the price model', cols: [{ head: 'Term', left: true }, { head: 'Coefficient\n(a unit)' }].concat(isLog ? [{ head: 'Change in price\n(a unit)' }] : [], [{ head: 'Weight' }]), rows,
       note: [isLog ? 'Coefficients and weights are on the natural logarithm of the price' + (x.inMoney ? ', in ' + x.inMoney : '') + '.' : (x.unit ? 'Coefficients and weights in ' + x.unit + '.' : ''), x.dropped.length && R.list(x.dropped.map(f => f.name)) + (x.dropped.length === 1 ? ' is' : ' are') + ' the same in every listing and not in the model.'].filter(Boolean).join(' ') });
     const top = x.rank.slice(0, 4), flat = top.filter(f => !f.bend), bent = top.filter(f => f.bend), out = [];
@@ -522,12 +540,19 @@
     d.p(out);
   }
 
+  // Whether the figure moves an item: one of its other features differs from the held value.
+  function moved(x, v){ return v.items.some(q => x.used.some(f => f.j !== v.j && Math.abs(q.it.vec[f.j] - x.hold.vec[f.j]) > 1e-9)); }
+  function marks(x, v){
+    const asks = v.items.some(q => q.ask !== null);
+    if(!moved(x, v)) return 'A circle marks the fair price of an item' + (asks ? ', and a diamond its asking price.' : '.');
+    return 'Each item is brought to the held values too: its circle is the price the model gives it there, not its fair price' + (asks ? ', and its diamond is the asking price moved with it, keeping the same ' + (x.isLog ? 'percentage gap.' : 'gap.') : '.');
+  }
   function figPart(d, x, R, v, i, pic){
     const f = x.F[v.j], others = x.F.filter(q => q.j !== v.j && q.used), held = R.list(others.map(q => x.label(q) + ' ' + x.val(q, x.hold.vec[q.j], 1))), avg = x.hold.label === 'the data average';
     const heldAt = avg ? 'the average of the listings' : 'the values of ' + (x.items.filter(q => q.it.name === x.hold.label)[0] || { name: x.hold.label }).name;
     d.h('Price across ' + x.label(f));
     d.p('{fig:v' + i + '} draws the model across ' + x.label(f) + (others.length ? ', with the other ' + (others.length === 1 ? 'feature' : 'features') + ' held at ' + heldAt : '') + '.',
-      !i && (others.length ? 'Each grey dot is a listing brought to the same held values, ' + (x.isLog ? 'so it lies off the line by the same percentage as it misses the model.' : 'so its distance from the line is its miss.') : 'Each grey dot is a listing.'), !i && v.items.length && 'A circle marks the fair price of an item' + (v.items.some(q => q.ask !== null) ? ', and a diamond its asking price.' : '.'), !i && !x.exact && 'The shaded band is one typical error either side of the line.');
+      !i && (others.length ? 'Each grey dot is a listing brought to the same held values, ' + (x.isLog ? 'so it lies off the line by the same percentage as it misses the model.' : 'so its distance from the line is its miss.') : 'Each grey dot is a listing.'), !i && v.items.length && marks(x, v), !i && !x.exact && 'The shaded band is one typical error either side of the line.');
     d.fig('v' + i, pic, 'Price model across ' + x.head(f) + (held ? '. Held: ' + held : ''));
 
     // The line, told from the very points drawn.
@@ -535,6 +560,7 @@
     if(!f.used) out.push('The line is level, because ' + f.name + ' is the same in every listing and has no part in the model.');
     else if(x.money(L[0]) === x.money(L[n]) && x.zero(span)) out.push('The line is level at ' + x.money(L[0]) + '.');
     else if(span < 0.004 * x.avg) out.push('The line is all but level, at ' + x.money(L[0]) + ' at one end and ' + x.money(L[n]) + ' at the other.');
+    else if(f.type === 'bool') out.push('The model gives ' + x.money(L[0]) + ' for a No in ' + f.name + ' and ' + x.money(L[n]) + ' for a Yes.');
     else out.push('The line ' + course(xs, L, f, at, x.money, R) + '.');
     if(f.used && f.type !== 'bool' && (xs[0] < f.lo - 1e-9 || xs[n] > f.hi + 1e-9)) out.push((xs[0] < f.lo - 1e-9 && xs[n] > f.hi + 1e-9 ? 'Below ' + at(f.lo) + ' and above ' + at(f.hi) : xs[n] > f.hi + 1e-9 ? 'Above ' + at(f.hi) : 'Below ' + at(f.lo)) + ' there is no listing, so the line there is an extrapolation.');
     // Where the items sit, from the drawn diamonds; within 1% is on the line.
@@ -557,8 +583,8 @@
     const keep = 20, all = x.n <= 22, top = all ? x.far : x.far.slice(0, keep), dated = x.o.dated && x.older;
     d.h('Listings against the Model');
     d.p('{tab:miss} lists ' + (all ? 'every listing' : 'the ' + keep + ' listings furthest from the model') + ', the largest miss first. A miss above zero is a listing dearer than the model’s price for it.');
-    d.table('miss', { caption: 'Listings against the model', cols: [{ head: 'Row', left: true }].concat(dated ? [{ head: 'Year\nseen' }, { head: 'Listed' }, { head: 'In ' + x.o.year + '\nmoney' }] : [{ head: 'Listed' }], [{ head: 'Model' }, { head: 'Miss' }, { head: 'Miss\n(%)' }]),
-      rows: top.map(q => [String(q.row)].concat(dated ? [String(q.year), x.money(q.price), x.money(q.today)] : [x.money(q.price)], [x.money(q.fit), x.signed(q.miss), x.pct(q.share)])),
+    d.table('miss', { caption: 'Listings against the model', cols: [{ head: 'Row', left: true }].concat(dated ? [{ head: 'Year\nseen' }] : [], [{ head: 'Listed' }], x.raised ? [{ head: 'In ' + x.o.year + '\nmoney' }] : [], [{ head: 'Model' }, { head: 'Miss' }, { head: 'Miss\n(%)' }]),
+      rows: top.map(q => [String(q.row)].concat(dated ? [String(q.year)] : [], [x.money(q.price)], x.raised ? [x.money(q.today)] : [], [x.money(q.fit), x.signed(q.miss), x.pct(q.share)])),
       note: [prices, !all && 'The other ' + (x.n - keep) + ' listings lie closer to the model.'].filter(Boolean).join(' ') });
     if(x.exact){ d.p('Every listing lies on the model.'); return; }
     const near = x.rows.filter(q => q.near).length, above = x.rows.filter(q => q.miss > 0 && !x.zero(q.miss)).length, below = x.rows.filter(q => q.miss < 0 && !x.zero(q.miss)).length;
@@ -622,8 +648,9 @@
     const keys = [{ w: 34 + wide('Price model'), g: (a, b) => line(a, b - 4, a + 24, b - 4, C.line, 2.6) + text(a + 31, b, 'Price model', C.text) },
       { w: 18 + wide('Listings'), g: (a, b) => '<circle cx="' + n1(a + 5) + '" cy="' + n1(b - 4) + '" r="4.5" fill="' + C.grey + '" fill-opacity="0.6"/>' + text(a + 15, b, 'Listings', C.text) }];
     if(!x.exact) keys.push({ w: 28 + wide('One typical error'), g: (a, b) => '<rect x="' + n1(a) + '" y="' + n1(b - 10) + '" width="20" height="12" fill="' + C.band + '"/>' + text(a + 27, b, 'One typical error', C.text) });
-    if(v.items.length) keys.push({ w: 18 + wide('Fair price'), g: (a, b) => dot(a + 6, b - 4, 5, C.grey) + text(a + 16, b, 'Fair price', C.text) });
-    if(v.items.some(q => q.ask !== null)) keys.push({ w: 18 + wide('Asking price'), g: (a, b) => dia(a + 6, b - 4, 6, C.grey) + text(a + 16, b, 'Asking price', C.text) });
+    const there = moved(x, v), dotIs = there ? 'Item at held values' : 'Fair price', diaIs = there ? 'Its asking price, moved' : 'Asking price';
+    if(v.items.length) keys.push({ w: 18 + wide(dotIs), g: (a, b) => dot(a + 6, b - 4, 5, C.grey) + text(a + 16, b, dotIs, C.text) });
+    if(v.items.some(q => q.ask !== null)) keys.push({ w: 18 + wide(diaIs), g: (a, b) => dia(a + 6, b - 4, 6, C.grey) + text(a + 16, b, diaIs, C.text) });
     const shown = v.items.slice(0, 14);
     shown.forEach((q, i) => { const s = (q.it.k + 1) + '  ' + trim(x.items[q.it.k].full, 90); keys.push({ br: !i, w: wide(s) + 6, g: (a, b) => '<text x="' + n1(a) + '" y="' + n1(b) + '" font-size="' + T + '" font-weight="bold" fill="' + C.item(q.it.k) + '">' + (q.it.k + 1) + '</text>' + text(a + (q.it.k > 8 ? 20 : 13), b, trim(x.items[q.it.k].full, 90), C.text) }); });
     if(v.items.length > shown.length) keys.push({ w: 200, g: (a, b) => text(a, b, 'and ' + (v.items.length - shown.length) + ' more items', C.text) });
@@ -646,6 +673,7 @@
 
   function write(d, input, R){
     const x = facts(input, R), G = x.good;
+    DEF.disclaimer = G.length ? OWN.priced : OWN.model;
     x.pct2 = v => (v < 0 ? '−' : '+') + R.group(Math.abs(100 * v), Math.abs(100 * v) < 0.1 ? 4 : 2) + '%';
     d.cover({ title: 'Fair Price Study', subtitle: (x.what ? x.what + ': ' : '') + (G.length ? (G.length === 1 ? 'one item' : R.count(G.length) + ' items') + ' priced from ' : 'a price model from ') + x.many + ' listings', of: ['Model', MODELS[x.m.model]] });
     summary(d, x, R);
