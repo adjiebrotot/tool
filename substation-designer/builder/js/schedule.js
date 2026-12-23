@@ -91,7 +91,7 @@ export function schedule(S, d) {
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
-      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + (P.conn === 'hbridge' ? 'H-bridge' : 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + (P.fuse === 'ext' ? ', external fuses' : ', fuseless');
+      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' ? ', tilt-down, floodlit' : ', floodlit') : '');
