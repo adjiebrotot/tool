@@ -208,7 +208,7 @@ const angleOf = (w, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, w], [0, w]];
    legs turned in. Sizes follow the member's width (L45 on a 0.3 m support leg, L150 at the foot of
    a tower). */
 function lattice(q, out) {
-  if (q.leg) return latticeFit(q, out);
+  if (Array.isArray(q.leg)) return latticeFit(q, out);   // (one number: the width of its corner angles, below)
   const M = latMembers(q);
   if (!M) return;
   const { sub, dot, cross, unit } = V3, big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
