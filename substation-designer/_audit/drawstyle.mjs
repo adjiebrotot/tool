@@ -95,7 +95,7 @@ for (const src0 of designs) for (const extra of [{ lang: 'id' }, { lang: 'id', p
   for (const v of viewsOf(sc, d).map(x => x.id).concat('sld')) draw(sc, d, v, { print: true });
 }
 DS.collectWords(null);
-const UNITS = /\b(kV|kA|kVA|MVA|MVAr|var|varh|mm|mH|pF|Hz|XLPE|ONAN|ONAF|OLTC|Cu|SF6|Dyn\d+|YN\w+|Ur|Um|LIWV|SIWV|IEC|IEEE|ANSI|NER\d*|FGL|FFL|RL|EL|ft|in|AVR)\b/g;
+const UNITS = /\b(kV|kA|kVA|MVA|MVAr|Mvar|var|varh|mm|mH|pF|Hz|XLPE|ONAN|ONAF|OFAF|ODAF|OLTC|Cu|SF6|Dyn\d+|YN\w+|Ur|Um|LIWV|SIWV|IEC|IEEE|ANSI|NER\d*|FGL|FFL|RL|EL|ft|in|AVR)\b/g;
 const english = t => /[a-z]{3,}/i.test(t.replace(UNITS, '')) && !/^\d+[A-Z]+$/.test(t) && !/^\d{1,2} \w{3} \d{4}$/.test(t);
 const missing = [...new Set([...seen].map(t => t.replace(/\u2063/g, '').trim()))]
   .filter(t => t && english(t) && !typed.has(t) && !idKnown(t)).sort();

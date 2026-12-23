@@ -83,7 +83,7 @@ const ID = new Map([
   ['disconnector, double break, earthing switch', 'Pemisah tipe double break dengan pemisah tanah'], ['disconnector, pantograph', 'Pemisah tipe pantograf'],
   ['disconnector, pantograph, normally open', 'Pemisah tipe pantograf, normal terbuka'], ['disconnector, vertical break', 'Pemisah tipe vertical break'],
   ['disconnector and earthing switch', 'Pemisah dan pemisah tanah'], ['three-position disconnector', 'Pemisah tiga posisi'],
-  ['earthing switch', 'Pemisah tanah (PMS tanah)'], ['earthing switch, cable side', 'Pemisah tanah, sisi kabel'], ['fast-acting earthing switch', 'Pemisah tanah cepat'],
+  ['earthing switch', 'Pemisah tanah (PMS tanah)'], ['earthing switch, cable side', 'Pemisah tanah sisi kabel'], ['fast-acting earthing switch', 'Pemisah tanah cepat'],
   ['earthing (three-position switch)', 'Pentanahan (pemisah tiga posisi)'], ['isolating truck', 'Truck pemisah'], ['withdrawable, its isolating contacts', 'Withdrawable dan kontak pemisahnya'],
   // Instrument transformers, arresters, lines
   ['current transformer', 'Trafo arus (CT)'], ['current transformers', 'Trafo arus (CT)'], ['voltage transformer', 'Trafo tegangan (PT)'],
@@ -196,6 +196,10 @@ const basis = t => BASIS_ID.reduce((s, [re, b]) => s.replace(re, b), t);
 // Texts the sheets put together, whole. Each takes the match and gives the Indonesian.
 // The 16 points of the compass, as Indonesian drawings shorten them (utara, timur, selatan, barat)
 const ID_COMPASS = { N: 'U', NNE: 'UTL', NE: 'TL', ENE: 'TTL', E: 'T', ESE: 'TTg', SE: 'Tg', SSE: 'STg', S: 'S', SSW: 'SBD', SW: 'BD', WSW: 'BBD', W: 'B', WNW: 'BBL', NW: 'BL', NNW: 'UBL' };
+const SWITCH_ID = { 'centre break': ' tipe center break', 'double break': ' tipe double break', 'vertical break': ' tipe vertical break', pantograph: ' tipe pantograf',
+  'i-type': ', tipe I', 't-type': ', tipe T', 'four breaks': ', empat ruang pemutus per fasa', vacuum: ', vakum', 'normally open': ', normal terbuka', 'normally closed': ', normal tertutup',
+  'earthing switch': ' dengan pemisah tanah', 'bus earth closed': ', pemisah tanah sisi busbar tertutup', 'line earth closed': ', pemisah tanah sisi penghantar tertutup',
+  'bus and line earth closed': ', pemisah tanah sisi busbar dan sisi penghantar tertutup' };
 const ID_PATTERNS = [
   // A line's route on the plan: its name, where it comes from and its true bearing (sheet.js)
   [/^(.+), (N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSW|SW|WSW|W|WNW|NW|NNW) (\d{3})°$/, m => { const n = nameId(m[1]); return (m[1] === m[1].toUpperCase() ? n.toUpperCase() : n) + ', ' + ID_COMPASS[m[2]] + ' ' + m[3] + '°'; }],
@@ -242,13 +246,16 @@ const ID_PATTERNS = [
   [/^foundations are typical, (\S+) m deep, shown dashed\. (.+)$/i, m => 'Pondasi bersifat tipikal, sedalam ' + m[1] + ' m, digambar putus-putus. ' +
     (/not shown/i.test(m[2]) ? 'Grid pentanahan tidak digambar.' : m[2].replace(/^the earth grid \((IEEE \S+)\) is shown chain-dotted (\S+) m below FGL, under (\S+) mm of crushed rock\.$/i, 'Grid pentanahan ($1) digambar dengan garis strip-titik pada kedalaman $2 m dari FGL, di bawah lapisan batu pecah setebal $3 mm.'))],
   [/^symbols to (.+?)\. designations as on the plan\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah.'],
+  // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
+  [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
+    m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
   // An item and what the project does with it
   [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],
   // Where a figure comes from: a clause or a table of a standard, or the designer's own
   [/^(?:IEC|IEEE|AS|SPLN|RUS|own figures)\b.*$/, m => basis(m[0])],
   // An item and its voltage, a device and its tag, two switchyards in one title
   [/^(.+) (\d[\d.]*) kV$/i, m => word(m[1]) ? word(m[1]) + ' ' + m[2] + ' kV' : null],
-  [/^([A-Z]\d+)  (.+)$/, m => word(m[2]) ? m[1] + '  ' + word(m[2]) : null],
+  [/^([A-Z]\d+(?: N\.[OC]\.)?)  (.+)$/, m => word(m[2]) ? m[1] + '  ' + word(m[2]) : null],
   [/^(.+) and (.+)$/i, m => { const a = nameOf(m[1]), b = nameOf(m[2]); return a != null && b != null ? a + ' dan ' + (/\d$/.test(b) ? b : low(b)) : null; }],
   [/^(=\S+) (.+)$/, m => { const n = nameOf(m[2]); return n != null ? m[1] + ' ' + n : null; }],
   [/^(.+), (.+)$/i, m => { const a = nameOf(m[1]), b = nameOf(m[2]); return a != null && b != null ? a + ', ' + b : null; }],

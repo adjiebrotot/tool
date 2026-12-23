@@ -136,6 +136,7 @@ const VAL = {
   int: ['Internal fuses', 'Fuse internal'], ext: ['External fuse', 'Fuse eksternal'], fuseless: ['Fuseless', 'Tanpa fuse'],
   solid: ['Star, neutral solidly earthed', 'Bintang, netral ditanahkan langsung'], ngr: ['Star, neutral through a reactor', 'Bintang, netral ditanahkan melalui reaktor'],
   fixed: ['Fixed', 'Tetap'], vsr: ['Variable, on-load', 'Dapat diatur saat berbeban'], cont: ['cont.', 'kontinu'], ss: ['Stainless steel', 'Baja tahan karat'],
+  gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -384,7 +385,7 @@ function plate(X, q, R, t) {
     row('mech', V(X, 'motor')); row('ctrl', '110 V DC'); row('mass', kg(X, (t === 'ds' ? 300 : 150) + Um * (t === 'ds' ? 5 : 2)));
   } else if (t === 'kiosk') {
     top(Math.round((P.L || 1.2) * 1000) + '×' + Math.round((P.H || 1.5) * 1000)); row('std', stdOf(X, 'kiosk'));
-    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); if (!P.sheet || P.sheet === 'ss') row('encl', V(X, 'ss')); row('mass', kg(X, kioskMass(P)));
+    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); row('encl', V(X, VAL[P.sheet] ? P.sheet : 'ss')); row('mass', kg(X, kioskMass(P)));
   } else if (t === 'dg') {
     const kva = +P.kva || 200, rpm = hz === 60 ? 1800 : 1500;
     top(nf(X, kva)); row('std', stdOf(X, 'dg')); row('prp', nf(X, kva) + ' kVA / ' + nf(X, kva * 0.8) + ' kW'); row('esp', nf(X, kva * 1.1) + ' kVA / ' + nf(X, kva * 0.88) + ' kW');
