@@ -31,6 +31,7 @@ import { nerMass } from './parts/earthing-resistor.js';
 import { cvtMass } from './parts/capacitor-voltage-transformer.js';
 import { auxMass, dryOf } from './parts/small-tank.js';
 import { zigMass } from './parts/earthing-transformer.js';
+import { kioskMass } from './parts/marshalling-kiosk.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -382,7 +383,7 @@ function plate(X, q, R, t) {
     row('mech', V(X, 'motor')); row('ctrl', '110 V DC'); row('mass', kg(X, (t === 'ds' ? 300 : 150) + Um * (t === 'ds' ? 5 : 2)));
   } else if (t === 'kiosk') {
     top(Math.round((P.L || 1.2) * 1000) + '×' + Math.round((P.H || 1.5) * 1000)); row('std', stdOf(X, 'kiosk'));
-    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); row('encl', V(X, 'ss'));
+    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); if (!P.sheet || P.sheet === 'ss') row('encl', V(X, 'ss')); row('mass', kg(X, kioskMass(P)));
   } else if (t === 'dg') {
     const kva = +P.kva || 200, rpm = hz === 60 ? 1800 : 1500;
     top(nf(X, kva)); row('std', stdOf(X, 'dg')); row('prp', nf(X, kva) + ' kVA / ' + nf(X, kva * 0.8) + ' kW'); row('esp', nf(X, kva * 1.1) + ' kVA / ' + nf(X, kva * 0.88) + ' kW');

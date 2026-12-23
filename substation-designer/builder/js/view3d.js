@@ -64,6 +64,8 @@ const MAT = {
   enamel: { c: 0xa3a6a6, r: 0.5, m: 0.1 },
   // The third phase's colour on a line's phase plates (red and yellow are indC and warn)
   phB: { c: 0x1f4f9e, r: 0.5 },
+  // Brushed stainless sheet
+  inox: { c: 0xc8cbcc, r: 0.42, m: 0.35 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
   // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
