@@ -14,6 +14,8 @@ import { DEFS, make, solid } from './parts/lib.mjs';
 
 // type.key: where it shows instead
 export const SAYS = JSON.parse(fs.readFileSync(new URL('./parts/says.json', import.meta.url), 'utf8'));
+// Values to try in a text parameter that the model reads; any other is tried with 'A' and 'B'
+const TEXT = { 'ct.ratio': ['600/1 A', '4000/1 A', '1200-600-300/1 A'], 'ct.cores': ['0.2S', '5P20, 5P20, TPY, TPY, 0.5, 0.2S'] };
 const args = process.argv.slice(2), list = args.includes('--list'), only = args.filter(a => !a.startsWith('--'));
 let bad = 0, n = 0;
 const S = (type, P, kv) => solid(make(type, P, kv)).map(q => JSON.stringify(q, (k, v) => (typeof v === 'number' ? +v.toFixed(5) : v)));
@@ -23,7 +25,7 @@ for (const [type, d] of Object.entries(DEFS)) {
   const others = [{}, ...d.params.flatMap(p => (p.opts || []).map(o => ({ [p.k]: o[0] })))];
   for (const p of d.params) {
     let most = 0;
-    const vals = P0 => { const c = make(type, P0).P[p.k]; return p.opts ? p.opts.map(o => o[0]) : p.text ? ['A', 'B'] : [p.min, c, p.max].filter(v => v != null); };
+    const vals = P0 => { const c = make(type, P0).P[p.k]; return p.opts ? p.opts.map(o => o[0]) : p.text ? TEXT[type + '.' + p.k] || ['A', 'B'] : [p.min, c, p.max].filter(v => v != null); };
     search: for (const kv of d.kind === 'bay' ? [132, 400, 33] : [132]) for (const o of others) {
       if (p.k in o) continue;
       const vs = vals(o), base = S(type, { ...o, [p.k]: vs[0] }, kv), was = new Set(base);

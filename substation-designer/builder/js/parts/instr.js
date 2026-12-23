@@ -115,8 +115,9 @@ export function itBase(g, y, z0, R, xb, hb = 0.4) {
 /* The marshalling box and the secondary conduits. Each phase's conduit leaves its terminal box
    at (xb, y, zg); on a common support they run under the beam to a box bolted to its outer leg,
    on individual supports down each pedestal and under the ground to a box on its own post
-   beside the middle phase. One conduit takes the cores on to the cable trench. */
-export function marshal(g, sup, ctx, xb, zg, z0) {
+   beside the middle phase. One conduit takes the cores on to the cable trench. r: a phase's conduit,
+   wider where it holds more cables. */
+export function marshal(g, sup, ctx, xb, zg, z0, { r = 0.022 } = {}) {
   const ph = ctx.ph, xm = xb + (sup ? 0 : 0.75);
   const ym = sup ? sup.y0 - sup.w / 2 - 0.22 : 0, zmb = 1.0;
   const zr = sup ? z0 - sup.bd - 0.12 : -0.32;
@@ -135,9 +136,9 @@ export function marshal(g, sup, ctx, xb, zg, z0) {
     const path = sup
       ? [[xb, y, zg], [xb, y, zr + 0.12], [x, y, zr], [x, ym, zr], [x, ym, top]]
       : [[xb, y, zg], [xb, y, zr], [x, y, zr], [x, ym + 0.08, zr], [x, ym + 0.08, bottom]];
-    if (sup) g.cyl(x, ym, top + 0.04, 0.034, 0.045, 'brass');
-    else gland(g, x, ym + 0.08, bottom, 0.022);
-    g.tube(roundedRun(path), 0.022, 'steel');
+    if (sup) g.cyl(x, ym, top + 0.04, r + 0.012, 0.045, 'brass');
+    else gland(g, x, ym + 0.08, bottom, r);
+    g.tube(roundedRun(path), r, 'steel');
   });
   const yo = ym - 0.08;
   gland(g, xm, yo, bottom, 0.03);
