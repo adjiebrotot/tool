@@ -129,23 +129,23 @@ const SOLO = ['sa', 'es', 'ct', 'pi'];
 const CUBICLE = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt'];
 /* Why a point holds no more than it does: { slots, why } */
 const SLOTS = {
-  gear: [1, 'A breaker, a current transformer or a line trap stands in one circuit, with one conductor on each side. A second circuit there shares its protection, and pulls on a terminal rated for one.'],
-  ds: [2, 'A disconnector takes the conductor of its circuit and one more, as where two busbar disconnectors meet.'],
+  gear: [1, 'It stands in one circuit. A second would share its protection and load a terminal rated for one.'],
+  ds: [2, 'It takes its own circuit\u2019s conductor and one more.'],
   top: [2, 'A circuit passes over it, in on one side and out on the other.'],
   post: [3, 'Its clamps hold a conductor running through and one teed off it.'],
-  bush: [1, 'One set of bushings carries one circuit. Two bays on it put twice the pull and the current on a terminal rated for one, and a fault on either trips both.'],
+  bush: [1, 'One set of bushings carries one circuit. A fault on either of two would trip both.'],
   box: [1, 'A cable box is made for the cables of one circuit.'],
-  term: [1, 'A cable sealing end carries one circuit, from its top terminal down to one cable a phase.'],
+  term: [1, 'A sealing end carries one circuit.'],
   panel: [1, 'A switchboard panel feeds one circuit, through its own breaker.'],
   jump: [1, 'One circuit drops from a gantry\u2019s jumpers. A second bay on the same line shares its protection.'],
   dead: [1, 'Each string of a gantry holds the pull of one line.'],
   tower: [1, 'One circuit of a tower is one line.'],
-  wind: [1, 'A winding\u2019s neutral has one way to earth. A second one splits the earth fault current between them.'],
-  ner: [1, 'Two neutrals on one resistor tie their transformers together. A shared resistor needs an isolator in each neutral, so the one out of service can be parted from it.'],
+  wind: [1, 'A second path to earth would split the earth fault current.'],
+  ner: [1, 'A resistor shared by two transformers needs an isolator in each neutral.'],
   src: [2, 'It supplies its own board and at most one more.'],
 };
 const room = k => ({ slots: SLOTS[k][0], why: SLOTS[k][1] });
-const IN = { board: { supply: 2, whyIn: 'An LV board takes a normal and a standby supply through a changeover that lets one in at a time. A third needs a changeover of its own.' }, kiosk: { supply: 1, whyIn: 'A kiosk has one incoming supply. Two at once run their transformers in parallel through it.' } };
+const IN = { board: { supply: 2, whyIn: 'An LV board takes a normal and a standby supply. A third needs a changeover of its own.' }, kiosk: { supply: 1, whyIn: 'A second supply would run two transformers in parallel through the kiosk.' } };
 const cache = new WeakMap();
 
 export function points(S) {

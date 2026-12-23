@@ -25,10 +25,10 @@ def({
   grips: { x: 'L', y: 'W', z: { k: 'H' }, rot: true },
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 200, step: 0.1, def: () => 8 },
     { k: 'W', label: 'Width', unit: 'm', min: 1, max: 200, step: 0.1, def: () => 6 },
-    { k: 'kind', label: 'Barrier', opts: [['mesh', 'Wire mesh on posts'], ['solid', 'Solid panels'], ['rail', 'Chain or rail']], def: () => 'mesh', tip: '', tipOpts: {
-      mesh: 'live parts stay N + 80 mm away up to 52 kV and N + 100 mm above it, behind a fence at least 1.8 m high.',
-      solid: 'with no openings, so live parts may come as near as N. At least 1.8 m high.',
-      rail: 'an obstacle that warns rather than stops: N + 300 mm and never under 600 mm, 1.2 to 1.4 m high, inside a closed operating area only.' } },
+    { k: 'kind', label: 'Barrier', opts: [['mesh', 'Wire mesh on posts'], ['solid', 'Solid panels'], ['rail', 'Chain or rail']], def: () => 'mesh', tipOpts: {
+      mesh: 'live parts stay N + 80 mm away, N + 100 mm above 52 kV.',
+      solid: 'live parts may come as near as N.',
+      rail: 'live parts stay N + 300 mm away, at least 600 mm. Inside a closed operating area only.' } },
     { k: 'H', label: 'Height', unit: 'm', min: 1, max: 6, step: 0.05, def: (c, P) => P.kind === 'rail' ? 1.2 : 1.8 },
     { k: 'gate', label: 'Gate', opts: [['s', 'In the front'], ['n', 'In the back'], ['w', 'In the left side'], ['e', 'In the right side'], ['none', 'None: a panel unbolts']], def: () => 's' }],
   build(P) {

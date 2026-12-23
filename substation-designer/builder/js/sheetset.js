@@ -13,7 +13,7 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const fin = v => v !== null && v !== '' && isFinite(+v);
 const R2 = v => Math.round(v * 100) / 100;
 
-export const NOTE_ON = [['', 'Every sheet'], ['plan', 'The plan'], ['sec', 'Every section'], ['side', 'Every side elevation'], ['sld', 'The single line diagram']];
+export const NOTE_ON = [['', 'Every sheet'], ['plan', 'The plan'], ['sec', 'Every section'], ['side', 'Every side elevation'], ['sld', 'The SLD']];
 // The switchyard a side elevation is of, and the leg of it (past which of its busbars' bends)
 export const sideOf = v => { const [id, k] = v.slice(5).split('@'); return { id, leg: +k || 0 }; };
 // The kind of sheet a view is, for the notes: a section line's is a section

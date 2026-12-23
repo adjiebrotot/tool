@@ -115,19 +115,18 @@ function holdDown(g, y, z0, s) {
 def({
   type: 'ct', name: 'Current transformer', short: 'Current transformer', group: 'instr', desig: 'T1', role: 'series', kind: 'bay',
   params: [
-    { k: 'variant', label: 'Design', opts: [['head', 'Top core (head)'], ['tank', 'Hairpin (tank)']], def: () => 'head', tip: '' , tipOpts: {
-      head: 'the cores sit in a head on top of the insulator, the primary terminals either side of it.',
-      tank: 'the cores sit in a tank at the bottom; the primary runs down the insulator and back in a hairpin.' } },
-    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil and paper'], ['sf6', 'SF6 gas']], def: () => 'oil', when: P => P.variant !== 'tank',
-      tip: 'An oil unit has a bellows above the head and an oil level window. An SF6 unit has a rupture disc on the head and a gas density monitor at the base. Hairpin units are oil.' },
+    { k: 'variant', label: 'Design', opts: [['head', 'Top core (head)'], ['tank', 'Hairpin (tank)']], def: () => 'head', tipOpts: {
+      head: 'the cores sit on top of the insulator.',
+      tank: 'the cores sit in the base tank, round a hairpin primary.' } },
+    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil and paper'], ['sf6', 'SF6 gas']], def: () => 'oil', when: P => P.variant !== 'tank' },
     SUPH, CREEP,
     { k: 'headD', label: 'Head diameter', unit: 'm', min: 0.2, max: 2, step: 0.05, def: (c, P) => r2(P.variant === 'tank' ? 0.4 + 0.0008 * c.Um : 0.45 + 0.001 * c.Um) },
-    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => ctInsH(c, P), tip: 'Flange to flange. The default puts P1/P2 where the makers\' tables do at this voltage and creepage.' },
+    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => ctInsH(c, P), tip: 'Flange to flange.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     // SF6 units come with composite insulators as standard
     { ...MAT, def: (c, P) => P.medium === 'sf6' && P.variant !== 'tank' ? 'poly' : 'porc' },
-    { k: 'ratio', label: 'Ratio', text: true, def: c => { const I = c.Irf || 1250; return `${I}-${Math.round(I / 2)}/1 A`; }, tip: 'Primary current (A) and the tapping, over the 1 A secondary. Taps of 1:2 or 1:2:4 change the primary, with a link plate on the head; others are secondary taps. The largest primary current sizes the terminals.' },
-    { k: 'cores', label: 'Cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', tip: 'Class of each core: protection, then metering.' },
+    { k: 'ratio', label: 'Ratio', text: true, def: c => { const I = c.Irf || 1250; return `${I}-${Math.round(I / 2)}/1 A`; }, tip: 'The largest primary current sizes the terminals.' },
+    { k: 'cores', label: 'Cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', tip: 'Class of each, protection then metering.' },
   ],
   len: P => P.headD + 0.9,
   build(P, ctx) {

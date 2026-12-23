@@ -105,7 +105,7 @@ app.commit = function (label, fn, opts = {}) {
   if (picked) { app.sel = res; app.multi = []; }
   refresh(tell ? Object.assign({ tell }, opts) : opts, C.scene, C.rules);
   if (!opts.record && !opts.style) offerMoves(C.offer);
-  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
+  if (joined) toast(joined + '. The SLD shows it.', 'ok', true);
   save();
   return res;
 };
@@ -421,7 +421,7 @@ function checked(list, dev) {
   inspector.marks();
   showChecks();
   const fresh = tell ? found.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code)) : [];
-  if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. Put it right, or accept it with a reason under Checks.', 'warn');
+  if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. See Checks.', 'warn');
   for (const f of then) f();
 }
 function showChecks() {
@@ -491,8 +491,8 @@ function emptyMsg() {
     box.className = 'sdb-card';
     box.style.cssText = 'padding:16px 18px;text-align:left;box-shadow:var(--shadow-lg)';
     box.innerHTML = k === 'sld'
-      ? '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Draw the single line diagram first. Drag a Voltage level in from Components, then its bays and plant, and drag from the free end of a bay to what it connects to. Arrange then lays out the plan from it.</p>'
-      : '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Drag a Switchyard in from Components, then its bays, or let the Quick Builder lay one out.</p>';
+      ? '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Add a voltage level, its bays and plant. Arrange then lays out the plan from the diagram.</p>'
+      : '<p style="margin:0 0 10px;color:var(--text);font-weight:700">An empty site</p><p style="margin:0 0 12px;line-height:1.5">Add a switchyard and its bays, or let the Quick Builder lay one out.</p>';
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn-primary'; b.textContent = 'Open Quick start';
     b.addEventListener('click', () => start.open());
@@ -669,7 +669,7 @@ app.setView = v => setView(v);
    quick (style.css .sdb-turn), and it is made ready a step at a time: another view can be asked for
    before it is there. Asked for while a change is still being worked out (a part let go a moment ago),
    it waits for the change, which then comes with it: the reader never sees it without the part. */
-const TURN = { sld: 'Drawing the single line diagram', plan: 'Drawing the plan', sec: 'Drawing the section', '3d': 'Updating the 3D model' };
+const TURN = { sld: 'Drawing the SLD', plan: 'Drawing the plan', sec: 'Drawing the section', '3d': 'Updating the 3D model' };
 app.openView = v => openView(v);
 function openView(v, then = () => setView(v)) {
   const T = nextView = { v, then }, canvas = $('sdbCanvas'), id = v === 'sec' ? app.sec : v;
@@ -733,13 +733,13 @@ app.addYard = function (kv, at) {
     if (!p) { const b = d.yards.length ? extent(d) : null; p = b ? [b.x1 + 18, (b.y0 + b.y1) / 2] : [20, Math.max(30, d.site.D / 2)]; }
     return E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
   }, { place: true, grow: true, pick: true });
-  if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '')); }
+  if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '')); }
 };
 // An indoor switchboard (metal-clad or gas-insulated, by its voltage) where it was dropped on the plan
 app.addBoard = function (at) {
   const kv = SL.boardKv(app.d);
   const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]), { place: true, pick: true });
-  if (id) { app.select(id); toast('Added a ' + kv + ' kV indoor switchboard. Its panels go in from Components or Properties.'); }
+  if (id) { app.select(id); toast('Added a ' + kv + ' kV indoor switchboard.'); }
 };
 // A drop on the plan made as the single line diagram makes it (a diameter's second circuit)
 function planSl(part, t) {
@@ -770,13 +770,13 @@ app.addBay = function (kind, yardId, spot) {
     app.select(id);
     const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
     const f = findAny(app.d, id) || {}, on = f.kind === 'item' && app.d.yards.flatMap(v => v.bays).find(b => feedsOf(b).some(q => q.item === id));
-    toast('Added ' + (f.bay ? f.bay.name : f.item ? f.item.desig + (on ? ' on ' + on.name : '') : 'a bay') + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' What came with it needs a place of its own: Arrange finds one, or drag it there.' : ''));
+    toast('Added ' + (f.bay ? f.bay.name : f.item ? f.item.desig + (on ? ' on ' + on.name : '') : 'a bay') + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '') + (placeLater ? ' Arrange finds a place for what came with it.' : ''));
   }
-  else if (kind === 'coupler') toast('A bus section goes between two bays and cuts the busbar there. Add the bays of the first section, then the bus section.', 'warn');
+  else if (kind === 'coupler') toast('A bus section goes between two bays. Add the bays of the first section first.', 'warn');
 };
 app.addEquipment = function (type, bayId, opts = {}) {
   const bay = bayId ? (findAny(app.d, bayId) || {}).bay : selBay();
-  if (!bay) { toast('Select a bay first, or drag it onto one on the drawing.', 'warn'); return; }
+  if (!bay) { toast('Select a bay first.', 'warn'); return; }
   const after = opts.after || !opts.x && app.sel && findAny(app.d, app.sel) && findAny(app.d, app.sel).kind === 'el' && findAny(app.d, app.sel).bay.id === bay.id ? app.sel : null;
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addEquipment(d, bay.id, type, { x: opts.x, after }), { pick: true });
   if (id) app.select(id);
@@ -803,7 +803,7 @@ app.addPart = function (part) {
     const side = sideOn(sy, sb, part.type);
     if (side) { planSl(part, { kind: 'circuit', bay: sb.id, type: part.type, side }); return; }
   }
-  if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first, or drop the panel on it.', 'warn');
+  if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first.', 'warn');
   else if (part.kind === 'board') app.addBoard(app.view === 'plan' && stage.map ? stage.centre() : null);
   else if (part.kind === 'bay') app.addBay(part.type);
   else if (part.kind === 'bus') app.addBus();
@@ -896,9 +896,9 @@ function dropTarget(part, at) {
     // (off the bays: it stands there on its own, at the voltage of the switchyard it is dropped by)
     if (!bay && at.kind === 'plan') {
       const y = f && f.yard && !f.yard.indoor ? f.yard : yardBy(at.m);
-      return y ? { free: y, at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] } : { warn: 'Place a switchyard first: the equipment takes its voltage from it.' };
+      return y ? { free: y, at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] } : { warn: 'Place a switchyard first.' };
     }
-    if (!bay) return { warn: 'Drop it on a bay: on its equipment or the strip it takes.' };
+    if (!bay) return { warn: 'It goes on a bay.' };
     const fit = eqFits(findAny(app.d, bay.id).yard, bay, part.type);
     if (fit && fit.level === 'block') return { warn: fit.text };
     const x = stage.bayX(bay.id, at.m, at.kind);
@@ -931,7 +931,7 @@ function dropTarget(part, at) {
   }
   if (part.kind === 'bus') return { yard: y };
   const spot = y ? E.yardSpot(y, at.m[0], at.m[1]) : null;
-  if (part.type === 'vt' && !(y && y.indoor)) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, drop a voltage transformer into a bay.' };
+  if (part.type === 'vt' && !(y && y.indoor)) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.' };
   // A coupler on a single busbar is a bus section: it cuts the busbar at the column it is dropped at
   if (y && spot && (part.type === 'coupler' || part.section) && E.singleBus(y)) return { yard: y, spot: { insert: spot.col } };
   if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
@@ -940,7 +940,7 @@ function dropTarget(part, at) {
 // A conductor dropped from the parts list starts at the connection point it is let go on
 function wireDrop(part, at) {
   const s = stage.wiring.near(part.type, at.m);
-  return s.ok ? { at: at.m, pt: s.pt } : { warn: s.why || 'Drop it on a highlighted connection point.' };
+  return s.ok ? { at: at.m, pt: s.pt } : { warn: s.why || 'It starts on a connection point.' };
 }
 app.dropPart = function (part, at) {
   if (at.kind === 'sld' && part.kind === 'wire') { const w = onSld(part.type) ? wireDrop(part, at) : { warn: 'It is run on the plan.' }; if (w.warn) toast(w.warn, 'warn'); else app.startWire(part.type, at.m); return; }
@@ -952,7 +952,7 @@ app.dropPart = function (part, at) {
   if (part.kind === 'wire') { app.startWire(part.type, t.at); return; }
   if (t.free) {
     const id = app.commit('Add ' + (DEFS[part.type].short || DEFS[part.type].name).toLowerCase(), d => SA.addFree(d, t.free.id, part.type, t.at), { pick: true });
-    if (id) { app.select(id); toast('It stands on its own, at ' + t.free.name + '\u2019s voltage. Drop a part on a bay to put it in the bay.'); }
+    if (id) { app.select(id); toast('It stands on its own, at ' + t.free.name + '\u2019s voltage.'); }
     return;
   }
   if (part.kind === 'eq') app.addEquipment(part.type, t.bay.id, { x: t.x, after: t.after });
@@ -1068,7 +1068,7 @@ app.previewDrop = function (part, at) {
 const sldHit = () => (stage.map && stage.map.kind === 'sld' && stage.map.sld) || null;
 function sldApply(part, t, quiet) {
   let res = null;
-  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); return res.id; }, { sld: true, grow: true, pick: true, label: () => res.label });
+  const id = app.commit('Add to the SLD', d => { res = SL.applyDrop(d, part, t); return res.id; }, { sld: true, grow: true, pick: true, label: () => res.label });
   if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return null; }
   app.select(id);
   if (!quiet) toast(res.text + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : ''), 'ok', true);
@@ -1084,19 +1084,19 @@ function sldAdd(part) {
     if (y && y.indoor) { toast('A switchboard has one busbar, sectioned by its bus section panels.', 'warn'); return; }
     t = { kind: 'bus', yard: y ? y.id : null };
   } else if (part.kind === 'bay') {
-    if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Select one first; outdoors, put a voltage transformer into a bay.', 'warn'); return; }
+    if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.', 'warn'); return; }
     if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
     const open = bay && y && ['line', 'cable', 'tx'].includes(part.type) ? E.openSides(y, bay) : [];
     if (open.length) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: open.includes('B') ? 'B' : 'A', type: part.type };
     else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
   } else if (part.kind === 'eq') {
-    if (!bay) { toast('Select a bay first, or drag it onto one on the diagram.', 'warn'); return; }
+    if (!bay) { toast('Select a bay first.', 'warn'); return; }
     const by = findAny(app.d, bay.id).yard, type = part.brk ? SL.breakerOf(by) : part.type;
     const fit = eqFits(by, bay, type);
     if (fit && fit.level === 'block') { toast(fit.text, 'warn'); return; }
     t = { kind: 'eq', bay: bay.id, type, after: f && f.kind === 'el' && f.bay.id === bay.id && !(DEFS[type] && DEFS[type].role === 'end') ? f.el.id : undefined };
   } else if (part.kind === 'item' && (part.type === 'ner' || (part.type === 'zig' && f && f.kind === 'item' && f.item.type === 'tx'))) {
-    if (!f || f.kind !== 'item' || (f.item.type !== 'tx' && f.item.type !== 'zig')) { toast('Select a transformer first: a neutral earthing resistor earths its neutral.', 'warn'); return; }
+    if (!f || f.kind !== 'item' || (f.item.type !== 'tx' && f.item.type !== 'zig')) { toast('Select a transformer first.', 'warn'); return; }
     const r = earthTarget(part.type, f.item);
     if (r.warn) { toast(r.warn, 'warn'); return; }
     t = r.sl;
@@ -1171,8 +1171,8 @@ app.previewOrder = o => o ? sldPreview(o, (d, t) => ({ id: SL.applyOrder(d, t), 
 /* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ---- */
 const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
 app.arrange = function () {
-  if (!app.d.yards.length && !app.d.items.length) { toast('Draw the single line diagram first: there is nothing to lay out yet.', 'warn'); return null; }
-  if (!arrDue()) { toast('The plan matches the single line diagram already.'); return null; }
+  if (!app.d.yards.length && !app.d.items.length) { toast('There is nothing to lay out yet.', 'warn'); return null; }
+  if (!arrDue()) { toast('The plan matches the SLD already.'); return null; }
   let rep = null;
   app.commit('Arrange the plan', d => { rep = arrange(d); }, { force: true, fit: true, track: false });
   // (the line that said the plan was behind is put away with it)
@@ -1187,7 +1187,7 @@ function arrNote() {
   const txt = !due ? '' : isFresh(app.d) ? 'Not laid out yet' : n === 1 ? '1 change on the diagram' : n + ' changes on the diagram';
   for (const b of document.querySelectorAll('[data-arrange]')) {
     b.classList.toggle('is-due', due);
-    b.title = !due ? 'The plan matches the single line diagram.' : isFresh(app.d) ? 'Lay out the plan from the single line diagram, the way the Quick Builder lays out its own.' : 'Lay out the plan from the single line diagram: ' + txt + '. What is placed already moves only as far as its clearances ask.';
+    b.title = due ? 'Lay out the plan from the SLD' : 'The plan matches the SLD';
   }
   for (const nEl of document.querySelectorAll('[data-arr-note]')) { nEl.textContent = txt; nEl.hidden = !txt; }
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.classList.toggle('is-due', due && b.dataset.view !== 'sld');
@@ -1196,7 +1196,7 @@ function arrNote() {
 function arrNudge() {
   if (!arrDue() || arrToldRev === app.rev) return;
   arrToldRev = app.rev;
-  arrToast = toast(isFresh(app.d) ? 'The plan is not laid out yet. Arrange lays it out from the single line diagram.' : 'The single line diagram changed. Arrange lays the plan out to match it.', 'warn');
+  arrToast = toast(isFresh(app.d) ? 'The plan is not laid out yet. Arrange lays it out from the SLD.' : 'The SLD changed. Arrange updates the plan.', 'warn');
 }
 
 app.remove = function (id) {
@@ -1230,7 +1230,7 @@ app.standAlone = function (id) {
   const nid = app.commit('Stand ' + name + ' on its own', d => SA.standAlone(d, id, F && F.F));
   if (!nid) return;
   app.select(nid);
-  toast(name + ' stands on its own: drag it anywhere, and run its conductors by hand.', 'ok', true);
+  toast(name + ' stands on its own. Its conductors are run by hand.', 'ok', true);
 };
 // A switchyard, or what stands on its own, turned about its middle: by so many degrees, or to them
 app.turnBy = function (id, by) {
@@ -1249,7 +1249,7 @@ app.moveBay = function (bayId, col, side) {
   if (!f) return;
   let ok = true;
   app.commit('Move ' + f.bay.name, d => { ok = E.moveBay(d, bayId, col, side); }, { grow: true });
-  if (ok === 'across') toast('The transfer busbar stands on that side. The bays of this yard run out on the other.', 'warn');
+  if (ok === 'across') toast('The transfer busbar stands on that side.', 'warn');
   else if (!ok) toast('That column holds a bus section.', 'warn');
 };
 // A bay stood across its busbar in a column, or in line with it at its start or its end (edit.js standBay)
@@ -1501,10 +1501,10 @@ function rsNote() {
   let txt = '', cls = '', tip = '';
   if (app.rs && app.S) {
     try {
-      const r = rsSummary(app.S, app.d), R = 'A sphere of ' + r.Rs + ' m radius (Properties, Rolling sphere radius)';
-      if (!r.n) { txt = 'Nothing live outdoors'; cls = 'is-none'; tip = 'No busbar or overhead conductor stands in the open for the sphere to reach'; }
-      else if (!r.stretches) { txt = 'All shielded'; tip = R + ' reaches no busbar or conductor'; }
-      else { txt = r.stretches + ' exposed'; cls = 'is-bad'; tip = R + ' reaches ' + r.stretches + (r.stretches === 1 ? ' stretch' : ' stretches') + ' of busbar or conductor, marked red'; }
+      const r = rsSummary(app.S, app.d), R = r.Rs + ' m rolling sphere';
+      if (!r.n) { txt = 'Nothing live outdoors'; cls = 'is-none'; }
+      else if (!r.stretches) { txt = 'All shielded'; tip = R; }
+      else { txt = r.stretches + ' exposed'; cls = 'is-bad'; tip = R + ', stretches of busbar or conductor marked red'; }
     } catch (e) { console.error(e); }
   }
   // (looked up here, not held: a refresh may run before this part of the file has)
@@ -1512,7 +1512,7 @@ function rsNote() {
 }
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
-$('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file. Open reads it back.'); });
+$('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file.'); });
 $('sdbOpen').addEventListener('click', () => $('sdbOpenInput').click());
 $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];

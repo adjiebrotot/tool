@@ -10,10 +10,10 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "cb": "two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.",
-     "db": "the centre of three columns turns a blade that opens at both ends. Open, it swings to either side of the pole, so give it the phase spacing.",
-     "vb": "the blade lifts to open, so the phase spacing can be tight, but it needs height above it.",
-     "pg": "a scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV."
+     "cb": "the open blades swing across the bay, so it needs the widest phase spacing.",
+     "db": "the blade opens at both ends and swings to either side of the pole.",
+     "vb": "allows tight phase spacing, but needs height above it.",
+     "pg": "reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV."
     },
     "opts": [
      [
@@ -39,7 +39,7 @@
     "k": "state",
     "label": "Normally",
     "unit": "",
-    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tip": "Marked N.O. on the drawings when open.",
     "tipOpts": null,
     "opts": [
      [
@@ -57,7 +57,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -75,7 +75,7 @@
     "k": "A",
     "label": "Column spacing",
     "unit": "m",
-    "tip": "Centre to centre of the outer insulator columns of one pole.",
+    "tip": "Between the outer columns of one pole.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -110,7 +110,7 @@
     "k": "earthA",
     "label": "Bus side earth",
     "unit": "",
-    "tip": "Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.",
+    "tip": "Closes only with the main blades open.",
     "tipOpts": null,
     "opts": [
      [
@@ -128,7 +128,7 @@
     "k": "earthB",
     "label": "Line side earth",
     "unit": "",
-    "tip": "Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.",
+    "tip": "Closes only with the main blades open.",
     "tipOpts": null,
     "opts": [
      [
@@ -146,7 +146,7 @@
     "k": "horns",
     "label": "Arcing horns",
     "unit": "",
-    "tip": "A copper horn on each side of every break. When the disconnector opens on a bus-transfer current, or on the small charging or magnetising current of an unloaded busbar, line end or transformer, the arc runs out along the horns and breaks there, not on the contacts (IEC 62271-102 Annex B). An option the makers fit to order.",
+    "tip": "For opening bus-transfer, charging or magnetising currents (IEC 62271-102 Annex B).",
     "tipOpts": null,
     "opts": [
      [
@@ -200,7 +200,7 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -236,7 +236,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -816,10 +816,10 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "single": "one SF6 interrupter on a column, up to 300 kV (Siemens 3AP1, ABB LTB E1).",
-     "double": "two SF6 interrupters in a T, 362 to 550 kV (Siemens 3AP2, ABB LTB E2, GE GL 317).",
-     "quad": "four SF6 interrupters in a T, for 800 kV.",
-     "vac": "the outdoor breaker below 52 kV."
+     "single": "up to 300 kV.",
+     "double": "362 to 550 kV.",
+     "quad": "800 kV.",
+     "vac": "up to 52 kV."
     },
     "opts": [
      [
@@ -845,7 +845,7 @@
     "k": "state",
     "label": "Normally",
     "unit": "",
-    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tip": "Marked N.O. on the drawings when open.",
     "tipOpts": null,
     "opts": [
      [
@@ -863,7 +863,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -872,7 +872,7 @@
     "k": "colH",
     "label": "Column insulator",
     "unit": "m",
-    "tip": "The pole's own support column, from the maker's table: not the station post insulator.",
+    "tip": "The pole's own column, not the station post insulator.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -881,7 +881,7 @@
     "k": "intH",
     "label": "Interrupter length",
     "unit": "m",
-    "tip": "Set by the breaking duty and the chamber the maker uses, so it does not follow the voltage in step.",
+    "tip": "Follows the breaking duty, not the voltage.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -890,7 +890,7 @@
     "k": "support",
     "label": "Support structure",
     "unit": "",
-    "tip": "A common pole beam on two columns suits a phase spacing up to about 2.5 m (ABB LTB D1/B). Wider spacing takes one support per pole.",
+    "tip": "A common beam suits a phase spacing up to about 2.5 m.",
     "tipOpts": null,
     "opts": [
      [
@@ -908,7 +908,7 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -926,7 +926,7 @@
     "k": "mech",
     "label": "Operating mechanism",
     "unit": "",
-    "tip": "One per pole where the line has single pole auto reclosing. A two- or four-chamber pole always has one per pole.",
+    "tip": "One per pole where the line has single pole auto reclosing.",
     "tipOpts": null,
     "opts": [
      [
@@ -944,7 +944,7 @@
     "k": "gcap",
     "label": "Grading capacitors",
     "unit": "",
-    "tip": "Across the chambers of a two- or four-break pole, where the specification asks for them. Many 420 and 550 kV poles have none.",
+    "tip": "Many 420 and 550 kV poles have none.",
     "tipOpts": null,
     "opts": [
      [
@@ -962,7 +962,7 @@
     "k": "pir",
     "label": "Closing resistors",
     "unit": "",
-    "tip": "Pre-insertion resistors that limit switching overvoltages when a long line is energised: an option from 362 to 550 kV (Siemens 3AP3, GE GL 317, Hitachi Energy HPL). Each sits in its own housing over its chamber, switched in a few milliseconds before the main contacts close.",
+    "tip": "Limit the overvoltage when a long line is energised. Offered from 362 to 550 kV.",
     "tipOpts": null,
     "opts": [
      [
@@ -998,7 +998,7 @@
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
-    "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "tip": "Preferred: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1007,7 +1007,7 @@
     "k": "Isc",
     "label": "Short-circuit breaking current",
     "unit": "kA",
-    "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "tip": "Preferred: 16, 20, 25, 31.5, 40, 50, 63 kA.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1016,7 +1016,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1169,7 +1169,7 @@
     "k": "state",
     "label": "Normally",
     "unit": "",
-    "tip": "How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.",
+    "tip": "Marked N.O. on the drawings when open.",
     "tipOpts": null,
     "opts": [
      [
@@ -1187,7 +1187,7 @@
     "k": "frame",
     "label": "Poles",
     "unit": "",
-    "tip": "Gang operated on one frame up to 245 kV. Above it each pole has its own frame and mechanism (GE DT, Siemens SPS2 362 kV).",
+    "tip": "Usually common up to 245 kV.",
     "tipOpts": null,
     "opts": [
      [
@@ -1205,7 +1205,7 @@
     "k": "pp",
     "label": "Pole spacing",
     "unit": "m",
-    "tip": "Centre to centre of the tanks on the common frame: the breaker's own, closer than the yard's phase spacing.",
+    "tip": "The breaker's own, closer than the yard's phase spacing.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1223,7 +1223,7 @@
     "k": "bushL",
     "label": "Bushing length",
     "unit": "m",
-    "tip": "From the maker's outline: a little over the external strike distance to ground.",
+    "tip": "A little over the strike distance to ground.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1232,7 +1232,7 @@
     "k": "tilt",
     "label": "Bushing tilt",
     "unit": "°",
-    "tip": "How far each pole's two bushings lean apart along the pole, in a V.",
+    "tip": "Of each bushing from vertical, along the pole.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1241,7 +1241,7 @@
     "k": "lean",
     "label": "Outer pole lean",
     "unit": "°",
-    "tip": "How far the outer poles' bushings lean out across the phases, so their terminals keep the phase to phase clearance on a compact frame.",
+    "tip": "Across the phases, to keep their clearance at the terminals.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1268,7 +1268,7 @@
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
-    "tip": "Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
+    "tip": "Preferred: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1277,7 +1277,7 @@
     "k": "Isc",
     "label": "Short-circuit breaking current",
     "unit": "kA",
-    "tip": "IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.",
+    "tip": "Preferred: 16, 20, 25, 31.5, 40, 50, 63 kA.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1286,7 +1286,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1424,7 +1424,7 @@
     "k": "state",
     "label": "Normally",
     "unit": "",
-    "tip": "How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C. Double-click it in any view to open or close it.",
+    "tip": "Marked N.C. on the drawings when closed.",
     "tipOpts": null,
     "opts": [
      [
@@ -1442,7 +1442,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1451,7 +1451,7 @@
     "k": "insH",
     "label": "Insulator height",
     "unit": "m",
-    "tip": "The same station post as a disconnector at this insulation level (IEC 60273).",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1460,7 +1460,7 @@
     "k": "Ik",
     "label": "Short-time current",
     "unit": "kA",
-    "tip": "Sizes the blade tube and the flexible copper shunts that carry the fault current past the bearings.",
+    "tip": "Sizes the blade and its flexible shunts.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1469,7 +1469,7 @@
     "k": "ic",
     "label": "Induced current",
     "unit": "",
-    "tip": "IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.",
+    "tip": "Class B breaks larger induced currents, usual for line earthing from 245 kV (IEC 62271-102 Annex C).",
     "tipOpts": null,
     "opts": [
      [
@@ -1487,7 +1487,7 @@
     "k": "support",
     "label": "Support structure",
     "unit": "",
-    "tip": "From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.",
+    "tip": "Usually one per phase from 300 kV.",
     "tipOpts": null,
     "opts": [
      [
@@ -1505,7 +1505,7 @@
     "k": "supStyle",
     "label": "Support steel",
     "unit": "",
-    "tip": "Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -1541,7 +1541,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1671,8 +1671,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "head": "the cores sit in a head on top of the insulator, the primary terminals either side of it.",
-     "tank": "the cores sit in a tank at the bottom; the primary runs down the insulator and back in a hairpin."
+     "head": "the cores sit on top of the insulator.",
+     "tank": "the cores sit in the base tank, round a hairpin primary."
     },
     "opts": [
      [
@@ -1690,7 +1690,7 @@
     "k": "medium",
     "label": "Insulation medium",
     "unit": "",
-    "tip": "An oil unit has a bellows above the head and an oil level window. An SF6 unit has a rupture disc on the head and a gas density monitor at the base. Hairpin units are oil.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -1708,7 +1708,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1717,7 +1717,7 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tip": "By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1735,7 +1735,7 @@
     "k": "insH",
     "label": "Insulator height",
     "unit": "m",
-    "tip": "Flange to flange. The default puts P1/P2 where the makers' tables do at this voltage and creepage.",
+    "tip": "Flange to flange.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1780,7 +1780,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "Primary current (A) and the tapping, over the 1 A secondary. Taps of 1:2 or 1:2:4 change the primary, with a link plate on the head; others are secondary taps. The largest primary current sizes the terminals.",
+    "tip": "The largest primary current sizes the terminals.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -1789,7 +1789,7 @@
     "k": "cores",
     "label": "Cores",
     "unit": "",
-    "tip": "Class of each core: protection, then metering.",
+    "tip": "Class of each, protection then metering.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -1798,7 +1798,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2057,10 +2057,7 @@
     "label": "Insulation medium",
     "unit": "",
     "tip": "",
-    "tipOpts": {
-     "oil": "a bolted tank at the foot, and a head with the oil expansion bellows, its level window and a pressure relief plate.",
-     "sf6": "a cast pressure housing at the foot with a density monitor and filling valve, a composite insulator and a rupture disc on top."
-    },
+    "tipOpts": null,
     "opts": [
      [
       "oil",
@@ -2077,7 +2074,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2086,7 +2083,7 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tip": "By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2095,7 +2092,7 @@
     "k": "insH",
     "label": "Insulator height",
     "unit": "m",
-    "tip": "Flange to flange. The default gives the makers' overall height at this voltage and creepage.",
+    "tip": "Flange to flange.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2140,7 +2137,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "Primary over the secondary windings, in kV.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2149,7 +2146,7 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "Metering class, then protection class.",
+    "tip": "Metering, then protection.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2158,7 +2155,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2286,7 +2283,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2295,7 +2292,7 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.",
+    "tip": "By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2304,7 +2301,7 @@
     "k": "stackH",
     "label": "Capacitor stack height",
     "unit": "m",
-    "tip": "Makers' unit lengths at 25 mm/kV, longer for heavier pollution. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.",
+    "tip": "Makers' lengths at 25 mm/kV, longer for heavier pollution.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2313,7 +2310,7 @@
     "k": "units",
     "label": "Capacitor units",
     "unit": "",
-    "tip": "Sealed divider sections stacked flange on flange. Makers build them up to about 1.4 m long, so the stack length sets how many: one to 170 kV, two to 362 kV, three above, one more on a long creepage stack.",
+    "tip": "Each about 1.4 m at most.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2358,7 +2355,7 @@
     "k": "hf",
     "label": "Carrier (HF) terminal",
     "unit": "",
-    "tip": "Couples power line carrier through the CVT's terminal box. Fit it on the phases with a line trap; a line bay drawn with a trap has it.",
+    "tip": "Fit it on the phases with a line trap.",
     "tipOpts": null,
     "opts": [
      [
@@ -2400,7 +2397,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "Primary over the secondary windings, in kV.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2409,7 +2406,7 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "Metering class, then protection class.",
+    "tip": "Metering, then protection.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2418,7 +2415,7 @@
     "k": "C",
     "label": "Capacitance",
     "unit": "pF",
-    "tip": "Of the whole divider. Sets the carrier coupling and the burden it can carry.",
+    "tip": "Of the whole divider. Sets the carrier coupling and the burden.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2427,7 +2424,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2541,7 +2538,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2550,7 +2547,7 @@
     "k": "Ur",
     "label": "Rated voltage Ur",
     "unit": "kV",
-    "tip": "About 0.8 Um with a solidly earthed neutral. Earthed through a resistor or reactor, at least 0.97 Um if faults clear within 10 s, 1.24 Um if slower.",
+    "tip": "About 0.8 Um with a solidly earthed neutral. Through a resistor or reactor at least 0.97 Um, or 1.24 Um if faults take over 10 s to clear.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2559,7 +2556,7 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "IEC 60099-4 station class, by thermal energy and charge transfer: SL low, SM medium (10 kA), SH high (20 kA, for long lines, cable ends, high Um).",
+    "tip": "By energy: SL low, SM medium, SH high, for long lines and cable ends.",
     "tipOpts": null,
     "opts": [
      [
@@ -2581,7 +2578,7 @@
     "k": "h",
     "label": "Arrester height",
     "unit": "m",
-    "tip": "Housing height. Grows with the rated voltage Ur the arrester is chosen for. From about 2.1 m it carries a grading ring, sized by this height.",
+    "tip": "Follows Ur. From about 2.1 m it carries a grading ring.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2590,7 +2587,7 @@
     "k": "units",
     "label": "Stacked units",
     "unit": "",
-    "tip": "Metal-oxide units stack in series, each about 1.3 m at most, flanged end to end.",
+    "tip": "Each about 1.3 m at most.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2635,7 +2632,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2758,7 +2755,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2769,9 +2766,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "post": "the coil stands on three post insulators on its own pedestal.",
-     "cvt": "set Along the bay to the same distance as the CVT. The mounting height then follows its top terminal.",
-     "hang": "the coil hangs on an insulator string under its own beam, or under the line entry gantry's beam when placed there."
+     "cvt": "set Along the bay to the same distance as the CVT.",
+     "hang": "on an insulator string, from its own beam or the line entry gantry."
     },
     "opts": [
      [
@@ -2793,7 +2789,7 @@
     "k": "phases",
     "label": "Coupled phases",
     "unit": "",
-    "tip": "Carrier couples one phase to earth or two phases to each other, and only those phases have a trap. The other phases run straight through.",
+    "tip": "Only the coupled phases have a trap.",
     "tipOpts": null,
     "opts": [
      [
@@ -2831,7 +2827,7 @@
     "k": "beam",
     "label": "Hung from",
     "unit": "",
-    "tip": "The gantry beam only where the trap stands at the gantry; anywhere else it takes a beam of its own.",
+    "tip": "The gantry beam only where the trap stands at the gantry.",
     "tipOpts": null,
     "opts": [
      [
@@ -2849,7 +2845,7 @@
     "k": "bird",
     "label": "Bird barrier",
     "unit": "",
-    "tip": "A flat glass-fibre grid across the top spider that keeps birds from nesting in the coil, mostly ordered for hung traps.",
+    "tip": "Keeps birds from nesting in the coil.",
     "tipOpts": null,
     "opts": [
      [
@@ -2867,7 +2863,7 @@
     "k": "baseZ",
     "label": "Mounting height",
     "unit": "m",
-    "tip": "On a CVT, the top of its cap; hung, the underside of the gantry beam. Not used on its own posts.",
+    "tip": "To the underside of the beam.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2876,7 +2872,7 @@
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
-    "tip": "Continuous current the winding carries. A higher current means a thicker, taller coil.",
+    "tip": "Sizes the coil.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2885,7 +2881,7 @@
     "k": "mH",
     "label": "Inductance",
     "unit": "mH",
-    "tip": "Main coil inductance. 0.5 mH is usual to 170 kV, 1 mH above.",
+    "tip": "0.5 mH is usual to 170 kV, 1 mH above.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2939,7 +2935,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3061,7 +3057,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3115,7 +3111,7 @@
     "k": "glaze",
     "label": "Glaze",
     "unit": "",
-    "tip": "Brown is the usual IEC glaze. Grey is the ANSI colour, chosen where a brown post would stand out.",
+    "tip": "Brown is the usual IEC glaze, grey the ANSI one.",
     "tipOpts": null,
     "opts": [
      [
@@ -3133,7 +3129,7 @@
     "k": "cls",
     "label": "Bending strength",
     "unit": "",
-    "tip": "The cantilever load the post takes at its top (IEC 60273 class). By voltage: C4 to 650 kV BIL, C6 to 1050, C8 above, one class more under a tubular busbar. A stronger post has a thicker core and a bigger base flange.",
+    "tip": "Cantilever load at its top (IEC 60273). By voltage follows the BIL, one class more under a tubular busbar.",
     "tipOpts": null,
     "opts": [
      [
@@ -3171,7 +3167,7 @@
     "k": "creep",
     "label": "Specific creepage",
     "unit": "mm/kV",
-    "tip": "Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. The impulse level fixes the height, so the sheds get deeper instead, up to 95 mm. Past that a porcelain post falls short; a composite one goes further.",
+    "tip": "By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3180,7 +3176,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3303,7 +3299,7 @@
     "k": "supH",
     "label": "Support height",
     "unit": "m",
-    "tip": "Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.",
+    "tip": "To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3321,7 +3317,7 @@
     "k": "cable",
     "label": "Cable",
     "unit": "",
-    "tip": "Cable per phase: number and conductor size, e.g. 1 × 1000 mm² Cu XLPE. Sets the cable drawn.",
+    "tip": "Per phase, e.g. 1 × 1000 mm² Cu XLPE.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -3348,7 +3344,7 @@
     "k": "guard",
     "label": "Anti-climb guard",
     "unit": "",
-    "tip": "A mesh screen round the foot of the support, so no one climbs to the live terminations.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -3368,8 +3364,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "dead": "it sits 1.3 m under the terminations, its ladder behind a locked gate opened under a permit.",
-     "live": "it drops so the insulation base stays 2.25 m up and the live parts H above it (IEC 61936-1 7.2.4)."
+     "dead": "1.3 m under the terminations, behind a locked gate.",
+     "live": "the insulation base stays 2.25 m above it and live parts H."
     },
     "opts": [
      [
@@ -3405,7 +3401,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3528,7 +3524,7 @@
     "k": "beamZ",
     "label": "Beam height",
     "unit": "m",
-    "tip": "Height of the girder centre line, where the line is strained off.",
+    "tip": "Where the line is strained off.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3537,7 +3533,7 @@
     "k": "peak",
     "label": "Earthwire peak",
     "unit": "m",
-    "tip": "How far the columns rise above the beam to carry the overhead earthwire that shields the bay from lightning.",
+    "tip": "Of the columns above the beam, for a shield wire.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3564,7 +3560,7 @@
     "k": "strL",
     "label": "Tension string length",
     "unit": "m",
-    "tip": "Overall length of each tension insulator string with its fittings. Double strings from 300 kV.",
+    "tip": "With its fittings. Doubled from 300 kV.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3573,7 +3569,7 @@
     "k": "ins",
     "label": "Tension insulators",
     "unit": "",
-    "tip": "Cap and pin discs carry arcing horns from 110 kV; a composite rod carries corona rings from 132 kV.",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -3591,7 +3587,7 @@
     "k": "opgw",
     "label": "Optical earthwire (OPGW)",
     "unit": "",
-    "tip": "An earthwire with optical fibres in it comes down a column to a splice box, where the fibre cable to the control building starts.",
+    "tip": "Comes down a column to a splice box.",
     "tipOpts": null,
     "opts": [
      [
@@ -3613,7 +3609,7 @@
     "k": "stub",
     "label": "Line shown beyond",
     "unit": "m",
-    "tip": "Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3622,7 +3618,7 @@
     "k": "shedPitch",
     "label": "Disc spacing",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3772,7 +3768,7 @@
     "k": "vector",
     "label": "Vector group",
     "unit": "",
-    "tip": "From 220 kV with an LV of 66 kV or more the default is an autotransformer, YNa0d11. A third group starting with d (a delta tertiary) draws its bushings.",
+    "tip": "From 220 kV the default is an autotransformer. A third group starting with d draws the tertiary bushings.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -3781,7 +3777,7 @@
     "k": "tv",
     "label": "Tertiary winding",
     "unit": "kV",
-    "tip": "Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.",
+    "tip": "0 leaves a buried stabilising tertiary.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3790,7 +3786,7 @@
     "k": "cooling",
     "label": "Cooling",
     "unit": "",
-    "tip": "Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -3812,7 +3808,7 @@
     "k": "L",
     "label": "Tank length",
     "unit": "m",
-    "tip": "Follows the rating, and is never so short that the HV bushings lose their phase to phase spacing.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3839,7 +3835,7 @@
     "k": "hvS",
     "label": "HV bushing spacing",
     "unit": "m",
-    "tip": "Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.",
+    "tip": "Between centres. Keeps N between the terminals by default.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3859,8 +3855,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "bush": "outdoor air bushings (IEC 60137) taking a strung or tubular connection from the bay, its arresters beside them.",
-     "cable": "the HV cables come up into the tank: a cable box to 52 kV, above that an oil-filled or plug-in cable connection per phase (EN 50299). The bay ends at a cable sealing end."
+     "cable": "an oil-filled or plug-in termination per phase. The HV bay ends at a sealing end."
     },
     "opts": [
      [
@@ -3880,9 +3875,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "auto": "a distribution LV (11 to 33 kV) usually goes to its switchgear by cable, which also keeps the transformer road clear of live conductors; 66 kV and up is open.",
-     "cable": "a cable box to 52 kV (EN 50180 bushings inside), its arresters on the tank; above that an oil-filled or plug-in cable connection per phase (EN 50299). The LV bay ends at a sealing end.",
-     "bush": "outdoor air bushings taking a strung connection; the LV bay ends at its arresters and a landing gantry that carries the span over the road."
+     "cable": "a cable box. The LV bay ends at a sealing end.",
+     "bush": "the LV bay ends at a gantry that carries the span over the road."
     },
     "opts": [
      [
@@ -3904,7 +3898,7 @@
     "k": "oil",
     "label": "Oil volume",
     "unit": "L",
-    "tip": "Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and what the bund must hold.",
+    "tip": "Sets the fire separation G and the bund.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3922,7 +3916,7 @@
     "k": "z",
     "label": "Impedance",
     "unit": "%",
-    "tip": "Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.",
+    "tip": "On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3932,10 +3926,7 @@
     "label": "Tap changer",
     "unit": "",
     "tip": "",
-    "tipOpts": {
-     "oltc": "in the tank, its head on the cover, with a drive shaft to the motor drive cabinet and its own conservator compartment.",
-     "detc": "a hand wheel on the tank side, turned with the transformer off."
-    },
+    "tipOpts": null,
     "opts": [
      [
       "oltc",
@@ -3961,7 +3952,7 @@
     "k": "bundM",
     "label": "Bund margin",
     "unit": "m",
-    "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "tip": "From the radiators to the inside of the bund wall.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3972,9 +3963,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "grating": "the pit under the grating stays open, so all of it holds oil.",
-     "stone": "oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).",
-     "open": "all of it holds oil. Some utilities allow no stone in the bund at all."
+     "stone": "oil fills only the voids, about 40% of the pit."
     },
     "opts": [
      [
@@ -3996,7 +3985,7 @@
     "k": "water",
     "label": "Water allowance",
     "unit": "m³",
-    "tip": "Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.",
+    "tip": "Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4005,7 +3994,7 @@
     "k": "bundD",
     "label": "Bund depth",
     "unit": "m",
-    "tip": "Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.",
+    "tip": "Holds 110% of the oil and the water allowance by default.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4014,7 +4003,7 @@
     "k": "fw",
     "label": "Fire walls",
     "unit": "",
-    "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "tip": "Needed at an end closer to a neighbour than the separation G.",
     "tipOpts": null,
     "opts": [
      [
@@ -4040,7 +4029,7 @@
     "k": "fwTo",
     "label": "Fire wall up to",
     "unit": "",
-    "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "tip": "At least the top of the conservator. The default adds 0.3 m.",
     "tipOpts": null,
     "opts": [
      [
@@ -4067,7 +4056,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4261,8 +4250,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "solid": "the neutral lead runs down the tank through a neutral CT to the earth grid.",
-     "ngr": "a small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher."
+     "ngr": "for lines with single pole reclosing, to quench the secondary arc."
     },
     "opts": [
      [
@@ -4281,10 +4269,7 @@
     "label": "Regulation",
     "unit": "",
     "tip": "",
-    "tipOpts": {
-     "fixed": "one rating, switched in and out by its breaker.",
-     "vsr": "a variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below."
-    },
+    "tipOpts": null,
     "opts": [
      [
       "fixed",
@@ -4301,7 +4286,7 @@
     "k": "vmin",
     "label": "Lowest rating",
     "unit": "%",
-    "tip": "The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%.",
+    "tip": "Makers build down to about 50%, some to 20%.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4310,7 +4295,7 @@
     "k": "oil",
     "label": "Oil volume",
     "unit": "L",
-    "tip": "About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.",
+    "tip": "Sets the fire separation G and the bund.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4319,7 +4304,7 @@
     "k": "bundM",
     "label": "Bund margin",
     "unit": "m",
-    "tip": "Distance from the transformer (radiators included) to the inside of the bund wall.",
+    "tip": "From the radiators to the inside of the bund wall.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4330,9 +4315,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "grating": "the pit under the grating stays open, so all of it holds oil.",
-     "stone": "oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).",
-     "open": "all of it holds oil. Some utilities allow no stone in the bund at all."
+     "stone": "oil fills only the voids, about 40% of the pit."
     },
     "opts": [
      [
@@ -4354,7 +4337,7 @@
     "k": "water",
     "label": "Water allowance",
     "unit": "m³",
-    "tip": "Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.",
+    "tip": "Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4363,7 +4346,7 @@
     "k": "bundD",
     "label": "Bund depth",
     "unit": "m",
-    "tip": "Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.",
+    "tip": "Holds 110% of the oil and the water allowance by default.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4372,7 +4355,7 @@
     "k": "fw",
     "label": "Fire walls",
     "unit": "",
-    "tip": "A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.",
+    "tip": "Needed at an end closer to a neighbour than the separation G.",
     "tipOpts": null,
     "opts": [
      [
@@ -4398,7 +4381,7 @@
     "k": "fwTo",
     "label": "Fire wall up to",
     "unit": "",
-    "tip": "IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.",
+    "tip": "At least the top of the conservator. The default adds 0.3 m.",
     "tipOpts": null,
     "opts": [
      [
@@ -4425,7 +4408,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4533,7 +4516,7 @@
     "k": "kv",
     "label": "Voltage",
     "unit": "kV",
-    "tip": "Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.",
+    "tip": "Sets the series groups, the insulators and the entry reactors.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4544,8 +4527,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "dstar": "two equal star sections, an unbalance CT between their neutrals.",
-     "hbridge": "each phase in two equal strings, a CT across their midpoints."
+     "dstar": "an unbalance CT between the two neutrals.",
+     "hbridge": "a CT across the midpoints of each phase's two strings."
     },
     "opts": [
      [
@@ -4563,7 +4546,7 @@
     "k": "L",
     "label": "Rack length",
     "unit": "m",
-    "tip": "The length of one stack. The default fits the cans in parallel in a series group, in two halves.",
+    "tip": "Of one stack.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4572,7 +4555,7 @@
     "k": "rw",
     "label": "Rack width (each phase)",
     "unit": "m",
-    "tip": "Two rows of cans back to back, each can about 350 mm across its row.",
+    "tip": "Two rows of cans back to back.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4583,8 +4566,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "fuseless": "cans in series strings, bushing to bushing, watched by the unbalance CT, usual above 35 kV.",
-     "int": "a fuse on each element inside the can; the cans of a series group in parallel on two buses, at any voltage.",
+     "fuseless": "watched by the unbalance CT, usual above 35 kV.",
+     "int": "a fuse on each element inside the can, at any voltage.",
      "ext": "an expulsion fuse on each can, usual up to 35 kV."
     },
     "opts": [
@@ -4607,7 +4590,7 @@
     "k": "tiers",
     "label": "Tiers",
     "unit": "",
-    "tip": "Two series groups to a tier, all stacks of a phase together. The default holds the phase voltage on cans of up to 13.8 kV.",
+    "tip": "Two series groups to a tier, on cans of up to 13.8 kV.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4616,7 +4599,7 @@
     "k": "stacks",
     "label": "Stacks per phase",
     "unit": "",
-    "tip": "The tiers of a phase in stacks side by side along the phase, in series. The default keeps a stack to five tiers.",
+    "tip": "Each holds up to five tiers by default.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4625,7 +4608,7 @@
     "k": "pitch",
     "label": "Phase spacing",
     "unit": "m",
-    "tip": "Centre to centre of the phase racks. The default keeps the phase to phase clearance N between the racks, fuses included.",
+    "tip": "Between rack centres. Keeps N between the racks by default.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4634,7 +4617,7 @@
     "k": "fenceM",
     "label": "Fence clearance",
     "unit": "m",
-    "tip": "From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.",
+    "tip": "From the racks.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4643,7 +4626,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4742,7 +4725,7 @@
     "k": "un",
     "label": "System voltage",
     "unit": "kV",
-    "tip": "Of the winding whose neutral it earths. Sets the entry bushing or cable box.",
+    "tip": "Of the winding whose neutral it earths.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4751,7 +4734,7 @@
     "k": "sec",
     "label": "Time rating",
     "unit": "s",
-    "tip": "How long it carries the full earth fault current. 10 s is usual (IEEE 32, ENWL ES350). The elements, and so the enclosure, grow with the phase voltage times the current times this time.",
+    "tip": "At the full earth fault current. 10 s is usual.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4762,9 +4745,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "auto": "up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.",
-     "cable": "a single-core cable comes in from below, its CTs slipped over the cable under the box.",
-     "bush": "its earthed flange at least 2.9 m up (ENWL ES350), fed by a cable up a post to an outdoor termination."
+     "bush": "its earthed flange at least 2.9 m up."
     },
     "opts": [
      [
@@ -4786,7 +4767,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -4858,8 +4839,10 @@
     "k": "mount",
     "label": "Mounting",
     "unit": "",
-    "tip": "A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth. Up to 315 kVA the tank hangs from a bracket on the pole; a larger one stands on a braced platform.",
-    "tipOpts": null,
+    "tip": "",
+    "tipOpts": {
+     "pole": "up to about 500 kVA, on a platform above 315 kVA."
+    },
     "opts": [
      [
       "pad",
@@ -4876,8 +4859,10 @@
     "k": "hvTerm",
     "label": "HV connection",
     "unit": "",
-    "tip": "On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.",
-    "tipOpts": null,
+    "tip": "",
+    "tipOpts": {
+     "bush": "within reach, so they need a fence round the unit."
+    },
     "opts": [
      [
       "cable",
@@ -4894,7 +4879,7 @@
     "k": "tank",
     "label": "Oil preservation",
     "unit": "",
-    "tip": "A sealed unit is filled to the cover and its corrugated walls flex as the oil expands; makers build them up to about 3.15 MVA and 36 kV. Larger and 66 kV units, and some utilities, use a conservator with a breather and panel radiators. By size picks the usual one.",
+    "tip": "Sealed units are made up to about 3.15 MVA and 36 kV.",
     "tipOpts": null,
     "opts": [
      [
@@ -4916,7 +4901,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5028,7 +5013,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.",
+    "tip": "To the top of the roof slab. The parapet adds 0.6 m.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5048,8 +5033,8 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "control": "rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC.",
-     "swgr": "the control and relay rooms, plus a switchroom with a row of panels."
+     "control": "battery, LVAC and DC, relay and control, telecom, entry and WC.",
+     "swgr": "the control rooms and a switchroom."
     },
     "opts": [
      [
@@ -5067,7 +5052,7 @@
     "k": "panels",
     "label": "Protection panels",
     "unit": "",
-    "tip": "0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).",
+    "tip": "0 fills the room. One per bay plus spares is usual.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5076,7 +5061,7 @@
     "k": "pw",
     "label": "Switchgear panel width",
     "unit": "m",
-    "tip": "Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.",
+    "tip": "About 0.6 m at 11 kV, 0.8 m at 33 kV.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5085,7 +5070,7 @@
     "k": "rooms",
     "label": "Rooms",
     "unit": "",
-    "tip": "Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.",
+    "tip": "Cables come in through the front wall: turn it to face the yard.",
     "tipOpts": null,
     "opts": [
      [
@@ -5133,7 +5118,7 @@
     "k": "L",
     "label": "Width",
     "unit": "m",
-    "tip": "A kiosk wider than 1.6 m is built as sections side by side, each with its own doors.",
+    "tip": "Over 1.6 m it is built in sections, each with its own doors.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5151,7 +5136,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "Height of the cabinet itself, under its rain canopy. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 1.0 to 1.8 m above ground.",
+    "tip": "Without the plinth.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5160,7 +5145,7 @@
     "k": "base",
     "label": "Plinth height",
     "unit": "m",
-    "tip": "Ground to the base of the cabinet, its base frame included: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).",
+    "tip": "At least 0.6 m keeps the gland plate clear of flood water.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5169,7 +5154,7 @@
     "k": "access",
     "label": "Doors",
     "unit": "",
-    "tip": "Front only where the kiosk backs onto the cable trench or space is tight. Front and rear where the terminal rails are worked from both sides (EirGrid bay kiosks).",
+    "tip": "",
     "tipOpts": null,
     "opts": [
      [
@@ -5214,7 +5199,7 @@
     "k": "L",
     "label": "Length",
     "unit": "m",
-    "tip": "As long as the bund it screens: a 60 MVA unit's bund is about 13 m long and 7 m wide. NFPA 850 asks for 0.6 m past the tank and radiators, or to the edge of the bund.",
+    "tip": "As long as the bund it screens.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5225,9 +5210,9 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "post": "panels laid between precast columns, each end in a groove, on a ground beam. One can be lifted out for repair.",
-     "cant": "prestressed panels about 2.4 m wide, tongue and groove, set in the pocket of a strip footing and grouted.",
-     "insitu": "poured in lifts on a strip footing, with pilasters at the column spacing."
+     "post": "a damaged panel can be lifted out.",
+     "cant": "about 2.4 m wide, set in a strip footing.",
+     "insitu": "pilasters at the column spacing."
     },
     "opts": [
      [
@@ -5249,7 +5234,7 @@
     "k": "panelSpan",
     "label": "Maximum panel span",
     "unit": "m",
-    "tip": "Maximum distance between column centres. Equal bays fit the wall length. Vertical panels are kept to 3 m wide.",
+    "tip": "Between column centres.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5258,7 +5243,7 @@
     "k": "T",
     "label": "Thickness",
     "unit": "m",
-    "tip": "Of the panels. About 130 mm of concrete gives 2 h (ACI 216.1) and 120 mm gives EI 120 (EN 1992-1-2); 240 mm precast panels are sold for 4 h.",
+    "tip": "About 130 mm of concrete gives 2 h, 240 mm gives 4 h.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5267,7 +5252,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "IEC 61936-1 asks for a wall as high as the conservator top, or the tank top where there is none. NFPA 850 adds 0.3 m.",
+    "tip": "At least the top of the conservator, or of the tank without one.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5402,7 +5387,7 @@
     "k": "finial",
     "label": "Air terminal length",
     "unit": "m",
-    "tip": "Included in the overall mast height. The shielding study uses the tip elevation.",
+    "tip": "Included in the height.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5429,8 +5414,10 @@
     "k": "lights",
     "label": "Floodlights",
     "unit": "",
-    "tip": "Yard floodlights carried on the mast. A lattice mast takes a lamp platform with a handrail. A tubular mast becomes a tilt-down mast, hinged at its base, so its lamps are serviced from the ground.",
-    "tipOpts": null,
+    "tip": "",
+    "tipOpts": {
+     "flood": "on a platform with a handrail."
+    },
     "opts": [
      [
       "none",
@@ -5558,7 +5545,7 @@
     "k": "kva",
     "label": "Rating",
     "unit": "kVA",
-    "tip": "Backs up the LVAC supply when both station service transformers are out.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5567,7 +5554,7 @@
     "k": "encl",
     "label": "Enclosure",
     "unit": "",
-    "tip": "Makers put sets up to about 1000 kVA in a steel canopy on the base tank (Cummins, Cat, FG Wilson). Bigger sets come in a 20 ft or 40 ft high-cube ISO container, the silencers on the roof and the radiator blowing up through a hood.",
+    "tip": "Canopies are made up to about 1000 kVA.",
     "tipOpts": null,
     "opts": [
      [
@@ -5585,7 +5572,7 @@
     "k": "L",
     "label": "Length",
     "unit": "m",
-    "tip": "Of the canopy or container. Makers give about 1.9 m at 20 kVA, 4.0 m at 200 kVA and 5.2 m at 500 kVA; an ISO container is 6.06 m (20 ft) or 12.19 m (40 ft).",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5594,7 +5581,7 @@
     "k": "W",
     "label": "Width",
     "unit": "m",
-    "tip": "Of the canopy: about 1.0 m at 20 kVA, 1.2 m at 200 kVA, 1.9 m at 500 kVA and 2.5 m at 1000 kVA. An ISO container is 2.44 m.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5603,7 +5590,7 @@
     "k": "H",
     "label": "Height",
     "unit": "m",
-    "tip": "Overall, base tank and canopy or container: about 1.5 m at 20 kVA, 2.5 m at 200 kVA and 2.6 m at 500 kVA. A high-cube container (2.9 m) on its tank is about 3.2 m.",
+    "tip": "With the base tank.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5612,7 +5599,7 @@
     "k": "fuel",
     "label": "Base tank",
     "unit": "L",
-    "tip": "Fuel in the base tank: about 150 L at 20 kVA, 1000 L at 200 kVA and 1400 L at 500 kVA, roughly a day at full load on the smaller sets. The bund kerb is set to hold 110% of it.",
+    "tip": "The bund kerb holds 110% of it.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5668,7 +5655,7 @@
     "k": "kv",
     "label": "Line voltage",
     "unit": "kV",
-    "tip": "Sets the clearances, the insulator strings and the default form and sizes.",
+    "tip": "Sets the clearances, the strings and the default sizes.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5679,10 +5666,10 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "pole": "distribution and subtransmission to 52 kV: a spun concrete pole with a crossarm, stayed at a terminal.",
-     "mono": "a tapered steel pole with three arms a side, usual at 66 kV and in towns up to 132 kV.",
-     "dc": "four legs, three crossarms a side, the usual double circuit line from 110 to 400 kV.",
-     "sc": "two legs and a girder carrying one circuit flat: 500 kV lines, and the cable to overhead transition from 66 kV."
+     "pole": "up to 52 kV, stayed at a terminal.",
+     "mono": "usual from 66 to 132 kV.",
+     "dc": "usual from 110 to 400 kV.",
+     "sc": "500 kV lines, and the cable transition from 66 kV."
     },
     "opts": [
      [
@@ -5710,8 +5697,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "term": "the line is strained off on tension strings, the slack span to the substation on the other side, jumpers under the arms.",
-     "susp": "the line passes through on I strings, as at most towers along a route."
+     "term": "strained off, with a slack span to the substation."
     },
     "opts": [
      [
@@ -5729,7 +5715,7 @@
     "k": "circ",
     "label": "Circuits strung",
     "unit": "",
-    "tip": "Left and right looking along the line, away from the substation. A double circuit tower is often strung one side first.",
+    "tip": "Looking along the line, away from the substation.",
     "tipOpts": null,
     "opts": [
      [
@@ -5751,7 +5737,7 @@
     "k": "hb",
     "label": "Bottom crossarm height",
     "unit": "m",
-    "tip": "From ground to the underside of the lowest crossarm (the girder of a portal, the top of a pole). Sets the ground clearance under the span.",
+    "tip": "Sets the ground clearance under the span.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5760,7 +5746,7 @@
     "k": "v",
     "label": "Phase spacing",
     "unit": "m",
-    "tip": "Between crossarms up the tower, or between phases across a flat one.",
+    "tip": "Between crossarms.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5769,7 +5755,7 @@
     "k": "a",
     "label": "Crossarm reach",
     "unit": "m",
-    "tip": "From the tower axis to the insulator attachment. The middle and upper arms reach 15% and 30% further to separate the phases in plan.",
+    "tip": "From the axis to the insulators. The middle arm reaches 15% further, the upper 30%.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5778,7 +5764,7 @@
     "k": "ins",
     "label": "Insulator string length",
     "unit": "m",
-    "tip": "With its fittings. Doubled strings from 300 kV.",
+    "tip": "With its fittings. Doubled from 300 kV.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5787,7 +5773,7 @@
     "k": "ew",
     "label": "Earthwires",
     "unit": "",
-    "tip": "Overhead shield wires on the peaks. The first kilometre or two out of a substation is shielded even where the rest of the line is not.",
+    "tip": "Usually fitted for the first 1 to 2 km out of a substation.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5796,7 +5782,7 @@
     "k": "cable",
     "label": "Line connections",
     "unit": "",
-    "tip": "Three sealing ends and their arresters on the structure, the cable coming up out of the ground to them and jumpered up to the line.",
+    "tip": "Three sealing ends and their arresters on the structure.",
     "tipOpts": null,
     "opts": [
      [
@@ -5836,7 +5822,7 @@
     "k": "span",
     "label": "Line shown beyond",
     "unit": "m",
-    "tip": "Length of the line drawn on from the tower, towards the next one.",
+    "tip": "",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5845,7 +5831,7 @@
     "k": "back",
     "label": "Line shown behind",
     "unit": "m",
-    "tip": "On the substation side. A terminal tower near a substation takes the slack span from the gantry there.",
+    "tip": "On the substation side.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5854,7 +5840,7 @@
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
-    "tip": "Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.",
+    "tip": "Changes the drawn profile only.",
     "tipOpts": null,
     "opts": null,
     "text": false

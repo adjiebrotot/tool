@@ -17,19 +17,19 @@ import { h } from './fields.js';
 const R2 = v => Math.round(v * 100) / 100, R3 = v => Math.round(v * 1000) / 1000;
 const FOLLOW = ['dim', 'ang', 'lvl', 'xy', 'lead'];   // their points stay on the plant they are taken to
 const HOW = {
-  dim: ['Click the first point to measure from.', 'Click the second point.', 'Click where the dimension line stands.'],
-  ang: ['Click a point on the first side.', 'Click the corner.', 'Click a point on the other side.', 'Click how far out the arc stands.'],
-  lvl: ['Click the point to give the level of.', 'Click where the level mark stands.'],
-  xy: ['Click the point to give the coordinates of.', 'Click where the figures stand.'],
-  lead: ['Click what the note is about.', 'Click where the words stand.'],
-  text: ['Click where the words start.'],
-  line: ['Click the first point.', 'Click the next point. Enter or right-click ends the line; the first point again closes it.'],
-  rect: ['Click one corner, or drag to the other.', 'Click the opposite corner.'],
-  circ: ['Click the centre, or drag to the edge.', 'Click the edge.'],
-  arc: ['Click where the arc starts.', 'Click a point on it.', 'Click where it ends.'],
-  cloud: ['Click one corner, or drag to the other.', 'Click the opposite corner.'],
-  sym: ['Click where the symbol goes.'],
-  cut: ['Click one end of the section line.', 'Click the other end.', 'Click the side to look towards.'],
+  dim: ['First point', 'Second point', 'Dimension line'],
+  ang: ['Point on the first side', 'Corner', 'Point on the other side', 'Arc'],
+  lvl: ['Point to give the level of', 'Level mark'],
+  xy: ['Point to give the coordinates of', 'Figures'],
+  lead: ['What the note is about', 'Words'],
+  text: ['Start of the words'],
+  line: ['First point', 'Next point (Enter ends it, the first point closes it)'],
+  rect: ['First corner', 'Opposite corner'],
+  circ: ['Centre', 'Edge'],
+  arc: ['Start', 'Point on the arc', 'End'],
+  cloud: ['First corner', 'Opposite corner'],
+  sym: ['Position'],
+  cut: ['First end', 'Other end', 'Side to look towards'],
 };
 
 export function createDraft(app, st) {
@@ -233,7 +233,7 @@ export function createDraft(app, st) {
     if (dist(a, b) < 1) { app.toast('A section line is a metre long at least.', 'warn'); tool.pts = []; say(); return; }
     stop();
     const id = app.commit('Draw a section line', d => { const id = nextId(d, 'c'); (d.cuts = d.cuts || []).push({ id, a: [R2(a[0] + g[0]), R2(a[1] + g[1])], b: [R2(b[0] + g[0]), R2(b[1] + g[1])], side, depth: 0 }); return id; }, { style: true });
-    if (id) { app.select(id); app.toast('Drawn. Its section is in the list of sections, and in the set.', 'ok', true); }
+    if (id) { app.select(id); app.toast('Section added to the set.', 'ok', true); }
   }
 
   /* ---- A small box by the pointer, for words ---- */
@@ -274,13 +274,13 @@ export function createDraft(app, st) {
     const r = pxP(5), out = [], put = (p, k, tip, round) => out.push(round ? '<circle class="sd-grip sd-mh" data-mh="' + k + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r.toFixed(3) + '" style="stroke-width:' + pxP(1.4).toFixed(3) + 'px"><title>' + tip + '</title></circle>' : '<rect class="sd-grip sd-mh" data-mh="' + k + '" x="' + (p[0] - r).toFixed(2) + '" y="' + (p[1] - r).toFixed(2) + '" width="' + (2 * r).toFixed(3) + '" height="' + (2 * r).toFixed(3) + '" style="stroke-width:' + pxP(1.4).toFixed(3) + 'px"><title>' + tip + '</title></rect>');
     if (f.kind === 'cut') {
       const g = gridOf(app.d), P = q => st.map.toPaper(q[0] - g[0], q[1] - g[1]);
-      put(P(f.cut.a), 'a', 'Drag this end of the section line'); put(P(f.cut.b), 'b', 'Drag this end of the section line');
+      put(P(f.cut.a), 'a', 'Section line end'); put(P(f.cut.b), 'b', 'Section line end');
       return out.join('');
     }
     const m = f.mark, P = m.p.map(q => { const a = MK.placeOf(S(), app.d, kit().shapes, m.v, q); return st.map.toPaper(a[0], a[1]); });
-    P.forEach((p, i) => put(p, i, 'Drag this point'));
+    P.forEach((p, i) => put(p, i, 'Point'));
     const o = offPoint(m, P);
-    if (o) put(o, 'o', m.k === 'dim' || m.k === 'ang' ? 'Drag the dimension line' : 'Drag the words', true);
+    if (o) put(o, 'o', m.k === 'dim' || m.k === 'ang' ? 'Dimension line' : 'Words', true);
     return out.join('');
   }
   function offPoint(m, P) {

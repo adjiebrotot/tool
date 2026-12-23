@@ -233,14 +233,14 @@ export function generate(input) {
     else if (o.siteMode === 'fixed' && !fit.note && land) suggestions.push('Enlarge the plot or select “Sized to fit the design”.');
     if (land) {
       // A set line direction fixes which way the yard faces on the plot
-      if (o.siteMode === 'fixed' && o._hv) suggestions.push('The sides of the plot the circuits cross fix which way the yard faces; circuits on other sides turn it.');
-      else if (o.siteMode === 'fixed' && COMPASS[o.lineFrom] != null) suggestions.push('Lines coming in from a set compass point fix which way the yard faces; “Wherever the plan suits” lets it turn to fit the plot.');
+      if (o.siteMode === 'fixed' && o._hv) suggestions.push('The sides the circuits cross fix which way the yard faces.');
+      else if (o.siteMode === 'fixed' && COMPASS[o.lineFrom] != null) suggestions.push('A set compass point for the lines fixes which way the yard faces.');
       if (o.scheme !== 'sbb') suggestions.push('Try a single busbar if the operating requirements allow it.');
       if (o.spares) suggestions.push('Reduce the number of future bays.');
     } else if (fit.bad) {
       if (fit.bad > 1) suggestions.push(fit.bad === 2 ? 'One more finding stops it too.' : (fit.bad - 1) + ' more findings stop it too.');
       if (o.siteMode === 'fixed') suggestions.push('The plot has room for it, so a larger plot will not help.');
-      suggestions.push('Another busbar scheme, disconnector or busbar type lays the yard out differently.');
+      suggestions.push('Another busbar scheme, disconnector or busbar type may fit.');
     }
     lastFit = { ...fit, ok: false, message: [reason, ...suggestions].join(' ') };
     return null;
@@ -251,23 +251,23 @@ export function generate(input) {
     if (o.circuits.length > 40) o.circuits = o.circuits.slice(0, 40);
     planCircuits(o);
   } else { delete o._hv; delete o._lv; }
-  if (!o.lines && !o.cables && !o.txs) return refuse({}, o._hv ? 'Add a line or a cable at the higher voltage, or a transformer, to build a working circuit.' : 'Add a line, cable or transformer bay to build a working circuit.');
+  if (!o.lines && !o.cables && !o.txs) return refuse({}, o._hv ? 'Add an HV line or cable, or a transformer.' : 'Add a line, a cable or a transformer.');
   // An indoor substation: gas-insulated switchgear in a hall, a single busbar (sectionalised or
   // not), its lower voltage switchroom in the same building or no lower voltage side at all
   if (o.hvMode === 'indoor') {
     if (o.lvMode === 'outdoor') o.lvMode = 'indoor';
-    if (!(+o.kv >= 33 && +o.kv <= 150)) return refuse({}, 'An indoor substation is modelled from 33 to 150 kV, with gas-insulated switchgear in a hall. Choose an outdoor switchyard for a higher voltage.');
-    if (o.scheme !== 'sbb' && o.scheme !== 'sbbs') return refuse({}, 'The indoor switchgear is modelled with a single busbar, sectionalised or not. Choose one of the two.');
-    if (o.txs && o.lvMode === 'indoor' && !(+o.lv < +o.kv)) return refuse({}, 'The lower voltage switchroom needs a rating under the higher voltage.');
+    if (!(+o.kv >= 33 && +o.kv <= 150)) return refuse({}, 'Indoor GIS is modelled from 33 to 150 kV. Choose an outdoor switchyard.');
+    if (o.scheme !== 'sbb' && o.scheme !== 'sbbs') return refuse({}, 'Indoor GIS is modelled with a single busbar, sectionalised or not.');
+    if (o.txs && o.lvMode === 'indoor' && !(+o.lv < +o.kv)) return refuse({}, 'The LV switchroom needs a voltage under the HV.');
   } else o.hvMode = 'outdoor';
   if (o.scheme === 'sbbs' && o.lines + o.cables + o.txs < 2)
-    return refuse({}, 'A sectionalised busbar needs a working bay on each section. Add a circuit or choose a single busbar.');
+    return refuse({}, 'A sectionalised busbar needs a bay on each section. Add a circuit or choose a single busbar.');
   if (o.txs && o.lvMode === 'outdoor' && (+o.lv < 33 || +o.lv >= +o.kv))
-    return refuse({}, 'The lower yard needs a rating of at least 33 kV and less than the primary voltage. Choose indoor switchgear or omit the lower yard.');
+    return refuse({}, 'An outdoor LV yard needs at least 33 kV and less than the HV. Choose indoor switchgear or no LV side.');
   if (o.scheme === 'ring' && o.txs + o.lines + o.cables > 6)
-    return refuse({}, 'A ring is normally held to six circuits, six breakers round it. Choose a breaker and a half for more.');
+    return refuse({}, 'A ring takes up to six circuits. Choose a breaker and a half for more.');
   if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
-    return refuse({}, 'The model has no 33 kV pantograph. Select a centre-break disconnector and a scheme without transfer bypasses.');
+    return refuse({}, 'There is no 33 kV pantograph. Choose a centre break, and a scheme without transfer bypasses.');
   if (o.siteMode === 'fixed') {
     if (o.plot && (!Array.isArray(o.plot.ll) || o.plot.ll.length < 3 ||
         !o.plot.ll.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))))

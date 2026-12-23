@@ -38,12 +38,12 @@ const NAME = Object.fromEntries(CONN_KINDS);
 const bare = k => k === 'cond' || k === 'tube';
 // Why nothing can be joined by a kind as the design stands
 const NONE = {
-  line: 'An overhead line runs from a line gantry\u2019s dead ends to a tower or pole outside the fence. Place the one that is missing first.',
-  cable: 'No two cable ends of one voltage are free to join: a sealing end, a switchboard panel or a cable box at each end.',
-  lv: 'An LV cable runs from an auxiliary transformer or a generator to a control building, a switchboard or a kiosk. Place the one that is missing first.',
-  neu: 'A neutral cable runs from a winding\u2019s neutral to an earthing resistor of its voltage. None are free to join.',
-  ew: 'A shield wire runs between two peaks: of line gantries, busbar portals, lightning masts or a tower. There are none to join.',
-  ctrl: 'A control cable runs to or from a control building, a switchboard or a kiosk. Place one first.',
+  line: 'Needs a line gantry and a tower or pole outside the fence.',
+  cable: 'Needs two free cable ends of one voltage.',
+  lv: 'Needs an auxiliary transformer or generator, and a building, switchboard or kiosk to supply.',
+  neu: 'Needs a free transformer neutral and an earthing resistor of its voltage.',
+  ew: 'Needs two peaks, on gantries, portals, masts or a tower.',
+  ctrl: 'Needs a control building, a switchboard or a kiosk.',
 };
 
 export function createWiring(app, st) {
@@ -137,14 +137,15 @@ export function createWiring(app, st) {
     for (const o of sel.options) o.hidden = o.disabled = flat && !onSld(o.value);
     sel.value = tool.kind;
     const V = valid(tool.kind, tool.a, null, tool.kv), n = V.n;
-    txt.textContent = V.idle || !n ? NONE[tool.kind] || (flat ? 'The diagram has no two points it can join.' : 'The plan has no two points it can join.')
-      : !tool.a ? 'Click a highlighted point to start from: ' + n + (n === 1 ? ' takes ' : ' take ') + aKind(tool.kind) + used(V) + '.'
-      : 'From ' + tool.a.label + (tool.kv ? ', ' + kvWords(tool.kv) : '') + '. Click ' + (n === 1 ? 'the highlighted point' : 'one of the ' + n + ' highlighted points') + (tool.kv ? ' at that voltage' : '') + ' to end on' + used(V) + '.';
+    txt.textContent = V.idle || !n ? NONE[tool.kind] || 'No two points it can join.'
+      : !tool.a ? 'Start on one of ' + points(n) + used(V) + '.'
+      : 'From ' + tool.a.label + (tool.kv ? ', ' + kvWords(tool.kv) : '') + ' to one of ' + points(n) + used(V) + '.';
     bar.classList.toggle('is-none', V.idle || !n);
     bar.hidden = false;
   }
   // How many of them are in use already
-  const used = V => { const k = V.full.size; return !k ? '' : k === V.n ? (k === 1 ? ', in use already (a dot in the ring)' : ', all in use already (a dot in the ring)') : ', ' + k + ' of them in use already (a dot in the ring)'; };
+  const points = n => n + (n === 1 ? ' point' : ' points');
+  const used = V => { const k = V.full.size; return !k ? '' : k === V.n ? (k === 1 ? ', in use' : ', all in use') : ', ' + k + ' in use'; };
   // (a connection point's place on the sheet shown: on the diagram, where the diagram has it)
   const pOf = e => e.at || e.p;
   function onSheet(p) {
@@ -254,7 +255,7 @@ export function createWiring(app, st) {
       // (what it comes too close to is said at once: it may be the way there, or the place itself)
       if (id) app.whenChecked(() => {
         const bad = app.found().filter(c => isOpen(c) && c.sev === 'error' && (c.ids || []).includes(id));
-        if (bad.length) app.toast(bad[0].title + (bad.length > 1 ? ', and ' + (bad.length - 1) + ' more' : '') + '. ' + (bare(kind) ? 'Bend it another way, move' : 'Move') + ' an end, or accept it with a reason under Checks.', 'warn');
+        if (bad.length) app.toast(bad[0].title + (bad.length > 1 ? ', and ' + (bad.length - 1) + ' more' : '') + '. ' + 'See Checks.', 'warn');
       });
     }
     pv.key = '';
@@ -311,15 +312,15 @@ export function createWiring(app, st) {
     const bends = bare(R.P.kind);
     for (let j = 1; bends && j < C.length; j++) {
       const a = C[j - 1].p, b = C[j].p;
-      if (hyp(a, b) * st.map.k * st.zoom > 34) g += c([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 'm' + j, ' is-mid', 'Drag to pull a bend out here', st.coarse ? 8 : 4.5);
+      if (hyp(a, b) * st.map.k * st.zoom > 34) g += c([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 'm' + j, ' is-mid', 'New bend', st.coarse ? 8 : 4.5);
     }
     C.forEach((q, j) => {
       if (q.end || !bends) return;
       const l = C[j - 1].p;
       if (hyp(l, q.p) * st.map.k * st.zoom < 3 || (C[j + 1].end && hyp(C[j + 1].p, q.p) * st.map.k * st.zoom < 3)) return;   // (a rise over an end stands on it in plan)
-      g += c(q.p, 'b' + j, '', 'Drag to move this bend, double-click to take it out', st.coarse ? 9 : 5.5);
+      g += c(q.p, 'b' + j, '', 'Bend', st.coarse ? 9 : 5.5);
     });
-    for (const q of [C[0], C[C.length - 1]]) { const p = at(q.p), s = px(st.coarse ? 9 : 5.5); g += '<rect class="sd-rt-h" data-w="' + q.end + '" x="' + (p[0] - s).toFixed(2) + '" y="' + (p[1] - s).toFixed(2) + '" width="' + (2 * s).toFixed(3) + '" height="' + (2 * s).toFixed(3) + '" style="stroke-width:' + px(1.6).toFixed(3) + 'px"><title>Drag this end to another connection point that suits it</title></rect>'; }
+    for (const q of [C[0], C[C.length - 1]]) { const p = at(q.p), s = px(st.coarse ? 9 : 5.5); g += '<rect class="sd-rt-h" data-w="' + q.end + '" x="' + (p[0] - s).toFixed(2) + '" y="' + (p[1] - s).toFixed(2) + '" width="' + (2 * s).toFixed(3) + '" height="' + (2 * s).toFixed(3) + '" style="stroke-width:' + px(1.6).toFixed(3) + 'px"><title>Conductor end</title></rect>'; }
     return g;
   }
   /* The change a drag stands for: what (a, b: an end; b2: a bend; m2: a bend pulled out of a run),

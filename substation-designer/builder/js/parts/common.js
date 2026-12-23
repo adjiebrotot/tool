@@ -160,8 +160,8 @@ export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1, door = tru
 
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
-export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1, max: 20, step: 0.05, def: c => c.sup, tip: 'Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.' };
-export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: 'Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.' };
+export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1, max: 20, step: 0.05, def: c => c.sup, tip: (P, c) => 'To the base of the insulation. At least ' + (c && c.basis === 'au' ? '2.44 m (AS 2067)' : '2.25 m (IEC 61936-1)') + ' where people walk.' };
+export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: (P, c) => c && c.basis === 'au' ? 'Australian utilities ask for tubular steel without bracing.' : '' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };
 
 /* A switch's normal state, the one every drawing shows: the single line diagram's symbol, the
@@ -172,8 +172,7 @@ export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain']
 export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open' };
 export const STATE = type => ({
   k: 'state', label: 'Normally', opts: [['closed', 'Closed'], ['open', 'Open']], def: () => SWITCH_STATE[type],
-  tip: type === 'es' ? 'How it stands in normal service. An earthing switch is normally open; set closed for one that stays shut, and every drawing shows it closed, marked N.C. Double-click it in any view to open or close it.'
-    : 'How it stands in normal service. Set open for a normally open point (a bus section, a bypass, a standby feeder): every drawing shows it open, marked N.O. Double-click it in any view to open or close it.',
+  tip: type === 'es' ? 'Marked N.C. on the drawings when closed.' : 'Marked N.O. on the drawings when open.',
 });
 // The normal state of an element, from what the reader set or its kind's default; null for a non-switch
 export function stateOf(el) {
@@ -201,7 +200,7 @@ export function def(o) {
       when: P => (o.type !== 'lt' || P.mount === 'post')
         && (o.type !== 'aux' || P.mount === 'pole' || P.hvTerm === 'bush')
         && (o.type !== 'ner' || P.entry === 'bush' || (P.entry === 'auto' && P.un > 11)),
-      tip: 'Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.'
+      tip: 'Changes the drawn profile only.'
     });
     const build = o.build;
     o.build = function (P, ctx) {

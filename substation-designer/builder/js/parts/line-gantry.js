@@ -137,13 +137,13 @@ export function gantryString(g, a, b, c, o = {}) {
 def({
   type: 'gantry', name: 'Line entry gantry', short: 'Line gantry', group: 'line', desig: 'G1', role: 'end', kind: 'bay',
   params: [
-    { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Height of the girder centre line, where the line is strained off.' },
-    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'How far the columns rise above the beam, for a shield wire strung from them.' },
+    { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Where the line is strained off.' },
+    { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'Of the columns above the beam, for a shield wire.' },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um) ? 'tubular' : 'lattice' },
-    { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'Overall length of each tension insulator string with its fittings. Double strings from 300 kV.' },
-    { k: 'ins', label: 'Tension insulators', opts: [['glass', 'Toughened glass discs'], ['poly', 'Composite long rod']], def: () => 'glass', tip: 'Cap and pin discs carry arcing horns from 110 kV; a composite rod carries corona rings from 132 kV.' },
-    { k: 'opgw', label: 'Optical earthwire (OPGW)', opts: [['none', 'None'], ['one', 'One earthwire'], ['both', 'Both earthwires']], def: c => c.Um >= 72.5 ? 'one' : 'none', tip: 'Where a shield wire is on the gantry: one with optical fibres in it comes down a column to a splice box, where the fibre cable to the control building starts.' },
-    { k: 'stub', label: 'Line shown beyond', unit: 'm', min: 0, max: 60, step: 1, def: () => 12, tip: 'Length of the incoming line drawn past the gantry, towards the first tower outside the drawing.' },
+    { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'With its fittings. Doubled from 300 kV.' },
+    { k: 'ins', label: 'Tension insulators', opts: [['glass', 'Toughened glass discs'], ['poly', 'Composite long rod']], def: () => 'glass' },
+    { k: 'opgw', label: 'Optical earthwire (OPGW)', opts: [['none', 'None'], ['one', 'One earthwire'], ['both', 'Both earthwires']], def: c => c.Um >= 72.5 ? 'one' : 'none', tip: 'Comes down a column to a splice box.' },
+    { k: 'stub', label: 'Line shown beyond', unit: 'm', min: 0, max: 60, step: 1, def: () => 12 },
   ],
   len: (P, c) => baseW(gantryCw(c.Um), P.beamZ),
   build(P, ctx) {

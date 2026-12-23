@@ -80,7 +80,7 @@ export const base = (g, y, z, s = 0.6) => g.box(0, y, z, s, s, 0.04, 'steel');
 /* Specific creepage: the pollution class sets how long the housing is (IEC TS 60815). The
    heights below are at 25 mm/kV; a heavier class stretches the insulator in proportion. */
 export const CREEP = { k: 'creep', label: 'Specific creepage', unit: 'mm/kV', min: 16, max: 53.7, step: 0.1, def: () => 25,
-  tip: 'Creepage over Um for the site\'s pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height\'s default.' };
+  tip: 'By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).' };
 const creepK = P => Math.min(1.8, Math.max(0.75, (P.creep || 25) / 25));
 // The shortest insulator the lightning impulse level allows, as an arcing distance (m)
 const arcMin = c => 0.0017 * (c.LI || 650);

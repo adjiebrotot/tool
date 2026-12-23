@@ -841,8 +841,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 
 /* The Quick Builder's lines and cables: the land with a stroke where each crosses it, the Add row, the list (ui/circuits.js) */
-.sdb-cir .sdb-cir-sub { margin: 0 0 8px; line-height: 1.5; }
-.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; }
+.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .sdb-cir-fig { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; }
 .sdb-cir-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; font-family: inherit; }
 .sdb-cir-plot { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: 1.2; stroke-dasharray: 6 3; }
@@ -878,7 +877,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-row-off select { opacity: .5; }
 .sdb-cir-del { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
 .sdb-cir-del svg { width: 15px; height: 15px; }
-.sdb-cir .sdb-cir-count { margin: 6px 0 0; }
+.sdb-cir .sdb-cir-note { margin: 6px 0 0; }
 @media (max-width: 560px) {
   .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sdb-cir-addbtn { grid-column: span 3; justify-self: start; }

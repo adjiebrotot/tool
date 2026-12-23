@@ -198,7 +198,8 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
   rendered by the shared global tooltip), not inline paragraph text.
 - **One thought per tooltip**, 150 characters of rendered text as the aim and 200 at the
   outside. See "Tooltips" in `_ref/design-reference.md`, and check a new page with
-  `node _ref/tip-check.mjs <tool>`.
+  `node _ref/tip-check.mjs <tool>`. Tooltips, descriptions and messages are written under the
+  `ui-copy` skill and pass its checker.
 - **No tooltip at all** where the label, a sub-line or the control itself already says it.
   A tip has to carry a domain fact: a definition, a unit, a rule, a caveat, a behaviour
   nobody could guess. If the only missing word is something like "annual", put it in the

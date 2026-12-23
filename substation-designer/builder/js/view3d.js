@@ -721,7 +721,7 @@ export function createView3d(app, host, msg) {
       saying('Loading the 3D view')(0.03);
       try { await loadThree(); }
       catch (e) {
-        if (here()) msg.innerHTML = '<div>The 3D view needs three.js from the jsDelivr CDN, and it did not load (offline, or blocked). The plan, the sections and every file except the 3D model still work.</div>';
+        if (here()) msg.innerHTML = '<div>The 3D view needs three.js from the jsDelivr CDN, which did not load. Everything else still works.</div>';
         return false;
       }
       if (!here()) return false;
@@ -763,7 +763,7 @@ export function createView3d(app, host, msg) {
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = T.SRGBColorSpace;
-    renderer.domElement.setAttribute('aria-label', 'The 3D model. Drag to orbit, right-drag to pan, scroll to zoom, click to select, double-click a switch to open or close it.');
+    renderer.domElement.setAttribute('aria-label', 'The 3D model');
     renderer.domElement.tabIndex = 0;
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(38, 1, 0.3, 6000);
@@ -1401,7 +1401,7 @@ export function createView3d(app, host, msg) {
   /* What the card's buttons and the keys do: operate, dims */
   function walkAct(a) {
     if (!walking) return;
-    if (!focus && !(a === 'dims' && dimsOn)) { app.toast('Walk up to a piece of equipment first: its name shows at the foot of the view.'); return; }
+    if (!focus && !(a === 'dims' && dimsOn)) { app.toast('Walk up to a piece of equipment first.'); return; }
     if (a === 'dims') { dimsOn = !dimsOn; showDims(dimsOn ? focus : null); card(); walkDirty = true; return; }
     const o = focus.o;
     if (a === 'operate') {
@@ -1430,7 +1430,7 @@ export function createView3d(app, host, msg) {
       hud.focus({
         name: 'Site gate', state: open ? 'Open' : 'Closed',
         sub: w.wide ? +w.wide.toFixed(2) + ' m vehicle gate' + (WG.leaves.length > 2 ? ' and a pedestrian gate' : '') : 'The gate in the fence',
-        op: open ? 'Close' : 'Open', opTip: 'Swings it for this walk only: the drawings keep it shut', dims: dimsOn,
+        op: open ? 'Close' : 'Open', opTip: 'For this walk only', dims: dimsOn,
       });
       return;
     }
@@ -1442,7 +1442,7 @@ export function createView3d(app, host, msg) {
       parts.push(size);
       hud.focus({
         name: (R.el.desig ? R.el.desig + ' ' : '') + (D ? D.name : R.el.type), state: s ? cap(s) : '', sub: parts.join(' · '),
-        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Sets it ' + (s === 'open' ? 'closed' : 'open') + ' in the design (Undo puts it back)' : '', dims: dimsOn,
+        op: s ? (s === 'open' ? 'Close' : 'Open') : '', opTip: s ? 'Changes the design' : '', dims: dimsOn,
       });
     } else if (R && R.item) {
       const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
@@ -1989,21 +1989,21 @@ export function createView3d(app, host, msg) {
   }
   function dotsOf(F) {
     const out = [], W = (q, z) => new T.Vector3(...GR.toWorld(F, q[0], q[1]), z);
-    if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Drag the gate along the fence' }];
+    if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Gate' }];
     if (F.site) {
       // The site: a square at each land corner, a dot at each fence corner, a dot mid-side to add one
       for (const [which, pg] of [['land', F.land], ['fence', F.fence]]) {
         pg.forEach((q, i) => {
           const b = pg[(i + 1) % pg.length];
-          out.push({ k: 'oc:' + which + ':' + i, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip: (which === 'land' ? 'Land' : 'Fence') + ' corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out' });
-          if (Math.hypot(b[0] - q[0], b[1] - q[1]) >= 6) out.push({ k: 'om:' + which + ':' + i, p: new T.Vector3((q[0] + b[0]) / 2, (q[1] + b[1]) / 2, 0.05), at: [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2], tip: 'Drag to add a corner to the ' + which + ' here' });
+          out.push({ k: 'oc:' + which + ':' + i, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip: (which === 'land' ? 'Land' : 'Fence') + ' corner ' + (i + 1) + ' (Alt: no snap)' });
+          if (Math.hypot(b[0] - q[0], b[1] - q[1]) >= 6) out.push({ k: 'om:' + which + ':' + i, p: new T.Vector3((q[0] + b[0]) / 2, (q[1] + b[1]) / 2, 0.05), at: [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2], tip: 'New ' + which + ' corner' });
         });
       }
       return out;
     }
-    for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: H.k.length > 2 ? 'Drag to size it from this corner (Alt: about its middle)' : 'Drag to stretch it from this side (Alt: about its middle)' });
-    if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Drag to turn it, by 15° (Alt: by 1°)' });
-    if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top + 0.05), tip: 'Drag to set its height' });
+    for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: 'Size (Alt: about its middle)' });
+    if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Turn by 15° (Alt: by 1°)' });
+    if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top + 0.05), tip: 'Height' });
     return out;
   }
   function grips3d() {

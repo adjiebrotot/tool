@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/current-transformer/img/current-transformer-head-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -255,17 +255,17 @@
       <p>Review it against IEC 61869-2. Confirm P1 and P2 orientation, core duties and the secondary cable entry. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this current transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Design</th><td data-l="Default">Top core (head)</td><td><dl class="cmp-opts"><div><dt>Top core (head)</dt><dd>The cores sit in a head on top of the insulator, the primary terminals either side of it.</dd></div><div><dt>Hairpin (tank)</dt><dd>The cores sit in a tank at the bottom; the primary runs down the insulator and back in a hairpin.</dd></div></dl></td></tr>
-<tr><th scope="row">Insulation medium</th><td data-l="Default">Oil and paper</td><td>An oil unit has a bellows above the head and an oil level window. An SF6 unit has a rupture disc on the head and a gas density monitor at the base. Hairpin units are oil.</td></tr>
-<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.</td></tr>
+<tr><th scope="row">Design</th><td data-l="Default">Top core (head)</td><td><dl class="cmp-opts"><div><dt>Top core (head)</dt><dd>The cores sit on top of the insulator.</dd></div><div><dt>Hairpin (tank)</dt><dd>The cores sit in the base tank, round a hairpin primary.</dd></div></dl></td></tr>
+<tr><th scope="row">Insulation medium</th><td data-l="Default">Oil and paper</td><td></td></tr>
+<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.</td></tr>
+<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).</td></tr>
 <tr><th scope="row">Head diameter</th><td data-l="Default">0.6 m</td><td></td></tr>
-<tr><th scope="row">Insulator height</th><td data-l="Default">1.11 m</td><td>Flange to flange. The default puts P1/P2 where the makers' tables do at this voltage and creepage.</td></tr>
+<tr><th scope="row">Insulator height</th><td data-l="Default">1.11 m</td><td>Flange to flange.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Ratio</th><td data-l="Default">1250-625/1 A</td><td>Primary current (A) and the tapping, over the 1 A secondary. Taps of 1:2 or 1:2:4 change the primary, with a link plate on the head; others are secondary taps. The largest primary current sizes the terminals.</td></tr>
-<tr><th scope="row">Cores</th><td data-l="Default">5P20, 5P20, 0.5, 0.2S</td><td>Class of each core: protection, then metering.</td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Ratio</th><td data-l="Default">1250-625/1 A</td><td>The largest primary current sizes the terminals.</td></tr>
+<tr><th scope="row">Cores</th><td data-l="Default">5P20, 5P20, 0.5, 0.2S</td><td>Class of each, protection then metering.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 

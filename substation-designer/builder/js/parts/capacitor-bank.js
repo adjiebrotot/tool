@@ -35,20 +35,20 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
   params: [{ k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 400, step: 1, def: () => 20 },
-    { k: 'kv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 33, tip: 'Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.' },
-    { k: 'conn', label: 'Connection', opts: [['dstar', 'Double star'], ['hbridge', 'H-bridge']], def: () => 'dstar', tip: '', tipOpts: {
-      dstar: 'two equal star sections, an unbalance CT between their neutrals.',
-      hbridge: 'each phase in two equal strings, a CT across their midpoints.' } },
-    { k: 'L', label: 'Rack length', unit: 'm', min: 1.2, max: 30, step: 0.1, def: (c, P) => r2(Math.max(1.6, capPlan(P).np * CP + 1.0)), tip: 'The length of one stack. The default fits the cans in parallel in a series group, in two halves.' },
-    { k: 'rw', label: 'Rack width (each phase)', unit: 'm', min: 0.5, max: 3, step: 0.05, def: () => 1.0, tip: 'Two rows of cans back to back, each can about 350 mm across its row.' },
-    { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['int', 'Internally fused'], ['ext', 'External fuses']], def: (c, P) => P.kv <= 35 ? 'ext' : 'fuseless', tip: '', tipOpts: {
-      fuseless: 'cans in series strings, bushing to bushing, watched by the unbalance CT, usual above 35 kV.',
-      int: 'a fuse on each element inside the can; the cans of a series group in parallel on two buses, at any voltage.',
+    { k: 'kv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 33, tip: 'Sets the series groups, the insulators and the entry reactors.' },
+    { k: 'conn', label: 'Connection', opts: [['dstar', 'Double star'], ['hbridge', 'H-bridge']], def: () => 'dstar', tipOpts: {
+      dstar: 'an unbalance CT between the two neutrals.',
+      hbridge: 'a CT across the midpoints of each phase\'s two strings.' } },
+    { k: 'L', label: 'Rack length', unit: 'm', min: 1.2, max: 30, step: 0.1, def: (c, P) => r2(Math.max(1.6, capPlan(P).np * CP + 1.0)), tip: 'Of one stack.' },
+    { k: 'rw', label: 'Rack width (each phase)', unit: 'm', min: 0.5, max: 3, step: 0.05, def: () => 1.0, tip: 'Two rows of cans back to back.' },
+    { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['int', 'Internally fused'], ['ext', 'External fuses']], def: (c, P) => P.kv <= 35 ? 'ext' : 'fuseless', tipOpts: {
+      fuseless: 'watched by the unbalance CT, usual above 35 kV.',
+      int: 'a fuse on each element inside the can, at any voltage.',
       ext: 'an expulsion fuse on each can, usual up to 35 kV.' } },
-    { k: 'tiers', label: 'Tiers', min: 1, max: 12, step: 1, def: (c, P) => capPlan(P).tiers, tip: 'Two series groups to a tier, all stacks of a phase together. The default holds the phase voltage on cans of up to 13.8 kV.' },
-    { k: 'stacks', label: 'Stacks per phase', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.tiers / STACK_TIERS)), tip: 'The tiers of a phase in stacks side by side along the phase, in series. The default keeps a stack to five tiers.' },
-    { k: 'pitch', label: 'Phase spacing', unit: 'm', min: 0.8, max: 12, step: 0.05, def: (c, P) => { const k = classOf(P.kv); return r2(P.rw + clearanceN(k.Um, k.LI, k.SI).pp / 1000 + 0.1 + (P.fuse === 'ext' ? 0.25 : 0)); }, tip: 'Centre to centre of the phase racks. The default keeps the phase to phase clearance N between the racks, fuses included.' },
-    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 0.5, max: 6, step: 0.1, def: (c, P) => r2(Math.max(1.5, classOf(P.kv).ins + 0.8)), tip: 'From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.' }],
+    { k: 'tiers', label: 'Tiers', min: 1, max: 12, step: 1, def: (c, P) => capPlan(P).tiers, tip: 'Two series groups to a tier, on cans of up to 13.8 kV.' },
+    { k: 'stacks', label: 'Stacks per phase', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.tiers / STACK_TIERS)), tip: 'Each holds up to five tiers by default.' },
+    { k: 'pitch', label: 'Phase spacing', unit: 'm', min: 0.8, max: 12, step: 0.05, def: (c, P) => { const k = classOf(P.kv); return r2(P.rw + clearanceN(k.Um, k.LI, k.SI).pp / 1000 + 0.1 + (P.fuse === 'ext' ? 0.25 : 0)); }, tip: 'Between rack centres. Keeps N between the racks by default.' },
+    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 0.5, max: 6, step: 0.1, def: (c, P) => r2(Math.max(1.5, classOf(P.kv).ins + 0.8)), tip: 'From the racks.' }],
   build(P) {
     const g = new Geo(), d = new Detail(g), L = P.L, rw = P.rw, n = Math.max(1, Math.round(P.tiers)), cl = classOf(P.kv), plan = capPlan(P);
     const S = Math.max(1, Math.min(n, Math.round(P.stacks || 1)));

@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/shunt-reactor/img/shunt-reactor-50mvar-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -230,18 +230,18 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">50 Mvar</td><td></td></tr>
 <tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td></td></tr>
-<tr><th scope="row">Neutral</th><td data-l="Default">Solidly earthed</td><td><dl class="cmp-opts"><div><dt>Solidly earthed</dt><dd>The neutral lead runs down the tank through a neutral CT to the earth grid.</dd></div><div><dt>Through a neutral earthing reactor</dt><dd>A small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher.</dd></div></dl></td></tr>
-<tr><th scope="row">Regulation</th><td data-l="Default">Fixed</td><td><dl class="cmp-opts"><div><dt>Fixed</dt><dd>One rating, switched in and out by its breaker.</dd></div><div><dt>Variable (on-load tap changer)</dt><dd>A variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below.</dd></div></dl></td></tr>
-<tr><th scope="row">Lowest rating</th><td data-l="Default">50 %</td><td>The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%.</td></tr>
-<tr><th scope="row">Oil volume</th><td data-l="Default">32,500 L</td><td>About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.</td></tr>
-<tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>Distance from the transformer (radiators included) to the inside of the bund wall.</td></tr>
-<tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td><dl class="cmp-opts"><div><dt>Stone on a grating, open pit</dt><dd>The pit under the grating stays open, so all of it holds oil.</dd></div><div><dt>Pit filled with stone</dt><dd>Oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).</dd></div><div><dt>Open pit</dt><dd>All of it holds oil. Some utilities allow no stone in the bund at all.</dd></div></dl></td></tr>
-<tr><th scope="row">Water allowance</th><td data-l="Default">12 m³</td><td>Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.</td></tr>
-<tr><th scope="row">Bund depth</th><td data-l="Default">1.25 m</td><td>Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.</td></tr>
-<tr><th scope="row">Fire walls</th><td data-l="Default">None</td><td>A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.</td></tr>
-<tr><th scope="row">Fire wall up to</th><td data-l="Default">Top of the conservator</td><td>IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.</td></tr>
+<tr><th scope="row">Neutral</th><td data-l="Default">Solidly earthed</td><td><dl class="cmp-opts"><div><dt>Through a neutral earthing reactor</dt><dd>For lines with single pole reclosing, to quench the secondary arc.</dd></div></dl></td></tr>
+<tr><th scope="row">Regulation</th><td data-l="Default">Fixed</td><td></td></tr>
+<tr><th scope="row">Lowest rating</th><td data-l="Default">50 %</td><td>Makers build down to about 50%, some to 20%.</td></tr>
+<tr><th scope="row">Oil volume</th><td data-l="Default">32,500 L</td><td>Sets the fire separation G and the bund.</td></tr>
+<tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>From the radiators to the inside of the bund wall.</td></tr>
+<tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td><dl class="cmp-opts"><div><dt>Pit filled with stone</dt><dd>Oil fills only the voids, about 40% of the pit.</dd></div></dl></td></tr>
+<tr><th scope="row">Water allowance</th><td data-l="Default">12 m³</td><td>Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.</td></tr>
+<tr><th scope="row">Bund depth</th><td data-l="Default">1.25 m</td><td>Holds 110% of the oil and the water allowance by default.</td></tr>
+<tr><th scope="row">Fire walls</th><td data-l="Default">None</td><td>Needed at an end closer to a neighbour than the separation G.</td></tr>
+<tr><th scope="row">Fire wall up to</th><td data-l="Default">Top of the conservator</td><td>At least the top of the conservator. The default adds 0.3 m.</td></tr>
 <tr><th scope="row">Fire wall height</th><td data-l="Default">6.77 m</td><td></td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 

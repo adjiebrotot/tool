@@ -24,13 +24,13 @@ const LS_KIND = 'sdb-ds-kind';
 // The keys that change the layout (layout.js reads them): an edit of one lays the design out again
 const LAYOUT_KEYS = ['egrid', 'tl'];
 const COLOR_WORDS = {
-  paper: ['Paper', 'Behind the drawing. A dark paper works too: the greys are mixed from it and the line colour.'],
-  ink: ['Lines and words', 'Every outline, word and figure.'],
-  cond: ['Conductors', 'Busbars, conductors and the single line diagram’s circuits.'],
-  cable: ['Cables', 'Cables and cable trenches.'],
-  earth: ['Earth grid', 'The copper mesh on the plan and its line in the sections.'],
-  safe: ['Safety clearances', 'The clearance outlines and the H line.'],
-  rs: ['Rolling sphere', 'The zone the sphere cannot reach, when Rolling sphere is on.'],
+  paper: ['Paper', 'The greys are mixed from this and the line colour.'],
+  ink: ['Lines and words'],
+  cond: ['Conductors', 'Also the busbars and the SLD circuits.'],
+  cable: ['Cables', 'Also the cable trenches.'],
+  earth: ['Earth grid'],
+  safe: ['Safety clearances'],
+  rs: ['Rolling sphere', 'The zone the sphere cannot reach.'],
   hit: ['Exposed parts', 'What the rolling sphere touches.'],
 };
 const STD_DETAIL = [
@@ -41,7 +41,7 @@ const STD_DETAIL = [
   ['zorder', 'Grid references'],
   ['pens', 'Line weights'],
 ];
-const KINDS = [['plan', 'General arrangement plan'], ['sec', 'Section through a bay'], ['sld', 'Single line diagram']];
+const KINDS = [['plan', 'General arrangement plan'], ['sec', 'Section through a bay'], ['sld', 'SLD']];
 // Where the detail looks, on a sheet of width SW and height SH (mm)
 const SPOTS = [['draw', 'Drawing'], ['notes', 'Notes'], ['tb', 'Title block']];
 function spotAt(id, SW, SH) {
@@ -87,7 +87,7 @@ export function createDrawStyle(app) {
     kindSel.addEventListener('change', () => { kind = kindSel.value; focus = null; try { localStorage.setItem(LS_KIND, kind); } catch (e) { /* private mode */ } queue(); });
     wholeImg = h('img', { class: 'sdb-ds-img', alt: 'The sample sheet in this style', draggable: 'false' });
     marker = h('span', { class: 'sdb-ds-mark', 'aria-hidden': 'true' });
-    wholeBox = h('div', { class: 'sdb-ds-whole', title: 'Click to look closer there' }, wholeImg, marker);
+    wholeBox = h('div', { class: 'sdb-ds-whole' }, wholeImg, marker);
     detailImg = h('img', { class: 'sdb-ds-img', alt: 'A detail of the sample sheet, at about the size it prints', draggable: 'false' });
     detailBox = h('div', { class: 'sdb-ds-detail' }, detailImg);
     spotBar = h('div', { class: 'seg-group sdb-ds-spots', role: 'group', 'aria-label': 'Look closer at', 'data-seg-fit': 'off' });
@@ -107,9 +107,9 @@ export function createDrawStyle(app) {
     wholeBox.addEventListener('pointermove', e => { if (dragging) moveTo(e); });
     const stop = () => { dragging = false; };
     wholeBox.addEventListener('pointerup', stop); wholeBox.addEventListener('pointercancel', stop);
-    const reset = h('button', { type: 'button', class: 'btn-secondary', text: '↺ Reset', title: 'Put the Adjie Brotools style back and show everything again (Undo brings yours back)' });
+    const reset = h('button', { type: 'button', class: 'btn-secondary', text: '↺ Reset' });
     reset.addEventListener('click', () => {
-      if (!confirm('Put the Adjie Brotools style back and show everything again? The sheet size and scale stay. Undo brings yours back.')) return;
+      if (!confirm('Put the Adjie Brotools style back? The sheet size and scale stay.')) return;
       change('Reset', dr => {
         for (const k of DS.LOOK_KEYS.concat(DS.SHOW_KEYS, ['screen'])) delete dr[k];
         Object.assign(dr, { sheetOn: true, dims: true, labels: true, clear: true, levels: true, cl: true, prot: false });
@@ -129,7 +129,7 @@ export function createDrawStyle(app) {
           detailBox, capEl),
         form),
       h('div', { class: 'sdb-ds-foot' },
-        h('span', { class: 'sdb-ds-note', text: 'Every sheet of this design, and its exports, draw in this style. Changes are kept as you make them.' }),
+        h('span', { class: 'sdb-ds-note', text: 'Applies to every sheet and export.' }),
         reset, ok));
     overlay = h('div', { class: 'sdb-overlay', id: 'sdbDrawStyle', hidden: true, 'data-no-persist': '', 'data-no-abbr': '' }, dlg);
     overlay.addEventListener('mousedown', e => { if (e.target === overlay) closeIt(); });
@@ -206,8 +206,8 @@ export function createDrawStyle(app) {
     const sOpts = [['0', 'Auto, the largest that fits']].concat(scales.map(v => [String(v), DS.scaleText(v, s)]));
     if (dr.scale > 0 && !scales.includes(dr.scale)) sOpts.push([String(dr.scale), '1:' + dr.scale]);
     return [
-      tagged('sheet', select({ label: 'Sheet', value: dr.sheet, opts, tip: ansi ? 'Auto takes ANSI D, or E when D would draw the plan smaller than 1" = 40\'-0" or a section smaller than 1" = 20\'-0".' : 'Auto takes A1, or A0 when A1 would draw the plan smaller than 1:500 or a section smaller than 1:250.', onChange: v => change('Change the sheet', d => { d.sheet = v; }, { keys: ['sheet'] }) })),
-      tagged('scale', select({ label: 'Scale', value: String(dr.scale || 0), opts: sOpts, tip: 'Of the plan. Sections and elevations take the largest scale that fits. The sample here always takes the largest scale that fits.', onChange: v => change('Change the scale', d => { d.scale = +v; }, { keys: ['scale'] }) })),
+      tagged('sheet', select({ label: 'Sheet', value: dr.sheet, opts, tip: ansi ? 'Auto takes ANSI D, or E where the plan would be under 1" = 40\'-0" or a section under 1" = 20\'-0".' : 'Auto takes A1, or A0 where the plan would be under 1:500 or a section under 1:250.', onChange: v => change('Change the sheet', d => { d.sheet = v; }, { keys: ['sheet'] }) })),
+      tagged('scale', select({ label: 'Scale', value: String(dr.scale || 0), opts: sOpts, tip: 'Of the plan. Sections and elevations take the largest that fits.', onChange: v => change('Change the scale', d => { d.scale = +v; }, { keys: ['scale'] }) })),
     ];
   }
 
@@ -231,7 +231,7 @@ export function createDrawStyle(app) {
       hex.addEventListener('input', () => { const c = DS.hexColor(hex.value); hex.classList.toggle('sdb-invalid', !c); if (c) { pick.value = c.toLowerCase(); set(c); } });
       hex.addEventListener('blur', () => { const c = DS.hexColor(hex.value); hex.value = c || pick.value.toUpperCase(); hex.classList.remove('sdb-invalid'); renderForm(); });
       return h('div', { class: 'sdb-ds-colcell', 'data-k': 'col:' + k },
-        h('span', { class: 'sdb-tw' }, h('span', { class: 'field-label', text: label }), h('span', { class: 'tip-icon', 'data-tip': tipWords, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?')),
+        h('span', { class: 'sdb-tw' }, h('span', { class: 'field-label', text: label }), tipWords ? h('span', { class: 'tip-icon', 'data-tip': tipWords, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?') : null),
         h('div', { class: 'sdb-ds-color' }, pick, hex));
     });
     return h('div', { class: 'field-row sdb-ds-colgrid' }, ...cells);
@@ -252,53 +252,53 @@ export function createDrawStyle(app) {
       group('Start from a template', templatesRow()),
       group('Standard',
         choice('std', 'Drawing standard', {
-          what: 'Change the standard', sub: S.text,
+          what: 'Change the standard',
           // The standard applies whole: details set apart from the old one follow the new one
           set: (d, v) => { for (const k of DS.STD_KEYS) delete d[k]; if (v === 'iso') delete d.std; else d.std = v; d.sheet = DS.sheetFor(v, d.sheet); },
         }),
-        part('Details (each follows the standard until you set it)', ...STD_DETAIL.map(([k, label]) => choice(k, label, { follows: true, def: S[k] })))),
+        part('Details', ...STD_DETAIL.map(([k, label]) => choice(k, label, { follows: true, def: S[k] })))),
       group('Sheet', ...sheetRows(), shows('sheetOn', 'Frame and title block')),
       group('Words and figures',
-        choice('lang', 'Language of the drawings', { base: 'en-AU', tip: 'The words printed on the sheets: notes, labels, tables and the title block’s headings. What you type (names, the title) prints as you type it.' }),
-        choice('units', 'Units', { base: 'metric', set: (d, v) => { if (v === 'metric') delete d.units; else d.units = v; fixScale(d); }, tip: 'Imperial writes lengths and levels in feet and inches, and the scales in the US engineer’s and architect’s series. The design itself stays in metres.' }),
+        choice('lang', 'Language of the drawings', { base: 'en-AU', tip: 'Of notes, labels, tables and title block headings. Names and titles print as typed.' }),
+        choice('units', 'Units', { base: 'metric', set: (d, v) => { if (v === 'metric') delete d.units; else d.units = v; fixScale(d); }, tip: 'On the drawings only. The design itself stays in metres.' }),
         imp ? null : choice('dimu', 'Dimensions in', { follows: true, def: S.dimu }),
-        choice('dec', 'Decimal marker', { follows: true, def: langDec, tip: 'Follows the language until you set it: a comma in Bahasa Indonesia, a point in English.' }),
-        choice('date', 'Date', { follows: true, def: langDate, tip: 'The date in the title block and the revision rows. Follows the language until you set it.' }),
-        choice('phases', 'Phase names', { base: 'L', tip: 'Written beside the busbars and conductors a section cuts.' })),
+        choice('dec', 'Decimal marker', { follows: true, def: langDec }),
+        choice('date', 'Date', { follows: true, def: langDate }),
+        choice('phases', 'Phase names', { base: 'L', tip: 'Shown where a section cuts a busbar or conductor.' })),
       group('Lettering',
-        choice('font', 'Font', { base: 'iso', opts: Object.entries(DS.FONTS).map(([k, f]) => [k, f.name]), tip: 'A computer without the font uses the next in its list (Arial at the end). A DXF keeps the CAD program’s own text style.' }),
+        choice('font', 'Font', { base: 'iso', opts: Object.entries(DS.FONTS).map(([k, f]) => [k, f.name]), tip: 'A DXF keeps the CAD program’s own text style.' }),
         choice('case', 'Letters', { base: 'upper' }),
         choice('tsize', 'Text size', { base: 1 })),
       group('Lines and colours',
-        choice('lw', 'Line weight', { base: 1, tip: 'Every printed line, thicker or thinner by the same share.' }),
-        tagged('pal', select({ label: 'Colours', value: s.pal, opts: palOpts, tip: 'Or set each colour below.', onChange: v => change('Change the colours', d => { delete d.col; if (v === 'std' || v === 'custom') delete d.pal; else d.pal = v; if (v === 'custom') { d.pal = 'custom'; d.col = Object.assign({}, s.col); } }) })),
+        choice('lw', 'Line weight', { base: 1, tip: 'Scales every printed line.' }),
+        tagged('pal', select({ label: 'Colours', value: s.pal, opts: palOpts, onChange: v => change('Change the colours', d => { delete d.col; if (v === 'std' || v === 'custom') delete d.pal; else d.pal = v; if (v === 'custom') { d.pal = 'custom'; d.col = Object.assign({}, s.col); } }) })),
         colourGrid(),
-        choice('screen', 'On screen', { base: 'theme', tip: 'The drawing in the editor. Exports always take the sheet’s own colours.' })),
+        choice('screen', 'On screen', { base: 'theme', tip: 'Exports always use the sheet’s own colours.' })),
       group('What the sheets show',
         part('Around the drawing',
           shows('zones', 'Grid references in the border'),
-          shows('north', 'North point', 'On the plan.'),
+          shows('north', 'North point'),
           shows('sbar', 'Scale bars'),
           shows('legend', 'Legend')),
         part('Beside the drawing',
           shows('notes', 'Notes'),
           shows('ctab', 'Clearance table'),
-          shows('etab', 'Equipment table', 'And the symbols key on the single line diagram.'),
-          shows('kplan', 'Key plan', 'On a section or an elevation: where it is on the plan.'),
+          shows('etab', 'Equipment table', 'Also the symbols key on the SLD.'),
+          shows('kplan', 'Key plan', 'On sections and elevations.'),
           shows('refs', 'Reference drawings'),
-          shows('revs', 'Revision rows', 'The rows of revisions over the title block.')),
+          shows('revs', 'Revision rows')),
         part('In the drawing',
           shows('dims', 'Dimensions'),
           shows('labels', 'Labels'),
-          shows('egrid', 'Earth grid', 'The copper mesh on the plan and its line in the sections and elevations. Off, it is still sized and checked (Checks, Schedule), only not drawn.')),
+          shows('egrid', 'Earth grid', 'Still sized and checked when off.')),
         part('Plan',
           shows('cl', 'Bay centre lines'),
-          shows('tl', 'Transmission lines outside the fence', 'The first tower or pole of every line and cable that leaves the site, with the slack span, the shield wires where there are any, or the buried cable to it. On the plan and in 3D.', true)),
+          shows('tl', 'Transmission lines outside the fence', 'The first tower or pole of each line and cable, on the plan and in 3D.', true)),
         part('Sections',
-          shows('levels', 'Height chain and levels', 'The heights up the right of a section or an elevation, and their level marks. Shown with the dimensions.'),
-          shows('clear', 'Clearance line (H)', 'The dash-dot line at H, the least height of live parts over access ways.')),
-        part('Single line diagram',
-          shows('prot', 'Protection and metering', 'The protection relays, metering and their current and voltage transformer circuits.', true))));
+          shows('levels', 'Height chain and levels', 'Shown only with Dimensions on.'),
+          shows('clear', 'Clearance line (H)', 'The least height of live parts over access ways.')),
+        part('SLD',
+          shows('prot', 'Protection and metering', 'Relays, meters and their CT and VT circuits.', true))));
     form.scrollTop = scroll;
     if (had && had.k) { const el = form.querySelector('[data-k="' + had.k + '"] select, [data-k="' + had.k + '"] input'); if (el) el.focus({ preventScroll: true }); }
     else if (hadTpl) { const el = form.querySelector('[data-tpl="' + hadTpl + '"]'); if (el) el.focus({ preventScroll: true }); }
@@ -373,7 +373,7 @@ export function createDrawStyle(app) {
     const bw = Math.max(200, wholeBox.clientWidth || 560);
     setSrc(wholeImg, svgUrl(sized(svg, [0, 0, SW, SH], bw * 2, bw * 2 * SH / SW)));
     paintDetail();
-    capEl.textContent = 'A sample substation with your title block, on ' + DS.sheetLabel(sizeOf(SW)) + ', drawn as your sheets will be. Click the sheet to look closer anywhere.';
+    capEl.textContent = 'A sample substation on ' + DS.sheetLabel(sizeOf(SW)) + '.';
   }
   // The whole sheet as large as the column takes with the detail's least height under it (beside
   // the form; on a narrow screen it is the column's width)

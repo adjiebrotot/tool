@@ -31,12 +31,10 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
   params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
-    { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths. Sets the entry bushing or cable box.' },
-    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, tip: 'How long it carries the full earth fault current. 10 s is usual (IEEE 32, ENWL ES350). The elements, and so the enclosure, grow with the phase voltage times the current times this time.' },
-    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tip: '', tipOpts: {
-      auto: 'up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.',
-      cable: 'a single-core cable comes in from below, its CTs slipped over the cable under the box.',
-      bush: 'its earthed flange at least 2.9 m up (ENWL ES350), fed by a cable up a post to an outdoor termination.' } }],
+    { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths.' },
+    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, tip: 'At the full earth fault current. 10 s is usual.' },
+    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tipOpts: {
+      bush: 'its earthed flange at least 2.9 m up.' } }],
   build(P) {
     /* Stainless steel grid packs (edge-wound strip coils for small currents) on stainless rods,
        stacked in tiers on porcelain standoffs, the tiers in series by copper links, inside a

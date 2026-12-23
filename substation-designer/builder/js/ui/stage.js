@@ -804,7 +804,7 @@ export function createStage(app, host) {
     const r = F.deg * Math.PI / 180, out = F.half + 26 / cam.z / map.k, at = l => map.toPaper(F.p[0] + l * Math.cos(r), F.p[1] + l * Math.sin(r)), a = at(F.half), b = at(out), sw = (1.4 / cam.z).toFixed(3), f2 = v => v.toFixed(2);
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', 'sd-grips sd-spin');
-    el.innerHTML = '<line class="sd-grip-stem" x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(b[0]) + '" y2="' + f2(b[1]) + '" style="stroke-width:' + sw + 'px"/><circle class="sd-grip sd-grip-rot" data-spin="1" cx="' + f2(b[0]) + '" cy="' + f2(b[1]) + '" r="' + ((COARSE ? 9 : 5) * 1.15 / cam.z).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to turn it, by 5° (Alt: by 0.1°)</title></circle>';
+    el.innerHTML = '<line class="sd-grip-stem" x1="' + f2(a[0]) + '" y1="' + f2(a[1]) + '" x2="' + f2(b[0]) + '" y2="' + f2(b[1]) + '" style="stroke-width:' + sw + 'px"/><circle class="sd-grip sd-grip-rot" data-spin="1" cx="' + f2(b[0]) + '" cy="' + f2(b[1]) + '" r="' + ((COARSE ? 9 : 5) * 1.15 / cam.z).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Turn by 5° (Alt: by 0.1°)</title></circle>';
     svg.appendChild(el);
   }
   function spinMove(G, e) {
@@ -1067,10 +1067,10 @@ export function createStage(app, host) {
       } else clearNetPreview();
       g += dot(route.a, 'is-start');
       g += dot(s.p, s.kind ? 'is-join' : '');
-      g += label(s.p, short ? 'Click again here to finish' : L.toFixed(1) + ' m, bearing ' + Math.round(brg) + '°' + joinWord(s));
+      g += label(s.p, short ? 'End here' : L.toFixed(1) + ' m, bearing ' + Math.round(brg) + '°' + joinWord(s));
     } else if (s) {
       g += dot(s.p, s.kind ? 'is-join' : '');
-      g += label(s.p, 'Click or drag to draw the ' + word + joinWord(s));
+      g += label(s.p, 'Start of the ' + word + joinWord(s));
     }
     ghost(g);
   }
@@ -1103,7 +1103,7 @@ export function createStage(app, host) {
       bar.querySelector('button').addEventListener('click', () => stopRoute());
       host.parentNode.appendChild(bar);
     }
-    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + ': click point to point. ' + 'Ends snap to other ' + (type === 'road' ? 'roads' : 'trenches') + '.' + ' Esc or right-click to finish.';
+    bar.querySelector('.sdb-route-txt').textContent = 'Drawing a ' + app.routeWord(type) + '. Esc ends it.';
     bar.hidden = false;
   }
   let bar = null;
@@ -1135,7 +1135,7 @@ export function createStage(app, host) {
     const c = (q, k, cls, tip) => '<circle class="sd-rt-h' + cls + '" data-h="' + k + '" cx="' + P2(q).replace('" y="', '" cy="') + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw.toFixed(3) + 'px"><title>' + tip + '</title></circle>';
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'sd-rt-handles');
-    g.innerHTML = c(e[0], 0, '', 'Drag to move this end, and every end it meets') + c(e[1], 1, '', 'Drag to move this end, and every end it meets') + c(mid, 'm', ' is-mid', 'Drag to bend it in two here');
+    g.innerHTML = c(e[0], 0, '', 'End') + c(e[1], 1, '', 'End') + c(mid, 'm', ' is-mid', 'New bend');
     svg.appendChild(g);
   }
   // The handles of the conductor selected (wiring.js)
@@ -1199,11 +1199,11 @@ export function createStage(app, host) {
     if (!G) return;
     const P = q => map.toPaper(q[0], q[1]), pa = P(G.a), pb = P(G.b);
     const ln = (cls, w, extra) => '<line class="' + cls + '" x1="' + pa[0].toFixed(2) + '" y1="' + pa[1].toFixed(2) + '" x2="' + pb[0].toFixed(2) + '" y2="' + pb[1].toFixed(2) + '" style="stroke-width:' + w + 'px"' + (extra || '') + '/>';
-    let g = ln('sd-gate-hit', 12, ' data-o="gate"><title>Gate: drag to move it along the fence</title></line') ;
+    let g = ln('sd-gate-hit', 12, ' data-o="gate"><title>Gate</title></line') ;
     if (app.sel === 'gate') {
       const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, cur = resizeCursor(pb[0] - pa[0], pb[1] - pa[1]);
       g += ln('sd-grip-box', sw, ' stroke-dasharray="' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"');
-      for (const [k, p] of [['a', pa], ['b', pb]]) g += '<rect class="sd-grip" data-gg="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>Drag to stretch the gate from this end</title></rect>';
+      for (const [k, p] of [['a', pa], ['b', pb]]) g += '<rect class="sd-grip" data-gg="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>Gate width</title></rect>';
     }
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', 'sd-grips sd-gate-ui');
@@ -1225,12 +1225,12 @@ export function createStage(app, host) {
         const a = pg[i], b = pg[(i + 1) % pg.length];
         if (Math.hypot(b[0] - a[0], b[1] - a[1]) * map.k * cam.z < 40) continue;   // too short on the screen
         const m = P([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-        g += '<circle class="sd-grip sd-om" data-om="' + which + ':' + i + '" cx="' + m[0].toFixed(2) + '" cy="' + m[1].toFixed(2) + '" r="' + (r * 0.7).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to add a corner to the ' + which + ' here</title></circle>';
+        g += '<circle class="sd-grip sd-om" data-om="' + which + ':' + i + '" cx="' + m[0].toFixed(2) + '" cy="' + m[1].toFixed(2) + '" r="' + (r * 0.7).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>New ' + which + ' corner</title></circle>';
       }
     };
     sides(st.boundary, 'land'); sides(st.fence, 'fence');
-    st.boundary.forEach((q, i) => { const p = P(q); g += '<rect class="sd-grip sd-oc is-land" data-oc="land:' + i + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Land corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out</title></rect>'; });
-    st.fence.forEach((q, i) => { const p = P(q); g += '<circle class="sd-grip sd-oc" data-oc="fence:' + i + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Fence corner ' + (i + 1) + ': drag to move it (Alt: off the grid), double-click to take it out</title></circle>'; });
+    st.boundary.forEach((q, i) => { const p = P(q); g += '<rect class="sd-grip sd-oc is-land" data-oc="land:' + i + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Land corner ' + (i + 1) + ' (Alt: no snap)</title></rect>'; });
+    st.fence.forEach((q, i) => { const p = P(q); g += '<circle class="sd-grip sd-oc" data-oc="fence:' + i + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Fence corner ' + (i + 1) + ' (Alt: no snap)</title></circle>'; });
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', 'sd-grips sd-outline-ui');
     el.innerHTML = g;
@@ -1271,13 +1271,12 @@ export function createStage(app, host) {
       const c0 = W((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
       for (const H of GR.planHandles(F)) {
         const p = W(H.at[0], H.at[1]), cur = (H.k.length > 2 ? cornerCursor : resizeCursor)(p[0] - c0[0], p[1] - c0[1]);
-        const what = H.k.length > 2 ? 'Drag to size it from this corner' : 'Drag to stretch it from this side';
-        g += sq(p, H.k, cur, what + ' (Alt: about its middle)');
+        g += sq(p, H.k, cur, 'Size (Alt: about its middle)');
       }
       if (F.G.rot) {
         const q = GR.rotHandle(F, pxM(26)), pr = W(q[0], q[1]), pe = W(q[0], b.y1);
         g += '<line class="sd-grip-stem" x1="' + pe[0].toFixed(2) + '" y1="' + pe[1].toFixed(2) + '" x2="' + pr[0].toFixed(2) + '" y2="' + pr[1].toFixed(2) + '" style="stroke-width:' + sw + 'px"/>';
-        g += '<circle class="sd-grip sd-grip-rot" data-g="r" cx="' + pr[0].toFixed(2) + '" cy="' + pr[1].toFixed(2) + '" r="' + (hs * 1.15).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Drag to turn it, by 15° (Alt: by 1°)</title></circle>';
+        g += '<circle class="sd-grip sd-grip-rot" data-g="r" cx="' + pr[0].toFixed(2) + '" cy="' + pr[1].toFixed(2) + '" r="' + (hs * 1.15).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Turn by 15° (Alt: by 1°)</title></circle>';
       }
       grip = { F, kind: 'plan' };
     } else {
@@ -1289,7 +1288,7 @@ export function createStage(app, host) {
       let x0 = Infinity, x1 = -Infinity;
       for (const n of nodes) { try { const bb = n.getBBox(); if (bb.width || bb.height) { x0 = Math.min(x0, bb.x); x1 = Math.max(x1, bb.x + bb.width); } } catch (_) { /* not drawn */ } }
       if (isFinite(x0)) g += '<line class="sd-grip-box" x1="' + x0.toFixed(2) + '" y1="' + p[1].toFixed(2) + '" x2="' + x1.toFixed(2) + '" y2="' + p[1].toFixed(2) + '" style="stroke-width:' + sw + 'px;stroke-dasharray:' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"/>';
-      g += sq(p, 'z', 'ns-resize', 'Drag to set its height');
+      g += sq(p, 'z', 'ns-resize', 'Height');
       grip = { F, kind: 'elev', u };
     }
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -1353,8 +1352,8 @@ export function createStage(app, host) {
     if (!g) { g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'sd-ports'); svg.insertBefore(g, svg.querySelector('.sd-overlay')); }
     const r = ((COARSE ? 7 : 4.5) / cam.z).toFixed(3), out = [];
     const port = (key, x, y, tip) => { const p = map.toPaper(x, y); out.push('<circle class="sd-port" data-port="' + esc(key) + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r + '"><title>' + tip + '</title></circle>'); };
-    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Drag to connect this bay: to plant, a busbar or the end of another bay');
-    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Drag to a busbar, the end of a bay or another winding');
+    for (const E of H.ends) if (E.mode === 'free') port('end:' + E.bay, E.x, E.y, 'Free end of the bay');
+    for (const T of H.terms) port('term:' + T.item + ':' + T.w, T.x, T.y, 'Free winding');
     g.innerHTML = out.join('');
   }
   function wireMove(G, e) {

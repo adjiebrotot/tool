@@ -98,16 +98,13 @@ def({
   params: [
     { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 500, step: 1, def: () => 50 },
     { k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 275 },
-    { k: 'neut', label: 'Neutral', opts: [['solid', 'Solidly earthed'], ['ngr', 'Through a neutral earthing reactor']], def: () => 'solid', tip: '', tipOpts: {
-      solid: 'the neutral lead runs down the tank through a neutral CT to the earth grid.',
-      ngr: 'a small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher.' } },
-    { k: 'reg', label: 'Regulation', opts: [['fixed', 'Fixed'], ['vsr', 'Variable (on-load tap changer)']], def: () => 'fixed', tip: '', tipOpts: {
-      fixed: 'one rating, switched in and out by its breaker.',
-      vsr: 'a variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below.' } },
-    { k: 'vmin', label: 'Lowest rating', unit: '%', min: 20, max: 95, step: 5, def: () => 50, when: P => P.reg === 'vsr', tip: 'The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%.' },
-    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 200000, step: 100, def: (c, P) => reactorOil(P.mvar), tip: 'About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.' },
+    { k: 'neut', label: 'Neutral', opts: [['solid', 'Solidly earthed'], ['ngr', 'Through a neutral earthing reactor']], def: () => 'solid', tipOpts: {
+      ngr: 'for lines with single pole reclosing, to quench the secondary arc.' } },
+    { k: 'reg', label: 'Regulation', opts: [['fixed', 'Fixed'], ['vsr', 'Variable (on-load tap changer)']], def: () => 'fixed' },
+    { k: 'vmin', label: 'Lowest rating', unit: '%', min: 20, max: 95, step: 5, def: () => 50, when: P => P.reg === 'vsr', tip: 'Makers build down to about 50%, some to 20%.' },
+    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 200000, step: 100, def: (c, P) => reactorOil(P.mvar), tip: 'Sets the fire separation G and the bund.' },
     BUNDM, FILL, WATER,
-    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(reDims(P)), tip: 'Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.' },
+    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(reDims(P)), tip: 'Holds 110% of the oil and the water allowance by default.' },
     FW, FWTO, fwHParam(reDims),
   ],
   build(P) {

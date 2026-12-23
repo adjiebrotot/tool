@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/disconnector/img/disconnector-centre-break-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -289,23 +289,23 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
-      <p>Review it against IEC 62271-102. Check the open blade envelope and contact alignment. The integral earth blades interlock with the main blades. Verify isolation separately. Dimensions are typical. Verify them against the approved outline before construction.</p>
+      <p>Review it against IEC 62271-102. Check the open blade envelope and contact alignment. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this disconnector from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Type</th><td data-l="Default">Centre break</td><td><dl class="cmp-opts"><div><dt>Centre break</dt><dd>Two rotating columns whose blades meet in the middle. The open blades swing across the bay, so it needs the widest phase spacing.</dd></div><div><dt>Double break</dt><dd>The centre of three columns turns a blade that opens at both ends. Open, it swings to either side of the pole, so give it the phase spacing.</dd></div><div><dt>Vertical break</dt><dd>The blade lifts to open, so the phase spacing can be tight, but it needs height above it.</dd></div><div><dt>Pantograph</dt><dd>A scissor arm reaches up to the busbar phase right above it, so the poles stand on a diagonal. Made from 72.5 kV.</dd></div></dl></td></tr>
-<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
+<tr><th scope="row">Type</th><td data-l="Default">Centre break</td><td><dl class="cmp-opts"><div><dt>Centre break</dt><dd>The open blades swing across the bay, so it needs the widest phase spacing.</dd></div><div><dt>Double break</dt><dd>The blade opens at both ends and swings to either side of the pole.</dd></div><div><dt>Vertical break</dt><dd>Allows tight phase spacing, but needs height above it.</dd></div><div><dt>Pantograph</dt><dd>Reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV.</dd></div></dl></td></tr>
+<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.</td></tr>
 <tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td></td></tr>
-<tr><th scope="row">Column spacing</th><td data-l="Default">1.7 m</td><td>Centre to centre of the outer insulator columns of one pole.</td></tr>
+<tr><th scope="row">Column spacing</th><td data-l="Default">1.7 m</td><td>Between the outer columns of one pole.</td></tr>
 <tr><th scope="row">Earthing switch</th><td data-l="Default">None</td><td></td></tr>
-<tr><th scope="row">Bus side earth</th><td data-l="Default">Open</td><td>Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.</td></tr>
-<tr><th scope="row">Line side earth</th><td data-l="Default">Open</td><td>Position of the integral blade. Its mechanical interlock requires the main blades to be open. Check isolation separately.</td></tr>
-<tr><th scope="row">Arcing horns</th><td data-l="Default">None</td><td>A copper horn on each side of every break. When the disconnector opens on a bus-transfer current, or on the small charging or magnetising current of an unloaded busbar, line end or transformer, the arc runs out along the horns and breaks there, not on the contacts (IEC 62271-102 Annex B). An option the makers fit to order.</td></tr>
+<tr><th scope="row">Bus side earth</th><td data-l="Default">Open</td><td>Closes only with the main blades open.</td></tr>
+<tr><th scope="row">Line side earth</th><td data-l="Default">Open</td><td>Closes only with the main blades open.</td></tr>
+<tr><th scope="row">Arcing horns</th><td data-l="Default">None</td><td>For opening bus-transfer, charging or magnetising currents (IEC 62271-102 Annex B).</td></tr>
 <tr><th scope="row">Rated current</th><td data-l="Default">2,000 A</td><td>Sizes the blade tube.</td></tr>
 <tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td></td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 

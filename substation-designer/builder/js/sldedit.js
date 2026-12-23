@@ -112,8 +112,8 @@ function sectionCut(y, band, x) {
   const lo = cuts.filter(b => b.x <= x).sort((a, b) => b.x - a.x)[0], hi = cuts.filter(b => b.x > x).sort((a, b) => a.x - b.x)[0];
   const plain = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && (!lo || b.col >= lo.col + span(lo.id)) && (!hi || b.col < hi.col));
   const left = plain.filter(b => b.x <= x).sort((a, b) => a.col - b.col), right = plain.filter(b => b.x > x).sort((a, b) => a.col - b.col);
-  if (!left.length) return { warn: lo ? 'There is a bus section there already: drop it between two bays of one section.' : 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then drop it after them.' };
-  if (!right.length) return hi ? { warn: 'There is a bus section there already: drop it between two bays of one section.' } : { col: last + 1 };
+  if (!left.length) return { warn: lo ? 'There is a bus section there already.' : 'A bus section goes between two bays. Draw the bays of the first section first.' };
+  if (!right.length) return hi ? { warn: 'There is a bus section there already.' } : { col: last + 1 };
   if (left[left.length - 1].col < right[0].col) return { col: right[0].col };
   const cols = plain.map(b => b.col).sort((a, b) => a - b);
   return { col: cols[left.length], order: left.concat(right).map(b => b.id) };
@@ -333,7 +333,7 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'bay') {
     const y = (f && f.yard) || yardOfBand;
-    if (part.type === 'vt' && !(y && isIndoor(y))) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, drop a voltage transformer into a bay.' };
+    if (part.type === 'vt' && !(y && isIndoor(y))) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.' };
     if (!y) return { kind: 'bay', yard: null, type: part.type };
     const bd = band && band.yard === y.id ? band : bandOf(H, y.id);
     // A coupler on a single busbar is a bus section: it cuts the busbar where it is dropped
@@ -358,7 +358,7 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
-    if (!bay) return { warn: 'Drop it on a bay, where it goes in the circuit.' };
+    if (!bay) return { warn: 'It goes on a bay.' };
     const y = findAny(d, bay.id).yard;
     const type = part.brk ? breakerOf(y) : part.type;
     const fit = eqFits(y, bay, type);
@@ -372,7 +372,7 @@ export function dropTarget(d, H, part, at) {
     if (type === 'ner') {
       if (f && f.kind === 'item' && f.item.type === 'zig') return f.item.ner && d.items.some(i => i.id === f.item.ner) ? { warn: f.item.desig + ' has its earthing resistor already.' } : { kind: 'ner', tx: f.item.id };
       const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
-      if (!tx) return { warn: 'Drop it on a transformer: a neutral earthing resistor earths its neutral.' };
+      if (!tx) return { warn: 'It goes on a transformer.' };
       if (tx.ner && d.items.some(i => i.id === tx.ner)) return { warn: tx.desig + ' has its earthing resistor already.' };
       return { kind: 'ner', tx: tx.id };
     }
@@ -423,7 +423,7 @@ export function applyDrop(d, part, t) {
     // of it take the columns past it first)
     if (t.order) E.reorderBays(d, y.id, t.order);
     const id = E.addBay(d, y.id, t.type, t.end ? { end: t.end } : t.insert != null ? { insert: t.insert } : {});
-    if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then add it after them.' : 'That cannot go there.' };
+    if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays. Draw the bays of the first section first.' : 'That cannot go there.' };
     const b = findAny(d, id);
     if (b && t.dir) b.bay.sldDir = t.dir;
     if (t.section || (b && b.bay.inline)) return { id, label: 'Add a bus section', text: (b ? b.bay.name : 'A bus section') + ' on ' + y.name + ', its busbar cut there', target: t.yard };
