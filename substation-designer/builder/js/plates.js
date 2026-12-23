@@ -347,7 +347,7 @@ function plate(X, q, R, t) {
   } else if (t === 'sa') {
     const ur = pos(P.Ur) || (SA_UR.find(r => r[0] >= Um) || SA_UR[SA_UR.length - 1])[1];
     top(nf(X, ur)); row('std', stdOf(X, 'sa')); row('Ur', nf(X, ur) + ' kV'); row('Uc', nf(X, Math.round(ur * 0.8)) + ' kV');
-    row('In', (Um >= 420 ? 20 : 10) + ' kA'); row('cls', tstr(P.cls, Um <= 72.5 ? 'SL' : 'SM')); row('Ihc', '100 kA');
+    row('In', (P.cls ? P.cls === 'SH' : Um >= 420) ? '20 kA' : '10 kA'); row('cls', tstr(P.cls, Um <= 72.5 ? 'SL' : 'SM')); row('Ihc', '100 kA');
     row('Is', nf(X, f.Ik, 1) + ' kA'); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
   } else if (t === 'lt') {
     const ir = pos(P.Ir) || f.Irf;
