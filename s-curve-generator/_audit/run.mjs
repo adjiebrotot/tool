@@ -272,7 +272,20 @@ else {
     `${pc.ev}; ${pc.rows.join(', ')}`);
   await setSel('vtype', 'nominal');
   await setSel('scaleSel', 'week');
-  check('E6 no page errors', !errors.length, errors.slice(0, 2).join(' | '));
+  // A scenario file saved while the page had a save button: Upload opens it whole, Undo goes back, another tool's is refused.
+  const put = async o => {
+    await page.setInputFiles('#fileInput', { name: 's-curve-generator-scenario.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(o)) });
+    await page.waitForTimeout(400);
+    return page.evaluate(() => ({ name: PSApp.project().name, rows: PSApp.project().rows.length, scale: document.getElementById('scaleSel').value, bad: document.getElementById('fileReport').classList.contains('bad') }));
+  };
+  const old = { tool: 's-curve-generator', kind: 'scenario', version: 1, state: { __fields: { 'v:viewSel': 'scurve', 'v:scaleSel': 'month' }, __extra: { ...Q.build('software'), name: 'Saved before' } } };
+  const before = await page.evaluate(() => PSApp.project().name), opened = await put(old);
+  await page.click('#fileReport .fr-undo');
+  const undone = await page.evaluate(() => PSApp.project().name), other = await put({ ...old, tool: 'borrowingcapacity' });
+  check('E6 a scenario file saved before opens through Upload with its fields, and one from another tool is refused',
+    opened.name === 'Saved before' && opened.rows === old.state.__extra.rows.length && opened.scale === 'month' && !opened.bad && undone === before && other.bad && other.name === before,
+    JSON.stringify({ opened, other, undone }));
+  check('E7 no page errors', !errors.length, errors.slice(0, 2).join(' | '));
   await browser.close();
 }
 
