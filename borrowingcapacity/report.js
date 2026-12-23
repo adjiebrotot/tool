@@ -109,16 +109,21 @@
   }
   function out_(a){ return a.length < 2 ? a[0] : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 
-  // The loan and the deposit against the price, in one sentence.
+  // Duty was worked on the price entered, which a total well above it would not keep.
+  const dutyLow = x => !!x.C && x.r.stampDuty >= 0.5 && x.total > x.p.price * 1.05;
+
+  // The loan and the deposit against the price.
   function against(x){
     const p = x.p;
     if(x.avail < 0) return 'The savings of ' + x.money(p.savings) + ' also fall ' + x.money(-x.avail) + ' short of the stamp duty and costs.';
     const what = p.depositMode === 'pct' ? 'the ' + x.money(x.avail) + ' deposit' : 'the ' + x.money(x.avail) + ' of savings left after stamp duty and costs';
     if(x.avail < 0.5) return 'With no deposit, ' + (x.C ? 'the loan alone' : 'nothing') + ' goes towards the ' + x.money(p.price) + ' price.';
-    if(x.short > 0.5) return (x.C ? 'With ' + what + ', that comes to ' + x.said(x.total) + ', ' + x.said(x.short) + ' short of the ' + x.money(p.price) + ' price.'
+    if(x.short > 0.5) return (x.C ? 'With ' + what + ', that comes to ' + (x.total >= 1e6 ? x.money(x.total) : x.said(x.total)) + ', ' + x.said(x.short) + ' short of the ' + x.money(p.price) + ' price.'
       : R_cap(what) + ' is all there is towards the ' + x.money(p.price) + ' price, ' + x.said(x.short) + ' short.');
     if(x.short > -0.5) return 'With ' + what + ', that comes to the ' + x.money(p.price) + ' price with nothing to spare.';
-    return 'With ' + what + ', that comes to ' + x.said(x.total) + ', ' + x.said(-x.short) + ' more than the ' + x.money(p.price) + ' price.';
+    // From a million up, the rounded total would not agree with the difference beside it.
+    return 'With ' + what + ', that comes to ' + (x.total >= 1e6 ? x.money(x.total) : x.said(x.total)) + ', ' + x.said(-x.short) + ' more than the ' + x.money(p.price) + ' price.'
+      + (dutyLow(x) ? ' The duty counted there is the ' + x.money(x.r.stampDuty) + ' on that price; a dearer home would pay more.' : '');
   }
   function R_cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -128,7 +133,7 @@
     d.section('Executive Summary');
 
     const income = !x.G ? 'with no income entered' : x.self && x.streams.length === 1 ? 'with ' + x.money(x.G) + ' a year of business profit' : 'with ' + x.money(x.G) + ' a year of income before tax';
-    const aim = !x.priced ? (p.occupancy === 'investor' ? 'is looking to buy as an investor, while still paying rent or board, with no price set yet' : 'has no purchase price set yet')
+    const aim = !x.priced ? (p.occupancy === 'investor' ? 'is an investor who still pays rent or board and has no purchase price set yet' : 'has no purchase price set yet')
       : p.occupancy === 'investor' ? 'hopes to buy a ' + x.money(p.price) + ' property as an investor, while still paying rent or board'
       : 'hopes to buy a ' + x.money(p.price) + ' home';
     d.p(R.cap(x.who) + ' ' + x.in + (x.deps ? ' with ' + x.deps : '') + ', ' + income + ', ' + aim + '.',
@@ -140,12 +145,12 @@
         x.bound.length === 1 ? 'What holds it there is ' + capRule(x, x.bind.key, R) + '.'
           : R.cap(x.boundNames) + (x.bound.length === 2 ? ' both' : ' all') + ' stop the loan at that same figure.');
     } else {
-      d.p('The answer is nothing: on these figures a lender would not lend any amount.', x.bound.map(c => nilWhy(x, c.key)).join(' '), x.priced && x.avail > 0.5 && against(x));
+      d.p('The answer is nothing on these figures.', x.bound.map(c => nilWhy(x, c.key)).join(' '), x.priced && x.avail > 0.5 && against(x));
     }
 
     // What it means: the runner-up, and living costs where the benchmark decides.
     const hem = r.living === r.hem && r.hem > p.declaredExp + 0.5 && p.declaredExp > 0 && (x.bound.some(c => c.key === 'serv'))
-      && 'Living costs are counted at the ' + x.money(r.hem) + ' a month household benchmark, above the ' + x.money(p.declaredExp) + ' declared, so spending less than declared would not raise the loan.';
+      && 'Living costs are counted at the ' + x.money(r.hem) + ' a month household benchmark, above the ' + x.money(p.declaredExp) + ' declared, so declaring less would not raise the loan.';
     if(x.C && x.next){
       if(x.bound.length > 1) d.p('Relieving only one of them would therefore leave the loan where it is. The next limit is ' + CAP[x.next.key] + ', at ' + x.said(x.next.value) + '.', hem);
       else if(x.close) d.p(R.cap(CAP[x.next.key]) + ' ' + (x.gap < 500 ? 'is very close behind' : 'is close behind') + ': it would stop the loan only ' + x.said(x.gap) + ' higher. A change that lifted the first limit alone would add no more than that.', hem);
@@ -155,13 +160,14 @@
     // What it costs.
     if(x.C){
       const actual = x.input.productRepay;
-      d.p('A loan of that size is tested at ' + x.money(r.repayAtMax) + ' a month, repaid over ' + x.yrs(x.years) + (x.ioYears ? ' after ' + x.yrs(x.ioYears) + ' of interest only' : '') + (p.lmiCap && p.lmiRate > 0 ? ', with the Lenders Mortgage Insurance premium added to it' : '') + '.',
+      d.p('A loan of that size is tested at ' + x.money(r.repayAtMax) + ' a month, repaid over ' + x.yrs(x.years) + (x.ioYears ? ' after ' + x.yrs(x.ioYears) + ' of interest only' : '') + '.',
+        p.lmiCap && p.lmiRate > 0 && 'That repayment includes the Lenders Mortgage Insurance premium, which is added to the loan.',
         r.assessRate - p.prodRate > 0.005 && 'At the ' + x.rate(p.prodRate) + ' rate on offer, the same repayment would be ' + x.money(actual) + ' a month; the difference is the margin the lender keeps against rate rises.',
         !r.nsrPass && 'Income cover at that repayment is ' + r.nsr.toFixed(2) + ', under the lender’s minimum of ' + p.nsrMin.toFixed(2) + ', so a lender holding to that rule would lend less. The model reports the failure and does not resize the loan.');
     }
 
     d.p('The figure follows a common approach to assessing a loan, not any one bank’s credit policy: income shading, living-cost benchmarks and caps differ between lenders.',
-      x.priced && 'Stamp duty is taken as entered, with no concession or first home grant worked out.',
+      x.priced && (r.stampDuty < 0.5 ? 'No stamp duty is entered, and no first home grant is worked out.' : 'Stamp duty is taken as entered, with no concession or first home grant worked out.'),
       'The figures behind the answer are in {sec:Results}.');
   }
 
@@ -195,7 +201,7 @@
     d.math('room');
     d.math(r.lmiFactor > 1 ? 'serv_lmi' : 'serv');
     d.where([['R', 'the largest new repayment, a month'], ['K', 'existing commitments, a month'], ['U', 'the minimum surplus to be left each month'], ['i', 'assessment rate a month'], ['n', 'months tested: the term, less any interest-only years'], r.lmiFactor > 1 && ['m', 'Lenders Mortgage Insurance premium, as a share of the loan']].filter(Boolean));
-    d.p('At the loan arrived at, two checks are read: the income cover, or Net Service Ratio (NSR), and the Uncommitted Monthly Income (UMI) left over. UMI sizes the loan; the NSR minimum only passes or fails it.');
+    d.p('That loan is then checked two ways: by the income cover, or Net Service Ratio (NSR), and by the Uncommitted Monthly Income (UMI) left over. UMI sizes the loan; the NSR minimum only passes or fails it.');
     d.math('cover');
     d.where([['P', 'assessed repayment on the loan, a month']]);
 
@@ -219,8 +225,8 @@
     d.h('The test on the new loan');
     d.bullets([
       'The new loan is tested at ' + x.rate(r.assessRate) + ', ' + (p.prodRate + p.buffer >= p.floorRate - 1e-9
-        ? 'the ' + x.rate(p.prodRate) + ' product rate plus the ' + x.rate(p.buffer) + ' buffer'
-        : 'the lender floor, which is above the ' + x.rate(p.prodRate) + ' product rate plus the ' + x.rate(p.buffer) + ' buffer')
+        ? 'the ' + x.rate(p.prodRate) + ' product rate' + (p.buffer >= 0.005 ? ' plus the ' + x.rate(p.buffer) + ' buffer' : ' with no buffer added')
+        : 'the lender floor, which is above the ' + x.rate(p.prodRate) + ' product rate' + (p.buffer >= 0.005 ? ' plus the ' + x.rate(p.buffer) + ' buffer' : ''))
         + ', as principal and interest over ' + x.yrs(x.years) + (x.ioYears ? ' after ' + x.yrs(x.ioYears) + ' of interest only' : '') + (p.umiReq > 0 ? ', with ' + x.money(p.umiReq) + ' a month left over' : '') + '.'
     ]);
 
@@ -355,7 +361,8 @@
                title: { display: true, text: 'Gross income before tax ($ a year)', color: ink }, ticks: { color: ink, maxTicksLimit: 9, includeBounds: false, callback: short }, grid: { color: grid } },
           y: { min: 0, max: shown > 0 ? niceTop(shown * 1.06) : 1000, title: { display: true, text: 'Loan ($)', color: ink }, ticks: { color: ink, callback: short }, grid: { color: grid } }
         } } });
-      const out = { pic: R.picture(els.cap.canvas), over: series.filter(s => s.noAutoFit).map(s => s.label) };
+      const top = chart.scales.y.max;
+      const out = { pic: R.picture(els.cap.canvas), over: series.filter(s => s.noAutoFit && s.data.every(q => q.y > top)).map(s => s.label) };
       chart.destroy();
       return out;
     });
@@ -413,7 +420,8 @@
 
     d.p(!x.sweep.tiny && u.cap >= 1 && 'At the borrower’s own ' + m(u.x) + ' the capacity is ' + m(u.cap) + ', marked on the line.',
       !x.sweep.tiny && u.cap < 1 && 'At the borrower’s own ' + m(u.x) + ' of income the capacity is nil.',
-      x.priced && 'The loan-to-value and deposit limits are level lines, since they come from the property and the deposit and not from income.',
+      x.priced && (x.caps.some(c => c.key === 'dep' && c.value < 0.5) ? 'With no deposit, the deposit limit lies at nil at every income.'
+        : 'The loan-to-value and deposit limits are level lines, since they come from the property and the deposit and not from income.'),
       over.length && R.cap(R.list(over.map(s => 'the ' + s.toLowerCase().replace(/ /g, '-')))) + (over.length === 1 ? ' limit lies' : ' limits lie') + ' above the top of the figure at every income.');
   }
 
@@ -429,7 +437,7 @@
     d.metrics([
       { label: 'Borrowing capacity', value: m(x.C) },
       { label: 'Binding constraint', value: NAME[x.bind.key], sub: tie ? 'tied with ' + R.list(x.bound.slice(1).map(c => NAME[c.key].toLowerCase())) : x.next ? 'next limit ' + m(x.next.value) : '' },
-      x.priced ? { label: 'Max purchase price', value: m(r.maxPrice), sub: x.C ? 'loan plus ' + m(Math.max(0, x.avail)) + ' deposit' : x.avail >= 0.5 ? 'the deposit alone' : 'no loan and no deposit' }
+      x.priced ? { label: 'Max purchase price', value: m(r.maxPrice), sub: x.C ? 'loan plus ' + m(Math.max(0, x.avail)) + ' deposit' + (dutyLow(x) ? ', duty as on ' + m(p.price) : '') : x.avail >= 0.5 ? 'the deposit alone' : 'no loan and no deposit' }
         : { label: 'Assessment rate', value: x.rate(r.assessRate), sub: 'no price entered' }
     ]);
     d.metrics([
@@ -440,7 +448,7 @@
 
     d.h('Capacity across the income range');
     d.p('{fig:cap} redraws the answer at ' + (x.sweep.tiny
-      ? 'a salary moved from nil to $300,000 a year, as the income entered from work, business and investment is under $1,000.'
+      ? 'a salary moved from nil to $300,000 a year, as ' + (x.streams.some(s => ['ftb', 'pension', 'csIn'].indexOf(s.key) < 0) ? 'the income entered from work, business and investment is under $1,000.' : 'no income from work, business or investment is entered.')
       : 'incomes from 40% to 160% of the borrower’s own, moving salary, business and investment income together' + (p.ftb + p.pension + p.csIn > 0 ? ' while government and support payments hold still.' : '.')));
     d.fig('cap', fig.pic, 'Borrowing capacity and its limits against gross income');
     insights(d, x, R, fig.over);
@@ -457,6 +465,13 @@
       r.hemBinds && 'Living costs there are the benchmark, not the declared figure.',
       r.maxRepay <= 0 && 'The room for a new repayment is ' + (r.maxRepay > -0.5 ? 'nil' : 'negative') + ', so the loan it supports is nil.');
     const row = (label, v) => [label, m(v), m(v * 12)];
+    // Each cell is rounded from its own figure, so a column can miss its total.
+    const cell = v => +Math.abs(v).toFixed(0) * (v < 0 ? -1 : 1);   // as money() prints it
+    const off = (vals, total) => vals.reduce((a, v) => a + cell(v), 0) !== cell(total);
+    const ROUNDED = 'Each figure is rounded to the dollar on its own, so a column may not add exactly.';
+    const tax = [r.grossAssessable, -r.netIncTax, -r.medicare, -r.surcharge, -r.helpAsTax, r.negGear > 0 ? r.negGear : 0];
+    const spend = [r.netMonthly, -r.living, -r.commitments, -p.umiReq];
+    const uneven = [1, 12].some(k => off(tax.map(v => v * k / 12), r.netMonthly * k) || off(spend.map(v => v * k), r.maxRepay * k));
     const build = [
       row('Gross assessable income', r.grossAssessable / 12),
       row('Income tax after LITO', -r.netIncTax / 12),
@@ -471,7 +486,7 @@
       row('Room for a new repayment', r.maxRepay)
     ].filter(Boolean);
     d.table('build', { caption: 'From income to a repayment', cols: [{ head: 'Item', left: true }, { head: '$ a month' }, { head: '$ a year' }], rows: build, total: 1,
-      note: 'Tested at ' + x.rate(r.assessRate) + ' over ' + r.nMonths + ' months' + (r.lmiFactor > 1 ? ', with ' + x.pc(p.lmiRate) + ' of insurance premium on the loan' : '') + ', this room supports a loan of ' + m(r.Lserv) + '.' });
+      note: 'Tested at ' + x.rate(r.assessRate) + ' over ' + r.nMonths + ' months' + (r.lmiFactor > 1 ? ', with ' + R.an(x.pc(p.lmiRate)) + ' insurance premium added to the loan' : '') + ', this room supports a loan of ' + m(r.Lserv) + '.' + (uneven ? ' ' + ROUNDED : '') });
 
     d.h('Monthly commitments');
     const lines = r.commitLines.filter(l => Math.abs(l.value) >= 0.5);
@@ -482,7 +497,8 @@
         top.length > 1 && r.commitments > 0 && largest(top, m),
         r.commitRaw < 0 && 'The facilities closing at settlement outweigh everything else, so the total is held at nil.');
       d.table('comm', { caption: 'Commitments, a month', cols: [{ head: 'Item', left: true }, { head: '$ a month' }],
-        rows: lines.map(l => [l.label, m(l.value)]).concat([['Total', m(r.commitments)]]), total: 1 });
+        rows: lines.map(l => [l.label, m(l.value)]).concat([['Total', m(r.commitments)]]), total: 1,
+        note: r.commitRaw >= 0 && off(lines.map(l => l.value), r.commitments) ? ROUNDED : '' });
     }
 
     if(x.input.ui.incMode === 'detailed' || x.shaded.length){
@@ -490,7 +506,8 @@
       d.p('{tab:income} shows how much of each stream the lender counts.',
         r.grossUnshaded - r.grossAssessable >= 0.5 ? 'Shading leaves out ' + m(r.grossUnshaded - r.grossAssessable) + ' a year.' : 'Every stream counts in full.');
       d.table('income', { caption: 'Income and the share counted', cols: [{ head: 'Stream', left: true }, { head: 'Entered,\n$ a year' }, { head: 'Counted\nshare' }, { head: 'Assessable,\n$ a year' }],
-        rows: x.streams.map(s => [s.label, m(s.amount), x.pc(s.shade), m(s.assessable)]).concat([['Total', m(r.grossUnshaded), x.pc(r.grossUnshaded ? r.grossAssessable / r.grossUnshaded * 100 : 0), m(r.grossAssessable)]]), total: 1 });
+        rows: x.streams.map(s => [s.label, m(s.amount), x.pc(s.shade), m(s.assessable)]).concat([['Total', m(r.grossUnshaded), x.pc(r.grossUnshaded ? r.grossAssessable / r.grossUnshaded * 100 : 0), m(r.grossAssessable)]]), total: 1,
+        note: off(x.streams.map(s => s.amount), r.grossUnshaded) || off(x.streams.map(s => s.assessable), r.grossAssessable) ? ROUNDED : '' });
     }
   }
   function largest(top, m){
