@@ -1691,7 +1691,7 @@ function siteWorks(S, d, g, o) {
   for (const r of rects) {
     if (r.it.type === 'road') continue;
     const N = S.net[r.it.id], buried = N.ducts || N.blocked || [];
-    const add = (t, draw) => ends.push({ r, draw, x: r.x + t * r.c, y: r.y + t * r.s, w: r.hw * 2 });
+    const add = (t, draw) => ends.push({ r, draw, t, x: r.x + t * r.c, y: r.y + t * r.s, w: r.hw * 2 });
     for (const t of [-r.hl, r.hl]) {
       if (!buried.some(([a, b]) => a <= t && t <= b)) add(t, r.it.type === 'duct');
     }
@@ -1707,8 +1707,10 @@ function siteWorks(S, d, g, o) {
     if (done.some(q => Math.hypot(q[0] - e.x, q[1] - e.y) < 1.4)) continue;
     const duct = e.draw;
     const joint = rects.some(q => q.it.type === 'trench' && q !== e.r && inRect(q, e.x, e.y, 0.01));
-    const sz = Math.max(1.2, e.w + 0.3);
+    const sz = Math.max(1.2, e.w + 0.3), n0 = g.p.length;
     pit(g, e.x, e.y, sz, e.r.yaw, 'sq', only3d, plan, noPlan);
+    // A duct crossing drawn with this pit's cover off (duct-crossing.js): covered on the drawings only
+    if (S.items[e.r.it.id].out.open?.[+(e.t > 0)] && e.r.it.type === 'duct') for (const q of g.p.slice(n0)) q.only2d = true;
     done.push([e.x, e.y]); R.pits.push([e.x, e.y, duct ? 'draw' : joint ? 'joint' : 'end']);
   }
   return R;

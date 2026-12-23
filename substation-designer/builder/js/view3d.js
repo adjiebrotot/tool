@@ -57,6 +57,7 @@ const MAT = {
   wall: { c: 0xb6b2a8, r: 0.95, t: 'conc', tile: 2.5 }, stone: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
   asph: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, base: { c: 0xa8a49b, r: 0.95, t: 'conc', tile: 2.5 },
   kerb: { c: 0xcdcac2, r: 0.9, t: 'conc', tile: 2.5 }, tcov: { c: 0xa9acae, r: 0.7, m: 0.3 }, duct: { c: 0xd0782a, r: 0.6 },
+  hdpe: { c: 0xb02a22, r: 0.55 }, sand: { c: 0xc9b88c, r: 1, t: 'conc', tile: 1.2 },
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
