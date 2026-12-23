@@ -12,7 +12,7 @@
                arrester handbook), and with it a thicker core, wider sheds and heavier castings.
                Each class is made up to a length, past which only the next one up is made (RANGE).
      height    follows the rated voltage: so many blocks a kilovolt. A long column is built of
-               units, each no longer than its range is made in.
+               units: up to 1.3 m each by default (porcelain is made to 1.5 m, and to 2.2 m in SH).
      housing   silicone moulded straight on the blocks and their glass-fibre rods is slim, and an
                internal arc burns out through it. A porcelain is hollow: it has aluminium flanges
                cemented on, and a vent at each end of each unit, the two hoods turned towards each
@@ -43,14 +43,14 @@ import { saUr, SA_H, base } from './line.js';
    3EL2, 3EL3 and 3EQ4 (silicone sheds on a hollow composite tube), and 3EP5, 3EP4 and 3EP6. */
 const RANGE = {
   poly: [
-    { to: 1.85, unit: 1.8, rc: 0.040, r: 0.071, f: 0.056, feet: 3, bc: 0.12 },
-    { to: 3.75, unit: 1.3, rc: 0.0475, r: 0.086, f: 0.068, feet: 3, bc: 0.12 },
-    { to: 4.45, unit: 1.3, rc: 0.0675, r: 0.1035, f: 0.093, feet: 4, bc: 0.1414 },
-    { to: 99, unit: 2.46, rc: 0.102, r: 0.139, f: 0.142, feet: 4, bc: 0.17, vent: [0.2, 0.07, 0.15] }],
+    { to: 1.85, rc: 0.040, r: 0.071, f: 0.056, feet: 3, bc: 0.12 },
+    { to: 3.75, rc: 0.0475, r: 0.086, f: 0.068, feet: 3, bc: 0.12 },
+    { to: 4.45, rc: 0.0675, r: 0.1035, f: 0.093, feet: 4, bc: 0.1414 },
+    { to: 99, rc: 0.102, r: 0.139, f: 0.142, feet: 4, bc: 0.17, vent: [0.2, 0.07, 0.15] }],
   porc: [
-    { to: 0.9, unit: 0.9, rc: 0.052, r: 0.100, f: 0.074, feet: 3, bc: 0.12, vent: [0.115, 0.045, 0.08] },
-    { to: 2.95, unit: 1.5, rc: 0.065, r: 0.1085, f: 0.09, feet: 4, bc: 0.1414, vent: [0.128, 0.06, 0.1] },
-    { to: 99, unit: 2.2, rc: 0.103, r: 0.169, f: 0.135, feet: 4, bc: 0.17, vent: [0.195, 0.09, 0.15] }],
+    { to: 0.9, rc: 0.052, r: 0.100, f: 0.074, feet: 3, bc: 0.12, vent: [0.115, 0.045, 0.08] },
+    { to: 2.95, rc: 0.065, r: 0.1085, f: 0.09, feet: 4, bc: 0.1414, vent: [0.128, 0.06, 0.1] },
+    { to: 99, rc: 0.103, r: 0.169, f: 0.135, feet: 4, bc: 0.17, vent: [0.195, 0.09, 0.15] }],
 };
 const CLASS = ['SL', 'SM', 'SH'];
 const rangeOf = P => { const R = RANGE[P.mat === 'porc' ? 'porc' : 'poly']; return R.slice(CLASS.indexOf(P.cls)).find(q => P.h <= q.to + 1e-6) || R[R.length - 1]; };
@@ -84,7 +84,7 @@ def({
     { k: 'cls', label: 'Class', opts: [['SL', 'Station, SL'], ['SM', 'Station, SM'], ['SH', 'Station, SH']], def: c => c.Um <= 72.5 ? 'SL' : c.Um <= 245 ? 'SM' : 'SH', tip: 'IEC 60099-4 station class, by thermal energy and charge transfer: SL low, SM medium (10 kA), SH high (20 kA, for long lines, cable ends, high Um). A higher class has wider blocks, so a thicker housing and heavier flanges.' },
     { k: 'mat', label: 'Housing', opts: [['poly', 'Composite (silicone)'], ['porc', 'Porcelain']], def: () => 'poly', tip: 'Silicone is moulded onto the blocks and is slim. Porcelain is wider and heavier, with cemented flanges and a pressure relief vent at each end of each unit.' },
     { k: 'h', label: 'Arrester height', unit: 'm', min: 0.3, max: 9, step: 0.05, def: (c, P) => r2(interp(SA_H, c.Um)[0] * (P.Ur || saUr(c)) / saUr(c)), tip: 'Housing height. Grows with the rated voltage Ur the arrester is chosen for. From about 2.1 m it carries a grading ring, sized by this height. A class is only made up to a length, so a longer one takes the next wider housing.' },
-    { k: 'units', label: 'Stacked units', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.h / rangeOf(P).unit - 1e-6)), tip: 'Metal-oxide units stack in series, flanged end to end. One unit is at most about 1.3 m in silicone, 1.5 m in porcelain and 2.2 m in class SH porcelain.' },
+    { k: 'units', label: 'Stacked units', min: 1, max: 6, step: 1, def: (c, P) => Math.max(1, Math.ceil(P.h / 1.3)), tip: 'Metal-oxide units stack in series, flanged end to end. The default makes each unit up to 1.3 m long. Makers go to about 1.5 m in porcelain and 2.2 m in class SH porcelain.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' }],
   len: () => 1.0,
   build(P, ctx) {

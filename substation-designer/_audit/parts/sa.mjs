@@ -47,9 +47,9 @@ for (const units of [1, 2, 3]) {
 }
 assert.equal(hoods(sa({ mat: 'poly' }, 220)).length, 0);
 
-/* Units: by default no longer than the makers build them; the joints are bolted from both sides and
+/* Units: by default up to 1.3 m each, as saved designs were drawn; the joints are bolted from both sides and
    every unit above the first carries a plate of its own */
-for (const [kv, mat, n] of [[33, 'poly', 1], [132, 'poly', 1], [220, 'poly', 2], [400, 'poly', 3], [132, 'porc', 1], [220, 'porc', 2], [400, 'porc', 2], [500, 'porc', 2]]) assert.equal(sa({ mat }, kv).P.units, n, kv + ' ' + mat);
+for (const [kv, mat, n] of [[33, 'poly', 1], [132, 'poly', 1], [220, 'poly', 2], [400, 'poly', 3], [132, 'porc', 1], [220, 'porc', 2], [400, 'porc', 3], [500, 'porc', 3]]) assert.equal(sa({ mat }, kv).P.units, n, kv + ' ' + mat);
 for (const units of [1, 2, 4]) {
   const p = sa({ units }, 220), up = stack(p), at = up.slice(1).map(q => q.p[2]);
   for (const z of at) assert.equal(of(p, 'bolts').filter(q => Math.abs(q.pts[0][2] - z) < 0.06 && Math.hypot(q.pts[0][0], q.pts[0][1]) < 0.12).length, 2);
