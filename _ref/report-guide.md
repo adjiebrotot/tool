@@ -22,8 +22,8 @@ need to know about the shared code: `report/` need not be read, and nothing in i
 <script src="../report/button.js"></script>              <!-- before script.js -->
 ```
 
-A tool with a run button has it inside the run button's row, after that button. A tool that answers live has
-it as the last thing in `.ctrl-panel`. Then in `script.js`:
+A tool with a run button has it inside the run button's row (`.btn-row`), after that button. A tool that answers
+live has it in a `.btn-row` of its own at the foot of the panel, after `.ctrl-scroll`, so it stays in view on every tab. Then in `script.js`:
 
 ```js
 var report = window.ToolReport && !EMBED ? ToolReport.attach({
