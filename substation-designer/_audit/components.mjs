@@ -59,7 +59,7 @@ console.log(Object.keys(DEFS).length, 'types,', builds, 'builds,', views, 'ortho
 
 // Alternate 3D representations must leave their arrangement outlines intact.
 const trap = make('lt', { phases: 'L2', bird: 'yes' });
-const coil = trap.prims.find(q => q.k === 'tube' && q.m === 'coil');
+const coil = trap.prims.find(q => q.k === 'tube' && q.m === 'enamel');
 assert.ok(coil.only3d && coil.pts.length > 32);
 assert.ok(trap.prims.some(q => q.m === 'coil' && q.k === 'cyl' && q.only2d));
 near(Math.max(...coil.pts.map(p => Math.hypot(p[0], p[1]))) + coil.r, trap.P.coilD / 2);

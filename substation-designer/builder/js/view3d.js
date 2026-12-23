@@ -452,7 +452,7 @@ function revolve(q) {
     const na = soft(face[i - 1], face[i]) ? mean(face[i - 1], face[i]) : face[i], nb = soft(face[i], face[i + 1]) ? mean(face[i], face[i + 1]) : face[i];
     const base = pos.length / 3;
     for (let j = 0; j <= n; j++) {
-      const t = 2 * Math.PI * j / n, c = Math.cos(t), s = Math.sin(t);
+      const t = 2 * Math.PI * (j % n) / n, c = Math.cos(t), s = Math.sin(t);   // (the last column is the first again, exactly)
       for (const [v, nn] of [[P[i], na], [P[i + 1], nb]]) { pos.push(v[1] * s, v[0], v[1] * c); nor.push(nn[1] * s, nn[0], nn[1] * c); }
     }
     for (let j = 0; j < n; j++) {

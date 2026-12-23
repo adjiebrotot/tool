@@ -5,7 +5,7 @@ import { ltWinding, ltUr } from '../../builder/js/parts/line-trap.js';
 
 const lt = (P = {}, kv = 132) => make('lt', { phases: 'all', ...P }, kv, { ph: [0] });
 const of = (p, k, m) => solid(p).filter(q => q.k === k && (!m || q.m === m));
-const bars = p => of(p, 'tube', 'coil').filter(q => q.bar);
+const bars = p => of(p, 'tube', 'enamel').filter(q => q.bar);
 const packs = p => of(p, 'rev', 'enamel').filter(q => q.sg === 56);
 const posts = p => of(p, 'ins').filter(q => q.a[2] === 1 && Math.hypot(q.p[0], q.p[1]) > 0.05 && !q.bare);
 const arrester = p => solid(p).find(q => q.bare);

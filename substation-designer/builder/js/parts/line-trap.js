@@ -130,7 +130,7 @@ def({
       inside();
       if (P.bird !== 'no') birds(zt, -1);
       if (P.bird === 'both') birds(bottom, 1);
-      if (big) { corona(zt + 0.06, 1); corona(zc, -1); }
+      if (big) { corona(zt + 0.06, 1); corona(zc + rr, -1); }
       // The rating plate, on the end of a bottom arm, or over the corona ring on the coil's side
       const ap = 4 * Math.PI / 3;
       if (!big) d.box(...on(R + 0.0195, ap, zc + 0.005), 0.01, 0.05, 0.05, 'alu', ap);
@@ -144,7 +144,7 @@ def({
         const seg = R > 0.5 ? 36 : 28, h = W.b / 2;
         for (let k = 0; k < W.layers; k++) for (let j = 0; j < W.par; j++) {
           const rl = R - k * (W.a + W.duct) - h, n = W.turns * seg, a0 = j * 2 * Math.PI / W.par;
-          d.tube(Array.from({ length: n + 1 }, (_, i) => on(rl, a0 + 2 * Math.PI * i / seg, bottom + h + (P.coilH - W.b) * i / n)), h, 'coil').bar = W.a;
+          d.tube(Array.from({ length: n + 1 }, (_, i) => on(rl, a0 + 2 * Math.PI * i / seg, bottom + h + (P.coilH - W.b) * i / n)), h, 'enamel').bar = W.a;
         }
         const per = Math.max(1, Math.round(2 * Math.PI * R / arms / 0.3)), N = arms * per, rs = R - W.wall / 2, heads = [];
         for (let i = 0; i < N; i++) {
@@ -164,7 +164,7 @@ def({
           if (k === W.packs - 1) break;
           // A ring sunk in the cylinder's wall with a tooth across the duct for each stick, in one piece
           const pg = circle(rn + 0.003, 2 * N), hole = Array.from({ length: N }, (_, i) => { const a = (i + 0.5) * 2 * Math.PI / N, w = 0.007 / rn, q = rn - W.duct - 0.002; return [[a - w * 1.001, rn + 0.001], [a - w, q], [a + w, q], [a + w * 1.001, rn + 0.001]].map(([t, r]) => [r * Math.cos(t), r * Math.sin(t)]); }).flat();
-          d.ext([0, y, bottom - 0.002], [0, 0, 1], H + 0.004, pg, 'sign', { u: [1, 0, 0], holes: [hole] });
+          d.ext([0, y, bottom - 0.002], [0, 0, 1], H + 0.004, pg, 'enamel', { u: [1, 0, 0], holes: [hole] });
         }
       }
 
@@ -205,8 +205,8 @@ def({
         d.tube(Array.from({ length: 41 }, (_, i) => on(q, i * Math.PI / 20, z + s * 0.012)), 0.012, 'poly').bar = 0.02;
       }
 
-      /* A corona ring round the cross arms, level with their outer face at z (s +1 up, -1 down), in two halves
-         open at the two terminals. Each half has one aluminium strap, which puts it at line voltage, and one
+      /* A corona ring round the cross arms at z (s +1 up, -1 down): the upper level with the arms' outer face,
+         the lower standing on it, so the trap's lowest live point is the arms'. It comes in two halves, open at the two terminals. Each half has one aluminium strap, which puts it at line voltage, and one
          of glass-fibre: two metal straps would close a loop through the hub for the coil's field to heat */
       function corona(z, s) {
         const Rr = R + 0.06, gap = 0.05 / Rr + rr / Rr, x0 = R - 0.12, heads = [];
@@ -218,8 +218,9 @@ def({
         }
         for (const [i, m] of [[1, 'alu'], [2, 'paint'], [4, 'paint'], [5, 'alu']]) {
           const a = i * Math.PI / 3;
-          d.box(...on((x0 + Rr) / 2, a, s > 0 ? z : z - 0.008), Rr - x0, 0.04, 0.008, m, a);
-          heads.push(on(x0 + 0.025, a, z + s * 0.008));
+          const zs = s > 0 ? z : zc - 0.008;
+          d.box(...on((x0 + Rr) / 2, a, zs), Rr - x0, 0.04, 0.008, m, a);
+          heads.push(on(x0 + 0.025, a, s > 0 ? zs + 0.008 : zs));
         }
         bolts(g, heads, [0, 0, s], 0.01);
       }
@@ -341,7 +342,6 @@ def({
         insBase = Math.max(2.25, P.baseZ - r2(c.ins * 1.2) - 0.1);
       } else if (P.mount === 'hang') {
         hung(y, zc);
-        if (big) lowZ = zc - rr;
         insBase = P.baseZ - 0.15;
       } else {
         lowZ = onPosts(y, zc);
