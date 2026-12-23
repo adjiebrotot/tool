@@ -17,25 +17,27 @@ export const CONTENT = {
     lead: 'A three-pole outdoor live tank circuit breaker, drawn from its support height, column and interrupter lengths at the voltage you pick.',
     about: [
       'A live tank breaker carries its interrupter on top of an insulating column, so the interrupter housing is at line voltage. It is the usual AIS breaker from 72.5 kV up in Europe, Asia and Australia: light, cheap to found, and easy to stretch to higher voltages by adding a second or fourth break per pole.',
-      'In a bay it sits between the busbar disconnectors and the current transformers, with the designation Q0. The model has its three poles on a common lattice frame up to 170 kV and on a tubular column each from 245 kV, the way makers ship them. The 400 kV size has two interrupters per pole, one each side of a T head.',
+      'In a bay it sits between the busbar disconnectors and the current transformers, with the designation Q0. The three poles stand on one common beam where the phases are close, up to 110 kV at the usual spacing, and on a tubular column each above that. The 400 kV size has two interrupters per pole, one each side of a T head.',
+      'One spring mechanism drives all three poles through a rod, or each pole has its own, which single pole reclosing needs. A higher breaking current takes a wider interrupter chamber and a larger mechanism, and a higher rated current takes thicker terminal plates.',
     ],
-    keys: ['supH', 'colH', 'intH', 'variant'],
+    keys: ['supH', 'colH', 'intH', 'variant', 'Isc'],
     faq: [
       ['What is the difference between a live tank and a dead tank circuit breaker?', 'In a live tank breaker the interrupter sits in a housing at line voltage on top of a porcelain or composite column. In a dead tank breaker the interrupter is inside an earthed metal tank, and bushings bring the line in, which leaves room for current transformers around them.'],
-      ['How tall is a 132 kV live tank circuit breaker?', 'The model at 132 kV stands 6.1 m overall: a 2.7 m support, a 1.5 m column, a 1.4 m interrupter and its terminals. Makers\' figures vary by a few hundred millimetres either way.'],
+      ['How tall is a 132 kV live tank circuit breaker?', 'The model at 132 kV stands 5.4 m overall: a 2.7 m support, a 1.22 m column, a 1.16 m interrupter and the castings between them. Makers\' figures vary by a few hundred millimetres either way.'],
     ],
   },
   'dead-tank-circuit-breaker': {
     kw: 'Dead tank circuit breaker CAD model',
-    desc: 'Three earthed tanks on a low frame with inclined bushings, current transformers on the bushings, and a mechanism cabinet.',
-    lead: 'A three-tank outdoor dead tank breaker with its bushings leaning out at 22 degrees, sized from tank height and bushing length.',
+    desc: 'Three earthed tanks on a braced frame with inclined bushings, current transformers on the bushings, a mechanism cabinet and a gas density monitor.',
+    lead: 'A three-tank outdoor dead tank breaker with its bushings leaning out at 22 degrees, sized from tank height, bushing length, rated current and breaking current.',
     about: [
-      'A dead tank breaker keeps its interrupters inside earthed steel tanks filled with SF6. Bushings take the line in and out, and ring current transformers slip over them, so one piece of plant does the work of a breaker and a CT. It is the common choice in North America and anywhere seismic loads or a compact bay matter.',
-      'The model stands the three tanks across the bay on a low frame, with each bushing pair leaning apart so the terminals keep the phase to earth clearance N of the voltage class.',
+      'A dead tank breaker keeps its interrupters inside earthed metal tanks filled with SF6. Bushings take the line in and out, and ring current transformers slip over them, so one piece of plant does the work of a breaker and a CT. It is the common choice in North America and anywhere seismic loads or a compact bay matter.',
+      'Up to 245 kV the model stands the three tanks on one frame with one mechanism. Above that each pole has its own. The bushings of a pole lean apart so the terminals keep the phase to earth clearance N of the voltage class. The tank widens with the breaking current, and from 420 kV it holds two breaks in series.',
     ],
-    keys: ['tankZ', 'bushL', 'tilt'],
+    keys: ['tankZ', 'bushL', 'tilt', 'Isc'],
     faq: [
       ['Why use a dead tank breaker instead of a live tank one?', 'It carries its own current transformers on the bushings, sits lower (better in earthquakes) and needs no separate CT structure. It costs more and holds more SF6 than a live tank breaker of the same rating.'],
+      ['Where are the grading capacitors and closing resistors of a dead tank breaker?', 'Inside the tank, beside the interrupters. Nothing of them shows from outside.'],
     ],
   },
   disconnector: {
@@ -46,12 +48,13 @@ export const CONTENT = {
       'A disconnector (an isolator) opens a circuit with no load on it, to give a visible gap for maintenance. It is designated Q1, Q2 or Q9 in a bay, and an earthing switch is often built onto the same frame. IEC 62271-102 covers both.',
       'The column spacing, insulator height and overall height follow a maker\'s published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.50 m of insulator for a centre break. The double break uses 2.13 m and 1.43 m respectively.',
       'Arcing horns are an option on the three turning types: a copper horn on each side of every break, so the arc from a bus transfer, or from the small charging current of an unloaded busbar, burns on the horns and not on the contacts. With an earthing blade, one key passes between the main mechanism and the earthing drive, and it only turns out of the main lock once the main blades are open.',
+      'The rated current sets the number of contact fingers, the blade tube and the terminal pads. The short-time current sets how stout the post insulators are, since the force between the phases goes with its square, and above 40 kA the earthing blade gets a second braid.',
     ],
     variants: {
       'centre-break': 'Two rotating columns, an arm on each, meeting in the middle. It opens sideways, so it needs the widest phase spacing.',
       'double-break': 'A centre column turns one blade that opens at both ends. Three columns, two gaps, and a narrower swing than a centre break.',
-      'vertical-break': 'The blade is hinged on one column and an operating insulator lifts it upright. It takes the least room across the bay.',
-      pantograph: 'A scissor rises from one column to grip a contact hung from the busbar above. Used under a busbar to save a bay\'s length.',
+      'vertical-break': 'The blade is hinged on one column. An operating insulator beside it turns a crank that lifts the blade upright, helped by a spring. It takes the least room across the bay.',
+      pantograph: 'Two scissors side by side, whose upper arms cross and close on a copper tube hung from the busbar above. Used under a busbar to save a bay\'s length.',
     },
     keys: ['supH', 'insH', 'A'],
     faq: [
@@ -67,10 +70,12 @@ export const CONTENT = {
     about: [
       'An earthing switch (a grounding switch) connects a de-energised circuit to earth so people can work on it. It is designated Q8 and has to sit behind a disconnector from the busbar: the Substation Designer refuses an earthing switch tied straight to a busbar.',
       'This is the stand-alone kind, used where the line or cable side needs earthing and no disconnector stands there to carry an integral blade. The blades lie along the base frame when open and swing up to a contact on each insulator.',
+      'The short-time current sets the number of contact fingers, the thickness of the contact bar and the braids that carry the fault past the bearings. Up to 170 kV the blade usually turns straight into its contact. At higher voltages, and at 132 kV over 50 kA, it turns upright and then slides up into a ring of fingers that holds it against the force of the fault.',
     ],
-    keys: ['supH', 'insH'],
+    keys: ['supH', 'insH', 'Ik', 'ic'],
     faq: [
-      ['Is an earthing switch rated for short-circuit current?', 'Yes. It must carry the substation\'s short-time current (for example 40 kA for 1 s) while closed. Some are also rated to make onto a fault, class E1 or E2 in IEC 62271-102.'],
+      ['Is an earthing switch rated for short-circuit current?', 'Yes. It must carry the substation\'s short-time current (for example 40 kA for 1 s) while closed. Closing it onto a live or faulted circuit is another matter: only class E1 and E2 in IEC 62271-102 are rated for that, and class E0 is not.'],
+      ['What is a class B earthing switch?', 'One that can break the larger current a live circuit alongside induces in a long line. It has an arcing whip on the blade and a horn on the contact, so the arc does not burn the main fingers. Class A is for shorter or lightly coupled lines.'],
     ],
   },
   'current-transformer': {
@@ -79,24 +84,27 @@ export const CONTENT = {
     lead: 'Outdoor oil or SF6 current transformers, three phases on one support, in the top core and bottom core shapes.',
     about: [
       'A current transformer (CT) gives the protection relays and meters a small current, typically 1 A, in proportion to the primary current. Each one carries several cores, such as 5P20 for protection and 0.2S for revenue metering. In a bay it is designated T1 and usually stands next to the breaker.',
-      'The insulator height comes from the voltage class, and the head diameter grows with the rated voltage. A dead tank breaker carries its CTs on its bushings instead, so a bay with one does not need this piece.',
+      'The insulator height and the head diameter come from the voltage class. The primary current sets the terminals, from a round stud to a pad with eight holes, and the number and class of the cores set the height of the head or tank. A dead tank breaker carries its CTs on its bushings instead, so a bay with one does not need this piece.',
     ],
     variants: {
-      head: 'The cores sit in a head at line voltage on top of the insulator. It holds less oil and stands taller.',
+      head: 'The cores sit in a head at line voltage on top of the insulator. P1 is insulated from the head, so no current returns through it round the cores. It holds less oil and stands taller.',
       tank: 'The cores sit in an earthed tank at the bottom, and the primary conductor goes down the insulator in a hairpin. Lower centre of gravity.',
     },
-    keys: ['supH', 'insH', 'headD'],
+    keys: ['supH', 'insH', 'headD', 'ratio'],
     faq: [
       ['What is the difference between a head type and a tank type current transformer?', 'In a head type (top core) CT the cores are in a housing on top, at line voltage. In a tank type (bottom core, hairpin) CT they are in an earthed tank at the base and the primary loops down to them.'],
+      ['What does a CT ratio such as 2000-1000/1 A mean?', 'The primary is in two halves. Link plates on the head join them side by side for 2000 A or in series for 1000 A, so the secondary side stays as it is.'],
     ],
   },
   'voltage-transformer': {
     kw: 'Voltage transformer CAD model',
-    desc: 'An outdoor inductive voltage transformer (PT): three single-phase units on a support, oil filled, porcelain or composite.',
+    desc: 'An outdoor inductive voltage transformer (PT): three single-phase units on a support, oil filled, SF6 or cast resin, up to power voltage transformers.',
     lead: 'Three single-phase inductive voltage transformers on a support, sized by the voltage class.',
     about: [
       'An inductive voltage transformer (a VT or potential transformer, PT) steps the phase voltage down to 110/√3 V for metering and protection. It is the usual choice up to about 145 kV. Above that a capacitor voltage transformer is cheaper, and it can carry power line carrier signals.',
       'In a line bay it stands at the line end, designated T5; on a busbar it sits in its own small bay or on the bus.',
+      'The primary current is a few milliamperes, so the size comes from the voltage and the output. A larger burden or a finer class needs a larger iron core, and the tank grows with it. A unit of 50 to 333 kVA is a power voltage transformer, which can supply the station itself.',
+      'Each secondary winding has its own cable out of the terminal box. A residual winding, written as 0.11/3 kV, makes an open delta over the three phases, with a damping resistor across it against ferroresonance.',
     ],
     keys: ['supH', 'insH'],
     faq: [
@@ -109,11 +117,12 @@ export const CONTENT = {
     lead: 'A capacitor voltage transformer: the capacitor divider stack on its electromagnetic unit, three phases on a support.',
     about: [
       'A capacitor voltage transformer (CVT or CCVT) divides the line voltage with a stack of capacitors and steps the tap down in an oil-filled unit at the base. The same capacitance couples a power line carrier signal onto the line, which is why it is the usual line VT at transmission voltages.',
-      'The stack is built of sealed units up to about 1.4 m long, bolted flange to flange: one unit up to 150 kV, two at 220 to 330 kV and three at 400 and 500 kV, one more where a long creepage stretches it. A metal bellows under the top housing takes up the oil\'s expansion, and from 220 kV a corona ring rings the top. On a phase that couples power line carrier, the terminal box carries the carrier bushing and the carrier earthing switch\'s lever. In a line bay it stands at the line end, designated T5, often under a line trap.',
+      'The stack is built of sealed units up to about 1.4 m long, each with a metal bellows for its oil in a cast housing at its top: one unit up to 150 kV, two at 220 to 330 kV and three at 400 and 500 kV, one more where a long creepage stretches it. From 220 kV a corona ring rings the top. On a phase that couples power line carrier, a box at the rear of the tank holds the drain coil, the spark gap and the earthing switch, and a lead runs down to the line matching unit on the support. In a line bay it stands at the line end, designated T5, often under a line trap.',
+      'The tank\'s size comes from the burden and the class, not from the line voltage, because the divider\'s tap is at about 13 kV to earth whatever the line.',
     ],
     keys: ['supH', 'stackH', 'units', 'C'],
     faq: [
-      ['What does the capacitance of a CVT do?', 'It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages.'],
+      ['What does the capacitance of a CVT do?', 'It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages. A higher capacitance needs larger capacitor elements, so a stouter insulator.'],
     ],
   },
   'surge-arrester': {
@@ -122,10 +131,10 @@ export const CONTENT = {
     lead: 'A three-phase set of metal oxide surge arresters on pedestals, with the housing length and number of units set by the rated voltage.',
     about: [
       'A surge arrester (a lightning arrester) clamps lightning and switching overvoltages before they reach a transformer or a line entry. Modern ones are zinc oxide discs in a silicone housing. It is designated F1 and has to stand close to what it protects: the Substation Designer warns when one is too far from its transformer.',
-      'The rated voltage Ur is about 0.8 times Um at 132 kV in an effectively earthed system, and its class (SL, SM, SH) follows IEC 60099-4. A housing longer than about 1.3 m comes in stacked units, and from about 2.1 m (275 kV and up) a grading ring hangs under the top flange.',
-      'The arrester stands on three epoxy insulators, so its current to earth leaves by a terminal on the bottom flange and runs down an insulated lead, held off the steel, through the surge counter at eye height. The counter adds up the discharges, and its meter shows the leakage current, which creeps up as the zinc oxide ages.',
+      'The rated voltage Ur is about 0.8 times Um at 132 kV in an effectively earthed system, and its class (SL, SM, SH) follows IEC 60099-4. A higher class has wider zinc oxide blocks, so a thicker housing and heavier flanges. A silicone housing longer than about 1.3 m comes in stacked units, a porcelain one from 1.5 to 2.2 m. From about 2.1 m (275 kV and up) a grading ring hangs under the top flange, and at 500 kV a smaller ring stands over the terminal. A porcelain unit has a pressure relief vent at each end, so an internal arc is blown outside the housing. Silicone needs none, because the arc burns out through it.',
+      'The arrester stands on three or four small insulators, so its current to earth leaves by a terminal on the bottom flange and runs down an insulated lead, held off the steel, through the surge counter at eye height. The counter adds up the discharges, and its meter shows the leakage current, which creeps up as the zinc oxide ages.',
     ],
-    keys: ['supH', 'Ur', 'h', 'units'],
+    keys: ['supH', 'Ur', 'cls', 'h', 'units'],
     faq: [
       ['How close must a surge arrester be to the transformer?', 'As close as the layout allows: the protection falls off with the length of the lead and the distance, through the travelling wave. A few metres at 132 kV is normal; tens of metres needs an insulation coordination study.'],
       ['Is a surge arrester the same as a lightning arrester?', 'Yes. Surge arrester is the IEC term, and it covers switching surges as well as lightning.'],
@@ -133,14 +142,14 @@ export const CONTENT = {
   },
   'line-trap': {
     kw: 'Line trap CAD model',
-    desc: 'A line trap (wave trap) coil on a post insulator, with its inductance set by rated current.',
-    lead: 'A line trap coil on a post insulator, at the line end of a bay.',
+    desc: 'A line trap (wave trap) coil on three post insulators, wound to its rated current and inductance.',
+    lead: 'A line trap coil on three post insulators, at the line end of a bay.',
     about: [
       'A line trap (a wave trap) is an air-core coil in series with the line that blocks the carrier frequency of power line carrier communication from going into the substation, while passing the power frequency. It is designated L1 and only goes in a line bay.',
-      'Here it stands on its own post insulator. It can also hang from the gantry or sit on top of the CVT.',
-      'The turns follow from the inductance and the coil size, and a higher current adds layers of winding in parallel with a cooling duct between them. Inside the coil the tuning device is clamped to the central tie rod, with a metal-oxide arrester across the coil beside it. An aluminium pedestal lifts the coil clear of the insulator caps, which its field would otherwise heat.',
+      'Here it stands on three post insulators. It can also hang from the gantry or sit on top of the CVT.',
+      'The turns follow from the inductance and the coil size. The open winding is bare aluminium bar with air between the turns, and a higher current takes more bars in parallel. The encapsulated winding is cylinders of cable in resin, one inside the other, with cooling ducts between them. Inside the coil the tuning device is clamped to the central tie rod, with a metal-oxide arrester across the coil beside it. An aluminium pedestal lifts the coil clear of the insulator caps, which its field would otherwise heat.',
     ],
-    keys: ['insH', 'coilD', 'coilH', 'mH'],
+    keys: ['insH', 'coilD', 'coilH', 'mH', 'Ir'],
     faq: [
       ['Do new substations still use line traps?', 'Less often: fibre in the earth wire (OPGW) carries most teleprotection now. Line traps remain on older lines and where carrier is kept as a second channel.'],
     ],
@@ -151,10 +160,12 @@ export const CONTENT = {
     lead: 'A three-phase set of station post insulators on steel columns, for holding up a busbar or a long span.',
     about: [
       'A station post insulator holds a conductor or tube at its height and keeps it insulated from the steel. IEC 60273 sets the heights by the impulse level; a 132 kV post is about 1.5 m tall. In the Substation Designer it supports busbars and splits a long conductor run.',
+      'The strength class (C4 to C16) is the pull in kilonewtons the post takes at its top. A stronger one has a thicker core and a wider base flange. A dirtier site needs a longer creepage path, which comes from deeper sheds, because the impulse level fixes the height.',
+      'The clamp suits the conductor. A tubular busbar is held at one post and slides through the others as it warms, with expansion joints between long runs.',
     ],
-    keys: ['supH', 'insH'],
+    keys: ['supH', 'insH', 'cls', 'creep'],
     faq: [
-      ['What is a station post insulator made of?', 'Porcelain or composite (a fibreglass core with silicone sheds). Porcelain is stiffer for tubular busbars; composite is lighter and better in pollution.'],
+      ['What is a station post insulator made of?', 'Porcelain or composite (a fibreglass rod, or above 245 kV a foam filled tube, with silicone sheds). Porcelain is stiffer for tubular busbars; composite is lighter and better in pollution.'],
     ],
   },
   'cable-sealing-end': {
@@ -171,17 +182,19 @@ export const CONTENT = {
   },
   'line-entry-gantry': {
     kw: 'Line entry gantry CAD model',
-    desc: 'A lattice or tubular substation gantry with its beam, earth wire peaks and the insulator strings that take an overhead line into a bay.',
+    desc: 'A lattice, tubular or H-section substation gantry with its beam, earth wire peaks and the insulator strings that take an overhead line into a bay.',
     lead: 'The gantry where an overhead line lands on a bay: two legs, a beam at the span height, peaks for the earth wires and the tension strings.',
     about: [
       'A line entry gantry (a dead end structure, a termination tower) takes the tension of the overhead line and brings it into the bay at a known height. The beam height is the voltage class\'s span height (11.5 m at 132 kV), and the peaks carry the earth wires that shield the yard.',
       'The model includes the tension insulator strings and a short stub of each conductor, so the clearance from the drop to the steel can be checked in section.',
-      'Each string carries the hardware a dead-end assembly has: a strain plate and anchor shackle on the beam, a ball clevis, the glass discs or a composite rod, a socket clevis, a sag adjuster and a compression dead-end with its jumper pad. From 275 kV the strings are doubled on yoke plates, with one dead-end for each sub-conductor of the bundle. Disc strings carry arcing horns from 110 kV, and composite rods carry corona rings from 132 kV. An optical earthwire (OPGW) comes down a column to its splice box, and each column carries a danger notice, an anti-climb guard and two earth leads.',
+      'Each string carries the hardware a dead-end assembly has: a strain plate and anchor shackle on the beam, a ball clevis, the glass discs or a composite rod, a socket clevis, a sag adjuster and a compression dead-end with its jumper pad. From 275 kV, or where the line pulls too hard for one string, the strings are doubled on yoke plates, with one dead-end for each sub-conductor of the bundle. Disc strings carry arcing horns from 110 kV, and composite rods carry corona rings from 132 kV. An optical earthwire (OPGW) comes down a column to its splice box, and each column carries a danger notice, an anti-climb guard and two earth leads.',
+      'Line pull sets how heavy the gantry is. It is the everyday tension of one phase, 10 kN at 132 kV and 40 kN at 400 kV unless you change it. A harder pull gives thicker leg angles or a wider pole, larger anchor bolts and stronger discs. The sizes are likely ones for a drawing, so the structure still needs its own design.',
     ],
     variants: {},
-    keys: ['beamZ', 'peak', 'strL', 'style', 'ins', 'opgw'],
+    keys: ['beamZ', 'peak', 'pull', 'strL', 'style', 'ins', 'opgw'],
     faq: [
       ['How high is a 132 kV substation gantry?', 'The beam is at about 11.5 m and the earth wire peaks another 2.7 m above. The span height has to keep the sagged conductor above the height of live parts, N + 2250 mm in IEC 61936-1.'],
+      ['How hard does a line pull on a substation gantry?', 'Indian utility specifications ask for about 1 t a phase at 132 kV, 2 t at 220 kV and 4 t at 400 kV. The line is strung slack between the first tower and the gantry, so the pull is well under that of the line outside.'],
     ],
   },
   'transmission-tower': {
@@ -189,14 +202,15 @@ export const CONTENT = {
     desc: 'The first tower of an overhead line outside a substation, from a 33 kV concrete pole to a 500 kV lattice portal, with its insulator strings, jumpers and earthwire peaks.',
     lead: 'The terminal tower where an overhead line leaves a substation, drawn for the voltage you pick: a concrete pole at 33 kV, a steel monopole at 66 kV, a double circuit lattice tower from 132 to 400 kV and a lattice portal at 500 kV.',
     about: [
-      'The slack span from a substation\'s gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.',
+      'The slack span from a substation\'s gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. Raise the bottom crossarm and the tower stands on body extensions with a wider base. Set a line angle and the base widens again, and the arms outside the turn reach further. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.',
       'In the Substation Designer, the Drawing option Transmission lines outside the fence puts one in front of every line bay and cable bay. A single circuit lands on a pole or portal with the phases side by side. Two neighbouring line bays can share a double-circuit tower. Choose Open-air conductor in the bay properties to run the span from the gantry, or Cable sealing end to bury the cable up to the transition structure.',
     ],
     variants: {},
-    keys: ['form', 'hb', 'v', 'a'],
+    keys: ['form', 'hb', 'v', 'a', 'dev'],
     faq: [
       ['How tall is a 132 kV transmission tower?', 'A 132 kV double circuit lattice tower is usually 30 to 40 m tall. The model has its bottom crossarm at 20 m, the arms 4 m apart, and its earthwire peak at 34.5 m on a 6.5 m square base.'],
       ['Which structure does a line use at each voltage?', 'Concrete or wood poles carry 33 kV, steel monopoles are common at 66 kV and in towns up to 132 kV, four-legged lattice towers carry most double circuit lines from 110 to 400 kV, and 500 kV single circuit lines often hang their phases flat from a portal. Each is a choice of Structure on the model.'],
+      ['Why is an angle tower wider than a straight line tower?', 'Where a line turns, the pull of the conductors no longer cancels, and what is left pushes the tower towards the inside of the turn. A wider base resists it. Set Line angle on the model to see the base grow with the turn.'],
     ],
   },
   'power-transformer': {
@@ -204,7 +218,7 @@ export const CONTENT = {
     desc: 'An oil-immersed power transformer with radiators, conservator, HV and LV bushings, tap changer and its oil bund, from 20 to 500 MVA.',
     lead: 'An oil-immersed power transformer on its bund, with tank, radiators, conservator, bushings, tap changer and cable box, sized by rating and voltage.',
     about: [
-      'The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.',
+      'The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The vector group decides which neutrals come out, the tap range sizes the tap changer, and more impedance than the default makes a wider and longer tank with more oil. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.',
       'Each winding connects by open bushings or by cable. By default the HV side has open bushings and the LV side a cable box up to 36 kV, open bushings above. Up to 52 kV a cable ends in an air-insulated box on the tank; above that it ends in an oil-filled cable connection enclosure on the tank wall, the arrangement EN 50299 sets out from 72.5 to 550 kV. In a layout the transformer is an item of its own, TR1, with a transformer bay on each side feeding it.',
     ],
     keys: ['L', 'W', 'H', 'oil'],
@@ -212,6 +226,7 @@ export const CONTENT = {
       ['Why does a transformer\'s LV side often end in a cable box?', 'Up to 36 kV the LV side usually feeds indoor switchgear, and its current is high: 60 MVA at 33 kV is 1050 A. Cables from a box on the tank take it there under the road, and keep the transformer road clear of live conductors for the crane and for a transformer being rolled out. Above 52 kV the LV side is usually a switchyard of its own, so it takes open bushings and a strung connection.'],
       ['How much space does a 60 MVA 132/33 kV transformer need?', 'The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.'],
       ['What fire separation does IEC 61936-1 ask between transformers?', 'It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.'],
+      ['What are the orange cylinders on a transformer?', 'Breathers. As the oil cools the conservator draws in air, and the silica gel in them dries it. The model hangs one below 66 kV, two in series below 220 kV and three from there, and one more for the tap changer.'],
     ],
   },
   'shunt-reactor': {
@@ -220,19 +235,22 @@ export const CONTENT = {
     lead: 'An oil-immersed shunt reactor on its bund, for absorbing the charging power of a long line or cable.',
     about: [
       'A shunt reactor absorbs reactive power, to hold the voltage down at light load on long lines and cable circuits. It looks like a transformer with one winding: a tank, radiators, a conservator and HV bushings. The oil volume grows with the Mvar rating and sets its bund and fire separation, as it does for a transformer.',
+      'A variable shunt reactor has a tap changer and steps its rating down, here to half by default. A lower lowest rating needs more turns, so a wider and longer tank with more oil. At high voltage the outer bushings can lean outwards, which keeps the terminals apart on a shorter tank.',
     ],
-    keys: ['oil'],
-    faq: [],
+    keys: ['oil', 'reg'],
+    faq: [
+      ['How do I tell a shunt reactor from a transformer?', 'By its bushings. A reactor has three HV bushings and a neutral, and no LV side. Its tank also has heavier stiffeners, because the gapped core shakes the whole time it is in service.'],
+    ],
   },
   'capacitor-bank': {
     kw: 'Capacitor bank CAD model',
     desc: 'An outdoor shunt capacitor bank: capacitor units on insulated racks, inrush reactors, and the fence around it.',
     lead: 'An outdoor shunt capacitor bank in tiers of racks on insulators, with inrush reactors at the entry and a fence around it.',
     about: [
-      'A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.',
-      'Each unit is a stainless steel can with two bushings, hung by its end brackets from rails, two rows to a tier. Fused cans sit in parallel on two buses; fuseless cans run in series strings, bushing to bushing. Above five tiers a phase splits into stacks side by side in series, and an air core reactor on a ring of insulators limits the inrush current.',
+      'A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals, as an H-bridge with a CT across the middle of each phase, or as one star earthed through a CT. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.',
+      'Each unit is a stainless steel can with two bushings, bolted by its end brackets to two rails, two rows to a tier, standing up or lying on edge. The frame of each tier is live: it is bonded to the point between the two rows of cans, so no case sees more than the voltage of one row. Fused cans sit in parallel on two buses; fuseless cans run in series strings, bushing to bushing. Above five tiers a phase splits into stacks side by side in series, and an air core reactor on separate columns limits the inrush current.',
     ],
-    keys: ['L', 'rw', 'tiers', 'stacks'],
+    keys: ['L', 'rw', 'tiers', 'stacks', 'fuse', 'baseH'],
     faq: [
       ['What is the difference between a fuseless and an externally fused capacitor bank?', 'An externally fused bank has a fuse on each unit, which blows when the unit fails. A fuseless bank puts many elements in series, so one failed element only shorts a small part of the string, and is protected by unbalance current instead.'],
       ['What is an internally fused capacitor unit?', 'Each element inside the can has its own small fuse, so a failed element drops out and the can stays in service with a little less capacitance. The cans of a group are in parallel, and the unbalance protection counts the blown elements. Makers offer them at any voltage.'],
@@ -244,9 +262,10 @@ export const CONTENT = {
     lead: 'A neutral earthing resistor: stainless steel elements in a ventilated enclosure, as big as the fault energy it has to take.',
     about: [
       'A neutral earthing resistor (NER) connects a transformer\'s star point to earth through a resistance, to hold an earth fault current down to a few hundred amps on a distribution system. 20 Ω on a 33 kV system gives about 950 A. It stands beside the transformer whose LV neutral it earths. The neutral comes in by cable to a box with a CT up to 11 kV, and on a bushing above.',
-      'Inside, stamped stainless steel grids (edge-wound strip for small currents) are stacked in tiers on porcelain insulators and linked in series. They take the whole fault as heat, up to about 760 °C for 10 s, so the enclosure grows with phase voltage × current × time: one module of nine tiers for 11 kV at 1000 A, three modules for 33 kV. The earth end leaves through an insulated bushing, a CT and a removable test link, which is opened to test the resistor.',
+      'Inside, stainless steel elements are stacked in tiers: stamped plates for hundreds of amps, edge-wound strip for less, and wire on ceramic for a few tens of amps. The tiers stand on porcelain insulators and are linked in series. They take the whole fault as heat, up to about 760 °C for 10 s, so the enclosure grows with phase voltage × current × time: one module of nine tiers for 11 kV at 1000 A, three modules for 33 kV. The earth end leaves through an insulated bushing, a CT and a removable test link, which is opened to test the resistor.',
+      'It can have an isolator or a vacuum contactor in a compartment of its own, and it can stand on post insulators over a raised stand, with its enclosure not earthed.',
     ],
-    keys: ['ohm', 'un'],
+    keys: ['ohm', 'un', 'sec'],
     faq: [
       ['How do I size a neutral earthing resistor?', 'Divide the phase voltage by the earth fault current you want: 33 kV / √3 / 1000 A is about 19 Ω. The time rating (often 10 s) sets how big the resistor grids are.'],
     ],
@@ -259,8 +278,8 @@ export const CONTENT = {
       'An auxiliary transformer (a station service transformer) takes a few hundred kVA from the substation\'s lowest voltage, or from a local feeder, to supply the batteries, lighting, heaters and the transformers\' cooling fans. Two are usual in a transmission substation, so one can fail.',
     ],
     variants: {
-      pad: 'A ground-mounted tank on a concrete plinth: hermetically sealed with corrugated walls up to about 3.15 MVA and 36 kV, a conservator and panel radiators above that. The HV cable comes into a bolted box on one end and the LV cables leave from a box on the other.',
-      pole: 'A small sealed tank on a pole, fed from an overhead line outside the yard, with drop-out fuses on the cross-arm and an arrester beside each HV bushing. Up to 315 kVA it hangs from a bracket on the pole.',
+      pad: 'A ground-mounted tank on a concrete plinth: hermetically sealed with corrugated walls up to about 3.15 MVA and 36 kV, a conservator and panel radiators above that. The HV cable comes into a bolted box on one end and the LV cables leave from a box on the other, or from a cabinet with the main breaker. Low walls round the plinth can hold the oil. A dry type with cast resin coils stands in a louvred enclosure and has no oil.',
+      pole: 'A small sealed tank on a pole, fed from an overhead line outside the yard, with drop-out fuses on the cross-arm and an arrester beside each HV bushing. Up to 315 kVA it hangs from a bracket on the pole, and a larger one stands on a braced platform.',
     },
     keys: ['kva', 'hv'],
     faq: [],
@@ -270,10 +289,12 @@ export const CONTENT = {
     desc: 'A single-storey substation control and relay building with its rooms, doors and roof, 24 × 10 m.',
     lead: 'A single-storey control and relay building, with the rooms a substation needs inside.',
     about: [
-      'The control building holds the protection and control panels, the batteries and chargers, the LV boards, communications and a workshop. The model is 24 × 10 m and 4.5 m high, with rooms drawn on the plan. In the Substation Designer the cable trenches have to reach it from every kiosk, and IEC 61936-1 asks for a fire separation from any transformer near it.',
+      'The control building holds the protection and control panels, the batteries and chargers, the LV boards and communications, with an entry and a WC. The model is 24 × 10 m and 4.5 m high, with rooms drawn on the plan. In the Substation Designer the cable trenches have to reach it from every kiosk, and IEC 61936-1 asks for a fire separation from any transformer near it.',
     ],
-    keys: ['L', 'W', 'H'],
-    faq: [],
+    keys: ['L', 'W', 'H', 'floor', 'panels'],
+    faq: [
+      ['How high should a substation control building\'s floor be?', 'At least 0.3 m above the site, and 0.5 m above the 1 in 100 year flood where the site can flood.'],
+    ],
   },
   'marshalling-kiosk': {
     kw: 'Marshalling kiosk CAD model',
