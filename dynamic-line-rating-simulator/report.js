@@ -48,8 +48,14 @@
       return t + '%';
     };
     x.set = function(f){ var out = []; for(var k = 0; k < n; k++) if(f(k)) out.push(k); return out; };
-    // ", one of 5 hours at that level" when hour k shares its value (to the rounding shown) with others.
-    x.tie = function(f, k, tol){ var c = x.set(function(j){ return Math.abs(f(j) - f(k)) < tol; }).length; return c > 1 ? ', one of ' + R.group(c) + ' ' + x.many + ' at that level' : ''; };
+    // When hour k shares its value (to the rounding shown) with others: the others by name if they are few,
+    // else how many there are. k is the first of them wherever an extreme was picked.
+    x.tie = function(f, k, tol){
+      var s = x.set(function(j){ return Math.abs(f(j) - f(k)) < tol; });
+      if(s.length < 2) return '';
+      if(s.length <= 4) return ' (and also ' + R.list(s.filter(function(j){ return j !== k; }).map(x.when)) + ')';
+      return ' (' + (s[0] === k ? 'the first' : 'one') + ' of ' + R.group(s.length) + ' ' + x.many + ' at that level)';
+    };
     x.mean = function(f, idx){ var s = 0, c = 0; (idx || x.t.map(function(_, k){ return k; })).forEach(function(k){ var v = f(k); if(v != null && isFinite(v)){ s += v; c++; } }); return c ? s / c : NaN; };
 
     // The weather at the line.
@@ -58,6 +64,8 @@
     x.angle = function(k){ return r.m[main].raw.angle[k]; };
     x.airMean = x.mean(x.Ta); x.windMean = x.mean(x.V);
     x.noDir = x.set(function(k){ return r.hours[k].dir == null || !isFinite(r.hours[k].dir); }).length;
+
+    x.noDirWind = x.set(function(k){ return (r.hours[k].dir == null || !isFinite(r.hours[k].dir)) && x.V(k) >= 0.005; }).length;
 
     // The ratings, for each standard.
     x.m = {};
@@ -115,7 +123,7 @@
     var w = {};
     w.A = function(v){ return R.group(Math.round(v)) + ' A'; };                          // as the tables have it
     // As a summary says it, to the nearest 10 A, so that a load, a rating and the gap between them still add up.
-    w.ab = function(v){ var a = Math.round(v), q = Math.abs(a) >= 1e4 ? 100 : Math.abs(a) >= 100 ? 10 : 1, z = Math.round(a / q) * q; return (z === a ? '' : 'about ') + R.group(z) + ' A'; };
+    w.ab = function(v){ var a = Math.round(v), q = Math.abs(a) >= 1e4 ? 100 : Math.abs(a) >= 100 ? 10 : 1, z = Math.round(v / q) * q; return (z === a ? '' : 'about ') + R.group(z) + ' A'; };
     w.abC = function(v){ return 'about ' + R.group(Math.round(v)) + ' °C'; };
     w.C = function(v){ return R.group(v, 1) + ' °C'; };
     w.plain = function(v){ return String(v).replace('-', '−'); };                         // an input, as it was typed
@@ -167,7 +175,7 @@
         z && z < x.n && 'In the other ' + x.of(z) + ' the rating was 0 A' + (a.p5 < 0.5 ? ', which is more than 5% of the time, so no current above zero can be called firm.' : '.'),
         x.n > 1 && a.p5 >= 0.5 && firm + 'is ' + w.ab(a.p5) + '.');
     } else if(x.n === 1) d.p('It could have carried ' + w.ab(a.min) + ', ' + w.to(a.min, a.stat, S) + '.');
-    else if(x.flat) d.p(a.min < 0.5 ? 'The weather allowed no current at all: the rating was 0 A in every ' + x.one + '.' : (x.same ? 'The weather never changed, so neither did the answer: the' : 'The') + ' line could carry ' + w.A(a.min) + ' in every ' + x.one + ', ' + w.to(a.min, a.stat, S) + '.');
+    else if(x.flat) d.p(a.min < 0.5 ? 'The weather allowed no current at all: the rating was 0 A in every ' + x.one + '.' : (x.same ? 'The weather was the same in every ' + x.one + ', and the' : 'The') + ' line could carry ' + w.A(a.min) + ' in ' + (x.same ? 'each' : 'every ' + x.one) + ', ' + w.to(a.min, a.stat, S) + '.');
     else {
       var k = a.below, up = x.n - k;
       d.p(k === 0 ? 'In every ' + x.one + ' the weather allowed the static rating or more.' : up === 0 ? 'In no ' + x.one + ' did the weather allow as much as the static rating.' :
@@ -193,9 +201,10 @@
     }
 
     // The second standard, then how to read it.
+    var g5 = b && sign(b.p5 / a.p5 - 1, 1), g50 = b && sign(b.p50 / a.p50 - 1, 1);
     if(b) d.p('The figures so far follow ' + NAME[x.main] + '. The study also rates the line by a second standard, ' + NAME[x.other] + ', ' +
       (x.n === 1 || x.flat || a.p5 < 0.5 || b.p5 < 0.5 ? (a.p50 >= 0.5 && b.p50 >= 0.5 ? 'which puts the rating' + (x.n > 1 && !x.flat ? ' met in half of the ' + x.many : '') + ' ' + w.level(b.p50, a.p50) + '.' : 'which finds the rating at 0 A in ' + (b.zeros.length === x.n ? 'every ' + x.one : x.of(b.zeros.length)) + '.')
-        : w.gap(b.p5, a.p5) === w.gap(b.p50, a.p50) ? 'which puts the firm rating and the rating met in half of the ' + x.many + ' both ' + w.level(b.p5, a.p5) + '.' : 'which puts the firm rating ' + w.level(b.p5, a.p5) + ' and the rating met in half of the ' + x.many + ' ' + w.level(b.p50, a.p50) + '.'));
+        : w.gap(b.p5, a.p5) === w.gap(b.p50, a.p50) || g5 === g50 ? 'which puts the firm rating and the rating met in half of the ' + x.many + ' both ' + (w.gap(b.p5, a.p5) === w.gap(b.p50, a.p50) ? w.level(b.p5, a.p5) : g5.slice(1) + (g5.charAt(0) === '+' ? ' higher' : ' lower')) + '.' : 'which puts the firm rating ' + w.level(b.p5, a.p5) + ' and the rating met in half of the ' + x.many + ' ' + w.level(b.p50, a.p50) + '.'));
     d.p((x.csv ? 'All of this rests on the weather in one file, taken to hold along the whole line' : 'All of this rests on NASA POWER’s weather for the middle of the line, an average over a cell about 50 km across') + (p.windFactor !== 1 ? ', with its wind multiplied by ' + w.plain(p.windFactor) : '') + '.',
       'A real line is limited by its weakest span, where trees, a hill or a turn in the route can leave the conductor less wind than the study gives it.',
       'The ratings are for the conductor’s heat alone, and sag, substation equipment or the network can set a lower limit. {sec:Assumptions} lists what the study assumes, and {sec:Results} gives the ratings in full.');
@@ -230,7 +239,7 @@
     if(p.solar === 'measured' && x.sunless < x.n) d.math('sun');
     var sunEq = p.solar === 'measured' && x.sunless < x.n;
     d.where([['D', 'diameter of the conductor, m'], ['sig', 'Stefan-Boltzmann constant'], ['eps', 'emissivity of the conductor’s surface'], sunEq && ['alpha', 'absorptivity of the conductor’s surface'], sunEq && ['S', 'solar irradiance on the ground, W/m²']]);
-    if(sky) d.p((p.solar === 'clear' ? 'Every ' + x.one + ' takes' : x.sunless === x.n ? 'With no measured sunlight, every ' + x.one + ' takes' : 'Where an ' + x.one + ' has no measured sunlight, it takes').replace('an reading', 'a reading') + ' the sun of a cloudless sky, worked out from the time, the latitude and the direction of the line.',
+    if(sky) d.p((p.solar === 'clear' ? 'Every ' + x.one + ' takes' : x.sunless === x.n ? 'With no value for sunlight, every ' + x.one + ' takes' : 'Where an ' + x.one + ' has no value for sunlight, it takes').replace('an reading', 'a reading') + ' the sun of a cloudless sky, worked out from the time, the latitude and the direction of the line.',
       has('ieee') && 'IEEE 738 gives the direct beam for ' + (p.atmosphere === 'industrial' ? 'an industrial' : 'a clear') + ' atmosphere.', has('cigre') && 'CIGRE TB 601 adds the light scattered by the sky and reflected by the ground.');
 
     d.h('Static, dynamic and firm ratings');
@@ -255,12 +264,13 @@
     d.bullets([
       'The line runs straight from one end to the other, ' + ang + '° clockwise from north. The wind meets it at the angle between that direction and its own.',
       x.csv ? 'The weather in the file is the weather of the whole line.' : 'The weather of the whole line is NASA POWER’s at its midpoint, ' + x.coord(p.mid, 3) + ', an average over a cell about 50 km across. A valley, a ridge or the coast near the line can differ from it.',
-      x.noDir === x.n ? 'The file gives no wind direction, so the wind is taken to meet the line at 45° throughout.' : x.noDir > 0 && 'In the ' + x.of(x.noDir) + ' without a wind direction, the wind is taken to meet the line at 45°.',
+      // In still air a wind direction bears on nothing.
+      x.noDirWind > 0 && (x.noDir === x.n ? 'The file gives no wind direction, so the wind is taken to meet the line at 45° throughout.' : 'In the ' + x.of(x.noDir) + ' without a wind direction, the wind is taken to meet the line at 45°.'),
       'The wind on the conductor is ' + (x.csv ? 'the wind speed in the file' : 'NASA POWER’s wind at 10 m above ground') + (wm === 1 ? ', unchanged. A span behind trees or in a valley may feel much less.' : ' multiplied by ' + w.plain(wm) + '.'),
       r.gaps > 0 && 'NASA POWER has no weather for ' + x.of(r.gaps) + ' of the period, which ' + (r.gaps === 1 ? 'is' : 'are') + ' left out.',
       p.solar === 'off' ? 'The dynamic ratings count no heat from the sun, as at night.' + (p.stat.S ? ' The static rating counts the ' + R.group(p.stat.S) + ' W/m² of its own weather.' : '') :
         p.solar === 'clear' ? 'The sky is taken as cloudless every day, so the sun heats the conductor more than it would under cloud.' :
-          x.sunless === x.n ? 'The file gives no sunlight, so the sky is taken as cloudless throughout.' : x.sunless > 0 ? 'Sunlight is taken from ' + (x.csv ? 'the file' : 'NASA POWER') + '. The ' + x.of(x.sunless) + ' without a value ' + (x.sunless === 1 ? 'takes' : 'take') + ' the sun of a cloudless sky.' : 'Sunlight is taken from ' + (x.csv ? 'the file' : 'NASA POWER, clouds included') + '.',
+          x.sunless === x.n ? (x.csv ? 'The file' : 'NASA POWER') + ' gives no sunlight, so the sky is taken as cloudless throughout.' : x.sunless > 0 ? 'Sunlight is taken from ' + (x.csv ? 'the file' : 'NASA POWER') + '. The ' + x.of(x.sunless) + ' without a value ' + (x.sunless === 1 ? 'takes' : 'take') + ' the sun of a cloudless sky.' : 'Sunlight is taken from ' + (x.csv ? 'the file' : 'NASA POWER, clouds included') + '.',
       'Rain is not counted. It would cool the conductor and raise the rating.'
     ]);
     d.h('Conductor and ratings');
@@ -301,7 +311,7 @@
       x.loaded && ['Load of a phase', x.fixed ? w.A(p.load) + ', constant' : 'From the file, ' + w.A(x.Lmin) + ' to ' + w.A(x.Lmax)],
       x.loaded && ['Temperature under load', p.thermal === 'transient' ? 'Carried through time (transient)' : 'Settled in each ' + x.one + ' (steady state)']]);
     d.h('Method and static rating');
-    d.pairs([['Standard', x.both ? 'IEEE 738 and CIGRE TB 601' : NAME[x.main]], ['Heat from the sun', p.solar === 'off' ? 'None' : p.solar === 'clear' || x.sunless === x.n ? 'Cloudless sky' : 'Measured sunlight' + (x.sunless ? ', cloudless sky where missing' : '')],
+    d.pairs([['Standard', x.both ? 'IEEE 738 and CIGRE TB 601' : NAME[x.main]], ['Heat from the sun', p.solar === 'off' ? 'None' : p.solar === 'clear' || x.sunless === x.n ? 'Cloudless sky' : (x.csv ? 'Sunlight in the file' : 'NASA POWER sunlight, modelled from satellite data') + (x.sunless ? ', cloudless sky where missing' : '')],
       x.skySun && ie && ['Atmosphere, IEEE 738', p.atmosphere === 'industrial' ? 'Industrial' : 'Clear'], x.skySun && ci && ['Clearness ratio, CIGRE TB 601', w.plain(p.Ns)], x.skySun && ci && ['Reflectance of the ground, CIGRE TB 601', w.plain(p.albedo)],
       ['Static weather, air temperature', w.plain(p.stat.Ta) + ' °C'], ['Static weather, wind speed', w.plain(p.stat.V) + ' m/s'], p.stat.V > 0 && ['Static weather, angle of the wind to the line', w.plain(p.stat.angle) + '°'], ['Static weather, solar irradiance', G(p.stat.S) + ' W/m²']]);
   }
@@ -325,7 +335,8 @@
       else {
         d.p(hasS && (a.below === 0 ? 'The whole curve lies on or above the static rating of ' + w.A(a.stat) + '.' : a.below === x.n ? 'The whole curve lies below the static rating of ' + w.A(a.stat) + ': even the best ' + x.one + ', at ' + w.A(a.max) + ', falls ' + w.A(a.stat - a.max) + ' short of it.' :
             'The curve stays at or above the static rating of ' + w.A(a.stat) + ' for ' + x.share(x.n - a.below) + ' of ' + x.many + ' and falls below it in the last ' + x.of(a.below).replace(/^one (hour|reading)$/, '$1') + '.'),
-          a.p95 - a.p5 > 1 && 'Between the rating met in 95% of ' + x.many + ' and the one met in 5% lies a range of ' + w.A(a.p95 - a.p5) + (a.p5 >= 0.5 ? ', from ' + w.A(a.p5) + ' to ' + w.A(a.p95) : ', since the first of them is 0 A') + '.',
+          a.p95 - a.p5 > 1 && (a.p5 >= 0.5 ? 'Between the rating met in 95% of ' + x.many + ' and the one met in 5% lies a range of ' + w.A(a.p95 - a.p5) + ', from ' + w.A(a.p5) + ' to ' + w.A(a.p95) + '.' :
+            'The rating met in 95% of ' + x.many + ' is 0 A, and the one met in 5% of them is ' + w.A(a.p95) + '.'),
           standards(x, w));
       }
       var row = function(name, f){ var u = f(a), v = b && f(b); return [name, R.group(Math.round(u))].concat(hasS ? [u === a.stat && name === 'Static rating' ? '100%' : Math.round(100 * u / a.stat) + '%'] : [], b ? [R.group(Math.round(v)), u >= 0.5 ? sign(v / u - 1, 1) : '–'] : []); };
@@ -348,10 +359,9 @@
           var zeroDays = lows.filter(function(q){ return q.y < 0.5; }).length;
           d.p(zeroDays > 1 ? 'On ' + zeroDays + ' of the ' + lows.length + ' days the lowest rating is 0 A. The best day is ' + x.dayName(lows[hi].x) + ', which never falls below ' + w.A(lows[hi].y) + '.' :
               'The lowest day is ' + x.dayName(lows[lo].x) + ', at ' + w.A(lows[lo].y) + ', and the best is ' + x.dayName(lows[hi].x) + ', which never falls below ' + w.A(lows[hi].y) + '.',
-            hasS && (dip === 0 ? 'No day falls below the static rating.' : dip === lows.length ? 'Every day falls below the static rating at some point.' : 'The rating falls below the static rating at some point on ' + (dip === 1 ? 'one day' : R.count(dip) + ' of the ' + lows.length + ' days') + spread(lows.filter(function(q){ return q.y < a.stat; }).map(function(q){ return q.x; }), x, R) + '.'),
-            x.loaded && x.fixed && (function(){ var q = lows.filter(function(z){ return z.y < p.load; }).length; return q === 0 ? 'No day falls below the load of ' + w.A(p.load) + '.' : q === lows.length ? 'Every day falls below the load of ' + w.A(p.load) + ' at some point.' : (hasS && dip && dip < lows.length ? 'It' : 'The rating') + ' falls below the load of ' + w.A(p.load) + ' on ' + (q === 1 ? 'one day.' : R.count(q) + ' days.'); })());
+            daySentences(x, w, R, lows, dip));
         } else d.p('The rating is highest ' + x.when(a.maxAt) + x.tie(x.rate, a.maxAt, 0.5) + ', at ' + w.A(a.max) + ', and lowest ' + x.when(a.minAt) + x.tie(x.rate, a.minAt, 0.5) + ', at ' + w.A(a.min) + '.',
-          x.loaded && !x.steadyL && 'The load in the file ' + (x.past.length === 0 ? 'stays under the rating throughout.' : x.past.length === x.n ? 'is above the rating throughout.' : 'is above the rating in ' + x.of(x.past.length) + '.'));
+          x.loaded && !x.steadyL && !(a.head < -0.5 && !x.level) && 'The load in the file ' + (x.past.length === 0 ? 'stays under the rating throughout.' : x.past.length === x.n ? 'is above the rating throughout.' : 'is above the rating in ' + x.of(x.past.length) + '.'));
       } else d.p('It stays at ' + w.A(a.min) + ' throughout' + (hasS && a.min >= 0.5 ? ', ' + w.to(a.min, a.stat, S) : '') + '.');
     }
     if(!x.flat) byPeriod(d, x, w, R);
@@ -371,12 +381,16 @@
       if(x.n > 1){
         d.p('{fig:temp} shows ' + (pics.hourly ? 'the temperature of the conductor and of the air.' : 'the highest temperature of the conductor and of the air on each day.'));
         d.fig('temp', pics.temp, pics.hourly ? 'Temperature of the conductor' : 'Highest temperature of the conductor on each day');
+        var near = x.past.filter(function(k){ return a.temp[k] <= p.Tmax + 0.05; }).length;
         var cool = minOf(a.temp), where = w.where(x.overAt);
         d.p(a.hot - cool < 0.05 ? 'The temperature is ' + w.C(a.hot) + ' throughout.' : 'The conductor is hottest ' + x.when(a.hotAt) + x.tie(x.temp, a.hotAt, 0.05) + ', at ' + w.C(a.hot) + ', ' + (Math.abs(a.hot - p.Tmax) < 0.05 ? 'which is its maximum.' : w.C(Math.abs(a.hot - p.Tmax)) + (a.hot > p.Tmax ? ' over its maximum.' : ' under its maximum.')),
-          over === 0 ? 'It never passes the maximum.' : over === x.n ? 'It is over the maximum in every ' + x.one + '.' : 'It is over the maximum in ' + x.of(over) + ', or ' + x.share(over) + ' of the ' + R.group(x.n) + (where ? ', all ' + where : '') + '.',
+          over === 0 ? (a.hot - p.Tmax > 0.005 ? 'It is never more than 0.05 °C over the maximum.' : 'It never passes the maximum.') : over === x.n ? 'It is over the maximum in every ' + x.one + '.' : 'It is over the maximum in ' + x.of(over) + ', or ' + x.share(over) + ' of the ' + R.group(x.n) + (where ? ', all ' + where : '') + '.',
           b && Math.round(10 * b.hot) !== Math.round(10 * a.hot) && 'By ' + NAME[x.other] + (a.hot - cool < 0.05 ? ' it is ' : ' the hottest ' + x.one + ' is at ') + w.C(b.hot) + (b.over === 0 && over === 0 ? '.' : ', with ' + (b.over === over ? 'the same count' : x.of(b.over)) + ' over the maximum.'));
         if(x.level) d.p('The headroom, which is the rating less the load, is ' + w.A(a.head) + ' in every ' + x.one + '.');
-        else d.p(a.head < -0.5 && 'The load is above the rating in ' + (x.past.length === x.n ? 'every ' + x.one : x.of(x.past.length)) + '.', 'The headroom, which is the rating less the load, is lowest ' + x.when(a.headAt) + x.tie(x.room, a.headAt, 0.5) + '. The line could then carry ' + w.A(a.dyn[a.headAt]) + (Math.abs(a.head) < 0.5 ? ', the same as the load' : ', ' + w.A(Math.abs(a.head)) + (a.head < 0 ? ' less' : ' more') + ' than the load') + (x.fixed ? '' : ' of ' + w.A(x.L(a.headAt))) + '.',
+        else d.p(a.head < -0.5 && 'The load is above the rating in ' + (x.past.length === x.n ? 'every ' + x.one : x.of(x.past.length)) + '.',
+          // Settled in each hour, a load above the rating is over the maximum, but the count starts 0.05 °C past it.
+          p.thermal !== 'transient' && a.head < -0.5 && near > 0 && 'In ' + (near === 1 ? 'one' : R.group(near)) + ' of those ' + x.many + ' the conductor is no more than 0.05 °C over its maximum, which is not counted as over it.',
+          'The headroom, which is the rating less the load, is lowest ' + x.when(a.headAt) + x.tie(x.room, a.headAt, 0.5) + '. The line could then carry ' + w.A(a.dyn[a.headAt]) + (Math.abs(a.head) < 0.5 ? ', the same as the load' : ', ' + w.A(Math.abs(a.head)) + (a.head < 0 ? ' less' : ' more') + ' than the load') + (x.fixed ? '' : ' of ' + w.A(x.L(a.headAt))) + '.',
           p.thermal === 'transient' && x.past.length !== over && 'The two counts differ because the temperature is carried from one ' + x.one + ' to the next, while a rating takes the weather of its own ' + x.one + ' as settled.');
       } else d.p((a.hot > p.Tmax + 0.05 ? 'That is over the maximum of ' + p.Tmax + ' °C' : 'That is within the maximum of ' + p.Tmax + ' °C') + ', and the rating is ' + w.A(Math.abs(a.head)) + (a.head < 0 ? ' less' : ' more') + ' than the load.');
     }
@@ -392,6 +406,19 @@
       near ? 'The two standards are within 2% of each other at the firm rating and part where the rating is high: at the one met in 5% of ' + x.many + ', ' + NAME[x.other] + ' is ' + w.gap(b.p95, a.p95) + '.' :
         NAME[x.other] + ' is ' + w.gap(b.p5, a.p5) + ' at the firm rating and ' + w.gap(b.p95, a.p95) + ' at the one met in 5% of ' + x.many + '.';
   }
+  // How many days fall below the static rating and, with a steady load, below the load: each said once.
+  function daySentences(x, w, R, lows, dip){
+    var a = x.a, p = x.p, hasS = a.stat >= 0.5, load = x.loaded && x.fixed, q = load ? lows.filter(function(z){ return z.y < p.load; }).length : 0, L = load ? 'the load of ' + w.A(p.load) : '';
+    // Where no day falls below either, the higher of the two says both.
+    if(load && q === 0 && (!hasS || dip === 0)) return !hasS ? 'No day falls below ' + L + '.' : p.load > a.stat ? 'No day falls below ' + L + ', which is above the static rating.' : 'No day falls below the static rating.';
+    var s = !hasS ? '' : dip === 0 ? 'No day falls below the static rating.' : a.below === x.n ? 'Every ' + x.one + ' of every day is below the static rating.' : dip === lows.length ? 'Every day falls below the static rating at some point.' :
+      'The rating falls below the static rating at some point on ' + (dip === 1 ? 'one day' : R.count(dip) + ' of the ' + lows.length + ' days') + spread(lows.filter(function(z){ return z.y < a.stat; }).map(function(z){ return z.x; }), x, R) + '.';
+    if(!load) return s;
+    var t = q === 0 ? 'No day falls below ' + L + '.' : x.past.length === x.n ? 'Every ' + x.one + ' of every day is below ' + L + '.' : q === lows.length ? 'Every day falls below ' + L + ' at some point.' :
+      (hasS && dip && dip < lows.length ? 'It' : 'The rating') + ' falls below ' + L + ' on ' + (q === 1 ? 'one day.' : R.count(q) + ' days.');
+    return s + (s ? ' ' : '') + t;
+  }
+
   // The months a set of days falls in, when they are few.
   function spread(days, x, R){
     if(days.length < 2) return '';
@@ -424,7 +451,9 @@
       }), note: (long ? 'The other ' + (rows.length - KEEP) + ' days are left out. ' : '') + 'The firm rating is the one met in 95% of the ' + word + '’s ' + x.many + '.' + (t.load ? ' The last two columns are the hottest conductor and the ' + x.many + ' it is over its maximum.' : '') });
     if(!long && whole.length > 1){
       var F = whole.map(function(q){ return Math.round(q[5]); }), hi = R.argmax(F), lo = R.argmin(F), some = whole.length < rows.length ? 'Among the ' + word + 's with a full count of ' + x.many + ', the' : 'The';
-      if(F[hi] > F[lo]) d.p(some + ' firm rating is highest ' + (t.byDay ? 'on ' : 'in ') + label(whole[hi][0], true) + ', at ' + w.A(F[hi]) + ', and lowest ' + (t.byDay ? 'on ' : 'in ') + label(whole[lo][0], true) + ', at ' + w.A(F[lo]) + ', a difference of ' + w.A(F[hi] - F[lo]) + '.');
+      // Every month or day that shares an end is named, or counted when there are many.
+      var at = function(v){ var s = whole.filter(function(q, i){ return F[i] === v; }); return (t.byDay ? 'on ' : 'in ') + (s.length > 4 ? R.count(s.length) + ' of the ' + word + 's' : R.list(s.map(function(q){ return label(q[0], true); }))); };
+      if(F[hi] > F[lo]) d.p(some + ' firm rating is highest ' + at(F[hi]) + ', at ' + w.A(F[hi]) + (F[lo] === 0 ? ', and is 0 A ' + at(0) + '.' : ', and lowest ' + at(F[lo]) + ', at ' + w.A(F[lo]) + ', a difference of ' + w.A(F[hi] - F[lo]) + '.'));
     }
   }
 
@@ -460,7 +489,7 @@
         rows: five.map(function(k){ return [x.date(x.t[k], true) + ', ' + two(x.t[k].getUTCHours()) + ':' + two(x.t[k].getUTCMinutes()), R.group(Math.round(a.dyn[k])), R.group(x.Ta(k), 1), x.V(k).toFixed(2)].concat(dirs ? [Math.round(x.angle(k)) + '°'] : [], sun ? [a.qs[k].toFixed(1)] : []); }) });
       var vm = Math.max.apply(null, five.map(x.V)), slow = five.every(function(k){ return x.V(k) < x.windMean; }), hot = five.every(function(k){ return x.Ta(k) > x.airMean; });
       var place = x.under.length > 5 && x.under.length < x.n ? w.where(x.under) : '';
-      d.p(slow && 'All five had a wind of ' + (Math.ceil(vm * 10) / 10).toFixed(1) + ' m/s or less, against a mean of ' + x.windMean.toFixed(1) + ' m/s' + (hot ? ', and air warmer than the mean of ' + w.C(x.airMean) : '') + '.',
+      d.p(slow && 'All five had a wind of ' + vm.toFixed(2) + ' m/s or less, against a mean of ' + x.windMean.toFixed(1) + ' m/s' + (hot ? ', and air warmer than the mean of ' + w.C(x.airMean) : '') + '.',
         place && 'The ' + x.of(x.under.length) + ' below the static rating all fall ' + place + '.');
     } else if(a.zeros.length >= 5){
       var z = a.zeros, T = z.map(x.Ta), q = z.map(function(k){ return a.qs[k]; }), wz = w.where(z), mm = function(v){ return [Math.min.apply(null, v), Math.max.apply(null, v)]; }, TT = mm(T), QQ = mm(q);

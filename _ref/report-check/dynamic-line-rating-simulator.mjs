@@ -60,7 +60,7 @@ export default {
   facts: d => {
     const a = d.M[d.main], n = a.dyn.length, out = [], A = v => grp(Math.round(v)) + ' A', MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const at = (m, q) => { const s = [...m.dyn].sort((p, r) => p - r), k = q * (n - 1), i = Math.floor(k); return s[i] + ((s[i + 1] ?? s[i]) - s[i]) * (k - i); };
-    const near = v => { const u = Math.round(v), q = u >= 1e4 ? 100 : u >= 100 ? 10 : 1; return grp(Math.round(u / q) * q) + ' A'; };
+    const near = v => { const u = Math.round(v), q = u >= 1e4 ? 100 : u >= 100 ? 10 : 1; return grp(Math.round(v / q) * q) + ' A'; };
     const clock = i => new Date(d.t[i]).toISOString().slice(11, 16), day = i => { const t = new Date(d.t[i]); return t.getUTCDate() + ' ' + MON[t.getUTCMonth()]; };
     const under = a.dyn.filter(v => v < a.stat).length, low = a.dyn.indexOf(Math.min(...a.dyn)), top = Math.max(...a.dyn), flat = top - a.dyn[low] < 0.5, one = new Set(d.t.map(t => Math.floor(t / 864e5))).size === 1;
     const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], num = k => words[k] || grp(k);
@@ -81,7 +81,9 @@ export default {
       out.push([1, 'the hottest moment', new RegExp('hottest [^.]*at ' + clock(hot) + '[^.]*about ' + grp(Math.round(a.temp[hot])) + ' °C')], [5, 'the hottest conductor', grp(a.temp[hot], 1) + ' °C'], [5, 'the hours over the maximum', new RegExp('over the maximum ' + grp(over) + '\\b')]);
       out.push([5, 'the lowest headroom', (room[least] < 0 ? '−' : '') + A(Math.abs(room[least]))], [5, 'and when', clock(least)]); if (past) out.push([5, 'the hours the load is above the rating', 'above the rating in ' + num(past) + ' ']);
     }
-    if (d.M.cigre && d.M.ieee) { const c = d.M.cigre, g = Math.round(100 * (at(c, 0.5) / at(a, 0.5) - 1)); out.push([5, 'the second standard’s static rating', 'CIGRE TB 601 ' + A(c.stat)]); if (g && a.stat >= 0.5) out.push([1, 'the second standard’s median against the first', Math.abs(g) + '% ' + (g > 0 ? 'higher' : 'lower')]); }
+    if (d.M.cigre && d.M.ieee) { const c = d.M.cigre, g = Math.round(100 * (at(c, 0.5) / at(a, 0.5) - 1)); out.push([5, 'the second standard’s static rating', 'CIGRE TB 601 ' + A(c.stat)]); // Where the firm rating and the median differ alike to one decimal, the summary says that decimal for both.
+      const r1 = k => (100 * (at(c, k) / at(a, k) - 1)).toFixed(1), one = r1(0.05) === r1(0.5) ? '|' + r1(0.5).replace('-', '').replace('.', '\\.') + '% ' : '';
+      if (g && a.stat >= 0.5) out.push([1, 'the second standard’s median against the first', new RegExp('(' + Math.abs(g) + '% ' + one + ')' + (g > 0 ? 'higher' : 'lower'))]); }
     return out;
   }
 };
