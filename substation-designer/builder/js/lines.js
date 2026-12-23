@@ -17,7 +17,7 @@
 import { DEFS, resolveParams } from './library.js';
 import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
 import { bundleN, bundleParts, bundleClamp } from './parts/structures.js';
-import { gantryString } from './parts/line-gantry.js';
+import { gantryString, pinnedAt } from './parts/line-gantry.js';
 import { formFor, isFlat, towerDims } from './parts/transmission-tower.js';
 
 const LAYER = 'tl';
@@ -152,7 +152,8 @@ function gantryClamp(S, F, k, to) {
   d[2] -= 0.1 * Math.hypot(d[0], d[1]);
   const u = norm(d), b = pin.map((v, i) => v + u[i] * R.P.strL);
   const g = new Geo();
-  const pd = gantryString(g, pin, b, F.c, { ins: R.P.ins }).pad;
+  const pinned = pinnedAt(R.P, R.pins[k]);
+  const pd = gantryString(g, pin, b, F.c, { ins: R.P.ins, pull: R.P.pull, up: pinned.up, from: R.toWorld(pinned.from) }).pad;
   const lead = R.lead && R.lead[k];
   if (lead && lead.defer) hangLead(S, R, k, R.toBay(b));
   else {

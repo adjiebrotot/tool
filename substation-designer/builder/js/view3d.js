@@ -9,7 +9,7 @@
 
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
-import { movePrim, insProfile, widthAt, discProfile, latMembers, sub, dot, cross, norm } from './geo.js';
+import { movePrim, insProfile, widthAt, discProfile, latMembers, latFit, sub, dot, cross, norm } from './geo.js';
 export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
@@ -206,6 +206,7 @@ const angleOf = (w, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, w], [0, w]];
    legs turned in. Sizes follow the member's width (L45 on a 0.3 m support leg, L150 at the foot of
    a tower). */
 function lattice(q, out) {
+  if (q.leg) return latticeFit(q, out);
   const M = latMembers(q);
   if (!M) return;
   const { sub, dot, cross, unit } = V3, big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
@@ -383,6 +384,18 @@ function flatBar({ pts: P, r, bar }) {
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
   return g;
 }
+// A lattice that says its steel sizes (geo.js latFit): the same corner angles, the bracing cut to its bolts
+function latticeFit(q, out) {
+  const M = latFit(q);
+  if (!M) return;
+  const { sub, dot, unit } = V3, flat = (v, d) => { const k = dot(v, d); return unit(v.map((x, i) => x - d[i] * k)); };
+  const at = [[3, 0], [1, 0], [1, 2], [3, 2]];
+  M.chords.forEach(([a, b], i) => {
+    const d = unit(sub(b, a)), [f, h] = at[i].map(k => flat(M.faces[k].n.map(x => -x), d));
+    bar(a, b, f, h, angleOf(...q.leg), out);
+  });
+  for (const b of M.br) bar(b.a, b.b, b.v, b.n, angleOf(...(q.bl || q.leg)), out);
+}
 /* A section drawn out along its axis (geo.js ext): the outline and its holes capped at both ends,
    its sides sharing a normal round a rounded corner and keeping an edge at a square one. */
 function extrude(q) {
@@ -414,8 +427,9 @@ function extrude(q) {
 }
 /* Bolt heads: each a hexagon on a round washer, r half the head's width across its corners. One
    unit head, set down at every place, in one geometry. */
-let head;
+let head, plainHead;
 function boltHeads(q) {
+  if (!plainHead) plainHead = mergeAll([new T.CylinderGeometry(1, 1, 0.95, 6, 1, true).translate(0, 0.475, 0), new T.ShapeGeometry(new T.Shape([1, 3, 5, 7, 9, 11].map(i => new T.Vector2(Math.cos(i * Math.PI / 6), Math.sin(i * Math.PI / 6))))).rotateX(-Math.PI / 2).translate(0, 0.95, 0)]);
   if (!head) {
     const w = new T.CylinderGeometry(1.35, 1.35, 0.25, 10, 1, true).translate(0, 0.125, 0), top = new T.RingGeometry(0.7, 1.35, 10, 1).rotateX(-Math.PI / 2).translate(0, 0.25, 0);
     const h = new T.CylinderGeometry(1, 1, 0.95, 6, 1, true).toNonIndexed(), cap = new T.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 1.2, 0);
@@ -424,7 +438,7 @@ function boltHeads(q) {
     cap.rotateY(Math.PI / 2);
     head = mergeAll([w, top, BGU.mergeVertices(h), cap]);
   }
-  const n = q.pts.length, P = head.attributes.position, N = head.attributes.normal, I = head.index, V = P.count, pos = new Float32Array(V * n * 3), nor = new Float32Array(V * n * 3), idx = new Array(I.count * n);
+  const H = q.plain ? plainHead : head, n = q.pts.length, P = H.attributes.position, N = H.attributes.normal, I = H.index, V = P.count, pos = new Float32Array(V * n * 3), nor = new Float32Array(V * n * 3), idx = new Array(I.count * n);
   const Q = new T.Quaternion().setFromUnitVectors(UP(), new T.Vector3(...q.a)), v = new T.Vector3();
   for (let i = 0; i < V; i++) {
     v.fromBufferAttribute(P, i).multiplyScalar(q.r).applyQuaternion(Q);

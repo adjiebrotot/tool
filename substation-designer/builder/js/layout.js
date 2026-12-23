@@ -939,7 +939,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const pin = (x, w) => (S.pins && S.pins.get(bay.id + '|' + G.R.el.id + '|' + w)) ?? x;
     const xa = pin(clearOf((dir > 0 ? Math.min(...fx) : Math.max(...fx)) - dir * (sL + 0.4), -dir), 'a');
     const gz = G.end ? (G.R.P.beamZ || c.spanZ) : c.spanZ;
-    const face = G.end && G.R.P.style === 'tubular' ? 0.2 : gantryCw(c.Um) / 2;
+    const face = G.end && G.R.P.style !== 'lattice' ? 0.2 : gantryCw(c.Um) / 2;
     const xb = G.end ? G.R.el.x : pin(clearOf((dir > 0 ? Math.max(...tx) : Math.min(...tx)) + dir * (sL + 0.4), dir), 'b');
     const by = { yard: yard.id, bay: bay.id, col: bay.col, side: bay.side, pad: baseW(portalCw(c.Um), c.spanZ + girderD(c.Um)) + 0.65 }, id = bay.id + '|' + G.R.el.id + '|';
     if (!placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - xa) < 1.5)) S.spanAt.push({ ...by, key: id + 'a', x: xa, out: -dir });

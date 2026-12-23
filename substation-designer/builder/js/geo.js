@@ -7,7 +7,8 @@
    ins   { p, a, len, r (shed radius), rc (core radius), n (sheds) }    an insulator
    ring  { c, R, r }                                                    a horizontal torus
    sph   { c, r }
-   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
+   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers);
+                                                                        leg, bl, e, open give its steel (latFit)
    tube  { pts, r, bar }                                                a conductor or a pipe; with bar, a flat
                                                                         bar 2r high whose outer face (the right
                                                                         of the way it runs) stands r out from the
@@ -30,6 +31,7 @@
                                                                         outlines and the steel tables)
    bolts { pts, a, r }                                                  bolt heads (hexagon on a washer), all
                                                                         facing a, r half a head's width. 3D only
+                                                                        (plain: true, the hexagon alone)
    A ring is level unless it carries an axis a (a fan's guard, a pipe's flange: 3D only then), and
    may carry sg, its segments [round the wire, round the ring].
    A box can carry bores ([local y, local z, radius] along local x).
@@ -467,4 +469,46 @@ export function roundedRun(points, radius = 0.12) {
   }
   out.push(pts.at(-1));
   return out;
+}
+
+/* The same member as its steel is cut and bolted, for a lattice that says its sizes: q.leg [w, t]
+   the corner angles, q.bl [w, t] the bracing, q.e [e0, e1] how far in from either end the first
+   bracing sits (clear of a shoe or a gusset), q.open [true, true] an end with no bars square across
+   it (the next length has them). Each brace is one bolt gauge in from the corner's heel
+   and set off along it, so neighbours at a node do not foul; single bracing goes inside the corner
+   angles, and the second of a crossed pair outside them, back to back at the crossing. Gives
+   { chords, faces, br: [{ a, b, v, n }], bolts: [{ a, pts }] }: v along a brace's flat leg, n along
+   its free one, bolts by the way they face. */
+export function latFit(q) {
+  const M = latMembers(q);
+  if (!M) return null;
+  const [lw, lt] = q.leg, [bw, bt] = q.bl || q.leg, [e0, e1] = q.e || [0, 0], open = q.open || [], X = q.br === 'x', br = [], heads = [];
+  const go = (p, d, k) => p.map((x, i) => x + d[i] * k), st = p => dot(sub(p, q.p), M.u);
+  for (const F of M.faces) {
+    const [lo, hi] = F.br.slice(-2), s = norm(sub(lo[1], lo[0])), up = [0, 1].map(i => norm(sub(hi[i], lo[i])));
+    let N = norm(cross(s, up[0]));
+    if (dot(N, F.n) < 0) N = N.map(x => -x);
+    const pts = [];
+    F.br.forEach(([a, b], j) => {
+      const ka = st(a), kb = st(b), flat = Math.abs(ka - kb) < 0.02;
+      if (flat && (ka < 0.02 && open[0] || ka > M.L - 0.02 && open[1])) return;
+      const out = X && !flat && j % 2 === 1;
+      // The bolt at one end: in from the heel, and along the corner towards the brace's other end
+      const at = (p, k, to) => {
+        const i = dot(sub(p, lo[0]), s) > dot(sub(lo[1], lo[0]), s) / 2 ? 1 : 0, foot = k < 0.02, head = k > M.L - 0.02;
+        const way = flat ? (foot ? 1 : -1) : Math.sign(to - k), end = foot ? e0 : head ? e1 : 0;
+        const off = foot || head ? end + (flat ? bw / 2 + 0.005 : open[foot ? 0 : 1] ? 0.7 * bw : 1.4 * bw + 0.02) : X || flat ? 0 : 0.7 * bw + 0.1 * lw;
+        return go(go(p, s, (i ? -1 : 1) * 0.52 * lw), up[i], way * off);
+      };
+      const pa = at(a, ka, kb), pb = at(b, kb, ka), d = sub(pb, pa), L = len(d);
+      if (L < 0.12 || !flat && (kb - ka) * dot(d, M.u) <= 0) return;
+      const u = d.map(x => x / L), n = out ? N : N.map(x => -x), v = cross(n, u), ex = Math.min(0.03, 0.3 * lw), z = out ? 0 : lt;
+      const o = n.map((x, i) => x * z - v[i] * bw / 2);
+      br.push({ a: go(go(pa, u, -ex), o, 1), b: go(go(pb, u, ex), o, 1), v, n });
+      for (const [p, w] of [[pa, 1], [pb, -1]]) for (let i = 0; i < (bw >= 0.08 ? 2 : 1); i++) pts.push(go(go(p, u, w * i * 0.05), N, out ? bt : 0));
+      if (out) pts.push(go(pa.map((x, i) => (x + pb[i]) / 2), N, bt));
+    });
+    heads.push({ a: N, pts });
+  }
+  return { ...M, br, bolts: heads };
 }
