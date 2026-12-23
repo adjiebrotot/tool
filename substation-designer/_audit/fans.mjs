@@ -136,7 +136,7 @@ for (const [mva, hv, lv] of [[1, 11, 0.4], [2, 11, 0.4], [3, 33, 11], [5, 33, 11
     tank({ mva, hv, lv, cooling, ...x }, mva + ' MVA ' + cooling + (Object.keys(x)[0] ? ' ' + Object.entries(x)[0].join(' ') : ''));
 for (const x of [{ L: 2.5 }, { L: 20 }, { W: 0.8 }, { W: 8 }, { H: 0.8 }, { H: 8 }, { lvS: 4 }]) tank({ mva: 60, ...x }, '60 MVA ' + Object.entries(x)[0].join(' '));
 for (const L of [6, 9, 12, 15, 18, 24, 30, 40]) for (const W of [4, 6, 8, 10, 14]) for (const H of [3, 4.5]) check('bld', { L, W, H }, L + ' x ' + W + ' x ' + H + ' m');
-for (const kva of [20, 60, 100, 200, 350, 500, 1000, 1250, 2000, 2500]) for (const x of [{}, { encl: 'canopy' }, { encl: 'container' }, { L: 1.5 }, { L: 14 }, { W: 0.8 }, { W: 4 }, { H: 1 }, { H: 4 }]) check('dg', { kva, ...x }, kva + ' kVA ' + JSON.stringify(x));
+for (const kva of [20, 60, 100, 200, 350, 500, 1000, 1250, 2000, 2500]) for (const x of [{}, { encl: 'canopy' }, { encl: 'container' }, { encl: 'open' }, { encl: 'open', L: 1.5 }, { encl: 'open', W: 0.8 }, { encl: 'open', H: 1 }, { L: 1.5 }, { L: 14 }, { W: 0.8 }, { W: 4 }, { H: 1 }, { H: 4 }]) check('dg', { kva, ...x }, kva + ' kVA ' + JSON.stringify(x));
 const clash = Object.entries(seen).filter(([k]) => k !== 'fans').map(([k, s]) => k + ': ' + [...s].slice(0, 6).join(', '));
 assert.deepEqual(clash, [], 'something on the tank stands in the cooling');
 if (process.argv.includes('-v')) console.log(seen.fans);

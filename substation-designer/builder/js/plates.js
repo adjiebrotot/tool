@@ -32,6 +32,7 @@ import { cvtMass } from './parts/capacitor-voltage-transformer.js';
 import { auxMass, dryOf } from './parts/small-tank.js';
 import { zigMass } from './parts/earthing-transformer.js';
 import { kioskMass } from './parts/marshalling-kiosk.js';
+import { dgMass } from './parts/diesel-generator.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -388,7 +389,7 @@ function plate(X, q, R, t) {
     const kva = +P.kva || 200, rpm = hz === 60 ? 1800 : 1500;
     top(nf(X, kva)); row('std', stdOf(X, 'dg')); row('prp', nf(X, kva) + ' kVA / ' + nf(X, kva * 0.8) + ' kW'); row('esp', nf(X, kva * 1.1) + ' kVA / ' + nf(X, kva * 0.88) + ' kW');
     row('volt', '400/230 V'); row('curr', nf(X, amps(kva * 1000, 400)) + ' A'); row('pf', '0' + dp(X) + '8');
-    row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, 900 + kva * 6.5));
+    row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, dgMass(P)));
   } else if (t === 'cse') {
     top(nf(X, Um)); row('std', stdOf(X, 'cse')); row('ins', insRow(X, I)); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
   } else {
@@ -633,9 +634,22 @@ function labelPic(c, s, W, H, lines, bg = '#ffffff', ink = BLK) {
 }
 
 /* Draw the picture of spec s on c, a context W by H */
+// Wear hearing protection (ISO 7010 M003): a white head in ear defenders on a blue disc
+function earPic(c, W, H) {
+  const r = Math.min(W, H) / 2, x = W / 2, y = H / 2;
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0b5aa8'; c.beginPath(); c.arc(x, y, r * 0.96, 0, 7); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y - r * 0.06, r * 0.34, r * 0.46, 0, 0, 7); c.fill();
+  c.fillRect(x - r * 0.17, y + r * 0.3, r * 0.34, r * 0.3);
+  c.beginPath(); c.ellipse(x, y + r * 0.78, r * 0.5, r * 0.26, 0, Math.PI, 0); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = r * 0.1; c.beginPath(); c.arc(x, y - r * 0.08, r * 0.56, Math.PI, 0); c.stroke();
+  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * r * 0.5, y, r * 0.15, r * 0.25, 0, 0, 7); c.fill(); }
+}
+
 export function drawPic(c, s, W, H) {
   c.save();
   if (SIGN_TXT[s.k]) hazard(c, s, W, H);
+  else if (s.k === 'ear') earPic(c, W, H);
   else if (s.k === 'np') ratingPlate(c, s, W, H);
   else if (s.k === 'label') labelPic(c, s, W, H, [{ t: s.l1, s: 0.55 }, { t: s.l2, s: 1 }, { t: s.l3, s: 0.75 }]);
   else if (s.k === 'bay') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);

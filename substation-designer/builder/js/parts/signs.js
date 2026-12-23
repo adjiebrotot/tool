@@ -12,6 +12,7 @@ export const SIGNS = {
   climb:     { a: 2 / 3 },   // danger, do not climb: structures, towers and masts
   cap:       { a: 3 / 2 },   // danger, stored charge: a capacitor bank's fence
   autostart: { a: 3 / 2 },   // warning, starts on its own: a standby generator
+  ear:       { a: 1 },       // wear hearing protection: a picture, no words
   label:     { a: 3 },       // an operating label: the bay, the switch and its tag
   bay:       { a: 3 },       // a bay's name board
   room:      { a: 2 },       // a door's sign: the room behind it
