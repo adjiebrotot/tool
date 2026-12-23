@@ -17,8 +17,9 @@ D. how it is built · E. how it is judged and checked · F. decisions.
 - **Page 1 is a cover**: the A mark, the study's title, what it covers, the tool, the date and time, the
   address, and the contents with page numbers.
 - **Every section starts on a new page.** Inside a section a heading never stands apart from what it
-  introduces, and a short table is never split.
-- **Header**, every page but the cover: tool name on the left, date and time of download on the right.
+  introduces, a figure stays with the paragraph that reads it, and a short table is never split. A table of
+  more than eleven years carries on in even parts under the same number.
+- **Header**, every page but the cover: the study's title on the left, date and time of download on the right.
 - **Footer**, every page: the tool's address on the left, `page / total` on the right.
 - Date and time: `Wednesday, 23 December 2026, 20:53:07 (GMT+8)`, on the reader's own clock.
 - File name: `capacity-expansion-planner-report-20261223-2053.pdf`.
@@ -114,45 +115,45 @@ which it does not name today.
 
 ## B. Content, tool by tool
 
-### 1. Capacity Expansion Planner
+The summaries below are models of the voice, written from each tool's own Quick Start. The program builds
+its own from the run in hand, under A3.
 
-1. **Executive Summary.** "A capacity expansion study was carried out with Adjie Brotools' Capacity
-   Expansion Planner. It covers a system with a peak demand of 1,000 MW in 2026, growing 3.0% a year,
-   and considers new gas, solar, wind and battery capacity over five decision years to 2050. The
-   least-cost plan builds 4,409 MW by 2046, led by Solar PV and Wind. Its present cost is $4.76 bn at
-   2026 prices and a 7.0% discount rate, a levelised cost of $49.19/MWh. Clean energy reaches 86% in
-   2046, and CO2 falls from 4.41 Mt in 2026 to 614 kt in 2046."
-2. **Methodology.** Least-cost optimisation of building and running together, solved with PyPSA's
-   multi-period formulation (PSA.js) and HiGHS. Formulas: objective, hourly balance, availability,
-   storage, build limits and net zero. Then typical days and their weights, the discount factor, the
-   yearly charge and the levelised cost.
-3. **Assumptions.** Kept: decision years and what each stands for, typical days, demand profile, one
-   copper-plate bus, prices and discount rate, annuity, solar and wind source with capacity factors,
-   firm availability, storage losses, capital cost change, build limits, load shedding, no reserve
-   margin. Left out: the solar panel and wind turbine conversion chain (tracker angle, cell temperature,
-   shear, cut-in speed), and the first-payment timing of the annuity.
-4. **Input Data.** Demand and planning years · Existing plants (MW, retirement year) · Technologies to
-   build (capital cost and its yearly change, fixed and running cost, CO2, capacity factor or
-   availability, life, earliest year, most in service) · Policy and economics (VoLL, carbon price,
-   net-zero year, discount rate).
+### 1. Capacity Expansion Planner (built)
+
+1. **Executive Summary.** As the program writes it today for Growing grid: "This study looks at a growing
+   power system. Its peak demand is 1,000 MW in 2026 and reaches about 1,800 MW by 2046, the last decision
+   year. Over the same years it loses 700 MW of the plant it relies on today, as Coal retires in 2036. The
+   question is what to build, how much of it and in which year, so that demand is met at the lowest total
+   cost to 2050." Then the answer, what it changes in energy and CO₂, what it costs, and the
+   simplifications that matter.
+2. **Methodology.** The least-cost plan (objective) · What every plan must respect (balance, availability,
+   capacity carried over between years, storage, and build limits, unit sizes and net zero only when in
+   use) · A year in a few typical days (weights) · Money across the years (yearly amount, discount factor,
+   present cost and levelised cost).
+3. **Assumptions.** Years and money · Demand · Generation and storage · The system as a whole. Left out:
+   the solar panel and wind turbine conversion chain, and the first-payment timing of the yearly amounts.
+4. **Input Data.** Demand and planning years · Policy and economics · Plant in service today · Technologies
+   that can be built (cost, then performance and limits) · Where the solar and wind data come from.
 5. **Results.**
-   - Key figures: present cost, LCOE, clean energy share, CO2 first and last year.
-   - Figure 1, Capacity and when to build: total MW first to last year, the technology built most, the
-     year with the largest build, what retires and when. Table: new build by decision year.
-   - Figure 2, Energy by source: the leading source at the start and at the end, the year it changes.
-   - Figure 3, Typical days, last decision year: what serves the peak hour, when storage charges and
-     discharges.
-   - Figure 4, Cost by year: the largest cost part, the dearest and cheapest year, LCOE first to last.
-   - Table: results by decision year.
+   - Key figures: present cost, levelised cost, generation without CO₂, new capacity.
+   - Capacity: Figure 1, then capacity added and retired, and capacity in service.
+   - Energy: Figure 2, who leads and when that changes, and energy by source.
+   - Typical days: the first and the last decision year side by side in Figures 3 and 4, read at the hour of
+     highest demand, with the hours storage fills and empties and what is curtailed.
+   - Cost: Figure 5, the largest part, the largest move from one decision year to the next.
+   - The decision years side by side: emissions, and firm plant against the peak.
+   - A one-year study has no energy figure and its tables merge.
 
 ### 2. Dynamic Line Rating Simulator
 
-1. **Executive Summary.** "A dynamic line rating study was carried out for the 22.8 km line from Picton
-   Substation to Kemerton Terminal, with an LA-280 Hawk conductor at a maximum of 75 °C, over the 8,760
-   hours of 2025. The dynamic rating is above the 515 A static rating in 99.9% of hours, at a median of
-   1,097 A (+113%). The firm dynamic rating is 751 A, 46% above static. The line is below its static
-   rating for 12 hours, the lowest being 397 A on 10 Dec 2025 at 13:00. By CIGRE TB 601 the static
-   rating is 522 A and the median 1,151 A."
+1. **Executive Summary.** "The 22.8 km line from Picton Substation to Kemerton Terminal is operated to a
+   fixed limit of 515 A, set for a hot, still day. Most days are neither. This study asks how much current
+   the line could have carried in each of the 8,760 hours of 2025, given the weather it stood in. / In
+   nearly every hour, the answer is more than the fixed limit: about 1,100 A in the middle hour of the year,
+   a little over twice the static rating. That extra room is not there every hour, though, and a limit that
+   can be counted on is lower, at about 750 A. / For 12 hours the weather was harsher than the fixed limit
+   assumes. The worst of them came on 10 December at 13:00, when the line could carry about 400 A." Then how
+   far the second standard agrees, and that the weather is that of a 50 km cell and not of the span.
 2. **Methodology.** The heat balance and its rating formula, how weather enters it, how static, dynamic
    and firm ratings differ, and the standard in use (both, when both are chosen: where they part on
    convection and clear-sky sun). With a load: how the conductor temperature is found.
@@ -176,17 +177,19 @@ which it does not name today.
 
 ### 3. ED/UC Simulator
 
-1. **Executive Summary.** "An economic dispatch was run on PJM 5-bus, a network of 5 buses, 6 branches,
-   5 generators and 3 loads, over 24 hours from 01/01/2026 00:00. Meeting a peak demand of 1,000 MW costs
-   $268,001 over the day. The average nodal price is $28.37/MWh, ranging from $10.00 to $39.94 across
-   hours and buses. Line D-E is at its 240 MW limit for 18 of the 24 hours."
+1. **Executive Summary.** "PJM 5-bus is a small network of five generators serving three loads. This study
+   asks which of them should run in each of 24 hours, so that a demand that peaks at 1,000 MW is met at the
+   lowest cost. / Running it that way costs about $268,000 over the day. The cheapest units run first, but
+   the network does not let them all through: line D-E is at its limit for 18 of the 24 hours, and dearer
+   plant has to run on the far side of it. / That is why the price depends on where power is used. It
+   averages about $28 a megawatt-hour, and across buses and hours it goes from $10 to $40."
 2. **Methodology.** Least operating cost over the whole horizon, with bus balance, DC power flow, branch
-   limits and output limits; commitment and ramp rules only when they are used. The way it was solved
-   (one of the four), and how a nodal price is found.
+   limits and output limits; commitment and ramp rules only when they are used, and how a nodal price is
+   found. Which engine solved it is left out.
 3. **Assumptions.** Kept: hourly steps, lossless DC power flow, units on or committed, prices as the cost
    of one more MW, load shedding value, no reserve and perfect forecasts, storage losses. Left out:
-   optimality gap and time limit, unless the solve stopped at the limit, which is then stated here and
-   in section 1.
+   optimality gap and time limit. A run that stopped before the best answer was proven says so in section 1,
+   since that bears on the result.
 4. **Input Data.** Units (kind, bus, rating, minimum, marginal cost; start-up, no-load, up and down times
    and ramps when committed) · Loads (bus, peak, profile) · Branches (from, to, reactance, rating) ·
    Storage and HVDC links when there are any · Dispatch settings.
@@ -201,10 +204,13 @@ which it does not name today.
 
 ### 4. Load Flow Simulator
 
-1. **Executive Summary.** "An AC load flow study was carried out on WSCC 9-bus, a network of 9 buses, 9
-   branches and 6 devices. It converged in 3 iterations. Losses are 4.64 MW, 1.5% of the 319.6 MW
-   supplied. Voltages lie between 0.996 p.u. at Bus 5 and 1.040 p.u. at Bus 1. The most loaded branch
-   is T2, at 85% of its 192.0 MVA. Every voltage and loading is within the limits set."
+1. **Executive Summary.** "This study takes one operating moment of WSCC 9-bus, a network of nine buses
+   supplied by three generators, and asks how the power flows through it and whether anything is pushed past
+   its limits. / Nothing is. Every voltage and every loading stays within the limits set. The tightest point
+   is transformer T2, which carries 85% of its rating, while every other branch has more room. / Voltages
+   stay close to nominal, lowest at Bus 5 and highest at Bus 1. Moving the power costs 4.6 MW in losses,
+   about 1.5% of what is supplied." A run with violations names the worst first, and a run that did not
+   converge has no report.
 2. **Methodology.** AC: power balance at each bus, the mismatch and the Newton-Raphson step, slack, PV
    and PQ buses, distributed slack when it is on. DC: the linear flow and what it leaves out.
 3. **Assumptions.** Kept: balanced three-phase steady state, constant power loads, no generator reactive
@@ -221,10 +227,13 @@ which it does not name today.
 
 ### 5. Transmission Line Optimal Router
 
-1. **Executive Summary.** "A least-cost route was searched between Picton Substation and Kemerton
-   Terminal, 22.8 km apart, within 3 km either side of the straight line. The route is 24.04 km long,
-   5.4% more than the straight line, and is estimated at $27.7M. It keeps clear of 7.9 km of avoided
-   land that the straight line would cross, and has 12 angle points, the sharpest at 46°."
+1. **Executive Summary.** "Picton Substation and Kemerton Terminal stand 22.8 km apart, with towns, reserves
+   and water between them. This study looks for the path of a new line that costs the least, while staying
+   clear of the land to be avoided. / The path it finds is 24 km long, only about 5% more than the straight
+   line. The detour is what keeps the line off nearly 8 km of land to avoid that the straight line would
+   have crossed. / It is estimated at about $28 million. Most of that is the line itself, and its 12 angle
+   points, the sharpest at 46°, account for the rest of the difference." Then that towers are not placed and
+   that the land comes from map data.
 2. **Methodology.** The cost of a metre (land factor, terrain factor, easement), how the map becomes a
    grid of costs, the search for the cheapest path, and how the path becomes spans and angle points.
 3. **Assumptions.** Kept: construction and easement cost, what is avoided and with what clearance, angle
@@ -242,12 +251,13 @@ which it does not name today.
 
 ### 6. Borrowing Capacity Calculator
 
-1. **Executive Summary.** "A borrowing capacity assessment was carried out for a two-applicant household
-   in Perth with an income of $140,000 a year and a $900,000 home. A lender would likely lend up to
-   $621,783, which is $118,217 short of what the purchase needs. Serviceability is the binding
-   constraint; the next limit, the deposit, is $18,217 above it. The largest price within reach is
-   $781,783. The repayment is assessed at $4,958 a month at 8.90%, leaving $250 a month and an income
-   cover of 1.03."
+1. **Executive Summary.** "A two-applicant household in Perth earning $140,000 a year hopes to buy a
+   $900,000 home. This study works out how much a lender would be likely to lend it, and which of the
+   lender's rules decides that. / The answer is about $620,000, which leaves the purchase nearly $120,000
+   short. What holds it back is serviceability, the monthly budget left after living costs and repayments at
+   the assessed rate. / The deposit is close behind: it would stop the loan only about $18,000 higher.
+   Raising one without the other would therefore change little. On these figures the highest price within
+   reach is about $780,000."
 2. **Methodology.** The lowest of four caps: serviceability, debt to income, loan to value, deposit.
    Counted income and tax, living costs against HEM, commitments, the assessment rate.
 3. **Assumptions.** All eight lines kept, reworded.
@@ -260,9 +270,11 @@ which it does not name today.
 
 ### 7. DCA Scenario Explorer
 
-1. **Executive Summary.** "A dollar-cost averaging study compared S&P500 and Risk-Free 5% from 23 December
-   2021 to 23 December 2026, with $500 a month in each. S&P500 ended highest at $40,950, $6,122 more than
-   Risk-Free 5%. On $30,500 topped up, it returned 34.26% against 14.19%."
+1. **Executive Summary.** "Two savers each put away $500 a month for five years, one into S&P500 and the
+   other into a risk-free account at 5%. This study asks what each would hold at the end of 2026, and how
+   rough the way there was. / S&P500 ends ahead, at about $41,000 against $35,000, on the same $30,500 put
+   in. / The lead was not there all along. It fell behind the risk-free account in {months}, and its value
+   was below the money put in for {months}." The last paragraph says that prices are real, and past.
 2. **Methodology.** Units bought, final value and ROI, the buy rule in use, how a simulated path is drawn
    (only when there is one), CAGR (TWR), CAGR (MWR), Sharpe and Sortino.
 3. **Assumptions.** Kept: real or simulated prices, shared trading days, when an order fills, fees and
@@ -282,8 +294,11 @@ which it does not name today.
 
 Same sections, with these differences:
 
-1. **Executive Summary.** "…compared 60/40 Balanced and 80/20 Growth… 60/40 Balanced ended highest at
-   $307,898, $11,371 more than 80/20 Growth. On $305,000 topped up, the returns are 0.95% and −2.78%."
+1. **Executive Summary.** "60/40 Balanced and 80/20 Growth receive the same money on the same days and
+   differ only in how much of it goes into shares. This study asks which of the two mixes served its owner
+   better. / 60/40 Balanced ends ahead, though by little: about $308,000 against $297,000, on $305,000 put
+   in. / Both spent {months} below the money put in, and the mix with more shares fell further." Portfolio
+   values are simulated or real as the run has them.
 2. **Methodology.** Adds the method in use (Towards Weight, Constant Weight, Constant Allocation or Trend
    Following), rebalance timing, fees and idle cash.
 4. **Input Data.** Adds target weights, contribution, schedule, method, fees and risk-free account.
@@ -293,10 +308,12 @@ Same sections, with these differences:
 
 ### 8. Finance vs Cash
 
-1. **Executive Summary.** "A financing comparison was carried out for a $50,000 purchase with $50,000 of
-   available cash earning 4.5% a year. Paying cash is the best strategy. The closest offer, 60mo Monthly
-   @ 5%, ends $731 short after 5.0 years and pays $6,461 of interest; 36mo Monthly @ 7% ends $2,060 short
-   after 3.0 years."
+1. **Executive Summary.** "A $50,000 purchase can be paid for in full today, or financed while the cash
+   stays invested at 4.5% a year. This study compares paying cash with each of the loan offers at hand. /
+   Paying cash comes out best. Every offer charges more than the money left invested earns, so none of them
+   catches up. / The closest is 60mo Monthly @ 5%, which ends about $730 behind after five years. The
+   difference is small next to the $6,500 of interest it pays, because the cash it leaves free keeps
+   earning."
 2. **Methodology.** Both paths from the same cash, Net Benefit as a formula, the effective rate, and the
    repayment formula of each loan type in the comparison only.
 3. **Assumptions.** Kept: starting cash and its return, same price either way, each offer scored at the
@@ -312,10 +329,11 @@ Same sections, with these differences:
 
 ### 9. Financial Freedom Calculator
 
-1. **Executive Summary.** "A financial freedom projection was carried out for a person aged 30, saving
-   $30,000 a year and planning to spend $60,000 a year in retirement, for the Just Die goal. The plan
-   reaches financial freedom at 46 years 4 months (April 2043), when the pot needed is $1.03m in today's
-   money. Stopping at 47 works, with $64k more than needed and a 52% chance across possible futures."
+1. **Executive Summary.** "A person of 30 saves $30,000 a year and plans to live on $60,000 a year once work
+   is optional. This study asks at what age that becomes possible, for the goal of having the money last to
+   the end of the plan. / It becomes possible at 46, in 2043, when the pot reaches about $1 million in
+   today's money. / Stopping at 47, as planned, leaves a small margin of $64,000. It is a margin on the
+   average path only: across the range of possible markets, the plan works in about half of them."
 2. **Methodology.** Freedom age as the first age the investment reaches the pot needed, real return, the
    savings model in use, the pot for the goal in use, the range of outcomes, chance it works.
 3. **Assumptions.** All six lines kept, with the explanation behind each (i) folded in where it changes
@@ -331,10 +349,12 @@ Same sections, with these differences:
 
 ### 10. Global Income Tax Calculator (English and Indonesian)
 
-1. **Executive Summary.** "Take-home pay was compared for two jobs: A$120,000 a year in Australia and
-   S$120,000 a year in Singapore. The job in Singapore leaves the most: US$86,231 a year, US$27,020 more
-   than Australia, at the exchange rates of 23 Dec 2026. Tax takes 24.1% of gross pay in Australia and
-   6.5% in Singapore."
+1. **Executive Summary.** "Two jobs pay the same number in two currencies: A$120,000 a year in Australia and
+   S$120,000 a year in Singapore. This study asks which of them leaves more to live on once tax and
+   compulsory contributions are taken, at the exchange rates of 23 December 2026. / The job in Singapore
+   does, by about US$27,000 a year. / Part of that is the currency, since its pay is worth more to begin
+   with. The rest is tax, which takes about a quarter of gross pay in Australia and less than a tenth in
+   Singapore."
 2. **Methodology.** Taxable income and take-home formulas, take-home to gross when it was used, then a
    short paragraph for each country in the comparison: tax year, bands, allowances and contributions
    applied. Countries not chosen are not mentioned.
@@ -350,9 +370,11 @@ Same sections, with these differences:
 
 ### 11. PPh 21 Pisah vs Gabung (English and Indonesian)
 
-1. **Executive Summary.** "The income tax (PPh 21) of a married couple without dependants was worked out
-   both ways the law allows, on a household salary of Rp 500 million a year split equally. Gabung Harta
-   costs Rp 44.3M a year (8.87%) and Pisah Harta Rp 62.9M (12.57%), so Gabung Harta saves Rp 18.6M a year."
+1. **Executive Summary.** "A married couple may be taxed together (Gabung Harta) or apart (Pisah Harta). For
+   a couple without dependants earning Rp 500 million a year, split equally, this study works out which
+   costs less. / Together does, by nearly Rp 19 million a year. / The reason is the way the tax is worked
+   out when they are apart: the two incomes are first added up and taxed as one, and the higher brackets
+   then apply to both. The gap changes with income, and {the crossover, where there is one}."
 2. **Methodology.** Net income and biaya jabatan, PTKP each way, the two tax formulas, the Pasal 17
    brackets, the legal basis (UU PPh Pasal 8).
 3. **Assumptions.** Kept: salary income only, biaya jabatan, both ways and their PTKP. Moved to the note
@@ -366,10 +388,12 @@ Same sections, with these differences:
 
 ### 12. Rent vs Own Home (English and Indonesian)
 
-1. **Executive Summary.** "A comparison of owning an $800,000 home and renting at $2,800 a month was
-   carried out over 30 years, in today's money. Owning ends $1.19m ahead: $1.73m of net equity against
-   $542k for renting. Owning overtakes renting for good in year 3. Both start with $192,000 of cash and a
-   housing budget of $3k to $4k a month."
+1. **Executive Summary.** "A household can buy an $800,000 home or rent one like it at $2,800 a month. Both
+   start with the same cash and the same housing budget, and whatever is not spent is saved. This study
+   follows the two paths over 30 years, in today's money. / Owning ends well ahead, with about $1.7 million
+   against $540,000. / Renting leads only at the start, while the cost of buying is still being recovered.
+   Owning passes it for good in year 3, and the gap widens from then on as the loan is paid down and the
+   home grows in value."
 2. **Methodology.** Net equity of each path, cash month by month, the loan and its repayment, home value,
    owning and renting costs, today's money. Rent-Then-Buy only when it is on.
 3. **Assumptions.** All nine lines kept, shortened: automatic budget and cash, savings rate, growth of
@@ -396,10 +420,12 @@ Same sections, with these differences:
 
 ### 13. Valuate Everything
 
-1. **Executive Summary.** "A price model was fitted to 18 listings of the Toyota Camry Hybrid to judge two items for
-   sale. 2021 Ascent Sport, 52,771 km is the best value, asking $2,396 (6.9%) below its fair price of
-   $34,765, within a range of $32,903 to $36,628. The model explains 68% of the variation in listed
-   prices, with a typical error of $1,863."
+1. **Executive Summary.** "Two used Toyota Camry Hybrids are on offer, and 18 similar listings show what the
+   market asks. This study uses those listings to work out what each car should cost for its age and
+   mileage, and which is the better buy. / The better buy is the 2021 Ascent Sport with 52,771 km. It is
+   offered for about $2,400 less than cars like it usually ask. / A price model is never exact. This one
+   explains about two thirds of the differences between listings, and is typically out by about $1,900, so
+   the saving is a little larger than the error."
 2. **Methodology.** Listings lifted to today's money, the regression in use, fair price, gap and range,
    what R² and the typical error mean.
 3. **Assumptions.** All five lines kept, reworded.

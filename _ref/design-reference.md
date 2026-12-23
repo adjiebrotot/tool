@@ -1397,6 +1397,7 @@ because that is how ✕ came to mean both "close" and "delete" on the same page.
 | **Refresh** loaded data to the latest | two arrows chasing round | `<button data-icon="refresh">Refresh</button>` | ⟳ (that only moves the view), ↺ |
 | **Share** a chart | Share ⌄ menu | `SharedShare` folds the chart's `⬇ SVG`, `⬇ PNG`, `⧉` into it | "Export", a row of four buttons |
 | **Download** an export | ⬇ + format | `⬇ SVG`, `⬇ PNG`, `⬇ CSV`, `⬇ .py` | ↓, 📥, "Export" |
+| **Download Report**, the PDF of a result | words, no picture | `ToolReport.attach(...)`, `.report-link` under the run button (see "Download Report") | "Export PDF", a second boxed button beside the run button |
 | **Copy** to the clipboard | ⧉ | `⧉`, titled "Copy PNG to clipboard" | ⧉ on a duplicate |
 | **Link** to a chart on its scenario | chain link (drawn in SVG) | the Share menu's Share as link row | 🔗 emoji |
 | **Embed** a chart on another site | </> | the Share menu's last row | |
@@ -1471,6 +1472,24 @@ accent fill: the dark theme's accent is pale.
   action at the top of that pane (PowerFactory's Generate Code).
 - **A destructive button is never the easy one.** Delete is a bare bin at the
   end of its row, red only on hover; a reset of the whole form asks first.
+
+### Download Report (`report/`)
+
+A tool that answers a question offers its answer as a PDF: `Download Report`, words only, in
+`.report-link`. Under the run button where there is one, at the foot of `.ctrl-panel` where the tool
+answers live, and as `⬇ Report` in the primary colour beside `⬇ CSV` on the Sensitivity page.
+
+- The page loads `report/button.css` and `report/button.js`, and nothing else of the report. The writer
+  (`<tool>/report.js`), its formulas, the fonts and the PDF library come on the first click, and the pages
+  are laid out in a worker, so the tool stays usable. A card in the corner follows the work and says where
+  the file went.
+- `ToolReport.attach({ tool, button, files, state, data })`, then `report.sync()` whenever the state may
+  have moved. The link is off while the tool works and while an input has moved since the result, hidden
+  while there is no result, and on when the result on screen is for the inputs on screen. On such a tool
+  the run button is off in that last state: there is nothing to run. A run in progress is `aria-busy` on
+  the run button, which is what a check waits on, never `disabled`.
+- What a report says, tool by tool, and how one is judged: `_ref/report-plan.md`. Check with
+  `node _ref/report-check.mjs <tool>`.
 
 ### 4. Check it
 
