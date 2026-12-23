@@ -502,6 +502,8 @@ function cleanP(type, P, v = VERSION) {
     const { z, ...rest } = out, was = resolveParams(defn, rest, {}), now = resolveParams(defn, out, {});
     for (const k of ['L', 'W', 'oil']) if (!(k in out) && now[k] !== was[k]) out[k] = was[k];
   }
+  // Nor did a variable reactor's lowest rating: its tank stays the one drawn for the usual 50%
+  if (type === 'reactor' && v < 3 && out.reg === 'vsr' && 'vmin' in out && !('vwind' in out)) out.vwind = 50;
   return out;
 }
 

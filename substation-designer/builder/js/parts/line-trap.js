@@ -162,9 +162,14 @@ def({
           const ro = R - k * (W.t + W.duct), rn = ro - W.t, e = Math.min(0.004, W.t * 0.2);
           d.rev([0, y, bottom], [0, 0, 1], [[0, rn + e], [0, ro - e], [e, ro], [H - e, ro], [H, ro - e], [H, rn + e], [H - e, rn], [e, rn], [0, rn + e]], 'enamel', 56);
           if (k === W.packs - 1) break;
-          // A ring sunk in the cylinder's wall with a tooth across the duct for each stick, in one piece
-          const pg = circle(rn + 0.003, 2 * N), hole = Array.from({ length: N }, (_, i) => { const a = (i + 0.5) * 2 * Math.PI / N, w = 0.007 / rn, q = rn - W.duct - 0.002; return [[a - w * 1.001, rn + 0.001], [a - w, q], [a + w, q], [a + w * 1.001, rn + 0.001]].map(([t, r]) => [r * Math.cos(t), r * Math.sin(t)]); }).flat();
-          d.ext([0, y, bottom - 0.002], [0, 0, 1], H + 0.004, pg, 'enamel', { u: [1, 0, 0], holes: [hole] });
+          // Teeth on the next cylinder in, one across the duct for each stick: drawn at the two open ends, where
+          // they are seen (behind the wall they showed through its facets' edges from afar)
+          const rb = rn - W.duct - 0.003, gear = [], pt = (r, a) => gear.push([r * Math.cos(a), r * Math.sin(a)]);
+          for (let i = 0; i < N; i++) {
+            const a = (i + 0.25) * 2 * Math.PI / N, w = 0.007 / rn;
+            pt(rb, a - w); pt(rn + 0.002, a - w); pt(rn + 0.002, a + w); pt(rb, a + w); pt(rb, a + Math.PI / N);
+          }
+          for (const z of [bottom - 0.002, bottom + H - 0.058]) d.ext([0, y, z], [0, 0, 1], 0.06, gear, 'enamel', { u: [1, 0, 0] });
         }
       }
 

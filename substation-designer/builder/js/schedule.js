@@ -141,7 +141,7 @@ export function schedule(S, d) {
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
-    if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
+    if (['tx', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }

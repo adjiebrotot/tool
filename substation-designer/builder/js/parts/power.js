@@ -91,7 +91,11 @@ const reLength = P => 2.0 + 1.05 * Math.pow(Math.max(1, P.mvar), 0.34) + 6 * reG
    report, Variable shunt reactors), so its depth widens the tank by twice as much and lengthens it by
    that for each of three limbs. Here: the change in that depth from the usual 50% range, m. With 0.05 m
    at 50%, a 250 Mvar 400 kV unit that goes down to 20% weighs the 367 t of Siemens' for Amprion. */
-export const reGrow = P => P.reg === 'vsr' && P.vmin > 0 ? Math.round(500 * ((1 / Math.sqrt(P.vmin / 100) - 1) / (Math.SQRT2 - 1) - 1)) / 1e4 || 0 : 0;
+// vwind is the lowest rating the tank is built for, where that is not the one in use (model.js, cleanP).
+export const reGrow = P => {
+  const r = P.vwind > 0 ? P.vwind : P.vmin;
+  return P.reg === 'vsr' && r > 0 ? Math.round(500 * ((1 / Math.sqrt(r / 100) - 1) / (Math.SQRT2 - 1) - 1)) / 1e4 || 0 : 0;
+};
 // The oil that adds, L: about 0.6 of the volume the tank gains, as on a transformer
 export const reOil = P => { const k = reGrow(P), D = reactorDims({ ...P, hv: 0 }); return k ? Math.round(600 * D.H * (D.W * D.L - (D.W - 2 * k) * (D.L - 6 * k)) / 100) * 100 : 0; };
 /* Outer HV bushings that lean out (offered here from 110 kV, judged): the terminals stay as far

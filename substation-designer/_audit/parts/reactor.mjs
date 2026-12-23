@@ -116,3 +116,16 @@ for (const [mvar, hv] of [[1, 11], [5, 33], [20, 66], [50, 132], [80, 400], [250
   // Turrets on the cover, and the tap changer's head clear of them
   for (const h of heads(m)) ok(Math.abs(h.p[1]) + h.r < m.D.L / 2 && Math.abs(h.p[0]) + h.r < m.D.W / 2, `${mvar} ${hv}: the head on the cover`);
 }
+
+/* A variable reactor saved before version 3 with its lowest rating set by hand keeps the tank it was
+   drawn with, and the rating; one saved since is sized by it, and so is an old one given vwind */
+{
+  const { normalise } = await import('../../builder/js/model.js'), { DEFS, resolveParams } = await import('../../builder/js/library.js');
+  const load = (v, P) => normalise({ v, items: [{ id: 'i1', type: 'reactor', x: 0, y: 0, P }] }).items[0].P;
+  const full = P => { const p = resolveParams(DEFS.reactor, P, {}), o = DEFS.reactor.build(p, { c: {} }); return { oil: p.oil, foot: o.foot, term: o.term }; };
+  const usual = full({ reg: 'vsr' }), old = load(2, { reg: 'vsr', vmin: 20 });
+  assert.deepEqual(full(old), usual); eq(old.vmin, 20);
+  assert.notDeepEqual(full(load(3, { reg: 'vsr', vmin: 20 })), usual);
+  assert.deepEqual(full({ ...old, vwind: 20 }), full(load(3, { reg: 'vsr', vmin: 20 })));
+  assert.deepEqual(load(2, { reg: 'vsr' }), { reg: 'vsr' }); assert.deepEqual(load(2, { vmin: 30 }), { vmin: 30 });
+}

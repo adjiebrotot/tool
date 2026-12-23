@@ -277,6 +277,8 @@ def({
       fixed: 'one rating, switched in and out by its breaker.',
       vsr: 'a variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below.' } },
     { k: 'vmin', label: 'Lowest rating', unit: '%', min: 20, max: 95, step: 5, def: () => 50, when: P => P.reg === 'vsr', tip: 'The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%. A lower one needs a bigger regulating winding, so a wider and longer tank, more oil and a bigger tap changer.' },
+    // Shown only where it differs: a design saved before the lowest rating sized the tank (model.js, cleanP)
+    { k: 'vwind', label: 'Tank built for', unit: '%', min: 20, max: 95, step: 5, def: (c, P) => P.vmin, when: P => P.reg === 'vsr' && P.vwind !== P.vmin, tip: 'The lowest rating the regulating winding, and so the tank and its oil, is built for. Set it to the lowest rating above to size the tank for that.' },
     { k: 'sound', label: 'Sound panels', opts: [['none', 'None'], ['panels', 'On the tank walls']], def: () => 'none', tip: '', tipOpts: {
       none: 'the bare tank between its stiffeners.',
       panels: 'lined steel panels between the stiffeners, where the hum would reach a neighbour. A specification may hold a reactor to 80 dB.' } },
