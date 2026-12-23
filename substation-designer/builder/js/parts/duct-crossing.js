@@ -105,7 +105,7 @@ def({
       if (open(s)) pit(g, { s, L, lp: pits[s], wy, zb, at, r, bore, use: ductUse(n, d, bore), gap: P.gap, duct, bh });
     }
     // On the plan: the duct bank as hidden lines over whatever crosses it
-    const m = g.box(0, 0, KERB_UP + 0.01, L, bw, 0.001, 'hid'); m.only2d = true;
+    const m = g.box(0, 0, KERB_UP + 0.01, L, bw, 0.001, 'hid'); m.only2d = m.planOnly = true;
     const out = { prims: g.p, term: {}, nolabel: true, foot: { x: L / 2, y: bw / 2 } };
     if (open(-1) || open(1)) out.open = [open(-1), open(1)];   // layout.js leaves these lids off
     return out;
