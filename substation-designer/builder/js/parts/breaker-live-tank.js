@@ -28,9 +28,9 @@
    0.255 m), where the yard's conductors land. Lever, rod and casting sizes are judged from
    photographs. */
 
-import { Detail, boltCircle, bolts, stays, dial } from './detail.js';
+import { Detail, boltCircle, bolts, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, clearanceN, SUPPORT, SUPSTYLE, MAT, Geo, support, legW, legR, pad, anchors, riser, PLINTH } from './common.js';
-import { LT1, tee, lt, VAC_PP, palmW, colR, mechCab, earthPad, rod } from './breakers.js';
+import { LT1, tee, lt, VAC_PP, palmW, termT, colR, mechCab, earthPad, rod, gasMonitor, cross4 } from './breakers.js';
 import { rounded, cross } from '../geo.js';
 import { rrect, lug, plate, gusset, steel, angle, upn, pad as palmPad } from './shapes.js';
 
@@ -79,10 +79,7 @@ function supportColumn(g, x, y, z0, H, I, mat) {
 }
 
 /* ---- Terminals ------------------------------------------------------------------------------ */
-/* Thickness of a terminal plate: 20 mm to 3150 A, 28 mm to 5000 A (LTB D, LTB E), and above that,
-   where nobody lists an outdoor breaker, as much more as the current. */
-export const termT = Ir => (Ir <= 3150 ? 0.02 : 0.028 * Math.max(1, Ir / 5000));
-// Its holes: 14 mm on 40 mm centres, 50 mm on the widest
+// The holes of a terminal plate: 14 mm on 40 mm centres, 50 mm on the widest
 const drilling = w => (w < 0.11 ? { n: 2, p: 0.05 } : { n: 3, p: w < 0.14 ? 0.04 : 0.05 });
 /* A terminal plate at height z, clamped between the flanges of a joint: a disc round the pole's axis
    and an ear out to x = s L, w wide at its end and drilled for the connector. The drawings show
@@ -146,19 +143,6 @@ function crankHousing(g, x, y, zf, hh, hw, hd, E, covers) {
     g.rev([x, y + s * (hd / 2 - 0.02), zc], [0, s, 0], rounded([[0, r], [0.028, r], [0.028, r * 0.72], [0.04, r * 0.66, 0.01], [0.04, 0]]), 'alu', 20);
     boltCircle(g, [x, y + s * (hd / 2 + 0.008), zc], r * 0.86, 6, [0, s, 0], 0.009);
   }
-}
-/* The SF6 density monitor and the filling valve beside it, on a gas block on the face at x (looking
-   along dir): temperature compensated, so its dial reads density, green above the alarm and red
-   below the lockout. */
-function gasMonitor(g, x, y, z, dir) {
-  const at = d => [x + dir * d, y, z];
-  g.cylAx(at(0), at(0.13), 0.06, 'alu').only2d = true;
-  const D = new Detail(g);
-  D.box(x + dir * 0.02, y + 0.05, z - 0.045, 0.04, 0.2, 0.09, 'alu');
-  D.cylAx(at(0.04), at(0.09), 0.018, 'brass');
-  dial(g, at(0.115), [dir, 0, 0], 0.055);
-  // The filling coupling, its cap screwed on
-  g.rev([x + dir * 0.04, y + 0.11, z], [dir, 0, 0], [[0, 0.03], [0.02, 0.03], [0.02, 0.022], [0.04, 0.022], [0.04, 0.032], [0.075, 0.032], [0.08, 0.026], [0.08, 0]], 'brass', 12);
 }
 /* What the operator finds on the door beside the indicator and the plate that every breaker's cabinet
    has (breakers.js mechCab): a window on the operation counter and the closing spring's charged flag,
@@ -279,9 +263,6 @@ function edgeRing(g, x, y, z, R, r = 0.03) {
   g.ringAx([x, y, z], X, R, r, 'alu', [8, 32]);
   cross4(g, [x - 0.004, y, z], X, R);
 }
-// Its bracket: two flat bars crossed, R long from the middle
-const cross4 = (g, c, a, R, w = 0.022) => g.ext(c, a, 0.008, [[w, w], [w, R], [-w, R], [-w, w], [-R, w], [-R, -w], [-w, -w], [-w, -R], [w, -R], [w, -w], [R, -w], [R, w]], 'alu', { u: [0, Math.SQRT1_2, Math.SQRT1_2] });
-
 /* ---- Poles ------------------------------------------------------------------------------------ */
 /* One break: the chamber stands on the column. z2 the top of the column. */
 function singlePole(g, P, c, k, y, z1, z2, E, live) {
