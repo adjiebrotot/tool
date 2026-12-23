@@ -1218,8 +1218,8 @@ function bondEarthwires(S) {
   let n = 0, len = 0, loose = 0;
   for (const p of S.prims) {
     // (the switchyard's own: not the fence's barbed wire or a building's stays, which are steel
-    // strand too, nor the line's earthwires outside the fence)
-    if (p.k !== 'tube' || p.m !== 'steelw' || !p.pts || (p.L !== 'eq' && p.L !== 'bus') || p.stub) continue;
+    // strand too, nor the line's earthwires outside the fence, nor a small wire of the close view)
+    if (p.k !== 'tube' || p.m !== 'steelw' || !p.pts || (p.L !== 'eq' && p.L !== 'bus') || p.stub || p.only3d) continue;
     // (a wire along a busbar passes the clamps of the portals between its ends)
     const on = p.pts.map(near).filter(Boolean);
     n++;
