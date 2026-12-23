@@ -31,6 +31,11 @@ page next to nothing.
 - **Nothing floats.** A thing stands on the ground or the desk, hangs from something, is held, or
   is on posts (`board`). A wire ends on an insulator, a tag is tied to what it prices, a hand is on
   the paper, a dot of power follows the wire it runs in.
+- **True to size and to how the thing works.** Look at a photo of the real thing first. Things side
+  by side share one scale (a mug beside a clipboard, never a hard hat the size of an apple). A part
+  turns where it has a joint: an arm at the shoulder and the elbow, a leg at the hip and the knee, a
+  globe on its poles. Wheels roll as far as the van drives, feet stop when the walker does, a tossed
+  coin slows at the top. Nothing sinks into the ground or flies on its own.
 - What carries no meaning (a spare tree, a ripple, a highlight) goes first when the file is heavy.
 
 ## The canvas
@@ -57,7 +62,9 @@ page next to nothing.
 - The last frame meets the first. A build-up is wrapped in `mv(FADE, …)`, which fades it out and
   restarts it unseen; anything that crosses the panel enters and leaves outside x 0 to 120.
 - **`home-anim.js` stays under 18.2 kB with `gzip -9`.** A new drawing costs 200 to 600 bytes: reuse
-  the kit, and pay for the rest by thinning ornaments in the heaviest drawings.
+  the kit, and pay for the rest by thinning ornaments in the heaviest drawings. Write it tight: arrow
+  functions, no space after a comma or round an operator, one space a level, paths in their shortest
+  form (SVGO's `convertPathData`), no decimal that changes nothing at the panel's size.
 
 ## Paint
 
@@ -84,20 +91,23 @@ a line, `r(c, x, y, w, h, radius, a)`, `o(c, x, y, r, a)` a circle, `e(c, x, y, 
 | --- | --- |
 | `mv(frames, style, body)` | Moves `body`. Equal `frames` share one `@keyframes`. It runs for the picture's loop unless the style has its own `animation-duration` (then only a negative `animation-delay`). |
 | `org(x, y)`, `T(x, y)` | A `transform-origin` in canvas units (ends in `;`); a translate (does not). |
-| `pop(a)`, `run(a, b, 'scaleX')`, `show(a)` | Frames, in percent of the loop: pop in at a; grow from the origin between a and b (`scaleX`, `scaleY` or `scale`); appear at a. |
-| `along(points, a, b)`, `drop(a)` | Frames: through the points at an even pace between a and b; fall into place and bounce once, from a. |
+| `pop(a)`, `run(a, b, 'scaleX')`, `show(a)` | Frames, in percent of the loop: set down at a, as a card is laid on a board; grow from the origin between a and b (`scaleX`, `scaleY` or `scale`); appear at a. |
+| `along(points, a, b)`, `drop(a)` | Frames: through the points at an even pace between a and b; fall into place, from a. |
 | `FADE`, `SPIN`, `STAMP`, `sway(deg)` | The build-up's fade; a full turn; a stamp landing at 58%; a swing to and fro. |
-| `spin(x, y, seconds, body)`, `pulse(x, y, dx, sag, seconds, delay, body)` | Turns steadily; carries along a curve. |
+| `spin(x, y, seconds, body)` | Turns steadily. |
 
 | Scenery | |
 | --- | --- |
 | `sky(x, y)`, `sun(x, y, r)`, `hills()` | Stars and clouds (one more cloud at x, y); the sun, a moon at night. The gradient is the panel's own, in `index.html`. |
-| `ground(y, road)`, `desk(y)` | Grass from y down, with a road or not; a wooden desk with drawers. A scene stands on one or the other, usually at y 112 to 120. |
-| `tree`, `block(c, x, y, w, h)`, `house`, `tower`, `turbine`, `smoke`, `plane`, `wheel` | x and y are the foot, or the middle for `plane` and `wheel`. A `tower` is 66 tall at scale 1; its strings end at (16, -35) and (13, -47) from the foot. |
+| `ground(y, road)`, `desk(y)` | Grass from y down, with a road or not; a wooden desk with drawers, `desk(y, d)` with its top d deep, for things lying on it. A scene stands on one or the other, usually at y 112 to 120. |
+| `tree`, `block(c, x, y, w, h)`, `house`, `tower`, `cooler`, `smoke`, `plane` | x and y are the foot, or the middle for `plane`. A `tower` is 66 tall at scale 1; its strings end at (16, -35) and (13, -47) from the foot. `cooler` is a cooling tower, 52 tall at scale 1. |
+| `turbine(x, y, h, blade, seconds, a)` | A wind turbine that goes up from its foot at a percent of the loop, then turns. |
+| `van(c, roll, mark)` | A van 46 long, wheels on y 128.6, a stripe in paint c, a mark on its side. `roll` is the wheels' frames: 360 degrees every 22.6 units driven. |
 | `card(x, y, w, h)`, `board(x, y, w, h, foot)`, `badge(x, y, w, text, c)` | The family sticker, for a chart; the same on two posts down to y foot; a file type. |
-| `laptop(body)`, `code(rows, from)`, `screen(body)`, `shot` | A laptop on a desk at y 112, its screen 98 by 60 from (11, 41); typed lines on it; a monitor on a desk at y 120, its screen 102 by 76 from (9, 23); a video frame. |
-| `coin`, `note`, `globe(x, y, r, seconds)` | |
-| `person(x, y, scale, h, shirt, scarf)` | (0, 0) is the chin; the body is cut off h below it, so something must hide the cut. With `scarf`, a headscarf in that paint. |
+| `laptop(body)`, `code(rows, from)`, `screen(body)`, `shot` | A laptop on a desk at y 112, its screen 98 by 60 from (11, 41); lines typed on it a few letters at a time; a monitor on a desk at y 120, its screen 102 by 76 from (9, 23); a video frame. |
+| `coin(x, y, n)` | A stack of n coins seen from a little above, 16 wide, 3.2 a coin; y is its foot. |
+| `globe(x, y, r, foot, seconds)` | A desk globe on its stand, standing at y `foot`: the axis leans 23.4 degrees, held at both poles by the arm. Three sides of the land cross the ball and narrow at its edges, as on a real one. |
+| `person(x, y, scale, h, shirt, scarf, turn)` | (0, 0) is the chin; the body is cut off h below it, so something must hide the cut. With `scarf`, a headscarf in that paint. With `turn`, frames that tilt the head on the neck, the eyes blink too; the arms are the picture's own (see `pisahvsgabung`). |
 
 ## Check it before you hand it over
 
@@ -116,26 +126,26 @@ a line, `r(c, x, y, w, h, radius, a)`, `o(c, x, y, r, a)` a circle, `e(c, x, y, 
 
 | Key | Picture |
 | --- | --- |
-| `capacity-expansion-planner` | The coal plant sinks behind the rise; turbines, solar rows and a battery take its place. |
-| `ed-uc-simulator` | Dispatch stacks fill in under the load line; the units below run (smoke, a lamp) while they are needed. |
+| `capacity-expansion-planner` | The coal plant fades away; turbines go up from the foot, rows of solar and a battery take its place. |
+| `ed-uc-simulator` | Dispatch stacks fill in under the load line; the units below smoke while they are needed. |
 | `loadflow-simulator` | Power runs along the wire from the station's transformer over a tower and a pole to the town; the per-unit voltage is read at both ends. |
 | `transmission-line-router` | A map. The straight line from A to B would cross the lake, so the route goes round it, each tower strung to the last. |
-| `dynamic-line-rating-simulator` | One span through a day: the conductors run hot and sag, the wind comes and cools them. |
+| `dynamic-line-rating-simulator` | One span through a day: the conductors run hot and sag, the wind comes, leans the tree and cools them. |
 | `pscad-scripter` | A script types itself over running three-phase waves; the PSCAD mark lands. |
 | `powerfactory-scripter` | A script builds a two-bus network beside it; the PF mark lands. |
-| `borrowingcapacity` | Notes fly from the bank to the house until the bar meets the limit. |
+| `borrowingcapacity` | The bank's van drives to the house as the bar fills; at the limit the light turns red and the van stops. |
 | `costofliving-comparator` | The same basket on a counter before two cities (Jakarta by Monas, Perth by its towers): one coin here, five there. |
-| `dcasimulator` | A coin every pay day, whatever the price does: a buy on the chart, a taller stack. |
-| `financingvscash` | A brass balance, the card against bundles of cash. |
-| `financialfreedom` | A hiker climbs the ridge to the flag. |
-| `global-income-tax-calculator` | Tax and contributions drop out of a payslip's gross into the tax tray; a desk globe turns. |
-| `pisahvsgabung` | A couple, each holding a tax form, move together until the forms are one, under one stamp. |
-| `rentvsownhouse` | A house and a flat with their signs (a key, a $); the removal truck drives by. |
-| `superdasp` | A coin leaves the jar for an open suitcase; a plane climbs out. |
+| `dcasimulator` | A coin every pay day, whatever the price does: a buy on the candles (green up, red down), a taller stack. |
+| `financingvscash` | A brass balance, the card in one pan against bundles of cash in the other. |
+| `financialfreedom` | A hiker with a pack and a pole climbs the ridge, then stands by the flag. |
+| `global-income-tax-calculator` | Tax and contributions drop out of a payslip's gross into the tax tray; a desk globe turns on its stand. |
+| `pisahvsgabung` | A couple at a desk, each sliding a tax form to the middle by hand until the forms are one, under one stamp. |
+| `rentvsownhouse` | A house and a flat, their signs by the road (a key, a $); the removal truck drives by. |
+| `superdasp` | A coin is tossed from the jar into an open suitcase; a plane climbs out. |
 | `valuateeverything` | Listings scatter, the fair line runs through them, the one off the line is flagged; a car with a price tag on its door. |
 | `gantt-chart-maker` | A crane lifts a floor onto the building for each critical bar that fills in; then the critical path turns red. |
-| `network-diagram-maker` | Events pinned to a cork board, activities as threads, the critical path in red. |
-| `s-curve-generator` | The plan is printed; a pencil draws the actual up to the status date and is laid down, and a bracket marks the shortfall. |
-| `swimlane-diagram-maker` | A real pool: steps float in the lanes, handoffs cross the ropes, a swimmer passes. |
-| `organisation-chart-maker` | Cards with faces grow from the top; a dashed line for coordination. |
-| Quick Utilities (still) | `canvasbuilder` a canvas with notes, `graphvisualiser` bars and a line on a monitor, `jsonvisualiser` a `{ }` tree, `online-3d-viewer` a bracket on a grid plate, `sankeycreator` flows, `epub-to-pdf-md` an open book, `mdtopdf` a `#` page beside its PDF, `video-trimmer-captioner` a player and scissors at the timeline's cut, `videotogif` a film strip, `eggprice` a carton with its price, `randompicker` a wheel, `worldclock` a globe between two clocks. |
+| `network-diagram-maker` | Events pinned to a cork board, activities as threads from pin to pin, the critical path in red. |
+| `s-curve-generator` | The plan is printed; a pencil draws the actual up to the status date and is laid down, and a bracket marks the shortfall. A mug stands behind. |
+| `swimlane-diagram-maker` | A real pool: steps float in the lanes, handoffs cross the ropes, a swimmer passes in front crawl. |
+| `organisation-chart-maker` | An office whiteboard: cards with faces go up from the top; a dashed line for coordination. |
+| Quick Utilities (still) | `canvasbuilder` a canvas with notes, `graphvisualiser` bars and a line on a monitor, `jsonvisualiser` a `{ }` tree, `online-3d-viewer` a bracket on a grid plate, `sankeycreator` flows, `epub-to-pdf-md` an open book, `mdtopdf` a `#` page beside its PDF, `video-trimmer-captioner` a player and scissors at the timeline's cut, `videotogif` a film strip, `eggprice` an open carton of six with its price, `randompicker` a wheel, `worldclock` a desk globe between two alarm clocks. |
