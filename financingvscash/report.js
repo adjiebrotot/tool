@@ -24,7 +24,7 @@ function speech(input, R){
     say(v){
       const a = Math.abs(v);
       if(a < 10) return cur + R.group(a, 2).replace(/\.00$/, '');
-      if(a >= 999500){ const s = R.money(a, cur); return (Math.abs(a - Math.round(a / 1e5) * 1e5) > 1 ? 'about ' : '') + s; }
+      if(a >= 999500){ const s = R.money(a, cur), shown = parseFloat(s.slice(cur.length).replace(/,/g, '')) * (/billion/.test(s) ? 1e9 : 1e6); return (Math.abs(a - shown) > 1 ? 'about ' : '') + s; }
       const n = R.near(a);
       return (Math.abs(n - a) > EPS ? 'about ' : '') + cur + R.group(n);
     },
@@ -136,7 +136,7 @@ function rateText(x, F){
   return x.sc.rateMode === 'schedule' ? (x.floats ? 'Scheduled, part floating' : 'Scheduled') : F.pc2(x.sc.financeRate);
 }
 const fits = (s, w) => String(s).split(/\s+/).reduce((l, t) => { while(t.length > w){ l.push(t.slice(0, w)); t = t.slice(w); } const p = l[l.length - 1]; if(p && (p + ' ' + t).length <= w) l[l.length - 1] = p + ' ' + t; else l.push(t); return l; }, []);
-const head = name => { const l = fits(name, 15); return l.length > 4 ? l.slice(0, 3).concat(l[3].slice(0, 13) + '…').join('\n') : l.join('\n'); };
+const head = name => { const l = fits(name, 15); return l.length > 6 ? l.slice(0, 5).concat(l[5].slice(0, 13) + '…').join('\n') : l.join('\n'); };
 // A table with a column for each offer, carried on in even parts when there are many.
 function wide(d, key, caption, first, X, rows, more){
   const per = X.length <= 5 ? 5 : 4, parts = Math.ceil(X.length / per), size = Math.ceil(X.length / parts);
@@ -155,7 +155,7 @@ function inputs(d, input, R, F, X, sweep){
   d.pairs([['Cash price', F.E(I.purchaseCost)], ['Cash available on the day', F.E(I.availableCash)]]);
   const span = x => R.group(x.o.span) + ' ' + x.freq + (x.o.span === 1 ? '' : 's');
   const rows = [
-    ['Loan type', '', x => TYPE[x.type]],
+    ['Loan type', '', x => x.n && !x.loan ? 'None' : TYPE[x.type]],
     any(x => x.disc) && ['Price of the offer', '', x => F.E(x.o.price)],
     any(x => x.sc.downPaymentPct > 0) && ['Down payment', '', x => F.pc(x.sc.downPaymentPct)],
     ['Term', '', x => R.group(x.sc.termPeriods) + ' ' + x.freq + (x.sc.termPeriods === 1 ? '' : 's')],
@@ -207,7 +207,7 @@ function facts(input, R, F){
   X.forEach((x, k) => {
     // The offer's line in Figure 1 against the cash line: where it starts, where it ends, and where they cross.
     const y = W.lines[k].y, g = y.map((v, j) => { const q = v - W.cash[j]; return Math.abs(q) <= EPS ? 0 : q; }), turns = []; let was = 0;
-    g.forEach((v, j) => { const s = Math.sign(v); if(s && was && s !== was){ const p = g[j - 1], t = W.xs[j - 1] + (W.xs[j] - W.xs[j - 1]) * (p === 0 ? 0 : p / (p - v)); turns.push({ up: s > 0, at: Math.ceil(t - 1e-9) / W.upy }); } if(s) was = s; });
+    g.forEach((v, j) => { const s = Math.sign(v); if(s && was && s !== was){ const p = g[j - 1], t = W.xs[j - 1] + (W.xs[j] - W.xs[j - 1]) * (p === 0 ? 0 : p / (p - v)); turns.push({ up: s > 0, at: x.n ? Math.ceil(t / W.upy * x.n.ppy - 1e-9) / x.n.ppy : Math.ceil(t - 1e-9) / W.upy }); } if(s) was = s; });
     Object.assign(x, { g, turns, first: g[0], final: g[end], above: g.every(v => v >= 0) && g.some(v => v > 0), below: g.every(v => v <= 0) && g.some(v => v < 0) });
     const L = W.lines[k]; if(L.lo) x.band = [L.lo[end], L.hi[end]].sort((a, b) => a - b);
     if(x.r.bandLo && x.r.bandHi) x.nbBand = [x.r.bandLo.netBenefit, x.r.bandHi.netBenefit].sort((a, b) => a - b);
@@ -216,6 +216,11 @@ function facts(input, R, F){
     sameEnd: X.every(x => Math.abs(x.years - input.years) < 1e-9), years: input.years, W, end, loans: X.filter(x => x.loan), today: input.today && I.inflationRate > 0 };
 }
 const WHY = { upfront: 'its down payment and fee come to more than the cash available', fee: 'a fee of the whole loan leaves nothing to pay for the purchase with', unsolvable: 'no rate of interest lets its repayments pay the loan off' };
+
+// Offers ranked by interest or cost, and the one that ranks first is not the one that leaves the most.
+const ranksElse = (x, input) => input.target !== 'netBenefit' && !x.cash && x.N > 1 && x.hero.nb > 0 && x.X.find(o => o.o.i === input.best) !== x.hero;
+// The cash left on the day, to the unit where rounding would hide what was paid out of it.
+function kept(x, F){ const v = x.hero.n.cashAfter; return x.A - v > EPS && F.say(v).replace('about ', '') === F.say(x.A).replace('about ', '') ? F.E(v) : F.say(v); }
 
 function summary(d, x, R, F, input){
   const { X, hero, N, rf, cash } = x, earns = rf > 0 ? 'the ' + F.pc(rf) + ' the cash earns' : 'the cash, which earns nothing', after = o => ' after ' + F.dur(o.years);
@@ -226,16 +231,16 @@ function summary(d, x, R, F, input){
   d.p('A buyer with ' + F.E(x.A) + ' in cash can ' + (x.rest > EPS ? 'pay for ' + F.a(x.C) + ' purchase in full today, or finance it and keep more of the cash ' : 'spend all of it on ' + F.a(x.C) + ' purchase today, or finance the purchase and keep the cash ') + (rf > 0 ? 'invested at ' + F.pc(rf) + ' a year' : 'in the bank') + '.',
     'This study compares paying cash with ' + (N === 1 ? 'one loan offer, ' + hero.q + ', and works out' : F.many(N, 'loan offer') + ', to find') + ' which leaves the buyer with more once the loan is repaid.',
     x.lost.length > 0 && (x.lost.length === 1 ? 'One more, ' + x.lost[0].q + ', could not be worked out, because ' + WHY[x.lost[0].o.why] + '.' : F.many(x.lost.length, 'more offer').replace(/^./, c => c.toUpperCase()) + ' could not be worked out, for the reasons in {sec:Assumptions}.'),
-    priced.length === 1 && (N === 1 ? 'The offer' : priced[0].q) + ' is sold at its own price, ' + F.say(off(priced[0])) + (priced[0].disc > 0 ? ' below' : ' above') + ' the cash price.',
+    priced.length === 1 && 'With ' + (N === 1 ? 'the offer' : priced[0].q) + ', the price is ' + F.say(off(priced[0])) + (priced[0].disc > 0 ? ' below' : ' above') + ' the cash price.',
     priced.length > 1 && 'The offers do not all charge the cash price.');
   /* The answer */
   const costs = X.every(o => o.loan && !o.disc && o.n.allInRate != null && o.n.allInRate > rf + EPS), cheap = costs && X.reduce((p, o) => o.n.allInRate < p.n.allInRate ? o : p), r = hero.n.allInRate;
-  const worst = X.reduce((p, o) => o.nb < p.nb ? o : p), rest = X.filter(o => o !== hero), other = rest[0];
+  const off1 = ranksElse(x, input), worst = X.reduce((p, o) => o.nb < p.nb ? o : p), rest = X.filter(o => o !== hero), other = rest[0];
   if(cash){
     d.p('Paying cash comes out best.', costs && N > 1 && 'Every offer costs more a year than the cash earns: the cheapest works out at ' + F.pc(cheap.n.allInRate) + (cheap.fees ? ', fees included' : '') + ', against ' + F.pc(rf) + '.',
       costs && N === 1 && 'The loan costs ' + F.pc(r) + ' a year' + (hero.fees ? ' once its fees are counted' : '') + ', while the cash ' + (rf > 0 ? 'earns ' + F.pc(rf) : 'earns nothing') + '.',
       (N === 1 ? 'Financing' : 'The closest offer, ' + hero.q + ',') + ' ends ' + F.say(hero.nb) + ' behind' + after(hero) + (x.today ? ', in today’s money' : '') + '.',
-      costs && N > 1 && cheap !== hero && hero.years < cheap.years - 1e-9 && r > cheap.n.allInRate + 0.1 && 'It costs more a year than the cheapest, ' + F.pc(r) + inc(hero).replace(/,$/, '') + ', but for a shorter time.',
+      costs && N > 1 && cheap !== hero && hero.years < cheap.years - 1e-9 && r > cheap.n.allInRate + 0.1 && 'Its loan costs ' + F.pc(r) + ' a year' + (inc(hero) || ',') + ' more than the ' + F.pc(cheap.n.allInRate) + ' of ' + cheap.q + ', the cheapest, but it runs for a shorter time.',
       !costs && hero.loan && r != null && (hero.disc > 0 ? 'Its lower price is not enough: the loan costs ' + F.pc(r) + ' a year' + inc(hero) + ' against ' + earns + ', and that takes back more than the ' + F.say(hero.disc).replace('about ', '') + ' saved.'
         : hero.disc < 0 ? (r > rf ? 'It charges more than the cash price, and its loan costs more than the cash earns.' : 'Its loan is cheap enough, at ' + F.pc(r) + ' a year against ' + earns + ', but not by enough to make up for the higher price.')
         : 'Its loan costs ' + F.pc(r) + ' a year' + inc(hero) + ' against ' + earns + '.'));
@@ -244,21 +249,22 @@ function summary(d, x, R, F, input){
       rest.length > 0 && rest.every(o => o.nb === 0) && (rest.length === 1 ? 'The other offer, ' + other.q + ', ends level too.' : 'So do all the others.'),
       rest.length > 0 && rest.every(o => o.nb < 0) && (rest.length === 1 ? 'The other offer, ' + other.q + ', ends ' + F.say(other.nb) + ' behind' + after(other) + '.' : 'All the others end behind paying cash.'));
   } else {
-    d.p('Financing comes out best' + (N > 1 ? ', with ' + hero.q : '') + '. It ends ' + F.say(hero.nb) + ' ahead of paying cash' + after(hero) + (x.today ? ', in today’s money' : '') + '.',
+    d.p('Financing comes out best' + (N > 1 ? ', with ' + hero.q : '') + (off1 ? ', which is not the offer ranked first on ' + (input.target === 'lowestInterest' ? 'interest' : 'financing cost') : '') + '. It ends ' + F.say(hero.nb) + ' ahead of paying cash' + after(hero) + (x.today ? ', in today’s money' : '') + '.',
       !hero.loan ? 'Nothing is borrowed: it is paid in full on the day, at a price ' + F.say(hero.disc) + ' lower.' : r == null ? ''
-      : hero.disc > 0 ? (r > rf + EPS ? 'Its loan costs more than the cash earns, ' + F.pc(r) + ' a year against ' + F.pc(rf) + ', so the lead comes from its price, which is ' + F.say(hero.disc) + ' below the cash price.' : 'Its price is ' + F.say(hero.disc) + ' lower, and its loan costs no more a year than the cash earns.')
+      : hero.disc > 0 ? (r > rf + EPS ? 'Its loan costs more than the cash earns, ' + F.pc(r) + ' a year against ' + F.pc(rf) + ', so the lead comes from its price, which is ' + F.say(hero.disc) + ' below the cash price.' : 'Its price is ' + F.say(hero.disc) + ' lower, and its loan costs ' + (r < rf - EPS ? 'less than the cash earns, ' + F.pc(r) + ' a year against ' + F.pc(rf) : 'just what the cash earns') + '.')
       : hero.disc < 0 ? 'It charges ' + F.say(hero.disc) + ' more than the cash price, and makes up for it with a loan at ' + F.pc(r) + ' a year against ' + earns + '.'
       : r < -EPS ? 'Its repayments add up to less than the amount borrowed.' : r < EPS ? 'It charges nothing for the credit, while the cash it leaves free earns ' + F.pc(rf) + ' a year.' : 'Its loan costs ' + F.pc(r) + ' a year' + (inc(hero) || ',') + ' less than ' + earns + '.');
   }
   /* What it changes: the other offers, and what the difference is made of */
   const money = hero.n.totalFinanceCost, what = hero.n.totalInterest > EPS ? (hero.fees ? 'interest and fees' : 'interest') : 'fees', earned = hero.earn, turn = hero.turns.length === 1 && hero.turns[0], late = o => o.nb > hero.nb && !cash;
+  const tied = N > 1 && hero.nb === 0, It = tied ? hero.q : 'It';
   const made = !hero.loan || !(money > EPS) ? ''
-    : x.today ? 'Its ' + what + ' come'.replace(/ come$/, what === 'interest' ? ' comes' : ' come') + ' to ' + F.say(hero.r.totalFinanceCost) + (earned > EPS ? ', part of which the cash it leaves free earns back.' : '.')
+    : x.today ? (tied ? 'The ' + what + ' on ' + hero.q : 'Its ' + what) + (what === 'interest' ? ' comes' : ' come') + ' to ' + F.say(hero.r.totalFinanceCost) + '.'
     : !(earned > EPS) ? (rf > 0 ? '' : 'All of the ' + what + ' it pays, ' + F.say(money) + ', is a loss, since the cash kept back earns nothing.')
     : hero.disc ? 'Three things make up the difference: ' + F.say(hero.disc) + (hero.disc > 0 ? ' less' : ' more') + ' on the price, ' + F.say(earned) + ' more earned on the cash kept back, and ' + F.say(money) + ' of ' + what + '.'
     : cash && -hero.nb < 0.35 * money ? (N === 1 ? 'It' : hero.q) + ' pays ' + F.say(money) + ' in ' + what + ', yet ends only ' + F.say(hero.nb) + ' behind, because the cash it leaves free goes on earning.'
     : cash ? 'The ' + what + ' on ' + (N === 1 ? 'it' : hero.q) + (what === 'interest' ? ' comes to ' : ' come to ') + F.say(money) + ', of which the cash it leaves free earns back ' + F.say(earned) + '.'
-    : hero.nb === 0 ? 'It pays ' + F.say(money) + ' in ' + what + ', and the extra cash it keeps invested earns exactly that.'
+    : hero.nb === 0 ? It + ' pays ' + F.say(money) + ' in ' + what + ', and the extra cash it keeps invested earns exactly that.'
     : 'It pays ' + F.say(money) + ' in ' + what + ', and the extra cash it keeps invested earns ' + F.say(earned) + '.';
   const cross = turn && turn.at > 0 && turn.at < hero.years - 1e-9 && (cash && !turn.up ? (N === 1 ? 'The offer' : hero.q) + ' is ahead for ' + F.first(turn.at) + ' and falls behind from then on.' : !cash && turn.up ? (hero.dayFee && !hero.disc ? 'Its fee puts it behind at first, and it' : 'It starts behind and') + ' draws ahead after ' + F.dur(turn.at) + '.' : '');
   const line = o => o.nb > 0 ? 'also beats paying cash, by ' + F.say(o.nb) + after(o) : o.nb < 0 ? (cash ? 'ends ' + F.say(o.nb) + ' behind' + after(o) : 'falls ' + F.say(o.nb) + ' short of paying cash' + after(o)) : 'ends level with paying cash';
@@ -266,7 +272,7 @@ function summary(d, x, R, F, input){
   const others = N === 1 || hero.nb === 0 ? '' : alike ? (N === 2 ? 'The other offer, ' + other.q + ', ends in the same place to within a rounding.' : 'The other offers end in the same place to within a rounding.')
     : N === 2 ? 'The other offer, ' + other.q + ', ' + line(other) + (late(other) ? ', a larger figure only because it has longer to grow' : '') + '.'
     : cash ? 'The furthest behind is ' + worst.q + ', by ' + F.say(worst.nb) + after(worst) + '.'
-    : beat === N ? 'All ' + R.count(N) + ' offers beat paying cash.' : beat > 1 ? R.cap(R.count(beat)) + ' of the ' + R.count(N) + ' offers beat paying cash, and ' + worst.q + (worst.nb < 0 ? ' falls furthest short, by ' + F.say(worst.nb) + after(worst) : ' ends level with it') + '.'
+    : beat === N ? 'All ' + R.count(N) + ' offers beat paying cash.' : beat > 1 ? R.cap(R.count(beat)) + ' of the ' + R.count(N) + ' offers beat paying cash, and ' + worst.q + (worst.nb < 0 ? (X.filter(o => o.nb < 0).length === 1 ? ' falls short, by ' : ' falls furthest short, by ') + F.say(worst.nb) + after(worst) : ' ends level with it') + '.'
     : (N === 3 ? 'Neither of the other two beats' : 'None of the other ' + R.count(N - 1) + ' offers beats') + ' paying cash.' + (worst.nb < 0 ? ' The weakest, ' + worst.q + ', falls ' + F.say(worst.nb) + ' short' + after(worst) + '.' : '');
   d.p(made, cross, others);
   /* Ranked another way */
@@ -276,7 +282,7 @@ function summary(d, x, R, F, input){
   }
   /* What it is worth, or asks for */
   if(hero.loan && hero.n.cashAfter - x.rest > EPS)
-    d.p((cash ? 'What financing does give is cash in hand.' : 'Financing also leaves cash in hand.') + ' On the day the buyer keeps ' + F.say(hero.n.cashAfter) + ' with ' + (N === 1 ? 'the loan' : hero.q) + ', against ' + (x.rest > EPS ? F.say(x.rest) : 'nothing') + ' after paying in full, and in return owes ' + hero.pays + (hero.none || hero.n.n === 1 ? '' : ' for ' + F.dur(hero.years)).replace(/^( for .*)$/, hero.lump ? '' : '$1') + (x.today ? ', in the money of each date' : '') + '.',
+    d.p((cash ? 'What financing does give is cash in hand.' : 'Financing also leaves cash in hand.') + ' On the day the buyer keeps ' + kept(x, F) + ' with ' + (N === 1 ? 'the loan' : hero.q) + ', against ' + (x.rest > EPS ? F.say(x.rest) : 'nothing') + ' after paying in full, and in return owes ' + hero.pays + (hero.none || hero.n.n === 1 ? '' : ' for ' + F.dur(hero.years)).replace(/^( for .*)$/, hero.lump ? '' : '$1') + (x.today ? ', in the money of each date' : '') + '.',
       hero.out > 0 && 'That cash runs out ' + ends(hero, F) + (hero.out >= hero.n.n ? ', which it does not quite cover' : ', before the loan is repaid') + '; the rest is counted as money owed at ' + (rf > 0 ? 'the rate the cash earned.' : 'no interest.'));
   /* How to read it */
   const fl = X.filter(o => o.nbBand && o.nbBand[1] - o.nbBand[0] > 0.5), f = fl.includes(hero) ? hero : fl[0];
@@ -285,8 +291,8 @@ function summary(d, x, R, F, input){
   // With no difference in price the all-in rate is the return on cash at which the two sides end level.
   const level = !hero.disc && r != null && r > EPS && hero.loan ? r : null;
   d.p(rf > 0 ? 'Every figure takes the cash to earn ' + F.pc(rf) + ' a year, untaxed, for the whole time.' : 'Every figure takes the cash to earn nothing for the whole time.',
-    level != null && cash && costs && 'Financing would come out ahead only if the cash earned more than ' + F.pc(cheap.n.allInRate) + ' a year.',
-    level != null && !cash && hero.nb > 0 && (N === 1 ? 'Financing' : hero.q) + ' stays ahead of paying cash as long as the cash earns more than ' + F.pc(level) + '.',
+    level != null && cash && costs && (fl.length ? 'With the floating rate at the middle of its range, financing' : 'Financing') + ' would come out ahead only if the cash earned more than ' + F.pc(cheap.n.allInRate) + ' a year.',
+    level != null && !cash && hero.nb > 0 && (hero.nbBand ? 'With its floating rate at the middle of its range, ' : '') + (N === 1 ? (hero.nbBand ? 'financing' : 'Financing') : hero.q) + ' stays ahead of paying cash as long as the cash earns more than ' + F.pc(level) + '.',
     '{sec:Assumptions} lists what else the result rests on.');
 }
 
@@ -352,9 +358,10 @@ function results(d, x, R, F, input){
   const { X, N, hero, cash, W, end, loans } = x, pics = figures(x, R, input, F), span = F.dur(x.years), offers = N === 1 ? 'the offer' : 'the ' + F.many(N, 'offer');
   d.section('Results');
   d.p('{fig:wealth} follows paying cash and ' + offers + ' over ' + span + '.', loans.length > 0 && '{fig:debt} shows the debt behind ' + (loans.length === 1 ? 'the loan' : 'each loan') + ',', loans.length > 0 && 'and {tab:compare} sets ' + (N === 1 ? 'the two ways of paying' : 'every figure') + ' side by side.', !loans.length && '{tab:compare} sets the figures side by side.');
-  const tag = N === 1 ? 'the offer' : hero.name.length > 34 ? (cash ? 'the closest offer' : 'the best offer') : hero.q;
+  const level = X.filter(o => o.nb === 0).length;
+  const tag = N === 1 ? 'the offer' : ranksElse(x, input) ? 'the offer that leaves most' : hero.name.length > 34 ? (cash ? 'the closest offer' : 'the best offer') : hero.q;
   d.metrics([
-    { label: 'Best strategy', value: cash ? 'Pay cash' : hero.nb === 0 ? 'Level' : 'Finance', sub: cash ? F.M(-hero.nb) + ' ahead of ' + (N === 1 ? 'the offer' : 'the closest offer') : hero.nb === 0 ? 'paying cash and ' + tag : 'ahead by ' + F.M(hero.nb) + (N === 1 ? '' : ' with ' + tag) },
+    { label: 'Best strategy', value: cash ? 'Pay cash' : hero.nb === 0 ? 'Level' : 'Finance', sub: cash ? F.M(-hero.nb) + ' ahead of ' + (N === 1 ? 'the offer' : 'the closest offer') : hero.nb === 0 ? 'paying cash and ' + (level < 2 ? tag : level < N ? R.count(level) + ' offers' : N === 2 ? 'both offers' : 'all ' + R.count(N) + ' offers') : 'ahead by ' + F.M(hero.nb) + (N === 1 ? '' : ' with ' + tag) },
     hero.loan && hero.n.effectiveRate != null && { label: 'Effective rate', value: F.pc2(hero.n.effectiveRate), sub: 'a year' + (N === 1 ? '' : ' on ' + tag) },
     { label: 'Total interest', value: F.M(hero.r.totalInterest), sub: hero.loan ? (N === 1 ? 'over ' + F.dur(hero.years) : 'on ' + tag) : 'nothing is borrowed' },
     { label: 'Wealth after paying cash', value: F.M(input.cash), sub: 'after ' + span }
@@ -389,16 +396,16 @@ function results(d, x, R, F, input){
 function debtText(x, R, F, input){
   const S = input.debt, one = x.N === 1, H = [], T = [];
   x.loans.forEach(o => {
-    const y = S.lines[x.X.indexOf(o)].y, L = y[0], q = one ? 'The loan' : o.q, top = R.argmax(y), n = o.n, sch = n.amort.schedule, before = sch[sch.length - 1].startBal, stop = Math.round(o.years * S.upy), end = 'after ' + F.dur(o.years);
+    const y = S.lines[x.X.indexOf(o)].y, L = y[0], q = one ? 'The loan' : o.q, n0 = o.n, owed = n0.timeline.map((t, j) => t.loanBal / (x.today ? Math.pow(1 + input.I.inflationRate / 100, j / n0.ppy) : 1)), top = R.argmax(owed), n = o.n, sch = n.amort.schedule, before = sch[sch.length - 1].startBal, stop = Math.round(o.years * S.upy), end = 'after ' + F.dur(o.years);
     if(sch.length === 1 || o.none){ T.push(n.totalInterest > EPS && sch.length > 1 ? q + ' repays nothing until the end, when ' + F.M(o.r.finalPayment) + ' is due ' + end + ' on the ' + F.M(L) + ' borrowed.' : q + ' is repaid in one payment of ' + F.M(o.r.finalPayment) + ' ' + end + '.'); return; }
-    if(y[top] > L * 1.001) T.push('The debt on ' + (one ? 'the loan' : o.q) + ' first grows, from ' + F.M(L) + ' to ' + F.M(y[top]) + ' after ' + F.dur(S.xs[top] / S.upy) + (o.type === 'deferred' ? ', because nothing is paid during the holiday.' : ', because the first repayments do not cover the interest.'));
+    if(owed[top] > L * 1.001) T.push('The debt on ' + (one ? 'the loan' : o.q) + ' first grows, from ' + F.M(L) + ' to ' + F.M(owed[top]) + ' after ' + F.dur(top / n.ppy) + (o.type === 'deferred' ? ', because nothing is paid during the holiday.' : ', because the first repayments do not cover the interest.'));
     if(before > 0.999 * n.financed && before < 1.001 * n.financed && sch.every(p => Math.abs(p.startBal - n.financed) < 0.001 * n.financed)){ T.push(q + ' keeps the whole ' + F.M(n.financed) + ' owing until the last repayment, which returns it.'); return; }
     if(o.lump) T.push(q + ' leaves ' + F.M(o.r.finalPayment) + ' to be paid at the very end' + (o.type === 'balloon' ? ', most of it the residual.'.replace('most of it', n.residualAmt > 0.5 * o.last ? 'most of it' : 'part of it') : '.'));
-    const k = y.findIndex((v, j) => j && v <= L / 2);
-    if(k > 0) H.push({ o, k, share: S.xs[k] / S.upy / o.years });
+    const k = owed.findIndex((v, j) => j && v <= L / 2); // the repayment that takes it to half
+    if(k > 0) H.push({ o, at: k / n.ppy, share: k / n.ppy / o.years });
   });
-  const name = h => one ? 'the loan' : h.o.q, down = x.today ? 'is down to half of its starting value' : 'is half repaid'; H.sort((a, b) => a.k / S.upy - b.k / S.upy);
-  const when = h => 'after ' + F.dur(S.xs[h.k] / S.upy), slow = H.filter(h => h.share > 0.52);
+  const name = h => one ? 'the loan' : h.o.q, down = x.today ? 'is down to half of its starting value' : 'is half repaid'; H.sort((a, b) => a.at - b.at);
+  const when = h => 'after ' + F.dur(h.at), slow = H.filter(h => h.share > 0.52);
   const half = !H.length ? '' : H.length === 1 ? R.cap(name(H[0])) + ' ' + down + ' ' + when(H[0]) + '.' : H.length <= 4 ? 'Of the debts, ' + R.list(H.map((h, i) => name(h) + (i ? ' ' : ' ' + down + ' ') + when(h))) + '.'
     : 'The quickest to ' + (x.today ? 'halve' : 'be half repaid') + ' is ' + name(H[0]) + ', ' + when(H[0]) + ', and the slowest is ' + name(H[H.length - 1]) + ', ' + when(H[H.length - 1]) + '.';
   const many = T.length > 5 ? T.slice(0, 5) : T;
@@ -446,9 +453,10 @@ function compare(d, x, R, F, input){
   const fee = loans.filter(o => o.n.fee + o.n.totalAdminFee > EPS && o.n.allInRate != null && o.n.allInRate - o.n.effectiveRate >= 0.1).sort((a, b) => (b.n.allInRate - b.n.effectiveRate) - (a.n.allInRate - a.n.effectiveRate))[0];
   const big = X.reduce((p, o) => o.r.totalInterest > p.r.totalInterest ? o : p), least = X.reduce((p, o) => o.r.totalInterest < p.r.totalInterest ? o : p), late = !x.cash && X.find(o => o !== x.hero && o.nb > x.hero.nb);
   d.p(flat.length > 0 && R.cap(who(flat[0])) + ' is quoted at ' + F.pc(flat[0].sc.financeRate) + ' a year but costs ' + F.pc2(flat[0].n.effectiveRate) + ', because its interest is charged on the full loan to the end.',
-    kn.length > 0 && kn.length <= 4 && (kn.length === 1 ? 'The repayments of ' + who(kn[0]) + ' work out at ' + F.pc2(kn[0].n.effectiveRate) + ' a year.' : 'The plans that name only a repayment work out at ' + R.list(kn.map(o => F.pc2(o.n.effectiveRate) + ' a year for ' + o.q)) + '.'),
+    kn.length > 0 && kn.length <= 4 && (kn.length === 1 ? 'The repayments of ' + who(kn[0]) + ' work out at ' + F.pc2(kn[0].n.effectiveRate) + ' a year.' : (kn.length === N ? 'From their repayments, the rates work out at ' : 'The plans that name only a repayment work out at ') + R.list(kn.map(o => F.pc2(o.n.effectiveRate) + ' a year for ' + o.q)) + '.'),
     fee && 'Fees take the rate of ' + who(fee) + ' from ' + F.pc2(fee.n.effectiveRate) + ' to ' + F.pc2(fee.n.allInRate) + ' a year' + (N > 1 ? ', the most of any offer' : '') + '.',
-    N > 1 && big.r.totalInterest - least.r.totalInterest > 1 && 'Interest runs from ' + F.M(least.r.totalInterest) + ' for ' + least.q + ' to ' + F.M(big.r.totalInterest) + ' for ' + big.q + '.',
+    least.r.totalInterest < -EPS && (kn.length === 1 && kn[0] === least ? 'They' : 'The repayments of ' + who(least)) + ' add up to ' + F.M(-least.r.totalInterest) + ' less than the amount borrowed, so its interest shows as a negative figure.',
+    N > 1 && least.r.totalInterest >= -EPS && big.r.totalInterest - least.r.totalInterest > 1 && 'Interest runs from ' + F.M(least.r.totalInterest) + ' for ' + least.q + ' to ' + F.M(big.r.totalInterest) + ' for ' + big.q + '.',
     late && late.q + ' shows a larger Net Benefit than ' + x.hero.q + ', but later. Carried to the same date, ' + x.hero.q + ' is ahead.');
 }
 
@@ -461,7 +469,7 @@ function yearly(d, X, R, F, input, one){
   const day = X.some(x => x.day > EPS), label = b => step === 1 ? 'Year ' + (b + 1) : b * step + 1 === Y ? 'Year ' + Y : 'Years ' + (b * step + 1) + (step === 2 ? ' and ' : ' to ') + Math.min(Y, (b + 1) * step);
   const rows = [day && ['On the day', '', x => F.M(x.day)]].filter(Boolean).concat(Array.from({ length: blocks }, (_, b) => [label(b), '', x => b * step >= x.years - 1e-9 ? '–' : F.M(x.by[b])]), [['In all', '', x => F.M(x.r.totalOOP)]]);
   const v = s => +String(s).replace('−', '-').replace(input.symbol, '').replace(/,/g, ''), out = X.some(x => Math.abs(R.sum(rows.slice(0, -1), r => { const c = r[2](x); return c === '–' ? 0 : v(c); }) - v(F.M(x.r.totalOOP))) > 1e-6);
-  d.h('Payments by year');
+  d.h(step === 1 ? 'Payments by year' : 'Payments by period');
   const adm = X.some(x => x.n.adminFee > EPS), dn = X.some(x => x.n.down > EPS), fe = X.some(x => x.n.cashFee > EPS);
   d.p('{tab:years} adds up the repayments' + (adm ? ' and admin fees' : '') + (step === 1 ? ' of each year' : ' over the years') + (day ? ', after what is paid on the day: ' + R.list([dn && 'the down payment', fe && 'the fee'].filter(Boolean)) : '') + '.');
   wide(d, 'years', step === 1 ? 'Payments by year' : 'Payments by period', '', X, rows, { total: 1, note: [input.today && input.I.inflationRate > 0 && 'In today’s money, so a level repayment shrinks from year to year.', out && 'Rounded, so a column can differ from its total in the last digit.'].filter(Boolean).join(' ') });
@@ -505,18 +513,18 @@ function sweepSummary(d, z, R, F, input){
     (z.net ? ' Net Benefit is what financing leaves over paying cash.' : ''));
   const now = S.baseV, gain = now == null ? null : Math.abs(z.bestV - now);
   if(z.flat) d.p('It does not move at all. Every one of the ' + W(z.ran) + ' ' + ways + ' tested gives the same ' + z.goal + ', ' + z.sayV(z.bestV) + '.');
-  else d.p((z.net ? 'The offer does best with ' + z.at(S.best.vals) + ', where it ends ' + beat(z.bestV) + '.' : 'The ' + (S.hi ? 'highest ' : 'lowest ') + z.goal + ', ' + z.sayV(z.bestV) + ', ' + (z.goal === 'interest and fees' ? 'come' : 'comes') + ' with ' + z.at(S.best.vals) + '.'),
+  else d.p((z.net ? 'The offer ' + (z.bestV < -EPS ? 'loses least' : 'does best') + ' with ' + z.at(S.best.vals) + ', where it ends ' + beat(z.bestV) + '.' : 'The ' + (S.hi ? 'highest ' : 'lowest ') + z.goal + ', ' + z.sayV(z.bestV) + ', ' + (z.goal === 'interest and fees' ? 'come' : 'comes') + ' with ' + z.at(S.best.vals) + '.'),
     z.ties > 1 && 'It shares that result with ' + F.many(z.ties - 1, 'other') + ' of the ' + W(z.ran) + ' ' + ways + ' tested.',
     z.isBase ? 'That is the plan as it was entered.' : now == null ? 'The plan as it was entered could not be worked out, because ' + WHY[b.o.why] + '.' : gain <= EPS ? 'The plan as it was entered does just as well.' : 'As entered, with ' + z.at(S.baseVals) + ', ' + (z.net ? 'it ends ' + beat(now) : (z.goal === 'interest and fees' ? 'they come to ' : 'it is ') + z.sayV(now)) + (z.isWorst ? ', the worst of all the settings tested.' : '.'));
   const lost = z.ran - z.win - z.level, sp = S.specs[0], sides = z.two || sp.kind === 'list' || z.level ? [] : z.ok.slice(1).map((q, k) => [z.ok[k], q]).filter(q => (S.rows[q[0]].nb > 0) !== (S.rows[q[1]].nb > 0));
   const turn = sides.length === 1 && [S.rows[sides[0][0]].nb > 0, z.num(sp, S.values[0][sides[0][0]]), z.num(sp, S.values[0][sides[0][1]])]; // where the answer changes hands, once
-  if(!z.flat || !z.net) d.p(z.win === z.ran ? 'Financing beats paying cash ' + (ways === 'ways' ? 'in all ' + W(z.ran) + ' ways.' : 'at every one of the ' + W(z.ran) + ' ' + ways + ' tested.') : lost === z.ran ? 'Paying cash stays ahead ' + (ways === 'ways' ? 'in all ' + W(z.ran) + ' ways, so the choice does not turn on it.' : 'at every one of the ' + W(z.ran) + ' ' + ways + ' tested, so no setting in the range changes the choice.') : turn ? 'The choice does change within the range: financing is ahead of paying cash ' + (turn[0] ? 'up to ' + turn[1] + ' and behind it from ' + turn[2] + ' on.' : 'from ' + turn[2] + ' on and behind it up to ' + turn[1] + '.') : z.win ? 'The choice does change within the range: financing beats paying cash at ' + W(z.win) + ' of the ' + W(z.ran) + ' ' + ways + ' tested.' : 'Financing never beats paying cash in the range, though it draws level at ' + F.many(z.level, 'setting') + '.',
+  if(!z.flat || !z.net) d.p(z.win === z.ran ? 'Financing beats paying cash ' + (ways === 'ways' ? 'in all ' + W(z.ran) + ' ways.' : 'at every one of the ' + W(z.ran) + ' ' + ways + ' tested.') : lost === z.ran ? 'Paying cash stays ahead ' + (ways === 'ways' ? 'in all ' + W(z.ran) + ' ways, so ' + z.set[0][0] + ' does not change the choice.' : 'at every one of the ' + W(z.ran) + ' ' + ways + ' tested, so no setting in the range changes the choice.') : turn ? 'The choice does change within the range: financing is ahead of paying cash ' + (turn[0] ? 'up to ' + turn[1] + ' and behind it from ' + turn[2] + ' on.' : 'from ' + turn[2] + ' on and behind it up to ' + turn[1] + '.') : z.win ? 'The choice does change within the range: financing beats paying cash at ' + W(z.win) + ' of the ' + W(z.ran) + ' ' + ways + ' tested.' : 'Financing never beats paying cash in the range, though it draws level at ' + F.many(z.level, 'setting') + '.',
     !z.two && moves(z, R, true));
   if(B.loan && b.loan && !z.isBase && !z.flat && S.metric !== 'totalFinanceCost' && S.metric !== 'totalInterest' && Math.abs(B.r.totalFinanceCost - b.r.totalFinanceCost) > 1)
     { const lasts = S.specs.some(sp => sp.key === 'term'), asks = q => q.pays + (lasts && q.n.n > 1 ? ' for ' + F.dur(q.years) : ''), fees = B.fees || b.fees ? ' and fees' : '', c0 = F.say(B.r.totalFinanceCost), c1 = F.say(b.r.totalFinanceCost);
       const cost = c0 !== c1 && (B.r.totalFinanceCost < b.r.totalFinanceCost ? 'costs less' : 'costs more') + ' in interest' + fees + ', ' + c0 + ' against ' + c1 + ' as entered', ask = asks(B) !== asks(b) && 'asks for ' + asks(B) + ', against ' + asks(b);
       d.p((cost || ask) && 'The best setting ' + (cost && ask ? cost + ', and ' + ask : cost || ask + ' as entered') + '.'); }
-  d.p(S.specs.every(q => q.kind !== 'list') && 'Only the settings in {sec:Input Data} were tested, one step apart, so the best result is the best of those.', S.specs.some(sp => sp.key === 'term') ? 'Each term is scored at its own end, so a longer one is also judged later.' : '', 'Everything else about the plan was held still' + (S.specs.some(sp => sp.key === 'riskFreeRate') ? '.' : ', including the ' + F.pc(rf) + ' a year the cash earns.'), '{sec:Assumptions} gives the rest.');
+  d.p(S.specs.every(q => q.kind !== 'list') && 'Values between the tested ones were not tried.', S.specs.some(sp => sp.key === 'term') ? 'Each term is scored at its own end, so a longer one is also judged later.' : '', !S.specs.some(sp => sp.key === 'riskFreeRate') && (rf > 0 ? 'The cash earns ' + F.pc(rf) + ' a year in every test.' : 'The cash earns nothing in any test.'));
 }
 // How the result moves as one setting goes from its first tested value to its last.
 function moves(z, R, brief){
@@ -622,7 +630,7 @@ function sweepReport(d, input, R, F){
   if(!z.two){
     const V = S.values[0], costly = S.rows.some(q => q && q.cost - q.interest > EPS), keep = new Set([S.bestAt, S.worstAt, 0, V.length - 1].concat(V.findIndex(v => String(v) === String(S.baseVals[0]))).filter(i => i >= 0)), room = 16; if(V.length <= room) V.forEach((_, i) => keep.add(i)); else for(let k = 0; k < 12; k++) keep.add(Math.round(k * (V.length - 1) / 11));
     const on = [...keep].sort((p, q) => p - q), cell = (i, f, k) => S.rows[i] && S.rows[i][k] != null ? f(S.rows[i][k]) : '–';
-    d.p('{tab:tested} lists ' + (on.length === V.length ? 'every setting tested.' : 'the settings tested.'));
+    d.p('{tab:tested} lists ' + (on.length === V.length ? 'every setting tested.' : on.length + ' of the ' + V.length + ' settings tested.'));
     d.table('tested', { caption: 'Results by ' + z.set[0].short, cols: [{ head: R.cap(z.set[0].short), left: true }, { head: 'Net Benefit' }, { head: 'Ending\nwealth' }, { head: 'Total\ninterest' }, costly && { head: 'Interest\nand fees' }, { head: 'Effective\nrate' }].filter(Boolean),
       rows: on.map(i => [R.cap(z.num(S.specs[0], V[i])), cell(i, v => F.M(Math.abs(v) <= EPS ? 0 : v), 'nb'), cell(i, F.M, 'end'), cell(i, F.M, 'interest'), costly && cell(i, F.M, 'cost'), cell(i, F.pc2, 'rate')].filter(q => q !== false)),
       note: on.length < V.length ? 'The best, the worst, the plan as entered and an even spread are shown; ' + (V.length - on.length) + ' of the ' + V.length + ' are left out.' : skipped ? 'A dash marks a setting that could not be worked out.' : '' });
