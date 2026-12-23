@@ -5,7 +5,7 @@
 
    window.SDB exposes the app to the tests. */
 
-import { layout } from './layout.js';
+import { layout, layoutItem } from './layout.js';
 import { runChecks } from './checks.js';
 import { ruleIssues, newBlocks, NOTED, eqFits } from './rules.js';
 import { blankDesign, normalise, findAny, thingOf, clone, feedsItem, enText, nextId, allBays, isFree, freeAt, feedsOf } from './model.js';
@@ -19,7 +19,9 @@ import * as E from './edit.js';
 import { isIndoor } from './indoor.js';
 import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
-import { refit, keepDiagonal } from './refit.js';
+import { refit } from './refit.js';
+import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
+import { createAside } from './aside.js';
 import * as NET from './net.js';
 import { applyGrip, gateAt, gateFor, setGate } from './grips.js';
 import * as OL from './outline.js';
@@ -38,7 +40,7 @@ import { summary as rsSummary } from './rolling.js';
 import * as X from './export.js';
 import * as GRP from './group.js';
 import * as SA from './standalone.js';
-import { isOpen } from './findings.js';
+import { isOpen, settle, deviations } from './findings.js';
 import * as CN from './conductors.js';
 import { isLive } from './parts/connection.js';
 
@@ -47,7 +49,7 @@ const NS = 'substation-designer';
 const HIST = 80;
 
 const app = {
-  d: blankDesign(), S: null, checks: [], sel: null, view: 'plan', sec: '', rev: 0, qb: null,
+  d: blankDesign(), S: null, sel: null, view: 'plan', sec: '', rev: 0, qb: null,
   undo: [], redo: [], last: null,
   // A selection set (group.js): two or more owners picked together on the plan; empty otherwise
   multi: [],
@@ -68,53 +70,87 @@ app.setSnap = function (o) {
 window.SDB = app;
 
 /* ---- Changes ---- */
-// Rules about where things stand on the plan: a change made on the single line diagram does not
-// wait for them (its plan is provisional until Arrange lays it out)
-const PLACE_RULES = new Set(['road-over', 'stands-on', 'in-bay']);
-// A change laid out, the bus disconnectors that were on the diagonal kept on it (refit.js)
-function laidOut(d, S = null) {
-  S = S || layout(d);
-  return keepDiagonal(d, app.S, S) ? layout(d) : S;
-}
+// A change laid out (verdict.js)
+const laidOut = (d, S) => laid(d, app.S, S);
+let nextView = null;   // the view asked for last and not on the page yet (openView)
+let picked = null;
 app.commit = function (label, fn, opts = {}) {
+  if (plan) { plan.fn = fn; plan.opts = opts; throw plan; }   // (app.soon: only what the change is was asked)
+  app.settle();
   const before = JSON.stringify(app.d);
+  let made;
+  app.grown = '';   // the land's new size, where this change grew it (opts.grow)
+  try { made = editOf(fn, opts, before); }
+  catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
+  const { res, joined, edited } = made;
+  if (edited === before) { refresh(opts); return res; }
+  const size0 = JSON.parse(before).site;
+  // (what follows from it, worked out already where the change was made in steps: app.soon)
+  const C = ready && ready.edited === edited && ready.before === before && ready.S0 === app.S ? ready.C : finish(followOf(before, edited, opts));
+  app.d = C.d;
+  if (C.same) { refresh(opts); return res; }
+  if (C.refused) { app.d = normalise(JSON.parse(before)); toast(C.refused.title + '. ' + C.refused.text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
+  const now = Date.now();
+  const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
+  if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
+  app.last = { key: opts.merge || null, t: now };
+  app.redo = [];
+  if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
+  if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
+  // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
+  const tell = !opts.force && !opts.style && !opts.record && !merge;
+  // (opts.pick: what the change added is selected as it is drawn, not drawn and then selected)
+  picked = opts.pick && typeof res === 'string' && findAny(app.d, res) ? { id: res, rev: app.rev + 1 } : null;
+  if (picked) { app.sel = res; app.multi = []; }
+  refresh(tell ? Object.assign({ tell }, opts) : opts, C.scene, C.rules);
+  if (!opts.record && !opts.style) offerMoves(C.offer);
+  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
+  save();
+  return res;
+};
+const finish = g => { let r; do r = g.next(); while (!r.done); return r.value; };
+const drawsOnSld = opts => app.view === 'sld' || !!opts.sld;
+// The change itself, made on app.d: what it gives back, and the design's text after it
+function editOf(fn, opts, before) {
   // What the single line diagram shows of each part, to see what this change does to it (sldedit.js)
   const sig0 = opts.track === false || opts.style || opts.record ? null : SL.sigOf(app.d);
-  const onSld = app.view === 'sld' || !!opts.sld;
-  let res;
-  app.grown = '';   // the land's new size, where this change grew it (opts.grow)
   let joined = null;
-  try { res = fn(app.d); if (!opts.style && !opts.record) { CN.letGoWires(app.d, app.S); joined = CN.syncFeeds(app.d); } }
-  catch (e) { console.error(e); app.d = normalise(JSON.parse(before)); toast('That change could not be made: ' + (e && e.message ? e.message : e), 'error'); refresh(); return null; }
-  const size0 = JSON.parse(before).site;
-  let pre = null;
-  if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
+  const res = fn(app.d);
+  if (!opts.style && !opts.record) { CN.letGoWires(app.d, app.S); joined = CN.syncFeeds(app.d); }
+  let edited = JSON.stringify(app.d);
   // (what the reader changed, before what follows from it moves: Arrange takes only theirs as placed)
-  if (sig0) SL.track(app.d, sig0, onSld);
-  const edited = JSON.stringify(app.d);
+  if (sig0 && edited !== before) { SL.track(app.d, sig0, drawsOnSld(opts)); edited = JSON.stringify(app.d); }
+  return { res, joined, edited };
+}
+/* What follows from the change just made on app.d: the neighbours that keep their place round it,
+   the layout, and the rules that can refuse it. A step at a time, for a page that has to answer in
+   between (app.soon); the steps read and write app.d alone, from the design and the scene before. */
+function* followOf(before, edited, opts) {
+  const onSld = drawsOnSld(opts), C = { d: app.d, scene: undefined, rules: undefined, offer: null, refused: null, same: false };
+  let pre = null, moved = null;
   // What the change left behind keeps its place round it (refit.js), but for a design just opened
   // or arranged, and on a site not laid out yet, which Arrange lays out whole
-  let moved = null, offer = null;
   if (!opts.force && !opts.style && !opts.record && !(onSld && isFresh(app.d))) {
     const was = JSON.parse(before), stay = !!app.d.nb;
     try {
       moved = refit(app.d, was, app.S, opts.grow, { stay });
-      if (app.d.nb === 'ask') offer = wouldMove(edited, was, opts.grow, moved);
-    } catch (e) { console.error(e); app.d = JSON.parse(edited); moved = null; }
-    if (JSON.stringify(app.d) === before) { refresh(opts); return res; }
+      if (app.d.nb === 'ask') C.offer = wouldMove(edited, was, opts.grow, moved);
+    } catch (e) { console.error(e); C.d = app.d = JSON.parse(edited); moved = null; }
+    if (JSON.stringify(app.d) === before) { C.same = true; return C; }
+    yield;
   }
-  if (opts.grow && !(moved && moved.land)) try { pre = growLand(app.d); } catch (e) { console.error(e); }
+  if (opts.grow && !(moved && moved.land)) { try { pre = growLand(app.d); } catch (e) { console.error(e); } yield; }
   // A change that newly breaks a connection or containment rule is not kept (rules.js)
-  let scene, rules;
   // A change of the drawing style alone (opts.style) leaves the layout and the checks as they were,
   // and so does one of the record (opts.record: a finding accepted, a status set)
-  if (opts.style || opts.record) { scene = app.S; rules = app.rules; }
+  if (opts.style || opts.record) { C.scene = app.S; C.rules = app.rules; }
   else if (!opts.force) {
     let nb = [];
     try {
-      scene = moved ? laidOut(app.d, pre) : pre || layout(app.d);
-      rules = ruleIssues(app.d, scene);
-      nb = newBlocks(app.rules || [], rules);
+      C.scene = moved ? laidOut(app.d, pre) : pre || layout(app.d);
+      yield;
+      C.rules = ruleIssues(app.d, C.scene);
+      nb = newBlocks(app.rules || [], C.rules);
       // (as on the diagram, a part a plan edit put down where the tool chose, such as the
       // transformer that comes with a transformer bay, waits for Arrange to find it a place)
       // (and what was moved to keep the arrangement is told of by the checks, not refused)
@@ -125,32 +161,148 @@ app.commit = function (label, fn, opts = {}) {
       }
       else if (moved && moved.size) nb = nb.filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => moved.has(id))));
       // (nothing pinned may move: pins.js)
-      const was = JSON.parse(before), pb = pinBreaks(was, app.S, app.d, scene);
+      const was = JSON.parse(before), pb = pinBreaks(was, app.S, app.d, C.scene);
       if (pb.length) nb = [pinWords(was, pb)];
     } catch (e) { console.error(e); }
-    if (nb.length) { app.d = normalise(JSON.parse(before)); toast(nb[0].title + '. ' + nb[0].text, 'warn'); refresh({ quiet: true, keepPanel: opts.keepPanel }); return null; }
+    if (nb.length) { C.refused = nb[0]; return C; }
   }
   // (what was drawn on a sheet or on a thing that is gone: with it, or left where it stood)
   if (!opts.style) try { tidyDrawn(JSON.parse(before)); } catch (e) { console.error(e); }
-  const now = Date.now();
-  const merge = opts.merge && app.last && app.last.key === opts.merge && now - app.last.t < 1200;
-  if (!merge) { app.undo.push({ s: before, label }); if (app.undo.length > HIST) app.undo.shift(); }
-  app.last = { key: opts.merge || null, t: now };
-  app.redo = [];
-  if (opts.label) app.undo[app.undo.length - 1].label = opts.label();
-  if (opts.grow && (size0.W !== app.d.site.W || size0.D !== app.d.site.D)) app.grown = app.d.site.W + ' × ' + app.d.site.D + ' m';
-  const had = new Set((app.checks || []).filter(isOpen).map(c => c.key));
-  refresh(opts, scene, rules);
-  if (!opts.record && !opts.style) offerMoves(offer);
-  if (joined) toast(joined + '. The single line diagram shows it.', 'ok', true);
-  // (almost nothing is refused: what the change newly breaks is told of, to put right or accept)
-  if (!opts.force && !opts.style && !opts.record && !merge) {
-    const fresh = app.checks.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code));
-    if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. Put it right, or accept it with a reason under Checks.', 'warn');
-  }
-  save();
-  return res;
+  return C;
+}
+/* ---- A change seen at once ----
+   Letting go of a part puts it down there and then: the view (ui/stage.js) leaves what the drag
+   showed where it is, and the change is worked out behind it, a step at a time, so the page never
+   stops. act() is the change as it is made anywhere else, one app.commit in it. It is asked first
+   what it would commit (plan), that is tried on a copy, the steps between which the page draws and
+   answers, and its new drawing made ready (stage.prepare); then act() runs, and finds the work done
+   (ready). Until then the design is the one before. Whatever is asked of it meanwhile, a press, a
+   key, another change, finishes this one first (app.settle), so nothing meets a half-made design. */
+let plan = null, ready = null, going = null, rest = null;
+app.soon = function (act, tidy) {
+  app.settle();
+  const P = {};
+  plan = P;
+  try { act(); } catch (e) { if (e !== P) { plan = null; if (tidy) tidy(); throw e; } } finally { plan = null; }
+  // (it only had something to say: there is no change to make)
+  if (!P.fn) { if (tidy) tidy(); return; }
+  const G = going = { act, tidy, to: null, wait: 0, run: 0 };
+  G.steps = rehearse(P.fn, P.opts, G);
+  carry(G);
 };
+// The steps of a change, one after another from the next frame on
+function carry(G) {
+  const run = ++G.run;
+  const go = () => {
+    if (going !== G || G.run !== run) return;
+    if (pressed()) { setTimeout(go, 0); return; }
+    let r = { done: true };
+    try { r = G.steps.next(); } catch (e) { console.error(e); }
+    if (r.done) make(G); else if (r.value === WAIT) setTimeout(go, 16); else soonest(go);
+  };
+  painted(go);
+}
+const WAIT = {};
+// (a key or a press that has come in during the last step goes before the next one, where the browser can tell)
+const pressed = () => { const s = navigator.scheduling; return !!(s && s.isInputPending && s.isInputPending()); };
+/* The change at last: what the drag left on the drawing goes, and the new drawing comes, in one frame.
+   Where the reader has asked for another view meanwhile (G.to: openView), that is the drawing that
+   comes: the one they are leaving is not drawn again for it, and follows later (catchUp). */
+function make(G) {
+  const to = G.to;
+  going = null;
+  staged = true;
+  away = !!to;
+  stage.hold(away);
+  try { if (G.tidy) G.tidy(); G.act(); }
+  finally {
+    away = false; stage.hold(false);
+    try { if (to) turned(to); }
+    finally { staged = false; ready = null; stage.prepare(null); if (app.view === '3d') view3d.prepare(null); }
+  }
+  // (the panels beside the drawing after it: refresh)
+  if (rest) { const r = rest; painted(() => { if (rest === r) { rest = null; r(); } }); }
+}
+// (whether a change is still being worked out)
+app.busy = () => !!going || !!nextView;
+let away = false;   // a change being made whose drawing comes in another view
+app.settle = function () {
+  if (staged || plan) return;
+  if (going) { const G = going; G.wait = 0; try { finish(G.steps); } catch (e) { console.error(e); } make(G); }
+  else if (nextView) turned(nextView);
+  if (rest) { const r = rest; rest = null; r(); }
+};
+function* rehearse(fn, opts, G) {
+  const before = JSON.stringify(app.d), S0 = app.S, grown = app.grown;
+  let d = JSON.parse(before);
+  // (app.d is the copy while a step runs, and the design again between two steps)
+  const on = f => { const own = app.d; app.d = d; try { return f(); } finally { d = app.d; app.d = own; app.grown = grown; } };
+  const { edited } = on(() => editOf(fn, opts, before));
+  yield;
+  if (edited === before) return;
+  const g = followOf(before, edited, opts);
+  let r;
+  while (!(r = on(() => g.next())).done) yield;
+  const C = r.value;
+  ready = { before, edited, S0, C };
+  if (C.same || C.refused || !C.scene) return;
+  yield;
+  if (C.scene !== S0) C.scene.dev = deviations(C.d, settle(found, C.d));
+  // The drawing it will be seen in: the view on the page, or the one asked for since
+  const at = () => { const v = G.to ? G.to.v : app.view; return v === 'sec' ? app.sec : v; };
+  for (let v = null; v !== at();) {
+    v = at();
+    const p = v === '3d' ? view3d.behind || app.view === '3d' ? view3d.prepare(C.scene) : null : stage.prepare(C.scene, C.d, v);
+    if (p) while (v === at() && !on(() => p.next()).done) yield;
+    // (a view's button is held down: which view it is to be is known as it is let go)
+    while (v === at() && G.wait > performance.now()) yield WAIT;
+  }
+}
+/* The other views the reader has opened follow a change while the page has nothing else to do, so
+   that going back to one shows it as it stands without a wait. One never opened is not drawn until
+   it is. A step at a time, and let go as soon as the design changes again or something is under way. */
+let catching = 0;
+function* others() {
+  for (let g; (g = stage.freshen());) yield* g;
+  const g = view3d.stale && app.view !== '3d' ? view3d.prepare(app.S) : null;
+  if (g) yield* g;
+}
+function catchUp() {
+  clearTimeout(catching);
+  const rev = app.rev, g = others(), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 60);
+  const later = t => { catching = setTimeout(() => idle(go), t); };
+  const go = () => {
+    if (app.rev !== rev) return;
+    if (going || nextView || rest || due || document.hidden || stage.busy()) { later(400); return; }
+    try { if (!g.next().done) idle(go); } catch (e) { console.error(e); }
+  };
+  later(500);
+}
+// Once what is on the page now is on the screen; and the next thing after that
+function painted(f) {
+  let done = false;
+  const go = () => { if (!done) { done = true; f(); } };
+  requestAnimationFrame(() => soonest(go)); setTimeout(go, 150);   // (a page out of sight draws no frame)
+}
+const line = new MessageChannel(), queue = [];
+line.port1.onmessage = () => { const f = queue.shift(); if (f) f(); };
+function soonest(f) { queue.push(f); line.port2.postMessage(0); }
+let staged = false;
+// (not a click: the one that ends the drag comes right after it, and any other is a press first; nor
+// what only asks for another view: the change goes on behind it and lands in that one, openView)
+const asksView = e => (e.type === 'keydown' && e.key >= '1' && e.key <= '4' && !e.ctrlKey && !e.metaKey && !e.altKey)
+  || ((e.type === 'keydown' || e.type === 'pointerdown') && !!(e.target && e.target.closest && e.target.closest('#sdbViews')));
+for (const t of ['pointerdown', 'keydown', 'dragstart', 'dragover', 'input', 'change']) window.addEventListener(t, e => {
+  if (!asksView(e)) app.settle();
+  else if (going && t === 'pointerdown') going.wait = performance.now() + 600;
+}, { capture: true, passive: true });
+/* Closed, loaded again or put away with a change still being made: it is finished and saved there and
+   then. (The save on leaving, shared.js Persist, may already have run, and one booked never would.) */
+const leave = () => { if (!app.busy()) return; app.settle(); if (persist) persist.save(); };
+for (const t of ['beforeunload', 'pagehide']) window.addEventListener(t, leave, { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => setTimeout(() => { if (going) going.wait = 0; }, 0), { capture: true, passive: true });
+
 function tidyDrawn(d0) {
   pruneSheets(app.d);
   if (app.d.marks && app.S) letGo(app.S, d0, app.d, id => !!findAny(app.d, id), v => shapesOn(app.S, d0, v));
@@ -170,6 +322,7 @@ function offerMoves(o) {
   if (o) $('sdbOfferText').textContent = (o.n === 1 ? '1 neighbour' : o.n + ' neighbours') + ' would move to keep ' + (o.n === 1 ? 'its' : 'their') + ' clearances.';
 }
 app.takeOffer = function (yes) {
+  app.settle();
   const o = app.offer;
   offerMoves(null);
   if (!o || !yes) return;
@@ -195,8 +348,8 @@ function restoreTo(entry, from, to) {
   refresh();
   save();
 }
-app.doUndo = () => { const e = app.undo.pop(); if (!e) return; restoreTo(e, app.undo, app.redo); toast('Undone: ' + e.label); };
-app.doRedo = () => { const e = app.redo.pop(); if (!e) return; restoreTo(e, app.redo, app.undo); toast('Redone: ' + e.label); };
+app.doUndo = () => { app.settle(); const e = app.undo.pop(); if (!e) return; restoreTo(e, app.undo, app.redo); toast('Undone: ' + e.label); };
+app.doRedo = () => { app.settle(); const e = app.redo.pop(); if (!e) return; restoreTo(e, app.redo, app.undo); toast('Redone: ' + e.label); };
 
 // A whole new design (Quick Builder, a template, a file, Clear): one undo step. Every one but a
 // file keeps the drawing style the reader set (opts.file: the file's own style)
@@ -219,7 +372,68 @@ app.load = function (design, label, opts = {}) {
 const blankSld = () => Object.assign(blankDesign(), { arr: { fresh: true } });
 app.blank = function () { app.load(blankSld(), 'A blank site', { view: 'sld' }); };
 
-/* ---- Layout, checks, redraw ---- */
+/* ---- The checks, beside the page ----
+   Checking a yard takes longer than laying it out and drawing it, and nothing on the drawing waits
+   for it: the change is drawn first, and the findings follow a moment later from a worker
+   (aside.js). app.found() is the list as last read, app.checks the list for the design as it
+   stands now, checked here and then if it is still on its way. */
+let found = [], due = null, told = new Set();   // due: { tell, had, then } while the findings of the last change are awaited
+const aside = createAside(() => { if (due) setTimeout(checkNow, 30); });
+app.found = () => found;
+// Once they are in (at once, if none are awaited)
+app.whenChecked = f => { if (due) due.then.push(f); else f(); };
+Object.defineProperty(app, 'checks', { get() { app.settle(); if (due) checkNow(); return found; } });
+function checkNow() {
+  if (!due) return;
+  let list = [], dev = null;
+  try { list = runChecks(app.S, app.d, app.rules); dev = app.S.dev; } catch (e) { console.error(e); }
+  checked(list, dev);
+}
+function checkSoon(opts) {
+  // (what the change says is told against the findings before the first one still awaited)
+  const tell = !!opts.tell || !!(due && due.tell && (opts.merge || opts.record)), was = due ? due.had : new Set(found.filter(isOpen).map(c => c.key));
+  due = { tell, had: was, then: due ? due.then : [] };
+  // The deviations until then: those accepted that were found the last time
+  app.S.dev = deviations(app.d, settle(found, app.d));
+  if (opts.force && (app.d.accept || []).length) { checkNow(); return; }
+  waiting(true);
+  const mine = due;
+  if (!aside.ok) { setTimeout(() => { if (due === mine) checkNow(); }, 60); return; }
+  aside.ask('check', { d: JSON.stringify(app.d) }, a => { if (due !== mine) return; if (a.err) { console.error(a.err); checkNow(); } else checked(a.list, a.dev); });
+}
+function waiting(on) {
+  const box = $('sdbChecks');
+  box.classList.toggle('is-wait', on);
+  if (on) box.setAttribute('aria-busy', 'true'); else box.removeAttribute('aria-busy');
+}
+const devSig = v => JSON.stringify(((v && v.list) || []).map(g => [g.no, g.title, g.changed, g.found.map(c => [c.key, c.o, c.text, c.m])]));
+function checked(list, dev) {
+  const { tell, had, then } = due, was = devSig(app.S.dev), errs = l => l.filter(c => c.sev === 'error' && c.o && isOpen(c)).map(c => c.o).sort().join(), lit = errs(found);
+  due = null;
+  aside.drop('check');
+  found = list;
+  app.S.dev = dev || { list: [], stale: [] };
+  waiting(false);
+  const redraw = devSig(app.S.dev) !== was;
+  if (redraw) { sections(); if (app.view !== '3d' && !stageStale) stage.render({ force: true }); schedDirty = true; if (activeTab === 'sched') renderSched(); if (activeTab === 'sheets') sheetPanel.render(); }
+  else if (app.view !== '3d' && errs(found) !== lit) stage.mark();
+  inspector.marks();
+  showChecks();
+  const fresh = tell ? found.filter(c => isOpen(c) && !had.has(c.key) && NOTED.has(c.code)) : [];
+  if (fresh.length) toast(fresh[0].title + (fresh.length > 1 ? ', and ' + (fresh.length - 1) + ' more' : '') + '. Put it right, or accept it with a reason under Checks.', 'warn');
+  for (const f of then) f();
+}
+function showChecks() {
+  const n = renderChecks(app, $('sdbChecks'));
+  // (something newly found is read from the top)
+  const open = new Set(found.filter(isOpen).map(c => c.key));
+  if (activeTab !== 'checks' && [...open].some(k => !told.has(k))) app.topOf('checks', 0);
+  told = open;
+  badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
+  badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
+}
+
+/* ---- Layout, redraw ---- */
 let schedDirty = true, stageStale = false;
 // A successful edit already laid out this exact revision to check it.
 function refresh(opts = {}, scene, rules) {
@@ -227,7 +441,7 @@ function refresh(opts = {}, scene, rules) {
   catch (e) { console.error(e); showAlert('The design could not be laid out: ' + (e && e.message ? e.message : e)); return; }
   showAlert('');
   try { app.rules = rules || ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
-  if (!opts.style) try { app.checks = runChecks(app.S, app.d, app.rules); } catch (e) { console.error(e); app.checks = []; }
+  if (!opts.style) checkSoon(opts);
   app.rev++;
   if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
   if (opts.view) setView(opts.view, true);
@@ -235,27 +449,26 @@ function refresh(opts = {}, scene, rules) {
   for (const sel of document.querySelectorAll('[data-nb]')) sel.value = app.d.nb || 'always';
   // (while the Drawing style is open, the sheet behind it is drawn again once it closes)
   if (opts.style && app.drawStyle && app.drawStyle.isOpen()) { if (app.view !== '3d') stageStale = true; }
-  else if (app.view === '3d') { if (!opts.style) view3d.rebuild(); }
+  else if (app.view === '3d') { if (!opts.style && !away) view3d.rebuild(); }
   else stage.render({ fit: opts.fit });
-  rsNote();
-  arrNote();
-  if (!opts.keepPanel) inspector.render();
-  const n = renderChecks(app, $('sdbChecks'));
-  // (something newly found is read from the top)
-  const open = new Set((app.checks || []).filter(isOpen).map(c => c.key));
-  if (activeTab !== 'checks' && [...open].some(k => !openWas.has(k))) app.topOf('checks', 0);
-  openWas = open;
-  badge($('sdbErrCount'), n.error, ' clearance or rule not met', ' clearances or rules not met');
-  badge($('sdbWarnCount'), n.warn, ' to look at', ' to look at');
-  schedDirty = true;
-  if (activeTab === 'sched') renderSched();
-  if (activeTab === 'sheets' && !opts.keepPanel) sheetPanel.render();
+  if (!due || opts.record) showChecks();   // (a finding accepted or opened again shows at once; anything else once it is checked)
   $('sdbUndo').disabled = !app.undo.length;
   $('sdbRedo').disabled = !app.redo.length;
-  $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
-  $('sdbRedo').title = app.redo.length ? 'Redo: ' + app.redo[app.redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
   emptyMsg();
-  if (app.drawStyle) app.drawStyle.sync();
+  schedDirty = true;
+  // (a change made in steps: the drawing is on the screen before the panels beside it are written)
+  const beside = () => {
+    rsNote();
+    arrNote();
+    if (!opts.keepPanel) inspector.render();
+    if (activeTab === 'sched') renderSched();
+    if (activeTab === 'sheets' && !opts.keepPanel) sheetPanel.render();
+    $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
+    $('sdbRedo').title = app.redo.length ? 'Redo: ' + app.redo[app.redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
+    if (app.drawStyle) app.drawStyle.sync();
+  };
+  if (staged) rest = beside; else beside();
+  catchUp();
 }
 app.refresh = refresh;
 function badge(el, n, one, many) {
@@ -290,10 +503,13 @@ function emptyMsg() {
 
 /* ---- Selection ---- */
 app.select = function (id, opts = {}) {
+  app.settle();
+  if (picked && picked.id === id && picked.rev === app.rev && app.sel === id && !opts.reveal) { picked = null; return; }
+  picked = null;
   app.sel = id || null;
   if (!opts.keepMulti) app.multi = [];
   if (opts.reveal && id) reveal(id);
-  if (app.view === '3d') view3d.highlight(); else stage.mark();
+  if (app.view !== '3d') stage.mark(); else if (!away) view3d.highlight();
   inspector.render();
   if (!opts.quiet && id && window.innerWidth <= 767 && activeTab === 'props') { /* the bottom sheet stays as it is */ }
 };
@@ -419,8 +635,11 @@ function sections() {
   if (app.view === 'sec' && !app.sec) setView('plan', true);
 }
 function setView(v, quiet) {
+  if (!staged) { nextView = null; if (going) going.to = null; }   // (the last view asked for is the one shown)
+  app.settle();
   if (v === 'sec' && !viewsOf(app.S || layout(app.d), app.d).some(x => x.id !== 'plan')) { if (!quiet) toast('A section cuts through a bay: add a bay first.', 'warn'); v = 'plan'; }
   const was = app.view;
+  $('sdbCanvas').classList.remove('is-turning');
   app.view = v;
   if (v !== 'plan') stage.stopRoute();
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) { const on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -444,7 +663,43 @@ function setView(v, quiet) {
   save();
 }
 app.setView = v => setView(v);
-app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; setView('sec'); };
+/* A view asked for by the reader. One already drawn comes at once. One still to be drawn takes a
+   moment, so what was pressed shows first and the old sheet fades, with a card over it if it is not
+   quick (style.css .sdb-turn), and it is made ready a step at a time: another view can be asked for
+   before it is there. Asked for while a change is still being worked out (a part let go a moment ago),
+   it waits for the change, which then comes with it: the reader never sees it without the part. */
+const TURN = { sld: 'Drawing the single line diagram', plan: 'Drawing the plan', sec: 'Drawing the section', '3d': 'Updating the 3D model' };
+app.openView = v => openView(v);
+function openView(v, then = () => setView(v)) {
+  const T = nextView = { v, then }, canvas = $('sdbCanvas'), id = v === 'sec' ? app.sec : v;
+  if (!going && (v === '3d' ? !view3d.behind : stage.current(id))) { turned(T); return; }
+  for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.classList.toggle('active', b.dataset.view === v);
+  let card = canvas.querySelector('.sdb-turn');
+  if (!card) {
+    card = document.createElement('div');
+    card.className = 'sdb-turn'; card.setAttribute('role', 'status');
+    card.innerHTML = '<div class="sdb-load"><span class="sdb-load-t"></span><span class="sdb-load-bar"><i></i></span></div>';
+    canvas.appendChild(card);
+  }
+  card.querySelector('.sdb-load-t').textContent = TURN[v];
+  canvas.classList.add('is-turning');
+  if (app.view === '3d' && v !== '3d') view3d.leave();
+  if (going) { going.to = T; going.wait = 0; carry(going); return; }
+  const steps = v === '3d' ? view3d.prepare(app.S) : stage.prepare(app.S, app.d, id);
+  const go = () => {
+    if (nextView !== T) return;
+    if (pressed()) { setTimeout(go, 0); return; }
+    let end = true;
+    try { end = !steps || steps.next().done; } catch (e) { console.error(e); }
+    if (end) turned(T); else soonest(go);
+  };
+  painted(go);
+}
+function turned(T) {
+  if (nextView === T) nextView = null;
+  try { T.then(); } finally { $('sdbCanvas').classList.remove('is-turning'); if (!staged) stage.prepare(null); }
+}
+app.showSection = function (id) { app.sec = id; $('sdbSection').value = id; openView('sec'); };
 
 /* ---- Adding, from the palette or Properties ---- */
 function selYard() {
@@ -476,26 +731,26 @@ app.addYard = function (kv, at) {
     let p = at;
     if (!p) { const b = d.yards.length ? extent(d) : null; p = b ? [b.x1 + 18, (b.y0 + b.y1) / 2] : [20, Math.max(30, d.site.D / 2)]; }
     return E.addYard(d, kv, [Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2]);
-  }, { place: true, grow: true });
+  }, { place: true, grow: true, pick: true });
   if (id) { app.select(id); toast('Added a ' + kv + ' kV switchyard. Add its bays from Components.' + (app.grown ? ' The land grew to ' + app.grown + '.' : '')); }
 };
 // An indoor switchboard (metal-clad or gas-insulated, by its voltage) where it was dropped on the plan
 app.addBoard = function (at) {
   const kv = SL.boardKv(app.d);
-  const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]), { place: true });
+  const id = app.commit('Add a ' + kv + ' kV switchboard', d => E.addBoard(d, kv, at || [app.d.site.W / 2, app.d.site.D / 2]), { place: true, pick: true });
   if (id) { app.select(id); toast('Added a ' + kv + ' kV indoor switchboard. Its panels go in from Components or Properties.'); }
 };
 // A drop on the plan made as the single line diagram makes it (a diameter's second circuit)
 function planSl(part, t) {
   let res = null;
-  const id = app.commit('Add a circuit', d => { res = SL.applyDrop(d, part, t); return res.id; }, { grow: true, label: () => res.label });
+  const id = app.commit('Add a circuit', d => { res = SL.applyDrop(d, part, t); return res.id; }, { grow: true, pick: true, label: () => res.label });
   if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return; }
   app.select(id);
   toast(res.text + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : ''), 'ok', true);
 }
 app.addBus = function (yardId) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
-  const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); return E.addBus(d, yy.id); }, { grow: true });
+  const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); return E.addBus(d, yy.id); }, { grow: true, pick: true });
   if (id) { app.select(id); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
 };
 app.addBay = function (kind, yardId, spot) {
@@ -509,7 +764,7 @@ app.addBay = function (kind, yardId, spot) {
     const pair = !spot && kind === 'tx' && !isIndoor(yy) && yy.bays.find(b => sideOn(yy, b, 'tx') === 'B');
     if (pair) return SL.applyDrop(d, { kind: 'bay', type: 'tx' }, { kind: 'circuit', bay: pair.id, type: 'tx', side: 'B' }).id;
     return E.addBay(d, yy.id, kind, spot || (app.view === 'sld' ? {} : { side: E.sideFor(d, yy, kind) }));
-  }, { place: true, grow: true });
+  }, { place: true, grow: true, pick: true });
   if (id) {
     app.select(id);
     const placeLater = newBlocks(r0, app.rules || []).some(f => PLACE_RULES.has(f.rule));
@@ -522,7 +777,7 @@ app.addEquipment = function (type, bayId, opts = {}) {
   const bay = bayId ? (findAny(app.d, bayId) || {}).bay : selBay();
   if (!bay) { toast('Select a bay first, or drag it onto one on the drawing.', 'warn'); return; }
   const after = opts.after || !opts.x && app.sel && findAny(app.d, app.sel) && findAny(app.d, app.sel).kind === 'el' && findAny(app.d, app.sel).bay.id === bay.id ? app.sel : null;
-  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addEquipment(d, bay.id, type, { x: opts.x, after }));
+  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addEquipment(d, bay.id, type, { x: opts.x, after }), { pick: true });
   if (id) app.select(id);
 };
 app.addItem = function (type, at) {
@@ -532,7 +787,7 @@ app.addItem = function (type, at) {
     const m = app.view === 'plan' && stage.map ? stage.centre() : null;
     p = m || [app.d.site.W / 2, app.d.site.D / 2];
   }
-  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2));
+  const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2, { S: app.S }), { pick: true });
   if (id) app.select(id);
 };
 // The side of a diameter a new circuit goes on: a transformer past bus 2 and a line past bus 1, where free
@@ -690,7 +945,7 @@ app.dropPart = function (part, at) {
   if (part.kind === 'board') { app.addBoard(t.at); return; }
   if (part.kind === 'wire') { app.startWire(part.type, t.at); return; }
   if (t.free) {
-    const id = app.commit('Add ' + (DEFS[part.type].short || DEFS[part.type].name).toLowerCase(), d => SA.addFree(d, t.free.id, part.type, t.at));
+    const id = app.commit('Add ' + (DEFS[part.type].short || DEFS[part.type].name).toLowerCase(), d => SA.addFree(d, t.free.id, part.type, t.at), { pick: true });
     if (id) { app.select(id); toast('It stands on its own, at ' + t.free.name + '\u2019s voltage. Drop a part on a bay to put it in the bay.'); }
     return;
   }
@@ -710,7 +965,39 @@ function ownerIds(d) {
   for (const it of [...d.items, ...(d.wires || [])]) s.add(it.id);
   return s;
 }
+/* The verdict on it (verdict.js: what moves for it, whether a rule refuses it) takes as long as an
+   edit does, so it comes from the worker (aside.js) while the pointer moves on: until it is in,
+   the preview says where the part goes and draws what can be drawn at once (wait), over the last
+   verdict on the same place (last); then the view looks again, and finds it here. */
+let looked = { key: '', res: null }, asked = null, lastLook = null;
+// known: the verdict on this key, if it is in. ask: a verdict sent for, unless it is under way
+function lookFor(key, fam, job, make) {
+  key = app.rev + '|' + key; fam = app.rev + '|' + fam;
+  if (looked.key === key) return looked.res;
+  if (!aside.ok) { const v = judge(job.d, app.d, app.S, app.rules, job.o); return keepLook(key, fam, make(v, v.S)); }
+  const next = { key, fam, job, make, rev: app.rev };
+  if (asked) asked.next = asked.key === key ? null : next; else sendLook(next);
+  return Object.assign({ wait: true, last: lastLook && lastLook.fam === fam ? lastLook.res : null }, job.now);
+}
+function keepLook(key, fam, res) { looked = { key, res }; lastLook = { fam, res }; return res; }
+function sendLook(q) {
+  asked = q;
+  aside.ask('look', { base: JSON.stringify(app.d), d: JSON.stringify(q.job.d), own: q.job.own, o: q.job.o || {} }, a => {
+    asked = null;
+    if (q.rev === app.rev) try {
+      if (a.err) throw new Error(a.err);
+      // (a drawing that needs the whole scene lays the settled design out here)
+      const d = a.warn ? null : JSON.parse(a.d);
+      if (d) for (const k of Object.keys(q.job.d)) delete q.job.d[k];
+      if (d) Object.assign(q.job.d, d);
+      keepLook(q.key, q.fam, q.make(a, a.warn ? null : a.prims ? { prims: a.prims } : layout(q.job.d)));
+    } catch (e) { console.error(e); keepLook(q.key, q.fam, { warn: 'That cannot go there.' }); }
+    if (q.next && q.next.rev === app.rev) sendLook(q.next);
+    if (q.rev === app.rev) { if (app.view === '3d') view3d.lookAgain(); else stage.lookAgain(); }
+  });
+}
 app.previewDrop = function (part, at) {
+  app.settle();
   if (at.kind === 'sld' && part.kind === 'wire') { const p = SL.joinNear(sldHit(), app.S, at.m, 5, part.type); return p ? { text: 'From ' + p.label, target: p.o } : { warn: 'Drop it on a connection point: a bay end, a busbar or a winding.' }; }
   if (at.kind === 'sld') return sldPreview(SL.dropTarget(app.d, sldHit(), part, at), (d, t) => SL.applyDrop(d, part, t));
   const t = dropTarget(part, at);
@@ -732,7 +1019,7 @@ app.previewDrop = function (part, at) {
     } else if (part.kind === 'item' && DEFS[part.type].route) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
-      id = E.addItem(d, part.type, t.at[0], t.at[1]);
+      id = E.addItem(d, part.type, t.at[0], t.at[1], { S: app.S });
       text = nm + ' at ' + enText(app.d, t.at);
     } else if (part.kind === 'yard') {
       const kv = nextKv();
@@ -753,13 +1040,19 @@ app.previewDrop = function (part, at) {
     }
   } catch (e) { return { warn: 'That cannot go there.' }; }
   if (!id) return { warn: 'That cannot go there.' };
-  let S, shift = null;
-  try { shift = refit(d, app.d, app.S); S = laidOut(d); } catch (e) { return { warn: 'That cannot go there.' }; }
-  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !(PLACE_RULES.has(f.rule) && f.ids.some(id => shift.has(id)))); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
-  const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
-  const moved = [];
-  if (part.kind === 'eq' && t.bay) for (const e of t.bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
-  return { S, d, id, ids, moved, target, text, bay: part.kind === 'eq' && t.bay ? t.bay.id : null };
+  const had = ownerIds(app.d), bay = part.kind === 'eq' && t.bay ? t.bay : null, spot = t.at || (bay ? [t.x, t.after] : t.spot);
+  const fam = JSON.stringify([part, at.kind, at.in3d, target, t.free && t.free.id, t.at || bay ? '' : t.spot]);
+  // (on the plan and in 3D only what is new or pushed along is drawn; a section is cut through the whole)
+  const own = at.kind === 'plan' ? [...ownerIds(d)].filter(v => !had.has(v)).concat(bay ? bay.eq.map(e => e.id) : []) : null;
+  const now = { id, ids: [], moved: [], target, text, at: t.at || null, yard: t.yard ? t.yard.id : null, spot: part.kind === 'bay' && t.yard ? t.spot : null };
+  // (plant standing where it is put is drawn at once, as it is while a handle of it is dragged)
+  if (part.kind === 'item' && aside.ok) { const it = d.items.find(i => i.id === id); try { if (it) Object.assign(now, { S: layoutItem(d, it), d, ids: [id] }); } catch (e) { /* drawn once the verdict is in */ } }
+  return lookFor(fam + JSON.stringify(spot), fam, { d, own, now }, (v, S) => {
+    if (v.warn) return { warn: v.warn, target };
+    const ids = [...ownerIds(d)].filter(v => !had.has(v)), moved = [];
+    if (bay) for (const e of bay.eq) { const g = findAny(d, e.id); if (g && Math.abs(g.el.x - e.x) > 0.005) moved.push(e.id); }
+    return { S, d, id, ids, moved, target, text, at: t.at || null, bay: bay ? bay.id : null };
+  });
 };
 
 /* ---- The single line diagram, edited like a diagram (sldedit.js) ----
@@ -769,7 +1062,7 @@ app.previewDrop = function (part, at) {
 const sldHit = () => (stage.map && stage.map.kind === 'sld' && stage.map.sld) || null;
 function sldApply(part, t, quiet) {
   let res = null;
-  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); return res.id; }, { sld: true, grow: true, label: () => res.label });
+  const id = app.commit('Add to the single line diagram', d => { res = SL.applyDrop(d, part, t); return res.id; }, { sld: true, grow: true, pick: true, label: () => res.label });
   if (!id) { if (res && res.warn) toast(res.warn, 'warn'); return null; }
   app.select(id);
   if (!quiet) toast(res.text + '.' + (app.grown ? ' The land grew to ' + app.grown + '.' : ''), 'ok', true);
@@ -819,22 +1112,25 @@ function earthTarget(type, it) {
    result stays while the target is the same, so a drag over the diagram costs one layout a target. */
 let sldPv = { key: '', res: null };
 function sldPreview(t, make) {
+  app.settle();
   if (t.warn != null) return { warn: t.warn || '' };
   const key = app.rev + '|' + JSON.stringify(t);
   if (sldPv.key === key) return sldPv.res;
   const d = clone(app.d);
-  let res, S;
-  try { res = make(d, t); if (!res || !res.id) return { warn: 'That cannot go there.' }; if (!isFresh(app.d)) refit(d, app.d, app.S); S = laidOut(d); }
+  let res;
+  try { res = make(d, t); if (!res || !res.id) return { warn: 'That cannot go there.' }; }
   catch (e) { return { warn: e && e.message ? e.message : 'That cannot go there.' }; }
-  try { const nb = newBlocks(app.rules || [], ruleIssues(d, S)).filter(f => !PLACE_RULES.has(f.rule)); if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text }; } catch (e) { console.error(e); }
-  const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
-  // A wire adds nothing: what it connects lights up, and the diagram shows the new connection
-  const lit = ids.length ? ids : [res.id];
-  // (the voltage level it is made in stays where it is on the screen: the preview is lined up on it)
-  const fb = t.bay && findAny(app.d, t.bay), anchor = t.yard || (fb && fb.yard ? fb.yard.id : null);
-  const out = { S, d, id: res.id, ids: lit, moved: [], target: res.target || (t.bay || t.item || null), text: res.text, anchor };
-  sldPv = { key, res: out };
-  return out;
+  const target = res.target || (t.bay || t.item || null), text = res.text;
+  const now = { id: res.id, ids: [], moved: [], target, text };
+  return lookFor('sld' + key, 'sld' + key, { d, own: null, now, o: { sld: true, fresh: isFresh(app.d) } }, (v, S) => {
+    if (v.warn) return (sldPv = { key, res: { warn: v.warn, target } }).res;
+    const had = ownerIds(app.d), ids = [...ownerIds(d)].filter(v => !had.has(v));
+    // A wire adds nothing: what it connects lights up, and the diagram shows the new connection
+    const lit = ids.length ? ids : [res.id];
+    // (the voltage level it is made in stays where it is on the screen: the preview is lined up on it)
+    const fb = t.bay && findAny(app.d, t.bay), anchor = t.yard || (fb && fb.yard ? fb.yard.id : null);
+    return (sldPv = { key, res: { S, d, id: res.id, ids: lit, moved: [], target, text, anchor } }).res;
+  });
 }
 // A wire from a free end ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
 app.previewWire = function (from, at) {
@@ -849,7 +1145,7 @@ app.join = (a, b, kind) => joinUp(SL.joinTarget(app.d, a, b, kind));
 function joinUp(t) {
   if (t.warn != null) { if (t.warn) toast(t.warn, 'warn'); return null; }
   let res = null;
-  const id = app.commit('Connect', d => { res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, label: () => res.label });
+  const id = app.commit('Connect', d => { res = SL.applyWire(d, t, app.S); return res.id; }, { sld: true, pick: true, label: () => res.label });
   if (id) { app.select(id); toast(res.text + '.', 'ok', true); }
   return id;
 }
@@ -1079,7 +1375,6 @@ app.setSnap({});
 // Tabs
 let activeTab = 'props';
 for (const t of document.querySelectorAll('#sdbSide .ctrl-tab')) t.addEventListener('click', () => setTab(t.dataset.tab));
-let openWas = new Set();
 const tabTop = {};   // how far down each tab was read
 function setTab(k) {
   if (k !== activeTab) tabTop[activeTab] = $('sdbSideBody').scrollTop;
@@ -1095,7 +1390,7 @@ function setTab(k) {
 }
 app.tab = () => activeTab;
 app.topOf = (k, top) => { if (k === activeTab) $('sdbSideBody').scrollTop = top; else tabTop[k] = top; };
-function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => X.exportCSV(app.S, app.d)); }
+function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => { checkNow(); X.exportCSV(app.S, app.d); }); }
 
 // Docks: fold, and drag by the title bar (double-click puts it back)
 function fold(dock, btn, on) {
@@ -1169,8 +1464,8 @@ if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(fitBar
 // Toolbar
 $('sdbUndo').addEventListener('click', app.doUndo);
 $('sdbRedo').addEventListener('click', app.doRedo);
-for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view));
-$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; stage.render({ fit: true }); if (app.palette) app.palette.sync(); if (activeTab === 'sheets') sheetPanel.render(); save(); });
+for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.addEventListener('click', () => openView(b.dataset.view));
+$('sdbSection').addEventListener('change', e => { app.sec = e.target.value; openView('sec', () => { stage.render({ fit: true }); if (app.palette) app.palette.sync(); if (activeTab === 'sheets') sheetPanel.render(); save(); }); });
 $('sdbZoomIn').addEventListener('click', () => stage.zoom(1.3));
 $('sdbZoomOut').addEventListener('click', () => stage.zoom(1 / 1.3));
 // Look: the ready view the camera is in stays marked until the reader moves the eye
@@ -1252,6 +1547,7 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
   menuOpen(false);
   const k = b.dataset.export, v = app.view === 'sec' ? app.sec : app.view === 'sld' ? 'sld' : 'plan';
   try {
+    checkNow();   // (the deviations print on the sheets)
     // (a sheet goes out as it is on screen: with the rolling sphere, if it is on)
     const o = { rs: app.rs && v !== 'sld' };
     if (k === 'svg') X.exportSVG(app.S, app.d, v, o);
@@ -1296,7 +1592,7 @@ document.addEventListener('keydown', e => {
     if (nudge(dx, dy, e.shiftKey)) e.preventDefault();
     return;
   }
-  if (e.key === '1') setView('sld'); else if (e.key === '2') setView('plan'); else if (e.key === '3') setView('sec'); else if (e.key === '4') setView('3d');
+  if (e.key >= '1' && e.key <= '4') openView(['sld', 'plan', 'sec', '3d'][e.key - 1]);
   else if (e.key === 'f' || e.key === 'F') $('sdbFit').click();
 });
 

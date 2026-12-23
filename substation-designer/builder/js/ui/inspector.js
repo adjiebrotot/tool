@@ -155,11 +155,11 @@ export function createInspector(app, host) {
   function edit(label, fn, opts) { app.commit(label, fn, opts); }
   function sevOf(id) {
     let s = '';
-    for (const c of app.checks) if (c.o === id && isOpen(c)) { if (c.sev === 'error') return 'is-err'; if (c.sev === 'warn') s = 'is-warn'; }
+    for (const c of app.found()) if (c.o === id && isOpen(c)) { if (c.sev === 'error') return 'is-err'; if (c.sev === 'warn') s = 'is-warn'; }
     return s;
   }
   function row(id, name, sub, x, actions) {
-    return h('div', { class: 'sdb-row ' + sevOf(id) },
+    return h('div', { class: 'sdb-row ' + sevOf(id), 'data-sev': id },
       h('button', { type: 'button', class: 'sdb-row-main', onclick: () => app.select(id) }, h('span', { class: 'sdb-row-name', text: name }), sub ? h('span', { class: 'sdb-row-sub', text: sub }) : null),
       x != null ? h('span', { class: 'sdb-row-x', text: x }) : null, ...(actions || []));
   }
@@ -730,5 +730,9 @@ export function createInspector(app, host) {
     return wrap;
   }
 
-  return { render };
+  // The findings in, after the panel was drawn: the rows' marks brought up to date, nothing else touched
+  function marks() {
+    for (const r of host.querySelectorAll('[data-sev]')) { const s = sevOf(r.dataset.sev); r.classList.toggle('is-err', s === 'is-err'); r.classList.toggle('is-warn', s === 'is-warn'); }
+  }
+  return { render, marks };
 }

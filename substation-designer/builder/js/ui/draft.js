@@ -52,7 +52,7 @@ export function createDraft(app, st) {
     closeBox();
     st.stopRoute();
     tool = { k, opts, pts: [], hover: null };
-    host.classList.add('is-draft');
+    host.classList.add('is-draft'); host.parentNode.classList.add('has-draft');
     if (app.sel) app.select(null);
     say(); st.handles(); redraw(); changed();
     host.focus({ preventScroll: true });
@@ -61,7 +61,7 @@ export function createDraft(app, st) {
   function stop() {
     if (!tool) return;
     tool = null;
-    host.classList.remove('is-draft');
+    host.classList.remove('is-draft'); host.parentNode.classList.remove('has-draft');
     if (bar) bar.hidden = true;
     st.ghost(''); st.handles(); changed();
   }
