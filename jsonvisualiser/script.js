@@ -22,15 +22,24 @@ let schemaMode = false;
 const VALUE_PREVIEW_CAP = 800;
 // 'tree' or 'text': which of the two editors the main panel shows.
 let viewMode = 'tree';
-// The JSON text that parsedData was read from, byte for byte, while nothing has
-// been edited in the tree since: ⬇ JSON and the text editor hand it back as it
-// was (its formatting, and numbers too long for a JS double), instead of
-// rewriting it. Null once the tree has been edited, or for a very large file.
+// The text that parsedData was read from, byte for byte, while nothing has been
+// edited in the tree since: a download in the same format and the text editor hand
+// it back as it was (its formatting, a TOON file's comments, and numbers too long
+// for a JS double), instead of rewriting it. Null once the tree has been edited, or
+// for a very large file.
 let sourceText = null;
+// Which format sourceText is in, which one the document was loaded in (File info),
+// and which one the text editor shows: 'json' or 'toon'.
+let sourceFormat = 'json';
+let docFormat = 'json';
+let textFormat = 'json';
 const SOURCE_TEXT_KEEP_LIMIT = 50 * 1024 * 1024;
 // Indentation of the loaded text (2, 4, '\t', or 0 for minified), so a
 // downloaded file keeps the shape it came in.
 let jsonIndent = 2;
+// The same for TOON: spaces per level, and what separates the cells of a row.
+let toonIndent = 2;
+let toonDelimiter = ',';
 let isEdited = false;
 let currentByteLen = 0;
 
@@ -58,6 +67,57 @@ function getType(val){
 }
 function isPrimitive(type){ return type==='string'||type==='number'||type==='boolean'||type==='null'; }
 function hasIndexKey(key){ return key !== null && /^\d+$/.test(String(key)); }
+
+// ─── FORMATS ─────────────────────────────────────────────────────────────────
+// JSON and TOON carry the same data model, so the tree works on the parsed value
+// and only reading, writing and naming a file depend on the format. TOON is read
+// and written by the reference implementation (vendor/toon.js).
+const FORMATS = {
+  json: { label: 'JSON', ext: '.json', mime: 'application/json' },
+  toon: { label: 'TOON', ext: '.toon', mime: 'text/toon' },
+};
+
+// Strict, so a TOON file cut short of the rows it declares is an error, not a
+// smaller document.
+function parseAs(format, text){
+  if(format === 'json') return JSON.parse(text);
+  return TOON.decode(text, { indentSize: detectToonIndent(text) });
+}
+
+function writeAs(format, data, forEditor){
+  if(format === 'toon') return TOON.encode(data, { indentSize: toonIndent, delimiter: toonDelimiter });
+  // A minified file opens pretty-printed: one very long line is no editor.
+  return JSON.stringify(data, null, forEditor ? (jsonIndent || 2) : jsonIndent);
+}
+
+// Which format a text is in: { format, sure }. The name or the server's media type
+// decides when it says; else the text does. `sure` is false when TOON is only what
+// is left once JSON is ruled out, since almost any "word: word" line reads as TOON.
+function detectFormat(text, name, mime){
+  const at = text.search(/\S/);
+  const head = at < 0 ? '' : text.slice(at, at + 40);
+  // No TOON document opens with these (its encoder quotes such a key), so a JSON
+  // file with a slip in it is reported as JSON, never read as an odd TOON one.
+  if(!head || /^[{<\/]/.test(head) || /\.json$/i.test(name)) return { format: 'json', sure: true };
+  if(/\.toon$/i.test(name) || /^text\/toon\b/i.test(mime || '')) return { format: 'toon', sure: true };
+  // A list: TOON writes its length, [3]: or [3]{id,name}:
+  if(head[0] === '[') return { format: /^\[\d+:?[|\t]?\][{:]/.test(head) ? 'toon' : 'json', sure: true };
+  // A lone number, word or quoted text is JSON when it parses as JSON.
+  try { JSON.parse(text); return { format: 'json', sure: true }; }
+  catch(e) { return { format: 'toon', sure: false }; }
+}
+
+// Reads a text in the format it is found to be in. Throws with a message for the reader.
+function readDocument(text, name, mime){
+  const { format, sure } = detectFormat(text, name, mime);
+  let data;
+  try { data = parseAs(format, text); }
+  catch(err){
+    throw new Error((sure ? `Invalid ${FORMATS[format].label}: ` : 'Not valid JSON, nor TOON: ') + err.message);
+  }
+  if(!sure && (data === null || typeof data !== 'object')) throw new Error('This is neither JSON nor TOON.');
+  return { data, format };
+}
 
 function formatPreviewValue(value, type){
   if(type === 'string'){
@@ -232,10 +292,10 @@ fileInput.addEventListener('change', () => {
 });
 
 function loadFile(file){
-  // The name and size become the document's only once it parses (handleRawJSON).
+  // The name and size become the document's only once it parses (handleRawText).
   showLoading('Reading file...');
   const reader = new FileReader();
-  reader.onload = (e) => handleRawJSON(e.target.result, file.name, file.size, 'file');
+  reader.onload = (e) => handleRawText(e.target.result, file.name, file.size, 'file');
   reader.onerror = () => showError('Failed to read file.');
   reader.readAsText(file);
 }
@@ -245,26 +305,29 @@ $('fetchBtn').addEventListener('click', () => {
   const url = $('urlInput').value.trim();
   if(!url){ showStatus('statusError','Please enter a URL.'); return; }
   showLoading('Fetching...');
+  let mime = '';
   fetch(url)
     .then(r => {
       if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      mime = r.headers.get('content-type') || '';
       return r.text();
     })
     .then(text => {
-      const name = url.split('/').pop().split('?')[0] || 'fetched.json';
-      handleRawJSON(text, name, byteSize(text), 'url');
+      const name = url.split('/').pop().split('?')[0];
+      handleRawText(text, name, byteSize(text), 'url', mime);
     })
     .catch(err => showError('Fetch failed: ' + err.message + '. Check CORS headers on the target server.'));
 });
 
 $('urlInput').addEventListener('keydown', (e) => { if(e.key==='Enter') $('fetchBtn').click(); });
 
-// ─── DIRECT JSON PASTE ───────────────────────────────────────────────────────
+// ─── DIRECT PASTE ────────────────────────────────────────────────────────────
 $('loadTextBtn').addEventListener('click', () => {
-  const text = $('jsonTextInput').value.trim();
-  if(!text){ showStatus('statusError','Please paste JSON text.'); return; }
-  showLoading('Parsing pasted JSON...');
-  handleRawJSON(text, 'pasted-json.json', byteSize(text), 'paste');
+  // Blank lines around it go; a tab at the end stays, since in TOON it can be an empty last cell.
+  const text = $('jsonTextInput').value.replace(/^(?:[ \t]*\n)+|[ \n]+$/g, '');
+  if(!text.trim()){ showStatus('statusError','Please paste JSON or TOON text.'); return; }
+  showLoading();
+  handleRawText(text, '', byteSize(text), 'paste');
 });
 
 $('jsonTextInput').addEventListener('keydown', (e) => {
@@ -299,15 +362,61 @@ const SAMPLE_JSON = {
   about: 'A neighbourhood cafe roasting its own single-origin beans on site every Tuesday. This line is deliberately long so you can see how the tree shortens long values when collapsed, and how the Wrap Text toggle lets them flow across several lines instead.',
 };
 
-$('sampleBtn').addEventListener('click', () => {
-  const text = JSON.stringify(SAMPLE_JSON, null, 2);
+// The same shop in TOON, written by hand to show each way TOON lays data out.
+const SAMPLE_TOON = `# A line that starts with # is a comment
+store: Brotools Coffee Co.
+open: true
+rating: 4.7
+closedOn: null
+address:
+  street: 12 Harbour Lane
+  city: Sydney
+  postcode: "2000"
+  geo:
+    lat: -33.8688
+    lng: 151.2093
+
+# A list of plain values, on one line
+tags[3]: coffee,bakery,takeaway
+
+# Objects with the same fields: the names once, then a row each
+products[3]{id,name,price,inStock,nutrition{kcal,sugarFree}}:
+  101,Flat White,5.2,true,110,true
+  102,Banana Bread,6.5,true,320,false
+  103,Cold Brew,6,false,5,true
+
+# The same, with a key on every row
+openingHours[3:]{from,to}:
+  weekdays: "07:00","15:00"
+  saturday: "08:00","14:00"
+  sunday: null,null
+
+# Everything else is a list of items
+orders[2]:
+  - orderId: A-2041
+    placedAt: "2026-10-06T08:15:00Z"
+    items[2]{productId,qty}:
+      101,2
+      102,1
+    paid: true
+  - orderId: A-2042
+    placedAt: "2026-10-06T08:22:41Z"
+    items[1]{productId,qty}:
+      103,1
+    paid: false
+    note: Extra hot, no sugar
+`;
+
+function loadSample(text, name){
   $('jsonTextInput').value = text;
-  showLoading('Parsing sample JSON...');
-  handleRawJSON(text, 'sample-store.json', byteSize(text), 'paste');
-});
+  showLoading();
+  handleRawText(text, name, byteSize(text), 'paste');
+}
+$('sampleBtn').addEventListener('click', () => loadSample(JSON.stringify(SAMPLE_JSON, null, 2), 'sample-store.json'));
+$('sampleToonBtn').addEventListener('click', () => loadSample(SAMPLE_TOON, 'sample-store.toon'));
 
 // ─── LOADING / ERROR STATES ──────────────────────────────────────────────────
-function showLoading(msg='Parsing JSON...'){
+function showLoading(msg='Parsing...'){
   $('emptyState').style.display = 'none';
   $('loadingOverlay').classList.add('visible');
   $('loadingText').textContent = msg;
@@ -327,28 +436,43 @@ function showError(msg){
   showStatus('statusError', msg);
 }
 
-// Size of a JSON text as a UTF-8 file, in bytes (not characters).
+// Size of a text as a UTF-8 file, in bytes (not characters).
 function byteSize(text){
   return new Blob([text]).size;
 }
 
 // ─── MAIN ENTRY ──────────────────────────────────────────────────────────────
-function handleRawJSON(text, name, size, loadMethod){
+function handleRawText(text, name, size, loadMethod, mime){
   // Defer parse so loading UI renders first
   setTimeout(() => {
     try {
-      const data = JSON.parse(text);
+      const { data, format } = readDocument(text, name, mime);
       parsedData = data;
-      currentFileName = name;
+      currentFileName = name || (loadMethod === 'url' ? 'fetched' : 'pasted-' + format) + FORMATS[format].ext;
       currentFileSize = size;
-      sourceText = text.length <= SOURCE_TEXT_KEEP_LIMIT ? text : null;
-      jsonIndent = detectIndent(text);
+      docFormat = format;
+      textFormat = format;
+      jsonIndent = 2;
+      toonIndent = 2;
+      toonDelimiter = ',';
+      keepSource(text, format);
       isEdited = false;
-      renderTree(data, name, size, size, loadMethod);
+      renderTree(data, currentFileName, size, size, loadMethod);
     } catch(err) {
-      showError('Invalid JSON: ' + err.message);
+      showError(err.message);
     }
   }, 30);
+}
+
+// Remembers the text the document now stands for, and the layout to write it back in.
+function keepSource(text, format){
+  sourceText = text.length <= SOURCE_TEXT_KEEP_LIMIT ? text : null;
+  sourceFormat = format;
+  if(format === 'json') jsonIndent = detectIndent(text);
+  else {
+    toonIndent = detectToonIndent(text);
+    toonDelimiter = detectToonDelimiter(text);
+  }
 }
 
 // ─── RENDER TREE ─────────────────────────────────────────────────────────────
@@ -377,8 +501,8 @@ function renderTree(data, name, size, byteLen, loadMethod){
 
   hideStatus();
   showStatus('statusSuccess', `Loaded ${name} (${formatBytes(byteLen)})` +
-    (sourceText && hasLongNumbers(sourceText)
-      ? '. Some numbers have 16 or more digits, which a browser reads rounded: one you edit is saved rounded.'
+    (sourceText && hasLongNumbers(sourceText, sourceFormat)
+      ? '. Numbers of 16 or more digits are read rounded, and saved rounded once you edit or convert the file.'
       : ''));
 }
 
@@ -400,6 +524,7 @@ function refreshDocInfo(){
   $('fileInfoSection').style.display = 'block';
   $('fileInfoGrid').innerHTML = `
     <span class="info-label">File</span><span class="info-value" title="${escHtml(name)}">${escHtml(name)}</span>
+    <span class="info-label">Format</span><span class="info-value">${FORMATS[docFormat].label}</span>
     <span class="info-label">Size</span><span class="info-value">${formatBytes(currentByteLen)}${isEdited ? ' (as loaded)' : ''}</span>
     <span class="info-label">Root type</span><span class="info-value">${type}</span>
     <span class="info-label">Top keys</span><span class="info-value">${topCount}</span>
@@ -415,8 +540,22 @@ function detectIndent(text){
   return /\n/.test(head.trim()) ? 2 : 0;
 }
 
+// Spaces per level of a TOON text. Its first indented line is always one level in.
+function detectToonIndent(text){
+  const m = /^( +)[^ #\r\n]/m.exec(text);
+  return m ? m[1].length : 2;
+}
+
+// What separates the cells of a TOON text: a list's header names it, as in [3|] or
+// [3<tab>]; a header that names none means a comma.
+function detectToonDelimiter(text){
+  const m = /^ *(?:- )?(?:"(?:[^"\\\n]|\\.)*"|[^\s"[]*)\[\d+:?([|\t])\]/m.exec(text);
+  return m ? m[1] : ',';
+}
+
 // A number with 16+ digits (an ID, usually) is past what a JS double holds.
-function hasLongNumbers(text){
+function hasLongNumbers(text, format){
+  if(format === 'toon') return /(?:^ *(?:- )?|[:,|\t] *)-?\d{16,}(?= *(?:[,|\t\r]|$))/m.test(text);
   return /[\[:,]\s*-?\d{16,}/.test(text);
 }
 
@@ -788,7 +927,7 @@ function expandAll(skipWarning){
   if(isTooBig && !skipWarning){
     const nodeText = estimatedNodes > EXPAND_ALL_WARN_NODE_LIMIT ? `${EXPAND_ALL_WARN_NODE_LIMIT}+` : estimatedNodes;
     const sizeText = currentFileSize ? ` (${formatBytes(currentFileSize)})` : '';
-    if(!confirm(`This JSON is large${sizeText}. Expanding all may render ${nodeText} nodes and can slow or freeze the browser. Continue?`)) return;
+    if(!confirm(`This document is large${sizeText}. Expanding all may render ${nodeText} nodes and can slow or freeze the browser. Continue?`)) return;
   }
   const btn = $('expandAllBtn');
   btn.disabled = true;
@@ -1279,7 +1418,7 @@ $('downloadSvgBtn').addEventListener('click', () => {
 // ─── TREE EDITING ────────────────────────────────────────────────────────────
 // A key or a value is edited in place. The descriptors point into parsedData
 // itself (rawRef), so an edit changes the parsed document directly and the
-// next ⬇ JSON writes it out.
+// next ⬇ JSON or ⬇ TOON writes it out.
 
 // Only an object's keys are names; an array's are positions.
 function isKeyEditable(desc){
@@ -1456,20 +1595,23 @@ function openInlineEditor(desc, part, spanEl){
 }
 
 // ─── TEXT EDITOR ─────────────────────────────────────────────────────────────
-// "Edit as text" swaps the tree for the whole document as plain JSON text; the
-// same button goes back, reading the text into a fresh tree. Text that does not
-// parse stays in the editor with the reason, and nothing is lost.
+// "Edit as text" swaps the tree for the whole document as plain text, in JSON or in
+// TOON (the switch beside it rewrites the text in the other format); the same button
+// goes back, reading the text into a fresh tree. Text that does not parse stays in
+// the editor with the reason, and nothing is lost.
 const TEXT_EDITOR_WARN_BYTES = 20 * 1024 * 1024;
+// Past this many characters a text is checked on the way out, not as it is typed.
+const LIVE_CHECK_LIMIT = { json: 5 * 1024 * 1024, toon: 1024 * 1024 };
 const jsonEditor = $('jsonEditor');
 const editModeBtn = $('editModeBtn');
-// The text the editor opened with: if it is unchanged on the way back, the tree
-// (and what is open in it) is left as it was.
+// The text that stands for the tree as it is: if it is unchanged on the way back,
+// the tree (and what is open in it) is left alone. Null once an edited text has been
+// rewritten in the other format.
 let editorBaseText = null;
 
-function editorTextFor(data){
-  // A minified file is opened pretty-printed: one very long line is no editor.
-  if(sourceText !== null && jsonIndent !== 0) return sourceText;
-  return JSON.stringify(data, null, jsonIndent || 2);
+function editorTextFor(format){
+  if(sourceText !== null && sourceFormat === format && !(format === 'json' && jsonIndent === 0)) return sourceText;
+  return writeAs(format, parsedData, true);
 }
 
 function showViewMode(mode){
@@ -1478,7 +1620,7 @@ function showViewMode(mode){
   $('mainPanel').classList.toggle('is-text-mode', text);
   $('treeViewport').style.display = (!text && parsedData !== null) ? 'block' : 'none';
   editModeBtn.innerHTML = SharedIcon.svg(text ? 'view' : 'edit') + (text ? 'Tree view' : 'Edit as text');
-  editModeBtn.title = text ? 'Back to the tree, with your text edits' : 'Edit the JSON as plain text';
+  editModeBtn.title = text ? 'Back to the tree, with your text edits' : 'Edit the document as plain text';
   editModeBtn.setAttribute('aria-pressed', String(text));
   // The tree's own controls have nothing to act on while the text is shown.
   ['expandAllBtn', 'collapseAllBtn', 'schemaModeToggle', 'wrapTextToggle',
@@ -1492,56 +1634,103 @@ function setEditorStatus(msg, isError){
   el.classList.toggle('is-error', !!isError);
 }
 
+function setEditorValid(){
+  const text = jsonEditor.value;
+  setEditorStatus('Valid ' + FORMATS[textFormat].label + (text === editorBaseText ? '' : ' · edited') +
+    ' · ' + formatBytes(text.length) + ' · Tree view reads it back into the tree');
+}
+
+// Says what is wrong, and with `fix` puts the cursor where the parser stopped, when it says where.
+function showEditorError(err, fix){
+  setEditorStatus(`Invalid ${FORMATS[textFormat].label}: ${err.message}` + (fix ? `. ${fix}` : ''), true);
+  if(!fix) return;
+  const text = jsonEditor.value;
+  jsonEditor.focus();
+  let pos = -1;
+  if(err.line){
+    pos = 0;
+    for(let line = 1; line < err.line; line++) pos = text.indexOf('\n', pos) + 1;
+  } else {
+    const at = /position (\d+)/.exec(err.message);
+    if(at) pos = Math.min(Number(at[1]), text.length);
+  }
+  if(pos < 0) return;
+  jsonEditor.setSelectionRange(pos, pos);
+  const lineH = parseFloat(getComputedStyle(jsonEditor).lineHeight) || 20;
+  jsonEditor.scrollTop = Math.max(0, (text.slice(0, pos).split('\n').length - 3) * lineH);
+}
+
 function validateEditorText(){
   const text = jsonEditor.value;
-  if(!text.trim()){ setEditorStatus('Empty: type or paste some JSON.', true); return false; }
-  try {
-    JSON.parse(text);
-    setEditorStatus('Valid JSON' + (text === editorBaseText ? '' : ' · edited') +
-      ' · ' + formatBytes(text.length) + ' · Tree view reads it back into the tree');
-    return true;
-  } catch(err) {
-    setEditorStatus('Invalid JSON: ' + err.message, true);
+  // An empty TOON text is an empty object, so it is fine as what a {} opened with.
+  if(!text.trim() && text !== editorBaseText){
+    setEditorStatus(`Empty: type or paste some ${FORMATS[textFormat].label}.`, true);
     return false;
   }
+  try { parseAs(textFormat, text); }
+  catch(err) { showEditorError(err); return false; }
+  setEditorValid();
+  return true;
+}
+
+function setEditorText(text, isTree){
+  jsonEditor.value = text;
+  // Read back: a textarea turns a file's CRLF line ends into LF.
+  editorBaseText = isTree ? jsonEditor.value : null;
+  document.querySelectorAll('#textFormatSeg .seg-btn').forEach(btn => {
+    const on = btn.dataset.format === textFormat;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  setEditorValid();
+  jsonEditor.scrollTop = 0;
+  jsonEditor.setSelectionRange(0, 0);
 }
 
 function enterTextMode(){
   if(parsedData === null) return;
   closeInlineEditor(true);
   if(currentByteLen > TEXT_EDITOR_WARN_BYTES &&
-     !confirm(`This JSON is large (${formatBytes(currentByteLen)}). Showing it as text may be slow. Continue?`)) return;
-  const text = editorTextFor(parsedData);
-  jsonEditor.value = text;
-  editorBaseText = text;
+     !confirm(`This document is large (${formatBytes(currentByteLen)}). Showing it as text may be slow. Continue?`)) return;
+  let text;
+  try { text = editorTextFor(textFormat); }
+  catch(err) { showStatus('statusError', cannotWrite(textFormat, err)); return; }
   showViewMode('text');
-  setEditorStatus('Valid JSON · ' + formatBytes(text.length) + ' · Tree view reads it back into the tree');
-  jsonEditor.scrollTop = 0;
-  jsonEditor.setSelectionRange(0, 0);
+  setEditorText(text, true);
   jsonEditor.focus({ preventScroll: true });
 }
+
+// TOON has no way to write half of an emoji's character pair, which JSON can hold as \ud83d.
+function cannotWrite(format, err){
+  return `Not converted to ${FORMATS[format].label}. ${err.message}`;
+}
+
+function setTextFormat(format){
+  if(format === textFormat) return;
+  const isTree = jsonEditor.value === editorBaseText;
+  let data, text;
+  if(!isTree){
+    try { data = parseAs(textFormat, jsonEditor.value); }
+    catch(err){ showEditorError(err, `Fix it to switch to ${FORMATS[format].label}.`); return; }
+  }
+  try { text = isTree ? editorTextFor(format) : writeAs(format, data, true); }
+  catch(err){ setEditorStatus(cannotWrite(format, err), true); return; }
+  textFormat = format;
+  setEditorText(text, isTree);
+}
+
+document.querySelectorAll('#textFormatSeg .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => setTextFormat(btn.dataset.format));
+});
 
 function leaveTextMode(){
   const text = jsonEditor.value;
   if(text === editorBaseText){ showViewMode('tree'); return; }
   let data;
-  try { data = JSON.parse(text); }
-  catch(err){
-    setEditorStatus('Invalid JSON: ' + err.message + '. Fix it to go back to the tree.', true);
-    // Put the cursor where the parser stopped, when it says where that is.
-    const at = /position (\d+)/.exec(err.message);
-    jsonEditor.focus();
-    if(at){
-      const pos = Math.min(Number(at[1]), text.length);
-      jsonEditor.setSelectionRange(pos, pos);
-      const lineH = parseFloat(getComputedStyle(jsonEditor).lineHeight) || 20;
-      jsonEditor.scrollTop = Math.max(0, (text.slice(0, pos).split('\n').length - 3) * lineH);
-    }
-    return;
-  }
+  try { data = parseAs(textFormat, text); }
+  catch(err){ showEditorError(err, 'Fix it to go back to the tree.'); return; }
   parsedData = data;
-  sourceText = text.length <= SOURCE_TEXT_KEEP_LIMIT ? text : null;
-  jsonIndent = detectIndent(text);
+  keepSource(text, textFormat);
   isEdited = true;
   currentByteLen = byteSize(text);
   showViewMode('tree');
@@ -1558,46 +1747,63 @@ let editorValidateTimer;
 jsonEditor.addEventListener('input', () => {
   clearTimeout(editorValidateTimer);
   // Re-reading a big text on every key would make typing lag.
-  if(jsonEditor.value.length > 5 * 1024 * 1024){ setEditorStatus('Edited · checked when you go back to the tree'); return; }
+  if(jsonEditor.value.length > LIVE_CHECK_LIMIT[textFormat]){ setEditorStatus('Edited · checked when you go back to the tree'); return; }
   editorValidateTimer = setTimeout(validateEditorText, 300);
 });
 
-// Tab indents (by the file's own step) instead of leaving the editor.
+// Tab indents (by the file's own step) instead of leaving the editor. In a TOON text
+// whose cells are separated by tabs, it types that tab anywhere past the indentation.
 jsonEditor.addEventListener('keydown', (e) => {
   if(e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
   e.preventDefault();
-  const step = jsonIndent === '\t' ? '\t' : ' '.repeat(jsonIndent || 2);
+  let step = jsonIndent === '\t' ? '\t' : ' '.repeat(jsonIndent || 2);
+  if(textFormat === 'toon'){
+    const before = jsonEditor.value.slice(0, jsonEditor.selectionStart);
+    const inIndent = !before.slice(before.lastIndexOf('\n') + 1).trim();
+    step = toonDelimiter === '\t' && !inIndent ? '\t' : ' '.repeat(toonIndent);
+  }
   if(!document.execCommand || !document.execCommand('insertText', false, step)){
     jsonEditor.setRangeText(step, jsonEditor.selectionStart, jsonEditor.selectionEnd, 'end');
   }
 });
 
-// ─── DOWNLOAD JSON ───────────────────────────────────────────────────────────
-function jsonDownloadName(){
-  return (currentFileName.replace(/\.[^.]+$/, '') || 'data') + '.json';
+// ─── DOWNLOAD JSON / TOON ────────────────────────────────────────────────────
+// The document in the format asked for: as it came while it is untouched and in
+// that format, else written out.
+function documentText(format){
+  return sourceText !== null && sourceFormat === format ? sourceText : writeAs(format, parsedData);
 }
 
-$('downloadJsonBtn').addEventListener('click', () => {
+function downloadAs(format){
   if(parsedData === null && viewMode !== 'text') return;
   let text;
-  if(viewMode === 'text'){
-    text = jsonEditor.value;
-    if(!validateEditorText()) return;
-  } else {
-    closeInlineEditor(true);
-    text = sourceText !== null ? sourceText : JSON.stringify(parsedData, null, jsonIndent);
+  const inEditor = viewMode === 'text';
+  if(inEditor){ if(!validateEditorText()) return; }
+  else closeInlineEditor(true);
+  try {
+    if(!inEditor) text = documentText(format);
+    else if(format === textFormat) text = jsonEditor.value;
+    else if(jsonEditor.value === editorBaseText) text = documentText(format);
+    else text = writeAs(format, parseAs(textFormat, jsonEditor.value));
+  } catch(err) {
+    const msg = cannotWrite(format, err);
+    if(inEditor) setEditorStatus(msg, true);
+    else showStatus('statusError', msg);
+    return;
   }
-  const blob = new Blob([text], { type: 'application/json' });
+  const blob = new Blob([text], { type: FORMATS[format].mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = jsonDownloadName();
+  a.download = (currentFileName.replace(/\.[^.]+$/, '') || 'data') + FORMATS[format].ext;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+}
+$('downloadJsonBtn').addEventListener('click', () => downloadAs('json'));
+$('downloadToonBtn').addEventListener('click', () => downloadAs('toon'));
 
 /* ── Mini cache ────────────────────────────────────────────────────────────
-   Keep the pasted JSON and view options across visits. Rendering the tree
+   Keep the pasted text and view options across visits. Rendering the tree
    stays an explicit click, so a returning user finds their text still in the
    box and re-runs it when ready (large payloads simply exceed the quota and
    are skipped — persistence is best-effort). */

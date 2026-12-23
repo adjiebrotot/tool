@@ -1,6 +1,6 @@
 {
   "title": {
-    "en": "Large JSON file questions"
+    "en": "JSON and TOON questions"
   },
   "en": [
     {
@@ -25,6 +25,18 @@
       "q": "How do you open a JSONL or NDJSON file as JSON?",
       "a": [
         "Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl > data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets."
+      ]
+    },
+    {
+      "q": "What is TOON, and how do you convert JSON to TOON?",
+      "a": [
+        "TOON (Token-Oriented Object Notation) holds the same data as JSON, written to take fewer tokens in an AI prompt. Indentation replaces the braces, and objects with the same fields name them once: two users become users[2]{id,name}: and one row each. The [2] says how many rows follow, so a file that was cut short is caught. To convert, load the JSON here and download it as TOON, a .toon file. A TOON file goes back to JSON the same way."
+      ]
+    },
+    {
+      "q": "How many tokens does TOON save over JSON?",
+      "a": [
+        "About 59% on flat tables and 33% on nested or mixed data, against JSON with 2-space indentation. Those are the TOON project's own benchmarks for version 4.4, counted with the GPT-5 tokenizer. Against minified JSON it saves 35% on flat tables and nothing on mixed data, where it came out 2% longer. So TOON pays off for long lists of objects that share the same fields. For deeply nested data, minified JSON is the shorter one."
       ]
     }
   ]
