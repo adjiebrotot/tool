@@ -142,7 +142,8 @@ function earthStroke(variant, kv) {
     const p = t.pts[0], mv = { k: 'rot', p, a: [0, -Math.sign(p[0]), 0], ang: Math.PI / 2, at: 0 };
     for (const q of blade) { const c = q.c || q.p || q.pts[0]; if (Math.abs(c[0] - p[0]) < 0.2 && Math.abs(c[1] - p[1]) < 0.2) moved.push(Object.assign({}, q, { mv })); }
   }
-  if (moved.length !== 6) throw new Error(`${variant} ${kv} kV: expected two earthing blades of three parts, found ${moved.length} parts`);
+  // A blade is its tube, the clamp on its shaft, and its contact: the block, six fingers, two clamp plates and their bolts
+  if (moved.length !== 26) throw new Error(`${variant} ${kv} kV: expected two earthing blades of thirteen parts, found ${moved.length} parts`);
   return [...rest, ...moved];
 }
 

@@ -1,0 +1,97 @@
+/* The disconnector's parameters, each doing what it does in life, and the piece holding together:
+   nothing stands clear of what carries it. mechanisms.mjs tests that nothing meets in the stroke. */
+import { assert, make, solid, box, near } from './lib.mjs';
+
+const VARIANTS = ['cb', 'db', 'vb', 'pg'], ONE = { ph: [0] };
+const ds = (variant, P = {}, kv = 132, o = ONE) => { const p = make('ds', { variant, ...P }, kv, o); return { ...p, s: solid(p) }; };
+const cu = p => p.s.filter(q => q.m === 'cu' && q.only3d), ins = p => p.s.filter(q => q.k === 'ins');
+// Contact fingers: copper strips 21.8 mm wide (at the usual pitch), and the blade's or arm's tube
+const fingers = p => cu(p).filter(q => q.k === 'ext' && q.len < 0.03 && q.pg.length >= 8).length;
+const blade = p => Math.max(...p.s.filter(q => q.k === 'tube' && q.m === 'alu').map(q => q.r));
+const high = p => box(p.s).hi[2], size = (q, i) => box([q]).size[i];
+
+// Type: its columns, and a current path that joins its two terminals
+for (const [v, n] of [['cb', 2], ['db', 3], ['vb', 3], ['pg', 2]]) assert.equal(ins(ds(v)).length, n, v + ' columns');
+
+// Position: a centre or double break turns flat across the bay, a vertical break stands up, a pantograph folds down off its busbar
+for (const v of ['cb', 'db']) {
+  const shut = box(ds(v).s.filter(q => q.k === 'tube' && q.m === 'alu')), open = box(ds(v, { state: 'open' }).s.filter(q => q.k === 'tube' && q.m === 'alu'));
+  assert.ok(shut.size[0] > 1 && shut.size[1] < 0.2 && open.size[1] > 0.6, v + ' turns across the bay');
+  near(shut.hi[2], open.hi[2], 0.01, v + ' stays level');
+}
+near(high(ds('vb', { state: 'open' })) - high(ds('vb')), 1.5, 0.35, 'a vertical break stands its blade up');
+{
+  const top = p => box(p.s.filter(q => q.k === 'tube' && q.m === 'alu')).hi[2], bar = p => p.s.find(q => q.k === 'cyl' && q.m === 'cu').p[2];
+  const a = ds('pg'), b = ds('pg', { state: 'open' });
+  near(bar(a), bar(b), 1e-9, 'the fixed contact stays'); assert.ok(top(a) > bar(a) - 0.1 && top(b) < bar(b) - 1.5, 'a pantograph lets go of its busbar');
+}
+
+// Heights and spacing
+for (const v of VARIANTS) {
+  near(ds(v, { supH: 3.5 }).live[0].insBase, 3.5, 1e-9, v + ' support height');
+  const p = ds(v, { insH: 2 }); near(p.live[0].lowZ - p.live[0].insBase, 2, 1e-9, v + ' insulator height');
+  near(ins(p).filter(q => q.p[0] === ins(p)[0].p[0]).reduce((s, q) => s + q.len + 0.08, 0), 2, 1e-6, v + ' insulator column');
+}
+for (const v of ['cb', 'db', 'vb']) { const x = ins(ds(v, { A: 2 })).map(q => q.p[0]); near(Math.max(...x) - Math.min(...x), 2, 1e-9, v + ' column spacing'); near(blade(ds(v, { A: 2 })), blade(ds(v, { A: 3 })), 1e-9); }
+
+// Earthing switches: none, on the side asked for, or both; closed, the blade stands up under its terminal
+for (const v of ['cb', 'db', 'vb']) {
+  const shafts = p => p.s.filter(q => q.k === 'tube' && q.m === 'cu').map(q => Math.sign(q.pts[0][0]));   // its braids
+  assert.deepEqual(['none', 'a', 'b', 'both'].map(es => shafts(ds(v, { es })).join()), ['', '-1', '1', '-1,1'], v + ' earthing switch sides');
+  const up = (P, s) => ds(v, { es: 'both', state: 'open', ...P }).s.some(q => q.k === 'tube' && q.m === 'alu' && q.pts[0][0] === q.pts[1][0] && Math.sign(q.pts[0][0]) === s && Math.abs(q.pts[0][2] - q.pts[1][2]) > 0.5 && Math.abs(q.pts[0][1]) > 0.15);
+  assert.ok(!up({}, -1) && up({ earthA: 'closed' }, -1) && !up({ earthA: 'closed' }, 1) && up({ earthB: 'closed' }, 1), v + ' earthing blades');
+}
+
+// Arcing horns: a pair at every break, the closed pair crossing one over the other
+for (const [v, n] of [['cb', 2], ['db', 4], ['vb', 2]]) {
+  const horn = p => p.s.filter(q => q.k === 'tube' && q.m === 'cu' && q.r === 0.012);
+  assert.equal(horn(ds(v)).length, 0); assert.equal(horn(ds(v, { horns: 'bt' })).length, n, v + ' horns');
+}
+
+/* Rated current: 4 fingers at 1600 A, 6 at 2500, 10 at 3150, 12 at 4000 (Hapam SGF), a thicker tube
+   and a terminal pad with more bolts. */
+for (const v of ['cb', 'vb']) assert.deepEqual([1600, 2500, 3150, 4000].map(Ir => fingers(ds(v, { Ir }))), [4, 6, 10, 12], v + ' fingers by rated current');
+assert.deepEqual([1600, 2500, 3150, 4000].map(Ir => fingers(ds('db', { Ir }))), [8, 12, 20, 24], 'two contacts on a double break');
+for (const v of VARIANTS) {
+  assert.ok(blade(ds(v, { Ir: 4000 })) > blade(ds(v)) && blade(ds(v)) > blade(ds(v, { Ir: 1250 })), v + ' tube by rated current');
+  const holes = Ir => ds(v, { Ir }).s.filter(q => q.k === 'ext' && q.m === 'alu' && q.holes && q.holes.length >= 4).map(q => q.holes.length)[0];
+  assert.deepEqual([1600, 2500, 4000, 5000].map(holes), [4, 4, 6, 12], v + ' terminal pad holes');
+}
+
+/* Short-time current: a finger for every 12.5 kA at least, stouter insulators for the force between
+   the phases, and a stouter earthing blade with a second braid over 40 kA. */
+assert.deepEqual([25, 50, 63, 80].map(Ik => fingers(ds('cb', { Ir: 1250, Ik }))), [4, 4, 6, 8], 'fingers by short-time current');
+for (const v of VARIANTS) { const r = Ik => ins(ds(v, { Ik }))[0].r; assert.ok(r(25) < r(40) && r(40) < r(63), v + ' insulators by short-time current'); }
+{
+  const braid = Ik => ds('cb', { es: 'a', Ik }).s.filter(q => q.k === 'tube' && q.m === 'cu').length, r = Ik => Math.max(...ds('cb', { es: 'a', Ik }).s.filter(q => q.k === 'tube' && q.m === 'alu' && Math.abs(q.pts[0][1]) > 0.15).map(q => q.r));
+  assert.deepEqual([40, 50, 63].map(braid), [1, 2, 2]); assert.ok(r(25) < r(63), 'the earthing blade by short-time current');
+}
+near(blade(ds('cb', { Ir: 1250, Ik: 125 }, 33)) ** 2 * Math.PI * 0.4375 * 88e6, 125e3, 1500, 'a thin blade is held up by the short-time current');
+
+// Support: a common one is two legs and a beam with one mechanism, individual ones a pedestal and a mechanism each
+{
+  const three = { ph: [-3, 0, 3] }, doors = support => ds('cb', { support }, 132, three).s.filter(q => q.k === 'cyl' && q.m === 'brass').length;
+  assert.ok(doors('individual') >= 3 * doors('common') - 2, 'a mechanism to each pole on individual supports');
+  const legs = supStyle => ds('cb', { support: 'individual', supStyle }).s.filter(q => box([q]).lo[2] < 0.5 && box([q]).hi[2] > 1).map(q => q.k).sort().join();
+  assert.equal(new Set(['tube', 'lattice'].map(legs)).size, 2, 'pedestal styles');
+}
+// Insulator material
+for (const mat of ['porc', 'poly']) assert.ok(ins(ds('cb', { mat })).every(q => q.m === mat), mat + ' insulators');
+assert.ok(box(ins(ds('cb', {}, 400))).size[2] > 2 * box(ins(ds('cb'))).size[2], 'taller insulators at 400 kV');
+
+/* It holds together: every piece's bounding box meets another's, back to the ground, but for the
+   pantograph's fixed contact, which hangs from the busbar. */
+function groups(prims, tol = 0.004) {
+  const B = prims.map(q => { const b = box([q]); if (q.k === 'lat') for (let i = 0; i < 3; i++) { b.lo[i] -= q.w / 2; b.hi[i] += q.w / 2; } return b; }), par = B.map((_, i) => i), f = i => (par[i] === i ? i : (par[i] = f(par[i])));
+  const ord = B.map((_, i) => i).sort((a, b) => B[a].lo[0] - B[b].lo[0]);
+  for (let u = 0; u < ord.length; u++) for (let v = u + 1; v < ord.length; v++) {
+    const a = B[ord[u]], b = B[ord[v]]; if (b.lo[0] > a.hi[0] + tol) break;
+    if ([1, 2].every(i => b.lo[i] <= a.hi[i] + tol && a.lo[i] <= b.hi[i] + tol)) par[f(ord[u])] = f(ord[v]);
+  }
+  const G = {}; prims.forEach((q, i) => (G[f(i)] ||= []).push(q)); return Object.values(G).sort((a, b) => b.length - a.length);
+}
+for (const v of VARIANTS) for (const kv of [33, 132, 400]) for (const state of ['open', 'closed']) for (const P of [{}, { Ir: 4000, Ik: 63 }, { Ir: 800, Ik: 20 }]) {
+  const G = groups(ds(v, { state, es: 'both', horns: 'bt', support: 'individual', ...P }, kv).s), hung = v === 'pg' && state === 'open';
+  assert.equal(G.length, hung ? 2 : 1, `${v} ${kv} kV ${state} ${JSON.stringify(P)}: something stands clear, ${G.slice(1).map(g => g[0].k + ' ' + g[0].m + ' at ' + box(g).lo.map(x => x.toFixed(2))).join('; ')}`);
+  if (hung) assert.ok(box(G[1]).lo[2] > box(G[0]).hi[2] + 1, 'the open gap under the busbar');
+}
