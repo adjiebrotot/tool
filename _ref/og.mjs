@@ -115,7 +115,7 @@ export const LOOK = {
   'global-income-tax-calculator': { hook: ['Your salary,', '31 countries.', "What's left?"], click: [QS], shot: { sel: '#chartCanvas' } },
   'global-income-tax-calculator-id': { hook: ['Gajimu,', 'di 31 negara.', 'Sisa berapa?'], click: [QS], shot: { sel: '#chartCanvas' } },
   'graphvisualiser': { hook: ['Data in.', 'Chart out.', 'No code.'], click: [QS], shot: { sel: '.js-plotly-plot' } },
-  'jsonvisualiser': { hook: ['Huge JSON?', 'Read it', 'as a tree.'], click: [QS], shot: { sel: '#mainPanel', w: 844, h: 420 } },
+  'jsonvisualiser': { hook: ['Huge JSON?', 'Or TOON?', 'See the tree.'], click: [QS], shot: { sel: '#mainPanel', w: 844, h: 420 } },
   'loadflow-simulator': { hook: ['Draw the grid.', 'Run the', 'load flow.'], click: [QS], wait: 5000, shot: { sel: '#sldSvg' } },
   'dynamic-line-rating-simulator': { hook: ['Same wire.', 'More amps', 'in the wind.'], click: ['.quick-start-btn[data-preset="hunter"]'], wait: 4000, shot: { sel: '#ratingCanvas' } },
   'transmission-line-router': { hook: ['Two substations.', 'Which way', 'is cheapest?'], click: [QS], wait: 7000, shot: { sel: '#mapWrap' } },
