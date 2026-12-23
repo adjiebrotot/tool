@@ -61,9 +61,13 @@ export function localExtent(prims) {
    the box the plan handles sit on (local x0..x1, y0..y1), the height handle's level and what each
    handle may do. */
 export function gripFrame(R) {
-  const it = R.item, G = gripsOf(it);
+  const it = R.item;
+  let G = gripsOf(it);
   if (!G) return null;
   const P = R.P, ext = localExtent(R.out && R.out.prims);
+  // (a size with no meaning for this build of it has no handle: a steel fire wall's thickness)
+  const y = G.y && paramOf(DEFS[it.type], G.y);
+  if (y && y.when && !y.when(P)) G = Object.assign({}, G, { y: null });
   const box = {
     x0: G.x ? -P[G.x] / 2 : ext.x0, x1: G.x ? P[G.x] / 2 : ext.x1,
     y0: G.y ? -P[G.y] / 2 : ext.y0, y1: G.y ? P[G.y] / 2 : ext.y1,
