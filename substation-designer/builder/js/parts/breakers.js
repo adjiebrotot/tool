@@ -80,34 +80,11 @@ export function mechCab(g, x, y, z, w, d, h, face, st) {
   const s = g.tube([[xa, ya, 0.02], [xb, ya, 0.02], [xb, yb, 0.02], [xa, yb, 0.02], [xa, ya, 0.02]], 0.006, 'sym');
   s.planOnly = 1; s.hid = 1;
 }
-/* The pole base housing (crank and drive): a casting under the column carrying the density
-   monitor and its gas valve, earthing pads, with a base plate under it. */
-export function baseHousing(g, y, zf, hh, hw, hd, monitor = true) {
-  g.box(0, y, zf, hw + 0.08, hd + 0.08, 0.03, 'steel');
-  g.box(0, y, zf + 0.03, hw, hd, hh - 0.03, 'alu');
-  g.box(0, y, zf + hh - 0.03, hw + 0.06, hd + 0.06, 0.03, 'alu');          // cover plate
-  const d = new Detail(g);
-  for (const s of [-1, 1]) {
-    for (const f of [-1, 0, 1]) bolt(g, [f * hw * 0.46, y + s * hd * 0.46, zf + hh]);
-    for (const x of [-0.32, 0, 0.32]) d.box(hw * x, y + s * hd / 2, zf + 0.03, 0.028, 0.034, hh - 0.06, 'galv');
-  }
-  if (monitor) {
-    gdm(g, -hw / 2, y, zf + hh * 0.5, -1);
-    g.box(-hw / 2 - 0.03, y + hd * 0.28, zf + hh * 0.5, 0.06, 0.07, 0.08, 'brass');   // gas fill valve
-  }
-  g.cylAx([hw / 2, y - hd * 0.25, zf + hh * 0.5], [hw / 2 + 0.07, y - hd * 0.25, zf + hh * 0.5], 0.025, 'steel');   // drive shaft stub
-  earthPad(g, hw / 2 + 0.02, y + hd * 0.4, zf + 0.05);
-}
-
 /* ---- Circuit breaker, live tank -----------------------------------------------------------
-   Each pole: a base housing on the support (crank, SF6 density monitor), a support column
-   insulator carrying the insulated drive rod, and the interrupter on top. I-type: one break in
-   a chamber on the column, terminals at its top cap and at the current path between column and
-   chamber. T-type (two breaks, from about 300 kV): a head on the column and a chamber out to
-   either side, each with its grading capacitor hung under it, the terminals at their outer
-   ends, corona shields from 300 kV. Up to 170 kV the three poles share one base frame at phase
-   spacing; from 245 kV each pole stands on its own column with its spring mechanism cabinet
-   bolted to it about 1.3 m up, door to the line side. */
+   The table and the widths the yard reads; the poles, the drive and the frame are in
+   breaker-live-tank.js. I-type: one break in a chamber on the column, terminals at its top cap and
+   at the joint between column and chamber. T-type (two breaks, from about 300 kV): a gear head on
+   the column and a chamber out to either side, the terminals at their outer ends. */
 export const nb = P => P.variant === 'quad' ? 2 : 1;   // interrupter units in line on each side of a T head
 export const tee = P => P.variant === 'double' || P.variant === 'quad';
 /* Single break pole by Um: support column and interrupter lengths (m), from the makers' tables
@@ -118,7 +95,7 @@ export const LT1 = [[36, 0.45, 0.45], [72.5, 0.67, 1.164], [145, 1.22, 1.164], [
 /* A vacuum pole (36 kV): a porcelain housing round the vacuum interrupter on a short support
    insulator, the three poles close together on one steel angle frame (ABB OVB-VBF: about
    0.9 m across). Its pole spacing is the breaker's own. */
-const VAC_PP = 0.6;
+export const VAC_PP = 0.6;
 export const lt = {
   // the half width along the bay that the pole, its terminals and its cabinet need
   half(P, c) {
@@ -128,47 +105,6 @@ export const lt = {
     return Math.max(0.55, hw + 0.6);
   },
 };
-
-/* The vacuum breaker: three poles across the bay at the breaker's own spacing on one steel
-   frame, the spring mechanism in the cabinet under it linked to all three. Each pole is a short
-   support insulator and, on it, the porcelain housing of the vacuum interrupter, the lower
-   terminal at the joint and the upper one on the top cap. */
-export function vacuum(P, ctx) {
-  const g = new Geo(), c = ctx.c, z0 = P.supH, term = [], pw = palmW(P.Ir);
-  const Npp = clearanceN(c.Um, c.LI, c.SI, c.clr).pp / 1000, pp = r2(Math.max(VAC_PP, Npp + 0.3));
-  const ph = ctx.ph.map(y => Math.sign(y) * pp), mid = 0;
-  // The frame: four steel angle legs on one plinth, braced, with the pole plate across their tops
-  const ya = pp + 0.2, xa = 0.3, zt = z0 - 0.05;
-  pad(g, 0, 0, Math.max(0.9, 2 * xa + 0.5), PLINTH);
-  g.box(0, 0, PLINTH, 2 * xa + 0.3, 2 * ya + 0.3, 0.02, 'steel');
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.box(sx * xa, sy * ya, PLINTH + 0.02, 0.07, 0.07, zt - PLINTH - 0.02, 'steel');
-  for (const sx of [-1, 1]) {
-    g.cylAx([sx * xa, -ya, PLINTH + 0.3], [sx * xa, ya, zt - 0.3], 0.015, 'steel');
-    g.cylAx([sx * xa, ya, PLINTH + 0.3], [sx * xa, -ya, zt - 0.3], 0.015, 'steel');
-  }
-  g.box(0, 0, zt, 2 * xa + 0.1, 2 * ya + 0.1, 0.05, 'steel');                    // the pole plate across the frame
-  const ri = insR(P.colH), rv = insR(P.intH);
-  ph.forEach((y, k) => {
-    boltCircle(g, [0, y, z0], 0.112, 4);
-    g.ins(0, y, z0, P.colH, ri.r * 0.9, ri.rc * 1.1, P.mat);
-    const z2 = z0 + P.colH;
-    g.cyl(0, y, z2, Math.max(0.12, rv.rc * 1.9), 0.08, 'alu');                    // lower terminal casting
-    palm(g, 0.12, y, z2 + 0.04, 0.22, pw);
-    g.ins(0, y, z2 + 0.08, P.intH, rv.r * 1.05, rv.rc * 1.9, P.mat);
-    const z4 = z2 + 0.08 + P.intH;
-    g.cyl(0, y, z4, 0.12, 0.1, 'alu', 0.1);
-    palm(g, -0.12, y, z4 + 0.05, -0.22, pw);
-    term.push({ a: [-0.34, y, z4 + 0.05], b: [0.34, y, z2 + 0.04] });
-    ctx.live.push({ k, lowZ: z2, insBase: z0, halfW: Math.max(0.12, rv.r * 1.05) });
-  });
-  // The mechanism cabinet in the base of the frame, its door to the access side, a drive rod up to the poles
-  const h = Math.max(0.7, Math.min(1.0, zt - 1.2)), zc = Math.max(0.8, zt - 0.25 - h);
-  mechCab(g, 0, mid, zc, 2 * xa - 0.08, Math.min(0.9, 2 * ya - 0.1), h, [1, 0], P.state);
-  rod(g, [0, 0, zc + h], [0, 0, zt], 0.025);
-  rod(g, [0, -pp, zt - 0.08], [0, pp, zt - 0.08], 0.022);
-  earthPad(g, xa + 0.04, -ya, 0.4);
-  return { prims: g.p, term };
-}
 
 /* ---- Circuit breaker, dead tank -------------------------------------------------------------
    Three earthed tanks (horizontal cylinders with dished ends, a manhole on top), each pole's two

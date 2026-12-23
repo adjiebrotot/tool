@@ -32,7 +32,7 @@
    A box can carry bores ([local y, local z, radius] along local x).
    A cylinder may have a bore (inside radius) or a hex head. An insulator may carry sh: 'slim'
    for the thin drooping sheds of a bushing, and tp [foot, top], how much wider than r and rc it
-   is at either end. A bore and a hex head are
+   is at either end, or [foot, top, middle] for a barrel. A bore and a hex head are
    mesh details. The drawings still use the external envelope.
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
@@ -97,13 +97,15 @@ export function insProfile(L, r, rc, n, material, shape) {
   points.push([L - f, rc], [L - f, end], [L, end]);
   return points;
 }
+// How much wider than its r and rc an insulator is a part u of the way along (tp, below)
+export const widthAt = (tp, u) => (tp ? tp[0] + (tp[1] - tp[0]) * u + (tp.length > 2 ? (tp[2] - (tp[0] + tp[1]) / 2) * 4 * u * (1 - u) : 0) : 1);
 /* The housing of a bushing or an instrument transformer, seen close: thin sheds that droop, one
    long then one short, each with a rounded drip edge and a nearly flat underside, so the core
    shows between them (IEC 60815 profiles: about 20 mm at the root, 6 to 8 mm at the edge). tp
    widens the foot and narrows the top, the way a tall hollow porcelain is turned. */
 function bushingProfile(L, r, rc, n, material, { tp }) {
   const f = collar(L), pitch = (L - 2 * f) / n, poly = material === 'poly';
-  const k = z => (tp ? tp[0] + (tp[1] - tp[0]) * z / L : 1);
+  const k = z => widthAt(tp, z / L);
   const points = [[0, Math.min(r, rc * 1.22) * k(0)], [f, Math.min(r, rc * 1.22) * k(f)], [f, rc * k(f)]];
   for (let i = 0; i < n; i++) {
     const z = f + pitch * (i + (poly ? 0.3 : 0.34)), c = rc * k(z);

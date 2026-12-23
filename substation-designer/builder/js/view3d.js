@@ -9,7 +9,7 @@
 
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
-import { movePrim, insProfile, discProfile, latMembers, sub, dot, cross, norm } from './geo.js';
+import { movePrim, insProfile, widthAt, discProfile, latMembers, sub, dot, cross, norm } from './geo.js';
 export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
@@ -174,7 +174,7 @@ function insulator(q) {
 /* The same seen from across the yard: a saw-tooth body, no more than a shed every 0.13 m, on eight
    sides. A twelfth of the triangles, and the same outline to the pixel from there. */
 function insulatorFar(q) {
-  const n = Math.max(3, Math.min(q.n, Math.round(q.len / 0.13))), f = Math.min(0.06, q.len * 0.06), pitch = (q.len - 2 * f) / n, k = z => (q.tp ? q.tp[0] + (q.tp[1] - q.tp[0]) * z / q.len : 1);
+  const n = Math.max(3, Math.min(q.n, Math.round(q.len / 0.13))), f = Math.min(0.06, q.len * 0.06), pitch = (q.len - 2 * f) / n, k = z => widthAt(q.tp, z / q.len);
   const pts = [[0, 0], [q.rc * k(0), 0]];
   for (let i = 0; i < n; i++) { const z = f + pitch * i; pts.push([q.rc * k(z), z], [q.rc * k(z) + (q.r - q.rc) * 0.94, z + pitch * 0.45]); }
   pts.push([q.rc * k(q.len), q.len - f], [q.rc * k(q.len), q.len], [0, q.len]);
