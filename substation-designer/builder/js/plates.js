@@ -30,6 +30,7 @@ import { SIGNS } from './parts/signs.js';
 import { nerMass } from './parts/earthing-resistor.js';
 import { cvtMass } from './parts/capacitor-voltage-transformer.js';
 import { auxMass, dryOf } from './parts/small-tank.js';
+import { zigMass } from './parts/earthing-transformer.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -320,6 +321,8 @@ function plate(X, q, R, t) {
     row('freq', hz + ' Hz'); row('vector', P.aux ? 'ZNyn11' : 'ZN');
     if (P.aux) row('aux', nf(X, P.aux) + ' kVA, 0' + dp(X) + '4 kV');
     row('cooling', 'ONAN'); row('insHV', insTxt(X, insul(P.hv))); row('oil', V(X, 'mineral'));
+    const M = zigMass(P);
+    row('oilV', nf(X, M.oil) + ' L'); row('mTot', kg(X, M.kg));
     dia = { v: P.aux ? 'ZNyn11' : 'ZN' };
   } else if (t === 'ner') {
     const Uph = P.un / Math.sqrt(3), A = Uph * 1000 / (+P.ohm || 20);
