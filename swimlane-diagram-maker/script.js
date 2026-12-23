@@ -1840,6 +1840,8 @@
   $('rotNames').addEventListener('change', function () { m.rot = this.checked; commit(); });
   $('hdrW').addEventListener('input', function () { m.hdr = num(this.value, 140, 60, 400); $('hdrVal').textContent = m.hdr + ' px'; schedDraw(); });
   $('hdrW').addEventListener('change', function () { commit(); });
+  // Every slider names both ends and its readout takes a typed value (shared.js)
+  if (window.SharedSlider) SharedSlider.scan();
   $('gridOn').addEventListener('change', function () { m.grid = this.checked; commit(); });
   $('snapOn').addEventListener('change', function () { m.snap = this.checked; commit(); });
   $('defRoute').addEventListener('change', function () { m.defaults.route = one(this.value, ROUTES, 'ortho'); commit(); });

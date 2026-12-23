@@ -97,6 +97,7 @@ body {
 .tool-row .btn-sm { display: inline-flex; align-items: center; gap: 6px; }
 .tool-row .btn-sm .ico { width: 15px; height: 15px; }
 .end-row { margin-top: 14px; }
+.field-group > .tool-row { margin: 10px 0; }
 .row-spacer { flex: 1; }
 .panel-note { font-size: 0.78rem; color: var(--muted); margin: 10px 0 12px; line-height: 1.45; }
 .grip-inline { font-weight: 700; }

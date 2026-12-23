@@ -6,6 +6,8 @@
 
    FORM FIELD CLASSES — use these for any new tool's inputs:
      .field-row / .field-label / .field-sub  — labelled field wrapper
+     .field-cols  — two or three fields on one line, one row of the form
+     .field-stack  — any other box whose rows are ruled off from each other
      .field-group / .group-title  — tinted box that groups related rows
      .num-input      — numeric text input (DM Sans, tabular-nums)
      .txt-input      — free-text input (DM Sans)
@@ -265,8 +267,8 @@ a.btn-theme{text-decoration:none;display:inline-flex;align-items:center;}
 /* ============================================================
    SLIDER BLOCK
    ============================================================ */
-.slider-block{padding:12px 0 16px;border-top:1px solid var(--border);}
-.slider-block:first-of-type{border-top:none;padding-top:4px;}
+.slider-block{padding:12px 0 16px;}
+.slider-block:first-of-type{padding-top:4px;}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;}
 .slider-label{font-weight:700;font-size:.9rem;}
 .slider-value{color:var(--accent);font-weight:700;font-family:'DM Mono',monospace;font-variant-numeric:tabular-nums;font-size:.9rem;}
@@ -276,8 +278,30 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
 /* ============================================================
    FIELD ROW / NUMBER INPUT
    ============================================================ */
-.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;border-top:1px solid var(--border);}
-.field-row:first-of-type{border-top:none;}
+.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;}
+
+/* FIELDS ON ONE LINE — two fields (.is-3 for three) are one row of the form:
+     <div class="field-cols"><div class="field-row">…</div><div class="field-row">…</div></div>
+   The labels, the boxes and the notes sit on shared tracks (subgrid), so a
+   label that wraps lifts its neighbour's label, not its box. The line has the
+   padding and the fields none: the class is doubled so that a tool's own
+   `.my-form .field-row{padding:…}` cannot pad them a second time. A button at
+   the end of the line goes on the boxes' track. */
+.field-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:0 12px;padding:10px 0 14px;}
+.field-cols.is-3{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;}
+.field-cols.field-cols>.field-row{display:grid;grid-row:span 3;grid-template-rows:subgrid;gap:0;padding:0;border-top:0;min-width:0;}
+.field-cols>.field-row>:first-child{align-self:end;margin-bottom:6px;}
+.field-cols>.field-row>.field-sub{margin-top:4px;}
+.field-cols>button{grid-area:2/-2/auto/-1;align-self:center;}
+
+/* THE HAIRLINE BELONGS TO THE STACK, NEVER TO THE FIELD. A field cannot know
+   whether it is under another or beside it, so it draws no line of its own.
+   What stacks rows rules them off: a panel, a .field-group with its .fg-sub
+   (below), or any other box marked .field-stack. The first row has nothing
+   above it. Never write a border on a bare .field-row or .slider-block in a
+   tool's stylesheet: node _ref/layout-check.mjs fails it. */
+:where(.ctrl-panel,.field-stack)>.field-row,:where(.ctrl-panel,.field-stack)>.field-cols,:where(.ctrl-panel,.field-stack)>.toggle-row,:where(.ctrl-panel,.field-stack)>.slider-block{border-top:1px solid var(--border);}
+:where(.ctrl-panel,.field-stack)>:is(.field-row,.field-cols,.toggle-row,.slider-block):first-child{border-top:none;}
 
 /* FIELD GROUP — a tinted box that gathers related rows in a control panel
    under one small uppercase title:
@@ -287,18 +311,26 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
        <div class="fg-sub" id="…">…rows shown/hidden together…</div>
        <div class="fg-body">…free-form content that is not a row…</div>
      </div>
-   Every row inside is ruled off from the one above it, the first included,
-   so a hidden row never leaves a doubled or missing hairline. A .fg-sub is a
-   plain wrapper that shows or hides a run of rows as one; its rows are ruled
-   the same way as the group's own. */
+   The title carries its own hairline, whatever comes after it: a row, a
+   drawing, a table, a note. It overlaps the first row's line, so a group that
+   opens on a row shows one line, not two. Every row inside is ruled off from
+   the one above it, so a hidden row never leaves a doubled or missing line. A
+   .fg-sub is a plain wrapper that shows or hides a run of rows as one; its
+   rows are ruled the same way as the group's own. A note (.field-sub, .note)
+   is no row: it takes no line, and keeps clear of the title above it and the
+   box's edge below it. */
 .field-group{border:1px solid var(--border);border-radius:12px;padding:0 14px 6px;margin-top:14px;background:var(--bg-subtle);}
 .ctrl-panel>.field-group:first-child{margin-top:0;}
 .group-title{font-size:var(--fs-xs);font-weight:700;color:var(--accent-strong);padding:10px 0 2px;}
-.field-group>.field-row,.field-group>.toggle-row,.field-group>.slider-block{border-top:1px solid var(--border);}
+.field-group>.group-title{border-bottom:1px solid var(--border);margin-bottom:-1px;}
+.field-group>.field-row,.field-group>.field-cols,.field-group>.toggle-row,.field-group>.slider-block{border-top:1px solid var(--border);}
 .field-group>.slider-block{padding-top:12px;}
-.field-group>.fg-sub>.field-row,.field-group>.fg-sub>.toggle-row,.field-group>.fg-sub>.slider-block{border-top:1px solid var(--border);}
+.field-group>.fg-sub>.field-row,.field-group>.fg-sub>.field-cols,.field-group>.fg-sub>.toggle-row,.field-group>.fg-sub>.slider-block{border-top:1px solid var(--border);}
 .field-group>.fg-sub>.slider-block{padding-top:12px;}
 .field-group>.fg-body{padding:8px 0 8px;}
+.field-group>:first-child{border-top:none;}
+.field-group>.group-title+:is(.note,.field-sub){padding-top:8px;}
+.field-group>.field-sub,.field-group>.fg-sub>.field-sub{padding-bottom:8px;}
 
 .field-label{font-weight:700;font-size:.9rem;}
 .field-sub{color:var(--muted);font-size:.8rem;line-height:1.35;margin-top:2px;}

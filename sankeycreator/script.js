@@ -1299,31 +1299,8 @@ ro.observe($('svgWrap'));
 // ═══════════════════════════════════════════════
 //  INIT
 // ═══════════════════════════════════════════════
-function makeSliderEditable(valSpan,rangeEl){
-  if(!valSpan||!rangeEl)return;
-  const inp=document.createElement('input');
-  inp.type='text';inp.className='slider-val-edit';
-  valSpan.parentNode.insertBefore(inp,valSpan.nextSibling);
-  valSpan.addEventListener('click',()=>{
-    inp.value=parseFloat(rangeEl.value);
-    valSpan.style.display='none';inp.style.display='inline';
-    inp.focus();inp.select();
-  });
-  function commit(){
-    const raw=parseFloat(inp.value);
-    if(!isNaN(raw)){
-      const mn=parseFloat(rangeEl.min),mx=parseFloat(rangeEl.max),st=parseFloat(rangeEl.step)||1;
-      const v=+(Math.round(Math.min(mx,Math.max(mn,raw))/st)*st).toFixed(10);
-      rangeEl.value=v;
-      rangeEl.dispatchEvent(new Event('input',{bubbles:true}));
-    }
-    inp.style.display='none';valSpan.style.display='';
-  }
-  inp.addEventListener('blur',commit);
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();}else if(e.key==='Escape'){inp.value='';commit();}});
-}
-[['sPad','vPad'],['sNW','vNW'],['sOp','vOp'],['sH','vH']
-].forEach(([rid,vid])=>makeSliderEditable($(vid),$(rid)));
+// Every slider names both ends and its readout takes a typed value (shared.js)
+if(window.SharedSlider) SharedSlider.scan();
 
 buildTableRows();
 syncText();

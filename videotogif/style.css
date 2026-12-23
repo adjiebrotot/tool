@@ -128,39 +128,20 @@
     flex-direction: column;
   }
 
-  .sb-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
-  .sb-section.last { border-bottom: none; }
+  .sidebar > .field-group { margin: 14px 16px 0; }
+  .sidebar > .field-group > .metrics-grid { margin: 10px 0; }
+  .sb-foot { padding: 14px 16px; }
+  /* Seven speeds on one row */
+  #speedGroup .seg-btn { font-size: .76rem; padding-left: 4px; padding-right: 4px; }
 
   h3 {margin: 0 0 10px;
     font-size:.8125rem;
     color: var(--muted);
     font-weight: 700;}
 
-  .slider-block { margin-bottom: 11px; }
-  .slider-block:last-of-type { margin-bottom: 0; }
-  .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
-  .slider-label { font-weight: 600; font-size: 0.85rem; }
-  .slider-value { color: var(--value-hi); font-weight: 700; font-family: 'DM Mono', monospace; font-size: 0.85rem; }
   input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
   .help { color: var(--muted); font-size: 0.74rem; margin-top: 2px; line-height: 1.35; }
 
-  .toggle-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
-  .tbtn {
-    padding: 4px 10px;
-    border: 1px solid var(--border);
-    background: var(--input-bg);
-    color: var(--muted);
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition:color 150ms,background-color 150ms,border-color 150ms,box-shadow 150ms,opacity 150ms,transform 150ms,fill 150ms,stroke 150ms;
-    line-height: 1.4;
-  }
-  .tbtn:hover { border-color: var(--accent); color: var(--text); }
-  .tbtn.active { background: var(--accent); border-color: var(--accent); color: var(--text-inv); }
-  body.light .tbtn.active { color: #fff; }
 
   .check-row {
     display: flex; align-items: center; gap: 8px;
@@ -182,24 +163,7 @@
   .metric .m-val { font-family: 'DM Mono', monospace; font-size: 1rem; font-weight: 700; }
 
   /* Convert button */
-  .btn-convert {
-    width: 100%;
-    padding: 11px 18px;
-    background: var(--accent);
-    color: #0F1728;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 0.88rem;
-    cursor: pointer;
-    font-family: inherit;
-    transition: opacity 150ms, transform 150ms;
-    margin-bottom: 8px;
-  }
-  .btn-convert:hover { opacity: 0.88; }
-  .btn-convert:active { transform: scale(0.97); }
-  .btn-convert:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-  body.light .btn-convert { color: #fff; }
+  .btn-convert { width: 100%; margin-bottom: 8px; }
 
   .progress-wrap { height: 3px; background: var(--input-bg); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
   .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; transition: width 0.15s; border-radius: 3px; }

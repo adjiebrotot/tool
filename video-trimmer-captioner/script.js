@@ -2056,6 +2056,7 @@
       onRestore: () => { $('capSizeVal').textContent = $('capSize').value + '% of height'; $('vidVolVal').textContent = $('vidVol').value + '%'; syncExportNotes(); renderMetrics(); requestDraw(); },
     });
   }
+  if (window.SharedSlider) SharedSlider.scan($('tab-captions').parentNode);   // each slider names its ends and takes a typed value
   // Fetch the encoder ahead of time once a video is open, so Export starts at once.
   $('workspace').addEventListener('pointerenter', () => { loadMB().catch(() => {}); }, { once: true });
 

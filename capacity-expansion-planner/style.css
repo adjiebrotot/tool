@@ -25,7 +25,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 /* ── Control panel ── */
 .ctrl-tab{padding:10px 4px;font-size:.78rem;line-height:1.3;}
 .ctrl-tabs.stacked .tico{width:1.45em;height:1.45em;}
-.field-group>:first-child{border-top:none;}
 .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);}
 .toggle-label{font-weight:700;font-size:.88rem;flex:1;}
 .note{color:var(--muted);font-size:.79rem;line-height:1.45;margin:0 0 10px;}
@@ -44,7 +43,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .detail-row>.seg-count>.seg-btn{flex:0 0 auto;padding:5px 14px;}
 .derived{color:var(--muted);font-size:.79rem;line-height:1.45;margin:6px 0 0;}
 .derived b{color:var(--text);font-family:'DM Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;}
-.field-group>.derived{padding:8px 0 4px;border-top:1px solid var(--border);}
+.field-group>.derived,.field-group>.fg-sub>.derived{padding-bottom:8px;}
 
 /* ── The Run gate ──
    A solve takes from a fraction of a second to a minute, so the page never
@@ -99,7 +98,7 @@ body.is-stale .cx-result,body.is-stale #verdict{opacity:.45;}
 .prof-bars .pb-day{fill:var(--accent2);}
 .prof-toggle{margin-top:6px;}
 .prof-seg{margin:2px 0 4px;}
-.tech-body .prof-row{padding-bottom:4px;}
+.prof-row{padding-bottom:4px;}
 .tech-body .prof-daily>.toggle-row{border-top:1px solid var(--border);}
 /* A profile's hours through the seasons' days, a week, or a file's. */
 .prof-line{display:block;width:100%;height:auto;aspect-ratio:256/62;max-height:90px;margin-top:6px;user-select:none;}

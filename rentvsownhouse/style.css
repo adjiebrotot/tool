@@ -32,15 +32,13 @@ body{margin:0;font-family:'DM Sans',system-ui,-apple-system,sans-serif;color:var
 .ctrl-tab.active{color:var(--text);border-bottom-color:var(--accent);}
 .ctrl-panel{display:none;padding:14px 16px 18px;}
 .ctrl-panel.active{display:block;}
-.slider-block{padding:10px 0 14px;border-top:1px solid var(--border);}
-.slider-block:first-of-type{border-top:none;}
+.slider-block{padding:10px 0 14px;}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;}
 .slider-label{font-weight:700;font-size:.88rem;}
 .slider-value{color:var(--accent);font-weight:700;font-size:.88rem;font-variant-numeric:tabular-nums;font-family:'DM Mono',monospace;}
 input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
 .help{color:var(--muted);font-size:.8rem;margin-top:4px;line-height:1.4;}
-.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px;border-top:1px solid var(--border);}
-.field-row:first-of-type{border-top:none;}
+.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px;}
 .field-label{font-weight:700;font-size:.88rem;}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px;}
 .input-row{display:flex;gap:8px;align-items:center;}
@@ -56,7 +54,7 @@ body.light .radio-opt:hover{border-color:var(--accent);}
 /* Segmented control (Simple / Detailed mortgage mode) */
 .seg-group{display:flex;background:var(--input-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:3px;gap:2px;margin-top:4px;}
 .seg-btn{flex:1;background:transparent;border:none;border-radius:7px;padding:7px 14px;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),opacity var(--motion-fast),transform var(--motion-fast),fill var(--motion-fast),stroke var(--motion-fast);font-family:inherit;white-space:nowrap;}
-.seg-btn.active{background:var(--accent);color:var(--text-inv);}
+.seg-btn.active{background:var(--accent-strong);color:var(--text-inv);}
 .seg-btn:hover:not(.active){color:var(--text);}
 /* Mortgage rate schedule (detailed mode) */
 .rate-periods{display:grid;gap:8px;margin-top:6px;}

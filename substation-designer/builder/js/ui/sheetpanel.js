@@ -7,7 +7,7 @@ import { NOTE_ON, revsOf, nextRev } from '../sheetset.js';
 import { allSheets, sheetOf, sheetBase, stdNotes, viewShapes, cutLetter } from '../sheet.js';
 import { styleOf, styleName, sheetLabel, scaleText, len, dateText } from '../drawstyle.js';
 import { findAny, gridOf, today } from '../model.js';
-import { h, num, text, select, toggle, group, two, iconBtn } from './fields.js';
+import { h, num, text, select, toggle, group, two, three, iconBtn } from './fields.js';
 import { penRow, markIcon, symbolIcon } from './drawpanel.js';
 
 const R2 = v => Math.round(v * 100) / 100, R3 = v => Math.round(v * 1000) / 1000;
@@ -52,7 +52,7 @@ export function createSheetPanel(app, host) {
         iconBtn('edit', openSheet === v ? 'Close' : 'Number and name of this sheet', () => { openSheet = openSheet === v ? '' : v; render(); })));
       if (openSheet === v) {
         const b = sheetBase(app.S, d, v);
-        out.push(h('div', { class: 'sdb-row-form' }, two(text({ label: 'Number', value: own.no || '', placeholder: b.no, max: 40, onChange: x => set('Change a sheet number', o => { o.no = x.trim(); }) }), text({ label: 'Name', value: own.name || '', placeholder: b.name, onChange: x => set('Change a sheet name', o => { o.name = x.trim(); }) })),
+        out.push(h('div', { class: 'sdb-row-form field-stack' }, two(text({ label: 'Number', value: own.no || '', placeholder: b.no, max: 40, onChange: x => set('Change a sheet number', o => { o.no = x.trim(); }) }), text({ label: 'Name', value: own.name || '', placeholder: b.name, onChange: x => set('Change a sheet name', o => { o.name = x.trim(); }) })),
           toggle({ label: 'In the drawing set', value: !off, tip: 'Left out, it is not counted or listed, but can still be exported.', onChange: x => set(x ? 'Put a sheet in the set' : 'Leave a sheet out of the set', o => { o.off = !x; }) })));
       }
     }
@@ -67,7 +67,7 @@ export function createSheetPanel(app, host) {
         iconBtn('trash', 'Delete revision ' + r.r, () => { openRev = -1; change('Delete revision ' + r.r, dd => { dd.revs.splice(i, 1); if (!dd.revs.length) delete dd.revs; }, { keepPanel: false }); })));
       if (openRev === i) {
         const f = (k, label, o = {}) => text(Object.assign({ label, value: r[k], onChange: v => { change('Change revision ' + r.r, dd => { dd.revs[i][k] = v; }); } }, o));
-        out.push(h('div', { class: 'sdb-row-form' }, two(f('r', 'Revision', { max: 8 }), f('date', 'Date', { type: 'date' })), f('s', 'What changed', { max: 200, spell: true }), h('div', { class: 'sdb-two is-three' }, f('drn', 'Drawn', { max: 40 }), f('chk', 'Checked', { max: 40 }), f('app', 'Approved', { max: 40 }))));
+        out.push(h('div', { class: 'sdb-row-form field-stack' }, two(f('r', 'Revision', { max: 8 }), f('date', 'Date', { type: 'date' })), f('s', 'What changed', { max: 200, spell: true }), three(f('drn', 'Drawn', { max: 40 }), f('chk', 'Checked', { max: 40 }), f('app', 'Approved', { max: 40 }))));
       }
     });
     if (!L.length) { const r = revsOf(d)[0]; out.push(h('div', { class: 'sdb-empty', text: 'Revision ' + r.r + ' is made from the title block.' })); }

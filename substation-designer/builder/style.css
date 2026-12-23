@@ -442,7 +442,6 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-draw-list { padding: 8px 12px 18px; }
 .sdb-draw-sec { padding: 4px 0 12px; }
 .sdb-draw-sec > .sdb-cat-title { display: block; padding: 4px 0 6px; }
-.sdb-draw-sec > .sdb-two { border-top: 0; padding: 0; }
 .sdb-draw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .sdb-draw-grid.is-sym { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sdb-draw-tool { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text); font: inherit; font-size: .79rem; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; box-shadow: none; }
@@ -454,7 +453,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-draw-tool.is-sym .sdb-draw-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sdb-draw-tool.is-sym .sdb-draw-ic { width: 26px; height: 26px; }
 /* The pen: weight and line type, and its colours */
-.sdb-pen > .sdb-two { border-top: 0; padding: 0; }
+.sdb-pen > .field-cols { padding: 0; }
 .sdb-inks { display: flex; gap: 7px; padding: 10px 0 2px; }
 .sdb-ink { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--card-bg); background: var(--ink); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
 .sdb-ink:hover { box-shadow: 0 0 0 1px var(--muted); transform: none; }
@@ -545,7 +544,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-fold > summary > span:first-child { flex-shrink: 0; }
 .sdb-fold > summary:not(:has(.sdb-fold-sum))::after { margin-left: auto; }
 .sdb-fold > .sdb-link { display: block; margin: 8px 0 2px auto; }
-.sdb-fold > .field-row:nth-child(2), .sdb-fold > .sdb-two:nth-child(2), .sdb-fold > .sdb-two:nth-child(2) > .field-row { border-top: 0; }
+.sdb-fold > .field-row:nth-child(2), .sdb-fold > .field-cols:nth-child(2) { border-top: 0; }
 .sdb-pt { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg); font-size: .82rem; }
 .sdb-pt-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .sdb-pt-t .sdb-link { text-align: left; }
@@ -567,6 +566,8 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-crumbs button { border: 0; background: transparent; padding: 1px 3px; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; border-radius: 4px; }
 .sdb-crumbs button:hover { text-decoration: underline; }
 .sdb-insp .field-group { margin-top: 12px; }
+/* A group that ends on a list, a note or a button closes with the air a row leaves under it */
+.sdb-insp .field-group > :last-child:not(.field-row, .field-cols, .toggle-row, .slider-block, .sdb-part), .sdb-qb .field-group > .sdb-cir:last-child { margin-bottom: 8px; }
 .sdb-insp .group-title { display: flex; align-items: center; gap: 8px; }
 .sdb-insp .group-title .sdb-link { margin-left: auto; }
 .sdb-insp .field-row { padding: 8px 0 10px; gap: 6px; }
@@ -587,18 +588,9 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .affix-wrap .affix-input.has-suffix { padding-right: 46px; }
 .sdb-insp select { --sel-pad: 28px; width: 100%; padding-top: 8px; padding-bottom: 8px; padding-left: 11px; font-size: .88rem; }
 .sdb-insp .field-sub { font-size: .76rem; }
-/* Two fields to a line are one row of the panel: one hairline over the whole line, as over a
-   single field (never one over each half), and the two fields' labels, boxes and notes on
-   shared tracks (subgrid), so a label that wraps lifts its neighbour's label, not its box. The
-   Quick Builder's lines of three and four are built the same way. */
-.sdb-two, .sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { display: grid; grid-template-rows: auto auto auto; column-gap: 12px; row-gap: 0; border-top: 1px solid var(--border); padding: 8px 0 10px; }
-.sdb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sdb-two.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
-.sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { padding: 6px 0 8px; }
-.sdb-two > .field-row, .sdb-qb .sdb-three-col > .field-row, .sdb-qb .sdb-four-col > .field-row { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; padding: 0; border-top: 0; min-width: 0; }
-.sdb-two > .field-row > .sdb-lab, .sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { align-self: end; margin-bottom: 6px; }
-.sdb-two > .field-row > .field-sub, .sdb-qb .sdb-three-col > .field-row > .field-sub, .sdb-qb .sdb-four-col > .field-row > .field-sub { margin-top: 4px; }
-.sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { margin-bottom: 5px; }
+/* Fields on one line (shared.css .field-cols) are padded as a single field is in the same form */
+.sdb-insp .field-cols, .sdb-ds-form .field-cols { padding: 8px 0 10px; }
+.sdb-qb .field-cols { padding: 6px 0 8px; }
 .sdb-custom .affix-input { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .sdb-reset { min-width: 24px; height: 24px; padding: 0; color: var(--muted); font-size: 15px; border-radius: var(--radius-sm); }
 .sdb-reset:hover { color: var(--accent-strong); background: var(--input-bg); }
@@ -795,8 +787,6 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb .affix-wrap { width: 100%; }
 .sdb-qb .affix-wrap .affix-input.has-suffix { padding-right: 44px; }
 .sdb-qb select { --sel-pad: 28px; width: 100%; padding-top: 7px; padding-bottom: 7px; padding-left: 10px; font-size: .86rem; }
-.sdb-qb .sdb-three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
-.sdb-qb .sdb-four-col { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .sdb-qb .toggle-row { padding: 7px 0; }
 .sdb-qb-sum { margin: 10px 0 0; padding: 9px 12px; border-radius: var(--radius-md); background: var(--info-bg); color: var(--info-text); font-size: .8rem; line-height: 1.5; }
 .sdb-qb-failed { background: var(--warning-bg); color: var(--warning-text); }
@@ -841,7 +831,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 
 /* The Quick Builder's lines and cables: the land with a stroke where each crosses it, the Add row, the list (ui/circuits.js) */
-.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
 .sdb-cir-fig { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; }
 .sdb-cir-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; font-family: inherit; }
 .sdb-cir-plot { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: 1.2; stroke-dasharray: 6 3; }
@@ -867,9 +857,8 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-k::before { content: ''; width: 16px; height: 0; border-top: 2px solid var(--sd-ink); }
 .sdb-cir-k-lv::before { border-top-color: var(--sd-cond); }
 .sdb-cir-k-cab::before { border-top-style: dashed; }
-.sdb-cir-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0 8px; align-items: end; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 4px; }
-.sdb-cir-add > .field-row { padding: 6px 0 8px; }
-.sdb-cir-addbtn { margin-bottom: 8px; padding: 7px 14px; font-size: .84rem; }
+.sdb-cir > .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; column-gap: 8px; border-top: 1px solid var(--border); margin-top: 10px; }
+.sdb-cir-addbtn { padding: 7px 14px; font-size: .84rem; }
 .sdb-cir-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .sdb-cir-row { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 26px; gap: 6px; align-items: center; }
 .sdb-qb .sdb-cir-row select { padding-top: 4px; padding-bottom: 4px; padding-left: 7px; font-size: .78rem; --sel-pad: 22px; }
@@ -879,8 +868,8 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-del svg { width: 15px; height: 15px; }
 .sdb-cir .sdb-cir-note { margin: 6px 0 0; }
 @media (max-width: 560px) {
-  .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sdb-cir-addbtn { grid-column: span 3; justify-self: start; }
+  .sdb-cir > .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sdb-cir-add > .sdb-cir-addbtn { grid-area: 4 / 1 / auto / -1; justify-self: start; margin-top: 8px; }
   .sdb-cir-row { grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 26px; gap: 4px; }
 }
 .sdb-qb-plotrow .sdb-qb-plot-sum { margin-top: 6px; }
@@ -993,12 +982,12 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-viewbar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
   .sdb-viewbar:has(> :nth-child(4)) { border-radius: var(--radius-md); }
   .sdb-viewbar .sdb-roofs { border-left: 0; }
-  .sdb-qb .sdb-four-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .sdb-overlay { padding: 58px 0 0; align-items: stretch; }
   .sdb-dlg { width: 100%; max-height: none; height: 100%; border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  .sdb-qb .sdb-three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdb-qb .field-cols.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdb-qb .field-cols.is-3 > :nth-child(n + 3) { margin-top: 10px; }
   .sdb-tpls { grid-template-columns: minmax(0, 1fr); }
 }
 /* A narrow phone: the four views and every tool stay on one toolbar line */

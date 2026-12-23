@@ -155,7 +155,7 @@
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261218">
+<link rel="stylesheet" href="../shared.css?v=20261223">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../tour-shared.css">
 </head>
@@ -224,7 +224,7 @@
       </div>
       <div class="toggle-row">
         <div class="toggle-label"><span class="tip-wrap">Price Each Loan Offer Separately <i class="tip-icon" data-tip="<ul><li><strong>On:</strong> each loan offer gets its own price, as an amount, a % of the cash price or a % off.</li><li><strong>Off:</strong> every offer pays the cash price.</li></ul>">?</i></span></div>
-        <label class="toggle"><input type="checkbox" id="offerPricing"/><span class="slider"></span></label>
+        <label class="toggle-switch"><input type="checkbox" id="offerPricing"/><span class="toggle-track"><span class="toggle-knob"></span></span></label>
       </div>
       <div class="field-row">
         <div class="field-label"><span class="tip-wrap">Available Cash <i class="tip-icon" data-tip="Cash on hand today. It must cover the cash purchase cost, since this compares financing against genuinely paying cash.">?</i></span></div>
@@ -517,9 +517,9 @@
       <h2 id="optModalTitle">Optimise</h2>
       <button type="button" class="btn-bare opt-modal-close" data-icon="close" id="optCloseBtn" title="Close. The range is already kept" aria-label="Close. The range is already kept"></button>
     </div>
-    <div class="opt-modal-body">
+    <div class="opt-modal-body field-stack">
       <div class="opt-modal-sub" id="optModalSub"></div>
-      <div id="optNumFields">
+      <div id="optNumFields" class="field-stack">
         <div class="opt-range-row">
           <div class="field-row">
             <div class="field-label">Start value</div>
@@ -568,7 +568,7 @@
 <script src="../dropdown.js"></script>
 
 <script src="../chart-kit.js"></script>
-<script src="../shared.js?v=20261218"></script>
+<script src="../shared.js?v=20261223"></script>
 <script src="abbr.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>

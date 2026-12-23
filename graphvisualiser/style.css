@@ -50,6 +50,7 @@ body.is-stale #plotDiv,body.is-stale .info-row{opacity:.45}
 .toggle-label{font-weight:700;font-size:.9rem;flex:1}
 .label-note{color:var(--muted);font-weight:400;font-size:.78rem}
 .empty-note{color:var(--muted);font-size:.83rem;text-align:center}
+#axesContent>.empty-note{padding:10px 0 8px}
 /* Selects take their look from dropdown.css. The shared option colours paint
    over the browser's own highlight, so a multi-select would hide which
    series are picked. */

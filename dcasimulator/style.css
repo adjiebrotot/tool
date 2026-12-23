@@ -29,8 +29,7 @@ p,.muted{color:var(--muted);line-height:1.55}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .slider-value{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;font-size:.88rem;cursor:text;font-family:'DM Mono',monospace;}
 input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
-.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px;border-top:1px solid var(--border)}
-.field-row:first-of-type{border-top:none}
+.field-row{display:flex;flex-direction:column;gap:4px;padding:10px 0 12px}
 .field-label{font-weight:700;font-size:.88rem}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px}
 /* Plain number/text inputs share the standardised affix-input look (shared.css)
@@ -146,6 +145,7 @@ tr.detail-endpoint td{background:rgba(141,187,255,.06);font-weight:600}
 .badge-ticker{background:var(--info-bg);color:var(--accent)}
 .badge-custom{background:var(--bg-subtle);color:var(--accent2)}
 .sec-row{display:flex;gap:8px;align-items:center;margin:0;padding:6px 0;flex-wrap:wrap}
+.field-group>.sec-row{padding:9px 0;border-top:1px solid var(--border)}
 .sec-row label{font-size:.8rem;color:var(--muted);min-width:80px;flex-shrink:0}
 .sec-row .num-input,.sec-row .txt-input{flex:1;min-width:80px}
 .sec-row .affix-wrap{flex:1;min-width:80px}
@@ -171,7 +171,7 @@ tr.detail-endpoint td{background:rgba(141,187,255,.06);font-weight:600}
 .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0 0}
 .toggle-label{font-weight:700;font-size:.88rem;flex:1}
 /* Section label */
-.section-label{font-size:.8125rem;font-weight:800;color:var(--accent);margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.section-label{font-size:.8125rem;font-weight:700;color:var(--accent-strong);margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border)}
 .section-label:first-child{margin-top:0}
 /* Header */
 .header-left h1{font-size:1.85rem;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
@@ -243,7 +243,7 @@ tr.detail-endpoint td{background:rgba(141,187,255,.06);font-weight:600}
 .cat-pills{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .cat-pill{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:7px 8px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--input-bg);color:var(--muted);border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s,background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .15s,fill .15s,stroke .15s;font-family:inherit}
 .cat-pill:hover{border-color:var(--accent);color:var(--text)}
-.cat-pill.active{background:var(--accent);color:var(--text-inv);border-color:var(--accent)}
+.cat-pill.active{background:var(--accent-strong);color:var(--text-inv);border-color:var(--accent-strong)}
 .style-params{margin-top:6px}
 .style-params:empty{margin-top:0}
 .param-row{display:flex;gap:8px;align-items:center;padding:5px 0;flex-wrap:wrap}
@@ -266,7 +266,7 @@ tr.detail-endpoint td{background:rgba(141,187,255,.06);font-weight:600}
 .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--input-bg);flex-shrink:0}
 .seg-btn{padding:5px 13px;font-size:.78rem;font-weight:700;border:none;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;transition:color .15s,background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .15s,fill .15s,stroke .15s}
 .seg-btn+.seg-btn{border-left:1px solid var(--border)}
-.seg-btn.active{background:var(--accent);color:var(--text-inv)}
+.seg-btn.active{background:var(--accent-strong);color:var(--text-inv)}
 .seg-btn:not(.active):hover{color:var(--text)}
 
 /* Quick Start - one-click worked examples that fetch live prices */
