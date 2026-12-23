@@ -29,11 +29,11 @@ export function lug(L, w, hole = 0, n = 8) {
 }
 // A strip t thick laid along a path of [x, y] points (a bent bar, a spring finger, a folded sheet)
 export function strip(path, t) {
-  const n = path.length, side = s => path.map((p, i) => {
-    const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    // Widened at a bend, so the strip keeps its thickness round it
-    const e = i && i < n - 1 ? [p[0] - a[0], p[1] - a[1]] : null, k = e ? Math.max(0.5, (e[0] * (b[0] - a[0]) + e[1] * (b[1] - a[1])) / (Math.hypot(...e) * d || 1)) : 1;
-    return [p[0] + (b[1] - a[1]) / d * s * t / 2 / k, p[1] - (b[0] - a[0]) / d * s * t / 2 / k];
+  const n = path.length, U = path.slice(1).map((p, i) => { const x = p[0] - path[i][0], y = p[1] - path[i][1], d = Math.hypot(x, y) || 1; return [x / d, y / d]; });
+  const side = s => path.map((p, i) => {
+    // Mitred at a bend, so the strip keeps its thickness round it however long either leg is
+    const u = U[Math.max(0, i - 1)], v = U[Math.min(n - 2, i)], m = [u[0] + v[0], u[1] + v[1]], d = Math.hypot(...m), k = Math.max(0.5, d / 2), w = d > 1e-9 ? [m[0] / d, m[1] / d] : u;
+    return [p[0] + w[1] * s * t / 2 / k, p[1] - w[0] * s * t / 2 / k];
   });
   return [...side(1), ...side(-1).reverse()];
 }
