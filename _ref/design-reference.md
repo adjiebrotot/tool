@@ -1424,6 +1424,9 @@ Done on screen halfway down the form and every way out to keep an edit.
 
 ## Tooltips
 
+The `ui-copy` skill (`.claude/skills/ui-copy/`) carries these rules for every text in a tool, with the
+questions to ask of each and a checker that reads the source, messages and hidden states included.
+
 ### What a tooltip is allowed to say
 
 A tooltip is read standing up, mid-decision, in a bubble 270px wide. So one tip

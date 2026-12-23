@@ -330,9 +330,9 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { z: { k: 'h' } },
   params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
-    { k: 'finial', label: 'Air terminal length', unit: 'm', min: 0.5, max: 3, step: 0.05, def: (c, P) => r2(Math.min(3, Math.max(1.5, 0.09 * P.h))), tip: 'Included in the overall mast height. The shielding study uses the tip elevation.' },
+    { k: 'finial', label: 'Air terminal length', unit: 'm', min: 0.5, max: 3, step: 0.05, def: (c, P) => r2(Math.min(3, Math.max(1.5, 0.09 * P.h))), tip: 'Included in the height.' },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' },
-    { k: 'lights', label: 'Floodlights', opts: [['none', 'None'], ['flood', 'Floodlights']], def: () => 'none', tip: 'Yard floodlights carried on the mast. A lattice mast takes a lamp platform with a handrail. A tubular mast becomes a tilt-down mast, hinged at its base, so its lamps are serviced from the ground.' }],
+    { k: 'lights', label: 'Floodlights', opts: [['none', 'None'], ['flood', 'Floodlights']], def: () => 'none', tipOpts: P => ({ flood: P.style === 'tubular' ? 'the mast tilts down at its base to service the lamps.' : 'on a platform with a handrail.' }) }],
   build(P) {
     const g = new Geo(), h = P.h, flood = P.lights === 'flood';
     let top, foot, env;

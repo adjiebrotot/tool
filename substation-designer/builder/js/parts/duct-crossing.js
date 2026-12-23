@@ -11,8 +11,8 @@ def({
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 60, step: 0.5, def: () => 8 },
     { k: 'n', label: 'Ducts', unit: '', min: 1, max: 24, step: 1, def: () => 4 },
     { k: 'd', label: 'Duct diameter', unit: 'm', min: 0.05, max: 0.3, step: 0.01, def: () => 0.15 },
-    { k: 'gap', label: 'Clear gap', unit: 'm', min: 0.03, max: 0.3, step: 0.01, def: () => 0.06, tip: 'Space between the outer faces of adjacent ducts in both directions.' },
-    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'Finished ground level to the top of the upper ducts. HV cables want at least 0.75 m of cover (TransGrid), more under a heavy haul road.' }],
+    { k: 'gap', label: 'Clear gap', unit: 'm', min: 0.03, max: 0.3, step: 0.01, def: () => 0.06, tip: 'Between adjacent ducts, both ways.' },
+    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'To the top of the upper ducts. HV cables want at least 0.75 m.' }],
   build(P) {
     const g = new Geo(), L = P.L, n = Math.max(1, Math.round(P.n)), d = P.d, r = d / 2;
     const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows), pitch = d + P.gap;

@@ -38,15 +38,13 @@ const gasInsH = (c, P) => r2(Math.max(0.0017 * (c.LI || 650) * 0.9,
 def({
   type: 'vt', name: 'Voltage transformer (inductive)', short: 'Voltage transformer', group: 'instr', desig: 'T5', role: 'shunt', kind: 'bay',
   params: [
-    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil-paper'], ['sf6', 'SF6 gas']], def: () => 'oil', tip: '', tipOpts: {
-      oil: 'a bolted tank at the foot, and a head with the oil expansion bellows, its level window and a pressure relief plate.',
-      sf6: 'a cast pressure housing at the foot with a density monitor and filling valve, a composite insulator and a rupture disc on top.' } },
+    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil-paper'], ['sf6', 'SF6 gas']], def: () => 'oil' },
     SUPH, CREEP,
-    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => P.medium === 'sf6' ? gasInsH(c, P) : vtInsH(c, P), tip: 'Flange to flange. The default gives the makers\' overall height at this voltage and creepage.' },
+    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => P.medium === 'sf6' ? gasInsH(c, P) : vtInsH(c, P), tip: 'Flange to flange.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     Object.assign({}, MAT, { def: (c, P) => P.medium === 'sf6' ? 'poly' : 'porc' }),
-    { k: 'ratio', label: 'Ratio', text: true, def: c => `${c.kv}/√3 : 0.11/√3 : 0.11/√3 kV`, tip: 'Primary over the secondary windings, in kV.' },
-    { k: 'cls', label: 'Class', text: true, def: () => '0.2/3P', tip: 'Metering class, then protection class.' }],
+    { k: 'ratio', label: 'Ratio', text: true, def: c => `${c.kv}/√3 : 0.11/√3 : 0.11/√3 kV` },
+    { k: 'cls', label: 'Class', text: true, def: () => '0.2/3P', tip: 'Metering, then protection.' }],
   // The bay keeps the length it always had, so yards laid out before keep their spacing
   len: (P, c) => Math.max(1.1, 2 * (vtTank(c || { Um: 145 }).Rt + 0.3)),
   build(P, ctx) {

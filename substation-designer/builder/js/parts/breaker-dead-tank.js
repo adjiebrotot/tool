@@ -9,19 +9,19 @@ def({
   type: 'cbdt', name: 'Circuit breaker (dead tank)', short: 'Dead tank breaker', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay',
   params: [
     STATE('cbdt'),
-    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame, one mechanism'], ['pole', 'A frame and a mechanism per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Gang operated on one frame up to 245 kV. Above it each pole has its own frame and mechanism (GE DT, Siemens SPS2 362 kV).' },
-    { k: 'pp', label: 'Pole spacing', unit: 'm', min: 0.5, max: 6, step: 0.05, def: c => r2(interp(DT_PP, c.Um)[0]), when: P => P.frame !== 'pole', tip: 'Centre to centre of the tanks on the common frame: the breaker\'s own, closer than the yard\'s phase spacing.' },
+    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame, one mechanism'], ['pole', 'A frame and a mechanism per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
+    { k: 'pp', label: 'Pole spacing', unit: 'm', min: 0.5, max: 6, step: 0.05, def: c => r2(interp(DT_PP, c.Um)[0]), when: P => P.frame !== 'pole', tip: 'The breaker\'s own, closer than the yard\'s phase spacing.' },
     { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1, max: 6, step: 0.05, def: c => r2(1.75 + 0.0018 * c.Um) },
-    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(DT_BUSH, c.Um)[0]), tip: 'From the maker\'s outline: a little over the external strike distance to ground.' },
-    { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 0, max: 40, step: 1, def: () => 22, tip: 'How far each pole\'s two bushings lean apart along the pole, in a V.' },
+    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(DT_BUSH, c.Um)[0]), tip: 'A little over the strike distance to ground.' },
+    { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 0, max: 40, step: 1, def: () => 22, tip: 'Of each bushing from vertical, along the pole.' },
     { k: 'lean', label: 'Outer pole lean', unit: '°', min: 0, max: 35, step: 1, def: (c, P) => {
       if (P.frame === 'pole') return 0;
       const s = ((c.p || P.pp) - P.pp) / dt.Lc(P, c);
       return s <= 0 ? 0 : Math.round(Math.min(30, Math.asin(Math.min(0.5, s)) * 180 / Math.PI));
-    }, when: P => P.frame !== 'pole', tip: 'How far the outer poles\' bushings lean out across the phases, so their terminals keep the phase to phase clearance on a compact frame.' },
+    }, when: P => P.frame !== 'pole', tip: 'Across the phases, to keep their clearance at the terminals.' },
     MAT,
-    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.' },
-    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA.' },
+    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Preferred: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.' },
+    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'Preferred: 16, 20, 25, 31.5, 40, 50, 63 kA.' },
   ],
   len: (P, c) => 2 * dt.reach(P, c) + 0.2,
   build(P, ctx) {

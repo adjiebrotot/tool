@@ -33,6 +33,16 @@ this assumes built from the reader's own plan with no boilerplate, and a visual 
 where it shows what prose cannot. Before committing, a page you touched passes
 `python3 .claude/skills/adjie-writing-style/scripts/check-copy.py <file>` (no ERROR).
 
+**Words inside a tool** (tooltips, titles, descriptions, help lines, notes, toasts, check findings)
+are written under `.claude/skills/ui-copy/`: one thought the reader needs and cannot see, 150
+characters or fewer, following the standard or option chosen and silent about the others, real hotkeys
+only (never how to click, drag or scroll), and no expansion of an abbreviation the tool's readers know
+(HV, LV). Load it before writing or changing any. Before committing,
+`node .claude/skills/ui-copy/scripts/check-ui-copy.mjs <folder> --changed` reports no error for the
+lines you touched; `substation-designer/builder` is held to it whole (run it without `--changed`, and
+`node substation-designer/_audit/ui-copy.mjs`, which reads the builder on screen on each clearance
+basis). An exception goes in the tool's `ui-copy.json` with its reason, never past 200 characters.
+
 ## Indonesian pages
 
 Search engines learn the site is also in Indonesian from its pairs: a page and its `id/` twin

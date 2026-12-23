@@ -34,14 +34,14 @@ def({
   params: [
     { k: 'L', label: 'Length', unit: 'm', min: 3, max: 120, step: 0.5, def: () => 24 },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 60, step: 0.5, def: () => 10 },
-    { k: 'H', label: 'Height', unit: 'm', min: 2.5, max: 20, step: 0.1, def: () => 4.5, tip: 'Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.' },
+    { k: 'H', label: 'Height', unit: 'm', min: 2.5, max: 20, step: 0.1, def: () => 4.5, tip: 'To the top of the roof slab. The parapet adds 0.6 m.' },
     { k: 'label', label: 'Name on the drawing', text: true, def: () => 'Control and relay building' },
-    { k: 'use', label: 'Use', opts: [['control', 'Control and relay'], ['swgr', 'Indoor switchgear with control']], def: (c, P) => /switchgear|switchroom/i.test(P.label || '') ? 'swgr' : 'control', tip: '', tipOpts: {
-      control: 'rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC.',
-      swgr: 'the control and relay rooms, plus a switchroom with a row of panels.' } },
-    { k: 'panels', label: 'Protection panels', min: 0, max: 80, step: 1, def: () => 0, tip: '0 sizes the rows to the room. A number sets how many protection and control panels stand in the relay room (one per bay plus spares is usual).' },
-    { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'Width of one metal-clad panel in the indoor switchgear room: about 0.6 m at 11 kV, 0.8 m at 33 kV.' },
-    { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: 'Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.' },
+    { k: 'use', label: 'Use', opts: [['control', 'Control and relay'], ['swgr', 'Indoor switchgear with control']], def: (c, P) => /switchgear|switchroom/i.test(P.label || '') ? 'swgr' : 'control', tipOpts: {
+      control: 'battery, LVAC and DC, relay and control, telecom, entry and WC.',
+      swgr: 'the control rooms and a switchroom.' } },
+    { k: 'panels', label: 'Protection panels', min: 0, max: 80, step: 1, def: () => 0, tip: '0 fills the room. One per bay plus spares is usual.' },
+    { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'About 0.6 m at 11 kV, 0.8 m at 33 kV.' },
+    { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: P => 'Cables come in through the ' + (P.use === 'swgr' ? 'back' : 'front') + ' wall: turn it to face the yard.' },
   ],
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, H = Math.max(2.5, P.H);

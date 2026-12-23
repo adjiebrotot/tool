@@ -15,7 +15,8 @@
 
    and _build/components.json: each component's parameters with their labels, units and defaults
    at every size in components-list.mjs, and the overall size of the piece, for the pages.
-   Re-run after changing a part in builder/js/parts/, then components-pages.mjs. */
+   Re-run after changing a part in builder/js/parts/, then components-pages.mjs (after changing a
+   tooltip alone, components-params.mjs does instead). */
 
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 import fs from 'node:fs';
@@ -23,6 +24,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { COMPONENTS, fileBase } from './components-list.mjs';
+import { paramsOf } from './components-params.mjs';
 import { sheetSvg as svgSheet } from '../components/cad.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,14 +55,6 @@ async function make(type, kv, P, name) {
     const plan = views[0].bb, front = views[1].bb, side = views[2].bb;
     return { glb: btoa(bin), views, P: R, size: { L: plan.x1 - plan.x0, W: plan.y1 - plan.y0, H: Math.max(front.y1, side.y1) } };
   }, { type, kv, P, name });
-}
-
-async function paramsOf(type) {
-  return page.evaluate(async type => {
-    const { DEFS } = await import('./js/library.js');
-    const d = DEFS[type];
-    return { name: d.name, desig: d.desig, kind: d.kind, params: d.params.map(p => ({ k: p.k, label: p.label, unit: p.unit || '', tip: p.tip || '', tipOpts: p.tipOpts || null, opts: p.opts || null, text: !!p.text })) };
-  }, type);
 }
 
 /* ---- A 3D render of the GLB on a transparent background ----------------------------------- */
@@ -94,15 +88,14 @@ const TMP = fs.mkdtempSync(path.join(HERE, '.render-'));
 for (const C of list) {
   const dir = path.join(TOOL, 'components', C.slug);
   fs.mkdirSync(path.join(dir, 'img'), { recursive: true });
-  const meta = await paramsOf(C.type);
-  const rec = { ...meta, files: {} };
+  const files = {};
   for (const V of C.variants) {
     for (const Z of C.sizes) {
       const base = fileBase(C, V, Z);
       const title = [C.name, V.label, Z.label].filter(Boolean).join(', ');
       const r = await make(C.type, Z.kv || 132, Object.assign({}, Z.P || {}, V.P), title);
       const glb = Buffer.from(r.glb, 'base64');
-      rec.files[base] = { variant: V.id, size: Z.id, title, P: r.P, dims: { L: +r.size.L.toFixed(2), W: +r.size.W.toFixed(2), H: +r.size.H.toFixed(2) }, glb: glb.length };
+      files[base] = { variant: V.id, size: Z.id, title, P: r.P, dims: { L: +r.size.L.toFixed(2), W: +r.size.W.toFixed(2), H: +r.size.H.toFixed(2) }, glb: glb.length };
       if (Z.id === C.main) {
         fs.writeFileSync(path.join(dir, 'img', base + '.svg'), svgSheet(r.views));
         if (!noRender) {
@@ -114,7 +107,7 @@ for (const C of list) {
       console.log(base, (glb.length / 1024).toFixed(0) + ' KB GLB');
     }
   }
-  data[C.slug] = rec;
+  data[C.slug] = { ...paramsOf(C, files), files };
 }
 fs.rmSync(TMP, { recursive: true, force: true });
 fs.writeFileSync(JSON_OUT, JSON.stringify(data, null, 1));

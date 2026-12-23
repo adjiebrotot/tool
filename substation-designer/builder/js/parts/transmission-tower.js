@@ -83,25 +83,24 @@ def({
   type: 'tower', name: 'Transmission tower', short: 'Transmission tower', group: 'line', desig: 'TW1', kind: 'item',
   grips: { rot: true },
   params: [
-    { k: 'kv', label: 'Line voltage', unit: 'kV', min: 11, max: 800, step: 1, def: c => c.kv || 132, tip: 'Sets the clearances, the insulator strings and the default form and sizes.' },
-    { k: 'form', label: 'Structure', opts: [['pole', 'Concrete pole, one circuit flat'], ['mono', 'Steel monopole, two circuits'], ['dc', 'Lattice tower, two circuits'], ['sc', 'Lattice portal, one circuit flat']], def: (c, P) => formFor(umOf(P.kv)), tip: '', tipOpts: {
-      pole: 'distribution and subtransmission to 52 kV: a spun concrete pole with a crossarm, stayed at a terminal.',
-      mono: 'a tapered steel pole with three arms a side, usual at 66 kV and in towns up to 132 kV.',
-      dc: 'four legs, three crossarms a side, the usual double circuit line from 110 to 400 kV.',
-      sc: 'two legs and a girder carrying one circuit flat: 500 kV lines, and the cable to overhead transition from 66 kV.' } },
-    { k: 'duty', label: 'Duty', opts: [['term', 'Terminal (dead end)'], ['susp', 'Suspension']], def: () => 'term', tip: '', tipOpts: {
-      term: 'the line is strained off on tension strings, the slack span to the substation on the other side, jumpers under the arms.',
-      susp: 'the line passes through on I strings, as at most towers along a route.' } },
-    { k: 'circ', label: 'Circuits strung', opts: [['2', 'Both sides'], ['l', 'Left arms only'], ['r', 'Right arms only']], def: () => '2', when: P => !isFlat(P.form), tip: 'Left and right looking along the line, away from the substation. A double circuit tower is often strung one side first.' },
-    { k: 'hb', label: 'Bottom crossarm height', unit: 'm', min: 6, max: 80, step: 0.5, def: (c, P) => towerDims(P.form, umOf(P.kv)).hb, tip: 'From ground to the underside of the lowest crossarm (the girder of a portal, the top of a pole). Sets the ground clearance under the span.' },
-    { k: 'v', label: 'Phase spacing', unit: 'm', min: 0.6, max: 20, step: 0.1, def: (c, P) => towerDims(P.form, umOf(P.kv)).v, tip: 'Between crossarms up the tower, or between phases across a flat one.' },
-    { k: 'a', label: 'Crossarm reach', unit: 'm', min: 1, max: 15, step: 0.1, def: (c, P) => towerDims(P.form, umOf(P.kv)).a, when: P => !isFlat(P.form), tip: 'From the tower axis to the insulator attachment. The middle and upper arms reach 15% and 30% further to separate the phases in plan.' },
-    { k: 'ins', label: 'Insulator string length', unit: 'm', min: 0.3, max: 9, step: 0.05, def: (c, P) => strainLen(umOf(P.kv)), tip: 'With its fittings. Doubled strings from 300 kV.' },
-    { k: 'ew', label: 'Earthwires', min: 0, max: 2, step: 1, def: (c, P) => P.form === 'sc' || (P.form === 'dc' && umOf(P.kv) > 170) ? 2 : 1, tip: 'Overhead shield wires on the peaks. The first kilometre or two out of a substation is shielded even where the rest of the line is not.' },
-    { k: 'cable', label: 'Line connections', opts: [['no', 'Open-air conductors on both sides'], ['yes', 'Cable to overhead transition']], def: () => 'no', when: P => isFlat(P.form), tip: 'Three sealing ends and their arresters on the structure, the cable coming up out of the ground to them and jumpered up to the line.' },
+    { k: 'kv', label: 'Line voltage', unit: 'kV', min: 11, max: 800, step: 1, def: c => c.kv || 132, tip: 'Sets the clearances, the strings and the default sizes.' },
+    { k: 'form', label: 'Structure', opts: [['pole', 'Concrete pole, one circuit flat'], ['mono', 'Steel monopole, two circuits'], ['dc', 'Lattice tower, two circuits'], ['sc', 'Lattice portal, one circuit flat']], def: (c, P) => formFor(umOf(P.kv)), tipOpts: {
+      pole: 'up to 52 kV, stayed at a terminal.',
+      mono: 'usual from 66 to 132 kV.',
+      dc: 'usual from 110 to 400 kV.',
+      sc: '500 kV lines, and the cable transition from 66 kV.' } },
+    { k: 'duty', label: 'Duty', opts: [['term', 'Terminal (dead end)'], ['susp', 'Suspension']], def: () => 'term', tipOpts: {
+      term: 'strained off, with a slack span to the substation.' } },
+    { k: 'circ', label: 'Circuits strung', opts: [['2', 'Both sides'], ['l', 'Left arms only'], ['r', 'Right arms only']], def: () => '2', when: P => !isFlat(P.form), tip: 'Looking along the line, away from the substation.' },
+    { k: 'hb', label: 'Bottom crossarm height', unit: 'm', min: 6, max: 80, step: 0.5, def: (c, P) => towerDims(P.form, umOf(P.kv)).hb, tip: 'Sets the ground clearance under the span.' },
+    { k: 'v', label: 'Phase spacing', unit: 'm', min: 0.6, max: 20, step: 0.1, def: (c, P) => towerDims(P.form, umOf(P.kv)).v, tip: P => isFlat(P.form) ? 'Between phases.' : 'Between crossarms.' },
+    { k: 'a', label: 'Crossarm reach', unit: 'm', min: 1, max: 15, step: 0.1, def: (c, P) => towerDims(P.form, umOf(P.kv)).a, when: P => !isFlat(P.form), tip: 'From the axis to the insulators. The middle arm reaches 15% further, the upper 30%.' },
+    { k: 'ins', label: 'Insulator string length', unit: 'm', min: 0.3, max: 9, step: 0.05, def: (c, P) => strainLen(umOf(P.kv)), tip: 'With its fittings. Doubled from 300 kV.' },
+    { k: 'ew', label: 'Earthwires', min: 0, max: 2, step: 1, def: (c, P) => P.form === 'sc' || (P.form === 'dc' && umOf(P.kv) > 170) ? 2 : 1, tip: 'Usually fitted for the first 1 to 2 km out of a substation.' },
+    { k: 'cable', label: 'Line connections', opts: [['no', 'Open-air conductors on both sides'], ['yes', 'Cable to overhead transition']], def: () => 'no', when: P => isFlat(P.form), tip: 'Three sealing ends and their arresters on the structure.' },
     { k: 'mat', label: 'Insulators', opts: [['glass', 'Glass cap and pin discs'], ['porc', 'Porcelain discs'], ['poly', 'Composite long rods']], def: (c, P) => umOf(P.kv) <= 72.5 ? 'poly' : 'glass' },
-    { k: 'span', label: 'Line shown beyond', unit: 'm', min: 0, max: 200, step: 1, def: () => 8, tip: 'Length of the line drawn on from the tower, towards the next one.' },
-    { k: 'back', label: 'Line shown behind', unit: 'm', min: 0, max: 200, step: 1, def: (c, P) => isFlat(P.form) && P.cable === 'yes' ? 0 : 8, when: P => !isFlat(P.form) || P.cable !== 'yes', tip: 'On the substation side. A terminal tower near a substation takes the slack span from the gantry there.' },
+    { k: 'span', label: 'Line shown beyond', unit: 'm', min: 0, max: 200, step: 1, def: () => 8 },
+    { k: 'back', label: 'Line shown behind', unit: 'm', min: 0, max: 200, step: 1, def: (c, P) => isFlat(P.form) && P.cable === 'yes' ? 0 : 8, when: P => !isFlat(P.form) || P.cable !== 'yes', tip: 'On the substation side.' },
   ],
   build(P, ctx = {}) {
     const g = new Geo(), dt = new Detail(g), Um = umOf(P.kv), k = classOf(P.kv), n = clearanceN(k.Um, k.LI, k.SI);

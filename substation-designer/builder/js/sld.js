@@ -634,7 +634,7 @@ export function sldScene(S, d) {
     words: { tag: w => w.desig || 'C', to: e => offName(d, e) },
   });
 
-  if (!bands.length && !loose.length) sc.txt(0, 0, 'Add a switchyard to draw its single line diagram.', FS.bay, 'sd-s sd-soft', 'middle');
+  if (!bands.length && !loose.length) sc.txt(0, 0, 'Add a switchyard to draw its SLD.', FS.bay, 'sd-s sd-soft', 'middle');
 
   if (sc.X.prot) protLegend(sc);
   const bb = bboxOf(sc.prims);

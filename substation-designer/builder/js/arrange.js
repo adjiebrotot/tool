@@ -607,8 +607,8 @@ export function arrange(d) {
   }
   rep.moved = moved; rep.placed = placed;
   if (!rep.text) rep.text = placed || moved
-    ? 'Arranged the plan from the single line diagram: ' + (placed ? placed + ' new part' + (placed === 1 ? '' : 's') + ' placed' : '') + (placed && moved ? ', ' : '') + (moved ? moved + ' moved to keep ' + (moved === 1 ? 'its' : 'their') + ' clearances' : '') + '.'
-    : 'Arranged the plan: what the diagram changed already fits where it stands.';
+    ? 'Arranged the plan: ' + (placed ? placed + ' new part' + (placed === 1 ? '' : 's') + ' placed' : '') + (placed && moved ? ', ' : '') + (moved ? moved + ' moved to keep ' + (moved === 1 ? 'its' : 'their') + ' clearances' : '') + '.'
+    : 'Arranged the plan: nothing had to move.';
   return rep;
 }
 
@@ -741,7 +741,7 @@ function whole(d) {
   if (!site) E.fitLand(d, layoutPlant(d), extent(d), !civil);
   const n = d.yards.length, k = laid.size;
   return {
-    text: 'Laid out the plan from the single line diagram: ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ', ' + k + ' plant item' + (k === 1 ? '' : 's') + (inHV ? ' behind the building' : ' at the ends of their bays') : '') + (site ? ', with ' + (inHV ? '' : 'its kiosks, ') + 'roads, control building, cable trenches and land' : '') + '.' + (warn ? ' The roads and buildings could not be laid out round it; draw them on the plan.' : ''),
+    text: 'Laid out ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ' and ' + k + ' plant item' + (k === 1 ? '' : 's') : '') + (site ? ', with the roads, buildings and trenches' : '') + '.' + (warn ? ' The roads and buildings did not fit round it.' : ''),
     warn,
   };
 }

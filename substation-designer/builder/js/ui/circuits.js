@@ -87,7 +87,7 @@ function plotDiagram(list, sides, pg, lvOn) {
     const S = sides[shown[i]], A = P(S.a), B = P(S.b), t = c.at != null ? +c.at : 0.5;
     circuitMark(o, c, i, [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])], out(S.bear), lvOn);
   });
-  if (!list.length) o.push('<text class="sdb-cir-empty" x="' + f1(x0 + w / 2) + '" y="' + f1(m + hh / 2 + 4) + '" text-anchor="middle">Click a side to add a circuit there</text>');
+  if (!list.length) o.push('<text class="sdb-cir-empty" x="' + f1(x0 + w / 2) + '" y="' + f1(m + hh / 2 + 4) + '" text-anchor="middle">No circuits yet</text>');
   o.push('</svg>');
   return o.join('');
 }
@@ -120,7 +120,7 @@ function rectDiagram(list, qb, lvOn) {
     const [p, nrm] = at(COMPASS[c.side] != null ? c.side : 'w', c.at != null ? c.at : 0.5);
     circuitMark(o, c, i, p, nrm, lvOn);
   });
-  if (!list.length) o.push('<text class="sdb-cir-empty" x="' + cx + '" y="' + (cy + cr + 24) + '" text-anchor="middle">Click a side to add a circuit there</text>');
+  if (!list.length) o.push('<text class="sdb-cir-empty" x="' + cx + '" y="' + (cy + cr + 24) + '" text-anchor="middle">No circuits yet</text>');
   o.push('</svg>');
   return o.join('');
 }
@@ -219,23 +219,19 @@ export function circuitsGroup(qb, set, { inHV }) {
       return s;
     };
     const lvGone = c.v === 'lv' && !lvOn;
-    rows.appendChild(h('li', { class: 'sdb-cir-row' + (lvGone ? ' sdb-cir-row-off' : ''), title: lvGone ? 'Not built: there is no lower voltage side' : null },
+    rows.appendChild(h('li', { class: 'sdb-cir-row' + (lvGone ? ' sdb-cir-row-off' : ''), title: lvGone ? 'Not built: there is no LV side' : null },
       h('span', { class: 'sdb-cir-no', text: String(i + 1) }),
       mini('Voltage', 'v', vOpts, c.v), mini('Type', 'type', typeOpts, c.type),
       sides ? mini('Side', 'edge', sideOpts(sides), String(edgeIn(c, sides))) : mini('Side', 'side', SIDES, c.side),
       iconBtn('trash', 'Remove circuit ' + (i + 1), () => put(list.filter((x, j) => j !== i)), 'sdb-cir-del')));
   });
 
-  const nH = list.filter(c => c.v !== 'lv').length, nL = list.length - nH;
-  const count = !list.length ? 'No circuits yet: a substation of transformers alone.'
-    : nH + (nH === 1 ? ' circuit' : ' circuits') + ' at ' + qb.kv + ' kV' + (nL ? ' and ' + nL + ' at ' + qb.lv + ' kV' + (lvOn ? '' : ', not built without a lower voltage side') : '') + '.';
-  const sub = inHV ? 'An indoor substation takes its lines and cables underground into the hall, so the sides only name them.'
-    : 'The higher voltage bays face the side of the land most of their lines and cables cross. On a single busbar, the first circuit on a side square to that one stands in line at that end of the busbar, the way a line passes straight into it. Lower voltage circuits on square sides, more than the ends can take, turn the lower voltage yard to face them: an L, or a T with circuits on both sides.';
+  // Said only where the picture and the rows do not show it
+  const note = inHV ? 'All enter the hall by cable, whichever side they are on.' : !lvOn && list.some(c => c.v === 'lv') ? 'LV circuits are not built without an LV side.' : '';
   // (one row for the form: the field in focus is found again in it after the form is rebuilt)
   return group('Lines and cables', h('div', { class: 'sdb-cir', 'data-k': 'circuits' },
-    h('p', { class: 'field-sub sdb-cir-sub', text: sub }),
     h('div', { class: 'sdb-cir-wrap' }, fig, key),
     addRow,
     list.length ? rows : null,
-    h('p', { class: 'field-sub sdb-cir-count', text: count })));
+    note ? h('p', { class: 'field-sub sdb-cir-note', text: note }) : null));
 }

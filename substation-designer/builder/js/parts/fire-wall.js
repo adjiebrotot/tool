@@ -179,14 +179,14 @@ def({
   type: 'fw', name: 'Fire wall', short: 'Fire wall', group: 'site', desig: 'FW1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { x: 'L', y: 'T', z: { k: 'H' }, rot: true },
-  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10, tip: 'As long as the bund it screens: a 60 MVA unit\'s bund is about 13 m long and 7 m wide. NFPA 850 asks for 0.6 m past the tank and radiators, or to the edge of the bund.' },
-    { k: 'build', label: 'Construction', opts: [['post', 'Precast panels between columns'], ['cant', 'Vertical precast panels'], ['insitu', 'Cast in place']], def: () => 'post', tip: '', tipOpts: {
-      post: 'panels laid between precast columns, each end in a groove, on a ground beam. One can be lifted out for repair.',
-      cant: 'prestressed panels about 2.4 m wide, tongue and groove, set in the pocket of a strip footing and grouted.',
-      insitu: 'poured in lifts on a strip footing, with pilasters at the column spacing.' } },
-    { k: 'panelSpan', label: 'Maximum panel span', unit: 'm', min: 1, max: 8, step: 0.1, def: () => 5, tip: 'Maximum distance between column centres. Equal bays fit the wall length. Vertical panels are kept to 3 m wide.' },
-    { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3, tip: 'Of the panels. About 130 mm of concrete gives 2 h (ACI 216.1) and 120 mm gives EI 120 (EN 1992-1-2); 240 mm precast panels are sold for 4 h.' },
-    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'IEC 61936-1 asks for a wall as high as the conservator top, or the tank top where there is none. NFPA 850 adds 0.3 m.' }],
+  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 40, step: 0.1, def: () => 10, tip: 'As long as the bund it screens.' },
+    { k: 'build', label: 'Construction', opts: [['post', 'Precast panels between columns'], ['cant', 'Vertical precast panels'], ['insitu', 'Cast in place']], def: () => 'post', tipOpts: {
+      post: 'a damaged panel can be lifted out.',
+      cant: 'about 2.4 m wide, set in a strip footing.',
+      insitu: 'pilasters at the column spacing.' } },
+    { k: 'panelSpan', label: 'Maximum panel span', unit: 'm', min: 1, max: 8, step: 0.1, def: () => 5, tip: P => P.build === 'cant' ? 'Vertical panels stay within 3 m.' : 'Between column centres.' },
+    { k: 'T', label: 'Thickness', unit: 'm', min: 0.1, max: 1, step: 0.05, def: () => 0.3, tip: 'About 130 mm of concrete gives 2 h, 240 mm gives 4 h.' },
+    { k: 'H', label: 'Height', unit: 'm', min: 1, max: 20, step: 0.1, def: () => 7, tip: 'At least the top of the conservator, or of the tank without one.' }],
   build(P) {
     const g = new Geo();
     const o = fireWallGeom(g, { L: P.L, H: P.H, T: P.T, span: P.panelSpan, build: P.build || 'post' });

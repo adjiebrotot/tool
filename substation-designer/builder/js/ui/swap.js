@@ -33,7 +33,7 @@ export function askSwap(app, full, go, no = null) {
   const dlg = h('div', { class: 'sdb-dlg sdb-swap', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'sdbSwapT', 'aria-describedby': 'sdbSwapD', tabindex: '-1' },
     h('h2', { id: 'sdbSwapT', text: full.length > 1 ? 'These points are in use' : 'This point is in use' }),
     h('div', { id: 'sdbSwapD' }, ...at,
-      h('p', { class: 'sdb-swap-q', text: 'Change the connection takes off what is there.' + (both ? ' Keep both leaves it, and Checks lists it.' : '') })),
+      h('p', { class: 'sdb-swap-q', text: 'Changing the connection takes off what is there.' + (both ? ' Keeping both is listed in Checks.' : '') })),
     h('div', { class: 'sdb-ask-foot' },
       h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Cancel', onclick: () => done(() => { if (no) no(); }) }),
       both ? h('button', { type: 'button', class: 'btn-secondary btn-sm', text: 'Keep both', onclick: () => done(() => go(null)) }) : null, yes));

@@ -6,6 +6,9 @@ import { Detail, boltCircle, bolt, hatch, dial, gland, placard, face } from './d
 import { def, r2, Geo, classOf } from './common.js';
 import { txVector, hasTert, COOLING, txDefaults, bushGap, hvGap, txOil, txZ, BUNDM, FILL, WATER, bundDepth, txDims, FW, FWTO, fwHParam, oilGeom, lvCable, hvCable, cableConn, boxUpTo, oilUnit, marshallingBox, bund, bushing, hvNeutral, isAuto, tertRow, ZP, lvNeutral, bundOut, massOf, WT, railY, buchholzPipe, ratingPlate, handWheel } from './power.js';
 
+// What a cabled winding ends on, by its voltage
+const cabledEnd = (kv, side) => (boxUpTo(kv) ? 'a cable box' : 'an oil-filled or plug-in termination per phase') + '. The ' + side + ' bay ends at a sealing end.';
+
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
@@ -14,30 +17,25 @@ def({
     { k: 'mva', label: 'Rating', unit: 'MVA', min: 1, max: 2000, step: 1, def: () => 60 },
     { k: 'hv', label: 'HV winding', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 132 },
     { k: 'lv', label: 'LV winding', unit: 'kV', min: 0.4, max: 765, step: 0.1, def: () => 33 },
-    { k: 'vector', label: 'Vector group', text: true, def: (c, P) => txVector(P.hv, P.lv), tip: 'From 220 kV with an LV of 66 kV or more the default is an autotransformer, YNa0d11. A third group starting with d (a delta tertiary) draws its bushings.' },
-    { k: 'tv', label: 'Tertiary winding', unit: 'kV', min: 0, max: 66, step: 0.05, def: (c, P) => P.hv >= 330 ? 15.75 : 11, when: P => hasTert(P.vector), tip: 'Brought out on three bushings at the -y end of the cover. 0 leaves a buried stabilising tertiary.' },
+    { k: 'vector', label: 'Vector group', text: true, def: (c, P) => txVector(P.hv, P.lv), tip: 'From 220 kV the default is an autotransformer. A third group starting with d draws the tertiary bushings.' },
+    { k: 'tv', label: 'Tertiary winding', unit: 'kV', min: 0, max: 66, step: 0.05, def: (c, P) => P.hv >= 330 ? 15.75 : 11, when: P => hasTert(P.vector), tip: '0 leaves a buried stabilising tertiary.' },
     COOLING,
-    { k: 'L', label: 'Tank length', unit: 'm', min: 1, max: 20, step: 0.05, def: (c, P) => txDefaults(P.mva, P.hv).L, tip: 'Follows the rating, and is never so short that the HV bushings lose their phase to phase spacing.' },
+    { k: 'L', label: 'Tank length', unit: 'm', min: 1, max: 20, step: 0.05, def: (c, P) => txDefaults(P.mva, P.hv).L },
     { k: 'W', label: 'Tank width', unit: 'm', min: 0.8, max: 8, step: 0.05, def: (c, P) => txDefaults(P.mva).W },
     { k: 'H', label: 'Tank height', unit: 'm', min: 0.8, max: 8, step: 0.05, def: (c, P) => txDefaults(P.mva).H },
-    { k: 'hvS', label: 'HV bushing spacing', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(Math.min(P.L / 2 - 0.9, hvGap(P.hv))), tip: 'Centre to centre of the HV bushings. The default keeps the phase to phase clearance N between their terminals.' },
+    { k: 'hvS', label: 'HV bushing spacing', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(Math.min(P.L / 2 - 0.9, hvGap(P.hv))), tip: 'Between centres. Keeps N between the terminals by default.' },
     { k: 'lvS', label: 'LV bushing spacing', unit: 'm', min: 0.2, max: 4, step: 0.05, def: (c, P) => r2(Math.min(P.L / 2 - 0.7, Math.max(0.35 + P.lv / 140, bushGap(P.lv)))) },
-    { k: 'hvTerm', label: 'HV connection', opts: [['bush', 'Open bushings'], ['cable', 'Cable connection']], def: () => 'bush', tip: '', tipOpts: {
-      bush: 'outdoor air bushings (IEC 60137) taking a strung or tubular connection from the bay, its arresters beside them.',
-      cable: 'the HV cables come up into the tank: a cable box to 52 kV, above that an oil-filled or plug-in cable connection per phase (EN 50299). The bay ends at a cable sealing end.' } },
-    { k: 'lvTerm', label: 'LV connection', opts: [['auto', 'Cable up to 36 kV, else open bushings'], ['cable', 'Cable connection'], ['bush', 'Open bushings']], def: () => 'auto', tip: '', tipOpts: {
-      auto: 'a distribution LV (11 to 33 kV) usually goes to its switchgear by cable, which also keeps the transformer road clear of live conductors; 66 kV and up is open.',
-      cable: 'a cable box to 52 kV (EN 50180 bushings inside), its arresters on the tank; above that an oil-filled or plug-in cable connection per phase (EN 50299). The LV bay ends at a sealing end.',
-      bush: 'outdoor air bushings taking a strung connection; the LV bay ends at its arresters and a landing gantry that carries the span over the road.' } },
-    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 300000, step: 100, def: (c, P) => txOil(P.mva, P.hv, P.lv, P.vector), tip: 'Sets the fire separation IEC 61936-1 asks for (3 m from 1000 L up to 15 m from 45000 L) and what the bund must hold.' },
+    { k: 'hvTerm', label: 'HV connection', opts: [['bush', 'Open bushings'], ['cable', 'Cable connection']], def: () => 'bush', tipOpts: P => ({ cable: cabledEnd(P.hv, 'HV') }) },
+    { k: 'lvTerm', label: 'LV connection', opts: [['auto', 'Cable up to 36 kV, else open bushings'], ['cable', 'Cable connection'], ['bush', 'Open bushings']], def: () => 'auto', tipOpts: P => ({
+      cable: cabledEnd(P.lv, 'LV'),
+      bush: 'the LV bay ends at a gantry that carries the span over the road.' }) },
+    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 300000, step: 100, def: (c, P) => txOil(P.mva, P.hv, P.lv, P.vector), tip: 'Sets the fire separation G and the bund.' },
     { k: 'radN', label: 'Radiator banks per end', min: 0, max: 6, step: 1, def: (c, P) => P.mva < 10 ? 1 : P.mva < 100 ? 2 : 3 },
-    { k: 'z', label: 'Impedance', unit: '%', min: 2, max: 30, step: 0.1, def: (c, P) => txZ(P.mva, P.hv), tip: 'Short-circuit impedance on the ONAN rating. Typical: 8 to 12 % for a 132 kV unit, 12 to 16 % at 400 kV.' },
-    { k: 'oltc', label: 'Tap changer', opts: [['oltc', 'On-load tap changer'], ['detc', 'Off-circuit tap changer']], def: () => 'oltc', tip: '', tipOpts: {
-      oltc: 'in the tank, its head on the cover, with a drive shaft to the motor drive cabinet and its own conservator compartment.',
-      detc: 'a hand wheel on the tank side, turned with the transformer off.' } },
+    { k: 'z', label: 'Impedance', unit: '%', min: 2, max: 30, step: 0.1, def: (c, P) => txZ(P.mva, P.hv), tip: 'On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.' },
+    { k: 'oltc', label: 'Tap changer', opts: [['oltc', 'On-load tap changer'], ['detc', 'Off-circuit tap changer']], def: () => 'oltc' },
     { k: 'taps', label: 'Tap range', text: true, def: () => '+/-10 %, 17 positions' },
     BUNDM, FILL, WATER,
-    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(txDims(P)), tip: 'Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.' },
+    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(txDims(P)), tip: 'Holds 110% of the oil and the water allowance by default.' },
     FW, FWTO, fwHParam(txDims),
   ],
   build(P) {

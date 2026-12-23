@@ -189,10 +189,10 @@ def({
   grips: { rot: true },
   params: [{ k: 'kva', label: 'Rating', unit: 'kVA', min: 10, max: 5000, step: 10, def: () => 500 },
     { k: 'hv', label: 'HV winding', unit: 'kV', min: 1, max: 66, step: 0.1, def: () => 33 },
-    { k: 'mount', label: 'Mounting', opts: [['pad', 'On a plinth'], ['pole', 'On a pole']], def: () => 'pad', tip: 'A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth. Up to 315 kVA the tank hangs from a bracket on the pole; a larger one stands on a braced platform.' },
-    { k: 'hvTerm', label: 'HV connection', opts: [['cable', 'Cable box (dead front)'], ['bush', 'Open bushings']], def: () => 'cable', when: P => P.mount !== 'pole', tip: 'On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.' },
+    { k: 'mount', label: 'Mounting', opts: [['pad', 'On a plinth'], ['pole', 'On a pole']], def: () => 'pad', tipOpts: { pole: 'up to about 500 kVA, on a platform above 315 kVA.' } },
+    { k: 'hvTerm', label: 'HV connection', opts: [['cable', 'Cable box (dead front)'], ['bush', 'Open bushings']], def: () => 'cable', when: P => P.mount !== 'pole', tipOpts: { bush: 'within reach, so they need a fence round the unit.' } },
     { k: 'tank', label: 'Oil preservation', opts: [['auto', 'By size'], ['sealed', 'Hermetically sealed'], ['cons', 'Conservator']], def: () => 'auto', when: P => P.mount !== 'pole',
-      tip: 'A sealed unit is filled to the cover and its corrugated walls flex as the oil expands; makers build them up to about 3.15 MVA and 36 kV. Larger and 66 kV units, and some utilities, use a conservator with a breather and panel radiators. By size picks the usual one.' }],
+      tip: 'Sealed units are made up to about 3.15 MVA and 36 kV.' }],
   build(P) {
     const g = new Geo(), D = auxDims(P);
     return P.mount === 'pole' ? pole(g, P, D) : pad(g, P, D);

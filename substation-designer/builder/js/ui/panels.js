@@ -4,6 +4,7 @@ import { h } from './fields.js';
 import { schedule } from '../schedule.js';
 import { KIND_WORD } from '../cables.js';
 import { today } from '../model.js';
+import { basesOf } from '../classes.js';
 import { fixesOf } from '../fixes.js';
 import { isOpen, alike, reasonFor, accept, reopen, deviations } from '../findings.js';
 
@@ -42,7 +43,7 @@ export function renderChecks(app, host) {
     const box = h('div', { class: 'sdb-chk-list' });
     for (const c of items) {
       const foot = sev === 'info' ? null : form && form.key === c.key ? acceptForm(app, c, null, again)
-        : h('div', { class: 'sdb-chk-acts' }, ...fixes(app, c), h('button', { type: 'button', class: 'sdb-link', text: 'Accept with a reason', title: 'Keep it as it is: it goes on the deviation list printed on the drawing', onclick: () => { form = { key: c.key }; again(); const f = host.querySelector('.sdb-acc textarea'); if (f) f.focus(); } }));
+        : h('div', { class: 'sdb-chk-acts' }, ...fixes(app, c), h('button', { type: 'button', class: 'sdb-link', text: 'Accept with a reason', title: 'Adds it to the deviation list on the drawing', onclick: () => { form = { key: c.key }; again(); const f = host.querySelector('.sdb-acc textarea'); if (f) f.focus(); } }));
       box.appendChild(card(c, sev, foot));
     }
     host.appendChild(box);
@@ -61,10 +62,10 @@ export function renderChecks(app, host) {
         places,
         g.changed ? h('div', { class: 'sdb-chk-acts' }, h('span', { class: 'sdb-chk-changed', text: 'It reads differently now than when it was accepted.' }),
           h('button', { type: 'button', class: 'sdb-link', text: 'Accept as it is now', onclick: () => app.commit('Accept ' + g.no + ' again', d => { accept(d, g.found, g.why, g.by, today()); }, NOTE) })) : null,
-        h('div', { class: 'sdb-chk-acts' }, h('button', { type: 'button', class: 'sdb-link', text: 'Open again', title: 'Take the reason back: it counts as a finding again', onclick: () => app.commit('Open ' + g.no + ' again', d => { reopen(d, keys); }, NOTE) }))));
+        h('div', { class: 'sdb-chk-acts' }, h('button', { type: 'button', class: 'sdb-link', text: 'Open again', onclick: () => app.commit('Open ' + g.no + ' again', d => { reopen(d, keys); }, NOTE) }))));
     }
     if (D.stale.length) box.appendChild(h('div', { class: 'sdb-chk-bar' }, h('span', { text: D.stale.length + ' accepted ' + (D.stale.length === 1 ? 'finding is' : 'findings are') + ' no longer found: ' + D.stale.slice(0, 3).map(a => a.title).join('; ') + (D.stale.length > 3 ? '…' : '.') }),
-      h('button', { type: 'button', class: 'btn-secondary', text: 'Drop', title: 'Forget the reasons of findings that are gone', onclick: () => app.commit('Drop reasons no longer needed', d => { reopen(d, D.stale.map(a => a.key)); }, NOTE) })));
+      h('button', { type: 'button', class: 'btn-secondary', text: 'Drop', onclick: () => app.commit('Drop reasons no longer needed', d => { reopen(d, D.stale.map(a => a.key)); }, NOTE) })));
     host.appendChild(box);
   }
   if (gone.length) {
@@ -74,7 +75,7 @@ export function renderChecks(app, host) {
     box.appendChild(l); host.appendChild(box);
   }
   section('info');
-  host.appendChild(h('p', { class: 'sdb-chk-basis', text: 'Checked against IEC 61936-1 (minimum clearances N, heights H, fence distances E, transformer separation and oil containment) and IEEE 998 for shielding, on the drawing as it stands. A concept check: the detailed design still needs its own.' }));
+  host.appendChild(h('p', { class: 'sdb-chk-basis', text: 'A concept check against ' + basesOf(app.d) + ' and IEEE 998. The detailed design still needs its own.' }));
   return n;
 }
 // What puts it right in one step (fixes.js), each a button

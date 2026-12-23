@@ -33,16 +33,11 @@ export const LANGS = [
    pens: ISO 128's series of line weights, AS 1100.101's thin, medium and thick, or ASME Y14.2's
    two. dimu: metric dimensions in metres or millimetres. */
 export const STANDARDS = {
-  iso: { name: 'ISO', long: 'ISO 128, 129, 5457 and 7200', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'm',
-    text: 'First angle, A sizes, filled arrows, figures along the dimension line, levels +12.500.' },
-  as: { name: 'AS 1100', long: 'AS 1100.101 and 1100.301 (Australia)', family: 'iso', proj: 'third', term: 'arrow', dimText: 'aligned', lvl: 'rl', zorder: 'iso', pens: 'as', dimu: 'mm',
-    text: 'Third angle, A sizes, dimensions in millimetres, levels as RL 12.500, three line weights.' },
-  bs: { name: 'BS 8888', long: 'BS 8888 (United Kingdom)', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'mm',
-    text: 'ISO rules as the UK applies them: first angle, A sizes, dimensions in millimetres.' },
-  asme: { name: 'ASME Y14', long: 'ASME Y14.1, Y14.2 and Y14.5 (United States)', family: 'ansi', proj: 'third', term: 'narrow', dimText: 'horiz', lvl: 'el', zorder: 'asme', pens: 'asme', dimu: 'mm',
-    text: 'Third angle, ANSI sizes, figures always level, two line weights, levels as EL. 12.500.' },
-  sni: { name: 'SNI', long: 'SNI ISO 128, 5457 and 7200 (Indonesia)', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'mm',
-    text: 'ISO rules as Indonesia adopts them: first angle, A sizes, dimensions in millimetres.' },
+  iso: { name: 'ISO', long: 'ISO 128, 129, 5457 and 7200', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'm' },
+  as: { name: 'AS 1100', long: 'AS 1100.101 and 1100.301 (Australia)', family: 'iso', proj: 'third', term: 'arrow', dimText: 'aligned', lvl: 'rl', zorder: 'iso', pens: 'as', dimu: 'mm' },
+  bs: { name: 'BS 8888', long: 'BS 8888 (United Kingdom)', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'mm' },
+  asme: { name: 'ASME Y14', long: 'ASME Y14.1, Y14.2 and Y14.5 (United States)', family: 'ansi', proj: 'third', term: 'narrow', dimText: 'horiz', lvl: 'el', zorder: 'asme', pens: 'asme', dimu: 'mm' },
+  sni: { name: 'SNI', long: 'SNI ISO 128, 5457 and 7200 (Indonesia)', family: 'iso', proj: 'first', term: 'arrow', dimText: 'aligned', lvl: 'plus', zorder: 'iso', pens: 'iso', dimu: 'mm' },
 };
 // The details a standard sets (and a language: the decimal marker and the date)
 export const STD_KEYS = ['term', 'dimText', 'lvl', 'proj', 'zorder', 'pens', 'dimu'];

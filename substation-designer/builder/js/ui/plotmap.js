@@ -68,7 +68,7 @@ export function openPlotMap(opts = {}) {
     const input = h('input', { type: 'search', class: 'sdb-pm-q', placeholder: 'Find a place, or paste a latitude, longitude', 'aria-label': 'Find a place', autocomplete: 'off' });
     const list = h('ul', { class: 'sdb-pm-list', role: 'listbox', hidden: '' });
     const bDraw = askAccess ? h('button', { type: 'button', class: 'btn-secondary is-on', text: 'Draw corners', onclick: () => setMode('draw') }) : null;
-    const bRoad = askAccess ? h('button', { type: 'button', class: 'btn-secondary', text: 'Road side', title: 'Click the side of the plot the road comes in from', onclick: () => setMode('access') }) : null;
+    const bRoad = askAccess ? h('button', { type: 'button', class: 'btn-secondary', text: 'Road side', onclick: () => setMode('access') }) : null;
     const bUndo = h('button', { type: 'button', class: 'btn-secondary', text: 'Undo corner', onclick: undo });
     const bClear = h('button', { type: 'button', class: 'btn-secondary', text: 'Clear', onclick: () => { pts = []; closed = false; access = -1; setMode('draw'); draw(); } });
     const bOk = h('button', { type: 'button', class: 'btn-primary', text: opts.okText || 'Use this plot', onclick: finish });
@@ -130,14 +130,14 @@ export function openPlotMap(opts = {}) {
       const n = pts.length;
       msg.classList.toggle('is-bad', !!(closed && (F.cross || F.A < 100)));
       if (text) msg.textContent = text;
-      else if (mode === 'access') msg.textContent = closed ? 'Click the side of the plot the road comes in from. The entrance and the gate go there.' : 'Close the outline first, then click the side the road comes in from.';
-      else if (closed && F.cross) msg.textContent = 'Its sides cross: drag a corner until they do not.';
-      else if (closed && F.A < 100) msg.textContent = 'That is too small for a substation.';
-      else if (closed) msg.textContent = 'Drag a corner to move it, drag a small dot to add one, double-click a corner to take it out.' + (askAccess ? (access >= 0 ? ' The road comes in on side ' + (access + 1) + '.' : ' Then pick the road side, or leave it and the builder picks one.') : '');
-      else if (n === 0) msg.textContent = 'Find the place, then click the map at each corner of the plot.';
-      else if (n < 3) msg.textContent = 'Click the next corner.';
-      else msg.textContent = 'Click the next corner, or the first one again to close the outline.';
-      fig.textContent = n >= 3 ? n + ' corners, ' + Math.round(F.A).toLocaleString('en') + ' m² (' + (F.A / 1e4).toFixed(2) + ' ha), ' + Math.round(F.L) + ' m round' : '';
+      else if (mode === 'access') msg.textContent = closed ? 'Pick the side the road comes in from.' : 'Close the outline first.';
+      else if (closed && F.cross) msg.textContent = 'Its sides cross.';
+      else if (closed && F.A < 100) msg.textContent = 'Too small for a substation.';
+      else if (closed) msg.textContent = !askAccess ? '' : access >= 0 ? 'The road comes in on side ' + (access + 1) + '.' : 'No road side set: the builder picks one.';
+      else if (n === 0) msg.textContent = 'Mark each corner of the plot.';
+      else if (n < 3) msg.textContent = 'Next corner.';
+      else msg.textContent = 'Next corner, or the first one to close it.';
+      fig.textContent = n >= 3 ? Math.round(F.A).toLocaleString('en') + ' m² (' + (F.A / 1e4).toFixed(2) + ' ha)' : '';
       bOk.disabled = !(closed && n >= 3 && !F.cross && F.A >= 100);
       bUndo.disabled = !n;
       bClear.disabled = !n;
@@ -269,7 +269,7 @@ export function openPlotMap(opts = {}) {
       });
       if (closed) pts.forEach((p, i) => {
         const q = pts[(i + 1) % n], mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-        const m = L.marker(mid, { icon: icon('sdb-pm-mid', 10), draggable: true, keyboard: false, title: 'Drag to add a corner' });
+        const m = L.marker(mid, { icon: icon('sdb-pm-mid', 10), draggable: true, keyboard: false, title: 'New corner' });
         let k = -1;
         m.on('dragstart', () => { pts.splice(i + 1, 0, mid); k = i + 1; if (access > i) access++; else if (access === i) access = -1; });
         m.on('drag', ev => { const q2 = ev.target.getLatLng(); if (k >= 0) { pts[k] = [q2.lat, q2.lng]; redrawShape(); } });

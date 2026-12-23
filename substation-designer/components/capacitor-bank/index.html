@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/capacitor-bank/img/capacitor-bank-20mvar-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -246,16 +246,16 @@
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this capacitor bank from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 20 Mvar 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">20 Mvar</td><td></td></tr>
-<tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td>Sets the series groups of cans, the insulators under the racks and between tiers, and the reactors at the entry.</td></tr>
-<tr><th scope="row">Connection</th><td data-l="Default">Double star</td><td><dl class="cmp-opts"><div><dt>Double star</dt><dd>Two equal star sections, an unbalance CT between their neutrals.</dd></div><div><dt>H-bridge</dt><dd>Each phase in two equal strings, a CT across their midpoints.</dd></div></dl></td></tr>
-<tr><th scope="row">Rack length</th><td data-l="Default">1.6 m</td><td>The length of one stack. The default fits the cans in parallel in a series group, in two halves.</td></tr>
-<tr><th scope="row">Rack width (each phase)</th><td data-l="Default">1 m</td><td>Two rows of cans back to back, each can about 350 mm across its row.</td></tr>
-<tr><th scope="row">Unit protection</th><td data-l="Default">Fuseless strings</td><td><dl class="cmp-opts"><div><dt>Fuseless strings</dt><dd>Cans in series strings, bushing to bushing, watched by the unbalance CT, usual above 35 kV.</dd></div><div><dt>Internally fused</dt><dd>A fuse on each element inside the can; the cans of a series group in parallel on two buses, at any voltage.</dd></div><div><dt>External fuses</dt><dd>An expulsion fuse on each can, usual up to 35 kV.</dd></div></dl></td></tr>
-<tr><th scope="row">Tiers</th><td data-l="Default">3</td><td>Two series groups to a tier, all stacks of a phase together. The default holds the phase voltage on cans of up to 13.8 kV.</td></tr>
-<tr><th scope="row">Stacks per phase</th><td data-l="Default">1</td><td>The tiers of a phase in stacks side by side along the phase, in series. The default keeps a stack to five tiers.</td></tr>
-<tr><th scope="row">Phase spacing</th><td data-l="Default">2.4 m</td><td>Centre to centre of the phase racks. The default keeps the phase to phase clearance N between the racks, fuses included.</td></tr>
-<tr><th scope="row">Fence clearance</th><td data-l="Default">2.3 m</td><td>From the racks to the fence round the bank. The bank stays charged after it is switched off, so its gate is interlocked with the earthing switch.</td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td>Sets the series groups, the insulators and the entry reactors.</td></tr>
+<tr><th scope="row">Connection</th><td data-l="Default">Double star</td><td><dl class="cmp-opts"><div><dt>Double star</dt><dd>An unbalance CT between the two neutrals.</dd></div><div><dt>H-bridge</dt><dd>A CT across the midpoints of each phase's two strings.</dd></div></dl></td></tr>
+<tr><th scope="row">Rack length</th><td data-l="Default">1.6 m</td><td>Of one stack.</td></tr>
+<tr><th scope="row">Rack width (each phase)</th><td data-l="Default">1 m</td><td>Two rows of cans back to back.</td></tr>
+<tr><th scope="row">Unit protection</th><td data-l="Default">Fuseless strings</td><td><dl class="cmp-opts"><div><dt>Fuseless strings</dt><dd>Watched by the unbalance CT, usual above 35 kV.</dd></div><div><dt>Internally fused</dt><dd>A fuse on each element inside the can, at any voltage.</dd></div><div><dt>External fuses</dt><dd>An expulsion fuse on each can, usual up to 35 kV.</dd></div></dl></td></tr>
+<tr><th scope="row">Tiers</th><td data-l="Default">3</td><td>Two series groups to a tier, on cans of up to 13.8 kV.</td></tr>
+<tr><th scope="row">Stacks per phase</th><td data-l="Default">1</td><td>Each holds up to five tiers by default.</td></tr>
+<tr><th scope="row">Phase spacing</th><td data-l="Default">2.4 m</td><td>Between rack centres. Keeps N between the racks by default.</td></tr>
+<tr><th scope="row">Fence clearance</th><td data-l="Default">2.3 m</td><td>From the racks.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 

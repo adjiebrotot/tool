@@ -599,11 +599,11 @@ export function linkRules(d, S, add) {
     if (!v.off) continue;
     const ends = key.split('>').filter(t => t !== 'tee' && !t.startsWith('bus:'));
     if (!ends.every(t => findAny(d, t.split('.')[0])) || ends.some(t => joined.has(t))) continue;
-    add('warn', 'conn-open', [b.id], b.name + ' is open from ' + runWords(d, key), 'The conductor there was taken out and nothing joins the two. Run one by hand, or put it back in the bay\u2019s conductors.');
+    add('warn', 'conn-open', [b.id], b.name + ' is open from ' + runWords(d, key), 'Nothing joins the two. Run a conductor, or put the bay\u2019s own back.');
   }
   // (what stands off the diagram is there for the line or the cable that leaves by it)
   if (S) for (const it of d.items) if (it.type === 'tower' && !['c1', 'c2', 'cab'].some(t => joined.has(it.id + '.' + t)))
-    add('warn', 'tower-free', [it.id], (it.desig || 'A tower') + ' is joined to no external connection point', 'A tower or pole off the diagram meets the yard where a circuit leaves it: the dead ends of a line gantry by an overhead line span, a cable sealing end or a switchboard panel by a cable. Run one to it from there.');
+    add('warn', 'tower-free', [it.id], (it.desig || 'A tower') + ' is joined to no external connection point', 'Run a line span to it from a line gantry, or a cable from a sealing end or a switchboard panel.');
   const there = S && wiresOf(d).length ? wiresAt(d, S) : null;
   // (two bays on one winding are told of by feed-twice)
   const fed = new Map();
@@ -614,7 +614,7 @@ export function linkRules(d, S, add) {
     const c = circuitsAt(d, S, p, { on: there }), many = p.slots && c.n > p.slots, l = many ? c.on : c.in;
     if (!many && !(p.supply && c.in.length > p.supply)) continue;
     add('warn', 'conn-full', [p.o, ...l.map(e => e.wire).filter(Boolean)], p.label + ': ' + (many ? c.n + ' circuits on a point made for ' + p.slots : c.in.length + ' LV supplies on a board made for ' + p.supply),
-      l.map(e => heldWords(d, e)).join('; ').replace(/^./, v => v.toUpperCase()) + '. ' + (many ? p.why : p.whyIn) + ' Move one of them to a busbar or a bay of its own, or accept it with a reason.');
+      l.map(e => heldWords(d, e)).join('; ').replace(/^./, v => v.toUpperCase()) + '. ' + (many ? p.why : p.whyIn));
   }
   for (const it of wiresOf(d)) {
     const R = S && S.wires && S.wires[it.id], nm = it.desig || 'Conductor';
@@ -624,20 +624,20 @@ export function linkRules(d, S, add) {
     const say = (...a) => { said = true; add(...a); };
     if (P.kind !== 'ew') {
       const loose = on.map((t, i) => t ? null : i ? 'its far end' : 'its start').filter(Boolean);
-      if (loose.length) say('warn', 'conn-loose', [it.id], nm + ' is not connected at ' + loose.join(' or '), 'A conductor or cable ends on a connection point at both ends. Drag the loose end onto one, or delete it.');
+      if (loose.length) say('warn', 'conn-loose', [it.id], nm + ' is not connected at ' + loose.join(' or '), 'Both ends need a connection point.');
     }
     if (hasLevel(P.kind)) {
       // (a neutral joined before its points had a voltage level is left as it was)
       const kv = on.filter(t => t && (!t.neutral || P.kind === 'neu' || P.kv)).map(t => levelOf(t, there, it.id)).filter(Boolean);
-      if (kv.length === 2 && !sameKv(kv[0], kv[1])) say('error', 'conn-kv', [it.id], nm + ' joins ' + kvWords(kv[0]) + ' to ' + kvWords(kv[1]), 'Two voltages meet only through a transformer. Land both ends on points of one voltage.');
+      if (kv.length === 2 && !sameKv(kv[0], kv[1])) say('error', 'conn-kv', [it.id], nm + ' joins ' + kvWords(kv[0]) + ' to ' + kvWords(kv[1]), 'Two voltages meet only through a transformer.');
     }
-    if (isLive(P.kind) && R.flip) add('warn', 'conn-phase', [it.id], nm + ' joins L1 to L3', 'Its two ends stand in opposite phase order, so joined straight across the outer phases change places. Set its phase order to L1 to L1, crossing over, or turn one of the ends.');
+    if (isLive(P.kind) && R.flip) add('warn', 'conn-phase', [it.id], nm + ' joins L1 to L3', 'Its ends stand in opposite phase order. Set its phase order to L1 to L1, or turn one of the ends.');
     const wrong = on.filter(t => t && !accepts(t, P.kind));
-    if (wrong.length && P.kind !== 'ew') say('warn', 'conn-type', [it.id], nm + ' is ' + aKind(P.kind) + ' on ' + wrong[0].label, 'That point takes ' + (listed((wrong[0].takes.length ? wrong[0].takes : wrong[0].also).map(aKind)) || 'none') + '. Change what the conductor is, or land it elsewhere.');
-    if (P.kind === 'ew' && on.some(t => !t || !accepts(t, 'ew'))) say('warn', 'ew-loose', [it.id], nm + ' does not end on an earthed structure', 'A shield wire is strung between earthed tops (a mast\u2019s tip, a gantry\u2019s peak), so a stroke it takes goes to the grid. Drag its end onto one.');
+    if (wrong.length && P.kind !== 'ew') say('warn', 'conn-type', [it.id], nm + ' is ' + aKind(P.kind) + ' on ' + wrong[0].label, 'That point takes ' + (listed((wrong[0].takes.length ? wrong[0].takes : wrong[0].also).map(aKind)) || 'none') + '.');
+    if (P.kind === 'ew' && on.some(t => !t || !accepts(t, 'ew'))) say('warn', 'ew-loose', [it.id], nm + ' does not end on an earthed structure', 'A shield wire runs between earthed peaks, of masts, gantries or a tower.');
     if (!said && on.every(Boolean)) {
       const why = mates(d, S, P.kind, on[0], on[1], { on: there, own: it.id, kv: null, checked: true });
-      if (why) add('warn', 'conn-mate', [it.id], nm + ' is not a connection the two ends make', why + '. Land it on points that go together, or delete it.');
+      if (why) add('warn', 'conn-mate', [it.id], nm + ' is not a connection the two ends make', why + '.');
     }
   }
 }
