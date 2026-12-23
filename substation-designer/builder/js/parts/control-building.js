@@ -213,7 +213,7 @@ def({
         g.box(x, yw - 0.125, 0.1, wd, 0.25, rise, 'conc');
         for (let i = 0, n = 10; i < n; i++) {   // the drawings show its fall as lifts
           const dy = run * (n - i) / n, q = g.box(x, yw - 0.25 - dy / 2, 0.1, wd, dy, rise * (i + 0.5) / n, 'conc');
-          q.only2d = true; if (i) q.noPlan = 1;
+          q.only2d = q.onSlab = true; if (i) q.noPlan = 1;
         }
         lie(detail.ext([x - wd / 2, yw - 0.25, 0.1], [1, 0, 0], wd, [[0, 0], [0, rise], [-run, 0.004], [-run, 0]], 'conc', { u: [0, 1, 0] }));
         continue;

@@ -88,7 +88,7 @@ function fromHere(view) {
    deep (1.2 m under a base over 1.5 m), a typical foundation for a preliminary drawing. Slabs of
    buildings, bunds and anything already below ground are left alone. */
 function fdnOf(q) {
-  if (q.m !== 'conc' || q.k !== 'box') return null;
+  if (q.m !== 'conc' || q.k !== 'box' || q.onSlab) return null;   // (a ramp stands on the slab)
   const z0 = q.c[2] - q.s[2] / 2, w = Math.max(q.s[0], q.s[1]);
   if (z0 < -0.02 || z0 > 0.1 || q.s[2] > 0.6 || w > 5 || Math.min(q.s[0], q.s[1]) < 0.2) return null;
   const D = w > 1.5 ? 1.2 : 1.0;
