@@ -39,6 +39,8 @@
        summary  'gantt', 'network' or false (the page draws its own answer)
        views    extra views the page adds beside the four built in: { name: { draw(P, S, api) } }
        onRefresh(P, S, api), extraSave(P), extraRestore(o) (returns the project) optional.
+       readFile(file, api)  a file Upload reads besides Excel: a promise of { open(), report },
+                open() putting it on the page, or null to leave the file to fileio.js. Optional.
      The views a page has are the options of its View switch. A part of the page
      that belongs to a view this page does not have is a stand-in (ghost): it
      takes every call and shows nothing, so one script serves the three tools. */
@@ -3623,10 +3625,11 @@
     if (!file) return;
     var btn = $('uploadBtn');
     busy(btn, true);
-    F.read(file).then(function (res) {
+    var own = typeof PAGE.readFile === 'function' ? PAGE.readFile(file, API) : null;
+    (own || F.read(file)).then(function (res) {
       var before = snap();
       pushHist(before);
-      P = clean(res.project);
+      if (res.open) res.open(); else P = clean(res.project);
       sel = P.rows.length ? P.rows[0].id : null;
       document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
       syncProj();

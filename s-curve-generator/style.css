@@ -55,12 +55,6 @@
 
 @media (max-width:480px){ .seg-group.sc-seg .seg-btn{font-size:.76rem;padding:7px 6px;} }
 
-/* ── Quick Start: the five shared examples, then Clear and the scenario file buttons ── */
-.project-card .quick-start-btns{flex:1 1 0;min-width:0;}
-/* Beside the label on a wide screen, as in the Gantt and network tools; on a
-   phone the chips keep the shared full-width row under it. */
-@media (min-width:700px){ .project-card .quick-start-row:has(.scenario-io) .quick-start-btns{order:0;flex:1 1 0;min-width:0;} }
-.project-card .quick-start-row .btn-clear{margin-left:0;}
 .sc-card .metrics.sc-metrics{margin:14px 0 0;}
 
 /* ── Display: the cards and the table left out ── */
