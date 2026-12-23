@@ -16,6 +16,7 @@ export const SIGNS = {
   bay:       { a: 3 },       // a bay's name board
   room:      { a: 2 },       // a door's sign: the room behind it
   kiosk:     { a: 4 },       // a marshalling kiosk's name
+  board:     { a: 6 },       // a building's name board, over its main door
   access:    { a: 4 },       // a generator enclosure's access door
   tower:     { a: 4 / 3 },   // a tower's number plate
   name:      { a: 2 },       // the site's name board at the gate

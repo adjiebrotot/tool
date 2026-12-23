@@ -175,6 +175,7 @@ export function picSpec(q, X) {
       if (!r) return Object.assign(base, { l: [up(nameOf(X, R, t))], pict: null });
       return Object.assign(base, { l: (X.id ? r.id : r.en.map(s => en(X, s))), pict: r.pict || null });
     }
+    case 'board': return Object.assign(base, { l1: words(String(q.text || ''), X.lang) });   // the name as its reader typed it
     case 'kiosk': return Object.assign(base, { l1: up(X.id ? 'Marshalling kiosk' : en(X, 'Marshalling kiosk')), l2: kioskFor(X, R) });
     case 'access': return Object.assign(base, { l1: X.id ? 'PINTU SERVIS' : 'SERVICE ACCESS' });
     case 'tower': return Object.assign(base, { l1: R && R.item && R.item.name ? up(words(R.item.name, X.lang)) : R && R.P && R.P.kv ? nf(X, R.P.kv) + ' kV' : '', l2: (R && R.item && R.item.desig) || 'T1' });
@@ -630,6 +631,7 @@ export function drawPic(c, s, W, H) {
   else if (s.k === 'label') labelPic(c, s, W, H, [{ t: s.l1, s: 0.55 }, { t: s.l2, s: 1 }, { t: s.l3, s: 0.75 }]);
   else if (s.k === 'bay') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);
   else if (s.k === 'kiosk') labelPic(c, s, W, H, [{ t: s.l1, s: 0.6 }, { t: s.l2, s: 1 }]);
+  else if (s.k === 'board') labelPic(c, s, W, H, [{ t: s.l1, s: 1, wrap: true }], '#0d3b66', '#ffffff');
   else if (s.k === 'access') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]);
   else if (s.k === 'tower') labelPic(c, s, W, H, [{ t: s.l1, s: 0.45 }, { t: s.l2, s: 1 }], YEL);
   else if (s.k === 'room') {

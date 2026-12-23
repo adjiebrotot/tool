@@ -149,7 +149,7 @@ export function walkGrid(S) {
 
   const doors = [];
   for (const q of S.prims) {
-    if (q.planOnly || q.only2d || q.leaf != null) continue;
+    if (q.planOnly || q.only2d || q.leaf != null || q.noWalk) continue;   // noWalk: a broad sloping shape a bar round its axis would misread
     const w = q.o != null ? owners.get(q.o) : null;
     if (q.k === 'box') {
       const zb = q.c[2] - q.s[2] / 2, zt = q.c[2] + q.s[2] / 2, c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), a = q.s[0] / 2, b = q.s[1] / 2;
