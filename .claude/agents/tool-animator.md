@@ -36,6 +36,8 @@ page next to nothing.
   turns where it has a joint: an arm at the shoulder and the elbow, a leg at the hip and the knee, a
   globe on its poles. Wheels roll as far as the van drives, feet stop when the walker does, a tossed
   coin slows at the top. Nothing sinks into the ground or flies on its own.
+- **Draw women with their hair showing, no hijab or other headscarf.** The tools are used
+  internationally.
 - What carries no meaning (a spare tree, a ripple, a highlight) goes first when the file is heavy.
 
 ## The canvas
@@ -107,7 +109,7 @@ a line, `r(c, x, y, w, h, radius, a)`, `o(c, x, y, r, a)` a circle, `e(c, x, y, 
 | `laptop(body)`, `code(rows, from)`, `screen(body)`, `shot` | A laptop on a desk at y 112, its screen 98 by 60 from (11, 41); lines typed on it a few letters at a time; a monitor on a desk at y 120, its screen 102 by 76 from (9, 23); a video frame. |
 | `coin(x, y, n)` | A stack of n coins seen from a little above, 16 wide, 3.2 a coin; y is its foot. |
 | `globe(x, y, r, foot, seconds)` | A desk globe on its stand, standing at y `foot`: the axis leans 23.4 degrees, held at both poles by the arm. Three sides of the land cross the ball and narrow at its edges, as on a real one. |
-| `person(x, y, scale, h, shirt, scarf, turn)` | (0, 0) is the chin; the body is cut off h below it, so something must hide the cut. With `scarf`, a headscarf in that paint. With `turn`, frames that tilt the head on the neck, the eyes blink too; the arms are the picture's own (see `pisahvsgabung`). |
+| `person(x, y, scale, h, shirt, hair, turn)` | (0, 0) is the chin; the body is cut off h below it, so something must hide the cut. With `hair`, a woman with long hair in that paint (`wood2`, `copper2`); without it, a man with short hair. With `turn`, frames that tilt the head on the neck, the eyes blink too; the arms are the picture's own (see `pisahvsgabung`). |
 
 ## Check it before you hand it over
 

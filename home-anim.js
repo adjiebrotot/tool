@@ -138,9 +138,9 @@
     side(165,'m-9-20 10-1-2 3 3-1 5 2-6 7-5 1 3 1 2 5 7-1 9 7L4 18 5 7 2 2l1-4-10-5-3-7zm15 1 1-2-4-1z') +
     '<circle class="s-shade" cx="-7" cy="0" r="27" stroke-width="16"/>'+e('shine',-12,-7,7,5))+'</g></g>';
  }
- function person(x,y,s,h,shirt,scarf,turn){
-  var eyes=l('hair',1.1,'M-1.9-5h0M1.9-5h0'),head=(scarf?'':l('skin',2.2,'M-4.6-4.8v.8m9.2-.8v.8'))+p('skin','M-4.5-6.5c0 5 2.1 7.3 4.5 7.3s4.5-2.3 4.5-7.3c0-5.5-9-5.5-9 0Z') +
-   (scarf?p(scarf,'M0-13.4c-6.4 0-6.6 6.4-6 10.8.4 3.2-2 5.6-4 7.2 4 6.4 15 7.4 20 0C8 3 5.6.6 6-2.6c.6-4.4.4-10.8-6-10.8Zm0 3.8c3.4 0 4.1 2.6 3.9 5.2C3.6-1.2 1.6.9 0 .9s-3.6-2.1-3.9-5.3C-4.1-7-3.4-9.6 0-9.6Z','fill-rule="evenodd"')+l('shade',.8,'M-4 3Q2 7 8 4.4M5-1Q4.6 2-2 4.4') :
+ function person(x,y,s,h,shirt,hair,turn){
+  var eyes=l('hair',1.1,'M-1.9-5h0M1.9-5h0'),head=(hair?'':l('skin',2.2,'M-4.6-4.8v.8m9.2-.8v.8'))+p('skin','M-4.5-6.5c0 5 2.1 7.3 4.5 7.3s4.5-2.3 4.5-7.3c0-5.5-9-5.5-9 0Z') +
+   (hair?p(hair,'M1.4-13.2c-5-1-7.7 2-7.4 7Q-6.5-2-7.5 2.6q-.6 3.4 2.3 6.4Q-2.5 7-2.3 1.6v-2q-2-1.8-1.8-5.4Q.5-7 1.4-10.4q.6 3.4 3 4.4 0 3.5-2 5.6v2Q3 5.8 5.6 8.4q2.5-2.6 1.8-6Q6.4-1 6-6.4q.1-6.8-4.6-6.8Z')+l('shade',.5,'M.4-11.6q-5 .8-5.9 6T-5.2 7M2.4-11.6q3 1.4 2.9 6T5.6 6.4') :
     p('hair','M-4.9-5.2C-6-11-3-13.2.8-12.9c4.2.2 5 3.4 4.1 7.7q-.4-2.2-1.5-3.6-4 1-6.8-.4-1.2 1.6-1.5 4Z')) +
    (turn?mv('0%,46%,50%,100%{transform:none}48%{transform:scaleY(.1)}',org(0,-5)+'animation-duration:4s',eyes):eyes) +
    l('hair',.5,'M-2.8-6.7q.9-.6 1.8-.1m2 0q.9-.5 1.8.1')+l('copper2',.6,'M-1.3-1.7q1.3.9 2.6 0M0-4.4l.4 1.3h-.7');
@@ -307,7 +307,7 @@
      mv(near(turn(11.9)),org(15.5,64),l(c,10,'m16 73-4 25')+l('shade',.8,'m20 76-3 17') +
       mv(near(turn(-8.3)),org(12,98.5),l('shade',8,'m13 101 16 9')+l(c,8.5,'m12 98.5 16 9')+p('skin','M29 105.5 36 108q5 1.5 8.5 4.5 1 1.5-1 1.5l-5.5-.4q-6-.1-10-2Z')+l('skin',2,'M36 108q4-1 6 1')+l('shade',.5,'m38 111 5 2')))+'</g>';
    }
-   return[8,sky(52,10)+person(33,52,2,34,'blue',0,near(turn(-3),turn(4)))+person(87,53,2,34,'teal','tile',near(turn(3),turn(-5))),desk(98,30),
+   return[8,sky(52,10)+person(33,52,2,34,'blue',0,near(turn(-3),turn(4)))+person(87,53,2,34,'teal','wood2',near(turn(3),turn(-5))),desk(98,30),
     side(1,'blue')+side(-1,'teal')+mv('0%,42%,84%,100%{transform:scale(1.6);opacity:0}48%{transform:scale(.92);opacity:1}52%,76%{transform:none;opacity:1}',org(60,114),'<g transform="translate(60 114) scale(1 .6)">'+o('paper s-copper',0,0,9,'stroke-width="2"')+p('copper','M0 6-6 0A3.3 3.3 0 0 1 0-4a3.3 3.3 0 0 1 5 4Z')+'</g>')];
   },
 
@@ -382,11 +382,11 @@
   },
 
   'organisation-chart-maker':()=>{
-   function who(a,x,y,c,scarf){return mv(pop(a),org(x+16,y+16),card(x,y,32,32)+r(c,x+1,y+1,30,21,4,'opacity=".25"')+person(x+16,y+14,.9,9,c,scarf)+l('muted',1.8,'M'+(x+9)+' '+(y+27)+'h14'));}
+   function who(a,x,y,c,hair){return mv(pop(a),org(x+16,y+16),card(x,y,32,32)+r(c,x+1,y+1,30,21,4,'opacity=".25"')+person(x+16,y+14,.9,9,c,hair)+l('muted',1.8,'M'+(x+9)+' '+(y+27)+'h14'));}
    function line(a,b,x,y,dx,dy){return mv(run(a,b,dx?'scaleX':'scaleY'),org(x,y),l('ink-line',1.6,'M'+x+' '+y+'l'+dx+' '+dy));}
    return[9,r('wall2',-20,-150,160,450)+r('cast',3,0,120,146,3)+r('blade2',0,-4,120,146,3)+r('panel',3,-1,114,138,1)+r('steel',24,140,72,4,1)+r('negative',44,137.5,16,2.5,1),
     mv(FADE,'',line(10,14,60,40,0,12)+line(14,20,60,51,-38,0)+line(14,20,60,51,38,0)+[22,60,98].map(x=>line(20,23,x,51,0,10)).join('')+line(34,38,22,90,0,16)+line(42,46,60,90,0,16)+mv(show(56),'',l('ink-line',1.6,'M98 95v23H79','stroke-dasharray="3 3"')) +
-     who(3,44,6,'blue')+who(22,6,58,'teal','copper')+who(25,44,58,'navy')+who(28,82,58,'copper')+who(37,6,102,'teal')+who(45,44,102,'navy','mint'))];
+     who(3,44,6,'blue')+who(22,6,58,'teal','copper2')+who(25,44,58,'navy')+who(28,82,58,'copper')+who(37,6,102,'teal')+who(45,44,102,'navy','wood2'))];
   },
 
   canvasbuilder:()=>[1,sky()+desk(110)+card(4,18,110,90)+l('border-strong',1.8,'M26 19v63m22-63v63m22-63v63m22-63v63M5 82h108M26 50h22m22 0h22M59 82v25') +
