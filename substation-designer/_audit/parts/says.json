@@ -1,1 +1,3 @@
-{}
+{
+  "trench.tag": "its name on the plan (layout.js puts it in the labels, sheet.js draws it)"
+}

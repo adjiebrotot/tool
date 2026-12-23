@@ -17,7 +17,9 @@
                                                                         of the way it runs) stands r out from the
                                                                         path and which is bar deep (3D only)
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
-                                                                        (a road surface), z0 its underside
+                                                                        (a road surface), z0 its underside;
+                                                                        dig marks an opening to cut in the
+                                                                        3D view's ground, drawn nowhere
    rev   { p, a, prof: [[z, r], ...] }                                  a turned or cast shape: the profile
                                                                         swept round the axis a from p. 3D only
    rotor { c, a, r, rh, n, w, ph }                                      a fan's hub and blades (r the tip, rh

@@ -394,7 +394,7 @@ export function addRoute(d, type, a, b, opts = {}) {
   const near = [snapRoute(d, type, a, TOL), snapRoute(d, type, b, TOL)].find(Boolean);
   const src = near ? d.items.find(i => i.id === near.id) : null;
   const P = {};
-  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb'] : ['W', 'D', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
+  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb'] : ['W', 'D', 'cover', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
   Object.assign(P, opts.P || {});
   const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : 'W');
   if (src) P.tag = 'off';

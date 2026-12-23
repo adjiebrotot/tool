@@ -66,6 +66,8 @@ const MAT = {
   phB: { c: 0x1f4f9e, r: 0.5 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
+  // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
+  cheq: { c: 0x9ba1a4, r: 0.5, m: 0.4, t: 'cheq', tile: 0.18 }, grp: { c: 0x43474a, r: 0.85, t: 'grp', tile: 0.2 }, timber: { c: 0xa98c62, r: 0.9 },
 };
 let SUN_DIR = null;   // set once three is loaded
 // A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
@@ -146,8 +148,44 @@ function texture(kind) {
       }
     });
     t.userData = { mean: 1 };
+  } else if (kind === 'cheq') {   // chequer plate: raised bars on a plain sheet, alternate ones turned across
+    t = canvasTex(128, (c, n) => {
+      const s = n / 4;
+      grain(c, n, 205, 14, rnd);
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) for (const [col, d, w] of [['rgba(40,45,50,0.55)', 1.5, 7], ['#f4f4f4', 0, 5]]) {
+        const a = (i + j) % 2 ? Math.PI / 4 : -Math.PI / 4, r = s * 0.34, x = i * s + d, y = j * s + d;
+        c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke();
+      }
+    });
+    t.userData = { mean: 0.8 };
+  } else if (kind === 'grp') {   // a composite cover's moulded grip: small square studs
+    t = canvasTex(128, (c, n) => {
+      const s = n / 8;
+      grain(c, n, 120, 20, rnd);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = g(195 + rnd() * 25 | 0); c.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); }
+    });
+    t.userData = { mean: 0.6 };
   }
   return (TEX[kind] = t);
+}
+
+/* The two ground planes with an opening over each dig (a slab marked dig: a trench whose covers are
+   off), so what stands in it is seen. A plane is made again as a shape with holes, its texture in
+   metres. The rock is opened only by a dig that is wholly inside the fence. */
+const digKey = digs => digs.map(q => '|' + q.pg.map(p => p.map(v => v.toFixed(3)).join(' ')).join(',')).join('');
+function openGround(st, digs, far, grass, yard, gmat) {
+  const v2 = p => new T.Vector2(p[0], p[1]), f = st.f, box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const fence = st.poly ? st.fence : box(f, f, st.W - f, st.D - f), cx = st.W / 2, cy = st.D / 2;
+  const inside = p => { let c = false; for (let i = 0, j = fence.length - 1; i < fence.length; j = i++) { const [xi, yi] = fence[i], [xj, yj] = fence[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const redo = (mesh, pg, holes, kind, tile, push) => {
+    const sh = new T.Shape(pg.map(v2)), z = mesh.position.z;
+    sh.holes = holes.map(q => new T.Path(q.pg.map(v2)));
+    mesh.geometry.dispose(); mesh.material.map.dispose(); mesh.material.dispose();
+    mesh.geometry = new T.ShapeGeometry(sh); mesh.material = gmat(kind, tile, 1, 1, push); mesh.position.set(0, 0, z);
+  };
+  redo(grass, box(cx - far / 2, cy - far / 2, cx + far / 2, cy + far / 2), digs, 'grass', 4, 6);
+  redo(yard, fence, digs.filter(q => q.pg.every(inside)), 'gravel', 2.5, 3);
 }
 
 /* ---- Primitives to geometry ---- */
@@ -1198,7 +1236,8 @@ export function createView3d(app, host, msg) {
     const first = !built;
     built = key;
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
-    const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '');
+    const digs = app.S.prims.filter(q => q.dig);   // openings in the ground (a trench with covers off)
+    const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '') + digKey(digs);
     if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
@@ -1263,6 +1302,7 @@ export function createView3d(app, host, msg) {
         yard.position.set(st.W / 2, st.D / 2, -0.01);
       }
       yard.receiveShadow = true;
+      if (digs.length) openGround(st, digs, far, grass, yard, gmat);
       scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
       gg.add(grass); gg.add(yard);
       scene.add(gg);

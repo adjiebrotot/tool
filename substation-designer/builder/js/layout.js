@@ -80,6 +80,8 @@ function itemCtx(d, it) {
 function crossedTrench(P, net) {
   const prims = [], half = P.L / 2;
   const bank = resolveParams(DEFS.duct, { n: P.W >= 1.1 ? 6 : 4 }, {});
+  // Covers lifted off are lifted in the longest section only
+  const cuts = [-half, ...net.ducts.flat(), half], most = P.open ? Math.max(...cuts.map((x, i) => (i % 2 ? x - cuts[i - 1] : 0))) : 0;
   let run = 0, start = -half;
   function section(stop) {
     if (stop - start < 0.05) return;
@@ -87,7 +89,7 @@ function crossedTrench(P, net) {
       start === -half ? net.ends[0] : { kind: 'duct', trim: start + half },
       stop === half ? net.ends[1] : { kind: 'duct', trim: half - stop },
     ];
-    const part = DEFS.trench.build(P, { net: { ends, gaps: net.gaps } });
+    const part = DEFS.trench.build(stop - start < most ? { ...P, open: 0 } : P, { net: { ends, gaps: net.gaps } });
     prims.push(...part.prims);
     run += part.run;
   }
