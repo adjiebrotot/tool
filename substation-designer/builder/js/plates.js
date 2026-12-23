@@ -29,6 +29,7 @@ import { feedsItem } from './model.js';
 import { SIGNS } from './parts/signs.js';
 import { nerMass } from './parts/earthing-resistor.js';
 import { cvtMass } from './parts/capacitor-voltage-transformer.js';
+import { auxMass, dryOf } from './parts/small-tank.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -306,10 +307,11 @@ function plate(X, q, R, t) {
     top(nf(X, kva) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'aux'));
     row('power', nf(X, kva) + ' kVA'); row('volt', nf(X, P.hv, 1) + ' / ' + nf(X, lv, 1) + ' kV');
     row('curr', nf(X, amps(kva, P.hv), 1) + ' / ' + nf(X, amps(kva, lv)) + ' A'); row('freq', hz + ' Hz'); row('phases', '3');
-    row('vector', 'Dyn11'); row('cooling', 'ONAN'); row('imp', nf(X, kva <= 630 ? 4 : 6, 1) + ' %'); row('taps', '±2 × 2' + dp(X) + '5 %');
-    row('insHV', insTxt(X, insul(P.hv))); row('oil', V(X, 'mineral'));
-    const oil = Math.round((120 + kva * 0.32) / 10) * 10;
-    row('oilV', nf(X, oil) + ' L'); row('mTot', kg(X, 380 + kva * 2.6));
+    const M = auxMass(P), dry = dryOf(P);
+    row('vector', 'Dyn11'); row('cooling', dry ? 'AN' : 'ONAN'); row('imp', nf(X, kva <= 630 ? 4 : 6, 1) + ' %'); row('taps', '±2 × 2' + dp(X) + '5 %');
+    row('insHV', insTxt(X, insul(P.hv)));
+    if (!dry) { row('oil', V(X, 'mineral')); row('oilV', nf(X, M.oil) + ' L'); }
+    row('mTot', kg(X, M.kg));
     dia = { v: 'Dyn11' };
   } else if (t === 'zig') {
     const Uph = P.hv / Math.sqrt(3), z0 = 3 * Uph * 1000 / (+P.amps || 400);

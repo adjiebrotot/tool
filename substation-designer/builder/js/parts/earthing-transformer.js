@@ -13,7 +13,8 @@
    sixteenth of √3 × U/√3 × In for 10 s, plus the station service winding it may carry. */
 
 import { def, Geo } from './common.js';
-import { auxDims, pad } from './auxiliary-transformer.js';
+import { pad } from './auxiliary-transformer.js';
+import { auxDims } from './small-tank.js';
 
 export const zigKva = P => Math.max(50, Math.round(P.hv * P.amps * (P.sec > 10 ? 0.09 : 0.06) / 10) * 10) + (P.aux || 0);
 def({

@@ -37,3 +37,14 @@ export function box(prims) {
   return { lo, hi, size: hi.map((v, i) => v - lo[i]) };
 }
 export const near = (a, b, tol = 1e-6, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} is not ${b}`);
+// What hangs in the air: the pieces that do not reach the ground through others they touch (by their bounds, to 4 mm)
+export function loose(all) {
+  const it = all.flatMap((q, id) => (q.k === 'tube' ? q.pts.slice(1).map((p, i) => ({ ...q, pts: [q.pts[i], p] })) : q.k === 'bolts' ? q.pts.map(p => ({ ...q, pts: [p] })) : [q]).map((s, i) => ({ id: q.k === 'bolts' ? id + ':' + i : id, q, b: box([s]) }))).sort((a, b) => a.b.lo[0] - b.b.lo[0]);
+  const up = it.map((_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, seen = new Map();
+  it.forEach((A, m) => {
+    if (seen.has(A.id)) up[top(m)] = top(seen.get(A.id)); else seen.set(A.id, m);
+    for (let n = m + 1; n < it.length && it[n].b.lo[0] <= A.b.hi[0] + 0.004; n++) if ([1, 2].every(c => A.b.lo[c] <= it[n].b.hi[c] + 0.004 && it[n].b.lo[c] <= A.b.hi[c] + 0.004)) up[top(m)] = top(n);
+  });
+  const down = new Set(it.map((A, i) => (A.b.lo[2] <= 0.05 ? top(i) : -1)));
+  return it.filter((A, i) => !down.has(top(i))).map(A => A.q.k + ' ' + A.q.m);
+}
