@@ -12,7 +12,12 @@
    study of the arrangements in the Journal of Power Technologies, papers.itc.pw.edu.pl, article
    724). Sizes, depths and free air follow a maker's range for oil cooled transformers (ebm-papst:
    450 to 910 mm). How many a unit takes
-   goes by the heat its rating gives off, at about 15 K rise of the air. */
+   goes by the heat its rating gives off, at about 15 K rise of the air.
+
+   Unit coolers (EN 50216-10), for pumped oil (D.cooler 'unit'): a finned tube block between a top and
+   a bottom header, its own two or three fans behind it and a pump under it, hung off the tank's end.
+   A maker's range (Flakt Solyvent-Ventec Axicooler) stands 2.3 to 3.3 m high with two fans,
+   3.3 to 3.8 m with three. */
 
 import { Geo } from '../geo.js';
 import { Detail, bolt, boltCircle, dial, face, gland } from './detail.js';
@@ -45,7 +50,8 @@ export function numberPlate(g, p, a, size, no, m = 'warn') {
 /* One fan bolted to a face at c, its axis a pointing away from the face, at the side the air comes
    from: a black shroud with a rolled inlet, the rotor inside it, the motor in the hub carried by
    the wire guard, a number plate at the middle of the guard, four standoffs back to the face.
-   o: { no (its number), ph (the angle its blades stand at), feet (false: none) } */
+   o: { no (its number), ph (the angle its blades stand at), feet (false: none), out (it blows out,
+   the air coming from the face behind it) } */
 export function axialFan(g, c, a, f, o = {}) {
   const d = new Detail(g), R = f.d / 2, ri = R + TIP, ro = ri + WALL, gap = o.feet === false ? 0 : GAP, hs = f.h * 0.52;
   const at = t => add(c, a, t), right = [-a[1], a[0], 0], up = [a[1] * right[2] - a[2] * right[1], a[2] * right[0] - a[0] * right[2], a[0] * right[1] - a[1] * right[0]];
@@ -54,7 +60,7 @@ export function axialFan(g, c, a, f, o = {}) {
   // Shroud: a straight duct opening into the inlet's rolled lip
   d.rev(at(gap), a, [[0, ri], [hs * 0.72, ri], [hs * 0.88, ri + 0.008], [hs, ri + 0.028], [hs - 0.004, ro + 0.032], [hs - 0.018, ro + 0.03], [hs * 0.8, ro + 0.004], [hs * 0.7, ro], [0, ro], [0, ri]], 'fan', 36);
   const w = hs * 0.74, rh = R * 0.3;
-  g.rotor(at(gap + hs * 0.46), a, { r: R, rh, n: f.n, w, ph: o.ph || 0 });
+  g.rotor(at(gap + hs * 0.46), o.out ? a.map(v => -v || 0) : a, { r: R, rh, n: f.n, w, ph: o.ph || 0 });
   // Motor, and the guard it hangs on: rings and spokes dished out over the inlet
   const zg = r => gap + hs + 0.01 + (f.h - hs - 0.03) * Math.sqrt(Math.max(0, 1 - (r / (ro + 0.03)) ** 2.4));
   const rm = rh * 0.86, top = zg(rm);
@@ -192,7 +198,7 @@ export const RAD_Y0 = 0.25, RAD_Y1 = 0.08;     // the first panel out from the t
    them, those. D, G: the unit's sizes and outline (power.js). D.lvY: how far along the tank what
    stands on its LV side reaches, for the side the fans go on. */
 export function coolers(g, D, G) {
-  if (!(D.radN > 0)) return;
+  if (!(D.radN > 0) || (D.cooler === 'unit' && unitCoolers(g, D, G))) return;
   const d = new Detail(g), { L, W, H } = D, { radD, zb, zt } = G;
   const fans = D.cooling === 'ONAF' || D.cooling === 'OFAF', zr0 = zb + Math.min(H * 0.3, 0.35), zr1 = zt - Math.min(0.3, H * 0.2), hr = zr1 - zr0;
   const bw = W * 0.92 / D.radN, nRad = Math.max(1, Math.floor((bw - 0.02) / 0.56)), pw = Math.min(0.52, bw * 0.9);
@@ -259,4 +265,76 @@ function pumpSet(g, d, xb, xs, s, L, zr0, zhead, y0) {
   for (let i = 0; i < 4; i++) d.cylAx([xb, Y(L / 2 + 0.32 + i * 0.07), zp], [xb, Y(L / 2 + 0.335 + i * 0.07), zp], 0.138, 'cab');
   d.box(xb, Y(L / 2 + 0.42), zp + 0.125, 0.14, 0.12, 0.07, 'cab');
   dial(g, [xb + 0.06, Y(ym), zp + 0.02], [1, 0, 0], 0.045);
+}
+
+/* Unit coolers at both ends of the tank, D.radN to an end or as many as fit: the oil comes off the top
+   of the tank by a valve into the top header, down the finned tubes, and a pump under the bottom header
+   drives it back past a flow indicator into the tank. The fans draw the air from the tank's side and blow it out.
+   Each has two or three fans, the smallest that carry its share of the loss. Gives false where the
+   tank's end has no room for even one (the radiators then stand there). */
+function unitCoolers(g, D, G) {
+  const d = new Detail(g), { L, W } = D, { zb, zt } = G, zTop = zt - 0.42, room = zTop - zb - 0.95;
+  const out = f => 2 * shroudR(f.d), high = (f, n) => n * (out(f) + 0.04) + 0.36;
+  let best = null, nc = D.radN, bw = 0;
+  for (; nc > 0; nc--) {
+    const q = airFor(D.mva || 1) / 2 / nc;
+    bw = W * 0.92 / nc;
+    for (const f of Object.values(FANS)) for (const n of [2, 3]) if (out(f) + 0.06 <= bw - 0.05 && high(f, n) <= room && (!best || best.n * best.f.q * 0.6 < q)) best = { f, n };
+    if (best) break;
+  }
+  if (!best) return false;
+  const { f, n } = best, cw = out(f) + 0.06, h = high(f, n), z0 = zTop - h, zh = [z0 + 0.09, zTop - 0.09], v0 = 0.34, v1 = 0.54, v2 = 0.7, rp = 0.062;
+  let no = 1;
+  for (const s of [-1, 1]) for (let b = 0; b < nc; b++) {
+    const x = -W * 0.46 + bw * (b + 0.5), Y = v => s * (L / 2 + v), mid = (a, c) => Y((a + c) / 2);
+    // The finned block between its headers, in a frame; the plenum behind it that the fans stand on
+    g.box(x, mid(v0, v1), z0 + 0.18, cw - 0.06, v1 - v0 - 0.02, h - 0.36, 'rad');
+    for (let z = z0 + 0.22; z < zTop - 0.2; z += 0.06) d.box(x, mid(v0, v1), z, cw - 0.05, v1 - v0 + 0.004, 0.008, 'rad');
+    for (const z of [z0, zTop - 0.18]) {
+      g.box(x, mid(v0, v1), z, cw, v1 - v0 + 0.02, 0.18, 'tank');
+      const a = z === z0 ? -1 : 1, zf = z === z0 ? z0 : zTop;
+      d.box(x, mid(v0, v1), a < 0 ? zf - 0.016 : zf, cw + 0.05, v1 - v0 + 0.07, 0.016, 'tank');
+      const m = Math.max(3, Math.round(cw / 0.14)), pts = [];
+      for (const v of [v0 - 0.022, v1 + 0.022]) for (let i = 0; i < m; i++) pts.push([x + (i / (m - 1) - 0.5) * (cw - 0.03), Y(v), zf + a * 0.016]);
+      new Detail(g).bolts(pts, [0, 0, a], 0.009);
+    }
+    for (const k of [-1, 1]) d.box(x + k * (cw / 2 - 0.012), mid(v0, v2), z0 + 0.18, 0.024, v2 - v0, h - 0.36, 'tank');
+    g.box(x, mid(v1, v2), z0 + 0.14, cw, v2 - v1, h - 0.28, 'tank');
+    for (let i = 0; i < n; i++) {
+      const z = z0 + 0.18 + (h - 0.36) * (i + 0.5) / n;
+      d.cylAx([x, Y(v2), z], [x, Y(v2 + 0.004), z], f.d / 2 + TIP, 'rubber');            // the opening behind the blades
+      axialFan(g, [x, Y(v2), z], [0, s, 0], f, { no: no++, ph: (i * 0.9 + b * 0.5) % 6.28, feet: false, out: true });
+    }
+    // Hung on two pairs of arms welded to the tank's end
+    for (const z of [zTop - 0.32, z0 + 0.3]) for (const k of [-1, 1]) {
+      d.box(x + k * (cw / 2 - 0.04), Y(v0 / 2), z, 0.06, v0, 0.1, 'steel');
+      d.box(x + k * (cw / 2 - 0.04), Y(0.006), z - 0.05, 0.12, 0.012, 0.2, 'steel');
+    }
+    // Pipes, with a butterfly valve between flanges at the tank
+    const valve = z => {
+      for (const v of [0.05, 0.13]) d.cylAx([x, Y(v), z], [x, Y(v + 0.018), z], rp + 0.04, 'steel');
+      d.cylAx([x, Y(0.105), z + rp], [x, Y(0.105), z + rp + 0.05], 0.01, 'steel');
+      d.box(x + 0.05, Y(0.105), z + rp + 0.05, 0.13, 0.022, 0.008, 'valve');
+    };
+    g.cylAx([x, Y(0), zh[1]], [x, Y(v0 - 0.01), zh[1]], rp, 'tank');
+    valve(zh[1]);
+    // Down from the bottom header through the pump, round into the tank
+    const zp = zb + 0.24, vp = (v0 + v1) / 2, zu = Math.min(z0 - 0.12, zp + 0.68);
+    g.cyl(x, Y(vp), zp, rp, z0 - zp, 'tank');
+    d.sph(x, Y(vp), zp, rp, 'tank');
+    g.cylAx([x, Y(0), zp], [x, Y(vp), zp], rp, 'tank');
+    valve(zp);
+    g.cyl(x, Y(vp), zu - 0.4, 0.13, 0.4, 'cab');
+    d.rev([x, Y(vp), zu - 0.4], [0, 0, 1], [[-0.025, rp], [-0.025, 0.1], [-0.008, 0.1], [0, 0.13], [0.03, 0.137], [0.06, 0.13], [0.34, 0.13], [0.37, 0.137], [0.4, 0.13], [0.408, 0.1], [0.425, 0.1], [0.425, rp]], 'cab', 24);
+    for (let i = 0; i < 4; i++) d.cyl(x, Y(vp), zu - 0.31 + i * 0.06, 0.139, 0.015, 'cab');
+    d.box(x, Y(vp + 0.16), zu - 0.27, 0.12, 0.07, 0.14, 'cab');
+    dial(g, [x + rp + 0.03, Y(0.27), zp], [1, 0, 0], 0.045);                                // flow indicator
+    d.cylAx([x, Y(0.27), zp], [x + rp + 0.02, Y(0.27), zp], 0.035, 'brass');
+    // Their cables: a box on the plenum's side, a conduit up it to the fans and one to the pump
+    const xc = x + cw / 2, yc = mid(v1, v2);
+    d.box(xc + 0.04, yc, z0 + 0.2, 0.08, 0.13, 0.24, 'cab');
+    d.cyl(xc + 0.025, yc, z0 + 0.44, 0.011, h - 0.75, 'galv');
+    d.tube([[xc + 0.04, yc, z0 + 0.2], [xc + 0.04, yc, z0 - 0.1], [x + 0.1, Y(vp + 0.16), zu - 0.05], [x + 0.03, Y(vp + 0.16), zu - 0.13]], 0.009, 'cable');
+  }
+  return true;
 }

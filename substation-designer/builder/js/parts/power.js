@@ -257,7 +257,8 @@ export const lvNeutral = v => /^[yz]n/.test(String(v || '').trim().replace(/^[A-
    bushing (IEC 60137): a cast mounting flange with its lifting lugs and test tap, a tall porcelain
    that narrows towards the top, and the head with the oil level glass, its cap and the terminal
    stud with a clamp on it. Arcing horns (gap about half the insulation) from 33 to 245 kV, a
-   grading ring from 220 kV. dir: which way the horns face, in the xy plane. Gives the terminal point. */
+   grading ring from 220 kV. dir: which way the horns face, in the xy plane; foot: draw the turret's
+   joint to the cover too (turretFoot). Gives the terminal point. */
 export function bushing(g, x, y, z, kv, o = {}) {
   const mul = o.mul == null ? 1.1 : o.mul, mat = o.mat || 'porc', L = bushLen(kv, mul), ri = insR(L);
   const tr = 0.2 + kv / 1500, th = o.turret == null ? turretH(kv) : o.turret, big = kv >= 52, up = [0, 0, 1];
@@ -268,6 +269,7 @@ export function bushing(g, x, y, z, kv, o = {}) {
   d.cyl(x, y, z + th + 0.026, tr + 0.046, 0.006, 'rubber');
   d.rev([x, y, z + th + 0.032], up, [[0, tr + 0.05], [0.028, tr + 0.05], [0.028, 0]], big ? 'alu' : 'tank');
   boltCircle(g, [x, y, z0], tr + 0.018, kv >= 220 ? 16 : 8, up, 0.015);
+  if (o.foot) turretFoot(g, x, y, z, tr, th, kv, o.dir || [1, 0]);
   // The insulating body: r over the sheds, rc the core, wider at the foot of a tall one
   const R = ri.r * 1.05, rc = ri.rc * 1.5, tp = big ? [1.12, 0.86] : [1.04, 0.96];
   const hf = big ? Math.min(0.12 * L, 0.1 + 0.0005 * kv) : 0.05, hh = big ? Math.min(0.06 * L, 0.0005 * kv) : 0;
@@ -334,6 +336,22 @@ export function bushing(g, x, y, z, kv, o = {}) {
   }
   return [x, y, zt + 0.28];
 }
+/* A turret's joint to the cover, for one that is taken off to transport (o.foot): its lower flange and
+   bolts, the copper link that earths it across the gasket, and from 220 kV the hand hole to the
+   lead inside, on the side away from dir. */
+function turretFoot(g, x, y, z, tr, th, kv, dir) {
+  const d = new Detail(g), n = kv >= 220 ? 20 : kv >= 66 ? 14 : 8, e = Math.min(0.055, tr * 0.25);
+  d.rev([x, y, z], [0, 0, 1], [[0, tr + e], [0.02, tr + e], [0.02, tr - 0.01]], 'tank');
+  boltCircle(g, [x, y, z + 0.02], tr + e * 0.55, n, [0, 0, 1], 0.012);
+  if (th < 0.3) return;
+  const p = (r, h) => [x - dir[1] * r, y + dir[0] * r, z + h];
+  d.tube([p(tr * 0.92 + 0.02, th - 0.05), p(tr + e + 0.02, th - 0.12), p(tr + e + 0.02, 0.05), p(tr + e + 0.02, 0.006)], 0.007, 'cu');
+  if (kv < 220) return;
+  const a = [-dir[0], -dir[1], 0], q = r => [x + a[0] * r, y + a[1] * r, z + th * 0.5];
+  d.cylAx(q(tr * 0.8), q(tr + 0.05), 0.11, 'tank');
+  d.cylAx(q(tr + 0.05), q(tr + 0.066), 0.15, 'tank');
+  boltCircle(g, q(tr + 0.066), 0.13, 8, a, 0.011);
+}
 // A clamping bolt across a terminal clamp (along y), its head one side and its nut the other
 function boltThrough(d, p) {
   d.cylAx([p[0], p[1] - 0.055, p[2]], [p[0], p[1] + 0.055, p[2]], 0.008, 'galv');
@@ -357,13 +375,16 @@ export function handWheel(d, c, r) {
   for (const t of [0.4, 0.4 + Math.PI / 2]) d.cylAx([c[0] - r * Math.cos(t), c[1] - r * Math.sin(t), c[2]], [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t), c[2]], r * 0.09, 'valve');
   d.cyl(c[0], c[1], c[2] - r * 0.18, r * 0.24, r * 0.36, 'valve');
 }
-export function marshallingBox(g, W, L, z) {
-  const y = 0.6 - L / 2, x = -W / 2 - 0.3, d = new Detail(g);
-  g.box(x, y, z, 0.45, 0.9, 1.45, 'cab');
-  hatch(g, [x - 0.225, y, z + 0.045], [-1, 0, 0], 0.83, 1.34);
-  d.box(x, y, z + 1.45, 0.54, 0.96, 0.033, 'paint');
-  for (const h of [0.14, 1.22]) d.box(x + 0.25, y, z + h, 0.16, 0.8, 0.06, 'steel');
-  for (const off of [-0.28, -0.14, 0, 0.14, 0.28]) {
+// The marshalling cabinet at the -y end of the LV wall, its bottom at z; o: { y, w, h } its middle,
+// width and height where there is not the room for the usual 0.9 by 1.45 m
+export function marshallingBox(g, W, L, z, o = {}) {
+  const w = o.w || 0.9, h = o.h || 1.45, y = o.y == null ? 0.6 - L / 2 : o.y, x = -W / 2 - 0.3, d = new Detail(g);
+  g.box(x, y, z, 0.45, w, h, 'cab');
+  hatch(g, [x - 0.225, y, z + 0.045], [-1, 0, 0], r2(w - 0.07), r2(h - 0.11));
+  d.box(x, y, z + h, 0.54, r2(w + 0.06), 0.033, 'paint');
+  for (const v of [0.14, r2(h - 0.23)]) d.box(x + 0.25, y, z + v, 0.16, r2(w - 0.1), 0.06, 'steel');
+  for (const f of [-0.28, -0.14, 0, 0.14, 0.28]) {
+    const off = f * (w / 0.9);
     gland(g, x, y + off, z, 0.026);
     d.tube(roundedRun([[x, y + off, z], [x, y + off, ZP + 0.15], [x - 0.15, y + off, ZP]], 0.24), 0.024, 'cable');
   }
@@ -391,6 +412,7 @@ export function oilUnit(g, D, G) {
     g.box(0, ry, ZP, 2 * px, 0.09, ZR, 'steel');
     g.box(-(px + bx + WT) / 2, ry, ZP - 0.2, bx + WT - px, 0.09, ZR, 'steel');
   }
+  if (D.shell) return D.shell(g, D, G);      // the power transformer's own tank, cover and conservator (tank.js)
   if (!D.fit) g.box(0, 0, ZP + ZR, W + 0.1, L + 0.1, ZS, 'tank');
   // Tank, stiffeners, top belt, cover
   g.box(0, 0, zb, W, L, H, 'tank');
@@ -568,7 +590,7 @@ export function txDims(P) {
   return { fit: true, single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
     boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
     mva: P.mva, lvY: open || !boxUpTo(P.lv) ? 0 : P.lvS + 0.8 + (P.lv > 20 ? 1.0 : 0.7) + 0.17,
-    L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
+    L: P.L, W: P.W, H: P.H, radN: P.radN, cooler: P.cooling === 'OFAF' ? P.cooler : null, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
 export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
 
