@@ -19,7 +19,9 @@ D. how it is built · E. how it is judged and checked · F. decisions.
 - **Every section starts on a new page.** Inside a section a heading never stands apart from what it
   introduces, a figure stays with the sentence that brings it in, and a short table is never split. A table of
   more than eleven years (eight, where the figures are long) carries on in even parts under the same number.
-- Body text is 9.9 pt. The figures of a table line up digit under digit.
+- A section whose last page would hold only a line or two is set a little closer, so that the page is not needed.
+- Body text is 9.9 pt. The figures of a table line up digit under digit, and a unit such as 25 m/s is never
+  split across two lines.
 - **Header**, every page but the cover: the study's title on the left, date and time of download on the right.
 - **Footer**, every page: the tool's address on the left, `page / total` on the right.
 - Date and time: `Wednesday, 23 December 2026, 20:53:07 (GMT+8)`, on the reader's own clock.
@@ -125,8 +127,10 @@ its own from the run in hand, under A3.
    system that loses its main source of energy along the way. Peak demand rises from 1,000 MW in 2026 to
    about 1,800 MW by 2046, while Coal, which supplies 73% of generation at the start, leaves service in
    2036. The question is what to build, how much of it and when, so that demand is met at the lowest total
-   cost to 2050." Then the answer, what it changes in energy and CO₂, what it costs and when that moves,
-   demand left unserved where there is any, and the simplifications that matter.
+   cost to 2050." Then the answer (with any demand it leaves unserved), what it changes in energy and CO₂, what it
+   costs and when that moves, and the simplification that matters most for this plan: how far it
+   leans on sun and wind, given average days. A plan without them names the single-point grid and the
+   missing reserve instead.
 2. **Methodology.** The least-cost plan (the total, then the cost of one year) · What every plan must respect (balance, availability,
    capacity carried over between years, storage, and build limits, unit sizes and net zero only when in
    use) · A year in a few typical days (weights) · Money across the years (yearly amount, discount factor,
@@ -145,8 +149,9 @@ its own from the run in hand, under A3.
    - Energy: Figure 2, who leads and when that changes, and energy by source. Where solar and wind are
      curtailed in the same hour, which of them is cut makes no difference to the cost, so two close leaders
      are given together.
+     The text says when storage gives back more over the year than it takes in.
    - Typical days: the first and the last decision year side by side in Figures 3 and 4, read at the hour of
-     highest demand, with the hours storage fills and empties and what is curtailed.
+     highest demand (where several days share it, the one with the least sun and wind), with the hours storage fills and empties and what is curtailed.
    - Cost: Figure 5, how much of the change is growth and how much dearer energy, the largest move from one
      decision year to the next, and what the money pays for.
    - The decision years side by side: emissions, and firm plant against the peak.

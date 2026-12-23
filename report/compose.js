@@ -53,6 +53,8 @@
     var s = R.group(n, d).replace(/\.0$/, '');
     return (Math.abs(n - x) > 1e-6 * Math.max(1, Math.abs(x)) ? 'about ' : '') + s;
   };
+  // A figure with its article: "an 800", "an 18,000", "a 1,800".
+  R.an = function(n){ return (/^(8|1[18](?!\d))/.test(n) ? 'an ' : 'a ') + n; };
   // The verb a reader's own name takes: "Solar PV gives", "Diesel engines give". A name in brackets or after a comma is not what the verb follows.
   // A list of names takes the plural.
   R.verb = function(name, one, many){

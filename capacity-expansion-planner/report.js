@@ -179,17 +179,28 @@
 
   /* The hour of highest demand in decision year k. Where several hours tie for
      it, the one with the least sun and wind, as that is the hard one. days: how
-     many days reach that peak. varies: whether their weather is not the same. */
+     many days reach that peak. varies: whether their weather is not the same.
+     alike: whether plant runs the same way on all of them. hard: how many are
+     as hard as the one chosen. */
   function peakHour(x, k){
-    var res = x.res, load = res.load[k], top = Math.max.apply(null, load), t = -1, days = {}, lo = Infinity, hi = 0;
+    var res = x.res, load = res.load[k], top = Math.max.apply(null, load), all = [], lo = Infinity, hi = 0;
     var sky = function(h){ return x.vre.reduce(function(a, e){ return a + (x.t(e).avail ? x.t(e).avail[h] * x.t(e).cap[k] : 0); }, 0); };
     for(var h = 0; h < load.length; h++) if(load[h] > top * (1 - 1e-6)){
-      var v = sky(h), b = blockOf(res, h);
-      if(!b.stress) days[b.season + Math.floor((h - b.from) / 24) + b.from] = 1;
-      lo = Math.min(lo, v); hi = Math.max(hi, v);
-      if(t < 0 || v < sky(t) - 1e-6) t = h;
+      var b = blockOf(res, h);
+      all.push({ t: h, v: sky(h), day: b.from + 24 * Math.floor((h - b.from) / 24), stress: b.stress });
     }
-    return { t: t, days: Object.keys(days).length, varies: hi - lo > 0.05 * top };
+    var pick = all.reduce(function(a, q){ return q.v < a.v - 1e-6 ? q : a; });
+    all.forEach(function(q){ lo = Math.min(lo, q.v); hi = Math.max(hi, q.v); });
+    var days = {}, hard = {}, run = function(d){ return x.techs.map(function(e){ return x.t(e).p[k].slice(d, d + 24); }); }, mine = run(pick.day), alike = true;
+    all.forEach(function(q){
+      if(q.stress) return;
+      if(q.v < pick.v + 1e-3 * top) hard[q.day] = 1;
+      if(days[q.day]) return;
+      days[q.day] = 1;
+      var gap = 0; run(q.day).forEach(function(p, i){ p.forEach(function(v, j){ gap = Math.max(gap, Math.abs(v - mine[i][j])); }); });
+      if(gap > 0.05 * top) alike = false;
+    });
+    return { t: pick.t, days: Object.keys(days).length, varies: hi - lo > 0.05 * top, alike: alike, hard: Object.keys(hard).length };
   }
 
   /* When storage takes in and gives back over one or more days of decision
@@ -226,7 +237,9 @@
     d.section('Executive Summary');
 
     /* The situation, and the question it raises. */
-    var lost = R.sum(x.gone, function(g){ return g.mw; }), to = mw(T.peak[L]) + ' by ' + x.yL;
+    // Plant that the net-zero year bars from the first year on is lost then, not on its retirement date.
+    var banned = x.techs.filter(function(e){ return x.t(e).exist[0] > EPS && x.barred(e, 0); }), loses = x.gone.filter(function(g){ return !x.barred(g.e, 0); });
+    var lost = R.sum(loses, function(g){ return g.mw; }), to = mw(T.peak[L]) + ' by ' + x.yL;
     // The source that leads at the start is existing plant, and the plan ends without it: that is the story.
     var main = many && g0 && g0.old && x.share(g0, L) < 0.001 && g0.es.every(function(e){ return x.t(e).cap[L] < EPS; }) && x.gone.some(function(g){ return g0.es.indexOf(g.e) >= 0; });
     if(main){
@@ -239,34 +252,35 @@
         : grows ? 'This study plans a growing power system, whose peak demand rises from ' + mw(T.peak[0]) + ' in ' + x.y0 + ' to ' + to + '.'
         : falls ? 'This study looks at a power system whose peak demand is easing, from ' + mw(T.peak[0]) + ' in ' + x.y0 + ' to ' + to + '.'
         : 'This study looks at a power system whose peak demand holds steady at ' + mw(T.peak[0]) + '.',
-        x.gone.length === 1 ? 'Over the same years it loses ' + mw(lost) + ' of its existing plant, as ' + subj(x.gone[0].name) + R.verb(x.gone[0].name, ' leaves', ' leave') + ' service in ' + x.gone[0].year + '.'
-        : x.gone.length ? 'Over the same years it loses ' + mw(lost) + ' of its existing plant: ' + R.list(x.gone.map(function(g){ return mw(g.mw) + ' of ' + g.name + ' in ' + g.year; })) + '.' : ''];
+        loses.length === 1 ? (grows || falls ? 'Over the same years it loses ' + mw(lost) + ' of its existing plant, as ' : 'It loses ' + mw(lost) + ' of its existing plant on the way, as ') + subj(loses[0].name) + R.verb(loses[0].name, ' leaves', ' leave') + ' service in ' + loses[0].year + '.'
+        : loses.length ? (grows || falls ? 'Over the same years it loses ' + mw(lost) + ' of its existing plant: ' : 'It loses ' + mw(lost) + ' of its existing plant on the way: ') + R.list(loses.map(function(g){ return mw(g.mw) + ' of ' + g.name + ' in ' + g.year; })) + '.' : ''];
     }
     var ban = x.nz !== null, rising = o.carbonGrow > 0 && many;
     // A net-zero year between two decisions is met at the later one.
     var meets = ban && x.nz > o.nzYear ? ', a rule the plan meets at its next step, in ' + x.nz : '';
-    if(o.carbon > 0) s.push('Every tonne of CO₂ costs ' + sum(o.carbon, C) + (rising ? ', a price that rises each year' : '') + (ban ? (rising ? ',' : '') + ' and from ' + o.nzYear + ' on none may be emitted' + meets : '') + '.');
+    if(ban && x.nz === x.y0) s.push('No CO₂ may be emitted from the start' + (banned.length ? ', so the ' + R.list(banned.map(x.nm)) + ' in service today can no longer run.' : '.'));
+    else if(o.carbon > 0) s.push('Every tonne of CO₂ costs ' + sum(o.carbon, C) + (rising ? ', a price that rises each year' : '') + (ban ? (rising ? ',' : '') + ' and from ' + o.nzYear + ' on none may be emitted' + meets : '') + '.');
     else if(ban) s.push('From ' + o.nzYear + ' on, no CO₂ may be emitted' + meets + '.');
     s.push(x.offered ? 'The question is what to build' + (many ? ', how much of it and when,' : ' and how much of it,') + ' so that demand is met at the lowest total cost' + (many ? ' to ' + o.end : '') + '.'
       : 'The question is how well the existing plant can meet that demand' + (many ? ' to ' + o.end : '') + ', and at what cost.');
     d.p(s);
 
     /* The answer. */
-    var big = R.argmax(x.builtBy), held = [];
+    var big = R.argmax(x.builtBy), held = [], few = x.shed < 0.001 ? 'less than 0.1%' : 'about ' + sharePct(x.shed);
     // Whether more could have been built to serve it: in every year with a gap, plant that runs on demand, or storage and the plant to fill it, is on offer, allowed and short of its limit.
     var free1 = function(e, y, k){ return e.build && !(e.from > y) && !x.barred(e, k) && !(e.max > 0 && x.t(e).cap[k] >= e.max * 0.999); };
     var room = P.every(function(y, k){ return T.shedEnergy[k] < 1 || x.techs.some(function(e){ return e.kind === 'firm' && free1(e, y, k); }) || x.techs.some(function(e){ return e.kind === 'store' && free1(e, y, k); }) && x.vre.some(function(e){ return free1(e, y, k); }); });
-    var why = room ? ', in hours when more plant would cost more than the ' + sum(o.voll, C) + ' a megawatt-hour at which the study values demand that is not met.' : ', in hours when the plant ' + (x.offered ? 'that may be built' : 'in service') + ' is not enough.';
+    var why = room ? ', in hours when meeting it would cost more than the ' + sum(o.voll, C) + ' a megawatt-hour at which the study values it.' : ', in hours when the plant ' + (x.offered ? 'that may be built' : 'in service') + ' is not enough.';
     if(x.built < 0.5){
       held = [x.offered ? 'The least-cost answer is to build nothing new.' : 'No new plant is on offer, so the answer rests on the plant in service today.',
-        x.short ? (x.offered ? 'About ' : 'It is not enough: about ') + sharePct(x.shed) + ' of the demand is left unserved' + (x.offered ? why : '.') : 'It is enough: demand is met in every hour studied' + (x.offered ? ', and no new plant would save enough in running cost to pay for itself.' : '.')];
+        x.short ? (x.offered ? R.cap(few) : 'It is not enough: ' + few) + ' of the demand is left unserved' + (x.offered ? why : '.') : 'It is enough: demand is met in every hour studied' + (x.offered ? ', and no new plant would save enough in running cost to pay for itself.' : '.')];
     } else {
       var a = x.mix[0], b = x.mix[1], last = 0, once = x.builtBy[big] >= x.built - 0.5, bare = function(v){ return R.about(v).replace(/^about /, ''); };
       x.builtBy.forEach(function(v, k){ if(v >= 0.5) last = k; });
-      var sh = x.builtBy[big] / x.built, more = P.slice(1).filter(function(_, i){ return x.builtBy[i + 1] >= 0.5; }).length, leave = x.gone.filter(function(g){ return g.k === big; });
+      var sh = x.builtBy[big] / x.built, more = P.slice(1).filter(function(_, i){ return x.builtBy[i + 1] >= 0.5; }).length, leave = loses.filter(function(g){ return g.k === big; });
       var worn = R.sum(x.worn, function(q){ return q.renewed; }), wornBig = R.sum(x.worn, function(q){ return q.k === big ? q.renewed : 0; });
       s = ['The least-cost answer is to add ' + mw(x.built) + (!b ? ' of ' + a.name : '') + (!many ? '' : once ? ' in ' + P[big] : ' by ' + P[last]) +
-        (!b ? '.' : x.mix.length === 2 ? ': ' + bare(a.mw) + ' MW of ' + a.name + ' and ' + bare(b.mw) + ' MW of ' + b.name + '.' : (a.mw + b.mw) / x.built >= 0.6 ? ', most of it ' + a.name + ' and ' + b.name + '.' : ', led by ' + a.name + ' and ' + b.name + '.')];
+        (!b ? '.' : x.mix.length === 2 ? Math.abs(R.near(R.near(a.mw) + R.near(b.mw)) - R.near(x.built)) > 1e-6 ? ', ' + R.part(a.mw / x.built) + ' of it ' + a.name + ' and the rest ' + b.name + '.' : ': ' + bare(a.mw) + ' MW of ' + a.name + ' and ' + bare(b.mw) + ' MW of ' + b.name + '.' : (a.mw + b.mw) / x.built >= 0.6 ? ', most of it ' + a.name + ' and ' + b.name + '.' : ', led by ' + a.name + ' and ' + b.name + '.')];
       if(many && !once){
         if(big > 0) s.push('The largest step, ' + mw(x.builtBy[big]) + ', comes in ' + P[big] + (leave.length ? ' as ' + (leave.length === 1 ? subj(leave[0].name) + R.verb(leave[0].name, ' leaves', ' leave') : R.list(leave.map(function(g){ return g.name; })) + ' leave') : '') +
           (wornBig >= 0.5 ? ', and ' + R.about(wornBig) + ' MW of it renews plant built earlier in the plan' : '') + '.');
@@ -278,29 +292,37 @@
       // Existing plant alone would carry the first year: what is built then is built to save money, not to keep the lights on.
       if(big === 0 && R.sum(x.kind('firm'), function(e){ return x.barred(e, 0) ? 0 : x.t(e).exist[0] * e.avail; }) >= T.peak[0] && T.shedEnergy[0] < 1)
         s.push('It is not yet needed to meet demand, but it saves more in running cost than it costs to own.');
-      var sto = x.stores.filter(function(e){ return R.sum(x.t(e).built) > EPS && x.t(e).cap[L] > EPS; });
-      if(sto.length){
+      var sto = x.stores.filter(function(e){ return R.sum(x.t(e).built) > EPS; });
+      if(sto.some(function(e){ return x.t(e).cap[L] > EPS; })){
         var day = x.res.H - x.res.H % 24, works = P.map(function(_, k){ return storage(x, k, R, 0, day); }), end = works[L];
         if(end && end.from && end.to){
-          // From when it has worked that way without a break, and from when it is there at all.
-          var since = L, first = 0; while(since > 0 && works[since - 1] && works[since - 1].share[end.from] >= 0.6 && works[since - 1].share[end.to] >= 0.6) since--;
-          while(first < L && !sto.some(function(e){ return x.t(e).cap[first] > EPS; })) first++;
-          var names = sto.map(x.nm), dark = end.from === 'the middle of the day' && x.kind('pv').some(function(e){ return x.t(e).cap[L] > EPS; }) ? 'Solar gives nothing after dark, so ' : '';
-          var does1 = ' energy from ' + end.from + ' into ' + end.to + '.', start = !many ? '' : since === big && since > 0 ? 'from that year on, ' : since ? 'from ' + P[since] + ' on, ' : 'from the start, ';
-          if(many && since > first) s.push(R.cap(dark + 'the plan adds ' + (names.length > 1 ? 'storage' : names[0]) + ' from ' + P[first] + '.'), 'By ' + P[since] + ' ' + (names.length > 1 ? R.list(names) + ' carry' : R.verb(names[0], 'it carries', 'they carry')) + does1);
-          else s.push(R.cap(dark + start + subj(R.list(names)) + R.verb(names, ' carries', ' carry') + does1));
+          // From when it has worked that way without a break.
+          var since = L; while(since > 0 && works[since - 1] && works[since - 1].share[end.from] >= 0.6 && works[since - 1].share[end.to] >= 0.6) since--;
+          var there = function(k){ return sto.filter(function(e){ return x.t(e).cap[k] > EPS; }); };
+          var now = there(since), names = now.map(x.nm), later = there(L).filter(function(e){ return now.indexOf(e) < 0; }), stays = now.every(function(e){ return x.t(e).cap[L] > EPS; });
+          var suns = x.kind('pv').filter(function(e){ return x.t(e).cap[L] > EPS; }), built = suns.some(function(e){ return R.sum(x.t(e).built) > EPS; });
+          var dark = end.from !== 'the middle of the day' || !suns.length ? '' : !built && many && x.share({ gen: P.map(function(_, k){ return R.sum(suns, function(e){ return x.t(e).gen[k]; }); }) }, 0) > 0.25 ? 'Much of the energy already comes from the sun, which gives nothing after dark, so ' : 'Solar gives nothing after dark, so ';
+          var does1 = ' energy from ' + end.from + ' into ' + end.to, start = !many ? '' : since === big && since > 0 ? 'from that year on, ' : since ? 'from ' + P[since] + ' on, ' : 'from the start, ';
+          var enters = function(e){ return P[x.t(e).cap.findIndex(function(v){ return v > EPS; })]; }, joins = later.map(function(e){ return x.nm(e) + ' from ' + enters(e); });
+          if(!stays) s.push(R.cap(dark + start + 'storage carries' + does1 + ': ' + (names.length > 1 ? R.list(names) : names[0]) + ' at first, and ' + R.list(joins.length ? joins : there(L).map(x.nm)) + (joins.length ? '.' : ' to the end.')));
+          else s.push(R.cap(dark + start + subj(R.list(names)) + R.verb(names, ' carries', ' carry') + does1 + (joins.length ? ', joined by ' + R.list(joins) : '') + '.'));
         }
       }
+      if(x.short) s.push('This still leaves ' + few + ' of the demand unserved' + why);
       if(many) d.p(s); else held = s;
     }
 
     /* What that changes: where the energy comes from, and what it emits. */
     s = [];
     if(many && g0 && gL){
-      var then = next && x.share(next, L) > 0.15 ? next : null, alone = x.share(gL, L) > 0.99, fade = x.share(g0, L), in0 = !gL.pool || !x.within(g0, gL);
-      var endMix = 'By ' + x.yL + ' ' + (alone ? (x.share(gL, L) > 0.9995 ? 'all' : 'almost all') + ' of it comes from ' + gL.name + (fade < 0.001 ? ', and none from ' + g0.name : '')
+      var then = next && x.share(next, L) > 0.15 ? next : null, alone = x.share(gL, L) > 0.99, fade = x.share(g0, L), in0 = !x.within(g0, gL) && !x.within(gL, g0) || g0 === gL;
+      // Two that give everything between them all along: only how they share it changes.
+      var two = gL.pool ? gL : g0.pool ? g0 : null, both = two && g0.name !== gL.name && (x.within(g0, gL) || x.within(gL, g0)) && P.every(function(_, k){ return x.share(two, k) > 0.9995; });
+      var endMix = 'By ' + x.yL + ' ' + (alone ? gL.subj + gL.vb(' gives ', ' give ') + (x.share(gL, L) > 0.9995 ? 'all' : 'almost all') + ' of it' + (fade < 0.001 ? ', and ' + g0.name + ' none' : '')
         : gL.subj + (gL.pool ? ' together give ' : gL.vb(' leads', ' lead') + ' with ') + pc(gL, L) + ' of generation' + (then && then !== g0 ? (fade < 0.001 ? ', ' : ' and ') + then.subj + then.vb(' follows', ' follow') + ' with ' + pc(then, L) : '') + (!in0 ? '' : fade < 0.001 ? ', and ' + g0.subj + g0.vb(' gives', ' give') + ' none' : ', while ' + g0.subj + g0.vb(' gives ', ' give ') + pc(g0, L))) + '.';
-      if(g0 === gL || g0.pool && gL.pool && g0.name === gL.name){
+      if(both) s.push(R.cap(two.subj) + ' give all of the energy in every year.', g0.pool ? 'At the start they share it fairly evenly, and by ' + x.yL + ' ' + gL.subj + gL.vb(' leads', ' lead') + ' with ' + pc(gL, L) + '.'
+        : R.cap(g0.subj) + g0.vb(' leads', ' lead') + ' at the start with ' + pc(g0, 0) + ', and by ' + x.yL + ' they share it more evenly.');
+      else if(g0 === gL || g0.pool && gL.pool && g0.name === gL.name){
         var same = pc(g0, 0) === pc(g0, L);
         if(same && pc(g0, 0) === '100%') s.push(R.cap(g0.subj) + g0.vb(' gives', ' give') + ' all of the energy in every year' + (x.T.emis[0] > 0.5 && R.shape(x.T.emis, 0.001).is === 'flat' && Math.abs(x.T.emis[L] / x.T.emis[0] - 1) < 0.001 ? ', so yearly CO₂ emissions stay the same.' : '.'));
         else s.push(R.cap(g0.subj) + g0.vb(' is the main source', ' are the main sources') + ' throughout, with ' + pc(g0, 0) + ' of generation ' + (same ? 'both in ' + x.y0 + ' and in ' + x.yL : 'in ' + x.y0 + ' and ' + pc(g0, L) + ' in ' + x.yL) + (then ? ', when ' + then.subj + then.vb(' gives', ' give') + ' another ' + pc(then, L) : '') + '.');
@@ -312,27 +334,33 @@
     d.p(held.concat(s));
 
     /* What it costs. */
-    var top = x.parts.slice(0, 4).sort(function(p, q){ return q.pv - p.pv; })[0], c = x.lcoe.map(function(v){ return R.money(v, C); }), way = R.shape(x.lcoe, 0.01), jump = leap(x), heavy = x.heavy, cost = heavy ? x.paid : T.npv, turns = way.at && c[way.at] !== c[0] && c[way.at] !== c[L];
+    var top = x.parts.slice(0, 4).sort(function(p, q){ return q.pv - p.pv; })[0], c = x.lcoe.map(function(v){ return R.money(v, C); }), way = R.shape(x.lcoe, 0.01), trend, jump = leap(x), heavy = x.heavy, cost = heavy ? x.paid : T.npv, turns;
     var does = !many ? 'owning and running the system' : x.built >= 0.5 ? 'building and running the plan to ' + o.end : 'running the system to ' + o.end;
     // New plant that would still be in service after the last year: what it is paid after that is no part of the figure.
     var past = x.built >= 0.5 && x.mix.some(function(q){ return x.t(q.e).built.some(function(v, k){ return v > EPS && P[k] + q.e.life > o.end + 1; }); });
+    // A cost that moves within a few per cent barely moves, and one that steps back a little on its way up is still on its way up.
+    var net = x.lcoe[L] - x.lcoe[0], back = R.sum(x.lcoe.slice(1), function(v, i){ return Math.max(0, (x.lcoe[i] - v) * Math.sign(net)); });
+    if(Math.max.apply(null, x.lcoe) < 1.04 * Math.min.apply(null, x.lcoe)) way = { is: 'flat' };
+    trend = way.is === 'up' || way.is === 'down' ? way.is : way.is !== 'flat' && Math.abs(net) >= 4 * back ? (net > 0 ? 'up' : 'down') : null;
+    // One turn only: up to it and away from it the cost keeps to one direction.
+    var one = way.at && x.lcoe.every(function(v, i){ var up = (way.is === 'hump') === (i <= way.at); return !i || (up ? v > x.lcoe[i - 1] * 0.99 : v < x.lcoe[i - 1] * 1.01); });
+    turns = one && c[way.at] !== c[0] && c[way.at] !== c[L] && !trend;
     // How the cost of energy moves comes first, as it follows from what the paragraph before told.
     var same1 = c.every(function(v){ return v === c[0]; }), ends = 'a megawatt-hour costs ' + c[0] + ' at the start and ' + c[L] + ' at the end', turn = c[0] + ' in ' + x.y0 + ', ' + c[way.at || 0] + ' in ' + P[way.at || 0] + ' and ' + c[L] + ' in ' + x.yL + '.';
     s = [!many || heavy || same1 ? '' : way.is === 'flat' ? 'The cost of a megawatt-hour barely moves over the plan.'
-      : (way.is === 'up' || way.is === 'down') && c[0] !== c[L] ? 'Energy becomes ' + (way.is === 'up' ? 'dearer' : 'cheaper') + ' over the plan: ' + ends + (jump && jump.most && jump.left.length === 1 ? ', and most of the ' + (way.is === 'up' ? 'rise' : 'fall') + ' comes in ' + P[jump.k] + ', when ' + subj(jump.left[0].name) + R.verb(jump.left[0].name, ' leaves.', ' leave.') : '.')
+      : trend && c[0] !== c[L] ? 'Energy becomes ' + (trend === 'up' ? 'dearer' : 'cheaper') + ' over the plan: ' + ends + (jump && jump.most && jump.left.length === 1 ? ', and most of the ' + (trend === 'up' ? 'rise' : 'fall') + ' comes in ' + P[jump.k] + ', when ' + subj(jump.left[0].name) + R.verb(jump.left[0].name, ' leaves.', ' leave.') : '.')
       : turns && (way.is === 'dip' || way.is === 'hump') ? 'The cost of energy ' + (way.is === 'dip' ? 'falls and then rises again' : 'rises and then falls back') + ': a megawatt-hour costs ' + turn
       : 'The cost of energy moves up and down over the plan: ' + ends + '.'];
     s.push(R.cap(does) + ' costs ' + R.money(cost, C) + (many ? o.rate > 0 ? ' in present value' : '' : o.end === o.start ? ' for the year' : ' to ' + o.end) + (heavy ? '.' : ', or ' + R.money(T.avgCost, C) + ' for each megawatt-hour delivered' + (many && same1 ? ', the same in every year.' : '.')),
       (/^\d/.test(R.part(top.pv / cost)) ? 'Of that, ' + R.part(top.pv / cost) + ' is ' : R.cap(R.part(top.pv / cost)) + ' of that is ') + top.name + (past && top === x.parts[0] ? ', counted only for the years up to ' + o.end + '.' : '.'));
     if(heavy) s.push('Demand left unserved adds ' + R.money(x.lost, C) + ' at the value the study places on it. With that included, the cost comes to ' + R.money(T.avgCost, C) + ' for each megawatt-hour delivered.');
     d.p(s);
-    if(x.short && x.built >= 0.5) d.p('The plan does not serve all of the demand. About ' + sharePct(x.shed) + ' of it is left unserved' + why);
 
     /* How to read it. */
     var given = T.gen[L] > 0 ? R.sum(x.vre, function(e){ return x.t(e).gen[L]; }) / T.gen[L] : 0, on = x.vre.filter(function(e){ return x.t(e).gen[L] > 1; });
     // Plant that runs on demand and could carry the peak alone: a run of poor days then costs more and leaves nothing unserved.
     var safe = R.sum(x.kind('firm'), function(e){ return x.barred(e, L) ? 0 : x.t(e).cap[L] * e.avail; }) >= T.peak[L] * 0.999;
-    if(given > 0.1) d.p('The plan ' + (given >= 0.5 ? 'leans' : 'draws') + ' on ' + theSky(x, on, true) + ' for ' + (given > 0.9995 ? 'all' : R.pct(given)) + ' of its energy' + (many ? ' by ' + x.yL : '') + ', so one simplification matters more than the others: the study gives each season the weather of ' + (x.daily.length ? 'a typical week' : 'an average day') + (o.stress ? ', with a single still, overcast day as a test.' : '.'),
+    if(given > 0.1) d.p('The plan ' + (given >= 0.5 ? 'leans' : 'draws') + ' on ' + theSky(x, on, true) + ' for ' + (given > 0.9995 ? 'all' : R.pct(given)) + ' of its energy' + (!many || x.clean.every(function(v, k){ return R.sum(x.vre, function(e){ return x.t(e).gen[k]; }) > 0.9995 * T.gen[k]; }) ? '' : ' by ' + x.yL) + ', so one simplification matters more than the others: the study gives each season the weather of ' + (x.daily.length ? 'a typical week' : 'an average day') + (o.stress ? ', with a single still, overcast day as a test.' : '.'),
       'A ' + (o.stress ? 'longer run of such days' : 'run of still, overcast days') + (safe ? ' would cost more than the study shows.' : ' could ask for more than this plan can give.'),
       'The grid is also a single point with no limits or losses, and no reserve is held for conditions harder than the ones studied, so the cost leaves out a network and a reserve. {sec:Assumptions} sets out the other conditions.');
     else d.p('Two simplifications matter when reading these results. The grid is a single point with no limits or losses, and no reserve is held for conditions harder than the ones studied. The cost therefore leaves out a network and a reserve. {sec:Assumptions} sets out the other conditions.');
@@ -352,8 +380,8 @@
   // What the plan emits over its years, for the summary.
   function emissions(x, R){
     var T = x.T, a = T.emis, L = x.L, P = x.P, zero = a.findIndex(function(_, k){ return a.slice(k).every(function(v){ return v < 0.5; }); }), grows = T.energy[L] > T.energy[0] * 1.005, s = [];
-    if(zero === 0) return [x.many ? 'No CO₂ is emitted in any year.' : 'None of it emits CO₂.'];
-    if(!x.many) return [x.clean[0] < 0.0005 ? 'All of the generation emits CO₂.' : 'Plant that emits no CO₂ gives ' + R.pct(x.clean[0]) + ' of the energy.'];
+    if(zero === 0) return [x.many ? 'No CO₂ is emitted in any year' + (x.nz === x.y0 ? ', as required.' : '.') : 'None of it emits CO₂.'];
+    if(!x.many) return [x.clean[0] < 0.0005 ? 'All of the generation emits CO₂.' : R.pct(x.clean[0]) === R.pct(R.sum(x.vre, function(e){ return x.t(e).gen[0]; }) / T.gen[0]) ? '' : 'Plant that emits no CO₂ gives ' + R.pct(x.clean[0]) + ' of the energy.'];
     if(zero > 0){
       var asked = x.nz !== null && P[zero] === x.nz, steady = a.slice(0, zero + 1).every(function(v, k, q){ return !k || v < 0.99 * q[k - 1]; });
       return ['Yearly CO₂ emissions ' + (steady && zero > 1 ? 'fall in every step and ' : '') + 'reach zero in ' + P[zero] + (asked ? ', as required.' : ' and stay there.')];
@@ -415,7 +443,7 @@
       d.p('Storage can give back only what it has taken in, less what is lost on the way:');
       d.math('store');
       d.where([['e', 'energy in storage at the end of hour t, MWh'], ['eta', 'round-trip efficiency']]);
-      d.p('It holds no more than its hours at full power, charges and discharges within its power rating, and ends each year with the charge it started with:');
+      d.p('It holds no more energy than it can give in its hours at full power, charges and discharges within its power rating, and ends each year with the charge it started with:');
       d.math('store_lim');
       d.where([['h', 'hours at full power'], ['Ps', 'power rating of the storage, MW'], ['H', 'the last hour of the typical days']]);
     }
@@ -429,7 +457,7 @@
 
     d.h(x.many ? 'Money across the years' : 'Money');
     if(x.offered){
-      d.p('A plant is paid for in equal yearly amounts over its life, ' + (x.many ? 'and only for the years it serves inside the plan. Plant built late in the plan is therefore not charged for the years beyond it.' : 'and the study counts the years it covers.') + ' The yearly amount for each MW is:');
+      d.p('A plant is paid for in equal yearly amounts over its life, ' + (x.many ? 'and only for the years it serves inside the plan. Plant built late in the plan is therefore not charged for the years beyond it.' : x.res.years[0] > 1 ? 'and the study counts the years it covers.' : 'and the study counts one of them.') + ' The yearly amount for each MW is:');
       d.math((o.rate > 0 ? 'annuity' : 'annuity_zero') + (x.many ? '' : '_one'));
       d.where([[x.many ? 'capex' : 'capex1', 'capital cost of a MW built in that year'], o.rate > 0 && ['r', 'real discount rate'], !x.many && ['Lg', 'life of the plant, years']]);
     }
@@ -501,7 +529,7 @@
       'The grid is a single point. Every plant can serve every load, with no network limits or losses.',
       'Every hour is known in advance, so ' + (x.stores.length ? 'storage and plant are' : 'plant is') + ' used as well as ' + (x.stores.length ? 'they' : 'it') + ' could be.',
       'No reserve margin is held beyond what the typical days need.',
-      old ? 'Existing plant leaves only on its own retirement date, never earlier to save cost.' : '',
+      old ? many && 'Existing plant leaves only on its own retirement date, never earlier to save cost.' : '',
       !o.netZero ? '' : x.nz === null ? 'No CO₂ may be emitted from ' + o.nzYear + '. That is after the last decision year, ' + x.yL + ', so it changes nothing in this plan.' : 'No plant that emits CO₂ may run from ' + o.nzYear + ' on.' + (x.nz > o.nzYear ? ' The rule takes effect in ' + x.nz + ', the first decision year it reaches.' : '')
     ]);
   }
@@ -624,7 +652,7 @@
     }
     // A retirement date that falls between two decisions takes effect at the later one.
     var late = function(g){ return g.e.retire && g.e.retire < g.year && whole(g) ? ' ' + 'Its retirement date, ' + g.e.retire + ', falls between two decisions, so the plan keeps it until ' + g.year + '.' : ''; }, whole = function(g){ return g.mw >= x.t(g.e).exist[0] - EPS; };
-    var told = [], hit = [];
+    var told = [], hit = [], stepAt = -1, stepOf = [];
     if(x.built >= 0.5){
       var step = x.mix.map(function(q){ return { e: q.e, name: q.name, mw: x.t(q.e).built[big] }; }).filter(function(q){ return q.mw >= x.least; }).sort(function(a, b){ return b.mw - a.mw; }), leave = x.gone.filter(function(g){ return g.k === big; });
       var what = step.length === 1 ? N(step[0].mw) + ' of ' + step[0].name : N(x.builtBy[big]) + (step.length === 2 ? ': ' + N(step[0].mw) + ' of ' + step[0].name + ' and ' + N(step[1].mw) + ' of ' + step[1].name : step[0].mw < 0.5 * x.builtBy[big] ? ', led by ' + N(step[0].mw) + ' of ' + step[0].name + ' and ' + N(step[1].mw) + ' of ' + step[1].name : ', ' + R.part(step[0].mw / x.builtBy[big]) + ' of it ' + step[0].name);
@@ -633,6 +661,7 @@
         var filled = full(step[0].e) === big && x.t(step[0].e).cap[big] - step[0].mw < step[0].e.max * 0.999 ? step[0].e : null;
         if(leave.length === 1 && x.gone.length === 1){ told = leave; s.push('The largest step is in ' + P[big] + ', the year the ' + N(leave[0].mw) + ' of ' + subj(leave[0].name) + ' leaves service.' + late(leave[0]) + ' The plan then adds ' + what + '.'); }
         else s.push('The largest step is in ' + P[big] + ', when the plan adds ' + what + '.');
+        stepAt = s.length; stepOf = step.slice(0, step.length === 2 || step[0].mw < 0.5 * x.builtBy[big] ? 2 : 1).map(function(q){ return q.name; });
         if(filled){
           hit.push(filled);
           var after = x.mix.map(function(q){ return { name: q.name, mw: R.sum(x.t(q.e).built.slice(big + 1)) }; }).filter(function(q){ return q.mw >= x.least; }).sort(function(a, b){ return b.mw - a.mw; }), rest = R.sum(after, function(q){ return q.mw; });
@@ -651,7 +680,7 @@
         return;
       }
       same = part ? { name: w.name, n: 0 } : null;
-      s.push(part ? 'Of the ' + N(b) + ' of ' + w.name + ' added in ' + w.year + ', ' + N(w.mw) + ' replaces units built earlier in the plan that have reached the end of their life.'
+      s.push(part ? (s.length === stepAt && w.k === big && stepOf.indexOf(w.name) >= 0 ? 'Of that ' + w.name : 'Of the ' + N(b) + ' of ' + w.name + ' added in ' + w.year) + ', ' + N(w.mw) + ' replaces units built earlier in the plan that have reached the end of their life.'
         : 'In ' + w.year + ', ' + N(w.mw) + ' of ' + w.name + ' built earlier in the plan reaches the end of its life' + (w.renewed >= w.mw - x.least ? ' and is replaced.' : w.renewed >= x.least ? ', and ' + N(w.renewed) + ' of it is replaced.' : ' and is not replaced.'));
     });
     x.techs.forEach(function(e){
@@ -689,10 +718,10 @@
         heads = P.map(function(_, k){ return x.head(k); });
         // Two that lead side by side are no new leader: the shares that follow tell it.
         var now = h0;
-        heads.forEach(function(g){ if(!g || g.pool || g.name === now.name) return; turns.push(g.name + ' in ' + P[heads.indexOf(g)]); now = g; });
+        heads.forEach(function(g){ if(!g || g.pool || g.name === now.name) return; if(x.within(g, now)){ now = g; return; } turns.push(g.name + ' in ' + P[heads.indexOf(g)]); now = g; });
         if(turns.length) s.push('The lead passes to ' + turns.map(function(q, i){ return (i ? i === turns.length - 1 ? ' and to ' : ', to ' : '') + q; }).join('') + '.');
         else if(many && heads.every(function(g){ return g && g.name === h0.name; })) s.push(h0.many ? 'They stay the largest in every decision year.' : 'It stays the largest in every decision year.');
-        if(many) s.push('By ' + x.yL + ', ' + (rL.length > 1 ? pc(rL[0], L) + ' of generation comes from ' + rL[0].name + ' and ' + pc(rL[1], L) + ' from ' + rL[1].name : 'all of it comes from ' + rL[0].name) + '.');
+        if(many) s.push((turns.length && / in \d+$/.exec(turns[turns.length - 1])[0] === ' in ' + x.yL ? 'That year, ' : 'By ' + x.yL + ', ') + (rL.length > 1 ? pc(rL[0], L) + ' of generation comes from ' + rL[0].name + ' and ' + pc(rL[1], L) + ' from ' + rL[1].name + (heads[L] && heads[L].pool && x.within(rL[0], heads[L]) && x.within(rL[1], heads[L]) ? ', close enough that either could lead at the same cost' : '') : 'all of it comes from ' + rL[0].name) + '.');
         else if(r0[1] && !h0.pool) s.push('It is followed by ' + r0[1].name + ', at ' + pc(r0[1], 0) + '.');
       }
       var rest = [];
@@ -746,7 +775,7 @@
     /* The typical days */
     var early = x.stores.some(function(e){ return x.t(e).gen[0] > 1; }), sign = ' Storage is above zero when it gives energy and below when it takes energy in.';
     d.h('Typical days');
-    d.p('The yearly totals rest on what happens hour by hour. {fig:day0} shows the typical days of ' + x.y0 + ', the cheapest plant to run at the bottom and demand as the dashed line.' + (early ? sign : ''));
+    d.p('The yearly totals rest on what happens hour by hour. {fig:day0} shows the typical days of ' + x.y0 + ', with the plant that is cheapest to run at the bottom and demand as the dashed line.' + (early ? sign : ''));
     var last = o.stress && res.sample === 'week' ? '. The last block is the still, overcast day' : '';
     d.fig('day0', pics.day0, 'Supply and demand over the typical days of ' + x.y0 + last);
     daySays(x, 0, R, false).forEach(function(q){ if(q.length) d.p(q); });
@@ -783,6 +812,7 @@
       var sp = function(p, k){ var v = R.pct(p.a[k] / T.cost[k]); return /^0(\.0+)?%$/.test(v) ? 'nothing' : v; }, always = P.every(function(_, k){ return ct(k) === p0; });
       if(p0 === pL) s.push(f0 === fL ? R.cap(p0.name) + p0.be + ' the largest part ' + (always ? 'throughout' : 'both at the start and at the end') + ', at ' + f0 + '.'
         : R.cap(p0.name) + p0.be + ' the largest part ' + (always ? 'throughout' : 'both at the start and at the end') + ', and ' + (p0.be === ' are' ? (pL.a[L] / T.cost[L] > p0.a[0] / T.cost[0] ? 'grow' : 'shrink') : (pL.a[L] / T.cost[L] > p0.a[0] / T.cost[0] ? 'grows' : 'shrinks')) + ' from ' + f0 + ' of the yearly cost to ' + fL + '.');
+      else if(p0.a === T.shedCost && sp(p0, L) === 'nothing') s.push('By ' + x.yL + ' no demand is left unserved, and ' + pL.name + (pL.be === ' are' ? ' have' : ' has') + ' risen from ' + sp(pL, 0) + ' to ' + fL + ' of the yearly cost.');
       else s.push('What the money pays for changes too. ' + R.cap(p0.name) + (p0.a[L] / T.cost[L] < p0.a[0] / T.cost[0] ? (p0.be === ' are' ? ' fall' : ' falls') : (p0.be === ' are' ? ' go' : ' goes')) + ' from ' + f0 + ' of the yearly cost in ' + x.y0 + ' to ' + sp(p0, L) + ' in ' + x.yL + ', while ' + pL.name + (pL.be === ' are' ? ' rise' : ' rises') + ' from ' + sp(pL, 0) + ' to ' + fL + '.');
     } else s.push('The year costs ' + mny(T.cost[0], C) + ', or ' + pr(0) + ' for each MWh served.', R.cap(p0.name) + p0.be + ' the largest part, at ' + f0 + '.');
     if(x.lost > 0.005 * T.npv && !(x.heavy && many)) s.push('These figures count each MWh left unserved at the value the study places on it, ' + sum(o.voll, C) + '.');
@@ -832,7 +862,7 @@
       var on = x.techs.map(function(e){ return { name: x.nm(e), v: x.t(e).p[k][h] }; }).filter(function(q){ return q.v >= x.least; }).sort(function(a, b){ return b.v - a.v; });
       var unmet = res.shed[k][h] >= x.least ? res.shed[k][h] : 0, gives = function(n, v, it){ return subj(n) + R.verb(n, ' supplies ', ' supply ') + N(v) + (it || ''); };
       if(!on.length) return 'None of it is served.';
-      if(unmet) return gives(on[0].name, on[0].v, ' of that') + (on.length > 1 ? on.slice(1).map(function(q){ return ', ' + q.name + ' ' + N(q.v); }).join('') : '') + ', and the last ' + N(unmet) + ' is left unserved.';
+      if(unmet) return gives(on[0].name, on[0].v, ' of that') + (on.length > 1 ? on.slice(1).map(function(q){ return ', ' + q.name + ' ' + N(q.v); }).join('') : '') + ', and the other ' + N(unmet) + ' is left unserved.';
       if(on.length === 1) return subj(on[0].name) + R.verb(on[0].name, ' alone meets', ' alone meet') + ' it.';
       if(on.length === 2) return gives(on[0].name, on[0].v, ' of that') + ' and ' + subj(on[1].name) + ' the rest.';
       var rest = on.slice(2);
@@ -846,19 +876,23 @@
     var sunny = might[ts] > 0.1 * load[ts], pvName = pv.length === 1 ? x.nm(pv[0]) : 'solar', V = function(one, many){ return pv.length === 1 ? R.verb(pvName, one, many) : one; };
     var on = x.stores.filter(function(e){ return x.t(e).gen[k] > 1; }).map(x.nm), st = on.length ? storage(x, k, R, d0, d0 + 24) : null;
     if(st && !(st.fills.length && st.empties.length)) st = null;
-    // Days that reach the same peak in the same weather are told as one, by their season.
-    if(tied && !peak.varies) at = at.slice(0, 5) + ' in ' + inSeason(bl.season);
-    var dayName = at.slice(6), spare = might[ts] / load[ts], again = later && x.toldDay === dayName;
-    if(tied && peak.varies && !again) s.push('Demand reaches the same peak on ' + (peak.days === Math.round(bl.len / 24) ? 'every day' : 'several days') + ' of the ' + bl.season.toLowerCase() + (bl.len > 24 ? ' week' : '') + '. The hardest is ' + dayName.replace(/^on (the )?/, '').replace(/ of the .*$/, '') + ', with the least ' + elems(x) + ' at that hour.');
+    // Days that reach the same peak in the same weather, and are run alike, are told as one, by their season. Otherwise the one that is told is named.
+    var apart = tied && (peak.varies || !peak.alike), kind = bl.day ? bl.day === 'Weekend' ? 'a weekend day' : 'a weekday' : '';
+    if(tied && !apart) at = at.slice(0, 5) + ' in ' + inSeason(bl.season);
+    var dayName = at.slice(6), spare = might[ts] / load[ts], again = later && x.toldDay === dayName, one = dayName.replace(/^on (the )?/, '').replace(/ of the .*$/, '');
+    if(apart && !again) s.push('Demand reaches the same peak on ' + (kind ? 'weekdays and weekend days in ' + inSeason(bl.season) : (peak.days === Math.round(bl.len / 24) ? 'every day' : 'several days') + ' of the ' + bl.season.toLowerCase() + (bl.len > 24 ? ' week' : '')) + '.' +
+      (peak.varies ? (peak.hard > 1 ? ' Among the hardest is ' : ' The hardest is ') + (kind || one) + ', with the least ' + elems(x) + ' at that hour.' : ''));
+    var onIt = again ? 'On ' + (apart ? 'the same day in ' : 'the day of highest demand in ') + x.P[k] + ', ' : apart ? peak.varies ? 'On that day ' : 'On ' + (kind || 'the ' + one) + ', ' : 'On the day of highest demand, ' + dayName.replace(/^on /, '') + ', ';
 
     if(sunny && spare > 1.005 && st && ts < t){
-      s.push((again ? 'On the day of highest demand in ' + x.P[k] + ', ' : tied && peak.varies ? 'On that day ' : 'On the day of highest demand, ' + dayName.replace(/^on /, '') + ', ') + subj(pvName) + (idle ? ' could give ' : V(' reaches ', ' reach ')) + N(might[ts]) + ' at ' + hour(ts) + ', more than the ' + N(load[ts]) + ' needed at that hour. ' + subj(R.cap(R.list(on))) + R.verb(on, ' takes', ' take') + (st.whole ? ' in energy ' : ' in most of its energy ') + from(st.fills) + R.verb(on, ' and gives energy back ', ' and give energy back ') + from(st.empties) + '.', idle ? 'Some of the sun’s output is still left unused.' : '',
+      s.push(onIt + subj(pvName) + (idle ? ' could give ' : V(' reaches ', ' reach ')) + N(might[ts]) + ' at ' + hour(ts) + ', more than the ' + N(load[ts]) + ' needed at that hour. ' + subj(R.cap(R.list(on))) + R.verb(on, ' takes', ' take') + (st.whole ? ' in energy ' : ' in most of its energy ') + from(st.fills) + R.verb(on, ' and gives energy back ', ' and give energy back ') + from(st.empties) + '.', idle ? 'Some of the sun’s output is still left unused.' : '',
         'Demand peaks at ' + hour(t) + ', at ' + N(load[t]) + (sun[t] < x.least ? ', when there is no sun.' : sun[t] < 0.5 * sun[ts] ? ', when the sun is low.' : '.'), who(t));
     } else {
-      s.push((later && t === peakHour(x, 0).t ? 'Demand still peaks at ' + at + (N(load[t]) === N(res.load[0][t]) ? ', at the same ' : ', now at ') : 'Demand is highest at ' + at + ', at ') + N(load[t]) + '.', who(t));
+      s.push((later && t === peakHour(x, 0).t ? (bl.stress ? 'Demand again peaks at ' : 'Demand still peaks at ') + at + (N(load[t]) === N(res.load[0][t]) ? ', at the same ' : ', now at ') : 'Demand is highest at ' + at + ', at ') + N(load[t]) + '.', who(t));
       if(sunny){
         var best = spare > 1.005 ? 'more than the ' + N(load[ts]) + ' of demand in that hour' : spare > 0.995 ? 'as much as demand in that hour' : R.pct(spare) + ' of demand in that hour';
         s.push(sun[t] < x.least ? 'There is no sun by then. ' + R.cap(subj(pvName)) + V(' is', ' are') + ' at ' + V('its', 'their') + ' best at ' + hour(ts) + ', with ' + (idle ? 'up to ' : '') + N(might[ts]) + ', ' + best + '.'
+          : sun[t] < 0.5 * sun[ts] && !idle && res.shed[k][t] >= x.least ? 'By then the sun is low: at ' + hour(ts) + ' ' + subj(pvName) + V(' gives ', ' give ') + N(might[ts]) + ', ' + best + '.'
           : sun[t] < 0.5 * sun[ts] ? 'By then the sun is low: ' + subj(pvName) + V(' gives ', ' give ') + N(sun[t]) + (idle ? ', against the ' + N(might[ts]) + ' it could give at ' + hour(ts) + ', ' + best : ', down from ' + N(might[ts]) + ' at ' + hour(ts) + (spare > 0.995 ? ', ' + best : ', when ' + V('it meets ', 'they meet ') + R.pct(spare) + ' of demand')) + '.'
           : R.cap(subj(pvName)) + V(' is', ' are') + ' at ' + V('its', 'their') + ' best at ' + hour(ts) + ', with ' + (idle ? 'up to ' : '') + N(might[ts]) + ', ' + best + '.');
         if(ts > t) s[s.length - 1] = R.cap(subj(pvName)) + V(' is', ' are') + ' at ' + V('its', 'their') + ' best at ' + hour(ts) + ', with ' + (idle ? 'up to ' : '') + N(might[ts]) + ', ' + best + '.';
@@ -894,6 +928,8 @@
     }
     if(top) s.push((some.length > 1 && some.length === Object.keys(burns).length ? 'In every season' : 'In ' + R.list(some.length ? some.map(inSeason) : [inSeason(top.b.season)])) + ', plant that burns fuel runs harder in some hours than demand alone would ask, to help charge ' + R.list(on) + '.');
 
+    // What goes unused has a paragraph of its own after the still day's.
+    var test = still && bl !== still && s.length ? s : []; if(test.length) s = [];
     var tot = 0, by = {}, each = x.spill(k, 0, res.H), cutAll = R.sum(each, function(q){ return q.q; }), kinds = each.filter(function(q){ return q.q > 0.02 * cutAll; }).map(function(q){ return q.e; }), most = null;
     res.blocks.forEach(function(b){ x.spill(k, b.from, b.from + b.len).forEach(function(q){ tot += q.q; by[b.season] = (by[b.season] || 0) + q.q; }); });
     if(x.T.curtail[k] > 1 && tot > 1){
@@ -908,7 +944,7 @@
         share >= 0.02 ? 'Over the year it comes to ' + R.pct(share) + ' of what ' + x.sky(x.vre) + ' could give' + (open ? ', and storing more of it would cost more than leaving it unused.' : '.') : '');
       if(!later) x.wasted = { share: share };
     }
-    return [main, s];
+    return [main, test, s];
   }
 
   // Whether the typical days of decision year k are run at all differently from the first year's. The same plant, demand and yearly energy are the same days, however surplus sun is spread over the hours.
@@ -946,7 +982,7 @@
 
   function write(d, input, R){
     var x = facts(input, R), o = x.o;
-    d.cover({ title: 'Capacity Expansion Study', subtitle: 'Least-cost plan for a ' + F.mw(o.peak) + ' MW power system, ' + (o.end > o.start ? o.start + ' to ' + o.end : String(o.start)),
+    d.cover({ title: 'Capacity Expansion Study', subtitle: 'Least-cost plan for ' + R.an(F.mw(o.peak)) + ' MW power system, ' + (o.end > o.start ? o.start + ' to ' + o.end : String(o.start)),
       of: ['Case', R.cap([!x.many ? '' : o.growth > 0 ? 'demand growing ' + typed(o.growth) + '% a year' : o.growth < 0 ? 'demand falling ' + typed(-o.growth) + '% a year' : 'steady demand', o.carbon > 0 ? 'CO₂ at ' + sum(o.carbon, x.C) + ' a tonne' : 'no price on CO₂', x.nz !== null ? 'no CO₂ from ' + o.nzYear : ''].filter(Boolean).join(', '))] });
     summary(d, x, R);
     method(d, x, R);
