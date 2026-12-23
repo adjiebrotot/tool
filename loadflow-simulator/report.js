@@ -61,7 +61,8 @@
     x.free = m.el.filter(function(e){ return LF.DEVICE[e.c] && !on(e); });
     x.raw = function(e){ return clean(LF.nameOf(e)); };
     // A name as a sentence takes it: one that opens with a figure or a sign gets the part's word before it.
-    x.nm = function(e){ var n = x.raw(e), w = LF.WORD[e.c]; return /^\p{L}/u.test(n) ? n : w + ' ' + n; };
+    // "the 11 kV battery" where the name has words of its own; a bare number gets the part's word.
+    x.nm = function(e){ var n = x.raw(e), w = LF.WORD[e.c]; return /^\p{L}/u.test(n) ? n : !LF.BRANCH[e.c] && /^\d[\d.,\/]*\s*\p{L}/u.test(n) ? 'the ' + n : w + ' ' + n; };
     // A branch with what it is, unless its name says so already.
     x.tag = function(e){ var n = x.nm(e), w = e.c === 'Link' ? 'link' : LF.WORD[e.c].toLowerCase(); return new RegExp('\\b' + w + '\\b', 'i').test(n) ? (e.c === 'Link' && /\blink$/i.test(n) ? 'the ' : '') + n : w + ' ' + n; };
 
@@ -100,7 +101,8 @@
       .sort(function(a, b){ return Math.abs(res.dev[b.id].p) / b.p_nom - Math.abs(res.dev[a.id].p) / a.p_nom; });
 
     /* Figures as the tool prints them, so that the text, the tables and the diagram agree */
-    x.p = function(v){ return thousands(LF.fmt.p(isFinite(v) ? +v.toFixed(7) : v)); };
+    // Formatted twice: 99.99999 reads "100.0", with the places of the figure it rounds to.
+    x.p = function(v){ var f = LF.fmt.p; return thousands(f(isFinite(v) ? +f(+v.toFixed(7)).replace('−', '-') : v)); };
     x.v = function(v){ return LF.fmt.vl(v, x.vmin, x.vmax); };
     x.ld = function(l, k){ for(var n = k === undefined ? 1 : k; n < 5; n++){ var t = +l.toFixed(n); if(!(l > x.lmax + 1e-9 && t <= x.lmax)) break; } return R.group(l, n) + '%'; };
     // A power as a sentence in the summary says it: three figures at most, in kW where the network is small.
@@ -155,6 +157,7 @@
   }
   // A number that opens a sentence is a word, or stands after one.
   function first(s, R){ return /^\d/.test(s) ? 'In all, ' + s : R.cap(s); }
+  function wires(x){ return x.trs.length ? (x.lines.length ? 'lines and transformers' : 'transformers') : 'lines'; }
   function count(n, one, many, R){ return R.count(n) + ' ' + (n === 1 ? one : many); }
   function kvRange(x){
     var k = x.buses.map(function(b){ return b.v_nom; }), lo = Math.min.apply(null, k), hi = Math.max.apply(null, k);
@@ -187,7 +190,7 @@
     var said = x.out ? breaches(x, R) : [], rest = x.rated.filter(function(e){ return x.over.indexOf(e) < 0; });
     if(!x.checked) d.p(x.ways.length ? 'No branch has a rating, so there is no limit to hold the flows against.' : '');
     else if(x.out){
-      d.p((x.out === 1 ? 'One thing is. ' + said[0] : first(R.count(x.out) + ' things are', R) + '.') , x.out > 1 && said.join(' '),
+      d.p((x.out === 1 ? 'One thing is. ' + said[0] : 'A limit is passed in ' + R.count(x.out) + ' places.'), x.out > 1 && said.join(' '),
         !x.over.length && rest.length > 0 && 'Every ' + (x.unrated ? 'branch with a rating' : 'branch') + ' stays within its limit: ' + mostLoaded(x, rest, R) + '.');
     } else {
       d.p('Nothing is. ' + (x.ac && x.rated.length ? 'Every voltage and every loading stays within the limits set' : x.ac ? (x.buses.length === 1 ? 'The voltage' : 'Every voltage') + ' stays within the limits set' : 'Every loading stays within the limit set')
@@ -197,7 +200,7 @@
     x.past.length && d.p(pastRating(x, R, x.out ? 'Those limits do not cover the ratings of the sources, and' : 'The limits do not cover the ratings of the sources, though, and'));
 
     /* What it changes: the voltages, or how the parts hang together */
-    if(x.ac && !x.low.length && !x.high.length) d.p(voltages(x, R));
+    if(x.ac && x.buses.length > 1 && !x.low.length && !x.high.length) d.p(voltages(x, R));
     else if(x.ac && x.buses.length > 1 && !(x.low.length && x.high.length)){
       var up = x.low.length ? x.vols.slice().reverse() : x.vols, l = lead(up, function(b){ return x.v(V(b)); }, name, 'buses', R);
       if(l.n < x.buses.length) d.p('The ' + (x.low.length ? 'highest' : 'lowest') + ' voltage, ' + l.at + ' per unit at ' + l.text + ', is within its limit.');
@@ -209,8 +212,8 @@
 
     /* How to read it */
     var Q = x.ac ? reactive(x) : [];
-    d.p('The figures hold for this one moment' + (x.ac ? (x.loads.length ? ', with ' + (x.loads.length === 1 ? 'the load' : 'every load') + ' drawing the same power whatever its voltage' : '') : ' and for active power alone: the DC load flow leaves out voltages, reactive power and the losses of lines and transformers') + '.',
-      Q.length > 0 && Math.abs(Q[0].q) > EPS && 'The reactive power of a unit that holds its voltage is not limited: ' + name(Q[0].e) + (Q[0].q > 0 ? ' gives ' : ' absorbs ') + (Q.length > 1 ? 'the most, ' : '') + sayQ(x, Math.abs(Q[0].q)) + ', which is not checked against what it can do.',
+    d.p('The figures hold for this one moment' + (x.ac ? (x.loads.length ? ', with ' + (x.loads.length === 1 ? 'the load' : 'every load') + ' drawing the same power whatever its voltage' : '') : ' and for active power alone: the DC load flow leaves out voltages, reactive power and the losses of ' + wires(x)) + '.',
+      Q.length > 0 && Math.abs(Q[0].q) > EPS && 'The reactive power of a ' + (Q[0].ideal ? 'source' : 'unit') + ' that holds its voltage is not limited: ' + holder(x, Q[0]) + (Q[0].q > 0 ? ' gives ' : ' absorbs ') + (Q.length > 1 ? 'the most, ' : '') + sayQ(x, Math.abs(Q[0].q)) + ', which is not checked against what it can do.',
       '{sec:Results} gives ' + (!x.ways.length ? 'the figures' : x.ways.length > ROWS ? 'the flows on the ' + ROWS + ' most loaded branches' : 'the flow on ' + (x.ways.length === 1 ? 'the branch' : 'every branch')) + ' and {sec:Assumptions} the simplifications behind ' + (x.ways.length && x.ways.length <= ROWS ? 'it' : 'them') + '.');
   }
   // Who supplies and who draws.
@@ -253,16 +256,19 @@
   }
   function pastRating(x, R, open){
     var e = x.past[0], p = x.res.dev[e.id].p, n = x.past.length;
-    return open + ' ' + (n === 1 ? '' : R.count(n) + ' of them run past theirs. The furthest is ' + x.nm(e) + ', which ') + (n === 1 ? x.nm(e) + ' ' : '') + (p < 0 ? 'takes in ' : 'gives ') + x.say(Math.abs(p)).t + ' against a rating of ' + num(x.small ? e.p_nom * 1000 : e.p_nom) + (x.small ? ' kW' : ' MW') + '.';
+    return open + ' ' + (n === 1 ? '' : R.count(n) + ' of them are past their rating. The furthest is ' + x.nm(e) + ', which ') + (n === 1 ? x.nm(e) + ' ' : '') + (p < 0 ? 'takes in ' : 'gives ') + x.say(Math.abs(p)).t + ' against a rating of ' + num(x.small ? e.p_nom * 1000 : e.p_nom) + (x.small ? ' kW' : ' MW') + '.';
   }
   function voltages(x, R){
     var V = x.V, pr = function(b){ return x.v(V(b)); };
-    if(x.buses.length === 1) return 'The bus is held at ' + pr(x.buses[0]) + ' per unit.';
     var lo = lead(x.vols, pr, x.nm, 'buses', R), hi = lead(x.vols.slice().reverse(), pr, x.nm, 'buses', R);
     if(lo.at === hi.at) return (x.buses.length === 2 ? 'Both' : 'All of the') + ' buses are at ' + lo.at + ' per unit.';
     var off = Math.max(Math.abs(V(x.vols[0]) - 1), Math.abs(V(x.vols[x.vols.length - 1]) - 1));
-    return 'Voltages run from ' + lo.at + ' per unit at ' + lo.text + ' to ' + hi.at + ' per unit at ' + hi.text + ', so every bus is within ' + String(Math.ceil(off * 1000 - 1e-6) / 10) + '% of its nominal voltage.';
+    var within = ', so every bus is within ' + String(Math.ceil(off * 1000 - 1e-6) / 10) + '% of its nominal voltage.';
+    if(commas(lo, hi)) return 'The lowest voltage is ' + lo.at + ' per unit (' + lo.text + ') and the highest ' + hi.at + ' per unit (' + hi.text + ')' + within;
+    return 'Voltages run from ' + lo.at + ' per unit at ' + lo.text + ' to ' + hi.at + ' per unit at ' + hi.text + within;
   }
+  // A name with a comma of its own cannot stand in "from … at A to … at B": it goes in brackets.
+  function commas(){ return [].some.call(arguments, function(l){ return /,/.test(l.text); }); }
   // Links, and a network in several parts.
   function parts(x, R){
     var live = x.islands.filter(function(i){ return i.live; }), s = [], n = live.length;
@@ -289,15 +295,17 @@
       var g = live[0].gen, p = x.res.dev[g.id].p, shared = x.dist;
       if(shared) s.push('The gap between what the units are set to and what the network needs is shared among them in proportion to their ' + (x.byRating ? 'ratings' : 'dispatch') + '.');
       else if(x.past.indexOf(g) >= 0) s.push(R.cap(x.nm(g)) + ' is the unit that balances the network' + (any && x.ac && p > EPS ? ', losses included' : '') + '.');
-      else s.push(R.cap(x.nm(g)) + ' balances the network: it ' + (Math.abs(p) <= EPS ? 'has nothing left to give' : p > 0 ? 'gives the ' + x.say(p).t.replace(/^about /, '') + ' the other units do not' : 'takes back the ' + x.say(-p).t.replace(/^about /, '') + ' that is left over') + (any && x.ac && p > EPS ? ', losses included' : '') + '.');
+      else s.push(R.cap(x.nm(g)) + ' balances the network: it ' + (Math.abs(p) <= EPS ? 'has nothing left to give' : p > 0 ? 'gives the ' + x.say(p).t.replace(/^about /, '') + ' the other units do not' : 'takes in the ' + x.say(-p).t.replace(/^about /, '') + ' that is left over') + (any && x.ac && p > EPS ? ', losses included' : '') + '.');
     }
     return s.join(' ');
   }
-  // Units whose reactive power is a result, the largest first.
+  // Units and ideal sources whose reactive power is a result, the largest first.
   function reactive(x){
     return x.gens.filter(function(e){ return x.res.dev[e.id].control !== 'PQ'; }).map(function(e){ return { e: e, q: x.res.dev[e.id].q }; })
+      .concat(x.islands.filter(function(i){ return i.ideal && i.live; }).map(function(i){ return { e: i.bus, q: i.q, ideal: true }; }))
       .filter(function(q){ return isFinite(q.q); }).sort(function(a, b){ return Math.abs(b.q) - Math.abs(a.q); });
   }
+  function holder(x, q){ return (q.ideal ? 'the ideal source at ' : '') + x.nm(q.e); }
   function sayQ(x, q){ var s = x.say(q); return s.t.replace(' kW', ' kVAr').replace(' MW', ' MVAr'); }
 
   /* ── 2 Methodology ── */
@@ -317,6 +325,8 @@
     x.buses.forEach(function(b){ var c = x.res.bus[b.id].control; n[c] = (n[c] || 0) + 1; });
     var extra = [x.shunts.length && 'shunts', x.stores.length && 'storage units', x.links.length && 'HVDC links'].filter(Boolean);
     d.h('Power balance at each bus');
+    if(!(x.lines.length + x.trs.length)) noWires(d, x);
+    else {
     d.p('At every bus, what the sources give less what the loads draw has to leave through the branches. How much leaves depends on the voltages at both ends of each branch and on its impedance:');
     d.math('p'); d.math('q');
     d.where([['Pi', 'active and reactive power that leave bus i into the network'], ['Vi', 'voltage at bus i, per unit of its nominal voltage, and its angle'], ['tik', 'angle between two buses, the angle at i less the angle at k'],
@@ -335,29 +345,47 @@
       d.where([['J', 'the Jacobian: how the powers change with each angle and voltage, worked out again at every step'], ['dV', 'change in the angles and voltages that are still to be found'], ['dP', 'mismatches at the buses where the power is given']]);
       d.p('The steps repeat until the mismatch at every bus is negligible' + (x.iters > 0 ? ', which took ' + count(x.iters, 'step', 'steps', R) + ' here' : '') + '.');
     }
+    }
     if(x.dist){
       d.p('The gap between the power the units are set to and what the load and the losses need is shared among the generating units of ' + (n.Slack > 1 ? 'each part of the network' : 'the network') + ', in proportion to their ' + (x.byRating ? 'ratings' : 'set output') + ':');
       d.math('dslack');
       d.where([['g', 'the generating units'], ['Pset', 'active power unit g is set to'], ['PL', 'active power drawn by the loads, and lost'], ['sg', (x.byRating ? 'rating' : 'set output') + ' of unit g'], ['wg', 'share of the gap that unit g takes']]);
     }
     if(x.lines.length + x.trs.length){
-      d.h(x.links.length ? 'Losses, loading and HVDC links' : 'Losses and loading');
-      d.p('The voltages and angles give the flow into each branch at both of its ends. The active power that goes in and does not come out is lost, and the end with the larger apparent power sets the loading:');
+      d.h(x.rated.length ? (x.links.length ? 'Losses, loading and HVDC links' : 'Losses and loading') : (x.links.length ? 'Losses and HVDC links' : 'Losses'));
+      d.p('The voltages and angles give the flow into each branch at both of its ends. The active power that goes in and does not come out is lost' + (x.rated.length ? ', and the end with the larger apparent power sets the loading:' : ':'));
       d.math('loss');
       if(x.rated.length) d.math('load');
       d.where([['Pb', 'active power that flows into branch b at each end; it is negative where power comes out'], x.rated.length > 0 && ['lb', 'loading of branch b'], x.rated.length > 0 && ['Sb', 'apparent power at each end'], x.rated.length > 0 && ['Sr', 'rating of branch b']]);
     }
   }
+  // With no line or transformer there is nothing to iterate: each bus is one sum.
+  function noWires(d, x){
+    d.p('The network has no line or transformer' + (x.links.length ? ', and the power on an HVDC link is set' : '') + ', so at ' + (x.buses.length === 1 ? 'the bus' : 'every bus') + ' what the sources give has to equal what the loads' + (x.shunts.length ? ' and shunts' : '') + ' draw' + (x.links.length ? ' and the links take away' : '') + '. '
+      + (x.islands.length > 1 ? 'In each separate part of the network one source closes that sum' : 'One source closes that sum') + (x.ac ? ' and holds the voltage of its bus.' : '.'));
+    if(x.ac){
+      d.p('The mismatch of a bus is what is left of that sum. With no line or transformer no power leaves along one, and the mismatch is zero when the bus balances:');
+      d.math('mis');
+      d.where([['Pi', 'active and reactive power that leave bus i into lines and transformers, here zero'], ['Pin', 'active power that sources give and loads draw at bus i, and the same for reactive power']]);
+    } else {
+      d.p('At each bus the sum reads:');
+      d.math('dcbal');
+      d.where([['Pik', 'active power that flows from bus i along a line or a transformer, here none'], ['Pin', 'active power that sources give and loads draw at bus i']]);
+    }
+  }
   function dcMethod(d, x, R){
     var shift = x.trs.some(function(e){ var t = LF.trType(e); return t ? t.phase_shift : e.phase_shift; });
     d.h('The DC load flow');
-    d.p('The study uses the linear form of the load flow. Every voltage is taken as nominal, resistance is left out, and the angles between buses are taken as small enough for their sine to equal the angle itself. The flow on a line or a transformer then depends on two angles and one reactance:');
+    if(!(x.lines.length + x.trs.length)) noWires(d, x);
+    else {
+    d.p('The study uses the linear form of the load flow. Every voltage is taken as nominal, resistance is left out, and the angles between buses are taken as small enough for their sine to equal the angle itself. The flow on ' + (x.trs.length ? (x.lines.length ? 'a line or a transformer' : 'a transformer') : 'a line') + ' then depends on two angles and one reactance:');
     d.math('dcflow');
     d.where([['Pik', 'active power that flows from bus i to bus k'], ['ti', 'voltage angles at the two buses, in radians'], ['x', 'reactance of the branch, per unit']]);
     d.p(shift && 'The phase shift of a transformer adds to the angle between its two ends.', 'At every bus, what flows out has to equal what the sources there give less what the loads draw:');
     d.math('dcbal');
     d.where([['Pin', 'active power that sources give and loads draw at bus i']]);
     d.p('This is one set of linear equations, solved in a single step. The slack source of ' + (x.islands.length > 1 ? 'each separate part of the network' : 'the network') + ' supplies the load that the other sources do not, and its bus sets the zero of the angles.');
+    }
     if(x.rated.length){
       d.h(x.links.length ? 'Loading and HVDC links' : 'Loading');
       d.p('With no reactive power in the model, the loading of a branch is its active power against its rating:');
@@ -375,7 +403,7 @@
     d.h('The network');
     d.bullets([
       'The network is balanced between its three phases and in steady state. The study covers a single moment, with no change over time.',
-      !x.ac && 'Every voltage is 1 per unit. Resistance, reactive power and the losses of lines and transformers are not part of the model.',
+      !x.ac && 'Every voltage is 1 per unit. Resistance, reactive power and the losses of ' + wires(x) + ' are not part of the model.',
       x.ac && x.trs.length > 0 && 'Transformer taps stay where they are set. Nothing moves to bring a voltage back within its limits.',
       typedL.length > 0 && (typedL.length === x.lines.length ? (x.lines.length === 1 ? 'The line is' : 'The lines are') : first(count(typedL.length, 'line is', 'lines are', R), R)) + ' described by standard types with data for 50 Hz. ' + (typedL.length === 1 ? 'Its rating is' : 'Their ratings are') + ' √3 × nominal voltage × rated current × number of circuits.',
       typedT.length > 0 && (typedT.length === x.trs.length ? (x.trs.length === 1 ? 'The transformer is' : 'The transformers are') : first(count(typedT.length, 'transformer is', 'transformers are', R), R)) + ' described by standard types with data for 50 Hz.'
@@ -435,7 +463,7 @@
     var name = x.raw, bus = function(id){ return name(x.by[id]); }, keep = kept(x);
     d.section('Input Data');
     d.p('The network has ' + R.list([count(x.buses.length, 'bus', 'buses', R), x.lines.length && count(x.lines.length, 'line', 'lines', R), x.trs.length && count(x.trs.length, 'transformer', 'transformers', R), x.links.length && count(x.links.length, 'HVDC link', 'HVDC links', R),
-      x.gens.length && count(x.gens.length, 'generating unit or grid', 'generating units and grids', R), x.loads.length && count(x.loads.length, 'load', 'loads', R), x.shunts.length && count(x.shunts.length, 'shunt', 'shunts', R), x.stores.length && count(x.stores.length, 'storage unit', 'storage units', R)].filter(Boolean)) + '. The tables below hold what was entered for each.');
+      [['grid', 'grid connection'], ['gen', 'generator'], ['pv', 'solar plant'], ['wind', 'wind farm']].map(function(k){ var n = x.gens.filter(function(e){ return (e.grid ? 'grid' : e.style || 'gen') === k[0]; }).length; return n && count(n, k[1], k[1] + 's', R); }), x.loads.length && count(x.loads.length, 'load', 'loads', R), x.shunts.length && count(x.shunts.length, 'shunt', 'shunts', R), x.stores.length && count(x.stores.length, 'storage unit', 'storage units', R)].flat().filter(Boolean)) + '. The tables below hold what was entered for each.');
     d.h('Method and limits');
     d.pairs([
       ['Load flow', x.ac ? 'AC, Newton-Raphson' : 'DC, linear'],
@@ -510,8 +538,9 @@
     d.section('Results');
     d.p('The load flow gives the ' + (x.ac ? 'voltage' : 'angle') + (x.buses.length === 1 ? ' at the bus' : ' at every bus') + (x.ways.length ? ' and the power on every branch' : '') + ' for the moment studied.' + (x.checked ? ' The results are then held against the limits.' : ''));
     var top = x.rated[0], lo = x.vols[0], hi = x.vols[x.vols.length - 1], alone = function(b){ return x.vols.filter(function(o){ return x.v(V(o)) === x.v(V(b)); }).length === 1; };
+    var unknowns = x.buses.some(function(b){ return x.res.bus[b.id].control !== 'Slack'; });
     d.metrics([
-      { label: 'Load flow', value: x.ac ? 'Converged' : 'DC, linear', sub: x.ac ? (x.iters ? 'in ' + count(x.iters, 'step', 'steps', R) : 'nothing to solve') : 'solved in one step' },
+      { label: 'Load flow', value: !x.ac ? 'DC, linear' : unknowns ? 'Converged' : 'Solved', sub: !x.ac ? 'solved in one step' : !unknowns ? 'no unknowns to find' : x.iters ? 'in ' + count(x.iters, 'step', 'steps', R) : 'at the first guess' },
       !x.ac && !x.links.length ? { label: 'Losses', value: 'None', sub: 'left out of a DC load flow' } : { label: 'Losses', value: x.p(x.loss) + ' MW', sub: x.supply > EPS ? (x.loss > EPS ? part(x.loss, x.supply) + ' of ' : 'of ') + x.p(x.supply) + ' MW supplied' : '' },
       x.ac && { label: 'Voltage range', value: x.v(V(lo)) === x.v(V(hi)) ? x.v(V(lo)) : x.v(V(lo)) + '–' + x.v(V(hi)), sub: 'p.u.' + (x.v(V(lo)) === x.v(V(hi)) ? '' : alone(lo) && alone(hi) ? ', ' + name(lo) + ' to ' + name(hi) : alone(lo) ? ', lowest at ' + name(lo) : alone(hi) ? ', highest at ' + name(hi) : '') },
       x.ways.length > 0 && { label: 'Highest loading', value: top ? x.ld(B(top).load) : '–', sub: top ? (x.rated[1] && x.ld(B(x.rated[1]).load) === x.ld(B(top).load) ? 'more than one branch' : name(top)) : 'no branch has a rating' }
@@ -524,7 +553,7 @@
       (x.ac || seen) && (seen ? 'A line' + (x.trs.length ? ' or a transformer' : '') + ' is drawn thicker as its loading rises. ' : '') + 'Colour starts to show as ' + (x.ac && seen ? 'a voltage or a loading' : x.ac ? 'a voltage' : 'a loading') + ' nears its limit, and red marks what is past one.');
     d.fig('sld', pic, 'Single-line diagram' + (x.title ? ', ' + x.title : ''));
     d.p(sources(x, R), sinks(x, R));
-    d.p(x.rated.length > 0 && loadings(x, R), x.ac && volts(x, R));
+    d.p(x.rated.length > 0 && loadings(x, R), x.ac && x.buses.length > 1 && volts(x, R));
     if(x.ac) d.p(mvar(x, R));
 
     if(x.checked) limits(d, x, R);
@@ -533,7 +562,7 @@
     var keep = x.keep, many = x.islands.length > 1, partOf = {};
     x.islands.forEach(function(i, n){ Object.keys(i.inside).forEach(function(id){ partOf[id] = n + 1; }); });
     var bs = keep(x.buses), flows = x.lines.length + x.trs.length > 0;
-    d.p('{tab:bus} gives ' + (x.ac ? 'the voltage and angle' : 'the angle') + ' at ' + (bs.length < x.buses.length ? 'the ' + bs.length + ' buses ' + (x.ac ? 'outside or nearest their voltage limits' : 'that send or take the most power') : x.buses.length === 1 ? 'the bus' : 'each bus') + (flows ? ', and the power the bus sends into its lines and transformers. That power is negative at a bus that takes more than it gives' : '') + '.', angles(x, R));
+    d.p('{tab:bus} gives ' + (x.ac ? 'the voltage and angle' : 'the angle') + ' at ' + (bs.length < x.buses.length ? 'the ' + bs.length + ' buses ' + (x.ac ? 'outside or nearest their voltage limits' : 'that send or take the most power') : x.buses.length === 1 ? 'the bus' : 'each bus') + (flows ? ', and the power ' + (x.buses.length === 1 ? 'the bus' : 'each one') + ' sends into its ' + wires(x) + '. That power is negative at a bus that takes more than it gives' : '') + '.', angles(x, R));
     d.table('bus', { caption: 'Buses', cols: [L('Bus')].concat(x.ac ? [L('Type'), N('Voltage\n(p.u.)'), N('Voltage\n(kV)')] : [], [N('Angle\n(°)')], flows ? [N('Active\n(MW)')] : [], flows && x.ac ? [N('Reactive\n(MVAr)')] : [], many ? [N('Part')] : []),
       rows: bs.map(function(b){ var r = x.res.bus[b.id], n = x.net(b); return [name(b)].concat(x.ac ? [r.control || '–', x.v(r.v), thousands(LF.fmt.kv(r.vkv))] : [], [zero(LF.fmt.ang(r.ang))], flows ? [x.p(n.p)] : [], flows && x.ac ? [x.p(n.q)] : [], many ? [String(partOf[b.id])] : []); }),
       note: [bs.length < x.buses.length && (x.buses.length - bs.length) + ' more buses are not shown.', many && 'Part numbers the separate parts of the network; angles compare only within one part.'].filter(Boolean).join(' ') });
@@ -549,14 +578,15 @@
         rows: rows, total: tot ? 1 : 0, note: [ws.length < x.ways.length && (x.ways.length - ws.length) + ' more branches are not shown.', q && x.links.length > 0 && 'An HVDC link has no reactive power in this model.', x.rated.length > 0 && ws.some(function(e){ return !isFinite(B(e).load); }) && 'A dash under Loading is a branch with no rating.'].filter(Boolean).join(' ') });
     }
 
-    var all = x.gens.concat(x.stores, x.loads, x.shunts);
-    if(all.length){
+    var all = x.gens.concat(x.stores, x.loads, x.shunts), ideal = x.islands.filter(function(i){ return i.ideal && i.live; });
+    if(all.length + ideal.length){
       d.h('Sources and loads');
-      var ds = keep(all), sup = function(e){ return e.c === 'Generator' || e.c === 'StorageUnit'; };
-      d.p('{tab:dev} gives the power of ' + (ds.length < all.length ? 'the ' + ds.length + ' largest devices' : all.length === 1 ? 'the one device on the network' : 'every device') + '. ' + (all.some(sup) ? 'It is positive when a source gives power' + (all.some(function(e){ return !sup(e); }) ? ' or a load draws it' : '') : 'It is positive when a load draws power') + '.', balance(x, R));
+      var ds = keep(all), sup = function(e){ return e.c === 'Generator' || e.c === 'StorageUnit'; }, given = ideal.length || all.some(sup);
+      d.p('{tab:dev} gives the power of ' + (ds.length < all.length ? 'the ' + ds.length + ' largest devices' : all.length === 1 ? 'the one device on the network' : 'every device') + (ideal.length ? ' and of ' + (ideal.length === 1 ? 'the ideal source' : 'each ideal source') : '') + '. ' + (given ? 'It is positive when a source gives power' + (all.some(function(e){ return !sup(e); }) ? ' or a load draws it' : '') : 'It is positive when a load draws power') + '.', balance(x, R));
       var shQ = x.shunts.length > 0;
       d.table('dev', { caption: 'Sources and loads', cols: [L('Device'), L('Kind'), L('Bus'), N('Active\n(MW)')].concat(x.ac ? [N('Reactive\n(MVAr)'), N('Power\nfactor')] : []),
-        rows: ds.map(function(e){ var r = dev(e); return [name(e), e.c === 'Generator' ? kindOf(e) + (x.ac ? ', ' + r.control : '') : LF.WORD[e.c], bus(e.bus), x.p(r.p)].concat(x.ac ? [x.p(r.q), LF.fmt.pf(r.p, r.q)] : []); }),
+        rows: ds.map(function(e){ var r = dev(e); return [name(e), e.c === 'Generator' ? kindOf(e) + (x.ac ? ', ' + r.control : '') : LF.WORD[e.c], bus(e.bus), x.p(r.p)].concat(x.ac ? [x.p(r.q), LF.fmt.pf(r.p, r.q)] : []); })
+          .concat(ideal.map(function(i){ return ['Ideal source', 'Ideal' + (x.ac ? ', Slack' : ''), bus(i.bus.id), x.p(i.p)].concat(x.ac ? [x.p(i.q), LF.fmt.pf(i.p, i.q)] : []); })),
         note: [ds.length < all.length && (all.length - ds.length) + ' more devices are not shown.', x.ac && shQ && 'The reactive power of a shunt is what it gives.'].filter(Boolean).join(' ') });
     }
   }
@@ -571,7 +601,7 @@
     var l = lead(S, pr, nm, 'sources', R);
     if(l.all) return 'The ' + tot + ' supplied comes in equal parts from ' + (n <= 3 ? R.list(S.map(nm)) : 'the ' + R.count(n) + ' sources') + '.';
     if(n <= 3) return 'Of the ' + tot + ' supplied, ' + R.list(S.map(function(s){ return pr(s) + ' MW comes from ' + nm(s); })) + '.';
-    return 'The ' + tot + ' supplied comes from ' + R.count(n) + ' sources. The largest ' + (l.n > 1 ? 'are ' : 'is ') + l.text + ', at ' + l.at + ' MW' + (l.n > 1 ? ' each' : ', ' + R.pct(S[0].p / x.supply) + ' of it') + '.';
+    return 'The ' + tot + ' supplied comes from ' + R.count(n) + ' sources. ' + (l.n > 3 ? R.cap(R.count(l.n)) + ' sources of ' + l.at + ' MW each are the largest.' : 'The largest ' + (l.n > 1 ? 'are ' : 'is ') + l.text + ', at ' + l.at + ' MW' + (l.n > 1 ? ' each' : ', ' + R.pct(S[0].p / x.supply) + ' of it') + '.');
   }
   function sinks(x, R){
     var S = x.snk, n = S.length, nm = function(s){ return sourceName(x, s); }, pr = function(s){ return x.p(s.p); }, tot = x.p(x.demand) + ' MW';
@@ -579,7 +609,7 @@
     if(n === 1) return R.cap(nm(S[0])) + ' alone ' + (S[0].kind === 'load' || S[0].kind === 'shunt' ? 'draws' : 'takes in') + ' power, ' + tot + '.';
     var l = lead(S, pr, nm, 'of them', R), plain = S.every(function(s){ return s.kind === 'load'; });
     if(l.all) return plain ? 'The ' + R.count(n) + ' loads draw the same, ' + l.at + ' MW each.' : 'It goes in equal parts of ' + l.at + ' MW to ' + kinds(S, R) + '.';
-    return (plain ? 'The ' + R.count(n) + ' loads draw ' + tot + ' together' : first(kinds(S, R), R) + ' take ' + tot + ' together') + ', and the largest ' + (l.n > 1 ? 'are ' : 'is ') + (l.n > 3 ? R.count(l.n) + ' of them' : l.text) + ', at ' + l.at + ' MW' + (l.n > 1 ? ' each' : '') + '.';
+    return (plain ? 'The ' + R.count(n) + ' loads draw ' + tot + ' together' : first(kinds(S, R), R) + ' take ' + tot + ' together') + (l.n > 3 ? ', and ' + R.count(l.n) + (plain ? ' loads' : ' of them') + ' of ' + l.at + ' MW each are the largest.' : ', and the largest ' + (l.n > 1 ? 'are ' : 'is ') + l.text + ', at ' + l.at + ' MW' + (l.n > 1 ? ' each' : '') + '.');
   }
   function loadings(x, R){
     var B = x.B, T = x.rated, pr = function(e){ return x.ld(B(e).load); }, l = lead(T, pr, x.tag, 'branches', R), u = function(e){ return e.c === 'Link' || !x.ac ? ' MW' : ' MVA'; };
@@ -591,10 +621,10 @@
   }
   function volts(x, R){
     var V = x.V, pr = function(b){ return x.v(V(b)); }, up = x.vols.slice().reverse();
-    if(x.buses.length === 1) return R.cap(x.nm(x.buses[0])) + ' is held at ' + pr(x.buses[0]) + ' per unit.';
     var lo = lead(x.vols, pr, x.nm, 'buses', R), hi = lead(up, pr, x.nm, 'buses', R);
     if(lo.at === hi.at) return (x.buses.length === 2 ? 'Both' : 'All of the') + ' buses are at ' + lo.at + ' per unit.';
     var held = function(l){ return l.n === 1 && x.res.bus[l.e.id].control !== 'PQ'; };
+    if(commas(lo, hi)) return 'The lowest voltage is ' + lo.at + ' per unit (' + lo.text + (held(lo) ? ', which is held there' : '') + '), and the highest ' + hi.at + ' per unit (' + hi.text + (held(hi) ? ', which is held there' : '') + ').';
     return 'The lowest voltage is ' + lo.at + ' per unit at ' + lo.text + (held(lo) ? ', which is held there' : '') + ', and the highest ' + hi.at + ' per unit at ' + hi.text + (held(hi) ? ', which is held there' : '') + '.';
   }
   // Reactive power: what the units give, what the loads take, and what the branches make or use up.
@@ -612,7 +642,7 @@
     var Q = reactive(x), most = Q[0];
     if(Q.length > 1 && most && Math.abs(most.q) > EPS){
       var other = Q.filter(function(q){ return q.q * most.q < 0 && Math.abs(q.q) > EPS; }), one = other[0];
-      out.push('Of the units that hold a voltage, ' + x.nm(most.e) + (most.q > 0 ? ' gives' : ' absorbs') + ' the most, ' + f(most.q) + (one ? ', while ' + (other.length === 1 ? x.nm(one.e) + (one.q > 0 ? ' gives ' : ' absorbs ') + f(one.q) : R.count(other.length) + ' units ' + (one.q > 0 ? 'give' : 'absorb') + ' some') : '') + '.');
+      out.push('Of the units that hold a voltage, ' + holder(x, most) + (most.q > 0 ? ' gives' : ' absorbs') + ' the most, ' + f(most.q) + (one ? ', while ' + (other.length === 1 ? holder(x, one) + (one.q > 0 ? ' gives ' : ' absorbs ') + f(one.q) : R.count(other.length) + ' units ' + (one.q > 0 ? 'give' : 'absorb') + ' some') : '') + '.');
     }
     return out.join(' ');
   }
@@ -634,7 +664,7 @@
         tight && x.buses.length > 1 && x.buses.filter(function(b){ return small(room(x, b).by) === small(t.by); }).length === 1 && 'The voltage nearest a limit is that of ' + x.nm(tight) + ', ' + (t.by < 5e-6 ? 'at the ' : small(t.by) + ' per unit from the ') + t.side + ' limit of ' + num(t.at) + '.');
     }
     d.p(x.unrated > 0 && first(count(x.unrated, 'branch has', 'branches have', R), R) + ' no rating and could not be checked.',
-      x.past.length > 0 && 'The rating of a source is not one of the limits. ' + (x.past.length === 1 ? R.cap(x.nm(x.past[0])) + ' runs past its own' : first(R.count(x.past.length) + ' sources run past theirs', R) + ', the furthest ' + x.nm(x.past[0])) + ', at ' + x.p(Math.abs(x.res.dev[x.past[0].id].p)) + ' MW against ' + x.p(x.past[0].p_nom) + ' MW.');
+      x.past.length > 0 && 'The rating of a source is not one of the limits. ' + (x.past.length === 1 ? '' : first(R.count(x.past.length) + ' sources are past their ratings', R) + '. The furthest is ') + R.cap(x.nm(x.past[0])).replace(/^The /, x.past.length === 1 ? 'The ' : 'the ') + (x.past.length === 1 ? '' : ', which') + (x.res.dev[x.past[0].id].p < 0 ? ' takes in ' : ' gives ') + x.p(Math.abs(x.res.dev[x.past[0].id].p)) + ' MW against a rating of ' + x.p(x.past[0].p_nom) + ' MW.');
   }
   function small(v){ return v >= 0.0005 || v < 1e-9 ? v.toFixed(3).replace('-', '') : v < 5e-6 ? '<0.00001' : v.toFixed(5).replace(/0+$/, ''); }
   function room(x, b){ var v = x.V(b), a = v - x.vmin, c = x.vmax - v; return a <= c ? { by: a, side: 'lower', at: x.vmin } : { by: c, side: 'upper', at: x.vmax }; }

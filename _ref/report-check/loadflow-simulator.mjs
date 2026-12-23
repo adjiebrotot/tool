@@ -39,11 +39,11 @@ export default {
     const over = rated.filter(b => b.load > d.lmax + 1e-9), low = d.ac ? d.bus.filter(b => b.v < d.vmin - 1e-9) : [], high = d.ac ? d.bus.filter(b => b.v > d.vmax + 1e-9) : [], n = over.length + low.length + high.length;
     const word = k => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][k] || String(k);
     if (rated.length) out.push([5, 'the highest loading', rated[0].load.toFixed(1) + '%'], [5, 'the branch that carries it', rated[0].name], [1, 'the most loaded branch', rated[0].name]);
-    if (d.ac || rated.length) out.push([1, 'how many are past a limit', n ? new RegExp('\\b' + word(n) + ' things? (is|are)\\b', 'i') : /\bNothing is\. /], [5, 'whether a limit is crossed', n ? /past the limit/ : /No (voltage|loading)[^.]* is past its limit/]);
+    if (d.ac || rated.length) out.push([1, 'how many are past a limit', n ? new RegExp(n === 1 ? '\\bOne thing is\\b' : '\\bpassed in ' + word(n) + ' places\\b') : /\bNothing is\. /], [5, 'whether a limit is crossed', n ? /past the limit/ : /No (voltage|loading)[^.]* is past its limit/]);
     if (over.length) out.push([5, 'the loadings past the limit', word(over.length) + ' loading']);
     if (low.length + high.length) out.push([5, 'the voltages past a limit', word(low.length + high.length) + ' voltage']);
     if (d.ac && d.bus.length > 1) { const v = d.bus.slice().sort((a, b) => a.v - b.v), a = v[0], z = v[v.length - 1];
-      if (z.v - a.v > 0.002) out.push([5, 'the lowest voltage and its bus', new RegExp('lowest voltage is (' + a.v.toFixed(3) + '|' + a.v.toFixed(4) + ') per unit at [^.]*' + a.name.replace(/[.,()/]/g, '.'))], [5, 'the highest voltage', z.v.toFixed(3)]); }
+      if (z.v - a.v > 0.002) out.push([5, 'the lowest voltage and its bus', new RegExp('lowest voltage is (' + a.v.toFixed(3) + '|' + a.v.toFixed(4) + ') per unit (at |\\()[^.]*' + a.name.replace(/[.,()/]/g, '.'))], [5, 'the highest voltage', z.v.toFixed(3)]); }
     return out;
   }
 };
