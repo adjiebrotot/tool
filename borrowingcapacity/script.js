@@ -470,14 +470,14 @@ function applyVisibility(){
   markFirstRows();
 }
 
-// A row separator belongs BETWEEN two visible rows: never under a card's own
-// border, and never under a group title. CSS cannot express "first row still
+// A row separator belongs BETWEEN two visible rows, never under a card's own
+// border (a .field-group's title has its own line, from shared.css). CSS cannot express "first row still
 // showing" because a hidden row is display:none rather than absent, so the
 // first visible row of each card is marked here, on the same pass that decided
 // what is visible in the first place.
 const RULED = ':scope > .field-row, :scope > .toggle-row, :scope > .slider-block';
 function markFirstRows(){
-  document.querySelectorAll('.field-group, .mode-block, .ctrl-panel').forEach(block => {
+  document.querySelectorAll('.mode-block, .ctrl-panel').forEach(block => {
     let first = true;
     block.querySelectorAll(RULED).forEach(row => {
       const shown = row.style.display !== 'none';

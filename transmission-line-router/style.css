@@ -102,6 +102,7 @@ body.light{
 .btn-add:disabled{opacity:.5;cursor:not-allowed;}
 .btn-add:disabled:hover{border-color:var(--border);color:var(--muted);}
 .terr-table{margin-top:4px;}
+.terr-table>.field-sub{padding-bottom:8px;}
 .terr-head,.terr-row{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 60px;gap:6px;align-items:center;}
 .terr-head{font-size:.74rem;font-weight:700;color:var(--muted);padding:8px 0 4px;}
 .terr-head>span:nth-child(n+2){text-align:center;justify-content:center;}

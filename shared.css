@@ -311,18 +311,26 @@ input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;}
        <div class="fg-sub" id="…">…rows shown/hidden together…</div>
        <div class="fg-body">…free-form content that is not a row…</div>
      </div>
-   Every row inside is ruled off from the one above it, the first included,
-   so a hidden row never leaves a doubled or missing hairline. A .fg-sub is a
-   plain wrapper that shows or hides a run of rows as one; its rows are ruled
-   the same way as the group's own. */
+   The title carries its own hairline, whatever comes after it: a row, a
+   drawing, a table, a note. It overlaps the first row's line, so a group that
+   opens on a row shows one line, not two. Every row inside is ruled off from
+   the one above it, so a hidden row never leaves a doubled or missing line. A
+   .fg-sub is a plain wrapper that shows or hides a run of rows as one; its
+   rows are ruled the same way as the group's own. A note (.field-sub, .note)
+   is no row: it takes no line, and keeps clear of the title above it and the
+   box's edge below it. */
 .field-group{border:1px solid var(--border);border-radius:12px;padding:0 14px 6px;margin-top:14px;background:var(--bg-subtle);}
 .ctrl-panel>.field-group:first-child{margin-top:0;}
 .group-title{font-size:var(--fs-xs);font-weight:700;color:var(--accent-strong);padding:10px 0 2px;}
+.field-group>.group-title{border-bottom:1px solid var(--border);margin-bottom:-1px;}
 .field-group>.field-row,.field-group>.field-cols,.field-group>.toggle-row,.field-group>.slider-block{border-top:1px solid var(--border);}
 .field-group>.slider-block{padding-top:12px;}
 .field-group>.fg-sub>.field-row,.field-group>.fg-sub>.field-cols,.field-group>.fg-sub>.toggle-row,.field-group>.fg-sub>.slider-block{border-top:1px solid var(--border);}
 .field-group>.fg-sub>.slider-block{padding-top:12px;}
 .field-group>.fg-body{padding:8px 0 8px;}
+.field-group>:first-child{border-top:none;}
+.field-group>.group-title+:is(.note,.field-sub){padding-top:8px;}
+.field-group>.field-sub,.field-group>.fg-sub>.field-sub{padding-bottom:8px;}
 
 .field-label{font-weight:700;font-size:.9rem;}
 .field-sub{color:var(--muted);font-size:.8rem;line-height:1.35;margin-top:2px;}

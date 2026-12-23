@@ -276,8 +276,9 @@ Scale the rigor to the risk:
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
   reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
   and opens the shared list), `node _ref/layout-check.mjs <tool>` (fields on one line are a
-  `.field-cols`, no stray or doubled hairline, no words cut at a drawing's edge; a dialog or
-  inspector gets its state in `STATES` there), `node _ref/date-check.mjs <tool>` (every date is a dressed date
+  `.field-cols`, no missing, stray or doubled hairline, every group closes with air, segmented
+  controls, switches and sliders keep the shared look, no words cut at a drawing's edge; a dialog,
+  an inspector or a form that waits for a file gets its state in `STATES` there), `node _ref/date-check.mjs <tool>` (every date is a dressed date
   picker, never a text field) and `node _ref/theme-check.mjs <tool>` (the day and night toggle
   flips every page of the tool, its AI page and guide included, from a click and from code;
   the guide's demo frames follow; a coloured table cell keeps its colour under the mouse, in

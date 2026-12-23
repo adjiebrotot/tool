@@ -566,6 +566,8 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-crumbs button { border: 0; background: transparent; padding: 1px 3px; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; border-radius: 4px; }
 .sdb-crumbs button:hover { text-decoration: underline; }
 .sdb-insp .field-group { margin-top: 12px; }
+/* A group that ends on a list, a note or a button closes with the air a row leaves under it */
+.sdb-insp .field-group > :last-child:not(.field-row, .field-cols, .toggle-row, .slider-block, .sdb-part), .sdb-qb .field-group > .sdb-cir:last-child { margin-bottom: 8px; }
 .sdb-insp .group-title { display: flex; align-items: center; gap: 8px; }
 .sdb-insp .group-title .sdb-link { margin-left: auto; }
 .sdb-insp .field-row { padding: 8px 0 10px; gap: 6px; }
@@ -826,8 +828,6 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-pv-box svg { display: block; width: 100%; height: auto; }
 .sdb-pv-pane .sdb-qb-sum { margin: 1px 0 0; }
 .sdb-pv-pane .sdb-qb-go { margin-top: 0; }
-/* Every group's heading has a line under it, one that opens on a drawing or on switches too */
-.sdb-qb .field-group > .sdb-cir, .sdb-qb .field-group > .sdb-qb-works { border-top: 1px solid var(--border); }
 .sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 
 /* The Quick Builder's lines and cables: the land with a stroke where each crosses it, the Add row, the list (ui/circuits.js) */

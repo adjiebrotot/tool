@@ -174,14 +174,14 @@
     {
      "key": "hasInvest",
      "label": "Rent, dividends or an investment property",
-     "group": "Income",
+     "group": "Income: Anything else you receive",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "hasGov",
      "label": "Family Tax Benefit, pension or child support",
-     "group": "Income",
+     "group": "Income: Anything else you receive",
      "kind": "checkbox",
      "default": false
     },
@@ -517,42 +517,42 @@
     {
      "key": "hasHomeLoan",
      "label": "Another home or investment loan",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "hasCard",
      "label": "Credit card or line of credit",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": true
     },
     {
      "key": "hasPersonal",
      "label": "Personal or car loan",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "hasBnpl",
      "label": "Buy now pay later",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "hasSupport",
      "label": "Child support or maintenance paid",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": false
     },
     {
      "key": "hasRefi",
      "label": "A facility closing or refinancing at settlement",
-     "group": "Debts",
+     "group": "Debts: Tick what you have",
      "kind": "checkbox",
      "default": false
     },

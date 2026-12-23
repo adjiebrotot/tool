@@ -262,7 +262,9 @@ opens the shared list and a pick fires exactly one `change`. `ONLY=<path>` runs 
 
 `node _ref/layout-check.mjs` loads every page at a desk's width and a phone's, opens its folded
 panels and the dialogs it knows (`STATES` in the file), and fails a hairline over part of a row
-of fields, two hairlines one just under the other, words cut at the edge of an inline SVG, a
+of fields, two hairlines one just under the other, a missing one (under a group's heading, or
+between two of its rows), a group flush with its own edge, a segmented control, switch or slider
+that does not look like the shared one, words cut at the edge of an inline SVG, a
 button that is not at the end of its row of fields, and a tool's stylesheet that puts a line on
 a bare `.field-row`. Name the tool (`node _ref/layout-check.mjs substation-designer`) to run one.
 

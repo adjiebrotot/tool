@@ -718,15 +718,20 @@ outside any box rather than in a one-row group.
 </div>
 ```
 
+- **Every heading has its hairline**, drawn by the `.group-title` itself, so a group that opens on
+  a table, a drawing, an upload box or a note looks like its neighbours. Never add that line to
+  the first block, and never take it off.
 - Every `.field-row`, `.toggle-row` and `.slider-block` in a group is ruled off from
-  the one above it, the first included, so hiding a row never leaves a doubled or
-  missing hairline. Drop any inline `border-top:none;padding-top:0` a row carried as
+  the one above it, so hiding a row never leaves a doubled or missing hairline (the first row's
+  line and the heading's lie on each other). Drop any inline `border-top:none;padding-top:0` a row carried as
   the first thing in its panel.
 - `.fg-sub` is a plain wrapper for a run of rows that show or hide as one (a Simple /
-  Detailed mode). Its rows are ruled like the group's own.
-- **The groups of one form open alike.** The line under a heading is the first row's, so a
-  group that opens on something else (a drawing, a grid of switches) has none: give that first
-  block `border-top: 1px solid var(--border)`, so its heading matches its neighbours'.
+  Detailed mode, the fields an option brings). Its rows are ruled like the group's own, the first
+  included. Inside a group use this, never `.field-stack`, which leaves the first row unruled.
+- **A note is not a row.** A `.field-sub`, `.note` or `.derived` under a row explains that row and
+  takes no line of its own.
+- **A group closes with air**: 8px or more under its last word or box. A row brings its own; a
+  tool's own block (a table, chips, a list, a row of buttons) needs a bottom padding or margin.
 - The first group in a `.ctrl-panel` sits flush with the panel's padding.
 
 The older bare `.section-label` (an uppercase label with an underline, rows loose
@@ -761,7 +766,7 @@ because `.field-row` used to. What stacks the rows rules them off:
 
 | The rows are in | The line comes from |
 | --- | --- |
-| `.field-group`, or a `.fg-sub` in one | shared.css, over every row, the first included |
+| `.field-group`, or a `.fg-sub` in one | shared.css, under the heading and over every row |
 | `.ctrl-panel` | shared.css, between the rows |
 | Any other box: a dialog's body, a card's fold, rows shown together | add `.field-stack` to the box: between the rows |
 
@@ -773,9 +778,19 @@ rows are in the wrong kind of box.
 margin round a diagram is worked out from what stands furthest out (a stroke, then the number
 beyond it, then half the number's height), not guessed.
 
-Check both with `node _ref/layout-check.mjs <tool>`, at a desk's width and a phone's: no line
-over part of a row, no doubled line, no words cut at a drawing's edge. A form that shows only
-after a click (a dialog, an inspector) is opened from `STATES` in that file: add yours.
+### One look for a shared part
+
+A segmented control's picked option is `--accent-strong`, an on and off switch is the shared
+`.toggle-switch`, and a slider names both ends and takes a typed value (`SharedSlider`, automatic on
+the finance tools; any other calls `SharedSlider.scan()` once). Use the shared markup and leave its
+colours, sizes and weights out of the tool's stylesheet: every tool that had drifted held a private
+copy of one of these.
+
+Check all of this with `node _ref/layout-check.mjs <tool>`, at a desk's width and a phone's: no line
+missing, doubled or over part of a row, no group flush with its edge, no words cut at a drawing's
+edge, no shared part with a look of its own. It opens every tab, the Detailed forms and the switches;
+`--every` also tries each option of each control. A form that shows only after a click or a file (a
+dialog, an inspector, a video) is opened from `STATES` in that file: add yours.
 
 ### Slider Block
 

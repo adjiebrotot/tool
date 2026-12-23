@@ -40,7 +40,8 @@ build step, no server.
   editors that keep the work on close. Find each button in `_ref/button-map.md`, see
   **Buttons and Icons** in the design reference, and run `node _ref/button-check.mjs`.
 - **Rows of fields**: fields side by side go in a `.field-cols`; the hairline comes from the box
-  the rows are in (`.field-group`, `.ctrl-panel`, `.field-stack`), never from the field. See
+  the rows are in (`.field-group`, `.ctrl-panel`, `.field-stack`), never from the field, and a
+  group's heading draws its own. Rows shown together inside a group are a `.fg-sub`. See
   **The hairline belongs to the stack** in the design reference, and run
   `node _ref/layout-check.mjs <tool>`.
 - **Do not edit the root `index.html`** unless the user explicitly asks.

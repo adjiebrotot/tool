@@ -162,8 +162,8 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
 
-    <div class="sb-section">
-      <h3>Output</h3>
+    <div class="field-group">
+      <div class="group-title">Output</div>
       <div class="slider-block">
         <div class="slider-head">
           <span class="slider-label">Width <span class="tip-icon" data-tip="The height follows from this and the source aspect ratio, so nothing is stretched.">?</span></span>
@@ -182,52 +182,57 @@
       </div>
     </div>
 
-    <div class="sb-section">
-      <h3>Quality</h3>
+    <div class="field-group">
+      <div class="group-title">Quality</div>
       <div class="slider-block">
         <div class="slider-head">
           <span class="slider-label">Color Accuracy <span class="tip-icon" data-tip="How carefully the palette is chosen. Higher samples more of the image: truer colours, slower conversion.">?</span></span>
-          <span class="slider-value" id="qualVal">High</span>
+          <span class="slider-value" id="qualVal" data-no-edit>Med</span>
         </div>
         <input type="range" id="qualSlider" min="1" max="5" step="1" value="3">
+        <div class="range-ends" aria-hidden="true"><span>Max</span><span>Draft</span></div>
       </div>
-      <div class="slider-head" style="margin-bottom:5px;">
-        <span class="slider-label" style="font-size:0.85rem;">Dithering <span class="tip-icon" id="ditherTip" data-tip="">?</span></span>
-      </div>
-      <div class="toggle-row" id="ditherGroup">
-        <button class="tbtn active" data-val="none">None</button>
-        <button class="tbtn" data-val="bayer">Bayer</button>
-        <button class="tbtn" data-val="floyd">Floyd-S</button>
-      </div>
-    </div>
-
-    <div class="sb-section">
-      <h3>Playback Speed <span class="tip-icon" data-tip="The preview and the exported GIF use the same speed, so what you see is what you get.">?</span></h3>
-      <div class="toggle-row" id="speedGroup">
-        <button class="tbtn" data-speed="0.25">0.25×</button>
-        <button class="tbtn" data-speed="0.5">0.5×</button>
-        <button class="tbtn active" data-speed="1">1×</button>
-        <button class="tbtn" data-speed="1.5">1.5×</button>
-        <button class="tbtn" data-speed="2">2×</button>
-        <button class="tbtn" data-speed="3">3×</button>
-        <button class="tbtn" data-speed="4">4×</button>
+      <div class="field-row">
+        <div class="field-label">Dithering <span class="tip-icon" id="ditherTip" data-tip="">?</span></div>
+        <div class="seg-group seg-fill" id="ditherGroup">
+          <button class="seg-btn active" data-val="none">None</button>
+          <button class="seg-btn" data-val="bayer">Bayer</button>
+          <button class="seg-btn" data-val="floyd">Floyd-S</button>
+        </div>
       </div>
     </div>
 
-    <div class="sb-section">
-      <h3>Options</h3>
-      <label class="check-row">
-        <input type="checkbox" id="loopCheck" checked>
-        Loop GIF forever
-      </label>
-      <label class="check-row">
-        <input type="checkbox" id="reverseCheck">
-        Reverse frame order
-      </label>
+    <div class="field-group">
+      <div class="group-title">Playback Speed <span class="tip-icon" data-tip="The preview and the exported GIF use the same speed, so what you see is what you get.">?</span></div>
+      <div class="field-row">
+        <div class="seg-group seg-fill" id="speedGroup">
+          <button class="seg-btn" data-speed="0.25">0.25×</button>
+          <button class="seg-btn" data-speed="0.5">0.5×</button>
+          <button class="seg-btn active" data-speed="1">1×</button>
+          <button class="seg-btn" data-speed="1.5">1.5×</button>
+          <button class="seg-btn" data-speed="2">2×</button>
+          <button class="seg-btn" data-speed="3">3×</button>
+          <button class="seg-btn" data-speed="4">4×</button>
+        </div>
+      </div>
     </div>
 
-    <div class="sb-section">
-      <h3>Estimated Output</h3>
+    <div class="field-group">
+      <div class="group-title">Options</div>
+      <div class="field-row">
+        <label class="check-row">
+          <input type="checkbox" id="loopCheck" checked>
+          Loop GIF forever
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="reverseCheck">
+          Reverse frame order
+        </label>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="group-title">Estimated Output</div>
       <div class="metrics-grid">
         <div class="metric"><div class="m-label">Frames</div><div class="m-val" id="metFrames">-</div></div>
         <div class="metric"><div class="m-label">Duration</div><div class="m-val" id="metDuration">-</div></div>
@@ -237,8 +242,8 @@
       <div class="warn-hint" id="memWarn">⚠ Too many frames at this size for the browser to hold: trim the clip, or lower the frame rate or the width.</div>
     </div>
 
-    <div class="sb-section last">
-      <button class="btn-convert" id="convertBtn">▶ Convert to GIF</button>
+    <div class="sb-foot">
+      <button class="btn-primary btn-convert" id="convertBtn">▶ Convert to GIF</button>
       <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
       <div class="status-msg" id="statusMsg">Load a video to get started.</div>
     </div>

@@ -1,13 +1,5 @@
 /* Portfolio DCA Simulator - additions layered on top of ../style.css */
 
-/* Toggle switch (re-declared so this tool is self-sufficient if loaded alone) */
-.toggle-switch{position:relative;display:inline-flex;align-items:center}
-.toggle-switch input{position:absolute;opacity:0;width:0;height:0}
-.toggle-track{width:38px;height:21px;background:var(--input-bg);border:1px solid var(--border);border-radius:999px;position:relative;transition:background .15s,border-color .15s}
-.toggle-knob{position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
-.toggle-switch input:checked + .toggle-track{background:var(--accent);border-color:var(--accent)}
-.toggle-switch input:checked + .toggle-track .toggle-knob{transform:translateX(17px);background:#fff}
-
 /* Drag-to-reorder handle on each asset card. The asset order sets the stacking
    order in Composition Over Time (top of the list = top of the chart). */
 .drag-handle{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted);font-size:1.05rem;line-height:1;cursor:grab;padding:0 2px;margin-left:-2px;letter-spacing:-1px;user-select:none;touch-action:none;transition:color .15s}
@@ -51,7 +43,7 @@
 .weekday-chip{flex:1 1 0;min-width:38px;padding:6px 4px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--input-bg);color:var(--muted);border-radius:8px;cursor:pointer;text-align:center;transition:color .15s,background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .15s,fill .15s,stroke .15s;font-family:inherit;user-select:none;white-space:nowrap}
 .weekday-chip.wp-chip{flex:0 0 auto;padding:6px 14px}
 .weekday-chip:hover{border-color:var(--accent);color:var(--text)}
-.weekday-chip.active{background:var(--accent);color:var(--text-inv);border-color:var(--accent)}
+.weekday-chip.active{background:var(--accent-strong);color:var(--text-inv);border-color:var(--accent-strong)}
 .sched-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .sched-inline .num-input,.sched-inline .txt-input{max-width:120px}
 .sched-inline label{font-size:.8rem;color:var(--muted)}
@@ -91,7 +83,7 @@
 .sub-tabs{display:flex;gap:4px;margin-bottom:12px;background:var(--input-bg);border:1px solid var(--border);border-radius:10px;padding:3px}
 .sub-tab{flex:1 1 0;padding:7px 4px;text-align:center;font-weight:700;font-size:.78rem;cursor:pointer;color:var(--muted);background:transparent;border:none;border-radius:7px;transition:color .15s,background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .15s,fill .15s,stroke .15s;white-space:nowrap;font-family:inherit}
 .sub-tab:hover{color:var(--text)}
-.sub-tab.active{background:var(--accent);color:var(--text-inv)}
+.sub-tab.active{background:var(--accent-strong);color:var(--text-inv)}
 @media(max-width:600px){
   /* Same stacking as the main tabs, so "Rebalancing" is never clipped. */
   .sub-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2}
@@ -106,7 +98,7 @@
 .seg-toggle{display:inline-flex;gap:2px;background:var(--input-bg);border:1px solid var(--border);border-radius:9px;padding:3px;flex-shrink:0}
 .seg-btn{padding:4px 11px;font-size:.78rem;font-weight:700;border:none;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:color .15s,background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .15s,fill .15s,stroke .15s}
 .seg-btn:hover{color:var(--text)}
-.seg-btn.active{background:var(--accent);color:var(--text-inv)}
+.seg-btn.active{background:var(--accent-strong);color:var(--text-inv)}
 
 /* The export cluster itself — .btn-cluster, .btn-sm, .detail-head and their
    phone layout — is shared.css's, so this tool's row is the one every other

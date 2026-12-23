@@ -14,13 +14,20 @@
 //   L3. NO DOUBLED LINE. Two hairlines never run one just under the other.
 //   L4. NOTHING CUT AT A DRAWING'S EDGE. The words of an inline SVG stay inside it.
 //   L5. A BUTTON BESIDE FIELDS ENDS THE ROW, on the line of their boxes.
-//   L6. THE GROUPS OF A FORM OPEN ALIKE. In a form named in EVEN below, every group's heading has
-//       its hairline under it, one that opens on a drawing or on switches too.
+//   L6. EVERY GROUP OPENS ALIKE. A .field-group's heading has its hairline under it, whatever comes
+//       next: a row, a drawing, a table, a note.
+//   L7. NO MISSING LINE. Two rows of a group, one under the other, have a line between them.
+//   L8. A GROUP CLOSES WITH AIR. Its last words or box stand clear of the group's own edge.
+//   L9. ONE LOOK FOR A SHARED PART. In a form, the picked option of a segmented control is the
+//       strong accent, a switch is the site's switch, and a slider names both ends.
 //
-// A form that only shows after a click (a dialog, an inspector) is opened in STATES below: a tool
-// that adds one adds its state there.
+// Each page is read as it opens, with every tab of its card shown, then with its Detailed forms and
+// its switches on. A form that only shows after a click (a dialog, an inspector) is opened in STATES
+// below: a tool that adds one adds its state there. --every goes on to try each option of each
+// control in the form, one at a time (minutes for a tool with many; use it after a change to a
+// form's rows).
 //
-// Run: node _ref/layout-check.mjs [tool ...]     (or ONLY=<path fragment>)
+// Run: node _ref/layout-check.mjs [--every] [tool ...]     (or ONLY=<path fragment>)
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 import { readdirSync, statSync, readFileSync, createReadStream, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -30,7 +37,8 @@ import { dirname, join, relative, extname, normalize } from 'node:path';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const ONLY = process.env.ONLY || '';
-const TOOLS = process.argv.slice(2).map(t => t.replace(/\/+$/, ''));
+const EVERY = process.argv.includes('--every');
+const TOOLS = process.argv.slice(2).filter(t => t !== '--every').map(t => t.replace(/\/+$/, ''));
 const SKIP = new Set(['node_modules', 'logos', 'assets', 'audit', 'embed', 'legacy']);
 const WIDTHS = [[1440, 1000], [412, 915]];
 
@@ -52,6 +60,8 @@ const pickOption = (page, k, v) => page.evaluate(([k, v]) => {
   s.value = v; s.dispatchEvent(new Event('change', { bubbles: true }));
 }, [k, v]);
 const PLOT = [[51.4588375, 6.7310152], [51.4604398, 6.7315542], [51.4602448, 6.7330831], [51.4593129, 6.7327542], [51.459248, 6.7333045], [51.4584534, 6.7334636]];
+const openSample = async p => { await p.evaluate(() => document.getElementById('sampleBtn').click()); await p.waitForFunction(() => document.getElementById('workspace').offsetHeight > 0); };
+const openOptimise = async p => { await p.evaluate(() => document.querySelector('.ctrl-panel [data-opt]').click()); await p.waitForFunction(() => document.querySelector('.opt-modal').offsetHeight > 0); };
 const STATES = {
   'substation-designer/builder/': [
     ['Quick Builder', async p => { await p.waitForFunction(() => window.SDB?.S); await p.evaluate(() => document.querySelector('#sdbStartMode [data-val="qb"]').click()); }],
@@ -83,13 +93,15 @@ const STATES = {
     ['Sheets', p => p.evaluate(() => { window.SDB.select(null); document.querySelector('.ctrl-tab[data-tab="sheets"]').click(); })],
     ['Drawing style', p => p.evaluate(() => window.SDB.openDrawStyle())]
   ],
+  // The form shows once a video is open: the tool's own sample
+  'videotogif/': [['a video open', openSample]],
+  'video-trimmer-captioner/': [['a video open', openSample], ...['captions', 'audio', 'export'].map(t => ['a video open, ' + t, p => p.evaluate(t => document.querySelector('.ctrl-tab[data-tab="' + t + '"]').click(), t)])],
+  'dcasimulator/': [['Optimise', openOptimise]],
+  'dcasimulator/portfolio/': [['Optimise', openOptimise]],
   'capacity-expansion-planner/': [['Technologies open', p => p.evaluate(() => { document.querySelector('.ctrl-tab[data-tab="tech"]').click(); for (const b of document.querySelectorAll('.tech-toggle')) b.click(); })]]
 };
 // A drawing the reader pans and zooms is a window on it: what runs past its edge is not cut
 const WINDOWS = '.sdb-stage, .sdb-ds-whole, .sdb-ds-detail, [data-pan]';
-
-// The forms whose groups all have the line under their heading (L6)
-const EVEN = '.sdb-qb';
 
 let pass = 0;
 const bad = new Map();
@@ -109,8 +121,8 @@ for (const f of files(ROOT, n => n.endsWith('.css'))) {
   if (clean) pass++;
 }
 
-/* L2 to L6, on screen */
-const MEASURE = ([WINDOWS, EVEN]) => {
+/* L2 to L9, on screen */
+const MEASURE = WINDOWS => {
   for (const d of document.querySelectorAll('details:not([open])')) d.open = true;
   const out = [], box = e => e.getBoundingClientRect();
   const seen = c => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return true; const v = m[1].split(/[,/]/); return v.length < 4 || +v[3] > 0.02; };
@@ -158,11 +170,71 @@ const MEASURE = ([WINDOWS, EVEN]) => {
     const under = r.top >= Math.max(...c.map(q => q.bottom)) - 1;
     if (!under && !(beside && r.left >= Math.max(...c.map(q => q.right)) - 1)) out.push('L5 the button is not at the end of its row: ' + name(b.parentElement));
   }
-  for (const t of document.querySelectorAll(EVEN.split(',').map(f => f + ' .field-group > .group-title').join(','))) {
-    const w = box(t.parentElement), y = box(t).bottom;
-    if (w.width && !lines.some(([e, ly, l, r]) => t.parentElement.contains(e) && Math.abs(ly - y) < 8 && r - l > w.width * 0.8)) out.push('L6 no line under the heading "' + t.textContent.trim() + '"');
+  const ROW = '.field-row, .field-cols, .toggle-row, .slider-block', shown = e => { const r = box(e); return r.width > 1 && r.height > 1; };
+  const ruled = (g, from, to) => { const G = box(g); return lines.some(([e, y, l, r]) => g.contains(e) && y >= from && y <= to && r - l > G.width * 0.7); };
+  const title = g => { const t = g.querySelector(':scope > .group-title'); return t ? t.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) : g.id ? '#' + g.id : 'a group with no title'; };
+  for (const g of document.querySelectorAll('.field-group')) {
+    if (!shown(g)) continue;
+    const G = box(g), t = g.querySelector(':scope > .group-title');
+    if (t && shown(t) && !ruled(g, box(t).bottom - 3, box(t).bottom + 8)) out.push('L6 no line under the heading "' + title(g) + '"');
+    // (a row drawn as a card of its own needs no line; the Drawing style's headed parts rule off the parts)
+    const rows = [...g.querySelectorAll(':scope > *, :scope > .fg-sub:not(.sdb-part) > *')].filter(e => shown(e) && !e.matches('.fg-sub, .group-title'));
+    for (let i = 1; i < rows.length; i++) {
+      const p = rows[i - 1], n = rows[i];
+      if (p.matches(ROW) && n.matches(ROW) && !line(getComputedStyle(p), 'Left') && !line(getComputedStyle(n), 'Left') && box(n).top >= box(p).bottom - 2 && !ruled(g, box(p).bottom - 2, box(n).top + 2)) out.push('L7 no line between two rows of "' + title(g) + '": ' + name(p) + ' and ' + name(n));
+    }
+    // The last thing a reader sees in the group: a word, a box, a drawing (what scrolls is its scroller)
+    let low = G.top;
+    const walk = document.createTreeWalker(g, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => {
+      if (n.nodeType === 3) return n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      const s = getComputedStyle(n);
+      if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0 || /fixed|absolute/.test(s.position)) return NodeFilter.FILTER_REJECT;
+      if (/auto|scroll|hidden|clip/.test(s.overflowY) && n.clientHeight) { low = Math.max(low, box(n).bottom); return NodeFilter.FILTER_REJECT; }
+      return (line(s, 'Bottom') && line(s, 'Left')) || /^(input|select|textarea|button|svg|canvas|img)$/i.test(n.tagName) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    } });
+    while (walk.nextNode()) {
+      const n = walk.currentNode;
+      let r = n.nodeType === 1 ? box(n) : null;
+      if (!r) { const R = document.createRange(); R.selectNodeContents(n); r = R.getBoundingClientRect(); }
+      if (r.width > 1 && r.height > 1) low = Math.max(low, r.bottom);
+    }
+    if (G.bottom - low < 8.5 && low > G.top) out.push('L8 "' + title(g) + '" ends ' + Math.round(G.bottom - low) + ' px from its own edge');
   }
+  const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'color:var(--accent-strong)' })), strong = getComputedStyle(probe).color;
+  probe.remove();
+  for (const e of document.querySelectorAll(':is(.ctrl-panel, .field-group, .sidebar) :is(.seg-group, .seg-toggle, .sub-tabs) > .active'))
+    if (shown(e) && getComputedStyle(e).backgroundColor !== strong) out.push('L9 the picked option is not the strong accent: ' + name(e) + ' in ' + name(e.parentElement));
+  for (const e of document.querySelectorAll('.toggle-row input[type=checkbox], .toggle-switch input')) {
+    const w = e.closest('.toggle-switch'), k = w && w.querySelector('.toggle-knob'), at = w || e.closest('.toggle-row');
+    if (!shown(at)) continue;
+    const knob = k && getComputedStyle(k).backgroundColor;
+    if (knob !== 'rgb(255, 255, 255)') out.push('L9 a switch that is not the site\u2019s: ' + name(e));
+    else if (getComputedStyle(k.parentElement).backgroundColor === knob) out.push('L9 a switch whose knob cannot be seen: ' + name(e));
+  }
+  for (const e of document.querySelectorAll('.slider-block input[type=range]'))
+    if (shown(e) && !e.hasAttribute('data-no-ends') && !/range-ends|slider-scale/.test(e.nextElementSibling?.className || '')) out.push('L9 a slider that does not name its ends: ' + name(e));
   return [...new Set(out)];
+};
+
+/* --every: the form's nth option (a select's, a segmented control's), picked; __back() picks what was there */
+const TRY = i => {
+  const all = [];
+  for (const s of document.querySelectorAll('.ctrl-panel select:not(:disabled)')) {
+    if (s.closest('.seg-host')) continue;                        // its buttons are the control
+    // A long list (countries, currencies, templates) is one kind of answer: its ends stand for it
+    const o = [...s.options].filter(o => !o.disabled), few = o.length > 12 ? [o[0], o[1], o[o.length - 1]] : o;
+    for (const x of few) all.push([(s.id || s.name || 'select') + ' = ' + x.value, () => { const was = s.value; if (was === x.value) return null; const set = v => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); }; set(x.value); return () => set(was); }]);
+  }
+  const at = [...document.querySelectorAll('.ctrl-panel .seg-group, .ctrl-panel .seg-toggle, .ctrl-panel .sub-tabs')];
+  at.forEach((g, k) => [...g.children].forEach((b, j) => all.push([(g.id || 'segment ' + (k + 1)) + ' = ' + b.textContent.trim(), () => {
+    const was = [...g.children].findIndex(x => x.classList.contains('active'));
+    if (was === j || was < 0 || b.disabled || !b.offsetWidth) return null;
+    b.click();
+    return () => { const h = document.getElementById(g.id) || (g.isConnected ? g : null); if (h && h.children[was]) h.children[was].click(); };
+  }])));
+  if (!all[i]) return [all.length, null];
+  window.__back = all[i][1]();
+  return [all.length, window.__back ? all[i][0] : null];
 };
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
@@ -183,6 +255,7 @@ async function one(file, [width, height]) {
   const page = '/' + rel(file).replace(/index\.html$/, ''), at = page + ' (' + width + ' px)';
   const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
   ctx.setDefaultTimeout(15000);
+  ctx.on('dialog', d => d.dismiss().catch(() => {}));
   await ctx.route('**', r => r.request().url().startsWith(ORIGIN) ? r.continue() : r.abort());
   await ctx.addInitScript(() => {
     // No tour and no consent banner over the page; the control card open
@@ -192,7 +265,7 @@ async function one(file, [width, height]) {
   });
   const p = await ctx.newPage();
   const look = async name => {
-    const found = await p.evaluate(MEASURE, [WINDOWS, EVEN]);
+    const found = await p.evaluate(MEASURE, WINDOWS);
     if (!found.length) pass++;
     for (const f of found) fault(f, at + (name ? ', ' + name : ''));
   };
@@ -203,9 +276,28 @@ async function one(file, [width, height]) {
     // Every tab of a control card, not only the one it opens on
     if (await p.evaluate(() => {
       const n = document.querySelectorAll('.ctrl-panel').length;
-      if (n > 1) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'allTabs', textContent: '.ctrl-scroll > .ctrl-panel { display: block !important; }' }));
-      return n > 1;
-    })) { await look('every tab'); await p.evaluate(() => document.getElementById('allTabs').remove()); }
+      if (n) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'allTabs', textContent: '.ctrl-panel { display: block !important; } * { transition: none !important; }' }));
+      return n;
+    })) {
+      await look('every tab');
+      // ... one option at a time, each put back before the next
+      if (EVERY && width > 1000) for (let i = 0, of = 1; i < of; i++) {
+        const [n, what] = await p.evaluate(TRY, i);
+        of = n;
+        if (!what) continue;
+        await p.waitForTimeout(60);
+        await look(what);
+        await p.evaluate(() => window.__back());
+      }
+      // ... and with the Detailed forms and the switches on
+      if (await p.evaluate(() => {
+        const pick = [...document.querySelectorAll('.ctrl-panel .seg-btn:not(.active)')].filter(b => /^(Detailed|Schedule|Rinci)$/.test(b.textContent.trim()));
+        const on = [...document.querySelectorAll('.ctrl-panel :is(.toggle-switch, .chk-row) input:not(:checked):not(:disabled)')];
+        for (const x of [...pick, ...on]) if (x.isConnected) x.click();
+        return pick.length + on.length;
+      })) { await p.waitForTimeout(200); await look('Detailed and switched on'); }
+      await p.evaluate(() => document.getElementById('allTabs').remove());
+    }
     const run = async (name, go, wait = 250) => {
       const more = await go(p);
       if (wait) await p.waitForTimeout(wait);
