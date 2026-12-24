@@ -12,6 +12,7 @@
    measured soil, the real fault split and a full study. */
 
 import { roundedRun } from './geo.js';
+import { isTx, neutralsOf, resistorsOf, earthedBy } from './windings.js';
 import { segNear, offset, area, bbox, perimeter, clipSeg, sdist, edgeNear } from './plot.js';
 
 const RHO_S = 3000, HS = 0.15, TS = 0.5, DIA = 0.0124;
@@ -116,15 +117,15 @@ export function pickMesh(d, S, f, W, D, P) {
 // nearest unused resistor of the right winding voltage, as on the SLD.
 export function connectEarth(S) {
   const G = S.site.grid, items = Object.values(S.items);
-  const tx = items.filter(R => R.item.type === 'tx');
+  const tx = items.filter(R => isTx(R.item.type));
   const resistors = items.filter(R => R.item.type === 'ner');
   const zigs = items.filter(R => R.item.type === 'zig');
-  const assigned = new Set([...tx, ...zigs].map(R => R.item.ner).filter(Boolean));
+  const assigned = new Set([...tx, ...zigs].flatMap(R => resistorsOf(R.item.type).map(n => R.item[n.k])).filter(Boolean));
   // (a neutral run to a resistor by hand, conductors.js: that is its cable, and no other is laid)
   const hand = new Map();
   for (const w of Object.values(S.wires || {})) for (const [p, q] of [w.ends, w.ends.slice().reverse()]) if (p && q && p.neutral === 'wind' && q.neutral === 'ner') { hand.set(p.o + '.' + p.t, q.o); assigned.add(q.o); }
   const used = new Set();
-  S.nerOf = new Map();
+  S.nerOf = new Map();                           // what each stands on: an item's id, or id + ':mn' for a tx3's MV neutral
   S.earthIssues = [];
   S.connections = [];
   const grids = [];
@@ -170,11 +171,12 @@ export function connectEarth(S) {
     const z = Z.item, T = tx.find(R => R.item.et === z.id), byHand = hand.get(z.id + '.n'), at = byHand || z.ner, ner = at && resistors.find(n => n.item.id === at);
     if (ner) { used.add(at); S.nerOf.set(z.id, ner.item); } else if (z.ner) S.earthIssues.push(z);
     if (T) S.etOf.set(T.item.id, z);
-    if (T && T.term.lv && Z.out.term.hv) {
-      const to = Z.out.term.hvCable || Z.out.term.hv, box = T.term.lvCable, x = -(T.P.W / 2 + (box ? 0 : 0.45));
-      T.out.term.lv.forEach((p, k) => {
-        const q = Z.toWorld(to[k]), a = box ? T.term.lvCable[k] : null;
-        const pts = a ? [a, [a[0], a[1], -0.7]] : [T.term.lv[k], T.toWorld([x, p[1], p[2]]), T.toWorld([x, p[1], -0.7])];
+    const w = T && earthedBy(T.item.type, T.P, +Z.P.hv);
+    if (T && T.term[w] && Z.out.term.hv) {
+      const to = Z.out.term.hvCable || Z.out.term.hv, box = T.term[w + 'Cable'], x = -(T.P.W / 2 + (box ? 0 : 0.45));
+      T.out.term[w].forEach((p, k) => {
+        const q = Z.toWorld(to[k]), a = box ? box[k] : null;
+        const pts = a ? [a, [a[0], a[1], -0.7]] : [T.term[w][k], T.toWorld([x, p[1], p[2]]), T.toWorld([x, p[1], -0.7])];
         wire(z.id, roundedRun([...pts, [q[0], q[1], -0.7], q], 0.3), 'lvCable');
       });
     }
@@ -191,22 +193,22 @@ export function connectEarth(S) {
   for (const R of tx) {
     const { item, term, P } = R;
     const distance = n => Math.hypot(item.x-n.item.x,item.y-n.item.y);
-    const match = n => !used.has(n.item.id) && Math.abs(n.P.un-P.lv) <= 0.15*P.lv;
-    const byHand = hand.get(item.id + '.ln');
-    const ner = byHand ? resistors.find(n => n.item.id === byHand) : term.ln && resistors.filter(n => match(n) &&
-      (item.ner ? item.ner === n.item.id : !assigned.has(n.item.id) && distance(n) <= 20))
-      .sort((a,b) => distance(a)-distance(b))[0];
-    if (ner) {
-      used.add(ner.item.id);
-      S.nerOf.set(item.id, ner.item);
-    } else if (item.ner) S.earthIssues.push(item);
-    for (const key of ['n','ln']) {
-      const start = term[key], lv = key === 'ln';
+    for (const { t: key, w, k: own } of neutralsOf(item.type)) {
+      const kv = P[w], match = n => !used.has(n.item.id) && Math.abs(n.P.un-kv) <= 0.15*kv;
+      const byHand = own && hand.get(item.id + '.' + key);
+      const ner = !own ? null : byHand ? resistors.find(n => n.item.id === byHand) : term[key] && resistors.filter(n => match(n) &&
+        (item[own] ? item[own] === n.item.id : !assigned.has(n.item.id) && distance(n) <= 20))
+        .sort((a,b) => distance(a)-distance(b))[0];
+      if (ner) {
+        used.add(ner.item.id);
+        S.nerOf.set(key === 'mn' ? item.id + ':mn' : item.id, ner.item);
+      } else if (own && item[own] && !S.earthIssues.includes(item)) S.earthIssues.push(item);
+      const start = term[key], lv = key !== 'n';
       // Never substitute a direct bond for a missing specified resistor.
-      if (!start || (lv && item.ner && !ner) || hand.has(item.id + '.' + key)) continue;
+      if (!start || (own && item[own] && !ner) || hand.has(item.id + '.' + key)) continue;
       const target = lv && ner ? ner.toWorld(ner.out.entry) : null;
       const side = lv ? -1 : 1, local = R.out.term[key];
-      const x = side * (P.W/2 + (term[lv ? 'lvCable' : 'hvCable'] ? 1.2 : 0.45));
+      const x = side * (P.W/2 + (term[w + 'Cable'] ? 1.2 : 0.45));
       const at = z => R.toWorld([x,local[1],z]);
       const path = [start, at(start[2]), at(target ? -0.9 : -0.6)];
       if (target) {

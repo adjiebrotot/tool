@@ -9,6 +9,7 @@ import { classOf } from '../classes.js';
 import { voltageFields, clearanceGroup, standardGroup, KVS } from './standard.js';
 import { isIndoor, lineup, GEAR, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
+import { isTx, windsOf, windOf, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
 import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, isDiam, isFree, colOf, PLANT, gridOf, enText, bendsOf, bendRun } from '../model.js';
 import { midFree, placeFree } from '../standalone.js';
 import { shiftGrid } from '../sheetset.js';
@@ -361,7 +362,7 @@ export function createInspector(app, host) {
       [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     const adds = h('div', { class: 'sdb-adds' });
     // (on the higher voltage side of an indoor substation the transformers are fed from the board)
-    const feedsTx = !app.d.items.some(i => i.type === 'tx' && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv) && app.d.items.some(i => i.type === 'tx' && i.P && Math.abs(+i.P.hv - y.kv) <= 0.15 * y.kv);
+    const feedsTx = !findWinding(app.d, y.kv, 'low', () => true) && !!findWinding(app.d, y.kv, 'hv', () => true);
     for (const [k, label] of [['cable', 'Feeder'], ['tx', feedsTx ? 'Transformer feeder' : 'Incomer'], ['vt', 'Busbar VT'], ['coupler', 'Bus section'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
     wrap.appendChild(group('Panels', bayl, adds));
     wrap.appendChild(actions(delBtn('Delete the switchboard', y.id)));
@@ -514,7 +515,7 @@ export function createInspector(app, host) {
     if (fed.length || bay.feeds) {
       const to = select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
         onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : 'hv' }) });
-      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: [['hv', 'HV bushings'], ['lv', 'LV bushings']], onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
+      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: windsOf((app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
     }
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
@@ -640,7 +641,7 @@ export function createInspector(app, host) {
     // A transformer whose winding goes over between cable and open bushings takes its bays with it
     const set = (label, fn) => edit(label, d => {
       const i = d.items.find(v => v.id === it.id); if (!i) return;
-      const was = i.type === 'tx' ? txCabled(d, i) : null;
+      const was = isTx(i.type) ? txCabled(d, i) : null;
       fn(i);
       if (was) retermTx(d, i, was);
     });
@@ -659,28 +660,32 @@ export function createInspector(app, host) {
     for (const yy of app.d.yards) for (const b of yy.bays) if (b.feeds && b.feeds.item === it.id) feeders.push([yy, b]);
     if (feeders.length) {
       const l = h('div', { class: 'sdb-list' });
-      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + (b.feeds.w === 'lv' ? 'LV' : 'HV') + ' side', null));
+      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + windOf(b.feeds.w).toUpperCase() + ' side', null));
       wrap.appendChild(group('Connected bays', l));
     }
-    if (it.type === 'tx' || it.type === 'zig') wrap.appendChild(earthing(it));
+    if (isTx(it.type) || it.type === 'zig') wrap.appendChild(earthing(it));
     if (it.type === 'ner' || it.type === 'zig') {
-      const on = app.d.items.find(i => i.ner === it.id || i.et === it.id);
-      wrap.appendChild(group('Earths', on ? h('div', { class: 'sdb-list' }, row(on.id, on.desig, DEFS[on.type].name + (it.type === 'zig' ? ', its LV winding' : ', its neutral'), null)) : h('p', { class: 'sdb-insp-desc', text: 'Nothing yet. Pick it in a transformer\u2019s Earthing.' })));
+      const on = app.d.items.find(i => i.ner === it.id || i.nerM === it.id || i.et === it.id), three = on && on.type === 'tx3';
+      wrap.appendChild(group('Earths', on ? h('div', { class: 'sdb-list' }, row(on.id, on.desig, DEFS[on.type].name + (it.type === 'zig' ? ', its ' + (three ? earthedBy('tx3', valuesOf(app.d, on), +paramsNow(it).hv) : 'lv').toUpperCase() + ' winding' : ', its ' + (three ? (on.nerM === it.id ? 'MV ' : 'LV ') : '') + 'neutral'), null)) : h('p', { class: 'sdb-insp-desc', text: 'Nothing yet. Pick it in a transformer\u2019s Earthing.' })));
     }
     wrap.appendChild(actions(btn('Duplicate', () => app.duplicate(it.id), 'duplicate'), delBtn('Delete', it.id)));
     return wrap;
   }
 
-  // How a transformer's LV neutral is earthed: solidly, through a resistor, or by a zigzag transformer
+  // How a transformer's LV neutral (and a three-winding one's MV neutral) is earthed: solidly, through a
+  // resistor, or by a zigzag transformer
+  const paramsNow = it => { const y = (it.yard && app.d.yards.find(v => v.id === it.yard)) || app.d.yards[0]; return resolveParams(DEFS[it.type], it.P || {}, y ? figs(y) : classOf(132)); };
   function earthing(it) {
-    const by = (k, type, none) => {
-      const free = app.d.items.filter(i => i.type === type && (i.id === it[k] || !app.d.items.some(t => t.ner === i.id || t.et === i.id)));
+    const by = (k, type, none, n) => {
+      const free = app.d.items.filter(i => i.type === type && (i.id === it[k] || !app.d.items.some(t => t.ner === i.id || t.nerM === i.id || t.et === i.id)));
       const opts = [['', none], ...free.map(i => [i.id, i.desig]), ...(it[k] && free.some(i => i.id === it[k]) ? [] : [['+', type === 'ner' ? 'A new resistor' : 'A new earthing transformer']])];
-      return select({ label: DEFS[type].name.replace(/ \(.*/, ''), value: free.some(i => i.id === it[k]) ? it[k] : '', opts, onChange: v => edit('Earth ' + it.desig, d => {
+      return select({ label: n ? n.w.toUpperCase() + ' neutral' : DEFS[type].name.replace(/ \(.*/, ''), value: free.some(i => i.id === it[k]) ? it[k] : '', opts, onChange: v => edit('Earth ' + it.desig, d => {
         const i = d.items.find(q => q.id === it.id);
-        if (v === '+') { if (type === 'zig') addEarthing(d, i, 'zig'); else if (i.type === 'zig') addResistor(d, i); else addEarthing(d, i, 'ner'); } else if (v) i[k] = v; else delete i[k];
+        if (v === '+') { if (type === 'zig') addEarthing(d, i, 'zig'); else if (i.type === 'zig') addResistor(d, i); else if (n) addResistor(d, i, n); else addEarthing(d, i, 'ner'); } else if (v) i[k] = v; else delete i[k];
       }, { place: true }) });
     };
+    // (one for each neutral the vector group brings out)
+    if (it.type === 'tx3') return group('Earthing', by('et', 'zig', 'None'), ...brought('tx3', paramsNow(it)).filter(n => n.k).map(n => by(n.k, 'ner', 'Solidly earthed', n)));
     return group('Earthing', it.type === 'tx' ? by('et', 'zig', 'None') : null, by('ner', 'ner', 'None: solidly earthed'));
   }
 

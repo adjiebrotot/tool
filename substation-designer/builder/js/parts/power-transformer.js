@@ -23,7 +23,7 @@ import { txVector, hasTert, COOLING, txDefaults, bushGap, hvGap, txOil, txZ, BUN
 import { txTank, wallBays, wheelX } from './tank.js';
 
 // What a cabled winding ends on, by its voltage
-const cabledEnd = (kv, side) => (boxUpTo(kv) ? 'a cable box' : 'an oil-filled or plug-in termination per phase') + '. The ' + side + ' bay ends at a sealing end.';
+export const cabledEnd = (kv, side) => (boxUpTo(kv) ? 'a cable box' : 'an oil-filled or plug-in termination per phase') + '. The ' + side + ' bay ends at a sealing end.';
 
 def({
   type: 'tx', name: 'Power transformer', short: 'Power transformer', group: 'tx', desig: 'TR1', kind: 'item',
@@ -192,11 +192,14 @@ function tapScale(g, p, normal, r, n) {
    the cover's edge and down the +x wall to the motor drive cabinet; with three heads they are coupled
    along the tank. */
 function tapChanger(g, P, G, T, heads) {
-  const d = new Detail(g), { W } = P, { zb, zc } = G, zs = zc + 0.17, R = T.R, q = R / 0.37, [hx, hy] = heads[0], S = T.drive;
+  const d = new Detail(g), { W, L } = P, { zb, zc } = G, zs = zc + 0.17, R = T.R, q = R / 0.37, [hx, hy] = heads[0], S = T.drive;
   const xg = W / 2 + 0.12, xd = W / 2 + 0.075 + S.d / 2, xf = W / 2 + 0.075 + S.d, zd = zb + 0.55, zk = zd + S.h;
   const coupling = (p, a) => d.rev(p, a, [[0, 0], [0, 0.036], [0.05, 0.036], [0.055, 0.026], [0.07, 0.026], [0.075, 0.036], [0.1, 0.036], [0.1, 0]], 'brass', 16);
-  const yo = G.cy + G.clen / 2 - Math.min(T.oct, G.clen * 0.3) / 2, zr = Math.min(zc + 0.62, G.cz - G.cr - 0.14), last = heads.reduce((m, h) => Math.min(m, h[1]), hy), s45 = Math.SQRT1_2;
-  const reach = R + 0.32, bx = hx - reach * s45, slope = y => zs + 0.12 + (zr - zs - 0.12) * clamp((y - last - reach * s45) / Math.max(0.1, yo - last - reach * s45), 0, 1);
+  /* (their pipes go out over the -x side to a conservator along the tank; to one across the +y end, over
+     the +x side and between the phases, to the compartment at its +x end) */
+  const oc = G.clen / 2 - Math.min(T.oct, G.clen * 0.3) / 2, sg = G.across ? 1 : -1, bend0 = G.across ? Math.PI * 0.25 : Math.PI * 0.75;
+  const yo = G.across ? G.cy : G.cy + G.clen / 2 - Math.min(T.oct, G.clen * 0.3) / 2, zr = Math.min(zc + 0.62, G.cz - G.cr - (G.across ? 0.3 : 0.14)), last = heads.reduce((m, h) => Math.min(m, h[1]), hy), s45 = Math.SQRT1_2;
+  const reach = R + 0.32, inside = W / 2 - 0.5 - 0.2 - P.hv / 1500 - (P.hv >= 220 ? 0.22 : 0.08), bx = G.across && !hvCable(P) ? Math.min(hx + reach * s45, inside) : hx + sg * reach * s45, slope = y => zs + 0.12 + (zr - zs - 0.12) * clamp((y - last - reach * s45) / Math.max(0.1, yo - last - reach * s45), 0, 1);
   heads.forEach(([x, y], i) => {
     flat(g.cyl(x, y, zc, 0.32 * q, 0.18, 'tank'));
     flat(g.cyl(x, y, zc + 0.18, 0.22 * q, 0.12, 'tank'));
@@ -213,10 +216,10 @@ function tapChanger(g, P, G, T, heads) {
       d.cylAx(p(len - 0.016, zs), p(len, zs), 0.05, 'steel');
       return u;
     };
-    const u = bend(Math.PI * 0.75, R + 0.05), p = t => [x + u[0] * t, y + u[1] * t, zs];
+    const u = bend(bend0, R + 0.05), p = t => [x + u[0] * t, y + u[1] * t, zs];
     // The protective relay on the first bend: its housing, terminal box and flanges
-    g.box(...p(R + 0.16).slice(0, 2), zs - 0.085, 0.2, 0.15, 0.17, 'cab', Math.PI * 0.75);
-    d.box(...p(R + 0.16).slice(0, 2), zs + 0.085, 0.13, 0.11, 0.05, 'cab', Math.PI * 0.75);
+    g.box(...p(R + 0.16).slice(0, 2), zs - 0.085, 0.2, 0.15, 0.17, 'cab', bend0);
+    d.box(...p(R + 0.16).slice(0, 2), zs + 0.085, 0.13, 0.11, 0.05, 'cab', bend0);
     d.cylAx(p(R + 0.05), p(R + 0.066), 0.05, 'steel');
     d.cylAx(p(R + 0.255), p(R + 0.27), 0.05, 'steel');
     const e = p(reach), y1 = e[1] + 0.12;
@@ -235,8 +238,9 @@ function tapChanger(g, P, G, T, heads) {
     }
   });
   // The pipe that gathers them, rising along the tank and up into the tap changer's compartment
-  const low = heads.reduce((m, h) => h[1] < m[1] ? h : m, heads[0]), e0 = [low[0] - reach * s45, low[1] + reach * s45, zs], f0 = [low[0] - (R + 0.26) * s45, low[1] + (R + 0.26) * s45, zs];
-  g.tube([f0, ...roundedRun([e0, [bx, e0[1] + 0.12, zs + 0.12], [bx, yo, zr], [G.cx, yo, zr + 0.02], [G.cx, yo, G.cz - G.cr + 0.02]], 0.1)], 0.024, 'tank');
+  const low = heads.reduce((m, h) => h[1] < m[1] ? h : m, heads[0]), e0 = [low[0] + sg * reach * s45, low[1] + reach * s45, zs], f0 = [low[0] + sg * (R + 0.26) * s45, low[1] + (R + 0.26) * s45, zs];
+  const into = G.across ? [[bx, L / 2 + 0.03, zr - 0.02], [G.cx + oc, L / 2 + 0.08, zr], [G.cx + oc, yo, zr + 0.02], [G.cx + oc, yo, G.cz - G.cr + 0.02]] : [[bx, yo, zr], [G.cx, yo, zr + 0.02], [G.cx, yo, G.cz - G.cr + 0.02]];
+  g.tube([f0, ...roundedRun([e0, [bx, e0[1] + 0.12, zs + 0.12], ...into], 0.1)], 0.024, 'tank');
   // Shafts between the heads, and out over the cover to the bevel gear and down to the drive
   const ys = heads.map(h => h[1]).sort((a, b) => a - b);
   for (let i = 1; i < ys.length; i++) {
@@ -354,20 +358,31 @@ function neutralBar(g, G, W, s, n, xo, held) {
    the tank) and o.walls (its own stiffeners: { p, m } for the +x and -x wall, each { ribs, bays } as
    wallBays gives them, hw half a stiffener's width and off how far one stands off the wall: its plates go
    on one, wide enough for them, not between two).
+   A three-winding unit (three-winding-transformer.js) has two windings on the -x side, neither of them in
+   its middle: o.rows (the open bushings there, { y, S, kv }), o.lns (their neutrals, { term, y, open: on
+   the cover, else out of an air box's front }), and o.spans (what stands on that wall, [from, to]). */
+/* What a transformer with one winding on the -x side gives for those three */
+function oneSide(P, o) {
+  const span = o.lvBox ? (o.lvBox.air ? Math.max(o.lvBox.box, P.lvS + 0.8) : o.lvBox.box) + 0.25 : 0;
+  return { rows: o.cable ? [] : [{ y: 0, S: P.lvS, kv: P.lv }], spans: [[-span, span]],
+    lns: o.ln ? [{ ...o.ln, term: o.term.ln, open: true }] : o.term.ln ? [{ term: o.term.ln, air: o.lvBox.air }] : [] };
+}
+/* The fittings themselves. o: { hvBox, hvc, hn, tr, T, term, M } from the build, and the above.
    Gives { spot (finds and takes a free place on the cover), heads, topValve }. */
 export function fittings(g, P, D, G, o) {
   const d = new Detail(g), { W, L, H } = P, { zb, zt, zc } = G, T = o.T;
   const trR = kv => 0.2 + kv / 1500;          // a bushing turret's radius (bushing())
+  const { rows, lns, spans } = o.rows ? o : oneSide(P, o);
   // What stands on the cover, as circles in plan, for placing what still has to go there
   const obst = [[0, -L * 0.29, 0.3]];                                              // manhole
   if (!o.hvc) for (const i of [-1, 0, 1]) obst.push([W / 2 - 0.5, i * P.hvS, trR(P.hv) + 0.12]);
   if (o.hn) obst.push([o.hn.x, o.hn.y, trR(o.hn.kv) + 0.12]);
-  if (!o.cable) for (const i of [-1, 0, 1]) obst.push([-W / 2 + 0.45, i * P.lvS, trR(P.lv) + 0.12]);
-  if (o.ln) obst.push([o.ln.x, o.ln.y, trR(o.ln.kv) + 0.1]);
+  for (const R of rows) for (const i of [-1, 0, 1]) obst.push([-W / 2 + 0.45, R.y + i * R.S, trR(R.kv) + 0.12]);
+  for (const n of lns) if (n.open) obst.push([n.x, n.y, trR(n.kv) + 0.1]);
   if (o.tr) for (const x of o.tr.xs) obst.push([x, o.tr.y, trR(Math.max(12, P.tv * 1.5)) + 0.1]);
   if (o.busy) obst.push(...o.busy);
-  const over = Math.abs(G.cx) + G.cr * 0.3 <= W / 2;
-  if (over) for (const s of [-1, 1]) for (const sx of [-1, 1]) obst.push([G.cx + sx * G.cr * 0.55, G.cy + s * G.clen * 0.32, 0.12]);
+  const over = G.across || Math.abs(G.cx) + G.cr * 0.3 <= W / 2;
+  if (over && !G.across) for (const s of [-1, 1]) for (const sx of [-1, 1]) obst.push([G.cx + sx * G.cr * 0.55, G.cy + s * G.clen * 0.32, 0.12]);
   const bp = buchholzPipe(D, G);
   obst.push([bp.xp, bp.yp, 0.12]);
   const free = (x, y, r) => Math.abs(x) <= W / 2 - r - 0.05 && Math.abs(y) <= L / 2 - r - 0.05 && !obst.some(([ox, oy, or]) => Math.hypot(x - ox, y - oy) < or + r);
@@ -376,7 +391,7 @@ export function fittings(g, P, D, G, o) {
   const heads = [];
   if (T) {
     const hx = Math.max(W / 2 - 1.5, Math.min(0, -W / 2 + T.R + 0.1)), hy = o.headY != null ? o.headY : o.hvBox && o.hvBox.air ? -Math.min(L / 2 - 0.45, o.hvBox.box + 0.5) : P.hvS / 2;
-    const take = y => { heads.push([hx, y]); obst.push([hx, y, T.R + 0.08], [hx - (T.R + 0.16) * Math.SQRT1_2, y + (T.R + 0.16) * Math.SQRT1_2, 0.14]); };
+    const take = y => { heads.push([hx, y]); obst.push([hx, y, T.R + 0.08], [hx + (G.across ? 1 : -1) * (T.R + 0.16) * Math.SQRT1_2, y + (T.R + 0.16) * Math.SQRT1_2, 0.14]); };
     take(hy);
     obst.push([hx + 0.6, hy, 0.12]);
     const apart = 2 * T.R + 0.45;
@@ -430,11 +445,11 @@ export function fittings(g, P, D, G, o) {
   // The neutral's bar, on the line the yard's lead takes: held off the wall where it runs beside it
   const barH = o.hn && !o.hvc ? o.hn.y : null;
   if (o.hn && !o.noBar) neutralBar(g, G, W, 1, o.term.n, W / 2 + (o.hvc ? 1.2 : 0.45), !o.hvc);
-  if (o.ln) neutralBar(g, G, W, -1, o.term.ln, W / 2 + 0.45, true);
-  else if (o.term.ln) {
+  for (const n of lns) if (n.open) neutralBar(g, G, W, -1, n.term, W / 2 + 0.45, true);
+  else {
     // Out of the LV cable box through a bushing in its front, then down clear of the cables
-    const [x, y, z] = o.term.ln, xb = -W / 2 - 0.85 - (o.lvBox.air ? 0 : 0.05);
-    if (o.lvBox.air) d.rev([xb - 0.02, y, z], [-1, 0, 0], [[0, 0.09], [0.015, 0.09], [0.015, 0.06], [0.11, 0.05], [0.13, 0.035], [0.13, 0]], 'poly', 20);
+    const [x, y, z] = n.term, xb = -W / 2 - 0.85 - (n.air ? 0 : 0.05);
+    if (n.air) d.rev([xb - 0.02, y, z], [-1, 0, 0], [[0, 0.09], [0.015, 0.09], [0.015, 0.06], [0.11, 0.05], [0.13, 0.035], [0.13, 0]], 'poly', 20);
     neutralBar(g, G, W, -1, [x, y, z], W / 2 + 1.2, false);
   }
 
@@ -445,10 +460,9 @@ export function fittings(g, P, D, G, o) {
   // Low on the -x wall: clear of conservator legs on the ground and of an LV cable connection
   // (its box, supports and arresters' earth lead, or its enclosures and their brackets)
   const legY = over ? [] : [-1, 1].map(s => G.cy + s * G.clen * 0.32);
-  const lvSpan = o.lvBox ? (o.lvBox.air ? Math.max(o.lvBox.box, P.lvS + 0.8) : o.lvBox.box) + 0.25 : 0;
   // The relay's middle, and where its gas pipe and conduit cross the cover to the -x edge
   let relay = null, yq = 0;
-  const clearOfLegs = y => legY.every(v => Math.abs(y - v) > 0.35) && Math.abs(y) > lvSpan && !(o.ln && Math.abs(y - o.ln.y) < 0.3);
+  const clearOfLegs = y => legY.every(v => Math.abs(y - v) > 0.35) && spans.every(([a, b]) => y < a || y > b) && !lns.some(n => n.open && Math.abs(y - n.y) < 0.3);
   {
     const { pB, pC, xp, yp } = bp, ax = pC.map((v, i) => v - pB[i]), len = Math.hypot(...ax), u = ax.map(v => v / len);
     const at = t => pB.map((v, i) => v + u[i] * t);
@@ -456,9 +470,9 @@ export function fittings(g, P, D, G, o) {
     const t = Math.max(0.16, Math.min(len * 0.45, tMax, len - 0.3)), m = at(t), yaw = Math.atan2(u[1], u[0]);
     relay = m;
     yq = m[1];
-    if (!o.cable && m[0] > -W / 2 + 0.45) for (const i of [1, 0, -1]) {                  // clear of the LV turrets
-      const e = trR(P.lv) + 0.13;
-      if (Math.abs(yq + 0.03 - i * P.lvS) < e) yq = i * P.lvS - e - 0.03;
+    if (m[0] > -W / 2 + 0.45) for (const R of rows) for (const i of [1, 0, -1]) {          // clear of the LV turrets
+      const e = trR(R.kv) + 0.13, yr = R.y + i * R.S;
+      if (Math.abs(yq + 0.03 - yr) < e) yq = yr - e - 0.03;
     }
     g.box(m[0], m[1], m[2] - 0.1, 0.26, 0.17, 0.2, 'cab', yaw);
     d.cylAx(at(t - 0.15), at(t - 0.13), 0.1, 'steel');
@@ -542,7 +556,7 @@ export function fittings(g, P, D, G, o) {
       d.tube(roundedRun([[q.x, q.y, zc + 0.15], [q.x, q.y, zr + 0.06], [xr + 0.03, q.y, zr + 0.06], [xr + 0.03, ye, zr + 0.06], [xt, ye, zr + 0.06], [xt, ye, zt - 0.1]], 0.05), 0.005, 'cu');
     });
     // The run along the -x edge of the cover from the relay and the LV turrets, over the edge
-    const yb = relay[1] + 0.06, ye = yq + 0.06, y1 = Math.max(yd + 0.2, ye, !o.cable && P.lv >= 66 ? P.lvS : -9);
+    const yb = relay[1] + 0.06, ye = yq + 0.06, y1 = Math.max(yd + 0.2, ye, ...rows.map(R => (R.kv >= 66 ? R.y + R.S : -9)));
     d.tube(roundedRun([[xr, y1, zr], [xr, yd, zr], [xt, yd, zr], [xt, yd, zt - 0.1]], 0.1), 0.02, 'galv');
     // ... and out of the relay's terminal box down to it
     const sg = relay[0] > xr ? -1 : 1, zq = relay[2] + 0.15, xk = Math.abs(relay[0] - xr) > 0.3 ? relay[0] + sg * 0.16 : xr;
@@ -602,7 +616,7 @@ export function fittings(g, P, D, G, o) {
   // The buried tertiary's corner: two bushings, joined by a bar and earthed to the cover (IEEMA), clear
   // of the conservator over them; on a cover with no room for two, one
   if (hasTert(P.vector) && !(P.tv > 0)) {
-    const shade = Array.from({ length: Math.ceil(G.clen / 0.4) + 1 }, (_, i) => [G.cx, G.cy - G.clen / 2 + Math.min(G.clen, i * 0.4), G.cr]);
+    const shade = G.across ? [] : Array.from({ length: Math.ceil(G.clen / 0.4) + 1 }, (_, i) => [G.cx, G.cy - G.clen / 2 + Math.min(G.clen, i * 0.4), G.cr]);
     obst.push(...shade);
     let two = true, q = spot(-W / 2 + 0.6, -L / 2 + 0.6, 0.53);
     if (!q) { two = false; q = spot(-W / 2 + 0.6, -L / 2 + 0.4, 0.27); }
@@ -640,7 +654,9 @@ export function fittings(g, P, D, G, o) {
   {
     // In the wall's bays, clear of conservator legs on the ground
     const bay = (y, not = []) => lvBays.filter(b => clearOfLegs(b) && not.every(n => Math.abs(b - n) > 0.3)).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
-    const yv = bay(L / 2 - 0.75), x0 = -W / 2, zv = zb + 0.22;
+    // (two cable boxes leave little of the wall: then beside a stiffener, wherever there is a gap)
+    const gap = () => { for (let y = L / 2 - 0.2; o.rows && y > 0; y -= 0.05) if (clearOfLegs(y) && [...ribs.map(b => [b, 0.15]), [L / 2 - 0.35, 0.22]].every(([b, w]) => Math.abs(b - y) > w)) return y; };
+    const yv = bay(L / 2 - 0.75) ?? gap(), x0 = -W / 2, zv = zb + 0.22;
     const valve = (y, z, r, len) => {
       g.cylAx([x0, y, z], [x0 - len, y, z], r, 'steel');
       d.cylAx([x0 - 0.03, y, z], [x0 - 0.05, y, z], r + 0.035, 'steel');
@@ -691,11 +707,18 @@ export function fittings(g, P, D, G, o) {
     const { cx, cy, cz, cr, clen } = G;
     for (const s of [-1, 1]) {
       const S = lug(0.09, 0.14, 0.026), y = cy + s * clen * 0.4;
+      if (G.across) {
+        const x = cx + s * clen * 0.4;
+        flat(g.box(x, cy, cz + cr - 0.02, 0.16, 0.025, 0.12, 'steel'));
+        d.ext([x, cy + 0.0125, cz + cr - 0.012], [0, -1, 0], 0.025, S.pg.map(([a, b]) => [-b, a]), 'tank', { u: X, holes: S.holes.map(h => h.map(([a, b]) => [-b, a])) });
+        continue;
+      }
       flat(g.box(cx, y, cz + cr - 0.02, 0.025, 0.16, 0.12, 'steel'));
       d.ext([cx - 0.0125, y, cz + cr - 0.012], X, 0.025, S.pg.map(([a, b]) => [-b, a]), 'tank', { u: [0, 1, 0], holes: S.holes.map(h => h.map(([a, b]) => [-b, a])) });
     }
-    g.cyl(cx, cy - clen * 0.15, cz + cr - 0.04, 0.06, 0.09, 'steel');
-    d.cyl(cx, cy - clen * 0.15, cz + cr + 0.05, 0.075, 0.03, 'brass');
+    const [fx, fy] = G.across ? [cx - clen * 0.15, cy] : [cx, cy - clen * 0.15];
+    g.cyl(fx, fy, cz + cr - 0.04, 0.06, 0.09, 'steel');
+    d.cyl(fx, fy, cz + cr + 0.05, 0.075, 0.03, 'brass');
   }
 
   // Fixed ladder to the cover on the +x wall, behind a lockable guard, where the wall has room:

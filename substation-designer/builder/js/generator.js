@@ -24,6 +24,7 @@ import { layout as buildLayout, layoutItem, selectorOffset, tubeEnd, tubeFreeEnd
 import { earthed, livePoints, exposedAt, packSegs } from './shield.js';
 import { project, bboxOf } from './project.js';
 import { oilGeom, lvCable, bushGap } from './parts/power.js';
+import { isLow } from './windings.js';
 import { gantryCw, bundleN, BUNDLE_SP } from './parts/structures.js';
 import { mastFoot } from './parts/lightning-mast.js';
 import { lineup, houseOf, isIndoor } from './indoor.js';
@@ -1813,15 +1814,18 @@ function siteScene(d) {
   return { S, strips, exits, items, plinths, feet: Object.values(feet) };
 }
 
+// (the cable box of the winding a transformer feeds a switchboard from: a three-winding unit has two there)
+const boxTo = (S, id, yard) => { const R = S.items[id], B = S.bays.find(b => b.yardId === yard && b.bay.feeds && b.bay.feeds.item === id); return R && R.term[(B && isLow(B.bay.feeds.w) ? B.bay.feeds.w : 'lv') + 'Cable']; };
 function fitSite(ctx) {
   const { d, o, y, c } = ctx;
   const tx = ctx.tx, K = ROAD.K, Wr = ROAD.W;
   // (Arrange: ctx.board, a switchboard drawn on the single line diagram, goes where the builder's
-  // own would, so where it was drawn takes no room)
-  const own = ctx.board || null, drawnAt = own ? d.yards.indexOf(own) : -1;
-  if (drawnAt >= 0) d.yards.splice(drawnAt, 1);
+  // own would, so where it was drawn takes no room; ctx.board2, a second one a three-winding
+  // transformer feeds, beside it)
+  const own = ctx.board || null, own2 = (own && ctx.board2) || null, drawn = d.yards.slice();
+  if (own) d.yards = drawn.filter(v => v !== own && v !== own2);
   let sc = siteScene(d);
-  if (drawnAt >= 0) d.yards.splice(drawnAt, 0, own);
+  if (own) d.yards = drawn;
   const allStrips = sc.strips.map(s => s.r);
   const hvStrips = sc.strips.filter(s => s.b.yardId === y.id);
   const itemBoxesNow = () => Object.values(sc.items).map(v => v.box);
@@ -1847,7 +1851,8 @@ function fitSite(ctx) {
   // Indoor switchgear across the road from the transformers, clear of bays and lines: the
   // switchboard in its building (indoor.js), the panels' backs and cable entries to the
   // transformers, its doors and feeder cables away from them
-  let lvb = ctx.lvb || null;
+  let lvb = ctx.lvb || null, lvb2 = null;
+  const boardsAt = () => [lvb, lvb2].filter(Boolean);
   if (!lvb && (own || (o.txs > 0 && o.lvMode === 'indoor' && txs.length))) {
     const rot = sd > 0 ? 180 : 0, ux = rot ? -1 : 1;
     // Sections in the order the transformers stand along the board's u
@@ -1860,6 +1865,12 @@ function fitSite(ctx) {
     const bbH = txs.length ? null : extent(d, sc.S);
     const yc = sd * (face + Wb / 2), x0 = o.switchNearGate ? y.x + c.W : txs.length ? txs.reduce((a, T) => a + T.x, 0) / txs.length : (bbH.x0 + bbH.x1) / 2;
     const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]));
+    // (with three-winding transformers and an outdoor yard beyond them: past that yard's end, never
+    // between two of its bays, where the board's feeders would leave under its busbars)
+    if (txs.some(T => T.t.it.type === 'tx3')) for (const q of d.yards) {
+      const rs = q === y ? [] : sc.strips.filter(s => s.b.yardId === q.id).map(s => s.r);
+      if (rs.length) busy.push([rs.reduce((a, r) => rc(Math.min(a.x0, r.x0), Math.min(a.y0, r.y0), Math.max(a.x1, r.x1), Math.max(a.y1, r.y1))), 3]);
+    }
     let at = null;
     for (let k = 0; k <= 400 && at == null; k++) {
       const x = x0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, r = rc(x - Lb / 2, yc - Wb / 2, x + Lb / 2, yc + Wb / 2);
@@ -1872,6 +1883,20 @@ function fitSite(ctx) {
     if (!own) d.yards.push(lvy);
     lvb = { id: lvy.id, x: R2(at), y: R2(yc), yard: lvy, r: rc(at - Lb / 2, yc - Wb / 2, at + Lb / 2, yc + Wb / 2) };
     ctx.lvb = lvb;
+    if (own2) {
+      // (its back in line with the first's, so one trench along both takes the cables of each)
+      own2.rot = rot;
+      const Q = houseOf(lineup(d, own2)), y2 = sd * (face + Q.W / 2);
+      let a2 = null;
+      busy.push([lvb.r, 4]);
+      for (let k = 0; k <= 400 && a2 == null; k++) {
+        const x = at + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, r = rc(x - Q.L / 2, y2 - Q.W / 2, x + Q.L / 2, y2 + Q.W / 2);
+        if (!busy.some(([b, m]) => hits(r, b, m))) a2 = x;
+      }
+      if (a2 == null) a2 = lvb.r.x1 + 4 + Q.L / 2;
+      own2.x = R2(a2 - ux * (Q.u0 + Q.u1) / 2); own2.y = R2(y2 - ux * (Q.s0 + Q.s1) / 2);
+      lvb2 = { id: own2.id, x: R2(a2), y: R2(y2), yard: own2, r: rc(a2 - Q.L / 2, y2 - Q.W / 2, a2 + Q.L / 2, y2 + Q.W / 2) };
+    }
   }
 
   /* The ring road. Everything the road must keep clear of (bays, kiosks, transformer bunds, the
@@ -1887,7 +1912,7 @@ function fitSite(ctx) {
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
-  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
   const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
   const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
@@ -1916,7 +1941,7 @@ function fitSite(ctx) {
   // How far west of xE a building of W across x and spanning y0..y1 stands clear of the transformers'
   // oil (IEC 61936-1's distance to a non-combustible wall, and a little), the bays and the plant
   const clearWest = (xE, W, y0, y1) => {
-    const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]), lvb ? [[lvb.r, 2]] : []);
+    const busy = allStrips.map(r => [r, 2]).concat(sc.exits.map(r => [r, 1.5]), itemBoxesNow().map(r => [r, 2]), boardsAt().map(q => [q.r, 2]));
     for (let k = 0; k < 400; k++, xE -= 0.5) {
       const r = rc(xE - W, y0, xE, y1);
       if (txs.every(T => gapOf(T.tank, r) >= oilClearance(T.oil).other + 0.6) && !busy.some(([b, m]) => hits(r, b, m))) break;
@@ -1924,7 +1949,7 @@ function fitSite(ctx) {
     return xE;
   };
   if (o.roads && Cb && o.ring !== false) {
-    const busy = allStrips.concat(itemBoxesNow(), lvb ? [lvb.r] : []);
+    const busy = allStrips.concat(itemBoxesNow(), boardsAt().map(q => q.r));
     const pad = [0, 0, 0, 0];                                  // extra room west, east, south, north
     const need = 2 * Rc + 2 * (half + 7) + 1;
     let ring = null;
@@ -2060,7 +2085,7 @@ function fitSite(ctx) {
     const yC = ctx.hall.yb + 0.3 + TR.power / 2, hw = TR.power / 2;
     const midX = (E, T) => E && E.length ? R2(E.reduce((a, v) => a + v[0], 0) / E.length) : T.x;
     const hv = txs.map(T => ({ T, x: midX(sc.S.items[T.id].term.hvCable, T) }));
-    const lv = lvb ? txs.map(T => ({ T, x: midX(sc.S.items[T.id].term.lvCable, T) })) : [];
+    const lv = lvb ? txs.map(T => ({ T, x: midX(boxTo(sc.S, T.id, lvb.id), T) })) : [];
     const yR = Math.max(...txs.map(T => T.bund.y1)) + 0.3 + hw, xE = Math.max(...txs.map(T => T.bund.x1)) + 0.3 + hw;
     const xa = Math.min((bld ? bld.r.x0 : ctx.hall.r.x0) + 0.5, ...hv.map(q => q.x - 1)), xb = Math.max((lvb ? lvb.r.x1 : ctx.hall.r.x1) - 0.5, ...hv.map(q => q.x + 1), lv.length ? xE + hw : -Infinity);
     cab = { yC, yR, xE, hv, lv, xa, xb };
@@ -2081,7 +2106,7 @@ function fitSite(ctx) {
       if (box) occ.push(box);
     }
     const blocks = sc.strips.map(s => [s.r, 2.5]).concat(Object.values(sc.items).map(v => [v.box, 1.2]), civil.map(q => [q.r, 0.8]), occ.map(r => [r, 1.2]), reserved.map(r => [r, 0.5]));
-    if (lvb) blocks.push([lvb.r, 1.2]);
+    for (const q of boardsAt()) blocks.push([q.r, 1.2]);
     if (ctx.hall) blocks.push([ctx.hall.r, 1.2]);
     for (let r = 0; r <= 40; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 8)); k++) {
       const t = r ? 2 * Math.PI * k / Math.round(r * 8) : 0, x = ax + r * Math.cos(t), y2 = ay + r * Math.sin(t), q = rc(x - hx, y2 - hy, x + hx, y2 + hy);
@@ -2150,7 +2175,7 @@ function fitSite(ctx) {
     sc = siteScene(d);
     const busyItems = Object.entries(sc.items).map(([id, v]) => ({ id, r: v.box }));
     const roadsX = civil.filter(q => q.dir !== 'y').map(q => q.r), roadsY = civil.filter(q => q.dir !== 'x').map(q => q.r);
-    const clear = (r, along, skip = []) => !sc.plinths.some(b => hits(r, b, 0.2)) && !busyItems.some(q => !skip.includes(q.id) && hits(r, q.r, 0.3)) && !(along === 'x' ? roadsX : roadsY).some(b => hits(r, b, 0.2)) && !(lvb && !skip.includes('lvb') && hits(r, lvb.r, 0.3));
+    const clear = (r, along, skip = []) => !sc.plinths.some(b => hits(r, b, 0.2)) && !busyItems.some(q => !skip.includes(q.id) && hits(r, q.r, 0.3)) && !(along === 'x' ? roadsX : roadsY).some(b => hits(r, b, 0.2)) && !(lvb && !skip.includes('lvb') && hits(r, lvb.r, 0.3)) && !(lvb2 && !skip.includes('lvb2') && hits(r, lvb2.r, 0.3));
     const xcol = bld ? bld.r.x1 + 1.5 + TR.power / 2 : null;
     const mains = [];
     let nW = 0;
@@ -2225,11 +2250,21 @@ function fitSite(ctx) {
       const near = sd > 0 ? lvb.r.y0 : lvb.r.y1, yL = near - sd * (0.3 + TR.power / 2);
       const Sp = layoutPlant(d), xs = [];
       for (const T of txs) {
-        const E = Sp.items[T.id] && Sp.items[T.id].term.lvCable, x = E && E.length ? R2(E.reduce((a, v) => a + v[0], 0) / E.length) : T.x;
+        const E = boxTo(Sp, T.id, lvb.id), x = E && E.length ? R2(E.reduce((a, v) => a + v[0], 0) / E.length) : T.x;
         add('wlv' + T.id, x, edgeOut(T.bund), x, yL - sd * TR.power / 2, TR.power, 'W3');
         xs.push(x);
       }
       for (const b of Sp.bays) if (b.yardId === lvb.id && b.bay.kind === 'tx') for (const c of b.cables) if (c.pts.length) xs.push(c.pts[0][0]);
+      if (lvb2) {
+        for (const T of txs) {
+          const E = Sp.bays.some(b => b.yardId === lvb2.id && b.bay.feeds && b.bay.feeds.item === T.id) && boxTo(Sp, T.id, lvb2.id);
+          if (!E || !E.length) continue;
+          const x = R2(E.reduce((a, v) => a + v[0], 0) / E.length);
+          add('wlw' + T.id, x, edgeOut(T.bund), x, yL - sd * TR.power / 2, TR.power, 'W3');
+          xs.push(x);
+        }
+        for (const b of Sp.bays) if (b.yardId === lvb2.id && b.bay.feeds && isLow(b.bay.feeds.w)) for (const c of b.cables) if (c.pts.length) xs.push(c.pts[0][0]);
+      }
       add('wlvr', Math.min(...xs) - TR.power / 2, yL, Math.max(...xs) + TR.power / 2, yL, TR.power, 'W3');
       lvLine = yL;
     }
@@ -2332,6 +2367,7 @@ function fitSite(ctx) {
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
       for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
       if (lvb) todo.push({ id: 'lvb', box: lvb.r });
+      if (lvb2) todo.push({ id: 'lvb2', box: lvb2.r });
       for (let guard = 0; todo.length && guard < 80; guard++) {
         const net = netNow(), cand = [];
         for (const t of todo) { const r = route(t.box, t.id, net, t.bund); if (r) cand.push({ t, r }); }
@@ -2565,4 +2601,4 @@ export function extent(d, S = layoutPlant(d)) {
 /* The builder's own steps, for Arrange (arrange.js) to lay out a design drawn on the single line
    diagram the way the builder lays out its own: kiosks beside the breakers, the transformer row's
    outlines, the civil works and the land round it all. */
-export { placeSecondary as placeKiosks, fitSite as siteWorks, sizeSwitchgear, txOutline, layoutPlant, itemBounds as plantBounds, ROAD };
+export { placeSecondary as placeKiosks, fitSite as siteWorks, sizeSwitchgear, layoutPlant, itemBounds as plantBounds, ROAD };

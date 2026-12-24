@@ -5,5 +5,7 @@
   "road.tag": "the road's name on the plan",
   "wire.kv": "the voltage level it was started at, for a conductor whose ends say nothing (connect.js): not shown as a field here",
   "wire.ord": "which terminal of the far end each phase runs to, in a yard (conductors.js); parts/wire.mjs lays one out",
-  "wire.tag": "its designation on the plan (S.labels, drawn by sheet.js); parts/wire.mjs lays one out"
+  "wire.tag": "its designation on the plan (S.labels, drawn by sheet.js); parts/wire.mjs lays one out",
+  "tx3.z": "the nameplate, the single line diagram's ratings and the check of the three together (rules.js winding-z): the HV to LV one sets the tank",
+  "tx3.zml": "the nameplate, the single line diagram's ratings and the check of the three together (rules.js winding-z): the HV to LV one sets the tank"
 }

@@ -31,6 +31,7 @@ import { DEFS, resolveParams, stateTag } from './library.js';
 import { placard } from './parts/detail.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
+import { isTx, isLow, ratio, ratings } from './windings.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, strained, arch, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
@@ -166,7 +167,7 @@ export function layoutRoutes(d, ids, net) {
   return S;
 }
 function itemSub(it, defn, P) {
-  if (it.type === 'tx') return P.mva + ' MVA ' + P.hv + '/' + P.lv + ' kV';
+  if (isTx(it.type)) return ratings(it.type, P) + ' MVA ' + ratio(it.type, P) + ' kV';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'bld') return P.label;
@@ -1079,7 +1080,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       }
       const A = W(base), E = ends[v.kk];
       const ux = E[0] - ctr[0], uy = E[1] - ctr[1], ul = Math.hypot(ux, uy) || 1;
-      const rise = E[2] > 0.6 ? [E[0] + ux / ul * 0.8, E[1] + uy / ul * 0.8] : [E[0], E[1]];
+      // (a three-winding unit's MV and LV stand beside each other: straight off the side they are on)
+      const off = it.item.type === 'tx3' ? sub(it.toWorld([w === 'hv' ? 1 : -1, 0, 0]), it.toWorld([0, 0, 0])) : [ux / ul, uy / ul];
+      const rise = E[2] > 0.6 ? [E[0] + off[0] * 0.8, E[1] + off[1] * 0.8] : [E[0], E[1]];
       const path = [A, [A[0], A[1], depth]];
       // A transformer beside the bay rather than ahead of it (a yard turned square to the
       // transformers): the cable runs along the row of bay ends, past the end of the yard where the
@@ -1092,6 +1095,15 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         const lane = r[0] < -0.5 ? -Math.min(2.5, -r[0] / 2) : r[0] > uMax + 0.5 ? uMax + Math.min(2.5, (r[0] - uMax) / 2) : null;
         if (lane == null) path.push(fromY(r[0], a[1]));
         else if (Math.abs(r[1] - a[1]) > 1) path.push(fromY(lane, a[1]), fromY(lane, r[1]));
+      } else if (it.item.type === 'tx3' && isLow(w) && v.cse && Math.abs(Rb[1] - base[1]) > 3) {
+        /* The second yard of a row of three-winding transformers stands beside the first (arrange.js):
+           its cables run in lanes along the bay ends, 0.2 m apart, and cross the road square to it. The
+           ones that turn first take the inner lanes, so none crosses another. */
+        const leg = F.leg || 0, toY = p => G.on(leg, p[0], p[1]), a = toY(A), r = toY(rise), sg = Math.sign(r[0] - a[0]);
+        const mine = cab.filter(q => q.cse).map(q => toY(W(q.cse.ends[q.k]))[0]), up = Math.sign(r[1] - a[1]);
+        const before = yard.bays.filter(b => b !== bay && b.side === bay.side && b.feeds && b.feeds.w === w && (b.col - bay.col) * sg > 0).length;
+        const lane = a[1] + up * (0.7 + 0.2 * (3 * before + mine.filter(u => (u - a[0]) * sg > 0.01).length));
+        path.push([...G.at(a[0], lane, leg), depth], [...G.at(r[0], lane, leg), depth]);
       }
       path.push([rise[0], rise[1], depth]);
       if (E[2] > 0.6) path.push([rise[0], rise[1], E[2] - 0.5]);
@@ -1784,7 +1796,7 @@ function siteWorks(S, d, g, o) {
     // Each bund's pit, piped to the nearest side of the perimeter drain
     for (const it of d.items) {
       const Ri = S.items[it.id];
-      if (!Ri || !Ri.out || !Ri.out.bund || !(it.type === 'tx' || it.type === 'reactor')) continue;
+      if (!Ri || !Ri.out || !Ri.out.bund || !(isTx(it.type) || it.type === 'reactor')) continue;
       const B = Ri.out.bund, p = Ri.toWorld([-(B.bx + 0.25 + 0.7), -B.by + 0.5, 0]);
       const opts = FP ? [edgeNear(p, DR).q] : [[di, p[1]], [W - di, p[1]], [p[0], di], [p[0], D - di]].filter(q => q[0] >= di - 0.01 && q[0] <= W - di + 0.01 && q[1] >= di - 0.01 && q[1] <= D - di + 0.01);
       const q = opts.sort((u, v) => Math.hypot(u[0] - p[0], u[1] - p[1]) - Math.hypot(v[0] - p[0], v[1] - p[1]))[0];

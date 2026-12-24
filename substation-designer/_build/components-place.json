@@ -270,5 +270,17 @@
   "where": null,
   "named": [],
   "sym": null
+ },
+ "three-winding-transformer": {
+  "where": "a 132/33/11 kV transformer bay",
+  "named": [
+   "Surge arrester",
+   "Post insulator",
+   "Disconnector",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
+  ],
+  "sym": "<circle class=\"sd-eq sd-l\" cx=\"3\" cy=\"2.04\" r=\"1.44\"/><circle class=\"sd-eq sd-l\" cx=\"3\" cy=\"4.12\" r=\"1.44\"/><circle class=\"sd-eq sd-l\" cx=\"4.89\" cy=\"3.08\" r=\"1.44\"/>"
  }
 }

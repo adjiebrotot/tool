@@ -17,6 +17,8 @@ import { pruneSheets } from './sheetset.js';
 import { extent } from './generator.js';
 import * as E from './edit.js';
 import { isIndoor } from './indoor.js';
+import { isTx } from './windings.js';
+import { earthed } from './fixes.js';
 import * as SL from './sldedit.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit } from './refit.js';
@@ -912,7 +914,7 @@ function dropTarget(part, at) {
   /* On the plan as on the diagram: an earthing resistor dropped on a transformer earths its neutral;
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
-  if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (f.item.type === 'tx' || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
+  if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (isTx(f.item.type) || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
@@ -1095,8 +1097,8 @@ function sldAdd(part) {
     const fit = eqFits(by, bay, type);
     if (fit && fit.level === 'block') { toast(fit.text, 'warn'); return; }
     t = { kind: 'eq', bay: bay.id, type, after: f && f.kind === 'el' && f.bay.id === bay.id && !(DEFS[type] && DEFS[type].role === 'end') ? f.el.id : undefined };
-  } else if (part.kind === 'item' && (part.type === 'ner' || (part.type === 'zig' && f && f.kind === 'item' && f.item.type === 'tx'))) {
-    if (!f || f.kind !== 'item' || (f.item.type !== 'tx' && f.item.type !== 'zig')) { toast('Select a transformer first.', 'warn'); return; }
+  } else if (part.kind === 'item' && (part.type === 'ner' || (part.type === 'zig' && f && f.kind === 'item' && isTx(f.item.type)))) {
+    if (!f || f.kind !== 'item' || (!isTx(f.item.type) && f.item.type !== 'zig')) { toast('Select a transformer first.', 'warn'); return; }
     const r = earthTarget(part.type, f.item);
     if (r.warn) { toast(r.warn, 'warn'); return; }
     t = r.sl;
@@ -1109,9 +1111,9 @@ function sldAdd(part) {
 }
 // A resistor or an earthing transformer dropped on a transformer, unless it has one
 function earthTarget(type, it) {
-  const has = k => it[k] && app.d.items.some(i => i.id === it[k]);
-  if (type === 'zig' && has('et')) return { warn: it.desig + ' has its earthing transformer already.' };
-  if (type === 'ner' && has('ner')) return { warn: it.desig + ' has its earthing resistor already.' };
+  const has = earthed(app.d, it);
+  if (type === 'zig' && has.et) return { warn: it.desig + ' has its earthing transformer already.' };
+  if (type === 'ner' && has.ner) return { warn: it.desig + ' has its earthing resistor already.' };
   return { sl: { kind: type, tx: it.id } };
 }
 /* A preview on the diagram: the change made on a copy, whose diagram the ghost is drawn from. Its

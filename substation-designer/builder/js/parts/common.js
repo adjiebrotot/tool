@@ -193,7 +193,7 @@ export function stateTag(el) {
 
 export const DEFS = {};
 export function def(o) {
-  const hasHousing = o.params.some(p => p.k === 'mat') || ['gantry', 'tx', 'reactor', 'aux', 'ner', 'capbank'].includes(o.type);
+  const hasHousing = o.params.some(p => p.k === 'mat') || ['gantry', 'tx', 'tx3', 'reactor', 'aux', 'ner', 'capbank'].includes(o.type);
   if (hasHousing) {
     const string = o.type === 'gantry';
     o.params.push({

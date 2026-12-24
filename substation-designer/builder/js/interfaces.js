@@ -15,6 +15,7 @@ export const REVIEW = {
   gantry: ['IEC 60826 / IEC 60383', 'Check phase spacing, tension loads and earthwire attachment levels against the line design.'],
   tower: ['EN 50341-1 / IEC 60826 / IEC 60383', 'For sizing the site only. Take the tower, its ground clearance and its terminal loads from the line design.'],
   tx: ['IEC 60076 / IEC 60137', 'Confirm bushing centres, cooler removal space, transport mass, oil volume and bund capacity.'],
+  tx3: ['IEC 60076 / IEC 60137', 'Confirm the bushing centres of all three windings, cooler removal space, transport mass, oil volume and bund capacity.'],
   reactor: ['IEC 60076-6', 'Verify the neutral lead, bushing centres, radiator envelope and oil containment.'],
   capbank: ['IEC 60871-1', 'Check rack spacing, series groups, discharge devices and access inside the fence.'],
   ner: ['IEC 60076-25', 'Check rated current, duration, entry clearances and ventilation.'],

@@ -11,6 +11,7 @@
    field in focus. */
 
 import { normalise } from '../model.js';
+import { isTx } from '../windings.js';
 import { layout } from '../layout.js';
 import { project, bboxOf } from '../project.js';
 import { landOf, fenceOf } from '../plot.js';
@@ -70,7 +71,7 @@ export function footprint(d) {
       if (!solid.length) continue;
       if (type === 'mast') { const b = bboxOf(solid); plant.push(['c', V([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), 'pv-mast', 'mast', Math.max(0.9, (b.x1 - b.x0) / 2)]); continue; }
       if (type === 'bld') { plant.push(['pg', boxPts(bboxOf(solid)), 'pv-bld', 'bld']); continue; }
-      if (type === 'tx') {
+      if (isTx(type)) {
         // The bund, the largest slab under it; the tank, the largest body on it
         const big = cls => list.filter(sh => sh.cls === cls && sh.t === 'poly').sort((p, q) => areaOf(q.pts) - areaOf(p.pts))[0];
         const bund = big('conc'), tank = big('eq');

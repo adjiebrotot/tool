@@ -42,6 +42,7 @@ import { carryWires, wiresOf } from './conductors.js';
 import { endsOf, setEnds } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
 import { behind, livePts } from './fencing.js';
+import { isTx, isLow } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
 
@@ -202,7 +203,7 @@ function turnWith(X, p) {
     put(o, [q.x, q.y]); if (q.rot) o.rot = deg360((o.rot || 0) + q.rot);
   };
   const take = new Set([y.id]);
-  if (turn) for (const q of X.pairs) if (q !== p && same([q.y0.x, q.y0.y, q.y0.rot], [q.y.x, q.y.y, q.y.rot]) && q.y0.bays.some(b => b.feeds && b.feeds.w === 'lv' && X.yardOf.get(b.feeds.item) === y.id)) { move(q.y, q.y0); q.rigid = true; take.add(q.y.id); }
+  if (turn) for (const q of X.pairs) if (q !== p && same([q.y0.x, q.y0.y, q.y0.rot], [q.y.x, q.y.y, q.y.rot]) && q.y0.bays.some(b => b.feeds && isLow(b.feeds.w) && X.yardOf.get(b.feeds.item) === y.id)) { move(q.y, q.y0); q.rigid = true; take.add(q.y.id); }
   // (a yard the edit itself turned with it)
   if (turn) for (const q of X.pairs) { const at = go(q.y0); if (q !== p && deg360(q.y.rot - q.y0.rot) === turn && near0(q.y.x, at[0], 0.05) && near0(q.y.y, at[1], 0.05)) take.add(q.y.id); }
   for (const it of d.items) if (take.has(X.yardOf.get(it.id)) && !X.held.has(it.id) && X.was0.has(it.id)) { move(it, X.was0.get(it.id)); X.held.add(it.id); }
@@ -231,13 +232,13 @@ function turnWith(X, p) {
 // (a bay that went along the busbars by the width of another, or the origin set back for one that stays)
 const slid = p => { const a = colGrid(p.y0), b = colGrid(p.y); return !near0(p.e.x, p.y.x) || !near0(p.e.y, p.y.y) || !(a.even && b.even) && p.y.bays.some(q => { const o = p.y0.bays.find(v => v.id === q.id); return o && !isEnd(q) && !near0(a.mid(o.col), b.mid(q.col), 0.004); }); };
 function figures(X) {
-  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => v.feeds && v.feeds.w === 'lv'), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
+  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => v.feeds && isLow(v.feeds.w)), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
   const sized = (d, feeds, y) => {
     const q = Object.assign({}, y, { fig: {} }), up = hvOf(d, feeds, y);
     if (up) lvFigures(q, figs(up).W);
     else {
-      const txs = d.items.filter(it => it.type === 'tx' && (ownerOf(feeds, it) || {}).y === y).map(it => it.id);
-      const low = d.yards.find(v => v !== y && !isIndoor(v) && v.kv < y.kv && v.bays.some(b => b.feeds && b.feeds.w === 'lv' && txs.includes(b.feeds.item)));
+      const txs = d.items.filter(it => isTx(it.type) && (ownerOf(feeds, it) || {}).y === y).map(it => it.id);
+      const low = d.yards.find(v => v !== y && !isIndoor(v) && v.kv < y.kv && v.bays.some(b => b.feeds && isLow(b.feeds.w) && txs.includes(b.feeds.item)));
       yardFigures(q, { scheme: y.scheme, lines: y.bays.some(b => b.kind === 'line') ? 1 : 0, txs: txs.length, lvMode: low ? 'outdoor' : 'none', lv: low ? low.kv : 0 });
     }
     return q.fig;
@@ -559,7 +560,7 @@ function enclosures(X) {
 function companions(X) {
   const { d, was, S0 } = X;
   const foot = (w, it) => { try { return itemFoot(layoutItem(w, it).items[it.id]); } catch (e) { return null; } };
-  const txs = d.items.filter(it => it.type === 'tx' && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
+  const txs = d.items.filter(it => isTx(it.type) && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
   let S1 = null;
   const walls = txs.length ? d.items.filter(it => it.type === 'fw' && X.was0.has(it.id) && !X.held.has(it.id)) : [];
   for (const tx of txs) {
@@ -692,7 +693,7 @@ function sheet(X, p, r0, r1) {
   }
   // (a resistor past the side that grew, its transformer in a bay that did not: across the road from
   // it, and it goes with the road)
-  for (const tx of d.items) if (tx.type === 'tx' && X.yardOf.get(tx.id) === y.id) for (const it of beside(d, tx)) {
+  for (const tx of d.items) if (isTx(tx.type) && X.yardOf.get(tx.id) === y.id) for (const it of beside(d, tx)) {
     const o = X.was0.get(it.id), t0 = X.was0.get(tx.id);
     if (!o || !t0 || placeOf(o) !== placeOf(it) || placeOf(t0) !== placeOf(tx) || !same(t0.P, tx.P)) continue;
     const leg = F.leg(it.x, it.y), pts = (outline(X, it) || []).map(v => F.on(leg, v[0], v[1]));
@@ -762,7 +763,7 @@ function inLine(X, p, q) {
   if (((y.rot - p.y.rot) % 180 + 180) % 180 !== 0 || deg360(y.rot - p.y.rot) !== deg360(y0.rot - p.y0.rot)) return;
   const F0 = frame(y0), G0 = colGrid(y0), W = () => figs(y).W, list = [];
   for (const b of y.bays) {
-    const b0 = y0.bays.find(v => v.id === b.id), it = b0 && b.feeds && b.feeds.w === 'lv' && X.yardOf.get(b.feeds.item) === p.y.id && d.items.find(i => i.id === b.feeds.item), it0 = it && X.was0.get(it.id);
+    const b0 = y0.bays.find(v => v.id === b.id), it = b0 && b.feeds && isLow(b.feeds.w) && X.yardOf.get(b.feeds.item) === p.y.id && d.items.find(i => i.id === b.feeds.item), it0 = it && X.was0.get(it.id);
     if (!it0 || !same(b0.feeds, b.feeds) || isEnd(b) || isEnd(b0) || b.inline) continue;
     const off0 = F0.us(it0.x, it0.y)[0] - G0.mid(b0.col);
     if (Math.abs(off0) <= G0.w(b0.col)) list.push({ b, b0, it, off0 });

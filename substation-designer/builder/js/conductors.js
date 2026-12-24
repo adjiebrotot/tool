@@ -16,6 +16,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree, feedsOf } from './model.js';
+import { isTx, windOf, resistorsOf } from './windings.js';
 import { safety } from './classes.js';
 import { isLive, overhead, inTrench } from './parts/connection.js';
 import { Geo, hang, roundedRun, sub } from './geo.js';
@@ -43,6 +44,7 @@ export function wireYard(d, it) {
 }
 export function wireFigs(d, it) { const y = wireYard(d, it); return y ? figs(y) : { kv: 132, Um: 145, p: 2.5, cond: 0.028, tube: 0.1, spanZ: 9, busZ: 7, sup: 2.5, ins: 1.5, pitch: 3.5 }; }
 
+const WIND = ['hv', 'mv', 'lv', 'tv'];
 const nextTag = d => { let n = 0; for (const i of wiresOf(d)) { const m = /^C(\d+)$/.exec(i.desig || ''); if (m) n = Math.max(n, +m[1]); } return 'C' + (n + 1); };
 /* A conductor between two ends, each a connection point (points) or a place [x, y, z?]. Gives it. */
 export function addWire(d, a, b, o = {}) {
@@ -67,23 +69,23 @@ export function addWire(d, a, b, o = {}) {
 
 /* A live conductor between a winding and the end of a bay is what the bay feeds, so the single line
    diagram, Arrange and the checks know it (bay.feeds, by: the conductor); taken away, so is that.
-   A neutral run to a resistor names that one as its own (item.ner), the same way.
+   A neutral run to a resistor names that one as its own (item.ner, item.nerM), the same way.
    Run on every change (app.js). Gives the words for what it newly connected, or null. */
 export function syncFeeds(d) {
   let said = null;
   for (const it of wiresOf(d)) for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
-    const R = w.o && ['n', 'ln'].includes(w.t) && d.items.find(i => i.id === w.o && i.type === (w.t === 'ln' ? 'tx' : 'zig')), N = R && e.o && d.items.find(i => i.id === e.o && i.type === 'ner');
-    if (N && R.ner !== N.id) { R.ner = N.id; said = 'Earthed ' + (R.desig || 'the neutral') + ' through ' + (N.desig || 'the resistor'); }
+    const R = w.o && d.items.find(i => i.id === w.o), k = R && (resistorsOf(R.type).find(n => n.t === w.t) || {}).k, N = k && e.o && d.items.find(i => i.id === e.o && i.type === 'ner');
+    if (N && R[k] !== N.id) { R[k] = N.id; said = 'Earthed ' + (R.desig || 'the neutral') + ' through ' + (N.desig || 'the resistor'); }
   }
   const live = new Map();
   for (const it of wiresOf(d)) {
     if (!isLive(kindOf(it))) continue;
     for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
-      const plant = w.o && ['hv', 'lv', 'tv'].includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
+      const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
       const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
-      if (k) live.set(f.bay.id + '/' + k, { bay: f.bay, k, plant, w: w.t === 'lv' ? 'lv' : 'hv', id: it.id });
+      if (k) live.set(f.bay.id + '/' + k, { bay: f.bay, k, plant, w: windOf(w.t), id: it.id });
     }
   }
   for (const y of d.yards) for (const b of y.bays) for (const k of ['feeds', 'feedA']) if (b[k] && b[k].by && !live.has(b.id + '/' + k)) delete b[k];
@@ -91,7 +93,7 @@ export function syncFeeds(d) {
     const cur = v.bay[v.k];
     if (cur && cur.item === v.plant.id && cur.w === v.w && cur.by === v.id) continue;
     if (cur && cur.by && cur.by !== v.id && wiresOf(d).some(i => i.id === cur.by)) continue;
-    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (v.plant.type === 'tx' ? '\u2019s ' + v.w.toUpperCase() + ' side' : '');
+    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (isTx(v.plant.type) ? '\u2019s ' + v.w.toUpperCase() + ' side' : '');
     v.bay[v.k] = { item: v.plant.id, w: v.w, by: v.id };
   }
   return said;
@@ -514,7 +516,7 @@ export const runWords = (d, key) => key.split('>').map(t => endWords(d, t)).join
 // (with the bays its ends are in, once where both are in one)
 export function wireWords(d, w) {
   const f = [w.a, w.b].map(e => e.o ? findAny(d, e.o) : null), bay = f.map(q => q && q.kind === 'el' ? q.bay : null);
-  return [w.a, w.b].map((e, i) => !f[i] ? 'a loose end' : (bay[i] && !(i && bay[0] === bay[1]) ? bay[i].name + ' ' : '') + endWords(d, f[i].kind === 'bus' ? 'bus:' + e.o : f[i].kind === 'item' && ['hv', 'lv', 'tv'].includes(e.t) ? e.o + '.' + e.t : e.o)).join(' to ');
+  return [w.a, w.b].map((e, i) => !f[i] ? 'a loose end' : (bay[i] && !(i && bay[0] === bay[1]) ? bay[i].name + ' ' : '') + endWords(d, f[i].kind === 'bus' ? 'bus:' + e.o : f[i].kind === 'item' && WIND.includes(e.t) ? e.o + '.' + e.t : e.o)).join(' to ');
 }
 // One thing on a connection point (connect.js heldBy), in words, and what of the design it is
 export function heldWords(d, e) {

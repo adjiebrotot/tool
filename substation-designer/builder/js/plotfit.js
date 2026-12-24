@@ -25,7 +25,7 @@ import { mainDirs, offset, rayHit, llToXY, bbox, settleLand, cleanPg, perimeter,
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
-const LIVE = new Set(['tx', 'reactor', 'capbank', 'ner', 'zig', 'aux']);
+const LIVE = new Set(['tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux']);
 const CELL = 0.5;          // the raster the design is sampled on, m
 const GRID = 1;            // the fence's distance field, m
 

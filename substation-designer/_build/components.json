@@ -6653,5 +6653,624 @@
     "glb": 6030112
    }
   }
+ },
+ "three-winding-transformer": {
+  "name": "Three-winding transformer",
+  "desig": "TR1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mva",
+    "label": "HV rating",
+    "unit": "MVA",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mvaM",
+    "label": "MV rating",
+    "unit": "MVA",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mvaL",
+    "label": "LV rating",
+    "unit": "MVA",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "HV winding",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mv",
+    "label": "MV winding",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lv",
+    "label": "LV winding",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "vector",
+    "label": "Vector group",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "z",
+    "label": "Impedance HV to MV",
+    "unit": "%",
+    "tip": "All three impedances are on the HV rating.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "zhl",
+    "label": "Impedance HV to LV",
+    "unit": "%",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "zml",
+    "label": "Impedance MV to LV",
+    "unit": "%",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cooling",
+    "label": "Cooling",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "ONAN",
+      "ONAN"
+     ],
+     [
+      "ONAF",
+      "ONAN/ONAF"
+     ],
+     [
+      "OFAF",
+      "OFAF"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cooler",
+    "label": "Coolers",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "rad",
+      "Radiators"
+     ],
+     [
+      "unit",
+      "Unit coolers"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "hvTerm",
+    "label": "HV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "bush",
+      "Open bushings"
+     ],
+     [
+      "cable",
+      "Cable connection"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mvTerm",
+    "label": "MV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "auto",
+      "Cable up to 36 kV, else open bushings"
+     ],
+     [
+      "cable",
+      "Cable connection"
+     ],
+     [
+      "bush",
+      "Open bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "lvTerm",
+    "label": "LV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "auto",
+      "Cable up to 36 kV, else open bushings"
+     ],
+     [
+      "cable",
+      "Cable connection"
+     ],
+     [
+      "bush",
+      "Open bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mvEnd",
+    "label": "MV stands at",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Tank length",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Tank width",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Tank height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hvS",
+    "label": "HV bushing spacing",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mvS",
+    "label": "MV bushing spacing",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lvS",
+    "label": "LV bushing spacing",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "oil",
+    "label": "Oil volume",
+    "unit": "L",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "radN",
+    "label": "Radiator banks per end",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "oltc",
+    "label": "Tap changer",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "oltc",
+      "On-load tap changer"
+     ],
+     [
+      "detc",
+      "Off-circuit tap changer"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "taps",
+    "label": "Tap range",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "bundM",
+    "label": "Bund margin",
+    "unit": "m",
+    "tip": "From the radiators to the inside of the bund wall.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fill",
+    "label": "Bund fill",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "stone": "oil fills only the voids, about 40% of the pit."
+    },
+    "opts": [
+     [
+      "grating",
+      "Stone on a grating, open pit"
+     ],
+     [
+      "stone",
+      "Pit filled with stone"
+     ],
+     [
+      "open",
+      "Open pit"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "water",
+    "label": "Water allowance",
+    "unit": "m³",
+    "tip": "Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundD",
+    "label": "Bund depth",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fw",
+    "label": "Fire walls",
+    "unit": "",
+    "tip": "Needed at an end closer to a neighbour than the separation G.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ],
+     [
+      "both",
+      "Both ends"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwTo",
+    "label": "Fire wall up to",
+    "unit": "",
+    "tip": "At least the top of the conservator. The default adds 0.3 m.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "cons",
+      "Top of the conservator"
+     ],
+     [
+      "bush",
+      "Top of the bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwH",
+    "label": "Fire wall height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Changes the drawn profile only.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "three-winding-transformer-40mva-110-35-10kv": {
+    "variant": "",
+    "size": "40mva-110-35-10kv",
+    "title": "Three-winding transformer, 40 MVA 110/35/10 kV",
+    "P": {
+     "mva": 40,
+     "mvaM": 40,
+     "mvaL": 40,
+     "hv": 110,
+     "mv": 35,
+     "lv": 10,
+     "vector": "YNyn0d11",
+     "z": 10.5,
+     "zhl": 18,
+     "zml": 6.5,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "hvTerm": "bush",
+     "mvTerm": "auto",
+     "lvTerm": "auto",
+     "mvEnd": "l",
+     "L": 6.45,
+     "W": 2.92,
+     "H": 3.8,
+     "hvS": 1.4,
+     "mvS": 0.78,
+     "lvS": 0.62,
+     "oil": 26900,
+     "radN": 2,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 1.1,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 6.75,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 8.82,
+     "W": 13.25,
+     "H": 6.91
+    },
+    "glb": 4338576
+   },
+   "three-winding-transformer-60mva-132-33-11kv": {
+    "variant": "",
+    "size": "60mva-132-33-11kv",
+    "title": "Three-winding transformer, 60 MVA 132/33/11 kV",
+    "P": {
+     "mva": 60,
+     "mvaM": 60,
+     "mvaL": 20,
+     "hv": 132,
+     "mv": 33,
+     "lv": 11,
+     "vector": "YNyn0d11",
+     "z": 10.5,
+     "zhl": 18,
+     "zml": 6.5,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "hvTerm": "bush",
+     "mvTerm": "auto",
+     "lvTerm": "auto",
+     "mvEnd": "l",
+     "L": 6.65,
+     "W": 3,
+     "H": 3.89,
+     "hvS": 1.6,
+     "mvS": 0.62,
+     "lvS": 0.62,
+     "oil": 30000,
+     "radN": 2,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 1.15,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 6.88,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 8.9,
+     "W": 13.45,
+     "H": 7.31
+    },
+    "glb": 4384180
+   },
+   "three-winding-transformer-200mva-220-110-33kv": {
+    "variant": "",
+    "size": "200mva-220-110-33kv",
+    "title": "Three-winding transformer, 200 MVA 220/110/33 kV",
+    "P": {
+     "mva": 200,
+     "mvaM": 200,
+     "mvaL": 80,
+     "hv": 220,
+     "mv": 110,
+     "lv": 33,
+     "vector": "YNa0d11",
+     "z": 10.4,
+     "zhl": 33.3,
+     "zml": 22.2,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "hvTerm": "bush",
+     "mvTerm": "auto",
+     "lvTerm": "auto",
+     "mvEnd": "l",
+     "L": 9.05,
+     "W": 3.72,
+     "H": 4.76,
+     "hvS": 2.4,
+     "mvS": 1.4,
+     "lvS": 0.62,
+     "oil": 59700,
+     "radN": 3,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 1.5,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 8.03,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 9.62,
+     "W": 15.85,
+     "H": 9.08
+    },
+    "glb": 5295740
+   },
+   "three-winding-transformer-500mva-400-220-33kv": {
+    "variant": "",
+    "size": "500mva-400-220-33kv",
+    "title": "Three-winding transformer, 500 MVA 400/220/33 kV",
+    "P": {
+     "mva": 500,
+     "mvaM": 500,
+     "mvaL": 150,
+     "hv": 400,
+     "mv": 220,
+     "lv": 33,
+     "vector": "YNa0d11",
+     "z": 11.9,
+     "zhl": 37.8,
+     "zml": 25.2,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "hvTerm": "bush",
+     "mvTerm": "auto",
+     "lvTerm": "auto",
+     "mvEnd": "l",
+     "L": 11.95,
+     "W": 4.2,
+     "H": 5.55,
+     "hvS": 4.72,
+     "mvS": 2.4,
+     "lvS": 0.62,
+     "oil": 130200,
+     "radN": 3,
+     "oltc": "oltc",
+     "taps": "+/-10 %, 17 positions",
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 2.35,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 8.87,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 10.1,
+     "W": 18.75,
+     "H": 11.38
+    },
+    "glb": 6652224
+   }
+  }
  }
 }

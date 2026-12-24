@@ -30,9 +30,9 @@
      busbar                                  u      anywhere along it: conductor, tube
      busbar and span portals                 p0a..  their peaks: shield wire
      switchboard panel                       end    its cable out of the building, external: HV and MV cable
-     transformer, reactor, capacitor bank,   hv, lv, tv   open bushings: conductor, tube; a cable box: HV
+     transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
-                                             n, ln  its HV and LV neutral: neutral cable, conductor, tube
+                                             n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
      neutral earthing resistor               n      neutral cable; on a roof bushing a conductor, tube too
      tower or pole, off the diagram          c1, c2 its circuits: overhead line
                                              cab    its riser: HV and MV cable
@@ -73,6 +73,7 @@
 import { DEFS } from './library.js';
 import { isLive } from './parts/connection.js';
 import { findAny, feedsOf, allBays } from './model.js';
+import { isTx, resistorsOf } from './windings.js';
 
 const hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r2 = v => Math.round(v * 100) / 100;
@@ -226,7 +227,7 @@ function itemPoints(R, add) {
   }
   if (ty === 'mast') add(id, 'tip', [[it.x, it.y, P.h]], { ...y, kv: null, label: nm + ' tip', takes: PEAK });
   const row = ph => (ph.length > 1 ? unit([ph.at(-1)[0] - ph[0][0], ph.at(-1)[1] - ph[0][1]]) : null);
-  for (const w of ['hv', 'lv', 'tv']) {
+  for (const w of ['hv', 'mv', 'lv', 'tv']) {
     const box = T[w + 'Cable'], ph = box || T[w];
     if (!ph || !ph.length) continue;
     const m = midOf(ph), r = row(ph), off = [m[0] - it.x, m[1] - it.y];
@@ -243,7 +244,7 @@ function itemPoints(R, add) {
   /* A neutral: its cable leaves it level, clear of the tank, and drops to the ground. A reactor
      with a neutral reactor of its own has it joined already. */
   const L = out.term || {};
-  for (const k of ['n', 'ln']) {
+  for (const k of ['n', 'mn', 'ln']) {
     const q = T[k] && (Array.isArray(T[k][0]) ? T[k][0] : T[k]), l = q && (Array.isArray(L[k][0]) ? L[k][0] : L[k]);
     if (!q || out.ngr) continue;
     if (ty === 'ner') {
@@ -251,9 +252,9 @@ function itemPoints(R, add) {
       add(id, k, [q], { ...y, kv: +P.un || null, label: nm + (out.boxed ? ' cable box' : ' bushing'), takes: out.boxed ? ['neu'] : ['neu', 'cond', 'tube'], also: ['cond', 'tube', 'cable'], ...room('ner'), neutral: 'ner', lead: [t] });
       continue;
     }
-    const lv = k === 'ln', big = ty === 'tx' || ty === 'reactor', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
-    const x = big ? sg * (P.W / 2 + (L[lv ? 'lvCable' : 'hvCable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
-    add(id, k, [q], { ...y, kv: (lv ? +P.lv : +P.hv || +P.kv) || null, label: nm + (ty === 'tx' ? (lv ? ' LV neutral' : ' HV neutral') : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
+    const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
+    const x = big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
+    add(id, k, [q], { ...y, kv: (lv ? +P[w] : +P.hv || +P.kv) || null, label: nm + (isTx(ty) ? ' ' + w.toUpperCase() + ' neutral' : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
   }
   // Its own cables: a building's entry, a kiosk's foot, a generator's terminal box, a marshalling box
   const hub = { ...y, kv: LV, hub: true, takes: ['ctrl', 'lv'], rank: ty === 'kiosk' ? 1 : 2, ...IN[ty === 'kiosk' ? 'kiosk' : 'board'] };
@@ -447,9 +448,12 @@ export function heldBy(d, S, p, { on = wiresAt(d, S), skip = null, more = null }
   if (p.fed && !out.some(e => e.bay)) { const b = bay(p.bay), f = b && feedsOf(b).find(v => !v.by); if (f) out.push({ bay: b.id, feed: f, to: f.item + ':' + (f.w || 'hv') }); }
   // (the lead the tool lays from a neutral to its resistor, where none is run by hand)
   if (p.neutral) for (const it of d.items) {
-    if (!it.ner || !(p.neutral === 'ner' ? it.ner === p.o : it.id === p.o && p.t === (it.type === 'tx' ? 'ln' : 'n'))) continue;
-    const n = it.id + ':' + (it.type === 'tx' ? 'ln' : 'n'), hand = (on.get(n) || []).some(w => w.id !== skip && [w.a, w.b].some(e => e && e.o === it.ner));
-    if (!hand) out.push({ item: it.id, ner: it.ner, to: p.neutral === 'ner' ? n : it.ner + ':n' });
+    for (const { t, k } of resistorsOf(it.type)) {
+      const id = it[k];
+      if (!id || !(p.neutral === 'ner' ? id === p.o : it.id === p.o && p.t === t)) continue;
+      const n = it.id + ':' + t, hand = (on.get(n) || []).some(w => w.id !== skip && [w.a, w.b].some(e => e && e.o === id));
+      if (!hand) out.push({ item: it.id, ner: id, to: p.neutral === 'ner' ? n : id + ':n' });
+    }
   }
   return out;
 }
@@ -488,7 +492,7 @@ export const isFull = (d, S, p, kind, o = {}) => p.t !== 'u' && !!p.slots && cir
 /* Takes one of them (heldBy) off the point it is on, in d */
 export function takeOff(d, e, drop) {
   if (e.wire) { drop(d, w => w.id === e.wire); return; }
-  if (e.ner) { const it = d.items.find(i => i.id === e.item); if (it) delete it.ner; return; }
+  if (e.ner) { const it = d.items.find(i => i.id === e.item); if (it) for (const { k } of resistorsOf(it.type)) if (it[k] === e.ner) delete it[k]; return; }
   const f = findAny(d, e.bay);
   if (!f) return;
   if (e.feed) { for (const k of ['feeds', 'feedA']) if (f.bay[k] && f.bay[k].item === e.feed.item && (f.bay[k].w || 'hv') === (e.feed.w || 'hv')) delete f.bay[k]; } else f.bay.runs = Object.assign({}, f.bay.runs, { [e.key]: { off: true } });

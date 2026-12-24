@@ -95,7 +95,7 @@ const ID = new Map([
   ['cable sealing end', 'Terminasi kabel'], ['cable sealing end and cable', 'Kabel dan terminasinya'], ['cable terminations', 'Terminasi kabel'],
   ['cable end module', 'Modul terminasi kabel'], ['duct crossing', 'Perlintasan saluran kabel'],
   // Transformers, plant and buildings
-  ['power transformer', 'Trafo tenaga'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],
+  ['power transformer', 'Trafo tenaga'], ['three-winding transformer', 'Trafo tiga belitan'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],
   ['neutral earthing resistor', 'Resistor pentanahan netral (NGR)'], ['earthing resistor', 'Resistor pentanahan netral (NGR)'],
   ['shunt reactor', 'Reaktor shunt'], ['capacitor bank', 'Bank kapasitor'], ['marshalling kiosk', 'Marshalling kiosk'], ['kiosk', 'Kiosk'],
   ['oil separator', 'Separator minyak'], ['soakaway', 'Sumur resapan'], ['fire wall', 'Firewall'], ['lightning mast', 'Tiang penangkal petir'],

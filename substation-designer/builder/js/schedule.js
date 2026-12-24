@@ -2,6 +2,7 @@
    (three-phase sets of bay equipment, single items of plant, lengths and areas of site works). */
 
 import { bayQuantity } from './library.js';
+import { isTx, ratio, ratings } from './windings.js';
 import { designations, eqTag } from './names.js';
 import { ratingTextOf } from './sld.js';
 import { area, perimeter } from './plot.js';
@@ -84,9 +85,10 @@ export function schedule(S, d) {
     const it = R.item, P = R.P;
     if (['road', 'trench', 'fw', 'barrier'].includes(it.type)) continue;
     let spec = '', desc = '';
-    if (it.type === 'tx') {
+    if (isTx(it.type)) {
+      const three = it.type === 'tx3';
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
-      spec = P.mva + ' MVA, ' + P.hv + '/' + P.lv + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + z + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+      spec = ratings(it.type, P) + ' MVA, ' + ratio(it.type, P) + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + (three ? [z, P.zhl, P.zml].join('/') : z) + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     else if (it.type === 'capbank') {
@@ -100,7 +102,7 @@ export function schedule(S, d) {
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'reactor', 'capbank', 'ner', 'zig', 'aux'].includes(it.type);
+    const plate = ['tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
     const key = of(it.id) + '|' + it.type + '|' + spec;
     const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
@@ -142,7 +144,7 @@ export function schedule(S, d) {
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
-    if (['tx', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
+    if (['tx', 'tx3', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }

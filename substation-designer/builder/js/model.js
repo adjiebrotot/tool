@@ -44,6 +44,7 @@ import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
 import { cleanStyle } from './drawstyle.js';
+import { windOf, isTx, resistorsOf } from './windings.js';
 import { cleanWire } from './parts/connection.js';
 import { portalCw, strainLen } from './parts/structures.js';
 import { isStatus } from './status.js';
@@ -346,7 +347,7 @@ export function normalise(src) {
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
       // (by: the conductor that connects them, where one is run by hand: conductors.js)
-      for (const k of ['feeds', 'feedA']) if (b[k] && b[k].item) bay[k] = Object.assign({ item: String(b[k].item), w: b[k].w === 'lv' ? 'lv' : 'hv' }, typeof b[k].by === 'string' ? { by: b[k].by } : {});
+      for (const k of ['feeds', 'feedA']) if (b[k] && b[k].item) bay[k] = Object.assign({ item: String(b[k].item), w: windOf(b[k].w) }, typeof b[k].by === 'string' ? { by: b[k].by } : {});
       // Which way it leaves its busbar on the single line diagram, -1 up or 1 down, where the reader
       // turned it; absent, the way the diagram draws its kind, as before the field (sld.js)
       if (+b.sldDir === 1 || +b.sldDir === -1) bay.sldDir = +b.sldDir;
@@ -395,8 +396,8 @@ export function normalise(src) {
     const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P, num(src.v, 1)) };
     mark(item, it);
     if (typeof it.name === 'string') item.name = it.name;
-    if ((it.type === 'tx' || it.type === 'zig') && typeof it.ner === 'string') item.ner = it.ner;
-    if (it.type === 'tx' && typeof it.et === 'string') item.et = it.et;
+    for (const { k } of resistorsOf(it.type)) if (typeof it[k] === 'string') item[k] = it[k];
+    if (isTx(it.type) && typeof it.et === 'string') item.et = it.et;
     if (it.yard) item.yard = String(it.yard);
     if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);
@@ -517,11 +518,11 @@ function cleanP(type, P, v = VERSION) {
 export const feedsOf = bay => [bay.feeds, bay.feedA].filter(f => f && f.item);
 export const feedsItem = (bay, id) => feedsOf(bay).some(f => f.item === id);
 /* Plant a bay may feed, and what stands beside a transformer and goes where it goes: the resistor on
-   its neutral (ner), the earthing transformer on a delta winding (et) and that one's own resistor. */
-export const PLANT = ['tx', 'reactor', 'capbank', 'zig', 'aux'];
+   its neutral (ner; nerM on a three-winding unit's MV), the earthing transformer on a delta winding (et) and that one's own resistor. */
+export const PLANT = ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'aux'];
 export function beside(d, it) {
   const at = id => id && d.items.find(i => i.id === id), et = at(it.et);
-  return [at(it.ner), et, et && at(et.ner)].filter(Boolean);
+  return [at(it.ner), at(it.nerM), et, et && at(et.ner)].filter(Boolean);
 }
 /* A place on the designer's own grid: the site's coordinates start at the land's south-west corner,
    which stands at site.e0, site.n0 there. enText: as the panels write it. */
@@ -529,7 +530,7 @@ export const gridOf = d => [d.site.e0 || 0, d.site.n0 || 0];
 export const enText = (d, p, dp = 1) => 'E ' + (p[0] + (d.site.e0 || 0)).toFixed(dp) + ', N ' + (p[1] + (d.site.n0 || 0)).toFixed(dp);
 export const besideIds = (d, it) => beside(d, it).map(i => i.id);
 // The transformer (or earthing transformer) an item stands beside, if any
-export const besideOf = (d, id) => d.items.find(t => t.ner === id || t.et === id);
+export const besideOf = (d, id) => d.items.find(t => t.ner === id || t.nerM === id || t.et === id);
 // The object a lookup found, for its status and its pin (one of a bay's own conductors has none)
 export const thingOf = f => !f || f.kind === 'run' ? null : f.el || f.bus || f.bay || f.item || f.wire || f.yard || null;
 // Taking item id off what a bay feeds

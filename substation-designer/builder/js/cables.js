@@ -24,6 +24,7 @@
 
 import { endsOf, paramsOf, wallT } from './net.js';
 import { feedsOf } from './model.js';
+import { isTx, windsOf, isLow, mvaOf } from './windings.js';
 import { inTrench } from './parts/connection.js';
 
 export const REACH = 3;           // plant this close to a trench (m) has its cables pulled in
@@ -198,7 +199,7 @@ export function cableRoutes(d, S, foot) {
     for (const it of d.items) {
       if (!R(it.id)) continue;
       if (it.type === 'kiosk') add(ref(it), rootRef, 'ctrl', 4 * Math.max(1, (it.bays || []).length), 'Bay control and protection');
-      else if (it.type === 'tx') add(ref(it), rootRef, 'ctrl', 4, 'Transformer marshalling');
+      else if (isTx(it.type)) add(ref(it), rootRef, 'ctrl', 4, 'Transformer marshalling');
       else if (isSw(it)) add(ref(it), rootRef, 'ctrl', 16, 'Switchgear control');
       else if (it.type === 'aux') add(ref(it), rootRef, 'lv', 1, 'LVAC supply');
       else if (it.type === 'dg') add(ref(it), rootRef, 'lv', 1, 'Standby supply');
@@ -206,22 +207,22 @@ export function cableRoutes(d, S, foot) {
     for (const yi of S.yards || []) if (yi.house) add({ id: yi.id, name: yi.yard.name, foot: yi.house }, rootRef, 'ctrl', 2 * Math.max(1, yi.yard.bays.length), 'Switchgear control');
   }
   // A cabled LV winding to the switchgear its LV side feeds (a board's house, or a switchgear building)
-  for (const it of d.items) {
+  for (const it of d.items) for (const w of windsOf(it.type).filter(isLow)) {
     const Rt = R(it.id);
-    if (it.type !== 'tx' || !Rt || !(Rt.out && Rt.out.cable && Rt.out.cable.lv)) continue;
+    if (!Rt || !(Rt.out && Rt.out.cable && Rt.out.cable[w])) continue;
     // (fed by a cable run by hand: that is counted with the drawn ones)
-    if ((S.yards || []).some(yi => yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv' && f.by)))) continue;
+    if ((S.yards || []).some(yi => yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === w && f.by)))) continue;
     let to = null;
-    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'lv'))) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
+    for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === w))) to = { id: yi.id, name: yi.yard.name, foot: yi.house };
     if (!to) { const sw = d.items.find(i => isSw(i) && R(i.id)); if (sw) to = ref(sw); }
     // (a cable a phase for each 0.7 kA at medium voltage, 1 kA above it, as single cores are rated)
-    const kv = +Rt.P.lv || 33, kA = (+Rt.P.mva || 60) / (Math.sqrt(3) * kv), hv = kv > 36;
-    if (to) add(ref(it), to, hv ? 'hv' : 'mv', 3 * Math.max(1, Math.ceil(kA / (hv ? 1 : 0.7))), 'Transformer LV cables');
+    const kv = +Rt.P[w] || 33, kA = (mvaOf(Rt.P, w) || 60) / (Math.sqrt(3) * kv), hv = kv > 36;
+    if (to) add(ref(it), to, hv ? 'hv' : 'mv', 3 * Math.max(1, Math.ceil(kA / (hv ? 1 : 0.7))), 'Transformer ' + w.toUpperCase() + ' cables');
   }
   // A cabled HV winding fed from an indoor board (a GIS hall): the HV cables from the hall to it
   for (const it of d.items) {
     const Rt = R(it.id);
-    if (it.type !== 'tx' || !Rt) continue;
+    if (!isTx(it.type) || !Rt) continue;
     for (const yi of S.yards || []) if (yi.house && yi.yard.bays.some(b => feedsOf(b).some(f => f.item === it.id && f.w === 'hv' && !f.by)))
       add({ id: yi.id, name: yi.yard.name, foot: yi.house }, ref(it), 'hv', 3, 'Transformer HV cables');
   }
