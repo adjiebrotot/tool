@@ -83,30 +83,87 @@ export const SCENES = [
     },
   },
   {
-    // A piece added to a bay from the Components panel.
+    // From an empty diagram: a voltage level, its bays and transformer, the lower level wired to it,
+    // then Arrange, which lays the plan out from it.
+    name: 'sld',
+    async run(S) {
+      const { win, doc } = S, idle = () => S.until((w) => !w.SDB.busy(), 20000, 'the tool');
+      doc.querySelector('.sdb-blank button').click(); await S.wait(500);
+      doc.getElementById('sdbToasts').style.visibility = 'hidden';   // they would lie over the diagram being drawn
+      const map = () => win.SDB.stage.map, svg = () => doc.querySelector('#sdbStage svg').getScreenCTM();
+      const at = (x, y) => { const q = map().toPaper(x, y), m = svg(); return { x: q[0] * m.a + m.e, y: q[1] * m.d + m.f }; };
+      const band = (i) => map().sld.bands[i];
+      const part = (k) => `#sdbPalList [data-part="${k}"]`;
+      // The drawing eased so that the box (x0, y0) to (x1, y1) fills the space between the panels
+      const wheel = (o, x, y) => doc.getElementById('sdbStage').dispatchEvent(new win.WheelEvent('wheel', Object.assign({ clientX: x, clientY: y, bubbles: true, cancelable: true }, o)));
+      const show = async (x0, y0, x1, y1, n = 10) => {
+        const A = [290, 100, 580, 640];
+        for (let i = n; i > 0; i--) {
+          const p = at(x0, y0), q = at(x1, y1), f = Math.min(A[2] / Math.abs(q.x - p.x), A[3] / Math.abs(q.y - p.y));
+          wheel({ deltaY: -Math.log(f) / i / 0.0015 }, (p.x + q.x) / 2, (p.y + q.y) / 2);
+          const p2 = at(x0, y0), q2 = at(x1, y1), dx = (p2.x + q2.x) / 2 - A[0] - A[2] / 2, dy = (p2.y + q2.y) / 2 - A[1] - A[3] / 2;
+          wheel({ deltaX: dx / i || 0.1, deltaY: dy / i }, 580, 420);
+          await S.wait(40);
+        }
+        await idle();
+      };
+      const all = (dn = 34) => { const B = map().sld.bands; return show(Math.min(...B.map((b) => b.x0)) - 6, Math.min(...B.map((b) => b.top)) - 6, Math.max(...B.map((b) => b.x1)) + 8, Math.max(...B.map((b) => b.bottom)) + dn); };
+      // (the list scrolls smoothly, longer on a busy machine: the part is picked up once it stands still)
+      const settled = async (sel) => { const y = () => doc.querySelector(sel).getBoundingClientRect().top; for (let a = y(), n = 0; n < 3;) { await S.wait(60); const b = y(); n = Math.abs(a - b) < 0.5 ? n + 1 : 0; a = b; } };
+      const put = async (key, to, o) => { await S.reveal(part(key), 0.5, 250); await settled(part(key)); await S.drag(part(key), await to(), Object.assign({ ms1: 450, ms2: 800, hold: 450, after: 350 }, o)); await idle(); };
+      S.begin();
+      S.mark('Drop a voltage level');
+      await put('yard', () => ({ x: 560, y: 380 }));
+      const b0 = band(0); await show(b0.x0 - 20, b0.rows[0].y - 60, b0.x1 + 30, b0.rows[0].y + 50);
+      S.mark('Drop its bays');
+      const hv = () => { const b = band(0); return at(b.x1 - 3, b.rows[0].y); };
+      await put('bay:line', hv); await all();
+      await put('bay:line', hv); await all();
+      await put('tx', () => { const b = band(0), v = b.bays.filter((v) => v.dir === -1).sort((p, q) => p.x - q.x); return at(v[0].x + (v[1].x - v[0].x) * 0.15, b.rows[0].y); });
+      await all(50);
+      await put('yard', () => { const b = band(0); return at((b.x0 + b.x1) / 2, b.bottom + 20); }); await all(12);
+      S.mark('Wire the open ends');
+      const tx = win.SDB.d.items.find((i) => i.type === 'tx').id;
+      const lv = map().sld.terms.find((e) => e.item === tx && e.w === 'lv');
+      { const b = band(1); await show(Math.min(b.x0, lv.x) - 14, lv.y - 40, Math.max(b.x1, lv.x) + 20, b.rows[0].y + 12); }
+      { const b = band(1); await S.drag(at(lv.x, lv.y), at(b.x1 - 8, b.rows[0].y), { ms1: 600, ms2: 1000, hold: 600, after: 900 }); await idle(); }
+      const low = () => { const b = band(1); return at(b.x1 - 3, b.rows[0].y); };
+      await all(30);
+      await put('bay:cable', low); await put('bay:cable', low, { after: 700 });
+      S.mark('Press Arrange');
+      await view(S, 'plan', 700);
+      await S.click('#sdbPlanbar [data-arrange]', { after: 400 }); await idle(); await S.wait(600);
+      await S.click('#sdbFit', { after: 700 });
+      await park(S, 640, 770);
+      await S.wait(2200);
+    },
+  },
+  {
+    // A line trap put into Line 1, after its line disconnector.
     name: 'add',
     async run(S) {
       await zone(S);
-      S.win.SDB.select('b1');   // Line 1
-      await S.wait(300);
+      // The two line bays, close enough to read
+      const wheel = (o, p) => S.doc.getElementById('sdbStage').dispatchEvent(new S.win.WheelEvent('wheel', Object.assign({ clientX: p.x, clientY: p.y, bubbles: true, cancelable: true }, o)));
+      const ds = Object.entries(S.win.SDB.S.els).find(([, r]) => r.bay && r.bay.name === 'Line 1' && r.el.desig === 'Q9')[0];
+      const mid = () => { const r = S.doc.querySelector(`#sdbStage [data-o="${ds}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      wheel({ deltaY: -1150 }, mid()); await S.wait(300);
+      const m = mid(); wheel({ deltaX: m.x - 500, deltaY: m.y - 420 }, { x: 580, y: 420 }); await S.wait(500);
       S.begin();
-      S.mark('Pick a bay');
+      S.mark('Pick where it goes');
+      await S.click(`#sdbStage [data-o="${ds}"]`, { after: 1100 });
+      S.mark('Add a piece');
+      await S.reveal('[data-part="lt"]', 0.5, 600);
+      await S.moveTo('[data-part="lt"]', { ms: 700 });
+      await S.wait(1500);
+      await S.click('[data-part="lt"]', { after: 1600 });
+      S.mark('Change it');
       await S.focus('#sdbSide', { pad: 20 });
       await S.moveTo('#sdbInspector .sdb-insp-title', { ms: 700 });
-      await S.wait(1400);
-      S.mark('Add a piece');
-      await S.focus('#sdbPalette', { pad: 20 });
-      await S.reveal('[data-part="lt"]', 0.5, 600);
-      await S.click('[data-part="lt"]', { after: 1200 });
-      await S.focus('#sdbSide', { pad: 20 });
-      await S.wait(1600);
-      S.mark('Where it may go');
-      await S.focus('#sdbPalette', { pad: 20 });
-      await S.moveTo('[data-part="lt"]', { ms: 600 });
-      await S.wait(2200);
+      await S.wait(1500);
       await S.focus();
       await park(S);
-      await S.wait(1200);
+      await S.wait(1600);
     },
   },
   {
@@ -169,10 +226,15 @@ export const SCENES = [
     },
   },
   {
-    // The four views of the same design.
+    // The four views of the same design. The 3D model is built once, unseen, so the clip does not
+    // sit on its loading bar (three.js comes from jsDelivr; without it the view says so and the
+    // scene goes on).
     name: 'views',
     async run(S) {
+      const drawn = () => S.until((w) => (w.document.querySelector('#sdbThree canvas') && w.document.getElementById('sdbCanvasMsg').hidden) || /did not load/.test(w.document.getElementById('sdbCanvasMsg').textContent), 60000, 'the 3D model');
       await zone(S);
+      const go = (v) => S.doc.querySelector(`#sdbViews [data-view="${v}"]`).click();
+      go('3d'); await drawn(); await S.wait(1500); go('plan'); await S.wait(600);
       S.begin();
       S.mark('Single line diagram');
       await S.focus('#sdbViews', { pad: 60 });
@@ -187,11 +249,12 @@ export const SCENES = [
       await S.wait(1800);
       S.mark('3D model');
       await view(S, '3d', 600);
-      // The model needs three.js from jsDelivr; without it the view says so and the scene goes on.
-      await S.until((w) => w.document.querySelector('#sdbThree canvas') || /did not load/.test(w.document.getElementById('sdbCanvasMsg').textContent), 30000, 'the 3D model');
-      await S.wait(2600);
+      await drawn();
+      await S.wait(1800);
+      await S.click('#sdbCambar [data-cam="west"]', { after: 1800 });
+      await S.click('#sdbCambar [data-cam="iso"]', { after: 600 });
       await park(S);
-      await S.wait(800);
+      await S.wait(1600);
     },
   },
   {
@@ -217,16 +280,26 @@ export const SCENES = [
     },
   },
   {
-    // The export menu.
+    // The Drawing style, its sample sheet redrawn in another country's conventions, then the export menu.
     name: 'export',
     async run(S) {
       await zone(S);
       S.begin();
+      S.mark('Drawing style');
+      await S.focus('#sdbSide', { pad: 20 });
+      await S.click('#sdbSide [data-tab="sheets"]', { after: 600 });
+      await S.reveal('.sdb-ds-open', 0.5, 700);
+      await S.click('.sdb-ds-open', { after: 1200 });
+      const dlg = S.doc.getElementById('sdbDsTitle').closest('.sdb-dlg');
+      await S.focus(dlg, { pad: 16 });
+      const tpl = (t) => [...dlg.querySelectorAll('button')].find((b) => b.textContent.includes(t) && b.textContent.length < 160);
+      for (const t of ['ASME Y14', 'Bahasa Indonesia', 'AS 1100']) { await S.click(tpl(t), { after: 1700 }); }
+      await S.click([...dlg.querySelectorAll('button')].find((b) => /Done/.test(b.textContent)), { after: 900 });
       S.mark('Export');
       await S.focus('#sdbToolbar', { pad: 40 });
       await S.click('#sdbExport', { after: 700 });
       await S.focus('#sdbExportMenu', { pad: 60 });
-      for (const k of ['svg', 'pdf', 'dxf', 'glb', 'csv']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(700); }
+      for (const k of ['svg', 'pdf', 'dxf', 'glb', 'csv']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(600); }
       await S.key('Escape', { after: 600 });
       await S.focus();
       await park(S);

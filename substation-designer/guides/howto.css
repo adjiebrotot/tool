@@ -1,0 +1,149 @@
+/* =============================================================================================
+   Substation Designer: the how-to guides (guides/<slug>/), on top of guide-shared.css. The basic
+   guide borrows its numbered pictures (.ht-shot). Colours come only from the site tokens.
+   Class prefix: .ht-
+   ============================================================================================= */
+
+.ht a:not(.btn-theme):not(.btn-primary) { text-decoration: none; }
+
+/* ---- The opening: what it is beside the finished substation ------------------------------- */
+.ht-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; padding: 24px 0 30px; }
+.ht-hero h1 { margin: 0 0 14px; font-size: clamp(1.9rem, 3.2vw, 2.5rem); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+.ht-hero h1 .tool-glyph { vertical-align: -.12em; margin-right: .22em; }
+.ht-hero .gd-lead { font-size: 1.04rem; line-height: 1.6; margin-bottom: 18px; }
+.ht-pic { margin: 0; }
+.ht-pic img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.ht-pic figcaption { margin-top: 8px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.ht-by { margin: 18px 0 0; font-size: .84rem; color: var(--muted); }
+
+/* ---- The idea ------------------------------------------------------------------------------ */
+.ht-prose { max-width: 50rem; }
+.ht-prose p, .ht-prose li { font-size: .98rem; line-height: 1.65; color: var(--text); }
+.ht-prose p { margin: 0 0 12px; }
+.ht-prose ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 6px; }
+.ht-prose li::marker { color: var(--accent); }
+.gd-sec > .ht-h3 { margin: 24px 0 10px; font-size: 1.08rem; font-weight: 700; }
+.gd-sec > h2 + .ht-prose { margin-top: 10px; }
+
+/* Where it sits between the power station and the home */
+.ht-chain { list-style: none; margin: 18px 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ht-chain li { position: relative; flex: 1 1 108px; min-width: 104px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); font-size: .84rem; font-weight: 700; line-height: 1.3; color: var(--text); }
+.ht-chain li span { display: block; margin-top: 3px; font-size: .78rem; font-weight: 500; color: var(--muted); }
+.ht-chain li + li::before { content: ''; position: absolute; left: -16px; top: 50%; width: 7px; height: 7px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+.ht-chain .is-here { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+
+/* The small diagrams of one state each */
+.ht-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 18px 0 0; }
+.ht-fig { margin: 0; padding: 14px 14px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.ht-fig figcaption { margin-top: 8px; font-size: .86rem; line-height: 1.5; color: var(--muted); }
+.ht-fig figcaption b { display: block; font-size: .94rem; font-weight: 700; color: var(--text); }
+.ht-sld { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+.ht-sld path, .ht-sld circle, .ht-sld rect { fill: none; stroke-width: 1.8; }
+.ht-sld .b { stroke-width: 4.5; }
+.ht-sld .l { stroke: var(--accent); }
+.ht-sld .d { stroke: var(--muted); stroke-dasharray: 4 3; opacity: .7; }
+.ht-sld .f { stroke: var(--negative); }
+.ht-sld .k.l { fill: var(--accent); }
+.ht-sld .k.o { fill: var(--panel); }
+.ht-sld .a { stroke: none; }
+.ht-sld .a.l { fill: var(--accent); }
+.ht-sld .a.d { fill: var(--muted); }
+.ht-sld .z { fill: var(--negative); stroke: var(--panel); stroke-width: 1.5; }
+.ht-sld .h { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: .8; }
+.ht-sld text { font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 600; fill: var(--text); }
+.ht-sld .x, .ht-sld .s { fill: var(--muted); font-weight: 500; }
+.ht-sld .v { writing-mode: vertical-rl; }
+.ht-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: .82rem; color: var(--muted); }
+.ht-legend li { display: flex; align-items: center; gap: 7px; }
+.ht-legend i { width: 18px; height: 0; border-top: 3px solid var(--accent); }
+.ht-legend .is-dead i { border-top-style: dashed; border-color: var(--muted); }
+.ht-legend .is-fault i { border-color: var(--negative); }
+.ht-legend .is-shut i, .ht-legend .is-open i { width: 11px; height: 11px; border: 2px solid var(--accent); border-radius: 2px; }
+.ht-legend .is-shut i { background: var(--accent); }
+
+.ht .gd-table th[scope="row"] { white-space: nowrap; }
+/* (a column's name over its cell, on a phone: kV and mm keep their letters) */
+.ht .gd-table td[data-l]::before { text-transform: none; letter-spacing: 0; font-size: .76rem; }
+.ht-compare tr.is-here > * { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+@media (max-width: 700px) {
+  .ht-compare tr.is-here { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .ht-compare tr.is-here > * { background: none; }
+}
+
+/* ---- The pathway --------------------------------------------------------------------------- */
+.ht-switch { position: sticky; top: 8px; z-index: 5; margin: 14px 0 0; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--shadow-sm); }
+.ht-switch .seg-group { display: flex; width: 100%; }
+.ht-switch .seg-btn { flex: 1 1 0; padding: 10px 8px; font-size: .96rem; }
+.ht-switch[hidden] { display: none; }
+.ht-path { margin: 20px 0 0; scroll-margin-top: 84px; }
+.ht-path[hidden] { display: none; }
+.ht-path > h3 { margin: 0 0 4px; font-size: 1.16rem; font-weight: 700; }
+.ht-path > p { margin: 0; font-size: .96rem; line-height: 1.6; color: var(--muted); max-width: 46rem; }
+.ht-steps { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: hts; }
+.ht-steps > li { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 26px; align-items: center; padding: 20px 0; border-top: 1px solid var(--border); }
+.ht-steps > li:last-child { padding-bottom: 4px; }
+.ht-step h4 { counter-increment: hts; display: flex; gap: 10px; align-items: baseline; margin: 0 0 8px; font-size: 1.08rem; line-height: 1.3; font-weight: 700; color: var(--text); }
+.ht-step h4::before { content: counter(hts) '.'; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
+.ht-step p { margin: 0 0 10px; font-size: .92rem; line-height: 1.55; color: var(--muted); }
+.ht-step p:last-child { margin-bottom: 0; }
+
+/* A picture of the real tool, its numbers laid over it by percentage */
+.ht-shot { position: relative; display: block; margin: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-subtle); }
+.ht-shot img { display: block; width: 100%; height: auto; }
+.ht-shot svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ht-shot svg path { fill: none; stroke: var(--accent2); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.ht-shot svg .is-halo { stroke: var(--panel); stroke-width: 11; opacity: .85; }
+.ht-mark { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border: 2px solid var(--accent2); border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel) 70%, transparent); pointer-events: none; }
+.ht-mark.is-pt { width: 0; height: 0; border: 0; box-shadow: none; }
+.ht-b { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent2); color: var(--panel); font: 700 13px/1 'DM Sans', sans-serif; }
+.ht-mark .ht-b { position: absolute; right: -2px; top: -2px; transform: translate(45%, -45%); box-shadow: 0 0 0 2px var(--panel); }
+.ht-mark.at-l .ht-b { right: auto; left: -2px; transform: translate(-45%, -45%); }
+.ht-mark.at-c .ht-b { right: auto; left: 50%; transform: translate(-50%, -62%); }
+.ht-mark.is-pt .ht-b { right: auto; left: 0; top: 0; transform: translate(-50%, -50%); }
+/* The start of a drag: a ring on the point itself, its number beside it */
+.ht-mark.is-pt i { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border: 3px solid var(--accent2); border-radius: 50%; transform: translate(-50%, -50%); }
+.ht-mark.is-pt i + .ht-b { left: -22px; }
+.ht-key { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 9px; }
+.ht-key:last-child { margin-bottom: 0; }
+.ht-key li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; font-size: .94rem; line-height: 1.5; color: var(--text); }
+
+/* The basic guide: one numbered picture beside its key, and the longer tables folded away */
+.ht-feature { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px; align-items: center; margin: 14px 0 0; }
+.ht-feature p { margin: 0 0 12px; font-size: .94rem; line-height: 1.55; color: var(--muted); }
+.ht-feature + .ht-feature { margin-top: 22px; }
+.ht-feature + .gd-facts { margin-top: 18px; }
+.ht-more { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.ht-more summary { cursor: pointer; font-size: .94rem; font-weight: 700; color: var(--text); }
+.ht-more .gd-table-wrap { margin-top: 12px; }
+.ht .ht-more .gd-table th[scope="row"] { white-space: normal; }
+
+/* ---- After the build, the sources, the other guides ---------------------------------------- */
+.ht-after { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px; align-items: center; margin-top: 14px; }
+.ht-cards { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 14px; }
+.ht-cards a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text); text-decoration: none; transition: border-color var(--motion-fast); }
+.ht-cards a { color: var(--text) !important; }
+.ht-cards a:hover { border-color: var(--accent); }
+.ht-cards img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+.ht-cards b { padding: 10px 12px 0; font-size: .95rem; line-height: 1.3; }
+.ht-cards span { padding: 2px 12px 12px; font-size: .82rem; line-height: 1.4; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .ht-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 18px; }
+  .ht-steps > li, .ht-after, .ht-feature { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .ht-chain { gap: 8px 20px; }
+}
+@media (max-width: 560px) {
+  .ht-switch { padding: 5px; }
+  .ht-switch .seg-btn { padding: 10px 4px; font-size: .86rem; }
+  .ht-b { width: 21px; height: 21px; font-size: 12px; }
+  .ht-key li { grid-template-columns: 21px minmax(0, 1fr); }
+  .ht-shot svg path { stroke-width: 8; }
+  .ht-shot svg .is-halo { stroke-width: 16; }
+  /* The chain reads downwards */
+  .ht-chain { flex-direction: column; gap: 16px; }
+  .ht-chain li { flex: none; display: flex; justify-content: space-between; gap: 12px; }
+  .ht-chain li span { margin: 0; text-align: right; }
+  .ht-chain li + li::before { left: 50%; top: -12px; transform: translateX(-50%) rotate(135deg); }
+  .ht-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .ht-cards a { transition: none; } }
