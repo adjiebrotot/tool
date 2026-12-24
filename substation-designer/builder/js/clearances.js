@@ -55,7 +55,7 @@ export function arrangementChecks(S, add, polyDist) {
     return R ? R.bay.name + ' ' + R.el.desig : bays.get(id)?.bay.name || S.buses[id]?.bus.name || S.items[id]?.item.desig || S.wires[id]?.item.desig || id;
   };
   wireChecks(S, bays, yards, names, add);
-  // (what stands off the site on purpose: a tower or pole, and the span or the cable run out to it)
+  // (a line crosses the fence: its towers and poles, checked by their legs in checks.js, and what is run to them)
   const off = new Set(Object.values(S.items).filter(R => R.item.type === 'tower').map(R => R.item.id));
   for (const R of Object.values(S.wires || {})) if (R.ends.some(p => p && p.ext === 'off')) off.add(R.item.id);
   const bases = [], failures = new Map();
@@ -133,7 +133,7 @@ function segDist(p1, q1, p2, q2) {
 // Sweep the rendered wire segments (including each subconductor), not
 // phase centrelines. Keep the worst infringement per pair of owners.
 function wireChecks(S, bays, yards, names, add) {
-  const segments = [], worst = new Map(), lows = new Map();
+  const segments = [], worst = new Map(), lows = new Map(), towers = new Set(Object.values(S.items).filter(R => R.item.type === 'tower').map(R => R.item.id));
   let reach = 0;
   const segment = (p, a, b, r, sf, yard) => {
     const lo = a.map((v,i) => Math.min(v,b[i])-r), hi = a.map((v,i) => Math.max(v,b[i])+r);
@@ -149,7 +149,8 @@ function wireChecks(S, bays, yards, names, add) {
       const yard = p.yardId || bays.get(p.o)?.yardId || S.els[p.o]?.yard.id || S.buses[p.o]?.yardId;
       const sf = yards.get(yard)?.sf;
       if (sf) for (let i = 1; i < p.pts.length; i++) segment(p, p.pts[i-1], p.pts[i], p.r, sf, yard);
-    } else if ((p.L === 'eq' || p.L === 'bus') && p.m === 'steel') {
+    } else if (p.L === 'item' && towers.has(p.o)) steelOf(p).forEach(q => segment(q, q.p, q.q, q.r));
+    else if ((p.L === 'eq' || p.L === 'bus') && p.m === 'steel') {
       // Use the diagonal for the sweep, then the rotated column faces
       // for the actual measurement. Include the wider base of a taper.
       if (p.k === 'lat' && p.q[2]-p.p[2] > 2) segment(p,p.p,p.q,Math.hypot(p.w,p.h || p.w)/2);
@@ -181,7 +182,7 @@ function wireChecks(S, bays, yards, names, add) {
       const need = (b.sf ? Math.max(a.sf.Npp,b.sf.Npp) : a.sf.N)/1000;
       if (a.lo[1]-b.hi[1] >= need || b.lo[1]-a.hi[1] >= need ||
           a.lo[2]-b.hi[2] >= need || b.lo[2]-a.hi[2] >= need) continue;
-      const gap = b.sf ? segDist(a.a,a.b,b.a,b.b) - a.r - b.r : columnGap(a,b);
+      const gap = b.sf ? segDist(a.a,a.b,b.a,b.b) - a.r - b.r : b.p.dir ? steelGap(a,b.p) : columnGap(a,b);
       if (gap >= need-0.001) continue;
       const key = [a.p.o,b.p.o].sort().join('/') + (b.sf ? '/pp' : '/pe');
       if (gap < (worst.get(key)?.gap ?? Infinity)) worst.set(key,{ a,b,gap,need });
@@ -198,12 +199,33 @@ function wireChecks(S, bays, yards, names, add) {
   }
 }
 
+// A tower's steel in pieces short enough to take each at one width: its body, its arms and its shaft
+function steelOf(p) {
+  if (p.k === 'cyl' && p.a[2] < 0.99 || !['lat', 'cyl'].includes(p.k) || !['galv', 'steel', 'conc'].includes(p.m)) return [];
+  const round = p.k === 'cyl', q = round ? [p.p[0], p.p[1], p.p[2] + p.len] : p.q, w = round ? p.r * 2 : p.w, h = round ? w : p.h || w, w2 = round ? (p.r2 ?? p.r) * 2 : p.w2 ?? w, h2 = round ? w2 : p.h2 ?? p.w2 ?? h;
+  const d = q.map((v, i) => v - p.p[i]), L = Math.hypot(...d), n = Math.max(1, w === w2 && h === h2 ? 1 : Math.ceil(L)), at = t => p.p.map((v, i) => v + d[i] * t);
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i + 0.5) / n, a = w + (w2 - w) * t, b = h + (h2 - h) * t;
+    return { o: p.o, p: at(i / n), q: at((i + 1) / n), dir: d.map(v => v / (L || 1)), yaw: p.yaw || 0, round, w: a, h: b, r: round ? a / 2 : Math.hypot(a, b) / 2 };
+  });
+}
+// How far a wire passes from one of them
+function steelGap(w, s) {
+  const { dir: u, p, q } = s, L = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), up = Math.abs(u[2]) > 0.99;
+  const e = up ? [Math.cos(s.yaw), Math.sin(s.yaw), 0] : [-u[1], u[0], 0].map(v => v / Math.hypot(u[0], u[1])), f = [u[1] * e[2] - u[2] * e[1], u[2] * e[0] - u[0] * e[2], u[0] * e[1] - u[1] * e[0]];
+  return nearest(t => {
+    const v = w.a.map((c, i) => c + (w.b[i] - c) * t - p[i]), dot = n => v[0] * n[0] + v[1] * n[1] + v[2] * n[2], x = dot(e), y = dot(f), z = dot(u);
+    const side = s.round ? Math.max(0, Math.hypot(x, y) - s.r) : Math.hypot(Math.max(0, Math.abs(x) - s.w / 2), Math.max(0, Math.abs(y) - s.h / 2));
+    return Math.hypot(side, Math.max(0, -z, z - L)) - w.r;
+  });
+}
+
 // The cap is flat. Subtracting the column radius from the vertical
 // separation would incorrectly shorten every post insulator. Distance
 // to the closed column is convex along a straight wire segment.
 function columnGap(w, col) {
   const p = col.p, c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
-  const gap = t => {
+  return nearest(t => {
     const x = w.a[0] + (w.b[0]-w.a[0])*t - col.a[0];
     const y = w.a[1] + (w.b[1]-w.a[1])*t - col.a[1];
     const z = w.a[2] + (w.b[2]-w.a[2])*t;
@@ -211,7 +233,10 @@ function columnGap(w, col) {
       ? Math.hypot(Math.max(0, Math.abs(x*c+y*s)-p.w/2), Math.max(0, Math.abs(y*c-x*s)-(p.h || p.w)/2))
       : Math.max(0, Math.hypot(x,y)-col.r);
     return Math.hypot(horizontal, Math.max(0, col.a[2]-z, z-col.b[2])) - w.r;
-  };
+  });
+}
+// The least of a distance along a wire segment, t from 0 to 1
+function nearest(gap) {
   let lo = 0, hi = 1;
   for (let i = 0; i < 30; i++) {
     const a = (2*lo+hi)/3, b = (lo+2*hi)/3;

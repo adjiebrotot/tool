@@ -682,7 +682,7 @@ function whole(d) {
   const outdoor = d.yards.filter(y => !isIndoor(y)).sort((a, b) => b.kv - a.kv);
   const boards = d.yards.filter(y => isIndoor(y)).sort((a, b) => b.kv - a.kv);
   const hv = outdoor[0] || null, laid = new Set();
-  const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', masts: false, kiosks: true });
+  const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', masts: false, kiosks: true, plainLines: true });
   let ctx = null, list = [];
   // (the site works the reader has drawn already, which Arrange leaves to them)
   const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine;

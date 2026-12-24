@@ -11,15 +11,21 @@
    circuit tower, one circuit a side, as the two circuits of a double circuit line land; a single circuit
    lands flat on a pole or portal centred on its own bay.
 
+   A line run by hand has the structures the designer put on it (the Transmission tower component,
+   conductors.js). Where the last of them stands inside the fence, a support on a long way out, the
+   line goes on from its far side as it would from a gantry: to a tower like it past the land.
+
    All of it is on layer 'tl' with no owner: it is drawn, never picked, and it is left out of the
    shielding study (shield.js), the side elevations (sheet.js) and the design's extent. */
 
 import { DEFS, resolveParams } from './library.js';
 import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
+import { sdist } from './plot.js';
 import { bundleN, bundleParts, bundleClamp } from './parts/structures.js';
 import { dress } from './parts/leads.js';
 import { gantryString, pinnedAt } from './parts/line-gantry.js';
 import { formFor, isFlat, towerDims } from './parts/transmission-tower.js';
+import { classOf } from './classes.js';
 
 const LAYER = 'tl';
 
@@ -53,12 +59,34 @@ function exitsOf(S) {
   return out;
 }
 
-export function buildLines(S) {
-  S.lines = [];   // (none where no circuit leaves the yard in the open, an indoor substation's)
-  if (!S.site || !S.site.boundary) return;
-  // (one a line or a cable is run to by hand has its tower where the designer put it)
-  const land = S.site.boundary, exits = exitsOf(S).filter(E => !E.R.byHand);
-  if (!exits.length) return;
+/* The towers a line stops at inside the land, its far side joined to nothing: where the line leaves
+   each (ends, the arms from the bottom up, circuit by circuit), which way, and its peaks. sides:
+   { c1, c2 }, the ends by the circuit of the next tower along they go on to. */
+function carriersOf(S, land = S.site.boundary) {
+  const out = [];
+  for (const R of Object.values(S.items || {})) {
+    const J = R.joined;
+    if (!J || !(sdist([R.item.x, R.item.y], land) > 0)) continue;
+    for (const [from, to, sg] of [['c', 'l', 1], ['l', 'c', -1]]) {
+      const on = ['1', '2'].filter(n => J[from + n] && !J[to + n] && (R.term[to + n] || R.term[from + n]));
+      if (!on.length || (sg < 0 && !R.term.c1 && !R.term.c2)) continue;
+      const u = [Math.cos(R.yaw) * sg, Math.sin(R.yaw) * sg], flat = isFlat(R.P.form), sides = {};
+      // (seen from its other side, a tower's left arms are the next one's right, and a flat row runs the other way)
+      for (const n of on) { const p = R.term[to + n] || R.term[from + n]; if (sg > 0) sides['c' + n] = p; else if (flat) sides.c1 = p.slice().reverse(); else sides[n === '1' ? 'c2' : 'c1'] = p; }
+      const ends = Object.values(sides).flat();
+      out.push({ R, tower: true, cable: false, u, ends, sides, on, tips: R.term.ew || [], mid: [R.item.x, R.item.y, ends[0][2]], c: R.c, kv: R.P.kv, Um: classOf(R.P.kv).Um, form: R.P.form, yard: R.item.yard || (S.yards[0] || {}).id || null, bayW: 0 });
+    }
+  }
+  return out;
+}
+
+/* The structures past the land (the site's boundary, or its outline before it has one): each takes
+   set, the exits it lands, on a row at right angles to the way they leave, u; row and cLat its place
+   out along u and across it. */
+export function lineRows(S, land) {
+  const out = [];
+  // (one a line or a cable is run to by hand has its tower where the designer put it, and goes on from there)
+  const exits = [...exitsOf(S).filter(E => !E.R.byHand), ...carriersOf(S, land)];
   // Group by side: the same switchyard and much the same heading
   const groups = new Map();
   for (const E of exits) {
@@ -67,17 +95,17 @@ export function buildLines(S) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(E);
   }
-  const towers = [];
   for (const list of groups.values()) {
     const u = list[0].u, n = [-u[1], u[0]];
     const along = p => p[0] * u[0] + p[1] * u[1], lat = p => p[0] * n[0] + p[1] * n[1];
     // The structures this side takes: pairs of line bays on double circuit towers, the rest alone
-    for (const E of list) { E.lat = lat(E.mid); E.form = formFor(E.Um, E.cable); }
+    for (const E of list) { E.lat = lat(E.mid); if (!E.tower) E.form = formFor(E.Um, E.cable); }
     list.sort((a, b) => a.lat - b.lat);
     const sets = [];
     for (let i = 0; i < list.length; i++) {
       const A = list[i], B = list[i + 1];
-      if (B && !A.cable && !B.cable && !isFlat(A.form) && A.kv === B.kv && Math.abs(B.lat - A.lat - A.bayW) < 0.5) { sets.push([A, B]); i++; }
+      if (A.tower) sets.push([A]);
+      else if (B && !B.tower && !A.cable && !B.cable && !isFlat(A.form) && A.kv === B.kv && Math.abs(B.lat - A.lat - A.bayW) < 0.5) { sets.push([A, B]); i++; }
       else {
         // A single circuit should never have to crowd onto three nearly coincident arm tips.
         A.form = formFor(A.Um, true);
@@ -94,51 +122,56 @@ export function buildLines(S) {
         row = Math.max(row, along(F.mid) + Math.max(t + setback, 25 + 0.06 * F.Um));
       }
     }
-    for (const set of sets) {
-      const E = set[0];
-      const cLat = (E.lat + set[set.length - 1].lat) / 2;
-      const at = [u[0] * row + n[0] * cLat, u[1] * row + n[1] * cLat, 0];
-      const yaw = Math.atan2(u[1], u[0]), W = xf(at, yaw);
-      const P = resolveParams(DEFS.tower, {
-        form: E.form, span: 40, back: 0, cable: E.cable ? 'yes' : 'no', ew: 2,
-      }, E.c);
-      // In the tower frame, the arms are built from the bottom outwards on either side.
-      // Send the gantry positions in that order so the strings pull towards their own phase.
-      const approach = {};
-      set.forEach((F, j) => {
-        const right = set.length === 2 && j === 0;
-        F.order = [0, 1, 2].sort((a, b) => (lat(F.ends[a]) - lat(F.ends[b])) * (right ? -1 : 1));
-        approach[right ? 'c2' : 'c1'] = F.order.map(k => F.ends[k]).map(p => [along(p) - row, lat(p) - cLat, p[2]]);
+    for (const set of sets) out.push({ set, u, n, along, lat, row, cLat: (set[0].lat + set[set.length - 1].lat) / 2 });
+  }
+  return out;
+}
+
+export function buildLines(S) {
+  S.lines = [];   // (none where no circuit leaves the yard in the open, an indoor substation's)
+  if (!S.site || !S.site.boundary) return;
+  const land = S.site.boundary;
+  const towers = [];
+  for (const { set, u, n, along, lat, row, cLat } of lineRows(S, land)) {
+    const E = set[0];
+    const at = [u[0] * row + n[0] * cLat, u[1] * row + n[1] * cLat, 0];
+    const yaw = Math.atan2(u[1], u[0]), W = xf(at, yaw);
+    // (past one of the design's own, a dead end of the same make, its circuits that go on)
+    const P = resolveParams(DEFS.tower, E.tower ? Object.assign({}, E.R.P, { duty: 'term', dev: 0, cable: 'no', span: 40, back: 0, circ: E.sides.c1 && E.sides.c2 ? '2' : E.sides.c1 ? 'l' : 'r' }) : {
+      form: E.form, span: 40, back: 0, cable: E.cable ? 'yes' : 'no', ew: 2,
+    }, E.c);
+    // In the tower frame, the arms are built from the bottom outwards on either side.
+    // Send the gantry positions in that order so the strings pull towards their own phase.
+    const approach = {}, own = p => [along(p) - row, lat(p) - cLat, p[2]];
+    if (E.tower) for (const k of Object.keys(E.sides)) approach[k] = E.sides[k].map(own);
+    else set.forEach((F, j) => {
+      const right = set.length === 2 && j === 0;
+      F.order = [0, 1, 2].sort((a, b) => (lat(F.ends[a]) - lat(F.ends[b])) * (right ? -1 : 1));
+      approach[right ? 'c2' : 'c1'] = F.order.map(k => F.ends[k]).map(own);
+    });
+    const out = DEFS.tower.build(P, { c: E.c, approach });
+    const prims = S.drawingOnly ? out.prims.filter(q => !q.only3d) : out.prims;
+    for (const q of place(prims, at, yaw, undefined, LAYER)) S.prims.push(q);
+    // Keep the drawing's grid bubbles and dimension chains beyond the outgoing wires.
+    const end = W([Math.max(...prims.filter(q => q.k === 'tube' && q.m === 'cond').map(q => q.pts.at(-1)[0])), 0, 0]);
+    const T = { end, c1: out.term.c1.map(W), c2: out.term.c2.map(W), ew: out.term.ew.map(W), cab: out.term.cab.map(W), at, set };
+    towers.push(T);
+    const span = (a, b, F) => { const nb = bundleN(F.Um); for (const q of bundleParts(slackSpan(a, b), nb, F.c.cond / 2, { t0: nb > 1 ? 0 : 1.2, t1: 1.2, every: 12 })) S.prims.push(Object.assign(q, { L: LAYER })); };
+    if (E.tower) for (const k of Object.keys(E.sides)) E.sides[k].forEach((p, i) => span(p, T[k][i], E));
+    else set.forEach((F, j) => {
+      if (F.cable) return cableIn(S, F, T);
+      const side = set.length === 2 && j === 0 ? T.c2 : T.c1;
+      F.order.forEach((k, i) => span(gantryClamp(S, F, k, side[i]), side[i], F));
+    });
+    if (!E.cable) {
+      // Take the two outside peaks, once per tower. Adjacent gantries already share
+      // their inner peak and are bonded across their beams.
+      const tips = set.flatMap(F => F.tips).sort((a, b) => lat(a) - lat(b));
+      const peaks = T.ew.slice().sort((a, b) => lat(a) - lat(b));
+      if (tips.length >= Math.min(2, peaks.length) && (!S.ewNone || (E.tower && E.R.shielded))) peaks.forEach((b, i) => {
+        const a = i ? tips[tips.length - 1] : tips[0];
+        S.prims.push({ k: 'tube', pts: slackSpan(a, b, true), r: 0.006, m: 'steelw', L: LAYER });
       });
-      const out = DEFS.tower.build(P, { c: E.c, approach });
-      const prims = S.drawingOnly ? out.prims.filter(q => !q.only3d) : out.prims;
-      for (const q of place(prims, at, yaw, undefined, LAYER)) S.prims.push(q);
-      // Keep the drawing's grid bubbles and dimension chains beyond the outgoing wires.
-      const end = W([Math.max(...prims.filter(q => q.k === 'tube' && q.m === 'cond').map(q => q.pts.at(-1)[0])), 0, 0]);
-      const T = { end, c1: out.term.c1.map(W), c2: out.term.c2.map(W), ew: out.term.ew.map(W), cab: out.term.cab.map(W), at, set };
-      towers.push(T);
-      set.forEach((F, j) => {
-        if (F.cable) return cableIn(S, F, T);
-        const side = set.length === 2 && j === 0 ? T.c2 : T.c1;
-        const nb = bundleN(F.Um), r = F.c.cond / 2;
-        F.order.forEach((k, i) => {
-          const start = gantryClamp(S, F, k, side[i]);
-          const line = slackSpan(start, side[i]);
-          for (const q of bundleParts(line, nb, r, { t0: nb > 1 ? 0 : 1.2, t1: 1.2, every: 12 })) {
-            S.prims.push(Object.assign(q, { L: LAYER }));
-          }
-        });
-      });
-      if (!E.cable) {
-        // Take the two outside peaks, once per tower. Adjacent gantries already share
-        // their inner peak and are bonded across their beams.
-        const tips = set.flatMap(F => F.tips).sort((a, b) => lat(a) - lat(b));
-        const peaks = T.ew.slice().sort((a, b) => lat(a) - lat(b));
-        if (tips.length >= 2 && !S.ewNone) peaks.forEach((b, i) => {
-          const a = i ? tips[tips.length - 1] : tips[0];
-          S.prims.push({ k: 'tube', pts: slackSpan(a, b, true), r: 0.006, m: 'steelw', L: LAYER });
-        });
-      }
     }
   }
   S.lines = towers;
@@ -254,31 +287,53 @@ export function vecBearing(d, v) {
 }
 // Each end where a circuit leaves the site and the way it faces (model), for the Quick Builder
 export function exitDirs(S) { return exitsOf(S).map(E => ({ el: E.R.el, bay: E.R.bay, u: E.u })); }
+/* Along a line run by hand from a gantry, tower by tower: { R, p }, the last one it comes to (p, where
+   the span to it starts); null where no tower is on it, false where it ends on something else. */
+function lastTower(S, id) {
+  const spans = Object.values(S.wires || {}).filter(w => (w.P.kind === 'line' || w.P.kind === 'cond') && w.ends[0] && w.ends[1]);
+  const arm = e => S.items[e.o] && S.items[e.o].item.type === 'tower' && /^[cl]\d$/.test(e.t) ? e.o + ':' + e.t[1] : null;
+  let on = w => w.ends.findIndex(e => e.o === id && e.t === 'end'), last = null;
+  for (const seen = new Set(); ;) {
+    const w = spans.find(q => !seen.has(q) && on(q) >= 0);
+    if (!w) return last;
+    seen.add(w);
+    const i = on(w), far = w.ends[1 - i], k = arm(far);
+    if (!k) return last && false;
+    last = { R: S.items[far.o], p: w.ends[i].p };
+    on = q => q.ends.findIndex(e => arm(e) === k);
+  }
+}
 export function lineRoutes(S, d) {
   const out = [];
   if (!S.site || !S.site.boundary) return out;
-  const land = S.site.boundary, seen = new Set();
+  const land = S.site.boundary, seen = new Set(), on = carriersOf(S);
   for (const E of exitsOf(S)) {
     const bay = E.R.bay, el = E.R.el;
     if (!bay || el.entry == null || seen.has(el.id)) continue;
     seen.add(el.id);
-    const a = [E.mid[0], E.mid[1]], u = E.u;
+    // (run by hand over towers, it leaves from the last of them: past the land, it turns there)
+    const last = E.R.byHand && !E.cable ? lastTower(S, el.id) : null, C = last && on.find(q => q.R === last.R);
+    if (last === false) continue;
+    const at = last && [last.R.item.x, last.R.item.y], there = last && !C && sdist(at, land) <= 0;
+    let a = [E.mid[0], E.mid[1]], u = E.u;
+    if (C) { a = at; u = C.u; }
+    else if (there) { const L = Math.hypot(at[0] - last.p[0], at[1] - last.p[1]); if (L > 1) { a = [last.p[0], last.p[1]]; u = [(at[0] - a[0]) / L, (at[1] - a[1]) / L]; } }
     let t = exitAlong(land, a, u) + 6;
     t = Math.max(t, 25 + 0.06 * E.Um);
-    const T = (S.lines || []).find(L => L.set.some(F => F.R === E.R));
-    const turn = T ? [T.at[0], T.at[1]] : [a[0] + u[0] * t, a[1] + u[1] * t];
+    const T = (S.lines || []).find(L => L.set.some(F => F.R === (C ? C.R : E.R)));
+    const turn = there ? at : T ? [T.at[0], T.at[1]] : [a[0] + u[0] * t, a[1] + u[1] * t];
     const v = bearingVec(d, el.entry), L2 = 30 + 0.05 * E.Um;
     const end = [turn[0] + v[0] * L2, turn[1] + v[1] * L2];
     const dev = Math.round(Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / D2R_);
     const two = bay.eq.filter(e => e.entry != null && (e.type === 'gantry' || e.type === 'cse')).length > 1;
-    out.push({ o: bay.id, el: el.id, yard: E.yard, name: bay.name + (two ? ' ' + (el.desig || '') : ''), cable: E.cable, bearing: el.entry, dev, u, v, pts: [a, turn, end], Um: E.Um });
+    out.push({ o: bay.id, el: el.id, yard: E.yard, name: bay.name + (two ? ' ' + (el.desig || '') : ''), cable: E.cable, bearing: el.entry, dev, u, v, pts: [a, turn, end], Um: E.Um, ...(there ? { there: true } : C ? { via: C.R.item.id } : {}) });
   }
   /* Lines that leave the same way and turn the same way are staggered, the way their towers would
      be: the one nearest the side they turn to turns first, each next one a line spacing further
      out, so one route never runs across another's */
   const dot = (p, q) => p[0] * q[0] + p[1] * q[1], groups = new Map();
   for (const r of out) {
-    if (r.dev < 10 || r.dev > 170) continue;
+    if (r.there || r.dev < 10 || r.dev > 170) continue;   // (one past a tower of the design's own stays there)
     const k = Math.round(Math.atan2(r.u[1], r.u[0]) / D2R_ / 5) + ':' + Math.round(r.bearing / 5);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(r);

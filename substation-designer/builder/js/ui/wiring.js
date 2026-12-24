@@ -38,11 +38,11 @@ const NAME = Object.fromEntries(CONN_KINDS);
 const bare = k => k === 'cond' || k === 'tube';
 // Why nothing can be joined by a kind as the design stands
 const NONE = {
-  line: 'Needs a line gantry and a tower or pole outside the fence.',
+  line: 'Needs a tower or pole, and a line gantry or another tower to join it to.',
   cable: 'Needs two free cable ends of one voltage.',
   lv: 'Needs an auxiliary transformer or generator, and a building, switchboard or kiosk to supply.',
   neu: 'Needs a free transformer neutral and an earthing resistor of its voltage.',
-  ew: 'Needs two peaks, on gantries, portals, masts or a tower.',
+  ew: 'Needs two peaks, on gantries, portals, masts or towers.',
   ctrl: 'Needs a control building, a switchboard or a kiosk.',
 };
 

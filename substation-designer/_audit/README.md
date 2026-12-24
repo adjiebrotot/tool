@@ -30,6 +30,8 @@ Run `node substation-designer/_audit/quickbuilder.mjs` (no browser) to check the
 cable exits across all seven busbar schemes, through lines over outdoor LV yards, ring capacity,
 fixed plots, saved direction settings, Arrange and trench connections. It also checks that each
 preset's Quick Builder preview matches an independent layout and that refusals clear the old plan.
+On land far bigger than the yard it checks the towers under each long line (`linetowers.js`): every
+span within its limit, each tower joined from the gantry on, no findings, and none on the presets.
 Add `--bench` for median timings over seven warm runs of generation, generation with a preview
 and Arrange on a fresh diagram, for both the default design and a larger yard.
 
@@ -71,7 +73,8 @@ register (`builder/js/findwords.js`).
 Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
 what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
 standards, a bay's own width and phase spacing, conductors and their routes, what each connection point
-takes, how many circuits it is made for and what may be joined to what (`connect.js`), the busbar
+takes, how many circuits it is made for and what may be joined to what (`connect.js`), transmission towers
+inside the fence and out with lines and shield wires on both sides, the busbar
 arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
 sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`, `conductors`, `points`, `slots`,
 `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
@@ -158,8 +161,8 @@ solid pieces (`solid.mjs`) and fails on a piece that touches nothing it could ha
 pieces more than 25 mm into each other that are not meant to be joined there, a strain string flatter
 than the conductor it holds, and a conductor that peaks between its supports. Joints that are solid by
 design (a cable through its duct, a column two gantries share) are listed in `MEANT`, each with its
-reason. The ready designs, two of them bent, and a spread of Quick Builder ones take about a minute and a
-half; `--all` goes through every voltage, busbar, scheme and disconnector in about fifteen.
+reason. The ready designs, two of them bent, two on land big enough for towers under their lines, and a
+spread of Quick Builder ones take about a minute and a half; `--all` goes through every voltage, busbar, scheme and disconnector in about fifteen.
 
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).

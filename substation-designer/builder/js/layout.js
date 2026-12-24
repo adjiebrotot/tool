@@ -66,7 +66,7 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   for (const y of d.yards) buildYard(S, d, y);
   const rows = pins ? null : portalRows(S);
   if (rows) return layout(d, { drawingOnly, includeSite, pins: rows });
-  buildWires(S, d);   // the conductors run by hand, from connection point to connection point
+  buildWires(S, d, (it, on) => buildItem(S, d, it, on));   // the conductors run by hand, from connection point to connection point
   bondEarthwires(S);
   if (drawingOnly) S.plantCount = S.prims.length;   // the preview stops before the fence and earth grid
   if (includeSite) { buildSite(S, d); connectEarth(S); }
@@ -79,14 +79,15 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
 
 /* What is run by hand to the points where a circuit leaves the site: line, the gantries and towers with
    an overhead span on them, cable the sealing ends with a cable, ew the pieces with a shield wire.
-   What each would show of it by itself (a stub of line, a string aimed at no tower) is left out. */
+   What each would show of it by itself (a stub of line, a string aimed at no tower) is left out. A
+   tower among them is strung once the yards stand (conductors.js stringTowers, through buildItem). */
 function strungOn(d) {
   const out = { line: new Set(), cable: new Set(), ew: new Set() };
   for (const w of d.wires || []) for (const e of [w.a, w.b]) if (e && e.o) {
     const k = (w.P && w.P.kind) || 'cond';
     if (k === 'ew') out.ew.add(e.o);
-    else if (['end', 'c1', 'c2'].includes(e.t) && (k === 'line' || k === 'cond')) out.line.add(e.o);
-    else if (e.t === 'end' && k === 'cable') out.cable.add(e.o);
+    else if (['end', 'c1', 'c2', 'l1', 'l2'].includes(e.t) && (k === 'line' || k === 'cond')) out.line.add(e.o);
+    else if ((e.t === 'end' || e.t === 'cab') && k === 'cable') out.cable.add(e.o);
   }
   return out;
 }
@@ -131,23 +132,28 @@ function crossedTrench(P, net) {
 const whole = (out, live) => ({ out, live });
 const flat = b => b.flat || (b.flat = Object.assign({}, b.out, { prims: b.out.prims.filter(q => !q.only3d) }));
 
-function madeOf(S, d, it) {
+// on: how the lines on a tower bear on it, { approach, away, strung }
+function madeOf(S, d, it, on) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
-  const P0 = resolveParams(defn, it.P, c), P = it.type === 'tower' && S.strung && S.strung.line.has(it.id) ? Object.assign(P0, { back: 0 }) : P0;
+  const P = resolveParams(defn, it.P, c);
   const net = S.net && S.net[it.id], fit = S.fit && S.fit[it.id];
-  const b = built('i|' + it.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + (net ? JSON.stringify(net) : '') + (fit ? JSON.stringify(fit) : ''),
-    () => whole(net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net, ...fit })));
+  const b = built('i|' + it.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + (net ? JSON.stringify(net) : '') + (fit ? JSON.stringify(fit) : '') + (on ? JSON.stringify(on) : ''),
+    () => whole(net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net, ...fit, ...on })));
   return { defn, c, P, b };
 }
-function buildItem(S, d, it) {
-  const { defn, c, P, b } = madeOf(S, d, it);
+const BARE = { strung: { sub: true, line: true } };
+function buildItem(S, d, it, on) {
+  // (a tower with a line on it: where its points are for now, and drawn once they are strung)
+  const later = !on && it.type === 'tower' && S.strung && ['line', 'cable', 'ew'].some(k => S.strung[k].has(it.id));
+  const { defn, c, P, b } = madeOf(S, d, it, later ? BARE : on);
   const out = S.drawingOnly ? flat(b) : b.out;
   const yaw = (it.rot || 0) * D2R, W = xf([it.x, it.y, 0], yaw);
   const layer = it.type === 'road' || it.type === 'trench' || it.type === 'duct' ? 'site' : it.type === 'bld' || it.type === 'kiosk' ? 'bld' : 'item';
-  for (const p of put(b, (S.drawingOnly ? '|d|' : '|') + it.id + '|' + it.x + '|' + it.y + '|' + yaw, () => place(out.prims, [it.x, it.y, 0], yaw, it.id, layer))) S.prims.push(p);
+  if (!later) for (const p of put(b, (S.drawingOnly ? '|d|' : '|') + it.id + '|' + it.x + '|' + it.y + '|' + yaw, () => place(out.prims, [it.x, it.y, 0], yaw, it.id, layer))) S.prims.push(p);
   const term = {};
-  for (const k of Object.keys(out.term || {})) term[k] = Array.isArray(out.term[k][0]) ? out.term[k].map(W) : W(out.term[k]);
+  for (const k of Object.keys(out.term || {})) if (out.term[k].length) term[k] = Array.isArray(out.term[k][0]) ? out.term[k].map(W) : W(out.term[k]);
   S.items[it.id] = { item: it, defn, P, c, term, out, toWorld: W, yaw };
+  if (later) return;
   const tk = S.drawingOnly ? 'top0' : 'top', top = b[tk] == null ? b[tk] = out.prims.length ? Math.max(...out.prims.map(topZ)) : 0 : b[tk];
   if (!out.nolabel) S.labels.push({ o: it.id, text: it.desig || defn.desig, sub: itemSub(it, defn, P), at: [it.x, it.y, top], kind: 'item' });
   for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
