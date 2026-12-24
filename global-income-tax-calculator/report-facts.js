@@ -1,0 +1,209 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   The facts under the downloaded report, and its figure
+
+   Everything the report says that is not words. Loaded on the click, before
+   report.js (English) or report-id.js (Indonesian); neither works anything
+   out for itself.
+
+       var F = GitcReport, x = F.facts(input);      // input: what reportData() in script.js returns
+       var pic = F.draw(R, x, input, labels);       // the figure, with the labels a report gives it
+
+   Every name, label, situation, year, note and reason in x is already in the page's
+   language (labels-id.js on the Indonesian page). A job's rules and rows are the
+   engine's own lines: id is the engine's key, label its text for this page.
+   Shares and rates run from 0 to 1. x.money(value, currency) is the page's own format.
+
+   x.lang        'en' or 'id' · x.per: 'year' or 'month' · x.div: 1 or 12
+   x.dispCur     'local' or a currency code, as picked · x.cc: the currency jobs are compared in
+   x.mixed       the jobs are not all paid in one currency
+   x.fx          date (words), live (today's feed, else the bundled rates), source { name, url },
+                 rates: [{ cur, perUsd }] for every currency the report converts, needed
+   x.jobs        up to four, in the reader's order:
+     n, country, name, place (with state or province), cur, year (the rules' year, words), local (the
+     one city or canton the rules are of, or ''), dir 'gross' | 'net', period 'annual' | 'monthly',
+     amount (as entered), details [[label, { kind: 'yes' | 'no' | 'text' | 'pct' | 'money', v }]],
+     situation ['Label: choice'], unsupported (the reason, or ''), ok, paid (ok and gross above 0)
+     own         in the job's currency, for the period per: gross, incomeTax, contrib (social), other,
+                 benefit (tax-free cash added), net, taken (gross less net), target (net asked for, or null)
+     shown       the same in the currency the page shows that job in (curShown)
+     cmp         the same in x.cc
+     keep        net over gross, or null at no pay · taxShare, contribShare (contributions and other), takenShare
+     marginal    share of the next 1% of pay taken, or null
+     notes       the engine's notes
+     rules       the engine's lines: { id, kind, base (-1 off pay, +1 added, on the way to taxable income),
+                 label, amount (a year), status, source, url, rates (bracket rates, or null) }
+     rows        the breakdown, a year in the job's currency: { sec (block title), op ('+', '−', '=', ''),
+                 label, amount (null: none), cls ('start', 'group', 'part', 'aside', 'band', 'total', ''),
+                 id, status (words), statusKey, source, url }; a row with no op is a block's title
+   x.ok          the jobs worked out · x.paid: those with pay
+   x.one         only one job · x.twins: two or more jobs, all entered alike (same figures)
+   x.allNet      every job asks for the same take-home
+   x.ranked      x.paid by take-home in cc, most first · x.cheap: by gross pay in cc, least first
+   x.best, x.next  the first two of x.ranked (of x.cheap when allNet), or null
+   x.gap         take-home of best less next in cc for the period (allNet: gross of next less best)
+   x.tie         the two differ by under half a unit a year · x.close: under 1% of the larger
+   x.tied        the jobs level with the best
+   x.lead        { gross: best's gross less next's, saved: what next loses less what best loses }; gap = gross + saved
+   x.has         solved, unsupported, taxable (steps before tax), bands, other, benefit, noTax (jobs with no income tax)
+   x.chart       measure 'pct' | 'amount' (take-home a year in cc) · cc · curs (an axis each) · xMax, lo (gross a year in cc)
+     .lines      [{ job (index), pts: [{ x, y (share 0..1 or amount; null: rules not loaded), own }],
+                   at: { lo, own, hi } (y there, or null), min, max, holes, shape: 'flat' | 'down' | 'up' | 'mixed', ownX }]
+     .zones      along the drawn range, who keeps the most: [{ lo, hi, lead: [job indexes level at the top] }]
+     .same       every line lies on every other
+
+   labels for draw(): xAxis, xAxisCur(cur), yPct, yAmount(cur), series(job), pctTick(number).
+   ────────────────────────────────────────────────────────────────────────── */
+(function(global){
+  'use strict';
+  var F = global.GitcReport = {};
+
+  F.facts = function(input){
+    var E = global.GSCEngine, div = input.per === 'month' ? 12 : 1, cc = input.common;
+    var x = { lang: input.lang, per: input.per, div: div, dispCur: input.dispCur, cc: cc, money: input.money };
+    var jobs = input.jobs.map(function(j){
+      var o = {}; Object.keys(j).forEach(function(k){ o[k] = j[k]; });
+      o.ok = !j.unsupported;
+      o.paid = o.ok && j.gross > 0;
+      o.curShown = input.dispCur === 'local' ? j.cur : input.dispCur;
+      function inCur(cur){
+        if(!o.ok) return null;
+        var v = function(a){ return input.convert(a, j.cur, cur) / div; };
+        return { gross: v(j.gross), incomeTax: v(j.incomeTax), contrib: v(j.social), other: v(j.other), benefit: v(j.benefit), net: v(j.net), taken: v(j.gross - j.net), target: j.solved ? v(j.target) : null };
+      }
+      o.own = inCur(j.cur); o.shown = inCur(o.curShown); o.cmp = inCur(cc);
+      o.keep = o.paid ? j.net / j.gross : null;
+      o.taxShare = o.paid ? j.incomeTax / j.gross : null;
+      o.contribShare = o.paid ? (j.social + j.other) / j.gross : null;
+      o.takenShare = o.paid ? 1 - o.keep : null;
+      o.marginal = o.paid ? j.marginal : null;
+      return o;
+    });
+    x.jobs = jobs; x.ok = jobs.filter(function(j){ return j.ok; }); x.paid = jobs.filter(function(j){ return j.paid; });
+    x.one = jobs.length === 1;
+    var curs = []; jobs.forEach(function(j){ if(curs.indexOf(j.cur) < 0) curs.push(j.cur); });
+    x.mixed = curs.length > 1;
+    var used = curs.slice(); if(used.indexOf(cc) < 0) used.push(cc); if(input.dispCur !== 'local' && used.indexOf(input.dispCur) < 0) used.push(input.dispCur);
+    x.fx = { date: input.fx.date, live: input.fx.live, source: input.fx.source, needed: x.mixed || (input.dispCur !== 'local' && input.dispCur !== curs[0]),
+             rates: used.filter(function(c){ return c !== 'USD'; }).map(function(c){ return { cur: c, perUsd: E.FX[c] }; }) };
+
+    function sig(j){ return JSON.stringify([j.country, j.dir, j.amount, j.period, j.details, j.situation, j.place, j.ok && Math.round(j.net)]); }
+    x.twins = jobs.length > 1 && jobs.every(function(j){ return sig(j) === sig(jobs[0]); });
+    var yearly = function(v){ return v * div; };
+    x.allNet = x.paid.length > 1 && x.paid.length === x.ok.length && x.paid.every(function(j){ return j.solved && Math.abs(yearly(j.cmp.target) - yearly(x.paid[0].cmp.target)) < 1; });
+    x.ranked = x.paid.slice().sort(function(a, b){ return b.cmp.net - a.cmp.net; });
+    x.cheap = x.paid.slice().sort(function(a, b){ return a.cmp.gross - b.cmp.gross; });
+    var order = x.allNet ? x.cheap : x.ranked;
+    x.best = order[0] || null; x.next = order[1] || null;
+    x.gap = null; x.tie = false; x.close = false; x.tied = x.best ? [x.best] : [];
+    if(x.next){
+      var key = function(j){ return x.allNet ? j.cmp.gross : j.cmp.net; };
+      x.gap = Math.abs(key(x.best) - key(x.next));
+      x.tied = order.filter(function(j){ return yearly(Math.abs(key(j) - key(x.best))) < 0.5; });
+      x.tie = x.tied.length > 1;
+      x.close = !x.tie && x.gap < 0.01 * Math.max(key(x.best), key(x.next));
+      x.lead = { gross: x.best.cmp.gross - x.next.cmp.gross, saved: x.next.cmp.taken - x.best.cmp.taken };
+    }
+    var rules = function(j){ return j.rules || []; };
+    x.has = {
+      solved: x.ok.some(function(j){ return j.solved; }),
+      unsupported: jobs.length > x.ok.length,
+      taxable: x.ok.some(function(j){ return j.taxable != null && rules(j).some(function(l){ return l.base; }); }),
+      bands: x.ok.some(function(j){ return rules(j).some(function(l){ return l.rates && l.rates.length; }); }),
+      other: x.ok.some(function(j){ return j.other > 0; }),
+      benefit: x.ok.some(function(j){ return j.benefit > 0; }),
+      noTax: x.ok.filter(function(j){ return !rules(j).some(function(l){ return l.kind === 'tax'; }); })
+    };
+    x.chart = curve(input, x);
+    return x;
+  };
+
+  /* The page's own sweep, in shares from 0 to 1 or take-home a year, and who leads along it. */
+  function curve(input, x){
+    var E = global.GSCEngine, sw = input.sweep, amount = input.measure === 'amount';
+    var c = { measure: input.measure, cc: sw.cc, curs: sw.curs, xMax: sw.xMax, lo: sw.xMax / 60, lines: [], zones: [], same: false };
+    var val = function(y){ return y == null ? null : amount ? y : y / 100; };
+    sw.series.forEach(function(s){
+      var job = x.jobs[s.i];
+      var pts = s.pts.map(function(p){ return { x: p.x, y: val(p.y), own: !!p.own }; });
+      var seen = pts.filter(function(p){ return p.y != null; });
+      if(!seen.length) return;
+      var ys = seen.map(function(p){ return p.y; }), min = Math.min.apply(null, ys), max = Math.max.apply(null, ys), slack = amount ? Math.max(1, max * 0.002) : 0.002;
+      var up = 0, down = 0;
+      for(var i = 1; i < seen.length; i++){ var d = seen[i].y - seen[i - 1].y; if(d > slack) up++; if(d < -slack) down++; }
+      var at = function(px){ var q = pts.filter(function(p){ return !p.own && Math.abs(p.x - px) < px * 1e-9; })[0]; return q ? q.y : null; };
+      var own = pts.filter(function(p){ return p.own; })[0];
+      c.lines.push({ job: s.i, pts: pts, min: min, max: max, holes: seen.length < pts.length - (job.paid ? 0 : 1),
+        shape: max - min <= slack * 2 ? 'flat' : !up ? 'down' : !down ? 'up' : 'mixed',
+        at: { lo: at(c.lo), own: own && job.paid ? own.y : null, hi: at(sw.xMax) }, ownX: own ? own.x : null });
+    });
+    if(c.lines.length > 1){
+      var N = 600, tol = amount ? 1 : 0.0005, last = null, same = true;
+      for(var k = 0; k <= N; k++){
+        var gross = c.lo + (sw.xMax - c.lo) * k / N;
+        var ys = c.lines.map(function(l){
+          var j = x.jobs[l.job], v = E.compute(j.country, E.convert(gross, sw.cc, j.cur), j.knobs);
+          return v.notSupported || !v.gross ? null : amount ? E.convert(v.net, j.cur, sw.cc) : v.net / v.gross;
+        });
+        var known = ys.filter(function(v){ return v != null; }), top = Math.max.apply(null, known);
+        if(known.length && top - Math.min.apply(null, known) > tol) same = false;
+        var lead = known.length > 1 ? c.lines.filter(function(l, i){ return ys[i] != null && top - ys[i] <= tol; }).map(function(l){ return l.job; }) : [];
+        var key = lead.join();
+        if(last && last.key === key) last.hi = gross;
+        else { last = { key: key, lead: lead, lo: gross, hi: gross }; c.zones.push(last); }
+      }
+      c.same = same;
+      // A stretch under 1% of the range is a step in one country's rules, not a change of leader.
+      var wide = (sw.xMax - c.lo) * 0.01, merged = [];
+      c.zones.forEach(function(z){
+        if(!z.lead.length || z.hi - z.lo < wide) return;
+        var p = merged[merged.length - 1];
+        if(p && p.key === z.key) p.hi = z.hi; else merged.push(z);
+      });
+      c.zones = merged;
+    }
+    return c;
+  }
+
+  F.draw = function(R, x, input, L){
+    var c = x.chart, amount = c.measure === 'amount';
+    return R.stage(700, { range: 360 }, function(els){
+      var css = getComputedStyle(document.body), v = function(k){ return css.getPropertyValue(k).trim(); };
+      var grid = v('--chart-grid'), muted = v('--chart-text'), ink = v('--text'), family = css.fontFamily;
+      var short = function(n, cur){ return x.money(n, cur, true); };
+      var font = { size: 12, family: family };
+      var dashes = [[], [8, 4], [2, 3], [12, 3, 2, 3]];
+      var sets = c.lines.map(function(l, i){
+        var col = input.colour(l.job);
+        return { label: L.series(x.jobs[l.job]), data: l.pts.map(function(p){ return { x: p.x, y: p.y == null ? NaN : amount ? p.y : p.y * 100 }; }),
+          borderColor: col, backgroundColor: col, borderWidth: 3, borderDash: dashes[i % 4], tension: 0, spanGaps: false,
+          pointRadius: l.pts.map(function(p){ return p.own ? 5 : 0; }), pointBackgroundColor: col, pointBorderColor: '#FFFFFF', pointBorderWidth: 1.5 };
+      });
+      var AX = ['x', 'x2', 'x3', 'x4'], scales = {};
+      c.curs.forEach(function(cur, k){
+        scales[AX[k]] = { type: 'linear', min: 0, max: input.convert(c.xMax, c.cc, cur), position: k % 2 ? 'top' : 'bottom',
+          title: { display: !k, text: c.curs.length > 1 ? L.xAxis : L.xAxisCur(cur), color: muted, font: font },
+          ticks: { color: muted, maxTicksLimit: 8, font: font, callback: function(n){ return short(n, cur); } }, grid: k ? { drawOnChartArea: false, color: grid } : { color: grid }, border: { color: muted, width: 2 } };
+      });
+      scales.y = { title: { display: true, text: amount ? L.yAmount(c.cc) : L.yPct, color: muted, font: font },
+        ticks: { color: muted, font: font, callback: function(n){ return amount ? short(n, c.cc) : L.pctTick(n); } }, grid: { color: grid }, border: { color: muted, width: 2 } };
+      // A dotted rule up each pay entered, so its dot can be read against the axis.
+      var marks = { id: 'gitcReportPay', beforeDatasetsDraw: function(ch){
+        var g = ch.ctx, a = ch.chartArea, X = ch.scales.x;
+        c.lines.forEach(function(l){
+          if(l.at.own == null) return;
+          var px = X.getPixelForValue(l.ownX);
+          g.save(); g.strokeStyle = ink; g.lineWidth = 1; g.setLineDash([2, 3]);
+          g.beginPath(); g.moveTo(px, a.top); g.lineTo(px, a.bottom); g.stroke(); g.restore();
+        });
+      } };
+      var chart = new global.Chart(els.range.canvas, { type: 'line', data: { datasets: sets }, plugins: [marks], options: {
+        responsive: true, maintainAspectRatio: false, animation: false, events: [],
+        plugins: { tooltip: { enabled: false }, legend: { position: 'bottom', labels: { usePointStyle: true, pointStyleWidth: 34, padding: 16, color: ink, font: font,
+          generateLabels: function(ch){ return ch.data.datasets.map(function(o, i){ return { text: o.label, datasetIndex: i, pointStyle: 'line', strokeStyle: o.borderColor, lineWidth: 3, lineDash: o.borderDash, fontColor: ink }; }); } } } },
+        scales: scales } });
+      var pic = R.picture(els.range.canvas);
+      chart.destroy();
+      return pic;
+    });
+  };
+})(window);

@@ -37,6 +37,7 @@ const MAX_JOBS = 4;
 const LANG = {
   en: {
     // The page: every [data-i18n*] key in index.html (_ref/bake-id.mjs bakes the id ones into id/).
+    reportBtn: "Download Report",
     opt_country_AU: "Australia",
     opt_country_CN: "China (Shanghai)",
     opt_country_HK: "Hong Kong (China)",
@@ -604,6 +605,7 @@ const LANG = {
   },
   id: {
     // The page: every [data-i18n*] key in index.html (_ref/bake-id.mjs bakes the id ones into id/).
+    reportBtn: "Unduh Laporan",
     opt_country_AU: "Australia",
     opt_country_CN: "Tiongkok (Shanghai)",
     opt_country_HK: "Hong Kong (Tiongkok)",
@@ -2100,6 +2102,71 @@ function render(){
   renderCompare(results);
   renderLines(results);
   renderAssumptions(results);
+  if(report) report.sync();
+}
+
+/* ── Download Report (report/) ──
+   The answer is live, so there is one to report on whenever a job with pay is
+   worked out. report-facts.js works from what reportData() returns, for both
+   languages; every label and name in it is already in the page's language. */
+let report = null;              // attached in init()
+// The household and detail fields that count in one job: [[label, value]]. A choice left at
+// nothing (no children, no loan, a zero amount) is not listed.
+function reportDetails(job){
+  const skip = ['country', 'usState', 'caProv', 'dir', 'amount', 'period'];
+  const cur = E.C[job.country].cur;
+  return FIELDS.map(el => {
+    const h = handle(el), row = el.closest('.field-row, .toggle-row'), v = job[h];
+    if(skip.includes(h) || !row || !rowAppliesTo(row, job)) return null;
+    let value;
+    if(el.type === 'checkbox'){
+      const on = v === true || v === 'true';
+      if(!on && !DEFAULTS[h]) return null;
+      value = { kind: on ? 'yes' : 'no' };
+    } else if(el.tagName === 'SELECT'){
+      if(v === DEFAULTS[h] && (v === '0' || (h === 'ukLoan' && v === 'none'))) return null;
+      value = { kind: 'text', v: optionText(h, v) };
+    } else {
+      const n = SharedNum.parse(v) || 0;
+      if(!n && !(SharedNum.parse(DEFAULTS[h]) || 0)) return null;
+      value = el.classList.contains('fmt-pct') ? { kind: 'pct', v: loc(n) + '%' } : { kind: 'money', v: money(n, cur) };
+    }
+    const lab = row.querySelector('.field-label [data-i18n], .toggle-label [data-i18n]') || row.querySelector('.field-label, .toggle-label');
+    return value.kind === 'text' && !value.v ? null : [lab ? lab.textContent.trim() : h, value];
+  }).filter(Boolean);
+}
+function reportData(){
+  syncActive();
+  const results = JOBS.map(computeJob), d = disp();
+  const ok = results.filter(r => !r.notSupported);
+  return {
+    lang, per: d.per, dispCur: d.cur, common: commonCur(ok), measure: chartMeasure(),
+    fx: { date: dateW(E.FX_DATE), live: !!LIVE, source: FX_SRC },
+    money, convert: E.convert, compute: E.compute, sweep: sweep(results), colour: colourOf,
+    jobs: results.map((r, i) => {
+      const job = JOBS[i], c = E.C[job.country];
+      const lines = r.notSupported ? [] : breakdownRows(r).map(row => {
+        const l = row.line, src = l ? E.SRC[l.src] || {} : {};
+        return { sec: row.sec, op: row.op, label: row.label, amount: row.amount, cls: row.cls || '', id: l ? l.id : '',
+          status: l && row.cls !== 'band' && STATUS[l.status] ? STATUS[l.status][1] : '', statusKey: l ? l.status : '', source: src.name || '', url: src.url || '' };
+      });
+      return {
+        n: i + 1, country: job.country, name: cName(job.country), place: jobPlace(job), cur: c.cur,
+        year: trE(c.year, job.country), local: c.place ? trE(c.place, job.country) : '',
+        dir: job.dir, period: job.period, amount: Math.max(0, SharedNum.parse(job.amount) || 0),
+        details: reportDetails(job), situation: situationOf(job), knobs: knobsOf(job),
+        unsupported: r.notSupported ? trE(r.reason, job.country) : '',
+        gross: r.gross, entered: r.entered, tax: r.tax, incomeTax: r.incomeTax, social: r.social, other: r.other, benefit: r.benefit,
+        net: r.net, taxable: r.taxable, marginal: r.marginal, solved: !!r.solved, target: r.target,
+        notes: (r.notes || []).map(n => trE(n, job.country)),
+        // The engine's own lines, worded for the page: what each is, and its brackets where it has them.
+        rules: (r.lines || []).map(l => ({ id: l.id, kind: l.kind, base: l.base || 0, label: trE(l.label, job.country), amount: l.amount,
+          status: l.status, source: (E.SRC[l.src] || {}).name || '', url: (E.SRC[l.src] || {}).url || '',
+          rates: l.brackets ? l.brackets.rows.map(x => x.rate) : null })),
+        rows: lines
+      };
+    })
+  };
 }
 
 /* ───────────────────────── Exports ───────────────────────── */
@@ -2368,6 +2435,12 @@ function init(){
   });
   SharedScenario.mount('.quick-start-row', { tool: 'global-salary-calculator', persist });
   SharedFold.attach($('linesSection'), { key: 'global-salary-calculator-lines', bodies: ['.lines-body'] });
+  report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+    tool: 'global-income-tax-calculator', button: $('reportBtn'), lang,
+    files: ['report-eq.js', 'report-facts.js', ID ? 'report-id.js' : 'report.js'],
+    state: () => last && last.results.some(r => !r.notSupported && r.entered > 0) ? 'ready' : 'none',
+    data: reportData
+  }) : null;
   render();
 
   openFromComparator();
