@@ -106,13 +106,21 @@
     // Spending and pay.
     x.living = P.X * 12;
     x.spendStop = F.retireSpendAt(P, P.ageRetire) * 12;
+    x.spendNow = F.workSpendAt(P, P.ageNow) * 12;
+    x.outNow = F.stageAt(P, P.ageNow);
+    const inNow = P.inStages.length ? F.inStageAt(P, P.ageNow) : null;
+    x.inNow = !!inNow;
+    x.pay = inNow ? ui.inStages[inNow.index] : { amount: ui.savings, period: ui.savingsPeriod, growth: ui.growth };
+    // A working month no stage covers falls back on the figure entered apart from them.
+    x.inGap = false;
+    if(inNow) for(let t = 0; t < F.accMonths(P); t++) if(!F.inStageAt(P, P.ageNow + t / 12)){ x.inGap = true; break; }
     x.stagesOut = P.stages.length;
     x.stagesIn = P.inStages.length;
     x.stageAtStop = !!F.stageAt(P, P.ageRetire);
     const n = (list, i, raw) => String((raw[i] && raw[i].name) || '').trim() || 'Stage ' + (i + 1);
     x.nameOut = s => n(P.stages, s.index, ui.stages);
     x.nameIn = s => n(P.inStages, s.index, ui.inStages);
-    x.goal = x.mode === 'rich' ? 'the money lasting for ever' : x.mode === 'legacy' && P.legacy > 0 ? 'leaving ' + x.money(P.legacy) + ' in today’s money at age ' + x.age(x.die) : 'the money lasting to age ' + x.age(x.die);
+    x.goal = x.mode === 'rich' ? 'the money lasting for ever' : x.mode === 'legacy' && P.legacy > 0 ? 'leaving ' + x.said(P.legacy) + ' in today’s money at age ' + x.age(x.die) : 'the money lasting to age ' + x.age(x.die);
     x.per = p => PER[p] || 'a year';
     x.tickerInfo = input.ticker;
     x.preset = !input.ticker && ui.assetPreset !== 'custom' ? input.preset : null;
@@ -123,23 +131,25 @@
   /* ── 1. Executive Summary ── */
   function summary(d, x, R){
     d.section('Executive Summary');
-    const ui = x.ui, P = x.P, per = x.per(ui.savingsPeriod), v = x.money(Math.abs(ui.savings));
+    const ui = x.ui, P = x.P, pay = x.pay.amount, per = x.per(x.pay.period), v = x.said(Math.abs(pay));
     let money;
-    if(x.income) money = ui.savings > 0 ? 'takes home ' + v + ' ' + per : 'has no pay today';
-    else money = ui.savings > 0 ? 'saves ' + v + ' ' + per : ui.savings < 0 ? 'draws ' + v + ' ' + per + ' out of savings' : 'saves nothing at present';
-    if(x.stagesIn) money += ', with ' + (x.stagesIn === 1 ? 'one later stage' : R.count(x.stagesIn) + ' stages') + ' of ' + (x.income ? 'income' : 'saving') + ' set out by age';
-    const lives = x.living > 0 ? 'spends ' + x.money(ui.expense) + ' ' + x.per(ui.expensePeriod) : 'has no living expenses entered';
-    const plans = x.stagesOut ? 'Spending is also set by age in ' + (x.stagesOut === 1 ? 'one life stage' : R.count(x.stagesOut) + ' life stages') + ', and at age ' + x.age(x.stop) + ' it is ' + x.money(x.spendStop) + ' a year.'
-      : Math.abs(x.spendStop - x.living) >= 1 ? 'Once work stops the plan is to spend ' + x.money(x.spendStop) + ' a year.' : 'The plan is to spend the same once work stops.';
-    d.p('A person of ' + x.age(x.now) + ' ' + money + ', ' + lives + ' and has ' + (P.A0 > 0 ? x.money(P.A0) + ' already invested' : 'nothing invested yet') + '.',
+    if(x.income) money = pay > 0 ? 'takes home ' + v + ' ' + per : 'has no pay today';
+    else money = pay > 0 ? 'saves ' + v + ' ' + per : pay < 0 ? 'draws ' + v + ' ' + per + ' out of savings' : 'saves nothing at present';
+    const kind = x.income ? 'income' : 'saving', many = x.stagesIn === 1 ? 'one stage' : R.count(x.stagesIn) + ' stages';
+    if(x.stagesIn) money += x.inNow ? ', with ' + kind + ' set out by age in ' + many : ', with ' + (x.stagesIn === 1 ? 'one later stage' : many) + ' of ' + kind + ' set out by age';
+    const lives = x.outNow ? (x.spendNow > 0 ? 'spends ' + x.said(x.spendNow) + ' a year' : 'spends nothing at present')
+      : x.living > 0 ? 'spends ' + x.said(ui.expense) + ' ' + x.per(ui.expensePeriod) : 'has no living expenses entered';
+    const plans = x.stagesOut ? 'Spending is also set by age in ' + (x.stagesOut === 1 ? 'one life stage' : R.count(x.stagesOut) + ' life stages') + ', and at age ' + x.age(x.stop) + ' it is ' + x.said(x.spendStop) + ' a year.'
+      : Math.abs(x.spendStop - x.living) >= 1 ? 'Once work stops the plan is to spend ' + x.said(x.spendStop) + ' a year.' : 'The plan is to spend the same once work stops.';
+    d.p('A person of ' + x.age(x.now) + ' ' + money + ', ' + lives + ' and has ' + (P.A0 > 0 ? x.said(P.A0) + ' already invested' : 'nothing invested yet') + '.',
       x.living > 0 || x.stagesOut || x.spendStop > 0 ? plans : '',
-      P.pensionOn && P.pensionMonthly > 0 && 'A pension of ' + x.money(ui.pensionAmount) + ' ' + x.per(ui.pensionPeriod) + ' starts at age ' + x.age(P.pensionStartAge) + '.',
+      P.pensionOn && P.pensionMonthly > 0 && 'A pension of ' + x.said(ui.pensionAmount) + ' ' + x.per(ui.pensionPeriod) + ' starts at age ' + x.age(P.pensionStartAge) + '.',
       'This study asks at what age work becomes optional, with the goal of ' + x.goal + '.');
 
     // The answer.
     if(x.noPot) d.p('It does not: no pot of any size lasts for ever on these figures. The return after inflation is ' + x.pc(P.rr * 100) + ' a year, so what retirement draws has to come out of the capital itself.');
     else if(x.never) d.p('On these figures it does not at any age before ' + x.age(x.die) + ': the investment never reaches the pot needed to stop.', x.near && 'It comes closest at age ' + x.age(x.now + x.near.y) + ', still short by ' + x.said(x.at(x.near.gap, x.near.y)) + '.');
-    else if(x.free) d.p(x.potF <= 0.5 ? 'It is optional already: on these figures nothing has to be drawn from an investment, so no pot is needed.' : 'It is optional already: the ' + x.money(P.A0) + ' invested today is at least the pot of ' + x.said(x.potF) + ' that the goal needs.');
+    else if(x.free) d.p(x.potF <= 0.5 ? 'It is optional already: on these figures nothing has to be drawn from an investment, so no pot is needed.' : 'It is optional already: the ' + x.said(P.A0) + ' invested today is at least the pot of ' + x.said(x.potF) + ' that the goal needs.');
     else d.p('It becomes optional at age ' + x.age(x.r.ffAge) + ', in ' + x.when + ', when the investment reaches the pot needed, ' + (x.potF > 0.5 ? x.said(x.potFShown) + ' ' + x.then : 'which by then is nothing') + '.',
       x.chance && 'The age is a cautious one: the investment does at least that well in ' + x.pc(P.chance) + ' of market paths.',
       x.again && 'It does not stay that way, since at age ' + x.age(x.again) + ' the investment is below the pot needed again.');
@@ -149,7 +159,7 @@
 
     if(x.chanceAt){
       const meets = x.mode === 'die' ? 'the money lasts' : 'the goal is met';
-      d.p((x.chance ? 'Those years of retirement are tested on many market paths as well: from that balance ' : 'These figures assume the same return every year. When returns vary, ') + meets + ' in ' + x.srText + ' of market paths' + (x.chance ? '.' : ' from the same balance.'),
+      d.p((x.chance ? 'Returns in retirement vary too, and from that balance ' : 'These figures assume the same return every year. When returns vary, ') + meets + ' in ' + x.srText + ' of market paths' + (x.chance ? '.' : ' from the same balance.'),
         isFinite(x.confShown) && (x.confShown > x.haveShown ? 'Meeting it in ' + x.pc(x.conf) + ' of them would take a pot of ' + x.said(x.confShown) + ' at age ' + x.age(x.stop) + '.' : 'The balance already covers the pot that ' + x.pc(x.conf) + ' of paths call for, ' + x.said(x.confShown) + '.'));
     }
 
@@ -162,12 +172,18 @@
     const age = x.age(x.stop), atD = x.stop >= x.die - 1e-9, today = x.stop <= x.now + 1e-9;
     if(atD && !x.retired && x.mode !== 'rich'){
       d.p('The retirement age tested is ' + age + ', the life expectancy itself, so work goes on to the end of the plan and the balance then stands at ' + x.said(x.left) + '.',
-        x.mode === 'legacy' && x.P.legacy > 0 && (x.works ? 'That is at or above the ' + x.said(x.legacy) + ' to be left.' : 'That is short of the ' + x.said(x.legacy) + ' to be left.'));
+        x.mode === 'legacy' && x.P.legacy > 0 && against(x));
       return;
     }
     const lead = today ? 'Stopping today' : 'Stopping at ' + age;
     if(x.noPot){ d.p(lead + ' leaves ' + x.said(x.haveShown) + ' to live on, and the balance at age ' + x.age(x.die) + ' is ' + x.said(x.left) + '.', remedies(x, R)); return; }
-    if(x.need <= 0.5){ d.p(lead + ' needs no pot at all' + (x.have > 0.5 ? ', so the ' + x.said(x.haveShown) + ' held by then is spare.' : '.')); return; }
+    if(x.need <= 0.5){
+      // Free with no pot: the answer above has said so already.
+      const spare = x.have > 0.5 ? 'all of the balance held by then, ' + x.said(x.haveShown) + ', is spare.' : '';
+      if(x.free && x.potF <= 0.5) d.p(spare && lead + ', ' + spare);
+      else d.p(lead + ' needs no pot at all.', spare && R.cap(spare));
+      return;
+    }
     if(x.works){
       const wait = x.never ? 0 : x.stop - x.r.ffAge;
       d.p(lead + (!x.free && wait >= 1 / 12 - 1e-9 ? ', ' + (wait >= 1 ? x.span(wait) : R.count(Math.round(wait * 12)) + (Math.round(wait * 12) === 1 ? ' month' : ' months')) + ' after that age,' : '') +
@@ -175,24 +191,40 @@
           : ' means starting with ' + x.said(x.haveShown) + ' where ' + x.said(x.needShown) + ' is needed, a margin of ' + x.said(x.gapShown) + '.'));
       return;
     }
+    // With an outcome chance the balance held on stopping is the cautious one, and only what follows is at expected returns.
+    const drawn = x.chance ? 'Drawn from that balance at the expected return' : 'At expected returns';
     d.p(lead + ' is too early for this goal: the balance of ' + x.said(x.haveShown) + ' is ' + x.said(-x.gapShown) + ' short of the pot needed.',
-      x.outAge != null ? 'At expected returns the money runs out at age ' + x.age(x.outAge) + '.'
-        : x.mode === 'legacy' && x.left < x.legacy ? 'At expected returns the money does not run out, but ' + x.said(x.left) + ' is left at age ' + x.age(x.die) + ' against the ' + x.said(x.legacy) + ' to be left.'
+      x.outAge != null ? drawn + ', the money runs out at age ' + x.age(x.outAge) + '.'
+        : x.mode === 'legacy' && x.left < x.legacy ? drawn + ', the money does not run out, but ' + x.said(x.left) + ' is left at age ' + x.age(x.die) + ' against the ' + x.said(x.legacy) + ' to be left.'
         : x.mode === 'rich' ? 'The money is not gone by age ' + x.age(x.die) + ', but the pot is too small to last for ever.' : '',
       remedies(x, R));
   }
 
-  // The one-thing changes the tool offers, in the third person.
+  // What is left at the life expectancy against what is to be left.
+  function against(x){
+    const l = x.said(x.legacy);
+    return x.left > x.legacy * 1.005 ? 'That is above the ' + l + ' to be left.' : x.left >= x.legacy - 1 ? 'That meets the ' + l + ' to be left.' : 'That is short of the ' + l + ' to be left.';
+  }
+
+  // The one-thing changes the tool offers, in the third person, as sentences.
   function remedies(x, R){
+    const amount = t => Number(t.match(/\d[\d,]*(\.\d+)?/)[0].replace(/,/g, ''));
     const m = (x.r.diag.remedies || []).map(q => {
       const t = q.text;
-      if(q.key === 'save') return (x.income ? 'earning ' : 'saving ') + t.replace(/in every month you work from today/, 'in every month of work from today').replace(/, every month from today/, ' from today');
-      if(q.key === 'spend') return t.replace(/^cut spending/, 'cutting spending').replace(/^cut every expense/, 'cutting every expense');
-      if(q.key === 'return') return 'a return of ' + t.replace(/, which means taking more risk/, ', which means taking more risk');
+      if(q.key === 'save') return (x.income ? 'earning ' : 'saving ') + x.said(amount(t)) + ' more a month ' + (/every month you work/.test(t) ? 'in every month of work from today' : 'from today');
+      if(q.key === 'spend'){
+        // The share is of today's spending, which a life stage may set.
+        const share = amount(t), now = x.spendNow / 12 * share / 100;
+        return (/every expense/.test(t) ? 'cutting every expense in the plan to ' + share + '% of it' : 'cutting spending to ' + share + '% of today’s level') +
+          (now >= 0.5 ? ' (' + x.said(now) + ' a month)' : '');
+      }
+      if(q.key === 'return'){ const r = t.match(/^(\S+) a year instead of (\S+?),/); return 'raising the return to ' + r[1] + ' a year from ' + r[2] + ', at more risk'; }
       return 'stopping at age ' + x.age(x.r.ffAge) + ' instead of ' + x.age(x.stop);
     });
     if(!m.length) return '';
-    return (m.length === 1 ? 'The gap would close by ' : 'Any one of these would close the gap: ') + m.join('; ') + '.';
+    if(m.length === 1) return 'The gap would close by ' + m[0] + '.';
+    if(m.length === 2) return 'Either of two changes would close the gap: ' + m[0] + ', or ' + m[1] + '.';
+    return 'Any one change would close the gap. One is ' + m[0] + ', another ' + m[1] + '. ' + R.cap(m[2]) + ', would also do it' + (m[3] ? ', as would ' + m[3] : '') + '.';
   }
 
   /* ── 2. Methodology ── */
@@ -232,7 +264,7 @@
 
     if(x.sigma){
       d.h('Range of outcomes');
-      d.p('Returns differ from month to month around the average, as independent lognormal draws. The spread is worked out directly, not by drawing random paths, and each month weighs by the money then invested.');
+      d.p('Returns differ from month to month around the average, as independent lognormal draws. The spread is worked out directly, not by drawing random paths, and a month’s return counts for more when more money is invested.');
       d.math('spread');
       d.where([['G', 'what one month multiplies the balance by'], ['z', 'a standard normal draw'], ['sigma', 'the volatility a year, ' + x.pc(ui.std)]]);
       if(x.chance){
@@ -259,11 +291,11 @@
     d.p('The answer rests on the points below, with the figures of this plan.');
     d.h('Returns and prices');
     d.bullets([
-      'Investments return ' + x.pc(ui.ret) + ' a year' + (x.sigma ? ', with a volatility of ' + x.pc(ui.std) + ' (one standard deviation)' : ', the same every year') + ', which is ' + x.pc(P.rr * 100) + ' after inflation.' + (x.preset ? ' These are the figures of the ' + x.preset.label + ' preset' + (+ui.ret === x.preset.ret && +ui.std === x.preset.std ? '' : ', since changed') + '.' : ''),
+      'Investments return ' + x.pc(ui.ret) + ' a year' + (x.sigma ? '' : ', the same every year') + ', which is ' + x.pc(P.rr * 100) + ' after inflation' + (x.sigma ? ', with a volatility of ' + x.pc(ui.std) + ' (one standard deviation)' : '') + '.' + (x.preset ? ' These are the figures of the ' + x.preset.label + ' preset' + (+ui.ret === x.preset.ret && +ui.std === x.preset.std ? '' : ', since changed') + '.' : ''),
       x.tickerInfo && 'The return and volatility were measured from ' + x.tickerInfo.ticker + ', ' + x.tickerInfo.stats.from + ' to ' + x.tickerInfo.stats.to + '.' + (x.tickerInfo.source === 'stooq' ? ' That price series leaves dividends out, so the return is understated.' : ' The prices include dividends.'),
       x.chance && 'Until work stops, the investment follows a level that ' + x.pc(P.chance) + ' of market paths reach or beat, never above the expected return. From then on the pot is drawn at the expected return.',
       !x.chance && x.sigma && 'The balance line follows the expected return. The spread of returns shows in the range around it and in the chance that the plan works.',
-      'Inflation is ' + x.pc(ui.inflation) + ' a year for the whole plan' + (x.living > 0 && P.inflation > 0 && x.stop > x.now ? ', so ' + x.money(x.living) + ' of spending a year today is ' + x.money(x.living * Math.pow(1 + P.inflation, x.stop - x.now)) + ' a year by age ' + age + ' in the money of that year' : '') + '.'
+      'Inflation is ' + x.pc(ui.inflation) + ' a year for the whole plan' + (x.spendNow > 0 && P.inflation > 0 && x.stop > x.now ? ', so ' + x.money(x.spendNow) + ' of spending a year today is ' + x.money(x.spendNow * Math.pow(1 + P.inflation, x.stop - x.now)) + ' a year by age ' + age + ' in the money of that year' : '') + '.'
     ]);
     d.h('Money coming in');
     d.bullets([
@@ -292,7 +324,8 @@
     d.pairs([['Age now', x.age(x.now)], ['Retirement age tested', x.age(x.stop)], ['Life expectancy', x.age(x.die)]]);
     d.h('Money in');
     d.pairs([['Entered as', x.income ? 'Take-home pay' : 'Savings'],
-      [x.stagesIn ? 'Today' : 'Amount', x.money(ui.savings) + ' ' + x.per(ui.savingsPeriod)], ['Growth a year', x.pc(ui.growth)]]);
+      [x.stagesIn ? 'Today' : 'Amount', x.money(x.pay.amount) + ' ' + x.per(x.pay.period)], ['Growth a year', x.pc(x.pay.growth)],
+      x.inGap && ['Outside the stages', x.money(ui.savings) + ' ' + x.per(ui.savingsPeriod) + ', growth ' + x.pc(ui.growth) + ' a year']]);
     if(x.stagesIn) d.table('in', { caption: 'Stages of money in', cols: [{ head: 'Stage', left: true }, { head: 'From\nage' }, { head: 'To\nage' }, { head: 'Amount', left: true }, { head: 'Growth\na year' }, { head: 'Paid after\nwork stops' }],
       rows: P.inStages.map(s => { const u = ui.inStages[s.index]; return [x.nameIn(s), x.age(s.from), s.open ? 'for life' : x.age(s.to), x.money(u.amount) + ' ' + x.per(u.period), x.pc(u.growth), u.keeps ? 'Yes' : 'No']; }) });
     d.h('Money out');
@@ -320,12 +353,19 @@
     d.section('Results');
     d.p('The key figures come first, then the path to freedom and the cashflows of stopping at age ' + x.age(x.stop) + '. Amounts are ' + x.inMoney + '.');
     const atD = !x.retired && x.mode !== 'rich';
+    // Four cards share the width of the text: large money takes the short units so the panel stays inside it.
+    const cards = [x.never ? '' : x.short(x.potFShown), x.short(x.haveShown), x.chanceAt ? '' : x.short(x.left)];
+    const tight = cards.some(v => v.length > 13);
+    const card = v => tight ? x.short(v).replace(' trillion', 'tn').replace(' billion', 'bn').replace(' million', 'm') : x.short(v);
+    const gapY = x.never && !x.noPot && x.near;
     d.metrics([
       { label: 'Freedom age', value: x.never ? 'Not reached' : x.age(r.ffAge), sub: x.never ? 'before age ' + x.age(x.die) : x.free ? 'today' : x.when },
-      { label: 'Pot needed then', value: x.never ? (x.noPot ? 'No finite pot' : 'None') : x.short(x.potFShown), sub: x.never ? 'no freedom age' : 'at age ' + x.age(r.ffAge) },
-      { label: 'Balance at ' + x.age(x.stop), value: x.short(x.haveShown), sub: x.noPot ? 'no pot is enough' : 'pot needed ' + x.short(x.needShown) },
-      x.chanceAt ? { label: 'Chance it works', value: Math.round(100 * x.sr) + '%', sub: 'stopping at ' + x.age(x.stop) }
-        : { label: 'Left at ' + x.age(x.die), value: x.short(x.left), sub: x.outAge != null ? 'money runs out' : 'at expected returns' }
+      gapY ? { label: 'Closest shortfall', value: card(x.at(x.near.gap, x.near.y)), sub: 'at age ' + age(x.near.y) }
+        : x.never ? { label: 'Pot needed', value: x.noPot ? 'No finite pot' : 'Not reached', sub: 'at any age' }
+        : { label: 'Pot needed then', value: card(x.potFShown), sub: 'at age ' + x.age(r.ffAge) },
+      { label: 'Balance at ' + x.age(x.stop), value: card(x.haveShown), sub: x.noPot ? 'no pot is enough' : 'pot needed ' + x.short(x.needShown) },
+      x.chanceAt ? { label: 'Chance it works', value: x.sr > 0.995 ? 'Over 99%' : x.sr < 0.005 ? 'Under 1%' : Math.round(100 * x.sr) + '%', sub: 'stopping at ' + x.age(x.stop) }
+        : { label: 'Left at ' + x.age(x.die), value: card(x.left), sub: x.outAge != null ? 'money runs out' : 'at expected returns' }
     ]);
 
     // Path to freedom.
@@ -338,9 +378,9 @@
     for(let i = 0; i <= yEnd; i++) if(acc(i) > 0.5 || need(i) > 0.5) flat = false;
     if(flat) d.p('The investment and the pot needed are both zero at every age shown, so there is no path to draw.');
     else {
-    d.p('{fig:path} sets the investment, never drawn on, beside the pot needed to stop at each age' + (yEnd < Y ? ', as far as age ' + age(yEnd) : '') + '.',
+    d.p((x.noPot ? '{fig:path} shows the investment, never drawn on, at each age' : '{fig:path} sets the investment, never drawn on, beside the pot needed to stop at each age') + (yEnd < Y ? ', as far as age ' + age(yEnd) : '') + '.',
       path.clipped && 'The best market paths run off the top of it.');
-    d.fig('path', path.pic, 'Investment and pot needed by year and age, ' + x.inMoney);
+    d.fig('path', path.pic, (x.noPot ? 'Investment' : 'Investment and pot needed') + ' by year and age, ' + x.inMoney);
     const out = [];
     if(x.noPot) out.push('No line is drawn for the pot needed, because no finite pot meets the goal.');
     else if(x.never) x.near && out.push('The two lines do not meet. They come closest at age ' + age(x.near.y) + ', where the investment is ' + x.said(x.at(x.near.gap, x.near.y)) + ' short of the pot.');
@@ -357,7 +397,7 @@
     if(pot.length > 2 && Math.max.apply(null, pot) <= 0.5) out.push('No pot is needed at any age shown.');
     else if(pot.length > 2){
       const s = R.shape(pot, 0.005), a = x.said(pot[0]), b = x.said(pot[pot.length - 1]), to = ' at age ' + age(pot.length - 1);
-      if(x.never && s.is === 'flat' || s.is === 'flat') out.push('The pot needed stays near ' + a + '.');
+      if(s.is === 'flat') out.push('The pot needed stays near ' + x.short(pot[0]) + '.');
       else if(s.is === 'up' || s.is === 'down') out.push('The pot needed ' + (s.is === 'up' ? 'rises' : 'falls') + ' from ' + a + ' today to ' + b + to + '.');
       else if(s.is === 'hump' || s.is === 'dip') out.push('The pot needed starts at ' + a + ', ' + (s.is === 'hump' ? 'is highest at ' : 'is lowest at ') + x.said(pot[s.at]) + ' at age ' + age(s.at) + ' and stands at ' + b + to + '.');
       else out.push('The pot needed moves both ways, from ' + a + ' today to ' + b + to + '.');
@@ -384,7 +424,7 @@
     else if(neg < 0) flow.push('Income covers spending in every year of the plan.');
     else if(x.retired && neg < stopY - 0.5) flow.push('Spending first passes income in the year from age ' + age(neg) + ', while still working.');
     else if(neg === 0) flow.push('Spending is above income from the first year.');
-    else flow.push('Income covers spending until the year from age ' + age(neg) + ', when the balance starts to pay.');
+    else flow.push('From the year that starts at age ' + age(neg) + ', spending is more than income' + (shown(r.det, neg) > 0.5 ? ' and the balance pays the difference.' : ', with nothing held to pay the difference.'));
     if(neg >= 0){
       // Income back above spending, and staying there.
       let back = -1;
@@ -397,14 +437,15 @@
       if(peak === Y) flow.push('The balance is highest at the end, ' + x.said(bal[Y]) + ' at age ' + age(Y) + '.');
       else flow.push('The balance is highest ' + (peak === 0 ? 'today, at ' : 'at age ' + age(peak) + ', at ') + x.said(bal[peak]) + '.');
     }
-    if(x.outAge != null) flow.push('The money runs out at age ' + x.age(x.outAge) + ', and by age ' + x.age(x.die) + ' the balance is ' + x.said(x.left) + ', the size of the shortfall.');
-    else if(peak === Y && x.mode === 'legacy' && P.legacy > 0) flow.push('That is ' + (x.works ? 'at or above' : 'short of') + ' the ' + x.said(x.legacy) + ' to be left.');
+    if(x.outAge != null) flow.push('The money runs out at age ' + x.age(x.outAge) + ', and by age ' + x.age(x.die) + ' the balance is ' + x.said(x.left) +
+      (x.mode === 'legacy' && P.legacy > 0 ? ', so the plan is ' + x.said(x.legacy - x.left) + ' short of the ' + x.said(x.legacy) + ' to be left.' : ', the size of the shortfall.'));
+    else if(peak === Y && x.mode === 'legacy' && P.legacy > 0) flow.push(against(x));
     else if(peak !== Y && !empty) flow.push(Math.abs(x.left) < 1 ? 'It is used up at age ' + x.age(x.die) + '.' : 'At age ' + x.age(x.die) + ' ' + x.said(x.left) + ' is left' + (x.mode === 'legacy' && P.legacy > 0 ? ', against the ' + x.said(x.legacy) + ' to be left.' : '.'));
     if(r.dd && x.sigma){
       const i = r.dd.bands.p10.length - 1, k = r.dd.startYear + i, lo = x.at(r.dd.bands.p10[i], k), hi = x.at(r.dd.bands.p90[i], k);
       // A balance below nothing is a sum still owed to the plan's spending.
-      const end = (v, more) => v < -0.5 ? 'ends ' + (more ? 'less than ' : 'more than ') + x.said(-v) + ' short' : 'ends with ' + (more ? 'more than ' : 'less than ') + x.said(v);
-      if(hi - lo > 1) flow.push('At the end of the figure, one market path in ten ' + end(lo, false) + ' and one in ten ' + end(hi, true) + '.');
+      if(hi - lo > 1) flow.push('At the end of the figure, one market path in ten finishes below ' + x.said(lo) + ' and one in ten above ' + x.said(hi) +
+        (lo < -0.5 ? ', a balance below zero being a shortfall.' : '.'));
     }
     d.p(flow);
 
@@ -415,12 +456,13 @@
     const rows = x.F.tableRows(x.r), Y = rows.length - 1, stopY = x.stopIdx, freeY = x.never ? -1 : Math.floor(x.off + 1e-9);
     const keep = rows.map((q, i) => i).filter(i => i % 5 === 0 || i === Y || i === stopY || i === freeY);
     const big = Math.max.apply(null, rows.map(q => Math.abs(q.balance))) >= 1e9;
-    const m = v => v == null ? '' : big ? x.money(v / 1e6) : x.money(v);
+    // Under a heading in millions a cell is the number alone, or it reads as that many of the currency.
+    const m = v => v == null ? '' : big ? (v < 0 && Math.round(Math.abs(v) / 1e6) > 0 ? '−' : '') + R.group(Math.round(Math.abs(v) / 1e6)) : x.money(v);
     const why = [freeY >= 0 && freeY !== stopY && 'the year of the freedom age', 'the retirement year'].filter(Boolean);
     d.p('{tab:years} gives every fifth year, with ' + R.list(why) + '. The balance is the one at that age, and the other amounts are those of the twelve months after it.');
     d.table('years', { caption: 'Year by year, ' + x.inMoney + (big ? ', in millions of ' + x.sym : ''), cols: [{ head: 'Year', left: true }, { head: 'Age' }, { head: 'Balance' }, { head: 'Income' }, { head: 'Expense' }, { head: 'Saved or\ndrawn' }, { head: 'Growth' }],
-      rows: keep.map(i => { const q = rows[i]; return [String(q.year), String(+q.age.toFixed(1)), m(q.balance), m(q.income), m(q.expense), m(q.flow), m(q.growth)]; }),
-      note: 'The last row has no year after it, so it has no saving and no growth.' });
+      rows: keep.map(i => { const q = rows[i]; return [String(q.year), String(+q.age.toFixed(1)), m(q.balance), i < Y ? m(q.income) : '', i < Y ? m(q.expense) : '', m(q.flow), m(q.growth)]; }),
+      note: 'The last row is the balance at the end of the plan, with no year after it.' });
   }
 
   /* ── The two charts, drawn again for paper ── */

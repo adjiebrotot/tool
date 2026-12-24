@@ -65,7 +65,7 @@ export default {
     const k = bal.indexOf(Math.max(...bal));
     if (bal[k] > 0.5) out.push([5, 'the peak balance', k === Y ? /highest at the end/ : k === 0 ? /highest today/ : new RegExp('highest at age ' + age(d.now + k) + ',')]);
     const retired = Math.round((d.stop - d.now) * 12) < d.det.length - 1, need = pot(Math.max(0, Math.round((d.stop - d.now) * 12)));
-    if (d.chanceAt && retired && isFinite(need) && need > 0.5) out.push([5, 'the chance', 'Chance it works ' + Math.round(100 * d.sr) + '%']);
+    if (d.chanceAt && retired && isFinite(need) && need > 0.5) out.push([5, 'the chance', 'Chance it works ' + (d.sr > 0.995 ? 'Over 99%' : d.sr < 0.005 ? 'Under 1%' : Math.round(100 * d.sr) + '%')]);
     else out.push([5, 'what is left', 'Left at ' + age(d.die)]);
     return out;
   }
