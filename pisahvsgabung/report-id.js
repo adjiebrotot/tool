@@ -70,7 +70,7 @@
     d.p(answer());
     d.p(elsewhere());
     d.p(edited && 'Perhitungan ini memakai ' + edited + ' yang berbeda dari ketentuan, sehingga hasilnya bukan pajak menurut aturan yang berlaku.',
-      wifeNet && both && 'Angka untuk Gabung Harta berlaku apabila gaji istri berasal dari satu pemberi kerja dan pekerjaannya tidak berkaitan dengan usaha atau pekerjaan bebas suami atau anggota keluarga lain. Jika syarat itu tidak terpenuhi, gaji istri dijumlahkan dengan penghasilan suami.',
+      wifeNet && both && 'Angka untuk Gabung Harta berlaku apabila gaji istri berasal dari satu pemberi kerja dan pekerjaan istri tidak berkaitan dengan usaha atau pekerjaan bebas suami atau anggota keluarga lain. Jika syarat itu tidak terpenuhi, gaji istri dijumlahkan dengan penghasilan suami.',
       pay.only === 'w' && 'Angka untuk Gabung Harta berlaku apabila istri hanya memiliki satu pemberi kerja, yang memotong pajaknya dengan PTKP istri sendiri.',
       'Penghasilan selain gaji tidak ikut dihitung. Asumsi selengkapnya ada di {sec:Asumsi}, sedangkan angka dan grafiknya ada di {sec:Hasil}.');
 
@@ -149,7 +149,7 @@
     })));
     d.h('Status pajak');
     d.bullets([
-      wifeNet && 'Gaji istri berasal dari satu pemberi kerja' + (both ? ' dan pekerjaannya tidak berkaitan dengan usaha atau pekerjaan bebas suami atau anggota keluarga lain. Dengan syarat itu, pajaknya' : ', sehingga pajaknya') + ' pada Gabung Harta bersifat final.',
+      wifeNet && 'Gaji istri berasal dari satu pemberi kerja' + (both ? ' dan pekerjaan istri tidak berkaitan dengan usaha atau pekerjaan bebas suami atau anggota keluarga lain. Dengan syarat itu, pajaknya' : ', sehingga pajaknya') + ' pada Gabung Harta bersifat final.',
       pay.only === 'w' && 'Pemberi kerja istri memakai PTKP TK/0.' + (K.K > K.TK && G.pkpW > 0 && G.tax > 0.5 ? ' Pemberi kerja boleh memakai PTKP ' + x.code.K + ' jika istri dapat membuktikan bahwa suaminya tidak berpenghasilan, dan pajak pada Gabung Harta akan lebih kecil daripada angka di laporan ini.' : ''),
       'Pisah Harta mencakup status PH (suami istri membuat perjanjian tertulis untuk memisahkan harta dan penghasilan) dan MT (istri memilih melapor SPT sendiri). Keduanya dihitung dengan cara yang sama.' + (wifeNet ? '' : ' SPT adalah laporan pajak tahunan.'),
       n === 3 && 'PTKP memperhitungkan paling banyak tiga tanggungan.'
