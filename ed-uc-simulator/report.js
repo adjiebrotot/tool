@@ -27,8 +27,9 @@
     var seen = {};
     m.el.forEach(function(e){ var n = ED.nameOf(e).trim(); seen[n] = (seen[n] || 0) + 1; });
     x.nm = function(e){
-      var n = ED.nameOf(e).trim();
-      if(!(seen[n] > 1)) return n;
+      var n = ED.nameOf(e).trim(), k = seen[n];
+      if(n.indexOf(',') >= 0) n = '“' + n + '”';      // a name with a comma of its own would break the sentence round it
+      if(!(k > 1)) return n;
       if(ED.BRANCH[e.c]) return n + ' (' + ED.nameOf(by[e.bus0]).trim() + ' to ' + ED.nameOf(by[e.bus1]).trim() + ')';
       return e.c === 'Bus' || !by[e.bus] ? n + ' (no. ' + e.id + ')' : n + ' at ' + ED.nameOf(by[e.bus]).trim();
     };
@@ -78,6 +79,9 @@
       s.taken = -total(s.ch.map(function(t){ return d.p[t]; })); s.given = total(s.dis.map(function(t){ return d.p[t]; }));
       s.hi = Math.max.apply(null, d.soc); s.hiAt = d.soc.indexOf(s.hi); s.end = d.soc[H - 1]; s.start = e.cyclic ? s.end : e.soc0 * d.cap;
       s.net = e.cyclic ? 0 : Math.max(0, s.start - s.end);      // what it gives that it never took in
+      // Only the difference of the two flows comes back. Where less is held than that difference leaves, both ran at once.
+      var r = Math.sqrt(e.eff), lost = d.p.map(function(v, t){ return (t ? d.soc[t - 1] : s.start) - (v < 0 ? v * r : v / r) - d.soc[t]; });
+      s.both = hours(H, function(t){ return lost[t] > Math.max(1e-3, 1e-6 * s.cap); }); s.lost = total(s.both.map(function(t){ return lost[t]; }));
       return s;
     });
     x.worked = x.stores.filter(function(s){ return s.ch.length || s.dis.length; });
@@ -139,21 +143,20 @@
        another where a dearer unit runs above its minimum. */
     x.held = null;
     if(x.priced && x.jam.length) x.gens.forEach(function(g){
-      var against = {}, at = x.jam.filter(function(t){
+      var against = {}, when = {}, at = x.jam.filter(function(t){
         if(g.status && g.status[t] < 0.999) return false;
         if(!(g.avail[t] - g.p[t] > 0.005 * g.e.p_nom)) return false;
         var mine = ED.mcAt(g.e, g.p[t]), pi = res.bus[g.e.bus].price[t], hit = false;
         if(pi > mine + 0.01 && !g.curve) return false;      // a ramp or a minimum time holds it, not the network
         x.gens.forEach(function(h){
           if(h === g || !(h.p[t] > h.floor(t) + 1e-3)) return;
-          if(ED.mcAt(h.e, h.p[t]) > mine + 0.01 && res.bus[h.e.bus].price[t] > pi + 0.01){ against[h.e.id] = (against[h.e.id] || 0) + h.p[t]; hit = true; }
+          if(ED.mcAt(h.e, h.p[t]) > mine + 0.01 && res.bus[h.e.bus].price[t] > pi + 0.01){ against[h.e.id] = (against[h.e.id] || 0) + h.p[t]; (when[h.e.id] = when[h.e.id] || []).push(t); hit = true; }
         });
         return hit;
       });
-      if(at.length && (!x.held || at.length > x.held.at.length)){
-        var most = Object.keys(against).sort(function(a, b){ return against[b] - against[a]; });
-        x.held = { g: g, at: at, h: x.gens.filter(function(h){ return String(h.e.id) === most[0]; })[0], more: most.length > 1 };
-      }
+      var most = Object.keys(against).sort(function(a, b){ return against[b] - against[a]; })[0];
+      if(at.length && (!x.held || when[most].length > x.held.at.length))
+        x.held = { g: g, at: when[most], h: x.gens.filter(function(h){ return String(h.e.id) === most; })[0] };
     });
 
     /* Money */
@@ -284,7 +287,7 @@
       if(a && x.priced && x.uniform) d.p(R.cap(w.branch(a)) + ' reaches its limit of ' + w.mw(a.limit) + (x.one ? '' : ' in ' + w.of(a.full.length)) + ', but the price is the same at every bus, so the limit adds nothing to the cost.');
       else if(a){
         d.p('The network shapes that answer. ' + R.cap(w.branch(a)) + ' is at its ' + w.mw(a.limit) + ' limit ' + (x.one ? 'in the hour studied' : 'for ' + w.of(a.full.length)) + (j.length > 1 ? ', and ' + (j.length === 2 ? w.branch(j[1]) + ' also reaches its own' : R.count(j.length - 1) + ' other branches also reach theirs') + '.' : '.'),
-          x.held && (x.one ? 'In that hour ' : 'In ' + (x.held.at.length === x.H ? 'every hour ' : w.hrs(x.held.at.length) + ' ')) + x.held.g.nm + ' ' + R.verb(x.held.g.nm, 'has', 'have') + ' room to give more, while ' + x.held.h.nm + ', which ' + R.verb(x.held.h.nm, 'costs', 'cost') + ' more to run, ' + R.verb(x.held.h.nm, 'has', 'have') + ' to run as well.');
+          x.held && (x.one ? '' : 'In ' + (x.held.at.length === x.H ? 'every hour ' : w.hrs(x.held.at.length) + ' ')) + (x.one ? R.cap(x.held.g.nm) : x.held.g.nm) + ' ' + R.verb(x.held.g.nm, 'has', 'have') + ' room to give more, while ' + x.held.h.nm + ', which ' + R.verb(x.held.h.nm, 'costs', 'cost') + ' more to run, ' + R.verb(x.held.h.nm, 'has', 'have') + ' to run as well.');
       } else if(x.areas > 1 && !x.br.length) d.p('No branch joins the buses, so each has to meet its own demand.');
       else if(x.wires.length && !x.o.limits) d.p('Line and transformer limits are left out of this run, so the flows are what the cheapest dispatch would ask of the network, whether or not the equipment could carry them.');
       else if(x.fullest && x.fullest.share >= 1) d.p('The network does not stand in the way. The fullest ' + (x.limited.length === 1 ? 'it gets' : 'any branch gets') + ' is ' + w.fill(x.fullest.share) + ' of its limit, on ' + w.branch(x.fullest) + (x.one ? '.' : ' ' + w.at(x.fullest.topAt) + '.'));
@@ -294,12 +297,11 @@
     if(x.uc && x.peak > 0){
       var q = [], all = x.com.filter(function(g){ return g.on > x.H - 1e-3; }), off = x.com.filter(function(g){ return g.on < 1e-3; }), some = x.com.filter(function(g){ return all.indexOf(g) < 0 && off.indexOf(g) < 0; }).sort(function(p, r){ return r.starts - p.starts || r.on - p.on; });
       // On from the first hour to the last, though some may have been off before it.
-      var cold = all.filter(function(g){ return g.starts > 0.5; }), first1 = cold.length ? ', though ' + (cold.length === all.length ? (all.length === 2 ? 'both have' : 'all of them have') : w.names(cold) + ' ' + (cold.length === 1 ? R.verb(cold[0].nm, 'has', 'have') : 'have')) + ' to be started first' : '';
+      var cold = all.filter(function(g){ return g.starts > 0.5; }), first1 = !cold.length ? '' : cold.length === all.length && all.length > 1 ? (all.length === 2 ? 'Both' : 'All of them') + ' start in the first hour, having been off before it.' : R.cap(w.names(cold)) + ' ' + (cold.length === 1 ? R.verb(cold[0].nm, 'starts', 'start') : 'start') + ' in the first hour, having been off before it.';
       if(x.one) q.push(all.length === x.com.length ? (all.length > 1 ? 'Every unit that can be switched off is on.' : '') : all.length ? R.cap(w.names(all)) + ' ' + (all.length === 1 ? R.verb(all[0].nm, 'is', 'are') : 'are') + ' on, and ' + (off.length ? w.names(off) + ' ' + (off.length === 1 ? R.verb(off[0].nm, 'is', 'are') : 'are') + ' off.' : 'the rest only partly.') : '');
-      else if(all.length === x.com.length && x.com.length > 1) q.push('Every unit that can be switched off stays on throughout' + first1 + '.');
+      else if(all.length === x.com.length && x.com.length > 1) q.push('Every unit that can be switched off is on in every hour.', first1);
       else {
-        if(all.length === 1 && cold.length) q.push(R.cap(all[0].nm) + ' ' + R.verb(all[0].nm, 'has', 'have') + ' to be started first and then ' + R.verb(all[0].nm, 'stays', 'stay') + ' on throughout.');
-        else if(all.length) q.push(R.cap(w.names(all)) + ' ' + (all.length === 1 ? R.verb(all[0].nm, 'stays', 'stay') : 'stay') + ' on throughout' + first1 + '.');
+        if(all.length) q.push(R.cap(w.names(all)) + ' ' + (all.length === 1 ? R.verb(all[0].nm, 'is', 'are') : 'are') + ' on in every hour.', first1);
         some.slice(0, 2).forEach(function(g){ q.push(R.cap(g.nm) + ' ' + (x.lin ? R.verb(g.nm, 'is', 'are') + ' on for the equivalent of ' + R.group(g.on, 1) + ' hours.' : (g.starts ? R.verb(g.nm, 'starts', 'start') + ' ' + times(g.starts, R) + ' and ' : '') + R.verb(g.nm, 'runs', 'run') + ' for ' + w.hrs(g.on) + '.')); });
         if(some.length > 2) q.push(R.cap(R.count(some.length - 2)) + ' more ' + (some.length === 3 ? 'unit runs' : 'units run') + ' for part of the ' + (x.H === 24 ? 'day' : 'time') + '.');
       }
@@ -337,7 +339,7 @@
     if(x.peak > 0){
       var know = R.list(['demand'].concat(x.shaped.some(function(g){ return g.kind === 'pv'; }) ? ['sunshine'] : [], x.shaped.some(function(g){ return g.kind === 'wind'; }) ? ['wind'] : []));
       var ahead = !x.one && (x.stores.length || x.uc || x.shaped.length || x.ramped.length);
-      d.p('These figures ' + (ahead ? 'assume that ' + know + ' ' + (know === 'demand' ? 'is' : 'are') + ' known for all ' + x.H + ' hours in advance, which no operator has.' : 'cover energy alone: no reserve is held for a unit that fails.'),
+      d.p('These figures ' + (ahead ? 'assume that ' + know + ' ' + (know === 'demand' ? 'is' : 'are') + ' known for all ' + x.H + ' hours in advance. No operator has such foresight.' : 'cover energy alone: no reserve is held for a unit that fails.'),
         x.wires.length ? 'The power flow behind them has no losses and no voltage limits, and every branch stays in service.' : ahead && 'No reserve is held for a unit that fails.',
         '{sec:Assumptions} sets out the rest, and {sec:Results} gives the results in full.');
     }
@@ -353,9 +355,12 @@
   function method(d, x, w, R){
     var o = x.o, v = o.shed && x.peak > 0, com = x.com.map(function(g){ return g.e; }), any = function(k){ return com.some(function(e){ return e[k] > 0; }); };
     var s = any('start_up_cost'), z = any('shut_down_cost'), nl = any('stand_by_cost'), kind = x.curved.length ? 'c' : 'm', extra = (s ? 's' : '') + (z ? 'd' : '') + (nl ? 'n' : '');
-    d.p('The study finds the cheapest way to serve the demand' + (x.one ? ' of a single hour' : ' of all ' + x.H + ' hours together, so that what happens in one hour counts in the next') + '. It chooses ' + R.list([x.gens.length > 0 && 'the output of ' + (x.gens.length === 1 ? 'the unit' : 'every unit'), x.uc && (x.com.length === 1 ? 'when a unit is switched on' : 'which units are switched on'), x.stores.length > 0 && 'when storage charges and discharges', x.links.length > 0 && 'what each HVDC link carries', !x.gens.length && !x.stores.length && !x.links.length && 'how much of the demand to leave unserved'].filter(Boolean)) + '.');
+    // What one hour leaves to the next: storage, a ramp limit, or a cost or a minimum time of switching.
+    var linked = x.stores.length > 0 || x.ramped.length > 0 || s || z || com.some(function(e){ return e.min_up_time > 1 || e.min_down_time > 1; });
+    d.p('The study finds the cheapest way to serve the demand' + (x.one ? ' of a single hour' : ' of all ' + x.H + ' hours' + (linked ? ' together, so that what happens in one hour counts in the next' : '. Nothing carries over from one hour to the next, so each hour is settled on its own')) + '. It chooses ' + R.list([x.gens.length > 0 && 'the output of ' + (x.gens.length === 1 ? 'the unit' : 'every unit'), x.uc && (x.com.length === 1 ? 'when a unit is switched on' : 'which units are switched on'), x.stores.length > 0 && 'when storage charges and discharges', x.links.length > 0 && 'what each HVDC link carries', !x.gens.length && !x.stores.length && !x.links.length && 'how much of the demand to leave unserved'].filter(Boolean)) + '.');
     d.h('The Least Cost');
-    d.p('The total being minimised is the operating cost: what the units spend to generate' + (extra ? ', ' + R.list([s && 'what it takes to start them', z && 'what it takes to stop them', nl && 'what they spend while on whatever their output'].filter(Boolean)) : '') + (v ? ', and a set value for every megawatt-hour of demand left unserved' : '') + '. The cost of building the system is not part of it.');
+    d.p('The total being minimised is the operating cost: what the units spend to generate' + (extra ? ', ' + R.list([s && 'what it takes to start them', z && 'what it takes to stop them', nl && 'what they spend while on whatever their output'].filter(Boolean)) : '') + (v ? ', and a set value for every megawatt-hour of demand left unserved' : '') + '. The cost of building the system is not part of it.',
+      x.lossy.some(function(b){ return b.e.both; }) && 'The total also holds a token cost on what an HVDC link with losses carries, where it can carry both ways. The formula below leaves it out.');
     d.math('obj_' + (extra ? 'k' : kind) + (v ? 'v' : ''));
     if(extra){ d.p('The cost of one unit in one hour is made of these parts:'); d.math('unit_' + kind + '_' + extra); }
     d.where([['t', 'an hour, and the number of hours'], extra && ['k', 'cost of unit g in hour t'], ['p', 'output of unit g in hour t'], kind === 'm' ? ['m', 'marginal cost of the unit'] : ['c', 'the cost of an hour at that output, from the marginal cost of the unit'],
@@ -612,7 +617,9 @@
 
   /* ── 5. Results ── */
   // Said where the rounded parts of a table miss its rounded total.
-  function rounded(parts, dp){ var k = Math.pow(10, dp), q = function(v){ return Math.round(v * k); }; return total(parts.map(q)) === q(total(parts)) ? '' : 'Figures are rounded and may not add up to the total.'; }
+  var ROUNDED = 'Figures are rounded and may not add up to the total.';
+  function rounded(parts, dp){ var k = Math.pow(10, dp), q = function(v){ return Math.round(v * k); }; return total(parts.map(q)) === q(total(parts)) ? '' : ROUNDED; }
+  function missed(columns, dp){ return columns.some(function(c){ return c && rounded(c, dp); }) ? ROUNDED : ''; }
   function shares(parts, w){ var s = total(parts.map(function(v){ return v ? parseFloat(w.pct(v).replace(/^[^\d]*/, '')) : 0; })); return Math.abs(s - 100) < 0.01 || !isFinite(s) ? '' : 'Shares are rounded and may not add up to 100%.'; }
   function results(d, x, w, R, pics){
     var H = x.H, T = x.T, ED = x.ED, h = x.peakAt, cur = x.C ? x.C : 'cost', $ = x.C ? x.C + '/MWh' : 'per MWh', L = function(k, f){ return [NUM(k), f]; };
@@ -621,7 +628,8 @@
     d.p('This section starts with the system ' + (x.one ? 'in the hour studied' : busy ? 'at its busiest hour' : 'in the first hour') + ' and goes on to ' + R.list([x.gens.length > 0 && 'what ' + each + ' gives', priced && 'prices', wires && 'the load on the network', x.uc && !x.one && 'which units are on', x.stores.length && 'storage'].filter(Boolean)) + (x.one ? '.' : ' over the ' + w.span + '.'));
     var ran = x.gens.filter(function(g){ return g.ran.length; }).length, box = [{ label: 'Operating cost', value: w.money(x.cost).length > 13 ? R.money(x.cost, x.C) : w.money(x.cost), sub: T.energy > 0 && x.cost > 0 && x.shed < 0.5 * x.demand ? w.price(x.cost / T.energy) + ' per MWh served' : w.over }];
     if(x.priced && isFinite(x.avg)) box.push({ label: 'Average price', value: w.price(x.avg), sub: x.steady ? 'per MWh, ' + (x.one ? (x.many ? 'at every bus' : 'in the hour') : 'in every hour') : 'per MWh, from ' + w.price(x.lo) + ' to ' + w.price(x.hi) });
-    if(x.uc) box.push({ label: 'Start-ups', value: R.group(T.starts, x.lin ? 1 : 0), sub: x.com.filter(function(g){ return g.on > 1e-3; }).length + ' of ' + x.com.length + ' units that can start ran' });
+    var up1 = x.com.filter(function(g){ return g.on > 1e-3; }).length;
+    if(x.uc) box.push({ label: 'Start-ups', value: R.group(T.starts, x.lin ? 1 : 0), sub: x.lin ? 'a part start counts as a fraction' : x.com.length === 1 ? 'the one unit that can start ' + (up1 ? 'ran' : 'did not run') : up1 + ' of ' + x.com.length + ' units that can start ran' });
     else if(x.gens.length) box.push({ label: 'Units running', value: ran + ' of ' + x.gens.length, sub: x.one ? 'in the hour' : 'at some point ' + w.over });
     if(x.shed) box.push({ label: 'Unserved demand', value: w.mwh(x.shed), sub: w.pct(x.shed / x.demand) + ' of all demand' });
     else if(x.limited.length) box.push(x.jammed.length ? { label: 'Branch at its limit', value: x.one ? 'Yes' : x.jammed[0].full.length + ' of ' + H + ' h', sub: x.jammed[0].nm } : { label: 'Fullest branch', value: w.fill(x.fullest.share), sub: x.fullest.nm + ', of its limit' });
@@ -651,7 +659,7 @@
     if(x.peak > 0 && !x.one){
       var up = x.gens.map(function(g){ return { nm: g.nm, by: g.p[h] - g.p[x.lowAt] }; }).concat(x.stores.map(function(s){ return { nm: s.nm, by: s.p[h] - s.p[x.lowAt] }; })).sort(function(a, b){ return b.by - a.by; });
       d.p(swing < 0.005 * x.peak ? 'Demand stays at ' + w.mw(x.peak) + ' throughout, ' + w.mwh(x.demand) + ' in all.' : 'Demand is lowest ' + first(lows) + w.hour(x.lowAt) + ', at ' + w.mw(x.low) + ', and peaks ' + first(highs) + w.hour(h) + ', at ' + w.mw(x.peak) + '. It comes to ' + w.mwh(x.demand) + ' ' + w.over + '.',
-        swing >= 0.05 * x.peak && up.length > 1 && up[0].by > 0.05 * swing && up[0].by - up[1].by > 0.01 * swing && 'Between those two hours, ' + up[0].nm + ' ' + R.verb(up[0].nm, 'raises its', 'raise their') + ' output the most, by ' + w.mw(up[0].by) + '.');
+        swing >= 0.05 * x.peak && up.length > 1 && up[0].by > 0.05 * swing && up[0].by - up[1].by > 0.01 * swing && (h > x.lowAt ? 'Between those two hours, ' + up[0].nm + ' ' + R.verb(up[0].nm, 'raises its', 'raise their') : 'From the peak to the lowest hour, ' + up[0].nm + ' ' + R.verb(up[0].nm, 'lowers its', 'lower their')) + ' output the most, by ' + w.mw(up[0].by) + '.');
     }
     var flat = x.gens.filter(function(g){ return g.ran.length && hours(H, function(t){ return atFull(g, t); }).length === H; });
     var a = x.byEnergy[0], b = x.byEnergy[1], lead = a ? level(x.byEnergy, x.gen) : [];
@@ -685,16 +693,24 @@
     if(priced || wires) d.h(!priced ? 'The Load on the Network' : wires ? 'Prices and the Load on the Network' : 'Prices');
     if(priced){
       if(pics.price){ d.p('{fig:price} follows the price ' + (!x.many ? 'through the hours' : x.uniform ? 'through the hours, the same at every bus' : 'at each bus') + '.' + (pics.priceNote || '')); d.fig('price', pics.price, 'Price' + (x.many && !x.uniform ? ' at each bus' : '') + ' ' + w.over); }
-      var many = function(q){ return q.at.length === x.P.length ? '' : ' at ' + (q.at.length <= 3 ? R.list(q.at.map(function(z){ return z.nm; })) : R.count(q.at.length) + ' of the buses'); }, when = function(q){ return x.one ? '' : q.hours.length === 1 ? ' ' + w.at(q.hours[0]) : ' in ' + w.during(q.hours); };
+      var named3 = function(l){ return l.length <= 3 ? R.list(l.map(function(z){ return z.nm; })) : R.count(l.length) + ' of the buses'; };
+      // The buses that have the price in every one of its hours, and whether others have it in some.
+      var many = function(q){
+        var every = x.P.filter(function(z){ return q.hours.every(function(t){ return Math.abs(z.v[t] - q.v) < 0.01; }); });
+        return every.length === x.P.length || x.uniform ? '' : !every.length ? ' at one bus or another' : ' at ' + named3(every);
+      }, others = function(q){
+        var every = x.P.filter(function(z){ return q.hours.every(function(t){ return Math.abs(z.v[t] - q.v) < 0.01; }); });
+        return every.length && every.length < q.at.length ? ', and at other buses in some of those hours' : '';
+      }, when = function(q){ return x.one ? '' : q.hours.length === 1 ? ' ' + w.at(q.hours[0]) : ' in ' + w.during(q.hours); };
       if(x.steady) d.p('The price is ' + w.price(x.hi) + w.per + (x.many ? ' at every bus' : '') + (x.one ? '' : ' in every hour') + '.');
-      else if(!x.one) d.p('The highest price, ' + w.price(x.hi) + w.per + ', is reached' + many(x.top) + when(x.top) + '. The lowest is ' + w.price(x.lo) + ',' + many(x.bottom) + when(x.bottom) + '.',
+      else if(!x.one) d.p('The highest price, ' + w.price(x.hi) + w.per + ', is reached' + many(x.top) + when(x.top) + others(x.top) + '. The lowest is ' + w.price(x.lo) + ',' + many(x.bottom) + when(x.bottom) + others(x.bottom) + '.',
         x.capped.length > 0 && x.capped.length < H && 'In the other ' + (H - x.capped.length === 1 ? 'hour' : R.count(H - x.capped.length) + ' hours') + ' the price is never above ' + w.price(Math.max.apply(null, hours(H, function(t){ return x.capped.indexOf(t) < 0; }).map(function(t){ return Math.max.apply(null, x.P.map(function(q){ return q.v[t]; })); }))) + '.');
       var neg = hours(H, function(t){ return x.P.some(function(q){ return q.v[t] < -0.005; }); });
       if(neg.length && !x.steady) d.p('It is below zero ' + (x.many && !x.uniform ? 'at one bus or more ' : '') + 'in ' + w.of(neg.length) + ', when using more power' + (x.many && !x.uniform ? ' there' : '') + ' would lower the total cost.');
       if(x.many && !x.uniform){
         var by = x.P.slice().sort(function(p, q){ return q.avg - p.avg; }), apart = x.gap, clear = apart.filter(function(t){ return x.jam.indexOf(t) < 0; }).length;
         d.p(!x.one && (apart.length === H ? 'The prices differ between buses in every hour' : 'The prices differ between buses in ' + w.during(apart) + ', and are the same everywhere in the ' + (H - apart.length === 1 ? 'other' : 'other ' + R.count(H - apart.length))) + '.',
-          x.areas > 1 ? 'Buses in separate systems have prices of their own.' : !clear ? (x.one ? 'The prices differ because a branch is at its limit.' : 'A branch is at its limit in each of the hours in which they differ.') : x.lossy.length && (clear === apart.length ? 'No branch is at its limit in those hours. The losses on ' + (x.lossy.length === 1 ? w.branch(x.lossy[0]) : 'the HVDC links') + ' set the prices apart.' : 'In ' + w.hrs(clear) + ' of these no branch is at its limit, and the losses on ' + (x.lossy.length === 1 ? w.branch(x.lossy[0]) : 'the HVDC links') + ' set the prices apart.'),
+          x.areas > 1 ? 'Buses in separate systems have prices of their own.' : !clear ? (x.one ? 'The prices differ because a branch is at its limit.' : 'A branch is at its limit in each of the hours in which they differ.') : x.lossy.length && (clear === apart.length ? 'No branch is at its limit in those hours. The losses on ' + (x.lossy.length === 1 ? w.branch(x.lossy[0]) : 'the HVDC links') + ' set the prices apart.' : 'In ' + R.count(clear) + ' of the ' + apart.length + ' hours in which they differ no branch is at its limit, and the losses on ' + (x.lossy.length === 1 ? w.branch(x.lossy[0]) : 'the HVDC links') + ' set the prices apart.'),
           !x.one && by[0].avg - by[by.length - 1].avg > 0.01 && 'On average, power is dearest at ' + by[0].nm + ', at ' + w.price(by[0].avg) + ', and cheapest at ' + by[by.length - 1].nm + ', at ' + w.price(by[by.length - 1].avg) + '.');
         var pr = some(x.P, function(p, q){ return q.demand - p.demand; }, 'buses with the most demand', R);
         table(d, 'buses', 'Demand and price at each bus', pr.rows, [[LEFT('Bus'), function(q){ return q.nm; }], [NUM('Demand\n(MWh)'), function(q){ return w.mwhT(q.demand); }], [NUM((x.one ? 'Price' : 'Average price') + '\n(' + $ + ')'), function(q){ return w.price(q.avg); }], [NUM('Lowest\n(' + $ + ')'), function(q){ return w.price(q.lo); }, !x.one], [NUM('Highest\n(' + $ + ')'), function(q){ return w.price(q.hi); }, !x.one], [NUM('Unserved\n(MWh)'), function(q){ return w.mwhT(q.shedEn); }, !!x.shed]],
@@ -725,7 +741,9 @@
       var cnt = []; for(var t = 0; t < H; t++) cnt.push(x.com.filter(function(g){ return g.status[t] > 0.5; }).length);
       var top = Math.max.apply(null, cnt), least = Math.min.apply(null, cnt), hiN = hours(H, function(t){ return cnt[t] === top; }), loN = hours(H, function(t){ return cnt[t] === least; }), units = function(k){ return !k ? 'none' : k === x.com.length && k > 1 ? (k === 2 ? 'both' : 'all ' + R.count(k)) : R.count(k); };
       var atMin = x.com.map(function(g){ return { g: g, at: hours(H, function(t){ return g.status[t] > 0.999 && g.e.p_min_pu > 0 && g.p[t] <= g.e.p_min_pu * g.e.p_nom + 1e-3; }) }; }).filter(function(q){ return q.at.length; }).sort(function(p, q){ return q.at.length - p.at.length; })[0];
-      d.p(!x.lin && x.com.length > 1 && (!top ? 'None of them runs at any hour.' : top === least ? (top === x.com.length ? 'All of them are on in every hour.' : 'The number running is ' + units(top) + ' in every hour.') : 'The number running at once goes from ' + units(least) + ', in ' + w.during(loN) + ', to ' + units(top) + ', in ' + w.during(hiN) + '.'),
+      // Where some units are always on, the counts are of the others alone, and say so.
+      var part = x.com.length < x.gens.length, of = part ? 'Of the ' + R.count(x.com.length) + ' units that can be switched off, the' : 'The';
+      d.p(!x.lin && x.com.length > 1 && (!top ? 'None of ' + (part ? 'the units that can be switched off' : 'them') + ' runs at any hour.' : top === least ? (top === x.com.length ? (part ? 'Every unit that can be switched off is' : 'All of them are') + ' on in every hour.' : of + ' number running is ' + units(top) + ' in every hour.') : of + ' number running at once goes from ' + units(least) + ', in ' + w.during(loN) + ', to ' + units(top) + ', in ' + w.during(hiN) + '.'),
         !x.lin && atMin && R.cap(atMin.g.nm) + ' ' + R.verb(atMin.g.nm, 'is', 'are') + ' held at the minimum output of ' + w.mw(atMin.g.e.p_min_pu * atMin.g.e.p_nom) + ' in ' + (atMin.at.length === Math.round(atMin.g.on) ? (atMin.at.length === 1 ? 'the one hour' : 'all ' + R.count(atMin.at.length) + ' hours') + ' that ' + R.verb(atMin.g.nm, 'it runs', 'they run') : R.count(atMin.at.length) + ' of the ' + w.hrs(atMin.g.on) + ' that ' + R.verb(atMin.g.nm, 'it runs', 'they run')) + '.');
       var cm = some(x.com, function(p, q){ return q.starts - p.starts || q.on - p.on; }, 'units that start most often', R), f = x.lin ? 1 : 0;
       table(d, 'commit', 'Hours on, starts and stops', cm.rows, [[LEFT('Unit'), function(g){ return g.nm; }], [NUM('Hours on'), function(g){ return R.group(g.on, f); }], [NUM('Share of\nthe hours'), function(g){ return w.pct(g.on / H).replace('less than ', '<').replace('more than ', '>'); }], [NUM('Starts'), function(g){ return R.group(g.starts, f); }], [NUM('Stops'), function(g){ return R.group(g.stops, f); }],
@@ -746,11 +764,16 @@
           !s.e.cyclic && s.start >= s.hi - 1e-6 ? R.verb(s.nm, 'It is', 'They are') + ' fullest at the start, with ' + w.mwh(s.start) + ', ' + cap(s.start) + ' of capacity.' :
             s.hi > 1e-3 && (s.hi > s.cap * 0.9995 ? R.verb(s.nm, 'It', 'They') + (x.long ? ' first' : '') + R.verb(s.nm, ' fills', ' fill') + ' up' : 'The most ' + R.verb(s.nm, 'it holds', 'they hold') + ' is ' + w.mwh(s.hi) + ', ' + cap(s.hi) + ' of capacity, reached') + ' by ' + (!x.long && x.clock(s.hiAt + 1) === '00:00' ? 'midnight' : w.hour(s.hiAt + 1)) + (s.hi > s.cap * 0.9995 ? ', with ' + w.mwh(s.hi) : '') + '.',
           !s.e.cyclic && R.verb(s.nm, 'It ends ', 'They end ') + (s.end < 1e-3 * s.cap ? 'empty.' : 'holding ' + w.mwh(s.end) + '.'));
+        if(s.both.length && s.lost >= 0.5 * Math.pow(10, -x.ep)){
+          var at = x.priced ? s.both.map(function(t){ return x.res.bus[s.e.bus].price[t]; }) : [], free = at.length && at.every(function(v){ return Math.abs(v) < 0.005; });
+          d.p('In ' + w.of(s.both.length) + ', ' + s.nm + ' also ' + R.verb(s.nm, 'charges and discharges', 'charge and discharge') + ' at once, and ' + w.mwh(s.lost) + ' is lost that way. Each hour shows only the difference of the two flows, so this loss is not in the energy taken in or given back.',
+            free && 'Power is worth nothing in ' + (s.both.length === 1 ? 'that hour' : 'those hours') + ', so wasting it adds nothing to the cost.');
+        }
       });
       if(idle.length) d.p(R.cap(w.names(idle)) + ' ' + (idle.length === 1 ? R.verb(idle[0].nm, 'is', 'are') : 'are') + (x.one ? ' not used.' : ' never used.'));
       if(x.worked.length){
         var sr = some(x.stores, function(p, q){ return q.cap - p.cap; }, 'largest storage units', R);
-        table(d, 'stores', 'Energy in and out of storage', sr.rows, [[LEFT('Storage unit'), function(s){ return s.nm; }], [NUM('Taken in\n(MWh)'), function(s){ return w.mwhT(s.taken); }], [NUM('Given back\n(MWh)'), function(s){ return w.mwhT(s.given); }], [NUM('Hours\ncharging'), function(s){ return String(s.ch.length); }], [NUM('Hours\ngiving back'), function(s){ return String(s.dis.length); }], [NUM('Highest charge\n(% of capacity)'), function(s){ return R.group(100 * s.hi / s.cap, 1); }]], sr.note);
+        table(d, 'stores', 'Energy in and out of storage', sr.rows, [[LEFT('Storage unit'), function(s){ return s.nm; }], [NUM('Taken in\n(MWh)'), function(s){ return w.mwhT(s.taken); }], [NUM('Given back\n(MWh)'), function(s){ return w.mwhT(s.given); }], [NUM('Hours\ncharging'), function(s){ return String(s.ch.length); }], [NUM('Hours\ngiving back'), function(s){ return String(s.dis.length); }], [NUM('Highest charge\n(% of capacity)'), function(s){ return R.group(100 * Math.max(s.hi, s.start) / s.cap, 1); }]], sr.note);
       }
     }
 
@@ -774,7 +797,7 @@
       for(t = 0; t < H; t++) rows.push(t);
       table(d, 'hours', 'The hours', rows, [[LEFT('Hour'), x.clock, true, 'Total'], [NUM('Demand\n(MW)'), function(t){ return w.mwT(x.D[t]); }, true, w.mwT(x.demand)], [NUM('Generation\n(MW)'), function(t){ return w.mwT(T.gen[t]); }, true, w.mwT(x.gen)], [NUM('Storage\n(MW)'), function(t){ return w.mwT(T.store[t]); }, st, w.mwT(total(T.store))], [NUM('Unserved\n(MW)'), function(t){ return w.mwT(T.shed[t]); }, sh, w.mwT(x.shed)], [NUM('Curtailed\n(MW)'), function(t){ return w.mwT(T.curtail[t]); }, cu, w.mwT(total(T.curtail))],
         [NUM('Price\n(' + $ + ')'), function(t){ return price([t]); }, p, p ? w.price(x.avg) : ''], [NUM('Cost\n(' + cur + ')'), function(t){ return w.money(cost[t]); }, true, w.money(x.cost)]],
-        '', true);
+        missed([x.D, T.gen, st && T.store, sh && T.shed, cu && T.curtail], x.dp) || rounded(cost, x.md), true);
       return;
     }
     var days = [], seen = {};
@@ -784,7 +807,7 @@
     d.p(whole && costs[dear] > 0 && costs[dear] - costs[cheap] > 0.01 * costs[dear] && 'The dearest day is ' + days[dear].nm + ', at ' + w.money(costs[dear]) + ', and the cheapest is ' + days[cheap].nm + ', at ' + w.money(costs[cheap]) + '.', '{tab:days} sets out every day.' + (st ? ' Storage is negative when it takes in more than it gives back.' : ''));
     table(d, 'days', 'The days', days, [[LEFT('Day'), function(q){ return q.nm + (q.at.length < 24 ? ' (' + q.at.length + ' h)' : ''); }, true, 'Total'], [NUM('Demand\n(MWh)'), function(q){ return w.mwhT(add(x.D, q.at)); }, true, w.mwhT(x.demand)], [NUM('Peak\n(MW)'), function(q){ return w.mwT(Math.max.apply(null, q.at.map(function(t){ return x.D[t]; }))); }], [NUM('Generation\n(MWh)'), function(q){ return w.mwhT(add(T.gen, q.at)); }, true, w.mwhT(x.gen)], [NUM('Storage\n(MWh)'), function(q){ return w.mwhT(add(T.store, q.at)); }, st, w.mwhT(total(T.store))],
       [NUM('Unserved\n(MWh)'), function(q){ return w.mwhT(add(T.shed, q.at)); }, sh, w.mwhT(x.shed)], [NUM('Curtailed\n(MWh)'), function(q){ return w.mwhT(add(T.curtail, q.at)); }, cu, w.mwhT(total(T.curtail))], [NUM('Average price\n(' + $ + ')'), function(q){ return price(q.at); }, p, p ? w.price(x.avg) : ''], [NUM('Cost\n(' + cur + ')'), function(q){ return w.money(add(cost, q.at)); }, true, w.money(x.cost)]],
-      [p ? 'Prices are averages weighted by demand.' : '', rounded(costs, x.md)].filter(Boolean).join(' '), true);
+      [p ? 'Prices are averages weighted by demand.' : '', missed([x.D, T.gen, st && T.store, sh && T.shed, cu && T.curtail].map(function(a){ return a && days.map(function(q){ return add(a, q.at); }); }), x.ep) || rounded(costs, x.md)].filter(Boolean).join(' '), true);
   }
 
   /* ── The figures ── */
