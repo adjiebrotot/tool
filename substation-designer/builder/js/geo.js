@@ -19,7 +19,9 @@
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
                                                                         (a road surface), z0 its underside;
                                                                         dig marks an opening to cut in the
-                                                                        3D view's ground, drawn nowhere
+                                                                        3D view's ground, drawn nowhere;
+                                                                        pgt the outline of its top in 3D,
+                                                                        point for point, where a face leans
    rev   { p, a, prof: [[z, r], ...] }                                  a turned or cast shape: the profile
                                                                         swept round the axis a from p. 3D only
    rotor { c, a, r, rh, n, w, ph }                                      a fan's hub and blades (r the tip, rh
@@ -314,7 +316,7 @@ export function place(prims, o, yaw, owner, layer) {
     if (q.k === 'lat') { n.p = P(q.p); n.q = P(q.q); n.yaw = (q.yaw || 0) + yaw; }
     if (q.u) n.u = A(q.u);
     if (q.pts) n.pts = q.pts.map(P);
-    if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
+    if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); if (q.pgt) n.pgt = q.pgt.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
     if (owner != null && n.o == null) n.o = owner;
     if (layer != null && n.L == null) n.L = layer;
     out.push(n);

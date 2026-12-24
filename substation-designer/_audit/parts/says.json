@@ -1,3 +1,6 @@
 {
-  "trench.tag": "its name on the plan (layout.js puts it in the labels, sheet.js draws it)"
+  "trench.tag": "its name on the plan (layout.js puts it in the labels, sheet.js draws it)",
+  "road.R": "the inside kerb of a bend, and half of it where a branch turns in: only where roads meet (parts/road.mjs lays them out)",
+  "road.widen": "the paving added inside a bend: only where a road turns (parts/road.mjs)",
+  "road.tag": "the road's name on the plan"
 }

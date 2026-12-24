@@ -9,6 +9,8 @@
                                 trench); a road end at the edge of the land runs out through it
      two ends at one point      straight on, or a bend: a road turns on an arc whose inside kerb
                                 radius is the smaller of the two pieces' R, a trench meets square
+                                (a road widened for a vehicle, P.widen, has a second, wider arc
+                                inside it: wide in the arc, and wt how far back it starts)
      an end on another piece    a branch (a T): the kerb opens and turns into the branch on two
                                 fillets of half the branch's R; a trench stops at the other's wall
      three or more ends         the two most nearly in line run straight through, the others
@@ -20,6 +22,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { sdist } from './plot.js';
+import { VEH, bendWiden } from './parts/civil.js';
 
 export const ROUTE_TYPES = ['road', 'trench'];
 export const TOL = 0.3;                 // ends this close meet
@@ -172,7 +175,17 @@ export function analyse(d) {
       const [a0, a1] = sweep(ang(sub(addv(N, owner.out, t), C)), ang(sub(addv(N, other.out, t), C)));
       // Which side of the owner the inside of the turn is on, for one-sided kerbs
       const sIn = dot(sub(C, N), perp(owner.s.u)) > 0 ? 1 : -1;
-      info.get(owner.s).arcs.push({ C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn, rq: Math.min(s1.R, s2.R) });
+      const arc = { C, a0, a1, ri: Math.max(0, Rc - Wm / 2), ro: Rc + Wm / 2, rc: Rc, sIn, rq: Math.min(s1.R, s2.R) };
+      info.get(owner.s).arcs.push(arc);
+      // Widened inside for the longer vehicle either piece asks for: the inside kerb leaves both
+      // pieces' kerb lines further back, as far as they have room for, so theirs stop there (kt)
+      const V = [s1, s2].map(s => s.P.widen === 'rigid' ? VEH.rigid : s.P.widen === 'auto' && s.W >= 5 ? VEH.low : null).reduce((a, b) => !a || (b && b.l2 > a.l2) ? b : a);
+      const wd = V && bendWiden(arc, Wm, V, tmax / tn - Wm / 2);
+      if (wd) {
+        const back = (wd.r + Wm / 2) * tn;
+        arc.wide = { C: addv(N, bis, (wd.r + Wm / 2) / Math.cos(phi / 2)), r: wd.r, e: wd.e };
+        for (const e of [e1, e2]) { E(e).wt = back; E(e).kt[dot(sub(C, N), perp(e.s.u)) > 0 ? 1 : -1] = back; }
+      }
     }
 
     // An end e branching off host h (at N where three meet; h2 the piece running on through N)
@@ -236,7 +249,7 @@ export function analyse(d) {
           const [a0, a1] = sweep(ang(sub(Th, Q)), ang(sub(Tb, Q)));
           // Drawn by the host piece the fillet's foot falls on
           const hh = hosts.find(q => { const x = dot(sub(Th, q.a), q.u); return x > -0.05 && x < q.L + 0.05; }) || h;
-          info.get(hh).fil.push({ C: Q, r: rr, a0, a1, K, side: sd * Math.sign(dot(ph, perp(hh.u))) });
+          info.get(hh).fil.push({ C: Q, r: rr, a0, a1, K, side: sd * Math.sign(dot(ph, perp(hh.u))), surf: e.s.P.surf, W: e.s.W });   // paved as the branch is
         }
         en.kt[side] = tk - s0;
         xs.push(Th);
@@ -267,8 +280,8 @@ export function analyse(d) {
       out[s.id] = {
         ends: I.ends,
         gaps: I.jn.map(j => ({ x0: j.x0 - s.L / 2, x1: j.x1 - s.L / 2, side: j.side })),
-        fil: I.fil.map(f => { const C = loc(f.C); return { cx: C[0], cy: C[1], r: f.r, a0: f.a0 - yaw, a1: f.a1 - yaw, K: loc(f.K), side: f.side }; }),
-        arcs: I.arcs.map(a => { const C = loc(a.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, rq: a.rq, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn }; }),
+        fil: I.fil.map(f => { const C = loc(f.C); return { cx: C[0], cy: C[1], r: f.r, a0: f.a0 - yaw, a1: f.a1 - yaw, K: loc(f.K), side: f.side, surf: f.surf, W: f.W }; }),
+        arcs: I.arcs.map(a => { const C = loc(a.C), w = a.wide, Cw = w && loc(w.C); return { cx: C[0], cy: C[1], ri: a.ri, ro: a.ro, rc: a.rc, rq: a.rq, a0: a.a0 - yaw, a1: a.a1 - yaw, sIn: a.sIn, ...(w ? { wide: { cx: Cw[0], cy: Cw[1], r: w.r, e: w.e } } : {}) }; }),
         pads: I.pads.map(p => { const C = loc(p.p); return { x: C[0], y: C[1], r: p.r }; }),
         links: I.links,
       };
@@ -383,7 +396,7 @@ function crossing(a, b, c, e) {
   return { t: t * La, p: addv(a, r, t), sin: Math.abs(den) / (La * Lc) };
 }
 
-/* Draw a piece of road or trench from a to b. It takes its width (and a road its radius, a trench
+/* Draw a piece of road or trench from a to b. It takes its width (and a road its radius and surface, a trench
    its depth) from a piece it starts or ends on, and its name too; where it crosses a piece of its
    own kind it is cut in two there, so both halves branch off it (a crossroads); where a trench
    crosses a road, the cables go under in a duct crossing. Gives back the ids it made. */
@@ -394,7 +407,7 @@ export function addRoute(d, type, a, b, opts = {}) {
   const near = [snapRoute(d, type, a, TOL), snapRoute(d, type, b, TOL)].find(Boolean);
   const src = near ? d.items.find(i => i.id === near.id) : null;
   const P = {};
-  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb'] : ['W', 'D', 'cover', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
+  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb', 'surf'] : ['W', 'D', 'cover', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
   Object.assign(P, opts.P || {});
   const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : 'W');
   if (src) P.tag = 'off';

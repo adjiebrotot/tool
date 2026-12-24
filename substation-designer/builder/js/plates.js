@@ -185,6 +185,7 @@ export function picSpec(q, X) {
     case 'board': return Object.assign(base, { l1: words(String(q.text || ''), X.lang) });   // the name as its reader typed it
     case 'kiosk': return Object.assign(base, { l1: up(X.id ? 'Marshalling kiosk' : en(X, 'Marshalling kiosk')), l2: kioskFor(X, R) });
     case 'access': return Object.assign(base, { l1: X.id ? 'PINTU SERVIS' : 'SERVICE ACCESS' });
+    case 'height': return Object.assign(base, { l1: nf(X, q.v, 1) + ' m' });
     case 'tower': return Object.assign(base, { l1: R && R.item && R.item.name ? up(words(R.item.name, X.lang)) : R && R.P && R.P.kv ? nf(X, R.P.kv) + ' kV' : '', l2: (R && R.item && R.item.desig) || 'T1' });
     case 'name': return Object.assign(base, siteBoard(X));
     case 'brand': return Object.assign(base, { brand: X.id ? BRAND.id : BRAND.en, url: BRAND.url, lic: !!q.lic });
@@ -656,7 +657,15 @@ export function drawPic(c, s, W, H) {
   else if (s.k === 'bay') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);
   else if (s.k === 'kiosk') labelPic(c, s, W, H, [{ t: s.l1, s: 0.6 }, { t: s.l2, s: 1 }]);
   else if (s.k === 'board') labelPic(c, s, W, H, [{ t: s.l1, s: 1, wrap: true }], '#0d3b66', '#ffffff');
-  else if (s.k === 'access') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]);
+  else if (s.k === 'height') {     // the road sign for a height limit: a red ring, the height between two arrowheads
+    c.fillStyle = YEL; c.fillRect(0, 0, W, H);
+    const x = W / 2, y = H / 2, r = H * 0.44;
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.strokeStyle = RED; c.lineWidth = r * 0.2; c.beginPath(); c.arc(x, y, r * 0.9, 0, 7); c.stroke();
+    c.fillStyle = BLK;
+    for (const v of [-1, 1]) { c.beginPath(); c.moveTo(x, y + v * r * 0.36); c.lineTo(x - r * 0.2, y + v * r * 0.66); c.lineTo(x + r * 0.2, y + v * r * 0.66); c.closePath(); c.fill(); }
+    text(c, s.l1, x, y, r * 0.52, r * 1.4);
+  } else if (s.k === 'access') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]);
   else if (s.k === 'tower') labelPic(c, s, W, H, [{ t: s.l1, s: 0.45 }, { t: s.l2, s: 1 }], YEL);
   else if (s.k === 'room') {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);

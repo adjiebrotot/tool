@@ -19,6 +19,7 @@ export const SIGNS = {
   kiosk:     { a: 4 },       // a marshalling kiosk's name
   board:     { a: 6 },       // a building's name board, over its main door
   access:    { a: 4 },       // a generator enclosure's access door
+  height:    { a: 1 },       // the greatest height that passes, on a road's height bar
   tower:     { a: 4 / 3 },   // a tower's number plate
   name:      { a: 2 },       // the site's name board at the gate
   brand:     { a: 2 },       // the maker's badge

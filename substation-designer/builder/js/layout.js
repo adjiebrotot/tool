@@ -1532,14 +1532,14 @@ function siteWorks(S, d, g, o) {
     if (!['road', 'trench', 'duct'].includes(it.type) || !S.items[it.id]) continue;
     const P = S.items[it.id].P, yaw = (it.rot || 0) * D2R, L = P.L, Wd = it.type === 'duct' ? (S.items[it.id].out.foot ? S.items[it.id].out.foot.y * 2 : 1) : P.W;
     // a, b: where its straight run starts and ends (a road stops short of a bend it turns at)
-    const N = S.net && S.net[it.id], a = N?.ends ? -L / 2 + Math.max(0, N.ends[0].trim) : -L / 2, b = N?.ends ? L / 2 - Math.max(0, N.ends[1].trim) : L / 2;
+    const N = S.net && S.net[it.id], a = N?.ends ? -L / 2 + Math.max(0, N.ends[0].trim, N.ends[0].wt || 0) : -L / 2, b = N?.ends ? L / 2 - Math.max(0, N.ends[1].trim, N.ends[1].wt || 0) : L / 2;
     rects.push({ it, x: it.x, y: it.y, c: Math.cos(yaw), s: Math.sin(yaw), hl: L / 2, hw: Wd / 2 + (it.type === 'road' ? 0.15 : 0), yaw, a, b });
   }
   // The bends of the roads, as rings round their centres (in site coordinates)
   const bends = [];
   for (const it of d.items) {
     const N = S.net && S.net[it.id], R = S.items[it.id];
-    if (N && R) for (const A of N.arcs || []) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.ri, A.ro]); }
+    if (N && R) for (const A of N.arcs || []) { const c = R.toWorld([A.cx, A.cy, 0]); bends.push([c[0], c[1], A.wide ? Math.max(0, A.ri - A.wide.e) : A.ri, A.ro]); }
   }
   // ...and the corners a branch turns in on, as discs round the corner of the two kerb lines
   const corners = [];

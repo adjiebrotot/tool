@@ -55,6 +55,8 @@ const MAT = {
   road: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, trench: { c: 0xa6a49d, r: 0.95, t: 'conc', tile: 2.5 },
   bld: { c: 0xd9d4c8, r: 0.9, t: 'conc', tile: 2.5 }, roof: { c: 0x5d6670, r: 0.45, m: 0.35 }, door: { c: 0x4d5b69, r: 0.55, m: 0.2 },
   wall: { c: 0xb6b2a8, r: 0.95, t: 'conc', tile: 2.5 }, stone: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
+  // (joint: a kerb's mortar; fcr: the compacted fine crushed rock of an unsealed road; rconc: a concrete road's slab)
+  joint: { c: 0x8d8a82, r: 1 }, fcr: { c: 0xc4b79c, r: 1, t: 'gravel', tile: 1.2 }, rconc: { c: 0xa5a29a, r: 0.95, t: 'conc', tile: 2.5 },
   asph: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, base: { c: 0xa8a49b, r: 0.95, t: 'conc', tile: 2.5 },
   kerb: { c: 0xcdcac2, r: 0.9, t: 'conc', tile: 2.5 }, tcov: { c: 0xa9acae, r: 0.7, m: 0.3 }, duct: { c: 0xd0782a, r: 0.6 },
   hdpe: { c: 0xb02a22, r: 0.55 }, sand: { c: 0xc9b88c, r: 1, t: 'conc', tile: 1.2 },
@@ -420,6 +422,12 @@ function primGeoms0(q, out) {
     // A flat slab of any outline (a road's surface through its bends and junctions), extruded up from z0
     if (!q.pg || q.pg.length < 3) return;
     const g = new T.ExtrudeGeometry(new T.Shape(q.pg.map(v => new T.Vector2(v[0], v[1]))), { depth: Math.max(q.h, 0.005), bevelEnabled: false, curveSegments: 1 });
+    // (pgt: the outline of its top where that is not its foot's, point for point: a face that leans)
+    if (q.pgt) {
+      const P = g.attributes.position, key = (x, y) => x.toFixed(5) + ' ' + y.toFixed(5), to = new Map(q.pg.map((v, i) => [key(v[0], v[1]), q.pgt[i]]));
+      for (let i = 0; i < P.count; i++) if (P.getZ(i) > q.h / 2) { const v = to.get(key(P.getX(i), P.getY(i))); if (v) P.setXY(i, v[0], v[1]); }
+      g.computeVertexNormals();
+    }
     g.translate(0, 0, q.z0);
     out.push(g);
   } else if (q.k === 'tube') {
