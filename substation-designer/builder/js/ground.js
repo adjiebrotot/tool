@@ -4,13 +4,14 @@
      cable trench   stops at the outside of a transformer's or reactor's bund. A trench through the
                     wall would let the oil out along the cables, so they go on in sealed ducts, and
                     its last pit stands clear of the wall
-     kerbs          dropped to the road through the gate, as far in as its leaves swing
+     kerbs          dropped to the road through a gate, as far in as its leaves swing
      apron          a building's paving stops at the back of a road's kerb and follows it round a bend
      earth straps   a kiosk's go down beside the trench that runs in under it, not through its covers
 
    analyse() (net.js) says how the trenches and roads join each other; this adds to what it says. */
 
 import { fenceOf, gateEdgeOf, isPoly } from './plot.js';
+import { gatesOf } from './perimeter.js';
 import { KERB } from './parts/civil.js';
 import { WT } from './parts/power.js';
 
@@ -53,14 +54,14 @@ export function fitGround(d, net, solve, out) {
     }
   }
 
-  const s = d.site;
-  if (s && s.gateW > 0) {
-    const G = gateOf(s), m = [0, 1].map(i => (G.g0[i] + G.g1[i]) / 2);
-    for (const { it, P, F } of roads) {
-      const p = F.in(m), n = turned({ c: 1, s: 0 }, F, G.n), side = Math.sign(n[0]);
-      if (Math.abs(n[0]) < 0.87 || Math.abs(p[1]) > (P.W + G.gw) / 2 || Math.abs(p[0]) > P.L / 2 + G.gw) continue;
-      add(it.id, { drop: [p[0] - side * 0.6, p[0] + side * (G.gw / 2 + 0.3)].sort((a, b) => a - b).map(mm) });
-    }
+  const s = d.site, G0 = s && s.raw && s.gateW > 0 ? gateOf(s) : null;
+  const gates = G0 ? [{ m: [0, 1].map(i => (G0.g0[i] + G0.g1[i]) / 2), n: G0.n, gw: G0.gw, in: G0.gw / 2 }]
+    : gatesOf(d).filter(g => !g.ped).map(g => ({ m: g.p, n: g.n, gw: g.W, in: g.P.open === 'out' || g.P.kind === 'slide' ? 0.3 : g.P.kind === 'swing' ? g.W : g.W / 2, out: g.P.open === 'out' ? (g.P.kind === 'swing' ? g.W : g.W / 2) : 0 }));
+  for (const G of gates) for (const { it, P, F } of roads) {
+    const p = F.in(G.m), n = turned({ c: 1, s: 0 }, F, G.n), side = Math.sign(n[0]);
+    if (Math.abs(n[0]) < 0.87 || Math.abs(p[1]) > (P.W + G.gw) / 2 || Math.abs(p[0]) > P.L / 2 + G.gw) continue;
+    const drop = [p[0] - side * Math.max(0.6, (G.out || 0) + 0.3), p[0] + side * (G.in + 0.3)].sort((a, b) => a - b).map(mm), was = fit[it.id] && fit[it.id].drop;
+    add(it.id, { drop: [...(was || []), drop] });
   }
 
   for (const b of of('bld')) { const pg = apron(solve(b), frame(b), roads); if (pg) add(b.id, { apron: pg }); }

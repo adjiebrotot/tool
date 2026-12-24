@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { DEFS, resolveParams } from '../builder/js/library.js';
 import { classOf } from '../builder/js/classes.js';
-import { blankDesign } from '../builder/js/model.js';
+import { bareDesign } from '../builder/js/model.js';
 import { addRoute, moveRoute, moveNode } from '../builder/js/net.js';
 import { layout } from '../builder/js/layout.js';
 import { schedule } from '../builder/js/schedule.js';
 
 const pits = (S, kind) => S.site.pits.filter(p => p[2] === kind);
 for (const first of ['road', 'trench']) {
-  const d = blankDesign();
+  const d = bareDesign();
   const road = () => addRoute(d, 'road', [40, 10], [40, 70])[0];
   const trench = () => addRoute(d, 'trench', [10, 30], [100, 30])[0];
   const [id, t] = first === 'road' ? [road(), trench()] : [trench(), road()].reverse();
@@ -32,7 +32,7 @@ for (const first of ['road', 'trench']) {
 // A skew crossing must clear the rotated pit corners, including on the
 // second road. Neither crossing should sever the editable centre line.
 {
-  const d = blankDesign();
+  const d = bareDesign();
   for (const x of [35, 80]) addRoute(d, 'road', [x, 5], [x, 85]);
   const [id] = addRoute(d, 'trench', [10, 10], [110, 70]);
   const S = layout(d);
@@ -45,7 +45,7 @@ for (const first of ['road', 'trench']) {
 
 // A branch return crosses this trench outside the width of the straight road.
 {
-  const d = blankDesign();
+  const d = bareDesign();
   addRoute(d, 'road', [10, 40], [100, 40]);
   addRoute(d, 'road', [50, 40], [50, 80]);
   const [t] = addRoute(d, 'trench', [54, 10], [54, 80]);

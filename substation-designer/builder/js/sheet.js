@@ -21,6 +21,7 @@ import { footprint } from './checks.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
+import { PERIMETER } from './perimeter.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
 import { rsGeom, rsRuns } from './rolling.js';
@@ -164,8 +165,10 @@ export function viewShapes(S, view, d) {
   if (view.startsWith('side:')) {
     const at = sideOf(view), y = S.yards.find(v => v.id === at.id);
     if (y) {
+      // (the fence and its gates would stand in front of everything)
+      const fenced = o => !!S.items[o] && PERIMETER.has(S.items[o].item.type);
       const leg = y.G && y.G.legs[at.leg] ? at.leg : 0, L = y.G ? y.G.legs[leg] : null, r = L ? 0 : y.yard.rot * Math.PI / 180, h = L ? [L.c, L.s] : [Math.cos(r), Math.sin(r)], org = L ? L.O : [y.yard.x, y.yard.y];
-      let shapes = project(S.prims.filter(p => (p.L !== 'site' || p.m !== 'fence') && p.L !== 'tl'), { mode: 'elev', o: org, h, dmin: -1e9, dmax: 1e9 });
+      let shapes = project(S.prims.filter(p => !fenced(p.o) && p.L !== 'tl'), { mode: 'elev', o: org, h, dmin: -1e9, dmax: 1e9 });
       // A switchboard is looked at from its operating aisle: the front wall, its doors and vents and
       // what stands outside them are left off, so the panels' fronts are seen
       if (y.indoor) shapes = shapes.filter(s => !(s.dh != null && s.dh < -0.05 && s.L !== 'site'));
@@ -557,7 +560,7 @@ const sldWords = (L, ts) => L.scn.prims.filter(p => p.t === 'tx').map(p => {
    box. A section flags what belongs to its bay alone. */
 function flags(S, d, shapes, C, k, T, V, opts, under) {
   const cross = new Set();
-  if (STAT && STAT.any) for (const [id, s] of STAT) if (s === 'rm' && (S.els[id] || (S.items[id] && !['road', 'trench', 'wire', 'duct'].includes(S.items[id].item.type)))) cross.add(id);
+  if (STAT && STAT.any) for (const [id, s] of STAT) if (s === 'rm' && (S.els[id] || (S.items[id] && !DEFS[S.items[id].item.type].route && !['wire', 'duct'].includes(S.items[id].item.type)))) cross.add(id);
   const tags = new Map(), mine = V.kind === 'sec' ? new Set([V.bay.id, ...V.bay.placed.map(R => R.el.id)]) : null;
   if (!opts.idp && d.draw.labels !== false) for (const g of devs(S)) for (const c of g.found) {
     const id = c.o && c.o !== 'site' ? c.o : null;
@@ -995,15 +998,12 @@ function frame(fr, SW, SH, sw, T) {
 function sitePlan(S, d, C, sw, print) {
   const o = [], st = S.site, P = p => C(p).map(f2).join(',');
   o.push('<polygon class="sd-boundary" data-o="site" points="' + st.boundary.map(P).join(' ') + '" ' + sw('eq') + '/>');
-  // Fence: crosses along it, the drawing symbol for a fence line
-  const f = st.fence;
-  for (let i = 0; i < f.length; i++) {
-    const a = f[i], b = f[(i + 1) % f.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
+  // Fence: crosses along every piece, the drawing symbol for a fence line, clear of the gates
+  for (const { a, b } of st.runs) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.floor(L / 8));
     for (let j = 0; j < n; j++) {
-      const t = (j + 0.5) / n, [x, y] = C([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-      const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
-      if (st.gate && Math.hypot(px - (st.gate.a[0] + st.gate.b[0]) / 2, py - (st.gate.a[1] + st.gate.b[1]) / 2) < d.site.gateW) continue;
-      if (st.ped && Math.hypot(px - (st.ped.a[0] + st.ped.b[0]) / 2, py - (st.ped.a[1] + st.ped.b[1]) / 2) < 1.6) continue;
+      const t = (j + 0.5) / n, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t, [x, y] = C([px, py]);
+      if (st.gates.some(g => { const W = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]); return Math.hypot(px - (g.a[0] + g.b[0]) / 2, py - (g.a[1] + g.b[1]) / 2) < (g.ped ? W / 2 + 1 : W); })) continue;
       o.push('<path class="sd-fencex" d="M' + f2(x - 0.9) + ' ' + f2(y - 0.9) + 'l1.8 1.8M' + f2(x - 0.9) + ' ' + f2(y + 0.9) + 'l1.8 -1.8"/>');
     }
   }
@@ -1211,7 +1211,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
   const hitAny = (b, list) => list.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
   const plant = [];
   for (const R of Object.values(S.items)) {
-    if (R.item.type === 'road' || R.item.type === 'trench') continue;
+    if (DEFS[R.item.type].route) continue;
     try { plant.push(pbox(footprint(R).map(xy))); } catch (e) { /* an item with no outline */ }
   }
   const stripB = S.bays.map(b => pbox(b.strip.map(xy)));
@@ -1358,7 +1358,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     // A switchyard's title also keeps off the bays' equipment
     const strips = S.bays.map(b => { const pg = b.strip.map(xy); return [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]; });
     for (const R of Object.values(S.items)) {
-      if (R.item.type === 'road' || R.item.type === 'trench') continue;
+      if (DEFS[R.item.type].route) continue;
       let pg; try { pg = footprint(R).map(xy); } catch (e) { continue; }
       solid.push([Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]);
     }
@@ -1631,7 +1631,7 @@ function yardGeom(S, yi, d, k, T, xy, leg = 0) {
   // unless plant or another switchyard's bays stand there (a transformer beside an LV yard)
   const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1)) - pad;
   const others = [];
-  for (const R of Object.values(S.items)) { if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'duct') continue; try { others.push(footprint(R).map(xy)); } catch (e) { /* no outline */ } }
+  for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route || R.item.type === 'duct') continue; try { others.push(footprint(R).map(xy)); } catch (e) { /* no outline */ } }
   for (const b of S.bays) if ((b.yardId !== y.id || b.F.leg !== leg && inCol(b)) && b.strip) others.push(b.strip.map(xy));
   const hits = sg => {
     const sE = edge(sg), w = 40 / k, B = [U(at(c0), sE), U(at(c1 + 1), sE), U(at(c1 + 1), sE + sg * w), U(at(c0), sE + sg * w)];
@@ -2108,7 +2108,7 @@ function legendItems(S, V) {
 function legendBase(S, V) {
   const has = t => Object.values(S.items).some(R => R.item.type === t);
   if (V.kind === 'plan') {
-    return [['boundary', 'Site boundary'], ['fence', 'Perimeter fence'], ['cl', 'Bay centre line'], ['secm', 'Section mark'],
+    return [['boundary', 'Site boundary'], S.site && S.site.runs.length ? ['fence', 'Perimeter fence'] : null, ['cl', 'Bay centre line'], ['secm', 'Section mark'],
       ['grid', 'Structure grid'], ['bus', 'Busbar'], ['cond', 'Conductor'], has('road') ? ['road', 'Road'] : null, has('trench') ? ['trench', 'Cable trench, covered'] : null,
       S.site && S.site.grid && S.site.gridShown !== false ? ['egrid', 'Earth grid, 0.6 m deep'] : null].filter(Boolean);
   }
@@ -2565,7 +2565,7 @@ function keyPlan(S, d, V, kb, box, T) {
   }
   o.push('</g>');
   o.push('<polygon class="sd-kp sd-kp-site" points="' + st.boundary.map(P).join(' ') + '"/>');
-  o.push('<polygon class="sd-kp sd-kp-fence" points="' + st.fence.map(P).join(' ') + '"/>');
+  for (const r of st.runs) o.push('<path class="sd-kp sd-kp-fence" d="M' + P(r.a) + 'L' + P(r.b) + '"/>');
   // What the view shows, tinted over the plan
   const on = b => (V.kind === 'sec' && b.id === V.bay.id) || (V.kind === 'side' && b.yardId === V.yard.id && (!inCol(b) || (b.F.leg || 0) === V.leg));
   for (const b of S.bays) if (on(b)) o.push('<polygon class="sd-kp sd-kp-on" points="' + b.strip.map(P).join(' ') + '"/>');
@@ -2635,7 +2635,7 @@ function legendRows(S, V, d) {
   // (a road or a trench is one thing however many pieces it is drawn in: by its length)
   const runs = new Map();
   for (const R of Object.values(S.items)) {
-    if (R.item.type === 'road' || R.item.type === 'trench') { const k = (R.item.desig || R.defn.desig) + '|' + R.defn.name + is(R.item.id); runs.set(k, (runs.get(k) || 0) + (R.out.area > 0 && R.P.W ? R.out.area / R.P.W : R.out.run != null ? R.out.run : R.P.L || 0)); continue; }
+    if (DEFS[R.item.type].route) { const k = (R.item.desig || R.defn.desig) + '|' + R.defn.name + is(R.item.id); runs.set(k, (runs.get(k) || 0) + (R.out.area > 0 && R.P.W ? R.out.area / R.P.W : R.out.len != null ? R.out.len : R.out.run != null ? R.out.run : R.P.L || 0)); continue; }
     const sub = subs[R.item.id] || '', plain = !sub || sub === R.defn.short || sub === R.defn.name;
     if (R.item.type === 'bld' && sub) add(R.item.desig || R.defn.desig, sub + is(R.item.id), '');
     else add(R.item.desig || R.defn.desig, R.defn.name + is(R.item.id), plain ? '' : sub);

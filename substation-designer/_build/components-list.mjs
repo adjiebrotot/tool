@@ -128,6 +128,46 @@ export const COMPONENTS = [
       { id: '200kva', label: '200 kVA', P: { kva: 200 } },
       { id: '500kva', label: '500 kVA', P: { kva: 500 } },
     ] },
+  { slug: 'security-fence', type: 'fence', name: 'Security fence', group: 'Site and buildings', since: '2026-12-24',
+    variants: [
+      { id: 'chain-link', label: 'Chain link', P: { fill: 'chain' } },
+      { id: 'welded', label: 'Welded panels', P: { fill: 'weld' } },
+      { id: 'anti-climb', label: 'Anti-climb', P: { fill: 'fine' } },
+      { id: 'palisade', label: 'Palisade', P: { fill: 'pal' } },
+      { id: 'concrete', label: 'Concrete', P: { fill: 'wall' } },
+    ], main: '12x2-5m',
+    sizes: [
+      { id: '12x2-5m', label: '12 m run, 2.5 m high', P: { L: 12, H: 2.5 } },
+      { id: '12x3m', label: '12 m run, 3 m high', P: { L: 12, H: 3 } },
+    ] },
+  { slug: 'security-gate', type: 'gate', name: 'Security gate', group: 'Site and buildings', since: '2026-12-24',
+    variants: [
+      { id: 'double', label: 'Two leaves', P: { kind: 'swing2' } },
+      { id: 'single', label: 'One leaf', P: { kind: 'swing' } },
+      { id: 'sliding', label: 'Sliding', P: { kind: 'slide' } },
+      { id: 'pedestrian', label: 'Pedestrian', P: { kind: 'ped' } },
+    ], main: '2-5m',
+    sizes: [
+      { id: '2-5m', label: '2.5 m high', P: { H: 2.5 } },
+      { id: '3m', label: '3 m high', P: { H: 3 } },
+    ] },
+  { slug: 'lighting-pole', type: 'light', name: 'Lighting pole', group: 'Site and buildings', since: '2026-12-24',
+    variants: [{ id: '', P: {} }], main: '10m',
+    sizes: [
+      { id: '4m', label: '4 m', P: { H: 4 } },
+      { id: '10m', label: '10 m', P: { H: 10 } },
+      { id: '25m', label: '25 m', P: { H: 25 } },
+    ] },
+  { slug: 'cctv-camera', type: 'cctv', name: 'CCTV camera', group: 'Site and buildings', since: '2026-12-24',
+    variants: [
+      { id: 'fixed', label: 'Fixed', P: { cam: 'fix' } },
+      { id: 'dome', label: 'Dome', P: { cam: 'ptz' } },
+      { id: 'both', label: 'Fixed and dome', P: { cam: 'both' } },
+    ], main: '6m',
+    sizes: [
+      { id: '4m', label: '4 m', P: { H: 4 } },
+      { id: '6m', label: '6 m', P: { H: 6 } },
+    ] },
 ];
 
 // The file name (no extension) of one variant at one size: <slug>[-<variant>]-<size>

@@ -20,7 +20,8 @@
      kiosks     by their breaker
      barriers   round the equipment they fence off
      the site   what stood past a yard that grew (a road, a building, another yard) moves out by as
-                much; a lower voltage yard keeps its incomers in line with their transformers
+                much; a lower voltage yard keeps its incomers in line with their transformers; the
+                fence goes to the land's new line, its gates, lights and cameras with it
 
    What is pinned, or marked as existing, stays where it stands whatever the rest does (pins.js),
    and with stay (d.nb 'never', or 'ask' until the reader says so) nothing moves but what the edit
@@ -45,6 +46,7 @@ import { behind, livePts } from './fencing.js';
 import { isTx, isLow } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
+import { ofLine, lineToLand, clearWatch, PERIMETER, WATCH } from './perimeter.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -118,6 +120,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     const edges = E.roadEdges(asWas), ring = ['s', 'e', 'n', 'w'];
     if (X.turned) for (const [id, v] of edges) edges.set(id, v.map(k => k && ring[(ring.indexOf(k) + X.turned) % 4]));
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
+    for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
     E.fitLand(d, S, extent(d, S), false, edges);
   }
   return out;
@@ -164,6 +167,7 @@ function context(d, was, S0, off) {
     const o0 = X.was0.has(it.id) && ownerOf(X.feeds0, it), o1 = o0 && ownerOf(X.feeds, it);
     if (o1 && o1.bay.id !== o0.bay.id && !d.yards.some(y => y.bays.some(b => b.id === o0.bay.id))) X.feeds.set(it.id, X.feeds.get(it.id).filter(f => isIndoor(f.y)));
   }
+  X.line = ofLine(was);   // (what goes where the fence goes, by the land: perimeter.js)
   // The items the edit itself put somewhere: they stay there
   X.held = new Set(d.items.filter(it => { const o = X.was0.get(it.id); return o && placeOf(o) !== placeOf(it); }).map(it => it.id));
   // What belongs to a yard and goes where it goes: the plant its bays stand at the end of, with its
@@ -223,6 +227,7 @@ function turnWith(X, p) {
   const r = turn * D2R, o1 = [off[0] * Math.cos(r) - off[1] * Math.sin(r), off[0] * Math.sin(r) + off[1] * Math.cos(r)];
   const dx = R2(d.site.W / 2 + o1[0] - m[0]), dy = R2(d.site.D / 2 + o1[1] - m[1]);
   for (const v of [...d.yards, ...d.items]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
+  lineToLand(d);
 }
 
 /* ---- A yard's figures ------------------------------------------------------------------------
@@ -580,7 +585,7 @@ function companions(X) {
       at(a, b, 0);
       // (turned where it stands: the resistor by the side of it that has room)
       if (turn && X.held.has(tx.id) && (it.type === 'ner' || it.type === 'zig')) {
-        const S = S1 || (S1 = layoutPlant(d)), away = [...S.bays.map(q => q.strip), ...d.items.filter(q => q !== it && q !== tx && !isRoute(q) && S.items[q.id]).map(q => itemFoot(S.items[q.id])), ...S.yards.map(q => q.house).filter(Boolean)];
+        const S = S1 || (S1 = layoutPlant(d)), away = [...S.bays.map(q => q.strip), ...d.items.filter(q => q !== it && q !== tx && !isRoute(q) && !PERIMETER.has(q.type) && S.items[q.id]).map(q => itemFoot(S.items[q.id])), ...S.yards.map(q => q.house).filter(Boolean)];
         const clear = () => { const f = foot(d, it); return !f || away.every(q => overlapArea(f, q) < 0.05); };
         if (!clear()) {
           const ea = Math.abs(a) - g1.near, eb = Math.abs(b) - g1.hu, past = Math.max(ea, eb), spots = [[a, -b, 0], [-a, b, 0], [-a, -b, 0], [g1.near + past, 0, 90], [-g1.near - past, 0, 90], [0, g1.hu + past, 0], [0, -g1.hu - past, 0]];
@@ -616,7 +621,7 @@ function companions(X) {
   // (one that came down on another's place, a bay beside it having its own there: along the bay from
   // it, or by the bay's other edge)
   for (const [it, a, x, v] of moved) {
-    const others = d.items.filter(o => o !== it && !isRoute(o)).map(o => [o, foot(d, o)]).filter(o => o[1]);
+    const others = d.items.filter(o => o !== it && !isRoute(o) && !PERIMETER.has(o.type)).map(o => [o, foot(d, o)]).filter(o => o[1]);
     const clear = () => { const f = foot(d, it); return !f || others.every(o => overlapArea(f, o[1]) < 0.01); };
     if (clear()) continue;
     if (![1.6, -1.6, 3.2, -3.2].some(dx => { put(it, a.out(x + dx, v)); return clear(); }) && ![0, 1.6, -1.6].some(dx => { put(it, a.out(x + dx, -v)); return clear(); })) put(it, a.out(x, v));
@@ -671,9 +676,10 @@ function site(X) {
     else if (r1) p.grew = true;
     if (p !== hv || !p.rigid) for (const q of top) if (q !== p && q.y.kv < p.y.kv && !stands(X, q.y)) inLine(X, p, q);
   }
-  // (the highest voltage yard stays where it was, the rest moving about it)
+  // (the highest voltage yard stays where it was, the rest moving about it, but for the fence and what
+  // goes with it: the yard did not push that out)
   const dx = at[0] - hv.y.x, dy = at[1] - hv.y.y;
-  if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) for (const v of [...d.yards, ...d.items]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
+  if (Math.abs(dx) > 0.004 || Math.abs(dy) > 0.004) for (const v of [...d.yards, ...d.items.filter(i => !X.line.has(i.id))]) { v.x = R2(v.x + dx); v.y = R2(v.y + dy); }
 }
 /* The ground round a yard, stretched as it grew: what stood past it on a side that grew moves out as
    far (less the room there was to spare), a road's end past it with it, so a road across the edge
@@ -684,7 +690,7 @@ function sheet(X, p, r0, r1) {
   const grow = [[0, 1, r1.hi[0] - r0.hi[0]], [0, -1, r0.lo[0] - r1.lo[0]], [1, 1, r1.hi[1] - r0.hi[1]], [1, -1, r0.lo[1] - r1.lo[1]]];
   if (!map && grow.every(g => g[2] < 0.01)) return;
   p.grew = grow.some(g => g[2] >= 0.01);
-  const loose = d.items.filter(it => !X.yardOf.has(it.id) && X.was0.has(it.id) && !X.held.has(it.id));
+  const loose = d.items.filter(it => !X.yardOf.has(it.id) && X.was0.has(it.id) && !X.held.has(it.id) && !X.line.has(it.id));
   const things = [];
   for (const o of [...d.yards.filter(v => v !== y && !stands(X, v) && X.was.yards.some(q => q.id === v.id)), ...loose.filter(it => !isRoute(it))]) {
     const at = outline(X, o) || [], leg = at.length ? F.leg(at.reduce((a, v) => a + v[0], 0) / at.length, at.reduce((a, v) => a + v[1], 0) / at.length) : 0, pts = at.map(v => F.on(leg, v[0], v[1]));
@@ -708,7 +714,7 @@ function sheet(X, p, r0, r1) {
     let room = Infinity;
     for (const t of things) {
       const b = box(t), a = sg > 0 ? b.lo[k] : -b.hi[k];
-      if (t.by || a < e0 - 0.3 || b.hi[j] < r1.lo[j] - 1 || b.lo[j] > r1.hi[j] + 1) continue;
+      if (t.by || WATCH.has(t.o.type) || a < e0 - 0.3 || b.hi[j] < r1.lo[j] - 1 || b.lo[j] > r1.hi[j] + 1) continue;
       room = Math.min(room, Math.max(0, a - e0));
     }
     if (room === Infinity) continue;
@@ -798,7 +804,7 @@ function clearOf(X) {
   const foot = (w, it) => { try { return itemFoot(layoutItem(w, it).items[it.id]); } catch (e) { return null; } };
   const moved = d.items.filter(it => X.yardOf.has(it.id) && it.type !== 'kiosk' && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
   if (!moved.length) return;
-  const loose = d.items.filter(it => !X.yardOf.has(it.id) && !isRoute(it) && it.type !== 'duct' && it.type !== 'fw' && X.was0.has(it.id) && !X.held.has(it.id));
+  const loose = d.items.filter(it => !X.yardOf.has(it.id) && !isRoute(it) && !X.line.has(it.id) && !WATCH.has(it.type) && it.type !== 'duct' && it.type !== 'fw' && X.was0.has(it.id) && !X.held.has(it.id));
   for (const a of moved) {
     const fa = foot(d, a), own = ownerOf(X.feeds, a);
     if (!fa || !own) continue;

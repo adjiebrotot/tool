@@ -4,7 +4,7 @@ import { DEFS, resolveParams } from '../builder/js/library.js';
 import { CLASSES, classOf } from '../builder/js/classes.js';
 import { movePrim, place } from '../builder/js/geo.js';
 import { project } from '../builder/js/project.js';
-import { blankDesign, newYard, newEl, normalise } from '../builder/js/model.js';
+import { bareDesign, newYard, newEl, normalise } from '../builder/js/model.js';
 import { layout } from '../builder/js/layout.js';
 import { ruleIssues } from '../builder/js/rules.js';
 import { REVIEW, terminals } from '../builder/js/interfaces.js';
@@ -138,7 +138,7 @@ for (const n of [1, 3, 4, 5, 24]) {
   near(ducts.reduce((a, q) => a + q.p[1], 0), 0);
 }
 
-const d = blankDesign(), y = newYard(d, 220, { rot: 90 });
+const d = bareDesign(), y = newYard(d, 220, { rot: 90 });
 const ds = newEl(d, 'ds', 5, { P: { state: 'open', es: 'both', earthB: 'closed' } });
 const lt = newEl(d, 'lt', 15, { P: { mount: 'cvt', phases: 'L1L2' } });
 const cvt = newEl(d, 'cvt', 15, { P: { stackH: 2.8, hf: 'L1L2' } });

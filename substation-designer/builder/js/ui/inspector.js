@@ -30,7 +30,7 @@ import { FULL as CABLE_FULL } from '../cables.js';
 import { isPoly } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { cabledIn } from '../earth.js';
-import { fenceEdges, sideWords } from '../grips.js';
+import { holdPerimeter, isEmpty, isSecurity, gateTo } from '../perimeter.js';
 import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -97,7 +97,7 @@ export function createInspector(app, host) {
     if (f && f.kind === 'wire' && app.S.wires[app.sel]) host.appendChild(reviewPanel(app.S.wires[app.sel]));
     host.dataset.key = key;
     app.topOf('props', key === prevKey ? scrollKeep[prevKey] || 0 : 0);
-    if (app.sel === 'site' || app.sel === 'gate') { const s = host.querySelector('[data-sec="site"]'); if (s) s.scrollIntoView({ block: 'start' }); }
+    if (app.sel === 'site') { const s = host.querySelector('[data-sec="site"]'); if (s) s.scrollIntoView({ block: 'start' }); }
   }
 
   /* ---- A selection set (group.js): what is in it, and a move typed as a displacement ---- */
@@ -183,30 +183,28 @@ export function createInspector(app, host) {
   function designPanel() {
     const d = app.d, s = d.site;
     const wrap = h('div');
-    wrap.appendChild(head('design', 'site', d.meta.title || 'Substation', 'The design', d.yards.length || d.items.length ? '' : 'Empty. Add a switchyard, or start from Quick start.'));
+    wrap.appendChild(head('design', 'site', d.meta.title || 'Substation', 'The design', !isEmpty(d) ? '' : 'Empty. Add a switchyard, or start from Quick start.'));
     // A rectangle is sized by its width and depth; land of any shape by its corners, on the plan,
     // in 3D or on the map, and its fence set in from it unless the fence has corners of its own
     const poly = isPoly(s), st = app.S.site;
     const au = d.yards.some(y => y.clr && y.clr.basis === 'au');
-    const fenceH = num({ label: 'Fence height', unit: 'm', value: s.fenceH, min: 1, max: 6, step: 0.1, tip: (au ? 'At least 2.5 m (AS 2067)' : 'At least 1.8 m (IEC 61936-1)') + ', without the barbed wire, which adds about 0.4 m.', onChange: v => edit('Change the fence height', d => { d.site.fenceH = v == null ? 2.5 : v; }) });
-    const inset = num({ label: 'Fence inset', unit: 'm', value: s.fence, min: 0, max: 50, step: 0.5, onChange: v => edit('Move the fence', d => { d.site.fence = v == null ? 3 : v; }) });
-    const shape = poly ? [
-      h('p', { class: 'field-sub', text: areaWords(st.boundary) + ' of land, ' + areaWords(st.fence) + ' inside the fence' }),
-      s.fenceLine ? two(fenceH) : two(inset, fenceH),
-    ] : [
-      two(num({ label: 'Land width', unit: 'm', value: s.W, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land width', d => { d.site.W = v == null ? 120 : v; }) }),
-        num({ label: 'Land depth', unit: 'm', value: s.D, min: 10, max: 2000, step: 1, onChange: v => edit('Change the land depth', d => { d.site.D = v == null ? 90 : v; }) })),
-      two(inset, fenceH),
-    ];
-    const gateSel = poly
-      ? select({ label: 'Gate on', value: String(st.gate && st.gate.edge != null ? st.gate.edge : 0), opts: fenceEdges(s).map(e => [String(e.i), 'Side ' + sideWords(s, e).name.replace(/^side \d+ of the fence /, (e.i + 1) + ' ')]), onChange: v => edit('Move the gate', d => { d.site.gateEdge = +v; }) })
-      : select({ label: 'Gate on the', value: s.gateSide, opts: [['s', 'South side'], ['n', 'North side'], ['e', 'East side'], ['w', 'West side']], onChange: v => edit('Move the gate', d => { d.site.gateSide = v; }) });
-    const site = group(h('div', { class: 'group-title', 'data-sec': 'site' }, 'Land and fence'),
-      ...shape,
-      two(gateSel,
-        num({ label: 'Gate along it', unit: '%', value: Math.round(s.gatePos * 100), min: 0, max: 100, step: 1, onChange: v => edit('Move the gate', d => { d.site.gatePos = v == null ? 0.5 : v / 100; }) })),
-      two(num({ label: 'Gate width', unit: 'm', value: s.gateW, min: 0, max: 20, step: 0.5, onChange: v => edit('Change the gate width', d => { d.site.gateW = v == null ? 6 : v; }) })),
-      actions(btn('Draw the land on a map', () => app.drawPlot()), poly && s.fenceLine ? btn('Set the fence back from the land', () => app.setFenceBack()) : null));
+    // (the fence, its gates and the lights along it go to the land's new line: perimeter.js)
+    const land = (label, fn) => edit(label, d => { const line = holdPerimeter(d); fn(d.site); line(d); });
+    const fenced = d.items.some(i => i.type === 'fence');
+    const inset = num({ label: 'Fence inset', unit: 'm', value: s.fence, min: 0, max: 50, step: 0.5, onChange: v => land('Move the fence', s => { s.fence = v == null ? 3 : v; }) });
+    const site = group(h('div', { class: 'group-title', 'data-sec': 'site' }, 'Land'),
+      ...(poly ? [h('p', { class: 'field-sub', text: areaWords(st.boundary) + ' of land' + (fenced ? ', ' + areaWords(st.fence) + ' inside the fence' : '') })]
+        : [two(num({ label: 'Land width', unit: 'm', value: s.W, min: 10, max: 2000, step: 1, onChange: v => land('Change the land width', s => { s.W = v == null ? 120 : v; }) }),
+          num({ label: 'Land depth', unit: 'm', value: s.D, min: 10, max: 2000, step: 1, onChange: v => land('Change the land depth', s => { s.D = v == null ? 90 : v; }) }))]),
+      s.fenceLine || !fenced ? null : two(inset),
+      actions(btn('Draw the land on a map', () => app.drawPlot()), s.fenceLine && fenced ? btn('Set the fence back from the land', () => app.setFenceBack()) : null));
+    // The fence, its gates, the lights and the cameras: each a part of its own, listed here
+    const sec = d.items.filter(isSecurity), count = t => sec.filter(i => i.type === t).length, many = (n, one) => n ? n + ' ' + one + (n === 1 ? '' : 's') : '';
+    const sl = h('div', { class: 'sdb-list' });
+    for (const it of sec) if (it.type !== 'fence') sl.appendChild(row(it.id, it.desig, it.name || DEFS[it.type].short || DEFS[it.type].name, null));
+    const secure = fold('secure', 'Fence, lighting and cameras', { sum: [fenced ? ({ closed: 'fenced', open: 'fence open', none: 'part fenced' })[st.line] : 'no fence', many(count('gate'), 'gate'), many(count('light'), 'light'), many(count('cctv'), 'camera')].filter(Boolean).join(', ') },
+      sl.children.length ? sl : null,
+      actions(fenced ? null : btn('Fence the land', () => app.fenceRound()), isEmpty(d) ? null : btn('Place lighting', () => app.placeWatch('lights')), isEmpty(d) ? null : btn('Place cameras', () => app.placeWatch('cameras'))));
     const earth = fold('earth', 'Earthing and lightning', { sum: (s.rho == null ? 100 : s.rho) + ' Ω·m, ' + (s.Rs == null ? 24 : s.Rs) + ' m sphere' },
       two(num({ label: 'Soil resistivity', unit: 'Ω·m', value: s.rho == null ? 100 : s.rho, min: 5, max: 10000, step: 5, tip: 'From a Wenner survey of the site. Moist loam is about 100 Ω·m.', onChange: v => edit('Change the soil resistivity', d => { d.site.rho = v == null ? 100 : v; }) }),
         num({ label: 'Earth grid mesh', unit: 'm', value: s.mesh || 0, min: 0, max: 20, step: 0.5, tip: 'Conductor spacing, 0.6 m deep. 0 takes the widest, from 7 to 3 m, that passes the touch and step voltage check.', onChange: v => edit('Change the earth grid mesh', d => { d.site.mesh = v > 0 ? Math.max(2, v) : 0; }) })),
@@ -226,13 +224,13 @@ export function createInspector(app, host) {
     let kv = 132;
     const kvBox = num({ label: 'Voltage of a new switchyard', unit: 'kV', value: kv, min: 1, max: 800, step: 'any', list: KVS.filter(k => k >= 33), onChange: v => { kv = v || 132; } });
     wrap.appendChild(group('Switchyards', yl, h('div', { class: 'sdb-std-new' }, kvBox, h('button', { type: 'button', class: 'sdb-add', text: '+ Add switchyard', onclick: () => app.addYard(kv) }))));
-    const items = d.items.filter(i => i.type !== 'road' && i.type !== 'trench');
+    const items = d.items.filter(i => i.type !== 'road' && i.type !== 'trench' && !isSecurity(i));
     if (items.length) {
       const il = h('div', { class: 'sdb-list' });
       for (const it of items) il.appendChild(row(it.id, it.desig, it.name || DEFS[it.type].short || DEFS[it.type].name, null));
       wrap.appendChild(fold('plant', 'Plant and buildings', { sum: String(items.length) }, il));
     }
-    wrap.append(site, earth, grid, nb);
+    wrap.append(site, secure, earth, grid, nb);
     return wrap;
   }
 
@@ -647,13 +645,15 @@ export function createInspector(app, host) {
     });
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
-    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, 'Arrow keys nudge it (Shift for ten steps), R turns it.'));
+    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, it.type === 'gate' ? 'Arrow keys nudge it along the fence (Shift for ten steps), R turns its swing round.' : 'Arrow keys nudge it (Shift for ten steps), R turns it.'));
+    const on = it.type === 'gate' ? gateTo(app.d, it.id, [it.x, it.y], true) : null;
     wrap.appendChild(group('Placement',
       text({ label: 'Designation', value: it.desig, onChange: v => set('Rename ' + it.desig, i => { i.desig = v; }) }),
+      on ? h('p', { class: 'field-sub', text: on.label }) : null,
       two(num({ label: 'East', unit: 'm', value: R3(it.x + E0), min: E0 - 5000, max: E0 + 5000, step: 0.5, onChange: v => set('Move ' + it.desig, i => { i.x = R3((v || 0) - E0); }) }),
         num({ label: 'North', unit: 'm', value: R3(it.y + N0), min: N0 - 5000, max: N0 + 5000, step: 0.5, onChange: v => set('Move ' + it.desig, i => { i.y = R3((v || 0) - N0); }) })),
       two(num({ label: 'Turned', unit: '°', value: it.rot || 0, min: -360, max: 360, step: 15, tip: 'Anticlockwise.', onChange: v => set('Turn ' + it.desig, i => { i.rot = ((v || 0) % 360 + 360) % 360; }) }),
-        app.d.yards.length ? select({ label: 'Sized for', value: it.yard || (y ? y.id : ''), opts: app.d.yards.map(v => [v.id, v.name]), tip: 'Its voltage sets the default sizes.', onChange: v => set('Size ' + it.desig, i => { i.yard = v; }) }) : h('div'))));
+        app.d.yards.length && !isSecurity(it) ? select({ label: 'Sized for', value: it.yard || (y ? y.id : ''), opts: app.d.yards.map(v => [v.id, v.name]), tip: 'Its voltage sets the default sizes.', onChange: v => set('Size ' + it.desig, i => { i.yard = v; }) }) : h('div'))));
     const apply = (label, fn) => set(label, i => { i.P = Object.assign({}, i.P); fn(i.P); });
     wrap.appendChild(group(h('div', { class: 'group-title' }, 'Dimensions and rating', restore(() => set('Restore defaults', i => { i.P = {}; }))), ...params(defn, it.P, c, apply)));
     const feeders = [];
@@ -691,13 +691,13 @@ export function createInspector(app, host) {
 
   /* ---- A piece of road or cable trench: drawn, so its place is its ends ---- */
   function routePanel(it) {
-    const defn = DEFS[it.type], road = it.type === 'road', word = road ? 'road' : 'trench';
+    const defn = DEFS[it.type], fence = it.type === 'fence', word = it.type;
     const set = (label, fn) => edit(label, d => { const i = d.items.find(v => v.id === it.id); if (i) fn(i); });
     const N = app.S && app.S.net && app.S.net[it.id], P = paramsOf(it), [a, b] = endsOf(it, P);
     const f1 = v => v.toFixed(1);
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
-    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name + ', one piece of the network'));
+    wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name + (fence ? ', one straight piece' : ', one piece of the network')));
     wrap.appendChild(group('Placement',
       text({ label: 'Designation', value: it.desig, tip: 'Pieces that share a name are labelled once on the plan.', onChange: v => set('Rename ' + it.desig, i => { i.desig = v; }) }),
       h('p', { class: 'sdb-insp-desc', text: f1(P.L) + ' m long, from ' + enText(app.d, a) + ' to ' + enText(app.d, b) })));
@@ -722,10 +722,10 @@ export function createInspector(app, host) {
       if (!seen.size) l.appendChild(h('div', { class: 'sdb-empty', text: 'No cable runs through it.' }));
       wrap.appendChild(group('Carries' + (B.n ? ' ' + B.n + ' cables, ' + Math.round(B.fill * 100) + '% full' : ''), h('p', { class: 'field-sub', text: 'Keep it under ' + Math.round(CABLE_FULL * 100) + '% full at concept stage.' }), l));
     }
-    const c = Object.assign({}, classOf(132));
+    const c = Object.assign({}, classOf(132), { basis: app.d.yards.some(y => y.clr && y.clr.basis === 'au') ? 'au' : 'iec' });
     const apply = (label, fn) => set(label, i => { i.P = Object.assign({}, i.P); fn(i.P); });
     wrap.appendChild(group(h('div', { class: 'group-title' }, 'Dimensions', restore(() => set('Restore defaults', i => { i.P = { L: i.P.L }; }))), ...params(defn, it.P, c, apply)));
-    wrap.appendChild(actions(btn('Draw more ' + (road ? 'road' : 'trench'), () => app.startRoute(it.type), 'edit'), delBtn('Delete', it.id)));
+    wrap.appendChild(actions(btn('Draw more ' + word, () => app.startRoute(it.type), 'edit'), fence ? btn('Make the whole fence like this', () => app.fenceAlike(it.id)) : null, delBtn('Delete', it.id)));
     return wrap;
   }
 

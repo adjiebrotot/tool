@@ -219,7 +219,7 @@ function bayPoints(R, add) {
 
 function itemPoints(R, add) {
   const it = R.item, id = it.id, ty = it.type, nm = it.desig || R.defn.desig, T = R.term || {}, out = R.out || {}, P = R.P || {}, W = R.toWorld, y = { yard: it.yard || null };
-  if (ty === 'road' || ty === 'trench' || ty === 'duct') return;
+  if (ty === 'road' || ty === 'trench' || ty === 'duct' || ty === 'fence' || ty === 'gate') return;
   const f = out.foot || { x: 1, y: 1 }, base = [it.x, it.y, 0];
   if (ty === 'tower') {
     // Each circuit's dead ends, towards the substation (c) and towards the line (l)

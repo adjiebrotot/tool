@@ -379,4 +379,82 @@ export const CONTENT = {
     keys: ['kva', 'encl', 'L', 'W', 'H', 'fuel'],
     faq: [],
   },
+  'security-fence': {
+    kw: 'Substation security fence CAD model',
+    desc: 'A substation perimeter fence in chain link, welded panels, anti-climb mesh, steel palisade or precast concrete, with barbed or razor wire on top.',
+    lead: 'A run of the fence round a substation, with its posts, footings, plinth and barbed wire, in five kinds.',
+    about: [
+      'The outer fence keeps people away from live parts, so its height is a safety figure before it is a security one. IEC 61936-1 asks for at least 1.8 m round an outdoor station and AS 2067 for 2.5 m. Utilities commonly build 2.4 to 3 m, with barbed wire on arms that lean outwards.',
+      'The posts are sized by the wind on what they carry, so a taller fence gets stouter ones. On chain link the end and corner posts take the pull of the mesh through a flat bar, with a brace rail and a truss rod to the next post, as ASTM F567 sets out. Panels need no bracing and stand on square posts 2.5 m apart.',
+      'A metal fence is earthed, because a hand can be on it when a fault flows. The model bonds the end posts and every fifth line post to the earth grid, and a danger sign faces out about every 40 m.',
+    ],
+    variants: {
+      'chain-link': 'A 50 mm mesh on round posts 3 m apart. The cheapest to build and the easiest to cut.',
+      welded: 'Panels of 50 x 200 mm mesh, stiffened by V folds, so they need no top rail.',
+      'anti-climb': 'A 76 x 13 mm mesh of 4 mm wire, often called 358. Fingers find no hold in it and a bolt cutter no way in.',
+      palisade: 'Steel pales with triple points, bolted to two rails between I-section posts.',
+      concrete: 'Precast panels stacked between H-section posts, with a coping. It also hides the yard.',
+    },
+    keys: ['H', 'top', 'plinth'],
+    faq: [
+      ['How high should a substation fence be?', 'At least 1.8 m to IEC 61936-1 and 2.5 m to AS 2067. Many utilities build 2.4 to 3 m and add barbed wire.'],
+      ['How far should live parts be from the fence?', 'IEC 61936-1 sets a boundary clearance that grows with the voltage: the clearance to earth N plus 1.5 m behind a mesh fence, and N plus 1 m behind a solid wall.'],
+    ],
+  },
+  'security-gate': {
+    kw: 'Substation security gate CAD model',
+    desc: 'Substation gates: two swinging leaves, one leaf, a sliding gate with its motor, and a pedestrian gate with a card reader.',
+    lead: 'The gate in a substation fence, swinging, sliding or for people on foot, hung on its own posts.',
+    about: [
+      'The vehicle gate is sized by the largest thing that has to come through it, and in a substation that is the transformer on its low loader. 6 m from post to post is a common minimum. People get a gate of their own beside it, about 1.2 m clear, so that the big one stays shut.',
+      'A swinging gate needs level ground clear of plant for its leaves to sweep. A sliding one needs as much straight fence beside it as it is wide. The model draws the swing and the slide on the plan, so a clash with a road or a kiosk shows there.',
+      'The leaves are steel tube, braced up from the hinges, with the same fill as the fence. A flexible bond crosses the hinges of a swinging leaf to keep it earthed as it moves. In the Designer the fence opens for a gate wherever you put it.',
+    ],
+    variants: {
+      double: 'Two leaves that meet on drop bolts and a padlocked slide bolt.',
+      single: 'One leaf, for a side entrance or a gate under about 4 m.',
+      sliding: 'One leaf on wheels along a ground rail, with a motor and a warning lamp.',
+      pedestrian: 'A narrow leaf with a closer, a lock and a card reader.',
+    },
+    keys: ['W', 'H', 'drive', 'acc'],
+    faq: [
+      ['How wide should a substation gate be?', '6 m or more where a transformer has to be delivered through it. Check the turning path of the low loader too, because it may need more.'],
+      ['Should a substation gate swing in or out?', 'Into the site, where the ground allows. A gate that opens outwards sweeps the road a vehicle is waiting on.'],
+    ],
+  },
+  'lighting-pole': {
+    kw: 'Substation lighting pole CAD model',
+    desc: 'A tapered steel pole with LED floodlights, from a 4 m pole along the fence to a 25 m high mast with a ring of six.',
+    lead: 'A folded steel pole with its floodlights, base plate and foundation, from 3 to 35 m high.',
+    about: [
+      'Substation lighting is for walking the yard at night, seeing an isolator\'s blades from the ground and giving the cameras a picture. Utilities aim for 2.5 to 4 lux over the equipment. Short poles light the fence line, and 10 m ones beside the road light the bays.',
+      'A lamp has to be cleaned and replaced, and nobody climbs a ladder near live parts to do it. From 9 m the model lowers its head on a winch, and a pole of 5 to 9 m hinges at its foot. Stand it where it clears every live part, lying down too.',
+      'The pole, its base plate and its foundation grow with the height. From 20 m up the floodlights sit on a ring and face all round.',
+    ],
+    keys: ['n', 'watt', 'low'],
+    faq: [
+      ['How high should substation lighting poles be?', 'About 4 m along the fence and 10 m beside a road are typical. Large yards use high masts of 25 to 30 m, which need fewer foundations among the bays.'],
+      ['How far apart should lighting poles stand?', 'The Designer starts with 25 m between 4 m poles and 40 m between 10 m ones. A lighting calculation with the chosen floodlight decides it.'],
+    ],
+  },
+  'cctv-camera': {
+    kw: 'Substation CCTV camera pole CAD model',
+    desc: 'A CCTV camera on a hinged steel pole with its infrared lamp and equipment cabinet: a fixed camera, a dome that turns, or both.',
+    lead: 'A camera on its own pole inside the substation fence, with the cabinet that powers and connects it.',
+    about: [
+      'Cameras watch the fence and the gate of a substation that has nobody in it. They usually stand at the corners, one at the gate, on poles of 5 to 6 m: out of reach, and low enough to still see faces. Keep them about 3 m inside the fence so that the pole helps nobody over it.',
+      'How far a camera is useful depends on how large a person is in its picture. IEC 62676-4 asks for 25 pixels a metre to detect someone, 125 to recognise and 250 to identify. The Designer draws the field of view and the reach on the plan, so gaps along the fence show up.',
+      'The pole hinges a metre above the ground, and the camera is serviced from there. The cabinet holds the power supply, the fibre converter and the surge arresters.',
+    ],
+    variants: {
+      fixed: 'One camera that watches one stretch of fence, with an infrared lamp under it.',
+      dome: 'A camera that pans, tilts and zooms, steered from the control room.',
+      both: 'A fixed camera that never looks away and a dome that follows what it sees.',
+    },
+    keys: ['fov', 'far', 'low'],
+    faq: [
+      ['Where should CCTV cameras go in a substation?', 'At the corners of the fence and at the gate first, each covering the foot of the next one\'s pole. Add more where a long side or a building leaves a gap.'],
+      ['How high should a CCTV pole be?', '5 to 6 m is typical. Higher sees further over the equipment and shows less of a face.'],
+    ],
+  },
 };

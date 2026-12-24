@@ -1,7 +1,7 @@
 /* The road: what each parameter does in life, in figures (parts.mjs runs it). A few of them act only
    where roads meet, so a small yard is laid out for those. */
 import { make, solid, box, near, assert } from './lib.mjs';
-import { normalise, blankDesign } from '../../builder/js/model.js';
+import { normalise, bareDesign } from '../../builder/js/model.js';
 import { addRoute } from '../../builder/js/net.js';
 import { layout } from '../../builder/js/layout.js';
 import { ruleIssues } from '../../builder/js/rules.js';
@@ -13,7 +13,7 @@ const wide = (q, i) => { const v = q.pg.map(p => p[i]); return Math.max(...v) - 
 const slabs = (p, m) => all(p, m, q => q.k === 'slab' && !q.only2d), drawn = p => p.prims.filter(q => !q.only3d);
 // Roads drawn in an empty yard; the one that goes east along y = 10 is d.items[0]
 function yard(list, P = {}) {
-  const d = normalise(blankDesign()); d.site.W = 90; d.site.D = 90;
+  const d = normalise(bareDesign()); d.site.W = 90; d.site.D = 90;
   const ids = list.flatMap(([a, b, Q]) => addRoute(d, 'road', a, b, { P: { ...P, ...Q } })), S = layout(d);
   return { d, S, ids, arcs: ids.flatMap(id => S.net[id].arcs), fil: ids.flatMap(id => S.net[id].fil), area: ids.reduce((s, id) => s + S.items[id].out.area, 0), of: id => S.items[id].out };
 }

@@ -40,6 +40,10 @@ const P = {
   ner: '<path d="M12 2v3l3 1.6-6 3 6 3-6 3 3 1.4v2"/><path d="M12 18v1M8 19h8M10 21h4"/>',
   zig: '<path d="M12 2v3.5"/><circle cx="12" cy="11" r="5.5"/><path d="M12 11V7.6l1.6-.9M12 11l-2.9 1.7.1 1.8M12 11l2.9 1.7 1.5-.9M12 16.5v2M8.5 18.5h7M10.3 20.7h3.4"/>',
   barrier: '<path d="M3 20V7M9 20V7M15 20V7M21 20V7M3 8h18M3 18h18"/><path d="M3 13l5-5M3 18 13 8M8 18 18 8M13 18l8-8M18 18l3-3M3 13l5 5M3 8l10 10M8 8l10 10M13 8l8 8M18 8l3 3" stroke-width=".8"/>',
+  fence: '<path d="M3 21V6l2-3M12 21V6l2-3M21 21V6l2-3M3 8.5h18M3 19h18M4 4.6h18"/><path d="M3 14l5.5-5.5M5 19 15.5 8.5M12 19l9-9M19 19l2-2M3 12l7 7M6.5 8.5 17 19M13.5 8.5 21 16" stroke-width=".8"/>',
+  gate: '<path d="M3 21V5M21 21V5M3 7.5h8.2V19H3M21 7.5h-8.2V19H21"/><path d="M3 19 11.2 7.5M21 19 12.8 7.5" stroke-width="1"/>',
+  light: '<path d="M7 22V4h8M5 22h4"/><path d="M13 4h7l1 3h-9z"/><path d="M13 10l-1.6 4M16.5 10v4M20 10l1.6 4" stroke-width="1.2"/>',
+  cctv: '<path d="M5 22V3M3 22h4M5 8h3"/><path d="m8.4 5.6 11 3-1.2 4.5-11-3z"/><path d="m19.2 9.6 2 .5-.6 2.4-2-.5"/>',
   aux: '<circle cx="12" cy="9.5" r="3.8"/><circle cx="12" cy="14.5" r="3.8"/><path d="M12 2v3.7M12 18.3V22"/>',
   // Whole bays and the yard
   'bay:line': '<path d="M12 2 7 22M12 2l5 20M8.4 8h7.2M7 13.5h10M9.7 8l4.9 5.5M14.3 8l-4.9 5.5M6 18h12"/>',

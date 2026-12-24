@@ -22,6 +22,7 @@ import { addEarthing, addResistor, earthed } from './fixes.js';
 import { isTx, isLow, windsOf, valuesOf, earthedBy } from './windings.js';
 import { pointOf, addWire, kindFor, alongBus, mates, crowd, circuitsAt, sameKv, kvWords } from './conductors.js';
 import { trenchWith } from './cableway.js';
+import { isEmpty, isSecurity } from './perimeter.js';
 
 export { PLANT };
 const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
@@ -296,7 +297,7 @@ const setFeed = (bay, side, f) => { if (side === 'A') bay.feedA = f; else bay.fe
 /* ---- Making things ------------------------------------------------------------------------ */
 // Room beside the works for something new: east of what is there, its north at the works' middle
 function besideWorks(d) {
-  if (!d.yards.length && !d.items.length) return [20, Math.max(30, d.site.D / 2)];
+  if (isEmpty(d)) return [20, Math.max(30, d.site.D / 2)];
   const b = extent(d);
   return [Math.round((b.x1 + 18) * 2) / 2, Math.round(((b.y0 + b.y1) / 2) * 2) / 2];
 }
@@ -329,7 +330,7 @@ export const breakerOf = y => E.yardBreaker(y);
    Where it goes, from the point m (diagram units) and the owner o under it. Gives what applyDrop
    needs, or { warn } when it cannot go there. */
 export function dropTarget(d, H, part, at) {
-  const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(d, at.o) : null;
+  const f = at.o && at.o !== 'site' ? findAny(d, at.o) : null;
   const m = at.m, band = bandAt(H, m);
   const yardOfBand = band ? d.yards.find(y => y.id === band.yard) : null;
   if (part.kind === 'yard' || part.kind === 'board') return { kind: part.kind };
@@ -499,7 +500,7 @@ export function applyDrop(d, part, t) {
    From a free end of a bay ({ kind: 'end', bay }) or a free winding ({ kind: 'term', item, w })
    to what is under the pointer: plant, a busbar, a bay. Gives what applyWire needs, or { warn }. */
 export function wireTarget(d, H, from, at, S = null) {
-  const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(d, at.o) : null;
+  const f = at.o && at.o !== 'site' ? findAny(d, at.o) : null;
   const m = at.m;
   if (from.kind === 'end') {
     const src = findAny(d, from.bay);
@@ -680,11 +681,11 @@ export function track(d, before, sld) {
   }
   // (a piece taken out on the diagram leaves its bay changed)
   if (sld) for (const [id, b] of before) if (!after.has(id) && b[0][0] === 'e') { const bay = b[0].slice(1).split('|')[0]; if (after.has(bay)) np.add(bay); }
-  if (fresh0 && !sld && ![...d.yards, ...d.items].every(v => np.has(v.id))) { for (const id of pl) { np.delete(id); nw.delete(id); } pl.clear(); }
+  if (fresh0 && !sld && ![...d.yards, ...d.items].every(v => np.has(v.id) || isSecurity(v))) { for (const id of pl) { np.delete(id); nw.delete(id); } pl.clear(); }
   for (const id of [...np]) if (!after.has(id)) np.delete(id);
   for (const id of [...pl]) if (!np.has(id)) pl.delete(id);
   for (const id of [...nw]) if (!after.has(id)) nw.delete(id);
-  const fresh = fresh0 && (np.size > 0 || (!d.yards.length && !d.items.length));
+  const fresh = fresh0 && (np.size > 0 || isEmpty(d));
   if (!np.size && !nw.size && !fresh) { const had = !!d.arr; delete d.arr; return had; }
   d.arr = Object.assign({}, fresh ? { fresh: true } : {}, np.size ? { np: [...np] } : {}, nw.size ? { nw: [...nw] } : {}, pl.size ? { pl: [...pl] } : {});
   return n0 !== np.size + ':' + nw.size;

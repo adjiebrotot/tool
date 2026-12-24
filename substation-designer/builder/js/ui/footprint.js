@@ -15,6 +15,7 @@ import { isTx } from '../windings.js';
 import { layout } from '../layout.js';
 import { project, bboxOf } from '../project.js';
 import { landOf, fenceOf } from '../plot.js';
+import { isSecurity } from '../perimeter.js';
 import { generate, lastFit, lastTrial } from '../generator.js';
 
 // The worker and its main-thread fallback show the same trial. A sketch
@@ -75,6 +76,7 @@ export function footprint(d, checked) {
     const I = S.items[o];
     if (I) {
       const it = I.item, type = it.type;
+      if (isSecurity(it)) continue;   // (the fence is drawn as one line, below)
       if (type === 'road') { for (const sh of list) if (sh.cls === 'rsf' && sh.t === 'poly') roads.push(['pg', sh.pts.map(V), 'pv-road', 'road']); continue; }
       if (type === 'trench' || type === 'duct') {
         const L = +I.P.L || 0, a = I.yaw, u = [Math.cos(a) * L / 2, Math.sin(a) * L / 2];

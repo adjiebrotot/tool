@@ -282,5 +282,25 @@
    "Busbar"
   ],
   "sym": "<circle class=\"sd-eq sd-l\" cx=\"3\" cy=\"2.04\" r=\"1.44\"/><circle class=\"sd-eq sd-l\" cx=\"3\" cy=\"4.12\" r=\"1.44\"/><circle class=\"sd-eq sd-l\" cx=\"4.89\" cy=\"3.08\" r=\"1.44\"/>"
+ },
+ "security-fence": {
+  "where": null,
+  "named": [],
+  "sym": null
+ },
+ "security-gate": {
+  "where": null,
+  "named": [],
+  "sym": null
+ },
+ "lighting-pole": {
+  "where": null,
+  "named": [],
+  "sym": null
+ },
+ "cctv-camera": {
+  "where": null,
+  "named": [],
+  "sym": null
  }
 }

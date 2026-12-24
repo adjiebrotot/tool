@@ -17,8 +17,8 @@
    counts where it is. Anything wholly above OVH_MAX can never touch a walking head and is left
    out, which leaves out most of a yard (conductors, busbars, gantry beams, insulators).
    Building doors are cut back open, so the figure can walk in (their leaves are drawn shut).
-   The site gate's leaves are not in the grid: they swing (the walk opens them), so each is a
-   segment from its hinge at its angle of the moment, tested on its own (G.leaves, f open 0 to 1).
+   The gates' leaves are not in the grid: they swing or slide (the walk opens them), so each is a
+   segment from its hinge at its place of the moment, tested on its own (G.leaves, f open 0 to 1).
 
    The same pass gives each piece of equipment and each plant item its box, in its own frame
    (along and across it, as the bay or the item is turned), for the name card, the focus and
@@ -217,14 +217,9 @@ export function walkGrid(S) {
     rect(q.c[0], q.c[1], a, 0.42, ux, uy);
   }
 
-  // The gate: its leaves as they hang, and one thing to look at round the opening
-  const leaves = ((S.site && S.site.leaves) || []).map(L => ({ h: L.h, d: L.d, i: L.i, len: L.len, f: 0, sg: Math.sign(L.d[0] * L.i[1] - L.d[1] * L.i[0]) || 1 }));
-  if (leaves.length) {
-    const g = S.site.gate, ux = leaves[0].d[0], uy = leaves[0].d[1], w = { o: 'gate', kind: 'gate', type: 'gate', c: ux, s: uy, u0: Infinity, u1: -Infinity, v0: Infinity, v1: -Infinity, z0: 0, z1: 2.5 };
-    for (const L of leaves) for (const t of [0, L.len]) grow(w, L.h[0] + L.d[0] * t, L.h[1] + L.d[1] * t, 1.25, 0.15, 1.25);
-    if (g && g.a) w.wide = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
-    owners.set('gate', w);
-  }
+  // The gates: their leaves as they hang, each gate its opening to look at
+  const leaves = ((S.site && S.site.leaves) || []).map(L => ({ o: L.o, h: L.h, d: L.d, i: L.i, len: L.len, slide: L.slide || 0, f: 0, sg: Math.sign(L.d[0] * L.i[1] - L.d[1] * L.i[0]) || 1 }));
+  for (const L of leaves) { const w = owners.get(L.o); if (w) for (const t of [0, L.len]) grow(w, L.h[0] + L.d[0] * t, L.h[1] + L.d[1] * t, 1, 0.15, 1); }
 
   const list = [];
   for (const w of owners.values()) {
@@ -236,18 +231,20 @@ export function walkGrid(S) {
   }
   return { cell, nx, ny, W, D, fl, ov, occ, owners: list, leaves };
 }
-// Where a gate leaf's free end is at open fraction f
+// Where a gate leaf stands at open fraction f: the end it hangs from (a sliding one's moves with it), its free end
+const leafFrom = (L, f = L.f) => L.slide ? [L.h[0] - L.d[0] * L.slide * f, L.h[1] - L.d[1] * L.slide * f] : L.h;
 export function leafEnd(L, f = L.f) {
+  if (L.slide) { const h = leafFrom(L, f); return [h[0] + L.len * L.d[0], h[1] + L.len * L.d[1]]; }
   const a = L.sg * f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
   return [L.h[0] + L.len * (L.d[0] * c - L.d[1] * s), L.h[1] + L.len * (L.d[0] * s + L.d[1] * c)];
 }
 // Does a disc of radius r at (x, y) touch a gate leaf where it hangs now?
 function onLeaf(G, x, y, r) {
   for (const L of G.leaves) {
-    const e = leafEnd(L), dx = e[0] - L.h[0], dy = e[1] - L.h[1], l2 = dx * dx + dy * dy;
-    let t = ((x - L.h[0]) * dx + (y - L.h[1]) * dy) / l2;
+    const h = leafFrom(L), e = leafEnd(L), dx = e[0] - h[0], dy = e[1] - h[1], l2 = dx * dx + dy * dy;
+    let t = ((x - h[0]) * dx + (y - h[1]) * dy) / l2;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
-    if (Math.hypot(x - L.h[0] - dx * t, y - L.h[1] - dy * t) < r + 0.08) return true;
+    if (Math.hypot(x - h[0] - dx * t, y - h[1] - dy * t) < r + 0.08) return true;
   }
   return false;
 }

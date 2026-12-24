@@ -59,6 +59,10 @@ const DESC = {
   fw: ['Where plant stands closer than the fire separation allows.', 'fire wall barrier oil building'],
   barrier: ['Round live parts too low to walk under.', 'internal safety fence enclosure screen mesh guard'],
   mast: ['', 'lightning mast shield'],
+  fence: ['', 'perimeter security fence boundary chain link palisade weld mesh wall barbed wire'],
+  gate: ['Opens the fence it is put in.', 'entrance access swing sliding pedestrian vehicle gate'],
+  light: ['', 'lighting pole floodlight luminaire lamp yard security'],
+  cctv: ['', 'camera CCTV surveillance security video dome'],
   trench: ['Goes under a road in ducts.', 'cable trench duct'],
   road: ['', 'road access'],
 };
@@ -88,6 +92,7 @@ const GROUPS = [
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
   { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'mast'] },
+  { id: 'secure', name: 'Fence, lighting and cameras', cat: 'site', keys: ['fence', 'gate', 'light', 'cctv'] },
 ];
 const SLD_GROUPS = [
   { id: 'levels', name: 'Voltage levels', cat: 'bus' },
@@ -143,7 +148,7 @@ export function entries() {
 }
 
 // What the drag card says about where a part can go
-const WHERE = { eq: 'On a bay', bus: 'On a switchyard', bay: 'At a switchyard column, or on a diameter for its second circuit', 'bay:section': 'Between two bays of a single busbar', 'bay:vt': 'On a switchboard' };
+const WHERE = { eq: 'On a bay', bus: 'On a switchyard', bay: 'At a switchyard column, or on a diameter for its second circuit', 'bay:section': 'Between two bays of a single busbar', 'bay:vt': 'On a switchboard', gate: 'On a fence' };
 const SLD_WHERE = { wire: 'From a marked point', 'bay:section': 'On a busbar, between two bays', 'bay:vt': 'On a switchboard', eq: 'On a bay', item: 'On a bay end, a busbar or anywhere', bus: 'On a voltage level', bay: 'On a busbar, between two bays', ner: 'On a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it

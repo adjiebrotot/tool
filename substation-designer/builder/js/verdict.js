@@ -5,6 +5,7 @@
 import { layout } from './layout.js';
 import { ruleIssues, newBlocks } from './rules.js';
 import { refit, keepDiagonal } from './refit.js';
+import { settleLine } from './perimeter.js';
 
 // Rules about where things stand on the plan: a change made on the single line diagram does not
 // wait for them (its plan is provisional until Arrange lays it out)
@@ -19,7 +20,7 @@ export function laidOut(d, S0, S = null) {
    yet, where nothing is moved for it). Gives the scene, or the words of what refuses it (warn). */
 export function judge(d, was, S0, rules0, o = {}) {
   let S, shift = null;
-  try { if (!o.fresh) shift = refit(d, was, S0); S = laidOut(d, S0); } catch (e) { return { warn: 'That cannot go there.', cannot: true }; }
+  try { settleLine(d, was); if (!o.fresh) shift = refit(d, was, S0); S = laidOut(d, S0); } catch (e) { return { warn: 'That cannot go there.', cannot: true }; }
   try {
     const nb = newBlocks(rules0 || [], ruleIssues(d, S)).filter(f => !(PLACE_RULES.has(f.rule) && (o.sld || f.ids.some(id => shift && shift.has(id)))));
     if (nb.length) return { warn: nb[0].title + '. ' + nb[0].text };

@@ -14,6 +14,8 @@ export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
 import * as OL from './outline.js';
+import * as NET from './net.js';
+import { gateTo } from './perimeter.js';
 import { solidGeom } from './rolling.js';
 import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } from './walk.js';
 import { createWalkHud } from './ui/walkhud.js';
@@ -1145,7 +1147,7 @@ export function createView3d(app, host, msg) {
     if (Math.abs(n - camera.near) > 0.01) { camera.near = n; camera.updateProjectionMatrix(); }
   }
 
-  /* The scene's primitives by the material they are drawn in. The site gate's leaves are drawn on
+  /* The scene's primitives by the material they are drawn in. The gates' leaves are drawn on
      their own (drawLeaves), to swing open on a walk. */
   // Into the list of its material (keyOf), and of how near it is drawn from
   function bin(byMat, q) {
@@ -1326,7 +1328,7 @@ export function createView3d(app, host, msg) {
     }
     if (rsOn) { try { model.add(rsLayer()); } catch (e) { console.error(e); } }
     else rsFree();
-    drawLeaves(!gateAnim);
+    drawLeaves(!gateMoves.size);
     scene.add(model);
     // Ground: grass to the horizon, crushed rock inside the fence
     if (sk !== siteKey) {
@@ -1452,7 +1454,7 @@ export function createView3d(app, host, msg) {
      plinth or a trench cover, walks through a doorway, stops at a wall, a fence, a support or a
      closed gate, and the eye stops in front of a wall rather than look through it.
      Walking up to a piece of equipment names it on a card with what it is, its voltage, its
-     state and size: E opens or closes a breaker, disconnector or earthing switch, or the site
+     state and size: E opens or closes a breaker, disconnector or earthing switch, or a
      gate; M draws its size in the model. A click on the model selects nothing, and no handles
      show. The figure is a rigged mannequin with idle, walk and run clips (models/walker.glb,
      loaded the first time Walk is asked for); the helmet with the circled A is drawn here and
@@ -1650,7 +1652,7 @@ export function createView3d(app, host, msg) {
     focus = null; dimsOn = false; glow(); clearDims();
     if (hud) hud.hide();
     walkClass(false);
-    if (gateF || gateAnim) { gateF = 0; gateAnim = null; if (WG) for (const L of WG.leaves) L.f = 0; drawLeaves(true); }
+    if (gateOpen.size || gateMoves.size) { gateOpen.clear(); gateMoves.clear(); drawLeaves(true); }
     WG = null;
     highlight();   // (what a panel selected during the walk gets its handles)
     requestRender();
@@ -1675,10 +1677,10 @@ export function createView3d(app, host, msg) {
     if (a === 'dims') { dimsOn = !dimsOn; showDims(dimsOn ? focus : null); card(); walkDirty = true; return; }
     const o = focus.o;
     if (a === 'operate') {
-      if (o === 'gate') swingGate();
+      if (focus.type === 'gate') swingGate(o);
       else {
         const f = app.S.els[o];
-        if (!f || !stateOf(f.el)) { app.toast(app.nameOf(o) + ' does not open or close. E works a breaker, a disconnector, an earthing switch or the gate.'); return; }
+        if (!f || !stateOf(f.el)) { app.toast(app.nameOf(o) + ' does not open or close. E works a breaker, a disconnector, an earthing switch or a gate.'); return; }
         operate(o);
         // A switch moving does not move what the figure walks round (its blades swing overhead)
         if (WG) WG.rev = app.rev;
@@ -1688,18 +1690,18 @@ export function createView3d(app, host, msg) {
     walkDirty = true;
   }
   // The card for what the figure faces
-  /* The card: the name, a badge for a switch (or the gate) open or closed, then one line of what
+  /* The card: the name, a badge for a switch (or a gate) open or closed, then one line of what
      it is: where it stands, its voltage or rating and its size */
   function card() {
     if (!hud) return;
     if (!focus) { hud.focus(null); return; }
     const w = focus, fmt = v => (Math.round(v * 100) / 100).toFixed(2), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     const size = fmt(w.u1 - w.u0) + ' × ' + fmt(w.v1 - w.v0) + ' m, ' + fmt(w.z1 - w.z0) + ' m high';
-    if (w.o === 'gate') {
-      const open = gateAnim ? gateAnim.f1 > 0.5 : gateF > 0.5;
+    if (w.type === 'gate') {
+      const R = app.S.items[w.o], P = (R && R.P) || {}, open = gateGoes(w.o) > 0.5;
       hud.focus({
-        name: 'Site gate', state: open ? 'Open' : 'Closed',
-        sub: w.wide ? +w.wide.toFixed(2) + ' m vehicle gate' + (WG.leaves.length > 2 ? ' and a pedestrian gate' : '') : 'The gate in the fence',
+        name: app.nameOf(w.o), state: open ? 'Open' : 'Closed',
+        sub: +(+P.W || 0).toFixed(2) + ' m ' + ({ slide: 'sliding gate', ped: 'pedestrian gate' }[P.kind] || 'swing gate'),
         op: open ? 'Close' : 'Open', opTip: 'For this walk only', dims: dimsOn,
       });
       return;
@@ -1734,10 +1736,10 @@ export function createView3d(app, host, msg) {
   // The thing faced, lit faintly in the selection colour (not when it is the selection, already lit)
   function glow() {
     if (glowMesh) { scene.remove(glowMesh); glowMesh.geometry.dispose(); glowMesh.material.dispose(); glowMesh = null; }
-    if (!walking || !focus || focus.o === 'gate' || app.selOwners().includes(focus.o)) return;
+    if (!walking || !focus || app.selOwners().includes(focus.o)) return;
     const list = [], made = [];
     for (const q of app.S.prims) {
-      if (q.o !== focus.o || q.planOnly || q.only2d || isRotor(q) || swinging(q) || (!roofs && q.lid)) continue;
+      if (q.o !== focus.o || q.leaf != null || q.planOnly || q.only2d || isRotor(q) || swinging(q) || (!roofs && q.lid)) continue;
       const c = gCache.get(q);
       if (c) list.push(...c); else { const n = made.length; primGeoms(q, made); list.push(...made.slice(n).filter(Boolean)); }
     }
@@ -1837,31 +1839,41 @@ export function createView3d(app, host, msg) {
     camera.position.z += dz; controls.target.z += dz;
   }
 
-  /* The site gate opens and closes for the walk only: its leaves swing in, slowly, about their
-     hinges (layout.js gives each leaf's pieces and hinge), and they stop the figure where they
-     stand at the moment. The design is left as it is: every drawing keeps the gate shut. */
-  let gateF = 0, gateAnim = null, leafPrims = [], leafGrp = null;
-  const GATE_MS = 2200;
-  function swingGate() {
-    const f1 = (gateAnim ? gateAnim.f1 : gateF) > 0.5 ? 0 : 1;
-    gateAnim = { f0: gateF, f1, t0: performance.now() };
+  /* A gate opens and closes for the walk only: its leaves swing about their hinges, slowly, or slide
+     along the fence (parts/gate.js gives each leaf's pieces and hinge), and they stop the figure
+     where they stand at the moment. The design is left as it is: every drawing keeps the gates shut. */
+  let leafPrims = [], leafGrp = null;
+  const gateOpen = new Map(), gateMoves = new Map();   // by gate: how far open it stands, and the swing it is in { f0, f1, t0 }
+  const GATE_MS = 2200, openOf = o => gateOpen.get(o) || 0, gateGoes = o => gateMoves.has(o) ? gateMoves.get(o).f1 : openOf(o);
+  function setGateOpen(o, f) {
+    if (f > 0) gateOpen.set(o, f); else gateOpen.delete(o);
+    if (WG) for (const L of WG.leaves) if (L.o === o) L.f = f;
+  }
+  function swingGate(o) {
+    gateMoves.set(o, { f0: openOf(o), f1: gateGoes(o) > 0.5 ? 0 : 1, t0: performance.now() });
     drawLeaves(false);
     renderer.shadowMap.needsUpdate = true;
-    if (app.selOwners().includes('gate')) highlight();
+    if (app.selOwners().includes(o)) highlight();
   }
   function gateFrame(now) {
-    const a = gateAnim, u = Math.min(1, (now - a.t0) / (GATE_MS * Math.max(0.15, Math.abs(a.f1 - a.f0))));
-    gateF = a.f0 + (a.f1 - a.f0) * ease(u);
-    if (WG) for (const L of WG.leaves) L.f = gateF;
-    if (u >= 1) { gateAnim = null; drawLeaves(true); renderer.shadowMap.needsUpdate = true; card(); if (app.selOwners().includes('gate')) highlight(); }
-    else drawLeaves(false);
+    const done = [];
+    for (const [o, a] of gateMoves) {
+      const u = Math.min(1, (now - a.t0) / (GATE_MS * Math.max(0.15, Math.abs(a.f1 - a.f0))));
+      setGateOpen(o, a.f0 + (a.f1 - a.f0) * ease(u));
+      if (u >= 1) done.push(o);
+    }
+    for (const o of done) gateMoves.delete(o);
+    drawLeaves(!gateMoves.size);
+    if (done.length) { renderer.shadowMap.needsUpdate = true; card(); if (app.selOwners().some(o => done.includes(o))) highlight(); }
   }
-  // A piece of a leaf where it stands at gateF, turned about its hinge
+  // A piece of a leaf where it stands now: turned about its hinge, or along with a sliding one
   function leafPosed(q) {
-    const lf = gateF > 0 && app.S.site && app.S.site.leaves && app.S.site.leaves[q.leaf];
-    return lf ? movePrim(q, { k: 'rot', p: [lf.h[0], lf.h[1], 0], a: [0, 0, 1], ang: (Math.sign(lf.d[0] * lf.i[1] - lf.d[1] * lf.i[0]) || 1) * Math.PI / 2 }, 0, gateF) : q;
+    const f = openOf(q.o), L = f > 0 && app.S.site && (app.S.site.leaves || []).find(v => v.o === q.o && v.k === q.leaf);
+    if (!L) return q;
+    if (L.slide) return movePrim(q, { k: 'lin', a: [-L.d[0] * L.slide, -L.d[1] * L.slide, 0] }, 0, f);
+    return movePrim(q, { k: 'rot', p: [L.h[0], L.h[1], 0], a: [0, 0, 1], ang: (Math.sign(L.d[0] * L.i[1] - L.d[1] * L.i[0]) || 1) * Math.PI / 2 }, 0, f);
   }
-  // The gate's leaves, a group of their own beside the merged model, posed at gateF; they cast a
+  // The gates' leaves, a group of their own beside the merged model, posed as they stand; they cast a
   // shadow only at rest, so the shadows are not drawn again each frame of a swing
   function drawLeaves(shadow = true) {
     if (leafGrp) { if (leafGrp.parent) leafGrp.parent.remove(leafGrp); leafGrp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); leafGrp = null; }
@@ -1871,15 +1883,22 @@ export function createView3d(app, host, msg) {
     for (const q of leafPrims) { const n = leafPosed(q); (by[keyOf(n)] ||= []).push(n); }
     leafGrp = new T.Group();
     for (const key of Object.keys(by)) {
-      const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, list = [];
-      for (const q of by[key]) primGeoms(q, list);
+      const m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, list = [], cum = [];
+      let tri = 0;
+      // (which gate each run of triangles is of, for a click)
+      for (const q of by[key].sort((a, b) => a.o < b.o ? -1 : a.o > b.o ? 1 : 0)) {
+        const n = list.length;
+        primGeoms(q, list);
+        for (const g of list.slice(n)) if (g) tri += (g.index ? g.index.count : g.attributes.position.count) / 3;
+        if (cum.length && cum[cum.length - 1][1] === q.o) cum[cum.length - 1][0] = tri; else cum.push([tri, q.o]);
+      }
       const g = mergeAll(list);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
       mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = !isNet(m);
       if (isNet(m)) mesh.renderOrder = 1;
       leafGrp.add(mesh);
-      picks.push({ mesh, cum: [[(g.index ? g.index.count : g.attributes.position.count) / 3, 'gate']], leaf: true });
+      picks.push({ mesh, cum, leaf: true });
     }
     model.add(leafGrp);
   }
@@ -1893,12 +1912,11 @@ export function createView3d(app, host, msg) {
     const dt = walkT ? Math.min(0.25, (now - walkT) / 1000) : 0;
     walkT = now;
     let active = walkDirty || !!anim;
-    if (gateAnim) { gateFrame(now); active = true; }
-    // The design changed under the walk (an edit, an undo): the grid again, the gate as it stood
+    if (gateMoves.size) { gateFrame(now); active = true; }
+    // The design changed under the walk (an edit, an undo): the grid again, the gates as they stood
     if (WG && WG.rev !== app.rev) {
-      const was = WG.leaves.map(L => L.f);
       WG = walkGrid(app.S); WG.rev = app.rev;
-      WG.leaves.forEach((L, i) => { L.f = was[i] != null ? was[i] : gateF; });
+      for (const L of WG.leaves) L.f = openOf(L.o);
       drawMap(); focusT = 0; focus = focus && WG.owners.find(w => w.o === focus.o) || null; setFocus(focus);
     }
     if (now - frameT > 1000) { frameT = now; hudFrame(); }
@@ -2123,7 +2141,7 @@ export function createView3d(app, host, msg) {
     if (!ids.length) { requestRender(); return; }
     const set = new Set(ids), list = [];
     for (const q of app.S.prims) if ((set.has(q.o) || (q.ru && set.has(q.o + '~' + q.ru))) && !isRotor(q) && !swinging(q)) {
-      if (q.leaf != null && (gateAnim || gateF > 0)) { if (!gateAnim && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
+      if (q.leaf != null && gateGoes(q.o) + openOf(q.o) > 0) { if (!gateMoves.has(q.o) && !q.planOnly && !q.only2d) primGeoms(leafPosed(q), list); continue; }   // the walk's open gate
       const cached = gCache.get(q);
       if (cached) list.push(...cached);
       else primGeoms(q, list);   // a switch that just finished moving
@@ -2136,14 +2154,14 @@ export function createView3d(app, host, msg) {
     requestRender();
   }
 
-  /* ---- Handles on selected plant (grips.js), and the gate ----
+  /* ---- Handles on selected plant (grips.js), a gate, a piece of fence and the land ----
      The box the item takes is drawn in the selection colour over the model, and its handles are
      dots on a layer over the canvas, kept on their points as the camera moves: one on each edge
      and corner it stretches and one to turn it, on the ground; one on top for its height. A drag
      works on the ground under the pointer (the height on the upright through its middle), shows
-     the item as it would be and commits on release. The gate has one dot, dragged along the
-     fence. The orbit does not see a press on a dot, so the model stays where it is. */
-  let gz = null;   // { F, gate, box: LineSegments, marks: Group, dots: [{ el, k, p: Vector3 }] }
+     the item as it would be and commits on release. A gate has one more dot, dragged along the
+     fence; a piece of fence has one at each end and one that bends it in two. The orbit does not see a press on a dot, so the model stays where it is. */
+  let gz = null;   // { F, box: LineSegments, marks: Group, dots: [{ el, k, p: Vector3 }] }
   let gLayer = null, gTip = null, gGhost = null;
   /* The handles are drawn in the scene, as a modelling program draws them: small square grips on
      the edges and corners, a round one to turn it, a slim arrow standing on the top for its height,
@@ -2184,7 +2202,7 @@ export function createView3d(app, host, msg) {
       return m;
     };
     gz.sq = pts(k => /^[xy][+-]/.test(k) || k.startsWith('oc:land'), false);
-    gz.rd = pts(k => k === 'r' || k === 'gate' || k.startsWith('oc:fence') || k.startsWith('om:'), true);
+    gz.rd = pts(k => k === 'r' || k === 'm' || k.startsWith('e:') || k.startsWith('om:'), true);
     if (gz.dots.some(d => d.k === 'z')) {
       // An arrow both ways along the upright, one unit long with its foot at the origin, scaled
       // each frame to ARROW_PX on the screen: a slim shaft and a cone at each end
@@ -2212,13 +2230,13 @@ export function createView3d(app, host, msg) {
   // Put the marks where their dots are now
   function syncMarks() {
     if (!gz || !gz.marks) return;
-    const F = gz.F.gate || gz.F.site ? null : (gz.Fv || gz.F);
+    const F = lined(gz.F) ? null : (gz.Fv || gz.F);
     for (const m of [gz.sq, gz.rd]) {
       if (!m) continue;
       const pos = m.geometry.attributes.position;
       // Only the grips seen from here: none round the back of the box (the one held stays)
       let n = 0;
-      for (const d of m.userData.dots) if (!F || d === gz.active || !behindBox(F, d.p)) pos.setXYZ(n++, d.p.x, d.p.y, d.p.z);
+      for (const d of m.userData.dots) if (!F || d === gz.active || !behindBox(F, d.p, d.k)) pos.setXYZ(n++, d.p.x, d.p.y, d.p.z);
       m.geometry.setDrawRange(0, n);
       pos.needsUpdate = true; m.geometry.computeBoundingSphere();
     }
@@ -2230,6 +2248,8 @@ export function createView3d(app, host, msg) {
       gz.arrow.scale.setScalar(ARROW_PX * wpp);
     }
   }
+  // (the land and a piece of fence are lines on the ground, with no box round them)
+  const lined = F => !!(F.site || F.run);
   // Line segments round each outline [pg, z]
   function outlineGeo(list) {
     const v = [];
@@ -2259,20 +2279,26 @@ export function createView3d(app, host, msg) {
   }
   function dotsOf(F) {
     const out = [], W = (q, z) => new T.Vector3(...GR.toWorld(F, q[0], q[1]), z);
-    if (F.gate) return [{ k: 'gate', p: new T.Vector3(F.gate[0], F.gate[1], F.gateZ), tip: 'Gate' }];
+    if (F.run) {
+      const [a, b] = F.run, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], P = (k, q, tip) => out.push({ k, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip });
+      P('e:0', a, 'End of the fence (Alt: no snap)'); P('e:1', b, 'End of the fence (Alt: no snap)');
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 6) P('e:m', m, 'New corner');
+      return out;
+    }
     if (F.site) {
-      // The site: a square at each land corner, a dot at each fence corner, a dot mid-side to add one
-      for (const [which, pg] of [['land', F.land], ['fence', F.fence]]) {
+      // The site: a square at each land corner, a dot mid-side to add one
+      for (const [which, pg] of [['land', F.land]]) {
         pg.forEach((q, i) => {
           const b = pg[(i + 1) % pg.length];
-          out.push({ k: 'oc:' + which + ':' + i, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip: (which === 'land' ? 'Land' : 'Fence') + ' corner ' + (i + 1) + ' (Alt: no snap)' });
-          if (Math.hypot(b[0] - q[0], b[1] - q[1]) >= 6) out.push({ k: 'om:' + which + ':' + i, p: new T.Vector3((q[0] + b[0]) / 2, (q[1] + b[1]) / 2, 0.05), at: [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2], tip: 'New ' + which + ' corner' });
+          out.push({ k: 'oc:' + which + ':' + i, p: new T.Vector3(q[0], q[1], 0.05), at: q, tip: 'Land corner ' + (i + 1) + ' (Alt: no snap)' });
+          if (Math.hypot(b[0] - q[0], b[1] - q[1]) >= 6) out.push({ k: 'om:' + which + ':' + i, p: new T.Vector3((q[0] + b[0]) / 2, (q[1] + b[1]) / 2, 0.05), at: [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2], tip: 'New land corner' });
         });
       }
       return out;
     }
     for (const H of GR.planHandles(F)) out.push({ k: H.k, p: W(H.at, 0.05), tip: 'Size (Alt: about its middle)' });
     if (F.G.rot) out.push({ k: 'r', p: W(GR.rotHandle(F, rotGap(F)), 0.05), tip: 'Turn by 15° (Alt: by 1°)' });
+    if (F.it.type === 'gate') out.push({ k: 'm', p: new T.Vector3(F.c[0], F.c[1], 0.05), tip: 'Along the fence (Alt: no snap)' });
     if (F.G.z) out.push({ k: 'z', p: W([(F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2], F.top + 0.05), tip: 'Height' });
     return out;
   }
@@ -2280,15 +2306,13 @@ export function createView3d(app, host, msg) {
     clearGrips();
     if (!scene || !app.sel || walking) { requestRender(); return; }   // (no handles in a walk)
     let F = null;
-    if (app.sel === 'gate') {
-      const g = app.S.site && app.S.site.gate;
-      if (g) F = { gate: [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2], gateZ: (app.d.site.fenceH || 2.5) + 0.4 };
-    } else if (app.sel === 'site') {
+    if (app.sel === 'site') {
       const st = app.S.site;
-      if (st) F = { site: true, land: st.boundary, fence: st.fence };
+      if (st) F = { site: true, land: st.boundary };
     } else {
-      const it = app.d.items.find(i => i.id === app.sel), R = it && GR.gripsOf(it) && app.S.items[it.id];
-      F = R ? GR.gripFrame(R) : null;
+      const it = app.d.items.find(i => i.id === app.sel), R = it && app.S.items[it.id];
+      if (R && it.type === 'fence') F = { run: NET.endsOf(it, R.P), H: R.P.H, id: it.id };
+      else F = R && GR.gripsOf(it) ? GR.gripFrame(R) : null;
     }
     if (!F) { requestRender(); return; }
     if (!gLayer) {
@@ -2297,12 +2321,12 @@ export function createView3d(app, host, msg) {
       host.appendChild(gLayer);
     }
     gz = { F, dots: [], box: null };
-    if (F.site) {
-      // The two outlines drawn over the scene, the fence at the top of its mesh
-      gz.box = new T.LineSegments(outlineGeo([[F.land, 0.05], [F.fence, 0.05], [F.fence, app.d.site.fenceH || 2.5]]), new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
+    if (lined(F)) {
+      // The land's outline, or the piece of fence at its foot and its top, drawn over the scene
+      gz.box = new T.LineSegments(outlineGeo(F.site ? [[F.land, 0.05]] : [[F.run, 0.05], [F.run, F.H]]), new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
       gz.box.renderOrder = 4; gz.box.raycast = () => {};
       scene.add(gz.box);
-    } else if (!F.gate) {
+    } else {
       const lg = new T.BufferGeometry();
       lg.setAttribute('position', new T.Float32BufferAttribute(gripBox(F), 3));
       gz.box = new T.LineSegments(lg, new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 0.9 }));
@@ -2312,7 +2336,7 @@ export function createView3d(app, host, msg) {
     for (const D of dotsOf(F)) {
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'gate' || /^o[cm]:fence/.test(D.k) || /^om:/.test(D.k) ? ' is-gate' : '');
+      el.className = 'sdb-g3-dot' + (D.k === 'r' ? ' is-rot' : D.k === 'z' ? ' is-z' : D.k === 'm' || /^(e|om):/.test(D.k) ? ' is-gate' : '');
       el.title = D.tip; el.setAttribute('aria-label', D.tip); el.dataset.g = D.k;
       const dot = Object.assign({ el }, D);
       el.addEventListener('pointerdown', e => gripDown(e, dot));
@@ -2329,7 +2353,8 @@ export function createView3d(app, host, msg) {
   }
   /* Is world point p behind the item's own box, seen from the camera? The box is shrunk a little so
      the dots on its skin (its bottom edges and corners, its top) count as in front of it. */
-  function behindBox(F, p) {
+  function behindBox(F, p, k) {
+    if (k === 'm') return false;   // (a gate's own dot, in its middle)
     const e = 0.03, b = F.box, cam = camera.position;
     const a = GR.toLocal(F, [cam.x, cam.y]), q = GR.toLocal(F, [p.x, p.y]);
     const A = [a[0], a[1], cam.z], d = [q[0] - a[0], q[1] - a[1], p.z - cam.z];
@@ -2353,13 +2378,13 @@ export function createView3d(app, host, msg) {
   function placeGrips() {
     if (!gz || !camera) return;
     const w = host.clientWidth, hh = host.clientHeight, v = new T.Vector3();
-    const F = gz.F.gate || gz.F.site ? null : (gz.Fv || gz.F);
+    const F = lined(gz.F) ? null : (gz.Fv || gz.F);
     let c = null;
     if (F) { v.set(...GR.toWorld(F, (F.box.x0 + F.box.x1) / 2, (F.box.y0 + F.box.y1) / 2), 0.05).project(camera); c = [(v.x + 1) / 2 * w, (1 - v.y) / 2 * hh]; }
     for (const D of gz.dots) {
       v.copy(D.p).project(camera);
       // Off the screen, or round the back of the box from this view: no dot (the one held stays)
-      const off = v.z > 1 || v.z < -1 || (F && D !== gz.active && behindBox(F, D.p));
+      const off = v.z > 1 || v.z < -1 || (F && D !== gz.active && behindBox(F, D.p, D.k));
       D.el.hidden = off;
       if (off) continue;
       const x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * hh;
@@ -2388,7 +2413,7 @@ export function createView3d(app, host, msg) {
     el.setPointerCapture(e.pointerId);
     gz.active = D;
     controls.enabled = false;
-    const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: F.gate || F.site ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
+    const G = { D, F, m0: groundPt(e.clientX, e.clientY), z0: lined(F) ? 0 : heightAt(e.clientX, e.clientY, F.c), res: null, key: '' };
     const move = ev => gripDrag(G, ev);
     const up = ev => {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
@@ -2397,8 +2422,8 @@ export function createView3d(app, host, msg) {
       const done = () => { clearGhost3(); grips3d(); };
       if (ev.type !== 'pointerup' || !G.res) { done(); return; }
       if (F.site && G.res.bad) { app.toast(G.res.bad + ': the outline is as it was.'); done(); return; }
-      if (!F.gate && !F.site && !GR.gripChanged(F, G.res)) { done(); return; }
-      app.soon(() => { if (F.gate) app.moveGate(G.res); else if (F.site) app.setOutline(G.res.which, G.res.pg); else app.grip(F.id, G.res); }, done);
+      if (!lined(F) && !GR.gripChanged(F, G.res)) { done(); return; }
+      app.soon(() => { if (F.run) { if (D.k === 'e:m') app.bendRoute(F.id, D.at, G.res.to); else app.moveNode('fence', D.at, G.res.to); } else if (D.k === 'm') app.moveGate(G.res); else if (F.site) app.setOutline(G.res.which, G.res.pg); else app.grip(F.id, G.res); }, done);
     };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
@@ -2412,9 +2437,17 @@ export function createView3d(app, host, msg) {
   function gripDrag(G, e) {
     const F = G.F, k = G.D.k;
     let res = null;
-    if (F.gate) {
+    if (F.run) {
       const m = groundPt(e.clientX, e.clientY);
-      if (m && G.m0) res = GR.gateAt(app.d.site, [F.gate[0] + m[0] - G.m0[0], F.gate[1] + m[1] - G.m0[1]]);
+      if (m && G.m0) {
+        // On to the end of another piece near it, or a half metre
+        const q = [G.D.at[0] + m[0] - G.m0[0], G.D.at[1] + m[1] - G.m0[1]], r = Math.round, near = !e.altKey && app.d.items.filter(i => i.type === 'fence' && i.id !== F.id).flatMap(i => NET.endsOf(i)).filter(v => Math.hypot(v[0] - G.D.at[0], v[1] - G.D.at[1]) > 0.1).find(v => Math.hypot(v[0] - q[0], v[1] - q[1]) < 1);
+        const to = near || (e.altKey ? [r(q[0] * 100) / 100, r(q[1] * 100) / 100] : [r(q[0] * 2) / 2, r(q[1] * 2) / 2]), far = k === 'e:m' ? F.run : [F.run[k === 'e:0' ? 1 : 0]];
+        res = { to, far, label: far.map(v => Math.hypot(v[0] - to[0], v[1] - to[1]).toFixed(1) + ' m').join(' and ') };
+      }
+    } else if (k === 'm') {
+      const m = groundPt(e.clientX, e.clientY);
+      if (m && G.m0) { const g = gateTo(app.d, F.id, [F.c[0] + m[0] - G.m0[0], F.c[1] + m[1] - G.m0[1]], e.altKey); res = Object.assign(g, { P: {}, c: g.p }); }
     } else if (F.site) {
       const m = groundPt(e.clientX, e.clientY), [kind, which, i] = k.split(':');
       if (m && G.m0) {
@@ -2437,22 +2470,19 @@ export function createView3d(app, host, msg) {
       clearGhost3();
       if (F.site) {
         // The outline where it would go, flat on the ground (red when its sides would cross)
-        const z = res.which === 'fence' ? 0.08 : 0.06;
         gGhost = new T.Group();
-        const ln = new T.LineSegments(outlineGeo([[res.pg, z]].concat(res.which === 'fence' ? [[res.pg, app.d.site.fenceH || 2.5]] : [])), new T.LineBasicMaterial({ color: res.bad ? cssColor('--negative', '#C0392B') : cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 1 }));
+        const ln = new T.LineSegments(outlineGeo([[res.pg, 0.06]]), new T.LineBasicMaterial({ color: res.bad ? cssColor('--negative', '#C0392B') : cssColor('--accent2', '#1F7F63'), depthTest: false, transparent: true, opacity: 1 }));
         ln.renderOrder = 6; ln.raycast = () => {};
         gGhost.add(ln);
         const D = G.D, q = res.pg[res.i];
         if (q) { D.p.set(q[0], q[1], 0.05); syncMarks(); }
-      } else if (F.gate) {
-        // The opening where it would go, as a pane the height of the fence
-        const H = app.d.site.fenceH || 2.5, L = Math.max(0.5, res.gw), m = [(res.a[0] + res.b[0]) / 2, (res.a[1] + res.b[1]) / 2];
-        const mesh = new T.Mesh(new T.BoxGeometry(L, 0.3, H), new T.MeshBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), transparent: true, opacity: 0.45, depthWrite: false }));
-        mesh.position.set(m[0], m[1], H / 2); mesh.rotation.z = Math.atan2(res.b[1] - res.a[1], res.b[0] - res.a[0]);
-        mesh.renderOrder = 3; mesh.raycast = () => {};
-        gGhost = new T.Group(); gGhost.add(mesh);
-        for (const D of gz.dots) D.p.set(m[0], m[1], H + 0.4);
-        syncMarks();
+      } else if (F.run) {
+        // The piece where it would go, at its foot and its top
+        gGhost = new T.Group();
+        const ln = new T.LineSegments(outlineGeo(res.far.flatMap(q => [[[q, res.to], 0.06], [[q, res.to], F.H]])), new T.LineBasicMaterial({ color: cssColor('--accent2', '#1F7F63'), depthTest: false }));
+        ln.renderOrder = 6; ln.raycast = () => {};
+        gGhost.add(ln);
+        G.D.p.set(res.to[0], res.to[1], 0.05); syncMarks();
       } else {
         try { gGhost = ghostOf({ S: layoutItem(app.d, GR.grippedItem(F.it, res)), ids: [F.id] }); } catch (err) { console.error(err); }
         if (gz.box) { gz.box.geometry.setAttribute('position', new T.Float32BufferAttribute(gripBox(F, res), 3)); }
@@ -2595,7 +2625,7 @@ export function createView3d(app, host, msg) {
     get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },
     // Where the figure is and what it faces (for the audit)
-    walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: gateF, flying: !!fly, dims: dimsOn, dist: camD } : null };
+    walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: Object.fromEntries(gateOpen), flying: !!fly, dims: dimsOn, dist: camD } : null };
   app.view3d = api;
   return api;
 }

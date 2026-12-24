@@ -16,7 +16,8 @@
 import { knit, roadCorners } from './net.js';
 import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf, simplify, plotSides } from './plot.js';
-import { blankDesign, newYard, newEl, figs, today, normalise, isEnd, isDiam, breakersOf } from './model.js';
+import { lay, placeWatch, isSecurity } from './perimeter.js';
+import { bareDesign, newYard, newEl, figs, today, normalise, isEnd, isDiam, breakersOf } from './model.js';
 import { runChecks, SITE_RULES } from './checks.js';
 import { DEFS, resolveParams } from './library.js';
 import { classOf, yardClass, safety, oilClearance, clearanceN } from './classes.js';
@@ -373,7 +374,7 @@ export function generate(input, onValidated) {
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
-    return { d, fit, txSize: !options.txSize && transformerSize(S, blocks) };
+    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks) };
   };
   let best = attempt(o);
   // Moving the yard cannot separate two leads attached to the same tank.
@@ -420,6 +421,9 @@ export function generate(input, onValidated) {
   }
   if (!best.fit.ok) { lastTrial = best.d || null; return refuse(best.fit, best.fit.reason); }
   if (o.siteMode === 'fixed') lastFit = best.fit;
+  // The fence and its gate as items, and the lighting and the cameras round the yard as it now stands
+  lay(best.d);
+  placeWatch(best.d, best.S);
   return best.d;
 }
 
@@ -497,7 +501,7 @@ function candidate(o, seen) {
   o.hvConn = o.hvConn === 'cable' ? 'cable' : 'bush';
   o.lvConn = o.lvConn === 'cable' || o.lvConn === 'bush' ? o.lvConn : 'auto';
   if (o.hvMode === 'indoor') return candidateIndoor(o);
-  const d = blankDesign();
+  const d = bareDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
   const c0 = classOf(+o.kv || 132);
@@ -550,7 +554,7 @@ function sizeSwitchgear(y, only) {
 // An indoor substation (indoorStation): the higher voltage board in its hall, the rest round it
 function candidateIndoor(o) {
   o.hvConn = 'cable';
-  const d = blankDesign();
+  const d = bareDesign();
   d.meta.title = o.title || 'New substation';
   d.meta.date = today();
   const c0 = yardClass(+o.kv || 150);
@@ -2778,7 +2782,7 @@ function fitSite(ctx) {
 
 // Group primitives in one pass instead of scanning the entire yard per item.
 function itemBounds(S) {
-  const groups = new Map(Object.keys(S.items).map(id => [id, []]));
+  const groups = new Map(Object.keys(S.items).filter(id => !isSecurity(S.items[id].item)).map(id => [id, []]));
   for (const p of S.prims) if (p.m !== 'stone' && !p.only2d) groups.get(p.o)?.push(p);
   const bounds = new Map();
   for (const [id, group] of groups) bounds.set(id, bboxOf(project(group, { mode: 'plan' })));

@@ -25,8 +25,9 @@ import { refit } from './refit.js';
 import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
 import { createAside } from './aside.js';
 import * as NET from './net.js';
-import { applyGrip, gateAt, gateFor, setGate } from './grips.js';
+import { applyGrip } from './grips.js';
 import * as OL from './outline.js';
+import * as PM from './perimeter.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
 import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
@@ -119,6 +120,7 @@ function editOf(fn, opts, before) {
   const sig0 = opts.track === false || opts.style || opts.record ? null : SL.sigOf(app.d);
   let joined = null;
   const res = fn(app.d);
+  PM.settleLine(app.d, opts.style || opts.record ? null : JSON.parse(before));   // (the fence and its gates as they now stand: perimeter.js)
   if (!opts.style && !opts.record) { CN.letGoWires(app.d, app.S); joined = CN.syncFeeds(app.d); }
   let edited = JSON.stringify(app.d);
   // (what the reader changed, before what follows from it moves: Arrange takes only theirs as placed)
@@ -345,7 +347,7 @@ function pinWords(was, list) {
 function restoreTo(entry, from, to) {
   to.push({ s: JSON.stringify(app.d), label: entry.label });
   app.d = normalise(JSON.parse(entry.s));
-  if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site' && app.sel !== 'gate') app.sel = null;
+  if (app.sel && !findAny(app.d, app.sel) && app.sel !== 'site') app.sel = null;
   app.last = null;
   offerMoves(null);
   refresh();
@@ -357,10 +359,10 @@ app.doRedo = () => { app.settle(); const e = app.redo.pop(); if (!e) return; res
 // A whole new design (Quick Builder, a template, a file, Clear): one undo step. Every one but a
 // file keeps the drawing style the reader set (opts.file: the file's own style)
 app.load = function (design, label, opts = {}) {
-  const had = app.d.yards.length || app.d.items.length;
+  const had = !PM.isEmpty(app.d);
   const look = opts.file ? null : app.d.draw;
   app.commit(label, () => {
-    app.d = normalise(design);
+    app.d = PM.settleWatch(normalise(design), layout);
     if (look) {
       for (const k of LOOK_KEYS.concat(SHOW_KEYS, ['screen'])) { if (look[k] !== undefined) app.d.draw[k] = clone(look[k]); else delete app.d.draw[k]; }
       app.d.draw.sheet = sheetFor(app.d.draw.std || 'iso', app.d.draw.sheet);
@@ -446,7 +448,7 @@ function refresh(opts = {}, scene, rules) {
   try { app.rules = rules || ruleIssues(app.d, app.S); } catch (e) { console.error(e); app.rules = []; }
   if (!opts.style) checkSoon(opts);
   app.rev++;
-  if (app.sel && app.sel !== 'site' && !(app.sel === 'gate' && app.S.site && app.S.site.gate && app.d.site.gateW > 0) && !findAny(app.d, app.sel)) app.sel = null;
+  if (app.sel && app.sel !== 'site' && !findAny(app.d, app.sel)) app.sel = null;
   if (opts.view) setView(opts.view, true);
   sections();
   for (const sel of document.querySelectorAll('[data-nb]')) sel.value = app.d.nb || 'always';
@@ -483,7 +485,7 @@ function showAlert(t) { const a = $('sdbAlert'); a.textContent = t; }
 function emptyMsg() {
   const m = $('sdbCanvasMsg');
   if (app.view === '3d') return;
-  const empty = !app.d.yards.length && !app.d.items.length;
+  const empty = PM.isEmpty(app.d);
   m.hidden = !empty;
   const k = app.view === 'sld' ? 'sld' : 'plan';
   if (empty && m.dataset.empty !== k) {
@@ -570,7 +572,6 @@ app.duplicateGroup = function () {
 app.selOwners = function () {
   const id = app.sel;
   if (!id || id === 'site') return [];
-  if (id === 'gate') return ['gate'];
   const f = findAny(app.d, id);
   if (!f) return [];
   if (f.kind === 'yard') return [id, ...f.yard.buses.map(b => b.id)];
@@ -578,8 +579,7 @@ app.selOwners = function () {
   return [id];
 };
 app.nameOf = function (o) {
-  if (o === 'site') return 'Site fence';
-  if (o === 'gate') return 'Gate';
+  if (o === 'site') return 'Land';
   const f = findAny(app.d, o);
   if (!f) return o;
   if (f.kind === 'el') return f.bay.name + ' ' + (f.el.desig || '') + ' ' + (DEFS[f.el.type].short || DEFS[f.el.type].name);
@@ -816,7 +816,7 @@ app.addPart = function (part) {
 };
 
 /* ---- Roads and trenches: drawn on the plan, piece by piece, joined where they meet (net.js) ---- */
-const ROUTE_WORD = { road: 'road', trench: 'cable trench' };
+const ROUTE_WORD = { road: 'road', trench: 'cable trench', fence: 'fence' };
 app.startRoute = function (type, at) {
   if (app.view !== 'plan') setView('plan');
   stage.startRoute(type, at);
@@ -829,8 +829,9 @@ app.startWire = function (kind, at) {
 app.routeWord = t => ROUTE_WORD[t] || t;
 // Draw a piece from a to b; gives back the ids made (empty when refused)
 app.addRoute = (type, a, b) => app.commit('Draw ' + ROUTE_WORD[type], d => {
-  const ids = NET.addRoute(d, type, a, b), g = type === 'road' && gateFor(d, ids);
-  if (g) setGate(d.site, g);
+  const ids = NET.addRoute(d, type, a, b);
+  // (a road taken out through the fence goes through a gate: the main one, or one more)
+  if (type === 'road') PM.gateForRoad(d, ids);
   return ids;
 }, { keepSel: true }) || [];
 app.moveNode = function (type, from, to) {
@@ -843,14 +844,12 @@ app.grip = function (id, res) {
   const what = res.P && Object.keys(res.P).length ? 'Size' : 'Turn';
   app.commit(what + ' ' + (it.desig || DEFS[it.type].short), d => applyGrip(d, id, res));
 };
-// The gate to a new place on the fence (gateAt in grips.js)
+// A gate to a new place, in the fence there or in none (gateTo in perimeter.js)
 app.moveGate = function (g, opts = {}) {
-  if (!g) return;
-  const s = app.d.site, same = g.side ? g.side === s.gateSide : g.edge === s.gateEdge;
-  if (same && Math.abs(g.pos - s.gatePos) < 1e-4) return;
-  app.commit('Move the gate', d => { setGate(d.site, g); }, opts);
+  const it = g && app.d.items.find(i => i.id === g.id);
+  if (!it || (Math.hypot(it.x - g.p[0], it.y - g.p[1]) < 0.005 && (it.rot || 0) === g.rot)) return;
+  app.commit('Move ' + it.desig, d => { PM.putGate(d, g); }, opts);
 };
-// A rectangle's gate is on a named side, an outline's on a numbered one
 // The land or the fence made a new outline (outline.js), the design moving with the land
 app.setOutline = function (which, pg, what) {
   app.commit(what || (which === 'land' ? 'Change the land' : 'Change the fence'), d => { OL.setOutline(d, which, pg); });
@@ -868,12 +867,19 @@ app.drawPlot = async function () {
 app.setFenceBack = function () {
   app.commit('Set the fence back from the land', d => { OL.setBackAgain(d); });
 };
-// The gate stretched from one end (gateSpan in grips.js): its width and its new middle
-app.sizeGate = function (g) {
-  const s = app.d.site;
-  if (!g || ((g.side ? g.side === s.gateSide : g.edge === s.gateEdge) && Math.abs(g.pos - s.gatePos) < 1e-4 && Math.abs(g.gw - s.gateW) < 1e-6)) return false;
-  app.commit('Size the gate', d => { setGate(d.site, g); d.site.gateW = g.gw; });
-  return true;
+// A fence with a gate round land that has none
+app.fenceRound = function () {
+  app.commit('Fence the land', d => { PM.fenceRound(d); });
+};
+// What every piece of the fence, and the gates in it, take from the piece P is read off (perimeter.js)
+app.fenceAlike = function (id) {
+  app.commit('Make the whole fence alike', d => { PM.alike(d, id); });
+};
+// Lighting poles or cameras round the yard, beside those there are
+app.placeWatch = function (what) {
+  const n = app.commit(what === 'cameras' ? 'Place cameras' : 'Place lighting', d => PM.placeWatch(d, app.S, { lights: what !== 'cameras', cameras: what === 'cameras' }).map(i => i.id), { keepSel: true });
+  if (!n || !n.length) toast(what === 'cameras' ? 'No room for more cameras.' : 'No room for more lighting poles.', 'warn');
+  else toast('Placed ' + n.length + (what === 'cameras' ? n.length === 1 ? ' camera' : ' cameras' : n.length === 1 ? ' lighting pole' : ' lighting poles') + '.', 'ok', true);
 };
 // Bend a piece: split it at p, and move the new joint to `to`
 app.bendRoute = function (id, p, to) {
@@ -891,7 +897,7 @@ function yardBy(m) {
   return y;
 }
 function dropTarget(part, at) {
-  const f = at.o && at.o !== 'site' && at.o !== 'gate' ? findAny(app.d, at.o) : null;
+  const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
     if (!bay && at.kind === 'sec' && at.secBay) bay = (findAny(app.d, at.secBay) || {}).bay;
@@ -1028,7 +1034,8 @@ app.previewDrop = function (part, at) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
       id = E.addItem(d, part.type, t.at[0], t.at[1], { S: app.S });
-      text = nm + ' at ' + enText(app.d, t.at);
+      const it = part.type === 'gate' && d.items.find(i => i.id === id), on = it && PM.gateTo(d, id, [it.x, it.y], true);
+      text = on && on.on ? nm + ' ' + on.label.replace(/^In/, 'in') : nm + ' at ' + enText(app.d, t.at);
     } else if (part.kind === 'yard') {
       const kv = nextKv();
       id = E.addYard(d, kv, t.at);
@@ -1173,7 +1180,7 @@ app.previewOrder = o => o ? sldPreview(o, (d, t) => ({ id: SL.applyOrder(d, t), 
 /* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ---- */
 const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
 app.arrange = function () {
-  if (!app.d.yards.length && !app.d.items.length) { toast('There is nothing to lay out yet.', 'warn'); return null; }
+  if (PM.isEmpty(app.d)) { toast('There is nothing to lay out yet.', 'warn'); return null; }
   if (!arrDue()) { toast('The plan matches the SLD already.'); return null; }
   let rep = null;
   app.commit('Arrange the plan', d => { rep = arrange(d); }, { force: true, fit: true, track: false });
@@ -1267,14 +1274,14 @@ app.toast = (m, s) => toast(m, s);
 /* ---- Nudge and turn the selection from the keyboard ---- */
 function nudge(dx, dy, big) {
   if (app.multi.length > 1) { const st = big ? 10 * app.snapItem() : app.snapItem(); app.moveGroup(dx * st, dy * st, { merge: 'ngroup' }); return true; }
-  if (app.sel === 'gate' && app.S.site && app.S.site.gate) {
-    // Along the fence, onto the next side at a corner
-    const g = app.S.site.gate, st = big ? 5 : 0.5, m = [(g.a[0] + g.b[0]) / 2 + dx * st, (g.a[1] + g.b[1]) / 2 + dy * st];
-    app.moveGate(gateAt(app.d.site, m), { merge: 'ngate' });
-    return true;
-  }
   const f = app.sel && findAny(app.d, app.sel);
   if (!f) return false;
+  if (f.kind === 'item' && f.item.type === 'gate') {
+    // Along the fence, onto the next piece at its end
+    const st = big ? 5 : 0.5;
+    app.moveGate(PM.gateTo(app.d, f.item.id, [f.item.x + dx * st, f.item.y + dy * st]), { merge: 'n' + f.item.id });
+    return true;
+  }
   if (f.kind === 'mark' || f.kind === 'cut') {
     const st = app.view === 'sld' ? (big ? 10 : 1) / stage.map.k : (big ? 10 : 1) * app.snapItem();
     stage.draft.shift(app.sel, app.view === 'sld' ? [dx * st, -dy * st] : [dx * st, dy * st], { merge: 'n' + app.sel });
@@ -1316,7 +1323,8 @@ function turn(back) {
   else if (f.bay && isFree(f.bay) && (f.kind === 'bay' || f.bay.eq.length < 2)) app.turnBy(f.bay.id, back ? -90 : 90);
   else if (f.kind === 'el') app.commit('Turn ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.rot = g.el.rot === 180 ? 0 : 180; });
   else if (f.kind === 'mark' && (f.mark.k === 'sym' || f.mark.k === 'text')) app.commit('Turn ' + app.nameOf(app.sel), d => { const q = findAny(d, f.mark.id).mark; q.rot = (((q.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; if (!q.rot) delete q.rot; }, { style: true });
-  else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id); i.rot = (((i.rot || 0) + (back ? -90 : 90)) % 360 + 360) % 360; });
+  // (a gate in a fence swings out for in; a piece of fence faces the other way)
+  else if (f.kind === 'item') app.commit('Turn ' + f.item.desig, d => { const i = d.items.find(v => v.id === f.item.id), by = i.type === 'gate' && PM.gateTo(d, i.id, [i.x, i.y], true).on ? 180 : back ? -90 : 90; i.rot = (((i.rot || 0) + by) % 360 + 360) % 360; });
 }
 
 /* ---- Toasts ---- */
@@ -1528,7 +1536,7 @@ $('sdbOpenInput').addEventListener('change', e => {
   });
 });
 $('sdbClear').addEventListener('click', () => {
-  if (!app.d.yards.length && !app.d.items.length) return;
+  if (PM.isEmpty(app.d)) return;
   if (!confirm('Clear the whole design? Undo brings it back.')) return;
   app.load(blankSld(), 'Cleared the design', { view: 'sld' });
 });
@@ -1595,7 +1603,7 @@ document.addEventListener('keydown', e => {
   if (stage.draft.on && e.key === 'Enter') { e.preventDefault(); stage.draft.finish(); return; }
   if (stage.draft.on && e.key === 'Backspace') { e.preventDefault(); stage.draft.back(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && app.multi.length > 1) { e.preventDefault(); app.removeGroup(); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site' && app.sel !== 'gate') { e.preventDefault(); app.remove(app.sel); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && app.sel && app.sel !== 'site') { e.preventDefault(); app.remove(app.sel); return; }
   if ((e.key === 'r' || e.key === 'R') && app.multi.length > 1) { app.turnGroup(e.shiftKey); return; }
   if (e.key === 'r' || e.key === 'R') { turn(e.shiftKey); return; }
   if (e.key.startsWith('Arrow') && app.sel) {
@@ -1619,10 +1627,10 @@ if (window.Persist && typeof Persist.init === 'function') {
 }
 let first = true;
 if (restored && restored.d && typeof restored.d === 'object') {
-  app.d = normalise(restored.d);
+  app.d = PM.settleWatch(normalise(restored.d), layout);
   app.qb = restored.qb && typeof restored.qb === 'object' ? restored.qb : null;
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
-  first = !app.d.yards.length && !app.d.items.length;
+  first = PM.isEmpty(app.d);
 }
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });
