@@ -127,11 +127,21 @@
       var held = [], b = blocks[i];
       if(b.t === 'h'){ held.push(DRAW.h(b)); b = blocks[++i]; }
       if(b && b.t === 'p' && blocks[i + 1] && (/^(fig|eq|metrics|pairs)$/.test(blocks[i + 1].t) || short(blocks[i + 1]))){ held.push(DRAW.p(b)); b = blocks[++i]; }
+      // What stands over a long table goes to the next page with it when only the table's first rows would not fit:
+      // room for them is kept under the caption, and the table then starts inside that room.
+      if(b && b.t === 'table' && !short(b)){
+        var long = DRAW.table(b).stack;
+        if(b.text) held.push(long.shift());
+        held.push({ text: '', margin: [0, 0, 0, 84] });
+        long[0].margin = [0, -84, 0, 0];
+        out.push({ stack: held, unbreakable: true }, { stack: long });
+        continue;
+      }
       if(b) held.push(DRAW[b.t](b));
       // A paragraph of ordinary length moves to the next page whole, never leaving a line of itself behind.
       if(b && b.t === 'p' && held.length === 1 && b.text.length < 900) held[0] = { stack: [held[0]], unbreakable: true };
       if(b && b.t === 'eq' && is(i + 1, 'where')) held.push(DRAW.where(blocks[++i]));
-      out.push(held.length === 1 ? held[0] : { stack: held, unbreakable: !(b && b.t === 'table' && b.rows.length > 22) });
+      out.push(held.length === 1 ? held[0] : { stack: held, unbreakable: true });
       // What a figure shows is said right after it, whole: under it, or at the top of the next page where it does not fit.
       if(b && b.t === 'fig' && is(i + 1, 'p') && !is(i + 2, 'fig')) out.push({ stack: [DRAW.p(blocks[++i])], unbreakable: true });
     }

@@ -511,7 +511,7 @@ const PAGES = [
     charts: ['dispCanvas'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="areas"]');
-      await page.waitForFunction(() => window.Chart && Chart.getChart('dispCanvas') && Chart.getChart('dispCanvas').scales.yCurt && !document.getElementById('runBtn').disabled, null, { timeout: 60000 });
+      await page.waitForFunction(() => window.Chart && Chart.getChart('dispCanvas') && Chart.getChart('dispCanvas').scales.yCurt && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true', null, { timeout: 60000 });
       await page.waitForTimeout(400);
     },
   },

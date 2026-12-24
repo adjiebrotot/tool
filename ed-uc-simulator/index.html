@@ -157,6 +157,7 @@
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../shared.css?v=20261223">
+<link rel="stylesheet" href="../report/button.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../tour-shared.css">
 </head>
@@ -314,6 +315,7 @@
   <div class="btn-row">
     <p class="stale-note" id="staleNote" role="status">The network changed. Press Run dispatch to solve it.</p>
     <button class="btn-primary" id="runBtn" style="flex:1" title="Run dispatch (Ctrl+Enter)">▶ Run dispatch</button>
+    <button type="button" class="report-link" id="reportBtn" hidden>Download Report</button>
   </div>
 </aside>
 
@@ -549,6 +551,7 @@
 <script src="ed-draw.js"></script>
 <script src="ed-editor.js"></script>
 <script src="ed-charts.js"></script>
+<script src="../report/button.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../tour-shared.js"></script>

@@ -946,7 +946,7 @@ export function edProbe() {
 export function edSolved() {
   const E = window.__ed, a = E && E.app, r = a && a.res && a.res.report, btn = document.getElementById('runBtn');
   const cost = document.getElementById('mCost');
-  if (!r || !r.ok || !a.solvedKey || !btn || btn.disabled || btn.classList.contains('needs-run') || !cost) return false;
+  if (!r || !r.ok || !a.solvedKey || !btn || btn.getAttribute('aria-busy') === 'true' || btn.classList.contains('needs-run') || !cost) return false;
   return a.solvedKey === E.solveKey() && /\d/.test(cost.textContent) && !cost.classList.contains('neg');
 }
 
