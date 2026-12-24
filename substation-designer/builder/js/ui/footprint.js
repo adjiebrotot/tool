@@ -15,6 +15,20 @@ import { isTx } from '../windings.js';
 import { layout } from '../layout.js';
 import { project, bboxOf } from '../project.js';
 import { landOf, fenceOf } from '../plot.js';
+import { generate, lastFit, lastTrial } from '../generator.js';
+
+// The worker and its main-thread fallback show the same trial. A sketch
+// failure must never prevent a validated design from loading.
+export function fitPreview(o) {
+  let foot = null;
+  const sketch = (d, S) => {
+    try { foot = footprint(d, S); } catch (err) { console.error(err); }
+  };
+  const d = generate(o, sketch);
+  if (!d && lastTrial) sketch(lastTrial);
+  const fit = lastFit ? JSON.parse(JSON.stringify(lastFit)) : null;
+  return { ok: !!d, d, fit, foot };
+}
 
 const D2R = Math.PI / 180;
 const r2 = v => Math.round(v * 100) / 100;
@@ -37,10 +51,10 @@ const areaOf = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const 
 const EL_K = { ds: 'ds', es: 'ds', cb: 'cb', cbdt: 'cb' };
 const BAY_K = { line: 'line', cable: 'cable', tx: 'tx', spare: 'spare' };
 
-export function footprint(d) {
-  const dn = normalise(d);
-  const S = layout(dn, { drawingOnly: true, includeSite: false });
-  const shapes = project(S.prims, { mode: 'plan' });
+export function footprint(d, checked) {
+  const dn = checked ? d : normalise(d);
+  const S = checked || layout(dn, { drawingOnly: true, includeSite: false });
+  const shapes = project(checked ? S.prims.slice(0, S.plantCount) : S.prims, { mode: 'plan' });
   const hv = dn.yards.reduce((a, y) => (!a || +y.kv > +a.kv ? y : a), null);
   const rot = hv ? +hv.rot || 0 : 0, c = Math.cos(rot * D2R), s = Math.sin(rot * D2R);
   // The site turned back by the main yard's turn, y flipped for the screen

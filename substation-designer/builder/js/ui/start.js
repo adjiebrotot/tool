@@ -8,14 +8,14 @@
    design replaces the plan sketch, drawn in the plot with an arrow to north, says at once whether
    it builds, and is what Build loads, without making it again. */
 
-import { QB_DEFAULTS, TEMPLATES, generate, lastFit, lastTrial, turnOf, sidesOf } from '../generator.js';
+import { QB_DEFAULTS, TEMPLATES, generate, lastFit, turnOf, sidesOf } from '../generator.js';
 import { SCHEMES } from '../model.js';
 import { KVS } from './standard.js';
 import { h, num, text, select, toggle, group, two, three } from './fields.js';
 import { llToXY } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { planSketch, sldSketch, fittedSketch } from './preview.js';
-import { footprint } from './footprint.js';
+import { fitPreview } from './footprint.js';
 import { circuitsGroup, countsOf, circuitsOnto } from './circuits.js';
 
 const SCHEME_SUB = { ring: 'Four breakers for up to four circuits, six for up to six.' };
@@ -117,12 +117,8 @@ export function createStart(app, overlay, body) {
     setTimeout(() => settle(job.key, fitHere(job.o)), 30);
   }
   function fitHere(o) {
-    try {
-      const d = generate(o), fit = lastFit ? JSON.parse(JSON.stringify(lastFit)) : null;
-      let foot = null;
-      try { const s = d || lastTrial; if (s) foot = footprint(s); } catch (e) { console.error(e); }
-      return { ok: !!d, d, fit, foot };
-    } catch (e) { console.error(e); return { ok: false, d: null, fit: null, foot: null, err: String((e && e.message) || e) }; }
+    try { return fitPreview(o); }
+    catch (e) { console.error(e); return { ok: false, d: null, fit: null, foot: null, err: String((e && e.message) || e) }; }
   }
   function settle(key, res) {
     if (busy && busy.key === key) busy = null;

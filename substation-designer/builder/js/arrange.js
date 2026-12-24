@@ -23,7 +23,7 @@ import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
-  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot } from './generator.js';
+  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlan, lvPlan } from './generator.js';
 import { isTx, isLow, outlineOf, cabled, resistorsOf } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
@@ -248,23 +248,33 @@ function fireWalls(d, y, feeds, only) {
 }
 
 /* ---- The turn of a site laid out whole ------------------------------------------------------
-   The builder's way: the higher voltage bays face where most of their lines and cables come from
-   (their ends' el.entry), the whole site turned a quarter at a time to make them (fitSite, with
+   The builder's way: favour straight overhead exits, using the mean bearing
+   to break ties. The whole site turns a quarter at a time (fitSite, with
    the site works). Until that turn the bays are laid out unturned, so a bearing is read as it
    will stand after it (entryVec). */
 let preTurn = 0;
 const entryVec = (d, deg) => bearingVec(d, (+deg || 0) + preTurn);
-function hvTurn(d, hv) {
-  let sx = 0, sy = 0;
-  for (const b of hv.bays) {
+function circuitsOf(d, y) {
+  const out = [];
+  for (const b of y.bays) {
     const end = !b.feeds && !b.inline && endOf(b);
-    if (!end) continue;
-    const v = bearingVec(d, end.entry);
-    sx += v[0]; sy += v[1];
+    if (end) out.push({ kind: end.type === 'gantry' ? 'line' : 'cable', bear: +end.entry + (+d.site.north || 0) + preTurn });
   }
-  if (Math.hypot(sx, sy) < 1e-6) return 0;
-  const mb = Math.atan2(sx, sy) / D2R;   // (the model bearing they come from, clockwise from +y)
-  return ((Math.round(-mb / 90) % 4) + 4) % 4;
+  return out;
+}
+function hvTurn(d, hv, outdoor) {
+  const high = circuitsOf(d, hv);
+  let sx = 0, sy = 0;
+  for (const c of high) {
+    sx += Math.sin(c.bear * D2R); sy += Math.cos(c.bear * D2R);
+  }
+  const mb = Math.hypot(sx, sy) < 1e-6 ? 0 : Math.atan2(sx, sy) / D2R;
+  const preferred = (360 - Math.round(-mb / 90) * 90) % 360;
+  const txs = new Set(hv.bays.filter(b => b.feeds?.w === 'hv').map(b => b.feeds.item));
+  const lv = outdoor.find(y => y !== hv && y.bays.some(b => b.feeds?.w === 'lv' && txs.has(b.feeds.item)));
+  const room = hv.bays.filter(b => !b.inline && !isEnd(b) && b.kind !== 'spare').length - hv.buses.length;
+  const { face } = circuitPlan(high, lv ? circuitsOf(d, lv) : [], hv.scheme, room, preferred);
+  return ((360 - face) / 90) % 4;
 }
 
 /* ---- Bays' sides --------------------------------------------------------------------------
@@ -281,7 +291,7 @@ function sideFor(d, y, bay, feeds, txSide) {
   }
   // A line or cable whose end says where it comes from (el.entry): the side of the busbars facing it
   const end = bay.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
-  if (end) return sideFacing(d, y, end.entry);
+  if (end) return y.scheme === 'mtb' ? 1 : sideFacing(d, y, end.entry);
   // (in a yard turned square to its transformers, feeders stand on both sides: the nearest one's)
   if (bay.kind !== 'spare' && squareYard(d, y, feeds)) {
     const near = y.bays.filter(b => b !== bay && !b.inline && !isEnd(b) && !b.feeds && b.kind !== 'spare').sort((a, b) => Math.abs(a.col - bay.col) - Math.abs(b.col - bay.col))[0];
@@ -292,7 +302,7 @@ function sideFor(d, y, bay, feeds, txSide) {
 // Of the two sides of a yard's busbars, the one whose bays face nearer a true bearing
 function sideFacing(d, y, bearing) {
   const R = y.rot * D2R, sv = [-Math.sin(R), Math.cos(R)], v = entryVec(d, bearing);
-  return sv[0] * v[0] + sv[1] * v[1] >= 0 ? 1 : -1;
+  return sv[0] * v[0] + sv[1] * v[1] >= -1e-9 ? 1 : -1;
 }
 function setSide(y, bay, side) {
   if (side == null || side === bay.side) return false;
@@ -305,19 +315,27 @@ function sideToward(y, it) { const s = frame(y).us(it.x, it.y)[1]; return s >= 0
 /* ---- Bays at a busbar's end -----------------------------------------------------------------
    The builder's way (generator.js buildBays, lvEnds): on a single busbar a line or cable whose line
    goes off square to the bays across the busbars (its end's el.entry, left or right of them) stands
-   at that end of the busbar, in line with it, and leaves straight on: the first each way in the
-   diagram's order, the others across the busbars at that end, their lines turning at the first
+   at that end of the busbar, in line with it, and leaves straight on: overhead lines first,
+   then in diagram order. Others stay across the busbars, their lines turning at the first
    tower. Each busbar section keeps a bay across it. sq gives a bay's way (-1, 1, or 0 across). */
 function standEnds(d, y, sq, keep = 1) {
   if (isIndoor(y) || (y.scheme !== 'sbb' && y.scheme !== 'sbbs') || !y.buses.length) return 0;
-  const cols = y.bays.filter(b => !b.inline && !isEnd(b));
-  const first = cols.filter(b => sq(b) < 0).sort((a, b) => a.col - b.col)[0], last = cols.filter(b => sq(b) > 0).sort((a, b) => b.col - a.col)[0];
+  const cols = y.bays.filter(b => !b.inline && !isEnd(b) && b.kind !== 'spare');
+  const overhead = b => endOf(b)?.type === 'gantry' ? 1 : 0;
   const ends = [];
-  if (first) ends.push([first, -1]);
-  if (last) ends.push([last, 1]);
-  while (ends.length && cols.length - ends.length < Math.max(keep, y.buses.length)) ends.pop();
-  for (const [b, e] of ends) {
+  for (const e of [-1, 1]) {
+    if (y.bays.some(b => isEnd(b) && b.end === e)) continue;
     const u = y.buses.slice().sort((p, q) => e < 0 ? (p.from ?? -1e9) - (q.from ?? -1e9) : (q.to ?? 1e9) - (p.to ?? 1e9))[0];
+    // Keep the circuit on its own section.
+    const section = cols.filter(b => !b.eq.some(x => x.bus && x.bus !== u.id));
+    if (section.length < 2) continue;
+    const eligible = section.filter(b => sq(b) === e);
+    const b = eligible.sort((a, b) => overhead(b) - overhead(a) || e * (b.col - a.col))[0];
+    if (b) ends.push({ b, e, u });
+  }
+  ends.sort((a, z) => overhead(z.b) - overhead(a.b));
+  while (ends.length && cols.length - ends.length < Math.max(keep, y.buses.length)) ends.pop();
+  for (const { b, e, u } of ends) {
     b.end = e; b.bus = u.id; b.side = 1;
     E.retie(y, b);
   }
@@ -399,17 +417,7 @@ function placeLV(d, ly, hv, list, feeds, road) {
 const endOf = b => b.eq.find(e => (e.type === 'gantry' || e.type === 'cse') && e.entry != null && !e.link);
 const squareTo = (ly, hv) => ((ly.rot - hv.rot) % 180 + 180) % 180 === 90;
 function wantsSquare(d, ly, hv, side) {
-  const Y = hv.rot * D2R, uH = [Math.cos(Y), Math.sin(Y)], sH = [-uH[1], uH[0]];
-  // (as the builder turns its own, generator.js planCircuits: where more of its feeders then leave
-  // straight toward where their lines go, one each way standing at an end of an unturned busbar)
-  let left = 0, right = 0, on = 0;
-  for (const b of ly.bays) {
-    const end = !b.feeds && !b.inline && endOf(b);
-    if (!end) continue;
-    const v = entryVec(d, end.entry), a = v[0] * uH[0] + v[1] * uH[1], sv = (v[0] * sH[0] + v[1] * sH[1]) * side;
-    if (Math.abs(a) > Math.abs(sv)) { if (a > 0) right++; else left++; } else if (sv > 0) on++;
-  }
-  return left + right + Math.min(1, on) > on + Math.min(1, left) + Math.min(1, right);
+  return lvPlan(circuitsOf(d, ly), (side > 0 ? 0 : 180) - hv.rot).turn;
 }
 function placeLVSquare(d, ly, hv, list, feeds, road) {
   const inc = ly.bays.filter(b => b.feeds && isLow(b.feeds.w) && list.some(t => t.it.id === b.feeds.item));
@@ -672,7 +680,7 @@ function whole(d) {
     return out;
   };
   // (turned with the site works, which a site whose works the reader drew does not get)
-  const turn = hv && !civil ? hvTurn(d, hv) : 0;
+  const turn = hv && !civil ? hvTurn(d, hv, outdoor) : 0;
   preTurn = 90 * turn;
   if (hv) {
     hv.rot = 0; hv.x = 0; hv.y = 0;
@@ -736,7 +744,8 @@ function whole(d) {
   }
   const held = new Set(kept.map(K => K.it));
   const rest = loose.filter(it => !held.has(it) && it.type !== 'ner' && !besideOf(d, it.id));
-  const busy = ground(d, new Set(loose.map(it => it.id))), b = extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
+  const busy = rest.length || loose.some(it => !held.has(it) && besideOf(d, it.id)) ? ground(d, new Set(loose.map(it => it.id))) : [];
+  const b = rest.length && extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
   for (const it of rest) {
     const [hx, hy] = halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy);
     if (p) { it.x = p[0]; it.y = p[1]; }
@@ -769,11 +778,11 @@ function whole(d) {
         const p = freeSpot(gr, bb.x1 + K.hx + 4, (bb.y0 + bb.y1) / 2, K.hx, K.hy);
         if (p) { K.it.x = p[0]; K.it.y = p[1]; }
       }
-      if (site) E.fitLand(d, layoutPlant(d), extent(d), false);
+      if (site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), false); }
     }
   }
   if (!site) for (const b of [own, own2]) if (b) placeEast(d, b);
-  if (!site) E.fitLand(d, layoutPlant(d), extent(d), !civil);
+  if (!site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), !civil); }
   const n = d.yards.length, k = laid.size;
   return {
     text: 'Laid out ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ' and ' + k + ' plant item' + (k === 1 ? '' : 's') : '') + (site ? ', with the roads, buildings and trenches' : '') + '.' + (warn ? ' The roads and buildings did not fit round it.' : ''),

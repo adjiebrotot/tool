@@ -68,6 +68,7 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   if (rows) return layout(d, { drawingOnly, includeSite, pins: rows });
   buildWires(S, d);   // the conductors run by hand, from connection point to connection point
   bondEarthwires(S);
+  if (drawingOnly) S.plantCount = S.prims.length;   // the preview stops before the fence and earth grid
   if (includeSite) { buildSite(S, d); connectEarth(S); }
   if (S.tl) buildLines(S);
   // Where each line goes, for the bays that say where their line comes from (bay.entry)
@@ -152,9 +153,9 @@ function buildItem(S, d, it) {
   for (const l of out.labels || []) S.labels.push({ o: it.id, text: l.text, at: W(l.at), kind: 'el' });   // room names in a building
 }
 /* One item laid out on its own, as it would be: a drag's preview of a size or a turn draws it
-   without laying out the whole design again. */
-export function layoutItem(d, it) {
-  const S = { prims: [], labels: [], items: {}, net: null };
+   without laying out the whole design again. A placement pass can also append
+   a standalone item to its trial scene before any roads or trenches are laid. */
+export function layoutItem(d, it, S = { prims: [], labels: [], items: {}, net: null }) {
   buildItem(S, d, it);
   return S;
 }
