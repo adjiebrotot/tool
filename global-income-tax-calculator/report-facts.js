@@ -57,11 +57,38 @@
   'use strict';
   var F = global.GitcReport = {};
 
+  /* Lines whose source in the engine does not state the rule the line is about: the page that does
+     (.claude/skills/tax-rule-update/references/sources.md). */
+  var IRS751 = ['IRS, Topic no. 751', 'https://www.irs.gov/taxtopics/tc751'];
+  var BSV = ['BSV, social insurance contribution rates 2026', 'https://sozialversicherungen.admin.ch/de/d/6877/download'];
+  var PWC = function(country, slug){ return ['PwC Worldwide Tax Summaries, ' + country, 'https://taxsummaries.pwc.com/' + slug + '/individual/taxes-on-personal-income']; };
+  var SOURCE = { usMed: IRS751, usAddMed: ['IRS, Additional Medicare Tax questions', 'https://www.irs.gov/businesses/small-businesses-self-employed/questions-and-answers-for-the-additional-medicare-tax'],
+    chAhv: BSV, chAlv: BSV, chNbu: BSV, chBvg: BSV, chKvg: ['FOPH, health insurance requirement', 'https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland'] };
+  var GULF = { AE: PWC('UAE', 'united-arab-emirates'), SA: PWC('Saudi Arabia', 'saudi-arabia'), QA: PWC('Qatar', 'qatar'), BH: PWC('Bahrain', 'bahrain'), KW: PWC('Kuwait', 'kuwait'), OM: PWC('Oman', 'oman') };
+  function sourced(l, country){
+    var s = l.id === 'gulfTax' ? GULF[country] : SOURCE[l.id];
+    // A line with no status shown (a band) names no source of its own.
+    if(!s) return l;
+    var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; });
+    o.source = s[0]; o.url = s[1];
+    return o;
+  }
+  // A state with no tax on wages is stated by a tax data publisher, not by a government: secondary.
+  function graded(l, word, key){
+    if(l.id !== 'usStNone') return l;
+    var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; });
+    o[key] = 'secondary'; if(key === 'statusKey') o.status = word;
+    return o;
+  }
+
   F.facts = function(input){
     var E = global.GSCEngine, div = input.per === 'month' ? 12 : 1, cc = input.common;
     var x = { lang: input.lang, per: input.per, div: div, dispCur: input.dispCur, cc: cc, money: input.money };
     var jobs = input.jobs.map(function(j){
       var o = {}; Object.keys(j).forEach(function(k){ o[k] = j[k]; });
+      var word = (j.rows || []).filter(function(r){ return r.statusKey === 'secondary' && r.status; }).map(function(r){ return r.status; })[0] || (input.lang === 'id' ? 'Sekunder' : 'Secondary');
+      o.rules = (j.rules || []).map(function(l){ return graded(sourced(l, j.country), word, 'status'); });
+      o.rows = (j.rows || []).map(function(r){ return graded(sourced(r, j.country), word, 'statusKey'); });
       o.ok = !j.unsupported;
       o.paid = o.ok && j.gross > 0;
       o.curShown = input.dispCur === 'local' ? j.cur : input.dispCur;

@@ -23,6 +23,89 @@
     // Words written for the screen, set for a report.
     function clean(s){ return String(s).replace(/\s*Set it under Details\./, '').replace(/Where you live/g, 'Place of residence').replace(/\bArt\. /g, 'Article ').replace(/\byour\b/g, 'the').replace(/(is|are) not loaded/g, '$1 not included').replace(/not loaded here/g, 'not included'); }
     function end(s){ return /[.!?]$/.test(s) ? s : s + '.'; }
+    function curName(c){ return c === 'USD' ? 'US dollars' : c === 'EUR' ? 'euros' : c; }
+    // A line's name, said for this job: what its figure is, where the page's name is wider than that.
+    function label(j, id, text){
+      var t = clean(text), k = j.knobs || {};
+      // An allowance that lowers a tax is an amount of income, not an amount of tax.
+      if(/^(beQc|beQuota|caQcWd)$/.test(id)) return t.replace(/, inside the (Quebec )?tax above$/, ', an amount of income used in working out the $1tax above');
+      if(id === 'hkAllow'){
+        var kids = +k.hkKids >= 1;
+        return t.replace('Allowances (basic, married, children)', k.hkMarried ? 'Married person’s ' + (kids ? 'and child allowances' : 'allowance') : 'Basic ' + (kids ? 'and child allowances' : 'allowance'));
+      }
+      if(id === 'jpSupport') return t.replace('(from April 2026 wages)', +k.jpSupport === 9 ? '(April to December 2026)' : '(12 months)');
+      return t;
+    }
+
+    /* Whole units for the tables, so that parts add up to the total shown. Each figure starts from its own
+       rounding; where the sum is then out, the ones nearest to rounding the other way move by one. */
+    function whole(v){ return (v < 0 ? -1 : 1) * Math.round(Math.abs(v)); }
+    // total: the figure before rounding that the parts make up; want: the whole figure shown for it.
+    function apportion(vals, signs, total, want, fixed){
+      var sum = function(a){ return a.reduce(function(t, v, i){ return t + signs[i] * v; }, 0); };
+      var out = vals.map(function(v, i){ return fixed && fixed[i] != null ? fixed[i] : whole(v); });
+      if(Math.abs(sum(vals) - total) >= 0.5) return out;   // a rule rounds here: these are not parts of that total
+      var diff = want - sum(out), moved = {};
+      while(diff){
+        var dir = diff > 0 ? 1 : -1, pick = -1, miss = 1;
+        vals.forEach(function(v, i){
+          if(moved[i] || (fixed && fixed[i] != null) || Math.abs(v - whole(v)) < 0.001) return;
+          var m = Math.abs(out[i] + dir * signs[i] - v);
+          if(m < miss){ miss = m; pick = i; }
+        });
+        if(pick < 0) break;
+        out[pick] += dir * signs[pick]; moved[pick] = true; diff -= dir;
+      }
+      return out;
+    }
+    // A job's breakdown in whole units: shown[i] for rows[i], and the take-home block's totals by kind.
+    var rounded = {};
+    function breakdown(j){
+      if(rounded[j.n]) return rounded[j.n];
+      var R0 = j.rows, shown = R0.map(function(r){ return r.amount == null ? null : whole(r.amount); }), byId = {}, take = {};
+      var kinds = {}; j.rules.forEach(function(l){ kinds[l.id] = l.kind; });
+      var blocks = [], b = null;
+      R0.forEach(function(r, i){ if(r.op == null) blocks.push(b = []); else if(b) b.push(i); });
+      var isTake = function(q){ return q.filter(function(i){ return R0[i].op === '='; }).length > 1; };
+      blocks.sort(function(a, c){ return (isTake(c) ? 1 : 0) - (isTake(a) ? 1 : 0); }).forEach(function(q){
+        var start = q.filter(function(i){ return R0[i].cls === 'start'; })[0], total = q.filter(function(i){ return R0[i].op === '='; })[0];
+        var top = q.filter(function(i){ return R0[i].op === '+' || R0[i].op === '−'; });
+        var partsOf = function(i){ var out = []; for(var k = i + 1; k < R0.length && R0[k].op === ''; k++) if(R0[k].cls === 'part') out.push(k); return out; };
+        if(start != null && total != null){
+          var fixed = top.map(function(i){
+            if(R0[i].cls !== 'group') return byId[R0[i].id];
+            var p = partsOf(i);
+            return p.length && p.every(function(k){ return byId[R0[k].id] != null; }) ? p.reduce(function(t, k){ return t + byId[R0[k].id]; }, 0) : null;
+          });
+          var v = apportion(top.map(function(i){ return R0[i].amount; }), top.map(function(i){ return R0[i].op === '+' ? 1 : -1; }), R0[total].amount - R0[start].amount, shown[total] - shown[start], fixed);
+          top.forEach(function(i, n){ shown[i] = v[n]; });
+        }
+        top.forEach(function(i){
+          if(R0[i].cls !== 'group') return;
+          var p = partsOf(i), v = apportion(p.map(function(k){ return R0[k].amount; }), p.map(function(){ return 1; }), R0[i].amount, shown[i], p.map(function(k){ return byId[R0[k].id]; }));
+          p.forEach(function(k, n){ shown[k] = v[n]; });
+        });
+        q.forEach(function(i){
+          if(R0[i].cls === 'band' || R0[i].amount == null) return;
+          var bands = []; for(var k = i + 1; k < R0.length && R0[k].cls === 'band'; k++) bands.push(k);
+          if(!bands.length) return;
+          var v = apportion(bands.map(function(k){ return R0[k].amount; }), bands.map(function(k){ return /^Less /.test(R0[k].label) ? -1 : 1; }), R0[i].amount, shown[i]);
+          bands.forEach(function(k, n){ shown[k] = v[n]; });
+        });
+        q.forEach(function(i){ if(R0[i].id && R0[i].cls !== 'aside' && R0[i].amount != null) byId[R0[i].id] = shown[i]; });
+        if(isTake(q)) top.forEach(function(i){ var first = R0[i].cls === 'group' ? partsOf(i)[0] : i; var kind = first != null && kinds[R0[first].id]; if(kind) take[kind] = shown[i]; });
+      });
+      return rounded[j.n] = { shown: shown, take: take };
+    }
+    // Income tax, contributions and other deductions as the tables show them, in currency cur.
+    function deductions(j, v, cur){
+      if(cur === j.cur && x.div === 1){
+        var t = breakdown(j).take;
+        return { incomeTax: (t.tax || 0) - (t.benefit || 0), contrib: t.social || 0, other: t.other || 0 };
+      }
+      var a = apportion([v.incomeTax, v.contrib, v.other], [1, 1, 1], v.gross - v.net, whole(v.gross) - whole(v.net));
+      return { incomeTax: a[0], contrib: a[1], other: a[2] };
+    }
     function entered(j){ return money(j.amount, j.cur) + (j.period === 'monthly' ? ' a month' : ' a year'); }
     function pay(j){ return j.dir === 'net' ? 'is to leave take-home pay of ' + entered(j) : 'pays ' + entered(j); }
     var one = x.one, n = x.jobs.length;
@@ -36,6 +119,8 @@
     d.cover({ title: 'Take-home Pay Study',
       subtitle: one ? 'A job in ' + the(places[0]) + ': pay, tax and contributions' : R.cap(R.count(n)) + (samePlace ? ' jobs in ' + the(places[0]) : ' jobs compared after tax and contributions'),
       of: ['Jobs', x.jobs.map(function(j){ return j.place + ', ' + (j.dir === 'net' ? 'take-home ' : '') + entered(j); }).join(' · ')] });
+
+    var TEXT = 479;   // the printed page's text, in points: a table with every width given must fit it
 
     /* ── 1 ── */
     d.section('Executive Summary');
@@ -52,12 +137,15 @@
       if(one){
         var j = x.jobs[0];
         facts = 'The job is in ' + the(j.place) + ' and ' + pay(j) + (j.dir === 'net' ? '; the question is what gross pay that takes.' : ' before tax.');
+      } else if(idle.length && x.paid.length < 2){
+        var none0 = 'no pay is given for ' + jobs(idle.map(idx));
+        facts = x.paid.length ? Name(x.paid[0]) + ' ' + pay(x.paid[0]) + ', and ' + none0 + '.' : R.cap(none0) + '.';
       } else if(x.allNet){
-        facts = 'Each is asked for the same take-home pay, ' + about(x.paid[0].cmp.target, x.cc) + ' ' + PER + ', so the question is which needs the least gross pay to leave it.';
+        facts = 'Each is asked for the same take-home pay, ' + about(x.paid[0].cmp.target, x.cc) + ' ' + PER + ', so the question is which needs ' + (n === 2 ? 'less' : 'the least') + ' gross pay to leave it.';
       } else if(x.twins){
         facts = (n === 2 ? 'Both are' : 'All are') + ' entered alike: ' + (samePlace ? 'each ' : 'each, in ' + the(places[0]) + ', ') + pay(x.jobs[0]) + '.';
       } else if(n === 2){
-        facts = Name(x.jobs[0]) + ' ' + pay(x.jobs[0]) + ', and ' + name(x.jobs[1]) + ' ' + pay(x.jobs[1]) + '. The question is which leaves more to live on.';
+        facts = Name(x.jobs[0]) + ' ' + pay(x.jobs[0]) + ', and ' + name(x.jobs[1]) + ' ' + pay(x.jobs[1]) + (x.paid.length > 1 ? '. The question is which leaves more to live on.' : '.');
       } else {
         facts = (samePlace ? '' : 'The jobs are in ' + R.list(places.filter(function(p, i){ return places.indexOf(p) === i; }).map(the)) + '. ') + 'The question is which of them leaves the most to live on.';
       }
@@ -67,17 +155,20 @@
       if(!next){
         var j = best;
         var rest = out.concat(idle);
-        d.p(!one && rest.length > 0 && 'Only ' + name(j) + ' has pay to work out' + (idle.length ? ', as ' + jobs(idle.map(idx)) + (idle.length === 1 ? ' has' : ' have') + ' no pay entered.' : '.'),
+        // Jobs with no pay are told with the situation above.
+        var it = idle.length ? Name(j) : 'It';
+        d.p(!one && rest.length > 0 && !idle.length && 'Only ' + name(j) + ' has pay to work out.',
+          // After a sentence about a job with no pay, "it" would point at that one.
           j.solved ? 'Leaving that take-home pay takes gross pay of ' + about(j.shown.gross, j.curShown) + ' ' + PER + ', of which ' + pc(j.keep) + ' is kept.'
-          : j.keep > 1.0005 ? 'It leaves ' + about(j.shown.net, j.curShown) + ' ' + PER + ', more than the gross pay of ' + full(j.shown.gross, j.curShown) + ', because tax-free payments outweigh what is taken.'
-          : j.keep > 0.9995 ? 'It leaves the whole of the gross pay, ' + full(j.shown.gross, j.curShown) + ' ' + PER + '.'
-          : 'It leaves ' + about(j.shown.net, j.curShown) + ' ' + PER + ', which is ' + pc(j.keep) + ' of the gross pay.');
+          : j.keep > 1.0005 ? it + ' leaves ' + about(j.shown.net, j.curShown) + ' ' + PER + ', more than the gross pay of ' + full(j.shown.gross, j.curShown) + ', because tax-free payments outweigh what is taken.'
+          : j.keep > 0.9995 ? it + ' leaves the whole of the gross pay, ' + full(j.shown.gross, j.curShown) + ' ' + PER + '.'
+          : it + ' leaves ' + about(j.shown.net, j.curShown) + ' ' + PER + ', which is ' + pc(j.keep) + ' of the gross pay.');
         return;
       }
-      var cur = x.cc;
+      var cur = x.cc, two = x.paid.length === 2;
       if(x.allNet){
         d.p(x.tie ? (x.tied.length === x.paid.length ? 'They need the same gross pay, ' + about(best.cmp.gross, cur) + ' ' + PER + ' each.' : R.cap(jobs(x.tied.map(idx))) + ' need the least, ' + about(best.cmp.gross, cur) + ' gross pay ' + PER + ' each.')
-          : Name(best) + ' needs the least: ' + about(best.cmp.gross, cur) + ' gross pay ' + PER + ', ' + about(x.gap, cur) + ' less than ' + name(next) + ', the next lowest.');
+          : Name(best) + (two ? ' needs less: ' : ' needs the least: ') + about(best.cmp.gross, cur) + ' gross pay ' + PER + ', ' + about(x.gap, cur) + ' less than ' + name(next) + (two ? '.' : ', the next lowest.'));
         return;
       }
       if(x.tie){
@@ -87,7 +178,7 @@
         return;
       }
       var far = next.cmp.net < 0.1 * best.cmp.net;
-      d.p(Name(best) + (x.close ? ' leaves the most, but only just: ' : ' leaves the most: ') + about(best.cmp.net, cur) + ' ' + PER + (far ? ', against ' + about(next.cmp.net, cur) + ' in ' : ', ' + about(x.gap, cur) + ' more than ') + name(next) + (x.paid.length > 2 ? ', the next best.' : '.'));
+      d.p(Name(best) + (two ? ' leaves more' : ' leaves the most') + (x.close ? ', but only just: ' : ': ') + about(best.cmp.net, cur) + ' ' + PER + (far ? ', against ' + about(next.cmp.net, cur) + ' in ' : ', ' + about(x.gap, cur) + ' more than ') + name(next) + (x.paid.length > 2 ? ', the next best.' : '.'));
     }
     function idx(j){ return j.n - 1; }
     function why(){
@@ -127,7 +218,7 @@
         otherCurrency(a, b, cur2));
     }
     function otherCurrency(a, b, cur){
-      return a.cur !== b.cur && 'The two are paid in different currencies and are compared in ' + (cur === 'USD' ? 'US dollars' : cur) + ' at the exchange rate of ' + x.fx.date + ', so another rate would move the comparison.';
+      return a.cur !== b.cur && 'The two are paid in different currencies and are compared in ' + curName(cur) + ' at the exchange rate of ' + x.fx.date + ', so another rate would move the comparison.';
     }
     function marginalWords(j){
       var m = j.marginal;
@@ -136,25 +227,55 @@
         : 'Of the next 1% of pay, ' + (m < 0.0005 ? 'nothing' : pc(m)) + ' would go in tax and contributions.';
     }
     function range(){ return 'from ' + about(C.lo, C.cc) + ' to ' + about(C.xMax, C.cc) + ' of gross pay a year'; }
-    function keeps(many){ return C.measure === 'amount' ? (many ? ' leave the most' : ' leaves the most') : (many ? ' keep the largest share' : ' keeps the largest share'); }
+    function keeps(many){
+      var two = C.lines.length === 2 && !many;
+      return C.measure === 'amount' ? (many ? ' leave the most' : two ? ' leaves more' : ' leaves the most')
+        : (many ? ' keep the largest share' : two ? ' keeps the larger share' : ' keeps the largest share');
+    }
+    function who(lead){ return lead.length === C.lines.length ? 'the jobs are level' : jobs(lead) + keeps(lead.length > 1); }
+    // Jobs under one country's rules and the same choices keep the same at any one pay, whatever each is paid.
+    function oneRulebook(){
+      var key = function(l){ var j = x.jobs[l.job]; return JSON.stringify([j.country, j.place, j.details, j.situation]); };
+      return C.lines.every(function(l){ return key(l) === key(C.lines[0]); });
+    }
+    // Who is level at the very end of the range, where that is not who leads the stretch next to it.
+    function atEnd(end, z){
+      var known = C.lines.filter(function(l){ return l.at[end] != null; });
+      if(known.length < 2) return '';
+      var top = Math.max.apply(null, known.map(function(l){ return l.at[end]; })), tol = C.measure === 'amount' ? 1 : 0.0005;
+      var lead = known.filter(function(l){ return top - l.at[end] <= tol; }).map(function(l){ return l.job; });
+      return lead.join() === z.lead.join() ? '' : ' At the very ' + (end === 'lo' ? 'bottom' : 'top') + ' of the range, ' + who(lead) + '.';
+    }
     // Who leads as pay rises, in words.
     function leaders(brief){
       var Z = C.zones;
       if(C.lines.length < 2 || !Z.length) return '';
-      if(C.same) return R.cap(range()) + ', ' + (C.lines.length === 2 ? 'the two keep' : 'they keep') + (C.measure === 'amount' ? ' the same take-home pay.' : ' the same share.');
-      var who = function(z){ return z.lead.length === C.lines.length ? 'the jobs are level' : jobs(z.lead) + keeps(z.lead.length > 1); };
-      if(Z.length === 1) return R.cap(who(Z[0])) + ' at every level of pay drawn, ' + range() + '.';
-      if(Z.length > 4) return 'The order depends on the level of pay: the lead changes ' + R.count(Z.length - 1) + ' times ' + range() + '.';
-      if(brief && Z.length > 2) return 'The order depends on the level of pay. Above ' + about(Z[Z.length - 1].lo, C.cc) + ' of gross pay a year, ' + who(Z[Z.length - 1]) + ', while below that the lead changes hands.';
-      return 'The order depends on the level of pay. ' + Z.map(function(z, i){
-        var lead = i === 0 ? 'Up to ' + about(z.hi, C.cc) + ' of gross pay a year, ' : i === Z.length - 1 ? 'Above that, ' : 'From there to ' + about(z.hi, C.cc) + ', ';
-        return lead + who(z) + '.';
-      }).join(' ');
+      var two = C.lines.length === 2;
+      if(C.same){
+        var what = C.measure === 'amount' ? 'take-home pay' : 'share';
+        if(!oneRulebook()) return R.cap(range()) + ', ' + (two ? 'the two keep' : 'they keep') + ' the same ' + what + '.';
+        var differ = x.paid.some(function(j){ return pc1(j.keep) !== pc1(x.paid[0].keep); });
+        return (two ? 'Both jobs' : 'All the jobs') + ' fall under the same rules, so at any one level of gross pay they '
+          + (C.measure === 'amount' ? 'leave the same take-home pay' : 'keep the same share') + (differ ? '; what each keeps differs only because the pay does.' : '.');
+      }
+      if(Z.length === 1) return R.cap(who(Z[0].lead)) + ' at every level of pay ' + range() + '.' + atEnd('lo', Z[0]) + atEnd('hi', Z[0]);
+      // Jobs that are at the top along the whole range: where there is one, the lead never passes to another.
+      var steady = Z[0].lead.filter(function(i){ return Z.every(function(z){ return z.lead.indexOf(i) >= 0; }); });
+      if(Z.length > 4) return steady.length ? R.cap(range()) + ', no job ' + (C.measure === 'amount' ? 'leaves more than ' : 'keeps a larger share than ') + name(x.jobs[steady[0]]) + '.'
+        : 'The order depends on the level of pay: the lead changes ' + R.count(Z.length - 1) + ' times ' + range() + '.';
+      var open = steady.length ? '' : 'The order depends on the level of pay. ';
+      if(brief && Z.length > 2 && !steady.length) return open + 'Above ' + about(Z[Z.length - 1].lo, C.cc) + ' of gross pay a year, ' + who(Z[Z.length - 1].lead) + ', while below that the lead changes hands.';
+      return open + Z.map(function(z, i){
+        // Each stretch ends where the next begins.
+        var to = i === Z.length - 1 ? '' : about(Z[i + 1].lo, C.cc);
+        var lead = i === 0 ? 'Up to ' + to + ' of gross pay a year, ' : i === Z.length - 1 ? 'Above that, ' : 'From there to ' + to + ', ';
+        return lead + who(z.lead) + '.';
+      }).join(' ') + atEnd('lo', Z[0]) + atEnd('hi', Z[Z.length - 1]);
     }
     // Pay entered under the drawn range still has its dot, to the left of the first figure quoted.
     function outside(){
       var low = C.lines.filter(function(l){ return l.at.own != null && l.ownX < C.lo * 0.999; }).map(function(l){ return l.job; });
-      return low.length ? ' The pay entered for ' + jobs(low) + ' lies below that range.' : '';
+      return low.length ? ' The pay of ' + jobs(low) + ' lies below that range.' : '';
     }
     function levels(){
       if(x.paid.length === 1){ d.p(fall(C.lines.filter(function(l){ return l.job === idx(x.paid[0]); })[0])); return; }
@@ -173,14 +294,14 @@
     }
     function reading(){
       d.p('The figures cover a full year of employment income and no other income' + (x.fx.needed ? ', and currencies are converted at one day’s rate' : '') + '.',
-        out.length > 0 && R.cap(jobs(out.map(idx))) + (out.length === 1 ? ' is' : ' are') + ' left out of the comparison, as ' + (out.length === 1 ? 'its case is' : 'their cases are') + ' not covered.',
+        out.map(function(j){ return Name(j) + ' is left out of the comparison. ' + end(clean(j.unsupported)); }).join(' '),
         assumed && 'Some deductions are stated modelling choices rather than published rules.',
-        '{sec:Assumptions} lists what the figures rest on, and {sec:Results} breaks each job’s pay down line by line.');
+        '{sec:Assumptions} lists what the figures rest on, and {sec:Results} breaks ' + (one ? 'the' : 'each') + ' job’s pay down line by line.');
     }
 
     /* ── 2 ── */
     d.section('Methodology');
-    d.p('Take-home pay is a year of gross pay less income tax, compulsory social contributions and other deductions from pay' + (x.has.benefit ? ', plus any tax-free cash the rules add' : '') + '. The payroll rules of each job’s own country set every amount, worked out in the currency of that job.');
+    d.p('Take-home pay is a year of gross pay less income tax, compulsory social contributions and other deductions from pay' + (x.has.benefit ? ', plus any tax-free cash the rules add' : '') + '. The payroll rules of ' + (one ? 'the' : 'each') + ' job’s own country set every amount, worked out in the currency of that job.');
     d.math(x.has.benefit ? 'net_b' : 'net');
     d.where([['N', 'take-home pay for a year'], ['G', 'gross pay for a year'], ['T', 'income tax at every level of government'], ['S', 'social contributions paid by the employee'], ['O', 'other deductions from pay, such as a student loan or a pension share'], x.has.benefit && ['B', 'tax-free cash added to the pay']]);
     if(x.has.taxable){
@@ -216,13 +337,13 @@
     groups().forEach(function(g){
       var j = g[0], who = (g.length > 1 ? 'Jobs ' + R.list(g.map(function(q){ return String(q.n); })) : 'Job ' + j.n) + ', ' + j.place;
       if(!j.ok){ d.p(who + ': not worked out. ' + end(clean(j.unsupported))); return; }
-      d.p(who + ', under these rules: ' + j.year + (j.local && j.year.toLowerCase().indexOf(j.local.toLowerCase()) < 0 ? ' for ' + j.local : '') + ':');
-      var pick = function(f){ return j.rules.filter(f).map(function(l){ return clean(l.label); }); };
+      d.p(who + '. Rules: ' + j.year + (j.local && j.year.toLowerCase().indexOf(j.local.toLowerCase()) < 0 ? ' for ' + j.local : '') + '.');
+      var pick = function(f){ return j.rules.filter(f).map(function(l){ return label(j, l.id, l.label); }); };
       var line = function(head, list){ return list.length > 0 && head + ': ' + list.join('; ') + '.'; };
       var taxes = j.rules.filter(function(l){ return l.kind === 'tax'; }).map(function(l){
         var last = l.rates && l.rates.length ? l.rates[l.rates.length - 1] : null;
         if(Array.isArray(last)) last = last[1];
-        return clean(l.label) + (g.length === 1 && last > 0 ? ' (the pay reaches its ' + +(100 * last).toFixed(2) + '% band)' : '');
+        return label(j, l.id, l.label) + (g.length === 1 && last > 0 ? ' (the pay reaches its ' + +(100 * last).toFixed(2) + '% band)' : '');
       });
       d.bullets([
         line('Taken off before tax', pick(function(l){ return l.base === -1; })),
@@ -231,7 +352,9 @@
         line('Contributions from pay', pick(function(l){ return l.kind === 'social' && !l.base; })),
         line('Other deductions from pay', pick(function(l){ return l.kind === 'other' && !l.base; })),
         line('Tax-free cash added', pick(function(l){ return l.kind === 'benefit'; })),
-        line('Credits and allowances inside a tax', pick(function(l){ return (l.kind === 'credit' || l.kind === 'deduction') && !l.base; })),
+        // The head says they are inside a tax, so no name repeats it.
+        line('Credits and allowances inside a tax', j.rules.filter(function(l){ return (l.kind === 'credit' || l.kind === 'deduction') && !l.base; })
+          .map(function(l){ return clean(l.label).replace(/, inside the (Quebec )?tax above$/, ''); })),
         line('Paid by the employer on top', pick(function(l){ return l.kind === 'employer'; })),
         line('Also noted', pick(function(l){ return l.kind === 'info' && !l.amount && !l.base; }))
       ]);
@@ -278,7 +401,7 @@
     var labels = [];
     x.jobs.forEach(function(j){ j.details.forEach(function(r){ if(labels.indexOf(r[0]) < 0) labels.push(r[0]); }); });
     function value(v){ return !v ? '–' : v.kind === 'yes' ? 'Yes' : v.kind === 'no' ? 'No' : v.kind === 'money' ? v.v + ' a year' : v.v; }
-    d.table('inputs', { caption: one ? 'The job' : 'The jobs', cols: [{ head: 'Entry', left: true, w: 110 }].concat(x.jobs.map(function(j){ return { head: 'Job ' + j.n, left: true }; })),
+    d.table('inputs', { caption: one ? 'The job' : 'The jobs', cols: [{ head: 'Entry', left: true, w: 110 }].concat(x.jobs.map(function(j){ return { head: 'Job ' + j.n, left: true, w: Math.floor((TEXT - 110 - 10 * n) / n) }; })),
       rows: [['Country'].concat(x.jobs.map(function(j){ return j.name; })),
              x.jobs.some(function(j){ return j.place !== j.name; }) && ['Place'].concat(x.jobs.map(function(j){ return j.place; })),
              ['Pay stated as'].concat(x.jobs.map(function(j){ return j.dir === 'net' ? 'Take-home pay' : 'Gross pay'; })),
@@ -297,20 +420,22 @@
     d.p('The results start with the figures for ' + (one ? 'the job' : 'each job') + ', then follow them across a range of pay, and end with ' + (x.ok.length === 1 ? 'a breakdown line by line.' : 'a breakdown line by line of each job worked out, with the sources of its rules.'));
     if(one){
       var j = x.jobs[0], cur = j.curShown;
+      var less = j.ok ? deductions(j, j.shown, cur) : j.shown;
       d.metrics([{ label: 'Take-home pay', value: full(j.shown.net, cur), sub: PER + (j.keep != null ? ', ' + pc1(j.keep) + ' of gross' : '') },
-        { label: 'Income tax', value: full(j.shown.incomeTax, cur), sub: j.taxShare != null ? pc1(j.taxShare) + ' of gross' : PER },
-        { label: 'Contributions and other', value: full(j.shown.contrib + j.shown.other, cur), sub: j.contribShare != null ? pc1(j.contribShare) + ' of gross' : PER },
+        { label: 'Income tax', value: full(less.incomeTax, cur), sub: j.taxShare != null ? pc1(j.taxShare) + ' of gross' : PER },
+        { label: 'Contributions and other', value: full(less.contrib + less.other, cur), sub: j.contribShare != null ? pc1(j.contribShare) + ' of gross' : PER },
         { label: 'Next 1% of pay', value: j.marginal == null ? '–' : pc1(j.marginal), sub: 'goes in tax and contributions' }]);
     } else {
       d.metrics(x.jobs.map(function(j){ return { label: title(j), value: j.ok ? full(j.shown.net, j.curShown) : '–', sub: !j.ok ? 'not worked out' : 'take-home ' + PER + (j.keep != null ? ', ' + pc1(j.keep) + ' of gross' : '') }; }));
     }
 
     d.h('Where the pay goes');
-    d.p('{tab:pay} sets out ' + (one ? 'the pay' : 'the jobs side by side') + ', ' + PER + (ownCur ? (x.mixed ? ', each in its own currency' + ' and then in ' + x.cc : '') : ', in ' + x.dispCur) + '.');
+    d.p('{tab:pay} sets out ' + (one ? 'the pay' : 'the jobs side by side') + ', ' + PER + (ownCur ? (x.mixed ? ', each in its own currency' + ' and then in ' + curName(x.cc) : '') : ', in ' + curName(x.dispCur)) + '.');
     var cell = function(f, set){ return x.jobs.map(function(j){ return j.ok ? f(j, set === 'cmp' ? j.cmp : j.shown, set === 'cmp' ? x.cc : j.curShown) : '–'; }); };
     var amount = function(k){ return function(j, v, cur){ return full(v[k], cur); }; };
-    var rows = [['Gross pay'].concat(cell(amount('gross'))), ['Income tax'].concat(cell(amount('incomeTax'))), ['Social contributions'].concat(cell(amount('contrib'))),
-      x.has.other && ['Other deductions'].concat(cell(amount('other'))), ['Take-home pay'].concat(cell(amount('net'))),
+    var taken = function(k){ return function(j, v, cur){ return full(deductions(j, v, cur)[k], cur); }; };
+    var rows = [['Gross pay'].concat(cell(amount('gross'))), ['Income tax'].concat(cell(taken('incomeTax'))), ['Social contributions'].concat(cell(taken('contrib'))),
+      x.has.other && ['Other deductions'].concat(cell(taken('other'))), ['Take-home pay'].concat(cell(amount('net'))),
       ['Share of gross taken home'].concat(cell(function(j){ return pc1(j.keep); })), ['Taken from the next 1%'].concat(cell(function(j){ return j.marginal == null ? '–' : pc1(j.marginal); }))];
     if(ownCur && x.mixed) rows.push(['Gross pay in ' + x.cc].concat(cell(amount('gross'), 'cmp')), ['Take-home in ' + x.cc].concat(cell(amount('net'), 'cmp')));
     d.table('pay', { caption: 'Where the pay goes, ' + PER, cols: [{ head: '', left: true }].concat(x.jobs.map(function(j){ return { head: 'Job ' + j.n + (ownCur ? '\n' + j.cur : '') }; })), rows: rows.filter(Boolean),
@@ -319,19 +444,19 @@
     function insights(){
       if(x.paid.length < 2){
         var j = x.paid[0];
-        d.p(j.keep <= 1 ? 'Of every 100 earned before tax, ' + (100 * j.keep).toFixed(0) + ' reaches take-home pay.' : 'Take-home pay is above gross pay.', j.marginal != null && marginalWords(j));
+        d.p(j.keep <= 1 ? 'Of every 100 earned before tax, ' + (100 * j.keep).toFixed(0) + ' reaches take-home pay.' : 'Take-home pay is above gross pay.');
         return;
       }
       var by = x.paid.slice().sort(function(a, b){ return b.keep - a.keep; }), top = by[0], low = by[by.length - 1];
       var mg = x.paid.filter(function(j){ return j.marginal != null; }).sort(function(a, b){ return b.marginal - a.marginal; });
       d.p(pc1(top.keep) === pc1(low.keep) ? (by.length === 2 ? 'Both jobs keep ' : 'All the jobs keep ') + pc1(top.keep) + ' of their gross pay.'
-          : Name(top) + ' keeps the largest share of its gross pay, ' + pc1(top.keep) + ', and ' + name(low) + ' the smallest, ' + pc1(low.keep) + '.',
-        mg.length > 1 && pc1(mg[0].marginal) !== pc1(mg[mg.length - 1].marginal) && 'A further 1% of pay is taxed most heavily in ' + name(mg[0]) + ', at ' + pc1(mg[0].marginal) + ', and least in ' + name(mg[mg.length - 1]) + ', at ' + pc1(mg[mg.length - 1].marginal) + '.');
+          : Name(top) + ' keeps the ' + (by.length === 2 ? 'larger' : 'largest') + ' share of its gross pay, ' + pc1(top.keep) + ', and ' + name(low) + ' the ' + (by.length === 2 ? 'smaller' : 'smallest') + ', ' + pc1(low.keep) + '.',
+        mg.length > 1 && pc1(mg[0].marginal) !== pc1(mg[mg.length - 1].marginal) && 'A further 1% of pay is taxed ' + (mg.length === 2 ? 'more' : 'most') + ' heavily in ' + name(mg[0]) + ', at ' + pc1(mg[0].marginal) + ', and ' + (mg.length === 2 ? 'less' : 'least') + ' in ' + name(mg[mg.length - 1]) + ', at ' + pc1(mg[mg.length - 1].marginal) + '.');
     }
 
     var byAmount = C.measure === 'amount';
     d.h(byAmount ? 'Take-home pay across the pay range' : 'Share kept across the pay range');
-    d.p('{fig:range} works ' + (C.lines.length === 1 ? 'the job' : 'each job') + ' out again ' + range() + ', with the circumstances unchanged. A dot and a dotted line mark the pay entered.'
+    d.p('{fig:range} works ' + (C.lines.length === 1 ? 'the job' : 'each job') + ' out again ' + range() + ', with the circumstances unchanged. A dot and a dotted line mark ' + (C.lines.length === 1 ? 'the job’s' : 'each job’s') + ' own pay.'
       + outside()
       + (C.curs.length > 1 ? ' Each currency has its own axis, lined up at the exchange rate, so one point across them is the same pay.' : ''));
     d.fig('range', pics, byAmount ? 'Take-home pay by gross pay' : 'Share of gross pay taken home, by gross pay');
@@ -339,34 +464,42 @@
     var flat = C.lines.every(function(l){ return l.shape === 'flat'; });
     d.p(C.lines.length === 1 ? fall(C.lines[0]) : leaders(),
       C.lines.length > 1 && !byAmount && spread(),
-      C.lines.some(function(l){ return l.holes; }) && 'A line stops where the rules of its job do not cover that level of pay.');
+      C.lines.some(function(l){ return l.holes; }) && 'A job has a line only where its rules cover that level of pay.');
     function spread(){
       if(flat || C.same) return '';
-      var falls = C.lines.filter(function(l){ return l.at.lo != null && l.at.hi != null; }).map(function(l){ return { l: l, by: l.at.lo - l.at.hi }; }).sort(function(a, b){ return b.by - a.by; });
-      if(!falls.length || falls[0].by < 0.005) return '';
+      // Each line between the first and last pay its rules cover, which need not be the ends of the range.
+      var falls = C.lines.map(function(l){
+        var v = l.pts.filter(function(p){ return p.y != null && !p.own; });
+        return v.length ? { l: l, from: v[0].y, to: v[v.length - 1].y } : null;
+      }).filter(Boolean).sort(function(a, b){ return (b.from - b.to) - (a.from - a.to); });
+      if(!falls.length || falls[0].from - falls[0].to < 0.005) return '';
       var f = falls[0];
-      return 'Between the two ends of the range, the share falls furthest in ' + name(x.jobs[f.l.job]) + ', from ' + pc(f.l.at.lo) + ' to ' + pc(f.l.at.hi) + '.';
+      return (C.lines.some(function(l){ return l.holes; }) ? 'Across the pay that each job’s rules cover' : 'Between the two ends of the range')
+        + ', the share falls ' + (C.lines.length === 2 ? 'further' : 'furthest') + ' in ' + name(x.jobs[f.l.job]) + ', from ' + pc(f.from) + ' to ' + pc(f.to) + '.';
     }
-    d.table('range', { caption: byAmount ? 'Take-home pay a year in ' + C.cc + ' at three levels of pay' : 'Share of gross pay taken home at three levels of pay',
-      cols: [{ head: 'Job', left: true }, { head: 'Lowest pay\ndrawn' }, { head: 'The pay\nentered' }, { head: 'Highest pay\ndrawn' }],
+    d.table('range', { caption: byAmount ? 'Take-home pay a year in ' + curName(C.cc) + ' at three levels of pay' : 'Share of gross pay taken home at three levels of pay',
+      cols: [{ head: 'Job', left: true }, { head: 'Lowest pay\nin the range' }, { head: 'The job’s\nown pay' }, { head: 'Highest pay\nin the range' }],
       rows: C.lines.map(function(l){ return [title(x.jobs[l.job]), say(l.at.lo), say(l.at.own), say(l.at.hi)]; }) });
     if(C.zones.length > 4){
-      d.table('lead', { caption: 'Who leads as pay rises, gross pay a year in ' + C.cc, cols: [{ head: 'From' }, { head: 'To' }, { head: 'In front', left: true }],
+      d.table('lead', { caption: 'Who leads as pay rises, gross pay a year in ' + curName(C.cc), cols: [{ head: 'From' }, { head: 'To' }, { head: 'In front', left: true }],
         rows: C.zones.map(function(z){ return [full(z.lo, C.cc), full(z.hi, C.cc), R.cap(z.lead.length === C.lines.length ? 'all level' : jobs(z.lead))]; }) });
     }
 
     d.h('Pay line by line');
     x.ok.forEach(function(j){
-      d.p('{tab:job' + j.n + '} follows a year of pay in ' + j.cur + ' for ' + name(j) + ', from gross pay to take-home pay.');
+      d.p('{tab:job' + j.n + '} follows a year of pay in ' + curName(j.cur) + ' for ' + name(j) + ', from gross pay to take-home pay.');
       var urls = [], last = null;
       var rows = [];
-      j.rows.forEach(function(r){
+      var shown = breakdown(j).shown;
+      j.rows.forEach(function(r, i){
         if(r.op == null){ rows.push([R.cap(r.sec), '', '', '']); return; }
         if(r.url && !/^Spec /.test(r.source) && !urls.some(function(u){ return u.url === r.url; })) urls.push({ name: r.source, url: r.url });
         var lead = r.cls === 'band' ? '· ' : r.cls === 'part' || r.cls === 'aside' ? '– ' : r.op ? r.op + ' ' : '';
-        rows.push([lead + clean(r.label), r.amount == null ? '' : full(r.amount, j.cur), r.status, /^Spec /.test(r.source) ? '' : r.source]);
+        rows.push([lead + label(j, r.id, r.label), r.amount == null ? '' : full(shown[i], j.cur), r.status, /^Spec /.test(r.source) ? '' : r.source]);
       });
-      d.table('job' + j.n, { caption: 'Job ' + j.n + ', ' + j.place + ': pay line by line, a year', cols: [{ head: 'Line', left: true }, { head: 'Amount' }, { head: 'Basis', left: true }, { head: 'Source', left: true }], rows: rows,
+      // The amounts take what they need, the source wraps, and the line's name has the rest.
+      var figures = Math.ceil(Math.max.apply(null, rows.map(function(r){ return String(r[1]).length; }).concat(8)) * 5) + 4;
+      d.table('job' + j.n, { caption: 'Job ' + j.n + ', ' + j.place + ': pay line by line, a year', cols: [{ head: 'Line', left: true, w: TEXT - 30 - figures - 52 - 128 }, { head: 'Amount', w: figures }, { head: 'Basis', left: true, w: 52 }, { head: 'Source', left: true, w: 128 }], rows: rows,
         note: 'Official: a government source. Secondary: a professional or payroll source citing the rule. Assumption: a stated modelling choice. A line beginning with a dot is one band of the tax above it.'
           + (urls.length ? ' Sources: ' + urls.map(function(u){ return u.name + ' (' + u.url + ')'; }).join('; ') + '.' : '') });
     });
