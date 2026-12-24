@@ -3,6 +3,10 @@
     {
       "path": "report.js",
       "why": "The sentences of the downloaded report, a document read away from the tool"
+    },
+    {
+      "path": "report-id.js",
+      "why": "The sentences of the downloaded report in Indonesian, a document read away from the tool"
     }
   ]
 }

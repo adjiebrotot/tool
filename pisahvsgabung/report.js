@@ -42,7 +42,7 @@
     d.p(reason());
     d.p(across());
     d.p('The figures are for a full year of salary, with no other income.',
-        x.net.w > 0 && both && 'Those for Gabung Harta also rest on the wife having one employer, in work that has nothing to do with her husband’s. Otherwise her salary would be added to his.',
+        x.net.w > 0 && both && 'Those for Gabung Harta also rest on the wife having one employer, in a job unconnected with any business or practice of her husband or another family member. Otherwise her salary would be added to his.',
         only === 'w' && x.net.w > 0 && 'Those for Gabung Harta take it that the wife’s employer applies her own allowance. It may apply a larger one if she shows that her husband has no income.',
         (P.edited.any || x.bandsEdited) && 'The ' + ownRules() + ' are the ones entered for this study, not those in the law.',
         '{sec:Assumptions} sets out the rest, and {sec:Results} has the full figures.');
@@ -191,7 +191,7 @@
     ]);
     d.h('Gabung Harta');
     d.bullets([
-      only !== 'h' && 'The wife’s salary comes from one employer and has nothing to do with her husband’s work, which is what makes the tax her employer withholds final.',
+      only !== 'h' && 'The wife’s salary comes from one employer, and her job is unconnected with any business or practice of her husband or another family member, which is what makes the tax her employer withholds final.',
       only === 'w' && 'Her employer applies her own allowance, TK/0. It may use the allowance for a married taxpayer if she shows that her husband has no income' + (x.G.tax > 0.5 ? ', and the tax under Gabung Harta would then be lower.' : '.'),
       only !== 'w' && 'The husband’s allowance is ' + full(P.K) + ' (' + x.code.K + ')' + (only === 'h' ? '.' : ', and the wife’s ' + full(P.TK) + ' (TK/0).' + (x.n ? ' Dependants count in his alone.' : ''))
     ]);

@@ -33,10 +33,10 @@
           done: 'Your report is ready', pages: function(n){ return n + (n === 1 ? ' page' : ' pages'); }, again: 'Download again', retry: 'Try again',
           failed: 'The report could not be made', net: 'A file it needs did not load. Check your connection.', other: 'Something in this result could not be written up.',
           stale: 'Run the tool again to report on the new inputs.', close: 'Close' },
-    id: { link: 'Unduh Laporan', title: 'Menyiapkan laporan', load: 'Memuat penyusun laporan…', draw: 'Menggambar grafik…', write: 'Menata halaman…',
+    id: { link: 'Unduh Laporan', title: 'Menyiapkan laporan', load: 'Memuat komponen laporan…', draw: 'Menggambar grafik…', write: 'Menata halaman…',
           done: 'Laporan siap', pages: function(n){ return n + ' halaman'; }, again: 'Unduh lagi', retry: 'Coba lagi',
-          failed: 'Laporan gagal dibuat', net: 'Ada berkas yang gagal dimuat. Periksa koneksi internetmu.', other: 'Ada bagian dari hasil ini yang tidak dapat ditulis.',
-          stale: 'Hitung ulang dulu supaya laporannya memakai input terbaru.', close: 'Tutup' }
+          failed: 'Laporan gagal dibuat', net: 'Ada berkas yang gagal dimuat. Periksa koneksi internetmu.', other: 'Ada bagian dari hasil ini yang tidak bisa dimasukkan ke laporan.',
+          stale: 'Hitung ulang dulu supaya laporannya memakai angka terbaru.', close: 'Tutup' }
   };
 
   /* ── What the click brings in ── */

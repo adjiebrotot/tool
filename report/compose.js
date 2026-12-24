@@ -311,11 +311,11 @@
 
   function penafian(d, def){
     d.section('Penafian');
-    d.p('Laporan ini dibuat secara otomatis oleh ' + d.model.url + ' pada ' + d.when.long + '. Pembuat *tool* belum memeriksanya.');
+    d.p('Laporan ini dibuat secara otomatis oleh ' + d.model.url + ' pada ' + d.when.long + '. Pembuat *tool* tidak memeriksa laporan ini.');
     d.p('Hasil di dalam laporan ini berasal dari *input* pada {sec:Data Input} dan dari model sederhana yang dijelaskan pada {sec:Metodologi} dan {sec:Asumsi}. *Tool* dan laporan ini gratis dan disediakan sebagaimana adanya. Isinya adalah informasi umum, bukan nasihat ' + def.advice + '.');
     [].concat(def.disclaimer).forEach(function(s){ d.p(s); });
-    d.p('Sejauh maksimum yang diizinkan oleh hukum, Adjie Brotosukmono selaku pembuat *tool* tidak bertanggung jawab atas hasil yang ditampilkan oleh *tool* maupun laporan ini, atau atas kerugian apa pun yang timbul karena mengandalkannya. Orang yang membuat laporan ini bertanggung jawab sepenuhnya untuk memeriksa *input* dan hasilnya, serta atas setiap keputusan yang diambil berdasarkan laporan ini.');
-    d.p('Hak yang menurut hukum tidak dapat dikesampingkan, termasuk hak berdasarkan Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen, tidak terpengaruh. Ketentuan lengkapnya ada di tool.adjiebrotots.com/disclaimer/id/.');
+    d.p('Sepanjang diperbolehkan oleh hukum, Adjie Brotosukmono selaku pembuat *tool* tidak bertanggung jawab atas hasil yang ditampilkan oleh *tool* maupun laporan ini, atau atas kerugian apa pun yang timbul karena mengandalkannya. Pengguna yang membuat laporan ini bertanggung jawab sepenuhnya untuk memeriksa *input* dan hasilnya, serta atas setiap keputusan yang diambil berdasarkan laporan ini.');
+    d.p('Ketentuan ini tidak mengurangi hak yang menurut hukum tidak dapat dikesampingkan, termasuk hak berdasarkan Undang-Undang Nomor 8 Tahun 1999 tentang Perlindungan Konsumen. Ketentuan lengkapnya ada di tool.adjiebrotots.com/disclaimer/id/.');
   }
 
   T.compose = function(tool, input, o){
