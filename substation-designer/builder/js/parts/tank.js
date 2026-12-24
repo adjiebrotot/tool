@@ -15,9 +15,10 @@
                breathers: in series for a dry unit, two below 220 kV and three from 220 kV, at 1.2 m over
                the rails (OPTCL technical specification 2025, 13.6). The Buchholz pipe is 50 mm up to
                10 000 L and 75 mm above (NamPower)
+   A three-winding unit's stands across the tank's +y end instead (G.across), on a frame off the cover.
    Everything the drawings show stands as in oilUnit; what is added is 3D only. */
 
-import { roundedRun } from '../geo.js';
+import { Geo, place, roundedRun } from '../geo.js';
 import { Detail, bolts, boltCircle, dial } from './detail.js';
 import { rrect, lug, plate, gusset, strip } from './shapes.js';
 import { ZP, ZR, buchholzPipe, breather, massOf } from './power.js';
@@ -44,7 +45,7 @@ export const breathers = hv => hv >= 220 ? 3 : hv >= 66 ? 2 : 1;
    stiffeners, from 0.1 m over the tank's bottom up hs) and wallOut (how far off the wall its pipes run,
    to pass outside those) */
 export function txTank(g, D, G) {
-  const d = new Detail(g), { L, W, H } = D, { zb, zt, zc } = G, mass = massOf(D.oil, D.reactor).total;
+  const d = new Detail(g), { L, W, H } = D, { zb, zt, zc } = G, mass = massOf(D.oil, D.reactor, D.massK).total;
   // The shell, its corners bent from the plate
   flat(g.box(0, 0, zb, W, L, H, 'tank'));
   d.ext([0, 0, zb], up, H + 0.015, rrect(W, L, 0.07, 3), 'tank', { u: X });
@@ -110,12 +111,13 @@ export function txTank(g, D, G) {
   }
 
   coolers(g, D, G);
-  conservator(g, D, G);
+  (G.across ? conservatorAcross : conservator)(g, D, G);
 }
 
-/* The conservator on its frame, the main tank's pipe up to it and the breathers down from it */
-function conservator(g, D, G) {
-  const d = new Detail(g), { L, W } = D, { zt, zc, clen, cx, cr, cy, cz } = G, ce0 = cy - clen / 2, ce1 = cy + clen / 2, oct = D.oct || 0, yo = ce1 - oct;
+/* The conservator's bodies along y, the main one and the tap changer's at the +y end, with their end
+   covers, gauges and sight glass */
+function bodies(g, D, { clen, cx, cr, cy, cz }) {
+  const d = new Detail(g), ce0 = cy - clen / 2, ce1 = cy + clen / 2, yo = ce1 - (D.oct || 0);
   // The bodies between their end flanges, the ends bolted on so they come off for cleaning
   const nb = Math.max(12, Math.round(2 * Math.PI * cr / 0.17));
   const ends = D.single ? [[ce0, ce1]] : [[ce0, yo - 0.03], [yo + 0.03, ce1]];
@@ -132,18 +134,55 @@ function conservator(g, D, G) {
   const hg = Math.min(0.5, cr * 1.1), xg = cx - cr * 0.6;
   d.box(xg, ce0 - 0.043, cz - hg / 2, 0.055, 0.03, hg, 'steelw');
   d.box(xg, ce0 - 0.06, cz - hg / 2 + 0.03, 0.022, 0.006, hg - 0.06, 'glass');
+}
+// A saddle under it at ys: the plate cut to the body, on a cross member, and the strap over it
+function saddle(g, { cx, cr, cz }, ys) {
+  const d = new Detail(g);
+  flat(g.box(cx, ys, cz - cr * 0.9, cr * 1.5, 0.12, 0.1, 'steel'));
+  const sad = [[-cr * 0.75, 0], [cr * 0.75, 0], [cr * 0.75, cr * 0.3]];
+  for (let i = 0; i <= 8; i++) { const x = cr * (0.66 - 0.165 * i); sad.push([x, cr + 0.004 - Math.sqrt(cr * cr - x * x)]); }
+  sad.push([-cr * 0.75, cr * 0.3]);
+  d.ext([cx, ys + 0.01, cz - cr], [0, -1, 0], 0.02, sad, 'tank', { u: X });
+  d.box(cx, ys, cz - cr - 0.064, cr * 1.5, 0.12, 0.06, 'steel');
+  d.rev([cx, ys - 0.03, cz], [0, 1, 0], [[0, cr], [0, cr + 0.007], [0.06, cr + 0.007], [0.06, cr]], 'galv', 36);
+}
+// The Buchholz relay's pipe, flanged to the cover (the relay itself is in power-transformer.js)
+function relayPipe(g, D, G) {
+  const d = new Detail(g), { zc } = G, { xp, yp, pB, pC, top } = buchholzPipe(D, G), rp = D.oil > 10000 ? 0.045 : 0.03, e = top || pC;
+  g.tube([[xp, yp, zc], ...roundedRun([[xp, yp, zc + 0.02], pB, pC, ...(top ? [top] : [])], 0.12).slice(1)], rp, 'tank');
+  d.cyl(xp, yp, zc, rp + 0.045, 0.02, 'steel');
+  d.rev([e[0], e[1], e[2] - 0.11], up, [[0, rp], [0, rp + 0.04], [0.018, rp + 0.04], [0.018, rp + 0.036], [0.022, rp + 0.036], [0.022, rp + 0.04], [0.04, rp + 0.04], [0.04, rp]], 'steel', 20);
+}
+
+// The breathers of a unit: n in series on the main conservator, r their radius, r2 the tap changer's
+function gel(D) {
+  const n = breathers(D.hvK || 0), oil = Math.max(500, D.oil || 0), r = Math.min(0.09, Math.max(0.055, 0.09 * Math.cbrt(oil / n / 30000)));
+  return { n, r, r2: Math.max(0.055, r * 0.85) };
+}
+const Z1 = ZP + ZR + 1.2 + 0.4, pitch = q => 2.4 * q + 0.05;      // their tops, and how far apart they hang
+// The width along the wall a unit's main breathers take
+export const gelWidth = D => { const { n, r } = gel(D); return n * pitch(r); };
+/* Breathers of radius q hung in a row at ys along the wall x stands off (y its middle), their tops at
+   z, each one's air out of the one before; held: strapped to the wall */
+function breatherRow(g, W, { x, y, ys, q, z, held }) {
+  const d = new Detail(g), h = 5.5 * q, w = pitch(q), k = ys.length, s = x < 0 ? -1 : 1, zu = z - h - 0.075;
+  for (let i = 1; i < k; i++) d.tube(roundedRun([[x, ys[i - 1], zu], [x, ys[i] - w / 2, zu], [x, ys[i] - w / 2, z + 0.06], [x, ys[i], z + 0.06], [x, ys[i], z]], 0.03), 0.013, 'tank');
+  for (const u of ys) breather(g, x, u, z, h, q);
+  if (!held || k < 2) return;
+  const xb = x - s * 1.2 * q - s * 0.005;
+  d.box(xb, y, z - 0.035, 0.01, (k - 1) * w + 2 * q, 0.04, 'steel');
+  d.box((xb + s * W / 2) / 2, y, z - 0.03, s * (xb - s * W / 2), 0.05, 0.03, 'steel');
+}
+
+/* The conservator on its frame, the main tank's pipe up to it and the breathers down from it */
+function conservator(g, D, G) {
+  const d = new Detail(g), { L, W } = D, { zt, zc, clen, cx, cr, cy, cz } = G, ce0 = cy - clen / 2, ce1 = cy + clen / 2, oct = D.oct || 0, yo = ce1 - oct;
+  bodies(g, D, G);
   // Saddles and legs: from the cover over the tank, from the plinth or the ground outboard of it
   const over = Math.abs(cx) + cr * 0.3 <= W / 2, zl = over ? zc : Math.abs(cx) <= G.px ? ZP : 0;
   for (const s of [-1, 1]) {
     const ys = cy + s * clen * 0.32, zs = cz - cr * 0.85;
-    flat(g.box(cx, ys, cz - cr * 0.9, cr * 1.5, 0.12, 0.1, 'steel'));
-    // The saddle plate cut to the body, on a cross member, and the strap over it
-    const sad = [[-cr * 0.75, 0], [cr * 0.75, 0], [cr * 0.75, cr * 0.3]];
-    for (let i = 0; i <= 8; i++) { const x = cr * (0.66 - 0.165 * i); sad.push([x, cr + 0.004 - Math.sqrt(cr * cr - x * x)]); }
-    sad.push([-cr * 0.75, cr * 0.3]);
-    d.ext([cx, ys + 0.01, cz - cr], [0, -1, 0], 0.02, sad, 'tank', { u: X });
-    d.box(cx, ys, cz - cr - 0.064, cr * 1.5, 0.12, 0.06, 'steel');
-    d.rev([cx, ys - 0.03, cz], [0, 1, 0], [[0, cr], [0, cr + 0.007], [0.06, cr + 0.007], [0.06, cr]], 'galv', 36);
+    saddle(g, G, ys);
     if (zs - zl > 0.45) for (const k of [-1, 1]) d.cylAx([cx + k * cr * 0.55, ys + k * 0.055, zl + 0.05], [cx - k * cr * 0.55, ys + k * 0.055, cz - cr - 0.07], 0.014, 'steel');
     for (const sx of [-1, 1]) {
       g.cyl(cx + sx * cr * 0.55, ys, zl, 0.05, zs - zl, 'steel');
@@ -158,37 +197,24 @@ function conservator(g, D, G) {
       d.box(w + Math.sign(cx) * 0.04, ys, zt - 0.5, 0.08, 0.16, 0.2, 'steel');
     }
   }
-  // The Buchholz relay's pipe, flanged to the cover (the relay itself is in power-transformer.js)
-  const { xp, yp, pB, pC } = buchholzPipe(D, G), rp = D.oil > 10000 ? 0.045 : 0.03;
-  g.tube([[xp, yp, zc], ...roundedRun([[xp, yp, zc + 0.02], pB, pC], 0.12).slice(1)], rp, 'tank');
-  d.cyl(xp, yp, zc, rp + 0.045, 0.02, 'steel');
-  d.rev([pC[0], pC[1], pC[2] - 0.11], up, [[0, rp], [0, rp + 0.04], [0.018, rp + 0.04], [0.018, rp + 0.036], [0.022, rp + 0.036], [0.022, rp + 0.04], [0.04, rp + 0.04], [0.04, rp]], 'steel', 20);
+  relayPipe(g, D, G);
 
   /* Breathers and the drain, down the -x wall where it is free: the main tank's between the marshalling
      cabinet and what stands on the wall for the LV, the tap changer's at the +y end. A small unit has
      no such gap: both then drop between the LV cable box and its arresters and hang under these. */
-  const z1 = ZP + ZR + 1.2 + 0.4, n = breathers(D.hvK || 0), oil = Math.max(500, D.oil || 0);
-  const r = Math.min(0.09, Math.max(0.055, 0.09 * Math.cbrt(oil / n / 30000))), r2 = Math.max(0.055, r * 0.85), pitch = q => 2.4 * q + 0.05;
+  const z1 = Z1, { n, r, r2 } = gel(D);
   const xw = -W / 2 - (D.wallOut || 0.235), wall = (x, y, z) => d.box((x - W / 2) / 2, y, z, -(x + W / 2), 0.05, 0.05, 'steel');
   /* k breathers in series of radius q about y, their tops at z, on a pipe from the conservator over the edge of the
      cover and down the wall x; via: the level place it comes down at, if not over them; leg: the y of the
      conservator's leg it is clamped to, where that stands off the wall */
   const run = ({ y, x = xw, k = 1, q = r, z = z1, via, leg }) => {
-    const h = 5.5 * q, w = pitch(q), ys = Array.from({ length: k }, (_, i) => y + (i - (k - 1) / 2) * w), v = via == null ? y : via, in0 = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, v)), near = Math.abs(x) < W / 2 + 0.4;
+    const w = pitch(q), ys = Array.from({ length: k }, (_, i) => y + (i - (k - 1) / 2) * w), v = via == null ? y : via, in0 = Math.min(ce1 - 0.12, Math.max(ce0 + 0.12, v)), near = Math.abs(x) < W / 2 + 0.4;
     const pts = [[cx, in0, cz - cr - 0.06], [x, in0, cz - cr - 0.32]];
     if (Math.abs(in0 - v) > 0.01) pts.push([x, v, cz - cr - 0.36]);
     if (v !== ys[0]) pts.push([x, v, z + 0.17], [x, ys[0], z + 0.13]);
     pts.push([x, ys[0], z]);
     g.tube([[cx, in0, cz - cr], ...roundedRun(pts, 0.08)], 0.02, 'tank');
-    // The next one's air comes from under the one before
-    const zu = z - h - 0.075;
-    for (let i = 1; i < k; i++) d.tube(roundedRun([[x, ys[i - 1], zu], [x, ys[i] - w / 2, zu], [x, ys[i] - w / 2, z + 0.06], [x, ys[i], z + 0.06], [x, ys[i], z]], 0.03), 0.013, 'tank');
-    for (const u of ys) breather(g, x, u, z, h, q);
-    if (near && k > 1) {                                                                   // the strap that holds the row
-      const xb = x + 1.2 * q + 0.005;
-      d.box(xb, y, z - 0.035, 0.01, (k - 1) * w + 2 * q, 0.04, 'steel');
-      d.box((xb - W / 2) / 2, y, z - 0.03, -(xb + W / 2), 0.05, 0.03, 'steel');
-    }
+    breatherRow(g, W, { x, y, ys, q, z, held: near });
     if (near) for (const u of [zt - 0.75, z + 0.24]) if (u > z + 0.2 && u < zt - 0.35) { wall(x, v, u); d.box(x, v, u - 0.005, 0.07, 0.08, 0.06, 'galv'); }
     if (leg != null) for (let u = z + 0.3; u < cz - cr - 0.6; u += 1.3) d.box(x, (v + leg) / 2, u, 0.05, Math.abs(v - leg) + 0.05, 0.03, 'galv');
   };
@@ -227,6 +253,74 @@ function conservator(g, D, G) {
     if (over && y2 - 0.13 > Math.max(D.lvY || 0, lv)) run({ y: y2, q: r2 });
     else if (!over && !D.boxY) run({ y: Math.max(cy + clen * 0.32 + 0.2, yo + 0.08), x: cx - cr * 0.55, q: r2, leg: cy + clen * 0.32 });
     else if (!under(1, r2, xw - 0.065)) run({ y: yo2, x: D.boxY && yo2 <= D.boxY + 1.5 ? -W / 2 - (D.boxX || 1.05) : Math.min(cx, -W / 2) - 0.25, q: r2 });
+  }
+}
+
+/* The conservator across the +y end (oilGeom, D.across), the tap changer's compartment at its +x end over
+   the drive. It lies on two beams that reach out over the radiators from posts on the cover, each held
+   up by a strut from the tank's end or, where the HV's clearance puts it past the radiators, by a column
+   on its own pier, and the beams are tied together past it. D.hang says where its
+   pipes come down the walls: { main: { y, via, z }, tap: { y }, drain: { y } }, a y the middle of what hangs
+   there, via the place its pipe comes down at where that is not over it */
+function conservatorAcross(g, D, G) {
+  const d = new Detail(g), { L, W } = D, { zt, zc, clen, cx, cr, cy, cz } = G, H = D.hang || {}, own = { clen, cx: 0, cr, cy: 0, cz };
+  const t = new Geo(), ks = Math.max(0.2, Math.min(clen * 0.32, W / 2 - 0.55)), square = v => v.map(c => (Math.abs(c) < 1e-9 ? 0 : c));
+  bodies(t, D, own);
+  for (const s of [-1, 1]) saddle(t, own, s * ks);
+  for (const q of place(t.p, [cx, cy, 0], -Math.PI / 2)) { for (const k of ['a', 'u']) if (q[k]) q[k] = square(q[k]); g.p.push(q); }
+  // Posts, beams and struts
+  const zu = cz - cr - 0.064, zb = zu - 0.16, yp = L / 2 - 0.2, ye = cy + cr * 0.75 + 0.12, foot = [L / 2 + 0.175, zt - 0.25];
+  // (columns once it hangs further out than the struts can carry)
+  const far = cy - L / 2 > 1.35, out = far ? Math.max(cy, L / 2 + G.radD + 0.25) : Math.min(cy + cr * 0.3, L / 2 + 1.6 * (zb - foot[1])), pit = -(D.bundD || 0.9) - 0.25;
+  for (const s of [-1, 1]) {
+    const x = cx + s * ks;
+    g.box(x, yp, zc, 0.12, 0.12, zb - zc, 'steel');
+    d.box(x, yp, zc, 0.24, 0.24, 0.016, 'steel');
+    bolts(g, [-0.09, 0.09].flatMap(u => [-0.09, 0.09].map(v => [x + u, yp + v, zc + 0.016])), up, 0.012);
+    g.box(x, (yp - 0.1 + ye) / 2, zb, 0.12, ye - yp + 0.1, 0.16, 'steel');
+    for (const k of [-1, 1]) gusset(d, [x + k * 0.05, yp + 0.06, zb], [0, 0.16, 0], [0, 0, -0.16], 0.01, 'steel');
+    if (far) {
+      const top = ZP - 0.02;
+      if (out > G.py + 0.24) g.box(x, out, pit, 0.5, 0.5, top - pit, 'conc');
+      g.box(x, out, top, 0.14, 0.14, zb - top, 'steel');
+      d.box(x, out, top, 0.32, 0.32, 0.02, 'steel');
+      bolts(g, [-0.12, 0.12].flatMap(u => [-0.12, 0.12].map(v => [x + u, out + v, top + 0.02])), up, 0.014);
+      for (let z = top + 0.3; z < zb - 1.2; z += (zb - top - 0.4) / 2) d.cylAx([cx - s * ks, out + s * 0.08, z], [cx + s * ks, out + s * 0.08, Math.min(zb - 0.1, z + (zb - top - 0.4) / 2)], 0.02, 'steel');
+    } else {
+      g.cylAx([x, foot[0], foot[1]], [x, out, zb + 0.02], 0.045, 'steel');
+      d.box(x, L / 2 + 0.135, foot[1] - 0.03, 0.2, 0.03, 0.08, 'steel');
+    }
+    d.box(x, out, zb - 0.012, 0.2, 0.26, 0.012, 'steel');
+    // The saddle's cross member bolted down to the beam
+    bolts(g, [-1, 1].map(k => [x + 0.04, cy + k * cr * 0.6, zu + 0.06]), up, 0.012);
+  }
+  g.box(cx, ye - 0.06, zb + 0.03, 2 * ks, 0.08, 0.1, 'steel');
+  relayPipe(g, D, G);
+
+  const { n, r, r2 } = gel(D), e = clen / 2 - 0.12, wallAt = (x, y, z) => d.box((x + Math.sign(x) * W / 2) / 2, y, z, Math.abs(x) - W / 2, 0.05, 0.05, 'steel');
+  // From the body's end x0 out past the wall and along it to where it comes down
+  const run = (x0, s, { y, via, z = Z1 }, k, q) => {
+    const x = s * (W / 2 + 0.235), w = pitch(q), ys = Array.from({ length: k }, (_, i) => y + (i - (k - 1) / 2) * w), v = via == null ? ys[0] : via, zo = cz - cr;
+    const pts = [[x0, cy, zo - 0.12], [x, cy, zo - 0.2], [x, v, zo - 0.3]];
+    if (v !== ys[0]) pts.push([x, v, z + 0.17], [x, ys[0], z + 0.13]);
+    pts.push([x, ys[0], z]);
+    g.tube([[x0, cy, zo], ...roundedRun(pts, 0.1)], 0.02, 'tank');
+    breatherRow(g, W, { x, y, ys, q, z, held: true });
+    for (const u of [zt - 0.75, z + 0.24]) if (u > z + 0.2 && u < zt - 0.35) { wallAt(x, v, u); d.box(x, v, u - 0.005, 0.07, 0.08, 0.06, 'galv'); }
+  };
+  if (H.main) run(cx - e, -1, H.main, n, r);
+  if (H.tap && !D.single) run(cx + e, 1, H.tap, 1, r2);
+  const xd = cx - e + 0.28;
+  if (H.drain) {
+    const x = -W / 2 - 0.235, y = H.drain.y, zo = cz - cr;
+    d.tube([[xd, cy + 0.02, zo + 0.01], ...roundedRun([[xd, cy + 0.02, zo - 0.2], [x, cy + 0.02, zo - 0.32], [x, y, zo - 0.42], [x, y, 1.55]], 0.1)], 0.025, 'tank');
+    d.cyl(x, y, 1.5, 0.05, 0.05, 'steel');
+    d.cylAx([x, y, 1.6], [x - 0.1, y, 1.6], 0.012, 'steel');
+    wheelX(d, [x - 0.1, y, 1.6], 0.06);
+    for (const z of [zt - 0.75, 1.78]) if (z < zt - 0.35) wallAt(x, y, z);
+  } else {
+    d.cyl(xd, cy, cz - cr - 0.14, 0.022, 0.15, 'steel');
+    d.cylAx([xd, cy - 0.07, cz - cr - 0.16], [xd, cy + 0.07, cz - cr - 0.16], 0.03, 'steel');
   }
 }
 

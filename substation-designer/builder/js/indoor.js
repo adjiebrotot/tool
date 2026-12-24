@@ -41,6 +41,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { figs, colGrid } from './model.js';
+import { isTx, isLow, mvaOf, valuesOf } from './windings.js';
 import { safety } from './classes.js';
 import { Geo, place, xf, roundedRun } from './geo.js';
 import { Detail, face } from './parts/detail.js';
@@ -70,7 +71,7 @@ const ratingUp = I => IR.find(v => v >= I - 1e-6) || 4000;
 export function roleOf(bay) {
   if (bay.inline || bay.kind === 'coupler') return 'sec';
   if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv') return 'txf';
-  if (bay.kind === 'tx' || (bay.feeds && bay.feeds.w === 'lv')) return 'inc';
+  if (bay.kind === 'tx' || (bay.feeds && isLow(bay.feeds.w))) return 'inc';
   if (bay.kind === 'vt') return 'vt';
   if (bay.kind === 'spare') return 'spare';
   return 'fdr';
@@ -118,8 +119,8 @@ export function lineup(d, yard) {
   const c = figs(yard), gear = gearOf(yard), Um = c.Um, items = new Map((d.items || []).map(it => [it.id, it]));
   const txA = bay => {
     const it = bay.feeds && items.get(bay.feeds.item);
-    if (!it || it.type !== 'tx' || !it.P) return 0;
-    const mva = +it.P.mva, kv = +(bay.feeds.w === 'hv' ? it.P.hv : it.P.lv) || c.kv;
+    if (!it || !isTx(it.type) || !it.P) return 0;
+    const P = valuesOf(d, it), mva = mvaOf(P, bay.feeds.w), kv = +P[bay.feeds.w] || c.kv;
     return mva > 0 && kv > 0 ? mva * 1000 / (Math.sqrt(3) * kv) : 0;
   };
   const bays = yard.bays.slice().sort((a, b) => a.col - b.col || (a.inline ? 1 : 0) - (b.inline ? 1 : 0));
@@ -651,7 +652,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     if (role !== 'inc' && role !== 'txf') return 1;
     const R = S.items[bay.feeds && bay.feeds.item];
     if (!R || !R.P) return 1;
-    const I = R.P.mva * 1000 / (Math.sqrt(3) * ((bay.feeds.w === 'hv' ? R.P.hv : R.P.lv) || c.kv));
+    const I = mvaOf(R.P, bay.feeds.w) * 1000 / (Math.sqrt(3) * (R.P[bay.feeds.w] || c.kv));
     // (a single-core XLPE cable carries about 700 A at 24 kV, 600 A at 36 kV, 1000 A at 72.5 kV and over)
     return Math.max(1, Math.min(4, Math.ceil(I / (c.Um <= 24 ? 700 : c.Um <= 40.5 ? 600 : 1000))));
   };
@@ -694,10 +695,10 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         if (it && it.type === 'aux') {
           const need = Math.max((+(it.P && it.P.kva) || 500) / (Math.sqrt(3) * yard.kv) / 2, (c.Ik || 25) * 1000 / 143);
           P.cable = '1 × ' + ([95, 120, 150, 185, 240, 300, 400].find(a => a >= need) || 400) + ' mm² Cu XLPE';
-        } else if (it && it.type === 'tx' && it.P && +it.P.mva > 0) {
+        } else if (it && isTx(it.type) && it.P && mvaOf(valuesOf(d, it), bay.feeds.w) > 0) {
           // (to a transformer: its full current on that winding, shared by the cables a phase the
           // panel takes, single-core XLPE laid in trefoil; never under what the fault current asks)
-          const kvW = +(bay.feeds.w === 'hv' ? it.P.hv : it.P.lv) || yard.kv, n = ps[0].nc || 1, per = it.P.mva * 1000 / (Math.sqrt(3) * kvW) / n;
+          const Pt = valuesOf(d, it), kvW = +Pt[bay.feeds.w] || yard.kv, n = ps[0].nc || 1, per = mvaOf(Pt, bay.feeds.w) * 1000 / (Math.sqrt(3) * kvW) / n;
           const AMP = [[470, 240], [530, 300], [600, 400], [680, 500], [770, 630], [880, 800], [950, 1000], [1050, 1200], [1200, 1600]];
           const a = Math.max((AMP.find(r => per <= r[0]) || AMP[AMP.length - 1])[1], [95, 120, 150, 185, 240, 300, 400, 500, 630].find(v => v >= (c.Ik || 25) * 1000 / 143) || 630);
           P.cable = n + ' × ' + a + ' mm² Cu XLPE';
@@ -735,7 +736,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
           pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9], [E[0], sw, -0.9], E];
           // Further than the transformers behind the building (an auxiliary transformer by the
           // control building): along the cable trenches, where the site has them
-          if (Math.abs(E[1] - sw) > 8 || tx.item.type !== 'tx') {
+          if (Math.abs(E[1] - sw) > 8 || !isTx(tx.item.type)) {
             const way = trenchRoute(d, yx([x, sw, 0]), yx([E[0], E[1], 0]));
             if (way) pts = pts.slice(0, 4).concat(way.slice(1, -1).map(q => { const v = inv([q[0], q[1], 0]); return [v[0], v[1], -0.9]; }), [E]);
           }

@@ -30,11 +30,11 @@ const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf
 
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
 const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gantry: 'line',
-  tx: 'tx', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
+  tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
 const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
-  gantry: 'Gantry', tx: 'Power transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
+  gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
 
 /* ---- The bays -------------------------------------------------------------------------------
    A row of pieces along the bay, x in metres from the busbar post, in the order a bay has them
@@ -59,11 +59,13 @@ const SCENES = {
   cable: { where: 'a 132 kV cable feeder bay', out: 'Cable to the feeder', down: true,
     pieces: LINE_BAY.filter(p => !['lt', 'gantry', 'cvt'].includes(p.t)).map(p => (p.t === 'sa' ? Object.assign({}, p, { x: 30 }) : p)).concat([{ t: 'cse', x: 33.8 }]) },
   tx: { where: 'a 132/33 kV transformer bay', pieces: TX_BAY },
+  // (its resistor would stand on the far side, by the MV neutral)
+  tx3: { where: 'a 132/33/11 kV transformer bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'tx3', 28.5) },
   reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
-  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
+  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
 
 /* ---- Outlines and terminals from the builder ------------------------------------------------ */
 const want = new Map();

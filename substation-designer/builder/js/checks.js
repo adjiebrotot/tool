@@ -25,6 +25,7 @@ import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
 import { isEnd, feedsOf, insulationAt } from './model.js';
+import { isTx, windOf, mvaOf } from './windings.js';
 import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
@@ -86,17 +87,17 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const foot = R => footprint(R);
   for (const R of items) {
     const it = R.item, P = R.P;
-    if (it.type === 'tx' || it.type === 'reactor') {
+    if (isTx(it.type) || it.type === 'reactor') {
       const hvY = insulationAt(d, P.hv), sfH = safety(hvY);
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
       // (a cable connection is enclosed and earthed, as an LV cable box is)
       const open = (w, sf, Um) => { const F = fencedOff(S, R.term[w].map(p => [p[0], p[1], 0.05]), sf.N / 1000, Um); return !(F && F.ok); };
       if (hvTop < sfH.H / 1000 && !(R.out && R.out.cable && R.out.cable.hv) && open('hv', sfH, hvY.Um)) add('hv-low', 'error', it.id, (it.desig || R.defn.desig) + ': HV bushings too low', 'HV terminals at ' + m2(hvTop) + ' m, under H = ' + m2(sfH.H / 1000) + ' m for ' + P.hv + ' kV.', citing(sfH, 'H'), [hvTop, sfH.H / 1000, 'm', 'H']);
-      // An LV cable box is enclosed and earthed: no live part stands open, so H does not apply
-      if (R.term.lv && !(R.out && R.out.cable && R.out.cable.lv)) {
-        const lvY = insulationAt(d, P.lv), sfL = safety(lvY);
-        const lvTop = Math.min(...R.term.lv.map(t => t[2]));
-        if (lvTop < sfL.H / 1000 && open('lv', sfL, lvY.Um)) add('lv-low', 'warn', it.id, (it.desig || R.defn.desig) + ': LV bushings low', 'LV terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P.lv + ' kV. Fit a terminal box or cable box, or a barrier fence round it.', citing(sfL, 'H'), [lvTop, sfL.H / 1000, 'm', 'H']);
+      // An LV (or MV) cable box is enclosed and earthed: no live part stands open, so H does not apply
+      for (const w of ['mv', 'lv']) if (R.term[w] && !(R.out && R.out.cable && R.out.cable[w])) {
+        const lvY = insulationAt(d, P[w]), sfL = safety(lvY), W = w.toUpperCase();
+        const lvTop = Math.min(...R.term[w].map(t => t[2]));
+        if (lvTop < sfL.H / 1000 && open(w, sfL, lvY.Um)) add(w + '-low', 'warn', it.id, (it.desig || R.defn.desig) + ': ' + W + ' bushings low', W + ' terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P[w] + ' kV. Fit a terminal box or cable box, or a barrier fence round it.', citing(sfL, 'H'), [lvTop, sfL.H / 1000, 'm', 'H']);
       }
       // Bund
       const bund = R.out.bund;
@@ -109,7 +110,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     }
   }
   // Fire separation between oil-filled plant, and to buildings
-  const oily = items.filter(R => (R.item.type === 'tx' || R.item.type === 'reactor') && R.P.oil >= 1000);
+  const oily = items.filter(R => (isTx(R.item.type) || R.item.type === 'reactor') && R.P.oil >= 1000);
   const walls = items.filter(R => R.item.type === 'fw');
   for (let i = 0; i < oily.length; i++) {
     for (let j = i + 1; j < oily.length; j++) {
@@ -147,14 +148,14 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (Ik && (t === 'ds' || t === 'es')) { const ik = num(R.P.Ik); if (ik && ik < Ik - 1e-6) add('rate-ik', 'error', R.el.id, nmR + ': short-time current under the fault level', 'It carries ' + ik + ' kA; ' + yi.yard.name + ' can deliver ' + Ik + ' kA.', 'IEC 62271-102', [ik, Ik, 'kA']); }
       const feed = t === 'cb' || t === 'cbdt' ? b.bay.feeds && S.items[b.bay.feeds.item] : null;
       if (feed && feed.P.mva) {
-        const kv = +(b.bay.feeds.w === 'lv' ? feed.P.lv : feed.P.hv) || yi.yard.kv, need = feed.P.mva * 1000 / (Math.sqrt(3) * kv), ir = num(R.P.Ir, R.P.In);
-        if (ir && ir < need) add('rate-ir', 'warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A; ' + feed.P.mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A.', 'IEC 62271-1', [ir, need, 'A']);
+        const w = windOf(b.bay.feeds.w), kv = +feed.P[w] || yi.yard.kv, mva = mvaOf(feed.P, w), need = mva * 1000 / (Math.sqrt(3) * kv), ir = num(R.P.Ir, R.P.In);
+        if (ir && ir < need) add('rate-ir', 'warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A; ' + mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A.', 'IEC 62271-1', [ir, need, 'A']);
       }
     }
   }
 
   arrangementChecks(S, add, polyDist);
-  for (const it of S.earthIssues || []) add('neutral', 'error', it.id, it.desig + ' has no compatible neutral earthing resistor', 'Check the LV neutral, the assigned resistor and its system voltage. A delta winding needs an earthing transformer.', 'Substation practice');
+  for (const it of S.earthIssues || []) add('neutral', 'error', it.id, it.desig + ' has no compatible neutral earthing resistor', it.type === 'tx3' ? 'Check the winding\'s neutral, the resistor assigned to it and its system voltage. A delta winding needs an earthing transformer.' : 'Check the LV neutral, the assigned resistor and its system voltage. A delta winding needs an earthing transformer.', 'Substation practice');
   // ---- Internal barrier fences: high enough, and on nothing low alone
   for (const R of barriers(S)) if (R.P.H < minHeight(R.P.kind) - 0.005) add('barrier-low', 'warn', R.item.id, (R.item.desig || 'Barrier fence') + ' is too low', 'It is ' + m2(R.P.H) + ' m high. IEC 61936-1 asks for at least ' + m2(minHeight(R.P.kind)) + ' m' + (R.P.kind === 'rail' ? ' for a chain or rail.' : ', and until then it counts for nothing.'), 'IEC 61936-1 7.2.3', [R.P.H, minHeight(R.P.kind), 'm']);
 
@@ -201,7 +202,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       : road ? onLand(a) : inset(a)));
     if (R.item.type === 'tower') continue;   // (a line's first structure stands outside)
     if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
-    else if ((R.item.type === 'tx' || R.item.type === 'reactor') && R.term.hv) {
+    else if ((isTx(R.item.type) || R.item.type === 'reactor') && R.term.hv) {
       const sf = safety(insulationAt(d, R.P.hv)), E = sf.E / 1000;
       const w = Math.min(...R.term.hv.map(inset));
       if (w < E) add('tx-fence', 'error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', citing(sf, 'E'), [w, E, 'm', 'E']);

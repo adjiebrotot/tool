@@ -39,7 +39,7 @@ export function fitGround(d, net, solve, out) {
   const roads = of('road').filter(i => net[i.id]).map(it => ({ it, P: solve(it), F: frame(it), N: net[it.id] }));
   const trenches = of('trench').filter(i => net[i.id]).map(it => ({ it, P: solve(it), F: frame(it), N: net[it.id] }));
 
-  for (const tx of trenches.length ? of('tx', 'reactor') : []) {
+  for (const tx of trenches.length ? of('tx', 'tx3', 'reactor') : []) {
     const B = (out(tx) || {}).bund, F = frame(tx);
     if (!B) continue;
     const o = [B.bx + WT, B.by + WT];

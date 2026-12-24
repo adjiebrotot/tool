@@ -10,7 +10,7 @@ const byKv = (list = KV) => list.map(kv => ({ id: kv + 'kv', label: kv + ' kV', 
 /* Each entry: slug (the folder), type (library.js DEFS key), name (as the page calls it),
    variants (each a set of parameters, P, laid over the defaults; one with id '' when there are
    none) and sizes (a voltage class for bay equipment, else parameters of its own). main is the
-   size the page shows in its pictures. */
+   size the page shows in its pictures; since, the day a piece joined the library after the rest. */
 export const COMPONENTS = [
   { slug: 'live-tank-circuit-breaker', type: 'cb', name: 'Live tank circuit breaker', group: 'Switchgear',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
@@ -54,6 +54,14 @@ export const COMPONENTS = [
       { id: '60mva-132-33kv', label: '60 MVA 132/33 kV', P: { mva: 60, hv: 132, lv: 33 } },
       { id: '160mva-220-66kv', label: '160 MVA 220/66 kV', P: { mva: 160, hv: 220, lv: 66 } },
       { id: '500mva-400-220kv', label: '500 MVA 400/220 kV', P: { mva: 500, hv: 400, lv: 220 } },
+    ] },
+  { slug: 'three-winding-transformer', type: 'tx3', name: 'Three-winding transformer', group: 'Transformers and reactive plant', since: '2026-12-24',
+    variants: [{ id: '', P: {} }], main: '60mva-132-33-11kv',
+    sizes: [
+      { id: '40mva-110-35-10kv', label: '40 MVA 110/35/10 kV', P: { mva: 40, mvaM: 40, mvaL: 40, hv: 110, mv: 35, lv: 10 } },
+      { id: '60mva-132-33-11kv', label: '60 MVA 132/33/11 kV', P: { mva: 60, mvaM: 60, mvaL: 20, hv: 132, mv: 33, lv: 11 } },
+      { id: '200mva-220-110-33kv', label: '200 MVA 220/110/33 kV', P: { mva: 200, mvaM: 200, mvaL: 80, hv: 220, mv: 110, lv: 33 } },
+      { id: '500mva-400-220-33kv', label: '500 MVA 400/220/33 kV', P: { mva: 500, mvaM: 500, mvaL: 150, hv: 400, mv: 220, lv: 33 } },
     ] },
   { slug: 'shunt-reactor', type: 'reactor', name: 'Shunt reactor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '50mvar-132kv',

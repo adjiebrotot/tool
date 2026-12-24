@@ -16,7 +16,8 @@ import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
 import { layoutItem } from './layout.js';
-import { gap, dsHalf, busClear, endGap, lenOf, sectionRun, diameterGeom, txOutline } from './generator.js';
+import { gap, dsHalf, busClear, endGap, lenOf, sectionRun, diameterGeom } from './generator.js';
+import { isTx, outlineOf } from './windings.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -243,9 +244,9 @@ export function bayAxis(y, bay, F = null) {
    its far one (far). A transformer by its bund and walls, as the builder spaces them; other plant
    by its own outline. */
 export function plantRoom(d, y, it, turn = 180) {
-  if (it.type === 'tx') {
+  if (isTx(it.type)) {
     const iy = (it.yard && d.yards.find(v => v.id === it.yard)) || y;
-    const P = resolveParams(DEFS.tx, it.P || {}, figs(iy)), G = txOutline(P);
+    const P = resolveParams(DEFS[it.type], it.P || {}, figs(iy)), G = outlineOf(it.type, P);
     const c = Math.abs(Math.cos(turn * D2R)), s = Math.abs(Math.sin(turn * D2R)), bx = G.bx + 0.25, by = G.by + 0.25;
     return { hu: by * c + bx * s, near: bx * c + by * s, far: bx * c + by * s };
   }

@@ -1,6 +1,6 @@
 /* Writes the component pages: substation-designer/components/ (the library) and
    components/<slug>/ (one piece, its picture, drawing, sizes and downloads), and the count of
-   models in the Designer's landing page link (substation-designer/index.html), from
+   models on the Designer's landing page and in its guide, from
    components-list.mjs (what each page offers), components-content.mjs (its words) and
    components.json (what components-assets.mjs measured in the builder).
 
@@ -22,7 +22,7 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-22', EDITED = '2026-12-23';
+const DATE = '2026-12-22', EDITED = '2026-12-24';
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
 const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));
@@ -39,7 +39,7 @@ const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out
-const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
 // A line under the single line diagram symbol, per type
 const SLD_WORDS = {
   cb: 'The IEC 60617 circuit breaker, tagged Q0 in its bay.', cbdt: 'The same IEC 60617 circuit breaker as a live tank one, tagged Q0.',
@@ -48,7 +48,8 @@ const SLD_WORDS = {
   cvt: 'The capacitor voltage transformer to earth, tagged T5.', sa: 'The IEC 60617 surge arrester to earth, tagged F1.',
   lt: 'The line trap in series with the line, tagged L1.', cse: 'The cable sealing end where the cable starts, tagged X1.',
   gantry: 'No symbol of its own: the line it holds leaves the bay as an arrow.',
-  tx: 'Two windings, with the vector group beside them, tagged TR1.', reactor: 'The shunt reactor to earth, tagged R1.',
+  tx: 'Two windings, with the vector group beside them, tagged TR1.',
+  tx3: 'Three windings, the LV beside the other two, with the three ratings, tagged TR1.', reactor: 'The shunt reactor to earth, tagged R1.',
   capbank: 'The capacitor bank to earth, tagged C1.', ner: 'The resistor from the neutral to earth, tagged NER1.',
   aux: 'The auxiliary transformer off the lower voltage busbar, tagged AT1.',
 };
@@ -178,7 +179,7 @@ function page(C) {
       name: `${name} CAD model`, headline: T.kw, description: desc, url, inLanguage: 'en',
       isAccessibleForFree: true, license: CCBYNC, acquireLicensePage: `${BASE}components/#licence`,
       creditText: 'Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com', copyrightHolder: { '@id': AUTHOR['@id'] },
-      datePublished: DATE, dateModified: EDITED, image: img,
+      datePublished: C.since || DATE, dateModified: EDITED, image: img,
       encodingFormat: ['image/vnd.dxf', 'model/gltf-binary'],
       keywords: [`${lname} CAD model`, `${lname} DXF`, `${lname} 3D model`, `free ${lname} CAD`, `${lname} GLB`, `substation ${lname}`, ...Object.values(C.variants).filter(v => v.label).map(v => `${v.label.toLowerCase()} ${lname}`)].join(', '),
       isPartOf: { '@type': 'WebApplication', name: 'Substation Designer', url: BASE },
@@ -397,15 +398,14 @@ for (const [f, html] of out) {
   console.log('wrote', path.relative(ROOT, f));
 }
 
-// The landing page's link to the library counts the models, so a new one in components-list.mjs
-// shows there on the next run, and --check fails while the count is behind
-const LANDING = path.join(TOOL, 'index.html');
-const LINK = /(<a href="components\/">Free CAD models of all )\d+( →<\/a>)/;
-const land0 = fs.readFileSync(LANDING, 'utf8');
-if (!LINK.test(land0)) throw new Error('no "Free CAD models of all N →" link in substation-designer/index.html');
-const land1 = land0.replace(LINK, `$1${COMPONENTS.length}$2`);
-if (land1 !== land0) {
-  if (CHECK) { console.log('out of date: substation-designer/index.html (the count of models)'); stale++; } else { fs.writeFileSync(LANDING, land1); console.log('wrote substation-designer/index.html (' + COMPONENTS.length + ' models)'); }
+// The landing page and the guide count the models in their links to the library, so a new one in
+// components-list.mjs shows there on the next run, and --check fails while a count is behind
+for (const [rel, link] of [['index.html', /(<a href="components\/">Free CAD models of all )\d+( →<\/a>)/], ['index.html', /(")\d+( kinds of parametric equipment,)/], ['guides/index.html', /(<a href="..\/components\/">All )\d+( components<\/a>)/]]) {
+  const f = path.join(TOOL, rel), was = fs.readFileSync(f, 'utf8');
+  if (!link.test(was)) throw new Error('no count of the models (' + link + ') in substation-designer/' + rel);
+  const now = was.replace(link, `$1${COMPONENTS.length}$2`);
+  if (now === was) continue;
+  if (CHECK) { console.log('out of date: substation-designer/' + rel + ' (the count of models)'); stale++; } else { fs.writeFileSync(f, now); console.log('wrote substation-designer/' + rel + ' (' + COMPONENTS.length + ' models)'); }
 }
 
 // The sitemap: the Designer, its guide, the library and every component page, in one block

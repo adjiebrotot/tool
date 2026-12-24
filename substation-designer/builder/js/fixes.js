@@ -7,7 +7,8 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { findAny, figs, nextId, insulationAt } from './model.js';
-import { itemFoot, neutralOf, trenchNet, gapBetween } from './rules.js';
+import { itemFoot, neutralOf, neutralKvs, trenchNet, gapBetween } from './rules.js';
+import { isTx, brought, resistorsOf } from './windings.js';
 import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
 import { placeBeside } from './arrange.js';
@@ -32,7 +33,29 @@ function put(d, type, P, by) {
   return it;
 }
 const paramsOf = (d, it) => { const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0]; return resolveParams(DEFS[it.type], it.P || {}, y ? figs(y) : classOf(132)); };
+/* On a three-winding unit: a resistor on the neutral that has none yet, the LV's first, else the MV's;
+   an earthing transformer on the winding with no neutral, the LV's first */
+function addEarthing3(d, tx, kind) {
+  const P = paramsOf(d, tx), at = id => id && d.items.find(i => i.id === id), out = brought('tx3', P), bare = ['lv', 'mv'].find(w => !out.some(n => n.w === w)) || 'lv';
+  const free = out.filter(n => n.k && !at(tx[n.k])).sort((a, b) => (a.w === 'lv' ? 0 : 1) - (b.w === 'lv' ? 0 : 1))[0];
+  if (kind === 'ner' && free) return addResistor(d, tx, free);
+  if (kind === 'zig' || !at(tx.et)) {
+    const kv = +P[bare], k = resistorsOf('tx3').find(n => n.w === bare).k, ner = at(tx[k]), ohm = ner && paramsOf(d, ner).ohm;
+    const et = put(d, 'zig', { hv: Math.min(66, kv), amps: ohm ? Math.max(50, Math.round(kv * 1000 / Math.sqrt(3) / ohm / 10) * 10) : 400 }, tx);
+    tx.et = et.id;
+    // (the resistor that found no neutral there goes on this one)
+    if (ner && !out.some(n => n.k === k)) { et.ner = ner.id; delete tx[k]; ner.P = Object.assign({}, ner.P, { un: kv }); return et.id; }
+  }
+  return kind === 'ner' ? addResistor(d, at(tx.et)) : tx.et;
+}
+// What earths a three-winding unit already: { ner: every neutral has its resistor, et }
+export function earthed(d, tx) {
+  const at = id => !!id && d.items.some(i => i.id === id), own = tx.type === 'tx3' ? brought('tx3', paramsOf(d, tx)).filter(n => n.k) : [{ k: 'ner' }];
+  const et = tx.et && d.items.find(i => i.id === tx.et);
+  return { ner: own.length ? own.every(n => at(tx[n.k])) : !!et && at(et.ner), et: at(tx.et) };
+}
 export function addEarthing(d, tx, kind) {
+  if (tx.type === 'tx3') return addEarthing3(d, tx, kind);
   const P = paramsOf(d, tx), at = id => id && d.items.find(i => i.id === id), delta = !neutralOf(P.vector, P.hv, P.lv).some(v => v === +P.lv);
   let et = at(tx.et), last = et;
   if (kind === 'zig' || (delta && !et)) {
@@ -45,11 +68,11 @@ export function addEarthing(d, tx, kind) {
   return kind === 'ner' ? addResistor(d, delta ? et : tx) : last && last.id;
 }
 // The resistor on a transformer's or an earthing transformer's own neutral
-export function addResistor(d, on) {
-  if (on.ner && d.items.some(i => i.id === on.ner)) return on.ner;
-  const P = paramsOf(d, on), kv = on.type === 'zig' ? +P.hv : +P.lv, amps = on.type === 'zig' ? P.amps : kv >= 20 ? 1000 : 500;
+export function addResistor(d, on, n = { w: on.type === 'zig' ? 'hv' : 'lv', k: 'ner' }) {
+  if (on[n.k] && d.items.some(i => i.id === on[n.k])) return on[n.k];
+  const P = paramsOf(d, on), kv = +P[n.w], amps = on.type === 'zig' ? P.amps : kv >= 20 ? 1000 : 500;
   const it = put(d, 'ner', { un: kv, ohm: Math.max(0.1, Math.round(kv * 1000 / Math.sqrt(3) / amps * 10) / 10) }, on);
-  on.ner = it.id;
+  on[n.k] = it.id;
   return it.id;
 }
 
@@ -65,7 +88,7 @@ function lowOf(S, d, id) {
   if (S.els[id]) return { pts: livePts(R), rot: R.bay && R.F ? R.F.yaw / D2R : 0, N: R.sf.N / 1000, Um: R.c.Um };
   if (R && R.term) {
     const kv = insulationAt(d, R.P.hv), sf = safety(kv);
-    return { pts: [...itemFoot(R), ...(R.term.hv || []), ...(R.term.lv || [])].map(p => [p[0], p[1], 0]), rot: R.item.rot || 0, N: sf.N / 1000, Um: kv.Um };
+    return { pts: [...itemFoot(R), ...(R.term.hv || []), ...(R.term.mv || []), ...(R.term.lv || [])].map(p => [p[0], p[1], 0]), rot: R.item.rot || 0, N: sf.N / 1000, Um: kv.Um };
   }
   // (a bay's own conductors, or a busbar's)
   const B = S.bays.find(b => b.id === id), U = S.buses[id], y = U && S.yards.find(v => v.id === U.yardId), sf = B ? B.sf : y && y.sf;
@@ -85,8 +108,8 @@ export function fixesOf(S, d, c) {
     const to = p && isFinite(lift) && lift > 0 ? up(+R.P.supH + lift, 0.05) : 0;
     const raise = () => { if (to && to <= p.max) fix('Raise it to ' + num(to) + ' m', 'A support ' + num(to) + ' m high keeps its live parts and its insulation high enough', D => { const e = findAny(D, c.o).el; e.P = Object.assign({}, e.P, { supH: to }); return e.id; }); };
     if (old) { fenceIt(); raise(); } else { raise(); fenceIt(); }
-  } else if (['lv-low', 'hv-low'].includes(c.code) && f && f.item) {
-    const w = c.code === 'lv-low' ? 'lvTerm' : 'hvTerm';
+  } else if (['lv-low', 'mv-low', 'hv-low'].includes(c.code) && f && f.item) {
+    const w = c.code.slice(0, 2) + 'Term';
     if (DEFS[f.item.type].params.some(p => p.k === w && p.opts && p.opts.some(o => o[0] === 'cable'))) fix('Fit a cable box', 'Enclosed and earthed: no live part stands open', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { [w]: 'cable' }); return it.id; });
     fenceIt();
   } else if (c.code === 'height') {
@@ -104,13 +127,15 @@ export function fixesOf(S, d, c) {
     const w = wallFor(S, c);
     if (w) fix('Put a fire wall between', num(w.P.L) + ' × ' + num(w.P.H) + ' m, facing ' + w.name, D => addItem(D, 'fw', w, w.P));
   } else if (c.code === 'neutral' || c.code === 'ner-no-neutral') {
-    const id = ids.find(i => S.items[i] && S.items[i].item.type === 'tx'), tx = id && d.items.find(i => i.id === id), T = id && S.items[id];
-    if (tx && !tx.et && !neutralOf(T.P.vector, T.P.hv, T.P.lv).includes(+T.P.lv)) fix('Add an earthing transformer', 'A zigzag transformer makes the neutral the ' + T.P.lv + ' kV delta has not, and the resistor goes on it', D => {
+    const id = ids.find(i => S.items[i] && isTx(S.items[i].item.type)), tx = id && d.items.find(i => i.id === id), T = id && S.items[id];
+    // (a three-winding unit's resistor on a winding that has no neutral, or of another voltage, comes off)
+    const lost = tx && resistorsOf(tx.type).filter(n => tx[n.k] && !(S.nerOf && S.nerOf.has(n.t === 'mn' ? id + ':mn' : id)));
+    if (tx && !tx.et && !neutralKvs(tx.type, T.P).includes(+T.P.lv) && !(tx.type === 'tx3' && tx.nerM)) fix('Add an earthing transformer', 'A zigzag transformer makes the neutral the ' + T.P.lv + ' kV delta has not, and the resistor goes on it', D => {
       const t = D.items.find(i => i.id === id), n = ids.map(i => D.items.find(v => v.id === i)).find(v => v && v.type === 'ner');
       if (n && !t.ner) t.ner = n.id;
       return addEarthing(D, t, 'zig');
     });
-    else if (tx && c.code === 'neutral') fix('Take the resistor off it', 'Its neutral goes straight to earth', D => { delete D.items.find(i => i.id === id).ner; return id; });
+    else if (tx && c.code === 'neutral') fix('Take the resistor off it', 'Its neutral goes straight to earth', D => { const t = D.items.find(i => i.id === id); for (const n of lost.length ? lost : [{ k: 'ner' }]) delete t[n.k]; return id; });
   } else if (c.code === 'bund' && f && f.item) {
     const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * P.oil / 1000, dp = up(P.bundD * need / vol, 0.05);
     if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
@@ -144,7 +169,7 @@ export function fixesOf(S, d, c) {
    between them, as long as the plant's bund and 0.6 m past it each end, as high as its own fire
    wall would be; null where there is no room for one. */
 function wallFor(S, c) {
-  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && (R.item.type === 'tx' || R.item.type === 'reactor') && (c.code !== 'oil-tx' || R.item.id === ids[0]));
+  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && (isTx(R.item.type) || R.item.type === 'reactor') && (c.code !== 'oil-tx' || R.item.id === ids[0]));
   const oid = ids.find(i => i !== A.item.id), O = S.items[oid], yi = S.yards.find(y => y.id === oid), pg = O ? itemFoot(O) : yi && yi.house;
   if (!A || !pg) return null;
   const r = A.yaw, ax = [Math.cos(r), Math.sin(r)], ay = [-Math.sin(r), Math.cos(r)], own = itemFoot(A), dot = (p, a) => (p[0] - A.item.x) * a[0] + (p[1] - A.item.y) * a[1];

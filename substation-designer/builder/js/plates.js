@@ -26,6 +26,7 @@ import { figOf, coresOf, SA_UR } from './sld.js';
 import { umFor, levelsFor } from './classes.js';
 import { DEFS } from './library.js';
 import { feedsItem } from './model.js';
+import { isTx, mvaOf } from './windings.js';
 import { SIGNS } from './parts/signs.js';
 import { nerMass } from './parts/earthing-resistor.js';
 import { cvtMass } from './parts/capacitor-voltage-transformer.js';
@@ -84,6 +85,7 @@ const LBL = {
   freq: ['Rated frequency', 'Frekuensi pengenal'], phases: ['Phases', 'Jumlah fasa'], vector: ['Vector group', 'Kelompok vektor'],
   cooling: ['Cooling', 'Pendinginan'], imp: ['Short-circuit impedance', 'Impedansi hubung singkat'], taps: ['Tapping range', 'Rentang tap'],
   tapch: ['Tap changer', 'Tap changer'], insHV: ['Insulation level, HV', 'Tingkat isolasi, sisi primer'], insLV: ['Insulation level, LV', 'Tingkat isolasi, sisi sekunder'],
+  insMV: ['Insulation level, MV', 'Tingkat isolasi, sisi sekunder'], insLV3: ['Insulation level, LV', 'Tingkat isolasi, sisi tersier'],
   insTV: ['Insulation level, tertiary', 'Tingkat isolasi, sisi tersier'], ins: ['Insulation level Um/AC/LI', 'Tingkat isolasi Um/AC/LI'],
   rise: ['Temperature rise, oil/winding', 'Kenaikan suhu minyak/belitan'], oil: ['Insulating liquid', 'Minyak isolasi'], oilV: ['Oil volume', 'Volume minyak'],
   mCore: ['Mass of core and coils', 'Berat inti dan belitan'], mOil: ['Mass of oil', 'Berat minyak'], mTot: ['Total mass', 'Berat total'],
@@ -109,7 +111,7 @@ const LBL = {
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
 };
 const TITLE = {
-  tx: ['POWER TRANSFORMER', 'TRANSFORMATOR TENAGA'], reactor: ['SHUNT REACTOR', 'REAKTOR SHUNT'], aux: ['AUXILIARY TRANSFORMER', 'TRAFO PEMAKAIAN SENDIRI'],
+  tx: ['POWER TRANSFORMER', 'TRANSFORMATOR TENAGA'], tx3: ['THREE-WINDING TRANSFORMER', 'TRANSFORMATOR TENAGA TIGA BELITAN'], reactor: ['SHUNT REACTOR', 'REAKTOR SHUNT'], aux: ['AUXILIARY TRANSFORMER', 'TRAFO PEMAKAIAN SENDIRI'],
   zig: ['EARTHING TRANSFORMER', 'TRAFO PENTANAHAN'], ner: ['NEUTRAL EARTHING RESISTOR', 'NEUTRAL GROUNDING RESISTOR (NGR)'],
   capbank: ['CAPACITOR UNIT', 'UNIT KAPASITOR'], ct: ['CURRENT TRANSFORMER', 'TRANSFORMATOR ARUS (CT)'], vt: ['VOLTAGE TRANSFORMER', 'TRANSFORMATOR TEGANGAN (PT)'],
   cvt: ['CAPACITOR VOLTAGE TRANSFORMER', 'CAPACITOR VOLTAGE TRANSFORMER (CVT)'], sa: ['SURGE ARRESTER', 'LIGHTNING ARRESTER (LA)'], lt: ['LINE TRAP', 'WAVE TRAP'],
@@ -117,15 +119,15 @@ const TITLE = {
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
 };
-const STD = { tx: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
+const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
   ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840' };
 // The same plates for a US sheet (ASME Y14): the IEEE, ANSI and UL standards the makers rate to there
-const STD_US = { tx: 'IEEE C57.12.00', reactor: 'IEEE C57.21', aux: 'IEEE C57.12.00', zig: 'IEEE C57.32', ner: 'IEEE C57.32', capbank: 'IEEE 18',
+const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57.21', aux: 'IEEE C57.12.00', zig: 'IEEE C57.32', ner: 'IEEE C57.32', capbank: 'IEEE 18',
   ct: 'IEEE C57.13', vt: 'IEEE C57.13', cvt: 'IEEE C93.1', sa: 'IEEE C62.11', lt: 'IEEE C93.3', cb: 'IEEE C37.04', cbdt: 'IEEE C37.04',
   ds: 'IEEE C37.30.1', es: 'IEEE C37.30.1', kiosk: 'UL 508A', dg: 'ISO 8528-1', cse: 'IEEE 48' };
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
-const CODE = { tx: 'ATT', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
+const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
   cb: 'ALB', cbdt: 'ADB', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS' };
 // Values worded on the plate
 const VAL = {
@@ -227,11 +229,11 @@ function devName(X, R, t) {
     if (t === 'cb' || t === 'cbdt') return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
     if (t === 'ds') return /^Q1\b/.test(dg) ? 'PMS REL-1' : /^Q2\b/.test(dg) ? 'PMS REL-2' : /^Q9/.test(dg) ? 'PMS LINE' : 'PMS';
     if (t === 'es') return 'PMS TANAH';
-    if (t === 'tx') return 'TRAFO';
+    if (isTx(t)) return 'TRAFO';
     return up(t);
   }
   const s = t === 'cb' || t === 'cbdt' ? 'Circuit breaker' : t === 'ds' ? (/^Q1\b/.test(dg) ? 'Bus 1 disconnector' : /^Q2\b/.test(dg) ? 'Bus 2 disconnector' : /^Q9/.test(dg) ? 'Line disconnector' : 'Disconnector')
-    : t === 'es' ? 'Earth switch' : t === 'tx' ? 'Transformer' : (DEFS[t] && DEFS[t].short) || '';
+    : t === 'es' ? 'Earth switch' : isTx(t) ? 'Transformer' : (DEFS[t] && DEFS[t].short) || '';
   return up(en(X, s));
 }
 function opLabel(X, R, t, q) {
@@ -297,6 +299,28 @@ function plate(X, q, R, t) {
     const M = (R && R.out && R.out.mass) || {}, tot = (M.total || 0) * 1000, oil = (M.oil || 0) * 1000;
     if (tot) { row('mCore', kg(X, (tot - oil) * 0.62)); row('mOil', kg(X, oil)); row('mTot', kg(X, tot)); row('mShip', kg(X, (M.ship || 0) * 1000)); }
     dia = { v: P.vector || 'YNd11' };
+  } else if (t === 'tx3') {
+    const W = ['hv', 'mv', 'lv'], mvas = W.map(w => mvaOf(P, w)), fan = P.cooling === 'ONAF', Zs = [['HV-MV', P.z], ['HV-LV', P.zhl], ['MV-LV', P.zml]];
+    top(nf(X, mvas[0]) + '/' + nf(X, P.hv));
+    row('std', stdOf(X, 'tx3'));
+    row('power', (fan ? mvas.map(v => nf(X, v * 0.75, 1)).join('/') + ' ONAN, ' : '') + mvas.map(v => nf(X, v, 1)).join('/') + ' MVA');
+    row('cooling', fan ? 'ONAN / ONAF' : P.cooling || 'ONAN');
+    row('volt', nf(X, P.hv, 1) + ' / ' + nf(X, P.mv, 2) + ' / ' + nf(X, P.lv, 2) + ' kV');
+    row('curr', W.map((w, i) => nf(X, amps(mvas[i] * 1000, P[w]), 1)).join(' / ') + ' A');
+    row('freq', hz + ' Hz'); row('phases', '3');
+    row('vector', P.vector || 'YNyn0d11');
+    row('imp', Zs.map(([n, z]) => n + ' ' + nf(X, +z || 0, 1)).join(', ') + ' % (' + nf(X, mvas[0], 1) + ' MVA)');
+    row('taps', tstr(P.taps, '±10 %'));
+    row('tapch', V(X, P.oltc === 'detc' ? 'detc' : 'oltc'));
+    row('insHV', insTxt(X, insul(P.hv)));
+    row('insMV', insTxt(X, insul(P.mv)));
+    row('insLV3', insTxt(X, insul(P.lv)));
+    row('rise', '60 / 65 K');
+    row('oil', V(X, 'mineral'));
+    row('oilV', nf(X, Math.round(+P.oil || 0)) + ' L');
+    const M = (R && R.out && R.out.mass) || {}, tot = (M.total || 0) * 1000, oil = (M.oil || 0) * 1000;
+    if (tot) { row('mCore', kg(X, (tot - oil) * 0.62)); row('mOil', kg(X, oil)); row('mTot', kg(X, tot)); row('mShip', kg(X, (M.ship || 0) * 1000)); }
+    dia = { v: P.vector || 'YNyn0d11' };
   } else if (t === 'reactor') {
     const mvar = +P.mvar || 50;
     top(nf(X, mvar) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'reactor'));
@@ -605,12 +629,14 @@ function ratingPlate(c, s, W, H) {
 /* The windings of a vector group as a maker's plate draws them: the HV phasors (a star, a delta or a
    zigzag) and the LV ones turned by the clock number, 1U 1V 1W and 2U 2V 2W at their ends. */
 function vectorDiagram(c, v, x, y, w, h) {
-  const m = /^(YN|Y|D|ZN|Z)([a-z]*)(\d*)([a-z]*)(\d*)/.exec(String(v).replace(/\s/g, '')) || [];
+  const m = /^(YN|Y|D|ZN|Z)([a-z]*)(\d*)([a-z]*)(\d*)([a-z]*)(\d*)/.exec(String(v).replace(/\s/g, '')) || [];
   const hv = m[1] || 'YN', lv = m[2] || '', clk = +(m[3] || 0), tv = m[4] || '';
   // (an autotransformer's common winding, a, is drawn as the star it is)
   const parts = [{ k: hv.toLowerCase().replace('n', ''), n: /N/.test(hv), rot: 0, pre: '1' }];
   if (lv) parts.push({ k: lv.replace('n', '').replace('a', 'y'), n: /[na]/.test(lv), rot: clk * Math.PI / 6, pre: '2' });
   if (tv) parts.push({ k: tv.replace('n', ''), n: /n/.test(tv), rot: (+(m[5] || 0)) * Math.PI / 6, pre: '3' });
+  // (a buried delta, after three windings brought out)
+  if (m[6]) parts.push({ k: m[6].replace('n', ''), n: false, rot: (+(m[7] || 0)) * Math.PI / 6, pre: '4' });
   c.strokeStyle = BLK; c.lineWidth = Math.max(1.5, h * 0.02); c.lineCap = 'round'; c.lineJoin = 'round';
   const cw = w / parts.length, r = Math.min(cw * 0.3, h * 0.3);
   parts.forEach((p, i) => {

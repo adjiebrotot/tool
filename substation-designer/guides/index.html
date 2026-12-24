@@ -208,6 +208,7 @@
       <ul class="gd-facts">
         <li>Drag a Voltage level from Components onto the sheet for each voltage, then its bays onto its busbar and the plant beside them. A bay dropped between two others goes in there, and the bays after it move along.</li>
         <li>A bay that ends free shows a dot at its end, and so do a transformer's windings. Drag from one dot to what it connects to: a transformer bay's end to its transformer, the transformer's LV winding to the lower voltage busbar, which gives it an incomer there. One winding can feed two incomers. Two other points are joined with a conductor from Components: click the one, then the other.</li>
+        <li>A Three-winding transformer has a dot for its MV and one for its LV, for two lower voltages. Arrange puts the outdoor yard its MV feeds beyond the transformers, and the switchboard or second yard its LV feeds beside that one, on cables. The Quick Builder has two-winding transformers only, so a third voltage is added this way.</li>
         <li>Drop a breaker, a disconnector or an arrester on a bay where it goes in the circuit, and drag a piece or a whole bay along to put it in another order.</li>
         <li>Set a voltage level's busbar scheme and its breakers in Properties before you draw its bays, and each bay dropped after follows them. A Bus section dropped between two bays cuts a single busbar there, and a Busbar VT panel goes on a switchboard.</li>
         <li>A breaker and a half diameter shows a dot on the side that has no circuit yet. A line, a cable or a transformer dropped on that dot becomes the diameter's second circuit.</li>
@@ -452,6 +453,7 @@
       <ul class="gd-facts">
         <li>The connection rules in Add bays and equipment come up as errors. Practice comes up as warnings: a second arrester set in a bay, an arrester too far from the transformer it guards, a line bay with no line disconnector, a kiosk no cable trench reaches.</li>
         <li>A transformer with a delta winding is asked for an earthing transformer (zigzag) on that side, and its earthing resistor then stands on the neutral the zigzag makes.</li>
+        <li>A three-winding transformer is warned about when its voltages do not fall from HV to MV to LV, when a lower winding is rated above the HV one that supplies it, and when no real set of windings could have its three impedances.</li>
         <li>Each switchyard takes the ratings typical for its voltage, such as 3150 A on the busbar and 40 kA for 1 s at 145 kV, and you can change them. A breaker that breaks less than the switchyard's fault current is an error, and so is a disconnector or earthing switch that carries less.</li>
         <li>A breaker that feeds a transformer is checked against the transformer's full-load current.</li>
       </ul>
@@ -492,7 +494,7 @@
         <li><a href="../components/power-transformer/"><img src="../components/power-transformer/img/power-transformer-60mva-132-33kv.webp" alt="" loading="lazy" width="240" height="200"><span>Power transformer</span></a></li>
         <li><a href="../components/line-entry-gantry/"><img src="../components/line-entry-gantry/img/line-entry-gantry-132kv.webp" alt="" loading="lazy" width="240" height="200"><span>Line entry gantry</span></a></li>
       </ul>
-      <p class="cmp-all"><a href="../components/">All 22 components</a></p>
+      <p class="cmp-all"><a href="../components/">All 24 components</a></p>
     </section>
 
     <section class="gd-end">

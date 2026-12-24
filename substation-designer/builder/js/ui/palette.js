@@ -46,6 +46,7 @@ const DESC = {
   'wire:ctrl': ['From equipment to a kiosk, a switchboard or the control building.', 'wire multicore protection breaker disconnector CT VT marshalling box'],
   tower: ['Drawing style can also add one to every line and cable bay.', 'pylon pole monopole lattice transmission overhead line'],
   tx: ['', 'transformer power bund conservator radiators bushings'],
+  tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
@@ -83,7 +84,7 @@ const GROUPS = [
   { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
   { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
   { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_GROUPS.flatMap(([, l]) => l.map(k => 'wire:' + k)), subs: CONN_GROUPS },
-  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
+  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
   { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'mast'] },
@@ -103,7 +104,7 @@ const SLD_PARTS = {
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
-  tx: [['tx', 'Power transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
+  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
 // The single line diagram's list: electrical parts only
 export function sldEntries() {

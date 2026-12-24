@@ -229,6 +229,25 @@ export const CONTENT = {
       ['What are the orange cylinders on a transformer?', 'Breathers. As the oil cools the conservator draws in air, and the silica gel in them dries it. The model hangs one below 66 kV, two in series below 220 kV and three from there, and one more for the tap changer.'],
     ],
   },
+  'three-winding-transformer': {
+    kw: 'Three-winding transformer CAD model',
+    desc: 'An oil-immersed transformer with HV, MV and LV windings, each on its own bushings or cable box, with its radiators, conservator, tap changer and oil bund, from 40 to 500 MVA.',
+    lead: 'One oil-filled tank that takes in a high voltage and gives out two lower ones, such as 132 kV in, 33 kV and 11 kV out, each at its own rating.',
+    about: [
+      'A three-winding transformer has a third winding on the same core that carries load to a voltage level of its own. It feeds two lower voltages from one HV bay, where two ordinary transformers would need two bays, two tanks and two bunds. Its nameplate gives three of everything: ratings (60/60/20 MVA), voltages (132/33/11 kV) and impedances, one for each pair of windings. The three impedances are on the HV rating.',
+      'The HV bushings and their neutral stand along one side of the tank. The MV and LV terminals share the other side in one row, with the MV neutral at the outer end, as GOST 12965-85 draws a 110 kV unit. That leaves no long side free for the conservator, so it lies across one end, over the radiators. Up to 36 kV a lower winding ends in a cable box unless you choose open bushings. Above that it has open bushings unless you choose cable.',
+      'The tank is as big as a two-winding one with the same copper: half the sum of the three ratings, so 70 MVA for 60/60/20. More HV to LV impedance makes it wider, with more oil. From 16 to 63 MVA at 110 kV its mass and oil come within a fifth of the figures in GOST 12965-85.',
+      'In a layout each lower winding feeds a switchyard or switchboard at its own voltage, and the checks compare the two. A star winding brings out a neutral that can be earthed solidly or through a resistor. A delta has none, so an earthing transformer gives it one where its network needs an earth.',
+    ],
+    keys: ['mvaM', 'mvaL', 'L', 'W', 'H', 'oil'],
+    faq: [
+      ['When is a three-winding transformer used in place of two transformers?', 'When a substation needs two lower voltages and neither load is large: 132 kV in, 33 kV out to the feeders and 11 kV out to the town around it. It saves an HV bay, a tank and a bund. The catch is that one fault takes both voltages out, so stations that use them usually have two.'],
+      ['Can a 60/60/20 MVA transformer give 60 MVA and 20 MVA at once?', 'No. Both lower windings draw through the HV winding, so at the same power factor their loads add up to 60 MVA at most: 40 MVA at 33 kV and 20 MVA at 11 kV, for example.'],
+      ['How do I get each winding\'s impedance from the three on the nameplate?', 'Add the two figures that share the winding, take away the third and halve it, with all three on the same MVA base. With 10.5% HV to MV, 18% HV to LV and 6.5% MV to LV, that is 11% for the HV, −0.5% for the MV and 7% for the LV. The winding in the middle often comes out near zero or slightly negative. That is a term of the star equivalent, and a load flow program takes it as it is.'],
+      ['Is the tertiary winding of an autotransformer a third winding?', 'Yes, if it is brought out and loaded. In group YNa0d11 the HV and MV share one winding and one neutral, and the delta is the third. The 220 and 400 kV sizes here are drawn that way. A delta that stays inside the tank only carries third harmonic and earth fault current, and the power transformer model has that one as an option.'],
+      ['How much space does a 60 MVA 132/33/11 kV transformer need?', 'The tank is 6.65 × 3 m before its radiators, and the whole unit on its bund takes 8.9 × 13.45 m. It holds 30000 L of oil, so IEC 61936-1 asks for 10 m to the next transformer or a fire wall between them.'],
+    ],
+  },
   'shunt-reactor': {
     kw: 'Shunt reactor CAD model',
     desc: 'An oil-immersed shunt reactor with radiators, conservator and bushings, on its oil bund.',

@@ -8,7 +8,7 @@ import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures, raiseSpan } from './generator.js';
-import { hvCable, lvCable } from './parts/power.js';
+import { isLow, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
@@ -178,10 +178,10 @@ function panelEquipment(d, y, kind) {
 /* A bay added at a column of the single line diagram (opts.insert): the bays from that column on
    move along one, with what they feed and their kiosks, so the new bay takes its place in the row.
    opts.feeds: the plant it connects to (no transformer is made for it); opts.name its name. */
-// The transformer whose LV side waits for a bay in a yard of its voltage
+// The transformer whose LV (or MV) side waits for a bay in a yard of its voltage, and which: { it, w }
 function waitingLv(d, y) {
   const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
-  return d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':lv') && i.P && Math.abs(+i.P.lv - y.kv) <= 0.15 * y.kv && taken.has(i.id + ':hv')) || null;
+  return findWinding(d, y.kv, 'low', (it, w) => !taken.has(it.id + ':' + w) && taken.has(it.id + ':hv'));
 }
 /* The side of the busbars a bay added on the plan runs out on: an incomer towards its transformer,
    any other away from the transformers the yard is fed by. undefined: whichever its scheme gives it. */
@@ -189,8 +189,8 @@ export function sideFor(d, y, kind) {
   if (isIndoor(y) || !y.buses.length) return undefined;
   const G = ground(y), mid = y.buses.reduce((a, b) => a + b.s, 0) / y.buses.length, sideOf = it => (G.us(it.x, it.y)[1] > mid ? 1 : -1);
   const own = kind === 'tx' && waitingLv(d, y);
-  if (own) return sideOf(own);
-  const fed = y.bays.filter(b => b.feeds && b.feeds.w === 'lv').map(b => d.items.find(i => i.id === b.feeds.item)).filter(Boolean);
+  if (own) return sideOf(own.it);
+  const fed = y.bays.filter(b => b.feeds && isLow(b.feeds.w)).map(b => d.items.find(i => i.id === b.feeds.item)).filter(Boolean);
   return fed.length ? -sideOf(fed[0]) : undefined;
 }
 export function addBay(d, yardId, kind, opts = {}) {
@@ -226,10 +226,10 @@ export function addBay(d, yardId, kind, opts = {}) {
     if (kind === 'tx' && opts.feeds) { bay.feeds = Object.assign({}, opts.feeds); if (bay.feeds.w === 'hv') { if (!opts.name) bay.name = nextName(y, 'txf', null, d); bay.eq = bay.eq.filter(e => e.type !== 'vt'); } }
     else if (kind === 'tx') {
       const taken = new Set(d.yards.flatMap(v => v.bays).filter(b => b.feeds).map(b => b.feeds.item + ':' + b.feeds.w));
-      const free = w => d.items.find(i => i.type === 'tx' && !taken.has(i.id + ':' + w) && i.P && Math.abs(+i.P[w] - y.kv) <= 0.15 * y.kv);
-      const lv = free('lv'), hv = !lv && free('hv');
-      if (lv) bay.feeds = { item: lv.id, w: 'lv' };
-      else if (hv) { bay.feeds = { item: hv.id, w: 'hv' }; bay.name = nextName(y, 'txf', null, d); bay.eq = bay.eq.filter(e => e.type !== 'vt'); }
+      const free = side => findWinding(d, y.kv, side, (it, w) => !taken.has(it.id + ':' + w));
+      const lv = free('low'), hv = !lv && free('hv');
+      if (lv) bay.feeds = { item: lv.it.id, w: lv.w };
+      else if (hv) { bay.feeds = { item: hv.it.id, w: 'hv' }; bay.name = nextName(y, 'txf', null, d); bay.eq = bay.eq.filter(e => e.type !== 'vt'); }
     }
     return bay.id;
   }
@@ -240,7 +240,7 @@ export function addBay(d, yardId, kind, opts = {}) {
   if (!feeds && kind === 'tx' && !dia) {
     const lv = waitingLv(d, y);
     if (lv) {
-      feeds = { item: lv.id, w: 'lv' };
+      feeds = { item: lv.it.id, w: lv.w };
       if (!opts.name) { let n = 1; while (y.bays.some(b => b !== bay && b.name === 'Incomer ' + n)) n++; bay.name = 'Incomer ' + n; }
     }
   }
@@ -249,10 +249,10 @@ export function addBay(d, yardId, kind, opts = {}) {
     /* An incomer from a transformer's LV side ends as the builder's do: at the sealing ends of the
        cables from its LV cable box (whose arresters stand on the tank), else at its own arresters
        and a landing gantry for the span over the road */
-    const it = kind === 'tx' && bay.feeds.w === 'lv' && d.items.find(i => i.id === bay.feeds.item);
+    const it = kind === 'tx' && isLow(bay.feeds.w) && d.items.find(i => i.id === bay.feeds.item);
     if (it && !dia) {
       const c = figs(y), sa = bay.eq.find(e => e.type === 'sa' && !e.bus && !e.link);
-      if (txCabled(d, it).lv && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
+      if (txCabled(d, it)[bay.feeds.w] && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
       else if (sa) { const G = { type: 'gantry', P: { stub: 0 } }; bay.eq.push(newEl(d, 'gantry', R2(sa.x + gap(c, sa, G)), { desig: 'G1', P: G.P })); }
     }
   } else if (kind === 'tx') addTransformerFor(d, y, bay);
@@ -591,15 +591,16 @@ export function addBoard(d, kv, at) {
 }
 
 /* A transformer at the end of a transformer bay, its HV side to the bay, and the bay fed to it. */
-export function addTransformerFor(d, y, bay, P = {}) {
+export function addTransformerFor(d, y, bay, P = {}, type = 'tx') {
   const c = figs(y);
   const lv = c.kv >= 220 ? 132 : c.kv >= 110 ? 33 : 11;
-  const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv, lv }, P);
-  const bx = plantRoom(d, y, { type: 'tx', P: Pt, yard: y.id }).near;
+  // (a three-winding one's own windings follow from its HV)
+  const Pt = Object.assign({ mva: c.kv >= 330 ? 500 : c.kv >= 220 ? 160 : c.kv >= 110 ? 60 : 30, hv: c.kv }, type === 'tx' ? { lv } : {}, P);
+  const bx = plantRoom(d, y, { type, P: Pt, yard: y.id }).near;
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
   const sx = last + 2.5 + bx, G = ground(y), p = G.at(G.gr.mid(bay.col), bay.side * sx, G.legOf(bay.col));
   let n = 1; while (d.items.some(i => i.desig === 'TR' + n)) n++;
-  const it = { id: nextId(d, 'i'), type: 'tx', x: R2(p[0]), y: R2(p[1]),
+  const it = { id: nextId(d, 'i'), type, x: R2(p[0]), y: R2(p[1]),
     rot: ((bayDeg(y, bay, G) + 180) % 360 + 360) % 360, desig: 'TR' + n, P: Pt, yard: y.id };
   // (at the end of a bay standing at a busbar's end: on along the busbar)
   const A = isEnd(bay) ? endAxis(d, bay) : null;
@@ -631,7 +632,7 @@ export function duplicateBay(d, bayId) {
   if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
   if (isEnd(bay)) { delete bay.feeds; const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col); toColumn(d, y, bay, plain.length ? Math.max(...plain) + 1 : 0, 1); }
-  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}); }
+  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}, it && it.type === 'tx3' ? 'tx3' : 'tx'); }
   else delete bay.feeds;
   return bay.id;
 }
@@ -846,7 +847,7 @@ export function duplicateItem(d, id) {
   c.desig = base + n;
   c.x = R2(it.x + 6); c.y = R2(it.y);
   // (a copied transformer has no earthing of its own until one is put on it)
-  delete c.ner; delete c.et;
+  delete c.ner; delete c.nerM; delete c.et;
   d.items.push(c);
   return c.id;
 }
@@ -875,7 +876,7 @@ export function removeAny(d, id) {
     d.items = d.items.filter(i => i !== f.item);
     for (const y of d.yards) for (const b of y.bays) unfeed(b, id);
     // (an earthing transformer or a resistor taken away on its own: what stood behind it goes back)
-    for (const it of d.items) { if (it.et === id) delete it.et; if (it.ner === id) delete it.ner; }
+    for (const it of d.items) { if (it.et === id) delete it.et; if (it.ner === id) delete it.ner; if (it.nerM === id) delete it.nerM; }
   } else if (f.kind === 'wire') {
     dropWires(d, w => w.id === id);
   } else if (f.kind === 'run') {
@@ -1120,8 +1121,8 @@ export function retermLine(y, bay, el, type) {
    its parameters as resolved for its switchyard. */
 export function txCabled(d, it) {
   const y = (it.yard && d.yards.find(v => v.id === it.yard)) || d.yards[0];
-  const P = resolveParams(DEFS.tx, it.P || {}, y ? figs(y) : Object.assign({ kv: 132 }, classOf(132)));
-  return { hv: hvCable(P), lv: lvCable(P) };
+  const P = resolveParams(DEFS[it.type], it.P || {}, y ? figs(y) : Object.assign({ kv: 132 }, classOf(132)));
+  return Object.fromEntries(windsOf(it.type).map(w => [w, cabled(P, w)]));
 }
 /* After a winding's connection changes between cable and open bushings (was: txCabled before the
    change), each bay that feeds it ends the way the winding now takes. To a cable: an HV bay's own
@@ -1129,10 +1130,11 @@ export function txCabled(d, it) {
    an LV incomer's gantry comes out and its arresters become the sealing ends. To open
    bushings: an HV bay's sealing ends come out (its arresters take the strung connection); an LV
    incomer's sealing ends become its arresters, with a landing gantry past them for the span over
-   the road. Links (a breaker-and-a-half circuit's span) are left as they are. */
+   the road. A three-winding unit's MV goes as its LV. Links (a breaker-and-a-half circuit's span) are
+   left as they are. */
 export function retermTx(d, it, was) {
   const now = txCabled(d, it);
-  for (const w of ['hv', 'lv']) {
+  for (const w of windsOf(it.type)) {
     if (now[w] === was[w]) continue;
     for (const y of d.yards) for (const bay of y.bays) {
       if (!bay.feeds || bay.feeds.item !== it.id || bay.feeds.w !== w) continue;
@@ -1141,7 +1143,7 @@ export function retermTx(d, it, was) {
       const cse = free.find(e => e.type === 'cse'), gan = free.find(e => e.type === 'gantry');
       if (now[w]) {
         if (cse) continue;
-        if (w === 'lv') {
+        if (isLow(w)) {
           // LV: the cable box carries its arresters on the tank, so the incomer's landing gantry
           // comes out and the arresters at its end become the sealing ends
           if (gan) bay.eq = bay.eq.filter(e => e !== gan);

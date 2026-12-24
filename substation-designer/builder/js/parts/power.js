@@ -114,8 +114,9 @@ export function reLean(P) {
 export const reactorOil = mvar => Math.round(2100 * Math.pow(Math.max(1, mvar), 0.7) / 100) * 100;
 // Masses in t: oil at 0.88 kg/L; filled about 3.2 times the oil (3.7 for a reactor), shipped
 // without oil, radiators or bushings at about 55% of that (PSE and TenneT data).
-export function massOf(oil, reactor) {
-  const o = (oil || 0) * 0.88 / 1000, tot = o * (reactor ? 3.7 : 3.2);
+// (ratio: the mass over the oil's, for a unit with one of its own: massOf3)
+export function massOf(oil, reactor, ratio) {
+  const o = (oil || 0) * 0.88 / 1000, tot = o * (ratio || (reactor ? 3.7 : 3.2));
   return { oil: Math.round(o), total: Math.round(tot), ship: Math.round(tot * (reactor ? 0.65 : 0.55)) };
 }
 /* The outline of an oil-filled unit, from its tank (L, W, H), radiator banks, bund margin and oil.
@@ -124,13 +125,15 @@ function oilGeom(D) {
   const radD = D.radN > 0 ? RAD_D : 0;
   const zb = ZP + ZR + ZS, zt = zb + D.H, zc = zt + 0.1;
   const px = D.W / 2 + 0.4, py = D.L / 2 + radD + 0.3;
-  const bx = D.W / 2 + 0.6 + D.bundM, by = Math.max(D.L / 2 + radD + 0.5 + D.bundM, D.byMin || 0);
+  const end = D.across ? acrossEnd(D, radD, zc) : null;
+  const bx = D.W / 2 + 0.6 + D.bundM, by = Math.max(D.L / 2 + radD + 0.5 + D.bundM, D.byMin || 0, end ? end.cy + end.cr + 0.3 : 0);
   const area = Math.max(1, 4 * bx * by - 4 * px * py - 2 * 0.5 * Math.max(0, bx - px));
   /* Conservator: about 8.5% of the oil in a horizontal cylinder along the tank (most of its length),
      on brackets over the LV side. It keeps that volume; where it stands, not how long it is, keeps
      the bushing terminals N (phase to earth) from it. Open LV bushings put it between the two rows
      where there is room, else outboard of the LV row on a frame. */
-  const Vc = Math.max(0.15, 0.085 * (D.oil || 0) / 1000);
+  if (end) return { radD, zb, zt, zc, px, py, bx, by, area, ...end };
+  const Vc = consVol(D);
   const fit = len => {
     let l = len, r = Math.sqrt(Vc / (Math.PI * l));
     if (r > 1.0) { r = 1.0; l = Math.min(D.L + 2 * radD - 0.2, Vc / Math.PI); }
@@ -166,6 +169,30 @@ function oilGeom(D) {
   for (const lift of [0.75, 0.55]) { if (pl.ok) break; const q = place(lift); if (q.ok) pl = q; }
   const { cz, cx } = pl;
   return { radD, zb, zt, zc, px, py, bx, by, area, clen, cx, cr, cy, cz, consTop: cz + cr };
+}
+const consVol = D => Math.max(0.15, 0.085 * (D.oil || 0) / 1000);
+/* A conservator across the +y end of the tank (D.across), over the radiators there, where both long
+   sides of the cover carry bushings (a three-winding unit: GOST 12965-85 puts it along the narrow
+   side). As long as the tank is wide and a little over, it stands as near as keeps N from every
+   terminal (D.terms: { x, y, kv, mul }), on the lowest saddles that takes. */
+function acrossEnd(D, radD, zc) {
+  const Vc = consVol(D);
+  let clen = r2(D.W + 0.3), cr = Math.sqrt(Vc / (Math.PI * clen));
+  if (cr > 1) { cr = 1; clen = r2(Vc / Math.PI); }
+  cr = Math.max(0.28, cr);
+  if (Math.PI * cr * cr * clen > 1.3 * Vc) clen = Math.max(1.4, r2(Vc / (Math.PI * cr * cr)));      // a small unit's is short, not thin
+  const near = D.L / 2 + Math.max(0.55, cr + 0.1 - 0.3 * radD);
+  let best = null;
+  for (const lift of [1, 0.75, 0.55]) {
+    const top = lift + 2 * cr;
+    const cy = (D.terms || []).reduce((m, t) => {
+      const k = classOf(t.kv), N = clearanceN(k.Um, k.LI, k.SI).pe / 1000, dz = Math.max(0, bushTop(t.kv, t.mul) - top);
+      return Math.max(m, t.y + cr + Math.max(Math.sqrt(Math.max(0, N * N - dz * dz)), 0.2 + t.kv / 1500 + 0.3));
+    }, near);
+    if (!best || cy < best.cy - 0.02) best = { cy: Math.ceil(cy * 100 - 1e-6) / 100, lift };
+  }
+  const cz = zc + best.lift + cr;
+  return { clen, cx: 0, cr, cy: best.cy, cz, consTop: cz + cr, across: true };
 }
 /* What the bund holds: 110% of the oil plus the fire water (AS 2067: 20 minutes of a 10 L/s
    hydrant, 12 m3), in the open space only: under the grating, or the voids of a stone fill. */
@@ -204,11 +231,27 @@ export function encDims(kv) { const Um = classOf(kv).Um; return { r: r2(0.25 + 0
 
 /* The cable connection of one winding on one long wall of the tank: s = +1 the HV (+x) wall, -1
    the LV (-x) wall; kv the winding, S the phase spacing along the tank. arr puts the winding's
-   arresters on a bracket by an air cable box (the LV, whose bay then has none of its own).
+   arresters on a bracket by an air cable box (the LV, whose bay then has none of its own); { side }
+   puts them at that end of the box (1 or -1), clear of the wall so that pipes pass behind, the bracket's
+   arms off { miss }, where one goes up it. duct: { keep },
+   places along it, [from, to], where a cable box's cables may not go down (the rail beams).
    Gives { term (the terminals inside), entry (where each cable comes in, for the route below
    ground), box (the half length of what stands on the wall), ext (how far it stands off it),
    lvc (the cables an air box drops into its own duct) }. */
-export function cableConn(g, P, G, s, kv, S, arr) {
+// Where the three phases' cables go down: each under its box, or beside what is in the way there (keep), hw
+// a phase's half width and p the least from one phase to the next
+function cableDrops(S, hw, p, keep) {
+  const own = [-S, 0, S], ok = y => !keep.some(([a, b]) => y + hw > a + 1e-6 && y - hw < b - 1e-6);
+  if (own.every(ok)) return own;
+  const C = [...own, ...keep.flatMap(([a, b]) => [0, 1, 2].flatMap(n => [a - hw - n * p, b + hw + n * p]))].filter(ok).map(r2), gap = Math.min(p, S) - 0.01;
+  let best = null, least = Infinity;
+  for (const a of C) for (const b of C) if (b - a >= gap) for (const c of C) if (c - b >= gap) {
+    const e = Math.abs(a + S) + Math.abs(b) + Math.abs(c - S);
+    if (e < least - 1e-9) { least = e; best = [a, b, c]; }
+  }
+  return best || own;
+}
+export function cableConn(g, P, G, s, kv, S, arr, duct) {
   const W = P.W, X = v => s * (W / 2 + v);
   if (boxUpTo(kv)) {
     const hb = Math.min(G.zt - ZP - 0.52, 1.7, Math.max(1.1, P.H * 0.4)), wy = 2 * S + 1.0, d = 0.85, z1 = G.zt - 0.05, z0 = z1 - hb;
@@ -219,33 +262,50 @@ export function cableConn(g, P, G, s, kv, S, arr) {
     // Single-core cables, enough per phase for the rated current
     const I = P.mva * 1000 / (Math.sqrt(3) * Math.max(0.4, kv)), nc = Math.max(1, Math.min(4, Math.ceil(I / 700)));
     for (const i of [-1, 0, 1]) hatch(g, [X(d), i * wy / 3, z0 + 0.04], [s, 0, 0], wy / 3 - 0.038, hb - 0.08);
-    const xc = X(0.45), lvc = [];
+    const xc = X(0.45), lvc = [], keep = (duct && duct.keep) || [], hw = (nc - 1) / 2 * 0.13 + 0.1;
+    const down = cableDrops(S, hw, nc * 0.13, keep);
     [-1, 0, 1].forEach(i => {
+      const yu = down[i + 1];
       for (let j = 0; j < nc; j++) {
         const yc = i * S + (j - (nc - 1) / 2) * 0.13;
         g.cyl(xc, yc, z0 - 0.16, 0.041, 0.08, 'brass', 0.056);
-        g.tube(roundedRun([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [X(0.7), yc, ZP - 0.1], [X(0.7), yc, -0.9]], 0.24), 0.035, 'cable');
+        g.tube(roundedRun([[xc, yc, z0 - 0.08], [xc, yc, ZP + 0.3], [X(0.7), yc + (yu - i * S), ZP - 0.1], [X(0.7), yc + (yu - i * S), -0.9]], 0.24), 0.035, 'cable');
       }
-      lvc.push([X(0.7), i * S, -0.9]);
+      lvc.push([X(0.7), yu, -0.9]);
     });
     for (const k of [-1, 1]) g.box(X(0.35), k * (S + 0.35), ZP, 0.08, 0.08, z0 - ZP - 0.08, 'steel');
     for (let zz = (ZP + z0) / 2; zz < z0 - 0.3; zz += 9) g.box(X(0.35), 0, zz, 0.08, 2 * S + 0.78, 0.06, 'steel');
-    g.box(X(0.7), 0, -0.9, 0.5, 2 * S + 0.8, 0.84, 'trench');                 // duct entry
+    if (!keep.length) g.box(X(0.7), 0, -0.9, 0.5, 2 * S + 0.8, 0.84, 'trench');                 // duct entry
+    else {
+      // (a pit each side of a rail beam)
+      let from = Math.min(-S - 0.4, lvc[0][1] - 0.25);
+      const end = Math.max(S + 0.4, lvc[2][1] + 0.25);
+      for (const [a, b] of [...keep.filter(([a, b]) => b > from && a < end).sort((p, q) => p[0] - q[0]), [end, end]]) {
+        if (lvc.some(p => p[1] > from && p[1] < a)) g.box(X(0.7), (from + a) / 2, -0.9, 0.5, a - from, 0.84, 'trench');
+        from = Math.max(from, b);
+      }
+    }
     if (arr) {
       // Surge arresters on a bracket by the box, leads into it, earth leads down the tank
-      const ha = 0.25 + classOf(kv).ins * 0.9, ya0 = S + 0.8;
+      const ha = 0.25 + classOf(kv).ins * 0.9, off = !!arr.side, k = arr.side || 1, ya0 = k * (S + 0.8);
       // Separate insulated entries into the side of the box. Keep the
       // arrester phases on distinct tracks all the way to their glands.
-      const pitch = kv > 20 ? 0.5 : 0.35;
-      g.box(X(0.36), ya0 + pitch, z0 - 0.05, 0.72, 2*pitch + 0.34, 0.08, 'steel');
+      const pitch = k * (kv > 20 ? 0.5 : 0.35);
+      g.box(X(off ? 0.6 : 0.36), ya0 + pitch, z0 - 0.05, off ? 0.6 : 0.72, 2*Math.abs(pitch) + 0.34, 0.08, 'steel');
+      // (its arms back to the wall, under the ends of the plate)
+      if (off) for (let e of [-0.05, 2 * Math.abs(pitch) + 0.05]) {
+        const m = arr.miss == null ? 9 : k * (arr.miss - ya0);
+        if (Math.abs(e - m) < 0.16) e = m + (e < 0.2 ? 0.16 : -0.16);
+        g.box(X(0.4), ya0 + k * e, z0 - 0.13, 0.8, 0.08, 0.08, 'steel');
+      }
       for (let i = 0; i < 3; i++) {
-        const ya = ya0 + i*pitch, x = X(0.16 + 0.25*i), z = z0 + 0.03 + ha;
+        const ya = ya0 + i*pitch, x = X(off ? 0.42 + 0.16*i : 0.16 + 0.25*i), z = z0 + 0.03 + ha;
         g.ins(x, ya, z0 + 0.03, ha, 0.07, 0.045, 'poly');
-        const port = [x, S + 0.5, z0 + hb * 0.7];
-        g.cylAx(port, [x, port[1]+0.08, port[2]], 0.05, 'poly');
+        const port = [x, k * (S + 0.5), z0 + hb * 0.7];
+        g.cylAx(port, [x, port[1]+k*0.08, port[2]], 0.05, 'poly');
         g.tube(roundedRun([[x,ya,z], [x,ya,z+0.12], port], 0.06), 0.015, 'cable');
       }
-      g.tube([[X(0.1), ya0, z0 - 0.05], [X(0.1), ya0, ZP]], 0.01, 'cu').earthTail = true;
+      g.tube(off ? [[X(0.33), ya0 - k * 0.16, z0 - 0.02], [X(0.33), ya0 - k * 0.25, z0 - 0.02], [X(0.33), ya0 - k * 0.25, ZP]] : [[X(0.1), ya0, z0 - 0.05], [X(0.1), ya0, ZP]], 0.01, 'cu').earthTail = true;
     }
     return { term, entry: lvc, box: S + 0.5, ext: d + 0.15, lvc, air: true };
   }
@@ -427,6 +487,11 @@ export const railY = L => L >= 3.6 ? 1.47 : 0.7175;
    rating plate and base) power-transformer.js draws in full. D.pipeH: how high over the cover the
    pipe turns, where not at the usual height. D.byMin: the least half length of the bund. */
 export function buchholzPipe(D, G) {
+  if (G.across) {
+    // Up from the cover's middle, short of the conservator's frame, out over the tank's end
+    const x = -0.12 * D.W, y = D.L / 2 - 1.05;
+    return { xp: x, yp: y, pB: [x, y, G.zc + 0.2], pC: [x, G.cy, G.cz - G.cr - 0.15], top: [x, G.cy, G.cz - G.cr + 0.02] };
+  }
   const xp = Math.max(-D.W / 2 + 0.3, Math.min(D.W / 2 - 0.3, G.cx)), yp = G.cy - G.clen * 0.12;
   return { xp, yp, pB: [xp, yp, G.zc + (D.pipeH || (D.fit ? 0.2 : 0.35))], pC: [G.cx, yp + 0.5, G.cz - G.cr + 0.02] };
 }
