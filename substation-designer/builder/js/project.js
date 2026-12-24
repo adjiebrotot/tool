@@ -186,7 +186,8 @@ function projElev(q, b, out, H, D, dmid, view) {
     return;
   }
   if (q.k === 'tube') {
-    const pts = dedupe(q.pts.map(H), 0.01);
+    const all = q.pts.map(H), pts = dedupe(all, 0.01);
+    if (pts.length > 1 && pts.length < all.length) keepReach(pts, all);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     if (pts.length < 2 || Math.max(x1 - x0, y1 - y0) < Math.max(0.05, q.r * 3)) {
@@ -197,6 +198,15 @@ function projElev(q, b, out, H, D, dmid, view) {
 
 /* ---- Shape helpers ------------------------------------------------------------------------ */
 function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+/* Which points of a small bend are dropped depends on where it is seen from: its highest and its
+   lowest stay, so a piece is as tall from the front as from the side. */
+function keepReach(pts, all) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of all) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+  let a = 0, b = 0;
+  for (let i = 1; i < pts.length; i++) { if (pts[i][1] < pts[a][1]) a = i; if (pts[i][1] > pts[b][1]) b = i; }
+  pts[a][1] = lo; pts[b][1] = hi;
+}
 function dedupe(pts, eps) {
   const out = [];
   for (const p of pts) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > eps) out.push(p);
