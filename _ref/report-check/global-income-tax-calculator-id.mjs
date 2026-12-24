@@ -46,7 +46,7 @@ export default {
     paid.forEach(j => {
       const cur = d.cur === 'local' ? j.cur : d.cur;
       out.push([5, allNet ? 'the gross pay of a job' : 'take-home of a job, from its parts', money(to(allNet ? j.gross : net(j), j.cur, cur) / div)]);
-      out.push([5, 'its share of gross', grpId(net(j) / j.gross * 100, 1) + '% ' + (allNet ? 'diterima' : 'dari gaji kotor')]);
+      out.push([5, 'its share of gross', grpId(net(j) / j.gross * 100, 1) + '% ' + (allNet ? 'jadi gaji bersih' : 'dari gaji kotor')]);
     });
     if (paid.length > 1 && !same) {
       const of = j => to(allNet ? j.gross : net(j), j.cur, cc) / div, n = paid.map(of).sort((a, b) => allNet ? a - b : b - a), gap = Math.abs(n[0] - n[1]);

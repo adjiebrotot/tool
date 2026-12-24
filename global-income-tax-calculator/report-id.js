@@ -111,7 +111,7 @@
     if(x.has.taxable){
       var adds = x.ok.some(function(j){ return j.rules.some(function(l){ return l.base > 0; }); });
       d.h('Penghasilan kena pajak');
-      d.p('Pajak penghasilan tidak selalu dikenakan atas seluruh gaji kotor. Gaji kotor lebih dahulu dikurangi pengurang penghasilan yang berlaku di negara tempat bekerja, dan hasilnya tidak pernah di bawah nol.');
+      d.p('Pajak penghasilan tidak selalu dikenakan atas seluruh gaji kotor. Gaji kotor lebih dahulu dipotong dengan pengurang penghasilan yang berlaku di negara tempat bekerja, dan hasilnya tidak pernah di bawah nol.');
       d.math('taxable');
       d.where([['Y', 'penghasilan kena pajak'], ['G', 'gaji kotor'], ['A', adds ? 'tambahan penghasilan, yaitu premi yang dibayar pemberi kerja dan ikut dikenai pajak' : 'tambahan penghasilan, yang nilainya nol dalam perhitungan ini'], ['D', 'pengurang penghasilan, seperti batas bebas pajak dan iuran yang boleh dikurangkan']]);
     }
@@ -140,7 +140,7 @@
       d.math('fx');
       d.where([['xa', 'jumlah dalam mata uang asal'], ['xb', 'jumlah dalam mata uang tujuan'], ['fa', 'nilai satu dolar AS dalam mata uang asal dan mata uang tujuan']]);
     }
-    d.h('Gaji kotor yang berbeda');
+    d.h('Berbagai tingkat gaji kotor');
     d.p('Perhitungan yang sama diulang pada 60 tingkat gaji kotor, dari ' + Lo + ' sampai ' + Hi + ' per tahun. Batas atasnya adalah dua setengah kali gaji kotor ' + (paid.length > 1 && !x.twins ? 'terbesar' : 'yang dihitung') + '. Status dan keadaan karyawan tidak berubah pada setiap tingkat gaji.');
 
     /* ── 3 ── */
@@ -151,7 +151,7 @@
       'Keringanan berdasarkan perjanjian penghindaran pajak berganda dan kredit pajak luar negeri tidak dihitung.',
       x.ok.some(function(j){ return j.rules.some(function(l){ return l.kind === 'employer'; }); }) && 'Iuran yang ditanggung pemberi kerja tidak mengurangi gaji bersih.',
       !solo && names(paid).length > 1 && 'Biaya hidup di tiap tempat tidak dihitung.']
-      .concat(x.ok.filter(holiday).map(function(j){ return R.cap(job(j)) + ' menerima uang liburan 8% di luar gaji pokok. Uang itu termasuk dalam gaji kotor dan ikut dikenai pajak.'; })));
+      .concat(x.ok.filter(holiday).map(function(j){ return 'Untuk ' + job(j) + ', ada uang liburan 8% di luar gaji pokok. Uang itu termasuk dalam gaji kotor dan ikut dikenai pajak.'; })));
     d.h('Aturan pajak');
     d.bullets(rules());
     if(out.length){
@@ -180,7 +180,7 @@
 
     /* ── 5 ── */
     d.section('Hasil');
-    d.p('Jumlah uang di bagian ini disajikan ' + PER + (varied ? '' : ' dalam ' + CUR[me.curShown]) + (x.per === 'month' ? ', kecuali pada grafik dan rincian perhitungan, yang disajikan per tahun.' : '.'), varied && 'Setiap pekerjaan disajikan dalam mata uang gajinya, dan perbandingannya dalam ' + CUR[cc] + '.',
+    d.p('Jumlah uang di bagian ini disajikan ' + PER + (varied ? '' : ' dalam ' + CUR[me.curShown]) + (x.per === 'month' ? ', kecuali pada grafik dan rincian perhitungan, yang disajikan per tahun.' : '.'), varied && 'Angka setiap pekerjaan disajikan dalam mata uang gajinya, sedangkan perbandingannya dalam ' + CUR[cc] + '.',
       !varied && paid.some(function(j){ return j.cur !== j.curShown; }) && 'Rincian perhitungan memakai mata uang gaji.', x.fx.needed && 'Kurs yang dipakai adalah kurs ' + date() + '.');
     metrics();
     if(solo) single(); else several();
@@ -205,7 +205,7 @@
       if(x.allNet) d.p('Laporan ini membandingkan gaji kotor yang dibutuhkan agar ' + R.count(m) + ' pekerjaan menghasilkan ' + what + ' yang sama, yaitu ' + amt(me.cmp.target, cc) + ' ' + PER + '. ' + R.cap(all(m)) + ' pekerjaan itu berada' + (inLand ? ' di ' + me.name + ', masing-masing di ' : ' di ') + R.list(spot) + '.',
         'Gaji bersih adalah gaji kotor setelah dikurangi ' + cuts() + '.');
       else d.p('Laporan ini membandingkan ' + what + ' dari ' + R.count(m) + ' pekerjaan' + where + '.', 'Gaji bersih adalah gaji kotor setelah dikurangi ' + cuts() + '.',
-        same ? 'Gaji kotornya sama, yaitu ' + amt(g0.cmp.gross, cc) + ' ' + PER + '.' : short(g0.cmp.gross, cc) === short(g1.cmp.gross, cc) ? 'Gaji kotornya hampir sama, yaitu ' + amt(g1.cmp.gross, cc) + ' ' + PER + '.' : 'Gaji kotornya ' + (m > 2 ? 'berkisar dari ' : '') + amt(g0.cmp.gross, cc) + ' ' + PER + ' untuk ' + group(paidAs(g0)) + (m > 2 ? ' sampai ' : ' dan ') + amt(g1.cmp.gross, cc) + ' untuk ' + group(paidAs(g1)) + '.');
+        same ? 'Gaji kotornya sama, yaitu ' + amt(g0.cmp.gross, cc) + ' ' + PER + '.' : short(g0.cmp.gross, cc) === short(g1.cmp.gross, cc) ? 'Gaji kotornya hampir sama, yaitu ' + amt(g1.cmp.gross, cc) + ' ' + PER + '.' : 'Gaji kotornya ' + (m > 2 ? 'mulai dari ' : '') + amt(g0.cmp.gross, cc) + ' ' + PER + ' untuk ' + group(paidAs(g0)) + (m > 2 ? ' hingga ' : ' dan ') + amt(g1.cmp.gross, cc) + ' untuk ' + group(paidAs(g1)) + '.');
     }
 
     // What leaves the reader's first question answered: the figure, and the ranking.
@@ -213,20 +213,20 @@
       if(solo){
         var one = x.twins ? 'Gaji bersih tiap pekerjaan' : 'Gaji bersihnya';
         if(me.solved) d.p('Gaji kotor yang dibutuhkan ' + mine('gross') + ' ' + PER + (x.twins ? ' untuk tiap pekerjaan' : '') + (holiday(me) ? ', termasuk uang liburan' : '') + '.', taken(me));
-        else d.p(me.own.taken < eps && me.own.taken > -eps ? one + ' juga ' + mine('net') + ' ' + PER + ' karena tidak ada potongan gaji.' : one + ' ' + mine('net') + ' ' + PER + ', atau setara dengan ' + pc(me.keep) + ' dari gaji kotor.', me.own.taken >= eps && taken(me));
+        else d.p(me.own.taken < eps && me.own.taken > -eps ? one + ' sama, yaitu ' + mine('net') + ' ' + PER + ', karena tidak ada potongan gaji.' : one + ' ' + mine('net') + ' ' + PER + ', atau setara dengan ' + pc(me.keep) + ' dari gaji kotor.', me.own.taken >= eps && taken(me));
         return;
       }
       var b = x.best, n = x.next, cause = why();
       if(tieAll) d.p(x.allNet ? 'Gaji kotor yang dibutuhkan ' + all(m) + ' pekerjaan sama, yaitu ' + amt(b.cmp.gross, cc) + ' ' + PER + '.' : 'Gaji bersih ' + all(m) + ' pekerjaan sama, yaitu ' + amt(b.cmp.net, cc) + ' ' + PER + '.');
-      else if(x.tie) d.p((x.allNet ? 'Gaji kotor terkecil, ' : 'Gaji bersih terbesar, ') + amt(x.allNet ? b.cmp.gross : b.cmp.net, cc) + ' ' + PER + ', dimiliki bersama oleh ' + group(x.tied) + '.', far());
-      else if(x.allNet) d.p(R.cap(job(b)) + ' membutuhkan gaji kotor paling kecil, yaitu ' + amt(b.cmp.gross, cc) + ' ' + PER + '. ' + (m > 2 ? 'Pekerjaan di urutan kedua, yaitu ' + job(n) + ',' : R.cap(job(n))) + ' membutuhkan ' + amt(x.gap, cc) + ' lebih banyak' + (x.close ? ', atau kurang dari 1%.' : '.'), far(), cause);
+      else if(x.tie) d.p((x.allNet ? 'Gaji kotor terkecil, yaitu ' : 'Gaji bersih terbesar, yaitu ') + amt(x.allNet ? b.cmp.gross : b.cmp.net, cc) + ' ' + PER + (x.allNet ? ', sama-sama cukup untuk ' : ', sama-sama dihasilkan oleh ') + group(x.tied) + '.', far());
+      else if(x.allNet) d.p(R.cap(job(b)) + ' membutuhkan gaji kotor paling kecil, yaitu ' + amt(b.cmp.gross, cc) + ' ' + PER + '. ' + (m > 2 ? 'Urutan kedua ditempati ' + job(n) + ', yang' : R.cap(job(n))) + ' membutuhkan ' + amt(x.gap, cc) + ' lebih banyak' + (x.close ? ', atau kurang dari 1%.' : '.'), far(), cause);
       else if(short(x.gap, cc) === short(b.cmp.net, cc)) d.p('Gaji bersih terbesar berasal dari ' + job(b) + ', yaitu ' + amt(b.cmp.net, cc) + ' ' + PER + '. Gaji bersih dari ' + job(n) + (m > 2 ? ', yang berada di urutan kedua,' : '') + ' jauh lebih kecil, yaitu ' + amt(n.cmp.net, cc) + '.', cause);
       else d.p('Gaji bersih terbesar berasal dari ' + job(b) + ', yaitu ' + amt(b.cmp.net, cc) + ' ' + PER + '. Jumlah itu ' + (x.close ? 'hanya ' : '') + amt(x.gap, cc) + ' lebih besar daripada gaji bersih dari ' + job(n) + (m > 2 ? ', yang berada di urutan kedua' : '') + (x.close ? ', atau kurang dari 1%.' : '.'), cause);
     }
     function far(){ return m > 2 && last !== x.next && !(x.tied.indexOf(last) >= 0) ? x.allNet ? 'Gaji kotor paling besar dibutuhkan oleh ' + job(last) + ', yaitu ' + amt(last.cmp.gross, cc) + '.' : 'Gaji bersih terkecil berasal dari ' + job(last) + ', yaitu ' + amt(last.cmp.net, cc) + '.' : ''; }
     function taken(j){
       var p = parts([j]);
-      return p.length ? 'Selisihnya, ' + mine('taken') + ', dipotong untuk ' + R.list(p) + '.' : '';
+      return p.length ? 'Selisihnya' + (j.solved ? ' dengan gaji bersih' : '') + ', ' + mine('taken') + ', dipotong untuk ' + R.list(p) + '.' : '';
     }
     // Pay or what is taken from it: what puts the first ahead of the second. The figures are in section 5.
     function why(){
@@ -245,7 +245,7 @@
         var k = me.marginal, share = me.takenShare;
         if(k == null || !parts([me]).length) return;
         d.p(k > 1.0005 ? 'Jika gaji kotor naik 1%, gaji bersih justru turun karena tambahan potongan gaji lebih besar daripada kenaikan itu.'
-          : k < -0.0005 ? 'Jika gaji kotor naik 1%, gaji bersih naik lebih besar daripada kenaikan itu karena potongan gaji berkurang.'
+          : k < -0.0005 ? 'Jika gaji kotor naik 1%, gaji bersih naik lebih banyak daripada kenaikan itu karena potongan gaji berkurang.'
           : pc(k) === '0%' ? 'Jika gaji kotor naik 1%, seluruh kenaikan itu menjadi tambahan gaji bersih.'
           : 'Jika gaji kotor naik 1%, ' + pc(k) + ' dari kenaikan itu menjadi potongan gaji. ' + (pc(k) === pc(share) ? 'Porsi itu sama dengan porsi potongan dari seluruh gaji.' : 'Porsi itu lebih ' + (k > share ? 'besar' : 'kecil') + ' daripada porsi potongan dari seluruh gaji, yaitu ' + pc(share) + '.'));
         return;
@@ -266,7 +266,7 @@
       var sum = function(v){ return brief && !solo ? amt(input.convert(v, C.cc, cc), cc) : amt(v, C.cc); };
       var head = 'Jika semua pekerjaan memiliki gaji kotor yang sama, ', many = zones.length;
       var pos = function(z){ return z.lead.length === lines.length ? 'gaji bersih semua pekerjaan sama besar' : z.lead.length > 1 ? group(at(z.lead)) + ' sama-sama menghasilkan gaji bersih terbesar' : 'gaji bersih terbesar berasal dari ' + group(at(z.lead)); };
-      if(C.same) return head + 'gaji bersihnya juga sama pada setiap tingkat gaji yang dihitung.';
+      if(C.same) return !brief ? '' : head + 'gaji bersihnya juga sama pada setiap tingkat gaji yang dihitung.';
       if(many === 1){
         var z = zones[0], whole = z.lo < C.lo * 1.5 && z.hi > 0.98 * C.xMax;
         return head + pos(z) + (whole ? ' pada setiap tingkat gaji yang dihitung' : '') + ', dari ' + sum(z.lo) + ' sampai ' + sum(z.hi) + ' per tahun.';
@@ -283,13 +283,13 @@
     }
     // Jobs that have no figure to rank.
     function absent(){
-      if(rest.length) d.p(R.cap(group(rest)) + ' tidak memiliki gaji, sehingga ' + (m > 1 ? 'tidak ikut dibandingkan.' : 'tidak ada gaji bersih yang dapat dibandingkan.'));
+      if(rest.length) d.p('Gaji untuk ' + group(rest) + ' bernilai nol, sehingga ' + (m > 1 ? 'pekerjaan itu tidak ikut dibandingkan.' : 'tidak ada gaji bersih yang dapat dibandingkan.'));
       if(out.length) d.p(R.cap(group(out)) + ' tidak dapat dihitung' + (m > 1 ? ' dan tidak ikut dibandingkan' : '') + '. Penyebabnya dijelaskan di {sec:Asumsi}.');
     }
     function reading(){
       var tight = x.next && !x.allNet && !x.tie && x.best.cur !== x.next.cur ? x.best.cmp.net / x.next.cmp.net - 1 : 1;
       d.p(!solo && names(paid).length > 1 && 'Biaya hidup di tiap tempat tidak dihitung, sehingga gaji bersih ' + (x.allNet || tieAll ? 'yang sama belum tentu memiliki daya beli yang sama.' : 'terbesar belum tentu memiliki daya beli terbesar.'),
-        x.fx.needed && (!solo || me.curShown !== me.cur) && 'Jumlah uang ' + (solo ? 'disajikan' : 'disamakan ke') + ' dalam ' + CUR[solo ? me.curShown : cc] + ' dengan kurs ' + date() + '.',
+        x.fx.needed && (!solo || me.curShown !== me.cur) && 'Jumlah uang ' + (solo ? 'disajikan dalam ' : 'dikonversi ke ') + CUR[solo ? me.curShown : cc] + ' dengan kurs ' + date() + '.',
         tight < 0.15 && 'Penguatan ' + CUR[x.next.cur] + ' sekitar ' + pc(tight) + ' terhadap ' + CUR[x.best.cur] + ' sudah cukup untuk menyamakan gaji bersih kedua pekerjaan' + (m > 2 ? ' teratas.' : '.'),
         'Asumsi selengkapnya ada di {sec:Asumsi}, sedangkan rincian perhitungannya ada di {sec:Hasil}.');
     }
@@ -342,7 +342,7 @@
       if(solo){
         d.metrics([{ label: me.solved ? 'Gaji kotor yang dibutuhkan' : 'Gaji kotor', value: big(me.shown.gross, me.curShown), sub: PER }, { label: 'Gaji bersih', value: big(me.shown.net, me.curShown), sub: pc1(me.keep) + ' dari gaji kotor' },
           { label: 'Potongan gaji', value: big(me.shown.taken, me.curShown), sub: pc1(me.takenShare) + ' dari gaji kotor' }, me.marginal != null && { label: 'Tarif marginal', value: pc1(me.marginal), sub: 'dari kenaikan gaji 1%' }].filter(Boolean));
-      } else d.metrics(paid.map(function(j){ return { label: label(j), value: big(x.allNet ? j.shown.gross : j.shown.net, j.curShown), sub: x.allNet ? 'gaji kotor, ' + pc1(j.keep) + ' diterima' : 'gaji bersih, ' + pc1(j.keep) + ' dari gaji kotor' }; }));
+      } else d.metrics(paid.map(function(j){ return { label: label(j), value: big(x.allNet ? j.shown.gross : j.shown.net, j.curShown), sub: x.allNet ? 'gaji kotor, ' + pc1(j.keep) + ' jadi gaji bersih' : 'gaji bersih, ' + pc1(j.keep) + ' dari gaji kotor' }; }));
     }
     function off(v){ return v > 0.5 ? '−' + num(v) : num(Math.abs(v) < 0.5 ? 0 : -v); }
     function single(){
@@ -380,8 +380,8 @@
       }
       var gap = r(b.cmp.net) - r(n.cmp.net), dg = r(b.cmp.gross) - r(n.cmp.gross), s = gap - dg, first = 'Gaji bersih dari ' + job(b) + ' ' + to(gap) + ' lebih besar daripada gaji bersih dari ' + job(n) + '.';
       return [first, !dg ? 'Gaji kotor kedua pekerjaan itu sama, sehingga selisih itu seluruhnya berasal dari potongan gaji.' : !s ? 'Selisih itu sama dengan selisih gaji kotor kedua pekerjaan.'
-        : dg < 0 ? 'Gaji kotor ' + job(b) + ' ' + to(dg) + ' lebih kecil, tetapi potongan gajinya lebih kecil lagi, yaitu dengan selisih ' + to(s) + '.'
-        : s > 0 ? 'Gaji kotor ' + job(b) + ' ' + to(dg) + ' lebih besar, dan potongan gajinya ' + to(s) + ' lebih kecil.' : 'Kelebihan gaji kotor ' + job(b) + ' ' + to(dg) + ', sedangkan tambahan potongan gajinya hanya ' + to(s) + '.'];
+        : dg < 0 ? 'Gaji kotor ' + job(b) + ' ' + to(dg) + ' lebih kecil, tetapi potongan gajinya ' + to(s) + ' lebih kecil.'
+        : s > 0 ? 'Gaji kotor ' + job(b) + ' ' + to(dg) + ' lebih besar, dan potongan gajinya ' + to(s) + ' lebih kecil.' : 'Gaji kotor ' + job(b) + ' ' + to(dg) + ' lebih besar, sedangkan potongan gajinya hanya ' + to(s) + ' lebih besar.'];
     }
     // The largest single thing taken from a job's pay.
     function biggest(j){
@@ -398,7 +398,7 @@
     function read(y){ return y == null ? '–' : amount ? num(y) : pc1(y); }
     function curve(){
       var one = lines.length === 1 || x.twins;
-      d.h('Gaji bersih pada gaji kotor yang berbeda');
+      d.h('Gaji bersih pada berbagai tingkat gaji kotor');
       d.p('{fig:kurva} menunjukkan ' + (amount ? 'gaji bersih' : 'porsi gaji bersih') + ' pada gaji kotor dari ' + Lo + ' sampai ' + Hi + ' per tahun.', !amount && 'Porsi gaji bersih adalah gaji bersih dibagi gaji kotor.', C.curs.length > 1 && 'Tiap mata uang memiliki sumbu gaji kotor sendiri, dan semua sumbu disejajarkan menurut kurs.',
         lines.filter(function(l){ return l.at.own != null; }).length > 1 && !x.twins ? 'Garis vertikal putus-putus menandai gaji kotor tiap pekerjaan.' : 'Garis vertikal putus-putus menandai gaji kotor yang dihitung.');
       d.fig('kurva', pics, (amount ? 'Gaji bersih' : 'Porsi gaji bersih') + ' menurut gaji kotor per tahun');
@@ -421,7 +421,7 @@
       if(ends.length && !(flat.length === n)){
         var a = ends[0], b = ends[ends.length - 1], v = function(l){ return amount ? amt(l.at.hi, C.cc) : pc(l.at.hi); }, near = function(l){ return who(lines.filter(function(q){ return q.at.hi != null && v(q) === v(l); })); };
         if(one || v(a) === v(b)) s.push((amount ? 'Pada gaji kotor ' + Hi + ', gaji bersihnya ' : 'Pada gaji kotor ' + Hi + ', porsinya ') + v(a) + '.');
-        else s.push('Pada gaji kotor ' + Hi + ', ' + (amount ? 'gaji bersihnya' : 'porsinya') + ' berkisar dari ' + v(b) + ' untuk ' + near(b) + ' sampai ' + v(a) + ' untuk ' + near(a) + '.');
+        else s.push('Pada gaji kotor ' + Hi + ', ' + (amount ? 'gaji bersihnya' : 'porsinya') + ' mulai dari ' + v(b) + ' untuk ' + near(b) + ' hingga ' + v(a) + ' untuk ' + near(a) + '.');
       }
       return s;
     }
