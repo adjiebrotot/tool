@@ -732,13 +732,17 @@
     var latm = (S + N) / 2, kx = 111320 * Math.cos(latm * Math.PI / 180), ky = 110540;
     var padM = Math.max((N - S) * ky, (E - W) * kx) * 0.04 + 200;
     S -= padM / ky; N += padM / ky; W -= padM / kx; E += padM / kx;
-    var wm = (E - W) * kx, hm = (N - S) * ky, sc = Math.min(MAP_W / wm, MAP_H / hm), mw = wm * sc, mh = hm * sc;
-    var PAD = 16, X0 = PAD, parts = [], defs = [], y = PAD;
+    var wm = (E - W) * kx, hm = (N - S) * ky, sc = Math.min((o.mapW || MAP_W) / wm, (o.mapH || MAP_H) / hm), mw = wm * sc, mh = hm * sc;
+    // In print the frame is at least minW wide, so a north-south line keeps its names and its key inside.
+    var PAD = 16, W0 = Math.max(mw, (o.minW || 0) - 2 * PAD), X0 = PAD, parts = [], defs = [], y = PAD;
+    if (W0 > mw) { var more = (W0 - mw) / sc / 2 / kx; W -= more; E += more; wm = (E - W) * kx; mw = W0; }
     var proj = function (q) { return [n1(X0 + (q[1] - W) / (E - W) * mw), n1(Y0 + (N - q[0]) / (N - S) * mh)]; };
     if (o.title) { parts.push('<text x="' + X0 + '" y="' + (y + 15) + '" font-size="17" font-weight="700" fill="' + C.text + '">' + esc(o.title) + '</text>'); y += 26; }
     var summary = endName('start') + ' to ' + endName('finish') + (out && out.found ? ': ' + km(out.length, 1) + ', about ' + money(out.cost) + ', ' + out.angles.count + ' angle point' + (out.angles.count === 1 ? '' : 's') : '');
-    parts.push('<text x="' + X0 + '" y="' + (y + 12) + '" font-size="12.5" fill="' + C.muted + '">' + esc(summary) + '</text>');
-    y += 24;
+    if (o.summary !== false) {
+      parts.push('<text x="' + X0 + '" y="' + (y + 12) + '" font-size="12.5" fill="' + C.muted + '">' + esc(summary) + '</text>');
+      y += 24;
+    }
     var Y0 = y;
     parts.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + n1(mw) + '" height="' + n1(mh) + '" rx="10" fill="' + C.field + '" stroke="' + C.border + '"/>');
     // The land: blocks of the land picture, run together along each row and down the rows.
@@ -786,30 +790,33 @@
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
       avoidRuns().forEach(function (r) { parts.push('<polyline points="' + poly(r) + '" fill="none" stroke="' + (cssVar('--negative') || '#E63939') + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>'); });
-      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.2" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="1.8"/>'); }
+      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + (o.dotR || 3.2) + '" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="' + (o.dotW || 1.8) + '"/>'); }
     }
     ['start', 'finish'].forEach(function (wh) {
       if (!ends[wh]) return;
-      var q = proj([ends[wh].lat, ends[wh].lon]), nm = endName(wh), tw = textW(nm, 12.5, true);
+      var q = proj([ends[wh].lat, ends[wh].lon]), nm = endName(wh);
+      if (o.nameMax && nm.length > o.nameMax) nm = nm.slice(0, o.nameMax - 1).replace(/[\s,]+$/, '') + '…';
+      var tw = textW(nm, 12.5, true);
       var right = q[0] + 10 + tw < X0 + mw - 6, tx = right ? q[0] + 10 : q[0] - 10;
-      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6.5" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="2.2"/>');
+      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (o.endR || 6.5) + '" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="' + (o.endR ? 1.4 : 2.2) + '"/>');
       parts.push('<text x="' + n1(tx) + '" y="' + n1(q[1] + 4) + '" font-size="12.5" font-weight="600" text-anchor="' + (right ? 'start' : 'end') + '" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">' + esc(nm) + '</text>');
     });
-    // A scale bar and north.
-    var len = niceLen(wm / 5), lp = n1(len * sc), bx0 = X0 + 14, byy = Y0 + mh - 16;
+    // A scale bar and north; in print, in the other corner where an end's name is in the way.
+    var near = function (x, yy) { return !!o.minW && ['start', 'finish'].some(function (w) { var q = ends[w] && proj([ends[w].lat, ends[w].lon]); return q && Math.abs(q[0] - x) < 190 && Math.abs(q[1] - yy) < 44; }); };
+    var len = niceLen(wm / 5), lp = n1(len * sc), bx0 = near(X0 + 14, Y0 + mh - 16) ? X0 + mw - lp - 60 : X0 + 14, byy = Y0 + mh - 16;
     parts.push('<g stroke="' + C.text + '" stroke-width="1.6" fill="none"><path d="M' + bx0 + ' ' + (byy - 5) + 'v5h' + lp + 'v-5"/></g>');
     parts.push('<text x="' + n1(bx0 + lp + 6) + '" y="' + (byy + 1) + '" font-size="11.5" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3" paint-order="stroke">' + (len >= 1000 ? grp(len / 1000) + ' km' : grp(len) + ' m') + '</text>');
-    var nx = X0 + mw - 18, ny = Y0 + 16;
+    var nx = near(X0 + mw - 18, Y0 + 24) ? X0 + 18 : X0 + mw - 18, ny = Y0 + 16;
     parts.push('<path d="M' + nx + ' ' + ny + 'l-5.5 13l5.5 -3.5l5.5 3.5z" fill="' + C.text + '"/><text x="' + nx + '" y="' + (ny + 25) + '" font-size="10.5" font-weight="700" text-anchor="middle" fill="' + C.text + '">N</text>');
     y = Y0 + mh + 16;
     // The key: a row a group, the names in one column.
     var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), LABW = 76, FS = 12;
     groups.forEach(function (gr) {
-      parts.push('<text x="' + X0 + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
-      var x = X0 + LABW;
+      parts.push('<text x="' + PAD + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
+      var x = PAD + LABW;
       gr.items.forEach(function (it) {
         var iw = 24 + textW(it.label, FS);
-        if (x + iw > X0 + mw && x > X0 + LABW) { x = X0 + LABW; y += 20; }
+        if (x + iw > PAD + W0 && x > PAD + LABW) { x = PAD + LABW; y += 20; }
         if (it.line != null) {
           var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
           parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line === 'avoid' ? (cssVar('--negative') || '#E63939') : it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
@@ -824,10 +831,10 @@
     });
     defs.push('<pattern id="tlKeyHatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0M-2.5 2.5L2.5 -2.5M2.5 7.5L7.5 2.5" stroke="#000" stroke-opacity="0.42" stroke-width="1.3"/></pattern>');
     var credit = 'Land use © OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
-    parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
+    parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
     y += 18;
-    if (o.mark) { parts.push('<text x="' + X0 + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
-    var Wt = n1(mw + 2 * PAD), Ht = n1(y + PAD - 6);
+    if (o.mark) { parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
+    var Wt = n1(W0 + 2 * PAD), Ht = n1(y + PAD - 6);
     return { w: Wt, h: Ht, inner: (defs.length ? '<defs>' + defs.join('') + '</defs>' : '') + (o.bg ? '<rect x="0" y="0" width="' + Wt + '" height="' + Ht + '" fill="' + C.bg + '"/>' : '') + parts.join('') };
   }
   // The picture in the card, for Share: redrawn with the route, the key and the theme.
@@ -845,8 +852,9 @@
     }, 30);
   }
   function hashStr(t) { var hh = 0; for (var i = 0; i < t.length; i++) hh = (hh * 31 + t.charCodeAt(i)) | 0; return (hh >>> 0).toString(36); }
-  function exportSvgText() {
-    var d = routeDrawing({ title: 'Route map', mark: true, bg: true });
+  // opts: what the report leaves out (it has its own title, caption and summary).
+  function exportSvgText(opts) {
+    var d = routeDrawing(Object.assign({ title: 'Route map', mark: true, bg: true }, opts));
     return d ? { d: d, text: '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="' + SVGNS + '" width="' + d.w + '" height="' + d.h + '" viewBox="0 0 ' + d.w + ' ' + d.h + '" font-family="DM Sans, Arial, sans-serif">' + d.inner + '</svg>' } : null;
   }
   function pngCanvas() {
@@ -936,7 +944,17 @@
     document.body.classList.toggle('is-stale', stale && !!out);
     $('runBtn').classList.toggle('needs-run', stale);
     $('staleNote').textContent = out ? 'The inputs changed. Press Find route to search again.' : 'Press Find route to search.';
+    // Off once the route on screen is for the inputs on screen; on again when one moves, or when
+    // something that should have loaded did not and a new search may get it.
+    $('runBtn').disabled = running || (!stale && !retryable());
+    $('runBtn').setAttribute('aria-busy', running ? 'true' : 'false');
+    if (report) report.sync();
   }
+  function retryable() {
+    var tr = out && out.terrain, c = out && out.coarse;
+    return !!(tr && (tr.status === 'none' || tr.status === 'part')) || !!(c && c.parks === 'failed');
+  }
+  var report = null;
   function changed() {
     syncForm();
     updateStale();
@@ -1111,7 +1129,6 @@
     var p = params();
     var needGeo = !p.start || !p.finish;
     running = true;
-    $('runBtn').disabled = true;
     updateStale();
     $('mapSub').textContent = ''; $('mapSub').classList.remove('neg');
     setPicking(null); closeLists();
@@ -1174,7 +1191,6 @@
     var src = current ? current.src : null;
     current = null;
     running = false;
-    $('runBtn').disabled = false;
     if (err) {
       failStage(err, at);
       $('mapSub').textContent = err; $('mapSub').classList.add('neg');
@@ -1200,7 +1216,6 @@
     newWorker();                 // the only way to stop a busy worker; its cached data goes with it
     current = null;
     running = false;
-    $('runBtn').disabled = false;
     failStage();
     $('runTitle').textContent = 'Cancelled';
     $('mapSub').textContent = 'Cancelled. Change what you need and press Find route.';
@@ -1211,12 +1226,12 @@
   $('runCancel').addEventListener('click', cancel);
   $('runClose').addEventListener('click', function () { $('runPanel').hidden = true; });
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!$('runBtn').disabled) run(); }
     if (e.key === 'Escape' && picking) setPicking(null);
   });
 
   /* ── Results ── */
-  var lastP = null;
+  var lastP = null, shownSym = '';   // the currency symbol the figures on screen were written with
   // The engine a kept result was solved with. 3: avoided land steers the search but is crossed
   // where nothing goes round, at its built cost, so a result kept from before (a No route among
   // them) is solved again rather than shown.
@@ -1227,6 +1242,7 @@
   }
   function showResults() {
     var o = out, p = lastP;
+    shownSym = sym();
     var csvOk = !!(o && o.found);
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
     drawShare();
@@ -1672,6 +1688,17 @@
     },
     describe: function (key) { return key === 'json' ? { label: 'Your own land types', el: $('customRows').closest('.field-group') } : null; }
   });
+
+  /* ── Download Report ── */
+  report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+    tool: TOOL, button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    staleTitle: 'The inputs changed. Find the route again to report on it.',
+    state: function () { return !out || !out.found ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
+    data: function () {
+      return { out: out, p: lastP, sym: shownSym, a: ends.start && ends.start.name, b: ends.finish && ends.finish.name,
+               present: lastLand && lastLand.present, svg: function () { var x = exportSvgText({ title: '', mark: false, summary: false, mapW: 720, mapH: 460, minW: 600, nameMax: 34, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
+    }
+  }) : null;
 
   /* ── Start ── */
   var started = false;

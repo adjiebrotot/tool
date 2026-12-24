@@ -20,7 +20,8 @@
 (function(root){
   'use strict';
   var ED = root.ED;
-  var $ = function(id){ return document.getElementById(id); };
+  var stage = null;      // the downloaded report's own elements by id, while it draws (EDCharts.onStage)
+  var $ = function(id){ return stage && stage[id] || document.getElementById(id); };
   // A token as the charts see it: the Style template's firm (firm-styles.js), else the page's own.
   function cssVar(n){ return (root.FirmStyles ? FirmStyles.cs('chart') : getComputedStyle(document.body)).getPropertyValue(n).trim(); }
   function chartFamily(){ return (root.FirmStyles && FirmStyles.font()) || '"DM Sans", sans-serif'; }
@@ -887,6 +888,30 @@
       if(padded){ var ch = charts[CANVAS[key]]; ch.options.layout.padding = was; ch.update('none'); }
     }
   }
+  /* The downloaded report (report.js) draws every chart again on elements of
+     its own. While fn runs, $ finds those, and the page's charts, their zoom,
+     their keys and the pane an embed picked stay as they were. No hour marker:
+     a printed chart shows no hour in particular. */
+  EDCharts.onStage = function(els, c, fn){
+    var mine = charts, last = ctx, was = parts, pick = storePick;
+    charts = {}; stage = els; ctx = c; parts = { disp: true, curt: true }; EDKit.quiet = true;
+    try { return fn({ disp: dispatchChart, price: priceChart, commit: commitChart, store: function(res, model, d, id){ storePick = String(id); return storeChart(res, model, d); } }); }
+    finally { EDCharts.clear(); charts = mine; ctx = last; parts = was; storePick = pick; stage = null; EDKit.quiet = false; }
+  };
+  // A chart's key in rows no wider than maxW, and how a row is painted at k pixels to one.
+  EDCharts.key = function(key, maxW){
+    var FONT = chartFamily(), mc = document.createElement('canvas').getContext('2d'), k = $(CANVAS[key]).width / $(CANVAS[key]).clientWidth;
+    var font = function(head){ return (head ? '600 ' : '500 ') + 11 * k + 'px ' + FONT; }, markW = SharedLegend.W * k, gap = 6 * k, pad = 16 * k, ink = exportTokens().fg;
+    var measure = function(s, head){ mc.font = font(head); return mc.measureText(s).width; };
+    return { rows: legendRows(key + 'Legend', measure, maxW, markW, gap, pad), row: function(g, row, x, y){
+      var write = function(t, at, head){ g.font = font(head); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, at, y); };
+      if(row.head) write(row.head, x, true);
+      x += row.headW || 0;
+      row.items.forEach(function(item){
+        x += keyEntry(item, x, measure, markW, gap, function(spec, at){ SharedLegend.paint(g, spec, at, y, k); }, function(t, at){ write(t, at); }) + pad;
+      });
+    } };
+  };
   function legendIdOf(key){ return key + 'Legend'; }
   // An SVG around the chart's bitmap, with live text for the title and key.
   function chartSvg(canvasId, chartTitle, legendId){

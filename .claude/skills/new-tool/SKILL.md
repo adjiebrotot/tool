@@ -381,6 +381,10 @@ only a hidden pointer (whose `data-ai` puts the **✨ Use in AI** header button 
 before its closing buttons). Add `<tool>/ai/` to `sitemap.xml` after the tool's guide entry, and
 after the deploy run `node _ref/agent-live-check.mjs <tool>`.
 
+A tool that answers a question with a result can offer that result as a PDF study, **Download Report**, as the
+Engineering and Finance tools do. When Adjie asks for it, load the skill `.claude/skills/tool-report/`: it says what
+to copy, what each section holds, when a source is cited, and how the report is checked and reviewed.
+
 For a multi-language tool (an `en` page and an `id/` page sharing one `script.js`), use a
 **language-agnostic namespace** (`'pisahvsgabung'`, not `'pisahvsgabung-en'`). `localStorage` is
 per-origin, so both pages then share one cache and a user's work follows them across a language

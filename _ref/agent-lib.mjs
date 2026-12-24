@@ -876,7 +876,7 @@ export function lfProbe() {
 export function lfSolved() {
   const L = window.__lf, a = L && L.app, r = a && a.res && a.res.report, btn = document.getElementById('runBtn');
   const conv = document.getElementById('mConv');
-  if (!r || !r.ok || !r.converged || !a.solvedKey || !btn || btn.disabled || !conv) return false;
+  if (!r || !r.ok || !r.converged || !a.solvedKey || !btn || btn.getAttribute('aria-busy') === 'true' || !conv) return false;
   if (conv.classList.contains('neg') || !/iteration|DC, linear/.test(conv.textContent)) return false;
   const bus = a.model.el.filter(e => e.c === 'Bus'), br = a.model.el.filter(e => L.LF.BRANCH[e.c]);
   return bus.length > 0 && Object.keys(a.res.bus).length === bus.length && bus.every(b => a.res.bus[b.id]) &&
@@ -946,7 +946,7 @@ export function edProbe() {
 export function edSolved() {
   const E = window.__ed, a = E && E.app, r = a && a.res && a.res.report, btn = document.getElementById('runBtn');
   const cost = document.getElementById('mCost');
-  if (!r || !r.ok || !a.solvedKey || !btn || btn.disabled || btn.classList.contains('needs-run') || !cost) return false;
+  if (!r || !r.ok || !a.solvedKey || !btn || btn.getAttribute('aria-busy') === 'true' || btn.classList.contains('needs-run') || !cost) return false;
   return a.solvedKey === E.solveKey() && /\d/.test(cost.textContent) && !cost.classList.contains('neg');
 }
 
@@ -1013,7 +1013,7 @@ export function cxProbe() {
 export function cxSolved() {
   const X = window.__cx, a = X && X.app, r = a && a.res && a.res.report, btn = document.getElementById('runBtn');
   const npv = document.getElementById('mNpv');
-  if (!r || !r.ok || !a.solvedKey || !btn || btn.disabled || btn.classList.contains('needs-run') || !npv) return false;
+  if (!r || !r.ok || !a.solvedKey || !btn || btn.getAttribute('aria-busy') === 'true' || btn.classList.contains('needs-run') || !npv) return false;
   return a.solvedKey === X.solveKey() && /\d/.test(npv.textContent);
 }
 

@@ -608,6 +608,7 @@ function buildSweep(p){
 let chart = null;
 let last = null;
 let persist = null;
+let report = null;      // Download Report (../report/button.js)
 
 // Labels and tooltips that follow the Employee / Self-employed switch, so the
 // one Simple field reads correctly on either side of it.
@@ -872,19 +873,9 @@ function renderLegend(datasets){
   });
 }
 
-function updateChart(sweep, userIdx){
-  if(typeof Chart === 'undefined'){
-    $('hoverBox').textContent = 'The chart library could not be loaded, so the chart is unavailable. Every number on this page is still correct.';
-    return;
-  }
-  const grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
-
-  // The sweep is the whole story: the axis starts and ends on it rather than
-  // rounding outwards into income the page never evaluated.
-  const xs = sweep.rows.map(r => r.x);
-  const xMin = Math.min(...xs), xMax = Math.max(...xs);
-  const bounded = isFinite(xMin) && isFinite(xMax) && xMax > xMin;
-
+/* The five lines of the chart, in the colours the page wears now. The downloaded
+   report draws them again with these (report.js). */
+function capDatasets(sweep, userIdx){
   // A cap far above the answer, such as the deposit cap of a buyer whose LMI
   // lets a small deposit go a long way, would set the y axis on its own and
   // squash the lines that decide the answer into the floor. It still draws and
@@ -916,6 +907,23 @@ function updateChart(sweep, userIdx){
       pointBorderWidth: 2
     };
   });
+  return datasets;
+}
+
+function updateChart(sweep, userIdx){
+  if(typeof Chart === 'undefined'){
+    $('hoverBox').textContent = 'The chart library could not be loaded, so the chart is unavailable. Every number on this page is still correct.';
+    return;
+  }
+  const grid = cssVar('--chart-grid'), muted = cssVar('--chart-text'), text = cssVar('--text');
+
+  // The sweep is the whole story: the axis starts and ends on it rather than
+  // rounding outwards into income the page never evaluated.
+  const xs = sweep.rows.map(r => r.x);
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const bounded = isFinite(xMin) && isFinite(xMax) && xMax > xMin;
+
+  const datasets = capDatasets(sweep, userIdx);
 
   const options = {
     responsive: true,
@@ -1005,6 +1013,7 @@ function render(){
   renderWarnings(r, p);
   renderAssumptions(r, p);
   updateChart(sweep, sweep.tiny ? -1 : USER_INDEX);
+  if(report) report.sync();
 }
 
 /* ── What this assumes ──
@@ -1343,6 +1352,21 @@ function carryCaps(nextMode){
   setAmount('valuation', num('price'));
 }
 
+/* The report's words and tables are in report.js, loaded on the click. The page
+   answers live, so there is always a result to report once it has rendered. */
+function wireReport(){
+  if(!window.ToolReport || document.documentElement.classList.contains('abt-embed')) return;
+  report = ToolReport.attach({
+    tool: 'borrowingcapacity', button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    state: () => last ? 'ready' : 'none',
+    data: () => {
+      const { p, r, sweep } = last;
+      return { p, r, sweep, ui: { ...UI }, hemMonthly, chart: () => capDatasets(sweep, sweep.tiny ? -1 : USER_INDEX),
+               userIndex: USER_INDEX, productRepay: amortPayment(r.maxLoan*r.lmiFactor, p.prodRate/100/12, r.nMonths) };
+    }
+  });
+}
+
 /* ═════════════════════ Quick Start scenarios ═════════════════════
    One-click worked examples. Each fills every tab with a named Australian
    borrower, so a first-time visitor reads a real answer instead of a generic
@@ -1644,6 +1668,7 @@ function init(){
   });
 
   wireSegments();
+  wireReport();
   wireUnitSwitches();
   wireQuickStart();
 

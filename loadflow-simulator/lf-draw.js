@@ -397,13 +397,15 @@
       accent: paint('--accent')
     };
     var by = display.colourBy || 'none';
+    // The letters against the symbols: 1 on screen and in every export, larger where the diagram prints small (report.js).
+    var ts = display.text || 1, SIZE = 10.5 * ts, PITCH = 13 * ts;
     var vmin = display.vmin || 0.95, vmax = display.vmax || 1.05, lmax = display.loadMax || 100;
     var base = '', lanes = [], labels = [];
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     function grow(x, y){ if(x < minX) minX = x; if(x > maxX) maxX = x; if(y < minY) minY = y; if(y > maxY) maxY = y; }
     function label(x, y, t, o){
       o = o || {};
-      var size = o.size || 10.5;
+      var size = o.size || SIZE;
       labels.push({ x: x, y: y, t: t, anchor: o.anchor || 'start', mono: !!o.mono, bold: !!o.bold, size: size,
                     fill: o.fill || C.text, res: !!o.res, id: o.id });
       var w = t.length * size * (o.mono ? 0.61 : 0.56);
@@ -417,7 +419,7 @@
     function ob(x, y, w, h, k){ obst.push({ x: x, y: y, w: w, h: h, k: k }); }
     function segOb(a, b, half, k){ ob(Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.abs(b[0] - a[0]) + 2 * half, Math.abs(b[1] - a[1]) + 2 * half, k); }
     function want(lines, cands, id, pri){ if(lines.length) queue.push({ lines: lines, cands: cands, id: id, pri: pri, n: queue.length }); }
-    function textW(ln){ var size = ln.size || 10.5; return ln.t.length * size * (ln.mono ? 0.6 : ln.bold ? 0.6 : 0.55); }
+    function textW(ln){ var size = ln.size || SIZE; return ln.t.length * size * (ln.mono ? 0.6 : ln.bold ? 0.6 : 0.55); }
     function area(a, b){
       var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
       return w > 0 && h > 0 ? w * h : 0;
@@ -456,7 +458,7 @@
       queue.sort(function(a, b){ return a.pri - b.pri || a.n - b.n; });
       var placed = [], pBins = Bins(placed), oBins = Bins(obst);
       queue.forEach(function(q){
-        var w = q.lines.reduce(function(m, ln){ return Math.max(m, textW(ln)); }, 0), h = q.lines.length * 13 - 2;
+        var w = q.lines.reduce(function(m, ln){ return Math.max(m, textW(ln)); }, 0), h = q.lines.length * PITCH - 2;
         var best = null;
         q.cands.forEach(function(c, i){
           var x0 = c.ax === 'start' ? c.x : c.ax === 'middle' ? c.x - w / 2 : c.x - w;
@@ -470,7 +472,7 @@
         pBins.push(best.r);
         var tx = best.c.ax === 'start' ? best.x0 : best.c.ax === 'middle' ? best.x0 + w / 2 : best.x0 + w;
         q.lines.forEach(function(ln, i){
-          label(tx, best.y0 + 10 + i * 13, ln.t, { anchor: best.c.ax, mono: ln.mono, bold: ln.bold, fill: ln.fill, res: ln.res, id: q.id, size: ln.size });
+          label(tx, best.y0 + 10 * ts + i * PITCH, ln.t, { anchor: best.c.ax, mono: ln.mono, bold: ln.bold, fill: ln.fill, res: ln.res, id: q.id, size: ln.size });
         });
       });
     }

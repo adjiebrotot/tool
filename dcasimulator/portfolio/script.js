@@ -154,7 +154,6 @@ let optPick = [0, 0];            // which tested values the Detailed Breakdown s
 let optPickWanted = null;        // a saved file's pick, applied once its sweep has run
 let optAutoWanted = -1;          // a saved file's picker on Auto, started once its sweep has run
 let optAbort = false;            // Cancel pressed while a sweep is running
-let runInFlight = false, editedInFlight = false;
 
 /* ─── HELPERS ─── */
 const $ = id => document.getElementById(id);
@@ -211,11 +210,66 @@ function hideStatus(el){ if(!el) return; el.className='status-bar'; el.textConte
    about it. The moment an input changes, the board below steps back and the
    button steps forward, so nobody reads a comparison that no longer belongs to
    the numbers on screen. Nothing is marked before the first run, because there
-   is no answer to doubt yet. */
+   is no answer to doubt yet.
+
+   Out of date is a comparison, not a memory of an edit: the inputs on the form
+   against the ones the board was run on, so an input put back to what it was
+   brings the answer back with it. ▶ Simulate is on only while it has something
+   to run, and Download Report only while the board answers the form. */
 let stale=false;
+let ranInputs=null, ranData='', ranSweep=null;   // what the board was run on: the inputs, their prices, and the sweep if it was one
+let ranShort=false;                              // an asset was left out for want of prices: worth another try
+let report=null;                                 // Download Report (ToolReport), attached at init
+// What one portfolio's answer rests on. A setting its method does not read is left out.
+function portfolioKey(p){
+  const r=p.rebal, m=r.method, held=m==='rule-trigger' && r.reserveMode==='asset', n=v=>Number(v)||0;
+  const sched=q=>[q.period].concat(q.period==='monthly' ? [q.daysOfMonth] : q.period==='quarterly' ? [q.quarterStart, q.dayOfMonth] :
+    q.period==='yearly' ? [q.month, q.dayOfMonth] : [q.weekdays, q.period==='fortnightly' ? q.weekParity : 0]);
+  const trig=t=>t.type==='at-topup' ? 0 : [t.type].concat(String(t.type).startsWith('tech-') ? [t.tech, t.period, !!t.eom] :
+    [t.direction, t.pct, trigRef(t)], trigRef(t)==='period' ? [t.period, !!t.eom] : [trigLookback(t)]);
+  return [n(p.topup.amount), n(p.topup.yearlyIncrease), sched(p.topupSched), p.rf.mode==='ticker' ? String(p.rf.ticker||'').toUpperCase() : n(p.rf.rate),
+    m, n(r.buyFee), m==='constant-weight' || held ? n(r.sellFee) : 0, m==='constant-weight' && r.cwTiming==='schedule' ? sched(p.rebalSched) : 0,
+    m==='dynamic-momentum' ? [n(r.lookbackMonths)||6, r.rankWeights] : 0,
+    // Their order is the stacking order of the chart, not part of the answer.
+    p.assets.map(a=>JSON.stringify([a.type==='ticker' ? String(a.ticker||'').toUpperCase() : [a.name, n(a.returnPct), n(a.stdPct)],
+      m==='dynamic-momentum' ? 0 : n(a.weight), m!=='rule-trigger' ? 0 : held && a.id===r.reserveAssetId ? 'reserve' : trig(a.trigger||makeDefaultTrigger())])).sort()];
+}
+function inputsKey(pfs){
+  return JSON.stringify([$('startDate').value, $('endDate').value, baseCurrency, currentExecTiming,
+    pfs.some(p=>p.assets.some(a=>a.type==='custom')) ? currentRandomSeed : 0, pfs.map(portfolioKey)]);
+}
+// The prices behind them, which a refresh, a removed ticker or another currency changes.
+function dataKey(pfs){
+  const tks=pfs.flatMap(p=>p.assets.filter(a=>a.type==='ticker').map(a=>a.ticker).concat(p.rf.mode==='ticker' ? [p.rf.ticker] : []));
+  return JSON.stringify(tks.map(t=>{
+    const c=getCachedPriceSlice(t, $('startDate').value, $('endDate').value);
+    return c ? [quoteOf(String(t).toUpperCase()), c.dates.length, c.dates[0], c.prices[0], c.prices[c.prices.length-1]] : 0;
+  }));
+}
+// A sweep also rests on the values it ran, the slack that took up a weight's change, and the money its figures were worked out in.
+function sweepKey(){
+  const p=getActive();
+  return optVars.length && p ? JSON.stringify([p.id, optVars.map(v=>[v.key, v.slack]), optPlan(p).values, showReal ? inflationAreaNow() : '']) : null;
+}
+function boardMoved(){
+  if(ranInputs===null) return true;
+  const pfs=ranSweep===null ? portfolios : [getActive()].filter(Boolean);
+  return inputsKey(pfs)!==ranInputs || dataKey(pfs)!==ranData || (ranSweep!==null && sweepKey()!==ranSweep);
+}
+// A comparison on the board still answers the form when a setting is picked to sweep, but the sweep has yet to run.
+function runWanted(){ return boardMoved() || ranShort || (ranSweep===null && optVars.length>0); }
+/* An edit was made. ▶ Simulate comes on at once, and whether the board is out
+   of date is settled when the field's own handlers have run. */
 function markStale(){
-  if(runInFlight) editedInFlight=true;   // a sweep reads its inputs once, at the start
-  if(stale || !simResults.length) return;
+  const b=$('simBtn'); if(b && b.dataset.running!=='1') b.disabled=false;
+  queueMicrotask(settleStale); setTimeout(settleStale, 0);
+}
+function settleStale(){
+  if(simResults.length && boardMoved()) dimBoard(); else markFresh();
+  updateSimBtnState();
+}
+function dimBoard(){
+  if(stale) return;
   stale=true;
   document.body.classList.add('is-stale');
   const b=$('simBtn'); if(b) b.classList.add('needs-run');
@@ -2547,10 +2601,10 @@ function renderStaleNote(){
     'Optimise <span data-no-abbr>'+escapeHtml(p.name)+'</span>: '+parts.join(' × ')+', '+plan.runs+(plan.runs===1?' run.':' runs.');
 }
 // After any change to what is swept: save, and send an optimisation on the board
-// (or one still running) out of date. A comparison on the board still answers
-// the form, so it is left alone. Callers redraw the form with syncOptUi.
+// out of date. A comparison on the board still answers the form, so it is left
+// alone. Callers redraw the form with syncOptUi.
 function optChanged(){
-  if(optResult || runInFlight) markStale();
+  markStale();
   if(persist) persist.schedule();
 }
 
@@ -2888,13 +2942,16 @@ async function runOptimisation(){
   if(!startDate||!endDate){ showWarning('Please set start and end dates.'); return; }
   if(startDate>=endDate){ showWarning('Start date must be before end date.'); return; }
   const live=getActive();
-  const simBtn=$('simBtn'); simBtn.dataset.running='1'; simBtn.disabled=true; simBtn.classList.remove('is-disabled'); simBtn.removeAttribute('data-tip'); simBtn.innerHTML='<span class="spinner"></span>Optimising…';
-  optAbort=false; editedInFlight=false; runInFlight=true;
+  const simBtn=$('simBtn'), key=inputsKey([live]), swept=sweepKey();
+  beginRun('Optimising…');
+  optAbort=false;
   try{
     const common=await prepareRun([live], startDate, endDate);
     if(!common || optAbort) return;
     const al=alignPortfolio(live, common);
     if(!al){ showWarning('No assets with data loaded.'); return; }
+    // What the runs are of: '' when the form moved while the prices were on their way.
+    const ran=inputsKey([live])===key && sweepKey()===swept ? key : '', data=dataKey([live]), short=al.active.length<live.assets.length;
     const P0=optSnapshot(live), vars=optVars.map(v=>Object.assign({}, v));
     const A0=P0.assets.filter(a=>al.active.some(b=>b.id===a.id));
     const exec=currentExecTiming;
@@ -2935,12 +2992,10 @@ async function runOptimisation(){
     updateValueChart();
     updateSummary();
     showOptDetail();
-    markFresh();
-    if(editedInFlight) markStale();
+    ranInputs=ran; ranData=data; ranSweep=swept; ranShort=short;
   } finally {
-    runInFlight=false;
     if(optAbort) hideStatus($('assetFetchStatus'));   // Cancel stopped it part way
-    simBtn.disabled=false; simBtn.textContent=simBtnLabel(); delete simBtn.dataset.running; updateSimBtnState();
+    endRun();
   }
 }
 
@@ -3361,7 +3416,19 @@ function updateSimBtnState(){
   const reason=simBlockReason();
   if(reason){ b.classList.add('is-disabled'); b.setAttribute('aria-disabled','true'); b.setAttribute('data-tip',reason); }
   else { b.classList.remove('is-disabled'); b.removeAttribute('aria-disabled'); b.removeAttribute('data-tip'); }
+  b.disabled=!reason && !runWanted();
+  b.setAttribute('aria-busy','false');
+  if(report) report.sync();
 }
+// The gate while a run is going, and after it: an edit made on the way shows then.
+function beginRun(words){
+  const b=$('simBtn');
+  b.dataset.running='1'; b.setAttribute('aria-busy','true'); b.disabled=true;
+  b.classList.remove('is-disabled'); b.removeAttribute('data-tip');
+  b.innerHTML='<span class="spinner"></span>'+words;
+  if(report) report.sync();
+}
+function endRun(){ const b=$('simBtn'); delete b.dataset.running; b.textContent=simBtnLabel(); settleStale(); }
 
 /* ─── PREPARE A RUN ─── */
 // Fetch any uncovered ticker, build every asset's price series and return the
@@ -3473,10 +3540,14 @@ async function runSimulation(){
   if(!startDate||!endDate){ showWarning('Please set start and end dates.'); return; }
   if(startDate>=endDate){ showWarning('Start date must be before end date.'); return; }
 
-  const simBtn=$('simBtn'); simBtn.dataset.running='1'; simBtn.disabled=true; simBtn.classList.remove('is-disabled'); simBtn.removeAttribute('data-tip'); simBtn.innerHTML='<span class="spinner"></span>Running…';
+  const key=inputsKey(portfolios);
+  beginRun('Running…');
   try{
     const common=await prepareRun(portfolios, startDate, endDate);
     if(!common) return;
+    // An edit made while the prices were on their way is in some of them and not
+    // in others, so such a board answers no form at all ('').
+    const ran=inputsKey(portfolios)===key ? key : '';
     commonDates=common;
 
     // Run each portfolio independently on the shared axis.
@@ -3510,9 +3581,10 @@ async function runSimulation(){
     updatePriceChart();
     updateCompChart();
     updateTable();
-    markFresh();   // the board is the comparison the form describes again
+    ranInputs=ran; ranData=dataKey(portfolios); ranSweep=null;
+    ranShort=results.length<portfolios.length || results.some(r=>r.assets.length<portfolios.find(p=>p.id===r.id).assets.length);
   } finally {
-    simBtn.disabled=false; simBtn.textContent=simBtnLabel(); delete simBtn.dataset.running; updateSimBtnState();
+    endRun();
   }
 }
 
@@ -4319,7 +4391,7 @@ function importSettings(obj){
   if(g.tickerPool!=null){ const inp=$('tickerPoolInput'); if(inp) inp.value=g.tickerPool; }
   if(Array.isArray(g.simPool)){ simPool=g.simPool.filter(x=>x&&x.name).map(x=>({name:x.name, returnPct:Number(x.returnPct)||0, stdPct:Math.max(0,Number(x.stdPct)||0)})); persistSimPool(); renderPoolChips(); refreshAssetPoolSelect(); }
   portfolios=(obj.portfolios||[]).map((src,idx)=>normalizeLoadedPortfolio(src,idx));
-  simResults=[]; simRaw=[]; commonDates=[];
+  simResults=[]; simRaw=[]; ranInputs=null; commonDates=[];
   optVars=readOptVars(obj.optimise); optResult=null; setBoardMode(); closeOptModal();
   optPickWanted=(obj.optimise && Array.isArray(obj.optimise.pick)) ? obj.optimise.pick.map(n=>parseInt(n,10)) : null;
   // Auto, where the file left a picker playing; a file without it opens still.
@@ -4550,7 +4622,7 @@ $('valueResetZoom').addEventListener('click',()=>{
   if(valueChart) valueChart.resetZoom();
 });
 // What the sweep is read by is a view of it, so it redraws without a run.
-$('optMetric').addEventListener('change',()=>{ if(!optResult) return; updateOptChart(); updateOptSummary(); if(persist) persist.schedule(); });
+$('optMetric').addEventListener('change',()=>{ if(!optResult) return; updateOptChart(); updateOptSummary(); if(report) report.sync(); if(persist) persist.schedule(); });
 $('compResetZoom').addEventListener('click',()=>{ if(compChart) compChart.resetZoom(); });
 $('valueCanvas').addEventListener('mouseleave',()=>{ $('valueHoverBox').textContent='Hover to inspect data points.'; });
 $('compCanvas').addEventListener('mouseleave',()=>{ $('compHoverBox').textContent='Hover to inspect data points.'; });
@@ -4689,6 +4761,8 @@ $('simBtn').addEventListener('click', runSimulation);
     if(t.closest('[data-no-stale]')) return;
     markStale();
   }, true));
+  // Weekday chips, an asset added or removed, a portfolio copied: edits that are clicks.
+  if(panel) panel.addEventListener('click', ()=>{ if(simResults.length) setTimeout(settleStale, 0); });
 }
 /* There is no Reset button. A Quick Start already clears the workspace and lays
    a worked comparison over it, which is a better place to land than an empty
@@ -4700,7 +4774,7 @@ $('simBtn').addEventListener('click', runSimulation);
    and does not throw away assets the reader built by hand. */
 function resetWorkspace(){
   portfolios=[]; portfolioIdCounter=0; activePortfolioId=null;
-  simResults=[]; simRaw=[]; commonDates=[]; activeDetailId=null;
+  simResults=[]; simRaw=[]; ranInputs=null; commonDates=[]; activeDetailId=null;
   optAbort=true; optVars=[]; optResult=null; optPick=[0,0]; optPickWanted=null; optAutoWanted=-1;
   closeOptModal(); $('optMetric').value='roi'; setBoardMode(); syncOptUi();
   markFresh();   // nothing on the board to be out of date
@@ -4850,6 +4924,58 @@ loadControlsFromActive();
 renderPortfolioList();
 renderPfSelectors();
 updateBtnRow();
+
+/* ─── DOWNLOAD REPORT ──────────────────────────────────────────────────────────
+   report.js writes the report from what this hands it at the click: the runs on
+   the board as it is being read (the first day's money or each day's), each with
+   its own settings, and for a sweep every tested value with its best, worst and
+   own setting run again in full. */
+function reportTicker(ticker){
+  const tk=String(ticker||'').toUpperCase(), e=priceCache[tk]||{}, q=quoteOf(tk);
+  return { ticker:tk, full:tickerName(tk)||'', quote:q, stooq:e.kind==='stock' && e.source==='stooq',
+    converted:DcaMoney.needsConversion(q, baseCurrency), from:DcaMoney.quoteLabel(q) };
+}
+// p: the portfolio's settings as they ran; res: its result as it is read.
+function reportRun(p, res){
+  const rows=res.rows, last=rows[rows.length-1];
+  return { name:p.name||'', color:()=>pfColor(res), days:rows, final:last.total, dep:last.cumTopup, m:computeMetrics(res),
+    proxied:rows.openProxied, unfilled:rows.unfilled, set:{ topup:p.topup, topupSched:p.topupSched, rebal:p.rebal, rebalSched:p.rebalSched, rf:p.rf },
+    rf:p.rf.mode==='ticker' ? reportTicker(p.rf.ticker) : null, missing:p.assets.filter(a=>!res.assets.some(b=>b.id===a.id)).map(a=>a.name),
+    assets:res.assets.map(a=>{ const q=p.assets.find(b=>b.id===a.id)||a; return Object.assign({ id:a.id, weight:a.weight||0, trigger:a.trigger||makeDefaultTrigger(), px:a.px },
+      q.type==='ticker' ? reportTicker(q.ticker) : { sim:q.name||'', ret:Number(q.returnPct)||0, std:Number(q.stdPct)||0 }); }) };
+}
+function reportData(){
+  const first=simResults[0], real=!!first.real, area=inflationAreaNow(), cpi=(real && DcaMoney.cpiInfo(area))||{}, D=first.defl;
+  const out={ symbol:currentCurrencySymbol, base:baseCurrency, baseName:DcaMoney.baseName(baseCurrency), exec:first.rows.exec||currentExecTiming, seed:currentRandomSeed,
+    asked:[$('startDate').value, $('endDate').value], slot:slotColor, techDefaults:TRIGGER_TECH_DEFAULTS,
+    real: real ? { area:DcaMoney.areaIn(area), src:cpi.src||'', last:cpi.last||'', note:cpi.note||'', rise:1/D[D.length-1]-1 } : null,
+    fx:n=>(DcaMoney.fxInfo(n)||{}).note||'' };
+  if(!optResult){
+    out.runs=simResults.map(r=>reportRun(portfolios.find(p=>p.id===r.id), r));
+    out.left=portfolios.filter(p=>!simResults.some(r=>r.id===p.id)).map(p=>p.name||'');
+    return out;
+  }
+  const R=optResult, k=optMetricKey(), best=optBestIdx(R, k), worst=optWorstIdx(R, k);
+  const full=vals=>{
+    const v=vals ? optVariant(R.P0, R.A0, R.exec, R.vars, vals) : { p:R.P0, assets:R.A0, exec:R.exec }, rows=simulatePortfolio(v.p, v.assets, R.common, R.rfPx, v.exec);
+    const res=moneyView({ id:R.pid, name:R.name, colorHex:R.colorHex, colorSlot:R.colorSlot, rows, rfPx:R.rfPx, rfRate:v.p.rf.mode==='ticker' ? 0 : (v.p.rf.rate||0), assets:v.assets });
+    return Object.assign(reportRun(v.p, res), { vals:vals||R.baseVals });
+  };
+  out.left=[];
+  out.runs=[full(null)];
+  out.sweep={ metric:k, label:OPT_METRICS[k].label, kind:OPT_METRICS[k].kind, specs:R.specs, values:R.values, baseVals:R.baseVals, slack:R.vars.map(v=>v.slack),
+    v:R.grid.map((_, i)=>optVal(R, i, k)), rows:R.grid.map(g=>g && g.m), baseV:R.base[k]!=null && isFinite(R.base[k]) ? R.base[k] : null, bestAt:best, worstAt:worst,
+    best:full(optValsAt(R, best)), worst:full(optValsAt(R, worst)) };
+  return out;
+}
+if(window.ToolReport && !(window.SharedShare && SharedShare.embedded)) report=ToolReport.attach({
+  tool:'dcasimulator/portfolio', button:$('reportBtn'), files:['report-eq.js','../report-shared.js','report.js'],
+  staleTitle:'The inputs changed. Run them again to report on them.',
+  // Nothing to report on: no board, or no figure to rank a sweep by.
+  state:()=>!simRaw.length || (optResult && optBestIdx(optResult, optMetricKey())<0) ? 'none' :
+    $('simBtn').dataset.running==='1' ? 'busy' : stale ? 'stale' : 'ready',
+  data:reportData
+});
 
 /* ── Mini cache ────────────────────────────────────────────────────────────
    Restore the user's last portfolios + global settings (same shape as the

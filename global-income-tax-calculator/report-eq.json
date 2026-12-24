@@ -1,0 +1,12 @@
+{
+  "net": "N = G - T - S - O",
+  "net_b": "N = G - T - S - O + B",
+  "taxable": "Y = \\max\\big( 0,\\; G + A - D \\big)",
+  "bands": "t(Y) = \\sum_{k=1}^{m} r_k \\, \\max\\big( 0,\\; \\min(Y,\\, L_k) - L_{k-1} \\big)",
+  "marginal": "M = 1 - \\frac{N(1.01\\,G) - N(G)}{0.01\\,G}",
+  "solve": "G^{*} = \\min \\big\\{ G : N(G) \\ge N_{\\text{want}} \\big\\}",
+  "fx": "x_b = x_a \\, \\frac{f_b}{f_a}",
+  "s_N": "N", "s_G": "G", "s_T": "T", "s_S": "S", "s_O": "O", "s_B": "B", "s_Y": "Y", "s_A": "A", "s_D": "D",
+  "s_t": "t", "s_r": "r_k", "s_L": "L_k", "s_m": "m", "s_M": "M", "s_Gs": "G^{*}", "s_Nw": "N_{\\text{want}}",
+  "s_NG": "N(G)", "s_xa": "x_a", "s_xb": "x_b", "s_fa": "f_a, f_b"
+}

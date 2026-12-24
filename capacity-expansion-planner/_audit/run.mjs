@@ -1091,7 +1091,7 @@ console.log('\n── B the page ──');
     await page.goto(ORIGIN + '/capacity-expansion-planner/', { waitUntil: 'load' });
     return { ctx, page };
   };
-  const solved = page => page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report && !document.getElementById('runBtn').disabled, null, { timeout: 90000 });
+  const solved = page => page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true', null, { timeout: 90000 });
   const { ctx, page } = await open();
   await solved(page);
   const marked = await page.evaluate(() => !!performance.getEntriesByName('cx-solved').length);
@@ -1100,7 +1100,7 @@ console.log('\n── B the page ──');
   const samePlan = (a, b) => a[0] === b[0] && a[1] === b[1] && Math.abs(a[2] - b[2]) <= 1e-9 * Math.abs(b[2]) && a[3].length === b[3].length && a[3].every((x, i) => x[0] === b[3][i][0] && Math.abs(x[1] - b[3][i][1]) < 1e-4);
   for (const key of Object.keys(CX.PRESETS)) {
     await page.click('.quick-start-btn[data-preset="' + key + '"]');
-    await page.waitForFunction(k => document.querySelector('.quick-start-btn.active') && document.querySelector('.quick-start-btn.active').dataset.preset === k && __cx.app.res && __cx.app.res.report && !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), key, { timeout: 90000 });
+    await page.waitForFunction(k => document.querySelector('.quick-start-btn.active') && document.querySelector('.quick-start-btn.active').dataset.preset === k && __cx.app.res && __cx.app.res.report && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && !document.body.classList.contains('is-stale'), key, { timeout: 90000 });
     const got = await page.evaluate(() => ({ raw: __cx.app.res.raw, npv: __cx.app.res.totals.npv, kpi: document.getElementById('mNpv').textContent, built: (document.querySelector('#verdict .v-num') || { textContent: '0 MW' }).textContent }));
     const p = CX.PRESETS[key], here = await CX.solve(psa, CX.load(p.plan), Object.assign({}, p.fields));
     const same = samePlan(got.raw, here.raw);
@@ -1119,7 +1119,7 @@ console.log('\n── B the page ──');
   await page.evaluate(() => { const g = document.getElementById('cxGrowth'); g.value = '4.5'; g.dispatchEvent(new Event('input', { bubbles: true })); });
   const stale = await page.evaluate(() => document.body.classList.contains('is-stale') && document.getElementById('runBtn').classList.contains('needs-run'));
   await page.click('#runBtn');
-  await page.waitForFunction(() => !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), null, { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && !document.body.classList.contains('is-stale'), null, { timeout: 90000 });
   const fresh = await page.evaluate(() => __cx.app.res.report.opts.growth === 4.5);
   check('B the Run gate dims a changed plan until it is run, then solves what is on screen', stale && fresh);
   // A technology edited in its card changes the plan, and a duplicate is a new one.
@@ -1200,7 +1200,7 @@ console.log('\n── B the page ──');
   await choose('[data-prof="load"] [data-act="open"]', 'week.csv', weekCsv);
   await page.waitForFunction(() => __cx.app.model.load.base === 'custom', null, { timeout: 15000 });
   await page.click('#runBtn');
-  await page.waitForFunction(() => !document.getElementById('runBtn').disabled && !document.body.classList.contains('is-stale'), null, { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && !document.body.classList.contains('is-stale'), null, { timeout: 90000 });
   const fileRun = await page.evaluate(() => ({ raw: __cx.app.res.raw, sample: __cx.app.res.sample, peak: __cx.plan().peak, model: CX.compact(__cx.app.model), opts: __cx.plan() }));
   const here2 = await CX.solve(psa, CX.load(fileRun.model), fileRun.opts);
   check('B a week of the load in MW from a file sets the peak and the week, and solves as here', fileRun.sample === 'week' && fileRun.peak === 1320 && samePlan(fileRun.raw, here2.raw),

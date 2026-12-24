@@ -9,13 +9,13 @@ export const TOOL = {
   path: '../',
   seen: ['capacityexpansion-planner-tour-v4-seen'],
   storage: { 'abt:ctrl:/capacity-expansion-planner/': '1' },   // the Inputs card left open
-  ready: (win) => win.CXApp && win.CXApp.res && !win.document.querySelector('#runBtn[disabled]'),
+  ready: (win) => win.CXApp && win.CXApp.res && !win.document.querySelector('#runBtn[aria-busy=true]'),
 };
 
 const toggle = (id) => (S) => { const e = S.doc.getElementById(id); return e && e.closest('.toggle-switch'); };
 // Solved: the result on screen is for the plan on screen, and Run plan is free again.
 const solved = async (S) => {
-  await S.until((w) => { const x = w.__cx; return x && x.app.res && x.app.solvedKey === x.solveKey() && !w.document.querySelector('#runBtn[disabled]'); }, 120000, 'the solve');
+  await S.until((w) => { const x = w.__cx; return x && x.app.res && x.app.solvedKey === x.solveKey() && !w.document.querySelector('#runBtn[aria-busy=true]'); }, 120000, 'the solve');
   await S.note('solved');
   await S.wait(900);
 };

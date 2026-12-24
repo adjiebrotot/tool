@@ -526,7 +526,7 @@
       var t = ev.target, tag = t && t.tagName;
       var typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable);
       var mod = ev.ctrlKey || ev.metaKey;
-      if(mod && ev.key === 'Enter'){ ev.preventDefault(); app.run(); return; }
+      if(mod && ev.key === 'Enter'){ ev.preventDefault(); if(!document.getElementById('runBtn').disabled) app.run(); return; }
       if(typing) return;
       var k = ev.key;
       if(k === 'Escape'){

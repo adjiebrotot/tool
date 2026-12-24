@@ -131,8 +131,9 @@ export const SCENES = [
       await S.reveal('#lfLoadMax');
       await S.focus('#lfLoadMax', { pad: 130 });
       await S.fill('#lfLoadMax', '60', { delay: 160, after: 500 });
+      // A limit only recolours the result, so there is nothing to run again.
       await S.focus();
-      await S.click('#runBtn', { after: 2200 });
+      await S.wait(2200);
       S.mark('Labels');
       await S.focus('.ctrl-tabs', { pad: 150 });
       await S.click('.ctrl-tab[data-tab="display"]', { after: 500 });

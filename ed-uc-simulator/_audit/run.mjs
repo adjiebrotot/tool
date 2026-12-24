@@ -1109,20 +1109,22 @@ async function fresh(init) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   await ctx.addInitScript(`try { localStorage.setItem('abt:ctrl:/ed-uc-simulator/', '1'); localStorage.setItem('educ-tour-v3-seen', '1'); } catch(e){}
     window.__workers = 0; (function(W){ window.Worker = function(u, o){ window.__workers++; return new W(u, o); }; window.Worker.prototype = W.prototype; })(window.Worker);
+    // The note a download brings up would cover what the next step presses.
+    document.addEventListener('DOMContentLoaded', () => { const c = document.createElement('style'); c.textContent = '.dl-note-overlay{display:none!important}'; document.head.append(c); });
     ${init || ''}`);
   await ctx.route(/cdnjs\.cloudflare\.com/, r => {
     const f = join(LIBS, r.request().url().split('/').pop());
     if (existsSync(f)) return r.fulfill({ body: readFileSync(f), contentType: 'text/javascript' });
     return r.continue();
   });
-  await ctx.route(/fonts\.googleapis|fonts\.gstatic|googletagmanager/, r => r.fulfill({ body: '', contentType: 'text/css' }));
+  await ctx.route(/fonts\.googleapis|fonts\.gstatic|googletagmanager|googlesyndication/, r => r.fulfill({ body: '', contentType: 'text/css' }));
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   return { ctx, page, errs };
 }
-const solvedP = page => page.waitForFunction(() => window.__ed && window.__ed.app.res && window.__ed.app.res.report && !document.getElementById('runBtn').disabled, null, { timeout: 60000 });
+const solvedP = page => page.waitForFunction(() => window.__ed && window.__ed.app.res && window.__ed.app.res.report && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true', null, { timeout: 60000 });
 {
   const { page, errs } = await fresh();
   const t0 = Date.now();
@@ -1294,6 +1296,9 @@ const solvedP = page => page.waitForFunction(() => window.__ed && window.__ed.ap
   // Drag Thursday's bar down to half: the model, the bars and the week all follow, and the run uses it.
   // The bars' own units to the screen, through the SVG's transform.
   const at = (ux, uy) => page.evaluate(([x, y]) => { const s = document.getElementById('dayBars'), p = s.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(s.getScreenCTM()); return [q.x, q.y]; }, [ux, uy]);
+  // The bars are brought into view first: they may lie below the window or under the run button.
+  const inView = id => page.evaluate(k => document.getElementById(k).scrollIntoView({ block: 'center', behavior: 'instant' }), id).then(() => page.waitForTimeout(600));
+  await inView('dayBars');
   const [ax, ay] = await at(120, 30), [bx, by] = await at(120, 58 - 27);
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 4 }); await page.mouse.up();
   const drag = await page.evaluate(() => ({ d: window.__ed.app.model.el.find(e => e.name === 'Homes').dprof.slice(), stale: document.getElementById('runBtn').classList.contains('needs-run') }));
@@ -1307,6 +1312,7 @@ const solvedP = page => page.waitForFunction(() => window.__ed && window.__ed.ap
   // Drag 18:00 on the hourly bars to 50%: the list reads Residential, edited, and every day's 18:00 moves by the same, weekend too.
   const prevH = await page.evaluate(id => window.__ed.app.res.dev[id].p.slice(), homesId);
   const hat = (ux, uy) => page.evaluate(([x, y]) => { const s = document.getElementById('profBars'), p = s.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(s.getScreenCTM()); return [q.x, q.y]; }, [ux, uy]);
+  await inView('profBars');
   const [hx, hy] = await hat(185, 10), [hx2, hy2] = await hat(185, 58 - 27);
   await page.mouse.move(hx, hy); await page.mouse.down(); await page.mouse.move(hx2, hy2, { steps: 4 }); await page.mouse.up();
   const ed = await page.evaluate(id => { const e = window.__ed.app.model.el.find(x => x.id === id); const s = document.getElementById('f_prof');

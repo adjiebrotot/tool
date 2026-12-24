@@ -1,0 +1,16 @@
+{
+  "skip": [
+    {
+      "path": "report.js",
+      "why": "The sentences of the downloaded report, a document read away from the tool"
+    },
+    {
+      "path": "portfolio/report.js",
+      "why": "The sentences of the downloaded report, a document read away from the tool"
+    },
+    {
+      "path": "report-shared.js",
+      "why": "The sentences the two downloaded reports share"
+    }
+  ]
+}

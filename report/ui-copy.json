@@ -1,0 +1,8 @@
+{
+  "skip": [
+    {
+      "path": "compose.js",
+      "why": "The sentences every downloaded report shares, a document read away from the tool"
+    }
+  ]
+}

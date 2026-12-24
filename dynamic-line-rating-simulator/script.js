@@ -127,6 +127,7 @@
      (Photon) and found on Enter (Photon, else Nominatim). */
   var ends = { start: null, finish: null };
   var labels = { start: '', finish: '' };
+  var namedAt = { start: '', finish: '' };   // the point each name was given for: typed over, the name is no longer its
   var COORD = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/;
   function parseCoord(s) {
     var m = COORD.exec(String(s || ''));
@@ -136,7 +137,9 @@
   }
   function coordText(lat, lon) { return lat.toFixed(5) + ', ' + lon.toFixed(5); }
   function setEnd(which, lat, lon, name, quiet) {
+    lat = +lat.toFixed(5); lon = +lon.toFixed(5);   // as the field shows them and a run reads them
     ends[which] = { lat: lat, lon: lon, name: name || '' };
+    if (name && name !== labels[which]) namedAt[which] = coordText(lat, lon);
     labels[which] = name || '';
     $(which).value = coordText(lat, lon);
     showEndSub(which);
@@ -155,6 +158,11 @@
       var keep = ends[which] && Math.abs(ends[which].lat - c[0]) < 1e-6 && Math.abs(ends[which].lon - c[1]) < 1e-6;
       ends[which] = { lat: c[0], lon: c[1], name: keep ? ends[which].name : labels[which] || '' };
     } else ends[which] = null;
+  }
+  // The field reads something other than the end it was last taken as (still being typed, or a place not found yet).
+  function endMoved(which) {
+    var c = parseCoord($(which).value), e = ends[which];
+    return !c || !e || Math.abs(e.lat - c[0]) > 1e-6 || Math.abs(e.lon - c[1]) > 1e-6;
   }
 
   var PHOTON = 'https://photon.komoot.io/api/';
@@ -464,6 +472,13 @@
     return { name: String(name || 'weather.csv').slice(0, 120), rows: rows, bad: bad, cut: lines.length - 1 > MAX_ROWS,
              has: { dir: 'dir' in idx, S: 'S' in idx, I: 'I' in idx } };
   }
+  // What a file holds, as one number: another file under the same name is another run.
+  function csvSum(c) {
+    if (c.sum != null) return c.sum;
+    var s = JSON.stringify([c.name, c.has, c.rows]), h = 5381;
+    for (var i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) | 0;
+    return c.sum = h;
+  }
   // The file's rows in UTC on this clock, in time order, a repeated hour kept once.
   function csvHours(c, clk, lon) {
     var lst = Math.round(lon / 15) * 3600000, seen = {}, out = [];
@@ -720,7 +735,7 @@
   function keyOf(p) {
     var c = p.cond;
     return JSON.stringify([p.start && [p.start.lat, p.start.lon], p.finish && [p.finish.lat, p.finish.lon], p.source,
-      p.source === 'nasa' ? [p.dateFrom, p.dateTo] : csv ? [csv.name, csv.rows.length, csv.rows[0].t] : null, p.clock.label,
+      p.source === 'nasa' ? [p.dateFrom, p.dateTo] : csv ? csvSum(csv) : null, p.clock.label,
       [c.id, c.D, c.d, c.RLO, c.RHI, c.HEATOUT, c.HEATCORE], p.bundle, p.Tmax, p.alpha, p.eps, p.loadMode, p.loadMode === 'constant' ? p.load : 0,
       p.thermal, p.method, p.solar, p.atmosphere, p.Ns, p.albedo, p.windFactor, p.elev, p.stat]);
   }
@@ -740,11 +755,31 @@
   }
 
   /* ── Stale and fresh ── */
-  var result = null, solvedKey = null, running = false, persist = null;
-  function isStale() { return !result || keyOf(params()) !== solvedKey; }
+  var result = null, solvedKey = null, refusedKey = null, running = false, persist = null;
+  function isStale() { return !result || endMoved('start') || endMoved('finish') || keyOf(params()) !== solvedKey; }
+  // These very inputs were tried and cannot be rated: the message says why, and trying again would say it again.
+  function isRefused() { return refusedKey !== null && !endMoved('start') && !endMoved('finish') && keyOf(params()) === refusedKey; }
+  /* Rate the line is on while there is something to rate: an input moved, nothing is rated
+     yet, or the weather did not load. It says aria-busy while it works, which is not the
+     same as being off. Download Report is on when the button is off for a good result. */
+  function syncBtns() {
+    $('runBtn').setAttribute('aria-busy', String(running));
+    $('runBtn').disabled = running || !isStale() || isRefused();
+    if (report) report.sync();
+  }
+  var report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+    tool: TOOL, button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    staleTitle: 'The inputs changed. Rate the line again to report on it.',
+    state: function () { return !result ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
+    data: function () {
+      return { r: result, rows: tableRows(result), names: { start: endName('start'), finish: endName('finish') }, csv: result.p.source === 'csv' ? { name: csv.name, has: csv.has } : null };
+    }
+  }) : null;
+  function endName(w) { var e = ends[w]; return e && e.name && namedAt[w] === coordText(e.lat, e.lon) ? e.name.trim() : ''; }
   function updateStale() {
-    var stale = !running && isStale();
-    document.body.classList.toggle('is-stale', stale && !!result);
+    var stale = !running && isStale() && !isRefused();
+    syncBtns();
+    document.body.classList.toggle('is-stale', !running && !!result && isStale());
     $('runBtn').classList.toggle('needs-run', stale);
     $('staleNote').textContent = result ? 'The inputs changed. Press Rate the line to work it out again.' : 'Press Rate the line to work it out.';
   }
@@ -843,16 +878,17 @@
   function run() {
     if (running) return pending;
     running = true;
-    $('runBtn').disabled = true;
+    syncBtns();
     var go = function () { return needZone().then(function () { running = false; return runNow(); }); };
     pending = resolveEnds().then(go, go);
     return pending;
   }
   function runNow() {
     var p = params(), why = blocker(p);
-    if (why) { message(why, true); $('runBtn').disabled = false; updateStale(); return Promise.resolve(false); }
+    // A place that was not found may be found on another try; anything else that stops a run is in the inputs.
+    if (why) { message(why, true); refusedKey = p.start && p.finish ? keyOf(p) : null; updateStale(); return Promise.resolve(false); }
     running = true;
-    $('runBtn').disabled = true;
+    refusedKey = null;
     updateStale();
     var baked = bakedFor(p);
     message(p.source === 'nasa' && !baked && !wxCache[nasaKey(p)] && !loadKept(nasaKey(p)) ? 'Fetching ' + grp(Math.round((p.t1 - p.t0) / 3600000) + 1) + ' hours of weather from NASA POWER…' : '');
@@ -861,6 +897,7 @@
     return src.then(function (wx) {
       lastWx = wx;
       var r = compute(p, wx);
+      if (!r.n) refusedKey = key;
       if (!r.n) throw new Error(p.source === 'csv' ? 'The file has no hour that can be rated.' : 'NASA POWER has no weather for these days at this place.');
       result = r; solvedKey = key;
       message(r.note || '');
@@ -871,7 +908,6 @@
       return false;
     }).then(function (ok) {
       running = false;
-      $('runBtn').disabled = false;
       syncForm();
       updateStale();
       return ok;
@@ -1472,7 +1508,7 @@
       if (e.key === 'Escape') { if (!$(w + 'List').hidden) { e.preventDefault(); e.stopPropagation(); hideList(w); } return; }
       if (e.key === 'Enter') { e.preventDefault(); findEnd(w).then(function (ok) { if (ok) fitEnds(); }); }
     });
-    inp.addEventListener('change', function () { readEnd(w); placeMarker(w); if (!ends[w] && inp.value.trim()) showEndSub(w, 'Press Enter or the magnifier to find this place.'); });
+    inp.addEventListener('change', function () { readEnd(w); placeMarker(w); if (!ends[w] && inp.value.trim()) showEndSub(w, 'Press Enter or the magnifier to find this place.'); updateStale(); });
   });
   var form = document.querySelector('.controls');
   form.addEventListener('input', function (e) {
@@ -1484,7 +1520,7 @@
   $('loadMode').addEventListener('change', function () { if ($('loadMode').value === 'file' && $('source').value !== 'csv') { $('source').value = 'csv'; } });
   form.addEventListener('change', function (e) { if (!e.target.closest('.end-wrap')) changed(); });
   $('runBtn').addEventListener('click', function () { run(); });
-  document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+  document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!$('runBtn').disabled || running) run(); } });
   $('fitBtn').addEventListener('click', fitEnds);
   $('csvOpen').addEventListener('click', function () { $('csvFile').value = ''; $('csvFile').click(); });
   $('csvFile').addEventListener('change', function () { openCsvFile($('csvFile').files[0]); });
@@ -1505,6 +1541,7 @@
       restore: function (d) {
         if (!d || typeof d !== 'object') return;
         if (d.labels && typeof d.labels === 'object') {
+          namedAt.start = namedAt.finish = '';
           labels.start = typeof d.labels.start === 'string' ? d.labels.start.slice(0, 200) : '';
           labels.finish = typeof d.labels.finish === 'string' ? d.labels.finish.slice(0, 200) : '';
         }
@@ -1521,9 +1558,9 @@
   function afterRestore() {
     // A select value that is gone falls back to its default; old state never leaves a blank.
     ['source', 'tz', 'conductor', 'bundle', 'loadMode', 'thermal', 'method', 'solar', 'atmosphere'].forEach(function (id) { if (!$(id).value) $(id).value = DEF[id]; });
-    ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Press Enter or the magnifier to find this place.'); placeMarker(w); });
+    ['start', 'finish'].forEach(function (w) { ends[w] = null; readEnd(w); if (!namedAt[w] && ends[w]) namedAt[w] = coordText(ends[w].lat, ends[w].lon); showEndSub(w); if (!ends[w] && $(w).value.trim()) showEndSub(w, 'Press Enter or the magnifier to find this place.'); placeMarker(w); });
     document.querySelectorAll('.quick-start-btn.active').forEach(function (b) { b.classList.remove('active'); });
-    result = null; solvedKey = null;
+    result = null; solvedKey = null; refusedKey = null;
     syncSegs(); syncForm(); fitEnds(); updateStale();
   }
   SharedScenario.mount('.quick-start-row', { tool: TOOL, persist: persist });

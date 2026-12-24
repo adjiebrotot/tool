@@ -16,7 +16,7 @@ const idOf = (S, name) => S.win.EDApp.model.el.find(e => e.name === name).id;
 const toggle = (id) => (S) => { const e = S.doc.getElementById(id); return e && e.closest('.toggle-switch'); };
 // Solved: the result on screen is for the network on screen, and Run dispatch is free again.
 const solved = async (S) => {
-  await S.until((w) => { const x = w.__ed; return x && x.app.res && x.app.res.report && x.app.solvedKey === x.solveKey() && !w.document.querySelector('#runBtn[disabled]'); }, 60000, 'the solve');
+  await S.until((w) => { const x = w.__ed; return x && x.app.res && x.app.res.report && x.app.solvedKey === x.solveKey() && !w.document.querySelector('#runBtn[aria-busy=true]'); }, 60000, 'the solve');
   await S.note('solved');
 };
 const preset = async (S, key) => {

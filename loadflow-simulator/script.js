@@ -346,32 +346,51 @@
     if(!app.res) document.body.classList.toggle('is-stale', false);
     // A stale result keeps its arrows, faded and standing still.
     if(svg.pauseAnimations){ if(stale && app.res) svg.pauseAnimations(); else svg.unpauseAnimations(); }
+    syncBtns();
   }
+  /* Run load flow is on while there is something to run: an input moved, nothing
+     is solved yet, or the engine did not load. It says aria-busy while it works,
+     which is not the same as being off. */
+  function syncBtns(){
+    $('runBtn').setAttribute('aria-busy', String(running));
+    $('runBtn').disabled = running || !isStale();
+    if(report) report.sync();
+  }
+  // Limits, labels, names and the style only read the result, so the report follows them without a run.
+  var report = window.ToolReport && !EMBED ? ToolReport.attach({
+    tool: 'loadflow-simulator', button: $('reportBtn'), files: ['report-eq.js', 'lf-export.js', 'report.js'],
+    staleTitle: 'The network changed. Run it again to report on it.',
+    state: function(){ return !shownResults() ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
+    data: function(){ return { model: LF.load(LF.compact(app.model)), res: app.res, display: display(), paint: paint }; }
+  }) : null;
   app.updateStale = updateStale;
-  var running = false;
+  var running = false, turn = 0, latest = null;
   function run(){
-    var model = app.model;
-    var opts = solveOptions();
+    var mine = ++turn;
     running = true;
-    $('runBtn').disabled = true;
+    syncBtns();
     setSub('Solving…');
-    // Checked once the engine is in, so the standard types are known.
-    return engine().then(function(m){
-      var v = LF.validate(model, opts);
-      renderIssues(v);
-      if(v.errors.length){
-        app.res = { report: { ok: false, error: '', blocked: v.errors }, bus: {}, br: {}, dev: {} };
-        app.solvedKey = solveKey();
-        return;
-      }
+    return latest = engine().then(function(m){
       // A paint first, so the press is seen even on a big network.
       return new Promise(function(r){ setTimeout(r, 0); }).then(function(){
+        if(mine !== turn) return;
+        // The network, its options and the key they are kept under are read at one moment,
+        // so an edit made while the engine loaded is part of what is solved.
+        var model = app.model, opts = solveOptions(), key = solveKey();
+        // Checked once the engine is in, so the standard types are known.
+        var v = LF.validate(model, opts);
+        renderIssues(v);
+        if(v.errors.length){
+          app.res = { report: { ok: false, error: '', blocked: v.errors }, bus: {}, br: {}, dev: {} };
+          app.solvedKey = key;
+          return;
+        }
         var t0 = performance.now();
         var res = LF.solve(m, model, opts);
         res.report.ms = performance.now() - t0;
         res.validation = v;
         app.res = res;
-        app.solvedKey = solveKey();
+        app.solvedKey = key;
         try { performance.mark('lf-solved'); } catch(e){}
       });
     }, function(err){
@@ -379,8 +398,9 @@
       app.solvedKey = null;
       if(window.console) console.warn(err);
     }).then(function(){
+      // A newer run took over: it is the one to wait for.
+      if(mine !== turn) return latest;
       running = false;
-      $('runBtn').disabled = false;
       showResults();
       render();
       // A newly opened network is framed again once its result labels are drawn.

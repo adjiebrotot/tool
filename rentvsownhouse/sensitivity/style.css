@@ -265,6 +265,9 @@ tr.out-actions td.label-td{font-weight:600;color:var(--muted);}
 
 /* ── CSV action button group (⬆ CSV · ⬇ CSV · 📈 Compare) ── */
 .controls-bar .csv-actions{margin-left:auto;gap:8px;flex-wrap:wrap;}
+body .btn-theme.report-btn.report-btn{background:var(--accent);border-color:var(--accent);color:var(--text-inv);box-shadow:var(--sticker-accent);}
+body .btn-theme.report-btn.report-btn:hover{color:var(--text-inv);border-color:var(--accent);box-shadow:var(--sticker-accent-hover);}
+.controls-bar .csv-actions .report-btn[hidden]{display:none;}
 
 /* ── Global multi-scenario comparison chart ── */
 .chart-modal .gc-toggle{opacity:.5;}

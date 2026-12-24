@@ -651,7 +651,7 @@ const rawNum = v => String(v == null ? '' : v).replace(/,/g, '').trim();
 // An edit only marks the answer out of date. Valuate is what runs it.
 function touched(){
   if(persist) persist.schedule();
-  markStale();
+  syncRun();
 }
 
 function buildColumns(){
@@ -1084,18 +1084,30 @@ function syncUI(){
    The form stays live (affixes, slider readouts, which fields show), but the
    answer waits for Valuate, so a reader can enter every listing and item
    before the model runs. Until then the results are dimmed and the button
-   is ringed. */
-let stale = false;
-function markStale(){
-  if(stale) return;
-  stale = true;
-  document.body.classList.add('is-stale');
-  $('valuateBtn').classList.add('needs-run');
+   is ringed; with nothing to run it is off. What was run is kept as a key, so
+   an edit put back is no edit. Names, units and the symbol only change how an
+   answer reads, so the answer on screen takes them at once. */
+let ranKey = null, ranWords = null, chartFailed = false, report = null;
+function runKey(){
+  const o = readOpts();
+  const used = S.columns.map((c, i) => i).filter(i => S.columns[i].type !== 'ignore');
+  const cell = (c, v) => c.type === 'bool' ? parseBool(v) : c.type === 'number' || c.type === 'price' ? rawNum(v) : String(v == null ? '' : v).trim();
+  return JSON.stringify([
+    used.map(i => S.columns[i].type),
+    S.rows.map(r => used.map(i => cell(S.columns[i], r[i]))),
+    S.items.map(it => [rawNum(it.asking)].concat(featureColumns().map(c => c.type === 'bool' ? !!(it.vals || {})[c.id] : cell(c, (it.vals || {})[c.id])))),
+    o.year, o.dated ? o.inflation : 0, o.model, o.model === 'ridge' ? o.lambda : 0
+  ]);
 }
-function markFresh(){
-  stale = false;
-  document.body.classList.remove('is-stale');
-  $('valuateBtn').classList.remove('needs-run');
+const wordKey = () => JSON.stringify([S.columns.map(c => [c.name, c.unit]), S.items.map(it => it.name), sym()]);
+const isStale = () => !last || runKey() !== ranKey;
+function syncRun(){
+  const stale = isStale();
+  if(!stale && wordKey() !== ranWords){ render(); return; }
+  document.body.classList.toggle('is-stale', stale);
+  $('valuateBtn').classList.toggle('needs-run', stale);
+  $('valuateBtn').disabled = !stale && !chartFailed;   // a chart that could not load is a reason to run again
+  if(report) report.sync();
 }
 // Swap a button's label for a moment to confirm the press.
 function flashBtn(btn, label){
@@ -1107,9 +1119,10 @@ function flashBtn(btn, label){
 
 function render(){
   syncUI();
-  markFresh();
   const r = compute();
   last = r;
+  ranKey = runKey();
+  ranWords = wordKey();
   refreshChartControls(r);
   renderStatus(r);
   renderVerdict(r);
@@ -1117,6 +1130,7 @@ function render(){
   renderTables(r);
   renderWarnings(r);
   renderAssumptions(r);
+  syncRun();
   scheduleChart();
 }
 
@@ -1416,9 +1430,12 @@ function renderChart(){
     if(seq !== chartSeq) return;
     chartMessage('');
     drawChart(r);
+    if(chartFailed){ chartFailed = false; syncRun(); }
   }).catch(() => {
     if(seq !== chartSeq) return;
-    chartMessage('The chart library could not load. Check your connection and change any input to try again.');
+    chartMessage('The chart library could not load. Check your connection and press Valuate to try again.');
+    chartFailed = true;
+    syncRun();
   });
 }
 
@@ -1445,6 +1462,22 @@ function domainOf(r, j, extra){
   if(hi === lo){ const p = Math.abs(hi) * 0.05 || 1; lo -= p; hi += p; }
   return [lo, hi];
 }
+/* The model across one feature, every other one held: the line, the listings
+   shifted to the held values and the items. The 2D chart and the report draw it. */
+function modelAcross(r, j, hold){
+  const m = r.model, at = x => { const v = hold.vec.slice(); v[j] = x; return m.predict(v); };
+  const items = r.items.filter(it => !it.incomplete && !it.bad);
+  const dom = domainOf(r, j, items.map(it => it.vec[j]));
+  const xs = r.prep.features[j].type === 'bool' ? [0, 1] : linspace(dom[0], dom[1], 80);
+  return {
+    j, xs, line: xs.map(at),
+    dots: r.prep.X.map((x, i) => ({ x: x[j], y: shiftPrice(m, r.prep.priceToday[i], m.fitted[i], at(x[j])) })),
+    items: items.map(it => {
+      const x = it.vec[j], fair = at(x);
+      return { it, x, fair, ask: it.asking === null ? null : shiftPrice(m, it.asking, it.fair, fair) };
+    })
+  };
+}
 const linspace = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
 
 function chartTheme(){
@@ -1457,17 +1490,21 @@ function chartTheme(){
   };
 }
 
+// The features the chart runs across: one in 2D, two in 3D, by their place in the model.
+function chartAxes(r){
+  const feats = r.prep.features;
+  let xj = feats.findIndex(f => f.id === S.chart.x); if(xj < 0) xj = 0;
+  const yj = feats.findIndex(f => f.id === S.chart.y), solid = $('viewDim').value === '3d';
+  const flat = feats.length < 2 || yj < 0 || yj === xj;
+  return { xj, yj, dim: solid && !flat ? '3d' : '2d', short: solid && flat };
+}
+
 function drawChart(r){
   const div = $('plotDiv');
   const feats = r.prep.features, m = r.model;
-  let xj = feats.findIndex(f => f.id === S.chart.x); if(xj < 0) xj = 0;
-  let yj = feats.findIndex(f => f.id === S.chart.y);
-  let dim = $('viewDim').value;
+  const { xj, yj, dim, short } = chartAxes(r);
   const notes = [];
-  if(dim === '3d' && (feats.length < 2 || yj < 0 || yj === xj)){
-    dim = '2d';
-    notes.push('3D needs two features, so this is the 2D view.');
-  }
+  if(short) notes.push('3D needs two features, so this is the 2D view.');
   const hold = holdVector(r);
   const th = chartTheme();
   const s = r.o.sym;
@@ -1497,30 +1534,23 @@ function drawChart(r){
   const itemHover = it => `<b>${esc(it.name)}</b><br>Fair price ${fmt.money(it.fair, s)}` + (it.asking !== null ? `<br>Asking ${fmt.money(it.asking, s)} (${fmt.pct(it.gapPct)})` : '') + '<extra></extra>';
 
   if(dim === '2d'){
-    const fx = feats[xj];
-    const dom = domainOf(r, xj, items.map(it => it.vec[xj]));
-    const xs = fx.type === 'bool' ? [0, 1] : linspace(dom[0], dom[1], 80);
-    const lineY = xs.map(x => m.predict(mix(hold.vec, [[xj, x]])));
+    const fx = feats[xj], view = modelAcross(r, xj, hold);
     if(showData){
-      const px = r.prep.X.map(x => x[xj]);
-      const py = r.prep.X.map((x, i) => shiftPrice(m, r.prep.priceToday[i], m.fitted[i], m.predict(mix(hold.vec, [[xj, x[xj]]]))));
       traces.push({
-        x: px, y: py, type: 'scatter', mode: 'markers', name: 'Listings (shifted)', cliponaxis: false,
+        x: view.dots.map(d => d.x), y: view.dots.map(d => d.y), type: 'scatter', mode: 'markers', name: 'Listings (shifted)', cliponaxis: false,
         marker: { color: th.grey, size: 8, opacity: 0.55, line: { width: 0 } },
         customdata: r.prep.X.map((x, i) => [r.prep.row[i], r.prep.priceToday[i]]),
         hovertemplate: `Listing row %{customdata[0]}<br>Price today ${s}%{customdata[1]:,.0f}<br>Shifted ${moneyFmt}<extra></extra>`
       });
     }
     traces.push({
-      x: xs, y: lineY, type: 'scatter', mode: 'lines', name: 'Price model', line: { color: th.surface, width: 3 },
+      x: view.xs, y: view.line, type: 'scatter', mode: 'lines', name: 'Price model', line: { color: th.surface, width: 3 },
       hovertemplate: `${esc(axisTitle(fx))} %{x:,.4~f}<br>Model ${moneyFmt}<extra></extra>`
     });
-    items.forEach(it => {
+    view.items.forEach(({ it, x, fair, ask }) => {
       const c = SharedPalette.at(it.k);
-      const x = it.vec[xj];
-      const fairAdj = m.predict(mix(hold.vec, [[xj, x]]));
-      const ys = [fairAdj], sym = ['circle'];
-      if(it.asking !== null){ ys.push(shiftPrice(m, it.asking, it.fair, fairAdj)); sym.push('diamond'); }
+      const ys = [fair], sym = ['circle'];
+      if(ask !== null){ ys.push(ask); sym.push('diamond'); }
       traces.push({
         x: ys.map(() => x), y: ys, type: 'scatter', mode: ys.length > 1 ? 'lines+markers+text' : 'markers+text', name: it.name, cliponaxis: false,
         text: [it.name].concat(ys.length > 1 ? [''] : []), textposition: 'top center', textfont: { color: c, size: 11 },
@@ -2047,7 +2077,7 @@ function init(){
     if(e.target.id === 'currency' || e.target.id === 'curYear'){ buildColumns(); buildGrid(); buildItems(); }
     if($('entryMode').value === 'ai') buildAiPrompt();
     syncUI();
-    markStale();
+    syncRun();
   };
   document.querySelector('.controls').addEventListener('input', onStatic);
   document.querySelector('.controls').addEventListener('change', onStatic);
@@ -2139,6 +2169,17 @@ function init(){
     const key = 'valuateeverything-' + id.replace('Section', '');
     SharedFold.attach($(id), { key, bodies: ['.unit-note', '.equation', '.table-wrap'] });
   });
+
+  // Read once, at the click: the result on screen, and the chart as it is set.
+  report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+    tool: 'valuateeverything', button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    staleTitle: 'The inputs changed. Valuate again to report on them.',
+    state: () => !last || last.error ? 'none' : isStale() ? 'stale' : 'ready',
+    data: () => {
+      const r = last, hold = holdVector(r), { xj, yj, dim } = chartAxes(r);
+      return { r, items: clone(S.items), what: $('itemWhat').value.trim(), hold, views: (dim === '3d' ? [xj, yj] : [xj]).map(j => modelAcross(r, j, hold)) };
+    }
+  }) : null;
 
   buildAll();
   // The editors live in JS state, so they ride along in the extra slot. A

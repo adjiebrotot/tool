@@ -172,6 +172,7 @@
 <link rel="stylesheet" href="../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../report/button.css">
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../tour-shared.css">
@@ -553,6 +554,7 @@
     <button class="btn-secondary" id="optCancelBtn" type="button" style="flex:1;display:none" title="Stop optimising and go back to comparing portfolios">Cancel</button>
     <button class="btn-primary" id="loadTickersBtn" style="flex:2;display:none">⤓ Load tickers</button>
     <button class="btn-primary" id="addSimBtn" style="flex:2;display:none">+ Add Simulated Asset</button>
+    <button type="button" class="report-link" id="reportBtn" hidden>Download Report</button>
   </div>
 </aside>
 
@@ -857,6 +859,7 @@
 <script src="../ticker/names.js"></script>
 <script src="../opt-auto.js"></script>
 <script src="../money.js"></script>
+<script src="../../report/button.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../../tour-shared.js"></script>

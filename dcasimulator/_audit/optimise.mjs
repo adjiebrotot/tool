@@ -408,7 +408,8 @@ async function runCaseInner(c){
       ok(finalOpt == null && optCsv[n] == null, `${c.name}: ${label} cannot add up to 100%, so the sweep skipped it and the picker does not offer it`);
       await closeAll(sim); continue;
     }
-    await sp.click('#simBtn');
+    // A value the portfolio already had leaves the board as it is, and the run button off.
+    if (await sp.isEnabled('#simBtn')) await sp.click('#simBtn');
     await waitIdle(sp);
     const s = await readSim(sp);
     const csv = await csvNow(sp);

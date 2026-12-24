@@ -406,6 +406,7 @@
   function isStale(){ return !app.res || solveKey() !== app.solvedKey; }
   function updateStale(){
     var stale = !running && isStale();
+    syncBtns();
     document.body.classList.toggle('is-stale', stale && !!app.res);
     $('runBtn').classList.toggle('needs-run', stale);
     $('staleNote').textContent = app.res ? 'The network changed. Press Run dispatch to solve it.' : 'Press Run dispatch to solve the network.';
@@ -414,16 +415,37 @@
   }
   app.updateStale = updateStale;
   var running = false, runQueued = null, locWaiting = null;
+  /* Run dispatch is on while there is something to run: an input moved, nothing is
+     solved yet, a unit's weather did not come, or the engine stopped short of an
+     answer, which another try may give. It says aria-busy while it works, which is
+     not the same as being off. */
+  function busyBtn(text){
+    $('runBtn').setAttribute('aria-busy', String(!!text));
+    $('runBtn').textContent = text || '▶ Run dispatch';
+    syncBtns();
+  }
+  function syncBtns(){
+    var r = app.res && app.res.report;
+    var late = app.res && app.res.validation && app.res.validation.warnings.some(function(x){ return x.wait; });
+    var short = r && !r.ok && !r.blocked && !/infeasible|unbounded/.test(r.condition);
+    $('runBtn').disabled = running || !!locWaiting || (!isStale() && !late && !short);
+    if(report) report.sync();
+  }
+  var report = window.ToolReport && !EMBED ? ToolReport.attach({
+    tool: 'ed-uc-simulator', button: $('reportBtn'), files: ['ed-export.js', 'report-eq.js', 'report.js'],
+    staleTitle: 'The network changed. Run it again to report on it.',
+    state: function(){ return !shownResults() ? 'none' : running || locWaiting ? 'busy' : isStale() ? 'stale' : 'ready'; },
+    data: function(){ return { model: ED.load(ED.compact(app.model)), res: app.res, cur: cur(), display: display(), paint: paint }; }
+  }) : null;
   /* Run dispatch waits for any unit's weather still on its way from NASA
      POWER, then solves what is on screen. */
   function run(){
     var w = window.REW ? locWait() : null;
     if(!w) return solveNow();
     if(!locWaiting){
-      $('runBtn').disabled = true;
-      $('runBtn').textContent = '▶ Fetching weather…';
       setSub('Fetching NASA POWER’s weather…');
-      locWaiting = w.then(function(){ locWaiting = null; $('runBtn').disabled = false; $('runBtn').textContent = '▶ Run dispatch'; return run(); });
+      locWaiting = w.then(function(){ locWaiting = null; busyBtn(''); return run(); });
+      busyBtn('▶ Fetching weather…');
     }
     return locWaiting;
   }
@@ -438,8 +460,7 @@
     var key = solveKey();
     running = true;
     stopPlay();
-    $('runBtn').disabled = true;
-    $('runBtn').textContent = '▶ Solving…';
+    busyBtn('▶ Solving…');
     setSub('Solving' + (opts.mode === 'uc' ? ' the unit commitment' : opts.mode === 'lin' ? ' the relaxed unit commitment' : ' the economic dispatch') + '…');
     var v = ED.validate(model, opts);
     renderIssues(v);
@@ -475,8 +496,7 @@
       if(window.console) console.warn(err);
     }).then(function(){
       running = false;
-      $('runBtn').disabled = false;
-      $('runBtn').textContent = '▶ Run dispatch';
+      busyBtn('');
       syncHourRange();
       showResults();
       render();
@@ -488,7 +508,14 @@
   }
   var queuedResolve = null;
   app.run = run;
-  $('runBtn').addEventListener('click', function(){ run(); });
+  // Pressed on an up-to-date result: the button is on because weather did not come, so it is asked for again.
+  function press(){
+    if(!isStale()) Object.keys(locJob).forEach(function(id){ if(locJob[id].err) delete locJob[id]; });
+    return run();
+  }
+  // Ctrl+Enter follows the button, and queues a run behind one in progress.
+  app.runKey = function(){ if(!$('runBtn').disabled || running) press(); };
+  $('runBtn').addEventListener('click', function(){ press(); });
 
   /* An AI link written with run=0 (SharedAgent) opens the network without solving it: the
      reader presses Run dispatch, so the answer comes when they ask for it. That includes the

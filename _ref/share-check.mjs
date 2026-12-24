@@ -336,7 +336,6 @@ const PAGES = [
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="legacy"]');
       await page.waitForTimeout(300);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('ddChart')));
     },
   },
@@ -393,7 +392,6 @@ const PAGES = [
     name: 'dcasimulator', url: '/dcasimulator/', charts: ['priceCanvas', 'equityCanvas'], prices: true,
     async prep(page) {
       await dcaPrep('securities', 'stock-etf')(page);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('equityCanvas')), null, { timeout: 60000 });
       await page.click('#showDepositedToggle', { force: true }).catch(() => {});
       await page.evaluate(() => { const t = document.getElementById('showDepositedToggle'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -432,7 +430,6 @@ const PAGES = [
     name: 'dcasimulator/portfolio', url: '/dcasimulator/portfolio/', charts: ['valueCanvas', 'compCanvas', 'priceCanvas'], prices: true,
     async prep(page) {
       await dcaPrep('portfolios', 'rebal-freq')(page);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('compCanvas')), null, { timeout: 60000 });
       await page.click('#compViewToggle .seg-btn[data-cv="percent"]');
     },
@@ -599,7 +596,7 @@ const PAGES = [
     name: 'capacity-expansion-planner', url: '/capacity-expansion-planner/', charts: ['capCanvas', 'energyCanvas', 'dayCanvas', 'costCanvas'],
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="coal"]');
-      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && __cx.app.res.report.opts.peak === 4000 && !document.getElementById('runBtn').disabled && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
+      await page.waitForFunction(() => window.__cx && __cx.app.res && __cx.app.res.report.ok && __cx.app.res.report.opts.peak === 4000 && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true' && Chart.getChart('dayCanvas'), null, { timeout: 60000 });
       await page.evaluate(() => { window.__cx.unfold('day'); window.__cx.setYear(1); });
       await page.waitForTimeout(400);
     },

@@ -1337,7 +1337,7 @@ function yearly(arr, years){
 
 /* ─── UI STATE ─── */
 
-var persist = null, rendering = false, stale = false, retireTimer = null;
+var persist = null, rendering = false, retireTimer = null;
 var chart1 = null, chart2 = null;
 var last = null;                 // the most recent computed result
 var stageView = 'out';           // the cashflow chart's stage ribbon, 'in' or 'out', when both are staged
@@ -1849,8 +1849,8 @@ function wireStages(){
       var b = t.closest('.stage-row').querySelector('.stage-basis').value;
       SharedFmt.liveFormat(t, {maxDecimals: basisDecimals(b)});
     }
-    // A name changes no figure, only the labels the panel prints.
-    if(t.classList.contains('stage-name')) syncForm(); else markStale();
+    // A name changes no figure, so it relabels the answer at once.
+    markStale();
   });
   wrap.addEventListener('change', function(e){
     var c = e.target.classList;
@@ -2155,8 +2155,8 @@ function wireInStages(){
   wrap.addEventListener('input', function(e){
     var t = e.target;
     if(t.classList.contains('in-amount')) SharedFmt.liveFormat(t, {maxDecimals: 0});
-    // A name changes no figure, only the labels the panel prints.
-    if(t.classList.contains('in-name')) syncForm(); else markStale();
+    // A name changes no figure, so it relabels the answer at once.
+    markStale();
   });
   wrap.addEventListener('change', function(e){
     var c = e.target.classList;
@@ -2724,7 +2724,9 @@ function renderLegend(elId, chart, items){
   order.forEach(function(name){ el.appendChild(rows[name]); });
 }
 
-function renderCharts(res){
+/* `paper` is set by the downloaded report: the same two charts on canvases of
+   its own, whose keys come back in `paper` and leave the page as it was. */
+function renderCharts(res, paper){
   if(!window.Chart) return;
   var t = chartTokens();
   var y0 = res.thisYear, years = res.years;
@@ -2834,21 +2836,30 @@ function renderCharts(res){
     }
   }
 
-  if(chart1) chart1.destroy();
-  chart1 = new Chart($('ffChart').getContext('2d'), {
+  var config1 = {
     type:'line',
     plugins:[Y_FIT_PLUGIN],
     data:{datasets: ds1},
     options: baseOptions(res, t, 'hover1', ageOf, y0, y0 + view1,
                          {fitY: fit1, limitMin: y0, limitMax: y0 + years})
-  });
-  chart1.$fitY = {y: fit1};
-  renderLegend('legend1', chart1, legend1);
+  };
+  if(paper){
+    config1.options.animation = false;
+    paper.path = {chart: new Chart(paper.ff.getContext('2d'), config1), items: legend1,
+                  age: res.P.ageNow + view1, clipped: bandClipped};
+    paper.path.chart.$fitY = {y: fit1};
+    paper.path.chart.update('none');
+  } else {
+    if(chart1) chart1.destroy();
+    chart1 = new Chart($('ffChart').getContext('2d'), config1);
+    chart1.$fitY = {y: fit1};
+    renderLegend('legend1', chart1, legend1);
 
-  $('chart1Sub').textContent = bandClipped
-    ? 'The axis is sized to the ' + (chanceOn(res.P) ? 'investment outcome' : 'expected outcome') +
-      ', so the best futures run off the top.'
-    : '';
+    $('chart1Sub').textContent = bandClipped
+      ? 'The axis is sized to the ' + (chanceOn(res.P) ? 'investment outcome' : 'expected outcome') +
+        ', so the best futures run off the top.'
+      : '';
+  }
 
   /* ── Cashflows ──────────────────────────────────────────────────────────
      ONE chart, two plot areas stacked on one pair of x axes. Above, in two
@@ -2986,7 +2997,7 @@ function renderCharts(res){
      hidden. */
   var outStages = res.P.stages || [], inStages = res.P.inStages || [];
   var bothStaged = outStages.length > 0 && inStages.length > 0;
-  syncStageView(bothStaged);
+  if(!paper) syncStageView(bothStaged);
   var shownStages = bothStaged ? (stageView === 'in' ? inStages : outStages)
                                : (outStages.length ? outStages : inStages);
   var sections = shownStages.map(function(s){
@@ -3007,14 +3018,23 @@ function renderCharts(res){
   if(marked) opts2.plugins.ffRules = {rules: [{x: y0 + retIdx, dataset: retireDs}]};
 
   registerPaneClip();
-  if(chart2) chart2.destroy();
-  chart2 = new Chart($('ddChart').getContext('2d'), {
+  var config2 = {
     type:'line',
     // SharedPane (shared.js) keeps each pane's axis text inside its pane.
     plugins:[Y_FIT_PLUGIN, SharedPane.plugin, STAGE_SECTIONS_PLUGIN, RULES_PLUGIN],
     data:{datasets: ds2},
     options: opts2
-  });
+  };
+  if(paper){
+    opts2.animation = false;
+    paper.cash = {chart: new Chart(paper.dd.getContext('2d'), config2), items: legend2,
+                  stages: sections.length ? (bothStaged ? stageView : (outStages.length ? 'out' : 'in')) : null};
+    paper.cash.chart.$fitY = {y: fit2, yBal: fit3};
+    paper.cash.chart.update('none');
+    return;
+  }
+  if(chart2) chart2.destroy();
+  chart2 = new Chart($('ddChart').getContext('2d'), config2);
   // Both panes are refitted to the x window on the same update, so a zoom
   // cannot leave one of them scaled for a view it is no longer showing.
   chart2.$fitY = {y: fit2, yBal: fit3};
@@ -3196,9 +3216,11 @@ function render(){
   rendering = true;
   try {
     syncForm();
-    markFresh();
     var res = compute(UI);
     last = res;
+    ranKey = runKey();
+    ranWords = wordKey();
+    syncRun();
     renderInflationNote(res);
     renderVerdict(res);
     renderMetrics(res);
@@ -3226,21 +3248,43 @@ function syncForm(){
   syncVisibility();
 }
 
-function markStale(){
-  syncForm();
-  if(stale) return;
-  stale = true;
-  document.body.classList.add('is-stale');
-  var b = $('simBtn');
-  if(b) b.classList.add('needs-run');
+/* What was run is kept as a key of the figures the engine takes, so an edit
+   put back is no edit and Simulate is off again. The symbol, the names and the
+   period a figure is typed in change how the answer reads and not what it is,
+   so the answer on screen takes them at once. */
+var ranKey = null, ranWords = null, report = null;
+
+function runKey(){
+  var P = buildParams(UI);
+  P.stages.concat(P.inStages).forEach(function(s){ delete s.name; delete s.index; });
+  if(P.mode !== 'legacy') P.legacy = 0;
+  if(!P.pensionOn){ P.pensionStartAge = 0; P.pensionIndexed = true; }
+  return JSON.stringify([P, UI.confidence]);
 }
 
-function markFresh(){
-  if(!stale) return;
-  stale = false;
-  document.body.classList.remove('is-stale');
+function wordKey(){
+  var names = function(a){ return (a || []).map(function(s){ return s.name; }); };
+  return JSON.stringify([UI.currency, UI.expense, UI.expensePeriod, UI.savings, UI.savingsPeriod,
+    UI.retireExpense, UI.retireExpensePeriod, UI.pensionAmount, UI.pensionPeriod, UI.assetPreset,
+    names(UI.stages), names(UI.inStages), tickerInfo ? tickerInfo.ticker : '', UI.showReal]);
+}
+
+function syncRun(){
+  var stale = !last || runKey() !== ranKey;
+  if(!stale && !rendering && wordKey() !== ranWords){ render(); return; }
+  document.body.classList.toggle('is-stale', stale);
   var b = $('simBtn');
-  if(b) b.classList.remove('needs-run');
+  if(b){
+    b.classList.toggle('needs-run', stale);
+    b.disabled = !stale && !!window.Chart;   // a chart library that did not load is a reason to run again
+    b.setAttribute('aria-busy', 'false');
+  }
+  if(report) report.sync();
+}
+
+function markStale(){
+  syncForm();
+  syncRun();
 }
 
 /* Swap a button's label for a moment to confirm something happened. Restores
@@ -4329,6 +4373,24 @@ window.FF_QS = {
   }
 };
 
+/* ─── DOWNLOAD REPORT ───
+   The words and tables are in report.js, loaded on the click. */
+function attachReport(){
+  if(!window.ToolReport || (window.SharedShare && SharedShare.embedded)) return;
+  report = ToolReport.attach({
+    tool: 'financialfreedom', button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    staleTitle: 'The plan changed. Press Simulate to report on it.',
+    state: function(){
+      if(!last || last.diag.status === 'invalid') return 'none';
+      return runKey() === ranKey ? 'ready' : 'stale';
+    },
+    data: function(){
+      return {r: last, ticker: tickerInfo, engine: window.__FF, preset: PRESET_ASSETS[last.ui.assetPreset] || null,
+              richAge: RICH_HORIZON_AGE, when: whenLabel, charts: renderCharts};
+    }
+  });
+}
+
 /* ─── INIT ─── */
 
 function init(){
@@ -4374,6 +4436,7 @@ function init(){
   }
   tickerStatus('Nothing is fetched until you press Fetch.' + rateSuffix());
   render();
+  attachReport();
 }
 
 if(document.readyState === 'loading'){
