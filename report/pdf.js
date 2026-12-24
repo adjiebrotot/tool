@@ -103,6 +103,13 @@
         hLineWidth: function(i, t){ return i === 0 || i === t.table.body.length ? 0.9 : 0.4; }, hLineColor: function(i, t){ return i === 0 || i === t.table.body.length ? '#8C99B0' : RULE; },
         vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 4; }, paddingBottom: function(){ return 3.2; } }, margin: [0, 2, 0, 14] };
     },
+    // The sources, each with its number and, on a line of its own, where it can be read.
+    refs: function(b){
+      return { table: { widths: [22, '*'], dontBreakRows: true, body: b.items.map(function(r){
+        var parts = String(r.text).split(/\*([^*]+)\*/).map(function(q, i){ return i % 2 ? { text: q, italics: true } : { text: q }; }).filter(function(q){ return q.text; });
+        return [{ text: '[' + r.n + ']', fontSize: 9, color: MUTED }, { stack: [{ text: parts, fontSize: 9, lineHeight: 1.15 }].concat(r.url ? [{ text: r.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), link: r.url, fontSize: 8.2, lineHeight: 1.1, color: ACCENT, margin: [0, 1.5, 0, 0] }] : []) }];
+      }) }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 4; }, paddingBottom: function(){ return 5; } }, margin: [0, 2, 0, 12] };
+    },
     eq: function(b){
       var size = 10.4, w = Math.min(b.eq.w * size, BODY - 70), k = w / b.eq.w;
       return { columns: [{ width: 28, text: '' }, { width: '*', stack: [eqNode(b.eq, k, { alignment: 'center' })] }, { width: 28, text: '(' + b.n + ')', alignment: 'right', color: MUTED, fontSize: 8.6, margin: [0, Math.max(0, b.eq.up * k - 8.5), 0, 0] }], margin: [0, 3 * air, 0, 9 * air], unbreakable: true };

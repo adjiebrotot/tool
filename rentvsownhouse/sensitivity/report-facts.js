@@ -14,6 +14,8 @@
    x.H, x.cur     years, and the prefix of the base currency
    x.multi        several currencies are on · x.base (its code) · x.path 'parity' | 'hold' | 'trend'
    x.money        [{ cur (code), rfr, spot (units per base unit today), trend (% a year), base: true for the base }]
+   x.fxFrom       several currencies only: name, date (YYYY-MM-DD) and url of the dated rate source, taken: codes still at its
+                  rate today, typed: codes whose rate today was typed over
    x.cols         the scenarios compared, best first (owning's net equity, then renting's):
                   { name, cur, rank from 1, own, rent, diff, costOwn, costRent, color,
                     series { own, rent, costOwn, costRent }, lead: RvoReport.lead(own, rent) ('a' is owning),
@@ -29,6 +31,9 @@
    x.spread       { end: top own less bottom own at year H, max, at: the widest it is in any year }
    x.cash         set (entered) · amount (in the base) · from (the scenario whose need sets it, or null)
    x.budget       set · growth · lo, hi (the lowest and highest month, in the base) · rfr (single currency)
+                  outside: true when the automatic figure is set by a scenario that is left out
+   x.over         only when the budget is set: own, rent = null, or { year: the first year that path's
+                  outgoings exceed the budget in any compared scenario, n: in how many scenarios they ever do }
    x.detailed     { mortgage, own, rent }
    x.inputs       { same: [{ key, value, col }], diff: [{ key, values: [one per col, as x.cols], cols }], columns: [col] }
                   keys: currency, fxRate, price, deposit, loanType, costCounts, rate, periods, term, growth, selling,
@@ -63,7 +68,34 @@
               cash: { set: input.plan.icManual, amount: input.plan.ic, from: input.plan.icFrom >= 0 && !input.plan.icManual ? input.cols[input.plan.icFrom].name : null },
               budget: { set: input.plan.bManual, growth: input.shared.monthlyBudgetIncrease || 0, lo: Math.min.apply(null, input.plan.budget), hi: Math.max.apply(null, input.plan.budget), entered: input.shared.monthlyBudget },
               rfr: input.shared.riskFreeRate, inputs: null };
+    // Where today's exchange rates come from: the rates still as the dated source has them, and any typed over.
+    if(multi){
+      var fx = global.RVOFX, src = fx && fx.source(), taken = [], typed = [];
+      input.money.forEach(function(m){
+        if(m.base) return;
+        (src && Math.abs(fx.cross(input.base, m.cur) / m.spot - 1) < 1e-9 ? taken : typed).push(m.cur);
+      });
+      x.fxFrom = { name: src ? src.name : null, date: src ? src.date : null, url: src ? src.url : null, taken: taken, typed: typed };
+    }
     if(!x.n) return x;
+    // What the budget does not cover, and whether a scenario left out is what sets it.
+    var own = cols.map(function(c){ return input.cols[c.i].state; });
+    if(x.budget.set){
+      var first = function(key){
+        var years = [];
+        own.forEach(function(st){
+          var q = E.computeModel(st, 'mid').rows.filter(function(r){ return r[key] < -0.5; })[0];
+          if(q) years.push(q.year);
+        });
+        return years.length ? { year: Math.min.apply(null, years), n: years.length } : null;
+      };
+      x.over = { own: first('ownYearSurplus'), rent: first('rentYearSurplus') };
+    } else if(out.length){
+      var needs = own.map(function(st){ return { path: st.fxPath, plan: E.budgetPlan(Object.assign({}, st, { budgetSchedule: null, monthlyBudget: 0 })) }; });
+      x.budget.outside = input.plan.budget.some(function(b, k){
+        return needs.every(function(q){ return b - q.plan.budgetAt(Math.floor(k / 12) + 1) / (q.path ? q.path[k + 1] : 1) > 0.5; });
+      });
+    }
     var top = cols[0].own;
     x.topTies = cols.filter(function(c){ return top - c.own <= EVEN; }).length;
     x.next = cols[x.topTies] || null;

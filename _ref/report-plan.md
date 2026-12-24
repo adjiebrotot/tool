@@ -1,7 +1,7 @@
 # Plan: a downloadable PDF report for the Engineering and Finance tools
 
-Second version, after Adjie's review. The shared report maker and the Capacity Expansion Planner's report
-are built from it; the other tools follow.
+Second version, after Adjie's review, and built: every tool in part B has its report. How a report is written,
+changed and checked is in `_ref/report-guide.md`; where the two differ, the guide is newer.
 
 Contents: A. what every report shares · B. the content, tool by tool · C. the button and the loading card ·
 D. how it is built · E. how it is judged and checked · F. decisions.

@@ -16,7 +16,7 @@
 //       same zoom, no error, the loading card at "ready".
 //   R4  THE PAPER. Every page after the cover has its header, every page its footer with the right
 //       page and total, and every section starts on a page of its own. (Needs pdftotext.)
-//   R5  THE WORDS. Six sections; no "you", no em dash, no engine, nothing unfilled; a sentence
+//   R5  THE WORDS. Six sections, and the References before the last where a source is cited; no "you", no em dash, no engine, nothing unfilled; a sentence
 //       opens with a capital; every figure, table and equation is numbered in order.
 //   R6  THE FIGURES ARE THE TOOL'S. What sections 1 and 5 say is worked out again here, from the
 //       tool's results by code of its own, and has to be found in the text.
@@ -72,6 +72,7 @@ const buttons = ([rid, bid]) => { const r = document.getElementById(rid), b = bi
 const words = m => [m.cover.title + ': ' + m.cover.subtitle].concat(...m.sections.map((s, i) => ['', '## ' + (i + 1) + ' ' + s.title].concat(...s.blocks.map(b =>
   b.t === 'h' ? ['', '### ' + b.n + ' ' + b.text] : b.t === 'p' ? [b.text] : b.t === 'ul' ? b.items.map(t => '- ' + t) : b.t === 'metrics' ? b.items.map(q => '[key figure] ' + q.label + ': ' + q.value + (q.sub ? ' (' + q.sub + ')' : ''))
     : b.t === 'pairs' ? b.rows.map(r => '| ' + r.join(' | ')) : b.t === 'where' ? b.rows.map(r => '  [symbol] ' + r[1]) : b.t === 'eq' ? ['(equation ' + b.n + ')'] : b.t === 'fig' ? ['[figure ' + b.n + '] ' + b.text]
+      : b.t === 'refs' ? b.items.map(r => '[' + r.n + '] ' + r.text + (r.url ? ' ' + r.url : ''))
       : ['[table ' + (b.n || '') + '] ' + b.text, '| ' + b.cols.map(c => c.head.replace(/\n/g, ' ')).join(' | ')].concat(b.rows.map(r => '| ' + r.join(' | ')), b.note ? ['  note: ' + b.note] : []))))).join('\n').replace(/\u00a0/g, ' ') + '\n';
 const KEEP = (process.argv.find(a => a.startsWith('--keep=')) || '').slice(7);
 
@@ -144,7 +145,10 @@ async function one(tool, name, run, first) {
     }
 
     /* The words */
-    check(who, 'R5 the six sections', heads.join('|') === SECTIONS[lang].join('|'), heads.join('|'));
+    const refs = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'refs').flatMap(b => b.items)), REFS = lang === 'id' ? 'Referensi' : 'References';
+    check(who, 'R5 the six sections', heads.join('|') === (refs.length ? SECTIONS[lang].toSpliced(5, 0, REFS) : SECTIONS[lang]).join('|'), heads.join('|'));
+    const cites = [...JSON.stringify(m.sections.filter(s => s.title !== REFS)).matchAll(/\[(\d+(?:, \d+)*)\](?=[^\d])/g)].filter(q => !/"rows":$/.test(q.input.slice(0, q.index))).flatMap(q => q[1].split(', ').map(Number)), firsts = [...new Set(cites)];
+    check(who, 'R5 every source is cited, in order', refs.every((r, i) => r.n === i + 1 && firsts[i] === i + 1) && refs.every(r => r.text.trim() && (!r.url || /^https?:\/\/\S+$/.test(r.url))), firsts.join(' ') + ' of ' + refs.length);
     const flat = t => { t = String(t).replace(/\u00a0/g, ' '); return lang === 'id' ? t.replace(/\*([^*]+)\*/g, '$1') : t; };
     const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []).map(flat);
     const cells = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'table').flatMap(b => b.rows.flat().concat(b.note || '')));

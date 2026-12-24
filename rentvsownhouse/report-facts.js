@@ -18,6 +18,7 @@
    x.mort         detailed (Detailed mortgage) · io (interest only) · term · rate (the first year's, the middle of a range) ·
                   periods [{ from, to, min, max }] in mortgage years · floating · costInterestOnly ·
                   pay { lo, hi } the monthly repayment over the years run · paidOff (the term ends before the horizon) ·
+                  payMid { lo, hi } the same at the middle of every floating range (floating only) ·
                   lumpYear: the year an interest-only balance is repaid, or null · left: the loan still owed at the end
    x.rent         month (first year, a month) · growth · end (the last year's, a month)
    x.growth       house price growth · x.selling (selling cost %) · x.rfr (savings rate)
@@ -29,6 +30,7 @@
                   from: which of 'own', 'rent', 'rtb' sets the automatic figure
    x.budget       set · growth (a year, when set) · lo, hi (the lowest and highest yearly average, a month) ·
                   first, last (year 1 and the last year, a month, as shown)
+   x.over         only when the budget is set: own, rent, rtb = the first year that path's outgoings exceed it, or null
    x.own, x.renter, x.buyLater   the net equity series of the three paths (buyLater null when off)
    x.cost         { own, rent, rtb } the accumulated cost series
    x.lead         RvoReport.lead(own, renter): 'a' is owning, 'b' is renting
@@ -89,6 +91,9 @@
     };
 
     if(x.mort.floating){
+      var paid = E.computeModel(S, 'mid').rows.filter(function(r){ return r.year >= 1 && r.year <= Math.min(H, S.mortgageTerm) && r.ownMortgagePayment > 0; })
+        .map(function(r){ return r.ownMortgagePayment / 12 / level(r.year); });
+      if(paid.length) x.mort.payMid = { lo: Math.min.apply(null, paid), hi: Math.max.apply(null, paid) };
       var ends = function(v){ var m = E.computeModel(S, v), l = level(H); return { own: m.rows[H].ownNetEquity / l, rtb: m.rtbRows ? m.rtbRows.rows[H].rtbNetEquity / l : null }; };
       var lo = ends('low'), hi = ends('high'), way = function(v){ return v - rent[H] > 0.5 ? 1 : v - rent[H] < -0.5 ? -1 : 0; };
       x.band = { low: lo, high: hi, flips: way(lo.own) !== way(hi.own),
@@ -97,6 +102,10 @@
     if(S.rtbEnabled && rtbRows){
       var r = state.rtbRows, y = S.rtbBuyYear;
       x.rtb = { year: y, price: r.rtbPropValueAtBuy, deposit: r.rtbDPAtBuy / level(y), setup: r.rtbSetupCostAtBuy / level(y), loan: r.rtbLoanAtBuy / level(y), end: rtb[H], vsOwn: rtb[H] - own[H], vsRent: rtb[H] - rent[H] };
+    }
+    if(x.budget.set){
+      var over = function(list, k){ var q = (list || []).filter(function(r){ return r[k] < -0.5; })[0]; return q ? q.year : null; };
+      x.over = { own: over(rows, 'ownYearSurplus'), rent: over(rows, 'rentYearSurplus'), rtb: x.rtb ? over(rtbRows, 'rtbYearSurplus') : null };
     }
     rows.forEach(function(q){
       var y = q.year;

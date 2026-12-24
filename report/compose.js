@@ -16,6 +16,11 @@
    that figure, table or section ends up with. A name with no figure, table or
    section behind it is an error, so a report never points at nothing.
 
+   A standard, a law or a dataset the study rests on is given once with
+   d.source(key, …) and cited in a sentence as {ref:key}, which prints as [1].
+   The sources a run cites make its References, before the Disclaimer, in the
+   order they are cited; a run that cites none has no such section.
+
    A tool with an Indonesian page writes its Indonesian report on its own:
    define(tool, {...}, 'id'), with R speaking Indonesian and *a foreign word*
    set in italics. Its sections are {sec:Data Input}, {sec:Metodologi}, ….
@@ -123,16 +128,16 @@
   var SAYS = {
     en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
           months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-          fig: 'Figure', tab: 'Table', sec: 'Section', more: 'continued', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address', file: 'report' },
+          fig: 'Figure', tab: 'Table', sec: 'Section', more: 'continued', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address', file: 'report', refs: 'References', seen: 'Accessed on ' },
     id: { days: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
           months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
-          fig: 'Gambar', tab: 'Tabel', sec: 'Bagian', more: 'lanjutan', contents: 'Daftar Isi', made: 'Dibuat dengan', at: 'Dibuat pada', address: 'Alamat', file: 'laporan' }
+          fig: 'Gambar', tab: 'Tabel', sec: 'Bagian', more: 'lanjutan', contents: 'Daftar Isi', made: 'Dibuat dengan', at: 'Dibuat pada', address: 'Alamat', file: 'laporan', refs: 'Referensi', seen: 'Diakses pada ' }
   };
   function two(n){ return (n < 10 ? '0' : '') + n; }
   function stamp(t, S){
     var m = -t.getTimezoneOffset(), a = Math.abs(m), zone = 'GMT' + (m ? (m < 0 ? '−' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + two(a % 60) : '') : '');
     var date = t.getDate() + ' ' + S.months[t.getMonth()] + ' ' + t.getFullYear(), time = two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds());
-    return { long: S.days[t.getDay()] + ', ' + date + ', ' + time + ' (' + zone + ')', short: date + ', ' + time + ' (' + zone + ')', iso: t.toISOString(),
+    return { day: date, long: S.days[t.getDay()] + ', ' + date + ', ' + time + ' (' + zone + ')', short: date + ', ' + time + ' (' + zone + ')', iso: t.toISOString(),
              file: t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + '-' + two(t.getHours()) + two(t.getMinutes()) };
   }
 
@@ -254,7 +259,7 @@
 
   /* ── A report as it is written ── */
   function Doc(tool, def, o){
-    this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.n = { fig: 0, tab: 0, eq: 0 };
+    this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.refs = {}; this.cited = []; this.n = { fig: 0, tab: 0, eq: 0 };
     var S = this.says = SAYS[o.lang] || SAYS.en;
     this.when = stamp(o.when, S);
     this.model = { v: 1, tool: tool, name: def.name, lang: o.lang, url: 'tool.adjiebrotots.com/' + tool + '/' + (o.lang === 'id' ? 'id/' : ''), when: this.when,
@@ -284,10 +289,25 @@
     pairs: function(rows){ this.put({ t: 'pairs', rows: rows.filter(Boolean) }); },
     math: function(key){ var e = this.eq[key]; if(!e) throw new Error('No formula ' + key); this.put({ t: 'eq', n: ++this.n.eq, eq: e }); },
     where: function(rows){ var eq = this.eq; this.put({ t: 'where', rows: rows.filter(Boolean).map(function(r){ if(!eq['s_' + r[0]]) throw new Error('No symbol ' + r[0]); return [eq['s_' + r[0]], r[1]]; }) }); },
+    // text: who, *what*, which edition; url: where it can be read; seen: true for data fetched for this report, or the day it was read.
+    source: function(key, text, url, seen){ this.refs[key] = { text: text + (seen ? ' ' + this.says.seen + (seen === true ? this.when.day : seen) + '.' : ''), url: url || '' }; },
+    // The sources cited so far take their numbers in the order the report cites them, and the list of them is written.
+    references: function(){
+      var me = this, look = function(v){
+        if(typeof v === 'string') v.replace(/\{ref:([^}]+)\}/g, function(_, ks){ ks.split(',').forEach(function(k){ if(!me.refs[k]) throw new Error('No source is called ' + k); if(me.cited.indexOf(k) < 0) me.cited.push(k); }); });
+        else if(Array.isArray(v)) v.forEach(look);
+        else if(v && typeof v === 'object' && !v.svg && !v.src) Object.keys(v).forEach(function(k){ look(v[k]); });
+      };
+      look(this.sections);
+      if(!this.cited.length) return;
+      this.section(this.says.refs);
+      this.put({ t: 'refs', items: this.cited.map(function(k, i){ return { n: i + 1, text: me.refs[k].text, url: me.refs[k].url }; }) });
+    },
     end: function(){
-      var names = this.names;
+      var names = this.names, cited = this.cited;
+      var cite = function(s){ return s.replace(/ ?\{ref:([^}]+)\}/g, function(m, ks){ return (m[0] === ' ' ? '\u00a0' : '') + '[' + ks.split(',').map(function(k){ return cited.indexOf(k) + 1; }).sort(function(a, b){ return a - b; }).join(', ') + ']'; }); };
       var fill = function(v){
-        if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : v.replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
+        if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : cite(v).replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
         if(Array.isArray(v)) return v.map(fill);
         if(v && typeof v === 'object' && !v.svg && !v.src){ var o = {}; Object.keys(v).forEach(function(k){ o[k] = fill(v[k]); }); return o; }
         return v;
@@ -323,6 +343,7 @@
     if(!def) throw new Error('No report is written for ' + tool);
     var d = new Doc(tool, def, o);
     def.write(d, input, o.lang === 'id' ? R.id : R);
+    d.references();
     disclaimer(d, def);
     return d.end();
   };

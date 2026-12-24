@@ -12,6 +12,8 @@
     function money(v){ var n = near(v), a = Math.abs(n); return a < 0.5 ? cur + '0' : a >= 1e12 ? (n < 0 ? '−' : '') + cur + R.group(a / 1e12, 2).replace(/\.?0+$/, '') + ' trillion' : R.money(n, cur); }
     function ab(v){ return (Math.abs(near(v) - v) >= 0.5 ? 'about ' : '') + money(v); }
     function pc(v){ return R.group(v, 2).replace(/\.?0+$/, '') + '%'; }
+    // A price in a sentence: in words only where nothing is rounded away.
+    function priced(v){ return Math.abs(near(v) - v) < 0.5 ? money(v) : full(v); }
     function article(s){ return (/^(8|1[18](?![\d]))/.test(s.replace(/^\D+/, '')) ? 'an ' : 'a ') + s; }
     function yrs(n){ return n === 1 ? 'one year' : n + ' years'; }
     function aYear(n){ return 'year ' + n; }
@@ -22,14 +24,16 @@
     var way = L.way, gap = Math.abs(x.end.diff), big = Math.max(Math.abs(x.end.own), Math.abs(x.end.rent), 1), slight = way !== 'tie' && gap < 0.02 * big;
     var NAME = { a: 'owning', b: 'renting' }, turns = L.turns;
 
-    d.cover({ title: 'Rent or Own', subtitle: R.cap(article(money(x.price))) + ' home, bought or ' + (rentFree ? 'lived in rent-free' : 'rented') + ' over ' + yrs(H),
+    d.cover({ title: 'Rent or Own', subtitle: R.cap(article(priced(x.price))) + ' home, bought or ' + (rentFree ? 'lived in rent-free' : 'rented') + ' over ' + yrs(H),
               of: ['Plan', full(x.price) + ' home, ' + (rentFree ? 'no rent' : full(x.rent.month) + ' a month in rent') + (rtb ? ', Rent-Then-Buy at year ' + rtb.year : '')] });
 
     /* ── 1 ── */
     d.section('Executive Summary');
-    d.p('A household can buy ' + article(money(x.price)) + ' home or ' + (rentFree ? 'live in one like it without paying rent.' : 'rent one like it at ' + full(x.rent.month) + ' a month.'),
-        x.cash.amount < 0.5 ? 'Neither path needs cash to start. Both have the same monthly housing budget, and whatever a path does not spend is saved.' : 'Both paths start with the same cash, ' + ab(x.cash.amount) + ', and have the same monthly housing budget. Whatever a path does not spend is saved.',
-        'This study follows the two over ' + yrs(H) + ', ' + IN + (rtb ? ', and adds a third path that rents for ' + yrs(rtb.year) + ' and then buys.' : '.'));
+    var START = x.cash.amount < 0.5 ? (rtb ? 'None of the three paths needs cash to start. All three have' : 'Neither path needs cash to start. Both have') + ' the same monthly housing budget, and whatever a path does not spend is saved.'
+      : (rtb ? 'All three paths start' : 'Both paths start') + ' with the same cash, ' + ab(x.cash.amount) + ', and have the same monthly housing budget. Whatever a path does not spend is saved.';
+    d.p('A household can buy ' + article(priced(x.price)) + ' home or ' + (rentFree ? 'live in one like it without paying rent.' : 'rent one like it at ' + full(x.rent.month) + ' a month.'),
+        rtb && 'A third path rents for ' + yrs(rtb.year) + ' and then buys.', START,
+        'This study follows ' + (rtb ? 'all three' : 'the two') + ' over ' + yrs(H) + ', ' + IN + '.');
 
     function answer(){
       if(way === 'tie') return 'After ' + yrs(H) + ' the two are level, each with a net equity of ' + ab(x.end.own) + '. Net equity is the cash a path would hold if its home, where it has one, were sold and the loan paid off.';
@@ -45,8 +49,10 @@
     function widest(side){
       var w = side === 'a' ? L.up : L.down;
       if(!w) return '';
-      if(w.at === H || (way === side && gap >= 0.99 * w.v)) return L.widens ? 'The gap widens year after year.' : R.cap(NAME[side]) + '’s lead is about as large at the end as it ever gets.';
-      return 'The lead of ' + NAME[side] + ' is largest in year ' + w.at + ', at ' + ab(w.v) + (way === side ? ', and is ' + ab(gap) + ' by the end.' : '.');
+      var held = way === side && gap >= 0.99 * w.v;
+      if(L.widens && (w.at === H || held)) return 'The gap widens year after year.';
+      if(w.at === H) return R.cap(NAME[side]) + '’s lead is largest at the end, at ' + ab(w.v) + '.';
+      return R.cap(NAME[side]) + '’s lead is largest in year ' + w.at + ', at ' + ab(w.v) + (way !== side ? '.' : ab(gap) === ab(w.v) ? ', and is hardly smaller by the end.' : ', and is ' + ab(gap) + ' by the end.');
     }
     function story(){
       if(!L.first) return 'The two are level in every year.';
@@ -69,15 +75,23 @@
     function holds(){
       var p = x.parts;
       if(way === 'tie' && !L.first) return '';
-      var off = [x.selling > 0 && ab(p.selling) + ' in selling costs', p.loanLeft > 0.5 && 'the ' + ab(p.loanLeft) + ' still owed on the loan'].filter(Boolean);
+      var off = [x.selling > 0 && ab(p.selling) + ' in selling costs', p.loanLeft > 0.5 && 'the loan balance of ' + ab(p.loanLeft)].filter(Boolean);
       return 'At the end, the owner holds a home worth ' + ab(p.homeValue) + (p.ownCash > 0.5 ? ' and ' + ab(p.ownCash) + ' in cash' : ' and no cash') + '.' +
         (off.length ? ' A sale would take ' + R.list(off) + ' out of the home’s value.' : '') +
         (p.rentCash > 0.5 ? ' Everything the renter has, ' + ab(p.rentCash) + ', is cash.' : ' The renter has no cash.');
     }
     d.p(holds(),
         rtb && 'Renting for ' + yrs(rtb.year) + ' and then buying ends with ' + ab(rtb.end) + ', ' + third() + '.',
-        x.band && (x.band.flips ? 'The loan has a floating rate, and the answer depends on where it settles: owning ends between ' + ab(x.band.high.own) + ' at the top of the range and ' + ab(x.band.low.own) + ' at the bottom, against ' + ab(x.end.rent) + ' for renting.'
-          : 'The loan has a floating rate. Across its range owning ends between ' + ab(x.band.high.own) + ' and ' + ab(x.band.low.own) + ', and ' + (way === 'a' ? 'stays ahead of' : way === 'b' ? 'stays behind' : 'stays level with') + ' renting.'));
+        x.band && floated());
+    // The end of the run across the floating range: only the last year is claimed.
+    function floated(){
+      var hi = x.band.high.own, lo = x.band.low.own, one = ab(hi) === ab(lo), moves = Math.abs(lo - hi);
+      var ends = way === 'a' ? 'ends ahead of' : way === 'b' ? 'ends behind' : 'ends level with';
+      if(x.band.flips) return one ? 'The loan has a floating rate. It moves owning’s end figure by only ' + ab(moves) + ' across the range, but that is enough to change which side ends ahead.'
+        : 'The loan has a floating rate, and the answer depends on where it settles: owning ends between ' + ab(hi) + ' at the top of the range and ' + ab(lo) + ' at the bottom, against ' + ab(x.end.rent) + ' for renting.';
+      if(one) return 'The loan has a floating rate. ' + (moves < 0.5 ? 'It does not change owning’s end figure across the range' : 'It moves owning’s end figure by only ' + ab(moves) + ' across the range') + ', and owning still ' + ends + ' renting.';
+      return 'The loan has a floating rate. Across its range owning’s net equity at the end lies between ' + ab(hi) + ' and ' + ab(lo) + ', and at either limit owning ' + ends + ' renting.';
+    }
     function third(){
       var o = rtb.vsOwn, r = rtb.vsRent, t = 0.5;
       if(Math.abs(o) <= t && Math.abs(r) <= t) return 'the same as the other two';
@@ -87,7 +101,7 @@
       if(o < 0 && r < 0) return 'less than either of the other two';
       return o > 0 ? 'more than owning from the start but less than renting throughout' : 'more than renting throughout but less than owning from the start';
     }
-    d.p('In these figures ' + grows(x.growth, 'the home’s value') + (rentFree ? '' : ', ' + grows(x.rent.growth, 'rent')) + ' and savings earn ' + pc(x.rfr) + ' a year. The rates are the same in every year, and neither side pays tax.',
+    d.p('In these figures ' + grows(x.growth, 'the home’s value') + (rentFree ? '' : ', ' + grows(x.rent.growth, 'rent')) + ' and savings earn ' + pc(x.rfr) + ' a year. Each of these holds in every year, and neither side pays tax.',
         '{sec:Assumptions} sets out the rest, and {sec:Results} has the full figures.');
 
     /* ── 2 ── */
@@ -99,7 +113,7 @@
     d.math('own'); d.math('rent');
     d.where([['Et', 'net equity of owning and of renting at the end of year t'], ['V', 'the home’s value'], ['s', 'selling cost, as a share of the value'], ['B', 'the loan still owed'], ['Ct', 'each path’s cash']]);
     d.h('Cash month by month');
-    d.p('Both start with the same cash. The owner pays the deposit and setup costs out of it on the first day, and the renter keeps all of it. Every month each path earns interest on its cash, receives the budget and pays its outgoings.');
+    d.p((rtb ? 'All three paths start' : 'Both start') + ' with the same cash. The owner pays the deposit and setup costs out of it on the first day, and the renter keeps all of it. Every month each path earns interest on its cash, receives the budget and pays its outgoings.');
     d.math('open'); d.math('cash');
     d.where([['C0', 'starting cash'], ['D', 'the deposit plus setup costs'], ['Cm', 'a path’s cash at the end of month m'], ['i', 'the savings rate a year'], ['Am', 'the budget for the month'], ['Om', 'the path’s outgoings that month']]);
     if(!x.budget.set){
@@ -126,11 +140,11 @@
     d.math('value'); if(!rentFree) d.math('rentm');
     d.where([['V', 'the home’s value after t years'], ['P', 'property price'], ['g', 'house price growth'], !rentFree && ['Rt', 'rent a month in year t'], !rentFree && ['R1', 'rent a month in the first year'], !rentFree && ['gR', 'rent growth']]);
     d.h('Accumulated cost');
-    d.p('Accumulated cost adds up what a path pays and does not get back. For the owner that is the setup costs, the costs of owning and ' + (x.outright ? 'nothing for a loan, since there is none.' : interest ? 'the interest on the loan, not the principal repaid.' : 'the whole of each repayment.'),
+    d.p('Accumulated cost adds up what a path pays and does not get back. For the owner that is the setup costs, the costs of owning' + (x.outright ? '.' : ' and ' + (interest ? 'the interest on the loan, not the principal repaid.' : 'the whole of each repayment.')),
         'For the renter it is rent and the costs of renting.');
     if(x.today && x.infl > 0){
       d.h('Today’s money');
-      d.p('Every figure is read at today’s prices by dividing it by general inflation up to the end of its year. Both paths share the divisor, so which one is ahead does not change.');
+      d.p('Every figure is read at today’s prices by dividing it by general inflation up to the end of its year. ' + (rtb ? 'Every path shares' : 'Both paths share') + ' the divisor, so which one is ahead does not change.');
       d.math('today');
       d.where([['pi', 'general inflation a year']]);
     }
@@ -144,17 +158,32 @@
     /* ── 3 ── */
     d.section('Assumptions');
     d.p('These points apply to this plan and shape its figures.');
+    // A cost entered as an amount with no yearly rise stays flat in cash, so "today's prices" would be untrue of it.
+    var flat = x.owning.items.concat(x.renting.items).some(function(i){ return i.basis !== 'pct' && !i.inflation; });
     d.h('Money and saving');
     var b = x.budget, BUDGET = b.hi - b.lo < 0.5 ? full(b.lo) + ' a month in every year' : 'between ' + full(b.lo) + ' and ' + full(b.hi) + ' a month';
     d.bullets([
-      b.set ? 'The housing budget is the one entered' + (b.growth ? ', rising ' + pc(b.growth) + ' a year' : '') + '. It comes to ' + BUDGET + ' and pays each path’s costs.'
+      b.set ? 'The housing budget is the one entered' + (b.growth ? ', rising ' + pc(b.growth) + ' a year' : '') + '. It comes to ' + BUDGET + '.' + overBudget()
         : 'No budget was entered, so it follows the dearest path: ' + BUDGET + '.',
       x.cash.set ? 'Every path starts with ' + full(x.cash.amount) + ', as entered.'
         : x.cash.amount < 0.5 ? 'No path needs cash up front, so none starts with any.' : 'No starting cash was entered, so every path starts with ' + full(x.cash.amount) + ', set by ' + (x.cash.from === 'own' ? 'the deposit and setup costs.' : x.cash.from === 'rent' ? 'the first year of rent and renting costs.' : 'what Rent-Then-Buy needs today for its later purchase.'),
       'Savings earn ' + pc(x.rfr) + ' a year, compounded monthly and untaxed, on every path.',
-      x.today ? (x.infl > 0 ? 'Figures are in today’s money, with general prices rising ' + pc(x.infl) + ' a year. The amounts entered are today’s prices.' : 'General inflation is nil, so today’s money and the money of each year read the same.')
+      x.today ? (x.infl > 0 ? 'Figures are in today’s money, with general prices rising ' + pc(x.infl) + ' a year.' + entered() : 'General inflation is nil, so today’s money and the money of each year read the same.')
         : 'Figures are in the money of each year, as a bank account would show it.'
     ]);
+    function overBudget(){
+      var o = x.over, who = [['own', 'owning'], ['rent', 'renting'], ['rtb', 'Rent-Then-Buy']].filter(function(w){ return o[w[0]] !== null; });
+      if(!who.length) return rtb ? ' It covers every path’s costs in every year.' : ' It covers both paths’ costs in every year.';
+      return ' A path that costs more than the budget pays the rest from its cash, which first happens ' + R.list(who.map(function(w){ return 'in year ' + o[w[0]] + ' for ' + w[1]; })) + '.';
+    }
+    function entered(){
+      var out = [];
+      if(!flat && !b.set) return ' The amounts entered are today’s prices.';
+      out.push(rentFree ? ' The property price entered is today’s.' : ' The property price and rent entered are today’s.');
+      if(flat) out.push('A cost entered as an amount with no yearly rise stays the same in cash, so in today’s money it shrinks every year.');
+      if(b.set) out.push('The budget entered is cash paid in each year, so in today’s money it ' + (b.growth < x.infl - 1e-9 ? 'is worth less every year.' : b.growth > x.infl + 1e-9 ? 'is worth more every year.' : 'stays the same, below the figure typed.'));
+      return out.join(' ');
+    }
     d.h('The home');
     d.bullets([
       R.cap(grows(x.growth, 'the home’s value')) + ', the same in every year.',
@@ -167,7 +196,7 @@
     ]);
     d.h('Renting');
     d.bullets([
-      rentFree ? 'Living in the rented home costs no rent.' : R.cap(grows(x.rent.growth, 'rent')) + ' from ' + full(x.rent.month) + ' a month, and the lease is renewed for the whole run.',
+      rentFree ? 'No rent is paid, so the renting path stands for living rent-free and saving what is not spent.' : R.cap(grows(x.rent.growth, 'rent')) + ' from ' + full(x.rent.month) + ' a month, and the lease is renewed for the whole run.',
       !x.renting.items.length && 'Renting has no other costs.'
     ]);
     if(rtb){
@@ -177,7 +206,7 @@
 
     /* ── 4 ── */
     d.section('Input Data');
-    d.p('These are the inputs the study was made with.' + (x.today && x.infl > 0 ? ' Prices and costs are today’s.' : ''));
+    d.p('These are the inputs the study was made with.' + (x.today && x.infl > 0 && !flat ? ' Prices and costs are today’s.' : ''));
     var FREQ = { yearly: 'a year', monthly: 'a month', weekly: 'a week' };
     function costRows(c, kind, pctOf){
       return c.items.map(function(i, k){
@@ -220,7 +249,7 @@
     d.p('{fig:wealth} follows the net equity of ' + (rtb ? 'the three paths' : 'the two paths') + ' from the first day to year ' + H + '.' + (x.band ? ' The shaded band on owning is its range across the floating rate.' : ''));
     d.fig('wealth', pics.wealth, 'Net equity by year');
     d.p(crossings(), widestBoth(), x.lead.way === 'tie' ? 'Both end at ' + full(x.end.own) + '.' : 'At the end owning has ' + full(x.end.own) + ' and renting ' + full(x.end.rent) + '.',
-        rtb && 'The Rent-Then-Buy line buys at the end of year ' + rtb.year + ' and finishes at ' + full(rtb.end) + '.');
+        rtb && 'The Rent-Then-Buy path buys at the end of year ' + rtb.year + ' and finishes with ' + full(rtb.end) + '.');
     function crossings(){
       if(!L.first) return 'The two lines lie on each other.';
       if(!turns.length){
@@ -249,7 +278,7 @@
         : C.way === 'tie' ? R.cap(WHO[C.first]) + ' is the cheaper path for part of the run.' : R.cap(WHO[C.way]) + ' is the cheaper path in every year' + (C.level ? ' in which the two differ.' : '.');
       return s;
     }
-    d.p(costStory(), 'By year ' + H + ' owning has cost ' + full(x.end.costOwn) + ' and renting ' + full(x.end.costRent) + (rtb ? ', and Rent-Then-Buy ' + full(x.end.costRtb) : '') + '.');
+    d.p(costStory(), 'By year ' + H + ' owning has cost ' + full(x.end.costOwn) + (rtb ? ', renting ' + full(x.end.costRent) + ' and Rent-Then-Buy ' + full(x.end.costRtb) : ' and renting ' + full(x.end.costRent)) + '.');
 
     d.h('The last year side by side');
     d.p('{tab:side} puts the paths side by side at year ' + H + '.');
@@ -261,14 +290,21 @@
       three('Cash', full(x.parts.ownCash), full(x.parts.rentCash), rtb && full(input.rtbRows[H].rtbCash2)),
       three('Accumulated cost', full(x.end.costOwn), full(x.end.costRent), rtb && full(x.end.costRtb)),
       three('Net equity', full(x.end.own), full(x.end.rent), rtb && full(x.end.rtb))], note: 'Net equity is home value less the loan and selling cost, plus cash.' });
-    if(!x.outright) d.p(m.pay.hi - m.pay.lo > 0.5 ? 'The monthly repayment runs from ' + full(m.pay.lo) + ' to ' + full(m.pay.hi) + ' over the years run' + (x.today && x.infl > 0 ? ', in today’s money.' : '.') : 'The monthly repayment is ' + full(m.pay.lo) + '.',
+    // A floating rate is read at the middle of its range, as every table and line is.
+    function repayment(){
+      var p = m.payMid || m.pay, lead = m.payMid ? 'At the middle of the floating range the' : 'The';
+      if(p.hi - p.lo <= 0.5) return lead + ' monthly repayment is ' + full(p.lo) + '.';
+      var span = m.term < H ? 'the loan’s ' + yrs(m.term) : 'the ' + yrs(H);
+      return lead + ' monthly repayment runs from ' + full(p.lo) + ' to ' + full(p.hi) + ' over ' + span + (x.today && x.infl > 0 ? ', in today’s money.' : '.');
+    }
+    if(!x.outright) d.p(repayment(),
       m.paidOff && !m.io && 'The loan is paid off in year ' + m.term + ', after which owning costs only its running costs.');
 
     d.h('Year by year');
     d.p('{tab:years} gives the cash, the loan, the home and the net equity over the run.');
     d.table('years', { caption: 'Cash, loan, home value and net equity', cols: [{ head: 'Year', left: true }, { head: 'Own:\ncash' }, { head: 'Own:\nloan left' }, { head: 'Own:\nhome value' }, { head: 'Own:\nnet equity' }, { head: 'Rent:\nnet equity' }].concat(rtb ? [{ head: 'Rent-Then-Buy:\nnet equity' }] : []),
       rows: x.table.map(function(q){ return [String(q.year), full(q.ownCash), full(q.loan), full(q.home), full(q.own), full(q.rent)].concat(rtb ? [full(q.rtb)] : []); }),
-      note: (H > 10 ? 'Every fifth year and the last. ' : '') + 'The renter’s net equity is its cash. The tool’s CSV has every year.' });
+      note: (H > 10 ? 'Every fifth year and the last. ' : '') + 'The renter’s net equity is its cash.' });
   }
 
   global.ToolReport.define('rentvsownhouse', { name: 'Rent vs Own Home', advice: 'financial, investment, tax, credit or property', disclaimer: 'The results are an estimate under the assumptions in section 3. A projection is not a prediction.', write: write });

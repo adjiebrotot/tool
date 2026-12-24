@@ -60,7 +60,7 @@ export default {
     if (wide > 2) out.push([5, 'how far apart the owning lines get, to the dollar or one off', new RegExp([wide - 1, wide, wide + 1].map(v => full(v).replace('$', '\\$')).join('|'))]);
     out.push([1, 'the number of scenarios', live.length === 1 ? 'one scenario' : /\w+ scenarios/]);
     const wins = live.filter(c => c.v[0] - c.v[1] > 0.5).length;
-    out.push([5, 'how many end with owning ahead', wins + ' of ' + live.length]);
+    if (live.length > 1) out.push([5, 'how many end with owning ahead', wins + ' of ' + live.length]);
     out.push([1, 'who ends ahead', wins === live.length ? /Owning ends ahead/i : wins ? /ahead/ : /Renting ends ahead|level/]);
     return out;
   }
