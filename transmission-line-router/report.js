@@ -24,7 +24,7 @@
   function write(d, input, R){
     var x = facts(input, R);
     var map = R.stage(10, {}, function(){ return R.vector(input.svg()); });
-    map.maxH = 540;
+    map.maxH = 375;
     cover(d, x, R);
     summary(d, x, R);
     methodology(d, x, R);
@@ -41,12 +41,18 @@
     x.full = function(v){ return x.sym + R.group(v, Math.abs(v) < 100 && v % 1 ? 2 : 0); };
     x.short = function(s, n){ n = n || 70; s = String(s).replace(/\s+/g, ' ').trim(); if(s.length <= n) return s; var cut = s.slice(0, n - 1); return cut.slice(0, Math.max(n / 2, cut.lastIndexOf(' '))).replace(/[\s,;:]+$/, '') + '…'; };
     x.aName = x.short(input.a || ''); x.bName = x.short(input.b || '');
+    // A long name is cut where it is repeated, and written whole where the ends are first named.
+    var whole = function(s){ return String(s || '').replace(/\s+/g, ' ').trim(); };
+    x.aFull = x.aName ? whole(input.a) : ''; x.bFull = x.bName ? whole(input.b) : '';
     // Two ends under one name are told apart as the start and the finish.
-    if(x.aName === x.bName) x.aName = x.bName = '';
+    if(x.aName === x.bName) x.aName = x.bName = x.aFull = x.bFull = '';
     x.a = x.aName || 'the start'; x.b = x.bName || 'the finish';
     x.cust = function(i){ return i >= LAND.length; };
-    x.word = function(i){ return x.cust(i) ? t[i].name : WORDS[LAND[i].key]; };
+    x.word = function(i){ return x.cust(i) ? 'the area “' + t[i].name + '”' : WORDS[LAND[i].key]; };
     x.label = function(i){ return x.cust(i) ? t[i].name : LAND[i].name; };
+
+    var value = function(s){ var m = /([\d,]+(?:\.\d+)?) ?(billion|million|km)?/.exec(s); return +m[1].replace(/,/g, '') * (m[2] === 'billion' ? 1e9 : m[2] === 'million' ? 1e6 : m[2] === 'km' ? 1000 : 1); };
+    x.adds = function(print, a, b, gap){ var v = function(n){ return value(print(n).slice(print === x.money ? x.sym.length : 0)); }; return Math.abs(Math.abs(v(a) - v(b)) - v(gap)) < 0.5; };
 
     var st = o.straight, tr = o.terrain || { status: 'off' };
     x.st = st; x.tr = tr;
@@ -100,7 +106,7 @@
     x.versus = x.coarse ? null : Math.abs(gap) <= 0.005 * Math.max(x.scost, x.cost) ? 'same' : gap > 0 ? 'cheaper' : 'dearer';
     x.gap = Math.abs(gap);
     var parts = [o.buildPart, o.landPart, o.bendCost];
-    x.shares = x.cost > 0 ? whole(parts.map(function(v){ return 100 * v / x.cost; })) : null;
+    x.shares = x.cost > 0 ? parts.map(function(v){ return 100 * v / x.cost; }) : null;
 
     /* Where the route leaves the straight line furthest. */
     var line = o.line, P0 = line[0], k = 111320 * Math.cos(P0[0] * Math.PI / 180);
@@ -116,6 +122,7 @@
     x.far = far;
     x.near = far.m < Math.max(150, 3 * o.grid.cell);
 
+    x.noBuildings = !!(o.src && o.src.buildings === false);
     x.land = !!input.present;
     x.present = input.present || null;
     // Factors and prices still the placeholders, in any currency: each price in step with the building cost.
@@ -124,13 +131,9 @@
     return x;
   }
 
-  // Percentages as whole numbers that still make 100.
-  function whole(v){
-    var out = v.map(Math.floor), left = 100 - out.reduce(function(a, b){ return a + b; }, 0);
-    v.map(function(q, i){ return { i: i, r: q - Math.floor(q) }; }).sort(function(a, b){ return b.r - a.r; }).slice(0, Math.max(0, left)).forEach(function(q){ out[q.i]++; });
-    return out;
-  }
   function dist(m, R){ return m >= 999.5 ? R.group(m / 1000, m >= 99950 ? 0 : 1) + ' km' : m >= 10 ? R.group(Math.round(m / 10) * 10) + ' m' : R.group(m) + ' m'; }
+  // The approach zone is told to the metre, as the input table gives it.
+  function metres(m, R){ return m < 999.5 ? R.group(m) + ' m' : dist(m, R); }
   function pctOf(n){ return n + '%'; }
   function share(part, all, R){ return R.pct(all > 0 ? part / all : 0); }
   // A length against the straight line's, as a phrase.
@@ -147,44 +150,64 @@
   function mostly(rows){ return rows.length < 2 ? ', all of it ' + rows[0].name : rows[0].m > rows[1].m * 1.02 ? (rows[0].m > rows.reduce(function(s, r){ return s + r.m; }, 0) / 2 ? ', mostly ' : ', the largest part of it ') + rows[0].name : ''; }
 
   function cover(d, x, R){
-    d.cover({ title: 'Transmission Line Route Study', subtitle: R.cap(x.short(x.a, 34)) + ' to ' + x.short(x.b, 34), of: ['Ends apart', dist(x.slen, R)] });
+    d.cover({ title: 'Transmission Line Route Study', subtitle: x.aName && x.bName ? R.cap(x.short(x.a, 34)) + ' to ' + x.short(x.b, 34) : x.aName ? 'From ' + x.short(x.a, 34) : x.bName ? 'To ' + x.short(x.b, 34) : 'A new line between two points', of: ['Ends apart', dist(x.slen, R)] });
   }
 
   /* ── 1 ── */
   function summary(d, x, R){
     d.section('Executive Summary');
-    var apart = x.aName && x.bName ? x.aName + ' and ' + x.bName + ' stand ' + dist(x.slen, R) + ' apart in a straight line.'
-      : x.aName || x.bName ? 'A new line is to run from ' + x.a + ' to ' + x.b + ', ' + dist(x.slen, R) + ' apart in a straight line.'
-      : 'A new line is to join two points ' + dist(x.slen, R) + ' apart in a straight line.';
+    var far = dist(x.slen, R);
+    var apart = x.aName && x.bName ? x.aFull + ' and ' + x.bFull + ' stand ' + far + ' apart in a straight line.'
+      : x.aName ? 'A new line is to run from ' + x.aFull + ' to a point ' + far + ' away in a straight line.'
+      : x.bName ? 'A new line is to run to ' + x.bFull + ' from a point ' + far + ' away in a straight line.'
+      : 'A new line is to join two points ' + far + ' apart in a straight line.';
+    var zones = 'the ' + metres(x.zone, R) + ' approach zone at each end';
     var between = x.coarse ? (x.sea ? 'About ' + dist(x.sea, R) + ' of that straight line is sea.' : '')
-      : x.savM ? 'Drawn straight, a line between them would cross ' + dist(x.savM, R) + ' of ground the study avoids' + mostly(x.sav) + '.'
-      : x.anyAvoid ? 'Drawn straight, a line between them would cross none of the ground the study avoids.' : '';
+      : x.savM ? 'Outside ' + zones + ', a line drawn straight between them would cross ' + dist(x.savM, R) + ' of ground the study avoids' + mostly(x.sav) + '.'
+      : x.anyAvoid ? 'Outside ' + zones + ', a line drawn straight between them would cross none of the ground the study avoids.' : '';
     d.p(apart, between, 'This study looks for the path of a new line between them that costs the least' + (x.anyAvoid ? ' while keeping off avoided ground.' : ', with no ground ruled out.'));
 
     var straightRoute = x.angles === 0;
     var found = straightRoute ? 'The path it finds runs straight from end to end, ' + dist(x.len, R) + ' long, and is estimated at ' + x.money(x.cost) + '.'
       : 'The path it finds is ' + dist(x.len, R) + ' long, ' + against(x, R) + ', and is estimated at ' + x.money(x.cost) + '.';
+    // Where the straight line has just been measured outside the zones, the path is on the same footing.
+    var outside = x.coarse ? ' outside ' + zones : '';
     var avoid = '';
-    if(x.ravM) avoid = 'It still crosses ' + dist(x.ravM, R) + ' of avoided ground' + mostly(x.rav) + ', where the search found no way round inside the corridor' + (x.savM ? (x.savM - x.ravM > TINY ? ', against ' + dist(x.savM, R) + ' on the straight line' : '') : '') + '.';
-    else if(x.savM) avoid = 'It goes round all of that ground, outside the ' + dist(x.zone, R) + ' approach zone at each end.';
-    else if(x.anyAvoid) avoid = 'It crosses no avoided ground outside the ' + dist(x.zone, R) + ' approach zone at each end.';
+    if(x.ravM) avoid = 'It still crosses ' + dist(x.ravM, R) + ' of avoided ground' + outside + mostly(x.rav) + ', where the search found no way round inside the corridor' + (x.savM ? (x.savM - x.ravM > TINY ? ', against ' + dist(x.savM, R) + ' on the straight line' : '') : '') + '.';
+    else if(x.savM) avoid = 'It goes round all of that ground.';
+    else if(x.anyAvoid) avoid = x.coarse ? 'It crosses no avoided ground outside ' + zones + '.' : 'The path crosses none either.';
     d.p(found, avoid);
 
     var versus = '';
     var s = x.money(x.scost), c = x.money(x.cost);
     var more = x.savM - x.ravM;
+    // A difference is told only where it agrees with the two figures as they are printed.
+    var told = x.adds(x.money, x.scost, x.cost, x.gap);
+    var further = x.ravM && !x.adds(function(m){ return dist(m, R); }, x.savM, x.ravM, more) ? '' : dist(more, R) + ' ';
     if(x.cost <= 0) versus = '';
-    else if(x.versus === 'cheaper') versus = 'Building straight across would cost ' + (s === c ? 'about ' + x.money(x.gap) + ' more' : s + ', ' + x.money(x.gap) + ' more than the path') + (x.longer > 0.005 ? ', so the extra length more than pays for itself' : '') + '.';
+    else if(x.versus === 'cheaper') versus = 'Building straight across would cost ' + (s === c ? 'about ' + x.money(x.gap) + ' more' : s + ', ' + (told ? x.money(x.gap) + ' ' : '') + 'more than the path') + (x.longer > 0.005 ? ', so the extra length more than pays for itself' : '') + '.';
     else if(x.versus === 'same') versus = 'On cost there is little between the path and the straight line, which comes to ' + s + '.';
-    else if(x.versus === 'dearer') versus = 'The straight line would be cheaper to build, at ' + s + (more > TINY ? (x.ravM ? ', but it crosses ' + dist(more, R) + ' more of the avoided ground than the path. Keeping the path off that stretch adds ' : ', but only by running over ground the study avoids. Keeping off it adds ') + x.money(x.gap)
-      : more > 0.5 ? ', but it runs over a few metres more of the avoided ground than the path does' : ', ' + x.money(x.gap) + ' less than the path') + '.';
-    else if(x.coarse) versus = 'On a line this long the search first finds its way on ' + dist(x.coarse.cell, R) + ' cells, then works through it in ' + (x.coarse.sections === 1 ? 'one section' : R.count(x.coarse.sections) + ' sections') + '.';
+    else if(x.versus === 'dearer'){
+      var cheaper = 'The straight line would be cheaper to build, at ' + s;
+      if(more > TINY){
+        var adds = told ? (x.ravM ? ' Keeping the path off that stretch adds ' : ' Keeping off it adds ') + x.money(x.gap) + '.' : ' The difference is the price of keeping the path off that ground.';
+        versus = cheaper + (x.ravM ? ', but it crosses ' + further + 'more of the avoided ground than the path.' : ', but only by running over ground the study avoids.') + adds;
+      } else if(more > 0.5){
+        var m = Math.round(more);
+        versus = cheaper + ', but it runs over about ' + (m === 1 ? 'a metre' : m + ' m') + ' more of the avoided ground than the path does.';
+      } else versus = cheaper + (told ? ', ' + x.money(x.gap) + ' less than the path' : '') + '.';
+    }
     d.p(versus);
 
     var make = '';
     if(x.shares){
-      var sh = x.shares, list = [['construction', sh[0]], ['the easement', sh[1]], ['angle points', sh[2]]].filter(function(q){ return q[1] > 0; }).sort(function(a, b){ return b[1] - a[1]; });
-      make = list.length === 1 ? 'The whole estimate is ' + list[0][0] + '.' : R.cap(list[0][0]) + (list[0][0] === 'angle points' ? ' make up ' : ' is ') + pctOf(list[0][1]) + ' of the estimate, with ' + R.list(list.slice(1).map(function(q){ return q[0] + ' ' + pctOf(q[1]); })) + '.';
+      var list = [['construction', x.shares[0]], ['the easement', x.shares[1]], ['angle points', x.shares[2]]].filter(function(q){ return q[1] > 0; }).sort(function(a, b){ return b[1] - a[1]; });
+      var some = list.length > 1;
+      list = list.filter(function(q){ return Math.round(q[1]) > 0; });
+      // Each share is rounded on its own; where they would not make 100, the last is told as the rest.
+      var full = list.reduce(function(t, q){ return t + Math.round(q[1]); }, 0) === 100;
+      var said = function(q, i){ return q[0] + ' ' + (full || i < list.length - 2 ? pctOf(Math.round(q[1])) : 'the rest'); };
+      make = list.length === 1 ? (some ? 'Almost all of the estimate is ' : 'The whole estimate is ') + list[0][0] + '.' : R.cap(list[0][0]) + (list[0][0] === 'angle points' ? ' make up ' : ' is ') + pctOf(Math.round(list[0][1])) + ' of the estimate, with ' + R.list(list.slice(1).map(said)) + '.';
     } else make = 'Every unit cost is zero, so the estimate is nothing and the path only reflects where it may go.';
     var slopeAdd = x.slope && x.o.slopePart > 0.005 * x.cost ? 'Sloping ground accounts for ' + x.money(x.o.slopePart) + ' of the construction.' : '';
     d.p(make, slopeAdd, x.angles > 0 && 'The path has ' + angleWords(x, R) + '.');
@@ -206,12 +229,12 @@
       slope && ['fg', 'factor of the ground’s slope class, 1 on flat ground'], ['p', 'price of the land a square metre'], ['w', 'width of the easement']]);
     if(slope) d.p('Each cell takes a slope class from the steepest way down from its centre' + (x.limit ? ', and ground over the limit is avoided' : '') + '. Lakes and rivers keep no slope, since the line spans them.');
     d.h('From a map to a grid');
-    d.p('The corridor is cut into square cells, each taking the land at its centre.', 'Roads, railways, rivers and existing lines are drawn at their width over the land they cross, unless that land is avoided. Buildings are laid on top of everything, and land with nothing mapped counts as open land.',
+    d.p('The corridor is cut into square cells, each taking the land at its centre.', 'Roads, railways, rivers and existing lines are drawn at their width over the land they cross, unless that land is avoided.' + (x.noBuildings ? ' Land' : ' Buildings are laid on top of everything, and land') + ' with nothing mapped counts as open land.',
       x.anyAvoid && 'A metre of avoided ground counts as dearer than any detour the corridor allows, so the path crosses it only where the search finds no way round. The estimate then prices that stretch at what it costs to build.',
       x.anyAvoid && 'Within the approach zone round each end, avoided ground is crossed at its own price, so that the line can reach its substations.');
     if(x.coarse) d.p('For a line this long, a first pass on large cells steers round the sea, large lakes and ' + (typeof x.coarse.parks === 'number' ? 'large avoided parks' : 'any avoided areas of your own') + '. The detailed search then follows that path in straight sections.');
     d.h('Finding the path');
-    d.p('From each cell the path may step to ' + { 1: 8, 2: 16, 3: 32 }[p.k] + ' nearby cells, so no turn step is coarser than ' + { 1: '45', 2: '26.6', 3: '18.4' }[p.k] + '°. A step costs its length times the mean cost of the cells it passes through.');
+    d.p('From each cell the path may step to ' + { 1: 8, 2: 16, 3: 32 }[p.k] + ' nearby cells, in directions no more than ' + { 1: '45', 2: '26.6', 3: '18.4' }[p.k] + '° apart. A step costs its length times the mean cost of the cells it passes through.');
     d.math('step');
     d.where([['s', 'cost of a step'], ['d', 'length of the step'], ['cj', 'cost a metre of each cell passed'], ['n', 'number of cells passed']]);
     d.p('An A* search settles one cell at a time, taking the one with the lowest sum below. Its estimate of the rest of the way never overstates it, so the path found is the cheapest on ' + (x.coarse ? 'the grid of each section' : 'the grid') + '.');
@@ -237,19 +260,19 @@
       x.placeholders && 'The factors and prices of the mapped land types, set against the building cost, are the study’s starting placeholders, not quotes for this place.'
     ]);
     d.h('Land and what is avoided');
-    var clr = x.avoidTypes.filter(function(i){ return t[i].clear > 0 && present(x, i); });
-    var names = x.avoidTypes.map(x.word);
+    var clr = x.avoidTypes.filter(function(i){ return t[i].clear > 0 && present(x, i) && !(x.noBuildings && !x.cust(i) && LAND[i].key === 'building'); });
+    var names = x.avoidTypes.filter(function(i){ return !(x.noBuildings && !x.cust(i) && LAND[i].key === 'building'); }).map(x.word);
     var own = (p.custom || []).length;
     var src = o.src && o.src.kind;
     d.bullets([
       names.length ? 'Kept off where possible: ' + R.list(names.concat(x.limit ? ['ground steeper than ' + R.group(x.limit) + '%'] : [])) + '.'
         : x.limit ? 'No land type is avoided. Ground steeper than ' + R.group(x.limit) + '% is kept off where possible.' : 'No land type and no slope is avoided.',
       clr.length && 'A clearance is kept round ' + R.list(clr.map(function(i){ return x.word(i) + ' (' + R.group(t[i].clear) + ' m)'; })) + '.',
-      x.anyAvoid && 'Within ' + dist(x.zone, R) + ' of either end, avoided ground may be crossed at its normal cost.',
+      x.anyAvoid && 'Within ' + metres(x.zone, R) + ' of either end, avoided ground may be crossed at its normal cost.',
       own && (own === 1 ? p.custom[0].name + ', an area drawn for this study, takes the place of whatever the map shows under it.'
         : R.list(p.custom.map(function(c){ return c.name; })) + ', areas drawn for this study, take the place of whatever the map shows under them. Where two overlap, the later one counts.'),
-      'Land use is OpenStreetMap’s' + (src === 'qs' ? ', as saved with the Quick Start' : src ? ', downloaded for this study' : '') + '. Land with nothing mapped counts as open land.',
-      o.src && o.src.buildings === false && 'Buildings were not included for a corridor this large.'
+      'Land use is OpenStreetMap’s' + (src === 'qs' ? ', from a copy saved before this study' : src ? ', downloaded for this study' : '') + '. Land with nothing mapped counts as open land.',
+      x.noBuildings && 'Buildings were not included for a corridor this large.'
     ]);
     d.h('Ground');
     d.bullets([
@@ -274,14 +297,14 @@
     d.h('Ends and search');
     var at = function(q){ return q[0].toFixed(5) + ', ' + q[1].toFixed(5); };
     d.pairs([
-      ['Start', (x.aName ? x.aName + ' (' + at(p.start) + ')' : at(p.start))],
-      ['Finish', (x.bName ? x.bName + ' (' + at(p.finish) + ')' : at(p.finish))],
+      ['Start', (x.aName ? x.aFull + ' (' + at(p.start) + ')' : at(p.start))],
+      ['Finish', (x.bName ? x.bFull + ' (' + at(p.finish) + ')' : at(p.finish))],
       ['Corridor width, either side', dist(p.buffer, R)],
-      ['Grid cell', p.cell ? p.cell + ' m' + (p.cell < o.grid.cell ? ' asked, ' + o.grid.cell + ' m used' : '') : 'Auto, ' + o.grid.cell + ' m' + (o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? ' to ' + o.grid.cellMax + ' m' : '')],
+      ['Grid cell', p.cell ? p.cell < o.grid.cell ? o.grid.cell + ' m, in place of the ' + p.cell + ' m entered' : p.cell + ' m' : 'Auto, ' + o.grid.cell + ' m' + (o.grid.cellMax && o.grid.cellMax !== o.grid.cell ? ' to ' + o.grid.cellMax + ' m' : '')],
       ['Angle resolution', { 1: '45°', 2: '26.6°', 3: '18.4°' }[p.k]],
       x.coarse && ['First pass round sea and parks', 'Auto'],
-      x.anyAvoid && ['Approach zone', R.group(p.approach) + ' m' + (x.zone > p.approach + 0.5 ? ' asked, ' + R.group(x.zone) + ' m used' : '')],
-      ['Slope', p.slope === 'off' ? 'Flat' : 'From elevation']
+      x.anyAvoid && ['Approach zone', x.zone > p.approach + 0.5 ? R.group(x.zone) + ' m, the least the grid allows (' + R.group(p.approach) + ' m entered)' : R.group(p.approach) + ' m'],
+      ['Slope', p.slope === 'off' ? 'Flat' : x.tr.status === 'none' ? 'From elevation, which did not load' : 'From elevation']
     ]);
     d.h('Costs');
     d.pairs([
@@ -327,22 +350,24 @@
     d.section('Results');
     d.p('The estimate, the path on the map and its cost by land are below.');
     var bypass = x.coarse ? (x.sea ? { label: 'Sea on the straight line', value: dist(x.sea, R), sub: 'found by the first pass' } : { label: 'Avoided ground crossed', value: x.ravM ? dist(x.ravM, R) : 'None', sub: 'by the path, outside approach zones' })
-      : x.ravM ? { label: 'Avoided ground crossed', value: dist(x.ravM, R), sub: x.savM ? dist(x.savM, R) + ' on the straight line' : 'none on the straight line' }
-      : { label: 'Avoided ground bypassed', value: x.savM ? dist(x.savM, R) : 'None', sub: x.savM ? 'the straight line’s crossing of it' : x.anyAvoid ? 'none on either line' : 'nothing is avoided' };
+      : x.ravM ? { label: 'Avoided ground crossed', value: dist(x.ravM, R), sub: (x.savM ? dist(x.savM, R) : 'none') + ' on the straight line, outside approach zones' }
+      : { label: 'Avoided ground bypassed', value: x.savM ? dist(x.savM, R) : 'None', sub: x.savM ? 'crossed by the straight line, outside approach zones' : 'none on either line, outside approach zones' };
+    if(!x.anyAvoid && !x.sea) bypass = null;
     d.metrics([
-      { label: 'Estimated cost', value: x.money(x.cost), sub: x.cost <= 0 ? 'every unit cost is zero' : x.versus === 'cheaper' ? x.money(x.gap) + ' less than straight' : x.versus === 'dearer' ? x.money(x.gap) + ' more than straight' : x.versus === 'same' ? 'about the straight line’s' : 'line and angle points' },
+      { label: 'Estimated cost', value: x.money(x.cost), sub: x.cost <= 0 ? 'every unit cost is zero' : (x.versus === 'cheaper' || x.versus === 'dearer') && !x.adds(x.money, x.scost, x.cost, x.gap) ? 'straight line: ' + x.money(x.scost) : x.versus === 'cheaper' ? x.money(x.gap) + ' less than straight' : x.versus === 'dearer' ? x.money(x.gap) + ' more than straight' : x.versus === 'same' ? 'about the straight line’s' : 'line and angle points' },
       { label: 'Route length', value: dist(x.len, R), sub: against(x, R) },
       bypass,
       { label: 'Angle points', value: R.group(x.angles), sub: x.angles ? (x.angles === 1 ? 'a turn of ' : 'the sharpest ') + x.sharp + '°' : 'straight end to end' }
-    ]);
+    ].filter(Boolean));
 
     d.h('The route');
     d.p('{fig:map} draws the path from ' + x.a + ' to ' + x.b + ' against the dashed straight line' + (x.land ? ', over the land the search read' : '') + '.' + (x.ravM && o.avoidRuns && o.avoidRuns.length ? ' Red marks where the path crosses avoided ground.' : ''));
     d.fig('map', map, 'Route from ' + x.a + ' to ' + x.b);
-    var where = x.near ? 'The path stays close to the straight line, never more than ' + dist(Math.max(10, x.far.m), R) + ' from it.'
+    var where = x.near && !x.angles ? 'With no angle points, the path lies on the straight line.'
+      : x.near ? 'The path stays close to the straight line, never more than ' + dist(Math.max(10, x.far.m), R) + ' from it.'
       : 'The path strays furthest from the straight line about ' + dist(x.far.along, R) + ' along it from ' + x.a + ', where it runs ' + dist(x.far.m, R) + ' to the ' + x.far.side + '.';
-    var avoid = x.ravM ? 'It crosses ' + crossed(x.rav, R) + ', where the search found no way round inside the corridor.' : '';
-    if(x.savM) avoid += (avoid ? ' The straight line would cross ' : 'The straight line would cross ') + crossed(x.sav.slice(0, 3), R) + (x.sav.length > 3 ? ', among others' : '') + (x.ravM ? '.' : ', and the path crosses none of it outside the approach zones.');
+    var avoid = x.ravM ? 'Outside the approach zones, the path crosses ' + crossed(x.rav, R) + ', where the search found no way round inside the corridor.' : '';
+    if(x.savM) avoid += (x.ravM ? ' Outside the same zones, the straight line would cross ' : 'Outside the approach zones, the straight line would cross ') + crossed(x.sav.slice(0, 3), R) + (x.sav.length > 3 ? ', among others' : '') + (x.ravM ? '.' : ', and the path crosses none of it.');
     d.p(where, avoid);
 
     /* Cost by land */
@@ -359,7 +384,7 @@
     else {
       var tie = lead[1].len > lead[0].len * 0.98;
       insight.push(tie ? 'The path runs about as far on ' + x.word(lead[0].i) + ' as on ' + x.word(lead[1].i) + ', ' + dist(lead[0].len, R) + ' and ' + dist(lead[1].len, R) + '.'
-        : 'The longest stretch by land type is on ' + x.word(lead[0].i) + ': ' + dist(lead[0].len, R) + ', ' + share(lead[0].len, x.len, R) + ' of the path.');
+        : 'By land type, the path runs furthest on ' + x.word(lead[0].i) + ': ' + dist(lead[0].len, R) + ', ' + share(lead[0].len, x.len, R) + ' of its length.');
       if(x.line > 0 && dear[0].i !== lead[0].i && dear[0].cost > lead[0].cost * 1.02) insight.push('The most money goes on ' + x.word(dear[0].i) + ', ' + x.money(dear[0].cost) + ' for ' + dist(dear[0].len, R) + '.');
     }
     if(x.bend > 0 && x.cost > 0) insight.push('Angle points add ' + x.money(x.bend) + ' to a line subtotal of ' + x.money(x.line) + '.');
@@ -385,18 +410,28 @@
       cl.forEach(function(c, i){
         g.push({ name: TERRAIN.filter(function(q){ return q.key === c.key; })[0].name, from: c.pct, to: i + 1 < cl.length ? cl[i + 1].pct : (x.limit || null), f: c.factor, len: by[i + 1], add: sx[i + 1] });
       });
+      var over = x.limit ? Math.min(o.terrain.steep || 0, g[g.length - 1].len) : 0, shared = null;
+      if(x.limit){
+        var top = g[g.length - 1];
+        top.len -= over;
+        g.push({ name: 'Too steep', from: x.limit, to: null, f: top.f, len: over, add: 0, over: true });
+        // Ground over the limit is built at the top class's factor, and the two are priced together.
+        if(over >= TINY){ if(top.to > top.from || top.len >= TINY){ shared = top; g[g.length - 1].add = null; } else g[g.length - 1].add = top.add; }
+      }
       g = g.filter(function(r){ return r.to == null || r.to > r.from || r.len >= TINY; });
       var flat = g[0].from === 0 && g[0].name === 'Flat' ? g[0].len : 0;
       var sloped = x.len - flat;
-      var steepest = g.filter(function(r){ return r.len >= TINY; }).pop();
+      var steepest = g.filter(function(r){ return r.len >= TINY && !r.over; }).pop();
       d.h('Slope by ground');
       d.p('{tab:slope} shows how much of the path lies on each slope class.');
       d.table('slope', { caption: 'Route by slope class', cols: [{ head: 'Ground', left: true }, { head: 'Slope', left: true }, { head: 'Factor' }, { head: 'Route\n(km)' }, { head: 'Share\n(%)' }, { head: 'Adds' + unitHead }],
-        rows: g.map(function(r){ return [r.name, r.from === 0 ? 'under ' + r.to + '%' : r.to == null ? 'from ' + r.from + '%' : r.from + '% to ' + r.to + '%', '×' + r.f, km(r.len), R.group(100 * r.len / x.len, 1), m(r.add)]; })
-          .concat([['Total', '', '', km(x.len), '100.0', m(o.slopePart)]]), total: 1 });
+        rows: g.map(function(r){ return [r.name, r.from === 0 ? 'under ' + r.to + '%' : r.over ? 'over ' + r.from + '%' : r.to == null ? 'from ' + r.from + '%' : r.from + '% to ' + r.to + '%', '×' + r.f, km(r.len), R.group(100 * r.len / x.len, 1), r.add == null ? '–' : m(r.add)]; })
+          .concat([['Total', '', '', km(x.len), '100.0', m(o.slopePart)]]), total: 1,
+        note: shared ? 'The ' + shared.name.toLowerCase() + ' row’s Adds figure takes in the ground over the limit, built at the same factor.' : '' });
       d.p(sloped < TINY ? 'The whole path is on flat ground, so slope adds nothing.'
         : (share(flat, x.len, R) === '100%' ? 'Almost all of the path is on flat ground.' : flat < TINY ? 'None of the path is on flat ground.' : 'Flat ground carries ' + share(flat, x.len, R) + ' of the path.') +
-          (steepest && steepest.name !== 'Flat' ? ' The steepest class it reaches is ' + steepest.name.toLowerCase() + ' ground, for ' + dist(steepest.len, R) + ' of its length.' : '') +
+          (over >= TINY ? ' The path runs over ' + dist(over, R) + ' of ground steeper than the ' + x.limit + '% limit.'
+          : steepest && steepest.name !== 'Flat' ? ' The steepest class it reaches is ' + steepest.name.toLowerCase() + ' ground, for ' + dist(steepest.len, R) + ' of its length.' : '') +
           (o.slopePart > 0 ? ' Slope adds ' + x.money(o.slopePart) + (x.line > 0 ? ', ' + R.pct(o.slopePart / x.line) + ' of the line subtotal' : '') + '.' : ' Slope adds nothing to the cost.'));
     }
   }

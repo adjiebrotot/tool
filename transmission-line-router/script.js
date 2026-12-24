@@ -789,15 +789,16 @@
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.route + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>');
       avoidRuns().forEach(function (r) { parts.push('<polyline points="' + poly(r) + '" fill="none" stroke="' + (cssVar('--negative') || '#E63939') + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>'); });
-      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="3.2" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="1.8"/>'); }
+      for (var i = 1; i < out.line.length - 1; i++) { var a = proj(out.line[i]); parts.push('<circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + (o.dotR || 3.2) + '" fill="' + C.bg + '" stroke="' + C.route + '" stroke-width="' + (o.dotW || 1.8) + '"/>'); }
     }
     ['start', 'finish'].forEach(function (wh) {
       if (!ends[wh]) return;
       var q = proj([ends[wh].lat, ends[wh].lon]), nm = endName(wh);
       if (o.nameMax && nm.length > o.nameMax) nm = nm.slice(0, o.nameMax - 1).replace(/[\s,]+$/, '') + '…';
       var tw = textW(nm, 12.5, true);
-      var right = q[0] + 10 + tw < X0 + mw - 6, tx = right ? q[0] + 10 : q[0] - 10;
-      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="6.5" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="2.2"/>');
+      // In print a name may run past a narrow map, into the margin.
+      var right = q[0] + 10 + tw < (o.labelRoom ? PAD + W0 : X0 + mw - 6), tx = right ? q[0] + 10 : q[0] - 10;
+      parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (o.endR || 6.5) + '" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="' + (o.endR ? 1.4 : 2.2) + '"/>');
       parts.push('<text x="' + n1(tx) + '" y="' + n1(q[1] + 4) + '" font-size="12.5" font-weight="600" text-anchor="' + (right ? 'start' : 'end') + '" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">' + esc(nm) + '</text>');
     });
     // A scale bar and north.
@@ -1229,7 +1230,7 @@
   });
 
   /* ── Results ── */
-  var lastP = null;
+  var lastP = null, shownSym = '';   // the currency symbol the figures on screen were written with
   // The engine a kept result was solved with. 3: avoided land steers the search but is crossed
   // where nothing goes round, at its built cost, so a result kept from before (a No route among
   // them) is solved again rather than shown.
@@ -1240,6 +1241,7 @@
   }
   function showResults() {
     var o = out, p = lastP;
+    shownSym = sym();
     var csvOk = !!(o && o.found);
     ['geojsonBtn', 'kmlBtn', 'csvBtn'].forEach(function (id) { $(id).disabled = !csvOk; });
     drawShare();
@@ -1692,8 +1694,8 @@
     staleTitle: 'The inputs changed. Find the route again to report on it.',
     state: function () { return !out || !out.found ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
     data: function () {
-      return { out: out, p: lastP, sym: sym(), a: ends.start && ends.start.name, b: ends.finish && ends.finish.name,
-               present: lastLand && lastLand.present, svg: function () { var x = exportSvgText({ title: '', mark: false, summary: false, mapW: 720, mapH: 680, minW: 480, nameMax: 34 }); return x.text; } };
+      return { out: out, p: lastP, sym: shownSym, a: ends.start && ends.start.name, b: ends.finish && ends.finish.name,
+               present: lastLand && lastLand.present, svg: function () { var x = exportSvgText({ title: '', mark: false, summary: false, mapW: 720, mapH: 460, minW: 600, nameMax: 34, labelRoom: true, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
     }
   }) : null;
 
