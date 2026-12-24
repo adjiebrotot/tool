@@ -206,7 +206,11 @@
 
     /* ── 4 ── */
     d.section('Input Data');
-    d.p('These are the inputs the study was made with.' + (x.today && x.infl > 0 && !flat ? ' Prices and costs are today’s.' : ''));
+    // A home of the Quick Start: its figures come from public data, which the report cites.
+    var set = global.RvoReport.collected(input.S), MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    if(set) set.sources.forEach(function(s, i){ d.source('home' + i, s.name.replace(/\.$/, '') + '.', s.url); });
+    d.p('These are the inputs the study was made with.' + (x.today && x.infl > 0 && !flat ? ' Prices and costs are today’s.' : ''),
+      set && 'The price' + (set.whole ? ', the rent, the costs, the rates and the loan terms' : ' and the rent') + ' are the tool’s figures for a ' + global.RVO_QS.type(set.type).name.en.toLowerCase() + ' in ' + set.city + ' as of ' + MONTHS[set.month.slice(5) - 1] + ' ' + set.month.slice(0, 4) + ', drawn from public sources {ref:' + set.sources.map(function(s, i){ return 'home' + i; }).join(',') + '}' + (set.whole ? ' and estimated where none gives a figure' : '') + '.');
     var FREQ = { yearly: 'a year', monthly: 'a month', weekly: 'a week' };
     function costRows(c, kind, pctOf){
       return c.items.map(function(i, k){

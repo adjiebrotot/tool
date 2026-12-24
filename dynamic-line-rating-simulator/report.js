@@ -219,7 +219,7 @@
   }
   function method(d, x, w, R){
     var p = x.p, c = p.cond, has = function(m){ return p.methods.indexOf(m) >= 0; }, rough = c.d / (2 * (c.D - c.d)) > 0.05, sky = x.skySun;
-    d.p('This section sets out how each ' + x.one + '’s rating is worked out from its weather, by ' + (x.both ? 'both standards the study uses, IEEE 738 and CIGRE TB 601' : (x.main === 'ieee' ? 'IEEE Standard 738' : 'CIGRE Technical Brochure 601')) + '.');
+    d.p('This section sets out how each ' + x.one + '’s rating is worked out from its weather, by ' + (x.both ? 'both standards the study uses, IEEE 738 {ref:ieee} and CIGRE TB 601 {ref:cigre}' : (x.main === 'ieee' ? 'IEEE Standard 738 {ref:ieee}' : 'CIGRE Technical Brochure 601 {ref:cigre}')) + '.');
     d.h('The heat balance');
     d.p('The current an overhead conductor may carry is limited by the temperature it may reach. A warm conductor sheds heat to the air by convection and to its surroundings by radiation. It gains heat from the sun and from its own current. The thermal rating is the current at which gains and losses are equal with the conductor at its maximum temperature:');
     d.math(p.bundle > 1 ? 'rating_n' : 'rating');
@@ -263,7 +263,7 @@
     d.h('Line and weather');
     d.bullets([
       'The line runs straight from one end to the other, ' + ang + '° clockwise from north. The wind meets it at the angle between that direction and its own.',
-      x.csv ? 'The weather in the file is the weather of the whole line.' : 'The weather of the whole line is NASA POWER’s at its midpoint, ' + x.coord(p.mid, 3) + ', an average over a cell about 50 km across. A valley, a ridge or the coast near the line can differ from it.',
+      x.csv ? 'The weather in the file is the weather of the whole line.' : 'The weather of the whole line is NASA POWER’s at its midpoint, ' + x.coord(p.mid, 3) + ', an average over a cell about 50 km across {ref:power}. A valley, a ridge or the coast near the line can differ from it.',
       // In still air a wind direction bears on nothing.
       x.noDirWind > 0 && (x.noDir === x.n ? 'The file gives no wind direction, so the wind is taken to meet the line at 45° throughout.' : 'In the ' + x.of(x.noDir) + ' without a wind direction, the wind is taken to meet the line at 45°.'),
       'The wind on the conductor is ' + (x.csv ? 'the wind speed in the file' : 'NASA POWER’s wind at 10 m above ground') + (wm === 1 ? ', unchanged. A span behind trees or in a valley may feel much less.' : ' multiplied by ' + w.plain(wm) + '.'),
@@ -299,7 +299,7 @@
     d.p('The study was made with the inputs below. Times are on the line’s clock, ' + x.zone + '.');
     d.h('Line and weather');
     d.pairs([['First end', end('start')], ['Second end', end('finish')], ['Length, straight from end to end', x.km], ['Direction, clockwise from north', Math.round(p.lineDeg) % 360 + '°'],
-      ['Weather', x.csv ? 'File: ' + x.csv.name : 'NASA POWER, hourly, at ' + x.coord(p.mid, 4)],
+      ['Weather', x.csv ? 'File: ' + x.csv.name : 'NASA POWER {ref:power}, hourly, at ' + x.coord(p.mid, 4)],
       ['Period', x.oneDay ? x.period : x.period === String(x.t[0].getUTCFullYear()) ? '1 January to 31 December ' + x.period : x.period],
       ['Weather rated', x.hourly ? G(x.n) + ' ' + (x.n === 1 ? 'hour' : 'hours') : G(x.n) + ' readings, ' + (x.even ? 'one every ' + (x.step < 3600000 ? G(x.step / 60000) + ' minutes' : G(x.step / 3600000, x.step % 3600000 ? 1 : 0) + ' hours') : 'at uneven intervals')],
       ['Wind multiplied by', w.plain(p.windFactor)], ['Height above sea level', G(Math.round(r.elev)) + ' m']]);
@@ -311,7 +311,7 @@
       x.loaded && ['Load of a phase', x.fixed ? w.A(p.load) + ', constant' : 'From the file, ' + w.A(x.Lmin) + ' to ' + w.A(x.Lmax)],
       x.loaded && ['Temperature under load', p.thermal === 'transient' ? 'Carried through time (transient)' : 'Settled in each ' + x.one + ' (steady state)']]);
     d.h('Method and static rating');
-    d.pairs([['Standard', x.both ? 'IEEE 738 and CIGRE TB 601' : NAME[x.main]], ['Heat from the sun', p.solar === 'off' ? 'None' : p.solar === 'clear' || x.sunless === x.n ? 'Cloudless sky' : (x.csv ? 'Sunlight in the file' : 'NASA POWER sunlight, modelled from satellite data') + (x.sunless ? ', cloudless sky where missing' : '')],
+    d.pairs([['Standard', x.both ? 'IEEE 738 {ref:ieee} and CIGRE TB 601 {ref:cigre}' : NAME[x.main] + ' {ref:' + x.main + '}'], ['Heat from the sun', p.solar === 'off' ? 'None' : p.solar === 'clear' || x.sunless === x.n ? 'Cloudless sky' : (x.csv ? 'Sunlight in the file' : 'NASA POWER sunlight, modelled from satellite data') + (x.sunless ? ', cloudless sky where missing' : '')],
       x.skySun && ie && ['Atmosphere, IEEE 738', p.atmosphere === 'industrial' ? 'Industrial' : 'Clear'], x.skySun && ci && ['Clearness ratio, CIGRE TB 601', w.plain(p.Ns)], x.skySun && ci && ['Reflectance of the ground, CIGRE TB 601', w.plain(p.albedo)],
       ['Static weather, air temperature', w.plain(p.stat.Ta) + ' °C'], ['Static weather, wind speed', w.plain(p.stat.V) + ' m/s'], p.stat.V > 0 && ['Static weather, angle of the wind to the line', w.plain(p.stat.angle) + '°'], ['Static weather, solar irradiance', G(p.stat.S) + ' W/m²']]);
   }
@@ -621,6 +621,9 @@
   function write(d, input, R){
     var x = facts(input, R), w = words(x, R), pics = figures(x, R);
     d.cover({ title: 'Dynamic Line Rating Study', subtitle: x.route + ', ' + x.period, of: ['Line', x.km + ', ' + x.strung + ' at up to ' + w.plain(x.p.Tmax) + ' °C'] });
+    d.source('ieee', 'IEEE Std 738-2012, *IEEE Standard for Calculating the Current-Temperature Relationship of Bare Overhead Conductors*, IEEE, 2013.', 'https://doi.org/10.1109/IEEESTD.2013.6692858');
+    d.source('cigre', 'CIGRE Technical Brochure 601, *Guide for Thermal Rating Calculations of Overhead Lines*, CIGRE, 2014.', 'https://www.e-cigre.org/publications/detail/601-guide-for-thermal-rating-calculations-of-overhead-lines.html');
+    d.source('power', 'NASA Langley Research Center, *Prediction Of Worldwide Energy Resources (POWER)*, funded through the NASA Earth Science Division. Hourly weather for ' + x.period + '.', 'https://power.larc.nasa.gov/');
     d.section('Executive Summary'); summary(d, x, w, R);
     d.section('Methodology'); method(d, x, w, R);
     d.section('Assumptions'); assumptions(d, x, w, R);

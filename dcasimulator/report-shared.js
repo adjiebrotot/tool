@@ -45,6 +45,10 @@ global.DcaReport = function(input, R, W){
     many(n, one, many){ return R.count(n) + ' ' + (n === 1 ? one : many || one + 's'); },
     share(x){ return x > 0 && x < 0.01 ? 'under 1%' : x > 0.99 && x < 1 ? 'over 99%' : Math.round(100 * x) + '%'; }
   };
+  // A difference between two figures the tables print is the difference of what they print.
+  F.diff = (a, b) => +a.toFixed(dp) - +b.toFixed(dp);
+  // The same as a summary says it; a gap large enough to be rounded is rounded from the unrounded figures.
+  F.sayGap = (a, b) => { const g = Math.abs(a - b), shown = Math.abs(F.diff(a, b)); return F.say(g < 999.5 && shown ? shown : g); };
   // Two figures side by side: more decimals until they no longer read alike.
   F.pair = (a, b, say, more) => { let x = say(a), y = say(b); if(x === y && a !== b){ x = more(a); y = more(b); } return [x, y]; };
   F.pairP = (a, b) => F.pair(a, b, F.p, v => F.pc(v, 2));
@@ -69,9 +73,11 @@ global.DcaReport = function(input, R, W){
   runs.forEach((r, i) => {
     let t = String(r.name || '').replace(/[“”"]/g, '’').replace(/\s+/g, ' ').trim() || R.cap(W.one) + ' ' + (i + 1);
     const twice = runs.filter(q => (q.name || '') === (r.name || '')).length > 1;
-    r.i = i; r.plain = clip(t, 44) + (twice ? ' (' + W.one + ' ' + (i + 1) + ')' : ''); r.q = '“' + r.plain + '”';
+    r.i = i; r.plain = clip(t, 80) + (twice ? ' (' + W.one + ' ' + (i + 1) + ')' : ''); r.q = '“' + r.plain + '”';
     r.net = r.final - r.dep; r.roi = r.dep > 0 ? r.net / r.dep : 0;
   });
+  // A column head broken into lines of about k letters, so a long name is printed whole.
+  S.head = (s, k) => s.split(' ').reduce((a, q) => { const l = a[a.length - 1]; if(l && l.length + q.length < k) a[a.length - 1] = l + ' ' + q; else a.push(q); return a; }, []).join('\n');
   S.quote = s => '“' + clip(String(s || '').replace(/[“”"]/g, '’').trim(), 44) + '”';
 
   /* ── Which came out ahead ── the money it ended with when all put in the same, else the return on what went in */
@@ -134,15 +140,15 @@ global.DcaReport = function(input, R, W){
     if(rs.length <= 3) return R.list(some.map((r, k) => r.q + (k ? '' : ' was' + low) + ' on ' + on(r, k && some[0].under <= 0.9999))) + (none.length ? ', while ' + R.list(none.map(r => r.q)) + ' never ' + (none.length === 1 ? 'was' : 'were') : '') + '.';
     return (none.length ? R.cap(R.count(some.length)) + ' of them were' : S.idle.length ? 'The other ' + R.count(some.length) + ' were all' : 'All of them were') + ' at times' + low + ', ' + (F.share(a) === F.share(b) ? 'on about ' + F.share(b) : 'on ' + F.share(a) + ' to ' + F.share(b)) + ' of the days.';
   };
-  S.lowWords = r => r.lowAt < 0 ? 'Its close was never below the money put in so far.' : r.low > -0.001 ? 'It was never more than 0.1% below the money put in so far.' : 'Its deepest shortfall was on ' + F.date(dates[r.lowAt]) + ', ' + F.p(-r.low) + ' (' + F.M(r.d[r.lowAt] - r.v[r.lowAt]) + ') below the money put in so far' +
+  S.lowWords = r => r.lowAt < 0 ? 'Its close was never below the money put in so far.' : r.d[r.lowAt] - r.v[r.lowAt] < (dp ? 0.01 : 1) ? 'It was never ' + cur + (dp ? '0.01' : '1') + ' or more below the money put in so far.' : r.low > -0.001 ? 'It was never more than 0.1% below the money put in so far.' : 'Its deepest shortfall was on ' + F.date(dates[r.lowAt]) + ', ' + F.p(-r.low) + ' (' + F.M(r.d[r.lowAt] - r.v[r.lowAt]) + ') below the money put in so far' +
     (r.lastUnder === n - 1 ? (r.lowAt === n - 1 ? '.' : ', and it was still below it at the end.') : '. It has not been below it since ' + F.date(dates[r.lastUnder]) + '.');
   // The highest a holding stood.
-  S.peakWords = r => F.M(r.v[r.peakAt]) === F.M(r.final) ? r.q + ' ended at its highest value, ' + F.M(r.final) + '.' : r.q + ' was worth the most on ' + F.date(dates[r.peakAt]) + ', ' + F.M(r.v[r.peakAt]) + ', and ' + F.M(r.v[r.peakAt] - r.final) + ' less at the end.';
+  S.peakWords = r => F.M(r.v[r.peakAt]) === F.M(r.final) ? r.q + ' ended at its highest value, ' + F.M(r.final) + '.' : r.q + ' was worth the most on ' + F.date(dates[r.peakAt]) + ', ' + F.M(r.v[r.peakAt]) + ', and ' + F.M(F.diff(r.v[r.peakAt], r.final)) + ' less at the end.';
   // Return for the swings: the Sharpe ratio. Below zero it ranks nothing, so it is told in words.
   S.sharpeWords = rf => {
     if((at(S.to) - at(S.from)) / DAY < 364) return '';   // too short a stretch for a yearly ratio to say anything
     const ok = live.filter(r => r.m.sharpe != null).sort((a, b) => b.m.sharpe - a.m.sharpe); if(ok.length < 2 || S.tie) return '';
-    const a = ok[0], b = ok[1], two = ok.length === 2; if(a.m.sharpe < 0) return rf ? 'On an average day ' + (two ? 'neither' : 'none of them') + ' earned more than ' + rf + '.' : '';
+    const a = ok[0], b = ok[1], two = ok.length === 2; if(a.m.sharpe < 0) return rf ? (two ? 'Both Sharpe ratios are negative' : 'Every Sharpe ratio is negative') + ': the average day fell short of ' + rf + '.' : '';
     if(F.ratio(a.m.sharpe) === F.ratio(b.m.sharpe)) return two ? 'For the swings in value on the way, both earned the same: a Sharpe ratio of ' + F.ratio(a.m.sharpe) + '.' : '';
     return a.q + ' gave the ' + (two ? 'better' : 'best') + ' return for the swings in value on the way, with a Sharpe ratio of ' + F.ratio(a.m.sharpe) + ' against ' + F.ratio(b.m.sharpe) + ' for ' + b.q + '.';
   };
@@ -151,11 +157,11 @@ global.DcaReport = function(input, R, W){
     const ok = live.filter(r => r.m.cagrMwr != null).sort((a, b) => b.m.cagrMwr - a.m.cagrMwr), a = ok[0], b = ok[ok.length - 1], x = a && a.m.cagrMwr, y = b && b.m.cagrMwr, two = ok.length === 2, by = 'Counting the day each top-up went in, the money ', one = v => v < 0 ? 'lost ' + F.p(-v) : 'earned ' + F.p(v);
     if(!ok.length || Math.abs(x) < 5e-5 && Math.abs(y) < 5e-5) return '';
     if(ok.length === 1) return by + (live.length > 1 ? 'in ' + a.q + ' ' : '') + one(x) + ' a year.';
-    if(two && Math.abs(x - y) < 0.002) return by + (x < 0 ? 'lost' : 'earned') + ' about the same in both, ' + F.p(Math.abs(x)) + ' a year.';
+    if(two && Math.abs(x - y) < 0.002 && x * y >= 0){ const [g, h] = [F.p(Math.abs(x)), F.p(Math.abs(y))], did = x < 0 || y < 0 ? 'lost' : 'earned'; return by + did + ' about the same in both' + (g === h ? ', ' + g + ' a year.' : ': ' + g + ' a year in ' + a.q + ' and ' + h + ' in ' + b.q + '.'); }
     const [p, q] = F.pairP(Math.abs(x), Math.abs(y)), same = x * y >= 0, did = x < 0 ? 'lost ' : 'earned ';
     if(p === q && same) return by + did + 'the same in ' + (two ? 'both' : 'all of them') + ', ' + p + ' a year.';
     if(two) return by + 'in ' + a.q + ' ' + did + p + ' a year, and in ' + b.q + (same ? ' ' : ' it lost ') + q + '.';
-    return by + (same ? did + 'from ' + (x < 0 ? p + ' a year in ' + a.q + ' to ' + q + ' in ' + b.q : q + ' a year in ' + b.q + ' to ' + p + ' in ' + a.q) : 'earned ' + p + ' a year in ' + a.q + ', the most, and lost ' + q + ' in ' + b.q) + '.';
+    return by + (same ? did + 'between ' + (x < 0 ? p + ' and ' + q + ' a year, the least in ' + a.q + ' and the most in ' + b.q : q + ' and ' + p + ' a year, the least in ' + b.q + ' and the most in ' + a.q) : 'earned ' + p + ' a year in ' + a.q + ', the most, and lost ' + q + ' in ' + b.q) + '.';
   };
   S.leadWords = () => { const L = S.lead; if(!L) return ''; return L.all ? best.q + ' was ahead at the end of every month.' : L.before ? L.before.q + ' was ahead at every month end before ' + F.month(dates[L.since]) + ', and ' + best.q + ' at every one from then on.' : 'The lead changed hands on the way, and ' + best.q + ' took it for the last time ' + (L.late ? 'only ' : '') + 'in ' + F.month(dates[L.since]) + '.'; };
   S.moneyOf = input.real ? F.month(S.from) + ' money' : '';
@@ -167,16 +173,17 @@ global.DcaReport = function(input, R, W){
     if(k === 1) {
       const g = Math.abs(A.net);
       return [(runs.length > 1 ? 'Only ' + A.q + ' ' + act + '. ' : '') + R.cap(putIn) + ' went in, over ' + did + ', and it was worth ' + end(A) + ' at the end.', Math.abs(A.roi) < 0.0005 ? 'So it ended with what was put in, no more and no less.' : 'That is a ' + (A.net > 0 ? 'gain' : 'loss') + ' of ' + F.say(g) + ', or ' + F.p(Math.abs(A.roi)) + ' of the money put in.'];
-    } else if(S.allTie) return [(k === 2 ? 'The two' : 'All ' + R.count(k)) + ' ended level.', S.same ? 'Each put in ' + putIn + ' and was worth ' + end(A) + ' at the end, ' + (Math.abs(A.roi) < 0.0005 ? 'no more than went in.' : 'a ' + (A.net < 0 ? 'loss' : 'gain') + ' of ' + F.p(Math.abs(A.roi)) + '.') : 'Each ' + (A.roi < 0 ? 'lost ' : 'earned ') + F.p(Math.abs(A.roi)) + ' on the money put in.'];
+    } else if(S.allTie) return [(k === 2 ? 'The two' : 'All ' + R.count(k)) + ' ended level.', S.same ? 'Each put in ' + putIn + ' and was worth ' + end(A) + ' at the end, ' + (Math.abs(A.roi) < 0.0005 ? 'with nothing gained or lost.' : 'a ' + (A.net < 0 ? 'loss' : 'gain') + ' of ' + F.p(Math.abs(A.roi)) + '.') : 'Each ' + (A.roi < 0 ? 'lost ' : 'earned ') + F.p(Math.abs(A.roi)) + ' on the money put in.'];
     else if(S.same) {
       const tie = S.tie, gap = A.final - next.final;
       return [(tie ? R.list(S.level.map(r => r.q)) + ' ended level, ahead of ' + (k - S.level.length === 1 ? next.q : 'the others') : A.q + ' came out ahead' + (k > 2 ? ' of the ' + R.count(k) : '')) + '.',
-        (S.exact ? 'The same money, ' + putIn + ', was worth ' : R.cap(putIn) + ' put in was worth ') + end(A) + ' at the end, ' + F.say(gap) + ' more than in ' + next.q + '.',
-        !tie && gap < 0.01 * A.final && 'That is a lead of only ' + F.p(gap / A.final) + '.', live.every(r => r.net < 0) ? (k === 2 ? 'Both' : 'All of them') + ' lost money.' : C.net < 0 && C.q + (C === next ? '' : ' came last, and') + ' ended below the money put in.', C.net >= 0 && C !== next && !tie && C.q + ' came last, ' + F.say(A.final - C.final) + ' behind.'];
+        (S.exact ? 'The same money, ' + putIn + ', was worth ' : R.cap(putIn) + ' put in was worth ') + end(A) + ' at the end, ' + F.sayGap(A.final, next.final) + ' more than in ' + next.q + '.',
+        !tie && gap < 0.01 * A.final && 'That is a lead of only ' + F.p(gap / A.final) + '.', live.every(r => r.net < 0) ? (k === 2 ? 'Both' : 'All of them') + ' lost money.' : C.net < 0 && C.q + (C === next ? '' : ' came last, and') + ' ended below the money put in.', C.net >= 0 && C !== next && !tie && C.q + ' came last, ' + F.sayGap(A.final, C.final) + ' behind.'];
     } else {
       const [a, b] = F.pairP(A.roi, next.roi), rich = live.reduce((p, q) => q.final > p.final ? q : p), dep = live.map(r => r.dep), [h, l] = F.pair(Math.max(...dep), Math.min(...dep), F.say, F.M), [d0, d1] = F.pair(live[0].dep, live[1].dep, F.say, F.M), most = ' ended with ' + (k === 2 ? 'more' : 'the most') + ' money, ' + F.say(rich.final) + ', on more put in';
-      return ['The ' + W.many + ' did not put in the same money: ' + (k === 2 ? d0 + ' in ' + live[0].q + ' and ' + d1 + ' in ' + live[1].q : 'the amounts run from ' + l + ' to ' + h) + '. So what counts is the return on what went in.',
-        (S.tie ? R.list(S.level.map(r => r.q)) + ' did best, each with ' : A.q + (A.roi < 0 ? ' lost the least, with ' : ' did best, with ')) + a + ' against ' + b + ' for ' + next.q + (Math.abs(A.roi - next.roi) < 0.01 && k === 2 ? ', which is hardly a difference.' : '.'),
+      return ['The ' + W.many + ' did not put in the same money: ' + (k === 2 ? d0 + ' in ' + live[0].q + ' and ' + d1 + ' in ' + live[1].q : (idle.length ? 'among those that put money in, ' : '') + 'the amounts run from ' + l + ' to ' + h) + '. So what counts is the return on what went in.',
+        !S.tie && k === 2 && Math.abs(A.roi - next.roi) < 0.01 ? 'The return on the money put in was nearly the same: ' + a + ' in ' + A.q + ' and ' + b + ' in ' + next.q + '.'
+          : (S.tie ? R.list(S.level.map(r => r.q)) + ' did best, each with ' : A.q + (A.roi < 0 ? (k === 2 ? ' lost less, with ' : ' lost the least, with ') : ' did best, with ')) + a + ' against ' + b + ' for ' + next.q + '.',
         C !== next && !S.tie && C.q + ' came last with ' + F.p(C.roi) + (rich === C ? ', though it' + most : '') + '.', rich !== A && rich !== C && !S.tie && rich.q + most + '.', rich === C && C === next && rich.q + ' still' + most + '.'];
     }
   };
@@ -196,12 +203,12 @@ global.DcaReport = function(input, R, W){
       if(less) live.forEach((r, i) => Y[i].forEach(q => { q.gain -= less(r, q); }));
       d.p(R.list(live.map((_, i) => '{tab:y' + i + '}')) + (live.length === 1 ? ' follows the ' + W.one : ' follow the ' + W.many) + ' one calendar year at a time. The market gain is what the value moved by, less the money put in during the year' + (less ? ', with interest and fees counted apart' : '') + '.');
       live.forEach((r, i) => d.table('y' + i, { caption: 'Year by year: ' + r.plain, cols: [{ head: 'Year', left: true }, { head: 'Put in' }, { head: 'Put in\nso far' }].concat(extra.map(c => ({ head: c.head })), [{ head: 'Market\ngain' }, { head: 'Value at\nthe end' }, { head: 'ROI\nso far' }]),
-        rows: Y[i].map(q => [q.label, F.M(q.put), F.M(q.d)].concat(extra.map(c => c.get(r, q)), [F.M(q.gain), F.M(q.v), F.pc(q.roi)])).concat([['Whole period', F.M(r.dep), ''].concat(extra.map(c => c.total(r)), [F.M(R.sum(Y[i].map(q => q.gain))), '', ''])]), total: 1 }));
+        rows: Y[i].map(q => [q.label, F.M(q.put), F.M(q.d)].concat(extra.map(c => c.get(r, q)), [F.M(q.gain), F.M(q.v), F.pc(q.roi)])).concat([['Whole period', F.M(r.dep), ''].concat(extra.map(c => c.total(r)), [F.M(r.mktShown != null ? r.mktShown : F.diff(r.final, r.dep)), '', ''])]), total: 1 }));
       const told = live.map((r, i) => S.yearGain(r, Y[i])), rest = told.map((t, i) => t.replace(live[i].q, '').replace(/ \([^)]*\)/, ''));
       if(live.length > 1 && rest.every(t => t && t === rest[0])) d.p((live.length === 2 ? 'Both ' : 'All three ') + W.many + rest[0]); else d.p.apply(d, told);
     } else {
       const some = order.slice(0, 6), t = some.map(r => S.years(r)); d.p('{tab:ym} gives the value of ' + (some.length < live.length ? 'the ' + R.count(some.length) + ' best ' + W.many : 'each ' + W.one) + ' at the end of each calendar year.');
-      d.table('ym', { caption: 'Value at the end of each year', cols: [{ head: 'Year', left: true }].concat(some.map(r => ({ head: clip(r.plain, 18) }))), rows: t[0].map((q, k) => [q.label].concat(t.map(a => F.M(a[k].v)))), note: some.length < live.length ? 'The other ' + R.count(live.length - some.length) + ' ended lower.' : '' });
+      d.table('ym', { caption: 'Value at the end of each year', cols: [{ head: 'Year', left: true }].concat(some.map(r => ({ head: S.head(r.plain, some.length > 4 ? 19 : 22) }))), rows: t[0].map((q, k) => [q.label].concat(t.map(a => F.M(a[k].v)))), note: some.length < live.length ? 'The other ' + R.count(live.length - some.length) + ' ended lower.' : '' });
     }
   };
 
@@ -301,10 +308,19 @@ global.DcaReport = function(input, R, W){
     const adj = tk.filter(a => !a.stooq), st = tk.filter(a => a.stooq), conv = tk.filter(a => a.converted), names = a => P(a.map(q => q.ticker));
     const by = {}; conv.forEach(a => { (by[a.from] = by[a.from] || []).push(a); });
     const notes = conv.map(a => input.fx(a.quote)).concat(conv.length ? [input.fx(input.base)] : []);
-    return [adj.length && 'The prices of ' + names(adj) + ' are Yahoo Finance’s adjusted closes, so dividends and splits are in the price, as if every dividend were reinvested.',
-      st.length && 'The prices of ' + names(st) + ' come from Stooq and are not adjusted, so ' + (st.length === 1 ? 'its' : 'their') + ' dividends are missing from the result.',
-      conv.length && 'Prices are converted to ' + input.base + ' at each day’s central bank reference rate (' + Object.keys(by).map(q => names(by[q]) + ' from ' + q).join('; ') + '), so the result carries the moves of the currency too.',
+    return [adj.length && 'The prices of ' + names(adj) + ' are Yahoo Finance’s adjusted closes {ref:yahoo}, so dividends and splits are in the price, as if every dividend were reinvested.',
+      st.length && 'The prices of ' + names(st) + ' come from Stooq {ref:stooq} and are not adjusted, so ' + (st.length === 1 ? 'its' : 'their') + ' dividends are missing from the result.',
+      conv.length && 'Prices are converted to ' + input.base + ' at each day’s central bank reference rate {ref:fx} (' + Object.keys(by).map(q => names(by[q]) + ' from ' + q).join('; ') + '), so the result carries the moves of the currency too.',
       notes.includes('bundled') && 'Daily exchange rates could not be loaded, so monthly rates stand in for them.', !notes.includes('bundled') && notes.includes('stale') && 'The exchange rates are the last ones that could be loaded, not today’s.'];
+  };
+  // The datasets the notes above and below cite.
+  S.sources = d => {
+    const days = F.date(S.from) + ' to ' + F.date(S.to) + '.';
+    d.source('yahoo', 'Yahoo Finance, *Historical data*. Adjusted daily closes, ' + days, 'https://finance.yahoo.com/');
+    d.source('stooq', 'Stooq, *Historical data*. Daily closes, ' + days, 'https://stooq.com/');
+    d.source('fx', 'Frankfurter, reference exchange rates of the European Central Bank and other central banks.', 'https://frankfurter.dev/');
+    d.source('cpi', 'International Monetary Fund, *Consumer Price Index (CPI)*, dataset IMF.STA:CPI.', 'https://data.imf.org/en/datasets/IMF.STA:CPI');
+    d.source('hicp', 'Eurostat, *Harmonised index of consumer prices*, monthly data, dataset prc_hicp_minr.', 'https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table');
   };
   S.dayNotes = (assets, asked) => {
     const late = (at(S.from) - at(asked[0])) / DAY > 7, early = (at(asked[1]) - at(S.to)) / DAY > 7;
@@ -315,10 +331,10 @@ global.DcaReport = function(input, R, W){
   S.realNotes = () => {
     const q = input.real; if(!q) return [];
     const who = q.src === 'Eurostat' ? 'Eurostat’s harmonised index' : q.src === 'bundled' ? 'a stored copy of the official index' : 'the index published by the IMF', past = q.last && S.to.slice(0, 7) > q.last;
-    return ['Amounts are in ' + S.moneyOf + ', using consumer prices in ' + q.area + ' (' + who + (q.last ? ', to ' + F.month(q.last + '-01') : '') + '), which ' + (Math.abs(q.rise) < 5e-4 ? 'did not change' : (q.rise > 0 ? 'rose ' : 'fell ') + F.p(Math.abs(q.rise))) + ' over the period.' + (past ? ' After its last month the index is carried on at the pace of the 12 months before.' : '')];
+    return ['Amounts are in ' + S.moneyOf + ', using consumer prices in ' + q.area + ' {ref:' + (/euro area/.test(q.area) ? 'hicp' : 'cpi') + '} (' + who + (q.last ? ', to ' + F.month(q.last + '-01') : '') + '), which ' + (Math.abs(q.rise) < 5e-4 ? 'did not change' : (q.rise > 0 ? 'rose ' : 'fell ') + F.p(Math.abs(q.rise))) + ' over the period.' + (past ? ' After its last month the index is carried on at the pace of the 12 months before.' : '')];
   };
   // The last paragraph of a summary: what the result rests on.
-  S.trust = (tk, sims, more) => [!sims.length ? 'These are past prices, from one stretch of ' + S.long + ', and another stretch ' + (live.length < 2 ? 'would give another result.' : S.allTie ? 'may not end level.' : 'can turn the answer round.') : !tk.length ? 'The prices are simulated: ' + (sims.length === 1 ? 'one random path' : 'one random path for each asset') + ' with the yearly return and swings in {sec:Input Data}. Another path ' + (live.length > 1 ? (S.allTie ? 'may not end level' : 'can turn the answer round') + ', so this shows how such ' + (W.many === 'portfolios' ? 'portfolios' : 'plans') : 'would give another result, so this shows how such a plan') + ' can go, not what to expect.' : 'The prices of ' + P(sims.map(a => a.say)) + ' are simulated, one random path' + (sims.length > 1 ? ' each' : '') + ', while those of ' + P(tk.map(a => a.ticker)) + ' are real and past. Comparing the two shows how it can go, not what to expect.'].concat(more || []);
+  S.trust = (tk, sims, more) => [!sims.length ? 'These are past prices, from one stretch of ' + S.long + ', and another stretch ' + (live.length < 2 ? 'would give another result.' : S.allTie ? 'may not end level.' : 'can turn the answer round.') : !tk.length ? 'The prices are simulated: ' + (sims.length === 1 ? 'one random path' : 'one random path for each asset') + ' with the yearly return and swings in {sec:Input Data}. Another path ' + (live.length > 1 ? (S.allTie ? 'may not end level' : 'can turn the answer round') + ', so this shows how such ' + (W.many === 'portfolios' ? 'portfolios' : 'plans') : 'would give another result, so this shows how such a plan') + ' can go, not what to expect.' : 'The prices of ' + P(sims.map(a => a.say)) + ' are simulated, one random path' + (sims.length > 1 ? ' each' : '') + ', while those of ' + P(tk.map(a => a.ticker)) + ' are real and past. So this shows how such ' + (live.length < 2 ? 'a ' + W.one : W.many) + ' can go, not what to expect.'].concat(more || []);
   S.disclaimer = (tk, sims) => [tk.length && 'Past performance is not a reliable indicator of future performance. Prices come from Yahoo Finance, or Stooq as a fallback, and may be delayed, incomplete or wrong.', sims.length && 'A simulated asset is one random path, not a forecast.'].filter(Boolean).join(' ');
 
   S.noun = W.one;
@@ -350,6 +366,7 @@ function sweep(S, input, R){
   const set = w.specs.map(sp => Object.assign({ the: 'the ' + lead(sp.label), at: v => R.an(lead(sp.label)).replace(/^a (?=[aeiou])/, 'an ') + ' of ' + sp.fmt(v), short: sp.label }, (input.phrase && input.phrase(sp)) || {}));
   const z = { w, set, two, ok, n0, k, kind, goal: GOAL[k], short: SHORT[k] };
   z.val = v => v == null ? '–' : kind === 'money' ? F.M(v) : kind === 'pct' ? F.pc(v) : F.ratio(v);
+  const one = () => z.word.slice(0, -1);
   z.say = v => kind === 'money' ? (v < -0.005 ? '−' : '') + F.say(v) : kind === 'pct' ? F.p(v) : F.ratio(v);
   z.at = vals => R.list(w.specs.map((_, i) => set[i].at(vals[i])));
   z.best = w.v[w.bestAt]; z.worst = w.v[w.worstAt]; z.now = w.baseV;
@@ -358,7 +375,13 @@ function sweep(S, input, R){
   const is = vals => w.specs.every((_, i) => String(vals[i]) === String(w.baseVals[i]));
   z.isBase = is(w.best.vals); z.isWorst = !z.flat && is(w.worst.vals); z.same = z.now != null && Math.abs(z.best - z.now) <= Math.max(tol, 1e-9);
   // The distance between two results, in words.
-  z.gap = (a, b) => { const g = Math.abs(a - b); return kind === 'money' ? F.say(g) : kind === 'pct' ? (g < 0.0005 ? R.group(100 * g, 2) : R.group(100 * g, 1).replace(/\.0$/, '')) + ' percentage point' + (R.group(100 * g, 1) === '1.0' ? '' : 's') : F.ratio(g); };
+  z.gap = (a, b) => {
+    const g = Math.abs(a - b), apart = (d, s) => Math.abs(+(s * a).toFixed(d) - +(s * b).toFixed(d)); // between the figures as they are printed
+    if(kind === 'money') return F.sayGap(a, b);
+    if(kind !== 'pct') return F.ratio(apart(2, 1) || g);
+    const pp = g < 0.0005 ? 100 * g : apart(1, 100), s = R.group(pp, g < 0.0005 ? 2 : 1).replace(/\.0$/, '');
+    return s + ' percentage point' + (s === '1' ? '' : 's');
+  };
   const scale = kind === 'money' ? 0.01 * Math.max(1, Math.abs(w.best.dep)) : kind === 'pct' ? (k === 'roi' ? 0.02 : 0.003) : 0.05;
   z.small = !z.flat && Math.abs(z.best - z.worst) < scale;
   z.range = i => { const v = w.values[i], sp = w.specs[i]; return sp.kind === 'list' ? (v.length <= 5 ? R.list(v.map(q => set[i].fmt ? set[i].fmt(q) : sp.fmt(q))) : R.count(v.length) + ' choices') : 'from ' + sp.fmt(v[0]) + ' to ' + sp.fmt(v[v.length - 1]); };
@@ -366,7 +389,7 @@ function sweep(S, input, R){
   z.word = two ? 'combinations' : w.specs[0].kind === 'list' ? 'choices' : 'settings';
 
   /* The summary's paragraphs, after the one that says what the plan is. */
-  z.answer = () => z.flat ? ['It does not move at all. Every one of the ' + F.many(ok.length, z.word.slice(0, -1), z.word) + ' tested gives the same ' + z.goal + ', ' + z.say(z.best) + '.'] : [
+  z.answer = () => z.flat ? ['Every one of the ' + F.many(ok.length, z.word.slice(0, -1), z.word) + ' tested gives the same ' + z.goal + ', ' + z.say(z.best) + '.'] : [
     'The highest ' + z.goal + ', ' + z.say(z.best) + ', comes with ' + z.at(w.best.vals) + '.',
     z.ties > 1 && R.cap(F.many(z.ties - 1, 'other ' + z.word.slice(0, -1), 'other ' + z.word)) + ' gave the same.',
     z.isBase ? 'That is the ' + S.noun + ' as it was entered.' : z.now == null ? '' : z.same ? 'The ' + S.noun + ' as it was entered does just as well.' : (() => { const [a, b] = F.pair(z.best, z.now, z.say, z.val); return 'As entered, with ' + z.at(w.baseVals) + ', it is ' + b + (a === b ? '' : z.isWorst ? ', the lowest of all the ' + z.word + ' tested' : '') + '.'; })()];
@@ -374,6 +397,14 @@ function sweep(S, input, R){
     if(two || w.specs[0].kind === 'list' || z.flat || ok.length < 3) return '';
     const p = ok.map(i => ({ x: w.values[0][i], v: w.v[i] })), t = 1e-6 * Math.abs(z.best - z.worst), up = p.every((q, i) => !i || q.v >= p[i - 1].v - t), down = p.every((q, i) => !i || q.v <= p[i - 1].v + t), f = p[0], l = p[p.length - 1], G = 'The ' + z.goal, N = q => w.specs[0].fmt(q.x);
     const hi = { x: w.values[0][w.bestAt], v: z.best }, lo = { x: w.values[0][w.worstAt], v: z.worst };
+    // One end setting far from all the others makes the whole rise or fall: say that, not a trend.
+    if(!up && !down && p.length >= 4) for(const e of [0, p.length - 1]){
+      const rest = p.filter((_, i) => i !== e), v = rest.map(q => q.v), mn = Math.min(...v), mx = Math.max(...v), far = p[e].v - mx > Math.abs(z.best - z.worst) / 2 ? 'highest' : mn - p[e].v > Math.abs(z.best - z.worst) / 2 ? 'lowest' : '';
+      if(!far) continue;
+      const span = 'from ' + N(rest[0]) + ' to ' + N(rest[rest.length - 1]), still = z.val(mn) === z.val(mx);
+      return brief ? 'Most of that distance comes from one end, ' + set[0].at(p[e].x) + ': ' + span + (still ? ' the ' + z.goal + ' does not move.' : ' the ' + z.goal + ' moves by only ' + z.gap(mx, mn) + '.')
+        : G + ' is ' + far + ' at ' + N(p[e]) + ', ' + z.val(p[e].v) + ', well apart from the rest: ' + span + (still ? ' it stays at ' + z.val(mn) + '.' : ' it stays between ' + z.val(mn) + ' and ' + z.val(mx) + '.');
+    }
     const ends = up || down || hi.x === f.x && lo.x === l.x || hi.x === l.x && lo.x === f.x, how = up || down ? ' all the way' : '', but = up || down ? '.' : ', though not at every step.';
     if(ends) return G + (l.v > f.v ? ' rises' : ' falls') + how + ' as ' + set[0].the + ' goes up' + (brief ? but : ', from ' + z.val(f.v) + ' at ' + N(f) + ' to ' + z.val(l.v) + ' at ' + N(l) + but);
     return brief ? G + ' does not move in one direction: it is highest at ' + N(hi) + ' and lowest at ' + N(lo) + '.' : G + ' goes from ' + z.val(f.v) + ' at ' + N(f) + ' to ' + z.val(l.v) + ' at ' + N(l) + ', but not in one direction: it is highest at ' + N(hi) + ', ' + z.val(hi.v) + ', and lowest at ' + N(lo) + ', ' + z.val(lo.v) + '.';
@@ -385,7 +416,7 @@ function sweep(S, input, R){
   z.money = () => {
     const a = w.best, b = input.runs[0], m = a.dep - b.dep, v = a.final - b.final; if(z.isBase || z.flat || Math.abs(m) <= Math.max(1, 0.005 * b.dep)) return '';
     const [p, q] = F.pair(a.dep, b.dep, F.say, F.M), [f, g] = F.pair(a.final, b.final, F.say, F.M);
-    return 'It also changes how much goes in: ' + p + ', against ' + q + ' as entered' + (k === 'final' ? (m * v > 0 && Math.abs(m) < Math.abs(v) ? '. So ' + F.say(m) + ' of the difference is money put in, not return.' : '.') : v < 0 ? '. So it ends with less money, ' + f + ' against ' + g + '.' : '.');
+    return 'The best ' + one() + ' also changes how much goes in: ' + p + ', against ' + q + ' as entered' + (k === 'final' ? (m * v > 0 && Math.abs(m) < Math.abs(v) ? '. So ' + F.sayGap(a.dep, b.dep) + ' of its lead of ' + F.sayGap(a.final, b.final) + ' over the ' + S.noun + ' as entered is money put in, not return.' : '.') : v < 0 ? '. So it ends with less money, ' + f + ' against ' + g + '.' : '.');
   };
 
   z.figure = () => {
@@ -445,11 +476,11 @@ function sweep(S, input, R){
     d.p('{fig:sweep} shows the ' + z.goal + ' ' + (two ? 'of every combination tested.' : 'at every ' + one + ' tested.'));
     d.fig('sweep', z.figure(), z.short + ' against ' + set.map(s => s.the).join(' and '));
     d.p(z.shape(false) || (z.flat ? 'Every result is the same.' : 'The highest is ' + z.val(z.best) + ', with ' + z.at(w.best.vals) + ', and the lowest ' + z.val(z.worst) + ', with ' + z.at(w.worst.vals) + '.'), lost && (gap || R.cap(F.many(lost, 'run')) + ' gave no figure to rank.'),
-      z.none && (z.none === 1 ? 'One ' + one : R.cap(R.count(z.none)) + ' ' + z.word) + ' never bought anything' + (k === 'roi' || k === 'final' || k === 'net' ? ', and ' + (z.none === 1 ? 'counts' : 'count') + ' as ' + z.val(0) + '.' : '.'));
+      z.none && (z.none === 1 ? 'One ' + one : R.cap(R.count(z.none)) + ' ' + z.word) + ' never bought anything' + (k === 'roi' || k === 'final' || k === 'net' ? '. With no money put in, ' + (z.none === 1 ? 'it is' : 'they are') + ' given a ' + z.goal + ' of ' + z.val(0) + '.' : '.'));
     d.h(z.flat ? 'The ' + S.W.one + ' as entered' : 'Best, worst and as entered');
     d.p('{tab:three} sets the other figures beside it' + (input.real ? ', in ' + S.moneyOf : '') + '.');
     z.tables(d, cols, own(r));
-    if(!z.isBase && !z.flat){ const a = w.best, m = [a.final - r.final, a.dep - r.dep]; if(Math.abs(m[0]) > 0.5) d.p('In money, the best setting ends ' + F.M(Math.abs(m[0])) + (m[0] > 0 ? ' above' : ' below') + ' the ' + S.W.one + ' as entered, on ' + (Math.abs(m[1]) < 0.5 ? 'the same money put in' : F.M(Math.abs(m[1])) + (m[1] > 0 ? ' more' : ' less') + ' put in') + '.'); }
+    if(!z.isBase && !z.flat){ const a = w.best, m = [a.final - r.final, a.dep - r.dep]; if(Math.abs(m[0]) > 0.5) d.p('In money, the ' + (k === 'final' || k === 'net' ? 'best ' + one : one + ' with the highest ' + z.goal) + ' ends ' + F.M(Math.abs(F.diff(a.final, r.final))) + (m[0] > 0 ? ' above' : ' below') + ' the ' + S.W.one + ' as entered, on ' + (Math.abs(m[1]) < 0.5 ? 'the same money put in' : F.M(Math.abs(m[1])) + (m[1] > 0 ? ' more' : ' less') + ' put in') + '.'); }
     d.h(two ? 'The combinations' : 'Every value');
     d.p('{tab:all} lists ' + (two && ok.length > 10 ? 'the ten best' : 'all of them') + '.');
     z.allTable(d, cols);

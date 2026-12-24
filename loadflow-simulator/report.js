@@ -36,6 +36,9 @@
   function write(d, input, R){
     var x = facts(input, R), table = d.table;
     d.table = function(key, t){ return table.call(d, key, fit(t)); };
+    d.source('wscc', 'Anderson, P. M. and Fouad, A. A., *Power System Control and Stability*, 2nd edition, IEEE Press and Wiley-Interscience, 2003.', 'https://doi.org/10.1109/9780470545577');
+    d.source('types', 'pandapower, *Basic Standard Types*, the standard type library for lines, cables and transformers.', 'https://pandapower.readthedocs.io/en/latest/std_types/basic.html');
+    d.source('oeding', 'Oeding, D. and Oswald, B. R., *Elektrische Kraftwerke und Netze*, Springer, 2011.', 'https://doi.org/10.1007/978-3-642-19246-3');
     cover(d, x, R);
     summary(d, x, R);
     methodology(d, x, R);
@@ -400,13 +403,14 @@
     var some = function(list, f){ return list.length <= 3 ? R.list(list.map(f || name)) : ''; };
     d.section('Assumptions');
     d.p('The results rest on the points below, which follow from the network and the options in {sec:Input Data}.');
+    var made = function(list){ var k = list.map(function(e){ return !/^(Al\/St|HTLS)/.test(e.type) ? 'types' : / (240\/40|560\/50) /.test(e.type) ? 'oeding' : ''; }).filter(function(q, i, a){ return q && a.indexOf(q) === i; }).sort().reverse(); return k.length ? ' {ref:' + k.join(',') + '}' : ''; };
     d.h('The network');
     d.bullets([
       'The network is balanced between its three phases and in steady state. The study covers a single moment, with no change over time.',
       !x.ac && 'Every voltage is 1 per unit. Resistance, reactive power and the losses of ' + wires(x) + ' are not part of the model.',
       x.ac && x.trs.length > 0 && 'Transformer taps stay where they are set. Nothing moves to bring a voltage back within its limits.',
-      typedL.length > 0 && (typedL.length === x.lines.length ? (x.lines.length === 1 ? 'The line is' : 'The lines are') : first(count(typedL.length, 'line is', 'lines are', R), R)) + ' described by standard types with data for 50 Hz. ' + (typedL.length === 1 ? 'Its rating is' : 'Their ratings are') + ' √3 × nominal voltage × rated current × number of circuits.',
-      typedT.length > 0 && (typedT.length === x.trs.length ? (x.trs.length === 1 ? 'The transformer is' : 'The transformers are') : first(count(typedT.length, 'transformer is', 'transformers are', R), R)) + ' described by standard types with data for 50 Hz.'
+      typedL.length > 0 && (typedL.length === x.lines.length ? (x.lines.length === 1 ? 'The line is' : 'The lines are') : first(count(typedL.length, 'line is', 'lines are', R), R)) + ' described by standard types' + made(typedL) + ' with data for 50 Hz. ' + (typedL.length === 1 ? 'Its rating is' : 'Their ratings are') + ' √3 × nominal voltage × rated current × number of circuits.',
+      typedT.length > 0 && (typedT.length === x.trs.length ? (x.trs.length === 1 ? 'The transformer is' : 'The transformers are') : first(count(typedT.length, 'transformer is', 'transformers are', R), R)) + ' described by standard types {ref:types} with data for 50 Hz.'
     ].concat(mismatch(x, R), [
       x.free.length > 0 && (some(x.free) ? R.cap(some(x.free)) : first(count(x.free.length, 'device', 'devices', R), R)) + (x.free.length === 1 ? ' is' : ' are') + ' not connected to a bus and ' + (x.free.length === 1 ? 'plays' : 'play') + ' no part in the results.'
     ]));
@@ -458,12 +462,18 @@
     return out.length > 6 ? out.slice(0, 5).concat(first(R.count(out.length - 5) + ' more branches', R) + ' use a type or join buses of a nominal voltage other than their own.') : out;
   }
 
+  // Whether the network is still the WSCC system of the Quick Start: every element of it, whatever it is called and wherever it is drawn.
+  function published(x){
+    var bare = function(m){ return JSON.stringify(m.el.map(function(e){ var o = {}; Object.keys(e).sort().forEach(function(k){ if(k !== 'at' && k !== 'name' && k !== '_at') o[k] = e[k]; }); return o; })); };
+    return bare(LF.load(LF.compact(x.m))) === bare(LF.load(LF.PRESETS.wscc9));
+  }
+
   /* ── 4 Input Data ── */
   function inputs(d, x, R){
     var name = x.raw, bus = function(id){ return name(x.by[id]); }, keep = kept(x);
     d.section('Input Data');
     d.p('The network has ' + R.list([count(x.buses.length, 'bus', 'buses', R), x.lines.length && count(x.lines.length, 'line', 'lines', R), x.trs.length && count(x.trs.length, 'transformer', 'transformers', R), x.links.length && count(x.links.length, 'HVDC link', 'HVDC links', R),
-      [['grid', 'grid connection'], ['gen', 'generator'], ['pv', 'solar plant'], ['wind', 'wind farm']].map(function(k){ var n = x.gens.filter(function(e){ return (e.grid ? 'grid' : e.style || 'gen') === k[0]; }).length; return n && count(n, k[1], k[1] + 's', R); }), x.loads.length && count(x.loads.length, 'load', 'loads', R), x.shunts.length && count(x.shunts.length, 'shunt', 'shunts', R), x.stores.length && count(x.stores.length, 'storage unit', 'storage units', R)].flat().filter(Boolean)) + '. The tables below hold what was entered for each.');
+      [['grid', 'grid connection'], ['gen', 'generator'], ['pv', 'solar plant'], ['wind', 'wind farm']].map(function(k){ var n = x.gens.filter(function(e){ return (e.grid ? 'grid' : e.style || 'gen') === k[0]; }).length; return n && count(n, k[1], k[1] + 's', R); }), x.loads.length && count(x.loads.length, 'load', 'loads', R), x.shunts.length && count(x.shunts.length, 'shunt', 'shunts', R), x.stores.length && count(x.stores.length, 'storage unit', 'storage units', R)].flat().filter(Boolean)) + '. The tables below hold what was entered for each' + ([x.buses, x.lines, x.trs, x.links, x.gens, x.loads, x.shunts, x.stores].some(function(l){ return l.length > ROWS; }) ? ', with up to ' + ROWS + ' of a kind' : '') + '.', published(x) && 'Its buses, impedances, loads and dispatch are those of the WSCC nine-bus system {ref:wscc}.');
     d.h('Method and limits');
     d.pairs([
       ['Load flow', x.ac ? 'AC, Newton-Raphson' : 'DC, linear'],
@@ -474,7 +484,7 @@
     var table = function(key, title, list, cols, row, note){
       if(!list.length) return;
       var rows = keep(list);
-      d.table(key, { caption: title, cols: cols, rows: rows.map(row), note: [note, rows.length < list.length && 'The ' + rows.length + ' of ' + list.length + ' that {sec:Results} lists.'].filter(Boolean).join(' ') });
+      d.table(key, { caption: title, cols: cols, rows: rows.map(row), note: [note, rows.length < list.length && 'The ' + rows.length + ' of ' + list.length + (list[0].c === 'Bus' ? x.ac ? ' outside or nearest their voltage limits.' : ' that send or take the most power.' : LF.BRANCH[list[0].c] && list.some(function(e){ return isFinite(x.B(e).load); }) ? ' with the highest loading.' : ' that carry the most power.')].filter(Boolean).join(' ') });
     };
     var L = function(h){ return { head: h, left: true }; }, N = function(h){ return { head: h }; };
     var holds = function(b){ return x.res.bus[b.id].control !== 'PQ' && x.res.bus[b.id].control !== ''; }, someHeld = x.ac && x.buses.some(holds);

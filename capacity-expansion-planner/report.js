@@ -510,7 +510,7 @@
     var rate = function(e, signs){ return (signs ? e.learn > 0 ? '+' : '−' : '') + typed(Math.abs(100 * e.learn)) + '% for ' + x.nm(e); };
     d.h(x.kind('store').length ? 'Generation and storage' : 'Generation');
     d.bullets([
-      placed.length ? 'Output from ' + subj(R.list(placed.map(x.nm))) + ' follows the hourly weather of the place' + (placed.length > 1 ? 's' : '') + ' listed in {sec:Input Data}. Each season is represented by its average day' + (function(){
+      placed.length ? 'Output from ' + subj(R.list(placed.map(x.nm))) + ' follows the hourly weather of the place' + (placed.length > 1 ? 's' : '') + ' listed in {sec:Input Data} {ref:power}. Each season is represented by its average day' + (function(){
         var run = placed.filter(function(e){ return e.prof.dv; });
         return !run.length ? '' : run.length === placed.length ? '. Each day of the week then has its own weather' : ', or for ' + R.list(run.map(x.nm)) + ' by a run of seven days';
       })().replace(/^\. Each day of the week then has its own weather$/, ' of the week, taken from a run of seven days') + (many ? ', and every decision year sees the same weather.' : '.') : '',
@@ -598,7 +598,7 @@
           : R.verb(n, ' has ', ' have ') + (l.trk === 'fix' ? 'fixed panels tilted ' + typed(W.tiltOf(l)) + '° towards the equator' : l.trk === '2ax' ? 'dual-axis tracking' : 'single-axis tracking') + ' and a DC:AC ratio of ' + typed(l.ilr) + '.') + week;
       }).join(''));
       d.table('in-site', { caption: 'Place and weather year behind each capacity factor', cols: [name('Technology'), { head: 'Place', w: '*', left: true }, { head: 'Coordinates', w: 'auto', left: true }, { head: 'Year', w: 30 }, { head: 'Capacity\nfactor', w: 44 }],
-        rows: sited.map(function(e){ var l = W.read(e.prof.loc, e.kind), at = W.coordText(l.lat, l.lon).replace(/-/g, '−').replace(/ /g, '\u00a0'); return [x.raw(e), l.name || at, at, String(l.yr), perf(x, e)]; }), note: 'Hourly weather from NASA POWER.' });
+        rows: sited.map(function(e){ var l = W.read(e.prof.loc, e.kind), at = W.coordText(l.lat, l.lon).replace(/-/g, '−').replace(/ /g, '\u00a0'); return [x.raw(e), l.name || at, at, String(l.yr), perf(x, e)]; }), note: 'Hourly weather from NASA POWER {ref:power}.' });
     }
     var varied = x.vre.filter(function(e){ return e.prof && e.prof.dv && sited.indexOf(e) < 0 && !CX.isCustom(e.prof); });
     if(varied.length){
@@ -984,6 +984,7 @@
     var x = facts(input, R), o = x.o;
     d.cover({ title: 'Capacity Expansion Study', subtitle: 'Least-cost plan for ' + R.an(F.mw(o.peak)) + ' MW power system, ' + (o.end > o.start ? o.start + ' to ' + o.end : String(o.start)),
       of: ['Case', R.cap([!x.many ? '' : o.growth > 0 ? 'demand growing ' + typed(o.growth) + '% a year' : o.growth < 0 ? 'demand falling ' + typed(-o.growth) + '% a year' : 'steady demand', o.carbon > 0 ? 'CO₂ at ' + sum(o.carbon, x.C) + ' a tonne' : 'no price on CO₂', x.nz !== null ? 'no CO₂ from ' + o.nzYear : ''].filter(Boolean).join(', '))] });
+    d.source('power', 'NASA Langley Research Center, *Prediction Of Worldwide Energy Resources (POWER)*, funded through the NASA Earth Science Division. Hourly weather for ' + R.list(x.vre.filter(function(e){ return CX.isLoc(e.prof) && CX.locFits(e.prof, o.climate); }).map(function(e){ return String(global.REW.read(e.prof.loc, e.kind).yr); }).filter(function(y, i, a){ return a.indexOf(y) === i; }).sort()) + '.', 'https://power.larc.nasa.gov/');
     summary(d, x, R);
     method(d, x, R);
     assumptions(d, x, R);

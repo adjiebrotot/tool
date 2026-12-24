@@ -49,8 +49,8 @@ export default Object.assign({}, base, {
   },
   facts: t => {
     if (t.sweep) return base.facts(t);
-    const f = t.runs.map(figures), last = t.runs.map(r => r.days[r.days.length - 1]), out = [], small = Math.max(...f.map(q => Math.max(q.final, q.dep))) < 1000, cell = v => t.cells.includes(v) ? /(?:)/ : v, M = v => (v < -0.005 ? '−' : '') + t.cur + grp(Math.abs(v), small ? 2 : 0);
-    if (t.runs.length <= 4) f.forEach((q, i) => out.push([5, 'the final value of ' + t.runs[i].name, M(q.final)], [5, 'its ROI', pc(q.roi)], [5, 'its market gain', cell(M(q.final - q.dep - last[i].int + last[i].fees))]));
+    const f = t.runs.map(figures), last = t.runs.map(r => r.days[r.days.length - 1]), out = [], small = Math.max(...f.map(q => Math.max(q.final, q.dep))) < 1000, cell = v => t.cells.includes(v) ? /(?:)/ : v, M = v => (v < -0.005 ? '−' : '') + t.cur + grp(Math.abs(v), small ? 2 : 0), r2 = v => +v.toFixed(small ? 2 : 0);
+    if (t.runs.length <= 4) f.forEach((q, i) => out.push([5, 'the final value of ' + t.runs[i].name, M(q.final)], [5, 'its ROI', pc(q.roi)], [5, 'its market gain', cell(M(r2(q.final) - r2(q.dep) - r2(last[i].int) + r2(last[i].fees)))]));
     if (t.runs.length <= 3) t.runs.forEach((r, i) => { if (f[i].low) out.push([5, 'the deepest shortfall of ' + r.name, long(f[i].low.date)]); if (r.assets.length > 1) r.assets.forEach(a => out.push([5, 'the share of ' + (a.ticker || a.sim) + ' in ' + r.name, cell(grp(100 * a.end / f[i].final, 1) + '%')])); });
     if (t.runs.length === 1 && f[0].mwr != null) out.push([1, 'the yearly return', p1(Math.abs(f[0].mwr)) + ' a year']);
     if (!t.real && t.exec === 'next-open') t.runs.forEach(r => { if (r.method === 'constant-allocation' && r.period === 'monthly' && !r.rise && t.runs.length <= 4 && r.assets.every(a => cache[a.ticker] && a.ticker !== 'GAPS')) out.push([5, 'the final value of ' + r.name + ' from the price list', cell(M(again(r)))]); });

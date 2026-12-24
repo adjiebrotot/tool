@@ -21,8 +21,14 @@
     function left(){
       return x.out.map(function(o){ return o.why === 'rate' ? q(o) + ' is left out because it has no exchange rate.' : q(o) + ' is left out because ' + PATH[o.path] + ' in it runs out of cash in year ' + o.year + '.'; }).join(' ');
     }
-    var COUNT = function(k){ return R.count(k); };
+    var COUNT = function(k){ return R.count(k); }, MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+    var from = x.fxFrom;
+    if(x.multi){
+      var day = from.date && from.date.split('-');
+      d.source('ias', 'International Accounting Standards Board, *IAS 21 The Effects of Changes in Foreign Exchange Rates*, paragraph 21.', 'https://www.ifrs.org/issued-standards/list-of-standards/ias-21-the-effects-of-changes-in-foreign-exchange-rates/');
+      if(from.taken.length) d.source('rates', from.name + ', daily exchange rates' + (day ? ', ' + Number(day[2]) + ' ' + MONTHS[day[1] - 1] + ' ' + day[0] : '') + '.', from.url);
+    }
     d.cover({ title: 'Rent or Own, Compared', subtitle: n === 1 ? 'One scenario over ' + yrs(H) : R.cap(COUNT(n)) + ' scenarios over ' + yrs(H),
               of: [n === 1 ? 'Scenario' : 'Scenarios', C.length ? C.map(function(c){ return short(c.name); }).join(', ') : 'None'] });
 
@@ -103,7 +109,9 @@
     if(!x.budget.set || !x.cash.set) d.where([!x.budget.set && ['Ojm', 'what scenario j needs in month m: the repayment at the top of any floating range plus owning costs, or rent plus renting costs'], !x.cash.set && ['Nj', 'what scenario j needs up front'], x.multi && (!x.budget.set || !x.cash.set) && ['fjm', 'units of the currency of scenario j per unit of the base at month m']].filter(Boolean));
     if(x.multi){
       d.h('Exchange rates');
-      d.p('Each year’s balances are turned into ' + x.base + ' at the rate for that year end. Accumulated cost is turned into ' + x.base + ' cost by cost, at the rate on the day each is paid.');
+      d.p('Each year’s balances are turned into ' + x.base + ' at the rate for that year end. Accumulated cost is turned into ' + x.base + ' cost by cost, at the rate on the day each is paid {ref:ias}.',
+        from.taken.length && 'Today’s ' + (from.taken.length === 1 ? 'rate' : 'rates') + ' for ' + R.list(from.taken) + ' against ' + x.base + (from.taken.length === 1 ? ' is' : ' are') + ' from published daily rates {ref:rates}.',
+        from.typed.length && 'Today’s ' + (from.typed.length === 1 ? 'rate' : 'rates') + ' for ' + R.list(from.typed) + ' against ' + x.base + ' ' + (from.typed.length === 1 ? 'was' : 'were') + ' entered for this comparison.');
       d.math('base');
       d.where([['xbase', 'an amount in the base currency at the end of year t'], ['fjm', 'units of the currency of scenario j per unit of the base at month m']]);
       if(x.path === 'parity'){
@@ -127,18 +135,6 @@
     d.where([['V', 'the home’s value after t years'], ['P', 'property price'], ['g', 'house price growth'], ['Rt', 'rent a month in year t'], ['R1', 'rent a month in the first year'], ['gR', 'rent growth']]);
     d.h('Accumulated cost');
     d.p('Accumulated cost adds up what a path pays and does not get back: for the owner ' + (!loans.length ? 'the setup costs and the costs of owning' : 'the setup costs, the costs of owning and the loan’s ' + (loans.some(function(s){ return !s.costInterestOnly; }) ? 'interest, or its whole repayments where the scenario counts them' : 'interest, not the principal repaid')) + '; for the renter the rent and the costs of renting.');
-
-    // The dataset and the standard the method follows. One currency uses neither.
-    if(x.multi){
-      var from = x.fxFrom, MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      var day = function(iso){ var p = iso.split('-'); return Number(p[2]) + ' ' + MONTHS[p[1] - 1] + ' ' + p[0]; };
-      d.h('References');
-      d.bullets([
-        from.taken.length && 'Exchange rates today, ' + R.list(from.taken) + ' against ' + x.base + ': ' + from.name + ', rates dated ' + day(from.date) + '.',
-        from.typed.length && 'Exchange rates today, ' + R.list(from.typed) + ' against ' + x.base + ': entered for this comparison.',
-        'IAS 21, The Effects of Changes in Foreign Exchange Rates, paragraph 21: each cost is translated at the rate on its date.'
-      ]);
-    }
 
     /* ── 3 ── */
     d.section('Assumptions');
@@ -173,7 +169,12 @@
 
     /* ── 4 ── */
     d.section('Input Data');
-    d.p('These are the inputs of the ' + (n === 1 ? 'scenario.' : 'scenarios compared.') + (x.multi ? ' Each scenario’s amounts are in its own currency.' : ''));
+    // Homes of the Quick Start: their figures come from public data, which the report cites.
+    var sets = x.cols.map(function(c){ return { c: c, set: global.RvoReport.collected(c.state) }; }).filter(function(s){ return s.set; }), cited = {}, keys = [];
+    var once = function(v, i, a){ return a.indexOf(v) === i; }, homes = sets.map(function(s){ return 'a ' + global.RVO_QS.type(s.set.type).name.en.toLowerCase() + ' in ' + s.set.city; }).filter(once), dates = sets.map(function(s){ return s.set.month; }).filter(once);
+    sets.forEach(function(s){ s.set.sources.forEach(function(q){ if(cited[q.url]) return; cited[q.url] = 1; keys.push('home' + keys.length); d.source(keys[keys.length - 1], q.name.replace(/\.$/, '') + '.', q.url); }); });
+    d.p('These are the inputs of the ' + (n === 1 ? 'scenario.' : 'scenarios compared.') + (x.multi ? ' Each scenario’s amounts are in its own currency.' : ''),
+      sets.length > 0 && 'The price and the rent' + (sets.length === n ? n === 1 ? '' : ' of every scenario' : ' of ' + R.list(sets.map(function(s){ return q(s.c); }))) + ' are the tool’s figures for ' + R.list(homes) + (dates.length === 1 ? ' as of ' + MONTHS[dates[0].slice(5) - 1] + ' ' + dates[0].slice(0, 4) : '') + ', drawn from public sources {ref:' + keys.join(',') + '}.');
     var inp = x.inputs, FREQ = { yearly: 'a year', monthly: 'a month', weekly: 'a week' };
     var LABEL = { currency: 'Currency', fxRate: 'Exchange rate today', price: 'Property price', deposit: 'Down payment', loanType: 'Mortgage type', costCounts: 'Accumulated cost counts', rate: 'Mortgage rate', periods: 'Mortgage rate schedule', term: 'Mortgage term',
                   growth: 'House price growth', selling: 'Selling cost', setup: 'Setup cost', owning: 'Ongoing costs of owning', setupList: 'Setup costs', owningList: 'Ongoing costs of owning', rent: 'Rent', rentGrowth: 'Rent growth', renting: 'Ongoing costs of renting', rentingList: 'Ongoing costs of renting' };

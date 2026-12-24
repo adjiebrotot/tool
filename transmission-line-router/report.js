@@ -25,6 +25,8 @@
     var x = facts(input, R);
     var map = R.stage(10, {}, function(){ return R.vector(input.svg()); });
     map.maxH = 375;
+    d.source('osm', 'OpenStreetMap contributors, *OpenStreetMap*, map data under the Open Database License (ODbL).', 'https://www.openstreetmap.org/copyright');
+    d.source('tiles', 'Mapzen and Tilezen, *Terrain Tiles*, Registry of Open Data on AWS. Elevation drawn from open datasets such as SRTM, 3DEP and GMTED2010, courtesy of the U.S. Geological Survey.', 'https://registry.opendata.aws/terrain-tiles/');
     cover(d, x, R);
     summary(d, x, R);
     methodology(d, x, R);
@@ -208,7 +210,7 @@
       var full = list.reduce(function(t, q){ return t + Math.round(q[1]); }, 0) === 100;
       var said = function(q, i){ return q[0] + ' ' + (full || i < list.length - 2 ? pctOf(Math.round(q[1])) : 'the rest'); };
       make = list.length === 1 ? (some ? 'Almost all of the estimate is ' : 'The whole estimate is ') + list[0][0] + '.' : R.cap(list[0][0]) + (list[0][0] === 'angle points' ? ' make up ' : ' is ') + pctOf(Math.round(list[0][1])) + ' of the estimate, with ' + R.list(list.slice(1).map(said)) + '.';
-    } else make = 'Every unit cost is zero, so the estimate is nothing and the path only reflects where it may go.';
+    } else make = 'Building, the easement and angle points all come at no cost here, so the estimate is nothing and the path only reflects where it may go.';
     var slopeAdd = x.slope && x.o.slopePart > 0.005 * x.cost ? 'Sloping ground accounts for ' + x.money(x.o.slopePart) + ' of the construction.' : '';
     d.p(make, slopeAdd, x.angles > 0 && 'The path has ' + angleWords(x, R) + '.');
 
@@ -271,12 +273,12 @@
       x.anyAvoid && 'Within ' + metres(x.zone, R) + ' of either end, avoided ground may be crossed at its normal cost.',
       own && (own === 1 ? p.custom[0].name + ', an area drawn for this study, takes the place of whatever the map shows under it.'
         : R.list(p.custom.map(function(c){ return c.name; })) + ', areas drawn for this study, take the place of whatever the map shows under them. Where two overlap, the later one counts.'),
-      'Land use is OpenStreetMap’s' + (src === 'qs' ? ', from a copy saved before this study' : src ? ', downloaded for this study' : '') + '. Land with nothing mapped counts as open land.',
+      'Land use is OpenStreetMap’s {ref:osm}' + (src === 'qs' ? ', from a copy saved before this study' : src ? ', downloaded for this study' : '') + '. Land with nothing mapped counts as open land.',
       x.noBuildings && 'Buildings were not included for a corridor this large.'
     ]);
     d.h('Ground');
     d.bullets([
-      x.slope ? 'Slope comes from AWS Terrain Tiles, about ' + R.group(tr.pixel) + ' m a pixel, and raises construction cost by class.' : tr.status === 'none' ? 'The ground is counted as flat, because its elevation did not load for this run.' : 'The ground is counted as flat, as chosen.',
+      x.slope ? 'Slope comes from AWS Terrain Tiles {ref:tiles}, about ' + R.group(tr.pixel) + ' m a pixel, and raises construction cost by class.' : tr.status === 'none' ? 'The ground is counted as flat, because its elevation did not load for this run.' : 'The ground is counted as flat, as chosen.',
       tr.status === 'part' && 'Some parts of the line had no elevation and count as flat.'
     ]);
     d.h('Route and design');
@@ -354,7 +356,7 @@
       : { label: 'Avoided ground bypassed', value: x.savM ? dist(x.savM, R) : 'None', sub: x.savM ? 'crossed by the straight line, outside approach zones' : 'none on either line, outside approach zones' };
     if(!x.anyAvoid && !x.sea) bypass = null;
     d.metrics([
-      { label: 'Estimated cost', value: x.money(x.cost), sub: x.cost <= 0 ? 'every unit cost is zero' : (x.versus === 'cheaper' || x.versus === 'dearer') && !x.adds(x.money, x.scost, x.cost, x.gap) ? 'straight line: ' + x.money(x.scost) : x.versus === 'cheaper' ? x.money(x.gap) + ' less than straight' : x.versus === 'dearer' ? x.money(x.gap) + ' more than straight' : x.versus === 'same' ? 'about the straight line’s' : 'line and angle points' },
+      { label: 'Estimated cost', value: x.money(x.cost), sub: x.cost <= 0 ? 'no charge for building, easement or angle points' : (x.versus === 'cheaper' || x.versus === 'dearer') && !x.adds(x.money, x.scost, x.cost, x.gap) ? 'straight line: ' + x.money(x.scost) : x.versus === 'cheaper' ? x.money(x.gap) + ' less than straight' : x.versus === 'dearer' ? x.money(x.gap) + ' more than straight' : x.versus === 'same' ? 'about the straight line’s' : 'line and angle points' },
       { label: 'Route length', value: dist(x.len, R), sub: against(x, R) },
       bypass,
       { label: 'Angle points', value: R.group(x.angles), sub: x.angles ? (x.angles === 1 ? 'a turn of ' : 'the sharpest ') + x.sharp + '°' : 'straight end to end' }

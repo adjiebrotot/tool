@@ -466,7 +466,7 @@
         x.uc && x.fixedOn.length > 0 && R.cap(w.names(x.fixedOn)) + ' cannot be switched off and never ' + (one(x.fixedOn) ? 'runs below its' : 'run below their') + ' minimum.',
         x.uc && !x.one && [init1.length && (!init0.length && x.com.length > 1 ? 'Every unit that can be switched off' : R.cap(w.names(init1))) + (single(init1, init0) ? ' enters' : ' enter') + ' the first hour already on' + (up ? ', having met ' + (single(init1, init0) ? 'its' : 'their') + ' minimum up time' : '') + '.',
           init0.length && (!init1.length && x.com.length > 1 ? 'Every unit that can be switched off' : R.cap(w.names(init0))) + (single(init0, init1) ? ' enters ' : ' enter ') + (init1.length ? 'it' : 'the first hour') + ' off' + (dn ? ', having met ' + (single(init0, init1) ? 'its' : 'their') + ' minimum down time' : '') + '.'].filter(Boolean).join(' '),
-        x.sited.length > 0 && R.cap(w.names(x.sited)) + ' ' + (x.sited.length === 1 ? R.verb(x.sited[0].nm, 'follows', 'follow') : 'follow') + ' the weather of the same dates in ' + yearsOf(x, R) + ', hour by hour, after the losses of a typical installation.',
+        x.sited.length > 0 && R.cap(w.names(x.sited)) + ' ' + (x.sited.length === 1 ? R.verb(x.sited[0].nm, 'follows', 'follow') : 'follow') + ' the weather of the same dates in ' + yearsOf(x, R) + ' {ref:power}, hour by hour, after the losses of a typical installation.',
         x.unsited.length > 0 && 'No weather was available for ' + w.names(x.unsited) + ', which ' + (x.unsited.length === 1 ? 'runs' : 'run') + ' on ' + (x.unsited.length === 1 ? 'its' : 'their') + ' hourly shape instead.',
         x.curved.length > 0 && 'A marginal cost that rises with output is followed in ' + ED.CURVE_PIECES + ' straight pieces, so a price can step from one piece to the next.',
         'No unit fails, and none is held back as a reserve.',
@@ -527,6 +527,7 @@
   function inputs(d, x, w, R){
     var o = x.o, ED = x.ED, B = function(e){ return ED.nameOf(x.by[e.bus]); }, $ = x.C ? x.C + '/MWh' : 'per MWh', cur = x.C ? ' (' + x.C + ')' : '';
     d.p('This section holds what the run was given, as it was entered. Power is in megawatts (MW)' + (x.C ? ' and money in ' + x.C : '') + '.');
+    if(published(x)) d.p('The network is the PJM five-bus system {ref:pjm}: its lines, units and costs are as published, and so are its loads at their peak.');
     d.h('The Study');
     var kv = x.buses.map(function(b){ return b.v_nom; }).filter(function(v, i, a){ return a.indexOf(v) === i; });
     d.pairs([x.name && ['System', x.name],
@@ -571,7 +572,7 @@
       if(x.sited.length){
         d.p('Solar and wind output comes from hourly weather at the places in {tab:inSite}.');
         table(d, 'inSite', 'Where the weather comes from', x.sited.slice(0, KEEP), [[LEFT('Unit'), function(g){ return g.nm; }], [LEFT('Place'), function(g){ var l = x.W.read(g.e.loc, g.kind), at = coord(l); return l.name ? l.name + '\n' + at : at; }], [NUM('Weather\nyear'), function(g){ return String(x.W.read(g.e.loc, g.kind).yr); }],
-          [LEFT('Installation'), function(g){ var l = x.W.read(g.e.loc, g.kind); return g.kind === 'pv' ? (l.trk === 'fix' ? 'Panels fixed at ' + x.W.tiltOf(l) + '°' : l.trk === '2ax' ? 'Two-axis tracking' : 'Single-axis tracking') + '\nDC to AC ratio ' + l.ilr : 'Hub at ' + l.hub + ' m\n' + l.ci + ' to ' + l.co + ' m/s, rated at ' + l.vr; }]], 'Hourly weather from NASA POWER.');
+          [LEFT('Installation'), function(g){ var l = x.W.read(g.e.loc, g.kind); return g.kind === 'pv' ? (l.trk === 'fix' ? 'Panels fixed at ' + x.W.tiltOf(l) + '°' : l.trk === '2ax' ? 'Two-axis tracking' : 'Single-axis tracking') + '\nDC to AC ratio ' + l.ilr : 'Hub at ' + l.hub + ' m\n' + l.ci + ' to ' + l.co + ' m/s, rated at ' + l.vr; }]], 'Hourly weather from NASA POWER {ref:power}.');
       }
     }
 
@@ -947,11 +948,18 @@
     var w = words(x, R), pics = figures(input, x, w, R);
     d.cover({ title: x.uc ? 'Unit Commitment Study' : 'Economic Dispatch Study', subtitle: 'Least-cost operation over ' + (x.one ? 'one hour' : H24(x, w, R)) + ' from ' + x.date(0, true),
       of: ['System', x.name || R.cap(R.count(x.gens.length)) + ' generating unit' + (x.gens.length === 1 ? '' : 's') + ', ' + R.count(x.loads.length) + ' load' + (x.loads.length === 1 ? '' : 's')] });
+    d.source('pjm', 'Li, F. and Bo, R., “Small Test Systems for Power System Economic Studies”, *IEEE Power and Energy Society General Meeting*, 2010.', 'https://doi.org/10.1109/PES.2010.5589973');
+    d.source('power', 'NASA Langley Research Center, *Prediction Of Worldwide Energy Resources (POWER)*, funded through the NASA Earth Science Division. Hourly weather for ' + yearsOf(x, R) + '.', 'https://power.larc.nasa.gov/');
     d.section('Executive Summary'); summary(d, x, w, R);
     d.section('Methodology'); method(d, x, w, R);
     d.section('Assumptions'); assumptions(d, x, w, R);
     d.section('Input Data'); inputs(d, x, w, R);
     d.section('Results'); results(d, x, w, R, pics);
+  }
+  // Whether the run is still the published five-bus system: every element of it, whatever it is called and wherever it is drawn.
+  function published(x){
+    var bare = function(m){ return JSON.stringify(m.el.map(function(e){ var o = {}; Object.keys(e).sort().forEach(function(k){ if(k !== 'at' && k !== 'name' && k !== '_at') o[k] = e[k]; }); return o; })); };
+    return bare(x.ED.load(x.ED.compact(x.m))) === bare(x.ED.load(x.ED.PRESETS.pjm5.model));
   }
   function H24(x, w, R){ return x.H === 24 ? 'one day' : w.span; }
 

@@ -81,7 +81,7 @@ function methodology(d, input, R, F, X, sweep){
   d.where([['A', 'cash the buyer has on the day'], ['C', 'the cash price'], D && ['D', 'down payment'], F0 && ['F0', 'fee paid on the day'], ['W', 'cash still invested after repayment k'], ['Rk', 'repayment k'], a && ['a', 'admin fee on each repayment'],
     ['i', 'return on cash over one repayment period'], ['n', 'number of repayments']]);
   d.h('Net Benefit');
-  d.p('Once the loan is repaid, nothing is owed on either path, so what is left can be compared directly. The difference is the Net Benefit: above zero, financing leaves the buyer with more; below zero, paying cash does.');
+  d.p((L.some(x => x.out >= 0) ? 'When the last repayment is due, each path is left with cash or with a shortfall counted as money owed, and the two can be compared directly.' : 'Once the loan is repaid, nothing is owed on either path, so what is left can be compared directly.') + ' The difference is the Net Benefit: above zero, financing leaves the buyer with more; below zero, paying cash does.');
   d.math('nb');
   if(L.length){
     d.h(one && !sweep ? 'The repayments' : 'Repayments');

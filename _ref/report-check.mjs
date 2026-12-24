@@ -147,7 +147,7 @@ async function one(tool, name, run, first) {
     /* The words */
     const refs = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'refs').flatMap(b => b.items)), REFS = lang === 'id' ? 'Referensi' : 'References';
     check(who, 'R5 the six sections', heads.join('|') === (refs.length ? SECTIONS[lang].toSpliced(5, 0, REFS) : SECTIONS[lang]).join('|'), heads.join('|'));
-    const cites = [...JSON.stringify(m.sections.filter(s => s.title !== REFS)).matchAll(/\[(\d+(?:, \d+)*)\](?=[^\d])/g)].filter(q => !/"rows":$/.test(q.input.slice(0, q.index))).flatMap(q => q[1].split(', ').map(Number)), firsts = [...new Set(cites)];
+    const cites = [...JSON.stringify(m.sections.filter(s => s.title !== REFS)).matchAll(/\[(\d+(?:(?:, |–)\d+)*)\](?=[^\d])/g)].filter(q => !/"rows":$/.test(q.input.slice(0, q.index))).flatMap(q => q[1].split(', ').flatMap(s => { const [a, b = a] = s.split('–').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); })), firsts = [...new Set(cites)];
     check(who, 'R5 every source is cited, in order', refs.every((r, i) => r.n === i + 1 && firsts[i] === i + 1) && refs.every(r => r.text.trim() && (!r.url || /^https?:\/\/\S+$/.test(r.url))), firsts.join(' ') + ' of ' + refs.length);
     const flat = t => { t = String(t).replace(/\u00a0/g, ' '); return lang === 'id' ? t.replace(/\*([^*]+)\*/g, '$1') : t; };
     const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []).map(flat);

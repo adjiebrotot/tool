@@ -257,6 +257,13 @@
     return I.pct(share);
   };
 
+  // The numbers of the sources behind one sentence: 1, 2 or, from three in a row, 4–9.
+  function numbers(list){
+    var out = [];
+    list.sort(function(a, b){ return a - b; }).forEach(function(n){ var q = out[out.length - 1]; if(q && n === q[1] + 1) q[1] = n; else if(!q || n > q[1]) out.push([n, n]); });
+    return out.map(function(q){ return q[1] - q[0] > 1 ? q[0] + '–' + q[1] : q[0] === q[1] ? q[0] : q[0] + ', ' + q[1]; }).join(', ');
+  }
+
   /* ── A report as it is written ── */
   function Doc(tool, def, o){
     this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.refs = {}; this.cited = []; this.n = { fig: 0, tab: 0, eq: 0 };
@@ -305,7 +312,7 @@
     },
     end: function(){
       var names = this.names, cited = this.cited;
-      var cite = function(s){ return s.replace(/ ?\{ref:([^}]+)\}/g, function(m, ks){ return (m[0] === ' ' ? '\u00a0' : '') + '[' + ks.split(',').map(function(k){ return cited.indexOf(k) + 1; }).sort(function(a, b){ return a - b; }).join(', ') + ']'; }); };
+      var cite = function(s){ return s.replace(/ ?\{ref:([^}]+)\}/g, function(m, ks){ return (m[0] === ' ' ? '\u00a0' : '') + '[' + numbers(ks.split(',').map(function(k){ return cited.indexOf(k) + 1; })) + ']'; }); };
       var fill = function(v){
         if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : cite(v).replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
         if(Array.isArray(v)) return v.map(fill);

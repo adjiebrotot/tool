@@ -13,6 +13,11 @@
      .up, .down   { at, v }: the year a is furthest ahead and furthest behind (null when it never is)
      .widens the gap never narrows from .since to the end (needs two years or more)
 
+   RvoReport.collected(S)   the Quick Start home whose price and rent these inputs still are, or null
+     .type    its key in RVO_QUICKSTART.types, with .city, .month (its data's, YYYY-MM)
+     .whole   costs, growth, rates and loan are still its own too
+     .sources [{ name, url }]: what it was collected from, all of its city's when .whole
+
    RvoReport.draw(R, charts)   charts: { key: { x, y, tick(v), lines, legend, h } } → { key: picture }
      x, y     axis titles; tick(v) writes a value on the y axis
      lines    [{ color (a hex colour or a CSS variable name), dash, data: one a year from 0, band: [lo, hi] }]
@@ -22,6 +27,24 @@
   'use strict';
   var EVEN = 0.5;
   function side(d){ return d > EVEN ? 'a' : d < -EVEN ? 'b' : 'tie'; }
+  var REST = ['downPaymentPct', 'mortgageTerm', 'houseGrowth', 'sellingCostPct', 'setupCost', 'setupCostType', 'ownOngoingCost', 'ownOngoingCostFreq', 'ownOngoingCostType', 'ownOngoingInflation',
+    'rentInflation', 'rentOngoingCost', 'rentOngoingCostFreq', 'rentOngoingCostType', 'rentOngoingInflation', 'riskFreeRate'];
+  function collected(S){
+    var QS = global.RVO_QS, D = global.RVO_QUICKSTART, best = null;
+    if(!QS || !D) return null;
+    D.cities.forEach(function(c){
+      Object.keys(c.homes).forEach(function(k){
+        var p = QS.preset(QS.id(c.key, k));
+        if(Number(S.propertyPrice) !== p.propertyPrice || Number(S.rentAmount) !== p.rentAmount || S.rentFreq !== p.rentFreq) return;
+        var n = REST.filter(function(f){ return String(S[f]) === String(p[f]); }).length, span = function(q){ return JSON.stringify((q.ratePeriods || []).map(function(r){ return [Number(r.toYear), Number(r.rateMin), Number(r.rateMax)]; })); };
+        var loan = S.mortgageMode === p.mortgageMode && (p.mortgageMode === 'detailed' ? span(S) === span(p) : Number(S.mortgageRate) === p.mortgageRate);
+        if(best && best.n >= n) return;
+        var whole = n === REST.length && loan && S.ownCostsMode !== 'detailed' && S.rentCostsMode !== 'detailed', own = c.homes[k].sources || [], seen = {};
+        best = { n: n, type: k, city: c.city, month: c.asOf, whole: whole, sources: (whole || !own.length ? own.concat(c.sources) : own).filter(function(s){ return !seen[s.url] && (seen[s.url] = 1); }) };
+      });
+    });
+    return best;
+  }
   function lead(a, b){
     var turns = [], first = null, last = null, level = 0, up = null, down = null;
     a.forEach(function(v, y){
@@ -79,5 +102,5 @@
       return out;
     });
   }
-  global.RvoReport = { lead: lead, draw: draw };
+  global.RvoReport = { collected: collected, lead: lead, draw: draw };
 })(window);

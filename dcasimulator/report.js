@@ -58,11 +58,11 @@ function PHRASE(sp, r){
 
 function write(d, input, R){
   const x = facts(input, R), F = x.F, runs = input.runs;
-  this.disclaimer = x.disclaimer(x.tk, x.sims);
+  this.disclaimer = x.disclaimer(x.tk, x.sims); x.sources(d);
   const z = x.sweep;
   d.cover({ title: z ? 'Savings Plan Settings Study' : 'Savings Plan Study',
     subtitle: z ? x.clip(R.cap(z.set.map(s => s.the).join(' and ')), 70) + ', tested on ' + x.assets[0].label : runs.length === 1 ? 'Regular buying of ' + x.assets[0].label + ' over ' + x.long : x.sameAsset ? R.cap(R.count(runs.length)) + ' ways of buying ' + x.assets[0].label + ' over ' + x.long : x.assets.length <= 3 ? R.list(x.assets.map(a => a.label)) + ', bought little by little over ' + x.long : R.cap(R.count(runs.length)) + ' plans for regular buying over ' + x.long,
-    of: [z ? 'Plan' : runs.length === 1 ? 'Plan' : 'Plans', x.clip(runs.map(r => r.plain).join(', '), 90)] });
+    of: [z ? 'Plan' : runs.length === 1 ? 'Plan' : 'Plans', x.clip(runs.map(r => r.plain).join(', '), 240)] });
   d.section('Executive Summary'); if(z) z.summary(d, 'The plan ' + runs[0].q + ' puts ' + runs[0].amt + ' into ' + runs[0].as.first + ', ' + runs[0].rule.when + ', from ' + F.date(x.from) + ' to ' + F.date(x.to) + '.', 'No fee and no tax is taken off.'); else summary(d, x, input, R);
   d.section('Methodology'); method(d, x, input, R);
   d.section('Assumptions'); assumptions(d, x, input, R);
@@ -84,7 +84,7 @@ function summary(d, x, input, R){
   d.p.apply(d, x.answer(F.many(A ? A.trades : 0, 'purchase'), 'bought anything'));
   if(x.idle.length) d.p(R.list(x.idle.map(r => r.q + ' ' + r.why)) + '.');
   // The way there, and what a year of it was worth.
-  if(k === 1) d.p(x.underWords(live), x.yearWords(), A.m.sharpe != null && A.m.sharpe >= 0 && 'Its Sharpe ratio, the return above a risk-free ' + F.rate(input.rf) + ' a year for the swings in value on the way, was ' + F.ratio(A.m.sharpe) + '.');
+  if(k === 1) d.p(x.underWords(live), x.yearWords(), A.m.sharpe != null && A.m.sharpe >= 0 && 'Its Sharpe ratio was ' + F.ratio(A.m.sharpe) + '. That sets what it earned above the risk-free rate of ' + F.rate(input.rf) + ' a year against how much its value swung on the way.');
   else { d.p(x.leadWords(), x.underWords(live)); d.p(x.yearWords(), x.sharpeWords(+input.rf > 0 && 'the risk-free rate of ' + F.rate(input.rf) + ' a year')); }
   const hind = live.filter(r => r.rule.hind);
   d.p.apply(d, x.trust(x.tk, x.sims, ['No fee and no tax is taken off.', hind.length && R.list(hind.map(r => r.q)) + (hind.length === 1 ? ' picks its' : ' pick their') + ' days with hindsight, so ' + (hind.length === 1 ? 'it is a yardstick and not a plan' : 'they are yardsticks and not plans') + ' anyone could follow.', input.left.length && R.list(input.left.map(x.quote)) + (input.left.length === 1 ? ' is' : ' are') + ' left out, for want of prices.', '{sec:Assumptions} gives the rest.']));
@@ -102,7 +102,8 @@ function method(d, x, input, R){
     'monthly-top': 'The month’s highest close: one purchase a month, on the day that turns out to have the highest close. It is known only once the month is over.', 'monthly-bottom': 'The month’s lowest close: one purchase a month, on the day that turns out to have the lowest close. It is known only once the month is over.',
     'weekly-top': 'The week’s highest close: one purchase a week, on the day that turns out to have the highest close. It is known only once the week is over.', 'weekly-bottom': 'The week’s lowest close: one purchase a week, on the day that turns out to have the lowest close. It is known only once the week is over.' };
   const fixed = used.filter(s => item[s]); if(fixed.length === 1) d.p(item[fixed[0]]); else d.bullets(fixed.map(s => item[s]));
-  if(T) d.p('A plan that waits for a signal buys at most once a ' + (runs.filter(r => r.rule.sig).every(r => r.rule.per === T.rule.per) ? T.rule.per : 'period, a month or a week') + ', on the first day its rule holds.', runs.some(r => r.rule.sig && r.rule.eom) && 'If the rule holds on no day, a plan that is set to do so buys on the period’s last trading day.', runs.some(r => r.rule.sig && !r.rule.eom) && 'A plan without that fallback skips the period, and its money for it never goes in.');
+  const eom = runs.some(r => r.rule.sig && r.rule.eom) || keys.includes('eom'), skip = runs.some(r => r.rule.sig && !r.rule.eom) || keys.includes('eom');
+  if(T) d.p('A plan that waits for a signal buys at most once a ' + (!keys.includes('period') && runs.filter(r => r.rule.sig).every(r => r.rule.per === T.rule.per) ? T.rule.per : 'period, a month or a week') + ', on the first day its rule holds.', eom && 'If the rule holds on no day, a plan that is set to do so buys on the period’s last trading day.', skip && (eom ? 'A plan without that fallback skips the period, and its money for it never goes in.' : 'A period in which the rule holds on no day is skipped, and its money never goes in.'));
   if(has(MOMENTUM)){ d.p('The move is measured from the close of the period’s first trading day.', used.includes('momentum-dip') && 'A dip counts once the move is at or below minus the threshold.', used.includes('momentum-peak') && 'A rise counts once the move is at or above the threshold.'); d.math('move'); d.where([['mt', 'move on day t'], ['Ct', 'close on day t'], ['C1', 'close on the period’s first trading day']]); }
   x.signals(d, used.concat(runs.filter(r => r.rule.st === 'tech-bollinger').map(r => r.tech.bbTrigger === 'reclaim' ? 'bb-reclaim' : 'bb-touch')));
   d.h('What a purchase gets');
@@ -157,13 +158,13 @@ const COLS = F => [{ head: 'Final\nvalue', get: m => F.M(m.final) }, { head: 'Pu
 const own = r => ({ final: r.final, dep: r.dep, roi: r.dep > 0 ? r.roi : null, trades: r.trades == null ? r.buys.length : r.trades, twr: r.m.cagrTwr, mwr: r.m.cagrMwr, sharpe: r.m.sharpe, sortino: r.m.sortino });
 function results(d, x, input, R){
   const F = x.F, runs = input.runs, N = runs.length, live = x.live, A = x.best, cols = COLS(F), D = x.dates;
-  if(N === 1) d.metrics([{ label: 'Final value', value: F.M(A.final), sub: 'on ' + F.day(x.to) }, { label: 'Money put in', value: F.M(A.dep), sub: F.many(A.trades, 'purchase') }, { label: A.net < 0 ? 'Loss' : 'Gain', value: F.M(Math.abs(A.net)), sub: 'ROI ' + F.pc(A.roi) }, A.m.cagrMwr != null && { label: 'Return a year', value: F.pc(A.m.cagrMwr), sub: 'CAGR (MWR)' }].filter(Boolean));
+  if(N === 1) d.metrics([{ label: 'Final value', value: F.M(A.final), sub: 'on ' + F.day(x.to) }, { label: 'Money put in', value: F.M(A.dep), sub: F.many(A.trades, 'purchase') }, { label: A.net < 0 ? 'Loss' : 'Gain', value: F.M(Math.abs(F.diff(A.final, A.dep))), sub: 'ROI ' + F.pc(A.roi) }, A.m.cagrMwr != null && { label: 'Return a year', value: F.pc(A.m.cagrMwr), sub: 'CAGR (MWR)' }].filter(Boolean));
   else if(N <= 4) d.metrics(runs.map(r => ({ label: x.clip(r.plain, 26), value: F.M(r.final), sub: 'ROI ' + F.pc(r.roi) })));
-  else d.metrics([{ label: x.same ? 'Highest final value' : 'Final value of the best', value: F.M(A.final), sub: x.clip(A.plain, 30) }, { label: 'Its return', value: F.pc(A.roi), sub: 'ROI' }, { label: 'Lowest return', value: F.pc(Math.min(...live.map(r => r.roi))), sub: x.clip(live.reduce((p, q) => q.roi < p.roi ? q : p).plain, 30) }]);
+  else d.metrics([{ label: x.same ? 'Highest final value' : 'Final value at the highest ROI', value: F.M(A.final), sub: x.clip(A.plain, 30) }, { label: 'Its return', value: F.pc(A.roi), sub: 'ROI' }, { label: 'Lowest return', value: F.pc(Math.min(...live.map(r => r.roi))), sub: x.clip(live.reduce((p, q) => q.roi < p.roi ? q : p).plain, 30) }]);
   d.h(N === 1 ? 'The result in full' : 'The plans side by side');
   d.p('{tab:sum} gives the figures ' + (N === 1 ? 'of the plan' : 'of each plan') + (input.real ? ', in ' + x.moneyOf : '') + '.');
   const rows = runs.map(r => [r.plain].concat(cols.map(c => c.get(own(r))))), dash = rows.some(r => r.includes('–'));
-  d.table('sum', { caption: N === 1 ? 'The result' : 'The result of each plan', cols: [{ head: 'Plan', left: true }].concat(cols.map(c => ({ head: c.head }))), rows, note: dash ? 'A dash marks a figure with too little behind it, such as a yearly rate on less than 30 days.' : '' });
+  x.table(d, 'sum', { caption: N === 1 ? 'The result' : 'The result of each plan', cols: [{ head: 'Plan', left: true }].concat(cols.map(c => ({ head: c.head }))), rows, note: dash ? 'A dash marks a figure with too little behind it, such as a yearly rate on less than 30 days.' : '' });
   // The whole of regular buying in a line: the last price over the average price paid.
   const cost = (live.length > 3 ? [A, x.last] : live).filter(r => r.units > 0), pay = r => F.P(r.dep / r.units), last = r => F.P(r.final / r.units), avg = cost.some(r => r.trades > 1) ? ' on average' : '';
   d.p(cost.length > 1 && x.sameAsset ? (cost.every(r => pay(r) === pay(cost[0])) ? (cost.length === 2 ? 'Both' : 'All of them') + ' paid ' + pay(cost[0]) + ' for a unit' + avg + ', and the last price was ' + last(cost[0]) + '.' : 'What separates them is the price paid for a unit' + avg + ': ' + R.list(cost.map(r => pay(r) + ' in ' + r.q)) + ', against a last price of ' + last(cost[0]) + '.')

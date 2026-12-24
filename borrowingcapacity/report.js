@@ -189,14 +189,14 @@
     d.where([['A', 'counted (assessable) income, a year'], ['T', 'total tax, a year'], r.negGear > 0 && ['G', 'negative gearing add-back: the higher earner’s marginal rate on the rental loss'], ['N', 'net income, a month']].filter(Boolean));
 
     d.h('Living costs and commitments');
-    d.p('The lender takes the higher of the declared living costs and a benchmark for a household like this one, the Household Expenditure Measure (HEM). The benchmark here is a stand-in built from household size, income and city.');
+    d.p('The lender takes the higher of the declared living costs and a benchmark for a household like this one, the Household Expenditure Measure (HEM) {ref:hem}. The benchmark here is a stand-in built from household size, income and city.');
     d.math('hem');
     d.where([['b', '$1,850 a month for one applicant, $2,750 for two'], ['d', 'dependants'], ['c', 'cost-of-living index of the city without housing, Perth = 100'], ['f', 'factor of the income band, from 1.00 to 1.62'], ['E', 'living costs counted, a month']]);
     d.p('Every amount already promised elsewhere comes off what is left.', p.cardLimit > 0 && 'A credit card counts at a share of its whole limit, whether or not it is owed.',
       p.olBal > 0 && 'Other home and investment loans are reassessed at their rate plus the buffer, or the floor if higher.');
 
     d.h('From a monthly surplus to a loan');
-    d.p('The new loan is tested at a rate above the one offered: the product rate plus the buffer, and never below the lender’s floor. The room for a repayment is turned into the loan it can repay over the months tested' + (p.lmiCap && p.lmiRate > 0 ? ', and divided for the insurance premium added to the loan' : '') + '.');
+    d.p((r.assessRate > p.prodRate + 1e-9 ? 'The new loan is tested at a rate above the one offered: the product rate plus the buffer, and never below the lender’s floor.' : 'The new loan is tested at the rate offered, since no buffer is added and the lender’s floor is no higher.') + ' The room for a repayment is turned into the loan it can repay over the months tested' + (p.lmiCap && p.lmiRate > 0 ? ', and divided for the insurance premium added to the loan' : '') + '.');
     d.math('rate');
     d.math('room');
     d.math(r.lmiFactor > 1 ? 'serv_lmi' : 'serv');
@@ -225,22 +225,23 @@
     d.h('The test on the new loan');
     d.bullets([
       'The new loan is tested at ' + x.rate(r.assessRate) + ', ' + (p.prodRate + p.buffer >= p.floorRate - 1e-9
-        ? 'the ' + x.rate(p.prodRate) + ' product rate' + (p.buffer >= 0.005 ? ' plus the ' + x.rate(p.buffer) + ' buffer' : ' with no buffer added')
+        ? 'the ' + x.rate(p.prodRate) + ' product rate' + (p.buffer >= 0.005 ? ' plus the ' + x.rate(p.buffer) + ' buffer' + (Math.abs(p.buffer - 3) < 1e-9 ? ' that APRA, the bank regulator, expects {ref:apra}' : '') : ' with no buffer added')
         : 'the lender floor, which is above the ' + x.rate(p.prodRate) + ' product rate' + (p.buffer >= 0.005 ? ' plus the ' + x.rate(p.buffer) + ' buffer' : ''))
         + ', as principal and interest over ' + x.yrs(x.years) + (x.ioYears ? ' after ' + x.yrs(x.ioYears) + ' of interest only' : '') + (p.umiReq > 0 ? ', with ' + x.money(p.umiReq) + ' a month left over' : '') + '.'
     ]);
 
     d.h('Income and tax');
+    const study = r.helpAmt > 0 && +p.helpThreshold === 67000 ? ' {ref:help}' : '';
     const shaded = x.shaded.map(s => s.short + ' at ' + x.pc(s.shade));
     d.bullets([
       !x.G ? 'No income is entered.' : !x.shaded.length ? 'The ' + x.money(x.G) + ' a year of income counts in full.'
         : 'Some income counts only in part (' + R.list(shaded) + '), so ' + x.money(r.grossAssessable) + ' of ' + x.money(x.G) + ' is assessed.',
       r.negGear > 0 && 'The ' + x.money(r.rentalLoss) + ' rental loss is negatively geared at the higher earner’s ' + x.pc(r.mRate * 100) + ' marginal rate.',
       r.rentalLoss > 0 && !p.negGear && 'The ' + x.money(r.rentalLoss) + ' rental loss earns no negative gearing add-back.',
-      'Tax is the ' + p.taxYear + ' resident scale with the Low Income Tax Offset and the Medicare levy'
-        + (r.surcharge > 0 || r.helpAsTax > 0 ? ', plus ' + out_([r.surcharge > 0 && 'the ' + x.money(r.surcharge) + ' Medicare levy surcharge for having no private hospital cover', r.helpAsTax > 0 && x.money(r.helpAsTax) + ' of study loan repayments'].filter(Boolean)) : '') + '.',
+      'Tax is the ' + p.taxYear + ' resident scale {ref:ato} with the Low Income Tax Offset {ref:lito} and the Medicare levy {ref:levy}'
+        + (r.surcharge > 0 || r.helpAsTax > 0 ? ', plus ' + out_([r.surcharge > 0 && 'the ' + x.money(r.surcharge) + ' Medicare levy surcharge {ref:mls} for having no private hospital cover', r.helpAsTax > 0 && x.money(r.helpAsTax) + ' of study loan repayments' + study].filter(Boolean)) : '') + '.',
       x.two && (x.split2 > 0 ? 'The two applicants are taxed as two people on a ' + x.pc(100 - x.split2) + ' / ' + x.pc(x.split2) + ' split of taxable income.' : 'All the income is taxed in the first applicant’s name.'),
-      r.helpAsCommitment > 0 && 'Study loan repayments of ' + x.money(r.helpCommMonthly) + ' a month count as a commitment, not as tax.',
+      r.helpAsCommitment > 0 && 'Study loan repayments of ' + x.money(r.helpCommMonthly) + ' a month' + study + ' count as a commitment, not as tax.',
       p.helpMode !== 'none' && !(r.helpAmt > 0) && 'No study loan repayment is due, the repayment income being at or under the ' + x.money(p.helpThreshold) + ' threshold.'
     ]);
 
@@ -518,7 +519,14 @@
   const lower = s => /^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 
   function write(d, input, R){
-    const x = facts(input, R), p = x.p;
+    const x = facts(input, R), p = x.p, ATO = 'https://www.ato.gov.au/', health = ATO + 'individuals-and-families/medicare-and-private-health-insurance/';
+    d.source('hem', 'Melbourne Institute, University of Melbourne, *Household Expenditure Measure*.', 'https://melbourneinstitute.unimelb.edu.au/publications/social-indicator-reports');
+    d.source('apra', 'Australian Prudential Regulation Authority, *Strengthening residential mortgage lending assessments*, letter to authorised deposit-taking institutions, 6 October 2021.', 'https://www.apra.gov.au/strengthening-residential-mortgage-lending-assessments');
+    d.source('ato', 'Australian Taxation Office, *Tax rates: Australian residents*, ' + p.taxYear.replace('-', '–') + '.', ATO + 'tax-rates-and-codes/tax-rates-australian-residents');
+    d.source('lito', 'Australian Taxation Office, *Low income tax offset*.', ATO + 'individuals-and-families/income-deductions-offsets-and-records/tax-offsets/low-income-tax-offset');
+    d.source('levy', 'Australian Taxation Office, *Medicare levy*.', health + 'medicare-levy');
+    d.source('mls', 'Australian Taxation Office, *Medicare levy surcharge income, thresholds and rates*.', health + 'medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates');
+    d.source('help', 'Australian Taxation Office, *Study and training loan repayment thresholds and rates*, 2025–26.', ATO + 'tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds');
     d.cover({ title: 'Borrowing Capacity Study',
       subtitle: x.priced ? 'A home loan for a ' + x.money(p.price) + ' purchase' : x.G ? 'What ' + x.money(x.G) + ' a year of income can borrow' : 'What a lender would lend',
       of: ['Borrower', R.cap(x.household) + ', ' + (p.city === 'Regional' ? 'regional Australia' : p.city)] });

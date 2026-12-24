@@ -45,7 +45,7 @@
   var air = 1;
   // A short last word keeps the one before it, so no paragraph ends on a line of its own.
   function close(t){ return t.replace(/ (\S{1,8})$/, '\u00a0$1'); }
-  // In an Indonesian report *a foreign word* is set in italics.
+  // In an Indonesian report *a foreign word* is set in italics, as the title of a source is in any report.
   var slant = false;
   function rich(t){
     if(!slant || String(t).indexOf('*') < 0) return t;
@@ -165,7 +165,7 @@
     var toc = [];
     // The contents stay on the cover: where every heading would not fit, the sections alone.
     var heads = m.sections.reduce(function(n, s){ return n + 1 + s.blocks.filter(function(b){ return b.t === 'h'; }).length; }, 0);
-    var tight = heads > 19, lh = heads > 24 ? 1.06 : 1.2;
+    var tight = heads > 19, lh = heads > 21 ? 1.06 : 1.2;
     m.sections.forEach(function(s, i){
       var line = function(n, t, id, sub){
         var z = sub ? 8.9 : 10.2;
@@ -213,7 +213,7 @@
     })).catch(function(e){ throw net(e); });
   }
   // The slanted face is for the foreign words of an Indonesian report, so only that one fetches it.
-  function allFaces(base, two, m){ return m.lang !== 'id' ? two : fonts(base, ['400i']).then(function(it){ return two.concat(it); }); }
+  function allFaces(base, two, m){ return m.lang !== 'id' && !m.sections.some(function(s){ return s.blocks.some(function(b){ return b.t === 'refs'; }); }) ? two : fonts(base, ['400i']).then(function(it){ return two.concat(it); }); }
   // The sections whose last page holds only a line or two, told by the mark set after each.
   function thin(ends){
     var at = ends.map(function(e){ return e.positions && e.positions[0] || { pageNumber: 0, verticalRatio: 1 }; });
