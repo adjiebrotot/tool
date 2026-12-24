@@ -31,8 +31,9 @@ import { DEFS, resolveParams } from './library.js';
 import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree } from './model.js';
 import { safety } from './classes.js';
 import { isLive, overhead } from './parts/connection.js';
-import { Geo, hang, roundedRun } from './geo.js';
+import { Geo, hang, roundedRun, sub } from './geo.js';
 import { bundleParts, supportIns } from './parts/structures.js';
+import { dress, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
 
 const D2R = Math.PI / 180;
@@ -516,6 +517,33 @@ function route(S, A, B, P, c, sf, yaw, off) {
 
 /* One conductor laid out: { route, paths, term, prims, run, ... }, prims in site coordinates. again: laid
    out once more over a scene it already stands in (a drag's preview). */
+/* What an end of a drawn conductor lands on, for its fitting (parts/leads.js): p its place (pointOf),
+   at this phase's. Nothing on a post insulator or a gantry's string, whose own clamps hold it. */
+function fitOn(S, it, p, at, P, c) {
+  const same = v => v && dist3(v, at) < 0.002, w = p.run ? [p.run[0], p.run[1], 0] : [1, 0, 0];
+  if (p.t === 'u') return { as: 'tap', w, R: p.bus && p.bus.type === 'tubular' ? c.tube / 2 : c.cond / 2 };
+  const R = p.o && S.els[p.o], I = p.o && S.items[p.o];
+  if (!R && !I) return { as: 'end' };
+  if (R && ['pi', 'gantry', 'mast'].includes(R.el.type)) return null;
+  // (the terminal's pad runs in towards its piece; what lands there already lies under this one)
+  const T = R && Object.values(R.term).find(t => t && t.a && t.b && [t.a, t.b].some(v => same(R.toWorld(v)))), o = T && (same(R.toWorld(T.a)) ? [T.b, T.a] : [T.a, T.b]).map(v => R.toWorld(v));
+  let lift = 0;
+  for (const b of S.bays) for (const v of b.conds || []) if (same(v.pts[0]) || same(v.pts.at(-1))) lift++;
+  for (const id in S.wires) if (id !== it.id && S.wires[id].paths) for (const v of S.wires[id].paths) if (same(v[0]) || same(v.at(-1))) lift++;
+  return { as: 'term', dir: o ? sub(o[0], o[1]) : null, lift, many: lift > 0 };
+}
+// A path moved s to its side between its ends, which stay where they are
+function beside(path, s) {
+  if (!s) return path;
+  const way = path.slice(1).map((q, i) => unit([q[0] - path[i][0], q[1] - path[i][1]]));
+  return path.map((p, i) => {
+    if (!i || i === path.length - 1) return p;
+    const a = way.slice(0, i).findLast(Boolean) || way.slice(i).find(Boolean), b = way.slice(i).find(Boolean) || a;
+    if (!a) return [p[0], p[1] + s, p[2]];
+    const k = s / Math.max(0.25, 1 + a[0] * b[0] + a[1] * b[1]);
+    return [p[0] - (a[1] + b[1]) * k, p[1] + (a[0] + b[0]) * k, p[2]];
+  });
+}
 export function layWire(S, d, it, again) {
   const y = wireYard(d, it), yi = y && S.yards.find(v => v.id === y.id), c = yi ? yi.c : wireFigs(d, it), sf = yi ? yi.sf : y ? safety(y) : { N: 1300, Npp: 1500, H: 3550 };
   const P = resolveParams(DEFS.wire, it.P, c), live = isLive(P.kind), over = overhead(P.kind);
@@ -523,7 +551,8 @@ export function layWire(S, d, it, again) {
   const place = e => [it.x + e.at[0], it.y + e.at[1], e.z != null ? e.z : over ? (P.z != null ? P.z : Math.max(sf.H / 1000 + 0.5, c.sup + c.ins)) : 0];
   const E = [it.a, it.b].map((e, i) => ends[i] || { p: e.at ? place(e) : [it.x, it.y, 5], ph: [e.at ? place(e) : [it.x, it.y, 5]], t: 'free', takes: [], o: null });
   const one = P.ph === '1' || !live || E.every(p => p.ph.length < 2 && p.t !== 'free');
-  const off = one ? [0] : [-P.p, 0, P.p];
+  // (cables no further apart than they are thick lie in a triangle, touching)
+  const tri = P.kind === 'cable' && !one && isTrefoil(P.p, P.d), off = one ? [0] : tri ? [-P.p / 2, 0, P.p / 2] : [-P.p, 0, P.p];
   // (a free end's phases stand abreast, square to the way there)
   E.forEach((p, i) => { if (p.t !== 'free' || one) return; const q = (it.pts && it.pts.length ? (i ? it.pts.at(-1) : it.pts[0]).map((v, k) => k < 2 ? v + (k ? it.y : it.x) : v) : E[1 - i].p), w = unit([q[0] - p.p[0], q[1] - p.p[1]]) || [1, 0], s = i ? -1 : 1; p.ph = off.map(o => [p.p[0] - w[1] * o * s, p.p[1] + w[0] * o * s, p.p[2]]); });
   const yG = y && y.bends ? ground(y) : null, yaw = yG ? yG.deg(yG.us(E[0].p[0], E[0].p[1])[2]) * D2R : y ? (y.rot || 0) * D2R : 0, prims = [], posts = [], neutral = ends.some(e => e && e.neutral);
@@ -558,9 +587,15 @@ export function layWire(S, d, it, again) {
         }
         runs.push(roundedRun(pts, Math.max(0.15, 3 * r)));
       } else for (let i = 0; i < path.length - 1; i++) runs.push(dist3(path[i], path[i + 1]) < 0.02 ? null : hang([path[i], path[i + 1]], { slack: Math.max(0.0005, 8 / 3 * sagK * sagK), dmax: 12, n: 10 }));
-      for (const pts of runs.filter(Boolean)) for (const q of bundleParts(pts, P.kind === 'cond' ? P.n : 1, r, { m: mat, t0: 0.4, t1: 0.4 })) prims.push(Object.assign(q, { m: mat }, live && !neutral ? { phase: k, yardId: y ? y.id : undefined } : {}));
-      // The clamp on a busbar
-      [E[0], E[1]].forEach((p, i) => { if (p.t !== 'u') return; const q = path.at(i ? -1 : 0); g.box(q[0], q[1], q[2] - 0.09, 0.16, 0.16, 0.18, 'alu'); });
+      const f = new Geo(), n = P.kind === 'cond' ? P.n : 1, laid = runs.filter(Boolean);
+      laid.forEach((pts, i) => {
+        const l = bundleParts(pts, n, r, { m: mat, t0: 0.4, t1: 0.4, sp: P.bsp / 1000, spec: P.spec });
+        for (const q of l) prims.push(Object.assign(q, q.only3d ? {} : { m: mat }, live && !neutral ? { phase: k, yardId: y ? y.id : undefined } : {}));
+        if (!S.drawingOnly && P.kind !== 'ew') dress(f, l.filter(q => q.k === 'tube'), i ? null : fitOn(S, it, E[0], path[0], P, c), i < laid.length - 1 ? null : fitOn(S, it, E[1], path.at(-1), P, c), { fit: P.fit === 'auto' ? '' : P.fit, A: c.Irf, Um: c.Um });
+      });
+      for (const q of f.p) prims.push(live && !neutral ? Object.assign(q, { phase: k, yardId: y ? y.id : undefined }) : q);
+      // The clamp on a busbar (a plain box on the drawings, and where a bundle or a tube is held)
+      [E[0], E[1]].forEach((p, i) => { if (p.t !== 'u') return; const q = path.at(i ? -1 : 0), b = g.box(q[0], q[1], q[2] - 0.09, 0.16, 0.16, 0.18, 'alu'); if (P.kind === 'cond' && n === 1) b.only2d = true; });
     });
     for (const q of g.p) prims.push(q.k === 'box' ? Object.assign(q, { yaw }) : q);
   } else {
@@ -575,8 +610,11 @@ export function layWire(S, d, it, again) {
     const down = p => [p[0], p[1], mid.length ? (p === a ? mid[0] : mid.at(-1))[2] : depth];
     C = [down(a), ...mid, down(b)].filter((p, i, l) => !i || dist3(p, l[i - 1]) > 0.05);
     F = phasesOf(C, E[0], E[1], off, P.ord === 'keep');
-    // (past its riser each core lies beside the others)
-    for (const path of F.paths) for (let i = 0; i < Math.max(1, one ? 1 : P.kind === 'cable' ? 1 : 1); i++) prims.push({ k: 'tube', pts: roundedRun(path, P.kind === 'earth' ? 0.15 : 0.6), r, m: mat, hid: 1 });
+    // (in a triangle the middle core lies on the other two)
+    if (tri) for (const p of F.paths[1].slice(1, -1)) p[2] += P.p * 0.866;
+    // Each phase's cables side by side, a set of the three beside the next, together again at the ends
+    const m = P.kind === 'cable' ? Math.max(1, P.n) : 1, gap = one ? 2 * P.d / 1000 : tri ? P.p + 2 * P.d / 1000 : 3 * P.p;
+    for (const path of F.paths) for (let i = 0; i < m; i++) prims.push({ k: 'tube', pts: roundedRun(beside(path, (i - (m - 1) / 2) * gap), P.kind === 'earth' ? 0.15 : 0.6), r, m: mat, hid: 1 });
   }
   const mid = F.paths[Math.floor(F.paths.length / 2)];
   let run = 0;

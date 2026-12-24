@@ -5,6 +5,7 @@ import { points, wiresOf, wireYard, runsOf, runWords, wireWords, runByHand, refI
 import { CONN_KINDS, overhead } from '../parts/connection.js';
 import { DEFS } from '../library.js';
 import { bundleN } from '../parts/structures.js';
+import { makeWords } from '../parts/leads.js';
 import { figs, findAny, gridOf } from '../model.js';
 import { h, num, text, select, group, two, iconBtn, fold } from './fields.js';
 
@@ -45,10 +46,13 @@ export function createWirePanel(app, kit) {
     const c = figs(wireYard(app.d, w) || {}), apply = (label, fn) => set(label, q => { q.P = Object.assign({}, q.P); fn(q.P); });
     wrap.appendChild(group(h('div', { class: 'group-title' }, 'What it is', h('button', { type: 'button', class: 'sdb-link', text: '↺ Restore defaults', title: 'Every parameter back to its default for its kind', onclick: () => set('Restore defaults', q => { q.P = q.P.kind ? { kind: q.P.kind } : {}; }) })),
       ...params(DEFS.wire, w.P, c, apply, { defs: { z: R.z } }),
+      wordsOf(R.P, R.c),
       app.d.yards.length > 1 ? select({ label: 'Sized for', value: (wireYard(app.d, w) || {}).id, opts: app.d.yards.map(v => [v.id, v.name]), tip: 'The switchyard whose voltage sets its size, spacing and clearances.', onChange: v => set('Size ' + w.desig, q => { q.yard = v; }) }) : null));
     wrap.appendChild(actions(btn('Run another', () => app.startWire(P.kind), 'edit'), delBtn('Delete', w.id)));
     return wrap;
   }
+  // The wires, section, mass and current its size and make come to (leads.js)
+  const wordsOf = (P, c) => { const s = makeWords(P, c); return s ? h('p', { class: 'field-sub', text: s }) : null; };
   function routeGroup(w, R, set, over) {
     const [E0, N0] = gridOf(app.d), drawn = !!w.pts, run = R.out.run, via = (R.via || []).map(id => (findAny(app.d, id) || { item: {} }).item.desig).filter(Boolean);
     const said = (drawn ? 'Bent by hand' : over ? 'Routed by the tool' : via.length ? 'In ' + via.join(', ') : 'Buried direct') + ', ' + run.toFixed(1) + ' m' + (over && R.z != null ? ', at ' + R.z.toFixed(1) + ' m' : '') + (R.posts && R.posts.length ? ', on ' + R.posts.length + ' post insulators' : '') + '.';
@@ -77,7 +81,8 @@ export function createWirePanel(app, kit) {
         cable ? null : select({ label: 'Conductor', value: own.k || '', opts: [['', 'As the bay is laid out'], ['cond', 'Flexible'], ['tube', 'Tubular']], onChange: v => set('Change a conductor', o => { if (v) o.k = v; else delete o.k; }) }),
         two(num({ label: 'Diameter', unit: 'mm', value: own.d || d0, def: d0, custom: !!own.d, min: 5, max: 400, step: 1, onChange: v => set('Size a conductor', o => { if (v) o.d = v; else delete o.d; }) }),
           cable ? h('div') : r.kind === 'tube' ? h('div') : num({ label: 'Conductors per phase', value: r.n, def: n0, custom: !!own.n, min: 1, max: 6, step: 1, onChange: v => set('Size a conductor', o => { if (v) o.n = v; else delete o.n; }) })),
-        text({ label: 'Make', value: own.spec || '', tip: 'What it is made of, for the schedule (AAC 800 mm\u00b2, 6063-T6 tube).', onChange: v => set('Name a conductor', o => { if (v) o.spec = v; else delete o.spec; }) })));
+        text({ label: 'Make', value: own.spec || '', tip: 'What it is made of, for the schedule (AAC 800 mm\u00b2, 6063-T6 tube).', onChange: v => set('Name a conductor', o => { if (v) o.spec = v; else delete o.spec; }) }),
+        wordsOf({ kind: r.kind, d: own.d || d0, n: r.n, spec: own.spec, p: c.p }, c)));
     }
     const hand = () => { let id = null; app.commit('Run ' + nm + ' by hand', d => { const w = runByHand(d, app.S, bay.id, key); if (w) id = w.id; }); if (id) app.select(id); else app.toast('One end of it is on another conductor, not on a connection point. Take it out and run one in its place.', 'warn'); };
     if (r && r.off) wrap.appendChild(actions(btn('Put it back', () => set('Put a conductor back', o => { delete o.off; }), 'edit')));

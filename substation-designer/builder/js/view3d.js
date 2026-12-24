@@ -49,7 +49,7 @@ const MAT = {
   fan: { c: 0x23282d, r: 0.45, m: 0.3 }, valve: { c: 0xb3231c, r: 0.42 },
   rad: { c: 0x848c93, r: 0.6, m: 0.3 }, coil: { c: 0x6a6f74, r: 0.6, m: 0.2 },
   porc: { c: 0x4c2718, r: 0.14 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
-  glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
+  glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, strand: { c: 0xbcc1c6, r: 0.42, m: 0.7, t: 'strand' }, cable: { c: 0x26282b, r: 0.8 },
   cu: { c: 0xb87333, r: 0.35, m: 0.8 }, steelw: { c: 0x464b50, r: 0.5, m: 0.5 },
   fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1, net: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
   road: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, trench: { c: 0xa6a49d, r: 0.95, t: 'conc', tile: 2.5 },
@@ -85,13 +85,15 @@ const THIN = '~thin';
    mesh a CELL of the yard, shown or not by how far off that square is. */
 const FINE = '~fine', CLOSE = '~close', FAR = '~far', NEAR = 45, CELL = 16;
 const LOD = /~(fine|close|far)$/;
-const fineOf = q => q.only3d && !q.pic && (q.k === 'bolts' || (q.k === 'cyl' ? Math.max(q.r, q.r2 || 0, q.len / 2) < 0.036 : q.k === 'box' ? Math.max(...q.s) < 0.072
+// (fine: true or false says so outright, whatever its size)
+const fineOf = q => q.only3d && !q.pic && (q.fine != null ? q.fine : q.k === 'bolts' || (q.k === 'cyl' ? Math.max(q.r, q.r2 || 0, q.len / 2) < 0.036 : q.k === 'box' ? Math.max(...q.s) < 0.072
   : q.k === 'ring' ? q.R + q.r < 0.036 : q.k === 'sph' ? q.r < 0.03 : false));
 const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence', 'chain', 'weld', 'weldf']);
 // A material seen through: its texture is wires on a clear ground
 const isNet = m => !!(MAT[m] && MAT[m].net);
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
-const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
+// A conductor that says its strands (st, parts/leads.js) wears them
+const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.st && q.m === 'cond' ? 'strand' : q.m);
 
 /* ---- Procedural textures (made once, on canvas: they also go into a GLB) ---- */
 const TEX = {};
@@ -114,7 +116,10 @@ function texture(kind) {
   const rnd = rng(kind.length * 97 + kind.charCodeAt(0));
   const g = v => 'rgb(' + v + ',' + v + ',' + v + ')';
   let t;
-  if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
+  if (kind === 'strand') {    // one strand's width, light along its crown and dark in the lay beside it
+    t = canvasTex(64, (c, n) => { for (let x = 0; x < n; x++) { const u = 2 * (x + 0.5) / n - 1, v = Math.sqrt(1 - u * u); c.fillStyle = g(55 + 200 * v ** 0.8 | 0); c.fillRect(x, 0, 1, n); } });
+    t.userData.mean = 0.6;
+  } else if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
     t = canvasTex(1024, (c, n) => {
       grain(c, n, 120, 60, rnd);
       for (let i = 0; i < 5500; i++) {
@@ -317,7 +322,7 @@ function projUV(g, tile, q) {
 function primGeoms(q, out) {
   const n0 = out.length, m = MAT[matOf(q)];
   primGeoms0(q, out);
-  if (m && m.t && !q.plate) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
+  if (m && m.t && !q.plate && !q.st) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
 }
 // A short bevel catches light at the folded edges of enclosures and castings.
 // Keep the flat panels planar and the original overall dimensions.
@@ -431,10 +436,11 @@ function primGeoms0(q, out) {
     g.translate(0, 0, q.z0);
     out.push(g);
   } else if (q.k === 'tube') {
-    const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6;
+    // A stranded conductor at its own size; any other no thinner than 60 mm, to be seen
+    const r = q.m === 'cond' && !q.st ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6, pts = q.trim ? cut(q.pts, ...q.trim) : q.pts;
     if (q.bar) out.push(flatBar(q));
-    else if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
-    else out.push(beam(q.pts[0], q.pts[1], r, sides));
+    else if (q.pts.length > 2 || q.st) out.push(sweep(pts, r, sides + 2, matOf(q) === 'strand' ? q.st : null));
+    else out.push(beam(pts[0], pts[1], r, sides));
   }
 }
 /* A tube with bar: a flat bar laid along the path (geo.js tube), square edged, its faces upright and
@@ -591,7 +597,14 @@ function rotorGeom(q) {
 /* One tube swept along a route, so a sagging conductor bends smoothly: a ring of vertices at
    each point, turned with the route (parallel transport) and widened at a bend so the tube
    keeps its bore through it. */
-function sweep(pts, r, sides) {
+// A path without its first a and last b metres (trim: what of a conductor is inside its end fittings)
+function cut(pts, a, b) {
+  const off = (P, s) => { P = P.slice(); while (s > 0 && P.length > 1) { const d = P[1].map((v, i) => v - P[0][i]), L = Math.hypot(...d); if (L > s) { P[0] = P[0].map((v, i) => v + d[i] * s / L); break; } s -= L; if (P.length < 3) break; P.shift(); } return P; };
+  return off(off(pts, a).reverse(), b).reverse();
+}
+// st [strands, lay]: texture coordinates that wind the outside layer's strands round it, a turn every lay metres
+function sweep(pts, r, around, st) {
+  const sides = st ? around + 1 : around;   // (its seam twice, so the strands meet there)
   const P = [pts[0]];
   for (const p of pts) { const l = P[P.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]) > 1e-4) P.push(p); }
   if (P.length < 2) return null;
@@ -613,19 +626,24 @@ function sweep(pts, r, sides) {
     // At a bend, stretch the ring along the bend so it meets both legs
     const bend = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), sharp = 1 / cosH - 1;
     for (let j = 0; j < sides; j++) {
-      const ang = 2 * Math.PI * j / sides, c = Math.cos(ang), s = Math.sin(ang);
+      const ang = 2 * Math.PI * j / around, c = Math.cos(ang), s = Math.sin(ang);
       const e = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
       const k = 1 + sharp * dot(e, bend) * dot(e, bend), o = (i * sides + j) * 3;
       for (let m = 0; m < 3; m++) { pos[o + m] = P[i][m] + e[m] * r * k; nor[o + m] = e[m]; }
     }
   }
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) {
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < around; j++) {
     const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
     idx.push(a, b, c, b, d, c);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  if (st) {
+    const uv = new Float32Array(n * sides * 2);
+    for (let i = 0, s = 0; i < n; i++) { if (i) s += Math.hypot(...V(P[i - 1], P[i])); for (let j = 0; j < sides; j++) uv.set([st[0] * (j / around - s / st[1]), 0.5], (i * sides + j) * 2); }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  }
   g.setIndex(idx);
   return g;
 }
@@ -2540,7 +2558,7 @@ export function createView3d(app, host, msg) {
     // drops wires thinner than half a pixel
     // Keep cutouts and printed faces even in a compact component GLB.
     const textured = m => isNet(m) || isPic(m);
-    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m === 'strand' ? 'cond' : m; return M; };
     const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && !isNet(m) ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();

@@ -77,6 +77,16 @@ export function placed(b, at, put) {
   return places.set(k, { prims }, prims.length + 4).prims;
 }
 const KEPT = new WeakSet();
+/* A few primitives made where they stand (a conductor and its end fittings): key all that make()
+   reads, their owner included. */
+export function kept(key, make) {
+  if (!on) return make();
+  const e = places.get(key);
+  if (e) return e.prims;
+  const prims = make();
+  for (const p of prims) KEPT.add(p);
+  return places.set(key, { prims }, prims.length + 4).prims;
+}
 
 /* The rest of a layout (busbars, the bays' conductors, the ground, the earth grid) is worked out
    afresh each time, since each hangs on everything round it, and compared with the last: where a

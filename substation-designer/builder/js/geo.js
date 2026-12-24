@@ -47,6 +47,10 @@
    for the thin drooping sheds of a bushing, and tp [foot, top], how much wider than r and rc it
    is at either end, or [foot, top, middle] for a barrel. A bore and a hex head are
    mesh details. The drawings still use the external envelope.
+   A tube of a stranded conductor carries st [strands round it, their lay in metres] and is drawn at
+   its own size with them on it; trim [start, end] says how many metres of it are inside its end
+   fittings (3D only: the drawings run it to the terminal). fine true or false, on a 3D only
+   primitive, says whether it is drawn near the eye alone, whatever its size.
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
 export class Geo {

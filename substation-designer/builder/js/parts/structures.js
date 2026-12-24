@@ -20,6 +20,7 @@
    holds the pieces they share. */
 
 import { Detail, bolt, boltCircle } from './detail.js';
+import { outside, grip } from './leads.js';
 import { Geo, clearanceN, def, r2, riser, anchors } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
@@ -80,10 +81,10 @@ export function bundleClamp(g, p, c, transverse) {
    tubes, offset square to the run in plan (and in height for a quad), and the spacers. A run that
    is plumb takes the direction of the last one that was not. Taper t0 / t1 (m) brings the bundle
    to a point over that length at the start / end, where it lands on one terminal; n0 / n1 set the
-   level direction it spreads in there. */
+   level direction it spreads in there; spec the make, for its strands (leads.js). */
 export function bundleParts(pts, n, r, o = {}) {
-  const sp = o.sp || BUNDLE_SP, t0 = o.t0 || 0, t1 = o.t1 || 0, m = o.m || 'cond';
-  if (n < 2 || pts.length < 2) return [{ k: 'tube', pts: pts.map(v => v.slice()), r, m }];
+  const sp = o.sp || BUNDLE_SP, t0 = o.t0 || 0, t1 = o.t1 || 0, m = o.m || 'cond', st = m === 'cond' ? { st: outside(r, o.spec) } : null;
+  if (n < 2 || pts.length < 2) return [{ k: 'tube', pts: pts.map(v => v.slice()), r, m, ...st }];
   // A straight drop has only two terminal points. Add shoulders so
   // tapering at both ends does not collapse the entire bundle.
   if (pts.length === 2 && (t0 || t1)) {
@@ -117,7 +118,7 @@ export function bundleParts(pts, n, r, o = {}) {
     const f = Math.min(1, t0 > 0 ? cum[i] / t0 : 1, t1 > 0 ? (tot - cum[i]) / t1 : 1), w = sp / 2 * f;
     return offset(pts[i], nrm[i], q, w);
   };
-  const out = offs.map(q => ({ k: 'tube', pts: pts.map((p, i) => at(i, q)), r, m }));
+  const out = offs.map(q => ({ k: 'tube', pts: pts.map((p, i) => at(i, q)), r, m, ...st })), hold = new Geo();
   const spacer = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L > 0.1) out.push({ k: 'cyl', p: a, a: d.map(v => v / L), len: L, r: 0.02, r2: 0.02, m: 'alu' }); };
   const every = o.every || 6;
   for (let d = every / 2; d < tot - 1; d += every) {
@@ -126,8 +127,10 @@ export function bundleParts(pts, n, r, o = {}) {
     const w = Math.min(1, t0 > 0 ? d / t0 : 1, t1 > 0 ? (tot - d) / t1 : 1) * sp / 2, nn = nrm[i];
     const ps = offs.map(q => offset(P, nn, q, w));
     if (n >= 3) for (let j = 0; j < ps.length; j++) spacer(ps[j], ps[(j + 1) % ps.length]); else spacer(ps[0], ps[1]);
+    // (its clamps, one round each conductor)
+    if (w > 0.05) for (const p of ps) grip(hold, p, [0, 1, 2].map(j => pts[i][j] - pts[i - 1][j]), r);
   }
-  return out;
+  return out.concat(hold.p);
 }
 
 /* ---- Pieces ---------------------------------------------------------------------------------- */

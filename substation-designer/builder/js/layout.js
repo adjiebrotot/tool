@@ -32,8 +32,9 @@ import { placard } from './parts/detail.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
 import { safety, ratingsOf } from './classes.js';
-import { Geo, place, xf, span, hang, roundedRun, downleadPath, mapMv } from './geo.js';
+import { Geo, place, xf, span, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
+import { dress, outside } from './parts/leads.js';
 import { cvtDims } from './parts/instr.js';
 import { onPhase } from './parts/line.js';
 import { riser } from './parts/common.js';
@@ -42,7 +43,7 @@ import { isPoly, landOf, fenceOf, gateEdgeOf, offset, sdist, edgeNear, centroid,
 import { buildLines, lineRoutes } from './lines.js';
 import { buildWires, nearestOnBus } from './conductors.js';
 import { isIndoor, buildIndoor } from './indoor.js';
-import { built, placed as put, nameOf, again } from './keep.js';
+import { built, placed as put, nameOf, again, kept } from './keep.js';
 
 const D2R = Math.PI / 180;
 
@@ -665,7 +666,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     S.labels.push({ o: el.id, text: (el.desig || defn.desig) + (tg ? ' ' + tg : ''), at: W([stag ? lx : el.x, dy, tz + 0.6]), kind: 'el', bay: bay.id });
   }
 
-  const conds = [], cables = [], portalsAt = [], g = new Geo();
+  const conds = [], cables = [], portalsAt = [], g = new Geo(), clamps = [];   // (clamps: the plain boxes that stand for a tap's)
   const zMin = H + 0.1;
   // A jumper is cut with a little slack, a dropper with more; a raised route keeps its height.
   // Equipment-to-equipment jumpers are cut for a designed sag of 5 % of the span, the least
@@ -742,7 +743,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       const posts = Array.from({ length: count + 1 }, (_, i) => [a[0]+(b[0]-a[0])*i/count, y, z]);
       if (!out()) for (const p of posts) supportIns(g, p, c);
       push([a, posts[0]], 'run');
-      push(posts, 'run', null, true);
+      push(posts, 'run', null, true); if (runs.length && runs.at(-1).pts === posts) runs.at(-1).post = true;
       push([posts.at(-1), b], 'run');
     };
     for (const R of placed) {
@@ -802,7 +803,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         if (out()) return;
         const lq = inv(nearestOnBus(bus, k, W(pt)));
         if (bus.type !== 'tubular' && bundleN(c.Um) > 1) bundleClamp(g, lq, c, !along);
-        else g.box(lq[0], lq[1], lq[2] - 0.08, 0.16, bus.type === 'tubular' ? 0.45 : 0.32, 0.16, 'alu');
+        else clamps.push(g.box(lq[0], lq[1], lq[2] - 0.08, 0.16, bus.type === 'tubular' ? 0.45 : 0.32, 0.16, 'alu'));
         if (R.stag || Math.hypot(lq[0] - pt[0], lq[1] - pt[1]) < 0.3) { push([pt, lq], 'riser', null); return; }
         // A bus section takes its busbars' ends, as does a bay at a busbar's end: a slack jumper up
         // from the dead end, beside the other phases (they run parallel to it, a phase spacing away)
@@ -957,7 +958,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       const tap = t => {
         const p = [t[0], y, zAt(line, t[0])];
         if (bundleN(c.Um) > 1) bundleClamp(g, p, c, false);
-        else g.box(p[0], y, p[2]-0.05, 0.14, 0.14, 0.1, 'alu');
+        else clamps.push(g.box(p[0], y, p[2]-0.05, 0.14, 0.14, 0.1, 'alu'));
         runs.push({ ru, pts: [t, p], kind: 'span' });
       };
       tap(from);
@@ -1048,8 +1049,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       if (best && bestRun.lead && deferred(bestRun.lead.R, k)) { bestRun.lead.R.lead[k].taps.push(t); continue; }
       if (best) {
         if (bundleN(c.Um) > 1) bundleClamp(g, best, c, false);
-        else g.box(best[0], best[1], best[2]-0.05, 0.12, 0.10, 0.10, 'alu');
-        runs.push({ ru, pts: [t,best], kind: 'tee', single: true });
+        else clamps.push(g.box(best[0], best[1], best[2]-0.05, 0.12, 0.10, 0.10, 'alu'));
+        runs.push({ ru, pts: [t,best], kind: 'tee', single: true, on: bestRun.rigid ? rigidR : c.cond / 2 });
       } else {
         let nb = null, nd = Infinity;
         for (const R of placed) for (const v of Object.values(R.term[k] || {})) {
@@ -1059,12 +1060,39 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         if (nb && nd < 20) push([t, [t[0], t[1], Math.max(t[2], nb[2]) + 0.4], [nb[0], nb[1], Math.max(t[2], nb[2]) + 0.4], nb], 'tee', raised);
       }
     }
+    // What an end of a run is on, for its fitting (parts/leads.js): a terminal, or a tap's clamp on a
+    // busbar, a span or a tube. Null on a post insulator, a gantry's string or another run.
+    const pads = new Map(), padKey = p => p.map(v => Math.round(v * 1000)).join();
+    const O = W([0, 0, 0]), turn = v => sub(W(v), O);
+    if (!S.drawingOnly) {
+      for (const R of placed) { const T = R.term[k]; if (T && !['pi', 'gantry'].includes(R.el.type)) for (const key in T) { const o = key === 'a' ? T.b : key === 'b' ? T.a : null; pads.set(padKey(T[key]), { n: 0, m: 0, dir: o ? turn(sub(o, T[key])) : turn([1, 0, 0]) }); } }
+      for (const F1 of [bay.feeds, bay.feedA]) { const it = F1 && S.items[F1.item]; for (const v of (it && it.term[F1.w]) || []) pads.set(padKey(inv(v)), { n: 0, m: 0, dir: null }); }
+      for (const r of runs) for (const p of [r.pts[0], r.pts.at(-1)]) { const v = pads.get(padKey(p)); if (v) v.m++; }
+    }
+    const fitAt = (r, i, n) => {
+      const p = i ? r.pts.at(-1) : r.pts[0], pad = pads.get(padKey(p));
+      if (pad) return { as: 'term', dir: pad.dir, lift: pad.n++, many: pad.m > 1 };
+      const bus = r.ru.startsWith('bus:') && r.kind === 'riser' && busMap[r.ru.slice(4, r.ru.indexOf('>'))];
+      const on = bus && i ? (bus.type === 'tubular' ? c.tube / 2 : c.cond / 2) : r.on || (r.kind === 'span' && r.pts.length === 2 && i ? c.cond / 2 : 0);
+      if (!on || r.rigid || n > 1) return r.rigid && r.post ? { as: 'end' } : null;
+      for (const q of clamps) if (len(sub(q.c, p)) < 0.1) q.only2d = true;    // (the drawings keep the box, the 3D view has the clamp)
+      return { as: 'tap', w: turn(bus && !along ? [0, 1, 0] : [1, 0, 0]), R: on };
+    };
     for (const r of runs) {
       const pts = r.pts.map(W), ov = (bay.runs && bay.runs[r.ru]) || {}, rr = ov.d ? ov.d / 2000 : null, mine = { o: bay.id, ru: r.ru, L: 'cond', phase: k, ck: r.kind };
       const n = r.rigid ? 1 : ov.n || bundleN(c.Um), rc = rr || c.cond / 2;
       conds.push({ pts, kind: r.kind, k, local: r.pts, rigid: !!r.rigid, ru: r.ru, n, d: Math.round((r.rigid ? rr || rigidR : rc) * 2000), d0: Math.round((r.rigid ? rigidR : c.cond / 2) * 2000) });
       if (r.lead && deferred(r.lead.R, k)) { r.lead.R.lead[k].cond = conds.at(-1); continue; }
-      const bundle = o => { for (const q of bundleParts(pts, n, rc, o)) S.prims.push(Object.assign(q, mine)); };
+      const lay = l => {
+        if (S.drawingOnly) { for (const q of l) if (!q.only3d) S.prims.push(Object.assign(q, mine)); return; }
+        const tubes = l.filter(q => q.k === 'tube'), a = fitAt(r, 0, tubes.length), b = fitAt(r, 1, tubes.length);
+        for (const q of kept('run|' + JSON.stringify([tubes, l.length, a, b, c.Irf, c.Um, mine]), () => {
+          const f = new Geo();
+          dress(f, tubes, a, b, { A: c.Irf, Um: c.Um });
+          return l.concat(f.p).map(q => Object.assign(q, mine));
+        })) S.prims.push(q);
+      };
+      const bundle = o => lay(bundleParts(pts, n, rc, { ...o, spec: ov.spec }));
       // (open at a post that holds the bundle at its spacing, square across the bay in its jaws)
       const across = () => { const a = W([0, 0, 0]), b = W([0, 1, 0]); return [b[0] - a[0], b[1] - a[1]]; };
       const ends = o => [r.pts[0], r.pts[r.pts.length - 1]].reduce((q, p, i) => (open(k, p) ? { ...q, ['t' + i]: 0, ['n' + i]: across() } : q), o);
@@ -1074,7 +1102,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       // the droppers and jumpers to the equipment alike, for the bay's current and corona;
       // a jumper narrows to one conductor over its last half metre at each terminal
       if (!r.rigid && !r.single && n > 1 && (hl > 4 || r.kind !== 'span')) bundle(ends({ t0: 0.5, t1: 0.5 }));
-      else S.prims.push(Object.assign(r.rigid ? { k: 'tube', pts, r: rr || rigidR, m: 'alu' } : { k: 'tube', pts, r: rc, m: 'cond' }, mine));
+      else lay([r.rigid ? { k: 'tube', pts, r: rr || rigidR, m: 'alu' } : { k: 'tube', pts, r: rc, m: 'cond', st: outside(rc, ov.spec) }]);
     }
   }
   // Portals for the high-level spans, unless a gantry already stands there.
