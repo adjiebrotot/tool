@@ -23,7 +23,7 @@ import { layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
-  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlan, lvPlan } from './generator.js';
+  yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlans, lvPlan } from './generator.js';
 import { isTx, isLow, outlineOf, cabled, resistorsOf } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
@@ -254,26 +254,45 @@ function fireWalls(d, y, feeds, only) {
    will stand after it (entryVec). */
 let preTurn = 0;
 const entryVec = (d, deg) => bearingVec(d, (+deg || 0) + preTurn);
-function circuitsOf(d, y) {
-  const out = [];
+function circuitsOf(d, y, fixed = []) {
+  const out = [], { ends } = busbarEnds(y);
   for (const b of y.bays) {
-    const end = !b.feeds && !b.inline && endOf(b);
-    if (end) out.push({ kind: end.type === 'gantry' ? 'line' : 'cable', bear: +end.entry + (+d.site.north || 0) + preTurn });
+    if (b.inline) continue;
+    for (const end of b.eq) {
+      if ((end.type !== 'gantry' && end.type !== 'cse') || end.entry == null) continue;
+      const c = { kind: end.type === 'gantry' ? 'line' : 'cable', bear: +end.entry + (+d.site.north || 0) + preTurn };
+      if (isDiam(y)) {
+        // Both heads may have bearings. A transformer at one head does
+        // not prevent the line at the other from setting the site turn.
+        if (end.x < 0 ? b.feedA : b.feeds) continue;
+        if ((b.side < 0) !== (end.rot === 180)) c.bear -= 180;
+        fixed.push(c);
+      } else if (!b.feeds && !end.link) {
+        if (isEnd(b)) { c.bear -= b.end * 90; fixed.push(c); }
+        else {
+          c.ends = ends.filter(e => e.section.includes(b)).map(e => e.e);
+          out.push(c);
+        }
+      }
+    }
   }
   return out;
 }
 function hvTurn(d, hv, outdoor) {
-  const high = circuitsOf(d, hv);
+  const fixed = [], high = circuitsOf(d, hv, fixed);
   let sx = 0, sy = 0;
-  for (const c of high) {
+  for (const c of high.concat(fixed)) {
     sx += Math.sin(c.bear * D2R); sy += Math.cos(c.bear * D2R);
   }
   const mb = Math.hypot(sx, sy) < 1e-6 ? 0 : Math.atan2(sx, sy) / D2R;
   const preferred = (360 - Math.round(-mb / 90) * 90) % 360;
   const txs = new Set(hv.bays.filter(b => b.feeds?.w === 'hv').map(b => b.feeds.item));
-  const lv = outdoor.find(y => y !== hv && y.bays.some(b => b.feeds?.w === 'lv' && txs.has(b.feeds.item)));
+  const lv = outdoor.find(y => y !== hv && y.bays.some(b => b.feeds && isLow(b.feeds.w) && txs.has(b.feeds.item)));
   const room = hv.bays.filter(b => !b.inline && !isEnd(b) && b.kind !== 'spare').length - hv.buses.length;
-  const { face } = circuitPlan(high, lv ? circuitsOf(d, lv) : [], hv.scheme, room, preferred);
+  // The diagram's reference face is +y. A diameter's transformers
+  // stand on this side, as do those of a main and transfer busbar.
+  const txOffset = isDiam(hv) || hv.scheme === 'mtb' ? 0 : 180;
+  const [{ face }] = circuitPlans(high, lv ? circuitsOf(d, lv) : [], { scheme: hv.scheme, room, preferred, fixed, txOffset });
   return ((360 - face) / 90) % 4;
 }
 
@@ -318,17 +337,24 @@ function sideToward(y, it) { const s = frame(y).us(it.x, it.y)[1]; return s >= 0
    at that end of the busbar, in line with it, and leaves straight on: overhead lines first,
    then in diagram order. Others stay across the busbars, their lines turning at the first
    tower. Each busbar section keeps a bay across it. sq gives a bay's way (-1, 1, or 0 across). */
+function busbarEnds(y) {
+  const cols = y.bays.filter(b => !b.inline && !isEnd(b) && b.kind !== 'spare'), ends = [];
+  if (!isIndoor(y) && (y.scheme === 'sbb' || y.scheme === 'sbbs') && y.buses.length) {
+    for (const e of [-1, 1]) {
+      if (y.bays.some(b => isEnd(b) && b.end === e)) continue;
+      const u = y.buses.slice().sort((p, q) => e < 0 ? (p.from ?? -1e9) - (q.from ?? -1e9) : (q.to ?? 1e9) - (p.to ?? 1e9))[0];
+      // Keep the circuit on its own section, with one working bay across it.
+      const section = cols.filter(b => !b.eq.some(x => x.bus && x.bus !== u.id));
+      if (section.length >= 2) ends.push({ e, u, section });
+    }
+  }
+  return { cols, ends };
+}
 function standEnds(d, y, sq, keep = 1) {
-  if (isIndoor(y) || (y.scheme !== 'sbb' && y.scheme !== 'sbbs') || !y.buses.length) return 0;
-  const cols = y.bays.filter(b => !b.inline && !isEnd(b) && b.kind !== 'spare');
+  const { cols, ends: available } = busbarEnds(y);
   const overhead = b => endOf(b)?.type === 'gantry' ? 1 : 0;
   const ends = [];
-  for (const e of [-1, 1]) {
-    if (y.bays.some(b => isEnd(b) && b.end === e)) continue;
-    const u = y.buses.slice().sort((p, q) => e < 0 ? (p.from ?? -1e9) - (q.from ?? -1e9) : (q.to ?? 1e9) - (p.to ?? 1e9))[0];
-    // Keep the circuit on its own section.
-    const section = cols.filter(b => !b.eq.some(x => x.bus && x.bus !== u.id));
-    if (section.length < 2) continue;
+  for (const { e, u, section } of available) {
     const eligible = section.filter(b => sq(b) === e);
     const b = eligible.sort((a, b) => overhead(b) - overhead(a) || e * (b.col - a.col))[0];
     if (b) ends.push({ b, e, u });

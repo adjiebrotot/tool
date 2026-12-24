@@ -1,7 +1,7 @@
 // node substation-designer/_audit/quickbuilder.mjs
 // Measure the direction of each actual gantry after the site has been turned.
 import assert from 'node:assert/strict';
-import { generate, lastFit, spreadCircuits, circuitsFrom, QB_DEFAULTS, COMPASS } from '../builder/js/generator.js';
+import { generate, lastFit, lastTrial, shareOut, spreadCircuits, circuitsFrom, QB_DEFAULTS, COMPASS, TEMPLATES } from '../builder/js/generator.js';
 import { arrange } from '../builder/js/arrange.js';
 import { normalise, isEnd } from '../builder/js/model.js';
 import { layout } from '../builder/js/layout.js';
@@ -14,15 +14,21 @@ const group = (side, n, v = 'hv', type = 'ohl') => Array.from({ length: n }, () 
 function inspect(raw) {
   assert.ok(raw, lastFit?.message);
   const d = normalise(raw), S = layout(d, { drawingOnly: true });
-  assert.deepEqual(runChecks(S, d).filter(c => c.sev === 'error'), []);
-  return { d, S, lines: S.routes.filter(r => !r.cable) };
+  const checks = runChecks(S, d);
+  assert.deepEqual(checks.filter(c => c.sev === 'error'), []);
+  return { d, S, checks, lines: S.routes.filter(r => !r.cable) };
 }
 function build(circuits, options = {}) {
-  const { d, S, lines } = inspect(generate({ spares: 0, lvMode: 'none', circuits: spreadCircuits(circuits), ...options }));
-  const key = (kv, cable, bearing) => [kv, cable, bearing].join('/');
+  const result = inspect(generate({ spares: 0, lvMode: 'none', circuits: spreadCircuits(circuits), ...options }));
+  const { d, S } = result;
+  const tx = d.items.filter(i => i.type === 'tx');
+  assert.equal(tx.length, options.txs ?? QB_DEFAULTS.txs);
+  for (const t of tx) for (const y of d.yards)
+    assert.ok(y.bays.some(b => b.feeds?.item === t.id), t.id + ' disconnected from ' + y.name);
+  const key = (yard, cable, bearing) => [yard, cable, bearing].join('/');
   assert.deepEqual(S.routes.map(r => key(r.yard, r.cable, r.bearing)).sort(),
     circuits.map(c => key(d.yards[c.v === 'hv' ? 0 : 1].id, c.type === 'cable', COMPASS[c.side])).sort());
-  return { d, S, lines };
+  return result;
 }
 const straight = lines => assert.deepEqual(lines.map(r => r.dev), lines.map(() => 0));
 
@@ -46,6 +52,80 @@ assert.equal(axes.d.yards[0].bays.filter(isEnd).length, 1);
 // A fixed plot may need the other orientation to fit.
 assert.ok(build(mixed, { siteMode: 'fixed', W: 195, D: 100 }).d);
 
+// Input order must not decide whether a compact plot fits. A north-facing
+// row is too wide here, but both lines can run straight on an east-facing row.
+for (const order of [['n', 'e'], ['e', 'n']]) {
+  const { lines, d } = build(order.flatMap(side => group(side, 1)), { siteMode: 'fixed', W: 90, D: 130 });
+  straight(lines);
+  assert.deepEqual([d.site.W, d.site.D], [90, 130]);
+  assert.ok(lastFit.ok && !lastTrial);
+}
+
+// Strip the civil works and let Arrange rebuild them around the same
+// diagram. Compare the actual exits, including both heads of a diameter.
+function rearrange(d) {
+  d.items = d.items.filter(it => ['tx', 'ner', 'zig'].includes(it.type));
+  d.arr = { fresh: true, np: [...d.yards, ...d.items].map(it => it.id) };
+  assert.ok(!arrange(d).warn);
+  return inspect(d);
+}
+for (const [scheme, sides] of [
+  ['sbb', 'ns'], ['sbbs', 'we'], ['dbb', 'sn'], ['mtb', 'ee'],
+  ['bh', 'eeww'], ['dbrk', 'ww'], ['ring', 'ee'], ['ring', 'ns'],
+]) {
+  const { d, lines } = build([...sides].flatMap(side => group(side, 1)), { scheme });
+  straight(lines);
+  const bearings = lines.map(r => r.bearing).sort();
+  const after = rearrange(d);
+  assert.deepEqual(after.lines.map(r => r.bearing).sort(), bearings, scheme);
+  straight(after.lines);
+}
+// A rotated north arrow changes the yard turn, not the true bearings.
+const turned = build([...group('n', 1), ...group('s', 1)], { scheme: 'bh', txs: 0 });
+turned.d.site.north = 90;
+const rotated = rearrange(turned.d);
+assert.deepEqual(rotated.lines.map(r => r.bearing).sort(), [0, 180]);
+straight(rotated.lines);
+
+// A linked cable portal beside a line gantry must clear its foundation.
+// Reverse the order to put the cable on either side of the shared bay edge.
+for (const [scheme, kv] of [['bh', 33], ['bh', 132], ['dbrk', 132]]) {
+  const pair = [...group('s', 1, 'hv', 'cable'), ...group('s', 1)];
+  for (const circuits of [pair, pair.slice().reverse()])
+    straight(build(circuits, { scheme, kv, txs: 0 }).S.routes);
+}
+
+// Every four- and six-breaker ring must retain all its circuits. Exercise
+// both sides at every supported loading, including partially filled rings.
+for (let nt = 0; nt <= 3; nt++) for (let n = Math.max(1, nt); n <= 6; n++) {
+  for (let opposite = 0; opposite <= n - nt; opposite++) {
+    const txs = Array.from({ length: nt }, () => ({ kind: 'tx' }));
+    const hv = Array.from({ length: n - nt }, (_, i) => ({ kind: 'line', dir: i < opposite ? 'o' : 'in' }));
+    const { dia, out, nb } = shareOut('ring', txs, hv);
+    const assigned = [...dia.flat(), ...out.map(x => x.b)].filter(Boolean);
+    assert.equal(assigned.length, n);
+    assert.ok([...txs, ...hv].every(c => assigned.includes(c)));
+    assert.ok(dia.every(([a, b]) => a?.kind !== 'tx' && (nb === 3 || !a || !b)));
+    assert.ok(out.every(x => x.b.kind !== 'tx' || x.sd === 1));
+  }
+}
+for (const txs of [1, 2, 3]) straight(build(group('n', 2), { scheme: 'ring', txs }).lines);
+straight(build(group('w', 2), { scheme: 'ring', kv: 220, mva: 160 }).lines);
+const fullRing = build([...group('n', 1, 'hv', 'cable'), ...group('n', 3)], { scheme: 'ring' });
+straight(fullRing.lines);
+assert.ok(build(group('n', 4), { scheme: 'ring' }).lines.every(r => r.dev <= 90));
+assert.equal(generate({ scheme: 'ring', txs: 4, lines: 1 }), null);
+assert.match(lastFit.message, /three transformers/);
+assert.equal(lastTrial, null);
+
+// A straight through line must clear the lower voltage yard as well.
+for (const [scheme, n] of [['bh', 1], ['dbrk', 1], ['ring', 1], ['ring', 2]]) {
+  const { checks, lines } = build([...group('n', n), ...group('s', n), ...group('s', 4, 'lv', 'cable')],
+    { scheme, lvMode: 'outdoor' });
+  if (n === 1) straight(lines);
+  assert.deepEqual(checks.filter(c => c.code.startsWith('entry-')), []);
+}
+
 // HV and LV on the same side should not send the feeders back over the yard.
 straight(build([...group('w', 2), ...group('w', 2, 'lv')], { lvMode: 'outdoor' }).lines);
 for (const feeders of [
@@ -68,6 +148,14 @@ straight(legacy.lines);
 assert.deepEqual(legacy.lines.map(r => r.bearing).sort((a, b) => a - b), [0, 90, 180]);
 assert.equal(legacy.d.yards[0].bays.filter(isEnd).length, 2);
 
+for (const [lineFrom, lineOut, expected] of [
+  ['n', 'right', [0, 90]], ['s', 'left', [90, 180]], ['w', 'opposite', [90, 270]],
+]) {
+  const { lines } = inspect(generate({ lines: 2, lineFrom, lineOut, lvMode: 'none' }));
+  straight(lines);
+  assert.deepEqual(lines.map(r => r.bearing).sort((a, b) => a - b), expected);
+}
+
 // Arrange a fresh diagram. Leave the outer cable in a transverse bay.
 const fresh = normalise(generate({ lines: 3, cables: 1, spares: 0, txs: 0, roads: false, trenches: false, building: false, kiosks: false }));
 const y = fresh.yards[0];
@@ -87,7 +175,27 @@ const cables = cableRoutes(d, S, itemFoot).list;
 assert.ok(cables.length && cables.every(c => c.ok));
 const refused = fitPreview({ siteMode: 'fixed', W: 30, D: 30 });
 assert.ok(!refused.ok && refused.foot && refused.fit.message);
-console.log('Quick Builder exits, Arrange, fitted previews and cable routes passed.');
+// Refusals must never leak a previous preview or contaminate the next
+// request. Compare against an independent layout for every built-in preset.
+for (const [options, reason] of [
+  [{ circuits: [], txs: 0 }, /Add an HV/],
+  [{ lines: 1, scheme: 'sbbs', txs: 0 }, /each section/],
+  [{ scheme: 'ring', lines: 5 }, /six circuits/],
+  [{ hvMode: 'indoor', kv: 220 }, /Indoor GIS/],
+  [{ lv: 132 }, /outdoor LV/],
+  [{ siteMode: 'fixed', plot: { ll: [[0, 0]] } }, /Redraw/],
+]) {
+  const result = fitPreview(options);
+  assert.ok(!result.ok && !result.foot && !result.d && !lastTrial);
+  assert.match(result.fit.message, reason);
+}
+for (const { id, o } of TEMPLATES) {
+  const before = structuredClone(o), result = fitPreview(o);
+  assert.ok(result.ok && result.foot && !result.fit && !lastTrial, id);
+  assert.deepEqual(result.foot, footprint(result.d), id);
+  assert.deepEqual(o, before, id);
+}
+console.log('Quick Builder schemes, exits, plots, Arrange, fitted previews and cable routes passed.');
 
 // Optional local timings. Separate the procedural work from rendering and
 // avoid machine-specific time limits in the correctness checks.

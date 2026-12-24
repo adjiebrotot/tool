@@ -114,12 +114,19 @@ const lineFirst = (a, b) => Number(b.kind === 'line') - Number(a.kind === 'line'
 // across the transformer row reserves its near end for the first incomer.
 function exits(list, face) {
   const lines = [0, 0, 0, 0], all = [0, 0, 0, 0];
+  const lineEnds = new Set(), ends = new Set();
   for (const c of list) {
     const k = quarter(c.bear, face);
     all[k]++;
     if (c.kind === 'line') lines[k]++;
+    // On an existing diagram only bays on the right section may move
+    // to that end. In Quick Builder the sections are allocated later.
+    if (k % 2 && (!c.ends || c.ends.includes(k === 1 ? 1 : -1))) {
+      ends.add(k);
+      if (c.kind === 'line') lineEnds.add(k);
+    }
   }
-  return { lines, all };
+  return { lines, all, lineEnds: lineEnds.size, ends: ends.size };
 }
 const sideways = ([, r, , l], room) => l + r - Math.min(room, Math.sign(l) + Math.sign(r));
 export function lvPlan(list, away) {
@@ -136,27 +143,33 @@ export function lvPlan(list, away) {
 // Compare the four possible headings using just the circuits, before building
 // any geometry. On ties keep the preferred heading (the busiest side in Quick
 // Builder, the diagram's bearing in Arrange).
-export function circuitPlan(hv, lv, scheme, room, preferred) {
-  const transfer = scheme === 'mtb';
+export function circuitPlans(hv, lv, { scheme, room, preferred, txs = 0, fixed = [], txOffset = 180 }) {
+  const transfer = scheme === 'mtb', diam = isDiam({ scheme });
   const ends = single(scheme) ? Math.max(0, room) : 0;
-  let best;
+  const plans = [];
   for (const offset of [0, 90, 270, 180]) {
     const face = (preferred + offset) % 360;
-    const { lines, all } = exits(hv, face);
-    const low = lvPlan(lv, face + (transfer ? 0 : 180));
-    const back = transfer ? lines[2] : 0;
-    const bends = sideways(lines, ends) + back;
+    const { lines, all, lineEnds, ends: available } = exits(hv, face);
+    // Arrange cannot swap the two circuits of a diameter or move a bay
+    // already at a busbar end. Their bearings include that fixed offset.
+    const held = exits(fixed, face);
+    const low = lvPlan(lv, face + txOffset);
+    // A ring has two diameters and one direct connection on each side.
+    // The transformers occupy positions on the second side first.
+    const overflow = a => Math.max(0, a[0] - 3) + Math.max(0, a[2] + txs - 3);
+    const reverse = a => transfer ? a[2] : scheme === 'ring' ? overflow(a) : 0;
+    const back = reverse(lines) + held.lines[2];
+    const bends = sideways(lines, Math.min(ends, lineEnds)) + back + sideways(held.lines, 0);
     // Buried cables stay on the main side in buildBays, but can use
     // either side of a diameter.
-    const opposite = transfer ? all[2] : isDiam({ scheme }) ? 0 : all[2] - lines[2];
-    const total = sideways(all, ends) + opposite + low.total;
-    const trial = { face, turn: low.turn, back, bends: bends + low.bends, total };
-    if (!best || (trial.back - best.back || trial.bends - best.bends || trial.total - best.total) < 0) best = trial;
+    const opposite = transfer || diam ? reverse(all) : all[2] - lines[2];
+    const total = sideways(all, Math.min(ends, available)) + opposite + low.total + sideways(held.all, 0) + held.all[2];
+    plans.push({ face, turn: low.turn, back, bends: bends + low.bends, total });
   }
-  return best;
+  return plans.sort((a, b) => a.back - b.back || a.bends - b.bends || a.total - b.total);
 }
 
-export function planCircuits(o, preferredOnly = false) {
+export function planCircuits(o, heading = null) {
   const sides = sidesOf(o);
   const list = (Array.isArray(o.circuits) ? o.circuits : []).filter(c => c && typeof c === 'object').map((c, i) => {
     const r = { i, v: c.v === 'lv' ? 'lv' : 'hv', kind: c.type === 'cable' ? 'cable' : 'line',
@@ -182,10 +195,21 @@ export function planCircuits(o, preferredOnly = false) {
   else BH = COMPASS.w;
   const outdoor = o.hvMode !== 'indoor' && o.lvMode === 'outdoor';
   const room = hv.length + (+o.txs || 0) - (o.scheme === 'sbbs' ? 2 : 1);
-  const plan = preferredOnly || o.hvMode === 'indoor' ? { face: BH, turn: lvPlan(lv, BH + tRel).turn }
-    : circuitPlan(hv, outdoor ? lv : [], o.scheme, room, BH);
-  BH = plan.face;
-  o._lvPerp = outdoor && plan.turn;
+  let turn;
+  if (heading != null) BH = heading;
+  else if (o.hvMode !== 'indoor') {
+    const plans = circuitPlans(hv, outdoor ? lv : [], { scheme: o.scheme, room, preferred: BH, txs: +o.txs || 0, txOffset: tRel });
+    const best = plans[0];
+    // On a rectangular plot an equally straight layout may fit the other
+    // way round. Keep one alternative, falling back to the original side.
+    const other = o.siteMode === 'fixed' && !o.plot && plans.find(p =>
+      quarter(p.face, best.face) % 2 && p.back === best.back && p.bends === best.bends &&
+      hv.some(c => c.bear === p.face));
+    o._alternate = other ? other.face : BH !== best.face ? BH : null;
+    BH = best.face;
+    turn = best.turn;
+  }
+  o._lvPerp = outdoor && (turn ?? lvPlan(lv, BH + tRel).turn);
   const H = pointOf(BH);
   // Each circuit's way from the main side, to the nearest quarter (a side of a traced plot at 30° to
   // it counts as square to it at 45° and more)
@@ -318,6 +342,8 @@ export function generate(input, onValidated) {
     return refuse({}, 'An outdoor LV yard needs at least 33 kV and less than the HV. Choose indoor switchgear or no LV side.');
   if (o.scheme === 'ring' && o.txs + o.lines + o.cables > 6)
     return refuse({}, 'A ring takes up to six circuits. Choose a breaker and a half for more.');
+  if (o.scheme === 'ring' && o.txs > 3)
+    return refuse({}, 'Quick Builder can place up to three transformers on the second side of a ring. Choose a breaker and a half for more.');
   if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
     return refuse({}, 'There is no 33 kV pantograph. Choose a centre break, and a scheme without transfer bypasses.');
   if (o.siteMode === 'fixed') {
@@ -362,14 +388,11 @@ export function generate(input, onValidated) {
   // rank alternative bay orders by the room left on an irregular plot.
   if (!best.fit.ok && o.siteMode === 'fixed' && o.roads && o.ring !== false) tryLayout({ ring: false });
   // A heading that straightens more lines can be too wide for fixed land.
-  // Try the original main side before rejecting the plot. Keep all bearings
-  // and run the same clearance and gate checks on this candidate.
-  if (!best.fit.ok && o.siteMode === 'fixed' && o._hv && o.hvMode === 'outdoor') {
-    const alt = planCircuits({ ...o }, true);
-    if (alt._H !== o._H) {
-      tryLayout(alt);
-      if (!best.fit.ok && o.roads && o.ring !== false) tryLayout({ ...alt, ring: false });
-    }
+  // Keep all bearings and run the same clearance and gate checks.
+  if (!best.fit.ok && o.siteMode === 'fixed' && o._hv && o.hvMode === 'outdoor' && o._alternate != null) {
+    const alt = planCircuits({ ...o }, o._alternate);
+    tryLayout(alt);
+    if (!best.fit.ok && o.roads && o.ring !== false) tryLayout({ ...alt, ring: false });
   }
   if (!best.fit.ok && o.plot && !o.order && o.hvMode === 'outdoor') {
     // A large overhang at a notch can disappear when the longest bays
@@ -956,9 +979,13 @@ export function diameterEq(d, c, G, A, B, Ld) {
   const q32 = newEl(d, 'ds', x32 != null ? x32 : pg ? Ld : Ld - 1, { bus: 'u2', desig: 'Q' + nb + '2', P: pg ? { variant: 'pg' } : Object.assign({}, dsP) });
   if (pg) q32.rot = 180;
   eq.push(q32);
+  // A cable take-off has a separate span portal just beyond the sealing
+  // end. Offset it from the adjacent line gantry to clear both footings
+  // (the shared head position leaves only 190 mm at 33 kV).
+  const head = b => out1 + 2 * sh + (b.kind === 'cable' ? 0.1 : 0);
   let feeds = null;
   if (B) {
-    const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + out1 + 2 * sh), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig['Q' + (nb - 1) + '2'].id } });
+    const g = newEl(d, B.kind === 'cable' ? 'cse' : 'gantry', R2(Ld + head(B)), { desig: B.kind === 'cable' ? 'X2' : 'G2', link: { from: byDesig['Q' + (nb - 1) + '2'].id } });
     if (B.kind === 'tx') {
       g.P = { stub: 0 }; eq.push(g, newEl(d, 'sa', R2(Ld + out1 + 3 * sh), { desig: 'F1B' }));
       // A transformer with its HV side cabled: the cable's sealing ends past the arresters
@@ -970,7 +997,7 @@ export function diameterEq(d, c, G, A, B, Ld) {
   if (A) {
     eq.push(newEl(d, 'sa', R2(-out1), { desig: 'F1A' }));
     if (A.kind === 'line') eq.push(newEl(d, 'cvt', R2(-out1 - sh), { desig: 'T5A' }));
-    eq.push(newEl(d, A.kind === 'cable' ? 'cse' : 'gantry', R2(-out1 - 2 * sh), { desig: A.kind === 'cable' ? 'X1' : 'G1', rot: 180, link: { from: byDesig.Q12.id } }));
+    eq.push(newEl(d, A.kind === 'cable' ? 'cse' : 'gantry', R2(-head(A)), { desig: A.kind === 'cable' ? 'X1' : 'G1', rot: 180, link: { from: byDesig.Q12.id } }));
     names.unshift((A.kind === 'cable' ? 'Cable ' : 'Line ') + A.n);
   }
   return { eq, feeds, names };
@@ -999,22 +1026,43 @@ export function ringCircuit(d, y, c, sf, kind, side) {
    a diameter. A double breaker's transformers stand among its lines. A ring takes a circuit at each
    point between two breakers, the transformers past bus 2 and the lines past bus 1 as far as they
    go, and the last two on the busbars at its ends. */
-export function shareOut(scheme, txs, lines) {
+export function shareOut(scheme, txs, lines, lvBeyond = false) {
   const past2 = b => b.kind === 'tx' || b.dir === 'o', n = txs.length + lines.length, dia = [], out = [];
   if (scheme === 'dbrk') {
     for (let k = 0, t = 0, l = 0; k < n; k++) dia.push(l >= lines.length || (t < txs.length && t * (lines.length + 1) <= l * (txs.length + 1)) ? [null, txs[t++]] : past2(lines[l]) ? [null, lines[l++]] : [lines[l++], null]);
     if (!n) dia.push([null, null]);
     return { dia, out, nb: 2 };
   }
-  const nb = n > 4 ? 3 : 2, full = p => nb === 2 ? p[0] || p[1] : p[0] && p[1];
-  dia.push([null, null], [null, null]);
-  const put = (b, sd) => {
-    const p = dia.find(v => !full(v) && !v[sd]);
-    if (p) p[sd] = b; else if (!out.some(v => v.sd === sd)) out.push({ b, sd }); else return false;
-    return true;
-  };
-  for (const b of txs.concat(lines)) { const sd = past2(b) ? 1 : 0; if (!put(b, sd)) put(b, 1 - sd); }
-  return { dia, out, nb };
+  const nb = n > 4 ? 3 : 2;
+  // Allocate faces before filling the two diameters. In a four-breaker
+  // ring two transformers can use a diameter and the direct connection,
+  // leaving the other diameter and direct connection for two straight lines.
+  const banks = [[], txs.slice()];
+  const priority = b => (b.dir === 'l' || b.dir === 'r' ? 2 : b.kind === 'line' ? 0 : 1);
+  for (const b of lines.slice().sort((a, b) => priority(a) - priority(b))) {
+    const sd = past2(b) ? 1 : 0;
+    banks[banks[sd].length < 3 ? sd : 1 - sd].push(b);
+  }
+  // At most two heads per face fit on the diameters. With two
+  // breakers a diameter only takes one circuit, so use both direct
+  // connections at four circuits and one at three.
+  // Once each circuit has a side, restore the order along the boundary.
+  banks[0].sort((a, b) => lines.indexOf(a) - lines.indexOf(b));
+  if (banks[1].length > 2 || (n === 4 && banks[1].length))
+    out.push({ b: banks[1].pop(), sd: 1 });
+  // A direct line past bus 2 goes before the transformer row, so the
+  // direct connection sharing its column takes the first line past bus 1.
+  const first = !!lvBeyond && out[0]?.b.kind === 'line';
+  if (banks[0].length > 2 || (n === 4 && banks[0].length) || (n === 3 && !out.length))
+    out.push({ b: first ? banks[0].shift() : banks[0].pop(), sd: 0 });
+  // Keep the transformer diameters first, clear of a transformer on
+  // the direct connection at the far end of the row.
+  for (let i = 0; i < 2; i++) {
+    const B = banks[1][i] || null;
+    const A = nb === 2 && B ? null : banks[0].shift() || null;
+    dia.push([A, B]);
+  }
+  return { dia, out, nb, first };
 }
 function buildBH(ctx) {
   const { d, o, y, c, sf } = ctx;
@@ -1040,11 +1088,11 @@ function buildBH(ctx) {
   /* With line directions, a circuit's side is where its line goes: past bus 1 (A) for the lines
      coming in, past bus 2 (B), the other way, for the transformers and the lines going straight
      through; the lines turning left or right fill whichever side has room */
+  const lvBeyond = circuits.length && o.lvMode === 'outdoor';
   let As = null, Bs = null;
   if (wantsDirs(o) && !one && !ring) {
     const ins = lines.filter(b => b.dir === 'in'), opp = lines.filter(b => b.dir === 'o'), turn = lines.filter(b => b.dir === 'l' || b.dir === 'r');
     // (past bus 2 the transformers' lower voltage yard may stand: a line turning there would cross it)
-    const lvBeyond = circuits.length && o.lvMode === 'outdoor';
     nD = Math.max(nD, ins.length + (lvBeyond ? turn.length : 0), circuits.length + opp.length);
     As = ins.slice(); Bs = circuits.concat(opp);
     for (const b of turn) (lvBeyond || (As.length < nD && (As.length <= Bs.length || Bs.length >= nD)) ? As : Bs).push(b);
@@ -1060,7 +1108,7 @@ function buildBH(ctx) {
   let li = 0, ti = 0;
   const dia = [];
   if (one || ring) y.nb = nb;
-  const share = one || ring ? shareOut(o.scheme, circuits, lines) : null, out = share ? share.out : [];
+  const share = one || ring ? shareOut(o.scheme, circuits, lines, lvBeyond) : null, out = share ? share.out : [];
   if (share) dia.push(...share.dia);
   else for (let k = 0; k < nD; k++) {
     // Circuit A, past bus 1, is a line; circuit B, past bus 2, a transformer while one is left
@@ -1074,7 +1122,15 @@ function buildBH(ctx) {
   if (ord === 'rev' || ord === 'zr') dia.reverse();
   else if (ord === 'mid') dia.splice(0, dia.length, ...lD.slice(0, Math.ceil(lD.length / 2)), ...tD, ...lD.slice(Math.ceil(lD.length / 2)));
   else if (ord === 'ends') dia.splice(0, dia.length, ...tD.slice(0, Math.ceil(tD.length / 2)), ...lD, ...tD.slice(Math.ceil(tD.length / 2)));
-  let col = 0, lastT = -99;
+  // The LV yard starts at the first transformer and extends along
+  // the row. Keep through lines on that side ahead of it, including
+  // a ring's direct line, so the span leaves clear of the feeders.
+  const first = share?.first;
+  if (lvBeyond) {
+    const through = p => p[1]?.kind === 'line' ? 1 : 0;
+    dia.sort((a, b) => through(b) - through(a));
+  }
+  let col = first ? 1 : 0, lastT = -99;
   for (let k = 0; k < nD; k++) {
     const [A, B] = dia[k];
     const D = diameterEq(d, c, G, A, B, Ld);
@@ -1095,7 +1151,8 @@ function buildBH(ctx) {
   // two breakers those either side of the busbar
   let far = 0;
   for (const { b, sd } of out) {
-    const s1 = sd ? 1 : -1, at = sd && b.kind === 'tx' ? Math.max(col, lastT + step) : col, bay = { id: 'd' + (3 + sd), name: { tx: 'Transformer ', cable: 'Cable ', line: 'Line ' }[b.kind] + b.n, kind: b.kind, col: at, side: s1 };
+    const s1 = sd ? 1 : -1, at = first ? 0 : sd && b.kind === 'tx' ? Math.max(col, lastT + step) : col;
+    const bay = { id: 'd' + (3 + sd), name: { tx: 'Transformer ', cable: 'Cable ', line: 'Line ' }[b.kind] + b.n, kind: b.kind, col: at, side: s1 };
     bay.eq = ringCircuit(d, y, c, sf, b.kind, s1);
     if (b.kind === 'tx') { if (b.cable) { const sa = bay.eq.find(e => e.type === 'sa'); bay.eq.push(newEl(d, 'cse', R2(sa.x + gap(c, sa, { type: 'cse' })), { desig: 'X1' })); } bay.feeds = { item: null, w: 'hv' }; bay._tx = b.n; lastT = at; }
     const e = bay.eq.find(q => q.type === 'gantry' || q.type === 'cse');
