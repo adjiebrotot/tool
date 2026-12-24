@@ -179,6 +179,7 @@
 <link rel="stylesheet" href="../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../report/button.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../tour-shared.css">
 </head>
@@ -223,6 +224,7 @@
     <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden/>
     <button class="btn-theme" id="uploadCSVBtn" data-icon="open" title="Open a sensitivity CSV to rebuild the scenarios"><span data-i18n="btnUploadCSV">CSV</span></button>
     <button class="btn-theme" id="downloadCSVBtn" data-i18n="btnCSV">⬇ CSV</button>
+    <button type="button" class="btn-theme report-btn" id="reportBtn" data-i18n="btnReport" hidden>⬇ Report</button>
     <button class="btn-theme" id="compareAllBtn" title="Compare all scenarios in one chart"><span class="ricon ricon-chart2" aria-hidden="true"></span><span data-i18n="btnCompareAll">Compare</span></button>
   </div>
 </div>
@@ -249,6 +251,7 @@
 <script src="../engine.js"></script>
 <script src="../quickstart-data.js"></script>
 <script src="fx.js"></script>
+<script src="../../report/button.js"></script>
 <script src="script.js"></script>
 <script src="tour.js"></script>
 <script src="../../tour-shared.js"></script>

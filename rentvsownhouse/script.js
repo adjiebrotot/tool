@@ -101,6 +101,7 @@ const LANG = {
     labelRentOngoing: 'Ongoing costs of renting',
     optPctAnnualRent: '% of yearly rent',
     labelRentOngoingInflation: 'Ongoing cost growth',
+    reportBtn: 'Download Report',
     labelCurrencySymbol: 'Currency Symbol',
     sectionPrices: 'Prices',
     labelGeneralInflation: 'General inflation',
@@ -346,6 +347,7 @@ const LANG = {
     labelRentOngoing: 'Biaya rutin menyewa',
     optPctAnnualRent: '% dari sewa tahunan',
     labelRentOngoingInflation: 'Kenaikan biaya rutin',
+    reportBtn: 'Unduh Laporan',
     labelCurrencySymbol: 'Simbol Mata Uang',
     sectionPrices: 'Harga',
     labelGeneralInflation: 'Inflasi umum',
@@ -624,6 +626,8 @@ let latestHasBand = false;
 let activeTable = 'own';
 let activeGraph = 'netEquity';
 let chartInstance = null;
+let report = null; // Download Report (assigned at init)
+let latest = null; // the answer on screen, for the report
 let currentCurrencySymbol = '$';
 
 /* ── HELPERS ── */
@@ -1671,7 +1675,8 @@ function rerender(){
   if(!S.rtbEnabled && activeTable==='rtb'){ activeTable='own'; document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.table==='own')); }
   updateRTBSummary(state);
   renderAssumptions(state);
-  renderBlocked(state);
+  latest = {state, blocked: renderBlocked(state)};
+  if(report) report.sync();
   if(persist) persist.schedule(); // rerender is the universal funnel — save any state change
 }
 
@@ -2658,6 +2663,19 @@ persist = Persist.init('rentvsownhouse', {
 // One namespace for the English and Indonesian pages, so a file saved on one
 // opens on the other.
 SharedScenario.mount('.quick-start-row', { tool: 'rentvsownhouse', persist: persist, onLoaded: qsReset });
+
+/* ── Download Report (report/) ──
+   The answer is live, so there is always one to report on unless a plan runs
+   out of cash. report-facts.js works from what data() returns, for both
+   languages: the figures as shown, today's money or not. */
+report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
+  tool: 'rentvsownhouse', button: $('reportBtn'), lang: lang,
+  files: ['report-eq.js', 'report-shared.js', 'report-facts.js', lang === 'id' ? 'report-id.js' : 'report.js'],
+  state: () => latest && !latest.blocked ? 'ready' : 'none',
+  data: () => JSON.parse(JSON.stringify({
+    S, state: latest.state, rows: latestRows, rtbRows: cachedRtbRows, today: showToday()
+  }))
+}) : null;
 
 /* A link from the assumptions page, ?qs=<city>/<home>, opens on that
    scenario. It is taken off the address once loaded, so a reload restores

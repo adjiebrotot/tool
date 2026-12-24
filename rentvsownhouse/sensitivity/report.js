@@ -1,0 +1,234 @@
+/* The downloaded report of the Rent vs Own Sensitivity page in English: its sentences, headings and table
+   labels. Every figure in it comes from report-facts.js, which is loaded first and names each one. */
+(function(global){
+  'use strict';
+  var F = global.RvosFacts;
+
+  function write(d, input, R){
+    var x = F.facts(input), H = x.H, n = x.n, cur = x.cur, C = x.cols;
+    function full(v, p){ return (v <= -0.5 ? '−' : '') + (p === undefined ? cur : p) + R.group(Math.abs(v)); }
+    function near(v){ var a = Math.abs(v); return a >= 1e12 ? Math.round(v / 1e10) * 1e10 : a >= 999.5e6 ? Math.round(v / 1e8) * 1e8 : a >= 999.5e3 ? Math.round(v / (a >= 9.95e6 ? 1e6 : 1e5)) * (a >= 9.95e6 ? 1e6 : 1e5) : R.near(v); }
+    function money(v){ var m = near(v), a = Math.abs(m); return a < 0.5 ? cur + '0' : a >= 1e12 ? (m < 0 ? '−' : '') + cur + R.group(a / 1e12, 2).replace(/\.?0+$/, '') + ' trillion' : R.money(m, cur); }
+    function ab(v){ return (Math.abs(near(v) - v) >= 0.5 ? 'about ' : '') + money(v); }
+    function pc(v){ return R.group(v, 2).replace(/\.?0+$/, '') + '%'; }
+    function yrs(k){ return k === 1 ? 'one year' : k + ' years'; }
+    // A name as typed; a very long one is cut where space is short.
+    function short(s){ return s.length > 40 ? s.slice(0, 38).trim() + '…' : s; }
+    var names = function(list){ return R.list(list.map(function(c){ return c.name; })); };
+    var PATH = { own: 'owning', rent: 'renting' };
+    function left(){
+      return x.out.map(function(o){ return o.why === 'rate' ? o.name + ' is left out because it has no exchange rate.' : o.name + ' is left out because ' + PATH[o.path] + ' in it runs out of cash in year ' + o.year + '.'; }).join(' ');
+    }
+    var COUNT = function(k){ return R.count(k); };
+
+    d.cover({ title: 'Rent or Own, Compared', subtitle: n === 1 ? 'One scenario over ' + yrs(H) : R.cap(COUNT(n)) + ' scenarios over ' + yrs(H),
+              of: ['Scenarios', C.length ? C.map(function(c){ return short(c.name); }).join(', ') : 'None'] });
+
+    var money0 = x.multi ? 'Results are in ' + x.base + ', the base currency, in the money of each year.' : 'Results are in the money of each year.';
+    var givenTo = x.cash.amount < 0.5 ? 'the same monthly budget' : 'the same starting cash, ' + ab(x.cash.amount) + ', and the same monthly budget';
+
+    /* ── 1 ── */
+    d.section('Executive Summary');
+    d.p(n === 1 ? 'This study follows one scenario, ' + C[0].name + ', over ' + yrs(H) + ', and compares buying its home with renting one like it.'
+          : 'This study sets ' + COUNT(n) + ' scenarios side by side over ' + yrs(H) + ', each of them buying a home or renting one like it, and asks which ends with the most.',
+        n === 1 ? 'Both paths get ' + givenTo + '.' : 'Every scenario gets ' + givenTo + ', and whatever it does not spend is saved.');
+
+    var top = C[0];
+    function level(v){ return ab(v); }
+    if(n === 1){
+      d.p(top.diff > 0.5 ? 'Owning ends ahead: after ' + yrs(H) + ' its net equity is ' + ab(top.own) + ', against ' + ab(top.rent) + ' for renting.'
+        : top.diff < -0.5 ? 'Renting ends ahead: after ' + yrs(H) + ' its net equity is ' + ab(top.rent) + ', against ' + ab(top.own) + ' for owning.'
+        : 'After ' + yrs(H) + ' the two are level, each with a net equity of ' + ab(top.own) + '.', NETQ());
+    } else {
+      var lead;
+      if(x.topTies === n) lead = 'Owning ends with the same net equity, ' + ab(top.own) + ', in ' + (n === 2 ? 'both' : 'all ' + COUNT(n)) + ' scenarios.';
+      else if(x.topTies > 1) lead = 'Owning ends with the most in ' + (x.topTies <= 3 ? names(C.slice(0, x.topTies)) : COUNT(x.topTies) + ' of the scenarios') + ', level at ' + ab(top.own) + ' after ' + yrs(H) + '.';
+      else lead = (x.bestRent.value > top.own + 0.5 ? 'Of the homes, owning in ' : 'Owning in ') + top.name + ' ends with the most: a net equity of ' + ab(top.own) + ' after ' + yrs(H) + ', ' + ab(top.own - x.next.own) + ' more than owning in ' + x.next.name + ', the next.';
+      d.p(lead, NETQ());
+      var br = x.bestRent;
+      d.p(br.value > top.own + 0.5 ? 'Renting does better than any of the homes: ' + (x.rentSame ? 'it ends with ' + ab(br.value) + ', the same in every scenario.' : 'in ' + names(br.cols.slice(0, 3)) + ' it ends with ' + ab(br.value) + '.') : x.rentSame ? 'Renting ends with ' + ab(br.value) + ', the same in every scenario.' : '',
+          wins());
+      d.p(x.spread.end > 0.5 && n > 2 && 'Between the highest and the lowest of the scenarios, owning’s net equity differs by ' + ab(x.spread.end) + ' at the end.');
+    }
+    function NETQ(){ return 'Net equity is the cash a path would hold if its home, where it has one, were sold and the loan paid off.'; }
+    function wins(){
+      var o = x.ownWins, r = x.rentWins, l = x.level;
+      if(o.length === n) return 'Owning ends ahead of renting in every scenario.';
+      if(r.length === n) return 'Renting ends ahead of owning in every scenario.';
+      if(l.length === n) return 'Owning and renting end level in every scenario.';
+      var say = function(list, verb){ return list.length ? verb + ' in ' + (list.length <= 3 ? names(list) : COUNT(list.length) + ' of the ' + COUNT(n)) : ''; };
+      return R.cap(R.list([say(o, 'owning ends ahead'), say(r, 'renting ends ahead'), say(l, 'the two end level')].filter(Boolean))) + '.';
+    }
+    d.p(left(),
+        'The figures take each scenario’s own growth and rent rates to hold in every year, with no tax on either side.' + (x.multi ? ' Amounts in other currencies are read in ' + x.base + ' at exchange rates that follow the assumption in {sec:Assumptions}.' : ''),
+        '{sec:Assumptions} sets out the rest, and {sec:Results} has the full figures.');
+
+    /* ── 2 ── */
+    var states = C.map(function(c){ return c.state; }), loans = states.filter(function(s){ return s.downPaymentPct < 100; });
+    var io = loans.some(function(s){ return s.mortgageType === 'io'; }), pi = loans.some(function(s){ return s.mortgageType !== 'io'; });
+    d.section('Methodology');
+    d.p('Each scenario is run month by month for ' + yrs(H) + ' twice, once buying its home and once renting one like it, and the results are read at the end of each year.');
+    d.h('Net equity');
+    d.p('The owner’s net equity is the home’s value less selling costs and the loan still owed, plus cash. The renter has no home, so it is cash alone.');
+    d.math('own'); d.math('rent');
+    d.where([['Et', 'net equity of owning and of renting at the end of year t'], ['V', 'the home’s value'], ['s', 'selling cost, as a share of the value'], ['B', 'the loan still owed'], ['Ct', 'each path’s cash']]);
+    d.h('Cash month by month');
+    d.p('The owner pays the deposit and setup costs out of the starting cash on the first day, and the renter keeps all of it. Every month each path earns interest on its cash, receives the budget and pays its outgoings.');
+    d.math('open'); d.math('cash');
+    d.where([['C0', 'starting cash'], ['D', 'the deposit plus setup costs'], ['Cm', 'a path’s cash at the end of month m'], ['i', 'the savings rate a year'], ['Am', 'the budget for the month'], ['Om', 'the path’s outgoings that month']]);
+    d.h('One budget and one starting cash');
+    d.p('Every scenario is given the same money, so a scenario does not win on a bigger cheque.',
+        x.budget.set ? 'The monthly budget is the one entered.' : 'With no budget entered, each month’s budget is what the dearest scenario needs that month.',
+        x.cash.set ? 'The starting cash is the figure entered.' : 'With no starting cash entered, it is the largest need of any scenario on the first day: a deposit and setup costs, or a first year of rent.');
+    var fx = x.multi ? 'fx' : '';
+    if(!x.budget.set) d.math('budget' + fx);
+    if(!x.cash.set) d.math('start' + fx);
+    if(!x.budget.set || !x.cash.set) d.where([!x.budget.set && ['Ojm', 'what scenario j needs in month m: the repayment at the top of any floating range plus owning costs, or rent plus renting costs'], !x.cash.set && ['Nj', 'what scenario j needs up front'], x.multi && (!x.budget.set || !x.cash.set) && ['fjm', 'units of the currency of scenario j per unit of the base at month m']].filter(Boolean));
+    if(x.multi){
+      d.h('Exchange rates');
+      d.p('Each year’s balances are turned into ' + x.base + ' at the rate for that year end. Accumulated cost is turned into ' + x.base + ' cost by cost, at the rate on the day each is paid.');
+      d.math('base');
+      d.where([['xbase', 'an amount in the base currency at the end of year t'], ['fjm', 'units of the currency of scenario j per unit of the base at month m']]);
+      if(x.path === 'parity'){
+        d.p('After today the rate moves by the gap between the two savings rates, so cash held in either currency is worth the same.');
+        d.math('parity'); d.where([['ij', 'savings rates of the scenario’s currency and of the base']]);
+      } else if(x.path === 'trend'){
+        d.p('After today each currency moves against the base by the yearly change entered for it.');
+        d.math('trend'); d.where([['aj', 'the yearly change of the currency against the base, negative for a fall']]);
+      } else d.p('Each rate is held at today’s for the whole run.');
+    }
+    if(loans.length){
+      d.h('The loan');
+      d.p('The loan is the part of the price the deposit does not cover.', pi && 'A principal and interest repayment pays that month’s interest first and the rest reduces the balance.', io && 'An interest-only loan pays the interest each month, and the balance is paid from cash when the term ends.', x.detailed.mortgage && 'A floating period runs at the middle of its range.');
+      d.math('loan'); if(pi){ d.math('pay'); d.math('bal'); } if(io) d.math('io');
+      d.where([['L', 'the loan'], ['P', 'property price'], ['d', 'down payment, as a share'], ['M', 'monthly repayment'], ['r', 'the mortgage rate a year, divided by 12'], pi && ['n', 'months in the loan term'], pi && ['Bm', 'the balance after month m']].filter(Boolean));
+    }
+    d.h('Home value, rent and costs');
+    d.p('A home grows once a year, and rent steps up once a year. A cost entered as an amount grows at its own rate, and one entered as a share follows the home’s value or the rent.');
+    d.math('value'); d.math('rentm');
+    d.where([['V', 'the home’s value after t years'], ['P', 'property price'], ['g', 'house price growth'], ['Rt', 'rent a month in year t'], ['R1', 'rent a month in the first year'], ['gR', 'rent growth']]);
+    d.h('Accumulated cost');
+    d.p('Accumulated cost adds up what a path pays and does not get back: for the owner the setup costs, the costs of owning and the loan’s ' + (loans.some(function(s){ return !s.costInterestOnly; }) ? 'interest, or its whole repayments where the scenario counts them' : 'interest, not the principal repaid') + '; for the renter the rent and the costs of renting.');
+
+    /* ── 3 ── */
+    d.section('Assumptions');
+    d.p('These points apply to this comparison and shape its figures.');
+    d.h('Shared by every scenario');
+    var b = x.budget, BUDGET = b.hi - b.lo < 0.5 ? full(b.lo) + ' a month' : 'between ' + full(b.lo) + ' and ' + full(b.hi) + ' a month';
+    d.bullets([
+      'The run is ' + yrs(H) + ' for every scenario.',
+      b.set ? 'The monthly budget entered, ' + full(b.entered) + (b.growth ? ', rises ' + pc(b.growth) + ' a year and' : ',') + ' pays each path’s costs in every scenario.' : 'No budget was entered, so it follows the dearest scenario: ' + BUDGET + '.',
+      x.cash.set ? 'Every path starts with ' + full(x.cash.amount) + ', as entered.' : x.cash.amount < 0.5 ? 'No scenario needs cash up front, so none starts with any.' : 'No starting cash was entered, so every path starts with ' + full(x.cash.amount) + (n + x.out.length > 1 ? ', what the dearest scenario needs up front.' : ', what it needs up front.'),
+      !x.multi ? 'Savings earn ' + pc(x.rfr) + ' a year, compounded monthly and untaxed, on every path.' : 'Savings earn each currency’s own rate, compounded monthly and untaxed: ' + R.list(x.money.map(function(m){ return pc(m.rfr) + ' in ' + m.cur; })) + '.',
+      x.multi && (x.path === 'parity' ? 'Exchange rates move by the gap between those savings rates.' : x.path === 'hold' ? 'Exchange rates stay at today’s for the whole run.' : 'Exchange rates move by the yearly change entered: ' + R.list(x.money.filter(function(m){ return !m.base; }).map(function(m){ return m.cur + ' ' + (m.trend < 0 ? 'falls ' + pc(-m.trend) : m.trend > 0 ? 'rises ' + pc(m.trend) : 'holds') + (m.trend ? ' a year' : ''); })) + ' against ' + x.base + '.'),
+      money0
+    ]);
+    d.h('Each home');
+    d.bullets([
+      'Growth, rents and costs are each scenario’s own, set out in {sec:Input Data}, and hold in every year.',
+      'Net equity counts a home as sold in that year, less its selling costs. No tax is taken on the gain.',
+      loans.length && 'There is no refinancing, offset account, extra repayment or lender’s mortgage insurance.',
+      x.out.length && left()
+    ]);
+
+    /* ── 4 ── */
+    d.section('Input Data');
+    d.p('These are the inputs of the ' + (n === 1 ? 'scenario' : 'scenarios') + ' compared.' + (x.multi ? ' Each scenario’s amounts are in its own currency.' : ''));
+    var inp = x.inputs, FREQ = { yearly: 'a year', monthly: 'a month', weekly: 'a week' };
+    var LABEL = { currency: 'Currency', fxRate: 'Exchange rate today', price: 'Property price', deposit: 'Down payment', loanType: 'Mortgage type', costCounts: 'Accumulated cost counts', rate: 'Mortgage rate', periods: 'Mortgage rate schedule', term: 'Mortgage term',
+                  growth: 'House price growth', selling: 'Selling cost', setup: 'Setup cost', owning: 'Ongoing costs of owning', setupList: 'Setup costs', owningList: 'Ongoing costs of owning', rent: 'Rent', rentGrowth: 'Rent growth', renting: 'Ongoing costs of renting', rentingList: 'Ongoing costs of renting' };
+    function show(key, v, c){
+      var p = x.multi ? c.cur + ' ' : cur;
+      if(v === null) return 'not used';
+      if(key === 'currency') return v;
+      if(key === 'fxRate') return R.group(v, v >= 100 ? 0 : 4).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + ' per ' + x.base;
+      if(key === 'price') return full(v, p);
+      if(key === 'deposit') return pc(v);
+      if(key === 'loanType') return v === 'io' ? 'Interest only' : 'Principal and interest';
+      if(key === 'costCounts') return v === 'interest' ? 'Interest only' : 'Whole repayments';
+      if(key === 'rate' || key === 'growth' || key === 'rentGrowth') return pc(v) + ' a year';
+      if(key === 'selling') return pc(v);
+      if(key === 'term') return yrs(v);
+      if(key === 'periods') return v.map(function(q){ return (q.max - q.min > 1e-9 ? pc(q.min) + ' to ' + pc(q.max) + ' floating' : pc(q.min)) + ' to year ' + q.to; }).join('; ');
+      if(key === 'rent') return full(v.amount, p) + ' ' + FREQ[v.freq];
+      var of = /setup/.test(key) ? ' of the price' : /rent/i.test(key) ? ' of the yearly rent' : ' of the home’s value a year';
+      function one(i){ return i.basis === 'pct' ? pc(i.amount) + of : full(i.amount, p) + (i.basis === 'fixed' ? '' : ' ' + FREQ[i.basis]) + (i.inflation ? ', rising ' + pc(i.inflation) + ' a year' : ''); }
+      if(Array.isArray(v)) return v.length ? v.map(function(i){ return (i.name ? i.name + ': ' : '') + one(i); }).join('; ') : 'none';
+      return one(v);
+    }
+    if(inp.same.length){
+      d.h(n === 1 ? 'The scenario' : 'The same in every scenario');
+      d.pairs(inp.same.map(function(r){ return [LABEL[r.key], show(r.key, r.value, r.col)]; }));
+    }
+    if(inp.diff.length){
+      d.h('What differs');
+      d.p('{tab:differs} lists only the inputs on which the scenarios differ, best first.');
+      var PER = 4;
+      for(var from = 0; from < n; from += PER){
+        var part = C.slice(from, from + PER);
+        d.table('differs', { caption: 'Inputs that differ between scenarios', more: from > 0, cols: [{ head: 'Input', left: true }].concat(part.map(function(c){ return { head: short(c.name), left: true }; })),
+          rows: inp.diff.map(function(r){ return [LABEL[r.key]].concat(part.map(function(c, k){ return show(r.key, r.values[from + k], c); })); }) });
+      }
+    } else if(n > 1) d.p('The ' + COUNT(n) + ' scenarios have the same inputs.');
+
+    /* ── 5 ── */
+    d.section('Results');
+    d.p(money0);
+    d.metrics([
+      { label: 'Highest owning net equity', value: money(top.own), sub: x.topTies > 1 ? (x.topTies === n ? 'in every scenario' : x.topTies + ' scenarios level') : n > 1 ? short(top.name) : 'after ' + yrs(H) },
+      { label: 'Highest renting net equity', value: money(x.bestRent.value), sub: x.bestRent.cols.length === n && n > 1 ? 'in every scenario' : x.bestRent.cols.length > 1 ? x.bestRent.cols.length + ' scenarios level' : n > 1 ? short(x.bestRent.cols[0].name) : 'after ' + yrs(H) },
+      { label: 'Owning ends ahead in', value: x.ownWins.length + ' of ' + n, sub: n === 1 ? 'scenario' : 'scenarios' },
+      { label: 'Starting cash', value: money(x.cash.amount), sub: 'on every path' }
+    ]);
+    d.p('{tab:rank} gives each scenario at year ' + H + (n > 1 ? ', ordered by owning’s net equity.' : '.'));
+    d.table('rank', { caption: 'Net equity at year ' + H, cols: [{ head: 'Scenario', left: true }, { head: 'Own' }, { head: 'Rent' }, { head: 'Own less\nRent' }, { head: 'Owning ahead\nfor good from' }],
+      rows: C.map(function(c){ return [short(c.name), full(c.own), full(c.rent), (c.diff > 0.5 ? '+' : '') + full(c.diff), c.since === null ? 'never' : 'year ' + Math.max(1, c.since)]; }),
+      note: C.some(function(c){ return c.since === null; }) ? '“Never” means renting is ahead, or the two are level, at year ' + H + '.' : '' });
+
+    var pics = F.draw(R, x, { x: 'Year', wealthY: 'Net equity (' + cur + ' ', costY: 'Accumulated cost (' + cur + ' ', renting: 'Renting, every scenario (dashed)', own: 'Owning (solid)', rent: 'Renting (dashed)', short: short,
+      num: function(v, k){ return R.group(v, k); }, units: ['', 'thousand', 'million', 'billion'] });
+
+    d.h('Net equity');
+    d.p('{fig:wealth} follows net equity from the first day to year ' + H + (n > 1 ? ', one colour for each scenario.' : '.'));
+    d.fig('wealth', pics.wealth, 'Net equity by year');
+    d.p(n > 1 && spread(), x.spread.max >= 0.5 && x.twins.map(function(t){ return 'The owning lines of ' + names(t) + ' lie on each other.'; }).join(' '), breaks());
+    function spread(){
+      var s = x.spread;
+      if(s.max < 0.5) return 'The owning lines lie on each other in every year.';
+      return 'The owning lines are furthest apart ' + (s.at === H ? 'at the end, by ' + full(s.max) + '.' : 'in year ' + s.at + ', by ' + full(s.max) + ', and ' + (s.end < 0.5 ? 'meet again by the end.' : full(s.end) + ' apart at the end.'));
+    }
+    function breaks(){
+      var flips = C.filter(function(c){ return c.lead.turns.length > 1 || (c.lead.turns.length === 1 && c.lead.way !== 'a'); });
+      var by = {}, never = [];
+      C.forEach(function(c){ if(c.since === null) never.push(c); else (by[Math.max(1, c.since)] = by[Math.max(1, c.since)] || []).push(c); });
+      var out = [], years = Object.keys(by).map(Number).sort(function(a, b){ return a - b; });
+      if(years.length){
+        out.push(n === 1 ? 'Owning is ahead for good from year ' + years[0] + '.' : 'Owning is ahead for good from ' + R.list(years.map(function(y){ return 'year ' + y + ' in ' + (by[y].length === n ? 'every scenario' : by[y].length > 3 ? COUNT(by[y].length) + ' scenarios' : names(by[y])); })) + '.');
+      }
+      var plain = never.filter(function(c){ return !c.lead.up; });
+      if(plain.length) out.push(n === 1 ? 'Owning is never ahead.' : plain.length === n ? 'Owning is never ahead in any scenario.' : 'It is never ahead in ' + names(plain) + '.');
+      flips.forEach(function(c){
+        out.push((n === 1 ? 'The lead changes: ' : 'In ' + c.name + ' the lead changes: ') + R.list(c.lead.turns.map(function(t){ return (t.to === 'a' ? 'owning' : 'renting') + ' goes ahead in year ' + t.year; })) + '.');
+      });
+      never.forEach(function(c){ if(c.lead.up && !c.lead.turns.length) out.push((n === 1 ? 'Owning' : 'In ' + c.name + ' owning') + ' leads for a time, and the two finish level.'); });
+      return out.join(' ');
+    }
+
+    d.h('Accumulated cost');
+    d.p('{fig:cost} adds up what each path has paid and not got back.');
+    d.fig('cost', pics.cost, 'Accumulated cost by year');
+    function range(key, who){
+      var v = C.map(function(c){ return c[key]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+      if(n === 1) return who + ' has cost ' + full(lo);
+      return hi - lo < 0.5 ? who + ' has cost ' + full(lo) + ' in every scenario' : who + ' has cost from ' + full(lo) + ' (' + C[R.argmin(v)].name + ') to ' + full(hi) + ' (' + C[R.argmax(v)].name + ')';
+    }
+    d.p('By year ' + H + ', ' + range('costOwn', 'owning') + '. ' + R.cap(range('costRent', 'renting')) + '.');
+    var alike = C.every(function(c){ return Math.abs(c.costOwn - top.costOwn) < 0.5 && Math.abs(c.costRent - top.costRent) < 0.5; });
+    if(n > 1 && alike) return;
+    d.p('{tab:cost} gives ' + (n > 1 ? 'each scenario’s' : 'the') + ' figures.');
+    d.table('cost', { caption: 'Accumulated cost by year ' + H, cols: [{ head: 'Scenario', left: true }, { head: 'Own' }, { head: 'Rent' }, { head: 'Own less\nRent' }],
+      rows: C.map(function(c){ var v = c.costOwn - c.costRent; return [short(c.name), full(c.costOwn), full(c.costRent), (v > 0.5 ? '+' : '') + full(v)]; }) });
+  }
+
+  global.ToolReport.define('rentvsownhouse/sensitivity', { name: 'Rent vs Own: Sensitivity Tool', advice: 'financial, investment, tax, credit or property', disclaimer: 'The results are an estimate under the assumptions in section 3. A projection is not a prediction.', write: write });
+})(window);

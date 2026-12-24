@@ -19,6 +19,7 @@ const LANG_SENS = {
     labelAtYear: 'At year:',
     yearHint: '(up to the time horizon)',
     btnCSV: '⬇ CSV',
+    btnReport: '⬇ Report',
     btnUploadCSV: 'CSV',
     btnCompareAll: 'Compare',
     csvParseError: 'Could not read this CSV. Make sure it is a sensitivity CSV exported from this tool.',
@@ -182,6 +183,7 @@ const LANG_SENS = {
     labelAtYear: 'Tahun:',
     yearHint: '(paling lama sama dengan jangka waktu)',
     btnCSV: '⬇ CSV',
+    btnReport: '⬇ Laporan',
     btnUploadCSV: 'CSV',
     btnCompareAll: 'Bandingkan',
     csvParseError: 'CSV ini tidak bisa dibaca. Pastikan berkasnya adalah CSV sensitivitas hasil ekspor dari tool ini.',
@@ -509,6 +511,7 @@ let scenarios = [cloneScenario(DEFAULT_SCENARIO), Object.assign(cloneScenario(DE
 let shared = sharedFrom(null);
 let fxs = JSON.parse(JSON.stringify(DEFAULT_FX));
 let persist = null; // mini cache handle (assigned at init)
+let report = null; // Download Report (assigned at init)
 let metric = 'netEquity';
 let viewYear = 30;
 let scenarioResults = [];
@@ -786,6 +789,32 @@ function recompute(){
     }catch(e){ console.error(e); return null; }
     return sf ? {blocked:true, shortfalls:sf} : r;
   });
+  if(report) report.sync();
+}
+
+/* ── Download Report (report/) ──
+   What report-facts.js works from, for both languages: every column with its
+   engine state and its yearly results in the base currency, and the money all
+   of them share. */
+function reportData(){
+  const KEYS = {own:'ownNetEquity', rent:'rentNetEquity', costOwn:'ownAccumCost', costRent:'rentAccumCost'};
+  const cols = scenarios.map((sc,i)=>{
+    const it = plan.items[i], res = scenarioResults[i];
+    const col = {name: scenName(i), cur: curOf(sc), color: gcColour(i)};
+    if(!it.ok || !res) return Object.assign(col, {noRate:true});
+    if(res.blocked) return Object.assign(col, {blocked:res.shortfalls});
+    const rows = res.rows.map(r=>baseRowOf(i, r.year)), series = {};
+    Object.keys(KEYS).forEach(k=>{ series[k] = rows.map(r=>r[KEYS[k]]); });
+    return Object.assign(col, {state: buildStateObj(sc, i), series});
+  });
+  const codes = [...new Set([fxs.base, ...scenarios.map(curOf)])];
+  const money = multiOn() ? codes.map(c=>{
+    const it = plan.items.find(q=>q.cur===c);
+    return {cur:c, rfr:rfrOf(c), spot: it ? it.s0 : 1, trend: trendOf(c), base: c===fxs.base};
+  }) : [];
+  return JSON.parse(JSON.stringify({H: plan.H, multi: multiOn(), base: fxs.base, path: fxs.path, money, cols, modes, shared,
+    cur: pfx(baseLabel()),
+    plan: {ic: plan.ic, icFrom: plan.icFrom, icManual: plan.icManual, budget: plan.budget, bManual: plan.bManual}}));
 }
 
 /* A column's results for one year in the base currency: balances at that
@@ -2828,6 +2857,14 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
   const compareBtn = document.getElementById('compareAllBtn');
   if(compareBtn) compareBtn.addEventListener('click', openGlobalChartModal);
+
+  if(window.ToolReport && !(window.SharedShare && SharedShare.embedded)) report = ToolReport.attach({
+    tool: 'rentvsownhouse/sensitivity', button: document.getElementById('reportBtn'), lang: lang,
+    label: T('btnReport'),
+    files: ['report-eq.js', '../report-shared.js', 'report-facts.js', lang === 'id' ? 'report-id.js' : 'report.js'],
+    state: () => scenarioResults.some(r => r && !r.blocked) ? 'ready' : 'none',
+    data: reportData
+  });
 
   /* ── Mini cache ──────────────────────────────────────────────────────────
      The whole comparison is the scenarios, the figures they share, the
