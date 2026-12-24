@@ -39,8 +39,10 @@
         var n = REST.filter(function(f){ return String(S[f]) === String(p[f]); }).length, span = function(q){ return JSON.stringify((q.ratePeriods || []).map(function(r){ return [Number(r.toYear), Number(r.rateMin), Number(r.rateMax)]; })); };
         var loan = S.mortgageMode === p.mortgageMode && (p.mortgageMode === 'detailed' ? span(S) === span(p) : Number(S.mortgageRate) === p.mortgageRate);
         if(best && best.n >= n) return;
-        var whole = n === REST.length && loan && S.ownCostsMode !== 'detailed' && S.rentCostsMode !== 'detailed', own = c.homes[k].sources || [], seen = {};
-        best = { n: n, type: k, city: c.city, month: c.asOf, whole: whole, sources: (whole || !own.length ? own.concat(c.sources) : own).filter(function(s){ return !seen[s.url] && (seen[s.url] = 1); }) };
+        var whole = n === REST.length && loan && S.ownCostsMode !== 'detailed' && S.rentCostsMode !== 'detailed', own = c.homes[k].sources || [], seen = {},
+          // Listings of the other kind of home say nothing about this one.
+          other = /^apt/.test(k) ? /\b(houses?|villas?|townhouses?)\b[^,]* (for (sale|rent)|listings)/i : /\b(condos?|apartments?|flats?)\b[^,]* for (sale|rent)/i;
+        best = { n: n, type: k, city: c.city, month: c.asOf, whole: whole, sources: (whole || !own.length ? own.concat(c.sources) : own).filter(function(s){ return !other.test(s.name) && !seen[s.url] && (seen[s.url] = 1); }) };
       });
     });
     return best;

@@ -160,7 +160,7 @@
     }
     if(x.fx.needed){
       d.h('Kurs');
-      d.bullets([x.fx.live ? 'Kurs yang dipakai adalah kurs ' + date() + ' dari ' + x.fx.source.name + '.' : 'Kurs yang dipakai adalah kurs bawaan *tool* per ' + date() + '.', 'Kurs dianggap sama sepanjang tahun.',
+      d.bullets([x.fx.live ? 'Kurs yang dipakai adalah kurs ' + date() + ' dari ' + x.fx.source.name + ' {ref:fx}.' : 'Kurs yang dipakai adalah kurs bawaan *tool* per ' + date() + ' {ref:fx}.', 'Kurs dianggap sama sepanjang tahun.',
         x.mixed && m > 1 && 'Peringkat pekerjaan dapat berubah jika kurs berubah.']);
     }
 
@@ -294,6 +294,7 @@
         'Asumsi selengkapnya ada di {sec:Asumsi}, sedangkan rincian perhitungannya ada di {sec:Hasil}.');
     }
     function date(){ return clean(x.fx.date); }
+    d.source('fx', x.fx.source.name + ', kurs harian, ' + date() + '.', x.fx.source.url);
     function end(s){ return /[.!?]$/.test(s) ? s : s + '.'; }
 
     /* ── Section 3 ── */
@@ -319,11 +320,13 @@
       var by = [];
       x.ok.forEach(function(j){
         var q = by.filter(function(b){ return b.name === j.name; })[0];
-        if(!q) by.push(q = { name: j.name, sites: [], st: {} });
+        if(!q) by.push(q = { name: j.name, sites: [], keys: {}, st: {} });
         j.rules.forEach(function(l){
           if(!l.url) return;
           var site = l.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
-          if(q.sites.indexOf(site) < 0) q.sites.push(site);
+          if(q.sites.indexOf(site) < 0){ q.sites.push(site); q.keys[site] = []; }
+          var p = F.reference(l);
+          if(p){ d.source(p.key, p.text, p.url); if(q.keys[site].indexOf(p.key) < 0) q.keys[site].push(p.key); }
           q.st[l.status] = 1;
         });
       });
@@ -332,7 +335,7 @@
       d.h('Sumber aturan');
       d.p('Status resmi berarti aturannya dikonfirmasi di laman pemerintah. Status sekunder berarti aturannya dikutip dari kantor akuntan, firma hukum, atau penyedia layanan penggajian.');
       d.table('sumber', { caption: 'Sumber aturan pajak dan jaminan sosial', cols: [{ head: 'Negara', left: true, w: 116 }, { head: 'Situs sumber', left: true, w: '*' }, { head: 'Status aturan', left: true, w: 92 }],
-        rows: by.map(function(b){ return [b.name, b.sites.join(', '), b.st.official && b.st.secondary ? 'Resmi dan sekunder' : b.st.official ? 'Resmi' : 'Sekunder']; }) });
+        rows: by.map(function(b){ return [b.name, b.sites.map(function(s){ return s + (b.keys[s].length ? ' {ref:' + b.keys[s].join(',') + '}' : ''); }).join(', '), b.st.official && b.st.secondary ? 'Resmi dan sekunder' : b.st.official ? 'Resmi' : 'Sekunder']; }) });
     }
 
     /* ── Section 5 ── */

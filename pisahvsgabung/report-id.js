@@ -51,6 +51,12 @@
       salaryAxis: 'Gaji kotor rumah tangga (juta rupiah per tahun)', taxAxis: 'Pajak setahun (juta rupiah)', gapAxis: 'Selisih pajak (juta rupiah)', num: function(v, k){ return R.group(v, k); }
     });
 
+    var JDIH = 'https://jdih.kemenkeu.go.id/dok/';
+    d.source('pph', 'Undang-Undang Nomor 7 Tahun 1983 tentang Pajak Penghasilan, sebagaimana telah beberapa kali diubah.', JDIH + 'uu-7-tahun-1983');
+    d.source('hpp', 'Undang-Undang Nomor 7 Tahun 2021 tentang Harmonisasi Peraturan Perpajakan.', JDIH + 'uu-7-tahun-2021');
+    d.source('ptkp', 'Peraturan Menteri Keuangan Nomor 101/PMK.010/2016 tentang Penyesuaian Besarnya Penghasilan Tidak Kena Pajak.', JDIH + '101-pmk-010-2016');
+    d.source('bj', 'Peraturan Menteri Keuangan Nomor 168 Tahun 2023 tentang Petunjuk Pelaksanaan Pemotongan Pajak atas Penghasilan Sehubungan dengan Pekerjaan, Jasa, atau Kegiatan Orang Pribadi.', JDIH + 'pmk-168-tahun-2023');
+
     d.cover({
       title: 'PPh 21 Suami Istri',
       subtitle: 'Gabung Harta dan Pisah Harta untuk gaji kotor ' + amt(pay.all) + ' per tahun',
@@ -80,9 +86,9 @@
     d.h('Pajak menurut kedua cara');
     var split = P.tax > 0.5 && x.net.h > 0 && wifeNet;
     if(wifeNet){
-      d.p('Pada Gabung Harta, pajak suami dan pajak istri dihitung terpisah, lalu dijumlahkan. Pemberi kerja istri memotong pajak final atas gaji istri dengan PTKP istri sendiri (UU PPh Pasal 8 ayat (1)).');
+      d.p('Pada Gabung Harta, pajak suami dan pajak istri dihitung terpisah, lalu dijumlahkan. Pemberi kerja istri memotong pajak final atas gaji istri dengan PTKP istri sendiri (Pasal 8 ayat (1) UU PPh) {ref:pph}.');
       d.math('gabung');
-      d.p('Pada Pisah Harta, penghasilan neto suami dan istri dijumlahkan lebih dahulu, lalu dikurangi satu PTKP gabungan (UU PPh Pasal 8 ayat (3)).');
+      d.p('Pada Pisah Harta, penghasilan neto suami dan istri dijumlahkan lebih dahulu, lalu dikurangi satu PTKP gabungan (Pasal 8 ayat (3) UU PPh) {ref:pph}.');
       d.math('pisah');
       d.p('Penghematan adalah selisih kedua pajak itu. Nilainya positif apabila Gabung Harta lebih hemat dan negatif apabila Pisah Harta lebih hemat.');
       d.math('saving');
@@ -105,7 +111,7 @@
       d.p('Penghasilan neto adalah gaji kotor setelah dikurangi ' + (x.bj.on ? 'biaya jabatan' + (x.ded.any ? ' dan pengurang lain, seperti iuran pensiun' : '') : 'pengurang, seperti iuran pensiun') + '. Hasilnya tidak pernah di bawah nol.');
       d.math((x.bj.on ? x.ded.any ? 'net_jd' : 'net_j' : 'net_d') + (alone ? '_h' : ''));
       if(x.bj.on){
-        d.p('Biaya jabatan adalah persentase tetap dari gaji kotor, dengan batas tertentu untuk tiap orang (PMK 250/PMK.03/2008).');
+        d.p('Biaya jabatan dihitung sebagai persentase tetap dari gaji kotor, dengan batas maksimum untuk tiap orang (Pasal 10 PMK 168 Tahun 2023) {ref:bj}.');
         d.math(alone ? 'jabatan_h' : 'jabatan');
       }
       d.where([['GH', 'gaji kotor suami'], !alone && ['GW', 'gaji kotor istri'], x.bj.on && ['JH', 'biaya jabatan suami'], x.bj.on && !alone && ['JW', 'biaya jabatan istri'], x.ded.any && ['DH', 'pengurang' + (x.bj.on ? ' lain' : '') + ' suami'], x.ded.any && !alone && ['DW', 'pengurang' + (x.bj.on ? ' lain' : '') + ' istri'],
@@ -126,7 +132,7 @@
     d.where([['B', 'nilai dasar untuk tiap wajib pajak'], ['K', 'tambahan bila kawin'], wifeNet && ['I', 'tambahan bila penghasilan istri digabung'], n && ['C', 'tambahan per tanggungan'], n && ['n', 'jumlah tanggungan']]);
 
     d.h('Lapisan tarif');
-    d.p('Penghasilan neto setelah dikurangi PTKP disebut PKP (penghasilan kena pajak) dan dibulatkan ke bawah ke ribuan rupiah penuh. Tarif dikenakan per lapisan (UU PPh Pasal 17), dan tiap tarif hanya berlaku untuk bagian PKP yang berada di dalam lapisannya.');
+    d.p('Penghasilan neto setelah dikurangi PTKP disebut PKP (penghasilan kena pajak) dan dibulatkan ke bawah ke ribuan rupiah penuh. Tarif dikenakan per lapisan (Pasal 17 UU PPh) {ref:pph}, dan tiap tarif hanya berlaku untuk bagian PKP yang berada di dalam lapisannya.');
     d.math('brackets');
     d.where([['x', 'PKP'], ['r', 'tarif lapisan ke-k'], ['L', 'batas atas lapisan ke-k; lapisan pertama mulai dari nol dan lapisan terakhir tanpa batas atas'], ['m', 'jumlah lapisan, yaitu ' + R.count(x.bands.length)]]);
 
@@ -157,8 +163,8 @@
     d.h('Aturan pajak');
     var changed = [['base', 'nilai dasar'], ['married', 'tambahan bila kawin'], wifeNet && ['spouse', 'tambahan bila penghasilan istri digabung'], n && ['each', 'tambahan per tanggungan']].filter(function(q){ return q && K.edited[q[0]]; });
     d.bullets([
-      changed.length ? 'PTKP berbeda dari ketentuan: ' + R.list(changed.map(function(q){ return q[1] + ' ' + full(K[q[0]]) + ' (ketentuannya ' + full(K.law[q[0]]) + ')'; })) + '.' : 'PTKP mengikuti ketentuan yang berlaku.',
-      x.bandsEdited ? 'Lapisan tarif berbeda dari ketentuan. Lapisan yang dipakai ada di {tab:tarif}.' : 'Lapisan tarif mengikuti UU PPh Pasal 17.',
+      changed.length ? 'PTKP berbeda dari ketentuan: ' + R.list(changed.map(function(q){ return q[1] + ' ' + full(K[q[0]]) + ' (ketentuannya ' + full(K.law[q[0]]) + ')'; })) + '.' : 'PTKP mengikuti ketentuan yang berlaku {ref:ptkp}.',
+      x.bandsEdited ? 'Lapisan tarif berbeda dari ketentuan. Lapisan yang dipakai ada di {tab:tarif}.' : 'Lapisan tarif mengikuti Pasal 17 UU PPh, yang terakhir kali diubah melalui UU Nomor 7 Tahun 2021 {ref:hpp}.',
       'Yang dihitung adalah pajak setahun. Potongan bulanan oleh pemberi kerja tidak dihitung, begitu pula kurang bayar atau lebih bayar pada SPT.'
     ]);
     d.h('Gaji rumah tangga yang berbeda');
