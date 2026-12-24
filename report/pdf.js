@@ -58,7 +58,7 @@
     if(!WHOLE.test(t)) return parts;
     return [].concat.apply([], [].concat(parts).map(function(b){
       var q = b.text || b;
-      return q.split(WORD).filter(Boolean).map(function(w){ var n = { text: w }; if(WHOLE.test(w)) n.noWrap = true; if(b.italics) n.italics = true; return n; });
+      return q.split(WORD).filter(Boolean).map(function(w){ var n = { text: w }; if(WHOLE.test(w)) n.noWrap = true; if(b.italics === true) n.italics = true; return n; });
     }));
   }
   var DRAW = {

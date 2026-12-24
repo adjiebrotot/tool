@@ -336,7 +336,6 @@ const PAGES = [
     async prep(page) {
       await page.click('.quick-start-btn[data-preset="legacy"]');
       await page.waitForTimeout(300);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('ddChart')));
     },
   },

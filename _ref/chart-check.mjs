@@ -388,7 +388,6 @@ const PAGES = [
     url: '/financialfreedom/',
     charts: ['ffChart', 'ddChart'],
     async prep(page) {
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('ffChart')));
     },
   },
