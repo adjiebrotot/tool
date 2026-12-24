@@ -28,7 +28,7 @@ export default {
   before: () => { localStorage.setItem('rvo-tour-v5-seen', '1'); localStorage.setItem('abt:ctrl:/rentvsownhouse/', '1'); },
   run: null,
   // The sources of a Quick Start stand for its own figures alone: the home's kind, and none once the price is the reader's.
-  cites: { 'perth apt 2br': ['RBA', 'established houses'], 'jakarta house 2br': ['BCA', 'condos|Colliers'], 'newyork apt 2br': ['Manhattan', 'Queens|Staten'], default: 0,
+  cites: { 'perth apt 2br': ['attached dwellings', 'established houses'], 'sydney house 2br': ['Newtown 2BR houses', 'attached dwellings'], 'jakarta house 2br': ['BCA', 'condos|Colliers'], 'newyork apt 2br': ['Manhattan', 'Queens|Staten'], default: 0,
     'perth, the rate changed': ['REIWA', 'RBA|SQM|duty|fee increase'], 'perth, the price changed': 0, 'perth, the rent changed': 0, 'singapore, the rate changed': 0 },
   engine: /browser|chart\.js|javascript|\bclick|slider|on screen|engine\.js/i,
   move: { id: 'houseGrowth', to: '2' },

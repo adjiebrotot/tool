@@ -32,7 +32,7 @@
   // Whether a source of the Quick Start is about this home at all: its kind, its place and its number of bedrooms.
   var PLACE = /\b(Subiaco|Richmond|South Yarra|Surry Hills|South Brisbane|Nerima|Manhattan|Queens|Staten Island|Lakeview|South Loop|Portage Park|Andheri West|Powai|Chembur|Binh Thanh|Denpasar|Kerobokan|Jimbaran)\b/;
   function about(name, k, where){
-    var apt = /\b(condos?|apartments?|flats?(?! \d)|units?|co-op|non-landed|studio)\b/i.test(name), house = /\b(houses|villas?|townhouses?|detached|single-family|house (median|sale|rents?))\b/i.test(name);
+    var apt = /\b(condos?|apartments?|flats?(?! \d)|units?|co-op|non-landed|studio|attached dwellings)\b/i.test(name), house = /\b(houses|villas?|townhouses?|detached|single-family|house (median|sale|rents?|prices by d.partement))\b/i.test(name);
     var place = PLACE.exec(name), beds = /\b(\d)[ -]?(BHK|BR|bedroom)\b/i.exec(name);
     if(/cross-check|by type of dwelling/i.test(name)) return false;
     if(/^apt/.test(k) ? house && !apt : apt && !house) return false;
