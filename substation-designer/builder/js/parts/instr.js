@@ -82,14 +82,28 @@ export const base = (g, y, z, s = 0.6) => g.box(0, y, z, s, s, 0.04, 'steel');
 export const CREEP = { k: 'creep', label: 'Specific creepage', unit: 'mm/kV', min: 16, max: 53.7, step: 0.1, def: () => 25,
   tip: 'By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).' };
 const creepK = P => Math.min(1.8, Math.max(0.75, (P.creep || 25) / 25));
+// The classes with their burdens: "0.2 100 VA/3P 50 VA", "100 VA 0.2/3P", IEEE's "0.3 WXYZ" too
+const IEEE = { W: 12.5, X: 25, M: 35, Y: 75, Z: 200 };
+export const vtClasses = text => String(text || '').replace(/(\d),(\d)/g, '$1.$2').split('/').map(s => s.trim()).filter(Boolean).map(s => {
+  const va = s.match(/([\d.]+)\s*VA/i), k = s.replace(/[\d.]+\s*VA/i, '').match(/\d*\.?\d+/), w = s.match(/[WXMYZ]+/);
+  return { cls: k ? +k[0] : 0, VA: va ? +va[1] : w ? w[0] === 'ZZ' ? 400 : Math.max(...[...w[0]].map(l => IEEE[l])) : 0 };
+});
 // The shortest insulator the lightning impulse level allows, as an arcing distance (m)
 const arcMin = c => 0.0017 * (c.LI || 650);
 
-/* CVT outline by Um and its parameters (a line trap mounted on it uses this too). The
-   electromagnetic unit works at the divider's intermediate voltage, about 22/√3 kV whatever
-   the line, so its tank keeps one size (GE OTCF: 485 mm base at every Um). */
+/* CVT outline by Um and its parameters (a line trap mounted on it uses this too). The electromagnetic
+   unit works at the divider's intermediate voltage, about 22/√3 kV whatever the line, so its tank keeps
+   one size at every Um (GE OTCF: 485 mm to the insulator from 72.5 to 550 kV). What it grows with is the
+   output: cvtEmu gives its width w and height h against the size for 100 VA at class 0.2 (or no burden
+   written), by burden over class summed over the windings. Its width goes with that to the power 0.18, as GE CCV's
+   tanks do (455, 555 and 610 mm for 50, 125 and 250 VA at class 0.2), its height to the power 0.15
+   (OTCF 36 mm more for 200 VA than for 100, CCV 60 mm more from 125 to 250). */
+export function cvtEmu(cls) {
+  const need = vtClasses(cls).reduce((s, w) => s + (w.cls > 0 ? w.VA / w.cls : 0), 0), k = need ? need / 500 : 1;
+  return { k, w: Math.min(1.45, Math.max(0.875, k ** 0.18)), h: Math.min(1.4, Math.max(0.88, k ** 0.15)) };
+}
 export function cvtDims(c, P) {
-  const He = 0.4, z0 = P.supH, zb = z0 + 0.04 + He;
+  const He = 0.4 * cvtEmu(P.cls).h, z0 = P.supH, zb = z0 + 0.04 + He;
   const top = zb + 0.05 + P.stackH;
   return { He, z0, zb, top, cap: 0.18 };
 }
@@ -115,8 +129,9 @@ export function itBase(g, y, z0, R, xb, hb = 0.4) {
 /* The marshalling box and the secondary conduits. Each phase's conduit leaves its terminal box
    at (xb, y, zg); on a common support they run under the beam to a box bolted to its outer leg,
    on individual supports down each pedestal and under the ground to a box on its own post
-   beside the middle phase. One conduit takes the cores on to the cable trench. */
-export function marshal(g, sup, ctx, xb, zg, z0) {
+   beside the middle phase. One conduit takes the cores on to the cable trench. r: a phase's conduit,
+   wider where it holds more cables. Gives back where the box is. */
+export function marshal(g, sup, ctx, xb, zg, z0, { r = 0.022 } = {}) {
   const ph = ctx.ph, xm = xb + (sup ? 0 : 0.75);
   const ym = sup ? sup.y0 - sup.w / 2 - 0.22 : 0, zmb = 1.0;
   const zr = sup ? z0 - sup.bd - 0.12 : -0.32;
@@ -135,13 +150,14 @@ export function marshal(g, sup, ctx, xb, zg, z0) {
     const path = sup
       ? [[xb, y, zg], [xb, y, zr + 0.12], [x, y, zr], [x, ym, zr], [x, ym, top]]
       : [[xb, y, zg], [xb, y, zr], [x, y, zr], [x, ym + 0.08, zr], [x, ym + 0.08, bottom]];
-    if (sup) g.cyl(x, ym, top + 0.04, 0.034, 0.045, 'brass');
-    else gland(g, x, ym + 0.08, bottom, 0.022);
-    g.tube(roundedRun(path), 0.022, 'steel');
+    if (sup) g.cyl(x, ym, top + 0.04, r + 0.012, 0.045, 'brass');
+    else gland(g, x, ym + 0.08, bottom, r);
+    g.tube(roundedRun(path), r, 'steel');
   });
   const yo = ym - 0.08;
   gland(g, xm, yo, bottom, 0.03);
   g.tube(roundedRun([[xm, yo, bottom], [xm, yo, -0.45], [xm + 0.9, yo, -0.45]], 0.35), 0.03, 'steel');
+  return { x: xm, y: ym, z0: bottom, z1: top, w: 0.4, d: 0.26 };
 }
 // A ring either side of the primary head or top fitting, for the higher systems
 export function topRing(g, y, z, c, R) {

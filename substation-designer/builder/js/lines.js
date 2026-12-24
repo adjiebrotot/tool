@@ -17,7 +17,8 @@
 import { DEFS, resolveParams } from './library.js';
 import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
 import { bundleN, bundleParts, bundleClamp } from './parts/structures.js';
-import { gantryString } from './parts/line-gantry.js';
+import { dress } from './parts/leads.js';
+import { gantryString, pinnedAt } from './parts/line-gantry.js';
 import { formFor, isFlat, towerDims } from './parts/transmission-tower.js';
 
 const LAYER = 'tl';
@@ -154,7 +155,8 @@ export function gantryClamp(S, F, k, to) {
   d[2] -= 0.1 * Math.hypot(d[0], d[1]);
   const u = norm(d), b = pin.map((v, i) => v + u[i] * R.P.strL);
   const g = new Geo();
-  const pd = gantryString(g, pin, b, F.c, { ins: R.P.ins }).pad;
+  const pinned = pinnedAt(R.P, R.pins[k]);
+  const pd = gantryString(g, pin, b, F.c, { ins: R.P.ins, pull: R.P.pull, up: pinned.up, from: R.toWorld(pinned.from) }).pad;
   const lead = R.lead && R.lead[k];
   if (lead && lead.defer) hangLead(S, R, k, R.toBay(b));
   else {
@@ -180,7 +182,9 @@ function hangLead(S, R, k, b) {
   const bendPts = L ? L.bend : [b], hangPts = L ? L.hang.slice().reverse() : hang([lead.E, b], { slack: 0.004, dmax: 1 });
   const eq = new Geo(), cond = new Geo();
   if (L) for (const q of bundleParts(bendPts, nb, r, { t0: 0.6, t1: 0 })) eq.add({ ...q, phase: k });
-  for (const q of bundleParts(hangPts, nb, r, { t0: 1, t1: L ? 0 : 0.8 })) cond.add({ ...q, phase: k, ck: 'run' });
+  const fit = (tubes, a, b, ck) => { if (S.drawingOnly) return; const f = new Geo(); dress(f, tubes, a, b); for (const q of f.p) cond.add({ ...q, phase: k, ck }); };
+  const hung = bundleParts(hangPts, nb, r, { t0: 1, t1: L ? 0 : 0.8 }).map(q => cond.add({ ...q, phase: k, ck: 'run' }));
+  fit(hung.filter(q => q.k === 'tube'), { as: 'term', ...lead.land }, null, 'run');
   const zAt = x => {
     for (let i = 0; i < hangPts.length - 1; i++) {
       const p = hangPts[i], q = hangPts[i + 1], lo = Math.min(p[0], q[0]), hi = Math.max(p[0], q[0]);
@@ -193,9 +197,12 @@ function hangLead(S, R, k, b) {
     const z = zAt(t[0]);
     if (z == null || z < t[2]) continue;
     const p = [t[0], t[1], z];
-    if (nb > 1) bundleClamp(eq, p, c, false);
-    else eq.box(p[0], p[1], p[2] - 0.05, 0.12, 0.10, 0.10, 'alu');
-    cond.add({ k: 'tube', pts: [t, p], r, m: 'cond', phase: k, ck: 'tee', ru: lead.cond && lead.cond.ru });
+    const w = [0.4, 0, (zAt(t[0] + 0.2) ?? z) - (zAt(t[0] - 0.2) ?? z)];
+    if (nb > 1) bundleClamp(eq, p, c, false, w);
+    else eq.box(p[0], p[1], p[2] - 0.05, 0.12, 0.10, 0.10, 'alu').only2d = true;
+    const [tap] = bundleParts([t, p], 1, r);
+    cond.add(Object.assign(tap, { phase: k, ck: 'tee', ru: lead.cond && lead.cond.ru }));
+    fit([tap], { as: 'term', ...t.land }, nb > 1 ? { as: 'term', on: { h: 0.01, d: 0.01 } } : { as: 'tap', w, R: r }, 'tee');
     if (rec) rec.conds.push({ pts: [t, p].map(W), kind: 'tee', k, local: [t, p], rigid: false, ru: lead.cond && lead.cond.ru });
   }
   const keep = q => !S.drawingOnly || !q.only3d;

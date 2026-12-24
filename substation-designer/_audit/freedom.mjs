@@ -346,7 +346,8 @@ part('points', () => {
   // No shield wire until one is run, and that one on its own
   {
     const e = again(d), L0 = layout(e), w = CN.addWire(e, at(el(b1, 'G1'), 'peak0'), at(el(b2, 'G1'), 'peak0'), { kind: 'ew' }), L = layout(e);
-    ok('points: a new design has no shield wire, and has the one that is run', M.blankDesign().site.ew === 'none' && !L0.ew.n && !L0.prims.some(p => p.m === 'steelw' && p.k === 'tube' && (p.L === 'eq' || p.L === 'cond' || p.L === 'bus' || p.L === 'tl')) && L.wires[w.id].paths.length === 1 && !found(e, L, 'ew-loose').length && !found(e, L, 'conn-mate').length);
+    // (the small steel rods of a close view are 3D only; a shield wire is on the drawings too, as shield.js has it)
+    ok('points: a new design has no shield wire, and has the one that is run', M.blankDesign().site.ew === 'none' && !L0.ew.n && !L0.prims.some(p => p.m === 'steelw' && p.k === 'tube' && !p.only3d && (p.L === 'eq' || p.L === 'cond' || p.L === 'bus' || p.L === 'tl')) && L.wires[w.id].paths.length === 1 && !found(e, L, 'ew-loose').length && !found(e, L, 'conn-mate').length);
     const s = JSON.parse(JSON.stringify(e)); delete s.site.ew; delete s.wires;
     ok('points: one saved before has its shield wires still', layout(M.normalise(s)).ew.n > 0);
   }

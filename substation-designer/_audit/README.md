@@ -8,6 +8,19 @@ bus selection, shunt taps, neutral assignment and clearance regression cases.
 Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
 orthographic projections, mechanisms, connections and published dimensions without a browser.
 
+Run `node substation-designer/_audit/parts.mjs [type ...]` (no browser, a few seconds) after a change
+to any component in `builder/js/parts/`: every parameter must change something in its 3D model, or be
+in `parts/says.json` with where it shows instead (a rating plate, a drawing), and each component's own
+test in `parts/<type>.mjs` holds what its parameters do to figures (a rated current to its conductor, a
+voltage to its number of units). `--list` prints how many primitives each parameter changes.
+
+`node substation-designer/_audit/look.mjs <type>` draws one component close up in a studio, from any side,
+near a point (`--at`, `--r`), with a switch part way open (`--pose`) or with one parameter at each of its
+values side by side (`--sweep`). `--count` prints the primitives and triangles it takes at every voltage.
+A 400 kV yard holds hundreds of these, so build shapes from one `ext`, `rev` or `bolts` primitive
+(`builder/js/geo.js`, `parts/shapes.js`), not from stacks of boxes. In the builder, fittings under 70 mm
+are drawn only within 45 m of the eye and insulators lose their sheds past it (`NEAR` in `view3d.js`).
+
 Run `node substation-designer/_audit/ui-copy.mjs` (with the static server) after changing any words in
 the builder, beside the `ui-copy` skill's checker, which reads the source. It reads every component
 tooltip at three voltages and each kind of thing selected, on the IEC 61936-1 and the AS 2067 basis:
@@ -122,6 +135,16 @@ the drawings leave out.
 
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
+
+Run `node substation-designer/_audit/joints.mjs [design ...] [--all] [--list]` after a change to how
+pieces meet: a component's terminal or fittings (`parts/leads.js`), the conductors and strings
+(`layout.js`, `lines.js`), the roads, trenches and paving (`ground.js`). It takes a whole yard apart into
+solid pieces (`solid.mjs`) and fails on a piece that touches nothing it could hang from or stand on, two
+pieces more than 25 mm into each other that are not meant to be joined there, a strain string flatter
+than the conductor it holds, and a conductor that peaks between its supports. Joints that are solid by
+design (a cable through its duct, a column two gantries share) are listed in `MEANT`, each with its
+reason. The ready designs, two of them bent, and a spread of Quick Builder ones take about a minute and a
+half; `--all` goes through every voltage, busbar, scheme and disconnector in about fifteen.
 
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).

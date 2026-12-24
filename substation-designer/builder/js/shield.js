@@ -50,7 +50,8 @@ export function earthed(S) {
   }
   for (const p of S.prims || []) {
     if (p.L === 'tl') continue;   // the line's towers outside the fence (lines.js) shield the line, not the yard
-    if (p.k === 'tube' && p.m === 'steelw' && p.pts) { for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i], p.pts[i + 1]]); continue; }
+    // (a shield wire, and the barbed wire on the earthed fence; not the small wires of a close view)
+    if (p.k === 'tube' && p.m === 'steelw' && p.pts && (!p.only3d || p.L === 'site')) { for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i], p.pts[i + 1]]); continue; }
     // A mast is its axis to the finial tip, above; a building has its own air terminals
     if (masts.has(p.o) || p.L === 'bld') continue;
     if (p.k === 'lat' && p.p && p.q && Math.max(p.p[2], p.q[2]) > 4) segs.push([p.p, p.q]);

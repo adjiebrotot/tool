@@ -134,6 +134,14 @@
     },
     {
       "@type": "Question",
+      "name": "Why is an angle tower wider than a straight line tower?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Where a line turns, the pull of the conductors no longer cancels, and what is left pushes the tower towards the inside of the turn. A wider base resists it. Set Line angle on the model to see the base grow with the turn."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -189,7 +197,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>The slack span from a substation's gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.</p>
+          <p>The slack span from a substation's gantry lands on a terminal tower a few tens of metres outside the fence. The tower strains the line off on tension strings, carries each phase across to the line side on a jumper loop under its crossarm, and holds the earthwires that shield the first kilometre or two of line. Its phase spacing and crossarm reach grow with the phase to phase and phase to earth clearances of IEC 60071-2, which EN 50341-1 takes for overhead lines, and with the insulator string. Raise the bottom crossarm and the tower stands on body extensions with a wider base. Set a line angle and the base widens again, and the arms outside the turn reach further. The 132 kV size stands 34.5 m tall on a 6.5 m base, close to the 33.5 m and 7 m of a typical double circuit tower.</p>
           <p>In the Substation Designer, the Drawing option Transmission lines outside the fence puts one in front of every line bay and cable bay. A single circuit lands on a pole or portal with the phases side by side. Two neighbouring line bays can share a double-circuit tower. Choose Open-air conductor in the bay properties to run the span from the gantry, or Cable sealing end to bury the cable up to the transition structure.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
@@ -229,13 +237,13 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Structure</th><th scope="col">Bottom crossarm height <span class="th-unit">m</span></th><th scope="col">Phase spacing <span class="th-unit">m</span></th><th scope="col">Crossarm reach <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="L × W × H, m">18.18 × 3 × 13.7</td><td data-l="Structure">Concrete pole, one circuit flat</td><td data-l="Bottom crossarm height, m">12.5</td><td data-l="Phase spacing, m">1.2</td><td data-l="Crossarm reach, m">0</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="L × W × H, m">18.67 × 6.24 × 24.2</td><td data-l="Structure">Steel monopole, two circuits</td><td data-l="Bottom crossarm height, m">15</td><td data-l="Phase spacing, m">2.8</td><td data-l="Crossarm reach, m">2.3</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="L × W × H, m">20.25 × 10.66 × 34.48</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">20</td><td data-l="Phase spacing, m">4</td><td data-l="Crossarm reach, m">4</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="L × W × H, m">22.63 × 15.62 × 40.08</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">23</td><td data-l="Phase spacing, m">5.5</td><td data-l="Crossarm reach, m">5.5</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="L × W × H, m">27.9 × 21.3 × 52.18</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">28</td><td data-l="Phase spacing, m">8.5</td><td data-l="Crossarm reach, m">7.5</td></tr>
-<tr><th scope="row">500 kV</th><td data-l="L × W × H, m">30.46 × 24.63 × 38.03</td><td data-l="Structure">Lattice portal, one circuit flat</td><td data-l="Bottom crossarm height, m">28</td><td data-l="Phase spacing, m">11</td><td data-l="Crossarm reach, m">0</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Structure</th><th scope="col">Bottom crossarm height <span class="th-unit">m</span></th><th scope="col">Phase spacing <span class="th-unit">m</span></th><th scope="col">Crossarm reach <span class="th-unit">m</span></th><th scope="col">Line angle <span class="th-unit">°</span></th></tr></thead><tbody>
+<tr><th scope="row">33 kV</th><td data-l="L × W × H, m">18.18 × 3 × 13.7</td><td data-l="Structure">Concrete pole, one circuit flat</td><td data-l="Bottom crossarm height, m">12.5</td><td data-l="Phase spacing, m">1.2</td><td data-l="Crossarm reach, m">0</td><td data-l="Line angle, °">0</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="L × W × H, m">18.67 × 6.14 × 24.2</td><td data-l="Structure">Steel monopole, two circuits</td><td data-l="Bottom crossarm height, m">15</td><td data-l="Phase spacing, m">2.8</td><td data-l="Crossarm reach, m">2.3</td><td data-l="Line angle, °">0</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="L × W × H, m">20.25 × 10.66 × 34.48</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">20</td><td data-l="Phase spacing, m">4</td><td data-l="Crossarm reach, m">4</td><td data-l="Line angle, °">0</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="L × W × H, m">22.63 × 15.62 × 40.08</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">23</td><td data-l="Phase spacing, m">5.5</td><td data-l="Crossarm reach, m">5.5</td><td data-l="Line angle, °">0</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="L × W × H, m">27.9 × 21.3 × 52.18</td><td data-l="Structure">Lattice tower, two circuits</td><td data-l="Bottom crossarm height, m">28</td><td data-l="Phase spacing, m">8.5</td><td data-l="Crossarm reach, m">7.5</td><td data-l="Line angle, °">0</td></tr>
+<tr><th scope="row">500 kV</th><td data-l="L × W × H, m">30.46 × 24.63 × 38.03</td><td data-l="Structure">Lattice portal, one circuit flat</td><td data-l="Bottom crossarm height, m">28</td><td data-l="Phase spacing, m">11</td><td data-l="Crossarm reach, m">0</td><td data-l="Line angle, °">0</td></tr>
 </tbody></table></div>
     </section>
 
@@ -248,6 +256,7 @@
 <tr><th scope="row">Structure</th><td data-l="Default">Lattice tower, two circuits</td><td><dl class="cmp-opts"><div><dt>Concrete pole, one circuit flat</dt><dd>Up to 52 kV, stayed at a terminal.</dd></div><div><dt>Steel monopole, two circuits</dt><dd>Usual from 66 to 132 kV.</dd></div><div><dt>Lattice tower, two circuits</dt><dd>Usual from 110 to 400 kV.</dd></div><div><dt>Lattice portal, one circuit flat</dt><dd>500 kV lines, and the cable transition from 66 kV.</dd></div></dl></td></tr>
 <tr><th scope="row">Duty</th><td data-l="Default">Terminal (dead end)</td><td><dl class="cmp-opts"><div><dt>Terminal (dead end)</dt><dd>Strained off, with a slack span to the substation.</dd></div></dl></td></tr>
 <tr><th scope="row">Circuits strung</th><td data-l="Default">Both sides</td><td>Looking along the line, away from the substation.</td></tr>
+<tr><th scope="row">Line angle</th><td data-l="Default">0 °</td><td>Positive to the left, looking along the line. A sharper turn widens the base and lengthens the arms.</td></tr>
 <tr><th scope="row">Bottom crossarm height</th><td data-l="Default">20 m</td><td>Sets the ground clearance under the span.</td></tr>
 <tr><th scope="row">Phase spacing</th><td data-l="Default">4 m</td><td>Between crossarms.</td></tr>
 <tr><th scope="row">Crossarm reach</th><td data-l="Default">4 m</td><td>From the axis to the insulators. The middle arm reaches 15% further, the upper 30%.</td></tr>
@@ -276,6 +285,7 @@
       <div class="cmp-faq">
         <details><summary>How tall is a 132 kV transmission tower?</summary><p>A 132 kV double circuit lattice tower is usually 30 to 40 m tall. The model has its bottom crossarm at 20 m, the arms 4 m apart, and its earthwire peak at 34.5 m on a 6.5 m square base.</p></details>
         <details><summary>Which structure does a line use at each voltage?</summary><p>Concrete or wood poles carry 33 kV, steel monopoles are common at 66 kV and in towns up to 132 kV, four-legged lattice towers carry most double circuit lines from 110 to 400 kV, and 500 kV single circuit lines often hang their phases flat from a portal. Each is a choice of Structure on the model.</p></details>
+        <details><summary>Why is an angle tower wider than a straight line tower?</summary><p>Where a line turns, the pull of the conductors no longer cancels, and what is left pushes the tower towards the inside of the turn. A wider base resists it. Set Line angle on the model to see the base grow with the turn.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>
@@ -327,7 +337,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"tower","slug":"transmission-tower","name":"Transmission tower","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV","P":{"kv":33}},{"id":"66kv","label":"66 kV","P":{"kv":66}},{"id":"132kv","label":"132 kV","P":{"kv":132}},{"id":"220kv","label":"220 kV","P":{"kv":220}},{"id":"400kv","label":"400 kV","P":{"kv":400}},{"id":"500kv","label":"500 kV","P":{"kv":500}}],"main":"132kv","dims":{"transmission-tower-33kv":{"L":18.18,"W":3,"H":13.7},"transmission-tower-66kv":{"L":18.67,"W":6.24,"H":24.2},"transmission-tower-132kv":{"L":20.25,"W":10.66,"H":34.48},"transmission-tower-220kv":{"L":22.63,"W":15.62,"H":40.08},"transmission-tower-400kv":{"L":27.9,"W":21.3,"H":52.18},"transmission-tower-500kv":{"L":30.46,"W":24.63,"H":38.03}}}</script>
+<script type="application/json" id="cmpData">{"type":"tower","slug":"transmission-tower","name":"Transmission tower","variants":[{"id":"","label":"","P":{}}],"sizes":[{"id":"33kv","label":"33 kV","P":{"kv":33}},{"id":"66kv","label":"66 kV","P":{"kv":66}},{"id":"132kv","label":"132 kV","P":{"kv":132}},{"id":"220kv","label":"220 kV","P":{"kv":220}},{"id":"400kv","label":"400 kV","P":{"kv":400}},{"id":"500kv","label":"500 kV","P":{"kv":500}}],"main":"132kv","dims":{"transmission-tower-33kv":{"L":18.18,"W":3,"H":13.7},"transmission-tower-66kv":{"L":18.67,"W":6.14,"H":24.2},"transmission-tower-132kv":{"L":20.25,"W":10.66,"H":34.48},"transmission-tower-220kv":{"L":22.63,"W":15.62,"H":40.08},"transmission-tower-400kv":{"L":27.9,"W":21.3,"H":52.18},"transmission-tower-500kv":{"L":30.46,"W":24.63,"H":38.03}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

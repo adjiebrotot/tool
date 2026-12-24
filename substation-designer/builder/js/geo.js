@@ -7,23 +7,50 @@
    ins   { p, a, len, r (shed radius), rc (core radius), n (sheds) }    an insulator
    ring  { c, R, r }                                                    a horizontal torus
    sph   { c, r }
-   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers)
-   tube  { pts, r }                                                     a conductor or a pipe
+   lat   { p, q, w, w2, h, h2, br, pan, hz }                            a lattice member (see latMembers);
+                                                                        leg, bl, e, open give its steel (latFit); a
+                                                                        plain number for leg or bar is the width of
+                                                                        its corner angles or bracing, and trim cuts the
+                                                                        bracing off inside them (view3d.js)
+   tube  { pts, r, bar }                                                a conductor or a pipe; with bar, a flat
+                                                                        bar 2r high whose outer face (the right
+                                                                        of the way it runs) stands r out from the
+                                                                        path and which is bar deep (3D only)
    slab  { pg: [[x, y], ...], z0, h }                                   a flat slab of any outline
-                                                                        (a road surface), z0 its underside
+                                                                        (a road surface), z0 its underside;
+                                                                        dig marks an opening to cut in the
+                                                                        3D view's ground, drawn nowhere;
+                                                                        pgt the outline of its top in 3D,
+                                                                        point for point, where a face leans
    rev   { p, a, prof: [[z, r], ...] }                                  a turned or cast shape: the profile
                                                                         swept round the axis a from p. 3D only
    rotor { c, a, r, rh, n, w, ph }                                      a fan's hub and blades (r the tip, rh
                                                                         the hub, n blades, w deep along the axis
                                                                         a, which points at the side the air comes
                                                                         from). 3D only: the view turns it
+   ext   { p, a, u, len, pg: [[x, y], ...], holes, s2 }                  a section of any outline drawn out
+                                                                        along a from p: a rolled steel
+                                                                        section, a terminal pad, a contact
+                                                                        finger, a gusset. The outline's x runs
+                                                                        along u, its y along a x u; s2 [kx, ky]
+                                                                        scales it at the far end (a tapered
+                                                                        arm); flat keeps the edges of a many
+                                                                        sided pole. 3D only (parts/shapes.js has
+                                                                        the outlines and the steel tables)
+   bolts { pts, a, r }                                                  bolt heads (hexagon on a washer), all
+                                                                        facing a, r half a head's width. 3D only
+                                                                        (plain: true, the hexagon alone)
    A ring is level unless it carries an axis a (a fan's guard, a pipe's flange: 3D only then), and
    may carry sg, its segments [round the wire, round the ring].
    A box can carry bores ([local y, local z, radius] along local x).
    A cylinder may have a bore (inside radius) or a hex head. An insulator may carry sh: 'slim'
    for the thin drooping sheds of a bushing, and tp [foot, top], how much wider than r and rc it
-   is at either end. A bore and a hex head are
+   is at either end, or [foot, top, middle] for a barrel. A bore and a hex head are
    mesh details. The drawings still use the external envelope.
+   A tube of a stranded conductor carries st [strands round it, their lay in metres] and is drawn at
+   its own size with them on it; trim [start, end] says how many metres of it are inside its end
+   fittings (3D only: the drawings run it to the terminal). fine true or false, on a 3D only
+   primitive, says whether it is drawn near the eye alone, whatever its size.
    Every primitive carries m (material) and, once placed, o (the owner's id) and L (layer). */
 
 export class Geo {
@@ -47,6 +74,13 @@ export class Geo {
   ringAx(c, a, R, r, m = 'alu', sg) { return this.add(Object.assign({ k: 'ring', c: c.slice(), a: a.slice(), R, r, m, only3d: true }, sg ? { sg } : {})); }
   rev(p, a, prof, m, sg) { return this.add(Object.assign({ k: 'rev', p: p.slice(), a: a.slice(), prof, m, only3d: true }, sg ? { sg } : {})); }
   rotor(c, a, o, m = 'fan') { return this.add(Object.assign({ k: 'rotor', c: c.slice(), a: a.slice(), m, only3d: true }, o)); }
+  // o: { u, holes, s2, m, ... }; u is squared up to the axis, so a rough direction will do
+  ext(p, a, len, pg, m, o = {}) {
+    if (!(len > 1e-6)) return null;
+    const { u, ...more } = o, ax = norm(a), g = u || (Math.abs(ax[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]), k = dot(g, ax);
+    return this.add(Object.assign({ k: 'ext', p: p.slice(), a: ax, u: norm(g.map((v, i) => v - ax[i] * k)), len, pg, m, only3d: true }, more));
+  }
+  bolts(pts, a, r = 0.014, m = 'galv') { return pts.length ? this.add({ k: 'bolts', pts: pts.map(v => v.slice()), a: norm(a), r, m, only3d: true }) : null; }
   sph(x, y, z, r, m) { return this.add({ k: 'sph', c: [x, y, z], r, m }); }
   /* A lattice member from p to q: four angle chords with bracing between them. w is the width
      across one pair of faces at p, h across the other (default w); w2 and h2 the same at q, for
@@ -54,7 +88,14 @@ export class Geo {
      single warren of alternate diagonals (the default), 'n' single diagonals with horizontals,
      'x' cross bracing, 'k' K bracing (diagonals meeting at the middle of each horizontal). pan
      is the panel length (default: about the local width, so diagonals run near 45 degrees); hz
-     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member. */
+     adds horizontals at every panel point. o may also carry yaw, which turns a vertical member.
+     A tower's body names its own panels instead: at, the panel points in metres from p; brs, a
+     pattern for each panel, with 'v' for K bracing the other way up (from the middle of the
+     horizontal below out to the chords); hz a list of the panel points that have a horizontal
+     besides those the K bracing needs; open 1 for none at p (nothing joins a tower's feet), 2 for
+     none at q. 3D only: red, for each K panel the lengths its redundants divide the chord into;
+     dia, the panel points with plan bracing; leg and bar, the sizes of the angles. plumb keeps the
+     ends of a member that is not level upright, as a crossarm's root lies against the tower. */
   lat(p, q, w, m = 'steel', o) { return this.add(Object.assign({ k: 'lat', p: p.slice(), q: q.slice(), w, m }, o || {})); }
   tube(pts, r, m = 'cond') { return this.add({ k: 'tube', pts: pts.map(v => v.slice()), r, m }); }
   slab(pg, z0, h, m) { return this.add({ k: 'slab', pg: pg.map(v => [v[0], v[1]]), z0, h, m }); }
@@ -80,23 +121,37 @@ export function insProfile(L, r, rc, n, material, shape) {
   points.push([L - f, rc], [L - f, end], [L, end]);
   return points;
 }
+// How much wider than its r and rc an insulator is a part u of the way along (tp, below)
+export const widthAt = (tp, u) => (tp ? tp[0] + (tp[1] - tp[0]) * u + (tp.length > 2 ? (tp[2] - (tp[0] + tp[1]) / 2) * 4 * u * (1 - u) : 0) : 1);
 /* The housing of a bushing or an instrument transformer, seen close: thin sheds that droop, one
    long then one short, each with a rounded drip edge and a nearly flat underside, so the core
    shows between them (IEC 60815 profiles: about 20 mm at the root, 6 to 8 mm at the edge). tp
    widens the foot and narrows the top, the way a tall hollow porcelain is turned. */
 function bushingProfile(L, r, rc, n, material, { tp }) {
   const f = collar(L), pitch = (L - 2 * f) / n, poly = material === 'poly';
-  const k = z => (tp ? tp[0] + (tp[1] - tp[0]) * z / L : 1);
+  const k = z => widthAt(tp, z / L);
   const points = [[0, Math.min(r, rc * 1.22) * k(0)], [f, Math.min(r, rc * 1.22) * k(f)], [f, rc * k(f)]];
   for (let i = 0; i < n; i++) {
     const z = f + pitch * (i + (poly ? 0.3 : 0.34)), c = rc * k(z);
     const R = c + (r - rc) * (i % 2 === 0 ? 1 : poly ? 0.62 : 0.7);
     const root = Math.min(pitch * (poly ? 0.3 : 0.46), poly ? 0.014 : 0.03), droop = Math.min(pitch * 0.16, (R - c) * 0.2), lip = root * 0.3;
-    points.push([z, c], [z - droop, R - lip * 0.35], [z - droop + lip * 0.5, R], [z - droop + lip, R - lip * 0.35], [z + root, c]);
+    points.push([z, c], [z - droop, R - lip * 0.2], [z - droop + lip, R], [z + root, c]);
   }
   const end = Math.min(r, rc * 1.22) * k(L);
   points.push([L - f, rc * k(L - f)], [L - f, end], [L, end]);
   return points;
+}
+/* A string of cap and pin discs (glass, or porcelain marked disc; IEC 60305 U70BL to U160BL: 254 to 280 mm across, 146 mm apart), 3D
+   only: each shell a dome that falls from its cap to a rounded rim, hollow under it with two ribs.
+   A string that hangs opens downwards; one that lies along a span opens to its live end. */
+export function discProfile(q) {
+  const { len: Ls, r, rc, n } = q, f = collar(Ls), pitch = (Ls - 2 * f) / n, down = q.a[2] > 0.3 ? -1 : 1, prof = [[0, rc]], shell = [];
+  // One shell about its middle, from the cap side to the pin side
+  const d = Math.min(pitch * 0.42, 0.055);
+  shell.push([-d * 0.75, rc], [-d * 0.2, rc + (r - rc) * 0.74], [d * 0.3, r], [d * 0.46, r * 0.95], [d * 0.05, r * 0.8], [d * 0.58, r * 0.62], [d * 0.2, rc]);
+  for (let i = 0; i < n; i++) { const z = f + pitch * (i + 0.5), s = shell.map(([u, v]) => [z + u * down, v]); prof.push(...(down > 0 ? s : s.reverse())); }
+  prof.push([Ls, rc]);
+  return prof;
 }
 /* A profile with its corners rounded, as castings and pressed covers are: points [z, r] or
    [z, r, f], f the radius the corner there is rounded to. */
@@ -142,6 +197,27 @@ export function span(p, q, ratio = 0.03, n = 10) {
     out.push(pt);
   }
   return out;
+}
+
+/* A conductor strained between two tension strings. a and b are the strings' pins on the steel, e and
+   f the places in plan of the clamps at their live ends. The strings hang on the conductor's own
+   curve: a string carries its weight and half the span's, so it can lie no flatter than the
+   conductor leaves its clamp. The span's lowest point is where clamps at the heights given and a sag
+   of ratio x the span between them put it. Returns the clamps (e, f) and the conductor (pts). */
+export function strained(a, e, f, b, ratio, n = 12) {
+  const run = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), h = run(e, f), L = run(a, e) + h + run(f, b), t0 = run(a, e) / L, t1 = 1 - run(f, b) / L;
+  const D = Math.max(0.8 * ratio * h, (a[2] + b[2] - e[2] - f[2]) / 2 + ratio * h), z = t => a[2] + (b[2] - a[2]) * t - 4 * D * t * (1 - t);
+  const pts = Array.from({ length: n + 1 }, (_, i) => { const p = lerp(e, f, i / n); p[2] = z(t0 + (t1 - t0) * i / n); return p; });
+  return { e: pts[0].slice(), f: pts[n].slice(), pts };
+}
+
+/* A short lead from b, the top of a bushing, down to a: stiff enough at the lug to leave level, clear of
+   the bushing's corona ring, before it falls to a from above. Where b is not well above a it is null. */
+export function arch(a, b, n = 14) {
+  const h = [a[0] - b[0], a[1] - b[1]], L = Math.hypot(...h), D = b[2] - a[2];
+  if (D < 0.35 * L || L < 0.3) return null;
+  const P = [b, [b[0] + h[0] * 0.6, b[1] + h[1] * 0.6, b[2] + 0.06 * L], [a[0] - h[0] * 0.05, a[1] - h[1] * 0.05, a[2] + 0.55 * D], a];
+  return Array.from({ length: n + 1 }, (_, i) => { const t = 1 - i / n, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1, 2].map(j => P.reduce((s, p, q) => s + p[j] * w[q], 0)); });
 }
 
 /* A slack conductor under its own weight, leg by leg along a route of points. A flexible
@@ -263,8 +339,9 @@ export function place(prims, o, yaw, owner, layer) {
     if (q.a) n.a = A(q.a);
     if (q.k === 'box') n.yaw = (q.yaw || 0) + yaw;
     if (q.k === 'lat') { n.p = P(q.p); n.q = P(q.q); n.yaw = (q.yaw || 0) + yaw; }
-    if (q.k === 'tube') n.pts = q.pts.map(P);
-    if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
+    if (q.u) n.u = A(q.u);
+    if (q.pts) n.pts = q.pts.map(P);
+    if (q.k === 'slab') { n.pg = q.pg.map(v => P([v[0], v[1], 0]).slice(0, 2)); if (q.pgt) n.pgt = q.pgt.map(v => P([v[0], v[1], 0]).slice(0, 2)); n.z0 = q.z0 + o[2]; }
     if (owner != null && n.o == null) n.o = owner;
     if (layer != null && n.L == null) n.L = layer;
     out.push(n);
@@ -279,7 +356,8 @@ export function xf(o, yaw) {
 
 /* The members of a lattice primitive in 3D, for the drawings and the 3D view alike:
    { chords: [[a, b] x4], faces: [{ n (outward normal), br: [[a, b]...] bracing and horizontals }],
-     ends: [corners at p, corners at q], taper: bool, u (unit axis), L }.
+     ends: [corners at p, corners at q], taper: bool, u (unit axis), L, ks (panel points),
+     sec: [[a, b, n]...] redundants and plan bracing, which the drawings leave out }.
    The faces are numbered so that opposite faces carry the same pattern, so a face seen square
    on hides the one behind it in a drawing, as a draughtsman draws a tower face. */
 export function latMembers(q) {
@@ -289,7 +367,7 @@ export function latMembers(q) {
   let v;
   if (Math.abs(u[2]) > 0.95) v = [Math.cos(q.yaw || 0), Math.sin(q.yaw || 0), 0];
   else { v = [-u[1], u[0], 0]; const n = Math.hypot(v[0], v[1]); v = v.map(x => x / n); }
-  const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const w = q.plumb ? [0, 0, 1] : [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const w0 = q.w, w1 = q.w2 == null ? q.w : q.w2, h0 = q.h == null ? q.w : q.h;
   const h1 = q.h2 == null ? h0 * (w0 > 0 ? w1 / w0 : 1) : q.h2;
   const A = k => (w0 + (w1 - w0) * k / L) / 2, B = k => (h0 + (h1 - h0) * k / L) / 2;
@@ -300,7 +378,8 @@ export function latMembers(q) {
   const f = br === 'x' ? 1.25 : 1;
   const c0 = Math.max(0.3, Math.max(w0, h0) * f), c1 = Math.max(0.3, Math.max(w1, h1) * f);
   const ks = [0];
-  if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
+  if (q.at) ks.push(...q.at.slice(1));
+  else if (q.pan > 0 || Math.abs(c1 - c0) < 1e-3) {
     const n = Math.max(1, Math.round(L / (q.pan > 0 ? q.pan : c0)));
     for (let i = 1; i <= n; i++) ks.push(L * i / n);
   } else {
@@ -310,22 +389,38 @@ export function latMembers(q) {
   const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const chords = cs.map(([s, t]) => [C(s, t, 0), C(s, t, L)]);
   // Faces: t fixed (normal -w, +w) and s fixed (normal -v, +v), each running from -1 to +1
+  const pat = i => (q.brs ? q.brs[i] : br), level = i => (q.brs ? pat(i - 1) === 'k' || pat(i) === 'v' || (Array.isArray(q.hz) && q.hz.includes(i)) : q.hz || br === 'k' || br === 'n');
+  const mid = (a, b, t = 0.5) => a.map((x, i) => x + (b[i] - x) * t), sec = [];   // sec: the light members, [from, to, face normal]
   const faces = [[0, -1, w, -1], [1, 1, v, 1], [0, 1, w, 1], [1, -1, v, -1]].map(([sFixed, val, nv, sg]) => {
     const P = (x, k) => sFixed ? C(val, x, k) : C(x, val, k);
-    const segs = [], hzAll = q.hz || br === 'k' || br === 'n';
+    const segs = [];
     for (let i = 0; i < ks.length - 1; i++) {
-      const k0 = ks[i], k1 = ks[i + 1];
-      if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
+      const k0 = ks[i], k1 = ks[i + 1], br = pat(i), [e0, e1] = [P(-1, k0), P(1, k0)], wd = Math.hypot(e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]);
+      // (the narrow side of an oblong body: a K there would stand too steep, so crosses one over another)
+      const nx = q.brs && br !== 'x' && k1 - k0 > 1.8 * wd ? Math.round((k1 - k0) / (1.1 * wd)) : 0;
+      for (let j = 0; j < nx; j++) { const a = k0 + (k1 - k0) * j / nx, b = k0 + (k1 - k0) * (j + 1) / nx; segs.push([P(-1, a), P(1, b)], [P(1, a), P(-1, b)]); }
+      if (nx) { /* braced already */ }
+      else if (br === 'x') { segs.push([P(-1, k0), P(1, k1)], [P(1, k0), P(-1, k1)]); }
       else if (br === 'k') { const a = P(-1, k1), b = P(1, k1), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; segs.push([P(-1, k0), m], [P(1, k0), m]); }
+      else if (br === 'v') { const m = mid(P(-1, k0), P(1, k0)); segs.push([m, P(-1, k1)], [m, P(1, k1)]); }
       else if (br === 'n') segs.push([P(-1, k0), P(1, k1)]);
       else segs.push(i % 2 ? [P(1, k0), P(-1, k1)] : [P(-1, k0), P(1, k1)]);
-      if (hzAll && i > 0) segs.push([P(-1, k0), P(1, k0)]);
+      if (i > 0 && level(i)) segs.push([P(-1, k0), P(1, k0)]);
+      // Redundants: from the chord to the diagonal beside it and back, up from where the two meet
+      const n = !nx && q.red && (br === 'k' || br === 'v') ? q.red[i] : 0, [a, b] = br === 'v' ? [k1, k0] : [k0, k1];
+      for (const s of n > 1 ? [-1, 1] : []) for (let j = 1; j < n; j++) {
+        const o = P(s, a), c = P(s, b), m = mid(P(-1, b), P(1, b)), e = mid(o, m, j / n);
+        sec.push([mid(o, c, j / n), e, nv.map(x => x * sg)], [e, mid(o, c, (j + 1) / n), nv.map(x => x * sg)]);
+      }
     }
-    segs.push([P(-1, 0), P(1, 0)], [P(-1, L), P(1, L)]);
+    if (!(q.open & 1)) segs.push([P(-1, 0), P(1, 0)]);
+    if (!(q.open & 2)) segs.push([P(-1, L), P(1, L)]);
     return { n: nv.map(x => x * sg), br: segs };
   });
+  // Plan bracing: a diamond between the middles of the horizontals
+  for (const i of q.dia || []) { const c = cs.map(([s, t]) => C(s, t, ks[i])), m = c.map((v, j) => mid(v, c[(j + 1) % 4])); m.forEach((v, j) => sec.push([v, m[(j + 1) % 4], u.map(x => -x)])); }
   const ends = [0, L].map(k => cs.map(([s, t]) => C(s, t, k)));
-  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks };
+  return { chords, faces, ends, taper: Math.abs(w1 - w0) > 0.01 || Math.abs(h1 - h0) > 0.01, u, L, ks, sec };
 }
 
 /* ---- A switch's moving parts --------------------------------------------------------------
@@ -390,7 +485,7 @@ export function movePrim(q, mv, from, to) {
     const dz = height(to) - height(from), dx = (width(to) - width(from)) * mv.side;
     const shift = (v, joint) => v.map((x, i) => x + (i === 2 ? dz * joint / 2 : 0)
       + (joint === 1 ? dx * mv.ax[0][i] : 0));
-    if (q.pts) {
+    if (q.k === 'tube') {
       n.pts = q.pts.map(shift); // lower pin, knee, upper pin
       return n;
     }
@@ -399,6 +494,11 @@ export function movePrim(q, mv, from, to) {
     const ax = mv.ax || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], fac = i => (1 + (mv.s[i] - 1) * to) / (1 + (mv.s[i] - 1) * from);
     F = v => { const d = sub(v, mv.p); let r = mv.p.slice(); for (let i = 0; i < 3; i++) r = add(r, ax[i].map(x => x * dot(d, ax[i]) * fac(i))); return r; };
   }
+  // A direction goes as the difference of two points does
+  const turned = (v, at) => norm(sub(F(add(at, v)), F(at)));
+  if (q.k === 'ext') n.u = turned(q.u, q.p);
+  if (q.k === 'bolts') n.a = turned(q.a, q.pts[0]);
+  if (q.a && (q.k === 'rev' || q.k === 'ring')) n.a = turned(q.a, q.p || q.c);
   if (q.pts) n.pts = q.pts.map(F);
   if (q.c) n.c = F(q.c);
   if (q.q) n.q = F(q.q);
@@ -427,4 +527,46 @@ export function roundedRun(points, radius = 0.12) {
   }
   out.push(pts.at(-1));
   return out;
+}
+
+/* The same member as its steel is cut and bolted, for a lattice that says its sizes: q.leg [w, t]
+   the corner angles, q.bl [w, t] the bracing, q.e [e0, e1] how far in from either end the first
+   bracing sits (clear of a shoe or a gusset), q.open [true, true] an end with no bars square across
+   it (the next length has them). Each brace is one bolt gauge in from the corner's heel
+   and set off along it, so neighbours at a node do not foul; single bracing goes inside the corner
+   angles, and the second of a crossed pair outside them, back to back at the crossing. Gives
+   { chords, faces, br: [{ a, b, v, n }], bolts: [{ a, pts }] }: v along a brace's flat leg, n along
+   its free one, bolts by the way they face. */
+export function latFit(q) {
+  const M = latMembers(q);
+  if (!M) return null;
+  const [lw, lt] = q.leg, [bw, bt] = q.bl || q.leg, [e0, e1] = q.e || [0, 0], open = q.open || [], X = q.br === 'x', br = [], heads = [];
+  const go = (p, d, k) => p.map((x, i) => x + d[i] * k), st = p => dot(sub(p, q.p), M.u);
+  for (const F of M.faces) {
+    const [lo, hi] = F.br.slice(-2), s = norm(sub(lo[1], lo[0])), up = [0, 1].map(i => norm(sub(hi[i], lo[i])));
+    let N = norm(cross(s, up[0]));
+    if (dot(N, F.n) < 0) N = N.map(x => -x);
+    const pts = [];
+    F.br.forEach(([a, b], j) => {
+      const ka = st(a), kb = st(b), flat = Math.abs(ka - kb) < 0.02;
+      if (flat && (ka < 0.02 && open[0] || ka > M.L - 0.02 && open[1])) return;
+      const out = X && !flat && j % 2 === 1;
+      // The bolt at one end: in from the heel, and along the corner towards the brace's other end
+      const at = (p, k, to) => {
+        const i = dot(sub(p, lo[0]), s) > dot(sub(lo[1], lo[0]), s) / 2 ? 1 : 0, foot = k < 0.02, head = k > M.L - 0.02;
+        const way = flat ? (foot ? 1 : -1) : Math.sign(to - k), end = foot ? e0 : head ? e1 : 0;
+        const off = foot || head ? end + (flat ? bw / 2 + 0.005 : open[foot ? 0 : 1] ? 0.7 * bw : 1.4 * bw + 0.02) : X || flat ? 0 : 0.7 * bw + 0.1 * lw;
+        return go(go(p, s, (i ? -1 : 1) * 0.52 * lw), up[i], way * off);
+      };
+      const pa = at(a, ka, kb), pb = at(b, kb, ka), d = sub(pb, pa), L = len(d);
+      if (L < 0.12 || !flat && (kb - ka) * dot(d, M.u) <= 0) return;
+      const u = d.map(x => x / L), n = out ? N : N.map(x => -x), v = cross(n, u), ex = Math.min(0.03, 0.3 * lw), z = out ? 0 : lt;
+      const o = n.map((x, i) => x * z - v[i] * bw / 2);
+      br.push({ a: go(go(pa, u, -ex), o, 1), b: go(go(pb, u, ex), o, 1), v, n });
+      for (const [p, w] of [[pa, 1], [pb, -1]]) for (let i = 0; i < (bw >= 0.08 ? 2 : 1); i++) pts.push(go(go(p, u, w * i * 0.05), N, out ? bt : 0));
+      if (out) pts.push(go(pa.map((x, i) => (x + pb[i]) / 2), N, bt));
+    });
+    heads.push({ a: N, pts });
+  }
+  return { ...M, br, bolts: heads };
 }

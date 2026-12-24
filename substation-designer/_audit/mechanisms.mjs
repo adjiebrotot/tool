@@ -34,8 +34,9 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => a.map(x => x * s);
 const norm = a => { const L = Math.hypot(...a) || 1; return a.map(x => x / L); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const frame = a => { const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])); return [u, cross(a, u)]; };
 function cylPts(p, a, len, r0, r1, out, st = 0.01) {
-  const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(a, u);
+  const [u, v] = frame(a);
   const n = Math.max(2, Math.ceil(len / st)), m = Math.max(8, Math.ceil(2 * Math.PI * Math.max(r0, r1) / st));
   for (let i = 0; i <= n; i++) {
     const r = r0 + (r1 - r0) * i / n, c = add(p, mul(a, len * i / n));
@@ -63,12 +64,38 @@ function samples(q) {
   } else if (q.k === 'sph') for (let i = 0; i < 200; i++) {
     const z = -1 + 2 * (i + 0.5) / 200, th = i * 2.4, r = Math.sqrt(1 - z * z);
     out.push(add(q.c, mul([r * Math.cos(th), r * Math.sin(th), z], q.r)));
-  } else if (q.k === 'ring') for (let i = 0; i < 96; i++) for (let j = 0; j < 8; j++) {
-    const t = 2 * Math.PI * i / 96, ph = 2 * Math.PI * j / 8, R = q.R + q.r * Math.cos(ph);
-    out.push([q.c[0] + R * Math.cos(t), q.c[1] + R * Math.sin(t), q.c[2] + q.r * Math.sin(ph)]);
+  } else if (q.k === 'ring') {
+    const a = q.a || [0, 0, 1], [u, v] = frame(a);
+    for (let i = 0; i < 96; i++) for (let j = 0; j < 8; j++) {
+      const t = 2 * Math.PI * i / 96, ph = 2 * Math.PI * j / 8, R = q.R + q.r * Math.cos(ph);
+      out.push(add(q.c, add(mul(a, q.r * Math.sin(ph)), add(mul(u, R * Math.cos(t)), mul(v, R * Math.sin(t))))));
+    }
+  }
+  // A turned part: a cone's worth of points for each step of its profile, [along the axis, radius]
+  else if (q.k === 'rev') for (let i = 0; i + 1 < q.prof.length; i++) {
+    const [t0, r0] = q.prof[i], [t1, r1] = q.prof[i + 1], [u, v] = frame(q.a), n = Math.max(1, Math.ceil(Math.hypot(r1 - r0, t1 - t0) / 0.012));
+    for (let j = 0; j <= n; j++) for (let k = 0; k < 24; k++) {
+      const r = r0 + (r1 - r0) * j / n, th = Math.PI * k / 12;
+      out.push(add(q.p, add(mul(q.a, t0 + (t1 - t0) * j / n), add(mul(u, r * Math.cos(th)), mul(v, r * Math.sin(th))))));
+    }
+  }
+  else if (q.k === 'bolts') for (const p of q.pts) cylPts(p, q.a, q.r * 1.2, q.r, q.r, out);
+  else if (q.k === 'ext') {
+    // Its outline, its holes and a grid over both ends
+    const v = cross(q.a, q.u), k = q.s2 || [1, 1], n = Math.max(1, Math.ceil(q.len / 0.012));
+    const at = (x, y, t) => add(q.p, add(mul(q.a, q.len * t), add(mul(q.u, x * (1 + (k[0] - 1) * t)), mul(v, y * (1 + (k[1] - 1) * t)))));
+    for (const pg of [q.pg, ...(q.holes || [])]) pg.forEach((a, i) => {
+      const b = pg[(i + 1) % pg.length], m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.012));
+      for (let j = 0; j < m; j++) for (let t = 0; t <= n; t++) out.push(at(a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m, t / n));
+    });
+    const xs = q.pg.map(p => p[0]), ys = q.pg.map(p => p[1]);
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.012) for (let y = Math.min(...ys); y < Math.max(...ys); y += 0.012) if (inOutline(x, y, q)) out.push(at(x, y, 0), at(x, y, 1));
   }
   return out;
 }
+const inside = (x, y, pg) => { let c = false; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) { const a = pg[i], b = pg[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const inOutline = (x, y, q) => inside(x, y, q.pg) && !(q.holes || []).some(h => inside(x, y, h));
+const toEdge = (x, y, pg) => { let d = Infinity; for (let i = 0; i < pg.length; i++) { const a = pg[i], b = pg[(i + 1) % pg.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); } return d; };
 const segD = (p, a, b) => { const d = sub(b, a), L2 = dot(d, d), t = L2 ? Math.max(0, Math.min(1, dot(sub(p, a), d) / L2)) : 0; return Math.hypot(...sub(p, add(a, mul(d, t)))); };
 // How far p is inside q (negative outside)
 function depth(p, q) {
@@ -83,8 +110,21 @@ function depth(p, q) {
     const c = Math.cos(-(q.yaw || 0)), s = Math.sin(-(q.yaw || 0)), d = sub(p, q.c);
     return Math.min(q.s[0] / 2 - Math.abs(d[0] * c - d[1] * s), q.s[1] / 2 - Math.abs(d[0] * s + d[1] * c), q.s[2] / 2 - Math.abs(d[2]));
   }
+  if (q.k === 'bolts') { let best = -1; for (const c of q.pts) best = Math.max(best, depth(p, { k: 'cyl', p: c, a: q.a, len: q.r * 1.2, r: q.r })); return best; }
+  if (q.k === 'ext') {
+    const d = sub(p, q.p), t = dot(d, q.a);
+    if (t <= 0 || t >= q.len) return -1;
+    const k = q.s2 || [1, 1], f = t / q.len, x = dot(d, q.u) / (1 + (k[0] - 1) * f), y = dot(d, cross(q.a, q.u)) / (1 + (k[1] - 1) * f);
+    if (!inOutline(x, y, q)) return -1;
+    return Math.min(t, q.len - t, toEdge(x, y, q.pg), ...(q.holes || []).map(h => toEdge(x, y, h)));
+  }
   if (q.k === 'sph') return q.r - Math.hypot(...sub(p, q.c));
-  if (q.k === 'ring') { const d = sub(p, q.c); return q.r - Math.hypot(Math.hypot(d[0], d[1]) - q.R, d[2]); }
+  if (q.k === 'ring') { const d = sub(p, q.c), t = dot(d, q.a || [0, 0, 1]); return q.r - Math.hypot(Math.sqrt(Math.max(0, dot(d, d) - t * t)) - q.R, t); }
+  if (q.k === 'rev') {
+    // In the half plane through the axis, against the profile closed along the axis
+    const d = sub(p, q.p), t = dot(d, q.a), r = Math.sqrt(Math.max(0, dot(d, d) - t * t)), pg = [...q.prof, [q.prof.at(-1)[0], 0], [q.prof[0][0], 0]];
+    return inside(t, r, pg) ? toEdge(t, r, [...q.prof, ...q.prof.slice(1, -1).reverse()]) : -1;
+  }
   return -1;
 }
 const group = q => q.mv ? JSON.stringify(Object.assign({}, q.mv, { at: 0 })) : 'fixed';
@@ -92,7 +132,7 @@ const name = q => `${q.k} ${q.m} at ${(q.c || q.p || q.pts[0]).map(x => x.toFixe
 function clashes(prims) {
   const found = [];
   for (const f of FRAMES) {
-    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring'].includes(q.k) && !q.plate).map(q => {
+    const S = pose(prims, f).filter(q => ['cyl', 'ins', 'tube', 'box', 'sph', 'ring', 'rev', 'ext', 'bolts'].includes(q.k) && !q.plate).map(q => {
       const pts = samples(q), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
       for (const p of pts) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
       return { q, pts, lo, hi, g: group(q) };
@@ -119,7 +159,8 @@ function earthStroke(variant, kv) {
     const p = t.pts[0], mv = { k: 'rot', p, a: [0, -Math.sign(p[0]), 0], ang: Math.PI / 2, at: 0 };
     for (const q of blade) { const c = q.c || q.p || q.pts[0]; if (Math.abs(c[0] - p[0]) < 0.2 && Math.abs(c[1] - p[1]) < 0.2) moved.push(Object.assign({}, q, { mv })); }
   }
-  if (moved.length !== 6) throw new Error(`${variant} ${kv} kV: expected two earthing blades of three parts, found ${moved.length} parts`);
+  // A blade is its tube, the clamp on its shaft, and its contact: the block, six fingers, two clamp plates and their bolts
+  if (moved.length !== 26) throw new Error(`${variant} ${kv} kV: expected two earthing blades of thirteen parts, found ${moved.length} parts`);
   return [...rest, ...moved];
 }
 

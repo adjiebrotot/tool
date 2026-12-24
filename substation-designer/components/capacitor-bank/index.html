@@ -189,8 +189,8 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.</p>
-          <p>Each unit is a stainless steel can with two bushings, hung by its end brackets from rails, two rows to a tier. Fused cans sit in parallel on two buses; fuseless cans run in series strings, bushing to bushing. Above five tiers a phase splits into stacks side by side in series, and an air core reactor on a ring of insulators limits the inrush current.</p>
+          <p>A shunt capacitor bank supplies reactive power to hold up the voltage and the power factor. The units are stacked on racks insulated from earth, wired as a double star with an unbalance CT between the neutrals, as an H-bridge with a CT across the middle of each phase, or as one star earthed through a CT. The fence keeps people out of the live racks and its gate is interlocked with the earthing switch.</p>
+          <p>Each unit is a stainless steel can with two bushings, bolted by its end brackets to two rails, two rows to a tier, standing up or lying on edge. The frame of each tier is live: it is bonded to the point between the two rows of cans, so no case sees more than the voltage of one row. Fused cans sit in parallel on two buses; fuseless cans run in series strings, bushing to bushing. Above five tiers a phase splits into stacks side by side in series, and an air core reactor on separate columns limits the inrush current.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -199,7 +199,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/capacitor-bank-in-place.svg" alt="Simplified section of a 132 kV capacitor bank bay, the capacitor bank in green, with the disconnector, post insulator, current transformer, circuit breaker and busbar named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/capacitor-bank-in-place.svg" alt="Simplified section of a 132 kV capacitor bank bay, the capacitor bank in green, with the post insulator, disconnector, current transformer, circuit breaker and busbar named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green.</figcaption>
       </figure>
     </section>
@@ -233,10 +233,10 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Rack length <span class="th-unit">m</span></th><th scope="col">Rack width (each phase) <span class="th-unit">m</span></th><th scope="col">Tiers</th><th scope="col">Stacks per phase</th></tr></thead><tbody>
-<tr><th scope="row">10 Mvar 66 kV</th><td data-l="L × W × H, m">6.31 × 10.28 × 4.81</td><td data-l="Rack length, m">1.6</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">2</td><td data-l="Stacks per phase">1</td></tr>
-<tr><th scope="row">20 Mvar 132 kV</th><td data-l="L × W × H, m">7.62 × 13.08 × 8.13</td><td data-l="Rack length, m">1.6</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">3</td><td data-l="Stacks per phase">1</td></tr>
-<tr><th scope="row">50 Mvar 220 kV</th><td data-l="L × W × H, m">9.69 × 16.28 × 12.03</td><td data-l="Rack length, m">2.2</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">5</td><td data-l="Stacks per phase">1</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Rack length <span class="th-unit">m</span></th><th scope="col">Rack width (each phase) <span class="th-unit">m</span></th><th scope="col">Tiers</th><th scope="col">Stacks per phase</th><th scope="col">Unit protection</th><th scope="col">Base insulators <span class="th-unit">m</span></th></tr></thead><tbody>
+<tr><th scope="row">10 Mvar 66 kV</th><td data-l="L × W × H, m">6.31 × 10.28 × 4.81</td><td data-l="Rack length, m">1.6</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">2</td><td data-l="Stacks per phase">1</td><td data-l="Unit protection">Fuseless strings</td><td data-l="Base insulators, m">0.77</td></tr>
+<tr><th scope="row">20 Mvar 132 kV</th><td data-l="L × W × H, m">7.62 × 13.08 × 8.13</td><td data-l="Rack length, m">1.6</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">3</td><td data-l="Stacks per phase">1</td><td data-l="Unit protection">Fuseless strings</td><td data-l="Base insulators, m">1.5</td></tr>
+<tr><th scope="row">50 Mvar 220 kV</th><td data-l="L × W × H, m">9.69 × 16.28 × 12.03</td><td data-l="Rack length, m">2.2</td><td data-l="Rack width (each phase), m">1</td><td data-l="Tiers">5</td><td data-l="Stacks per phase">1</td><td data-l="Unit protection">Fuseless strings</td><td data-l="Base insulators, m">2.2</td></tr>
 </tbody></table></div>
     </section>
 
@@ -247,12 +247,14 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">20 Mvar</td><td></td></tr>
 <tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td>Sets the series groups, the insulators and the entry reactors.</td></tr>
-<tr><th scope="row">Connection</th><td data-l="Default">Double star</td><td><dl class="cmp-opts"><div><dt>Double star</dt><dd>An unbalance CT between the two neutrals.</dd></div><div><dt>H-bridge</dt><dd>A CT across the midpoints of each phase's two strings.</dd></div></dl></td></tr>
+<tr><th scope="row">Connection</th><td data-l="Default">Double star</td><td><dl class="cmp-opts"><div><dt>Double star</dt><dd>An unbalance CT between the two neutrals.</dd></div><div><dt>H-bridge</dt><dd>A CT across the midpoints of each phase's two strings.</dd></div><div><dt>Earthed star</dt><dd>Usual above 34.5 kV on an earthed system.</dd></div></dl></td></tr>
+<tr><th scope="row">Units mounted</th><td data-l="Default">Upright</td><td><dl class="cmp-opts"><div><dt>On edge</dt><dd>Lower tiers and a wider rack, usual in tall stacks.</dd></div></dl></td></tr>
 <tr><th scope="row">Rack length</th><td data-l="Default">1.6 m</td><td>Of one stack.</td></tr>
 <tr><th scope="row">Rack width (each phase)</th><td data-l="Default">1 m</td><td>Two rows of cans back to back.</td></tr>
 <tr><th scope="row">Unit protection</th><td data-l="Default">Fuseless strings</td><td><dl class="cmp-opts"><div><dt>Fuseless strings</dt><dd>Watched by the unbalance CT, usual above 35 kV.</dd></div><div><dt>Internally fused</dt><dd>A fuse on each element inside the can, at any voltage.</dd></div><div><dt>External fuses</dt><dd>An expulsion fuse on each can, usual up to 35 kV.</dd></div></dl></td></tr>
 <tr><th scope="row">Tiers</th><td data-l="Default">3</td><td>Two series groups to a tier, on cans of up to 13.8 kV.</td></tr>
 <tr><th scope="row">Stacks per phase</th><td data-l="Default">1</td><td>Each holds up to five tiers by default.</td></tr>
+<tr><th scope="row">Base insulators</th><td data-l="Default">1.5 m</td><td>Under the racks. The last of several stacks in series stands at most of the phase voltage.</td></tr>
 <tr><th scope="row">Phase spacing</th><td data-l="Default">2.4 m</td><td>Between rack centres. Keeps N between the racks by default.</td></tr>
 <tr><th scope="row">Fence clearance</th><td data-l="Default">2.3 m</td><td>From the racks.</td></tr>
 <tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>

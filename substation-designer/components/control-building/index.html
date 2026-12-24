@@ -118,6 +118,14 @@
   "mainEntity": [
     {
       "@type": "Question",
+      "name": "How high should a substation control building's floor be?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "At least 0.3 m above the site, and 0.5 m above the 1 in 100 year flood where the site can flood."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -173,7 +181,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>The control building holds the protection and control panels, the batteries and chargers, the LV boards, communications and a workshop. The model is 24 × 10 m and 4.5 m high, with rooms drawn on the plan. In the Substation Designer the cable trenches have to reach it from every kiosk, and IEC 61936-1 asks for a fire separation from any transformer near it.</p>
+          <p>The control building holds the protection and control panels, the batteries and chargers, the LV boards and communications, with an entry and a WC. The model is 24 × 10 m and 4.5 m high, with rooms drawn on the plan. In the Substation Designer the cable trenches have to reach it from every kiosk, and IEC 61936-1 asks for a fire separation from any transformer near it.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -212,8 +220,8 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Length <span class="th-unit">m</span></th><th scope="col">Width <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">24 × 10 m</th><td data-l="L × W × H, m">26 × 12.8 × 5.16</td><td data-l="Length, m">24</td><td data-l="Width, m">10</td><td data-l="Height, m">4.5</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Length <span class="th-unit">m</span></th><th scope="col">Width <span class="th-unit">m</span></th><th scope="col">Height <span class="th-unit">m</span></th><th scope="col">Floor above ground <span class="th-unit">m</span></th><th scope="col">Protection panels</th></tr></thead><tbody>
+<tr><th scope="row">24 × 10 m</th><td data-l="L × W × H, m">26 × 12.8 × 5.16</td><td data-l="Length, m">24</td><td data-l="Width, m">10</td><td data-l="Height, m">4.5</td><td data-l="Floor above ground, m">0.3</td><td data-l="Protection panels">0</td></tr>
 </tbody></table></div>
     </section>
 
@@ -225,6 +233,8 @@
 <tr><th scope="row">Length</th><td data-l="Default">24 m</td><td></td></tr>
 <tr><th scope="row">Width</th><td data-l="Default">10 m</td><td></td></tr>
 <tr><th scope="row">Height</th><td data-l="Default">4.5 m</td><td>To the top of the roof slab. The parapet adds 0.6 m.</td></tr>
+<tr><th scope="row">Floor above ground</th><td data-l="Default">0.3 m</td><td>Usually 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get steps and rails.</td></tr>
+<tr><th scope="row">Roof</th><td data-l="Default">Flat with parapet</td><td></td></tr>
 <tr><th scope="row">Use</th><td data-l="Default">Control and relay</td><td><dl class="cmp-opts"><div><dt>Control and relay</dt><dd>Battery, LVAC and DC, relay and control, telecom, entry and WC.</dd></div><div><dt>Indoor switchgear with control</dt><dd>The control rooms and a switchroom.</dd></div></dl></td></tr>
 <tr><th scope="row">Protection panels</th><td data-l="Default">0</td><td>0 fills the room. One per bay plus spares is usual.</td></tr>
 <tr><th scope="row">Switchgear panel width</th><td data-l="Default">0.8 m</td><td>About 0.6 m at 11 kV, 0.8 m at 33 kV.</td></tr>
@@ -245,6 +255,7 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
+        <details><summary>How high should a substation control building's floor be?</summary><p>At least 0.3 m above the site, and 0.5 m above the 1 in 100 year flood where the site can flood.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>

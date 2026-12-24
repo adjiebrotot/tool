@@ -129,7 +129,7 @@
       "name": "How tall is a 132 kV live tank circuit breaker?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The model at 132 kV stands 6.1 m overall: a 2.7 m support, a 1.5 m column, a 1.4 m interrupter and its terminals. Makers' figures vary by a few hundred millimetres either way."
+        "text": "The model at 132 kV stands 5.4 m overall: a 2.7 m support, a 1.22 m column, a 1.16 m interrupter and the castings between them. Makers' figures vary by a few hundred millimetres either way."
       }
     },
     {
@@ -190,7 +190,8 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A live tank breaker carries its interrupter on top of an insulating column, so the interrupter housing is at line voltage. It is the usual AIS breaker from 72.5 kV up in Europe, Asia and Australia: light, cheap to found, and easy to stretch to higher voltages by adding a second or fourth break per pole.</p>
-          <p>In a bay it sits between the busbar disconnectors and the current transformers, with the designation Q0. The model has its three poles on a common lattice frame up to 170 kV and on a tubular column each from 245 kV, the way makers ship them. The 400 kV size has two interrupters per pole, one each side of a T head.</p>
+          <p>In a bay it sits between the busbar disconnectors and the current transformers, with the designation Q0. The three poles stand on one common beam where the phases are close, up to 110 kV at the usual spacing, and on a tubular column each above that. The 400 kV size has two interrupters per pole, one each side of a T head.</p>
+          <p>One spring mechanism drives all three poles through a rod, or each pole has its own, which single pole reclosing needs. A higher breaking current takes a wider interrupter chamber and a larger mechanism, and a higher rated current takes thicker terminal plates.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -199,7 +200,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/live-tank-circuit-breaker-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the live tank circuit breaker in green, with the surge arrester, earthing switch, busbar disconnector, line disconnector, post insulator, cVT, current transformer, line trap, gantry and busbar named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/live-tank-circuit-breaker-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the live tank circuit breaker in green, with the surge arrester, post insulator, earthing switch, busbar disconnector, line disconnector, cVT, current transformer, line trap, gantry and busbar named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green.</figcaption>
       </figure>
     </section>
@@ -233,12 +234,12 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Column insulator <span class="th-unit">m</span></th><th scope="col">Interrupter length <span class="th-unit">m</span></th><th scope="col">Pole</th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.6 × 1.94 × 3.58</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.4</td><td data-l="Interrupter length, m">0.5</td><td data-l="Pole">Vacuum, three poles on one frame</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.61 × 6.03 × 4.61</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.67</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.68 × 6.73 × 5.36</td><td data-l="Support height, m">2.7</td><td data-l="Column insulator, m">1.22</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">1.71 × 9.79 × 7.19</td><td data-l="Support height, m">3</td><td data-l="Column insulator, m">1.96</td><td data-l="Interrupter length, m">1.91</td><td data-l="Pole">I-type, one break</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">6.34 × 15.89 × 8.01</td><td data-l="Support height, m">3.5</td><td data-l="Column insulator, m">3.83</td><td data-l="Interrupter length, m">2.26</td><td data-l="Pole">T-type, two breaks</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Column insulator <span class="th-unit">m</span></th><th scope="col">Interrupter length <span class="th-unit">m</span></th><th scope="col">Pole</th><th scope="col">Short-circuit breaking current <span class="th-unit">kA</span></th></tr></thead><tbody>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">1.6 × 1.94 × 3.58</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.4</td><td data-l="Interrupter length, m">0.5</td><td data-l="Pole">Vacuum, three poles on one frame</td><td data-l="Short-circuit breaking current, kA">40</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">1.61 × 6.03 × 4.61</td><td data-l="Support height, m">2.5</td><td data-l="Column insulator, m">0.67</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td><td data-l="Short-circuit breaking current, kA">40</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.68 × 6.73 × 5.36</td><td data-l="Support height, m">2.7</td><td data-l="Column insulator, m">1.22</td><td data-l="Interrupter length, m">1.16</td><td data-l="Pole">I-type, one break</td><td data-l="Short-circuit breaking current, kA">40</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">1.71 × 9.79 × 7.19</td><td data-l="Support height, m">3</td><td data-l="Column insulator, m">1.96</td><td data-l="Interrupter length, m">1.91</td><td data-l="Pole">I-type, one break</td><td data-l="Short-circuit breaking current, kA">40</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">6.34 × 15.89 × 8.01</td><td data-l="Support height, m">3.5</td><td data-l="Column insulator, m">3.83</td><td data-l="Interrupter length, m">2.26</td><td data-l="Pole">T-type, two breaks</td><td data-l="Short-circuit breaking current, kA">40</td></tr>
 </tbody></table></div>
     </section>
 
@@ -277,7 +278,7 @@
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
         <details><summary>What is the difference between a live tank and a dead tank circuit breaker?</summary><p>In a live tank breaker the interrupter sits in a housing at line voltage on top of a porcelain or composite column. In a dead tank breaker the interrupter is inside an earthed metal tank, and bushings bring the line in, which leaves room for current transformers around them.</p></details>
-        <details><summary>How tall is a 132 kV live tank circuit breaker?</summary><p>The model at 132 kV stands 6.1 m overall: a 2.7 m support, a 1.5 m column, a 1.4 m interrupter and its terminals. Makers' figures vary by a few hundred millimetres either way.</p></details>
+        <details><summary>How tall is a 132 kV live tank circuit breaker?</summary><p>The model at 132 kV stands 5.4 m overall: a 2.7 m support, a 1.22 m column, a 1.16 m interrupter and the castings between them. Makers' figures vary by a few hundred millimetres either way.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>

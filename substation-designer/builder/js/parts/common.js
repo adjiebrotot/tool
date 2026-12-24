@@ -1,8 +1,9 @@
 /* Shared pieces of the component library: the registry every part file adds to, the
    interpolation tables, structures and parameter helpers more than one component uses. */
 
-import { Detail, hatch, bolt } from './detail.js';
+import { Detail, hatch, bolt, bolts } from './detail.js';
 import { Geo, insR, span, sheds } from '../geo.js';
+import { plate, gusset, steel, upn } from './shapes.js';
 import { classOf, clearanceN } from '../classes.js';
 export { Geo, insR, span, classOf, clearanceN };
 
@@ -49,34 +50,26 @@ export function riser(g, x, y, zTop, dx = 1, dy = 0) {
 // A flat bolted palm with a pair of fixings each side of the conductor.
 // The hardware is illustrative. Bolt centres are not a drilling template.
 export function palm(g, x0, y, z, dx, w = 0.12) {
-  g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu');
-  for (const f of [0.42, 0.82]) for (const side of [-1, 1]) {
-    const px = x0 + dx * f, py = y + side * w * 0.29;
-    bolt(g, [px, py, z + 0.0125]);
-    g.cyl(px, py, z - 0.03, 0.013, 0.0175, 'galv').only3d = true;
-  }
+  g.box(x0 + dx / 2, y, z - 0.0125, Math.abs(dx), w, 0.025, 'alu').only2d = true;
+  const L = Math.abs(dx), e = Math.min(0.012, w * 0.12), at = [], holes = [];
+  for (const f of [0.42, 0.82]) for (const side of [-1, 1]) { at.push([x0 + dx * f, y + side * w * 0.29]); holes.push([L * f, side * w * 0.29, 0.008]); }
+  plate(g, [x0, y, z - 0.0125], [0, 0, 1], [[0, -w / 2], [L - e, -w / 2], [L, -w / 2 + e], [L, w / 2 - e], [L - e, w / 2], [0, w / 2]], 0.025, 'alu', { u: [Math.sign(dx), 0, 0], holes });
+  bolts(g, at.map(p => [...p, z + 0.0125]));
+  bolts(g, at.map(p => [...p, z - 0.0125]), [0, 0, -1]);
 }
 
-// Four projecting studs with heavy washers and nuts. Keep the small
+// Four holding-down studs with heavy washers and nuts, the thread standing proud. Keep the small
 // hardware off general arrangement sheets, where it would obscure the plate.
 export function anchors(g, x, y, z, w, d = w) {
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const X = x + sx * (w / 2 - 0.045), Y = y + sy * (d / 2 - 0.045);
-    g.cyl(X, Y, z, 0.028, 0.005, 'galv').only3d = true;
-    Object.assign(g.cyl(X, Y, z + 0.005, 0.021, 0.024, 'steel'), { only3d: true, hex: true });
-    g.cyl(X, Y, z + 0.029, 0.012, 0.018, 'galv').only3d = true;
-  }
+  const at = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) at.push([x + sx * (w / 2 - 0.045), y + sy * (d / 2 - 0.045), z]);
+  bolts(g, at, [0, 0, 1], 0.021);
+  for (const [X, Y] of at) g.cyl(X, Y, z + 0.024, 0.012, 0.022, 'galv').only3d = true;
 }
-// Tapered ribs between the tubular leg and the welded base plate.
+// Four tapered ribs between the tubular leg and the welded base plate.
 function gussets(g, x, y, r) {
-  const d = new Detail(g), z = PLINTH + 0.03;
-  for (const s of [-1, 1]) {
-    for (const axis of [0, 1]) {
-      const at = (offset, height) => [x + (axis ? 0 : s * offset), y + (axis ? s * offset : 0), z + height];
-      d.cylAx(at(r + 0.085, 0.012), at(r - 0.01, 0.18), 0.018, 'galv');
-      d.box(...at(r + 0.018, 0), axis ? 0.02 : 0.065, axis ? 0.065 : 0.02, 0.07, 'galv');
-    }
-  }
+  const z = PLINTH + 0.03;
+  for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) gusset(g, [x + ux * (r - 0.004), y + uy * (r - 0.004), z], [ux * 0.1, uy * 0.1, 0], [0, 0, 0.18], 0.012);
 }
 /* A single column from the plinth to h: a tapered steel tube on a base plate with a cap plate
    on top (style 'tube'), or a square lattice tower (style 'lattice'). Gives back its half width. */
@@ -135,13 +128,22 @@ export function support(g, ctx, P, xs, h, dx, r) {
       // Knee brace from the leg to the beam
       const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
       g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');
+      // (bolted to a plate across a lattice leg's face, and to one under the beam's two channels)
+      const pl = new Detail(g);
+      if (style === 'lattice') pl.box(x, y + s * (w / 2 + 0.005), zl - kb - 0.08, w, 0.01, 0.16, 'steel');
+      pl.box(x, y + s * (w / 2 + kb), zl - 0.012, Math.max(0.2, w * 0.7), 0.14, 0.012, 'steel');
     }
     const Y = (y0 + y1) / 2, width = Math.max(0.2, w * 0.7), length = y1 - y0 + w + 0.1;
     g.box(x, Y, zl, width, length, bd, 'steel').only2d = true;
-    const d = new Detail(g);
-    for (const z of [zl, h - 0.018]) d.box(x, Y, z, width, length, 0.018, 'steel');
-    d.box(x, Y, zl + 0.018, 0.014, length, bd - 0.036, 'galv');
-    for (const y of [y0, ...ph, y1]) d.box(x, y, zl + 0.018, width * 0.94, 0.014, bd - 0.036, 'steel');
+    // Two channels back to back, with batten plates across them under each pole and on the legs
+    const d = new Detail(g), S = upn(bd), gap = Math.max(0.03, width / 2 - S[1][0]);
+    for (const s of [-1, 1]) steel(g, [x + s * gap, Y - s * length / 2, zl + bd / 2], [x + s * gap, Y + s * length / 2, zl + bd / 2], S.map(v => [-v[0], v[1]]).reverse(), [0, 0, 1], 'steel');
+    for (const y of [y0, ...ph, y1]) {
+      const leg = y === y0 || y === y1;
+      d.box(x, y, zl + 0.02, 2 * gap, 0.012, bd - 0.04, 'steel');
+      d.box(x, y, leg ? zl - 0.012 : h - 0.008, width, leg ? w + 0.06 : 0.16, 0.012, 'steel');
+      if (leg) bolts(g, [-1, 1].flatMap(a => [-1, 1].map(b => [x + a * (gap + (width / 2 - gap) * 0.55), y + b * w * 0.4, zl + 0.016])), [0, 0, 1], 0.015);
+    }
   }
   if (xs.length > 1) {
     const xa = Math.min(...xs), xb = Math.max(...xs), zt = zl - Math.min(0.9, zl * 0.3);
@@ -208,12 +210,12 @@ export function def(o) {
       const d = new Detail({ p: out.prims });
       for (const q of out.prims) {
         if (q.k !== 'ins' || q.len < 0.2) continue;
-        if (P.shedPitch && (string || q.m !== 'glass')) q.n = sheds(q.len, P.shedPitch);
+        if (P.shedPitch && (string || q.m !== 'glass' && !q.disc)) q.n = sheds(q.len, P.shedPitch);
         // Metal ferrules follow the actual axis, including V bushings and
         // horizontal interrupters. Separate cap-and-pin links on glass strings.
         const at = s => q.p.map((x, i) => x + q.a[i] * s);
         const h = Math.min(0.06, q.len * 0.06);
-        if (q.m === 'glass') {
+        if (q.m === 'glass' || q.disc) {
           const pitch = (q.len - 2 * h) / q.n;
           for (let i = 0; i <= q.n; i++) {
             const z = h + i * pitch;

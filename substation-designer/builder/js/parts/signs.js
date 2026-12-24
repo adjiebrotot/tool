@@ -12,11 +12,14 @@ export const SIGNS = {
   climb:     { a: 2 / 3 },   // danger, do not climb: structures, towers and masts
   cap:       { a: 3 / 2 },   // danger, stored charge: a capacitor bank's fence
   autostart: { a: 3 / 2 },   // warning, starts on its own: a standby generator
+  ear:       { a: 1 },       // wear hearing protection: a picture, no words
   label:     { a: 3 },       // an operating label: the bay, the switch and its tag
   bay:       { a: 3 },       // a bay's name board
   room:      { a: 2 },       // a door's sign: the room behind it
   kiosk:     { a: 4 },       // a marshalling kiosk's name
+  board:     { a: 6 },       // a building's name board, over its main door
   access:    { a: 4 },       // a generator enclosure's access door
+  height:    { a: 1 },       // the greatest height that passes, on a road's height bar
   tower:     { a: 4 / 3 },   // a tower's number plate
   name:      { a: 2 },       // the site's name board at the gate
   brand:     { a: 2 },       // the maker's badge

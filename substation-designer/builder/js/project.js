@@ -24,7 +24,7 @@ const MATCLS = {
   alu: 'eq', cab: 'eq', tank: 'eq', coil: 'eq', rad: 'eq',
   cond: 'cond', cable: 'cable', cu: 'thin', steelw: 'thin',
   fence: 'fence', road: 'road', trench: 'trench', bld: 'bld', roof: 'bld', door: 'bld', wall: 'wall', stone: 'stone', batt: 'eq',
-  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', rdcl: 'cl', hid: 'future', sym: 'thin', egrid: 'egrid',
+  asph: 'rsf', base: 'stone', kerb: 'conc', tcov: 'conc', duct: 'cable', hdpe: 'cable', sand: 'stone', rdcl: 'cl', hid: 'future', sym: 'thin', egrid: 'egrid',
   galv: 'st', porcg: 'ins', paint: 'eq', paintd: 'eq', rubber: 'thin', warn: 'thin', gravel: 'stone', brass: 'thin', sign: 'thin',
 };
 
@@ -88,7 +88,7 @@ function fromHere(view) {
    deep (1.2 m under a base over 1.5 m), a typical foundation for a preliminary drawing. Slabs of
    buildings, bunds and anything already below ground are left alone. */
 function fdnOf(q) {
-  if (q.m !== 'conc' || q.k !== 'box') return null;
+  if (q.m !== 'conc' || q.k !== 'box' || q.onSlab) return null;   // (a ramp stands on the slab)
   const z0 = q.c[2] - q.s[2] / 2, w = Math.max(q.s[0], q.s[1]);
   if (z0 < -0.02 || z0 > 0.1 || q.s[2] > 0.6 || w > 5 || Math.min(q.s[0], q.s[1]) < 0.2) return null;
   const D = w > 1.5 ? 1.2 : 1.0;
@@ -186,7 +186,8 @@ function projElev(q, b, out, H, D, dmid, view) {
     return;
   }
   if (q.k === 'tube') {
-    const pts = dedupe(q.pts.map(H), 0.01);
+    const all = q.pts.map(H), pts = dedupe(all, 0.01);
+    if (pts.length > 1 && pts.length < all.length) keepReach(pts, all);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     if (pts.length < 2 || Math.max(x1 - x0, y1 - y0) < Math.max(0.05, q.r * 3)) {
@@ -197,6 +198,15 @@ function projElev(q, b, out, H, D, dmid, view) {
 
 /* ---- Shape helpers ------------------------------------------------------------------------ */
 function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+/* Which points of a small bend are dropped depends on where it is seen from: its highest and its
+   lowest stay, so a piece is as tall from the front as from the side. */
+function keepReach(pts, all) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of all) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+  let a = 0, b = 0;
+  for (let i = 1; i < pts.length; i++) { if (pts[i][1] < pts[a][1]) a = i; if (pts[i][1] > pts[b][1]) b = i; }
+  pts[a][1] = lo; pts[b][1] = hi;
+}
 function dedupe(pts, eps) {
   const out = [];
   for (const p of pts) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > eps) out.push(p);

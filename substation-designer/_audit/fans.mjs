@@ -28,6 +28,11 @@ function box(q) {
   if (q.k === 'tube') return [0, 1, 2].map(i => [Math.min(...q.pts.map(p => p[i])) - q.r, Math.max(...q.pts.map(p => p[i])) + q.r]);
   if (q.k === 'lat') return [0, 1, 2].map(i => [Math.min(q.p[i], q.q[i]) - q.w / 2, Math.max(q.p[i], q.q[i]) + q.w / 2]);
   if (q.k === 'slab') return [[Math.min(...q.pg.map(v => v[0])), Math.max(...q.pg.map(v => v[0]))], [Math.min(...q.pg.map(v => v[1])), Math.max(...q.pg.map(v => v[1]))], [q.z0, q.z0 + q.h]];
+  if (q.k === 'bolts') { const R = q.r * 1.4; return [0, 1, 2].map(i => [Math.min(...q.pts.map(p => p[i])) - R, Math.max(...q.pts.map(p => p[i])) + R]); }
+  if (q.k === 'ext') {
+    const v = [q.a[1] * q.u[2] - q.a[2] * q.u[1], q.a[2] * q.u[0] - q.a[0] * q.u[2], q.a[0] * q.u[1] - q.a[1] * q.u[0]], at = q.pg.flatMap(([x, y]) => [0, q.len].map(t => q.p.map((c, i) => c + q.u[i] * x + v[i] * y + q.a[i] * t)));
+    return [0, 1, 2].map(i => [Math.min(...at.map(p => p[i])), Math.max(...at.map(p => p[i]))]);
+  }
   throw new Error('no box for ' + q.k);
 }
 const parallel = (a, b) => Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 0.999;
@@ -131,7 +136,7 @@ for (const [mva, hv, lv] of [[1, 11, 0.4], [2, 11, 0.4], [3, 33, 11], [5, 33, 11
     tank({ mva, hv, lv, cooling, ...x }, mva + ' MVA ' + cooling + (Object.keys(x)[0] ? ' ' + Object.entries(x)[0].join(' ') : ''));
 for (const x of [{ L: 2.5 }, { L: 20 }, { W: 0.8 }, { W: 8 }, { H: 0.8 }, { H: 8 }, { lvS: 4 }]) tank({ mva: 60, ...x }, '60 MVA ' + Object.entries(x)[0].join(' '));
 for (const L of [6, 9, 12, 15, 18, 24, 30, 40]) for (const W of [4, 6, 8, 10, 14]) for (const H of [3, 4.5]) check('bld', { L, W, H }, L + ' x ' + W + ' x ' + H + ' m');
-for (const kva of [20, 60, 100, 200, 350, 500, 1000, 1250, 2000, 2500]) for (const x of [{}, { encl: 'canopy' }, { encl: 'container' }, { L: 1.5 }, { L: 14 }, { W: 0.8 }, { W: 4 }, { H: 1 }, { H: 4 }]) check('dg', { kva, ...x }, kva + ' kVA ' + JSON.stringify(x));
+for (const kva of [20, 60, 100, 200, 350, 500, 1000, 1250, 2000, 2500]) for (const x of [{}, { encl: 'canopy' }, { encl: 'container' }, { encl: 'open' }, { encl: 'open', L: 1.5 }, { encl: 'open', W: 0.8 }, { encl: 'open', H: 1 }, { L: 1.5 }, { L: 14 }, { W: 0.8 }, { W: 4 }, { H: 1 }, { H: 4 }]) check('dg', { kva, ...x }, kva + ' kVA ' + JSON.stringify(x));
 const clash = Object.entries(seen).filter(([k]) => k !== 'fans').map(([k, s]) => k + ': ' + [...s].slice(0, 6).join(', '));
 assert.deepEqual(clash, [], 'something on the tank stands in the cooling');
 if (process.argv.includes('-v')) console.log(seen.fans);

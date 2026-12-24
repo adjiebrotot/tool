@@ -118,6 +118,14 @@
   "mainEntity": [
     {
       "@type": "Question",
+      "name": "How do I tell a shunt reactor from a transformer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "By its bushings. A reactor has three HV bushings and a neutral, and no LV side. Its tank also has heavier stiffeners, because the gapped core shakes the whole time it is in service."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -174,6 +182,7 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A shunt reactor absorbs reactive power, to hold the voltage down at light load on long lines and cable circuits. It looks like a transformer with one winding: a tank, radiators, a conservator and HV bushings. The oil volume grows with the Mvar rating and sets its bund and fire separation, as it does for a transformer.</p>
+          <p>A variable shunt reactor has a tap changer and steps its rating down, here to half by default. A lower lowest rating needs more turns, so a wider and longer tank with more oil. At high voltage the outer bushings can lean outwards, which keeps the terminals apart on a shorter tank.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -216,10 +225,10 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Oil volume <span class="th-unit">L</span></th></tr></thead><tbody>
-<tr><th scope="row">50 Mvar 132 kV</th><td data-l="L × W × H, m">8.69 × 12.77 × 7.36</td><td data-l="Oil volume, L">32,500</td></tr>
-<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">8.99 × 14 × 8.7</td><td data-l="Oil volume, L">52,700</td></tr>
-<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.2 × 18.9 × 10.53</td><td data-l="Oil volume, L">70,100</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Oil volume <span class="th-unit">L</span></th><th scope="col">Regulation</th></tr></thead><tbody>
+<tr><th scope="row">50 Mvar 132 kV</th><td data-l="L × W × H, m">8.69 × 12.77 × 7.36</td><td data-l="Oil volume, L">32,500</td><td data-l="Regulation">Fixed</td></tr>
+<tr><th scope="row">100 Mvar 220 kV</th><td data-l="L × W × H, m">8.99 × 14 × 8.7</td><td data-l="Oil volume, L">52,700</td><td data-l="Regulation">Fixed</td></tr>
+<tr><th scope="row">150 Mvar 400 kV</th><td data-l="L × W × H, m">9.2 × 18.9 × 10.53</td><td data-l="Oil volume, L">70,100</td><td data-l="Regulation">Fixed</td></tr>
 </tbody></table></div>
     </section>
 
@@ -230,9 +239,12 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Rating</th><td data-l="Default">50 Mvar</td><td></td></tr>
 <tr><th scope="row">Voltage</th><td data-l="Default">132 kV</td><td></td></tr>
+<tr><th scope="row">HV bushings</th><td data-l="Default">Upright</td><td><dl class="cmp-opts"><div><dt>Outer two leaning out</dt><dd>A shorter tank with the terminals as far apart, as built at 400 kV.</dd></div></dl></td></tr>
 <tr><th scope="row">Neutral</th><td data-l="Default">Solidly earthed</td><td><dl class="cmp-opts"><div><dt>Through a neutral earthing reactor</dt><dd>For lines with single pole reclosing, to quench the secondary arc.</dd></div></dl></td></tr>
 <tr><th scope="row">Regulation</th><td data-l="Default">Fixed</td><td></td></tr>
 <tr><th scope="row">Lowest rating</th><td data-l="Default">50 %</td><td>Makers build down to about 50%, some to 20%.</td></tr>
+<tr><th scope="row">Tank built for</th><td data-l="Default">50 %</td><td>Set it to the lowest rating above to size the tank for that.</td></tr>
+<tr><th scope="row">Sound panels</th><td data-l="Default">None</td><td><dl class="cmp-opts"><div><dt>On the tank walls</dt><dd>Where the hum would reach a neighbour.</dd></div></dl></td></tr>
 <tr><th scope="row">Oil volume</th><td data-l="Default">32,500 L</td><td>Sets the fire separation G and the bund.</td></tr>
 <tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>From the radiators to the inside of the bund wall.</td></tr>
 <tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td><dl class="cmp-opts"><div><dt>Pit filled with stone</dt><dd>Oil fills only the voids, about 40% of the pit.</dd></div></dl></td></tr>
@@ -258,6 +270,7 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
+        <details><summary>How do I tell a shunt reactor from a transformer?</summary><p>By its bushings. A reactor has three HV bushings and a neutral, and no LV side. Its tank also has heavier stiffeners, because the gapped core shakes the whole time it is in service.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>

@@ -9,7 +9,7 @@
 
 let T = null, Orbit = null, BGU = null, L2 = null, loading = null;
 
-import { movePrim, insProfile, latMembers } from './geo.js';
+import { movePrim, insProfile, widthAt, discProfile, latMembers, latFit, sub, dot, cross, norm } from './geo.js';
 export { latMembers };
 import { layoutItem } from './layout.js';
 import * as GR from './grips.js';
@@ -49,26 +49,51 @@ const MAT = {
   fan: { c: 0x23282d, r: 0.45, m: 0.3 }, valve: { c: 0xb3231c, r: 0.42 },
   rad: { c: 0x848c93, r: 0.6, m: 0.3 }, coil: { c: 0x6a6f74, r: 0.6, m: 0.2 },
   porc: { c: 0x4c2718, r: 0.14 }, porcg: { c: 0x9c9c97, r: 0.12 }, poly: { c: 0x858b94, r: 0.65 },
-  glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, cable: { c: 0x26282b, r: 0.8 },
+  glass: { c: 0x6fae98, r: 0.06 }, cond: { c: 0xbcc1c6, r: 0.35, m: 0.8 }, strand: { c: 0xbcc1c6, r: 0.42, m: 0.7, t: 'strand' }, cable: { c: 0x26282b, r: 0.8 },
   cu: { c: 0xb87333, r: 0.35, m: 0.8 }, steelw: { c: 0x464b50, r: 0.5, m: 0.5 },
-  fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
+  fence: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'mesh', tile: 0.3, o: 1, net: 1 }, gate: { c: 0x9a9fa2, r: 0.55, m: 0.4 },
   road: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, trench: { c: 0xa6a49d, r: 0.95, t: 'conc', tile: 2.5 },
   bld: { c: 0xd9d4c8, r: 0.9, t: 'conc', tile: 2.5 }, roof: { c: 0x5d6670, r: 0.45, m: 0.35 }, door: { c: 0x4d5b69, r: 0.55, m: 0.2 },
   wall: { c: 0xb6b2a8, r: 0.95, t: 'conc', tile: 2.5 }, stone: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, batt: { c: 0x3d4650, r: 0.7, m: 0.1 },
+  // (joint: a kerb's mortar; fcr: the compacted fine crushed rock of an unsealed road; rconc: a concrete road's slab)
+  joint: { c: 0x8d8a82, r: 1 }, fcr: { c: 0xc4b79c, r: 1, t: 'gravel', tile: 1.2 }, rconc: { c: 0xa5a29a, r: 0.95, t: 'conc', tile: 2.5 },
   asph: { c: 0x4a4d52, r: 0.95, t: 'asph', tile: 2 }, base: { c: 0xa8a49b, r: 0.95, t: 'conc', tile: 2.5 },
   kerb: { c: 0xcdcac2, r: 0.9, t: 'conc', tile: 2.5 }, tcov: { c: 0xa9acae, r: 0.7, m: 0.3 }, duct: { c: 0xd0782a, r: 0.6 },
+  hdpe: { c: 0xb02a22, r: 0.55 }, sand: { c: 0xc9b88c, r: 1, t: 'conc', tile: 1.2 },
   paint: { c: 0xcbd0cc, r: 0.45, m: 0.1 }, paintd: { c: 0x7e8579, r: 0.5, m: 0.1 }, rubber: { c: 0x1e1f21, r: 0.9 },
   warn: { c: 0xe8b923, r: 0.6 }, gravel: { c: 0x9d988d, r: 1, t: 'gravel', tile: 2.5 }, brass: { c: 0xb8a548, r: 0.35, m: 0.9 },
   sign: { c: 0xf1f1ee, r: 0.6 },
+  // The light grey enamel air-core coils are finished in (Munsell N6.5, ANSI 70)
+  enamel: { c: 0xa3a6a6, r: 0.5, m: 0.1 },
+  // The third phase's colour on a line's phase plates (red and yellow are indC and warn)
+  phB: { c: 0x1f4f9e, r: 0.5 },
+  // Brushed stainless sheet
+  inox: { c: 0xc8cbcc, r: 0.42, m: 0.35 },
+  // Meshes at their true size (parts/barrier.js): 50 mm chain link, 50 x 200 mm and 76.2 x 12.7 mm welded
+  chain: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'chain', tile: 0.2121, net: 1 }, weld: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weld', tile: 0.2, net: 1 }, weldf: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weldf', tile: 0.0762, net: 1 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
+  // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
+  cheq: { c: 0x9ba1a4, r: 0.5, m: 0.4, t: 'cheq', tile: 0.18 }, grp: { c: 0x43474a, r: 0.85, t: 'grp', tile: 0.2 }, timber: { c: 0xa98c62, r: 0.9 },
 };
 let SUN_DIR = null;   // set once three is loaded
 // A material made of thin bars or a chain-link panel, not a surface that shadows or is walked on
 const THIN = '~thin';
-const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence']);
+/* What is drawn only near the eye, so a yard of detailed equipment still turns quickly: the small
+   fittings (bolts, washers, lugs) are left out past NEAR metres, where they are under a pixel, and
+   an insulator is drawn with every shed up to there and as a plain saw-tooth body beyond. Each is a
+   mesh a CELL of the yard, shown or not by how far off that square is. */
+const FINE = '~fine', CLOSE = '~close', FAR = '~far', NEAR = 45, CELL = 16;
+const LOD = /~(fine|close|far)$/;
+// (fine: true or false says so outright, whatever its size)
+const fineOf = q => q.only3d && !q.pic && (q.fine != null ? q.fine : q.k === 'bolts' || (q.k === 'cyl' ? Math.max(q.r, q.r2 || 0, q.len / 2) < 0.036 : q.k === 'box' ? Math.max(...q.s) < 0.072
+  : q.k === 'ring' ? q.R + q.r < 0.036 : q.k === 'sph' ? q.r < 0.03 : false));
+const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence', 'chain', 'weld', 'weldf']);
+// A material seen through: its texture is wires on a clear ground
+const isNet = m => !!(MAT[m] && MAT[m].net);
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
-const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.m);
+// A conductor that says its strands (st, parts/leads.js) wears them
+const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.st && q.m === 'cond' ? 'strand' : q.m);
 
 /* ---- Procedural textures (made once, on canvas: they also go into a GLB) ---- */
 const TEX = {};
@@ -91,7 +116,11 @@ function texture(kind) {
   const rnd = rng(kind.length * 97 + kind.charCodeAt(0));
   const g = v => 'rgb(' + v + ',' + v + ',' + v + ')';
   let t;
-  if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
+  if (kind === 'strand') {    // one strand's width, light along its crown and dark in the lay beside it
+    t = canvasTex(64, (c, n) => { for (let x = 0; x < n; x++) { const u = 2 * (x + 0.5) / n - 1, v = Math.sqrt(1 - u * u); c.fillStyle = g(55 + 200 * v ** 0.8 | 0); c.fillRect(x, 0, 1, n); } });
+    t.anisotropy = 1;   // (from a few metres off the strands blur into one grey, not into a sparkle)
+    t.userData.mean = 0.6;
+  } else if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
     t = canvasTex(1024, (c, n) => {
       grain(c, n, 120, 60, rnd);
       for (let i = 0; i < 5500; i++) {
@@ -134,11 +163,63 @@ function texture(kind) {
       }
     });
     t.userData = { mean: 1 };
+  } else if (kind === 'cheq') {   // chequer plate: raised bars on a plain sheet, alternate ones turned across
+    t = canvasTex(128, (c, n) => {
+      const s = n / 4;
+      grain(c, n, 205, 14, rnd);
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) for (const [col, d, w] of [['rgba(40,45,50,0.55)', 1.5, 7], ['#f4f4f4', 0, 5]]) {
+        const a = (i + j) % 2 ? Math.PI / 4 : -Math.PI / 4, r = s * 0.34, x = i * s + d, y = j * s + d;
+        c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke();
+      }
+    });
+    t.userData = { mean: 0.8 };
+  } else if (kind === 'grp') {   // a composite cover's moulded grip: small square studs
+    t = canvasTex(128, (c, n) => {
+      const s = n / 8;
+      grain(c, n, 120, 20, rnd);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = g(195 + rnd() * 25 | 0); c.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); }
+    });
+    t.userData = { mean: 0.6 };
+  } else if (kind === 'chain' || kind === 'weld' || kind === 'weldf') {
+    /* [cells across, cells up, wire in px] of a 256 px tile. Its smaller copies are drawn, not averaged: true wires
+       under a pixel wide would fade to nothing, so they thicken with distance and end as an even grey veil */
+    const [nx, ny, w] = kind === 'chain' ? [3, 3, 6.5] : kind === 'weld' ? [4, 1, 9] : [1, 6, 14], levels = [];
+    for (let n = 256, l = 0; n >= 1; n /= 2, l++) canvasTex(n, c => {
+      levels.push(c.canvas);
+      if (n / Math.max(nx, ny) < 7) { c.fillStyle = 'rgba(178,184,187,' + (kind === 'weldf' ? 0.55 : 0.36) + ')'; c.fillRect(0, 0, n, n); return; }
+      const v = Math.max(1, w * n / 256 * (1 + 0.35 * l));
+      const line = (x0, y0, x1, y1) => { for (const [col, lw] of [['#767c7f', v], ['#f4f6f7', v * 0.55]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); } };
+      if (kind === 'chain') for (let i = -nx; i <= 2 * nx; i++) { line(i * n / nx, 0, i * n / nx + n, n); line(i * n / nx, n, i * n / nx + n, 0); }
+      else { for (let i = 0; i < nx; i++) line((i + 0.5) * n / nx, 0, (i + 0.5) * n / nx, n); for (let i = 0; i < ny; i++) line(0, (i + 0.5) * n / ny, n, (i + 0.5) * n / ny); }
+    });
+    t = canvasTex(256, c => c.drawImage(levels[0], 0, 0));
+    t.mipmaps = levels; t.generateMipmaps = false;
+    t.userData = { mean: 1 };
   }
   return (TEX[kind] = t);
 }
 
+/* The two ground planes with an opening over each dig (a slab marked dig: a trench whose covers are
+   off), so what stands in it is seen. A plane is made again as a shape with holes, its texture in
+   metres. The rock is opened only by a dig that is wholly inside the fence. */
+const digKey = digs => digs.map(q => '|' + q.pg.map(p => p.map(v => v.toFixed(3)).join(' ')).join(',')).join('');
+function openGround(st, digs, far, grass, yard, gmat) {
+  const v2 = p => new T.Vector2(p[0], p[1]), f = st.f, box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const fence = st.poly ? st.fence : box(f, f, st.W - f, st.D - f), cx = st.W / 2, cy = st.D / 2;
+  const inside = p => { let c = false; for (let i = 0, j = fence.length - 1; i < fence.length; j = i++) { const [xi, yi] = fence[i], [xj, yj] = fence[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const redo = (mesh, pg, holes, kind, tile, push) => {
+    const sh = new T.Shape(pg.map(v2)), z = mesh.position.z;
+    sh.holes = holes.map(q => new T.Path(q.pg.map(v2)));
+    mesh.geometry.dispose(); mesh.material.map.dispose(); mesh.material.dispose();
+    mesh.geometry = new T.ShapeGeometry(sh); mesh.material = gmat(kind, tile, 1, 1, push); mesh.position.set(0, 0, z);
+  };
+  redo(grass, box(cx - far / 2, cy - far / 2, cx + far / 2, cy + far / 2), digs, 'grass', 4, 6);
+  redo(yard, fence, digs.filter(q => q.pg.every(inside)), 'gravel', 2.5, 3);
+}
+
 /* ---- Primitives to geometry ---- */
+const V3 = { sub, dot, cross, unit: norm };
 const UP = () => new T.Vector3(0, 1, 0);
 function orient(g, p, a, len) {
   const q = new T.Quaternion().setFromUnitVectors(UP(), new T.Vector3(a[0], a[1], a[2]).normalize());
@@ -154,29 +235,73 @@ function beam(a, b, r, sides = 4) {
   return orient(g, a, d.map(v => v / L), L);
 }
 function insulator(q) {
-  const pts = insProfile(q.len, q.r, q.rc, q.n, q.m, q).map(([z, r]) => new T.Vector2(r, z));
+  // Close up every housing has its drooping sheds, whatever outline the drawings give it
+  const pts = (q.m === 'glass' || q.disc ? discProfile(q) : insProfile(q.len, q.r, q.rc, q.n, q.m, q.sh || q.tp ? q : { ...q, sh: 'slim' })).map(([z, r]) => new T.Vector2(r, z));
   // Close both end faces for CAD mesh exports.
   pts.unshift(new T.Vector2(0, 0));
   pts.push(new T.Vector2(0, q.len));
-  const g = new T.LatheGeometry(pts, 16);
+  const g = new T.LatheGeometry(pts, q.m === 'glass' || q.disc ? 14 : q.r > 0.17 ? 20 : 16);
   return orient(g, q.p, q.a, 0);   // the lathe runs 0..len along +y, so its base lands on p
 }
+/* The same seen from across the yard: a saw-tooth body, no more than a shed every 0.13 m, on eight
+   sides. A twelfth of the triangles, and the same outline to the pixel from there. */
+function insulatorFar(q) {
+  const n = Math.max(3, Math.min(q.n, Math.round(q.len / 0.13))), f = Math.min(0.06, q.len * 0.06), pitch = (q.len - 2 * f) / n, k = z => widthAt(q.tp, z / q.len);
+  const pts = [[0, 0], [q.rc * k(0), 0]];
+  for (let i = 0; i < n; i++) { const z = f + pitch * i; pts.push([q.rc * k(z), z], [q.rc * k(z) + (q.r - q.rc) * 0.94, z + pitch * 0.45]); }
+  pts.push([q.rc * k(q.len), q.len - f], [q.rc * k(q.len), q.len], [0, q.len]);
+  return orient(new T.LatheGeometry(pts.map(v => new T.Vector2(...v)), 8), q.p, q.a, 0);
+}
 
-// A lattice member: four angle chords and the bracing of every face (geo.js latMembers), as thin
-// square bars. Each bar is a few triangles; the yard merges them by material.
+/* An angle or a flat from a to b: the outline [x, y] drawn out along the bar, x along u and y along
+   v. The ends stay open: they are always against another member. */
+function bar(a, b, u, v, pg, out) {
+  const n = pg.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = [], P = (c, q) => [0, 1, 2].map(i => c[i] + u[i] * q[0] + v[i] * q[1]);
+  for (let k = 0; k < n; k++) {
+    const q = pg[k], r = pg[(k + 1) % n], L = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1, m = [(r[1] - q[1]) / L, (q[0] - r[0]) / L], N = [0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1]);
+    [P(a, q), P(a, r), P(b, r), P(b, q)].forEach((p, j) => { pos.set(p, (k * 4 + j) * 3); nor.set(N, (k * 4 + j) * 3); });
+    const o = k * 4;
+    // (which way round the faces wind depends on the hand of u, v and the bar)
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const d = V3.sub(b, a), hand = V3.dot(V3.cross(u, v), d);
+  if (hand < 0) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setIndex(idx);
+  out.push(g);
+}
+const angleOf = (w, t) => [[0, 0], [w, 0], [w, t], [t, t], [t, w], [0, w]];
+/* A lattice member as it is built: an equal angle at each corner with its heel out, and on every
+   face its bracing, lighter angles bolted flat to the inside of the corner angles with their free
+   legs turned in. Sizes follow the member's width (L45 on a 0.3 m support leg, L150 at the foot of
+   a tower). */
 function lattice(q, out) {
+  if (Array.isArray(q.leg)) return latticeFit(q, out);   // (one number: the width of its corner angles, below)
   const M = latMembers(q);
   if (!M) return;
-  const big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
-  const cr = Math.min(0.07, Math.max(0.022, 0.012 + 0.03 * big)), br = Math.max(0.011, cr * 0.5);
-  for (const [a, b] of M.chords) out.push(beam(a, b, cr));
-  const seen = new Set();
-  for (const F of M.faces) for (const [a, b] of F.br) {
+  const { sub, dot, cross, unit } = V3, big = Math.max(q.w, q.w2 || 0, q.h || 0, q.h2 || 0);
+  const leg = q.leg || Math.min(0.15, Math.max(0.045, 0.03 + 0.07 * big)), t = Math.max(0.005, leg * 0.1), bl = q.bar || Math.max(0.035, leg * 0.58);
+  const flat = (v, d) => { const k = dot(v, d); return unit(v.map((x, i) => x - d[i] * k)); };
+  const fn = M.faces.map(F => F.n);
+  // The chords' corners run [-,-] [+,-] [+,+] [-,+] over the faces -w, +v, +w, -v
+  const at = [[3, 0], [1, 0], [1, 2], [3, 2]];
+  M.chords.forEach(([a, b], i) => {
+    const d = unit(sub(b, a)), [f, h] = at[i].map(k => flat(fn[k].map(x => -x), d));
+    bar(a, b, f, h, angleOf(leg, t), out);
+  });
+  const seen = new Set(), rl = Math.max(0.04, bl * 0.7);
+  // (the redundants and the plan bracing in a lighter angle)
+  for (const [a, b, fnv, w] of [...M.faces.flatMap(F => F.br.map(v => [...v, F.n, bl])), ...M.sec.map(v => [...v, rl])]) {
     // A horizontal at a corner is shared by two faces: one bar
     const key = [a, b].map(v => v.map(x => Math.round(x * 200)).join(',')).sort().join('|');
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(beam(a, b, br));
+    const d = sub(b, a);
+    if (Math.hypot(...d) < 1e-4) continue;
+    const u = unit(d), n = flat(fnv.map(x => -x), u), v = cross(n, u), o = n.map((x, i) => x * t - v[i] * w / 2);
+    // (trim: a bar cut short of the corner angle's heel at each leg it meets, so no end stands proud of it)
+    const c = Math.abs(dot(u, M.u)), e = q.trim ? (w / 2 * c + leg * 0.1) / Math.max(0.2, Math.sqrt(1 - c * c)) : 0, eb = q.br === 'k' && c > 0.1 ? 0 : e;
+    bar(a.map((x, i) => x + o[i] + u[i] * e), b.map((x, i) => x + o[i] - u[i] * eb), v, n, angleOf(w, Math.max(0.004, w * 0.1)), out);
   }
 }
 /* Texture coordinates for a textured material: metres over the tile, taken from the world
@@ -184,10 +309,10 @@ function lattice(q, out) {
    A chain-link panel instead runs along its own length and up its height. */
 function projUV(g, tile, q) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), k = 1 / tile;
-  const c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), fence = q.m === 'fence' && q.k === 'box';
+  const bent = q.k === 'ext' && isNet(q.m), c = bent ? q.a[0] : Math.cos(q.yaw || 0), s = bent ? q.a[1] : Math.sin(q.yaw || 0), fence = bent || isNet(q.m) && q.k === 'box';
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    if (fence) { uv[i * 2] = (q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
+    if (fence) { uv[i * 2] = (bent || q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
     if (az >= ax && az >= ay) { uv[i * 2] = x * k; uv[i * 2 + 1] = y * k; }
     else if (ay >= ax) { uv[i * 2] = x * k; uv[i * 2 + 1] = z * k; }
@@ -198,7 +323,7 @@ function projUV(g, tile, q) {
 function primGeoms(q, out) {
   const n0 = out.length, m = MAT[matOf(q)];
   primGeoms0(q, out);
-  if (m && m.t && !q.plate) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
+  if (m && m.t && !q.plate && !q.st) for (let i = n0; i < out.length; i++) if (out[i]) projUV(out[i], m.tile || 2, q);
 }
 // A short bevel catches light at the folded edges of enclosures and castings.
 // Keep the flat panels planar and the original overall dimensions.
@@ -277,6 +402,10 @@ function primGeoms0(q, out) {
     out.push(orient(g, q.p, q.a, q.len));
   } else if (q.k === 'ins') {
     out.push(insulator(q));
+  } else if (q.k === 'ext') {
+    out.push(extrude(q));
+  } else if (q.k === 'bolts') {
+    out.push(boltHeads(q));
   } else if (q.k === 'rev') {
     out.push(revolve(q));
   } else if (q.k === 'rotor') {
@@ -299,13 +428,109 @@ function primGeoms0(q, out) {
     // A flat slab of any outline (a road's surface through its bends and junctions), extruded up from z0
     if (!q.pg || q.pg.length < 3) return;
     const g = new T.ExtrudeGeometry(new T.Shape(q.pg.map(v => new T.Vector2(v[0], v[1]))), { depth: Math.max(q.h, 0.005), bevelEnabled: false, curveSegments: 1 });
+    // (pgt: the outline of its top where that is not its foot's, point for point: a face that leans)
+    if (q.pgt) {
+      const P = g.attributes.position, key = (x, y) => x.toFixed(5) + ' ' + y.toFixed(5), to = new Map(q.pg.map((v, i) => [key(v[0], v[1]), q.pgt[i]]));
+      for (let i = 0; i < P.count; i++) if (P.getZ(i) > q.h / 2) { const v = to.get(key(P.getX(i), P.getY(i))); if (v) P.setXY(i, v[0], v[1]); }
+      g.computeVertexNormals();
+    }
     g.translate(0, 0, q.z0);
     out.push(g);
   } else if (q.k === 'tube') {
-    const r = q.m === 'cond' ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6;
-    if (q.pts.length > 2) out.push(sweep(q.pts, r, sides + 2));
-    else out.push(beam(q.pts[0], q.pts[1], r, sides));
+    // A stranded conductor at its own size; any other no thinner than 60 mm, to be seen
+    const r = q.m === 'cond' && !q.st ? Math.max(q.r, 0.03) : q.r, sides = q.r > 0.04 ? 10 : 6, pts = q.trim ? cut(q.pts, ...q.trim) : q.pts;
+    if (q.bar) out.push(flatBar(q));
+    else if (q.pts.length > 2 || q.st) out.push(sweep(pts, r, sides + 2, matOf(q) === 'strand' ? q.st : null));
+    else out.push(beam(pts[0], pts[1], r, sides));
   }
+}
+/* A tube with bar: a flat bar laid along the path (geo.js tube), square edged, its faces upright and
+   level whichever way the path turns. Four sides, so half a round tube's triangles. */
+function flatBar({ pts: P, r, bar }) {
+  const n = P.length, C = [[r, -r], [r, r], [r - bar, r], [r - bar, -r]], pos = [], nor = [], idx = [];
+  const out = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / L, (a[0] - b[0]) / L]; });
+  const at = (i, [o, z]) => [P[i][0] + out[i][0] * o, P[i][1] + out[i][1] * o, P[i][2] + z];
+  for (let k = 0; k < 4; k++) {
+    const base = pos.length / 3, s = [1, 0, -1, 0][k], z = [0, 1, 0, -1][k];
+    for (let i = 0; i < n; i++) for (const c of [C[k], C[(k + 1) % 4]]) { pos.push(...at(i, c)); nor.push(out[i][0] * s, out[i][1] * s, z); }
+    for (let i = 0; i < n - 1; i++) { const a = base + 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  for (const [i, s] of [[0, -1], [n - 1, 1]]) {
+    const base = pos.length / 3;
+    for (const c of C) { pos.push(...at(i, c)); nor.push(-out[i][1] * s, out[i][0] * s, 0); }
+    s > 0 ? idx.push(base, base + 2, base + 1, base, base + 3, base + 2) : idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+// A lattice that says its steel sizes (geo.js latFit): the same corner angles, the bracing cut to its bolts
+function latticeFit(q, out) {
+  const M = latFit(q);
+  if (!M) return;
+  const { sub, dot, unit } = V3, flat = (v, d) => { const k = dot(v, d); return unit(v.map((x, i) => x - d[i] * k)); };
+  const at = [[3, 0], [1, 0], [1, 2], [3, 2]];
+  M.chords.forEach(([a, b], i) => {
+    const d = unit(sub(b, a)), [f, h] = at[i].map(k => flat(M.faces[k].n.map(x => -x), d));
+    bar(a, b, f, h, angleOf(...q.leg), out);
+  });
+  for (const b of M.br) bar(b.a, b.b, b.v, b.n, angleOf(...(q.bl || q.leg)), out);
+}
+/* A section drawn out along its axis (geo.js ext): the outline and its holes capped at both ends,
+   its sides sharing a normal round a rounded corner and keeping an edge at a square one (flat: at
+   every one, a pole folded from plate). */
+function extrude(q) {
+  const { unit, cross } = V3, a = q.a, u = q.u, v = cross(a, u), k = q.s2 || [1, 1];
+  const area = pg => pg.reduce((s, p, i) => { const r = pg[(i + 1) % pg.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0);
+  const way = (pg, ccw) => (area(pg) > 0) === ccw ? pg : pg.slice().reverse();
+  const loops = [way(q.pg, true), ...(q.holes || []).map(h => way(h, false))];
+  const pos = [], nor = [], idx = [];
+  const at = (p, far) => { const x = far ? p[0] * k[0] : p[0], y = far ? p[1] * k[1] : p[1], z = far ? q.len : 0; return [0, 1, 2].map(i => q.p[i] + u[i] * x + v[i] * y + a[i] * z); };
+  const put = (p, n) => { pos.push(...p); nor.push(...n); return pos.length / 3 - 1; };
+  for (const pg of loops) {
+    const n = pg.length, face = pg.map((p, i) => { const r = pg[(i + 1) % n], L = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [(r[1] - p[1]) / L, (p[0] - r[0]) / L]; });
+    const N = (f, g) => { const m = g && !q.flat && f[0] * g[0] + f[1] * g[1] > 0.7 ? [f[0] + g[0], f[1] + g[1]] : f; return unit([0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1])); };
+    for (let i = 0; i < n; i++) {
+      const p = pg[i], r = pg[(i + 1) % n], n0 = N(face[i], face[(i + n - 1) % n]), n1 = N(face[i], face[(i + 1) % n]);
+      const A = put(at(p, false), n0), B = put(at(r, false), n1), C = put(at(r, true), n1), D = put(at(p, true), n0);
+      idx.push(A, B, C, A, C, D);
+    }
+  }
+  const tri = T.ShapeUtils.triangulateShape(loops[0].map(p => new T.Vector2(...p)), loops.slice(1).map(l => l.map(p => new T.Vector2(...p)))), all = loops.flat();
+  for (const far of [false, true]) {
+    const base = pos.length / 3, n = far ? a : a.map(x => -x);
+    for (const p of all) put(at(p, far), n);
+    for (const [x, y, z] of tri) far ? idx.push(base + x, base + y, base + z) : idx.push(base + x, base + z, base + y);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+/* Bolt heads: each a hexagon on a round washer, r half the head's width across its corners. One
+   unit head, set down at every place, in one geometry. */
+let head, plainHead;
+function boltHeads(q) {
+  if (!plainHead) plainHead = mergeAll([new T.CylinderGeometry(1, 1, 0.95, 6, 1, true).translate(0, 0.475, 0), new T.ShapeGeometry(new T.Shape([1, 3, 5, 7, 9, 11].map(i => new T.Vector2(Math.cos(i * Math.PI / 6), Math.sin(i * Math.PI / 6))))).rotateX(-Math.PI / 2).translate(0, 0.95, 0)]);
+  if (!head) {
+    const w = new T.CylinderGeometry(1.35, 1.35, 0.25, 10, 1, true).translate(0, 0.125, 0), top = new T.RingGeometry(0.7, 1.35, 10, 1).rotateX(-Math.PI / 2).translate(0, 0.25, 0);
+    const h = new T.CylinderGeometry(1, 1, 0.95, 6, 1, true).toNonIndexed(), cap = new T.CircleGeometry(1, 6).rotateX(-Math.PI / 2).translate(0, 1.2, 0);
+    h.computeVertexNormals(); h.translate(0, 0.725, 0);
+    // (the cap's corners meet the hexagon's: a cylinder starts its corners a quarter turn round from a circle)
+    cap.rotateY(Math.PI / 2);
+    head = mergeAll([w, top, BGU.mergeVertices(h), cap]);
+  }
+  const H = q.plain ? plainHead : head, n = q.pts.length, P = H.attributes.position, N = H.attributes.normal, I = H.index, V = P.count, pos = new Float32Array(V * n * 3), nor = new Float32Array(V * n * 3), idx = new Array(I.count * n);
+  const Q = new T.Quaternion().setFromUnitVectors(UP(), new T.Vector3(...q.a)), v = new T.Vector3();
+  for (let i = 0; i < V; i++) {
+    v.fromBufferAttribute(P, i).multiplyScalar(q.r).applyQuaternion(Q);
+    for (let j = 0; j < n; j++) { const o = (j * V + i) * 3; pos[o] = v.x + q.pts[j][0]; pos[o + 1] = v.y + q.pts[j][1]; pos[o + 2] = v.z + q.pts[j][2]; }
+    v.fromBufferAttribute(N, i).applyQuaternion(Q);
+    for (let j = 0; j < n; j++) { const o = (j * V + i) * 3; nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z; }
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < I.count; i++) idx[j * I.count + i] = I.getX(i) + j * V;
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
 }
 /* A turned or cast shape: its profile [[z, r], ...] swept round the axis a from p. Neighbouring
    faces share a normal where the profile bends gently (a rounded shoulder) and keep an edge where
@@ -322,7 +547,7 @@ function revolve(q) {
     const na = soft(face[i - 1], face[i]) ? mean(face[i - 1], face[i]) : face[i], nb = soft(face[i], face[i + 1]) ? mean(face[i], face[i + 1]) : face[i];
     const base = pos.length / 3;
     for (let j = 0; j <= n; j++) {
-      const t = 2 * Math.PI * j / n, c = Math.cos(t), s = Math.sin(t);
+      const t = 2 * Math.PI * (j % n) / n, c = Math.cos(t), s = Math.sin(t);   // (the last column is the first again, exactly)
       for (const [v, nn] of [[P[i], na], [P[i + 1], nb]]) { pos.push(v[1] * s, v[0], v[1] * c); nor.push(nn[1] * s, nn[0], nn[1] * c); }
     }
     for (let j = 0; j < n; j++) {
@@ -373,7 +598,14 @@ function rotorGeom(q) {
 /* One tube swept along a route, so a sagging conductor bends smoothly: a ring of vertices at
    each point, turned with the route (parallel transport) and widened at a bend so the tube
    keeps its bore through it. */
-function sweep(pts, r, sides) {
+// A path without its first a and last b metres (trim: what of a conductor is inside its end fittings)
+function cut(pts, a, b) {
+  const off = (P, s) => { P = P.slice(); while (s > 0 && P.length > 1) { const d = P[1].map((v, i) => v - P[0][i]), L = Math.hypot(...d); if (L > s) { P[0] = P[0].map((v, i) => v + d[i] * s / L); break; } s -= L; if (P.length < 3) break; P.shift(); } return P; };
+  return off(off(pts, a).reverse(), b).reverse();
+}
+// st [strands, lay]: texture coordinates that wind the outside layer's strands round it, a turn every lay metres
+function sweep(pts, r, around, st) {
+  const sides = st ? around + 1 : around;   // (its seam twice, so the strands meet there)
   const P = [pts[0]];
   for (const p of pts) { const l = P[P.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]) > 1e-4) P.push(p); }
   if (P.length < 2) return null;
@@ -395,19 +627,24 @@ function sweep(pts, r, sides) {
     // At a bend, stretch the ring along the bend so it meets both legs
     const bend = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), sharp = 1 / cosH - 1;
     for (let j = 0; j < sides; j++) {
-      const ang = 2 * Math.PI * j / sides, c = Math.cos(ang), s = Math.sin(ang);
+      const ang = 2 * Math.PI * j / around, c = Math.cos(ang), s = Math.sin(ang);
       const e = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
       const k = 1 + sharp * dot(e, bend) * dot(e, bend), o = (i * sides + j) * 3;
       for (let m = 0; m < 3; m++) { pos[o + m] = P[i][m] + e[m] * r * k; nor[o + m] = e[m]; }
     }
   }
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < sides; j++) {
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < around; j++) {
     const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
     idx.push(a, b, c, b, d, c);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  if (st) {
+    const uv = new Float32Array(n * sides * 2);
+    for (let i = 0, s = 0; i < n; i++) { if (i) s += Math.hypot(...V(P[i - 1], P[i])); for (let j = 0; j < sides; j++) uv.set([st[0] * (j / around - s / st[1]), 0.5], (i * sides + j) * 2); }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  }
   g.setIndex(idx);
   return g;
 }
@@ -655,7 +892,7 @@ export function createView3d(app, host, msg) {
     const [m, tint] = name.split('~'), s = MAT[m] || MAT.alu, tx = s.t ? texture(s.t) : null;
     const col = new T.Color(s.c);
     if (tx && tx.userData && tx.userData.mean) col.multiplyScalar(1 / tx.userData.mean);
-    const clear = m === 'fence';
+    const clear = isNet(m);
     const M = new T.MeshStandardMaterial({
       color: col, roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0, map: tx,
       transparent: clear, side: clear ? T.DoubleSide : T.FrontSide, depthWrite: !clear, alphaTest: clear ? 0.02 : 0,
@@ -837,7 +1074,13 @@ export function createView3d(app, host, msg) {
     if (walking) hudFrame();
     requestRender();
   }
-  function draw() { nearPlane(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
+  // Show the near or the far of each square of the yard, by how far off it is (further on a finer screen)
+  function nearFar() {
+    if (!model) return;
+    const D = NEAR * Math.min(2, Math.max(1, renderer.domElement.height / 1000)) + CELL * 0.71;
+    for (const o of model.children) if (o.userData.lod) { const near = camera.position.distanceTo(o.userData.at) < D; o.visible = o.userData.lod === 'far' ? !near : near; }
+  }
+  function draw() { nearPlane(); nearFar(); syncMarks(); turnFans(); renderer.render(scene, camera); placeGrips(); if (dims) placeDims(); fanNext(); }
   // (while walking, the walk's own frame draws: it is only told something changed)
   function requestRender() { if (walkRaf) { walkDirty = true; return; } if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (renderer && shown && !leaving) draw(); }); }
 
@@ -903,12 +1146,19 @@ export function createView3d(app, host, msg) {
 
   /* The scene's primitives by the material they are drawn in. The site gate's leaves are drawn on
      their own (drawLeaves), to swing open on a walk. */
+  // Into the list of its material (keyOf), and of how near it is drawn from
+  function bin(byMat, q) {
+    const k = keyOf(q);
+    if (q.k === 'ins') { (byMat[k + CLOSE] ||= []).push(q); (byMat[k + FAR] ||= []).push(q); }
+    else (byMat[fineOf(q) ? k + FINE : k] ||= []).push(q);
+  }
+  const cellOf = q => { const p = q.c || q.p || q.pts[0]; return Math.floor(p[0] / CELL) + '_' + Math.floor(p[1] / CELL); };
   function sorted() {
     const byMat = {}, sm = statusMap(app.d);
     stat = sm.any ? sm : null;
     picsFrom(app);
     leafPrims = [];
-    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else (byMat[keyOf(q)] ||= []).push(q); }
+    for (const q of app.S.prims) if (!q.planOnly && !q.only2d && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) { if (q.leaf != null) leafPrims.push(q); else bin(byMat, q); }
     return byMat;
   }
   // Each mesh to make, [its key, its primitives]: a solid material with many of them in a few, by owner
@@ -916,7 +1166,13 @@ export function createView3d(app, host, msg) {
   function partsOf(byMat) {
     const out = [];
     for (const key of Object.keys(byMat)) {
-      const all = byMat[key], n = isPic(key) || key === 'fence' || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
+      if (LOD.test(key)) {
+        const by = new Map();
+        for (const q of byMat[key]) { const c = cellOf(q); if (!by.has(c)) by.set(c, []); by.get(c).push(q); }
+        for (const [c, l] of by) out.push([key + '#c' + c, l]);
+        continue;
+      }
+      const all = byMat[key], n = isPic(key) || isNet(key) || /~(fu|rm)/.test(key) || all.length < 800 ? 1 : all.length < 3000 ? 4 : 8;
       if (n === 1) { out.push([key, all]); continue; }
       const by = Array.from({ length: n }, () => []);
       for (const q of all) { const o = q.o || ''; let h = ownN.get(o); if (h === undefined) ownN.set(o, h = Math.abs(hash(o))); by[h % n].push(q); }
@@ -935,6 +1191,15 @@ export function createView3d(app, host, msg) {
     }
     return l;
   }
+  const farCache = new WeakMap();
+  function farOf(q) {
+    let l = farCache.get(q);
+    if (!l) { l = [insulatorFar(q)]; l[0].deleteAttribute('uv'); farCache.set(q, l); }
+    return l;
+  }
+  const geomsIn = part => part.split('#')[0].endsWith(FAR) ? farOf : geomsOf;
+  // The material a mesh's key names, without what else the key says
+  const plainKey = key => key.replace(LOD, '').replace(THIN, '');
   const sameSig = (a, b) => a.length === b.length && b.every((l, i) => a[i] === l);
   // The pieces of a mesh in one, with how many triangles are whose
   function merged(m, items, sig) {
@@ -966,30 +1231,32 @@ export function createView3d(app, host, msg) {
     const late = () => performance.now() - at > 25;
     for (const q of S.prims) if (!q.planOnly && !q.only2d && !q.pic && q.leaf == null && !isRotor(q) && !swinging(q) && (roofs || !q.lid)) {
       geomsOf(q);
-      (byMat[keyOf(q)] ||= []).push(q);
+      if (q.k === 'ins') farOf(q);
+      bin(byMat, q);
       if (late()) { yield; at = performance.now(); }
     }
     for (const [part, items] of partsOf(byMat)) {
-      const key = part.split('#')[0], sig = items.map(geomsOf), old = mCache.get(part);
-      if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(key.endsWith(THIN) ? key.slice(0, -THIN.length) : key, items, sig));
+      const sig = items.map(geomsIn(part)), old = mCache.get(part);
+      if (!(old && sameSig(old.sig, sig))) ahead.set(part, merged(plainKey(part.split('#')[0]), items, sig));
       if (late()) { yield; at = performance.now(); }
     }
     aheadOf = S;
   }
   // A mesh of the model, the one kept if its pieces are as they were: { sig, mesh, pick }, or null for nothing
   function meshOf(part, items) {
-    const key = part.split('#')[0], m = key.endsWith(THIN) ? key.slice(0, -THIN.length) : key;
-    const sig = items.map(geomsOf), old = mCache.get(part);
+    const [key, cell] = part.split('#'), m = plainKey(key), lod = (key.match(LOD) || [])[1];
+    const sig = items.map(geomsIn(part)), old = mCache.get(part);
     if (old && sameSig(old.sig, sig)) return old;
     if (old) { old.mesh.geometry.dispose(); mCache.delete(part); }
     const w = ahead.get(part), { g, cum } = w && sameSig(w.sig, sig) ? w : merged(m, items, sig);
     ahead.delete(part);
     if (!g) return null;
     const mesh = new T.Mesh(g, mat(m));
-    mesh.castShadow = !NO_SHADOW.has(m) && m === key && !/~(fu|rm)/.test(m) && !isPic(m);
-    mesh.receiveShadow = m !== 'fence';
-    if (m === 'fence') mesh.renderOrder = 1;
+    mesh.castShadow = !NO_SHADOW.has(m) && !key.includes(THIN) && lod !== 'fine' && !/~(fu|rm)/.test(m) && !isPic(m);
+    mesh.receiveShadow = !isNet(m);
+    if (isNet(m)) mesh.renderOrder = 1;
     mesh.userData.cached = true;
+    if (lod) { const [i, j] = cell.slice(1).split('_').map(Number); Object.assign(mesh.userData, { lod, at: new T.Vector3((i + 0.5) * CELL, (j + 0.5) * CELL, 4) }); }
     // Cumulative triangle counts to owners, for picking
     const e = { sig, mesh, pick: { mesh, cum }, live: built };
     mCache.set(part, e);
@@ -1003,7 +1270,7 @@ export function createView3d(app, host, msg) {
     const S = app.S, SLICE = 30, parts = partsOf(sorted()), n = parts.reduce((k, p) => k + p[1].length, 0);
     let at = performance.now(), done = 0;
     const pause = async f => { if (performance.now() - at < SLICE) return true; say(f); await breathe(); at = performance.now(); return shown && app.S === S; };
-    for (const [, items] of parts) for (const q of items) { geomsOf(q); if (!(++done % 40) && !await pause(done / n * 0.75)) return false; }
+    for (const [key, items] of parts) { const of = geomsIn(key); for (const q of items) { of(q); if (!(++done % 40) && !await pause(done / n * 0.75)) return false; } }
     for (let i = 0; i < parts.length; i++) { meshOf(...parts[i]); if (!await pause(0.75 + 0.2 * (i + 1) / parts.length)) return false; }
     say(0.95);
     await breathe();
@@ -1018,7 +1285,8 @@ export function createView3d(app, host, msg) {
     const first = !built;
     built = key;
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
-    const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '');
+    const digs = app.S.prims.filter(q => q.dig);   // openings in the ground (a trench with covers off)
+    const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '') + digKey(digs);
     if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
@@ -1083,6 +1351,7 @@ export function createView3d(app, host, msg) {
         yard.position.set(st.W / 2, st.D / 2, -0.01);
       }
       yard.receiveShadow = true;
+      if (digs.length) openGround(st, digs, far, grass, yard, gmat);
       scene.fog = new T.Fog(0xffffff, rr * 3, rr * 9);
       gg.add(grass); gg.add(yard);
       scene.add(gg);
@@ -1606,8 +1875,8 @@ export function createView3d(app, host, msg) {
       const g = mergeAll(list);
       if (!g) continue;
       const mesh = new T.Mesh(g, mat(m));
-      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = m !== 'fence';
-      if (m === 'fence') mesh.renderOrder = 1;
+      mesh.castShadow = shadow && !NO_SHADOW.has(m) && m === key && !isPic(m); mesh.receiveShadow = !isNet(m);
+      if (isNet(m)) mesh.renderOrder = 1;
       leafGrp.add(mesh);
       picks.push({ mesh, cum: [[(g.index ? g.index.count : g.attributes.position.count) / 3, 'gate']], leaf: true });
     }
@@ -2286,11 +2555,12 @@ export function createView3d(app, host, msg) {
     }
     const mats = {};
     // The same materials as the view (their canvas textures go into the file too); the fence
-    // panel is cut out with a mask, which every glTF viewer draws
+    // panel is cut out with a mask, which every glTF viewer draws. The finer meshes keep blending: a mask
+    // drops wires thinner than half a pixel
     // Keep cutouts and printed faces even in a compact component GLB.
-    const textured = m => m === 'fence' || isPic(m);
-    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m; return M; };
-    const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && m !== 'fence' ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
+    const textured = m => isNet(m) || isPic(m);
+    const plainMat = m => { const s = MAT[m] || MAT.alu, M = new T.MeshStandardMaterial({ color: new T.Color(s.c), roughness: s.r != null ? s.r : 0.6, metalness: s.m || 0 }); M.name = m === 'strand' ? 'cond' : m; return M; };
+    const matFor = m => mats[m] || (mats[m] = isPic(m) ? picMat(m) : opts.plain && !isNet(m) ? plainMat(m) : (() => { const M = makeMat(m); if (m === 'fence') { M.transparent = false; M.alphaTest = 0.4; M.depthWrite = true; } return M; })());
     for (const [o, ms] of byOwner) {
       const node = new T.Group();
       node.name = app.nameOf(o);

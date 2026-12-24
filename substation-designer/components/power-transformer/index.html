@@ -142,6 +142,14 @@
     },
     {
       "@type": "Question",
+      "name": "What are the orange cylinders on a transformer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Breathers. As the oil cools the conservator draws in air, and the silica gel in them dries it. The model hangs one below 66 kV, two in series below 220 kV and three from there, and one more for the tap changer."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I use these files in my own drawings?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -197,7 +205,7 @@
       <h2 id="what-h">What it is</h2>
       <div class="cmp-what">
         <div class="cmp-prose">
-          <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
+          <p>The tank size, oil volume and number of radiator banks follow the MVA rating; the bushing spacing follows the voltages, so the terminals keep their phase to phase clearance. The vector group decides which neutrals come out, the tap range sizes the tap changer, and more impedance than the default makes a wider and longer tank with more oil. The bund around it holds 110% of the oil plus the fire water (12 m³ by default) in the open space under its grating, and IEC 61936-1 sets how far it must stand from its neighbour by that oil volume.</p>
           <p>Each winding connects by open bushings or by cable. By default the HV side has open bushings and the LV side a cable box up to 36 kV, open bushings above. Up to 52 kV a cable ends in an air-insulated box on the tank; above that it ends in an oil-filled cable connection enclosure on the tank wall, the arrangement EN 50299 sets out from 72.5 to 550 kV. In a layout the transformer is an item of its own, TR1, with a transformer bay on each side feeding it.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
@@ -259,7 +267,9 @@
 <tr><th scope="row">LV winding</th><td data-l="Default">33 kV</td><td></td></tr>
 <tr><th scope="row">Vector group</th><td data-l="Default">YNd1</td><td>From 220 kV the default is an autotransformer. A third group starting with d draws the tertiary bushings.</td></tr>
 <tr><th scope="row">Tertiary winding</th><td data-l="Default">11 kV</td><td>0 leaves a buried stabilising tertiary.</td></tr>
+<tr><th scope="row">Impedance</th><td data-l="Default">10 %</td><td>On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.</td></tr>
 <tr><th scope="row">Cooling</th><td data-l="Default">ONAN/ONAF</td><td></td></tr>
+<tr><th scope="row">Coolers</th><td data-l="Default">Radiators</td><td><dl class="cmp-opts"><div><dt>Unit coolers</dt><dd>Finned tubes, each unit with its own fans and pump.</dd></div></dl></td></tr>
 <tr><th scope="row">Tank length</th><td data-l="Default">6.4 m</td><td></td></tr>
 <tr><th scope="row">Tank width</th><td data-l="Default">2.92 m</td><td></td></tr>
 <tr><th scope="row">Tank height</th><td data-l="Default">3.8 m</td><td></td></tr>
@@ -269,9 +279,8 @@
 <tr><th scope="row">LV connection</th><td data-l="Default">Cable up to 36 kV, else open bushings</td><td><dl class="cmp-opts"><div><dt>Cable connection</dt><dd>A cable box. The LV bay ends at a sealing end.</dd></div><div><dt>Open bushings</dt><dd>The LV bay ends at a gantry that carries the span over the road.</dd></div></dl></td></tr>
 <tr><th scope="row">Oil volume</th><td data-l="Default">29,900 L</td><td>Sets the fire separation G and the bund.</td></tr>
 <tr><th scope="row">Radiator banks per end</th><td data-l="Default">2</td><td></td></tr>
-<tr><th scope="row">Impedance</th><td data-l="Default">10 %</td><td>On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.</td></tr>
 <tr><th scope="row">Tap changer</th><td data-l="Default">On-load tap changer</td><td></td></tr>
-<tr><th scope="row">Tap range</th><td data-l="Default">+/-10 %, 17 positions</td><td></td></tr>
+<tr><th scope="row">Tap range</th><td data-l="Default">+/-10 %, 17 positions</td><td>Range and positions, e.g. +/-10 %, 17 positions.</td></tr>
 <tr><th scope="row">Bund margin</th><td data-l="Default">1.5 m</td><td>From the radiators to the inside of the bund wall.</td></tr>
 <tr><th scope="row">Bund fill</th><td data-l="Default">Stone on a grating, open pit</td><td><dl class="cmp-opts"><div><dt>Pit filled with stone</dt><dd>Oil fills only the voids, about 40% of the pit.</dd></div></dl></td></tr>
 <tr><th scope="row">Water allowance</th><td data-l="Default">12 m³</td><td>Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.</td></tr>
@@ -299,6 +308,7 @@
         <details><summary>Why does a transformer's LV side often end in a cable box?</summary><p>Up to 36 kV the LV side usually feeds indoor switchgear, and its current is high: 60 MVA at 33 kV is 1050 A. Cables from a box on the tank take it there under the road, and keep the transformer road clear of live conductors for the crane and for a transformer being rolled out. Above 52 kV the LV side is usually a switchyard of its own, so it takes open bushings and a strung connection.</p></details>
         <details><summary>How much space does a 60 MVA 132/33 kV transformer need?</summary><p>The tank is 6.4 × 2.9 m before its radiators, and the whole unit on its bund takes about 8.8 × 13.2 m. Leave the oil separation from IEC 61936-1 to the next transformer (10 m for 29900 L) or put a fire wall between them.</p></details>
         <details><summary>What fire separation does IEC 61936-1 ask between transformers?</summary><p>It goes by oil volume: 3 m from 1000 L, 5 m from 2000 L, 10 m from 20000 L and 15 m from 45000 L, or a fire wall in between.</p></details>
+        <details><summary>What are the orange cylinders on a transformer?</summary><p>Breathers. As the oil cools the conservator draws in air, and the silica gel in them dries it. The model hangs one below 66 kV, two in series below 220 kV and three from there, and one more for the tap changer.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>

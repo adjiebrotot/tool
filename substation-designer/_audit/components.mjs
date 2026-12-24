@@ -40,7 +40,9 @@ for (const [type, d] of Object.entries(DEFS)) {
       if (q.bore != null) assert.ok(q.bore > 0 && q.bore < q.r, label + ' bore');
       if (q.hex) assert.ok(q.only3d && q.k === 'cyl' && q.r === q.r2, label + ' hex fitting');
       if (q.s) assert.ok(q.s.every(n => n > 0), label + ' box');
-      if (q.len != null) assert.ok(q.len > 0 && q.r > 0, label + ' axial part');
+      if (q.k === 'ext') assert.ok(q.only3d && q.len > 0 && q.pg.length > 2 && Math.abs(q.a[0] * q.u[0] + q.a[1] * q.u[1] + q.a[2] * q.u[2]) < 1e-9, label + ' section');
+      else if (q.k === 'bolts') assert.ok(q.only3d && q.pts.length && q.r > 0, label + ' bolts');
+      else if (q.len != null) assert.ok(q.len > 0 && q.r > 0, label + ' axial part');
       if (q.k === 'ins') assert.ok(q.rc < q.r && q.n >= 3, label + ' insulation');
     }
     if (!Object.keys(params).length) {
@@ -57,7 +59,7 @@ console.log(Object.keys(DEFS).length, 'types,', builds, 'builds,', views, 'ortho
 
 // Alternate 3D representations must leave their arrangement outlines intact.
 const trap = make('lt', { phases: 'L2', bird: 'yes' });
-const coil = trap.prims.find(q => q.k === 'tube' && q.m === 'coil');
+const coil = trap.prims.find(q => q.k === 'tube' && q.m === 'enamel');
 assert.ok(coil.only3d && coil.pts.length > 32);
 assert.ok(trap.prims.some(q => q.m === 'coil' && q.k === 'cyl' && q.only2d));
 near(Math.max(...coil.pts.map(p => Math.hypot(p[0], p[1]))) + coil.r, trap.P.coilD / 2);
@@ -71,7 +73,7 @@ for (const cooling of ['ONAF', 'OFAF']) {
   assert.ok(fans.every(q => q.only3d && Math.abs(q.a[0]) === 1 && Math.abs(q.c[0]) > 1));
 }
 for (const variant of ['cb', 'db', 'vb', 'pg']) {
-  const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv);
+  const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv && q.p);
   assert.ok(q, variant + ' moving fittings');
   const [fitting] = place([q], [2, -1, 3], 0.83);
   const open = movePrim(fitting, fitting.mv, 0, 1);
@@ -88,23 +90,24 @@ for (const state of ['closed', 'open']) {
   const pg = make('ds', { variant: 'pg', state }, classOf(132), link);
   pg.term.forEach((t, k) => near(t.a[2], link.zs[k]));
   pg.live.forEach(l => near(l.contactGap, 0));
-  const arms = place(pg.prims, [3, 5, 2], 0.7).filter(q => q.mv && q.pts);
-  assert.equal(arms.length, 42);                     // per pole: 4 lower arm tubes, 2 upper, 8 in the jaws
+  const arms = place(pg.prims, [3, 5, 2], 0.7).filter(q => q.mv && q.k === 'tube');
+  assert.equal(arms.length, 24);                     // per pole: 4 lower arm tubes and 4 upper
   for (const q of arms) for (const f of [0, 0.25, 0.5, 0.75, 1]) {
     const a = movePrim(q, q.mv, q.mv.at, f);
     for (let i = 0; i + 1 < q.pts.length; i++) near(distance(a.pts[i], a.pts[i + 1]), distance(q.pts[i], q.pts[i + 1]));
     const b = movePrim(a, q.mv, f, q.mv.at);
     b.pts.forEach((p, i) => near(distance(p, q.pts[i]), 0));
   }
-  // The linkage stays closed: each upper arm starts at a lower arm's knee, and ends at the
-  // head's pin, whose two pins stay level (the head rises and falls without tipping)
+  // The linkage stays closed: each upper arm starts at a lower arm's knee, and ends level with the
+  // one it crosses, as far on the other side of the pole (the scissor rises and falls straight)
   for (const f of [0, 0.3, 0.6, 1]) {
     const posed = pg.prims.filter(q => q.mv && q.mv.k === 'seq').map(q => movePrim(q, q.mv, q.mv.at, f));
-    const lower = posed.filter(q => q.k === 'tube' && q.mv.steps.length === 1), upper = posed.filter(q => q.k === 'tube' && q.mv.steps.length === 2);
-    assert.equal(upper.length, 6);
+    const lower = posed.filter(q => q.k === 'tube' && q.mv.steps.length === 1), upper = posed.filter(q => q.k === 'tube' && q.mv.steps.length > 1);
+    assert.equal(upper.length, 12);
     for (const u of upper) {
+      const mid = link.dx[Math.round(u.pts[1][1] / classOf(132).p) + 1];
       assert.ok(lower.some(l => distance(xz(l.pts[1]), xz(u.pts[0])) < 1e-9 && Math.abs(l.pts[1][1] - u.pts[0][1]) < 0.2), 'knee ' + f);
-      assert.ok(upper.some(v => v !== u && Math.abs(v.pts[1][1] - u.pts[1][1]) < 1e-9 && Math.abs(v.pts[1][2] - u.pts[1][2]) < 1e-9 && Math.abs(Math.abs(v.pts[1][0] - u.pts[1][0]) - 0.2) < 1e-9), 'head ' + f);
+      assert.ok(upper.some(v => v !== u && Math.abs(v.pts[1][1] - u.pts[1][1]) < 0.12 && Math.abs(v.pts[1][2] - u.pts[1][2]) < 1e-9 && Math.abs(v.pts[1][0] + u.pts[1][0] - 2 * mid) < 1e-9 && Math.abs(v.pts[1][0] - u.pts[1][0]) > 0.02), 'crossed arms ' + f);
     }
   }
 }

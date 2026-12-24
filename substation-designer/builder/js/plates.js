@@ -27,6 +27,12 @@ import { umFor, levelsFor } from './classes.js';
 import { DEFS } from './library.js';
 import { feedsItem } from './model.js';
 import { SIGNS } from './parts/signs.js';
+import { nerMass } from './parts/earthing-resistor.js';
+import { cvtMass } from './parts/capacitor-voltage-transformer.js';
+import { auxMass, dryOf } from './parts/small-tank.js';
+import { zigMass } from './parts/earthing-transformer.js';
+import { kioskMass } from './parts/marshalling-kiosk.js';
+import { dgMass } from './parts/diesel-generator.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -94,6 +100,7 @@ const LBL = {
   Is: ['Short-circuit rating Is', 'Arus hubung singkat Is'], housing: ['Housing', 'Bahan isolator'], L: ['Rated inductance', 'Induktansi pengenal'],
   band: ['Blocking band', 'Rentang frekuensi yang diblokir'], R: ['Resistance at 20 °C', 'Tahanan pada 20 °C'], time: ['Rated time', 'Durasi pengenal'],
   Uph: ['Rated voltage, phase to earth', 'Tegangan pengenal, fasa ke tanah'], Usys: ['System voltage', 'Tegangan sistem'], In0: ['Rated neutral current', 'Arus netral pengenal'],
+  icls: ['Induced current class', 'Kelas arus induksi'],
   element: ['Resistor elements', 'Elemen resistor'], IP: ['Degree of protection', 'Tingkat proteksi'], Z0: ['Zero-sequence impedance', 'Impedansi urutan nol'],
   aux: ['Station service winding', 'Belitan pemakaian sendiri'], conn: ['Connection', 'Hubungan belitan'], reg: ['Regulation', 'Jenis pengaturan'],
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
@@ -129,6 +136,7 @@ const VAL = {
   int: ['Internal fuses', 'Fuse internal'], ext: ['External fuse', 'Fuse eksternal'], fuseless: ['Fuseless', 'Tanpa fuse'],
   solid: ['Star, neutral solidly earthed', 'Bintang, netral ditanahkan langsung'], ngr: ['Star, neutral through a reactor', 'Bintang, netral ditanahkan melalui reaktor'],
   fixed: ['Fixed', 'Tetap'], vsr: ['Variable, on-load', 'Dapat diatur saat berbeban'], cont: ['cont.', 'kontinu'], ss: ['Stainless steel', 'Baja tahan karat'],
+  gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -174,8 +182,10 @@ export function picSpec(q, X) {
       if (!r) return Object.assign(base, { l: [up(nameOf(X, R, t))], pict: null });
       return Object.assign(base, { l: (X.id ? r.id : r.en.map(s => en(X, s))), pict: r.pict || null });
     }
+    case 'board': return Object.assign(base, { l1: words(String(q.text || ''), X.lang) });   // the name as its reader typed it
     case 'kiosk': return Object.assign(base, { l1: up(X.id ? 'Marshalling kiosk' : en(X, 'Marshalling kiosk')), l2: kioskFor(X, R) });
     case 'access': return Object.assign(base, { l1: X.id ? 'PINTU SERVIS' : 'SERVICE ACCESS' });
+    case 'height': return Object.assign(base, { l1: nf(X, q.v, 1) + ' m' });
     case 'tower': return Object.assign(base, { l1: R && R.item && R.item.name ? up(words(R.item.name, X.lang)) : R && R.P && R.P.kv ? nf(X, R.P.kv) + ' kV' : '', l2: (R && R.item && R.item.desig) || 'T1' });
     case 'name': return Object.assign(base, siteBoard(X));
     case 'brand': return Object.assign(base, { brand: X.id ? BRAND.id : BRAND.en, url: BRAND.url, lic: !!q.lic });
@@ -303,10 +313,11 @@ function plate(X, q, R, t) {
     top(nf(X, kva) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'aux'));
     row('power', nf(X, kva) + ' kVA'); row('volt', nf(X, P.hv, 1) + ' / ' + nf(X, lv, 1) + ' kV');
     row('curr', nf(X, amps(kva, P.hv), 1) + ' / ' + nf(X, amps(kva, lv)) + ' A'); row('freq', hz + ' Hz'); row('phases', '3');
-    row('vector', 'Dyn11'); row('cooling', 'ONAN'); row('imp', nf(X, kva <= 630 ? 4 : 6, 1) + ' %'); row('taps', '±2 × 2' + dp(X) + '5 %');
-    row('insHV', insTxt(X, insul(P.hv))); row('oil', V(X, 'mineral'));
-    const oil = Math.round((120 + kva * 0.32) / 10) * 10;
-    row('oilV', nf(X, oil) + ' L'); row('mTot', kg(X, 380 + kva * 2.6));
+    const M = auxMass(P), dry = dryOf(P);
+    row('vector', 'Dyn11'); row('cooling', dry ? 'AN' : 'ONAN'); row('imp', nf(X, kva <= 630 ? 4 : 6, 1) + ' %'); row('taps', '±2 × 2' + dp(X) + '5 %');
+    row('insHV', insTxt(X, insul(P.hv)));
+    if (!dry) { row('oil', V(X, 'mineral')); row('oilV', nf(X, M.oil) + ' L'); }
+    row('mTot', kg(X, M.kg));
     dia = { v: 'Dyn11' };
   } else if (t === 'zig') {
     const Uph = P.hv / Math.sqrt(3), z0 = 3 * Uph * 1000 / (+P.amps || 400);
@@ -315,13 +326,15 @@ function plate(X, q, R, t) {
     row('freq', hz + ' Hz'); row('vector', P.aux ? 'ZNyn11' : 'ZN');
     if (P.aux) row('aux', nf(X, P.aux) + ' kVA, 0' + dp(X) + '4 kV');
     row('cooling', 'ONAN'); row('insHV', insTxt(X, insul(P.hv))); row('oil', V(X, 'mineral'));
+    const M = zigMass(P);
+    row('oilV', nf(X, M.oil) + ' L'); row('mTot', kg(X, M.kg));
     dia = { v: P.aux ? 'ZNyn11' : 'ZN' };
   } else if (t === 'ner') {
     const Uph = P.un / Math.sqrt(3), A = Uph * 1000 / (+P.ohm || 20);
     top(nf(X, P.ohm, 1) + '/' + nf(X, P.un, 1)); row('std', stdOf(X, 'ner'));
     row('Usys', nf(X, P.un, 1) + ' kV'); row('Uph', nf(X, Uph, 2) + ' kV'); row('In0', nf(X, A) + ' A'); row('time', nf(X, P.sec || 10) + ' s');
     row('R', nf(X, P.ohm, 2) + ' Ω'); row('freq', hz + ' Hz'); row('rise', '760 K'); row('element', V(X, 'steelEl')); row('IP', 'IP23');
-    row('mass', kg(X, 250 + Uph * A * (P.sec || 10) * 0.004));
+    row('mass', kg(X, nerMass(P)));
   } else if (t === 'capbank') {
     const pl = (R && R.out && R.out.plan) || {}, kvar = pl.kvar || 500, ser = pl.series || 1;
     const Uu = P.kv / Math.sqrt(3) / ser, C = kvar * 1000 / (2 * Math.PI * hz * (Uu * 1000) ** 2) * 1e6;
@@ -340,14 +353,14 @@ function plate(X, q, R, t) {
     const kv = c.kv || 132, cls = tstr(P.cls, '0.2/3P').split('/');
     top(nf(X, Um)); row('std', stdOf(X, t)); row('ins', insRow(X, I)); row('freq', hz + ' Hz');
     row('ratio', tstr(P.ratio, nf(X, kv, 1) + '/√3 : 0' + dp(X) + '11/√3 : 0' + dp(X) + '11/√3 kV'));
-    cls.forEach((k, i) => rows.push([L(X, 'wdg') + ' ' + (i + 1) + 'a-' + (i + 1) + 'n', k.trim() + ', ' + (/P/.test(k) ? 50 : 25) + ' VA']));
+    cls.forEach((k, i) => rows.push([L(X, 'wdg') + ' ' + (i + 1) + 'a-' + (i + 1) + 'n', /\d\s*VA\b/i.test(k) ? k.trim() : k.trim() + ', ' + (/P/.test(k) ? 50 : 25) + ' VA']));
     row('vf', '1' + dp(X) + '2 ' + V(X, 'cont') + ', 1' + dp(X) + '5 30 s');
     if (t === 'cvt') row('cap', nf(X, pos(P.C) || 4400) + ' pF');
-    row('mass', kg(X, (t === 'cvt' ? 160 : 140) + Um * 2.8));
+    row('mass', kg(X, t === 'cvt' && P.stackH ? cvtMass({ ...c, Um }, P) : (t === 'cvt' ? 160 : 140) + Um * 2.8));
   } else if (t === 'sa') {
     const ur = pos(P.Ur) || (SA_UR.find(r => r[0] >= Um) || SA_UR[SA_UR.length - 1])[1];
     top(nf(X, ur)); row('std', stdOf(X, 'sa')); row('Ur', nf(X, ur) + ' kV'); row('Uc', nf(X, Math.round(ur * 0.8)) + ' kV');
-    row('In', (Um >= 420 ? 20 : 10) + ' kA'); row('cls', tstr(P.cls, Um <= 72.5 ? 'SL' : 'SM')); row('Ihc', '100 kA');
+    row('In', (P.cls ? P.cls === 'SH' : Um >= 420) ? '20 kA' : '10 kA'); row('cls', tstr(P.cls, Um <= 72.5 ? 'SL' : 'SM')); row('Ihc', '100 kA');
     row('Is', nf(X, f.Ik, 1) + ' kA'); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
   } else if (t === 'lt') {
     const ir = pos(P.Ir) || f.Irf;
@@ -369,15 +382,16 @@ function plate(X, q, R, t) {
     row('volt', nf(X, Um, 1) + ' kV'); if (t === 'ds') row('curr', nf(X, ir) + ' A'); row('freq', hz + ' Hz');
     row('Ik', nf(X, Ik, 1) + ' kA, ' + nf(X, f.tk || 1) + ' s'); row('Ip', nf(X, Ik * (hz === 60 ? 2.6 : 2.5), 1) + ' kA');
     row('Ud', I.AC + (t === 'ds' ? ' (' + Math.round(I.AC * 1.15) + ')' : '') + ' kV'); row('Up', I.LI + (t === 'ds' ? ' (' + Math.round(I.LI * 1.15) + ')' : '') + ' kV');
+    if (t === 'es') row('icls', P.ic === 'B' ? 'B' : 'A');
     row('mech', V(X, 'motor')); row('ctrl', '110 V DC'); row('mass', kg(X, (t === 'ds' ? 300 : 150) + Um * (t === 'ds' ? 5 : 2)));
   } else if (t === 'kiosk') {
     top(Math.round((P.L || 1.2) * 1000) + '×' + Math.round((P.H || 1.5) * 1000)); row('std', stdOf(X, 'kiosk'));
-    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); row('encl', V(X, 'ss'));
+    row('supply', '400/230 V AC, 110 V DC'); row('curr', '63 A'); row('freq', hz + ' Hz'); row('IP', 'IP55'); row('encl', V(X, VAL[P.sheet] ? P.sheet : 'ss')); row('mass', kg(X, kioskMass(P)));
   } else if (t === 'dg') {
     const kva = +P.kva || 200, rpm = hz === 60 ? 1800 : 1500;
     top(nf(X, kva)); row('std', stdOf(X, 'dg')); row('prp', nf(X, kva) + ' kVA / ' + nf(X, kva * 0.8) + ' kW'); row('esp', nf(X, kva * 1.1) + ' kVA / ' + nf(X, kva * 0.88) + ' kW');
     row('volt', '400/230 V'); row('curr', nf(X, amps(kva * 1000, 400)) + ' A'); row('pf', '0' + dp(X) + '8');
-    row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, 900 + kva * 6.5));
+    row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, dgMass(P)));
   } else if (t === 'cse') {
     top(nf(X, Um)); row('std', stdOf(X, 'cse')); row('ins', insRow(X, I)); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
   } else {
@@ -622,14 +636,36 @@ function labelPic(c, s, W, H, lines, bg = '#ffffff', ink = BLK) {
 }
 
 /* Draw the picture of spec s on c, a context W by H */
+// Wear hearing protection (ISO 7010 M003): a white head in ear defenders on a blue disc
+function earPic(c, W, H) {
+  const r = Math.min(W, H) / 2, x = W / 2, y = H / 2;
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0b5aa8'; c.beginPath(); c.arc(x, y, r * 0.96, 0, 7); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y - r * 0.06, r * 0.34, r * 0.46, 0, 0, 7); c.fill();
+  c.fillRect(x - r * 0.17, y + r * 0.3, r * 0.34, r * 0.3);
+  c.beginPath(); c.ellipse(x, y + r * 0.78, r * 0.5, r * 0.26, 0, Math.PI, 0); c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = r * 0.1; c.beginPath(); c.arc(x, y - r * 0.08, r * 0.56, Math.PI, 0); c.stroke();
+  for (const s of [-1, 1]) { c.beginPath(); c.ellipse(x + s * r * 0.5, y, r * 0.15, r * 0.25, 0, 0, 7); c.fill(); }
+}
+
 export function drawPic(c, s, W, H) {
   c.save();
   if (SIGN_TXT[s.k]) hazard(c, s, W, H);
+  else if (s.k === 'ear') earPic(c, W, H);
   else if (s.k === 'np') ratingPlate(c, s, W, H);
   else if (s.k === 'label') labelPic(c, s, W, H, [{ t: s.l1, s: 0.55 }, { t: s.l2, s: 1 }, { t: s.l3, s: 0.75 }]);
   else if (s.k === 'bay') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }, { t: s.l2, s: 0.45 }]);
   else if (s.k === 'kiosk') labelPic(c, s, W, H, [{ t: s.l1, s: 0.6 }, { t: s.l2, s: 1 }]);
-  else if (s.k === 'access') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]);
+  else if (s.k === 'board') labelPic(c, s, W, H, [{ t: s.l1, s: 1, wrap: true }], '#0d3b66', '#ffffff');
+  else if (s.k === 'height') {     // the road sign for a height limit: a red ring, the height between two arrowheads
+    c.fillStyle = YEL; c.fillRect(0, 0, W, H);
+    const x = W / 2, y = H / 2, r = H * 0.44;
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.strokeStyle = RED; c.lineWidth = r * 0.2; c.beginPath(); c.arc(x, y, r * 0.9, 0, 7); c.stroke();
+    c.fillStyle = BLK;
+    for (const v of [-1, 1]) { c.beginPath(); c.moveTo(x, y + v * r * 0.36); c.lineTo(x - r * 0.2, y + v * r * 0.66); c.lineTo(x + r * 0.2, y + v * r * 0.66); c.closePath(); c.fill(); }
+    text(c, s.l1, x, y, r * 0.52, r * 1.4);
+  } else if (s.k === 'access') labelPic(c, s, W, H, [{ t: s.l1, s: 1 }]);
   else if (s.k === 'tower') labelPic(c, s, W, H, [{ t: s.l1, s: 0.45 }, { t: s.l2, s: 1 }], YEL);
   else if (s.k === 'room') {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);

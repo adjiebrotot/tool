@@ -153,6 +153,8 @@ function wireChecks(S, bays, yards, names, add) {
       // Use the diagonal for the sweep, then the rotated column faces
       // for the actual measurement. Include the wider base of a taper.
       if (p.k === 'lat' && p.q[2]-p.p[2] > 2) segment(p,p.p,p.q,Math.hypot(p.w,p.h || p.w)/2);
+      // A rolled section's column is a box that says it is one
+      if (p.k === 'box' && p.column) segment({ ...p, k: 'lat', w: p.s[0], h: p.s[1] }, [p.c[0], p.c[1], p.c[2]-p.s[2]/2], [p.c[0], p.c[1], p.c[2]+p.s[2]/2], Math.hypot(p.s[0], p.s[1])/2);
       if (p.k === 'cyl' && p.a[2] > 0.99 && p.len > 2)
         segment(p,p.p,[p.p[0],p.p[1],p.p[2]+p.len],Math.max(p.r,p.r2));
     }

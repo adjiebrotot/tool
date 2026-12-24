@@ -35,7 +35,7 @@ export const WALK = { STEP, HEAD, R: 0.26, NONE };
 // Tubes that are wires or cables: overhead, in a trench or too thin to stop anyone
 const WIRE = new Set(['cond', 'cable', 'steelw', 'cu', 'duct']);
 // See-through: never hides the figure
-const CLEAR = new Set(['fence', 'glass', 'gate']);
+const CLEAR = new Set(['fence', 'chain', 'weld', 'weldf', 'glass', 'gate']);
 // Items walked on or under, not shown as a thing to look at
 const FLAT = new Set(['road', 'trench', 'duct']);
 
@@ -149,7 +149,7 @@ export function walkGrid(S) {
 
   const doors = [];
   for (const q of S.prims) {
-    if (q.planOnly || q.only2d || q.leaf != null) continue;
+    if (q.planOnly || q.only2d || q.leaf != null || q.noWalk) continue;   // noWalk: a broad sloping shape a bar round its axis would misread
     const w = q.o != null ? owners.get(q.o) : null;
     if (q.k === 'box') {
       const zb = q.c[2] - q.s[2] / 2, zt = q.c[2] + q.s[2] / 2, c = Math.cos(q.yaw || 0), s = Math.sin(q.yaw || 0), a = q.s[0] / 2, b = q.s[1] / 2;
@@ -171,6 +171,13 @@ export function walkGrid(S) {
       const h = Math.hypot(q.a[0], q.a[1]), dx = -q.a[1] / h * q.R, dy = q.a[0] / h * q.R;
       put(q.c[2] - q.R, q.c[2] + q.R, () => capsule(q.c[0] - dx, q.c[1] - dy, q.c[0] + dx, q.c[1] + dy, q.r));
       if (w) for (const s of [-1, 1]) grow(w, q.c[0] + s * dx, q.c[1] + s * dy, q.c[2], q.r, q.R);
+    } else if (q.k === 'ext') {
+      // A section or a plate: the bar its outline sweeps
+      let R = 0;
+      for (const v of q.pg) R = Math.max(R, Math.hypot(v[0], v[1]));
+      const e = q.p.map((v, i) => v + q.a[i] * q.len);
+      member(q.p, e, R, R, tilt(q.a));
+      if (w) { const rz = R * tilt(q.a); grow(w, q.p[0], q.p[1], q.p[2], R, rz); grow(w, e[0], e[1], e[2], R, rz); }
     } else if (q.k === 'rev') {
       const z = q.prof.map(v => v[0]), r = Math.max(...q.prof.map(v => v[1])), at = t => q.p.map((v, i) => v + q.a[i] * t);
       member(at(Math.min(...z)), at(Math.max(...z)), r, r, tilt(q.a));

@@ -11,19 +11,18 @@ export class Detail extends Geo {
 const along = (p, a, d) => p.map((x, i) => x + (a[i] ?? 0) * d);
 const up = [0, 0, 1];
 
-// The axis points out from the face, including on inclined bushings.
-export function bolt(g, p, a = up, r = 0.014) {
-  const d = new Detail(g), seat = along(p, a, r * 0.25);
-  d.cylAx(p, seat, r * 1.35, 'steelw');
-  d.cylAx(seat, along(p, a, r * 1.25), r, 'galv').hex = true;
-}
+// The axis points out from the face, including on inclined bushings. bolts() takes every head of
+// a joint at once: one piece, however many there are.
+export function bolts(g, pts, a = up, r = 0.014) { return new Detail(g).bolts(pts, a, r); }
+export function bolt(g, p, a = up, r = 0.014) { return bolts(g, [p], a, r); }
 
 export function boltCircle(g, p, radius, count = 6, a = up, r = 0.014) {
-  const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [0, 1, 0] : up)), v = cross(a, u);
+  const u = norm(cross(a, Math.abs(a[2]) > 0.9 ? [0, 1, 0] : up)), v = cross(a, u), pts = [];
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5) * 2 * Math.PI / count;
-    bolt(g, along(along(p, u, radius * Math.cos(t)), v, radius * Math.sin(t)), a, r);
+    pts.push(along(along(p, u, radius * Math.cos(t)), v, radius * Math.sin(t)));
   }
+  return bolts(g, pts, a, r);
 }
 
 export function flangeDetail(g, x, y, z, r, h) {

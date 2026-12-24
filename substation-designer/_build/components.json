@@ -164,7 +164,7 @@
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
-    "tip": "Sizes the blade tube.",
+    "tip": "Sizes the blade and its contacts.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -173,7 +173,7 @@
     "k": "Ik",
     "label": "Short-time current",
     "unit": "kA",
-    "tip": "",
+    "tip": "Sizes the post insulators, the contacts and the earthing blades.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -267,9 +267,9 @@
     "dims": {
      "L": 1.52,
      "W": 5.01,
-     "H": 3.22
+     "H": 3.21
     },
-    "glb": 967200
+    "glb": 1432356
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -295,9 +295,9 @@
     "dims": {
      "L": 1.82,
      "W": 6.21,
-     "H": 3.54
+     "H": 3.53
     },
-    "glb": 1052480
+    "glb": 1563432
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -323,9 +323,9 @@
     "dims": {
      "L": 2.53,
      "W": 8.23,
-     "H": 4.47
+     "H": 4.46
     },
-    "glb": 1232624
+    "glb": 1736064
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -350,10 +350,10 @@
     },
     "dims": {
      "L": 3.44,
-     "W": 11.4,
+     "W": 11.42,
      "H": 5.68
     },
-    "glb": 1736296
+    "glb": 2349168
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -378,10 +378,10 @@
     },
     "dims": {
      "L": 4.99,
-     "W": 17.55,
+     "W": 17.58,
      "H": 7.6
     },
-    "glb": 2124696
+    "glb": 2850248
    },
    "disconnector-double-break-33kv": {
     "variant": "double-break",
@@ -409,7 +409,7 @@
      "W": 5.01,
      "H": 3.27
     },
-    "glb": 1090656
+    "glb": 1541072
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -437,7 +437,7 @@
      "W": 6.21,
      "H": 3.77
     },
-    "glb": 1259192
+    "glb": 1727092
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -465,7 +465,7 @@
      "W": 8.23,
      "H": 4.4
     },
-    "glb": 1434132
+    "glb": 1890288
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -493,7 +493,7 @@
      "W": 11.92,
      "H": 5.91
     },
-    "glb": 2263584
+    "glb": 2831924
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -521,7 +521,7 @@
      "W": 19.98,
      "H": 7.48
     },
-    "glb": 2629640
+    "glb": 3398700
    },
    "disconnector-vertical-break-33kv": {
     "variant": "vertical-break",
@@ -545,11 +545,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.58,
+     "L": 1.52,
      "W": 5.01,
      "H": 3.86
     },
-    "glb": 1022100
+    "glb": 1448076
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -573,11 +573,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.88,
+     "L": 1.82,
      "W": 6.21,
      "H": 4.48
     },
-    "glb": 1142168
+    "glb": 1575700
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -601,11 +601,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.58,
+     "L": 2.53,
      "W": 8.23,
      "H": 6.14
     },
-    "glb": 1395564
+    "glb": 1825284
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -629,11 +629,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 3.48,
+     "L": 3.44,
      "W": 11.25,
      "H": 8.17
     },
-    "glb": 2087408
+    "glb": 2598608
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -657,11 +657,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 5,
+     "L": 4.99,
      "W": 16.08,
      "H": 11.57
     },
-    "glb": 2575816
+    "glb": 3311408
    },
    "disconnector-pantograph-33kv": {
     "variant": "pantograph",
@@ -685,11 +685,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.76,
+     "L": 1.8,
      "W": 3.84,
      "H": 5.63
     },
-    "glb": 818656
+    "glb": 1365560
    },
    "disconnector-pantograph-66kv": {
     "variant": "pantograph",
@@ -713,11 +713,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 1.76,
+     "L": 1.8,
      "W": 5.04,
      "H": 5.95
     },
-    "glb": 885524
+    "glb": 1432428
    },
    "disconnector-pantograph-132kv": {
     "variant": "pantograph",
@@ -741,11 +741,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.28,
+     "L": 2.31,
      "W": 7.06,
      "H": 7.38
     },
-    "glb": 1043448
+    "glb": 1609140
    },
    "disconnector-pantograph-220kv": {
     "variant": "pantograph",
@@ -769,11 +769,11 @@
      "shedPitch": 65
     },
     "dims": {
-     "L": 3.48,
+     "L": 3.49,
      "W": 10.09,
      "H": 9.63
     },
-    "glb": 1409556
+    "glb": 2097632
    },
    "disconnector-pantograph-400kv": {
     "variant": "pantograph",
@@ -801,7 +801,7 @@
      "W": 16.14,
      "H": 12.53
     },
-    "glb": 1839812
+    "glb": 2591536
    }
   }
  },
@@ -1048,7 +1048,7 @@
      "W": 1.94,
      "H": 3.58
     },
-    "glb": 394120
+    "glb": 791012
    },
    "live-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1075,7 +1075,7 @@
      "W": 6.03,
      "H": 4.61
     },
-    "glb": 868176
+    "glb": 1216100
    },
    "live-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1102,7 +1102,7 @@
      "W": 6.73,
      "H": 5.36
     },
-    "glb": 950852
+    "glb": 1290808
    },
    "live-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1129,7 +1129,7 @@
      "W": 9.79,
      "H": 7.19
     },
-    "glb": 1232396
+    "glb": 1638412
    },
    "live-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1156,7 +1156,7 @@
      "W": 15.89,
      "H": 8.01
     },
-    "glb": 2467176
+    "glb": 3133672
    }
   }
  },
@@ -1283,6 +1283,24 @@
     "text": false
    },
    {
+    "k": "heat",
+    "label": "Tank heaters",
+    "unit": "",
+    "tip": "For sites colder than about -30 °C, where SF6 would turn liquid.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "no",
+      "None"
+     ],
+     [
+      "yes",
+      "Fitted"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
@@ -1308,6 +1326,7 @@
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
+     "heat": "no",
      "shedPitch": 65
     },
     "dims": {
@@ -1315,7 +1334,7 @@
      "W": 4.83,
      "H": 3.32
     },
-    "glb": 1198380
+    "glb": 1496876
    },
    "dead-tank-circuit-breaker-66kv": {
     "variant": "",
@@ -1332,6 +1351,7 @@
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
+     "heat": "no",
      "shedPitch": 65
     },
     "dims": {
@@ -1339,7 +1359,7 @@
      "W": 5.16,
      "H": 3.56
     },
-    "glb": 1252576
+    "glb": 1533564
    },
    "dead-tank-circuit-breaker-132kv": {
     "variant": "",
@@ -1356,6 +1376,7 @@
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
+     "heat": "no",
      "shedPitch": 65
     },
     "dims": {
@@ -1363,7 +1384,7 @@
      "W": 6.83,
      "H": 4.33
     },
-    "glb": 1414804
+    "glb": 1694480
    },
    "dead-tank-circuit-breaker-220kv": {
     "variant": "",
@@ -1380,14 +1401,15 @@
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
+     "heat": "no",
      "shedPitch": 65
     },
     "dims": {
      "L": 4.77,
-     "W": 8.43,
+     "W": 8.42,
      "H": 5.15
     },
-    "glb": 1632296
+    "glb": 1944228
    },
    "dead-tank-circuit-breaker-400kv": {
     "variant": "",
@@ -1404,6 +1426,7 @@
      "mat": "porc",
      "Ir": 2000,
      "Isc": 40,
+     "heat": "no",
      "shedPitch": 65
     },
     "dims": {
@@ -1411,7 +1434,7 @@
      "W": 18.6,
      "H": 7.25
     },
-    "glb": 2146464
+    "glb": 3033800
    }
   }
  },
@@ -1460,7 +1483,7 @@
     "k": "Ik",
     "label": "Short-time current",
     "unit": "kA",
-    "tip": "Sizes the blade and its flexible shunts.",
+    "tip": "Sizes the blade and its flexible shunts. Over 50 kA, from 123 kV, the blade also slides into its contact.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -1568,7 +1591,7 @@
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 645080
+    "glb": 1198580
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1590,7 +1613,7 @@
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 684252
+    "glb": 1257096
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1612,7 +1635,7 @@
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 778704
+    "glb": 1348320
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1634,7 +1657,7 @@
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 1124820
+    "glb": 1731516
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1656,7 +1679,7 @@
      "W": 16.37,
      "H": 7.31
     },
-    "glb": 1373888
+    "glb": 2124584
    }
   }
  },
@@ -1780,7 +1803,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "The largest primary current sizes the terminals.",
+    "tip": "The largest primary current sizes the terminals. Taps of 1:2 or 1:2:4 are changed on the head.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -1789,7 +1812,7 @@
     "k": "cores",
     "label": "Cores",
     "unit": "",
-    "tip": "Class of each, protection then metering.",
+    "tip": "Class of each, protection then metering. More or larger cores need a taller head or tank.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -1827,7 +1850,7 @@
      "W": 5,
      "H": 4.13
     },
-    "glb": 1087708
+    "glb": 1542844
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -1851,7 +1874,7 @@
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 1113740
+    "glb": 1588332
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -1875,7 +1898,7 @@
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 1212020
+    "glb": 1701484
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -1896,10 +1919,10 @@
     },
     "dims": {
      "L": 2.78,
-     "W": 9.85,
+     "W": 9.76,
      "H": 6.54
     },
-    "glb": 1324800
+    "glb": 1825144
    },
    "current-transformer-head-400kv": {
     "variant": "head",
@@ -1920,10 +1943,10 @@
     },
     "dims": {
      "L": 2.93,
-     "W": 16,
+     "W": 15.92,
      "H": 8.2
     },
-    "glb": 1504964
+    "glb": 2042604
    },
    "current-transformer-tank-33kv": {
     "variant": "tank",
@@ -1947,7 +1970,7 @@
      "W": 5,
      "H": 3.89
     },
-    "glb": 1090164
+    "glb": 1632280
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -1971,7 +1994,7 @@
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 1098884
+    "glb": 1641064
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -1995,7 +2018,7 @@
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 1259004
+    "glb": 1741240
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -2019,7 +2042,7 @@
      "W": 9.95,
      "H": 6.4
     },
-    "glb": 1405396
+    "glb": 1810448
    },
    "current-transformer-tank-400kv": {
     "variant": "tank",
@@ -2043,7 +2066,7 @@
      "W": 16.12,
      "H": 8.3
     },
-    "glb": 1566040
+    "glb": 2098060
    }
   }
  },
@@ -2057,7 +2080,9 @@
     "label": "Insulation medium",
     "unit": "",
     "tip": "",
-    "tipOpts": null,
+    "tipOpts": {
+     "resin": "made to 72.5 kV. Above that an oil unit is drawn."
+    },
     "opts": [
      [
       "oil",
@@ -2066,6 +2091,28 @@
      [
       "sf6",
       "SF6 gas"
+     ],
+     [
+      "resin",
+      "Cast resin"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "core",
+    "label": "Windings",
+    "unit": "",
+    "tip": "Drawn from 123 kV. At mid height each insulator holds half the voltage, usual with some makers above 300 kV.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "foot",
+      "In a tank at the foot"
+     ],
+     [
+      "mid",
+      "At mid height, between two insulators"
      ]
     ],
     "text": false
@@ -2092,7 +2139,7 @@
     "k": "insH",
     "label": "Insulator height",
     "unit": "m",
-    "tip": "Flange to flange.",
+    "tip": "Flange to flange, both insulators together where there are two.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2137,7 +2184,7 @@
     "k": "ratio",
     "label": "Ratio",
     "unit": "",
-    "tip": "",
+    "tip": "A winding written as 0.11/3 is the residual one, in open delta.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2146,10 +2193,19 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "Metering, then protection.",
+    "tip": "Metering, then protection, with the burden if known: 0.2 100 VA/3P 50 VA.",
     "tipOpts": null,
     "opts": null,
     "text": true
+   },
+   {
+    "k": "VAth",
+    "label": "Thermal limiting output",
+    "unit": "VA",
+    "tip": "1500 to 5000 VA for metering and protection, 50 to 333 kVA to supply the station itself.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
    },
    {
     "k": "shedPitch",
@@ -2168,6 +2224,7 @@
     "title": "Inductive voltage transformer, 33 kV",
     "P": {
      "medium": "oil",
+     "core": "foot",
      "supH": 2.5,
      "creep": 25,
      "insH": 0.36,
@@ -2175,6 +2232,7 @@
      "mat": "porc",
      "ratio": "33/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
+     "VAth": 3000,
      "shedPitch": 65
     },
     "dims": {
@@ -2182,7 +2240,7 @@
      "W": 5,
      "H": 3.81
     },
-    "glb": 1018828
+    "glb": 1225828
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -2190,6 +2248,7 @@
     "title": "Inductive voltage transformer, 66 kV",
     "P": {
      "medium": "oil",
+     "core": "foot",
      "supH": 2.5,
      "creep": 25,
      "insH": 0.67,
@@ -2197,6 +2256,7 @@
      "mat": "porc",
      "ratio": "66/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
+     "VAth": 3000,
      "shedPitch": 65
     },
     "dims": {
@@ -2204,7 +2264,7 @@
      "W": 6.2,
      "H": 4.15
     },
-    "glb": 1078872
+    "glb": 1302816
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -2212,6 +2272,7 @@
     "title": "Inductive voltage transformer, 132 kV",
     "P": {
      "medium": "oil",
+     "core": "foot",
      "supH": 2.7,
      "creep": 25,
      "insH": 1.32,
@@ -2219,6 +2280,7 @@
      "mat": "porc",
      "ratio": "132/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
+     "VAth": 5000,
      "shedPitch": 65
     },
     "dims": {
@@ -2226,7 +2288,7 @@
      "W": 8.21,
      "H": 5.07
     },
-    "glb": 1163076
+    "glb": 1400628
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -2234,6 +2296,7 @@
     "title": "Inductive voltage transformer, 220 kV",
     "P": {
      "medium": "oil",
+     "core": "foot",
      "supH": 3,
      "creep": 25,
      "insH": 2.26,
@@ -2241,6 +2304,7 @@
      "mat": "porc",
      "ratio": "220/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
+     "VAth": 5000,
      "shedPitch": 65
     },
     "dims": {
@@ -2248,7 +2312,7 @@
      "W": 9.78,
      "H": 6.39
     },
-    "glb": 1331508
+    "glb": 1541668
    },
    "voltage-transformer-400kv": {
     "variant": "",
@@ -2256,6 +2320,7 @@
     "title": "Inductive voltage transformer, 400 kV",
     "P": {
      "medium": "oil",
+     "core": "foot",
      "supH": 3.5,
      "creep": 25,
      "insH": 3.81,
@@ -2263,14 +2328,15 @@
      "mat": "porc",
      "ratio": "400/√3 : 0.11/√3 : 0.11/√3 kV",
      "cls": "0.2/3P",
+     "VAth": 5000,
      "shedPitch": 65
     },
     "dims": {
-     "L": 2.77,
-     "W": 16.07,
+     "L": 2.75,
+     "W": 16.04,
      "H": 8.77
     },
-    "glb": 1712028
+    "glb": 1896772
    }
   }
  },
@@ -2406,7 +2472,7 @@
     "k": "cls",
     "label": "Class",
     "unit": "",
-    "tip": "Metering, then protection.",
+    "tip": "Metering, then protection, with the burden if known: 0.2 100 VA/3P 50 VA.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -2453,7 +2519,7 @@
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 666792
+    "glb": 1231852
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2477,7 +2543,7 @@
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 759008
+    "glb": 1322756
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2501,7 +2567,7 @@
      "W": 9.78,
      "H": 5.9
     },
-    "glb": 1015376
+    "glb": 1730372
    },
    "capacitor-voltage-transformer-400kv": {
     "variant": "",
@@ -2525,7 +2591,7 @@
      "W": 15.94,
      "H": 7.76
     },
-    "glb": 1347052
+    "glb": 2128560
    }
   }
  },
@@ -2575,6 +2641,24 @@
     "text": false
    },
    {
+    "k": "mat",
+    "label": "Housing",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "poly",
+      "Composite (silicone)"
+     ],
+     [
+      "porc",
+      "Porcelain"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "h",
     "label": "Arrester height",
     "unit": "m",
@@ -2611,24 +2695,6 @@
     "text": false
    },
    {
-    "k": "mat",
-    "label": "Housing",
-    "unit": "",
-    "tip": "",
-    "tipOpts": null,
-    "opts": [
-     [
-      "poly",
-      "Composite (silicone)"
-     ],
-     [
-      "porc",
-      "Porcelain"
-     ]
-    ],
-    "text": false
-   },
-   {
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
@@ -2647,10 +2713,10 @@
      "supH": 2.5,
      "Ur": 36,
      "cls": "SL",
+     "mat": "poly",
      "h": 0.5,
      "units": 1,
      "support": "common",
-     "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
@@ -2658,7 +2724,7 @@
      "W": 4.87,
      "H": 3.38
     },
-    "glb": 591700
+    "glb": 798008
    },
    "surge-arrester-66kv": {
     "variant": "",
@@ -2668,10 +2734,10 @@
      "supH": 2.5,
      "Ur": 60,
      "cls": "SL",
+     "mat": "poly",
      "h": 0.74,
      "units": 1,
      "support": "common",
-     "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
@@ -2679,7 +2745,7 @@
      "W": 6.06,
      "H": 3.62
     },
-    "glb": 619376
+    "glb": 825712
    },
    "surge-arrester-132kv": {
     "variant": "",
@@ -2689,10 +2755,10 @@
      "supH": 2.7,
      "Ur": 120,
      "cls": "SM",
+     "mat": "poly",
      "h": 1.1,
      "units": 1,
      "support": "common",
-     "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
@@ -2700,7 +2766,7 @@
      "W": 8.08,
      "H": 4.18
     },
-    "glb": 664940
+    "glb": 873476
    },
    "surge-arrester-220kv": {
     "variant": "",
@@ -2710,10 +2776,10 @@
      "supH": 3,
      "Ur": 198,
      "cls": "SM",
+     "mat": "poly",
      "h": 1.85,
      "units": 2,
      "support": "individual",
-     "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
@@ -2721,7 +2787,7 @@
      "W": 9.71,
      "H": 5.23
     },
-    "glb": 800312
+    "glb": 979472
    },
    "surge-arrester-400kv": {
     "variant": "",
@@ -2731,10 +2797,10 @@
      "supH": 3.5,
      "Ur": 336,
      "cls": "SH",
+     "mat": "poly",
      "h": 3,
      "units": 3,
      "support": "individual",
-     "mat": "poly",
      "shedPitch": 50
     },
     "dims": {
@@ -2742,7 +2808,7 @@
      "W": 15.96,
      "H": 6.88
     },
-    "glb": 1128952
+    "glb": 1390812
    }
   }
  },
@@ -2855,6 +2921,10 @@
      [
       "yes",
       "Grid over the top"
+     ],
+     [
+      "both",
+      "Grid at both ends"
      ]
     ],
     "text": false
@@ -2872,7 +2942,7 @@
     "k": "Ir",
     "label": "Rated current",
     "unit": "A",
-    "tip": "Sizes the coil.",
+    "tip": "Sizes the coil and its terminals.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -2884,6 +2954,26 @@
     "tip": "0.5 mH is usual to 170 kV, 1 mH above.",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "wind",
+    "label": "Winding",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "enc": "one maker uses it from 4000 A at 0.32 mH, 3150 A at 1 mH or 2500 A at 2 mH."
+    },
+    "opts": [
+     [
+      "open",
+      "Open, bare bars"
+     ],
+     [
+      "enc",
+      "Encapsulated"
+     ]
+    ],
     "text": false
    },
    {
@@ -2955,6 +3045,7 @@
      "baseZ": 3.88,
      "Ir": 2000,
      "mH": 0.5,
+     "wind": "open",
      "insH": 0.77,
      "coilD": 1.39,
      "coilH": 1.14,
@@ -2964,9 +3055,9 @@
     "dims": {
      "L": 1.79,
      "W": 3.39,
-     "H": 4.9
+     "H": 4.88
     },
-    "glb": 1075720
+    "glb": 1102324
    },
    "line-trap-132kv": {
     "variant": "",
@@ -2981,6 +3072,7 @@
      "baseZ": 4.65,
      "Ir": 2000,
      "mH": 0.5,
+     "wind": "open",
      "insH": 1.5,
      "coilD": 1.39,
      "coilH": 1.14,
@@ -2990,9 +3082,9 @@
     "dims": {
      "L": 1.79,
      "W": 4.39,
-     "H": 5.83
+     "H": 5.81
     },
-    "glb": 1227808
+    "glb": 1254388
    },
    "line-trap-220kv": {
     "variant": "",
@@ -3007,6 +3099,7 @@
      "baseZ": 5.9,
      "Ir": 2000,
      "mH": 1,
+     "wind": "open",
      "insH": 2.3,
      "coilD": 1.76,
      "coilH": 1.57,
@@ -3016,9 +3109,9 @@
     "dims": {
      "L": 2.16,
      "W": 6.3,
-     "H": 7.43
+     "H": 7.41
     },
-    "glb": 1335408
+    "glb": 1610292
    },
    "line-trap-400kv": {
     "variant": "",
@@ -3033,6 +3126,7 @@
      "baseZ": 7.76,
      "Ir": 2000,
      "mH": 1,
+     "wind": "open",
      "insH": 3.65,
      "coilD": 1.76,
      "coilH": 1.57,
@@ -3044,7 +3138,7 @@
      "W": 9.48,
      "H": 9.28
     },
-    "glb": 1808544
+    "glb": 2113768
    }
   }
  },
@@ -3085,6 +3179,24 @@
      [
       "individual",
       "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "supStyle",
+    "label": "Support steel",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "lattice",
+      "Lattice"
+     ],
+     [
+      "tube",
+      "Tubular"
      ]
     ],
     "text": false
@@ -3173,6 +3285,46 @@
     "text": false
    },
    {
+    "k": "clamp",
+    "label": "Conductor clamp",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "auto": "as the yard's busbar. From 245 kV a bay's level runs are tube, so pick a tube clamp there."
+    },
+    "opts": [
+     [
+      "auto",
+      "By busbar type"
+     ],
+     [
+      "fixed",
+      "Tube, fixed"
+     ],
+     [
+      "slide",
+      "Tube, sliding"
+     ],
+     [
+      "exp",
+      "Tube, expansion joint"
+     ],
+     [
+      "cable",
+      "Stranded conductor"
+     ],
+     [
+      "bundle",
+      "Bundled conductor"
+     ],
+     [
+      "pad",
+      "Flat terminal pad"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
@@ -3191,10 +3343,12 @@
      "supH": 2.5,
      "insH": 0.45,
      "support": "individual",
+     "supStyle": "tube",
      "mat": "porc",
      "glaze": "brown",
      "cls": "auto",
      "creep": 25,
+     "clamp": "auto",
      "shedPitch": 65
     },
     "dims": {
@@ -3202,7 +3356,7 @@
      "W": 3.5,
      "H": 3.06
     },
-    "glb": 320188
+    "glb": 363480
    },
    "post-insulator-66kv": {
     "variant": "",
@@ -3212,10 +3366,12 @@
      "supH": 2.5,
      "insH": 0.77,
      "support": "individual",
+     "supStyle": "tube",
      "mat": "porc",
      "glaze": "brown",
      "cls": "auto",
      "creep": 25,
+     "clamp": "auto",
      "shedPitch": 65
     },
     "dims": {
@@ -3223,7 +3379,7 @@
      "W": 4.7,
      "H": 3.38
     },
-    "glb": 354768
+    "glb": 398068
    },
    "post-insulator-132kv": {
     "variant": "",
@@ -3233,10 +3389,12 @@
      "supH": 2.7,
      "insH": 1.5,
      "support": "individual",
+     "supStyle": "tube",
      "mat": "porc",
      "glaze": "brown",
      "cls": "auto",
      "creep": 25,
+     "clamp": "auto",
      "shedPitch": 65
     },
     "dims": {
@@ -3244,7 +3402,7 @@
      "W": 6.71,
      "H": 4.32
     },
-    "glb": 423900
+    "glb": 467208
    },
    "post-insulator-220kv": {
     "variant": "",
@@ -3254,10 +3412,12 @@
      "supH": 3,
      "insH": 2.3,
      "support": "individual",
+     "supStyle": "tube",
      "mat": "porc",
      "glaze": "brown",
      "cls": "auto",
      "creep": 25,
+     "clamp": "auto",
      "shedPitch": 65
     },
     "dims": {
@@ -3265,7 +3425,7 @@
      "W": 9.71,
      "H": 5.42
     },
-    "glb": 516476
+    "glb": 592032
    },
    "post-insulator-400kv": {
     "variant": "",
@@ -3275,10 +3435,12 @@
      "supH": 3.5,
      "insH": 3.65,
      "support": "individual",
+     "supStyle": "tube",
      "mat": "porc",
      "glaze": "brown",
      "cls": "auto",
      "creep": 25,
+     "clamp": "auto",
      "shedPitch": 65
     },
     "dims": {
@@ -3286,7 +3448,7 @@
      "W": 15.8,
      "H": 7.28
     },
-    "glb": 886716
+    "glb": 970372
    }
   }
  },
@@ -3317,7 +3479,7 @@
     "k": "cable",
     "label": "Cable",
     "unit": "",
-    "tip": "Per phase, e.g. 1 × 1000 mm² Cu XLPE.",
+    "tip": "Per phase, e.g. 2 × 1600 mm² Cu XLPE. The size sets its bend, cleats and entrance.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -3427,7 +3589,7 @@
      "W": 4.82,
      "H": 3.36
     },
-    "glb": 801268
+    "glb": 1541068
    },
    "cable-sealing-end-66kv": {
     "variant": "",
@@ -3448,7 +3610,7 @@
      "W": 6.03,
      "H": 3.76
     },
-    "glb": 839348
+    "glb": 1578164
    },
    "cable-sealing-end-132kv": {
     "variant": "",
@@ -3469,7 +3631,7 @@
      "W": 8.03,
      "H": 4.88
     },
-    "glb": 963796
+    "glb": 1741628
    },
    "cable-sealing-end-220kv": {
     "variant": "",
@@ -3490,7 +3652,7 @@
      "W": 10.5,
      "H": 6.18
     },
-    "glb": 1181516
+    "glb": 1999776
    },
    "cable-sealing-end-400kv": {
     "variant": "",
@@ -3511,7 +3673,7 @@
      "W": 16.5,
      "H": 8.36
     },
-    "glb": 1371128
+    "glb": 2254768
    }
   }
  },
@@ -3552,15 +3714,28 @@
      [
       "tubular",
       "Tubular steel"
+     ],
+     [
+      "hsec",
+      "H-section steel"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "pull",
+    "label": "Line pull, each phase",
+    "unit": "kN",
+    "tip": "Everyday tension. It sizes the steel, the anchor bolts and the strings.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    },
    {
     "k": "strL",
     "label": "Tension string length",
     "unit": "m",
-    "tip": "With its fittings. Doubled from 300 kV.",
+    "tip": "With its fittings. Doubled from 300 kV, or where the pull is too much for one.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -3633,6 +3808,7 @@
      "beamZ": 7.5,
      "peak": 2.18,
      "style": "tubular",
+     "pull": 8,
      "strL": 0.9,
      "ins": "glass",
      "opgw": "none",
@@ -3644,7 +3820,7 @@
      "W": 6.54,
      "H": 10.05
     },
-    "glb": 485436
+    "glb": 572668
    },
    "line-entry-gantry-66kv": {
     "variant": "",
@@ -3654,6 +3830,7 @@
      "beamZ": 9,
      "peak": 2.36,
      "style": "tubular",
+     "pull": 8,
      "strL": 1.1,
      "ins": "glass",
      "opgw": "one",
@@ -3665,7 +3842,7 @@
      "W": 9.06,
      "H": 11.73
     },
-    "glb": 509940
+    "glb": 628796
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -3675,6 +3852,7 @@
      "beamZ": 11.5,
      "peak": 2.73,
      "style": "lattice",
+     "pull": 10,
      "strL": 1.85,
      "ins": "glass",
      "opgw": "one",
@@ -3686,7 +3864,7 @@
      "W": 13.18,
      "H": 14.8
     },
-    "glb": 623924
+    "glb": 1100496
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -3696,6 +3874,7 @@
      "beamZ": 15,
      "peak": 3.23,
      "style": "lattice",
+     "pull": 20,
      "strL": 2.95,
      "ins": "glass",
      "opgw": "one",
@@ -3707,7 +3886,7 @@
      "W": 18.34,
      "H": 18.93
     },
-    "glb": 773076
+    "glb": 1443496
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -3717,6 +3896,7 @@
      "beamZ": 21.5,
      "peak": 4.1,
      "style": "lattice",
+     "pull": 40,
      "strL": 5.45,
      "ins": "glass",
      "opgw": "one",
@@ -3728,7 +3908,7 @@
      "W": 27.62,
      "H": 26.52
     },
-    "glb": 1415352
+    "glb": 2327088
    }
   }
  },
@@ -3783,6 +3963,15 @@
     "text": false
    },
    {
+    "k": "z",
+    "label": "Impedance",
+    "unit": "%",
+    "tip": "On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "cooling",
     "label": "Cooling",
     "unit": "",
@@ -3800,6 +3989,26 @@
      [
       "OFAF",
       "OFAF"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cooler",
+    "label": "Coolers",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "unit": "finned tubes, each unit with its own fans and pump."
+    },
+    "opts": [
+     [
+      "rad",
+      "Radiators"
+     ],
+     [
+      "unit",
+      "Unit coolers"
      ]
     ],
     "text": false
@@ -3913,15 +4122,6 @@
     "text": false
    },
    {
-    "k": "z",
-    "label": "Impedance",
-    "unit": "%",
-    "tip": "On the ONAN rating. Typically 8 to 12% at 132 kV, 12 to 16% at 400 kV.",
-    "tipOpts": null,
-    "opts": null,
-    "text": false
-   },
-   {
     "k": "oltc",
     "label": "Tap changer",
     "unit": "",
@@ -3943,7 +4143,7 @@
     "k": "taps",
     "label": "Tap range",
     "unit": "",
-    "tip": "",
+    "tip": "Range and positions, e.g. +/-10 %, 17 positions.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -4073,7 +4273,9 @@
      "lv": 11,
      "vector": "YNd1",
      "tv": 11,
+     "z": 7,
      "cooling": "ONAF",
+     "cooler": "rad",
      "L": 4.86,
      "W": 2.46,
      "H": 3.25,
@@ -4083,7 +4285,6 @@
      "lvTerm": "auto",
      "oil": 13800,
      "radN": 2,
-     "z": 7,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4100,7 +4301,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 2953632
+    "glb": 3648752
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -4112,7 +4313,9 @@
      "lv": 33,
      "vector": "YNd1",
      "tv": 11,
+     "z": 10,
      "cooling": "ONAF",
+     "cooler": "rad",
      "L": 6.4,
      "W": 2.92,
      "H": 3.8,
@@ -4122,7 +4325,6 @@
      "lvTerm": "auto",
      "oil": 29900,
      "radN": 2,
-     "z": 10,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4139,7 +4341,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 3411000
+    "glb": 4156708
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -4151,7 +4353,9 @@
      "lv": 66,
      "vector": "YNa0d11",
      "tv": 11,
+     "z": 12.85,
      "cooling": "ONAF",
+     "cooler": "rad",
      "L": 8.18,
      "W": 3.45,
      "H": 4.44,
@@ -4161,7 +4365,6 @@
      "lvTerm": "auto",
      "oil": 65200,
      "radN": 3,
-     "z": 12.85,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4178,7 +4381,7 @@
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 4017848
+    "glb": 4693932
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -4190,7 +4393,9 @@
      "lv": 220,
      "vector": "YNa0d11",
      "tv": 15.75,
+     "z": 14.84,
      "cooling": "ONAF",
+     "cooler": "rad",
      "L": 11.25,
      "W": 4.2,
      "H": 5.42,
@@ -4200,7 +4405,6 @@
      "lvTerm": "auto",
      "oil": 131200,
      "radN": 3,
-     "z": 14.84,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4217,7 +4421,7 @@
      "W": 18.05,
      "H": 11.25
     },
-    "glb": 5277796
+    "glb": 6720260
    }
   }
  },
@@ -4242,6 +4446,26 @@
     "tip": "",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "bush",
+    "label": "HV bushings",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "lean": "a shorter tank with the terminals as far apart, as built at 400 kV."
+    },
+    "opts": [
+     [
+      "up",
+      "Upright"
+     ],
+     [
+      "lean",
+      "Outer two leaning out"
+     ]
+    ],
     "text": false
    },
    {
@@ -4289,6 +4513,35 @@
     "tip": "Makers build down to about 50%, some to 20%.",
     "tipOpts": null,
     "opts": null,
+    "text": false
+   },
+   {
+    "k": "vwind",
+    "label": "Tank built for",
+    "unit": "%",
+    "tip": "Set it to the lowest rating above to size the tank for that.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "sound",
+    "label": "Sound panels",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "panels": "where the hum would reach a neighbour."
+    },
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "panels",
+      "On the tank walls"
+     ]
+    ],
     "text": false
    },
    {
@@ -4422,9 +4675,12 @@
     "P": {
      "mvar": 50,
      "hv": 132,
+     "bush": "up",
      "neut": "solid",
      "reg": "fixed",
      "vmin": 50,
+     "vwind": 50,
+     "sound": "none",
      "oil": 32500,
      "bundM": 1.5,
      "fill": "grating",
@@ -4440,7 +4696,7 @@
      "W": 12.77,
      "H": 7.36
     },
-    "glb": 1877576
+    "glb": 2640592
    },
    "shunt-reactor-100mvar-220kv": {
     "variant": "",
@@ -4449,9 +4705,12 @@
     "P": {
      "mvar": 100,
      "hv": 220,
+     "bush": "up",
      "neut": "solid",
      "reg": "fixed",
      "vmin": 50,
+     "vwind": 50,
+     "sound": "none",
      "oil": 52700,
      "bundM": 1.5,
      "fill": "grating",
@@ -4467,7 +4726,7 @@
      "W": 14,
      "H": 8.7
     },
-    "glb": 2448552
+    "glb": 3513852
    },
    "shunt-reactor-150mvar-400kv": {
     "variant": "",
@@ -4476,9 +4735,12 @@
     "P": {
      "mvar": 150,
      "hv": 400,
+     "bush": "up",
      "neut": "solid",
      "reg": "fixed",
      "vmin": 50,
+     "vwind": 50,
+     "sound": "none",
      "oil": 70100,
      "bundM": 1.5,
      "fill": "grating",
@@ -4494,7 +4756,7 @@
      "W": 18.9,
      "H": 10.53
     },
-    "glb": 2738244
+    "glb": 3902732
    }
   }
  },
@@ -4528,7 +4790,8 @@
     "tip": "",
     "tipOpts": {
      "dstar": "an unbalance CT between the two neutrals.",
-     "hbridge": "a CT across the midpoints of each phase's two strings."
+     "hbridge": "a CT across the midpoints of each phase's two strings.",
+     "estar": "usual above 34.5 kV on an earthed system."
     },
     "opts": [
      [
@@ -4538,6 +4801,30 @@
      [
       "hbridge",
       "H-bridge"
+     ],
+     [
+      "estar",
+      "Earthed star"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mount",
+    "label": "Units mounted",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "edge": "lower tiers and a wider rack, usual in tall stacks."
+    },
+    "opts": [
+     [
+      "upright",
+      "Upright"
+     ],
+     [
+      "edge",
+      "On edge"
      ]
     ],
     "text": false
@@ -4605,6 +4892,15 @@
     "text": false
    },
    {
+    "k": "baseH",
+    "label": "Base insulators",
+    "unit": "m",
+    "tip": "Under the racks. The last of several stacks in series stands at most of the phase voltage.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "pitch",
     "label": "Phase spacing",
     "unit": "m",
@@ -4641,11 +4937,13 @@
      "mvar": 10,
      "kv": 66,
      "conn": "dstar",
+     "mount": "upright",
      "L": 1.6,
      "rw": 1,
      "fuse": "fuseless",
      "tiers": 2,
      "stacks": 1,
+     "baseH": 0.77,
      "pitch": 1.73,
      "fenceM": 1.57,
      "shedPitch": 65
@@ -4655,7 +4953,7 @@
      "W": 10.28,
      "H": 4.81
     },
-    "glb": 2260396
+    "glb": 2626760
    },
    "capacitor-bank-20mvar-132kv": {
     "variant": "",
@@ -4665,11 +4963,13 @@
      "mvar": 20,
      "kv": 132,
      "conn": "dstar",
+     "mount": "upright",
      "L": 1.6,
      "rw": 1,
      "fuse": "fuseless",
      "tiers": 3,
      "stacks": 1,
+     "baseH": 1.5,
      "pitch": 2.4,
      "fenceM": 2.3,
      "shedPitch": 65
@@ -4679,7 +4979,7 @@
      "W": 13.08,
      "H": 8.13
     },
-    "glb": 3652460
+    "glb": 5178128
    },
    "capacitor-bank-50mvar-220kv": {
     "variant": "",
@@ -4689,11 +4989,13 @@
      "mvar": 50,
      "kv": 220,
      "conn": "dstar",
+     "mount": "upright",
      "L": 2.2,
      "rw": 1,
      "fuse": "fuseless",
      "tiers": 5,
      "stacks": 1,
+     "baseH": 2.2,
      "pitch": 3.2,
      "fenceM": 3.1,
      "shedPitch": 65
@@ -4703,7 +5005,7 @@
      "W": 16.28,
      "H": 12.03
     },
-    "glb": 8275284
+    "glb": 10040484
    }
   }
  },
@@ -4764,6 +5066,50 @@
     "text": false
    },
    {
+    "k": "sw",
+    "label": "Neutral switch",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "vc": "to choose which of several neutrals is earthed."
+    },
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "iso",
+      "Isolator"
+     ],
+     [
+      "vc",
+      "Vacuum contactor"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mount",
+    "label": "Stands on",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "ins": "not earthed, so a fault inside cannot bypass the elements."
+    },
+    "opts": [
+     [
+      "frame",
+      "A frame on its pad"
+     ],
+     [
+      "ins",
+      "Insulators on a raised stand"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "shedPitch",
     "label": "Shed pitch",
     "unit": "mm",
@@ -4783,6 +5129,8 @@
      "un": 11,
      "sec": 10,
      "entry": "auto",
+     "sw": "none",
+     "mount": "frame",
      "shedPitch": 65
     },
     "dims": {
@@ -4790,7 +5138,7 @@
      "W": 1.62,
      "H": 2.87
     },
-    "glb": 516292
+    "glb": 813536
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
@@ -4801,6 +5149,8 @@
      "un": 33,
      "sec": 10,
      "entry": "auto",
+     "sw": "none",
+     "mount": "frame",
      "shedPitch": 65
     },
     "dims": {
@@ -4808,7 +5158,7 @@
      "W": 1.75,
      "H": 4.1
     },
-    "glb": 1104776
+    "glb": 1869004
    }
   }
  },
@@ -4876,8 +5226,28 @@
     "text": false
    },
    {
+    "k": "lvTerm",
+    "label": "LV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "cab": "the main breaker and the outgoing feeders at the transformer."
+    },
+    "opts": [
+     [
+      "box",
+      "Cable box"
+     ],
+     [
+      "cab",
+      "LV cabinet"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "tank",
-    "label": "Oil preservation",
+    "label": "Construction",
     "unit": "",
     "tip": "Sealed units are made up to about 3.15 MVA and 36 kV.",
     "tipOpts": null,
@@ -4893,6 +5263,28 @@
      [
       "cons",
       "Conservator"
+     ],
+     [
+      "dry",
+      "Dry type in an enclosure"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "bund",
+    "label": "Oil containment",
+    "unit": "",
+    "tip": "Holds 110 % of the oil.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "wall",
+      "Low walls round the plinth"
      ]
     ],
     "text": false
@@ -4917,7 +5309,9 @@
      "hv": 11,
      "mount": "pad",
      "hvTerm": "cable",
+     "lvTerm": "box",
      "tank": "auto",
+     "bund": "none",
      "shedPitch": 65
     },
     "dims": {
@@ -4925,7 +5319,7 @@
      "W": 1.34,
      "H": 1.14
     },
-    "glb": 491336
+    "glb": 565552
    },
    "auxiliary-transformer-pad-500kva-33kv": {
     "variant": "pad",
@@ -4936,7 +5330,9 @@
      "hv": 33,
      "mount": "pad",
      "hvTerm": "cable",
+     "lvTerm": "box",
      "tank": "auto",
+     "bund": "none",
      "shedPitch": 65
     },
     "dims": {
@@ -4944,7 +5340,7 @@
      "W": 1.47,
      "H": 1.53
     },
-    "glb": 569084
+    "glb": 656372
    },
    "auxiliary-transformer-pole-200kva-11kv": {
     "variant": "pole",
@@ -4955,7 +5351,9 @@
      "hv": 11,
      "mount": "pole",
      "hvTerm": "cable",
+     "lvTerm": "box",
      "tank": "auto",
+     "bund": "none",
      "shedPitch": 65
     },
     "dims": {
@@ -4963,7 +5361,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 810312
+    "glb": 912604
    },
    "auxiliary-transformer-pole-500kva-33kv": {
     "variant": "pole",
@@ -4974,7 +5372,9 @@
      "hv": 33,
      "mount": "pole",
      "hvTerm": "cable",
+     "lvTerm": "box",
      "tank": "auto",
+     "bund": "none",
      "shedPitch": 65
     },
     "dims": {
@@ -4982,7 +5382,7 @@
      "W": 2.4,
      "H": 9
     },
-    "glb": 872780
+    "glb": 966700
    }
   }
  },
@@ -5019,10 +5419,37 @@
     "text": false
    },
    {
+    "k": "floor",
+    "label": "Floor above ground",
+    "unit": "m",
+    "tip": "Usually 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get steps and rails.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "roof",
+    "label": "Roof",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "flat",
+      "Flat with parapet"
+     ],
+     [
+      "pitched",
+      "Pitched steel sheet"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "label",
     "label": "Name on the drawing",
     "unit": "",
-    "tip": "",
+    "tip": "Also on the board over the main door.",
     "tipOpts": null,
     "opts": null,
     "text": true
@@ -5094,6 +5521,8 @@
      "L": 24,
      "W": 10,
      "H": 4.5,
+     "floor": 0.3,
+     "roof": "flat",
      "label": "Control and relay building",
      "use": "control",
      "panels": 0,
@@ -5105,7 +5534,7 @@
      "W": 12.8,
      "H": 5.16
     },
-    "glb": 1483292
+    "glb": 1632840
    }
   }
  },
@@ -5127,7 +5556,7 @@
     "k": "W",
     "label": "Depth",
     "unit": "m",
-    "tip": "",
+    "tip": "From 0.8 m it also takes a swing frame with the bay control unit.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5155,7 +5584,9 @@
     "label": "Doors",
     "unit": "",
     "tip": "",
-    "tipOpts": null,
+    "tipOpts": {
+     "both": "twice the terminals in the same width."
+    },
     "opts": [
      [
       "front",
@@ -5164,6 +5595,50 @@
      [
       "both",
       "Front and rear"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "sheet",
+    "label": "Cabinet",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "ss",
+      "Stainless steel"
+     ],
+     [
+      "gs",
+      "Galvanised steel"
+     ],
+     [
+      "ps",
+      "Painted steel"
+     ],
+     [
+      "al",
+      "Aluminium, powder coated"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "open",
+    "label": "Doors shown",
+    "unit": "",
+    "tip": "In the 3D view only.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "no",
+      "Closed"
+     ],
+     [
+      "yes",
+      "Open"
      ]
     ],
     "text": false
@@ -5179,14 +5654,16 @@
      "W": 0.6,
      "H": 1.5,
      "base": 0.6,
-     "access": "front"
+     "access": "front",
+     "sheet": "ss",
+     "open": "no"
     },
     "dims": {
      "L": 1.5,
      "W": 1.35,
-     "H": 2.13
+     "H": 2.16
     },
-    "glb": 203924
+    "glb": 256628
    }
   }
  },
@@ -5210,9 +5687,10 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "post": "a damaged panel can be lifted out.",
-     "cant": "about 2.4 m wide, set in a strip footing.",
-     "insitu": "pilasters at the column spacing."
+     "post": "a damaged panel can be lifted out. Made to about 10 m high.",
+     "cant": "about 2.4 m wide, set in a strip footing. Made to about 7.5 m high.",
+     "insitu": "pilasters at the column spacing.",
+     "steel": "light, for a site with no room for a large crane."
     },
     "opts": [
      [
@@ -5226,6 +5704,10 @@
      [
       "insitu",
       "Cast in place"
+     ],
+     [
+      "steel",
+      "Fire board on a steel frame"
      ]
     ],
     "text": false
@@ -5234,7 +5716,7 @@
     "k": "panelSpan",
     "label": "Maximum panel span",
     "unit": "m",
-    "tip": "Between column centres.",
+    "tip": "Between column centres. Over 5 m the columns and footings grow.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5243,7 +5725,7 @@
     "k": "T",
     "label": "Thickness",
     "unit": "m",
-    "tip": "About 130 mm of concrete gives 2 h, 240 mm gives 4 h.",
+    "tip": "About 130 mm of concrete gives 2 h. One maker rates its 200 mm panels at 4 h.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5275,7 +5757,7 @@
      "W": 2.09,
      "H": 7
     },
-    "glb": 69484
+    "glb": 84672
    },
    "fire-wall-14x9m": {
     "variant": "",
@@ -5293,7 +5775,7 @@
      "W": 2.43,
      "H": 9
     },
-    "glb": 87660
+    "glb": 106492
    },
    "fire-wall-vertical-10x7m": {
     "variant": "vertical",
@@ -5311,7 +5793,7 @@
      "W": 2.09,
      "H": 7
     },
-    "glb": 69744
+    "glb": 89912
    },
    "fire-wall-vertical-14x9m": {
     "variant": "vertical",
@@ -5329,7 +5811,7 @@
      "W": 2.43,
      "H": 9
     },
-    "glb": 77980
+    "glb": 101892
    },
    "fire-wall-cast-10x7m": {
     "variant": "cast",
@@ -5347,7 +5829,7 @@
      "W": 2.09,
      "H": 7
     },
-    "glb": 204648
+    "glb": 164024
    },
    "fire-wall-cast-14x9m": {
     "variant": "cast",
@@ -5365,7 +5847,43 @@
      "W": 2.43,
      "H": 9
     },
-    "glb": 323240
+    "glb": 239864
+   },
+   "fire-wall-steel-10x7m": {
+    "variant": "steel",
+    "size": "10x7m",
+    "title": "Transformer fire wall, Steel frame, 10 m long, 7 m high",
+    "P": {
+     "L": 10,
+     "build": "steel",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 7
+    },
+    "dims": {
+     "L": 10.4,
+     "W": 2.09,
+     "H": 7
+    },
+    "glb": 188936
+   },
+   "fire-wall-steel-14x9m": {
+    "variant": "steel",
+    "size": "14x9m",
+    "title": "Transformer fire wall, Steel frame, 14 m long, 9 m high",
+    "P": {
+     "L": 14,
+     "build": "steel",
+     "panelSpan": 5,
+     "T": 0.3,
+     "H": 9
+    },
+    "dims": {
+     "L": 14.4,
+     "W": 2.43,
+     "H": 9
+    },
+    "glb": 274252
    }
   }
  },
@@ -5429,6 +5947,49 @@
      ]
     ],
     "text": false
+   },
+   {
+    "k": "lower",
+    "label": "Lamps come down",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "tilt": "it needs clear ground to lie on.",
+     "ring": "for a high mast, usually 20 m or more."
+    },
+    "opts": [
+     [
+      "tilt",
+      "By tilting the mast"
+     ],
+     [
+      "ring",
+      "On a winched ring"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mark",
+    "label": "Aircraft warning",
+    "unit": "",
+    "tip": "For a mast near an airfield: low intensity lights under 45 m, medium from there (ICAO Annex 14).",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "light",
+      "Red lights"
+     ],
+     [
+      "bands",
+      "Red lights and painted bands"
+     ]
+    ],
+    "text": false
    }
   ],
   "files": {
@@ -5440,14 +6001,16 @@
      "h": 15,
      "finial": 1.5,
      "style": "lattice",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 1.93,
      "W": 1.93,
      "H": 15
     },
-    "glb": 486388
+    "glb": 677068
    },
    "lightning-mast-lattice-22m": {
     "variant": "lattice",
@@ -5457,14 +6020,16 @@
      "h": 22,
      "finial": 1.98,
      "style": "lattice",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 2.38,
      "W": 2.38,
      "H": 22
     },
-    "glb": 612340
+    "glb": 977112
    },
    "lightning-mast-lattice-30m": {
     "variant": "lattice",
@@ -5474,14 +6039,16 @@
      "h": 30,
      "finial": 2.7,
      "style": "lattice",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 2.9,
      "W": 2.9,
      "H": 30
     },
-    "glb": 730876
+    "glb": 1063212
    },
    "lightning-mast-tubular-15m": {
     "variant": "tubular",
@@ -5491,14 +6058,16 @@
      "h": 15,
      "finial": 1.5,
      "style": "tubular",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 1.6,
      "W": 1.6,
      "H": 15
     },
-    "glb": 319540
+    "glb": 338876
    },
    "lightning-mast-tubular-22m": {
     "variant": "tubular",
@@ -5508,14 +6077,16 @@
      "h": 22,
      "finial": 1.98,
      "style": "tubular",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 1.7,
      "W": 1.7,
      "H": 22
     },
-    "glb": 357364
+    "glb": 381152
    },
    "lightning-mast-tubular-30m": {
     "variant": "tubular",
@@ -5525,14 +6096,16 @@
      "h": 30,
      "finial": 2.7,
      "style": "tubular",
-     "lights": "none"
+     "lights": "none",
+     "lower": "tilt",
+     "mark": "none"
     },
     "dims": {
      "L": 1.91,
      "W": 1.91,
      "H": 30
     },
-    "glb": 414708
+    "glb": 448600
    }
   }
  },
@@ -5564,6 +6137,10 @@
      [
       "container",
       "ISO container"
+     ],
+     [
+      "open",
+      "Open set"
      ]
     ],
     "text": false
@@ -5603,46 +6180,97 @@
     "tipOpts": null,
     "opts": null,
     "text": false
+   },
+   {
+    "k": "hours",
+    "label": "Run time",
+    "unit": "h",
+    "tip": "At full load. What the base tank cannot hold stands in a bulk tank beside the set. 0 leaves the base tank alone.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
    }
   ],
   "files": {
    "diesel-generator-200kva": {
     "variant": "",
     "size": "200kva",
-    "title": "Standby diesel generator, 200 kVA",
+    "title": "Standby diesel generator, Canopy, 200 kVA",
     "P": {
      "kva": 200,
      "encl": "canopy",
      "L": 3.9,
      "W": 1.2,
      "H": 2.41,
-     "fuel": 1000
+     "fuel": 1000,
+     "hours": 0
     },
     "dims": {
      "L": 5.1,
      "W": 3.2,
      "H": 3.35
     },
-    "glb": 390268
+    "glb": 475096
    },
    "diesel-generator-500kva": {
     "variant": "",
     "size": "500kva",
-    "title": "Standby diesel generator, 500 kVA",
+    "title": "Standby diesel generator, Canopy, 500 kVA",
     "P": {
      "kva": 500,
      "encl": "canopy",
      "L": 5.4,
      "W": 1.89,
      "H": 2.62,
-     "fuel": 1400
+     "fuel": 1400,
+     "hours": 0
     },
     "dims": {
      "L": 6.6,
      "W": 3.89,
      "H": 3.94
     },
-    "glb": 425708
+    "glb": 533696
+   },
+   "diesel-generator-open-200kva": {
+    "variant": "open",
+    "size": "200kva",
+    "title": "Standby diesel generator, Open set, 200 kVA",
+    "P": {
+     "kva": 200,
+     "encl": "open",
+     "L": 2.51,
+     "W": 1.01,
+     "H": 1.95,
+     "fuel": 1000,
+     "hours": 0
+    },
+    "dims": {
+     "L": 3.71,
+     "W": 2.21,
+     "H": 3
+    },
+    "glb": 601844
+   },
+   "diesel-generator-open-500kva": {
+    "variant": "open",
+    "size": "500kva",
+    "title": "Standby diesel generator, Open set, 500 kVA",
+    "P": {
+     "kva": 500,
+     "encl": "open",
+     "L": 3.75,
+     "W": 1.23,
+     "H": 2.45,
+     "fuel": 1400,
+     "hours": 0
+    },
+    "dims": {
+     "L": 4.95,
+     "W": 2.43,
+     "H": 3.83
+    },
+    "glb": 633692
    }
   }
  },
@@ -5731,6 +6359,15 @@
       "Right arms only"
      ]
     ],
+    "text": false
+   },
+   {
+    "k": "dev",
+    "label": "Line angle",
+    "unit": "°",
+    "tip": "Positive to the left, looking along the line. A sharper turn widens the base and lengthens the arms.",
+    "tipOpts": null,
+    "opts": null,
     "text": false
    },
    {
@@ -5856,6 +6493,7 @@
      "form": "pole",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 12.5,
      "v": 1.2,
      "a": 0,
@@ -5872,7 +6510,7 @@
      "W": 3,
      "H": 13.7
     },
-    "glb": 488968
+    "glb": 565372
    },
    "transmission-tower-66kv": {
     "variant": "",
@@ -5883,6 +6521,7 @@
      "form": "mono",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 15,
      "v": 2.8,
      "a": 2.3,
@@ -5896,10 +6535,10 @@
     },
     "dims": {
      "L": 18.67,
-     "W": 6.24,
+     "W": 6.14,
      "H": 24.2
     },
-    "glb": 1064840
+    "glb": 1302000
    },
    "transmission-tower-132kv": {
     "variant": "",
@@ -5910,6 +6549,7 @@
      "form": "dc",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 20,
      "v": 4,
      "a": 4,
@@ -5926,7 +6566,7 @@
      "W": 10.66,
      "H": 34.48
     },
-    "glb": 1353920
+    "glb": 3112496
    },
    "transmission-tower-220kv": {
     "variant": "",
@@ -5937,6 +6577,7 @@
      "form": "dc",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 23,
      "v": 5.5,
      "a": 5.5,
@@ -5953,7 +6594,7 @@
      "W": 15.62,
      "H": 40.08
     },
-    "glb": 2311020
+    "glb": 4350884
    },
    "transmission-tower-400kv": {
     "variant": "",
@@ -5964,6 +6605,7 @@
      "form": "dc",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 28,
      "v": 8.5,
      "a": 7.5,
@@ -5980,7 +6622,7 @@
      "W": 21.3,
      "H": 52.18
     },
-    "glb": 7350000
+    "glb": 8104500
    },
    "transmission-tower-500kv": {
     "variant": "",
@@ -5991,6 +6633,7 @@
      "form": "sc",
      "duty": "term",
      "circ": "2",
+     "dev": 0,
      "hb": 28,
      "v": 11,
      "a": 0,
@@ -6007,7 +6650,7 @@
      "W": 24.63,
      "H": 38.03
     },
-    "glb": 3790272
+    "glb": 6030112
    }
   }
  }

@@ -95,6 +95,7 @@ export const COMPONENTS = [
       { id: '', label: 'Post and panel', P: { build: 'post' } },
       { id: 'vertical', label: 'Vertical panel', P: { build: 'cant' } },
       { id: 'cast', label: 'Cast in place', P: { build: 'insitu' } },
+      { id: 'steel', label: 'Steel frame', P: { build: 'steel' } },
     ], main: '10x7m',
     sizes: [
       { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
@@ -111,7 +112,10 @@ export const COMPONENTS = [
       { id: '30m', label: '30 m', P: { h: 30 } },
     ] },
   { slug: 'diesel-generator', type: 'dg', name: 'Standby diesel generator', group: 'Site and buildings',
-    variants: [{ id: '', P: {} }], main: '200kva',
+    variants: [
+      { id: '', label: 'Canopy', P: {} },
+      { id: 'open', label: 'Open set', P: { encl: 'open' } },
+    ], main: '200kva',
     sizes: [
       { id: '200kva', label: '200 kVA', P: { kva: 200 } },
       { id: '500kva', label: '500 kVA', P: { kva: 500 } },

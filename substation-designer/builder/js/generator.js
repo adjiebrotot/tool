@@ -13,7 +13,7 @@
    Equipment along a bay is spaced by its own length plus a working gap, never closer than the
    yard's equipment pitch. Everything here is a starting point: every figure stays a parameter.  */
 
-import { knit } from './net.js';
+import { knit, roadCorners } from './net.js';
 import { fitPlot } from './plotfit.js';
 import { sdist, fenceOf, simplify, plotSides } from './plot.js';
 import { blankDesign, newYard, newEl, figs, today, normalise, isEnd, isDiam, breakersOf } from './model.js';
@@ -2068,6 +2068,12 @@ function fitSite(ctx) {
     for (const q of hv) reserved.push(rc(q.x - hw, yC, q.x + hw, q.T.bund.y0));
     if (lv.length) reserved.push(rc(Math.min(...lv.map(q => q.x)) - hw, yR - hw, xE + hw, yR + hw), rc(xE - hw, yC, xE + hw, yR));
   }
+  // (and off the paving inside the roads' bends and turnings: q over the corner side of its long edge)
+  const corners = roadCorners(d).map(([K, A, B]) => {
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(A[1] - B[1]) / l, (B[0] - A[0]) / l], s = Math.sign((K[0] - A[0]) * n[0] + (K[1] - A[1]) * n[1]);
+    const box = rc(Math.min(K[0], A[0], B[0]), Math.min(K[1], A[1], B[1]), Math.max(K[0], A[0], B[0]), Math.max(K[1], A[1], B[1]));
+    return (q, m) => hits(q, box, m) && [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]].some(p => ((p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1]) * s > -m);
+  });
   const spot = (ax, ay, hx, hy, probe) => {
     while (indexed < d.items.length) {
       const it = d.items[indexed++];
@@ -2079,7 +2085,7 @@ function fitSite(ctx) {
     if (ctx.hall) blocks.push([ctx.hall.r, 1.2]);
     for (let r = 0; r <= 40; r += 0.5) for (let k = 0; k < Math.max(1, Math.round(r * 8)); k++) {
       const t = r ? 2 * Math.PI * k / Math.round(r * 8) : 0, x = ax + r * Math.cos(t), y2 = ay + r * Math.sin(t), q = rc(x - hx, y2 - hy, x + hx, y2 + hy);
-      if (!blocks.some(([b, m]) => hits(q, b, m))) { if (!probe) occ.push(q); return [R2(x), R2(y2)]; }
+      if (!blocks.some(([b, m]) => hits(q, b, m)) && !corners.some(f => f(q, 0.8))) { if (!probe) occ.push(q); return [R2(x), R2(y2)]; }
     }
     return null;
   };
@@ -2297,7 +2303,7 @@ function fitSite(ctx) {
         }
         return best;
       };
-      const route = (tb, id, net) => {
+      const route = (tb, id, net, bund) => {
         let best = null;
         const take = v => { if (v && (!best || v.L < best.L)) best = v; };
         const mid = [(tb.x0 + tb.x1) / 2, (tb.y0 + tb.y1) / 2];
@@ -2311,6 +2317,7 @@ function fitSite(ctx) {
             for (let L1 = 1.5; L1 <= 30 && !(best && best.L <= L1); L1 += 1.5) {
               const px = sx + dx * L1, py = sy + dy * L1, r1 = dx ? rc(Math.min(sx, px), sy - W / 2, Math.max(sx, px), sy + W / 2) : rc(sx - W / 2, Math.min(sy, py), sx + W / 2, Math.max(sy, py));
               if (!clear(r1, dx ? 'x' : 'y', [id])) break;
+              if (bund && hits(rc(px - W / 2, py - W / 2, px + W / 2, py + W / 2), bund, 0.2)) continue;   // (it turns once it is out through the bund wall)
               for (const [ex, ey] of DIRS) {
                 if (ex === dx && ey === dy || ex === -dx && ey === -dy) continue;
                 const v = straight(px, py, ex, ey, net, id);
@@ -2323,11 +2330,11 @@ function fitSite(ctx) {
       };
       let todo = [];
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
-      for (const T of txs) todo.push({ id: T.id, box: T.tank });
+      for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
       if (lvb) todo.push({ id: 'lvb', box: lvb.r });
       for (let guard = 0; todo.length && guard < 80; guard++) {
         const net = netNow(), cand = [];
-        for (const t of todo) { const r = route(t.box, t.id, net); if (r) cand.push({ t, r }); }
+        for (const t of todo) { const r = route(t.box, t.id, net, t.bund); if (r) cand.push({ t, r }); }
         if (!cand.length) break;
         cand.sort((a, b) => a.r.L - b.r.L);
         const { t, r } = cand[0];

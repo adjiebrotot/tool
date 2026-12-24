@@ -91,10 +91,10 @@ export function schedule(S, d) {
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
-      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + (P.conn === 'hbridge' ? 'H-bridge' : 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + (P.fuse === 'ext' ? ', external fuses' : ', fuseless');
+      spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
-    else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' ? ', tilt-down, floodlit' : ', floodlit') : '');
+    else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' && P.lower !== 'ring' ? ', tilt-down, floodlit' : ', floodlit') : '');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
     else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
@@ -133,15 +133,16 @@ export function schedule(S, d) {
   const pitN = k => (st.pits || []).filter(p => p[2] === k).length;
   if (pitN('catch')) rows.push({ group: 'Site works', desig: '', item: 'Catch pit', spec: 'on the perimeter drain', unit: 'no.', qty: pitN('catch') });
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
+  const roads = { asph: 0, conc: 0, grav: 0 };
   let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0, barrier = 0;
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
-    if (R.item.type === 'road') road += R.out.area != null ? R.out.area : R.P.L * R.P.W;
+    if (R.item.type === 'road') { const a = R.out.area != null ? R.out.area : R.P.L * R.P.W; road += a; roads[roads[R.P.surf] == null ? 'asph' : R.P.surf] += a; }
     for (const [a, b] of S.net?.[R.item.id]?.ducts || []) ducts += b - a;
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
-    if (R.item.type === 'tx' && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
+    if (['tx', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
@@ -150,7 +151,7 @@ export function schedule(S, d) {
   const fw = f[1][0] - f[0][0], fd = f[2][1] - f[1][1], rw = st.rockW || 0;
   const rock = st.poly ? Math.abs(area(st.rock || f)) : fw * fd + 2 * (fw + fd) * rw + 4 * rw * rw;
   rows.push({ group: 'Site works', desig: '', item: 'Yard surfacing', spec: '150 mm crushed rock, inside the fence and ' + rw + ' m outside it, roads and buildings excluded', unit: 'm²', qty: r1(Math.max(0, rock - road - paved)) });
-  if (road) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery', unit: 'm²', qty: r1(road) });
+  for (const [k, on] of [['asph', ''], ['conc', ', concrete slab'], ['grav', ', unsealed crushed rock']]) if (roads[k]) rows.push({ group: 'Site works', desig: '', item: 'Roads', spec: 'access and transformer delivery' + on, unit: 'm²', qty: r1(roads[k]) });
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });

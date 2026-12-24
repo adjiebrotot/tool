@@ -1,9 +1,27 @@
 /* Disconnector (ds): one component of the library, in a file of its own (library.js gathers them).
-   What it shares with the other disconnectors and earthing switches is in disconnectors.js. */
+   What it shares with the other disconnectors and earthing switches is in disconnectors.js.
 
-import { Detail, bolt, stays } from './detail.js';
+   Drawn after the makers' instruction books and outline tables: Hapam SGF 72.5 to 145 kV (centre
+   break), Coelme CBD, TCB, SLOB and VR2D (centre, double and vertical break, pantograph), Southern
+   States EV-2 (vertical break), Siemens Energy BC, EVL and DAL, GE Vernova S3CD and SX, Hitachi
+   Energy GW55. What the ratings do:
+   - rated current: contact fingers, 4 at 1600 A, 6 at 2500 A, 10 at 3150 A, 12 at 4000 A (Hapam SGF);
+     the blade tube; the foils round a turning head; the terminal pad, 80 x 20 mm with 4 holes to
+     1600 A, 100 x 20 with 4 to 2500 A, 150 x 25 with 6 to 4000 A, 200 x 30 with 12 above (Coelme TCB, CBD);
+   - short-time current: no fewer fingers than one for each 12.5 kA (Hapam: 4 fingers at 50 kA); the
+     strength and so the girth of the post insulators, which carry 0.173 ip2 l / a
+     besides the pull of the conductors (IEC 62271-102 Table 3; the force as Schneider CT 162 gives it); the earthing blade, its braids
+     (one to 40 kA, two above) and the rain hood over its contact (Hapam TEC);
+   - voltage: the column spacing and insulators (makers' tables), 4 frame bolts a foot to 170 kV and 8
+     above, corona rings and shields from 245 kV and a second set from 300 kV. */
+
+import { Detail, bolts, boltCircle, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, DS_CB, DS_DB, SUPPORT, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
-import { PG_REACH, colR, column, palm, moving, mechBox, rod, ES_G, UP, QUARTER, sweep, arc, earthBlade, ringAx } from './disconnectors.js';
+import { circle, strip, U, gusset } from './shapes.js';
+import { cross, norm, sub } from '../geo.js';
+import { BUNDLE_SP } from './structures.js';
+import { PG_REACH, colR, column, moving, mechBox, rod, ES_G, UP, QUARTER, sweep, arc, earthBlade, ringAx, loopOf, jaw,
+  flat, clamp, hotR, girth, mechFittings, keyLock, CH, frame, seat, tubeClamp, flatEnd, termPadAt } from './disconnectors.js';
 
 /* ---- Disconnector --------------------------------------------------------------------------
    Each pole: a base frame on the support, the insulator columns on bearings in it, the current
@@ -18,59 +36,63 @@ export function bladeReach(P, c) {
   return { reach, halfW: c.Um >= 300 ? 0.34 : 0.15 };
 }
 
+/* ---- What the ratings size ------------------------------------------------------------------ */
+/* Contact fingers on each side of a contact (or in each row of it), and the terminal pad (its width
+   and thickness, its holes along and across at 44.5 mm). */
+const fingersOf = (Ir, Ik) => Math.min(10, Math.max(Ir <= 1600 ? 2 : Ir <= 2500 ? 3 : Ir <= 3150 ? 5 : Math.ceil(Ir / 667), Math.ceil(Ik / 25 - 1e-9)));
+const padOf = Ir => { const [, w, t, nx, ny] = [[1600, 0.08, 0.02, 2, 2], [2500, 0.1, 0.02, 2, 2], [4000, 0.15, 0.025, 2, 3], [Infinity, 0.2, 0.03, 3, 4]].find(r => Ir <= r[0]); return { w, t, nx, ny, p: 0.0445 }; };
+/* The blade tube: its radius goes with the square root of the current it carries, and it is never
+   thinner than the short-time current for its time allows (hotR). */
+const bladeR = (c, Ir, Ik) => Math.min(0.1, Math.max((0.035 + 0.00008 * c.Um) * clamp(Math.sqrt(Ir / (c.Irf || 2000)), 0.8, 1.8), hotR(Ik, c.tk)));
+
 /* ---- The drive ------------------------------------------------------------------------------
    The makers' drives: the motor mechanism turns a vertical shaft; a lever on its top drives a
    rod (with adjustable rod ends) to a lever clamped on the turning part of a column's base
    bearing, just above the base frame, and on a common support one interpole tube carries every
    pole's lever round with it. The levers are equal and turn alike, so a rod between them goes
    round without turning (a parallel linkage): it is moved as a turn about one lever's pivot and
-   the same turn back about its own pin, which keeps it on both pins all the way. Stop lugs on
-   the bearing meet the lever at the ends of its stroke. A centre break's second column is turned
-   the other way by a crossed tie rod between two short levers inside the base channel (Coelme
-   CBD, Hitachi Energy GW55, Siemens Energy 3DN1); those levers do not turn alike, so its rod is
-   carried by its first lever and turned about that pin as far as reaches the other lever's pin
-   at the end of the stroke (within a centimetre or two of it mid-stroke). */
+   the same turn back about its own pin, which keeps it on both pins all the way. Stop pins on the
+   base plate meet a lever at the ends of its stroke. A centre break's second column is turned the
+   other way by a tie rod that crosses the frame between a lever on either column's bearing, under
+   the drive lever (Hapam SGF, Coelme CBD, Siemens Energy BC); those levers do not turn alike, so its
+   rod is carried by its first lever's pin and turned to look at the other's (it reaches that pin
+   at either end of the stroke, and comes within a centimetre or two of it in the middle). */
 const LV = { t: 0.024, w: 0.06 };   // a lever arm's thickness and width (m)
-const CH = { w: 0.24, t: 0.012 };   // the base channel's width and plate thickness (m)
-// The angle that turns direction a onto direction b in plan
-const turnTo = (a, b) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
-const rot2 = (v, t) => [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)];
-/* A lever on a turning shaft or bearing at (x, y), its arm at height z reaching r out at angle a0
-   (closed), turning by ang about the vertical as the switch opens. hubR is the clamp's radius.
-   Gives back the pin's position (closed). */
-function lever(g, open, x, y, z, r, a0, ang, hubR, stops = true) {
-  const u = [Math.cos(a0), Math.sin(a0)], tip = [x + u[0] * r, y + u[1] * r];
+// A lever arm's outline: h at the shaft it is clamped on, a round eye of radius e about its pin at r
+const armOutline = (h, r, w, e) => [[h, -w / 2], ...Array.from({ length: 9 }, (_, i) => { const t = -Math.PI / 2 + Math.PI * i / 8; return [r + e * Math.cos(t), e * Math.sin(t)]; }), [h, w / 2]];
+/* A lever on a turning shaft at (x, y), its arm at height z reaching r out at angle a0 (closed),
+   turning by ang about the vertical as the switch opens. hubR is the shaft's radius under its
+   clamp; o.t the arm's thickness, o.pin the pin's height, o.stop the height the stop pins stand on
+   (none without it). Gives back the pin's position (closed). */
+function lever(g, open, x, y, z, r, a0, ang, hubR, o = {}) {
+  const t = o.t || LV.t, u = [Math.cos(a0), Math.sin(a0)], tip = [x + u[0] * r, y + u[1] * r], R = hubR + 0.018, w = o.w || LV.w;
   moving(g, open, { k: 'rot', p: [x, y, z], a: UP, ang }, q => {
-    q.cyl(x, y, z - 0.025, hubR, 0.05, 'galv').pin = 1;                                         // clamp
-    const a = hubR - 0.01, L = r - a;
-    q.box(x + u[0] * (a + L / 2), y + u[1] * (a + L / 2), z - LV.t / 2, L, LV.w, LV.t, 'galv', a0);   // arm
-    q.cyl(tip[0], tip[1], z - LV.t / 2, 0.026, 0.07, 'galv').pin = 1;                           // pin boss
-    for (const s of [-1, 1]) bolt(q, [x + u[0] * (hubR + 0.004) - s * u[1] * 0.02, y + u[1] * (hubR + 0.004) + s * u[0] * 0.02, z], [u[0], u[1], 0], 0.01);
+    q.cyl(x, y, z - t / 2 - (o.t ? 0 : 0.006), R, t + (o.t ? 0 : 0.012), 'galv').pin = 1;         // clamp
+    flat(q.box(x + u[0] * (R + r) / 2, y + u[1] * (R + r) / 2, z - t / 2, r - R, w, t, 'galv', a0));
+    q.ext([tip[0], tip[1], z - t / 2], UP, t, armOutline(hubR + 0.003, r, w, 0.028).map(([a, b]) => [a - r, b]), 'galv', { u: [u[0], u[1], 0] });   // arm
+    q.cyl(tip[0], tip[1], z - t / 2, 0.02, o.pin || 0.07, 'galv').pin = 1;                        // its pin
   });
-  if (stops) {
-    // Stop lugs, bolted to the bearing, just past the arm at each end of its stroke
-    const rho = hubR + 0.05, d = (LV.w / 2 + 0.026) / rho, sg = Math.sign(ang);
-    for (const t of [a0 - sg * d, a0 + ang + sg * d]) {
-      const v = [Math.cos(t), Math.sin(t)];
-      g.box(x + v[0] * (hubR + rho) / 2, y + v[1] * (hubR + rho) / 2, z - 0.045, rho - hubR + 0.05, 0.03, 0.03, 'galv', t);
-      g.box(x + v[0] * rho, y + v[1] * rho, z - 0.045, 0.04, 0.04, 0.057, 'galv', t);
-    }
+  if (o.stop != null) {
+    const rho = o.rho || hubR + 0.045, d = Math.asin(Math.min(0.95, (w / 2 + 0.017) / rho)), sg = Math.sign(ang);
+    for (const th of [a0 - sg * d, a0 + ang + sg * d]) g.cyl(x + rho * Math.cos(th), y + rho * Math.sin(th), o.stop, 0.016, z + t / 2 - o.stop, 'galv');
   }
   return tip;
 }
-/* A rod from pin p0 to pin p1 (plan, closed) at lever height z, with a rod-end eye on each pin
-   and a turnbuckle in the middle. mv says how it moves. */
-function rodLink(g, open, p0, p1, z, mv, r = 0.016) {
+/* A rod from pin p0 to pin p1 (plan, closed), its middle at height ze, with a rod-end eye on each
+   pin and a turnbuckle in the middle. mv says how it moves. */
+function rodLink(g, open, p0, p1, ze, mv, r = 0.016) {
   moving(g, open, mv, q => {
-    const ze = z + 0.0375;
-    for (const p of [p0, p1]) q.cyl(p[0], p[1], z + 0.02, 0.032, 0.035, 'galv').pin = 1;          // rod-end eyes
+    for (const p of [p0, p1]) q.cyl(p[0], p[1], ze - r, 0.03, 2 * r, 'galv').pin = 1;               // rod-end eyes
     q.cylAx([p0[0], p0[1], ze], [p1[0], p1[1], ze], r, 'galv');
-    const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
-    if (L > 0.3) {
-      const m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], e = [(p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L];
-      new Detail(q).cylAx([m[0] - e[0] * 0.07, m[1] - e[1] * 0.07, ze], [m[0] + e[0] * 0.07, m[1] + e[1] * 0.07, ze], r * 1.6, 'galv');   // turnbuckle
-    }
+    turnbuckle(q, p0, p1, ze, r);
   });
+}
+// The rod's adjuster, a hexagon with its lock nuts, a third of the way along where a hand reaches it
+function turnbuckle(q, a, b, ze, r, f = 0.34) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L < 0.3) return;
+  const e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], m = [a[0] + e[0] * L * f, a[1] + e[1] * L * f];
+  new Detail(q).cylAx([m[0] - e[0] * 0.07, m[1] - e[1] * 0.07, ze], [m[0] + e[0] * 0.07, m[1] + e[1] * 0.07, ze], r * 1.25, 'galv').hex = true;
 }
 /* The drive train on a parallel linkage: the mechanism lever's pin m (on pivot mp), each pole
    lever's pin in pins, and one rigid run of tube joining them: from m out to y = ys, across to
@@ -82,40 +104,438 @@ function driveTrain(g, open, mp, m, pins, xr, ys, z, ang) {
     const lo = Math.min(...pins.map(p => p[1]));
     seg(m, [m[0], ys]); seg([m[0], ys], [xr, ys]); seg([xr, ys], [xr, lo]);
     for (const p of pins) seg(p, [xr, p[1]]);
-    const y0 = Math.min(ys, Math.max(...pins.map(p => p[1]))), ym = (ys + y0) / 2;
-    if (ys - y0 > 0.3) new Detail(q).cylAx([xr, ym - 0.07, ze], [xr, ym + 0.07, ze], r * 1.3, 'galv');   // turnbuckle
+    const y0 = Math.min(ys, Math.max(...pins.map(p => p[1])));
+    if (ys - y0 > 0.3) turnbuckle(q, [xr, y0], [xr, ys], ze, r, 0.5);
+    // Between the poles the run is made up of lengths, joined by sleeves that take up the pole spacing
+    const s = pins.map(p => p[1]).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < s.length; i++) turnbuckle(q, [xr, s[i]], [xr, s[i + 1]], ze, r);
   });
 }
 // A rod carried round by equal levers that turn alike: about the pivot, and back about its pin
 const parallel = (pivot, pin, z, ang) => ({ k: 'seq', steps: [{ p: [pivot[0], pivot[1], z], a: UP, ang }, { p: [pin[0], pin[1], z], a: UP, ang: -ang }] });
-/* The mechanism's own fittings, on its cabinet (mechBox's): the output coupling under the drive
-   shaft, the socket for the hand crank on the side with its padlockable shutter, and the
-   position indicator window (Acrastyle, Siemens Energy 3DV8: manual or motor operation,
-   padlock, auxiliary switches). */
-function mechFittings(g, x, y, m) {
-  const d = new Detail(g), zt = m.z + m.h + 0.04, xs = x + m.w / 2;
-  d.cyl(x, y, zt + 0.075, 0.045, 0.03, 'galv');                                                  // shaft coupling
-  for (let i = 0; i < 4; i++) { const t = Math.PI / 4 + i * Math.PI / 2; bolt(g, [x + 0.032 * Math.cos(t), y + 0.032 * Math.sin(t), zt + 0.105], [0, 0, 1], 0.007); }
-  const zc = m.z + m.h * 0.62;
-  d.cylAx([xs, y, zc], [xs + 0.035, y, zc], 0.03, 'steelw');                                    // hand crank socket
-  d.box(xs + 0.006, y, zc - 0.1, 0.012, 0.07, 0.05, 'steelw');                                  // its shutter, padlocked
-  d.cylAx([xs + 0.012, y, zc - 0.13], [xs + 0.04, y, zc - 0.13], 0.012, 'brass');
-  d.box(xs + 0.004, y, m.z + m.h * 0.82, 0.008, 0.09, 0.05, 'sign');                            // position indicator
+/* The steps that carry a link between two pins that each go their own way: P(f) and Q(f) are where
+   its ends stand at f of the stroke. It is shifted with P and turned to look at Q, in n straight
+   steps, which hold both ends to a millimetre. */
+function follow(P, Q, n = 10) {
+  const at = f => { const p = P(f), q = Q(f), d = q.map((v, i) => v - p[i]); return { p, yaw: Math.atan2(d[1], d[0]), el: Math.atan2(d[2], Math.hypot(d[0], d[1])) }; };
+  const S = Array.from({ length: n + 1 }, (_, i) => at(i / n)), p = S[0].p, h = [Math.sin(S[0].yaw), -Math.cos(S[0].yaw), 0], steps = [];
+  const each = f => { for (let i = 0; i < n; i++) steps.push(Object.assign({ t0: i / n, t1: (i + 1) / n }, f(S[i], S[i + 1]))); };
+  each((a, b) => ({ d: b.p.map((v, i) => v - a.p[i]) }));
+  each((a, b) => ({ p, a: UP, ang: b.yaw - a.yaw }));
+  each((a, b) => ({ p, a: h, ang: b.el - a.el }));
+  return { k: 'seq', steps };
 }
-/* The main to earth interlock's trapped key (Castell, Fortress; makers fit it beside the
-   mechanical and electrical interlocks): a lock on the main mechanism and one on each earthing
-   switch drive. The key is held in the main lock while the main blades are closed; once they are
-   open it can be turned out and carried to an earthing drive, whose lock then holds it while the
-   earthing blades are closed. keyed says whether the key is in this lock. */
-function keyLock(g, x, y, m, keyed) {
-  const d = new Detail(g), xs = x + m.w / 2, zk = m.z + m.h * 0.25;          // under the crank socket's padlock
-  d.box(xs + 0.004, y, zk - 0.05, 0.008, 0.075, 0.1, 'steelw');                                 // its mounting plate
-  d.cylAx([xs + 0.008, y, zk], [xs + 0.036, y, zk], 0.017, 'brass');                            // lock barrel
-  if (keyed) {
-    d.cylAx([xs + 0.036, y, zk], [xs + 0.056, y, zk], 0.004, 'steelw');                         // the key's shank
-    d.box(xs + 0.068, y, zk - 0.012, 0.012, 0.032, 0.024, 'brass');                             // its bow, stamped with its number
+// A turn about a fixed axis that runs through the angles T(f), in n steps
+const through = (p, a, T, n = 10) => Array.from({ length: n }, (_, i) => ({ p, a, ang: T((i + 1) / n) - T(i / n), t0: i / n, t1: (i + 1) / n }));
+
+
+/* ---- Pieces of a pole ----------------------------------------------------------------------- */
+// A pole's own terminal, 0.34 m out from the outer column at xc, its pad from x0 out
+const termPad = (g, xc, y, z, s, R, x0) => termPadAt(g, xc + s * x0, y, z, s * (0.34 - x0), R);
+/* The current's way from a turning head to its fixed terminal: a bundle of tinned copper foils wound
+   round the stem like a clock spring, which gives by a quarter turn (Siemens Energy BC; Coelme and
+   Hapam use foils, straps or a ring of fingers there). More foils for more current. */
+function foils(g, x, y, z, h, a0, sg, n, r1, r0) {
+  const t = 0.004, dr = Math.min(0.0075, (r0 - r1) / (n + 1)), pts = [], N = 11;
+  for (let k = 0; k < n; k++) for (let i = 0; i <= N; i++) { const j = k % 2 ? N - i : i, f = j / N, a = a0 + sg * f * 1.25 * Math.PI, R = r0 - dr * k - (r0 - dr * (n - 1) - r1) * f; pts.push([R * Math.cos(a), R * Math.sin(a)]); }
+  new Detail(g).ext([x, y, z], UP, h, strip(pts, t), 'cond', { u: [1, 0, 0] });
+}
+/* A corona shield on the end of a contact arm: a dished disc with a rolled rim, its back to the
+   column (Coelme CBD, Siemens Energy DAL). back is the way the arm goes. */
+function dish(q, c, back, R, r, r0) {
+  ringAx(q, c, [1, 0, 0], R, r);
+  new Detail(q).cylAx([c[0] + back * 0.05, c[1], c[2]], c, r0, 'alu', R);
+}
+
+// A bus-transfer horn: a copper rod 24 mm thick, a ball on its tip
+const horn = (q, pts) => { q.tube(pts, 0.012, 'cu'); new Detail(q).sph(...pts[pts.length - 1], 0.017, 'cu'); };
+
+/* ---- Centre break -------------------------------------------------------------------------- */
+/* How far the fingers' mouth has to open, x beyond the contact point, for the other arm's contact
+   piece (round, half the gap) and the flat it stands on (half thickness hb) to turn out of it. The
+   two arms are mirror images, so seen from the finger arm at an angle t the contact point has
+   gone a = A (1 - cos t) cos t out and A (1 - cos t) sin t aside, and its arm leans by 2 t. */
+function mouthOf(A, gap, hb, Lm, n = 6) {
+  const need = x => {
+    let w = 0;
+    for (let i = 1; i <= 160; i++) {
+      const t = i * 0.006, k = A * (1 - Math.cos(t)), a = k * Math.cos(t), l = k * Math.sin(t);
+      if (Math.abs(x - a) < gap) w = Math.max(w, l + Math.sqrt(gap * gap - (x - a) ** 2));
+      if (x > a) w = Math.max(w, l + (x - a) * Math.tan(2 * t) + hb / Math.cos(2 * t));
+      if (a > Lm + gap) break;
+    }
+    return w + 0.002;
+  };
+  const out = [];
+  for (let i = 1; i <= n; i++) { const x = Lm * i / n; out.push([x, Math.max(gap, need(x), i > 1 ? out[i - 2][1] : 0)]); }
+  return out;
+}
+/* The sizes along the arms' line, from the middle of the pole: the Hapam SGF's contact, 56 mm between
+   the fingers, 276 mm fingers whose contact point stands 191 mm from their holder, drawn in where
+   the arms are short. x1 where the contact arm's tube ends, x2 the finger arm's. */
+function cbContact(A, nf) {
+  const k = Math.min(1, A / 1.2), gap = Math.max(0.018, 0.028 * k), Lm = 0.085 * k, Lr = 0.15 * k, hold = 0.09 * k, hs = nf * 0.026;
+  return { k, gap, Lm, Lr, hold, hs, x1: Lm + 0.1 * k, x2: Lr + hold + 0.07 * k, mouth: mouthOf(A, gap, 0.015, Lm) };
+}
+/* Open: each column turns its head and arm 90 degrees, opposite ways, and the arms end parallel, at
+   right angles to the frame on the same side of the pole. They part along their own line first, so
+   the contact piece on the left arm draws straight out of the fingers on the right one before
+   either has gone far aside, and the fingers' flared mouth clears it from then on. */
+function centreBreak(g, y, o) {
+  const { c, A, rb, nf, zt, zb, open, big, hv, horns, hLo, hHi, R, Ir } = o, C = cbContact(A, nf), { k, gap, Lm, Lr, hold, hs, x1, x2 } = C, kl = Math.min(0.34, A * 0.3);
+  const zs = zb - rb - 0.014, h0 = zs - zt - 0.012, hf = clamp(zs - zt - 0.1, 0.03, big ? 0.036 : 0.055);
+  for (const s of [-1, 1]) {
+    const xc = s * A / 2, d = new Detail(g);
+    // On the column's cap: the stem, the terminal's collar held still round it by the conductor, and
+    // the foils between them. All of it is round, so it looks the same turned.
+    flat(g.cyl(xc, y, zt, 0.16, 0.05, 'alu'));
+    flat(g.cyl(xc, y, zt + 0.05, 0.13, zb - zt - 0.17, 'alu'));
+    d.rev([xc, y, zt], UP, [[0, o.rf - 0.004], [0.012, o.rf - 0.004], [0.012, 0.058], [h0 - 0.04, 0.052], [h0 + 0.004, Math.min(0.1, rb + 0.045)], [h0 + 0.012, Math.min(0.1, rb + 0.045)], [h0 + 0.012, 0]], 'alu').pin = 1;
+    d.cyl(xc, y, zt + 0.024, 0.09, 0.05, 'alu');
+    boltCircle(g, [xc, y, zt + 0.074], 0.076, 6, UP, 0.007);
+    termPad(g, xc, y, zt + 0.05, s, R, 0.07);
+    const out = s > 0 ? 0 : Math.PI, xl = xc + s * 0.121;
+    d.box(xl, y, zt + 0.05 + R.t / 2, 0.026, 0.05, hf + 0.037 - R.t / 2, 'alu');                 // the foils' clamp on the terminal
+    foils(g, xc, y, zt + 0.084, hf, out, s, clamp(Math.round(Ir / 800), 2, 6), 0.06, 0.113);
+    moving(g, open, { k: 'rot', p: [xc, y, zb], a: UP, ang: -s * QUARTER }, q => {
+      const D = new Detail(q), xe = s < 0 ? -x1 : x2, L = Math.min(kl, Math.abs(xc - xe) + 0.12);
+      flat(q.box(xc - s * (kl / 2 - 0.13), y, zb - 0.12, kl, 0.18, 0.12, 'alu'));
+      tubeClamp(q, [xc + s * 0.12, y, zb], [-s, 0, 0], L, rb, L > 0.25 ? 3 : 2);
+      gusset(D, [xc - s * 0.05, y, zs + 0.004], [-s * (L - 0.17), 0, 0], [0, 0, -clamp(zs - zt - 0.096 - hf, 0.012, 0.07)], 0.014, 'alu');
+      q.tube([[xc + s * 0.13, y, zb], [xe, y, zb]], rb, 'alu');
+      if (s < 0) {
+        // The contact arm: its tube pressed flat, and round the end of it the contact piece, a copper
+        // strip bent to an open ring that gives a little between the fingers
+        const xf = -(Lm + 0.03 * k), t = 0.007, h = 0.0085 + t / 2, rr = gap - t / 2, a0 = Math.asin(Math.min(0.95, h / rr));
+        flatEnd(q, [-x1, y, zb], [1, 0, 0], x1 + xf, rb, [0, 1, 0], 0.0085, hs / 2 + 0.006);
+        q.box((xf - gap * 0.3) / 2, y, zb - hs / 2 - 0.006, -xf - gap * 0.3, 0.017, hs + 0.012, 'alu');
+        const ring = Array.from({ length: 13 }, (_, i) => { const a = Math.PI - a0 - (2 * Math.PI - 2 * a0) * i / 12; return [rr * Math.cos(a), rr * Math.sin(a)]; });
+        D.ext([0, y, zb - hs / 2 - 0.004], UP, hs + 0.008, strip([[-gap - 0.03 * k, h], ...ring, [-gap - 0.03 * k, -h]], t), 'cu', { u: [1, 0, 0] });
+        flat(q.box(0, y, zb - hs / 2, 2 * gap, 2 * gap, hs, 'cu'));
+      } else {
+        flatEnd(q, [x2, y, zb], [-1, 0, 0], x2 - Lr - hold, rb, [0, 1, 0], gap, hs / 2 + 0.01);
+        jaw(q, [0, y, zb], [1, 0, 0], UP, { nf, gap, Lr, hold, mouth: C.mouth });
+        flat(q.box(Lr + hold / 2, y, zb - hs / 2 - 0.01, hold, 2 * gap, hs + 0.02, 'alu'));
+        for (const sd of [-1, 1]) flat(q.box((Lr - Lm) / 2, y + sd * (gap + 0.006), zb - hs / 2, Lr + Lm, 0.012, hs, 'cu'));
+        // The hood over the fingers keeps rain and ice off them: a folded sheet on two pillars
+        const zh = Math.max(hs / 2 + 0.024, rb + 0.016), w = gap + 0.05;
+        D.ext([-0.05 * k, y, zb], [1, 0, 0], Lr + hold * 0.45 + 0.05 * k, strip([[-w, zh - 0.04], [-w + 0.008, zh - 0.004], [0, zh + 0.006], [w - 0.008, zh - 0.004], [w, zh - 0.04]], 0.004), 'alu', { u: [0, 1, 0] });
+        D.cyl(Lr + hold * 0.25, y, zb + hs / 2 + 0.01, 0.009, zh - hs / 2 - 0.007, 'alu');
+      }
+      if (hv) dish(q, [s < 0 ? -x1 - 0.04 : x2 + 0.04, y, zb], s, 0.17, 0.03, rb * 1.05);
+      /* The horns: the contact arm's rises from its flattened end and reaches high across the
+         meeting point; the finger arm's rises from the finger block and reaches lower the other
+         way. The arms turn about their own columns, mirror images of each other, so the horns
+         pass only where one is above the other. */
+      if (horns) {
+        const xh = s < 0 ? -Lm - 0.065 * k : Lr + hold * 0.75, z0 = zb + (s < 0 ? rb * 0.8 : hs / 2 + 0.01), zz = zb + (s < 0 ? hHi : hLo);
+        horn(q, [[xh, y, z0], [xh, y, zz - 0.05], [xh - s * 0.05, y, zz], [s < 0 ? r2(0.12 + 0.0001 * c.Um) : -Math.min(0.08, Lm + 0.065 * k - 0.04), y, zz]]);
+        D.box(xh, y, z0 - 0.012, 0.05, 0.04, 0.024, 'cu');                                         // its foot
+      }
+    });
+    // (round the column's cap, under the terminal, so the lead's lug has the pad to itself)
+    if (big) { g.ring(xc, y, zt - 0.07, 0.3, 0.035); stays(g, xc, y, zt - 0.005, zt - 0.07, 0.28); }
   }
+  sweep(g, arc(-A / 2, y, zb, A / 2 + gap, 0, Math.PI / 2));
+  sweep(g, arc(A / 2, y, zb, A / 2 + Lm, Math.PI, Math.PI / 2));
+  return zb + (big ? 0.04 : 0) > zb + hHi + 0.012 || !horns ? zb + (big ? 0.04 : 0) : zb + hHi + 0.012;
 }
+/* The tie rod that turns the second column the other way, over the frame between a lever on either
+   bearing and crossing from one side of it to the other. Its stop pins meet the first lever. */
+function tieRod(g, open, y, A, zf1, T) {
+  const z = zf1 + 0.02, ze = zf1 + 0.028 + T.r, o = { t: 0.012, w: 0.045, pin: 0.014 + 2 * T.r }, O1 = [-A / 2, y], O2 = [A / 2, y];
+  const t1 = lever(g, open, O1[0], y, z, T.rt, QUARTER / 2, QUARTER, T.neck, { ...o, stop: zf1, rho: T.rt * 0.72 });
+  const t2 = lever(g, open, O2[0], y, z, T.rt, -QUARTER / 2, -QUARTER, T.neck, o);
+  const pin = (O, a0, ang) => f => [O[0] + T.rt * Math.cos(a0 + ang * f), O[1] + T.rt * Math.sin(a0 + ang * f), ze];
+  rodLink(g, open, t1, t2, ze, follow(pin(O1, QUARTER / 2, QUARTER), pin(O2, -QUARTER / 2, -QUARTER)), T.r);
+}
+/* The tie rod's levers rt long, the rod's radius r and the bearing shaft's (neck), which the rod has
+   to pass as it swings over its own column's head. */
+function tieOf(A, bh, Um) {
+  const r = Math.min(0.02, 0.01 + 0.003 * A, (bh - 0.087) / 2), rt = Math.min(A * 0.25, clamp(0.1 * A, 0.11, 0.22));
+  return { r, rt, neck: clamp(rt * Math.SQRT1_2 * (1 - 1.42 * rt / A) - r - 0.022, 0.018, 0.05 + 0.00012 * Um) };
+}
+
+/* ---- Double break --------------------------------------------------------------------------- */
+/* The centre column turns its head and the blade a quarter turn, flat across the bay. The blade's
+   knives leave the fixed contacts on the outer columns sideways, from between an upper and a lower
+   row of fingers; the contacts stand outside the circle the knife tips sweep (radius R), so the
+   blade clears them, and nothing stands beside a knife. */
+function doubleBreak(g, y, o) {
+  const { c, A, rb, nf, zt, zb, open, hv, horns, hLo, hHi, R: P } = o;
+  const tm = r2(0.016 + 0.00002 * c.Um), wm = Math.max(0.06, rb * 1.5, nf * 0.026), lf = r2(0.08 + 0.00016 * c.Um);
+  const R = r2(A / 2 - 0.09 - 0.4 * lf), Lt = R - lf - 0.01, cl = Math.min(0.42, 2 * (R - lf - 0.1)), zs = zb - rb - 0.014, hh = zs - zt;
+  flat(g.cyl(0, y, zt + 0.03, 0.15, zb - zt - 0.15, 'alu'));
+  new Detail(g).rev([0, y, zt], UP, [[0, o.rf - 0.004], [0.014, o.rf - 0.004], [0.014, 0.1], [hh - 0.05, 0.075], [hh, rb + 0.05], [hh + 0.01, rb + 0.05], [hh + 0.01, 0]], 'alu').pin = 1;
+  moving(g, open, { k: 'rot', p: [0, y, zb], a: UP, ang: QUARTER }, q => {
+    const D = new Detail(q);
+    flat(q.box(0, y, zb - 0.12, cl, 0.2, 0.12, 'alu'));                                           // blade clamp
+    tubeClamp(q, [-cl / 2, y, zb], [1, 0, 0], cl, rb, Math.max(2, Math.round(cl / 0.13)));
+    q.tube([[-Lt + 0.08, y, zb], [Lt - 0.08, y, zb]], rb, 'alu');
+    for (const s of [-1, 1]) {
+      gusset(D, [s * 0.06, y, zs + 0.004], [s * (cl / 2 - 0.07), 0, 0], [0, 0, -Math.min(0.08, hh - 0.02)], 0.014, 'alu');
+      flatEnd(q, [s * (Lt - 0.08), y, zb], [s, 0, 0], 0.09, rb, [0, 1, 0], wm * 0.46, tm / 2 + 0.006);
+      // The knife, its tip cut back inside the circle it sweeps
+      flat(q.box(s * (R - (lf + 0.04) / 2), y, zb - tm / 2, lf + 0.04, wm, tm, 'cu'));
+      const xe = Math.sqrt(R * R - wm * wm / 4) - 0.004;
+      D.ext([0, y, zb - tm / 2], UP, tm, [[R - lf - 0.04, -wm / 2], [xe - 0.012, -wm / 2], [R, -wm / 4], [R, wm / 4], [xe - 0.012, wm / 2], [R - lf - 0.04, wm / 2]].map(([a, b]) => [s * a, b]), 'cu', { u: [1, 0, 0] });
+      // The blade's horn at each end: up from the tube, then out over its fixed contact
+      if (horns) {
+        const xr = s * (Lt - 0.12);
+        horn(q, [[xr, y, zb], [xr, y, zb + hLo - 0.05], [xr + s * 0.05, y, zb + hLo], [s * (R + 0.06), y, zb + hLo]]);
+        D.box(xr, y, zb + rb * 0.7, 0.05, 0.04, rb * 0.3 + 0.014, 'cu');                          // its clamp on the tube
+      }
+    }
+    if (hv) { q.ring(0, y, zt + 0.08, 0.3, 0.035); stays(q, 0, y, zt + 0.1, zt + 0.08, 0.28); }
+  });
+  for (const s of [-1, 1]) {
+    const xc = s * A / 2, xF = R + 0.03, hold = A / 2 + 0.05 - xF, d = new Detail(g), h1 = zb - tm / 2 - zt;
+    flat(g.cyl(xc, y, zt, 0.13, 0.12, 'alu'));
+    flat(g.box(xc, y, zt + 0.12, 0.16, 0.14, zb - 0.06 - zt - 0.12, 'alu'));
+    flat(g.box(s * (xF + hold / 2), y, zb - 0.06, hold, 0.13, 0.12, 'alu'));
+    // The post on the column's cap, the finger block on it and the terminal from its side
+    d.rev([xc, y, zt], UP, [[0, o.rf - 0.004], [0.014, o.rf - 0.004], [0.014, 0.075], [0.05, 0.055], [h1 - 0.03, 0.05], [h1 - 0.012, 0.075], [h1 + 0.001, 0.075], [h1 + 0.001, 0]], 'alu');
+    termPad(g, xc, y, zt + 0.06, s, P, 0.045);
+    jaw(g, [s * (R - 0.02), y, zb], [s, 0, 0], [0, 1, 0], { nf, gap: tm / 2, Lr: 0.05, hold, mouth: [[(lf - 0.05) * 0.4, tm / 2], [lf - 0.05, tm / 2 + 0.012]], xb: 0.036, pitch: wm / nf });
+    for (const side of [-1, 1]) flat(g.box(s * (xF - lf / 2), y, zb + side * (tm / 2 + 0.011) - 0.011, lf, wm, 0.022, 'cu'));
+    if (hv) dish(g, [s * (A / 2 + 0.06), y, zb], s, 0.2, 0.03, 0.05);
+    // The fixed contact's horn: up from the finger block and back in, above the blade's horn
+    if (horns) horn(g, [[xc, y, zb + tm / 2], [xc, y, zb + hHi - 0.05], [xc - s * 0.05, y, zb + hHi], [s * (R - 0.05), y, zb + hHi]]);
+  }
+  sweep(g, arc(0, y, zb, R, 0, Math.PI / 2)); sweep(g, arc(0, y, zb, R, Math.PI, 3 * Math.PI / 2));
+  return zb + (horns ? hHi + 0.012 : 0.06);
+}
+
+/* ---- Vertical break ------------------------------------------------------------------------- */
+/* Hinge end: a tray bridges the hinge column and the operating insulator beside it. The insulator
+   turns a crank in the tray; a link from the crank pulls the lever under the blade's hub, and the
+   blade turns on its shaft from lying in the jaw to standing upright, its weight carried by torsion
+   springs in the barrels on the shaft (Southern States EV-2, Coelme SLOB, Siemens Energy EVL). Jaw
+   end: fingers either side of the blade's contact rod, open at the top, with guide horns. */
+function verticalBreak(g, y, o) {
+  const { c, A, rb, nf, zt, open, big, horns, hLo, hHi, R, xo } = o, d = new Detail(g), hs = nf * 0.026;
+  const xg0 = -A / 2 - 0.2, xg1 = xo + 0.18, zg = zt + r2(0.18 + 0.0002 * c.Um), rh = rb * 1.35;
+  const xp = -A / 2 + 0.1, zp = zg + rh + 0.025, rc = Math.max(0.022, rb * 0.5), xc = A / 2 + Math.max(0.04, hs / 2), Lv = xc - xp, xt = A / 2 - Math.max(0.13, hs / 2 + 0.05);
+  // The hub's lever r2h down to its pin and the crank's r1 out to its own: both go the same way along
+  // the bay from closed to open, and the link stands as far above one end as below the other
+  const r2h = Math.max(0.16, 2 * (rb + 0.036)), r1 = r2h * Math.SQRT1_2, zc = zp - r2h / 2, ww = Math.max(r2(0.25 + 0.00015 * c.Um), 2 * (rh + 0.055), 2 * (r1 + 0.045)), zw = Math.min(zt + 0.1, zc - 0.03);
+  flat(g.box((xg0 + xg1) / 2, y, zt, xg1 - xg0, r2(0.25 + 0.00015 * c.Um), zg - zt, 'alu'));
+  d.ext([xg0, y, zt + 0.004], [1, 0, 0], xg1 - xg0, U(ww, zw - zt - 0.004, 0.012, 0.011), 'alu', { u: UP });   // the tray
+  for (const x of [xg0 + 0.005, xg1 - 0.005]) d.box(x, y, zt + 0.004, 0.01, ww - 0.02, zw - zt - 0.02, 'alu');
+  const yk = ww / 2 - 0.02, cheek = [[-0.11, zt + 0.02 - zp], [0.11, zt + 0.02 - zp], [0.055, 0.01], [0.04, 0.04], [0, 0.056], [-0.04, 0.04], [-0.055, 0.01]];
+  for (const s of [-1, 1]) {
+    flat(g.box(xp, y + s * yk, zg, 0.16, 0.018, zp - zg + 0.056, 'alu'));
+    d.ext([xp, y + s * yk - 0.009, zp], [0, 1, 0], 0.018, cheek.map(([x, z]) => [-x, z]), 'alu', { u: [-1, 0, 0] });   // hinge cheeks
+    // The balance spring's barrel, its end cap turned on the shaft to set the spring
+    g.cylAx([xp, y + s * (yk + 0.009), zp], [xp, y + s * (yk + 0.095), zp], 0.05, 'alu');
+    d.cylAx([xp, y + s * (yk + 0.095), zp], [xp, y + s * (yk + 0.105), zp], 0.042, 'galv');
+  }
+  g.cylAx([xp, y - yk, zp], [xp, y + yk, zp], 0.028, 'steel').pin = 1;
+  // The lift: the blade's angle goes with the stroke, the crank's as the link's length asks
+  const P1 = f => [xp + r2h * Math.sin(f * QUARTER), y, zp - r2h * Math.cos(f * QUARTER)], crank = t => [xo + r1 * Math.cos(t), y + r1 * Math.sin(t), zc];
+  const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), Ln = far(P1(0), crank(-1.5 * QUARTER)), T = Array.from({ length: 11 }, (_, i) => {
+    const f = i / 10; if (i % 10 === 0) return QUARTER * (f - 1.5);
+    let lo = QUARTER * (f - 1.5) - 0.7, hi = QUARTER * (f - 1.5) + 0.7;
+    for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (far(P1(f), crank(m)) < Ln) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }), turnAt = f => { const i = Math.min(9, Math.floor(f * 10 + 1e-9)); return T[i] + (T[i + 1] - T[i]) * (f * 10 - i); };
+  d.cyl(xo, y, zt + 0.016, 0.034, zc - 0.04 - zt, 'galv');                                       // the operating insulator's shaft
+  moving(g, open, { k: 'seq', steps: through([xo, y, zc], UP, f => turnAt(f)) }, q => {
+    const a = -1.5 * QUARTER, D = new Detail(q), z = zc - 0.042, e = crank(a);
+    D.cyl(e[0], e[1], z, 0.014, 0.062, 'steelw').pin = 1;
+    D.cyl(xo, y, z - 0.006, 0.05, 0.026, 'galv').pin = 1;
+    D.ext([xo, y, z], UP, 0.014, armOutline(0.036, r1, 0.05, 0.024), 'galv', { u: [Math.cos(a), Math.sin(a), 0] });
+  });
+  moving(g, open, follow(P1, f => crank(turnAt(f))), q => {
+    const D = new Detail(q), a = P1(0), b = crank(-1.5 * QUARTER), u = b.map((v, i) => (v - a[i]) / Ln);
+    D.cylAx(a.map((v, i) => v + u[i] * 0.042), b.map((v, i) => v - u[i] * 0.02), 0.011, 'galv');
+    D.cylAx([a[0], y - 0.02, a[2]], [a[0], y + 0.02, a[2]], 0.022, 'galv').pin = 1;
+    D.cyl(b[0], b[1], b[2] - 0.012, 0.022, 0.024, 'galv').pin = 1;
+  });
+  moving(g, open, { k: 'rot', p: [xp, y, zp], a: [0, -1, 0], ang: QUARTER }, q => {
+    const D = new Detail(q), L = Math.min(0.26, (xt - xp) * 0.45);
+    q.cylAx([xp, y - yk + 0.012, zp], [xp, y + yk - 0.012, zp], rh, 'alu');                       // blade hub
+    D.ext([xp, y - 0.009, zp], [0, 1, 0], 0.018, armOutline(rh * 0.7, r2h, 0.055, 0.026), 'alu', { u: [0, 0, -1] });   // its lever
+    tubeClamp(q, [xp + rh * 0.6, y, zp], [1, 0, 0], L, rb, 2);
+    q.tube([[xp, y, zp], [xt - 0.04, y, zp]], rb, 'alu');
+    flatEnd(q, [xt - 0.04, y, zp], [1, 0, 0], 0.07, rb, [0, 1, 0], rc * 1.1, rc * 1.5);
+    q.cylAx([xt, y, zp], [xc, y, zp], rc, 'cu');                                                 // contact rod
+    // The blade's horn: up from the contact rod between the fingers, its tip turned out
+    if (horns) horn(q, [[xc - 0.03, y, zp + rc * 0.5], [xc - 0.03, y, zp + hLo - 0.04], [xc, y, zp + hLo]]);
+  });
+  // The jaw
+  const zj = zp - rc - 0.11;
+  flat(g.cyl(A / 2, y, zt, 0.13, 0.12, 'alu'));
+  flat(g.box(A / 2 + 0.02, y, zt + 0.12, 0.26, 0.2, zp - rc - 0.06 - zt - 0.12, 'alu'));
+  d.rev([A / 2, y, zt], UP, [[0, o.rf - 0.004], [0.014, o.rf - 0.004], [0.014, 0.08], [0.06, 0.06], [zj - zt - 0.04, 0.055], [zj - zt - 0.012, 0.08], [zj - zt, 0.08], [zj - zt, 0]], 'alu');
+  jaw(g, [A / 2, y, zp], [0, 0, -1], [1, 0, 0], { nf, gap: rc, Lr: rc + 0.05, hold: 0.06, xb: rc + 0.014, mouth: [[rc * 0.6, rc + 0.002], [rc + 0.03, rc + 0.022]] });
+  for (const s of [-1, 1]) {
+    flat(g.box(A / 2, y + s * (rc + 0.008), zj, hs, 0.016, zp + 0.03 - zj, 'cu'));
+    // Guide horns, off the ends of the finger block, that bring a blade blown aside into the jaw
+    g.tube([[A / 2 - hs / 2 - 0.02, y + s * rc * 0.8, zj + 0.03], [A / 2 - hs / 2 - 0.024, y + s * (rc + 0.035), zp], [A / 2 - hs / 2 - 0.03, y + s * (rc + 0.15), zp + 0.24]], 0.011, 'alu');
+    d.sph(A / 2 - hs / 2 - 0.03, y + s * (rc + 0.15), zp + 0.24, 0.015, 'alu');
+  }
+  const xs = Math.max(xc, A / 2 + hs / 2 + 0.012) + 0.012;
+  g.box(xs + 0.008, y, zj + 0.01, 0.016, 0.09, zp + 0.05 - zj, 'alu');                            // end stop, its foot on the block
+  d.box((A / 2 + hs / 2 + xs) / 2 + 0.004, y, zj + 0.01, xs - A / 2 - hs / 2 + 0.02, 0.05, 0.03, 'alu');
+  // The jaw's horn: beside the blade's plane, up from the jaw's stop and back over the jaw, so the
+  // blade's horn rises past it as the blade lifts
+  if (horns) {
+    const yh = y + 0.095, x = xs + 0.02;
+    horn(g, [[x, yh, zj + 0.03], [x, yh, zp + hHi - 0.05], [x - 0.05, yh, zp + hHi], [A / 2 - 0.1, yh, zp + hHi]]);
+    d.box(x, y + 0.06, zj + 0.012, 0.04, 0.1, 0.02, 'cu');                                        // its foot
+  }
+  termPad(g, -A / 2, y, zt + 0.06, -1, R, 0.19);
+  termPad(g, A / 2, y, zt + 0.06, 1, R, 0.05);
+  if (big) {
+    // (below the terminal and the earth contact's arm, so the lead's lugs have the pad to themselves)
+    g.ring(A / 2, y, zt - 0.15, 0.3, 0.035); stays(g, A / 2, y, zt, zt - 0.15, 0.28);
+    // Round the hinge tray, a ring drawn out to its length
+    const hx = (xg1 - xg0) / 2 - 0.02, hy = ww / 2 + 0.11, xm = (xg0 + xg1) / 2, z = zt + 0.05, pts = [];
+    for (const [cx, t0] of [[hx - hy * 0.5, -1], [-hx + hy * 0.5, 1]]) for (let i = 0; i <= 8; i++) { const t = t0 * Math.PI / 2 + Math.PI * i / 8; pts.push([xm + cx + hy * Math.cos(t), y + hy * Math.sin(t), z]); }
+    g.tube(loopOf(pts), 0.035, 'alu');
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) d.cylAx([xm + sx * hx * 0.5, y + sy * ww / 2, z], [xm + sx * hx * 0.5, y + sy * hy, z], 0.012, 'alu');
+  }
+  const pts = [];
+  for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push([xp + Lv * Math.cos(a), y, zp + Lv * Math.sin(a)]); }   // coarse enough that the elevations keep its top point
+  sweep(g, pts);
+  return zp + Lv + rc;
+}
+
+/* ---- Pantograph ----------------------------------------------------------------------------- */
+/* Two scissors side by side, braced to each other: on each, two lower arms geared together on
+   shafts on the gearbox (pivots x +- b), and two upper arms pinned to them at the knees and to each other
+   where they cross on the pole's centre line. The upper arms run on past that shaft to the contact jaws:
+   as the knees come in and the arms stand up, the four arm ends close on the fixed contact, a copper
+   tube hung from the busbar, from either side, and as they fold the ends let go and spread first
+   (Coelme VR2D, GE Vernova SX). A shaft held on the centre line by its arms alone makes the upper
+   arm's angle follow the lower's: m cos(up) = b + l cos(low).
+   The arms are cut so that they grip a contact at their full reach with the lower arms at 72
+   degrees, and fold to 8 and 12 degrees; under a lower busbar they stop at a flatter angle. */
+const PG = { b: 0.1, hi: 1.257, lo: 8 * Math.PI / 180, up: 12 * Math.PI / 180, rw: 0.025, pad: 0.012 };
+// The width over the arms, by Um (m): Coelme VR2D has 0.54 at 170 kV and 0.73 at 420 kV
+const PG_W = [[72.5, 0.5], [123, 0.54], [170, 0.56], [245, 0.68], [550, 0.7]];
+function scissor(Um, Ir, Ir0, reach, h) {
+  // The arms' tubes, lower and upper, thicker for more current
+  const j = clamp(Math.sqrt(Ir / Ir0), 0.8, 1.2), ra = r2(0.032 + 0.00003 * Um) * j, ru = r2(0.026 + 0.00002 * Um) * j, k = PG.rw + PG.pad + ru;
+  const upper = l => (PG.b + l * Math.cos(PG.lo)) / Math.cos(PG.up);
+  // The upper arms' angle and the height of the crossing and of the grip, for the lower arms at a
+  const at = (a, l, m) => { const u = Math.acos(clamp((PG.b + l * Math.cos(a)) / m, 0, 1)), zx = l * Math.sin(a) + m * Math.sin(u); return { u, zx, grip: zx + k / Math.cos(u) }; };
+  const solve = (f, lo, hi) => { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const l = solve(x => at(PG.hi, x, upper(x)).grip - reach, 0.1, 6), m = upper(l), ac = solve(a => at(a, l, m).grip - h, PG.lo + 0.1, 1.45), S = at(ac, l, m);
+  const hold = v => k * Math.tan(v);                      // from the crossing to the contact, along the arm
+  return { ra, ru, w: Math.max(interp(PG_W, Um)[0], 8 * ru + 4 * ra + 0.14), l, m, ac, uc: S.u, zx: S.zx, miss: Math.abs(S.grip - h), tip: Math.max(hold(at(PG.hi, l, m).u), hold(S.u)) + 0.08 + 0.0002 * Um, grip: hold(S.u), up: a => at(a, l, m).u };
+}
+/* The fixed contact: a copper tube hung from the busbar in loops of aluminium strip that let the
+   busbar grow, sag and swing without pulling on the arms (Coelme 353 DS). It hangs level, square to
+   the arms, so under a busbar that falls away from its strings one hanger is cut longer than the
+   other. hang { on: [[dx, dy, z], [dx, dy, z]], n, r }: where the busbar's conductor passes the two
+   hangers (off each in plan, and its height), how many conductors it has and the radius of one. A
+   bundle carries each hanger on a yoke across its (lower) conductors; a busbar that runs the way the
+   arms open carries both on one yoke along the contact. */
+export const HANGER = 0.42;
+// From the busbar's conductors down to the contact: room for a loop under the clamp of a conductor of radius r
+const dropOf = r => 0.35 + Math.max(0, r - 0.03), LOWER = n => (n >= 4 ? BUNDLE_SP / 2 : 0);
+const contactZ = H => Math.min(H.on[0][2], H.on[1][2]) - LOWER(H.n) - dropOf(H.r);
+function fixedContact(g, x, y, zfx, rw, { Ir, hv, hang }) {
+  const H = hang || { on: [[0, 0, zfx + 0.35], [0, 0, zfx + 0.35]], n: 1, r: 0.015 }, d = new Detail(g), k = Math.max(1, (H.r + 0.03) / 0.06), hw = 0.06 * k;
+  const at = H.on.map(([dx, dy, z], i) => [x + dx, y + (i ? 1 : -1) * HANGER + dy, z - LOWER(H.n)]), along = Math.abs(H.on[0][1]) > HANGER / 2;
+  // The busbar's clamp at p, two halves round a conductor that runs along w, a bolt through their ears on either side
+  const clamp2 = (p, w) => {
+    flat(g.box(p[0], p[1], p[2] - hw, along ? 0.08 : 2 * hw, along ? 2 * hw : 0.08, 2 * hw, 'alu'));
+    const u = norm([w[1], -w[0], 0]), v = cross(w, u);
+    d.ext(p.map((q, i) => q - w[i] * 0.04), w, 0.08, [[-0.06, -0.035], [-0.035, -0.06], [0.035, -0.06], [0.06, -0.035], [0.06, -0.013], [0.092, -0.013], [0.092, 0.013], [0.06, 0.013], [0.06, 0.035], [0.035, 0.06], [-0.035, 0.06], [-0.06, 0.035], [-0.06, 0.013], [-0.092, 0.013], [-0.092, -0.013], [-0.06, -0.013]].map(q => q.map(m => m * k)), 'alu', { u });
+    bolts(g, [-0.076, 0.076].map(e => p.map((q, i) => q + u[i] * e * k + v[i] * 0.013 * k)), v, 0.012);
+  };
+  const tops = at.map((p, i) => [x, y + (i ? 1 : -1) * HANGER, p[2]]);
+  if (along) {
+    const m = at[0].map((q, i) => (q + at[1][i]) / 2), side = H.n > 1 ? [-1, 1].map(s => s * BUNDLE_SP / 2) : [0], zy = m[2] - hw - 0.025;
+    for (const s of side) clamp2([m[0], m[1] + s, m[2]], [1, 0, 0]);
+    g.box(m[0], y, zy - 0.03, 0.02, 2 * HANGER + 0.08, 0.06, 'alu');
+    tops.forEach(p => { p[2] = zy; });
+  } else {
+    const w = norm(sub(at[1], at[0]));
+    for (const p of at) {
+      for (const s of H.n > 1 ? [-1, 1] : [0]) clamp2([p[0] + s * BUNDLE_SP / 2, p[1], p[2]], w);
+      if (H.n > 1) g.box(p[0], p[1], p[2] - 0.03, BUNDLE_SP - 2 * H.r, 0.02, 0.06, 'alu');
+    }
+  }
+  g.cylAx([x, y - 0.5, zfx], [x, y + 0.5, zfx], rw, 'cu');
+  tops.forEach((t, i) => {
+    const yy = t[1], z1 = t[2] - (along || H.n > 1 ? 0.025 : hw - 0.005);
+    flat(g.cylAx([x, yy, zfx], [x, yy, z1], 0.018, 'alu'));
+    if (z1 > zfx + 0.3) d.cylAx([x, yy, zfx + 0.29], [x, yy, z1], 0.018, 'alu');                  // what is left of the hanger, cut to the sag there
+    d.ext([x, yy - 0.025, zfx + 0.16], [0, 1, 0], 0.05, circle(0.135, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.128, 28)] });
+    if (Ir > 2500) d.ext([x, yy - 0.025, zfx + 0.151], [0, 1, 0], 0.05, circle(0.119, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.112, 28)] });
+    d.box(x, yy, zfx - 0.04, 0.08, 0.06, 0.08, 'alu');
+    if (hv) d.sph(x, y + (i ? 0.5 : -0.5), zfx, 0.045, 'alu');
+  });
+}
+function pantograph(g, x, y, o) {
+  const { c, open, big, zh, zfx, reach, R, Ir, nf } = o, { b, rw, pad: tk } = PG, zb = zh + 0.38, z0 = zb + 0.09, S = scissor(c.Um, Ir, c.Irf || 2000, reach, zfx - z0), { ra, ru, l, m, ac, uc } = S, d = new Detail(g);
+  // The gearbox on the support insulator and the operating insulator beside it, and the balance
+  // springs in tubes along its sides
+  flat(g.box(x - 0.15, y, zh, 0.8, 0.4, 0.38, 'alu'));
+  d.box(x - 0.15, y, zh, 0.84, 0.42, 0.016, 'alu');
+  d.ext([x - 0.15, y - 0.185, zh + 0.016], [0, 1, 0], 0.37, [[-0.4, 0], [0.4, 0], [0.4, 0.27], [0.33, 0.354], [-0.33, 0.354], [-0.4, 0.27]].map(([a, z]) => [-a, z]), 'alu', { u: [-1, 0, 0] });
+  for (const s of [-1, 1]) {
+    d.box(x - 0.15, y + s * 0.187, zh + 0.05, 0.56, 0.008, 0.07, 'alu');                          // cover plate, its bolts
+    bolts(g, [-0.24, -0.08, 0.08, 0.24].map(a => [x - 0.15 + a, y + s * 0.191, zh + 0.085]), [0, s, 0], 0.012);
+    g.cylAx([x - 0.5, y + s * 0.25, zh + 0.2], [x + 0.2, y + s * 0.25, zh + 0.2], 0.06, 'alu');
+    d.cylAx([x + 0.2, y + s * 0.25, zh + 0.2], [x + 0.225, y + s * 0.25, zh + 0.2], 0.045, 'galv');
+    for (const xx of [x - 0.42, x + 0.12]) d.box(xx, y + s * 0.2, zh + 0.18, 0.05, 0.04, 0.04, 'alu');
+  }
+  termPadAt(g, x + 0.25, y, zh + 0.19, 0.35, R);
+  // Half way between the two scissors, and how far each arm stands off its scissor's middle: the
+  // left arms on one side and the right arms on the other, so they pass where they cross
+  const e = ru + 0.007, s0 = S.w / 2 - e - ru, dl = ra + ru + 0.008;
+  const lower = f => ac + (PG.lo - ac) * f, zx = z0 + S.zx, N = 12, wc = 0.0115 + 0.0018 * nf;
+  for (const s of [-1, 1]) {
+    const kn = [x + s * (b + l * Math.cos(ac)), y, z0 + l * Math.sin(ac)], axis = [0, s, 0], turn = { p: [x + s * b, y, z0], a: axis, ang: ac - PG.lo };
+    const own = side => y + side * (s0 + side * s * e), low = side => own(side) - side * dl;       // its upper arm's line, its lower arm's
+    const knee = through(kn, axis, f => -(uc - S.up(lower(f))) - (ac - lower(f)), N), dir = [-s * Math.cos(uc), 0, Math.sin(uc)], inn = [s * Math.sin(uc), 0, Math.cos(uc)];
+    const on = (t, yy, w = 0) => [kn[0] + dir[0] * t + inn[0] * w, yy, kn[2] + dir[2] * t + inn[2] * w];
+    g.cylAx([x + s * b, low(-1) - ra, z0], [x + s * b, low(1) + ra, z0], 0.026, 'steel').pin = 1;   // its shaft
+    for (const side of [-1, 1]) {
+      const yl = low(side) - side * (ra + 0.022), W = [0, side, 0];
+      flat(g.box(x + s * b, yl, zb, 0.12, 0.028, 0.125, 'alu'));                                   // bearing lugs
+      d.ext([x + s * b, yl - 0.014, z0], [0, 1, 0], 0.028, [[-0.075, -0.1], [0.075, -0.1], ...Array.from({ length: 7 }, (_, i) => [0.046 * Math.cos(Math.PI * i / 6), 0.046 * Math.sin(Math.PI * i / 6)])].map(([a, z]) => [-a, z]), 'alu', { u: [-1, 0, 0] });
+      d.cylAx([x + s * b, low(side) - ra - 0.003, z0], [x + s * b, low(side) + ra + 0.003, z0], ra + 0.014, 'alu').pin = 1;   // the arm's hub
+      boltCircle(g, [x + s * b, low(side) + side * (ra + 0.003), z0], ra, 4, W, 0.008);
+    }
+    moving(g, open, { k: 'seq', steps: [turn] }, q => {
+      const D = new Detail(q), mid = t => [x + s * (b + l * t * Math.cos(ac)), z0 + l * t * Math.sin(ac)], [xm, zm] = mid(0.55);
+      for (const side of [-1, 1]) q.tube([[x + s * b, low(side), z0], [kn[0], low(side), kn[2]]], ra, 'alu');
+      D.cylAx([xm, low(-1), zm], [xm, low(1), zm], ra * 0.6, 'alu');                              // tie between the pair
+      // The toothed sectors on the two shafts mesh half way between them, so neither pair can lag
+      const T = [[0.03, -0.6]], z1 = 11 * Math.PI / 180;
+      for (let i = -2; i <= 6; i++) { const a = i * z1; T.push(...[[0.094, -0.3], [0.105, -0.16], [0.105, 0.16], [0.094, 0.3]].map(([r, w]) => [r, a + w * z1 + (s > 0 ? z1 / 2 : 0)])); }
+      T.push([0.03, 7.6 * z1]);
+      D.ext([x + s * b, y - 0.01, z0], [0, 1, 0], 0.02, T.map(([r, a]) => [-r * Math.cos(a), -r * Math.sin(a)]), 'steelw', { u: [s, 0, 0] }).pin = 1;
+      q.cylAx([kn[0], low(-1) - ra, kn[2]], [kn[0], low(1) + ra, kn[2]], 0.02, 'steel').pin = 1;    // knee shaft
+    });
+    moving(g, open, { k: 'seq', steps: [turn, ...knee] }, q => {
+      const D = new Detail(q), L = m + S.tip;
+      for (const side of [-1, 1]) {
+        const yy = own(side), t0 = m + S.grip;
+        q.tube([on(0, yy), on(L, yy)], ru, 'alu');
+        // The knee's housing, a ring of contact fingers inside it carries the current across the joint
+        D.cylAx([kn[0], low(side) - ra, kn[2]], [kn[0], yy + side * (ru + 0.012), kn[2]], ra + 0.016, 'alu').pin = 1;
+        if (!big) boltCircle(q, [kn[0], yy + side * (ru + 0.012), kn[2]], ra, 5, [0, side, 0], 0.008);
+        // The contact strip on the arm's inner face, long enough for the contact's rise and fall
+        const z1 = Math.min(S.grip * 0.45, 0.1), at = on(t0 - z1, yy, ru);
+        D.ext(at, dir, L - t0 + z1 - 0.006, [[-wc, 0], [wc, 0], [wc - 0.005, tk], [0.005 - wc, tk]], 'cu', { u: [0, -s, 0] });
+        if (big) { ringAx(D, [kn[0], yy + side * (ru + 0.03), kn[2]], [0, 1, 0], ra + 0.035, 0.02); D.cylAx([kn[0], yy + side * (ru + 0.012), kn[2]], [kn[0], yy + side * (ru + 0.036), kn[2]], ra + 0.035, 'alu'); }
+        if (o.hv) { const p = on(L, yy); q.sph(p[0], p[1], p[2], ru + 0.014, 'alu'); }
+      }
+      if (s > 0) q.cylAx([x, y - s0 - e - ru - 0.02, zx], [x, y + s0 + e + ru + 0.02, zx], 0.02, 'steel').pin = 1;   // the shaft they cross on
+    });
+  }
+  fixedContact(g, x, y, zfx, rw, { Ir, hv: o.hv, hang: o.hang });
+  if (big) { g.ring(x, y, zh - 0.12, 0.3, 0.035); stays(g, x, y, zh - 0.02, zh - 0.12, 0.28); }
+  return S.miss < 1e-6 ? 0 : S.miss;
+}
+
 def({
   type: 'ds', name: 'Disconnector', short: 'Disconnector', group: 'switch', desig: 'Q1', role: 'series', kind: 'bay', reachesBus: P => P.variant === 'pg',
   params: [
@@ -135,134 +555,68 @@ def({
       when: P => P.variant !== 'pg' && (P.es === side || P.es === 'both'),
       tip: 'Closes only with the main blades open.'
     })),
-    { k: 'horns', label: 'Arcing horns', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['bt', 'Bus-transfer horns']], def: () => 'none',
-      tip: 'For opening bus-transfer, charging or magnetising currents (IEC 62271-102 Annex B).' },
-    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Sizes the blade tube.' },
-    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40 },
+    { k: 'horns', label: 'Arcing horns', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['bt', 'Bus-transfer horns']], def: () => 'none', tip: 'For opening bus-transfer, charging or magnetising currents (IEC 62271-102 Annex B).' },
+    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Sizes the blade and its contacts.' },
+    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40, tip: 'Sizes the post insulators, the contacts and the earthing blades.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: (c, P) => P.variant === 'pg' || c.Um >= 300 ? 'individual' : 'common' },
     SUPSTYLE,
     MAT,
   ],
   len: P => P.variant === 'pg' ? 1.2 : P.A + 0.9,
   build(P, ctx) {
-    const g = new Geo(), c = ctx.c, C = P.insH, A = P.A, ri = insR(C), term = [];
+    const g = new Geo(), c = ctx.c, C = P.insH, A = P.A, term = [];
     const big = c.Um >= 300, hv = c.Um >= 245, zi = P.supH, open = P.state === 'open';
+    const Ir = P.Ir || c.Irf || 2000, Ik = P.Ik || c.Ik || 40, nf = fingersOf(Ir, Ik), R = padOf(Ir), rb = bladeR(c, Ir, Ik);
+    const kr = girth(c, Ik, P.variant === 'pg' ? 2 : A), r0 = insR(C), ri = { r: r0.r * kr, rc: r0.rc * kr }, rf = ri.rc * 1.7 + 0.03;   // rf the columns' flanges, as column() draws them
     const fh = r2(0.14 + 0.0002 * c.Um), bh = r2(0.1 + 0.0002 * c.Um);
     const zf1 = zi - bh, zf0 = zf1 - fh;                 // base frame top, and its bottom (the support top)
-    const k0 = Math.min(1.25, Math.max(0.9, Math.sqrt((P.Ir || c.Irf || 2000) / (c.Irf || 2000))));
-    const rb = (0.035 + 0.00008 * c.Um) * k0;            // blade tube radius, a little larger for a heavier rating
     const indiv = P.support === 'individual';
     /* Bus-transfer arcing horns: copper rods, one on each side of every break, that stand clear of
        each other where the contacts meet. The arc that forms as the contacts part runs up onto
        them and is drawn out until it goes out (Siemens Energy, Hitachi Energy, GE Vernova offer
        them for bus-transfer and small inductive or capacitive currents, IEC 62271-102 Annex B).
        On a turning blade they stand at two heights so that, closed, one crosses over the other. */
-    const horns = P.horns === 'bt' && P.variant !== 'pg', hr = 0.012;
-    const hLo = r2(0.16 + 0.0001 * c.Um), hHi = r2(hLo + 0.08);
-    const horn = (q, pts) => q.tube(pts, hr, 'cu');
+    const horns = P.horns === 'bt' && P.variant !== 'pg';
+    const hLo = Math.max(r2(0.16 + 0.0001 * c.Um), P.variant === 'cb' ? nf * 0.013 + 0.07 : 0), hHi = r2(hLo + 0.08);
     const style = P.supStyle || (indiv ? 'tube' : 'lattice');
 
     if (P.variant === 'pg') {
       const dx = ctx.link ? ctx.link.dx : ctx.ph.map(() => 0);
-      const reach = interp(PG_REACH, c.Um)[0];
+      const reach = interp(PG_REACH, c.Um)[0], ro = { r: r0.r * 0.75, rc: r0.rc * 0.8 };
       // Under a busbar the pedestal rises (never the arms stretch) so the counter contact falls in reach
       ctx.ph.forEach((y, k) => {
         const x = dx[k], busZ = ctx.link ? (ctx.link.zs?.[k] ?? ctx.link.z) : null;
-        const zfc = busZ == null ? null : busZ - 0.35;
+        const hang = busZ == null ? null : ctx.link.on ? { on: ctx.link.on[k], n: ctx.link.n, r: ctx.link.r } : { on: [[0, 0, busZ], [0, 0, busZ]], n: 1, r: 0.015 };
+        const zfc = hang && contactZ(hang);
         const zi2 = zfc != null ? Math.max(zi, zfc - 0.09 - reach - 0.38 - C) : zi;
-        const zf1p = zi2 - bh, zf0p = zf1p - fh;
+        const zf1p = zi2 - bh, zf0p = zf1p - fh, neck = 0.05 + 0.00005 * c.Um;
         const rc = pedestal(g, x, y, zf0p, style, colR(zf0p, c));
-        g.box(x - 0.15, y, zf0p, 0.9, 0.3, fh, 'galv');                 // bearing frame
-        g.cyl(x, y, zf1p, 0.15, bh, 'galv');
-        g.cyl(x - 0.45, y, zf1p, 0.13, bh, 'galv');
+        frame(g, y, x - 0.6, x + 0.3, zf0p, fh, [x], [[x - 0.59, x - 0.25], [x - 0.2, x + 0.2]], c, 0.15);
+        seat(g, x, y, zf1p, bh, rf, false);
+        seat(g, x - 0.45, y, zf1p, bh, ro.rc * 1.7 + 0.03, true, neck, zf1p + 0.068);
         column(g, x, y, zi2, C, ri, P.mat);
-        column(g, x - 0.45, y, zi2, C, { r: ri.r * 0.75, rc: ri.rc * 0.8 }, P.mat);   // rotating insulator
-        const zh = zi2 + C;
-        // The gearbox on the support insulator and the rotating insulator beside it; the balance
-        // springs in tubes along its sides
-        g.box(x - 0.15, y, zh, 0.8, 0.4, 0.38, 'alu');
-        for (const side of [-1, 1]) g.cylAx([x - 0.5, y + side * 0.25, zh + 0.2], [x + 0.2, y + side * 0.25, zh + 0.2], 0.06, 'alu');
-        palm(g, x + 0.25, y, zh + 0.19, 0.35);
-        const zb = zh + 0.38;
-        /* The scissor: two lower arms on bearings on the gearbox (pivots x +- b), driven round
-           opposite ways, and two upper arms pinned to them at the knees and to the head at the top.
-           Each upper arm turns back as far as its lower arm turns, so the head rises and falls
-           straight and level. On the head two contact jaws close round the fixed contact, a
-           tube hung from the busbar. Opening, the jaws let go first, then the arms fold down
-           nearly flat; closing, the arms rise and the jaws close last. */
-        const b = 0.1, z0 = zb + 0.09, hj = 0.3, rw = 0.025;
-        const zfx = zfc != null ? zfc : z0 + reach;
-        const ra = r2(0.032 + 0.00003 * c.Um), ru = r2(0.026 + 0.00002 * c.Um), py = ru + ra + 0.012;
-        let L = (reach - hj) / (2 * Math.sin(1.257));                    // 72 degrees closed at full reach
-        const H = Math.max(0.6, zfx - hj - z0);
-        L = Math.max(L, H / (2 * 0.97));
-        const ac = Math.asin(H / (2 * L)), ao = 8 * Math.PI / 180, th = ac - ao, z1 = z0 + H;
-        const ARMS = { t0: 0.1, t1: 1 }, JAWS = { t0: 0, t1: 0.15 };
-        const chain = s => {
-          const knee = [x + s * (b + L * Math.cos(ac)), y, z0 + L * Math.sin(ac)];
-          return {
-            knee, steps: [
-              Object.assign({ p: [x + s * b, y, z0], a: [0, s, 0], ang: th }, ARMS),
-              Object.assign({ p: knee, a: [0, s, 0], ang: -2 * th }, ARMS),
-              Object.assign({ p: [x + s * b, y, z1], a: [0, s, 0], ang: th }, ARMS),
-              Object.assign({ p: [x + s * 0.07, y, z1 + 0.14], a: [0, s, 0], ang: 0.7 }, JAWS),
-            ]
-          };
-        };
-        const pinY = (q, X, Z, w, r = 0.03, nuts = true) => { const n = q.cylAx([X, y - w, Z], [X, y + w, Z], r, 'steel'); n.pin = 1; if (nuts) for (const sd of [-1, 1]) bolt(q, [X, y + sd * w, Z], [0, sd, 0], 0.02); };
-        for (const s of [-1, 1]) {
-          const ch = chain(s), [kx, , kz] = ch.knee;
-          for (const side of [-1, 1]) g.box(x + s * b, y + side * (py + ra + 0.025), zb, 0.12, 0.03, 0.15, 'alu');   // bearing lugs
-          pinY(g, x + s * b, z0, py + ra + 0.045);
-          moving(g, open, { k: 'seq', steps: ch.steps.slice(0, 1) }, q => {                  // lower arm, a pair of tubes
-            for (const side of [-1, 1]) q.tube([[x + s * b, y + side * py, z0], [kx, y + side * py, kz]], ra, 'alu');
-            pinY(q, kx, kz, py + ra + 0.02, 0.028);
-          });
-          moving(g, open, { k: 'seq', steps: ch.steps.slice(0, 2) }, q => {                  // upper arm
-            q.tube([[kx, y, kz], [x + s * b, y, z1]], ru, 'alu');
-          });
-          moving(g, open, { k: 'seq', steps: ch.steps }, q => {                               // contact jaw, a pair of fingers
-            const xp = x + s * 0.07, zp = z1 + 0.14, xf = x + s * (rw + 0.012);
-            for (const side of [-1, 1]) {
-              const yy = y + side * 0.035;
-              q.tube([[xp, yy, zp], [xf, yy, zfx - 0.07]], 0.014, 'alu');
-              q.tube([[xf, yy, zfx - 0.07], [xf, yy, zfx + 0.018], [x + s * 0.016, yy, zfx + rw + 0.013]], 0.012, 'cu');
-            }
-            pinY(q, xp, zp, 0.078, 0.018, false);
-          });
-        }
-        moving(g, open, { k: 'seq', steps: chain(1).steps.slice(0, 3) }, q => {                // the head: a fork for the upper arms
-          for (const side of [-1, 1]) q.box(x, y + side * (ru + 0.03), z1 - 0.07, 2 * b + 0.16, 0.02, 0.19, 'alu');
-          q.box(x, y, z1 + 0.07, 2 * b + 0.16, 2 * (ru + 0.04), 0.05, 'alu');
-          for (const s of [-1, 1]) for (const side of [-1, 1]) q.box(x + s * 0.07, y + side * 0.065, z1 + 0.12, 0.06, 0.02, 0.04, 'alu');
-          for (const s of [-1, 1]) { const n = q.cylAx([x + s * b, y - ru - 0.045, z1], [x + s * b, y + ru + 0.045, z1], 0.026, 'steel'); n.pin = 1; }
-          if (big) q.ring(x, y, z1 + 0.07, 0.3, 0.035);
-        });
-        // The fixed contact: a tube along the busbar, hung from it by two clamps
-        g.cylAx([x, y - 0.5, zfx], [x, y + 0.5, zfx], rw, 'alu');
-        for (const side of [-1, 1]) {
-          g.cylAx([x, y + side * 0.42, zfx], [x, y + side * 0.42, zfx + 0.3], 0.018, 'alu');
-          g.box(x, y + side * 0.42, zfx + 0.29, 0.12, 0.08, 0.12, 'alu');
-        }
-        if (big) g.ring(x, y, zh - 0.12, 0.3, 0.035);
+        column(g, x - 0.45, y, zi2, C, ro, P.mat);                                                // operating insulator
+        const zh = zi2 + C, zfx = zfc != null ? zfc : zh + 0.47 + reach;
+        const gap = pantograph(g, x, y, { c, open, big, hv, zh, zfx, reach, R, Ir, nf, hang });
         // The motor mechanism on the pedestal: its shaft rises beside the bearing frame to a lever,
-        // and a rod turns the lever on the rotating insulator's bearing (both swing on the
+        // and a rod turns the lever on the operating insulator's bearing (both swing on the
         // mechanism's side, so the rod passes clear of the support insulator)
         const ym = y + rc + 0.22, zlp = zf1p + 0.05, a0 = QUARTER / 2;
-        mechFittings(g, x, ym, mechBox(g, x, ym, zlp - 0.025, false, y + rc));
+        mechFittings(g, x, ym, mechBox(g, x, ym, zlp - 0.025, false, y + rc), zlp - 0.09, open);
         g.box(x, (y + 0.15 + ym + 0.05) / 2, zlp - 0.085, 0.08, ym + 0.05 - y - 0.15, 0.025, 'galv');
         g.cyl(x, ym, zlp - 0.09, 0.04, 0.035, 'galv');
-        const mt = lever(g, open, x, ym, zlp, 0.2, a0, QUARTER, 0.045, false);
-        const pt = lever(g, open, x - 0.45, y, zlp, 0.2, a0, QUARTER, 0.145);
-        rodLink(g, open, mt, pt, zlp, parallel([x, ym], mt, zlp, QUARTER), 0.02);
-        term.push({ a: [x, y, zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
-        ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5, contactGap: Math.max(0, zfx - (z1 + hj)) });
+        const mt = lever(g, open, x, ym, zlp, 0.2, a0, QUARTER, 0.024);
+        const pt = lever(g, open, x - 0.45, y, zlp, 0.2, a0, QUARTER, neck, { stop: zf1p });
+        rodLink(g, open, mt, pt, zlp + 0.0375, parallel([x, ym], mt, zlp, QUARTER), 0.02);
+        term.push({ a: [x, y, busZ ?? zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
+        ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5, contactGap: gap });
       });
-      return { prims: g.p, term };
+      return { prims: g.p, term, land: { h: R.t / 2 } };
     }
 
-    // A vertical break's operating insulator stands beside its hinge column, clear of its sheds
-    const xo = -A / 2 + r2(2 * ri.r + 0.08);
+    // A vertical break's operating insulator stands beside its hinge column, clear of its sheds. It
+    // carries the drive's torque and no pull, so the short-time current leaves its girth alone
+    const xo = -A / 2 + r2(r0.r + Math.max(r0.r, ri.r) + 0.08), slim = x => P.variant === 'vb' && x === xo, rfx = x => (slim(x) ? r0.rc * 1.7 + 0.03 : rf);
     const cols = P.variant === 'db' ? [-A / 2, 0, A / 2] : P.variant === 'vb' ? [-A / 2, xo, A / 2] : [-A / 2, A / 2];
     const rotating = P.variant === 'cb' ? cols : P.variant === 'db' ? [0] : [xo];
     const line = ctx.lineSide || 1;
@@ -276,38 +630,24 @@ def({
     const xd = P.variant === 'db' ? 0 : rotating[0];     // the column the mechanism drives
     const sup = indiv ? null : support(g, ctx, P, [-A / 2, A / 2], zf0);
     const zt = zi + C;                                   // the top flange of the insulator columns
-    // The contacts: a flat copper knife (wm wide, tm thick) slides out sideways from between an
-    // upper and a lower row of spring-loaded fingers, the way a horizontally turning blade leaves
-    // its jaw. Nothing stands beside the knife, so nothing is in its way.
-    const tm = r2(0.016 + 0.00002 * c.Um), wm = Math.max(0.06, rb * 1.5), rf = 0.011, lf = r2(0.08 + 0.00016 * c.Um);
-    const fingers = (q, xFace, dir, zc, n = 3) => {
-      for (const side of [-1, 1]) {
-        const zf = zc + side * (tm / 2 + rf);
-        for (let i = 0; i < n; i++) {
-          const yf = y0 => y0 + (i - (n - 1) / 2) * (wm / n);
-          q.fin.push([xFace, xFace + dir * lf, zf, yf]);
-        }
-      }
-    };
-    const drawFingers = (q, y, list) => {
-      for (const [x0, x1, zf, yf] of list) q.cylAx([x0, yf(y), zf], [x1, yf(y), zf], rf, 'cu');
-    };
-    const zh = zt + (big ? 0.22 : 0.15);                 // top of a rotating head, where the arm is clamped
-    const zb = zh + 0.06;                                 // the current path's centre line
-    const Lb = Math.min(C + bh - 0.22, A + 0.3);         // earthing blade length
-    let top = zb + (big ? 0.04 : 0), reachTip = 0;
-    // The drive: the levers' height, just above the base frame and under a folded earthing blade,
-    // and their length, as long as the room to the next column allows (Q: a quarter turn)
-    // and their length, as long as the room to the next column allows: the run of tube past the
-    // driven column clears its bearing (xoff out) and, carried round, the next column's
-    const zl = zf1 + 0.05, pins = [];
-    const D = P.variant === 'cb' ? A - 0.16 : P.variant === 'db' ? A / 2 - 0.13 : A / 2 - 0.13 - xo;
+    const zb = zt + Math.max(big ? 0.28 : 0.21, rb + 0.15);   // a turning head's current path, clear over its terminal
+    const T = P.variant === 'cb' ? tieOf(A, bh, c.Um) : null, neck = T ? T.neck : 0.05 + 0.00005 * c.Um;
+    // The drive: the levers' height, just above the base frame (over a centre break's tie rod) and
+    // under a folded earthing blade
+    const zl = zf1 + (T ? 0.042 + 2 * T.r : 0.05), rE = clamp(0.026 * Math.sqrt(Ik / 40), 0.02, 0.042);
+    const zr = Math.max(zf1 + 0.16, zl + 0.118);          // the folded earthing blade's height, its contact clear over the rods
+    const Lb = Math.min(C + bh - 0.22, A + 0.3, zt - 0.16 - zr);   // and length, its tip clear under the contact
+    const zk = Math.min(zl - 0.085, zf1 - 0.02);         // the mechanism shaft's bearing bracket, under a tie rod's lever
+    // The levers' length, as long as the room to the next column allows: the run of tube past the
+    // driven column clears its insulator's flange (xoff out) and, carried round, the next column's
+    const pins = [], level = zl + 0.0655 > zi - 0.031, hug = level ? rfx(xd) + 0.024 : 0.19, xmin = Math.max(0.19, hug), rn = level ? Math.max(0.13, rf + 0.005) : 0.13;
+    const D = P.variant === 'cb' ? A - 0.16 : P.variant === 'db' ? A / 2 - rn : A / 2 - rn - xo;
     const rd0 = D - 0.025 >= 0.27 ? Math.min(0.3, D - 0.025) : Math.max(0.2, Math.min(0.27, (D - 0.215) / 0.293));   // at least the clamp's radius and an arm
     /* The drive's tubes cross the earthing blades' lines, where each folded blade's rest stands
-       on the frame (as earthBlade places it). The lever is shortened, or the run moved past a
-       rest, until nothing the drive carries round meets one. */
-    const yo0 = ri.r + 0.14;
-    const rests = esSides.map(s => ({ x: hinge(s) - s * Math.max(0.19, Math.min(Lb, zt - 0.32 - zf1) - 0.22), y: s * yo0 }));
+       off the frame (as earthBlade places it). The lever is shortened, or the run moved past a
+       rest, until nothing the drive carries round meets one; where the columns leave no room for
+       that, the run hugs the driven column's flange on a shorter lever yet. */
+    const rests = esSides.map(s => ({ x: hinge(s) - s * Math.max(0.16, Lb - 0.22), y: s * yo }));
     const meets = (r, xo2) => {
       const c2 = r * Math.SQRT1_2, sw = r - c2, x1 = xd + Math.max(c2, xo2) + sw + 0.025;
       return x1 > xd + D || rests.some(t => {
@@ -318,195 +658,44 @@ def({
         return x0 < t.x + 0.04 && xr1 > t.x - 0.04;
       });
     };
-    let rd = r2(rd0), xoff = Math.max(rd * Math.SQRT1_2, 0.19);
-    search: for (let r = r2(rd0); r >= 0.2; r = r2(r - 0.01)) {
-      for (const xo2 of [Math.max(r * Math.SQRT1_2, 0.19), ...rests.flatMap(t => [t.x + 0.065 - xd, t.x - 0.065 - (r - r * Math.SQRT1_2) - xd])]) {
-        if (xo2 >= 0.19 && !meets(r, xo2)) { rd = r; xoff = xo2; break search; }
+    let rd = r2(rd0), xoff = Math.max(rd * Math.SQRT1_2, xmin);
+    search: for (const [x0, least] of [[xmin, 0.2], [hug, 0.16]]) for (let r = r2(rd0); r >= least; r = r2(r - 0.01)) {
+      for (const xo2 of [Math.max(r * Math.SQRT1_2, x0), ...rests.flatMap(t => [t.x + 0.065 - xd, t.x - 0.065 - (r - r * Math.SQRT1_2) - xd])]) {
+        if (xo2 >= x0 && !meets(r, xo2)) { rd = r; xoff = xo2; break search; }
       }
     }
     // The mechanism's cross tube runs beyond a rest on its own side
-    const yAbove = rests.some(t => t.y > 0) ? yo0 + 0.08 : 0.21;
+    const yAbove = rests.some(t => t.y > 0) ? yo + 0.08 : 0.21;
+    // The seat plates on the frame, one under columns that stand close together
+    const seats = P.variant === 'vb' ? [[-A / 2 - 0.2, xo + 0.2], [A / 2 - 0.2, A / 2 + 0.2]] : cols.map(x => [x - 0.2, x + 0.2]);
+    const pole = { cb: centreBreak, db: doubleBreak, vb: verticalBreak }[P.variant];
     ctx.ph.forEach((y, k) => {
       let rcol = 0;
       if (indiv) for (const x of [-A / 2, A / 2]) rcol = pedestal(g, x, y, zf0, style, colR(zf0, c));
-      // Base frame: a galvanised channel, its web on top under the bearings and its flanges down
-      // (the drive's tie rod and levers run inside it)
-      g.box((xL + xR) / 2, y, zf1 - CH.t, xR - xL, CH.w, CH.t, 'galv');
-      for (const side of [-1, 1]) g.box((xL + xR) / 2, y + side * (CH.w - CH.t) / 2, zf0, xR - xL, CH.t, fh - CH.t, 'galv');
+      frame(g, y, xL, xR, zf0, fh, [-A / 2, A / 2], seats, c);
       for (const x of cols) {
-        const turns = rotating.includes(x);
-        g.cyl(x, y, zf1, turns ? 0.16 : 0.13, bh, 'galv');                                      // bearing housing
-        column(g, x, y, zi, C, ri, P.mat);
-        const d = new Detail(g);
-        d.cyl(x, y, zf1 + bh * 0.3, turns ? 0.164 : 0.134, 0.018, 'steelw');
-        const rr = (turns ? 0.16 : 0.13) + 0.03;                                                 // its bolts through the web
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]) bolt(g, [x + sx * rr, y + sy * 0.06, zf1]);
+        seat(g, x, y, zf1, bh, rfx(x), rotating.includes(x), neck, zl + 0.018);
+        column(g, x, y, zi, C, slim(x) ? r0 : ri, P.mat);
       }
-      if (P.variant === 'db') {
-        // The centre column turns its head and the blade a quarter turn, flat across the bay. The
-        // blade's knives leave the fixed contacts on the outer columns sideways; the contacts stand
-        // on brackets outside the circle the knife tips sweep (radius R), so the blade clears them.
-        const R = r2(A / 2 - 0.09 - 0.4 * lf), Lt = R - lf - 0.01, cl = Math.min(0.42, 2 * (R - lf - 0.02));
-        reachTip = R;
-        moving(g, open, { k: 'rot', p: [0, y, zb], a: UP, ang: QUARTER }, q => {
-          q.cyl(0, y, zt + 0.03, 0.15, zh - zt - 0.09, 'alu');                                   // rotating head
-          q.box(0, y, zh - 0.06, cl, 0.2, 0.12, 'alu');                                           // blade clamp
-          q.tube([[-Lt, y, zb], [Lt, y, zb]], rb, 'alu');
-          for (const s of [-1, 1]) {
-            q.box(s * (R - (lf + 0.04) / 2), y, zb - tm / 2, lf + 0.04, wm, tm, 'cu');            // contact knife
-            q.cylAx([s * (Lt + 0.02), y, zb], [s * (Lt - 0.06), y, zb], rb * 1.12, 'alu');        // knife ferrule
-          }
-          if (hv) { q.ring(0, y, zt + 0.08, 0.3, 0.035); stays(q, 0, y, zt + 0.05, zt + 0.08, 0.28); }
-          for (const sx of [-1, 1]) for (const sy of [-1, 1]) bolt(q, [sx * (cl / 2 - 0.05), y + sy * 0.06, zh + 0.06]);
-          // The blade's horn at each end: up from the tube, then out over its fixed contact
-          if (horns) for (const s of [-1, 1]) {
-            const xr = s * (Lt - 0.1);
-            horn(q, [[xr, y, zb], [xr, y, zb + hLo - 0.05], [xr + s * 0.05, y, zb + hLo], [s * (R + 0.06), y, zb + hLo]]);
-            new Detail(q).box(xr, y, zb + rb * 0.7, 0.05, 0.04, 0.03, 'cu');                    // its clamp on the tube
-          }
-        });
-        for (const s of [-1, 1]) {
-          const xc = s * A / 2, xF = s * (R + 0.03);
-          g.cyl(xc, y, zt, 0.13, 0.12, 'alu');                                                   // head casting
-          g.box(xc, y, zt + 0.12, 0.16, 0.14, zb - 0.06 - zt - 0.12, 'alu');                     // contact pedestal
-          g.box((xF + s * (A / 2 + 0.05)) / 2, y, zb - 0.06, Math.abs(s * (A / 2 + 0.05) - xF), 0.13, 0.12, 'alu');   // finger holder
-          const q = { fin: [] }; fingers(q, xF, -s, zb); drawFingers(g, y, q.fin);
-          for (const side of [-1, 1]) g.box(xF - s * 0.035, y, zb + side * (tm / 2 + 2 * rf + 0.004) - 0.004, 0.07, wm + 0.02, 0.008, 'steel');   // spring plates
-          palm(g, s * (A / 2 + 0.12), y, zt + 0.06, s * 0.26);                                  // terminal pad
-          if (hv) ringAx(g, [s * (A / 2 + 0.06), y, zb], [1, 0, 0], 0.2, 0.03);                 // shield round the outer end
-          // The fixed contact's horn: up from the finger holder and back in, above the blade's horn
-          if (horns) horn(g, [[xc, y, zb + 0.05], [xc, y, zb + hHi - 0.05], [xc - s * 0.05, y, zb + hHi], [s * (R - 0.05), y, zb + hHi]]);
-        }
-        sweep(g, arc(0, y, zb, R, 0, Math.PI / 2)); sweep(g, arc(0, y, zb, R, Math.PI, 3 * Math.PI / 2));
-        top = zb + (horns ? hHi + hr : 0.06);
-      } else if (P.variant === 'vb') {
-        // Hinge end: a gearbox bridges the hinge column and the rotating insulator beside it; the
-        // insulator turns a crank inside it that lifts the blade on its hinge to stand upright.
-        // Jaw end: fingers either side of the blade's contact rod, open at the top, with guide horns.
-        const xg0 = -A / 2 - 0.2, xg1 = xo + 0.18, zg = zt + r2(0.18 + 0.0002 * c.Um);
-        const xp = -A / 2 + 0.1, zp = zg + rb * 1.35 + 0.025, rc = Math.max(0.022, rb * 0.5);
-        const xc = A / 2 + 0.04, Lv = xc - xp;
-        reachTip = Lv;
-        g.box((xg0 + xg1) / 2, y, zt, xg1 - xg0, r2(0.25 + 0.00015 * c.Um), zg - zt, 'alu');                         // hinge gearbox
-        for (const side of [-1, 1]) {
-          g.cylAx([xg0 + 0.08, y + side * r2(0.155 + 0.000075 * c.Um), (zt + zg) / 2], [xg1 - 0.08, y + side * r2(0.155 + 0.000075 * c.Um), (zt + zg) / 2], 0.05, 'alu');   // balance spring tubes
-          g.box(xp, y + side * (rb * 1.35 + 0.06), zg, 0.16, 0.03, zp - zg + 0.07, 'alu');       // hinge cheeks
-        }
-        const pin = g.cylAx([xp, y - rb * 1.35 - 0.08, zp], [xp, y + rb * 1.35 + 0.08, zp], 0.03, 'steel'); pin.pin = 1;
-        moving(g, open, { k: 'rot', p: [xp, y, zp], a: [0, -1, 0], ang: QUARTER }, q => {
-          q.cylAx([xp, y - rb * 1.35 - 0.04, zp], [xp, y + rb * 1.35 + 0.04, zp], rb * 1.35, 'alu');   // blade hub
-          q.tube([[xp, y, zp], [A / 2 - 0.17, y, zp]], rb, 'alu');
-          q.cylAx([A / 2 - 0.2, y, zp], [A / 2 - 0.13, y, zp], rb * 1.12, 'alu');                  // ferrule
-          q.cylAx([A / 2 - 0.19, y, zp], [xc, y, zp], rc, 'cu');
-          for (const side of [-1, 1]) bolt(q, [xp + 0.12, y + side * rb * 0.5, zp + rb], [0, 0, 1], 0.012);   // blade clamp bolts                                   // contact rod
-          // The blade's horn: up from the contact rod between the finger carriers, its tip turned out
-          if (horns) horn(q, [[A / 2 - 0.01, y, zp], [A / 2 - 0.01, y, zp + hLo - 0.04], [A / 2 + 0.02, y, zp + hLo]]);
-        });
-        // The jaw
-        g.cyl(A / 2, y, zt, 0.13, 0.12, 'alu');
-        const zj = zp - rc - 0.06;
-        g.box(A / 2 + 0.02, y, zt + 0.12, 0.26, 0.2, zj - zt - 0.12, 'alu');
-        for (const side of [-1, 1]) {
-          const yf = y + side * (rc + rf);
-          for (const dz of [-0.014, 0.014]) g.cylAx([A / 2 - 0.08, yf, zp + dz], [A / 2 + 0.08, yf, zp + dz], rf, 'cu');
-          g.box(A / 2, y + side * (rc + 2 * rf + 0.008), zj, 0.18, 0.016, zp + 0.03 - zj, 'alu');   // finger carrier
-          g.cylAx([A / 2, y + side * (rc + 2 * rf + 0.01), zp + 0.03], [A / 2 - 0.04, y + side * (rc + 0.16), zp + 0.24], 0.012, 'alu');   // guide horn
-        }
-        g.box(A / 2 + 0.12, y, zj, 0.04, 0.12, zp + 0.04 - zj, 'alu');                         // end stop
-        // The jaw's horn: beside the blade's plane, up from the jaw base and back over the jaw, so
-        // the blade's horn rises past it as the blade lifts
-        if (horns) {
-          const yh = y + 0.095;
-          horn(g, [[A / 2 + 0.13, yh, zj], [A / 2 + 0.13, yh, zp + hHi - 0.05], [A / 2 + 0.08, yh, zp + hHi], [A / 2 - 0.1, yh, zp + hHi]]);
-          new Detail(g).box(A / 2 + 0.13, yh, zj, 0.05, 0.03, 0.04, 'cu');                      // its foot
-        }
-        palm(g, xg0 - 0.0, y, zt + 0.06, -0.26);
-        palm(g, A / 2 + 0.16, y, zt + 0.06, 0.26);
-        if (big) { g.ring(A / 2, y, zt + 0.05, 0.3, 0.035); stays(g, A / 2, y, zt, zt + 0.05, 0.28); }
-        const pts = [];
-        for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 * i / 6; pts.push([xp + Lv * Math.cos(a), y, zp + Lv * Math.sin(a)]); }   // coarse enough that the elevations keep its top point
-        sweep(g, pts);
-        top = zp + Lv + rc;
-      } else {
-        // The crossed tie rod inside the base channel, between short levers on the two bearings'
-        // shafts, turns the columns opposite ways
-        {
-          const zc = zf0 + (fh - CH.t) * 0.4, rt = 0.11, O1 = [-A / 2, y], O2 = [A / 2, y];
-          for (const [x0] of [O1, O2]) g.cyl(x0, y, zf0 + 0.02, 0.03, fh - CH.t - 0.02, 'steel').pin = 1;   // shaft stubs
-          const t1 = lever(g, open, O1[0], y, zc, rt, -QUARTER / 2, QUARTER, 0.045, false);
-          const t2 = lever(g, open, O2[0], y, zc, rt, QUARTER / 2, -QUARTER, 0.045, false);
-          // Carried round by the first lever, then turned about its pin onto the second lever's pin open
-          const b1 = [O2[0] + rt * Math.cos(-QUARTER / 2), y + rt * Math.sin(-QUARTER / 2)];
-          const back = rot2([b1[0] - O1[0], b1[1] - O1[1]], -QUARTER), tgt = [O1[0] + back[0], O1[1] + back[1]];
-          const phi = turnTo([t2[0] - t1[0], t2[1] - t1[1]], [tgt[0] - t1[0], tgt[1] - t1[1]]);
-          rodLink(g, open, t1, t2, zc, { k: 'seq', steps: [{ p: [O1[0], y, zc], a: UP, ang: QUARTER }, { p: [t1[0], t1[1], zc], a: UP, ang: phi }] }, 0.014);
-        }
-        // Open: each column turns its head and arm 90 degrees, opposite ways, and the arms end
-        // parallel, at right angles to the frame on the same side of the pole. The knife on the
-        // left arm leaves the right arm's finger rows sideways; each arm's shield sits behind its
-        // own contact, where the other arm never reaches.
-        const e = 0.06, gap = 0.03, hl = 0.08, g0 = 0.16, Lr = A / 2 + e;
-        reachTip = Lr;
-        for (const s of [-1, 1]) {
-          const xc = s * A / 2;
-          const bc = g.cyl(xc, y, zt, 0.16, 0.05, 'alu'); bc.pin = 1;                             // stationary bearing ring, the terminal on it
-          palm(g, s * (A / 2 + 0.13), y, zt + 0.05, s * 0.26);
-          /* The current transfer from the turning head to the fixed terminal: a bundle of flexible
-             tinned copper foils wound part way round the head, which takes up its quarter turn
-             (Siemens Energy BC; Hitachi Energy, Coelme: a maintenance free flexible connection) */
-          {
-            const a0 = s > 0 ? 0 : Math.PI, n = 12, R = 0.148, zf = zt + 0.064, pts = [];
-            for (let i = 0; i <= n; i++) { const t = a0 + s * (i / n) * 0.85 * Math.PI; pts.push([xc + R * Math.cos(t), y + R * Math.sin(t), zf]); }
-            g.tube(pts, 0.012, 'cond').only3d = true;
-            new Detail(g).box(xc + s * (R + 0.012), y, zt + 0.05, 0.04, 0.045, 0.025, 'alu');                 // its clamp on the terminal ring
-          }
-          moving(g, open, { k: 'rot', p: [xc, y, zb], a: UP, ang: -s * QUARTER }, q => {
-            q.cyl(xc, y, zt + 0.05, 0.13, zh - zt - 0.11, 'alu');                                 // rotating head
-            const kl = Math.min(0.34, A * 0.3);
-            q.box(xc - s * (kl / 2 - 0.13), y, zh - 0.06, kl, 0.18, 0.12, 'alu');               // arm clamp
-            for (const side of [-1, 1]) bolt(q, [xc - s * (kl - 0.22), y + side * 0.06, zh + 0.06]);
-            const xe = s < 0 ? -g0 : e + gap + hl;
-            q.tube([[xc, y, zb], [xe, y, zb]], rb, 'alu');
-            q.cylAx([xe + s * 0.07, y, zb], [xe, y, zb], rb * 1.12, 'alu');                       // end ferrule
-            if (s < 0) q.box((-g0 - 0.04 + e) / 2, y, zb - tm / 2, e + g0 + 0.04, wm, tm, 'cu');   // the knife
-            else {
-              q.box(e + gap + hl / 2, y, zb - 0.06, hl, wm + 0.04, 0.12, 'alu');                   // finger holder
-              const f = { fin: [] }; fingers(f, e + gap, -1, zb); drawFingers(q, y, f.fin);
-              for (const side of [-1, 1]) q.box(e + gap - 0.035, y, zb + side * (tm / 2 + 2 * rf + 0.004) - 0.004, 0.07, wm + 0.02, 0.008, 'steel');
-            }
-            if (hv) ringAx(q, [s < 0 ? -g0 - 0.06 : e + gap + hl + 0.06, y, zb], [1, 0, 0], 0.17, 0.03);
-            /* The horns: the knife arm's rises from the knife and reaches high across the meeting
-               point; the finger arm's rises from its holder and reaches lower the other way. The
-               arms turn about their own columns, mirror images of each other, so the horns pass
-               only where one is above the other. */
-            if (horns) {
-              if (s < 0) horn(q, [[-0.13, y, zb], [-0.13, y, zb + hHi - 0.05], [-0.08, y, zb + hHi], [r2(0.12 + 0.0001 * c.Um), y, zb + hHi]]);
-              else horn(q, [[e + gap + hl / 2, y, zb + 0.05], [e + gap + hl / 2, y, zb + hLo - 0.05], [0.08, y, zb + hLo], [-0.08, y, zb + hLo]]);
-            }
-            if (big) { q.ring(xc, y, zt + 0.12, 0.3, 0.035); stays(q, xc, y, zt + 0.06, zt + 0.12, 0.28); }
-          });
-        }
-        sweep(g, arc(-A / 2, y, zb, Lr, 0, Math.PI / 2));
-        sweep(g, arc(A / 2, y, zb, Lr, Math.PI, Math.PI / 2));
-        if (horns) top = Math.max(top, zb + hHi + hr);
-      }
+      if (T) tieRod(g, open, y, A, zf1, T);
+      const top = pole(g, y, { c, A, rb, nf, zt, zb, open, big, hv, horns, hLo, hHi, R, Ir, rf, xo });
       // Integral earthing switches: one per side, on opposite sides of the frame
-      for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + 0.1), Lb, closed: P[s === line ? 'earthB' : 'earthA'] === 'closed' });
       const zpad = zt + (P.variant === 'cb' ? 0.05 : 0.06);
+      for (const s of esSides) earthBlade(g, { xh: hinge(s), s, y, yc: y + s * yo, zf1, zt, xs: s * (A / 2 + rf + 0.065), Lb, closed: P[s === line ? 'earthB' : 'earthA'] === 'closed', zr, r: rE, heavy: Ik > 40, zpad: zpad - R.t / 2 });
       term.push({ a: [-(A / 2 + 0.34), y, zpad], b: [A / 2 + 0.34, y, zpad] });
       ctx.live.push({ k, lowZ: zt, insBase: zi, halfW: bladeReach(P, c).halfW, reach: bladeReach(P, c).reach, top });
       // The drive lever on the driven column's bearing, with its stops
-      pins.push(lever(g, open, xd, y, zl, rd, -QUARTER / 2, QUARTER, 0.175));
+      pins.push(lever(g, open, xd, y, zl, rd, -QUARTER / 2, QUARTER, neck, T ? {} : { stop: zf1 }));
       // On individual supports each pole has its own mechanisms: the main one's shaft rises beside
       // the frame to a lever level with the column's, in a bearing on a bracket off the channel
       if (indiv) {
-        const xm = -A / 2, ym = y + Math.max(rcol + 0.22, 0.43);   // clear of the pole lever and its stops
+        const xm = -A / 2, ym = y + Math.max(rcol + 0.22, 0.43);   // clear of the pole lever
         const mb = mechBox(g, xm, ym, zl - 0.025, false, y + rcol);
-        mechFittings(g, xm, ym, mb);
+        mechFittings(g, xm, ym, mb, zk - 0.005, open);
         if (esSides.length) keyLock(g, xm, ym, mb, keyAt === 0);
-        g.box(xm, (y + CH.w / 2 + ym + 0.05) / 2, zl - 0.085, 0.08, ym + 0.05 - y - CH.w / 2, 0.025, 'galv');
-        g.cyl(xm, ym, zl - 0.09, 0.04, 0.035, 'galv');
-        const mt = lever(g, open, xm, ym, zl, rd, -QUARTER / 2, QUARTER, 0.045, false);
+        g.box(xm, (y + CH.w / 2 + ym + 0.05) / 2, zk, 0.08, ym + 0.05 - y - CH.w / 2, 0.025, 'galv');
+        g.cyl(xm, ym, zk - 0.005, 0.04, 0.035, 'galv');
+        const mt = lever(g, open, xm, ym, zl, rd, -QUARTER / 2, QUARTER, 0.024);
         driveTrain(g, open, [xm, ym], mt, [pins[k]], xd + xoff, Math.max(mt[1], y + yAbove), zl, QUARTER);
         for (const s of esSides) {
           const ym = y - rcol - 0.2;
@@ -523,12 +712,12 @@ def({
       // carries every pole's lever round with it
       const ym = sup.y1 + sup.w / 2 + 0.22, xm = -A / 2, yb = sup.y1 + sup.w / 2;
       const mb = mechBox(g, xm, ym, zl - 0.025, false, sup.y1 + sup.w / 2);
-      mechFittings(g, xm, ym, mb);
+      mechFittings(g, xm, ym, mb, zl - 0.09, open);
       if (esSides.length) keyLock(g, xm, ym, mb, keyAt === 0);
       g.box(xm, yb, zf0, 0.06, 0.06, zl - 0.085 - zf0, 'galv');                                  // bearing post
       g.box(xm, (yb + ym + 0.05) / 2, zl - 0.085, 0.08, ym + 0.05 - yb, 0.025, 'galv');
       g.cyl(xm, ym, zl - 0.09, 0.04, 0.035, 'galv');
-      const mt = lever(g, open, xm, ym, zl, rd, -QUARTER / 2, QUARTER, 0.045, false);
+      const mt = lever(g, open, xm, ym, zl, rd, -QUARTER / 2, QUARTER, 0.024);
       driveTrain(g, open, [xm, ym], mt, pins, xd + xoff, mt[1], zl, QUARTER);
       // The earthing switch drive on the other end leg, its shaft through the blade hinges
       for (const s of esSides) {
@@ -538,6 +727,6 @@ def({
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }
     }
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { h: R.t / 2 } };
   },
 });

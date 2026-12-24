@@ -54,7 +54,7 @@ import { cleanSheetSet, viewIn, pruneSheets } from './sheetset.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
-export const VERSION = 2;
+export const VERSION = 3;
 
 export const SCHEMES = {
   sbb: 'Single busbar',
@@ -392,7 +392,7 @@ export function normalise(src) {
   const bends = [];
   for (const it of Array.isArray(src.items) ? src.items : []) {
     if (!it || !DEFS[it.type] || DEFS[it.type].kind !== 'item') continue;
-    const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P) };
+    const item = { id: seen(str(it.id, 'i' + (++maxId))), type: it.type, x: num(it.x, 0), y: num(it.y, 0), rot: num(it.rot, 0), desig: str(it.desig, DEFS[it.type].desig), P: cleanP(it.type, it.P, num(src.v, 1)) };
     mark(item, it);
     if (typeof it.name === 'string') item.name = it.name;
     if ((it.type === 'tx' || it.type === 'zig') && typeof it.ner === 'string') item.ner = it.ner;
@@ -486,7 +486,7 @@ function cleanRuns(src) {
 }
 
 // Keep only parameters the component knows, as numbers or one of its options.
-function cleanP(type, P) {
+function cleanP(type, P, v = VERSION) {
   const out = {}, defn = DEFS[type];
   if (!P || typeof P !== 'object' || !defn) return out;
   for (const p of defn.params) {
@@ -501,6 +501,14 @@ function cleanP(type, P) {
     const d = resolveParams(defn, out, {}).pitch;
     if (+P.W / 3 > d) out.pitch = Math.round(+P.W / 3 * 100) / 100;
   }
+  // Before version 3 a transformer's impedance did not size its tank: one set by hand keeps the tank
+  // and the oil the design was drawn with
+  if (type === 'tx' && v < 3 && 'z' in out) {
+    const { z, ...rest } = out, was = resolveParams(defn, rest, {}), now = resolveParams(defn, out, {});
+    for (const k of ['L', 'W', 'oil']) if (!(k in out) && now[k] !== was[k]) out[k] = was[k];
+  }
+  // Nor did a variable reactor's lowest rating: its tank stays the one drawn for the usual 50%
+  if (type === 'reactor' && v < 3 && out.reg === 'vsr' && 'vmin' in out && !('vwind' in out)) out.vwind = 50;
   return out;
 }
 

@@ -44,10 +44,13 @@ scene.add(floor);
 const camera = new T.PerspectiveCamera(24, W / H, 0.05, 2000);
 let model = null;
 
-window.showGLB = async (url) => {
+/* o (the audit's look.mjs): dir, the side to look from (y up); at and r, a point and the radius
+   round it to fill the picture with; extra, a switch's moving parts, posed. */
+window.showGLB = async (url, o = {}) => {
   if (model) { scene.remove(model); model = null; }
   const g = await new GLTFLoader().loadAsync(url);
   model = g.scene;
+  if (o.extra) model.add(o.extra);
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(model);
   const box = new T.Box3().setFromObject(model);
@@ -57,17 +60,23 @@ window.showGLB = async (url) => {
   renderer.clippingPlanes[0].constant = 0.001 - grade;
   box.min.y = grade;
   const size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
-  const R = size.length() / 2;
+  let R = size.length() / 2;
   floor.scale.set(R * 8, R * 8, 1);
   floor.position.set(c.x, grade - 0.002, c.z);
   // From the front left, a little above: the angle a maker's catalogue picture takes
-  const dir = new T.Vector3(-0.95, 0.5, 1.15).normalize();
+  const dir = (o.dir ? new T.Vector3(...o.dir) : new T.Vector3(-0.95, 0.5, 1.15)).normalize();
+  if (o.at) c.set(...o.at);
+  if (o.r) R = o.r;
+  camera.aspect = innerWidth / innerHeight;
+  renderer.setSize(innerWidth, innerHeight);
   const dist = R / Math.sin(T.MathUtils.degToRad(camera.fov / 2)) * 0.92;
   camera.position.copy(c).addScaledVector(dir, dist);
   camera.near = dist / 50; camera.far = dist * 10;
   camera.lookAt(c);
   camera.updateProjectionMatrix();
-  sun.position.copy(c).add(new T.Vector3(-R * 1.5, R * 3, R * 2));
+  // Lit over the left shoulder of whoever looks, for a side the page's picture does not show
+  const az = o.dir ? Math.atan2(dir.x, dir.z) - Math.atan2(-0.95, 1.15) : 0;
+  sun.position.copy(c).add(new T.Vector3(-R * 1.5, R * 3, R * 2).applyAxisAngle(new T.Vector3(0, 1, 0), az));
   sun.target.position.copy(c);
   const s = sun.shadow.camera;
   s.left = s.bottom = -R * 1.6; s.right = s.top = R * 1.6; s.near = 0.1; s.far = R * 8;
