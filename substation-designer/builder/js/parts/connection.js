@@ -7,8 +7,8 @@
 
      cond, tube  a phase conductor in the yard, flexible or a tube: both ends on points of one voltage,
                  the lowest point above H (rules.js)
-     line        a span of an overhead line, from the yard's external connection point (a gantry's
-                 dead ends) to the first structure outside
+     line        a span of an overhead line, between a gantry's dead ends and a tower or pole, or
+                 between two of them
      cable       an HV or MV power cable, along the trenches and ducts and counted in their fill
      lv          a station service cable at 400 V, the same
      neu         a neutral's cable to its earthing resistor, the same
@@ -48,7 +48,7 @@ def({
     { k: 'kind', label: 'What it is', opts: CONN_KINDS, def: () => 'cond', tipOpts: {
       cond: 'checked for its voltage and the clearance H.',
       tube: 'rigid, on post insulators, checked as a conductor.',
-      line: 'the slack span from a gantry to the first tower or pole.',
+      line: 'the slack span between a gantry and a tower or pole, or between two of them.',
       cable: 'from a sealing end or a cable box, counted in the trench fill.',
       lv: '400 V, from an auxiliary transformer or a generator to its board.',
       neu: 'from a transformer\'s neutral to its earthing resistor.',

@@ -200,7 +200,11 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const ins = Math.min(...pts.map((a,i) => st.poly
       ? edgeRoom(a, pts[(i+1)%pts.length], road ? st.boundary : f)
       : road ? onLand(a) : inset(a)));
-    if (R.item.type === 'tower') continue;   // (a line's first structure stands outside)
+    // (a tower stands where its line needs it, inside the fence or past it, and never across it)
+    if (R.item.type === 'tower') {
+      if (ins < 0 && pts.some(p => inset(p) > 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + ' stands across the fence', 'Move it inside the fence, or clear of it on the line\u2019s side.', '');
+      continue;
+    }
     if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
     else if ((isTx(R.item.type) || R.item.type === 'reactor') && R.term.hv) {
       const sf = safety(insulationAt(d, R.P.hv)), E = sf.E / 1000;
@@ -343,7 +347,7 @@ function bayChecks(b, yi, S, d, add) {
 export function footprint(R) {
   const P = R.P, out = R.out;
   let hx, hy, cx = 0, cy = 0;
-  if (out.foot) { hx = out.foot.x; hy = out.foot.y; }
+  if (out.stand || out.foot) { hx = (out.stand || out.foot).x; hy = (out.stand || out.foot).y; }
   else if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'bld' || R.item.type === 'kiosk') { hx = P.L / 2; hy = P.W / 2; }
   else if (R.item.type === 'fw') { hx = P.L / 2; hy = P.T / 2; }
   else {

@@ -712,7 +712,7 @@ function alongRow(band, u, seg) {
 // What the end of a conductor is on when the diagram does not draw it (a tower, a building); '' for a loose one
 function offName(d, e) {
   const it = e && e.o && d.items.find(i => i.id === e.o);
-  return it ? (it.desig || (DEFS[it.type] || {}).desig || '') + (/^c\d$/.test(e.t) ? ' circuit ' + e.t[1] : '') : '';
+  return it ? (it.desig || (DEFS[it.type] || {}).desig || '') + (/^[cl]\d$/.test(e.t) ? ' circuit ' + e.t[1] : '') : '';
 }
 
 /* Where things are on the diagram, in its own units, for editing it (app.js, ui/stage.js): each

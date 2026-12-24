@@ -1,7 +1,16 @@
 /* Transmission tower (tower): one component of the library, in a file of its own (library.js
-   gathers them). The first support of an overhead line outside the substation, or any support
-   along it, sized for the line's voltage. What it shares with the yard's steelwork (strain strings,
-   bundles, earthwire peaks, the line's catenary) is in structures.js.
+   gathers them). Any support of an overhead line, sized for the line's voltage: the first one
+   outside the substation, one further along it, or one inside the fence that carries the line where
+   the gantry stands far from it. What it shares with the yard's steelwork (strain strings, bundles,
+   earthwire peaks, the line's catenary) is in structures.js.
+
+   What a line can be joined to (term, each a point a phase, the arms from the bottom up): c1, c2 the
+   dead ends of its two circuits towards the substation, l1, l2 the ones towards the line, ew its
+   peaks, cab the cables of a transition. A suspension string has one clamp for both ways.
+
+   How the line round it bears on it (ctx): approach and away, { c1, c2 } each, where the spans
+   behind and beyond go, so its strings pull that way; strung, which sides have a line or a shield
+   wire of the design's on them, whose own stub of line is not drawn.
 
    Local frame: x along the line, +x towards the line and -x back towards the substation; y across
    it (+y the left looking along +x); z up from ground. A terminal (dead-end) structure strains the
@@ -117,11 +126,13 @@ def({
   build(P, ctx = {}) {
     const g = new Geo(), dt = new Detail(g), heads = new Heads(g), Um = umOf(P.kv), k = classOf(P.kv), n = clearanceN(k.Um, k.LI, k.SI);
     const N = n.pe / 1000, Ls = Math.max(0.3, P.ins), nb = bundleN(Um), rc = (k.cond || 0.03) / 2;
-    const term = { c1: [], c2: [], ew: [], cab: [] }, form = P.form, flat = isFlat(form), D = towerDims(form, Um);
+    const term = { c1: [], c2: [], l1: [], l2: [], ew: [], cab: [] }, form = P.form, flat = isFlat(form), D = towerDims(form, Um);
     const strung = s => flat ? s === 1 : P.circ === '2' || (P.circ === 'l' ? s === 1 : s === -1);
     const trans = flat && P.cable === 'yes', tension = trans || P.duty !== 'susp';
     const sp = BUNDLE_SP, subs = (nb >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : nb === 2 ? [[1, 0], [-1, 0]] : [[0, 0]]).map(([a, b]) => [a * sp / 2, b * sp / 2]);
     const plain = q => { q.only2d = true; return q; };   // the simple shape the drawings keep
+    // The stub of line it shows of itself each way, and of the shield wires
+    const on = ctx.strung || {}, front = on.line ? 0 : P.span, rear = on.sub ? 0 : P.back, ewFront = on.ewLine ? 0 : front, ewRear = on.ewSub ? 0 : rear;
     /* The line's turn at the tower: it stands square to the middle of the turn, so the line leaves half
        the angle to one side of x and comes in half to the same side. turn 0 to 1 at 90 degrees. */
     const dev = tension && !trans ? P.dev * Math.PI / 180 : 0, turn = Math.abs(dev) * 2 / Math.PI, wide = 1 + 1.04 * turn;
@@ -200,7 +211,7 @@ def({
           string(at(fa, y), e, S);
         }
       } else {
-        dt.cylAx(at(0.07 * m), at(fa), 0.016, 'galv'); dt.cylAx(at(L - fb), at(L - 0.03), 0.02, 'galv');
+        dt.cylAx(at(0.07 * m), at(fa + 0.04), 0.016, 'galv'); dt.cylAx(at(L - fb - 0.04), at(L - 0.03), 0.02, 'galv');   // (each link's ball in the cap of the disc it holds)
         string(at(fa), e, S);
       }
       // The dead ends: pressed on each conductor, each with its eye back to the yoke
@@ -210,7 +221,8 @@ def({
         dt.cylAx(at(L - 0.05, oy, oz), at(L + 0.42, oy, oz), rc + 0.022, 'alu');
       } else if (two) dt.cylAx(yk[1].map((v, i) => v + e[i] * 0.1), at(L - 0.1), 0.02, 'galv');
       if (nb < 2 || !each) g.cylAx(at(L - 0.1), at(L + (each ? 0.42 : 0.15)), rc + 0.022, 'alu');
-      if (horned) { const bend = Math.min(0.2, S * 0.12); horn(at(fa - 0.02), w, e, bend); horn(at(L - fb + 0.04), w, e.map(v => -v), bend); }
+      // (on the yokes, where two strings leave nothing between them)
+      if (horned) { const bend = Math.min(0.2, S * 0.12); horn(at(two ? fa - 0.1 * m : fa - 0.02), w, e, bend); horn(at(two ? L - fb + 0.12 * m : L - fb + 0.04), w, e.map(v => -v), bend); }
       if (Um >= 362) ring(at(fa + S - pitch), e, nn, two ? sp / 2 : 0, at(L - fb + 0.12 * m));
     };
     /* A suspension set from the plate at A down to its clamps at C (the centre of the bundle). pilot: the
@@ -226,7 +238,7 @@ def({
         dt.cylAx(at(0.08), at(fa - 0.2), 0.02, 'galv');
         yoke(dt, at(fa - 0.13), e, nn, [[-0.1, -0.05], [-0.1, 0.05], [0, b2], [0.07, b2], [0.07, -b2], [0, -b2]], [circle(0.035, 10, 0.01, 0)]);
         for (const s of [-1, 1]) { dt.cylAx(at(fa - 0.08, s * sp / 2), at(fa, s * sp / 2), 0.02, 'galv'); string(at(fa, s * sp / 2), e, S); }
-      } else { dt.cylAx(at(0.07 * m), at(fa), 0.016, 'galv'); string(at(fa), e, S); }
+      } else { dt.cylAx(at(0.07 * m), at(fa + 0.04), 0.016, 'galv'); string(at(fa), e, S); }
       // Below: a socket clevis to each string, the yoke, and a clamp under it for each conductor
       const lo = at(L - (big ? sp / 2 + 0.05 : nb > 1 ? 0.2 : 0.09));
       for (const s of two ? [-1, 1] : [0]) dt.cylAx(at(fa + S, s * sp / 2), [lo[0], lo[1] + s * sp / 2, lo[2]], 0.02, 'galv');
@@ -238,7 +250,7 @@ def({
         dt.ext([p[0], p[1] - 0.035, p[2]], [0, 1, 0], 0.07, [[-0.2, -0.01], [-0.16, c + 0.022], [0.16, c + 0.022], [0.2, -0.01], [0.09, -c - 0.018], [0.03, -0.1], [-0.03, -0.1], [-0.09, -c - 0.018]], 'alu', { u: [1, 0, 0] });
         if (!pilot) dt.tube([-1.1, 0, 1.1].map(x => [p[0] + x, p[1], p[2] - 0.16 * Math.abs(x)]), c + 0.006, 'alu');   // armour rods, falling with the span
       }
-      if (horned && !pilot) { const bend = Math.min(0.24, S * 0.1); horn(at(fa - 0.02), w, e, bend); horn(at(fa + S + 0.04), w, e.map(v => -v), bend); }
+      if (horned && !pilot) { const bend = Math.min(0.24, S * 0.1); horn(at(two ? fa - 0.1 : fa - 0.02), w, e, bend); horn(two ? lo : at(fa + S + 0.04), w, e.map(v => -v), bend); }
       if (Um >= 362 && !pilot) ring(at(fa + S - pitch), e, nn, two ? sp / 2 : 0, at(fa + S + 0.06));
     };
     /* What a string pulls on at the attachment (x, y, z), the underside of the arm: a plate standing along
@@ -264,24 +276,24 @@ def({
        towards +x (and back towards -x when shown). Gives the substation side point the slack
        span lands on (the dead end, or the clamp), and the line side dead end. */
     const phase = (A, list) => {
-      const [x, y, z] = A;
+      const [x, y, z] = A, side = list === term.c1 ? 'c1' : 'c2', beyond = side === 'c1' ? term.l1 : term.l2;
       strainPlate(x, y, z);
       if (!tension) {
         const cl = [x, y, z - Ls];
         suspSet([x, y, z - 0.1], cl);
-        if (P.span > 0) stub(cl, P.span, 1);
-        if (P.back > 0) stub(cl, P.back, -1);
-        list.push(cl);
+        if (front > 0) stub(cl, front, 1);
+        if (rear > 0) stub(cl, rear, -1);
+        list.push(cl); beyond.push(cl);
         return { sub: cl, line: cl };
       }
       const frontPin = [x + pin, y, z - 0.08], rearPin = [x - pin, y, z - 0.08];
-      const fwd = clamp(frontPin, null, 1), spread = nb > 1 ? 0 : 1.2;
-      tensionSet(frontPin, fwd, true);
-      if (P.span > 0) stub(fwd, P.span, 1, { t0: spread, every: 12 });
+      const fwd = clamp(frontPin, ctx.away?.[side]?.[beyond.length], 1), spread = nb > 1 ? 0 : 1.2;
+      tensionSet(frontPin, fwd, !on.line);
+      if (front > 0) stub(fwd, front, 1, { t0: spread, every: 12 });
+      beyond.push(fwd);
       if (trans) { list.push(fwd); return { sub: fwd, line: fwd }; }
-      const target = ctx.approach?.[list === term.c1 ? 'c1' : 'c2']?.[list.length];
-      const back = clamp(rearPin, target, -1);
-      tensionSet(rearPin, back, nb < 2 || P.back > 0);
+      const back = clamp(rearPin, ctx.approach?.[side]?.[list.length], -1);
+      tensionSet(rearPin, back, nb < 2 || rear > 0);
       // The jumper joins both clamps in 3D, allowing for different string slopes and yaw. A pilot
       // string holds its middle under the arm where the strings lean away from it.
       const sag = Math.max(0.6, N + 0.35 + Math.max(back[2], fwd[2]) - z), pilot = Um >= 245 && form !== 'pole';
@@ -293,11 +305,11 @@ def({
       });
       // The slack span from the substation lands on the clamp's centre; a span drawn here
       // spreads to its own yoke
-      for (const q of put(jp, { t0: nb > 1 && P.back > 0 ? 0 : 0.6, t1: nb > 1 ? 0 : 0.6 })) {
+      for (const q of put(jp, { t0: nb > 1 && rear > 0 ? 0 : 0.6, t1: nb > 1 && !on.line ? 0 : 0.6 })) {
         for (const [a, b] of [[q.pts[0], q.pts[1]], [q.pts[18], q.pts[17]]]) { const u = norm(sub(b, a)); dt.cylAx(a.map((v, i) => v - u[i] * 0.03), a.map((v, i) => v + u[i] * 0.24), rc + 0.02, 'alu'); }   // the jumper's lug
       }
       if (pilot) suspSet([x, y, z - 0.1], jp[9], true);
-      if (P.back > 0) stub(back, P.back, -1, { t0: spread, every: 12 });
+      if (rear > 0) stub(back, rear, -1, { t0: spread, every: 12 });
       list.push(back);
       return { sub: back, line: fwd };
     };
@@ -320,7 +332,7 @@ def({
         dt.tube([along(r, 0.7), tip, along(f, 0.7)], 0.01, 'alu');
       }
       dt.tube([along(f, -0.06), [x - 0.12, y + 0.02, z - 0.12], [x - 0.06, y + 0.012, z - 0.28]], 0.004, 'steelw');   // bond to the steel
-      for (const [L, s] of [[P.span, 1], [trans ? 0 : P.back, -1]]) if (L > 0) { const w = go(tip, L, s, 0.85); g.tube(w, 0.006, 'steelw'); damp(w, 0.006, tension ? 1.1 : 0.95, tension ? 2 : 1); }
+      for (const [L, s] of [[ewFront, 1], [trans ? 0 : ewRear, -1]]) if (L > 0) { const w = go(tip, L, s, 0.85); g.tube(w, 0.006, 'steelw'); damp(w, 0.006, tension ? 1.1 : 0.95, tension ? 2 : 1); }
     };
     // An earthwire peak: a lattice taper to a short head, the clamp's plate standing on it
     const peak = (x, y, z0, h, w) => {
@@ -350,8 +362,8 @@ def({
       g.box(bx[0], bx[1], end[2] - 0.55, 0.2, 0.34, 0.5, 'paint');
       const zc = end[2] - 0.3, yc = bx[1] - 0.52, x = end[0] - 0.05;
       steel(dt, [end[0] + 0.03, end[1] + 0.05, zc], [end[0] + 0.03, yc - 0.34, zc], angle(0.05), [0, 0, 1]);
-      steel(dt, [x + 0.05, yc, zc - 0.34], [x + 0.05, yc, zc + 0.34], angle(0.05), [0, -1, 0]);
-      for (const r of [0.27, 0.3]) dt.tube(Array.from({ length: 17 }, (_, i) => { const t = i / 16 * 2 * Math.PI; return [x + 0.01, yc + r * Math.cos(t), zc + r * Math.sin(t)]; }), 0.008, 'steelw');
+      steel(dt, [x + 0.08, yc, zc - 0.34], [x + 0.08, yc, zc + 0.34], angle(0.05), [0, -1, 0]);
+      for (const r of [0.27, 0.3]) dt.tube(Array.from({ length: 17 }, (_, i) => { const t = i / 16 * 2 * Math.PI; return [x + 0.03, yc + r * Math.cos(t), zc + r * Math.sin(t)]; }), 0.008, 'steelw');
       const a = leg(end[2] - 0.9), b = leg(0.45);
       g.tube([[bx[0], bx[1], end[2] - 0.55], a, b, [b[0] - 0.12, b[1], 0.1], [b[0] - 0.3, b[1], -0.5]], 0.025, 'galv');
       for (const f of [0.1, 0.4, 0.7]) { const p = lerp(a, b, f); dt.box(p[0] + 0.02, p[1], p[2], 0.09, 0.08, 0.04, 'galv'); }
@@ -406,13 +418,13 @@ def({
         g.cylAx([anchor[0] + d[0] * 0.3, anchor[1] + d[1] * 0.3, anchor[2] + d[2] * 0.3], anchor, 0.014, 'galv');
         g.cylAx(anchor, lerp(anchor, eye, 0.16), 0.045, 'warn');
       };
-      if (tension && (trans || P.back === 0)) stay(-1, 0);
+      if (tension && (trans || (rear === 0 && !(on.sub && on.line)))) stay(-1, 0);
       if (Math.abs(P.dev) >= 5 && dev) stay(0, -Math.sign(dev));
       if (trans) transition(-0.42, zc - Math.max(1.6, N + 1.3), [-s, 0, s], zc - N - 0.2, true);
       heads.draw();
       out.top = H + (P.ew > 0 ? D.ewH : 0);
       out.base = 0.9;
-      out.foot = { x: 0.45, y: r2(s + 0.3) };
+      out.foot = { x: 0.45, y: r2(s + 0.3) }; out.stand = { x: 0.45, y: 0.45 };
       return out;
     }
 
@@ -437,8 +449,8 @@ def({
       }
       dt.cyl(0, 0, Htop, rt + 0.012 * sect + 0.01, 0.012, 'galv');
       // Clips for a ladder below the guard; step bolts from above it, staggered either side of the line up the pole
-      for (const z of [1.5, 2.9]) for (const s of [-1, 1]) dt.box(-rAt(z) - 0.03, s * 0.12, z, 0.08, 0.012, 0.07, 'galv');
-      for (let z = zG + 0.35, i = 0; z < zt; z += 0.4, i++) { const t = Math.PI + (i % 2 ? 0.3 : -0.3), r = rAt(z) * 0.99, c = [Math.cos(t), Math.sin(t), 0]; stepBolt(dt, [r * c[0], r * c[1], z], c); }
+      for (const z of [1.5, 2.9]) for (const s of [-1, 1]) { const x = Math.sqrt(rAt(z) ** 2 - 0.0144); dt.box(-x - 0.03, s * 0.12, z, 0.08, 0.012, 0.07, 'galv'); }
+      for (let z = zG + 0.35, i = 0; z < zt; z += 0.4, i++) { const t = Math.PI + (i % 2 ? 0.3 : -0.3), r = rAt(z) * 0.966, c = [Math.cos(t), Math.sin(t), 0]; stepBolt(dt, [r * c[0], r * c[1], z], c); }
       // The hand hole at the foot of the shaft (for the earthing and any cable inside), the earth lead
       g.box(rb - 0.02, 0, 0.7, 0.08, 0.34, 0.62, 'steel');
       bolts(g, [[0.1, 0.52], [0.52, 0.52], [0.1, 0.1], [0.52, 0.1]].map(([a, b]) => [rb + 0.02, (a - 0.31) * 0.6, 0.7 + b]), [1, 0, 0], 0.011);
@@ -482,7 +494,7 @@ def({
       heads.draw();
       out.top = Htop;
       out.base = 2 * (rb + 0.45);
-      out.foot = { x: rb + 0.45, y: r2(shieldReach + 0.1) };
+      out.foot = { x: rb + 0.45, y: r2(shieldReach + 0.1) }; out.stand = { x: rb + 0.45, y: rb + 0.45 };
       return out;
     }
 
@@ -517,7 +529,7 @@ def({
         // Each leg's guard; the step bolts, hatch and plates on the -y leg
         guard(g, sq(2 * hx(zG), 2 * hy(zG)).map(([a, b, c, d]) => [a, y + b, c, d]), zG, y < 0 ? 0 : -1, 0.55);
         if (y > 0) continue;
-        for (let z = zG + 0.35, i = 0; z < zb - 0.2; z += 0.4, i++) i % 2 ? stepBolt(dt, [-hx(z), y - hy(z) + leg * 0.55, z], [-1, 0, 0]) : stepBolt(dt, [-hx(z) + leg * 0.55, y - hy(z), z], [0, -1, 0]);
+        for (let z = zG + 0.35, i = 0; z < zb - 0.2; z += 0.4, i++) i % 2 ? stepBolt(dt, [leg * 0.16 - hx(z), y - hy(z) + leg * 0.55, z], [-1, 0, 0]) : stepBolt(dt, [-hx(z) + leg * 0.55, y - hy(z), z], [0, -1, 0]);
         for (const u of [-1, 1]) { rail(hx, hy, y, 2.72, u); sign(g, heads, u * (hx(2.6) + 0.012), y, 2.7, 0.3, 0.45, 'climb', u); }
         const zP = board([], hx, hy, y);
         sign(g, heads, -hx(zP) - 0.012, y, zP + 0.36, 0.45, 0.34, 'tower', -1);
@@ -538,7 +550,7 @@ def({
       heads.draw();
       out.top = zg + (P.ew > 0 ? D.ewH + 0.18 : 0);
       out.base = bw + 1.2;
-      out.foot = { x: r2(out.base / 2), y: r2(s + 0.6 + tw / 2) };
+      out.foot = { x: r2(out.base / 2), y: r2(s + 0.6 + tw / 2) }; out.stand = { x: r2(out.base / 2), y: r2(yl + bh / 2 + 0.6) };
       return out;
     }
 
@@ -612,7 +624,7 @@ def({
     for (const s of [-1, 1]) phasePlates(x, s * (hw(zP) - leg - 0.75), -s * 0.24, zP - 0.02, strung(s));
     heads.draw();
     out.base = b0 + 1.2;
-    out.foot = { x: r2(out.base / 2), y: r2(Math.max(out.base / 2, shieldReach + 0.1)) };
+    out.foot = { x: r2(out.base / 2), y: r2(Math.max(out.base / 2, shieldReach + 0.1)) }; out.stand = { x: r2(out.base / 2), y: r2(out.base / 2) };
     return out;
 
     /* Cable to overhead: a steel stand at x0 (-x of the structure) carrying three sealing ends at

@@ -9,6 +9,7 @@ import { runChecks } from '../builder/js/checks.js';
 import { fitPreview, footprint } from '../builder/js/ui/footprint.js';
 import { itemFoot } from '../builder/js/rules.js';
 import { cableRoutes } from '../builder/js/cables.js';
+import { longLines, reachOf } from '../builder/js/linetowers.js';
 
 const group = (side, n, v = 'hv', type = 'ohl') => Array.from({ length: n }, () => ({ v, type, side }));
 function inspect(raw) {
@@ -165,6 +166,36 @@ arrange(fresh);
 straight(inspect(fresh).lines);
 assert.equal(y.bays.find(b => b.end === 1).kind, 'line');
 
+// A long way from a gantry to the side its line crosses has towers under it: each a component of the
+// design, joined span by span from the gantry, inside the fence, and no stretch left too long. A
+// template on its own land is short enough to have none.
+const T = id => TEMPLATES.find(t => t.id === id).o, towersOf = d => d.items.filter(i => i.type === 'tower');
+for (const [id, W, D] of [['zone132', 400, 300], ['zone132', 300, 400], ['bh400', 600, 500], ['dist66', 250, 250]]) {
+  const { d, S, checks } = inspect(generate({ ...T(id), siteMode: 'fixed', W, D })), tws = towersOf(d), tag = id + ' ' + W + 'x' + D;
+  assert.ok(tws.length, tag + ' has no tower');
+  assert.deepEqual(longLines(d, S), [], tag);
+  assert.deepEqual(checks.filter(c => c.sev === 'warn' && !/shield/.test(c.code)).map(c => c.title), [], tag);
+  const reach = reachOf({ zone132: 145, bh400: 420, dist66: 72.5 }[id]);
+  for (const w of d.wires) {
+    assert.equal(w.P.kind, 'line');
+    assert.equal(S.wires[w.id].ends.filter(Boolean).length, 2, tag);
+    assert.ok(S.wires[w.id].out.run <= (tws.some(t => t.id === w.a.o) ? 3 : 1) * reach + 1, tag + ' ' + S.wires[w.id].out.run + ' m');
+  }
+  // (each tower holds the line on both sides: a wire towards the substation, and a wire or the line going out)
+  for (const t of tws) assert.ok(d.wires.some(w => w.b.o === t.id && /^c[12]$/.test(w.b.t)), tag);
+  // Arrange leaves them as they stand
+  const before = JSON.stringify([tws.map(t => [t.x, t.y, t.rot]), d.wires]);
+  arrange(d);
+  assert.equal(JSON.stringify([towersOf(d).map(t => [t.x, t.y, t.rot]), d.wires]), before, tag);
+}
+for (const { id, o } of TEMPLATES) assert.equal(towersOf(generate(o)).length, 0, id);
+// The way out of each line then starts at its last tower, and still runs straight to its side
+{
+  const { d, lines } = build([...group('n', 1), ...group('e', 1)], { siteMode: 'fixed', W: 320, D: 300 });
+  straight(lines);
+  assert.ok(towersOf(d).length >= 2 && lines.every(r => towersOf(d).some(t => Math.hypot(t.x - r.pts[0][0], t.y - r.pts[0][1]) < 0.1)));
+}
+
 // The checked geometry used by Quick Builder gives the same sketch as a
 // separate layout. Each new trench branch remains connected to the building.
 const preview = fitPreview({ lines: 4, txs: 2, lvFeeders: 8 });
@@ -195,7 +226,7 @@ for (const { id, o } of TEMPLATES) {
   assert.deepEqual(result.foot, footprint(result.d), id);
   assert.deepEqual(o, before, id);
 }
-console.log('Quick Builder schemes, exits, plots, Arrange, fitted previews and cable routes passed.');
+console.log('Quick Builder schemes, exits, towers under long lines, plots, Arrange, fitted previews and cable routes passed.');
 
 // Optional local timings. Separate the procedural work from rendering and
 // avoid machine-specific time limits in the correctness checks.

@@ -351,16 +351,49 @@ part('points', () => {
     const s = JSON.parse(JSON.stringify(e)); delete s.site.ew; delete s.wires;
     ok('points: one saved before has its shield wires still', layout(M.normalise(s)).ew.n > 0);
   }
-  // A tower off the site: a line from the dead ends of a gantry, and from nothing else
+  // A tower: a line from a gantry's dead ends or another tower, on either side of it, and shield wires at its peaks
   {
     const e = again(d), g = at(el(b1, 'G1'), 'end');
     e.items.push({ id: 'tw9', type: 'tower', desig: 'TW9', yard: g.yard, x: g.p[0], y: g.p[1] + 40, rot: 0, P: {} });
     const f = M.normalise(e); let L = layout(f);
     const T = CN.pointOf(L, { o: 'tw9', t: 'c1' });
-    ok('points: a tower takes a line from a gantry\u2019s dead ends alone', T.ext === 'off' && !CN.mates(f, L, 'line', CN.pointOf(L, g), T) && !!CN.mates(f, L, 'cond', CN.pointOf(L, { o: el(b1, 'Q0'), t: 'a' }), T) && CN.validPoints(f, L, 'line', T).every(p => p.ext === 'on'));
+    ok('points: a tower takes a line from a gantry\u2019s dead ends, a conductor from equipment as any component does, and nothing at another voltage', T.ext === 'off' && !CN.mates(f, L, 'line', CN.pointOf(L, g), T) && !CN.mates(f, L, 'cond', CN.pointOf(L, { o: el(b1, 'Q0'), t: 'a' }), T) && !!CN.mates(f, L, 'line', CN.pointOf(L, { o: el(b1, 'Q0'), t: 'a' }), T) && CN.validPoints(f, L, 'line', T).length > 1 && CN.validPoints(f, L, 'line', T).every(p => CN.sameKv(p.kv, 132)));
     ok('points: a tower joined to nothing is told of', found(f, L, 'tower-free').length === 1);
     CN.addWire(f, CN.pointOf(L, g), T, { kind: 'line' }); L = layout(f);
     ok('points: joined, it is not, and the span may cross the fence', !found(f, L, 'tower-free').length && !found(f, L, 'conn-mate').length && !found(f, L, 'boundary').length && !found(f, L, 'item-out').length);
+  }
+  // Every form of tower, for a line and for a cable: both sides of a circuit and the peaks are joined,
+  // from the gantry through one tower to the next, inside the fence and past it
+  {
+    const V = M.normalise(generate({ ...T.zone132.qb, siteMode: 'fixed', W: 200, D: 260, plainLines: true })), SV = layout(V), gid = el(byName(V, 'Line 1'), 'G1'), g = CN.pointOf(SV, { o: gid, t: 'end' });
+    const rot = Math.atan2(g.dir[1], g.dir[0]) * 180 / Math.PI, near = [30, 66], was = new Set(runChecks(SV, V, ruleIssues(V, SV)).map(c => c.code + c.title));
+    const stand = (P, over = {}) => {
+      const e = again(V);
+      near.forEach((k, i) => e.items.push({ id: 'tw' + i, type: 'tower', desig: 'TW' + (i + 1), yard: g.yard, x: g.p[0] + g.dir[0] * k, y: g.p[1] + g.dir[1] * k, rot, P: { ...P }, ...(i ? {} : over) }));
+      return M.normalise(e);
+    };
+    const run = (e, k, a, b) => { const L = layout(e), A = CN.pointOf(L, a), B = CN.pointOf(L, b), no = !A || !B ? 'no point' : CN.mates(e, L, k, A, B); if (!no) CN.addWire(e, A, B, { kind: k }); return no; };
+    const fresh = e => { const L = layout(e); return runChecks(L, e, ruleIssues(e, L)).filter(c => !was.has(c.code + c.title)); };
+    for (const P of [{ form: 'dc' }, { form: 'dc', duty: 'susp' }, { form: 'sc' }, { form: 'mono' }, { form: 'mono', duty: 'susp' }, { form: 'pole' }]) for (const tl of [false, true]) {
+      const e = stand(P); e.draw = { ...e.draw, tl };
+      const no = [run(e, 'line', { o: gid, t: 'end' }, { o: 'tw0', t: 'c1' }), run(e, 'line', { o: 'tw0', t: P.duty === 'susp' ? 'c1' : 'l1' }, { o: 'tw1', t: 'c1' })].filter(Boolean);
+      if (CN.pointOf(layout(e), { o: 'tw0', t: 'tip' })) no.push(...[run(e, 'ew', { o: gid, t: 'peak0' }, { o: 'tw0', t: 'tip' }), run(e, 'ew', { o: 'tw0', t: 'tip' }, { o: 'tw1', t: 'tip' })].filter(Boolean));
+      const L = layout(e), paths = e.wires.map(w => L.wires[w.id].paths.length), bad = fresh(e).filter(c => c.sev !== 'info' && c.code !== 'shield-out');
+      ok('points: ' + [P.form, P.duty, tl && 'lines drawn'].filter(Boolean).join(' ') + ', towers join on both sides and at the peak, with nothing found', !no.length && e.wires.length >= 2 && e.wires.every((w, i) => paths[i] === (w.P.kind === 'ew' ? 1 : 3)) && !bad.length, [no, bad.map(c => c.title)]);
+    }
+    // A phase keeps its arm through a tower, and a second circuit goes on the other side of a double one
+    const e = stand({ form: 'dc' }); run(e, 'line', { o: gid, t: 'end' }, { o: 'tw0', t: 'c1' }); run(e, 'line', { o: 'tw0', t: 'l1' }, { o: 'tw1', t: 'c1' });
+    const L = layout(e), ends = e.wires.map(w => L.wires[w.id]).map(R => R.to.map((k, i) => [k, R.phase[i]].join('')).sort().join());
+    ok('points: a phase keeps its arm through a tower', ends[0] === ends[1] && L.arms.get('tw0:1').join() === L.arms.get('tw1:1').join(), [ends, [...L.arms]]);
+    ok('points: the other circuit of a double tower is free', !run(e, 'line', { o: 'tw0', t: 'l2' }, { o: 'tw1', t: 'c2' }) && !found(e, layout(e), 'conn-full').length);
+    run(e, 'line', { o: 'tw0', t: 'l1' }, { o: 'tw1', t: 'l1' });
+    ok('points: a second span on one side of a circuit is told of', found(e, layout(e), 'conn-full').length > 0);
+    // Where one may not stand
+    const put = over => { const q = stand({ form: 'sc' }, over); run(q, 'line', { o: gid, t: 'end' }, { o: 'tw0', t: 'c1' }); return fresh(q).map(c => c.code); };
+    const road = V.items.find(i => i.type === 'road'), fence = Math.max(...SV.site.fence.map(p => p[1])), bay = byName(V, 'Line 2'), q9 = CN.pointOf(SV, { o: el(bay, 'Q9'), t: 'a' }).p;
+    ok('points: a tower across the fence is told of, one clear of it on either side is not', put({ y: fence }).includes('item-out') && !put({ y: fence - 8 }).includes('item-out') && !put({ y: fence + 8 }).includes('item-out'));
+    ok('points: one on a road or in a bay is told of', put({ x: road.x, y: road.y }).includes('road-over') && put({ x: q9[0], y: q9[1] }).includes('in-bay'), [put({ x: road.x, y: road.y }), put({ x: q9[0], y: q9[1] })]);
+    ok('points: a line through the steel of a tower turned about is told of', put({ rot: rot + 180 }).some(c => c.startsWith('wire')) && !put({}).some(c => c.startsWith('wire')));
   }
   // A cable goes by the trenches, and has one laid where there is none
   {

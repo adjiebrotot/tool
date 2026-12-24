@@ -30,6 +30,7 @@ import { mastFoot } from './parts/lightning-mast.js';
 import { lineup, houseOf, isIndoor } from './indoor.js';
 import { bladeReach } from './parts/disconnector.js';
 import { exitDirs, vecBearing } from './lines.js';
+import { longLines, supportLines } from './linetowers.js';
 
 export const QB_DEFAULTS = {
   title: 'New substation', kv: 132, scheme: 'sbb', busType: 'strung', dsType: 'cb', cbType: 'cb',
@@ -366,6 +367,9 @@ export function generate(input, onValidated) {
     // The first passing trial is the design that will be loaded. The preview
     // can use its checked geometry without building every bay again.
     if (fit.ok && typeof onValidated === 'function') onValidated(dn, S);
+    // (the towers under a long line are extra: a site that has room for all but them is laid out without)
+    const extra = new Set([...dn.items.filter(i => i.type === 'tower'), ...(dn.wires || []).filter(w => w.P && w.P.kind === 'line')].map(i => i.id));
+    if (extra.size && blocks.some(f => [f.o, ...(f.ids || [])].some(i => extra.has(i)))) return attempt({ ...options, plainLines: true });
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
@@ -406,7 +410,7 @@ export function generate(input, onValidated) {
       trials.push({ order: 'z', ring: false, compact: true, switchNearGate: true });
     const ranked = [], seen = new Set();
     for (const alt of trials) {
-      const trial = candidate({ ...o, ...alt, masts: false, trenches: false }, seen);
+      const trial = candidate({ ...o, ...alt, masts: false, trenches: false, plainLines: true }, seen);
       if (trial) ranked.push({ alt, room: trial.fit.room });
     }
     for (const { alt } of ranked.sort((a,b) => b.room-a.room).slice(0,2)) {
@@ -2568,7 +2572,7 @@ function fitSite(ctx) {
     const S = post ? sc.S : layoutPlant(d);
     // (an indoor switchboard is under its building's roof, which its own air terminals shield)
     const inside = new Set(S.yards.filter(yi => yi.indoor).map(yi => yi.id));
-    const shapes = project(S.prims.filter(p => (p.L === 'eq' || p.L === 'bus' || p.L === 'cond') && !inside.has(p.yardId)), { mode: 'plan' });
+    const shapes = project(S.prims.filter(p => (p.L === 'eq' || p.L === 'bus' || p.L === 'cond') && !inside.has(p.yardId) && !S.wires[p.o]), { mode: 'plan' });
     const e = bboxOf(shapes), Rs = d.site.Rs || 24;
     const h = Math.min(45, Math.round(c.spanZ + 12)), dh = h - (c.spanZ + 1.5);
     // mh: half the mast's foundation (parts/lightning-mast.js), at least the 2.2 m pier the room
@@ -2606,6 +2610,8 @@ function fitSite(ctx) {
     const Nq = ctx.sf.N / 1000 + 0.1, cell = new Map(), key = (i, j) => i + ',' + j;
     const addLp = p => { const k = key(Math.floor(p[0] / 2), Math.floor(p[1] / 2)); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(p); };
     for (const p of livePoints(S, 1)) addLp(p);
+    // (a line's spans to the towers under it, which the shielding study leaves to the line)
+    for (const p of S.prims) if (S.wires[p.o] && p.k === 'tube' && p.phase != null) p.pts.forEach((a, i) => { const b = p.pts[i + 1] || a, m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 0; k < m; k++) addLp([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); });
     for (const B of S.bays) if (!B.indoor) for (const R of B.placed) for (const t of R.term) for (const v of Object.values(t)) addLp(R.toWorld(v));
     const nearLive = (x, y2) => {
       const r = Math.ceil((Nq + 1.45) / 2), i0 = Math.floor(x / 2), j0 = Math.floor(y2 / 2);
@@ -2706,6 +2712,8 @@ function fitSite(ctx) {
   if (o.masts && !plot && !inHV) placeMasts(null);
   if (plot) {
     ctx.fit = fitPlot(d, plot, { E: ctx.sf.E / 1000, Wr, f: d.site.fence, turns: turnOf(o), compact: o.compact, face });
+    // (the towers before the masts, which keep clear of them and of the spans)
+    if (ctx.fit.map && !inHV && !o.plainLines) supportLines(d, layoutPlant(d), layoutPlant);
     if (o.masts && ctx.fit.map && !inHV) placeMasts({ map: ctx.fit.map, fence: fenceOf(d.site).pg });
     delete ctx.fit.map;
     if (plot.name && !d.meta.site) d.meta.site = String(plot.name).slice(0, 80);
@@ -2759,6 +2767,13 @@ function fitSite(ctx) {
     d.site.gateSide = q === 1 ? 's' : sides[(Math.max(0, sides.indexOf(d.site.gateSide)) + q) % 4];
   }
   d.draw.sheet = Math.max(W, D) > 260 ? 'A0' : 'A1';
+  // The towers under a line with a long way to the boundary, and the masts again, clear of them
+  if (inHV || o.plainLines || !longLines(d, finalPlant, [[-dx, -dy], [W - dx, -dy], [W - dx, D - dy], [-dx, D - dy]]).length) return;
+  const was = d.items;
+  d.items = was.filter(i => i.type !== 'mast');
+  if (!supportLines(d, layoutPlant(d), layoutPlant)) { d.items = was; return; }
+  const turned = ([x, y]) => q === 1 ? [D - y, x] : q === 2 ? [W - x, D - y] : q === 3 ? [y, W - x] : [x, y];
+  if (o.masts) placeMasts({ map: ([x, y]) => turned([x + dx, y + dy]), fence: fenceOf(d.site).pg });
 }
 
 // Group primitives in one pass instead of scanning the entire yard per item.

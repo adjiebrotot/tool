@@ -24,6 +24,7 @@ import { bundleParts, supportIns } from './parts/structures.js';
 import { dress, landOn, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
 import { gantryClamp } from './lines.js';
+import { landOf, sdist } from './plot.js';
 import { nearestOnBus, alongBus, points, pointOf, refOf, kindFor, accepts, forgetPoints, wiresAt, levelOf, mates, circuitsAt, takeOff, sameKv, kvWords, hasLevel, aKind, listed, LEVEL } from './connect.js';
 export * from './connect.js';
 
@@ -200,7 +201,8 @@ function gapTo(q, o) {
 
 /* The phases of a route: C its centre line [[x, y, z, bend?]], between the points A and B (or
    places). Each phase leaves its own terminal and keeps its place across the way, mitred at the
-   bends. sg: which side L1 is on. Gives { paths: [[x, y, z]...] a phase, flip }. */
+   bends. sg: which side L1 is on. Gives { paths: [[x, y, z]...] a phase, to, flip }, to the place
+   among B's each of A's comes to. */
 function phasesOf(C, A, B, off, keep) {
   const n = off.length, V = C.slice();
   // The way along each piece of the centre line, a plumb one taking its neighbour's
@@ -223,17 +225,18 @@ function phasesOf(C, A, B, off, keep) {
   const lean = (E, i) => !E || n < 2 || (E.t === 'u' && Math.abs((way[Math.min(way.length - 1, i)] || [1, 0])[0] * E.run[0] + (way[Math.min(way.length - 1, i)] || [1, 0])[1] * E.run[1]) < 0.5) || E.ph.length < 2 ? 0 : (cost(E, i, -1) - cost(E, i, 1)) / (cost(E, i, -1) + cost(E, i, 1) + 1e-9) || 1e-6;
   const iB = all.length - 1, la = lean(A, 0), lb = lean(B, iB), one = Math.min(Math.abs(la), Math.abs(lb)) < 0.3 ? Math.sign(Math.abs(la) >= Math.abs(lb) ? la : lb) : 0;
   const sa = la && (one || Math.sign(la)), sb = lb && (one || Math.sign(lb)), sg = sa || sb || 1, turned = !!(sa && sb && sa !== sb), flip = turned;
-  const paths = [];
+  const paths = [], to = [];
   for (let k = 0; k < n; k++) {
     const o = off[k] * sg, kb = flip && !keep ? n - 1 - k : k, path = [];
+    to.push(kb);
     if (A) path.push(endAt(A, 0, o, k));
     for (let i = A ? 1 : 0; i < all.length - (B ? 1 : 0); i++) path.push(at(i, o));
     if (B) path.push(endAt(B, iB, o, kb));
     paths.push(path);
   }
-  // (a winding's bushings and a tower's arms are numbered to suit what is run to them)
-  const plain = E => E && (E.wind || E.ext === 'off');
-  return { paths, flip: turned && !keep && !plain(A) && !plain(B), cross: turned && keep, sg };
+  // (a winding's bushings are numbered to suit what is run to them, and a tower's arms by the first line)
+  const plain = E => E && (E.wind || (E.ext === 'off' && !E.numbered));
+  return { paths, to, flip: turned && !keep && !plain(A) && !plain(B), cross: turned && keep, sg };
 }
 
 /* What stands near a place in plan: the obstacles in cells of 3 m, each in every one it comes within
@@ -293,8 +296,8 @@ function segGap(p1, q1, p2, q2) {
 function route(S, A, B, P, c, sf, yaw, off) {
   const N = sf.N / 1000, Npp = sf.Npp / 1000, H = A.neutral || B.neutral ? 0 : sf.H / 1000, clr = { N, Npp }, half = Math.max(...off.map(Math.abs));
   const pa = A.p, pb = B.p, L = hyp(pa, pb);
-  // (a shield wire and a line's span hang straight between their clamps)
-  if (P.kind === 'ew' || P.kind === 'line') return { C: [], bad: 0 };
+  // (a shield wire and a line's span hang straight between their clamps, and so does what a tower's arms hold)
+  if (P.kind === 'ew' || P.kind === 'line' || A.ext === 'off' || B.ext === 'off') return { C: [], bad: 0 };
   const yard = A.yard || B.yard;
   // What stands in the ground between, and round, the two ends
   const pad = Math.max(12, L * 0.4), lo = [Math.min(pa[0], pb[0]) - pad, Math.min(pa[1], pb[1]) - pad], hi = [Math.max(pa[0], pb[0]) + pad, Math.max(pa[1], pb[1]) + pad];
@@ -406,10 +409,18 @@ function beside(path, s) {
     return [p[0] - (a[1] + b[1]) * k, p[1] + (a[0] + b[0]) * k, p[2]];
   });
 }
+/* A tower's arms hold whichever phases the line on them brings: S.arms has, for each of its circuits
+   (armsOf, its name there), the phase on each arm once a line has numbered them. byPhase gives such a
+   point with its arms in the order of their phases, as every other point has its own. */
+const armsOf = p => (p && p.ext === 'off' && /^[cl]\d$/.test(p.t) ? p.o + ':' + p.t[1] : null);
+function byPhase(S, p) {
+  const arms = S.arms && S.arms.get(armsOf(p));
+  return arms && arms.length === p.ph.length ? Object.assign({}, p, { ph: p.ph.map((_, k) => p.ph[Math.max(0, arms.indexOf(k))]), numbered: true }) : p;
+}
 export function layWire(S, d, it, again) {
   const y = wireYard(d, it), yi = y && S.yards.find(v => v.id === y.id), c = yi ? yi.c : wireFigs(d, it), sf = yi ? yi.sf : y ? safety(y) : { N: 1300, Npp: 1500, H: 3550 };
   const P = resolveParams(DEFS.wire, it.P, c), live = isLive(P.kind), over = overhead(P.kind);
-  const ends = [it.a, it.b].map(e => pointOf(S, e));
+  const ends = [it.a, it.b].map(e => byPhase(S, pointOf(S, e)));
   const place = e => [it.x + e.at[0], it.y + e.at[1], e.z != null ? e.z : over ? (P.z != null ? P.z : Math.max(sf.H / 1000 + 0.5, c.sup + c.ins)) : 0];
   const E = [it.a, it.b].map((e, i) => ends[i] || { p: e.at ? place(e) : [it.x, it.y, 5], ph: [e.at ? place(e) : [it.x, it.y, 5]], t: 'free', takes: [], also: [], o: null });
   // A cable leaves a terminal by its own lead (a neutral's down the tank): it is laid from the foot of that
@@ -424,6 +435,8 @@ export function layWire(S, d, it, again) {
   const out = { item: it, defn: DEFS.wire, P, c, sf, ends, kv: hasLevel(P.kind) ? kvs[0] || P.kv || (P.kind === 'lv' ? 0.4 : null) : null, yaw: 0, auto: !(it.pts && it.pts.length), toWorld: v => v };
   const mat = P.kind === 'tube' ? 'alu' : P.kind === 'cond' || P.kind === 'line' ? 'cond' : P.kind === 'ew' ? 'steelw' : P.kind === 'earth' ? 'cu' : 'cable', r = P.d / 2000;
   const drawn = (it.pts || []).map(p => [it.x + p[0], it.y + p[1], p[2]]);
+  // (from the arms of a tower nothing has numbered yet, each path carries the phase it comes to)
+  const bare = p => armsOf(p) && !p.numbered, ph = k => (bare(ends[0]) && !bare(ends[1]) ? F.to[k] : k);
   let F, C;
   if (over) {
     if (drawn.length) {
@@ -455,10 +468,10 @@ export function layWire(S, d, it, again) {
       const f = new Geo(), n = P.kind === 'cond' || P.kind === 'line' ? P.n : 1, laid = runs.filter(Boolean);
       laid.forEach((pts, i) => {
         const l = bundleParts(pts, n, r, { m: mat, t0: 0.4, t1: 0.4, sp: P.bsp / 1000, spec: P.spec });
-        for (const q of l) prims.push(Object.assign(q, q.only3d ? {} : { m: mat }, live && !neutral ? { phase: k, yardId: y ? y.id : undefined } : {}));
+        for (const q of l) prims.push(Object.assign(q, q.only3d ? {} : { m: mat }, live && !neutral ? { phase: ph(k), yardId: y ? y.id : undefined } : {}));
         if (!S.drawingOnly && P.kind !== 'ew') dress(f, l.filter(q => q.k === 'tube'), i ? null : fitOn(S, it, E[0], path[0], P, c), i < laid.length - 1 ? null : fitOn(S, it, E[1], path.at(-1), P, c), { fit: P.fit === 'auto' ? '' : P.fit, A: c.Irf, Um: c.Um });
       });
-      for (const q of f.p) prims.push(live && !neutral ? Object.assign(q, { phase: k, yardId: y ? y.id : undefined }) : q);
+      for (const q of f.p) prims.push(live && !neutral ? Object.assign(q, { phase: ph(k), yardId: y ? y.id : undefined }) : q);
       // The clamp on a busbar (a plain box on the drawings, and where a bundle or a tube is held)
       [E[0], E[1]].forEach((p, i) => { if (p.t !== 'u') return; const q = path.at(i ? -1 : 0), b = g.box(q[0], q[1], q[2] - 0.09, 0.16, 0.16, 0.18, 'alu'); if (P.kind === 'cond' && n === 1) b.only2d = true; });
     });
@@ -487,7 +500,7 @@ export function layWire(S, d, it, again) {
   let run = 0;
   for (let i = 1; i < mid.length; i++) run += dist3(mid[i - 1], mid[i]);
   const lead = i => (!over && P.kind !== 'cable' && E[i].lead ? E[i].lead.slice(0, -1) : []);
-  out.route = [...lead(0), E[0].p, ...C, E[1].p, ...lead(1).reverse()]; out.bends = C; out.paths = F.paths; out.flip = F.flip; out.cross = F.cross; out.posts = posts;
+  out.route = [...lead(0), E[0].p, ...C, E[1].p, ...lead(1).reverse()]; out.bends = C; out.paths = F.paths; out.to = F.to; out.phase = F.paths.map((_, k) => ph(k)); out.flip = F.flip; out.cross = F.cross; out.posts = posts;
   out.term = { a: out.route[0], b: out.route.at(-1) };
   out.out = { prims, term: out.term, nolabel: P.tag === 'off', run: r2(run), phases: off };
   P.L = r2(run);
@@ -567,10 +580,11 @@ export function runByHand(d, S, bayId, key) {
 /* Every conductor of the design, once the bays and the plant are in place. A piece standing on its
    own has no phases of its own: the first conductor run to it from a bay, a busbar or a winding
    numbers them, so the outer two change places where they would land the other way round. */
-export function buildWires(S, d) {
-  strain(S, d);
+export function buildWires(S, d, string) {
+  strain(S, d, string);
+  S.arms = new Map();
   const alone = e => { const R = e && e.o && S.els[e.o]; return R && isFree(R.bay) ? R.bay : null; }, known = new Set();
-  const numbered = e => !!(e && e.o) && (!alone(e) || known.has(alone(e).id)), left = wiresOf(d).slice();
+  const numbered = e => { const k = e && e.o && armsOf(pointOf(S, e)); return k ? S.arms.has(k) : !!(e && e.o) && (!alone(e) || known.has(alone(e).id)); }, left = wiresOf(d).slice();
   while (left.length) {
     const it = left.splice(Math.max(0, left.findIndex(w => isLive(kindOf(w)) && (numbered(w.a) || numbered(w.b)))), 1)[0];
     let R = layWire(S, d, it);
@@ -580,6 +594,13 @@ export function buildWires(S, d) {
       if (R.flip) { swapPhases(S, bay); R = layWire(S, d, it); }
       known.add(bay.id);
     }
+    // (the first line on a circuit of a tower says which arm holds which phase, on to the next span)
+    if (isLive(R.P.kind) && R.paths.length > 1) [it.a, it.b].forEach((e, i) => {
+      const key = armsOf(R.ends[i]), arms = [];
+      if (!key || S.arms.has(key)) return;
+      R.phase.forEach((v, k) => { arms[i ? R.to[k] : k] = v; });
+      S.arms.set(key, arms);
+    });
     S.wires[it.id] = R;
     for (const p of R.out.prims) {
       if (S.drawingOnly && p.only3d) continue;
@@ -591,21 +612,73 @@ export function buildWires(S, d) {
   }
 }
 /* A gantry whose line is run by hand: its strings pull towards where the span goes, each phase to its
-   own, and its jumpers hang from them (lines.js draws the automatic ones the same way). */
-function strain(S, d) {
+   own, and its jumpers hang from them (lines.js draws the automatic ones the same way). The towers a
+   line is on go first, so that the gantries pull towards their strings as they hang. */
+function strain(S, d, string) {
+  if (string && stringTowers(S, d, string)) forgetPoints(S);
   let done = false;
   for (const w of wiresOf(d)) for (const [e, far] of [[w.a, w.b], [w.b, w.a]]) {
     const R = e.t === 'end' && S.els[e.o];
     if (!R || !R.byHand || R.el.type !== 'gantry' || R.strained || !['line', 'cond'].includes(kindOf(w))) continue;
-    const A = pointOf(S, e), B = pointOf(S, far), first = w.pts && w.pts.length ? w.pts[e === w.a ? 0 : w.pts.length - 1] : null;
+    const A = pointOf(S, e), B = pointOf(S, far), first = firstBend(w, e);
     if (!A) continue;
     R.strained = done = true;
     const c = R.c, F = { R, c, Um: c.Um, ends: [] }, out = A.dir || [1, 0];
     // (joined at this end alone, straight on out)
     const to = B && !first ? phasesOf([], A, B, [-c.p, 0, c.p], w.P.ord === 'keep').paths : null;
-    A.ph.forEach((p, k) => gantryClamp(S, F, k, to && to[k] ? to[k].at(-1) : first ? [w.x + first[0] + p[0] - A.p[0], w.y + first[1] + p[1] - A.p[1], first[2] != null ? first[2] : p[2]] : [p[0] + out[0] * 25, p[1] + out[1] * 25, p[2] - 1]));
+    A.ph.forEach((p, k) => gantryClamp(S, F, k, to && to[k] ? to[k].at(-1) : first ? besideOf(p, A, first) : [p[0] + out[0] * 25, p[1] + out[1] * 25, p[2] - 1]));
   }
   if (done) forgetPoints(S);
+}
+// The bend of a conductor nearest one of its ends, [x, y, z?]; and that place for one phase of the point there
+const firstBend = (w, e) => { const q = w.pts && w.pts.length ? w.pts[e === w.a ? 0 : w.pts.length - 1] : null; return q && [w.x + q[0], w.y + q[1], q[2]]; };
+const besideOf = (p, A, q) => [q[0] + p[0] - A.p[0], q[1] + p[1] - A.p[1], q[2] != null ? q[2] : p[2]];
+
+/* The towers with a line, a conductor or a shield wire on them, built again now that the yards stand:
+   their strings on each side pull towards where its span goes, and the stub of line they show of
+   themselves is left out on a side that has one of its own (transmission-tower.js, ctx). A line that
+   ends on a tower inside the land goes on out from its other side by itself where the lines outside the
+   fence are drawn (lines.js), so that side shows none either. on: string(item, { approach, away, strung }). */
+// Whether an item stands on the land of the site, not past its boundary
+export const onLand = (d, it) => sdist([it.x, it.y], landOf(d.site)) > 0;
+const LEAN = Math.cos(75 * D2R);   // a string turns no further than this from square to the arm
+function stringTowers(S, d, string) {
+  const by = new Map();
+  for (const w of wiresOf(d)) {
+    const kind = kindOf(w);
+    if (!['line', 'cond', 'ew', 'cable'].includes(kind)) continue;
+    [w.a, w.b].forEach((e, i) => {
+      const T = e && e.o && S.items[e.o];
+      if (!T || T.item.type !== 'tower') return;
+      const A = pointOf(S, w.a), B = pointOf(S, w.b), E = i ? B : A, F = i ? A : B;
+      if (!E) return;
+      if (!by.has(e.o)) by.set(e.o, { T, approach: {}, away: {}, strung: {}, joined: {} });
+      if (kind === 'cable') { if (e.t === 'cab') by.get(e.o).joined.c1 = true; return; }
+      const O = by.get(e.o), c = Math.cos(T.yaw), s = Math.sin(T.yaw), own = q => { const x = q[0] - T.item.x, y = q[1] - T.item.y; return [r3(x * c + y * s), r3(-x * s + y * c), r3(q[2])]; };
+      const first = firstBend(w, e), loose = i ? w.a : w.b, to = first || (F ? F.p : loose && loose.at ? [w.x + loose.at[0], w.y + loose.at[1], loose.z] : null);
+      const out = to ? own([to[0], to[1], 0])[0] >= own([E.p[0], E.p[1], 0])[0] : e.t[0] === 'l';
+      if (kind === 'ew') { O.strung[out ? 'ewLine' : 'ewSub'] = O.ew = true; return; }
+      if (!armsOf(E)) return;
+      // (a suspension clamp is one point, and the span is on the side it goes to)
+      const line = E.slots > 1 ? out : E.t[0] === 'l', n = E.t[1], sg = line ? 1 : -1;
+      O.strung[line ? 'line' : 'sub'] = true; O.joined[(line ? 'l' : 'c') + n] = true;
+      if (E.slots > 1 || !to) return;
+      let aim = E.ph.map(p => besideOf(p, E, [to[0], to[1], to[2]]));
+      if (F && !first && F.ph.length === E.ph.length) { const G = phasesOf([], A, B, [-1, 0, 1], w.P && w.P.ord === 'keep'); G.paths.forEach((path, k) => { aim[i ? G.to[k] : k] = path.at(i ? 0 : -1); }); }
+      aim = aim.map((q, k) => { const a = own(E.ph[k]), b = own(q), x = b[0] - a[0], y = b[1] - a[1]; return x * sg > LEAN * Math.hypot(x, y) ? b : null; });
+      (line ? O.away : O.approach)['c' + n] = aim;
+    });
+  }
+  for (const { T, approach, away, strung, joined, ew } of by.values()) {
+    if (S.ewNone && !ew) strung.ewSub = strung.ewLine = true;   // (no shield wire but those run by hand)
+    if (S.tl && onLand(d, T.item)) for (const n of ['1', '2']) {
+      if (joined['c' + n] && !joined['l' + n]) strung.line = strung.ewLine = true;
+      if (joined['l' + n] && !joined['c' + n]) strung.sub = strung.ewSub = true;
+    }
+    string(T.item, { approach, away, strung });
+    Object.assign(S.items[T.item.id], { joined, shielded: !!ew });
+  }
+  return by.size > 0;
 }
 function swapPhases(S, bay) {
   for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
@@ -631,7 +704,7 @@ export const endsOn = (S, it) => [it.a, it.b].map(e => pointOf(S, e));
      conn-mate   one that breaks another rule of what may be joined (connect.js mates)
      conn-full   more circuits on a point than it is made for (connect.js SLOTS)
      conn-phase  a conductor whose ends stand in opposite phase order, joined straight
-     tower-free  a tower or pole nothing is run to
+     tower-free  a tower or pole with nothing on any of its circuits
      conn-open   one of a bay's own conductors taken out, and nothing run in its place
      ew-loose    a shield wire with an end on no earthed structure top                             */
 export function linkRules(d, S, add) {
@@ -642,9 +715,9 @@ export function linkRules(d, S, add) {
     if (!ends.every(t => findAny(d, t.split('.')[0])) || ends.some(t => joined.has(t))) continue;
     add('warn', 'conn-open', [b.id], b.name + ' is open from ' + runWords(d, key), 'Nothing joins the two. Run a conductor, or put the bay\u2019s own back.');
   }
-  // (what stands off the diagram is there for the line or the cable that leaves by it)
-  if (S) for (const it of d.items) if (it.type === 'tower' && !['c1', 'c2', 'cab'].some(t => joined.has(it.id + '.' + t)))
-    add('warn', 'tower-free', [it.id], (it.desig || 'A tower') + ' is joined to no external connection point', 'Run a line span to it from a line gantry, or a cable from a sealing end or a switchboard panel.');
+  // (a tower is there for the line or the cable on it)
+  if (S) for (const it of d.items) if (it.type === 'tower' && !['c1', 'c2', 'l1', 'l2', 'cab'].some(t => joined.has(it.id + '.' + t)))
+    add('warn', 'tower-free', [it.id], (it.desig || 'A tower') + ' carries no line', 'Run a span to it from a line gantry or another tower.');
   const there = S && wiresOf(d).length ? wiresAt(d, S) : null;
   // (two bays on one winding are told of by feed-twice)
   const fed = new Map();

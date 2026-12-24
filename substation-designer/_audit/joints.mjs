@@ -5,7 +5,8 @@
 
    Runs in Node, with no server. A design is a ready one (zone132) or a Quick Builder one named by
    what it is asked for (400-tubular-dbb-pg), or a ready one's first yard with its busbar bent
-   (zone132@3:30, by 30 degrees at the third bay). Without any, the ready designs and a spread of the
+   (zone132@3:30, by 30 degrees at the third bay), or a ready one's options on land far bigger than it
+   (zone132#400x300), with towers under its lines. Without any, the ready designs and a spread of the
    others; --all, every voltage, busbar, scheme and disconnector (about fifteen minutes on four cores).
    --list prints every place found. What is meant to be in something else is in MEANT, with why. */
 
@@ -22,7 +23,7 @@ import { generate, lastFit } from '../builder/js/generator.js';
 const args = process.argv.slice(2), flag = f => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; };
 const ALL = flag('--all'), LIST = flag('--list');
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url), 'utf8'));
-const spread = ['132-strung-sbb-pg', '132-strung-dbb-pg', '66-strung-dbb-vb', '220-strung-mtb-pg', '220-tubular-dbb-pg', '400-strung-dbb-pg', '400-strung-bh-pg', '400-tubular-bh-vb', '500-strung-dbb-db', '132-tubular-ring-cb', '66-strung-sbbs-cb', '66-tubular-mtb-pg', '330-strung-sbbs-db', '500-tubular-dbb-vb', '500-tubular-dbb-cb', 'zone132@3:30', 'dbb220@3:20'];
+const spread = ['132-strung-sbb-pg', '132-strung-dbb-pg', '66-strung-dbb-vb', '220-strung-mtb-pg', '220-tubular-dbb-pg', '400-strung-dbb-pg', '400-strung-bh-pg', '400-tubular-bh-vb', '500-strung-dbb-db', '132-tubular-ring-cb', '66-strung-sbbs-cb', '66-tubular-mtb-pg', '330-strung-sbbs-db', '500-tubular-dbb-vb', '500-tubular-dbb-cb', 'zone132@3:30', 'dbb220@3:20', 'zone132#400x300', 'bh400#600x480'];
 const every = []; if (ALL) for (const kv of [66, 132, 220, 330, 400, 500]) for (const b of ['strung', 'tubular']) for (const s of ['sbb', 'sbbs', 'dbb', 'mtb', 'bh', 'dbrk', 'ring']) for (const v of ['cb', 'db', 'vb', 'pg']) every.push([kv, b, s, v].join('-'));
 const names = args.length ? args : ALL ? [...Object.keys(T), ...every] : [...Object.keys(T), ...spread];
 
@@ -57,6 +58,7 @@ const MEANT = [
   [/^(bld|y\d+) .*conc$/, /^(bld|y\d+) bld (box|slab) conc/, 'the paving of two buildings side by side'],
   [/^bld bld slab conc/, /^road site slab kerb/, 'paving laid up to the back of a kerb'],
   // Steel
+  [/^tower item cyl alu/, /^wire cond tube cond/, "a jumper's lug is pressed into the dead end its span comes to", 0.07],
   [/^\w+ cond rev alu/, /^ct eq cyl alu/, "a lead's barrel goes on over the transformer's stem", 0.06],
   [/^(gantry|bay) \w+ (lat|box|ext|cyl) (galv|steel)/, /^(gantry|bay) \w+ (lat|box|ext|cyl) (galv|steel)/, 'gantries side by side share a column', 0.2],
 ];
@@ -136,6 +138,8 @@ export function design(name) {
     return d;
   }
   if (T[name]) return normalise(structuredClone(T[name].design));
+  const [of, land] = name.split('#');
+  if (T[of] && land) { const [W, D] = land.split('x').map(Number); return normalise(generate({ ...T[of].options, siteMode: 'fixed', W, D })); }
   const [kv, busType, scheme, dsType] = name.split('-');
   const r = generate({ kv: +kv, busType, scheme, dsType });
   return r && (r.d || r);

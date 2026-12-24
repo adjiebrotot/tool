@@ -141,6 +141,8 @@ export const ITEM_RULES = {
   // (a line on the ground round what it guards: only a road or a building in its way matters, barrierRules)
   barrier: { solid: false, ring: true, cross: [], inBay: true, why: 'a barrier fence' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
+  // (by its legs and their foundations: what its arms and its line pass over is a matter of clearance)
+  tower: { solid: true, cross: ['trench', 'duct'], why: 'a transmission tower' },
   dg: { solid: true, cross: ['trench', 'duct'], why: 'a standby generator' },
   trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable trench' },
   duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable duct' },
@@ -621,6 +623,17 @@ function overheadRules(S, items, foot, nm, add) {
     for (const c of b.conds || []) { for (let i = 0; i < c.pts.length - 1; i++) segs.push({ a: c.pts[i], b: c.pts[i + 1], N, H, why: b.bay.name }); for (const p of c.pts) live.push({ p, N, E }); }
     for (const R of b.placed) for (const t of R.term) for (const v of Object.values(t)) live.push({ p: R.toWorld(v), N, E });
   }
+  // A line run by hand to a tower or pole, over the site as far as it goes
+  for (const p of S.prims || []) {
+    const W = p.k === 'tube' && p.phase != null && !p.only3d && (S.wires || {})[p.o], yi = W && W.ends.some(e => e && e.ext === 'off') && (ofYard.get(p.yardId) || S.yards[0]);
+    if (!yi) continue;
+    const N = yi.sf.N / 1000, H = yi.sf.H / 1000, E = yi.sf.E / 1000, why = W.item.desig || 'a line';
+    for (let i = 1; i < p.pts.length; i++) {
+      const a = p.pts[i - 1], b = p.pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+      segs.push({ a, b, N, H, why });
+      for (let k = 0; k < n; k++) live.push({ p: a.map((v, j) => v + (b[j] - v) * k / n), N, E });
+    }
+  }
   if (!segs.length) return;
   const watch = { kiosk: 'N', bld: 'H', mast: 'N', dg: 'N' };
   for (const R of items) {
@@ -788,7 +801,8 @@ export function itemFoot(R) {
 function itemFoot0(R) {
   const P = R.P || {}, t = R.item.type;
   let hx, hy, cx = 0, cy = 0;
-  if (R.out && R.out.foot) { hx = R.out.foot.x; hy = R.out.foot.y; }
+  const G = R.out && (R.out.stand || R.out.foot);   // (stand: the ground under a tower, whose arms reach further)
+  if (G) { hx = G.x; hy = G.y; }
   else if (['road', 'trench', 'bld', 'kiosk'].includes(t)) { hx = P.L / 2; hy = P.W / 2; }
   else if (t === 'fw') { hx = P.L / 2; hy = P.T / 2; }
   else {

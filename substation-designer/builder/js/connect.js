@@ -11,7 +11,8 @@
      supply  how many LV supplies may come in to it, however many go out
      fed     its own cable is laid already, by the bay it belongs to
      ext     'on': an external connection point, where a circuit leaves the site
-             'off': on something off the diagram (a tower or pole), which meets only an 'on' point
+             'off': on a tower or pole, which the single line diagram does not draw. It may stand
+             inside the fence or out, and is joined as any other component is
      hub     a control building, a switchboard or a kiosk: control and LV cables run to or from one
      neutral a winding's neutral, or the resistor that earths one ('ner')
      dir     the way a conductor leaves it, in plan; lead: the way a cable drops from it to the
@@ -34,9 +35,12 @@
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
      neutral earthing resistor               n      neutral cable; on a roof bushing a conductor, tube too
-     tower or pole, off the diagram          c1, c2 its circuits: overhead line
+     tower or pole                           c1, c2 its circuits' dead ends towards the substation:
+                                                    overhead line, conductor
+                                             l1, l2 the same towards the line (a suspension string has
+                                                    one clamp for both ways, c1 or c2)
                                              cab    its riser: HV and MV cable
-                                             tip    its peak: shield wire
+                                             tip, tip2  its peaks: shield wire
      lightning mast                          tip    shield wire
      control building, switchboard           ce     its cable entry: control and LV cables
      switchgear building                     mv     its cable entry: HV and MV cable
@@ -51,11 +55,11 @@
                   marshalling box for control cables, and for the LV cables that go out of them
      three        a post insulator's clamps: a run through and a tee
      two          a disconnector's side (where the two busbar disconnectors of a bay meet); the top of
-                  an arrester, VT or earth switch (in and out); an auxiliary transformer or a generator
-                  (a second board)
+                  an arrester, VT or earth switch (in and out); a tower's suspension clamp (a span each
+                  way); an auxiliary transformer or a generator (a second board)
      one          a side of a breaker, CT or line trap; a set of bushings; a cable box, a sealing end
-                  or a panel; a gantry's jumpers and its dead ends; a tower's circuit; a neutral, and
-                  the resistor that earths it
+                  or a panel; a gantry's jumpers and its dead ends; each side of a tower's circuit; a
+                  neutral, and the resistor that earths it
      in, not out  an LV board two supplies (normal and standby, through a changeover), a kiosk one
    A tap that ends on an arrester, a VT, an earth switch, or an earthing or auxiliary transformer is not
    a circuit, and takes no slot: it carries next to nothing, and its pull is slight. The bay's own
@@ -66,8 +70,7 @@
    The rules (mates): both ends take the kind; both are at one voltage (within
    LEVEL of each other); no conductor joins a component to itself or doubles one that is there; a
    neutral goes to its earthing resistor and nowhere else; control and LV cables have a building, a
-   board or a kiosk at one end; what is off the diagram meets the yard at an external connection
-   point. The tool shows and takes only what passes (ui/wiring.js), the single line diagram the
+   board or a kiosk at one end; an overhead line has a tower or pole at one end at least. The tool shows and takes only what passes (ui/wiring.js), the single line diagram the
    same (sldedit.js), and the checks say where a design breaks one (linkRules, conductors.js). */
 
 import { DEFS } from './library.js';
@@ -148,6 +151,7 @@ const SLOTS = {
   jump: [1, 'One circuit drops from a gantry\u2019s jumpers. A second bay on the same line shares its protection.'],
   dead: [1, 'Each string of a gantry holds the pull of one line.'],
   tower: [1, 'One circuit of a tower is one line.'],
+  hung: [2, 'A suspension clamp carries one line through, a span each way.'],
   wind: [1, 'A second path to earth would split the earth fault current.'],
   ner: [1, 'A resistor shared by two transformers needs an isolator in each neutral.'],
   src: [2, 'It supplies its own board and at most one more.'],
@@ -218,11 +222,17 @@ function itemPoints(R, add) {
   if (ty === 'road' || ty === 'trench' || ty === 'duct') return;
   const f = out.foot || { x: 1, y: 1 }, base = [it.x, it.y, 0];
   if (ty === 'tower') {
-    // Off the diagram: it is reached from the yard's external connection points alone
-    const off = { ...y, kv: +P.kv || null, ...room('tower'), ext: 'off' };
-    for (const k of ['c1', 'c2']) if (T[k] && T[k].length) add(id, k, T[k], { ...off, label: nm + ' circuit ' + k[1], takes: ['line'], also: ['cond'] });
-    if (T.cab && T.cab.length) add(id, 'cab', T.cab, { ...off, label: nm + ' cable riser', takes: CABLE });
-    if (T.ew) add(id, 'tip', T.ew.slice(0, 1), { ...y, kv: null, ext: 'off', label: nm + ' peak', takes: PEAK });
+    // Each circuit's dead ends, towards the substation (c) and towards the line (l)
+    const kv = +P.kv || null, hung = P.duty === 'susp' && !(T.cab && T.cab.length), way = [Math.cos(R.yaw || 0), Math.sin(R.yaw || 0)];
+    for (const n of ['1', '2']) {
+      const c = T['c' + n] || [], l = T['l' + n] || [], one = { ...y, kv, ext: 'off', label: nm + ' circuit ' + n };
+      if (hung && c.length) { add(id, 'c' + n, c, { ...one, takes: DEAD, ...room('hung') }); add(id, 'l' + n, c, { ...one, takes: [], also: DEAD, as: 'c' + n, ...room('hung') }); continue; }
+      if (c.length) add(id, 'c' + n, c, { ...one, label: one.label + ', substation side', takes: DEAD, ...room('tower'), dir: [-way[0], -way[1]] });
+      if (l.length) add(id, 'l' + n, l, { ...one, label: one.label + ', line side', takes: DEAD, ...room('tower'), dir: way });
+    }
+    if (T.cab && T.cab.length) add(id, 'cab', T.cab, { ...y, kv, ext: 'off', label: nm + ' cable riser', takes: CABLE, ...room('tower') });
+    (T.ew || []).forEach((t, i) => add(id, i ? 'tip2' : 'tip', [t], { ...y, kv: null, ext: 'off', label: nm + ' peak' + (T.ew.length > 1 ? ' ' + (i + 1) : ''), takes: PEAK }));
+    add(id, 'base', [base], { ...y, kv: null, label: nm + ', base', takes: ['earth'] });
     return;
   }
   if (ty === 'mast') add(id, 'tip', [[it.x, it.y, P.h]], { ...y, kv: null, label: nm + ' tip', takes: PEAK });
@@ -318,6 +328,8 @@ export const refIs = (a, b) => !!a && !!b && a.o === b.o && a.t === b.t;
 export function kindFor(a, b, want) {
   const all = ['cond', 'tube', 'line', 'cable', 'lv', 'neu', 'ew', 'ctrl', 'earth'], on = [a, b].filter(Boolean);
   const ok = k => on.every(p => p.takes.includes(k)), old = k => on.every(p => accepts(p, k));
+  // (a tower's span is a line first)
+  if (!want && on.length === 2 && on.some(p => p.ext === 'off') && ok('line')) return 'line';
   return want && old(want) ? want : all.find(ok) || all.find(old) || want || 'cond';
 }
 
@@ -369,10 +381,7 @@ export function mates(d, S, kind, a, b, { on = wiresAt(d, S), own = null, kv = n
     const ka = levelOf(a, on, own) || kv, kb = levelOf(b, on, own);
     if (ka && kb && !sameKv(ka, kb)) return b.label + ' is at ' + kvWords(kb) + ' and the conductor at ' + kvWords(ka);
   }
-  if (a.ext === 'off' || b.ext === 'off') {
-    const far = a.ext === 'off' ? a : b, near = far === a ? b : a;
-    if (near.ext !== 'on') return near.ext === 'off' ? 'Both are off the diagram' : far.label + ' is off the diagram: it joins an external connection point, and ' + near.label + ' is not one';
-  } else if (kind === 'line') return 'An overhead line runs from a gantry\u2019s dead ends to a tower or pole outside';
+  if (kind === 'line' && a.ext !== 'off' && b.ext !== 'off') return 'An overhead line runs to or from a tower or pole';
   if (a.neutral || b.neutral) {
     const w = [a, b].filter(p => p.neutral === 'wind').length, r = [a, b].filter(p => p.neutral === 'ner').length, solo = [a, b].some(p => p.solo) && kind !== 'neu';
     if (!(w === 1 && (r === 1 || solo))) return w ? 'A neutral goes to its earthing resistor' : 'An earthing resistor takes a winding\u2019s neutral';

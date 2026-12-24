@@ -53,8 +53,8 @@ export function port(X, o, t, x, y, loose = false) {
 
 /* ---- The joins --------------------------------------------------------------------------------- */
 /* sc: the diagram so far. segs: its busbars [{ bus, x0, x1, y, at }], at(u) where a place along the
-   busbar comes on it. words: { tag(w), to(ref) } what a conductor and an end off the diagram are
-   called. textBox: the box a line of text takes. */
+   busbar comes on it. words: { tag(w), to(ref) } what a conductor and an end on something
+   the diagram does not draw (a tower) are called. textBox: the box a line of text takes. */
 export function drawJoins(sc, { segs, words, textBox, cls, cable }) {
   const X = sc.X, list = X.wires.filter(w => !X.inline.has(w.id) && !X.feeds.has(w.id));
   if (!list.length) return;
