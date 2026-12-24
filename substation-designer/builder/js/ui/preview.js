@@ -732,7 +732,7 @@ export function sldSketch(input, opt = {}) {
     svg(w, h, focus) {
       const part = partOf(focus);
       const pl = place(b, pad + lpad, pad, w - 2 * pad - lpad - rpad, h - 2 * pad, kMax);
-      return `<svg class="sdb-pv sdb-pv-sld${compact ? ' is-compact' : ''}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${part ? ` data-hl="${part}"` : ''} role="img" aria-label="Simplified single line diagram">` +
+      return `<svg class="sdb-pv sdb-pv-sld${compact ? ' is-compact' : ''}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${part ? ` data-hl="${part}"` : ''} role="img" aria-label="Simplified SLD">` +
         `<g transform="translate(${f(pl.tx)} ${f(pl.ty)}) scale(${f(pl.k * 1000) / 1000})">${S.svgOf(pl.k)}</g></svg>`;
     },
   };

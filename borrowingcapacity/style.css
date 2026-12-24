@@ -22,12 +22,10 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 /* Every panel is a stack of cards, so the first card needs no extra gap above
    the panel's own padding. */
 .ctrl-panel>:first-child{margin-top:0;}
-/* markFirstRows() in script.js marks the first row still showing inside each
-   card. A hairline there would double the card's own border or underline the
-   group title, so it is dropped. Kept at the same specificity as the
-   .field-group rules in shared.css, and loaded after them, so it wins. */
-.field-group>.rule-off,.mode-block>.rule-off,.ctrl-panel>.rule-off{border-top:none;}
-.field-group>.slider-block.rule-off{padding-top:4px;}
+/* markFirstRows() in script.js marks the first row still showing in a panel, or
+   in a card with no title. A hairline there would double the card's own border,
+   so it is dropped. A .field-group's title has its line (shared.css). */
+.mode-block>.rule-off,.ctrl-panel>.rule-off{border-top:none;}
 .inline-row{display:flex;gap:8px;align-items:center;}
 .inline-row .grow{flex:1;min-width:0;}
 .shade-wrap{flex:0 0 92px;width:92px;}
@@ -41,7 +39,7 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .toggle-label{font-weight:700;font-size:.88rem;flex:1;}
 
 /* ── Mode switches: Simple vs Detailed, Employee vs Self-employed ── */
-.mode-block{border:1px solid var(--border);border-radius:12px;padding:2px 12px 6px;background:var(--bg-subtle);}
+.mode-block{border:1px solid var(--border);border-radius:12px;padding:2px 14px 6px;background:var(--bg-subtle);}
 .mode-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;}
 .mode-row+.mode-row{border-top:1px solid var(--border);}
 .mode-label{font-weight:700;font-size:.88rem;color:var(--text);flex:1 0 auto;display:inline-flex;align-items:center;gap:5px;}
@@ -51,8 +49,8 @@ h1{font-size:1.85rem;margin:0 0 4px;}
 .seg-btn:hover:not(.active){color:var(--text);}
 
 /* ── Checklists: reveal a group only once the user says they have it ── */
-.chk-block{border:1px solid var(--border);border-radius:12px;padding:10px 12px 8px;margin-top:14px;background:var(--bg-subtle);}
-.chk-title{font-size:.8125rem;font-weight:800;color:var(--accent);margin-bottom:4px;}
+/* (a .field-group, so its box and title are shared.css's) */
+.chk-block>.group-title{margin-bottom:4px;}
 .chk-row{display:flex;align-items:flex-start;gap:9px;padding:5px 0;cursor:pointer;font-size:.84rem;line-height:1.35;color:var(--text);}
 .chk-row input{accent-color:var(--accent);width:15px;height:15px;margin:1px 0 0;flex-shrink:0;cursor:pointer;}
 .chk-row:hover{color:var(--accent);}

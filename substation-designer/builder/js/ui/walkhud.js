@@ -33,13 +33,13 @@ export function createWalkHud(host, cb) {
   const help = el('div', 'sdb-walk-keys', card);
   const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   help.innerHTML = (touch
-    ? 'Drag the pad to walk, to its edge to run; drag the view to look round.'
+    ? 'Pad: walk, its edge: run.'
     : '<kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Esc</kbd> leave')
-    + '<span class="sdb-walk-hint">Walk up to equipment to see what it is.</span>';
+    + '<span class="sdb-walk-hint">Face equipment to identify it.</span>';
 
   // The map
   const map = el('div', 'sdb-walk-map sdb-card', root);
-  map.title = 'The yard from above, north up. Click to go there.';
+  map.title = 'Jump to a point';
   const cv = el('canvas', '', map), me = el('span', 'sdb-walk-me', map);
   el('span', 'sdb-walk-north', map).textContent = 'N';
   me.innerHTML = '<svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true"><path d="M0-8 6 7 0 3-6 7z"/></svg>';

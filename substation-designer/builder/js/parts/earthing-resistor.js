@@ -74,20 +74,13 @@ def({
   type: 'ner', name: 'Neutral earthing resistor', short: 'Earthing resistor', group: 'tx', desig: 'NER1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
-  params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20, tip: 'On a 20 kV system 12 Ω gives about 1000 A, 40 Ω about 300 A and 500 Ω about 25 A. The current sizes the elements and the leads.' },
-    { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths. Sets the entry bushing or cable box.' },
-    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, tip: 'How long it carries the full earth fault current. 10 s is usual (IEEE 32, ENWL ES350). The elements, and so the enclosure, grow with the phase voltage times the current times this time.' },
-    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tip: '', tipOpts: {
-      auto: 'up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.',
-      cable: 'a single-core cable comes in from below, its CTs slipped over the cable under the box.',
-      bush: 'its earthed flange at least 2.9 m up (ENWL ES350), fed by a cable up a post to an outdoor termination.' } },
-    { k: 'sw', label: 'Neutral switch', opts: [['none', 'None'], ['iso', 'Isolator'], ['vc', 'Vacuum contactor']], def: () => 'none', tip: '', tipOpts: {
-      none: 'the neutral goes straight to the elements; it is isolated with its transformer.',
-      iso: 'a single pole isolator in a compartment of its own, worked by a padlocked handle, its blade seen through a window.',
-      vc: 'a single pole vacuum contactor in a compartment of its own, to choose which of several neutrals is earthed.' } },
-    { k: 'mount', label: 'Stands on', opts: [['frame', 'A frame on its pad'], ['ins', 'Insulators on a raised stand']], def: () => 'frame', when: P => !nerCable(P), tip: '', tipOpts: {
-      frame: 'the enclosure is earthed, and high enough for the bushing.',
-      ins: 'post insulators over a 2.5 m stand carry the enclosure, which is not earthed, so a fault inside it cannot bypass the elements.' } }],
+  params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
+    { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths.' },
+    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, tip: 'At the full earth fault current. 10 s is usual.' },
+    { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tipOpts: {
+      bush: 'its earthed flange at least 2.9 m up.' } },
+    { k: 'sw', label: 'Neutral switch', opts: [['none', 'None'], ['iso', 'Isolator'], ['vc', 'Vacuum contactor']], def: () => 'none', tipOpts: { vc: 'to choose which of several neutrals is earthed.' } },
+    { k: 'mount', label: 'Stands on', opts: [['frame', 'A frame on its pad'], ['ins', 'Insulators on a raised stand']], def: () => 'frame', when: P => !nerCable(P), tipOpts: { ins: 'not earthed, so a fault inside cannot bypass the elements.' } }],
   build(P) {
     /* Stainless steel elements on rods, stacked in tiers on porcelain standoffs, the tiers in series
        by copper links, inside a ventilated sheet steel enclosure (IP23): angle pillars, bolted covers
@@ -466,6 +459,6 @@ def({
     const [px, pz] = ins ? [legX[0], 1.6] : [hl - Math.min(0.32, MOD * 0.25), two ? (zb1 + seam - 0.1) / 2 : zb];
     placard(g, [px, -(ins ? hw - 0.06 + bw / 2 : hw + tp) - 0.005, pz], [0, -1, 0], ins ? 0.15 : 0.19, ins ? 0.087 : 0.11, 'np', { back: 'steelw' });
 
-    return { prims: g.p, term: { n: t }, entry, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
+    return { prims: g.p, term: { n: t }, entry, boxed: cable, foot: { x: Math.max(padR, hl + 0.6), y: hw + 0.3 } };
   },
 });

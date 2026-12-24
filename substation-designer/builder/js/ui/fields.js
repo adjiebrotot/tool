@@ -123,7 +123,9 @@ export function fold(key, title, { open = false, sum = '' } = {}, ...kids) {
   return d;
 }
 
-export function two(...kids) { return h('div', { class: 'sdb-two' }, ...kids); }
+// Two or three fields on one line, one row of the form (shared.css .field-cols)
+export function two(...kids) { return h('div', { class: 'field-cols' }, ...kids); }
+export function three(...kids) { return h('div', { class: 'field-cols is-3' }, ...kids); }
 
 export function icon(name) {
   const S = window.SharedIcon, t = document.createElement('template');

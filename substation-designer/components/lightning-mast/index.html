@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/lightning-mast/img/lightning-mast-lattice-22m.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -143,7 +143,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -240,12 +240,12 @@
       <p>Review it against IEEE 998. Check the finial elevation against the shielding study. Confirm wind loads and foundation reactions. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this lightning mast from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 22 m.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Height</th><td data-l="Default">22 m</td><td>Ground to the tip of the air terminal. A taller mast has a wider foot, more sections and more holding-down bolts, for the wind.</td></tr>
-<tr><th scope="row">Air terminal length</th><td data-l="Default">1.98 m</td><td>Included in the overall mast height. The shielding study uses the tip elevation. Up to 1 m it is a single rod; a longer one stands in a tube.</td></tr>
-<tr><th scope="row">Structure</th><td data-l="Default">Lattice steel</td><td>Lattice is a square tower of bolted angles. Tubular is a tapered pole folded from plate, its sections slipped one over the other.</td></tr>
-<tr><th scope="row">Floodlights</th><td data-l="Default">None</td><td>Yard floodlights carried on the mast. A lattice mast takes a lamp platform with a handrail. A tubular mast lowers its lamps to the ground, by tilting or on a ring.</td></tr>
-<tr><th scope="row">Lamps come down</th><td data-l="Default">By tilting the mast</td><td>A tilt-down mast is hinged near its base and needs clear ground to lie on. A high mast, usually 20 m or more, lowers a ring of lamps from its head with a winch behind the door at its foot.</td></tr>
-<tr><th scope="row">Aircraft warning</th><td data-l="Default">None</td><td>For a mast that stands near an airfield. ICAO Annex 14: low intensity lights at the top under 45 m, medium intensity from there with low ones halfway up; seven bands of red and white, red at both ends.</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">22 m</td><td></td></tr>
+<tr><th scope="row">Air terminal length</th><td data-l="Default">1.98 m</td><td>Included in the height.</td></tr>
+<tr><th scope="row">Structure</th><td data-l="Default">Lattice steel</td><td></td></tr>
+<tr><th scope="row">Floodlights</th><td data-l="Default">None</td><td><dl class="cmp-opts"><div><dt>Floodlights</dt><dd>On a platform with a handrail.</dd></div></dl></td></tr>
+<tr><th scope="row">Lamps come down</th><td data-l="Default">By tilting the mast</td><td><dl class="cmp-opts"><div><dt>By tilting the mast</dt><dd>It needs clear ground to lie on.</dd></div><div><dt>On a winched ring</dt><dd>For a high mast, usually 20 m or more.</dd></div></dl></td></tr>
+<tr><th scope="row">Aircraft warning</th><td data-l="Default">None</td><td>For a mast near an airfield: low intensity lights under 45 m, medium from there (ICAO Annex 14).</td></tr>
 </tbody></table></div>
     </section>
 
@@ -307,7 +307,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

@@ -31,7 +31,7 @@ Created by **Adjie Brotosukmono** (adjiebrotot), an Indonesian power systems eng
 | [S-Curve Generator](https://tool.adjiebrotots.com/s-curve-generator/) | Free S-curve maker: planned vs actual cost or progress over time, from the same project as the Gantt chart (each task's cost spread over its dates, even, front-loaded, back-loaded or bell, and its % complete as the work done) or from figures per period, as a value in any unit, task % × weight or overall %. Shows the variance in value and in time (earned schedule) as a chart and a period-by-period table. |
 | [Graph Visualiser](https://tool.adjiebrotots.com/graphvisualiser/) | Turn CSV/spreadsheet data into interactive charts without coding. |
 | [Sankey Diagram Creator](https://tool.adjiebrotots.com/sankeycreator/) | Build Sankey diagrams and export SVG/PNG. |
-| [JSON Visualiser](https://tool.adjiebrotots.com/jsonvisualiser/) | Lazy-loaded tree that handles millions of JSON keys/values without error. |
+| [JSON & TOON Visualiser](https://tool.adjiebrotots.com/jsonvisualiser/) | Lazy-loaded tree that handles millions of JSON or TOON keys/values without error, edits them, and converts JSON to TOON and back (`jsonvisualiser/vendor/toon.js` is the TOON project's own codec). |
 | [Strategy Canvas Builder](https://tool.adjiebrotots.com/canvasbuilder/) | Beautiful, interactive, pitch-ready strategy canvases (Business Model Canvas, etc.). |
 | [EPUB to PDF/MD Converter](https://tool.adjiebrotots.com/epub-to-pdf-md/) | EPUB reader that converts the book to a PDF with page numbers and a clickable contents page, or to Markdown with or without its pictures; the book is never uploaded. |
 | [Markdown to PDF](https://tool.adjiebrotots.com/mdtopdf/) | Read Markdown and export print-ready PDF with LaTeX math, diagrams, and auto ToC. |
@@ -61,7 +61,7 @@ Shared, cross-tool files live at the repo root:
 | `solve-cache.js` | Kept results for the optimiser tools (Capacity Expansion Planner, ED/UC Simulator), so a plan solved once opens solved instead of waiting for HiGHS: their first visit and Quick Starts ship pre-solved in `<tool>/presolved/`, and each reader's own solves are kept in IndexedDB. A result is used only for the exact solve key on screen and the solver revision the tool ships, so a stale one is a miss (the tool solves as before), never a wrong answer. `node _ref/presolve.mjs` writes them; `--check` fails when the solver changed since. |
 | `tour-shared.js`, `tour-shared.css` | The guided-tour engine. A tool opts in with a `tour.js` that sets `window.__TOUR = { seenKey, launchLabel, steps }` and loads `tour-shared.js` after it. |
 | `guide-shared.js`, `guide-shared.css`, `guide-live.js`, `guide-demo.js` | The "How to use" guides (`<tool>/guides/`). A guide with `data-guide-live="scenes.js"` on its `<body>` shows each demo as the real tool running live in a frame, driven by the scripts in `<tool>/guides/scenes.js` (`guide-live.js`), zooming in on the part each step is about; the tool opens as `<tool>/?demo` and `guide-demo.js`, asked for by one line at the top of its `<head>`, gives it storage of its own, so a demo never touches a reader's saved work or saves a file to their computer, and turns analytics off. `node _ref/guide-check.mjs` plays every scene. A finance tool's guide goes on to how the numbers work: each input group's formula, what every field does to the answer, a worked Quick Start and a sensitivity chart measured on the tool's own engine (`<tool>/guides/_sensitivity.mjs`); a tool with a second page on the same inputs (Rent vs Own's Sensitivity, the DCA Portfolio mode, the Cost of Living Map) shows both screens with the same fields outlined, a scene opening the other page by its own `path`. Every guide is live now; `guide-shared.js` still plays recorded clips (`_ref/guide-capture/`) for a tool a script cannot drive. |
-| `home-anim.js` | The small looping animation on each home-page tool card, picked by the card's `data-anim` (the tool's folder name). CSS keyframes only, played while the card is on screen and still under reduced motion. The `tool-animator` agent (`.claude/agents/tool-animator.md`) draws them. |
+| `home-anim.js` | The moving picture on each home-page tool card, a window on the landscape of www.adjiebrotots.com, picked by the card's `data-anim` (the tool's folder name). Drawn when the card comes near the screen, CSS keyframes only (`transform` and `opacity`), played while it is on screen and still under reduced motion. The `tool-animator` agent (`.claude/agents/tool-animator.md`) draws them. |
 | `404.html` | Not found: the train page from www (Indonesian words under an `/id/` path). Inside someone's iframe, an embed whose link points nowhere, it is one quiet line asking for a fresh embed code instead. Self-contained, every path starting with `/`, since GitHub Pages serves it at any depth. |
 | `_ref/` | Build-time helpers and the design reference — not shipped to users. |
 
@@ -147,7 +147,7 @@ balance, the annuities, discounting and costs, which must equal PyPSA's objectiv
 optimality against small cases solved by enumeration. It runs on the ED/UC Simulator's engine,
 whose build also solves the planner's Quick Starts through the shipping bundle.
 
-Eleven cross-tool checks live in `_ref/`. `node _ref/quickstart-check.mjs` drives every tool that
+Twelve cross-tool checks live in `_ref/`. `node _ref/quickstart-check.mjs` drives every tool that
 ships Quick Start scenarios instead of a Reset button and proves the claim that lets it: it
 applies each scenario to a freshly loaded page and to a page whose every control has been
 scribbled over, and the two have to land on identical form state across every tab — plus, where a
@@ -259,6 +259,14 @@ holds every dropdown to the one look in `dropdown.css`: each `<select>` (hidden 
 DM Sans at weight 500 with a 1.5px `--border`, the field fill, the chevron and the shared option
 colours, every searchable list on the shared `.combo-list`, and on each page a mouse click
 opens the shared list and a pick fires exactly one `change`. `ONLY=<path>` runs one page.
+
+`node _ref/layout-check.mjs` loads every page at a desk's width and a phone's, opens its folded
+panels and the dialogs it knows (`STATES` in the file), and fails a hairline over part of a row
+of fields, two hairlines one just under the other, a missing one (under a group's heading, or
+between two of its rows), a group flush with its own edge, a segmented control, switch or slider
+that does not look like the shared one, words cut at the edge of an inline SVG, a
+button that is not at the end of its row of fields, and a tool's stylesheet that puts a line on
+a bare `.field-row`. Name the tool (`node _ref/layout-check.mjs substation-designer`) to run one.
 
 ## Multi-language pages
 

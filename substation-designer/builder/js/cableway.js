@@ -8,6 +8,10 @@
                             switchboard's building), the nearest first, each one laid carrying
                             the next. Gives the ids of the pieces drawn.
 
+   trenchFor(d, S, a, b)    the trench a cable from one connection point to another needs: none where
+                            the trenches lead there already, else the least that joins the two,
+                            straight or by way of a trench that is there. Gives the ids.
+   trenchWith(d, S, w)      the same for a cable as it is drawn (d.wires)
    wallAt(S, p, from, r)    where the end of a trench drawn at p meets the plant it goes to
    mastsFor(d, S)           masts on clear ground until the rolling sphere touches no conductor, each
                             where it shields the most of what is still open. Gives their ids.
@@ -18,13 +22,16 @@
 
 import { nextId } from './model.js';
 import { bareBays, trenchNet, itemFoot, groundOf, gapBetween } from './rules.js';
-import { addRoute, endsOf, paramsOf } from './net.js';
+import { addRoute, endsOf, paramsOf, wallT } from './net.js';
+import { network, served, reaches, FULL } from './cables.js';
 import { fenceOf, sdist, edgeNear } from './plot.js';
 import { placeKiosks } from './generator.js';
 import { earthed, exposedAt, livePoints, packSegs } from './shield.js';
 import { DEFS, resolveParams } from './library.js';
 import { mastFoot } from './parts/lightning-mast.js';
 import { classOf } from './classes.js';
+import { pointOf, wireFigs } from './conductors.js';
+import { inTrench } from './parts/connection.js';
 
 const STEP = 0.5, W = 0.6, EDGE = 0.1, CORNER = 3, ROAD = 2;
 const SECOND = 25;  // metres a branch goes out of its way before a second trench leaves the building
@@ -128,14 +135,85 @@ export function trenchTo(d, S, ids, lay) {
   return out;
 }
 
+/* ---- The trench a cable needs ------------------------------------------------------------------ */
+// The outline a point is reached by, and where on it the cable goes: its plant's ground, its building,
+// or the place itself; for what is off the site, the fence where it comes nearest
+function reachOf(d, S, p) {
+  const at = (p.lead ? p.lead.at(-1) : p.p).slice(0, 2), R = p.ext !== 'off' && S.items[p.o], y = S.yards.find(v => v.id === p.o), fence = fenceOf(d.site).pg;
+  if (sdist(at, fence) < 1.5) {
+    const e = edgeNear(at, fence), a = fence[e.i], b = fence[(e.i + 1) % fence.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+    const q = [1, -1].map(s => [e.q[0] + n[0] * s * 1.6, e.q[1] + n[1] * s * 1.6]).find(v => sdist(v, fence) > 0) || e.q;
+    return { foot: [q], p: q };
+  }
+  if (R) return { foot: groundOf(R), p: at, wall: true, deep: R.item.type === 'bld' || R.item.type === 'kiosk' ? 0.3 : 0.05 };
+  if (y && y.house) return { foot: y.house, p: at, wall: true, deep: 0.3 };
+  return { foot: [at], p: at };
+}
+// How wide a trench these cables ask for: the narrowest they leave room in
+const WIDE = [0.6, 0.9, 1.2, 1.5];
+function widthFor(n, D) {
+  const P = resolveParams(DEFS.trench, {}, classOf(132)), dep = Math.max(0.1, P.D - 0.1 - P.coverT);
+  return WIDE.find(w => n * D * D / ((w - 2 * wallT(w)) * dep) <= FULL) || WIDE.at(-1);
+}
+// Whether the trenches lead from one point to the other as they are
+export function leads(d, S, a, b, N = network(d)) { return served(N, reachOf(d, S, a), reachOf(d, S, b)); }
+export function trenchFor(d, S, a, b, { n = 1, D = 0.06 } = {}) {
+  const A = reachOf(d, S, a), B = reachOf(d, S, b), N = network(d), W = widthFor(n, D);
+  if (served(N, A, B) || Math.hypot(A.p[0] - B.p[0], A.p[1] - B.p[1]) < 1.5) return [];
+  // The runs of trench there are, each in one piece, and which of them reach either end
+  const run = N.nodes.map((_, i) => i), top = i => { while (run[i] !== i) i = run[i]; return i; };
+  N.adj.forEach((l, i) => l.forEach(e => { run[top(i)] = top(e.n); }));
+  const runs = new Map();
+  for (const s of N.pieces) { const k = top(s.pts[0].n); if (!runs.has(k)) runs.set(k, []); runs.get(k).push(s); }
+  const near = (E, l) => reaches({ pieces: l }, E), ends = E => { const l = [...runs.values()].filter(q => near(E, q)); return { E, pieces: l.flat().map(s => s.it.id), on: l }; };
+  const a0 = ends(A), b0 = ends(B), used = new Set([...a0.on, ...b0.on]);
+  const go = (x, y) => search(d, S, { p0: A.p, W, starts: spec(S, x), aims: [Object.assign({ id: 1, centre: true }, spec(S, y))] });
+  const straight = go(a0, b0);
+  let best = straight ? { cost: straight.cost, ways: [straight] } : null;
+  const far = l => Math.min(...l.map(s => Math.min(...[s.a, s.b].map(p => Math.hypot(p[0] - A.p[0], p[1] - A.p[1]) + Math.hypot(p[0] - B.p[0], p[1] - B.p[1])))));
+  for (const l of [...runs.values()].filter(q => !used.has(q)).sort((p, q) => far(p) - far(q)).slice(0, 3)) {
+    const via = { pieces: l.map(s => s.it.id) }, u = go(a0, via), v = u && (!best || u.cost < best.cost) && go(b0, via);
+    if (v && (!best || u.cost + v.cost < best.cost)) best = { cost: u.cost + v.cost, ways: [u, v] };
+  }
+  const out = [];
+  for (const w of best ? best.ways : []) for (let i = 0; i + 1 < w.pts.length; i++) out.push(...addRoute(d, 'trench', w.pts[i], w.pts[i + 1], { P: { W, tag: 'off' } }));
+  return out;
+}
+/* The same for a conductor as it is drawn (d.wires): the trench it needs, laid in the design. None for
+   what is not laid in one, was bent by hand or is to be buried direct. */
+export function trenchWith(d, S, w) {
+  const a = pointOf(S, w.a), b = pointOf(S, w.b), P = resolveParams(DEFS.wire, w.P || {}, wireFigs(d, w));
+  if (!a || !b || !inTrench(P.kind) || P.lay === 'direct' || (w.pts && w.pts.length)) return [];
+  return trenchFor(d, S, a, b, { n: P.kind === 'cable' ? (P.ph === '1' ? 1 : 3) * P.n : 1, D: P.d / 1000 });
+}
+// One end of a search: the plant or place, and the trenches that reach it already
+function spec(S, { E, pieces }) {
+  const l = (pieces || []).map(id => S.items[id]).filter(Boolean);
+  return { pieces: l, walls: E && E.wall ? [{ pg: E.foot, deep: E.deep, near: E.p, cost: 0 }] : [], spots: E && !E.wall ? [E.p] : [], lanes: l.map(R => ({ pg: itemFoot(R), R })) };
+}
+
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // The shortest way from the network to the nearest of these: { id, pts, W }
 function nearestWay(d, S, ids) {
   const N = trenchNet(S), at = id => { const R = S.items[id], y = S.yards.find(v => v.id === id); return R ? groundOf(R) : y && y.house; };
   const aim = ids.map(id => ({ id, pg: at(id) })).filter(a => a.pg && a.pg.length);
   if (!aim.length || !N.roots.length) return null;
+  // Where it may start: along the trenches that are reached, and round the control building
+  const roots = new Set(N.roots.map(R => R.item.id)), pieces = N.reached.filter(R => R.item.type === 'trench');
+  const starts = { pieces, walls: N.reached.filter(R => roots.has(R.item.id)).map(R => ({ pg: itemFoot(R), deep: 0.3, cost: pieces.length ? SECOND : 0 })), spots: [] };
+  // (a trench already drawn from one of them, not joined to the rest, is a way to it)
+  const aims = aim.map(t => {
+    const pgs = [t.pg], left = N.cutRoutes.slice();
+    for (let more = true; more;) { more = false; for (let i = left.length; i--;) if (pgs.some(p => gapBetween(p, itemFoot(left[i])) < 0.5)) { pgs.push(itemFoot(left[i])); left.splice(i, 1); more = true; } }
+    return { id: t.id, walls: [{ pg: t.pg, deep: S.items[t.id] && S.items[t.id].item.type !== 'kiosk' ? 0.05 : 0.3 }], lanes: pgs.slice(1).map(pg => ({ pg })), spots: [] };
+  });
+  return search(d, S, { p0: aim[0].pg[0], W, starts, aims });
+}
+/* The shortest way over the grid from any of the starts (trenches, by their centre line; walls, from
+   inside them; spots, from the clear ground nearest) to any of the aims, the same. */
+function search(d, S, { p0, W, starts, aims }) {
   // The grid: square to the nearest yard to the first of them
-  const p0 = aim[0].pg[0], yd = d.yards.slice().sort((a, b) => Math.hypot(a.x - p0[0], a.y - p0[1]) - Math.hypot(b.x - p0[0], b.y - p0[1]))[0];
+  const yd = d.yards.slice().sort((a, b) => Math.hypot(a.x - p0[0], a.y - p0[1]) - Math.hypot(b.x - p0[0], b.y - p0[1]))[0];
   const th = (yd ? yd.rot || 0 : 0) * Math.PI / 180, c = Math.cos(th), s = Math.sin(th);
   const inG = p => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c], outG = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c];
   const fence = fenceOf(d.site).pg.map(inG), fx = fence.map(p => p[0]), fy = fence.map(p => p[1]);
@@ -153,25 +231,32 @@ function nearestWay(d, S, ids) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (sdist([x0 + i * STEP, y0 + j * STEP], fence) < W / 2 + 1) shut[j * nx + i] = 1;
   for (const o of standing(S)) each(o.pg.map(inG), W / 2 + EDGE, i => { shut[i] = 1; });
   for (const R of Object.values(S.items)) if (R.item.type === 'road') each(itemFoot(R).map(inG), 0.5, i => { road[i] = 1; });
-  // Where it may start: along the trenches that are reached, and round the control building
-  const roots = new Set(N.roots.map(R => R.item.id));
-  for (const R of N.reached) {
-    if (R.item.type === 'trench') {
-      const [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-      each(itemFoot(R).map(inG), 0.4, (i, g, q) => {
-        const t = Math.max(0, Math.min(L, (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1])), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
-        skirt[i] = 1;
-        if (off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
-      });
-    } else if (roots.has(R.item.id)) { const wall = itemFoot(R).map(inG); each(wall, W / 2 + EDGE + STEP, (i, g, q) => { if (g < -(W / 2 + EDGE) && !shut[i] && !from.has(i)) from.set(i, { off: 0, wall }); }); }
+  for (const R of starts.pieces) {
+    const [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    each(itemFoot(R).map(inG), 0.4, (i, g, q) => {
+      const t = Math.max(0, Math.min(L, (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1])), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
+      skirt[i] = 1;
+      if (off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
+    });
   }
-  // (a trench already drawn from one of them, not joined to the rest, is a way to it)
-  aim.forEach((t, k) => {
-    const pgs = [t.pg], left = N.cutRoutes.slice();
-    for (let more = true; more;) { more = false; for (let i = left.length; i--;) if (pgs.some(p => gapBetween(p, itemFoot(left[i])) < 0.5)) { pgs.push(itemFoot(left[i])); left.splice(i, 1); more = true; } }
-    pgs.forEach((p, n) => each(p.map(inG), n ? 0 : W / 2 + EDGE + STEP, (i, g) => { if (n ? goal[i] < 0 : g < -(W / 2 + EDGE) && !shut[i] && goal[i] < 0) { goal[i] = k; lane[i] = n ? 1 : 0; } }));
+  const M = W / 2 + EDGE, ring = (wall, fn) => each(wall, M + STEP, (i, g) => { if (g < -M && !shut[i]) fn(i); });
+  // (the clear ground about a place that stands among foundations: the nearest of it, and a little more)
+  const about = (p, fn) => {
+    let dm = 6;
+    const at = i => { const q = XY(i); return Math.hypot(q[0] - p[0], q[1] - p[1]); }, box = m => [[p[0] - m, p[1] - m], [p[0] + m, p[1] - m], [p[0] + m, p[1] + m], [p[0] - m, p[1] + m]];
+    each(box(5), 0, i => { if (!shut[i] && !road[i]) dm = Math.min(dm, at(i)); });
+    each(box(5.8), 0, i => { if (!shut[i] && !road[i] && at(i) <= dm + 0.75) fn(i, at(i)); });
+  };
+  const toward = (w, i) => { if (!w.near) return 0; const q = XY(i), n = inG(w.near); return 0.4 * Math.hypot(q[0] - n[0], q[1] - n[1]); };
+  for (const w of starts.walls) { const wall = w.pg.map(inG); ring(wall, i => { if (!from.has(i)) from.set(i, { off: w.cost + toward(w, i), wall, deep: w.deep }); }); }
+  for (const p of starts.spots) about(inG(p), (i, dd) => { if (!from.has(i)) from.set(i, { off: dd, spot: true }); });
+  // lane: 0 a wall to run into, 1 a trench to join, 2 a place to stop at; more: what ending there costs
+  const more = new Map(), walls = [], lanes = new Map();
+  aims.forEach((t, k) => {
+    for (const w of t.walls) { const wall = w.pg.map(inG), n = walls.push({ wall, deep: w.deep }) - 1; ring(wall, i => { if (goal[i] < 0 && !from.has(i)) { goal[i] = k; lane[i] = 0; lanes.set(i, n); more.set(i, toward(w, i)); } }); }
+    for (const l of t.lanes) each(l.pg.map(inG), 0, i => { if (goal[i] < 0) { goal[i] = k; lane[i] = 1; lanes.set(i, l.R); } });
+    for (const p of t.spots) about(inG(p), (i, dd) => { if (goal[i] < 0 && !from.has(i)) { goal[i] = k; lane[i] = 2; more.set(i, dd); } });
   });
-  const walls = aim.map(t => t.pg.map(inG)), deep = n => (S.items[aim[n].id] && S.items[aim[n].id].item.type !== 'kiosk' ? 0.05 : 0.3);
   // The search: a cell, the way it was entered, and whether the run is a metre long yet. A branch
   // leaves its trench square, clear of the ground beside it.
   const best = new Float64Array(nx * ny * 8).fill(Infinity), prev = new Int32Array(nx * ny * 8).fill(-1), Q = new Heap();
@@ -181,9 +266,8 @@ function nearestWay(d, S, ids) {
     const same = was >= 0 && (was >> 1 & 3) === k, v = j * 8 + k * 2 + (same || road[j] ? 1 : 0), w = cost + STEP * (road[j] ? 1 + ROAD : 1);
     if (w < best[v]) { best[v] = w; prev[v] = was >= 0 ? was : -2 - i; Q.push(w, v); }
   };
-  const trenched = N.reached.some(R => R.item.type === 'trench');
   for (const [i, f] of from) for (let k = 0; k < 4; k++) {
-    if (!f.u) { if (into(XY(i), [-DIR[k][0], -DIR[k][1]], f.wall, 0.3)) step(i, k, trenched ? SECOND : 0, -1); continue; }
+    if (!f.u) { if (f.spot || into(XY(i), [-DIR[k][0], -DIR[k][1]], f.wall, f.deep)) step(i, k, f.off, -1); continue; }
     if (Math.abs(f.u[0] * DIR[k][1] - f.u[1] * DIR[k][0]) < 0.5) continue;
     for (let x = i % nx + DIR[k][0], y = Math.floor(i / nx) + DIR[k][1], n = 1; x >= 0 && y >= 0 && x < nx && y < ny && n < 9; x += DIR[k][0], y += DIR[k][1], n++) {
       const j = y * nx + x;
@@ -194,12 +278,14 @@ function nearestWay(d, S, ids) {
       break;
     }
   }
-  let end = -1;
+  let end = -1, cost = 0;
+  const LAST = nx * ny * 8;   // (from here up, a way that has arrived, with what ending there costs)
   while (Q.size) {
     const [w, v] = Q.pop();
+    if (v >= LAST) { end = v - LAST; cost = w; break; }
     if (w > best[v]) continue;
     const i = v >> 3, k = v >> 1 & 3;
-    if (goal[i] >= 0 && !road[i] && (lane[i] || into(XY(i), DIR[k], walls[goal[i]], deep(goal[i])))) { end = v; break; }
+    if (goal[i] >= 0 && !road[i] && (lane[i] || into(XY(i), DIR[k], walls[lanes.get(i)].wall, walls[lanes.get(i)].deep))) { const m = more.get(i) || 0; if (m) Q.push(w + m, v + LAST); else { end = v; cost = w; break; } }
     step(i, k, w, v);
     if ((v & 1) && !road[i]) for (const t of [(k + 1) % 4, (k + 3) % 4]) step(i, t, w + CORNER, v);
   }
@@ -212,11 +298,16 @@ function nearestWay(d, S, ids) {
   // Its corners, from the trench's centre line (or inside the building) to the wall of what it serves
   const pts = [XY(i0)];
   cells.forEach((q, n) => { const nxt = cells[n + 1]; if (nxt == null || (nxt >> 1 & 3) !== (q >> 1 & 3)) pts.push(XY(q >> 3)); });
-  const k0 = DIR[cells[0] >> 1 & 3], k1 = DIR[end >> 1 & 3], n1 = goal[end >> 3];
+  const k0 = DIR[cells[0] >> 1 & 3], k1 = DIR[end >> 1 & 3], iE = end >> 3, aim = aims[goal[iE]];
   if (f0.u) { const den = k0[0] * f0.u[1] - k0[1] * f0.u[0], t = ((f0.on[0] - pts[0][0]) * f0.u[1] - (f0.on[1] - pts[0][1]) * f0.u[0]) / den; pts[0] = [pts[0][0] + k0[0] * t, pts[0][1] + k0[1] * t]; }
-  else pts[0] = into(pts[0], [-k0[0], -k0[1]], f0.wall, 0.3) || pts[0];
-  if (!lane[end >> 3]) pts.push(into(pts.pop(), k1, walls[n1], deep(n1)));
-  return { id: aim[n1].id, pts: pts.map(outG).map(p => [R2(p[0]), R2(p[1])]), W };
+  else if (f0.wall) pts[0] = into(pts[0], [-k0[0], -k0[1]], f0.wall, f0.deep) || pts[0];
+  if (!lane[iE]) { const w = walls[lanes.get(iE)]; pts.push(into(pts.pop(), k1, w.wall, w.deep)); }
+  else if (lane[iE] === 1 && aim.centre) {
+    // (on to the centre line of the trench it joins, straight ahead)
+    const R = lanes.get(iE), [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], p = pts.at(-1), den = k1[0] * u[1] - k1[1] * u[0];
+    if (Math.abs(den) > 0.5) { const t = ((a[0] - p[0]) * u[1] - (a[1] - p[1]) * u[0]) / den; if (Math.abs(t) < 1.5) pts[pts.length - 1] = [p[0] + k1[0] * t, p[1] + k1[1] * t]; }
+  }
+  return { id: aim.id, pts: pts.map(outG).map(p => [R2(p[0]), R2(p[1])]), W, cost };
 }
 // An end run on, straight ahead, until it is this far inside a wall: null where it passes it by
 function into(p, u, wall, deep) {

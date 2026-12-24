@@ -708,15 +708,19 @@
       display: none;
     }
 
-    /* home-anim.js draws into this panel. It is decoration, so a click on it
-       opens the tool, as the title does. contain keeps each frame's repaint
-       inside the panel. */
+    /* home-anim.js draws into this panel, over the sky, which is here so it is
+       up from the first paint. It is decoration, so a click on it opens the
+       tool, as the title does. contain keeps each frame's repaint inside the
+       panel and holds its absolutely placed drawing. */
     .tool-anim {
       min-height: 148px;
-      padding: 0.6rem;
-      background: var(--data-pos-bg);
+      background: linear-gradient(#0B1730, #1D3157);
       border-right: 1px solid var(--border);
       contain: layout paint style;
+    }
+
+    body.light .tool-anim {
+      background: linear-gradient(#C4DAFF, #E4EEFF 60%, #FBF3E4);
     }
 
     .tool-anim.is-link {
@@ -1074,7 +1078,6 @@
 
     .tool-grid-compact .tool-anim {
       min-height: 0;
-      padding: 0.35rem;
     }
 
     .tool-grid-compact .tool-body {
@@ -1191,7 +1194,6 @@
 
       .tool-anim {
         min-height: 104px;
-        padding: 0.4rem;
       }
 
       .tool-body {
@@ -1924,14 +1926,15 @@
                 "position": 3,
                 "item": {
                   "@type": "WebApplication",
-                  "name": "JSON Visualiser",
+                  "name": "JSON & TOON Visualiser",
                   "url": "https://tool.adjiebrotots.com/jsonvisualiser/",
-                  "description": "Explore large nested JSON as an interactive, lazily loaded tree. Lazy loading lets it handle files with millions of JSON keys and values without crashing the browser.",
+                  "description": "Explore large nested JSON and TOON (Token-Oriented Object Notation) as an interactive, lazily loaded tree, and convert JSON to TOON or TOON to JSON. Lazy loading lets it handle files with millions of keys and values without crashing the browser.",
                   "applicationCategory": "DeveloperApplication",
                   "operatingSystem": "Any",
                   "isAccessibleForFree": true,
                   "featureList": [
                     "Lazy-loaded tree handles millions of JSON keys and values without error: capacity rarely found in browser JSON viewers",
+                    "Opens, edits and checks TOON (.toon) files, and converts JSON to TOON and back",
                     "Files are processed locally in the browser and never uploaded, safe for confidential data",
                     "Free with no paywall or account"
                   ]
@@ -3008,11 +3011,11 @@
           <div class="tool-anim" data-anim="jsonvisualiser" aria-hidden="true"></div>
           <div class="tool-body">
             <div class="tool-top">
-              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/jsonvisualiser/" target="_blank" rel="noopener noreferrer" itemprop="url">JSON Visualiser</a></h5>
+              <h5 itemprop="name"><a href="https://tool.adjiebrotots.com/jsonvisualiser/" target="_blank" rel="noopener noreferrer" itemprop="url">JSON &amp; TOON Visualiser</a></h5>
               <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
             </div>
 
-            <p class="tool-description" itemprop="description">Browse JSON as a tree, even millions of keys.</p>
+            <p class="tool-description" itemprop="description">Browse JSON or TOON as a tree, even millions of keys, and convert between them.</p>
           </div>
         </article>
 

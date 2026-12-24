@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/capacitor-voltage-transformer/img/capacitor-voltage-transformer-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -151,7 +151,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -239,17 +239,17 @@
       <p>Review it against IEC 61869-5. Check stack height, carrier phases and the permissible load on the cap before mounting a line trap. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this capacitor voltage transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.</td></tr>
-<tr><th scope="row">Capacitor stack height</th><td data-l="Default">1.15 m</td><td>Flange to flange, with the housings between the units. The default is the makers' unit lengths at 25 mm/kV, longer for heavier pollution; one maker's stacks with their housings come to 2.2 m at 245 kV, 3.1 m at 362 kV and 4.0 m at 420 kV. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.</td></tr>
-<tr><th scope="row">Capacitor units</th><td data-l="Default">1</td><td>Sealed divider sections, each with its own oil bellows in the cast housing at its top. Makers build them up to about 1.4 m long, so the stack length sets how many: one to 170 kV, two to 362 kV, three above, one more on a long creepage stack.</td></tr>
+<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.</td></tr>
+<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).</td></tr>
+<tr><th scope="row">Capacitor stack height</th><td data-l="Default">1.15 m</td><td>Makers' lengths at 25 mm/kV, longer for heavier pollution.</td></tr>
+<tr><th scope="row">Capacitor units</th><td data-l="Default">1</td><td>Each about 1.4 m at most.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Carrier (HF) terminal</th><td data-l="Default">None</td><td>Couples power line carrier through the CVT: a carrier box on the tank with the drain coil, spark gap and earthing switch, and a line matching unit on the support. Fit it on the phases with a line trap; a line bay drawn with a trap has it.</td></tr>
-<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>Primary over the secondary windings, in kV. Each secondary, up to about four, has its own fuse or MCB, cable and gland.</td></tr>
-<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering class, then protection class, each with its burden if known: 0.2 100 VA/3P 50 VA. A finer class or a larger burden needs a larger transformer in the tank, and the taller tank lifts the stack.</td></tr>
-<tr><th scope="row">Capacitance</th><td data-l="Default">8,800 pF</td><td>Of the whole divider. Sets the carrier coupling and the burden it can carry. More needs larger capacitor elements, so a stouter insulator. At 145 kV makers offer about 6000 pF as standard and 19000 pF as extra high capacitance, and less in proportion at a higher voltage.</td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Carrier (HF) terminal</th><td data-l="Default">None</td><td>Fit it on the phases with a line trap.</td></tr>
+<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td></td></tr>
+<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering, then protection, with the burden if known: 0.2 100 VA/3P 50 VA.</td></tr>
+<tr><th scope="row">Capacitance</th><td data-l="Default">8,800 pF</td><td>Of the whole divider. Sets the carrier coupling and the burden.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -312,7 +312,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

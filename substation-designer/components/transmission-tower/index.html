@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/transmission-tower/img/transmission-tower-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -167,7 +167,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -249,24 +249,24 @@
 
     <section class="card gd-sec" id="params" aria-labelledby="params-h">
       <h2 id="params-h">Change it in the Designer</h2>
-      <p>Review it against EN 50341-1 / IEC 60826 / IEC 60383. A first tower to size the site by. Take the tower family, its body and arm geometry, the ground clearance under the span's sag and the terminal loads from the line design. Dimensions are typical. Verify them against the approved outline before construction.</p>
+      <p>Review it against EN 50341-1 / IEC 60826 / IEC 60383. For sizing the site only. Take the tower, its ground clearance and its terminal loads from the line design. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this transmission tower from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Line voltage</th><td data-l="Default">132 kV</td><td>Sets the clearances, the insulator strings and the default form and sizes.</td></tr>
-<tr><th scope="row">Structure</th><td data-l="Default">Lattice tower, two circuits</td><td><dl class="cmp-opts"><div><dt>Concrete pole, one circuit flat</dt><dd>Distribution and subtransmission to 52 kV: a spun concrete pole with a crossarm, stayed at a terminal.</dd></div><div><dt>Steel monopole, two circuits</dt><dd>A tapered steel pole with three arms a side, usual at 66 kV and in towns up to 132 kV.</dd></div><div><dt>Lattice tower, two circuits</dt><dd>Four legs, three crossarms a side, the usual double circuit line from 110 to 400 kV.</dd></div><div><dt>Lattice portal, one circuit flat</dt><dd>Two legs and a girder carrying one circuit flat: 500 kV lines, and the cable to overhead transition from 66 kV.</dd></div></dl></td></tr>
-<tr><th scope="row">Duty</th><td data-l="Default">Terminal (dead end)</td><td><dl class="cmp-opts"><div><dt>Terminal (dead end)</dt><dd>The line is strained off on tension strings, the slack span to the substation on the other side, jumpers under the arms.</dd></div><div><dt>Suspension</dt><dd>The line passes through on I strings, as at most towers along a route.</dd></div></dl></td></tr>
-<tr><th scope="row">Circuits strung</th><td data-l="Default">Both sides</td><td>Left and right looking along the line, away from the substation. A double circuit tower is often strung one side first.</td></tr>
-<tr><th scope="row">Line angle</th><td data-l="Default">0 °</td><td>How far the line turns at the tower, positive to the left looking along it. The tower stands square to the middle of the turn. A sharper turn widens the base and lengthens the arms outside it.</td></tr>
-<tr><th scope="row">Bottom crossarm height</th><td data-l="Default">20 m</td><td>From ground to the underside of the lowest crossarm (the girder of a portal, the top of a pole). Sets the ground clearance under the span. A taller lattice tower stands on body extensions, on a wider base.</td></tr>
-<tr><th scope="row">Phase spacing</th><td data-l="Default">4 m</td><td>Between crossarms up the tower, or between phases across a flat one.</td></tr>
-<tr><th scope="row">Crossarm reach</th><td data-l="Default">4 m</td><td>From the tower axis to the insulator attachment. The middle and upper arms reach 15% and 30% further to separate the phases in plan.</td></tr>
-<tr><th scope="row">Insulator string length</th><td data-l="Default">1.85 m</td><td>With its fittings. The discs that fit it are drawn, 146 mm each to 245 kV and 170 mm above. Doubled strings from 300 kV.</td></tr>
-<tr><th scope="row">Earthwires</th><td data-l="Default">1</td><td>Overhead shield wires on the peaks. The first kilometre or two out of a substation is shielded even where the rest of the line is not.</td></tr>
-<tr><th scope="row">Line connections</th><td data-l="Default">Open-air conductors on both sides</td><td>Three sealing ends and their arresters on the structure, the cable coming up out of the ground to them and jumpered up to the line.</td></tr>
-<tr><th scope="row">Insulators</th><td data-l="Default">Glass cap and pin discs</td><td>Discs carry arcing horns from 170 kV. A long rod is one piece, lighter and slimmer.</td></tr>
-<tr><th scope="row">Line shown beyond</th><td data-l="Default">8 m</td><td>Length of the line drawn on from the tower, towards the next one.</td></tr>
-<tr><th scope="row">Line shown behind</th><td data-l="Default">8 m</td><td>On the substation side. A terminal tower near a substation takes the slack span from the gantry there.</td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Line voltage</th><td data-l="Default">132 kV</td><td>Sets the clearances, the strings and the default sizes.</td></tr>
+<tr><th scope="row">Structure</th><td data-l="Default">Lattice tower, two circuits</td><td><dl class="cmp-opts"><div><dt>Concrete pole, one circuit flat</dt><dd>Up to 52 kV, stayed at a terminal.</dd></div><div><dt>Steel monopole, two circuits</dt><dd>Usual from 66 to 132 kV.</dd></div><div><dt>Lattice tower, two circuits</dt><dd>Usual from 110 to 400 kV.</dd></div><div><dt>Lattice portal, one circuit flat</dt><dd>500 kV lines, and the cable transition from 66 kV.</dd></div></dl></td></tr>
+<tr><th scope="row">Duty</th><td data-l="Default">Terminal (dead end)</td><td><dl class="cmp-opts"><div><dt>Terminal (dead end)</dt><dd>Strained off, with a slack span to the substation.</dd></div></dl></td></tr>
+<tr><th scope="row">Circuits strung</th><td data-l="Default">Both sides</td><td>Looking along the line, away from the substation.</td></tr>
+<tr><th scope="row">Line angle</th><td data-l="Default">0 °</td><td>Positive to the left, looking along the line. A sharper turn widens the base and lengthens the arms.</td></tr>
+<tr><th scope="row">Bottom crossarm height</th><td data-l="Default">20 m</td><td>Sets the ground clearance under the span.</td></tr>
+<tr><th scope="row">Phase spacing</th><td data-l="Default">4 m</td><td>Between crossarms.</td></tr>
+<tr><th scope="row">Crossarm reach</th><td data-l="Default">4 m</td><td>From the axis to the insulators. The middle arm reaches 15% further, the upper 30%.</td></tr>
+<tr><th scope="row">Insulator string length</th><td data-l="Default">1.85 m</td><td>With its fittings. Doubled from 300 kV.</td></tr>
+<tr><th scope="row">Earthwires</th><td data-l="Default">1</td><td>Usually fitted for the first 1 to 2 km out of a substation.</td></tr>
+<tr><th scope="row">Line connections</th><td data-l="Default">Open-air conductors on both sides</td><td>Three sealing ends and their arresters on the structure.</td></tr>
+<tr><th scope="row">Insulators</th><td data-l="Default">Glass cap and pin discs</td><td></td></tr>
+<tr><th scope="row">Line shown beyond</th><td data-l="Default">8 m</td><td></td></tr>
+<tr><th scope="row">Line shown behind</th><td data-l="Default">8 m</td><td>On the substation side.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -331,7 +331,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

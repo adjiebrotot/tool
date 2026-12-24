@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/earthing-switch/img/earthing-switch-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -159,7 +159,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -248,14 +248,14 @@
       <p>Review it against IEC 62271-102. Check the hinge, earth braid and fixed jaw against the full blade sweep. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this earthing switch from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td>The same station post as a disconnector at this insulation level (IEC 60273).</td></tr>
-<tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td>Sets the contact fingers, the blade tube, the braids past the bearings, the earth conductor and the strength of the post insulator. Over 50 kA a blade from 123 kV up slides into its contact after it has turned.</td></tr>
-<tr><th scope="row">Induced current</th><td data-l="Default">Class A</td><td>IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.</td></tr>
-<tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td>From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.</td></tr>
-<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.</td></tr>
+<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.</td></tr>
+<tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td></td></tr>
+<tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td>Sizes the blade and its flexible shunts. Over 50 kA, from 123 kV, the blade also slides into its contact.</td></tr>
+<tr><th scope="row">Induced current</th><td data-l="Default">Class A</td><td>Class B breaks larger induced currents, usual for line earthing from 245 kV (IEC 62271-102 Annex C).</td></tr>
+<tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td>Usually one per phase from 300 kV.</td></tr>
+<tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -319,7 +319,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

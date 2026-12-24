@@ -54,10 +54,10 @@ const chan = (w, h, t) => [[-w / 2, 0], [w / 2, 0], [w / 2, h], [w / 2 - t, h], 
 
 def({
   type: 'es', name: 'Earthing switch', short: 'Earthing switch', group: 'switch', desig: 'Q8', role: 'shunt', kind: 'bay',
-  params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000), tip: 'The same station post as a disconnector at this insulation level (IEC 60273).' },
-    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40, tip: 'Sets the contact fingers, the blade tube, the braids past the bearings, the earth conductor and the strength of the post insulator. Over 50 kA a blade from 123 kV up slides into its contact after it has turned.' },
-    { k: 'ic', label: 'Induced current', opts: [['A', 'Class A'], ['B', 'Class B, arcing whip']], def: c => c.Um >= 245 ? 'B' : 'A', tip: 'IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.' },
-    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um >= 300 ? 'individual' : 'common', tip: 'From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.' }, SUPSTYLE, MAT],
+  params: [STATE('es'), SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(interp(DS_CB, c.Um)[2] / 1000) },
+    { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40, tip: 'Sizes the blade and its flexible shunts. Over 50 kA, from 123 kV, the blade also slides into its contact.' },
+    { k: 'ic', label: 'Induced current', opts: [['A', 'Class A'], ['B', 'Class B, arcing whip']], def: c => c.Um >= 245 ? 'B' : 'A', tip: 'Class B breaks larger induced currents, usual for line earthing from 245 kV (IEC 62271-102 Annex C).' },
+    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um >= 300 ? 'individual' : 'common', tip: 'Usually one per phase from 300 kV.' }, SUPSTYLE, MAT],
   len: P => 0.9 + P.insH * 0.85,
   build(P, ctx) {
     const g = new Geo(), d = new Detail(g), c = ctx.c, zi = P.supH, term = [], Ik = P.Ik || 40, tk = c.tk || 1;

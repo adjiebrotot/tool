@@ -675,7 +675,7 @@
   $('ditherGroup').addEventListener('click', e => {
     const btn = e.target.closest('[data-val]');
     if (!btn) return;
-    $('ditherGroup').querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+    $('ditherGroup').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     S.dither = btn.dataset.val;
     syncDitherTip();
@@ -685,7 +685,7 @@
   $('speedGroup').addEventListener('click', e => {
     const btn = e.target.closest('[data-speed]');
     if (!btn) return;
-    $('speedGroup').querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+    $('speedGroup').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     S.speed = +btn.dataset.speed;
     video.playbackRate = S.speed;
@@ -852,6 +852,7 @@
      labels update and estimates stay correct (updateMetrics no-ops until a
      video is loaded). */
   if (window.Persist) Persist.init('videotogif');
+  if (window.SharedSlider) SharedSlider.scan();   // each slider names its ends and takes a typed value
 
   /* The workspace fills the window under the header (style.css reads --hdr-h). */
   const hdr = document.querySelector('.header');

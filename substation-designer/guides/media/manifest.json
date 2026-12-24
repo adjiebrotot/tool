@@ -283,18 +283,18 @@
   "light": {
    "name": "wires",
    "theme": "light",
-   "duration": 32,
+   "duration": 26.13,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 14.04,
+     "t": 11.62,
      "label": "step 2"
     },
     {
-     "t": 21.86,
+     "t": 17.27,
      "label": "step 3"
     }
    ],
@@ -305,18 +305,18 @@
   "dark": {
    "name": "wires",
    "theme": "dark",
-   "duration": 30.37,
+   "duration": 24.55,
    "marks": [
     {
      "t": 0,
      "label": "step 1"
     },
     {
-     "t": 13.11,
+     "t": 10.13,
      "label": "step 2"
     },
     {
-     "t": 20.43,
+     "t": 15.69,
      "label": "step 3"
     }
    ],

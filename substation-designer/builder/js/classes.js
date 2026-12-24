@@ -152,20 +152,22 @@ function auS(Um, N) {
   return Math.round(a[1] + (b[1] - a[1]) * (Um - a[0]) / (b[0] - a[0]));
 }
 export const BASES = {
-  iec: { name: 'IEC 61936-1', long: 'IEC 61936-1, from the insulation level', ref: n => n.ref,
+  iec: { name: 'IEC 61936-1', long: 'IEC 61936-1', ref: n => n.ref,
     figs: N => ({ H: Math.max(N + 2250, 2500), base: 2250, E: N + 1500, C: N + 1000, T: Math.max(N + 100, 500) }) },
-  au: { name: 'AS 2067', long: 'AS 2067, Australian (2.44 m to insulation, section clearance)', ref: n => 'AS 2067 (' + n.ref + ')',
+  au: { name: 'AS 2067', long: 'AS 2067 (Australia)', ref: n => 'AS 2067 (' + n.ref + ')',
     figs: (N, Um) => ({ H: Math.max(N + 2250, auS(Um, N), 2500), base: 2440, E: N + 1500, C: N + 1000, T: Math.max(N + 100, 500) }) },
 };
+// The bases a design's switchyards are on, in words
+export const basesOf = d => [...new Set(d.yards.map(y => (y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec')))].map(k => BASES[k].name).join(' and ') || BASES.iec.name;
 // Every clearance a yard can have typed (clr), as the panels, the sheets and the checks name it
 export const CLR = {
-  N: ['Phase to earth, N', 'The minimum clearance in air from a live part to earthed steel.'],
-  Npp: ['Phase to phase', 'The minimum clearance in air between live parts of two phases.'],
-  H: ['Live parts above ground, H', 'The least height of a live part over ground people walk on.'],
-  base: ['Lowest insulation above ground', 'From the ground to the lowest point of any insulation.'],
-  E: ['Outer fence, E', 'From live parts to a mesh fence round the site.'],
-  C: ['Outer solid wall, C', 'From live parts to a solid wall round the site.'],
-  T: ['Vehicles, T', 'From live parts to the load gauge of a vehicle on a road.'],
+  N: ['Phase to earth, N'],
+  Npp: ['Phase to phase'],
+  H: ['Live parts above ground, H', 'Where people walk underneath.'],
+  base: ['Lowest insulation above ground'],
+  E: ['Outer mesh fence, E'],
+  C: ['Outer solid wall, C'],
+  T: ['Vehicles, T', 'To the load gauge of a vehicle on a road.'],
 };
 /* A yard's clearances: { N, Npp, H, base, E, C, T } in mm, its Um, where they come from (ref) and
    which were typed. */
@@ -173,14 +175,14 @@ export function safety(yard) {
   const clr = yard.clr || {}, B = BASES[clr.basis] || BASES.iec, n = clearanceN(yard.Um, yard.LI, yard.SI, clr), N = n.pe;
   const out = Object.assign({ N, Npp: n.pp, Um: yard.Um, range: n.range }, B.figs(N, yard.Um)), typed = Object.keys(CLR).filter(k => clr[k] > 0);
   for (const k of typed) out[k] = +clr[k];
-  out.typed = typed;
+  out.typed = typed; out.by = B.name;
   out.ref = typed.length ? (clr.ref || yard.std || 'own figures') + (typed.length < Object.keys(CLR).length ? ', else ' + B.name : '') : clr.ref || B.ref(n);
   return out;
 }
 
-// The source of one clearance: the standard's clause, or where the yard's own figure comes from
-const CLAUSE = { H: 'IEC 61936-1 minimum height H', E: 'IEC 61936-1 boundary clearance E', base: 'IEC 61936-1 7.2' };
-export const citing = (sf, k) => sf.typed && sf.typed.includes(k) ? sf.ref.split(', else ')[0] : CLAUSE[k];
+// The source of one clearance: the clause of the yard's basis, or where its own figure comes from
+const CLAUSE = { H: ' minimum height H', E: ' boundary clearance E', base: ' 7.2' };
+export const citing = (sf, k) => sf.typed && sf.typed.includes(k) ? sf.ref.split(', else ')[0] : sf.by + CLAUSE[k];
 
 /* IEC 61936-1 guide values for outdoor transformer clearances G (m) by liquid volume (litres),
    mineral oil: to another transformer or a non-combustible building surface, and to a

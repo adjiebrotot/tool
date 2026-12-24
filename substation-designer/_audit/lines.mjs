@@ -48,31 +48,43 @@ function checkLines(d) {
         for (const l of paths[i - 1]) for (const r of paths[i]) assert.ok(l.every((x, k) => x < r[k]), 'phases cross in plan');
       }
     }
+    // (a shield wire to each peak, but where the site has none but those run by hand)
     if (!T.cab.length) for (const tip of T.ew) {
-      assert.equal(wires.filter(q => q.m === 'steelw' && near(q.pts.at(-1), tip)).length, 1);
+      assert.equal(wires.filter(q => q.m === 'steelw' && near(q.pts.at(-1), tip)).length, d.site.ew === 'none' ? 0 : 1);
     }
   }
   return S;
 }
 
-// The templates have no lightning masts (Quick Builder's default): the earthwires on the
-// gantries and portals shield what they reach, and the rolling sphere may still find the rest.
-// Laid out again with masts, every template comes out with no finding at all.
-const unshielded = 'Conductors outside the shielded zone';
+// The templates have no lightning masts and no shield wires (Quick Builder's defaults), so the only
+// finding is that nothing shields them. As a design was laid out before, with a shield wire on every
+// gantry and portal (no site.ew saved), the wires land on their clamps and shield what they reach.
+// Laid out again with masts, they alone cover all but a few points of the largest yards.
+const none = 'No lightning shielding', unshielded = 'Conductors outside the shielded zone';
+const told = (S, d) => runChecks(S, d).filter(f => f.sev === 'error' || f.sev === 'warn');
 for (const [id, { design, options }] of Object.entries(presets)) {
   const d = normalise(design), S = checkLines(d);
   const masts = d.items.some(i => i.type === 'mast');
-  assert.deepEqual(runChecks(S, d).filter(f => (f.sev === 'error' || f.sev === 'warn') && (masts || f.title !== unshielded)).map(f => f.title), [], id);
-  const ew = S.ew;
-  if (ew.n) assert.equal(ew.loose, 0, id + ': an earthwire lands on no structure');
+  assert.equal(d.site.ew, 'none', id);
+  assert.equal(S.ew.n, 0, id + ': a shield wire nobody asked for');
+  assert.deepEqual(told(S, d).filter(f => masts || f.title !== none).map(f => f.title), [], id);
+  const old = JSON.parse(JSON.stringify(design)); delete old.site.ew;
+  const dw = normalise(old), Sw = checkLines(dw), ew = Sw.ew;
+  assert.ok(!('ew' in dw.site), id + ': a design saved before keeps its shield wires');
+  assert.deepEqual(told(Sw, dw).filter(f => masts || f.title !== unshielded).map(f => f.title), [], id + ' as saved before');
+  if (options.hvMode !== 'indoor') assert.ok(ew.n > 0, id + ' as saved before: its shield wires');
+  if (ew.n) assert.equal(ew.loose, 0, id + ': a shield wire lands on no structure');
   // Strung between the structures (site.ewLink), every end still lands on a clamp, in no more runs
-  const dl = normalise(design); dl.site.ewLink = true;
+  const dl = normalise(old); dl.site.ewLink = true;
   const Sl = layout(dl);
-  assert.equal(Sl.ew.loose, 0, id + ' linked: an earthwire lands on no structure');
+  assert.equal(Sl.ew.loose, 0, id + ' linked: a shield wire lands on no structure');
   assert.ok(Sl.ew.nets <= ew.nets && Sl.ew.n >= ew.n, id + ' linked');
   if (options.hvMode !== 'indoor') {
     const dm = normalise(generate({ ...options, masts: true }));
-    assert.deepEqual(runChecks(layout(dm), dm).filter(f => f.sev === 'error' || f.sev === 'warn').map(f => f.title), [], id + ' with masts');
+    for (const f of told(layout(dm), dm)) {
+      const m = f.title === unshielded && /^(\d+) of (\d+) points/.exec(f.text || f.body || f.msg || '');
+      assert.ok(m && m[1] / m[2] < 0.01, id + ' with masts: ' + f.title);
+    }
   }
 }
 

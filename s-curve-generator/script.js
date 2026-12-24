@@ -18,6 +18,9 @@
   var SC = window.SCurve, PS = window.PSched;
   var $ = function (id) { return document.getElementById(id); };
   var R = null, chart = null, app = null;
+  var TOOL = 's-curve-generator';
+  // The page's state as a scenario file and a Share link hold it.
+  function isSaved(o) { return !!o && o.tool === TOOL && !!o.state && typeof o.state === 'object'; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   // A colour token as the chart sees it: the Style picker's firm (project-kit/draw.js), else the page's.
@@ -567,9 +570,23 @@
       return q;
     },
     onRestore: function (saved, api) { app = api; adoptUnit(saved, api); syncUI(); },
+    // A scenario file (.json) saved while the page had a save button still opens, through Upload.
+    readFile: function (file, api) {
+      if (!/\.json$/i.test(file.name || '')) return null;
+      return file.text().then(function (t) {
+        var o = null;
+        try { o = JSON.parse(t); } catch (e) {}
+        if (!isSaved(o)) throw new Error('That file is not a saved scenario for this tool.');
+        return { open: function () { api.persist().load(o.state); }, report: { errors: [], warns: [], notes: [] } };
+      });
+    },
     onReady: function (api) {
       app = api;
-      if (window.SharedScenario) SharedScenario.mount('.quick-start-row', { tool: 's-curve-generator', persist: api.persist() });
+      // Share links have always carried the state in a scenario file's shape, so they keep it.
+      if (window.SharedShare) SharedShare.state({
+        save: function () { return { tool: TOOL, kind: 'scenario', version: 1, state: api.persist().snapshot() }; },
+        load: function (o) { if (isSaved(o)) api.persist().load(o.state); }
+      });
       syncUI();
       recompute();
     }

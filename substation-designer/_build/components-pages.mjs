@@ -22,7 +22,7 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-22';
+const DATE = '2026-12-22', EDITED = '2026-12-23';
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
 const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));
@@ -103,7 +103,7 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 2)
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261218">
+<link rel="stylesheet" href="${up}shared.css?v=20261223">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="${up}substation-designer/components/components.css">
 ${extra}</head>`;
@@ -120,7 +120,7 @@ function foot(up, scripts = '', models = false) {
     </div>
   </footer>
 </div>
-<script src="${up}shared.js?v=20261218" defer></script>
+<script src="${up}shared.js?v=20261223" defer></script>
 <script src="${up}dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
@@ -178,7 +178,7 @@ function page(C) {
       name: `${name} CAD model`, headline: T.kw, description: desc, url, inLanguage: 'en',
       isAccessibleForFree: true, license: CCBYNC, acquireLicensePage: `${BASE}components/#licence`,
       creditText: 'Adjie Brotosukmono (adjiebrotot), tool.adjiebrotots.com', copyrightHolder: { '@id': AUTHOR['@id'] },
-      datePublished: DATE, dateModified: DATE, image: img,
+      datePublished: DATE, dateModified: EDITED, image: img,
       encodingFormat: ['image/vnd.dxf', 'model/gltf-binary'],
       keywords: [`${lname} CAD model`, `${lname} DXF`, `${lname} 3D model`, `free ${lname} CAD`, `${lname} GLB`, `substation ${lname}`, ...Object.values(C.variants).filter(v => v.label).map(v => `${v.label.toLowerCase()} ${lname}`)].join(', '),
       isPartOf: { '@type': 'WebApplication', name: 'Substation Designer', url: BASE },
@@ -413,7 +413,7 @@ if (land1 !== land0) {
 const SM = path.join(ROOT, 'sitemap.xml');
 let sm = fs.readFileSync(SM, 'utf8');
 const urls = [[BASE, '0.8'], [`${BASE}guides/`, '0.7'], [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
-const block = urls.map(([u, pr]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${DATE}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
+const block = urls.map(([u, pr]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
 const START = '  <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->', END = '  <!-- substation-designer:end -->';
 const wanted = `${START}\n${block}\n${END}`;
 const at0 = sm.indexOf(START);

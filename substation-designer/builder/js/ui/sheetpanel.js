@@ -7,7 +7,7 @@ import { NOTE_ON, revsOf, nextRev } from '../sheetset.js';
 import { allSheets, sheetOf, sheetBase, stdNotes, viewShapes, cutLetter } from '../sheet.js';
 import { styleOf, styleName, sheetLabel, scaleText, len, dateText } from '../drawstyle.js';
 import { findAny, gridOf, today } from '../model.js';
-import { h, num, text, select, toggle, group, two, iconBtn } from './fields.js';
+import { h, num, text, select, toggle, group, two, three, iconBtn } from './fields.js';
 import { penRow, markIcon, symbolIcon } from './drawpanel.js';
 
 const R2 = v => Math.round(v * 100) / 100, R3 = v => Math.round(v * 1000) / 1000;
@@ -28,13 +28,13 @@ export function createSheetPanel(app, host) {
   function titleBlock() {
     const m = app.d.meta, f = (k, label, o = {}) => text(Object.assign({ label, value: m[k], onChange: v => change('Change ' + label.toLowerCase(), d => { d.meta[k] = v; }) }, o));
     return group('Title block', f('title', 'Title'), two(f('project', 'Project'), f('client', 'Client')),
-      two(f('site', 'Site or location'), f('dwg', 'Drawing number', { tip: 'Sheets take it with a suffix: -01 the plan, -101 on the sections, -201 on the side elevations, -301 on the section lines.' })),
+      two(f('site', 'Site or location'), f('dwg', 'Drawing number', { tip: 'Each sheet adds its own suffix, such as -01 for the plan.' })),
       two(f('designed', 'Designed'), f('drawn', 'Drawn')), two(f('checked', 'Checked'), f('approved', 'Approved')), two(f('date', 'Date of issue', { type: 'date' }), f('status', 'Status')));
   }
   function styleBtn() {
     const w = app.d.draw, dst = styleOf(app.d);
     const words = (w.sheet === 'auto' ? 'Auto sheet' : sheetLabel(w.sheet)) + ', ' + (w.scale > 0 ? scaleText(w.scale, dst) : 'auto scale') + (w.sheetOn === false ? ', no frame' : '');
-    return group('Drawing style', h('button', { type: 'button', class: 'btn-secondary sdb-ds-open', title: 'The standard, language, units, lettering, colours and what the sheets show', onclick: () => app.openDrawStyle() },
+    return group('Drawing style', h('button', { type: 'button', class: 'btn-secondary sdb-ds-open', onclick: () => app.openDrawStyle() },
       h('span', { class: 'sdb-ds-open-thumb', html: app.drawStyle ? app.drawStyle.specimen(dst) : '' }),
       h('span', { class: 'sdb-ds-open-text' }, h('span', { class: 'sdb-ds-open-name', text: styleName(w) }), h('span', { class: 'sdb-ds-open-sub', text: words })),
       h('span', { class: 'sdb-ds-open-go', text: 'Edit' })));
@@ -52,8 +52,8 @@ export function createSheetPanel(app, host) {
         iconBtn('edit', openSheet === v ? 'Close' : 'Number and name of this sheet', () => { openSheet = openSheet === v ? '' : v; render(); })));
       if (openSheet === v) {
         const b = sheetBase(app.S, d, v);
-        out.push(h('div', { class: 'sdb-row-form' }, two(text({ label: 'Number', value: own.no || '', placeholder: b.no, max: 40, onChange: x => set('Change a sheet number', o => { o.no = x.trim(); }) }), text({ label: 'Name', value: own.name || '', placeholder: b.name, onChange: x => set('Change a sheet name', o => { o.name = x.trim(); }) })),
-          toggle({ label: 'In the drawing set', value: !off, tip: 'A sheet left out is not counted, and not listed under reference drawings. It can still be opened and exported.', onChange: x => set(x ? 'Put a sheet in the set' : 'Leave a sheet out of the set', o => { o.off = !x; }) })));
+        out.push(h('div', { class: 'sdb-row-form field-stack' }, two(text({ label: 'Number', value: own.no || '', placeholder: b.no, max: 40, onChange: x => set('Change a sheet number', o => { o.no = x.trim(); }) }), text({ label: 'Name', value: own.name || '', placeholder: b.name, onChange: x => set('Change a sheet name', o => { o.name = x.trim(); }) })),
+          toggle({ label: 'In the drawing set', value: !off, tip: 'Left out, it is not counted or listed, but can still be exported.', onChange: x => set(x ? 'Put a sheet in the set' : 'Leave a sheet out of the set', o => { o.off = !x; }) })));
       }
     }
     return group('Sheets', list(...out), add('+ Draw a section line', () => app.draw('cut')));
@@ -67,10 +67,10 @@ export function createSheetPanel(app, host) {
         iconBtn('trash', 'Delete revision ' + r.r, () => { openRev = -1; change('Delete revision ' + r.r, dd => { dd.revs.splice(i, 1); if (!dd.revs.length) delete dd.revs; }, { keepPanel: false }); })));
       if (openRev === i) {
         const f = (k, label, o = {}) => text(Object.assign({ label, value: r[k], onChange: v => { change('Change revision ' + r.r, dd => { dd.revs[i][k] = v; }); } }, o));
-        out.push(h('div', { class: 'sdb-row-form' }, two(f('r', 'Revision', { max: 8 }), f('date', 'Date', { type: 'date' })), f('s', 'What changed', { max: 200, spell: true }), h('div', { class: 'sdb-two is-three' }, f('drn', 'Drawn', { max: 40 }), f('chk', 'Checked', { max: 40 }), f('app', 'Approved', { max: 40 }))));
+        out.push(h('div', { class: 'sdb-row-form field-stack' }, two(f('r', 'Revision', { max: 8 }), f('date', 'Date', { type: 'date' })), f('s', 'What changed', { max: 200, spell: true }), three(f('drn', 'Drawn', { max: 40 }), f('chk', 'Checked', { max: 40 }), f('app', 'Approved', { max: 40 }))));
       }
     });
-    if (!L.length) { const r = revsOf(d)[0]; out.push(h('div', { class: 'sdb-empty', text: 'Revision ' + r.r + ' is made from the title block. Add one to write your own.' })); }
+    if (!L.length) { const r = revsOf(d)[0]; out.push(h('div', { class: 'sdb-empty', text: 'Revision ' + r.r + ' is made from the title block.' })); }
     return group('Revisions', list(...out), add('+ Add a revision', () => {
       const had = d.revs && d.revs.length ? d.revs[d.revs.length - 1].r : '';
       change('Add a revision', dd => { (dd.revs = dd.revs || []).push({ r: had ? nextRev(had) : 'A', date: today(), s: had ? '' : 'First issue', drn: dd.meta.drawn || '', chk: dd.meta.checked || '', app: dd.meta.approved || '' }); });
@@ -123,7 +123,7 @@ function markPanel(app, m, kit) {
     else if (m.k === 'line' && isModelView(m.v)) val = v.toFixed(2) + ' m long';
   }
   wrap.appendChild(kit.crumbs([]));
-  wrap.appendChild(kit.head(null, 'site', Y ? Y.name : K.name, sheetOf(app.S, app.d, m.v).name, K.grp === 'dim' && m.k !== 'lead' ? 'Its figure is measured from the drawing, so it cannot disagree with it. ' + (m.p.some(q => q[2]) ? 'It follows what it is taken to.' : 'Drag a point onto a corner to have it follow the plant.') : 'A drafting mark: it is no part of the design, and nothing is checked against it.', Y ? symbolIcon(m.sym) : markIcon(m.k)));
+  wrap.appendChild(kit.head(null, 'site', Y ? Y.name : K.name, sheetOf(app.S, app.d, m.v).name, K.grp === 'dim' && m.k !== 'lead' ? (m.p.some(q => q[2]) ? 'Follows the plant it is taken to.' : 'Not attached to any plant, so it does not follow a move.') : '', Y ? symbolIcon(m.sym) : markIcon(m.k)));
   const words = [];
   if (K.words) words.push(areaField('Words', m.s, v => { if (v.trim()) edit('Change the words', q => { q.s = v; }); }));
   else if (K.grp === 'dim') words.push(text({ label: 'Words after the figure', value: m.s || '', placeholder: 'e.g. min', onChange: set('Change the words', 's', '') }));
@@ -150,9 +150,9 @@ function cutPanel(app, c, kit) {
   const wrap = h('div'), id = c.id, L = cutLetter(app.S, app.d, id);
   const edit = (what, fn) => app.commit(what, d => { const q = findAny(d, id); if (q) fn(q.cut); }, STY);
   const en = (k, i, label) => num({ label, unit: 'm', value: c[k][i], step: 0.5, onChange: v => { if (v != null) edit('Move the section line', q => { q[k][i] = R2(v); }); } });
-  wrap.append(kit.crumbs([]), kit.head(null, 'site', 'Section ' + L + '–' + L, 'Section line, ' + Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]).toFixed(2) + ' m long', 'Drag its ends or the line itself on the plan. Double-click it to open the section.', markIcon('cut')),
+  wrap.append(kit.crumbs([]), kit.head(null, 'site', 'Section ' + L + '–' + L, 'Section line, ' + Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]).toFixed(2) + ' m long', '', markIcon('cut')),
     group('Section', text({ label: 'Name', value: c.name || '', placeholder: 'e.g. through the busbars', max: 80, onChange: v => edit('Name the section', q => { if (v.trim()) q.name = v.trim(); else delete q.name; }) }),
-      num({ label: 'Sees as far as', unit: 'm', value: c.depth || 0, min: 0, max: 2000, step: 1, tip: 'How far beyond the line things are drawn. 0 draws all there is.', onChange: v => edit('Change how far the section sees', q => { q.depth = v || 0; }) }),
+      num({ label: 'Sees as far as', unit: 'm', value: c.depth || 0, min: 0, max: 2000, step: 1, tip: '0 draws everything beyond the line.', onChange: v => edit('Change how far the section sees', q => { q.depth = v || 0; }) }),
       two(en('a', 0, 'Start, E'), en('a', 1, 'Start, N')), two(en('b', 0, 'End, E'), en('b', 1, 'End, N'))),
     kit.actions(kit.btn('Open it', () => app.showSection('cut:' + id), 'view'), kit.btn('Look the other way', () => edit('Turn the section round', q => { q.side = -q.side; })), kit.delBtn('Delete', id)));
   return wrap;

@@ -73,14 +73,14 @@ function sizes(P, c) {
 
 def({
   type: 'cse', name: 'Cable sealing end', short: 'Cable sealing end', group: 'line', desig: 'X1', role: 'end', kind: 'bay',
-  params: [SUPH, { k: 'insH', label: 'Termination height', unit: 'm', min: 0.3, max: 8, step: 0.05, def: c => r2(c.ins * 1.25), tip: 'Base plate to head plate. Makers list about 1.1 m at 72.5 kV, 1.7 m at 145 kV, 2.6 m at 245 kV and 5 m at 420 kV. A polluted site needs a longer one, for its creepage.' },
-    { k: 'cable', label: 'Cable', text: true, eg: ['1 × 400 mm² Cu XLPE', '1 × 2500 mm² Cu XLPE', '2 × 1600 mm² Al XLPE'], def: c => cableText(c), tip: 'Cables per phase and conductor size, e.g. 2 × 1600 mm² Cu XLPE. The size sets the cable\'s diameter, so its bend, cleats and entrance, and the top bolt. Each further cable has its own termination behind the first, and its own link box (4 at most are drawn).' },
+  params: [SUPH, { k: 'insH', label: 'Termination height', unit: 'm', min: 0.3, max: 8, step: 0.05, def: c => r2(c.ins * 1.25) },
+    { k: 'cable', label: 'Cable', text: true, eg: ['1 × 400 mm² Cu XLPE', '1 × 2500 mm² Cu XLPE', '2 × 1600 mm² Al XLPE'], def: c => cableText(c), tip: 'Per phase, e.g. 2 × 1600 mm² Cu XLPE. The size sets its bend, cleats and entrance.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
-    { k: 'guard', label: 'Anti-climb guard', opts: [['no', 'None'], ['mesh', 'Mesh guard round the structure']], def: () => 'no', tip: 'A mesh screen round the foot of the support, so no one climbs to the live terminations.' },
-    { k: 'deck', label: 'Platform', opts: [['dead', 'Worked from with the circuit dead'], ['live', 'Reached while live']], def: () => 'dead', tip: '', tipOpts: {
-      dead: 'it sits 1.3 m under the terminations, its ladder behind a locked gate opened under a permit.',
-      live: 'it drops so the insulation base stays 2.25 m up and the live parts H above it (IEC 61936-1 7.2.4).' } },
-    { ...MAT, tip: 'Porcelain is brown and heavy, on cemented flanges. Composite is a glass fibre tube with silicone sheds. Up to 52 kV a composite termination slips onto the cable and has no base plate.' }],
+    { k: 'guard', label: 'Anti-climb guard', opts: [['no', 'None'], ['mesh', 'Mesh guard round the structure']], def: () => 'no' },
+    { k: 'deck', label: 'Platform', opts: [['dead', 'Worked from with the circuit dead'], ['live', 'Reached while live']], def: () => 'dead', tipOpts: {
+      dead: '1.3 m under the terminations, behind a locked gate.',
+      live: 'the insulation base stays 2.25 m above it and live parts H.' } },
+    { ...MAT }],
   // The bay's first terminations stand at its middle, any further ones behind them (+x)
   len: (P, c) => { const z = sizes(P, c); return 1.8 + 2 * (z.C.n - 1) * z.dx; },
   build(P, ctx) {

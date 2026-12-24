@@ -49,7 +49,7 @@
   "applicationCategory": "DesignApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
   "alternateName": ["Substation Layout Designer", "AIS Substation Layout Tool"],
@@ -86,7 +86,7 @@
 <link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
-<link rel="stylesheet" href="../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../shared.css?v=20261223">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it the
      plan, the sections and every file but the 3D model still work. -->
@@ -109,7 +109,7 @@
 <main class="sdb-app" id="sdbApp" data-no-persist>
 
   <section class="sdb-canvas" id="sdbCanvas" aria-label="Drawing" data-no-abbr data-bmc-ignore>
-    <div class="sdb-stage" id="sdbStage" tabindex="0" aria-label="The drawing sheet. Drag to pan, scroll to zoom, click equipment to select it, double-click a switch to open or close it."></div>
+    <div class="sdb-stage" id="sdbStage" tabindex="0" aria-label="The drawing sheet"></div>
     <div class="sdb-three" id="sdbThree" hidden></div>
     <div class="sdb-canvas-msg" id="sdbCanvasMsg" hidden></div>
   </section>
@@ -118,7 +118,7 @@
   <div class="sdb-top">
     <section class="sdb-brand sdb-card" aria-label="About this tool">
       <h1 class="sdb-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg><span>Substation Designer</span></h1>
-      <div class="sdb-brand-sub"><a href="../">About</a> · drag in the equipment, size it, get the drawings.</div>
+      <div class="sdb-brand-sub"><a href="../">About</a></div>
     </section>
 
     <div class="sdb-toolbar sdb-card" id="sdbToolbar" role="toolbar" aria-label="Drawing">
@@ -126,9 +126,9 @@
       <button class="btn-bare sdb-tb" id="sdbRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
       <span class="sdb-tb-sep" aria-hidden="true"></span>
       <div class="seg-group sdb-views" id="sdbViews" role="group" aria-label="View" data-seg-fit="off">
-        <button class="seg-btn" type="button" data-view="sld" title="Single line diagram (1)">SLD</button>
-        <button class="seg-btn active" type="button" data-view="plan" title="Plan, the general arrangement (2)">Plan</button>
-        <button class="seg-btn" type="button" data-view="sec" title="Section through a bay, or a side elevation (3)">Section</button>
+        <button class="seg-btn" type="button" data-view="sld" title="SLD (1)">SLD</button>
+        <button class="seg-btn active" type="button" data-view="plan" title="Plan (2)">Plan</button>
+        <button class="seg-btn" type="button" data-view="sec" title="Section or side elevation (3)">Section</button>
         <button class="seg-btn" type="button" data-view="3d" title="3D model (4)">3D</button>
       </div>
       <span class="sdb-tb-sep" aria-hidden="true"></span>
@@ -139,9 +139,9 @@
       <button class="btn-bare sdb-tb sdb-tb-text" id="sdbQsBtn" type="button" title="Start again from a template or the Quick Builder" aria-label="Quick start: a template or the Quick Builder"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
       <span class="sdb-tb-sep" aria-hidden="true"></span>
       <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbSave" type="button" data-icon="save" title="Save the design to a file" aria-label="Save the design to a file"></button>
-      <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design (.json), or a survey or picture to lie under the plan (DXF, PDF, PNG, JPG, SVG)" aria-label="Open a design, a survey or a picture"></button>
+      <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design (JSON) or an underlay (DXF, PDF, PNG, JPG, SVG)" aria-label="Open a design, a survey or a picture"></button>
       <input type="file" id="sdbOpenInput" accept=".json,application/json" hidden>
-      <button class="btn-bare sdb-tb sdb-tb-icon sdb-tb-clear" id="sdbClear" type="button" data-icon="trash" title="Clear the design (asks first, and Undo brings it back)" aria-label="Clear the design"></button>
+      <button class="btn-bare sdb-tb sdb-tb-icon sdb-tb-clear" id="sdbClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
       <button class="btn-primary sdb-export" id="sdbExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sdbExportMenu" title="Download the drawings, the model or the schedule">⬇ <span class="sdb-dl-word">Export</span></button>
     </div>
 
@@ -169,20 +169,20 @@
   <div class="sdb-viewbar sdb-card sdb-planbar" id="sdbPlanbar" hidden>
     <!-- The snap step for drags and arrow keys, as a CAD editor has it. Alt held drags freely. Kept in
          this browser. -->
-    <label class="sdb-snap" title="The step a drag or an arrow key moves by. Auto: 0.5 m for plant and switchyards, 0.05 m for equipment along its bay. Hold Alt while dragging for no snap at all.">
+    <label class="sdb-snap" title="Auto: 0.5 m for plant and switchyards, 0.05 m for equipment along its bay. Alt: no snap.">
       <span>Snap</span>
       <select class="sel-sm" data-snap data-no-persist aria-label="Snap step">
         <option value="auto">Auto</option><option value="0">Off</option><option value="0.05">0.05 m</option><option value="0.1">0.1 m</option><option value="0.25">0.25 m</option><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="5">5 m</option>
       </select>
     </label>
     <!-- What a change does to what stands round it (js/pins.js), kept with the design -->
-    <label class="sdb-snap" title="What a change does to what stands round it: move it to keep the clearances, ask first, or leave it where it stands. Pinned and existing plant never moves by itself.">
+    <label class="sdb-snap" title="Whether a change may move the plant round it. Pinned and existing plant never moves by itself.">
       <span>Neighbours</span>
       <select class="sel-sm" data-nb data-no-persist aria-label="What the neighbours of a change do">
         <option value="always">Always move</option><option value="ask">Ask first</option><option value="never">Never move</option>
       </select>
     </label>
-    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+    <label class="sdb-roofs sdb-rs" title="Lightning shielding: green is out of the sphere&#8217;s reach, red marks an exposed busbar or conductor">
       <span>Rolling sphere</span>
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the plan"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
@@ -192,7 +192,7 @@
   <div class="sdb-viewbar sdb-card" id="sdbViewbar" hidden>
     <label class="sdb-viewbar-label" for="sdbSection">Section</label>
     <select id="sdbSection" class="sel-sm" aria-label="Which section to draw"></select>
-    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+    <label class="sdb-roofs sdb-rs" title="Lightning shielding: green is out of the sphere&#8217;s reach, red marks an exposed busbar or conductor">
       <span>Rolling sphere</span>
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the section"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
@@ -202,19 +202,19 @@
   <div class="sdb-viewbar sdb-card" id="sdbCambar" hidden>
     <span class="sdb-viewbar-label">Look</span>
     <div class="seg-group" role="group" aria-label="Camera" data-seg-fit="off">
-      <button class="seg-btn" type="button" data-cam="iso" aria-pressed="false" title="The whole yard from above a corner">Iso</button>
-      <button class="seg-btn" type="button" data-cam="plan" aria-pressed="false" title="Straight down, like the plan">Top</button>
-      <button class="seg-btn" type="button" data-cam="south" aria-pressed="false" title="Low, from the south side">S</button>
-      <button class="seg-btn" type="button" data-cam="east" aria-pressed="false" title="Low, from the east side">E</button>
-      <button class="seg-btn" type="button" data-cam="north" aria-pressed="false" title="Low, from the north side">N</button>
-      <button class="seg-btn" type="button" data-cam="west" aria-pressed="false" title="Low, from the west side">W</button>
-      <button class="seg-btn" type="button" data-cam="walk" aria-pressed="false" title="Walk the yard from where you are looking: W A S D or the arrows walk, Shift runs, E opens or closes the switch you face, M shows its size">Walk</button>
+      <button class="seg-btn" type="button" data-cam="iso" aria-pressed="false">Iso</button>
+      <button class="seg-btn" type="button" data-cam="plan" aria-pressed="false">Top</button>
+      <button class="seg-btn" type="button" data-cam="south" aria-pressed="false" title="From the south">S</button>
+      <button class="seg-btn" type="button" data-cam="east" aria-pressed="false" title="From the east">E</button>
+      <button class="seg-btn" type="button" data-cam="north" aria-pressed="false" title="From the north">N</button>
+      <button class="seg-btn" type="button" data-cam="west" aria-pressed="false" title="From the west">W</button>
+      <button class="seg-btn" type="button" data-cam="walk" aria-pressed="false" title="W A S D or arrows: walk. Shift: run. E: open or close the switch you face. M: its size.">Walk</button>
     </div>
-    <label class="sdb-roofs" title="Roofs on or off: off opens the buildings from above, to look at the switchgear and the rooms inside">
+    <label class="sdb-roofs">
       <span>Roofs</span>
       <span class="toggle-switch"><input type="checkbox" id="sdbRoofs" checked data-no-persist aria-label="Roofs on the buildings"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
-    <label class="sdb-roofs sdb-rs" title="Rolling sphere on or off: a sphere of the site&#8217;s radius (Properties) rolled over the masts, earthwires and earthed steel. Green is out of its reach; red marks a busbar or conductor it touches">
+    <label class="sdb-roofs sdb-rs" title="Lightning shielding: green is out of the sphere&#8217;s reach, red marks an exposed busbar or conductor">
       <span>Rolling sphere</span>
       <span class="toggle-switch"><input type="checkbox" data-rs data-no-persist aria-label="Rolling sphere over the 3D model"><span class="toggle-track"><span class="toggle-knob"></span></span></span>
     </label>
@@ -233,11 +233,11 @@
   <!-- Left: the Components, and what is drawn on the sheets by hand (Draw). Drag its title bar to
        move it, the chevron folds it. -->
   <aside class="sdb-dock sdb-palette" id="sdbPalette" aria-label="Components and drawing tools">
-    <div class="sdb-dock-head sdb-side-head" title="Drag to move. Double-click to put it back on the side.">
+    <div class="sdb-dock-head sdb-side-head">
       <span class="sdb-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs sdb-tabs" role="tablist">
-        <button class="ctrl-tab active" data-pal="parts" role="tab" aria-selected="true" aria-controls="sdbPalParts" type="button" data-tip="Click a part to add it to the selected bay, or drag it where it goes. On the single line diagram, drag from a bay&#39;s free end to wire it; on the plan, roads and trenches are drawn point to point.">Components</button>
-        <button class="ctrl-tab" data-pal="draw" role="tab" aria-selected="false" aria-controls="sdbPalDraw" type="button" data-tip="Dimensions, notes, section lines, shapes and symbols of your own on the sheet, and a survey under the plan.">Draw</button>
+        <button class="ctrl-tab active" data-pal="parts" role="tab" aria-selected="true" aria-controls="sdbPalParts" type="button">Components</button>
+        <button class="ctrl-tab" data-pal="draw" role="tab" aria-selected="false" aria-controls="sdbPalDraw" type="button">Draw</button>
       </div>
       <button type="button" class="btn-bare sdb-dock-fold" id="sdbPalToggle" aria-expanded="true" aria-controls="sdbPalBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
@@ -254,7 +254,7 @@
 
   <!-- Right: Properties, Checks, Sheets and Schedule -->
   <aside class="sdb-dock sdb-side" id="sdbSide" aria-label="Properties, Checks, Sheets and Schedule">
-    <div class="sdb-dock-head sdb-side-head" title="Drag to move. Double-click to put it back on the side.">
+    <div class="sdb-dock-head sdb-side-head">
       <span class="sdb-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs sdb-tabs" role="tablist">
         <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Properties</span></button>
@@ -285,7 +285,7 @@
   <footer class="sdb-foot" id="sdbFoot">
     <button type="button" class="sdb-foot-more" id="sdbFootMore" aria-expanded="false" aria-controls="sdbFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
     <span class="sdb-foot-item footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
-    <span class="sdb-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></span>
+    <span class="sdb-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-23">23 December 2026</time></span></span>
     <span class="sdb-foot-item"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
     <span class="sdb-foot-item"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
   </footer>
@@ -309,7 +309,7 @@
 <div class="sdb-toasts" id="sdbToasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
 
 <script src="../../dropdown.js"></script>
-<script src="../../shared.js?v=20261218"></script>
+<script src="../../shared.js?v=20261223"></script>
 <script src="../abbr.js"></script>
 <script type="module" src="js/app.js"></script>
 <!--/email_off-->

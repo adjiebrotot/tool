@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/marshalling-kiosk/img/marshalling-kiosk-standard.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -143,7 +143,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -224,13 +224,13 @@
       <p>Review it against IEC 60529 / IEC 62208. Verify the enclosure rating, cable entry and door swing above the plinth. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this marshalling kiosk from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 1.2 × 0.6 × 1.5 m on a 0.6 m base.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td>Sets the rows of terminals, one each 165 mm: 0.85 m takes 4, 1.2 m takes 6. A kiosk wider than 1.6 m is built as sections side by side, each with its own doors.</td></tr>
-<tr><th scope="row">Depth</th><td data-l="Default">0.6 m</td><td>About 0.6 m for terminals. From 0.8 m the first section also takes a 19 inch swing frame with the bay control unit.</td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">1.5 m</td><td>Height of the cabinet itself, under its rain canopy. It sets the terminals in a row, one each 8.2 mm. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 0.9 to 2 m above ground.</td></tr>
-<tr><th scope="row">Plinth height</th><td data-l="Default">0.6 m</td><td>Ground to the base of the cabinet, its base frame included: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).</td></tr>
-<tr><th scope="row">Doors</th><td data-l="Default">Front only</td><td>Front only where the kiosk backs onto the cable trench or space is tight. Front and rear where the terminal rails are worked from both sides (EirGrid bay kiosks): twice the terminals in the same width, under a ridged canopy.</td></tr>
-<tr><th scope="row">Cabinet</th><td data-l="Default">Stainless steel</td><td>Stainless steel 1.6 mm (POWERGRID), galvanised or painted steel 3 mm (EirGrid, TSGENCO), aluminium 2 mm (Rittal). It sets the finish and the mass on the rating plate.</td></tr>
-<tr><th scope="row">Doors shown</th><td data-l="Default">Closed</td><td>Open shows the inside in 3D: terminals, wiring ducts, supplies, heater and cable glands. The drawings stay the same.</td></tr>
+<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td>Over 1.6 m it is built in sections, each with its own doors.</td></tr>
+<tr><th scope="row">Depth</th><td data-l="Default">0.6 m</td><td>From 0.8 m it also takes a swing frame with the bay control unit.</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">1.5 m</td><td>Without the plinth.</td></tr>
+<tr><th scope="row">Plinth height</th><td data-l="Default">0.6 m</td><td>At least 0.6 m keeps the gland plate clear of flood water.</td></tr>
+<tr><th scope="row">Doors</th><td data-l="Default">Front only</td><td><dl class="cmp-opts"><div><dt>Front and rear</dt><dd>Twice the terminals in the same width.</dd></div></dl></td></tr>
+<tr><th scope="row">Cabinet</th><td data-l="Default">Stainless steel</td><td></td></tr>
+<tr><th scope="row">Doors shown</th><td data-l="Default">Closed</td><td>In the 3D view only.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -292,7 +292,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

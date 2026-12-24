@@ -21,6 +21,12 @@ page on any click its own handler leaves unflipped, so it works on every page, a
 frame and an embed; a table cell coloured on purpose keeps its colour under the row hover.
 See "Day and night" in the design reference; check with `node _ref/theme-check.mjs <tool>`
 (site-wide after a change to `theme.js`, `shared.css`, `shared.js` or `guide-live.js`).
+Fields side by side are a `.field-cols`, one row with one hairline: a field never draws a line of
+its own, the box its rows are stacked in does (`.field-group`, `.ctrl-panel`, `.field-stack`). A
+group's heading always has its hairline, whatever follows it, and a segmented control, a switch and a
+slider keep the shared look: never a private copy in a tool's stylesheet.
+See "The hairline belongs to the stack" in the design reference; check with
+`node _ref/layout-check.mjs <tool>` after a change to a form's layout or an inline diagram.
 
 ## Words on the pages
 
@@ -32,6 +38,16 @@ on an Indonesian page or a rare stress, never an underline (links are told by co
 this assumes built from the reader's own plan with no boilerplate, and a visual component only
 where it shows what prose cannot. Before committing, a page you touched passes
 `python3 .claude/skills/adjie-writing-style/scripts/check-copy.py <file>` (no ERROR).
+
+**Words inside a tool** (tooltips, titles, descriptions, help lines, notes, toasts, check findings)
+are written under `.claude/skills/ui-copy/`: one thought the reader needs and cannot see, 150
+characters or fewer, following the standard or option chosen and silent about the others, real hotkeys
+only (never how to click, drag or scroll), and no expansion of an abbreviation the tool's readers know
+(HV, LV). Load it before writing or changing any. Before committing,
+`node .claude/skills/ui-copy/scripts/check-ui-copy.mjs <folder> --changed` reports no error for the
+lines you touched; `substation-designer/builder` is held to it whole (run it without `--changed`, and
+`node substation-designer/_audit/ui-copy.mjs`, which reads the builder on screen on each clearance
+basis). An exception goes in the tool's `ui-copy.json` with its reason, never past 200 characters.
 
 ## Indonesian pages
 

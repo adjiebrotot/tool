@@ -1,821 +1,483 @@
-/* home-anim.js: the small looping drawing at the left of each tool card on the home page.
- *
- * The page marks a panel with <div class="tool-anim" data-anim="KEY" aria-hidden="true"></div>;
- * this script fills it with an inline <svg viewBox="0 0 120 120"> drawn for that key.
- * A key with no drawing leaves the panel empty.
- *
- * Adding a tool: one entry in ART (the SVG markup inside the <svg>) and one block in CSS.
- * In a CSS block "&" stands for ".ta-KEY " (descendant), so every rule stays scoped to its drawing;
- * "&{--d:6s}" sets the single loop length every element of that drawing shares.
- * Rules: CSS keyframes on transform / opacity only (so the browser can run them off the main thread),
- * choreography by keyframe percentages or negative delays only, page colour tokens only,
- * and the un-animated markup must be the drawing's best still frame (reduced motion shows it).
- * Full brief: .claude/agents/tool-animator.md
- */
+/* The pictures on the home page's tool cards: see .claude/agents/tool-animator.md */
 (function () {
-  'use strict';
+ 'use strict';
 
-  // Shared look for the family. Paint: .w white outlined blue; .t the thin 2.5 stroke; s* stroke, f* fill:
-  // b accent, B accent-strong, m accent2 (mint), g gold, R negative (red: a critical path), q border-strong, w panel,
-  // r accent3 (red: brand marks only).
-  // Pivots (fill-box): .oc centre, .ob bottom centre, .ol left middle, .ot top centre.
-  var BASE =
-    '.tool-anim svg{display:block;width:100%;height:100%;overflow:visible}' +
-    '.ta *{animation-duration:var(--d);animation-timing-function:ease-in-out;animation-iteration-count:infinite}' +
-    '.ta .w{fill:var(--panel);stroke:var(--accent)}.ta .t{stroke-width:2.5px}' +
-    '.ta .sb{stroke:var(--accent)}.ta .sB{stroke:var(--accent-strong)}.ta .sm{stroke:var(--accent2)}' +
-    '.ta .sR{stroke:var(--negative)}.ta .sg{stroke:var(--gold)}.ta .sq{stroke:var(--border-strong)}.ta .sw{stroke:var(--panel)}' +
-    '.ta .fb{fill:var(--accent)}.ta .fB{fill:var(--accent-strong)}.ta .fm{fill:var(--accent2)}' +
-    '.ta .fR{fill:var(--negative)}.ta .fg{fill:var(--gold)}.ta .fw{fill:var(--panel)}.ta .fr{fill:var(--accent3)}' +
-    ".ta text{stroke:none;font-family:'DM Sans',system-ui,sans-serif;font-weight:800;text-anchor:middle}" +
-    ".ta .mono{font-family:'DM Mono',ui-monospace,monospace;font-weight:500}" +
-    '.ta .oc,.ta .ob,.ta .ol,.ta .ot{transform-box:fill-box;transform-origin:50% 50%}' +
-    '.ta .ob{transform-origin:50% 100%}.ta .ol{transform-origin:0 50%}.ta .ot{transform-origin:50% 0}' +
-    '.tool-anim:not(.is-playing) *{animation-play-state:paused!important}' +
-    '@media (prefers-reduced-motion:reduce){.ta *{animation:none!important}}';
+ var PAINT='paper fff 2e3d5f,paper2 dfe7f5 222f4d,blade fff c9d4e6,blade2 d3ddec 8e9bb3,steel 6a7890 8a99b8,iron 33415b 5a6b90,navy 2c4e8e 2c4a86,blue 5a91e8 4a7cd2,' +
+  'pale b4c8ea 3a4f7e,teal 2e9e7a 3f9c86,mint 8fcdbd 5fa897,amber f2b33d f5bc52,amber2 c98a1e b07c22,copper c8774a b5693f,' +
+  'copper2 a95e36 8a4f30,tile cf6b45 9a5040,wood b98355 6e5146,wood2 94673f 523c38,far c3d3ef 1b2b4b,' +
+  'far2 adc2e4 22365d,hill a6dcc2 1f4642,hill2 86c9a9 1a3b39,grass 7dbf95 1d4b41,grass2 69ae84 183d37,road 4b5568 2a3650,' +
+  'dash f2f4f7 6b7a99,water 79adef 23508f,water2 b9d5fb 3b6fb8,glass 7eaef0 3a5f9a,win e6efff ffd28c,wall fbf6ec 4a5574,' +
+  'wall2 e2d9c8 39435f,skin c98f66 c48a62,hair 22222b 0d1220,cloud ffffffd9 8dbbff1f,cast 0b173029 00000055,shade 0b173024 0000003d,' +
+  'shine ffffff59 ffffff1f';
+ var SITE='panel text text-inv muted accent accent-strong accent2 gold negative border-strong ink-line';
 
-  // A suspension lattice tower centred on x = cx, footing at y 104, peak at 38: tapered legs to a waist,
-  // cross-laced panels, two crossarms with their bottom chords, and glass insulator strings (mint, dashed into discs).
-  function TOWER(cx) {
-    return '<g transform="translate(' + cx + ' 0)">' +
-      '<path class="sB" stroke-width="2.2" d="M-11 104L-4 64L-3.4 46L0 38L3.4 46L4 64L11 104"/>' +
-      '<path class="sb" stroke-width="1.3" d="M-8.9 92H8.9M-6.8 80H6.8M-5 70H5M-3.7 55H3.7M-3.4 46H3.4' +
-        'M-11 104L8.9 92M11 104L-8.9 92M-8.9 92L6.8 80M8.9 92L-6.8 80M-6.8 80L5 70M6.8 80L-5 70M-5 70L4 64M5 70L-4 64' +
-        'M-4 64L3.7 55M4 64L-3.7 55M-3.7 55L3.4 46M3.7 55L-3.4 46"/>' +
-      '<path class="sB" stroke-width="1.6" d="M-17 62H17M-17 62L-4 66.5M17 62L4 66.5M-14 50H14M-14 50L-3.6 53.5M14 50L3.6 53.5"/>' +
-      '<path class="sb" stroke-width="1.1" d="M-12.5 62L-9.5 64.3M12.5 62L9.5 64.3M-9.5 50L-7.2 51.8M9.5 50L7.2 51.8"/>' +
-      '<path class="sm" stroke-width="2.6" stroke-linecap="butt" stroke-dasharray="1.4 .9" d="M-16 62.5V69M16 62.5V69M-13 50.5V57M13 50.5V57"/>' +
-      '</g>';
+ function css(){
+  var day='',night='',cls='';
+  function paint(n){cls += '.ta .'+n+'{fill:var(--'+n+')}.ta .s-'+n+'{stroke:var(--'+n+')}';}
+  PAINT.split(',').forEach(p=>{
+   p=p.split(' ');
+   day += '--'+p[0]+':#'+p[1]+';';
+   night += '--'+p[0]+':#'+p[2]+';';
+   paint(p[0]);
+  });
+  SITE.split(' ').forEach(paint);
+  return '.ta{position:absolute;inset:0;width:100%;height:100%;overflow:visible;'+night+'--sun:0;--moon:1}' +
+   'body.light .ta{'+day+'--sun:1;--moon:0}'+cls +
+   '.ta .day{opacity:var(--sun)}.ta .lit{opacity:var(--moon)}' +
+   ".ta text{font-weight:800;font-size:10px;text-anchor:middle}.ta .mono{font:500 8px 'DM Mono',ui-monospace,monospace}" +
+   '.ta .m{animation:0s ease-in-out infinite;animation-duration:var(--d)}' +
+   '.tool-anim:not(.is-playing) .m{animation-play-state:paused!important}' +
+   '@media (prefers-reduced-motion:reduce){.ta .m{animation:none!important}}';
+ }
+
+ function p(c,d,a){return '<path class="'+c+'" d="'+d+'"'+(a?' '+a:'')+'/>';}
+ function l(c,w,d,a){return p('s-'+c,d,'stroke-width="'+w+'"'+(a?' '+a:''));}
+ function r(c,x,y,w,h,q,a){
+  return '<rect class="'+c+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"'+(q?' rx="'+q+'"':'')+(a?' '+a:'')+'/>';
+ }
+ function o(c,x,y,q,a){return '<circle class="'+c+'" cx="'+x+'" cy="'+y+'" r="'+q+'"'+(a?' '+a:'')+'/>';}
+ function e(c,x,y,a,b,z){return '<ellipse class="'+c+'" cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'"'+(z?' '+z:'')+'/>';}
+ function t(c,x,y,s,z){return '<text class="'+c+'" x="'+x+'" y="'+y+'"'+(z?' style="font-size:'+z+'px"':'')+'>'+s+'</text>';}
+ function at(x,y,s,b){return '<g transform="translate('+x+' '+y+')'+(s === 1?'':' scale('+s+')')+'">'+b+'</g>';}
+ function dash(a){return 'stroke-dasharray="'+a+'" stroke-linecap="butt"';}
+ function each(n,f){for (var s='',i=0;i < n;i++) s += f(i);return s;}
+
+ var names={},fresh=[],count=0;
+ function mv(frames,style,body){
+  if (!names[frames]){names[frames]='ta'+count++;fresh.push('@keyframes '+names[frames]+'{'+frames+'}');}
+  return '<g class="m" style="animation-name:'+names[frames]+(style?';'+style:'')+'">'+body+'</g>';
+ }
+ function org(x,y){return 'transform-origin:'+x+'px '+y+'px;';}
+ function T(x,y){return 'transform:translate('+x+'px,'+(y || 0)+'px)';}
+ function pop(a){return '0%,'+a+'%{transform:scale(1.4);opacity:0}'+(a+5)+'%,100%{transform:none;opacity:1}';}
+ function run(a,b,s){return '0%,'+a+'%{transform:'+(s || 'scaleX')+'(0)}'+b+'%,100%{transform:none}';}
+ function show(a){return '0%,'+a+'%{opacity:0}'+(a+3)+'%,100%{opacity:1}';}
+ var FADE='0%{opacity:0}3%,88%{opacity:1}96%,100%{opacity:0}';
+ function drop(a){return '0%,'+a+'%{'+T(0,-34)+';opacity:0;animation-timing-function:cubic-bezier(.5,0,1,1)}'+(a+1)+'%{opacity:1;animation-timing-function:cubic-bezier(.5,0,1,1)}'+(a+8)+'%,100%{transform:none;opacity:1}';}
+ function along(q,a,b){
+  var d=[0],n=q.length-1;
+  q.forEach((c,i)=>{if (i) d[i]=d[i-1]+Math.hypot(c[0]-q[i-1][0],c[1]-q[i-1][1]);});
+  return q.map((c,i)=>(a+(b-a)*d[i]/d[n]).toFixed(1)+'%{'+T(c[0],c[1])+'}').join('');
+ }
+ var SPIN='to{transform:rotate(360deg)}';
+ function sway(a){return '0%,100%{transform:rotate('+-a+'deg)}50%{transform:rotate('+a+'deg)}';}
+ function spin(x,y,d,body){return mv(SPIN,org(x,y)+'animation-timing-function:linear;animation-duration:'+d+'s',body);}
+ function cloud(x,y,s){return at(x,y,s,p('cloud','M0 0c-7 0-7-8-1-8 1-6 10-7 12-2 4-3 10 0 9 4 6-1 7 6 2 6Z'));}
+ function sky(x,y){
+  return '<g class="lit">'+l('dash',1.3,'M12-62h0m84 14h0M24-8h0m84 12h0M8 34h0m80 4h0','opacity=".8"') +
+   l('win',1.8,'M78-14h0M30-44h0M18 14h0m94 30h0')+'</g>'+cloud(70,-34,1.1)+cloud(8,-60,.9)+(x == null?'':cloud(x,y,.8));
+ }
+ function sun(x,y,q){
+  return '<g class="day">'+o('amber',x,y,q*1.8,'opacity=".2"')+o('amber',x,y,q)+o('shine',x-q*.25,y-q*.25,q*.6)+'</g>' +
+   '<g class="lit">'+o('dash',x,y,q*.9)+o('wall',x-q*.3,y-q*.2,q*.22)+'</g>';
+ }
+ function hills(){return p('far','M-20 124V88q24-16 46-6t40-6 38 8 36-10v50H-20Z')+p('hill','M-20 124v-22q34-12 64-4t52-4 44 6v24Z');}
+ function ground(y,road){
+  var v=y+(road?20:8);
+  return r('grass',-20,y,160,200)+(road?r('road',-20,y+5,160,15)+l('dash',1.2,'M-20 '+(y+12.5)+'H140',dash('9 8')):'') +
+   r('grass2',-20,v,160,200) +
+   p('hill2','M60 '+(v+52)+'q-3-7 4-8q3-7 10-3q7-2 7 5q6 1 4 6z');
+ }
+ function tree(x,y,s){
+  return at(x,y,s,e('cast',3,0,9,1.5)+r('copper2',-1,-9,2,9)+p('grass2','M-9-9c-3-5 1-9 4-8 1-6 10-7 11-1 5 0 6 7 2 9C4-6-5-6-9-9Z')+p('hill2','M-8-11c-2-4 1-6 4-5 1-5 7-6 8-2-4 0-4 4-6 5-2-1-5 0-6 2Z'));
+ }
+ function block(c,x,y,w,h){
+  return r(c,x,y-h,w,h)+l('win',2.2,each(Math.floor((h-4)/5),i=>'M'+(x+2)+' '+(y-h+5+i*5)+'h'+(w-4)),dash('2 1.6')+' opacity=".75"')+r('shade',x+w*.66,y-h,w*.34,h);
+ }
+ function tower(x,y,s){
+  return at(x,y,s,e('cast',4,0,15,2)+l('steel',1.7,'m-11 0 7-40 1-18 3-8 3 8 1 18 7 40') +
+   l('steel',.9,'M-9-12H9M-7-24H7M-5-34H5M-11 0 9-12-7-24 5-34l-9-6M11 0-9-12 7-24-5-34l9-6-7-9 6-9m-7 18 7-9-6-9') +
+   l('steel',1.3,'M-17-42h34m-34 0 13 5m21-5L4-37m-18-17h28m-28 0 11 4m17-4L3-50') +
+   l('copper2',2.6,'M-16-42v7m32-7v7m-29-19v7m26-7v7',dash('1.2 .7')));
+ }
+ function turbine(x,y,h,q,d,a){
+  var b='M0 0C1-4 2-'+q*.6+' .5-'+q+'H-.4C-2-'+q*.5+'-1-4 0 0Z',c=y-h;
+  return mv(run(a,a+8,'scaleY'),org(x,y),e('cast',x+3,y,7,1)+p('blade2','M'+(x-1.9)+' '+y+'L'+(x-.9)+' '+c+'h2L'+(x+1.9)+' '+y+'Z')+p('blade','M'+(x-1.9)+' '+y+'L'+(x-.9)+' '+c+'h.8L'+(x-.2)+' '+y+'Z')) +
+   mv(show(a+9),'',r('blade2',x-2,c-2,7,3.5,2)+spin(x,c,d,at(x,c,1,p('blade',b)+p('blade',b,'transform="rotate(120)"')+p('blade',b,'transform="rotate(240)"')+o('steel',0,0,1.6))));
+ }
+ function cooler(x,y,s){return at(x,y,s,p('wall','M-18 0c7-18 9-36 6-52h24c-3 16-1 34 6 52Z')+p('shade','M2 0q3-30 1-52h9c-3 16-1 34 6 52Z')+e('steel',0,-52,12,1.8));}
+ function smoke(x,y,d){
+  return each(3,i=>mv('0%{transform:none;opacity:0}15%{opacity:.8}100%{transform:translate(12px,-22px) scale(2.6);opacity:0}',org(x,y)+'opacity:0;animation-timing-function:ease-out;animation-duration:'+d+'s;animation-delay:-'+d*i/3+'s',o('cloud',x,y,3.4)));
+ }
+ function card(x,y,w,h){return r('ink-line',x+2.5,y+2.5,w,h,5)+r('panel s-ink-line',x,y,w,h,5,'stroke-width="1.5"');}
+
+ function board(x,y,w,h,g){return l('steel',2.6,'M'+(x+5)+' '+(y+h)+'V'+g+'M'+(x+w-5)+' '+(y+h)+'V'+g,'stroke-linecap="butt"')+card(x,y,w,h);}
+ function desk(y,d){
+  d=d || 5;
+  return r('wood2',-20,y,160,200)+r('wood',-20,y,160,d)+r('shine',-20,y,160,1.2)+r('shade',-20,y += d,160,2) +
+   l('wood',1.2,'M8 '+(y+11)+'h104v26H8zM8 '+(y+45)+'h104v26H8z')+r('amber',52,y+21,16,2.6,1)+r('amber',52,y+55,16,2.6,1);
+ }
+ function laptop(b){
+  return e('cast',62,113,58,1.8)+r('iron',7,36,106,70,4)+r('panel',11,40,98,61,1.5)+r('border-strong',11,40,98,7,2,'opacity=".6"') +
+   l('accent',2.6,'M15 43.5h0')+l('accent2',2.6,'M19 43.5h0')+l('gold',2.6,'M23 43.5h0')+b+r('blade2',1,106,118,4,1)+r('steel',1,109,118,3,2)+r('steel',50,106,20,2,.8);
+ }
+ function code(rows,from){
+  return rows.map((q,i)=>mv(run(from+i*6,from+5+i*6),org(q[1],0)+'animation-timing-function:steps(8)',r(q[0],q[1],51+i*5.5,q[2],2.4,1.2))).join('');
+ }
+ var STAMP='0%,52%{transform:scale(1.7);opacity:0}58%{transform:scale(.92);opacity:1}62%,90%{transform:none;opacity:1}97%,100%{opacity:0}';
+ function coin(x,y,n){
+  var z=y-2-3.2*(n=n || 1);
+  return p('amber2','M'+x+' '+z+'V'+(y-2)+'a8 2 0 0 0 16 0V'+z+'z')+l('amber',.7,each(n-1,i=>'M'+x+' '+(y-5.2-3.2*i).toFixed(1)+'a8 2 0 0 0 16 0'))+r('shine',x+2.5,z+1,2.5,3.2*n)+e('amber',x+8,z,8,2)+e('amber2',x+8,z,5,1.1);
+ }
+ function house(x,y,s){
+  return at(x,y,s,e('cast',4,0,27,1.8)+r('wall',-20,-22,40,22)+r('shade',8,-22,12,22)+r('copper2',9,-41,5,12)+p('tile','M-25-21L0-41L25-21Z')+l('copper2',1,'M-19-26h38m-32-5h26m-20-5H7') +
+   r('wood2',-4,-14,8,14)+o('amber',2,-7,.8)+r('win',-16,-16,8,8)+r('win',8,-16,8,8)+l('paper',1.2,'M-16-12h8m-4-4v8M8-12h8m-4-4v8')+r('wall2',-21,-2,42,2));
+ }
+ function globe(x,y,q,f,d){
+  var id='ta-g'+x+key,w=q*1.18;
+  function side(lon,land){
+   var a=lon*Math.PI/180,s='animation-duration:'+d+'s;animation-delay:'+-d*(lon+90)/360+'s;';
+   return mv('0%{'+T(-22)+'}50%,100%{'+T(22)+'}',s+T(22*Math.sin(a)),
+    mv('0%{transform:scaleX(0);animation-timing-function:ease-out}25%{transform:none;animation-timing-function:ease-in}50%,100%{transform:scaleX(0)}',s+'transform:scaleX('+Math.max(0,Math.cos(a))+')',p('hill2',land)));
   }
-
-  var ART = {
-    // One band splits in two, then three, drawing in left to right.
-    sankeycreator:
-      '<g class="s1 ol" fill-opacity=".45"><path class="fb" d="M18 40C37 40 37 26 56 26V54C37 54 37 68 18 68Z"/>' +
-        '<path class="fm" d="M18 68C37 68 37 74 56 74V94C37 94 37 88 18 88Z"/>' +
-        '<rect class="fb" x="56" y="26" width="6" height="28" rx="2" fill-opacity="1"/>' +
-        '<rect class="fm" x="56" y="74" width="6" height="20" rx="2" fill-opacity="1"/></g>' +
-      '<g class="s2 ol" fill-opacity=".45"><path class="fb" d="M62 26C81 26 81 18 100 18V34C81 34 81 42 62 42Z"/>' +
-        '<path class="fg" d="M62 42C81 42 81 52 100 52V64C81 64 81 54 62 54Z"/>' +
-        '<path class="fg" d="M62 74C81 74 81 64 100 64V72C81 72 81 82 62 82Z"/>' +
-        '<path class="fm" d="M62 82C81 82 81 88 100 88V100C81 100 81 94 62 94Z"/>' +
-        '<g fill-opacity="1"><rect class="fb" x="100" y="18" width="6" height="16" rx="2"/>' +
-        '<rect class="fg" x="100" y="52" width="6" height="20" rx="2"/>' +
-        '<rect class="fm" x="100" y="88" width="6" height="12" rx="2"/></g></g>' +
-      '<rect class="fB" x="12" y="40" width="6" height="48" rx="2"/>',
-
-    // Five bars bouncing out of phase.
-    graphvisualiser:
-      '<rect class="b ob fb" x="26" y="61" width="11" height="36" rx="2.5"/>' +
-      '<rect class="b ob fm" x="42" y="41" width="11" height="56" rx="2.5" style="animation-delay:-1.6s"/>' +
-      '<rect class="b ob fb" x="58" y="69" width="11" height="28" rx="2.5" style="animation-delay:-.8s"/>' +
-      '<rect class="b ob fg" x="74" y="33" width="11" height="64" rx="2.5" style="animation-delay:-2.6s"/>' +
-      '<rect class="b ob fb" x="90" y="51" width="11" height="46" rx="2.5" style="animation-delay:-3.3s"/>' +
-      '<path class="sq" d="M18 22V98H106"/>',
-
-    // A business model canvas; sticky notes pop into the cells, then clear.
-    canvasbuilder:
-      '<rect class="w" x="12" y="22" width="96" height="76" rx="4"/>' +
-      '<path class="sq t" d="M31 23V76M50 23V76M70 23V76M89 23V76M13 76H107M31 49H50M70 49H89M60 76V97"/>' +
-      '<rect class="nt oc fg" x="15.5" y="43" width="12" height="12" rx="2"/>' +
-      '<rect class="nt oc fm" x="34.5" y="29.5" width="12" height="12" rx="2" style="animation-delay:-6.6s"/>' +
-      '<rect class="nt oc fb" x="54" y="43" width="12" height="12" rx="2" style="animation-delay:-6.2s"/>' +
-      '<rect class="nt oc fg" x="73.5" y="56.5" width="12" height="12" rx="2" style="animation-delay:-5.8s"/>' +
-      '<rect class="nt oc fm" x="92.5" y="43" width="12" height="12" rx="2" style="animation-delay:-5.4s"/>' +
-      '<rect class="nt oc fb" x="78" y="81" width="12" height="12" rx="2" style="animation-delay:-5s"/>',
-
-    // A prize wheel spins, eases out and lands; colours repeat every 180deg so the loop is seamless.
-    randompicker:
-      '<g class="wh oc"><path class="fb sw" d="M60 66L43 36.6A34 34 0 0 1 77 36.6Z"/>' +
-        '<path class="fm sw" d="M60 66L77 36.6A34 34 0 0 1 94 66Z"/>' +
-        '<path class="fg sw" d="M60 66L94 66A34 34 0 0 1 77 95.4Z"/>' +
-        '<path class="fb sw" d="M60 66L77 95.4A34 34 0 0 1 43 95.4Z"/>' +
-        '<path class="fm sw" d="M60 66L43 95.4A34 34 0 0 1 26 66Z"/>' +
-        '<path class="fg sw" d="M60 66L26 66A34 34 0 0 1 43 36.6Z"/>' +
-        '<circle class="sb" cx="60" cy="66" r="34" stroke-width="3.5"/></g>' +
-      '<circle class="w" cx="60" cy="66" r="5.5"/><path class="pt ot fB sB" d="M52 20H68L60 35Z"/>',
-
-    // A seesaw with a house on one side and an apartment block on the other.
-    rentvsownhouse:
-      '<path class="sq" d="M34 100H86"/><path class="w" d="M60 80L50 98H70Z"/><g class="bm">' +
-        '<rect class="w" x="19" y="56" width="28" height="20" rx="2"/>' +
-        '<path class="fm sm" d="M15 57L33 40L51 57Z"/>' +
-        '<rect class="fb" x="24" y="64" width="7" height="12" rx="1.5"/>' +
-        '<rect class="sb t" x="36" y="61" width="6" height="6" rx="1"/>' +
-        '<rect class="w" x="76" y="32" width="25" height="44" rx="2"/>' +
-        '<path class="sm" stroke-width="5" stroke-linecap="butt" d="M80 41h6m5 0h6M80 51h6m5 0h6M80 61h6"/>' +
-        '<rect class="fb" x="91" y="64" width="6" height="12" rx="1.5"/>' +
-        '<path class="sB" stroke-width="3.5" d="M14 78H106"/></g>',
-
-    // A turning globe; $, $$ and $$$ tags pop up at different spots in turn.
-    'costofliving-comparator':
-      '<circle class="w" cx="60" cy="64" r="34"/>' +
-      '<path class="sb t" stroke-opacity=".35" d="M27 64H93M32 47Q60 52 88 47M32 81Q60 86 88 81"/>' +
-      '<g class="sb" stroke-width="2" stroke-opacity=".6"><path class="mr ol" d="M60 30A17 34 0 0 1 60 98"/>' +
-      '<path class="mr m2 ol" d="M60 30A17 34 0 0 1 60 98" style="animation-delay:-2s"/>' +
-      '<path class="mr m3 ol" d="M60 30A17 34 0 0 1 60 98" style="animation-delay:-4s"/></g>' +
-      '<g class="tg ob"><circle class="fg" cx="40" cy="51" r="3"/><rect class="fg" x="31" y="29" width="18" height="14" rx="4"/>' +
-        '<path class="fg" d="M36.5 42L40 47L43.5 42Z"/><text class="fw" x="40" y="40" font-size="11">$</text></g>' +
-      '<g class="tg ob" style="animation-delay:-4s"><circle class="fg" cx="84" cy="66" r="3"/><rect class="fg" x="72" y="44" width="24" height="14" rx="4"/>' +
-        '<path class="fg" d="M80.5 57L84 62L87.5 57Z"/><text class="fw" x="84" y="55" font-size="11">$$</text></g>' +
-      '<g class="tg ob" style="animation-delay:-2s"><circle class="fg" cx="54" cy="91" r="3"/><rect class="fg" x="39" y="69" width="30" height="14" rx="4"/>' +
-        '<path class="fg" d="M50.5 82L54 87L57.5 82Z"/><text class="fw" x="54" y="80" font-size="11">$$$</text></g>',
-
-    // A payslip: the gross bar, then tax (gold) and contributions (mint) fall away, leaving the
-    // take-home; the globe beside it turns, one payslip for each country.
-    'global-income-tax-calculator':
-      '<rect class="w" x="18" y="26" width="70" height="80" rx="5"/>' +
-      '<path class="sq t" d="M28 38H58M28 94H50"/>' +
-      '<rect class="fb" x="28" y="48" width="50" height="9" rx="2"/>' +
-      '<rect class="fB" x="28" y="66" width="28" height="9" rx="2"/>' +
-      '<rect class="tx ot fg" x="56" y="66" width="13" height="9" rx="2"/>' +
-      '<rect class="tx ot fm" x="69" y="66" width="9" height="9" rx="2" style="animation-delay:-.35s"/>' +
-      '<path class="sb" stroke-width="2" d="M28 84H56"/>' +
-      '<circle class="w" cx="88" cy="36" r="16"/>' +
-      '<path class="sb" stroke-width="2" stroke-opacity=".45" d="M72 36H104"/>' +
-      '<g class="sb" stroke-width="2" stroke-opacity=".7"><path class="mr ol" d="M88 20A8 16 0 0 1 88 52"/>' +
-        '<path class="mr m2 ol" d="M88 20A8 16 0 0 1 88 52" style="animation-delay:-2s"/>' +
-        '<path class="mr m3 ol" d="M88 20A8 16 0 0 1 88 52" style="animation-delay:-4s"/></g>',
-
-    // A globe with three clocks around it, each at its own time.
-    worldclock:
-      '<circle class="w" cx="60" cy="62" r="26"/>' +
-      '<path class="sb t" stroke-opacity=".4" d="M35 62H85M60 37C47 45 47 79 60 87C73 79 73 45 60 37"/>' +
-      '<circle class="w" cx="27" cy="32" r="13"/><circle class="fw sm" cx="94" cy="47" r="13"/>' +
-      '<circle class="fw sg" cx="36" cy="94" r="13"/>' +
-      '<path class="sB t" d="M27 32L21.8 29M94 47L99.2 44M36 94L33 99.2"/><path class="mh ob sB t" d="M27 32V23"/>' +
-      '<path class="mh ob sB t" d="M94 47V38" style="animation-delay:-2s"/>' +
-      '<path class="mh ob sB t" d="M36 94V85" style="animation-delay:-5s"/>' +
-      '<path class="fB" d="M27 30a2 2 0 1 0 .1 0ZM94 45a2 2 0 1 0 .1 0ZM36 92a2 2 0 1 0 .1 0Z"/>',
-
-    // A friendly mitten reaches down, grabs a banknote and pulls it back up.
-    borrowingcapacity:
-      '<rect class="fm" x="34" y="72" width="60" height="26" rx="4" fill-opacity=".3"/>' +
-      '<g class="nt"><rect class="fw sm" x="30" y="78" width="60" height="26" rx="4"/>' +
-        '<circle class="sm t" cx="60" cy="91" r="7"/><text class="fm" x="60" y="95" font-size="11">$</text></g>' +
-      '<rect class="sl ot fb" x="51" y="6" width="18" height="26" rx="2"/><g class="hd">' +
-        '<path class="op w" d="M50 34V44L43 51A3.5 3.5 0 0 0 48 56L50 54V58A10 10 0 0 0 70 58V34Z"/>' +
-        '<g class="fs" opacity="0"><rect class="w" x="48" y="36" width="24" height="26" rx="9"/>' +
-          '<path class="sb t" d="M55 56v5M60 56v5M65 56v5"/></g>' +
-        '<rect class="fm" x="47" y="28" width="26" height="8" rx="3"/></g>',
-
-    // A Markdown page writes itself line by line, then a PDF stamp lands on its corner.
-    mdtopdf:
-      '<path class="w" d="M30 14H74L90 30V104H30Z"/><path class="sb t" d="M74 14V30H90"/>' +
-      '<path class="sm t" d="M39 31L37 43M45 31L43 43M35 35H47M34 39.5H46"/>' +
-      '<path class="ln ol sB" stroke-width="4" d="M50 37H70"/>' +
-      '<path class="ln ol sq" d="M38 54H80" style="animation-delay:-5.64s"/>' +
-      '<path class="ln ol sq" d="M38 64H74" style="animation-delay:-5.28s"/>' +
-      '<path class="ln ol sq" d="M38 74H80" style="animation-delay:-4.92s"/>' +
-      '<path class="ln ol sq" d="M38 84H64" style="animation-delay:-4.56s"/>' +
-      '<path class="ln ol sq" d="M38 94H56" style="animation-delay:-4.2s"/>' +
-      '<g transform="rotate(-10 86 92)"><g class="st oc">' +
-        '<rect class="fg sw t" x="69" y="83" width="34" height="18" rx="4"/>' +
-        '<text class="fw" x="86" y="96" font-size="11">PDF</text></g></g>',
-
-    // An open book: a page turns, fresh lines write across both pages, then a PDF and an MD tag slide out from under it.
-    'epub-to-pdf-md':
-      '<g class="tg"><rect class="fg" x="15" y="85" width="42" height="22" rx="4"/>' +
-        '<text class="fw" x="36" y="101" font-size="14">PDF</text></g>' +
-      '<g class="tg" style="animation-delay:-6.72s"><rect class="fm" x="63" y="85" width="42" height="22" rx="4"/>' +
-        '<text class="fw" x="84" y="101" font-size="14">MD</text></g>' +
-      '<path class="w" d="M60 24C50 16 28 14 12 18V74C28 70 50 72 60 80Z"/><path class="w" d="M60 24C70 16 92 14 108 18V74C92 70 70 72 60 80Z"/>' +
-      '<path class="sB" stroke-width="4" d="M22 31C30 30 36 30.5 41 32"/><path class="sq" d="M22 44C33 42.5 43 43.5 51 47M22 57C33 55.5 43 56.5 51 60"/>' +
-      '<g class="rp"><path class="ln ol sq" d="M69 34C77 30.5 87 29.5 98 31" style="animation-delay:-6.37s"/>' +
-        '<path class="ln ol sq" d="M69 47C77 43.5 87 42.5 98 44" style="animation-delay:-6.16s"/>' +
-        '<path class="ln ol sq" d="M69 60C74 57.7 79 56.6 85 56" style="animation-delay:-5.95s"/></g>' +
-      '<g class="lf" opacity="0"><path class="w" d="M60 24C70 16 92 14 108 18V74C92 70 70 72 60 80Z"/>' +
-        '<path class="lt sq" d="M69 34C77 30.5 87 29.5 98 31M69 47C77 43.5 87 42.5 98 44M69 60C74 57.7 79 56.6 85 56"/></g>' +
-      '<path class="ln ol sB" stroke-width="4" d="M22 31C30 30 36 30.5 41 32"/>' +
-      '<path class="ln ol sq" d="M22 44C33 42.5 43 43.5 51 47" style="animation-delay:-6.79s"/>' +
-      '<path class="ln ol sq" d="M22 57C33 55.5 43 56.5 51 60" style="animation-delay:-6.58s"/>',
-
-    // A code window: a prompt, script lines typing in, then the PowerFactory badge stamps on its corner
-    // and its red corner slides home.
-    'powerfactory-scripter':
-      '<rect class="w" x="14" y="20" width="92" height="80" rx="6"/><path class="sb t" d="M15 33H105"/>' +
-      '<path class="sg" stroke-width="4.5" d="M22 26.5h0"/><path class="sm" stroke-width="4.5" d="M29 26.5h0"/><path class="sb" stroke-width="4.5" d="M36 26.5h0"/>' +
-      '<path class="sm t" d="M23 44L28 47.5L23 51"/>' +
-      '<rect class="cu fm" x="31" y="49" width="7" height="2.5" rx="1"/><path class="ln ol sb" d="M24 61H62"/>' +
-      '<path class="ln ol sm" d="M32 71H68" style="animation-delay:-4.55s"/>' +
-      '<path class="ln ol sb" d="M32 81H56" style="animation-delay:-4.1s"/>' +
-      '<path class="ln ol sq" d="M24 91H46" style="animation-delay:-3.65s"/>' +
-      '<g transform="rotate(-8 92 86)"><g class="bt oc">' +
-        '<rect class="fB" x="76" y="70" width="32" height="32" rx="3"/>' +
-        '<text class="fw" x="91" y="91.5" font-size="19" letter-spacing="-.6">PF</text>' +
-        '<path class="fw" d="M108 82V99A3 3 0 0 1 105 102H88Z"/>' +
-        '<path class="rc fr" d="M108 87V99A3 3 0 0 1 105 102H93Z"/></g></g>',
-
-    // The PowerFactory Scripter's code window, with the PSCAD logo (yellow ellipse, PS CAD, white mouse
-    // pointer in the gap) stamping on its corner. The logo is a brand mark, so it keeps PSCAD's own yellow
-    // and navy in both themes (the one place this file uses hex).
-    'pscad-scripter':
-      '<rect class="w" x="14" y="20" width="92" height="80" rx="6"/><path class="sb t" d="M15 33H105"/>' +
-      '<path class="sg" stroke-width="4.5" d="M22 26.5h0"/><path class="sm" stroke-width="4.5" d="M29 26.5h0"/><path class="sb" stroke-width="4.5" d="M36 26.5h0"/>' +
-      '<path class="sm t" d="M23 44L28 47.5L23 51"/>' +
-      '<rect class="cu fm" x="31" y="49" width="7" height="2.5" rx="1"/><path class="ln ol sb" d="M24 61H62"/>' +
-      '<path class="ln ol sm" d="M32 71H68" style="animation-delay:-4.55s"/>' +
-      '<path class="ln ol sb" d="M32 81H56" style="animation-delay:-4.1s"/>' +
-      '<path class="ln ol sq" d="M24 91H46" style="animation-delay:-3.65s"/>' +
-      '<g class="bt oc">' +
-        '<ellipse class="py sw" stroke-width="2" cx="86" cy="84" rx="32" ry="9"/>' +
-        '<text class="pn" x="74.6" y="87.7" font-size="10.5" textLength="11.5" lengthAdjust="spacingAndGlyphs">PS</text>' +
-        '<text class="pn" x="93.3" y="87.7" font-size="10.5" textLength="19.8" lengthAdjust="spacingAndGlyphs">CAD</text>' +
-        '<path class="pc pk" stroke-width=".6" stroke-linejoin="round" d="M81.40 87.60L81.40 95.85L83.35 94.05L84.70 97.05L85.90 96.52L84.62 93.60L87.25 93.60Z"/></g></g>',
-
-    // A 3-bus system: the grid and a generator feed the load bus, the busier line flowing faster;
-    // gold reactive dots run between the top buses and the load breathes as power arrives.
-    'loadflow-simulator':
-      '<circle class="gl oc fm" cx="60" cy="98" r="14" fill-opacity=".2"/>' +
-      '<path class="sb" stroke-opacity=".3" d="M18 42V48L50 80V88M102 42V48L70 80V88M82 42V56H38V42"/>' +
-      '<g class="sb" stroke-dasharray="4 8"><path class="pf" d="M18 42V48L50 80V88"/><path class="ps" d="M102 42V48L70 80V88"/></g>' +
-      '<path class="q sg" stroke-width="4" stroke-dasharray="0 10" d="M82 42V56H38V42"/>' +
-      '<path class="sb" d="M27 30V42M93 30V42M60 88V95"/>' +
-      '<path class="sB" stroke-width="6" d="M13 42H43M77 42H107M40 88H80"/>' +
-      '<rect class="w" x="17" y="10" width="20" height="20" rx="2"/>' +
-      '<path class="sb" stroke-width="2" d="M18.5 20L27 11.5M18.5 28.5L35.5 11.5M27 28.5L35.5 20"/>' +
-      '<circle class="w" cx="93" cy="20" r="10"/><path class="sB t" d="M86 20q3.5-6 7 0t7 0"/>' +
-      '<path class="ld ot fB sB t" d="M51 94H69L60 106Z"/>',
-
-    // A day's dispatch, hour by hour: each stack rises to meet the load (base blue, the pale mid unit
-    // committed from morning, the gold peaker switched on only for the evening peak) under a price line that steps up.
-    'ed-uc-simulator':
-      '<path class="sq" d="M12 100H108"/><g class="sb" stroke-width="9" stroke-linecap="butt">' +
-        '<path class="c ob" d="M19.5 96V72"/><path class="c ob" d="M31 96V74" style="animation-delay:-7.7s"/>' +
-        '<g class="c ob" style="animation-delay:-7.4s"><path d="M42.5 96V70"/><path class="m" d="M42.5 68.5V57.5"/></g>' +
-        '<g class="c ob" style="animation-delay:-7.1s"><path d="M54 96V70"/><path class="m" d="M54 68.5V51.5"/></g>' +
-        '<g class="c ob" style="animation-delay:-6.8s"><path d="M65.5 96V70"/><path class="m" d="M65.5 68.5V51.5"/>' +
-          '<path class="pk oc sg" d="M65.5 50V44" style="animation-delay:-6.8s"/></g>' +
-        '<g class="c ob" style="animation-delay:-6.5s"><path d="M77 96V70"/><path class="m" d="M77 68.5V51.5"/>' +
-          '<path class="pk oc sg" d="M77 50V39" style="animation-delay:-6.5s"/></g>' +
-        '<g class="c ob" style="animation-delay:-6.2s"><path d="M88.5 96V70"/><path class="m" d="M88.5 68.5V51.5"/>' +
-          '<path class="pk oc sg" d="M88.5 50V35" style="animation-delay:-6.2s"/></g>' +
-        '<g class="c ob" style="animation-delay:-5.9s"><path d="M100 96V70"/><path class="m" d="M100 68.5V55.5"/></g></g>' +
-      '<path class="pr sm" pathLength="100" stroke-dasharray="100 110" d="M15 30H36.75V24H59.75V16H94.25V24H104.5"/>',
-
-    // A coal plant puffs smoke, shakes and sinks into a cloud of ash; from the ashes two wind turbines
-    // rise and spin up, solar panels pop open and the sun comes out. The still frame is the clean farm.
-    'capacity-expansion-planner':
-      '<path class="sq" d="M12 100H108"/>' +
-      '<g class="cp ob"><path class="cs cf" fill-opacity=".3" d="M18 100Q28 79 23 56H45Q40 79 50 100Z"/>' +
-        '<rect class="cs cf" fill-opacity=".55" x="74" y="36" width="9" height="34" rx="1.5"/>' +
-        '<path class="sw t" d="M75.5 45H81.5"/><rect class="fw cs" x="54" y="70" width="38" height="30" rx="1.5"/>' +
-        '<path class="cs" stroke-width="5" stroke-linecap="butt" stroke-opacity=".6" d="M60 82h6m6 0h6m6 0h6"/></g>' +
-      '<g class="cf" fill-opacity=".5"><circle class="sk oc" cx="78.5" cy="28" r="5"/>' +
-        '<circle class="sk oc" cx="34" cy="48" r="6" style="animation-delay:-7.6s"/></g>' +
-      '<g class="sn oc" style="animation-delay:-7.7s"><circle class="fg" cx="92" cy="30" r="7"/>' +
-        '<path class="sg t" d="M92 17V20M92 40V43M79 30H82M102 30H105M85 23L82.8 20.8M99 23L101.2 20.8M85 37L82.8 39.2M99 37L101.2 39.2"/></g>' +
-      '<g class="tw ob sB" stroke-width="3.5"><path d="M30 100V36"/><path d="M60 100V60"/></g>' +
-      '<g class="hb" style="transform-origin:30px 34px"><g class="bl" style="transform-origin:30px 34px">' +
-        '<g class="w t"><path d="M30 34C27.6 28 28 21 30 14C32 21 32.4 28 30 34Z"/>' +
-        '<path d="M30 34C27.6 28 28 21 30 14C32 21 32.4 28 30 34Z" transform="rotate(120 30 34)"/>' +
-        '<path d="M30 34C27.6 28 28 21 30 14C32 21 32.4 28 30 34Z" transform="rotate(240 30 34)"/></g></g>' +
-        '<circle class="fB" cx="30" cy="34" r="3"/></g>' +
-      '<g class="hb" style="transform-origin:60px 58px;animation-delay:-7.8s"><g class="bl" style="transform-origin:60px 58px;animation-delay:-1.3s">' +
-        '<g class="fw sm t"><path d="M60 58C58.3 54 58.6 49 60 44C61.4 49 61.7 54 60 58Z"/>' +
-        '<path d="M60 58C58.3 54 58.6 49 60 44C61.4 49 61.7 54 60 58Z" transform="rotate(120 60 58)"/>' +
-        '<path d="M60 58C58.3 54 58.6 49 60 44C61.4 49 61.7 54 60 58Z" transform="rotate(240 60 58)"/></g></g>' +
-        '<circle class="fB" cx="60" cy="58" r="2.5"/></g>' +
-      '<g class="pn ob" style="animation-delay:-7.6s"><path class="sq" d="M79.5 92V100"/>' +
-        '<path class="fb sB t" d="M70 92H86L89 80H73Z"/><path class="sw" stroke-width="2" d="M71.5 86H87.5M78 92L81 80"/></g>' +
-      '<g class="pn ob" style="animation-delay:-7.5s"><path class="sq" d="M99.5 92V100"/>' +
-        '<path class="fb sB t" d="M90 92H106L109 80H93Z"/><path class="sw" stroke-width="2" d="M91.5 86H107.5M98 92L101 80"/></g>' +
-      '<g class="ds ob cf" fill-opacity=".45"><circle cx="36" cy="91" r="9"/><circle cx="56" cy="88" r="12"/>' +
-        '<circle cx="77" cy="91" r="10"/><circle cx="66" cy="95" r="6"/></g>',
-
-    // Two ends, A and B, with a striped area between them that the router avoids (striped as the tool's
-    // map stripes avoided land). The straight line (dashed) runs through it; the route draws itself round
-    // it, an angle point popping up at each bend, holds, then fades.
-    'transmission-line-router':
-      '<clipPath id="ta-tl-clip"><rect x="34" y="36" width="42" height="40" rx="9"/></clipPath>' +
-      '<rect class="fb" fill-opacity=".14" x="34" y="36" width="42" height="40" rx="9"/>' +
-      '<path class="sb" clip-path="url(#ta-tl-clip)" stroke-width="2.5" stroke-linecap="butt" stroke-opacity=".6" ' +
-        'd="M30 42L36 36M30 50L44 36M30 58L52 36M30 66L60 36M30 74L68 36M32 80L76 36M40 80L80 40M48 80L80 48M56 80L80 56M64 80L80 64M72 80L80 72"/>' +
-      '<rect class="sb" fill="none" stroke-width="2" stroke-opacity=".7" x="34" y="36" width="42" height="40" rx="9"/>' +
-      '<path class="sq" stroke-width="2" stroke-dasharray="3 5" d="M24 92L96 28"/>' +
-      '<path class="rt sB" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92L84 86L92 52L96 28"/>' +
-      '<circle class="t1 oc fw sB" stroke-width="2" cx="84" cy="86" r="3.5"/>' +
-      '<circle class="t2 oc fw sB" stroke-width="2" cx="92" cy="52" r="3.5"/>' +
-      '<circle class="fB sw" stroke-width="2" cx="24" cy="92" r="8"/><text class="fw" x="24" y="95.6" font-size="10">A</text>' +
-      '<circle class="fm sw" stroke-width="2" cx="96" cy="28" r="8"/><text class="fw" x="96" y="31.6" font-size="10">B</text>',
-
-    // One span between two lattice towers. The sun crosses from left to right on a wide arc (a group turned
-    // about a pivot far below the panel); as it climbs to noon the two phase conductors heat, glow red and sag
-    // a little lower, then cool as it sets. The earth wire on the peaks carries no current, so it stays blue.
-    // Wind gusts drift through all day. The still frame is noon: sun overhead, the line red.
-    'dynamic-line-rating-simulator':
-      '<g class="sn"><g class="sg" stroke-width="2"><path d="M60 9V5M60 31V35M49 20H45M71 20H75M52.2 12.2L49.4 9.4M67.8 12.2L70.6 9.4M52.2 27.8L49.4 30.6M67.8 27.8L70.6 30.6"/></g>' +
-        '<circle class="fg sg" stroke-width="2" cx="60" cy="20" r="6.5"/></g>' +
-      '<path class="sb" stroke-width="1.5" stroke-opacity=".7" d="M20 38Q60 46 100 38"/>' +
-      TOWER(20) + TOWER(100) +
-      '<g class="sb" stroke-width="2.5"><path class="cd ot" d="M36 69Q60 85 84 69"/><path class="cd ot" d="M33 57Q60 72 87 57"/>' +
-        '<path d="M4 69Q2 70 0 70.6M116 69Q118 70 120 70.6M7 57Q4 58.5 1 59M113 57Q116 58.5 119 59"/></g>' +
-      '<g class="ht sR" stroke-width="2.5"><path class="cd ot" d="M36 69Q60 85 84 69"/><path class="cd ot" d="M33 57Q60 72 87 57"/>' +
-        '<path d="M4 69Q2 70 0 70.6M116 69Q118 70 120 70.6M7 57Q4 58.5 1 59M113 57Q116 58.5 119 59"/></g>' +
-      '<g class="sm" stroke-width="2.5">' +
-        '<path class="gu" d="M38 88H56C60 88 61 83 57.5 82"/>' +
-        '<path class="gu" style="animation-delay:-2.7s" d="M50 99H72C76 99 77 104 73.5 105"/>' +
-        '<path class="gu" style="animation-delay:-5.3s" d="M30 30H44C48 30 49 25 45.5 24"/></g>',
-
-    // Two circles drift apart (separate) and slide into overlap (joint); a heart when joined.
-    pisahvsgabung:
-      '<g class="cl"><circle class="fb sb" cx="46" cy="58" r="24" fill-opacity=".14"/>' +
-        '<circle class="sb t" cx="38" cy="51" r="4.5"/><path class="sb t" d="M30 67a8 8 0 0 1 16 0"/></g>' +
-      '<g class="cr"><circle class="fm sm" cx="74" cy="58" r="24" fill-opacity=".14"/>' +
-        '<circle class="sm t" cx="82" cy="51" r="4.5"/><path class="sm t" d="M74 67a8 8 0 0 1 16 0"/></g>' +
-      '<path class="ht oc fg sg" stroke-width="2" d="M60 68L53.5 61.5A4 4 0 0 1 60 56A4 4 0 0 1 66.5 61.5Z"/>',
-
-    // A seesaw with a payment card on one side and a cash stack on the other.
-    financingvscash:
-      '<path class="sq" d="M34 100H86"/><path class="w" d="M60 80L50 98H70Z"/><g class="bm">' +
-        '<rect class="w" x="18" y="56" width="32" height="20" rx="3"/>' +
-        '<rect class="fg" x="23" y="61" width="8" height="6" rx="1.5"/>' +
-        '<path class="sb t" stroke-opacity=".5" d="M23 71H44"/>' +
-        '<rect class="fw sm" x="73" y="53" width="30" height="18" rx="3"/>' +
-        '<rect class="fw sm" x="70" y="58" width="30" height="18" rx="3"/>' +
-        '<circle class="sm t" cx="85" cy="67" r="4.5"/><path class="sB" stroke-width="3.5" d="M14 78H106"/></g>',
-
-    // Coins drop on a steady beat onto stacks that grow like a staircase, over a faint price line.
-    dcasimulator:
-      '<path class="sb t" stroke-opacity=".3" d="M12 50C24 38 32 38 42 48S60 58 70 44S92 32 108 38"/>' +
-      '<path class="sg" stroke-width="5.5" stroke-opacity=".6" d="M21 94.5H33M43 94.5H55M43 87H55M65 94.5H77M65 87H77M65 79.5H77M87 94.5H99M87 87H99M87 79.5H99M87 72H99"/>' +
-      '<path class="cn sg" stroke-width="5.5" d="M21 87H33"/>' +
-      '<path class="cn sg" stroke-width="5.5" d="M43 79.5H55" style="animation-delay:-5.4s"/>' +
-      '<path class="cn sg" stroke-width="5.5" d="M65 72H77" style="animation-delay:-4.8s"/>' +
-      '<path class="cn sg" stroke-width="5.5" d="M87 64.5H99" style="animation-delay:-4.2s"/>' +
-      '<path class="sq" d="M12 99.5H108"/>',
-
-    // A growth line climbs the hill to a flag, which waves when reached.
-    financialfreedom:
-      '<path class="fm" fill-opacity=".16" d="M10 100C30 100 44 84 58 66C70 50 78 38 90 38C100 38 106 46 110 52V100Z"/>' +
-      '<path class="sq" d="M10 100H110"/>' +
-      '<g class="sb" stroke-width="3.5">' +
-        '<path class="gs" d="M18 94L30 88" style="animation-delay:-5.76s"/><path class="gs" d="M30 88H38" style="animation-delay:-5.52s"/>' +
-        '<path class="gs" d="M38 88L50 78" style="animation-delay:-5.28s"/><path class="gs" d="M50 78L58 76" style="animation-delay:-5.04s"/>' +
-        '<path class="gs" d="M58 76L68 62" style="animation-delay:-4.8s"/><path class="gs" d="M68 62L76 58" style="animation-delay:-4.56s"/>' +
-        '<path class="gs" d="M76 58L88 40" style="animation-delay:-4.32s"/></g>' +
-      '<g class="fl ob"><path class="sB" d="M90 39V16"/><path class="cl ol fg sg t" d="M91 17L106 22L91 28Z"/></g>',
-
-    // A JSON tree: { } root, children expand level by level, then fold back.
-    jsonvisualiser:
-      '<g class="l3 ot"><path class="sb t" d="M34 72V80M22 80H46M22 80V88M46 80V88"/>' +
-        '<rect class="fm" x="15" y="88" width="14" height="10" rx="3"/><rect class="fg" x="39" y="88" width="14" height="10" rx="3"/></g>' +
-      '<g class="l3 ot"><path class="sb t" d="M86 72V80M74 80H98M74 80V88M98 80V88"/>' +
-        '<rect class="fb" x="67" y="88" width="14" height="10" rx="3"/><rect class="fm" x="91" y="88" width="14" height="10" rx="3"/></g>' +
-      '<g class="l2 ot"><path class="sb t" d="M60 42V50M34 50H86M34 50V60M86 50V60"/>' +
-        '<rect class="w" x="23" y="60" width="22" height="12" rx="4"/><rect class="w" x="75" y="60" width="22" height="12" rx="4"/></g>' +
-      '<g class="rt oc"><rect class="w" x="43" y="24" width="34" height="18" rx="6"/>' +
-        '<text class="mono fB" x="60" y="37" font-size="12">{ }</text></g>',
-
-    // A film strip advances frame by frame; a GIF badge pulses when a frame is caught.
-    videotogif:
-      '<clipPath id="ta-vg-clip"><rect x="12" y="36" width="96" height="44" rx="4"/></clipPath>' +
-      '<rect class="fb" x="12" y="36" width="96" height="44" rx="4"/><g clip-path="url(#ta-vg-clip)"><g class="fs">' +
-        '<path class="sw" stroke-width="3.5" stroke-linecap="butt" stroke-dasharray="3.5 3.5" d="M-16 41.5H190M-16 74.5H190"/>' +
-        '<path class="sw" stroke-width="22" stroke-linecap="butt" stroke-dasharray="22 6" d="M-16 58H190"/>' +
-        '<path class="sm" stroke-width="5" stroke-dasharray="10 18" d="M-11 64.5H190"/>' +
-        '<path class="sg" stroke-width="5" stroke-dasharray="0 28" d="M0 52H190"/></g></g>' +
-      '<g class="gb oc"><rect class="fg sw t" x="70" y="74" width="34" height="18" rx="6"/>' +
-        '<text class="fw" x="87" y="87" font-size="11">GIF</text></g>',
-
-    // The playhead plays across two clips (the frame's caption takes the colour of the clip under it); scissors
-    // snip the mint clip, the gold middle lifts out with its caption and the rest slides up, playhead and caption
-    // riding along; then it all rewinds. The still frame is the cut: three clips, scissors open over the gap.
-    'video-trimmer-captioner':
-      '<rect class="w" x="20" y="12" width="48" height="38" rx="6"/><path class="fm sm t" d="M40 20L50 26L40 32Z"/>' +
-      '<path class="ca oc sb" d="M32 39H56M36 44.5H52"/><path class="cb oc sm" d="M32 39H56M36 44.5H52"/>' +
-      '<rect class="fb" x="14" y="70" width="39" height="16" rx="4"/><path class="sb" stroke-width="4" d="M19 94H48"/>' +
-      '<g class="b1 oc"><rect class="fg" x="56" y="70" width="24" height="16" rx="4"/><path class="sg" stroke-width="4" d="M61 94H75"/></g>' +
-      '<g class="b2"><rect class="fm" x="84" y="70" width="22" height="16" rx="4"/><path class="sm" stroke-width="4" d="M89 94H101"/></g>' +
-      '<rect class="wb fm" x="56" y="70" width="50" height="16" rx="4"/>' +
-      '<g class="sl"><circle class="w t" cx="74" cy="47" r="3.5"/><path class="sB" d="M76.1 49.8L82 58L86 68"/></g>' +
-      '<g class="sr"><circle class="w t" cx="90" cy="47" r="3.5"/><path class="sB" d="M87.9 49.8L82 58L78 68"/></g>' +
-      '<circle class="fg" cx="82" cy="58" r="2"/>' +
-      '<g class="ph"><path class="sw" stroke-width="5" d="M30 66V100"/><path class="sB t" d="M30 66V100"/>' +
-        '<path class="fB sB t" d="M26 61H34L30 66Z"/></g>',
-
-    // An egg wobbles, its top lifts to show the yolk; a price tag swings beside it.
-    eggprice:
-      '<ellipse class="fb" cx="46" cy="101" rx="20" ry="3" fill-opacity=".14"/><g class="eg ob">' +
-        '<circle class="fg" cx="46" cy="61" r="10"/>' +
-        '<path class="w" d="M22.4 58A25 36 0 0 0 21 70A25 28 0 0 0 71 70A25 36 0 0 0 69.6 58L64 62.5L58 57.5L52 62.5L46 57.5L40 62.5L34 57.5L28 62.5Z"/>' +
-        '<path class="cap w" d="M22.4 58L28 62.5L34 57.5L40 62.5L46 57.5L52 62.5L58 57.5L64 62.5L69.6 58A25 36 0 0 0 22.4 58Z"/></g>' +
-      '<circle class="fB" cx="94" cy="20" r="2.5"/><g class="tg ot"><path class="sq t" d="M94 20V31"/>' +
-        '<path class="fw sg" d="M84 36L89 30H99L104 36V56H84Z"/>' +
-        '<circle class="sg" cx="94" cy="35" r="1.5" stroke-width="2"/>' +
-        '<text class="fg" x="94" y="51" font-size="12">$</text></g>',
-
-    // Listings scatter in, a fit line draws through them, and one dot above the line gets a price tag.
-    valuateeverything:
-      '<path class="sq" d="M16 20V100H106"/><path class="fit sB" d="M22 94L104 42"/>' +
-      '<circle class="dt oc fb" cx="28" cy="86" r="3.5"/>' +
-      '<circle class="dt oc fb" cx="38" cy="88" r="3.5" style="animation-delay:-5.85s"/>' +
-      '<circle class="dt oc fb" cx="48" cy="74" r="3.5" style="animation-delay:-5.7s"/>' +
-      '<circle class="dt oc fb" cx="58" cy="76" r="3.5" style="animation-delay:-5.55s"/>' +
-      '<circle class="dt oc fb" cx="78" cy="56" r="3.5" style="animation-delay:-5.4s"/>' +
-      '<circle class="dt oc fb" cx="88" cy="58" r="3.5" style="animation-delay:-5.25s"/>' +
-      '<circle class="dt oc fb" cx="98" cy="44" r="3.5" style="animation-delay:-5.1s"/>' +
-      '<circle class="dt oc fg sw" cx="66" cy="48" r="4.5" stroke-width="2" style="animation-delay:-4.95s"/>' +
-      '<g class="pt ob"><rect class="fg" x="56" y="22" width="20" height="14" rx="4"/>' +
-        '<path class="fg" d="M62.5 35L66 40L69.5 35Z"/><text class="fw" x="66" y="33" font-size="11">$</text></g>',
-
-    // A jar of super; a coin rises to meet a small plane flying across. Calm and slow.
-    superdasp:
-      '<g transform="translate(60 25)"><g class="pl"><path class="sq t" stroke-dasharray="3 5" d="M-28 2H-18"/>' +
-        '<path class="sB" stroke-width="4" d="M-12 0H11"/>' +
-        '<path class="sB" stroke-width="3.5" d="M3 0L-5-11M3 0L-5 11"/>' +
-        '<path class="sB t" d="M-9 0L-13-5M-9 0L-13 5"/></g></g><circle class="cn fg" cx="60" cy="46" r="5"/>' +
-      '<path class="w" d="M40 50H80V57C86 61 88 67 88 73V96A6 6 0 0 1 82 102H38A6 6 0 0 1 32 96V73C32 67 34 61 40 57Z"/>' +
-      '<g class="sg t" fill="var(--gold)" fill-opacity=".3">' +
-        '<circle cx="47" cy="93" r="6"/><circle cx="60" cy="93" r="6"/><circle cx="73" cy="93" r="6"/>' +
-        '<circle cx="53.5" cy="81.5" r="6"/><circle cx="66.5" cy="81.5" r="6"/><circle cx="60" cy="70" r="6"/></g>' +
-      '<rect class="fm sm" x="38" y="42" width="44" height="9" rx="3"/>',
-
-    // An STP file drops onto a floor grid, sinks into it and rises as a cube that makes a quarter turn. The turn is
-    // projected: each side face is a unit square placed by translate / scale / skewY (a face going edge-on swaps
-    // to the far side), the top a square turning in a squashed group; outlines are non-scaling strokes.
-    'online-3d-viewer':
-      '<path class="sq" stroke-width="2" d="M72 46.7L24 74.4M48 46.7L96 74.4M84 53.6L36 81.4M36 53.6L84 81.4M96 60.6L48 88.3M24 60.6L72 88.3"/>' +
-      '<path class="sq" d="M60 39.8L108 67.5L60 95.2L12 67.5Z"/>' +
-      '<g class="fl ob"><path class="w" d="M43 30H67L77 40V74H43Z"/><path class="sb t" d="M67 30V40H77"/>' +
-        '<path class="sq t" d="M50 40H60M50 46H69"/><rect class="fB" x="36" y="52" width="28" height="14" rx="3"/>' +
-        '<text class="mono fw" x="50" y="62.8" font-size="10.5">STP</text></g><g class="cb">' +
-        '<g class="fx"><path class="w n" d="M0 0H1V1H0Z"/><path class="tx fb" opacity=".01" d="M0 0H1V1H0Z"/></g>' +
-        '<g class="fy"><path class="w n" d="M0 0H1V1H0Z"/><path class="ty fb" opacity=".31" d="M0 0H1V1H0Z"/></g>' +
-        '<g transform="translate(60 38.5) scale(1 .5774)"><g class="tp"><path class="fw" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/>' +
-        '<path class="fm sb n" fill-opacity=".35" d="M25.11 0L0 25.11L-25.11 0L0-25.11Z"/></g></g></g>',
-
-    // A Gantt chart fills in along its chain: each bar grows, its link arrow drops onto the next bar's start,
-    // the finish milestone pops in, then the critical chain turns red from start to finish and the milestone
-    // nods. The short task off the chain (and its link) stays blue.
-    'gantt-chart-maker':
-      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
-      '<path class="fb" fill-opacity=".07" d="M13.5 36.5H106.5V51.5H13.5ZM13.5 66.5H106.5V81.5H13.5Z"/><g class="al">' +
-        '<g class="sB t" stroke-dasharray="10 12"><path class="k1" pathLength="10" d="M42 29H47V38L44 35L47 38L50 35"/>' +
-          '<path class="kn" pathLength="10" d="M54 59H57V74H66.5L63.5 71L66.5 74L63.5 77"/>' +
-          '<path class="k2" pathLength="10" d="M68 44H73V68L70 65L73 68L76 65"/>' +
-          '<path class="k3" pathLength="10" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
-        '<g class="fb"><rect class="p1 ol" x="20" y="24.5" width="22" height="9" rx="2.5"/>' +
-          '<rect class="p2 ol" x="42" y="39.5" width="26" height="9" rx="2.5"/>' +
-          '<rect class="pn ol" x="42" y="54.5" width="12" height="9" rx="2.5"/>' +
-          '<rect class="p3 ol" x="68" y="69.5" width="20" height="9" rx="2.5"/></g>' +
-        '<g class="g1"><rect class="fR" x="20" y="24.5" width="22" height="9" rx="2.5"/><path class="sR t" d="M42 29H47V38L44 35L47 38L50 35"/></g>' +
-        '<g class="g2"><rect class="fR" x="42" y="39.5" width="26" height="9" rx="2.5"/><path class="sR t" d="M68 44H73V68L70 65L73 68L76 65"/></g>' +
-        '<g class="g3"><rect class="fR" x="68" y="69.5" width="20" height="9" rx="2.5"/><path class="sR t" d="M88 74H93V81L90 78L93 81L96 78"/></g>' +
-        '<path class="ms oc fR sR t" d="M93 83.5L98.5 89L93 94.5L87.5 89Z"/></g>',
-
-    // A process in three swimlanes: steps pop into the lanes in turn and the gold handoffs draw from lane
-    // to lane, down to the third and back up to the first. The steps and handoffs fade as one group to reset.
-    'swimlane-diagram-maker':
-      '<rect class="w" x="12" y="18" width="96" height="84" rx="6"/>' +
-      '<rect class="fb" x="13.5" y="19.5" width="13.5" height="26.5" rx="3" fill-opacity=".3"/>' +
-      '<rect class="fm" x="13.5" y="46" width="13.5" height="28" fill-opacity=".35"/>' +
-      '<rect class="fg" x="13.5" y="74" width="13.5" height="26.5" rx="3" fill-opacity=".3"/>' +
-      '<path class="sq t" d="M13.5 46H106.5M13.5 74H106.5M27 19.5V100.5"/><g class="al">' +
-        '<g class="sg t" stroke-dasharray="10 12"><path class="h1" pathLength="10" d="M50 32H59V53M56.2 49.8L59 53L61.8 49.8"/>' +
-          '<path class="h2" pathLength="10" d="M68 60H77V80M74.2 76.8L77 80L79.8 76.8"/>' +
-          '<path class="h3" pathLength="10" d="M86 88H95V39.5M92.2 42.7L95 39.5L97.8 42.7"/></g>' +
-        '<rect class="p1 oc w t" x="32" y="26" width="18" height="12" rx="2.5"/>' +
-        '<rect class="p2 oc w t" x="50" y="54" width="18" height="12" rx="2.5"/>' +
-        '<path class="p3 oc w t" d="M77 81L86 88L77 95L68 88Z"/>' +
-        '<rect class="p4 oc w t" x="86" y="26" width="18" height="12" rx="2.5"/></g>',
-
-    // An activity on arrow network builds left to right: event 1 pops, its two arrows draw out to events 2
-    // and 3, the dashed dummy drops between them, the last two arrows reach event 4, then the critical path
-    // (1, 3, 4) turns red and event 4 nods. The whole drawing fades as one group, so the loop resets unseen.
-    'network-diagram-maker':
-      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
-        '<g class="sB t" stroke-dasharray="10 12"><path class="a1" pathLength="10" d="M34.6 53.9L51.4 38.1M46.5 39.1L51.4 38.1L50.1 43"/>' +
-          '<path class="a2" pathLength="10" d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/>' +
-          '<path class="a3" pathLength="10" d="M64.9 37.7L85.1 54.3M83.5 49.5L85.1 54.3L80.1 53.6"/>' +
-          '<path class="a4" pathLength="10" d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
-        '<path class="dm ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M58 41V79M60.6 74.8L58 79L55.4 74.8"/>' +
-        '<g class="cr sR t"><path d="M34.6 66.1L51.4 81.9M50.1 77L51.4 81.9L46.5 80.9"/><path d="M64.9 82.3L85.1 65.7M80.1 66.4L85.1 65.7L83.5 70.5"/></g>' +
-        '<g class="e1 oc"><circle class="w t" cx="28" cy="60" r="8"/><text class="mono fB" x="28" y="63.6" font-size="10">1</text></g>' +
-        '<g class="e2 oc"><circle class="w t" cx="58" cy="32" r="8"/><text class="mono fB" x="58" y="35.6" font-size="10">2</text></g>' +
-        '<g class="e3 oc"><circle class="w t" cx="58" cy="88" r="8"/><text class="mono fB" x="58" y="91.6" font-size="10">3</text></g>' +
-        '<g class="e4 oc"><circle class="w t" cx="92" cy="60" r="8"/><text class="mono fB" x="92" y="63.6" font-size="10">4</text></g>' +
-        '<g class="cr"><circle class="sR t" cx="28" cy="60" r="8"/><circle class="sR t" cx="58" cy="88" r="8"/></g>' +
-        '<circle class="c4 oc sR t" cx="92" cy="60" r="8"/></g>',
-
-    // The planned S-curve draws in, then the actual curve follows it and falls short; the status date drops
-    // in where Actual stops, its dot pops, and the gap to the plan opens as a bracket. The whole chart fades
-    // as one group, so the loop resets while it is invisible.
-    's-curve-generator':
-      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/>' +
-      '<path class="sq t" d="M22 26V94H100"/><g class="al">' +
-        '<path class="sc1 sb" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92C50 92 56 30 98 30"/>' +
-        '<path class="sc2 sg" stroke-width="3.5" pathLength="100" stroke-dasharray="100 110" d="M24 92C44 92 52 70 62 62"/>' +
-        '<path class="sc3 ot sq" stroke-width="2" stroke-dasharray="3 3.5" d="M62 30V94"/>' +
-        '<circle class="sc4 oc fg" cx="62" cy="62" r="4"/>' +
-        '<path class="sc5 ob sm t" d="M66 51.5H71M68.5 51.5V61.5M66 61.5H71"/></g>',
-
-    // An org chart grows from the top: the top card pops, its lines run down to three managers (the middle
-    // one first), a rail drops from the left manager and its two reports pop in a column, then a dashed
-    // coordination line runs out from the lower report to the right manager, of another team, and the two
-    // nod. Cards are coloured by team (avatar and outline). The whole chart fades as one group to reset.
-    'organisation-chart-maker':
-      '<rect class="w" x="12" y="16" width="96" height="88" rx="6"/><g class="al">' +
-        '<path class="cd sB t" pathLength="10" stroke-dasharray=".3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 .9 .3 11.5" d="M47 91C70 91 91 84 91 61"/>' +
-        '<g class="sb t" stroke-dasharray="10 12"><path class="l1" pathLength="10" d="M60 37V43H29V49"/>' +
-          '<path class="l2" pathLength="10" d="M60 37V43H91V49"/><path class="l3" pathLength="10" d="M60 37V49"/>' +
-          '<path class="rl" pathLength="10" d="M23 61V73H27H23V91H27"/></g>' +
-        '<g class="c0 oc"><rect class="w t" x="47" y="23" width="26" height="14" rx="3"/><circle class="fb" cx="54" cy="30" r="3.5"/><path class="sq t" d="M61 30H67"/></g>' +
-        '<g class="c1 oc"><rect class="w sm t" x="18" y="49" width="22" height="12" rx="3"/><circle class="fm" cx="24" cy="55" r="3"/><path class="sq t" d="M30.5 55H35"/></g>' +
-        '<g class="c2 oc"><rect class="w t" x="49" y="49" width="22" height="12" rx="3"/><circle class="fb" cx="55" cy="55" r="3"/><path class="sq t" d="M61.5 55H66"/></g>' +
-        '<g class="c3 oc"><rect class="w sg t" x="80" y="49" width="22" height="12" rx="3"/><circle class="fg" cx="86" cy="55" r="3"/><path class="sq t" d="M92.5 55H97"/></g>' +
-        '<g class="r1 oc"><rect class="w sm t" x="27" y="67" width="20" height="12" rx="3"/><circle class="fm" cx="32.5" cy="73" r="3"/><path class="sq t" d="M38.5 73H42"/></g>' +
-        '<g class="r2 oc"><rect class="w sm t" x="27" y="85" width="20" height="12" rx="3"/><circle class="fm" cx="32.5" cy="91" r="3"/><path class="sq t" d="M38.5 91H42"/></g></g>'
-  };
-
-  var CSS = {
-    sankeycreator: '&{--d:6s}&.s1{animation-name:taSk1}&.s2{animation-name:taSk2}' +
-      '@keyframes taSk1{0%,6%{transform:scaleX(0);opacity:0}28%,80%{transform:none;opacity:1}94%,100%{transform:none;opacity:0}}' +
-      '@keyframes taSk2{0%,30%{transform:scaleX(0);opacity:0}54%,80%{transform:none;opacity:1}94%,100%{transform:none;opacity:0}}',
-
-    graphvisualiser: '&{--d:4s}&.b{animation-name:taGv}' +
-      '@keyframes taGv{0%,100%{transform:none}25%{transform:scaleY(.62)}50%{transform:scaleY(1.16)}75%{transform:scaleY(.84)}}',
-
-    canvasbuilder: '&{--d:7s}&.nt{animation-name:taCb}' +
-      '@keyframes taCb{0%{transform:scale(0);opacity:0}6%{transform:scale(1.18);opacity:1}10%,56%{transform:none;opacity:1}64%,100%{transform:scale(.7);opacity:0}}',
-
-    randompicker: '&{--d:5s}&.wh{animation-name:taRp1}&.pt{animation-name:taRp2}' +
-      '@keyframes taRp1{0%{transform:none}8%{transform:rotate(-14deg);animation-timing-function:cubic-bezier(.25,.6,.15,1)}72%,100%{transform:rotate(540deg)}}' +
-      '@keyframes taRp2{0%,8%,17%,27%,38%,52%,70%,100%{transform:none}12%,22%,32%,45%,61%{transform:rotate(-18deg)}}',
-
-    rentvsownhouse: '&{--d:5s}&.bm{animation-name:taRv;transform-box:view-box;transform-origin:60px 78px}' +
-      '@keyframes taRv{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-7deg)}}',
-
-    'costofliving-comparator': '&{--d:6s}&.mr{animation-name:taCl1}&.m2{transform:scaleX(-1)}&.m3{opacity:0}&.tg{animation-name:taCl2}' +
-      '@keyframes taCl1{0%{transform:scaleX(-2);opacity:0}25%,75%{opacity:1}100%{transform:scaleX(2);opacity:0}}' +
-      '@keyframes taCl2{0%{transform:scale(0);opacity:0}7%{transform:scale(1.15);opacity:1}11%,40%{transform:none;opacity:1}48%,100%{transform:scale(.6);opacity:0}}',
-
-    'global-income-tax-calculator': '&{--d:6s}&.tx{animation-name:taGi1}&.mr{animation-name:taCl1}&.m2{transform:scaleX(-1)}&.m3{opacity:0}' +
-      '@keyframes taGi1{0%,22%{transform:none;opacity:1}40%,66%{transform:translateY(20px) rotate(8deg);opacity:0}67%{transform:translateY(-8px);opacity:0}80%,100%{transform:none;opacity:1}}',
-
-    worldclock: '&{--d:8s}&.mh{animation-name:taWc;animation-timing-function:linear}' +
-      '@keyframes taWc{to{transform:rotate(360deg)}}',
-
-    borrowingcapacity: '&{--d:5s}&.hd{animation-name:taBc1}&.sl{animation-name:taBc2}&.op{animation-name:taBc3}' +
-      '&.fs{animation-name:taBc4}&.nt{animation-name:taBc5}' +
-      '@keyframes taBc1{0%,8%{transform:none}34%,42%{transform:translateY(22px)}66%,100%{transform:none}}' +
-      '@keyframes taBc2{0%,8%{transform:none}34%,42%{transform:scaleY(1.846)}66%,100%{transform:none}}' +
-      '@keyframes taBc3{0%,36%,86%,100%{opacity:1}40%,82%{opacity:0}}' +
-      '@keyframes taBc4{0%,36%,86%,100%{opacity:0}40%,82%{opacity:1}}' +
-      '@keyframes taBc5{0%,42%{transform:none;opacity:1}66%,76%{transform:translateY(-22px);opacity:1}84%{transform:translateY(-22px);opacity:0}86%{transform:none;opacity:0}100%{transform:none;opacity:1}}',
-
-    mdtopdf: '&{--d:6s}&.ln{animation-name:taMd1}&.st{animation-name:taMd2}' +
-      '@keyframes taMd1{0%{transform:scaleX(0)}9%,58%{transform:none;opacity:1}66%,100%{transform:none;opacity:0}}' +
-      '@keyframes taMd2{0%,36%{transform:scale(1.8);opacity:0}44%{transform:scale(.92);opacity:1}50%,80%{transform:none;opacity:1}90%,100%{transform:none;opacity:0}}',
-
-    // The leaf turns about the spine, lifting its outer edge, and lands blank over the old left page; the new lines
-    // write on top of it. It is dropped at 92%, when the page under it looks the same, so the loop never jumps.
-    'epub-to-pdf-md': '&{--d:7s}&.lf{transform-box:view-box;transform-origin:60px 24px}&.ln{animation-name:taEb1}&.rp{animation-name:taEb2}' +
-      '&.lf{animation-name:taEb3}&.lt{animation-name:taEb4}&.tg{animation-name:taEb5}' +
-      '@keyframes taEb1{0%,23%{transform:none;opacity:1}24%{transform:none;opacity:0}25%,42%{transform:scaleX(0);opacity:0}43%{opacity:1}50%,100%{transform:none;opacity:1}}' +
-      '@keyframes taEb2{0%,21.5%{opacity:1}22%,41%{opacity:0}42%,100%{opacity:1}}' +
-      '@keyframes taEb3{0%,20.5%{transform:none;opacity:0}21%,22%{transform:none;opacity:1;animation-timing-function:ease-in}' +
-        '31%{transform:skewY(-40deg) scaleX(.01);opacity:1}31.01%{transform:skewY(40deg) scaleX(-.01);opacity:1;animation-timing-function:ease-out}' +
-        '40%,92%{transform:scaleX(-1);opacity:1}92.5%,100%{transform:scaleX(-1);opacity:0}}' +
-      '@keyframes taEb4{0%,30.5%{opacity:1}31%,100%{opacity:0}}' +
-      '@keyframes taEb5{0%,12%{transform:none}20%,62%{transform:translateY(-36px)}69%{transform:translateY(2.5px)}73%,100%{transform:none}}',
-
-    'powerfactory-scripter': '&{--d:5s}&.ln{animation-name:taPf1}&.cu{animation-name:taPf2}&.bt{animation-name:taPf3}&.rc{animation-name:taPf4}' +
-      '@keyframes taPf1{0%{transform:scaleX(0)}10%,60%{transform:none;opacity:1}70%,100%{transform:none;opacity:0}}' +
-      '@keyframes taPf2{0%,20%,40%,60%,80%,100%{opacity:1}10%,30%,50%,70%,90%{opacity:0}}' +
-      '@keyframes taPf3{0%,40%{transform:scale(1.7);opacity:0}48%{transform:scale(.92);opacity:1}54%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
-      '@keyframes taPf4{0%,52%{transform:translate(6px,6px);opacity:0}60%{transform:translate(-1px,-1px);opacity:1}64%,100%{transform:none;opacity:1}}',
-
-    'pscad-scripter': '&{--d:5s}&.py{fill:#FCD419}&.pn{fill:#0B1838}&.pk{stroke:#0B1838}&.pc{fill:#FFFFFF}&.ln{animation-name:taPf1}&.cu{animation-name:taPf2}&.bt{animation-name:taPf3}',
-
-    // Flows are linear and move whole dash periods per loop (12 for P, 10 for Q), so the loop is seamless.
-    'loadflow-simulator': '&{--d:4.8s}&.pf{animation-name:taLf1}&.ps{animation-name:taLf2}&.q{animation-name:taLf3}' +
-      '&.pf,&.ps,&.q{animation-timing-function:linear}&.ld{animation-name:taLf4}&.gl{animation-name:taLf5}' +
-      '@keyframes taLf1{to{stroke-dashoffset:-48}}@keyframes taLf2{to{stroke-dashoffset:-24}}@keyframes taLf3{to{stroke-dashoffset:-20}}' +
-      '@keyframes taLf4{0%,50%,100%{transform:none}25%,75%{transform:scale(1.1)}}' +
-      '@keyframes taLf5{0%,50%,100%{transform:scale(.7);opacity:0}25%,75%{transform:none;opacity:1}}',
-
-    // Stacks rise 0.3s apart and leave in the same order; the price line draws and then erases at the same pace.
-    'ed-uc-simulator': '&{--d:8s}&.m{stroke-opacity:.45}&.c{animation-name:taEu1}&.pk{animation-name:taEu2}&.pr{animation-name:taEu3;animation-timing-function:linear}' +
-      '@keyframes taEu1{0%{transform:scaleY(0)}6%{transform:scaleY(1.05)}9%,62%{transform:none;opacity:1}68%,100%{transform:none;opacity:0}}' +
-      '@keyframes taEu2{0%,6%{transform:scale(0)}10%{transform:scale(1.25)}13%,68%{transform:none}72%,100%{transform:scale(0)}}' +
-      '@keyframes taEu3{0%{stroke-dashoffset:104}36%,62%{stroke-dashoffset:0}96%,100%{stroke-dashoffset:-104}}',
-
-    // The coal plant stands, shakes and sinks as the ash cloud swells; the farm rises from it, holds, then fades
-    // so the plant can stand again. Coal, smoke and ash are hidden in the still frame. Blades turn whole thirds.
-    'capacity-expansion-planner': '&{--d:8s}&.cs{stroke:var(--muted)}&.cf{fill:var(--muted)}' +
-      '&.cp,&.sk,&.ds{opacity:0}&.hb,&.bl{transform-box:view-box}' +
-      '&.cp{animation-name:taCe1}&.sk{animation-name:taCe2}&.ds{animation-name:taCe3}&.tw{animation-name:taCe4}' +
-      '&.hb,&.pn,&.sn{animation-name:taCe5}&.bl{animation-name:taCe6;animation-timing-function:linear}' +
-      '@keyframes taCe1{0%{transform:none;opacity:0}6%,26%{transform:none;opacity:1}27.5%{transform:translateX(-1.5px)}' +
-        '29%{transform:translateX(1.5px)}30.5%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,1,1)}' +
-        '40%{transform:scaleY(0);opacity:.5}41%,100%{transform:scaleY(0);opacity:0}}' +
-      '@keyframes taCe2{0%,4%{transform:none;opacity:0}8%{opacity:1}15%{transform:translateY(-10px) scale(1.5);opacity:0}' +
-        '16%{transform:none;opacity:0}20%{opacity:1}27%,100%{transform:translateY(-10px) scale(1.5);opacity:0}}' +
-      '@keyframes taCe3{0%,30%{transform:scale(0);opacity:0}36%{transform:none;opacity:1}48%{transform:scale(1.15);opacity:.7}' +
-        '58%,100%{transform:scale(1.3);opacity:0}}' +
-      '@keyframes taCe4{0%,42%{transform:scaleY(0)}52%{transform:scaleY(1.04)}56%,86%{transform:none;opacity:1}93%,100%{transform:none;opacity:0}}' +
-      '@keyframes taCe5{0%,50%{transform:scale(0);opacity:0}56%{transform:scale(1.15);opacity:1}60%,86%{transform:none;opacity:1}93%,100%{transform:none;opacity:0}}' +
-      '@keyframes taCe6{to{transform:rotate(720deg)}}',
-
-    // The route draws in, holds and fades; at offset 104 its round cap is clear of the start, so the loop never jumps.
-    // Each angle point pops up as the route reaches its bend.
-    'transmission-line-router': '&{--d:6s}&.rt{animation-name:taTl1}&.t1{animation-name:taTl2}&.t2{animation-name:taTl3}' +
-      '@keyframes taTl1{0%,6%{stroke-dashoffset:104;opacity:1}46%,82%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:0;opacity:0}93%,100%{stroke-dashoffset:104;opacity:0}}' +
-      '@keyframes taTl2{0%,25%{transform:scale(0)}30%{transform:scale(1.3)}34%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}' +
-      '@keyframes taTl3{0%,36%{transform:scale(0)}41%{transform:scale(1.3)}45%,82%{transform:none;opacity:1}92%,100%{transform:none;opacity:0}}',
-
-    // The sun turns about (60, 120): 30 degrees either side of noon puts it at x 10 and 110. It rises over the
-    // first part of the loop, is overhead at 40%, sets by 80% and stays hidden while it jumps back. The red line
-    // and the deeper sag follow it; each gust drifts through on the shared loop (negative delays).
-    'dynamic-line-rating-simulator': '&{--d:8s}&.sn{transform-box:view-box;transform-origin:60px 120px;' +
-        'animation-name:taDl1;animation-timing-function:linear}' +
-      '&.ht{animation-name:taDl2}&.cd{animation-name:taDl3}&.gu{animation-name:taDl4}' +
-      '@keyframes taDl1{0%{transform:rotate(-30deg);opacity:0}7%,73%{opacity:1}80%,100%{transform:rotate(30deg);opacity:0}}' +
-      '@keyframes taDl2{0%,18%,62%,100%{opacity:0}36%,44%{opacity:1}}' +
-      '@keyframes taDl3{0%,18%,62%,100%{transform:none}38%,42%{transform:scaleY(1.22)}}' +
-      '@keyframes taDl4{0%{transform:translateX(-16px);opacity:0}12%{opacity:1}30%,100%{transform:translateX(16px);opacity:0}}',
-
-    pisahvsgabung: '&{--d:6s}&.cl{animation-name:taPg1}&.cr{animation-name:taPg2}&.ht{animation-name:taPg3}' +
-      '@keyframes taPg1{0%,10%,90%,100%{transform:translateX(-11px)}40%{transform:translateX(1.5px)}48%,68%{transform:none}}' +
-      '@keyframes taPg2{0%,10%,90%,100%{transform:translateX(11px)}40%{transform:translateX(-1.5px)}48%,68%{transform:none}}' +
-      '@keyframes taPg3{0%,38%,72%,100%{transform:scale(0);opacity:0}46%{transform:scale(1.3);opacity:1}52%,66%{transform:none;opacity:1}}',
-
-    financingvscash: '&{--d:5s}&.bm{animation-name:taFv;transform-box:view-box;transform-origin:60px 78px}' +
-      '@keyframes taFv{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}',
-
-    dcasimulator: '&{--d:6s}&.cn{animation-name:taDc}' +
-      '@keyframes taDc{0%{transform:translateY(-42px);opacity:0;animation-timing-function:cubic-bezier(.5,0,1,1)}5%{opacity:1}12%{transform:translateY(1px)}15%,60%{transform:none;opacity:1}66%,100%{transform:none;opacity:0}}',
-
-    financialfreedom: '&{--d:6s}&.gs{transform-box:fill-box;transform-origin:0 100%;animation-name:taFf1}' +
-      '&.fl{animation-name:taFf2}&.cl{animation-name:taFf3}' +
-      '@keyframes taFf1{0%{transform:scale(0)}6%,64%{transform:none;opacity:1}72%,100%{transform:none;opacity:0}}' +
-      '@keyframes taFf2{0%,32%{transform:scaleY(0);opacity:0}40%{transform:scaleY(1.1);opacity:1}44%,84%{transform:none;opacity:1}94%,100%{transform:none;opacity:0}}' +
-      '@keyframes taFf3{0%,46%,58%,70%,100%{transform:none}52%,64%{transform:scaleX(.72) skewY(7deg)}}',
-
-    jsonvisualiser: '&{--d:6s}&.l2{animation-name:taJv1}&.l3{animation-name:taJv2}&.rt{animation-name:taJv3}' +
-      '@keyframes taJv1{0%,10%{transform:scale(0);opacity:0}22%{transform:scale(1.06);opacity:1}26%,72%{transform:none;opacity:1}84%,100%{transform:scale(0);opacity:0}}' +
-      '@keyframes taJv2{0%,26%{transform:scale(0);opacity:0}38%{transform:scale(1.08);opacity:1}42%,58%{transform:none;opacity:1}70%,100%{transform:scale(0);opacity:0}}' +
-      '@keyframes taJv3{0%,10%,56%,66%,100%{transform:none}5%,61%{transform:scale(.88)}}',
-
-    videotogif: '&{--d:4s}&.fs{animation-name:taVg1}&.gb{animation-name:taVg2}' +
-      '@keyframes taVg1{0%{transform:none}40%,50%{transform:translateX(-28px)}90%,100%{transform:translateX(-56px)}}' +
-      '@keyframes taVg2{0%,36%,56%,86%,100%{transform:none}45%,95%{transform:scale(1.12)}}',
-
-    'video-trimmer-captioner': '&{--d:7s}&.ph{animation-name:taVt1}&.sl,&.sr{transform-box:view-box;transform-origin:82px 58px}' +
-      '&.sl{animation-name:taVt2}&.sr{animation-name:taVt3}&.wb{opacity:0;animation-name:taVt4}&.b1{animation-name:taVt5}' +
-      '&.b2{animation-name:taVt6}&.ca{animation-name:taVt7}&.cb{opacity:0;animation-name:taVt8}' +
-      '@keyframes taVt1{0%,4%{transform:translateX(-12px)}28%,52%{transform:translateX(66px)}60%{transform:translateX(36px)}' +
-        '64%,74%{transform:translateX(38px)}90%,100%{transform:translateX(-12px)}}' +
-      '@keyframes taVt2{0%,32%,40%,100%{transform:none}36%{transform:rotate(20deg)}}' +
-      '@keyframes taVt3{0%,32%,40%,100%{transform:none}36%{transform:rotate(-20deg)}}' +
-      '@keyframes taVt4{0%,35%{opacity:1}36%,93.5%{opacity:0}94.5%,100%{opacity:1}}' +
-      '@keyframes taVt5{0%,40%{transform:none;opacity:1}52%,80%{transform:translate(-4px,-14px) rotate(-8deg);opacity:0}93%,100%{transform:none;opacity:1}}' +
-      '@keyframes taVt6{0%,52%{transform:none}60%{transform:translateX(-30px)}64%,76%{transform:translateX(-28px)}88%,100%{transform:none}}' +
-      '@keyframes taVt7{0%,13%,83%,100%{opacity:1;transform:none}17%,79%{opacity:0;transform:scaleX(.4)}}' +
-      '@keyframes taVt8{0%,13%,83%,100%{opacity:0;transform:scaleX(.4)}17%,79%{opacity:1;transform:none}}',
-
-    eggprice: '&{--d:5s}&.eg{animation-name:taEp1}&.tg{animation-name:taEp3}' +
-      '&.cap{transform-box:fill-box;transform-origin:0 100%;transform:translate(-2px,-14px) rotate(-22deg);animation-name:taEp2}' +
-      '@keyframes taEp1{0%,26%,100%{transform:none}6%{transform:rotate(-6deg)}12%{transform:rotate(5deg)}18%{transform:rotate(-3deg)}}' +
-      '@keyframes taEp2{0%,28%,86%,100%{transform:none}40%,74%{transform:translate(-2px,-14px) rotate(-22deg)}}' +
-      '@keyframes taEp3{0%,50%,100%{transform:rotate(7deg)}25%,75%{transform:rotate(-7deg)}}',
-
-    valuateeverything: '&{--d:6s}&.dt{animation-name:taVe1}&.fit{animation-name:taVe2;transform-box:fill-box;transform-origin:0 100%}&.pt{animation-name:taVe3}' +
-      '@keyframes taVe1{0%{transform:scale(0)}6%{transform:scale(1.3)}10%,62%{transform:none;opacity:1}70%,100%{transform:none;opacity:0}}' +
-      '@keyframes taVe2{0%,22%{transform:scale(0);opacity:1}42%,64%{transform:none;opacity:1}72%,100%{transform:none;opacity:0}}' +
-      '@keyframes taVe3{0%,44%{transform:scale(0);opacity:0}50%{transform:scale(1.2);opacity:1}54%,64%{transform:none;opacity:1}72%,100%{transform:none;opacity:0}}',
-
-    superdasp: '&{--d:8s}&.pl{animation-name:taSd1}&.cn{animation-name:taSd2}' +
-      '@keyframes taSd1{0%{transform:translate(-36px,6px);opacity:0}16%,84%{opacity:1}100%{transform:translate(36px,-4px);opacity:0}}' +
-      '@keyframes taSd2{0%,30%{transform:none;opacity:1}56%{transform:translateY(-20px);opacity:1}68%,100%{transform:translateY(-24px);opacity:0}}',
-
-    // The turn (40-70%): ease-in, linear, ease-out to a 5deg overshoot and back, posed every 22.5deg; faces
-    // reset while the cube is hidden. Non-scaling strokes are screen pixels: 3.2px / 2.3px match 3 units per layout.
-    'online-3d-viewer': '&{--d:7s}&.n{vector-effect:non-scaling-stroke;stroke-width:3.2px}@media (max-width:640px){&.n{stroke-width:2.3px}}' +
-      '&.fl{opacity:0;animation-name:taO3f}&.cb{transform-box:view-box;transform-origin:60px 67.5px;animation-name:taO3g}' +
-      '&.fx,&.fy,&.tp{transform-box:view-box;transform-origin:0 0}&.fx,&.fy,&.tx,&.ty,&.tp{animation-timing-function:linear}&.tx{animation-name:taO3c}&.ty{animation-name:taO3d}&.tp{animation-name:taO3e}' +
-      '&.fx{transform:translate(34.9px,38.5px) scale(25.1,29) skewY(26.6deg);animation-name:taO3a}' +
-      '&.fy{transform:translate(60px,53px) scale(25.1,29) skewY(-26.6deg);animation-name:taO3b}' +
-      '@keyframes taO3a{0%,40%{transform:translate(34.9px,38.5px) scale(25.1,29) skewY(26.6deg);animation-timing-function:ease-in}50%{transform:translate(36.8px,44px) scale(32.8,29) skewY(15.1deg)}55%{transform:translate(42.2px,48.8px) scale(35.5,29) skewY(0deg)}60%{transform:translate(50.4px,51.9px) scale(32.8,29) skewY(-15.1deg);animation-timing-function:ease-out}70%{transform:translate(62.2px,52.9px) scale(22.8,29) skewY(-28.4deg);animation-timing-function:ease-in-out}75%,100%{transform:translate(60px,53px) scale(25.1,29) skewY(-26.6deg)}}' +
-      '@keyframes taO3b{0%,40%{transform:translate(60px,53px) scale(25.1,29) skewY(-26.6deg);animation-timing-function:ease-in}50%{transform:translate(69.6px,51.9px) scale(13.6,29) skewY(-33.2deg)}55%{transform:translate(77.8px,48.8px) scale(0,29) skewY(-35.3deg);animation-timing-function:step-end}55.01%{transform:translate(42.2px,28.2px) scale(0,29) skewY(35.3deg)}60%{transform:translate(36.8px,33px) scale(13.6,29) skewY(33.2deg);animation-timing-function:ease-out}70%{transform:translate(35px,39.8px) scale(27.2,29) skewY(24.4deg);animation-timing-function:ease-in-out}75%,100%{transform:translate(34.9px,38.5px) scale(25.1,29) skewY(26.6deg)}}' +
-      '@keyframes taO3c{0%,40%{opacity:.01;animation-timing-function:ease-in}55%{opacity:.12}70%{opacity:.34;animation-timing-function:ease-in-out}75%,100%{opacity:.31}}@keyframes taO3d{0%,40%{opacity:.31;animation-timing-function:ease-in}55%{opacity:.47;animation-timing-function:step-end}55.01%{opacity:.03}70%{opacity:.02;animation-timing-function:ease-in-out}75%,100%{opacity:.01}}' +
-      '@keyframes taO3e{0%,40%{transform:none;animation-timing-function:ease-in}50%{transform:rotate(-22.5deg)}60%{transform:rotate(-67.5deg);animation-timing-function:ease-out}70%{transform:rotate(-95deg);animation-timing-function:ease-in-out}75%,100%{transform:rotate(-90deg)}}' +
-      '@keyframes taO3f{0%{transform:translateY(-26px);opacity:0;animation-timing-function:cubic-bezier(.5,0,1,1)}5%{opacity:1}12%{transform:scale(1.08,.9)}' +
-        '16%{transform:scale(.97,1.04)}20%,27%{transform:none;opacity:1}32%,100%{transform:scale(1.1,0);opacity:0}}' +
-      '@keyframes taO3g{0%,28%{transform:scaleY(0);opacity:0}30%{opacity:1}34%{transform:scaleY(1.08)}37%,86%{transform:none;opacity:1}94%,100%{transform:scaleY(0);opacity:0}}',
-
-    // Bars grow and links draw in turn (dash 10 of 12 on a 10-long path: offset 11 hides it whole); the gold
-    // copies flick on quickly, start to finish, and the milestone nods. The whole chart fades as one group, so
-    // the loop resets while it is invisible and gold never mixes with the blue under it on the way out.
-    // Both curves draw in by dash (100 of 110 on a 100-long path: offset 101 hides it whole), Planned first.
-    // The group's fade (taNd0, taSc0, taPs0) also starts at opacity 0 and rises by 2%: its opacity runs on the
-    // compositor while the dash draws run on the main thread, so at the wrap the two can land a frame apart.
-    // Hidden on both sides of the wrap, the finished drawing can no longer flash for that frame.
-    'swimlane-diagram-maker': '&{--d:7s}&.al{animation-name:taSl0}&.p1{animation-name:taSl1}&.h1{animation-name:taSl2}' +
-      '&.p2{animation-name:taSl3}&.h2{animation-name:taSl4}&.p3{animation-name:taSl5}&.h3{animation-name:taSl6}&.p4{animation-name:taSl7}' +
-      '@keyframes taSl0{0%{opacity:0}3%,86%{opacity:1}95%,100%{opacity:0}}' +
-      '@keyframes taSl1{0%,3%{transform:scale(0)}7%{transform:scale(1.2)}10%,100%{transform:none}}' +
-      '@keyframes taSl2{0%,10%{stroke-dashoffset:11}20%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taSl3{0%,20%{transform:scale(0)}24%{transform:scale(1.2)}27%,100%{transform:none}}' +
-      '@keyframes taSl4{0%,27%{stroke-dashoffset:11}37%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taSl5{0%,37%{transform:scale(0)}41%{transform:scale(1.2)}44%,100%{transform:none}}' +
-      '@keyframes taSl6{0%,44%{stroke-dashoffset:11}56%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taSl7{0%,56%{transform:scale(0)}60%{transform:scale(1.2)}63%,70%{transform:none}73%{transform:scale(1.12)}76%,100%{transform:none}}',
-
-    'network-diagram-maker': '&{--d:7.5s}&.al{animation-name:taNd0}&.e1{animation-name:taNd1}&.a1,&.a2{animation-name:taNd2}' +
-      '&.e2,&.e3{animation-name:taNd3}&.dm{animation-name:taNd4}&.a3,&.a4{animation-name:taNd5}&.e4{animation-name:taNd6}' +
-      '&.cr{animation-name:taNd7}&.c4{animation-name:taNd8}' +
-      '@keyframes taNd0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
-      '@keyframes taNd1{0%,2%{transform:scale(0)}6%{transform:scale(1.2)}9%,100%{transform:none}}' +
-      '@keyframes taNd2{0%,9%{stroke-dashoffset:11}18%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taNd3{0%,18%{transform:scale(0)}22%{transform:scale(1.2)}25%,100%{transform:none}}' +
-      '@keyframes taNd4{0%,25%{transform:scaleY(0);opacity:0}31%,100%{transform:none;opacity:1}}' +
-      '@keyframes taNd5{0%,31%{stroke-dashoffset:11}40%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taNd6{0%,40%{transform:scale(0)}44%{transform:scale(1.2)}47%,100%{transform:none}}' +
-      '@keyframes taNd7{0%,52%{opacity:0}57%,100%{opacity:1}}' +
-      '@keyframes taNd8{0%,57%{transform:scale(0);opacity:0}61%{transform:scale(1.25);opacity:1}64%,70%{transform:none;opacity:1}73%{transform:scale(1.15)}76%,100%{transform:none;opacity:1}}',
-
-    's-curve-generator': '&{--d:7s}&.al{animation-name:taSc0}&.sc1{animation-name:taSc1}&.sc2{animation-name:taSc2}' +
-      '&.sc3{animation-name:taSc3}&.sc4{animation-name:taSc4}&.sc5{animation-name:taSc5}' +
-      '@keyframes taSc0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
-      '@keyframes taSc1{0%,3%{stroke-dashoffset:101}28%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taSc2{0%,30%{stroke-dashoffset:101}48%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taSc3{0%,48%{transform:scaleY(0);opacity:0}54%,100%{transform:none;opacity:1}}' +
-      '@keyframes taSc4{0%,50%{transform:scale(0)}55%{transform:scale(1.3)}59%,100%{transform:none}}' +
-      '@keyframes taSc5{0%,58%{transform:scaleY(0);opacity:0}64%,100%{transform:none;opacity:1}}',
-
-    'gantt-chart-maker': '&{--d:7.5s}&.al{animation-name:taPs0}&.p1{animation-name:taPs1}&.k1{animation-name:taPs2}' +
-      '&.p2{animation-name:taPs3}&.pn{animation-name:taPs4}&.kn{animation-name:taPs5}&.k2{animation-name:taPs6}' +
-      '&.p3{animation-name:taPs7}&.k3{animation-name:taPs8}&.ms{animation-name:taPs9}' +
-      '&.g1{animation-name:taPsA}&.g2{animation-name:taPsB}&.g3{animation-name:taPsC}' +
-      '@keyframes taPs0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
-      '@keyframes taPs1{0%,2%{transform:scaleX(0)}10%,100%{transform:none}}' +
-      '@keyframes taPs2{0%,10%{stroke-dashoffset:11}15%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taPs3{0%,15%{transform:scaleX(0)}24%,100%{transform:none}}' +
-      '@keyframes taPs4{0%,15%{transform:scaleX(0)}20%,100%{transform:none}}' +
-      '@keyframes taPs5{0%,20%{stroke-dashoffset:11}26%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taPs6{0%,24%{stroke-dashoffset:11}29%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taPs7{0%,29%{transform:scaleX(0)}37%,100%{transform:none}}' +
-      '@keyframes taPs8{0%,37%{stroke-dashoffset:11}41%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taPs9{0%,41%{transform:scale(0)}45%{transform:scale(1.3)}49%,60%{transform:none}63%{transform:scale(1.18)}66%,100%{transform:none}}' +
-      '@keyframes taPsA{0%,51%{opacity:0}53.5%,100%{opacity:1}}' +
-      '@keyframes taPsB{0%,54%{opacity:0}56.5%,100%{opacity:1}}' +
-      '@keyframes taPsC{0%,57%{opacity:0}59.5%,100%{opacity:1}}',
-
-    // Lines draw by dash as in the charts above; the rail runs out to the first report and back before it
-    // goes on, so it waits there while that card pops. The coordination line is a dash pattern (9 dashes,
-    // then a gap longer than the path) slid in by its offset, so the dashed line pulls out of the report.
-    'organisation-chart-maker': '&{--d:7.5s}&.al{animation-name:taOg0}&.c0{animation-name:taOg1}&.l3{animation-name:taOg2}' +
-      '&.l1,&.l2{animation-name:taOg3}&.c2{animation-name:taOg4}&.c1{animation-name:taOg5}&.c3{animation-name:taOg6}' +
-      '&.rl{animation-name:taOg7}&.r1{animation-name:taOg8}&.r2{animation-name:taOg9}&.cd{animation-name:taOgA}' +
-      '@keyframes taOg0{0%{opacity:0}2%,87%{opacity:1}95%,100%{opacity:0}}' +
-      '@keyframes taOg1{0%,2%{transform:scale(0)}6%{transform:scale(1.2)}9%,100%{transform:none}}' +
-      '@keyframes taOg2{0%,9%{stroke-dashoffset:11}12%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taOg3{0%,9%{stroke-dashoffset:11}19%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taOg4{0%,12%{transform:scale(0)}16%{transform:scale(1.2)}19%,100%{transform:none}}' +
-      '@keyframes taOg5{0%,19%{transform:scale(0)}23%{transform:scale(1.2)}26%,100%{transform:none}}' +
-      '@keyframes taOg6{0%,19%{transform:scale(0)}23%{transform:scale(1.2)}26%,62%{transform:none}65%{transform:scale(1.12)}68%,100%{transform:none}}' +
-      '@keyframes taOg7{0%,26%{stroke-dashoffset:11}31%,33%{stroke-dashoffset:6.2}38%,100%{stroke-dashoffset:0}}' +
-      '@keyframes taOg8{0%,31%{transform:scale(0)}35%{transform:scale(1.2)}38%,100%{transform:none}}' +
-      '@keyframes taOg9{0%,38%{transform:scale(0)}42%{transform:scale(1.2)}45%,62%{transform:none}65%{transform:scale(1.12)}68%,100%{transform:none}}' +
-      '@keyframes taOgA{0%,47%{stroke-dashoffset:11}61%,100%{stroke-dashoffset:0}}'
-  };
-
-  var SVG_OPEN = '" viewBox="0 0 120 120" fill="none" stroke-width="3" stroke-linecap="round" ' +
-    'stroke-linejoin="round" aria-hidden="true" focusable="false">';
-
-  function init() {
-    var panels = document.querySelectorAll('.tool-anim[data-anim]');
-    if (!panels.length) return;
-
-    if (!document.getElementById('home-anim-style')) {
-      var css = BASE;
-      for (var k in CSS) {
-        if (Object.prototype.hasOwnProperty.call(CSS, k)) css += CSS[k].replace(/&/g, '.ta-' + k + ' ');
-      }
-      var style = document.createElement('style');
-      style.id = 'home-anim-style';
-      style.textContent = css;
-      document.head.appendChild(style);
-    }
-
-    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        entries[i].target.classList.toggle('is-playing', entries[i].isIntersecting);
-      }
-    }, { rootMargin: '40px 0px' }) : null;
-
-    for (var i = 0; i < panels.length; i++) {
-      var panel = panels[i];
-      var key = panel.getAttribute('data-anim');
-      if (!Object.prototype.hasOwnProperty.call(ART, key) || panel.firstElementChild) continue;
-      panel.innerHTML = '<svg class="ta ta-' + key + SVG_OPEN + ART[key] + '</svg>';
-      if (io) io.observe(panel);
-      else panel.classList.add('is-playing');
-    }
+  return e('amber2',x,f,q*.7,4)+r('amber2',x-3,y+w,6,f-y-w) +
+   '<g transform="translate('+x+' '+y+') rotate(23.4)">'+l('amber',2.6,'M0 '+-q+'V'+-w+'A'+w+' '+w+' 0 0 1 0 '+w+'V'+q) +
+   '<clipPath id="'+id+'"><circle r="'+q+'"/></clipPath>'+o('water',0,0,q)+'<g clip-path="url(#'+id+')">'+at(0,0,q/22,
+    side(5,'M-6-20H8l2 3-4-1-1 5-3-1 2 3-4 3-3 7-4-7-4 5-5-7zM1 9l7-5h3l2 6-2 4-4-2-5 1zM-6-2l4 4 4 1h-4zm6 2 3-2-1 4zm8 1h3l3 3z') +
+    side(-90,'m-8-13 12 2 4 6 3 1-3 5-1 5-5 6h-3L-4-1l-6-1-3-3zm-1 0 10-8 7 4 2 6 2 2-3 4-4-8-8-2z') +
+    side(165,'m-9-20 10-1-2 3 3-1 5 2-6 7-5 1 3 1 2 5 7-1 9 7L4 18 5 7 2 2l1-4-10-5-3-7zm15 1 1-2-4-1z') +
+    '<circle class="s-shade" cx="-7" cy="0" r="27" stroke-width="16"/>'+e('shine',-12,-7,7,5))+'</g></g>';
+ }
+ function person(x,y,s,h,shirt,hair,turn){
+  var eyes=l('hair',1.1,'M-1.9-5h0M1.9-5h0'),head=(hair?'':l('skin',2.2,'M-4.6-4.8v.8m9.2-.8v.8'))+p('skin','M-4.5-6.5c0 5 2.1 7.3 4.5 7.3s4.5-2.3 4.5-7.3c0-5.5-9-5.5-9 0Z') +
+   (hair?p(hair,'M1.4-13.2c-5-1-7.7 2-7.4 7Q-6.5-2-7.5 2.6q-.6 3.4 2.3 6.4Q-2.5 7-2.3 1.6v-2q-2-1.8-1.8-5.4Q.5-7 1.4-10.4q.6 3.4 3 4.4 0 3.5-2 5.6v2Q3 5.8 5.6 8.4q2.5-2.6 1.8-6Q6.4-1 6-6.4q.1-6.8-4.6-6.8Z')+l('shade',.5,'M.4-11.6q-5 .8-5.9 6T-5.2 7M2.4-11.6q3 1.4 2.9 6T5.6 6.4') :
+    p('hair','M-4.9-5.2C-6-11-3-13.2.8-12.9c4.2.2 5 3.4 4.1 7.7q-.4-2.2-1.5-3.6-4 1-6.8-.4-1.2 1.6-1.5 4Z')) +
+   (turn?mv('0%,46%,50%,100%{transform:none}48%{transform:scaleY(.1)}',org(0,-5)+'animation-duration:4s',eyes):eyes) +
+   l('hair',.5,'M-2.8-6.7q.9-.6 1.8-.1m2 0q.9-.5 1.8.1')+l('copper2',.6,'M-1.3-1.7q1.3.9 2.6 0M0-4.4l.4 1.3h-.7');
+  return at(x,y,s,p(shirt,'M-11.5 '+h+'V9Q-11.5 4.5-7 3.2L-2.6 1.6H2.6L7 3.2Q11.5 4.5 11.5 9V'+h+'Z')+(turn?'':p('shade','M7 3.2Q11.5 4.5 11.5 9V'+h+'H8Q9.5 8 7 3.2Z')) +
+   p('skin','M-2.6-3H2.6V1.8Q0 5-2.6 1.8Z')+l('shade',1.6,'M-1.8-.5Q0 1.8 1.8-.5')+(turn?mv(turn,org(0,1),head):head));
+ }
+ function screen(b){return e('cast',62,120,26,2)+r('steel',53,98,14,20)+r('shade',53,104,14,3)+p('steel','M38 120q1-4 8-4h28q7 0 8 4Z')+r('iron',4,18,112,86,5)+r('panel',9,23,102,76,2)+b;}
+ function badge(x,y,w,s,c){return r('ink-line',x+2,y+2,w,25,5)+r(c+' s-ink-line',x,y,w,25,5,'stroke-width="2"')+'<text x="'+(x+w/2)+'" y="'+(y+19)+'" fill="#fff" style="font-size:19px">'+s+'</text>';}
+ function shot(x,y,w,h,i){return r('water2',x,y,w,h,2)+o('amber',x+w*.78,y+h*.28,h*.13)+p('far2','M'+x+' '+(y+h*.7)+'l'+w*.3+' '+-h*.35+'l'+w*.25+' '+h*.25+'l'+w*.2+' '+-h*.15+'l'+w*.25+' '+h*.25+'z')+r('grass',x,y+h*.68,w,h*.32)+(i?o('copper',x+5+i*7,y+h*[.6,.72,.5,.34,.3][i],4):'');}
+ function plane(x,y,s){
+  return at(x,y,s,p('blade2','M-20-1q0-2 3-2h30q7 0 8 3-1 2-8 3h-27Z')+p('blade','M-20-1q0-2 3-2h30q7 0 8 3h-38Z')+p('navy','m-20-1-4-10h5l7 8Z')+p('steel','M4 1-9 9h-3l7-8Z')+r('iron',-4,3,6,2.4,1.2) +
+   l('navy',1.3,'M-12-1H12',dash('1.2 1.5')));
+ }
+ function van(c,roll,b){
+  return e('cast',24,128,24,1.6)+r('paper',2,106,28,18,2)+r(c,2,114,28,4)+r('shade',26,106,4,18)+p('copper','M31 124v-15h8q2 0 3 3l2 5q2 1 2 3v4Z')+p('glass','M34 111.5h5l2 5h-7Z')+r('iron',1,122,45,3)+(b || '')+[10,37].map(x=>mv(roll,org(x,125),o('hair',x,125,3.6)+o('steel',x,125,1.9)+l('hair',.7,'M'+(x-2)+' 125h4m-2-1.5v4'))).join('');
+ }
+
+ var key,ART={
+  'capacity-expansion-planner':()=>{
+   function late(b){return mv('0%,90%{opacity:1}96%,100%{opacity:0}','',b);}
+   var pv=(x,y)=>p('steel','M'+(x+5)+' '+(y+11)+'h1.5v4h-1.5zm18 0h1.5v4h-1.5z')+p('navy','M'+x+' '+(y+12)+'l4-12h27l-4 12z')+l('glass',.8,'M'+(x+2)+' '+(y+6)+'h27M'+(x+7)+' '+(y+12)+'l4-12m3 12l4-12m3 12l4-12');
+   return[10,sky(56,22)+sun(98,26,7)+hills(),
+    mv('0%,18%{opacity:1}27%,96%{opacity:0}100%{opacity:1}','opacity:0',smoke(81,38,4)+smoke(30,62,5)+cooler(30,116,1) +
+     r('wall',77,40,8,76)+r('tile',77,43,8,6)+r('tile',77,55,8,6) +
+     r('pale',52,80,40,36)+r('blue',52,80,40,4)+l('win',3,'M56 92h32m-32 8h32',dash('4 3'))+r('shade',78,80,14,36)) +
+     late(turbine(98,113,45,17,5,44)+turbine(66,114,58,22,6,36)+turbine(28,114,70,27,7.5,28)),
+    p('hill2','M-20 122v-12q44-8 80-2t80-2v18Z')+ground(118),
+    late(mv(run(56,62,'scaleY'),org(0,135),each(3,i=>pv(-6+i*31,120))) +
+     mv(show(68),'',r('paper',90,119,24,16,1)+l('paper2',9,'M94 127h16',dash('1 2'))+r('shade',108,119,6,16)+r('teal',92,121,5,2)))];
+  },
+
+  'ed-uc-simulator':()=>{
+   var H=[[22,21,23,24,24,24,24,22],[0,0,8,14,14,14,14,9],[0,0,0,0,4,7,10,0]];
+   var on=(a,b)=>'0%,'+a+'%{opacity:0}'+(a+3)+'%,'+b+'%{opacity:1}'+(b+4)+'%,100%{opacity:0}';
+   return[9,sky()+hills()+ground(116),smoke(51,86,5)+mv(on(16,88),'',smoke(85,87,3.6))+mv(on(32,60),'',smoke(108,97,3)),board(8,8,102,58,116)+l('border-strong',.8,'M15 22h89M15 35h89M15 48h89','stroke-dasharray="2 2"')+l('muted',1.2,'M15 13v49h89') +
+     e('cast',32,116,30,2)+r('wall',14,74,6,42)+r('tile',14,77,6,4)+r('shade',18,74,2,42)+cooler(51,116,.56) +
+     r('navy',22,92,19,24)+l('win',2.4,'M25 98h13m-13 6h13',dash('2.5 2'))+r('shade',35,92,6,24) +
+     e('cast',78,116,13,1.6)+r('pale',66,100,16,16)+r('steel',83,88,4,28)+r('blue',66,100,16,3)+r('shade',77,100,5,16) +
+     e('cast',104,116,11,1)+r('amber',95,106,15,10,1)+r('steel',106,98,4,9)+l('shade',6,'M97 111.5h8',dash('1 1')),
+    mv(FADE,'',each(8,i=>{
+     var y=61;
+     return mv(run(4+i*7,10+i*7,'scaleY'),org(0,y),H.map((h,j)=>r(['accent-strong','blue','gold'][j],19+i*10.6,y -= h[i],8,h[i])).join(''));
+    })),
+    l('accent2',1.8,'M19 38.5h21V30h10.5v-7h11v-4H72v-3h10.5v-3h10v16H103')];
+  },
+
+  'loadflow-simulator':()=>{
+   function tag(x,y,s){return card(x,y,28,13)+t('mono text',x+14,y+9.5,s);}
+   return[6,sky(84,26)+hills()+block('far2',100,114,14,50),smoke(7,61,4),
+    ground(112,1)+e('cast',16,112,22,1.8)+r('wall',4,62,6,50)+r('tile',4,65,6,5)+r('tile',4,75,6,5)+r('shade',8,62,2,50)+r('navy',10,86,13,26)+l('win',2.4,'M12 92h9m-9 6h9',dash('2 1.5'))+r('shade',18,86,5,26) +
+     r('steel',25,97,12,15,1)+l('iron',8,'M27 105h8',dash('1 1'))+l('copper2',2.4,'M28 97v-6m6 6v-6',dash('1.2 .7'))+block('blue',96,112,12,32)+block('navy',88,112,9,18)+block('pale',107,112,14,25) +
+     tower(56,112,1)+l('wood2',2,'M88 112V74m-6 4h12')+l('copper2',2,'M83 77v-3m10 3v-3') +
+     l('steel',.9,'M28 91q2-12 12-14 16 11 32 0 6 4 11-3 5 5 10 0 2 5 6 6M34 91q2-21 9-26 13 10 26 0 12 13 24 9M56 46q-36 10-76 6m76-6q44 10 84 2')+l('muted',1,'M28 45V88M93 58V71','stroke-dasharray="1.5 2.5"')+tag(4,32,'1.02')+tag(84,46,'0.98'),
+    each(3,i=>mv(along([[28,91],[32,81],[40,77],[48,81],[56,82],[64,81],[72,77],[78,78],[83,74],[88,76],[93,74],[99,80]],0,100)+'0%,100%{opacity:0}8%,92%{opacity:1}',
+      T(78,78)+';animation-timing-function:linear;animation-duration:4.5s;animation-delay:-'+i*1.5+'s',o('amber',0,0,4,'opacity=".25"')+o('amber',0,0,2)))];
+  },
+
+  'transmission-line-router':()=>{
+   var river='M60-150Q30-60 48-30t6 76m12 36q18 48-6 78t10 140',way='M-20 24q50-8 80-12t80-18M14 24Q8 70 4 100t16 200';
+   var W=[[11,38,113,.3],[16,54,110,.36,'M33 102q8 3 15-5m-5 5q8 3 17-5'],[32,95,91,.36,'M48 97q21-4 41-19M60 97q20-4 41-19'],[41,97,66,.3,'M89 78q2-6 3-23m9 23q2-6 1-23']];
+   function pin(x,y,c,s){return e('cast',x+2,y,5,1)+p(c,'M'+x+' '+y+'c-4-7-8-9-8-15a8 8 0 0 1 16 0c0 6-4 8-8 15z')+o('paper',x,y-15,5)+t('text',x,y-12,s,8);}
+   function leg(a,b,x,y,dx,dy){return mv(run(a,b,'scale'),org(x,y),l('accent-strong',2.4,'M'+x+' '+y+'l'+dx+' '+dy));}
+   function wood(x,y){return p('grass2','M'+x+' '+y+'q-7-1-5-7q0-6 6-5q3-7 9-3q7-3 8 4q6 2 2 7q0 6-7 4q-6 5-13 0z');}
+   return[8,r('hill',-20,-150,160,450)+p('hill2','M-20 96q30-8 40 24t50 30 70-10v160H-20Zm80-246q0 110 40 130t40 30v-160Z') +
+     l('water2',11,river)+l('water',8,river)+p('water2','M34 58q-2-18 18-20t32 12-2 32-28 6-20-30Z')+p('water','M37 58q-1-15 16-17t28 11-2 28-24 5-18-27Z') +
+     l('dash',3.4,way)+l('border-strong',.8,way,'stroke-dasharray="3 3"') +
+     wood(24,48)+wood(96,128)+wood(78,-40)+wood(16,176)+l('tile',5,'M80 28h36',dash('7 21')) +
+     l('muted',1.4,'M22 116L98 44','stroke-dasharray="3 4"'),
+    mv(FADE,'',leg(8,18,22,116,32,-6)+leg(18,34,54,110,41,-19)+leg(34,50,95,91,3,-47)+W.map((q,i)=>mv(run(q[0],q[0]+5,'scaleY'),org(q[1],q[2]),tower(q[1],q[2],q[3]))+(i?mv(show(q[0]+4),'',l('iron',.7,q[4])):'')).join('')),
+    pin(22,116,'navy','A')+pin(98,44,'copper','B')];
+  },
+
+  'dynamic-line-rating-simulator':()=>{
+   var hot='0%,18%,66%,100%{transform:none}38%,46%{transform:scaleY(1.45)}',A='M30 77q30 14 60 0',B='M27 65q33 13 66 0',out='m-2 77-18 5m142-5 18 5M1 65l-21 7m139-7 21 7';
+   function wires(c,w){return mv(hot,org(0,77),l(c,w,A))+mv(hot,org(0,65),l(c,w,B))+l(c,w,out);}
+   function gust(x,y,w){return mv('0%{'+T(-26)+';opacity:0}15%{opacity:.9}32%,100%{'+T(34)+';opacity:0}','animation-delay:-'+w+'s',l('dash',2,'M'+x+' '+y+'h20c5 0 6-6 2-7M'+(x+6)+' '+(y+4)+'h20'));}
+   return[10,sky(),mv('0%{transform:rotate(-42deg)}88%,100%{transform:rotate(42deg)}',org(60,150)+'animation-timing-function:linear',sun(60,24,8)),
+    cloud(14,30,.8)+hills()+ground(112)+l('steel',1,'M14 46q46 11 92 0m-92 0-34 6m126-6 34 6')+tower(14,112,1)+tower(106,112,1)+e('cast',61,112,6,1)+l('iron',1.4,'M60 112V94m0 6h5')+mv('0%,46%,74%,100%{transform:none}54%,66%{transform:rotate(7deg)}60%{transform:rotate(3deg)}',org(38,114),tree(38,114,.7)),
+    wires('iron',1.6)+mv('0%,18%,66%,100%{opacity:0}38%,46%{opacity:1}','',wires('negative',1.8)),
+    mv('0%,100%{transform:none}50%{transform:scaleX(-1)}',org(60,0)+'animation-duration:1s',l('iron',1,'M53 94H67')+o('copper',53,94,2)+o('iron',67,94,2))+gust(30,62,6)+gust(38,78,6)+gust(24,98,5)];
+  },
+
+  'pscad-scripter':()=>{
+   var wave='M0 9q6-15 12 0'+each(13,()=>'t12 0');
+   return[7,sky(20,14)+desk(112)+laptop(r('panel',14,76,92,22,1.5)+l('border-strong',.8,'M14 87h92M37 76v22M60 76v22M83 76v22')),
+    mv(FADE,'',code([['accent',16,30],['accent2',22,42],['accent',22,26],['muted',16,34]],4)) +
+     '<svg x="14" y="76" width="92" height="22" viewBox="0 -2 92 22">'+mv('to{'+T(-24)+'}','animation-timing-function:linear;animation-duration:2.5s',[['accent',0],['gold',-8],['accent2',-16]].map(q=>at(q[1],0,1,l(q[0],1.6,wave))).join(''))+'</svg>',
+    mv(STAMP,org(86,106),'<ellipse cx="85" cy="104" rx="31" ry="10" fill="#FCD419" stroke="#0B1838" stroke-width="1.2"/><g fill="#0B1838">'+t('',72,108,'PS',11)+t('',95,108,'CAD',11)+'</g><path d="M80 108v8l2-1.8l2 3l1-.6l-2-3h3z" fill="#fff" stroke="#0B1838" stroke-width=".7"/>')];
+  },
+
+  'powerfactory-scripter':()=>[7,sky(74,14)+desk(112)+laptop(r('border-strong',60,47,.8,54)),
+    mv(FADE,'',code([['accent',16,26],['accent2',21,32],['accent',21,22],['muted',26,24],['accent2',21,28],['accent',16,20]],4) +
+     mv(run(30,36),org(84,0),r('accent-strong',68,56,32,2.6,1))+mv(show(35),'',l('accent',1.5,'M84 58v4m0 13v5')+o('s-accent',84,65.5,3.5,'stroke-width="1.5"')+o('s-accent',84,71,3.5,'stroke-width="1.5"'))+mv(run(38,44),org(84,0),r('accent-strong',68,80,32,2.6,1))+mv(show(45),'',l('accent',1.5,'M74 83v6m18-6v6')+p('gold','M71 88h7L74 93zm18 0h7L92 93z'))),
+    mv(STAMP,org(94,104),'<g transform="rotate(-8 94 104)">'+r('cast',80,91,30,30,4)+'<rect x="78" y="89" width="30" height="30" rx="4" fill="#0052CC"/>'+t('',92,109,'PF',17).replace('class=""','fill="#fff"')+'<path d="M108 105v10a4 4 0 0 1-4 4h-10z" fill="#E4002B"/></g>')],
+
+  borrowingcapacity:()=>{
+   function by(a){return '0%,100%{transform:'+a+'}46%,76%{transform:none}';}
+   function lamp(y,c,f){return o('shade',87,y,2.6)+mv(f,c === 'mint'?'opacity:0':'',o(c,87,y,2.6));}
+   return[8,sky(60,40)+hills()+board(14,10,90,18,112)+ground(112,1)+tree(66,113,.8)+e('cast',34,112,32,2) +
+    r('wall2',6,104,54,8)+r('wall',9,72,48,32)+r('iron',27,82,12,22)+r('wall2',6,68,54,5)+p('wall','M4 68L33 50L62 68Z')+p('shade','M33 50L62 68H33Z')+o('amber',33,62,4)+t('paper',33,64,'$',7) +
+    [13,21,41,49].map(x=>r('wall',x,74,5,29)+r('shade',x+3,74,2,29)+r('wall2',x-1,73,7,2)+r('wall2',x-1,102,7,2)).join('')+house(94,112,.9)+l('dash',2,'M85 118v13','stroke-linecap="butt"'),
+    r('border-strong',20,16,78,6,3,'opacity=".6"')+mv(by('scaleX(0)'),org(20,0),r('accent',20,16,62,6,3))+l('gold',2,'M83 13v12') +
+     mv(by('translate(-88px,0px)'),'',at(35,0,1,van('navy',by('rotate(-1450deg)'),o('amber',15,113,4.6)+t('paper',15,116,'$',8)))),
+    l('iron',2,'M87 138V124')+r('iron',83,104,8,21,2.5)+lamp(108,'negative','0%,38%{opacity:0}40%,80%{opacity:1}82%,100%{opacity:0}')+o('shade',87,114.5,2.5)+lamp(120.5,'mint','0%,38%{opacity:1}40%,80%{opacity:0}82%,100%{opacity:1}')];
+  },
+
+  'costofliving-comparator':()=>{
+   function basket(x){
+    return at(x,123,.95,e('cast',3,-1,19,2)+l('copper2',2,'M-15-17c0-29 30-29 30 0')+p('mint','M-3-17c-4-4-2-9 2-8c1-5 8-5 8 0c4 0 5 5 2 8z')+p('paper','M-13-15v-13l2.5-4h5l2 4v13z')+r('blue',-13,-25,10,5)+l('amber2',4.5,'m8-16 5-16')+o('tile',1,-18,3.8) +
+     p('copper','M-17-17h34L13.5-1Q13 0 12 0h-24q-1 0-1-1Z')+l('copper2',1,'M-15-12.5H16m-33 4h32m-29 4h28',dash('3 2'))+p('shade','M8-17h9L13.5-1Q13 0 12 0H7Z')+r('copper2',-19,-19,37,3.2,1.5));
+   }
+   return[8,sky(48,4)+hills()+ground(104)+block('far',58,104,9,40)+p('wall','M22 96 23 48h3l1.5 48Z')+p('shade','M25 48h1l1.5 48H25Z')+p('wall2','M12 90h25l-4 8H16Z')+r('wall',10,98,29,6)+r('copper2',22,45,6,3,1)+p('amber','M22 45q-2-5 3-11Q29 40 27 45Z') +
+     block('blue',68,104,14,48)+p('teal','M82 104V62l12-14v56Z')+l('win',1,'M83 74h11M83 84h11M83 94h11','opacity=".5"')+block('navy',94,104,13,60)+block('pale',107,104,14,38) +
+     desk(120)+basket(21)+basket(79),
+    mv(FADE,'',mv(drop(8),'',coin(41,124))+each(5,i=>mv(drop(16+i*9),'',coin(99,124-i*3.2))))];
+  },
+
+  dcasimulator:()=>{
+   var y=[44,40,43,36,31,34,41,45,40,33,28,30,23,18];
+   return[7,sky()+desk(116)+board(8,8,102,50,116)+l('border-strong',.8,'M14 22h90M14 34h90M14 46h90','stroke-dasharray="2 2"') +
+    each(13,i=>{var a=Math.min(y[i],y[i+1]),h=Math.abs(y[i]-y[i+1]),u=y[i] > y[i+1]?'accent2':'negative';return l(u,.9,'M'+(17+i*7)+' '+(a-1-i*5 % 4)+'V'+(a+h+1+i*7 % 3))+r(u,15+i*7,a,4,h);})+e('cast',62,117,54,2) +
+    each(5,i=>coin(8+i*22,118,i*2+1)),
+    mv('0%,86%{opacity:1}94%,100%{opacity:0}','',each(5,i=>{
+     var a=4+i*13,x=17+i*21,z=y[i*3+1];
+     return mv(drop(a),'',coin(8+i*22,114.8-i*6.4))+mv(pop(a+8),org(x,z),o('gold s-panel',x,z,2.8,'stroke-width="1.2"'));
+    }))];
+  },
+
+  financingvscash:()=>{
+   function pan(x,b){return mv(sway(-5),org(x,40),l('steel',.9,'M'+(x-20)+' 84L'+x+' 40L'+(x+20)+' 84')+e('amber2',x,84,21,3)+b+p('amber','M'+(x-21)+' 84A21 3 0 0 0 '+(x+21)+' 84Q'+(x+16)+' 94 '+x+' 94T'+(x-21)+' 84Z')+p('shade','M'+(x+4)+' 87Q'+(x+16)+' 86 '+(x+21)+' 84Q'+(x+16)+' 94 '+x+' 94Z'));}
+   return[6,sky(74,12)+desk(114)+e('cast',62,115,26,1.8)+p('amber2','M40 115q2-7 15-8 3-3 3-9h4q0 6 3 9 13 1 15 8Z')+r('amber',57.5,36,5,64,1)+r('shade',60,38,2,62),
+    mv(sway(5),org(60,38),p('amber','M22 39q19-5 38-5t38 5v2q-18-2-38-1t-38 1Z') +
+     pan(23,'<g transform="rotate(-14 23 78)">'+r('navy',9,66,28,18,2)+p('shine','M11 66H25L17 84H9V68Z')+r('amber',12,71,6,4.5,1)+o('copper',30,79,2.4)+o('amber',33,79,2.4,'opacity=".8"')+'</g>') +
+     pan(97,each(3,i=>{var u=84+i*5 % 3,v=79.5-i*6;return r('teal',u,v,25,5.6,.6)+l('mint',.7,'M'+u+' '+(v+2.8)+'h25')+r('paper',u+9,v,7,5.5)+r('shade',u+16,v,9,6);})+coin(88,68.5,2)))+o('amber2',60,37,4)+o('amber',60,37,2)];
+  },
+
+  financialfreedom:()=>{
+   function there(a,b){return '0%,69.9%,100%{opacity:'+a+'}70%,99.9%{opacity:'+b+'}';}
+   function leg(c,w){
+    var s='animation-duration:.9s;animation-delay:'+w+'s';
+    return mv('0%,100%{transform:rotate(-24deg)}50%{transform:rotate(21deg)}',org(0,-9.5)+s,l(c,2.6,'M0-10v5')+mv('0%,40%,100%{transform:rotate(3deg)}70%{transform:rotate(58deg)}',org(0,-5)+s,l(c,2,'M0-5V-1')+l('copper2',1.8,'M0-.6h1.5')));
+   }
+   return[12,sky()+sun(94,18,8)+p('far','M-20 130 6 66l18 22 20-30 28 38 24-34 44 48v20Z') +
+    p('hill2','m-20 140 34-36 20-8 16-22 12-8 14-24 10 18 12 18 42 46v76H-20Z')+p('shade','m76 42 10 18 12 18 42 46v76H92l-10-80-12-28 8-26Z')+p('paper','m76 42 10 18-4-2-4 7-5-7-6 2 2-6Z')+l('amber',1.5,'m4 116 10-10 20-8 16-22 12-8 11-20','stroke-dasharray="2.5 3"'),
+    mv('0%,100%{transform:none}50%{'+T(16)+'}','',cloud(84,82,.9))+l('iron',1.6,'M76 43V18')+mv('0%,100%{transform:none}50%{transform:scaleX(.8) skewY(9deg)}',org(76,22)+'animation-duration:1.5s',p('copper','M76 18q8-3 17 3-9 3-17 7Z')) +
+     mv(along([[-22,141],[4,117],[14,106],[34,98],[50,76],[62,68],[71,51]],0,70)+'92%{'+T(71,51)+';opacity:1}97%{'+T(71,51)+';opacity:0}98%,100%{'+T(-22,141)+';opacity:0}',T(50,76)+';animation-timing-function:linear',
+      mv(there(1,0),'',leg('iron',-.45)+leg('navy',0))+mv(there(0,1),'opacity:0',l('navy',2,'M-.8-9.5V-1M1-9.5V-1')+l('copper2',1.8,'M-.8-.6H.6m.4 0h1.5'))+'<g transform="rotate(7 0 -10)">'+r('tile',-6,-19,5,9,2)+l('blue',4.6,'M0-17v5')+o('skin',.6,-22,2)+p('hair','M-1.9-22q-.4-3.5 2.5-3.5T2.9-23q-1.9-.5-3.4-.2Z')+'</g>' +
+      mv(sway(-9),org(1,-16.5)+'animation-duration:.9s',l('amber2',.9,'M6-14L7.5-.5')+l('blue',1.5,'m1-16.5 1.5 4 3.5-1')+o('skin',6,-14,.9))),
+    ground(134)+tree(18,136,1.1)+tree(106,138,1.2)];
+  },
+
+  'global-income-tax-calculator':()=>{
+   function cut(w,b){return mv('0%,24%{transform:none;opacity:1;animation-timing-function:ease-in}38%,60%{'+T(0,34)+';opacity:1}61%{'+T(0,34)+';opacity:0}62%{transform:none;opacity:0}74%,100%{transform:none;opacity:1}','animation-delay:-'+w+'s',b);}
+   return[6,sky(82,18)+desk(116)+e('cast',36,117,34,1.6)+e('cast',92,117,18,2)+r('cast',8,31,60,77,2)+r('paper',5,28,60,80,2)+r('navy',5,28,60,13,2)+o('amber',13,34,3)+l('dash',2,'M20 35H43')+l('muted',1.6,'M11 48h21m-21 5h15m20-5h11m-8 5h8','opacity=".6"')+r('blue',11,59,46,8,2)+r('teal',11,88,27,9,1.5)+r('accent-strong',11,73,27,8,2),
+    cut(0,r('copper',39,73,11,8,1))+cut(.3,r('amber',50,73,7,8,1)),r('copper',1,104,68,12,2)+t('blade',35,113,'TAX',8)+globe(93,82,19,116,12)];
+  },
+
+  pisahvsgabung:()=>{
+   function near(a,b){return '0%,14%,92%,100%{'+a+'}38%,76%{'+(b || 'transform:none')+'}';}
+   function turn(a){return 'transform:rotate('+a+'deg)';}
+   function side(d,c){
+    return (d < 0?'<g transform="matrix(-1 0 0 1 120 0)">':'<g>')+l(c,9,'M50 72q8 18 3 28l-21 3.5')+l('shade',.8,'M46 76q4 14 1 20.5')+l('skin',5.5,'m27 104-3.5.5') +
+     mv(near(T(-8)),'',p('cast','m33 123 3.5-17h24v17Z')+p('paper','m33 122 3.5-17H60v17Z')+l(c,2,'M41 109H51')+l('muted',1.2,'M46 113h10m-10.5 3H53m-10.5 3H55','opacity=".6"')) +
+     mv(near(turn(11.9)),org(15.5,64),l(c,10,'m16 73-4 25')+l('shade',.8,'m20 76-3 17') +
+      mv(near(turn(-8.3)),org(12,98.5),l('shade',8,'m13 101 16 9')+l(c,8.5,'m12 98.5 16 9')+p('skin','M29 105.5 36 108q5 1.5 8.5 4.5 1 1.5-1 1.5l-5.5-.4q-6-.1-10-2Z')+l('skin',2,'M36 108q4-1 6 1')+l('shade',.5,'m38 111 5 2')))+'</g>';
+   }
+   return[8,sky(52,10)+person(33,52,2,34,'blue',0,near(turn(-3),turn(4)))+person(87,53,2,34,'teal','wood2',near(turn(3),turn(-5))),desk(98,30),
+    side(1,'blue')+side(-1,'teal')+mv('0%,42%,84%,100%{transform:scale(1.6);opacity:0}48%{transform:scale(.92);opacity:1}52%,76%{transform:none;opacity:1}',org(60,114),'<g transform="translate(60 114) scale(1 .6)">'+o('paper s-copper',0,0,9,'stroke-width="2"')+p('copper','M0 6-6 0A3.3 3.3 0 0 1 0-4a3.3 3.3 0 0 1 5 4Z')+'</g>')];
+  },
+
+  rentvsownhouse:()=>{
+   function sign(x,b,d){return e('cast',x+1,143,5,1)+l('blade',2.4,'M'+x+' 143V107')+l('blade',2,'M'+(x-2)+' 110H'+(x+22))+mv(sway(3),org(x+12,110)+'animation-duration:3s;animation-delay:-'+d+'s',l('iron',.8,'M'+(x+5)+' 110v4M'+(x+19)+' 110v4')+card(x+3,114,18,14)+b);}
+   return[8,sky(30,26)+hills()+ground(112,1)+block('pale',74,112,34,82)+r('navy',72,28,38,4,1)+r('steel',94,22,7,6)+r('iron',86,100,10,12)+r('amber',83,97,16,3,1)+house(37,112,1.15),
+    mv('0%,6%{'+T(-52)+'}94%,100%{'+T(136)+'}',T(34)+';animation-timing-function:linear',van('blue','0%{transform:none;animation-timing-function:linear}to{transform:rotate(2992deg)}')),
+    sign(5,o('s-gold',14,121,2.5,'stroke-width="2"')+l('gold',2,'M16.5 121h6m-2 0v2'),0)+sign(92,o('gold',104,121,4.5)+t('panel',104,124,'$',8),1.4)];
+  },
+
+  superdasp:()=>[8,sky(20,40),mv('0%{'+T(-30,40)+' rotate(-9deg)}70%,100%{'+T(160,0)+' rotate(-9deg)}','animation-timing-function:linear;transform:translate(74px,20px) rotate(-9deg)',plane(0,0,1)),
+    desk(114)+e('cast',38,115,26,1.8)+p('paper2','M18 54h36v6q4 3 4 9v39q0 7-7 7H21q-7 0-7-7V69q0-6 4-9Z','opacity=".55"')+r('copper2',70,64,44,34,4)+r('wall2',73,67,38,30,2)+l('copper2',1.4,'M73 78h38') +
+     coin(17,109,6)+coin(39,109,8)+coin(19,113,4)+coin(37,113,5)+coin(28,114,6),
+    mv('0%,10%{transform:none}38%,100%{'+T(69)+'}','animation-duration:4s;animation-timing-function:linear',mv('0%,10%{transform:none;animation-timing-function:cubic-bezier(.33,.67,.67,1)}24%{'+T(0,-52)+';animation-timing-function:cubic-bezier(.33,0,.67,.33)}38%,100%{'+T(0,9)+'}','animation-duration:4s',
+     mv('0%,10%{transform:scaleY(.25)}14.5%,24%,33.5%{transform:none}19%,29%{transform:scaleY(-.1)}38%,100%{transform:none}',org(31,91)+'animation-duration:4s',o('amber2',31,91.6,7)+o('amber',31,91,7)+t('amber2',31,94,'$',10)))),
+    r('shine',19,66,4,42,2)+p('glass','M18 54h36v6q4 3 4 9v39q0 7-7 7H21q-7 0-7-7V69q0-6 4-9Z','opacity=".22"')+l('paper2',2.6,'M17 54H55M18 59H54')+e('cast',94,114,24,1.5)+r('copper',70,88,44,26,4)+r('shade',104,88,10,26,4)+l('copper2',2.4,'M80 88v26m24-26v26')+p('s-iron','M86 96v5h12v-5','stroke-width="2.5"')],
+
+  valuateeverything:()=>{
+   var dots=[[22,50],[31,52],[40,41],[49,43],[68,33],[79,29],[88,24],[97,21]];
+   return[7,sky()+hills()+ground(112,1)+board(8,8,102,58,112)+l('border-strong',.8,'M15 24h89M15 38h89','stroke-dasharray="2 2"')+l('muted',1.2,'M15 13v47h89'),
+    mv(FADE,'',dots.map((q,i)=>mv(pop(3+i*3),org(q[0],q[1]),o('accent',q[0],q[1],2.6))).join('')+mv(run(30,44,'scale'),org(18,55),l('accent-strong',2.2,'m18 55 84-38'))+mv(pop(48),org(58,22),l('gold',1.2,'M58 22V36','stroke-dasharray="2 2"')+o('gold s-panel',58,22,4,'stroke-width="1.5"'))),
+    at(26,125,1,e('cast',36,0,38,2)+p('blue','M1-7v-6q0-4 4-4l9-1Q21-27 30-27h10q7 0 15 8L65-17q6 1 6 6v4q0 2-2 2H3Q1-5 1-7Z')+p('shade','M1-10h70v3q0 2-2 2H3Q1-5 1-7Z')+p('glass','M18-19q6-6.7 13-6.7H34v7ZM36-25h4q5 0 12 6.7H36Z')+l('shade',.8,'M35-26v20m17-12q2 8-1 12')+l('shine',1,'M4-14.5H68')+r('paper',28,-16,4,1.4,.7) +
+     [15,57].map(x=>o('iron',x,-5.8,7)+o('hair',x,-5.8,6)+o('steel',x,-5.8,3.4)+o('paper2',x,-5.8,1)).join('')),
+    mv(sway(5),org(56,110)+'animation-duration:3s',l('ink-line',.7,'M56 110v4')+p('gold','M49.5 117l3.5-4h6l3.5 4v11h-13z')+o('panel',56,115,1.1)+t('text-inv',56,126,'$',10))];
+  },
+
+  'gantt-chart-maker':()=>{
+   var bars=[[14,18,24],[38,27,26],[38,36,14],[64,45,24]],link=['M38 22h5v4m-2-2 2 2 2-2','M64 31h5v13m-2-2 2 2 2-2','M88 49h5'];
+   function goal(c){return p(c,'M97 44l5 5-5 5-5-5z');}
+   function trip(f){
+    return '0%,3%{'+f(-30,27)+'}'+each(3,i=>{var a=3+19*i;return (a+3)+'%{'+f(-30,0)+'}'+(a+8)+'%{'+f(0,0)+'}'+(a+12)+'%{'+f(0,27-11*i)+'}'+(a+15)+'%{'+f(0,0)+'}'+(i < 2?(a+17)+'%{'+f(-30,0)+'}'+(a+19)+'%{'+f(-30,27)+'}':'92%{'+f(0,0)+'}100%{'+f(-30,27)+'}');});
+   }
+   return[12,sky()+hills()+ground(118)+e('cast',88,118,22,1.8)+board(6,8,106,50,118)+l('accent',9,'M7 30.5H111M7 48.5H111','opacity=".08" stroke-linecap="butt"')+l('border-strong',.8,'M14 14h90','stroke-dasharray="9 2"') +
+     r('wall2',28,115,12,3)+l('amber',1.2,'M31.5 115V60M36.5 115V60M31.5 114l5-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6M13 70.5H106M37 66.5H100L106 70.5M40 70.5l4-4'+each(7,()=>' 4 4 4-4')+'')+l('amber2',.7,'M34 58 14 70m20-12 46 8')+p('amber','m31 61 3-5 3 5Z')+r('iron',13,70,9,7)+r('amber',35,71,7,6,1),
+    mv(FADE,'',each(3,i=>{
+     var y=107-i*11,a=3+19*i;
+     return mv('0%,'+a+'%{'+T(-30,11*i)+'}'+(a+3)+'%{'+T(-30,11*i-27)+'}'+(a+8)+'%{'+T(0,11*i-27)+'}'+(a+12)+'%,100%{transform:none}','',r('glass',70,y,28,11)+r('shade',88,y,10,11)+l('wall',2,'M71 '+y+'v11M80 '+y+'v11M89 '+y+'v11M97 '+y+'v11','stroke-linecap="butt"')+r('wall2',69,y,30,2));
+    })) +
+     mv(trip(x=>T(x)),'',mv(trip((x,y)=>'transform:scaleY('+(1+y/4)+')'),org(0,71),r('iron',83.6,71,.8,4))+mv(trip((x,y)=>T(0,y)),'',l('iron',.8,'m74 80 10-5 10 5'))+r('iron',81,70,6,2.5)),
+    mv(FADE,'',bars.map((b,i)=>mv(run([3,22,22,41][i],[15,34,30,53][i]),org(b[0],0),r('accent',b[0],b[1],b[2],7,1.6))).join('')+link.map((d,i)=>mv(show([15,34,53][i]),'',l('accent-strong',1.3,d))).join('')+mv(show(54),'',goal('accent-strong')) +
+     mv(show(62),'',[0,1,3].map(i=>r('negative',bars[i][0],bars[i][1],bars[i][2],7,1.6)).join('')+l('negative',1.3,link.join(''))+goal('negative')))];
+  },
+
+  'network-diagram-maker':()=>{
+   var N=[[24,58],[60,32],[60,86],[97,58]];
+   function note(i,a){var x=N[i][0],y=N[i][1];return mv(pop(a),org(x,y),o('cast',x+1,y+2,11.5)+o('paper',x,y,11.5)+t('text',x,y+8,i+1,13));}
+   function pin(i,a,j){return mv(show(a),'',[i,j || i].map(k=>{var x=N[k][0],y=N[k][1]-7;return o('cast',x+1,y+1,3)+o('copper',x,y,2.6)+o('shine',x-.7,y-.7,1);}).join(''));}
+   function thread(i,j,a,c){var A=N[i],B=N[j],y=A[1]-7,z=B[1]-7;return mv(run(a,a+9,'scale'),org(A[0],y),l('shade',1.6,'M'+A[0]+' '+(y+2)+'L'+B[0]+' '+(z+2))+l(c,1.6,'M'+A[0]+' '+y+'L'+B[0]+' '+z)+at((A[0]+B[0])/2,(y+z)/2,1,p(c,'m4 0-7-4v8Z','transform="rotate('+(z > y?36:-36)+')"')));}
+   return[9,sky()+desk(107)+r('steel',3,10,114,97,3)+r('blade2',3,10,112,95,3)+r('wood',8,15,104,87)+r('shade',8,15,104,3)+l('wood2',2,'M12 25h96M20 46h88M15 71h93M24 95h84','stroke-dasharray="0 19"'),
+    mv(FADE,'',note(0,2)+note(1,16)+note(2,16)+note(3,34)+mv(show(26),'',l('text',1.4,'M60 44v28m-2.5-4 3 4 2.5-4','stroke-dasharray="3 3"'))+thread(0,1,11,'blue')+thread(1,3,29,'blue')+thread(0,2,11,'blue')+thread(2,3,29,'blue')+mv(show(50),'',thread(0,2,48,'negative')+thread(2,3,57,'negative'))+pin(0,5)+pin(1,19,2)+pin(3,37))];
+  },
+
+  's-curve-generator':()=>{
+   var way=[[24,98],[33,96],[42,89],[51,80],[60,74]].map((q,i)=>(i?8+i*11:'0%,8')+'%{'+T(q[0],q[1])+' rotate(-58deg);animation-timing-function:linear}').join('');
+   return[9,sky(88,12)+desk(120)+e('cast',60,121,58,2)+p('s-teal','M108 95h5q4 0 4 5t-9 11','stroke-width="3"')+p('teal','M86 89h24v27q0 5-5 5H86Z')+e('teal',98,89,12,3)+e('copper2',98,89,10.2,2)+r('copper',6,20,84,101,4)+r('paper',12,28,74,88,1)+l('gold',2.6,'M24 98q10 0 18-9t18-15'),
+    mv('0%,8%{transform:none}52%,90%{transform:scaleX(0)}97%,100%{transform:none}',org(63,0)+'animation-timing-function:linear;transform:scaleX(0)',r('paper',21,68,42,34)),
+    l('border-strong',.7,'M22 52h58M22 68h58M22 84h58M36 38v62m14-62v62m14-62v62m14-62v62','opacity=".8"')+l('muted',1.4,'M22 38v62h60')+l('accent',2.6,'M24 98c26 0 28-54 56-56')+r('steel',36,16,26,9,2)+r('blade2',42,12,14,7,3),
+    mv('0%,56%{transform:scaleY(0)}62%,88%{transform:none;opacity:1}95%,100%{transform:none;opacity:0}',org(0,100),l('muted',1.2,'M60 40v60','stroke-dasharray="2.5 2.5"')+l('negative',1.8,'M67 58v15m-2-15h4m-4 15h4')) +
+     mv(way+'62%,90%{'+T(10,118.7)+' rotate(0deg)}98%,100%{'+T(24,98)+' rotate(-58deg)}',T(10,118.7),r('amber',7,-2.3,34,4)+r('amber2',7,.7,34,1.6)+p('skin','M0 0L7-2.3L8 0L7 2Z')+p('hair','M0 0L2.5-.8V.8Z')+r('blade2',41,-2,4,5)+r('tile',45,-2,4,4,1))];
+  },
+
+  'swimlane-diagram-maker':()=>{
+   function step(a,x,y,w){return mv(pop(a),org(x+13,y+9),r('cast',x+2,y+3,26,18,3)+r('paper',x,y,26,18,3)+r(w,x,y,5,18,2)+l('muted',1.6,'M'+(x+9)+' '+(y+6.5)+'h12M'+(x+9)+' '+(y+11.5)+'h8'));}
+   function hand(a,d){return mv(show(a),'',l('shade',3,d,'transform="translate(1 2)"')+l('blade',2.2,d));}
+   return[9,r('wall2',-20,-150,160,450)+l('wall',160,'M60-150V300',dash('1.2 13'))+r('water2',15,4,130,124)+r('water',18,7,130,118) +
+    [46,86].map(y=>l('shade',3,'M18 '+(y+2)+'H140')+l('paper',3,'M18 '+y+'H140')+l('tile',3,'M18 '+y+'H140',dash('5 5'))).join('') +
+    ['blue','teal','copper'].map((c,i)=>{var y=18+i*40;return r('cast',2,y+1,13,18,2)+r(c,0,y-1,13,18,2)+t('blade',6.5,y+12,i+1,11);}).join(''),
+    mv('0%{'+T(47)+';opacity:0}5%{opacity:1}100%{'+T(150)+';opacity:1}',T(50)+';animation-timing-function:linear',l('water2',1.4,'M-24 119h-4m3 3h-5')+mv(sway(3),org(-14,120)+'animation-duration:.5s',l('skin',2,'m-14 119-8-.6m8 2.5-8 .6')) +
+     [1,-1].map(d=>mv('0%,100%{transform:none;opacity:1}50%{transform:scaleX(-1);opacity:1}55%,95%{opacity:.5}',org(-2,0)+'animation-duration:1.6s;animation-delay:-'+(d+1)*.4+'s',l('skin',2,'M-2 '+(120+d*2.6)+'L3 '+(120+d*4)+'L8 '+(120+d*2.6)))).join('') +
+     p('skin','M0 117q-6 .2-13 1.6v3q7 1.5 13 1.6 2-3 0-6Z')+p('navy','m-10 117-5.5.4v4l5.5.4Z')+o('copper',2,120,2.5)),
+    mv(FADE,'',hand(14,'M50 29h12v24m-3-3 3 3 3-3')+hand(28,'M75 66h13v22m-3-3 3 3 3-3')+hand(42,'M99 102h8V41m-3 3 3-3 3 3')+step(4,24,20,'blue')+step(18,49,57,'teal')+mv(pop(32),org(88,102),p('cast','m90 92 12 12-12 12-12-12Z')+p('paper','m88 90 12 12-12 12-12-12Z')+l('copper',2,'M83 102l3.5 4l6-7'))+step(46,90,20,'blue'))];
+  },
+
+  'organisation-chart-maker':()=>{
+   function who(a,x,y,c,hair){return mv(pop(a),org(x+16,y+16),card(x,y,32,32)+r(c,x+1,y+1,30,21,4,'opacity=".25"')+person(x+16,y+14,.9,9,c,hair)+l('muted',1.8,'M'+(x+9)+' '+(y+27)+'h14'));}
+   function line(a,b,x,y,dx,dy){return mv(run(a,b,dx?'scaleX':'scaleY'),org(x,y),l('ink-line',1.6,'M'+x+' '+y+'l'+dx+' '+dy));}
+   return[9,r('wall2',-20,-150,160,450)+r('cast',3,0,120,146,3)+r('blade2',0,-4,120,146,3)+r('panel',3,-1,114,138,1)+r('steel',24,140,72,4,1)+r('negative',44,137.5,16,2.5,1),
+    mv(FADE,'',line(10,14,60,40,0,12)+line(14,20,60,51,-38,0)+line(14,20,60,51,38,0)+[22,60,98].map(x=>line(20,23,x,51,0,10)).join('')+line(34,38,22,90,0,16)+line(42,46,60,90,0,16)+mv(show(56),'',l('ink-line',1.6,'M98 95v23H79','stroke-dasharray="3 3"')) +
+     who(3,44,6,'blue')+who(22,6,58,'teal','copper2')+who(25,44,58,'navy')+who(28,82,58,'copper')+who(37,6,102,'teal')+who(45,44,102,'navy','wood2'))];
+  },
+
+  canvasbuilder:()=>[1,sky()+desk(110)+card(4,18,110,90)+l('border-strong',1.8,'M26 19v63m22-63v63m22-63v63m22-63v63M5 82h108M26 50h22m22 0h22M59 82v25') +
+    [[8,30,'amber'],[30,26,'mint'],[30,58,'blue'],[52,38,'copper'],[74,26,'blue'],[96,44,'amber'],[74,58,'mint'],[22,87,'copper'],[78,87,'amber']].map(q=>r('cast',q[0]+1.5,q[1]+2,15,15,1)+r(q[2],q[0],q[1],15,15,1)+p('shade','M'+(q[0]+15)+' '+(q[1]+10)+'v5h-5z')).join('')],
+
+  graphvisualiser:()=>[1,sky()+desk(120)+screen(l('border-strong',1.2,'M20 44h84M20 60h84M20 76h84')+[[22,26],[39,42],[56,34],[73,54],[90,46]].map((b,i)=>r(['accent','accent2','accent','gold','accent'][i],b[0],92-b[1],12,b[1],2)+r('shade',b[0]+8,92-b[1],4,b[1])).join('')+l('muted',2,'M16 32v60h92')+l('ink-line',2.4,'m28 56 17-14 17 8 17-18 17 6'))],
+
+  jsonvisualiser:()=>[1,sky()+desk(120)+screen(l('muted',2,'M60 46v10M30 66V56h60v10M30 80v6m60-6v6m-72 0h24m36 0h24')+r('accent',42,30,36,17,5)+t('mono text-inv',60,42.5,'{}',13).replace('font-size','font-weight:700;font-size')+r('accent2',17,65,26,13,4)+r('gold',77,65,26,13,4)+[13,37,73,97].map((x,i)=>r(i % 2?'accent-strong':'accent',x,85,11,8,2.5)).join(''))],
+
+  'online-3d-viewer':()=>{
+   function at3(x,y,z){return (60+(x-y)*.87).toFixed(1)+' '+(78+(x+y)/2-z).toFixed(1);}
+   function box(x,y,z,w,d,h){
+    var f=(c,a)=>p(c,'M'+a.map(q=>at3.apply(0,q)).join('L')+'Z'),X=x+w,Y=y+d,Z=z+h;
+    return f('pale',[[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]])+f('blue',[[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]])+f('navy',[[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]]);
+   }
+   return[1,sky(4,6)+e('cast',62,90,58,36)+box(-54,-54,-5,108,108,5)+l('paper',1.2,each(7,i=>{var k=i*18-54;return 'M'+at3(k,-54,0)+'L'+at3(k,54,0)+'M'+at3(-54,k,0)+'L'+at3(54,k,0);}),'opacity=".5"') +
+    e('shade',60,92,46,24)+box(-28,-28,0,56,56,12)+box(-28,-28,12,14,56,40)+r('blue',58,64,26,14)+e('blue',71,78,13,7.5)+p('shade','M71 86A13 8 0 0 0 84 78V64H71Z')+e('pale',71,64,13,7.5)+e('navy',71,64,6.5,4)];
+  },
+
+  sankeycreator:()=>[1,sky()+desk(112)+card(4,16,110,94)+'<g opacity=".5">'+p('accent','M20 38c20 0 20-12 38-12v30c-18 0-18 12-38 12Zm44-12c18 0 18-2 34-2v18c-16 0-16 2-34 2Z')+p('accent2','M20 68c20 0 20 8 38 8v22c-18 0-18-8-38-8Zm44 18c18 0 18 4 34 4v12c-16 0-16-4-34-4Z')+p('gold','M64 44c18 0 18 8 34 8v12c-16 0-16-8-34-8Zm0 32c18 0 18-12 34-12v10c-16 0-16 12-34 12Z')+'</g>' +
+    r('accent-strong',13,38,8,52,2)+r('accent',57,26,8,30,2)+r('accent2',57,76,8,22,2)+r('accent',97,24,8,18,2)+r('gold',97,52,8,22,2)+r('accent2',97,90,8,12,2)],
+
+  'epub-to-pdf-md':()=>{
+   var page='M60 34C48 24 26 22 8 27v61c18-5 40-3 52 6Z',rows='M17 40c11-2 23-1 33 4m-33 8c11-2 23-1 33 4m-33 8c11-2 23-1 33 4';
+   function side(a){return '<g'+a+'>'+p('navy','M60 38 4 32v62q26-6 56 5Z')+p('paper2','M60 36c-12-9-34-11-54-6v61c20-5 42-3 54 6Z')+p('paper',page)+l('muted',2.4,rows,'opacity=".6"')+p('shade','M60 34c-4-4-8-6-12-7v60c5 1 9 4 12 7Z','opacity=".5"')+'</g>';}
+   return[1,sky()+desk(99)+side('')+side(' transform="matrix(-1 0 0 1 120 0)"')+badge(5,98,53,'PDF','copper')+badge(63,98,50,'MD','teal')];
+  },
+
+  mdtopdf:()=>{
+   function sheet(x,y,b){return r('cast',x+3,y+3,62,82,2)+p('paper','M'+x+' '+y+'h46l16 16v66h-62z')+p('paper2','M'+(x+46)+' '+y+'v16h16z')+b;}
+   return[1,sky()+desk(120)+sheet(6,34,l('accent2',3.2,'m20 45-3 16m11-16-3 16M14 50h17m-18 6h17')+l('muted',3,'M14 72h40M14 82h34M14 92h40','opacity=".6"'))+sheet(50,38,l('accent-strong',5,'M60 54H84')+l('muted',3,'M60 66h42M60 75h36M60 84h42','opacity=".6"')+r('mint',60,92,18,16,1)+p('teal','M60 108l6-9l4 5l3-3l5 7z'))+badge(62,104,53,'PDF','copper')];
+  },
+
+  'video-trimmer-captioner':()=>[1,sky()+desk(114)+r('steel',36,68,22,12)+r('iron',6,12,82,58,5)+shot(10,16,74,50)+r('cast',24,54,46,8,3)+l('blade',2.4,'M30 58H64')+o('blade',47,40,9)+p('navy','m44 35 8 5-8 5Z') +
+    r('iron',2,78,116,36,4)+r('blue',7,84,46,14,3)+r('amber',58,84,26,14,3)+r('teal',89,84,24,14,3)+l('dash',2.4,'M8 106h42m10 0h20m11 0h19')+l('blade',2.6,'M30 80v32')+p('blade','M24 76h12v4l-6 6-6-6Z') +
+    l('copper',4,'M89.5 56L94 40M83.5 56L79 40')+e('s-copper',97,30,6.5,9,'stroke-width="4.5"')+e('s-copper',76,30,6.5,9,'stroke-width="4.5"')+p('blade2','m80 57 6-4 11 38Z')+p('blade','m93 57-6-4-11 38Z')+o('iron',86,62,2)],
+
+  videotogif:()=>[1,sky()+desk(120)+r('cast',-6,34,132,66)+r('hair',-6,30,132,66)+l('dash',6,'M-4 37H126M-4 89H126',dash('6 6'))+shot(-28,45,40,36,1)+shot(16,45,40,36,2)+shot(60,45,40,36,3)+shot(104,45,40,36,4)+badge(58,88,54,'GIF','copper')],
+
+  eggprice:()=>{
+   function egg(x,y,c){return p(c,'M'+x+' '+y+'c8.5 0 15 12.5 15 22c0 9-6 14-15 14s-15-5-15-14c0-9 6.5-22 15-22z')+p('shade','M'+x+' '+y+'c8.5 0 15 12.5 15 22c0 9-6 14-15 14c9-4 12-24 0-36z')+e('shine',x-6,y+13,3,5);}
+   return[1,sky()+desk(118)+e('cast',62,118,56,2.5)+p('blade2','M12 34q-1-4 4-4h88q5 0 4 4l-4 50H16Z')+p('shade','M17 36h86l-4 36H21Z')+[31,61,91,27,60,93].map((x,i)=>egg(x,i < 3?42:55,i % 2?'blade':'copper')).join('') +
+    p('blade2','M4 78q8-1 12 5t22 1q5-10 11 0t22 0q5-10 11 0t22-1q4-6 12-5l-2 8q-4 18-7 32H81l-4-18-4 18H47l-4-18-4 18H13q-3-14-7-32Z')+p('shade','M6 86q4 4 37 4t71-4l-7 32H81l-4-18-4 18H47l-4-18-4 18H13Z','opacity=".8"') +
+    l('ink-line',1,'m92 82-4 6')+p('gold','M74 92l7-8h12l7 8v24H74z')+o('panel',87,89,2)+t('text-inv',87,112,'$',21)];
+  },
+
+  randompicker:()=>{
+   var c=['blue','amber','teal','paper','copper','navy','mint','pale'];
+   return[1,sky()+desk(120)+e('cast',62,121,38,2.5)+p('iron','M56 2h8v58h4l18 60H76L60 74l-16 46H34l18-60h4Z')+o('cast',62,65,49)+o('navy',60,62,49)+c.map((k,i)=>p(k,'M60 62V19A43 43 0 0 1 90.4 31.6Z','transform="rotate('+i*45+' 60 62)"')+o('amber',60,16,2.2,'transform="rotate('+(i*45+22)+' 60 62)"')).join('')+o('paper',60,62,9)+o('steel',60,62,4)+p('tile','M50 4H70L60 26Z')];
+  },
+
+  worldclock:()=>{
+   function clock(x,c,h,m){return l('iron',4,'M'+(x-11)+' 113l-3 5M'+(x+11)+' 113l3 5M'+x+' 82v-5')+l('amber2',9,'M'+(x-11)+' 83.5l2-1.5M'+(x+11)+' 83.5l-2-1')+o(c,x,100,19)+o('paper',x,100,15)+l('text',2.6,'M'+x+' 100l'+h)+l('text',2,'M'+x+' 100l'+m)+o('tile',x,100,1.5);}
+   return[1,sky()+desk(120)+e('cast',62,120,58,2)+globe(60,56,36,120,9)+clock(21,'copper','-6-6','0-11')+clock(99,'teal','0-8','9 4')];
   }
+ };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+ function draw(panel){
+  key=panel.getAttribute('data-anim');
+  if (!Object.prototype.hasOwnProperty.call(ART,key) || panel.firstElementChild) return;
+  var art=ART[key](),html='';
+  for (var i=1;i < art.length;i++){
+   html += '<svg class="ta" style="--d:'+art[0]+'s" viewBox="0 0 120 148" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art[i]+'</svg>';
+  }
+  if (fresh.length) style.appendChild(document.createTextNode(fresh.join('')));
+  fresh=[];
+  panel.innerHTML=html;
+ }
+
+ var style;
+ function init(){
+  var panels=document.querySelectorAll('.tool-anim[data-anim]'),i;
+  if (!panels.length || style) return;
+  style=document.createElement('style');
+  style.id='home-anim-style';
+  style.textContent=css();
+  document.head.appendChild(style);
+
+  if (!('IntersectionObserver' in window)){
+   for (i=0;i < panels.length;i++){draw(panels[i]);panels[i].classList.add('is-playing');}
+   return;
+  }
+  var near=new IntersectionObserver(seen=>{
+   seen.forEach(s=>{if (s.isIntersecting){near.unobserve(s.target);draw(s.target);}});
+  },{rootMargin: '400px 0px'});
+  var play=new IntersectionObserver(seen=>{
+   seen.forEach(s=>{s.target.classList.toggle('is-playing',s.isIntersecting);});
+  });
+  for (i=0;i < panels.length;i++){near.observe(panels[i]);play.observe(panels[i]);}
+ }
+
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init);
+ else init();
 })();

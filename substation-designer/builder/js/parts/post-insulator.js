@@ -88,18 +88,15 @@ const SUPPORT_STYLE = { ...SUPSTYLE, def: (c, P) => (P.support === 'common' ? 'l
 
 def({
   type: 'pi', name: 'Post insulator support', short: 'Post insulator', group: 'bus', desig: 'P1', role: 'support', kind: 'bay',
-  params: [SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins),
-    tip: 'Base to top fitting. IEC 60273 sets it by the lightning impulse level: 0.77 m at 325 kV, 1.5 at 650, 2.3 at 1050, 3.15 at 1425, 4.4 at 1950. Porcelain over 2.4 m is stacked in units.' },
+  params: [SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: () => 'individual' }, SUPPORT_STYLE, MAT,
     { k: 'glaze', label: 'Glaze', opts: [['brown', 'Brown'], ['grey', 'Grey']], def: () => 'brown', when: P => P.mat !== 'poly',
-      tip: 'Brown is the usual IEC glaze. Grey is the ANSI colour, chosen where a brown post would stand out.' },
+      tip: 'Brown is the usual IEC glaze, grey the ANSI one.' },
     { k: 'cls', label: 'Bending strength', opts: [['auto', 'By voltage'], ...CLASSES.map(v => [v, v + ' kN (C' + v + ')'])], def: () => 'auto',
-      tip: 'The cantilever load the post takes at its top (IEC 60273 class). By voltage: C4 to 650 kV BIL, C6 to 1050, C8 above, one class more under a tubular busbar. A stronger post has a thicker core and a bigger base flange.' },
-    { k: 'creep', label: 'Specific creepage', unit: 'mm/kV', min: 16, max: 53.7, step: 0.1, def: () => 25,
-      tip: 'Creepage over Um for the site\'s pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. The impulse level fixes the height, so the sheds get deeper instead, up to 95 mm. Past that a porcelain post falls short; a composite one goes further.' },
+      tip: 'Cantilever load at its top (IEC 60273). By voltage follows the BIL, one class more under a tubular busbar.' },
+    { k: 'creep', label: 'Specific creepage', unit: 'mm/kV', min: 16, max: 53.7, step: 0.1, def: () => 25, tip: 'By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).' },
     { k: 'clamp', label: 'Conductor clamp', def: () => 'auto',
-      opts: [['auto', 'By busbar type'], ['fixed', 'Tube, fixed'], ['slide', 'Tube, sliding'], ['exp', 'Tube, expansion joint'], ['cable', 'Stranded conductor'], ['bundle', 'Bundled conductor'], ['pad', 'Flat terminal pad']],
-      tip: 'What holds the conductor. By busbar type: a fixed tube clamp in a tubular yard, a stranded conductor clamp in a strung one. From 245 kV a bay\'s level runs are tube in either yard, so pick a tube clamp there. A run of tube is fixed at one post and slides through the rest as it warms. The bundle clamp holds the twin (from 300 kV) or quad (from 500 kV) open at its spacing.' }],
+      opts: [['auto', 'By busbar type'], ['fixed', 'Tube, fixed'], ['slide', 'Tube, sliding'], ['exp', 'Tube, expansion joint'], ['cable', 'Stranded conductor'], ['bundle', 'Bundled conductor'], ['pad', 'Flat terminal pad']], tipOpts: { auto: 'as the yard\'s busbar. From 245 kV a bay\'s level runs are tube, so pick a tube clamp there.' } }],
   len: () => 0.9,
   build(P, ctx) {
     const g = new Geo(), d = new Detail(g), c = ctx.c, z0 = P.supH, H = P.insH, term = [];

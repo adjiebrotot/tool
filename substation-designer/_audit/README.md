@@ -21,6 +21,11 @@ A 400 kV yard holds hundreds of these, so build shapes from one `ext`, `rev` or 
 (`builder/js/geo.js`, `parts/shapes.js`), not from stacks of boxes. In the builder, fittings under 70 mm
 are drawn only within 45 m of the eye and insulators lose their sheds past it (`NEAR` in `view3d.js`).
 
+Run `node substation-designer/_audit/ui-copy.mjs` (with the static server) after changing any words in
+the builder, beside the `ui-copy` skill's checker, which reads the source. It reads every component
+tooltip at three voltages and each kind of thing selected, on the IEC 61936-1 and the AS 2067 basis:
+none over 150 characters, and none about the basis not chosen. `LONG=1` lists the longest.
+
 Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
 site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
 (`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no
@@ -58,10 +63,11 @@ register (`builder/js/findwords.js`).
 
 Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
 what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
-standards, a bay's own width and phase spacing, conductors and their routes, joins and the busbar
+standards, a bay's own width and phase spacing, conductors and their routes, what each connection point
+takes, how many circuits it is made for and what may be joined to what (`connect.js`), the busbar
 arrangements, equipment on its own, switchyards at any angle and bent busbars, what is drawn on the
-sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`,
-`conductors`, `arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
+sheets, and every sheet's DXF. Name a part (`pins`, `standard`, `bays`, `conductors`, `points`, `slots`,
+`arrangements`, `ground`, `sheets`, `cad`, `drawn`) to run it alone, in seconds.
 
 Run `node substation-designer/_audit/arrange.mjs` (no browser) after any change to the single line
 diagram's editing (`builder/js/sldedit.js`) or to Arrange (`builder/js/arrange.js`, or the generator

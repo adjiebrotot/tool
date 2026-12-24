@@ -990,7 +990,7 @@
       '<span class="tech-sum">' + esc(summary(e)) + '</span></span><span class="tech-chev" aria-hidden="true">▾</span></button>' +
       '<span class="tech-actions">' + SharedIcon.button('duplicate', 'Duplicate this technology', 'tech-dup') + SharedIcon.button('trash', 'Remove this technology', 'tech-del') + '</span></div>';
     if(open){
-      html += '<div class="tech-body"><div class="field-row inline"><div class="field-label">Name</div><input class="txt-input" type="text" data-k="name" maxlength="40" value="' + esc(CX.nameOf(e)) + '"/></div>';
+      html += '<div class="tech-body field-stack"><div class="field-row inline"><div class="field-label">Name</div><input class="txt-input" type="text" data-k="name" maxlength="40" value="' + esc(CX.nameOf(e)) + '"/></div>';
       var group = null, printed = null;
       FIELDS.forEach(function(f){
         if(f.group) group = f.group;

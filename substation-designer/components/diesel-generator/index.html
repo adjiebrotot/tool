@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/diesel-generator/img/diesel-generator-200kva.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -143,7 +143,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -237,13 +237,13 @@
       <p>Review it against ISO 8528. Verify exhaust clearance, airflow, service doors, fuel storage and containment. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this standby diesel generator from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 200 kVA.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Rating</th><td data-l="Default">200 kVA</td><td>Backs up the LVAC supply when both station service transformers are out.</td></tr>
-<tr><th scope="row">Enclosure</th><td data-l="Default">Sound-attenuated canopy</td><td>Makers put sets up to about 1000 kVA in a steel canopy on the base tank (Cummins, Cat, FG Wilson). Bigger sets come in a 20 ft or 40 ft high-cube ISO container, the silencers on the roof and the radiator blowing up through a hood. An open set has no enclosure: it stands in a plant room or under a roof of its own.</td></tr>
-<tr><th scope="row">Length</th><td data-l="Default">3.9 m</td><td>Of the canopy or container. Makers give about 1.9 m at 20 kVA, 4.0 m at 200 kVA and 5.2 m at 500 kVA; an ISO container is 6.06 m (20 ft) or 12.19 m (40 ft). An open set is 2.5 m at 200 kVA and 4.4 m at 1000 kVA.</td></tr>
-<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td>Of the canopy: about 1.0 m at 20 kVA, 1.2 m at 200 kVA, 1.9 m at 500 kVA and 2.5 m at 1000 kVA. An ISO container is 2.44 m.</td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">2.41 m</td><td>Overall, base tank and canopy or container: about 1.5 m at 20 kVA, 2.5 m at 200 kVA and 2.6 m at 500 kVA. A high-cube container (2.9 m) on its tank is about 3.2 m.</td></tr>
-<tr><th scope="row">Base tank</th><td data-l="Default">1,000 L</td><td>Fuel in the base tank: about 150 L at 20 kVA, 1000 L at 200 kVA and 1400 L at 500 kVA, roughly a day at full load on the smaller sets. The bund kerb is set to hold 110% of it.</td></tr>
-<tr><th scope="row">Run time</th><td data-l="Default">0 h</td><td>Hours at full load the fuel on site has to last. A set burns about 45 L an hour at 200 kVA and 217 L at 1000 kVA. What the base tank cannot hold stands in a double-walled bulk tank beside the set, piped to it. 0 leaves the base tank alone.</td></tr>
+<tr><th scope="row">Rating</th><td data-l="Default">200 kVA</td><td></td></tr>
+<tr><th scope="row">Enclosure</th><td data-l="Default">Sound-attenuated canopy</td><td>Canopies are made up to about 1000 kVA.</td></tr>
+<tr><th scope="row">Length</th><td data-l="Default">3.9 m</td><td></td></tr>
+<tr><th scope="row">Width</th><td data-l="Default">1.2 m</td><td></td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">2.41 m</td><td>With the base tank.</td></tr>
+<tr><th scope="row">Base tank</th><td data-l="Default">1,000 L</td><td>The bund kerb holds 110% of it.</td></tr>
+<tr><th scope="row">Run time</th><td data-l="Default">0 h</td><td>At full load. What the base tank cannot hold stands in a bulk tank beside the set. 0 leaves the base tank alone.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -305,7 +305,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

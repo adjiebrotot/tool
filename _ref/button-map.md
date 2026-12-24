@@ -27,7 +27,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | --- | --- | --- | --- |
 | Delete one item | bin | bare, red on hover | Finance vs Cash scenario card, rate and repayment periods · Rent vs Own rate periods, cost items, CAGR rows · Sensitivity scenario header, periods, cost items · Financial Freedom stages (both sides) · DCA scenario, ticker chips · Portfolio portfolio, assets, ticker chips · Egg Price sizes · Cost of Living destinations, expense rows · Sankey rows · PowerFactory input variables, element types, output variables, constraints · Canvas Builder item (hover) and format bar · Transmission Line Router land types of your own |
 | Delete with a word | bin + `Remove from list` | secondary | Random Picker winner banner · Transmission Line Router drawing dialog (`Remove area`) |
-| Empty a whole list or document | bin + `Clear` / `Clear all` | secondary or bare-with-label | DCA and Portfolio `Clear all` (loaded assets) · Sankey `Clear` · Load Flow Simulator `Clear` (the diagram, asks first, undoable) · JSON Visualiser bin (in a boxed row, so boxed) · Transmission Line Router drawing dialog (`Clear`) |
+| Empty a whole list or document | bin + `Clear` / `Clear all` | secondary or bare-with-label | DCA and Portfolio `Clear all` (loaded assets) · Sankey `Clear` · Load Flow Simulator `Clear` (the diagram, asks first, undoable) · JSON & TOON Visualiser bin (in a boxed row, so boxed) · Transmission Line Router drawing dialog (`Clear`) |
 | Empty a search field | backspace key, inside the field | bare | Cost of Living From / To / destination pickers · World Clock place search |
 | Put a value back to automatic | anticlockwise arrow, on the swatch | badge | Sankey row colour |
 | Restore the whole form to defaults | `↺ Reset` / `↺` | secondary | Egg Price · Sankey · PowerFactory (asks first) |
@@ -40,7 +40,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | Duplicate an item beside itself | two sheets and a plus | bare | Finance vs Cash scenario card · Sensitivity scenario header · DCA scenario · Portfolio portfolio · Load Flow Simulator element |
 | Undo / redo an edit | `↶` / `↷` | bare | Load Flow Simulator diagram toolbar (Ctrl+Z, Ctrl+Shift+Z) |
 | Add a part to a diagram | the part's own symbol and word, dragged out | secondary tile | Load Flow Simulator toolbar (Bus, Line, Transformer, Generator, Grid, Load, Shunt, Storage, HVDC link) |
-| Edit an item | pencil | bare (icon only) or secondary (worded) | Finance vs Cash scenario card · Portfolio `Change method` · Markdown to PDF `Edit` (toggles with eye `Preview`) · JSON Visualiser `Edit as text` (toggles with eye `Tree view`) · DCA and Portfolio `Edit list` · Transmission Line Router land types of your own (draw on the map) |
+| Edit an item | pencil | bare (icon only) or secondary (worded) | Finance vs Cash scenario card · Portfolio `Change method` · Markdown to PDF `Edit` (toggles with eye `Preview`) · JSON & TOON Visualiser `Edit as text` (toggles with eye `Tree view`) · DCA and Portfolio `Edit list` · Transmission Line Router land types of your own (draw on the map) |
 | Reorder by dragging | `⠿` | bare | Sensitivity scenario columns · Portfolio assets · Cost of Living destination columns |
 
 ## Files
@@ -48,12 +48,12 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | Job | Picture | Weight | Where |
 | --- | --- | --- | --- |
 | Save the work to a file | floppy disk | bare in a Quick Start row, boxed in a header or toolbar | every finance tool (`SharedScenario`) · Canvas Builder `Save` · PowerFactory setup |
-| Open a file from this device | open folder | as above | every finance tool (`SharedScenario`) · Canvas Builder `Open` · PowerFactory setup · Sensitivity `CSV` · Video to GIF `Open video` · Online 3D Viewer `Open model` · WEM Checker `Open XLSX` · JSON Visualiser drop zone |
+| Open a file from this device | open folder | as above | every finance tool (`SharedScenario`) · Canvas Builder `Open` · PowerFactory setup · Sensitivity `CSV` · Video to GIF `Open video` · Online 3D Viewer `Open model` · WEM Checker `Open XLSX` · JSON & TOON Visualiser drop zone |
 | Share a chart (download, copy, link, embed) | `Share ⌄`, opening the dropdown list: `⬇ Download as SVG`, `⬇ Download as PNG`, (`⬇ Download as GIF` on an animated chart), `⧉ Copy to clipboard`, `Share as link` (chain-link icon), `</> Embed as HTML` | secondary, its rows as a dropdown's | every chart's toolbar, beside its `⟳` (`SharedShare` folds the chart's `⬇ SVG` `⬇ PNG` `⬇ GIF` `⧉` into it at load) · Load Flow Simulator diagram (with GIF) |
-| Download an export | `⬇` + format | secondary | tables `⬇ CSV` on every chart tool, and inside a chart's Share menu · Sensitivity `⬇ CSV` and per-scenario `⬇` Own / Rent cashflow · Markdown to PDF `⬇ MD` `⬇ PDF` · JSON Visualiser `⬇ JSON` (the document, with its edits) · Video to GIF `⬇ Download GIF` · Online 3D Viewer `⬇ PNG` (the view) · PowerFactory `⬇ .py` / `⬇ .ipynb`, `⬇ Download Template (.xlsx)`, samples `⬇ JSON` · Sankey `⬇ CSV`, `⬇ Download CSV Template` · WEM Checker `⬇ CSV` · Canvas Builder `⬇ PNG` (primary: it is that tool's output) |
-| Copy to the clipboard | `⧉` | secondary, square | inside every chart's Share menu · `⧉ Copy code` in its embed dialog (primary) · Canvas Builder · PowerFactory code · JSON Visualiser · Sankey |
-| Fetch data from the web | `⤓ Load tickers`, `Fetch` | primary / secondary | DCA and Portfolio · Financial Freedom ticker · JSON Visualiser URL |
-| Load a worked example | `Load a sample …` / `Sample` | secondary | Graph Visualiser · JSON Visualiser · Markdown to PDF · Video to GIF · Online 3D Viewer · Canvas Builder |
+| Download an export | `⬇` + format | secondary | tables `⬇ CSV` on every chart tool, and inside a chart's Share menu · Sensitivity `⬇ CSV` and per-scenario `⬇` Own / Rent cashflow · Markdown to PDF `⬇ MD` `⬇ PDF` · JSON & TOON Visualiser `⬇ JSON` `⬇ TOON` (the document, with its edits) · Video to GIF `⬇ Download GIF` · Online 3D Viewer `⬇ PNG` (the view) · PowerFactory `⬇ .py` / `⬇ .ipynb`, `⬇ Download Template (.xlsx)`, samples `⬇ JSON` · Sankey `⬇ CSV`, `⬇ Download CSV Template` · WEM Checker `⬇ CSV` · Canvas Builder `⬇ PNG` (primary: it is that tool's output) |
+| Copy to the clipboard | `⧉` | secondary, square | inside every chart's Share menu · `⧉ Copy code` in its embed dialog (primary) · Canvas Builder · PowerFactory code · JSON & TOON Visualiser · Sankey |
+| Fetch data from the web | `⤓ Load tickers`, `Fetch` | primary / secondary | DCA and Portfolio · Financial Freedom ticker · JSON & TOON Visualiser URL |
+| Load a worked example | `Load a sample …` / `Sample` | secondary | Graph Visualiser · JSON & TOON Visualiser · Markdown to PDF · Video to GIF · Online 3D Viewer · Canvas Builder |
 
 ## Running and viewing
 
@@ -61,8 +61,8 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | --- | --- | --- | --- |
 | Run the tool's computation | `▶ …` | primary | `▶ Run load flow` (Load Flow Simulator) · `▶ Simulate` (DCA, Portfolio, Financial Freedom) · `▶ Generate Code` (PowerFactory) · `▶ Check` (WEM Checker) · `▶ Convert to GIF` (Video to GIF) · `▶ Visualise` (Graph Visualiser) |
 | Compute a side answer | worded | primary, small | `Calculate CAGR` (Rent vs Own) |
-| Reset a chart's zoom or view | `⟳` | secondary, square | every chart cluster · Finance vs Cash 3D view · Online 3D Viewer · JSON Visualiser `⟳ Reset` |
-| Zoom | `+` / `−` | secondary, square | JSON Visualiser · World Clock · Load Flow Simulator diagram (inside the stage, never in a cluster) |
+| Reset a chart's zoom or view | `⟳` | secondary, square | every chart cluster · Finance vs Cash 3D view · Online 3D Viewer · JSON & TOON Visualiser `⟳ Reset` |
+| Zoom | `+` / `−` | secondary, square | JSON & TOON Visualiser · World Clock · Load Flow Simulator diagram (inside the stage, never in a cluster) |
 | Back to my place / now | crosshair · `↩ Back to now` | secondary | World Clock |
 | Show a chart or table | `▾` chevron, last in the head row · chart icon · `Compare` | secondary / bare | every finance tool's tables · Sensitivity per-scenario chart and `Compare` |
 | Play a video | `▶` `◀◀` `▶▶` | secondary, square | Video to GIF player · Online 3D Viewer model animation (`▶` / `❚❚`) |
@@ -101,7 +101,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | Egg Price | size `✕`, `＋ Add size` | bare bin, `+ Add size` | 1, 4 |
 | Cost of Living | destination / row `✕`, picker `×` | bin, backspace key | 1 |
 | Sankey | row `✕`, colour `×`, `✕ Clear`, `＋ Add Flow` | bin, reset arrow, bin `Clear`, `+ Add Flow` | 1, 4 |
-| JSON Visualiser | red-filled `✕` clear, `⊡ Reset`, 🗂️ drop zone | bin (boxed, red on hover), `⟳ Reset`, folder | 1, 2, 4 |
+| JSON & TOON Visualiser | red-filled `✕` clear, `⊡ Reset`, 🗂️ drop zone | bin (boxed, red on hover), `⟳ Reset`, folder | 1, 2, 4 |
 | PowerFactory | four `✕` removes in red boxes | bare bin | 1, 2 |
 | PowerFactory | `⚡ Generate Code`, green `⧉`, `↓ .py`, `↓ JSON`, `↑ JSON`, red `↺` | `▶ Generate Code`, `⧉`, `⬇ .py`, floppy, folder, `↺`, all one weight | 4, 2 |
 | PowerFactory | validation errors marked `✕` | `⚠` | 1 |

@@ -12,73 +12,67 @@ import { DEFS, BAY_KINDS } from '../library.js';
 import { glyph, catOf } from './icons.js';
 import { PART_MIME, dragging } from './stage.js';
 import { fitsWhere } from '../rules.js';
-import { CONN_KINDS, isLive } from '../parts/connection.js';
+import { CONN_KINDS, CONN_GROUPS, onSld } from '../parts/connection.js';
 
-// The tooltip, where the name needs one, and the other words a search should find a part by.
+// [tooltip, other words a search should find a part by]. The tooltip is left empty where the name says it all.
 const DESC = {
-  'bay:line': ['Busbar disconnectors, breaker, CTs, line disconnector with earth switch, CVT, arrester and the line gantry.', 'feeder overhead incomer'],
-  'bay:cable': ['Busbar disconnector, breaker, CTs, line disconnector, arrester and cable sealing end.', 'feeder underground'],
-  'bay:tx': ['Busbar disconnector, breaker, CTs and arrester, and the power transformer it feeds.', 'transformer feeder'],
-  'bay:coupler': ['A breaker between two busbars, with a disconnector to each.', 'bus tie section'],
-  'bay:spare': ['A column kept free for a bay to come.', 'spare future'],
-  bus: ['Goes into the selected switchyard, beside the busbars it has.', 'busbar main reserve transfer'],
-  yard: ['A new voltage level, placed beside what is already on the site.', 'switchyard voltage level'],
-  cb: ['SF6 live tank breaker, one or two breaks a pole.', 'breaker CB circuit'],
-  cbdt: ['Earthed tank with bushings and its own CTs.', 'breaker dead tank'],
-  ds: ['Centre break, double break, vertical break or pantograph: the type is set in its properties.', 'isolator disconnector'],
-  es: ['On its own support, for a point no disconnector earths.', 'earth ground'],
+  'bay:line': ['Disconnectors, breaker, CTs, CVT, arrester and line gantry.', 'feeder overhead incomer earth switch'],
+  'bay:cable': ['Disconnectors, breaker, CTs, arrester and cable sealing end.', 'feeder underground'],
+  'bay:tx': ['Disconnector, breaker, CTs, arrester and the transformer it feeds.', 'power feeder'],
+  'bay:coupler': ['', 'bus tie section breaker disconnector'],
+  'bay:spare': ['', 'spare future column'],
+  bus: ['', 'busbar main reserve transfer'],
+  yard: ['', 'switchyard voltage level'],
+  cb: ['', 'breaker CB circuit SF6 pole'],
+  cbdt: ['Carries its own CTs.', 'breaker dead tank bushings earthed'],
+  ds: ['', 'isolator disconnector centre double vertical break pantograph'],
+  es: ['Freestanding, for a point no disconnector earths.', 'earth ground support'],
   ct: ['', 'CT current'],
   vt: ['', 'VT PT potential inductive'],
-  cvt: ['Also couples power line carrier to the line.', 'CVT CCVT'],
-  sa: ['Metal oxide, with a surge counter.', 'arrester lightning surge'],
-  lt: ['Wave trap in series with the line, for power line carrier.', 'wave trap PLC'],
-  pi: ['Holds a conductor or tube between pieces of equipment.', 'post insulator support'],
-  cse: ['Where a cable meets the overhead connection, on its own structure.', 'cable termination pothead'],
-  gantry: ['Lattice portal where the line enters the bay.', 'portal tower'],
-  'wire:cond': ['From one connection point to another: click the two, and it is routed. A click on the ground between them makes a bend.', 'wire connection dropper jumper ACSR AAC strung'],
-  'wire:tube': ['A rigid tube on its terminals and on post insulators at its bends.', 'wire connection rigid aluminium pipe'],
-  'wire:cable': ['Between cable sealing ends and cable boxes. It takes the trenches where they run.', 'wire connection XLPE underground'],
-  'wire:ctrl': ['From a piece of equipment to a kiosk or the control building, counted in the trenches it runs along.', 'wire multicore protection'],
-  'wire:ew': ['Between two gantry peaks or mast tips. It joins the lightning shielding study.', 'wire shield overhead ground OPGW'],
-  'wire:earth': ['A buried conductor bonding plant to the earth grid.', 'wire ground bonding copper'],
-  tower: ['The first tower or pole of a line outside the site, sized for its voltage. Drawing, Transmission lines outside the fence draws one for every line and cable bay.', 'pylon pole monopole lattice transmission overhead'],
-  tx: ['With its bund, conservator, radiators and bushings, each sized in its properties.', 'transformer power'],
+  cvt: ['Also couples PLC to the line.', 'CVT CCVT power line carrier'],
+  sa: ['', 'arrester lightning surge metal oxide counter'],
+  lt: ['', 'wave trap PLC power line carrier'],
+  pi: ['', 'post insulator support conductor tube'],
+  cse: ['', 'cable termination pothead overhead'],
+  gantry: ['', 'portal tower lattice'],
+  'wire:cond': ['', 'wire connection dropper jumper ACSR AAC strung overhead bare phase terminal busbar bushing'],
+  'wire:tube': ['', 'wire connection rigid aluminium pipe busbar phase post insulator'],
+  'wire:line': ['From a line gantry to a tower or pole outside the fence.', 'wire slack transmission external connection landing dead end'],
+  'wire:cable': ['Runs in the cable trenches. One is laid with it where none is near.', 'wire connection XLPE underground HV MV sealing end switchboard panel box riser'],
+  'wire:lv': ['400 V, from an auxiliary transformer or a generator.', 'wire station service supply 230 V control building switchboard kiosk'],
+  'wire:neu': ['From a transformer neutral to its earthing resistor.', 'wire NER star point'],
+  'wire:earth': ['', 'wire ground bonding copper stud grid bonds'],
+  'wire:ew': ['Counted in the lightning shielding study.', 'wire shield earthwire overhead ground OPGW peak gantry portal mast tower'],
+  'wire:ctrl': ['From equipment to a kiosk, a switchboard or the control building.', 'wire multicore protection breaker disconnector CT VT marshalling box'],
+  tower: ['Drawing style can also add one to every line and cable bay.', 'pylon pole monopole lattice transmission overhead line'],
+  tx: ['', 'transformer power bund conservator radiators bushings'],
   reactor: ['', 'reactor shunt'],
-  capbank: ['On a frame inside its own fence.', 'capacitor shunt'],
-  ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing'],
-  zig: ['Makes a neutral for a delta winding. Drop it on the transformer it earths, or on the end of a bay.', 'zigzag earthing transformer neutral NEC'],
-  aux: ['Station service supply.', 'auxiliary station service'],
-  bld: ['Relay, control and battery rooms, or switchgear, laid out inside.', 'control building relay'],
-  dg: ['Backs up the station supply, in its own enclosure.', 'standby diesel generator genset emergency'],
-  duct: ['Takes the cables of a trench under a road.', 'duct bank crossing sleeve'],
+  capbank: ['Includes its own fence.', 'capacitor shunt frame'],
+  ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
+  zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
+  aux: ['', 'auxiliary station service supply'],
+  bld: ['Relay, control and battery rooms, or switchgear.', 'control building relay'],
+  dg: ['', 'standby diesel generator genset emergency station supply enclosure'],
+  duct: ['Takes a trench\u2019s cables under a road.', 'duct bank crossing sleeve'],
   kiosk: ['', 'kiosk cabinet marshalling'],
-  fw: ['Between oil-filled plant, or facing a building, closer than the fire separation allows.', 'fire wall barrier'],
-  barrier: ['Round equipment whose live parts stand too low to walk under: inside it the height rules give way to the stand-off from the barrier.', 'internal safety fence enclosure screen mesh guard'],
+  fw: ['Where plant stands closer than the fire separation allows.', 'fire wall barrier oil building'],
+  barrier: ['Round live parts too low to walk under.', 'internal safety fence enclosure screen mesh guard'],
   mast: ['', 'lightning mast shield'],
-  trench: ['Drawn on the plan from point to point; it joins the trenches it meets, and goes under a road in ducts.', 'cable trench duct'],
-  road: ['Drawn on the plan from point to point; corners bend and junctions open where it meets other roads.', 'road access'],
+  trench: ['Goes under a road in ducts.', 'cable trench duct'],
+  road: ['', 'road access'],
 };
 
-// On the single line diagram: what the tooltip says, and where a drop goes
+// On the single line diagram, where a part is another thing or goes in another place
 const SLD_DESC = {
-  yard: ['A new voltage level with its main busbar, below the lowest one drawn. Its voltage and scheme are in Properties.', 'switchyard voltage level outdoor'],
-  board: ['Metal-clad or gas-insulated switchgear of a medium voltage, a panel for each bay.', 'switchboard switchgear indoor panel MV medium'],
-  bus: ['Drop it on a voltage level: a second busbar beside its first.', 'busbar main reserve transfer'],
-  tx: ['Drop it on the end of a bay to connect it, on a busbar to give it a bay of its own, or anywhere to place it unconnected. Drag from its free winding to the busbar it feeds.', 'transformer power'],
-  reactor: ['Drop it on the end of a bay, on a busbar, or anywhere to place it unconnected.', 'reactor shunt'],
-  capbank: ['Drop it on the end of a bay, on a busbar, or anywhere to place it unconnected.', 'capacitor shunt'],
-  aux: ['Station service supply. Drop it on the end of a bay, on a busbar, or anywhere.', 'auxiliary station service'],
-  ner: ['Drop it on a transformer: it earths that transformer\'s neutral.', 'NER resistor earthing neutral'],
-  zig: ['Makes a neutral for a delta winding. Drop it on the transformer it earths, on the end of a bay or on a busbar.', 'zigzag earthing transformer neutral NEC'],
-  gantry: ['Where an overhead line leaves the bay. Drop it on the bay.', 'portal line entry overhead'],
-  cse: ['Where a cable leaves the bay. Drop it on the bay.', 'cable termination pothead'],
-  cb: ['Drop it on a bay, where it goes in the circuit. A bay takes the breaker type its switchyard uses.', 'breaker CB circuit'],
-  'bay:coupler': ['A breaker between two busbars, with a disconnector to each. Dropped on a single busbar it is a bus section.', 'bus tie coupler transfer'],
-  'bay:section': ['A breaker in line with a single busbar, a disconnector each side. Drop it between two bays: the busbar is cut there into two sections.', 'bus section sectionaliser sectionalizer tie'],
-  'bay:vt': ['A switchboard panel with a voltage transformer on its busbar section, to measure the busbar voltage.', 'busbar VT voltage transformer metering panel'],
-  'wire:cond': ['Joins any two points: a bay end, a busbar, a side of a piece of equipment or a winding. Click the two.', 'wire connection join jumper dropper'],
-  'wire:tube': ['A rigid tube between any two points. Click the two.', 'wire connection join rigid aluminium pipe'],
-  'wire:cable': ['Between cable sealing ends and cable boxes. Click the two.', 'wire connection join XLPE underground'],
+  yard: ['', 'switchyard voltage level outdoor busbar'],
+  board: ['Metal-clad or gas-insulated.', 'switchboard switchgear indoor panel MV medium voltage'],
+  bus: ['', 'busbar main reserve transfer second'],
+  capbank: ['', 'capacitor shunt'],
+  cb: ['Live or dead tank, as its switchyard.', 'breaker CB circuit'],
+  'bay:section': ['Cuts a single busbar into two sections.', 'bus section sectionaliser sectionalizer tie breaker'],
+  'bay:vt': ['', 'busbar VT voltage transformer metering panel switchboard'],
+  'wire:cond': ['', 'wire connection join jumper dropper'],
+  'wire:cable': ['', 'wire connection join XLPE underground'],
 };
 // The plan's list, in the order a substation is put together: the switchyard, its bays and what goes
 // in them, what joins them, then the plant and the site round them
@@ -88,7 +82,7 @@ const GROUPS = [
   { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'ds', 'es'] },
   { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
   { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
-  { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_KINDS.map(k => 'wire:' + k[0]) },
+  { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_GROUPS.flatMap(([, l]) => l.map(k => 'wire:' + k)), subs: CONN_GROUPS },
   { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
@@ -131,7 +125,7 @@ export function sldEntries() {
     if (t === 'cb') part.brk = true;
     out.push({ key: t, part, name, group: g });
   }
-  for (const [k, name] of CONN_KINDS) if (isLive(k)) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' });
+  for (const [k, name] of CONN_KINDS) if (onSld(k)) out.push({ key: 'wire:' + k, part: { kind: 'wire', type: k }, name, group: 'wire' });
   return out;
 }
 
@@ -148,8 +142,8 @@ export function entries() {
 }
 
 // What the drag card says about where a part can go
-const WHERE = { eq: 'Drop it on a bay', item: 'Drop it on the plan', yard: 'Drop it on the plan', bus: 'Drop it on a switchyard', bay: 'Drop it at a switchyard column, or on a diameter for its second circuit', board: 'Drop it on the plan', 'bay:section': 'Drop it between two bays of a single busbar', 'bay:vt': 'Drop it on a switchboard' };
-const SLD_WHERE = { wire: 'Drop it where the conductor starts', 'bay:section': 'Drop it on a busbar, between two bays', 'bay:vt': 'Drop it on a switchboard', eq: 'Drop it on a bay, where it goes', item: 'Drop it on a bay end, a busbar or anywhere', yard: 'Drop it anywhere on the diagram', board: 'Drop it anywhere on the diagram', bus: 'Drop it on a voltage level', bay: 'Drop it on a busbar, between two bays', ner: 'Drop it on a transformer' };
+const WHERE = { eq: 'On a bay', bus: 'On a switchyard', bay: 'At a switchyard column, or on a diameter for its second circuit', 'bay:section': 'Between two bays of a single busbar', 'bay:vt': 'On a switchboard' };
+const SLD_WHERE = { wire: 'From a marked point', 'bay:section': 'On a busbar, between two bays', 'bay:vt': 'On a switchboard', eq: 'On a bay', item: 'On a bay end, a busbar or anywhere', bus: 'On a voltage level', bay: 'On a busbar, between two bays', ner: 'On a transformer' };
 
 /* The card that follows the pointer while a part is dragged: its symbol, its name and where it
    can go. It sits right of and below the pointer, so the drop point and the preview drawn there
@@ -166,7 +160,7 @@ function dragCard(e, g, sld) {
   card.firstChild.style.setProperty('--cat', catOf(g));
   card.querySelector('b').textContent = e.name;
   const kinds = e.part.kind === 'eq' ? fitsWhere(e.part.type) : null;
-  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : DEFS[e.key]?.route || e.part.kind === 'wire' ? 'Drop it where the line starts' : kinds ? 'Drop it on ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
+  card.querySelector('small').textContent = sld ? (SLD_WHERE[e.key] || SLD_WHERE[e.part.kind] || '') : e.part.kind === 'wire' ? 'From a marked point' : DEFS[e.key]?.route ? '' : kinds ? 'On ' + kinds : (WHERE[e.key] || WHERE[e.part.kind] || '');
   return card;
 }
 
@@ -203,7 +197,13 @@ export function createPalette(app, list, search) {
       if (isOpen) {
         const box = document.createElement('div');
         box.className = 'sdb-cat-items';
-        for (const e of items) box.appendChild(item(e));
+        // (a group with sorts within it: a line of its own over each)
+        let sort = null;
+        for (const e of items) {
+          const s = g.subs && g.subs.find(([, l]) => l.includes(e.part.type));
+          if (s && s !== sort) { sort = s; const t = document.createElement('div'); t.className = 'sdb-cat-sub'; t.textContent = s[0]; box.appendChild(t); }
+          box.appendChild(item(e));
+        }
         cat.appendChild(box);
       }
       list.appendChild(cat);

@@ -417,6 +417,7 @@ export function marshallingBox(g, W, L, z, o = {}) {
     gland(g, x, y + off, z, 0.026);
     d.tube(roundedRun([[x, y + off, z], [x, y + off, ZP + 0.15], [x - 0.15, y + off, ZP]], 0.24), 0.024, 'cable');
   }
+  return [x - 0.15, y, 0];   // where its cables come up
 }
 
 // Half the rail gauge under a tank of length L: 2940 mm, 1435 mm under a short tank
@@ -591,15 +592,13 @@ export function bund(g, D, G) {
   for (const s of fws) fireWallGeom(g, { L: len, H: D.fwH, T, span: 5, build: 'post', yc: s * (by + WT + 0.15 + T / 2), maxD: 0.5, side: s });
 }
 
-export const COOLING = { k: 'cooling', label: 'Cooling', opts: [['ONAN', 'ONAN'], ['ONAF', 'ONAN/ONAF'], ['OFAF', 'OFAF']], def: () => 'ONAF', tip: 'Oil natural, air natural (ONAN); fans added for the higher rating (ONAF); pumped oil and forced air (OFAF).' };
-export const FILL = { k: 'fill', label: 'Bund fill', opts: [['grating', 'Stone on a grating, open pit'], ['stone', 'Pit filled with stone'], ['open', 'Open pit']], def: () => 'grating', tip: '', tipOpts: {
-  grating: 'the pit under the grating stays open, so all of it holds oil.',
-  stone: 'oil fills only the voids between the stones, about 40% of the pit (RUS 1724E-302).',
-  open: 'all of it holds oil. Some utilities allow no stone in the bund at all.' } };
-export const WATER = { k: 'water', label: 'Water allowance', unit: 'm³', min: 0, max: 200, step: 0.5, def: () => 12, tip: 'Held besides 110% of the oil: 20 minutes of fire fighting water at 10 L/s (AS 2067), or the rain of a 5% AEP storm over the bund where that is more.' };
-export const BUNDM = { k: 'bundM', label: 'Bund margin', unit: 'm', min: 0, max: 6, step: 0.1, def: () => 1.5, tip: 'Distance from the transformer (radiators included) to the inside of the bund wall.' };
-export const FW = { k: 'fw', label: 'Fire walls', opts: [['none', 'None'], ['l', 'One end (−y)'], ['r', 'Other end (+y)'], ['both', 'Both ends']], def: () => 'none', tip: 'A wall at an end that faces a neighbour closer than the oil separation G. It runs the length of the bund plus 0.6 m each side.' };
-export const FWTO = { k: 'fwTo', label: 'Fire wall up to', opts: [['cons', 'Top of the conservator'], ['bush', 'Top of the bushings']], def: () => 'cons', when: P => P.fw !== 'none', tip: 'IEC 61936-1 asks the wall to reach the top of the conservator. Some utilities take it to the top of the bushings. The default adds 0.3 m.' };
+export const COOLING = { k: 'cooling', label: 'Cooling', opts: [['ONAN', 'ONAN'], ['ONAF', 'ONAN/ONAF'], ['OFAF', 'OFAF']], def: () => 'ONAF' };
+export const FILL = { k: 'fill', label: 'Bund fill', opts: [['grating', 'Stone on a grating, open pit'], ['stone', 'Pit filled with stone'], ['open', 'Open pit']], def: () => 'grating', tipOpts: {
+  stone: 'oil fills only the voids, about 40% of the pit.' } };
+export const WATER = { k: 'water', label: 'Water allowance', unit: 'm³', min: 0, max: 200, step: 0.5, def: () => 12, tip: 'Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.' };
+export const BUNDM = { k: 'bundM', label: 'Bund margin', unit: 'm', min: 0, max: 6, step: 0.1, def: () => 1.5, tip: 'From the radiators to the inside of the bund wall.' };
+export const FW = { k: 'fw', label: 'Fire walls', opts: [['none', 'None'], ['l', 'One end (−y)'], ['r', 'Other end (+y)'], ['both', 'Both ends']], def: () => 'none', tip: 'Needed at an end closer to a neighbour than the separation G.' };
+export const FWTO = { k: 'fwTo', label: 'Fire wall up to', opts: [['cons', 'Top of the conservator'], ['bush', 'Top of the bushings']], def: () => 'cons', when: P => P.fw !== 'none', tip: 'At least the top of the conservator. The default adds 0.3 m.' };
 export const fwHParam = dims => ({ k: 'fwH', label: 'Fire wall height', unit: 'm', min: 1, max: 20, step: 0.1, def: (c, P) => {
   const G = oilGeom(dims(P));
   return r2((P.fwTo === 'bush' ? G.zc + bushTop(P.hv, 1.12) : G.consTop) + 0.3);

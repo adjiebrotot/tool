@@ -273,7 +273,23 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-overlay .sd-rt-cl { stroke: var(--sd-sel); fill: none; }
 .sd-overlay .sd-rt-snap { fill: var(--sd-paper); stroke: var(--sd-sel); }
 .sd-overlay .sd-rt-snap.is-join, .sd-overlay .sd-rt-snap.is-start { fill: var(--sd-sel); }
-.sd-overlay .sd-pt { fill: var(--sd-paper); stroke: var(--sd-sel); stroke-opacity: .75; }
+/* The connection points a conductor can be joined to while it is run or an end of it dragged */
+.sd-overlay .sd-pt { fill: var(--sd-paper); stroke: var(--sd-sel); }
+.sd-overlay .sd-pt-halo { fill: color-mix(in srgb, var(--sd-sel) 26%, transparent); stroke: none; }
+.sd-overlay .sd-pt-row, .sd-overlay .sd-pt-bus { fill: none; stroke: var(--sd-sel); stroke-linecap: round; stroke-linejoin: round; }
+.sd-overlay .sd-pt-row { stroke-opacity: .3; }
+.sd-overlay .sd-pt-bus { stroke-opacity: .34; }
+/* (sized for the zoom as they are drawn, ui/wiring.js) */
+.sd-svg .sd-overlay :is(.sd-pt, .sd-pt-halo, .sd-pt-row, .sd-pt-bus, .sd-w) { vector-effect: none; }
+.sd-svg .sd-wire-ui .sd-rt-h { vector-effect: none; }
+.sd-overlay .is-idle { opacity: .4; }
+/* (in use already: a dot in its ring, fainter round it) */
+.sd-overlay .sd-pt.is-busy { stroke: var(--sdb-warn); }
+.sd-overlay .sd-pt-in { fill: var(--sdb-warn); stroke: none; }
+.sd-overlay .sd-pt-halo.is-busy { fill: color-mix(in srgb, var(--sdb-warn) 12%, transparent); }
+.sd-overlay .sd-pt-row.is-busy { stroke: var(--sdb-warn); stroke-opacity: .2; }
+.sd-overlay .sd-rt-snap.is-bad { fill: var(--sdb-err); stroke: var(--sdb-err); fill-opacity: .25; }
+.sdb-route-bar.is-none { border-left-color: var(--sdb-err); }
 .sd-rt-handles .sd-rt-h { fill: var(--sd-paper); stroke: var(--sd-sel); cursor: grab; pointer-events: all; }
 .sd-rt-handles .sd-rt-h.is-mid { fill: color-mix(in srgb, var(--sd-sel) 35%, var(--sd-paper)); }
 .sd-rt-handles .sd-rt-h:hover { fill: var(--sd-sel); }
@@ -426,7 +442,6 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-draw-list { padding: 8px 12px 18px; }
 .sdb-draw-sec { padding: 4px 0 12px; }
 .sdb-draw-sec > .sdb-cat-title { display: block; padding: 4px 0 6px; }
-.sdb-draw-sec > .sdb-two { border-top: 0; padding: 0; }
 .sdb-draw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .sdb-draw-grid.is-sym { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sdb-draw-tool { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text); font: inherit; font-size: .79rem; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; box-shadow: none; }
@@ -438,7 +453,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-draw-tool.is-sym .sdb-draw-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sdb-draw-tool.is-sym .sdb-draw-ic { width: 26px; height: 26px; }
 /* The pen: weight and line type, and its colours */
-.sdb-pen > .sdb-two { border-top: 0; padding: 0; }
+.sdb-pen > .field-cols { padding: 0; }
 .sdb-inks { display: flex; gap: 7px; padding: 10px 0 2px; }
 .sdb-ink { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--card-bg); background: var(--ink); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
 .sdb-ink:hover { box-shadow: 0 0 0 1px var(--muted); transform: none; }
@@ -447,7 +462,18 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-ask { position: absolute; z-index: 40; width: 280px; padding: 10px 12px 12px; box-shadow: var(--shadow-lg); }
 .sdb-ask-title { font-weight: 700; font-size: .84rem; margin-bottom: 7px; }
 .sdb-ask textarea { width: 100%; resize: vertical; min-height: 58px; font-size: .86rem; }
-.sdb-ask-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 9px; }
+.sdb-ask-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+/* A connection point in use: change what is on it, or keep both (ui/swap.js) */
+.sdb-overlay.sdb-swap-ov { align-items: center; padding: 16px; }
+.sdb-dlg.sdb-swap { width: min(440px, 100%); height: auto; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow-y: auto; }
+.sdb-swap h2 { margin: 0 0 10px; font-size: 1rem; }
+.sdb-swap-pt { margin-bottom: 12px; }
+.sdb-swap-t { font-weight: 700; font-size: .86rem; margin-bottom: 3px; }
+.sdb-swap-on { margin: 0 0 4px; padding-left: 18px; font-size: .84rem; }
+.sdb-swap-pick { display: grid; gap: 3px; margin-bottom: 5px; font-size: .8rem; }
+.sdb-swap-pick select { width: 100%; }
+.sdb-swap-q { margin: 0 0 4px; font-size: .84rem; }
+.sdb-pt .field-sub.is-over { color: var(--sdb-warn); }
 .sdb-pal-head { padding: 8px 10px 6px; }
 .sdb-pal-search { width: 100%; padding: 7px 11px; font-size: .86rem; }
 .sdb-pal-list { flex: 1 1 auto; overflow-y: auto; padding: 2px 8px 18px; overscroll-behavior: contain; }
@@ -460,6 +486,8 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-cat-chev { color: var(--muted); width: 1em; text-align: center; }
 .sdb-cat-items { display: flex; flex-direction: column; gap: 1px; padding: 1px 0 4px; }
 .sdb-pal-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; cursor: grab; color: var(--text); font: inherit; font-size: .84rem; line-height: 1.3; text-align: left; user-select: none; }
+.sdb-cat-sub { padding: 7px 8px 2px; font-size: .72rem; font-weight: 600; color: var(--muted); }
+.sdb-cat-sub:first-child { padding-top: 3px; }
 .sdb-pal-item:hover, .sdb-pal-item:focus-visible { background: var(--input-bg); border-color: var(--border); outline: none; }
 .sdb-pal-item:focus-visible { border-color: var(--accent); }
 .sdb-pal-item.is-dim { opacity: .55; }
@@ -516,7 +544,7 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-fold > summary > span:first-child { flex-shrink: 0; }
 .sdb-fold > summary:not(:has(.sdb-fold-sum))::after { margin-left: auto; }
 .sdb-fold > .sdb-link { display: block; margin: 8px 0 2px auto; }
-.sdb-fold > .field-row:nth-child(2), .sdb-fold > .sdb-two:nth-child(2), .sdb-fold > .sdb-two:nth-child(2) > .field-row { border-top: 0; }
+.sdb-fold > .field-row:nth-child(2), .sdb-fold > .field-cols:nth-child(2) { border-top: 0; }
 .sdb-pt { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-bg); font-size: .82rem; }
 .sdb-pt-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .sdb-pt-t .sdb-link { text-align: left; }
@@ -538,6 +566,8 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-crumbs button { border: 0; background: transparent; padding: 1px 3px; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; border-radius: 4px; }
 .sdb-crumbs button:hover { text-decoration: underline; }
 .sdb-insp .field-group { margin-top: 12px; }
+/* A group that ends on a list, a note or a button closes with the air a row leaves under it */
+.sdb-insp .field-group > :last-child:not(.field-row, .field-cols, .toggle-row, .slider-block, .sdb-part), .sdb-qb .field-group > .sdb-cir:last-child { margin-bottom: 8px; }
 .sdb-insp .group-title { display: flex; align-items: center; gap: 8px; }
 .sdb-insp .group-title .sdb-link { margin-left: auto; }
 .sdb-insp .field-row { padding: 8px 0 10px; gap: 6px; }
@@ -558,18 +588,9 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-insp .affix-wrap .affix-input.has-suffix { padding-right: 46px; }
 .sdb-insp select { --sel-pad: 28px; width: 100%; padding-top: 8px; padding-bottom: 8px; padding-left: 11px; font-size: .88rem; }
 .sdb-insp .field-sub { font-size: .76rem; }
-/* Two fields to a line are one row of the panel: one hairline over the whole line, as over a
-   single field (never one over each half), and the two fields' labels, boxes and notes on
-   shared tracks (subgrid), so a label that wraps lifts its neighbour's label, not its box. The
-   Quick Builder's lines of three and four are built the same way. */
-.sdb-two, .sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { display: grid; grid-template-rows: auto auto auto; column-gap: 12px; row-gap: 0; border-top: 1px solid var(--border); padding: 8px 0 10px; }
-.sdb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sdb-two.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
-.sdb-qb .sdb-three-col, .sdb-qb .sdb-four-col { padding: 6px 0 8px; }
-.sdb-two > .field-row, .sdb-qb .sdb-three-col > .field-row, .sdb-qb .sdb-four-col > .field-row { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; padding: 0; border-top: 0; min-width: 0; }
-.sdb-two > .field-row > .sdb-lab, .sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { align-self: end; margin-bottom: 6px; }
-.sdb-two > .field-row > .field-sub, .sdb-qb .sdb-three-col > .field-row > .field-sub, .sdb-qb .sdb-four-col > .field-row > .field-sub { margin-top: 4px; }
-.sdb-qb .sdb-three-col > .field-row > .sdb-lab, .sdb-qb .sdb-four-col > .field-row > .sdb-lab { margin-bottom: 5px; }
+/* Fields on one line (shared.css .field-cols) are padded as a single field is in the same form */
+.sdb-insp .field-cols, .sdb-ds-form .field-cols { padding: 8px 0 10px; }
+.sdb-qb .field-cols { padding: 6px 0 8px; }
 .sdb-custom .affix-input { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .sdb-reset { min-width: 24px; height: 24px; padding: 0; color: var(--muted); font-size: 15px; border-radius: var(--radius-sm); }
 .sdb-reset:hover { color: var(--accent-strong); background: var(--input-bg); }
@@ -766,8 +787,6 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb .affix-wrap { width: 100%; }
 .sdb-qb .affix-wrap .affix-input.has-suffix { padding-right: 44px; }
 .sdb-qb select { --sel-pad: 28px; width: 100%; padding-top: 7px; padding-bottom: 7px; padding-left: 10px; font-size: .86rem; }
-.sdb-qb .sdb-three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
-.sdb-qb .sdb-four-col { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
 .sdb-qb .toggle-row { padding: 7px 0; }
 .sdb-qb-sum { margin: 10px 0 0; padding: 9px 12px; border-radius: var(--radius-md); background: var(--info-bg); color: var(--info-text); font-size: .8rem; line-height: 1.5; }
 .sdb-qb-failed { background: var(--warning-bg); color: var(--warning-text); }
@@ -812,8 +831,7 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-qb-works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
 
 /* The Quick Builder's lines and cables: the land with a stroke where each crosses it, the Add row, the list (ui/circuits.js) */
-.sdb-cir .sdb-cir-sub { margin: 0 0 8px; line-height: 1.5; }
-.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; }
+.sdb-cir-wrap { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
 .sdb-cir-fig { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--sd-paper); line-height: 0; }
 .sdb-cir-svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; font-family: inherit; }
 .sdb-cir-plot { fill: var(--sd-stone); stroke: var(--sd-soft); stroke-width: 1.2; stroke-dasharray: 6 3; }
@@ -839,9 +857,8 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-k::before { content: ''; width: 16px; height: 0; border-top: 2px solid var(--sd-ink); }
 .sdb-cir-k-lv::before { border-top-color: var(--sd-cond); }
 .sdb-cir-k-cab::before { border-top-style: dashed; }
-.sdb-cir-add { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0 8px; align-items: end; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 4px; }
-.sdb-cir-add > .field-row { padding: 6px 0 8px; }
-.sdb-cir-addbtn { margin-bottom: 8px; padding: 7px 14px; font-size: .84rem; }
+.sdb-cir > .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; column-gap: 8px; border-top: 1px solid var(--border); margin-top: 10px; }
+.sdb-cir-addbtn { padding: 7px 14px; font-size: .84rem; }
 .sdb-cir-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .sdb-cir-row { display: grid; grid-template-columns: 22px repeat(3, minmax(0, 1fr)) 26px; gap: 6px; align-items: center; }
 .sdb-qb .sdb-cir-row select { padding-top: 4px; padding-bottom: 4px; padding-left: 7px; font-size: .78rem; --sel-pad: 22px; }
@@ -849,10 +866,10 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-cir-row-off select { opacity: .5; }
 .sdb-cir-del { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
 .sdb-cir-del svg { width: 15px; height: 15px; }
-.sdb-cir .sdb-cir-count { margin: 6px 0 0; }
+.sdb-cir .sdb-cir-note { margin: 6px 0 0; }
 @media (max-width: 560px) {
-  .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sdb-cir-addbtn { grid-column: span 3; justify-self: start; }
+  .sdb-cir > .sdb-cir-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sdb-cir-add > .sdb-cir-addbtn { grid-area: 4 / 1 / auto / -1; justify-self: start; margin-top: 8px; }
   .sdb-cir-row { grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 26px; gap: 4px; }
 }
 .sdb-qb-plotrow .sdb-qb-plot-sum { margin-top: 6px; }
@@ -935,6 +952,8 @@ body.sdb-modal-open { overflow: hidden; }
 }
 @media (max-width: 767px) {
   .sdb-route-bar { max-width: calc(100% - 24px); width: max-content; font-size: .78rem; }
+  .sdb-route-bar:has(> .sdb-route-kind) { flex-wrap: wrap; justify-content: space-between; padding: 8px 8px 8px 12px; gap: 6px 10px; }
+  .sdb-route-bar > .sdb-route-kind ~ .sdb-route-txt { order: 3; flex-basis: 100%; }
   .sdb-app { --sdb-dock-top: 106px; }
   .sdb-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
   .sdb-brand { padding: 6px 10px; flex: 1 1 0; min-width: 0; max-width: none; }
@@ -963,12 +982,12 @@ body.sdb-modal-open { overflow: hidden; }
   .sdb-viewbar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
   .sdb-viewbar:has(> :nth-child(4)) { border-radius: var(--radius-md); }
   .sdb-viewbar .sdb-roofs { border-left: 0; }
-  .sdb-qb .sdb-four-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
   .sdb-overlay { padding: 58px 0 0; align-items: stretch; }
   .sdb-dlg { width: 100%; max-height: none; height: 100%; border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
-  .sdb-qb .sdb-three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdb-qb .field-cols.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sdb-qb .field-cols.is-3 > :nth-child(n + 3) { margin-top: 10px; }
   .sdb-tpls { grid-template-columns: minmax(0, 1fr); }
 }
 /* A narrow phone: the four views and every tool stay on one toolbar line */

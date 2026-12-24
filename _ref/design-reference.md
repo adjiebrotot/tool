@@ -718,17 +718,79 @@ outside any box rather than in a one-row group.
 </div>
 ```
 
+- **Every heading has its hairline**, drawn by the `.group-title` itself, so a group that opens on
+  a table, a drawing, an upload box or a note looks like its neighbours. Never add that line to
+  the first block, and never take it off.
 - Every `.field-row`, `.toggle-row` and `.slider-block` in a group is ruled off from
-  the one above it, the first included, so hiding a row never leaves a doubled or
-  missing hairline. Drop any inline `border-top:none;padding-top:0` a row carried as
+  the one above it, so hiding a row never leaves a doubled or missing hairline (the first row's
+  line and the heading's lie on each other). Drop any inline `border-top:none;padding-top:0` a row carried as
   the first thing in its panel.
 - `.fg-sub` is a plain wrapper for a run of rows that show or hide as one (a Simple /
-  Detailed mode). Its rows are ruled like the group's own.
+  Detailed mode, the fields an option brings). Its rows are ruled like the group's own, the first
+  included. Inside a group use this, never `.field-stack`, which leaves the first row unruled.
+- **A note is not a row.** A `.field-sub`, `.note` or `.derived` under a row explains that row and
+  takes no line of its own.
+- **A group closes with air**: 8px or more under its last word or box. A row brings its own; a
+  tool's own block (a table, chips, a list, a row of buttons) needs a bottom padding or margin.
 - The first group in a `.ctrl-panel` sits flush with the panel's padding.
 
 The older bare `.section-label` (an uppercase label with an underline, rows loose
 below it) is still used for headings that sit over something other than form rows,
 such as the loaded-asset chips in the DCA Data tab. Do not use it to head form rows.
+
+### Fields on one line (`.field-cols`)
+
+Two fields side by side, or three with `.is-3`, are **one row** of the form. Wrap them; never
+lay `.field-row`s out in a grid or a flex row of your own.
+
+```html
+<div class="field-cols is-3">
+  <div class="field-row">…Voltage…</div>
+  <div class="field-row">…Type…</div>
+  <div class="field-row">…Side…</div>
+  <button class="btn-secondary">Add</button>   <!-- optional: ends the row, on the boxes' line -->
+</div>
+```
+
+- The labels, the boxes and the notes share tracks (subgrid): a label that wraps lifts its
+  neighbour's label, not its box.
+- The wrapper has the row's padding and its line; the fields inside have neither, even where a
+  tool pads its own `.field-row`s. To pad the row, pad `.field-cols`.
+- With a button, or on a phone, set `grid-template-columns` on the wrapper and nothing else.
+
+### The hairline belongs to the stack
+
+A field cannot know whether it stands under another or beside it, so **it never draws a line of
+its own**. The Substation Designer's Add row had one stray line over two of its three fields
+because `.field-row` used to. What stacks the rows rules them off:
+
+| The rows are in | The line comes from |
+| --- | --- |
+| `.field-group`, or a `.fg-sub` in one | shared.css, under the heading and over every row |
+| `.ctrl-panel` | shared.css, between the rows |
+| Any other box: a dialog's body, a card's fold, rows shown together | add `.field-stack` to the box: between the rows |
+
+Never write a border on a bare `.field-row`, `.field-cols` or `.slider-block` in a tool's
+stylesheet, and never cancel one with `border-top: none`: if a line is in the wrong place, the
+rows are in the wrong kind of box.
+
+**A drawing keeps room for its words.** An inline SVG cuts what runs past its edge, so the
+margin round a diagram is worked out from what stands furthest out (a stroke, then the number
+beyond it, then half the number's height), not guessed.
+
+### One look for a shared part
+
+A segmented control's picked option is `--accent-strong`, an on and off switch is the shared
+`.toggle-switch`, and a slider names both ends and takes a typed value (`SharedSlider`, automatic on
+the finance tools; any other calls `SharedSlider.scan()` once). Use the shared markup and leave its
+colours, sizes and weights out of the tool's stylesheet: every tool that had drifted held a private
+copy of one of these.
+
+Check all of this with `node _ref/layout-check.mjs <tool>`, at a desk's width and a phone's: no line
+missing, doubled or over part of a row, no group flush with its edge, no words cut at a drawing's
+edge, no shared part with a look of its own. It opens every tab, the Detailed forms and the switches;
+`--every` also tries each option of each control. A form that shows only after a click or a file (a
+dialog, an inspector, a video) is opened from `STATES` in that file: add yours.
 
 ### Slider Block
 
@@ -744,8 +806,8 @@ such as the loaded-asset chips in the DCA Data tab. Do not use it to head form r
 ```
 
 ```css
-.slider-block { padding: 12px 0 16px; border-top: 1px solid var(--border); }
-.slider-block:first-of-type { border-top: none; padding-top: 4px; }
+.slider-block { padding: 12px 0 16px; }   /* its line: the stack's, see above */
+.slider-block:first-of-type { padding-top: 4px; }
 .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
 .slider-label { font-weight: 700; font-size: 0.9rem; }
 .slider-value {
@@ -773,8 +835,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 ```
 
 ```css
-.field-row { display: flex; flex-direction: column; gap: 5px; padding: 10px 0 14px; border-top: 1px solid var(--border); }
-.field-row:first-of-type { border-top: none; }
+.field-row { display: flex; flex-direction: column; gap: 5px; padding: 10px 0 14px; }   /* its line: the stack's, see above */
 .field-label { font-weight: 700; font-size: 0.9rem; }
 .field-sub { color: var(--muted); font-size: 0.8rem; line-height: 1.35; margin-top: 2px; }
 
@@ -1168,7 +1229,7 @@ body.light .radio-opt.selected { background: rgba(139,184,248,0.10); }
 ```
 
 ```css
-.toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.toggle-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }   /* its line: the stack's */
 .toggle-label { font-weight: 700; font-size: 0.88rem; flex: 1; }
 
 .toggle-switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
@@ -1423,6 +1484,9 @@ Done on screen halfway down the form and every way out to keep an edit.
 ---
 
 ## Tooltips
+
+The `ui-copy` skill (`.claude/skills/ui-copy/`) carries these rules for every text in a tool, with the
+questions to ask of each and a checker that reads the source, messages and hidden states included.
 
 ### What a tooltip is allowed to say
 

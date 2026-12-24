@@ -511,12 +511,12 @@ def({
   type: 'mast', name: 'Lightning mast', short: 'Lightning mast', group: 'site', desig: 'LM1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { z: { k: 'h' } },
-  params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10), tip: 'Ground to the tip of the air terminal. A taller mast has a wider foot, more sections and more holding-down bolts, for the wind.' },
-    { k: 'finial', label: 'Air terminal length', unit: 'm', min: 0.5, max: 3, step: 0.05, def: (c, P) => r2(Math.min(3, Math.max(1.5, 0.09 * P.h))), tip: 'Included in the overall mast height. The shielding study uses the tip elevation. Up to 1 m it is a single rod; a longer one stands in a tube.' },
-    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice', tip: 'Lattice is a square tower of bolted angles. Tubular is a tapered pole folded from plate, its sections slipped one over the other.' },
-    { k: 'lights', label: 'Floodlights', opts: [['none', 'None'], ['flood', 'Floodlights']], def: () => 'none', tip: 'Yard floodlights carried on the mast. A lattice mast takes a lamp platform with a handrail. A tubular mast lowers its lamps to the ground, by tilting or on a ring.' },
-    { k: 'lower', label: 'Lamps come down', opts: [['tilt', 'By tilting the mast'], ['ring', 'On a winched ring']], def: () => 'tilt', when: P => P.style === 'tubular' && P.lights === 'flood', tip: 'A tilt-down mast is hinged near its base and needs clear ground to lie on. A high mast, usually 20 m or more, lowers a ring of lamps from its head with a winch behind the door at its foot.' },
-    { k: 'mark', label: 'Aircraft warning', opts: [['none', 'None'], ['light', 'Red lights'], ['bands', 'Red lights and painted bands']], def: () => 'none', tip: 'For a mast that stands near an airfield. ICAO Annex 14: low intensity lights at the top under 45 m, medium intensity from there with low ones halfway up; seven bands of red and white, red at both ends.' }],
+  params: [{ k: 'h', label: 'Height', unit: 'm', min: 5, max: 60, step: 0.5, def: c => Math.round((c.spanZ || 12) + 10) },
+    { k: 'finial', label: 'Air terminal length', unit: 'm', min: 0.5, max: 3, step: 0.05, def: (c, P) => r2(Math.min(3, Math.max(1.5, 0.09 * P.h))), tip: 'Included in the height.' },
+    { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel']], def: c => tubularAt(c.Um || 145) ? 'tubular' : 'lattice' },
+    { k: 'lights', label: 'Floodlights', opts: [['none', 'None'], ['flood', 'Floodlights']], def: () => 'none', tipOpts: P => P.style === 'tubular' ? {} : { flood: 'on a platform with a handrail.' } },
+    { k: 'lower', label: 'Lamps come down', opts: [['tilt', 'By tilting the mast'], ['ring', 'On a winched ring']], def: () => 'tilt', when: P => P.style === 'tubular' && P.lights === 'flood', tipOpts: { tilt: 'it needs clear ground to lie on.', ring: 'for a high mast, usually 20 m or more.' } },
+    { k: 'mark', label: 'Aircraft warning', opts: [['none', 'None'], ['light', 'Red lights'], ['bands', 'Red lights and painted bands']], def: () => 'none', tip: 'For a mast near an airfield: low intensity lights under 45 m, medium from there (ICAO Annex 14).' }],
   build(P) {
     const g = new Geo(), h = P.h, flood = P.lights === 'flood', pole = P.style === 'tubular';
     const M = pole ? tubular(g, P) : lattice(g, P);

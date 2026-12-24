@@ -61,21 +61,14 @@ function heightBar(g, x, W, veh) {
 def({
   type: 'road', name: 'Road', short: 'Road', group: 'site', desig: 'RD1', kind: 'item', route: true,
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 2, max: 600, step: 0.5, def: () => 30, hide: true },
-    { k: 'W', label: 'Width', unit: 'm', min: 2, max: 15, step: 0.1, def: () => 4.5, tip: 'Kerb face to kerb face. 5 to 6 m for transformer delivery, 3.5 to 4 m for inspection.' },
-    { k: 'surf', label: 'Surface', opts: [['asph', 'Asphalt'], ['conc', 'Concrete slab'], ['grav', 'Crushed rock, unsealed']], def: () => 'asph', tip: '', tipOpts: {
-      asph: 'asphalt and base 250 mm thick on 200 mm of sub-base.',
-      conc: 'a slab 200 mm thick, 250 mm on a road 5 m wide or more, on 150 mm of sub-base, cut by sealed joints into panels up to 5 m long.',
-      grav: '150 mm of compacted rock on 150 mm of sub-base. It takes no paint.' } },
-    { k: 'veh', label: 'Tallest vehicle', unit: 'm', min: 1.5, max: 8, step: 0.1, def: () => 4.5, tip: 'The height the checks keep clear of live parts over and beside this road, and the height a height bar shows: the vehicle with its load, 4.5 m for a low loader, about 2.5 to 3 m for an inspection vehicle.' },
-    { k: 'bar', label: 'Height bar', opts: [['none', 'None'], ['both', 'At both ends'], ['start', 'At the start'], ['end', 'At the far end']], def: () => 'none', tip: 'A yellow bar over the road that stops a load taller than the tallest vehicle before it reaches live conductors. Its top lifts off for a larger load.' },
-    { k: 'R', label: 'Corner radius', unit: 'm', min: 1, max: 40, step: 0.5, def: () => 12, tip: 'Inside kerb radius where it turns a corner; a branch off another road turns in on half of it. 9 to 15 m lets a low loader carrying a transformer turn.' },
-    { k: 'widen', label: 'Bend widening', opts: [['off', 'None: one width all round the bend'], ['auto', 'For a 24 m low loader, on a road 5 m wide or more'], ['rigid', 'For a rigid truck or mobile crane']], def: () => 'off', tip: '', tipOpts: {
-      off: 'the kerbs are arcs about one centre, the corner radius inside and that plus the width outside.',
-      auto: 'the inside of the bend is paved out to the low loader\'s swept path.',
-      rigid: 'the inside of the bend is paved out to the swept path of a truck with a 7.6 m wheelbase. A wide road on an easy bend needs none.' } },
+    { k: 'W', label: 'Width', unit: 'm', min: 2, max: 15, step: 0.1, def: () => 4.5, tip: 'Between kerb faces. 5 to 6 m for transformer delivery, 3.5 to 4 m for inspection.' },
+    { k: 'surf', label: 'Surface', opts: [['asph', 'Asphalt'], ['conc', 'Concrete slab'], ['grav', 'Crushed rock, unsealed']], def: () => 'asph' },
+    { k: 'veh', label: 'Tallest vehicle', unit: 'm', min: 1.5, max: 8, step: 0.1, def: () => 4.5, tip: 'With its load. The checks keep it clear of live parts.' },
+    { k: 'bar', label: 'Height bar', opts: [['none', 'None'], ['both', 'At both ends'], ['start', 'At the start'], ['end', 'At the far end']], def: () => 'none', tip: 'Stops a load over the tallest vehicle before it reaches live conductors.' },
+    { k: 'R', label: 'Corner radius', unit: 'm', min: 1, max: 40, step: 0.5, def: () => 12, tip: 'Inside kerb. 9 to 15 m lets a low loader turn.' },
+    { k: 'widen', label: 'Bend widening', opts: [['off', 'None: one width all round the bend'], ['auto', 'For a 24 m low loader, on a road 5 m wide or more'], ['rigid', 'For a rigid truck or mobile crane']], def: () => 'off', tipOpts: { rigid: 'for a 7.6 m wheelbase.' } },
     { k: 'kerb', label: 'Kerbs', opts: [['both', 'Both sides'], ['l', 'Left side only'], ['r', 'Right side only'], ['mount', 'Both sides, sloped to drive over'], ['flush', 'Both sides, flush with the road'], ['none', 'None']], def: () => 'both' },
-    { k: 'cl', label: 'Centre line', opts: [['on', 'On the plan'], ['paint', 'Painted on the road, with edge lines'], ['off', 'Not shown']], def: () => 'on', tip: '', tipOpts: {
-      paint: 'white lines along both edges, and a broken one down the middle of a road 4.9 m wide or more.' } },
+    { k: 'cl', label: 'Centre line', opts: [['on', 'On the plan'], ['paint', 'Painted on the road, with edge lines'], ['off', 'Not shown']], def: () => 'on' },
     { k: 'tag', label: 'Label on the plan', opts: [['on', 'Shown'], ['off', 'Not shown']], def: () => 'on' }],
   build(P, ctx) {
     const g = new Geo(), L = P.L, W = P.W, w = W / 2, N = (ctx && ctx.net) || ALONE(), [E0, E1] = N.ends;

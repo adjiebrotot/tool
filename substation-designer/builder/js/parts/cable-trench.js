@@ -37,12 +37,12 @@ export function rackOf(wi, hi) {
 def({
   type: 'trench', name: 'Cable trench', short: 'Cable trench', group: 'site', desig: 'W1', kind: 'item', route: true,
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 0.5, max: 400, step: 0.5, def: () => 20, hide: true },
-    { k: 'W', label: 'Width', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.9, tip: 'Outside width of the precast section. From 1.4 m there are cable racks on both walls.' },
-    { k: 'D', label: 'Depth', unit: 'm', min: 0.3, max: 2.5, step: 0.05, def: (c, P) => r2(Math.max(0.6, Math.min(1.5, 0.3 + 0.7 * P.W))), tip: 'Finished ground level to the underside of the base. A deeper trench has more tiers of racks, 200 to 300 mm apart.' },
-    { k: 'cover', label: 'Cover type', opts: [['conc', 'Precast concrete'], ['steel', 'Chequer plate'], ['grp', 'Composite (GRP)']], def: () => 'conc', tip: 'Composite and chequer plate covers are lifted by hand. Concrete ones often need a lifter.' },
-    { k: 'coverT', label: 'Cover thickness', unit: 'm', min: 0.05, max: 0.18, step: 0.01, def: () => 0.08, tip: 'Concrete 50 to 75 mm thick carries people. A cover for vehicles is 100 mm or more, and a concrete one then has steel edges.' },
-    { k: 'cv', label: 'Cover length', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'Length of each cover along the trench; a joint shows between them. Concrete covers over 90 kg all have lifting sockets, lighter ones one in six.' },
-    { k: 'open', label: 'Covers lifted', min: 0, max: 6, step: 1, def: () => 0, tip: 'Covers taken off in the middle of the trench and stacked beside it, to show the racks and cables in 3D. The drawings show it closed.' },
+    { k: 'W', label: 'Width', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.9, tip: 'Outside the section. From 1.4 m it has racks on both walls.' },
+    { k: 'D', label: 'Depth', unit: 'm', min: 0.3, max: 2.5, step: 0.05, def: (c, P) => r2(Math.max(0.6, Math.min(1.5, 0.3 + 0.7 * P.W))), tip: 'To the underside of the base. A deeper one has more tiers of racks.' },
+    { k: 'cover', label: 'Cover type', opts: [['conc', 'Precast concrete'], ['steel', 'Chequer plate'], ['grp', 'Composite (GRP)']], def: () => 'conc', tipOpts: { conc: 'often needs a lifter.' } },
+    { k: 'coverT', label: 'Cover thickness', unit: 'm', min: 0.05, max: 0.18, step: 0.01, def: () => 0.08, tip: P => P.cover === 'conc' ? '50 to 75 mm carries people, 100 mm or more vehicles.' : '' },
+    { k: 'cv', label: 'Cover length', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75 },
+    { k: 'open', label: 'Covers lifted', min: 0, max: 6, step: 1, def: () => 0, tip: 'In the 3D view only.' },
     { k: 'tag', label: 'Label on the plan', opts: [['on', 'Shown'], ['off', 'Not shown']], def: (c, P) => P.L >= 12 ? 'on' : 'off' }],
   build(P, ctx) {
     const g = new Geo(), W = P.W, D = P.D, t = Math.min(0.1, Math.max(0.06, W * 0.1)), base = BASE, up = UP, ct = P.coverT;

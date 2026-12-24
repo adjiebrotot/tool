@@ -281,20 +281,20 @@ def({
   type: 'cbdt', name: 'Circuit breaker (dead tank)', short: 'Dead tank breaker', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay',
   params: [
     STATE('cbdt'),
-    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame, one mechanism'], ['pole', 'A frame and a mechanism per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Gang operated on one frame up to 245 kV. Above it each pole has its own frame and mechanism (GE DT, Siemens SPS2 362 kV).' },
-    { k: 'pp', label: 'Pole spacing', unit: 'm', min: 0.5, max: 6, step: 0.05, def: c => r2(interp(DT_PP, c.Um)[0]), when: P => P.frame !== 'pole', tip: 'Centre to centre of the tanks on the common frame, closer than the yard\'s phase spacing. Siemens SPS2 has 0.85 m from 123 to 245 kV.' },
-    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1, max: 6, step: 0.05, def: c => r2(1.75 + 0.0018 * c.Um), tip: 'The frame\'s legs take the height. The cabinet stays where a hand reaches its handles, its floor no more than 1.36 m up, as on SPS2-145. About 2.05 m on GE DT1-145 and 2.25 m on Siemens SPS2-145.' },
-    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(DT_BUSH, c.Um)[0]), tip: 'From the maker\'s outline: a little over the external strike distance to ground.' },
-    { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 0, max: 40, step: 1, def: () => 22, tip: 'How far each pole\'s two bushings lean apart along the pole, in a V. Makers\' drawings show 11 to 16°, 14° at 550 kV.' },
+    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame, one mechanism'], ['pole', 'A frame and a mechanism per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
+    { k: 'pp', label: 'Pole spacing', unit: 'm', min: 0.5, max: 6, step: 0.05, def: c => r2(interp(DT_PP, c.Um)[0]), when: P => P.frame !== 'pole', tip: 'The breaker\'s own, closer than the yard\'s phase spacing.' },
+    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1, max: 6, step: 0.05, def: c => r2(1.75 + 0.0018 * c.Um) },
+    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(DT_BUSH, c.Um)[0]), tip: 'A little over the strike distance to ground.' },
+    { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 0, max: 40, step: 1, def: () => 22, tip: 'Of each bushing from vertical, along the pole.' },
     { k: 'lean', label: 'Outer pole lean', unit: '°', min: 0, max: 35, step: 1, def: (c, P) => {
       if (P.frame === 'pole') return 0;
       const s = ((c.p || P.pp) - P.pp) / dt.Lc(P, c);
       return s <= 0 ? 0 : Math.round(Math.min(30, Math.asin(Math.min(0.5, s)) * 180 / Math.PI));
-    }, when: P => P.frame !== 'pole', tip: 'How far the outer poles\' bushings lean out across the phases, so their terminals keep the phase to phase clearance on a compact frame. 30° on Siemens SPS2.' },
+    }, when: P => P.frame !== 'pole', tip: 'Across the phases, to keep their clearance at the terminals.' },
     MAT,
-    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Normal current. IEC 62271-1 preferred values: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A. More current takes a thicker stud and terminal pad, with eight bolt holes above 3150 A.' },
-    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'IEC 62271-100 preferred values: 16, 20, 25, 31.5, 40, 50, 63 kA. More takes a wider tank and a larger mechanism, and from 300 kV two breaks in series over 63 kA.' },
-    { k: 'heat', label: 'Tank heaters', opts: [['no', 'None'], ['yes', 'Fitted']], def: () => 'no', tip: 'Heating blankets under the tanks for sites colder than about -30 °C, where SF6 would turn liquid at its working pressure.' },
+    { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Preferred: 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000 A.' },
+    { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'Preferred: 16, 20, 25, 31.5, 40, 50, 63 kA.' },
+    { k: 'heat', label: 'Tank heaters', opts: [['no', 'None'], ['yes', 'Fitted']], def: () => 'no', tip: 'For sites colder than about -30 °C, where SF6 would turn liquid.' },
   ],
   len: (P, c) => 2 * dt.reach(P, c) + 0.2,
   build(P, ctx) {

@@ -21,46 +21,50 @@
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>JSON Visualiser: Large JSON File Viewer | Adjie Brotools</title>
-<meta name="description" content="Explore large nested JSON as an interactive, lazily loaded tree. Handles millions of keys and values, entirely in your browser with no upload.">
+<title>JSON &amp; TOON Visualiser: Large File Viewer | Adjie Brotools</title>
+<meta name="description" content="Open large JSON and TOON (.toon) files as an interactive tree, edit them, and convert JSON to TOON or TOON to JSON. Handles millions of keys, with no upload.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tool.adjiebrotots.com/jsonvisualiser/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="JSON Visualiser">
-<meta property="og:description" content="Explore large nested JSON as an interactive, lazily loaded tree. Handles millions of keys and values, entirely in your browser with no upload.">
+<meta property="og:title" content="JSON &amp; TOON Visualiser">
+<meta property="og:description" content="Open large JSON and TOON (.toon) files as an interactive tree, edit them, and convert JSON to TOON or TOON to JSON. Handles millions of keys, with no upload.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/jsonvisualiser/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:image" content="https://tool.adjiebrotots.com/og/jsonvisualiser.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="JSON Visualiser, a free tool on Adjie Brotools">
+<meta property="og:image:alt" content="JSON &amp; TOON Visualiser, a free tool on Adjie Brotools">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="JSON Visualiser">
-<meta name="twitter:description" content="Explore large nested JSON as an interactive, lazily loaded tree. Handles millions of keys and values, entirely in your browser with no upload.">
+<meta name="twitter:title" content="JSON &amp; TOON Visualiser">
+<meta name="twitter:description" content="Open large JSON and TOON (.toon) files as an interactive tree, edit them, and convert JSON to TOON or TOON to JSON. Handles millions of keys, with no upload.">
 <meta name="twitter:image" content="https://tool.adjiebrotots.com/og/jsonvisualiser.jpg">
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "JSON Visualiser",
+  "name": "JSON & TOON Visualiser",
+  "alternateName": ["JSON Visualiser", "TOON Visualiser", "TOON Viewer", "JSON to TOON Converter", "TOON to JSON Converter"],
   "url": "https://tool.adjiebrotots.com/jsonvisualiser/",
-  "description": "Explore large nested JSON as an interactive, lazily loaded tree: handles millions of JSON keys and values without error, entirely in your browser with no upload.",
+  "description": "Explore large nested JSON and TOON (Token-Oriented Object Notation) as an interactive, lazily loaded tree, edit it, and convert between the two: handles millions of keys and values without error, entirely in your browser with no upload.",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "screenshot": "https://tool.adjiebrotots.com/og/jsonvisualiser.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
-  "keywords": "view large JSON file, JSON tree viewer, open huge JSON in browser, JSON viewer without upload, millions of JSON keys",
+  "keywords": "view large JSON file, JSON tree viewer, open huge JSON in browser, JSON viewer without upload, millions of JSON keys, TOON viewer, TOON format, Token-Oriented Object Notation, open .toon file, JSON to TOON converter, TOON to JSON converter, TOON validator, TOON editor",
   "featureList": [
     "Lazy-loaded tree handles millions of JSON keys and values without error: capacity rarely found in browser JSON viewers",
     "Files are parsed locally in the browser and never uploaded, safe for confidential data",
-    "Edit keys and values right in the tree, or switch to a plain-text JSON editor, then download the edited JSON",
+    "Reads TOON (Token-Oriented Object Notation, .toon, spec 4.4) as well as JSON, and tells which one a pasted text or file is in",
+    "Converts JSON to TOON and TOON to JSON: switch the text between the two, or download either format",
+    "Checks TOON strictly, naming the line where the declared length or fields do not match the rows",
+    "Edit keys and values right in the tree, or switch to a plain-text JSON or TOON editor, then download the edited file",
     "Free with no paywall or account"
   ],
   "author": {
@@ -109,6 +113,22 @@
         "@type": "Answer",
         "text": "Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl > data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "What is TOON, and how do you convert JSON to TOON?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "TOON (Token-Oriented Object Notation) holds the same data as JSON, written to take fewer tokens in an AI prompt. Indentation replaces the braces, and objects with the same fields name them once: two users become users[2]{id,name}: and one row each. The [2] says how many rows follow, so a file that was cut short is caught. To convert, load the JSON here and download it as TOON, a .toon file. A TOON file goes back to JSON the same way."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How many tokens does TOON save over JSON?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "About 59% on flat tables and 33% on nested or mixed data, against JSON with 2-space indentation. Those are the TOON project's own benchmarks for version 4.4, counted with the GPT-5 tokenizer. Against minified JSON it saves 35% on flat tables and nothing on mixed data, where it came out 2% longer. So TOON pays off for long lists of objects that share the same fields. For deeply nested data, minified JSON is the shorter one."
+      }
     }
   ]
 }
@@ -123,12 +143,12 @@
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261218">
+<link rel="stylesheet" href="../shared.css?v=20261223">
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
-<script src="../shared.js?v=20261218"></script>
+<script src="../shared.js?v=20261223"></script>
 <link rel="stylesheet" href="../quick-utility.css?v=20261222">
-<link rel="stylesheet" href="style.css?v=editor2">
+<link rel="stylesheet" href="style.css?v=toon1">
 </head>
 <body class="light">
 <script src="../theme.js"></script>
@@ -138,7 +158,7 @@
   <!-- HEADER -->
   <div class="header card">
     <div class="header-left">
-      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M9 4c-2 0-3 1-3 3v2c0 1.2-.8 2.4-2 3 1.2.6 2 1.8 2 3v2c0 2 1 3 3 3"/> <path stroke="var(--accent)" d="M15 4c2 0 3 1 3 3v2c0 1.2.8 2.4 2 3-1.2.6-2 1.8-2 3v2c0 2-1 3-3 3"/> <circle cx="12" cy="12" r="1.4" fill="var(--accent2)" stroke="none"/> </svg>JSON Visualiser</h1>
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M9 4c-2 0-3 1-3 3v2c0 1.2-.8 2.4-2 3 1.2.6 2 1.8 2 3v2c0 2 1 3 3 3"/> <path stroke="var(--accent)" d="M15 4c2 0 3 1 3 3v2c0 1.2.8 2.4 2 3-1.2.6-2 1.8-2 3v2c0 2-1 3-3 3"/> <circle cx="12" cy="12" r="1.4" fill="var(--accent2)" stroke="none"/> </svg>JSON &amp; TOON Visualiser</h1>
     </div>
     <div class="header-right">
       <a href="https://tool.adjiebrotots.com/" class="btn-theme btn-back">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
@@ -156,9 +176,10 @@
     <!-- SIDEBAR -->
     <aside class="controls card">
     <div class="quick-start-row">
-      <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick Start</span></span><span class="tip-icon" data-tip="Loads a sample JSON document so you can see how the tool works.">?</span>
+      <span class="quick-start-label"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick Start</span></span><span class="tip-icon" data-tip="The TOON sample has a comment on each way TOON lays data out.">?</span>
       <div class="quick-start-btns">
         <button class="quick-start-btn" id="sampleBtn" type="button">Sample JSON</button>
+        <button class="quick-start-btn" id="sampleToonBtn" type="button">Sample TOON</button>
       </div>
     </div>
       <div class="ctrl-scroll">
@@ -166,22 +187,22 @@
 
         <!-- LOAD -->
         <div class="field-group">
-          <div class="group-title">Load JSON</div>
+          <div class="group-title">Load JSON or TOON</div>
           <div class="fg-body">
             <div class="load-inputs" id="loadInputs">
               <!-- Drop zone -->
               <div class="load-method" data-load-method="file">
                 <button class="load-method-header" type="button" data-method-toggle="file">
-                  <span>Drop JSON file</span>
+                  <span>Drop a file</span>
                 </button>
                 <div class="method-body">
-                  <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Open a JSON file">
+                  <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Open a JSON or TOON file">
                     <span class="drop-zone-icon" data-icon="open"></span>
                     <div class="drop-zone-text">
-                      Drop a JSON file here, or <strong id="browseBtn">click to browse</strong>
+                      Drop a .json or .toon file here, or <strong id="browseBtn">browse</strong>
                     </div>
                   </div>
-                  <input type="file" id="fileInput" accept=".json,application/json,text/plain">
+                  <input type="file" id="fileInput" accept=".json,.toon,application/json,text/toon,text/plain">
                 </div>
               </div>
 
@@ -190,12 +211,12 @@
               <!-- Direct JSON paste -->
               <div class="load-method" data-load-method="paste">
                 <button class="load-method-header" type="button" data-method-toggle="paste">
-                  <span>Paste JSON text</span>
+                  <span>Paste text</span>
                 </button>
                 <div class="method-body">
-                  <div class="field-label"><label for="jsonTextInput">Paste JSON text</label></div>
-                  <textarea class="txt-input" id="jsonTextInput" placeholder='{&quot;example&quot;: true}' spellcheck="false"></textarea>
-                  <button class="btn-primary btn-full" id="loadTextBtn">Load JSON</button>
+                  <div class="field-label"><label for="jsonTextInput">Paste JSON or TOON</label></div>
+                  <textarea class="txt-input" id="jsonTextInput" placeholder='{&quot;example&quot;: true}&#10;or&#10;users[2]{id,name}:&#10;  1,Ada&#10;  2,Bob' spellcheck="false"></textarea>
+                  <button class="btn-primary btn-full" id="loadTextBtn">Load</button>
                 </div>
               </div>
 
@@ -218,7 +239,7 @@
 
             <!-- Status messages -->
             <div class="status-msg status-loading" id="statusLoading">
-              <span id="statusLoadingText">Parsing JSON...</span>
+              <span id="statusLoadingText">Parsing...</span>
             </div>
             <div class="status-msg status-success" id="statusSuccess"></div>
             <div class="status-msg status-error" id="statusError"></div>
@@ -240,7 +261,7 @@
             <div class="fg-actions">
               <button class="btn-secondary btn-sm" id="expandAllBtn" type="button">Expand All</button>
               <button class="btn-secondary btn-sm" id="collapseAllBtn" type="button">Collapse All</button>
-              <button class="btn-bare is-delete btn-clear" id="clearBtn" type="button" data-icon="trash" title="Clear the loaded JSON" aria-label="Clear the loaded JSON"></button>
+              <button class="btn-bare is-delete btn-clear" id="clearBtn" type="button" data-icon="trash" title="Clear the loaded document" aria-label="Clear the loaded document"></button>
             </div>
           </div>
           <div class="toggle-row">
@@ -270,13 +291,13 @@
       <!-- Empty state -->
       <div class="empty-state" id="emptyState">
         <div class="empty-icon">🗂️</div>
-        <div class="empty-title">No JSON loaded</div>
+        <div class="empty-title">No JSON or TOON loaded</div>
       </div>
 
       <!-- Loading state -->
       <div class="loading-overlay" id="loadingOverlay">
         <div class="spinner"></div>
-        <div class="loading-text" id="loadingText">Parsing JSON...</div>
+        <div class="loading-text" id="loadingText">Parsing...</div>
       </div>
 
       <!-- Tree header (shown after load) -->
@@ -291,8 +312,13 @@
             <button class="btn-secondary btn-sm" id="zoomFitBtn" type="button" title="Reset view">⟳ Reset</button>
           </div>
           <div class="editor-actions">
-            <button class="btn-secondary btn-sm" id="editModeBtn" type="button" data-icon="edit" title="Edit the JSON as plain text" aria-pressed="false">Edit as text</button>
-            <button class="btn-secondary btn-sm" id="downloadJsonBtn" type="button" title="Download the JSON, with your edits">⬇ JSON</button>
+            <div class="seg-group text-format" id="textFormatSeg" role="group" aria-label="Format of the text">
+              <button class="seg-btn active" type="button" data-format="json" aria-pressed="true">JSON</button>
+              <button class="seg-btn" type="button" data-format="toon" aria-pressed="false">TOON</button>
+            </div>
+            <button class="btn-secondary btn-sm" id="editModeBtn" type="button" data-icon="edit" title="Edit the document as plain text" aria-pressed="false">Edit as text</button>
+            <button class="btn-secondary btn-sm" id="downloadJsonBtn" type="button" title="Download as JSON, with your edits">⬇ JSON</button>
+            <button class="btn-secondary btn-sm" id="downloadToonBtn" type="button" title="Download as TOON, with your edits">⬇ TOON</button>
           </div>
         </div>
       </div>
@@ -305,10 +331,10 @@
         <div class="nav-hint" id="navHint">Drag to pan &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Click a key or value to edit</div>
       </div>
 
-      <!-- Text editor (shown by "Edit as text") -->
+      <!-- Text editor (shown by "Edit as text"), in the format picked above it -->
       <div class="text-editor" id="textEditor">
         <div class="text-editor-status" id="textEditorStatus" aria-live="polite"></div>
-        <textarea class="json-editor" id="jsonEditor" spellcheck="false" wrap="off" aria-label="JSON text"></textarea>
+        <textarea class="json-editor" id="jsonEditor" spellcheck="false" wrap="off" aria-label="Document as text"></textarea>
       </div>
 
     </main><!-- /main -->
@@ -322,7 +348,7 @@
   <div class="ad-slot"><ins style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9720022354" data-ad-format="autorelaxed"></ins></div>
   <!-- faq:start -->
   <section class="qu-faq card" aria-labelledby="faqTitle">
-    <h2 id="faqTitle">Large JSON file questions</h2>
+    <h2 id="faqTitle">JSON and TOON questions</h2>
     <details>
       <summary><h3>What is the largest JSON file a browser can open?</h3></summary>
       <p>About 512 MB of plain English text in Chrome and Edge. The whole file has to fit in one text string, and their engine stops at 536,870,888 characters; Firefox allows about twice that. Memory often runs out sooner, because parsed JSON can take several times the size of the file. The tree is not the limit: a list opens five items at a time and draws the rest when you ask.</p>
@@ -339,13 +365,21 @@
       <summary><h3>How do you open a JSONL or NDJSON file as JSON?</h3></summary>
       <p>Turn it into one array first. JSON Lines has a separate value on every line, so a JSON parser stops with an error at line 2. With jq installed, run jq -s . data.jsonl &gt; data.json. By hand, put a comma at the end of every line but the last and wrap the lot in square brackets.</p>
     </details>
+    <details>
+      <summary><h3>What is TOON, and how do you convert JSON to TOON?</h3></summary>
+      <p>TOON (Token-Oriented Object Notation) holds the same data as JSON, written to take fewer tokens in an AI prompt. Indentation replaces the braces, and objects with the same fields name them once: two users become users[2]{id,name}: and one row each. The [2] says how many rows follow, so a file that was cut short is caught. To convert, load the JSON here and download it as TOON, a .toon file. A TOON file goes back to JSON the same way.</p>
+    </details>
+    <details>
+      <summary><h3>How many tokens does TOON save over JSON?</h3></summary>
+      <p>About 59% on flat tables and 33% on nested or mixed data, against JSON with 2-space indentation. Those are the TOON project's own benchmarks for version 4.4, counted with the GPT-5 tokenizer. Against minified JSON it saves 35% on flat tables and nothing on mixed data, where it came out 2% longer. So TOON pays off for long lists of objects that share the same fields. For deeply nested data, minified JSON is the shorter one.</p>
+    </details>
   </section>
   <!-- faq:end -->
 </div>
 
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-23">23 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -360,10 +394,11 @@
   </section>
 </footer>
 
-<script src="script.js?v=editor1"></script>
+<script src="vendor/toon.js?v=4.4.0"></script>
+<script src="script.js?v=toon1"></script>
 
 <script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>
-<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Parsed your JSON? My only key is coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Parsed your JSON or TOON? My only key is coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>
 </html>

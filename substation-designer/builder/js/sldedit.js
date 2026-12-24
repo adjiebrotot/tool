@@ -19,7 +19,8 @@ import * as E from './edit.js';
 import { extent } from './generator.js';
 import { turnable } from './sld.js';
 import { addEarthing, addResistor } from './fixes.js';
-import { pointOf, addWire, kindFor, alongBus } from './conductors.js';
+import { pointOf, addWire, kindFor, alongBus, mates, crowd, circuitsAt, sameKv, kvWords } from './conductors.js';
+import { trenchWith } from './cableway.js';
 
 export { PLANT };
 const PLANT_BAY = { tx: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
@@ -111,8 +112,8 @@ function sectionCut(y, band, x) {
   const lo = cuts.filter(b => b.x <= x).sort((a, b) => b.x - a.x)[0], hi = cuts.filter(b => b.x > x).sort((a, b) => a.x - b.x)[0];
   const plain = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && (!lo || b.col >= lo.col + span(lo.id)) && (!hi || b.col < hi.col));
   const left = plain.filter(b => b.x <= x).sort((a, b) => a.col - b.col), right = plain.filter(b => b.x > x).sort((a, b) => a.col - b.col);
-  if (!left.length) return { warn: lo ? 'There is a bus section there already: drop it between two bays of one section.' : 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then drop it after them.' };
-  if (!right.length) return hi ? { warn: 'There is a bus section there already: drop it between two bays of one section.' } : { col: last + 1 };
+  if (!left.length) return { warn: lo ? 'There is a bus section there already.' : 'A bus section goes between two bays. Draw the bays of the first section first.' };
+  if (!right.length) return hi ? { warn: 'There is a bus section there already.' } : { col: last + 1 };
   if (left[left.length - 1].col < right[0].col) return { col: right[0].col };
   const cols = plain.map(b => b.col).sort((a, b) => a - b);
   return { col: cols[left.length], order: left.concat(right).map(b => b.id) };
@@ -169,32 +170,38 @@ export function termNear(H, m, r) {
 }
 
 /* The connection points a conductor of a kind can be joined to on the diagram, each with where it
-   is there (at): conductors.js points, so what is joined here is joined on the plan. */
+   is there (at): conductors.js points, so what is joined here is joined on the plan. (A sealing
+   end's or a gantry's symbol stands for both its sides: the one the kind goes on.) */
 export function joinPorts(H, S, kind) {
-  return ((H && H.ports) || []).map(q => { const p = pointOf(S, { o: q.o, t: q.t }); return p && (!kind || p.takes.includes(kind)) ? Object.assign({}, p, { at: [q.x, q.y] }) : null; }).filter(Boolean);
+  return ((H && H.ports) || []).map(q => {
+    const l = (q.t === 't' ? ['t', 'end'] : [q.t]).map(t => pointOf(S, { o: q.o, t })).filter(Boolean), p = kind ? l.find(v => v.takes.includes(kind)) : l[0];
+    return p ? Object.assign({}, p, { at: [q.x, q.y] }) : null;
+  }).filter(Boolean);
 }
-// The one within r of a place on the diagram, or the place on a busbar there
-export function joinNear(H, S, m, r, kind) {
-  let best = null, bd = r;
-  for (const p of joinPorts(H, S, null)) {
-    const dd = Math.hypot(p.at[0] - m[0], p.at[1] - m[1]) + (kind && !p.takes.includes(kind) ? r / 2 : 0);
-    if (dd < bd) { bd = dd; best = p; }
-  }
-  if (!best && (!kind || kind !== 'cable')) for (const q of (H && H.joins) || []) {
-    const x = Math.min(Math.max(m[0], q.x0), q.x1), dd = Math.hypot(m[0] - x, m[1] - q.y);
-    if (dd >= bd) continue;
-    const p = pointOf(S, { o: q.bus, t: 'u', u: Math.round(q.u(x) * 10) / 10 });
-    if (p) { bd = dd; best = Object.assign({}, p, { at: [x, q.y] }); }
+// The busbars as the diagram has them, each a bar a conductor can be joined to anywhere along
+export const joinBars = H => (H && H.joins) || [];
+/* The one within r of a place on the diagram, or the place on a busbar there: the nearest that will
+   do (want, else any that takes the kind) before the nearest that will not. fits says which. */
+export function joinNear(H, S, m, r, kind, want = null) {
+  const ok = p => want ? want(p) : !kind || p.takes.includes(kind);
+  let best = null, bs = Infinity;
+  const see = (p, at, dd) => { if (dd >= r) return; const fits = ok(p), s = dd + (fits ? 0 : 1000); if (s < bs) { bs = s; best = Object.assign({}, p, { at, fits }); } };
+  for (const l of kind ? [joinPorts(H, S, kind), joinPorts(H, S, null)] : [joinPorts(H, S, null)]) for (const p of l) see(p, p.at, Math.hypot(p.at[0] - m[0], p.at[1] - m[1]));
+  if ((!best || !best.fits) && kind !== 'cable') for (const q of joinBars(H)) {
+    const x = Math.min(Math.max(m[0], q.x0), q.x1), p = pointOf(S, { o: q.bus, t: 'u', u: Math.round(q.u(x) * 10) / 10 });
+    if (p) see(p, [x, q.y], Math.hypot(m[0] - x, m[1] - q.y));
   }
   return best;
 }
-/* A conductor between two of them: what it would make, or { warn } */
-export function joinTarget(d, a, b, kind = 'cond') {
+/* A conductor between two of them: what it would make, or { warn } where the two do not go together
+   (connect.js mates). kind: the one asked for; with none, what the two points take. */
+export function joinTarget(d, a, b, kind = null, S = null) {
   if (!a || !b || a.o === b.o && (a.t === b.t || a.t === 'u')) return { warn: '' };
-  if ((d.wires || []).some(w => [[w.a, w.b], [w.b, w.a]].some(([p, q]) => p.o === a.o && q.o === b.o && p.t === a.t && q.t === b.t && a.t !== 'u' && b.t !== 'u'))) return { warn: 'A conductor joins those two already.' };
   // (the diagram is not to scale: on the plan it meets a busbar where it comes to it square)
-  const k = kindFor(a, b, kind), ref = (p, q) => ({ o: p.o, t: p.t, u: p.t === 'u' && q ? alongBus(p.bus, q.p).u : p.u });
-  return { kind: 'join', a: ref(a, b.t === 'u' ? null : b), b: ref(b, a), wire: k, text: a.label + ' to ' + b.label };
+  const k = kind || kindFor(a, b, 'cond'), ref = (p, q) => ({ o: p.o, t: p.t, u: p.t === 'u' && q ? alongBus(p.bus, q.p).u : p.u }), ra = ref(a, b.t === 'u' ? null : b), rb = ref(b, a);
+  const why = S && mates(d, S, k, pointOf(S, ra), pointOf(S, rb));
+  if (why) return { warn: why + '.' };
+  return { kind: 'join', a: ra, b: rb, wire: k, text: a.label + ' to ' + b.label };
 }
 
 /* ---- Voltages ----------------------------------------------------------------------------- */
@@ -241,6 +248,27 @@ function windingFor(d, it, y) {
   const P = resolveParams(DEFS.tx, it.P || {}, figs(iy));
   return Math.abs(+P.lv - y.kv) < Math.abs(+P.hv - y.kv) ? 'lv' : 'hv';
 }
+/* A winding with something on it already keeps the voltage it is at: why a switchyard of another
+   voltage cannot be wired to it, or null. (One with nothing on it takes the yard's: rateFor.) */
+function heldAt(d, it, w, y) {
+  const on = (kv, by) => !kv || sameKv(+kv, y.kv) ? null : it.desig + (it.type === 'tx' ? '\u2019s ' + w.toUpperCase() + ' side' : '') + ' is at ' + kvWords(+kv) + ' with ' + by + ' on it, and ' + y.name + ' at ' + kvWords(y.kv) + '.';
+  for (const v of d.yards) for (const b of allBays(v)) if (feedsOf(b).some(f => f.item === it.id && (f.w || 'hv') === w)) { const no = on(v.kv, b.name); if (no) return no; }
+  for (const q of d.wires || []) if ([q.a, q.b].some(e => e && e.o === it.id && e.t === w)) { const no = on(q.P && q.P.kv, q.desig || 'a conductor'); if (no) return no; }
+  return null;
+}
+/* What a join is about to be put on top of (connect.js crowd), for the reader to be asked about: a
+   winding another bay or a conductor is on, a bay's end that leads to other plant. t: a target of
+   wireTarget's, or { bay, item, w } from the bay's panel. */
+export function crowdOf(d, S, t) {
+  if (t.warn != null || !S) return [];
+  if (t.kind === 'join') return crowd(d, S, t.wire, pointOf(S, t.a), pointOf(S, t.b));
+  const p = t.item && pointOf(S, { o: t.item, t: t.w }), b = t.bay && findAny(d, t.bay), out = [];
+  if (b && t.over) out.push({ p: { label: b.bay.name + ', its end' }, on: [{ bay: t.bay, feed: b.bay.feeds }], slots: 1, only: true, why: 'A bay\u2019s end connects to one transformer or other plant.' });
+  if (!p || !p.slots) return out;
+  const on = circuitsAt(d, S, p).on.filter(e => e.bay !== t.bay || !t.bay);
+  if (on.length >= p.slots) out.push({ p, n: on.length + 1, slots: p.slots, on, why: p.why });
+  return out;
+}
 /* Which end of a bay new plant connects to: its far end, or on a breaker-and-a-half diameter the
    circuit asked for (A before bus 1, B past bus 2), else a free one. { side } or { warn }. */
 export function feedSide(d, y, bay, want) {
@@ -253,6 +281,8 @@ export function feedSide(d, y, bay, want) {
   if (free.length) return { side: free[0] };
   return { warn: bay.name + (y.scheme === 'bh' ? ' has a circuit on both sides already.' : ' has its circuit already.') };
 }
+// Whether a bay's end leads to other plant by a feed of its own, which a new one could take the place of
+const leadsOn = (d, y, bay, item) => !diamBay(y, bay) && !!bay.feeds && !bay.feeds.by && bay.feeds.item !== item;
 // The item connected to the end of a bay: the far one, or circuit A's
 const setFeed = (bay, side, f) => { if (side === 'A') bay.feedA = f; else bay.feeds = f; };
 
@@ -303,7 +333,7 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'bay') {
     const y = (f && f.yard) || yardOfBand;
-    if (part.type === 'vt' && !(y && isIndoor(y))) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, drop a voltage transformer into a bay.' };
+    if (part.type === 'vt' && !(y && isIndoor(y))) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.' };
     if (!y) return { kind: 'bay', yard: null, type: part.type };
     const bd = band && band.yard === y.id ? band : bandOf(H, y.id);
     // A coupler on a single busbar is a bus section: it cuts the busbar where it is dropped
@@ -328,7 +358,7 @@ export function dropTarget(d, H, part, at) {
   }
   if (part.kind === 'eq') {
     let bay = f && (f.kind === 'el' || f.kind === 'bay') ? f.bay : null;
-    if (!bay) return { warn: 'Drop it on a bay, where it goes in the circuit.' };
+    if (!bay) return { warn: 'It goes on a bay.' };
     const y = findAny(d, bay.id).yard;
     const type = part.brk ? breakerOf(y) : part.type;
     const fit = eqFits(y, bay, type);
@@ -342,7 +372,7 @@ export function dropTarget(d, H, part, at) {
     if (type === 'ner') {
       if (f && f.kind === 'item' && f.item.type === 'zig') return f.item.ner && d.items.some(i => i.id === f.item.ner) ? { warn: f.item.desig + ' has its earthing resistor already.' } : { kind: 'ner', tx: f.item.id };
       const tx = f && f.kind === 'item' && f.item.type === 'tx' ? f.item : null;
-      if (!tx) return { warn: 'Drop it on a transformer: a neutral earthing resistor earths its neutral.' };
+      if (!tx) return { warn: 'It goes on a transformer.' };
       if (tx.ner && d.items.some(i => i.id === tx.ner)) return { warn: tx.desig + ' has its earthing resistor already.' };
       return { kind: 'ner', tx: tx.id };
     }
@@ -393,7 +423,7 @@ export function applyDrop(d, part, t) {
     // of it take the columns past it first)
     if (t.order) E.reorderBays(d, y.id, t.order);
     const id = E.addBay(d, y.id, t.type, t.end ? { end: t.end } : t.insert != null ? { insert: t.insert } : {});
-    if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays and cuts the busbar there. Draw the bays of the first section, then add it after them.' : 'That cannot go there.' };
+    if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays. Draw the bays of the first section first.' : 'That cannot go there.' };
     const b = findAny(d, id);
     if (b && t.dir) b.bay.sldDir = t.dir;
     if (t.section || (b && b.bay.inline)) return { id, label: 'Add a bus section', text: (b ? b.bay.name : 'A bus section') + ' on ' + y.name + ', its busbar cut there', target: t.yard };
@@ -472,12 +502,14 @@ export function wireTarget(d, H, from, at, S = null) {
       if (!PLANT.includes(it.type)) return { warn: 'A bay connects to a transformer, a reactor, a capacitor bank, an earthing or an auxiliary transformer.' };
       const w = t && t.item === it.id ? t.w : windingFor(d, it, src.yard);
       if (feedsOf(src.bay).some(v => v.item === it.id && v.w === w)) return { warn: src.bay.name + ' connects to ' + it.desig + ' already.' };
-      const sd = feedSide(d, src.yard, src.bay, from.side);
-      return sd.warn ? sd : { kind: 'feed', bay: src.bay.id, item: it.id, w, side: sd.side };
+      const held = heldAt(d, it, w, src.yard);
+      if (held) return { warn: held };
+      const sd = feedSide(d, src.yard, src.bay, from.side), over = sd.warn && leadsOn(d, src.yard, src.bay, it.id);
+      return over ? { kind: 'feed', bay: src.bay.id, item: it.id, w, side: 'B', over } : sd.warn ? sd : { kind: 'feed', bay: src.bay.id, item: it.id, w, side: sd.side };
     }
     // (to a busbar, or to the end of another bay: a conductor between the two)
     const own = ((H && H.ends) || []).find(e => e.bay === from.bay && e.mode === 'free' && (!from.side || e.side === from.side));
-    return joinTarget(d, own && own.o && pointOf(S, { o: own.o, t: own.t }), joinNear(H, S, m, 5, 'cond'));
+    return joinTarget(d, own && own.o && pointOf(S, { o: own.o, t: own.t }), joinNear(H, S, m, 5, null), null, S);
   }
   if (from.kind === 'term') {
     const it = d.items.find(i => i.id === from.item);
@@ -485,16 +517,20 @@ export function wireTarget(d, H, from, at, S = null) {
     const e = endNear(H, m, 6);
     const bay = f && (f.kind === 'bay' || f.kind === 'el') ? f.bay : e ? findAny(d, e.bay).bay : null;
     if (bay) {
-      if (bay.kind === 'coupler' || bay.kind === 'spare' || bay.inline) return joinTarget(d, pointOf(S, { o: it.id, t: from.w }), joinNear(H, S, m, 5, 'cond'));
-      const sd = feedSide(d, findAny(d, bay.id).yard, bay, e && e.bay === bay.id ? e.side : null);
+      if (bay.kind === 'coupler' || bay.kind === 'spare' || bay.inline) return joinTarget(d, pointOf(S, { o: it.id, t: from.w }), joinNear(H, S, m, 5, null), null, S);
+      const held = heldAt(d, it, from.w, findAny(d, bay.id).yard);
+      if (held) return { warn: held };
+      const y = findAny(d, bay.id).yard, sd = feedSide(d, y, bay, e && e.bay === bay.id ? e.side : null), over = sd.warn && leadsOn(d, y, bay, it.id);
+      if (over) return { kind: 'feed', bay: bay.id, item: it.id, w: from.w, side: 'B', over };
       return sd.warn ? sd : { kind: 'feed', bay: bay.id, item: it.id, w: from.w, side: sd.side };
     }
     if (f && f.kind === 'bus') {
-      const y = f.yard, bd = bandOf(H, y.id);
+      const y = f.yard, bd = bandOf(H, y.id), held = heldAt(d, it, from.w, y);
+      if (held) return { warn: held };
       return { kind: 'busBay', yard: y.id, bus: f.bus.id, item: it.id, w: from.w, insert: insertCol(y, bd, m[0], dirFor(y, 'tx', from.w, isTop(H, bd))) };
     }
     // (to a winding of other plant: a conductor between the two)
-    return joinTarget(d, pointOf(S, { o: it.id, t: from.w }), joinNear(H, S, m, 5, 'cond'));
+    return joinTarget(d, pointOf(S, { o: it.id, t: from.w }), joinNear(H, S, m, 5, null), null, S);
   }
   return { warn: '' };
 }
@@ -510,8 +546,10 @@ function rateFor(d, it, w, y) {
 }
 export function applyWire(d, t, S) {
   if (t.kind === 'join') {
-    const w = addWire(d, pointOf(S, t.a), pointOf(S, t.b), { kind: t.wire });
-    return { id: w.id, label: 'Join ' + t.text, text: w.desig + ', ' + t.text };
+    const w = addWire(d, pointOf(S, t.a), pointOf(S, t.b), { kind: t.wire }), np = (d.arr && d.arr.np) || [];
+    // (a cable has its trench on the plan with it, where the plan is there already)
+    const dug = d.arr && (d.arr.fresh || [t.a, t.b].some(e => np.includes(e.o))) ? [] : trenchWith(d, S, w);
+    return { id: w.id, label: 'Join ' + t.text, text: w.desig + ', ' + t.text + (dug.length ? ', with a cable trench on the plan' : '') };
   }
   const it = d.items.find(i => i.id === t.item);
   const side = it && it.type === 'tx' ? '’s ' + t.w.toUpperCase() + ' side' : '';

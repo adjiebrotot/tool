@@ -123,8 +123,9 @@ export function gradient(Um, r, n, s, p, strands = true) {
 }
 /* What a conductor is, in words for its Properties: P its parameters, c its yard's figures */
 export function makeWords(P, c) {
+  if (P.kind === 'line') P = Object.assign({}, P, { kind: 'cond' });   // (a line's span is a conductor)
   const n = P.n || 1, x = v => (v >= 100 ? Math.round(v / 10) * 10 : +v.toPrecision(2)).toLocaleString('en'), kg = v => (v * n).toFixed(v * n < 3 ? 2 : 1) + ' kg/m', E = P.kind === 'cond' || P.kind === 'tube' ? gradient(c.Um || 145, P.d / 20, n, (P.bsp || 450) / 10, P.ph === '1' ? c.p || 2.5 : P.p || 2.5, P.kind === 'cond') : null;
-  const glow = E ? '. Field at its surface ' + E.E.toFixed(0) + ' kV/cm, ' + (E.E <= E.most ? 'under' : 'over') + ' the ' + E.most.toFixed(0) + ' where corona starts in fair weather' + (E.E > E.most ? ': use a larger one, or more a phase' : '') : '';
+  const glow = E ? '. Surface field ' + E.E.toFixed(0) + ' kV/cm, corona from ' + E.most.toFixed(0) + (E.E > E.most ? ': go larger or bundle' : '') : '';
   if (P.kind === 'cond') { const S = strandOf(P.d, P.spec); return (S.nSt && S.make === 'acsr' ? S.nAl + ' aluminium and ' + S.nSt + ' steel wires' : S.keystone ? S.nAl + ' shaped wires on a carbon core' : S.nAl + ' wires of ' + S.w.toFixed(1) + ' mm') + ', ' + x(S.al) + ' mm\u00b2, ' + kg(S.kg) + ', about ' + x(n * amps(P.d, METAL[S.make][1] / S.al * 1e6 * 1.02)) + ' A a phase in summer sun' + glow + '.'; }
   if (P.kind === 'tube') { const t = wallOf(P.d), A = Math.PI * (P.d - t) * t; return 'A ' + t.toFixed(1) + ' mm wall, ' + x(A) + ' mm\u00b2, ' + kg(A * 2.7e-3) + ', about ' + x(amps(P.d, 32.5e-9 / A * 1e6)) + ' A a phase in summer sun' + glow + '.'; }
   if (P.kind === 'cable') { const k = cableOf(P.d, c.Um || 145); return k.thin ? 'Thinner than any cable made for ' + (c.kv || c.Um) + ' kV: the smallest, ' + k.mm2 + ' mm\u00b2, is ' + Math.round(k.d) + ' mm outside.' : 'About ' + k.mm2 + ' mm\u00b2 with ' + k.t + ' mm of XLPE. Bends no tighter than ' + (15 * P.d / 1000).toFixed(1) + ' m as it is laid.'; }

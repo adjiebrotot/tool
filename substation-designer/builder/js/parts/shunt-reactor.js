@@ -265,26 +265,19 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
   params: [
-    { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 500, step: 1, def: () => 50, tip: 'Sizes the core and winding, so the tank, the oil and the radiators. The losses run the whole time: about 160 kW at 125 Mvar.' },
+    { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 500, step: 1, def: () => 50 },
     { k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 275 },
-    { k: 'bush', label: 'HV bushings', opts: [['up', 'Upright'], ['lean', 'Outer two leaning out']], def: () => 'up', when: P => P.hv >= 110, tip: '', tipOpts: {
-      up: 'the tank is as long as the spacing of the three terminals needs.',
-      lean: 'the terminals stay as far apart but the turrets close in, so the tank is only as long as its core. Built so at 400 kV, at up to 30 degrees.' } },
-    { k: 'neut', label: 'Neutral', opts: [['solid', 'Solidly earthed'], ['ngr', 'Through a neutral earthing reactor']], def: () => 'solid', tip: '', tipOpts: {
-      solid: 'the neutral lead runs down the tank through a neutral CT to the earth grid.',
-      ngr: 'a small reactor in its own bund past the end of the tank. Line reactors have one where the line recloses one pole at a time: it quenches the arc that the healthy phases keep alive. The neutral bushing is then insulated higher, with an arrester on it.' } },
-    { k: 'reg', label: 'Regulation', opts: [['fixed', 'Fixed'], ['vsr', 'Variable (on-load tap changer)']], def: () => 'fixed', tip: '', tipOpts: {
-      fixed: 'one rating, switched in and out by its breaker.',
-      vsr: 'a variable shunt reactor: an on-load tap changer in the tank steps the rating between the full Mvar and the lowest rating below.' } },
-    { k: 'vmin', label: 'Lowest rating', unit: '%', min: 20, max: 95, step: 5, def: () => 50, when: P => P.reg === 'vsr', tip: 'The rating on the tap with the most turns, as a share of the full rating. Makers build down to about 50%, some to 20%. A lower one needs a bigger regulating winding, so a wider and longer tank, more oil and a bigger tap changer.' },
+    { k: 'bush', label: 'HV bushings', opts: [['up', 'Upright'], ['lean', 'Outer two leaning out']], def: () => 'up', when: P => P.hv >= 110, tipOpts: { lean: 'a shorter tank with the terminals as far apart, as built at 400 kV.' } },
+    { k: 'neut', label: 'Neutral', opts: [['solid', 'Solidly earthed'], ['ngr', 'Through a neutral earthing reactor']], def: () => 'solid', tipOpts: {
+      ngr: 'for lines with single pole reclosing, to quench the secondary arc.' } },
+    { k: 'reg', label: 'Regulation', opts: [['fixed', 'Fixed'], ['vsr', 'Variable (on-load tap changer)']], def: () => 'fixed' },
+    { k: 'vmin', label: 'Lowest rating', unit: '%', min: 20, max: 95, step: 5, def: () => 50, when: P => P.reg === 'vsr', tip: 'Makers build down to about 50%, some to 20%.' },
     // Shown only where it differs: a design saved before the lowest rating sized the tank (model.js, cleanP)
-    { k: 'vwind', label: 'Tank built for', unit: '%', min: 20, max: 95, step: 5, def: (c, P) => P.vmin, when: P => P.reg === 'vsr' && P.vwind !== P.vmin, tip: 'The lowest rating the regulating winding, and so the tank and its oil, is built for. Set it to the lowest rating above to size the tank for that.' },
-    { k: 'sound', label: 'Sound panels', opts: [['none', 'None'], ['panels', 'On the tank walls']], def: () => 'none', tip: '', tipOpts: {
-      none: 'the bare tank between its stiffeners.',
-      panels: 'lined steel panels between the stiffeners, where the hum would reach a neighbour. A specification may hold a reactor to 80 dB.' } },
-    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 200000, step: 100, def: (c, P) => reactorOil(P.mvar) + reOil(P), tip: 'About 60000 L for a 120 Mvar 420 kV reactor. Sets the fire separation G and the bund.' },
+    { k: 'vwind', label: 'Tank built for', unit: '%', min: 20, max: 95, step: 5, def: (c, P) => P.vmin, when: P => P.reg === 'vsr' && P.vwind !== P.vmin, tip: 'Set it to the lowest rating above to size the tank for that.' },
+    { k: 'sound', label: 'Sound panels', opts: [['none', 'None'], ['panels', 'On the tank walls']], def: () => 'none', tipOpts: { panels: 'where the hum would reach a neighbour.' } },
+    { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 200000, step: 100, def: (c, P) => reactorOil(P.mvar) + reOil(P), tip: 'Sets the fire separation G and the bund.' },
     BUNDM, FILL, WATER,
-    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(reDims(P)), tip: 'Depth of the pit from ground. The default holds 110% of the oil and the water allowance in its open space, and is at least 0.9 m.' },
+    { k: 'bundD', label: 'Bund depth', unit: 'm', min: 0, max: 4, step: 0.05, def: (c, P) => bundDepth(reDims(P)), tip: 'Holds 110% of the oil and the water allowance by default.' },
     FW, FWTO, fwHParam(reDims),
   ],
   build(P) {
@@ -336,7 +329,7 @@ def({
 
     // The marshalling cabinet, and the fittings a transformer has too
     const M = { w: 0.9, h: 1.45, z: zb + 0.5, y: 0.6 - L / 2 };
-    marshallingBox(g, W, L, M.z, M);
+    const mb = marshallingBox(g, W, L, M.z, M);
     const F = fittings(g, { ...P, L, W, H: D.H, mva: P.mvar, hvS: yb, lv: 0, lvS: 0, vector: '', tv: null }, D, G, {
       cable: true, hn: { x: xn, y: yn, kv: kn }, term: { n }, T, M, lv: { half: 0, low: zt, leg: 0 }, plain: !vsr, headY: hy, noBar: ngr, walls: w3, wall: ngrCable ? [[ya, 0.3]] : null,
       busy: lean ? [-1, 1].flatMap(i => [[hx, i * yb, trOf(P.hv) + 0.16], [hx, i * (yb + Math.sin(lean.a) * (lean.up + thOf(P.hv))), trOf(P.hv) + 0.16]]) : null });
@@ -424,7 +417,7 @@ def({
     }
 
     return {
-      prims: g.p, term: { hv, n }, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: fy },
+      prims: g.p, term: { hv, n }, mb, ngr: !!ngr, lowZ: Math.min(...hv.map(t => t[2])) - 0.3, foot: { x: W / 2 + 0.6, y: fy },
       bund: bundOut(D, G), mass: massOf(P.oil, true), consTop: G.consTop,
       route: { dir: [-1, 0], x: -(G.bx + WT), w: W + 0.6 },
     };

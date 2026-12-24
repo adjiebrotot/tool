@@ -47,21 +47,21 @@ export function createDrawPanel(app, host) {
   const pen = () => app.stage.draft.pen;
   function tool(k, label, tip, opts, html, cls) {
     const T = app.stage.draft.tool, on = !!T && T.k === k && (k !== 'sym' || T.opts.sym === opts.sym) && (k !== 'dim' || (T.opts.m || '') === (opts.m || ''));
-    return h('button', { type: 'button', class: 'sdb-draw-tool' + (cls ? ' ' + cls : '') + (on ? ' active' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-draw': k + (opts.sym ? ':' + opts.sym : opts.m ? ':' + opts.m : ''), 'data-tip': tip, 'aria-label': label,
+    return h('button', { type: 'button', class: 'sdb-draw-tool' + (cls ? ' ' + cls : '') + (on ? ' active' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-draw': k + (opts.sym ? ':' + opts.sym : opts.m ? ':' + opts.m : ''), 'data-tip': tip || null, 'aria-label': label,
       onclick: () => { if (on) app.stage.draft.stop(); else app.draw(k, opts); } }, h('span', { class: 'sdb-draw-ic', html }), h('span', { class: 'sdb-draw-lab', text: label }));
   }
   const sec = (title, ...kids) => h('div', { class: 'sdb-draw-sec' }, h('div', { class: 'sdb-cat-title', text: title }), ...kids);
   function render() {
     const v = app.view === '3d' ? '3d' : app.stage.viewId();
     host.innerHTML = '';
-    if (v === '3d') { host.appendChild(h('div', { class: 'sdb-pal-empty', text: 'Drawing is on the sheets: open the plan, a section or the single line diagram.' })); return; }
+    if (v === '3d') { host.appendChild(h('div', { class: 'sdb-pal-empty', text: 'Open the plan, a section or the SLD to draw.' })); return; }
     const grid = (...k) => h('div', { class: 'sdb-draw-grid' }, ...k.filter(Boolean));
     const T = (k, o = {}, label = MARKS[k].name, tip = MARKS[k].tip) => MARKS[k].on(v) ? tool(k, label, tip, o, markIcon(k)) : null;
     host.append(
-      sec(isModelView(v) ? 'Dimensions and notes' : 'Notes', grid(T('dim'), T('dim', { m: 'h' }, 'Horizontal', 'The distance between two points measured across the sheet only.'), T('dim', { m: 'v' }, 'Vertical', 'The distance between two points measured up the sheet only.'), T('ang'), T('lvl'), T('xy'), T('lead'))),
-      v === 'plan' ? sec('Sections', grid(tool('cut', 'Section line', 'A section anywhere: two ends and the side to look towards. It gets a letter, marks on the plan and a sheet of its own.', {}, markIcon('cut')))) : '',
+      sec(isModelView(v) ? 'Dimensions and notes' : 'Notes', grid(T('dim'), T('dim', { m: 'h' }, 'Horizontal', ''), T('dim', { m: 'v' }, 'Vertical', ''), T('ang'), T('lvl'), T('xy'), T('lead'))),
+      v === 'plan' ? sec('Sections', grid(tool('cut', 'Section line', 'Gets its own letter and sheet.', {}, markIcon('cut')))) : '',
       sec('Shapes and text', grid(T('text'), T('line'), T('rect'), T('circ'), T('arc'), T('cloud'))),
-      sec('Symbols', h('div', { class: 'sdb-draw-grid is-sym' }, ...symbolsFor(v).map(k => tool('sym', SYMBOLS[k].name, SYMBOLS[k].name + (SYMBOLS[k].m ? ', at its real size' : '') + '.', { sym: k }, symbolIcon(k), 'is-sym')))),
+      sec('Symbols', h('div', { class: 'sdb-draw-grid is-sym' }, ...symbolsFor(v).map(k => tool('sym', SYMBOLS[k].name, SYMBOLS[k].name + (SYMBOLS[k].m ? ', to scale' : ''), { sym: k }, symbolIcon(k), 'is-sym')))),
       sec('Pen', penRow(k => pen()[k], (k, x) => { pen()[k] = x; app.stage.draft.redraw(); })));
     for (const e of host.querySelectorAll('.sdb-draw-sec')) if (!e.children.length) e.remove();
   }

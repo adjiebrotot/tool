@@ -87,7 +87,9 @@ export function blankDesign() {
   return {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
-    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0 },
+    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0, ew: 'none' },
+    // (ew: no shield wire but those run by hand. A saved design without the key has the ones it was
+    // drawn with, normalise)
     // A new design leaves the earth grid off the drawings (draw.egrid false); a saved one without
     // the key keeps it on, as it was drawn (normalise)
     draw: { sheet: 'A1', scale: 0, dims: true, labels: true, sheetOn: true, clear: true, levels: true, cl: true, prot: false, egrid: false },
@@ -276,7 +278,10 @@ export function normalise(src) {
     for (const k of ['e0', 'n0']) if (num(s[k], 0)) d.site[k] = num(s[k], 0);
     d.site.Rs = Math.min(60, Math.max(5, num(s.Rs, 24)));
     if (s.peaks === false) d.site.peaks = false;
-    if (s.ewLink === true) d.site.ewLink = true;   // earthwires strung between the structures; off unless said
+    // The shield wires: none but those run by hand (ew 'none'), strung between the structures (ewLink),
+    // or, with neither key, each structure's own, as every design had before ew
+    if (s.ew !== 'none' || s.ewLink === true) delete d.site.ew;
+    if (s.ewLink === true) d.site.ewLink = true;
     d.site.rho = Math.min(10000, Math.max(5, num(s.rho, 100)));
     d.site.mesh = num(s.mesh, 0) > 0 ? Math.min(20, Math.max(2, num(s.mesh, 0))) : 0;
     if (num(s.If, 0) > 0) d.site.If = Math.min(100, num(s.If, 0));

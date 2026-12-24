@@ -34,6 +34,10 @@ Read `.claude/skills/new-tool/SKILL.md`, then verify:
    opens the shared list, and every searchable list is a `.combo-list`. Then judge what a
    script cannot: is search used only where the list is database-sized, and is every
    short list a plain select?
+4d. **Lines and edges** — run `node _ref/layout-check.mjs <tool>`: one hairline over a row of
+   fields and under every group's heading, none doubled or missing, no group flush with its edge,
+   segmented controls, switches and sliders in the shared look, nothing cut at a drawing's edge. Does `STATES` in it open every dialog
+   and inspector the tool has? Look at a screenshot of each, at a desk's width and a phone's.
 5. **Footer** — full disclaimer for finance/tax/engineering tools; licence + made-in only for
    plain tools. Flag a missing disclaimer on a risky tool, and flag an unnecessary disclaimer
    on a plain one.

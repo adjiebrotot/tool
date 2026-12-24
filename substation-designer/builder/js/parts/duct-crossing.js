@@ -48,13 +48,13 @@ def({
   type: 'duct', name: 'Duct crossing', short: 'Duct crossing', group: 'site', desig: 'DC1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { x: 'L', rot: true },
-  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 60, step: 0.5, def: () => 8, tip: 'The ducts run at least 0.5 m past the road at each side. A draw pit clear of the kerb takes about 1.5 m.' },
-    { k: 'n', label: 'Ducts', unit: '', min: 1, max: 24, step: 1, def: () => 4, tip: 'Up to three lie side by side, more lie in two rows. Leave at least one spare.' },
-    { k: 'd', label: 'Duct diameter', unit: 'm', min: 0.05, max: 0.3, step: 0.01, def: () => 0.15, tip: 'Outside diameter. A duct is commonly filled to 40% of its bore, so 160 mm takes three cables of about 55 mm.' },
-    { k: 'gap', label: 'Clear gap', unit: 'm', min: 0.03, max: 0.3, step: 0.01, def: () => 0.06, tip: 'Space between the outer faces of adjacent ducts in both directions. Concrete needs about 40 mm to run between them; HV ducts are often 75 mm apart.' },
-    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: 'Finished ground level to the top of the upper ducts. HV cables want at least 0.75 m of cover (TransGrid), more under a heavy haul road. With less the concrete has steel bars, and at 0.45 m or less steel plates lie over the bank.' },
-    { k: 'bed', label: 'Ducts and surround', opts: [['conc', 'uPVC in concrete'], ['steel', 'Steel pipe in concrete'], ['sand', 'Twin wall HDPE in sand']], def: () => 'conc', tip: 'Concrete spreads the wheel loads of a road. Ducts in sand have cover tiles over them and want 0.6 m of cover or more under a road. The three phases of a circuit go in one steel pipe, never one phase alone.' },
-    { k: 'ends', label: 'At each end', opts: [['shut', 'Draw pit, covered'], ['post', 'Covered, with a marker post'], ['open', 'Cover off, with a marker post']], def: () => 'shut', tip: 'With the cover off, the 3D view shows the pit: the duct mouths, cables and seals, and the spare ducts with their draw ropes. The drawings show it covered.' }],
+  params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 60, step: 0.5, def: () => 8, tip: 'At least 0.5 m past the road at each side.' },
+    { k: 'n', label: 'Ducts', unit: '', min: 1, max: 24, step: 1, def: () => 4, tip: 'Leave at least one spare.' },
+    { k: 'd', label: 'Duct diameter', unit: 'm', min: 0.05, max: 0.3, step: 0.01, def: () => 0.15, tip: 'Outside. Commonly filled to 40 % of its bore.' },
+    { k: 'gap', label: 'Clear gap', unit: 'm', min: 0.03, max: 0.3, step: 0.01, def: () => 0.06, tip: 'Between adjacent ducts, both ways. Concrete needs about 40 mm.' },
+    { k: 'c', label: 'Cover to the ducts', unit: 'm', min: 0.3, max: 2, step: 0.05, def: () => 0.75, tip: P => 'To the top of the upper ducts. HV cables want at least 0.75 m.' + (P.bed === 'sand' ? '' : ' With less the concrete gets steel.') },
+    { k: 'bed', label: 'Ducts and surround', opts: [['conc', 'uPVC in concrete'], ['steel', 'Steel pipe in concrete'], ['sand', 'Twin wall HDPE in sand']], def: () => 'conc', tipOpts: { conc: 'spreads the wheel loads.', steel: 'the three phases of a circuit in one pipe, never one alone.', sand: 'wants 0.6 m of cover or more under a road.' } },
+    { k: 'ends', label: 'At each end', opts: [['shut', 'Draw pit, covered'], ['post', 'Covered, with a marker post'], ['open', 'Cover off, with a marker post']], def: () => 'shut', tipOpts: { open: 'shows the pit in the 3D view.' } }],
   build(P, ctx) {
     const g = new Geo(), L = P.L, n = Math.max(1, Math.round(P.n)), d = P.d, r = d / 2, bore = r - ductWall(d, P.bed);
     const rows = n > 3 ? 2 : 1, per = Math.ceil(n / rows), pitch = d + P.gap, sand = P.bed === 'sand';

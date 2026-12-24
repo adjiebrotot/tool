@@ -1,0 +1,26 @@
+{
+  "aim": 150,
+  "hard": 200,
+  "terms": {
+    "high voltage": "HV",
+    "higher voltage": "HV",
+    "low voltage": "LV",
+    "lower voltage": "LV",
+    "single line diagram": "SLD"
+  },
+  "skip": [
+    {
+      "path": "builder/js/sheet.js",
+      "why": "The notes printed on the drawings, read by people who never open the tool"
+    },
+    {
+      "path": "builder/js/drawwords.js",
+      "why": "The same notes in Indonesian, keyed on their English words"
+    },
+    {
+      "path": "builder/js/plates.js",
+      "why": "The words painted on the danger signs and rating plates in the 3D model"
+    }
+  ],
+  "keep": []
+}

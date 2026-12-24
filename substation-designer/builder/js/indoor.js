@@ -708,7 +708,9 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     if (cab.length) {
       const T = G.trench, o = G.outer, zt = T.z + 0.2;
       const tx = bay.feeds && S.items[bay.feeds.item], ends = tx && (tx.term[bay.feeds.w + 'Cable'] || tx.term[bay.feeds.w]);
-      const toTx = !!(ends && ends.length);
+      // (a cable run by hand from the panel's connection point, outside the back wall, takes over from there)
+      const cse = byType.cse, gland = [], hand = !!cse && (d.wires || []).some(w => [w.a, w.b].some(e => e && e.o === cse && e.t === 'end'));
+      const toTx = !hand && !!(ends && ends.length);
       const gc = new Geo();
       const byK = [0, 1, 2].map(k => cab.filter(v => v.k === k));
       byK.forEach((list, k) => {
@@ -717,10 +719,13 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         for (const v of list) gc.tube(roundedRun([v.at, [v.at[0], v.at[1], zt + 0.1 + 0.06 * k], [x, v.at[1] + (toTx ? 0.1 : -0.1), zt + 0.06 * k]], 0.15), 0.022, 'cable').noPlan = 1;
         const s1 = list[0].at[1];
         let pts;
-        if (toTx) {
+        const sw = o.s1 + 0.9 + (k - 1) * 0.25;
+        gland.push(yx([x, sw, -0.9]));
+        if (hand) pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9]];
+        else if (toTx) {
           // Out through the back wall into the power cable trench along it (the generator's
           // collector, 0.9 m off the wall), along it and out to the cable box below ground
-          const E = inv(ends[Math.min(ends.length - 1, k)]), sw = o.s1 + 0.9 + (k - 1) * 0.25;
+          const E = inv(ends[Math.min(ends.length - 1, k)]);
           pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9], [E[0], sw, -0.9], E];
           // Further than the transformers behind the building (an auxiliary transformer by the
           // control building): along the cable trenches, where the site has them
@@ -751,11 +756,12 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         const run = roundedRun(pts, 0.6);
         const wp = run.map(yx);
         // The cable's own sleeve in the back wall
-        if (toTx) gc.cylAx([x, o.s1 - G.tw - 0.05, -0.6], [x, o.s1 + 0.05, -0.6], 0.075, 'duct').noPlan = 1;
-        cables.push({ pts: wp, k, nc: list.length, to: toTx ? 'tx' : 'out' });
-        S.prims.push(Object.assign({ k: 'tube', pts: wp, r: Math.min(0.06, 0.03 * Math.sqrt(list.length)), m: 'cable', o: bay.id, L: 'cond', ck: 'cable', yardId: yard.id }, toTx ? {} : { out: 1 }));
+        if (toTx || hand) gc.cylAx([x, o.s1 - G.tw - 0.05, -0.6], [x, o.s1 + 0.05, -0.6], 0.075, 'duct').noPlan = 1;
+        cables.push({ pts: wp, k, nc: list.length, to: hand ? 'hand' : toTx ? 'tx' : 'out' });
+        S.prims.push(Object.assign({ k: 'tube', pts: wp, r: Math.min(0.06, 0.03 * Math.sqrt(list.length)), m: 'cable', o: bay.id, L: 'cond', ck: 'cable', yardId: yard.id }, toTx || hand ? {} : { out: 1 }));
       });
       put(drop(gc), bay.id, 'eq');
+      if (cse && S.els[cse]) Object.assign(S.els[cse], { gland, fed: toTx });
     }
     const uA = Math.min(...ps.map(p => p.u0)), uB = Math.max(...ps.map(p => p.u1));
     const x0 = G.outer.s0, x1 = G.outer.s1, strip = [[x0, -(uB - uc)], [x1, -(uB - uc)], [x1, -(uA - uc)], [x0, -(uA - uc)]].map(v => W([v[0], v[1], 0]));

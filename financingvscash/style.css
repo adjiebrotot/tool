@@ -34,8 +34,7 @@ p,.muted{color:var(--muted);line-height:1.55;margin:0;}
 .ctrl-tab.active{color:var(--text);border-bottom-color:var(--accent);}
 .ctrl-panel{display:none;padding:16px 18px 20px;}
 .ctrl-panel.active{display:block;}
-.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;border-top:1px solid var(--border);}
-.field-row:first-of-type{border-top:none;}
+.field-row{display:flex;flex-direction:column;gap:5px;padding:10px 0 14px;}
 .field-label{font-weight:700;font-size:.88rem;}
 .field-sub{color:var(--muted);font-size:.78rem;line-height:1.35;margin-top:2px;}
 /* A note under a control may carry a link out of the tool. It wears the
@@ -44,8 +43,8 @@ p,.muted{color:var(--muted);line-height:1.55;margin:0;}
 .field-sub a:hover{text-decoration:underline;}
 .num-input{background:var(--input-bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-size:.9rem;font-weight:600;padding:10px 13px;width:100%;outline:none;transition:border-color .15s;font-family:inherit;}
 .num-input:focus{border-color:var(--accent);}
-.slider-block{padding:12px 0 16px;border-top:1px solid var(--border);}
-.slider-block:first-of-type{border-top:none;padding-top:4px;}
+.slider-block{padding:12px 0 16px;}
+.slider-block:first-of-type{padding-top:4px;}
 .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px;}
 .slider-label{font-weight:700;font-size:.88rem;}
 .slider-value{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;font-size:.88rem;font-family:'DM Mono',monospace;}
@@ -121,12 +120,6 @@ body.light tr:hover td{background:rgba(0,0,0,.03);}
 .inline-row .sel-input{width:auto;min-width:80px;}
 .toggle-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);}
 .toggle-label{font-weight:700;font-size:.88rem;flex:1;}
-.toggle{position:relative;width:42px;height:24px;flex-shrink:0;}
-.toggle input{opacity:0;width:0;height:0;}
-.toggle .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:var(--input-bg);border:1px solid var(--border);border-radius:12px;transition:.2s;}
-.toggle .slider:before{content:'';position:absolute;height:18px;width:18px;left:2px;bottom:2px;background:var(--muted);border-radius:50%;transition:.2s;}
-.toggle input:checked+.slider{background:rgba(141,187,255,.25);border-color:var(--accent);}
-.toggle input:checked+.slider:before{transform:translateX(18px);background:var(--accent);}
 .note{color:var(--muted);font-size:.79rem;line-height:1.45;margin:6px 0 0;}
 .note strong{color:var(--text);}
 /* Show in today's money: how the board reads, so it sits over the results,
@@ -143,7 +136,7 @@ body.light tr:hover td{background:rgba(0,0,0,.03);}
    beneath it rather than stacking a second way to say the same thing. */
 .seg-group{display:flex;background:var(--input-bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:3px;gap:2px;margin-top:4px;}
 .seg-btn{flex:1;background:transparent;border:none;border-radius:7px;padding:7px 14px;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;transition:color var(--motion-fast),background-color var(--motion-fast),border-color var(--motion-fast),box-shadow var(--motion-fast),opacity var(--motion-fast),transform var(--motion-fast),fill var(--motion-fast),stroke var(--motion-fast);font-family:inherit;white-space:nowrap;}
-.seg-btn.active{background:var(--accent);color:var(--text-inv);}
+.seg-btn.active{background:var(--accent-strong);color:var(--text-inv);}
 .seg-btn:hover:not(.active){color:var(--text);}
 
 /* Rate and repayment schedules. One row component, two kinds of value. */

@@ -94,13 +94,13 @@ def({
   type: 'kiosk', name: 'Marshalling kiosk', short: 'Kiosk', group: 'site', desig: 'K1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { x: 'L', y: 'W', z: { k: 'H', base: P => P.base || 0.6 }, rot: true },
-  params: [{ k: 'L', label: 'Width', unit: 'm', min: 0.4, max: 6, step: 0.05, def: () => 1.2, tip: 'Sets the rows of terminals, one each 165 mm: 0.85 m takes 4, 1.2 m takes 6. A kiosk wider than 1.6 m is built as sections side by side, each with its own doors.' },
-    { k: 'W', label: 'Depth', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.6, tip: 'About 0.6 m for terminals. From 0.8 m the first section also takes a 19 inch swing frame with the bay control unit.' },
-    { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.5, tip: 'Height of the cabinet itself, under its rain canopy. It sets the terminals in a row, one each 8.2 mm. On a 0.6 m plinth a 1.5 m cabinet keeps its switches, fuses and terminals 0.9 to 2 m above ground.' },
-    { k: 'base', label: 'Plinth height', unit: 'm', min: 0.1, max: 1.2, step: 0.05, def: () => 0.6, tip: 'Ground to the base of the cabinet, its base frame included: at least 600 mm, clear of splash and flood water at the gland plate (TransGrid).' },
-    { k: 'access', label: 'Doors', opts: [['front', 'Front only'], ['both', 'Front and rear']], def: () => 'front', tip: 'Front only where the kiosk backs onto the cable trench or space is tight. Front and rear where the terminal rails are worked from both sides (EirGrid bay kiosks): twice the terminals in the same width, under a ridged canopy.' },
-    { k: 'sheet', label: 'Cabinet', opts: [['ss', 'Stainless steel'], ['gs', 'Galvanised steel'], ['ps', 'Painted steel'], ['al', 'Aluminium, powder coated']], def: () => 'ss', tip: 'Stainless steel 1.6 mm (POWERGRID), galvanised or painted steel 3 mm (EirGrid, TSGENCO), aluminium 2 mm (Rittal). It sets the finish and the mass on the rating plate.' },
-    { k: 'open', label: 'Doors shown', opts: [['no', 'Closed'], ['yes', 'Open']], def: () => 'no', tip: 'Open shows the inside in 3D: terminals, wiring ducts, supplies, heater and cable glands. The drawings stay the same.' }],
+  params: [{ k: 'L', label: 'Width', unit: 'm', min: 0.4, max: 6, step: 0.05, def: () => 1.2, tip: 'Over 1.6 m it is built in sections, each with its own doors.' },
+    { k: 'W', label: 'Depth', unit: 'm', min: 0.3, max: 3, step: 0.05, def: () => 0.6, tip: 'From 0.8 m it also takes a swing frame with the bay control unit.' },
+    { k: 'H', label: 'Height', unit: 'm', min: 0.5, max: 3.5, step: 0.05, def: () => 1.5, tip: 'Without the plinth.' },
+    { k: 'base', label: 'Plinth height', unit: 'm', min: 0.1, max: 1.2, step: 0.05, def: () => 0.6, tip: 'At least 0.6 m keeps the gland plate clear of flood water.' },
+    { k: 'access', label: 'Doors', opts: [['front', 'Front only'], ['both', 'Front and rear']], def: () => 'front', tipOpts: { both: 'twice the terminals in the same width.' } },
+    { k: 'sheet', label: 'Cabinet', opts: [['ss', 'Stainless steel'], ['gs', 'Galvanised steel'], ['ps', 'Painted steel'], ['al', 'Aluminium, powder coated']], def: () => 'ss' },
+    { k: 'open', label: 'Doors shown', opts: [['no', 'Closed'], ['yes', 'Open']], def: () => 'no', tip: 'In the 3D view only.' }],
   build(P) {
     const g = new Geo(), d = new Detail(g), L = P.L, W = P.W, H = P.H, pz = P.base || 0.6, F = kioskFit(P), { nS, sw, nl, S } = F, m = S.m, open = P.open === 'yes', both = P.access === 'both';
     const fb = Math.min(0.1, pz * 0.5), zc = pz - fb;   // the base frame's height, the plinth's top

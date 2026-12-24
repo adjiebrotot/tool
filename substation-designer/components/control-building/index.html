@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/control-building/img/control-building-24x10m.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -151,7 +151,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -232,13 +232,13 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Length</th><td data-l="Default">24 m</td><td></td></tr>
 <tr><th scope="row">Width</th><td data-l="Default">10 m</td><td></td></tr>
-<tr><th scope="row">Height</th><td data-l="Default">4.5 m</td><td>Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.</td></tr>
-<tr><th scope="row">Floor above ground</th><td data-l="Default">0.3 m</td><td>Utilities ask for 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get landings, steps and rails, and the equipment door a loading platform.</td></tr>
-<tr><th scope="row">Roof</th><td data-l="Default">Flat with parapet</td><td><dl class="cmp-opts"><div><dt>Flat with parapet</dt><dd>A concrete slab falling to outlets at the long walls, behind a 0.6 m parapet.</dd></div><div><dt>Pitched steel sheet</dt><dd>Ribbed steel sheet at 5 degrees over the slab, with a gutter along each long side and no parapet.</dd></div></dl></td></tr>
-<tr><th scope="row">Use</th><td data-l="Default">Control and relay</td><td><dl class="cmp-opts"><div><dt>Control and relay</dt><dd>Rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC.</dd></div><div><dt>Indoor switchgear with control</dt><dd>The control and relay rooms, plus a switchroom with a row of panels.</dd></div></dl></td></tr>
-<tr><th scope="row">Protection panels</th><td data-l="Default">0</td><td>0 sizes the rows to the room. A number sets how many stand in the relay room (one per bay plus spares is usual); past what fits at 0.8 m wide they become 0.6 m wide, then the rows close up, until the room is full. More panels also widen the cable trench and add an air conditioner.</td></tr>
-<tr><th scope="row">Switchgear panel width</th><td data-l="Default">0.8 m</td><td>Width of one metal-clad panel in the switchroom: about 0.6 m at 11 kV, 0.8 m at 33 kV. It sets how many fit, and the arc relief flaps in the wall behind them.</td></tr>
-<tr><th scope="row">Rooms</th><td data-l="Default">Laid out</td><td>Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.</td></tr>
+<tr><th scope="row">Height</th><td data-l="Default">4.5 m</td><td>To the top of the roof slab. The parapet adds 0.6 m.</td></tr>
+<tr><th scope="row">Floor above ground</th><td data-l="Default">0.3 m</td><td>Usually 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get steps and rails.</td></tr>
+<tr><th scope="row">Roof</th><td data-l="Default">Flat with parapet</td><td></td></tr>
+<tr><th scope="row">Use</th><td data-l="Default">Control and relay</td><td><dl class="cmp-opts"><div><dt>Control and relay</dt><dd>Battery, LVAC and DC, relay and control, telecom, entry and WC.</dd></div><div><dt>Indoor switchgear with control</dt><dd>The control rooms and a switchroom.</dd></div></dl></td></tr>
+<tr><th scope="row">Protection panels</th><td data-l="Default">0</td><td>0 fills the room. One per bay plus spares is usual.</td></tr>
+<tr><th scope="row">Switchgear panel width</th><td data-l="Default">0.8 m</td><td>About 0.6 m at 11 kV, 0.8 m at 33 kV.</td></tr>
+<tr><th scope="row">Rooms</th><td data-l="Default">Laid out</td><td>Cables come in through the front wall: turn it to face the yard.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -301,7 +301,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

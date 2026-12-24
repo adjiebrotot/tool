@@ -27,3 +27,11 @@ SharedAbbr.glossary('substation-designer', {
   Um:    ['Highest voltage for equipment', 'the rated voltage IEC uses to set insulation levels, above the nominal'],
   VT:    ['Voltage Transformer', 'steps the voltage down for protection and metering'],
 });
+
+/* ── The builder ──
+   Its reader is a substation designer, so the letters every drawing uses are left alone there:
+   an entry set to null takes the term off that page only. */
+SharedAbbr.glossary('substation-designer/builder', {
+  AIS: null, BIL: null, CB: null, CT: null, CVT: null, GA: null, GIS: null, HV: null, LIWV: null,
+  LV: null, NER: null, ONAF: null, ONAN: null, SF6: null, SIWV: null, SLD: null, Um: null, VT: null,
+});

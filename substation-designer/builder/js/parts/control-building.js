@@ -61,18 +61,16 @@ def({
   params: [
     { k: 'L', label: 'Length', unit: 'm', min: 3, max: 120, step: 0.5, def: () => 24 },
     { k: 'W', label: 'Width', unit: 'm', min: 2, max: 60, step: 0.5, def: () => 10 },
-    { k: 'H', label: 'Height', unit: 'm', min: 2.5, max: 20, step: 0.1, def: () => 4.5, tip: 'Finished ground to the top of the roof slab. The parapet stands 0.6 m above it.' },
-    { k: 'floor', label: 'Floor above ground', unit: 'm', min: 0.15, max: 1, step: 0.05, def: () => 0.3, tip: 'Utilities ask for 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get landings, steps and rails, and the equipment door a loading platform.' },
-    { k: 'roof', label: 'Roof', opts: [['flat', 'Flat with parapet'], ['pitched', 'Pitched steel sheet']], def: () => 'flat', tip: '', tipOpts: {
-      flat: 'a concrete slab falling to outlets at the long walls, behind a 0.6 m parapet.',
-      pitched: 'ribbed steel sheet at 5 degrees over the slab, with a gutter along each long side and no parapet.' } },
-    { k: 'label', label: 'Name on the drawing', text: true, def: () => 'Control and relay building', tip: 'Also printed on the name board over the main door.' },
-    { k: 'use', label: 'Use', opts: [['control', 'Control and relay'], ['swgr', 'Indoor switchgear with control']], def: (c, P) => /switchgear|switchroom/i.test(P.label || '') ? 'swgr' : 'control', tip: '', tipOpts: {
-      control: 'rooms for the battery, LVAC and DC, relay and control, telecom, the entry and a WC.',
-      swgr: 'the control and relay rooms, plus a switchroom with a row of panels.' } },
-    { k: 'panels', label: 'Protection panels', min: 0, max: 80, step: 1, def: () => 0, tip: '0 sizes the rows to the room. A number sets how many stand in the relay room (one per bay plus spares is usual); past what fits at 0.8 m wide they become 0.6 m wide, then the rows close up, until the room is full. More panels also widen the cable trench and add an air conditioner.' },
-    { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'Width of one metal-clad panel in the switchroom: about 0.6 m at 11 kV, 0.8 m at 33 kV. It sets how many fit, and the arc relief flaps in the wall behind them.' },
-    { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: 'Cables come in through the front wall, with the doors (the back wall in a switchgear building). Turn the building so that wall faces the yard.' },
+    { k: 'H', label: 'Height', unit: 'm', min: 2.5, max: 20, step: 0.1, def: () => 4.5, tip: 'To the top of the roof slab. The parapet adds 0.6 m.' },
+    { k: 'floor', label: 'Floor above ground', unit: 'm', min: 0.15, max: 1, step: 0.05, def: () => 0.3, tip: 'Usually 0.3 m, or 0.5 m above the 1 in 100 year flood. Over 0.45 m the doors get steps and rails.' },
+    { k: 'roof', label: 'Roof', opts: [['flat', 'Flat with parapet'], ['pitched', 'Pitched steel sheet']], def: () => 'flat' },
+    { k: 'label', label: 'Name on the drawing', text: true, def: () => 'Control and relay building', tip: 'Also on the board over the main door.' },
+    { k: 'use', label: 'Use', opts: [['control', 'Control and relay'], ['swgr', 'Indoor switchgear with control']], def: (c, P) => /switchgear|switchroom/i.test(P.label || '') ? 'swgr' : 'control', tipOpts: {
+      control: 'battery, LVAC and DC, relay and control, telecom, entry and WC.',
+      swgr: 'the control rooms and a switchroom.' } },
+    { k: 'panels', label: 'Protection panels', min: 0, max: 80, step: 1, def: () => 0, tip: '0 fills the room. One per bay plus spares is usual.' },
+    { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'About 0.6 m at 11 kV, 0.8 m at 33 kV.' },
+    { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: P => 'Cables come in through the ' + (P.use === 'swgr' ? 'back' : 'front') + ' wall: turn it to face the yard.' },
   ],
   build(P) {
     const g = new Geo(), L = P.L, W = P.W, H = Math.max(2.5, P.H);

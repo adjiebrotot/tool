@@ -2219,7 +2219,9 @@ export function stdNotes(S, d, V) {
   add('clear', 'Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
   add('tags', 'Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : V.kind === 'cut' ? '' : 'The bay tag stands on the bay title.'));
   const G = S.site && S.site.grid && S.site.gridShown !== false && S.site.grid;
-  add('earth', (G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.');
+  // (with no mast and no shield wire there is no shielding to speak of, and the note says so)
+  const bare = S.ewNone && !Object.values(S.items || {}).some(R => R.item.type === 'mast') && !Object.values(S.wires || {}).some(R => R.P.kind === 'ew');
+  add('earth', (G ? 'Earth grid (IEEE 80), chain-dotted: bare copper 0.6 m deep at ' + G.mesh + ' m mesh, a grading ring 1 m outside the fence with rods, a riser to every structure, kiosk and fence post. ' : '') + (bare ? 'No lightning masts or shield wires are placed: the lightning shielding (IEEE 998) is still to be designed.' + (G ? ' The grid is a concept estimate; verify it with measured soil resistivity before detailed design.' : '') : 'Lightning shielding (IEEE 998) by masts and earthwires, checked by rolling sphere. Both are concept estimates; verify them with measured soil resistivity and a shielding study before detailed design.'));
   return o;
 }
 

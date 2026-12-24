@@ -81,19 +81,15 @@ const footW = (c, P) => ({ sf6: gasFoot(c).W, mid: c.Um < 245 ? 0.45 : 0.6, resi
 def({
   type: 'vt', name: 'Voltage transformer (inductive)', short: 'Voltage transformer', group: 'instr', desig: 'T5', role: 'shunt', kind: 'bay',
   params: [
-    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil-paper'], ['sf6', 'SF6 gas'], ['resin', 'Cast resin']], def: () => 'oil', tip: '', tipOpts: {
-      oil: 'a bolted tank at the foot, and a head with the oil expansion bellows and its level window.',
-      sf6: 'a pressure vessel at the foot with a density monitor and filling valve, a composite insulator and a rupture disc on top.',
-      resin: 'core and windings cast in one shedded body, with no oil to leak or burn. Made to 72.5 kV; above that an oil unit is drawn.' } },
-    { k: 'core', label: 'Windings', opts: [['foot', 'In a tank at the foot'], ['mid', 'At mid height, between two insulators']], def: () => 'foot', when: P => P.medium === 'oil',
-      tip: 'Above 300 kV some makers put the windings half way up in a live tank, so each insulator holds half the voltage. Drawn from 123 kV.' },
+    { k: 'medium', label: 'Insulation medium', opts: [['oil', 'Oil-paper'], ['sf6', 'SF6 gas'], ['resin', 'Cast resin']], def: () => 'oil', tipOpts: { resin: 'made to 72.5 kV. Above that an oil unit is drawn.' } },
+    { k: 'core', label: 'Windings', opts: [['foot', 'In a tank at the foot'], ['mid', 'At mid height, between two insulators']], def: () => 'foot', when: P => P.medium === 'oil', tip: 'Drawn from 123 kV. At mid height each insulator holds half the voltage, usual with some makers above 300 kV.' },
     SUPH, CREEP,
-    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => ({ sf6: gasInsH, resin: resinInsH, mid: () => r2(interp(VT_MID, c.Um)[0] * creepK(P)), oil: vtInsH })[vtBuild(c, P)](c, P), tip: 'Flange to flange, both insulators together where the windings are between them. The default gives the makers\' overall height at this voltage and creepage.' },
+    { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 7, step: 0.05, def: (c, P) => ({ sf6: gasInsH, resin: resinInsH, mid: () => r2(interp(VT_MID, c.Um)[0] * creepK(P)), oil: vtInsH })[vtBuild(c, P)](c, P), tip: 'Flange to flange, both insulators together where there are two.' },
     { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: c => c.Um <= 170 ? 'common' : 'individual' },
     { ...MAT, when: P => P.medium !== 'resin', def: (c, P) => vtBuild(c, P) === 'sf6' || vtBuild(c, P) === 'resin' ? 'poly' : 'porc' },
-    { k: 'ratio', label: 'Ratio', text: true, def: c => `${c.kv}/√3 : 0.11/√3 : 0.11/√3 kV`, tip: 'Primary over the secondary windings, in kV. Each secondary has its own fuse or MCB, cable and gland. One written as 0.11/3 is the residual winding of an open delta, which adds its damping resistor beside the marshalling box.' },
-    { k: 'cls', label: 'Class', text: true, def: () => '0.2/3P', tip: 'Metering class, then protection class, each with its burden if known: 0.2 100 VA/3P 50 VA. A finer class or a larger burden needs a larger core, and so a larger tank.' },
-    { k: 'VAth', label: 'Thermal limiting output', unit: 'VA', min: 500, max: 333000, step: 500, def: (c, P) => Math.max(vtStd(c, P), Math.ceil(vtNeed(P.cls) / 500) * 500), tip: 'The most it can supply without overheating, accuracy aside. It sets the core and so the tank: 1500 to 5000 VA for metering and protection, 50 to 333 kVA for a power voltage transformer that supplies the station itself.' }],
+    { k: 'ratio', label: 'Ratio', text: true, def: c => `${c.kv}/√3 : 0.11/√3 : 0.11/√3 kV`, tip: 'A winding written as 0.11/3 is the residual one, in open delta.' },
+    { k: 'cls', label: 'Class', text: true, def: () => '0.2/3P', tip: 'Metering, then protection, with the burden if known: 0.2 100 VA/3P 50 VA.' },
+    { k: 'VAth', label: 'Thermal limiting output', unit: 'VA', min: 500, max: 333000, step: 500, def: (c, P) => Math.max(vtStd(c, P), Math.ceil(vtNeed(P.cls) / 500) * 500), tip: '1500 to 5000 VA for metering and protection, 50 to 333 kVA to supply the station itself.' }],
   // The bay keeps the length it always had, so yards laid out before keep their spacing; a larger tank adds to it
   len: (P, c) => { const u = c || { Um: 145 }; return Math.max(1.1, 2 * (vtTank(u).Rt + 0.3)) + Math.max(0, footW(u, P) * (vtSize(u, P).w - 1)); },
   build(P, ctx) {

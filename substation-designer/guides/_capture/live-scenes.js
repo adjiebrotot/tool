@@ -70,7 +70,7 @@ export const SCENES = [
       await S.click('.sdb-cir-hit[data-side="w"]', { after: 900 });
       await S.moveTo('.sdb-pv-plan', { ms: 700 });
       await S.wait(1400);
-      await S.moveTo('.sdb-qb-sum', { ms: 600 });
+      await S.moveTo('.sdb-pv-sld', { ms: 600 });
       await S.wait(1400);
       S.mark('Or a template');
       await S.click('#sdbStartMode [data-val="tpl"]', { after: 900 });

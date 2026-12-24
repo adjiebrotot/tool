@@ -33,14 +33,13 @@ def({
   type: 'aux', name: 'Auxiliary transformer', short: 'Aux transformer', group: 'tx', desig: 'AT1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
-  params: [{ k: 'kva', label: 'Rating', unit: 'kVA', min: 10, max: 5000, step: 10, def: () => 500, tip: 'Sizes the tank, its fins, the oil and the LV cables. Wheels come from 1000 kVA, a pointer thermometer and a terminal box from 630 kVA, a protection relay from 250 kVA.' },
-    { k: 'hv', label: 'HV winding', unit: 'kV', min: 1, max: 66, step: 0.1, def: () => 33, tip: 'Sets the bushings, the HV cable box and the clearances. Above 36 kV the unit has a conservator.' },
-    { k: 'mount', label: 'Mounting', opts: [['pad', 'On a plinth'], ['pole', 'On a pole']], def: () => 'pad', tip: 'A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth. Up to 315 kVA the tank hangs from a bracket on the pole; a larger one stands on a braced platform.' },
-    { k: 'hvTerm', label: 'HV connection', opts: [['cable', 'Cable box (dead front)'], ['bush', 'Open bushings']], def: () => 'cable', when: P => P.mount !== 'pole' && P.tank !== 'dry', tip: 'On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.' },
-    { k: 'lvTerm', label: 'LV connection', opts: [['box', 'Cable box'], ['cab', 'LV cabinet']], def: () => 'box', when: P => P.tank !== 'dry' || P.mount === 'pole', tip: 'The LV cables go straight to the station board from a cable box. A cabinet holds the main breaker and the outgoing feeders at the transformer; on a pole it hangs at working height.' },
-    { k: 'tank', label: 'Construction', opts: [['auto', 'By size'], ['sealed', 'Hermetically sealed'], ['cons', 'Conservator'], ['dry', 'Dry type in an enclosure']], def: () => 'auto', when: P => P.mount !== 'pole',
-      tip: 'A sealed unit is filled to the cover and its corrugated walls flex as the oil expands; makers build them up to about 3.15 MVA and 36 kV. Larger and 66 kV units, and some utilities, use a conservator with a breather and panel radiators. By size picks the usual one. A dry type has cast resin coils and no oil; it is usual up to 36 kV.' },
-    { k: 'bund', label: 'Oil containment', opts: [['none', 'None'], ['wall', 'Low walls round the plinth']], def: () => 'none', when: P => P.mount !== 'pole' && P.tank !== 'dry', tip: 'Walls that hold 110 % of the oil, with a locked drain valve outside.' }],
+  params: [{ k: 'kva', label: 'Rating', unit: 'kVA', min: 10, max: 5000, step: 10, def: () => 500 },
+    { k: 'hv', label: 'HV winding', unit: 'kV', min: 1, max: 66, step: 0.1, def: () => 33 },
+    { k: 'mount', label: 'Mounting', opts: [['pad', 'On a plinth'], ['pole', 'On a pole']], def: () => 'pad', tipOpts: { pole: 'up to about 500 kVA, on a platform above 315 kVA.' } },
+    { k: 'hvTerm', label: 'HV connection', opts: [['cable', 'Cable box (dead front)'], ['bush', 'Open bushings']], def: () => 'cable', when: P => P.mount !== 'pole' && P.tank !== 'dry', tipOpts: { bush: 'within reach, so they need a fence round the unit.' } },
+    { k: 'lvTerm', label: 'LV connection', opts: [['box', 'Cable box'], ['cab', 'LV cabinet']], def: () => 'box', when: P => P.tank !== 'dry' || P.mount === 'pole', tipOpts: { cab: 'the main breaker and the outgoing feeders at the transformer.' } },
+    { k: 'tank', label: 'Construction', opts: [['auto', 'By size'], ['sealed', 'Hermetically sealed'], ['cons', 'Conservator'], ['dry', 'Dry type in an enclosure']], def: () => 'auto', when: P => P.mount !== 'pole', tip: P => P.tank === 'dry' ? 'Usual up to 36 kV.' : 'Sealed units are made up to about 3.15 MVA and 36 kV.' },
+    { k: 'bund', label: 'Oil containment', opts: [['none', 'None'], ['wall', 'Low walls round the plinth']], def: () => 'none', when: P => P.mount !== 'pole' && P.tank !== 'dry', tip: 'Holds 110 % of the oil.' }],
   build(P) {
     const g = new Geo(), D = auxDims(P);
     return P.mount === 'pole' ? pole(g, P, D) : P.tank === 'dry' ? dry(g, P, D) : pad(g, P, D);

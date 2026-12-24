@@ -1,18 +1,5 @@
-/* Connection points and the conductors run between them.
-
-   A connection point is somewhere a conductor, a cable, an earthwire or an earth lead can end:
-     { key, o, t, label, ph: [[x, y, z] a phase], p (their middle), dir, kv, takes, yard, bay, u? }
-     o, t    what it belongs to and which of its points it is
-               a, b     a series piece's two sides          t       a piece's top terminal
-               end      a sealing end's cable, a gantry's dead ends
-               u        a place along a busbar (u, metres along it)
-               hv, lv, tv, n   a winding's bushings or cable box, a neutral
-               peak0, peak1, tip   an earthwire clamp, a mast's tip       c1, c2  a tower's circuits
-               base     where plant is bonded to earth and its control cables enter
-     dir     the way a conductor leaves it, in plan, where it has one
-     takes   the kinds of conductor it is made for (connection.js), the usual one first
-   Everything a conductor may be joined to is one of these, so the plan, the single line diagram,
-   the checks and the schedule all speak of the same points (points, pointOf, pointAt).
+/* The conductors run by hand from one connection point to another. The points, and what may be run
+   between two of them, are in connect.js; everything it gives is given on here.
 
    A drawn conductor (the design's wires[], S.wires once laid out):
      a, b    its two ends: { o, t, u? }, the point it is on, or { at: [dx, dy], z } a place of its own
@@ -28,13 +15,16 @@
    conductors, so none passes under another. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree } from './model.js';
+import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree, feedsOf } from './model.js';
 import { safety } from './classes.js';
-import { isLive, overhead } from './parts/connection.js';
+import { isLive, overhead, inTrench } from './parts/connection.js';
 import { Geo, hang, roundedRun, sub } from './geo.js';
 import { bundleParts, supportIns } from './parts/structures.js';
 import { dress, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
+import { gantryClamp } from './lines.js';
+import { nearestOnBus, alongBus, points, pointOf, refOf, kindFor, accepts, forgetPoints, wiresAt, levelOf, mates, circuitsAt, takeOff, sameKv, kvWords, hasLevel, aKind, listed, LEVEL } from './connect.js';
+export * from './connect.js';
 
 const D2R = Math.PI / 180;
 const hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -42,148 +32,6 @@ const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const midOf = l => l.reduce((a, p) => a.map((v, i) => v + p[i] / l.length), [0, 0, 0]);
 const unit = v => { const L = Math.hypot(v[0], v[1]); return L > 1e-6 ? [v[0] / L, v[1] / L] : null; };
-
-/* ---- Busbars --------------------------------------------------------------------------------- */
-// The nearest point (in plan) on a busbar's phase to world point P
-export function nearestOnBus(bus, k, P) {
-  const pts = bus.phases[k] || bus.phases[0];
-  let best = null, bd = Infinity;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
-    let t = L2 ? ((P[0] - a[0]) * dx + (P[1] - a[1]) * dy) / L2 : 0;
-    t = Math.max(0, Math.min(1, t));
-    const q = [a[0] + dx * t, a[1] + dy * t, a[2] + (b[2] - a[2]) * t], dd = Math.hypot(q[0] - P[0], q[1] - P[1]);
-    if (dd < bd) { bd = dd; best = q; }
-  }
-  return best;
-}
-// How far along a busbar, and how far off it, a plan point is
-export function alongBus(B, p) {
-  const m = B.phases[Math.floor(B.phases.length / 2)];
-  let best = { dd: Infinity, u: 0, q: m[0] }, run = 0;
-  for (let i = 0; i < m.length - 1; i++) {
-    const a = m[i], b = m[i + 1], L = hyp(a, b) || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (L * L)));
-    const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], dd = hyp(p, q);
-    if (dd < best.dd) best = { dd, u: run + L * t, q, w: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] };
-    run += L;
-  }
-  return Object.assign(best, { L: run });
-}
-// (a switchboard's busbars run inside its panels: nothing is joined to them outside)
-const bare = B => !!(B.phases && B.phases.length && B.phases[0].length > 1);
-function onBus(B, u) {
-  const m = B.phases[Math.floor(B.phases.length / 2)];
-  let run = 0;
-  for (let i = 0; i < m.length - 1; i++) {
-    const a = m[i], b = m[i + 1], L = hyp(a, b);
-    if (u <= run + L + 1e-6 || i === m.length - 2) {
-      const t = Math.max(0, Math.min(1, (u - run) / (L || 1)));
-      return { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], w: unit([b[0] - a[0], b[1] - a[1]]) || [1, 0] };
-    }
-    run += L;
-  }
-  return { p: m[0], w: [1, 0] };
-}
-
-/* ---- Connection points ----------------------------------------------------------------------- */
-const BARE = ['cond', 'tube'], CABLES = ['cable'], EARTHED = ['ctrl', 'earth'];
-const cache = new WeakMap();
-
-export function points(S) {
-  if (!S) return [];
-  const n = Object.keys(S.items || {}).length + Object.keys(S.els || {}).length;
-  const was = cache.get(S);
-  if (was && was.n === n) return was.list;
-  const list = [];
-  const add = (o, t, ph, more) => { const pts = ph.filter(Boolean); if (pts.length) list.push(Object.assign({ key: o + ':' + t, o, t, ph: pts, p: midOf(pts) }, more)); };
-  for (const R of Object.values(S.els || {})) {
-    const el = R.el, id = el.id, nm = (R.bay ? R.bay.name + ' ' : '') + (el.desig || DEFS[el.type].desig), W = R.toWorld, y = { yard: R.yard.id, bay: R.bay.id, kv: R.c.kv };
-    const T = R.term || [], role = R.defn.role, free = R.bay.kind === 'free';
-    const has = T.filter(t => t && t.a && t.b);
-    if (has.length && !(R.defn.reachesBus && R.defn.reachesBus(R.P))) {
-      const xa = has.reduce((s, t) => s + t.a[0], 0) / has.length, xb = has.reduce((s, t) => s + t.b[0], 0) / has.length;
-      for (const k of ['a', 'b']) {
-        const ph = has.map(t => W(t[k])), far = has.map(t => W(t[k === 'a' ? 'b' : 'a'])), m = midOf(ph), f = midOf(far);
-        const first = (k === 'a') === (xa <= xb);
-        add(id, k, ph, { ...y, label: nm + (free ? (first ? ', first side' : ', second side') : first ? ', busbar side' : ', line side'), dir: unit([m[0] - f[0], m[1] - f[1]]), takes: BARE, side: first ? -1 : 1 });
-      }
-    } else if (has.length) add(id, 'b', has.map(t => W(t.b)), { ...y, label: nm + ', circuit side', takes: BARE });
-    const top = T.filter(t => t && t.t);
-    if (top.length && role !== 'support') add(id, 't', top.map(t => W(t.t)), { ...y, label: nm + (el.type === 'gantry' ? ', jumpers' : ''), takes: BARE });
-    else if (top.length) add(id, 't', top.map(t => W(t.t)), { ...y, label: nm + ', clamps', takes: ['tube', 'cond'] });
-    if (R.ends && R.ends.length) {
-      const m = midOf(R.ends.map(W)), c = W([el.x, 0, 0]);
-      if (el.type === 'cse') add(id, 'end', R.ends.map(W), { ...y, label: nm + ', cable', takes: CABLES });
-      else add(id, 'end', R.ends.map(W), { ...y, label: nm + ', dead ends', takes: ['cond'], dir: unit([m[0] - c[0], m[1] - c[1]]) });
-    }
-    (R.tips || []).forEach((t, i) => add(id, 'peak' + i, [W(t)], { ...y, kv: null, label: nm + ' peak ' + (i + 1), takes: ['ew'] }));
-    if (!R.indoor) { const c = W([el.x, el.dy || 0, 0]); add(id, 'base', [c], { ...y, kv: null, label: nm + ', base', takes: EARTHED }); }
-  }
-  for (const R of Object.values(S.items || {})) {
-    const it = R.item, id = it.id, nm = it.desig || R.defn.desig, T = R.term || {};
-    if (it.type === 'road' || it.type === 'trench' || it.type === 'duct') continue;
-    const y = { yard: it.yard || null };
-    if (it.type === 'mast') { add(id, 'tip', [[it.x, it.y, R.P.h]], { ...y, label: nm + ' tip', takes: ['ew'] }); add(id, 'base', [[it.x, it.y, 0]], { ...y, label: nm + ', base', takes: ['earth'] }); continue; }
-    if (it.type === 'tower') {
-      for (const k of ['c1', 'c2']) if (T[k]) add(id, k, T[k], { ...y, label: nm + ' circuit ' + k[1], takes: ['cond'], kv: null });
-      if (T.ew) add(id, 'tip', T.ew.slice(0, 1), { ...y, label: nm + ' earthwire', takes: ['ew'] });
-      continue;
-    }
-    for (const w of ['hv', 'lv', 'tv']) {
-      const box = T[w + 'Cable'], ph = box || T[w];
-      if (!ph || !ph.length) continue;
-      const kv = +R.P[w] || (w === 'hv' ? +R.P.hv || +R.P.kv : 0) || null, m = midOf(ph);
-      // (out from its row of bushings, away from the tank)
-      const row = ph.length > 1 ? unit([ph.at(-1)[0] - ph[0][0], ph.at(-1)[1] - ph[0][1]]) : null, off = [m[0] - it.x, m[1] - it.y];
-      const s = row ? off[0] * -row[1] + off[1] * row[0] : 0, dir = row && Math.abs(s) > 0.05 ? [-row[1] * Math.sign(s), row[0] * Math.sign(s)] : unit(off);
-      add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + w.toUpperCase() + (box ? ' cable box' : ' bushings'), takes: box ? CABLES : BARE, wind: w });
-    }
-    if (T.n) add(id, 'n', [Array.isArray(T.n[0]) ? T.n[0] : T.n], { ...y, kv: null, label: nm + ' neutral', takes: ['cond', 'tube', 'cable'], neutral: true });
-    add(id, 'base', [[it.x, it.y, 0]], { ...y, kv: null, label: nm + (it.type === 'bld' || it.type === 'kiosk' ? ', cable entry' : ', base'), takes: ['bld', 'kiosk', 'dg', 'aux'].includes(it.type) ? ['cable', 'ctrl', 'earth'] : EARTHED });
-  }
-  cache.set(S, { n, list, by: new Map(list.map(p => [p.key, p])) });
-  return list;
-}
-
-// The connection point an end names, laid out as it stands now; null when what it was on is gone
-export function pointOf(S, ref) {
-  if (!S || !ref || !ref.o) return null;
-  const B = S.buses && S.buses[ref.o];
-  if (B && !bare(B)) return null;
-  if (B) {
-    const q = onBus(B, ref.u || 0);
-    return { key: ref.o + ':u', o: ref.o, t: 'u', u: ref.u || 0, bus: B, label: B.bus.name, ph: B.phases.map((_, k) => nearestOnBus(B, k, q.p)), p: q.p, run: q.w, kv: (S.yards.find(y => y.id === B.yardId) || { yard: {} }).yard.kv, yard: B.yardId, takes: BARE };
-  }
-  points(S);
-  return cache.get(S).by.get(ref.o + ':' + ref.t) || null;
-}
-
-/* The connection point at a plan place within r (metres): the nearest that takes the kind asked
-   for, before the nearest of any other kind; a busbar where no terminal is as near. */
-export function pointAt(S, m, r, kind = null) {
-  let best = null;
-  for (const p of points(S)) {
-    const fits = !kind || p.takes.includes(kind), dd = Math.min(hyp(p.p, m), ...p.ph.map(q => hyp(q, m) + 0.02));
-    if (dd > r) continue;
-    const s = dd + (fits ? 0 : 1000);
-    if (!best || s < best.s) best = Object.assign({ s, dd, fits }, p);
-  }
-  if ((!best || !best.fits) && (!kind || BARE.includes(kind))) for (const B of Object.values((S && S.buses) || {})) {
-    if (!bare(B)) continue;
-    const h = alongBus(B, m), half = B.phases.length > 1 ? hyp(nearestOnBus(B, 0, h.q), h.q) : 0;
-    if (h.dd > half + r) continue;
-    const s = Math.max(0, h.dd - half);
-    if (!best || !best.fits || s < best.s) best = Object.assign({ s, dd: h.dd, fits: true }, pointOf(S, { o: B.id, t: 'u', u: r2(h.u) }));
-  }
-  return best;
-}
-export const refOf = p => p.t === 'u' ? { o: p.o, t: 'u', u: r2(p.u) } : { o: p.o, t: p.t };
-export const refIs = (a, b) => !!a && !!b && a.o === b.o && a.t === b.t;
-// The kind of conductor two points are joined by: the one asked for where both take it, else one both do
-export function kindFor(a, b, want) {
-  const ok = k => (!a || a.takes.includes(k)) && (!b || b.takes.includes(k));
-  return want && ok(want) ? want : ['cond', 'tube', 'cable', 'ew', 'ctrl', 'earth'].find(ok) || want || 'cond';
-}
 
 /* ---- The design's side of a conductor --------------------------------------------------------- */
 export const wiresOf = d => d.wires || [];
@@ -193,7 +41,7 @@ export function wireYard(d, it) {
   for (const id of [it.yard, ...[it.a, it.b].map(e => { const f = e && e.o && findAny(d, e.o); return f ? (f.yard ? f.yard.id : f.item && f.item.yard) : null; })]) { const y = id && d.yards.find(v => v.id === id); if (y) return y; }
   return d.yards[0] || null;
 }
-function wireFigs(d, it) { const y = wireYard(d, it); return y ? figs(y) : { kv: 132, Um: 145, p: 2.5, cond: 0.028, tube: 0.1, spanZ: 9, busZ: 7, sup: 2.5, ins: 1.5, pitch: 3.5 }; }
+export function wireFigs(d, it) { const y = wireYard(d, it); return y ? figs(y) : { kv: 132, Um: 145, p: 2.5, cond: 0.028, tube: 0.1, spanZ: 9, busZ: 7, sup: 2.5, ins: 1.5, pitch: 3.5 }; }
 
 const nextTag = d => { let n = 0; for (const i of wiresOf(d)) { const m = /^C(\d+)$/.exec(i.desig || ''); if (m) n = Math.max(n, +m[1]); } return 'C' + (n + 1); };
 /* A conductor between two ends, each a connection point (points) or a place [x, y, z?]. Gives it. */
@@ -201,12 +49,17 @@ export function addWire(d, a, b, o = {}) {
   const at = p => Array.isArray(p) ? p : p.p, A = at(a), it = { id: nextId(d, 'w'), type: 'wire', x: r3(A[0]), y: r3(A[1]), desig: nextTag(d), P: {} };
   const end = p => Array.isArray(p) ? Object.assign({ at: [r3(p[0] - it.x), r3(p[1] - it.y)] }, p[2] != null ? { z: r2(p[2]) } : {}) : refOf(p);
   it.a = end(a); it.b = end(b);
-  const kind = kindFor(Array.isArray(a) ? null : a, Array.isArray(b) ? null : b, o.kind);
+  const on = [a, b].map(p => Array.isArray(p) ? null : p), kind = kindFor(on[0], on[1], o.kind);
   if (kind !== 'cond') it.P.kind = kind;
+  // (the voltage level it is made at: its start's, or its far end's where the start has none)
+  const kv = hasLevel(kind) ? [o.kv, ...on.map(p => p && p.kv)].find(v => v > 0) : null;
+  if (kv) it.P.kv = kv;
   if (isLive(kind) && [a, b].some(p => !Array.isArray(p) && p.neutral)) it.P.ph = '1';
   if (o.P) Object.assign(it.P, o.P);
   if (o.pts && o.pts.length) it.pts = o.pts.map(p => [r3(p[0] - it.x), r3(p[1] - it.y), ...(p[2] != null ? [r2(p[2])] : [])]);
-  const y = [a, b].map(p => !Array.isArray(p) && p.yard).find(Boolean) || o.yard;
+  // Sized as the switchyard of its own voltage is: a transformer's lower side as the yard it goes to
+  const ys = [...on.map(p => p && p.yard), o.yard].filter(Boolean), near = id => { const v = d.yards.find(q => q.id === id); return v && kv && sameKv(v.kv, kv); };
+  const y = ys.find(near) || ys[0];
   if (y) it.yard = y;
   (d.wires = d.wires || []).push(it);
   return it;
@@ -214,9 +67,14 @@ export function addWire(d, a, b, o = {}) {
 
 /* A live conductor between a winding and the end of a bay is what the bay feeds, so the single line
    diagram, Arrange and the checks know it (bay.feeds, by: the conductor); taken away, so is that.
+   A neutral run to a resistor names that one as its own (item.ner), the same way.
    Run on every change (app.js). Gives the words for what it newly connected, or null. */
 export function syncFeeds(d) {
   let said = null;
+  for (const it of wiresOf(d)) for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
+    const R = w.o && ['n', 'ln'].includes(w.t) && d.items.find(i => i.id === w.o && i.type === (w.t === 'ln' ? 'tx' : 'zig')), N = R && e.o && d.items.find(i => i.id === e.o && i.type === 'ner');
+    if (N && R.ner !== N.id) { R.ner = N.id; said = 'Earthed ' + (R.desig || 'the neutral') + ' through ' + (N.desig || 'the resistor'); }
+  }
   const live = new Map();
   for (const it of wiresOf(d)) {
     if (!isLive(kindOf(it))) continue;
@@ -371,8 +229,9 @@ function phasesOf(C, A, B, off, keep) {
     if (B) path.push(endAt(B, iB, o, kb));
     paths.push(path);
   }
-  // (a winding's bushings are numbered to suit what is run to them)
-  return { paths, flip: turned && !keep && !A.wind && !B.wind, cross: turned && keep, sg };
+  // (a winding's bushings and a tower's arms are numbered to suit what is run to them)
+  const plain = E => E && (E.wind || E.ext === 'off');
+  return { paths, flip: turned && !keep && !plain(A) && !plain(B), cross: turned && keep, sg };
 }
 
 /* What stands near a place in plan: the obstacles in cells of 3 m, each in every one it comes within
@@ -430,9 +289,10 @@ function segGap(p1, q1, p2, q2) {
 /* The engine's route for an overhead conductor: its centre line between the points A and B, as
    [[x, y, z, 1 where it bends on a support]]. */
 function route(S, A, B, P, c, sf, yaw, off) {
-  const N = sf.N / 1000, Npp = sf.Npp / 1000, H = A.neutral || B.neutral ? 0 : sf.H / 1000, clr = { N, Npp }, half = Math.max(...off.map(Math.abs)), ew = P.kind === 'ew';
+  const N = sf.N / 1000, Npp = sf.Npp / 1000, H = A.neutral || B.neutral ? 0 : sf.H / 1000, clr = { N, Npp }, half = Math.max(...off.map(Math.abs));
   const pa = A.p, pb = B.p, L = hyp(pa, pb);
-  if (ew) return { C: [], bad: 0 };
+  // (a shield wire and a line's span hang straight between their clamps)
+  if (P.kind === 'ew' || P.kind === 'line') return { C: [], bad: 0 };
   const yard = A.yard || B.yard;
   // What stands in the ground between, and round, the two ends
   const pad = Math.max(12, L * 0.4), lo = [Math.min(pa[0], pb[0]) - pad, Math.min(pa[1], pb[1]) - pad], hi = [Math.max(pa[0], pb[0]) + pad, Math.max(pa[1], pb[1]) + pad];
@@ -524,7 +384,7 @@ function fitOn(S, it, p, at, P, c) {
   if (p.t === 'u') return { as: 'tap', w, R: p.bus && p.bus.type === 'tubular' ? c.tube / 2 : c.cond / 2 };
   const R = p.o && S.els[p.o], I = p.o && S.items[p.o];
   if (!R && !I) return { as: 'end' };
-  if (R && ['pi', 'gantry', 'mast'].includes(R.el.type)) return null;
+  if (P.kind === 'line' || ['pi', 'gantry', 'mast', 'tower'].includes(R ? R.el.type : I.item.type)) return null;
   // (the terminal's pad runs in towards its piece; what lands there already lies under this one)
   const T = R && Object.values(R.term).find(t => t && t.a && t.b && [t.a, t.b].some(v => same(R.toWorld(v)))), o = T && (same(R.toWorld(T.a)) ? [T.b, T.a] : [T.a, T.b]).map(v => R.toWorld(v));
   let lift = 0;
@@ -549,15 +409,18 @@ export function layWire(S, d, it, again) {
   const P = resolveParams(DEFS.wire, it.P, c), live = isLive(P.kind), over = overhead(P.kind);
   const ends = [it.a, it.b].map(e => pointOf(S, e));
   const place = e => [it.x + e.at[0], it.y + e.at[1], e.z != null ? e.z : over ? (P.z != null ? P.z : Math.max(sf.H / 1000 + 0.5, c.sup + c.ins)) : 0];
-  const E = [it.a, it.b].map((e, i) => ends[i] || { p: e.at ? place(e) : [it.x, it.y, 5], ph: [e.at ? place(e) : [it.x, it.y, 5]], t: 'free', takes: [], o: null });
+  const E = [it.a, it.b].map((e, i) => ends[i] || { p: e.at ? place(e) : [it.x, it.y, 5], ph: [e.at ? place(e) : [it.x, it.y, 5]], t: 'free', takes: [], also: [], o: null });
+  // A cable leaves a terminal by its own lead (a neutral's down the tank): it is laid from the foot of that
+  if (!over) E.forEach((p, i) => { if (p.lead && P.kind !== 'cable') { const q = p.lead.at(-1); E[i] = Object.assign({}, p, { p: q, ph: [q] }); } else if (!live && p.ph.length > 1) E[i] = Object.assign({}, p, { ph: [p.p] }); });
   const one = P.ph === '1' || !live || E.every(p => p.ph.length < 2 && p.t !== 'free');
   // (cables no further apart than they are thick lie in a triangle, touching)
   const tri = P.kind === 'cable' && !one && isTrefoil(P.p, P.d), off = one ? [0] : tri ? [-P.p / 2, 0, P.p / 2] : [-P.p, 0, P.p];
   // (a free end's phases stand abreast, square to the way there)
   E.forEach((p, i) => { if (p.t !== 'free' || one) return; const q = (it.pts && it.pts.length ? (i ? it.pts.at(-1) : it.pts[0]).map((v, k) => k < 2 ? v + (k ? it.y : it.x) : v) : E[1 - i].p), w = unit([q[0] - p.p[0], q[1] - p.p[1]]) || [1, 0], s = i ? -1 : 1; p.ph = off.map(o => [p.p[0] - w[1] * o * s, p.p[1] + w[0] * o * s, p.p[2]]); });
   const yG = y && y.bends ? ground(y) : null, yaw = yG ? yG.deg(yG.us(E[0].p[0], E[0].p[1])[2]) * D2R : y ? (y.rot || 0) * D2R : 0, prims = [], posts = [], neutral = ends.some(e => e && e.neutral);
-  const out = { item: it, defn: DEFS.wire, P, c, sf, ends, yaw: 0, auto: !(it.pts && it.pts.length), toWorld: v => v };
-  const mat = P.kind === 'tube' ? 'alu' : P.kind === 'cond' ? 'cond' : P.kind === 'ew' ? 'steelw' : P.kind === 'earth' ? 'cu' : 'cable', r = P.d / 2000;
+  const kvs = ends.map(e => e && e.kv).filter(Boolean);
+  const out = { item: it, defn: DEFS.wire, P, c, sf, ends, kv: hasLevel(P.kind) ? kvs[0] || P.kv || (P.kind === 'lv' ? 0.4 : null) : null, yaw: 0, auto: !(it.pts && it.pts.length), toWorld: v => v };
+  const mat = P.kind === 'tube' ? 'alu' : P.kind === 'cond' || P.kind === 'line' ? 'cond' : P.kind === 'ew' ? 'steelw' : P.kind === 'earth' ? 'cu' : 'cable', r = P.d / 2000;
   const drawn = (it.pts || []).map(p => [it.x + p[0], it.y + p[1], p[2]]);
   let F, C;
   if (over) {
@@ -575,7 +438,7 @@ export function layWire(S, d, it, again) {
     const g = new Geo();
     const sagK = P.kind === 'tube' ? 0 : P.sag / 100, first = E[0] ? 1 : 0;
     F.paths.forEach((path, k) => {
-      if (P.sup !== 'none' && P.kind !== 'ew') C.forEach((v, i) => { if (v[3] && path[i + first][2] - c.ins > 0.6) { supportIns(g, path[i + first], c); posts.push(path[i + first]); } });
+      if (P.sup !== 'none' && (P.kind === 'cond' || P.kind === 'tube')) C.forEach((v, i) => { if (v[3] && path[i + first][2] - c.ins > 0.6) { supportIns(g, path[i + first], c); posts.push(path[i + first]); } });
       const runs = [];
       if (P.kind === 'tube') {
         const pts = [path[0]];
@@ -587,7 +450,7 @@ export function layWire(S, d, it, again) {
         }
         runs.push(roundedRun(pts, Math.max(0.15, 3 * r)));
       } else for (let i = 0; i < path.length - 1; i++) runs.push(dist3(path[i], path[i + 1]) < 0.02 ? null : hang([path[i], path[i + 1]], { slack: Math.max(0.0005, 8 / 3 * sagK * sagK), dmax: 12, n: 10 }));
-      const f = new Geo(), n = P.kind === 'cond' ? P.n : 1, laid = runs.filter(Boolean);
+      const f = new Geo(), n = P.kind === 'cond' || P.kind === 'line' ? P.n : 1, laid = runs.filter(Boolean);
       laid.forEach((pts, i) => {
         const l = bundleParts(pts, n, r, { m: mat, t0: 0.4, t1: 0.4, sp: P.bsp / 1000, spec: P.spec });
         for (const q of l) prims.push(Object.assign(q, q.only3d ? {} : { m: mat }, live && !neutral ? { phase: k, yardId: y ? y.id : undefined } : {}));
@@ -599,7 +462,7 @@ export function layWire(S, d, it, again) {
     });
     for (const q of g.p) prims.push(q.k === 'box' ? Object.assign(q, { yaw }) : q);
   } else {
-    const depth = P.kind === 'earth' ? -0.6 : -0.9, net = drawn.length || P.lay === 'direct' || P.kind === 'earth' ? null : along(S.trenchNet || (S.trenchNet = network(d)), E[0].p, E[1].p);
+    const depth = P.kind === 'earth' ? -0.6 : -0.9, net = drawn.length || P.lay === 'direct' || !inTrench(P.kind) ? null : along(S.trenchNet || (S.trenchNet = network(d)), E[0].p, E[1].p, E.map(e => e.ext === 'off'));
     const a = E[0].p, b = E[1].p;
     let mid = drawn.map(p => [p[0], p[1], p[2] != null ? -Math.abs(p[2]) : depth]);
     if (net) { mid = net.pts.map(p => [p[0], p[1], -0.5]); out.via = net.ids; }
@@ -612,6 +475,8 @@ export function layWire(S, d, it, again) {
     F = phasesOf(C, E[0], E[1], off, P.ord === 'keep');
     // (in a triangle the middle core lies on the other two)
     if (tri) for (const p of F.paths[1].slice(1, -1)) p[2] += P.p * 0.866;
+    // (past its riser each core lies beside the others)
+    E.forEach((p, i) => { if (!p.lead || P.kind === 'cable') return; const l = p.lead.slice(0, -1); for (const path of F.paths) if (i) path.push(...l.reverse()); else path.unshift(...l); });
     // Each phase's cables side by side, a set of the three beside the next, together again at the ends
     const m = P.kind === 'cable' ? Math.max(1, P.n) : 1, gap = one ? 2 * P.d / 1000 : tri ? P.p + 2 * P.d / 1000 : 3 * P.p;
     for (const path of F.paths) for (let i = 0; i < m; i++) prims.push({ k: 'tube', pts: roundedRun(beside(path, (i - (m - 1) / 2) * gap), P.kind === 'earth' ? 0.15 : 0.6), r, m: mat, hid: 1 });
@@ -619,8 +484,9 @@ export function layWire(S, d, it, again) {
   const mid = F.paths[Math.floor(F.paths.length / 2)];
   let run = 0;
   for (let i = 1; i < mid.length; i++) run += dist3(mid[i - 1], mid[i]);
-  out.route = [E[0].p, ...C, E[1].p]; out.bends = C; out.paths = F.paths; out.flip = F.flip; out.cross = F.cross; out.posts = posts;
-  out.term = { a: E[0].p, b: E[1].p };
+  const lead = i => (!over && P.kind !== 'cable' && E[i].lead ? E[i].lead.slice(0, -1) : []);
+  out.route = [...lead(0), E[0].p, ...C, E[1].p, ...lead(1).reverse()]; out.bends = C; out.paths = F.paths; out.flip = F.flip; out.cross = F.cross; out.posts = posts;
+  out.term = { a: out.route[0], b: out.route.at(-1) };
   out.out = { prims, term: out.term, nolabel: P.tag === 'off', run: r2(run), phases: off };
   P.L = r2(run);
   return out;
@@ -650,6 +516,17 @@ export function wireWords(d, w) {
   const f = [w.a, w.b].map(e => e.o ? findAny(d, e.o) : null), bay = f.map(q => q && q.kind === 'el' ? q.bay : null);
   return [w.a, w.b].map((e, i) => !f[i] ? 'a loose end' : (bay[i] && !(i && bay[0] === bay[1]) ? bay[i].name + ' ' : '') + endWords(d, f[i].kind === 'bus' ? 'bus:' + e.o : f[i].kind === 'item' && ['hv', 'lv', 'tv'].includes(e.t) ? e.o + '.' + e.t : e.o)).join(' to ');
 }
+// One thing on a connection point (connect.js heldBy), in words, and what of the design it is
+export function heldWords(d, e) {
+  const nm = id => { const f = findAny(d, id); return !f ? '' : f.kind === 'item' ? f.item.desig : f.kind === 'bay' ? f.bay.name : ''; };
+  if (e.wire) { const w = wiresOf(d).find(v => v.id === e.wire); return w ? (w.desig || 'A conductor') + ', ' + wireWords(d, w) : 'a conductor'; }
+  if (e.ner) return 'the lead from ' + nm(e.item) + ' to ' + nm(e.ner);
+  if (e.feed) return nm(e.bay) + ' to ' + nm(e.feed.item) + ' ' + (e.feed.w || 'hv').toUpperCase();
+  return nm(e.bay) + '\u2019s own conductor, ' + runWords(d, e.key);
+}
+export const heldRef = e => e.wire || (e.ner ? e.item : e.feed ? e.bay : e.bay + '~' + e.key);
+// Takes it off, in d: a conductor run by hand goes, one of the bay's own is left out
+export const takeAway = (d, e) => takeOff(d, e, dropWires);
 /* The conductors of a bay as laid out: [{ key, len, kind, d, n, own, spec }], those taken out last */
 export function runsOf(S, bayId) {
   const B = S.bays.find(b => b.id === bayId), out = new Map();
@@ -689,6 +566,7 @@ export function runByHand(d, S, bayId, key) {
    own has no phases of its own: the first conductor run to it from a bay, a busbar or a winding
    numbers them, so the outer two change places where they would land the other way round. */
 export function buildWires(S, d) {
+  strain(S, d);
   const alone = e => { const R = e && e.o && S.els[e.o]; return R && isFree(R.bay) ? R.bay : null; }, known = new Set();
   const numbered = e => !!(e && e.o) && (!alone(e) || known.has(alone(e).id)), left = wiresOf(d).slice();
   while (left.length) {
@@ -710,11 +588,28 @@ export function buildWires(S, d) {
     if (!R.out.nolabel) S.labels.push({ o: it.id, text: it.desig || 'C', sub: '', at: middle(R), route: R.route, kind: 'wire' });
   }
 }
+/* A gantry whose line is run by hand: its strings pull towards where the span goes, each phase to its
+   own, and its jumpers hang from them (lines.js draws the automatic ones the same way). */
+function strain(S, d) {
+  let done = false;
+  for (const w of wiresOf(d)) for (const [e, far] of [[w.a, w.b], [w.b, w.a]]) {
+    const R = e.t === 'end' && S.els[e.o];
+    if (!R || !R.byHand || R.el.type !== 'gantry' || R.strained || !['line', 'cond'].includes(kindOf(w))) continue;
+    const A = pointOf(S, e), B = pointOf(S, far), first = w.pts && w.pts.length ? w.pts[e === w.a ? 0 : w.pts.length - 1] : null;
+    if (!A) continue;
+    R.strained = done = true;
+    const c = R.c, F = { R, c, Um: c.Um, ends: [] }, out = A.dir || [1, 0];
+    // (joined at this end alone, straight on out)
+    const to = B && !first ? phasesOf([], A, B, [-c.p, 0, c.p], w.P.ord === 'keep').paths : null;
+    A.ph.forEach((p, k) => gantryClamp(S, F, k, to && to[k] ? to[k].at(-1) : first ? [w.x + first[0] + p[0] - A.p[0], w.y + first[1] + p[1] - A.p[1], first[2] != null ? first[2] : p[2]] : [p[0] + out[0] * 25, p[1] + out[1] * 25, p[2] - 1]));
+  }
+  if (done) forgetPoints(S);
+}
 function swapPhases(S, bay) {
   for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
   // (a primitive is never written to once it is out: the same piece stands in other layouts, keep.js)
   S.prims.forEach((p, i) => { if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) S.prims[i] = Object.assign({}, p, { phase: 2 - p.phase }); });
-  cache.delete(S);
+  forgetPoints(S);
 }
 // The middle of its longest run, for its name
 function middle(R) {
@@ -728,34 +623,60 @@ function middle(R) {
 export const endsOn = (S, it) => [it.a, it.b].map(e => pointOf(S, e));
 
 /* ---- The checks on conductors (rules.js) -------------------------------------------------------
-     conn-loose  a live conductor with an end on nothing
-     conn-kv     a live conductor between two voltages
+     conn-loose  a conductor or cable with an end on nothing
+     conn-kv     a conductor between two voltages
      conn-type   a conductor on a point made for another kind (a cable box, an earthwire clamp)
+     conn-mate   one that breaks another rule of what may be joined (connect.js mates)
+     conn-full   more circuits on a point than it is made for (connect.js SLOTS)
      conn-phase  a conductor whose ends stand in opposite phase order, joined straight
+     tower-free  a tower or pole nothing is run to
      conn-open   one of a bay's own conductors taken out, and nothing run in its place
-     ew-loose    an earthwire with an end on no earthed structure top                             */
-const KIND = { cond: 'a conductor', tube: 'a tubular conductor', cable: 'a power cable', ctrl: 'a control cable', ew: 'an earthwire', earth: 'an earth conductor' };
+     ew-loose    a shield wire with an end on no earthed structure top                             */
 export function linkRules(d, S, add) {
   const joined = new Set(wiresOf(d).flatMap(w => [w.a, w.b]).filter(e => e.o).map(e => e.o + '.' + e.t));
   for (const y of d.yards) for (const b of allBays(y)) for (const [key, v] of Object.entries(b.runs || {})) {
     if (!v.off) continue;
     const ends = key.split('>').filter(t => t !== 'tee' && !t.startsWith('bus:'));
     if (!ends.every(t => findAny(d, t.split('.')[0])) || ends.some(t => joined.has(t))) continue;
-    add('warn', 'conn-open', [b.id], b.name + ' is open from ' + runWords(d, key), 'The conductor there was taken out and nothing joins the two. Run one by hand, or put it back in the bay\u2019s conductors.');
+    add('warn', 'conn-open', [b.id], b.name + ' is open from ' + runWords(d, key), 'Nothing joins the two. Run a conductor, or put the bay\u2019s own back.');
+  }
+  // (what stands off the diagram is there for the line or the cable that leaves by it)
+  if (S) for (const it of d.items) if (it.type === 'tower' && !['c1', 'c2', 'cab'].some(t => joined.has(it.id + '.' + t)))
+    add('warn', 'tower-free', [it.id], (it.desig || 'A tower') + ' is joined to no external connection point', 'Run a line span to it from a line gantry, or a cable from a sealing end or a switchboard panel.');
+  const there = S && wiresOf(d).length ? wiresAt(d, S) : null;
+  // (two bays on one winding are told of by feed-twice)
+  const fed = new Map();
+  for (const y of d.yards) for (const b of y.bays) for (const f of feedsOf(b)) { const k = f.item + ':' + (f.w || 'hv'); fed.set(k, (fed.get(k) || 0) + 1); }
+  for (const k of there ? there.keys() : []) {
+    const i = k.lastIndexOf(':'), p = k.endsWith(':u') ? null : pointOf(S, { o: k.slice(0, i), t: k.slice(i + 1) });
+    if (!p || !(p.slots || p.supply) || fed.get(k) > 1) continue;
+    const c = circuitsAt(d, S, p, { on: there }), many = p.slots && c.n > p.slots, l = many ? c.on : c.in;
+    if (!many && !(p.supply && c.in.length > p.supply)) continue;
+    add('warn', 'conn-full', [p.o, ...l.map(e => e.wire).filter(Boolean)], p.label + ': ' + (many ? c.n + ' circuits on a point made for ' + p.slots : c.in.length + ' LV supplies on a board made for ' + p.supply),
+      l.map(e => heldWords(d, e)).join('; ').replace(/^./, v => v.toUpperCase()) + '. ' + (many ? p.why : p.whyIn));
   }
   for (const it of wiresOf(d)) {
     const R = S && S.wires && S.wires[it.id], nm = it.desig || 'Conductor';
     if (!R || !R.ends) continue;
     const P = R.P, on = R.ends;
-    if (isLive(P.kind)) {
+    let said = false;
+    const say = (...a) => { said = true; add(...a); };
+    if (P.kind !== 'ew') {
       const loose = on.map((t, i) => t ? null : i ? 'its far end' : 'its start').filter(Boolean);
-      if (loose.length) add('warn', 'conn-loose', [it.id], nm + ' is not connected at ' + loose.join(' or '), 'A live conductor ends on a connection point at both ends: equipment, a busbar or a winding. Drag the loose end onto one, or delete it.');
-      const kv = on.filter(t => t && t.kv).map(t => t.kv);
-      if (kv.length === 2 && Math.abs(kv[0] - kv[1]) > 0.15 * Math.max(kv[0], kv[1])) add('error', 'conn-kv', [it.id], nm + ' joins ' + kv[0] + ' kV to ' + kv[1] + ' kV', 'Two voltages meet only through a transformer. Land both ends on points of one voltage.');
-      if (R.flip) add('warn', 'conn-phase', [it.id], nm + ' joins L1 to L3', 'Its two ends stand in opposite phase order, so joined straight across the outer phases change places. Set its phase order to L1 to L1, crossing over, or turn one of the ends.');
+      if (loose.length) say('warn', 'conn-loose', [it.id], nm + ' is not connected at ' + loose.join(' or '), 'Both ends need a connection point.');
     }
-    const wrong = on.filter(t => t && t.takes.length && !t.takes.includes(P.kind));
-    if (wrong.length && P.kind !== 'ew') add('warn', 'conn-type', [it.id], nm + ' is ' + KIND[P.kind] + ' on ' + wrong[0].label, 'That point takes ' + wrong[0].takes.map(k => KIND[k]).join(' or ') + '. Change what the conductor is, or land it elsewhere.');
-    if (P.kind === 'ew' && on.some(t => !t || !t.takes.includes('ew'))) add('warn', 'ew-loose', [it.id], nm + ' does not end on an earthed structure', 'An earthwire is strung between earthed tops (a mast\u2019s tip, a gantry\u2019s peak), so a stroke it takes goes to the grid. Drag its end onto one.');
+    if (hasLevel(P.kind)) {
+      // (a neutral joined before its points had a voltage level is left as it was)
+      const kv = on.filter(t => t && (!t.neutral || P.kind === 'neu' || P.kv)).map(t => levelOf(t, there, it.id)).filter(Boolean);
+      if (kv.length === 2 && !sameKv(kv[0], kv[1])) say('error', 'conn-kv', [it.id], nm + ' joins ' + kvWords(kv[0]) + ' to ' + kvWords(kv[1]), 'Two voltages meet only through a transformer.');
+    }
+    if (isLive(P.kind) && R.flip) add('warn', 'conn-phase', [it.id], nm + ' joins L1 to L3', 'Its ends stand in opposite phase order. Set its phase order to L1 to L1, or turn one of the ends.');
+    const wrong = on.filter(t => t && !accepts(t, P.kind));
+    if (wrong.length && P.kind !== 'ew') say('warn', 'conn-type', [it.id], nm + ' is ' + aKind(P.kind) + ' on ' + wrong[0].label, 'That point takes ' + (listed((wrong[0].takes.length ? wrong[0].takes : wrong[0].also).map(aKind)) || 'none') + '.');
+    if (P.kind === 'ew' && on.some(t => !t || !accepts(t, 'ew'))) say('warn', 'ew-loose', [it.id], nm + ' does not end on an earthed structure', 'A shield wire runs between earthed peaks, of masts, gantries or a tower.');
+    if (!said && on.every(Boolean)) {
+      const why = mates(d, S, P.kind, on[0], on[1], { on: there, own: it.id, kv: null, checked: true });
+      if (why) add('warn', 'conn-mate', [it.id], nm + ' is not a connection the two ends make', why + '.');
+    }
   }
 }

@@ -158,7 +158,7 @@ incSeAdd: Add-backs
   Tip on the page: Depreciation, one-off items, super above the compulsory rate, and director wages
   paid to you. Not a real cash drain, so they count. Shaded like the net profit, and not taxed.
 
-[Income]
+[Income: Anything else you receive]
 hasInvest: Rent, dividends or an investment property
   Checkbox: true or false. Default false.
   Tick if the household has rental income, dividends or an investment property. Its figures are
@@ -300,7 +300,7 @@ helpThreshold: Repayment threshold
   Tip on the page: Only income above this line repays, at 15% to $125,000 and 17% above. Indexed
   yearly, so update it if yours differs.
 
-[Debts]
+[Debts: Tick what you have]
 hasHomeLoan: Another home or investment loan
   Checkbox: true or false. Default false.
   Tick for another home or investment loan. Its figures are ignored while it is off.

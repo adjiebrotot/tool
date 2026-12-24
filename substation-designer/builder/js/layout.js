@@ -53,6 +53,8 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.peaks = !(d.site && d.site.peaks === false);   // the portals carry earthwire peaks
   S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
+  S.ewNone = !S.ewLink && !!(d.site && d.site.ew === 'none');   // none but those run by hand
+  S.strung = strungOn(d);
   S.tl = includeSite && !!(d.draw && d.draw.tl);  // the lines and cables outside the fence drawn
   for (const it of d.items) buildItem(S, d, it);
   for (const y of d.yards) buildYard(S, d, y);
@@ -66,6 +68,20 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   S.routes = includeSite ? lineRoutes(S, d) : [];
   if (!drawingOnly) again(S.prims);   // what came out as it was is the same object (keep.js)
   return S;
+}
+
+/* What is run by hand to the points where a circuit leaves the site: line, the gantries and towers with
+   an overhead span on them, cable the sealing ends with a cable, ew the pieces with a shield wire.
+   What each would show of it by itself (a stub of line, a string aimed at no tower) is left out. */
+function strungOn(d) {
+  const out = { line: new Set(), cable: new Set(), ew: new Set() };
+  for (const w of d.wires || []) for (const e of [w.a, w.b]) if (e && e.o) {
+    const k = (w.P && w.P.kind) || 'cond';
+    if (k === 'ew') out.ew.add(e.o);
+    else if (['end', 'c1', 'c2'].includes(e.t) && (k === 'line' || k === 'cond')) out.line.add(e.o);
+    else if (e.t === 'end' && k === 'cable') out.cable.add(e.o);
+  }
+  return out;
 }
 
 // A yard's own place [u, s, z] on the site, round the bends of its busbars
@@ -110,7 +126,7 @@ const flat = b => b.flat || (b.flat = Object.assign({}, b.out, { prims: b.out.pr
 
 function buildItem(S, d, it) {
   const defn = DEFS[it.type], c = itemCtx(d, it);
-  const P = resolveParams(defn, it.P, c);
+  const P0 = resolveParams(defn, it.P, c), P = it.type === 'tower' && S.strung && S.strung.line.has(it.id) ? Object.assign(P0, { back: 0 }) : P0;
   const net = S.net && S.net[it.id];
   const b = built('i|' + it.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + (net ? JSON.stringify(net) : ''),
     () => whole(net?.ducts?.length ? crossedTrench(P, net) : defn.build(P, { c, net })));
@@ -394,10 +410,10 @@ function buildBus(S, yard, c, sf, bus, U0, U1, taken, G, cW, [k0, k1]) {
       const fr = portalFrame(g, u, sa - w, sb + w, { zBot, gd, cw, wb, peak, colBr: c.Um >= 245 ? 'x' : 'z', tube: tubularAt(c.Um) });
       tips.push(fr.tips.map(p => at(k, p)));
     }
-    // Shield wires along the busbar, peak to peak
+    // Shield wires along the busbar, peak to peak (each peak a connection point for one run by hand)
     if (peak > 0) tips.forEach((t, i) => { if (t.length > 1) S.ewTips.push({ yardId: yard.id, o: bus.id, sid: bus.id + '@' + i, pts: t }); });
-    if (peak > 0 && tips.length > 1) S.shieldWires = true;
-    if (peak > 0 && tips.length > 1) for (const j of [0, 1]) {
+    if (peak > 0 && tips.length > 1 && !S.ewNone) S.shieldWires = true;
+    if (peak > 0 && tips.length > 1 && !S.ewNone) for (const j of [0, 1]) {
       const pts = [];
       for (let i = 0; i < tips.length - 1; i++) { const seg = span(tips[i][j], tips[i + 1][j], 0.01, 8); if (i) seg.shift(); pts.push(...seg); }
       put({ k: 'tube', pts, r: 0.006, m: 'steelw' });
@@ -595,13 +611,16 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       legs = { take: (x, y, ...args) => own(x, y) && leg(el.x + x * sg, y * sg, ...args), peek: (x, y, ...args) => own(x, y) && !stood(el.x + x * sg, y * sg, ...args) };
     }
     const make = P => {
-      const b = built('e|' + el.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + JSON.stringify([ctx.ph, ctx.W, ctx.link, ctx.lineSide, !!ctx.noStub]),
+      const b = built('e|' + el.type + '|' + JSON.stringify(P) + '|' + nameOf(c) + '|' + JSON.stringify([ctx.ph, ctx.W, ctx.link, ctx.lineSide, !!ctx.noStub, ...(ctx.ew ? [ctx.ew] : [])]),
         take => { if (take) ctx.leg = take; const out = defn.build(P, ctx); return whole(out, ctx.live); }, legs);
       ctx.live = b.live;
       return b;
     };
     const exit = (el.type === 'gantry' || el.type === 'cse') && exits(el);
     if (S.tl && exit) ctx.noStub = true;
+    const held = el.type === 'gantry' && S.strung.line.has(el.id);
+    if (held) ctx.noStub = true;
+    if (S.ewNone && el.type === 'gantry') ctx.ew = S.strung.ew.has(el.id) ? 'clamps' : 'none';
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
       const dx = [], zs = [];
@@ -657,6 +676,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (out.beam) rec.beam = out.beam;
     if (out.pins?.length) { rec.pins = out.pins.map(toBay); rec.toBay = inv; }
     if (exit) rec.exit = true;
+    if (held || S.strung.cable.has(el.id)) rec.byHand = true;   // (lines.js leaves it to the conductor run by hand)
     placed.push(rec); byId[el.id] = rec; S.els[el.id] = rec;
     const mid = term[1] || term[0];
     const tz = mid ? Math.max(...Object.values(mid).map(v => v[2])) : 3;
@@ -907,7 +927,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   for (const { R, k, L, E } of leads) {
     for (let i = S.prims.length - 1; i >= from; i--) { const q = S.prims[i]; if (q.jl && q.o === R.el.id && q.phase === k) S.prims.splice(i, 1); }
     // defer: lines.js draws the string, the lead (cond) and its taps, aimed at the first tower
-    (R.lead = R.lead || [])[k] = { q: L.q, tq: L.tq, E, defer: !!(S.tl && R.exit), taps: [], conds };
+    (R.lead = R.lead || [])[k] = { q: L.q, tq: L.tq, E, defer: !!(S.tl && R.exit) || (R.byHand && R.el.type === 'gantry'), taps: [], conds };
     if (R.lead[k].defer) continue;
     for (const q of bundleParts(L.bend.map(W), bundleN(c.Um), c.cond / 2, { t0: 0.6, t1: 0 })) S.prims.push(Object.assign(q, { o: R.el.id, L: 'eq', phase: k }));
   }
@@ -1111,12 +1131,12 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (seen.some(x => Math.abs(x - p.x) < 1.5)) continue;
     if (placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - p.x) < 1.5)) continue;
     seen.push(p.x);
-    const tips = portal(g, p.x, p.dir, F, c, leg, !S.peaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10);
+    const tips = portal(g, p.x, p.dir, F, c, leg, !S.peaks ? 0 : Math.round((2 + c.Um / 200) * 10) / 10, !S.ewNone);
     if (tips && tips.length > 1) ptips.push({ x: p.x, tips });
   }
   // With peaks kept beside the masts and the earthwires not strung between the structures
   // (site.ewLink), they run along the bay from portal to portal over the high-level spans
-  if (S.peaks && !S.ewLink && Object.values(S.items || {}).some(R => R.item.type === 'mast')) {
+  if (S.peaks && !S.ewLink && !S.ewNone && Object.values(S.items || {}).some(R => R.item.type === 'mast')) {
     ptips.sort((a, b) => a.x - b.x);
     for (let i = 0; i < ptips.length - 1; i++) if (ptips[i + 1].x - ptips[i].x > 3) for (const j of [0, 1]) g.tube(bundleSag(ptips[i].tips[j], ptips[i + 1].tips[j]), 0.006, 'steelw');
   }
@@ -1168,12 +1188,12 @@ function distXZ(p, a, b) {
 
 /* A span portal over a bay: lattice A-frame columns at the bay's edges and a lattice girder,
    whose strain strings take the high-level span off its bottom chord on the span's side. */
-function portal(g, x, dir, F, c, leg, peak = 0) {
+function portal(g, x, dir, F, c, leg, peak = 0, wire = true) {
   const W = F.W, cw = portalCw(c.Um), gd = girderD(c.Um), strL = strainLen(c.Um), zs = c.spanZ - 0.55;
   const zBot = zs + 0.15, tb = tubularAt(c.Um);
   const fr = portalFrame(g, x, -W / 2, W / 2, { zBot, gd, cw, wb: baseW(cw, zBot + gd), leg, peak, colBr: c.Um >= 245 ? 'x' : 'z', tube: tb });
   // Shield wire across the bay from peak to peak
-  if (peak > 0 && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
+  if (peak > 0 && wire && fr.tips.length > 1) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
   for (const y of F.ph) strainString(g, [x + dir * (tb ? 0.2 : cw / 2), y, zBot + 0.05], [x + dir * (strL + (tb ? 0.2 : cw / 2)), y, zs], c.Um);
   return fr.tips;
 }
@@ -1241,6 +1261,8 @@ function stringEarthwires(S, yard) {
    that lands on no structure.                                                                  */
 function bondEarthwires(S) {
   const tips = S.ewTips.flatMap(t => t.pts.map(p => ({ p, sid: t.sid, o: t.o })));
+  // (a shield wire run by hand is bonded the same, and counted with the conductors)
+  const hand = Object.values(S.wires || {}).filter(R => R.P.kind === 'ew').flatMap(R => R.route ? [R.route[0], R.route.at(-1)] : []);
   const near = p => tips.find(t => Math.hypot(t.p[0] - p[0], t.p[1] - p[1], t.p[2] - p[2]) < 0.35);
   const par = new Map(), find = x => { while (par.get(x) !== x) x = par.get(x); return x; };
   const join = (a, b) => { for (const x of [a, b]) if (!par.has(x)) par.set(x, x); par.set(find(a), find(b)); };
@@ -1257,8 +1279,10 @@ function bondEarthwires(S) {
     for (const t of on) { used.set(t.p.map(v => v.toFixed(2)).join(','), t); join(on[0].sid, t.sid); }
     if (!near(p.pts[0]) || !near(p.pts[p.pts.length - 1])) loose++;
   }
-  for (const t of used.values()) {
-    if (!par.has(t.sid)) par.set(t.sid, t.sid);
+  for (const t of used.values()) if (!par.has(t.sid)) par.set(t.sid, t.sid);
+  const lands = new Map(used);
+  for (const t of hand.map(near)) if (t) lands.set(t.p.map(v => v.toFixed(2)).join(','), t);
+  for (const t of lands.values()) {
     if (S.drawingOnly) continue;
     const [x, y, z] = t.p;
     S.prims.push({ k: 'tube', pts: [[x + 0.04, y, z - 0.02], [x + 0.16, y, z - 0.1], [x + 0.17, y, z - 0.24], [x + 0.12, y, z - 0.36]], r: 0.007, m: 'cu', o: t.o, L: 'eq', only3d: true });

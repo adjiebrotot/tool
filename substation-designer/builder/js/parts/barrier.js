@@ -68,17 +68,14 @@ def({
   grips: { x: 'L', y: 'W', z: { k: 'H' }, rot: true },
   params: [{ k: 'L', label: 'Length', unit: 'm', min: 1, max: 200, step: 0.1, def: () => 8 },
     { k: 'W', label: 'Width', unit: 'm', min: 1, max: 200, step: 0.1, def: () => 6 },
-    { k: 'kind', label: 'Barrier', opts: [['mesh', 'Wire mesh on posts'], ['solid', 'Solid panels'], ['rail', 'Chain or rail']], def: () => 'mesh', tip: '', tipOpts: {
-      mesh: 'live parts stay N + 80 mm away up to 52 kV and N + 100 mm above it, behind a fence at least 1.8 m high.',
-      solid: 'with no openings, so live parts may come as near as N. At least 1.8 m high.',
-      rail: 'an obstacle that warns rather than stops: N + 300 mm and never under 600 mm, 1.2 to 1.4 m high, inside a closed operating area only.' } },
-    { k: 'mesh', label: 'Mesh', opts: [['chain', 'Chain link, 50 mm'], ['weld', 'Welded panels, 50 x 200 mm'], ['fine', 'Welded panels, 76 x 13 mm']], def: () => 'chain', when: P => P.kind === 'mesh', tip: '', tipOpts: {
-      chain: 'no hand passes it (IP1XB), enough above 52 kV. Round posts with rails along the top and bottom.',
-      weld: 'no hand passes it (IP1XB), enough above 52 kV. Stiff panels with folds, on square posts and without rails.',
-      fine: 'no finger passes it (IP2X), which IEC 61936-1 asks for up to 52 kV.' } },
+    { k: 'kind', label: 'Barrier', opts: [['mesh', 'Wire mesh on posts'], ['solid', 'Solid panels'], ['rail', 'Chain or rail']], def: () => 'mesh', tipOpts: {
+      mesh: 'live parts stay N + 80 mm away, N + 100 mm above 52 kV.',
+      solid: 'live parts may come as near as N.',
+      rail: 'live parts stay N + 300 mm away, at least 600 mm. Inside a closed operating area only.' } },
+    { k: 'mesh', label: 'Mesh', opts: [['chain', 'Chain link, 50 mm'], ['weld', 'Welded panels, 50 x 200 mm'], ['fine', 'Welded panels, 76 x 13 mm']], def: () => 'chain', when: P => P.kind === 'mesh', tipOpts: { chain: 'no hand passes it, enough above 52 kV.', weld: 'no hand passes it, enough above 52 kV.', fine: 'no finger passes it, as it must be up to 52 kV.' } },
     { k: 'H', label: 'Height', unit: 'm', min: 1, max: 6, step: 0.05, def: (c, P) => P.kind === 'rail' ? 1.2 : 1.8 },
     { k: 'gate', label: 'Gate', opts: [['s', 'In the front'], ['n', 'In the back'], ['w', 'In the left side'], ['e', 'In the right side'], ['none', 'None: a panel unbolts']], def: () => 's' },
-    { k: 'iso', label: 'Insulating panel', opts: [['no', 'None'], ['yes', 'One, opposite the gate']], def: () => 'no', tip: 'Round an air core reactor a closed metal fence carries a current and heats. One glass-fibre panel opens the ring, and the fence is earthed at one post.' }],
+    { k: 'iso', label: 'Insulating panel', opts: [['no', 'None'], ['yes', 'One, opposite the gate']], def: () => 'no', tip: 'For a fence round an air core reactor, which would carry a current as a closed metal ring.' }],
   build(P) {
     const g = new Geo(), d3 = new Detail(g), hx = P.L / 2, hy = P.W / 2, H = P.H, S = fenceSteel(P.kind, P.mesh, H), rail = P.kind === 'rail', chain = S.fill === 'chain', solid = S.fill === 'solid', iso = P.iso === 'yes';
     const rl = S.line[0] / 2000, re = S.end[0] / 2000, m2 = solid ? 'alu' : 'fence';

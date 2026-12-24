@@ -11,11 +11,11 @@
    busbar anywhere along it, a piece's two sides or its top, a winding. */
 
 import { wiresOf, kindOf } from './conductors.js';
-import { isLive } from './parts/connection.js';
+import { onSld } from './parts/connection.js';
 
 // (a gantry's or a sealing end's far side is the same conductor as its near one)
 const T1 = t => t === 'end' ? 't' : t;
-export const liveWires = d => wiresOf(d).filter(w => isLive(kindOf(w)));
+export const liveWires = d => wiresOf(d).filter(w => onSld(kindOf(w)));
 
 /* ---- What is joined in line ------------------------------------------------------------------ */
 /* The terminals of a piece of equipment, [towards the busbar, away from it], met going along the

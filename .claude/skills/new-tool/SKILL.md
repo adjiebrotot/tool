@@ -33,13 +33,13 @@ tables, tooltips, charts) rather than inventing new ones. Include the shared lay
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261218">   <!-- same ?v= as every page; see the note below -->
+<link rel="stylesheet" href="../shared.css?v=20261223">   <!-- same ?v= as every page; see the note below -->
 <link rel="stylesheet" href="style.css">   <!-- page-specific only -->
 ...
 <script src="../dropdown.js"></script>     <!-- every dropdown's open list (dropdown.css comes via shared.css) -->
 <script src="../chart-kit.js"></script>    <!-- what a chart is drawn with: SharedLegend, SharedChartTip, SharedZoom, SharedPane, ChartKit -->
 <script src="chart-kit.js"></script>       <!-- only if the tool has chart pieces of its own (below) -->
-<script src="../shared.js?v=20261218"></script>       <!-- helpers: SharedFmt, tooltips, Persist… -->
+<script src="../shared.js?v=20261223"></script>       <!-- helpers: SharedFmt, tooltips, Persist… -->
 <script src="script.js"></script>
 ```
 
@@ -198,7 +198,8 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
   rendered by the shared global tooltip), not inline paragraph text.
 - **One thought per tooltip**, 150 characters of rendered text as the aim and 200 at the
   outside. See "Tooltips" in `_ref/design-reference.md`, and check a new page with
-  `node _ref/tip-check.mjs <tool>`.
+  `node _ref/tip-check.mjs <tool>`. Tooltips, descriptions and messages are written under the
+  `ui-copy` skill and pass its checker.
 - **No tooltip at all** where the label, a sub-line or the control itself already says it.
   A tip has to carry a domain fact: a definition, a unit, a rule, a caveat, a behaviour
   nobody could guess. If the only missing word is something like "annual", put it in the
@@ -274,7 +275,10 @@ Scale the rigor to the risk:
   `_ref/scenario-check.mjs`, `_ref/chart-check.mjs`, `_ref/tip-check.mjs` and `_ref/abbr-check.mjs`.
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
   reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
-  and opens the shared list), `node _ref/date-check.mjs <tool>` (every date is a dressed date
+  and opens the shared list), `node _ref/layout-check.mjs <tool>` (fields on one line are a
+  `.field-cols`, no missing, stray or doubled hairline, every group closes with air, segmented
+  controls, switches and sliders keep the shared look, no words cut at a drawing's edge; a dialog,
+  an inspector or a form that waits for a file gets its state in `STATES` there), `node _ref/date-check.mjs <tool>` (every date is a dressed date
   picker, never a text field) and `node _ref/theme-check.mjs <tool>` (the day and night toggle
   flips every page of the tool, its AI page and guide included, from a click and from code;
   the guide's demo frames follow; a coloured table cell keeps its colour under the mouse, in

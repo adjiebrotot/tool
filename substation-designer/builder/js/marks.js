@@ -20,18 +20,18 @@ export const isElevView = v => /^(sec|side|cut):/.test(v);
 /* n: how many points a click each sets (Infinity: until the reader ends it); off: a last click that
    says where the figure or the words stand, in paper mm from the last point */
 export const MARKS = {
-  dim: { name: 'Dimension', grp: 'dim', n: 2, off: 1, on: isModelView, tip: 'The distance between two points, measured from the design. It snaps to corners and centres, and follows the plant it was taken to.' },
-  ang: { name: 'Angle', grp: 'dim', n: 3, off: 1, on: isModelView, tip: 'The angle at a corner: a point on one side, the corner, a point on the other.' },
-  lvl: { name: 'Level', grp: 'dim', n: 1, off: 1, on: isElevView, tip: 'The height of a point above finished ground level, on a section or an elevation.' },
-  xy: { name: 'Coordinates', grp: 'dim', n: 1, off: 1, on: v => v === 'plan', tip: 'The easting and northing of a point on the plan, on the site grid.' },
-  lead: { name: 'Leader note', grp: 'dim', n: 1, off: 1, words: true, on: () => true, tip: 'Words with an arrow to what they are about.' },
-  text: { name: 'Text', grp: 'draw', n: 1, words: true, on: () => true, tip: 'Words anywhere on the sheet.' },
-  line: { name: 'Line', grp: 'draw', n: Infinity, min: 2, on: () => true, tip: 'A line of any number of points. Click the first point again to close it into a shape.' },
-  rect: { name: 'Rectangle', grp: 'draw', n: 2, on: () => true, tip: 'From corner to corner.' },
-  circ: { name: 'Circle', grp: 'draw', n: 2, on: () => true, tip: 'From its centre to its edge.' },
-  arc: { name: 'Arc', grp: 'draw', n: 3, on: () => true, tip: 'Through three points: where it starts, a point on it, where it ends.' },
-  cloud: { name: 'Revision cloud', grp: 'draw', n: 2, on: () => true, tip: 'Round what a revision changed, from corner to corner.' },
-  sym: { name: 'Symbol', grp: 'draw', n: 1, on: () => true, tip: 'A drafting symbol.' },
+  dim: { name: 'Dimension', grp: 'dim', n: 2, off: 1, on: isModelView, tip: 'Follows the plant it is taken to.' },
+  ang: { name: 'Angle', grp: 'dim', n: 3, off: 1, on: isModelView },
+  lvl: { name: 'Level', grp: 'dim', n: 1, off: 1, on: isElevView, tip: 'Above finished ground level.' },
+  xy: { name: 'Coordinates', grp: 'dim', n: 1, off: 1, on: v => v === 'plan', tip: 'On the site grid.' },
+  lead: { name: 'Leader note', grp: 'dim', n: 1, off: 1, words: true, on: () => true },
+  text: { name: 'Text', grp: 'draw', n: 1, words: true, on: () => true },
+  line: { name: 'Line', grp: 'draw', n: Infinity, min: 2, on: () => true },
+  rect: { name: 'Rectangle', grp: 'draw', n: 2, on: () => true },
+  circ: { name: 'Circle', grp: 'draw', n: 2, on: () => true },
+  arc: { name: 'Arc', grp: 'draw', n: 3, on: () => true },
+  cloud: { name: 'Revision cloud', grp: 'draw', n: 2, on: () => true },
+  sym: { name: 'Symbol', grp: 'draw', n: 1, on: () => true },
 };
 export const PENS = [[0.18, 'Fine, 0.18 mm'], [0.25, 'Thin, 0.25 mm'], [0.35, 'Medium, 0.35 mm'], [0.5, 'Thick, 0.5 mm'], [0.7, 'Extra thick, 0.7 mm']];
 export const DASHES = { solid: null, dash: [3, 1.2], chain: [8, 1.5, 1.5, 1.5], dot: [0.5, 1.1] };

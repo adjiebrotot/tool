@@ -55,7 +55,7 @@
     "@id": "https://www.adjiebrotots.com/#person"
   },
   "datePublished": "2026-12-22",
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-23",
   "image": "https://tool.adjiebrotots.com/substation-designer/components/voltage-transformer/img/voltage-transformer-132kv.webp",
   "encodingFormat": [
     "image/vnd.dxf",
@@ -151,7 +151,7 @@
 <link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
-<link rel="stylesheet" href="../../../shared.css?v=20261218">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
 <link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="../../../substation-designer/components/components.css">
 <!-- three.js for the 3D view and the GLB, from its CDN, as the Designer loads it; only when asked for -->
@@ -241,17 +241,17 @@
       <p>Review it against IEC 61869-3. Check primary insulation, the neutral connection and the secondary box position. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this inductive voltage transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown at 132 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Insulation medium</th><td data-l="Default">Oil-paper</td><td><dl class="cmp-opts"><div><dt>Oil-paper</dt><dd>A bolted tank at the foot, and a head with the oil expansion bellows and its level window.</dd></div><div><dt>SF6 gas</dt><dd>A pressure vessel at the foot with a density monitor and filling valve, a composite insulator and a rupture disc on top.</dd></div><div><dt>Cast resin</dt><dd>Core and windings cast in one shedded body, with no oil to leak or burn. Made to 72.5 kV; above that an oil unit is drawn.</dd></div></dl></td></tr>
-<tr><th scope="row">Windings</th><td data-l="Default">In a tank at the foot</td><td>Above 300 kV some makers put the windings half way up in a live tank, so each insulator holds half the voltage. Drawn from 123 kV.</td></tr>
-<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
-<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.</td></tr>
-<tr><th scope="row">Insulator height</th><td data-l="Default">1.32 m</td><td>Flange to flange, both insulators together where the windings are between them. The default gives the makers' overall height at this voltage and creepage.</td></tr>
+<tr><th scope="row">Insulation medium</th><td data-l="Default">Oil-paper</td><td><dl class="cmp-opts"><div><dt>Cast resin</dt><dd>Made to 72.5 kV. Above that an oil unit is drawn.</dd></div></dl></td></tr>
+<tr><th scope="row">Windings</th><td data-l="Default">In a tank at the foot</td><td>Drawn from 123 kV. At mid height each insulator holds half the voltage, usual with some makers above 300 kV.</td></tr>
+<tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>To the base of the insulation. At least 2.25 m (IEC 61936-1) where people walk.</td></tr>
+<tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).</td></tr>
+<tr><th scope="row">Insulator height</th><td data-l="Default">1.32 m</td><td>Flange to flange, both insulators together where there are two.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>Primary over the secondary windings, in kV. Each secondary has its own fuse or MCB, cable and gland. One written as 0.11/3 is the residual winding of an open delta, which adds its damping resistor beside the marshalling box.</td></tr>
-<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering class, then protection class, each with its burden if known: 0.2 100 VA/3P 50 VA. A finer class or a larger burden needs a larger core, and so a larger tank.</td></tr>
-<tr><th scope="row">Thermal limiting output</th><td data-l="Default">5,000 VA</td><td>The most it can supply without overheating, accuracy aside. It sets the core and so the tank: 1500 to 5000 VA for metering and protection, 50 to 333 kVA for a power voltage transformer that supplies the station itself.</td></tr>
-<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
+<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>A winding written as 0.11/3 is the residual one, in open delta.</td></tr>
+<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering, then protection, with the burden if known: 0.2 100 VA/3P 50 VA.</td></tr>
+<tr><th scope="row">Thermal limiting output</th><td data-l="Default">5,000 VA</td><td>1500 to 5000 VA for metering and protection, 50 to 333 kVA to supply the station itself.</td></tr>
+<tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Changes the drawn profile only.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -314,7 +314,7 @@
     </div>
   </footer>
 </div>
-<script src="../../../shared.js?v=20261218" defer></script>
+<script src="../../../shared.js?v=20261223" defer></script>
 <script src="../../../dropdown.js" defer></script>
 <script>
   /* The theme toggle (theme.js draws it and saves a reader's pick). */

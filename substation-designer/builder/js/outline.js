@@ -12,7 +12,7 @@
    stays where it was on the ground: on the fence's side nearest it after the change. */
 
 import { enText } from './model.js';
-import { isPoly, landOf, fenceOf, selfCross, area, perimeter, settleLand, rectOf, gateEdgeOf, GATE_SIDES, centroid, cleanPg, llToXY, xyToLL, moveGeo } from './plot.js';
+import { isPoly, landOf, fenceOf, selfCross, area, settleLand, rectOf, gateEdgeOf, GATE_SIDES, centroid, cleanPg, llToXY, xyToLL, moveGeo } from './plot.js';
 import { fenceEdges, gateAt } from './grips.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -145,7 +145,5 @@ export function placeLand(d, ll) {
 }
 // The land as latitudes and longitudes, for a site placed on the map
 export function landLL(site) { return site.geo ? xyToLL(landOf(site), site.geo) : null; }
-// A few words on an outline for the Properties panel
-export function outlineWords(pg) {
-  return pg.length + ' corners, ' + Math.round(Math.abs(area(pg))).toLocaleString('en') + ' m², ' + Math.round(perimeter(pg)) + ' m round';
-}
+// The area of an outline, in words
+export const areaWords = pg => Math.round(Math.abs(area(pg))).toLocaleString('en') + ' m²';
