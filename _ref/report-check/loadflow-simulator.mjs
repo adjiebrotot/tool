@@ -4,6 +4,8 @@ const mw = x => { const a = Math.abs(x); return a >= 100 ? grp(x, 1) : a >= 1 ? 
 export default {
   ready: () => { const L = window.__lf, b = document.getElementById('runBtn'); return !!(L && L.app.res && L.app.solvedKey && b.disabled && b.getAttribute('aria-busy') === 'false'); },
   before: () => { localStorage.setItem('loadflow-tour-v2-seen', '1'); localStorage.setItem('abt:ctrl:/loadflow-simulator/', '1'); },
+  // Any one figure changed, and the network is no longer the published one.
+  cites: { wscc: ['Anderson'], 'wscc, one load changed': 0, ring: ['pandapower', 'Anderson'], 'long names, no rating': 0 },
   engine: /PyPSA|PSA\.js|solver|browser|GitHub|tolerance|iteration/i,
   move: { id: 'lfMethod', to: 'dc' },
   runs: {
@@ -13,6 +15,7 @@ export default {
     'overloaded and low': { preset: 'wscc9', code: () => { const e = id => __lf.app.model.el.find(x => x.id === id); Object.assign(e(22), { p_set: 230, q_set: 110 }); Object.assign(e(23), { p_set: 160, q_set: 70 }); e(24).p_set = 150; __lf.app.change('elec'); } },
     'shared slack, tight limits': { preset: 'wscc9', set: { lfDistSlack: true, lfSlackW: 'p_nom', lfVmax: '1.02', lfLoadMax: '60' }, code: () => { __lf.app.model.el.find(x => x.id === 22).p_set = 160; __lf.app.change('elec'); } },
     'solar feeds the grid': { preset: 'feeder', code: () => { Object.assign(__lf.app.model.el.find(x => x.id === 14), { p_set: 0.42, style: 'pv' }); __lf.app.change('elec'); } },
+    'wscc, one load changed': { preset: 'wscc9', code: () => { const l = __lf.app.model.el.find(x => x.c === 'Load'); l.p_set += 1; __lf.app.change('elec'); } },
     'one bus': { preset: '3bus', code: () => { __lf.app.model = __lf.LF.load({ v: 1, el: [{ c: 'Bus', id: 1, v_nom: 11, at: [10, 10, 8] }, { c: 'Generator', id: 2, name: 'Grid', bus: 1, control: 'Slack', grid: 1 }, { c: 'Load', id: 3, bus: 1, p_set: 4, q_set: 1 }] }); __lf.app.change('elec'); } },
     'no generator, a link turned round': { preset: 'hvdc', code: () => { const m = __lf.LF.compact(__lf.app.model); m.el = m.el.filter(e => e.id !== 10); m.el.find(e => e.id === 7).p_set = -60;
       m.el.push({ c: 'StorageUnit', id: 12, bus: 4, p_set: -20, p_nom: 30 }, { c: 'StorageUnit', id: 13, name: '11 kV battery', bus: 1, p_set: 15, p_nom: 10 }, { c: 'Load', id: 14, name: 'Spare', at: [70, 20] }); __lf.app.model = __lf.LF.load(m); __lf.app.change('elec'); } },

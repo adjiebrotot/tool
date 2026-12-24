@@ -15,6 +15,7 @@ export default {
   ready: () => !!(window.__GSC && window.Chart && document.getElementById('verdict').textContent.trim() && !document.getElementById('reportBtn').hidden),
   before: () => { localStorage.setItem('gitc-id-tour-v2-seen', '1'); localStorage.setItem('abt:ctrl:/global-income-tax-calculator/id/', '1'); },
   run: null,
+  cites: { europe: ['ExchangeRate'], 'one job': ['Taxation Office', 'ExchangeRate'] },
   engine: /browser|peramban|chart\.js|javascript|\bklik|kursor|slider|di layar|\btab\b|\bengine\b/i,
   move: { id: 'amount', to: '190.000' },
   runs: {

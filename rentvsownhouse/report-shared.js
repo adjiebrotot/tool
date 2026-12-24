@@ -29,7 +29,22 @@
   function side(d){ return d > EVEN ? 'a' : d < -EVEN ? 'b' : 'tie'; }
   var REST = ['downPaymentPct', 'mortgageTerm', 'houseGrowth', 'sellingCostPct', 'setupCost', 'setupCostType', 'ownOngoingCost', 'ownOngoingCostFreq', 'ownOngoingCostType', 'ownOngoingInflation',
     'rentInflation', 'rentOngoingCost', 'rentOngoingCostFreq', 'rentOngoingCostType', 'rentOngoingInflation', 'riskFreeRate'];
-  function collected(S){
+  // Whether a source of the Quick Start is about this home at all: its kind, its place and its number of bedrooms.
+  var PLACE = /\b(Subiaco|Richmond|South Yarra|Surry Hills|South Brisbane|Nerima|Manhattan|Queens|Staten Island|Lakeview|South Loop|Portage Park|Andheri West|Powai|Chembur|Binh Thanh|Denpasar|Kerobokan|Jimbaran)\b/;
+  function about(name, k, where){
+    var apt = /\b(condos?|apartments?|flats?(?! \d)|units?|co-op|non-landed|studio)\b/i.test(name), house = /\b(houses|villas?|townhouses?|detached|single-family|house (median|sale|rents?))\b/i.test(name);
+    var place = PLACE.exec(name), beds = /\b(\d)[ -]?(BHK|BR|bedroom)\b/i.exec(name);
+    if(/cross-check|by type of dwelling/i.test(name)) return false;
+    if(/^apt/.test(k) ? house && !apt : apt && !house) return false;
+    // A place named only to compare with is not where the home is.
+    var there = String(where).replace(/\bthan an? [^.,;]*/g, '');
+    return !(place && there.indexOf(place[1]) < 0) && !(beds && k.indexOf('-' + beds[1]) < 0);
+  }
+  /* The Quick Start home a state still is, with the sources of the figures it still holds, or null.
+     whole: every figure stands, and the city's sources count too. Once a figure has been changed only the price and the
+     rent are the Quick Start's, with the sources given for that home; a changed price or rent leaves none.
+     few: only the price and the rent are wanted. */
+  function collected(S, few){
     var QS = global.RVO_QS, D = global.RVO_QUICKSTART, best = null;
     if(!QS || !D) return null;
     D.cities.forEach(function(c){
@@ -39,13 +54,17 @@
         var n = REST.filter(function(f){ return String(S[f]) === String(p[f]); }).length, span = function(q){ return JSON.stringify((q.ratePeriods || []).map(function(r){ return [Number(r.toYear), Number(r.rateMin), Number(r.rateMax)]; })); };
         var loan = S.mortgageMode === p.mortgageMode && (p.mortgageMode === 'detailed' ? span(S) === span(p) : Number(S.mortgageRate) === p.mortgageRate);
         if(best && best.n >= n) return;
-        var whole = n === REST.length && loan && S.ownCostsMode !== 'detailed' && S.rentCostsMode !== 'detailed', own = c.homes[k].sources || [], seen = {},
-          // Listings of the other kind of home say nothing about this one.
-          other = /^apt/.test(k) ? /\b(houses?|villas?|townhouses?)\b[^,]* (for (sale|rent)|listings)/i : /\b(condos?|apartments?|flats?)\b[^,]* for (sale|rent)/i;
-        best = { n: n, type: k, city: c.city, month: c.asOf, whole: whole, sources: (whole || !own.length ? own.concat(c.sources) : own).filter(function(s){ return !other.test(s.name) && !seen[s.url] && (seen[s.url] = 1); }) };
+        var whole = !few && n === REST.length && loan && S.ownCostsMode !== 'detailed' && S.rentCostsMode !== 'detailed', h = c.homes[k], own = h.sources || [], seen = {};
+        best = { n: n, type: k, city: c.city, month: c.asOf, whole: whole, sources: (whole ? own.concat(c.sources.filter(function(s){ return about(s.name, k, h.where); })) : own.filter(function(s){ return !/budget/i.test(s.name); }))
+          .filter(function(s){ return !seen[s.url] && (seen[s.url] = 1); }) };
       });
     });
-    return best;
+    return best && best.sources.length ? best : null;
+  }
+  // The same for several states at once, each with all its figures or, where one of them is changed, with its price and rent only.
+  function collectedAll(list){
+    var sets = list.map(function(S){ return collected(S); });
+    return sets.every(function(s){ return !s || s.whole; }) ? sets : list.map(function(S){ return collected(S, true); });
   }
   function lead(a, b){
     var turns = [], first = null, last = null, level = 0, up = null, down = null;
@@ -104,5 +123,5 @@
       return out;
     });
   }
-  global.RvoReport = { collected: collected, lead: lead, draw: draw };
+  global.RvoReport = { collected: collected, collectedAll: collectedAll, lead: lead, draw: draw };
 })(window);

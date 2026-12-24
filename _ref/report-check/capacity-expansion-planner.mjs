@@ -4,6 +4,7 @@ export default {
   ready: () => window.__cx && __cx.app.res && __cx.app.solvedKey === __cx.solveKey() && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true',
   // A first visit without the tour, with the inputs open.
   before: () => { localStorage.setItem('capacityexpansion-planner-tour-v4-seen', '1'); localStorage.setItem('abt:ctrl:/capacity-expansion-planner/', '1'); },
+  cites: { nz: ['NASA'], 'left unserved': 0 },
   engine: /PyPSA|PSA\.js|HiGHS|solver|optimi[sz]er|browser|GPU|time limit|GitHub/i,
   move: { id: 'cxPeak', to: '1100' },
   runs: {

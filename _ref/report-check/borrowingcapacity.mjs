@@ -15,6 +15,7 @@ export default {
   run: null,
   ready: () => !!window.__BC && !!document.getElementById('verdict').textContent.trim() && !document.getElementById('reportBtn').hidden,
   before: () => { localStorage.setItem('abt:ctrl:/borrowingcapacity/', '1'); localStorage.setItem('bc-tour-v4-seen', '1'); },
+  cites: { geoff: ['Prudential', 'Expenditure Measure'], 'no income': [null, 'Taxation Office'], 'high DTI, low rates': [null, 'Prudential'] },
   engine: /Chart\.js|browser|Quick Start|click|slider|hover|GitHub|bisection/i,
   move: { id: 'incSimple', to: '150,000' },
   open: k => { document.querySelector('.quick-start-btn[data-preset="' + k + '"]').click(); },

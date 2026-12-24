@@ -17,7 +17,7 @@
 //   R4  THE PAPER. Every page after the cover has its header, every page its footer with the right
 //       page and total, and every section starts on a page of its own. (Needs pdftotext.)
 //   R5  THE WORDS. Six sections, and the References before the last where a source is cited; no "you", no em dash, no engine, nothing unfilled; a sentence
-//       opens with a capital; every figure, table and equation is numbered in order.
+//       opens with a capital; a source only while its own figures are in use (cites in the tool's file); every figure, table and equation is numbered in order.
 //   R6  THE FIGURES ARE THE TOOL'S. What sections 1 and 5 say is worked out again here, from the
 //       tool's results by code of its own, and has to be found in the text.
 //   R7  EVERY PICTURE IS DRAWN. None is blank.
@@ -149,6 +149,9 @@ async function one(tool, name, run, first) {
     check(who, 'R5 the six sections', heads.join('|') === (refs.length ? SECTIONS[lang].toSpliced(5, 0, REFS) : SECTIONS[lang]).join('|'), heads.join('|'));
     const cites = [...JSON.stringify(m.sections.filter(s => s.title !== REFS)).matchAll(/\[(\d+(?:(?:, |–)\d+)*)\](?=[^\d])/g)].filter(q => !/"rows":$/.test(q.input.slice(0, q.index))).flatMap(q => q[1].split(', ').flatMap(s => { const [a, b = a] = s.split('–').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); })), firsts = [...new Set(cites)];
     check(who, 'R5 every source is cited, in order', refs.every((r, i) => r.n === i + 1 && firsts[i] === i + 1) && refs.every(r => r.text.trim() && (!r.url || /^https?:\/\/\S+$/.test(r.url))), firsts.join(' ') + ' of ' + refs.length);
+    // cites: { run: 0 (no references) or [a source it cites, one it must not] }
+    const want = (T.cites || {})[name], said0 = refs.map(r => r.text).join('\n');
+    if (want === 0) check(who, 'R5 no source is cited', !refs.length, said0); else if (want) check(who, 'R5 the sources are those of the figures in use', (!want[0] || new RegExp(want[0]).test(said0)) && !(want[1] && new RegExp(want[1]).test(said0)), said0.slice(0, 300));
     const flat = t => { t = String(t).replace(/\u00a0/g, ' '); return lang === 'id' ? t.replace(/\*([^*]+)\*/g, '$1') : t; };
     const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []).map(flat);
     const cells = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'table').flatMap(b => b.rows.flat().concat(b.note || '')));

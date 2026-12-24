@@ -55,6 +55,7 @@ function again(s) {
 export default {
   run: 'simBtn', before, net, ready,
   go: () => { const b = document.getElementById('simBtn'); if (!b.disabled) b.click(); },
+  cites: { real: ['Consumer Price Index'], single: ['Yahoo', 'Consumer Price|Frankfurter'] },
   engine: /bisection|Chart\.js|browser|algorithm|software|worker/i,
   move: { id: 'endDate', to: '2026-06-30' },
   open: k => { for (const [id, v] of [['startDate', '2021-10-01'], ['endDate', '2026-09-30']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } document.querySelector('.quick-start-btn[data-preset="' + k + '"]').click(); },

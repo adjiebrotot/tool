@@ -12,6 +12,7 @@ export default {
   ready: () => !!(window.__PVG && window.Chart && document.getElementById('kpiPisah').textContent.startsWith('Rp')),
   before: () => { localStorage.setItem('pvg-id-tour-v4-seen', '1'); localStorage.setItem('abt:ctrl:/pisahvsgabung/id/', '1'); },
   run: null,
+  cites: { even: ['168 Tahun 2023'], 'no biaya jabatan, shared deductions': ['101/PMK', '168 Tahun'], 'own allowances': ['168 Tahun', '101/PMK'], 'one flat rate': ['101/PMK', 'Harmonisasi'] },
   engine: /browser|peramban|chart\.js|javascript|\bklik|kursor|slider|di layar/i,
   move: { id: 'totalSalaryInput', to: '640.000.000' },
   runs: {

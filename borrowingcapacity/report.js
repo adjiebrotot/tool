@@ -189,7 +189,7 @@
     d.where([['A', 'counted (assessable) income, a year'], ['T', 'total tax, a year'], r.negGear > 0 && ['G', 'negative gearing add-back: the higher earner’s marginal rate on the rental loss'], ['N', 'net income, a month']].filter(Boolean));
 
     d.h('Living costs and commitments');
-    d.p('The lender takes the higher of the declared living costs and a benchmark for a household like this one, the Household Expenditure Measure (HEM) {ref:hem}. The benchmark here is a stand-in built from household size, income and city.');
+    d.p('The lender takes the higher of the declared living costs and a benchmark for a household like this one, the Household Expenditure Measure (HEM). The benchmark here is a stand-in built from household size, income and city.');
     d.math('hem');
     d.where([['b', '$1,850 a month for one applicant, $2,750 for two'], ['d', 'dependants'], ['c', 'cost-of-living index of the city without housing, Perth = 100'], ['f', 'factor of the income band, from 1.00 to 1.62'], ['E', 'living costs counted, a month']]);
     d.p('Every amount already promised elsewhere comes off what is left.', p.cardLimit > 0 && 'A credit card counts at a share of its whole limit, whether or not it is owed.',
@@ -238,7 +238,7 @@
         : 'Some income counts only in part (' + R.list(shaded) + '), so ' + x.money(r.grossAssessable) + ' of ' + x.money(x.G) + ' is assessed.',
       r.negGear > 0 && 'The ' + x.money(r.rentalLoss) + ' rental loss is negatively geared at the higher earner’s ' + x.pc(r.mRate * 100) + ' marginal rate.',
       r.rentalLoss > 0 && !p.negGear && 'The ' + x.money(r.rentalLoss) + ' rental loss earns no negative gearing add-back.',
-      'Tax is the ' + p.taxYear + ' resident scale {ref:ato} with the Low Income Tax Offset {ref:lito} and the Medicare levy {ref:levy}'
+      x.G > 0 && 'Tax is the ' + p.taxYear + ' resident scale {ref:ato}' + (r.lito > 0.5 || r.medicare > 0.5 ? ' with ' + R.list([r.lito > 0.5 && 'the Low Income Tax Offset {ref:lito}', r.medicare > 0.5 && 'the Medicare levy {ref:levy}'].filter(Boolean)) : '')
         + (r.surcharge > 0 || r.helpAsTax > 0 ? ', plus ' + out_([r.surcharge > 0 && 'the ' + x.money(r.surcharge) + ' Medicare levy surcharge {ref:mls} for having no private hospital cover', r.helpAsTax > 0 && x.money(r.helpAsTax) + ' of study loan repayments' + study].filter(Boolean)) : '') + '.',
       x.two && (x.split2 > 0 ? 'The two applicants are taxed as two people on a ' + x.pc(100 - x.split2) + ' / ' + x.pc(x.split2) + ' split of taxable income.' : 'All the income is taxed in the first applicant’s name.'),
       r.helpAsCommitment > 0 && 'Study loan repayments of ' + x.money(r.helpCommMonthly) + ' a month' + study + ' count as a commitment, not as tax.',
@@ -520,7 +520,6 @@
 
   function write(d, input, R){
     const x = facts(input, R), p = x.p, ATO = 'https://www.ato.gov.au/', health = ATO + 'individuals-and-families/medicare-and-private-health-insurance/';
-    d.source('hem', 'Melbourne Institute, University of Melbourne, *Household Expenditure Measure*.', 'https://melbourneinstitute.unimelb.edu.au/publications/social-indicator-reports');
     d.source('apra', 'Australian Prudential Regulation Authority, *Strengthening residential mortgage lending assessments*, letter to authorised deposit-taking institutions, 6 October 2021.', 'https://www.apra.gov.au/strengthening-residential-mortgage-lending-assessments');
     d.source('ato', 'Australian Taxation Office, *Tax rates: Australian residents*, ' + p.taxYear.replace('-', '–') + '.', ATO + 'tax-rates-and-codes/tax-rates-australian-residents');
     d.source('lito', 'Australian Taxation Office, *Low income tax offset*.', ATO + 'individuals-and-families/income-deductions-offsets-and-records/tax-offsets/low-income-tax-offset');

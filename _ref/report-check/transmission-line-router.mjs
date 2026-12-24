@@ -15,6 +15,7 @@ export default {
     await page.route(/elevation-tiles|photon|nominatim/, r => r.abort());
     await page.route(/interpreter/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"elements":[]}' }));
   },
+  cites: { hunter: ['Terrain'], 'forest avoided, flat': ['OpenStreetMap', 'Terrain'] },
   engine: /pyorps|JavaScript|solver|browser|GitHub|GPU|run ?time/i,
   move: { id: 'approach', to: '420' },
   runs: {

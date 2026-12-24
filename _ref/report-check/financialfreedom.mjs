@@ -3,10 +3,16 @@ import { grp } from './_lib.mjs';
 
 const goal = v => { const e = document.querySelector('input[name="ffmode"][value="' + v + '"]'); e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); };
 
+const ticker = then => `(async () => { const dates = [], prices = [];
+  for (let k = 0, t = Date.UTC(2006, 0, 2), p = 100; k < 5000; k++, t += 864e5) { dates.push(new Date(t).toISOString().slice(0, 10)); prices.push(p *= 1.00035 + 0.009 * Math.sin(k * 12.9898)); }
+  Object.assign(SharedPriceCache, { ensure: async () => {}, covers: () => true, slice: () => ({ dates, prices, source: 'yahoo' }) });
+  document.getElementById('ticker').value = 'SPY'; document.getElementById('fetchTickerBtn').click(); await new Promise(r => setTimeout(r, 300)); ${then} })()`;
+
 export default {
   run: 'simBtn',
   ready: () => !!(window.__FF && window.__FF.last) && !document.body.classList.contains('is-stale') && document.getElementById('simBtn').disabled,
   before: () => { localStorage.setItem('abt:ctrl:/financialfreedom/', '1'); localStorage.setItem('ff-tour-v6-seen', '1'); },
+  cites: { moderate: 0, 'measured from a ticker': ['SPY'], 'measured, then typed over': 0 },
   engine: /Chart\.js|Kaas|comonotonic|browser|Quick Start|click|slider|Simulate|GitHub/i,
   move: { id: 'savings', to: '31000' },
   runs: {
@@ -27,12 +33,9 @@ export default {
       const q = document.querySelectorAll('#stageRows .stage-name'); q[0].value = 'The first child, from birth to the end of the second year at home'; q[0].dispatchEvent(new Event('input', { bubbles: true }));
       [['expense', '840,000,000'], ['savings', '1,800,000,000'], ['assets', '1,800,000,000'], ['legacy', '9,000,000,000']].forEach(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }); } },
     'nothing spent': { preset: 'moderate', set: { expense: '0', savings: '0', assets: '0' } },
-    // A return measured from a price series, which the report cites.
-    'measured from a ticker': { preset: 'moderate', code: async () => {
-      const dates = [], prices = [];
-      for (let k = 0, t = Date.UTC(2006, 0, 2), p = 100; k < 5000; k++, t += 864e5) { dates.push(new Date(t).toISOString().slice(0, 10)); prices.push(p *= 1.00035 + 0.009 * Math.sin(k * 12.9898)); }
-      Object.assign(SharedPriceCache, { ensure: async () => {}, covers: () => true, slice: () => ({ dates, prices, source: 'yahoo' }) });
-      document.getElementById('ticker').value = 'SPY'; document.getElementById('fetchTickerBtn').click(); await new Promise(r => setTimeout(r, 300)); } }
+    // A return measured from a price series, which the report cites until the return is typed over.
+    'measured from a ticker': { preset: 'moderate', code: ticker('') },
+    'measured, then typed over': { preset: 'moderate', code: ticker(`const e = document.getElementById('ret'); e.value = '6.2'; e.dispatchEvent(new Event('input', { bubbles: true }));`) }
   },
   open: k => window.__FF.applyQuickStart(k),
   go: () => { document.getElementById('simBtn').click(); },

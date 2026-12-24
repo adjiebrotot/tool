@@ -23,15 +23,24 @@ const table = (name, o) => ({ code: `(async () => { window.__run = ${JSON.string
   await new Promise(r => setTimeout(r, 1500)); window.scrollTo({ top: 0, behavior: 'instant' });   // an unfilled advert's slot closes late and would move the page
   })()` });
 
+// Quick Start homes picked from the bolt over each column, then a figure of one typed over where `then` says so.
+const homes = (name, list, then) => ({ code: `(async () => { window.__run = ${JSON.stringify(name)}; const pause = () => new Promise(r => setTimeout(r, 300)), list = ${JSON.stringify(list)};
+  for (let i = 0; i < list.length; i++) { document.querySelector('.scen-preset[data-si="' + i + '"]').click(); await pause(); const o = document.querySelector('.combo-opt[data-sid="' + list[i] + '"]'); o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); o.click(); await pause(); }
+  const then = ${JSON.stringify(then || null)}; if (then) { const e = document.querySelector(then[0]); e.focus(); e.value = then[1]; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); e.blur(); await pause(); }
+  await new Promise(r => setTimeout(r, 1500)); window.scrollTo({ top: 0, behavior: 'instant' }); })()` });
+
 export default {
   tool: 'rentvsownhouse/sensitivity',
   net: async page => { await page.route('**/open.er-api.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(FEED) })); },
   ready: () => !!(window.__RVOS && window.Chart && window.__RVOS.plan() && document.querySelector('tr.out-own td.scen-td')),
   before: () => { localStorage.setItem('rvos-tour-v3-seen', '1'); },
   run: null,
+  cites: { 'as opened, a tie': 0, 'two Quick Start homes': ['RBA'], 'two Quick Start homes, a rate changed': ['REIWA', 'RBA|duty|fee increase'], 'two Quick Start homes, a price changed': ['Morley', 'East Perth'], 'several currencies': ['IAS 21'] },
   engine: /browser|chart\.js|javascript|\bclick|slider|on screen|engine\.js/i,
   move: { id: 'fxModeToggle', to: true },
   runs: {
+    ...Object.fromEntries([['two Quick Start homes', null], ['two Quick Start homes, a rate changed', ['.param-input[data-si="0"][data-key="mortgageRate"], .shared-input[data-key="mortgageRate"]', '7.77']], ['two Quick Start homes, a price changed', ['.param-input[data-si="0"][data-key="propertyPrice"]', '701000']]]
+      .map(([name, then]) => [name, homes(name, ['perth/apt-2br', 'perth/house-2br'], then)])),
     'as opened, a tie': table('as opened, a tie', {}),
     'one scenario': table('one scenario', { columns: 1 }),
     'two homes': table('two homes', { cols: { 0: { name: 'Apartment', propertyPrice: '600000', houseGrowth: '3' }, 1: { name: 'House', propertyPrice: '900000', houseGrowth: '6' } } }),

@@ -13,6 +13,8 @@ const quick = sid => [sid.replace(/\W+/g, ' '), { code: `(async () => { window._
   const q = document.getElementById('qsCity'); q.focus(); q.value = window.RVO_QS.city(city).city; q.dispatchEvent(new Event('input', { bubbles: true })); await pause();
   const o = document.querySelector('#qsCityList .combo-opt[data-key="' + city + '"]'); o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); o.click(); await pause();
   const t = document.getElementById('qsType'); t.value = type; t.dispatchEvent(new Event('change', { bubbles: true })); await pause(); })()` }];
+// A Quick Start with one figure typed over.
+const changed = (name, sid, sel, v) => ({ code: quick(sid)[1].code + `.then(() => { window.__run = ${JSON.stringify(name)}; const e = document.querySelector('${sel}'); e.value = '${v}'; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); })` });
 // The Detailed mortgage, then its periods typed: [last year of the period, a rate] or [last year, low, high].
 const periods = rows => `const put = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
   document.querySelector('#mortgageModeGroup [data-val="detailed"]').click();
@@ -25,11 +27,16 @@ export default {
   ready: () => !!(window.RVO_QS && window.Chart && document.getElementById('kpiInitialCash').textContent.length > 1),
   before: () => { localStorage.setItem('rvo-tour-v5-seen', '1'); localStorage.setItem('abt:ctrl:/rentvsownhouse/', '1'); },
   run: null,
+  // The sources of a Quick Start stand for its own figures alone: the home's kind, and none once the price is the reader's.
+  cites: { 'perth apt 2br': ['RBA', 'established houses'], 'jakarta house 2br': ['BCA', 'condos|Colliers'], 'newyork apt 2br': ['Manhattan', 'Queens|Staten'], default: 0,
+    'perth, the rate changed': ['REIWA', 'RBA|SQM|duty|fee increase'], 'perth, the price changed': 0, 'perth, the rent changed': 0, 'singapore, the rate changed': 0 },
   engine: /browser|chart\.js|javascript|\bclick|slider|on screen|engine\.js/i,
   move: { id: 'houseGrowth', to: '2' },
   runs: {
     ...Object.fromEntries(PRESETS.map(quick)),
     default: run('default', {}),
+    ...Object.fromEntries([['perth, the rate changed', 'perth/apt-2br', '#mortgageRate', '7.77'], ['perth, the price changed', 'perth/apt-2br', '#propertyPrice', '701000'], ['perth, the rent changed', 'perth/apt-2br', '#rentAmount', '3210'], ['singapore, the rate changed', 'singapore/apt-2br', '#riskFreeRate', '1.11']]
+      .map(([name, sid, sel, v]) => [name, changed(name, sid, sel, v)])),
     'never catches up': run('never catches up', { houseGrowth: '1', riskFreeRate: '8' }),
     'renting takes it back': run('renting takes it back', { houseGrowth: '3', riskFreeRate: '5', rentInflation: '3', ownOngoingInflation: '7', horizon: '60' }),
     'short loan, dear savings': run('short loan, dear savings', { houseGrowth: '3', riskFreeRate: '7.5', mortgageTerm: '10', rentInflation: '1', horizon: '60' }),

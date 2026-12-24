@@ -21,6 +21,7 @@ export default {
     await page.route(/tile\.openstreetmap|photon\.komoot|nominatim|googlesyndication|googletagmanager|buymeacoffee/, r => r.abort());
   },
   ready: () => window.DLRApp && DLRApp.result && !DLRApp.running && !DLRApp.stale && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true',
+  cites: { hunter: ['NASA'], 'one row': ['CIGRE', 'NASA|IEEE'], 'ten-minute file': ['IEEE', 'NASA'] },
   engine: /pypacity|bisection|solver|browser|JavaScript|GitHub|1 minute step/i,
   move: { id: 'tmax', to: '80' },
   open: k => DLRApp.applyPreset(k, true), go: () => { DLRApp.run(); },

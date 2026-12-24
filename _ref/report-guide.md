@@ -77,8 +77,10 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
   `d.source('ieee', 'IEEE, *Standard 738-2023*, …', 'https://…')` first (who, *what*, which edition or period; its
   own address, opened and read), then `{ref:ieee}` or `{ref:ieee,cigre}` before the full stop of the sentence, or
   in a table's cell. They print as [1], [1, 2] or [1–4] in the order of citing, and the References section makes
-  itself; without a citation there is none. Cite a rule only while its own figure stands: an edited rate, a typed
-  grid or a price the reader changed is theirs, not the source's.
+  itself; without a citation there is none. A dataset or a rule is cited only while its own figure is in use: an
+  edited rate, a typed grid or a price the reader changed is theirs, and its source goes. A source that covers
+  another home, place or option than this one's is not cited either. `cites` in the tool's check file names runs
+  with what each must cite and must not, one of them a Quick Start with a figure changed.
 - **Table**: a column's width is worked out from what it holds; `left: true` for words; `\n` in a head breaks it;
   `total: n` sets the last n rows as totals; `note` prints small under it. More than about ten number columns do
   not fit: split it and give the second part `more: true` (same number, "continued"). A long table keeps the rows

@@ -132,7 +132,7 @@
     d.where([['B', 'nilai dasar untuk tiap wajib pajak'], ['K', 'tambahan bila kawin'], wifeNet && ['I', 'tambahan bila penghasilan istri digabung'], n && ['C', 'tambahan per tanggungan'], n && ['n', 'jumlah tanggungan']]);
 
     d.h('Lapisan tarif');
-    d.p('Penghasilan neto setelah dikurangi PTKP disebut PKP (penghasilan kena pajak) dan dibulatkan ke bawah ke ribuan rupiah penuh. Tarif dikenakan per lapisan (Pasal 17 UU PPh) {ref:pph}, dan tiap tarif hanya berlaku untuk bagian PKP yang berada di dalam lapisannya.');
+    d.p('Penghasilan neto setelah dikurangi PTKP disebut PKP (penghasilan kena pajak) dan dibulatkan ke bawah ke ribuan rupiah penuh. Tarif dikenakan per lapisan (Pasal 17 UU PPh)' + (x.bandsEdited ? '' : ' {ref:pph}') + ', dan tiap tarif hanya berlaku untuk bagian PKP yang berada di dalam lapisannya.');
     d.math('brackets');
     d.where([['x', 'PKP'], ['r', 'tarif lapisan ke-k'], ['L', 'batas atas lapisan ke-k; lapisan pertama mulai dari nol dan lapisan terakhir tanpa batas atas'], ['m', 'jumlah lapisan, yaitu ' + R.count(x.bands.length)]]);
 

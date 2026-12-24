@@ -122,8 +122,10 @@
     x.nameIn = s => n(P.inStages, s.index, ui.inStages);
     x.goal = x.mode === 'rich' ? 'the money lasting for ever' : x.mode === 'legacy' && P.legacy > 0 ? 'leaving ' + x.said(P.legacy) + ' in today’s money at age ' + x.age(x.die) : 'the money lasting to age ' + x.age(x.die);
     x.per = p => PER[p] || 'a year';
-    x.tickerInfo = input.ticker;
-    x.preset = !input.ticker && ui.assetPreset !== 'custom' ? input.preset : null;
+    // The ticker and the asset are named only while the return and the volatility are still theirs, not typed over.
+    const still = (ret, std) => Math.abs(ui.ret - ret) < 1e-9 && Math.abs(ui.std - std) < 1e-9, t = input.ticker;
+    x.tickerInfo = t && still(+t.stats.cagr.toFixed(1), +t.stats.std.toFixed(1)) ? t : null;
+    x.preset = !t && ui.assetPreset !== 'custom' && input.preset && still(input.preset.ret, input.preset.std) ? input.preset : null;
     x.richAge = input.richAge;
     return x;
   }
@@ -291,7 +293,7 @@
     d.p('The answer rests on the points below, with the figures of this plan.');
     d.h('Returns and prices');
     d.bullets([
-      'Investments return ' + x.pc(ui.ret) + ' a year' + (x.sigma ? '' : ', the same every year') + ', which is ' + x.pc(P.rr * 100) + ' after inflation' + (x.sigma ? ', with a volatility of ' + x.pc(ui.std) + ' (one standard deviation)' : '') + '.' + (x.preset ? ' These are the figures of the ' + x.preset.label + ' preset' + (+ui.ret === x.preset.ret && +ui.std === x.preset.std ? '' : ', since changed') + '.' : ''),
+      'Investments return ' + x.pc(ui.ret) + ' a year' + (x.sigma ? '' : ', the same every year') + ', which is ' + x.pc(P.rr * 100) + ' after inflation' + (x.sigma ? ', with a volatility of ' + x.pc(ui.std) + ' (one standard deviation)' : '') + '.' + (x.preset ? ' These are the figures of the ' + x.preset.label + ' preset.' : ''),
       x.tickerInfo && 'The return and volatility were measured from ' + x.tickerInfo.ticker + ' {ref:prices}, ' + x.tickerInfo.stats.from + ' to ' + x.tickerInfo.stats.to + '.' + (x.tickerInfo.source === 'stooq' ? ' That price series leaves dividends out, so the return is understated.' : ' The prices include dividends.'),
       x.chance && 'Until work stops, the investment follows a level that ' + x.pc(P.chance) + ' of market paths reach or beat, never above the expected return. From then on the pot is drawn at the expected return.',
       !x.chance && x.sigma && 'The balance line follows the expected return' + (x.chanceAt ? '. The spread of returns shows in the range around it and in the chance that the plan works.' : ', without the swings a real market would bring.'),

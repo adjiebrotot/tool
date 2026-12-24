@@ -5,12 +5,15 @@ export default {
   // No weather comes: a farm moved past the hours it was given for runs on its shape, and says so.
   net: async page => { await page.route(/power\.larc\.nasa\.gov|tile\.openstreetmap|photon\.komoot|nominatim|open-meteo|googlesyndication|googletagmanager|buymeacoffee/, r => r.abort()); },
   ready: () => window.__ed && __ed.app.res && __ed.app.solvedKey === __ed.solveKey() && document.getElementById('runBtn').getAttribute('aria-busy') !== 'true',
+  // Any one figure changed, and the system is no longer the published one.
+  cites: { pjm5: ['Li, F'], 'pjm5, one cost changed': 0, solar: ['NASA', 'Li, F'], uc3: 0 },
   engine: /PyPSA|PSA\.js|HiGHS|solver|optimi[sz]|browser|worker|GitHub|time limit|optimality|mixed-integer/i,
   move: { id: 'edVoll', to: '9000' },
   open: k => { __ed.applyPreset(k); }, go: () => { __ed.run(); },
   runs: {
     pjm5: { preset: 'pjm5' }, uc3: { preset: 'uc3' }, solar: { preset: 'solar' }, areas: { preset: 'areas' },
     'one hour': { preset: 'pjm5', set: { edSpanUnit: 'h', edSpan: '1', edStart: '2026-07-04T18:00' } },
+    'pjm5, one cost changed': { preset: 'pjm5', code: () => { __ed.app.model.el.find(q => q.c === 'Generator').marginal_cost += 1; __ed.app.change('elec'); } },
     relaxed: { preset: 'uc3', set: { edMode: 'lin' } },
     // More demand than there is plant, across two dates, in another currency, one load on a weekday shape.
     'left unserved': { preset: 'uc3', set: { edSpanUnit: 'h', edSpan: '36', edStart: '2027-12-31T06:00', edVoll: '5000', edCur: '€' }, code: () => { const e = __ed.app.model.el; e[4].p_set = 790; e[1].init = 0; e[1].stand_by_cost = 400; e[2].shut_down_cost = 250; __ed.app.change('elec'); } },
