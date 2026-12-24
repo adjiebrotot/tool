@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by substation-designer/_build/guide-pages.mjs: change guide-content.mjs or the pictures, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Design a Sectionalised Busbar Substation | Adjie Brotools</title>
+<meta name="description" content="Design a sectionalised (sectionalized) busbar substation step by step, with annotated pictures: how a bus section halves a busbar fault, and three ways to lay it out.">
+<meta name="keywords" content="how to design a sectionalised busbar substation, sectionalized bus substation, sectionalised single busbar, bus section breaker, single busbar with bus section, busbar sectionalizer layout">
+<meta name="author" content="Adjie Brotosukmono">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to design a sectionalised busbar substation">
+<meta property="og:description" content="How a bus section breaker keeps half a substation on, and how to lay out a 132/22 kV one in three ways.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/done-1-light.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="3D view of the bus section of a 132 kV sectionalised busbar substation, with line bays on both sides">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:modified_time" content="2026-12-24">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to design a sectionalised busbar substation">
+<meta name="twitter:description" content="How a bus section breaker keeps half a substation on, and how to lay out a 132/22 kV one in three ways.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/done-1-light.webp">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "How to design a sectionalised busbar substation",
+ "description": "Design a sectionalised (sectionalized) busbar substation step by step, with annotated pictures: how a bus section halves a busbar fault, and three ways to lay it out.",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/",
+ "inLanguage": "en",
+ "image": {
+  "@type": "ImageObject",
+  "url": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/done-1-light.webp",
+  "width": 1280,
+  "height": 800
+ },
+ "keywords": "how to design a sectionalised busbar substation, sectionalized bus substation, sectionalised single busbar, bus section breaker, single busbar with bus section, busbar sectionalizer layout",
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "about": [
+  {
+   "@type": "Thing",
+   "name": "Sectionalised busbar substation"
+  },
+  {
+   "@type": "Thing",
+   "name": "Substation design"
+  }
+ ],
+ "tool": {
+  "@type": "HowToTool",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "step": [
+  {
+   "@type": "HowToSection",
+   "position": 1,
+   "name": "With the Quick Builder",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the voltages and transformers",
+     "text": "Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again. HV voltage 132 kV, LV voltage 22 kV. Two transformers.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/qb-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Bring in the lines and cables",
+     "text": "Click the north side twice more, so four 132 kV lines come in there. The plan and the diagram beside the form follow each change.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/qb-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Choose the busbar scheme",
+     "text": "Busbar scheme: Single busbar, sectionalised. Rating each: 40 MVA. Switchgear on the LV side: Indoor switchgear building.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/qb-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Add the site works and build",
+     "text": "Turn on Lightning masts. The control building, roads and trenches are on already. Build the substation.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/qb-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Read the checks",
+     "text": "The land came out at 165 × 105 m. The builder shares the lines and transformers between the two sections itself. Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/qb-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#quick-builder"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 2,
+   "name": "From the single line diagram",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Drop the 132 kV level",
+     "text": "Pick Blank site in the start window. It opens on an empty diagram. Drag Voltage level from Components. Drop it on the sheet. It lands as a 132 kV busbar.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Add the line bays",
+     "text": "Drag Overhead line bay. Drop it on the busbar, twice for now. The breaker, disconnectors, CTs, VT and arresters come with it.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Add the first transformer",
+     "text": "Drag Power transformer. Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Set its ratings",
+     "text": "Rating: 40 MVA. LV winding: 22 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Cut the busbar in two",
+     "text": "Drop a third line first, so there is a bay on each side of the cut. Drag Bus section. Drop it between Line 2 and Line 3. The busbar is cut there and a breaker bridges the gap.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Fill the second section",
+     "text": "Add Line 4, then the second transformer. It takes the ratings of the first. Drag Power transformer. Drop it on the new section, so no single busbar fault takes both transformers.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Add the 22 kV side",
+     "text": "Drag Indoor switchboard. Drop it under the transformers. It takes 22 kV from their LV windings.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Wire the first transformer",
+     "text": "Press on the dot at the LV winding of TR1. Let go on the 22 kV busbar. An incomer with its breaker is made there.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Add the feeders",
+     "text": "Drag Cable feeder bay. Drop it on the 22 kV busbar four times.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Section the 22 kV busbar",
+     "text": "Drag Bus section. Drop it between Feeder 3 and Feeder 4.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 11,
+     "name": "Wire the second transformer",
+     "text": "Then drop Feeders 5 and 6 on its half. Press on the LV dot of TR2. Let go past the bus section, so each transformer feeds its own half.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-11-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 12,
+     "name": "Arrange the plan",
+     "text": "Open Plan. Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-12-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 13,
+     "name": "Clear the findings",
+     "text": "Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-13-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 14,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/sld-14-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#sld-first"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 3,
+   "name": "From the plan",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the land",
+     "text": "Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead. Land width: 170 m. Land depth: 110 m.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Drop the switchyard",
+     "text": "Drag Switchyard. Drop it where the busbar starts. Bays are added to its right.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Place the line bays",
+     "text": "Drag Overhead line bay. Drop two above the left half of the busbar and two above the right, with room between them for the bus section.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Place the transformer bays",
+     "text": "Drag Transformer bay. Drop one below each half. Each brings its transformer, bund and breaker.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Set the ratings",
+     "text": "Click a transformer, set both figures, then do the other. Rating: 40 MVA. LV winding: 22 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Cut the busbar in two",
+     "text": "Drag Bus section. Drop it on the busbar, half way along. Each half keeps two lines and a transformer.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Place the 22 kV side",
+     "text": "Drag Indoor switchboard. Drop it below the transformers. It takes 22 kV from their LV windings.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Add the panels",
+     "text": "The room grows with each panel, and each incomer finds its transformer. Under Panels press + Feeder three times, + Incomer, + Bus section, + Incomer, then + Feeder three times. The 22 kV switchroom.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Place the control building",
+     "text": "Drag Control building. Drop it clear of the bays, near where the road comes in.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Draw the road and a trench",
+     "text": "Draw cable trench works the same way. Run one from the control building past the switchyard. Click Draw road. Click where it comes in. A gate opens in the fence there. Click where it ends, then press Esc.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 11,
+     "name": "Clear the findings",
+     "text": "Put one by each of 7 bays stands a marshalling kiosk by every bay that has a breaker. Run a trench to all 3 takes the control cables back to the building.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-11-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 12,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/sectionalised-busbar-substation/plan-12-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/#plan-first"
+    }
+   ]
+  }
+ ],
+ "isPartOf": {
+  "@type": "WebApplication",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "author": {
+  "@type": "Person",
+  "@id": "https://www.adjiebrotots.com/#person",
+  "name": "Adjie Brotosukmono",
+  "url": "https://www.adjiebrotots.com/"
+ },
+ "publisher": {
+  "@id": "https://www.adjiebrotots.com/#person"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is the difference between a single busbar and a sectionalised busbar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A single busbar is one piece: a fault on it stops every circuit. A sectionalised busbar is cut by a breaker, so the same fault stops only the circuits on one side of the cut."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is the bus section breaker normally open or closed?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Either. Closed, all lines and transformers share the load and a trip on one is not felt, but the fault level is higher. Open, the fault level is lower and the breaker closes automatically when a supply is lost. Medium voltage switchboards are often run open and 132 kV busbars closed."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How many sections should a busbar have?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "One for each transformer is a good start. Two transformers give two sections; four can give four, or two sections of two."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Sectionalised busbar or double busbar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A sectionalised busbar fixes each circuit to its section. A double busbar lets any circuit move to the other busbar, so a busbar can be maintained with everything in service. It costs a second busbar and one more disconnector for each circuit."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How much longer does a bus section make the yard?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "About two bay widths. In this 132 kV yard the breaker, two disconnectors and current transformers of the bus section stand in line with the busbar, between the two halves."
+   }
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Adjie Brotools",
+   "item": "https://tool.adjiebrotots.com/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Substation Designer",
+   "item": "https://tool.adjiebrotots.com/substation-designer/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Guide",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 4,
+   "name": "Sectionalised busbar substation",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/sectionalised-busbar-substation/"
+  }
+ ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../components/components.css">
+<link rel="stylesheet" href="../howto.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd ht">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Guide</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Designer</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="ht-hero">
+      <div>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>How to design a sectionalised busbar substation</h1>
+        <p class="gd-lead">A sectionalised busbar substation has one busbar cut in two by a bus section breaker, so a fault on one half leaves the other half in service. To design one, share the lines and transformers between the two sections, put the bus section between them, and leave enough length along the busbar for the breaker and its two disconnectors.</p>
+        <div class="gd-hero-btns">
+          <a class="btn-primary gd-open" href="#design">See the steps</a>
+          <a class="gd-skip" href="../../builder/">Open the Substation Designer</a>
+        </div>
+        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+      </div>
+      <figure class="ht-pic">
+        <img src="../media/sectionalised-busbar-substation/done-1-light.webp" data-shot="../media/sectionalised-busbar-substation/done-1" alt="3D view of the bus section of a 132 kV sectionalised busbar substation, with line bays on both sides" width="1280" height="800" fetchpriority="high" decoding="async">
+        <figcaption>What this guide builds: 132/22 kV, seen in the Designer’s 3D view.</figcaption>
+      </figure>
+    </header>
+
+    <section class="gd-sec card" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">How a sectionalised busbar works</h2>
+      <div class="ht-prose"><p>On a single busbar, one fault or one failed breaker takes out the whole station. A bus section breaker limits that to one half. It is the cheapest step up in reliability: one more breaker, whatever the number of circuits.</p><p>The spelling sectionalized busbar, or sectionalized bus, is the same thing.</p></div>
+      <h3 class="ht-h3">One fault, with and without the bus section</h3>
+      <div class="ht-figs">
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 200" role="img" aria-label="Single busbar with a fault: every circuit is out"><path class="d" d="M60 118L60 58"/>,<rect class="d k o" x="54" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M60 53l-5 9h10z"/>,<text x="60" y="48" text-anchor="middle">L1</text><path class="d" d="M112 118L112 58"/>,<rect class="d k o" x="106" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M112 53l-5 9h10z"/>,<text x="112" y="48" text-anchor="middle">L2</text><path class="d" d="M208 118L208 58"/>,<rect class="d k o" x="202" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M208 53l-5 9h10z"/>,<text x="208" y="48" text-anchor="middle">L3</text><path class="d" d="M260 118L260 58"/>,<rect class="d k o" x="254" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M260 53l-5 9h10z"/>,<text x="260" y="48" text-anchor="middle">L4</text><path class="d" d="M86 118L86 163"/><rect class="d k o" x="80" y="136" width="12" height="12" rx="1.5"/><circle class="d" cx="86" cy="171" r="8"/><circle class="d" cx="86" cy="181" r="8"/><text x="100" y="180" text-anchor="start">TR1</text><path class="d" d="M234 118L234 163"/><rect class="d k o" x="228" y="136" width="12" height="12" rx="1.5"/><circle class="d" cx="234" cy="171" r="8"/><circle class="d" cx="234" cy="181" r="8"/><text x="248" y="180" text-anchor="start">TR2</text><path class="f b" d="M32 118H288"/><path class="z" d="M163 101l-9 17h7l-4 15 12 -19h-7l5 -13z"/></svg><figcaption><b>Single busbar, one fault</b>All six circuits are out.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 200" role="img" aria-label="Sectionalised busbar in normal service, the bus section breaker closed"><path class="l" d="M60 118L60 58"/>,<rect class="l k" x="54" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M60 53l-5 9h10z"/>,<text x="60" y="48" text-anchor="middle">L1</text><path class="l" d="M112 118L112 58"/>,<rect class="l k" x="106" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M112 53l-5 9h10z"/>,<text x="112" y="48" text-anchor="middle">L2</text><path class="l" d="M208 118L208 58"/>,<rect class="l k" x="202" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M208 53l-5 9h10z"/>,<text x="208" y="48" text-anchor="middle">L3</text><path class="l" d="M260 118L260 58"/>,<rect class="l k" x="254" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M260 53l-5 9h10z"/>,<text x="260" y="48" text-anchor="middle">L4</text><path class="l" d="M86 118L86 163"/><rect class="l k" x="80" y="136" width="12" height="12" rx="1.5"/><circle class="l" cx="86" cy="171" r="8"/><circle class="l" cx="86" cy="181" r="8"/><text x="100" y="180" text-anchor="start">TR1</text><path class="l" d="M234 118L234 163"/><rect class="l k" x="228" y="136" width="12" height="12" rx="1.5"/><circle class="l" cx="234" cy="171" r="8"/><circle class="l" cx="234" cy="181" r="8"/><text x="248" y="180" text-anchor="start">TR2</text><path class="l b" d="M32 118H142"/><path class="l b" d="M178 118H288"/><path class="l" d="M142 118L178 118"/><rect class="l k" x="154" y="112" width="12" height="12" rx="1.5"/><text x="160" y="140" text-anchor="middle" class="s">bus section</text><text x="32" y="134" text-anchor="start" class="x">1</text><text x="288" y="134" text-anchor="end" class="x">2</text></svg><figcaption><b>Sectionalised, in service</b>The bus section breaker is closed and the load is shared.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 200" role="img" aria-label="Sectionalised busbar with a fault on section 1: section 2 stays in service"><path class="d" d="M60 118L60 58"/>,<rect class="d k o" x="54" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M60 53l-5 9h10z"/>,<text x="60" y="48" text-anchor="middle">L1</text><path class="d" d="M112 118L112 58"/>,<rect class="d k o" x="106" y="88" width="12" height="12" rx="1.5"/>,<path class="d a" d="M112 53l-5 9h10z"/>,<text x="112" y="48" text-anchor="middle">L2</text><path class="l" d="M208 118L208 58"/>,<rect class="l k" x="202" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M208 53l-5 9h10z"/>,<text x="208" y="48" text-anchor="middle">L3</text><path class="l" d="M260 118L260 58"/>,<rect class="l k" x="254" y="88" width="12" height="12" rx="1.5"/>,<path class="l a" d="M260 53l-5 9h10z"/>,<text x="260" y="48" text-anchor="middle">L4</text><path class="d" d="M86 118L86 163"/><rect class="d k o" x="80" y="136" width="12" height="12" rx="1.5"/><circle class="d" cx="86" cy="171" r="8"/><circle class="d" cx="86" cy="181" r="8"/><text x="100" y="180" text-anchor="start">TR1</text><path class="l" d="M234 118L234 163"/><rect class="l k" x="228" y="136" width="12" height="12" rx="1.5"/><circle class="l" cx="234" cy="171" r="8"/><circle class="l" cx="234" cy="181" r="8"/><text x="248" y="180" text-anchor="start">TR2</text><path class="f b" d="M32 118H142"/><path class="l b" d="M178 118H288"/><path class="d" d="M142 118L178 118"/><rect class="d k o" x="154" y="112" width="12" height="12" rx="1.5"/><text x="160" y="140" text-anchor="middle" class="s">bus section</text><text x="32" y="134" text-anchor="start" class="x">1</text><text x="288" y="134" text-anchor="end" class="x">2</text><path class="z" d="M139 101l-9 17h7l-4 15 12 -19h-7l5 -13z"/></svg><figcaption><b>Sectionalised, the same fault</b>The bus section opens. L3, L4 and TR2 stay on.</figcaption></figure>
+      </div>
+      <ul class="ht-legend" aria-label="Key"><li class="is-live"><i></i>Live</li><li class="is-dead"><i></i>Dead</li><li class="is-fault"><i></i>Faulted busbar</li><li class="is-shut"><i></i>Breaker closed</li><li class="is-open"><i></i>Breaker open</li></ul>
+    </section>
+
+    <section class="gd-sec card" id="where" aria-labelledby="where-h">
+      <h2 id="where-h">Where it is used</h2>
+      <div class="ht-prose"><ul><li>Zone and distribution substations from 11 to 132 kV with two or more transformers.</li><li>Industrial supplies with two incoming lines, one on each section.</li><li>Nearly every medium voltage switchboard.</li></ul></div>
+      <h3 class="ht-h3">What to watch for</h3>
+      <div class="ht-prose"><ul><li>A breaker cannot be maintained without taking its own circuit out.</li><li>If the bus section breaker itself fails, both sections trip.</li><li>Balance the sections. Two lines on one and two transformers on the other would leave nothing working after a fault.</li></ul></div>
+    </section>
+
+    <section class="gd-sec card ht-compare" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">Compared with other busbar schemes</h2>
+      <p class="gd-sub">What each scheme loses to a fault on a busbar and to taking one breaker out, for n circuits.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Scheme</th><th scope="col">Breakers</th><th scope="col">Lost to a busbar fault</th><th scope="col">Lost while a breaker is out</th><th scope="col">Usual place</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="../zone-substation/">Single busbar</a></th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Small zone and distribution substations</td></tr>
+          <tr class="is-here"><th scope="row">Sectionalised busbar</th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that section</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Zone substations with two or more transformers</td></tr>
+          <tr><th scope="row"><a href="../main-and-transfer-substation/">Main and transfer</a></th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Older 66 to 230 kV yards</td></tr>
+          <tr><th scope="row">Double busbar</th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that busbar, until they are switched over</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Transmission substations and power stations</td></tr>
+          <tr><th scope="row">Ring</th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">None: it has no main busbar</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Up to about six circuits</td></tr>
+          <tr><th scope="row"><a href="../breaker-and-a-half-substation/">Breaker and a half</a></th><td data-l="Breakers">1.5 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Bulk supply points, 220 kV and above</td></tr>
+          <tr><th scope="row">Double breaker</th><td data-l="Breakers">2 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Where one circuit must never be lost</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from the pictures and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="choices" aria-labelledby="choices-h">
+      <h2 id="choices-h">What you will build</h2>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Part</th><th scope="col">This design</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Section 1</th><td>Lines 1 and 2, TR1</td><td>Works alone if section 2 is lost.</td></tr>
+          <tr><th scope="row">Section 2</th><td>Lines 3 and 4, TR2</td><td>Works alone if section 1 is lost.</td></tr>
+          <tr><th scope="row">Transformers</th><td>2 × 40 MVA, 132/22 kV</td><td>One on each section, either able to carry the load.</td></tr>
+          <tr><th scope="row">Breakers</th><td>7 at 132 kV</td><td>Six circuits and the bus section.</td></tr>
+          <tr><th scope="row">LV switchgear</th><td>Indoor 22 kV panels, in two sections</td><td>The same idea again on the 22 kV side.</td></tr>
+          <tr><th scope="row">Land</th><td>165 × 105 m</td><td>Sized by the Quick Builder, ring road included.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="design" aria-labelledby="design-h">
+      <h2 id="design-h">How to design a sectionalised busbar substation, step by step</h2>
+      <p class="gd-sub">Three ways to build it in the <a href="../../">Substation Designer</a>. Pick the one that matches what you have. Click a picture to see it full size.</p>
+      <div class="ht-switch" hidden>
+        <div class="seg-group" role="group" aria-label="Way to design it">
+          <button class="seg-btn active" type="button" data-path="quick-builder" aria-pressed="true" aria-controls="quick-builder">Quick Builder</button>
+          <button class="seg-btn" type="button" data-path="sld-first" aria-pressed="false" aria-controls="sld-first">SLD first</button>
+          <button class="seg-btn" type="button" data-path="plan-first" aria-pressed="false" aria-controls="plan-first">Plan first</button>
+        </div>
+      </div>
+      <div class="ht-path" id="quick-builder">
+        <h3>With the Quick Builder</h3>
+        <p>Fill in one form and the whole substation is laid out for you. Start here if you want a first layout today.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/qb-1-light.webp"><img src="../media/sectionalised-busbar-substation/qb-1-light.webp" data-shot="../media/sectionalised-busbar-substation/qb-1" alt="Quick Builder, step 1 of a 132/22 kV sectionalised busbar substation: HV voltage 132 kV, LV voltage 22 kV and two transformers" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:33.89%;--y:2.35%;--w:16.08%;--h:6.6%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:51.86%;--w:40.88%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:66.02%;--w:40.88%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Set the voltages and transformers</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>HV voltage 132 kV, LV voltage 22 kV.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Two transformers.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/qb-2-light.webp"><img src="../media/sectionalised-busbar-substation/qb-2-light.webp" data-shot="../media/sectionalised-busbar-substation/qb-2" alt="Quick Builder, step 2 of a 132/22 kV sectionalised busbar substation: the 132 kV lines placed on the sides of the land" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:7.68%;--y:24.32%;--w:32.72%;--h:4.52%"><span class="ht-b">1</span></span><span class="ht-mark at-l" style="--x:49.63%;--y:16.91%;--w:48.71%;--h:36.69%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Bring in the lines and cables</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click the north side twice more, so four 132 kV lines come in there.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The plan and the diagram beside the form follow each change.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/qb-3-light.webp"><img src="../media/sectionalised-busbar-substation/qb-3-light.webp" data-shot="../media/sectionalised-busbar-substation/qb-3" alt="Quick Builder, step 3 of a 132/22 kV sectionalised busbar substation: the busbar scheme set to single busbar, sectionalised" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:24.22%;--y:17.25%;--w:20.26%;--h:12.87%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:58.73%;--w:20.26%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:81.76%;--w:20.26%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Single busbar, sectionalised.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Rating each: 40 MVA.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Switchgear on the LV side: Indoor switchgear building.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/qb-4-light.webp"><img src="../media/sectionalised-busbar-substation/qb-4-light.webp" data-shot="../media/sectionalised-busbar-substation/qb-4" alt="Quick Builder, step 4 of a 132/22 kV sectionalised busbar substation: lightning masts, control building, roads and cable trenches turned on" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:3.6%;--y:80.24%;--w:40.88%;--h:15.74%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:49.63%;--y:89.15%;--w:21.11%;--h:7.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the site works and build</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Turn on Lightning masts. The control building, roads and trenches are on already.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Build the substation.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/qb-5-light.webp"><img src="../media/sectionalised-busbar-substation/qb-5-light.webp" data-shot="../media/sectionalised-busbar-substation/qb-5" alt="Quick Builder, step 5 of a 132/22 kV sectionalised busbar substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <p>The land came out at 165 × 105 m. The builder shares the lines and transformers between the two sections itself.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="sld-first">
+        <h3>From the single line diagram</h3>
+        <p>Draw the circuit, then let Arrange lay it out on the ground. Start here if the electrical design comes first.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-1-light.webp"><img src="../media/sectionalised-busbar-substation/sld-1-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-1" alt="SLD first, step 1 of a 132/22 kV sectionalised busbar substation: a 132 kV voltage level dragged onto the empty single line diagram" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 240L716 265M695 275L716 265L697 251"/><path d="M373 240L716 265M695 275L716 265L697 251"/></svg><span class="ht-mark" style="--x:2.13%;--y:27.84%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:62.5%;--y:35.6%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the 132 kV level</h4>
+              <p>Pick Blank site in the start window. It opens on an empty diagram.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Voltage level from Components.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the sheet. It lands as a 132 kV busbar.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-2-light.webp"><img src="../media/sectionalised-busbar-substation/sld-2-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-2" alt="SLD first, step 2 of a 132/22 kV sectionalised busbar substation: a 132 kV overhead line bay dropped on the busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 459L802 530M781 539L802 530L785 515"/><path d="M372 459L802 530M781 539L802 530L785 515"/></svg><span class="ht-mark" style="--x:2.13%;--y:56.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:69.67%;--y:71.42%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar, twice for now. The breaker, disconnectors, CTs, VT and arresters come with it.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-3-light.webp"><img src="../media/sectionalised-busbar-substation/sld-3-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-3" alt="SLD first, step 3 of a 132/22 kV sectionalised busbar substation: a power transformer dropped on the 132 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 557L644 388M633 409L644 388L621 389"/><path d="M371 557L644 388M633 409L644 388L621 389"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.77%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:56.08%;--y:49.41%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Power transformer.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-4-light.webp"><img src="../media/sectionalised-busbar-substation/sld-4-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-4" alt="SLD first, step 4 of a 132/22 kV sectionalised busbar substation: transformer Properties with 40 MVA and a 22 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set its ratings</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 40 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 22 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-5-light.webp"><img src="../media/sectionalised-busbar-substation/sld-5-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-5" alt="SLD first, step 5 of a 132/22 kV sectionalised busbar substation: a bus section dropped on the 132 kV busbar between two line bays" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 558L729 389M716 409L729 389L706 387"/><path d="M372 558L729 389M716 409L729 389L706 387"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.79%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:63.3%;--y:49.94%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Cut the busbar in two</h4>
+              <p>Drop a third line first, so there is a bay on each side of the cut.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus section.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it between Line 2 and Line 3. The busbar is cut there and a breaker bridges the gap.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-6-light.webp"><img src="../media/sectionalised-busbar-substation/sld-6-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-6" alt="SLD first, step 6 of a 132/22 kV sectionalised busbar substation: the second transformer dropped on the second busbar section" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 559L909 386M894 404L909 386L886 381"/><path d="M372 559L909 386M894 404L909 386L886 381"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.77%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:78.46%;--y:50.13%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Fill the second section</h4>
+              <p>Add Line 4, then the second transformer. It takes the ratings of the first.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Power transformer.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the new section, so no single busbar fault takes both transformers.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-7-light.webp"><img src="../media/sectionalised-busbar-substation/sld-7-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-7" alt="SLD first, step 7 of a 132/22 kV sectionalised busbar substation: the 22 kV indoor switchboard dropped under the transformers" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 296L785 557M762 556L785 557L774 536"/><path d="M371 296L785 557M762 556L785 557L774 536"/></svg><span class="ht-mark" style="--x:2.13%;--y:34.84%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:67.8%;--y:76.64%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the 22 kV side</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Indoor switchboard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it under the transformers. It takes 22 kV from their LV windings.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-8-light.webp"><img src="../media/sectionalised-busbar-substation/sld-8-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-8" alt="SLD first, step 8 of a 132/22 kV sectionalised busbar substation: a wire dragged from the transformer LV winding to the 22 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M816 433L952 628M931 618L952 628L951 605"/><path d="M816 433L952 628M931 618L952 628L951 605"/></svg><span class="ht-mark is-pt" style="--x:67.27%;--y:56%"><i></i><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:80.99%;--y:87.45%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Wire the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Press on the dot at the LV winding of TR1.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Let go on the 22 kV busbar. An incomer with its breaker is made there.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-9-light.webp"><img src="../media/sectionalised-busbar-substation/sld-9-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-9" alt="SLD first, step 9 of a 132/22 kV sectionalised busbar substation: cable feeder bays dropped on the 22 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 512L731 561M709 571L731 561L713 547"/><path d="M372 512L731 561M709 571L731 561L713 547"/></svg><span class="ht-mark" style="--x:2.13%;--y:63.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:63.71%;--y:75.47%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the feeders</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Cable feeder bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the 22 kV busbar four times.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-10-light.webp"><img src="../media/sectionalised-busbar-substation/sld-10-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-10" alt="SLD first, step 10 of a 132/22 kV sectionalised busbar substation: a bus section dropped on the 22 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 562L711 566M691 577L711 566L691 553"/><path d="M373 562L711 566M691 577L711 566L691 553"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.79%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:62.11%;--y:75.47%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Section the 22 kV busbar</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus section.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it between Feeder 3 and Feeder 4.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-11-light.webp"><img src="../media/sectionalised-busbar-substation/sld-11-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-11" alt="SLD first, step 11 of a 132/22 kV sectionalised busbar substation: the second transformer wired to the other busbar section" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M1024 335L1114 493M1094 482L1114 493L1115 470"/><path d="M1024 335L1114 493M1094 482L1114 493L1115 470"/></svg><span class="ht-mark is-pt" style="--x:84.68%;--y:42.78%"><i></i><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:94.28%;--y:69.66%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Wire the second transformer</h4>
+              <p>Then drop Feeders 5 and 6 on its half.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Press on the LV dot of TR2.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Let go past the bus section, so each transformer feeds its own half.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-12-light.webp"><img src="../media/sectionalised-busbar-substation/sld-12-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-12" alt="SLD first, step 12 of a 132/22 kV sectionalised busbar substation: the plan laid out from the single line diagram by Arrange" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:19.57%;--y:3.7%;--w:7.27%;--h:7.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:57.93%;--y:15.8%;--w:9.78%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Arrange the plan</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Open Plan.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-13-light.webp"><img src="../media/sectionalised-busbar-substation/sld-13-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-13" alt="SLD first, step 13 of a 132/22 kV sectionalised busbar substation: the Checks panel with a button that fixes the finding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:46.22%;--w:29.48%;--h:6.8%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/sld-14-light.webp"><img src="../media/sectionalised-busbar-substation/sld-14-light.webp" data-shot="../media/sectionalised-busbar-substation/sld-14" alt="SLD first, step 14 of a 132/22 kV sectionalised busbar substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="plan-first">
+        <h3>From the plan</h3>
+        <p>Place each bay on the land yourself. Start here if the plot is fixed and the layout has to fit it. Leave Arrange alone on this path: it would lay the yard out its own way.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-1-light.webp"><img src="../media/sectionalised-busbar-substation/plan-1-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-1" alt="Plan first, step 1 of a 132/22 kV sectionalised busbar substation: the land set to 170 by 110 m" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark at-c" style="--x:55.75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the land</h4>
+              <p>Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Land width: 170 m.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Land depth: 110 m.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-2-light.webp"><img src="../media/sectionalised-busbar-substation/plan-2-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-2" alt="Plan first, step 2 of a 132/22 kV sectionalised busbar substation: a switchyard dropped on the empty land" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 272L584 395M561 395L584 395L573 374"/><path d="M371 272L584 395M561 395L584 395L573 374"/></svg><span class="ht-mark" style="--x:2.13%;--y:31.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:51.11%;--y:54.92%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the switchyard</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it where the busbar starts. Bays are added to its right.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-3-light.webp"><img src="../media/sectionalised-busbar-substation/plan-3-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-3" alt="Plan first, step 3 of a 132/22 kV sectionalised busbar substation: 132 kV overhead line bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 537L964 375M948 391L964 375L942 368"/><path d="M372 537L964 375M948 391L964 375L942 368"/></svg><span class="ht-mark" style="--x:2.13%;--y:67.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:83.09%;--y:48.75%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop two above the left half of the busbar and two above the right, with room between them for the bus section.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-4-light.webp"><img src="../media/sectionalised-busbar-substation/plan-4-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-4" alt="Plan first, step 4 of a 132/22 kV sectionalised busbar substation: transformer bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 560L853 473M835 489L853 473L831 465"/><path d="M372 560L853 473M835 489L853 473L831 465"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:73.84%;--y:62.32%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the transformer bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Transformer bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop one below each half. Each brings its transformer, bund and breaker.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-5-light.webp"><img src="../media/sectionalised-busbar-substation/plan-5-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-5" alt="Plan first, step 5 of a 132/22 kV sectionalised busbar substation: transformer Properties with 40 MVA and a 22 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the ratings</h4>
+              <p>Click a transformer, set both figures, then do the other.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 40 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 22 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-6-light.webp"><img src="../media/sectionalised-busbar-substation/plan-6-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-6" alt="Plan first, step 6 of a 132/22 kV sectionalised busbar substation: a bus section placed in the middle of the 132 kV busbar on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 559L798 422M783 440L798 422L776 417"/><path d="M372 559L798 422M783 440L798 422L776 417"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:69.22%;--y:54.92%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Cut the busbar in two</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus section.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar, half way along. Each half keeps two lines and a transformer.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-7-light.webp"><img src="../media/sectionalised-busbar-substation/plan-7-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-7" alt="Plan first, step 7 of a 132/22 kV sectionalised busbar substation: the 22 kV indoor switchboard placed below the transformers" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 325L730 608M707 605L730 608L722 586"/><path d="M371 325L730 608M707 605L730 608L722 586"/></svg><span class="ht-mark" style="--x:2.13%;--y:38.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:63.05%;--y:83.89%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the 22 kV side</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Indoor switchboard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it below the transformers. It takes 22 kV from their LV windings.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-8-light.webp"><img src="../media/sectionalised-busbar-substation/plan-8-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-8" alt="Plan first, step 8 of a 132/22 kV sectionalised busbar substation: feeder, incomer and bus section panels added to the 22 kV switchboard" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:107.29%;--w:38%;--h:-7.89%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:23.03%;--y:84.4%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the panels</h4>
+              <p>The room grows with each panel, and each incomer finds its transformer.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Under Panels press + Feeder three times, + Incomer, + Bus section, + Incomer, then + Feeder three times.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The 22 kV switchroom.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-9-light.webp"><img src="../media/sectionalised-busbar-substation/plan-9-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-9" alt="Plan first, step 9 of a 132/22 kV sectionalised busbar substation: the control building placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M369 555L479 385M478 408L479 385L458 395"/><path d="M369 555L479 385M478 408L479 385L458 395"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.74%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:41.48%;--y:47.52%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the control building</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Control building.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it clear of the bays, near where the road comes in.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-10-light.webp"><img src="../media/sectionalised-busbar-substation/plan-10-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-10" alt="Plan first, step 10 of a 132/22 kV sectionalised busbar substation: an access road drawn across the site from the gate" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M412 578L1111 578M1091 590L1111 578L1091 566"/><path d="M412 578L1111 578M1091 590L1111 578L1091 566"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.69%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:33%;--y:77.11%"><i></i><span class="ht-b">2</span></span><span class="ht-mark is-pt" style="--x:95.42%;--y:77.11%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Draw the road and a trench</h4>
+              <p>Draw cable trench works the same way. Run one from the control building past the switchyard.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click Draw road.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Click where it comes in. A gate opens in the fence there.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Click where it ends, then press Esc.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-11-light.webp"><img src="../media/sectionalised-busbar-substation/plan-11-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-11" alt="Plan first, step 11 of a 132/22 kV sectionalised busbar substation: the Checks panel with buttons that fix the findings" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:38.43%;--w:23.4%;--h:6.8%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:58.5%;--y:81.66%;--w:18.85%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put one by each of 7 bays stands a marshalling kiosk by every bay that has a breaker.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Run a trench to all 3 takes the control cables back to the building.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/sectionalised-busbar-substation/plan-12-light.webp"><img src="../media/sectionalised-busbar-substation/plan-12-light.webp" data-shot="../media/sectionalised-busbar-substation/plan-12" alt="Plan first, step 12 of a 132/22 kV sectionalised busbar substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="after" aria-labelledby="after-h">
+      <h2 id="after-h">Then look at it from the ground and export it</h2>
+      <div class="ht-after">
+        <figure class="ht-pic"><img src="../media/sectionalised-busbar-substation/done-2-light.webp" data-shot="../media/sectionalised-busbar-substation/done-2" alt="The bus section breaker and disconnectors between the two halves of the 132 kV busbar, in 3D" width="1280" height="800" loading="lazy" decoding="async"></figure>
+        <div class="ht-prose">
+          <ul>
+            <li>Section (key 3) cuts through a bay and shows how high each live part stands.</li>
+            <li>3D (key 4) turns the whole yard. Walk puts you in it at eye height.</li>
+            <li>Checks lists every clearance, fire and rating finding against IEC 61936-1. Fix it, or accept it with a reason that prints on the drawing.</li>
+            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and a CSV schedule.</li>
+          </ul>
+          <p style="margin-top:14px"><a href="../">Everything the Designer can do</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <div class="cmp-faq">
+        <details><summary>What is the difference between a single busbar and a sectionalised busbar?</summary><p>A single busbar is one piece: a fault on it stops every circuit. A sectionalised busbar is cut by a breaker, so the same fault stops only the circuits on one side of the cut.</p></details>
+        <details><summary>Is the bus section breaker normally open or closed?</summary><p>Either. Closed, all lines and transformers share the load and a trip on one is not felt, but the fault level is higher. Open, the fault level is lower and the breaker closes automatically when a supply is lost. Medium voltage switchboards are often run open and 132 kV busbars closed.</p></details>
+        <details><summary>How many sections should a busbar have?</summary><p>One for each transformer is a good start. Two transformers give two sections; four can give four, or two sections of two.</p></details>
+        <details><summary>Sectionalised busbar or double busbar?</summary><p>A sectionalised busbar fixes each circuit to its section. A double busbar lets any circuit move to the other busbar, so a busbar can be maintained with everything in service. It costs a second busbar and one more disconnector for each circuit.</p></details>
+        <details><summary>How much longer does a bus section make the yard?</summary><p>About two bay widths. In this 132 kV yard the breaker, two disconnectors and current transformers of the bus section stand in line with the busbar, between the two halves.</p></details>
+      </div>
+      <h3 class="ht-h3">Standards and further reading</h3>
+      <div class="ht-prose"><ul>
+        <li>IEC 61936-1, <cite>Power installations exceeding 1 kV AC and 1,5 kV DC</cite>: clearances, fire separation and layout.</li>
+        <li>IEEE 998 for direct lightning stroke shielding, and IEEE 80 for the earth grid.</li>
+        <li>RUS Bulletin 1724E-300, <a href="https://www.rd.usda.gov/files/UEP_Bulletin_1724E-300.pdf" rel="noopener" target="_blank"><cite>Design Guide for Rural Substations</cite></a>: a free guide that compares the busbar schemes.</li>
+      </ul></div>
+    </section>
+
+    <section class="gd-sec card" id="more" aria-labelledby="more-h">
+      <h2 id="more-h">Design another substation</h2>
+      <ul class="ht-cards">
+        <li><a href="../zone-substation/"><img src="../media/zone-substation/done-1-light.webp" data-shot="../media/zone-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Zone substation</b><span>132/33 kV</span></a></li>
+        <li><a href="../distribution-substation/"><img src="../media/distribution-substation/done-1-light.webp" data-shot="../media/distribution-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Distribution substation</b><span>66/11 kV</span></a></li>
+        <li><a href="../breaker-and-a-half-substation/"><img src="../media/breaker-and-a-half-substation/done-1-light.webp" data-shot="../media/breaker-and-a-half-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Breaker-and-a-half substation</b><span>400 kV</span></a></li>
+        <li><a href="../main-and-transfer-substation/"><img src="../media/main-and-transfer-substation/done-1-light.webp" data-shot="../media/main-and-transfer-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Main and transfer substation</b><span>220 kV</span></a></li>
+      </ul>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to design yours?</p>
+      <a class="btn-primary gd-open" href="../../builder/">Open Designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../../../shared.js?v=20261223" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../howto.js"></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

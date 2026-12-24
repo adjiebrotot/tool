@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by substation-designer/_build/guide-pages.mjs: change guide-content.mjs or the pictures, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Design a Breaker-and-a-Half Substation | Adjie Brotools</title>
+<meta name="description" content="Design a 400 kV breaker-and-a-half substation step by step, with annotated pictures: why a busbar fault takes out no circuit, and three ways to lay it out.">
+<meta name="keywords" content="how to design a breaker and a half substation, breaker and a half scheme, one and a half breaker scheme, breaker and a half substation layout, 1.5 breaker arrangement, 400 kV substation design">
+<meta name="author" content="Adjie Brotosukmono">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to design a breaker-and-a-half substation">
+<meta property="og:description" content="How the breaker-and-a-half scheme works and how to lay out a 400 kV one in three ways: a form, the single line diagram or the plan.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/done-1-light.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="3D view of a 400 kV breaker-and-a-half substation with three diameters, four lines and two 500 MVA transformers">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:modified_time" content="2026-12-24">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to design a breaker-and-a-half substation">
+<meta name="twitter:description" content="How the breaker-and-a-half scheme works and how to lay out a 400 kV one in three ways: a form, the single line diagram or the plan.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/done-1-light.webp">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "How to design a breaker-and-a-half substation",
+ "description": "Design a 400 kV breaker-and-a-half substation step by step, with annotated pictures: why a busbar fault takes out no circuit, and three ways to lay it out.",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/",
+ "inLanguage": "en",
+ "image": {
+  "@type": "ImageObject",
+  "url": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/done-1-light.webp",
+  "width": 1280,
+  "height": 800
+ },
+ "keywords": "how to design a breaker and a half substation, breaker and a half scheme, one and a half breaker scheme, breaker and a half substation layout, 1.5 breaker arrangement, 400 kV substation design",
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "about": [
+  {
+   "@type": "Thing",
+   "name": "Breaker-and-a-half substation"
+  },
+  {
+   "@type": "Thing",
+   "name": "Substation design"
+  }
+ ],
+ "tool": {
+  "@type": "HowToTool",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "step": [
+  {
+   "@type": "HowToSection",
+   "position": 1,
+   "name": "With the Quick Builder",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the voltages and transformers",
+     "text": "Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again. HV voltage 400 kV, LV voltage 132 kV. Two transformers, and one future bay so there is room to grow.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/qb-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Bring in the lines and cables",
+     "text": "Click a side of the land to add a line there. Lines 1 to 3 leave to the north, Line 4 to the south, so it can share a diameter with one of them. The plan and the diagram beside the form follow each change.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/qb-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Choose the busbar scheme",
+     "text": "Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break. Rating each: 500 MVA. Switchgear on the LV side: Not drawn.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/qb-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Add the site works and build",
+     "text": "Turn on Lightning masts. The control building, roads and trenches are on already. Build the substation.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/qb-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Read the checks",
+     "text": "The land came out at 170 × 280 m. This guide leaves the 132 kV side off the drawing; to add it, see the zone substation guide. Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/qb-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#quick-builder"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 2,
+   "name": "From the single line diagram",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Add the 400 kV level",
+     "text": "Pick Blank site in the start window. It opens on an empty diagram. Type 400 under Voltage of a new switchyard. + Add switchyard puts its busbar on the diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Choose the busbar scheme",
+     "text": "Do it before the bays, so each one arrives wired for the scheme. Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break. The second busbar appears.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Add the line bays",
+     "text": "Drag Overhead line bay. Drop it on the busbar three times. Each one starts a diameter of three breakers.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Hang the first transformer",
+     "text": "Drag Power transformer. Drop it on the free dot of Diameter 1. It takes the other half of that diameter.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Set its ratings",
+     "text": "Then drop the second transformer on the dot of Diameter 2. It takes the same ratings. Rating: 500 MVA. LV winding: 132 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Fill the third diameter",
+     "text": "Drag one more Overhead line bay. Drop it on the dot left on Diameter 3. That is Line 4.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Arrange the plan",
+     "text": "Open Plan. Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Clear the findings",
+     "text": "If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys. Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/sld-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#sld-first"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 3,
+   "name": "From the plan",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the land",
+     "text": "Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead. Land width: 170 m. Land depth: 285 m.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Drop the switchyard",
+     "text": "Drag Switchyard. Drop it where the busbar starts. Bays are added to its right.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Set the voltage and scheme",
+     "text": "Name it 400 kV switchyard too, so the drawings say so. Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break. Nominal voltage: 400 kV. The clearances and equipment sizes follow it.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Place the line bays",
+     "text": "Drag Overhead line bay. Drop it above the busbar three times. Each one starts a diameter of three breakers.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Fill each diameter",
+     "text": "Do Diameter 2 the same way. Diameter 3 takes an Overhead line bay, which is Line 4. Click Diameter 1. Click Transformer bay in Components. It takes the free half of the diameter.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Set the ratings",
+     "text": "Click a transformer, set both figures, then do the other. Rating: 500 MVA. LV winding: 132 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Place the control building",
+     "text": "Drag Control building. Drop it clear of the bays, near where the road comes in.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Draw the road",
+     "text": "Click Draw road. Click where it comes in. A gate opens in the fence there. Click where it ends, then press Esc.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Clear the findings",
+     "text": "Press both, then Put masts where they are needed, further down the list. Move any mast that Checks finds too close to a live part or a kiosk with the arrow keys. Put a fire wall between covers one transformer from an oil fire in the other. Put one by each of 3 bays stands a marshalling kiosk by every bay that has a breaker.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/breaker-and-a-half-substation/plan-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/#plan-first"
+    }
+   ]
+  }
+ ],
+ "isPartOf": {
+  "@type": "WebApplication",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "author": {
+  "@type": "Person",
+  "@id": "https://www.adjiebrotots.com/#person",
+  "name": "Adjie Brotosukmono",
+  "url": "https://www.adjiebrotots.com/"
+ },
+ "publisher": {
+  "@id": "https://www.adjiebrotots.com/#person"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Why is it called breaker and a half?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Each diameter has three breakers and serves two circuits, so there are one and a half breakers for each circuit."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What happens when a busbar faults in a breaker-and-a-half scheme?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The breakers beside that busbar open, one in each diameter. Every circuit still has a path to the other busbar, so nothing is lost."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How many breakers does a breaker-and-a-half substation need?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Three for every two circuits. Six circuits need nine breakers, against six on a single busbar, seven on a double busbar with a coupler and twelve in a double breaker scheme."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Breaker and a half or double busbar: which should I choose?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Choose breaker and a half when a busbar fault must not interrupt any circuit, which is common at 400 kV and above. Choose a double busbar when a short outage while circuits are switched over is acceptable: it needs fewer breakers and simpler protection."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can it start small and be extended?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. Start with a ring of three or four breakers in positions that later become diameters, or build the first diameters and keep room for the next. The Quick Builder keeps that room as a future bay."
+   }
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Adjie Brotools",
+   "item": "https://tool.adjiebrotots.com/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Substation Designer",
+   "item": "https://tool.adjiebrotots.com/substation-designer/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Guide",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 4,
+   "name": "Breaker-and-a-half substation",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/breaker-and-a-half-substation/"
+  }
+ ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../components/components.css">
+<link rel="stylesheet" href="../howto.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd ht">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Guide</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Designer</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="ht-hero">
+      <div>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>How to design a breaker-and-a-half substation</h1>
+        <p class="gd-lead">A breaker-and-a-half substation has two busbars joined by rows of three breakers, called diameters, with two circuits teed off between them. Three breakers serve two circuits, one and a half each. To design one, pair the circuits into diameters, put a line and a transformer in each pair, then lay the diameters side by side between the two busbars.</p>
+        <div class="gd-hero-btns">
+          <a class="btn-primary gd-open" href="#design">See the steps</a>
+          <a class="gd-skip" href="../../builder/">Open the Substation Designer</a>
+        </div>
+        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+      </div>
+      <figure class="ht-pic">
+        <img src="../media/breaker-and-a-half-substation/done-1-light.webp" data-shot="../media/breaker-and-a-half-substation/done-1" alt="3D view of a 400 kV breaker-and-a-half substation with three diameters, four lines and two 500 MVA transformers" width="1280" height="800" fetchpriority="high" decoding="async">
+        <figcaption>What this guide builds: 400 kV, seen in the Designer’s 3D view.</figcaption>
+      </figure>
+    </header>
+
+    <section class="gd-sec card" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">How breaker-and-a-half works</h2>
+      <div class="ht-prose"><p>Both busbars are live and every breaker is closed, so each circuit is fed from two sides. A fault on a busbar opens the breakers next to it and nothing else. Any breaker can be taken out for maintenance with its circuit still in service.</p><p>It is also called the one-and-a-half breaker or 1½ breaker scheme.</p></div>
+      <h3 class="ht-h3">What it buys you</h3>
+      <div class="ht-figs">
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 222" role="img" aria-label="Breaker-and-a-half scheme with three diameters of three breakers between two live busbars, two circuits on each"><path class="l b" d="M34 30H306"/><path class="l b" d="M34 206H306"/><text x="28" y="34" text-anchor="end">1</text><text x="28" y="210" text-anchor="end">2</text><path class="l" d="M70 30L70 54"/><path class="l" d="M70 54L70 206"/><rect class="l k" x="64" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="64" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="64" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="70" cy="86" r="2.6"/><path class="l" d="M70 86L96 86"/><path class="l a" d="M102 86l-9 -5v10z"/><text x="106" y="90" text-anchor="start">L1</text><circle class="l a" cx="70" cy="150" r="2.6"/><path class="l" d="M70 150L96 150"/><path class="l a" d="M102 150l-9 -5v10z"/><text x="106" y="154" text-anchor="start">TR1</text><path class="l" d="M164 30L164 54"/><path class="l" d="M164 54L164 206"/><rect class="l k" x="158" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="164" cy="86" r="2.6"/><path class="l" d="M164 86L190 86"/><path class="l a" d="M196 86l-9 -5v10z"/><text x="200" y="90" text-anchor="start">L2</text><circle class="l a" cx="164" cy="150" r="2.6"/><path class="l" d="M164 150L190 150"/><path class="l a" d="M196 150l-9 -5v10z"/><text x="200" y="154" text-anchor="start">TR2</text><path class="l" d="M258 30L258 54"/><path class="l" d="M258 54L258 206"/><rect class="l k" x="252" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="258" cy="86" r="2.6"/><path class="l" d="M258 86L284 86"/><path class="l a" d="M290 86l-9 -5v10z"/><text x="294" y="90" text-anchor="start">L3</text><circle class="l a" cx="258" cy="150" r="2.6"/><path class="l" d="M258 150L284 150"/><path class="l a" d="M290 150l-9 -5v10z"/><text x="294" y="154" text-anchor="start">L4</text><rect class="h" x="50" y="42" width="40" height="152" rx="4"/><text x="46" y="122" text-anchor="middle" class="x v">diameter</text></svg><figcaption><b>In service</b>Every breaker is closed and both busbars are live.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 222" role="img" aria-label="A fault on busbar 1 opens three breakers and every circuit stays in service"><path class="f b" d="M34 30H306"/><path class="l b" d="M34 206H306"/><text x="28" y="34" text-anchor="end">1</text><text x="28" y="210" text-anchor="end">2</text><path class="d" d="M70 30L70 54"/><path class="l" d="M70 54L70 206"/><rect class="d k o" x="64" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="64" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="64" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="70" cy="86" r="2.6"/><path class="l" d="M70 86L96 86"/><path class="l a" d="M102 86l-9 -5v10z"/><text x="106" y="90" text-anchor="start">L1</text><circle class="l a" cx="70" cy="150" r="2.6"/><path class="l" d="M70 150L96 150"/><path class="l a" d="M102 150l-9 -5v10z"/><text x="106" y="154" text-anchor="start">TR1</text><path class="d" d="M164 30L164 54"/><path class="l" d="M164 54L164 206"/><rect class="d k o" x="158" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="164" cy="86" r="2.6"/><path class="l" d="M164 86L190 86"/><path class="l a" d="M196 86l-9 -5v10z"/><text x="200" y="90" text-anchor="start">L2</text><circle class="l a" cx="164" cy="150" r="2.6"/><path class="l" d="M164 150L190 150"/><path class="l a" d="M196 150l-9 -5v10z"/><text x="200" y="154" text-anchor="start">TR2</text><path class="d" d="M258 30L258 54"/><path class="l" d="M258 54L258 206"/><rect class="d k o" x="252" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="258" cy="86" r="2.6"/><path class="l" d="M258 86L284 86"/><path class="l a" d="M290 86l-9 -5v10z"/><text x="294" y="90" text-anchor="start">L3</text><circle class="l a" cx="258" cy="150" r="2.6"/><path class="l" d="M258 150L284 150"/><path class="l a" d="M290 150l-9 -5v10z"/><text x="294" y="154" text-anchor="start">L4</text><path class="z" d="M121 13l-9 17h7l-4 15 12 -19h-7l5 -13z"/></svg><figcaption><b>Busbar 1 faults</b>Three breakers open. All six circuits stay on.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 222" role="img" aria-label="The middle breaker of a diameter out for maintenance with both of its circuits still in service"><path class="l b" d="M34 30H306"/><path class="l b" d="M34 206H306"/><text x="28" y="34" text-anchor="end">1</text><text x="28" y="210" text-anchor="end">2</text><path class="l" d="M70 30L70 54"/><path class="l" d="M70 54L70 206"/><rect class="l k" x="64" y="48" width="12" height="12" rx="1.5"/><rect class="l k o" x="64" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="64" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="70" cy="86" r="2.6"/><path class="l" d="M70 86L96 86"/><path class="l a" d="M102 86l-9 -5v10z"/><text x="106" y="90" text-anchor="start">L1</text><circle class="l a" cx="70" cy="150" r="2.6"/><path class="l" d="M70 150L96 150"/><path class="l a" d="M102 150l-9 -5v10z"/><text x="106" y="154" text-anchor="start">TR1</text><text x="59" y="122" text-anchor="end" class="x">out</text><path class="l" d="M164 30L164 54"/><path class="l" d="M164 54L164 206"/><rect class="l k" x="158" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="158" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="164" cy="86" r="2.6"/><path class="l" d="M164 86L190 86"/><path class="l a" d="M196 86l-9 -5v10z"/><text x="200" y="90" text-anchor="start">L2</text><circle class="l a" cx="164" cy="150" r="2.6"/><path class="l" d="M164 150L190 150"/><path class="l a" d="M196 150l-9 -5v10z"/><text x="200" y="154" text-anchor="start">TR2</text><path class="l" d="M258 30L258 54"/><path class="l" d="M258 54L258 206"/><rect class="l k" x="252" y="48" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="112" width="12" height="12" rx="1.5"/><rect class="l k" x="252" y="176" width="12" height="12" rx="1.5"/><circle class="l a" cx="258" cy="86" r="2.6"/><path class="l" d="M258 86L284 86"/><path class="l a" d="M290 86l-9 -5v10z"/><text x="294" y="90" text-anchor="start">L3</text><circle class="l a" cx="258" cy="150" r="2.6"/><path class="l" d="M258 150L284 150"/><path class="l a" d="M290 150l-9 -5v10z"/><text x="294" y="154" text-anchor="start">L4</text></svg><figcaption><b>A breaker out</b>L1 is fed from busbar 1 and TR1 from busbar 2.</figcaption></figure>
+      </div>
+      <ul class="ht-legend" aria-label="Key"><li class="is-live"><i></i>Live</li><li class="is-dead"><i></i>Dead</li><li class="is-fault"><i></i>Faulted busbar</li><li class="is-shut"><i></i>Breaker closed</li><li class="is-open"><i></i>Breaker open</li></ul>
+    </section>
+
+    <section class="gd-sec card" id="where" aria-labelledby="where-h">
+      <h2 id="where-h">Where it is used</h2>
+      <div class="ht-prose"><ul><li>At 220 kV and above, where losing a busbar would shake the whole network.</li><li>At large power stations and bulk supply points with six circuits or more.</li><li>As the way a ring grows: a ring of six circuits is often rebuilt into three diameters.</li></ul></div>
+      <h3 class="ht-h3">What to watch for</h3>
+      <div class="ht-prose"><ul><li>It needs half as many breakers again as a single busbar, and more land.</li><li>The middle breaker trips for either circuit, so protection and reclosing are harder to set.</li><li>Pair a line with a transformer in each diameter. Two sources in one pair can both be lost to a stuck middle breaker.</li></ul></div>
+    </section>
+
+    <section class="gd-sec card ht-compare" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">Compared with other busbar schemes</h2>
+      <p class="gd-sub">What each scheme loses to a fault on a busbar and to taking one breaker out, for n circuits.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Scheme</th><th scope="col">Breakers</th><th scope="col">Lost to a busbar fault</th><th scope="col">Lost while a breaker is out</th><th scope="col">Usual place</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="../zone-substation/">Single busbar</a></th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Small zone and distribution substations</td></tr>
+          <tr><th scope="row"><a href="../sectionalised-busbar-substation/">Sectionalised busbar</a></th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that section</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Zone substations with two or more transformers</td></tr>
+          <tr><th scope="row"><a href="../main-and-transfer-substation/">Main and transfer</a></th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Older 66 to 230 kV yards</td></tr>
+          <tr><th scope="row">Double busbar</th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that busbar, until they are switched over</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Transmission substations and power stations</td></tr>
+          <tr><th scope="row">Ring</th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">None: it has no main busbar</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Up to about six circuits</td></tr>
+          <tr class="is-here"><th scope="row">Breaker and a half</th><td data-l="Breakers">1.5 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Bulk supply points, 220 kV and above</td></tr>
+          <tr><th scope="row">Double breaker</th><td data-l="Breakers">2 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Where one circuit must never be lost</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from the pictures and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="choices" aria-labelledby="choices-h">
+      <h2 id="choices-h">What you will build</h2>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Part</th><th scope="col">This design</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Diameters</th><td>3</td><td>Six circuits, two in each.</td></tr>
+          <tr><th scope="row">Breakers</th><td>9 at 400 kV</td><td>1.5 × 6 circuits.</td></tr>
+          <tr><th scope="row">Lines</th><td>4 × 400 kV</td><td>Three leave to the north, one to the south.</td></tr>
+          <tr><th scope="row">Transformers</th><td>2 × 500 MVA, 400/132 kV</td><td>Each shares a diameter with a line.</td></tr>
+          <tr><th scope="row">Busbars</th><td>Tubular, on posts</td><td>Stiff tube needs no portals over the busbar.</td></tr>
+          <tr><th scope="row">Land</th><td>170 × 280 m</td><td>Sized by the Quick Builder, one future diameter included.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="design" aria-labelledby="design-h">
+      <h2 id="design-h">How to design a breaker-and-a-half substation, step by step</h2>
+      <p class="gd-sub">Three ways to build it in the <a href="../../">Substation Designer</a>. Pick the one that matches what you have. Click a picture to see it full size.</p>
+      <div class="ht-switch" hidden>
+        <div class="seg-group" role="group" aria-label="Way to design it">
+          <button class="seg-btn active" type="button" data-path="quick-builder" aria-pressed="true" aria-controls="quick-builder">Quick Builder</button>
+          <button class="seg-btn" type="button" data-path="sld-first" aria-pressed="false" aria-controls="sld-first">SLD first</button>
+          <button class="seg-btn" type="button" data-path="plan-first" aria-pressed="false" aria-controls="plan-first">Plan first</button>
+        </div>
+      </div>
+      <div class="ht-path" id="quick-builder">
+        <h3>With the Quick Builder</h3>
+        <p>Fill in one form and the whole substation is laid out for you. Start here if you want a first layout today.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/qb-1-light.webp"><img src="../media/breaker-and-a-half-substation/qb-1-light.webp" data-shot="../media/breaker-and-a-half-substation/qb-1" alt="Quick Builder, step 1 of a 400 kV breaker-and-a-half substation: HV voltage 400 kV, LV voltage 132 kV and two transformers" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:33.89%;--y:2.35%;--w:16.08%;--h:6.6%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:51.86%;--w:40.88%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:66.02%;--w:40.88%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Set the voltages and transformers</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>HV voltage 400 kV, LV voltage 132 kV.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Two transformers, and one future bay so there is room to grow.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/qb-2-light.webp"><img src="../media/breaker-and-a-half-substation/qb-2-light.webp" data-shot="../media/breaker-and-a-half-substation/qb-2" alt="Quick Builder, step 2 of a 400 kV breaker-and-a-half substation: the 400 kV lines placed on the sides of the land" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:7.68%;--y:24.32%;--w:32.72%;--h:4.52%"><span class="ht-b">1</span></span><span class="ht-mark at-l" style="--x:49.63%;--y:16.91%;--w:48.71%;--h:38.48%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Bring in the lines and cables</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click a side of the land to add a line there. Lines 1 to 3 leave to the north, Line 4 to the south, so it can share a diameter with one of them.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The plan and the diagram beside the form follow each change.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/qb-3-light.webp"><img src="../media/breaker-and-a-half-substation/qb-3-light.webp" data-shot="../media/breaker-and-a-half-substation/qb-3" alt="Quick Builder, step 3 of a 400 kV breaker-and-a-half substation: the busbar scheme set to breaker and a half" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:24.22%;--y:17.29%;--w:20.26%;--h:12.87%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:58.78%;--w:20.26%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:81.81%;--w:20.26%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Rating each: 500 MVA.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Switchgear on the LV side: Not drawn.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/qb-4-light.webp"><img src="../media/breaker-and-a-half-substation/qb-4-light.webp" data-shot="../media/breaker-and-a-half-substation/qb-4" alt="Quick Builder, step 4 of a 400 kV breaker-and-a-half substation: lightning masts, control building, roads and cable trenches turned on" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:3.6%;--y:80.29%;--w:40.88%;--h:15.74%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:49.63%;--y:89.15%;--w:21.11%;--h:7.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the site works and build</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Turn on Lightning masts. The control building, roads and trenches are on already.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Build the substation.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/qb-5-light.webp"><img src="../media/breaker-and-a-half-substation/qb-5-light.webp" data-shot="../media/breaker-and-a-half-substation/qb-5" alt="Quick Builder, step 5 of a 400 kV breaker-and-a-half substation: the finished 400 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <p>The land came out at 170 × 280 m. This guide leaves the 132 kV side off the drawing; to add it, see <a href="../zone-substation/">the zone substation guide</a>.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="sld-first">
+        <h3>From the single line diagram</h3>
+        <p>Draw the circuit, then let Arrange lay it out on the ground. Start here if the electrical design comes first.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-1-light.webp"><img src="../media/breaker-and-a-half-substation/sld-1-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-1" alt="SLD first, step 1 of a 400 kV breaker-and-a-half substation: a new switchyard at 400 kV added from Properties" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:47.71%;--w:19.81%;--h:18.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75.56%;--y:56.91%;--w:18.19%;--h:9%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the 400 kV level</h4>
+              <p>Pick Blank site in the start window. It opens on an empty diagram.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Type 400 under Voltage of a new switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>+ Add switchyard puts its busbar on the diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-2-light.webp"><img src="../media/breaker-and-a-half-substation/sld-2-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-2" alt="SLD first, step 2 of a 400 kV breaker-and-a-half substation: the busbar scheme set to breaker and a half on the single line diagram" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:58.29%;--w:38%;--h:22.88%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:26.13%;--y:50.42%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <p>Do it before the bays, so each one arrives wired for the scheme.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The second busbar appears.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-3-light.webp"><img src="../media/breaker-and-a-half-substation/sld-3-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-3" alt="SLD first, step 3 of a 400 kV breaker-and-a-half substation: a 400 kV overhead line bay dropped on the busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 455L899 241M885 259L899 241L876 237"/><path d="M372 455L899 241M885 259L899 241L876 237"/></svg><span class="ht-mark" style="--x:2.13%;--y:56.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:77.56%;--y:30.36%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar three times. Each one starts a diameter of three breakers.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-4-light.webp"><img src="../media/breaker-and-a-half-substation/sld-4-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-4" alt="SLD first, step 4 of a 400 kV breaker-and-a-half substation: a transformer dropped on the free end of a breaker-and-a-half diameter" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 561L576 559M556 571L576 559L556 547"/><path d="M373 561L576 559M556 571L576 559L556 547"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.77%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:50.83%;--y:74.45%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Hang the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Power transformer.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the free dot of Diameter 1. It takes the other half of that diameter.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-5-light.webp"><img src="../media/breaker-and-a-half-substation/sld-5-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-5" alt="SLD first, step 5 of a 400 kV breaker-and-a-half substation: transformer Properties with 500 MVA and a 132 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set its ratings</h4>
+              <p>Then drop the second transformer on the dot of Diameter 2. It takes the same ratings.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 500 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 132 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-6-light.webp"><img src="../media/breaker-and-a-half-substation/sld-6-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-6" alt="SLD first, step 6 of a 400 kV breaker-and-a-half substation: a fourth line dropped on the free end of the third diameter" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 459L1019 524M998 534L1019 524L1000 511"/><path d="M373 459L1019 524M998 534L1019 524L1000 511"/></svg><span class="ht-mark" style="--x:2.13%;--y:56.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:87.71%;--y:70.39%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Fill the third diameter</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag one more Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the dot left on Diameter 3. That is Line 4.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-7-light.webp"><img src="../media/breaker-and-a-half-substation/sld-7-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-7" alt="SLD first, step 7 of a 400 kV breaker-and-a-half substation: the plan laid out from the single line diagram by Arrange" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:19.57%;--y:3.7%;--w:7.27%;--h:7.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:57.93%;--y:15.8%;--w:9.78%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Arrange the plan</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Open Plan.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-8-light.webp"><img src="../media/breaker-and-a-half-substation/sld-8-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-8" alt="SLD first, step 8 of a 400 kV breaker-and-a-half substation: the Checks panel with a button that fixes the finding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:46.22%;--w:29.48%;--h:6.8%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <p>If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/sld-9-light.webp"><img src="../media/breaker-and-a-half-substation/sld-9-light.webp" data-shot="../media/breaker-and-a-half-substation/sld-9" alt="SLD first, step 9 of a 400 kV breaker-and-a-half substation: the finished 400 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="plan-first">
+        <h3>From the plan</h3>
+        <p>Place each bay on the land yourself. Start here if the plot is fixed and the layout has to fit it. Leave Arrange alone on this path: it would lay the yard out its own way.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-1-light.webp"><img src="../media/breaker-and-a-half-substation/plan-1-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-1" alt="Plan first, step 1 of a 400 kV breaker-and-a-half substation: the land set to 170 by 285 m" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark at-c" style="--x:55.75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the land</h4>
+              <p>Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Land width: 170 m.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Land depth: 285 m.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-2-light.webp"><img src="../media/breaker-and-a-half-substation/plan-2-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-2" alt="Plan first, step 2 of a 400 kV breaker-and-a-half substation: a switchyard dropped on the empty land" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M370 273L683 575M661 570L683 575L677 552"/><path d="M370 273L683 575M661 570L683 575L677 552"/></svg><span class="ht-mark" style="--x:2.13%;--y:31.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:58.98%;--y:79.81%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the switchyard</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it where the busbar starts. Bays are added to its right.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-3-light.webp"><img src="../media/breaker-and-a-half-substation/plan-3-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-3" alt="Plan first, step 3 of a 400 kV breaker-and-a-half substation: switchyard Properties with 400 kV and breaker and a half" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:63.04%;--y:8.46%;--w:31.83%;--h:19.3%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:63.04%;--y:77.95%;--w:15.79%;--h:12.07%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the voltage and scheme</h4>
+              <p>Name it 400 kV switchyard too, so the drawings say so.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Breaker and a half. Set Busbars to Tubular and Disconnectors to Double break.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Nominal voltage: 400 kV. The clearances and equipment sizes follow it.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-4-light.webp"><img src="../media/breaker-and-a-half-substation/plan-4-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-4" alt="Plan first, step 4 of a 400 kV breaker-and-a-half substation: 400 kV overhead line bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 540L809 583M788 593L809 583L791 569"/><path d="M373 540L809 583M788 593L809 583L791 569"/></svg><span class="ht-mark" style="--x:2.13%;--y:67.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:70.27%;--y:78.15%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it above the busbar three times. Each one starts a diameter of three breakers.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-5-light.webp"><img src="../media/breaker-and-a-half-substation/plan-5-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-5" alt="Plan first, step 5 of a 400 kV breaker-and-a-half substation: a transformer added to the free half of a breaker-and-a-half diameter" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark is-pt" style="--x:61.23%;--y:61.75%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Fill each diameter</h4>
+              <p>Do Diameter 2 the same way. Diameter 3 takes an Overhead line bay, which is Line 4.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click Diameter 1.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Click Transformer bay in Components. It takes the free half of the diameter.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-6-light.webp"><img src="../media/breaker-and-a-half-substation/plan-6-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-6" alt="Plan first, step 6 of a 400 kV breaker-and-a-half substation: transformer Properties with 500 MVA and a 132 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the ratings</h4>
+              <p>Click a transformer, set both figures, then do the other.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 500 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 132 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-7-light.webp"><img src="../media/breaker-and-a-half-substation/plan-7-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-7" alt="Plan first, step 7 of a 400 kV breaker-and-a-half substation: the control building placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M370 556L633 297M628 320L633 297L611 303"/><path d="M370 556L633 297M628 320L633 297L611 303"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.74%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:54.81%;--y:36.46%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the control building</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Control building.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it clear of the bays, near where the road comes in.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-8-light.webp"><img src="../media/breaker-and-a-half-substation/plan-8-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-8" alt="Plan first, step 8 of a 400 kV breaker-and-a-half substation: an access road drawn across the site from the gate" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M628 186L915 186M895 198L915 186L895 174"/><path d="M628 186L915 186M895 198L915 186L895 174"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.69%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:50.99%;--y:24.79%"><i></i><span class="ht-b">2</span></span><span class="ht-mark is-pt" style="--x:79.12%;--y:24.79%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Draw the road</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click Draw road.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Click where it comes in. A gate opens in the fence there.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Click where it ends, then press Esc.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-9-light.webp"><img src="../media/breaker-and-a-half-substation/plan-9-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-9" alt="Plan first, step 9 of a 400 kV breaker-and-a-half substation: the Checks panel with buttons that fix the findings" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:42.33%;--w:20.84%;--h:6.8%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:58.5%;--y:82.16%;--w:23.49%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <p>Press both, then Put masts where they are needed, further down the list. Move any mast that Checks finds too close to a live part or a kiosk with the arrow keys.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put a fire wall between covers one transformer from an oil fire in the other.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Put one by each of 3 bays stands a marshalling kiosk by every bay that has a breaker.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/breaker-and-a-half-substation/plan-10-light.webp"><img src="../media/breaker-and-a-half-substation/plan-10-light.webp" data-shot="../media/breaker-and-a-half-substation/plan-10" alt="Plan first, step 10 of a 400 kV breaker-and-a-half substation: the finished 400 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="after" aria-labelledby="after-h">
+      <h2 id="after-h">Then look at it from the ground and export it</h2>
+      <div class="ht-after">
+        <figure class="ht-pic"><img src="../media/breaker-and-a-half-substation/done-2-light.webp" data-shot="../media/breaker-and-a-half-substation/done-2" alt="The two 500 MVA transformers with a fire wall between them at the end of the 400 kV diameters, in 3D" width="1280" height="800" loading="lazy" decoding="async"></figure>
+        <div class="ht-prose">
+          <ul>
+            <li>Section (key 3) cuts through a bay and shows how high each live part stands.</li>
+            <li>3D (key 4) turns the whole yard. Walk puts you in it at eye height.</li>
+            <li>Checks lists every clearance, fire and rating finding against IEC 61936-1. Fix it, or accept it with a reason that prints on the drawing.</li>
+            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and a CSV schedule.</li>
+          </ul>
+          <p style="margin-top:14px"><a href="../">Everything the Designer can do</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <div class="cmp-faq">
+        <details><summary>Why is it called breaker and a half?</summary><p>Each diameter has three breakers and serves two circuits, so there are one and a half breakers for each circuit.</p></details>
+        <details><summary>What happens when a busbar faults in a breaker-and-a-half scheme?</summary><p>The breakers beside that busbar open, one in each diameter. Every circuit still has a path to the other busbar, so nothing is lost.</p></details>
+        <details><summary>How many breakers does a breaker-and-a-half substation need?</summary><p>Three for every two circuits. Six circuits need nine breakers, against six on a single busbar, seven on a double busbar with a coupler and twelve in a double breaker scheme.</p></details>
+        <details><summary>Breaker and a half or double busbar: which should I choose?</summary><p>Choose breaker and a half when a busbar fault must not interrupt any circuit, which is common at 400 kV and above. Choose a double busbar when a short outage while circuits are switched over is acceptable: it needs fewer breakers and simpler protection.</p></details>
+        <details><summary>Can it start small and be extended?</summary><p>Yes. Start with a ring of three or four breakers in positions that later become diameters, or build the first diameters and keep room for the next. The Quick Builder keeps that room as a future bay.</p></details>
+      </div>
+      <h3 class="ht-h3">Standards and further reading</h3>
+      <div class="ht-prose"><ul>
+        <li>IEC 61936-1, <cite>Power installations exceeding 1 kV AC and 1,5 kV DC</cite>: clearances, fire separation and layout.</li>
+        <li>IEEE 998 for direct lightning stroke shielding, and IEEE 80 for the earth grid.</li>
+        <li>RUS Bulletin 1724E-300, <a href="https://www.rd.usda.gov/files/UEP_Bulletin_1724E-300.pdf" rel="noopener" target="_blank"><cite>Design Guide for Rural Substations</cite></a>: a free guide that compares the busbar schemes.</li>
+      </ul></div>
+    </section>
+
+    <section class="gd-sec card" id="more" aria-labelledby="more-h">
+      <h2 id="more-h">Design another substation</h2>
+      <ul class="ht-cards">
+        <li><a href="../zone-substation/"><img src="../media/zone-substation/done-1-light.webp" data-shot="../media/zone-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Zone substation</b><span>132/33 kV</span></a></li>
+        <li><a href="../distribution-substation/"><img src="../media/distribution-substation/done-1-light.webp" data-shot="../media/distribution-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Distribution substation</b><span>66/11 kV</span></a></li>
+        <li><a href="../sectionalised-busbar-substation/"><img src="../media/sectionalised-busbar-substation/done-1-light.webp" data-shot="../media/sectionalised-busbar-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Sectionalised busbar substation</b><span>132/22 kV</span></a></li>
+        <li><a href="../main-and-transfer-substation/"><img src="../media/main-and-transfer-substation/done-1-light.webp" data-shot="../media/main-and-transfer-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Main and transfer substation</b><span>220 kV</span></a></li>
+      </ul>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to design yours?</p>
+      <a class="btn-primary gd-open" href="../../builder/">Open Designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../../../shared.js?v=20261223" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../howto.js"></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

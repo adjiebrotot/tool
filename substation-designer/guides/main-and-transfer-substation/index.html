@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by substation-designer/_build/guide-pages.mjs: change guide-content.mjs or the pictures, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Design a Main and Transfer Substation | Adjie Brotools</title>
+<meta name="description" content="Design a main and transfer bus substation step by step, with annotated pictures: how the transfer busbar frees a breaker for maintenance, and three ways to lay it out.">
+<meta name="keywords" content="how to design a main and transfer substation, main and transfer bus scheme, main and transfer busbar arrangement, transfer bus substation layout, transfer breaker, 220 kV substation design">
+<meta name="author" content="Adjie Brotosukmono">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to design a main and transfer substation">
+<meta property="og:description" content="How the main and transfer bus scheme works and how to lay out a 220 kV one in three ways: a form, the single line diagram or the plan.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/done-1-light.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="3D view of a 220 kV main and transfer bus substation with three lines, two transformers and a transfer coupler">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:modified_time" content="2026-12-24">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to design a main and transfer substation">
+<meta name="twitter:description" content="How the main and transfer bus scheme works and how to lay out a 220 kV one in three ways: a form, the single line diagram or the plan.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/done-1-light.webp">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "How to design a main and transfer substation",
+ "description": "Design a main and transfer bus substation step by step, with annotated pictures: how the transfer busbar frees a breaker for maintenance, and three ways to lay it out.",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/",
+ "inLanguage": "en",
+ "image": {
+  "@type": "ImageObject",
+  "url": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/done-1-light.webp",
+  "width": 1280,
+  "height": 800
+ },
+ "keywords": "how to design a main and transfer substation, main and transfer bus scheme, main and transfer busbar arrangement, transfer bus substation layout, transfer breaker, 220 kV substation design",
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "about": [
+  {
+   "@type": "Thing",
+   "name": "Main and transfer substation"
+  },
+  {
+   "@type": "Thing",
+   "name": "Substation design"
+  }
+ ],
+ "tool": {
+  "@type": "HowToTool",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "step": [
+  {
+   "@type": "HowToSection",
+   "position": 1,
+   "name": "With the Quick Builder",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the voltages and transformers",
+     "text": "Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again. HV voltage 220 kV, LV voltage 66 kV. Two transformers.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/qb-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Bring in the lines and cables",
+     "text": "Click the north side once more for the third 220 kV line. The plan and the diagram beside the form follow each change.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/qb-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Choose the busbar scheme",
+     "text": "Busbar scheme: Main and transfer busbar. Rating each: 160 MVA. Switchgear on the LV side: Not drawn.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/qb-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Add the site works and build",
+     "text": "Turn on Lightning masts. The control building, roads and trenches are on already. Build the substation.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/qb-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Read the checks",
+     "text": "The land came out at 170 × 125 m. If Checks finds conductors outside the shielded zone, press Put masts where they are needed. This guide leaves the 66 kV side off the drawing; to add it, see the zone substation guide. Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/qb-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#quick-builder"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 2,
+   "name": "From the single line diagram",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Add the 220 kV level",
+     "text": "Pick Blank site in the start window. It opens on an empty diagram. Type 220 under Voltage of a new switchyard. + Add switchyard puts its busbar on the diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Choose the busbar scheme",
+     "text": "Do it before the bays, so each one arrives wired for the scheme. Busbar scheme: Main and transfer busbar. The second busbar appears.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Add the line bays",
+     "text": "Drag Overhead line bay. Drop it on the busbar, once for each line. The breaker, disconnectors, CTs, VT and arresters come with it.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Add the first transformer",
+     "text": "Drag Power transformer. Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Set its ratings",
+     "text": "Then drop the second transformer beside the first. It takes the same ratings. Rating: 160 MVA. LV winding: 66 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Add the transfer coupler",
+     "text": "Drag Bus coupler bay. Drop it on the busbars. Its breaker ties the main busbar to the transfer busbar.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Arrange the plan",
+     "text": "Open Plan. Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Clear the findings",
+     "text": "If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys. Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/sld-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#sld-first"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 3,
+   "name": "From the plan",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the land",
+     "text": "Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead. Land width: 170 m. Land depth: 126 m.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Drop the switchyard",
+     "text": "Drag Switchyard. Drop it where the busbar starts. Bays are added to its right.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Set the voltage and scheme",
+     "text": "Name it 220 kV switchyard too, so the drawings say so. Busbar scheme: Main and transfer busbar. Nominal voltage: 220 kV. The clearances and equipment sizes follow it.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Place the line bays",
+     "text": "Drag Overhead line bay. Drop it above the main busbar, once for each line. Leave a free column at the left, and two between Line 2 and Line 3.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Place the transformer bays",
+     "text": "Drag Transformer bay. Drop one in the first column and one beside Line 3. The column left between them is for the coupler.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Set the ratings",
+     "text": "Click a transformer, set both figures, then do the other. Rating: 160 MVA. LV winding: 66 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Place the transfer coupler",
+     "text": "Drag Bus coupler bay. Drop it in the free column. Its breaker ties the main busbar to the transfer busbar.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Place the control building",
+     "text": "Drag Control building. Drop it clear of the bays, near where the road comes in.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Draw the road",
+     "text": "Click Draw road. Click where it comes in. A gate opens in the fence there. Click where it ends, then press Esc.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Clear the findings",
+     "text": "If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys. Put one by each of 6 bays stands a marshalling kiosk by every bay that has a breaker. Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 11,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/main-and-transfer-substation/plan-11-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/#plan-first"
+    }
+   ]
+  }
+ ],
+ "isPartOf": {
+  "@type": "WebApplication",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "author": {
+  "@type": "Person",
+  "@id": "https://www.adjiebrotots.com/#person",
+  "name": "Adjie Brotosukmono",
+  "url": "https://www.adjiebrotots.com/"
+ },
+ "publisher": {
+  "@id": "https://www.adjiebrotots.com/#person"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is the difference between a main and transfer bus and a double busbar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "On a double busbar both busbars can carry load and each circuit picks one with its disconnectors. On a main and transfer bus the second busbar is normally dead, and a circuit reaches it past its own breaker, only while that breaker is out of service."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Does a main and transfer bus survive a busbar fault?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. Every circuit is on the main busbar, so a fault there trips them all, as on a single busbar. What the scheme gives is maintenance of any breaker with no outage. If a busbar fault must be survived, use breaker and a half."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What does the transfer breaker do?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It ties the main busbar to the transfer busbar. While a circuit’s own breaker is out, the current runs from the main busbar through the transfer breaker, along the transfer busbar and into the circuit, and the transfer breaker clears any fault on it."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How do you switch a circuit onto the transfer busbar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Set the coupler’s protection for that circuit. Close the coupler’s disconnectors, then its breaker, which energises the transfer busbar. Close the circuit’s transfer disconnector, open its own breaker, then open the disconnectors on both sides of it."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How many breakers does it need?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "One for each circuit and one for the coupler. The five circuits here need six."
+   }
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Adjie Brotools",
+   "item": "https://tool.adjiebrotots.com/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Substation Designer",
+   "item": "https://tool.adjiebrotots.com/substation-designer/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Guide",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 4,
+   "name": "Main and transfer substation",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/main-and-transfer-substation/"
+  }
+ ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../components/components.css">
+<link rel="stylesheet" href="../howto.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd ht">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Guide</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Designer</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="ht-hero">
+      <div>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>How to design a main and transfer substation</h1>
+        <p class="gd-lead">A main and transfer substation runs every circuit from one main busbar and keeps a second, transfer busbar spare. One transfer breaker can stand in for any other, so breakers are maintained with no circuit off. To design one, give each circuit a breaker to the main busbar and a disconnector to the transfer busbar, then add one coupler bay between the two.</p>
+        <div class="gd-hero-btns">
+          <a class="btn-primary gd-open" href="#design">See the steps</a>
+          <a class="gd-skip" href="../../builder/">Open the Substation Designer</a>
+        </div>
+        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+      </div>
+      <figure class="ht-pic">
+        <img src="../media/main-and-transfer-substation/done-1-light.webp" data-shot="../media/main-and-transfer-substation/done-1" alt="3D view of a 220 kV main and transfer bus substation with three lines, two transformers and a transfer coupler" width="1280" height="800" fetchpriority="high" decoding="async">
+        <figcaption>What this guide builds: 220 kV, seen in the Designer’s 3D view.</figcaption>
+      </figure>
+    </header>
+
+    <section class="gd-sec card" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">How main and transfer works</h2>
+      <div class="ht-prose"><p>In normal service the transfer busbar is dead. To free a breaker, close the transfer coupler, close that circuit’s transfer disconnector, then open its own breaker and isolate it. The circuit never goes off, and the coupler now protects it.</p><p>American texts call it the main and transfer bus scheme.</p></div>
+      <h3 class="ht-h3">What the transfer busbar is for</h3>
+      <div class="ht-figs">
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 192" role="img" aria-label="Main and transfer busbar in normal service: every circuit on the main busbar, the transfer busbar dead"><path class="l b" d="M52 164H314"/><path class="d b" d="M52 82H314"/><text x="46" y="168" text-anchor="end">Main</text><text x="46" y="86" text-anchor="end" class="s">Transfer</text><path class="l" d="M70 164L70 62"/><path class="l" d="M70 62L70 26"/><rect class="l k" x="64" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M70 20l-5 9h10z"/><text x="70" y="14" text-anchor="middle">L1</text><circle class="l a" cx="70" cy="48" r="2.6"/><path class="l" d="M70 48L86 48L86 54"/><path class="l" d="M86 70L95 57"/><path class="d" d="M86 70L86 82"/><path class="l" d="M124 164L124 62"/><path class="l" d="M124 62L124 26"/><rect class="l k" x="118" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M124 20l-5 9h10z"/><text x="124" y="14" text-anchor="middle">L2</text><circle class="l a" cx="124" cy="48" r="2.6"/><path class="l" d="M124 48L140 48L140 54"/><path class="l" d="M140 70L149 57"/><path class="d" d="M140 70L140 82"/><path class="l" d="M236 164L236 62"/><path class="l" d="M236 62L236 26"/><rect class="l k" x="230" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M236 20l-5 9h10z"/><text x="236" y="14" text-anchor="middle">TR1</text><circle class="l a" cx="236" cy="48" r="2.6"/><path class="l" d="M236 48L252 48L252 54"/><path class="l" d="M252 70L261 57"/><path class="d" d="M252 70L252 82"/><path class="l" d="M288 164L288 62"/><path class="l" d="M288 62L288 26"/><rect class="l k" x="282" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M288 20l-5 9h10z"/><text x="288" y="14" text-anchor="middle">TR2</text><circle class="l a" cx="288" cy="48" r="2.6"/><path class="l" d="M288 48L304 48L304 54"/><path class="l" d="M304 70L313 57"/><path class="d" d="M304 70L304 82"/><path class="l" d="M180 164L180 128"/><path class="d" d="M180 116L180 82"/><rect class="d k o" x="174" y="116" width="12" height="12" rx="1.5"/><text x="180" y="182" text-anchor="middle" class="s">coupler</text></svg><figcaption><b>In service</b>The coupler is open and the transfer busbar is dead.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 192" role="img" aria-label="Line 1 fed through the coupler and the transfer busbar while its own breaker is out"><path class="l b" d="M52 164H314"/><path class="l b" d="M52 82H314"/><text x="46" y="168" text-anchor="end">Main</text><text x="46" y="86" text-anchor="end" class="s">Transfer</text><path class="d" d="M70 164L70 62"/><path class="l" d="M70 48L70 26"/><path class="l" d="M70 62L70 48"/><rect class="d k o" x="64" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M70 20l-5 9h10z"/><text x="70" y="14" text-anchor="middle">L1</text><circle class="l a" cx="70" cy="48" r="2.6"/><path class="l" d="M70 48L86 48L86 54"/><path class="l" d="M86 54L86 82"/><text x="80" y="142" text-anchor="start" class="x">out</text><path class="l" d="M124 164L124 62"/><path class="l" d="M124 62L124 26"/><rect class="l k" x="118" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M124 20l-5 9h10z"/><text x="124" y="14" text-anchor="middle">L2</text><circle class="l a" cx="124" cy="48" r="2.6"/><path class="l" d="M124 48L140 48L140 54"/><path class="l" d="M140 70L149 57"/><path class="l" d="M140 70L140 82"/><path class="l" d="M236 164L236 62"/><path class="l" d="M236 62L236 26"/><rect class="l k" x="230" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M236 20l-5 9h10z"/><text x="236" y="14" text-anchor="middle">TR1</text><circle class="l a" cx="236" cy="48" r="2.6"/><path class="l" d="M236 48L252 48L252 54"/><path class="l" d="M252 70L261 57"/><path class="l" d="M252 70L252 82"/><path class="l" d="M288 164L288 62"/><path class="l" d="M288 62L288 26"/><rect class="l k" x="282" y="132" width="12" height="12" rx="1.5"/><path class="l a" d="M288 20l-5 9h10z"/><text x="288" y="14" text-anchor="middle">TR2</text><circle class="l a" cx="288" cy="48" r="2.6"/><path class="l" d="M288 48L304 48L304 54"/><path class="l" d="M304 70L313 57"/><path class="l" d="M304 70L304 82"/><path class="l" d="M180 164L180 128"/><path class="l" d="M180 116L180 82"/><rect class="l k" x="174" y="116" width="12" height="12" rx="1.5"/><text x="180" y="182" text-anchor="middle" class="s">coupler</text></svg><figcaption><b>L1’s breaker out</b>L1 is fed through the coupler and the transfer busbar.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 192" role="img" aria-label="A fault on the main busbar takes every circuit out"><path class="f b" d="M52 164H314"/><path class="d b" d="M52 82H314"/><text x="46" y="168" text-anchor="end">Main</text><text x="46" y="86" text-anchor="end" class="s">Transfer</text><path class="d" d="M70 164L70 62"/><path class="d" d="M70 62L70 26"/><rect class="d k o" x="64" y="132" width="12" height="12" rx="1.5"/><path class="d a" d="M70 20l-5 9h10z"/><text x="70" y="14" text-anchor="middle">L1</text><circle class="d a" cx="70" cy="48" r="2.6"/><path class="d" d="M70 48L86 48L86 54"/><path class="d" d="M86 70L95 57"/><path class="d" d="M86 70L86 82"/><path class="d" d="M124 164L124 62"/><path class="d" d="M124 62L124 26"/><rect class="d k o" x="118" y="132" width="12" height="12" rx="1.5"/><path class="d a" d="M124 20l-5 9h10z"/><text x="124" y="14" text-anchor="middle">L2</text><circle class="d a" cx="124" cy="48" r="2.6"/><path class="d" d="M124 48L140 48L140 54"/><path class="d" d="M140 70L149 57"/><path class="d" d="M140 70L140 82"/><path class="d" d="M236 164L236 62"/><path class="d" d="M236 62L236 26"/><rect class="d k o" x="230" y="132" width="12" height="12" rx="1.5"/><path class="d a" d="M236 20l-5 9h10z"/><text x="236" y="14" text-anchor="middle">TR1</text><circle class="d a" cx="236" cy="48" r="2.6"/><path class="d" d="M236 48L252 48L252 54"/><path class="d" d="M252 70L261 57"/><path class="d" d="M252 70L252 82"/><path class="d" d="M288 164L288 62"/><path class="d" d="M288 62L288 26"/><rect class="d k o" x="282" y="132" width="12" height="12" rx="1.5"/><path class="d a" d="M288 20l-5 9h10z"/><text x="288" y="14" text-anchor="middle">TR2</text><circle class="d a" cx="288" cy="48" r="2.6"/><path class="d" d="M288 48L304 48L304 54"/><path class="d" d="M304 70L313 57"/><path class="d" d="M304 70L304 82"/><path class="d" d="M180 164L180 128"/><path class="d" d="M180 116L180 82"/><rect class="d k o" x="174" y="116" width="12" height="12" rx="1.5"/><text x="180" y="182" text-anchor="middle" class="s">coupler</text><path class="z" d="M153 147l-9 17h7l-4 15 12 -19h-7l5 -13z"/></svg><figcaption><b>Main busbar fault</b>Every circuit trips. The transfer busbar does not help here.</figcaption></figure>
+      </div>
+      <ul class="ht-legend" aria-label="Key"><li class="is-live"><i></i>Live</li><li class="is-dead"><i></i>Dead</li><li class="is-fault"><i></i>Faulted busbar</li><li class="is-shut"><i></i>Breaker closed</li><li class="is-open"><i></i>Breaker open</li></ul>
+    </section>
+
+    <section class="gd-sec card" id="where" aria-labelledby="where-h">
+      <h2 id="where-h">Where it is used</h2>
+      <div class="ht-prose"><ul><li>At 66 to 230 kV with about four to eight circuits, mostly in networks that adopted it years ago.</li><li>On radial lines, where taking a line off to service its breaker would black out customers.</li><li>Where oil and air-blast breakers needed frequent work. SF₆ and vacuum breakers need far less, so new yards more often use a ring or breaker and a half.</li></ul></div>
+      <h3 class="ht-h3">What to watch for</h3>
+      <div class="ht-prose"><ul><li>A fault on the main busbar still trips every circuit.</li><li>Only one breaker can be replaced at a time.</li><li>The coupler’s relay has to take on the settings of whichever circuit it carries.</li></ul></div>
+    </section>
+
+    <section class="gd-sec card ht-compare" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">Compared with other busbar schemes</h2>
+      <p class="gd-sub">What each scheme loses to a fault on a busbar and to taking one breaker out, for n circuits.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Scheme</th><th scope="col">Breakers</th><th scope="col">Lost to a busbar fault</th><th scope="col">Lost while a breaker is out</th><th scope="col">Usual place</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="../zone-substation/">Single busbar</a></th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Small zone and distribution substations</td></tr>
+          <tr><th scope="row"><a href="../sectionalised-busbar-substation/">Sectionalised busbar</a></th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that section</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Zone substations with two or more transformers</td></tr>
+          <tr class="is-here"><th scope="row">Main and transfer</th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">All circuits</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Older 66 to 230 kV yards</td></tr>
+          <tr><th scope="row">Double busbar</th><td data-l="Breakers">n + 1</td><td data-l="Lost to a busbar fault">The circuits on that busbar, until they are switched over</td><td data-l="Lost while a breaker is out">That circuit</td><td data-l="Usual place">Transmission substations and power stations</td></tr>
+          <tr><th scope="row">Ring</th><td data-l="Breakers">n</td><td data-l="Lost to a busbar fault">None: it has no main busbar</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Up to about six circuits</td></tr>
+          <tr><th scope="row"><a href="../breaker-and-a-half-substation/">Breaker and a half</a></th><td data-l="Breakers">1.5 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Bulk supply points, 220 kV and above</td></tr>
+          <tr><th scope="row">Double breaker</th><td data-l="Breakers">2 n</td><td data-l="Lost to a busbar fault">None</td><td data-l="Lost while a breaker is out">None</td><td data-l="Usual place">Where one circuit must never be lost</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from the pictures and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="choices" aria-labelledby="choices-h">
+      <h2 id="choices-h">What you will build</h2>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Part</th><th scope="col">This design</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Circuits</th><td>3 lines, 2 transformers</td><td>All five normally on the main busbar.</td></tr>
+          <tr><th scope="row">Breakers</th><td>6 at 220 kV</td><td>One per circuit and the transfer coupler.</td></tr>
+          <tr><th scope="row">Transformers</th><td>2 × 160 MVA, 220/66 kV</td><td>Either one carries the full 160 MVA.</td></tr>
+          <tr><th scope="row">Busbars</th><td>Main and transfer, side by side</td><td>Each bay reaches both, so each bay is longer than on a single busbar.</td></tr>
+          <tr><th scope="row">Transfer disconnectors</th><td>One per circuit</td><td>Open in normal service.</td></tr>
+          <tr><th scope="row">Land</th><td>170 × 125 m</td><td>Sized by the Quick Builder, ring road included.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="design" aria-labelledby="design-h">
+      <h2 id="design-h">How to design a main and transfer substation, step by step</h2>
+      <p class="gd-sub">Three ways to build it in the <a href="../../">Substation Designer</a>. Pick the one that matches what you have. Click a picture to see it full size.</p>
+      <div class="ht-switch" hidden>
+        <div class="seg-group" role="group" aria-label="Way to design it">
+          <button class="seg-btn active" type="button" data-path="quick-builder" aria-pressed="true" aria-controls="quick-builder">Quick Builder</button>
+          <button class="seg-btn" type="button" data-path="sld-first" aria-pressed="false" aria-controls="sld-first">SLD first</button>
+          <button class="seg-btn" type="button" data-path="plan-first" aria-pressed="false" aria-controls="plan-first">Plan first</button>
+        </div>
+      </div>
+      <div class="ht-path" id="quick-builder">
+        <h3>With the Quick Builder</h3>
+        <p>Fill in one form and the whole substation is laid out for you. Start here if you want a first layout today.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/qb-1-light.webp"><img src="../media/main-and-transfer-substation/qb-1-light.webp" data-shot="../media/main-and-transfer-substation/qb-1" alt="Quick Builder, step 1 of a 220 kV main and transfer substation: HV voltage 220 kV, LV voltage 66 kV and two transformers" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:33.89%;--y:2.35%;--w:16.08%;--h:6.6%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:51.86%;--w:40.88%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:66.02%;--w:40.88%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Set the voltages and transformers</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>HV voltage 220 kV, LV voltage 66 kV.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Two transformers.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/qb-2-light.webp"><img src="../media/main-and-transfer-substation/qb-2-light.webp" data-shot="../media/main-and-transfer-substation/qb-2" alt="Quick Builder, step 2 of a 220 kV main and transfer substation: the 220 kV lines placed on the sides of the land" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:7.68%;--y:24.32%;--w:32.72%;--h:4.52%"><span class="ht-b">1</span></span><span class="ht-mark at-l" style="--x:49.63%;--y:16.91%;--w:48.71%;--h:37.59%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Bring in the lines and cables</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click the north side once more for the third 220 kV line.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The plan and the diagram beside the form follow each change.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/qb-3-light.webp"><img src="../media/main-and-transfer-substation/qb-3-light.webp" data-shot="../media/main-and-transfer-substation/qb-3" alt="Quick Builder, step 3 of a 220 kV main and transfer substation: the busbar scheme set to main and transfer busbar" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:24.22%;--y:17.29%;--w:20.26%;--h:12.87%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:58.78%;--w:20.26%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:81.81%;--w:20.26%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Main and transfer busbar.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Rating each: 160 MVA.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Switchgear on the LV side: Not drawn.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/qb-4-light.webp"><img src="../media/main-and-transfer-substation/qb-4-light.webp" data-shot="../media/main-and-transfer-substation/qb-4" alt="Quick Builder, step 4 of a 220 kV main and transfer substation: lightning masts, control building, roads and cable trenches turned on" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:3.6%;--y:80.29%;--w:40.88%;--h:15.74%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:49.63%;--y:89.15%;--w:21.11%;--h:7.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the site works and build</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Turn on Lightning masts. The control building, roads and trenches are on already.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Build the substation.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/qb-5-light.webp"><img src="../media/main-and-transfer-substation/qb-5-light.webp" data-shot="../media/main-and-transfer-substation/qb-5" alt="Quick Builder, step 5 of a 220 kV main and transfer substation: the finished 220 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <p>The land came out at 170 × 125 m. If Checks finds conductors outside the shielded zone, press Put masts where they are needed. This guide leaves the 66 kV side off the drawing; to add it, see <a href="../zone-substation/">the zone substation guide</a>.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="sld-first">
+        <h3>From the single line diagram</h3>
+        <p>Draw the circuit, then let Arrange lay it out on the ground. Start here if the electrical design comes first.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-1-light.webp"><img src="../media/main-and-transfer-substation/sld-1-light.webp" data-shot="../media/main-and-transfer-substation/sld-1" alt="SLD first, step 1 of a 220 kV main and transfer substation: a new switchyard at 220 kV added from Properties" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:47.71%;--w:19.81%;--h:18.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75.56%;--y:56.91%;--w:18.19%;--h:9%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the 220 kV level</h4>
+              <p>Pick Blank site in the start window. It opens on an empty diagram.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Type 220 under Voltage of a new switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>+ Add switchyard puts its busbar on the diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-2-light.webp"><img src="../media/main-and-transfer-substation/sld-2-light.webp" data-shot="../media/main-and-transfer-substation/sld-2" alt="SLD first, step 2 of a 220 kV main and transfer substation: the busbar scheme set to main and transfer busbar on the single line diagram" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:58.29%;--w:38%;--h:22.88%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:26.13%;--y:50.42%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <p>Do it before the bays, so each one arrives wired for the scheme.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Main and transfer busbar.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The second busbar appears.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-3-light.webp"><img src="../media/main-and-transfer-substation/sld-3-light.webp" data-shot="../media/main-and-transfer-substation/sld-3" alt="SLD first, step 3 of a 220 kV main and transfer substation: a 220 kV overhead line bay dropped on the busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 458L897 480M876 491L897 480L877 467"/><path d="M373 458L897 480M876 491L897 480L877 467"/></svg><span class="ht-mark" style="--x:2.13%;--y:56.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:77.56%;--y:64.15%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar, once for each line. The breaker, disconnectors, CTs, VT and arresters come with it.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-4-light.webp"><img src="../media/main-and-transfer-substation/sld-4-light.webp" data-shot="../media/main-and-transfer-substation/sld-4" alt="SLD first, step 4 of a 220 kV main and transfer substation: a power transformer dropped on the 220 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 556L524 421M517 443L524 421L501 425"/><path d="M371 556L524 421M517 443L524 421L501 425"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.77%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:45.81%;--y:53.16%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Power transformer.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-5-light.webp"><img src="../media/main-and-transfer-substation/sld-5-light.webp" data-shot="../media/main-and-transfer-substation/sld-5" alt="SLD first, step 5 of a 220 kV main and transfer substation: transformer Properties with 160 MVA and a 66 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set its ratings</h4>
+              <p>Then drop the second transformer beside the first. It takes the same ratings.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 160 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 66 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-6-light.webp"><img src="../media/main-and-transfer-substation/sld-6-light.webp" data-shot="../media/main-and-transfer-substation/sld-6" alt="SLD first, step 6 of a 220 kV main and transfer substation: the transfer coupler dropped between the main and the transfer busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 560L1124 384M1108 400L1124 384L1102 377"/><path d="M372 560L1124 384M1108 400L1124 384L1102 377"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.79%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:96.45%;--y:50.17%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the transfer coupler</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus coupler bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbars. Its breaker ties the main busbar to the transfer busbar.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-7-light.webp"><img src="../media/main-and-transfer-substation/sld-7-light.webp" data-shot="../media/main-and-transfer-substation/sld-7" alt="SLD first, step 7 of a 220 kV main and transfer substation: the plan laid out from the single line diagram by Arrange" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:19.57%;--y:3.7%;--w:7.27%;--h:7.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:57.93%;--y:15.8%;--w:9.78%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Arrange the plan</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Open Plan.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-8-light.webp"><img src="../media/main-and-transfer-substation/sld-8-light.webp" data-shot="../media/main-and-transfer-substation/sld-8" alt="SLD first, step 8 of a 220 kV main and transfer substation: the Checks panel with a button that fixes the finding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:46.22%;--w:29.48%;--h:6.8%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <p>If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/sld-9-light.webp"><img src="../media/main-and-transfer-substation/sld-9-light.webp" data-shot="../media/main-and-transfer-substation/sld-9" alt="SLD first, step 9 of a 220 kV main and transfer substation: the finished 220 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="plan-first">
+        <h3>From the plan</h3>
+        <p>Place each bay on the land yourself. Start here if the plot is fixed and the layout has to fit it. Leave Arrange alone on this path: it would lay the yard out its own way.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-1-light.webp"><img src="../media/main-and-transfer-substation/plan-1-light.webp" data-shot="../media/main-and-transfer-substation/plan-1" alt="Plan first, step 1 of a 220 kV main and transfer substation: the land set to 170 by 126 m" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark at-c" style="--x:55.75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the land</h4>
+              <p>Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Land width: 170 m.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Land depth: 126 m.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-2-light.webp"><img src="../media/main-and-transfer-substation/plan-2-light.webp" data-shot="../media/main-and-transfer-substation/plan-2" alt="Plan first, step 2 of a 220 kV main and transfer substation: a switchyard dropped on the empty land" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M370 273L593 477M570 472L593 477L586 454"/><path d="M370 273L593 477M570 472L593 477L586 454"/></svg><span class="ht-mark" style="--x:2.13%;--y:31.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:51.49%;--y:66.63%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the switchyard</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it where the busbar starts. Bays are added to its right.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-3-light.webp"><img src="../media/main-and-transfer-substation/plan-3-light.webp" data-shot="../media/main-and-transfer-substation/plan-3" alt="Plan first, step 3 of a 220 kV main and transfer substation: switchyard Properties with 220 kV and main and transfer busbar" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:63.04%;--y:8.46%;--w:31.83%;--h:19.3%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:63.04%;--y:77.95%;--w:15.79%;--h:12.07%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the voltage and scheme</h4>
+              <p>Name it 220 kV switchyard too, so the drawings say so.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Main and transfer busbar.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Nominal voltage: 220 kV. The clearances and equipment sizes follow it.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-4-light.webp"><img src="../media/main-and-transfer-substation/plan-4-light.webp" data-shot="../media/main-and-transfer-substation/plan-4" alt="Plan first, step 4 of a 220 kV main and transfer substation: 220 kV overhead line bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 538L1014 453M996 468L1014 453L993 444"/><path d="M372 538L1014 453M996 468L1014 453L993 444"/></svg><span class="ht-mark" style="--x:2.13%;--y:67.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:87.33%;--y:59.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it above the main busbar, once for each line. Leave a free column at the left, and two between Line 2 and Line 3.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-5-light.webp"><img src="../media/main-and-transfer-substation/plan-5-light.webp" data-shot="../media/main-and-transfer-substation/plan-5" alt="Plan first, step 5 of a 220 kV main and transfer substation: transformer bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 560L936 455M918 471L936 455L914 447"/><path d="M372 560L936 455M918 471L936 455L914 447"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:80.78%;--y:59.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the transformer bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Transformer bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop one in the first column and one beside Line 3. The column left between them is for the coupler.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-6-light.webp"><img src="../media/main-and-transfer-substation/plan-6-light.webp" data-shot="../media/main-and-transfer-substation/plan-6" alt="Plan first, step 6 of a 220 kV main and transfer substation: transformer Properties with 160 MVA and a 66 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:20.29%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the ratings</h4>
+              <p>Click a transformer, set both figures, then do the other.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 160 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 66 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-7-light.webp"><img src="../media/main-and-transfer-substation/plan-7-light.webp" data-shot="../media/main-and-transfer-substation/plan-7" alt="Plan first, step 7 of a 220 kV main and transfer substation: the transfer coupler placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 560L858 456M840 472L858 456L835 448"/><path d="M372 560L858 456M840 472L858 456L835 448"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:74.23%;--y:59.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the transfer coupler</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus coupler bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it in the free column. Its breaker ties the main busbar to the transfer busbar.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-8-light.webp"><img src="../media/main-and-transfer-substation/plan-8-light.webp" data-shot="../media/main-and-transfer-substation/plan-8" alt="Plan first, step 8 of a 220 kV main and transfer substation: the control building placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 556L472 471M464 493L472 471L449 475"/><path d="M371 556L472 471M464 493L472 471L449 475"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.74%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:41.48%;--y:59.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the control building</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Control building.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it clear of the bays, near where the road comes in.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-9-light.webp"><img src="../media/main-and-transfer-substation/plan-9-light.webp" data-shot="../media/main-and-transfer-substation/plan-9" alt="Plan first, step 9 of a 220 kV main and transfer substation: an access road drawn across the site from the gate" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M412 204L1102 204M1082 216L1102 204L1082 192"/><path d="M412 204L1102 204M1082 216L1102 204L1082 192"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.69%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:33%;--y:27.18%"><i></i><span class="ht-b">2</span></span><span class="ht-mark is-pt" style="--x:94.65%;--y:27.18%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Draw the road</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click Draw road.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Click where it comes in. A gate opens in the fence there.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Click where it ends, then press Esc.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-10-light.webp"><img src="../media/main-and-transfer-substation/plan-10-light.webp" data-shot="../media/main-and-transfer-substation/plan-10" alt="Plan first, step 10 of a 220 kV main and transfer substation: the Checks panel with buttons that fix the findings" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:38.43%;--w:23.55%;--h:6.8%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:58.5%;--y:79.36%;--w:29.48%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <p>If Checks then finds a mast too close to a live part, select the mast and move it with the arrow keys.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put one by each of 6 bays stands a marshalling kiosk by every bay that has a breaker.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/main-and-transfer-substation/plan-11-light.webp"><img src="../media/main-and-transfer-substation/plan-11-light.webp" data-shot="../media/main-and-transfer-substation/plan-11" alt="Plan first, step 11 of a 220 kV main and transfer substation: the finished 220 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="after" aria-labelledby="after-h">
+      <h2 id="after-h">Then look at it from the ground and export it</h2>
+      <div class="ht-after">
+        <figure class="ht-pic"><img src="../media/main-and-transfer-substation/done-2-light.webp" data-shot="../media/main-and-transfer-substation/done-2" alt="The 220 kV bays reaching across the main and the transfer busbar, in 3D" width="1280" height="800" loading="lazy" decoding="async"></figure>
+        <div class="ht-prose">
+          <ul>
+            <li>Section (key 3) cuts through a bay and shows how high each live part stands.</li>
+            <li>3D (key 4) turns the whole yard. Walk puts you in it at eye height.</li>
+            <li>Checks lists every clearance, fire and rating finding against IEC 61936-1. Fix it, or accept it with a reason that prints on the drawing.</li>
+            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and a CSV schedule.</li>
+          </ul>
+          <p style="margin-top:14px"><a href="../">Everything the Designer can do</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <div class="cmp-faq">
+        <details><summary>What is the difference between a main and transfer bus and a double busbar?</summary><p>On a double busbar both busbars can carry load and each circuit picks one with its disconnectors. On a main and transfer bus the second busbar is normally dead, and a circuit reaches it past its own breaker, only while that breaker is out of service.</p></details>
+        <details><summary>Does a main and transfer bus survive a busbar fault?</summary><p>No. Every circuit is on the main busbar, so a fault there trips them all, as on a single busbar. What the scheme gives is maintenance of any breaker with no outage. If a busbar fault must be survived, use breaker and a half. <a href="../breaker-and-a-half-substation/">How to design a breaker-and-a-half substation</a>.</p></details>
+        <details><summary>What does the transfer breaker do?</summary><p>It ties the main busbar to the transfer busbar. While a circuit’s own breaker is out, the current runs from the main busbar through the transfer breaker, along the transfer busbar and into the circuit, and the transfer breaker clears any fault on it.</p></details>
+        <details><summary>How do you switch a circuit onto the transfer busbar?</summary><p>Set the coupler’s protection for that circuit. Close the coupler’s disconnectors, then its breaker, which energises the transfer busbar. Close the circuit’s transfer disconnector, open its own breaker, then open the disconnectors on both sides of it.</p></details>
+        <details><summary>How many breakers does it need?</summary><p>One for each circuit and one for the coupler. The five circuits here need six.</p></details>
+      </div>
+      <h3 class="ht-h3">Standards and further reading</h3>
+      <div class="ht-prose"><ul>
+        <li>IEC 61936-1, <cite>Power installations exceeding 1 kV AC and 1,5 kV DC</cite>: clearances, fire separation and layout.</li>
+        <li>IEEE 998 for direct lightning stroke shielding, and IEEE 80 for the earth grid.</li>
+        <li>RUS Bulletin 1724E-300, <a href="https://www.rd.usda.gov/files/UEP_Bulletin_1724E-300.pdf" rel="noopener" target="_blank"><cite>Design Guide for Rural Substations</cite></a>: a free guide that compares the busbar schemes.</li>
+      </ul></div>
+    </section>
+
+    <section class="gd-sec card" id="more" aria-labelledby="more-h">
+      <h2 id="more-h">Design another substation</h2>
+      <ul class="ht-cards">
+        <li><a href="../zone-substation/"><img src="../media/zone-substation/done-1-light.webp" data-shot="../media/zone-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Zone substation</b><span>132/33 kV</span></a></li>
+        <li><a href="../distribution-substation/"><img src="../media/distribution-substation/done-1-light.webp" data-shot="../media/distribution-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Distribution substation</b><span>66/11 kV</span></a></li>
+        <li><a href="../breaker-and-a-half-substation/"><img src="../media/breaker-and-a-half-substation/done-1-light.webp" data-shot="../media/breaker-and-a-half-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Breaker-and-a-half substation</b><span>400 kV</span></a></li>
+        <li><a href="../sectionalised-busbar-substation/"><img src="../media/sectionalised-busbar-substation/done-1-light.webp" data-shot="../media/sectionalised-busbar-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Sectionalised busbar substation</b><span>132/22 kV</span></a></li>
+      </ul>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to design yours?</p>
+      <a class="btn-primary gd-open" href="../../builder/">Open Designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../../../shared.js?v=20261223" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../howto.js"></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

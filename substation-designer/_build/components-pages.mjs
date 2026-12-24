@@ -16,6 +16,7 @@ import { COMPONENTS, fileBase } from './components-list.mjs';
 import { CONTENT } from './components-content.mjs';
 import { REVIEW } from '../builder/js/interfaces.js';
 import { CLASSES } from '../builder/js/classes.js';
+import { CONTENT as GUIDES } from './guide-content.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, '..');
@@ -408,11 +409,11 @@ for (const [rel, link] of [['index.html', /(<a href="components\/">Free CAD mode
   if (CHECK) { console.log('out of date: substation-designer/' + rel + ' (the count of models)'); stale++; } else { fs.writeFileSync(f, now); console.log('wrote substation-designer/' + rel + ' (' + COMPONENTS.length + ' models)'); }
 }
 
-// The sitemap: the Designer, its guide, the library and every component page, in one block
+// The sitemap: the Designer, its guide, the how-to guides, the library and every component page, in one block
 // where the paths sort (the sitemap runs home first, then by path)
 const SM = path.join(ROOT, 'sitemap.xml');
 let sm = fs.readFileSync(SM, 'utf8');
-const urls = [[BASE, '0.8'], [`${BASE}guides/`, '0.7'], [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
+const urls = [[BASE, '0.8'], [`${BASE}guides/`, '0.7'], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7']), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
 const block = urls.map(([u, pr]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
 const START = '  <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->', END = '  <!-- substation-designer:end -->';
 const wanted = `${START}\n${block}\n${END}`;

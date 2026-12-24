@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Written by substation-designer/_build/guide-pages.mjs: change guide-content.mjs or the pictures, then run it. -->
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to Design a Zone Substation (132/33 kV) | Adjie Brotools</title>
+<meta name="description" content="Design a 132/33 kV zone substation step by step, with annotated pictures: why it has two transformers, and three ways to lay it out, from a form, the SLD or the plan.">
+<meta name="keywords" content="how to design a zone substation, zone substation design, zone substation layout, 132/33 kV substation, zone substation single line diagram, primary substation design">
+<meta name="author" content="Adjie Brotosukmono">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to design a zone substation">
+<meta property="og:description" content="What a zone substation is and how to lay out a 132/33 kV one in three ways: a form, the single line diagram or the plan.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/done-1-light.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="3D view of a 132/33 kV zone substation with two 60 MVA transformers, an outdoor 132 kV yard and an outdoor 33 kV yard">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="article:modified_time" content="2026-12-24">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to design a zone substation">
+<meta name="twitter:description" content="What a zone substation is and how to lay out a 132/33 kV one in three ways: a form, the single line diagram or the plan.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/done-1-light.webp">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "HowTo",
+ "name": "How to design a zone substation",
+ "description": "Design a 132/33 kV zone substation step by step, with annotated pictures: why it has two transformers, and three ways to lay it out, from a form, the SLD or the plan.",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/",
+ "inLanguage": "en",
+ "image": {
+  "@type": "ImageObject",
+  "url": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/done-1-light.webp",
+  "width": 1280,
+  "height": 800
+ },
+ "keywords": "how to design a zone substation, zone substation design, zone substation layout, 132/33 kV substation, zone substation single line diagram, primary substation design",
+ "datePublished": "2026-12-24",
+ "dateModified": "2026-12-24",
+ "about": [
+  {
+   "@type": "Thing",
+   "name": "Zone substation"
+  },
+  {
+   "@type": "Thing",
+   "name": "Substation design"
+  }
+ ],
+ "tool": {
+  "@type": "HowToTool",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "step": [
+  {
+   "@type": "HowToSection",
+   "position": 1,
+   "name": "With the Quick Builder",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the voltages and transformers",
+     "text": "Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again. HV voltage 132 kV, LV voltage 33 kV. Two transformers, and one future bay so there is room to grow.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/qb-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Bring in the lines and cables",
+     "text": "Click a side of the land to add a circuit across it. Here the two 132 kV lines come in from the north and six 33 kV cables leave to the south. The plan and the diagram beside the form follow each change.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/qb-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Choose the busbar scheme",
+     "text": "Busbar scheme: Single busbar. Rating each: 60 MVA. Switchgear on the LV side: Outdoor switchyard.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/qb-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Add the site works and build",
+     "text": "Turn on Lightning masts. The control building, roads and trenches are on already. Build the substation.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/qb-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Read the checks",
+     "text": "The land came out at 130 × 140 m, with one 132 kV bay kept for the future. Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/qb-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#quick-builder"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 2,
+   "name": "From the single line diagram",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Drop the 132 kV level",
+     "text": "Pick Blank site in the start window. It opens on an empty diagram. Drag Voltage level from Components. Drop it on the sheet. It lands as a 132 kV busbar.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Add the line bays",
+     "text": "Drag Overhead line bay. Drop it on the busbar, once for each line. The breaker, disconnectors, CTs, VT and arresters come with it.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Add the first transformer",
+     "text": "Drag Power transformer. Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Set its ratings",
+     "text": "Then drop the second transformer beside the first. It takes the same ratings. Rating: 60 MVA. LV winding: 33 kV.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Add the 33 kV side",
+     "text": "Drag Voltage level. Drop it under the transformers. It takes 33 kV from their LV windings.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Wire the first transformer",
+     "text": "Press on the dot at the LV winding of TR1. Let go on the 33 kV busbar. An incomer with its breaker is made there.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Add the feeders",
+     "text": "Drag Cable feeder bay. Drop it on the 33 kV busbar four times.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Section the 33 kV busbar",
+     "text": "Drag Bus section. Drop it between Feeder 3 and Feeder 4.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Wire the second transformer",
+     "text": "Then drop Feeders 5 and 6 on its half. Press on the LV dot of TR2. Let go past the bus section, so each transformer feeds its own half.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Arrange the plan",
+     "text": "Open Plan. Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 11,
+     "name": "Clear the findings",
+     "text": "Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-11-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 12,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/sld-12-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#sld-first"
+    }
+   ]
+  },
+  {
+   "@type": "HowToSection",
+   "position": 3,
+   "name": "From the plan",
+   "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first",
+   "itemListElement": [
+    {
+     "@type": "HowToStep",
+     "position": 1,
+     "name": "Set the land",
+     "text": "Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead. Land width: 130 m. Land depth: 140 m.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-1-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 2,
+     "name": "Drop the switchyard",
+     "text": "Drag Switchyard. Drop it where the busbar starts. Bays are added to its right.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-2-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 3,
+     "name": "Place the line bays",
+     "text": "Drag Overhead line bay. Drop it above the busbar, once for each line. The preview shows the column it takes.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-3-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 4,
+     "name": "Place the transformer bays",
+     "text": "Drag Transformer bay. Drop two below the busbar. Each brings its transformer, bund and breaker.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-4-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 5,
+     "name": "Place the 33 kV side",
+     "text": "Drag Switchyard. Drop it below the transformers. It takes 33 kV from their LV windings.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-5-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 6,
+     "name": "Fill the 33 kV yard",
+     "text": "Drag Cable feeder bay. From the left: a Transformer bay as incomer and three feeders, then the same again. Each incomer finds its transformer.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-6-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 7,
+     "name": "Section the 33 kV busbar",
+     "text": "Drag Bus section. Drop it between Feeder 3 and Incomer 2.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-7-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 8,
+     "name": "Place the control building",
+     "text": "Drag Control building. Drop it clear of the bays, near where the road comes in.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-8-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 9,
+     "name": "Draw the road",
+     "text": "Click Draw road. Click where it comes in. A gate opens in the fence there. Click where it ends, then press Esc.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-9-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 10,
+     "name": "Clear the findings",
+     "text": "Put one by each of 13 bays stands a marshalling kiosk by every bay that has a breaker. Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-10-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    },
+    {
+     "@type": "HowToStep",
+     "position": 11,
+     "name": "Read the checks",
+     "text": "Checks reads “Every clearance and rule checked here is met.”",
+     "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/zone-substation/plan-11-light.webp",
+     "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/#plan-first"
+    }
+   ]
+  }
+ ],
+ "isPartOf": {
+  "@type": "WebApplication",
+  "name": "Substation Designer",
+  "url": "https://tool.adjiebrotots.com/substation-designer/"
+ },
+ "author": {
+  "@type": "Person",
+  "@id": "https://www.adjiebrotots.com/#person",
+  "name": "Adjie Brotosukmono",
+  "url": "https://www.adjiebrotots.com/"
+ },
+ "publisher": {
+  "@id": "https://www.adjiebrotots.com/#person"
+ }
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "url": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is the difference between a zone substation and a distribution substation?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "In Australia a zone substation steps 66 or 132 kV down to 11, 22 or 33 kV, and a distribution substation is the small kiosk or pole transformer that makes 400 V from 11 or 22 kV. In North America “distribution substation” usually means what Australia calls a zone substation."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How big is a 132/33 kV zone substation?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The outdoor one in this guide, with two 60 MVA transformers, two 132 kV lines and six 33 kV feeders, needs 130 × 140 m including its ring road and a future bay. Putting the 33 kV side in a building shortens it by most of the lower yard."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How many transformers does a zone substation need?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Two is the usual start, each able to carry the peak load alone for as long as the other is out. Three or four are used as the load grows, and each then runs closer to its rating."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which busbar arrangement is best for a zone substation?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A single 132 kV busbar is enough for two lines and two transformers. With more lines, or where losing the whole station to a busbar fault is not acceptable, section it. The LV busbar is nearly always in two or more sections, one for each transformer."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which standards set the clearances?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "IEC 61936-1 sets the clearances to earth, between phases and above ground, and AS 2067 is the Australian version. The Designer checks a layout against either, with IEEE 998 for lightning shielding and IEEE 80 for the earth grid."
+   }
+  }
+ ]
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "BreadcrumbList",
+ "itemListElement": [
+  {
+   "@type": "ListItem",
+   "position": 1,
+   "name": "Adjie Brotools",
+   "item": "https://tool.adjiebrotots.com/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 2,
+   "name": "Substation Designer",
+   "item": "https://tool.adjiebrotots.com/substation-designer/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 3,
+   "name": "Guide",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/"
+  },
+  {
+   "@type": "ListItem",
+   "position": 4,
+   "name": "Zone substation",
+   "item": "https://tool.adjiebrotots.com/substation-designer/guides/zone-substation/"
+  }
+ ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="../../components/components.css">
+<link rel="stylesheet" href="../howto.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd ht">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Guide</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Open Designer</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="ht-hero">
+      <div>
+        <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>How to design a zone substation</h1>
+        <p class="gd-lead">A zone substation takes power from the subtransmission network, usually at 66 or 132 kV, and steps it down to 11, 22 or 33 kV for the feeders of a suburb, a town or an industrial area. To design one, settle the voltages, size two transformers so that either can carry the load alone, choose the busbars, then set it all out on the land at safe clearances.</p>
+        <div class="gd-hero-btns">
+          <a class="btn-primary gd-open" href="#design">See the steps</a>
+          <a class="gd-skip" href="../../builder/">Open the Substation Designer</a>
+        </div>
+        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+      </div>
+      <figure class="ht-pic">
+        <img src="../media/zone-substation/done-1-light.webp" data-shot="../media/zone-substation/done-1" alt="3D view of a 132/33 kV zone substation with two 60 MVA transformers, an outdoor 132 kV yard and an outdoor 33 kV yard" width="1280" height="800" fetchpriority="high" decoding="async">
+        <figcaption>What this guide builds: 132/33 kV, seen in the Designer’s 3D view.</figcaption>
+      </figure>
+    </header>
+
+    <section class="gd-sec card" id="what" aria-labelledby="what-h">
+      <h2 id="what-h">What a zone substation does</h2>
+      <div class="ht-prose"><p>It is the last big step down before the streets. The name is used in Australia and New Zealand. In the UK the same job is done by a primary substation (33/11 kV) or a bulk supply point (132/33 kV), and in the United States by a distribution substation.</p></div>
+      <ol class="ht-chain" aria-label="From the power station to the customer"><li>Power station<span>11 to 25 kV</span></li><li>Transmission<span>220 to 500 kV</span></li><li>Bulk supply<span>330/132 kV</span></li><li class="is-here">Zone substation<span>132/33 kV</span></li><li>Feeders<span>11 to 33 kV</span></li><li>Kiosk or pole transformer<span>11 kV/400 V</span></li><li>Homes<span>230/400 V</span></li></ol>
+      <h3 class="ht-h3">Two transformers, so one can fail</h3>
+      <div class="ht-prose"><p>A zone substation is sized for N-1: any one transformer can be lost and the lights stay on. In this guide each of the two transformers is rated 60 MVA, so the station can promise 60 MVA, not 120.</p><p>The bus section on the 33 kV side makes that work. It is often left open to keep the fault level down, and closes when a transformer trips.</p></div>
+      <div class="ht-figs">
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 228" role="img" aria-label="Single line diagram with two transformers, each feeding its own section of the LV busbar, and the bus section open"><path class="l b" d="M46 58H284"/><text x="40" y="62" text-anchor="end">132 kV</text><path class="l" d="M110 58L110 24"/>,<rect class="l k" x="104" y="36" width="12" height="12" rx="1.5"/>,<path class="l a" d="M110 19l-5 9h10z"/>,<text x="110" y="14" text-anchor="middle">Line 1</text><path class="l" d="M210 58L210 24"/>,<rect class="l k" x="204" y="36" width="12" height="12" rx="1.5"/>,<path class="l a" d="M210 19l-5 9h10z"/>,<text x="210" y="14" text-anchor="middle">Line 2</text><path class="l" d="M90 58L90 95"/><path class="l" d="M90 121L90 172"/><rect class="l k" x="84" y="70" width="12" height="12" rx="1.5"/><circle class="l" cx="90" cy="103" r="8"/><circle class="l" cx="90" cy="113" r="8"/><rect class="l k" x="84" y="140" width="12" height="12" rx="1.5"/><text x="74" y="112" text-anchor="end" class="s">TR1</text><path class="l" d="M230 58L230 95"/><path class="l" d="M230 121L230 172"/><rect class="l k" x="224" y="70" width="12" height="12" rx="1.5"/><circle class="l" cx="230" cy="103" r="8"/><circle class="l" cx="230" cy="113" r="8"/><rect class="l k" x="224" y="140" width="12" height="12" rx="1.5"/><text x="246" y="112" text-anchor="start" class="s">TR2</text><path class="l b" d="M38 172H146"/><path class="l b" d="M174 172H286"/><path class="l" d="M146 172L174 172"/><rect class="l k o" x="154" y="166" width="12" height="12" rx="1.5"/><text x="160" y="160" text-anchor="middle" class="s">open</text><text x="33" y="176" text-anchor="end">33 kV</text><path class="l" d="M50 172L50 212"/>,<rect class="l k" x="44" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M50 217l-5 -9h10z"/>,<path class="l" d="M90 172L90 212"/>,<rect class="l k" x="84" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M90 217l-5 -9h10z"/>,<path class="l" d="M130 172L130 212"/>,<rect class="l k" x="124" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M130 217l-5 -9h10z"/>,<path class="l" d="M190 172L190 212"/>,<rect class="l k" x="184" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M190 217l-5 -9h10z"/>,<path class="l" d="M230 172L230 212"/>,<rect class="l k" x="224" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M230 217l-5 -9h10z"/>,<path class="l" d="M270 172L270 212"/>,<rect class="l k" x="264" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M270 217l-5 -9h10z"/>,</svg><figcaption><b>Both in service</b>Each transformer feeds its own section of the 33 kV busbar.</figcaption></figure>
+        <figure class="ht-fig"><svg class="ht-sld" viewBox="0 0 320 228" role="img" aria-label="Single line diagram with one transformer out of service, the bus section closed and the other transformer feeding every feeder"><path class="l b" d="M46 58H284"/><text x="40" y="62" text-anchor="end">132 kV</text><path class="l" d="M110 58L110 24"/>,<rect class="l k" x="104" y="36" width="12" height="12" rx="1.5"/>,<path class="l a" d="M110 19l-5 9h10z"/>,<text x="110" y="14" text-anchor="middle">Line 1</text><path class="l" d="M210 58L210 24"/>,<rect class="l k" x="204" y="36" width="12" height="12" rx="1.5"/>,<path class="l a" d="M210 19l-5 9h10z"/>,<text x="210" y="14" text-anchor="middle">Line 2</text><path class="d" d="M90 58L90 95"/><path class="d" d="M90 121L90 172"/><rect class="d k o" x="84" y="70" width="12" height="12" rx="1.5"/><circle class="d" cx="90" cy="103" r="8"/><circle class="d" cx="90" cy="113" r="8"/><rect class="d k o" x="84" y="140" width="12" height="12" rx="1.5"/><text x="74" y="112" text-anchor="end" class="x">TR1</text><path class="l" d="M230 58L230 95"/><path class="l" d="M230 121L230 172"/><rect class="l k" x="224" y="70" width="12" height="12" rx="1.5"/><circle class="l" cx="230" cy="103" r="8"/><circle class="l" cx="230" cy="113" r="8"/><rect class="l k" x="224" y="140" width="12" height="12" rx="1.5"/><text x="246" y="112" text-anchor="start" class="s">TR2</text><path class="l b" d="M38 172H146"/><path class="l b" d="M174 172H286"/><path class="l" d="M146 172L174 172"/><rect class="l k" x="154" y="166" width="12" height="12" rx="1.5"/><text x="160" y="160" text-anchor="middle" class="s">closed</text><text x="33" y="176" text-anchor="end">33 kV</text><path class="l" d="M50 172L50 212"/>,<rect class="l k" x="44" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M50 217l-5 -9h10z"/>,<path class="l" d="M90 172L90 212"/>,<rect class="l k" x="84" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M90 217l-5 -9h10z"/>,<path class="l" d="M130 172L130 212"/>,<rect class="l k" x="124" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M130 217l-5 -9h10z"/>,<path class="l" d="M190 172L190 212"/>,<rect class="l k" x="184" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M190 217l-5 -9h10z"/>,<path class="l" d="M230 172L230 212"/>,<rect class="l k" x="224" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M230 217l-5 -9h10z"/>,<path class="l" d="M270 172L270 212"/>,<rect class="l k" x="264" y="186" width="12" height="12" rx="1.5"/>,<path class="l a" d="M270 217l-5 -9h10z"/>,</svg><figcaption><b>TR1 out</b>The bus section closes and TR2 carries all six feeders.</figcaption></figure>
+      </div>
+      <ul class="ht-legend" aria-label="Key"><li class="is-live"><i></i>Live</li><li class="is-dead"><i></i>Dead</li><li class="is-shut"><i></i>Breaker closed</li><li class="is-open"><i></i>Breaker open</li></ul>
+    </section>
+
+    <section class="gd-sec card" id="where" aria-labelledby="where-h">
+      <h2 id="where-h">Where it is used</h2>
+      <div class="ht-prose"><ul><li>At the edge of a load of about 20 to 150 MVA: a group of suburbs, a regional town, a port or a large industrial estate.</li><li>Close to the load, because a 33 kV feeder reaches tens of kilometres and an 11 kV one in town only a few.</li><li>On land for an outdoor yard, as here, or in a building where land is dear.</li></ul></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from the pictures and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="choices" aria-labelledby="choices-h">
+      <h2 id="choices-h">What you will build</h2>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th scope="col">Part</th><th scope="col">This design</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">HV busbar</th><td>Single, 132 kV</td><td>Two lines and two transformers do not need more. Four lines are better on a sectionalised busbar.</td></tr>
+          <tr><th scope="row">Transformers</th><td>2 × 60 MVA, 132/33 kV</td><td>Either one carries the full 60 MVA.</td></tr>
+          <tr><th scope="row">LV busbar</th><td>Outdoor, 33 kV, in two sections</td><td>A 33 kV busbar fault takes half the feeders, not all of them.</td></tr>
+          <tr><th scope="row">Feeders</th><td>6 × 33 kV cable</td><td>Three on each section.</td></tr>
+          <tr><th scope="row">Breakers</th><td>4 at 132 kV, 9 at 33 kV</td><td>One per circuit, plus the 33 kV bus section.</td></tr>
+          <tr><th scope="row">Land</th><td>130 × 140 m</td><td>Sized by the Quick Builder, one future bay included.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="gd-sec card" id="design" aria-labelledby="design-h">
+      <h2 id="design-h">How to design a zone substation, step by step</h2>
+      <p class="gd-sub">Three ways to build it in the <a href="../../">Substation Designer</a>. Pick the one that matches what you have. Click a picture to see it full size.</p>
+      <div class="ht-switch" hidden>
+        <div class="seg-group" role="group" aria-label="Way to design it">
+          <button class="seg-btn active" type="button" data-path="quick-builder" aria-pressed="true" aria-controls="quick-builder">Quick Builder</button>
+          <button class="seg-btn" type="button" data-path="sld-first" aria-pressed="false" aria-controls="sld-first">SLD first</button>
+          <button class="seg-btn" type="button" data-path="plan-first" aria-pressed="false" aria-controls="plan-first">Plan first</button>
+        </div>
+      </div>
+      <div class="ht-path" id="quick-builder">
+        <h3>With the Quick Builder</h3>
+        <p>Fill in one form and the whole substation is laid out for you. Start here if you want a first layout today.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/qb-1-light.webp"><img src="../media/zone-substation/qb-1-light.webp" data-shot="../media/zone-substation/qb-1" alt="Quick Builder, step 1 of a 132/33 kV zone substation: HV voltage 132 kV, LV voltage 33 kV and two transformers" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:33.89%;--y:2.35%;--w:16.08%;--h:6.6%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:51.86%;--w:40.88%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:66.02%;--w:40.88%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Set the voltages and transformers</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Pick Quick Builder in the start window. The ⚡ button in the toolbar opens that window again.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>HV voltage 132 kV, LV voltage 33 kV.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Two transformers, and one future bay so there is room to grow.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/qb-2-light.webp"><img src="../media/zone-substation/qb-2-light.webp" data-shot="../media/zone-substation/qb-2" alt="Quick Builder, step 2 of a 132/33 kV zone substation: the 132 kV lines placed on the sides of the land" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:7.68%;--y:24.32%;--w:32.72%;--h:4.52%"><span class="ht-b">1</span></span><span class="ht-mark at-l" style="--x:49.63%;--y:16.91%;--w:48.71%;--h:37.23%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Bring in the lines and cables</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click a side of the land to add a circuit across it. Here the two 132 kV lines come in from the north and six 33 kV cables leave to the south.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The plan and the diagram beside the form follow each change.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/qb-3-light.webp"><img src="../media/zone-substation/qb-3-light.webp" data-shot="../media/zone-substation/qb-3" alt="Quick Builder, step 3 of a 132/33 kV zone substation: the busbar scheme set to single busbar" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:24.22%;--y:17.25%;--w:20.26%;--h:12.87%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:3.6%;--y:58.73%;--w:20.26%;--h:12.87%"><span class="ht-b">2</span></span><span class="ht-mark" style="--x:3.6%;--y:81.76%;--w:20.26%;--h:12.87%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Choose the busbar scheme</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Busbar scheme: Single busbar.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Rating each: 60 MVA.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Switchgear on the LV side: Outdoor switchyard.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/qb-4-light.webp"><img src="../media/zone-substation/qb-4-light.webp" data-shot="../media/zone-substation/qb-4" alt="Quick Builder, step 4 of a 132/33 kV zone substation: lightning masts, control building, roads and cable trenches turned on" width="1200" height="763" loading="lazy" decoding="async"><span class="ht-mark" style="--x:3.6%;--y:80.24%;--w:40.88%;--h:15.74%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:49.63%;--y:89.15%;--w:21.11%;--h:7.85%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the site works and build</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Turn on Lightning masts. The control building, roads and trenches are on already.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Build the substation.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/qb-5-light.webp"><img src="../media/zone-substation/qb-5-light.webp" data-shot="../media/zone-substation/qb-5" alt="Quick Builder, step 5 of a 132/33 kV zone substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <p>The land came out at 130 × 140 m, with one 132 kV bay kept for the future.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="sld-first">
+        <h3>From the single line diagram</h3>
+        <p>Draw the circuit, then let Arrange lay it out on the ground. Start here if the electrical design comes first.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-1-light.webp"><img src="../media/zone-substation/sld-1-light.webp" data-shot="../media/zone-substation/sld-1" alt="SLD first, step 1 of a 132/33 kV zone substation: a 132 kV voltage level dragged onto the empty single line diagram" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 240L716 265M695 275L716 265L697 251"/><path d="M373 240L716 265M695 275L716 265L697 251"/></svg><span class="ht-mark" style="--x:2.13%;--y:27.84%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:62.5%;--y:35.6%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the 132 kV level</h4>
+              <p>Pick Blank site in the start window. It opens on an empty diagram.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Voltage level from Components.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the sheet. It lands as a 132 kV busbar.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-2-light.webp"><img src="../media/zone-substation/sld-2-light.webp" data-shot="../media/zone-substation/sld-2" alt="SLD first, step 2 of a 132/33 kV zone substation: a 132 kV overhead line bay dropped on the busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 459L802 530M781 539L802 530L785 515"/><path d="M372 459L802 530M781 539L802 530L785 515"/></svg><span class="ht-mark" style="--x:2.13%;--y:56.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:69.67%;--y:71.42%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar, once for each line. The breaker, disconnectors, CTs, VT and arresters come with it.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-3-light.webp"><img src="../media/zone-substation/sld-3-light.webp" data-shot="../media/zone-substation/sld-3" alt="SLD first, step 3 of a 132/33 kV zone substation: a power transformer dropped on the 132 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 557L644 388M633 409L644 388L621 389"/><path d="M371 557L644 388M633 409L644 388L621 389"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.77%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:56.08%;--y:49.41%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Power transformer.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the busbar beside Line 1. Its own bay comes with it, breaker included.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-4-light.webp"><img src="../media/zone-substation/sld-4-light.webp" data-shot="../media/zone-substation/sld-4" alt="SLD first, step 4 of a 132/33 kV zone substation: transformer Properties with 60 MVA and a 33 kV LV winding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:55.75%;--y:59.82%;--w:18.75%;--h:18.68%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:55.75%;--y:79.11%;--w:38%;--h:18%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set its ratings</h4>
+              <p>Then drop the second transformer beside the first. It takes the same ratings.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Rating: 60 MVA.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>LV winding: 33 kV.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-5-light.webp"><img src="../media/zone-substation/sld-5-light.webp" data-shot="../media/zone-substation/sld-5" alt="SLD first, step 5 of a 132/33 kV zone substation: the 33 kV busbar dropped under the transformers" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M370 245L805 663M782 658L805 663L799 640"/><path d="M370 245L805 663M782 658L805 663L799 640"/></svg><span class="ht-mark" style="--x:2.13%;--y:27.84%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:69.11%;--y:91.53%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the 33 kV side</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Voltage level.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it under the transformers. It takes 33 kV from their LV windings.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-6-light.webp"><img src="../media/zone-substation/sld-6-light.webp" data-shot="../media/zone-substation/sld-6" alt="SLD first, step 6 of a 132/33 kV zone substation: a wire dragged from the transformer LV winding to the 33 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M816 433L952 628M931 618L952 628L951 605"/><path d="M816 433L952 628M931 618L952 628L951 605"/></svg><span class="ht-mark is-pt" style="--x:67.27%;--y:56%"><i></i><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:80.99%;--y:87.45%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Wire the first transformer</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Press on the dot at the LV winding of TR1.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Let go on the 33 kV busbar. An incomer with its breaker is made there.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-7-light.webp"><img src="../media/zone-substation/sld-7-light.webp" data-shot="../media/zone-substation/sld-7" alt="SLD first, step 7 of a 132/33 kV zone substation: cable feeder bays dropped on the 33 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 511L883 537M863 548L883 537L864 524"/><path d="M373 511L883 537M863 548L883 537L864 524"/></svg><span class="ht-mark" style="--x:2.13%;--y:63.99%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:76.45%;--y:71.81%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Add the feeders</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Cable feeder bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it on the 33 kV busbar four times.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-8-light.webp"><img src="../media/zone-substation/sld-8-light.webp" data-shot="../media/zone-substation/sld-8" alt="SLD first, step 8 of a 132/33 kV zone substation: a bus section dropped on the 33 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 561L783 540M764 553L783 540L763 529"/><path d="M373 561L783 540M764 553L783 540L763 529"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.79%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:68.12%;--y:71.81%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Section the 33 kV busbar</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus section.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it between Feeder 3 and Feeder 4.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-9-light.webp"><img src="../media/zone-substation/sld-9-light.webp" data-shot="../media/zone-substation/sld-9" alt="SLD first, step 9 of a 132/33 kV zone substation: the second transformer wired to the other busbar section" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M637 339L1099 498M1076 503L1099 498L1084 480"/><path d="M637 339L1099 498M1076 503L1099 498L1084 480"/></svg><span class="ht-mark is-pt" style="--x:51.81%;--y:44.55%"><i></i><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:94.28%;--y:67.89%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Wire the second transformer</h4>
+              <p>Then drop Feeders 5 and 6 on its half.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Press on the LV dot of TR2.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Let go past the bus section, so each transformer feeds its own half.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-10-light.webp"><img src="../media/zone-substation/sld-10-light.webp" data-shot="../media/zone-substation/sld-10" alt="SLD first, step 10 of a 132/33 kV zone substation: the plan laid out from the single line diagram by Arrange" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:19.57%;--y:3.7%;--w:7.27%;--h:7.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:57.93%;--y:15.8%;--w:9.78%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Arrange the plan</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Open Plan.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-11-light.webp"><img src="../media/zone-substation/sld-11-light.webp" data-shot="../media/zone-substation/sld-11" alt="SLD first, step 11 of a 132/33 kV zone substation: the Checks panel with a button that fixes the finding" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:46.22%;--w:29.48%;--h:6.8%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/sld-12-light.webp"><img src="../media/zone-substation/sld-12-light.webp" data-shot="../media/zone-substation/sld-12" alt="SLD first, step 12 of a 132/33 kV zone substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="ht-path" id="plan-first">
+        <h3>From the plan</h3>
+        <p>Place each bay on the land yourself. Start here if the plot is fixed and the layout has to fit it. Leave Arrange alone on this path: it would lay the yard out its own way.</p>
+        <ol class="ht-steps">
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-1-light.webp"><img src="../media/zone-substation/plan-1-light.webp" data-shot="../media/zone-substation/plan-1" alt="Plan first, step 1 of a 132/33 kV zone substation: the land set to 130 by 140 m" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark at-c" style="--x:55.75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:75%;--y:78.21%;--w:18.75%;--h:14.2%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Set the land</h4>
+              <p>Pick Blank site in the start window, then open Plan. For a real plot, Draw the land on a map traces its outline instead.</p>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Land width: 130 m.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Land depth: 140 m.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-2-light.webp"><img src="../media/zone-substation/plan-2-light.webp" data-shot="../media/zone-substation/plan-2" alt="Plan first, step 2 of a 132/33 kV zone substation: a switchyard dropped on the empty land" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 270L671 350M649 356L671 350L655 333"/><path d="M372 270L671 350M649 356L671 350L655 333"/></svg><span class="ht-mark" style="--x:2.13%;--y:31.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:58.68%;--y:47.82%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Drop the switchyard</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it where the busbar starts. Bays are added to its right.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-3-light.webp"><img src="../media/zone-substation/plan-3-light.webp" data-shot="../media/zone-substation/plan-3" alt="Plan first, step 3 of a 132/33 kV zone substation: 132 kV overhead line bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 535L847 322M834 341L847 322L824 319"/><path d="M372 535L847 322M834 341L847 322L824 319"/></svg><span class="ht-mark" style="--x:2.13%;--y:67.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:73.18%;--y:41.03%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the line bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Overhead line bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it above the busbar, once for each line. The preview shows the column it takes.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-4-light.webp"><img src="../media/zone-substation/plan-4-light.webp" data-shot="../media/zone-substation/plan-4" alt="Plan first, step 4 of a 132/33 kV zone substation: transformer bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 559L791 420M775 438L791 420L768 415"/><path d="M372 559L791 420M775 438L791 420L768 415"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:68.58%;--y:54.61%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the transformer bays</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Transformer bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop two below the busbar. Each brings its transformer, bund and breaker.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-5-light.webp"><img src="../media/zone-substation/plan-5-light.webp" data-shot="../media/zone-substation/plan-5" alt="Plan first, step 5 of a 132/33 kV zone substation: the 33 kV switchyard placed below the transformers" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M371 273L687 557M664 552L687 557L680 534"/><path d="M371 273L687 557M664 552L687 557L680 534"/></svg><span class="ht-mark" style="--x:2.13%;--y:31.59%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:59.39%;--y:77.23%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the 33 kV side</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Switchyard.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it below the transformers. It takes 33 kV from their LV windings.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-6-light.webp"><img src="../media/zone-substation/plan-6-light.webp" data-shot="../media/zone-substation/plan-6" alt="Plan first, step 6 of a 132/33 kV zone substation: 33 kV incomer and feeder bays placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 562L904 610M883 620L904 610L885 596"/><path d="M373 562L904 610M883 620L904 610L885 596"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:78.13%;--y:81.76%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Fill the 33 kV yard</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Cable feeder bay.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>From the left: a Transformer bay as incomer and three feeders, then the same again. Each incomer finds its transformer.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-7-light.webp"><img src="../media/zone-substation/plan-7-light.webp" data-shot="../media/zone-substation/plan-7" alt="Plan first, step 7 of a 132/33 kV zone substation: a bus section placed on the 33 kV busbar" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M373 562L798 578M777 589L798 578L778 565"/><path d="M373 562L798 578M777 589L798 578L778 565"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.73%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:69.29%;--y:77.23%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Section the 33 kV busbar</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Bus section.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it between Feeder 3 and Incomer 2.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-8-light.webp"><img src="../media/zone-substation/plan-8-light.webp" data-shot="../media/zone-substation/plan-8" alt="Plan first, step 8 of a 132/33 kV zone substation: the control building placed on the plan" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M372 557L573 443M561 464L573 443L549 443"/><path d="M372 557L573 443M561 464L573 443L549 443"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.74%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:50.19%;--y:56.87%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Place the control building</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Drag Control building.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Drop it clear of the bays, near where the road comes in.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-9-light.webp"><img src="../media/zone-substation/plan-9-light.webp" data-shot="../media/zone-substation/plan-9" alt="Plan first, step 9 of a 132/33 kV zone substation: an access road drawn across the site from the gate" width="1200" height="750" loading="lazy" decoding="async"><svg viewBox="0 0 1200 750" aria-hidden="true"><path class="is-halo" d="M529 499L997 499M977 511L997 499L977 487"/><path d="M529 499L997 499M977 511L997 499L977 487"/></svg><span class="ht-mark" style="--x:2.13%;--y:70.69%;--w:28.75%;--h:8.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:42.77%;--y:66.49%"><i></i><span class="ht-b">2</span></span><span class="ht-mark is-pt" style="--x:85.9%;--y:66.49%"><span class="ht-b">3</span></span></a>
+            <div>
+              <h4>Draw the road</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Click Draw road.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Click where it comes in. A gate opens in the fence there.</span></li><li><span class="ht-b" aria-hidden="true">3</span><span>Click where it ends, then press Esc.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-10-light.webp"><img src="../media/zone-substation/plan-10-light.webp" data-shot="../media/zone-substation/plan-10" alt="Plan first, step 10 of a 132/33 kV zone substation: the Checks panel with buttons that fix the findings" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:58.5%;--y:38.43%;--w:24.02%;--h:6.8%"><span class="ht-b">1</span></span><span class="ht-mark" style="--x:58.5%;--y:79.36%;--w:29.48%;--h:6.8%"><span class="ht-b">2</span></span></a>
+            <div>
+              <h4>Clear the findings</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Put one by each of 13 bays stands a marshalling kiosk by every bay that has a breaker.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>Put masts where they are needed shields the conductors from lightning, by the 24 m rolling sphere of IEEE 998.</span></li></ol>
+            </div>
+          </li>
+          <li class="ht-step">
+            <a class="ht-shot" data-full href="../media/zone-substation/plan-11-light.webp"><img src="../media/zone-substation/plan-11-light.webp" data-shot="../media/zone-substation/plan-11" alt="Plan first, step 11 of a 132/33 kV zone substation: the finished 132 kV plan with every clearance check met" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:65.71%;--y:2.7%;--w:9.11%;--h:9%"><span class="ht-b">1</span></span></a>
+            <div>
+              <h4>Read the checks</h4>
+              <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Checks reads “Every clearance and rule checked here is met.”</span></li></ol>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="after" aria-labelledby="after-h">
+      <h2 id="after-h">Then look at it from the ground and export it</h2>
+      <div class="ht-after">
+        <figure class="ht-pic"><img src="../media/zone-substation/done-2-light.webp" data-shot="../media/zone-substation/done-2" alt="The two 60 MVA transformers of the zone substation between the 132 kV yard and the 33 kV yard, in 3D" width="1280" height="800" loading="lazy" decoding="async"></figure>
+        <div class="ht-prose">
+          <ul>
+            <li>Section (key 3) cuts through a bay and shows how high each live part stands.</li>
+            <li>3D (key 4) turns the whole yard. Walk puts you in it at eye height.</li>
+            <li>Checks lists every clearance, fire and rating finding against IEC 61936-1. Fix it, or accept it with a reason that prints on the drawing.</li>
+            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and a CSV schedule.</li>
+          </ul>
+          <p style="margin-top:14px"><a href="../">Everything the Designer can do</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gd-sec card" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <div class="cmp-faq">
+        <details><summary>What is the difference between a zone substation and a distribution substation?</summary><p>In Australia a zone substation steps 66 or 132 kV down to 11, 22 or 33 kV, and a distribution substation is the small kiosk or pole transformer that makes 400 V from 11 or 22 kV. In North America “distribution substation” usually means what Australia calls a zone substation.</p></details>
+        <details><summary>How big is a 132/33 kV zone substation?</summary><p>The outdoor one in this guide, with two 60 MVA transformers, two 132 kV lines and six 33 kV feeders, needs 130 × 140 m including its ring road and a future bay. Putting the 33 kV side in a building shortens it by most of the lower yard.</p></details>
+        <details><summary>How many transformers does a zone substation need?</summary><p>Two is the usual start, each able to carry the peak load alone for as long as the other is out. Three or four are used as the load grows, and each then runs closer to its rating.</p></details>
+        <details><summary>Which busbar arrangement is best for a zone substation?</summary><p>A single 132 kV busbar is enough for two lines and two transformers. With more lines, or where losing the whole station to a busbar fault is not acceptable, section it. The LV busbar is nearly always in two or more sections, one for each transformer. <a href="../sectionalised-busbar-substation/">How to design a sectionalised busbar substation</a>.</p></details>
+        <details><summary>Which standards set the clearances?</summary><p>IEC 61936-1 sets the clearances to earth, between phases and above ground, and AS 2067 is the Australian version. The Designer checks a layout against either, with IEEE 998 for lightning shielding and IEEE 80 for the earth grid.</p></details>
+      </div>
+      <h3 class="ht-h3">Standards and further reading</h3>
+      <div class="ht-prose"><ul>
+        <li>IEC 61936-1, <cite>Power installations exceeding 1 kV AC and 1,5 kV DC</cite>: clearances, fire separation and layout.</li>
+        <li>IEEE 998 for direct lightning stroke shielding, and IEEE 80 for the earth grid.</li>
+        <li>RUS Bulletin 1724E-300, <a href="https://www.rd.usda.gov/files/UEP_Bulletin_1724E-300.pdf" rel="noopener" target="_blank"><cite>Design Guide for Rural Substations</cite></a>: a free guide that compares the busbar schemes.</li>
+      </ul></div>
+    </section>
+
+    <section class="gd-sec card" id="more" aria-labelledby="more-h">
+      <h2 id="more-h">Design another substation</h2>
+      <ul class="ht-cards">
+        <li><a href="../distribution-substation/"><img src="../media/distribution-substation/done-1-light.webp" data-shot="../media/distribution-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Distribution substation</b><span>66/11 kV</span></a></li>
+        <li><a href="../breaker-and-a-half-substation/"><img src="../media/breaker-and-a-half-substation/done-1-light.webp" data-shot="../media/breaker-and-a-half-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Breaker-and-a-half substation</b><span>400 kV</span></a></li>
+        <li><a href="../sectionalised-busbar-substation/"><img src="../media/sectionalised-busbar-substation/done-1-light.webp" data-shot="../media/sectionalised-busbar-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Sectionalised busbar substation</b><span>132/22 kV</span></a></li>
+        <li><a href="../main-and-transfer-substation/"><img src="../media/main-and-transfer-substation/done-1-light.webp" data-shot="../media/main-and-transfer-substation/done-1" alt="" width="640" height="400" loading="lazy" decoding="async"><b>Main and transfer substation</b><span>220 kV</span></a></li>
+      </ul>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to design yours?</p>
+      <a class="btn-primary gd-open" href="../../builder/">Open Designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
+<script src="../../../shared.js?v=20261223" defer></script>
+<script src="../../abbr.js" defer></script>
+<script src="../howto.js"></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Saved you a day of layout sketches? Buy me a coffee!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
