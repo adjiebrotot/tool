@@ -38,12 +38,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
      ready(),                true once the result on screen is for the inputs on screen
      button, run,            the ids of Download Report and of the run button (default reportBtn, runBtn;
                              run: null where the tool answers live)
-     move: { id, to },       an input that changes the result, and a value for it (a live tool: that it follows)
+     move: { id, to },       an input that changes the result, by its id or a selector, and a value for it (a live tool: that it follows)
      runs: { name: { preset, set: { id: value }, code } },
      open(preset), go(),     in the page: open a Quick Start; run after set or code
      engine: /…/i,           words a report never says
      take(), facts(taken),   the result read in the page; then [section, what, 'text' | /regexp/], worked out
                              again by code of its own, not the report's
+     cites: { run: 0 | [has, hasNot] },  the sources of a run: none, or what one of them must say and none may (null: no
+                             such rule), optional
      allow: /…/              text the word checks leave alone (a name the reader gave), optional
    }
    Everything that runs in the page is self-contained: it sees the page, not this file. */
@@ -65,7 +67,7 @@ let poppler = true; try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' })
 const browser = await pw.chromium.launch({ args: ['--ignore-certificate-errors'] });
 const TOOLS = {}; let pass = 0; const bad = [];
 const check = (who, name, ok, detail) => { if (ok) pass++; else bad.push('✗ FAIL  ' + who + '  ' + name + (detail ? '  · ' + detail : '')); };
-const setField = ([id, v]) => { const e = document.getElementById(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+const setField = ([id, v]) => { const e = document.getElementById(id) || document.querySelector(id); if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
 const buttons = ([rid, bid]) => { const r = document.getElementById(rid), b = bid && document.getElementById(bid); return { hidden: r.hidden, off: r.disabled, why: r.title, run: b ? !b.disabled : null }; };
 
 // A report's words and tables as plain text, for reading and judging.
@@ -93,7 +95,7 @@ async function one(tool, name, run, first) {
     if (first) {
       const early = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/report\/(compose|pdf|fonts)|\/report-[a-z]+\.js|\/report\.js|pdfmake/.test(n)));
       check(who, 'R1 nothing of the report is loaded before the click', !early.length, early.join(' '));
-      const was = await page.evaluate(id => { const e = document.getElementById(id); return e.type === 'checkbox' ? e.checked : e.value; }, T.move.id), s0 = await page.evaluate(buttons, ids);
+      const was = await page.evaluate(id => { const e = document.getElementById(id) || document.querySelector(id); return e.type === 'checkbox' ? e.checked : e.value; }, T.move.id), s0 = await page.evaluate(buttons, ids);
       await page.evaluate(setField, [T.move.id, T.move.to]);
       if (ids[1]) {
         const s1 = await page.evaluate(buttons, ids);

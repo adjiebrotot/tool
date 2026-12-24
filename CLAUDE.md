@@ -7,6 +7,10 @@ which is the Indonesian home and every page's Indonesian twin. Building a tool:
 A tax or social security rule in the Global Income Tax Calculator changed (a rate, a cap, a
 reform): `.claude/skills/tax-rule-update/SKILL.md`, which starts from
 `node global-income-tax-calculator/_jurisdictions/rules.mjs <country> <figure>`.
+A tool's Download Report (the PDF study of its result), for a new tool or an existing one:
+`.claude/skills/tool-report/SKILL.md`. A tool that has one (`<tool>/report.js`) keeps it true: a new or
+changed input, option, rule or figure goes into the report too, in both languages, a dataset is cited only
+while its own figures are in use, and `node _ref/report-check.mjs <tool>` passes.
 Every date a reader enters, in any tool, new or changed, is a date picker: a plain
 `<input type="date">` (never a text field with a `yyyy-mm-dd` placeholder), which `SharedDate`
 in `shared.js` dresses on its own (a day with its hour: `<input type="datetime-local">`). Every
@@ -167,13 +171,14 @@ that tool; a shared folder reaches the tools that load it (`project-kit/` reache
 
 - **Narrow every check to those tools.** `ONLY=<tool> node _ref/share-check.mjs`,
   `node _ref/scenario-check.mjs <tool>`, `node _ref/date-check.mjs <tool>`,
-  `node _ref/guide-check.mjs <tool>`, `node _ref/agent-check.mjs <tool>` and the tool's own
+  `node _ref/guide-check.mjs <tool>`, `node _ref/report-check.mjs <tool>`, `node _ref/agent-check.mjs <tool>` and the tool's own
   `<tool>/_audit/run.mjs` (only the sections the change can reach, where it takes section names).
   The other `_ref/*-check.mjs` take `ONLY=<tool>` (`tip-check.mjs` takes the tool as its argument).
   Never run a check across the whole site "to be safe".
 - **Skip a check the change cannot reach.** No date field changed: no date-check. No input, link or
   Quick Start changed: no share-check or scenario-check. No guide or the parts a guide names
-  changed: no guide-check. The quick ones (`agent-doc.mjs --check`, `hreflang.mjs --check`) run
+  changed: no guide-check. No input, model, label or report file of a tool with a report changed: no
+  report-check. The quick ones (`agent-doc.mjs --check`, `hreflang.mjs --check`) run
   only when you changed what they read (AI-docs wording, a paired page or the sitemap).
 - **Site-wide only for site-wide code.** Run a check across every tool only when the change is in
   code every page loads (`shared.js`, `shared.css`, `chart-kit.js`, `embed/`) or in the check

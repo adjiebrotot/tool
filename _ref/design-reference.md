@@ -1490,7 +1490,8 @@ answers live, and as `⬇ Report` in the primary colour beside `⬇ CSV` on the 
   the run button, which is what a check waits on, never `disabled`.
 - A method or an input that rests on a standard, a law or a dataset cites it (`d.source`, `{ref:key}`), and the
   References section follows the results (`_ref/report-guide.md`, "Sources").
-- What a report says, tool by tool, and how one is judged: `_ref/report-plan.md`. Check with
+- Giving a tool its report, or changing one: the skill `.claude/skills/tool-report/`. What a report says, tool by
+  tool: `_ref/report-plan.md`. Check with
   `node _ref/report-check.mjs <tool>`.
 
 ### 4. Check it

@@ -1,8 +1,10 @@
 # Guide: writing a tool's PDF report
 
-How to give one tool its Download Report. What a report holds, tool by tool, is in
-[`report-plan.md`](report-plan.md): read part A and your tool's entry in part B. This file is all you
-need to know about the shared code: `report/` need not be read, and nothing in it is changed for one tool.
+How to give one tool its Download Report: the code. The order of work, the rules for the words and the sources, and
+the review are in the skill `.claude/skills/tool-report/`. What a report holds, tool by tool, is in
+[`report-plan.md`](report-plan.md): read part A and your tool's entry in part B (a new tool writes its own first).
+This file is all you need to know about the shared code: `report/` need not be read, and nothing in it is changed for
+one tool.
 
 ## 1. The files
 
@@ -104,6 +106,9 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
   `key` (optional) draws the legend under the canvas: `{ rows: [{ items, width }], row(g, row, x, y, k){} }`, in
   canvas pixels, `k` pixels to one. A legend Chart.js draws itself needs none. No title, watermark, hover, pinned
   readout or zoom in a printed chart. Letters should come out near 8 pt: 700 px prints at 479 pt wide.
+- **Letters**: the typeface holds Latin with its accents, Greek, digits, maths and currency signs. A name typed in
+  another script (Cyrillic, Vietnamese's stacked accents, Arabic, Devanagari, Thai, Chinese, Japanese, Korean) prints
+  as empty boxes in the text, though a chart's own canvas shows it. `_ref/report-font.py` makes the typeface.
 - **A diagram or a map that is an SVG** goes in as one: `R.vector(textOrElement)` returns the picture (`maxH`, in
   points, limits its height). Give it the light theme's colours.
 
