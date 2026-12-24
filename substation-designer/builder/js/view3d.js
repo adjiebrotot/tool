@@ -118,6 +118,7 @@ function texture(kind) {
   let t;
   if (kind === 'strand') {    // one strand's width, light along its crown and dark in the lay beside it
     t = canvasTex(64, (c, n) => { for (let x = 0; x < n; x++) { const u = 2 * (x + 0.5) / n - 1, v = Math.sqrt(1 - u * u); c.fillStyle = g(55 + 200 * v ** 0.8 | 0); c.fillRect(x, 0, 1, n); } });
+    t.anisotropy = 1;   // (from a few metres off the strands blur into one grey, not into a sparkle)
     t.userData.mean = 0.6;
   } else if (kind === 'gravel') {    // crushed rock: grey angular stones, dark gaps (mean about 0.6)
     t = canvasTex(1024, (c, n) => {
