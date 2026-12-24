@@ -182,7 +182,8 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A neutral earthing resistor (NER) connects a transformer's star point to earth through a resistance, to hold an earth fault current down to a few hundred amps on a distribution system. 20 Ω on a 33 kV system gives about 950 A. It stands beside the transformer whose LV neutral it earths. The neutral comes in by cable to a box with a CT up to 11 kV, and on a bushing above.</p>
-          <p>Inside, stamped stainless steel grids (edge-wound strip for small currents) are stacked in tiers on porcelain insulators and linked in series. They take the whole fault as heat, up to about 760 °C for 10 s, so the enclosure grows with phase voltage × current × time: one module of nine tiers for 11 kV at 1000 A, three modules for 33 kV. The earth end leaves through an insulated bushing, a CT and a removable test link, which is opened to test the resistor.</p>
+          <p>Inside, stainless steel elements are stacked in tiers: stamped plates for hundreds of amps, edge-wound strip for less, and wire on ceramic for a few tens of amps. The tiers stand on porcelain insulators and are linked in series. They take the whole fault as heat, up to about 760 °C for 10 s, so the enclosure grows with phase voltage × current × time: one module of nine tiers for 11 kV at 1000 A, three modules for 33 kV. The earth end leaves through an insulated bushing, a CT and a removable test link, which is opened to test the resistor.</p>
+          <p>It can have an isolator or a vacuum contactor in a compartment of its own, and it can stand on post insulators over a raised stand, with its enclosure not earthed.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -225,9 +226,9 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes</h2>
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Resistance <span class="th-unit">Ω</span></th><th scope="col">System voltage <span class="th-unit">kV</span></th></tr></thead><tbody>
-<tr><th scope="row">6 Ω, 11 kV system</th><td data-l="L × W × H, m">2.9 × 1.62 × 2.87</td><td data-l="Resistance, Ω">6</td><td data-l="System voltage, kV">11</td></tr>
-<tr><th scope="row">20 Ω, 33 kV system</th><td data-l="L × W × H, m">5.92 × 1.75 × 4.1</td><td data-l="Resistance, Ω">20</td><td data-l="System voltage, kV">33</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Resistance <span class="th-unit">Ω</span></th><th scope="col">System voltage <span class="th-unit">kV</span></th><th scope="col">Time rating <span class="th-unit">s</span></th></tr></thead><tbody>
+<tr><th scope="row">6 Ω, 11 kV system</th><td data-l="L × W × H, m">2.9 × 1.62 × 2.87</td><td data-l="Resistance, Ω">6</td><td data-l="System voltage, kV">11</td><td data-l="Time rating, s">10</td></tr>
+<tr><th scope="row">20 Ω, 33 kV system</th><td data-l="L × W × H, m">5.92 × 1.75 × 4.1</td><td data-l="Resistance, Ω">20</td><td data-l="System voltage, kV">33</td><td data-l="Time rating, s">10</td></tr>
 </tbody></table></div>
     </section>
 
@@ -236,10 +237,12 @@
       <p>Review it against IEC 60076-25. Check rated current, duration, entry clearances and ventilation. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this neutral earthing resistor from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 20 Ω, 33 kV system.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Resistance</th><td data-l="Default">20 Ω</td><td></td></tr>
+<tr><th scope="row">Resistance</th><td data-l="Default">20 Ω</td><td>On a 20 kV system 12 Ω gives about 1000 A, 40 Ω about 300 A and 500 Ω about 25 A. The current sizes the elements and the leads.</td></tr>
 <tr><th scope="row">System voltage</th><td data-l="Default">33 kV</td><td>Of the winding whose neutral it earths. Sets the entry bushing or cable box.</td></tr>
 <tr><th scope="row">Time rating</th><td data-l="Default">10 s</td><td>How long it carries the full earth fault current. 10 s is usual (IEEE 32, ENWL ES350). The elements, and so the enclosure, grow with the phase voltage times the current times this time.</td></tr>
 <tr><th scope="row">Neutral entry</th><td data-l="Default">Cable box up to 11 kV, else a bushing</td><td><dl class="cmp-opts"><div><dt>Cable box up to 11 kV, else a bushing</dt><dd>Up to 11 kV the neutral usually comes by cable, so a cable box; above it a bushing on the roof.</dd></div><div><dt>Cable box</dt><dd>A single-core cable comes in from below, its CTs slipped over the cable under the box.</dd></div><div><dt>Bushing on the roof</dt><dd>Its earthed flange at least 2.9 m up (ENWL ES350), fed by a cable up a post to an outdoor termination.</dd></div></dl></td></tr>
+<tr><th scope="row">Neutral switch</th><td data-l="Default">None</td><td><dl class="cmp-opts"><div><dt>None</dt><dd>The neutral goes straight to the elements; it is isolated with its transformer.</dd></div><div><dt>Isolator</dt><dd>A single pole isolator in a compartment of its own, worked by a padlocked handle, its blade seen through a window.</dd></div><div><dt>Vacuum contactor</dt><dd>A single pole vacuum contactor in a compartment of its own, to choose which of several neutrals is earthed.</dd></div></dl></td></tr>
+<tr><th scope="row">Stands on</th><td data-l="Default">A frame on its pad</td><td><dl class="cmp-opts"><div><dt>A frame on its pad</dt><dd>The enclosure is earthed, and high enough for the bushing.</dd></div><div><dt>Insulators on a raised stand</dt><dd>Post insulators over a 2.5 m stand carry the enclosure, which is not earthed, so a fault inside it cannot bypass the elements.</dd></div></dl></td></tr>
 <tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>

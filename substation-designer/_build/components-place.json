@@ -3,10 +3,10 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Current transformer",
    "Line trap",
@@ -19,10 +19,10 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Line trap",
    "Gantry",
@@ -34,8 +34,8 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
-   "Earthing switch",
    "Post insulator",
+   "Earthing switch",
    "CVT",
    "Current transformer",
    "Circuit breaker",
@@ -49,9 +49,9 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Current transformer",
    "Circuit breaker",
@@ -65,26 +65,26 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Circuit breaker",
    "Line trap",
    "Gantry",
    "Busbar"
   ],
-  "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,4.54 4,1.46\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"3\" r=\"0.96\"/>"
+  "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,4.54 4,1.46\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"3\" r=\"0.77\"/><polyline class=\"sd-eq sd-l\" points=\"3.23,3 2.56,3\"/>"
  },
  "voltage-transformer": {
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "Current transformer",
    "Circuit breaker",
    "Line trap",
@@ -97,25 +97,25 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "Current transformer",
    "Circuit breaker",
    "Line trap",
    "Gantry",
    "Busbar"
   ],
-  "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.28 4.73,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.65 4.73,1.65\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.65 4,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.24 4.73,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.61 4.73,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"4,2.61 4,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,3.7 4.73,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4 4.48,4\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.29 4.23,4.29\"/><circle class=\"sd-dot\" cx=\"4\" cy=\"1.97\" r=\"0.6\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.97 5.37,1.97\"/><polyline class=\"sd-st sd-l\" points=\"5.37,1.15 8.74,1.15 8.74,3.61 5.37,3.61 5.37,1.15\"/><polyline class=\"sd-eq sd-l\" points=\"5.37,1.97 5.38,1.91 5.41,1.86 5.46,1.82 5.52,1.81 5.58,1.82 5.63,1.86 5.67,1.91 5.68,1.97 5.69,1.91 5.73,1.86 5.78,1.82 5.84,1.81 5.9,1.82 5.95,1.86 5.98,1.91 5.99,1.97\"/><circle class=\"sd-eq sd-l\" cx=\"7.01\" cy=\"2.56\" r=\"0.55\"/><circle class=\"sd-eq sd-l\" cx=\"7.83\" cy=\"2.56\" r=\"0.55\"/>"
+  "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,0.6 4,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.28 4.73,1.28\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,1.65 4.73,1.65\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.65 4,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.24 4.73,2.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,2.61 4.73,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"4,2.61 4,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.27,3.7 4.73,3.7\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,4 4.48,4\"/><polyline class=\"sd-eq sd-l\" points=\"3.77,4.29 4.23,4.29\"/><circle class=\"sd-dot\" cx=\"4\" cy=\"1.97\" r=\"0.16\" stroke=\"none\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.97 5.37,1.97\"/><polyline class=\"sd-st sd-l\" points=\"5.37,1.15 8.74,1.15 8.74,3.61 5.37,3.61 5.37,1.15\"/><polyline class=\"sd-eq sd-l\" points=\"5.37,1.97 5.38,1.91 5.41,1.86 5.46,1.82 5.52,1.81 5.58,1.82 5.63,1.86 5.67,1.91 5.68,1.97 5.69,1.91 5.73,1.86 5.78,1.82 5.84,1.81 5.9,1.82 5.95,1.86 5.98,1.91 5.99,1.97\"/><circle class=\"sd-eq sd-l\" cx=\"7.01\" cy=\"2.56\" r=\"0.55\"/><circle class=\"sd-eq sd-l\" cx=\"7.83\" cy=\"2.56\" r=\"0.55\"/>"
  },
  "surge-arrester": {
   "where": "a 132 kV overhead line bay",
   "named": [
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Current transformer",
    "Circuit breaker",
@@ -129,10 +129,10 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Current transformer",
    "Circuit breaker",
@@ -161,10 +161,10 @@
   "where": "a 132 kV cable feeder bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "Current transformer",
    "Circuit breaker",
    "Busbar"
@@ -175,10 +175,10 @@
   "where": "a 132 kV overhead line bay",
   "named": [
    "Surge arrester",
+   "Post insulator",
    "Earthing switch",
    "Busbar disconnector",
    "Line disconnector",
-   "Post insulator",
    "CVT",
    "Current transformer",
    "Circuit breaker",
@@ -215,8 +215,8 @@
  "capacitor-bank": {
   "where": "a 132 kV capacitor bank bay",
   "named": [
-   "Disconnector",
    "Post insulator",
+   "Disconnector",
    "Current transformer",
    "Circuit breaker",
    "Busbar"

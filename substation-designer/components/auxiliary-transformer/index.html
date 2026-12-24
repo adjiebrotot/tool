@@ -182,8 +182,8 @@
         </aside>
       </div>
       <ul class="cmp-variants">
-        <li><img src="img/auxiliary-transformer-pad-500kva-33kv.webp" alt="Pad mounted auxiliary transformer, 3D model" loading="lazy" width="300" height="250"><h3>Pad mounted</h3><p>A ground-mounted tank on a concrete plinth: hermetically sealed with corrugated walls up to about 3.15 MVA and 36 kV, a conservator and panel radiators above that. The HV cable comes into a bolted box on one end and the LV cables leave from a box on the other.</p></li>
-        <li><img src="img/auxiliary-transformer-pole-500kva-33kv.webp" alt="Pole mounted auxiliary transformer, 3D model" loading="lazy" width="300" height="250"><h3>Pole mounted</h3><p>A small sealed tank on a pole, fed from an overhead line outside the yard, with drop-out fuses on the cross-arm and an arrester beside each HV bushing. Up to 315 kVA it hangs from a bracket on the pole.</p></li>
+        <li><img src="img/auxiliary-transformer-pad-500kva-33kv.webp" alt="Pad mounted auxiliary transformer, 3D model" loading="lazy" width="300" height="250"><h3>Pad mounted</h3><p>A ground-mounted tank on a concrete plinth: hermetically sealed with corrugated walls up to about 3.15 MVA and 36 kV, a conservator and panel radiators above that. The HV cable comes into a bolted box on one end and the LV cables leave from a box on the other, or from a cabinet with the main breaker. Low walls round the plinth can hold the oil. A dry type with cast resin coils stands in a louvred enclosure and has no oil.</p></li>
+        <li><img src="img/auxiliary-transformer-pole-500kva-33kv.webp" alt="Pole mounted auxiliary transformer, 3D model" loading="lazy" width="300" height="250"><h3>Pole mounted</h3><p>A small sealed tank on a pole, fed from an overhead line outside the yard, with drop-out fuses on the cross-arm and an arrester beside each HV bushing. Up to 315 kVA it hangs from a bracket on the pole, and a larger one stands on a braced platform.</p></li>
       </ul>
     </section>
 
@@ -236,11 +236,13 @@
       <p>Review it against IEC 60076. Confirm the mounting, HV termination and LV cable exit. Dimensions are typical. Verify them against the approved outline before construction.</p>
       <p class="gd-sub">The <a href="../../builder/">Substation Designer</a> draws this auxiliary transformer from these figures. Drop it into a layout, click it and change any of them; the plan, the sections, the 3D model and the clearance checks follow. Defaults shown for 500 kVA 33 kV.</p>
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><th scope="row">Rating</th><td data-l="Default">500 kVA</td><td></td></tr>
-<tr><th scope="row">HV winding</th><td data-l="Default">33 kV</td><td></td></tr>
+<tr><th scope="row">Rating</th><td data-l="Default">500 kVA</td><td>Sizes the tank, its fins, the oil and the LV cables. Wheels come from 1000 kVA, a pointer thermometer and a terminal box from 630 kVA, a protection relay from 250 kVA.</td></tr>
+<tr><th scope="row">HV winding</th><td data-l="Default">33 kV</td><td>Sets the bushings, the HV cable box and the clearances. Above 36 kV the unit has a conservator.</td></tr>
 <tr><th scope="row">Mounting</th><td data-l="Default">On a plinth</td><td>A pole mount suits up to about 500 kVA: drop-out fuses on the cross-arm, a surge arrester from each HV bushing to earth. Up to 315 kVA the tank hangs from a bracket on the pole; a larger one stands on a braced platform.</td></tr>
 <tr><th scope="row">HV connection</th><td data-l="Default">Cable box (dead front)</td><td>On a plinth the HV bushings stand under 2.4 m, within reach. A cable box keeps them dead front; open bushings need a fence round the unit.</td></tr>
-<tr><th scope="row">Oil preservation</th><td data-l="Default">By size</td><td>A sealed unit is filled to the cover and its corrugated walls flex as the oil expands; makers build them up to about 3.15 MVA and 36 kV. Larger and 66 kV units, and some utilities, use a conservator with a breather and panel radiators. By size picks the usual one.</td></tr>
+<tr><th scope="row">LV connection</th><td data-l="Default">Cable box</td><td>The LV cables go straight to the station board from a cable box. A cabinet holds the main breaker and the outgoing feeders at the transformer; on a pole it hangs at working height.</td></tr>
+<tr><th scope="row">Construction</th><td data-l="Default">By size</td><td>A sealed unit is filled to the cover and its corrugated walls flex as the oil expands; makers build them up to about 3.15 MVA and 36 kV. Larger and 66 kV units, and some utilities, use a conservator with a breather and panel radiators. By size picks the usual one. A dry type has cast resin coils and no oil; it is usual up to 36 kV.</td></tr>
+<tr><th scope="row">Oil containment</th><td data-l="Default">None</td><td>Walls that hold 110 % of the oil, with a locked drain valve outside.</td></tr>
 <tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>

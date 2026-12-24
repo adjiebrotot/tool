@@ -32,7 +32,8 @@ const args = process.argv.slice(2);
 const noRender = args.includes('--no-render');
 const only = args.filter(a => !a.startsWith('--'));
 const list = only.length ? COMPONENTS.filter(c => only.includes(c.slug)) : COMPONENTS;
-const JSON_OUT = path.join(HERE, 'components.json');
+// (JSON_OUT: another file for the figures, so several runs can share the work, one file each)
+const JSON_OUT = process.env.JSON_OUT || path.join(HERE, 'components.json');
 const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf8')) : {};
 
 const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

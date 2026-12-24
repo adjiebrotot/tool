@@ -121,7 +121,15 @@
       "name": "Is an earthing switch rated for short-circuit current?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. It must carry the substation's short-time current (for example 40 kA for 1 s) while closed. Some are also rated to make onto a fault, class E1 or E2 in IEC 62271-102."
+        "text": "Yes. It must carry the substation's short-time current (for example 40 kA for 1 s) while closed. Closing it onto a live or faulted circuit is another matter: only class E1 and E2 in IEC 62271-102 are rated for that, and class E0 is not."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is a class B earthing switch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "One that can break the larger current a live circuit alongside induces in a long line. It has an arcing whip on the blade and a horn on the contact, so the arc does not burn the main fingers. Class A is for shorter or lightly coupled lines."
       }
     },
     {
@@ -183,6 +191,7 @@
         <div class="cmp-prose">
           <p>An earthing switch (a grounding switch) connects a de-energised circuit to earth so people can work on it. It is designated Q8 and has to sit behind a disconnector from the busbar: the Substation Designer refuses an earthing switch tied straight to a busbar.</p>
           <p>This is the stand-alone kind, used where the line or cable side needs earthing and no disconnector stands there to carry an integral blade. The blades lie along the base frame when open and swing up to a contact on each insulator.</p>
+          <p>The short-time current sets the number of contact fingers, the thickness of the contact bar and the braids that carry the fault past the bearings. Up to 170 kV the blade usually turns straight into its contact. At higher voltages, and at 132 kV over 50 kA, it turns upright and then slides up into a ring of fingers that holds it against the force of the fault.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
@@ -191,7 +200,7 @@
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/earthing-switch-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the earthing switch in green, with the surge arrester, busbar disconnector, line disconnector, post insulator, cVT, current transformer, circuit breaker, line trap, gantry and busbar named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/earthing-switch-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the earthing switch in green, with the surge arrester, post insulator, busbar disconnector, line disconnector, cVT, current transformer, circuit breaker, line trap, gantry and busbar named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green.</figcaption>
       </figure>
     </section>
@@ -225,12 +234,12 @@
     <section class="card gd-sec" id="sizes" aria-labelledby="sizes-h">
       <h2 id="sizes-h">Sizes by voltage</h2>
       <p class="gd-sub">Overall size of the three phases with their support and foundations, and the figures the defaults follow at each voltage class.</p>
-<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Insulator height <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">0.92 × 4.96 × 3.07</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.45</td></tr>
-<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">0.92 × 6.16 × 3.39</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td></tr>
-<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.62 × 8.18 × 4.32</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td></tr>
-<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.5 × 11.2 × 5.46</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td></tr>
-<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">3.93 × 16.37 × 7.31</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td></tr>
+<div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Voltage</th><th scope="col">Um <span class="th-unit">kV</span></th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Support height <span class="th-unit">m</span></th><th scope="col">Insulator height <span class="th-unit">m</span></th><th scope="col">Short-time current <span class="th-unit">kA</span></th><th scope="col">Induced current</th></tr></thead><tbody>
+<tr><th scope="row">33 kV</th><td data-l="Um, kV">36</td><td data-l="L × W × H, m">0.92 × 4.96 × 3.07</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.45</td><td data-l="Short-time current, kA">40</td><td data-l="Induced current">Class A</td></tr>
+<tr><th scope="row">66 kV</th><td data-l="Um, kV">72.5</td><td data-l="L × W × H, m">0.92 × 6.16 × 3.39</td><td data-l="Support height, m">2.5</td><td data-l="Insulator height, m">0.77</td><td data-l="Short-time current, kA">40</td><td data-l="Induced current">Class A</td></tr>
+<tr><th scope="row">132 kV</th><td data-l="Um, kV">145</td><td data-l="L × W × H, m">1.62 × 8.18 × 4.32</td><td data-l="Support height, m">2.7</td><td data-l="Insulator height, m">1.5</td><td data-l="Short-time current, kA">40</td><td data-l="Induced current">Class A</td></tr>
+<tr><th scope="row">220 kV</th><td data-l="Um, kV">245</td><td data-l="L × W × H, m">2.5 × 11.2 × 5.46</td><td data-l="Support height, m">3</td><td data-l="Insulator height, m">2.3</td><td data-l="Short-time current, kA">40</td><td data-l="Induced current">Class B, arcing whip</td></tr>
+<tr><th scope="row">400 kV</th><td data-l="Um, kV">420</td><td data-l="L × W × H, m">3.93 × 16.37 × 7.31</td><td data-l="Support height, m">3.5</td><td data-l="Insulator height, m">3.65</td><td data-l="Short-time current, kA">40</td><td data-l="Induced current">Class B, arcing whip</td></tr>
 </tbody></table></div>
     </section>
 
@@ -241,7 +250,7 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
 <tr><th scope="row">Insulator height</th><td data-l="Default">1.5 m</td><td>The same station post as a disconnector at this insulation level (IEC 60273).</td></tr>
-<tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td>Sizes the blade tube and the flexible copper shunts that carry the fault current past the bearings.</td></tr>
+<tr><th scope="row">Short-time current</th><td data-l="Default">40 kA</td><td>Sets the contact fingers, the blade tube, the braids past the bearings, the earth conductor and the strength of the post insulator. Over 50 kA a blade from 123 kV up slides into its contact after it has turned.</td></tr>
 <tr><th scope="row">Induced current</th><td data-l="Default">Class A</td><td>IEC 62271-102 Annex C. Class B breaks the larger current a long live line alongside induces, with an arcing whip on the blade and a horn on the fixed contact. Usual for line earthing from 245 kV.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td>From 300 kV each pole stands on its own post (EGP OZP 420), as the disconnectors do.</td></tr>
 <tr><th scope="row">Support steel</th><td data-l="Default">Lattice</td><td>Galvanised steel on concrete plinths. Lattice is usual in Europe and India; Australian utilities ask for tubular steel without bracing, the AS 2067 default.</td></tr>
@@ -263,7 +272,8 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
-        <details><summary>Is an earthing switch rated for short-circuit current?</summary><p>Yes. It must carry the substation's short-time current (for example 40 kA for 1 s) while closed. Some are also rated to make onto a fault, class E1 or E2 in IEC 62271-102.</p></details>
+        <details><summary>Is an earthing switch rated for short-circuit current?</summary><p>Yes. It must carry the substation's short-time current (for example 40 kA for 1 s) while closed. Closing it onto a live or faulted circuit is another matter: only class E1 and E2 in IEC 62271-102 are rated for that, and class E0 is not.</p></details>
+        <details><summary>What is a class B earthing switch?</summary><p>One that can break the larger current a live circuit alongside induces in a long line. It has an arcing whip on the blade and a horn on the contact, so the arc does not burn the main fingers. Class A is for shorter or lightly coupled lines.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>

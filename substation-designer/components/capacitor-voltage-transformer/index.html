@@ -121,7 +121,7 @@
       "name": "What does the capacitance of a CVT do?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages."
+        "text": "It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages. A higher capacitance needs larger capacitor elements, so a stouter insulator."
       }
     },
     {
@@ -182,16 +182,17 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A capacitor voltage transformer (CVT or CCVT) divides the line voltage with a stack of capacitors and steps the tap down in an oil-filled unit at the base. The same capacitance couples a power line carrier signal onto the line, which is why it is the usual line VT at transmission voltages.</p>
-          <p>The stack is built of sealed units up to about 1.4 m long, bolted flange to flange: one unit up to 150 kV, two at 220 to 330 kV and three at 400 and 500 kV, one more where a long creepage stretches it. A metal bellows under the top housing takes up the oil's expansion, and from 220 kV a corona ring rings the top. On a phase that couples power line carrier, the terminal box carries the carrier bushing and the carrier earthing switch's lever. In a line bay it stands at the line end, designated T5, often under a line trap.</p>
+          <p>The stack is built of sealed units up to about 1.4 m long, each with a metal bellows for its oil in a cast housing at its top: one unit up to 150 kV, two at 220 to 330 kV and three at 400 and 500 kV, one more where a long creepage stretches it. From 220 kV a corona ring rings the top. On a phase that couples power line carrier, a box at the rear of the tank holds the drain coil, the spark gap and the earthing switch, and a lead runs down to the line matching unit on the support. In a line bay it stands at the line end, designated T5, often under a line trap.</p>
+          <p>The tank's size comes from the burden and the class, not from the line voltage, because the divider's tap is at about 13 kV to earth whatever the line.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
           <span class="cmp-l">On the single line diagram</span>
-          <svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false"><polyline class="sd-eq sd-l" points="4,0.6 4,1.28"/><polyline class="sd-eq sd-l" points="3.27,1.28 4.73,1.28"/><polyline class="sd-eq sd-l" points="3.27,1.65 4.73,1.65"/><polyline class="sd-eq sd-l" points="4,1.65 4,2.24"/><polyline class="sd-eq sd-l" points="3.27,2.24 4.73,2.24"/><polyline class="sd-eq sd-l" points="3.27,2.61 4.73,2.61"/><polyline class="sd-eq sd-l" points="4,2.61 4,3.7"/><polyline class="sd-eq sd-l" points="3.27,3.7 4.73,3.7"/><polyline class="sd-eq sd-l" points="3.52,4 4.48,4"/><polyline class="sd-eq sd-l" points="3.77,4.29 4.23,4.29"/><circle class="sd-dot" cx="4" cy="1.97" r="0.6"/><polyline class="sd-eq sd-l" points="4,1.97 5.37,1.97"/><polyline class="sd-st sd-l" points="5.37,1.15 8.74,1.15 8.74,3.61 5.37,3.61 5.37,1.15"/><polyline class="sd-eq sd-l" points="5.37,1.97 5.38,1.91 5.41,1.86 5.46,1.82 5.52,1.81 5.58,1.82 5.63,1.86 5.67,1.91 5.68,1.97 5.69,1.91 5.73,1.86 5.78,1.82 5.84,1.81 5.9,1.82 5.95,1.86 5.98,1.91 5.99,1.97"/><circle class="sd-eq sd-l" cx="7.01" cy="2.56" r="0.55"/><circle class="sd-eq sd-l" cx="7.83" cy="2.56" r="0.55"/></svg>
+          <svg class="cmp-sld-sym" viewBox="-0.5 -2.6 9 11.2" aria-hidden="true" focusable="false"><polyline class="sd-eq sd-l" points="4,0.6 4,1.28"/><polyline class="sd-eq sd-l" points="3.27,1.28 4.73,1.28"/><polyline class="sd-eq sd-l" points="3.27,1.65 4.73,1.65"/><polyline class="sd-eq sd-l" points="4,1.65 4,2.24"/><polyline class="sd-eq sd-l" points="3.27,2.24 4.73,2.24"/><polyline class="sd-eq sd-l" points="3.27,2.61 4.73,2.61"/><polyline class="sd-eq sd-l" points="4,2.61 4,3.7"/><polyline class="sd-eq sd-l" points="3.27,3.7 4.73,3.7"/><polyline class="sd-eq sd-l" points="3.52,4 4.48,4"/><polyline class="sd-eq sd-l" points="3.77,4.29 4.23,4.29"/><circle class="sd-dot" cx="4" cy="1.97" r="0.16" stroke="none"/><polyline class="sd-eq sd-l" points="4,1.97 5.37,1.97"/><polyline class="sd-st sd-l" points="5.37,1.15 8.74,1.15 8.74,3.61 5.37,3.61 5.37,1.15"/><polyline class="sd-eq sd-l" points="5.37,1.97 5.38,1.91 5.41,1.86 5.46,1.82 5.52,1.81 5.58,1.82 5.63,1.86 5.67,1.91 5.68,1.97 5.69,1.91 5.73,1.86 5.78,1.82 5.84,1.81 5.9,1.82 5.95,1.86 5.98,1.91 5.99,1.97"/><circle class="sd-eq sd-l" cx="7.01" cy="2.56" r="0.55"/><circle class="sd-eq sd-l" cx="7.83" cy="2.56" r="0.55"/></svg>
           <p>The capacitor voltage transformer to earth, tagged T5.</p>
         </aside>
       </div>
       <figure class="cmp-place">
-        <div class="cmp-scroll"><img src="img/capacitor-voltage-transformer-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the capacitor voltage transformer in green, with the surge arrester, earthing switch, busbar disconnector, line disconnector, post insulator, current transformer, circuit breaker, line trap, gantry and busbar named round it" loading="lazy"></div>
+        <div class="cmp-scroll"><img src="img/capacitor-voltage-transformer-in-place.svg" alt="Simplified section of a 132 kV overhead line bay, the capacitor voltage transformer in green, with the surge arrester, post insulator, earthing switch, busbar disconnector, line disconnector, current transformer, circuit breaker, line trap, gantry and busbar named round it" loading="lazy"></div>
         <figcaption>Where it usually stands, in green.</figcaption>
       </figure>
     </section>
@@ -240,14 +241,14 @@
       <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-params"><thead><tr><th scope="col">Figure</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><th scope="row">Support height</th><td data-l="Default">2.7 m</td><td>Ground to the base of the insulation. IEC 61936-1 asks the lowest insulation to be at least 2.25 m up where people walk.</td></tr>
 <tr><th scope="row">Specific creepage</th><td data-l="Default">25 mm/kV</td><td>Creepage over Um for the site's pollution (IEC TS 60815-1): 16 light, 20 medium, 25 heavy, 31 very heavy. Sets the insulator height's default.</td></tr>
-<tr><th scope="row">Capacitor stack height</th><td data-l="Default">1.15 m</td><td>Makers' unit lengths at 25 mm/kV, longer for heavier pollution. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.</td></tr>
-<tr><th scope="row">Capacitor units</th><td data-l="Default">1</td><td>Sealed divider sections stacked flange on flange. Makers build them up to about 1.4 m long, so the stack length sets how many: one to 170 kV, two to 362 kV, three above, one more on a long creepage stack.</td></tr>
+<tr><th scope="row">Capacitor stack height</th><td data-l="Default">1.15 m</td><td>Flange to flange, with the housings between the units. The default is the makers' unit lengths at 25 mm/kV, longer for heavier pollution; one maker's stacks with their housings come to 2.2 m at 245 kV, 3.1 m at 362 kV and 4.0 m at 420 kV. CVTs are made from 72.5 kV (IEC 61869-5); below it use an inductive VT.</td></tr>
+<tr><th scope="row">Capacitor units</th><td data-l="Default">1</td><td>Sealed divider sections, each with its own oil bellows in the cast housing at its top. Makers build them up to about 1.4 m long, so the stack length sets how many: one to 170 kV, two to 362 kV, three above, one more on a long creepage stack.</td></tr>
 <tr><th scope="row">Support structure</th><td data-l="Default">Common, one for three phases</td><td></td></tr>
 <tr><th scope="row">Insulation</th><td data-l="Default">Porcelain</td><td></td></tr>
-<tr><th scope="row">Carrier (HF) terminal</th><td data-l="Default">None</td><td>Couples power line carrier through the CVT's terminal box. Fit it on the phases with a line trap; a line bay drawn with a trap has it.</td></tr>
-<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>Primary over the secondary windings, in kV.</td></tr>
-<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering class, then protection class.</td></tr>
-<tr><th scope="row">Capacitance</th><td data-l="Default">8,800 pF</td><td>Of the whole divider. Sets the carrier coupling and the burden it can carry.</td></tr>
+<tr><th scope="row">Carrier (HF) terminal</th><td data-l="Default">None</td><td>Couples power line carrier through the CVT: a carrier box on the tank with the drain coil, spark gap and earthing switch, and a line matching unit on the support. Fit it on the phases with a line trap; a line bay drawn with a trap has it.</td></tr>
+<tr><th scope="row">Ratio</th><td data-l="Default">132/√3 : 0.11/√3 : 0.11/√3 kV</td><td>Primary over the secondary windings, in kV. Each secondary, up to about four, has its own fuse or MCB, cable and gland.</td></tr>
+<tr><th scope="row">Class</th><td data-l="Default">0.2/3P</td><td>Metering class, then protection class, each with its burden if known: 0.2 100 VA/3P 50 VA. A finer class or a larger burden needs a larger transformer in the tank, and the taller tank lifts the stack.</td></tr>
+<tr><th scope="row">Capacitance</th><td data-l="Default">8,800 pF</td><td>Of the whole divider. Sets the carrier coupling and the burden it can carry. More needs larger capacitor elements, so a stouter insulator. At 145 kV makers offer about 6000 pF as standard and 19000 pF as extra high capacitance, and less in proportion at a higher voltage.</td></tr>
 <tr><th scope="row">Shed pitch</th><td data-l="Default">65 mm</td><td>Nominal spacing along the insulating body. Whole sheds fit between the end fittings. This changes the profile only. Verify creepage and withstand ratings against the selected unit.</td></tr>
 </tbody></table></div>
     </section>
@@ -265,7 +266,7 @@
     <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
-        <details><summary>What does the capacitance of a CVT do?</summary><p>It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages.</p></details>
+        <details><summary>What does the capacitance of a CVT do?</summary><p>It sets the divider ratio and, with the line trap, forms the coupling path for power line carrier communication. 4400 to 10000 pF is typical, lower at higher voltages. A higher capacitance needs larger capacitor elements, so a stouter insulator.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
       </div>
