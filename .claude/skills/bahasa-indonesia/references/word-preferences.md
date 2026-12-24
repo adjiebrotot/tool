@@ -84,4 +84,6 @@ pemakaian sendiri, transformator arus (CT), transformator tegangan (PT), CVT, li
 resistansi), fuse internal/eksternal (not sekering), LOTO, charging pegas, daya standby, and keep
 the English *dead tank*, *tap changer*, OLTC/DETC and the IEC/IEEE symbols as PLN staff write them.
 The three-winding transformer (24 Dec 2026) is *trafo tiga belitan*, and its rating plate calls the
-HV, MV and LV sides *primer*, *sekunder* and *tersier*.
+HV, MV and LV sides *primer*, *sekunder* and *tersier*. The site's security (24 Dec 2026): *pagar keliling*
+(*pagar pengaman* stays the barrier round low live parts), *pintu gerbang*, *tiang lampu penerangan*,
+*kamera CCTV*.

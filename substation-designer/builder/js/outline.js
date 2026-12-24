@@ -14,6 +14,7 @@
 import { enText } from './model.js';
 import { isPoly, landOf, fenceOf, selfCross, area, settleLand, rectOf, gateEdgeOf, GATE_SIDES, centroid, cleanPg, llToXY, xyToLL, moveGeo } from './plot.js';
 import { fenceEdges, gateAt } from './grips.js';
+import { holdPerimeter } from './perimeter.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 
@@ -91,7 +92,7 @@ function regate(site, m) {
 /* The design with outline `which` made pg: a rectangle turned into outlines first, the gate kept
    in its place, and the land settled at 0, 0 (which moves the whole design with it). */
 export function setOutline(d, which, pg) {
-  const s = d.site, gm = gateMiddle(s);
+  const line = holdPerimeter(d), s = d.site, gm = gateMiddle(s);
   if (!isPoly(s)) {
     // The rectangle's gate side is the same side of the outline
     s.gateEdge = Math.max(0, GATE_SIDES.indexOf(s.gateSide));
@@ -108,13 +109,15 @@ export function setOutline(d, which, pg) {
   const before = s.land ? Math.min(...s.land.map(p => p[0])) : 0, beforeY = s.land ? Math.min(...s.land.map(p => p[1])) : 0;
   settleLand(d);
   regate(s, gm && [gm[0] - before, gm[1] - beforeY]);
+  line(d);
   return d;
 }
 /* The fence f inside the land again, along every side */
 export function setBackAgain(d) {
-  const s = d.site, gm = gateMiddle(s);
+  const line = holdPerimeter(d), s = d.site, gm = gateMiddle(s);
   delete s.fenceLine;
   regate(s, gm);
+  line(d);
   return d;
 }
 /* The land drawn on the map (plotmap.js), as latitudes and longitudes. A site already placed on the
@@ -122,7 +125,7 @@ export function setBackAgain(d) {
    fenced yard as it is, with the plan's north as the site's north arrow has it. The fence is set
    in from the new land; the gate goes to the side nearest where it was. False if it is no outline. */
 export function placeLand(d, ll) {
-  const s = d.site, gm = gateMiddle(s);
+  const line = holdPerimeter(d), s = d.site, gm = gateMiddle(s);
   let g = s.geo, pg;
   if (g) pg = llToXY(ll, g);
   else {
@@ -141,6 +144,7 @@ export function placeLand(d, ll) {
   const x0 = Math.min(...land.map(p => p[0])), y0 = Math.min(...land.map(p => p[1]));
   settleLand(d);
   regate(s, gm && [gm[0] - x0, gm[1] - y0]);
+  line(d);
   return true;
 }
 // The land as latitudes and longitudes, for a site placed on the map

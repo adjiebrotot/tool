@@ -7,5 +7,14 @@
   "wire.ord": "which terminal of the far end each phase runs to, in a yard (conductors.js); parts/wire.mjs lays one out",
   "wire.tag": "its designation on the plan (S.labels, drawn by sheet.js); parts/wire.mjs lays one out",
   "tx3.z": "the nameplate, the single line diagram's ratings and the check of the three together (rules.js winding-z): the HV to LV one sets the tank",
-  "tx3.zml": "the nameplate, the single line diagram's ratings and the check of the three together (rules.js winding-z): the HV to LV one sets the tank"
+  "tx3.zml": "the nameplate, the single line diagram's ratings and the check of the three together (rules.js winding-z): the HV to LV one sets the tank",
+  "fence.tag": "its name on the plan",
+  "gate.open": "which way its leaves swing on the plan and on the walk (S.site.leaves); shut, the model is the same (parts/gate.mjs)",
+  "gate.tag": "its name on the plan",
+  "light.watt": "the schedule",
+  "light.tag": "its name on the plan",
+  "cctv.fov": "the coverage drawn on the plan (parts/cctv.mjs)",
+  "cctv.far": "the coverage drawn on the plan (parts/cctv.mjs)",
+  "cctv.cover": "the coverage drawn on the plan (parts/cctv.mjs)",
+  "cctv.tag": "its name on the plan"
 }

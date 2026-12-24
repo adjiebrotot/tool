@@ -477,6 +477,8 @@ export function movePrim(q, mv, from, to) {
     F = v => add(mv.p, D(sub(v, mv.p)));
     // A box turns with a turn about the vertical only (its yaw); a horizontal ring keeps level the same way
     if (q.k === 'box' && Math.abs(k[2]) > 0.999) n.yaw = (q.yaw || 0) + th * Math.sign(k[2]);
+  } else if (mv.k === 'lin') {
+    F = v => v.map((x, i) => x + mv.a[i] * (to - from));   // (along a straight line: a sliding gate)
   } else if (mv.k === 'scissor') {
     // height is the pin-to-pin height, width the offset of one knee. Each link
     // has length hypot(width, height/2), even between the two end stops.

@@ -34,6 +34,7 @@ import { designations } from '../builder/js/names.js';
 import { fixesOf } from '../builder/js/fixes.js';
 import * as SL from '../builder/js/sldedit.js';
 import * as NET from '../builder/js/net.js';
+import { isSecurity } from '../builder/js/perimeter.js';
 import { brownfield, checked } from './brownfield.mjs';
 
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), only = args.find(a => !a.startsWith('--')) || '';
@@ -95,9 +96,10 @@ part('pins', () => {
   ok('a pinned thing is not taken away', by(tx, d => { d.items.splice(d.items.indexOf(tx(d)), 1); })[0].by === null);
   ok('taking the pin off lets it go', !by(tx, d => { delete tx(d).pin; tx(d).x += 2; }).length);
   // Land that grows to the west moves the site's own origin, and nothing on the designer's grid
-  const h = gen('zone132'), h0 = spots(h); for (const i of h.items) i.pin = true;
+  const h = gen('zone132'), h0 = spots(h); for (const i of h.items) if (!isSecurity(i)) i.pin = true;   // (a fence that is pinned holds the land)
   const r3 = commit(h, d => { E.addItem(d, 'mast', -30, 20, { noCheck: true }); });
-  ok('land grown to the west moves nothing on the grid', !r3.length && h.site.e0 < 0 && !moved(h0, spots(h)).length, [r3, h.site.e0, moved(h0, spots(h)).length]);
+  const stood = moved(h0, spots(h)).filter(id => !isSecurity(h.items.find(i => i.id === id) || {}));   // (but the fence, and what lights and watches it)
+  ok('land grown to the west moves nothing on the grid', !r3.length && h.site.e0 < 0 && !stood.length, [r3, h.site.e0, stood]);
   // Arrange works round what is pinned
   const k = gen('zone132'); for (const i of k.items) i.pin = true; for (const y of k.yards) y.pin = true;
   const k0 = spots(k); k.arr = { fresh: true, np: [...k.yards, ...k.items].map(v => v.id), nw: [] };
@@ -278,7 +280,7 @@ part('arrangements', () => {
   }
   // By hand, bay by bay, in every scheme: nothing refused, and every bay on the diagram
   for (const scheme of Object.keys(M.SCHEMES)) {
-    const d = M.blankDesign(); d.site.W = 260; d.site.D = 220;
+    const d = M.bareDesign(); d.site.W = 260; d.site.D = 220;
     const y = M.newYard(d, 132, { scheme, x: 90, y: 100 }); d.yards.push(y);
     if (!y.buses.length) E.addBus(d, y.id);
     for (const k of ['line', 'tx', 'line', 'cable']) E.addBay(d, y, k);
@@ -288,7 +290,7 @@ part('arrangements', () => {
   }
   // An arrangement of the designer's own: two busbars, bays joined by hand to one, to the other, across them, to one another
   {
-    const d = M.blankDesign(); d.site.W = 180; d.site.D = 150;
+    const d = M.bareDesign(); d.site.W = 180; d.site.D = 150;
     const y = M.newYard(d, 132, { scheme: 'own', x: 60, y: 60 }); y.buses = [{ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: 30 }]; d.yards.push(y);
     for (const k of ['line', 'line', 'tx', 'coupler']) E.addBay(d, y, k);
     const first = i => y.bays[i].eq[0].id, last = i => y.bays[i].eq.at(-1).id;
@@ -647,7 +649,7 @@ part('drawn', () => {
   const all = d => { const S = layout(d); return { S, c: runChecks(S, d, ruleIssues(d, S)) }; };
   const errs = d => all(d).c.filter(c => c.sev === 'error' || c.sev === 'block').map(c => c.code + ': ' + c.title);
   const site = (kv, scheme, kinds, W = 260, D = 420) => {
-    const d = M.blankDesign(); d.site.W = W; d.site.D = D;
+    const d = M.bareDesign(); d.site.W = W; d.site.D = D;
     const id = E.addYard(d, kv, [60, 90]), y = d.yards.find(v => v.id === id); E.setScheme(d, y, scheme);
     if (!y.buses.length) E.addBus(d, y.id);
     for (const q of kinds) commit(d, w => E.addBay(w, y.id, q, {}));

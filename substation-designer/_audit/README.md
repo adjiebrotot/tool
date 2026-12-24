@@ -4,7 +4,7 @@
 assumptions and limits. Run `node substation-designer/_audit/arrangements.mjs` for the site,
 bus selection, shunt taps, neutral assignment and clearance regression cases.
 
-[Component audit](component-review.md) covers the dimensional basis and the checks for all 30 types.
+[Component audit](component-review.md) covers the dimensional basis and the checks for all 34 types.
 Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
 orthographic projections, mechanisms, connections and published dimensions without a browser.
 

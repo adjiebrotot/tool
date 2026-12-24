@@ -26,7 +26,7 @@ function* things(d) {
     for (const u of y.buses) yield { id: u.id, kind: 'bus', o: u, yard: y };
     for (const b of allBays(y)) { yield { id: b.id, kind: 'bay', o: b, yard: y, bay: b }; for (const e of b.eq) yield { id: e.id, kind: 'el', o: e, yard: y, bay: b }; }
   }
-  for (const it of d.items) yield { id: it.id, kind: it.type === 'road' || it.type === 'trench' ? 'route' : 'item', o: it };
+  for (const it of d.items) yield { id: it.id, kind: ['road', 'trench', 'fence'].includes(it.type) ? 'route' : 'item', o: it };
   for (const w of d.wires || []) yield { id: w.id, kind: 'wire', o: w };
 }
 // The pin a thing is held by: its own, or its bay's or switchyard's

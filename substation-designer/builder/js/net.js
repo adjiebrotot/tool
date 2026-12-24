@@ -1,6 +1,6 @@
-/* Roads and cable trenches as networks you draw, the way a city builder lays roads.
+/* Roads, cable trenches and fences as networks you draw, the way a city builder lays roads.
 
-   Each road or trench item is one straight piece between two points (its ends; the item keeps
+   Each road, trench or fence item is one straight piece between two points (its ends; the item keeps
    them as a centre, a bearing and a length L, so older designs read unchanged). Pieces connect
    by where their ends are, and how they connect is worked out here every time the design is
    laid out, never typed in:
@@ -17,14 +17,15 @@
                                 branch off them; with no such pair, a plain paved square
 
    analyse() gives each piece what its build() needs, in the piece's own frame (x along it from
-   the start end, y to its left). The editing helpers (snap, add, move an end, split) work on the
+   the start end, y to its left); how the pieces of a fence meet is in perimeter.js. The editing helpers (snap, add, move an end, split) work on the
    design and keep the pieces joined: an end dragged moves every end it meets.               */
 
 import { DEFS, resolveParams } from './library.js';
 import { sdist } from './plot.js';
 import { VEH, bendWiden } from './parts/civil.js';
+import { fenceNet, holdGates } from './perimeter.js';
 
-export const ROUTE_TYPES = ['road', 'trench'];
+export const ROUTE_TYPES = ['road', 'trench', 'fence'];
 export const TOL = 0.3;                 // ends this close meet
 export const KERB = 0.15;
 const D2R = Math.PI / 180;
@@ -56,10 +57,12 @@ export function setEnds(it, a, b) {
   it.P = Object.assign({}, it.P, { L: R2(L) });
 }
 
+// How wide a piece is on the ground (a fence has no width of its own)
+export const wideOf = (type, P) => type === 'fence' ? 0.1 : P.W;
 function segsOf(d, type) {
   return d.items.filter(i => i.type === type).map(it => {
     const P = paramsOf(it), [a, b] = endsOf(it, P), L = P.L, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-    return { it, id: it.id, P, a, b, u, L, W: P.W, R: P.R || 0, hw: P.W / 2 + (type === 'road' ? KERB : 0), road: type === 'road' };
+    return { it, id: it.id, P, a, b, u, L, W: wideOf(type, P), R: P.R || 0, hw: wideOf(type, P) / 2 + (type === 'road' ? KERB : 0), road: type === 'road' };
   }).filter(s => s.L > 0.01);
 }
 
@@ -83,7 +86,7 @@ export function roadCorners(d) {
 export function analyse(d) {
   const out = {};
   const site = d.site || { W: 1e9, D: 1e9 };
-  for (const type of ROUTE_TYPES) {
+  for (const type of ['road', 'trench']) {
     const segs = segsOf(d, type);
     const info = new Map();
     for (const s of segs) {
@@ -319,7 +322,7 @@ export function analyse(d) {
       out[it.id] = { blocked: buriedIntervals(it, { L: P.L, W: 0.9 }, paving) };
     }
   }
-  return out;
+  return Object.assign(out, fenceNet(d));
 }
 // Project the part of each paved polygon within a pit-width strip onto
 // the trench axis. Edge projections plus the filled centre-line intervals
@@ -412,10 +415,11 @@ function crossing(a, b, c, e) {
   return { t: t * La, p: addv(a, r, t), sin: Math.abs(den) / (La * Lc) };
 }
 
-/* Draw a piece of road or trench from a to b. It takes its width (and a road its radius and surface, a trench
-   its depth) from a piece it starts or ends on, and its name too; where it crosses a piece of its
+/* Draw a piece of road, trench or fence from a to b. It takes its width (and a road its radius and surface, a
+   trench its depth, a fence its height and what fills it) from a piece it starts or ends on, and its name too; where it crosses a piece of its
    own kind it is cut in two there, so both halves branch off it (a crossroads); where a trench
    crosses a road, the cables go under in a duct crossing. Gives back the ids it made. */
+const COPIED = { road: ['W', 'R', 'kerb', 'surf'], trench: ['W', 'D', 'cover', 'coverT', 'cv'], fence: ['H', 'fill', 'top', 'plinth', 'signs'] };
 export function addRoute(d, type, a, b, opts = {}) {
   const L = dist(a, b);
   if (L < minLen(type) - 1e-6) return [];
@@ -423,9 +427,9 @@ export function addRoute(d, type, a, b, opts = {}) {
   const near = [snapRoute(d, type, a, TOL), snapRoute(d, type, b, TOL)].find(Boolean);
   const src = near ? d.items.find(i => i.id === near.id) : null;
   const P = {};
-  if (src) { for (const k of type === 'road' ? ['W', 'R', 'kerb', 'surf'] : ['W', 'D', 'cover', 'coverT', 'cv']) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
+  if (src) { for (const k of COPIED[type]) if (src.P && src.P[k] != null) P[k] = src.P[k]; }
   Object.assign(P, opts.P || {});
-  const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : 'W');
+  const desig = src ? src.desig : nextDesig(d, type === 'road' ? 'RD' : type === 'fence' ? 'F' : 'W');
   if (src) P.tag = 'off';
   // Cut where it crosses its own kind
   const cuts = [];
@@ -461,6 +465,15 @@ function dropShort(d, type) { d.items = d.items.filter(i => i.type !== type || i
 
 /* Move the node at `from` (every end of this type there) to `to`. */
 export function moveNode(d, type, from, to) {
+  if (type === 'fence') return holdGates(d, () => shiftNode(d, type, from, to));
+  return shiftNode(d, type, from, to);
+}
+// Every node at pts moved by dx, dy, one after another
+export function moveNodes(d, type, pts, dx, dy) {
+  const go = () => { for (const p of pts) shiftNode(d, type, p, [R2(p[0] + dx), R2(p[1] + dy)]); };
+  if (type === 'fence') holdGates(d, go); else go();
+}
+function shiftNode(d, type, from, to) {
   const hit = endsAt(d, type, from);
   for (const h of hit) { const e = endsOf(h.it); e[h.k] = to; setEnds(h.it, e[0], e[1]); }
   dropShort(d, type);
@@ -525,8 +538,11 @@ function splitAt(d, it, p) {
 export function moveRoute(d, id, dx, dy) {
   const it = d.items.find(i => i.id === id);
   if (!isRoute(it)) return;
-  const [a, b] = endsOf(it), segs = segsOf(d, it.type).filter(s => s.id !== id);
-  const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], hw = paramsOf(it).W / 2 + (it.type === 'road' ? KERB : 0) + 0.35;
+  if (it.type === 'fence') holdGates(d, () => shiftRoute(d, it, dx, dy)); else shiftRoute(d, it, dx, dy);
+}
+function shiftRoute(d, it, dx, dy) {
+  const id = it.id, [a, b] = endsOf(it), segs = segsOf(d, it.type).filter(s => s.id !== id);
+  const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], hw = wideOf(it.type, paramsOf(it)) / 2 + (it.type === 'road' ? KERB : 0) + 0.35;
   const move = [];
   for (const s of segs) {
     const e = [s.a, s.b];

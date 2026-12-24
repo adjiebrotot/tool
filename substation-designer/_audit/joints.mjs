@@ -53,7 +53,9 @@ const MEANT = [
   [/^ner item tube cu$/, /^trench /, 'an earthing tail goes down through its plinth'],
   [/ tube steel$/, /^trench site box conc/, 'a conduit into a trench'],
   // Fence, gate, paving
-  [/^gate /, /^site site (box (conc|fence|cu|brass)|tube|cyl)/, "the fence's rails, mesh and plinth end in the gate's posts"],
+  [/^gate /, /^fence site (box|tube|cyl|ext|rev) (conc|galv|cu)/, "the fence's rails and plinth end in the gate's posts and their footings"],
+  [/^fence site .* (conc|galv|steelw)$/, /^fence site .* (conc|galv|steelw|cu)$/, 'two pieces of the fence meet at a corner post, their plinths cast into one', 0.35],
+  [/^gate site (box|cyl) (conc|galv|steelw)/, /^road site slab asph/, "the gate's footings, and the socket its drop bolts go into, are cast into the road"],
   [/^road site \w+ kerb$/, /^road site \w+ kerb$/, 'the kerbs of a road and its branch meet', 0.04],
   [/^(bld|y\d+) .*conc$/, /^(bld|y\d+) bld (box|slab) conc/, 'the paving of two buildings side by side'],
   [/^bld bld slab conc/, /^road site slab kerb/, 'paving laid up to the back of a kerb'],

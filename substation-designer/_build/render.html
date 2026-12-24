@@ -69,7 +69,15 @@ window.showGLB = async (url, o = {}) => {
   if (o.r) R = o.r;
   camera.aspect = innerWidth / innerHeight;
   renderer.setSize(innerWidth, innerHeight);
-  const dist = R / Math.sin(T.MathUtils.degToRad(camera.fov / 2)) * 0.92;
+  let dist = R / Math.sin(T.MathUtils.degToRad(camera.fov / 2)) * 0.92;
+  // (a pole or a mast, as high as the ball round it, would lose its top: back until every corner is in)
+  if (!o.at && !o.r) {
+    const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, right), t = Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * 0.97;
+    for (let i = 0; i < 8; i++) {
+      const v = new T.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c);
+      dist = Math.max(dist, v.dot(dir) + Math.max(Math.abs(v.dot(up)) / t, Math.abs(v.dot(right)) / t / camera.aspect));
+    }
+  }
   camera.position.copy(c).addScaledVector(dir, dist);
   camera.near = dist / 50; camera.far = dist * 10;
   camera.lookAt(c);

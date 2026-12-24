@@ -129,7 +129,8 @@ const ID = new Map([
   ['metal-clad, air-insulated, withdrawable breakers, iec 62271-200', 'Metal-clad, berisolasi udara, PMT withdrawable, IEC 62271-200'],
   // What the plant's status says, and the plant added for it
   ['new', 'Baru'], ['existing', 'Eksisting'], ['future', 'Rencana'], ['to be removed', 'Dibongkar'], ['removed', 'Dibongkar'],
-  ['barrier fence', 'Pagar pengaman'], ['earthing transformer (zigzag)', 'Trafo pentanahan (zigzag)'], ['earthing transformer, zigzag', 'Trafo pentanahan (zigzag)'],
+  ['barrier fence', 'Pagar pengaman'], ['security fence', 'Pagar keliling'], ['gate', 'Pintu gerbang'], ['lighting pole', 'Tiang lampu penerangan'], ['cctv camera', 'Kamera CCTV'],
+  ['earthing transformer (zigzag)', 'Trafo pentanahan (zigzag)'], ['earthing transformer, zigzag', 'Trafo pentanahan (zigzag)'],
   ['earthing transformer', 'Trafo pentanahan'], ['highest point cut', 'Titik tertinggi potongan'], ['site', 'Seluruh gardu induk'],
   // The deviations and their register
   ['deviations', 'Deviasi'], ['deviation register', 'Daftar deviasi'], ['register', 'Daftar'], ['finding', 'Temuan'], ['items', 'Peralatan atau bay'],

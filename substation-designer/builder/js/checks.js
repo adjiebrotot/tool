@@ -29,6 +29,7 @@ import { isTx, windOf, mvaOf } from './windings.js';
 import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
+import { PERIMETER, WATCH } from './perimeter.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -194,9 +195,11 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     if (A.rq != null && A.ri < A.rq - 0.05) add('bend', A.ri < 9 - 0.05 ? 'warn' : 'info', R.item.id, (R.item.desig || R.defn.desig) + ': bend tighter than its corner radius', 'The inside kerb turns on ' + m2(A.ri) + ' m, under the ' + m2(A.rq) + ' m set. Lengthen the pieces either side, or move the branch near it.');
   }
   for (const R of items) {
+    // (the fence and its gates are the line itself; a light or a camera may stand outside it, on the land)
+    if (PERIMETER.has(R.item.type)) continue;
     // An entrance road may cross the fence, but neither kerb can cut
     // across a missing corner of the land between two inside endpoints.
-    const road = R.item.type === 'road', pts = foot(R);
+    const road = R.item.type === 'road' || WATCH.has(R.item.type), pts = foot(R);
     const ins = Math.min(...pts.map((a,i) => st.poly
       ? edgeRoom(a, pts[(i+1)%pts.length], road ? st.boundary : f)
       : road ? onLand(a) : inset(a)));
@@ -205,7 +208,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       if (ins < 0 && pts.some(p => inset(p) > 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + ' stands across the fence', 'Move it inside the fence, or clear of it on the line\u2019s side.', '');
       continue;
     }
-    if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
+    if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : road ? ' outside the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
     else if ((isTx(R.item.type) || R.item.type === 'reactor') && R.term.hv) {
       const sf = safety(insulationAt(d, R.P.hv)), E = sf.E / 1000;
       const w = Math.min(...R.term.hv.map(inset));
@@ -214,9 +217,10 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   }
 
   // ---- Fence height and the earth grid
-  const fh = d && d.site ? d.site.fenceH : 2.5, au = S.yards.some(yi => yi.c && yi.c.basis === 'au');
-  if (fh < 1.8) add('fence-low', 'warn', null, 'Fence too low', 'It is ' + m2(fh) + ' m high. ' + 'It should be at least ' + (au ? 2.5 : 1.8) + ' m.', 'IEC 61936-1 clause 7.2.6', [fh, au ? 2.5 : 1.8, 'm']);
-  else if (au && fh < 2.5) add('fence-au', 'warn', null, 'Fence lower than AS 2067 asks', 'It is ' + m2(fh) + ' m high, under 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference', [fh, 2.5, 'm']);
+  const au = S.yards.some(yi => yi.c && yi.c.basis === 'au'), low = items.filter(R => PERIMETER.has(R.item.type)).reduce((a, R) => (!a || R.P.H < a.P.H - 1e-6 ? R : a), null);
+  const fh = low ? low.P.H : 2.5, name = low && (low.item.type === 'gate' ? low.item.desig || 'Gate' : 'Fence'), lo = low && low.item.id;
+  if (fh < 1.8) add('fence-low', 'warn', lo, name + ' too low', 'It is ' + m2(fh) + ' m high. ' + 'It should be at least ' + (au ? 2.5 : 1.8) + ' m.', 'IEC 61936-1 clause 7.2.6', [fh, au ? 2.5 : 1.8, 'm']);
+  else if (au && fh < 2.5) add('fence-au', 'warn', lo, name + ' lower than AS 2067 asks', 'It is ' + m2(fh) + ' m high, under 2.5 m.', 'IEC 61936-1 clause 7.2.6, Australian national difference', [fh, 2.5, 'm']);
   if (S.site && S.site.grid && S.bays.length) {
     const G = S.site.grid, rho = (d.site && d.site.rho) || 100, E = gridCalc(G, rho, gridCurrent(d, S));
     const fig = 'Touch ' + Math.round(E.Em) + ' V of ' + Math.round(E.Et) + ' V allowed, step ' + Math.round(E.Es) + ' V of ' + Math.round(E.Est) + ' V. ' + m2(G.mesh) + ' m mesh, ' + G.rods + ' rods, ' + rho + ' Ω·m soil: ' + E.Rg.toFixed(2) + ' Ω, ' + Math.round(E.GPR) + ' V rise at ' + (E.Ig / 1000).toFixed(1) + ' kA' + (cabledIn(S) && !(d.site && d.site.If > 0) ? ' (30% of the fault)' : '') + '.';

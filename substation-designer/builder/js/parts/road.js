@@ -113,8 +113,8 @@ def({
         if (Math.abs(b - b0) < 1e-6 && r1) b = x1 - r1;
         if (b - a < 0.05) continue;
         // (dropped to the road where the leaves of a gate swing over it: ground.js)
-        const at = ctx?.drop ? [a, ...ctx.drop.filter(x => x > a + 0.05 && x < b - 0.05), b] : [a, b];
-        for (let i = 1; i < at.length; i++) edge([[at[i - 1], sd * w], [at[i], sd * w]], sd, kerbOn(sd), ctx?.drop && (at[i - 1] + at[i]) / 2 > ctx.drop[0] && (at[i - 1] + at[i]) / 2 < ctx.drop[1]);
+        const at = ctx?.drop ? [a, ...ctx.drop.flat().filter(x => x > a + 0.05 && x < b - 0.05).sort((p, q) => p - q), b] : [a, b], low = m => !!ctx?.drop && ctx.drop.some(([p, q]) => m > p && m < q);
+        for (let i = 1; i < at.length; i++) edge([[at[i - 1], sd * w], [at[i], sd * w]], sd, kerbOn(sd), low((at[i - 1] + at[i]) / 2));
         const n = kerbOn(sd) && up > 0.02 && b - a >= 6 ? Math.ceil((b - a) / GULLY) : 0;
         for (let i = 0; i < n; i++) gully(g, a + (b - a) * (i + 0.5) / n, sd * (w - 0.235));
       }

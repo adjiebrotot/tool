@@ -1,6 +1,6 @@
 /* A selection set on the plan: several things picked together (Shift+click, or a window dragged
    with Shift held) and moved, turned, copied or deleted as one, the way a CAD editor works on its
-   selection. What can be in a set: plant and site items (moved where they stand), road, trench and
+   selection. What can be in a set: plant and site items (moved where they stand), road, trench, fence and
    connection pieces (their ends move, and the pieces they meet outside the set stretch to follow)
    whole switchyards (with the plant their bays feed) and equipment that stands on its own. Bay
    equipment and bays keep their own moves (along the bay, to another column), so they are not
@@ -13,16 +13,17 @@ import { DEFS } from './library.js';
 import { findAny, feedsItem, besideIds, isFree } from './model.js';
 import { midFree, moveFree, placeFree, copyFree } from './standalone.js';
 import { isIndoor } from './indoor.js';
-import { endsOf, moveNode, ROUTE_TYPES } from './net.js';
+import { endsOf, moveNodes, ROUTE_TYPES } from './net.js';
+import { gatesOf, hostOf } from './perimeter.js';
 import { duplicateItem, removeAny } from './edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const isRoute = it => it && DEFS[it.type] && DEFS[it.type].route;
 
 /* What a picked owner stands for in a set: an item's own id, or for a busbar its yard's. Bay
-   equipment, a bay, the site and the gate stand for nothing. */
+   equipment, a bay and the site stand for nothing. */
 export function memberOf(d, id) {
-  if (!id || id === 'site' || id === 'gate') return null;
+  if (!id || id === 'site') return null;
   const f = findAny(d, id);
   if (!f) return null;
   if (f.kind === 'item') return f.item.id;
@@ -69,6 +70,8 @@ export function moveGroup(d, ids, dx, dy) {
   if (!dx && !dy) return;
   const all = expand(d, ids);
   const routes = new Map();   // type -> the end points to carry, once each
+  // (a gate goes with the fence it stands on)
+  const ride = new Set(gatesOf(d).filter(g => { const h = hostOf(d, g); return h && all.includes(h.s.id); }).map(g => g.id));
   for (const id of all) {
     const f = findAny(d, id);
     if (!f) continue;
@@ -81,9 +84,10 @@ export function moveGroup(d, ids, dx, dy) {
       routes.set(it.type, list);
       continue;
     }
+    if (ride.has(it.id)) continue;
     it.x = R2(it.x + dx); it.y = R2(it.y + dy);
   }
-  for (const [type, pts] of routes) for (const p of pts) moveNode(d, type, p, [R2(p[0] + dx), R2(p[1] + dy)]);
+  for (const [type, pts] of routes) moveNodes(d, type, pts, dx, dy);
 }
 
 /* Turn every member a quarter (back: clockwise) about the set's centre: items and yards turn
@@ -160,7 +164,7 @@ export function groupWords(d, ids) {
     else items++;
   }
   const w = (n, one, many) => n ? (n === 1 ? 'a ' + one : n + ' ' + many) : '';
-  const parts = [w(items, 'piece of plant', 'pieces of plant'), w(free, 'stand-alone piece of equipment', 'stand-alone pieces of equipment'), w(pieces, 'road, trench or connection piece', 'road, trench or connection pieces'), w(yards, 'switchyard', 'switchyards')].filter(Boolean);
+  const parts = [w(items, 'piece of plant', 'pieces of plant'), w(free, 'stand-alone piece of equipment', 'stand-alone pieces of equipment'), w(pieces, 'road, trench or fence piece', 'road, trench or fence pieces'), w(yards, 'switchyard', 'switchyards')].filter(Boolean);
   return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] || 'nothing';
 }
 

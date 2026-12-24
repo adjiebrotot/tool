@@ -12,6 +12,7 @@ import { isLow, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
+import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
 import { nearBay } from './cableway.js';
 import { joinFree, copyFree } from './standalone.js';
@@ -743,6 +744,8 @@ export function addItem(d, type, x, y, opts = {}) {
   }
   // (a kiosk serves the bay it is put down by)
   if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
+  // (a gate goes in the fence it is put down by, made as that fence is)
+  if (type === 'gate') { const g = gateTo(d, null, [x, y], false, resolveParams(defn, it.P, {})); putGate({ items: [it] }, Object.assign(g, { id: it.id })); if (g.like) it.P = Object.assign(gateLike(g.like), it.P); }
   d.items.push(it);
   return it.id;
 }
@@ -846,6 +849,8 @@ export function duplicateItem(d, id) {
   let n = 1; while (d.items.some(i => i.desig === base + n)) n++;
   c.desig = base + n;
   c.x = R2(it.x + 6); c.y = R2(it.y);
+  // (a gate's copy beside it, along its fence)
+  if (it.type === 'gate') { const r = (it.rot || 0) * D2R, W = resolveParams(DEFS.gate, it.P || {}, {}).W; c.x = R2(it.x + (W + 1.5) * Math.cos(r)); c.y = R2(it.y + (W + 1.5) * Math.sin(r)); }
   // (a copied transformer has no earthing of its own until one is put on it)
   delete c.ner; delete c.nerM; delete c.et;
   d.items.push(c);
@@ -909,7 +914,8 @@ export function yardSpot(y, x, yy) {
    walk round, moving the design over if it hangs off the west or south edge. */
 export function fitLand(d, S, extent, shrink, was = null) {
   // Land drawn to its own outline (a plot on the map) is what it is: it never grows or shrinks
-  if (!isFinite(extent.x0) || d.site.land || d.site.fenceLine) return false;
+  if (!isFinite(extent.x0) || d.site.land || d.site.fenceLine || lineHeld(d)) return false;
+  const line = holdPerimeter(d);   // (the fence, its gates and the lights along it go to the new line)
   const E = Math.max(3, ...S.yards.map(y => y.sf.E / 1000));
   const pad = d.site.fence + E + 3;
   const b = Object.assign({}, extent), { W: W0, D: D0 } = d.site, f = d.site.fence;
@@ -951,6 +957,7 @@ export function fitLand(d, S, extent, shrink, was = null) {
     const g = gate + (across ? dx : dy), t = side === 's' || side === 'e' ? g - f : (across ? W1 : D1) - f - g;
     d.site.gatePos = Math.min(1, Math.max(0, Math.round(t / len(W1, D1) * 1e5) / 1e5));
   }
+  line(d);
   return true;
 }
 

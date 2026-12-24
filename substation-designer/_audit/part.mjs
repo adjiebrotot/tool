@@ -102,7 +102,7 @@ if (!no3d) {
   const at = await page.evaluate(async ({ type, kv, Pin }) => {
     const M = await import('./js/model.js');
     const { DEFS } = await import('./js/library.js');
-    const d = M.blankDesign();
+    const d = M.bareDesign();
     d.site.W = 60; d.site.D = 60;
     const defn = DEFS[type];
     if (defn.kind === 'bay') {

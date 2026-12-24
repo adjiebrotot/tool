@@ -83,7 +83,7 @@ const res = await page.evaluate(async () => {
   for (const deg of [30, 60, 90, 120, 150]) for (const [W, R] of [[3.5, 6], [5.5, 12], [8, 15]]) for (const widen of [undefined, 'off']) {
     const name = (180 - deg) + '° turn, ' + W + ' m wide, R ' + R + (widen ? ', widening off' : '');
     try {
-      const d = M.normalise(M.blankDesign());
+      const d = M.normalise(M.bareDesign());
       d.site.W = 800; d.site.D = 800;
       const N = [400, 400], a = [N[0] - 250, N[1]], t = (180 - deg) * Math.PI / 180, b = [N[0] + 250 * Math.cos(t), N[1] + 250 * Math.sin(t)];
       const P = { W, R }; if (widen) P.widen = widen;
@@ -101,7 +101,7 @@ const res = await page.evaluate(async () => {
 
   // ---- A bend between short pieces: smaller arc, still one width, and a warning
   try {
-    const d = M.normalise(M.blankDesign());
+    const d = M.normalise(M.bareDesign());
     d.site.W = 200; d.site.D = 200;
     NET.addRoute(d, 'road', [86, 100], [100, 100], { P: { W: 5.5, R: 12 } }); NET.addRoute(d, 'road', [100, 100], [100, 114], { P: { W: 5.5, R: 12 } });
     const S = layout(d), all = bends(d, S);
@@ -114,7 +114,7 @@ const res = await page.evaluate(async () => {
 
   // ---- A piece whose far end is free gives the bend all of its length: the radius set is kept
   try {
-    const d = M.normalise(M.blankDesign());
+    const d = M.normalise(M.bareDesign());
     d.site.W = 200; d.site.D = 200;
     NET.addRoute(d, 'road', [80, 100], [100, 100], { P: { W: 5.5, R: 12 } }); NET.addRoute(d, 'road', [100, 100], [100, 120], { P: { W: 5.5, R: 12 } });
     const S = layout(d), all = bends(d, S);

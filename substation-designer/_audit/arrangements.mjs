@@ -6,7 +6,7 @@ import { runChecks } from '../builder/js/checks.js';
 import { area, xyToLL } from '../builder/js/plot.js';
 import { edgeRoom } from '../builder/js/clearances.js';
 import { layout } from '../builder/js/layout.js';
-import { blankDesign, normalise, figs } from '../builder/js/model.js';
+import { bareDesign, normalise, figs } from '../builder/js/model.js';
 import { bundleParts } from '../builder/js/parts/structures.js';
 
 const templates = JSON.parse(readFileSync(new URL('../builder/templates.json', import.meta.url)));
@@ -27,7 +27,7 @@ assert.ok(edgeRoom([3,15],[17,15],notch) < 0);
 assert.equal(edgeRoom([3,8],[17,8],notch), 1);
 // All four corners of this road are on the land, but its kerbs cross
 // the cutout. Moving the same piece below the notch must clear it.
-const bridge = blankDesign();
+const bridge = bareDesign();
 bridge.site.land = [[0,0],[100,0],[100,100],[65,100],[65,50],[35,50],[35,100],[0,100]];
 bridge.items.push({ id: 'rd', type: 'road', x: 50, y: 75, rot: 0, P: { W: 5, L: 70 } });
 const roadOutside = d => runChecks(layout(d),d).some(f => f.o === 'rd' && f.code === 'item-out');

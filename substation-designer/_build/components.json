@@ -7272,5 +7272,1184 @@
     "glb": 6652224
    }
   }
+ },
+ "security-fence": {
+  "name": "Security fence",
+  "desig": "FN1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "L",
+    "label": "Length",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "At least 1.8 m (IEC 61936-1), without the barbed wire.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fill",
+    "label": "Built of",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "chain": "the cheapest, and the easiest to cut.",
+     "weld": "stiff panels that stay flat without a top rail.",
+     "fine": "no finger or bolt cutter fits the opening.",
+     "pal": "hard to climb and slow to cut.",
+     "wall": "hides the yard and stops a vehicle or a fire better than mesh."
+    },
+    "opts": [
+     [
+      "chain",
+      "Chain link, 50 mm"
+     ],
+     [
+      "weld",
+      "Welded panels, 50 x 200 mm"
+     ],
+     [
+      "fine",
+      "Anti-climb mesh, 76 x 13 mm"
+     ],
+     [
+      "pal",
+      "Steel palisade"
+     ],
+     [
+      "wall",
+      "Precast concrete panels"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "top",
+    "label": "Along the top",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "out",
+      "Barbed wire, leaning out"
+     ],
+     [
+      "y",
+      "Barbed wire, leaning both ways"
+     ],
+     [
+      "coil",
+      "Razor wire coil"
+     ],
+     [
+      "none",
+      "Nothing"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "plinth",
+    "label": "Concrete plinth",
+    "unit": "",
+    "tip": "Stops anyone digging under.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "yes",
+      "Under the mesh"
+     ],
+     [
+      "no",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "signs",
+    "label": "Danger signs",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "yes",
+      "Every 40 m"
+     ],
+     [
+      "no",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tag",
+    "label": "Label on the plan",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "on",
+      "Shown"
+     ],
+     [
+      "off",
+      "Not shown"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "security-fence-chain-link-12x2-5m": {
+    "variant": "chain-link",
+    "size": "12x2-5m",
+    "title": "Security fence, Chain link, 12 m run, 2.5 m high",
+    "P": {
+     "L": 12,
+     "H": 2.5,
+     "fill": "chain",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.09,
+     "W": 0.09,
+     "H": 2.53
+    },
+    "glb": 130672
+   },
+   "security-fence-chain-link-12x3m": {
+    "variant": "chain-link",
+    "size": "12x3m",
+    "title": "Security fence, Chain link, 12 m run, 3 m high",
+    "P": {
+     "L": 12,
+     "H": 3,
+     "fill": "chain",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.09,
+     "W": 0.09,
+     "H": 3.03
+    },
+    "glb": 141028
+   },
+   "security-fence-welded-12x2-5m": {
+    "variant": "welded",
+    "size": "12x2-5m",
+    "title": "Security fence, Welded panels, 12 m run, 2.5 m high",
+    "P": {
+     "L": 12,
+     "H": 2.5,
+     "fill": "weld",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.06,
+     "W": 0.06,
+     "H": 2.52
+    },
+    "glb": 96528
+   },
+   "security-fence-welded-12x3m": {
+    "variant": "welded",
+    "size": "12x3m",
+    "title": "Security fence, Welded panels, 12 m run, 3 m high",
+    "P": {
+     "L": 12,
+     "H": 3,
+     "fill": "weld",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.06,
+     "W": 0.06,
+     "H": 3.02
+    },
+    "glb": 101788
+   },
+   "security-fence-anti-climb-12x2-5m": {
+    "variant": "anti-climb",
+    "size": "12x2-5m",
+    "title": "Security fence, Anti-climb, 12 m run, 2.5 m high",
+    "P": {
+     "L": 12,
+     "H": 2.5,
+     "fill": "fine",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.07,
+     "W": 0.07,
+     "H": 2.52
+    },
+    "glb": 114568
+   },
+   "security-fence-anti-climb-12x3m": {
+    "variant": "anti-climb",
+    "size": "12x3m",
+    "title": "Security fence, Anti-climb, 12 m run, 3 m high",
+    "P": {
+     "L": 12,
+     "H": 3,
+     "fill": "fine",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.07,
+     "W": 0.07,
+     "H": 3.02
+    },
+    "glb": 120884
+   },
+   "security-fence-palisade-12x2-5m": {
+    "variant": "palisade",
+    "size": "12x2-5m",
+    "title": "Security fence, Palisade, 12 m run, 2.5 m high",
+    "P": {
+     "L": 12,
+     "H": 2.5,
+     "fill": "pal",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.05,
+     "W": 0.1,
+     "H": 2.52
+    },
+    "glb": 174308
+   },
+   "security-fence-palisade-12x3m": {
+    "variant": "palisade",
+    "size": "12x3m",
+    "title": "Security fence, Palisade, 12 m run, 3 m high",
+    "P": {
+     "L": 12,
+     "H": 3,
+     "fill": "pal",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.05,
+     "W": 0.1,
+     "H": 3.02
+    },
+    "glb": 174292
+   },
+   "security-fence-concrete-12x2-5m": {
+    "variant": "concrete",
+    "size": "12x2-5m",
+    "title": "Security fence, Concrete, 12 m run, 2.5 m high",
+    "P": {
+     "L": 12,
+     "H": 2.5,
+     "fill": "wall",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.16,
+     "W": 0.16,
+     "H": 2.55
+    },
+    "glb": 85384
+   },
+   "security-fence-concrete-12x3m": {
+    "variant": "concrete",
+    "size": "12x3m",
+    "title": "Security fence, Concrete, 12 m run, 3 m high",
+    "P": {
+     "L": 12,
+     "H": 3,
+     "fill": "wall",
+     "top": "out",
+     "plinth": "yes",
+     "signs": "yes",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.16,
+     "W": 0.16,
+     "H": 3.05
+    },
+    "glb": 86664
+   }
+  }
+ },
+ "security-gate": {
+  "name": "Gate",
+  "desig": "GT1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "kind",
+    "label": "Opens",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "swing2",
+      "Two leaves, swinging"
+     ],
+     [
+      "swing",
+      "One leaf, swinging"
+     ],
+     [
+      "slide",
+      "Sliding"
+     ],
+     [
+      "ped",
+      "Pedestrian"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Width",
+    "unit": "m",
+    "tip": "From post to post. Transformer delivery takes 6 m or more.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fill",
+    "label": "Built of",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "chain",
+      "Chain link, 50 mm"
+     ],
+     [
+      "weld",
+      "Welded panels, 50 x 200 mm"
+     ],
+     [
+      "fine",
+      "Anti-climb mesh, 76 x 13 mm"
+     ],
+     [
+      "pal",
+      "Steel palisade"
+     ],
+     [
+      "sheet",
+      "Steel sheet"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "open",
+    "label": "Swings",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "out": "it sweeps the road, so allow for a waiting vehicle."
+    },
+    "opts": [
+     [
+      "in",
+      "Into the site"
+     ],
+     [
+      "out",
+      "Out to the road"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "hand",
+    "label": "Hinge or slide side",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "l",
+      "Left, from outside"
+     ],
+     [
+      "r",
+      "Right, from outside"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "drive",
+    "label": "Worked",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "man",
+      "By hand"
+     ],
+     [
+      "mot",
+      "By a motor"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "acc",
+    "label": "Access control",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "Padlock only"
+     ],
+     [
+      "card",
+      "Card reader"
+     ],
+     [
+      "com",
+      "Card reader and intercom"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "barb",
+    "label": "Barbed wire on top",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "yes",
+      "Four strands"
+     ],
+     [
+      "no",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "board",
+    "label": "Site name board",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "On the left, from outside"
+     ],
+     [
+      "r",
+      "On the right, from outside"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tag",
+    "label": "Label on the plan",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "on",
+      "Shown"
+     ],
+     [
+      "off",
+      "Not shown"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "security-gate-double-2-5m": {
+    "variant": "double",
+    "size": "2-5m",
+    "title": "Security gate, Two leaves, 2.5 m high",
+    "P": {
+     "kind": "swing2",
+     "W": 6,
+     "H": 2.5,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 6.15,
+     "W": 2.94,
+     "H": 2.8
+    },
+    "glb": 142952
+   },
+   "security-gate-double-3m": {
+    "variant": "double",
+    "size": "3m",
+    "title": "Security gate, Two leaves, 3 m high",
+    "P": {
+     "kind": "swing2",
+     "W": 6,
+     "H": 3,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 6.15,
+     "W": 2.94,
+     "H": 3.3
+    },
+    "glb": 142928
+   },
+   "security-gate-single-2-5m": {
+    "variant": "single",
+    "size": "2-5m",
+    "title": "Security gate, One leaf, 2.5 m high",
+    "P": {
+     "kind": "swing",
+     "W": 4,
+     "H": 2.5,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 4.15,
+     "W": 3.86,
+     "H": 2.8
+    },
+    "glb": 111508
+   },
+   "security-gate-single-3m": {
+    "variant": "single",
+    "size": "3m",
+    "title": "Security gate, One leaf, 3 m high",
+    "P": {
+     "kind": "swing",
+     "W": 4,
+     "H": 3,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 4.15,
+     "W": 3.86,
+     "H": 3.3
+    },
+    "glb": 111484
+   },
+   "security-gate-sliding-2-5m": {
+    "variant": "sliding",
+    "size": "2-5m",
+    "title": "Security gate, Sliding, 2.5 m high",
+    "P": {
+     "kind": "slide",
+     "W": 6,
+     "H": 2.5,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "mot",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.18,
+     "W": 1.14,
+     "H": 2.8
+    },
+    "glb": 137412
+   },
+   "security-gate-sliding-3m": {
+    "variant": "sliding",
+    "size": "3m",
+    "title": "Security gate, Sliding, 3 m high",
+    "P": {
+     "kind": "slide",
+     "W": 6,
+     "H": 3,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "mot",
+     "acc": "none",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 12.18,
+     "W": 1.14,
+     "H": 3.3
+    },
+    "glb": 137380
+   },
+   "security-gate-pedestrian-2-5m": {
+    "variant": "pedestrian",
+    "size": "2-5m",
+    "title": "Security gate, Pedestrian, 2.5 m high",
+    "P": {
+     "kind": "ped",
+     "W": 1.3,
+     "H": 2.5,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "card",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.4,
+     "W": 1.22,
+     "H": 2.65
+    },
+    "glb": 105780
+   },
+   "security-gate-pedestrian-3m": {
+    "variant": "pedestrian",
+    "size": "3m",
+    "title": "Security gate, Pedestrian, 3 m high",
+    "P": {
+     "kind": "ped",
+     "W": 1.3,
+     "H": 3,
+     "fill": "chain",
+     "open": "in",
+     "hand": "l",
+     "drive": "man",
+     "acc": "card",
+     "barb": "yes",
+     "board": "none",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.4,
+     "W": 1.22,
+     "H": 3.15
+    },
+    "glb": 105756
+   }
+  }
+ },
+ "lighting-pole": {
+  "name": "Lighting pole",
+  "desig": "LP1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "To the floodlights.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "n",
+    "label": "Floodlights",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "aim",
+    "label": "Aimed",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "one",
+      "One way"
+     ],
+     [
+      "two",
+      "Both ways"
+     ],
+     [
+      "all",
+      "All round"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "dip",
+    "label": "Below level",
+    "unit": "°",
+    "tip": "Steeper throws less glare over the fence and lights less ground.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "watt",
+    "label": "Each floodlight",
+    "unit": "W",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "low",
+    "label": "To service it",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "hinge": "keep the ground it lies on clear."
+    },
+    "opts": [
+     [
+      "winch",
+      "The head comes down on a winch"
+     ],
+     [
+      "hinge",
+      "The pole hinges down"
+     ],
+     [
+      "fixed",
+      "Reached from a platform"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tag",
+    "label": "Label on the plan",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "on",
+      "Shown"
+     ],
+     [
+      "off",
+      "Not shown"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "lighting-pole-4m": {
+    "variant": "",
+    "size": "4m",
+    "title": "Lighting pole, 4 m",
+    "P": {
+     "H": 4,
+     "n": 1,
+     "aim": "one",
+     "dip": 40,
+     "watt": 60,
+     "low": "fixed",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.4,
+     "W": 1,
+     "H": 4.11
+    },
+    "glb": 46940
+   },
+   "lighting-pole-10m": {
+    "variant": "",
+    "size": "10m",
+    "title": "Lighting pole, 10 m",
+    "P": {
+     "H": 10,
+     "n": 2,
+     "aim": "one",
+     "dip": 40,
+     "watt": 200,
+     "low": "winch",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.8,
+     "W": 1.8,
+     "H": 10.12
+    },
+    "glb": 116540
+   },
+   "lighting-pole-25m": {
+    "variant": "",
+    "size": "25m",
+    "title": "Lighting pole, 25 m",
+    "P": {
+     "H": 25,
+     "n": 6,
+     "aim": "all",
+     "dip": 40,
+     "watt": 500,
+     "low": "winch",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.8,
+     "W": 1.8,
+     "H": 25.11
+    },
+    "glb": 167032
+   }
+  }
+ },
+ "cctv-camera": {
+  "name": "CCTV camera",
+  "desig": "CAM1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cam",
+    "label": "Camera",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "fix",
+      "Fixed"
+     ],
+     [
+      "ptz",
+      "Dome that turns"
+     ],
+     [
+      "both",
+      "Fixed and dome"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ir",
+    "label": "Infrared lamp",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "yes",
+      "Under the camera"
+     ],
+     [
+      "no",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fov",
+    "label": "Field of view",
+    "unit": "°",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "far",
+    "label": "Reach",
+    "unit": "m",
+    "tip": "As far as it still shows a person.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "low",
+    "label": "To service it",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "hinge",
+      "The pole hinges down"
+     ],
+     [
+      "fixed",
+      "Reached from a platform"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cover",
+    "label": "Coverage on the plan",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "off",
+      "Not shown"
+     ],
+     [
+      "on",
+      "Shown"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tag",
+    "label": "Label on the plan",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "on",
+      "Shown"
+     ],
+     [
+      "off",
+      "Not shown"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "cctv-camera-fixed-4m": {
+    "variant": "fixed",
+    "size": "4m",
+    "title": "CCTV camera, Fixed, 4 m",
+    "P": {
+     "H": 4,
+     "cam": "fix",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "fixed",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.49,
+     "W": 1,
+     "H": 4
+    },
+    "glb": 117056
+   },
+   "cctv-camera-fixed-6m": {
+    "variant": "fixed",
+    "size": "6m",
+    "title": "CCTV camera, Fixed, 6 m",
+    "P": {
+     "H": 6,
+     "cam": "fix",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "hinge",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.51,
+     "W": 1,
+     "H": 6
+    },
+    "glb": 132188
+   },
+   "cctv-camera-dome-4m": {
+    "variant": "dome",
+    "size": "4m",
+    "title": "CCTV camera, Dome, 4 m",
+    "P": {
+     "H": 4,
+     "cam": "ptz",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "fixed",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.2,
+     "W": 1.2,
+     "H": 4
+    },
+    "glb": 108496
+   },
+   "cctv-camera-dome-6m": {
+    "variant": "dome",
+    "size": "6m",
+    "title": "CCTV camera, Dome, 6 m",
+    "P": {
+     "H": 6,
+     "cam": "ptz",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "hinge",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.2,
+     "W": 1.2,
+     "H": 6
+    },
+    "glb": 122192
+   },
+   "cctv-camera-both-4m": {
+    "variant": "both",
+    "size": "4m",
+    "title": "CCTV camera, Fixed and dome, 4 m",
+    "P": {
+     "H": 4,
+     "cam": "both",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "fixed",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.76,
+     "W": 1,
+     "H": 4
+    },
+    "glb": 128872
+   },
+   "cctv-camera-both-6m": {
+    "variant": "both",
+    "size": "6m",
+    "title": "CCTV camera, Fixed and dome, 6 m",
+    "P": {
+     "H": 6,
+     "cam": "both",
+     "ir": "yes",
+     "fov": 60,
+     "far": 40,
+     "low": "hinge",
+     "cover": "off",
+     "tag": "off"
+    },
+    "dims": {
+     "L": 1.76,
+     "W": 1,
+     "H": 6
+    },
+    "glb": 144012
+   }
+  }
  }
 }

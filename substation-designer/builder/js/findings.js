@@ -33,7 +33,9 @@ export function settle(list, d) {
   const by = new Map((d.accept || []).map(a => [a.key, a])), st = statusMap(d), n = new Map();
   for (const c of list) {
     // (two findings of one rule about the same things: told apart by their order)
-    let k = keyOf(c); const i = n.get(k) || 0; n.set(k, i + 1); if (i) k += '#' + (i + 1);
+    // (a finding about the fence was about the whole of it once: accepted then, it is still)
+    let k = keyOf(c); if (c.code && by.has(c.code + '|')) k = c.code + '|';
+    const i = n.get(k) || 0; n.set(k, i + 1); if (i) k += '#' + (i + 1);
     c.key = k; delete c.acc; delete c.changed; delete c.gone;
     if (c.sev === 'info') continue;
     const a = by.get(k), ids = idsOf(c).filter(id => st.has(id));

@@ -19,7 +19,7 @@ import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardG
 import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
 import { isIndoor, lineup } from './indoor.js';
-import { layoutItem } from './layout.js';
+import { layout, layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
@@ -28,6 +28,7 @@ import { isTx, isLow, outlineOf, cabled, resistorsOf } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
 import * as NET from './net.js';
+import { isEmpty, isSecurity, lineHeld, lay, mirror, placeWatch, clearWatch, PERIMETER, WATCH } from './perimeter.js';
 import { sigOf } from './sldedit.js';
 import { bearingVec } from './lines.js';
 
@@ -39,9 +40,9 @@ const CIVIL = new Set(['road', 'trench', 'duct', 'bld', 'mast']);
 // A site drawn on the diagram from nothing, and nothing of it placed on the plan by hand yet
 export function isFresh(d) {
   const a = d.arr;
-  if (!a || !a.fresh || (!d.yards.length && !d.items.length)) return false;
+  if (!a || !a.fresh || isEmpty(d)) return false;
   const np = new Set(a.np || []);
-  return d.yards.every(y => np.has(y.id)) && d.items.every(i => np.has(i.id));
+  return d.yards.every(y => np.has(y.id)) && d.items.every(i => np.has(i.id) || isSecurity(i));
 }
 
 /* ---- The yard's own frame: u along the busbars, s across them ------------------------------ */
@@ -648,7 +649,7 @@ function layIn({ d, S }) {
 /* ---- Arrange --------------------------------------------------------------------------------
    Gives { text, warn } to tell the reader what it did. */
 export function arrange(d) {
-  if (!d.yards.length && !d.items.length) return { text: 'There is nothing to lay out yet.' };
+  if (isEmpty(d)) return { text: 'There is nothing to lay out yet.' };
   // (what is pinned or stands there already keeps its place: the rest is arranged round it)
   const before = sigOf(d), hold = heldIds(d), fresh = isFresh(d) && !hold.size;
   const np = new Set((d.arr && d.arr.np) || []), nw = new Set((d.arr && d.arr.nw) || []);
@@ -685,7 +686,7 @@ function whole(d) {
   const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', masts: false, kiosks: true, plainLines: true });
   let ctx = null, list = [];
   // (the site works the reader has drawn already, which Arrange leaves to them)
-  const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine;
+  const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine || lineHeld(d);
   sizeYards(d, feeds, outdoor);
   const plantRow = y => {
     const txSide = y.scheme === 'mtb' ? 1 : -1;
@@ -755,7 +756,7 @@ function whole(d) {
      service transformers and the standby generators go where the builder puts its own, by their
      transformers and behind the control building, once the roads are down (fitSite, ctx.keep);
      the rest, and all of it without the works, by the works. */
-  const loose = d.items.filter(it => !laid.has(it.id) && !CIVIL.has(it.type) && it.type !== 'kiosk');
+  const loose = d.items.filter(it => !laid.has(it.id) && !CIVIL.has(it.type) && it.type !== 'kiosk' && !isSecurity(it));
   const keep = { ner: new Map(), aux: [], dg: [] }, kept = [];
   if (works) for (const it of loose) {
     const K = { it, hx: 0, hy: 0 };
@@ -781,7 +782,12 @@ function whole(d) {
   let site = false, warn = false;
   if (works) {
     const sheet = d.draw.sheet;
-    d.items = d.items.filter(it => !held.has(it));
+    // (the fence is laid round the works again once they stand, made as the one there is)
+    const line = d.items.filter(it => PERIMETER.has(it.type)), like = line.find(it => it.type === 'fence');
+    // (and lit and watched anew, but for a pole pinned where it is)
+    const poles = d.items.filter(it => WATCH.has(it.type) && !it.pin), had = t => poles.some(it => it.type === t);
+    d.items = d.items.filter(it => !held.has(it) && !PERIMETER.has(it.type) && !poles.includes(it));
+    d.site.raw = true;
     ners();
     ctx.keep = keep;
     try {
@@ -806,9 +812,18 @@ function whole(d) {
       }
       if (site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), false); }
     }
+    if (!line.length) delete d.site.raw;
+    else {
+      lay(d);
+      if (like && like.P) for (const it of d.items) if (it.type === 'fence') it.P = Object.assign({}, it.P, like.P, { L: it.P.L });
+    }
+    const none = !poles.length && !d.items.some(it => WATCH.has(it.type));
+    if (site) try { placeWatch(d, layout(d, { drawingOnly: true }), { lights: none || had('light'), cameras: none || had('cctv') }); } catch (e) { console.error(e); }
+    else d.items.push(...poles);
   }
   if (!site) for (const b of [own, own2]) if (b) placeEast(d, b);
   if (!site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), !civil); }
+  mirror(d);
   const n = d.yards.length, k = laid.size;
   return {
     text: 'Laid out ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ' and ' + k + ' plant item' + (k === 1 ? '' : 's') : '') + (site ? ', with the roads, buildings and trenches' : '') + '.' + (warn ? ' The roads and buildings did not fit round it.' : ''),
@@ -911,6 +926,8 @@ function repair(d, np, nw, hold) {
   for (const it of d.items) if (np.has(it.id)) ids.add(it.id);
   back(d);
   const S = (ids.size && clearRoutes(d, ids, null, hold)) || layoutPlant(d);
-  E.fitLand(d, S, extent(d, S), false);
+  // (and the lights and cameras off all of it, once more where the land went out and took its fence along)
+  if (ids.size) clearWatch(d, S);
+  if (E.fitLand(d, S, extent(d, S), false) && ids.size) clearWatch(d, layoutPlant(d));
   return {};
 }

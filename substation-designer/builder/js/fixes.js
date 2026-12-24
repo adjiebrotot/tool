@@ -16,8 +16,9 @@ import { layout } from './layout.js';
 import { bareBays, placeFor, trenchTo, trenchWith, mastsFor } from './cableway.js';
 import { statusMap } from './status.js';
 import { sdist } from './plot.js';
-import { gateAt, setGate, meet } from './grips.js';
-import { endsOf } from './net.js';
+import { crossing, gateForRoad, mainGate, gateSpot, gateLike, fenceRound, PERIMETER, mirror } from './perimeter.js';
+import { endsOf, setEnds } from './net.js';
+import { meet } from './grips.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
 const up = (v, s) => R2(Math.ceil(v / s - 1e-6) * s);
@@ -142,7 +143,18 @@ export function fixesOf(S, d, c) {
   } else if (c.code === 'shield-out' || c.code === 'no-shield') {
     fix('Put masts where they are needed', 'On clear ground, each where it shields the most, until the rolling sphere touches no conductor', D => mastsFor(D, S)[0]);
   } else if (c.code === 'road-fence' && f && f.item) {
-    fix('Move the gate to it', '', D => { const e = endsOf(D.items.find(i => i.id === c.o)), F = S.site.fence, p = F.map((a, i) => meet(e[0], e[1], a, F[(i + 1) % F.length])).find(Boolean); setGate(D.site, gateAt(D.site, p)); return 'site'; });
+    const g = mainGate(d), used = g && d.items.some(i => i.type === 'road' && i.id !== c.o && meet(...endsOf(i), g.a, g.b));
+    if (crossing(d, [c.o])) {
+      if (g && !g.ped && !used && !g.it.pin && g.it.st !== 'ex') fix('Move ' + (g.it.desig || 'the gate') + ' to it', '', D => gateForRoad(D, [c.o]));
+      fix('Put a gate there', '', D => gateForRoad(D, [c.o], true));
+    }
+  } else if (c.code === 'gate-loose' && f && f.item) {
+    const W = resolveParams(DEFS.gate, f.item.P || {}, {}).W, to = gateSpot(d, [f.item.x, f.item.y], W, { r: 25, skip: c.o });
+    if (to) fix('Set it in the nearest fence', '', D => { const it = findAny(D, c.o).item; Object.assign(it, { x: to.p[0], y: to.p[1], rot: to.rot }); it.P = Object.assign({}, it.P, gateLike(to.P)); return it.id; });
+  } else if (c.code === 'fence-open') {
+    fix('Close it with a fence', '', D => { const it = Object.assign(JSON.parse(JSON.stringify(D.items.find(i => i.type === 'fence'))), { id: nextId(D, 'i') }); delete it.pin; delete it.st; setEnds(it, ...S.site.gap); D.items.push(it); return it.id; });
+  } else if (c.code === 'fence-none' && !d.items.some(i => i.type === 'fence')) {
+    fix('Put one round it', '', D => { fenceRound(D); return D.items.find(i => i.type === 'fence').id; });
   } else if (c.code === 'no-kiosk') {
     const bare = bareBays(S).map(b => b.id), kiosks = d.items.filter(i => i.type === 'kiosk');
     if (!bare.includes(c.o)) return out;
@@ -160,7 +172,7 @@ export function fixesOf(S, d, c) {
     if (w) fix('Lay a trench for it', w.pts ? 'Its bends taken out: from the trenches there are, the shortest way to its two ends' : 'The shortest way to its two ends, from the trenches there are', D => { const v = D.wires.find(q => q.id === c.o); delete v.pts; trenchWith(D, S, v); return v.id; });
   } else if (c.code === 'fence-low' || c.code === 'fence-au') {
     const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
-    fix('Raise it to ' + num(h) + ' m', '', D => { D.site.fenceH = h; return 'site'; });
+    fix('Raise it to ' + num(h) + ' m', '', D => { for (const it of D.items) if (PERIMETER.has(it.type) && resolveParams(DEFS[it.type], it.P || {}, {}).H < h) it.P = Object.assign({}, it.P, { H: h }); mirror(D); return c.o; });
   }
   return out;
 }

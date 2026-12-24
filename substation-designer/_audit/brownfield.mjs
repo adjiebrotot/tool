@@ -43,7 +43,7 @@ export function brownfield(src) {
 // Every scheme drawn by hand, bay by bay, its busbars turned and bent
 export function arrangementsByHand() {
   return Object.keys(M.SCHEMES).map(scheme => {
-    const d = M.blankDesign(); d.site.W = 260; d.site.D = 260;
+    const d = M.bareDesign(); d.site.W = 260; d.site.D = 260;
     const y = M.newYard(d, 132, { scheme, x: 90, y: 100 }); d.yards.push(y);
     if (!y.buses.length) E.addBus(d, y.id);
     for (const k of ['line', 'tx', 'line', 'cable']) E.addBay(d, y, k);

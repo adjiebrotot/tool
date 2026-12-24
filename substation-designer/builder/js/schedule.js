@@ -10,6 +10,7 @@ import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
+import { isSecurity } from './perimeter.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -83,7 +84,7 @@ export function schedule(S, d) {
   const items = new Map();
   for (const R of Object.values(S.items)) {
     const it = R.item, P = R.P;
-    if (['road', 'trench', 'fw', 'barrier'].includes(it.type)) continue;
+    if (['road', 'trench', 'fw', 'barrier'].includes(it.type) || isSecurity(it)) continue;
     let spec = '', desc = '';
     if (isTx(it.type)) {
       const three = it.type === 'tx3';
@@ -114,18 +115,10 @@ export function schedule(S, d) {
   for (const e of items.values()) { e.desig = e.ds.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; }
   rows.push(...items.values());
   // Site works
-  const st = S.site, f = st.fence, fl = (st.poly ? perimeter(f) : 2 * ((f[1][0] - f[0][0]) + (f[2][1] - f[1][1]))) - (d.site.gateW || 0) - (st.ped ? 1.3 : 0);
+  const st = S.site, f = st.fence;
   if (st.poly) rows.push({ group: 'Site works', desig: '', item: 'Land', spec: st.boundary.length + ' corners, ' + r1(perimeter(st.boundary)) + ' m round, ' + d.site.W + ' × ' + d.site.D + ' m across', unit: 'm²', qty: r1(Math.abs(area(st.boundary))) });
   else rows.push({ group: 'Site works', desig: '', item: 'Land', spec: d.site.W + ' × ' + d.site.D + ' m', unit: 'm²', qty: r1(d.site.W * d.site.D) });
-  rows.push({ group: 'Site works', desig: '', item: 'Perimeter fence', spec: d.site.fenceH + ' m high, wire mesh on a concrete plinth, five strands of barbed wire', unit: 'm', qty: r1(Math.max(0, fl)) });
-  rows.push({ group: 'Site works', desig: '', item: 'Gate', spec: d.site.gateW + ' m wide', unit: 'no.', qty: d.site.gateW > 0 ? 1 : 0 });
-  if (st.ped) rows.push({ group: 'Site works', desig: '', item: 'Pedestrian gate', spec: '1.2 m clear, beside the vehicle gate', unit: 'no.', qty: 1 });
-  const masts = (st.lights || []).filter(l => l[2] !== 'pole').length, poles = (st.lights || []).filter(l => l[2] === 'pole').length;
-  if (masts) rows.push({ group: 'Site works', desig: '', item: 'Floodlight mast', spec: '10 m, two floodlights, lowering winch', unit: 'no.', qty: masts });
-  if (poles) rows.push({ group: 'Site works', desig: '', item: 'Perimeter lighting pole', spec: '4 m, one floodlight, 3 m inside the fence', unit: 'no.', qty: poles });
-  const cams = (st.cctv || []).filter(c => c[2] === 'camera').length;
-  if (cams) rows.push({ group: 'Site works', desig: '', item: 'CCTV pole', spec: '6 m, hinged, camera and IR floodlight', unit: 'no.', qty: cams });
-  if ((st.cctv || []).some(c => c[2] === 'reader')) rows.push({ group: 'Site works', desig: '', item: 'Access control', spec: 'card reader at the gate', unit: 'no.', qty: 1 });
+  rows.push(...securityRows(S, of));
   if (S.ew && S.ew.n) rows.push({ group: 'Site works', desig: '', item: 'Shield wire', spec: 'galvanised steel strand, 7/3.25 mm, clamped and bonded to the structure peaks, ' + S.ew.n + ' spans', unit: 'm', qty: r1(S.ew.len) });
   if (st.grid) {
     rows.push({ group: 'Site works', desig: '', item: 'Earth grid', spec: 'bare copper 0.6 m deep, ' + st.grid.mesh + ' m mesh, grading ring 1 m outside the fence', unit: 'm', qty: r1(st.grid.len) });
@@ -161,6 +154,38 @@ export function schedule(S, d) {
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; r.status = sm.any ? STATUS[r.st || 'new'].name : ''; delete r.st; }
   return rows;
+}
+
+/* The fence by the metre, less its gates; each gate, lighting pole and camera pole by what it is.
+   Pieces built alike share a row, their tags with them (LP1 to LP12 as a range) */
+const FILL = { chain: 'chain link', weld: 'welded mesh panels', fine: 'anti-climb mesh', pal: 'steel palisade', wall: 'precast concrete panels', sheet: 'steel sheet' };
+const TOPS = { out: ', five strands of barbed wire', y: ', barbed wire on arms both ways', coil: ', razor wire coil' };
+function securityOf(R) {
+  const P = R.P, t = R.item.type, n = P.n > 1 ? P.n + ' floodlights' : 'one floodlight', low = { winch: ', lowering winch', hinge: ', hinged' }[P.low] || '';
+  if (t === 'fence') return ['Perimeter fence', P.H + ' m high, ' + FILL[P.fill] + (P.fill !== 'wall' && P.plinth === 'yes' ? ' on a concrete plinth' : '') + (TOPS[P.top] || '')];
+  if (t === 'gate') return [P.kind === 'ped' ? 'Pedestrian gate' : 'Gate', P.W + ' m wide, ' + P.H + ' m high, ' + ({ swing2: 'two leaves', swing: 'one leaf', slide: 'sliding', ped: 'one leaf' })[P.kind] + ', ' + FILL[P.fill] + (P.kind !== 'ped' && P.drive === 'mot' ? ', motor drive' : '') + ({ card: ', card reader', com: ', card reader and intercom' }[P.acc] || '')];
+  if (t === 'light') return [P.H >= 20 ? 'High mast light' : 'Lighting pole', P.H + ' m, ' + n + ' of ' + P.watt + ' W' + low];
+  return ['CCTV pole', P.H + ' m' + low + ', ' + ({ fix: 'fixed camera', ptz: 'dome camera', both: 'fixed and dome cameras' })[P.cam] + (P.cam !== 'ptz' && P.ir === 'yes' ? ' with infrared lamp' : '')];
+}
+function securityRows(S, of) {
+  const rows = new Map(), num = s => { const m = /^(.*?)(\d+)$/.exec(s); return m ? [m[1], +m[2]] : null; };
+  const order = ['fence', 'gate', 'light', 'cctv'], all = Object.values(S.items).filter(R => isSecurity(R.item)).sort((a, b) => order.indexOf(a.item.type) - order.indexOf(b.item.type));
+  for (const R of all) {
+    const [item, spec] = securityOf(R), k = [of(R.item.id), item, spec].join('|');
+    const e = rows.get(k) || { st: of(R.item.id), group: 'Site works', desig: '', ds: new Set(), item, spec, unit: R.item.type === 'fence' ? 'm' : 'no.', qty: 0 };
+    e.qty += R.item.type === 'fence' ? (R.out.len != null ? R.out.len : R.P.L) : 1;
+    e.ds.add(R.item.desig || R.defn.desig);
+    rows.set(k, e);
+  }
+  for (const e of rows.values()) {
+    const t = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), out = [];
+    for (let i = 0, j; i < t.length; i = j + 1) {
+      for (j = i; j + 1 < t.length; j++) { const a = num(t[j]), b = num(t[j + 1]); if (!a || !b || a[0] !== b[0] || b[1] !== a[1] + 1) break; }
+      out.push(...(j - i >= 2 ? [t[i] + ' to ' + t[j]] : t.slice(i, j + 1)));
+    }
+    e.desig = out.join(', '); e.qty = r1(e.qty); delete e.ds;
+  }
+  return [...rows.values()];
 }
 
 /* A switchboard is bought as panels: one row for each kind of panel at each rating, what it holds

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate } from '../builder/js/generator.js';
 import { layout } from '../builder/js/layout.js';
-import { normalise, findAny, newEl, newYard, blankDesign } from '../builder/js/model.js';
+import { normalise, findAny, newEl, newYard, bareDesign } from '../builder/js/model.js';
 import { retermLine } from '../builder/js/edit.js';
 import { sldScene } from '../builder/js/sld.js';
 import { bundleN } from '../builder/js/parts/structures.js';
@@ -90,7 +90,7 @@ for (const [id, { design, options }] of Object.entries(presets)) {
 
 // A turned yard with two adjacent lines exercises the steel monopole and quad bundles.
 for (const kv of [66, 500]) {
-  const design = blankDesign(), yard = newYard(design, kv, { rot: 90, x: 60, y: 5 });
+  const design = bareDesign(), yard = newYard(design, kv, { rot: 90, x: 60, y: 5 });
   design.yards.push(yard);
   for (const col of [0, 1]) yard.bays.push({ id: 'b' + col, kind: 'line', name: 'Line ' + col, col, side: 1,
     eq: [newEl(design, 'gantry', 20)] });

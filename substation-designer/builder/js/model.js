@@ -34,15 +34,21 @@
    accept [{ key, why, by, date, title, text }]  the findings accepted with a reason (findings.js)
    arr    { np?[], nw?[], fresh? }  the single line diagram drawn ahead of the plan: what it changed
                          (np) and added (nw) that the plan has not laid out yet; absent, none
-   site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, e0?, n0?, ..., land?, fenceLine?, gateEdge?, geo? }
+   site   { W, D, fence, fenceH, gateSide, gatePos, gateW, north, e0?, n0?, ..., land?, fenceLine?, gateEdge?, geo?, raw?, watch? }
           e0, n0: the land's south-west corner on the designer's own grid; absent, 0, 0
           land, fenceLine: outlines of any shape (plot.js); without them the land is W by D and
-          the fence is set in from it by fence, as before they existed                        */
+          the fence is set in from it by fence, as before they existed
+          fenceH, gateSide, gatePos, gateW, gateEdge, fenceLine: the fence and its main gate, read off
+          the fence and gate items (perimeter.js mirror). Before version 4 they were the fence itself,
+          and the items are made from them; raw, true while a design has only them (the generator)
+          watch: true, an older design whose lighting and cameras, once drawn by themselves, are
+          still to be put down as items (perimeter.js placeWatch, once it is laid out)          */
 
 import { CLASSES, classOf, yardClass, levelsFor, ratingsOf, umFor, safety, CLR, BASES, KV_MAX } from './classes.js';
 import { DEFS, resolveParams } from './library.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { cleanPg, settleLand } from './plot.js';
+import { lay, mirror } from './perimeter.js';
 import { cleanStyle } from './drawstyle.js';
 import { windOf, isTx, resistorsOf } from './windings.js';
 import { cleanWire } from './parts/connection.js';
@@ -55,7 +61,8 @@ import { cleanSheetSet, viewIn, pruneSheets } from './sheetset.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
-export const VERSION = 3;
+/* 4: the fence, the gates, the lighting poles and the cameras are items. */
+export const VERSION = 4;
 
 export const SCHEMES = {
   sbb: 'Single busbar',
@@ -84,11 +91,14 @@ export function teeOf(eq, side) {
   return brk.length < 2 ? null : run[brk[side === 'A' ? 1 : brk.length - 1] - 2] || null;
 }
 
-export function blankDesign() {
+// A new design: its land, fenced, with a gate in the fence and nothing in it yet
+export const blankDesign = () => lay(bareDesign());
+// The same with the fence and the gate as the site's keys alone, for the generator to work on
+export function bareDesign() {
   return {
     v: VERSION,
     meta: { title: 'New substation', project: '', client: '', dwg: 'SD-001', drawn: '', checked: '', approved: '', date: today(), status: 'Concept, not for construction', site: '', designed: '' },
-    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0, ew: 'none' },
+    site: { W: 120, D: 90, fence: 3, fenceH: 2.5, gateSide: 's', gatePos: 0.5, gateW: 6, north: 0, Rs: 24, rho: 100, mesh: 0, ew: 'none', raw: true },
     // (ew: no shield wire but those run by hand. A saved design without the key has the ones it was
     // drawn with, normalise)
     // A new design leaves the earth grid off the drawings (draw.egrid false); a saved one without
@@ -264,8 +274,8 @@ export function newEl(d, type, x, extra = {}) {
 /* Read any design (the cache, a file, an old version) into the current shape. Unknown keys are
    dropped, missing ones take their defaults, and nothing here throws on bad input. */
 export function normalise(src) {
-  const d = blankDesign();
-  if (!src || typeof src !== 'object') return d;
+  if (!src || typeof src !== 'object') return blankDesign();
+  const d = bareDesign();
   const num = (v, def) => (isFinite(+v) && v !== null && v !== '' ? +v : def);
   const str = (v, def) => (typeof v === 'string' ? v : def);
   Object.keys(d.meta).forEach(k => { if (src.meta && typeof src.meta[k] === 'string') d.meta[k] = src.meta[k]; });
@@ -423,6 +433,11 @@ export function normalise(src) {
   if (marks.length) d.marks = marks;
   migrateBends(d, bends);
   settleLand(d);
+  // The fence and its gate: items since version 4, made from the site's keys in a design from before
+  // it, whose lighting and cameras come with them (watch)
+  const old = !(num(src.v, 1) >= 4) || (src.site && src.site.raw === true);
+  if (old && !d.items.some(i => i.type === 'fence')) { lay(d); if (!(num(src.v, 1) >= 4) || src.site.watch === true) d.site.watch = true; }
+  else { delete d.site.raw; if (src.site && src.site.watch === true) d.site.watch = true; mirror(d); }
   return d;
 }
 

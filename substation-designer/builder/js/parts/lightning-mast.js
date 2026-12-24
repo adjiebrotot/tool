@@ -40,6 +40,7 @@ import { Detail, bolt, bolts, boltCircle, placard } from './detail.js';
 import { def, Geo, r2, riser, anchors } from './common.js';
 import { tubularAt } from './structures.js';
 import { plate, gusset, steel, strip, rrect, angle, circle, I } from './shapes.js';
+import { lamp } from './pole.js';
 import { stepBolt } from './tower-steel.js';
 import { latMembers } from '../geo.js';
 
@@ -407,23 +408,6 @@ function tubular(g, P) {
 }
 
 /* ---- Floodlights ----------------------------------------------------------------------------- */
-/* An LED floodlight on its stirrup, hung or stood at (x, y, z) and facing out along yaw, dipped to the
-   yard: a flat cast body finned down its back, the lenses on its face. */
-function lamp(g, x, y, z, yaw, stand = 1) {
-  const c = Math.cos(yaw), s = Math.sin(yaw), dip = 0.7, W = 0.4, u = [c, s, 0], along = [-s, c, 0];
-  const at = (a, o, v) => [x + u[0] * o + along[0] * a, y + u[1] * o + along[1] * a, z + v];
-  g.box(x + c * 0.08, y + s * 0.08, z, 0.16, 0.42, 0.34, 'paintd', yaw).only2d = true;
-  // The body's side, drawn out across its width: front face dipped, fins on the back
-  const co = Math.cos(dip), si = Math.sin(dip), P = (f, v) => [0.09 + f * co + v * si, 0.17 - f * si + v * co];
-  const back = [-0.05, -0.012], pg = [P(0.05, -0.16), P(0.05, 0.16)];
-  for (let i = 0; i < 16; i++) pg.push(P(back[(i + 1 >> 1) % 2], 0.155 - (i >> 1) * 0.04 - (i % 2) * 0.03));
-  g.ext(at(-W / 2, 0, 0), along, W, pg.map(([a, b]) => [a, -b]), 'paintd', { u });
-  const n = [u[0] * co, u[1] * co, -si], f = P(0.05, 0);
-  plate(g, at(0, f[0], f[1]), n, rrect(W - 0.05, 0.27, 0.02, 1), 0.006, 'sign', { u: along });
-  // The stirrup: up both ends from the bracket, a pivot bolt each side
-  const h = W / 2 + 0.018;
-  g.ext(at(0, 0.09 - 0.02, 0), u, 0.04, strip(stand > 0 ? [[-h, 0.21], [-h, 0], [h, 0], [h, 0.21]] : [[-h, 0.13], [-h, 0.42], [h, 0.42], [h, 0.13]], 0.006), 'galv', { u: along });
-}
 function latticeLamps(g, L) {
   const d = new Detail(g), z = L.zs, hw = L.w(z) / 2, o = hw + 0.7, i = hw + 0.03;
   /* A grating platform at the top of the taper on knee braces, toe boards and a handrail round it. It

@@ -82,7 +82,7 @@ export function createDraft(app, st) {
     const m = st.toModel(e.clientX, e.clientY), K = kit(), last = tool && tool.pts.length ? tool.pts[tool.pts.length - 1].m : null;
     if (tool && tool.pts.length >= need(tool.k) && hasOff(tool.k)) return { m, free: true };
     if (!e.altKey && K) {
-      const tol = 10 / st.zoom / st.map.k, ex = view() === 'plan' && S().site ? [{ pts: S().site.boundary, o: 'site', t: 'poly' }, { pts: S().site.fence, o: 'site', t: 'poly' }] : [];
+      const tol = 10 / st.zoom / st.map.k, ex = view() === 'plan' && S().site ? [{ pts: S().site.boundary, o: 'site', t: 'poly' }] : [];
       // (a line drawn closes on its own first point)
       if (tool && tool.k === 'line' && tool.pts.length > 2) { const a = tool.pts[0].m; if (Math.hypot(a[0] - m[0], a[1] - m[1]) < tol * 1.2) return { m: a, shut: true, kind: 'corner' }; }
       const s = MK.snapAt(K.shapes, m, tol, ex);

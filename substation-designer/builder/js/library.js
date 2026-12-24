@@ -48,6 +48,10 @@ import './parts/auxiliary-transformer.js';
 import './parts/control-building.js';
 import './parts/marshalling-kiosk.js';
 import './parts/diesel-generator.js';
+import './parts/fence.js';
+import './parts/gate.js';
+import './parts/light.js';
+import './parts/cctv.js';
 import './parts/road.js';
 import './parts/cable-trench.js';
 import './parts/duct-crossing.js';
@@ -61,7 +65,7 @@ export function bayQuantity(R) {
 }
 
 // The lists a component is picked from run in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
+const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'fence', 'gate', 'light', 'cctv', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];

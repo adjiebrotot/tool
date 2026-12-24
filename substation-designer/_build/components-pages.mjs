@@ -35,7 +35,7 @@ const AUTHOR = { '@type': 'Person', '@id': 'https://www.adjiebrotots.com/#person
 const GLYPH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--accent)" d="M3 20h18M5 20V9h14v11M5 9l3-4h8l3 4"/><path stroke="var(--accent2)" d="M9 20v-6h6v6M12 9v5"/></svg>';
 const GROUPS = ['Switchgear', 'Instrument transformers', 'Protection and line', 'Busbar', 'Structures', 'Transformers and reactive plant', 'Site and buildings'];
 const num = v => (Math.round(v * 100) / 100).toLocaleString('en-AU', { maximumFractionDigits: 2 });
-const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+const lower = s => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));   // (CVT and CCTV stay)
 const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out

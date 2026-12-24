@@ -50,12 +50,14 @@
                    error in-bay; road into plant or a bay's foundations error road-over; a road
                    nearer than the vehicle clearance T to live parts error road-live; trench under a plinth warn
                    under-plinth; trench across a road without a duct crossing warn trench-road;
-                   road through the fence away from its gate warn road-fence;
+                   road through the fence away from a gate warn road-fence; a fence that does not go
+                   round the yard warn fence-none / fence-open; one through plant warn fence-over;
+                   a gate in no fence warn gate-loose;
                    fire wall alone warn alone
-                   kiosk, building, mast, generator or road under a strung conductor with
+                   kiosk, building, mast, light, camera, generator or road under a strung conductor with
                    less than the clearance (building roof H, others N, road: 4.5 m vehicle + N)
                                                                                           warn under-wire
-                   kiosk, mast or generator closer than N, building closer than E, to live parts  warn live-near
+                   kiosk, mast, light, camera or generator closer than N, building closer than E, to live parts  warn live-near
      cables        a power cable with no trench or duct to where it goes                   warn cable-route
                    a cable run by hand with no trench round it                             warn cable-off
                    a trench with more cables than its section holds                        warn trench-full
@@ -141,11 +143,16 @@ export const ITEM_RULES = {
   // (a line on the ground round what it guards: only a road or a building in its way matters, barrierRules)
   barrier: { solid: false, ring: true, cross: [], inBay: true, why: 'a barrier fence' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
+  light: { solid: true, cross: ['trench'], inBay: true, why: 'a lighting pole' },
+  cctv: { solid: true, cross: ['trench'], inBay: true, why: 'a camera pole' },
+  // (the site's own line: what it may not cross is in fenceRules)
+  fence: { solid: false, ring: true, cross: [], inBay: true, why: 'the fence' },
+  gate: { solid: false, ring: true, cross: [], inBay: true, why: 'a gate' },
   // (by its legs and their foundations: what its arms and its line pass over is a matter of clearance)
   tower: { solid: true, cross: ['trench', 'duct'], why: 'a transmission tower' },
   dg: { solid: true, cross: ['trench', 'duct'], why: 'a standby generator' },
-  trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable trench' },
-  duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'dg'], inBay: true, why: 'a cable duct' },
+  trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable trench' },
+  duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable duct' },
   road: { solid: false, cross: ['road', 'duct'], why: 'a road' },
 };
 
@@ -486,6 +493,7 @@ function siteRules(d, S, add) {
   }
   roadRules(S, items, foot, nm, add);
   barrierRules(items, foot, nm, add);
+  fenceRules(d, S, items, foot, nm, add);
   // A trench or duct runs beside the plinths, never under them
   const plinths = [];
   for (const p of S.prims || []) {
@@ -522,6 +530,24 @@ function barrierRules(items, foot, nm, add) {
       if (!['road', 'bld', 'kiosk', 'tx', 'tx3', 'reactor', 'fw'].includes(R.item.type)) continue;
       if (runs.some(r => overlapArea(r, foot(R)) > 0.02)) add('warn', 'barrier-over', [B.item.id, R.item.id], nm(B) + ' runs ' + (R.item.type === 'road' ? 'across ' : 'into ') + nm(R), R.item.type === 'road' ? 'A barrier fence across a road closes it.' : 'Its posts stand where ' + nm(R) + ' does.');
     }
+  }
+}
+// The site's own fence: all the way round an outdoor yard, through nothing that stands there, a gate only in it
+function fenceRules(d, S, items, foot, nm, add) {
+  const T = S.site;
+  if (!T || (d.site && d.site.raw)) return;
+  if ((S.yards || []).some(y => !y.indoor)) {
+    if (T.line === 'none') add('warn', 'fence-none', ['site'], 'No fence round the site', 'An outdoor yard stands inside a closed fence (IEC 61936-1 clause 7.2.6).');
+    else if (T.line === 'open') add('warn', 'fence-open', ['site'], 'The fence has a gap ' + (Math.round(Math.hypot(T.gap[0][0] - T.gap[1][0], T.gap[0][1] - T.gap[1][1]) * 10) / 10) + ' m wide', 'Close it with a fence or a gate.');
+  }
+  for (const R of items) if (R.item.type === 'gate' && ((S.net || {})[R.item.id] || {}).loose) add('warn', 'gate-loose', [R.item.id], nm(R) + ' stands in no fence', 'Move it onto a fence, or take it out.');
+  for (const s of T.runs) for (const R of items) {
+    if (!['bld', 'kiosk', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'dg'].includes(R.item.type)) continue;
+    // (a fence may end against a building's wall)
+    const pg = foot(R), L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(1, Math.ceil(L / 0.25));
+    let k = 0;
+    for (let i = 0; i <= n; i++) if (inPoly([s.a[0] + (s.b[0] - s.a[0]) * i / n, s.a[1] + (s.b[1] - s.a[1]) * i / n], pg)) k++;
+    if (k * L / n > 0.6) add('warn', 'fence-over', [s.id, R.item.id], nm(S.items[s.id]) + ' runs into ' + nm(R), 'Move the fence, or ' + (ITEM_RULES[R.item.type] || {}).why.replace(/^an? /, 'the ') + '.');
   }
 }
 /* A road among the equipment (IEC 61936-1 7.2.6, transport routes in closed electrical operating
@@ -565,11 +591,11 @@ function roadRules(S, items, foot, nm, add) {
       }
     }
   }
-  // Out through the fence only at the gate
-  const F = S.site && S.site.fence, G = F && S.site.gate;
-  if (F) for (const R of roads) {
-    const e = endsOf(R.item, R.P), x = F.map((a, i) => meet(e[0], e[1], a, F[(i + 1) % F.length])).find(p => p && !(G && G.a && ptSeg(p, G.a, G.b) < 0.3 && Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1]) > 1));
-    if (x) add('warn', 'road-fence', [R.item.id], nm(R) + ' goes through the fence where there is no gate', 'A road leaves the site through its gate. Move the gate to it, or bring the road to the gate.');
+  // Out through the fence only at a vehicle gate
+  const T = S.site || {}, G = (T.gates || []).filter(g => !g.ped);
+  for (const R of roads) {
+    const e = endsOf(R.item, R.P), x = (T.runs || []).map(s => meet(e[0], e[1], s.a, s.b)).find(p => p && !G.some(g => ptSeg(p, g.a, g.b) < 0.3));
+    if (x) add('warn', 'road-fence', [R.item.id], nm(R) + ' goes through the fence where there is no gate', 'A road leaves the site through a vehicle gate. Put one there, or bring the road to a gate.');
   }
   const m = v => (Math.round(v * 100) / 100) + ' m';
   for (const A of areas) {
@@ -635,7 +661,7 @@ function overheadRules(S, items, foot, nm, add) {
     }
   }
   if (!segs.length) return;
-  const watch = { kiosk: 'N', bld: 'H', mast: 'N', dg: 'N' };
+  const watch = { kiosk: 'N', bld: 'H', mast: 'N', light: 'N', cctv: 'N', dg: 'N' };
   for (const R of items) {
     const ty = R.item.type;
     if (!watch[ty]) continue;

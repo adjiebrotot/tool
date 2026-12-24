@@ -407,7 +407,7 @@ function build(k, tpl) {
   const t0 = Date.now(), rep = arrange(d), ms = Date.now() - t0;
   // Site parts the diagram does not draw: from the plan's Components list
   for (const ti of want.items) {
-    if (PLANT.includes(ti.type) || ti.type === 'ner' || ['road', 'kiosk', 'trench', 'bld', 'duct', 'mast', 'fence', 'gate', 'light', 'wall'].includes(ti.type)) continue;
+    if (PLANT.includes(ti.type) || ti.type === 'ner' || ['road', 'kiosk', 'trench', 'bld', 'duct', 'mast', 'fence', 'gate', 'light', 'cctv', 'wall'].includes(ti.type)) continue;
     if (!PLANMODE && PAL.some(p => p.key === ti.type)) continue;
     if (!PLAN.some(p => p.key === ti.type)) { gap(ti.desig + ': ' + ti.type + ' is on neither Components list'); continue; }
     // (dropped on free ground beside the control building, as a designer would put it)

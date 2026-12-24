@@ -1,7 +1,7 @@
 /* The duct crossing: what each parameter does, in figures, and that its open pits hold together. */
 import { assert, make, near, box, solid } from './lib.mjs';
 import { ductWall, ductUse } from '../../builder/js/parts/duct-crossing.js';
-import { blankDesign } from '../../builder/js/model.js';
+import { bareDesign } from '../../builder/js/model.js';
 import { layout } from '../../builder/js/layout.js';
 import { project } from '../../builder/js/project.js';
 
@@ -63,7 +63,7 @@ for (const P of [{}, { n: 1, d: 0.05, c: 0.3 }, { n: 24, d: 0.3, gap: 0.03, c: 2
 
 /* On a site: an end under the road gets no pit, one beside it keeps clear of the kerb, and the site's
    own lid stays on the plan only */
-{ const site = (L, x) => { const d = blankDesign(); d.items.push({ id: 'r', type: 'road', x: 0, y: 0, rot: 90, P: { L: 30, W: 5 } }, { id: 'q', type: 'duct', x, y: 0, rot: 0, P: { L, ends: 'open' } }); return layout(d); };
+{ const site = (L, x) => { const d = bareDesign(); d.items.push({ id: 'r', type: 'road', x: 0, y: 0, rot: 90, P: { L: 30, W: 5 } }, { id: 'q', type: 'duct', x, y: 0, rot: 0, P: { L, ends: 'open' } }); return layout(d); };
   const A = site(8, 0), O = A.items.q.out, lids = S => S.site.pits.filter(p => p[2] === 'draw').length;
   assert.deepEqual(O.open, [true, true]); assert.equal(lids(A), 2);
   for (const q of O.prims.filter(p => p.dig)) assert.ok(Math.min(...q.pg.map(p => Math.abs(p[0]))) > 2.5 + 0.15 + 0.05, 'clear of the kerb');

@@ -25,8 +25,8 @@
 
    Selected plant shows the handles its component offers (grips.js): on the plan a box with a
    handle on each edge and corner it can stretch and a round one to turn it, in an elevation one
-   on top for its height. A drag previews the item as it would be and commits on release. The gate
-   drags along the fence, round a corner onto the next side. */
+   on top for its height. A drag previews the item as it would be and commits on release. A gate
+   drags along the fence, round a corner onto the next side, or out of it. */
 
 import { draw, viewsOf, warmView, ghostSvg, sldGhost, effSheet, elevOrigin } from '../sheet.js';
 import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
@@ -42,6 +42,7 @@ import { midFree, moveFree } from '../standalone.js';
 import * as NET from '../net.js';
 import * as OL from '../outline.js';
 import { memberOf } from '../group.js';
+import { gateTo } from '../perimeter.js';
 import { wallAt } from '../cableway.js';
 import { createDraft } from './draft.js';
 import { createWiring } from './wiring.js';
@@ -264,15 +265,26 @@ export function createStage(app, host) {
   }
   // What a shape picks: one of a bay's own conductors, else its owner
   const pickOf = n => n ? n.getAttribute('data-ru') || n.getAttribute('data-o') : null;
-  /* The shape under the pointer; where that is bare ground or a bay's strip, a conductor within a few
-     pixels of it, thin as it is drawn */
+  /* The shape under the pointer; where that is bare ground or a bay's strip, a conductor or a fence within
+     a few pixels of it, thin as it is drawn */
   function under(e, x = e.clientX, y = e.clientY) {
     const at = (dx, dy) => { const n = document.elementFromPoint(x + dx, y + dy); return n && host.contains(n) && n.closest ? n.closest('[data-o]') : null; };
     const t = e.target.closest && host !== e.target ? e.target.closest('[data-o]') : at(0, 0);
-    if (t && !t.classList.contains('sd-pick')) return t;
+    if (t && !t.classList.contains('sd-pick') && t.getAttribute('data-o') !== 'site') return t;
     const r = COARSE ? 9 : 5, cond = n => n && (n.hasAttribute('data-ru') || (app.d.wires || []).some(w => w.id === n.getAttribute('data-o')));
     for (const k of [0.6, 1]) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) { const n = at(dx * r * k, dy * r * k); if (cond(n)) return n; }
-    return t;
+    return fenceBy(x, y, r) || t;
+  }
+  // (a fence is a hairline on a whole site's plan: by its distance, not by a shape met)
+  function fenceBy(x, y, r) {
+    if (!map || map.kind !== 'plan') return null;
+    const m = toModel(x, y);
+    let best = null, bd = pxM(r);
+    for (const it of app.d.items) if (it.type === 'fence') {
+      const [a, b] = NET.endsOf(it), dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((m[0] - a[0]) * dx + (m[1] - a[1]) * dy) / L2)), q = Math.hypot(m[0] - a[0] - dx * t, m[1] - a[1] - dy * t);
+      if (q < bd) { bd = q; best = it.id; }
+    }
+    return best && (idx.get(best) || [])[0] || null;
   }
   function owners(id) {
     // What lights up for a selection: the thing, and for a yard its busbars too.
@@ -315,10 +327,6 @@ export function createStage(app, host) {
 
   /* ---- What a drag does with the thing under the pointer ---- */
   function dragPlan(o) {
-    if (o === 'gate') {
-      const g = app.S.site && app.S.site.gate;
-      return g && map.kind === 'plan' ? { kind: 'gate', ids: ['gate'], c0: [(g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2] } : null;
-    }
     const f = findAny(app.d, o);
     if (!f) return null;
     // What is drawn on the sheet, a section line (draft.js)
@@ -367,6 +375,8 @@ export function createStage(app, host) {
     }
     if (f.kind === 'item') {
       if (kind !== 'plan') return null;
+      // (a gate slides along the fence)
+      if (f.item.type === 'gate') return { f, kind: 'gate', ids: [o], c0: [f.item.x, f.item.y] };
       return { f, kind: 'item', ids: [o], ref: [f.item.x, f.item.y] };
     }
     if (f.kind === 'bay' && kind === 'plan' && !f.bay.inline && !board) return { f, kind: 'bay', ids: [o, ...f.bay.eq.map(e => e.id)] };
@@ -382,7 +392,7 @@ export function createStage(app, host) {
 
   function preview(D, dx, dy) {
     // dx, dy in paper mm; the gate is drawn afresh where it goes (it may turn a corner)
-    if (D.kind === 'gate') { for (const n of idx.get('gate') || []) n.classList.add('is-drag', 'is-ghosted'); return; }
+    if (D.kind === 'gate') { for (const n of idx.get(D.ids[0]) || []) n.classList.add('is-drag', 'is-ghosted'); return; }
     for (const id of D.ids) for (const n of idx.get(id) || []) {
       n.setAttribute('transform', 'translate(' + dx.toFixed(3) + ' ' + dy.toFixed(3) + ')');
       n.classList.add('is-drag');
@@ -439,6 +449,13 @@ export function createStage(app, host) {
     if (D.kind === 'item' || D.kind === 'yard' || D.kind === 'group' || D.kind === 'free') {
       const st = mods.alt ? 0.01 : app.snapItem();
       let tx = mdx, ty = mdy;
+      // (a side of the fence goes in or out, square to itself, so the sides it meets keep their line)
+      if (D.kind === 'item' && D.f.item.type === 'fence' && !mods.alt) {
+        const a = (D.f.item.rot || 0) * Math.PI / 180, n = [-Math.sin(a), Math.cos(a)], t = snap(mdx * n[0] + mdy * n[1], st), r2 = v => Math.round(v * 100) / 100;
+        tx = r2(n[0] * t); ty = r2(n[1] * t);
+        const [px, py] = map.dPaper(tx, ty);
+        return { tx, ty, px, py, guides: [], label: (t >= 0 ? '+' : '') + t.toFixed(2) + ' m' };
+      }
       tx = snap(tx, st); ty = snap(ty, st);
       // Tracking: the grabbed thing's centre lines up with another piece of plant's, within a few pixels
       const guides = [];
@@ -458,8 +475,8 @@ export function createStage(app, host) {
     }
     if (D.kind === 'gate') {
       const m0 = map.toModel(p0[0], p0[1]), m1 = map.toModel(p1[0], p1[1]);
-      const g = GR.gateAt(app.d.site, [D.c0[0] + m1[0] - m0[0], D.c0[1] + m1[1] - m0[1]]);
-      return { g, px: 0, py: 0, label: g ? g.label : '' };
+      const g = gateTo(app.d, D.ids[0], [D.c0[0] + m1[0] - m0[0], D.c0[1] + m1[1] - m0[1]], mods.alt);
+      return { g, px: 0, py: 0, label: g.label };
     }
     if (D.kind === 'bay') {
       const m = map.toModel(p1[0], p1[1]);
@@ -589,13 +606,6 @@ export function createStage(app, host) {
       host.setPointerCapture(e.pointerId);
       return;
     }
-    const gg = e.button === 0 && e.target.closest && e.target.closest('[data-gg]');
-    const G0 = gg && gateNow();
-    if (G0) {
-      gest = { kind: 'gatew', keep: gg.getAttribute('data-gg') === 'a' ? 'b' : 'a', G0, cur: getComputedStyle(gg).cursor, sx: e.clientX, sy: e.clientY, moved: false };
-      host.setPointerCapture(e.pointerId);
-      return;
-    }
     if (e.button === 0 && e.target.closest && e.target.closest('[data-spin]')) {
       gest = { kind: 'spin', F: spinOf(), sx: e.clientX, sy: e.clientY, moved: false };
       host.setPointerCapture(e.pointerId);
@@ -702,17 +712,6 @@ export function createStage(app, host) {
       const m = toModel(e.clientX, e.clientY);
       gest.res = (gest.insert ? OL.cornerInsert : OL.cornerMove)(app.d.site, gest.which, gest.i, m, e.altKey);
       ghost(gest.res ? outlineGhost(gest.res) + tipAt(e, gest.res.label) : '');
-      status();
-      return;
-    }
-    if (gest && gest.kind === 'gatew') {
-      if (!gest.moved && Math.hypot(e.clientX - gest.sx, e.clientY - gest.sy) < 3) return;
-      gest.moved = true;
-      if (gest.cur) { host.style.setProperty('--sdb-grip-cursor', gest.cur); host.setAttribute('data-grip-cursor', ''); }
-      host.classList.add('is-dragging');
-      for (const n of idx.get('gate') || []) n.classList.add('is-ghosted');
-      gest.g = GR.gateSpan(app.d.site, gest.G0, gest.keep, toModel(e.clientX, e.clientY));
-      ghost(gest.g ? gateGhost(gest.g) + tipAt(e, gest.g.label) : '');
       status();
       return;
     }
@@ -850,10 +849,10 @@ export function createStage(app, host) {
   // The gate where a drag would put it: the opening and its two leaves swinging in
   function gateGhost(G) {
     const P = q => map.toPaper(q[0], q[1]).map(v => v.toFixed(2)).join(',');
-    const lw = G.gw / 2, sw = (1.6 / cam.z).toFixed(3);
+    const gw = G.W, lw = gw / 2, sw = (1.6 / cam.z).toFixed(3);
     let path = '';
     for (const [h, sg] of [[G.a, 1], [G.b, -1]]) {
-      const ux = (G.b[0] - G.a[0]) / (G.gw || 1) * sg, uy = (G.b[1] - G.a[1]) / (G.gw || 1) * sg, pts = [];
+      const ux = (G.b[0] - G.a[0]) / (gw || 1) * sg, uy = (G.b[1] - G.a[1]) / (gw || 1) * sg, pts = [];
       for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2; pts.push(P([h[0] + lw * (ux * Math.cos(t) + G.in[0] * Math.sin(t)), h[1] + lw * (uy * Math.cos(t) + G.in[1] * Math.sin(t))])); }
       path += 'M' + P(h) + 'L' + pts.join('L') + 'Z';
     }
@@ -897,12 +896,6 @@ export function createStage(app, host) {
       ghost('');
       if (e.type !== 'pointercancel' && G.moved && G.res && !G.res.bad) { ghost(outlineGhost(G.res)); land(() => app.setOutline(G.which, G.res.pg), () => ghost('')); }
       else { if (G.res && G.res.bad) app.toast(G.res.bad + ': the outline is as it was.'); drawHandles(); }
-      return;
-    }
-    if (G.kind === 'gatew') {
-      ghost('');
-      for (const n of idx.get('gate') || []) n.classList.remove('is-ghosted');
-      if (!(e.type !== 'pointercancel' && G.moved && G.g && app.sizeGate(G.g))) drawHandles();
       return;
     }
     if (G.kind === 'grip') {
@@ -991,7 +984,7 @@ export function createStage(app, host) {
   const pxM = px => px / cam.z / map.k;        // screen pixels to model metres
   const P2 = q => { const v = map.toPaper(q[0], q[1]); return v[0].toFixed(2) + '" y="' + v[1].toFixed(2); };
   const XY = (q, n) => { const v = map.toPaper(q[0], q[1]); return 'x' + n + '="' + v[0].toFixed(2) + '" y' + n + '="' + v[1].toFixed(2) + '"'; };
-  function defW(type) { return type === 'road' ? 4.5 : 0.9; }
+  function defW(type) { return type === 'road' ? 4.5 : type === 'fence' ? 0.1 : 0.9; }
   // Where the pointer snaps: a node or a centre line of the network, else a bearing and length from `from`, else the grid
   function snapAt(m, from, free, skip) {
     const type = route ? route.type : handles.type;
@@ -1038,7 +1031,7 @@ export function createStage(app, host) {
     try {
       const d0 = app.d, nd = Object.assign({}, d0, { items: JSON.parse(JSON.stringify(d0.items)) });
       mutate(nd);
-      const was = new Map(d0.items.map(i => [i.id, JSON.stringify(i)])), kinds = [...NET.ROUTE_TYPES, 'duct'];
+      const was = new Map(d0.items.map(i => [i.id, JSON.stringify(i)])), kinds = [...NET.ROUTE_TYPES, 'duct', 'gate'];
       const changed = nd.items.filter(i => kinds.includes(i.type) && was.get(i.id) !== JSON.stringify(i)).map(i => i.id);
       const gone = d0.items.filter(i => kinds.includes(i.type) && !nd.items.some(j => j.id === i.id)).map(i => i.id);
       const net = NET.analyse(nd), old = (app.S && app.S.net) || {}, build = new Set(changed);
@@ -1122,7 +1115,7 @@ export function createStage(app, host) {
     handles = null;
     drawGrips();
     drawSpin();
-    drawGate();
+    drawGates();
     drawOutline();
     drawPins();
     drawDraft();
@@ -1184,36 +1177,22 @@ export function createStage(app, host) {
     g.innerHTML = at.map(p => { const q = map.toPaper(p[0], p[1]); return '<g transform="translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ') scale(' + k.toFixed(4) + ')"><circle r="13"/><path d="' + PIN + '" transform="translate(-9.6 -9.6) scale(.8)"/></g>'; }).join('');
     svg.appendChild(g);
   }
-  /* ---- The gate: a wide band across the opening to pick it up by, and when it is selected a
-     square at each end to stretch it (the other end stays put) ---- */
-  function gateNow() {
-    const g = app.S.site && app.S.site.gate;
-    if (!g || !(app.d.site.gateW > 0)) return null;
-    const gw = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
-    return gw > 0.1 ? { side: g.side, edge: g.edge, a: g.a, b: g.b, gw } : null;
-  }
-  function drawGate() {
+  /* ---- The gates: a wide band across the opening of each to pick it up by ---- */
+  function drawGates() {
     const old = svg.querySelector('.sd-gate-ui');
     if (old) old.remove();
-    const G = map && map.kind === 'plan' && !route && cam ? gateNow() : null;
-    if (!G) return;
-    const P = q => map.toPaper(q[0], q[1]), pa = P(G.a), pb = P(G.b);
-    const ln = (cls, w, extra) => '<line class="' + cls + '" x1="' + pa[0].toFixed(2) + '" y1="' + pa[1].toFixed(2) + '" x2="' + pb[0].toFixed(2) + '" y2="' + pb[1].toFixed(2) + '" style="stroke-width:' + w + 'px"' + (extra || '') + '/>';
-    let g = ln('sd-gate-hit', 12, ' data-o="gate"><title>Gate</title></line') ;
-    if (app.sel === 'gate') {
-      const sw = (1.4 / cam.z).toFixed(3), hs = (COARSE ? 9 : 5) / cam.z, cur = resizeCursor(pb[0] - pa[0], pb[1] - pa[1]);
-      g += ln('sd-grip-box', sw, ' stroke-dasharray="' + (5 / cam.z).toFixed(2) + ' ' + (3 / cam.z).toFixed(2) + '"');
-      for (const [k, p] of [['a', pa], ['b', pb]]) g += '<rect class="sd-grip" data-gg="' + k + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px;cursor:' + cur + '"><title>Gate width</title></rect>';
-    }
-    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const G = map && map.kind === 'plan' && !route && cam && app.S.site ? app.S.site.gates : [];
+    if (!G.length) return;
+    const P = q => map.toPaper(q[0], q[1]).map(v => v.toFixed(2)), el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', 'sd-grips sd-gate-ui');
-    el.innerHTML = g;
-    svg.appendChild(el);
+    el.innerHTML = G.filter(g => g.id).map(g => { const a = P(g.a), b = P(g.b); return '<line class="sd-gate-hit" data-o="' + g.id + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" style="stroke-width:12px"/>'; }).join('');
+    const first = svg.querySelector('.sd-grips');
+    svg.insertBefore(el, first && first.parentNode === svg ? first : null);
   }
 
-  /* ---- The land and the fence, when the site is selected: a square at each corner of the land,
-     a dot at each corner of the fence (drag to move it, double-click to take it out), and a
-     smaller dot in the middle of each side to pull a new corner out of (outline.js) ---- */
+  /* ---- The land, when the site is selected: a square at each corner of it (drag to move it,
+     double-click to take it out), and a smaller dot in the middle of each side to pull a new corner
+     out of (outline.js). The fence has the handles of its own pieces. ---- */
   function drawOutline() {
     const old = svg.querySelector('.sd-outline-ui');
     if (old) old.remove();
@@ -1228,9 +1207,8 @@ export function createStage(app, host) {
         g += '<circle class="sd-grip sd-om" data-om="' + which + ':' + i + '" cx="' + m[0].toFixed(2) + '" cy="' + m[1].toFixed(2) + '" r="' + (r * 0.7).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>New ' + which + ' corner</title></circle>';
       }
     };
-    sides(st.boundary, 'land'); sides(st.fence, 'fence');
+    sides(st.boundary, 'land');
     st.boundary.forEach((q, i) => { const p = P(q); g += '<rect class="sd-grip sd-oc is-land" data-oc="land:' + i + '" x="' + (p[0] - hs).toFixed(2) + '" y="' + (p[1] - hs).toFixed(2) + '" width="' + (2 * hs).toFixed(3) + '" height="' + (2 * hs).toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Land corner ' + (i + 1) + ' (Alt: no snap)</title></rect>'; });
-    st.fence.forEach((q, i) => { const p = P(q); g += '<circle class="sd-grip sd-oc" data-oc="fence:' + i + '" cx="' + p[0].toFixed(2) + '" cy="' + p[1].toFixed(2) + '" r="' + r.toFixed(3) + '" style="stroke-width:' + sw + 'px"><title>Fence corner ' + (i + 1) + ' (Alt: no snap)</title></circle>'; });
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', 'sd-grips sd-outline-ui');
     el.innerHTML = g;

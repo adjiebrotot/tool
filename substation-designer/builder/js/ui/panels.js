@@ -7,6 +7,7 @@ import { today } from '../model.js';
 import { basesOf } from '../classes.js';
 import { fixesOf } from '../fixes.js';
 import { isOpen, alike, reasonFor, accept, reopen, deviations } from '../findings.js';
+import { isEmpty } from '../perimeter.js';
 
 const SEV = { error: ['Clearance or rule not met', '✕'], warn: ['Worth a look', '!'], info: ['Notes', 'i'] };
 const WHY = [['Existing, as built', 'Existing installation, kept as built.'], ['Owner\'s standard', 'Allowed by the owner\'s own standard.'], ['Maker confirms', 'Confirmed by the manufacturer for this arrangement.'], ['Temporary', 'Temporary, until the next stage is built.'], ['Access controlled', 'Access is kept out by an operating procedure.']];
@@ -22,7 +23,7 @@ export function renderChecks(app, host) {
   host.innerHTML = '';
   const list = app.found(), n = { error: 0, warn: 0, info: 0 };
   for (const c of list) if (c.sev === 'info' || isOpen(c)) n[c.sev]++;
-  if (!app.d.yards.length && !app.d.items.length) { host.appendChild(h('div', { class: 'sdb-empty', text: 'Nothing to check yet.' })); return n; }
+  if (isEmpty(app.d)) { host.appendChild(h('div', { class: 'sdb-empty', text: 'Nothing to check yet.' })); return n; }
   const again = () => renderChecks(app, host);
   const D = deviations(app.d, list), gone = list.filter(c => c.gone);
   if (!n.error && !n.warn) host.appendChild(h('div', { class: 'sdb-chk-none', text: D.list.length ? 'Nothing left open. The deviations accepted are below.' : 'Every clearance and rule checked here is met.' }));
