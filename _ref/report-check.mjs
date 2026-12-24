@@ -137,6 +137,8 @@ async function one(tool, name, run, first) {
         if (i && !(top.includes(m.cover.title) && /\d\d:\d\d:\d\d \(GMT/.test(top))) check(who, 'R4 page ' + (i + 1) + ' has its header', false, top.trim());
         if (i && lines.length < 4) check(who, 'R4 page ' + (i + 1) + ' has something on it', false);
       });
+      const past = [...execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8', maxBuffer: 1e8 }).matchAll(/<word xMin="([\d.-]+)" yMin="[\d.-]+" xMax="([\d.-]+)"[^>]*>(.*?)<\/word>/g)].filter(w => +w[1] < 55.5 || +w[2] > 539.8).map(w => w[3]);
+      check(who, 'R4 no text runs past the margins', !past.length, past.slice(0, 6).join(' '));
       check(who, 'R4 the contents stay on the cover', new RegExp('^\\s*1\\s+' + SECTIONS[lang][0] + '\\s*$', 'm').test(P[1] || ''));
       heads.forEach((h, i) => { const at = P.findIndex((t, k) => k && new RegExp('^\\s*' + (i + 1) + '\\s+' + h + '\\s*$', 'm').test(t)), second = at < 0 ? '' : P[at].split('\n').filter(l => l.trim())[1] || ''; check(who, 'R4 section ' + (i + 1) + ' starts its own page', second.includes(h), second.trim()); });
     }

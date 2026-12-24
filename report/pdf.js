@@ -70,8 +70,10 @@
       }), margin: [0, 0, 0, 5 * air] };
     },
     metrics: function(b){
+      // The figures of one row share a size, smaller where the longest would not fit its cell.
+      var room = BODY / b.items.length - 21, big = Math.min.apply(null, b.items.map(function(m){ return Math.max(11, Math.min(16.5, room / wide(String(m.value).replace(/ /g, '\n'), 1.04))); }));
       return { table: { widths: b.items.map(function(){ return '*'; }), body: [b.items.map(function(m){
-        return { stack: [{ text: rich(m.label), fontSize: 8.2, color: MUTED }, { text: m.value, fontSize: 16.5, bold: true, lineHeight: 1.15, margin: [0, 3, 0, 3] }, { text: rich(m.sub || ' '), fontSize: 7.8, color: MUTED, lineHeight: 1.05 }], margin: [11, 10, 9, 10] };
+        return { stack: [{ text: rich(m.label), fontSize: 8.2, color: MUTED }, { text: m.value, fontSize: big, bold: true, lineHeight: 1.15, margin: [0, 3, 0, 3] }, { text: rich(m.sub || ' '), fontSize: 7.8, color: MUTED, lineHeight: 1.05 }], margin: [11, 10, 9, 10] };
       })] }, layout: { hLineWidth: function(){ return 0; }, vLineWidth: function(i, n){ return i > 0 && i < n.table.widths.length ? 0.7 : 0; }, vLineColor: function(){ return RULE; }, fillColor: function(){ return SOFT; },
         paddingLeft: zero, paddingRight: zero, paddingTop: zero, paddingBottom: zero }, margin: [0, 4, 0, 16] };
     },
