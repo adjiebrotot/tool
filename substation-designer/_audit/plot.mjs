@@ -139,8 +139,11 @@ if (args.includes('--irregular')) {
     for (const kind of ['line', 'cable', 'tx']) if (hv.bays.filter(b => b.kind === kind).length !== o[kind + 's']) fail(tag, 'missing ' + kind);
     for (const type of ['bld', 'trench', 'road']) if (!d.items.some(i => i.type === type)) fail(tag, 'missing ' + type);
     if (o.masts && !d.items.some(i => i.type === 'mast')) fail(tag, 'missing lightning masts');
+    // These cases default to no masts or shield wires. Require the matching
+    // warning there. With masts, only residual exposure is expected.
+    if (!o.masts && !r.ch.some(c => c.code === 'no-shield')) fail(tag, 'missing no-shield warning');
     for (const c of r.ch) {
-      if (c.sev === 'error' || c.title !== 'Conductors outside the shielded zone') fail(tag, c.title);
+      if (c.sev !== 'warn' || c.code !== (o.masts ? 'shield-out' : 'no-shield')) fail(tag, c.title);
       else if (verbose) console.log('     ', c.title);
     }
     const exits = S.bays.filter(b => b.yardId === hv.id && ['line','cable'].includes(b.bay.kind));

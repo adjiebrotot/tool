@@ -26,6 +26,13 @@ the builder, beside the `ui-copy` skill's checker, which reads the source. It re
 tooltip at three voltages and each kind of thing selected, on the IEC 61936-1 and the AS 2067 basis:
 none over 150 characters, and none about the basis not chosen. `LONG=1` lists the longest.
 
+Run `node substation-designer/_audit/quickbuilder.mjs` (no browser) to check the actual line and
+cable exits across all seven busbar schemes, through lines over outdoor LV yards, ring capacity,
+fixed plots, saved direction settings, Arrange and trench connections. It also checks that each
+preset's Quick Builder preview matches an independent layout and that refusals clear the old plan.
+Add `--bench` for median timings over seven warm runs of generation, generation with a preview
+and Arrange on a fresh diagram, for both the default design and a larger yard.
+
 Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
 site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
 (`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no
