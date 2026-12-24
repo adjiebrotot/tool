@@ -239,7 +239,8 @@ async function setByForm(page, key, v, id = 1){
   throw new Error('no form driver for ' + key);
 }
 async function simulate(page){
-  await page.click('#simBtn');
+  // A value the plan already had leaves the board as it is, and the run button off.
+  if (await page.isEnabled('#simBtn')) await page.click('#simBtn');
   await waitIdle(page);
   await page.waitForFunction(() => !document.body.classList.contains('is-stale'), null, { timeout: 30000 });
 }

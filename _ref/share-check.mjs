@@ -392,7 +392,6 @@ const PAGES = [
     name: 'dcasimulator', url: '/dcasimulator/', charts: ['priceCanvas', 'equityCanvas'], prices: true,
     async prep(page) {
       await dcaPrep('securities', 'stock-etf')(page);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('equityCanvas')), null, { timeout: 60000 });
       await page.click('#showDepositedToggle', { force: true }).catch(() => {});
       await page.evaluate(() => { const t = document.getElementById('showDepositedToggle'); t.checked = false; t.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -431,7 +430,6 @@ const PAGES = [
     name: 'dcasimulator/portfolio', url: '/dcasimulator/portfolio/', charts: ['valueCanvas', 'compCanvas', 'priceCanvas'], prices: true,
     async prep(page) {
       await dcaPrep('portfolios', 'rebal-freq')(page);
-      await page.click('#simBtn');
       await page.waitForFunction(() => !!window.Chart.getChart(document.getElementById('compCanvas')), null, { timeout: 60000 });
       await page.click('#compViewToggle .seg-btn[data-cv="percent"]');
     },

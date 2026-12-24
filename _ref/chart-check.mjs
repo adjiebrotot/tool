@@ -427,7 +427,6 @@ const PAGES = [
       await page.click('#loadTickersBtn');
       await page.waitForTimeout(1200);
       await page.click('.ctrl-tab[data-tab="securities"]');
-      await page.click('#simBtn');
       await page.waitForFunction(
         () => !!window.Chart.getChart(document.getElementById('equityCanvas')), null, { timeout: 60000 });
     },
@@ -457,7 +456,6 @@ const PAGES = [
       await page.click('#loadTickersBtn');
       await page.waitForTimeout(1200);
       await page.click('.ctrl-tab[data-tab="portfolios"]');
-      await page.click('#simBtn');
       await page.waitForFunction(
         () => !!window.Chart.getChart(document.getElementById('valueCanvas')), null, { timeout: 60000 });
       // The per-portfolio breakdown charts are drawn under the detail section.
