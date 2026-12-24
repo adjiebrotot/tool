@@ -66,13 +66,19 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
     d.section('Results');
     d.metrics([{ label: 'Total interest', value: '$512,300', sub: 'over 30 years' }]);          // up to four
     d.h('Wealth'); d.p('{fig:wealth} shows …'); d.fig('wealth', pics.wealth, 'Wealth over time'); d.p('What it shows …');
-  }                                          // the disclaimer is added after it
+  }                                          // References (where a source was cited) and the disclaimer are added after it
   global.ToolReport.define('financingvscash', { name: 'Finance vs Cash Simulator', advice: 'financial, credit or tax', disclaimer: '…the tool’s own part, plan A6…', write: write });
 })(window);
 ```
 
 - `{fig:key}`, `{tab:key}` and `{sec:Assumptions}` become "Figure 2", "Table 3", "Section 3" in any text. A name
   that points at nothing throws.
+- **Sources**: a standard, a rule of law or a dataset this run really rests on is cited where it is used.
+  `d.source('ieee', 'IEEE, *Standard 738-2023*, …', 'https://…')` first (who, *what*, which edition or period; its
+  own address, opened and read), then `{ref:ieee}` or `{ref:ieee,cigre}` before the full stop of the sentence, or
+  in a table's cell. They print as [1], [1, 2] or [1–4] in the order of citing, and the References section makes
+  itself; without a citation there is none. Cite a rule only while its own figure stands: an edited rate, a typed
+  grid or a price the reader changed is theirs, not the source's.
 - **Table**: a column's width is worked out from what it holds; `left: true` for words; `\n` in a head breaks it;
   `total: n` sets the last n rows as totals; `note` prints small under it. More than about ten number columns do
   not fit: split it and give the second part `more: true` (same number, "continued"). A long table keeps the rows

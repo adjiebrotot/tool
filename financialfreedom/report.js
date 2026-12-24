@@ -292,9 +292,9 @@
     d.h('Returns and prices');
     d.bullets([
       'Investments return ' + x.pc(ui.ret) + ' a year' + (x.sigma ? '' : ', the same every year') + ', which is ' + x.pc(P.rr * 100) + ' after inflation' + (x.sigma ? ', with a volatility of ' + x.pc(ui.std) + ' (one standard deviation)' : '') + '.' + (x.preset ? ' These are the figures of the ' + x.preset.label + ' preset' + (+ui.ret === x.preset.ret && +ui.std === x.preset.std ? '' : ', since changed') + '.' : ''),
-      x.tickerInfo && 'The return and volatility were measured from ' + x.tickerInfo.ticker + ', ' + x.tickerInfo.stats.from + ' to ' + x.tickerInfo.stats.to + '.' + (x.tickerInfo.source === 'stooq' ? ' That price series leaves dividends out, so the return is understated.' : ' The prices include dividends.'),
+      x.tickerInfo && 'The return and volatility were measured from ' + x.tickerInfo.ticker + ' {ref:prices}, ' + x.tickerInfo.stats.from + ' to ' + x.tickerInfo.stats.to + '.' + (x.tickerInfo.source === 'stooq' ? ' That price series leaves dividends out, so the return is understated.' : ' The prices include dividends.'),
       x.chance && 'Until work stops, the investment follows a level that ' + x.pc(P.chance) + ' of market paths reach or beat, never above the expected return. From then on the pot is drawn at the expected return.',
-      !x.chance && x.sigma && 'The balance line follows the expected return. The spread of returns shows in the range around it and in the chance that the plan works.',
+      !x.chance && x.sigma && 'The balance line follows the expected return' + (x.chanceAt ? '. The spread of returns shows in the range around it and in the chance that the plan works.' : ', without the swings a real market would bring.'),
       'Inflation is ' + x.pc(ui.inflation) + ' a year for the whole plan' + (x.spendNow > 0 && P.inflation > 0 && x.stop > x.now ? ', so ' + x.money(x.spendNow) + ' of spending a year today is ' + x.money(x.spendNow * Math.pow(1 + P.inflation, x.stop - x.now)) + ' a year by age ' + age + ' in the money of that year' : '') + '.'
     ]);
     d.h('Money coming in');
@@ -500,7 +500,8 @@
   }
 
   function write(d, input, R){
-    const x = facts(input, R);
+    const x = facts(input, R), t = x.tickerInfo;
+    if(t) d.source('prices', (t.source === 'stooq' ? 'Stooq' : 'Yahoo Finance') + ', *Historical data*. ' + (t.source === 'stooq' ? 'Daily' : 'Adjusted daily') + ' closes of ' + t.ticker + '.', t.source === 'stooq' ? 'https://stooq.com/' : 'https://finance.yahoo.com/');
     d.cover({ title: 'Financial Freedom Study', subtitle: 'When work becomes optional for a person of ' + x.age(x.now), of: ['Goal', x.mode === 'rich' ? 'Money that lasts for ever' : x.mode === 'legacy' && x.P.legacy > 0 ? 'A legacy at age ' + x.age(x.die) : 'Money to age ' + x.age(x.die)] });
     summary(d, x, R);
     methodology(d, x, R);

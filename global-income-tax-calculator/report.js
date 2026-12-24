@@ -7,6 +7,9 @@
 
   function write(d, input, R){
     var x = F.facts(input), C = x.chart, money = x.money;
+    // The page that states a line's rule, cited beside the name of its source.
+    function source(l){ var p = F.reference(l); if(p) d.source(p.key, p.text, p.url); return p ? ' {ref:' + p.key + '}' : ''; }
+    d.source('fx', x.fx.source.name + ', daily exchange rates, ' + x.fx.date + '.', x.fx.source.url);
     var PER = x.per === 'month' ? 'a month' : 'a year';
     var pics = F.draw(R, x, input, { xAxis: 'Gross pay a year', xAxisCur: function(cur){ return 'Gross pay a year (' + cur + ')'; }, yPct: 'Share of gross pay taken home',
       yAmount: function(cur){ return 'Take-home pay a year (' + cur + ')'; }, series: title, pctTick: function(n){ return n + '%'; } });
@@ -333,7 +336,7 @@
       d.where([['xa', 'amount in the first currency'], ['xb', 'the same in the second'], ['fa', 'units of each currency to one US dollar']]);
     }
     d.h('Rules applied');
-    d.p('The sources of each rule are named under its breakdown in {sec:Results}.');
+    d.p('The source of each rule stands beside its line in the breakdowns of {sec:Results}.');
     groups().forEach(function(g){
       var j = g[0], who = (g.length > 1 ? 'Jobs ' + R.list(g.map(function(q){ return String(q.n); })) : 'Job ' + j.n) + ', ' + j.place;
       if(!j.ok){ d.p(who + ': not worked out. ' + end(clean(j.unsupported))); return; }
@@ -391,7 +394,7 @@
     if(limits.length){ d.h('Modelling choices and limits'); d.bullets(limits); }
     if(x.fx.needed){
       d.h('Currencies');
-      d.bullets(['Exchange rates are those of ' + x.fx.date + ', from ' + x.fx.source.name + (x.fx.live ? '' : ', as stored with the tool') + '. They restate amounts for comparison and do not change any tax.',
+      d.bullets(['Exchange rates are those of ' + x.fx.date + ', from ' + x.fx.source.name + (x.fx.live ? '' : ', as stored with the tool') + ' {ref:fx}' + '. They restate amounts for comparison and do not change any tax.',
         'No difference in living costs between places is counted.']);
     }
 
@@ -488,20 +491,17 @@
     d.h('Pay line by line');
     x.ok.forEach(function(j){
       d.p('{tab:job' + j.n + '} follows a year of pay in ' + curName(j.cur) + ' for ' + name(j) + ', from gross pay to take-home pay.');
-      var urls = [], last = null;
       var rows = [];
       var shown = breakdown(j).shown;
       j.rows.forEach(function(r, i){
         if(r.op == null){ rows.push([R.cap(r.sec), '', '', '']); return; }
-        if(r.url && !/^Spec /.test(r.source) && !urls.some(function(u){ return u.url === r.url; })) urls.push({ name: r.source, url: r.url });
         var lead = r.cls === 'band' ? '· ' : r.cls === 'part' || r.cls === 'aside' ? '– ' : r.op ? r.op + ' ' : '';
-        rows.push([lead + label(j, r.id, r.label), r.amount == null ? '' : full(shown[i], j.cur), r.status, /^Spec /.test(r.source) ? '' : r.source]);
+        rows.push([lead + label(j, r.id, r.label), r.amount == null ? '' : full(shown[i], j.cur), r.status, /^Spec /.test(r.source) ? '' : r.source + (r.source ? source(r) : '')]);
       });
       // The amounts take what they need, the source wraps, and the line's name has the rest.
       var figures = Math.ceil(Math.max.apply(null, rows.map(function(r){ return String(r[1]).length; }).concat(8)) * 5) + 4;
       d.table('job' + j.n, { caption: 'Job ' + j.n + ', ' + j.place + ': pay line by line, a year', cols: [{ head: 'Line', left: true, w: TEXT - 30 - figures - 52 - 128 }, { head: 'Amount', w: figures }, { head: 'Basis', left: true, w: 52 }, { head: 'Source', left: true, w: 128 }], rows: rows,
-        note: 'Official: a government source. Secondary: a professional or payroll source citing the rule. Assumption: a stated modelling choice. A line beginning with a dot is one band of the tax above it.'
-          + (urls.length ? ' Sources: ' + urls.map(function(u){ return u.name + ' (' + u.url + ')'; }).join('; ') + '.' : '') });
+        note: 'Official: a government source. Secondary: a professional or payroll source citing the rule. Assumption: a stated modelling choice. A line beginning with a dot is one band of the tax above it.' });
     });
   }
 

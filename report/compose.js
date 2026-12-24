@@ -128,10 +128,10 @@
   var SAYS = {
     en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
           months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-          fig: 'Figure', tab: 'Table', sec: 'Section', more: 'continued', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address', file: 'report', refs: 'References', seen: 'Accessed on ' },
+          fig: 'Figure', tab: 'Table', sec: 'Section', more: 'continued', contents: 'Contents', made: 'Prepared with', at: 'Generated on', address: 'Address', file: 'report', refs: 'References' },
     id: { days: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
           months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
-          fig: 'Gambar', tab: 'Tabel', sec: 'Bagian', more: 'lanjutan', contents: 'Daftar Isi', made: 'Dibuat dengan', at: 'Dibuat pada', address: 'Alamat', file: 'laporan', refs: 'Referensi', seen: 'Diakses pada ' }
+          fig: 'Gambar', tab: 'Tabel', sec: 'Bagian', more: 'lanjutan', contents: 'Daftar Isi', made: 'Dibuat dengan', at: 'Dibuat pada', address: 'Alamat', file: 'laporan', refs: 'Referensi' }
   };
   function two(n){ return (n < 10 ? '0' : '') + n; }
   function stamp(t, S){
@@ -296,8 +296,8 @@
     pairs: function(rows){ this.put({ t: 'pairs', rows: rows.filter(Boolean) }); },
     math: function(key){ var e = this.eq[key]; if(!e) throw new Error('No formula ' + key); this.put({ t: 'eq', n: ++this.n.eq, eq: e }); },
     where: function(rows){ var eq = this.eq; this.put({ t: 'where', rows: rows.filter(Boolean).map(function(r){ if(!eq['s_' + r[0]]) throw new Error('No symbol ' + r[0]); return [eq['s_' + r[0]], r[1]]; }) }); },
-    // text: who, *what*, which edition; url: where it can be read; seen: true for data fetched for this report, or the day it was read.
-    source: function(key, text, url, seen){ this.refs[key] = { text: text + (seen ? ' ' + this.says.seen + (seen === true ? this.when.day : seen) + '.' : ''), url: url || '' }; },
+    // text: who, *what*, which edition; url: where it can be read.
+    source: function(key, text, url){ this.refs[key] = { text: text, url: url || '' }; },
     // The sources cited so far take their numbers in the order the report cites them, and the list of them is written.
     references: function(){
       var me = this, look = function(v){

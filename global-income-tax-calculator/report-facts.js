@@ -59,18 +59,23 @@
 
   /* Lines whose source in the engine does not state the rule the line is about: the page that does
      (.claude/skills/tax-rule-update/references/sources.md). */
-  var IRS751 = ['IRS, Topic no. 751', 'https://www.irs.gov/taxtopics/tc751'];
-  var BSV = ['BSV, social insurance contribution rates 2026', 'https://sozialversicherungen.admin.ch/de/d/6877/download'];
-  var PWC = function(country, slug){ return ['PwC Worldwide Tax Summaries, ' + country, 'https://taxsummaries.pwc.com/' + slug + '/individual/taxes-on-personal-income']; };
-  var SOURCE = { usMed: IRS751, usAddMed: ['IRS, Additional Medicare Tax questions', 'https://www.irs.gov/businesses/small-businesses-self-employed/questions-and-answers-for-the-additional-medicare-tax'],
-    chAhv: BSV, chAlv: BSV, chNbu: BSV, chBvg: BSV, chKvg: ['FOPH, health insurance requirement', 'https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland'] };
+  // Each: the name in the breakdown, the address, and the words of the reference.
+  var IRS751 = ['IRS, Topic no. 751', 'https://www.irs.gov/taxtopics/tc751', 'Internal Revenue Service, *Topic no. 751, Social Security and Medicare withholding rates*'];
+  var BSV = ['BSV, social insurance contribution rates 2026', 'https://sozialversicherungen.admin.ch/de/d/6877', 'Bundesamt für Sozialversicherungen, *Synoptische Tabelle der anwendbaren Beitrags- und Prämiensätze 2026*'];
+  var PWC = function(country, slug){ return ['PwC Worldwide Tax Summaries, ' + country, 'https://taxsummaries.pwc.com/' + slug + '/individual/taxes-on-personal-income', 'PwC, *Worldwide Tax Summaries: ' + country + ', taxes on personal income*']; };
+  var LAW = function(name, dok, text){ return [name, 'https://jdih.kemenkeu.go.id/dok/' + dok, text]; };
+  var PMK168 = LAW('PMK 168/2023', 'pmk-168-tahun-2023', 'Kementerian Keuangan Republik Indonesia, *Peraturan Menteri Keuangan Nomor 168 Tahun 2023*'), UUPPH = LAW('Income Tax Law (UU PPh)', 'uu-7-tahun-1983', 'Republik Indonesia, *Undang-Undang Nomor 7 Tahun 1983 tentang Pajak Penghasilan*');
+  var SOURCE = { usMed: IRS751, usAddMed: ['IRS, Additional Medicare Tax questions', 'https://www.irs.gov/businesses/small-businesses-self-employed/questions-and-answers-for-the-additional-medicare-tax', 'Internal Revenue Service, *Questions and answers for the Additional Medicare Tax*'],
+    chAhv: BSV, chAlv: BSV, chNbu: BSV, chBvg: BSV, chKvg: ['FOPH, health insurance requirement', 'https://www.bag.admin.ch/en/health-insurance-requirement-to-obtain-insurance-for-persons-resident-in-switzerland', 'Federal Office of Public Health, *Health insurance: Requirement to obtain insurance for persons resident in Switzerland*'],
+    idPph26: UUPPH, idRound: UUPPH, idPrem: PMK168, idJab: PMK168, idPtkp: LAW('PMK 101/PMK.010/2016', '101-pmk-010-2016', 'Kementerian Keuangan Republik Indonesia, *Peraturan Menteri Keuangan Nomor 101/PMK.010/2016 tentang Penyesuaian Besarnya Penghasilan Tidak Kena Pajak*'),
+    idPph21: LAW('HPP Law (UU 7/2021)', 'uu-7-tahun-2021', 'Republik Indonesia, *Undang-Undang Nomor 7 Tahun 2021 tentang Harmonisasi Peraturan Perpajakan*') };
   var GULF = { AE: PWC('UAE', 'united-arab-emirates'), SA: PWC('Saudi Arabia', 'saudi-arabia'), QA: PWC('Qatar', 'qatar'), BH: PWC('Bahrain', 'bahrain'), KW: PWC('Kuwait', 'kuwait'), OM: PWC('Oman', 'oman') };
   function sourced(l, country){
     var s = l.id === 'gulfTax' ? GULF[country] : SOURCE[l.id];
     // A line with no status shown (a band) names no source of its own.
     if(!s) return l;
     var o = {}; Object.keys(l).forEach(function(k){ o[k] = l[k]; });
-    o.source = s[0]; o.url = s[1];
+    o.source = s[0]; o.url = s[1]; o.cite = s[2];
     return o;
   }
   // A state with no tax on wages is stated by a tax data publisher, not by a government: secondary.
@@ -80,6 +85,44 @@
     o[key] = 'secondary'; if(key === 'statusKey') o.status = word;
     return o;
   }
+
+  /* The page behind each of the engine's sources, as a list of references names it: who, *what*, and its address
+     where the engine has only the front page of the site (.claude/skills/tax-rule-update/references/sources.md). */
+  var PAGE = {
+    ato: ['Australian Taxation Office, *Tax rates: Australian residents*'], iras: ['Inland Revenue Authority of Singapore, *Individual income tax rates*'],
+    cpf: ['CPF Board, *How much CPF contributions to pay*'], hmrc: ['GOV.UK, *Income Tax rates and Personal Allowances*'], slc: ['GOV.UK, *Repaying your student loan: what you pay*'],
+    bmf: ['Bundesministerium der Justiz, *Einkommensteuergesetz (EStG), § 32a Einkommensteuertarif*'], desv: ['Deutsche Rentenversicherung, *Änderungen in der Rentenversicherung zum 1. Januar 2026*'],
+    irs: ['Internal Revenue Service, *Revenue Procedure 2025-32*, Internal Revenue Bulletin 2025-45'], irsnra: ['Internal Revenue Service, *Taxation of nonresident aliens*'], ssa: ['Social Security Administration, *Contribution and Benefit Base*'],
+    states: ['Tax Foundation, *State Individual Income Tax Rates and Brackets, 2026*', 'https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/'], il: ['Illinois Department of Revenue, *Income Tax Rates*'],
+    ftb: ['California Franchise Tax Board, *2026 California Tax Rate Schedules*'], edd: ['California Employment Development Department, *Payroll tax rates and withholding*'],
+    nydtf: ['New York State Department of Taxation and Finance, *Instructions for Form IT-2105, Estimated Tax Payment Voucher for Individuals (IT-2105-I)*, 2026'], nypfl: ['New York State, *Paid Family Leave: 2026 updates*'],
+    nysif: ['New York State Workers’ Compensation Board, *Employee disability benefits*'], djp: ['Direktorat Jenderal Pajak, *Individual income tax rates under the HPP Law*'],
+    bpjs: ['BPJS Ketenagakerjaan, *Berapa Besaran Iuran JHT, JKK, JKM, JP, dan JKP*'], rdth: ['The Revenue Department of Thailand, *Guide to Personal Income Tax Return (P.N.D. 91)*'], sso: ['Social Security Office of Thailand, contribution rates under the Social Security Act'],
+    lhdn: ['Lembaga Hasil Dalam Negeri Malaysia, *Specification for Monthly Tax Deduction (MTD) Calculations Using Computerized Calculation for 2026*', 'https://www.hasil.gov.my/wp-content/uploads/spesifikasi-kaedah-pengiraan-berkomputer-pcb-2026.pdf'], kwsp: ['Kumpulan Wang Simpanan Pekerja (EPF), *Contribution*'], nl: ['Belastingdienst, *Box 1: belastbaar inkomen uit werk en woning*'], no: ['Skatteetaten, *Bracket tax*'],
+    se: ['Skatteverket, *Belopp och procent, inkomstår 2026*'], ee: ['Estonian Tax and Customs Board, *Tax rates*'], vero: ['Finnish Tax Administration, *Tax bases for earned income in 2026*'], be: ['FPS Finance, *Tax rates*'],
+    onss: ['National Social Security Office of Belgium, *Which contributions*'], it: ['Agenzia delle Entrate, *Aliquote e calcolo dell’Irpef*'],
+    inps: ['INPS, *Lavoratori dipendenti: limite minimo di retribuzione giornaliera 2026*', 'https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html'],
+    estv: ['Eidgenössische Steuerverwaltung, *Tarife direkte Bundessteuer 2026 (Art. 36 DBG)*'], zh: ['Kanton Zürich, *Steuergesetz (LS 631.1), § 35*', 'https://www.notes.zh.ch/appl/zhlex_r.nsf/WebView/A1B72A220CD6E747C1258DC4002A921E/$File/631.1_8.6.97_132.pdf'],
+    frsp: ['Service-Public.gouv.fr, *Barème de l’impôt sur le revenu*'], urssaf: ['Urssaf, *Taux de cotisations du secteur privé*', 'https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html'],
+    cehr: ['Service-Public.gouv.fr, *Contribution exceptionnelle sur les hauts revenus*'], legifr: ['Légifrance, *Code général des impôts, article 155 B*', 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037985788'],
+    segsoc: ['Boletín Oficial del Estado, *Orden PJC/297/2026*, cotización a la Seguridad Social 2026'], aeat: ['Agencia Tributaria, *Manual práctico de Renta 2025: gravamen de la base liquidable general*'],
+    madrid: ['Boletín Oficial del Estado, *Ley 13/2023 de la Comunidad de Madrid*'], ptat: ['Portal das Finanças, *Código do IRS, artigo 68.º*'], ptded: ['Portal das Finanças, *Código do IRS, artigo 78.º-B*'],
+    nta: ['National Tax Agency of Japan, *Tax Answer No. 2260: income tax rates*'], kyokai: ['Kyokai Kenpo, *Health insurance premium table for Tokyo, fiscal year 2026*'], nts: ['National Tax Service of Korea, *Comprehensive income tax rates*'],
+    nps: ['National Pension Service of Korea, *Guide to the National Pension for Foreigners*', 'https://www.nps.or.kr/html/download/guide_for_foreigners_3.pdf'], cra: ['Canada Revenue Agency, *Current year tax rates and income brackets for individuals*'],
+    ontario: ['Government of Ontario, *2026 Ontario Economic Outlook and Fiscal Review*'], eyon: ['EY Global Tax News, *Ontario Budget 2026*, 30 March 2026'], bc: ['Government of British Columbia, *Basic personal income tax credits*'],
+    rq: ['Revenu Québec, *Income tax rates*', 'https://www.revenuquebec.ca/en/citizens/income-tax-return/completing-your-income-tax-return/income-tax-rates/'],
+    ird: ['Inland Revenue Department of Hong Kong, *Allowances, Deductions and Tax Rate Table*', 'https://www.ird.gov.hk/eng/pdf/pam61e.pdf'], mpfa: ['Mandatory Provident Fund Schemes Authority, *Contributions*'],
+    cn: ['State Taxation Administration of China, *Individual Income Tax Law of the People’s Republic of China*'], shhrss: ['Shanghai Municipal Human Resources and Social Security Bureau, social insurance base limits for 2026'],
+    mof: ['Ministry of Finance eTax Portal, Taiwan (China), *Progressive Tax Rate*'], twins: ['Bureau of Labor Insurance, Taiwan (China), labour insurance premiums'], gpssa: ['General Pension and Social Security Authority, main features of *Federal Decree-Law No. 57 of 2023*'],
+    grsia: ['Al Meezan, *Qatar Law No. 1 of 2022 on Social Insurance*', 'https://www.almeezan.qa/LawView.aspx?LawID=8932&language=en'], gosi: ['Saudi Press Agency, General Organization for Social Insurance announcement, 30 June 2025'],
+    sio: ['Social Insurance Organization of Bahrain, *Law No. 24 of 1976*'], pifss: ['Public Institution for Social Security of Kuwait, monthly contribution ratios'], spf: ['Sultanate of Oman, *Royal Decree 52/2023, Social Protection Law*']
+  };
+  // The reference for a line's source: { key (one for each page), text, url }, or null for a modelling choice.
+  F.reference = function(l){
+    if(!l.url || /^Spec /.test(l.source)) return null;
+    var S = global.GSCEngine.SRC, k = Object.keys(S).filter(function(q){ return S[q].url === l.url; })[0], p = l.cite ? [l.cite] : PAGE[k];
+    return { key: k && p ? k : l.url.replace(/[^\w]/g, ''), text: (p ? p[0] : l.source) + '.', url: p && p[1] || l.url };
+  };
 
   F.facts = function(input){
     var E = global.GSCEngine, div = input.per === 'month' ? 12 : 1, cc = input.common;

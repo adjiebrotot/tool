@@ -1488,6 +1488,8 @@ answers live, and as `⬇ Report` in the primary colour beside `⬇ CSV` on the 
   while there is no result, and on when the result on screen is for the inputs on screen. On such a tool
   the run button is off in that last state: there is nothing to run. A run in progress is `aria-busy` on
   the run button, which is what a check waits on, never `disabled`.
+- A method or an input that rests on a standard, a law or a dataset cites it (`d.source`, `{ref:key}`), and the
+  References section follows the results (`_ref/report-guide.md`, "Sources").
 - What a report says, tool by tool, and how one is judged: `_ref/report-plan.md`. Check with
   `node _ref/report-check.mjs <tool>`.
 

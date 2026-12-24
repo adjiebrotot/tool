@@ -6,7 +6,11 @@
   var UNIT = { '': '', M: ' million', B: ' billion', T: ' trillion' };
 
   function write(d, input, R){
-    var x = F.facts(input), W = x.sweep, why = x.why, P = x.ptkp, only = x.pay.only;
+    var x = F.facts(input), W = x.sweep, why = x.why, P = x.ptkp, only = x.pay.only, JDIH = 'https://jdih.kemenkeu.go.id/dok/';
+    d.source('pph', 'Republic of Indonesia, *Undang-Undang Nomor 7 Tahun 1983 tentang Pajak Penghasilan* (Income Tax Law), as amended.', JDIH + 'uu-7-tahun-1983');
+    d.source('hpp', 'Republic of Indonesia, *Undang-Undang Nomor 7 Tahun 2021 tentang Harmonisasi Peraturan Perpajakan* (Harmonised Tax Law).', JDIH + 'uu-7-tahun-2021');
+    d.source('ptkp', 'Ministry of Finance, *Peraturan Menteri Keuangan Nomor 101/PMK.010/2016 tentang Penyesuaian Besarnya Penghasilan Tidak Kena Pajak* (tax-free allowances).', JDIH + '101-pmk-010-2016');
+    d.source('bj', 'Ministry of Finance, *Peraturan Menteri Keuangan Nomor 168 Tahun 2023*, Pasal 10 (income tax withheld from employees, with biaya jabatan).', JDIH + 'pmk-168-tahun-2023');
     var other = { G: 'P', P: 'G' }, both = !only;
     // Money: in full, as a sentence says it, and with "about" where that rounded it.
     function full(v){ return 'Rp ' + R.group(Math.round(v)); }
@@ -133,7 +137,7 @@
     d.section('Methodology');
     d.p('The study works out the tax on the same ' + (both ? 'two salaries' : 'salary') + ' twice, once for each way the law allows, and compares the two totals.');
     d.h('Two ways to tax a couple');
-    d.p('Article 8 of the Income Tax Law (UU PPh Pasal 8) sets out both. Each starts from net income, takes off a tax-free allowance (PTKP), rounds what is left down to whole thousands of rupiah, and taxes that amount, the taxable income (PKP), in brackets.');
+    d.p('Article 8 of the Income Tax Law (UU PPh Pasal 8) sets out both {ref:pph}. Each starts from net income, takes off a tax-free allowance (PTKP), rounds what is left down to whole thousands of rupiah, and taxes that amount, the taxable income (PKP), in brackets.');
     if(only === 'h'){
       d.p('Gabung Harta is one return for the family, filed by the husband with the allowance of a married man, K/n. Pisah Harta adds the net income of the two spouses together. The wife has none here, so the same allowance applies and both ways come down to one formula.');
       d.math('single');
@@ -153,7 +157,7 @@
     var h1 = only === 'h' ? '_h' : '', ded = x.ded.any;
     if(!x.bj.on && !ded) d.p('Nothing is deducted in this study, so net income is the gross salary.');
     else {
-      d.p('Net income is ' + (both ? 'each spouse’s' : 'the') + ' gross salary less ' + (x.bj.on ? 'biaya jabatan, the deduction for the cost of holding a job' + (ded ? ', and less any other deductions' : '') : 'the deductions entered') + '. It never goes below nil.');
+      d.p('Net income is ' + (both ? 'each spouse’s' : 'the') + ' gross salary less ' + (x.bj.on ? 'biaya jabatan, the deduction for the cost of holding a job {ref:bj}' + (ded ? ', and less any other deductions' : '') : 'the deductions entered') + '. It never goes below nil.');
       d.math('net_' + (x.bj.on ? 'j' : '') + (ded ? 'd' : '') + h1);
       if(x.bj.on){ d.p('Biaya jabatan is a share of gross salary with a ceiling' + (both ? ', worked out for each spouse from their own salary.' : '.')); d.math('jabatan' + h1); }
       d.where([['GH', 'the husband’s gross salary'], !h1 && ['GW', 'the wife’s gross salary'], x.bj.on && ['JH', 'the husband’s biaya jabatan'], x.bj.on && !h1 && ['JW', 'the wife’s biaya jabatan'], ded && ['DH', 'the husband’s other deductions'], ded && !h1 && ['DW', 'the wife’s other deductions'],
@@ -202,8 +206,8 @@
     ]);
     d.h('Allowances and rates');
     d.bullets([
-      P.edited.any ? 'The allowances are the amounts entered for this study. The law’s own are in {sec:Input Data}.' : 'The allowances are the statutory ones.',
-      x.bandsEdited ? 'The tax brackets are the ones entered for this study, not the statutory ones.' : 'The tax brackets are the statutory ones (Pasal 17).',
+      P.edited.any ? 'The allowances are the amounts entered for this study. The law’s own are in {sec:Input Data}.' : 'The allowances are the statutory ones {ref:ptkp}.',
+      x.bandsEdited ? 'The tax brackets are the ones entered for this study, not the statutory ones.' : 'The tax brackets are the statutory ones (Pasal 17) {ref:pph,hpp}.',
       x.n === 3 && 'Three dependants is the most the allowance counts.'
     ]);
 
