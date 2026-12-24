@@ -731,10 +731,10 @@ export function fittings(g, P, D, G, o) {
       for (const z of [zt - 0.4, zb + 0.8]) for (const s of [-1, 1]) d.box(W / 2 + 0.08, yl + s * 0.2, z, 0.16, 0.04, 0.04, 'steel');
       // The guard: a hinged plate over the lower rungs, its hinges, padlock and do-not-climb sign
       const zg = Math.min(z0 + 1.9, zt - 0.3);
-      g.box(xl + 0.06, yl, z0 + 0.1, 0.02, 0.46, zg - z0 - 0.1, 'galv');
-      for (const f of [0.15, 0.85]) d.cyl(xl + 0.055, yl - 0.235, z0 + (zg - z0) * f, 0.012, 0.1, 'steelw');
-      d.box(xl + 0.075, yl + 0.18, z0 + (zg - z0) * 0.5, 0.02, 0.04, 0.08, 'brass');
-      placard(g, [xl + 0.072, yl, z0 + (zg - z0) * 0.62], [1, 0, 0], 0.3, 0.45, 'climb');
+      g.box(xl + 0.042, yl, z0 + 0.1, 0.02, 0.46, zg - z0 - 0.1, 'galv');
+      for (const f of [0.15, 0.85]) d.cyl(xl + 0.042, yl - 0.235, z0 + (zg - z0) * f, 0.012, 0.1, 'steelw');
+      d.box(xl + 0.057, yl + 0.18, z0 + (zg - z0) * 0.5, 0.02, 0.04, 0.08, 'brass');
+      placard(g, [xl + 0.054, yl, z0 + (zg - z0) * 0.62], [1, 0, 0], 0.3, 0.45, 'climb');
     }
   }
   return { spot, heads, topValve };

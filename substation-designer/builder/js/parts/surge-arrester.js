@@ -127,7 +127,7 @@ def({
       term.push({ t: [0, y, z + 0.17] });
       ctx.live.push({ k, lowZ: low, insBase: zb, halfW: ring ? Rg + rr : r });
     });
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { h: 0, d: 0.022, dir: -1, len: 0.141 } };
 
     // A flange's neck from s along the housing (dir +1 up, -1 down), h of it before the housing begins
     function neck(y, z, dir, h, s = 0, wide = a) {

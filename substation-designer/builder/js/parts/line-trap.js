@@ -355,6 +355,6 @@ def({
       term.push({ a: C.term[0], b: C.term[1] });
       ctx.live.push({ k, lowZ, insBase, halfW: R + (big ? 0.1 : 0.04) });
     });
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { n: [0, -1, 0], h: Pd[2] / 2 } };
   },
 });

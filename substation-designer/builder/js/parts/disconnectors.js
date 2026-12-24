@@ -188,9 +188,11 @@ export function earthBlade(g, o) {
   // The fixed contact: a riser from the terminal pad, a bracket out to the blade's line and the bar
   // under it that the blade's fingers slide onto
   const x0 = xs - s * 0.025, Lh = Math.abs(xh - x0) + 0.05;
-  g.box(x0 + s * Lh / 2, y, zt - 0.1, Lh, 0.1, 0.03, 'alu');
+  // The arm: across to the blade's own line behind the terminal, then out along it, so the lead that
+  // leaves the terminal has the way in front of it
+  g.box(x0 + s * Lh / 2, yc, zt - 0.1, Lh, 0.1, 0.03, 'alu');
   if (zpad) { g.box(xs, y, zt - 0.07, 0.03, 0.08, zpad - zt + 0.07, 'alu'); bolts(g, [-0.022, 0.022].map(v => [xs + s * 0.04, y + v, zt - 0.07]), [0, 0, 1], 0.01); }
-  g.box(xh, (y + yc) / 2, zt - 0.1, 0.1, Math.abs(yc - y) + 0.1, 0.03, 'alu');
+  g.box(xs + s * 0.012, (y + yc) / 2, zt - 0.1, 0.1, Math.abs(yc - y) + 0.1, 0.03, 'alu');
   only2(g.box(xh, yc, zc + 0.04, 0.1, 0.1, Math.max(0.04, zt - 0.10 - zc), 'alu'));
   const O = [xh, yc, zc - 0.035], zb = zc - 0.07, zh = zt - 0.1;                                // where the fingers press; the bar's foot
   d.ext([xh, yc - gap, zb], [0, 1, 0], 2 * gap, [[-0.028, 0], [0.028, 0], [0.042, 0.03], [0.042, zh - zb], [-0.042, zh - zb], [-0.042, 0.03]], 'cu', { u: [-1, 0, 0] });

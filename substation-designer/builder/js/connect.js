@@ -81,15 +81,22 @@ const unit = v => { const L = Math.hypot(v[0], v[1]); return L > 1e-6 ? [v[0] / 
 
 /* ---- Busbars --------------------------------------------------------------------------------- */
 // The nearest point (in plan) on a busbar's phase to world point P
-export function nearestOnBus(bus, k, P) {
-  const pts = bus.phases[k] || bus.phases[0];
-  let best = null, bd = Infinity;
+export const nearestOnBus = (bus, k, P) => busAt(bus, k, P).q;
+// The same, and the way the conductor runs there: { q, w }. A strung busbar's end is its dead-end clamp:
+// inset, how far short of it a tap keeps
+export function busAt(bus, k, P, inset = 0) {
+  let pts = bus.phases[k] || bus.phases[0];
+  if (inset && pts.length > 2) {
+    const cut = p => { const h = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), t = Math.min(0.9, inset / (h || 1)); return [p[0].map((v, i) => v + (p[1][i] - v) * t), ...p.slice(1)]; };
+    pts = cut(cut(pts).reverse()).reverse();
+  }
+  let best = { q: null, w: [1, 0, 0] }, bd = Infinity;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
     let t = L2 ? ((P[0] - a[0]) * dx + (P[1] - a[1]) * dy) / L2 : 0;
     t = Math.max(0, Math.min(1, t));
     const q = [a[0] + dx * t, a[1] + dy * t, a[2] + (b[2] - a[2]) * t], dd = Math.hypot(q[0] - P[0], q[1] - P[1]);
-    if (dd < bd) { bd = dd; best = q; }
+    if (dd < bd) { bd = dd; best = { q, w: [dx, dy, b[2] - a[2]] }; }
   }
   return best;
 }

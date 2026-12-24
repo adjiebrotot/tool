@@ -199,6 +199,27 @@ export function span(p, q, ratio = 0.03, n = 10) {
   return out;
 }
 
+/* A conductor strained between two tension strings. a and b are the strings' pins on the steel, e and
+   f the places in plan of the clamps at their live ends. The strings hang on the conductor's own
+   curve: a string carries its weight and half the span's, so it can lie no flatter than the
+   conductor leaves its clamp. The span's lowest point is where clamps at the heights given and a sag
+   of ratio x the span between them put it. Returns the clamps (e, f) and the conductor (pts). */
+export function strained(a, e, f, b, ratio, n = 12) {
+  const run = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), h = run(e, f), L = run(a, e) + h + run(f, b), t0 = run(a, e) / L, t1 = 1 - run(f, b) / L;
+  const D = Math.max(0.8 * ratio * h, (a[2] + b[2] - e[2] - f[2]) / 2 + ratio * h), z = t => a[2] + (b[2] - a[2]) * t - 4 * D * t * (1 - t);
+  const pts = Array.from({ length: n + 1 }, (_, i) => { const p = lerp(e, f, i / n); p[2] = z(t0 + (t1 - t0) * i / n); return p; });
+  return { e: pts[0].slice(), f: pts[n].slice(), pts };
+}
+
+/* A short lead from b, the top of a bushing, down to a: stiff enough at the lug to leave level, clear of
+   the bushing's corona ring, before it falls to a from above. Where b is not well above a it is null. */
+export function arch(a, b, n = 14) {
+  const h = [a[0] - b[0], a[1] - b[1]], L = Math.hypot(...h), D = b[2] - a[2];
+  if (D < 0.35 * L || L < 0.3) return null;
+  const P = [b, [b[0] + h[0] * 0.6, b[1] + h[1] * 0.6, b[2] + 0.06 * L], [a[0] - h[0] * 0.05, a[1] - h[1] * 0.05, a[2] + 0.55 * D], a];
+  return Array.from({ length: n + 1 }, (_, i) => { const t = 1 - i / n, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1, 2].map(j => P.reduce((s, p, q) => s + p[j] * w[q], 0)); });
+}
+
 /* A slack conductor under its own weight, leg by leg along a route of points. A flexible
    connection is cut a little longer than the straight line between its clamps (slack, as a
    fraction of that length) and hangs in a true catenary of that length, so an inclined or

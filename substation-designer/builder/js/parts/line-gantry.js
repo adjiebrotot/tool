@@ -150,6 +150,7 @@ export function gantryString(g, a, b, c, o = {}) {
       const hz = Math.min(0.32, 0.1 + 0.0006 * Um), bend = Math.min(0.6, 0.075 * il);
       for (const [p, s] of [[at(ia, e, 0.02), 1], [at(ib, e, -0.02), -1]]) for (const q of dbl ? [-1, 1] : [0]) {
         const p0 = off(p, n, q * (wid + 0.16)), top = [p0[0], p0[1], p0[2] - hz], tip = at(top, e, s * bend);
+        if (q) D.cylAx(off(p, n, q * wid), p0, 0.011, 'galv');
         D.cylAx(p0, top, 0.011, 'galv'); D.cylAx(top, tip, 0.011, 'galv');
       }
     }

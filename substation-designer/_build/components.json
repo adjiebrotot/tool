@@ -269,7 +269,7 @@
      "W": 5.01,
      "H": 3.21
     },
-    "glb": 1427172
+    "glb": 1432356
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -297,7 +297,7 @@
      "W": 6.21,
      "H": 3.53
     },
-    "glb": 1558248
+    "glb": 1563432
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -325,7 +325,7 @@
      "W": 8.23,
      "H": 4.46
     },
-    "glb": 1730880
+    "glb": 1736064
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -353,7 +353,7 @@
      "W": 11.42,
      "H": 5.68
     },
-    "glb": 2343984
+    "glb": 2349168
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -409,7 +409,7 @@
      "W": 5.01,
      "H": 3.27
     },
-    "glb": 1535888
+    "glb": 1541072
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -437,7 +437,7 @@
      "W": 6.21,
      "H": 3.77
     },
-    "glb": 1721908
+    "glb": 1727092
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -465,7 +465,7 @@
      "W": 8.23,
      "H": 4.4
     },
-    "glb": 1885104
+    "glb": 1890288
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -493,7 +493,7 @@
      "W": 11.92,
      "H": 5.91
     },
-    "glb": 2826740
+    "glb": 2831924
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -549,7 +549,7 @@
      "W": 5.01,
      "H": 3.86
     },
-    "glb": 1442888
+    "glb": 1448076
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -577,7 +577,7 @@
      "W": 6.21,
      "H": 4.48
     },
-    "glb": 1570516
+    "glb": 1575700
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -605,7 +605,7 @@
      "W": 8.23,
      "H": 6.14
     },
-    "glb": 1820100
+    "glb": 1825284
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -633,7 +633,7 @@
      "W": 11.25,
      "H": 8.17
     },
-    "glb": 2593424
+    "glb": 2598608
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -1591,7 +1591,7 @@
      "W": 4.96,
      "H": 3.07
     },
-    "glb": 1195988
+    "glb": 1198580
    },
    "earthing-switch-66kv": {
     "variant": "",
@@ -1613,7 +1613,7 @@
      "W": 6.16,
      "H": 3.39
     },
-    "glb": 1254504
+    "glb": 1257096
    },
    "earthing-switch-132kv": {
     "variant": "",
@@ -1635,7 +1635,7 @@
      "W": 8.18,
      "H": 4.32
     },
-    "glb": 1345728
+    "glb": 1348320
    },
    "earthing-switch-220kv": {
     "variant": "",
@@ -1657,7 +1657,7 @@
      "W": 11.2,
      "H": 5.46
     },
-    "glb": 1728924
+    "glb": 1731516
    },
    "earthing-switch-400kv": {
     "variant": "",
@@ -1850,7 +1850,7 @@
      "W": 5,
      "H": 4.13
     },
-    "glb": 1540252
+    "glb": 1542844
    },
    "current-transformer-head-66kv": {
     "variant": "head",
@@ -1874,7 +1874,7 @@
      "W": 6.2,
      "H": 4.47
     },
-    "glb": 1585740
+    "glb": 1588332
    },
    "current-transformer-head-132kv": {
     "variant": "head",
@@ -1898,7 +1898,7 @@
      "W": 8.21,
      "H": 5.32
     },
-    "glb": 1698892
+    "glb": 1701484
    },
    "current-transformer-head-220kv": {
     "variant": "head",
@@ -1970,7 +1970,7 @@
      "W": 5,
      "H": 3.89
     },
-    "glb": 1629688
+    "glb": 1632280
    },
    "current-transformer-tank-66kv": {
     "variant": "tank",
@@ -1994,7 +1994,7 @@
      "W": 6.2,
      "H": 4.08
     },
-    "glb": 1638472
+    "glb": 1641064
    },
    "current-transformer-tank-132kv": {
     "variant": "tank",
@@ -2018,7 +2018,7 @@
      "W": 8.21,
      "H": 5.15
     },
-    "glb": 1738648
+    "glb": 1741240
    },
    "current-transformer-tank-220kv": {
     "variant": "tank",
@@ -2240,7 +2240,7 @@
      "W": 5,
      "H": 3.81
     },
-    "glb": 1223236
+    "glb": 1225828
    },
    "voltage-transformer-66kv": {
     "variant": "",
@@ -2264,7 +2264,7 @@
      "W": 6.2,
      "H": 4.15
     },
-    "glb": 1300224
+    "glb": 1302816
    },
    "voltage-transformer-132kv": {
     "variant": "",
@@ -2288,7 +2288,7 @@
      "W": 8.21,
      "H": 5.07
     },
-    "glb": 1398036
+    "glb": 1400628
    },
    "voltage-transformer-220kv": {
     "variant": "",
@@ -2519,7 +2519,7 @@
      "W": 6.2,
      "H": 3.88
     },
-    "glb": 1229260
+    "glb": 1231852
    },
    "capacitor-voltage-transformer-132kv": {
     "variant": "",
@@ -2543,7 +2543,7 @@
      "W": 8.21,
      "H": 4.65
     },
-    "glb": 1320164
+    "glb": 1322756
    },
    "capacitor-voltage-transformer-220kv": {
     "variant": "",
@@ -2724,7 +2724,7 @@
      "W": 4.87,
      "H": 3.38
     },
-    "glb": 795416
+    "glb": 798008
    },
    "surge-arrester-66kv": {
     "variant": "",
@@ -2745,7 +2745,7 @@
      "W": 6.06,
      "H": 3.62
     },
-    "glb": 823120
+    "glb": 825712
    },
    "surge-arrester-132kv": {
     "variant": "",
@@ -2766,7 +2766,7 @@
      "W": 8.08,
      "H": 4.18
     },
-    "glb": 870884
+    "glb": 873476
    },
    "surge-arrester-220kv": {
     "variant": "",
@@ -3589,7 +3589,7 @@
      "W": 4.82,
      "H": 3.36
     },
-    "glb": 1535884
+    "glb": 1541068
    },
    "cable-sealing-end-66kv": {
     "variant": "",
@@ -3610,7 +3610,7 @@
      "W": 6.03,
      "H": 3.76
     },
-    "glb": 1572980
+    "glb": 1578164
    },
    "cable-sealing-end-132kv": {
     "variant": "",
@@ -3631,7 +3631,7 @@
      "W": 8.03,
      "H": 4.88
     },
-    "glb": 1736444
+    "glb": 1741628
    },
    "cable-sealing-end-220kv": {
     "variant": "",
@@ -3886,7 +3886,7 @@
      "W": 18.34,
      "H": 18.93
     },
-    "glb": 1443492
+    "glb": 1443496
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -3908,7 +3908,7 @@
      "W": 27.62,
      "H": 26.52
     },
-    "glb": 2294392
+    "glb": 2327088
    }
   }
  },
@@ -4301,7 +4301,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 3648756
+    "glb": 3648752
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -4341,7 +4341,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 4156712
+    "glb": 4156708
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",

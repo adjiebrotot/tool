@@ -18,7 +18,8 @@
 import { Detail, bolts, boltCircle, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, DS_CB, DS_DB, SUPPORT, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
 import { circle, strip, U, gusset } from './shapes.js';
-import { cross } from '../geo.js';
+import { cross, norm, sub } from '../geo.js';
+import { BUNDLE_SP } from './structures.js';
 import { PG_REACH, colR, column, moving, mechBox, rod, ES_G, UP, QUARTER, sweep, arc, earthBlade, ringAx, loopOf, jaw,
   flat, clamp, hotR, girth, mechFittings, keyLock, CH, frame, seat, tubeClamp, flatEnd, termPadAt } from './disconnectors.js';
 
@@ -231,8 +232,9 @@ function centreBreak(g, y, o) {
         horn(q, [[xh, y, z0], [xh, y, zz - 0.05], [xh - s * 0.05, y, zz], [s < 0 ? r2(0.12 + 0.0001 * c.Um) : -Math.min(0.08, Lm + 0.065 * k - 0.04), y, zz]]);
         D.box(xh, y, z0 - 0.012, 0.05, 0.04, 0.024, 'cu');                                         // its foot
       }
-      if (big) { q.ring(xc, y, zt + 0.12, 0.3, 0.035); stays(q, xc, y, zs - 0.012, zt + 0.12, 0.28); }
     });
+    // (round the column's cap, under the terminal, so the lead's lug has the pad to itself)
+    if (big) { g.ring(xc, y, zt - 0.07, 0.3, 0.035); stays(g, xc, y, zt - 0.005, zt - 0.07, 0.28); }
   }
   sweep(g, arc(-A / 2, y, zb, A / 2 + gap, 0, Math.PI / 2));
   sweep(g, arc(A / 2, y, zb, A / 2 + Lm, Math.PI, Math.PI / 2));
@@ -386,7 +388,8 @@ function verticalBreak(g, y, o) {
   termPad(g, -A / 2, y, zt + 0.06, -1, R, 0.19);
   termPad(g, A / 2, y, zt + 0.06, 1, R, 0.05);
   if (big) {
-    g.ring(A / 2, y, zt + 0.05, 0.3, 0.035); stays(g, A / 2, y, zt + 0.09, zt + 0.05, 0.28);
+    // (below the terminal and the earth contact's arm, so the lead's lugs have the pad to themselves)
+    g.ring(A / 2, y, zt - 0.15, 0.3, 0.035); stays(g, A / 2, y, zt, zt - 0.15, 0.28);
     // Round the hinge tray, a ring drawn out to its length
     const hx = (xg1 - xg0) / 2 - 0.02, hy = ww / 2 + 0.11, xm = (xg0 + xg1) / 2, z = zt + 0.05, pts = [];
     for (const [cx, t0] of [[hx - hy * 0.5, -1], [-hx + hy * 0.5, 1]]) for (let i = 0; i <= 8; i++) { const t = t0 * Math.PI / 2 + Math.PI * i / 8; pts.push([xm + cx + hy * Math.cos(t), y + hy * Math.sin(t), z]); }
@@ -422,6 +425,51 @@ function scissor(Um, Ir, Ir0, reach, h) {
   const l = solve(x => at(PG.hi, x, upper(x)).grip - reach, 0.1, 6), m = upper(l), ac = solve(a => at(a, l, m).grip - h, PG.lo + 0.1, 1.45), S = at(ac, l, m);
   const hold = v => k * Math.tan(v);                      // from the crossing to the contact, along the arm
   return { ra, ru, w: Math.max(interp(PG_W, Um)[0], 8 * ru + 4 * ra + 0.14), l, m, ac, uc: S.u, zx: S.zx, miss: Math.abs(S.grip - h), tip: Math.max(hold(at(PG.hi, l, m).u), hold(S.u)) + 0.08 + 0.0002 * Um, grip: hold(S.u), up: a => at(a, l, m).u };
+}
+/* The fixed contact: a copper tube hung from the busbar in loops of aluminium strip that let the
+   busbar grow, sag and swing without pulling on the arms (Coelme 353 DS). It hangs level, square to
+   the arms, so under a busbar that falls away from its strings one hanger is cut longer than the
+   other. hang { on: [[dx, dy, z], [dx, dy, z]], n, r }: where the busbar's conductor passes the two
+   hangers (off each in plan, and its height), how many conductors it has and the radius of one. A
+   bundle carries each hanger on a yoke across its (lower) conductors; a busbar that runs the way the
+   arms open carries both on one yoke along the contact. */
+export const HANGER = 0.42;
+// From the busbar's conductors down to the contact: room for a loop under the clamp of a conductor of radius r
+const dropOf = r => 0.35 + Math.max(0, r - 0.03), LOWER = n => (n >= 4 ? BUNDLE_SP / 2 : 0);
+const contactZ = H => Math.min(H.on[0][2], H.on[1][2]) - LOWER(H.n) - dropOf(H.r);
+function fixedContact(g, x, y, zfx, rw, { Ir, hv, hang }) {
+  const H = hang || { on: [[0, 0, zfx + 0.35], [0, 0, zfx + 0.35]], n: 1, r: 0.015 }, d = new Detail(g), k = Math.max(1, (H.r + 0.03) / 0.06), hw = 0.06 * k;
+  const at = H.on.map(([dx, dy, z], i) => [x + dx, y + (i ? 1 : -1) * HANGER + dy, z - LOWER(H.n)]), along = Math.abs(H.on[0][1]) > HANGER / 2;
+  // The busbar's clamp at p, two halves round a conductor that runs along w, a bolt through their ears on either side
+  const clamp2 = (p, w) => {
+    flat(g.box(p[0], p[1], p[2] - hw, along ? 0.08 : 2 * hw, along ? 2 * hw : 0.08, 2 * hw, 'alu'));
+    const u = norm([w[1], -w[0], 0]), v = cross(w, u);
+    d.ext(p.map((q, i) => q - w[i] * 0.04), w, 0.08, [[-0.06, -0.035], [-0.035, -0.06], [0.035, -0.06], [0.06, -0.035], [0.06, -0.013], [0.092, -0.013], [0.092, 0.013], [0.06, 0.013], [0.06, 0.035], [0.035, 0.06], [-0.035, 0.06], [-0.06, 0.035], [-0.06, 0.013], [-0.092, 0.013], [-0.092, -0.013], [-0.06, -0.013]].map(q => q.map(m => m * k)), 'alu', { u });
+    bolts(g, [-0.076, 0.076].map(e => p.map((q, i) => q + u[i] * e * k + v[i] * 0.013 * k)), v, 0.012);
+  };
+  const tops = at.map((p, i) => [x, y + (i ? 1 : -1) * HANGER, p[2]]);
+  if (along) {
+    const m = at[0].map((q, i) => (q + at[1][i]) / 2), side = H.n > 1 ? [-1, 1].map(s => s * BUNDLE_SP / 2) : [0], zy = m[2] - hw - 0.025;
+    for (const s of side) clamp2([m[0], m[1] + s, m[2]], [1, 0, 0]);
+    g.box(m[0], y, zy - 0.03, 0.02, 2 * HANGER + 0.08, 0.06, 'alu');
+    tops.forEach(p => { p[2] = zy; });
+  } else {
+    const w = norm(sub(at[1], at[0]));
+    for (const p of at) {
+      for (const s of H.n > 1 ? [-1, 1] : [0]) clamp2([p[0] + s * BUNDLE_SP / 2, p[1], p[2]], w);
+      if (H.n > 1) g.box(p[0], p[1], p[2] - 0.03, BUNDLE_SP - 2 * H.r, 0.02, 0.06, 'alu');
+    }
+  }
+  g.cylAx([x, y - 0.5, zfx], [x, y + 0.5, zfx], rw, 'cu');
+  tops.forEach((t, i) => {
+    const yy = t[1], z1 = t[2] - (along || H.n > 1 ? 0.025 : hw - 0.005);
+    flat(g.cylAx([x, yy, zfx], [x, yy, z1], 0.018, 'alu'));
+    if (z1 > zfx + 0.3) d.cylAx([x, yy, zfx + 0.29], [x, yy, z1], 0.018, 'alu');                  // what is left of the hanger, cut to the sag there
+    d.ext([x, yy - 0.025, zfx + 0.16], [0, 1, 0], 0.05, circle(0.135, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.128, 28)] });
+    if (Ir > 2500) d.ext([x, yy - 0.025, zfx + 0.151], [0, 1, 0], 0.05, circle(0.119, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.112, 28)] });
+    d.box(x, yy, zfx - 0.04, 0.08, 0.06, 0.08, 'alu');
+    if (hv) d.sph(x, y + (i ? 0.5 : -0.5), zfx, 0.045, 'alu');
+  });
 }
 function pantograph(g, x, y, o) {
   const { c, open, big, zh, zfx, reach, R, Ir, nf } = o, { b, rw, pad: tk } = PG, zb = zh + 0.38, z0 = zb + 0.09, S = scissor(c.Um, Ir, c.Irf || 2000, reach, zfx - z0), { ra, ru, l, m, ac, uc } = S, d = new Detail(g);
@@ -483,21 +531,7 @@ function pantograph(g, x, y, o) {
       if (s > 0) q.cylAx([x, y - s0 - e - ru - 0.02, zx], [x, y + s0 + e + ru + 0.02, zx], 0.02, 'steel').pin = 1;   // the shaft they cross on
     });
   }
-  // The fixed contact: a copper tube hung from the busbar's clamps in loops of aluminium strip that
-  // let the busbar grow, sag and swing without pulling on the arms
-  g.cylAx([x, y - 0.5, zfx], [x, y + 0.5, zfx], rw, 'cu');
-  for (const s of [-1, 1]) {
-    const yy = y + s * 0.42;
-    flat(g.cylAx([x, yy, zfx], [x, yy, zfx + 0.3], 0.018, 'alu'));
-    d.ext([x, yy - 0.025, zfx + 0.16], [0, 1, 0], 0.05, circle(0.135, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.128, 28)] });
-    if (Ir > 2500) d.ext([x, yy - 0.025, zfx + 0.151], [0, 1, 0], 0.05, circle(0.119, 28), 'cond', { u: [1, 0, 0], holes: [circle(0.112, 28)] });
-    d.box(x, yy, zfx - 0.04, 0.08, 0.06, 0.08, 'alu');
-    // The busbar's clamp, two halves with a bolt through their ears on either side
-    flat(g.box(x, yy, zfx + 0.29, 0.12, 0.08, 0.12, 'alu'));
-    d.ext([x, yy - 0.04, zfx + 0.35], [0, 1, 0], 0.08, [[-0.06, -0.035], [-0.035, -0.06], [0.035, -0.06], [0.06, -0.035], [0.06, -0.013], [0.092, -0.013], [0.092, 0.013], [0.06, 0.013], [0.06, 0.035], [0.035, 0.06], [-0.035, 0.06], [-0.06, 0.035], [-0.06, 0.013], [-0.092, 0.013], [-0.092, -0.013], [-0.06, -0.013]], 'alu', { u: [1, 0, 0] });
-    bolts(g, [-0.076, 0.076].map(e => [x + e, yy, zfx + 0.363]), UP, 0.012);
-    if (o.hv) d.sph(x, y + s * 0.5, zfx, 0.045, 'alu');
-  }
+  fixedContact(g, x, y, zfx, rw, { Ir, hv: o.hv, hang: o.hang });
   if (big) { g.ring(x, y, zh - 0.12, 0.3, 0.035); stays(g, x, y, zh - 0.02, zh - 0.12, 0.28); }
   return S.miss < 1e-6 ? 0 : S.miss;
 }
@@ -552,7 +586,8 @@ def({
       // Under a busbar the pedestal rises (never the arms stretch) so the counter contact falls in reach
       ctx.ph.forEach((y, k) => {
         const x = dx[k], busZ = ctx.link ? (ctx.link.zs?.[k] ?? ctx.link.z) : null;
-        const zfc = busZ == null ? null : busZ - 0.35;
+        const hang = busZ == null ? null : ctx.link.on ? { on: ctx.link.on[k], n: ctx.link.n, r: ctx.link.r } : { on: [[0, 0, busZ], [0, 0, busZ]], n: 1, r: 0.015 };
+        const zfc = hang && contactZ(hang);
         const zi2 = zfc != null ? Math.max(zi, zfc - 0.09 - reach - 0.38 - C) : zi;
         const zf1p = zi2 - bh, zf0p = zf1p - fh, neck = 0.05 + 0.00005 * c.Um;
         const rc = pedestal(g, x, y, zf0p, style, colR(zf0p, c));
@@ -562,7 +597,7 @@ def({
         column(g, x, y, zi2, C, ri, P.mat);
         column(g, x - 0.45, y, zi2, C, ro, P.mat);                                                // operating insulator
         const zh = zi2 + C, zfx = zfc != null ? zfc : zh + 0.47 + reach;
-        const gap = pantograph(g, x, y, { c, open, big, hv, zh, zfx, reach, R, Ir, nf });
+        const gap = pantograph(g, x, y, { c, open, big, hv, zh, zfx, reach, R, Ir, nf, hang });
         // The motor mechanism on the pedestal: its shaft rises beside the bearing frame to a lever,
         // and a rod turns the lever on the operating insulator's bearing (both swing on the
         // mechanism's side, so the rod passes clear of the support insulator)
@@ -573,10 +608,10 @@ def({
         const mt = lever(g, open, x, ym, zlp, 0.2, a0, QUARTER, 0.024);
         const pt = lever(g, open, x - 0.45, y, zlp, 0.2, a0, QUARTER, neck, { stop: zf1p });
         rodLink(g, open, mt, pt, zlp + 0.0375, parallel([x, ym], mt, zlp, QUARTER), 0.02);
-        term.push({ a: [x, y, zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
+        term.push({ a: [x, y, busZ ?? zfx + 0.35], b: [x + 0.6, y, zh + 0.19] });
         ctx.live.push({ k, lowZ: zh, insBase: zi2, halfW: 0.35, reach: 0.5, contactGap: gap });
       });
-      return { prims: g.p, term };
+      return { prims: g.p, term, land: { h: R.t / 2 } };
     }
 
     // A vertical break's operating insulator stands beside its hinge column, clear of its sheds. It
@@ -692,6 +727,6 @@ def({
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }
     }
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { h: R.t / 2 } };
   },
 });

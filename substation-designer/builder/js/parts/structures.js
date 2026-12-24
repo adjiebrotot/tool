@@ -20,7 +20,7 @@
    holds the pieces they share. */
 
 import { Detail, bolt, boltCircle } from './detail.js';
-import { outside, grip } from './leads.js';
+import { outside, grip, yoke } from './leads.js';
 import { Geo, clearanceN, def, r2, riser, anchors } from './common.js';
 
 /* ---- Sizes ----------------------------------------------------------------------------------- */
@@ -72,10 +72,11 @@ export function climbing(g, x, y, wx, wy, z0, z1) {
 export function bundleN(Um) { return Um >= 500 ? 4 : Um >= 300 ? 2 : 1; }
 export const BUNDLE_SP = 0.45;
 // A transverse yoke binds the sub-conductors to the centre terminal.
-// The bay x axis is transverse to a bus and parallel to an overhead span.
-export function bundleClamp(g, p, c, transverse) {
-  const w = BUNDLE_SP + 0.08, h = bundleN(c.Um) === 4 ? w : 0.1;
-  g.box(p[0], p[1], p[2]-h/2, transverse ? w : 0.12, transverse ? 0.12 : w, h, 'alu');
+// The bay x axis is transverse to a bus and parallel to an overhead span. w the way the bundle runs.
+export function bundleClamp(g, p, c, transverse, w) {
+  const k = BUNDLE_SP + 0.08, h = bundleN(c.Um) === 4 ? k : 0.1;
+  g.box(p[0], p[1], p[2]-h/2, transverse ? k : 0.12, transverse ? 0.12 : k, h, 'alu').only2d = true;
+  yoke(g, p, w, bundleN(c.Um), BUNDLE_SP, c.cond / 2);
 }
 /* The primitives of a bundle of n round about the centre line pts (r each): the sub-conductor
    tubes, offset square to the run in plan (and in height for a quad), and the spacers. A run that
@@ -121,11 +122,12 @@ export function bundleParts(pts, n, r, o = {}) {
   const out = offs.map(q => ({ k: 'tube', pts: pts.map((p, i) => at(i, q)), r, m, ...st })), hold = new Geo();
   const spacer = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L > 0.1) out.push({ k: 'cyl', p: a, a: d.map(v => v / L), len: L, r: 0.02, r2: 0.02, m: 'alu' }); };
   const every = o.every || 6;
-  for (let d = every / 2; d < tot - 1; d += every) {
-    let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
-    const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), P = [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t);
+  const place = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return { d, i, t, P: [0, 1, 2].map(j => pts[i - 1][j] + (pts[i][j] - pts[i - 1][j]) * t) }; };
+  for (let e = every / 2; e < tot - 1; e += every) {
+    // (o.busy: where a clamp has the place, the spacer stands beside it)
+    const S = [0, 0.6, -0.6, 1.2, -1.2].map(m => place(e + m)), { d, i, t, P } = (o.busy && S.find(q => !o.busy(q.P))) || S[0];
     const w = Math.min(1, t0 > 0 ? d / t0 : 1, t1 > 0 ? (tot - d) / t1 : 1) * sp / 2, nn = nrm[i];
-    const ps = offs.map(q => offset(P, nn, q, w));
+    const ps = offs.map(q => { const a = at(i - 1, q), b = at(i, q); return a.map((v, j) => v + (b[j] - v) * t); });
     if (n >= 3) for (let j = 0; j < ps.length; j++) spacer(ps[j], ps[(j + 1) % ps.length]); else spacer(ps[0], ps[1]);
     // (its clamps, one round each conductor)
     if (w > 0.05) for (const p of ps) grip(hold, p, [0, 1, 2].map(j => pts[i][j] - pts[i - 1][j]), r);
@@ -160,7 +162,8 @@ export function earthPeak(g, x, y, z0, h, wx, wy) {
   return [x, y, top + 0.18];
 }
 /* A strain insulator string from a (on the steel) to b (the conductor end), for Um. Double
-   strings, side by side with yoke plates, from Um 300 kV. */
+   strings, side by side with yoke plates, from Um 300 kV. A bundle's conductors each have a dead end
+   of their own on the live yoke. */
 export function strainString(g, a, b, Um, mat = 'glass', dbl = false) {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
   if (L < 0.3) return;
@@ -171,37 +174,44 @@ export function strainString(g, a, b, Um, mat = 'glass', dbl = false) {
   const pin = at(a, fs * 0.45);
   detail.cylAx([pin[0], pin[1], pin[2] - 0.065], [pin[0], pin[1], pin[2] + 0.065], 0.04, 'galv');
   bolt(g, [pin[0], pin[1], pin[2] + 0.065], [0, 0, 1], 0.023);
-  for (const t of [-0.12, -0.055, 0.065]) detail.cylAx(at(b, t), at(b, t + 0.04), 0.047, 'steel');
-  if (Um >= 300 || dbl) {
-    const hl = Math.hypot(e[0], e[1]) || 1, n = [-e[1] / hl * 0.225, e[0] / hl * 0.225], yaw = Math.atan2(e[1], e[0]);
-    const ya = at(a, fs * 0.6), yb = at(b, -fl * 0.6);
+  const nb = bundleN(Um), hl = Math.hypot(e[0], e[1]) || 1, n = [-e[1] / hl * 0.225, e[0] / hl * 0.225], ways = nb >= 4 ? [[1, 1], [-1, 1], [-1, -1], [1, -1]] : nb > 1 ? [[1, 0], [-1, 0]] : [[0, 0]];
+  const dead = ways.map(([s, t]) => k => { const p = at(b, k); return [p[0] + n[0] * s, p[1] + n[1] * s, p[2] + t * BUNDLE_SP / 2]; });
+  for (const q of dead) for (const t of [-0.12, -0.055, 0.065]) detail.cylAx(q(t), q(t + 0.04), 0.047, 'steel');
+  const pair = Um >= 300 || dbl, ya = at(a, fs * 0.6), yb = at(b, -fl * 0.6);
+  if (pair) {
+    const yaw = Math.atan2(e[1], e[0]);
     g.cylAx(a, ya, 0.022, 'steel');
     for (const s of [1, -1]) {
       const o = [n[0] * s, n[1] * s, 0];
-      g.insAx([ya[0] + o[0] + e[0] * 0.05, ya[1] + o[1] + e[1] * 0.05, ya[2] + e[2] * 0.05], [yb[0] + o[0] - e[0] * 0.05, yb[1] + o[1] - e[1] * 0.05, yb[2] - e[2] * 0.05], 0.128, 0.03, mat);
+      g.insAx([ya[0] + o[0] + e[0] * 0.028, ya[1] + o[1] + e[1] * 0.028, ya[2] + e[2] * 0.028], [yb[0] + o[0] - e[0] * 0.028, yb[1] + o[1] - e[1] * 0.028, yb[2] - e[2] * 0.028], 0.128, 0.03, mat);
     }
-    for (const p of [ya, yb]) g.box(p[0], p[1], p[2] - 0.09, 0.06, 0.62, 0.18, 'steel', yaw);
-    g.cylAx(yb, at(b, -0.15), 0.025, 'steel');
+    g.box(ya[0], ya[1], ya[2] - 0.09, 0.06, 0.62, 0.18, 'steel', yaw);
+    // (a quad's live yoke stands as high as the bundle)
+    g.box(yb[0], yb[1], yb[2] - (nb >= 4 ? 0.31 : 0.09), 0.06, 0.62, nb >= 4 ? 0.62 : 0.18, 'steel', yaw);
+    for (const q of dead) g.cylAx(q(-fl * 0.6), q(-0.15), 0.025, 'steel');
   } else {
     g.cylAx(a, at(a, fs), 0.02, 'steel');
     g.insAx(at(a, fs), at(b, -fl), 0.128, 0.03, mat);
     g.cylAx(at(b, -fl), at(b, -0.15), 0.022, 'steel');
   }
   // Dead-end tension clamp, in line with the conductor
-  g.cylAx(at(b, -0.15), at(b, 0.15), 0.035, 'alu');
+  for (const q of dead) g.cylAx(q(-0.15), q(0.15), 0.035, 'alu');
   // Arcing horns from 170 kV: a rod down from each end fitting, its tip bent in over the string, so a
   // flashover strikes the horns and not the discs. From 330 kV (Um 362) the live end also carries
   // a grading ring, the corona control Australian practice asks for there.
   if (Um >= 170 && L > 1.2) {
     const hz = Math.min(0.32, 0.12 + 0.0007 * Um), bend = Math.min(0.18, L * 0.1);
-    for (const [p, s] of [[at(a, fs + 0.04), 1], [at(b, -fl - 0.02), -1]]) {
+    for (const [p, s] of pair ? [[ya, 1], [yb, -1]] : [[at(a, fs * 0.9), 1], [at(b, -fl * 0.9), -1]]) {
       const top = [p[0], p[1], p[2] - hz], tip = [top[0] + e[0] * s * bend, top[1] + e[1] * s * bend, top[2] + e[2] * s * bend];
       g.cylAx(p, top, 0.011, 'galv'); g.cylAx(top, tip, 0.011, 'galv');
     }
     if (Um >= 362) {
-      const hl = Math.hypot(e[0], e[1]) || 1, u = [-e[1] / hl, e[0] / hl, 0], w = [0, 0, 1], R = Um >= 500 ? 0.34 : 0.3, c0 = at(b, -fl * 0.9), pr = [];
-      for (let i = 0; i <= 16; i++) { const t = i / 16 * 2 * Math.PI; pr.push([c0[0] + (u[0] * Math.cos(t)) * R, c0[1] + (u[1] * Math.cos(t)) * R, c0[2] + Math.sin(t) * R * w[2]]); }
+      // round both strings, on two arms off the live yoke
+      const u = [-e[1] / hl, e[0] / hl, 0], R = 0.225 + 0.128 + (Um >= 500 ? 0.12 : 0.09), H = nb >= 4 ? 0.36 : 0.26, c0 = at(b, -fl * 0.9), pr = [];
+      const on = t => [c0[0] + u[0] * Math.cos(t) * R, c0[1] + u[1] * Math.cos(t) * R, c0[2] + Math.sin(t) * H];
+      for (let i = 0; i <= 20; i++) pr.push(on(i / 10 * Math.PI));
       g.tube(pr, 0.016, 'alu');
+      for (const s of [1, -1]) g.cylAx([yb[0] + u[0] * s * 0.29, yb[1] + u[1] * s * 0.29, yb[2]], on(s > 0 ? 0 : Math.PI), 0.011, 'alu');
     }
   }
 }

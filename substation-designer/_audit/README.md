@@ -136,6 +136,16 @@ the drawings leave out.
 Run `node substation-designer/_audit/lines.mjs` to check phase order, bundled spans, sag, shield
 wires and cable transitions on the templates, plus independent bay ends, saved settings, SLD and DXF.
 
+Run `node substation-designer/_audit/joints.mjs [design ...] [--all] [--list]` after a change to how
+pieces meet: a component's terminal or fittings (`parts/leads.js`), the conductors and strings
+(`layout.js`, `lines.js`), the roads, trenches and paving (`ground.js`). It takes a whole yard apart into
+solid pieces (`solid.mjs`) and fails on a piece that touches nothing it could hang from or stand on, two
+pieces more than 25 mm into each other that are not meant to be joined there, a strain string flatter
+than the conductor it holds, and a conductor that peaks between its supports. Joints that are solid by
+design (a cable through its duct, a column two gantries share) are listed in `MEANT`, each with its
+reason. The ready designs, two of them bent, and a spread of Quick Builder ones take about a minute and a
+half; `--all` goes through every voltage, busbar, scheme and disconnector in about fifteen.
+
 The remaining scripts drive the real builder page in headless Chromium. Start a static server over the
 repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` for another port).
 

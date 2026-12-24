@@ -376,6 +376,6 @@ def({
       ctx.live.push({ k, lowZ: zc, insBase: zb, halfW: Rh + 0.14 });
     });
     marshal(g, sup, ctx, xi + 0.13, zg, z0, { r: 0.022 * clamp(Math.sqrt(n / 4), 1, 1.5) });
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { stem: true } };
   },
 });

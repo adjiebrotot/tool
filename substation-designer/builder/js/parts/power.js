@@ -360,7 +360,7 @@ export function bushing(g, x, y, z, kv, o = {}) {
   if (kv >= 33 && kv <= 245 && o.horns !== false) {
     const e = o.dir || [1, 0], h = R * tp[0] + 0.1, gp = 0.25 * L;
     g.tube([[x + e[0] * tr * 0.7, y + e[1] * tr * 0.7, z0 + 0.012], [x + e[0] * h, y + e[1] * h, z0 + 0.05], [x + e[0] * h, y + e[1] * h, z0 + gp]], 0.01, 'steel');
-    g.tube([[x + e[0] * 0.05, y + e[1] * 0.05, zt + 0.1], [x + e[0] * h, y + e[1] * h, zt + 0.06], [x + e[0] * h, y + e[1] * h, zt - gp]], 0.01, 'steel');
+    g.tube([[x + e[0] * 0.02, y + e[1] * 0.02, zt + 0.065], [x + e[0] * h, y + e[1] * h, zt + 0.065], [x + e[0] * h, y + e[1] * h, zt - gp]], 0.01, 'steel');
     for (const zz of [z0 + gp, zt - gp]) d.sph(x + e[0] * h, y + e[1] * h, zz, 0.018, 'steel');
   }
   return [x, y, zt + 0.28];

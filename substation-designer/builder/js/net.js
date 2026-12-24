@@ -63,6 +63,22 @@ function segsOf(d, type) {
   }).filter(s => s.L > 0.01);
 }
 
+/* The paving inside the bends and the turnings of the roads, past the roads' own rectangles: a triangle
+   for each, from the corner of the two kerb lines to where the arc meets them (generator.js). */
+export function roadCorners(d) {
+  const N = analyse(d), out = [];
+  for (const it of d.items) {
+    if (it.type !== 'road' || !N[it.id]) continue;
+    const t = it.rot * Math.PI / 180, on = (x, y) => [it.x + x * Math.cos(t) - y * Math.sin(t), it.y + x * Math.sin(t) + y * Math.cos(t)];
+    const turns = N[it.id].fil.map(f => [f.cx, f.cy, f.r, f.a0, f.a1]).concat(N[it.id].arcs.filter(q => q.ri > 0).map(q => [q.cx, q.cy, q.ri, q.a0, q.a1]));
+    for (const [x, y, r, a0, a1] of turns) {
+      const m = (a0 + a1) / 2, k = r / Math.max(0.2, Math.cos((a1 - a0) / 2));
+      out.push([on(x + k * Math.cos(m), y + k * Math.sin(m)), on(x + r * Math.cos(a0), y + r * Math.sin(a0)), on(x + r * Math.cos(a1), y + r * Math.sin(a1))]);
+    }
+  }
+  return out;
+}
+
 /* ---- Analysis -------------------------------------------------------------------------------- */
 export function analyse(d) {
   const out = {};

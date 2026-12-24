@@ -79,14 +79,15 @@ def({
     const pave = (pg, as = lay) => surface(g, pg, true, as);
     // An edge of the road, its kerb (on: there is one) and its painted line; sb the side the kerb's back is on
     const [up, lean] = KERBS[P.kerb] || [KERB_UP, 0];
-    const edge = (pts, sb, on) => {
-      if (on) kerbRun(g, pts, sb, up, lean);
+    const edge = (pts, sb, on, low) => {
+      if (on) kerbRun(g, pts, sb, ...(low ? KERBS.flush : [up, lean]));
       if (paint) band(g, offsetLine(pts, -sb * 1.5 * PAINT), PAINT, 0.003, 'sign');
     };
     let area = 0;
     // A dead end has radiused corners, as a hammerhead or turning head is built (rk the radius)
     const ends = Number(E0.kind === 'dead') + Number(E1.kind === 'dead');
-    const rk = Math.min(2, W * 0.3, Math.max(0, x1 - x0) / Math.max(1, ends)), kd = P.kerb !== 'none' && rk >= 0.5;
+    // (in what the fillets at its other end leave)
+    const rk = Math.min(2, W * 0.3, Math.max(0, x1 - x0 - (E0.kind === 'dead' ? 0 : Math.max(0, E0.kt[1], E0.kt[-1])) - (E1.kind === 'dead' ? 0 : Math.max(0, E1.kt[1], E1.kt[-1]))) / Math.max(1, ends)), kd = P.kerb !== 'none' && rk >= 0.5;
     const r0 = kd && E0.kind === 'dead' ? rk : 0, r1 = kd && E1.kind === 'dead' ? rk : 0;
     // The surface: one outline from end to end, square across where it meets another piece, its
     // edges run on to the kerb line of a road it branches off, rounded at a dead end
@@ -111,7 +112,9 @@ def({
         if (Math.abs(a - a0) < 1e-6 && r0) a = x0 + r0;
         if (Math.abs(b - b0) < 1e-6 && r1) b = x1 - r1;
         if (b - a < 0.05) continue;
-        edge([[a, sd * w], [b, sd * w]], sd, kerbOn(sd));
+        // (dropped to the road where the leaves of a gate swing over it: ground.js)
+        const at = ctx?.drop ? [a, ...ctx.drop.filter(x => x > a + 0.05 && x < b - 0.05), b] : [a, b];
+        for (let i = 1; i < at.length; i++) edge([[at[i - 1], sd * w], [at[i], sd * w]], sd, kerbOn(sd), ctx?.drop && (at[i - 1] + at[i]) / 2 > ctx.drop[0] && (at[i - 1] + at[i]) / 2 < ctx.drop[1]);
         const n = kerbOn(sd) && up > 0.02 && b - a >= 6 ? Math.ceil((b - a) / GULLY) : 0;
         for (let i = 0; i < n; i++) gully(g, a + (b - a) * (i + 0.5) / n, sd * (w - 0.235));
       }

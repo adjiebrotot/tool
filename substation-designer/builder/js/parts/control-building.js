@@ -72,14 +72,14 @@ def({
     { k: 'pw', label: 'Switchgear panel width', unit: 'm', min: 0.4, max: 1.2, step: 0.05, def: (c) => (c && c.Um >= 24) ? 0.8 : 0.6, tip: 'About 0.6 m at 11 kV, 0.8 m at 33 kV.' },
     { k: 'rooms', label: 'Rooms', opts: [['on', 'Laid out'], ['off', 'Shell only']], def: () => 'on', tip: P => 'Cables come in through the ' + (P.use === 'swgr' ? 'back' : 'front') + ' wall: turn it to face the yard.' },
   ],
-  build(P) {
+  build(P, ctx) {
     const g = new Geo(), L = P.L, W = P.W, H = Math.max(2.5, P.H);
     const slab = 0.2, F = clamp(P.floor || 0.3, 0.15, Math.max(0.3, H - slab - 2.0));   // (2 m of headroom at least)
     const t = L >= 6 && W >= 4 ? 0.25 : 0.2, ti = 0.15, pitched = P.roof === 'pitched', Hp = pitched ? H : H + 0.6;   // Hp: the top of the walls
     const xi0 = -L / 2 + t, xi1 = L / 2 - t, yi0 = -W / 2 + t, yi1 = W / 2 - t, Li = xi1 - xi0, Wi = yi1 - yi0;
     const labels = [];
     // Paved apron and the raised floor slab
-    g.box(0, 0, 0, L + 2, W + 2, 0.1, 'conc');
+    if (ctx?.apron) g.slab(ctx.apron, 0, 0.1, 'conc'); else g.box(0, 0, 0, L + 2, W + 2, 0.1, 'conc');   // (drawn back from a road: ground.js)
     g.box(0, 0, 0, L + 0.1, W + 0.1, F, 'conc');
     // Earth risers at two opposite corners: the building's earth bar and the slab's rebar to the grid
     riser(g, L / 2 + 0.06, -W / 2 + 0.4, F + 0.4); riser(g, -L / 2 - 0.06, W / 2 - 0.4, F + 0.4, -1, 0);

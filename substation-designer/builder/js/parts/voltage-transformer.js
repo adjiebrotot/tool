@@ -103,6 +103,7 @@ def({
     const W0 = footW(c, P), W = kind === 'oil' ? Math.max(W0 * K.w, Math.min(W0, 2 * foot)) : kind === 'mid' ? W0 : W0 * K.w;
     const sup = support(g, ctx, P, [0], z0), rt = P.support === 'individual' && P.supStyle !== 'lattice' ? legR(z0) * 0.82 : 0;
     const xi = W / 2, xb = xi + 0.13, PL = 0.02, zp = z0 + PL, zg = z0 - 0.04;
+    let over = 0;
     ctx.ph.forEach((y, k) => {
       mountPlate(g, y, z0, W + 0.14, PL, rt);
       const box = (x0, h) => secondaryBox(g, y, x0, xi + 0.26, xb, z0 + 0.1, h, n, zg);
@@ -136,6 +137,7 @@ def({
       flange(g, y, zt, top);
       const h = gas ? gasHead(g, y, zt + 0.05, Re, top, c) : oilHead(g, y, zt + 0.05, Re, neck, c);
       term.push({ t: h.t });
+      over = Math.max(0.2, h.ztop - h.t[2]);
       /* The tank between the insulators is at half the line voltage, so it asks for half the clearance: it counts
          as a live part at the height that leaves the same margin */
       const low = Math.min(zt, zm + clearanceN(c.Um, c.LI, c.SI).pe / 2000);
@@ -143,7 +145,7 @@ def({
     });
     const m = marshal(g, sup, ctx, xb, zg, z0, { r: 0.022 * clamp(Math.sqrt(n / 3), 1, 1.4) });
     if (vtSecondaries(P.ratio).some(s => s.da)) damping(g, m);
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: kind === 'resin' ? { h: 0.004 } : { h: 0.006, d: 0.014, dir: -1, over } };
   },
 });
 

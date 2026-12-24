@@ -77,9 +77,10 @@ near(make('wire', { kind: 'cable' }).height, -0.5, 1e-9, 'in a trench'); near(ma
   assert.ok(!L.labels.some(l => l.o === w.id) && L.labels.some(l => l.o === rev.id), 'its label on the plan');
   const row = schedule(L, d).find(r => /ACSR 54\/7/.test(r.spec)), len = L.wires[w.id].paths.reduce((a, p) => a + p.slice(1).reduce((s, v, i) => s + Math.hypot(...v.map((x, k) => x - p[i][k])), 0), 0);
   assert.ok(row && q && q.st[0] === strandOf(w.P.d || 28, 'ACSR 54/7').layers.at(-1), 'its make in the schedule and its strands'); near(row.qty, len, 0.06, 'metres');
-  // At the ends: something bolted on at the terminals, nothing on a gantry's string, none of it on the drawings
+  // At the ends: a pad bolted on at the breaker's terminals (the current transformer has a barrel of its
+  // own that the conductor runs into), nothing on a gantry's string, none of it on the drawings
   const ends = L.prims.filter(q => q.o === w.id && q.only3d);
-  assert.ok(ends.filter(q => q.k === 'bolts').length >= 6 && !L.prims.some(q => q.o === rev.id && q.only3d && q.k === 'bolts'), 'fittings where it lands on equipment');
+  assert.ok(ends.filter(q => q.k === 'bolts').length === 3 && !L.prims.some(q => q.o === rev.id && q.only3d && q.k === 'bolts'), 'fittings where it lands on equipment');
   assert.ok(!layout(d, { drawingOnly: true }).prims.some(q => q.only3d && q.L === 'cond'), 'and none while a design is being laid out');
 }
 for (const [P, re] of [[{ kind: 'cond', d: 27, spec: '' }, /61 wires|37 wires/], [{ kind: 'tube', d: 114 }, /6\.0 mm wall/], [{ kind: 'cable', d: 86 }, /1000 mm/]]) assert.match(makeWords(P, { Um: 145, kv: 132, p: 2.5 }), re, 'its words');

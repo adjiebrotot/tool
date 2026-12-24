@@ -20,7 +20,7 @@ import { safety } from './classes.js';
 import { isLive, overhead, inTrench } from './parts/connection.js';
 import { Geo, hang, roundedRun, sub } from './geo.js';
 import { bundleParts, supportIns } from './parts/structures.js';
-import { dress, isTrefoil } from './parts/leads.js';
+import { dress, landOn, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
 import { gantryClamp } from './lines.js';
 import { nearestOnBus, alongBus, points, pointOf, refOf, kindFor, accepts, forgetPoints, wiresAt, levelOf, mates, circuitsAt, takeOff, sameKv, kvWords, hasLevel, aKind, listed, LEVEL } from './connect.js';
@@ -390,7 +390,7 @@ function fitOn(S, it, p, at, P, c) {
   let lift = 0;
   for (const b of S.bays) for (const v of b.conds || []) if (same(v.pts[0]) || same(v.pts.at(-1))) lift++;
   for (const id in S.wires) if (id !== it.id && S.wires[id].paths) for (const v of S.wires[id].paths) if (same(v[0]) || same(v.at(-1))) lift++;
-  return { as: 'term', dir: o ? sub(o[0], o[1]) : null, lift, many: lift > 0 };
+  return { as: 'term', dir: o ? sub(o[0], o[1]) : null, lift, many: lift > 0, on: landOn(R || I) };
 }
 // A path moved s to its side between its ends, which stay where they are
 function beside(path, s) {

@@ -247,7 +247,11 @@ function building(g, G, yard) {
   const o = G.outer;
   const lid = q => { if (q) { q.lid = 1; q.noPlan = 1; } return q; };
   // Apron round the building, the floor slab round the trench, the trench under the panels
-  g.box((o.u0 + o.u1) / 2, (o.s0 + o.s1) / 2, 0, o.u1 - o.u0 + 2, o.s1 - o.s0 + 2, 0.1, 'conc');
+  g.box((o.u0 + o.u1) / 2, (o.s0 + o.s1) / 2, 0, o.u1 - o.u0 + 2, o.s1 - o.s0 + 2, 0.1, 'conc').only2d = true;
+  for (const sd of [-1, 1]) {
+    g.box((o.u0 + o.u1) / 2, (sd < 0 ? o.s0 : o.s1) + sd * 0.5, 0, o.u1 - o.u0 + 2, 1, 0.1, 'conc').only3d = true;
+    g.box((sd < 0 ? o.u0 : o.u1) + sd * 0.5, (o.s0 + o.s1) / 2, 0, 1, o.s1 - o.s0, 0.1, 'conc').only3d = true;
+  }
   const slabBox = (u0, u1, s0, s1) => { if (u1 - u0 > 0.01 && s1 - s0 > 0.01) g.box((u0 + u1) / 2, (s0 + s1) / 2, 0, u1 - u0, s1 - s0, F, 'conc'); };
   slabBox(o.u0, o.u1, o.s0, T.s0);
   slabBox(o.u0, o.u1, T.s1, o.s1);
@@ -436,7 +440,7 @@ function mcPanel(g, p, G, own, bus) {
     if (own('es')) {
       // The cable earthing switch: a shaft across the panel and its blades, shown open
       const es = own('es'), se = D - 0.09, ze = zlug + 0.06;
-      mk(np(g.cylAx([X(-w / 2 + 0.04), se, ze], [X(w / 2 - 0.04), se, ze], 0.016, 'steelw')), es);
+      mk(np(g.cylAx([X(-w / 2 + t), se, ze], [X(w / 2 - t), se, ze], 0.016, 'steelw')), es);
       for (const x of xs) mk(np(g.cylAx([X(x), se, ze], [X(x), se - 0.04, ze + 0.2 * kz], 0.009, 'cu')), es);
       for (const x of xs) mk(np(g.box(X(x), sCab + 0.03, zlug + 0.01, 0.03, 0.03, 0.03, 'cu')), es);
     }
@@ -444,8 +448,8 @@ function mcPanel(g, p, G, own, bus) {
       // A line VT, fixed, with its fuses, in the bottom front of the panel
       const vt = own('vt');
       for (const x of xs) {
-        mk(np(g.box(X(x), 0.3 * D, F + 0.06, Math.min(0.14, pp * 0.75), 0.2, 0.28 * kz, 'poly')), vt);
-        mk(np(g.cylAx([X(x), 0.3 * D, F + 0.06 + 0.28 * kz], [X(x), 0.3 * D, z0 - 0.03], 0.02, 'porcg')), vt);
+        mk(np(g.box(X(x), 0.3 * D, F, Math.min(0.14, pp * 0.75), 0.2, 0.06 + 0.28 * kz, 'poly')), vt);
+        mk(np(g.cylAx([X(x), 0.3 * D, F + 0.06 + 0.28 * kz], [X(x), 0.3 * D, z0], 0.02, 'porcg')), vt);
       }
     }
   }
@@ -488,7 +492,7 @@ function gisPanel(g, p, G, own, bus) {
     mk(np(g.box(X(0), (sT0 + sT1) / 2, zT0, w - 0.06, sT1 - sT0, zT1 - zT0, 'steelw')), tankO);
     if (own('cb')) for (const x of xs) {
       mk(np(g.cyl(X(x), sT0 + 0.38 * (sT1 - sT0), zT0 + 0.12, 0.05, 0.5 * (zT1 - zT0), 'poly')), own('cb'));
-      mk(np(g.box(X(x), 0.15, zT0 + 0.3 * (zT1 - zT0), 0.04, 0.2, 0.25, 'steelw')), own('cb'));     // its mechanism rod
+      mk(np(g.box(X(x), (0.05 + sT0) / 2, zT0 + 0.3 * (zT1 - zT0), 0.04, sT0 - 0.05, 0.25, 'steelw')), own('cb'));     // its mechanism rod
     }
     const ds = own('ds') || own('es') || own('cb');
     for (const x of xs) mk(np(g.cylAx([X(x), sT1 - 0.1, zT1 - 0.12], [X(x), sT1 - 0.1, zT1 - 0.32], 0.025, 'cu')), ds);   // three-position switch
@@ -543,6 +547,8 @@ function hvGisBay(g, p, G, own, bus) {
   for (const [z, m] of [[F + 1.0, 'indC'], [F + 0.9, 'indO']]) fc.panel(-w * 0.2, z, 0.05, 0.05, 0, 0.012, m);
   // Support frame
   for (const s of [sCB, sCE]) np(g.box(X(0), s, F, w - 0.1, 0.12, 0.35 * k, 'galv'));
+  // (the back one on posts from the floor of the cable basement, which is open under it)
+  for (const x of [-1, 1]) np(g.box(X(x * (w / 2 - 0.12)), sCE, G.trench.z, 0.1, 0.1, F - G.trench.z, 'galv'));
   // Breaker: a vertical tank with its spring mechanism in front
   const cb = own('cb');
   if (cb || p.part === 'bt') {
@@ -556,7 +562,7 @@ function hvGisBay(g, p, G, own, bus) {
   if (bus) {
     mk(np(g.cylAx([X(0), sCB, F + 2.1 * k], [X(0), sBus - rM * 0.6, zBus], rM * 0.75, 'alu')), ds);
     mk(np(g.cyl(X(0), sCB, F + 2.1 * k, rM * 0.8, 0.25 * k, 'alu')), ds);
-    mk(dt.box(X(0), sCB, F + 2.35 * k + 0.08, 0.25, 0.25, 0.15, 'paintd'), ds);              // its motor drive
+    mk(dt.box(X(0), sCB, F + 2.35 * k, 0.25, 0.25, 0.15, 'paintd'), ds);              // its motor drive
   }
   // Cable end: from the breaker's lower flange back to the sealing end module over the basement
   const out = { cables: [] }, nc = p.nc || 1;

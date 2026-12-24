@@ -128,6 +128,10 @@ export function support(g, ctx, P, xs, h, dx, r) {
       // Knee brace from the leg to the beam
       const s = y === y0 ? 1 : -1, kb = Math.min(0.7, zl * 0.25);
       g.cylAx([x, y + s * w / 2, zl - kb], [x, y + s * (w / 2 + kb), zl], 0.025, 'steel');
+      // (bolted to a plate across a lattice leg's face, and to one under the beam's two channels)
+      const pl = new Detail(g);
+      if (style === 'lattice') pl.box(x, y + s * (w / 2 + 0.005), zl - kb - 0.08, w, 0.01, 0.16, 'steel');
+      pl.box(x, y + s * (w / 2 + kb), zl - 0.012, Math.max(0.2, w * 0.7), 0.14, 0.012, 'steel');
     }
     const Y = (y0 + y1) / 2, width = Math.max(0.2, w * 0.7), length = y1 - y0 + w + 0.1;
     g.box(x, Y, zl, width, length, bd, 'steel').only2d = true;

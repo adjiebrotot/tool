@@ -120,7 +120,7 @@ def({
       ctx.live.push({ k, lowZ: zt, insBase: z0, halfW: Math.max(ri.r * 1.2, ring ? 0.34 + 0.0004 * c.Um : 0) });
     });
     // ends: where each phase's cable runs on below ground, away from the yard
-    return { prims: g.p, term, ends: ph.map(y => [1.6 + back, y, -1.2]) };
+    return { prims: g.p, term, land: { stem: true }, ends: ph.map(y => [1.6 + back, y, -1.2]) };
 
     /* The platform: grating on beams across the bay (on one frame) or on a crosshead over each pedestal,
        bearers under the terminations' stands, rails and toe boards, and the ladder */

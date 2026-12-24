@@ -101,7 +101,7 @@ def({
     { k: 'access', label: 'Doors', opts: [['front', 'Front only'], ['both', 'Front and rear']], def: () => 'front', tipOpts: { both: 'twice the terminals in the same width.' } },
     { k: 'sheet', label: 'Cabinet', opts: [['ss', 'Stainless steel'], ['gs', 'Galvanised steel'], ['ps', 'Painted steel'], ['al', 'Aluminium, powder coated']], def: () => 'ss' },
     { k: 'open', label: 'Doors shown', opts: [['no', 'Closed'], ['yes', 'Open']], def: () => 'no', tip: 'In the 3D view only.' }],
-  build(P) {
+  build(P, ctx) {
     const g = new Geo(), d = new Detail(g), L = P.L, W = P.W, H = P.H, pz = P.base || 0.6, F = kioskFit(P), { nS, sw, nl, S } = F, m = S.m, open = P.open === 'yes', both = P.access === 'both';
     const fb = Math.min(0.1, pz * 0.5), zc = pz - fb;   // the base frame's height, the plinth's top
     // Plinth over the cable pit, and the slot through it under the gland plate
@@ -119,7 +119,9 @@ def({
         if (hf > 0.035) bolt(g, [s * (L / 2 + 0.006), y, zc + hf * 0.62], [s, 0, 0], 0.008);
       }
       // Earth: a strap from the grid up the plinth, over its edge to a pad on the base frame, one at each end
-      const ye = Math.min(W * 0.25, Math.max(0.04, W / 2 - 0.07) - 0.065), zs = zc + fb * 0.5;
+      // (on the other side of the end's middle where a trench runs in under it: ground.js)
+      const ye = Math.min(W * 0.25, Math.max(0.04, W / 2 - 0.07) - 0.065) * (ctx?.strap ? ctx.strap[+(s > 0)] : 1), zs = zc + fb * 0.5;
+      if (!ye) continue;
       riser(g, s * (L / 2 + 0.154), ye, zc, s);
       d.box(s * (L / 2 + 0.077), ye, zc, 0.154, 0.04, 0.006, 'cu');
       d.box(s * (L / 2 + 0.003), ye, zc, 0.006, 0.04, fb * 0.8, 'cu');
