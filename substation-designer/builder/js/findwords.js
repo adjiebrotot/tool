@@ -108,6 +108,7 @@ export const FOUND = {
   'neutral': ['No compatible neutral earthing resistor', 'Tidak ada NGR yang sesuai'],
   'ner-alone': ['Earthing resistor without a transformer beside it', 'NGR tanpa trafo di dekatnya'],
   'ner-kv': ['Earthing resistor rated for another voltage', 'Tegangan pengenal NGR tidak sesuai'],
+  'sync-tx': ['Condenser transformer smaller than its machine', 'Daya trafo lebih kecil daripada daya kondensor sinkronnya'],
   'ner-no-neutral': ['Earthing resistor with no neutral to earth', 'NGR tanpa titik netral untuk ditanahkan'],
   'zig-kv': ['Earthing transformer made for another voltage', 'Tegangan trafo pentanahan tidak sesuai'],
   'zig-two': ['Two neutrals earthed on one system', 'Dua titik netral ditanahkan pada satu sistem'],

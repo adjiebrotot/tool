@@ -98,6 +98,7 @@ const ID = new Map([
   ['power transformer', 'Trafo tenaga'], ['three-winding transformer', 'Trafo tiga belitan'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],
   ['neutral earthing resistor', 'Resistor pentanahan netral (NGR)'], ['earthing resistor', 'Resistor pentanahan netral (NGR)'],
   ['shunt reactor', 'Reaktor shunt'], ['capacitor bank', 'Bank kapasitor'], ['marshalling kiosk', 'Marshalling kiosk'], ['kiosk', 'Kiosk'],
+  ['synchronous condenser', 'Kondensor sinkron'], ['machine hall', 'Ruang mesin'], ['excitation and starting', 'Eksitasi dan pengasutan'],
   ['oil separator', 'Separator minyak'], ['soakaway', 'Sumur resapan'], ['fire wall', 'Firewall'], ['lightning mast', 'Tiang penangkal petir'],
   ['control building', 'Gedung kontrol'], ['control and relay building', 'Gedung kontrol dan rele'], ['control and relay rooms', 'Ruang kontrol dan rele'],
   ['relay and control', 'Rele dan kontrol'], ['lv supplies', 'Suplai tegangan rendah'], ['lvac and dc', 'Suplai AC dan DC'], ['battery', 'Baterai'],
@@ -123,6 +124,8 @@ const ID = new Map([
   ['oil temperature', 'Suhu minyak'], ['winding temperature', 'Suhu belitan'], ['ammeter', 'Amperemeter'], ['voltmeter', 'Voltmeter'], ['wattmeter', 'Wattmeter'],
   ['varmeter', 'Varmeter'], ['revenue meter, watt-hour (0.2s core)', 'Meter transaksi, kWh (inti 0.2S)'], ['revenue meter, var-hour (0.2s core)', 'Meter transaksi, kVArh (inti 0.2S)'],
   ['revenue meter 0.2s', 'Meter transaksi 0.2S'],
+  ['machine protection', 'Proteksi mesin'], ['machine differential', 'Diferensial mesin'], ['loss of excitation', 'Kehilangan eksitasi'], ['overexcitation (v/hz)', 'Eksitasi lebih (V/Hz)'],
+  ['stator earth fault', 'Gangguan tanah stator'], ['bearing temperature and vibration', 'Suhu dan getaran bantalan'],
   ['protection and metering, device numbers (ansi/ieee c37.2; indicating instruments iec 60617)', 'Proteksi dan pengukuran, nomor perangkat (ANSI/IEEE C37.2; instrumen penunjuk IEC 60617)'],
   ['gas-insulated, fixed breakers, iec 62271-203', 'Berisolasi gas, PMT tetap, IEC 62271-203'],
   ['gas-insulated, fixed breakers, iec 62271-200', 'Berisolasi gas, PMT tetap, IEC 62271-200'],
@@ -255,6 +258,8 @@ const ID_PATTERNS = [
   // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
   [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
     m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
+  // A synchronous condenser's lines on the diagram
+  [/^(\d) poles$/i, m => m[1] + ' kutub'], [/^flywheel (\d+) MWs$/i, m => 'roda gila ' + m[1] + ' MWs'],
   // An item and what the project does with it
   [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],
   // Where a figure comes from: a clause or a table of a standard, or the designer's own

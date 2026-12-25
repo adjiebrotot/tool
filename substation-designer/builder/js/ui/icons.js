@@ -37,6 +37,7 @@ const P = {
   'wire:earth': '<path d="M12 3v9M6 12h12M8.5 15.5h7M11 19h2"/>',
   road: '<path d="M3 6h18M3 18h18M3.5 12h3M10 12h4M17.5 12h3"/>',
   capbank: '<path d="M12 2v8M6 10h12M6 14h12M12 14v8"/>',
+  syncon: '<circle cx="11" cy="13.5" r="6.5"/><path d="M11 2v5M7.6 13.5c1.1-3 2.3-3 3.4 0s2.3 3 3.4 0M17.5 13.5H21M21 8.5v10"/>',
   ner: '<path d="M12 2v3l3 1.6-6 3 6 3-6 3 3 1.4v2"/><path d="M12 18v1M8 19h8M10 21h4"/>',
   zig: '<path d="M12 2v3.5"/><circle cx="12" cy="11" r="5.5"/><path d="M12 11V7.6l1.6-.9M12 11l-2.9 1.7.1 1.8M12 11l2.9 1.7 1.5-.9M12 16.5v2M8.5 18.5h7M10.3 20.7h3.4"/>',
   barrier: '<path d="M3 20V7M9 20V7M15 20V7M21 20V7M3 8h18M3 18h18"/><path d="M3 13l5-5M3 18 13 8M8 18 18 8M13 18l8-8M18 18l3-3M3 13l5 5M3 8l10 10M8 8l10 10M13 8l8 8M18 8l3 3" stroke-width=".8"/>',

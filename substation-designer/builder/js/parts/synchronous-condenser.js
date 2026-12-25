@@ -58,6 +58,12 @@ export const machineKv = P => ownTx(P) ? P.ug : P.hv;
 const typicalKv = q => q <= 30 ? 11 : q <= 100 ? 13.8 : q <= 200 ? 15 : q <= 350 ? 18 : 20;
 export const syAmps = P => P.mvar * 1000 / (Math.sqrt(3) * machineKv(P));
 export const syRpm = (P, hz = 50) => 120 * hz / +P.poles;
+// Its line in the equipment schedule
+export function sySpec(P) {
+  const T = ownTx(P) ? syTx(P) : null;
+  return [P.mvar + ' Mvar', P.hv + ' kV', T ? 'machine ' + P.ug + ' kV' : '', P.poles + ' poles', { h2: 'hydrogen cooled', air: 'open air cooled' }[P.cool] || 'closed air cooled by water',
+    P.mws > 0 ? 'flywheel ' + P.mws + ' MWs' : '', T ? 'transformer ' + T.mva + ' MVA ' + T.vector + ', ' + Math.round(T.oil).toLocaleString('en') + ' L oil' : ''].filter(Boolean).join(', ');
+}
 
 /* The machine: L over its bearings, Lb the frame, W, Hf the frame and H the top of the coolers over its feet,
    hs the shaft over them, t its mass */
@@ -215,7 +221,8 @@ def({
     if (P.cool === 'air') filters(g, O, P); else coolers(g, O);
     if (O.M.h2) gasStore(g, O);
     return {
-      prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
+      prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, wall: O.own && O.wall ? (2 * O.by + 0.4) * O.wall : 0,
+      paved: 4 * O.hx * O.hy - (bund ? 4 * (bund.bx + 0.25) * (bund.by + 0.25) : 0), oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
       lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P) },
     };
   },

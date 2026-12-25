@@ -10,6 +10,7 @@ import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
+import { sySpec } from './parts/synchronous-condenser.js';
 import { isSecurity } from './perimeter.js';
 
 const r1 = v => Math.round(v * 10) / 10;
@@ -96,6 +97,7 @@ export function schedule(S, d) {
       const pl = R.out && R.out.plan;
       spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
+    else if (it.type === 'syncon') spec = sySpec(P);
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' && P.lower !== 'ring' ? ', tilt-down, floodlit' : ', floodlit') : '');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
@@ -138,7 +140,9 @@ export function schedule(S, d) {
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
     if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
-    if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
+    if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || R.out.bund.depth || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
+    // (a synchronous condenser is slabs, lane and halls all over, its bund counted above)
+    if (R.item.type === 'syncon') { paved += R.out.paved; wall += R.out.wall; }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
   for (const yi of S.yards) if (yi.house) paved += Math.abs(area(yi.house));

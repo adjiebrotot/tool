@@ -18,6 +18,7 @@ export const REVIEW = {
   tx3: ['IEC 60076 / IEC 60137', 'Confirm the bushing centres of all three windings, cooler removal space, transport mass, oil volume and bund capacity.'],
   reactor: ['IEC 60076-6', 'Verify the neutral lead, bushing centres, radiator envelope and oil containment.'],
   capbank: ['IEC 60871-1', 'Check rack spacing, series groups, discharge devices and access inside the fence.'],
+  syncon: ['IEC 60034-1 / IEC 60034-3 / IEC 60076', 'Confirm the machine\'s outline, rotor withdrawal, foundation loads, busduct levels, cooler airflow and the G distance to the hall.'],
   ner: ['IEC 60076-25', 'Check rated current, duration, entry clearances and ventilation.'],
   zig: ['IEC 60076-6', 'Check the zero sequence impedance, its short-time rating and the neutral connection.'],
   aux: ['IEC 60076', 'Confirm the mounting, HV termination and LV cable exit.'],

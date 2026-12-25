@@ -25,7 +25,7 @@ import { trenchWith } from './cableway.js';
 import { isEmpty, isSecurity } from './perimeter.js';
 
 export { PLANT };
-const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
+const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service', syncon: 'Synchronous condenser' };
 const nm = t => (DEFS[t] && (DEFS[t].short || DEFS[t].name)) || t;
 const lower = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 

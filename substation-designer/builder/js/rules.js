@@ -29,7 +29,7 @@
                    arrester farther than the protective distance from the transformer     warn arrester-far
                    a transformer bay (33 kV and up) with no arrester                      warn tx-no-arrester
      spans         a high-level span from outside the bay, or to a part that cannot take one  block link-lost, warn link-type
-     feeds         a bay feeds tx, reactor, capbank or aux                                block feed-type
+     feeds         a bay feeds tx, reactor, capbank or aux (every PLANT type)             block feed-type
                    two bays on one winding (two incomers, two feeders in parallel)        warn feed-twice
                    the winding fed is the yard's own voltage (15%)                        error feed-kv
                    a transformer winding fed by nothing (LV by a bay, an outdoor yard or
@@ -41,6 +41,7 @@
      earthing res. an NER with no transformer within 15 m                                  warn ner-alone
                    its only near transformers have no neutral (Dd, Yd ...)                error ner-no-neutral
                    no near neutral at the NER's voltage                                    warn ner-kv
+     condenser     a synchronous condenser's own transformer rated under its machine        warn sync-tx
 
    CONTAIN (what goes into what)
      into a bay    each part has its bay kinds, soft kinds (unusual) and a count a circuit takes:
@@ -89,6 +90,7 @@ import { topZ } from './layout.js';
 import { sdist } from './plot.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
+import { ownTx } from './parts/synchronous-condenser.js';
 import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy } from './windings.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
@@ -134,6 +136,7 @@ export const ITEM_RULES = {
   tx3: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
   reactor: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a shunt reactor' },
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
+  syncon: { solid: true, cross: ['trench'], why: 'a synchronous condenser' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
   zig: { solid: true, cross: ['trench'], why: 'an earthing transformer' },
   aux: { solid: true, cross: ['trench'], why: 'an auxiliary transformer' },
@@ -314,7 +317,7 @@ function indoorBayRules(d, y, bay, bh, add, S) {
   if (roleOf(bay) === 'inc' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
   if (bay.feeds && bay.feeds.item) {
     const it = d.items.find(i => i.id === bay.feeds.item);
-    if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A panel feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
+    if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A panel feeds a transformer or reactive plant, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
       const kv = valuesOf(d, it)[windOf(bay.feeds.w)];
       if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(bay.feeds.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV switchgear.');
@@ -439,7 +442,7 @@ function bayRules(d, y, bay, bh, add, S) {
   // The winding fed has to be this yard's voltage
   for (const F of feedsOf(bay)) {
     const it = d.items.find(i => i.id === F.item);
-    if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A bay feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
+    if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A bay feeds a transformer or reactive plant, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
       const kv = valuesOf(d, it)[windOf(F.w)];
       if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(F.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV yard.');
@@ -517,6 +520,7 @@ function siteRules(d, S, add) {
     if (!ok) add('warn', 'alone', [R.item.id], nm(R) + ' protects nothing', cap(r.why) + ' stands within ' + r.near.m + ' m of the transformer or reactor it separates.');
   }
   nerRules(items, foot, nm, add);
+  for (const R of items) if (R.item.type === 'syncon' && ownTx(R.P) && R.P.tmva < R.P.mvar) add('warn', 'sync-tx', [R.item.id], nm(R) + ' is held back by its transformer', 'The transformer carries ' + R.P.tmva + ' MVA of the ' + R.P.mvar + ' Mvar the machine can give.', [R.P.tmva, R.P.mvar, 'MVA']);
   overheadRules(S, items, foot, nm, add);
   secondaryRules(S, items, foot, nm, add);
 }
