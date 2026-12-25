@@ -404,7 +404,7 @@ function build(k, tpl) {
   }
 
   /* ---- 5. Arrange ---- */
-  const t0 = Date.now(), rep = arrange(d), ms = Date.now() - t0;
+  const t0 = Date.now(), rep = arrange(d, { building: true, roads: true, trenches: true, kiosks: true, lights: true, cameras: true }), ms = Date.now() - t0;
   // Site parts the diagram does not draw: from the plan's Components list
   for (const ti of want.items) {
     if (PLANT.includes(ti.type) || ti.type === 'ner' || ['road', 'kiosk', 'trench', 'bld', 'duct', 'mast', 'fence', 'gate', 'light', 'cctv', 'wall'].includes(ti.type)) continue;

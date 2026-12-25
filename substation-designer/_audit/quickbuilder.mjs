@@ -64,10 +64,11 @@ for (const order of [['n', 'e'], ['e', 'n']]) {
 
 // Strip the civil works and let Arrange rebuild them around the same
 // diagram. Compare the actual exits, including both heads of a diameter.
+const WORKS = { building: true, roads: true, trenches: true, kiosks: true, lights: true, cameras: true };
 function rearrange(d) {
   d.items = d.items.filter(it => ['tx', 'ner', 'zig'].includes(it.type));
   d.arr = { fresh: true, np: [...d.yards, ...d.items].map(it => it.id) };
-  assert.ok(!arrange(d).warn);
+  assert.ok(!arrange(d, WORKS).warn);
   return inspect(d);
 }
 for (const [scheme, sides] of [
@@ -162,7 +163,7 @@ const fresh = normalise(generate({ lines: 3, cables: 1, spares: 0, txs: 0, roads
 const y = fresh.yards[0];
 y.bays.forEach((b, i) => { b.eq.at(-1).entry = i < 2 ? 0 : 90; });
 fresh.arr = { fresh: true, np: [y.id, ...y.bays.map(b => b.id)] };
-arrange(fresh);
+arrange(fresh, WORKS);
 straight(inspect(fresh).lines);
 assert.equal(y.bays.find(b => b.end === 1).kind, 'line');
 
@@ -244,7 +245,7 @@ if (process.argv.includes('--bench')) {
       const site = normalise(measure('generate', () => generate(o)));
       site.items = site.items.filter(it => it.type === 'tx');
       site.arr = { fresh: true, np: [...site.yards, ...site.items].map(it => it.id) };
-      assert.ok(!measure('arrange', () => arrange(site)).warn);
+      assert.ok(!measure('arrange', () => arrange(site, WORKS)).warn);
       assert.ok(measure('preview', () => fitPreview(o)).foot);
     }
     const medians = Object.entries(times).map(([key, t]) => key + ' ' + Math.round(t.slice(1).sort((a, b) => a - b)[3]) + ' ms');

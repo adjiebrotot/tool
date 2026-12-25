@@ -43,7 +43,7 @@ export function steps(slug) {
       feeders: { t: 'Add the feeders', k: ['Drag Cable feeder bay.', `Drop it on the ${lv} busbar four times.`], alt: `cable feeder bays dropped on the ${lv} busbar` },
       'LV bus section': { t: `Section the ${lv} busbar`, k: ['Drag Bus section.', 'Drop it between Feeder 3 and Feeder 4.'], alt: `a bus section dropped on the ${lv} busbar` },
       'second wire': { t: 'Wire the second transformer', p: 'Then drop Feeders 5 and 6 on its half.', k: ['Press on the LV dot of TR2.', 'Let go past the bus section, so each transformer feeds its own half.'], alt: 'the second transformer wired to the other busbar section' },
-      arranged: { t: 'Arrange the plan', k: ['Open Plan.', 'Press Arrange. The yard, roads, control building, trenches and land are laid out from your diagram.'], alt: `the plan laid out from the single line diagram by Arrange` },
+      'site works': { t: 'Arrange the plan', p: 'Open Plan and press Arrange. It asks which site works to add to what you drew.', k: ['Turn on the ones you want. This plan takes all of them.', 'Press Arrange. The land and fence are fitted round the result.'], alt: 'the Arrange dialog with every site work turned on' },
       'to put right': { t: 'Clear the findings', p: nudge, fix, alt: 'the Checks panel with a button that fixes the finding' },
       result: { t: 'Read the checks', k: ['Checks reads “Every clearance and rule checked here is met.”'], alt: `the finished ${hv} plan with every clearance check met` },
     },

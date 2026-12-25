@@ -6,8 +6,9 @@
    1. Without a browser: every parameter tooltip of every component, at three voltages, on each basis
       and with each option chosen: within 150 characters, and naming no basis but the one in use.
    2. In the builder: the same for each kind of thing selected (its tooltips, titles and help lines),
-      the site, the yard, the Quick Builder, the drawing style and the toolbar; no tooltip left empty,
-      and no HV, LV, CT or the like marked for an explanation. LONG=1 lists the longest. */
+      the site, the yard, the Quick Builder, the drawing style, the toolbar and what Arrange asks;
+      no tooltip left empty, and no HV, LV, CT or the like marked for an explanation.
+      LONG=1 lists the longest. */
 
 import assert from 'node:assert/strict';
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
@@ -61,6 +62,9 @@ try {
   };
   await seen('Quick Builder', 'iec', '#sdbStart');
   await seen('toolbar', 'iec', '#sdbTop, .sdb-toolbar, .sdb-viewbar, .sdb-stage');
+  await page.evaluate(async () => (await import('./js/ui/works.js')).askWorks({ keys: ['building', 'masts', 'roads', 'trenches', 'kiosks', 'lights', 'cameras'] }, {}, () => {}));
+  await seen('Arrange', 'iec', '#sdbWorks');
+  await page.keyboard.press('Escape');
   for (const basis of ['iec', 'au']) {
     const ids = await page.evaluate(async basis => {
       const { blankDesign, newYard, newEl } = await import('./js/model.js');

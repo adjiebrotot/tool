@@ -72,8 +72,14 @@ const STATES = {
       window.SDB.qb = { siteMode: 'fixed', plot: { ll, access: 0, name: 'Plot' }, circuits: [0, 1, 2, 3, 4, 5].map(edge => ({ v: edge % 2 ? 'lv' : 'hv', type: edge % 2 ? 'cable' : 'ohl', edge, at: 0.5 })) };
       document.getElementById('sdbQsBtn').click();
     }, PLOT)],
+    ['Arrange', p => p.evaluate(async () => {
+      document.getElementById('sdbStartClose').click();
+      (await import('./js/ui/works.js')).askWorks({ keys: ['building', 'masts', 'roads', 'trenches', 'kiosks', 'lights', 'cameras'] }, {}, () => {});
+    })],
+    ['Arrange, one site work', p => p.evaluate(async () => { (await import('./js/ui/works.js')).askWorks({ keys: ['kiosks'], bays: true }, {}, () => {}); })],
     // One of every component in a design, then each selected in turn, its folds open
     ['Properties', async p => {
+      await p.keyboard.press('Escape');
       const ids = await p.evaluate(async () => {
         const { blankDesign, newYard, newEl } = await import('./js/model.js'), { DEFS } = await import('./js/library.js');
         const app = window.SDB, d = blankDesign(), y = newYard(d, 132), bay = { id: 'b1', name: 'Line', kind: 'line', side: 1, col: 0, eq: [] };
