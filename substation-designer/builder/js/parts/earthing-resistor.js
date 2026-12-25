@@ -61,7 +61,7 @@ export const nerRaised = P => P.mount === 'ins' && !nerCable(P);
 const STAND = 2.5;    // the lowest insulation of a raised unit over the ground (BHEL 5.2.5)
 
 /* Hot surface, ISO 7010 W017: a yellow triangle with three waves over a bar. It has no words. */
-function hotSign(g, c, n, s) {
+export function hotSign(g, c, n, s) {
   const u = [-n[1], n[0], 0], h = s * 0.866, tri = k => [[-s / 2 * k, -h / 3 * k], [s / 2 * k, -h / 3 * k], [0, h * 2 / 3 * k]], out = v => c.map((x, i) => x + n[i] * v);
   plate(g, c, n, tri(1), 0.002, 'warn', { u });
   plate(g, out(0.002), n, { pg: tri(0.97), holes: [tri(0.8)] }, 0.0008, 'rubber', { u });
