@@ -3,11 +3,13 @@
    kind 'free' kept in yard.free (model.js): its pieces stand along its own axis as a bay's do, and it
    stands where it was put, turned any way, in its switchyard's own axes. What it is connected to is
    run by hand (conductors.js). */
-import { newEl, nextId, figs, findAny, isFree, freeAt, setFree, deg360 } from './model.js';
+import { newEl, nextId, figs, findAny, isFree, freeAt, setFree, deg360, newYard } from './model.js';
 import { DEFS } from './library.js';
 import { bayAxis } from './spacing.js';
 import { gap } from './generator.js';
 import { copyWires } from './conductors.js';
+import { gearOf } from './indoor.js';
+import { classOf } from './classes.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
 const free = (d, id) => { const f = findAny(d, id); return f && f.bay && isFree(f.bay) ? f : null; };
@@ -24,12 +26,27 @@ function group(d, y, p, deg, eq, name) {
 
 // One piece put down at place p of the site, its phases abreast along the busbars unless turned
 export function addFree(d, yardId, type, p, o = {}) {
-  const y = d.yards.find(v => v.id === yardId);
+  let y = d.yards.find(v => v.id === yardId);
+  if (y && y.indoor && DEFS[type]) y = openGround(d, y);
   if (!y || y.indoor || !DEFS[type] || DEFS[type].kind !== 'bay') return null;
   const el = newEl(d, type, 0, { P: o.P ? JSON.parse(JSON.stringify(o.P)) : {} });
   if (type === 'ds' && y.dsType === 'pg' && !el.P.variant) el.P.variant = 'cb';   // (no busbar over it to reach for)
   group(d, y, p, o.deg == null ? y.rot + 90 : o.deg, [el]);
   return el.id;
+}
+
+/* The open ground of a GIS: what stands outdoors between its gas-to-air bushings and the lines has the
+   panels' voltage and no busbars. Its switchyard is made the first time something is put there (it
+   lies where the hall does, turned as the hall is). null for gear nothing outdoors goes on from. */
+export function openGround(d, gis) {
+  const Um = gis.Um || classOf(gis.kv).Um, same = y => !y.indoor && Math.abs((y.Um || classOf(y.kv).Um) - Um) < 0.01;
+  if (gearOf(gis) !== 'gis' || Um <= 40.5) return null;
+  const has = d.yards.find(y => same(y) && !y.buses.length) || d.yards.find(same);
+  if (has) return has;
+  const y = newYard(d, gis.kv, { scheme: 'sbb', x: gis.x, y: gis.y, rot: gis.rot || 0, name: gis.kv + ' kV line entries' });
+  for (const k of ['Um', 'LI', 'SI', 'clr']) if (gis[k] != null) y[k] = JSON.parse(JSON.stringify(gis[k]));
+  d.yards.push(y);
+  return y;
 }
 
 // Another piece in a group: after one of it, at a place along it, or at its end

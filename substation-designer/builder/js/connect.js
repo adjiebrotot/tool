@@ -34,6 +34,7 @@
      transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
+     gas-to-air bushings                     hv     their air terminals: conductor, tube
      neutral earthing resistor               n      neutral cable; on a roof bushing a conductor, tube too
      tower or pole                           c1, c2 its circuits' dead ends towards the substation:
                                                     overhead line, conductor
@@ -249,6 +250,9 @@ function itemPoints(R, add) {
       continue;
     }
     const kv = +P[w] || (w === 'hv' ? +P.hv || +P.kv : 0) || null;
+    // (gas-to-air bushings: the air side alone. The panel's busduct is no conductor on it,
+    // and what lands here is of the switchyard outdoors it comes from, not of the hall)
+    if (ty === 'gab') { add(id, w, ph, { yard: null, kv, dir, label: nm + ' air terminals', takes: BARE, ...room('bush') }); continue; }
     add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + w.toUpperCase() + (box ? ' cable box' : ' bushings'), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
   }
   /* A neutral: its cable leaves it level, clear of the tank, and drops to the ground. A reactor

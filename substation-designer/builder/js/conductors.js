@@ -82,7 +82,7 @@ export function syncFeeds(d) {
   for (const it of wiresOf(d)) {
     if (!isLive(kindOf(it))) continue;
     for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
-      const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
+      const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && i.type !== 'gab' && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
       const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
@@ -682,6 +682,8 @@ function stringTowers(S, d, string) {
 }
 function swapPhases(S, bay) {
   for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
+  // (a gantry's dead ends with its jumpers: the line past it keeps the order)
+  for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].ends) S.els[e.id].ends = S.els[e.id].ends.slice().reverse();
   // (a primitive is never written to once it is out: the same piece stands in other layouts, keep.js)
   S.prims.forEach((p, i) => { if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) S.prims[i] = Object.assign({}, p, { phase: 2 - p.phase }); });
   forgetPoints(S);
