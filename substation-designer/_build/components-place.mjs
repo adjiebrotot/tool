@@ -29,12 +29,18 @@ const JSON_OUT = path.join(HERE, 'components-place.json');
 const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf8')) : {};
 
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
-const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gantry: 'line',
-  tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', statcom: 'statcom', ner: 'ner', aux: 'aux' };
+const SLD = { cb: 'cb', cbdt: 'cb', hyb: 'hyb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gab: 'gab', gantry: 'line',
+  hfilter: 'hfilter',
+  statcom: 'statcom',
+  pst: 'pst',
+  tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
-const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
+const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', hyb: 'Hybrid module', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
-  gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', statcom: 'STATCOM', ner: 'Neutral earthing resistor' };
+  hfilter: 'Harmonic filter bank',
+  statcom: 'STATCOM',
+  pst: 'Phase-shifting transformer', gab: 'Gas-to-air bushings',
+  gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
 
 /* ---- The bays -------------------------------------------------------------------------------
    A row of pieces along the bay, x in metres from the busbar post, in the order a bay has them
@@ -56,17 +62,29 @@ const SCENES = {
   lineVt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY, 'cvt', 'vt') },
   // A dead tank breaker carries its current transformers on its bushings
   lineDt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY.filter(p => p.t !== 'ct'), 'cb', 'cbdt', 12.5) },
+  // A hybrid module holds the breaker, both disconnectors, the earthing switches and the CTs
+  lineHyb: { where: 'a 132 kV overhead line bay', out: 'To the overhead line',
+    pieces: [{ t: 'pi', x: 0, bus: true }, { t: 'hyb', x: 5.5 }, { t: 'cvt', x: 11 }, { t: 'sa', x: 14.3 }, { t: 'lt', x: 17.6 }, { t: 'gantry', x: 22 }] },
   cable: { where: 'a 132 kV cable feeder bay', out: 'Cable to the feeder', down: true,
     pieces: LINE_BAY.filter(p => !['lt', 'gantry', 'cvt'].includes(p.t)).map(p => (p.t === 'sa' ? Object.assign({}, p, { x: 30 }) : p)).concat([{ t: 'cse', x: 33.8 }]) },
+  // (no busbar out here: the busduct comes through the wall of the hall)
+  gab: { where: 'a 132 kV GIS line feeder, outside the switchgear building', out: 'To the overhead line', hall: true,
+    pieces: [{ t: 'gab', x: 0, turn: true }, { t: 'sa', x: 4.6, up: 44 }, { t: 'gantry', x: 10.5 }] },
   tx: { where: 'a 132/33 kV transformer bay', pieces: TX_BAY },
   // (its resistor would stand on the far side, by the MV neutral)
   tx3: { where: 'a 132/33/11 kV transformer bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'tx3', 28.5) },
+  // (in series: the line leaves from its load side)
+  pst: { where: 'a 132 kV line with a phase-shifting transformer in it', out: 'To the overhead line', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'pst', 28.5).concat([{ t: 'gantry', x: 40 }]) },
   reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
+  hfilter: { where: 'a 132 kV harmonic filter bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'hfilter', x: 29 }]) },
   statcom: { where: 'a 132 kV STATCOM bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'statcom', 47.5) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
-  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank', statcom: 'statcom' };
+  hfilter: 'hfilter',
+  statcom: 'statcom',
+  pst: 'pst',
+  vt: 'lineVt', cbdt: 'lineDt', hyb: 'lineHyb', cse: 'cable', gab: 'gab', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
 
 /* ---- Outlines and terminals from the builder ------------------------------------------------ */
 const want = new Map();
@@ -100,7 +118,7 @@ for (const [k, { t, P }] of want) {
     const term = {};
     for (const [n, v] of Object.entries(tm)) term[n] = xz(Array.isArray(v[0]) ? v[1] || v[0] : v);
     const keep = v => v.sh.filter(s => !s.hid).map(s => ({ t: s.t, pts: s.pts, c: s.c, r: s.r, cls: s.cls, open: s.open, sub: s.sub, d: s.d }));
-    return { front: keep(o.views[1]), term };
+    return { front: keep(o.views[1]), term, ...(b.duct ? { duct: { x: b.duct.x, z: b.duct.zs, r: b.duct.D.r } } : {}) };
   }, { t, P });
 }
 const SYM = {};
@@ -145,9 +163,18 @@ const escX = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // Where the conductor meets a piece: in at L, out at R, from the builder's own terminals
 function ends(t, term) {
+  if (t === 'pst') return { L: term.hv, R: term.lv };
   if (term.a && term.b) return term.a[0] <= term.b[0] ? { L: term.a, R: term.b } : { L: term.b, R: term.a };
   const p = term.hv || term.t || term.d || term.n || term.a;
   return { L: p, R: p };
+}
+
+// The end of a switchgear hall at the drawing's left edge, and the busduct through its wall to the first piece
+function hallWall(p, x0, P) {
+  const xw = x0 + 1.6, at = pts => pts.map(q => P(q).join(',')).join(' '), H = 7.8, { x, z, r } = p.duct;
+  return `<polygon class="f" points="${at([[xw - 0.25, 0], [xw, 0], [xw, H + 0.6], [xw - 0.25, H + 0.6]])}"/><polygon class="f" points="${at([[x0, H - 0.25], [xw - 0.25, H - 0.25], [xw - 0.25, H], [x0, H]])}"/>`
+    + z.map(v => `<polygon class="e" points="${at([[x0, v - r], [x, v - r], [x, v + r], [x0, v + r]])}"/>`).join('')
+    + `<text class="tq" x="${P([x0 + 0.1, 0])[0]}" y="${f(+P([0, H + 0.6])[1] - 8)}" style="text-anchor:start">GIS building</text>`;
 }
 
 function section(S, C) {
@@ -155,7 +182,7 @@ function section(S, C) {
   const pcs = S.pieces.map(p => {
     const o = OUT[key(p.t, p.t === own ? mainP(C) : {})];
     // A piece fed at one end turns that end to the bay (a transformer's HV bushings, a bank's entry)
-    const flip = (o.term.hv && o.term.hv[0] > 0) ? -1 : 1;
+    const flip = !!(o.term.hv && o.term.hv[0] > 0) !== !!p.turn ? -1 : 1;
     const X = x => p.x + flip * x;
     let sh = o.front.map(s => ({ ...s, pts: s.pts && s.pts.map(q => [X(q[0]), q[1]]), c: s.c && [X(s.c[0]), s.c[1]] }));
     // Nothing below ground (cables, conduits), and the gantry without the span it holds beyond
@@ -171,24 +198,24 @@ function section(S, C) {
       const q = pts.reduce((a, b) => (b[0] > a[0] ? b : a), pts[0]);
       e = { L: q, R: q };
     }
-    return { ...p, sh, me: p.t === own, bb: bbox(sh), tw, term: e };
+    return { ...p, sh, me: p.t === own, bb: bbox(sh), tw, term: e, ...(o.duct ? { duct: { ...o.duct, x: X(o.duct.x) } } : {}) };
   });
   // The busbar: a tube seen end on, on top of its post
-  const busP = pcs.find(p => p.bus);
+  const busP = pcs.find(p => p.bus) || pcs[0];   // (outside a hall the first piece starts the run)
   const busR = 0.28, busC = [busP.term.L[0], busP.term.L[1] + busR];
-  busP.term = { L: busC, R: [busC[0] + busR, busC[1]] };
+  if (!S.hall) busP.term = { L: busC, R: [busC[0] + busR, busC[1]] };
   const B = bbox(pcs.flatMap(p => p.sh));
-  const x0 = Math.min(B.x0, -2.5) - 1.2, x1 = B.x1 + (S.out ? 7.5 : 1.5), top = Math.max(B.y1, busC[1]) + 0.6;
+  const x0 = Math.min(B.x0, -2.5) - (S.hall ? 4 : 1.2), x1 = B.x1 + (S.out ? 7.5 : 1.5), top = Math.max(B.y1, busC[1]) + 0.6;
   // Each name right above its piece, lifted a row at a time until it clears the pieces and the
   // names and leaders placed before it
-  const labs = pcs.map(p => ({ n: p.n || NAME[p.t], x: (p.bb.x0 + p.bb.x1) / 2, y: p.bb.y1, me: p.me }));
+  const labs = pcs.map(p => ({ n: p.n || NAME[p.t], x: (p.bb.x0 + p.bb.x1) / 2, y: p.bb.y1, me: p.me, up: p.up || 0 }));
   labs.sort((a, b) => a.y - b.y);
   const W = (x1 - x0) * k, placed = pcs.map(p => ({ a: (p.bb.x0 - x0) * k, b: (p.bb.x1 - x0) * k, t: (top - p.bb.y1) * k, u: (top - Math.max(0, p.bb.y0)) * k, x: (p.bb.x0 + p.bb.x1) / 2 }));
   for (const L of labs) {
     const w = L.n.length * (L.me ? 7.6 : 6.8) + 10;
     L.px = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, (L.x - x0) * k));
     L.ay = (top - L.y) * k;
-    let ly = L.ay - 12;
+    let ly = L.ay - 12 - L.up;   // (up: clear of a conductor that comes down to it)
     const hit = y => placed.some(q => q.x !== L.x && L.px + w / 2 > q.a && L.px - w / 2 < q.b && y + 4 > q.t && y - 13 < q.u);
     while (hit(ly)) ly -= 17;
     L.ly = ly;
@@ -215,7 +242,8 @@ function section(S, C) {
     if (tx) g += span(tx.tw.n, p.term.L);
   }
   for (const p of pcs.filter(p => p.me)) for (const s of p.sh.slice().sort((a, b) => b.d - a.d)) g += shapeSvg(s, true, P);
-  g += `<circle class="c" cx="${P(busC)[0]}" cy="${P(busC)[1]}" r="${f(busR * k)}" style="fill:#dbe6f6"/>`;
+  if (S.hall) g += hallWall(pcs[0], x0, P);
+  else g += `<circle class="c" cx="${P(busC)[0]}" cy="${P(busC)[1]}" r="${f(busR * k)}" style="fill:#dbe6f6"/>`;
   const clamps = run.flatMap(p => (p.bus ? [] : [p.term.L, p.term.R])).concat(pcs.filter(p => p.side).flatMap(p => [p.term.L, pcs.find(q => q.tw.n && q !== p).tw.n]));
   for (const c of clamps) g += `<circle class="cl" cx="${P(c)[0]}" cy="${P(c)[1]}" r="2"/>`;
   // Where the bay goes on: the line leaves the gantry, the cable goes into the ground
@@ -238,8 +266,8 @@ function section(S, C) {
     g += `<text class="${L.me ? 'tm' : 'tn'}" x="${f(L.px)}" y="${f(ly)}" style="paint-order:stroke;stroke:#fff;stroke-width:4">${escX(L.n)}</text>`;
   }
   // The busbar's name beside the tube, clear of the post's name above
-  g += `<text class="tn" x="${f(+P(busC)[0] - 10)}" y="${f(+P(busC)[1] + 4)}" style="text-anchor:end">Busbar</text>`;
-  return { svg: svgDoc(W, H, g), named: [...new Set(labs.concat([{ n: 'Busbar' }]).filter(l => !l.me).map(l => l.n))] };
+  if (!S.hall) g += `<text class="tn" x="${f(+P(busC)[0] - 10)}" y="${f(+P(busC)[1] + 4)}" style="text-anchor:end">Busbar</text>`;
+  return { svg: svgDoc(W, H, g), named: [...new Set(labs.concat(S.hall ? [] : [{ n: 'Busbar' }]).filter(l => !l.me).map(l => l.n))] };
 }
 
 for (const C of list) {

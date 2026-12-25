@@ -68,16 +68,28 @@ function segsOf(d, type) {
 
 /* The paving inside the bends and the turnings of the roads, past the roads' own rectangles: a triangle
    for each, from the corner of the two kerb lines to where the arc meets them (generator.js). */
+const turnsOf = n => n.fil.map(f => [f.cx, f.cy, f.r, f.a0, f.a1]).concat(n.arcs.filter(q => q.ri > 0).map(q => [q.cx, q.cy, q.ri, q.a0, q.a1]));
+const onSite = it => { const t = it.rot * Math.PI / 180; return (x, y) => [it.x + x * Math.cos(t) - y * Math.sin(t), it.y + x * Math.sin(t) + y * Math.cos(t)]; };
 export function roadCorners(d) {
   const N = analyse(d), out = [];
   for (const it of d.items) {
     if (it.type !== 'road' || !N[it.id]) continue;
-    const t = it.rot * Math.PI / 180, on = (x, y) => [it.x + x * Math.cos(t) - y * Math.sin(t), it.y + x * Math.sin(t) + y * Math.cos(t)];
-    const turns = N[it.id].fil.map(f => [f.cx, f.cy, f.r, f.a0, f.a1]).concat(N[it.id].arcs.filter(q => q.ri > 0).map(q => [q.cx, q.cy, q.ri, q.a0, q.a1]));
-    for (const [x, y, r, a0, a1] of turns) {
+    const on = onSite(it);
+    for (const [x, y, r, a0, a1] of turnsOf(N[it.id])) {
       const m = (a0 + a1) / 2, k = r / Math.max(0.2, Math.cos((a1 - a0) / 2));
       out.push([on(x + k * Math.cos(m), y + k * Math.sin(m)), on(x + r * Math.cos(a0), y + r * Math.sin(a0)), on(x + r * Math.cos(a1), y + r * Math.sin(a1))]);
     }
+  }
+  return out;
+}
+
+/* The same paving of one road, to its curve and its kerb: narrow triangles from the corner of the two
+   kerb lines to the arc. n: what analyse has for the road */
+export function bendsOf(it, n) {
+  const out = [], on = onSite(it);
+  for (const [x, y, r, a0, a1] of turnsOf(n)) {
+    const m = (a0 + a1) / 2, k = r / Math.max(0.2, Math.cos((a1 - a0) / 2)), K = on(x + k * Math.cos(m), y + k * Math.sin(m)), s = Math.max(0, r - KERB), c = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.13));
+    for (let i = 0; i < c; i++) { const p = a0 + (a1 - a0) * i / c, q = a0 + (a1 - a0) * (i + 1) / c; out.push([K, on(x + s * Math.cos(p), y + s * Math.sin(p)), on(x + s * Math.cos(q), y + s * Math.sin(q))]); }
   }
   return out;
 }

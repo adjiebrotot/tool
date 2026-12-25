@@ -1,0 +1,90 @@
+/* Hybrid switchgear module: what each parameter does, in figures, that what it says it holds is what it
+   has, and that nothing of it floats (parts.mjs runs it). */
+import { assert, make, solid, box, near, loose, CLASSES } from './lib.mjs';
+import { geom, coresIn, hybMass } from '../../builder/js/parts/hybrid-module.js';
+import { devices, unfold, clash } from '../../builder/js/hybrid.js';
+
+const E = (v, m) => assert.ok(v, m), T = 'hyb', MADE = [66, 110, 132, 220, 275, 330, 400];
+const n = (P, f, kv = 132) => solid(make(T, P, kv)).filter(f).length;
+const ins = p => solid(p).filter(q => q.k === 'ins');
+const port = q => q.k === 'cyl' && q.m === 'glass' && q.r > 0.045, dial = q => q.k === 'cyl' && q.m === 'sign' && q.r > 0.04;
+const tanks = p => solid(p).filter(q => q.k === 'rev' && q.m === 'tank' && Math.abs(q.a[0]) > 0.99 && box([q]).size[0] > 0.8);
+const up = p => p.term[1].b[2];
+// (the density monitor's dial stands a centimetre off its stem, on every breaker alike: breakers.js gasMonitor)
+const hangs = p => { const all = solid(p), at = all.filter(dial).map(q => box([q]).lo); return loose(all.filter(q => { const b = box([q]); return !at.some(o => b.lo.every((v, i) => v > o[i] - 0.03) && b.hi.every((v, i) => v < o[i] + 0.12)); })); };
+
+// sides: a switch housing with its view port at each end that has a disconnector, and the bushings lower where there is none
+{
+  const both = make(T, {}), a = make(T, { sides: 'a', es: 'none' }), b = make(T, { sides: 'b' });
+  assert.deepEqual([both, a, b].map(p => solid(p).filter(port).length), [6, 3, 3], 'a view port a pole at each disconnector');
+  E(a.term[1].a[2] > a.term[1].b[2] + 0.5 && b.term[1].b[2] > b.term[1].a[2] + 0.5, 'the end without a switch is lower');
+  near(both.term[1].a[2], both.term[1].b[2], 1e-9);
+}
+// swA, swB, earthB: the position each drive shows; state: the breaker's own window
+{
+  const flags = P => ['indC', 'indO'].map(m => n(P, q => q.m === m && q.k !== 'cyl'));
+  const [c0, o0] = flags({}), [c1, o1] = flags({ state: 'open' });
+  assert.deepEqual([c1 - c0, o1 - o0], [-1, 1], 'the breaker\'s flag');
+  for (const P of [{ swA: 'open' }, { swB: 'open' }]) { const [c, o] = flags(P); E(c < c0 && o > o0, JSON.stringify(P)); }
+  const j = P => JSON.stringify(solid(make(T, P)));
+  assert.equal(new Set(['closed', 'open', 'earthed'].map(swA => j({ swA }))).size, 3, 'three positions'); assert.notEqual(j({ earthB: 'closed' }), j({}), 'the fast earthing switch');
+}
+// cts and cores: the length of the necks, and so the height of the terminals; none, the shortest
+{
+  const h = P => up(make(T, P));
+  near(h({ cores: '5P20, 5P20, 5P20, 0.5, 0.2S' }) - h({ cores: '5P20, 0.5, 0.2S' }), 0.16 * Math.cos(18 * Math.PI / 180), 1e-9);
+  E(h({ cts: 'none' }) < h({ cores: '0.2S' }), 'no cores'); assert.equal(coresIn({ cores: '5P20, 0.5' }), 2);
+  E(make(T, { cts: 'a' }).term[1].a[2] === make(T, { cts: 'both' }).term[1].a[2], 'the same necks both ends');
+}
+// bushL and tilt: the terminals go out along the bushing
+{
+  const L = p => ins(p)[0].len, x = P => make(T, { lean: 0, ...P }).term[1].b[0], z = P => make(T, { lean: 0, ...P }).term[1].b[2], t = 18 * Math.PI / 180;
+  near(L(make(T, { bushL: 2 })), 2, 1e-9);
+  near(x({ bushL: 2.4 }) - x({ bushL: 1.4 }), Math.sin(t), 0.02); near(z({ bushL: 2.4 }) - z({ bushL: 1.4 }), Math.cos(t), 0.02);
+  E(x({ tilt: 35 }) > x({ tilt: 18 }) && z({ tilt: 35 }) < z({ tilt: 12 }), 'tilt');
+}
+// pp and lean: the tanks at the pole spacing, the outer terminals turned out to the phases; pp never closer than the housings allow
+{
+  const y = P => Math.max(...tanks(make(T, P)).map(q => q.p[1])), p = make(T, {});
+  near(y({ pp: 2 }), 2); near(y({ pp: 0.75 }), geom(p.P, p.c).ppMin);
+  near(make(T, { lean: 0 }).term[2].a[1], p.P.pp, 1e-9); near(make(T, { lean: 30 }).term[1].a[1], 0, 1e-9);
+  for (const kv of MADE.filter(v => v <= 220)) { const q = make(T, {}, kv); near(q.term[2].a[1], q.c.p, 0.05, kv + ' kV: a terminal off its phase'); }
+  for (const kv of [275, 400]) { const q = make(T, {}, kv); assert.equal(q.P.frame, 'pole'); near(q.term[2].a[1], q.c.p, 1e-9); }
+}
+// frame and mech: a breaker drive for the three or one each; tankZ lifts it all
+{
+  const cab = P => n(P, q => q.k === 'box' && q.m === 'indC', 132);
+  assert.deepEqual([{}, { mech: 'pole' }, { frame: 'pole' }].map(cab), [1, 3, 3], 'drives');
+  const a = make(T, {}), b = make(T, { tankZ: a.P.tankZ + 1 }); near(up(b) - up(a), 1, 1e-9); near(tanks(b)[0].p[2] - tanks(a)[0].p[2], 1, 1e-9);
+  assert.equal(n({}, dial), 3, 'a density monitor a pole');
+}
+// Isc: the tank and the drive; mat: silicone is straight
+{
+  const r = Isc => geom(make(T, { Isc }).P, make(T, {}).c).r;
+  E(r(63) > r(40) && r(40) > r(25)); E(ins(make(T, {}))[0].tp[0] > ins(make(T, {}))[0].tp[1] * 1.1); assert.equal(ins(make(T, { mat: 'poly' }))[0].tp[0], ins(make(T, { mat: 'poly' }))[0].tp[1]);
+}
+// Ir: the pads a terminal is landed on are at the terminals
+for (const kv of MADE) for (const Ir of [1250, 4000]) {
+  const p = make(T, { Ir }, kv), pads = solid(p).filter(q => q.k === 'ext' && q.m === 'alu' && q.holes && q.holes.length >= 4).map(q => box([q]));
+  for (const t of p.term) for (const e of [t.a, t.b]) E(pads.some(b => [0, 1, 2].every(i => e[i] > b.lo[i] - 0.03 && e[i] < b.hi[i] + 0.03)), `${kv} kV ${Ir} A: no pad at the terminal`);
+}
+// Its poles clear each other, nothing floats, and nothing is under the ground, at every class and make
+for (const { kv } of CLASSES) for (const P of [{}, { sides: 'a', es: 'none', cts: 'both' }, { sides: 'b', cts: 'none', frame: 'pole' }, { tilt: 12, Isc: 63 }, { tilt: 35, lean: 0 }, { tankZ: 1.7 }]) {
+  const p = make(T, P, kv), h = kv + ' kV ' + JSON.stringify(P), l = hangs(p);
+  assert.equal(l.length, 0, h + ': hangs in the air: ' + [...new Set(l)].join('; '));
+  E(tanks(p).length === 3 && ins(p).length === 6, h + ': three poles of two bushings');
+  const G = geom(p.P, p.c), ys = tanks(p).map(q => q.p[1]).sort((a, b) => a - b); E(ys[1] - ys[0] > 2 * G.Rct + 0.1, h + ': the housings touch');
+}
+// It is shorter than what it stands for: the yard's pitch from a disconnector over the breaker to the CT
+for (const kv of [66, 132, 220, 400]) { const p = make(T, {}, kv); E(2 * p.term[1].b[0] < 2 * p.c.pitch, kv + ' kV: longer than two pitches'); }
+// What it holds, in its order, is what the rules read; the interlocks of its own switches
+{
+  const say = P => devices(P).map(v => v.d).join(' ');
+  assert.equal(say({}), 'Q1 Q51 Q0 T1 Q52 Q9 Q8'); assert.equal(say({ sides: 'a', es: 'none' }), 'Q1 Q51 Q0 T1'); assert.equal(say({ sides: 'b', cts: 'both' }), 'T2 Q0 T1 Q52 Q9 Q8');
+  assert.equal(devices({}, 'Q02').map(v => v.d).join(' '), 'Q21 Q25 Q02 T12 Q26 Q22 Q28');
+  const bay = { kind: 'line', side: 1, eq: [{ id: 'm', type: T, bus: 'b1', x: 6, P: {} }, { id: 'f', type: 'sa', x: 12, P: {} }] }, u = unfold(bay, { buses: [{ id: 'b1', s: 0 }] });
+  assert.equal(u.map(e => e.type + (e.bus ? '*' : '')).join(' '), 'ds* cb ct ds es sa'); E(u.filter(e => e.of).every(e => e.id === 'm'));
+  assert.equal(clash({}), null); assert.equal(clash({ earthB: 'closed' }), 'line'); assert.equal(clash({ earthB: 'closed', swB: 'open' }), null);
+  assert.equal(clash({ swA: 'closed', swB: 'earthed' }), 'bus'); assert.equal(clash({ swB: 'earthed', state: 'open' }), null);
+  E(hybMass(72.5) < hybMass(145) && hybMass(145) < hybMass(245) && hybMass(245) < hybMass(420), 'mass');
+}

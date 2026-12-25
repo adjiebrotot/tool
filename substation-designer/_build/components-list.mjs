@@ -16,6 +16,11 @@ export const COMPONENTS = [
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
   { slug: 'dead-tank-circuit-breaker', type: 'cbdt', name: 'Dead tank circuit breaker', group: 'Switchgear',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'hybrid-switchgear-module', type: 'hyb', name: 'Hybrid switchgear module', group: 'Switchgear', since: '2026-12-25',
+    variants: [
+      { id: 'both-sides', label: 'Disconnectors both sides', P: { sides: 'both', es: 'b' } },
+      { id: 'busbar-side', label: 'Disconnector on the busbar side', P: { sides: 'a', es: 'none' } },
+    ], sizes: byKv([66, 132, 220, 400]), main: '132kv' },
   { slug: 'disconnector', type: 'ds', name: 'Disconnector', group: 'Switchgear',
     variants: [
       { id: 'centre-break', label: 'Centre break', P: { variant: 'cb' } },
@@ -42,6 +47,9 @@ export const COMPONENTS = [
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
   { slug: 'cable-sealing-end', type: 'cse', name: 'Cable sealing end', group: 'Protection and line',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'gas-to-air-bushings', type: 'gab', name: 'Gas-to-air bushings', group: 'Protection and line', since: '2026-12-25',
+    variants: [{ id: '', P: {} }], main: '132kv',
+    sizes: [66, 132, 220, 400, 500].map(kv => ({ id: kv + 'kv', label: kv + ' kV', P: { hv: kv } })) },
   { slug: 'line-entry-gantry', type: 'gantry', name: 'Line entry gantry', group: 'Structures',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
   { slug: 'transmission-tower', type: 'tower', name: 'Transmission tower', group: 'Structures',
@@ -63,6 +71,14 @@ export const COMPONENTS = [
       { id: '200mva-220-110-33kv', label: '200 MVA 220/110/33 kV', P: { mva: 200, mvaM: 200, mvaL: 80, hv: 220, mv: 110, lv: 33 } },
       { id: '500mva-400-220-33kv', label: '500 MVA 400/220/33 kV', P: { mva: 500, mvaM: 500, mvaL: 150, hv: 400, mv: 220, lv: 33 } },
     ] },
+  { slug: 'phase-shifting-transformer', type: 'pst', name: 'Phase-shifting transformer', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [{ id: '', P: {} }], main: '200mva-132kv',
+    sizes: [
+      { id: '150mva-132kv-single-core', label: '150 MVA 132 kV, single core', P: { mva: 150, hv: 132, kind: 'hex' } },
+      { id: '200mva-132kv', label: '200 MVA 132 kV', P: { mva: 200, hv: 132 } },
+      { id: '500mva-220kv', label: '500 MVA 220 kV', P: { mva: 500, hv: 220 } },
+      { id: '1000mva-400kv', label: '1000 MVA 400 kV', P: { mva: 1000, hv: 400 } },
+    ] },
   { slug: 'shunt-reactor', type: 'reactor', name: 'Shunt reactor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '50mvar-132kv',
     sizes: [
@@ -76,6 +92,18 @@ export const COMPONENTS = [
       { id: '10mvar-66kv', label: '10 Mvar 66 kV', P: { mvar: 10, kv: 66 } },
       { id: '20mvar-132kv', label: '20 Mvar 132 kV', P: { mvar: 20, kv: 132 } },
       { id: '50mvar-220kv', label: '50 Mvar 220 kV', P: { mvar: 50, kv: 220 } },
+    ] },
+  { slug: 'harmonic-filter-bank', type: 'hfilter', name: 'Harmonic filter bank', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [
+      { id: 'c-type', label: 'C-type', P: { ftype: 'c' } },
+      { id: 'single-tuned', label: 'Single-tuned', P: { ftype: 'single' } },
+      { id: 'double-tuned', label: 'Double-tuned', P: { ftype: 'double' } },
+      { id: 'high-pass', label: 'High-pass', P: { ftype: 'hp' } },
+    ], main: '50mvar-132kv',
+    sizes: [
+      { id: '10mvar-33kv', label: '10 Mvar 33 kV', P: { mvar: 10, hv: 33 } },
+      { id: '50mvar-132kv', label: '50 Mvar 132 kV', P: { mvar: 50, hv: 132 } },
+      { id: '100mvar-220kv', label: '100 Mvar 220 kV', P: { mvar: 100, hv: 220 } },
     ] },
   { slug: 'statcom', type: 'statcom', name: 'STATCOM', group: 'Transformers and reactive plant', since: '2026-12-25',
     variants: [
@@ -119,6 +147,17 @@ export const COMPONENTS = [
     sizes: [
       { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
       { id: '14x9m', label: '14 m long, 9 m high', P: { L: 14, H: 9 } },
+    ] },
+  { slug: 'noise-wall', type: 'nwall', name: 'Noise wall', group: 'Site and buildings', since: '2026-12-25',
+    variants: [
+      { id: '', label: 'Steel panels, three sides', P: { build: 'steel' } },
+      { id: 'closed', label: 'Steel panels, closed', P: { build: 'steel', sideE: 'wall' } },
+      { id: 'concrete', label: 'Precast concrete', P: { build: 'conc' } },
+      { id: 'masonry', label: 'Slotted masonry', P: { build: 'block' } },
+    ], main: '10x15m',
+    sizes: [
+      { id: '10x15m', label: '10 × 15 m, 5 m high', P: { L: 10, W: 15, H: 5 } },
+      { id: '11x20m', label: '11 × 20 m, 6.5 m high', P: { L: 11, W: 20, H: 6.5 } },
     ] },
   { slug: 'lightning-mast', type: 'mast', name: 'Lightning mast', group: 'Structures',
     variants: [

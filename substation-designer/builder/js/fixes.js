@@ -19,6 +19,7 @@ import { sdist } from './plot.js';
 import { crossing, gateForRoad, mainGate, gateSpot, gateLike, fenceRound, PERIMETER, mirror } from './perimeter.js';
 import { endsOf, setEnds } from './net.js';
 import { meet } from './grips.js';
+import { noiseWallFixes } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
 const up = (v, s) => R2(Math.ceil(v / s - 1e-6) * s);
@@ -176,7 +177,7 @@ export function fixesOf(S, d, c) {
   } else if (c.code === 'fence-low' || c.code === 'fence-au') {
     const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
     fix('Raise it to ' + num(h) + ' m', '', D => { for (const it of D.items) if (PERIMETER.has(it.type) && resolveParams(DEFS[it.type], it.P || {}, {}).H < h) it.P = Object.assign({}, it.P, { H: h }); mirror(D); return c.o; });
-  }
+  } else if (f && f.item && f.item.type === 'nwall') noiseWallFixes(S, d, c, fix);
   return out;
 }
 

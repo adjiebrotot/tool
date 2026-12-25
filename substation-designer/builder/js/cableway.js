@@ -75,7 +75,7 @@ function standing(S) {
       out.push({ pg: [[-a, -b], [a, -b], [a, b], [-a, b]].map(v => [p.c[0] + v[0] * c - v[1] * s, p.c[1] + v[0] * s + v[1] * c]) });
     } else if (p.k === 'cyl' && Math.min(p.p[2], p.p[2] + p.a[2] * p.len) <= 0.4) { const r = p.r; out.push({ pg: [[-r, -r], [r, -r], [r, r], [-r, r]].map(v => [p.p[0] + v[0], p.p[1] + v[1]]) }); }
   }
-  for (const R of Object.values(S.items)) if (!['trench', 'duct', 'road', 'barrier', 'wire'].includes(R.item.type)) out.push({ pg: groundOf(R) });
+  for (const R of Object.values(S.items)) if (!['trench', 'duct', 'road', 'barrier', 'nwall', 'wire'].includes(R.item.type)) out.push({ pg: groundOf(R) });
   for (const y of S.yards) if (y.house) out.push({ pg: y.house });
   return out;
 }
@@ -85,6 +85,7 @@ export function mastsFor(d, S) {
   const half = Math.max(1.1, mastFoot(resolveParams(DEFS.mast, { h }, classOf(132)))), fence = fenceOf(d.site).pg, N = Math.max(...S.yards.map(y => y.sf.N)) / 1000;
   const taken = standing(S).map(o => o.pg);
   for (const R of Object.values(S.items)) if (['trench', 'duct', 'road'].includes(R.item.type)) taken.push(itemFoot(R));
+  for (const R of Object.values(S.items)) if (R.item.type === 'nwall') taken.push(itemFoot(R));   // (a trench may pass under it, a mast stands clear)
   // (its steel is narrow at the height of the conductors: N and half a metre from the live parts)
   const near = livePoints(S, 1).concat(S.bays.flatMap(b => b.placed.flatMap(R => (R.term || []).flatMap(t => Object.values(t).map(v => R.toWorld(v))))));
   const free = p => sdist(p, fence) > half + 0.3 && !taken.some(g => -sdist(p, g) < half + 0.2) && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < N + 1);
