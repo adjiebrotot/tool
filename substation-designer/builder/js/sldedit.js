@@ -324,6 +324,7 @@ function newPlant(d, type, y, P, at) {
   const id = E.addItem(d, type, at[0], at[1], { noCheck: true, P: Object.assign({}, P) });
   const it = d.items.find(i => i.id === id);
   if (y) it.yard = y.id;
+  if (type === 'statcom' && y && isIndoor(y)) it.rot = 180;   // (its HV side to the switchboard, which Arrange stands it east of)
   return it;
 }
 // A unique bay name of the yard: base and the first free number
