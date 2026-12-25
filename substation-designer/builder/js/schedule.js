@@ -14,6 +14,7 @@ import { filterOf, filterName } from './parts/harmonic-filter.js';
 import { plateCtx } from './plates.js';
 import { isSecurity } from './perimeter.js';
 import { noiseWallArea } from './parts/noise-wall.js';
+import { classOf } from './parts/common.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -112,9 +113,10 @@ export function schedule(S, d) {
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
     else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
+    else if (it.type === 'gab') spec = gabSpec(P);
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'ner', 'zig', 'aux'].includes(it.type);
+    const plate = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'gab', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
     const key = of(it.id) + '|' + it.type + '|' + spec;
     const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
@@ -220,7 +222,7 @@ function boardRows(S, names, of) {
       const role = roleOf(B.bay), types = B.bay.eq.map(e => e.type);
       for (const p of B.panels || []) {
         const kind = p.part || role, own = p.part === 'riser' ? types.filter(t => t === 'ds') : p.part === 'bt' ? types.filter(t => t !== 'ds') : types;
-        const holds = [...new Set(own)].map(t => partName(t, gear, G.hv)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
+        const holds = [...new Set(own)].map(t => partName(t, gear, G.hv, B.duct)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
         const desc = GEAR[gear].label + ', ' + Math.round(p.w * 1000) + ' mm wide' + (holds ? ', ' + holds : '');
         const rating = head + (kind === 'vt' ? '' : ', ' + p.Ir + ' A') + ', busbars ' + G.Ibus + ' A';
         const key = of(B.bay.id) + '|' + y.id + '|' + kind + '|' + desc + '|' + rating;
@@ -228,6 +230,7 @@ function boardRows(S, names, of) {
         e.qty++; e.bays.push(B.bay.name); e.ds.add(names.bays[B.bay.id] + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''));
         panels.set(key, e);
       }
+      if (B.duct) rows.push(ductRow(B, y, names, of));
       const cse = (B.placed || []).find(R => R.el.type === 'cse'), size = cse && cse.P.cable ? String(cse.P.cable) : 'Cu XLPE';
       for (const cb of B.cables || []) {
         let L = 0;
@@ -243,6 +246,18 @@ function boardRows(S, names, of) {
   for (const e of panels.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; rows.push(e); }
   for (const e of cables.values()) { e.qty = r1(e.qty); e.spec = e.desc + ', ' + e.rating; rows.push(e); }
   return rows;
+}
+
+// A set of gas-to-air bushings by its nameplate, and the duct a panel's circuit goes to it in: its length from the bay to the set
+const GAS = { sf6: 'SF6', c4: 'fluoronitrile mixture', air: 'dry air' };
+function gabSpec(P) {
+  const c = classOf(P.hv);
+  return P.hv + ' kV, Um ' + c.Um + ' kV' + (c.LI ? ', LIWV ' + c.LI + ' kV' : '') + ', ' + P.Ir + ' A, ' + GAS[P.gas] + ', ' + (P.mat === 'porc' ? 'porcelain' : 'composite') + ' insulators, ' + P.creep + ' mm/kV creepage';
+}
+function ductRow(B, y, names, of) {
+  const v = B.duct, P = v.R.P, n = v.D.n, L = v.paths.reduce((a, p) => a + p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1], q[2] - p[i][2]), 0), 0);
+  const desc = (n > 1 ? 'one enclosure per phase' : 'three phases in one enclosure') + ', Ø' + Math.round(v.D.r * 2000) + ' mm, ' + GAS[P.gas] + (v.posts.length ? ', on ' + v.posts.length + (v.posts.length === 1 ? ' support' : ' supports') : '') + ', to ' + (v.R.item.desig || 'GAB1');
+  return { st: of(B.bay.id), group: 'Indoor switchgear', desig: names.bays[B.bay.id], item: 'Gas-insulated busduct outside the building', desc, rating: y.kv + ' kV, Um ' + y.Um + ' kV, ' + P.Ir + ' A', unit: n > 1 ? 'm (3 phases)' : 'm', qty: r1(L) };
 }
 
 export function scheduleCSV(rows, d, S = null) {

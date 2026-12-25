@@ -40,6 +40,14 @@
      lines         a line that comes from behind its own gantry (over 100° off the bay)    warn entry-back
                    two lines' routes to their bearings crossing outside the fence          warn entry-cross
                    a line's route passing over another bay                                 warn entry-over
+     bushings      gas-to-air bushings fed by an outdoor bay or by gear to 40.5 kV                block feed-type
+                   a set rated under its panel's voltage                                  error gab-kv
+                   two panels on one set                                                  error gab-twice
+                   a set on no panel, or with nothing on its terminals                    warn gab-unfed, gab-open
+                   terminals nearer than Npp to each other or the next set, or N to a
+                   building                                                               error gab-phase, gab-near
+                   their busduct: no clear way, or nearer than N to a live conductor      error duct-way, duct-live
+                   over 12 m between supports, or under 5.5 m over a road                 warn duct-span, duct-low
      earthing res. an NER with no transformer within 15 m                                  warn ner-alone
                    its only near transformers have no neutral (Dd, Yd ...)                error ner-no-neutral
                    no near neutral at the NER's voltage                                    warn ner-kv
@@ -96,6 +104,7 @@ import { meet } from './grips.js';
 import { topZ } from './layout.js';
 import { sdist } from './plot.js';
 import { isIndoor, roleOf } from './indoor.js';
+import { ductRules } from './gasduct.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
 import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy, twoEnded, sideName } from './windings.js';
 import { noiseWallRules } from './noisewalls.js';
@@ -145,6 +154,7 @@ export const ITEM_RULES = {
   reactor: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a shunt reactor' },
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
   hfilter: { solid: true, cross: ['trench'], why: 'a harmonic filter bank' },
+  gab: { solid: true, cross: ['trench'], why: 'a set of gas-to-air bushings' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
   zig: { solid: true, cross: ['trench'], why: 'an earthing transformer' },
   aux: { solid: true, cross: ['trench'], why: 'an auxiliary transformer' },
@@ -253,6 +263,7 @@ export function ruleIssues(d, S) {
     const fed = {};
     for (const bay of y.bays) for (const f of feedsOf(bay)) {
       const k = f.item + ':' + f.w;
+      if ((d.items.find(i => i.id === f.item) || {}).type === 'gab') continue;   // (gab-twice)
       if (fed[k]) add('warn', 'feed-twice', [bay.id, fed[k].id], bay.name + ' and ' + fed[k].name + ' share one winding', 'Check that each can carry the whole load, and whether the two need interlocking.');
       else fed[k] = bay;
     }
@@ -261,6 +272,7 @@ export function ruleIssues(d, S) {
   const allFed = {};
   for (const y of d.yards) for (const bay of y.bays) for (const f of feedsOf(bay)) {
     const k = f.item + ':' + f.w;
+    if ((d.items.find(i => i.id === f.item) || {}).type === 'gab') continue;   // (gab-twice)
     if (allFed[k] && allFed[k].y !== y) add('warn', 'feed-twice', [bay.id, allFed[k].bay.id], bay.name + ' and ' + allFed[k].bay.name + ' share one winding', 'Two switchyards meet on one winding. Check the interlocking between the two bays.');
     allFed[k] = { y, bay };
   }
@@ -287,6 +299,7 @@ export function ruleIssues(d, S) {
   }
   if (S) siteRules(d, S, add);
   if (S) lineRules(S, add);
+  if (S) ductRules(d, S, R => R.foot || itemFoot(R), add);
   // The cables in the trenches (cables.js), and the connections drawn on the plan (links.js)
   if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add, d); } catch (e) { console.error(e); } linkRules(d, S, add); }
   const order = { block: 0, warn: 1 };
@@ -353,7 +366,7 @@ function indoorBayRules(d, y, bay, bh, add, S) {
     const it = d.items.find(i => i.id === bay.feeds.item);
     if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A panel feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
-      const kv = valuesOf(d, it)[windOf(bay.feeds.w)];
+      const kv = it.type === 'gab' ? NaN : valuesOf(d, it)[windOf(bay.feeds.w)];   // (a set of bushings: ductRules)
       if (isFinite(+kv) && +kv > 0 && !twoEnded(it.type) && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(bay.feeds.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV switchgear.');
     }
     const R = S && S.items && S.items[bay.feeds.item];
@@ -478,7 +491,7 @@ function bayRules(d, y, bay, bh, add, S) {
     const it = d.items.find(i => i.id === F.item);
     if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A bay feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
-      const kv = valuesOf(d, it)[windOf(F.w)];
+      const kv = it.type === 'gab' ? NaN : valuesOf(d, it)[windOf(F.w)];   // (a set of bushings: ductRules)
       if (isFinite(+kv) && +kv > 0 && !twoEnded(it.type) && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(F.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV yard.');
     }
     // A strung connection takes a gantry, a cable a sealing end

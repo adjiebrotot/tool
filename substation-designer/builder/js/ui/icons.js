@@ -38,6 +38,7 @@ const P = {
   'wire:ew': '<path d="M4 21 6 4l2 17M16 21l2-17 2 17M6 4c3 4 9 4 12 0"/>',
   'wire:earth': '<path d="M12 3v9M6 12h12M8.5 15.5h7M11 19h2"/>',
   road: '<path d="M3 6h18M3 18h18M3.5 12h3M10 12h4M17.5 12h3"/>',
+  gab: '<path d="M21 15H12"/><circle cx="12" cy="15" r="2.6"/><path d="M12 12.4V3M10.2 13.2 4.6 6.4M13.8 13.2l5.6-6.8M10.4 5h3.2M10.4 7.5h3.2M10.4 10h3.2M12 17.6V21M9 21h6"/>',
   capbank: '<path d="M12 2v8M6 10h12M6 14h12M12 14v8"/>',
   hfilter: '<path d="M10 2v3.5M5 5.5h10M5 8.5h10M10 8.5V11c4 0 4 3 0 3 4 0 4 3 0 3 4 0 4 3 0 3v2M10 10.2h8v2M16.6 12.2h2.8v5.6h-2.8zM18 17.8v3h-8"/>',
   ner: '<path d="M12 2v3l3 1.6-6 3 6 3-6 3 3 1.4v2"/><path d="M12 18v1M8 19h8M10 21h4"/>',

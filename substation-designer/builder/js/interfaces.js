@@ -12,6 +12,7 @@ export const REVIEW = {
   lt: ['IEC 60353', 'Check the supported mass and lead clearances.'],
   pi: ['IEC 60273 / IEC 62231', 'Check flange bolt circles, cantilever load and conductor clamp size.'],
   cse: ['IEC 60502-4 / IEC 60840 / IEC 62067', 'Use the standard for the cable voltage. Check the entry bend, sheath bond and termination height.'],
+  gab: ['IEC 60137 / IEC 62271-203', 'Take the insulator, its terminal loads and the enclosure sizes from the switchgear\'s maker.'],
   gantry: ['IEC 60826 / IEC 60383', 'Check phase spacing, tension loads and earthwire attachment levels against the line design.'],
   tower: ['EN 50341-1 / IEC 60826 / IEC 60383', 'For sizing the site only. Take the tower, its ground clearance and its terminal loads from the line design.'],
   tx: ['IEC 60076 / IEC 60137', 'Confirm bushing centres, cooler removal space, transport mass, oil volume and bund capacity.'],

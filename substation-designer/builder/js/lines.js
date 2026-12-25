@@ -196,6 +196,7 @@ export function gantryClamp(S, F, k, to) {
     const jumper = Array.from({ length: 13 }, (_, i) => {
       const a = i / 12, p = lerp(t, pd, a);
       p[2] = t[2] + (pd[2] - t[2]) * a * a;
+      if (R.rise) { const dz = pd[2] - t[2], s = Math.max(0, Math.min(dz, R.rise[k] * Math.hypot(pd[0] - t[0], pd[1] - t[1]))); p[2] = t[2] + s * a + (dz - s) * a * a; }   // (on from the slope of the conductor it carries, conductors.js riseOf)
       return p;
     });
     for (const q of bundleParts(jumper, bundleN(F.Um), F.c.cond / 2, { t0: 0.6, t1: bundleN(F.Um) > 1 ? 0 : 0.8 })) g.add({ ...q, phase: k });

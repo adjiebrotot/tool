@@ -186,6 +186,7 @@ function itemSub(it, defn, P) {
   if (it.type === 'mast') return P.h + ' m';
   if (it.type === 'nwall') return P.H + ' m';
   if (isSecurity(it)) return P.H + ' m';
+  if (it.type === 'gab') return P.hv + ' kV';
   if (it.type === 'kiosk') return '';   // its designation says enough on a crowded yard
   return defn.short;
 }

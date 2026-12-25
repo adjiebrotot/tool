@@ -54,6 +54,7 @@ const DESC = {
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
   zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
   aux: ['', 'auxiliary station service supply'],
+  gab: ['Takes a GIS panel\u2019s circuit out to a line.', 'SF6 air bushing GIS GIB busduct outdoor termination line entry'],
   bld: ['Relay, control and battery rooms, or switchgear.', 'control building relay'],
   dg: ['', 'standby diesel generator genset emergency station supply enclosure'],
   duct: ['Takes a trench\u2019s cables under a road.', 'duct bank crossing sleeve'],
@@ -112,7 +113,7 @@ const SLD_PARTS = {
   switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch']],
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
-  line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
+  line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end'], ['gab', 'Gas-to-air bushings']],
   tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
 // The single line diagram's list: electrical parts only

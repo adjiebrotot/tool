@@ -35,6 +35,7 @@ import { zigMass } from './parts/earthing-transformer.js';
 import { kioskMass } from './parts/marshalling-kiosk.js';
 import { dgMass } from './parts/diesel-generator.js';
 import { filterOf, filterDims, orderOf } from './parts/harmonic-filter.js';
+import { classOf } from './parts/common.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -104,6 +105,7 @@ const LBL = {
   band: ['Blocking band', 'Rentang frekuensi yang diblokir'], R: ['Resistance at 20 °C', 'Tahanan pada 20 °C'], time: ['Rated time', 'Durasi pengenal'],
   Uph: ['Rated voltage, phase to earth', 'Tegangan pengenal, fasa ke tanah'], Usys: ['System voltage', 'Tegangan sistem'], In0: ['Rated neutral current', 'Arus netral pengenal'],
   icls: ['Induced current class', 'Kelas arus induksi'],
+  gasI: ['Insulating gas', 'Gas isolasi'], creepD: ['Creepage distance', 'Jarak rambat'],
   element: ['Resistor elements', 'Elemen resistor'], IP: ['Degree of protection', 'Tingkat proteksi'], Z0: ['Zero-sequence impedance', 'Impedansi urutan nol'],
   aux: ['Station service winding', 'Belitan pemakaian sendiri'], conn: ['Connection', 'Hubungan belitan'], reg: ['Regulation', 'Jenis pengaturan'],
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
@@ -123,23 +125,27 @@ const TITLE = {
   cb: ['CIRCUIT BREAKER', 'PEMUTUS TENAGA (PMT)'], cbdt: ['CIRCUIT BREAKER, DEAD TANK', 'PEMUTUS TENAGA (PMT), DEAD TANK'],
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
+  gab: ['GAS-TO-AIR BUSHINGS', 'BUSHING GAS-UDARA'],
 };
 const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
   pst: 'IEC/IEEE 60076-57-1202',
   ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840',
-  hfilter: 'IEC 61642', fcoil: 'IEC 60076-6' };
+  hfilter: 'IEC 61642', fcoil: 'IEC 60076-6',
+  gab: 'IEC 60137' };
 // The same plates for a US sheet (ASME Y14): the IEEE, ANSI and UL standards the makers rate to there
 const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57.21', aux: 'IEEE C57.12.00', zig: 'IEEE C57.32', ner: 'IEEE C57.32', capbank: 'IEEE 18',
   ct: 'IEEE C57.13', vt: 'IEEE C57.13', cvt: 'IEEE C93.1', sa: 'IEEE C62.11', lt: 'IEEE C93.3', cb: 'IEEE C37.04', cbdt: 'IEEE C37.04',
   pst: 'IEC/IEEE 60076-57-1202',
   ds: 'IEEE C37.30.1', es: 'IEEE C37.30.1', kiosk: 'UL 508A', dg: 'ISO 8528-1', cse: 'IEEE 48',
-  hfilter: 'IEEE 1531', fcoil: 'IEEE C57.16' };
+  hfilter: 'IEEE 1531', fcoil: 'IEEE C57.16',
+  gab: 'IEEE C37.017' };
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
 const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
   pst: 'APS',
   cb: 'ALB', cbdt: 'ADB', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
-  hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF' };
+  hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF',
+  gab: 'AGB' };
 // The piece of a harmonic filter a plate is on (its prim's part); the cans' plates carry none
 const PIECE = { bank: 'hfilter', coil: 'fcoil', coil2: 'fcoil', res: 'fres' };
 // Values worded on the plate
@@ -154,6 +160,7 @@ const VAL = {
   fixed: ['Fixed', 'Tetap'], vsr: ['Variable, on-load', 'Dapat diatur saat berbeban'], cont: ['cont.', 'kontinu'], ss: ['Stainless steel', 'Baja tahan karat'],
   single: ['Single-tuned', 'Single tuned'], double: ['Double-tuned', 'Double tuned'], hp: ['High-pass', 'High pass'], c: ['C-type', 'Tipe C'],
   gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
+  c4: ['Fluoronitrile mixture', 'Campuran fluoronitril'], air: ['Dry air', 'Udara kering'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -459,6 +466,10 @@ function plate(X, q, R, t) {
     row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, dgMass(P)));
   } else if (t === 'cse') {
     top(nf(X, Um)); row('std', stdOf(X, 'cse')); row('ins', insRow(X, I)); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
+  } else if (t === 'gab') {
+    const c0 = classOf(P.hv), J = insul(P.hv, c0.Um, c0.LI);
+    top(nf(X, J.Um) + '/' + nf(X, P.Ir)); row('std', stdOf(X, 'gab')); row('ins', insRow(X, J)); row('curr', nf(X, P.Ir) + ' A'); row('freq', hz + ' Hz');
+    row('gasI', V(X, P.gas)); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc')); row('creepD', nf(X, P.creep * J.Um) + ' mm');
   } else {
     top(''); if (stdOf(X, t)) row('std', stdOf(X, t));
   }

@@ -40,7 +40,7 @@ const lower = s => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slic
 const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out
-const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', pst: 'Phase-shifting transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gab: 'Gas-to-air bushings', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', pst: 'Phase-shifting transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
 NAME_OF.nwall = 'Noise wall';
 // A line under the single line diagram symbol, per type
 const SLD_WORDS = {
@@ -49,6 +49,7 @@ const SLD_WORDS = {
   ct: 'The IEC 60617 current transformer on the line, tagged T1.', vt: 'The IEC 60617 voltage transformer to earth, tagged T5.',
   cvt: 'The capacitor voltage transformer to earth, tagged T5.', sa: 'The IEC 60617 surge arrester to earth, tagged F1.',
   lt: 'The line trap in series with the line, tagged L1.', cse: 'The cable sealing end where the cable starts, tagged X1.',
+  gab: 'The busduct from the panel and the bushing at its end, tagged GAB1. The line goes on as an arrow.',
   gantry: 'No symbol of its own: the line it holds leaves the bay as an arrow.',
   tx: 'Two windings, with the vector group beside them, tagged TR1.',
   tx3: 'Three windings, the LV beside the other two, with the three ratings, tagged TR1.', reactor: 'The shunt reactor to earth, tagged R1.',

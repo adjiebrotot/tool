@@ -12,6 +12,7 @@ import { isLow, twoEnded, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { stringFall } from './parts/line-gantry.js';
 import { isIndoor, lineup } from './indoor.js';
+import { spotFor, facing } from './gasduct.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
@@ -560,6 +561,7 @@ export function endRoom(bay, it, d) {
   return R2(room);
 }
 export function placeAtEnd(d, y, bay, it) {
+  if (isIndoor(y) && it.type === 'gab') { it.yard = y.id; return !!spotFor(d, y, bay, it, layout); }   // (by the hall, clear of what is there)
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
   // (on a diameter's circuit A, before bus 1: out the other way)
@@ -774,6 +776,8 @@ export function addItem(d, type, x, y, opts = {}) {
     for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd; } }
     if (best) it.yard = best.id;
   }
+  // (gas-to-air bushings are for the GIS they are put down by, and face its hall)
+  if (type === 'gab') { const g = facing(d, it.x, it.y); if (g) { it.yard = g.yard.id; if (opts.rot == null) it.rot = g.rot; } }
   // (a kiosk serves the bay it is put down by)
   if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
   // (a gate goes in the fence it is put down by, made as that fence is)

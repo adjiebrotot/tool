@@ -414,7 +414,7 @@ function flow(box) {
 const BX = (title, fns, src) => flow({ title, fns, src });
 /* The boxes of a bay, by what it does. kv is the nominal voltage, hv true from 66 kV up. */
 function bayBoxes(sc, B, y) {
-  const kv = y.kv, hv = kv >= 66, ehv = kv >= 220, f = B.bay.feeds, out = [];
+  const kv = y.kv, hv = kv >= 66, ehv = kv >= 220, f = toAir(sc.X.S, B.bay.feeds) ? null : B.bay.feeds, out = [];
   const end = B.ends[0] || {}, cable = end.endType === 'cable', line = end.endType === 'line';
   if (B.kind === 'spare') return out;
   const meter = fns => out.push(BX('METERING', fns, 'ctvt'));
@@ -573,9 +573,11 @@ export function sldScene(S, d) {
   // a bay's CTs and VTs sit at (for the secondary leaders)
   sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map(), hit: { st: {}, ends: [], terms: [] }, ports: new Map(), wires: liveWires(d), inline: new Set(), feeds: new Set() };
   for (const y of d.yards) for (const b of y.bays) for (const f of feedsOf(b)) if (f.by) sc.X.feeds.add(f.by);
-  const yards = S.yards.slice().sort((a, b) => (b.yard.kv || 0) - (a.yard.kv || 0));
+  if (d.items.some(i => i.type === 'gab')) throughGantries(sc.X, d);
+  const bare = y => (sc.X.thru && !y.yard.buses.length ? 0 : 1);   // (what stands outdoors by a GIS's bushings is drawn over it)
+  const yards = S.yards.filter(y => !(sc.X.thru && !bare(y) && !y.yard.bays.length && (y.yard.free || []).every(b => sc.X.thru.has(b.id)))).sort((a, b) => (b.yard.kv || 0) - (a.yard.kv || 0) || bare(a) - bare(b));
   sc.X.order = yards.map(q => q.yard);
-  const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0));
+  const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0 || !yards.slice(0, i).some(bare)));
   const allB = bands.flatMap(b => b.bays);
 
   /* The ends of bays, and what each one does: a free end (arrow and name), a closed one (a
@@ -622,9 +624,11 @@ export function sldScene(S, d) {
     const t = E.last && (E.endEl ? 't' : sidesOf(S, E.last.id, E.tap && E.tap.side === 'A' ? -1 : 1)[1]);
     // (joined on by hand from its end: no line or cable goes off the site there, unless it is one)
     if (!E.mode) E.mode = E.closed ? 'closed' : E.last && wired(sc.X, E.last.id, t) && (!E.endEl || E.endEl.type === 'cse' || E.B.bay.kind !== 'line') ? 'join' : 'free';
+    // (a line that comes in over arresters or a VT on its way to gas-to-air bushings: its gantry keeps its arrow)
+    if (sc.X.thru && E.mode === 'join' && isFree(E.B.bay) && E.endEl && E.endEl.type === 'gantry') E.mode = 'free';
     E.link = E.feeds && E.last ? linkOf(sc.X, E.B.bay, { o: E.last.id, t }, { o: E.feeds.item, t: E.feeds.w }) : null;
   }
-  for (const E of ends) E.extra = endLen(E);
+  for (const E of ends) { E.X = sc.X; E.extra = endLen(E); }
 
   // Each band's reach above its first busbar and below its last
   for (const band of bands) extents(band, sc);
@@ -666,7 +670,8 @@ export function sldScene(S, d) {
   const alone = [...txPlan.values()].filter(p => !p.hv.length && !p.lv.length), tied = p => ['hv', 'mv', 'lv', 'tv'].some(t => wired(sc.X, p.it.id, t));
   let yl = (bands.length ? bands[bands.length - 1].zoneTop + bands[bands.length - 1].zoneH : 0) + 6;
   const put = (p, x) => {
-    if (!wired(sc.X, p.it.id, 'hv')) sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 3, dir: -1 });
+    if (p.it.type === 'gab') sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 19, dir: 1 });   // (its gas end: what a panel feeds)
+    else if (!wired(sc.X, p.it.id, 'hv')) sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 3, dir: -1 });
     port(sc.X, p.it.id, 'hv', x, yl + 3, true);
     sc.pl([[x, yl + 3], [x, yl + 5]], C_COND, p.it.id);
     drawItem(sc, p, x, yl + 5, 1, isTx(p.it.type) || twoEnded(p.it.type) ? 'hv' : null, d, S, true);
@@ -778,6 +783,23 @@ export function turnable(y, bay, fedType) {
   return f.w === 'hv' && !!fedType && !isTx(fedType) && !twoEnded(fedType);
 }
 
+/* A gantry on its own that takes a line on to gas-to-air bushings is part of that line, as a line
+   bay's own gantry is: the line's arrow stands for the two of them, and the conductor between. */
+function throughGantries(X, d) {
+  const gab = new Set(d.items.filter(i => i.type === 'gab').map(i => i.id)), of = new Map();
+  X.thru = new Set();
+  for (const y of d.yards) for (const b of y.free || []) if (b.eq.every(e => e.type === 'gantry' || e.type === 'pi')) for (const e of b.eq) of.set(e.id, b.id);
+  X.wires = X.wires.filter(w => {
+    const e = [[w.a, w.b], [w.b, w.a]].find(([p, q]) => p && q && gab.has(p.o) && p.t === 'hv' && of.has(q.o));
+    if (e) X.thru.add(of.get(e[1].o));
+    return !e;
+  });
+  // (a gantry joined to something else as well is drawn)
+  for (const w of X.wires) for (const e of [w.a, w.b]) if (e && of.has(e.o)) X.thru.delete(of.get(e.o));
+}
+// A panel's circuit that leaves in gas to its bushings outside, and goes on as an overhead line
+const toAir = (S, f) => !!(f && S.items && S.items[f.item] && S.items[f.item].item.type === 'gab');
+
 /* ---- One band: rows, bays, columns ---------------------------------------------------------- */
 function planBand(sc, S, yi, isTop) {
   const y = yi.yard;
@@ -796,7 +818,7 @@ function planBand(sc, S, yi, isTop) {
   // (what stands on its own is drawn past the last column)
   const past = Math.max(-1, ...y.bays.map(b => Math.ceil(colOf(y, b)) + (b.inline ? (b.span || 1) - 1 : 0))) + 1;
   band.past = past;
-  for (const rec of S.bays.filter(r => r.yardId === y.id)) {
+  for (const rec of S.bays.filter(r => r.yardId === y.id && !(sc.X.thru && sc.X.thru.has(r.id)))) {
     const bay = rec.bay, A = analyse(bay);
     // Busbar disconnectors left to right in the order of their busbars, bus 1 first
     A.lead.sort((a, b) => rowOf(a.bus) - rowOf(b.bus) || a.x - b.x);
@@ -841,7 +863,7 @@ function planBand(sc, S, yi, isTop) {
       B.ends.push({ kind: 'main', dir: B.dir, st: [], name: bay.name, spare: true });
     } else {
       const f = bay.feeds;
-      B.dir = B.h || B.turn || (f && twoEnded(fed && fed.type) ? wayTo(sc.X, y, f) : f && isLow(f.w) ? -1 : f ? 1 : bay.kind === 'coupler' ? 1 : y.scheme === 'own' ? (bay.side < 0 ? -1 : 1) : isDiam(y) ? (leadRow === 0 ? -1 : 1) : isTop ? -1 : 1);
+      B.dir = B.h || B.turn || (f && twoEnded(fed && fed.type) ? wayTo(sc.X, y, f) : f && isLow(f.w) ? -1 : f && !toAir(S, f) ? 1 : bay.kind === 'coupler' ? 1 : y.scheme === 'own' ? (bay.side < 0 ? -1 : 1) : isDiam(y) ? (leadRow === 0 ? -1 : 1) : isTop ? -1 : 1);
       // (tied to no busbar: off them, its first part open or joined by hand)
       B.loose = !A.lead.length && !isIndoor(y) && !(rec.conds || []).some(c => /(^|>)bus:/.test(c.ru || ''));
       const s = stations(sc.X, bay, A.core, junction);
@@ -850,6 +872,7 @@ function planBand(sc, S, yi, isTop) {
       const last = A.core[A.core.length - 1];
       const closed = (isFree(bay) && !s.endType) || A.byp.some(b => b.far) || (bay.kind === 'coupler' && !s.endType && !f) || (!!last && !s.endType && !f && A.byp.some(b => b.from === last.id));
       B.ends.push({ kind: 'main', dir: B.dir, st: s.st, endType: s.endType, endEl: s.endEl, last: s.last || A.lead[A.lead.length - 1], name: bay.name, closed, feeds: f && !closed ? f : null });
+      if (toAir(S, f)) Object.assign(B.ends[0], { endType: 'line', endEl: null });   // (no cable: its end module is the duct's)
       for (const t of A.taps) {
         const ts = stations(sc.X, bay, t.items.concat(t.anchor ? [t.anchor] : []), new Set(), t.side === 'A' ? -1 : 1);
         B.ends.push({ kind: 'tap', tap: t, dir: B.dir, st: ts.st, endType: t.anchor ? (t.anchor.type === 'cse' ? 'cable' : 'line') : ts.endType, endEl: t.anchor, last: ts.last, name: bay.name + (t.side === 'A' ? ' A' : ' B') });
@@ -869,7 +892,7 @@ function planBand(sc, S, yi, isTop) {
     const pln = WST && WST.std === 'sni', legW = legs > 1 && pln ? Math.max(0, ...A.lead.map(l => lw(tagOf(sc, bay.id, l), FS.el))) + 5 : 0, esW = pln && bay.eq.some(e => e.type === 'ds') ? lw('PMS TANAH', FS.rt) + 5 : 0;
     B.px = labR + 7;
     // Boxes go in a column past the end of a bay that simply ends; one that runs on to a transformer keeps them beside it
-    B.beyond = B.kind === 'normal' && !bay.feeds && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
+    B.beyond = B.kind === 'normal' && (!bay.feeds || toAir(S, bay.feeds)) && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
     const pw = B.boxes.length && !B.beyond ? B.px + WB + 5 : 0;
     B.L = B.kind === 'inline' ? B.len / 2 + 4 : B.kind === 'spare' ? 26 : Math.max(legs > 1 ? spread + Math.max(24, legW) : 14, esW);
     B.R = B.kind === 'inline' ? Math.max(B.len / 2 + 4, B.boxes.length * (WB + 4) / 2 + 2) : B.kind === 'spare' ? 26 : B.kind === 'diam' ? Math.max(OFF + TXTW + 4, pw ? OFF + PX + WB + 5 : 0) : Math.max(B.beyond ? labR + 10 : labR, pw, legW ? spread + legW : 0);
@@ -943,6 +966,7 @@ function endLen(E) {
   if (E.mode === 'closed') return 4 + LINE;
   if (E.mode === 'join') return (E.endType === 'cable' ? 3.4 : 0) + 4 + names * LINE;
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
+  if (E.mode === 'decor' && E.tx.it.type === 'gab') return 14 + (wired(E.X, E.tx.it.id, 'hv') ? 4 : 7) + 2 + names * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && (twoEnded(E.tx.it.type) ? 'tx' : E.tx.it.type);
     if (t === 'hfilter') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + filterSym(null, 0, 0, 1, E.tx.R.P) + 2 + (E.d.draw && E.d.draw.prot ? 14 : 0);
@@ -1020,7 +1044,7 @@ function drawBand(sc, band) {
       if (c.exR != null) x1 = c.exR;
       segs.push({ bus, x0, x1, yr, row: i });
     }
-    if (!inRow.length) segs.push({ bus: null, x0: band.ox, x1: band.ox + band.width, yr, row: i });
+    if (!inRow.length && !(sc.X.thru && (y.free || []).length)) segs.push({ bus: null, x0: band.ox, x1: band.ox + band.width, yr, row: i });
   });
   // Bays in line at a busbar's end: the busbar runs to where each starts, and on into it
   for (const B of band.bays) if (B.h) {
@@ -1080,7 +1104,7 @@ function drawBand(sc, band) {
   // The yard: its name and arrangement, left of its busbars and clear of the first one's name
   const xt = Math.min(Math.min(left, ...segs.map(s => s.x0 - (s.hl || 0))) - 14, room - 4);
   const yt = rows.length > 1 ? (yTop + yBot) / 2 - 1.2 : yTop - 0.6;
-  const sub = [SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
+  const sub = [sc.X.thru && !y.buses.length ? '' : SCHEMES[y.scheme] || '', 'Um ' + y.Um + ' kV', 'LIWV ' + y.LI + ' kV'].filter(Boolean).join(', ');
   sc.txt(xt, yt, y.name, FS.yard, 'sd-sb', 'end', y.id);
   sc.txt(xt, yt + 3.6, sub, FS.sub, 'sd-s sd-soft', 'end', y.id);
   if (isIndoor(y)) {
@@ -1459,6 +1483,22 @@ function endAt(sc, E, x, y, o) {
     sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
     return;
   }
+  if (E.mode === 'decor' && E.tx.it.type === 'gab') {
+    // Out in gas to the bushings, then the line: its arrow and name, or what is joined on by hand
+    const it = E.tx.it, ya = gabSym(sc, E.tx, x, y, dir, E.last && E.last.type === 'cse' ? E.last.id : o);
+    if (wired(sc.X, it.id, 'hv')) {
+      sc.pl([[x, ya], [x, ya + dir * 4]], C_COND, o);
+      port(sc.X, it.id, 'hv', x, ya + dir * 4, true);
+      sc.txt(x + 2.6, dir > 0 ? ya + 2.8 + LINE : ya - 3.2, E.title, FS.bay, 'sd-sb', 'start', o);
+      return;
+    }
+    sc.pl([[x, ya], [x, ya + dir * 4.5]], C_COND, o);
+    arrow(sc, x, ya + dir * 4.5, dir, o);
+    port(sc.X, it.id, 'hv', x, ya + dir * 4.5, true);
+    sc.used.add('line');
+    nameAt(sc, E.title, x, ya + dir * 6.8, dir, o);
+    return;
+  }
   if (E.mode === 'decor') {
     // An auxiliary transformer fed by cable: the panel's terminations and the cable, then the transformer
     const p = E.tx;
@@ -1511,6 +1551,23 @@ function cableEnd(sc, E, x, yy, o, end = false) {
 }
 function arrow(sc, x, y, dir, o) { sc.fill([[x - 1.2, y], [x + 1.2, y], [x, y + dir * 2.3]], 'sd-lvl', o); }
 
+/* Gas-to-air bushings: the busduct as two lines along its conductor (IEC 60617 S01391), closed where
+   the gas ends, and the bushing past it. from: y at the panel; gives where the air terminal is. duct:
+   what the busduct belongs to. */
+function gabSym(sc, p, x, y, dir, duct) {
+  const o = p.it.id, P = p.R.P;
+  sc.used.add('gab');
+  ductSym(sc, x, y, dir, 1, duct, o);
+  sc.pick(x - 2, y, x + 2, y + dir * 11, duct); sc.pick(x - 2.4, y + dir * 11, x + 2.4, y + dir * 14, o);
+  plateText(sc, x + 3.8, dir > 0 ? y + 12.4 : y - 14, p.it.desig, [kvs(P.hv) + ', ' + P.Ir + ' A'], o);
+  return y + dir * 14;
+}
+function ductSym(sc, x, y, dir, k, duct, o) {
+  const q = (a, b) => [x + a * k, y + dir * b * k];
+  sc.pl([q(0, 0), q(0, 11)], C_COND, duct);
+  for (const a of [-1.2, 1.2]) sc.pl([q(a, 0.6), q(a, 11)], C_EQ, duct);
+  sc.pl([q(-1.8, 11), q(1.8, 11), q(0, 14), q(-1.8, 11)], C_EQ, o);
+}
 /* What a transformer's nameplate says on the diagram: its tag and the lines under it */
 // The resistor on an item's neutral, and an earthing transformer, as the diagram writes them
 function nerPlate(X, it, on = '') {
@@ -1583,6 +1640,8 @@ function filterSym(sc, x, y, dir, P, o, k = 1) {
 function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   const it = p.it, P = p.R.P, o = it.id;
   let lab = null, yEnd = y, px = 6.2;
+  // (a set on no panel: its air terminal is up where a conductor lands, its duct hangs open)
+  if (it.type === 'gab') { gabSym(sc, p, x, y + dir * 14, -dir, o); sc.circ([x, y + dir * 14.8], 0.8, C_COND, o); return y + dir * 15.6; }
   port(sc.X, o, w0 || 'hv', x, y - dir * 1.2);
   if (it.type === 'tx') {
     sc.used.add('tx');
@@ -1916,6 +1975,7 @@ const KEY = [
   ['dso', 'Disconnector, normally open'], ['es', 'Earthing switch'], ['esc', 'Earthing switch, normally closed'],
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
+  ['gab', 'Busduct and gas-to-air bushing'],
   ['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
   ['hfilter', 'Harmonic filter bank'], ['zig', 'Earthing transformer, zigzag'],
   ['pst', 'Phase-shifting transformer'],
@@ -1941,6 +2001,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (['vt', 'cvt', 'sa', 'es'].includes(k)) shunt(sc, k, V(xs, yc - 2.4, s * 0.95));
     else if (k === 'line') { sc.pl([[xs, yc + 2], [xs, yc - 0.6]], C_COND); arrow(sc, xs, yc - 0.6, -1); }
     else if (k === 'cse') { sc.pl([[xs - 1.2, yc + 1.6], [xs + 1.2, yc + 1.6], [xs, yc - 0.3], [xs - 1.2, yc + 1.6]], C_EQ); sc.pl([[xs, yc - 0.3], [xs, yc - 2.4]], 'sd-cable sd-l'); }
+    else if (k === 'gab') ductSym(sc, xs, yc + 2.2, -1, 0.32);
     else if (k === 'tx') txSym(sc, xs, yc - 2.6, 1, null, 'hv', null, 0.36);
     else if (k === 'tx3') tx3Sym(sc, xs - 1, yc - 2.4, 1, null, 'hv', null, 0.32);
     else if (k === 'pst') pstSym(sc, xs, yc - 2.6, 1, null, 'hv', null, 0.36);
