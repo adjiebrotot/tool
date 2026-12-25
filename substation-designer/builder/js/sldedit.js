@@ -453,7 +453,8 @@ export function applyDrop(d, part, t) {
     const f = findAny(d, t.bay), opts = {};
     if (t.after) opts.after = t.after;
     else if (t.before) { const b = f.bay.eq.find(e => e.id === t.before); if (b) opts.x = Math.round((b.x - 0.01) * 100) / 100; }
-    const id = E.addEquipment(d, t.bay, t.type, opts);
+    const swap = E.swapText(d, t.bay, t.type, opts), id = E.addEquipment(d, t.bay, t.type, opts);
+    if (swap) return { id, label: 'Add ' + lower(nm(t.type)), target: t.bay, text: nm(t.type) + swap + ' in ' + f.bay.name };
     const ref = t.after || t.before ? findAny(d, t.after || t.before) : null;
     return { id, label: 'Add ' + lower(nm(t.type)), target: t.bay,
       text: nm(t.type) + ' into ' + f.bay.name + (ref ? (t.after ? ', after ' : ', before ') + (ref.el.desig || nm(ref.el.type)) : '') };

@@ -727,6 +727,12 @@ export function swapFor(y, bay, opts = {}) {
   const run = B ? B.run : list.filter(e => !e.bus && !e.link);
   return standsFor(run, head, opts.x != null ? opts.x : at ? at.x : null);
 }
+// The same in words, for the preview of a drop: ' in place of Q1, Q0 and T1', or nothing
+export function swapText(d, bayId, type, opts) {
+  const f = type === 'hyb' && findAny(d, bayId), T = f && swapFor(f.yard, f.bay, opts);
+  const l = T ? [T.brk, ...T.out].sort((a, b) => a.x - b.x).map(e => e.desig || DEFS[e.type].desig) : [];
+  return l.length ? ' in place of ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l[l.length - 1] : '';
+}
 function putModule(d, y, bay, opts) {
   const T = swapFor(y, bay, opts);
   if (!T) return null;
