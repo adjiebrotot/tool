@@ -1637,7 +1637,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   } else if (it.type === 'syncon') {
     const T = ownTx(P) ? syTx(P) : null, kv = v => String(Math.round(v * 100) / 100), E = p.hv[0];
     yEnd = syncSym(sc, x, y, dir, P, [E && E.B ? eqTag(sc.X.names, E.B.bay.id, it.desig) : it.desig,
-      T ? [T.mva + ' MVA, ' + kv(T.hv) + '/' + kv(T.lv) + ' kV', T.vector + ', Z ' + num1(T.z) + ' %', 'DETC \u00b15 %'] : [],
+      T ? [T.mva + ' MVA, ' + kv(T.hv) + '/' + kv(T.lv) + ' kV', T.vector + ', Z ' + num1(T.z) + ' %', 'DETC ' + T.taps] : [],
       [P.mvar + ' Mvar, ' + kvs(machineKv(P)), P.poles + ' poles', P.mws > 0 ? 'flywheel ' + num1(P.mws) + ' MWs' : '']], o);
   } else if (it.type === 'zig') {
     const e = zigPlate(sc.X, it);

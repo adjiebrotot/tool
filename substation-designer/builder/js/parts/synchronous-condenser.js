@@ -231,8 +231,9 @@ def({
 /* Where a cable trench comes in, along the wall of the relay room, and what it goes round: the hall with
    all that leans on it, and the transformer's bund. [x0, y0, x1, y1] in the item's own frame. */
 function entryOf(O) {
-  const y = O.ya - O.a + 0.9;
-  return { at: [O.x1 - 0.24 * O.L, y - 0.75, O.x1 - 0.4, y - 0.15], round: [[-O.hx, y + 0.35, O.xp1, O.hy], ...(O.own ? [[O.xt - O.bx, -O.by, O.xt + O.bx, O.by]] : [])] };
+  // (before the rooms' container it ends clear of the landing at its door)
+  const y = O.ya - O.a + 0.9, x = O.hall ? O.x1 - 0.4 : O.x1 + 0.7;
+  return { at: [Math.min(x - 1, O.x1 - 0.24 * O.L), y - 1.0, x, y - 0.4], round: [[-O.hx, y + 0.35, O.xp1, O.hy], ...(O.own ? [[O.xt - O.bx, -O.by, O.xt + O.bx, O.by]] : [])] };
 }
 
 /* ---- The ground: the hall's or the machine's slab, the foundation block, the lane --------------- */
@@ -247,10 +248,11 @@ function ground(g, O) {
   block(O.xEnd - 0.1, O.xm + M.L / 2 + 0.3, M.W + 0.9, FL + O.hb);
   if (F) block(O.xm + M.L / 2 + 0.42, O.xf + F.L / 2 + 0.2, Math.max(2 * F.rc + 0.3, 1.6), FL + 0.1);
   if (O.lane) {
-    // Concrete to take the transformer's transporter, sawn into bays
-    const [a, b] = O.lane, n = Math.max(2, Math.round(2 * O.hy / 5));
-    g.box((a + b) / 2, 0, 0, b - a - 0.1, 2 * O.hy, 0.04, 'conc').onSlab = true;
-    for (let i = 1; i < n; i++) d.box((a + b) / 2, -O.hy + 2 * O.hy * i / n, 0.04, b - a - 0.1, 0.02, 0.002, 'rubber');
+    // Concrete to take the transformer's transporter, sawn into bays: out past the coolers, and on the rooms'
+    // side only as far as the bund, for the cable trench goes by there
+    const [a, b] = O.lane, lo = r2(Math.max(-O.hy, -O.by - 0.3)), n = Math.max(2, Math.round((O.hy - lo) / 5));
+    g.box((a + b) / 2, (lo + O.hy) / 2, 0, b - a - 0.1, O.hy - lo, 0.04, 'conc').onSlab = true;
+    for (let i = 1; i < n; i++) d.box((a + b) / 2, lo + (O.hy - lo) * i / n, 0.04, b - a - 0.1, 0.02, 0.002, 'rubber');
   }
 }
 
@@ -309,8 +311,8 @@ function midway(g, d, O) {
   for (const i of PH) saddle(d, O.xw, i * B.S, z, r);
 }
 function bellows(d, p, r) {
-  const prof = [[0, r + 0.02]]; for (let i = 0; i < 4; i++) prof.push([0.02 + i * 0.05, r + 0.02], [0.045 + i * 0.05, r + 0.055]);
-  d.rev(p, UP, [...prof, [0.22, r + 0.02], [0.24, r + 0.02]], 'rubber', 28);
+  const prof = [[0, r - 0.003], [0, r + 0.02]]; for (let i = 0; i < 4; i++) prof.push([0.02 + i * 0.05, r + 0.02], [0.045 + i * 0.05, r + 0.055]);
+  d.rev(p, UP, [...prof, [0.22, r + 0.02], [0.24, r + 0.02], [0.24, r - 0.003]], 'rubber', 28);
 }
 // The ring a tube rests in on its beam, z the beam's top, and the packer under it
 function saddle(d, x, y, z, r) {
@@ -581,6 +583,7 @@ function bearing(g, d, x, zb, zs, l, w, rs) {
   for (const s of [-1, 1]) { d.cylAx([x + s * (l / 2 + 0.03), 0, zs], [x + s * (l / 2 + 0.07), 0, zs], r * 0.8, 'steelw'); d.box(x, s * (r + 0.03), zs - 0.03, l * 0.8, 0.08, 0.06, 'paintd'); }
   bolts(g, [-1, 1].flatMap(s => [-1, 1].map(t => [x + t * l * 0.28, s * (r + 0.035), zs + 0.03])), UP, 0.02);
   bolts(g, [-1, 1].flatMap(s => [-1, 1].map(t => [x + t * l * 0.35, s * (w / 2 + 0.05), zb + 0.05])), UP, 0.024);
+  d.cylAx([x, -r * 0.85, zs + r * 0.45], [x, -r + 0.02, zs + r * 0.45], 0.03, 'steelw');
   dial(g, [x, -r - 0.005, zs + r * 0.45], [0, -1, 0], 0.05);
 }
 // The guard over a coupling between two shaft ends: a yellow half barrel on its two sides
@@ -678,6 +681,7 @@ function auxiliaries(g, O, P) {
     d.tube(roundedRun([[px - 0.08, wy, zs], [px - 0.25, wy, zs], [px - 0.25, wy + 0.34, zs]], 0.1), R * 0.8, 'galv');
     d.cylAx([px, wy - R - 0.14, zo - 0.28], [px, wy, zo - 0.28], 0.015, 'steelw');
     d.ringAx([px, wy - R - 0.14, zo - 0.28], Y, 0.08, 0.011, 'valve', [6, 20]);
+    for (const [u, v] of [[0.08, 0], [0, 0.08]]) d.cylAx([px - u, wy - R - 0.14, zo - 0.28 - v], [px + u, wy - R - 0.14, zo - 0.28 + v], 0.006, 'valve');
   }
   d.cylAx([wx - 0.95, wy + 0.34, zs], [wx + 0.25, wy + 0.34, zs], R, 'galv');
   d.cylAx([wx - 0.9, wy + 0.34, zs], [wx - 0.9, ye, zs], R, 'galv');
