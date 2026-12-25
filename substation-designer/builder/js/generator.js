@@ -298,7 +298,7 @@ export function turnOf(o) {
 }
 
 export function generate(input, onValidated) {
-  const o = { ...QB_DEFAULTS, ...input, txSize: null };
+  const o = { ...QB_DEFAULTS, ...input, txSize: null, barUp: 0 };
   lastFit = null;
   lastTrial = null;
   /* A refusal says what stops the design and what can help. Land: a larger plot, a smaller
@@ -361,7 +361,8 @@ export function generate(input, onValidated) {
     const dn = normalise(d);
     const S = buildLayout(dn, { drawingOnly: true });
     const findings = runChecks(S, dn);
-    const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
+    // (a vertical break's open blade is only reported: its yards are laid out as they were before that check)
+    const blocks = findings.filter(f => f.sev === 'error' && (f.code !== 'blade-up' || o.dsType === 'kn') || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
     fit.off = blocks.filter(f => SITE_RULES.has(f.code)).length;
     fit.bad = blocks.length - fit.off;
     fit.ok = !blocks.length && !fit.looseGate;
@@ -374,7 +375,7 @@ export function generate(input, onValidated) {
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
-    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks) };
+    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks), barUp: barUp(blocks, options.barUp) };
   };
   let best = attempt(o);
   // Moving the yard cannot separate two leads attached to the same tank.
@@ -382,6 +383,12 @@ export function generate(input, onValidated) {
   if (best.txSize) {
     o.txSize = best.txSize;
     best = attempt(o);
+  }
+  // An open knee type short of its room under a busbar: the bars hang higher, a step at a time
+  for (let i = 0; i < 5 && best.barUp; i++) {
+    const trial = attempt({ ...o, barUp: best.barUp });
+    if (trial.fit.note || !trial.fit.ok && trial.fit.off + trial.fit.bad > best.fit.off + best.fit.bad) break;
+    o.barUp = best.barUp; best = trial;
   }
   if (best.fit.note) return refuse(best.fit, best.fit.note);
   const tryLayout = alt => {
@@ -508,6 +515,7 @@ function candidate(o, seen) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   yardFigures(y, o);
+  if (o.barUp) y.fig.busZ = R2(c0.busZ + o.barUp);
   const sf = safety(y);
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
@@ -1269,6 +1277,13 @@ function transformerSize(S, blocks) {
   }
   return Object.keys(size).length ? size : null;
 }
+// How much higher than its voltage's height the main yard's busbars have to hang for the open knee
+// types under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
+function barUp(blocks, now) {
+  const short = blocks.filter(f => f.code === 'blade-up').map(f => f.m[1] - f.m[0]);
+  return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
+}
+
 // The outline of the generator's transformer, from the same figures its drawing uses.
 function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
 /* How many yard columns one transformer takes: its bund, the bund walls and a fire wall at each
@@ -2530,7 +2545,7 @@ function fitSite(ctx) {
             const t = (k + 0.5) / n, sx = dx ? (dx > 0 ? tb.x1 - 0.35 : tb.x0 + 0.35) : tb.x0 + 0.1 + (tb.x1 - tb.x0 - 0.2) * t, sy = dy ? (dy > 0 ? tb.y1 - 0.35 : tb.y0 + 0.35) : tb.y0 + 0.1 + (tb.y1 - tb.y0 - 0.2) * t;
             take(straight(sx, sy, dx, dy, net, id));
             // Two runs: out a way first, then along to the network
-            for (let L1 = 1.5; L1 <= 30 && !(best && best.L <= L1); L1 += 1.5) {
+            for (let L1 = step; L1 <= 30 && !(best && best.L <= L1); L1 += step) {
               const px = sx + dx * L1, py = sy + dy * L1, r1 = dx ? rc(Math.min(sx, px), sy - W / 2, Math.max(sx, px), sy + W / 2) : rc(sx - W / 2, Math.min(sy, py), sx + W / 2, Math.max(sy, py));
               if (!clear(r1, dx ? 'x' : 'y', [id])) break;
               if (bund && hits(rc(px - W / 2, py - W / 2, px + W / 2, py + W / 2), bund, 0.2)) continue;   // (it turns once it is out through the bund wall)
@@ -2538,13 +2553,19 @@ function fitSite(ctx) {
                 if (ex === dx && ey === dy || ex === -dx && ey === -dy) continue;
                 const v = straight(px, py, ex, ey, net, id);
                 if (v && (!best || v.L + L1 < best.L)) best = { L: v.L + L1, segs: [[sx, sy, px, py]].concat(v.segs) };
+                // Three runs, on the second try: out up to 4 m, along up to 15 m, then on to the network
+                if (step < 1 && L1 <= 4) for (let L2 = 0.5; L2 <= 15 && !(best && best.L <= L1 + L2); L2 += 0.5) {
+                  const qx = px + ex * L2, qy = py + ey * L2, h = W / 2;
+                  if (!clear(rc(Math.min(px, qx) - h, Math.min(py, qy) - h, Math.max(px, qx) + h, Math.max(py, qy) + h), ex ? 'x' : 'y', [id])) break;
+                  for (const s of [1, -1]) { const u = straight(qx, qy, s * ey, s * ex, net, id); if (u && (!best || u.L + L1 + L2 < best.L)) best = { L: u.L + L1 + L2, segs: [[sx, sy, px, py], [px, py, qx, qy]].concat(u.segs) }; }
+                }
               }
             }
           }
         }
         return best;
       };
-      let todo = [];
+      let todo = [], step = 1.5;   // (how far apart a route's turns are tried)
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
       for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
       // (a synchronous condenser at its relay room, the trench going round its hall and its bund)
@@ -2565,6 +2586,9 @@ function fitSite(ctx) {
           if (near.length) t.route = route(t.box, t.id, near, t.bund, t.route);
           if (t.route && (!best || t.route.L < best.route.L)) best = t;
         }
+        // What the network does not reach is tried once more with its turns closer together and one
+        // turn more: a knee type's longer frame can leave a kiosk in a pocket of the plant
+        if (!best && step > 1 && y.dsType === 'kn') { step = 0.25; for (const t of todo) t.route = route(t.box, t.id, connected, t.bund, null); best = todo.filter(t => t.route).sort((a, b) => a.route.L - b.route.L)[0]; }
         if (!best) break;
         best.route.segs.forEach((s, i) => {
           const it = add('wc' + best.id + '_' + i, s[0], s[1], s[2], s[3], W, 'W2', 'off');

@@ -88,7 +88,7 @@ function* edits(d) {
     if (indoor) continue;
     for (const l of levelsFor(y.Um)) if (l.LI !== y.LI || l.SI !== y.SI) yield [n + ' yard: LIWV ' + l.LI + (l.SI ? ' SIWV ' + l.SI : ''), d2 => { Object.assign(Y(d2, y.id), { LI: l.LI, SI: l.SI }); }];
     yield [n + ' yard: ' + (y.busType === 'tubular' ? 'strung' : 'tubular') + ' busbars', d2 => { Y(d2, y.id).busType = y.busType === 'tubular' ? 'strung' : 'tubular'; }];
-    for (const t of ['cb', 'db', 'vb', 'pg']) if (t !== y.dsType) yield [n + ' yard: disconnectors ' + t, d2 => { Y(d2, y.id).dsType = t; }];
+    for (const t of ['cb', 'db', 'vb', 'pg', 'kn']) if (t !== y.dsType) yield [n + ' yard: disconnectors ' + t, d2 => { Y(d2, y.id).dsType = t; }];
     for (const t of ['cb', 'cbdt']) if (t !== E.yardBreaker(y)) yield [n + ' yard: breakers ' + t, d2 => { E.setBreakers(d2, Y(d2, y.id), t); }];
     for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube']) for (const f of [0.85, 1.25]) yield [n + ' yard: ' + k + ' × ' + f, d2 => { Y(d2, y.id).fig[k] = Math.round(c[k] * f * 1000) / 1000; }, { own: SIZE, skip: k === 'W' ? 'incomer' : '' }];
     if (Object.keys(y.fig).length) yield [n + ' yard: default figures', d2 => { Y(d2, y.id).fig = {}; }];

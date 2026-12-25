@@ -6,7 +6,7 @@
    What is checked
      clearances in air    phase to phase in a bay (open blades included), between bays, phase
                           to earthed steel, between conductors of different phases (IEC 61936-1
-                          N, Tables 1 and 2)
+                          N, Tables 1 and 2), a blade that opens upward to the conductors over it
      heights              live parts at least H above where people walk, the base of insulation
                           at least 2.25 m (IEC 61936-1 7.2)
      the fence            live parts at least E inside it, everything inside the land

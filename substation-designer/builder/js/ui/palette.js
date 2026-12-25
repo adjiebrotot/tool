@@ -26,7 +26,7 @@ const DESC = {
   cb: ['', 'breaker CB circuit SF6 pole'],
   cbdt: ['Carries its own CTs.', 'breaker dead tank bushings earthed'],
   hyb: ['Breaker, disconnectors, earthing switches and CTs in one unit, for a tight site.', 'PASS MTS mixed technology compact combined GIS dead tank isolator'],
-  ds: ['', 'isolator disconnector centre double vertical break pantograph'],
+  ds: ['', 'isolator disconnector centre double vertical break pantograph knee'],
   es: ['Freestanding, for a point no disconnector earths.', 'earth ground support'],
   ct: ['', 'CT current'],
   vt: ['', 'VT PT potential inductive'],

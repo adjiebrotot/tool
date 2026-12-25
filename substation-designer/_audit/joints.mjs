@@ -23,8 +23,8 @@ import { generate, lastFit } from '../builder/js/generator.js';
 const args = process.argv.slice(2), flag = f => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; };
 const ALL = flag('--all'), LIST = flag('--list');
 const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import.meta.url), 'utf8'));
-const spread = ['132-strung-sbb-pg', '132-strung-dbb-pg', '66-strung-dbb-vb', '220-strung-mtb-pg', '220-tubular-dbb-pg', '400-strung-dbb-pg', '400-strung-bh-pg', '400-tubular-bh-vb', '500-strung-dbb-db', '132-tubular-ring-cb', '66-strung-sbbs-cb', '66-tubular-mtb-pg', '330-strung-sbbs-db', '500-tubular-dbb-vb', '500-tubular-dbb-cb', 'zone132@3:30', 'dbb220@3:20', 'zone132#400x300', 'bh400#600x480'];
-const every = []; if (ALL) for (const kv of [66, 132, 220, 330, 400, 500]) for (const b of ['strung', 'tubular']) for (const s of ['sbb', 'sbbs', 'dbb', 'mtb', 'bh', 'dbrk', 'ring']) for (const v of ['cb', 'db', 'vb', 'pg']) every.push([kv, b, s, v].join('-'));
+const spread = ['132-strung-sbb-pg', '132-strung-dbb-pg', '66-strung-dbb-vb', '220-strung-mtb-pg', '220-tubular-dbb-pg', '400-strung-dbb-pg', '400-strung-bh-pg', '400-tubular-bh-vb', '500-strung-dbb-db', '132-tubular-ring-cb', '66-strung-sbbs-cb', '66-tubular-mtb-pg', '330-strung-sbbs-db', '500-tubular-dbb-vb', '500-tubular-dbb-cb', '66-strung-dbb-kn', '132-strung-mtb-kn', '220-tubular-dbb-kn', '400-strung-bh-kn', 'zone132@3:30', 'dbb220@3:20', 'zone132#400x300', 'bh400#600x480'];
+const every = []; if (ALL) for (const kv of [66, 132, 220, 330, 400, 500]) for (const b of ['strung', 'tubular']) for (const s of ['sbb', 'sbbs', 'dbb', 'mtb', 'bh', 'dbrk', 'ring']) for (const v of ['cb', 'db', 'vb', 'pg', 'kn']) every.push([kv, b, s, v].join('-'));
 const names = args.length ? args : ALL ? [...Object.keys(T), ...every] : [...Object.keys(T), ...spread];
 
 const TOL = 0.012;   // what counts as touching (m): bolted faces are drawn to a few millimetres

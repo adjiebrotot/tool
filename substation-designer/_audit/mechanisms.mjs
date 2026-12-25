@@ -1,9 +1,9 @@
 /* Every switch swings through its whole stroke with nothing passing through anything else.
 
-     node substation-designer/_audit/mechanisms.mjs [--kv 132,400] [--only cb,db,vb,pg,es] [--verbose]
+     node substation-designer/_audit/mechanisms.mjs [--kv 132,400] [--only cb,db,vb,pg,kn,es] [--verbose]
 
    No server or browser. Each disconnector variant (centre break, double break, vertical break,
-   pantograph) and the earthing switch is built at every voltage class, one pole, and posed at 21
+   pantograph, knee type) and the earthing switch is built at every voltage class, one pole, and posed at 21
    points from closed to open. At each pose every moving part is sampled over its surface (every
    centimetre or so) and each sample is tested against the solid of every part that does not
    move with it, fixed or moving another way; the same is done the other way round. A part that
@@ -20,7 +20,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args[i + 1]; };
 const verbose = args.includes('--verbose');
 const kvs = opt('--kv', CLASSES.map(c => c.kv).join(',')).split(',').map(Number);
-const only = opt('--only', 'cb,db,vb,pg,es').split(',');
+const only = opt('--only', 'cb,db,vb,pg,kn,es').split(',');
 const TOL = 0.003, FRAMES = Array.from({ length: 21 }, (_, i) => i / 20);
 
 function make(type, params, kv) {
@@ -166,7 +166,7 @@ function earthStroke(variant, kv) {
 
 const cases = [];
 for (const kv of kvs) {
-  for (const v of ['cb', 'db', 'vb', 'pg']) if (only.includes(v)) {
+  for (const v of ['cb', 'db', 'vb', 'pg', 'kn']) if (only.includes(v)) {
     cases.push([`${v} ${kv} kV`, () => make('ds', { variant: v, es: v === 'pg' ? 'none' : 'both', horns: 'bt' }, kv)]);
     if (v !== 'pg') cases.push([`${v} ${kv} kV earthing blades`, () => earthStroke(v, kv)]);
   }

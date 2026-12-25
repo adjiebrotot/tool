@@ -25,7 +25,7 @@ import { DEFS, SWITCH_STATE, stateOf, stateTag } from './parts/common.js';
 import './parts/breaker-live-tank.js';
 import './parts/breaker-dead-tank.js';
 import './parts/hybrid-module.js';
-import './parts/disconnector.js';
+import { kneeLeast } from './parts/disconnector.js';
 import './parts/earthing-switch.js';
 import './parts/current-transformer.js';
 import './parts/voltage-transformer.js';
@@ -106,6 +106,7 @@ export function resolveParams(defn, given, c) {
   // options dormant when changing variants or removing a blade.
   if (defn.type === 'ds') {
     if (P.variant === 'pg') P.es = 'none';
+    if (P.variant === 'kn') P.A = Math.max(P.A, kneeLeast(P, c, given && Number.isFinite(parseFloat(given.A))));   // room for its three columns and its arm
     if (!['a', 'both'].includes(P.es)) P.earthA = 'open';
     if (!['b', 'both'].includes(P.es)) P.earthB = 'open';
   }

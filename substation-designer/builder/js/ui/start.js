@@ -260,7 +260,7 @@ export function createStart(app, overlay, body) {
         at('scheme', select({ label: 'Busbar scheme', value: qb.scheme, opts: Object.keys(SCHEMES).filter(k => k !== 'own' && (inHV ? k === 'sbb' || k === 'sbbs' : qb.kv > 33 || k !== 'mtb') || k === qb.scheme).map(k => [k, SCHEMES[k]]), onChange: v => set('scheme', v) }))),
       inHV ? null : three(
         at('busType', select({ label: 'Busbars', value: qb.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('busType', v) })),
-        at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
+        at('dsType', select({ label: 'Disconnectors', value: qb.dsType, opts: [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph on the busbars'], ['kn', 'Knee type']].filter(([k]) => qb.kv > 33 || k !== 'pg' || k === qb.dsType), onChange: v => set('dsType', v) })),
         at('cbType', select({ label: 'Circuit breakers', value: qb.cbType, opts: [['cb', 'Live tank'], ['cbdt', 'Dead tank']], onChange: v => set('cbType', v) }))),
       SCHEME_SUB[qb.scheme] && !inHV ? h('div', { class: 'field-sub', text: SCHEME_SUB[qb.scheme] }) : null));
 

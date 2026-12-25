@@ -27,6 +27,7 @@ export const COMPONENTS = [
       { id: 'double-break', label: 'Double break', P: { variant: 'db' } },
       { id: 'vertical-break', label: 'Vertical break', P: { variant: 'vb' } },
       { id: 'pantograph', label: 'Pantograph', P: { variant: 'pg' } },
+      { id: 'knee-type', label: 'Knee type', P: { variant: 'kn' } },
     ], sizes: byKv(), main: '132kv' },
   { slug: 'earthing-switch', type: 'es', name: 'Earthing switch', group: 'Switchgear',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
