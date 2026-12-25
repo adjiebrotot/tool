@@ -46,7 +46,7 @@ const hose = (p, n = 2) => (n ? hose([p[0], ...p.slice(1).flatMap((b, i) => { co
 
 /* ---- Its sizes ----------------------------------------------------------------------------------- */
 // Ring cores on a neck, as the list of them says
-export const coresIn = P => Math.max(1, Math.min(6, String(P.cores || '').split(',').filter(s => s.trim()).length));
+export const coresIn = P => Math.max(1, Math.min(5, String(P.cores || '').split(',').filter(s => s.trim()).length));
 const two = c => c.Um > 420;                                                 // breaks in series, in a longer tank
 /* The module's figures: r the tank's radius, F its flange's, L half its length, sep between its necks,
    u0 to ub along a neck from the tank's axis (foot of the CTs, of the switch, the bushing's flange,
