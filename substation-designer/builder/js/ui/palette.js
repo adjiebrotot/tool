@@ -46,6 +46,7 @@ const DESC = {
   'wire:ctrl': ['From equipment to a kiosk, a switchboard or the control building.', 'wire multicore protection breaker disconnector CT VT marshalling box'],
   tower: ['Stands outside the fence, or inside it to support a long span.', 'support mid span pylon pole monopole lattice transmission overhead line'],
   tx: ['', 'transformer power bund conservator radiators bushings'],
+  pst: ['Steers the power in a line by turning its voltage angle.', 'PST phase shifter shifting transformer quadrature booster angle regulating power flow'],
   tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
@@ -109,7 +110,7 @@ const SLD_PARTS = {
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
-  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
+  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
 // The single line diagram's list: electrical parts only
 export function sldEntries() {

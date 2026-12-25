@@ -1719,6 +1719,7 @@ export function createView3d(app, host, msg) {
     } else if (R && R.item) {
       const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
       if (isTx(t)) { if (has(P.mva)) parts.push(ratings(t, P) + ' MVA'); if (has(P.hv) && has(P.lv)) parts.push(ratio(t, P) + ' kV'); }
+      else if (t === 'pst') parts.push(P.mva + ' MVA', P.hv + ' kV', '±' + P.ang + '°');
       else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
       else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }

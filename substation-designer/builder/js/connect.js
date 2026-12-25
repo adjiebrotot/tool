@@ -31,6 +31,8 @@
      busbar                                  u      anywhere along it: conductor, tube
      busbar and span portals                 p0a..  their peaks: shield wire
      switchboard panel                       end    its cable out of the building, external: HV and MV cable
+     phase-shifting transformer              hv, lv its source and load side, at one voltage, and n: as
+                                                    a transformer's
      transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube

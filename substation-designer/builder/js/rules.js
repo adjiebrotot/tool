@@ -32,6 +32,8 @@
      feeds         a bay feeds tx, reactor, capbank or aux                                block feed-type
                    two bays on one winding (two incomers, two feeders in parallel)        warn feed-twice
                    the winding fed is the yard's own voltage (15%)                        error feed-kv
+                   the two sides of a phase-shifting transformer at two voltages          error pst-kv
+                   both of them on one busbar, which it would only drive a current round  warn pst-loop
                    a transformer winding fed by nothing (LV by a bay, an outdoor yard or
                    its LV cable box to a building)                                        warn winding-unfed
                    gantry on a cabled winding, sealing end on open bushings (HV or LV)    warn end-mismatch
@@ -89,7 +91,7 @@ import { topZ } from './layout.js';
 import { sdist } from './plot.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
-import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy } from './windings.js';
+import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy, twoEnded, sideName } from './windings.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -132,6 +134,7 @@ const WHERE_GOES = {
 export const ITEM_RULES = {
   tx: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
   tx3: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
+  pst: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a phase-shifting transformer' },
   reactor: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a shunt reactor' },
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
@@ -259,6 +262,7 @@ export function ruleIssues(d, S) {
   for (const w of wiresOf(d)) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) if (p.o && q.o && ['hv', 'mv', 'lv'].includes(p.t)) allFed[p.o + ':' + p.t] = allFed[p.o + ':' + p.t] || { by: w };
   // Each transformer winding is connected to something
   const drawn = w => Object.keys(allFed).some(k => k.endsWith(':' + w));
+  for (const it of d.items) if (twoEnded(it.type)) sideRules(d, S, it, allFed, add);
   for (const it of d.items) {
     if (!isTx(it.type)) continue;
     const R = S && S.items && S.items[it.id], nm = it.desig || 'Transformer';
@@ -277,6 +281,29 @@ export function ruleIssues(d, S) {
   if (S) { try { S.cables = cableRoutes(d, S, itemFoot); cableRules(S, add, d); } catch (e) { console.error(e); } linkRules(d, S, add); }
   const order = { block: 0, warn: 1 };
   return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+/* A phase-shifting transformer: both sides in circuit, at one voltage, and not on one busbar. The
+   cable sealing ends it has on the side away from its bays (S.ends) stand on ground of their own. */
+function sideRules(d, S, it, allFed, add) {
+  const nm = it.desig || 'PST', V = valuesOf(d, it), kv = +V.hv;
+  const off = ['hv', 'lv'].filter(w => !allFed[it.id + ':' + w]);
+  if (off.length === 2) add('warn', 'winding-unfed', [it.id], nm + ' is in no circuit', 'It goes in series: one side on a bay, the other on a second bay or a line.');
+  else for (const w of off) add('warn', 'winding-unfed', [it.id], nm + ': its ' + sideName('pst', w) + ' goes nowhere', 'Take it on to a bay, a line gantry, a tower or a cable sealing end.');
+  const on = d.yards.flatMap(y => y.bays.flatMap(b => feedsOf(b).filter(f => f.item === it.id).map(f => ({ y, b, w: windOf(f.w) }))));
+  const src = on.find(q => q.w === 'hv'), load = on.find(q => q.w === 'lv' && src && Math.abs(q.y.kv - src.y.kv) / src.y.kv > 0.15);
+  if (load) add('error', 'pst-kv', [it.id, src.b.id, load.b.id], nm + ' joins ' + src.y.kv + ' kV to ' + load.y.kv + ' kV', 'It shifts the angle, not the voltage: both sides are at one voltage. Between two voltages goes a power transformer.');
+  else for (const q of on) if (kv > 0 && Math.abs(kv - q.y.kv) / q.y.kv > 0.15) add('error', 'feed-kv', [q.b.id, it.id], nm + ' is made for ' + kv + ' kV, ' + q.b.name + ' is at ' + q.y.kv + ' kV', 'Set its rated voltage to ' + q.y.kv + ' kV.');
+  for (const q of src ? on.filter(v => v.w === 'lv' && v.y === src.y) : []) {
+    const a = busesOf(d, src.b, false), b = busesOf(d, q.b, false);
+    if (a.size === 1 && b.size === 1 && [...a][0] === [...b][0]) { add('warn', 'pst-loop', [it.id, src.b.id, q.b.id], nm + ' has both sides on one busbar', 'It would only drive a current round itself. Put its load side on another busbar or bus section, or on a line.'); break; }
+  }
+  for (const E of (S && S.ends) || []) {
+    if (E.item !== it.id) continue;
+    const R = Object.values(S.items).find(q => q.item !== it && (ITEM_RULES[q.item.type] || {}).solid && overlapArea(E.poly, q.foot || itemFoot(q)) > 0.05);
+    const b = !R && S.bays.find(q => q.placed && q.placed.length && q.strip && (q.bay.kind === 'free' ? stoodOn(q).some(p => overlapArea(E.poly, p) > 0.05) : overlapArea(E.poly, q.strip) > 0.25));
+    if (R || b) add('error', R ? 'stands-on' : 'in-bay', [it.id, R ? R.item.id : b.id], nm + ': its cable sealing ends stand on ' + (R ? R.item.desig || R.defn.desig : b.bay.name), 'They stand on its far side, where the cable from its other bay comes up. Move one of the two.');
+  }
 }
 
 /* Three windings that belong to one transformer: their voltages in order, neither of the lower two
@@ -317,7 +344,7 @@ function indoorBayRules(d, y, bay, bh, add, S) {
     if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A panel feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
       const kv = valuesOf(d, it)[windOf(bay.feeds.w)];
-      if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(bay.feeds.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV switchgear.');
+      if (isFinite(+kv) && +kv > 0 && !twoEnded(it.type) && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(bay.feeds.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV switchgear.');
     }
     const R = S && S.items && S.items[bay.feeds.item];
     if (R && R.term && isTx(R.item.type) && R.term[bay.feeds.w] && !R.term[bay.feeds.w + 'Cable']) add('warn', 'end-mismatch', [bay.id, R.item.id], bay.name + ' is cabled, but ' + (R.item.desig || 'its transformer') + ' has open ' + bay.feeds.w.toUpperCase() + ' bushings', 'Give the transformer a cable box on that side (' + bay.feeds.w.toUpperCase() + ' connection).');
@@ -431,7 +458,7 @@ function bayRules(d, y, bay, bh, add, S) {
       if (dist > lim) add('warn', 'arrester-far', [sa.id, it.item.id], nm(sa) + ' is ' + Math.round(dist) + ' m from ' + (it.item.desig || 'the transformer'), 'Past about ' + lim + ' m the reflected surge can exceed the transformer\'s impulse level (IEC 60099-5 separation distance).', [dist, lim, 'm', '', 'max']);
     }
   }
-  if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv' && y.kv >= 33 && !eq.some(e => e.type === 'sa')) add('warn', 'tx-no-arrester', [bay.id], bay.name + ' has no surge arrester', 'Put an arrester close to the transformer terminals (IEC 60071-2 insulation co-ordination).');
+  if (bay.kind === 'tx' && bay.feeds && (bay.feeds.w === 'hv' || twoEnded((d.items.find(i => i.id === bay.feeds.item) || {}).type)) && y.kv >= 33 && !eq.some(e => e.type === 'sa')) add('warn', 'tx-no-arrester', [bay.id], bay.name + ' has no surge arrester', 'Put an arrester close to the transformer terminals (IEC 60071-2 insulation co-ordination).');
   if (bay.kind === 'line' && !eq.some(e => e.type === 'gantry')) add('warn', 'no-end', [bay.id], bay.name + ' has no line entry gantry', 'An overhead line bay ends at a gantry that takes the line in.');
   if (bay.kind === 'cable' && !eq.some(e => e.type === 'cse')) add('warn', 'no-end', [bay.id], bay.name + ' has no cable sealing end', 'A cable bay ends at the sealing ends where the cable leaves the yard.');
   if (bay.kind === 'tx' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
@@ -442,11 +469,11 @@ function bayRules(d, y, bay, bh, add, S) {
     if (it && !PLANT.includes(it.type)) add('block', 'feed-type', [bay.id, it.id], bay.name + ' feeds ' + (it.desig || it.type), 'A bay feeds a transformer, a reactor or a capacitor bank, not ' + ((ITEM_RULES[it.type] || {}).why || 'that') + '.');
     else if (it && it.P) {
       const kv = valuesOf(d, it)[windOf(F.w)];
-      if (isFinite(+kv) && +kv > 0 && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(F.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV yard.');
+      if (isFinite(+kv) && +kv > 0 && !twoEnded(it.type) && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(F.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV yard.');
     }
     // A strung connection takes a gantry, a cable a sealing end
     const R = S && S.items && S.items[F.item];
-    if (bay.kind === 'tx' && ['hv', 'mv', 'lv'].includes(F.w) && R && R.term) {
+    if (bay.kind === 'tx' && ['hv', 'mv', 'lv'].includes(F.w) && R && R.term && !twoEnded(it.type)) {
       const w = F.w, W = w.toUpperCase(), cabled = !!R.term[w + 'Cable'], g = eq.find(e => e.type === 'gantry'), c = eq.find(e => e.type === 'cse');
       if (cabled && g) add('warn', 'end-mismatch', [g.id, bay.id], bay.name + ' ends in a gantry but its transformer\'s ' + W + ' side is cabled', 'Change the transformer\'s ' + W + ' connection to open bushings, or the gantry to a sealing end.');
       else if (!cabled && c) add('warn', 'end-mismatch', [c.id, bay.id], bay.name + ' ends in a sealing end but its transformer\'s ' + W + ' side has open bushings', 'Change the transformer\'s ' + W + ' connection to cable, or take the sealing end out.');
@@ -801,7 +828,7 @@ export function newBlocks(before, after) {
 }
 
 // The findings a change is told of the moment it brings one: kept, but not the usual practice
-export const NOTED = new Set(['wrong-bay', 'unusual-bay', 'too-many', 'bus-tie', 'feed-twice', 'feed-kv', 'past-end', 'trap-bus-side', 'link-type', 'es-live', 'stands-on', 'in-bay', 'road-over', 'road-live', 'ner-no-neutral', 'spare-holds']);
+export const NOTED = new Set(['wrong-bay', 'unusual-bay', 'too-many', 'bus-tie', 'feed-twice', 'feed-kv', 'pst-kv', 'past-end', 'trap-bus-side', 'link-type', 'es-live', 'stands-on', 'in-bay', 'road-over', 'road-live', 'ner-no-neutral', 'spare-holds']);
 
 /* ---- Helpers ------------------------------------------------------------------------------------ */
 const isCb = t => t === 'cb' || t === 'cbdt';

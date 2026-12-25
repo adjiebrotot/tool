@@ -177,6 +177,7 @@ export function layoutRoutes(d, ids, net) {
 }
 function itemSub(it, defn, P) {
   if (isTx(it.type)) return ratings(it.type, P) + ' MVA ' + ratio(it.type, P) + ' kV';
+  if (it.type === 'pst') return P.mva + ' MVA ' + P.hv + ' kV ±' + P.ang + '°';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'bld') return P.label;

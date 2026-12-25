@@ -91,6 +91,10 @@ export function schedule(S, d) {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
       spec = ratings(it.type, P) + ' MVA, ' + ratio(it.type, P) + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + (three ? [z, P.zhl, P.zml].join('/') : z) + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
+    else if (it.type === 'pst') {
+      const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling;
+      spec = P.mva + ' MVA, ' + P.hv + ' kV, ±' + P.ang + '° in ±' + Math.round(P.steps) + ' steps, ' + ({ quad: 'quadrature booster, two cores', hex: 'symmetrical, single core' }[P.kind] || 'symmetrical, two cores') + (R.out && R.out.twoTanks ? ' in two tanks' : ' in one tank') + ', ' + cool + ', Z ' + P.z + ' %, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+    }
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
