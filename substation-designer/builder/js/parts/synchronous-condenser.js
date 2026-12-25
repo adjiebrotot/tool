@@ -223,7 +223,7 @@ def({
     return {
       prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, wall: O.own && O.wall ? (2 * O.by + 0.4) * O.wall : 0,
       paved: 4 * O.hx * O.hy - (bund ? 4 * (bund.bx + 0.25) * (bund.by + 0.25) : 0), oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
-      lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P) }, entry: entryOf(O),
+      lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P), reach: O.reach }, entry: entryOf(O),
     };
   },
 });

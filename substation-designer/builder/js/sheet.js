@@ -153,6 +153,8 @@ export function viewShapes(S, view, d) {
       // (through a synchronous condenser it runs on to the far end of its hall)
       const hi = Math.max(b.x1 + far, set[1], on ? 2 + Math.max(...itemFoot(on).map(p => (p[0] - b.F.origin[0]) * h[0] + (p[1] - b.F.origin[1]) * h[1])) : -Infinity);
       let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
+      // (and through the hall, not onto its near wall)
+      if (on) shapes = shapes.filter(s => s.o !== on.item.id || !(s.dh < -on.out.machine.reach));
       layerSection(b, shapes);
       if (b.indoor) for (const s of shapes) if (s.pts && s.t !== 'line') s.pts = s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
       // Kiosks and plant seen past the bay's ends say nothing about the bay: leave them out, so
