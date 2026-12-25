@@ -16,7 +16,8 @@
                 (cylindrical rotor), more poles shorter and wider. Hydrogen puts it in a round pressure hull.
      voltage    11 to 20 kV: 12 kV at 120 Mvar (Buronga), 15 kV at 210 (Bakersfield), 18 kV at 330 (Andritz)
      flywheel   E = m v2 / 4 for a solid disc. The rim runs at up to 300 m/s for a forging at 3000 rev/min and
-                260 m/s for discs at 1500, near the discs of 3.5 m or so in Andritz's drawing. It turns in a
+                260 m/s for discs at 1500, near the discs of 3.5 m or so in Andritz's drawing, and slower for a
+                small one, which is kept 0.3 times as wide as its radius. It turns in a
                 vacuum or in air in a round steel casing between two bearings.
      cooling    about 1.3 % of the rating as heat, 70 kW to a dry cooler's fan, up to 2 x 9 fans to a V-type
                 unit (Siemens). Open air cooling takes filters and ducts in their place.
@@ -30,7 +31,7 @@ import { place, roundedRun } from '../geo.js';
 import { Detail, bolts, boltCircle, placard, dial, gland, hatch } from './detail.js';
 import { steel, heb, ipe, upn, rrect, strip } from './shapes.js';
 import { def, r2, Geo, riser, classOf, anchors, cabinet, DEFS } from './common.js';
-import { oilClearance } from '../classes.js';
+import { oilClearance, clearanceN } from '../classes.js';
 import { txDims, oilGeom, bushing, ratingPlate, WT } from './power.js';
 import { fireWallGeom } from './fire-wall.js';
 import { TIP } from './cooling.js';
@@ -71,8 +72,8 @@ export function syMachine(P) {
    radius and length, L with its two bearings. Null for none. */
 export function syFly(P) {
   if (!(P.mws > 0)) return null;
-  const om = 2 * Math.PI * 50 / (P.poles / 2), r = Math.min(2, (+P.poles === 2 ? 300 : 260) / om);
-  const w = Math.max(0.12, P.mws * 1e6 / (0.25 * 7850 * Math.PI * r ** 4 * om * om)), lc = r2(w + 0.5);
+  const om = 2 * Math.PI * 50 / (P.poles / 2), e = P.mws * 1e6 / (0.25 * 7850 * Math.PI * om * om);           // r4 w
+  const r = r2(clamp(Math.pow(e / 0.3, 0.2), 0.5, Math.min(2, (+P.poles === 2 ? 300 : 260) / om))), w = Math.max(0.1, e / r ** 4), lc = r2(w + 0.5);
   return { r, w, t: Math.round(7850 * Math.PI * r * r * w / 1000), rc: r2(r + 0.18), lc, L: r2(lc + 1.3) };
 }
 // The three phase bus: each tube's diameter and how far apart they are
@@ -87,12 +88,12 @@ export function syCoolers(P, len) {
 
 /* Its step-up transformer, as the library's own power transformer: every figure this part does not set is
    that component's default. The tank is as wide as it takes to keep the bus's earthed tubes, which rise at the
-   LV side, the impulse withstand's distance (500 kV/m) from the HV terminals. */
+   LV side, the clearance N from the HV terminals. */
 export function syTx(P) {
   const given = { mva: P.tmva, hv: P.hv, lv: P.ug, vector: 'YNd1', lvTerm: 'bush', lvS: syBus(P).S, oltc: 'detc', taps: '+/-5 %, 5 positions' }, c = classOf(P.hv), T = {};
   for (const p of DEFS.tx.params) {
     T[p.k] = given[p.k] != null ? given[p.k] : typeof p.def === 'function' ? p.def(c, T) : p.def;
-    if (p.k === 'W') T.W = r2(Math.max(T.W, Math.min(4.2, c.LI / 500 + syBus(P).de / 2 + 1)));
+    if (p.k === 'W') T.W = r2(Math.max(T.W, Math.min(4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + syBus(P).de / 2 + 1)));
   }
   return T;
 }
@@ -202,7 +203,7 @@ def({
     auxiliaries(g, O, P);
     if (O.hall) hall(g, O, P, labels);
     const mb = O.hall ? rooms(g, O, labels) : containers(g, O);
-    if (P.cool === 'air') filters(g, O); else coolers(g, O);
+    if (P.cool === 'air') filters(g, O, P); else coolers(g, O);
     if (O.M.h2) gasStore(g, O);
     return {
       prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
@@ -463,7 +464,7 @@ function machine(g, O, P) {
       bolts(g, Array.from({ length: 8 }, (_, i) => [x0 + 0.5 + (M.Lb - 1) * i / 7, s * (w + 0.19), zf + 0.05]), UP, 0.03);
     }
   } else {
-    const arch = e => { const p = [[-w - e, 0], [w + e, 0]], h = M.Hf - w * 0.62; for (let i = 0; i <= 12; i++) { const t = Math.PI * i / 12; p.push([(w + e) * Math.cos(t), h + (w * 0.62 + e) * Math.sin(t)]); } return p; };
+    const arch = e => { const p = [[-w - e, 0], [w + e, 0]], h = M.Hf - w * 0.62; for (let i = 0; i <= 20; i++) { const t = Math.PI * i / 20; p.push([(w + e) * Math.cos(t), h + (w * 0.62 + e) * Math.sin(t)]); } return p; };
     const box = e => { const c = Math.min(0.35, w * 0.2); return [[-w - e, 0], [w + e, 0], [w + e, M.Hf - c], [w - c, M.Hf + e], [-w + c, M.Hf + e], [-w - e, M.Hf - c]]; };
     const shape = M.two ? arch : box, n = Math.max(3, Math.round(M.Lb / 0.95)), at = i => x0 + M.Lb * i / n;
     flat(g.box(xm, 0, zf, M.Lb, M.W, M.Hf, 'tank'));
@@ -475,10 +476,10 @@ function machine(g, O, P) {
       // The cover over the windings' ends, round the shaft
       d.rev([xm + s * L2, 0, zs], [s, 0, 0], [[0, R], [0.1, R], [0.26, R * 0.84], [0.32, R * 0.42], [0.32, 0]], 'paintd', 44);
       boltCircle(g, [xm + s * (L2 + 0.1), 0, zs], R * 0.95, 24, [s, 0, 0], 0.016);
-      // Its feet on the sole plates, held down to the block, and the inspection covers
+      // Its feet on the sole plates, held down to the block, and the inspection covers (the nameplate has the last bay on -y)
       d.box(xm, s * (w + 0.14), zf, M.Lb, 0.34, 0.06, 'steelw');
       bolts(g, Array.from({ length: k }, (_, i) => [x0 + 0.35 + (M.Lb - 0.7) * i / (k - 1), s * (w + 0.18), zf + 0.06]), UP, 0.035);
-      if (!M.two || P.cool === 'air') for (let i = 0; i < n; i++) if (s > 0 || Math.abs((at(i) + at(i + 1)) / 2 - neutralAt(O).x) > 0.9) d.box((at(i) + at(i + 1)) / 2, s * (w + 0.012), zf + M.Hf * 0.28, M.Lb / n * 0.55, 0.025, M.Hf * 0.3, 'paint');
+      if (!M.two || P.cool === 'air') for (let i = 0; i < n; i++) if (s > 0 || i < n - 1 && Math.abs((at(i) + at(i + 1)) / 2 - neutralAt(O).x) > 0.9) d.box((at(i) + at(i + 1)) / 2, s * (w + 0.012), zf + M.Hf * 0.28, M.Lb / n * 0.55, 0.025, M.Hf * 0.3, 'paint');
     }
   }
   /* Coolers. Over a salient pole machine a housing with the water boxes of its coolers on +y; beside a two
@@ -518,7 +519,7 @@ function machine(g, O, P) {
   hatch(g, [nc.x, nc.y - nc.d / 2, FL + 0.08], [0, -1, 0], nc.l * 0.8, nc.h - 0.2);
   g.box(nc.x, (nc.y + nc.d / 2 - w) / 2, nz, 0.8, -nc.y - nc.d / 2 - w + 0.1, 0.55, 'paint');
   // The nameplate, and the frame earthed at two corners
-  ratingPlate(g, [x1 - M.Lb / 8, -w - (M.h2 ? 0.14 : 0.054), zf + (M.h2 ? 0.55 : Math.min(1.45, M.Hf * 0.72))], [0, -1, 0], 0.4, 0.5);
+  ratingPlate(g, [x1 - M.Lb / 8, -w - (M.h2 ? 0.132 : 0.002), zf + (M.h2 ? 0.55 : Math.min(1.45, M.Hf * 0.72))], [0, -1, 0], 0.4, 0.5);
   for (const [s, t] of [[-1, -1], [1, 1]]) {
     const x = xm + s * (L2 - 0.2), y = t * (w + 0.36);
     d.box(x, t * (w + 0.18), zf + 0.09, 0.05, 0.4, 0.03, 'brass');
@@ -615,7 +616,7 @@ function auxiliaries(g, O, P) {
   const d = new Detail(g), { M, F, xm } = O, w = M.W / 2, k = clamp(Math.pow(P.mvar / 125, 0.3), 0.7, 1.4), zf = FL + O.hb;
   /* The lube and jacking oil skid on the rooms' side, in its drip tray: the tank with two pumps and the
      emergency one on it, twin filters and the plate cooler */
-  const l = r2(2.6 * k), dp = r2(1.25 * k), h = r2(0.95 * k), x = xm + M.Lb * 0.36, y = -(O.reach + 0.5 + dp / 2), zt = FL + 0.12 + h;
+  const l = r2(2.6 * k), dp = r2(1.25 * k), h = r2(0.95 * k), nc = neutralAt(O), x = r2(Math.max(xm + M.Lb * 0.36, nc.x + nc.l / 2 + 0.4 + l / 2)), y = -(O.reach + 0.5 + dp / 2), zt = FL + 0.12 + h;
   g.box(x, y, FL, l + 0.3, dp + 0.3, 0.12, 'kerb');
   g.box(x, y, FL + 0.12, l, dp, h, 'tank');
   d.box(x, y, zt, l + 0.06, dp + 0.06, 0.02, 'steelw');
@@ -954,24 +955,28 @@ function vCooler(g, d, x0, y, L, n, no) {
 }
 
 /* ---- Open air cooling: the filter house and the exhaust on the +y side, ducted to the machine ---- */
-function filters(g, O) {
-  const d = new Detail(g), { M, yb, ducts } = O, zf = FL + O.hb, w = M.W / 2, z = zf + (M.hood ? M.Hf + 0.12 : M.Hf * 0.42), h = M.hood ? Math.max(0.7, (M.H - M.Hf) * 0.72) : M.Hf * 0.38;
-  const [[xa, la], [xb, lb]] = ducts, y0 = M.hood ? M.W * 0.42 - 0.04 : w - 0.05, out = yb + (O.hall ? 0 : -0.6);
+function filters(g, O, P) {
+  const d = new Detail(g), { M, yb, ducts } = O, zf = FL + O.hb, w = M.W / 2, z = zf + (M.hood ? M.Hf + 0.12 : M.Hf * 0.42), h = M.hood ? Math.max(0.7, (M.H - M.Hf) * 0.82) : M.Hf * 0.4;
+  const [[xa, la], [xb, lb]] = ducts, y0 = M.hood ? M.W * 0.42 - 0.04 : w - 0.05, out = yb + (O.hall ? 0 : -0.25);
   const duct = (x, wd, y1) => {
     g.box(x, (y0 + y1) / 2, z, wd, y1 - y0, h, 'galv');
     for (let y = y0 + 0.5; y < y1 - 0.2; y += 1.1) d.box(x, y, z - 0.03, wd + 0.06, 0.05, h + 0.06, 'galv');
     if (O.hall) d.box(x, yb - TW / 2, z - 0.08, wd + 0.16, TW + 0.06, h + 0.16, 'roof');
   };
-  const legs = (x, wd, ys, zt) => { for (const s of [-1, 1]) for (const v of ys) { const px = x + s * wd; g.box(px, v, 0, 0.45, 0.45, 0.2, 'conc'); g.box(px, v, 0.2, 0.14, 0.14, zt - 0.2, 'galv'); d.box(px, v, 0.2, 0.28, 0.28, 0.015, 'galv'); } };
-  // In: a tall house of filter cells, louvred on three sides, standing on legs at the wall
-  const fw = la + 0.3, fh = r2(Math.max(2.6, h + 1.5)), fz = r2(Math.max(1.2, z + h / 2 - fh / 2)), fy = out + 1.4;
+  const legs = (x, wd, ys, zt) => { for (const s of wd ? [-1, 1] : [0]) for (const v of ys) { const px = x + s * wd; g.box(px, v, 0, 0.45, 0.45, 0.2, 'conc'); g.box(px, v, 0.2, 0.14, 0.14, zt - 0.2, 'galv'); d.box(px, v, 0.2, 0.28, 0.28, 0.015, 'galv'); } };
+  /* In: a house of filter cells, louvred on three sides, on legs at the wall. The machine's loss warms the air
+     by 20 K or so, which takes about 0.55 m3/s for a Mvar, at 2.5 m/s through the cells. */
+  const K = O.K, fh = r2(Math.max(2.6, h + 1.7)), fz = r2(Math.max(1.2, z + h / 2 - fh / 2)), fy = out + 1.4, right = xb + lb / 2 + 1.0, past = right + K.len + (O.hall ? 2.6 : 0) < O.x1;
+  const f1 = xa + la / 2 + 0.15, f0 = r2(Math.max(O.x0 + (past ? 0.4 : K.len + 1.5), Math.min(xa - la / 2 - 0.15, f1 - (0.55 * P.mvar / 2.5 / (fh - 0.4) - 3.6)))), fw = r2(f1 - f0), fx = (f0 + f1) / 2;
   duct(xa, la, out + 0.5);
-  flat(g.box(xa, fy, fz, fw, 2.0, fh, 'cab'));
-  d.box(xa, fy, fz, fw, 1.9, fh, 'paint'); d.box(xa, fy, fz + fh, fw + 0.2, 2.2, 0.08, 'roof');
-  louvre(d, 'x', 1, fy + 0.95, xa - fw / 2 + 0.08, xa + fw / 2 - 0.08, fz + 0.25, fh - 0.4);
-  for (const s of [-1, 1]) louvre(d, 'y', s, xa + s * fw / 2, fy - 0.8, fy + 0.85, fz + 0.25, fh - 0.4);
-  legs(xa, fw / 2 - 0.12, [fy - 0.8, fy + 0.8], fz);
-  riser(g, xa + fw / 2 - 0.04, fy + 0.8, 0.8);
+  flat(g.box(fx, fy, fz, fw, 2.0, fh, 'cab'));
+  d.box(fx, fy, fz, fw, 1.9, fh, 'paint'); d.box(fx, fy, fz + fh, fw + 0.2, 2.2, 0.08, 'roof');
+  const n = Math.max(1, Math.round(fw / 2));
+  for (let i = 0; i < n; i++) louvre(d, 'x', 1, fy + 0.95, f0 + fw * i / n + 0.08, f0 + fw * (i + 1) / n - 0.08, fz + 0.25, fh - 0.4);
+  for (const s of [-1, 1]) louvre(d, 'y', s, fx + s * fw / 2, fy - 0.8, fy + 0.85, fz + 0.25, fh - 0.4);
+  legs(fx, fw / 2 - 0.12, [fy - 0.8, fy + 0.8], fz);
+  if (fw > 4) legs(fx, 0, [fy - 0.8, fy + 0.8], fz);
+  riser(g, f1 - 0.04, fy + 0.8, 0.8);
   // Out: a duct that turns up, a rain hood over its mouth
   const ye = out + 1.0, zt = z + h + 1.4;
   duct(xb, lb, ye + 0.55);
@@ -979,8 +984,8 @@ function filters(g, O) {
   d.box(xb, ye, zt + 0.35, lb + 0.5, 1.6, 0.07, 'galv');
   for (const s of [-1, 1]) for (const t of [-1, 1]) d.box(xb + s * (lb / 2 - 0.05), ye + t * 0.5, zt, 0.05, 0.05, 0.36, 'galv');
   legs(xb, lb / 2 - 0.1, [ye + 0.4], z);
-  // The lube oil's own small cooler, past the ducts towards the rotor's end
-  const K = O.K, cx = Math.max(O.x0 + 0.5, xa - fw / 2 - 1.0 - K.len), cy = out + 1.9;
+  // The lube oil's own small cooler, past the exhaust, or where that leaves no room towards the rotor's end
+  const cx = past ? right : f0 - 1.0 - K.len, cy = out + 1.9;
   g.box(cx + K.len / 2, cy, 0, K.len + 0.4, 2.6, 0.12, 'conc').onSlab = true;
   vCooler(g, d, cx, cy, K.len, K.n, 0);
   const xs = O.xm + M.Lb * 0.36 - 0.6, ys = -(w + 1.0);
