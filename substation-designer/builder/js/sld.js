@@ -395,7 +395,7 @@ function eqLabel(sc, e, bayId, x, yc, anchor, o, dy = 0) {
 /* A hybrid module's place on the diagram, and drawn there with the symbols and labels the separate
    parts have (sldhybrid.js). way: along the bay, or -1 back along it; flat: along a busbar. */
 const partOf = (X, e) => (X.S.els && X.S.els[e.id]) || { P: e.P || {}, c: {}, yard: null };
-function hybAt(X, bay, e, way = 1, least) { const R = partOf(X, e); return hybPlan(R.P, e.desig || 'Q0', way * (R.yard ? lineWay(e, bay, R.yard) : 1), least); }
+function hybAt(X, bay, e, way = 1, least) { const R = partOf(X, e); return hybPlan(R.P, e.desig || 'Q0', way * (R.yard ? lineWay(e, bay, R.yard) : 1), least, !!WST && WST.std === 'sni'); }
 const hybTag = (sc, bayId) => v => tagOf(sc, bayId, { type: v.k, desig: v.d, P: {} }) + (v.closed ? '' : ' N.O.');
 function hybOn(sc, e, bayId, x, y, dir, plan, flat) {
   const R = partOf(sc.X, e), rl = ratingLines(sc, e), pln = q => plnName(sc, bayId, q);
