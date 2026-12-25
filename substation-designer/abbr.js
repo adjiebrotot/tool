@@ -14,9 +14,7 @@ SharedAbbr.glossary('substation-designer', {
   FGL:   ['Finished Ground Level', 'the level of the yard surface every height is measured from'],
   GA:    ['General Arrangement', 'the plan drawing that shows where everything sits'],
   GIS:   ['Gas Insulated Switchgear', 'switchgear sealed in SF6 filled enclosures, far smaller than an outdoor yard'],
-  HV:    ['High Voltage'],
   LIWV:  ['Lightning Impulse Withstand Voltage', 'the lightning impulse the insulation is rated to withstand'],
-  LV:    ['Low Voltage', 'here, the lower voltage side of the transformers'],
   NER:   ['Neutral Earthing Resistor', 'limits the current of an earth fault on the transformer neutral'],
   ONAF:  ['Oil Natural, Air Forced', 'transformer cooling with fans on the radiators'],
   ONAN:  ['Oil Natural, Air Natural', 'transformer cooling with no pumps or fans'],
@@ -32,6 +30,6 @@ SharedAbbr.glossary('substation-designer', {
    Its reader is a substation designer, so the letters every drawing uses are left alone there:
    an entry set to null takes the term off that page only. */
 SharedAbbr.glossary('substation-designer/builder', {
-  AIS: null, BIL: null, CB: null, CT: null, CVT: null, GA: null, GIS: null, HV: null, LIWV: null,
-  LV: null, NER: null, ONAF: null, ONAN: null, SF6: null, SIWV: null, SLD: null, Um: null, VT: null,
+  AIS: null, BIL: null, CB: null, CT: null, CVT: null, GA: null, GIS: null, LIWV: null,
+  NER: null, ONAF: null, ONAN: null, SF6: null, SIWV: null, SLD: null, Um: null, VT: null,
 });

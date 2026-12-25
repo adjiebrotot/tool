@@ -10,8 +10,6 @@ SharedAbbr.glossary('powerfactory-scripter', {
   AC:   ['Alternating Current', 'the mains supply, where current reverses direction each cycle'],
   API:  ['Application Programming Interface', 'here, the PowerFactory Python folder a script imports from'],
   EMT:  ['Electromagnetic Transient', 'the instantaneous-value simulation. Slower than RMS, but it keeps switching and waveform detail'],
-  HV:   ['High Voltage'],
-  LV:   ['Low Voltage'],
   HVDC: ['High Voltage Direct Current', 'a DC link used to move bulk power or tie two AC systems together'],
   IEEE: ['Institute of Electrical and Electronics Engineers', 'the body whose published test systems these presets are built on'],
   /* MW is deliberately absent here: on the samples pages it is a unit next to
