@@ -19,9 +19,9 @@ one tool.
 ## 2. The page
 
 ```html
-<link rel="stylesheet" href="../report/button.css">      <!-- after shared.css -->
+<link rel="stylesheet" href="../report/button.css?v=20261225">      <!-- after shared.css, the same ?v= -->
 <button type="button" class="report-link" id="reportBtn" hidden>Download Report</button>
-<script src="../report/button.js"></script>              <!-- before script.js -->
+<script src="../report/button.js?v=20261225"></script>              <!-- after shared.js, before script.js, the same ?v= -->
 ```
 
 A tool with a run button has it inside the run button's row (`.btn-row`), after that button. A tool that answers

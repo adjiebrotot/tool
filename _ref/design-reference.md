@@ -1481,8 +1481,9 @@ answers live, and as `⬇ Report` in the primary colour beside `⬇ CSV` on the 
 
 - The page loads `report/button.css` and `report/button.js`, and nothing else of the report. The writer
   (`<tool>/report.js`), its formulas, the fonts and the PDF library come on the first click, and the pages
-  are laid out in a worker, so the tool stays usable. A card in the corner follows the work and says where
-  the file went.
+  are laid out in a worker. The site's Saved dialog (`SharedSaved.wait` in `shared.js`) opens on the click and
+  shows the work, its ad already below; **Close** is off until the file is in the reader's downloads (or could
+  not be made), and then the same dialog says so. Nothing waits longer than the report itself takes.
 - `ToolReport.attach({ tool, button, files, state, data })`, then `report.sync()` whenever the state may
   have moved. The link is off while the tool works and while an input has moved since the result, hidden
   while there is no result, and on when the result on screen is for the inputs on screen. On such a tool

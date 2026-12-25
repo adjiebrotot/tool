@@ -5608,16 +5608,28 @@
      an <a download> clicked, by the reader or by script. Both are seen here,
      in one place, so no tool changes. The file saves at once, as it always
      did; nothing waits on an ad. Then a dialog says what was saved and how to
-     use it, with the Display 2 ad unit below that, and closes at once (its
-     button, Esc, or a click outside). AdSense policy, kept on purpose: no
-     countdown or wait before the file (a prestitial), the note is real
-     content and comes before the ad, the ad is labelled and kept clear of
-     the close button. It shows after every download. Never in
-     an embed or a guide's demo frame (only the top page shows it). */
+     use it, with its close button and then the Display 2 ad unit below that,
+     and closes at once (its button, Esc, or a click outside). AdSense policy,
+     kept on purpose: no countdown or added wait before the file (a prestitial),
+     the note is real content and comes before the ad, the ad is labelled and
+     kept clear of the close button. It shows after every download. Never in
+     an embed or a guide's demo frame (only the top page shows it).
+
+     A file that takes a while to make (Download Report) has the same dialog
+     from the click on, and turns into the note where it stands:
+
+       var d = SharedSaved.wait({ title, body, file, stop });
+         // body: an element shown while the file is made. file: a name as long
+         // as the real one, which keeps its room so nothing moves at the end.
+         // stop(): the reader closed it before the file came (see free)
+       d.done(name, size, again, act);   // the file has just been saved
+       d.fail(title, again, act);        // no file: body now says why
+       d.free();                         // let Close work before either
+
+     Close, Esc and a click outside do nothing until done or fail, and never
+     longer than the file itself takes. In a demo frame it has no ad. */
   (function initSavedNote(){
-    if(global.__abtDownloadGate || typeof HTMLAnchorElement === 'undefined') return;
-    global.__abtDownloadGate = true;
-    if(global.self !== global.top) return;
+    if(global.SharedSaved || typeof HTMLAnchorElement === 'undefined') return;
     var GATHER_MS = 600, AD_CLIENT = 'ca-pub-8730116101825381', AD_SLOT = '4447514374';
     var ID = /^id\b/i.test(document.documentElement.getAttribute('lang') || '');
     var T = ID ? {
@@ -5636,7 +5648,8 @@
       other: 'The file was made in your browser. Nothing was uploaded.'
     };
     var origClick = HTMLAnchorElement.prototype.click;
-    var names = [], gather = null, overlay = null, adPushed = false, lastFocus = null;
+    var TOP = global.self === global.top;
+    var names = [], gather = null, overlay = null, adPushed = false, lastFocus = null, job = null;
 
     function want(a){
       if(!a || !a.hasAttribute || !a.hasAttribute('download')) return false;
@@ -5648,17 +5661,21 @@
       clearTimeout(gather);
       gather = setTimeout(show, GATHER_MS);     // a burst of files gets one note
     }
-    HTMLAnchorElement.prototype.click = function(){
-      var r = origClick.apply(this, arguments); // the file saves now, unchanged
-      if(want(this)) seen(this);
-      return r;
-    };
-    // A reader clicking a real <a download> on the page.
-    document.addEventListener('click', function(e){
-      if(e.defaultPrevented || e.button !== 0 || !e.isTrusted) return;
-      var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
-      if(want(a)) seen(a);
-    }, true);
+    // Once a page, on the top page only (a check turns it off with __abtDownloadGate).
+    if(TOP && !global.__abtDownloadGate){
+      global.__abtDownloadGate = true;
+      HTMLAnchorElement.prototype.click = function(){
+        var r = origClick.apply(this, arguments); // the file saves now, unchanged
+        if(want(this)) seen(this);
+        return r;
+      };
+      // A reader clicking a real <a download> on the page.
+      document.addEventListener('click', function(e){
+        if(e.defaultPrevented || e.button !== 0 || !e.isTrusted) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+        if(want(a)) seen(a);
+      }, true);
+    }
 
     function kind(n){
       var ext = (/\.([a-z0-9]+)$/i.exec(n) || [])[1] || '';
@@ -5669,58 +5686,121 @@
       if(/^(py|dpl|zip|txt|m|js)$/.test(ext)) return 'code';
       return 'other';
     }
+    function $(sel){ return overlay.querySelector(sel); }
     function build(){
       overlay = document.createElement('div');
       overlay.className = 'dl-note-overlay';
       overlay.innerHTML =
-        '<div class="dl-note card" role="dialog" aria-modal="true" aria-labelledby="dlNoteTitle">' +
-          '<div class="dl-note-head"><h2 id="dlNoteTitle"></h2>' +
+        '<div class="dl-note card" role="dialog" aria-modal="true" aria-labelledby="dlNoteTitle" tabindex="-1">' +
+          '<h2 id="dlNoteTitle" aria-live="polite"></h2>' +
+          '<div class="dl-note-body"><div class="dl-note-made"><ul class="dl-note-files"></ul><p class="dl-note-tip"></p></div></div>' +
+          '<div class="dl-note-actions"><button type="button" class="dl-note-act" hidden></button>' +
             '<button type="button" class="btn-secondary btn-sm dl-note-close"></button></div>' +
-          '<ul class="dl-note-files"></ul>' +
-          '<p class="dl-note-tip"></p>' +
-          '<div class="dl-note-ad"><span class="dl-note-ad-label"></span>' +
+          (TOP ? '<div class="dl-note-ad"><span class="dl-note-ad-label"></span>' +
             '<ins class="adsbygoogle" style="display:block" data-ad-client="' + AD_CLIENT + '" data-ad-slot="' + AD_SLOT + '" data-ad-format="auto" data-full-width-responsive="true"></ins>' +
-          '</div>' +
+          '</div>' : '') +
         '</div>';
-      overlay.querySelector('#dlNoteTitle').textContent = '✓ ' + T.title;
-      overlay.querySelector('.dl-note-ad-label').textContent = T.ad;
-      var x = overlay.querySelector('.dl-note-close');
-      x.textContent = T.close;
-      x.addEventListener('click', close);
+      if(TOP) $('.dl-note-ad-label').textContent = T.ad;
+      $('.dl-note-close').textContent = T.close;
+      $('.dl-note-close').addEventListener('click', close);
       overlay.addEventListener('click', function(e){ if(e.target === overlay) close(); });
       overlay.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); close(); } });
       document.body.appendChild(overlay);
     }
-    function show(){
-      var list = names; names = [];
-      if(!list.length) return;
-      if(!overlay) build();
-      var already = overlay.classList.contains('is-open');
-      var ul = overlay.querySelector('.dl-note-files');
-      if(!already) ul.textContent = '';      // open already: the new files join the list
-      list.forEach(function(n){ var li = document.createElement('li'); li.textContent = n || '—'; ul.appendChild(li); });
-      var k = kind(list[0]);
-      overlay.querySelector('.dl-note-tip').textContent = T.where + ' ' + T[k];
-      if(already) return;
+    function isOpen(){ return !!overlay && overlay.classList.contains('is-open'); }
+    function open(){
       lastFocus = document.activeElement;
       overlay.classList.add('is-open');
-      overlay.querySelector('.dl-note-close').focus();
       // The unit is pushed once, while visible, so AdSense can size it.
-      if(!adPushed){
+      if(TOP && !adPushed){
         adPushed = true;
         try { (global.adsbygoogle = global.adsbygoogle || []).push({}); } catch(err){}
         // No ad (a blocker, or none to fill): the note stands alone, no empty box.
         setTimeout(function(){
-          var ins = overlay.querySelector('.dl-note-ad ins');
-          if(!ins.hasAttribute('data-adsbygoogle-status')) overlay.querySelector('.dl-note-ad').hidden = true;
+          if(!$('.dl-note-ad ins').hasAttribute('data-adsbygoogle-status')) $('.dl-note-ad').hidden = true;
         }, 2500);
       }
     }
+    // What the dialog shows: the files saved, or the body of a job still at work (or failed).
+    function face(title, body){
+      $('#dlNoteTitle').textContent = title;
+      var old = $('.dl-note-work');
+      if(old && old !== body) old.remove();
+      if(body){ body.classList.add('dl-note-work'); $('.dl-note-body').appendChild(body); }
+      $('.dl-note-made').classList.toggle('is-held', !!body);
+      action('');
+    }
+    function action(label, act){
+      var b = $('.dl-note-act');
+      b.hidden = !label; b.textContent = label; b.onclick = act || null;
+    }
+    function list(files, size){
+      var ul = $('.dl-note-files'), there = [].map.call(ul.children, function(li){ return li.dataset.file; });
+      files.forEach(function(n){
+        if(there.indexOf(n) >= 0) return;    // the same file again is one line
+        var li = document.createElement('li');
+        li.dataset.file = n; li.textContent = n || '—';
+        if(size){ var sm = document.createElement('small'); sm.textContent = size; li.appendChild(sm); }
+        ul.appendChild(li);
+      });
+      $('.dl-note-tip').textContent = T.where + ' ' + T[kind(files[0])];
+    }
+    function show(){
+      if(job || !names.length) return;       // a job at work takes them up when it is done
+      var files = names, already = isOpen(); names = [];
+      if(!overlay) build();
+      if(!already){ $('.dl-note-files').textContent = ''; face('✓ ' + T.title); }
+      list(files);                           // open already: the new files join the list
+      if(already) return;
+      open();
+      $('.dl-note-close').focus();
+    }
     function close(){
-      if(!overlay) return;
+      if(!isOpen() || job && !job.free) return;
+      var left = job; job = null;
       overlay.classList.remove('is-open');
       if(lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch(err){}
       lastFocus = null;
+      if(left && left.stop) left.stop();
     }
+    function wait(o){
+      var me = job = { stop: o.stop, free: false };
+      if(!overlay) build();
+      var x = $('.dl-note-close');
+      $('.dl-note-files').textContent = '';
+      list([o.file], '\u00a0');
+      face(o.title, o.body);
+      x.disabled = true;
+      if(!isOpen()) open();
+      $('.dl-note').focus({ preventScroll: true });
+      function over(){
+        if(me !== job) return false;
+        job = null; x.disabled = false;
+        return true;
+      }
+      return {
+        free: function(){ if(me === job){ me.free = true; x.disabled = false; } },
+        // A moment after the file is handed over, so the browser's own download shows first.
+        done: function(name, size, again, act){
+          setTimeout(function(){
+            if(!over()) return;
+            var files = [name].concat(names.filter(function(n){ return n !== name; })); names = [];
+            $('.dl-note-files').textContent = '';
+            face('✓ ' + T.title);
+            list([name], size);
+            if(files.length > 1) list(files);
+            action(again, act);
+            x.focus();
+          }, GATHER_MS);
+        },
+        fail: function(title, again, act){
+          if(!over()) return;
+          $('#dlNoteTitle').textContent = title;
+          action(again, act);
+          x.focus();
+        }
+      };
+    }
+    global.SharedSaved = { wait: wait };
   })();
 })(window);
