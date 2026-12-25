@@ -126,3 +126,15 @@ for (const [kv, low] of [[132, 2], [220, 2], [400, 1.5]]) {
   };
   assert.deepEqual([up('vb', 0), up('kn', 0), up('kn', low)], [0, 0, 0], kv + ' kV: a knee type clears a low busbar'); assert.ok(up('vb', low) > 0, kv + ' kV: a vertical break does not');
 }
+/* A long strung busbar sags further: the Quick Builder hangs it higher over a blade that opens upward,
+   less for a knee type, and leaves it for a centre break. */
+{
+  const rise = dsType => {
+    const g = generate({ kv: 220, scheme: 'dbb', busType: 'strung', dsType, mva: 160, lv: 66, lvMode: 'indoor', lines: 3, txs: 2, cables: 1, spares: 1 });
+    assert.ok(g, '220 kV double busbar on ' + dsType + ' is not refused');
+    const d = normalise(g); assert.equal(runChecks(layout(d), d).filter(f => f.code === 'blade-up').length, 0, dsType + ': the open blade has its room');
+    return (d.yards[0].fig.busZ || figs({ ...d.yards[0], fig: {} }).busZ) - figs({ ...d.yards[0], fig: {} }).busZ;
+  };
+  const cb = rise('cb'), vb = rise('vb'), kn = rise('kn');
+  assert.ok(cb === 0 && kn > 0 && kn < vb, `the busbar rises ${cb}, ${kn.toFixed(2)}, ${vb.toFixed(2)} m for a centre break, a knee type and a vertical break`);
+}
