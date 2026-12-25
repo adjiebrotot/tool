@@ -30,10 +30,10 @@
 import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { def, r2, Geo, interp, classOf, clearanceN, pedestal } from './common.js';
 import { pad as terminalPad } from './shapes.js';
-import { palmW, termT, cross4, gasMonitor } from './breakers.js';
+import { palmW, termT, gasMonitor } from './breakers.js';
 import { CREEP } from './instr.js';
 import { studR } from './breaker-dead-tank.js';
-import { place, rounded } from '../geo.js';
+import { place, rounded, norm, add } from '../geo.js';
 import { ductOf, levels, gearH, exitZ, go, joint, pipe, cover, run, bond, column, portal, portalHalf, setDown, LOWEST } from './gas-duct.js';
 
 const Z = [0, 0, 1], flat = q => { if (q) q.only2d = true; return q; }, rad = a => a * Math.PI / 180;
@@ -79,8 +79,8 @@ function bushing(g, b, d, P, s, k) {
   const rs = studR(P.Ir), Rs = head * 1.12 + 0.035, h0 = -0.035, h1 = 0.1;
   flat(g.cylAx(go(p2, d, h0), go(p2, d, h1), Rs, 'alu'));
   g.rev(p2, d, rounded([[-0.02, head - 0.006], [-0.02, head + 0.012], [h0, head + 0.014], [h0, Rs, 0.03], [h1, Rs, 0.03], [h1, rs + 0.045], [h1 + 0.015, rs + 0.03], [h1 + 0.015, rs], [TIP, rs], [TIP, 0]], 3), 'alu', 32);
-  const w = palmW(P.Ir), t = termT(P.Ir), four = P.Ir > 3150, L0 = rs + 0.012, T = [p3[0] - 0.12, p3[1], p3[2]];
-  const q = flat(g.box(T[0], T[1], T[2] - t, 0.24, w, t, 'alu'));
+  const w = palmW(P.Ir), t = termT(P.Ir), four = P.Ir > 3150, L0 = rs + 0.012, T = [p3[0] - 0.235, p3[1], p3[2]];   // (at the pad's outer edge, so a lug lies on its holes and a conductor going down clears it)
+  const q = flat(g.box(p3[0] - 0.12, T[1], T[2] - t, 0.24, w, t, 'alu'));
   q.phase = k;
   const holes = terminalPad(g, [p3[0] + L0, p3[1], p3[2] - t / 2], [-1, 0, 0], Z, 0.24 + L0, w, t, 'alu', { nx: four ? 4 : 2, ny: 2, p: 0.0445, r: 0.0072, back: L0 + rs });
   bolts(g, holes, Z, 0.012);
@@ -89,7 +89,8 @@ function bushing(g, b, d, P, s, k) {
     const Rr = 0.2 + 0.0004 * Um, rr = 0.04 + 0.0003 * (Um - 245), m = go(p2, d, 0.03);
     flat(g.ring(p2[0], p2[1], p2[2], Rr, 0.035));
     g.ringAx(m, d, Rr + 0.035 - rr, rr, 'alu', [12, 36]);
-    cross4(g, m, d, Rr + 0.035 - rr);
+    const R4 = Rr + 0.035 - rr, e = 0.022, u = norm([0, d[2], -d[1]]), v = norm(add([1, 0, 0], u));   // (square to a leaning bushing too)
+    g.ext(m, d, 0.008, [[e, e], [e, R4], [-e, R4], [-e, e], [-R4, e], [-R4, -e], [-e, -e], [-e, -R4], [e, -R4], [e, -e], [R4, -e], [R4, e]], 'alu', { u: v });
   }
   return T;
 }

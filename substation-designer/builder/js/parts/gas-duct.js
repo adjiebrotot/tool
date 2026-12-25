@@ -80,8 +80,9 @@ export function turn(g, p, u, v, D, { through = 'u', vent = false, bare = '' } =
 // An expansion joint from a along u, 2h long over its flanges: the bellows, tie rods and an earth strap across it
 export const BELLOWS = 0.42;
 export function bellows(g, a, u, D) {
-  const L = BELLOWS, b = go(a, u, L), n = 7, t = (L - 0.12) / n, r = D.r, R = D.R - 0.02, prof = [[0.05, r - 0.01]];
+  const L = BELLOWS, b = go(a, u, L), n = 7, t = (L - 0.12) / n, r = D.r, R = D.R - 0.02, prof = [[0.02, r], [0.05, r], [0.05, r - 0.01]];
   for (let i = 0; i < n; i++) prof.push([0.06 + t * i, r - 0.01], [0.06 + t * (i + 0.3), R - 0.02], [0.06 + t * (i + 0.7), R - 0.02], [0.06 + t * (i + 1), r - 0.01]);
+  prof.push([L - 0.05, r - 0.01], [L - 0.05, r], [L - 0.02, r]);   // (its necks welded into the flanges)
   flat(g.cylAx(go(a, u, 0.05), go(a, u, L - 0.05), R - 0.02, 'galv'));
   g.rev(a, u, prof, 'galv', 28);
   joint(g, a, u, D, D.R + 0.03);

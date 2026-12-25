@@ -309,7 +309,7 @@ export function drawInside(g, v, x, s, z0, r0, G, w) {
     for (const z of zs) {
       steel(g, [x - hw, sF, z - D.r - 0.09], [x + hw, sF, z - D.r - 0.09], S.pg, UP, 'steel', { holes: S.holes });
       const c = new Detail(g);
-      c.box(x, sF, z - D.r - 0.055, 0.8 * D.r, 0.08, 0.06, 'steel');
+      c.box(x, sF, z - D.r - 0.045, 0.8 * D.r, 0.08, 0.08, 'steel');
       c.rev([x, sF - 0.03, z], [0, 1, 0], [[0, D.r - 0.002], [0, D.r + 0.008], [0.06, D.r + 0.008], [0.06, D.r - 0.002]], 'galv', 28);
     }
   }
