@@ -13,7 +13,8 @@
      "cb": "the open blades swing across the bay, so it needs the widest phase spacing.",
      "db": "the blade opens at both ends and swings to either side of the pole.",
      "vb": "allows tight phase spacing, but needs height above it.",
-     "pg": "reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV."
+     "pg": "reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV.",
+     "kn": "the arm folds up over its own insulators, about two thirds as high as a vertical break."
     },
     "opts": [
      [
@@ -31,6 +32,10 @@
      [
       "pg",
       "Pantograph"
+     ],
+     [
+      "kn",
+      "Knee type"
      ]
     ],
     "text": false
@@ -802,6 +807,146 @@
      "H": 12.53
     },
     "glb": 2591536
+   },
+   "disconnector-knee-type-33kv": {
+    "variant": "knee-type",
+    "size": "33kv",
+    "title": "Disconnector, Knee type, 33 kV",
+    "P": {
+     "variant": "kn",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.45,
+     "A": 0.98,
+     "es": "none",
+     "earthA": "open",
+     "earthB": "open",
+     "horns": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc",
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 1.78,
+     "W": 5.01,
+     "H": 3.5
+    },
+    "glb": 1602096
+   },
+   "disconnector-knee-type-66kv": {
+    "variant": "knee-type",
+    "size": "66kv",
+    "title": "Disconnector, Knee type, 66 kV",
+    "P": {
+     "variant": "kn",
+     "state": "closed",
+     "supH": 2.5,
+     "insH": 0.77,
+     "A": 1.36,
+     "es": "none",
+     "earthA": "open",
+     "earthB": "open",
+     "horns": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc",
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 2.16,
+     "W": 6.21,
+     "H": 4.01
+    },
+    "glb": 1734172
+   },
+   "disconnector-knee-type-132kv": {
+    "variant": "knee-type",
+    "size": "132kv",
+    "title": "Disconnector, Knee type, 132 kV",
+    "P": {
+     "variant": "kn",
+     "state": "closed",
+     "supH": 2.7,
+     "insH": 1.5,
+     "A": 2.19,
+     "es": "none",
+     "earthA": "open",
+     "earthB": "open",
+     "horns": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc",
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 2.99,
+     "W": 8.23,
+     "H": 5.37
+    },
+    "glb": 1983744
+   },
+   "disconnector-knee-type-220kv": {
+    "variant": "knee-type",
+    "size": "220kv",
+    "title": "Disconnector, Knee type, 220 kV",
+    "P": {
+     "variant": "kn",
+     "state": "closed",
+     "supH": 3,
+     "insH": 2.3,
+     "A": 3.5,
+     "es": "none",
+     "earthA": "open",
+     "earthB": "open",
+     "horns": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "common",
+     "supStyle": "lattice",
+     "mat": "porc",
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 4.31,
+     "W": 11.25,
+     "H": 7.37
+    },
+    "glb": 2929148
+   },
+   "disconnector-knee-type-400kv": {
+    "variant": "knee-type",
+    "size": "400kv",
+    "title": "Disconnector, Knee type, 400 kV",
+    "P": {
+     "variant": "kn",
+     "state": "closed",
+     "supH": 3.5,
+     "insH": 3.65,
+     "A": 5,
+     "es": "none",
+     "earthA": "open",
+     "earthB": "open",
+     "horns": "none",
+     "Ir": 2000,
+     "Ik": 40,
+     "support": "individual",
+     "supStyle": "tube",
+     "mat": "porc",
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 5.83,
+     "W": 16.09,
+     "H": 9.98
+    },
+    "glb": 3572356
    }
   }
  },
@@ -8449,6 +8594,3172 @@
      "H": 6
     },
     "glb": 144012
+   }
+  }
+ },
+ "harmonic-filter-bank": {
+  "name": "Harmonic filter bank",
+  "desig": "Z1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "hv",
+    "label": "Voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mvar",
+    "label": "Rating",
+    "unit": "Mvar",
+    "tip": "At the power frequency, all three phases.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "ftype",
+    "label": "Filter type",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "single": "one harmonic, with the least loss.",
+     "double": "two harmonics on one HV capacitor.",
+     "hp": "the tuned order and all above it, at a higher loss.",
+     "c": "damps like a high-pass, with almost no loss at the power frequency."
+    },
+    "opts": [
+     [
+      "single",
+      "Single-tuned"
+     ],
+     [
+      "double",
+      "Double-tuned"
+     ],
+     [
+      "hp",
+      "High-pass"
+     ],
+     [
+      "c",
+      "C-type"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "h",
+    "label": "Tuned order",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "h2",
+    "label": "Second tuned order",
+    "unit": "",
+    "tip": "At least 3.5.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "q",
+    "label": "Quality factor",
+    "unit": "",
+    "tip": "The resistor over the reactor’s ohms at the tuned order. Lower damps a wider band.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "conn",
+    "label": "Star point",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "star",
+      "Unearthed"
+     ],
+     [
+      "estar",
+      "Earthed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mount",
+    "label": "Units mounted",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "upright",
+      "Upright"
+     ],
+     [
+      "edge",
+      "On edge"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fuse",
+    "label": "Unit protection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "fuseless",
+      "Fuseless strings"
+     ],
+     [
+      "int",
+      "Internally fused"
+     ],
+     [
+      "ext",
+      "External fuses"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "pitch",
+    "label": "Phase spacing",
+    "unit": "m",
+    "tip": "At least 3.7 m, for the air gaps and the coils.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fenceM",
+    "label": "Fence clearance",
+    "unit": "m",
+    "tip": "From the racks. At least 2.8 m.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "harmonic-filter-bank-c-type-10mvar-33kv": {
+    "variant": "c-type",
+    "size": "10mvar-33kv",
+    "title": "Harmonic filter bank, C-type, 10 Mvar 33 kV",
+    "P": {
+     "hv": 33,
+     "mvar": 10,
+     "ftype": "c",
+     "h": 3,
+     "h2": 5,
+     "q": 2,
+     "conn": "star",
+     "mount": "upright",
+     "fuse": "ext",
+     "pitch": 2,
+     "fenceM": 1.9
+    },
+    "dims": {
+     "L": 12.54,
+     "W": 11.24,
+     "H": 5.44
+    },
+    "glb": 6915340
+   },
+   "harmonic-filter-bank-c-type-50mvar-132kv": {
+    "variant": "c-type",
+    "size": "50mvar-132kv",
+    "title": "Harmonic filter bank, C-type, 50 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 50,
+     "ftype": "c",
+     "h": 3,
+     "h2": 5,
+     "q": 2,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 3.7,
+     "fenceM": 2.8
+    },
+    "dims": {
+     "L": 15.67,
+     "W": 15.4,
+     "H": 8.88
+    },
+    "glb": 12520660
+   },
+   "harmonic-filter-bank-c-type-100mvar-220kv": {
+    "variant": "c-type",
+    "size": "100mvar-220kv",
+    "title": "Harmonic filter bank, C-type, 100 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 100,
+     "ftype": "c",
+     "h": 3,
+     "h2": 5,
+     "q": 2,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 4.8,
+     "fenceM": 3.6
+    },
+    "dims": {
+     "L": 24.57,
+     "W": 19.5,
+     "H": 8.26
+    },
+    "glb": 18250812
+   },
+   "harmonic-filter-bank-single-tuned-10mvar-33kv": {
+    "variant": "single-tuned",
+    "size": "10mvar-33kv",
+    "title": "Harmonic filter bank, Single-tuned, 10 Mvar 33 kV",
+    "P": {
+     "hv": 33,
+     "mvar": 10,
+     "ftype": "single",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 3,
+     "conn": "star",
+     "mount": "upright",
+     "fuse": "ext",
+     "pitch": 1.9,
+     "fenceM": 1.9
+    },
+    "dims": {
+     "L": 10.37,
+     "W": 10.96,
+     "H": 3.4
+    },
+    "glb": 3708448
+   },
+   "harmonic-filter-bank-single-tuned-50mvar-132kv": {
+    "variant": "single-tuned",
+    "size": "50mvar-132kv",
+    "title": "Harmonic filter bank, Single-tuned, 50 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 50,
+     "ftype": "single",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 3,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 3.4,
+     "fenceM": 2.8
+    },
+    "dims": {
+     "L": 13.41,
+     "W": 14.48,
+     "H": 7.56
+    },
+    "glb": 8817220
+   },
+   "harmonic-filter-bank-single-tuned-100mvar-220kv": {
+    "variant": "single-tuned",
+    "size": "100mvar-220kv",
+    "title": "Harmonic filter bank, Single-tuned, 100 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 100,
+     "ftype": "single",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 3,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 4.75,
+     "fenceM": 3.6
+    },
+    "dims": {
+     "L": 21.48,
+     "W": 19.36,
+     "H": 6.94
+    },
+    "glb": 14040696
+   },
+   "harmonic-filter-bank-double-tuned-10mvar-33kv": {
+    "variant": "double-tuned",
+    "size": "10mvar-33kv",
+    "title": "Harmonic filter bank, Double-tuned, 10 Mvar 33 kV",
+    "P": {
+     "hv": 33,
+     "mvar": 10,
+     "ftype": "double",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 5,
+     "conn": "star",
+     "mount": "upright",
+     "fuse": "ext",
+     "pitch": 2.1,
+     "fenceM": 1.9
+    },
+    "dims": {
+     "L": 15.16,
+     "W": 12.14,
+     "H": 3.4
+    },
+    "glb": 7936196
+   },
+   "harmonic-filter-bank-double-tuned-50mvar-132kv": {
+    "variant": "double-tuned",
+    "size": "50mvar-132kv",
+    "title": "Harmonic filter bank, Double-tuned, 50 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 50,
+     "ftype": "double",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 5,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 3.85,
+     "fenceM": 2.8
+    },
+    "dims": {
+     "L": 17.78,
+     "W": 15.84,
+     "H": 7.56
+    },
+    "glb": 11662360
+   },
+   "harmonic-filter-bank-double-tuned-100mvar-220kv": {
+    "variant": "double-tuned",
+    "size": "100mvar-220kv",
+    "title": "Harmonic filter bank, Double-tuned, 100 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 100,
+     "ftype": "double",
+     "h": 4.7,
+     "h2": 6.7,
+     "q": 5,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 4.75,
+     "fenceM": 3.6
+    },
+    "dims": {
+     "L": 28.08,
+     "W": 19.36,
+     "H": 6.94
+    },
+    "glb": 19279748
+   },
+   "harmonic-filter-bank-high-pass-10mvar-33kv": {
+    "variant": "high-pass",
+    "size": "10mvar-33kv",
+    "title": "Harmonic filter bank, High-pass, 10 Mvar 33 kV",
+    "P": {
+     "hv": 33,
+     "mvar": 10,
+     "ftype": "hp",
+     "h": 10.8,
+     "h2": 12.8,
+     "q": 3,
+     "conn": "star",
+     "mount": "upright",
+     "fuse": "ext",
+     "pitch": 1.9,
+     "fenceM": 1.9
+    },
+    "dims": {
+     "L": 10.92,
+     "W": 10.96,
+     "H": 3.35
+    },
+    "glb": 4393416
+   },
+   "harmonic-filter-bank-high-pass-50mvar-132kv": {
+    "variant": "high-pass",
+    "size": "50mvar-132kv",
+    "title": "Harmonic filter bank, High-pass, 50 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 50,
+     "ftype": "hp",
+     "h": 10.8,
+     "h2": 12.8,
+     "q": 3,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 3.45,
+     "fenceM": 2.8
+    },
+    "dims": {
+     "L": 13.91,
+     "W": 14.64,
+     "H": 6.24
+    },
+    "glb": 8635976
+   },
+   "harmonic-filter-bank-high-pass-100mvar-220kv": {
+    "variant": "high-pass",
+    "size": "100mvar-220kv",
+    "title": "Harmonic filter bank, High-pass, 100 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 100,
+     "ftype": "hp",
+     "h": 10.8,
+     "h2": 12.8,
+     "q": 3,
+     "conn": "estar",
+     "mount": "edge",
+     "fuse": "fuseless",
+     "pitch": 4.75,
+     "fenceM": 3.6
+    },
+    "dims": {
+     "L": 17.05,
+     "W": 19.36,
+     "H": 9.58
+    },
+    "glb": 13091684
+   }
+  }
+ },
+ "statcom": {
+  "name": "STATCOM",
+  "desig": "STC1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mvar",
+    "label": "Rating (±)",
+    "unit": "Mvar",
+    "tip": "It gives and takes the same Mvar.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "Grid voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tr",
+    "label": "Coupling transformer",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "none": "the converter works at the yard's voltage, up to about 69 kV."
+    },
+    "opts": [
+     [
+      "own",
+      "Its own"
+     ],
+     [
+      "none",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "hvTerm",
+    "label": "HV connection",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "cable": "into a cable box on its transformer."
+    },
+    "opts": [
+     [
+      "bush",
+      "Open"
+     ],
+     [
+      "cable",
+      "Cable"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mv",
+    "label": "Converter bus voltage",
+    "unit": "kV",
+    "tip": "Sets the cells in series and the MV clearances. 8 to 36 kV is usual.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "house",
+    "label": "Converter in",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "cont": "one for each branch of the delta."
+    },
+    "opts": [
+     [
+      "hall",
+      "Building"
+     ],
+     [
+      "cont",
+      "Containers"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "xr",
+    "label": "Phase reactors",
+    "unit": "%",
+    "tip": "On the converter's rating. Sets the size of the coils.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "react",
+    "label": "Reactor halves",
+    "unit": "",
+    "tip": "Each branch has half its reactor at either end.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "stack",
+      "One on the other"
+     ],
+     [
+      "side",
+      "Side by side"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "coolers",
+    "label": "Dry coolers",
+    "unit": "",
+    "tip": "One more than the losses need by default.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "noise",
+    "label": "Noise screens",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "cool",
+      "Round the coolers"
+     ],
+     [
+      "all",
+      "Coolers and reactors"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "oil",
+    "label": "Transformer oil",
+    "unit": "L",
+    "tip": "Sets the fire separation G and the bund.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fire",
+    "label": "Transformer to converter",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "gap": "G is 10 m for its oil (IEC 61936-1).",
+     "wall": "the wall with the bushings, higher than the roof and wider than the hall."
+    },
+    "opts": [
+     [
+      "gap",
+      "Fire separation G"
+     ],
+     [
+      "wall",
+      "Fire wall"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fw",
+    "label": "Fire walls",
+    "unit": "",
+    "tip": "Needed at an end closer to a neighbour than the separation G.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ],
+     [
+      "both",
+      "Both ends"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "pitch",
+    "label": "Branch spacing",
+    "unit": "m",
+    "tip": "Keeps the coils 1.7 diameters apart by default.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hallH",
+    "label": "Hall height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hallD",
+    "label": "Valve hall depth",
+    "unit": "m",
+    "tip": "From the wall with the bushings to the service rooms.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "statcom-building-20mvar-33kv": {
+    "variant": "building",
+    "size": "20mvar-33kv",
+    "title": "STATCOM, In a building, ±20 Mvar 33 kV",
+    "P": {
+     "mvar": 20,
+     "hv": 33,
+     "tr": "none",
+     "hvTerm": "bush",
+     "mv": 8,
+     "house": "hall",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 2,
+     "noise": "none",
+     "oil": 13800,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.2,
+     "hallH": 7,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 34.41,
+     "W": 17.15,
+     "H": 7.65
+    },
+    "glb": 12610264
+   },
+   "statcom-building-100mvar-132kv": {
+    "variant": "building",
+    "size": "100mvar-132kv",
+    "title": "STATCOM, In a building, ±100 Mvar 132 kV",
+    "P": {
+     "mvar": 100,
+     "hv": 132,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 22,
+     "house": "hall",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 3,
+     "noise": "none",
+     "oil": 42700,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.2,
+     "hallH": 7.34,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 44.77,
+     "W": 17.15,
+     "H": 7.99
+    },
+    "glb": 17321436
+   },
+   "statcom-building-150mvar-220kv": {
+    "variant": "building",
+    "size": "150mvar-220kv",
+    "title": "STATCOM, In a building, ±150 Mvar 220 kV",
+    "P": {
+     "mvar": 150,
+     "hv": 220,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 27.5,
+     "house": "hall",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 3,
+     "noise": "none",
+     "oil": 73400,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.2,
+     "hallH": 7.49,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 47.76,
+     "W": 17.15,
+     "H": 8.72
+    },
+    "glb": 18434080
+   },
+   "statcom-building-300mvar-400kv": {
+    "variant": "building",
+    "size": "300mvar-400kv",
+    "title": "STATCOM, In a building, ±300 Mvar 400 kV",
+    "P": {
+     "mvar": 300,
+     "hv": 400,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 36,
+     "house": "hall",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 5,
+     "noise": "none",
+     "oil": 152900,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.2,
+     "hallH": 8.03,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 57.07,
+     "W": 18.05,
+     "H": 10.78
+    },
+    "glb": 22825996
+   },
+   "statcom-containers-20mvar-33kv": {
+    "variant": "containers",
+    "size": "20mvar-33kv",
+    "title": "STATCOM, In containers, ±20 Mvar 33 kV",
+    "P": {
+     "mvar": 20,
+     "hv": 33,
+     "tr": "none",
+     "hvTerm": "bush",
+     "mv": 8,
+     "house": "cont",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 2,
+     "noise": "none",
+     "oil": 13800,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 3.6,
+     "hallH": 7,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 29.3,
+     "W": 14.47,
+     "H": 6.14
+    },
+    "glb": 12574844
+   },
+   "statcom-containers-100mvar-132kv": {
+    "variant": "containers",
+    "size": "100mvar-132kv",
+    "title": "STATCOM, In containers, ±100 Mvar 132 kV",
+    "P": {
+     "mvar": 100,
+     "hv": 132,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 22,
+     "house": "cont",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 3,
+     "noise": "none",
+     "oil": 42700,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.4,
+     "hallH": 7,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 50.07,
+     "W": 15.27,
+     "H": 7.54
+    },
+    "glb": 18048892
+   },
+   "statcom-containers-150mvar-220kv": {
+    "variant": "containers",
+    "size": "150mvar-220kv",
+    "title": "STATCOM, In containers, ±150 Mvar 220 kV",
+    "P": {
+     "mvar": 150,
+     "hv": 220,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 27.5,
+     "house": "cont",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 3,
+     "noise": "none",
+     "oil": 73400,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.4,
+     "hallH": 7,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 53.06,
+     "W": 15.27,
+     "H": 8.72
+    },
+    "glb": 19168532
+   },
+   "statcom-containers-300mvar-400kv": {
+    "variant": "containers",
+    "size": "300mvar-400kv",
+    "title": "STATCOM, In containers, ±300 Mvar 400 kV",
+    "P": {
+     "mvar": 300,
+     "hv": 400,
+     "tr": "own",
+     "hvTerm": "bush",
+     "mv": 36,
+     "house": "cont",
+     "xr": 15,
+     "react": "stack",
+     "coolers": 5,
+     "noise": "none",
+     "oil": 152900,
+     "fire": "gap",
+     "fw": "none",
+     "pitch": 4.4,
+     "hallH": 7,
+     "hallD": 8
+    },
+    "dims": {
+     "L": 62.37,
+     "W": 18.05,
+     "H": 10.78
+    },
+    "glb": 23782340
+   }
+  }
+ },
+ "synchronous-condenser": {
+  "name": "Synchronous condenser",
+  "desig": "SC1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "hv",
+    "label": "Connection voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "mvar",
+    "label": "Rating, overexcited",
+    "unit": "Mvar",
+    "tip": "Underexcited it takes in about half of this.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tr",
+    "label": "Step-up transformer",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "own",
+      "Its own"
+     ],
+     [
+      "none",
+      "None, at the machine voltage"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ug",
+    "label": "Machine voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tmva",
+    "label": "Transformer rating",
+    "unit": "MVA",
+    "tip": "At least the rating of the machine.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "poles",
+    "label": "Poles",
+    "unit": "",
+    "tip": "1500 rev/min at 50 Hz, 1800 at 60 Hz.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "2",
+      "2, cylindrical rotor"
+     ],
+     [
+      "4",
+      "4, salient poles"
+     ],
+     [
+      "6",
+      "6, salient poles"
+     ],
+     [
+      "8",
+      "8, salient poles"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mws",
+    "label": "Flywheel energy",
+    "unit": "MWs",
+    "tip": "At rated speed, besides the rotor of the machine. 0 leaves the flywheel out.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cool",
+    "label": "Cooling",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "h2": "usual above 300 Mvar. The gas store makes a hazardous area round it."
+    },
+    "opts": [
+     [
+      "water",
+      "Closed air, water to dry coolers"
+     ],
+     [
+      "air",
+      "Open air through filters"
+     ],
+     [
+      "h2",
+      "Hydrogen, water to dry coolers"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "start",
+    "label": "Starting",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "sfc",
+      "Static frequency converter"
+     ],
+     [
+      "pony",
+      "Pony motor"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "house",
+    "label": "Housing",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "hall",
+      "Machine hall"
+     ],
+     [
+      "open",
+      "Outdoor machine, containers"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Hall length",
+    "unit": "m",
+    "tip": "The default leaves room to draw the rotor out through the end door.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Hall width",
+    "unit": "m",
+    "tip": "Without the electrical rooms beside it.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Eaves height",
+    "unit": "m",
+    "tip": "The default lets the crane pass over the busduct.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fire",
+    "label": "Transformer to hall",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "wall",
+      "Fire wall"
+     ],
+     [
+      "gap",
+      "Separation G kept"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "synchronous-condenser-hall-60mvar-132kv": {
+    "variant": "hall",
+    "size": "60mvar-132kv",
+    "title": "Synchronous condenser, Machine hall, 60 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 60,
+     "tr": "own",
+     "ug": 13.8,
+     "tmva": 70,
+     "poles": "4",
+     "mws": 350,
+     "cool": "water",
+     "start": "pony",
+     "house": "hall",
+     "L": 19.5,
+     "W": 12,
+     "H": 10,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 39.7,
+     "W": 21.3,
+     "H": 10.8
+    },
+    "glb": 8312260
+   },
+   "synchronous-condenser-hall-125mvar-220kv": {
+    "variant": "hall",
+    "size": "125mvar-220kv",
+    "title": "Synchronous condenser, Machine hall, 125 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 125,
+     "tr": "own",
+     "ug": 15,
+     "tmva": 145,
+     "poles": "4",
+     "mws": 750,
+     "cool": "water",
+     "start": "sfc",
+     "house": "hall",
+     "L": 20.5,
+     "W": 12.5,
+     "H": 10.6,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 41.54,
+     "W": 22.8,
+     "H": 11.42
+    },
+    "glb": 8887748
+   },
+   "synchronous-condenser-hall-250mvar-400kv": {
+    "variant": "hall",
+    "size": "250mvar-400kv",
+    "title": "Synchronous condenser, Machine hall, 250 Mvar 400 kV",
+    "P": {
+     "hv": 400,
+     "mvar": 250,
+     "tr": "own",
+     "ug": 18,
+     "tmva": 290,
+     "poles": "4",
+     "mws": 1500,
+     "cool": "water",
+     "start": "sfc",
+     "house": "hall",
+     "L": 24.5,
+     "W": 13,
+     "H": 12,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 48.1,
+     "W": 26.9,
+     "H": 12.84
+    },
+    "glb": 12367616
+   },
+   "synchronous-condenser-open-60mvar-132kv": {
+    "variant": "open",
+    "size": "60mvar-132kv",
+    "title": "Synchronous condenser, Open air, 60 Mvar 132 kV",
+    "P": {
+     "hv": 132,
+     "mvar": 60,
+     "tr": "own",
+     "ug": 13.8,
+     "tmva": 70,
+     "poles": "4",
+     "mws": 350,
+     "cool": "water",
+     "start": "pony",
+     "house": "open",
+     "L": 19.5,
+     "W": 12,
+     "H": 10,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 36.63,
+     "W": 19.07,
+     "H": 7.6
+    },
+    "glb": 7257604
+   },
+   "synchronous-condenser-open-125mvar-220kv": {
+    "variant": "open",
+    "size": "125mvar-220kv",
+    "title": "Synchronous condenser, Open air, 125 Mvar 220 kV",
+    "P": {
+     "hv": 220,
+     "mvar": 125,
+     "tr": "own",
+     "ug": 15,
+     "tmva": 145,
+     "poles": "4",
+     "mws": 750,
+     "cool": "water",
+     "start": "sfc",
+     "house": "open",
+     "L": 20.5,
+     "W": 12.5,
+     "H": 10.6,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 37.09,
+     "W": 22.33,
+     "H": 8.69
+    },
+    "glb": 7808064
+   },
+   "synchronous-condenser-open-250mvar-400kv": {
+    "variant": "open",
+    "size": "250mvar-400kv",
+    "title": "Synchronous condenser, Open air, 250 Mvar 400 kV",
+    "P": {
+     "hv": 400,
+     "mvar": 250,
+     "tr": "own",
+     "ug": 18,
+     "tmva": 290,
+     "poles": "4",
+     "mws": 1500,
+     "cool": "water",
+     "start": "sfc",
+     "house": "open",
+     "L": 24.5,
+     "W": 13,
+     "H": 12,
+     "fire": "wall"
+    },
+    "dims": {
+     "L": 42.36,
+     "W": 30.17,
+     "H": 10.75
+    },
+    "glb": 11169036
+   }
+  }
+ },
+ "noise-wall": {
+  "name": "Noise wall",
+  "desig": "NW1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "L",
+    "label": "Length",
+    "unit": "m",
+    "tip": "Between the middles of the walls.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Width",
+    "unit": "m",
+    "tip": "Between the middles of the walls.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Height",
+    "unit": "m",
+    "tip": "Above the tank and its coolers, or the hum passes over it.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "sideW",
+    "label": "Left side (−x)",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "lift": "steel panels between bolted posts, for the way the transformer leaves."
+    },
+    "opts": [
+     [
+      "wall",
+      "Wall"
+     ],
+     [
+      "lift",
+      "Wall that lifts out"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "sideE",
+    "label": "Right side (+x)",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "lift": "steel panels between bolted posts, for the way the transformer leaves."
+    },
+    "opts": [
+     [
+      "wall",
+      "Wall"
+     ],
+     [
+      "lift",
+      "Wall that lifts out"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "sideS",
+    "label": "Front side (−y)",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "lift": "steel panels between bolted posts, for the way the transformer leaves."
+    },
+    "opts": [
+     [
+      "wall",
+      "Wall"
+     ],
+     [
+      "lift",
+      "Wall that lifts out"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "sideN",
+    "label": "Back side (+y)",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "lift": "steel panels between bolted posts, for the way the transformer leaves."
+    },
+    "opts": [
+     [
+      "wall",
+      "Wall"
+     ],
+     [
+      "lift",
+      "Wall that lifts out"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "build",
+    "label": "Construction",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "steel": "about 25 dB through the panel. Not a fire wall.",
+     "conc": "from 180 mm it gives 2 h, on a side with no door and no louvre.",
+     "block": "from 200 mm it gives 2 h, on a side with no door and no louvre."
+    },
+    "opts": [
+     [
+      "steel",
+      "Steel panels between posts"
+     ],
+     [
+      "conc",
+      "Precast concrete panels"
+     ],
+     [
+      "block",
+      "Slotted masonry blocks"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "T",
+    "label": "Thickness",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "span",
+    "label": "Maximum post spacing",
+    "unit": "m",
+    "tip": "A taller wall or a wider spacing takes heavier posts.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lining",
+    "label": "Sound absorbing face",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "both": "for a wall between two transformers."
+    },
+    "opts": [
+     [
+      "in",
+      "Inner face"
+     ],
+     [
+      "both",
+      "Both faces"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "door",
+    "label": "Door",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "w",
+      "In the left side"
+     ],
+     [
+      "e",
+      "In the right side"
+     ],
+     [
+      "s",
+      "In the front"
+     ],
+     [
+      "n",
+      "In the back"
+     ],
+     [
+      "two",
+      "Two, at opposite corners"
+     ],
+     [
+      "none",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "air",
+    "label": "Air inlets",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "foot",
+      "Acoustic louvres along the foot"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "airH",
+    "label": "Louvre height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "finish",
+    "label": "Colour of the steel",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "grey",
+      "Light grey"
+     ],
+     [
+      "green",
+      "Grey green"
+     ]
+    ],
+    "text": false
+   }
+  ],
+  "files": {
+   "noise-wall-10x15m": {
+    "variant": "",
+    "size": "10x15m",
+    "title": "Noise wall, Steel panels, three sides, 10 × 15 m, 5 m high",
+    "P": {
+     "L": 10,
+     "W": 15,
+     "H": 5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "steel",
+     "T": 0.1,
+     "span": 3,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 11.34,
+     "W": 15.52,
+     "H": 5
+    },
+    "glb": 697496
+   },
+   "noise-wall-11x20m": {
+    "variant": "",
+    "size": "11x20m",
+    "title": "Noise wall, Steel panels, three sides, 11 × 20 m, 6.5 m high",
+    "P": {
+     "L": 11,
+     "W": 20,
+     "H": 6.5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "steel",
+     "T": 0.1,
+     "span": 3,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 12.39,
+     "W": 20.58,
+     "H": 6.5
+    },
+    "glb": 834296
+   },
+   "noise-wall-closed-10x15m": {
+    "variant": "closed",
+    "size": "10x15m",
+    "title": "Noise wall, Steel panels, closed, 10 × 15 m, 5 m high",
+    "P": {
+     "L": 10,
+     "W": 15,
+     "H": 5,
+     "sideW": "lift",
+     "sideE": "wall",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "steel",
+     "T": 0.1,
+     "span": 3,
+     "lining": "in",
+     "door": "two",
+     "air": "foot",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 12.16,
+     "W": 15.52,
+     "H": 5
+    },
+    "glb": 1000228
+   },
+   "noise-wall-closed-11x20m": {
+    "variant": "closed",
+    "size": "11x20m",
+    "title": "Noise wall, Steel panels, closed, 11 × 20 m, 6.5 m high",
+    "P": {
+     "L": 11,
+     "W": 20,
+     "H": 6.5,
+     "sideW": "lift",
+     "sideE": "wall",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "steel",
+     "T": 0.1,
+     "span": 3,
+     "lining": "in",
+     "door": "two",
+     "air": "foot",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 13.19,
+     "W": 20.58,
+     "H": 6.5
+    },
+    "glb": 1251472
+   },
+   "noise-wall-concrete-10x15m": {
+    "variant": "concrete",
+    "size": "10x15m",
+    "title": "Noise wall, Precast concrete, 10 × 15 m, 5 m high",
+    "P": {
+     "L": 10,
+     "W": 15,
+     "H": 5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "conc",
+     "T": 0.18,
+     "span": 4.5,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 11.4,
+     "W": 15.56,
+     "H": 5
+    },
+    "glb": 764612
+   },
+   "noise-wall-concrete-11x20m": {
+    "variant": "concrete",
+    "size": "11x20m",
+    "title": "Noise wall, Precast concrete, 11 × 20 m, 6.5 m high",
+    "P": {
+     "L": 11,
+     "W": 20,
+     "H": 6.5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "conc",
+     "T": 0.18,
+     "span": 4.5,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 12.43,
+     "W": 20.6,
+     "H": 6.5
+    },
+    "glb": 950604
+   },
+   "noise-wall-masonry-10x15m": {
+    "variant": "masonry",
+    "size": "10x15m",
+    "title": "Noise wall, Slotted masonry, 10 × 15 m, 5 m high",
+    "P": {
+     "L": 10,
+     "W": 15,
+     "H": 5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "block",
+     "T": 0.2,
+     "span": 4,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 11.37,
+     "W": 15.76,
+     "H": 5
+    },
+    "glb": 424704
+   },
+   "noise-wall-masonry-11x20m": {
+    "variant": "masonry",
+    "size": "11x20m",
+    "title": "Noise wall, Slotted masonry, 11 × 20 m, 6.5 m high",
+    "P": {
+     "L": 11,
+     "W": 20,
+     "H": 6.5,
+     "sideW": "lift",
+     "sideE": "open",
+     "sideS": "wall",
+     "sideN": "wall",
+     "build": "block",
+     "T": 0.2,
+     "span": 4,
+     "lining": "in",
+     "door": "w",
+     "air": "none",
+     "airH": 1,
+     "finish": "grey"
+    },
+    "dims": {
+     "L": 12.4,
+     "W": 20.88,
+     "H": 6.5
+    },
+    "glb": 485240
+   }
+  }
+ },
+ "phase-shifting-transformer": {
+  "name": "Phase-shifting transformer",
+  "desig": "PST1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "mva",
+    "label": "Rating",
+    "unit": "MVA",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hv",
+    "label": "Voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lv",
+    "label": "Load side",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "ang",
+    "label": "Phase shift, each way",
+    "unit": "°",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "kind",
+    "label": "Type",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "sym",
+      "Symmetrical, two cores"
+     ],
+     [
+      "quad",
+      "Quadrature booster, two cores"
+     ],
+     [
+      "hex",
+      "Symmetrical, single core"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "tanks",
+    "label": "Tanks",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "one",
+      "Both cores in one"
+     ],
+     [
+      "two",
+      "Series and exciting units apart"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "z",
+    "label": "Impedance at full shift",
+    "unit": "%",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "steps",
+    "label": "Tap steps, each way",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "cooling",
+    "label": "Cooling",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "ONAN",
+      "ONAN"
+     ],
+     [
+      "ONAF",
+      "ONAN/ONAF"
+     ],
+     [
+      "OFAF",
+      "OFAF"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cooler",
+    "label": "Coolers",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "rad",
+      "Radiators"
+     ],
+     [
+      "unit",
+      "Unit coolers"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Bushings and posts",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "L",
+    "label": "Tank length",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "W",
+    "label": "Tank width",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "H",
+    "label": "Tank height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "gap",
+    "label": "Between the tanks",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "hvS",
+    "label": "Bushing spacing",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "oil",
+    "label": "Oil volume",
+    "unit": "L",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "radN",
+    "label": "Radiator banks per end",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundM",
+    "label": "Bund margin",
+    "unit": "m",
+    "tip": "From the radiators to the inside of the bund wall.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fill",
+    "label": "Bund fill",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "stone": "oil fills only the voids, about 40% of the pit."
+    },
+    "opts": [
+     [
+      "grating",
+      "Stone on a grating, open pit"
+     ],
+     [
+      "stone",
+      "Pit filled with stone"
+     ],
+     [
+      "open",
+      "Open pit"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "water",
+    "label": "Water allowance",
+    "unit": "m³",
+    "tip": "Held besides 110% of the oil. 12 m³ is 20 minutes of fire water at 10 L/s.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "bundD",
+    "label": "Bund depth",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "fw",
+    "label": "Fire walls",
+    "unit": "",
+    "tip": "Needed at an end closer to a neighbour than the separation G.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ],
+     [
+      "both",
+      "Both ends"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwTo",
+    "label": "Fire wall up to",
+    "unit": "",
+    "tip": "At least the top of the conservator. The default adds 0.3 m.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "cons",
+      "Top of the conservator"
+     ],
+     [
+      "bush",
+      "Top of the bushings"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "fwH",
+    "label": "Fire wall height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Changes the drawn profile only.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "phase-shifting-transformer-150mva-132kv-single-core": {
+    "variant": "",
+    "size": "150mva-132kv-single-core",
+    "title": "Phase-shifting transformer, 150 MVA 132 kV, single core",
+    "P": {
+     "mva": 150,
+     "hv": 132,
+     "lv": 132,
+     "ang": 30,
+     "kind": "hex",
+     "tanks": "one",
+     "z": 4.7,
+     "steps": 16,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "mat": "porc",
+     "L": 7.51,
+     "W": 3.25,
+     "H": 3.96,
+     "gap": 2.6,
+     "hvS": 1.6,
+     "oil": 39400,
+     "radN": 2,
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 1.25,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 7.06,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 9.15,
+     "W": 14.31,
+     "H": 7.53
+    },
+    "glb": 4927612
+   },
+   "phase-shifting-transformer-200mva-132kv": {
+    "variant": "",
+    "size": "200mva-132kv",
+    "title": "Phase-shifting transformer, 200 MVA 132 kV",
+    "P": {
+     "mva": 200,
+     "hv": 132,
+     "lv": 132,
+     "ang": 30,
+     "kind": "sym",
+     "tanks": "one",
+     "z": 15.5,
+     "steps": 16,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "mat": "porc",
+     "L": 10.64,
+     "W": 3.4,
+     "H": 4.14,
+     "gap": 2.6,
+     "hvS": 1.6,
+     "oil": 74500,
+     "radN": 3,
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 1.65,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 7.62,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 9.3,
+     "W": 17.44,
+     "H": 7.71
+    },
+    "glb": 4685168
+   },
+   "phase-shifting-transformer-500mva-220kv": {
+    "variant": "",
+    "size": "500mva-220kv",
+    "title": "Phase-shifting transformer, 500 MVA 220 kV",
+    "P": {
+     "mva": 500,
+     "hv": 220,
+     "lv": 220,
+     "ang": 30,
+     "kind": "sym",
+     "tanks": "two",
+     "z": 15.5,
+     "steps": 16,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "mat": "porc",
+     "L": 9.23,
+     "W": 3.77,
+     "H": 4.82,
+     "gap": 2.6,
+     "hvS": 2.4,
+     "oil": 215000,
+     "radN": 3,
+     "bundM": 1.5,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 2.2,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 8.06,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 16.4,
+     "W": 16.03,
+     "H": 9.31
+    },
+    "glb": 10562968
+   },
+   "phase-shifting-transformer-1000mva-400kv": {
+    "variant": "",
+    "size": "1000mva-400kv",
+    "title": "Phase-shifting transformer, 1000 MVA 400 kV",
+    "P": {
+     "mva": 1000,
+     "hv": 400,
+     "lv": 400,
+     "ang": 30,
+     "kind": "sym",
+     "tanks": "two",
+     "z": 15.5,
+     "steps": 32,
+     "cooling": "ONAF",
+     "cooler": "rad",
+     "mat": "porc",
+     "L": 11.25,
+     "W": 4.2,
+     "H": 5.45,
+     "gap": 2.6,
+     "hvS": 4.72,
+     "oil": 448200,
+     "radN": 3,
+     "bundM": 3,
+     "fill": "grating",
+     "water": 12,
+     "bundD": 2.35,
+     "fw": "none",
+     "fwTo": "cons",
+     "fwH": 9,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 19.9,
+     "W": 21.05,
+     "H": 11.51
+    },
+    "glb": 11372812
+   }
+  }
+ },
+ "gas-to-air-bushings": {
+  "name": "Gas-to-air bushings",
+  "desig": "GAB1",
+  "kind": "item",
+  "params": [
+   {
+    "k": "hv",
+    "label": "Voltage",
+    "unit": "kV",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Sizes the stud and its pad.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "enc",
+    "label": "Enclosure",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "three",
+      "One for three phases"
+     ],
+     [
+      "single",
+      "One per phase"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "arr",
+    "label": "Arrangement",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "fan",
+      "Fan, outer two leaning"
+     ],
+     [
+      "row",
+      "Upright, in a row"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "poly",
+      "Composite (silicone)"
+     ],
+     [
+      "porc",
+      "Porcelain"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "creep",
+    "label": "Specific creepage",
+    "unit": "mm/kV",
+    "tip": "By pollution: 16 light, 20 medium, 25 heavy, 31 very heavy (IEC TS 60815-1).",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "gas",
+    "label": "Gas",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "air": "Enclosures about a quarter wider than for SF₆."
+    },
+    "opts": [
+     [
+      "sf6",
+      "SF₆"
+     ],
+     [
+      "c4",
+      "Fluoronitrile mixture"
+     ],
+     [
+      "air",
+      "Dry air"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "bushL",
+    "label": "Insulator length",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "pp",
+    "label": "Terminal spacing",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tilt",
+    "label": "Outer bushings lean",
+    "unit": "°",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "ductZ",
+    "label": "Clear height under duct",
+    "unit": "m",
+    "tip": "At least 3.5 m in the yard and 5.5 m over a road.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "termZ",
+    "label": "Terminal height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "supStyle",
+    "label": "Support steel",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "lattice",
+      "Lattice"
+     ],
+     [
+      "tube",
+      "Tubular"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Changes the drawn profile only.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "gas-to-air-bushings-66kv": {
+    "variant": "",
+    "size": "66kv",
+    "title": "Gas-to-air bushings, 66 kV",
+    "P": {
+     "hv": 66,
+     "Ir": 2000,
+     "enc": "three",
+     "arr": "fan",
+     "mat": "poly",
+     "creep": 25,
+     "gas": "sf6",
+     "bushL": 0.6,
+     "pp": 2,
+     "tilt": 45,
+     "ductZ": 3.9,
+     "termZ": 5.1,
+     "supStyle": "lattice",
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 2.49,
+     "W": 1.98,
+     "H": 5.48
+    },
+    "glb": 1001264
+   },
+   "gas-to-air-bushings-132kv": {
+    "variant": "",
+    "size": "132kv",
+    "title": "Gas-to-air bushings, 132 kV",
+    "P": {
+     "hv": 132,
+     "Ir": 3150,
+     "enc": "three",
+     "arr": "fan",
+     "mat": "poly",
+     "creep": 25,
+     "gas": "sf6",
+     "bushL": 1.26,
+     "pp": 3,
+     "tilt": 45,
+     "ductZ": 4.58,
+     "termZ": 6.35,
+     "supStyle": "lattice",
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 2.52,
+     "W": 3.07,
+     "H": 6.95
+    },
+    "glb": 1160500
+   },
+   "gas-to-air-bushings-220kv": {
+    "variant": "",
+    "size": "220kv",
+    "title": "Gas-to-air bushings, 220 kV",
+    "P": {
+     "hv": 220,
+     "Ir": 3150,
+     "enc": "single",
+     "arr": "row",
+     "mat": "poly",
+     "creep": 25,
+     "gas": "sf6",
+     "bushL": 1.98,
+     "pp": 4.5,
+     "tilt": 45,
+     "ductZ": 5.5,
+     "termZ": 9.25,
+     "supStyle": "lattice",
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 1.93,
+     "W": 9.67,
+     "H": 9.25
+    },
+    "glb": 2262892
+   },
+   "gas-to-air-bushings-400kv": {
+    "variant": "",
+    "size": "400kv",
+    "title": "Gas-to-air bushings, 400 kV",
+    "P": {
+     "hv": 400,
+     "Ir": 3150,
+     "enc": "single",
+     "arr": "row",
+     "mat": "poly",
+     "creep": 25,
+     "gas": "sf6",
+     "bushL": 3.3,
+     "pp": 7.5,
+     "tilt": 45,
+     "ductZ": 5.48,
+     "termZ": 11.3,
+     "supStyle": "lattice",
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 2.03,
+     "W": 15.81,
+     "H": 11.3
+    },
+    "glb": 2790432
+   },
+   "gas-to-air-bushings-500kv": {
+    "variant": "",
+    "size": "500kv",
+    "title": "Gas-to-air bushings, 500 kV",
+    "P": {
+     "hv": 500,
+     "Ir": 3150,
+     "enc": "single",
+     "arr": "row",
+     "mat": "poly",
+     "creep": 25,
+     "gas": "sf6",
+     "bushL": 3.83,
+     "pp": 9,
+     "tilt": 45,
+     "ductZ": 5.48,
+     "termZ": 11.85,
+     "supStyle": "lattice",
+     "shedPitch": 50
+    },
+    "dims": {
+     "L": 2.03,
+     "W": 18.91,
+     "H": 11.85
+    },
+    "glb": 3322244
+   }
+  }
+ },
+ "hybrid-switchgear-module": {
+  "name": "Hybrid switchgear module",
+  "desig": "Q0",
+  "kind": "bay",
+  "params": [
+   {
+    "k": "state",
+    "label": "Breaker, normally",
+    "unit": "",
+    "tip": "Marked N.O. on the drawings when open.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "Ir",
+    "label": "Rated current",
+    "unit": "A",
+    "tip": "Of the breaker, the switches and the bushings alike. Makers go to 5000 A.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "Isc",
+    "label": "Short-circuit breaking current",
+    "unit": "kA",
+    "tip": "Also what its switches carry for a short time. Preferred: 31.5, 40, 50, 63 kA.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "sides",
+    "label": "Disconnectors",
+    "unit": "",
+    "tip": "Each is combined with an earthing switch for the breaker's side of it.",
+    "tipOpts": {
+     "a": "the line side needs a disconnector of its own in the bay.",
+     "b": "the busbar side needs disconnectors of its own in the bay, one for each busbar."
+    },
+    "opts": [
+     [
+      "both",
+      "Both sides"
+     ],
+     [
+      "a",
+      "Busbar side"
+     ],
+     [
+      "b",
+      "Line side"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "swA",
+    "label": "Busbar side, normally",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "earthed",
+      "Earthed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "swB",
+    "label": "Line side, normally",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "earthed",
+      "Earthed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "es",
+    "label": "Line earthing switch",
+    "unit": "",
+    "tip": "Earths the circuit. It can close onto a live one without damage.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "b",
+      "Fast acting"
+     ],
+     [
+      "none",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "earthB",
+    "label": "Line earthing, normally",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "closed",
+      "Closed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "cts",
+    "label": "Current transformers",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "both": "the zones of the busbar and the line overlap across the breaker."
+    },
+    "opts": [
+     [
+      "b",
+      "Line side"
+     ],
+     [
+      "a",
+      "Busbar side"
+     ],
+     [
+      "both",
+      "Both sides"
+     ],
+     [
+      "none",
+      "None"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "ratio",
+    "label": "CT ratio",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "cores",
+    "label": "CT cores",
+    "unit": "",
+    "tip": "Class of each, on each side that has them. Five fit at most.",
+    "tipOpts": null,
+    "opts": null,
+    "text": true
+   },
+   {
+    "k": "frame",
+    "label": "Poles",
+    "unit": "",
+    "tip": "Usually common up to 245 kV.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "common",
+      "Common frame"
+     ],
+     [
+      "pole",
+      "A frame per pole"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mech",
+    "label": "Breaker drive",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "pole": "needed for single-pole reclosing."
+    },
+    "opts": [
+     [
+      "common",
+      "One for three poles"
+     ],
+     [
+      "pole",
+      "One per pole"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "mat",
+    "label": "Insulation",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "porc",
+      "Porcelain"
+     ],
+     [
+      "poly",
+      "Composite (silicone)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "bushL",
+    "label": "Bushing length",
+    "unit": "m",
+    "tip": "A little over the strike distance to ground.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tilt",
+    "label": "Bushing tilt",
+    "unit": "°",
+    "tip": "Of each bushing from the pole's upright, along the bay.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "pp",
+    "label": "Pole spacing",
+    "unit": "m",
+    "tip": "Of the tanks, closer than the yard's phase spacing.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "lean",
+    "label": "Outer pole lean",
+    "unit": "°",
+    "tip": "Of the whole pole, to bring its terminals to the yard's phase spacing.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "tankZ",
+    "label": "Tank axis height",
+    "unit": "m",
+    "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "shedPitch",
+    "label": "Shed pitch",
+    "unit": "mm",
+    "tip": "Changes the drawn profile only.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   }
+  ],
+  "files": {
+   "hybrid-switchgear-module-both-sides-66kv": {
+    "variant": "both-sides",
+    "size": "66kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 66 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 0.75,
+     "tilt": 18,
+     "pp": 0.85,
+     "lean": 30,
+     "tankZ": 2.2,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 2.73,
+     "W": 4.22,
+     "H": 4.55
+    },
+    "glb": 2106572
+   },
+   "hybrid-switchgear-module-both-sides-132kv": {
+    "variant": "both-sides",
+    "size": "132kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 132 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 1.4,
+     "tilt": 18,
+     "pp": 1.45,
+     "lean": 29.5,
+     "tankZ": 2.35,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 3.26,
+     "W": 6.21,
+     "H": 5.54
+    },
+    "glb": 2269500
+   },
+   "hybrid-switchgear-module-both-sides-220kv": {
+    "variant": "both-sides",
+    "size": "220kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 220 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 2,
+     "tilt": 18,
+     "pp": 2.5,
+     "lean": 30,
+     "tankZ": 2.6,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 4.16,
+     "W": 9.52,
+     "H": 6.66
+    },
+    "glb": 2660288
+   },
+   "hybrid-switchgear-module-both-sides-400kv": {
+    "variant": "both-sides",
+    "size": "400kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 400 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "pole",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 3.2,
+     "tilt": 18,
+     "pp": 4.7,
+     "lean": 0,
+     "tankZ": 3.05,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 5.84,
+     "W": 17.85,
+     "H": 8.78
+    },
+    "glb": 3297936
+   },
+   "hybrid-switchgear-module-busbar-side-66kv": {
+    "variant": "busbar-side",
+    "size": "66kv",
+    "title": "Hybrid switchgear module, Disconnector on the busbar side, 66 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "a",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "none",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 0.75,
+     "tilt": 18,
+     "pp": 1,
+     "lean": 29.5,
+     "tankZ": 2.2,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 2.54,
+     "W": 4.49,
+     "H": 4.55
+    },
+    "glb": 1753196
+   },
+   "hybrid-switchgear-module-busbar-side-132kv": {
+    "variant": "busbar-side",
+    "size": "132kv",
+    "title": "Hybrid switchgear module, Disconnector on the busbar side, 132 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "a",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "none",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 1.4,
+     "tilt": 18,
+     "pp": 1.65,
+     "lean": 29,
+     "tankZ": 2.35,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 3.02,
+     "W": 6.57,
+     "H": 5.54
+    },
+    "glb": 1916132
+   },
+   "hybrid-switchgear-module-busbar-side-220kv": {
+    "variant": "busbar-side",
+    "size": "220kv",
+    "title": "Hybrid switchgear module, Disconnector on the busbar side, 220 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "a",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "none",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 2,
+     "tilt": 18,
+     "pp": 2.75,
+     "lean": 29.5,
+     "tankZ": 2.6,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 3.84,
+     "W": 9.96,
+     "H": 6.66
+    },
+    "glb": 2306928
+   },
+   "hybrid-switchgear-module-busbar-side-400kv": {
+    "variant": "busbar-side",
+    "size": "400kv",
+    "title": "Hybrid switchgear module, Disconnector on the busbar side, 400 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "a",
+     "swA": "closed",
+     "swB": "closed",
+     "es": "none",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "pole",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 3.2,
+     "tilt": 18,
+     "pp": 5,
+     "lean": 0,
+     "tankZ": 3.05,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 5.4,
+     "W": 17.85,
+     "H": 8.78
+    },
+    "glb": 2885784
    }
   }
  }

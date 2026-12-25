@@ -113,7 +113,7 @@ def({
     { k: 'coolers', label: 'Dry coolers', min: 2, max: 10, step: 1, def: (c, P) => coolersFor(P.mvar), tip: 'One more than the losses need by default.' },
     { k: 'noise', label: 'Noise screens', opts: [['none', 'None'], ['cool', 'Round the coolers'], ['all', 'Coolers and reactors']], def: () => 'none' },
     { k: 'oil', label: 'Transformer oil', unit: 'L', min: 1000, max: 300000, step: 100, def: (c, P) => txOil(P.mvar, P.hv, P.mv, 'YNd1'), when: ownTx, tip: 'Sets the fire separation G and the bund.' },
-    { k: 'fire', label: 'Transformer to converter', opts: [['gap', 'Fire separation G'], ['wall', 'Fire wall']], def: () => 'gap', when: ownTx, tipOpts: P => ({ gap: 'G is ' + oilClearance(P.oil).other + ' m for its oil (IEC 61936-1).', wall: 'the wall with the bushings, higher than the roof and wider than the hall.' }) },
+    { k: 'fire', label: 'Transformer to converter', opts: [['gap', 'Fire separation G'], ['wall', 'Fire wall']], def: () => 'gap', when: ownTx, tipOpts: (P, c) => ({ gap: 'G is ' + oilClearance(P.oil).other + ' m for its oil (' + (c && c.basis === 'au' ? 'AS 2067' : 'IEC 61936-1') + ').', wall: 'the wall with the bushings, higher than the roof and wider than the hall.' }) },
     { ...FW, when: ownTx },
     { k: 'pitch', label: 'Branch spacing', unit: 'm', min: 2.5, max: 14, step: 0.1, def: (c, P) => Math.ceil(pitchMin(P) * 10 - 1e-6) / 10, tip: 'Keeps the coils 1.7 diameters apart by default.' },
     { k: 'hallH', label: 'Hall height', unit: 'm', min: 5, max: 16, step: 0.1, def: (c, P) => r2(Math.max(7, heights(P).zw + 2.6)), when: P => P.house === 'hall' },

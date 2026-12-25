@@ -4,7 +4,7 @@
 assumptions and limits. Run `node substation-designer/_audit/arrangements.mjs` for the site,
 bus selection, shunt taps, neutral assignment and clearance regression cases.
 
-[Component audit](component-review.md) covers the dimensional basis and the checks for all 34 types.
+[Component audit](component-review.md) covers the dimensional basis and the checks for all 41 types.
 Run `node substation-designer/_audit/components.mjs` from the repo root to test parameters,
 orthographic projections, mechanisms, connections and published dimensions without a browser.
 
@@ -90,6 +90,12 @@ east and west stand in line at both ends of the 132 kV busbar with the transform
 template edited on the diagram (a line bay put in between its first bays, a transformer on its
 busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
 what was added placed, and the transformers no edit touched where they stood.
+
+Run `node substation-designer/_audit/plant.mjs [template ...] [type ...]` (no browser, about a minute a
+template) after a change to a piece of plant's size, to where a new bay goes, or to what the refit and Arrange
+do with it: each type of plant (transformers, reactor, capacitor and filter banks, STATCOM, synchronous
+condenser) is dropped on the first busbar of every switchyard with a new bay for it, then arranged. It must reach its
+bay, add no error finding, stand on ground of its own, and leave no kiosk or pole inside a bay's equipment.
 
 Run `node substation-designer/_audit/threewinding.mjs` (no browser, about half a minute) after a change
 to `builder/js/windings.js`, to `parts/three-winding-transformer.js` or to what Arrange does with a lower

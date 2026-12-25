@@ -81,7 +81,7 @@ const SCENES = {
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
   hfilter: { where: 'a 132 kV harmonic filter bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'hfilter', x: 29 }]) },
   statcom: { where: 'a 132 kV STATCOM bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'statcom', 47.5) },
-  syncon: { where: 'a 132 kV synchronous condenser bay', pieces: TX_BAY.filter(p => !['ner', 'tx'].includes(p.t)).concat([{ t: 'syncon', x: 42.5 }]) },
+  syncon: { where: 'a 132 kV synchronous condenser bay', pieces: TX_BAY.filter(p => !['ner', 'tx'].includes(p.t)).concat([{ t: 'syncon', x: 43.5 }]) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
   hfilter: 'hfilter',
@@ -212,9 +212,11 @@ function section(S, C) {
   const x0 = Math.min(B.x0, -2.5) - (S.hall ? 4 : 1.2), x1 = B.x1 + (S.out ? 7.5 : 1.5), top = Math.max(B.y1, busC[1]) + 0.6;
   // Each name right above its piece, lifted a row at a time until it clears the pieces and the
   // names and leaders placed before it
-  const labs = pcs.map(p => ({ n: p.n || NAME[p.t], x: (p.bb.x0 + p.bb.x1) / 2, y: p.bb.y1, me: p.me, up: p.up || 0 }));
+  // (a piece turned to the line is named over its bushings, where it is tallest)
+  const mid = p => (p.turn ? p.term.L[0] : (p.bb.x0 + p.bb.x1) / 2);
+  const labs = pcs.map(p => ({ n: p.n || NAME[p.t], x: mid(p), y: p.bb.y1, me: p.me, up: p.up || 0 }));
   labs.sort((a, b) => a.y - b.y);
-  const W = (x1 - x0) * k, placed = pcs.map(p => ({ a: (p.bb.x0 - x0) * k, b: (p.bb.x1 - x0) * k, t: (top - p.bb.y1) * k, u: (top - Math.max(0, p.bb.y0)) * k, x: (p.bb.x0 + p.bb.x1) / 2 }));
+  const W = (x1 - x0) * k, placed = pcs.map(p => ({ a: (p.bb.x0 - x0) * k, b: (p.bb.x1 - x0) * k, t: (top - p.bb.y1) * k, u: (top - Math.max(0, p.bb.y0)) * k, x: mid(p) }));
   for (const L of labs) {
     const w = L.n.length * (L.me ? 7.6 : 6.8) + 10;
     L.px = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, (L.x - x0) * k));

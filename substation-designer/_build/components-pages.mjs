@@ -23,7 +23,7 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-22', EDITED = '2026-12-24';
+const DATE = '2026-12-22', EDITED = '2026-12-25';
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
 const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));

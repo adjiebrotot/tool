@@ -302,5 +302,78 @@
   "where": null,
   "named": [],
   "sym": null
+ },
+ "hybrid-switchgear-module": {
+  "where": "a 132 kV overhead line bay",
+  "named": [
+   "Surge arrester",
+   "Post insulator",
+   "CVT",
+   "Line trap",
+   "Gantry",
+   "Busbar"
+  ],
+  "sym": "<polyline class=\"sd-eq sd-l\" points=\"4,5.16 4,1.94\"/><polyline class=\"sd-eq sd-l\" points=\"4,1.94 4,0.84\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,1.46 4.48,2.42\"/><polyline class=\"sd-eq sd-l\" points=\"3.52,2.42 4.48,1.46\"/><polyline class=\"sd-thin sd-l\" points=\"2.37,0.94 5.63,0.94 5.63,5.06 2.37,5.06 2.37,0.94\" stroke-dasharray=\"2.4 0.7 0.4 0.7\"/>"
+ },
+ "gas-to-air-bushings": {
+  "where": "a 132 kV GIS line feeder, outside the switchgear building",
+  "named": [
+   "Surge arrester",
+   "Gantry"
+  ],
+  "sym": "<polyline class=\"sd-cond sd-l\" points=\"4,5.2 4,1.68\"/><polyline class=\"sd-eq sd-l\" points=\"3.62,5.01 3.62,1.68\"/><polyline class=\"sd-eq sd-l\" points=\"4.38,5.01 4.38,1.68\"/><polyline class=\"sd-eq sd-l\" points=\"3.42,1.68 4.58,1.68 4,0.72 3.42,1.68\"/>"
+ },
+ "phase-shifting-transformer": {
+  "where": "a 132 kV line with a phase-shifting transformer in it",
+  "named": [
+   "Surge arrester",
+   "Post insulator",
+   "Disconnector",
+   "Current transformer",
+   "Circuit breaker",
+   "Gantry",
+   "Busbar"
+  ],
+  "sym": "<circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"2.02\" r=\"1.62\"/><circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"4.36\" r=\"1.62\"/><polyline class=\"sd-eq sd-l\" points=\"2.13,5.06 5.87,1.32\"/><polygon class=\"sd-lvl\" points=\"5.98,1.21 5.12,1.17 5.73,2.07\"/>"
+ },
+ "harmonic-filter-bank": {
+  "where": "a 132 kV harmonic filter bay",
+  "named": [
+   "Post insulator",
+   "Disconnector",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
+  ],
+  "sym": "<polyline class=\"sd-cond sd-l\" points=\"3.4,0.5 3.4,1.3\"/><polyline class=\"sd-eq sd-l\" points=\"2.68,1.3 4.12,1.3\"/><polyline class=\"sd-eq sd-l\" points=\"2.68,1.78 4.12,1.78\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,1.78 3.4,2.26\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,2.26 3.4,2.74\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,2.74 3.51,2.76 3.61,2.83 3.68,2.93 3.7,3.04 3.68,3.15 3.61,3.25 3.51,3.32 3.4,3.34 3.51,3.36 3.61,3.43 3.68,3.53 3.7,3.64 3.68,3.75 3.61,3.85 3.51,3.92 3.4,3.94 3.51,3.96 3.61,4.03 3.68,4.13 3.7,4.24 3.68,4.35 3.61,4.45 3.51,4.52 3.4,4.54\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,4.54 3.4,5.02\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,2.26 5.16,2.26\"/><polyline class=\"sd-eq sd-l\" points=\"5.16,5.02 3.4,5.02\"/><polyline class=\"sd-eq sd-l\" points=\"5.16,2.26 5.16,2.84\"/><polyline class=\"sd-eq sd-l\" points=\"4.8,2.84 5.52,2.84 5.52,4.44 4.8,4.44 4.8,2.84\"/><polyline class=\"sd-eq sd-l\" points=\"5.16,4.44 5.16,5.02\"/><polyline class=\"sd-eq sd-l\" points=\"3.4,5.02 3.4,5.82\"/>"
+ },
+ "statcom": {
+  "where": "a 132 kV STATCOM bay",
+  "named": [
+   "Surge arrester",
+   "Post insulator",
+   "Disconnector",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
+  ],
+  "sym": "<polyline class=\"sd-cond sd-l\" points=\"4,0.5 4,0.81\"/><polyline class=\"sd-eq sd-l\" points=\"4,0.81 4.1,0.83 4.18,0.89 4.24,0.97 4.26,1.07 4.24,1.17 4.18,1.25 4.1,1.31 4,1.33 4.1,1.35 4.18,1.4 4.24,1.49 4.26,1.59 4.24,1.68 4.18,1.77 4.1,1.82 4,1.84 4.1,1.86 4.18,1.92 4.24,2 4.26,2.1 4.24,2.2 4.18,2.28 4.1,2.34 4,2.36\"/><polyline class=\"sd-eq sd-l\" points=\"4,2.36 4,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"2.82,2.61 5.18,2.61 5.18,4.96 2.82,4.96 2.82,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"2.82,4.96 5.18,2.61\"/><polyline class=\"sd-eq sd-l\" points=\"3.01,3.23 3.09,3.13 3.16,3.05 3.24,3.03 3.32,3.05 3.4,3.13 3.47,3.23 3.55,3.33 3.63,3.4 3.71,3.43 3.78,3.4 3.86,3.33 3.94,3.23\"/><polyline class=\"sd-eq sd-l\" points=\"4.22,4.22 4.96,4.22\"/><polyline class=\"sd-eq sd-l\" points=\"4.22,4.53 4.96,4.53\"/><polyline class=\"sd-eq sd-l\" points=\"4,4.96 4,5.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.44,5.24 4.56,5.24\"/><polyline class=\"sd-eq sd-l\" points=\"3.44,5.55 4.56,5.55\"/>"
+ },
+ "synchronous-condenser": {
+  "where": "a 132 kV synchronous condenser bay",
+  "named": [
+   "Surge arrester",
+   "Post insulator",
+   "Disconnector",
+   "Current transformer",
+   "Circuit breaker",
+   "Busbar"
+  ],
+  "sym": "<circle class=\"sd-eq sd-l\" cx=\"4\" cy=\"3\" r=\"2.2\"/><polyline class=\"sd-eq sd-l\" points=\"3.08,3 3.19,2.83 3.31,2.69 3.42,2.59 3.54,2.56 3.65,2.59 3.77,2.69 3.88,2.83 4,3 4.12,3.17 4.23,3.31 4.35,3.41 4.46,3.44 4.58,3.41 4.69,3.31 4.81,3.17 4.92,3\"/>"
+ },
+ "noise-wall": {
+  "where": null,
+  "named": [],
+  "sym": null
  }
 }

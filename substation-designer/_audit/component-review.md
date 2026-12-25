@@ -2,7 +2,7 @@
 
 ## Drawing basis
 
-The 34 component definitions support typical outdoor air-insulated substation layouts. The catalogue publishes 28 equipment types in 151 configurations. The builder also includes conductors, earthing transformers, barrier fences, roads, cable trenches and duct crossings.
+The 41 component definitions support typical outdoor air-insulated substation layouts. The catalogue publishes 35 equipment types in 207 configurations. The builder also includes conductors, earthing transformers, barrier fences, roads, cable trenches and duct crossings.
 
 Model coordinates are in metres at full size. The component SVG and 2D DXF label the projected envelope in millimetres. Heights start at finished ground level. A plan envelope includes the swing arcs and footing outlines drawn in that view. The overall envelope can exceed an individual part's nominal size. For example, the 10 m fire wall has a 10.4 m foundation. Read the component parameter for the wall length.
 
