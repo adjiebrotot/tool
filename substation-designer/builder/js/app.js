@@ -20,7 +20,7 @@ import { isIndoor } from './indoor.js';
 import { isTx } from './windings.js';
 import { earthed } from './fixes.js';
 import * as SL from './sldedit.js';
-import { takesBushings } from './gasduct.js';
+import { takesBushings, hallAt } from './gasduct.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit } from './refit.js';
 import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
@@ -813,6 +813,7 @@ app.addPart = function (part) {
   else if (part.kind === 'yard') app.addYard();
   else if (part.kind === 'eq') app.addEquipment(part.type);
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type);
+  else if (part.kind === 'item' && part.type === 'gab' && selBay()) { const g = SL.bushingsAt(app.d, findAny(app.d, app.sel), [0, 0]); if (g && g.sl) planSl(part, g.sl); else toast(g ? g.warn : 'They go on the end of a line panel.', 'warn'); }
   else if (part.kind === 'item') app.addItem(part.type);
 };
 
@@ -924,7 +925,11 @@ function dropTarget(part, at) {
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
   if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (isTx(f.item.type) || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
-  if (part.kind === 'item' && part.type === 'gab') { const g = SL.bushingsAt(app.d, f, at.m); if (g) return g; }
+  if (part.kind === 'item' && part.type === 'gab') {
+    // (on the lettering of a panel or on the floor beside the row: the nearest panel of that hall)
+    const y = hallAt(app.S, app.d, at.m), g = SL.bushingsAt(app.d, f, at.m) || (y && SL.bushingsAt(app.d, { kind: 'yard', yard: y }, at.m));
+    if (g) return g;
+  }
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };

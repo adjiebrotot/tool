@@ -5,7 +5,9 @@ import { clearanceN } from '../../builder/js/parts/common.js';
 import { TEMPLATES, generate } from '../../builder/js/generator.js';
 import { layout } from '../../builder/js/layout.js';
 import { ruleIssues } from '../../builder/js/rules.js';
-import { applyDrop } from '../../builder/js/sldedit.js';
+import { applyDrop, bushingsAt } from '../../builder/js/sldedit.js';
+import { hallAt } from '../../builder/js/gasduct.js';
+import { addItem } from '../../builder/js/edit.js';
 import { arrange } from '../../builder/js/arrange.js';
 import { schedule } from '../../builder/js/schedule.js';
 import { addWire } from '../../builder/js/conductors.js';
@@ -75,6 +77,13 @@ const codes = (d, S = layout(d)) => ruleIssues(d, S).filter(f => f.level !== 'in
   const rows = schedule(S, d); assert.equal(rows.filter(r => r.item === 'Gas-insulated busduct outside the building').length, 4); assert.equal(rows.find(r => r.item === 'Gas-to-air bushings').qty, 4);
   // Arrange leaves them where they are
   const at = JSON.stringify(d.items.filter(i => i.type === 'gab')); delete d.arr; arrange(d); assert.equal(JSON.stringify(d.items.filter(i => i.type === 'gab')), at); }
+
+// Put down on the plan: in the hall it goes on the nearest line panel, on open ground it is for the GIS, not the nearer 20 kV gear, and faces the hall
+{ const { d, y } = gis(), S = layout(d), H = S.yards.find(v => v.id === y.id).house, mid = [0, 1].map(i => H.reduce((a, q) => a + q[i], 0) / 4), mv = d.yards.find(v => v.kv === 20);
+  assert.equal(hallAt(S, d, mid), y); assert.equal(hallAt(S, d, [mid[0], 5]), null);
+  assert.equal(bushingsAt(d, { kind: 'yard', yard: y }, mid).sl.kind, 'feed'); assert.ok(bushingsAt(d, { kind: 'yard', yard: mv }, mid).warn);
+  for (const [at, rot] of [[[mid[0], 10], 90], [[mid[0] + 25, 60], 270]]) { const id = addItem(d, 'gab', ...at, { noCheck: true }), it = d.items.find(q => q.id === id); assert.equal(it.yard, y.id); assert.equal(it.rot, rot); }
+}
 
 // What can be wrong, each with its finding
 { const { d, y } = gis(), id = drop(d, 'b0'), it = d.items.find(q => q.id === id), has = (c, f) => { const D = structuredClone(d); f(D, D.items.find(q => q.id === id), D.yards.find(v => v.id === y.id)); assert.ok(codes(D).includes(c), c); };

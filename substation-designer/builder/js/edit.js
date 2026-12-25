@@ -11,7 +11,7 @@ import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ri
 import { isLow, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
-import { spotFor } from './gasduct.js';
+import { spotFor, facing } from './gasduct.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
@@ -744,6 +744,8 @@ export function addItem(d, type, x, y, opts = {}) {
     for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd; } }
     if (best) it.yard = best.id;
   }
+  // (gas-to-air bushings are for the GIS they are put down by, and face its hall)
+  if (type === 'gab') { const g = facing(d, it.x, it.y); if (g) { it.yard = g.yard.id; if (opts.rot == null) it.rot = g.rot; } }
   // (a kiosk serves the bay it is put down by)
   if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
   // (a gate goes in the fence it is put down by, made as that fence is)

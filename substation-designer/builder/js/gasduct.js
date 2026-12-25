@@ -13,7 +13,7 @@ import { portal, portalHalf, setDown, wallSeal, run, joint, cover, pipe, bond, e
 import { Detail } from './parts/detail.js';
 import { steel, rhs } from './parts/shapes.js';
 import { classOf, clearanceN } from './classes.js';
-import { gearOf, isIndoor } from './indoor.js';
+import { gearOf, isIndoor, lineup } from './indoor.js';
 
 const SPAN = 6.5, FAR = 12;             // a support every 6.5 m, at most 12 (AZZ CGIT: sections to 18 m)
 const UP = [0, 0, 1];
@@ -55,6 +55,20 @@ function cablesOf(S, G, not) {
   });
 }
 
+// The switchboard whose hall a place of the plan is in, null out of doors (S: the layout)
+export const hallAt = (S, d, m) => { const v = S && S.yards.find(q => q.indoor && q.house && inside(m, q.house)); return (v && d.yards.find(q => q.id === v.id)) || null; };
+/* A set put down on open ground is for the nearest GIS that takes one, its duct end towards that hall:
+   { yard, rot }, null where there is none. */
+export function facing(d, x, y) {
+  let best = null;
+  for (const v of d.yards) {
+    if (!takesBushings(v)) continue;
+    const r = (v.rot || 0) * Math.PI / 180, dx = x - v.x, dy = y - v.y, u = dx * Math.cos(r) + dy * Math.sin(r), s = dy * Math.cos(r) - dx * Math.sin(r), o = lineup(d, v).outer;
+    const L = Math.hypot(Math.max(o.u0 - u, 0, u - o.u1), Math.max(o.s0 - s, 0, s - o.s1)), side = s < (o.s0 + o.s1) / 2 ? -1 : 1;
+    if (!best || L < best.L) best = { L, yard: v, rot: (((v.rot || 0) - 90 * side) % 360 + 360) % 360 };
+  }
+  return best;
+}
 /* Where a new set of bushings stands for a panel: in front of the hall on the panel's own line, or as
    near it as its foundations, its live ends and its duct have room; behind the hall where the front has
    none. it: the set (rated already, on the panel already); lay: layout.js layout. Gives { x, y, rot }. */
