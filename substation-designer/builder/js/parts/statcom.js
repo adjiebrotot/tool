@@ -422,7 +422,7 @@ function yard(g, { x0, x1, yF, yb, gate, gaps }) {
     for (const z of [0.3, fh - 0.45]) d.cyl(gate + s * (gw / 2 - 0.03), y, z, 0.042, 0.12, 'steelw');
   }
   d.box(gate, yF + 0.06, 1.12, 0.26, 0.036, 0.1, 'steelw'); d.box(gate + 0.09, yF + 0.09, 1.04, 0.09, 0.04, 0.12, 'brass');   // the key lock
-  placard(g, [gate - gw / 4, yF + 0.048, 1.42], [0, 1, 0], 0.45, 0.3, 'hv', { back: 'sign' });
+  placard(g, [gate - gw / 4, yF + 0.044, 1.42], [0, 1, 0], 0.45, 0.3, 'hv', { back: 'sign' });
 }
 
 /* ---- The cells ----------------------------------------------------------------------------------- */
@@ -700,7 +700,7 @@ function container(g, d, { cx, cy, L, W, H, F, ax, door, end, ac = [], roofAc, t
   const sheet = (path, p, s, u) => d.ext([...p, F + 0.02], UP, H - 0.12, strip(s > 0 ? path : path.map(([a, b]) => [a, -b]), 0.004), 'paint', { u });
   for (const s of [-1, 1]) {
     const sg = ax === 'x' ? 1 : -1;
-    sheet(wave(L), P(0, s * (W / 2 - 0.01)), s * sg, uDir); sheet(wave(W), P(s * (L / 2 - 0.01), 0), -s * sg, vDir);
+    sheet(wave(L), P(0, s * (W / 2 - 0.004)), s * sg, uDir); sheet(wave(W), P(s * (L / 2 - 0.004), 0), -s * sg, vDir);
     flat(box(0, s * (W / 2 - 0.03), F, L - 0.1, 0.04, H, 'bld', g)); flat(box(s * (L / 2 - 0.03), 0, F, 0.04, W - 0.1, H, 'bld', g));
     box(0, s * (W / 2 - 0.05), F + 0.05, L - 0.2, 0.012, H - 0.25, 'paint');          // (the lining, which stops the walk)
   }
@@ -718,8 +718,8 @@ function container(g, d, { cx, cy, L, W, H, F, ax, door, end, ac = [], roofAc, t
     for (const a of [-0.67, 0.67]) { d.tube([[...out(0.1, a), F - 0.02], [...out(0.1, a), F + 1.05], [...out(1.14, a), F + 1.05], [...out(1.14, a), F - 0.02]], 0.021, 'galv'); d.cylAx([...out(0.1, a), F + 0.55], [...out(1.14, a), F + 0.55], 0.017, 'galv'); }
     d.tube([[...out(1.14, 0.67), F + 1.05], [...out(1.18, 0.47), F + 1.02], [...low, 1.05], [...low, 0]], 0.021, 'galv');
   }
-  if (plate) placard(g, [...P(end * (L / 2 + 0.006), -W / 2 + 0.42), F + 1.6], uDir.map(v => v * end || 0), 0.42, 0.3, 'np', { back: 'steelw' });
-  if (tag) placard(g, [...P(L / 2 - (ax === 'x' ? 0.8 : 1.2), W / 2 + 0.004), F + H - 0.55], vDir, 0.9, 0.3, 'label', { back: 'sign' });
+  if (plate) placard(g, [...P(end * (L / 2 + 0.002), -W / 2 + 0.42), F + 1.6], uDir.map(v => v * end || 0), 0.42, 0.3, 'np', { back: 'steelw' });
+  if (tag) placard(g, [...P(L / 2 - (ax === 'x' ? 0.8 : 1.2), W / 2), F + H - 0.55], vDir, 0.9, 0.3, 'label', { back: 'sign' });
   // Air conditioners on the long side away from the reactors, or on the roof
   for (const u of ac) {
     const o = P(u, -W / 2), nn = vDir.map(v => -v || 0), f = face(g, [o[0], o[1], F + 0.6], nn), on = k => [o[0] + nn[0] * k, o[1] + nn[1] * k, F + 1.9];

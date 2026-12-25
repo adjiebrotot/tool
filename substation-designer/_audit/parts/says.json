@@ -3,6 +3,7 @@
   "road.R": "the inside kerb of a bend, and half of it where a branch turns in: only where roads meet (parts/road.mjs lays them out)",
   "road.widen": "the paving added inside a bend: only where a road turns (parts/road.mjs)",
   "road.tag": "the road's name on the plan",
+  "statcom.tr": "takes the transformer, its bund and its oil away: only to 72.5 kV, over that it always has one (parts/statcom.mjs builds both)",
   "wire.kv": "the voltage level it was started at, for a conductor whose ends say nothing (connect.js): not shown as a field here",
   "wire.ord": "which terminal of the far end each phase runs to, in a yard (conductors.js); parts/wire.mjs lays one out",
   "wire.tag": "its designation on the plan (S.labels, drawn by sheet.js); parts/wire.mjs lays one out",
