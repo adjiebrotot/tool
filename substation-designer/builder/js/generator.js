@@ -514,7 +514,7 @@ function candidate(o, seen) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   yardFigures(y, o);
-  if (o.barUp) y.fig.busZ = R2(c0.busZ + o.barUp);
+  if (o.barUp && o.scheme !== 'mtb') y.fig.busZ = R2(c0.busZ + o.barUp);
   const sf = safety(y);
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
@@ -860,7 +860,7 @@ function buildBays(ctx) {
     const k = cols.findIndex(v => v && v.kind === 'section'), span = sectionSpan;
     y.buses.push({ id: 'u1', name: 'Bus section 1', s: 0, to: k - 1 }, { id: 'u2', name: 'Bus section 2', s: 0, from: k + span });
   } else if (S === 'dbb') y.buses.push({ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: S2 });
-  else if (S === 'mtb') y.buses.push({ id: 'u1', name: 'Main bus', s: 0 }, { id: 'u2', name: 'Transfer bus', s: -S2 });
+  else if (S === 'mtb') y.buses.push({ id: 'u1', name: 'Main bus', s: 0, ...(o.barUp && { z: R2(c.busZ + o.barUp) }) }, { id: 'u2', name: 'Transfer bus', s: -S2 });
   else y.buses.push({ id: 'u1', name: 'Main bus', s: 0 });
 
   const busOf = col => S === 'sbbs' ? (col < cols.findIndex(v => v && v.kind === 'section') ? 'u1' : 'u2') : 'u1';
@@ -1278,6 +1278,7 @@ function transformerSize(S, blocks) {
 }
 // How much higher than its voltage's height the main yard's busbars have to hang for the open blades
 // under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
+// (beside a transfer busbar the main one alone: the bypasses keep their room to the steel)
 function barUp(S, blocks, now) {
   const short = blocks.filter(f => f.code === 'blade-up' && S.buses[f.ids[1]]?.yardId === S.yards[0].id).map(f => f.m[1] - f.m[0]);
   return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
