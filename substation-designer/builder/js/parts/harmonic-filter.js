@@ -111,8 +111,8 @@ def({
   type: 'hfilter', name: 'Harmonic filter bank', short: 'Filter bank', group: 'tx', desig: 'Z1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
-  params: [{ k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 400, step: 1, def: c => MVAR.find(r => (c.kv || 33) <= r[0])[1], tip: 'At the power frequency, all three phases.' },
-    { k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 33 },
+  params: [{ k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 33 },
+    { k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 400, step: 1, def: (c, P) => MVAR.find(r => P.hv <= r[0])[1], tip: 'At the power frequency, all three phases.' },
     { k: 'ftype', label: 'Filter type', opts: FILTERS, def: (c, P) => P.hv >= 110 ? 'c' : 'single', tipOpts: {
       single: 'one harmonic, with the least loss.', double: 'two harmonics on one HV capacitor.', hp: 'the tuned order and all above it, at a higher loss.', c: 'damps like a high-pass, with almost no loss at the power frequency.' } },
     { k: 'h', label: 'Tuned order', min: 1.8, max: 50, step: 0.1, def: (c, P) => ({ c: 3, hp: 10.8 })[P.ftype] || 4.7, tip: P => P.ftype === 'single' || P.ftype === 'double' ? 'A little under the harmonic, 4.7 for the fifth, so that drift never tunes it above.' : '' },

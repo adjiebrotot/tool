@@ -214,6 +214,20 @@ export function spreadRow(d, y, feeds, only) {
       const G = colGrid(y), n = Math.ceil((A.g.hu + B.g.hu + 1.3 - (G.mid(B.bay.col) - G.mid(A.bay.col))) / W - 1e-6);
       if (n > 0) { E.shiftCols(d, y, B.bay.col, n); added += n; }
     }
+    for (const A of row) if (BROAD.has(A.it.type) && (!only || only(A))) added += besideBays(d, y, A);
+  }
+  return added;
+}
+// Plant with a fence of its own, often broader than its bay: clear of the equipment of the bays beside it too,
+// where those run out past its near side
+const BROAD = new Set(['hfilter']);
+function besideBays(d, y, A) {
+  const c = figs(y), end = b => b.eq.reduce((m, e) => Math.max(m, e.x + lenOf(c, e.type, e.P) / 2), 0), near = lastX(A.bay) + 2.5;
+  let added = 0;
+  for (const b of y.bays) {
+    if (b === A.bay || b.inline || isEnd(b) || b.side !== A.bay.side || end(b) <= near) continue;
+    const G = colGrid(y), n = Math.ceil((A.g.hu + G.w(b.col) / 2 + 0.1 - Math.abs(G.mid(b.col) - G.mid(A.bay.col))) / c.W - 1e-6);
+    if (n > 0) { E.shiftCols(d, y, Math.max(b.col, A.bay.col), n); added += n; }
   }
   return added;
 }
