@@ -109,7 +109,7 @@ const LBL = {
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
   fuse: ['Unit protection', 'Proteksi unit'], tcat: ['Temperature category', 'Kategori suhu'], prp: ['Prime power, PRP', 'Daya prime, PRP'],
   esp: ['Standby power, ESP', 'Daya standby, ESP'], pf: ['Power factor', 'Faktor daya'], speed: ['Speed', 'Putaran'], fuel: ['Fuel tank', 'Tangki bahan bakar'],
-  ftype: ['Filter type', 'Jenis filter'], order: ['Tuned order', 'Orde tuning'], Q: ['Quality factor', 'Faktor kualitas'], ohm: ['Resistance', 'Resistansi'],
+  ftype: ['Filter type', 'Jenis filter'], order: ['Tuned order', 'Orde tuning'], Q: ['Quality factor', 'Faktor kualitas'], ohm: ['Resistance', 'Tahanan'],
   ang: ['Phase shift at no load', 'Pergeseran fasa tanpa beban'], pkind: ['Design', 'Jenis'], insSL: ['Insulation level, S and L', 'Tingkat isolasi, sisi S dan L'],
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
 };

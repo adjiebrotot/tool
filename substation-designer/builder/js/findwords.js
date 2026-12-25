@@ -47,7 +47,7 @@ export const FOUND = {
   'nwall-low': ['Noise wall lower than its transformer', 'Dinding peredam bising lebih rendah daripada trafo'],
   'nwall-shut': ['Noise wall shuts its transformer in', 'Dinding peredam bising menghalangi jalur keluar trafo'],
   'nwall-exit': ['Too few ways out of a noise wall', 'Pintu keluar pada dinding peredam bising kurang'],
-  'nwall-air': ['No cooling air through a noise wall', 'Dinding peredam bising belum punya lubang udara pendingin'],
+  'nwall-air': ['No cooling air through a noise wall', 'Dinding peredam bising belum memiliki lubang udara pendingin'],
   // Fire, oil, earthing and shielding
   'oil-tx': ['Transformers too close together', 'Jarak antartrafo terlalu dekat'],
   'oil-bld': ['Transformer too close to a building', 'Trafo terlalu dekat ke bangunan'],
