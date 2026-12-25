@@ -110,15 +110,17 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
   wires(X, out);
   if (out.size || grew || grow) {
     out.land = true;
-    const ids = new Set(out);
+    const ids = new Set(out), fresh = new Set();
     // (a bay put in or given another place, with the plant at its end)
     for (const { y0, y } of X.pairs) for (const b of y.bays) {
       const o = y0.bays.find(q => q.id === b.id);
       if (o && o.col === b.col && o.side === b.side && (o.end || 0) === (b.end || 0)) continue;
+      fresh.add(b.id);
       if (o || grew || grow) ids.add(b.id);
       const it = b.feeds && d.items.find(i => i.id === b.feeds.item);
       if (it && X.yardOf.get(it.id) === y.id) { ids.add(it.id); for (const o of besideIds(d, it)) ids.add(o); }
     }
+    if (!stay && fresh.size) for (const id of E.clearKiosks(d, fresh, X.held)) { out.add(id); ids.add(id); }
     const S = !stay && clearRoutes(d, ids, S0 ? { d: asWas, S: S0 } : null, hold) || layoutPlant(d);
     // (a road that ran out over the edge of the land still does, unless the edit itself moved it)
     // (the land turned with its yards: on the edge that edge turned to)

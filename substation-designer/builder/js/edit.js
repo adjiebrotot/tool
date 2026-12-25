@@ -13,10 +13,11 @@ import { portalCw, tubularAt } from './parts/structures.js';
 import { stringFall } from './parts/line-gantry.js';
 import { isIndoor, lineup } from './indoor.js';
 import { spotFor, facing } from './gasduct.js';
-import { endsOf, setEnds, paramsOf } from './net.js';
+import { endsOf, setEnds, paramsOf, moveRoute } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
 import { nearBay } from './cableway.js';
+import { segNear } from './plot.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 import { roundOne, fitRound } from './noisewalls.js';
@@ -1168,13 +1169,61 @@ function settle(d, y, bay) {
     // (its earthing goes with it)
     for (const o of beside(d, it)) { o.x = R2(o.x + it.x - x0); o.y = R2(o.y + it.y - y0); }
   }
-  const own = d.items.filter(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id);
-  if (!own.length) return;
-  d.items = d.items.filter(i => !own.includes(i));
-  try { placeKiosks({ d, o: { kiosks: true }, only: new Set([bay.id]) }); } catch (e) { d.items.push(...own); }
-  // (it keeps the tag it had)
-  const k = d.items.find(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id && !own.includes(i));
-  if (k) { k.id = own[0].id; k.desig = own[0].desig; }
+  const own = d.items.find(i => i.type === 'kiosk' && i.bays && i.bays.length === 1 && i.bays[0] === bay.id);
+  if (own) reseat(d, own);
+}
+// A kiosk put afresh beside the breaker of a bay (its first, without one named), clear of what stands
+// there now. Gives whether it moved.
+function reseat(d, own, id = own.bays[0]) {
+  const all = d.items.slice(), had = new Set(all), served = new Map(all.filter(i => i.type === 'kiosk' && i.bays).map(i => [i, i.bays.slice()]));
+  d.items = d.items.filter(i => i !== own);
+  try { placeKiosks({ d, o: { kiosks: true }, only: new Set([id]) }); } catch (e) { /* it stays */ }
+  // (it keeps its place in the list, the tag and the bays it had, and so do the others)
+  const k = d.items.find(i => i.type === 'kiosk' && !had.has(i)), at = k && [k.x, k.y, k.rot];
+  d.items = all;
+  for (const [i, v] of served) i.bays = v;
+  if (!k || at[0] === own.x && at[1] === own.y) return false;
+  [own.x, own.y, own.rot] = at;
+  return true;
+}
+// The last leg of a kiosk's trench, its open end beside where the kiosk stands now, moved sideways under it
+function bringLeg(d, K, held) {
+  const runs = d.items.filter(i => i.type === 'trench'), kiosks = d.items.filter(i => i.type === 'kiosk');
+  let best = null;
+  for (const t of runs) {
+    if (held.has(t.id) || t.pin || t.st === 'ex') continue;
+    const e = endsOf(t), L = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) || 1, u = [(e[1][0] - e[0][0]) / L, (e[1][1] - e[0][1]) / L];
+    for (const q of e) {
+      if (L > 6 || runs.some(o => o !== t && segNear(q, ...endsOf(o)).d < 0.8) || kiosks.some(o => o !== K && Math.hypot(o.x - q[0], o.y - q[1]) < 0.8)) continue;
+      const v = [K.x - q[0], K.y - q[1]], k = v[1] * u[0] - v[0] * u[1];
+      if (Math.abs(v[0] * u[0] + v[1] * u[1]) < 1 && Math.abs(k) < 10 && (!best || Math.abs(k) < Math.abs(best.k))) best = { t, k, n: [-u[1], u[0]] };
+    }
+  }
+  if (!best || Math.abs(best.k) < 0.3) return [];
+  moveRoute(d, best.t.id, R2(best.n[0] * best.k), R2(best.n[1] * best.k));
+  return [best.t.id];
+}
+/* The kiosks that bays put in or moved (their ids in fresh) came down on: a bay's kiosk may stand on the
+   open ground of the column beside it. Each goes beside its own breaker again; in bays too narrow for one
+   between them, past the new bay, which it serves too. Gives the ids of those. */
+export function clearKiosks(d, fresh, held = new Set()) {
+  const out = [];
+  for (const y of d.yards) {
+    if (isIndoor(y)) continue;
+    const G = ground(y), C = colGrid(y);
+    for (const b of y.bays) {
+      if (!fresh.has(b.id) || b.inline || isEnd(b) || !b.eq.length) continue;
+      const hw = bayFigs(y, b).p + 1.4, end = Math.max(...b.eq.map(e => e.x)) + 1;
+      for (const K of d.items.slice()) {
+        if (K.type !== 'kiosk' || held.has(K.id) || K.pin || K.st === 'ex' || !(K.bays || []).length || K.bays.includes(b.id)) continue;
+        const [u, v] = G.on(G.legOf(b.col), K.x, K.y), at = v * (b.side || 1);
+        if (Math.abs(u - C.mid(b.col)) >= hw || at <= 0 || at >= end) continue;
+        if (!reseat(d, K)) { if (!reseat(d, K, b.id)) continue; K.bays.push(b.id); }
+        out.push(K.id, ...bringLeg(d, K, held));
+      }
+    }
+  }
+  return out;
 }
 
 // A line end keeps its position, orientation, identity and any high-level span link.

@@ -641,12 +641,13 @@ export function clearRoutes(d, ids, was = null, hold = new Set()) {
   for (let pass = 0; pass < 3; pass++) {
     const S = layoutPlant(d), bounds = plantBounds(S), targets = [], all = [];
     // (a trench runs through the bays, along their breakers: only a road keeps off a bay's strip)
-    const strips = new Set(), own = new Map();
+    const strips = new Set(), kiosks = new Set(), own = new Map();
     for (const B of S.bays) { const r = ofPts(B.strip); strips.add(r); own.set(r, B.id); all.push(r); if (ids.has(B.id)) targets.push(r); }
     for (const [id, b] of bounds) {
       if (!isFinite(b.x0) || !S.items[id] || CIVIL.has(S.items[id].item.type)) continue;
       if (S.items[id].item.type === 'nwall') continue;   // (trenches pass under it, and the road ends at the side that lifts out)
       all.push(b); own.set(b, id);
+      if (S.items[id].item.type === 'kiosk') kiosks.add(b);
       if (ids.has(id)) targets.push(b);
     }
     for (const yi of S.yards) if (yi.house) all.push(ofPts(yi.house));
@@ -665,6 +666,7 @@ export function clearRoutes(d, ids, was = null, hold = new Set()) {
         let k = 0;
         for (const T of list) {
           if (it.type === 'trench' && strips.has(T)) continue;
+          if (it.type === 'trench' && kiosks.has(T) && NET.endsOf(it).some(p => p[0] > T.x0 - 0.3 && p[0] < T.x1 + 0.3 && p[1] > T.y0 - 0.3 && p[1] < T.y1 + 0.3)) continue;   // (it ends at the kiosk)
           const q = [[T.x0, T.y0], [T.x1, T.y0], [T.x1, T.y1], [T.x0, T.y1]];
           const pa = q.map(p => p[0] * ax + p[1] * ay);
           if (Math.max(...pa) < ca - L / 2 || Math.min(...pa) > ca + L / 2) continue;
@@ -1021,6 +1023,9 @@ function repair(d, np, nw, hold) {
     const only = new Set();
     for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) if (nw.has(b.id) && b.eq.some(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb') && !d.items.some(i => i.type === 'kiosk' && (i.bays || []).includes(b.id))) only.add(b.id);
     if (only.size) try { placeKiosks({ d, o: { kiosks: true }, only }); } catch (e) { console.error(e); }
+    // (and the ones they came down on, a bay moved aside with its plant too)
+    const fresh = new Set(d.yards.flatMap(y => y.bays.filter(b => nw.has(b.id) || np.has(b.id) || touched.has(y.id)).map(b => b.id)));
+    if (fresh.size) for (const id of E.clearKiosks(d, fresh, new Set(hold || []))) mark(id);
   }
   // Roads and trenches off what was placed or moved
   const ids = new Set(), sig1 = sigOf(d);
