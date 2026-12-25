@@ -105,6 +105,16 @@ export const COMPONENTS = [
       { id: '50mvar-132kv', label: '50 Mvar 132 kV', P: { mvar: 50, hv: 132 } },
       { id: '100mvar-220kv', label: '100 Mvar 220 kV', P: { mvar: 100, hv: 220 } },
     ] },
+  { slug: 'synchronous-condenser', type: 'syncon', name: 'Synchronous condenser', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [
+      { id: 'hall', label: 'Machine hall', P: { house: 'hall' } },
+      { id: 'open', label: 'Open air', P: { house: 'open' } },
+    ], main: '60mvar-132kv',
+    sizes: [
+      { id: '60mvar-132kv', label: '60 Mvar 132 kV', P: { mvar: 60, hv: 132 } },
+      { id: '125mvar-220kv', label: '125 Mvar 220 kV', P: { mvar: 125, hv: 220 } },
+      { id: '250mvar-400kv', label: '250 Mvar 400 kV', P: { mvar: 250, hv: 400 } },
+    ] },
   { slug: 'neutral-earthing-resistor', type: 'ner', name: 'Neutral earthing resistor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '20ohm-33kv',
     sizes: [
