@@ -93,6 +93,7 @@ const ID = new Map([
   ['line gantry', 'Gantry penghantar'], ['transmission tower', 'Tower transmisi'], ['post insulator support', 'Penyangga isolator tumpu'], ['post insulator', 'Isolator tumpu'],
   // Cables
   ['cable sealing end', 'Terminasi kabel'], ['cable sealing end and cable', 'Kabel dan terminasinya'], ['cable terminations', 'Terminasi kabel'],
+  ['gas-to-air bushings', 'Bushing gas-udara'], ['busduct and gas-to-air bushing', 'GIB dan bushing gas-udara'], ['busduct module', 'Modul GIB'],
   ['cable end module', 'Modul terminasi kabel'], ['duct crossing', 'Perlintasan saluran kabel'],
   // Transformers, plant and buildings
   ['power transformer', 'Trafo tenaga'], ['three-winding transformer', 'Trafo tiga belitan'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],

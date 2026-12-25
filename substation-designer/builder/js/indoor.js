@@ -79,7 +79,8 @@ export function roleOf(bay) {
 }
 export const ROLE = { inc: 'Incomer', txf: 'Transformer feeder', fdr: 'Feeder', sec: 'Bus section', vt: 'Busbar VT', spare: 'Spare', bt: 'Bus tie', riser: 'Bus riser' };
 // What a part is called inside a panel of this gear, for the drawings and the schedule
-export function partName(type, gear, hv) {
+export function partName(type, gear, hv, duct = null) {
+  if (duct && type === 'cse') return 'Busduct module';   // (its circuit leaves to gas-to-air bushings)
   const mc = gear === 'mc';
   return {
     cb: mc ? 'Withdrawable vacuum circuit breaker' : hv ? 'SF6 circuit breaker' : 'Vacuum circuit breaker',

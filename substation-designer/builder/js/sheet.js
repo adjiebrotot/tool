@@ -1808,6 +1808,8 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
    The section is cut on the panel's middle phase, across the room: the operating aisle in front,
    the panel, the access corridor behind, the trench under the cable compartment. Under it the
    room's widths; up the right its levels; in the aisle each part named on a leader. */
+// The switchyards the notes name the busbars of: one that is only the open ground of a GIS has none (standalone.js)
+const withBus = S => { const l = S.yards.filter(yi => (yi.yard.buses || []).length); return l.length ? l : S.yards; };
 function indoorSub(d, V) {
   const b = V.bay, nm = designations(d).bays, p = b.panels[0], tag = nm[b.id] ? nm[b.id] + ' ' : '';
   const typ = (V.typ || []).map(id => nm[id]).filter(Boolean);
@@ -1856,7 +1858,7 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
       const own = V.shapes.filter(s => s.o === R.el.id && s.ly === 'cut');
       if (!own.length) continue;
       const q = bboxOf(own), cx = Math.max(q.x0, Math.min(q.x1, (q.x0 + q.x1) / 2)), cz = (q.y0 + q.y1) / 2;
-      const nm = partName(R.el.type, gear, G.hv), tg = stateTag(R.el);
+      const nm = partName(R.el.type, gear, G.hv, b.duct), tg = stateTag(R.el);
       marks.push({ x: cx, z: cz, s: (R.el.desig || R.defn.desig) + (tg ? ' ' + tg : '') + (nm ? '  ' + nm : '') });
     }
     marks.sort((a, e) => e.z - a.z);
@@ -2204,7 +2206,7 @@ export function stdNotes(S, d, V) {
     // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
     add('symbols', 'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.');
     add('order', 'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'));
-    for (const yi of S.yards) { const yd = yi.yard; add('yards', yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
+    for (const yi of withBus(S)) { const yd = yi.yard; add('yards', yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
     return o;
   }
   add('units', imp ? 'All dimensions in feet and inches and levels in feet above ' + fgl : ST.dimu === 'mm' ? 'All dimensions in millimetres and levels in metres above ' + fgl : 'All dimensions in metres and levels in metres above ' + fgl);
@@ -2214,7 +2216,7 @@ export function stdNotes(S, d, V) {
   if (V.kind !== 'plan') add('footings', 'Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') add('marks', 'Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (!S.yards.length) return o;
-  add('busbars', 'Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
+  add('busbars', 'Busbars: ' + withBus(S).map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
   const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref); return r.startsWith('IEC') ? r.split(',')[0].trim() : r; }))];
   add('clear', 'Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
   add('tags', 'Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : V.kind === 'cut' ? '' : 'The bay tag stands on the bay title.'));
@@ -2608,7 +2610,7 @@ function legendRows(S, V, d) {
   const rate = e => { try { return ratingTextOf(S, e).filter(Boolean).join(', '); } catch (err) { return ''; } };
   if (V.kind === 'sec') {
     const nm = designations(d);
-    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.indoor ? partName(R.el.type, gearOf(R.yard), R.c.Um > 40.5) || R.defn.name : R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
+    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.indoor ? partName(R.el.type, gearOf(R.yard), R.c.Um > 40.5, V.bay.duct) || R.defn.name : R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
   }
   const groups = new Map();
   const add = (tag, name, rating) => {

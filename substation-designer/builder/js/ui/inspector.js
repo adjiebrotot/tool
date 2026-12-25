@@ -519,7 +519,7 @@ export function createInspector(app, host) {
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
     const el = h('div', { class: 'sdb-list' });
-    const pn = t => board ? partName(t, gearOf(y), y.Um > 40.5) || DEFS[t].name : DEFS[t].short || DEFS[t].name;
+    const pn = t => board ? partName(t, gearOf(y), y.Um > 40.5, air) || DEFS[t].name : DEFS[t].short || DEFS[t].name;
     for (const e of list) el.appendChild(row(e.id, e.desig || DEFS[e.type].desig, pn(e.type) + (e.bus ? ', on ' + busName(y, e.bus) : '') + (e.link ? ', spanned' : ''), board ? null : e.x.toFixed(2) + ' m', [iconBtn('trash', 'Delete ' + (e.desig || 'it'), () => app.remove(e.id))]));
     if (!list.length) el.appendChild(h('div', { class: 'sdb-empty', text: bay.kind === 'spare' ? (board ? 'Spare: its place is kept in the line-up.' : 'Future: its column is kept.') : 'No equipment yet.' }));
     const typeSel = h('select', { class: 'sel-sm', 'aria-label': 'Equipment to add' });
@@ -585,7 +585,7 @@ export function createInspector(app, host) {
   /* ---- A part of a switchboard panel: its designation, the busbar it plugs onto, its ratings ---- */
   const PANEL_KEYS = ['state', 'Ir', 'Isc', 'Ik', 'ratio', 'cores', 'cls', 'Ur', 'cable'];
   function panelPartPanel(y, bay, e) {
-    const defn = DEFS[e.type], c = figs(y), R = app.S.els[e.id], gear = gearOf(y), nm = partName(e.type, gear, y.Um > 40.5) || defn.name;
+    const defn = DEFS[e.type], c = figs(y), R = app.S.els[e.id], gear = gearOf(y), nm = partName(e.type, gear, y.Um > 40.5, (app.S.bays.find(b => b.id === bay.id) || {}).duct) || defn.name;
     const set = (label, fn) => edit(label, d => { const f = findAny(d, e.id); if (f) fn(f.el, f.bay, f.yard); });
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name], [bay.id, bay.name]]));
