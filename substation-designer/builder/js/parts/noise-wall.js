@@ -394,11 +394,12 @@ function cornerOf(g, d, P, S, c, plan) {
     calm(d.ext(G.at(x, dp, z), [0, 0, 1], H - 0.1 - z, U(v.T + 0.028, 0.06, 0.006, 0.006).map(([p, q]) => (e > 0 ? [p, q] : [-p, -q])), 'galv', { u: G.along, flat: true }));
   }
   if (c.st !== 'steel' && c.both) {
-    // The coping's corner unit, its top falling to all four edges
-    const { W } = copeOf(P, S, c.st);
+    // The coping's corner unit: both copings' falls carried over it, mitred where they meet
+    const { W } = copeOf(P, S, c.st), fall = [[H - 0.026, -W / 2], [H, 0], [H - 0.026, W / 2]];
     flat2d(F.box(-W / 2, W / 2, 0, W, zt, H, 'conc', g)).noPlan = true;
     F.box(-W / 2, W / 2, 0, W, zt, H - 0.025, 'conc');
-    calm(d.ext(F.at(0, 0, H - 0.025), [0, 0, 1], 0.025, rrect(W, W), 'conc', { u: F.along, flat: true, s2: [0.1, 0.1] }));
+    F.run(-W / 2, W / 2, fall, 'conc');
+    calm(d.ext(F.at(0, -W / 2, 0), F.out, W, fall, 'conc', { u: [0, 0, 1], flat: true }));
   }
   // (the bond on the outside, where the other side is not in its way)
   bond(g, d, F, after ? 0.07 : s.L - 0.02, s, c.st === 'steel' ? C.h / 2 : c.st === 'conc' ? S.cd / 2 : c.both ? P.T / 2 + S.pil : pierIn(P, s), zb, c.both ? 1 : -1);
