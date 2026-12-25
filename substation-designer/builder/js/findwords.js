@@ -90,6 +90,7 @@ export const FOUND = {
   'isolate-bus': ['Breaker cannot be isolated from the busbar', 'PMT tidak bisa dipisahkan dari busbar'],
   'isolate-line': ['Breaker cannot be isolated from its circuit', 'PMT tidak bisa dipisahkan dari sirkuitnya'],
   'ds-interlock': ['Main and earth blades closed together', 'Pisau utama dan pisau tanah PMS menutup bersamaan'],
+  'hyb-kv': ['No hybrid module at this voltage', 'Modul hybrid tidak tersedia untuk tegangan ini'],
   'es-live': ['Earthing switch on a live busbar', 'PMS tanah di sisi busbar yang bertegangan'],
   'es-line': ['Line earthing switch without a line disconnector', 'PMS tanah penghantar tanpa PMS penghantar'],
   // Instrument transformers, arresters and line traps

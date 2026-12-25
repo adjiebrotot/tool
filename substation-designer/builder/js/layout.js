@@ -688,7 +688,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
     let b = make(P), out = b.out, term = termsOf(out), stag = null;
     // A bus disconnector under its busbar goes on the diagonal: one pole under each busbar phase.
-    if (bus && !reaches && !along && !el.link && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
+    if (bus && !reaches && !along && !el.link && !defn.oneFrame && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
       const bxs = F.ph.map((y, k) => inv(nearestOnBus(bus, k, W([el.x, y, 0])))[0]);
       const lo = Math.min(...bxs), hi = Math.max(...bxs), reach = Math.max(...term.map(t => Math.abs(t.b[0] - t.a[0])));
       const dir = feederDir(el, (lo + hi) / 2);
@@ -902,6 +902,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         // A bus section takes its busbars' ends, as does a bay at a busbar's end: a slack jumper up
         // from the dead end, beside the other phases (they run parallel to it, a phase spacing away)
         if (along) { push([pt, lq], 'riser', slack); return; }
+        // A hybrid module's poles stand in one row under the middle phase: the droppers from the outer
+        // phases hang as deep as keeps them clear of it
+        if (R.defn.oneFrame) { push(clearDrop(pt, lq, S.prims.filter(p => p.o === bus.id && p.k === 'tube' && p.phase != null && p.phase !== k), W, Npp + (bundleN(c.Um) > 1 ? 0.32 : 0.1), zMin), 'riser', null); return; }
         // Straight up to the busbar, unless that passes too near another of its phases: then
         // along at terminal height and straight up under the phase, or (when that would cross
         // back over the equipment) up first, across under the busbar, and up to it.
@@ -1346,6 +1349,29 @@ function nearestOnBusLocal(bus, k, W, inv, exit, entry) {
 
 
 // Distance in the x-z plane from point p to segment a-b.
+// A dropper cut only as slack as keeps it `need` off the busbar's other phases (their conductors as drawn)
+function clearDrop(a, b, wires, W, need, zMin) {
+  const box = [W(a), W(b)], lo = [0, 1].map(i => Math.min(box[0][i], box[1][i]) - need), hi = [0, 1].map(i => Math.max(box[0][i], box[1][i]) + need), off = [];
+  for (const w of wires) for (let i = 1; i < w.pts.length; i++) {
+    const p = w.pts[i - 1], q = w.pts[i];
+    if ([0, 1].some(j => Math.max(p[j], q[j]) < lo[j] || Math.min(p[j], q[j]) > hi[j])) continue;
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 0.25));
+    for (let k = 0; k <= n; k++) off.push([0, 1, 2].map(j => p[j] + (q[j] - p[j]) * k / n));
+  }
+  let best = null, bd = -1;
+  for (let s = 0.006; s < 0.2; s *= 1.25) {
+    const pts = hang([a, b], { zMin, slack: s, dmax: 3 }), on = pts.map(W);
+    let m = Infinity;
+    for (const p of off) for (let i = 1; i < on.length; i++) m = Math.min(m, distSeg(p, on[i - 1], on[i]));
+    if (m > bd + 0.005) { bd = m; best = pts; }
+    if (m >= need) break;
+  }
+  return best;
+}
+function distSeg(p, a, b) {
+  const d = [0, 1, 2].map(i => b[i] - a[i]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / L2)) : 0;
+  return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1], a[2] + d[2] * t - p[2]);
+}
 function distXZ(p, a, b) {
   const dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz;
   let t = L2 ? ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / L2 : 0; t = Math.max(0, Math.min(1, t));

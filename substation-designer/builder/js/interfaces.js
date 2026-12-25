@@ -3,6 +3,7 @@
 export const REVIEW = {
   cb: ['IEC 62271-100', 'Check the pole centres, interrupter arrangement and terminal loads.'],
   cbdt: ['IEC 62271-100', 'Check bushing angles, tank supports and clearance around the bushing CTs.'],
+  hyb: ['IEC 62271-205', 'Check the bushing angles, which CTs each side carries and the working order of its interlocks.'],
   ds: ['IEC 62271-102', 'Check the open blade envelope and contact alignment.'],
   es: ['IEC 62271-102', 'Check the hinge, earth braid and fixed jaw against the full blade sweep.'],
   ct: ['IEC 61869-2', 'Confirm P1 and P2 orientation, core duties and the secondary cable entry.'],

@@ -171,7 +171,7 @@ export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain']
    N.O. or N.C. by its tag where it stands other than its kind usually does. Breakers and
    disconnectors are closed in service unless set open (a normally open bus section, bypass or
    standby feeder); earthing switches are open. Saved designs carry no state and keep these. */
-export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open' };
+export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open', hyb: 'closed' };
 export const STATE = type => ({
   k: 'state', label: 'Normally', opts: [['closed', 'Closed'], ['open', 'Open']], def: () => SWITCH_STATE[type],
   tip: type === 'es' ? 'Marked N.C. on the drawings when closed.' : 'Marked N.O. on the drawings when open.',

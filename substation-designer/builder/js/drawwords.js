@@ -77,6 +77,7 @@ const ID = new Map([
   ['circuit breaker (live tank), i-type', 'Pemutus tenaga (live tank), tipe I'], ['circuit breaker (live tank), t-type', 'Pemutus tenaga (live tank), tipe T'],
   ['circuit breaker (live tank), vacuum', 'Pemutus tenaga (live tank), vakum'], ['dead tank breaker', 'Pemutus tenaga dead tank'],
   ['sf6 circuit breaker', 'Pemutus tenaga SF6'], ['vacuum circuit breaker', 'Pemutus tenaga vakum'], ['withdrawable vacuum circuit breaker', 'Pemutus tenaga vakum withdrawable'],
+  ['hybrid switchgear module', 'Modul switchgear hybrid'],
   ['disconnector', 'Pemisah (PMS)'], ['disconnector, normally open', 'Pemisah, normal terbuka'], ['disconnector, centre break', 'Pemisah tipe center break'],
   ['disconnector, centre break, normally open', 'Pemisah tipe center break, normal terbuka'], ['disconnector, centre break, earthing switch', 'Pemisah tipe center break dengan pemisah tanah'],
   ['disconnector, double break', 'Pemisah tipe double break'], ['disconnector, double break, normally open', 'Pemisah tipe double break, normal terbuka'],
@@ -265,6 +266,8 @@ const ID_PATTERNS = [
   // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
   [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
     m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
+  // A hybrid module and the tags of what it holds, as the bay's list writes it
+  [/^hybrid switchgear module \((.+?)\)(, normally open|, normally closed)?$/i, m => 'Modul switchgear hybrid (' + m[1] + ')' + (m[2] ? SWITCH_ID[m[2].slice(2).toLowerCase()] : '')],
   // An item and what the project does with it
   [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],
   // Where a figure comes from: a clause or a table of a standard, or the designer's own

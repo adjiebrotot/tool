@@ -25,6 +25,7 @@ import { PERIMETER } from './perimeter.js';
 import { wallsOf } from './noisewalls.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
+import { devices } from './hybrid.js';
 import { rsGeom, rsRuns } from './rolling.js';
 import { styleOf, say, caps, len, ftin, level as levelText, dateText, scaleText, scalesFor, limits, pen, greyOf, mix, SCALES_METRIC, sheetLabel } from './drawstyle.js';
 
@@ -2681,6 +2682,7 @@ function paramNote(R) {
     const earth = closed.length ? ', ' + closed.join(' and ') + ' earth closed' : P.es !== 'none' ? ', earthing switch' : '';
     return ', ' + kind + st + earth;
   }
+  if (R.el.type === 'hyb') return ' (' + devices(P, R.el.desig || 'Q0').map(v => v.d).join(', ') + ')' + st;
   if (R.el.type === 'cb') return ', ' + ({ single: 'I-type', double: 'T-type', quad: 'T-type, four breaks', vac: 'vacuum' }[P.variant]) + st;
   return st;
 }

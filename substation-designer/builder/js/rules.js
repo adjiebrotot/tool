@@ -12,6 +12,7 @@
 
    CONNECT (what ties to what)
      busbar        ds, es, pi, vt, cvt tie straight to a busbar                          (ok)
+                   hyb by the disconnector it holds; one with none on that side           error bus-tie
                    sa on a busbar                                                        warn bus-arrester
                    cb, cbdt, ct, lt, cse, gantry on a busbar                              error bus-tie
      isolation     breaker with no ds to the busbar / on the line or cable side           warn isolate-bus, isolate-line
@@ -19,6 +20,8 @@
                    coupler tied to one busbar only                                        warn coupler-one-bus
      earthing      es (own or a ds's 'a'/'both' side) with no ds between it and the bus    error es-live
                    line es with no line ds on its line side                               warn es-line
+                   hyb: its line ds and line es closed together, or its busbar earthed    block ds-interlock
+     voltage       hyb outside 72.5 to 420 kV                                             warn hyb-kv
      order         CT outside the breaker zone (past the line ds, before the bus ds)     warn ct-zone
                    VT/CVT between breaker and line ds                                     warn vt-line
                    VT/CVT/arrester on the bus side of the breaker                         warn line-side
@@ -108,6 +111,7 @@ import { ductRules } from './gasduct.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
 import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy, twoEnded, sideName } from './windings.js';
 import { noiseWallRules } from './noisewalls.js';
+import { isHyb, unfold, clash } from './hybrid.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -119,6 +123,7 @@ const LIVE = ['line', 'cable', 'tx', 'coupler'];
 export const EQ_RULES = {
   cb: { bays: LIVE, max: 1, bus: false, zone: 'mid', why: 'a circuit breaker' },
   cbdt: { bays: LIVE, max: 1, bus: false, zone: 'mid', why: 'a dead tank breaker' },
+  hyb: { bays: LIVE, max: 1, bus: true, zone: 'mid', why: 'a hybrid switchgear module' },   // (read as the devices it holds: hybrid.js)
   ds: { bays: LIVE, max: 4, bus: true, zone: 'any', link: true, why: 'a disconnector' },
   es: { bays: LIVE, max: 2, bus: true, zone: 'any', why: 'an earthing switch' },
   ct: { bays: LIVE, max: 2, bus: false, zone: 'mid', why: 'a current transformer' },
@@ -141,6 +146,7 @@ const WHERE_GOES = {
   sa: 'It goes at the line, cable or transformer end of a bay.',
   vt: 'It needs a circuit to measure.',
   cb: 'It needs a circuit to switch.',
+  hyb: 'It needs a circuit to switch.',
 };
 
 /* Site items. solid: takes ground others cannot share; cross: what it may overlap; inBay: may
@@ -206,7 +212,8 @@ export function eqFits(y, bay, type) {
   if (bay.kind === 'spare') return { level: 'warn', text: 'A future bay keeps space only: change its kind to the circuit it becomes.' };
   if (bay.inline && ['cse', 'gantry', 'lt'].includes(type)) return { level: 'warn', text: cap(r.why) + ' is unusual in a bus section: nothing leaves the yard there.' };
   if (!bay.inline && known(bay.kind) && !r.bays.includes(bay.kind) && !(r.soft || []).includes(bay.kind)) return { level: 'warn', text: cap(r.why) + ' does not normally go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[type] || '') };
-  const n = bay.eq.filter(e => e.type === type || (isCb(type) && isCb(e.type))).length;
+  // (a module takes the place of a breaker: only another module is one too many)
+  const n = type === 'hyb' ? bay.eq.filter(isHyb).length : unfold(bay, y).filter(e => e.type === type || (isCb(type) && isCb(e.type))).length;
   const max = r.max * (y && diamBay(y, bay) ? breakersOf(y) : 1);
   if (n >= max) return { level: 'warn', text: bayName(bay) + ' already has ' + (max === 1 ? r.why : max + ' of ' + plural(type)) + '; one circuit usually takes ' + (r.max === 1 ? 'one' : 'at most ' + r.max) + '.' };
   if (!bay.inline && known(bay.kind) && (r.soft || []).includes(bay.kind)) return { level: 'warn', text: cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '.' };
@@ -250,13 +257,13 @@ export const stoodOn = b => b.placed.map(R => { const h = R.len / 2, w = b.c.p +
 // S is the layout of d (layout.js). Gives the findings, block first.
 export function ruleIssues(d, S) {
   const out = [];
-  const add = (level, rule, ids, title, text, m) => out.push(Object.assign({ level, rule, ids: ids.filter(Boolean), o: ids[0] || null, title, text }, m && { m }));
+  const add = (level, rule, ids, title, text, m) => out.push(Object.assign({ level, rule, ids: [...new Set(ids.filter(Boolean))], o: ids[0] || null, title, text }, m && { m }));
   for (const y of d.yards) {
     for (const bay of y.bays) (isIndoor(y) ? indoorBayRules : bayRules)(d, y, bay, diamBay(y, bay) ? breakersOf(y) : 0, add, S);
     for (const bay of y.free || []) for (const e of bay.eq) interlock(bay, e, S, add);
     // A ring has a breaker either side of every circuit
     if (y.scheme === 'ring' && isDiam(y)) for (const u of y.buses) {
-      const on = y.bays.filter(b => ['line', 'cable', 'tx'].includes(b.kind) && !diamBay(y, b) && b.eq.some(e => e.type === 'ds' && e.bus === u.id));
+      const on = y.bays.filter(b => ['line', 'cable', 'tx'].includes(b.kind) && !diamBay(y, b) && b.eq.some(e => (e.type === 'ds' || e.type === 'hyb') && e.bus === u.id));
       if (on.length > 1) add('warn', 'ring-share', on.map(b => b.id), on.map(b => b.name).join(' and ') + ' share one corner of the ring', 'No breaker parts them on ' + u.name + ', so a fault on one takes the other out with it. ' + (breakersOf(y) === 3 ? 'A breaker and a half suits more than six circuits.' : 'Three breakers a diameter give up to six circuits a corner each.'));
     }
     // One bay per transformer winding
@@ -381,8 +388,17 @@ function interlock(bay, e, S, add) {
     add('block', 'ds-interlock', [e.id, bay.id], (e.desig || DEFS.ds.desig) + ' has the main and earth blades closed together',
       'Open the earthing blades before closing the disconnector.');
 }
+/* A hybrid module's own interlocks: an earthing switch closed on its closed line disconnector, or on
+   the busbar through its closed contacts; and a voltage nobody makes one for. */
+function moduleRules(bay, e, S, add) {
+  const R = S?.els?.[e.id], why = clash(R ? R.P : e.P), nm = e.desig || DEFS.hyb.desig;
+  if (why) add('block', 'ds-interlock', [e.id, bay.id], nm + (why === 'line' ? ' has its line disconnector and line earthing switch closed together' : ' would earth the busbar'),
+    why === 'line' ? 'Open the line earthing switch before closing the disconnector.' : 'Open its breaker or a disconnector before closing the earthing switch.');
+  if (R && (R.c.Um < 72.5 || R.c.Um > 420)) add('warn', 'hyb-kv', [e.id, bay.id], nm + ': no hybrid module at this voltage', 'Makers sell them from 72.5 to 420 kV. Use a separate breaker, disconnectors and CTs.');
+}
 function bayRules(d, y, bay, bh, add, S) {
-  const eq = bay.eq.slice().sort((a, b) => a.x - b.x);
+  const eq = unfold(bay, y).slice().sort((a, b) => a.x - b.x);
+  for (const e of bay.eq) if (isHyb(e)) moduleRules(bay, e, S, add);
   const nm = e => (e.desig || (DEFS[e.type] && DEFS[e.type].desig) || e.type);
   if (bay.kind === 'spare' && eq.length) add('warn', 'spare-holds', [bay.id], bay.name + ' is a future bay with equipment in it', 'Change its kind to the circuit it now is.');
   // Into the bay, and how many
@@ -402,7 +418,7 @@ function bayRules(d, y, bay, bh, add, S) {
       if ((r.soft || []).includes(bay.kind)) add('warn', 'unusual-bay', [e.id, bay.id], nm(e) + ' in ' + bay.name + ' is unusual', cap(r.why) + ' is not normally found in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
       else add('warn', 'wrong-bay', [e.id, bay.id], nm(e) + ' does not belong in ' + bay.name, cap(r.why) + ' does not normally go in ' + KIND_WORD[bay.kind] + '. ' + (WHERE_GOES[e.type] || ''));
     }
-    interlock(bay, e, S, add);
+    if (!e.of) interlock(bay, e, S, add);
     const key = isCb(e.type) ? 'cb' : e.type;
     counts[key] = (counts[key] || 0) + 1;
   }
@@ -452,7 +468,7 @@ function bayRules(d, y, bay, bh, add, S) {
   if (y.buses.length) for (const e of eq) {
     if (e.type === 'es' && !e.bus && !e.link && !dsBefore(e)) add('error', 'es-live', [e.id, bay.id], nm(e) + ' would earth a live busbar', 'Put a disconnector on its busbar side, or tie it to the busbar as a busbar earthing switch.');
     if (e.type === 'ds' && !e.bus && !e.link && DEFS.ds) {
-      const side = (S && S.els && S.els[e.id] && S.els[e.id].P.es) || (e.P && e.P.es) || 'none';
+      const side = (!e.of && S && S.els && S.els[e.id] && S.els[e.id].P.es) || (e.P && e.P.es) || 'none';
       if ((side === 'a' || side === 'both') && !dsBefore(e, e)) add('error', 'es-live', [e.id, bay.id], nm(e) + ' has an earthing switch on its busbar side, which is live', 'It would earth the busbar. Set it to the line side, or add a bus disconnector.');
     }
   }
@@ -861,10 +877,10 @@ export function newBlocks(before, after) {
 export const NOTED = new Set(['wrong-bay', 'unusual-bay', 'too-many', 'bus-tie', 'feed-twice', 'feed-kv', 'pst-kv', 'past-end', 'trap-bus-side', 'link-type', 'es-live', 'stands-on', 'in-bay', 'road-over', 'road-live', 'ner-no-neutral', 'spare-holds']);
 
 /* ---- Helpers ------------------------------------------------------------------------------------ */
-const isCb = t => t === 'cb' || t === 'cbdt';
+const isCb = t => t === 'cb' || t === 'cbdt' || t === 'hyb';
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const bayName = b => b.name || 'This bay';
-const PLURAL = { cb: 'circuit breakers', cbdt: 'circuit breakers', ds: 'disconnectors', es: 'earthing switches', ct: 'current transformer sets', vt: 'voltage transformer sets', cvt: 'CVT sets', sa: 'surge arrester sets', lt: 'line traps', pi: 'post insulator sets', cse: 'sealing end sets', gantry: 'gantries' };
+const PLURAL = { cb: 'circuit breakers', cbdt: 'circuit breakers', hyb: 'hybrid switchgear modules', ds: 'disconnectors', es: 'earthing switches', ct: 'current transformer sets', vt: 'voltage transformer sets', cvt: 'CVT sets', sa: 'surge arrester sets', lt: 'line traps', pi: 'post insulator sets', cse: 'sealing end sets', gantry: 'gantries' };
 const plural = t => PLURAL[t] || t;
 
 // An item's plan outline from its primitives, when the layout gives none. A laid-out item never

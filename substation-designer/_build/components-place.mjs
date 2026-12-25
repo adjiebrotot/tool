@@ -29,12 +29,12 @@ const JSON_OUT = path.join(HERE, 'components-place.json');
 const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf8')) : {};
 
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
-const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gab: 'gab', gantry: 'line',
+const SLD = { cb: 'cb', cbdt: 'cb', hyb: 'hyb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gab: 'gab', gantry: 'line',
   hfilter: 'hfilter',
   pst: 'pst',
   tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
-const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
+const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', hyb: 'Hybrid module', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
   hfilter: 'Harmonic filter bank',
   pst: 'Phase-shifting transformer', gab: 'Gas-to-air bushings',
@@ -60,6 +60,9 @@ const SCENES = {
   lineVt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY, 'cvt', 'vt') },
   // A dead tank breaker carries its current transformers on its bushings
   lineDt: { where: 'a 132 kV overhead line bay', out: 'To the overhead line', pieces: swap(LINE_BAY.filter(p => p.t !== 'ct'), 'cb', 'cbdt', 12.5) },
+  // A hybrid module holds the breaker, both disconnectors, the earthing switches and the CTs
+  lineHyb: { where: 'a 132 kV overhead line bay', out: 'To the overhead line',
+    pieces: [{ t: 'pi', x: 0, bus: true }, { t: 'hyb', x: 5.5 }, { t: 'cvt', x: 11 }, { t: 'sa', x: 14.3 }, { t: 'lt', x: 17.6 }, { t: 'gantry', x: 22 }] },
   cable: { where: 'a 132 kV cable feeder bay', out: 'Cable to the feeder', down: true,
     pieces: LINE_BAY.filter(p => !['lt', 'gantry', 'cvt'].includes(p.t)).map(p => (p.t === 'sa' ? Object.assign({}, p, { x: 30 }) : p)).concat([{ t: 'cse', x: 33.8 }]) },
   // (no busbar out here: the busduct comes through the wall of the hall)
@@ -77,7 +80,7 @@ const SCENES = {
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
   hfilter: 'hfilter',
   pst: 'pst',
-  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', gab: 'gab', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
+  vt: 'lineVt', cbdt: 'lineDt', hyb: 'lineHyb', cse: 'cable', gab: 'gab', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
 
 /* ---- Outlines and terminals from the builder ------------------------------------------------ */
 const want = new Map();

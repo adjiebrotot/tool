@@ -24,6 +24,7 @@
 import { DEFS, SWITCH_STATE, stateOf, stateTag } from './parts/common.js';
 import './parts/breaker-live-tank.js';
 import './parts/breaker-dead-tank.js';
+import './parts/hybrid-module.js';
 import './parts/disconnector.js';
 import './parts/earthing-switch.js';
 import './parts/current-transformer.js';

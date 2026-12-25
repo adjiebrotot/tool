@@ -1037,10 +1037,11 @@ app.previewDrop = function (part, at) {
       id = SA.addFree(d, t.free.id, part.type, t.at);
       text = nm + ' on its own, ' + t.free.name;
     } else if (part.kind === 'eq') {
+      const swap = E.swapText(d, t.bay.id, part.type, { x: t.x, after: t.after });
       id = E.addEquipment(d, t.bay.id, part.type, { x: t.x, after: t.after });
       target = t.bay.id;
       const after = t.after && findAny(app.d, t.after);
-      text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : after ? ', after ' + (after.el.desig || DEFS[after.el.type].short || DEFS[after.el.type].name) : '');
+      text = swap ? nm + swap + ' in ' + t.bay.name : nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : after ? ', after ' + (after.el.desig || DEFS[after.el.type].short || DEFS[after.el.type].name) : '');
     } else if (part.kind === 'item' && DEFS[part.type].route) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {

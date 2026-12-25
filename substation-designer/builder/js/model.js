@@ -87,8 +87,10 @@ export const diamBay = (y, bay) => isDiam(y) && !!bay && new Set(bay.eq.filter(e
    before the last breaker's (B, past the second); the same point between two breakers. */
 export function teeOf(eq, side) {
   const run = eq.filter(e => !e.bus && !e.link && DEFS[e.type] && DEFS[e.type].role === 'series').sort((a, b) => a.x - b.x);
-  const brk = run.map((e, i) => e.type === 'cb' || e.type === 'cbdt' ? i : -1).filter(i => i >= 0);
-  return brk.length < 2 ? null : run[brk[side === 'A' ? 1 : brk.length - 1] - 2] || null;
+  const brk = run.map((e, i) => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb' ? i : -1).filter(i => i >= 0);
+  // (a hybrid module holds its own disconnector: the piece before it, not the one before that)
+  const k = brk.length < 2 ? -1 : brk[side === 'A' ? 1 : brk.length - 1];
+  return k < 0 ? null : run[k - (run[k].type === 'hyb' ? 1 : 2)] || null;
 }
 
 // A new design: its land, fenced, with a gate in the fence and nothing in it yet

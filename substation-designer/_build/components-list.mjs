@@ -16,6 +16,11 @@ export const COMPONENTS = [
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
   { slug: 'dead-tank-circuit-breaker', type: 'cbdt', name: 'Dead tank circuit breaker', group: 'Switchgear',
     variants: [{ id: '', P: {} }], sizes: byKv(), main: '132kv' },
+  { slug: 'hybrid-switchgear-module', type: 'hyb', name: 'Hybrid switchgear module', group: 'Switchgear', since: '2026-12-25',
+    variants: [
+      { id: 'both-sides', label: 'Disconnectors both sides', P: { sides: 'both', es: 'b' } },
+      { id: 'busbar-side', label: 'Disconnector on the busbar side', P: { sides: 'a', es: 'none' } },
+    ], sizes: byKv([66, 132, 220, 400]), main: '132kv' },
   { slug: 'disconnector', type: 'ds', name: 'Disconnector', group: 'Switchgear',
     variants: [
       { id: 'centre-break', label: 'Centre break', P: { variant: 'cb' } },

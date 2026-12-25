@@ -20,6 +20,7 @@ import { nearBay } from './cableway.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 import { roundOne, fitRound } from './noisewalls.js';
+import { standsFor } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -285,7 +286,7 @@ function fitYard(y, kind) {
    put beside bays that stand takes its own. A figure typed for the yard is kept. */
 function fitBay(y, bay) {
   if (bay.inline || !bay.eq.length) return;
-  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => e.type === 'ds' && e.bus).map(e => e.bus)).size > 1;
+  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).map(e => e.bus)).size > 1;
   const probe = Object.assign({}, y, { fig: {} }), now = bayFigs(y, bay), first = !y.bays.some(b => b !== bay && b.eq.length);
   yardFigures(probe, { scheme: two ? 'dbb' : y.scheme, lines: bay.kind === 'line' ? 1 : 0 });
   for (const k of ['p', 'W']) {
@@ -685,6 +686,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // The rules say first whether this part goes into this bay (the app shows the reason)
   const fit = eqFits(y, bay, type);
   if (fit && fit.level === 'block') throw new Error(fit.text);
+  if (type === 'hyb') { const id = putModule(d, y, bay, opts); if (id) return id; }
   const el = newEl(d, type, 0, { P: opts.P ? JSON.parse(JSON.stringify(opts.P)) : {} });
   if (opts.rot === 180) el.rot = 180;
   // (off the busbars a pantograph has nothing over it to reach for)
@@ -693,7 +695,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   if (list.some(e => e.desig === el.desig)) el.desig = nextDesig(list, el.desig);
   // (with no place given: beside the last of its kind, else a breaker's CTs by the breaker)
   if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && !diamBay(y, bay)) {
-    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt');
+    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb');
     if (like.length) opts = Object.assign({}, opts, { after: like[like.length - 1].id });
     else if (type === 'ct' && brk) opts = Object.assign({}, opts, { after: brk.id });
   }
@@ -747,6 +749,45 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // Clear of what it stands past, and what follows pushed out where it would now stand too close
   pushOut(y, bay, was);
   return el.id;
+}
+/* A hybrid module put into a bay with a breaker takes that breaker's place, and its disconnectors',
+   its earthing switches' and its CTs' (hybrid.js standsFor). What follows closes up to it, as the
+   builder's own bays stand; between two busbars it stands where the breaker stood. */
+export function swapFor(y, bay, opts = {}) {
+  if (isFree(bay) || isIndoor(y)) return null;
+  const list = bay.eq.slice().sort((a, b) => a.x - b.x), across = bay.inline || isEnd(bay), B = across ? null : readBay(y, bay);
+  const ties = list.filter(e => e.bus && !e.link), heads = B ? B.ties.filter(t => t.dir > 0).map(t => t.e) : ties.slice(0, 1);
+  const at = opts.after && bay.eq.find(e => e.id === opts.after);
+  // (where a span leaves for another busbar, the bus disconnector stays: the span rises clear of the busbar from what stands past it)
+  const head = heads.length === 1 && heads[0].type === 'ds' && !diamBay(y, bay) && !list.some(e => e.bus && e.link) ? heads[0] : null;
+  const run = B ? B.run : list.filter(e => !e.bus && !e.link);
+  return standsFor(run, head, opts.x != null ? opts.x : at ? at.x : null);
+}
+// The same in words, for the preview of a drop: ' in place of Q1, Q0 and T1', or nothing
+export function swapText(d, bayId, type, opts) {
+  const f = type === 'hyb' && findAny(d, bayId), T = f && swapFor(f.yard, f.bay, opts);
+  const l = T ? [T.brk, ...T.out].sort((a, b) => a.x - b.x).map(e => e.desig || DEFS[e.type].desig) : [];
+  return l.length ? ' in place of ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l[l.length - 1] : '';
+}
+function putModule(d, y, bay, opts) {
+  const T = swapFor(y, bay, opts);
+  if (!T) return null;
+  // (the breakers of the yard's next bays, and the busbars set out for them, stay as they were)
+  if (yardBreaker(y) === 'cbdt') y.cbType = 'cbdt'; else delete y.cbType;
+  const e = T.brk, c = figs(y), head = T.bus ? T.out[T.out.length - 1] : null, wide = v => lenOf(c, v.type, v.P);
+  const shut = !bay.inline && !diamBay(y, bay), std0 = shut ? standard(y, bay) : null, had = std0 && std0.get(e), start = head && head.x - wide(head) / 2;
+  for (const q of bay.eq) if (q.link && T.out.some(o => o.id === q.link.from)) q.link = { ...q.link, from: e.id };
+  for (const o of T.out) removeAny(d, o.id);
+  e.type = 'hyb'; e.P = Object.assign(T.P, opts.P ? JSON.parse(JSON.stringify(opts.P)) : {}); e.rot = 0;
+  if (head) e.bus = head.bus;
+  if (bay.inline && head) e.x = R2(start + wide(e) / 2);
+  if (!std0) return e.id;
+  const std1 = standard(y, bay);
+  for (const q of bay.eq) {
+    const a = q === e && head ? null : q === e ? had : std0.get(q), b = std1.get(q);
+    if (b != null) q.x = R2(a == null || Math.abs(q.x - a) < 0.011 ? b : q.x + b - a);
+  }
+  return e.id;
 }
 // The next designation free in a bay: F1 taken gives F2. A switch skips the numbers that say what a
 // switch does (Q0 a breaker, Q5 to Q9 earthing and line switches).

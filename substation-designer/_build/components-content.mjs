@@ -40,6 +40,27 @@ export const CONTENT = {
       ['Where are the grading capacitors and closing resistors of a dead tank breaker?', 'Inside the tank, beside the interrupters. Nothing of them shows from outside.'],
     ],
   },
+  'hybrid-switchgear-module': {
+    kw: 'Hybrid switchgear module CAD model',
+    desc: 'Three gas-filled poles on a steel frame, each with a breaker, disconnectors, earthing switches and current transformers between two bushings.',
+    lead: 'A hybrid module of the PASS type: the breaker, disconnectors, earthing switches and CTs of a bay in one unit, from 66 to 400 kV.',
+    about: [
+      'A hybrid module (also called mixed technology or compact switchgear) puts the breaker, the disconnectors and their earthing switches of each pole in one casing filled with SF6. The current transformers slip over the necks of its bushings. The busbar and the line stay in open air. It is chosen for a tight site, or to renew an old bay on its own ground, and IEC 62271-205 covers it.',
+      'Each disconnector is a three-position switch: closed, open, or open with the breaker\'s side earthed. A fast-acting earthing switch outside the line disconnector earths the circuit, and it can close onto a live line without damage. No blade shows from outside, so each switch has a view port and its drive a position indicator.',
+      'At 132 kV the module is 3.35 m long. Put in place of a live tank breaker, its two disconnectors and its CTs, it brings the line gantry of the Substation Designer\'s 132/33 kV zone substation from 30.7 m to 15.8 m from the busbar.',
+      'Up to 245 kV the three poles stand on one frame, closer together than the phases of the switchyard, and the outer two lean out until their terminals are at the phase spacing. Above that each pole has a frame of its own. The bushing length follows the voltage class.',
+    ],
+    variants: {
+      'both-sides': 'A disconnector with its earthing switch on each side of the breaker, and a fast-acting earthing switch on the line. A line bay then needs only its voltage transformers, arresters and gantry.',
+      'busbar-side': 'One disconnector, between the busbar and the breaker, and no line earthing switch. It fits a transformer bay, which has no line disconnector.',
+    },
+    keys: ['bushL', 'tilt', 'pp', 'Isc'],
+    faq: [
+      ['What is the difference between hybrid switchgear and GIS?', 'Gas-insulated switchgear (GIS) has its busbars in gas as well, and no part of a bay stands in open air. A hybrid module has only its switches in gas, and its bushings connect it to a busbar in open air. It takes more ground than GIS and costs less.'],
+      ['Can a hybrid module connect to a double busbar?', 'This one has a single connection to a busbar. On a double busbar, keep the two busbar disconnectors in front of it and give it a disconnector on the line side only. Makers also sell a module with three bushings, which has both busbar disconnectors inside.'],
+      ['What does PASS stand for?', 'Plug and Switch System, the name ABB gave its hybrid module, which Hitachi Energy makes today. Other makers call theirs hybrid, compact or mixed technology switchgear.'],
+    ],
+  },
   disconnector: {
     kw: 'Disconnector CAD model',
     desc: 'Centre break, double break, vertical break and pantograph disconnectors, with insulator columns, base frame, mechanism and an earthing blade option.',

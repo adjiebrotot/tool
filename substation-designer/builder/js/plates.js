@@ -36,6 +36,7 @@ import { kioskMass } from './parts/marshalling-kiosk.js';
 import { dgMass } from './parts/diesel-generator.js';
 import { filterOf, filterDims, orderOf } from './parts/harmonic-filter.js';
 import { classOf } from './parts/common.js';
+import { hybMass } from './parts/hybrid-module.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -123,6 +124,7 @@ const TITLE = {
   capbank: ['CAPACITOR UNIT', 'UNIT KAPASITOR'], ct: ['CURRENT TRANSFORMER', 'TRANSFORMATOR ARUS (CT)'], vt: ['VOLTAGE TRANSFORMER', 'TRANSFORMATOR TEGANGAN (PT)'],
   cvt: ['CAPACITOR VOLTAGE TRANSFORMER', 'CAPACITOR VOLTAGE TRANSFORMER (CVT)'], sa: ['SURGE ARRESTER', 'LIGHTNING ARRESTER (LA)'], lt: ['LINE TRAP', 'WAVE TRAP'],
   cb: ['CIRCUIT BREAKER', 'PEMUTUS TENAGA (PMT)'], cbdt: ['CIRCUIT BREAKER, DEAD TANK', 'PEMUTUS TENAGA (PMT), DEAD TANK'],
+  hyb: ['HYBRID SWITCHGEAR MODULE', 'MODUL SWITCHGEAR HYBRID'],
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
   gab: ['GAS-TO-AIR BUSHINGS', 'BUSHING GAS-UDARA'],
@@ -130,7 +132,7 @@ const TITLE = {
 const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
   pst: 'IEC/IEEE 60076-57-1202',
-  ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840',
+  hyb: 'IEC 62271-205', ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840',
   hfilter: 'IEC 61642', fcoil: 'IEC 60076-6',
   gab: 'IEC 60137' };
 // The same plates for a US sheet (ASME Y14): the IEEE, ANSI and UL standards the makers rate to there
@@ -143,7 +145,7 @@ const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
 const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
   pst: 'APS',
-  cb: 'ALB', cbdt: 'ADB', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
+  cb: 'ALB', cbdt: 'ADB', hyb: 'AHM', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
   hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF',
   gab: 'AGB' };
 // The piece of a harmonic filter a plate is on (its prim's part); the cans' plates carry none
@@ -248,13 +250,13 @@ function tagOf(X, R, t) {
 function devName(X, R, t) {
   const dg = String((R && R.el && R.el.desig) || '').toUpperCase(), kind = R && R.bay ? R.bay.kind : '';
   if (X.id) {
-    if (t === 'cb' || t === 'cbdt') return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
+    if (t === 'cb' || t === 'cbdt' || t === 'hyb') return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
     if (t === 'ds') return /^Q1\b/.test(dg) ? 'PMS REL-1' : /^Q2\b/.test(dg) ? 'PMS REL-2' : /^Q9/.test(dg) ? 'PMS LINE' : 'PMS';
     if (t === 'es') return 'PMS TANAH';
     if (isTx(t)) return 'TRAFO';
     return up(t);
   }
-  const s = t === 'cb' || t === 'cbdt' ? 'Circuit breaker' : t === 'ds' ? (/^Q1\b/.test(dg) ? 'Bus 1 disconnector' : /^Q2\b/.test(dg) ? 'Bus 2 disconnector' : /^Q9/.test(dg) ? 'Line disconnector' : 'Disconnector')
+  const s = t === 'cb' || t === 'cbdt' || t === 'hyb' ? 'Circuit breaker' : t === 'ds' ? (/^Q1\b/.test(dg) ? 'Bus 1 disconnector' : /^Q2\b/.test(dg) ? 'Bus 2 disconnector' : /^Q9/.test(dg) ? 'Line disconnector' : 'Disconnector')
     : t === 'es' ? 'Earth switch' : isTx(t) ? 'Transformer' : (DEFS[t] && DEFS[t].short) || '';
   return up(en(X, s));
 }
@@ -448,6 +450,13 @@ function plate(X, q, R, t) {
     row('quench', V(X, vac ? 'vac' : 'sf6'));
     if (!vac) { row('sf6', '0' + dp(X) + '6 MPa abs'); row('sf6m', kg(X, Math.max(2, Um * (t === 'cbdt' ? 0.16 : 0.05)))); }
     row('mech', V(X, 'spring')); row('ctrl', '110 V DC'); row('temp', '−25 / +40 °C'); row('mass', kg(X, (t === 'cbdt' ? 900 : 250) + Um * 9));
+  } else if (t === 'hyb') {
+    const ir = pos(P.Ir) || f.Irf, isc = pos(P.Isc) || f.Ik;
+    top(nf(X, Um) + '-' + nf(X, isc)); row('std', stdOf(X, 'hyb')); row('volt', nf(X, Um, 1) + ' kV'); row('curr', nf(X, ir) + ' A'); row('freq', hz + ' Hz');
+    row('Isc', nf(X, isc, 1) + ' kA'); row('Ik', nf(X, isc, 1) + ' kA, ' + nf(X, f.tk || 1) + ' s'); row('Ip', nf(X, isc * (hz === 60 ? 2.6 : 2.5), 1) + ' kA');
+    row('Ud', I.AC + ' kV'); row('Up', I.LI + ' kV'); row('seq', 'O - 0' + dp(X) + '3 s - CO - 3 min - CO');
+    if (P.cts !== 'none') { row('ratio', tstr(P.ratio, ir + '-' + Math.round(ir / 2) + '/1 A')); rows.push([L(X, 'core'), coresOf(P, Um)]); }
+    row('sf6', '0' + dp(X) + '68 MPa abs'); row('ctrl', '110 V DC'); row('temp', '−30 / +40 °C'); row('mass', kg(X, hybMass(Um)));
   } else if (t === 'ds' || t === 'es') {
     const ir = pos(P.Ir) || f.Irf, Ik = pos(P.Ik) || f.Ik;
     top((t === 'ds' ? String(P.variant || 'cb').toUpperCase() + ' ' : '') + nf(X, Um)); row('std', stdOf(X, t));

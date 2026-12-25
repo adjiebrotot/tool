@@ -57,7 +57,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const near0 = (a, b, t = 0.004) => Math.abs(a - b) <= t;
 const isRoute = it => !!(DEFS[it.type] && DEFS[it.type].route);
 const deg360 = a => ((a % 360) + 360) % 360;
-const isBrk = e => e.type === 'cb' || e.type === 'cbdt';
+const isBrk = e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb';
 const placeOf = it => it.x + ',' + it.y + ',' + (it.rot || 0);
 
 // A yard's own frame: u along its busbars, s across them
@@ -507,10 +507,10 @@ function shiftOf(bay0, bay, x0) {
    change busbars change places, and one whose place is taken stays where it is until it is free. */
 function retied(y0, bay0, y, bay) {
   if (bay.inline || isEnd(bay)) return;
-  const ties = bay.eq.filter(e => e.type === 'ds' && e.bus && !e.link);
+  const ties = bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus && !e.link);
   if (!ties.some(e => { const q = bay0.eq.find(v => v.id === e.id); return q && near0(q.x, e.x) && (q.bus || '') !== e.bus; })) return;
   const s0 = standard(y0, bay0), s1 = standard(y, bay), spots = ties.map(e => R2(s1.get(e)));
-  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => v.type === 'ds' && v.bus && near0(x, q.x, 0.6)); };
+  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => (v.type === 'ds' || v.type === 'hyb') && v.bus && near0(x, q.x, 0.6)); };
   ties.forEach((e, i) => {
     if (!under(e) || spots.some((s, k) => k !== i && Math.abs(s - spots[i]) < 0.5)) return;
     e.x = spots[i];
@@ -642,7 +642,9 @@ function companions(X) {
     const o = X.was0.get(it.id), a0 = bayAxis(p.y0, bay0, F0), a1 = bayAxis(p.y, bay, F1), [x, v] = a0.to(o.x, o.y);
     // (by the breaker nearest it, or, that gone, the piece nearest it)
     const kept = bay0.eq.filter(e => bay.eq.some(q => q.id === e.id)), pool = kept.filter(isBrk).length ? kept.filter(isBrk) : kept;
-    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], now = by && bay.eq.find(q => q.id === by.id);
+    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], on = by && bay.eq.find(q => q.id === by.id);
+    // (where a breaker became a hybrid module the kiosks stay by their cable trench: the module has a cabinet of its own)
+    const now = bay.eq.some(e => e.type === 'hyb' && bay0.eq.some(v => v.id === e.id && v.type !== 'hyb')) ? null : on;
     const w0 = wide(p.y0, bay0), k = wide(p.y, bay) / w0, edge = Math.abs(v) + 0.8 > w0 / 2;   // (between two columns, it stays between them)
     const q = a1.out(x + (now ? now.x - by.x : 0), edge && !bay.inline ? v * k : v);
     if (Math.hypot(q[0] - o.x, q[1] - o.y) < 0.006 && near0(a0.deg, a1.deg)) continue;
