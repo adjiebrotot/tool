@@ -127,7 +127,9 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
     if (!X.turned) for (const id of gatesAlong(d, was, ends0, edges, hold)) out.add(id);
     for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
-    E.fitLand(d, S, extent(d, S), false, edges);
+    // (the lights and cameras once more where the land went out and took its fence along, as Arrange does)
+    const land = () => JSON.stringify([d.site.W, d.site.D, d.site.e0, d.site.n0]), l0 = land();
+    if (E.fitLand(d, S, extent(d, S), false, edges) && land() !== l0) for (const id of clearWatch(d, layoutPlant(d), asWas, S0)) out.add(id);
   }
   return out;
 }

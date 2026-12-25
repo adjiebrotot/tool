@@ -648,7 +648,9 @@ export function clearWatch(d, S, d0, S0) {
   const bad = (g, x, y, h, m = 0.3) => !g.clear(x, y, m) || g.rects.some(q => q.it.type === 'road' && g.inRect(q, x, y, m)) || g.under(x, y, h);
   for (const it of list) {
     const h = P_(it).H, o = d0 && d0.items.find(i => i.id === it.id);
-    if (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h))) continue;
+    // (two carried along with the fence onto the same ground: one of them goes)
+    const share = (l, v) => l.some(i => i.id !== v.id && WATCH.has(i.type) && Math.hypot(i.x - v.x, i.y - v.y) < 0.8), both = share(d.items, it) && !(o && share(d0.items, o));
+    if (!both && (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h)))) continue;
     const alone = (x, y) => !d.items.some(i => i !== it && WATCH.has(i.type) && Math.hypot(i.x - x, i.y - y) < 2), home = sdist([it.x, it.y], FP) > 0;
     let to = null;
     for (let r = 1; r <= 12 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
