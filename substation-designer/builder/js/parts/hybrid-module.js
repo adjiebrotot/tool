@@ -276,7 +276,7 @@ def({
     { k: 'cts', label: 'Current transformers', opts: [['b', 'Line side'], ['a', 'Busbar side'], ['both', 'Both sides'], ['none', 'None']], def: () => HYB.cts,
       tipOpts: { both: 'the zones of the busbar and the line overlap across the breaker.' } },
     { k: 'ratio', label: 'CT ratio', text: true, def: c => { const I = c.Irf || 1250; return `${I}-${Math.round(I / 2)}/1 A`; }, when: P => P.cts !== 'none' },
-    { k: 'cores', label: 'CT cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', when: P => P.cts !== 'none', tip: 'Class of each, on each side that has them. Five fit at most.' },
+    { k: 'cores', label: 'CT cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', eg: ['0.2S', '5P20, 5P20, TPY, 0.5, 0.2S'], when: P => P.cts !== 'none', tip: 'Class of each, on each side that has them. Five fit at most.' },
     { k: 'frame', label: 'Poles', opts: [['common', 'Common frame'], ['pole', 'A frame per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
     { k: 'mech', label: 'Breaker drive', opts: [['common', 'One for three poles'], ['pole', 'One per pole']], def: c => c.Um <= 170 ? 'common' : 'pole', when: P => P.frame !== 'pole', tipOpts: { pole: 'needed for single-pole reclosing.' } },
     MAT,
