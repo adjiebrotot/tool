@@ -148,7 +148,8 @@ function bladeChecks(S, segments, names, add) {
       if ([0, 1, 2].some(i => s.lo[i] - m > Math.max(...w.pts.map(p => p[i])) || s.hi[i] + m < Math.min(...w.pts.map(p => p[i])))) continue;
       for (let i = 1; i < w.pts.length; i++) { const gap = segDist(w.pts[i - 1], w.pts[i], s.a, s.b) - s.r - head; if (gap < need - 0.001 && gap < (near?.gap ?? Infinity)) near = { gap, need, o: s.p.o }; }
     }
-    if (near) add('blade-up', 'error', [R.el.id, near.o], names(R.el.id) + ': open blade too close to ' + names(near.o),
+    // (a vertical break's is a warning: yards saved before this check were laid out without it)
+    if (near) add('blade-up', R.P.variant === 'vb' ? 'warn' : 'error', [R.el.id, near.o], names(R.el.id) + ': open blade too close to ' + names(near.o),
       'It comes within ' + Math.round(Math.max(0, near.gap) * 1000) + ' mm of another phase, under ' + Math.round(near.need * 1000) + ' mm. Raise the conductor' + (R.P.variant === 'vb' ? ', or use a knee type, which opens lower.' : ' or move it aside.'),
       S.yards.find(y => y.id === R.yard.id).sf.ref, [Math.max(0, near.gap), near.need, 'mm', 'N']);
   }

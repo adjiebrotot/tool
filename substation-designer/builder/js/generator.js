@@ -361,8 +361,7 @@ export function generate(input, onValidated) {
     const dn = normalise(d);
     const S = buildLayout(dn, { drawingOnly: true });
     const findings = runChecks(S, dn);
-    // (a vertical break's open blade is only reported: its yards are laid out as they were before that check)
-    const blocks = findings.filter(f => f.sev === 'error' && (f.code !== 'blade-up' || o.dsType === 'kn') || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
+    const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
     fit.off = blocks.filter(f => SITE_RULES.has(f.code)).length;
     fit.bad = blocks.length - fit.off;
     fit.ok = !blocks.length && !fit.looseGate;
