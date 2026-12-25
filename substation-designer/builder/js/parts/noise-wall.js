@@ -186,7 +186,7 @@ function sideOf(g, d, P, S, s) {
   if (s.st !== 'steel') coping(g, d, F, P, S, s, top);
   // Bonds: both sides of a door, and every third support
   let i = 0;
-  for (const q of s.sup) if (q.door || ++i % 3 === 0) bond(g, d, F, q.t, s, s.st === 'steel' ? C.h / 2 : s.st === 'conc' ? S.cd / 2 : P.T / 2, zb);
+  for (const q of s.sup) if (q.door || ++i % 3 === 0) bond(g, d, F, q.t, s, s.st === 'steel' ? C.h / 2 : s.st === 'conc' ? S.cd / 2 : pierIn(P, s), zb);
 }
 
 // A 70 mm2 cable from the grid, up past the ground beam to a lug on a support's inner face (or its outer one, e 1)
@@ -285,6 +285,8 @@ function concBay(g, d, F, P, S, s, q, zb, zt, skin) {
 }
 
 /* ---- Slotted masonry ---- */
+// How far in a pier's face is where a bond is made: the masonry's own, or beside a louvre the pier's
+const pierIn = (P, s) => P.T / 2 - (s.air ? 0.012 : 0);
 function pier(g, d, F, P, S, t, zb, zt) {
   const o = S.pil / 2, th = P.T + S.pil - 0.012;
   flat2d(F.box(t - PIER / 2, t + PIER / 2, o + 0.006, th, zb, zt, 'wall', g));
@@ -399,5 +401,5 @@ function cornerOf(g, d, P, S, c, plan) {
     calm(d.ext(F.at(0, 0, H - 0.025), [0, 0, 1], 0.025, rrect(W, W), 'conc', { u: F.along, flat: true, s2: [0.1, 0.1] }));
   }
   // (the bond on the outside, where the other side is not in its way)
-  bond(g, d, F, after ? 0.07 : s.L - 0.02, s, c.st === 'steel' ? C.h / 2 : c.st === 'conc' ? S.cd / 2 : c.both ? P.T / 2 + S.pil : P.T / 2, zb, c.both ? 1 : -1);
+  bond(g, d, F, after ? 0.07 : s.L - 0.02, s, c.st === 'steel' ? C.h / 2 : c.st === 'conc' ? S.cd / 2 : c.both ? P.T / 2 + S.pil : pierIn(P, s), zb, c.both ? 1 : -1);
 }
