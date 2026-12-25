@@ -2010,6 +2010,11 @@ function fitSite(ctx) {
   let inner = -Infinity;
   for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + (inHV ? 1.9 : 1.0));
   for (const s of hvStrips) if (s.b.bay.side === sd) inner = Math.max(inner, out(edgeOut(s.r)) + (c.kv >= 220 ? 3 : 1.5));
+  // (a synchronous condenser reaches further out than the transformers do: the road runs past it)
+  for (const [id, v] of Object.entries(sc.items)) if (v.type === 'syncon') {
+    const R = sc.S.items[id], F = R.out.foot, far = out(edgeOut(ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.toWorld([a * F.x, b * F.y, 0])))));
+    if (far > out(y.y)) inner = Math.max(inner, far + 1.0);
+  }
   if (!isFinite(inner)) inner = out(y.y) + 6;
   const roadY = sd * (inner + K + Wr / 2);
   const roadOut = out(roadY) + Wr / 2 + K;                    // outer edge of the road, outward measure
@@ -2542,6 +2547,12 @@ function fitSite(ctx) {
       let todo = [];
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
       for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
+      // (a synchronous condenser at its relay room, the trench going round its hall and its bund)
+      for (const [id, v] of Object.entries(sc.items)) if (v.type === 'syncon') {
+        const R = sc.S.items[id], q = ([a, b, x, y2]) => ofPts([[a, b], [x, b], [x, y2], [a, y2]].map(p => R.toWorld([p[0], p[1], 0])));
+        for (const r of R.out.entry.round) busyItems.push({ id: id + ':in', r: q(r) });
+        todo.push({ id, box: q(R.out.entry.at) });
+      }
       if (lvb) todo.push({ id: 'lvb', box: lvb.r });
       if (lvb2) todo.push({ id: 'lvb2', box: lvb2.r });
       while (todo.length) {

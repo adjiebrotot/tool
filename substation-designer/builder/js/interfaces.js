@@ -21,6 +21,7 @@ export const REVIEW = {
   pst: ['IEC/IEEE 60076-57-1202 / IEC 60137', 'Confirm the S and L bushing centres, the ducts between the two tanks, transport mass, oil volume and bund capacity.'],
   reactor: ['IEC 60076-6', 'Verify the neutral lead, bushing centres, radiator envelope and oil containment.'],
   capbank: ['IEC 60871-1', 'Check rack spacing, series groups, discharge devices and access inside the fence.'],
+  syncon: ['IEC 60034-1 / IEC 60034-3 / IEC 60076', 'Confirm the machine\'s outline, rotor withdrawal, foundation loads, busduct levels, cooler airflow and the G distance to the hall.'],
   hfilter: ['IEC 61642 / IEC 60871-1 / IEC 60076-6', 'Check the tuning and every part\'s harmonic current against the harmonic study, and the coils\' clearance to steel with the maker.'],
   statcom: ['IEC 62927 / IEEE 1052 / IEC 60076', 'Check the wall bushing centres, the reactors\' magnetic clearance, cooler noise, transformer oil containment and the auxiliary supply.'],
   ner: ['IEC 60076-25', 'Check rated current, duration, entry clearances and ventilation.'],

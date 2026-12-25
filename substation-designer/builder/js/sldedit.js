@@ -27,7 +27,7 @@ import { takesBushings, NO_BUSHINGS } from './gasduct.js';
 import { lineup } from './indoor.js';
 
 export { PLANT };
-const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter', aux: 'Station service', pst: 'PST bay' };
+const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter', aux: 'Station service', pst: 'PST bay', syncon: 'Condenser' };
 PLANT_BAY.statcom = 'STATCOM';
 // (neither side of a phase-shifting transformer is a lower voltage's: its bays run as those of any plant)
 const runs = (type, w) => (twoEnded(type) ? 'hv' : w);

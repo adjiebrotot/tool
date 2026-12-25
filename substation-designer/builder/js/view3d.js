@@ -1744,6 +1744,7 @@ export function createView3d(app, host, msg) {
       else if (t === 'pst') parts.push(P.mva + ' MVA', P.hv + ' kV', '±' + P.ang + '°');
       else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
+      else if (t === 'syncon') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); if (P.mws > 0) parts.push('flywheel ' + P.mws + ' MWs'); }
       else if (t === 'hfilter') parts.push(P.mvar + ' Mvar', P.hv + ' kV', filterName(P));
       else if (t === 'statcom') { if (has(P.mvar)) parts.push('±' + P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }

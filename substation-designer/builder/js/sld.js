@@ -29,10 +29,11 @@ import { designations, eqTag } from './names.js';
 import { liveWires, sidesOf, linkOf, wired, port, drawJoins } from './sldjoin.js';
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
+import { ownTx, syTx, machineKv } from './parts/synchronous-condenser.js';
 import { say, pen, styleOf } from './drawstyle.js';
 import { isHyb, lineWay, hasCt } from './hybrid.js';
 import { hybPlan, drawHyb } from './sldhybrid.js';
-import { ownTx } from './parts/statcom.js';
+import { ownTx as statTx } from './parts/statcom.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
 const GAP = 1.8;            // between two stations along a bay
@@ -419,6 +420,7 @@ const DEVS = {
   '49': 'Winding temperature', '63': 'Pressure relay (sudden pressure, tap changer)', '63B': 'Buchholz relay', '26': 'Oil temperature', '71': 'Oil level',
   '87P': 'Phase-shifting transformer differential (primary)', '87S': 'Phase-shifting transformer differential (secondary)',
   '90': 'Voltage regulation (AVR)', '87B': 'Busbar differential', '87BC': 'Busbar check zone', '87R': 'Reactor differential', '46': 'Unbalance (capacitor bank)',
+  '87G': 'Machine differential', '40': 'Loss of excitation', '24': 'Overexcitation (V/Hz)', '59N': 'Stator earth fault', '38/39': 'Bearing temperature and vibration',
   '59': 'Overvoltage', 'A': 'Ammeter', 'V': 'Voltmeter', 'W': 'Wattmeter', 'var': 'Varmeter', 'Wh': 'Revenue meter, watt-hour (0.2S core)', 'varh': 'Revenue meter, var-hour (0.2S core)',
 };
 const pillPts = (cx, cy, q) => { const pts = [], a0 = cx - q / 2 + 2.6, a1 = cx + q / 2 - 2.6; for (let t = -90; t <= 90; t += 15) pts.push([a1 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]); for (let t = 90; t <= 270; t += 15) pts.push([a0 + 2.6 * Math.cos(t * Math.PI / 180), cy + 2.6 * Math.sin(t * Math.PI / 180)]); pts.push(pts[0]); return pts; };
@@ -446,11 +448,19 @@ function bayBoxes(sc, B, y) {
     meter(['A', 'V', 'W', 'var']);
     return out;
   }
-  if (f && f.w === 'hv') {
+  // (a synchronous condenser's voltage regulator is its exciter's, and it may have no transformer)
+  const con = f && sc.X.S.items[f.item];
+  if (con && con.item.type === 'syncon') {
+    out.push(con.out.unit ? BX('TRANSFORMER PROTECTION', ['87T', '64REF', '50/51', '50N/51N'], 'ct') : BX('FEEDER PROTECTION', ['50/51', '50N/51N'], 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
+    meter(['A', 'V', 'W', 'var']); if (hv) rev();
+    // (its own devices under the bay's, fed from the plant itself)
+    if (con.out.unit) out.push(BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], 'own'));
+    out.push(BX('MACHINE PROTECTION', ['87G', '40', '24', '59N', '25', '38/39'], 'own'));
+  } else if (f && f.w === 'hv') {
     const tx = sc.X.S.items[f.item], hasOltc = !tx || (tx.P.oltc || 'oltc') === 'oltc';
     const fns = ['87T', '64REF', '50/51', '50N/51N']; if (hasOltc) fns.push('90');
     // (a STATCOM's own functions stand here, its coupling transformer having a fixed ratio)
-    if (tx && tx.item.type === 'statcom') out.push(BX('STATCOM PROTECTION', (ownTx(tx.P) ? ['87T', '64REF'] : []).concat('50/51', '50N/51N', '59', '46'), 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
+    if (tx && tx.item.type === 'statcom') out.push(BX('STATCOM PROTECTION', (statTx(tx.P) ? ['87T', '64REF'] : []).concat('50/51', '50N/51N', '59', '46'), 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
     else out.push(BX('TRANSFORMER PROTECTION', fns, 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
     meter(['A', 'W', 'var']); if (hv) rev();
   } else if (f && isLow(f.w)) {
@@ -508,7 +518,7 @@ function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX, beyond = false) {
     const yt = dir > 0 ? cur : cur - b.h;
     let [ix, iy] = drawBox(sc, bx, yt, b, o);
     if (beyond) ix = bx + WB + 2;
-    const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : [ct, vt];
+    const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : b.src === 'own' ? [] : [ct, vt];
     feeds.forEach((p, j) => {
       if (!p) return;
       const xt = x + px - 8 + ((i * 2 + j) % 7) * 1.1, ya = p.y - (p.k === 'ct' ? 1.7 : 0);
@@ -994,8 +1004,8 @@ function endLen(E) {
   if (E.mode === 'decor') {
     const t = E.tx && (twoEnded(E.tx.it.type) ? 'tx' : E.tx.it.type);
     if (t === 'hfilter') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + filterSym(null, 0, 0, 1, E.tx.R.P) + 2 + (E.d.draw && E.d.draw.prot ? 14 : 0);
-    if (t === 'statcom') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + statLen(ownTx(E.tx.R.P));
-    return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : 8);
+    if (t === 'statcom') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + statLen(statTx(E.tx.R.P));
+    return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : t === 'syncon' ? syncHeight(E.tx.R.P) : 8);
   }
   return (E.endType === 'cable' ? 11.5 : 7) + 2 + names * LINE;
 }
@@ -1642,6 +1652,39 @@ function itemBox(sc, x, yt, type, o) {
   else if (type === 'capbank') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
 }
 
+/* A synchronous condenser with what stands before it: its step-up transformer, the branch to the unit's
+   auxiliary transformer and the generator breaker, then the machine, a circle with its letters over a
+   sine (IEC 60617: MS, a synchronous motor; IEEE 315: SYN). Gives the y of its far end. */
+const syncHeight = P => (ownTx(P) ? 37 : 22);
+function machineSym(sc, c, r, o) {
+  sc.circ(c, r, C_EQ, o);
+  if (r > 3) sc.txt(c[0], c[1] - 0.1, SYM === 'ieee' ? 'SYN' : 'MS', FS.item, 'sd-s', 'middle', o);
+  const w = r * 0.42, yc = r > 3 ? c[1] + r * 0.45 : c[1], pts = [];
+  for (let i = 0; i <= 16; i++) pts.push([c[0] - w + 2 * w * i / 16, yc - Math.sin(i / 8 * Math.PI) * r * 0.2]);
+  sc.pl(pts, C_EQ, o);
+}
+function syncSym(sc, x, y, dir, P, lab, o) {
+  for (const k of ['syncon', 'cb', 'aux']) sc.used.add(k);
+  let yt = y;
+  if (ownTx(P)) {
+    const T = syTx(P);
+    sc.used.add('tx');
+    yt = txSym(sc, x, y, dir, T, 'hv', o, 1, { oltc: T.oltc });
+    lab[1].forEach((l, i) => sc.txt(x + 6.2, (dir > 0 ? y : yt) + 3 + i * RP, l, FS.rt, 'sd-s sd-soft', 'start', o));
+  }
+  const yb = yt + dir * 2, xa = x - 7, ym = yb + dir * 7.3;
+  sc.pl([[x, yt], [x, yb + dir * 1]], C_COND, o);
+  sc.dot([x, yb], o);
+  sc.pl([[x, yb], [xa, yb], [xa, yb + dir * 1.5]], C_COND, o);
+  for (const v of [3.2, 5.6]) sc.circ([xa, yb + dir * v], 1.7, C_EQ, o);
+  sc.pl([[xa, yb + dir * 7.3], [xa, yb + dir * 8.6]], C_COND, o);
+  arrow(sc, xa, yb + dir * 8.6, dir, o);
+  contact(sc, frame(x, yb + dir * 4.15, 0, dir, 0.7), 'cb', o, true);
+  machineSym(sc, [x, ym + dir * 4.5], 4.5, o);
+  plateText(sc, x + 6.2, Math.min(ym, ym + dir * 9) + 2.2, lab[0], lab[2], o);
+  return ym + dir * 9;
+}
+
 /* A harmonic filter from a point (x, y) of its conductor (IEC 60617): the capacitor, the reactor, and
    beside it what the kind of filter has there, a resistor and a second capacitor; its star point under it,
    earthed or not. Gives back its length; with no scene only that. */
@@ -1746,8 +1789,8 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.hv)]];
   } else if (it.type === 'statcom') {
     sc.used.add('statcom');
-    yEnd = y + dir * statcomSym(sc, frame(x, y, 0, dir, 1), ownTx(P), o);
-    lab = [it.desig, ['±' + P.mvar + ' Mvar', ownTx(P) ? kvs(P.hv).replace(' kV', '') + '/' + kvs(P.mv) : kvs(P.hv)]];
+    yEnd = y + dir * statcomSym(sc, frame(x, y, 0, dir, 1), statTx(P), o);
+    lab = [it.desig, ['±' + P.mvar + ' Mvar', statTx(P) ? kvs(P.hv).replace(' kV', '') + '/' + kvs(P.mv) : kvs(P.hv)]];
   } else if (it.type === 'capbank') {
     sc.used.add('capbank');
     sc.pl([[x, y], [x, y + dir * 2]], C_COND, o);
@@ -1757,6 +1800,11 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     earth(sc, frame(x, y + dir * 4.6, 0, dir, 1), 0, o);
     yEnd = y + dir * 6;
     lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.kv || 0)]];
+  } else if (it.type === 'syncon') {
+    const T = ownTx(P) ? syTx(P) : null, kv = v => String(Math.round(v * 100) / 100), E = p.hv[0];
+    yEnd = syncSym(sc, x, y, dir, P, [E && E.B ? eqTag(sc.X.names, E.B.bay.id, it.desig) : it.desig,
+      T ? [T.mva + ' MVA, ' + kv(T.hv) + '/' + kv(T.lv) + ' kV', T.vector + ', Z ' + num1(T.z) + ' %', 'DETC ' + T.taps] : [],
+      [P.mvar + ' Mvar, ' + kvs(machineKv(P)), P.poles + ' poles', P.mws > 0 ? 'flywheel ' + num1(P.mws) + ' MWs' : '']], o);
   } else if (it.type === 'hfilter') {
     sc.used.add('hfilter');
     yEnd = y + dir * filterSym(sc, x, y, dir, P, o);
@@ -2039,6 +2087,7 @@ const KEY = [
   ['hfilter', 'Harmonic filter bank'], ['zig', 'Earthing transformer, zigzag'],
   ['pst', 'Phase-shifting transformer'],
   ['statcom', 'STATCOM'],
+  ['syncon', 'Synchronous condenser'],
   ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
   ['wd', 'Withdrawable, its isolating contacts'],
   ['is-ex', 'Existing'], ['is-fu', 'Future'], ['is-rm', 'To be removed'],
@@ -2070,6 +2119,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (k === 'reactor') sc.pl(bumps(V(xs, yc - 1.8, s), 0, 7.5, 3), C_EQ);
     else if (k === 'statcom') statcomSym(sc, V(xs, yc - 2.5, 0.31), false);
     else if (k === 'capbank') { sc.pl([[xs - 1.8, yc - 0.4], [xs + 1.8, yc - 0.4]], C_EQ); sc.pl([[xs - 1.8, yc + 0.6], [xs + 1.8, yc + 0.6]], C_EQ); sc.pl([[xs, yc - 2], [xs, yc - 0.4]], C_EQ); sc.pl([[xs, yc + 0.6], [xs, yc + 2]], C_EQ); }
+    else if (k === 'syncon') machineSym(sc, [xs, yc], 2.2);
     else if (k === 'hfilter') filterSym(sc, xs - 0.6, yc - 2.5, 1, { ftype: 'hp', conn: '' }, undefined, 0.4);
     else if (k.startsWith('is-')) { sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], 'sd-cond sd-l sd-' + k); if (k === 'is-rm') sc.pl([[xs - 1.2, yc - 1.2], [xs + 1.2, yc + 1.2]], 'sd-rmx'), sc.pl([[xs - 1.2, yc + 1.2], [xs + 1.2, yc - 1.2]], 'sd-rmx'); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');

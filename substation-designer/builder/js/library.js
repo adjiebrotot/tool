@@ -41,6 +41,7 @@ import './parts/power-transformer.js';
 import './parts/three-winding-transformer.js';
 import './parts/phase-shifting-transformer.js';
 import './parts/shunt-reactor.js';
+import './parts/synchronous-condenser.js';
 import './parts/fire-wall.js';
 import './parts/barrier.js';
 import './parts/noise-wall.js';

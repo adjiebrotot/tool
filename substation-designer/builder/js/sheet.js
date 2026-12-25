@@ -18,6 +18,7 @@ import { marksSvg, marksOn, piecesOf, INKS } from './marks.js';
 import { cutLine, cutOf, revsOf, notesOn, sideOf } from './sheetset.js';
 import { DEFS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
+import { itemFoot } from './rules.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
@@ -148,7 +149,9 @@ export function viewShapes(S, view, d) {
       const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2, win = b.F.secWin || [-hw, hw];
       const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: win[0], dmax: win[1] });
       // (a switchboard's section shows its room and a metre or two outside it: the cables run on)
-      const far = b.indoor ? 1.5 : 8, set = ductReach(b, h), lo = Math.min(b.x0 - far, set[0]), hi = Math.max(b.x1 + far, set[1]);
+      const far = b.indoor ? 1.5 : 8, set = ductReach(b, h), lo = Math.min(b.x0 - far, set[0]), long = b.bay.feeds && S.items[b.bay.feeds.item], on = long && long.item.type === 'syncon' && !b.indoor ? long : null;
+      // (through a synchronous condenser it runs on to the far end of its hall)
+      const hi = Math.max(b.x1 + far, set[1], on ? 2 + Math.max(...itemFoot(on).map(p => (p[0] - b.F.origin[0]) * h[0] + (p[1] - b.F.origin[1]) * h[1])) : -Infinity);
       let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
       layerSection(b, shapes);
       if (b.indoor) for (const s of shapes) if (s.pts && s.t !== 'line') s.pts = s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
@@ -158,7 +161,7 @@ export function viewShapes(S, view, d) {
       // So do trenches and other civil works off the bay's ends; one that runs along the cut is
       // drawn as far as the bay goes.
       const a0 = b.x0 - 2, a1 = b.x1 + 2;
-      shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
+      shapes = shapes.filter(s => { if ((s.ly !== 'bey' && s.L !== 'site') || (on && s.o === on.item.id)) return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
       for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
       return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id), typ: S.bays.filter(x => x.noSec && x.like === b.id).map(x => x.id) };

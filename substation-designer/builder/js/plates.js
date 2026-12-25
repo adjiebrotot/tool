@@ -34,6 +34,7 @@ import { auxMass, dryOf } from './parts/small-tank.js';
 import { zigMass } from './parts/earthing-transformer.js';
 import { kioskMass } from './parts/marshalling-kiosk.js';
 import { dgMass } from './parts/diesel-generator.js';
+import { machineKv, syRpm } from './parts/synchronous-condenser.js';
 import { filterOf, filterDims, orderOf } from './parts/harmonic-filter.js';
 import { classOf } from './parts/common.js';
 import { hybMass } from './parts/hybrid-module.js';
@@ -114,6 +115,7 @@ const LBL = {
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
   fuse: ['Unit protection', 'Proteksi unit'], tcat: ['Temperature category', 'Kategori suhu'], prp: ['Prime power, PRP', 'Daya prime, PRP'],
   esp: ['Standby power, ESP', 'Daya standby, ESP'], pf: ['Power factor', 'Faktor daya'], speed: ['Speed', 'Putaran'], fuel: ['Fuel tank', 'Tangki bahan bakar'],
+  fly: ['Flywheel energy', 'Energi roda gila'],
   ftype: ['Filter type', 'Jenis filter'], order: ['Tuned order', 'Orde tuning'], Q: ['Quality factor', 'Faktor kualitas'], ohm: ['Resistance', 'Tahanan'],
   ang: ['Phase shift at no load', 'Pergeseran fasa tanpa beban'], pkind: ['Design', 'Jenis'], insSL: ['Insulation level, S and L', 'Tingkat isolasi, sisi S dan L'],
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
@@ -129,6 +131,7 @@ const TITLE = {
   cb: ['CIRCUIT BREAKER', 'PEMUTUS TENAGA (PMT)'], cbdt: ['CIRCUIT BREAKER, DEAD TANK', 'PEMUTUS TENAGA (PMT), DEAD TANK'],
   hyb: ['HYBRID SWITCHGEAR MODULE', 'MODUL SWITCHGEAR HYBRID'],
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
+  syncon: ['SYNCHRONOUS CONDENSER', 'KONDENSOR SINKRON'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
   gab: ['GAS-TO-AIR BUSHINGS', 'BUSHING GAS-UDARA'],
   statcom: ['STATCOM', 'STATCOM'],
@@ -138,20 +141,20 @@ const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux
   pst: 'IEC/IEEE 60076-57-1202',
   hyb: 'IEC 62271-205', ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840',
   hfilter: 'IEC 61642', fcoil: 'IEC 60076-6',
-  gab: 'IEC 60137' };
+  gab: 'IEC 60137', syncon: 'IEC 60034-1' };
 // The same plates for a US sheet (ASME Y14): the IEEE, ANSI and UL standards the makers rate to there
 const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57.21', aux: 'IEEE C57.12.00', zig: 'IEEE C57.32', ner: 'IEEE C57.32', capbank: 'IEEE 18',
   ct: 'IEEE C57.13', vt: 'IEEE C57.13', cvt: 'IEEE C93.1', sa: 'IEEE C62.11', lt: 'IEEE C93.3', cb: 'IEEE C37.04', cbdt: 'IEEE C37.04',
   pst: 'IEC/IEEE 60076-57-1202',
   ds: 'IEEE C37.30.1', es: 'IEEE C37.30.1', kiosk: 'UL 508A', dg: 'ISO 8528-1', cse: 'IEEE 48',
   hfilter: 'IEEE 1531', fcoil: 'IEEE C57.16',
-  gab: 'IEEE C37.017' };
+  gab: 'IEEE C37.017', syncon: 'IEEE C50.12' };
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
 const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
   pst: 'APS',
   cb: 'ALB', cbdt: 'ADB', hyb: 'AHM', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
   hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF',
-  gab: 'AGB' };
+  gab: 'AGB', syncon: 'ASC' };
 STD.statcom = 'IEC 62927'; STD_US.statcom = 'IEEE 1052'; CODE.statcom = 'ASV';
 // The piece of a harmonic filter a plate is on (its prim's part); the cans' plates carry none
 const PIECE = { bank: 'hfilter', coil: 'fcoil', coil2: 'fcoil', res: 'fres' };
@@ -168,7 +171,7 @@ const VAL = {
   single: ['Single-tuned', 'Single tuned'], double: ['Double-tuned', 'Double tuned'], hp: ['High-pass', 'High pass'], c: ['C-type', 'Tipe C'],
   gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
   c4: ['Fluoronitrile mixture', 'Campuran fluoronitril'], air: ['Dry air', 'Udara kering'],
-  mmc: ['Delta, modular multilevel', 'Delta, modular multilevel'], diw: ['Deionised water, to outdoor air', 'Air deionisasi, dibuang ke udara luar'],
+  mmc: ['Delta, modular multilevel', 'Delta, modular multilevel'], diw: ['Deionised water, to outdoor air', 'Air deionisasi, panas dibuang ke udara luar'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -221,7 +224,10 @@ export function picSpec(q, X) {
     case 'tower': return Object.assign(base, { l1: R && R.item && R.item.name ? up(words(R.item.name, X.lang)) : R && R.P && R.P.kv ? nf(X, R.P.kv) + ' kV' : '', l2: (R && R.item && R.item.desig) || 'T1' });
     case 'name': return Object.assign(base, siteBoard(X));
     case 'brand': return Object.assign(base, { brand: X.id ? BRAND.id : BRAND.en, url: BRAND.url, lic: !!q.lic });
-    case 'np': return Object.assign(base, plate(X, q, R, t));
+    case 'np':
+      // (a synchronous condenser's own transformer carries a transformer's plate)
+      if (t === 'syncon' && q.unit === 'tx') return Object.assign(base, plate(X, { ...q, o: q.o + ':tx' }, { item: { type: 'tx' }, P: R.out.unit.P, out: { mass: R.out.unit.mass } }, 'tx'));
+      return Object.assign(base, plate(X, q, R, t));
   }
   return Object.assign(base, { l1: '' });
 }
@@ -485,6 +491,16 @@ function plate(X, q, R, t) {
     top(nf(X, kva)); row('std', stdOf(X, 'dg')); row('prp', nf(X, kva) + ' kVA / ' + nf(X, kva * 0.8) + ' kW'); row('esp', nf(X, kva * 1.1) + ' kVA / ' + nf(X, kva * 0.88) + ' kW');
     row('volt', '400/230 V'); row('curr', nf(X, amps(kva * 1000, 400)) + ' A'); row('pf', '0' + dp(X) + '8');
     row('freq', hz + ' Hz'); row('speed', rpm + ' min⁻¹'); row('phases', '3'); row('IP', 'IP23'); row('fuel', nf(X, P.fuel || 0) + ' L'); row('mass', kg(X, dgMass(P)));
+  } else if (t === 'syncon') {
+    const kv = machineKv(P), std = +P.poles === 2 ? { asme: 'IEEE C50.13', iec: 'IEC 60034-3' }[X.st && X.st.std === 'asme' ? 'asme' : 'iec'] : stdOf(X, t);
+    head.std = std;
+    top(nf(X, +P.mvar) + '/' + nf(X, kv, 1)); row('std', std);
+    row('power', nf(X, +P.mvar, 1) + ' Mvar'); row('volt', nf(X, kv, 1) + ' kV'); row('curr', nf(X, amps(P.mvar * 1000, kv)) + ' A'); row('pf', '0');
+    row('freq', hz + ' Hz'); row('speed', nf(X, syRpm(P, hz)) + ' min⁻¹'); row('phases', '3'); row('conn', 'Y');
+    // (IEC 60034-6: air blown through, or air or hydrogen round a cooler that water runs through)
+    row('cooling', { air: 'IC 31', h2: 'IC 8H1W7' }[P.cool] || 'IC 8A1W7');
+    if (+P.mws > 0) row('fly', nf(X, +P.mws) + ' MWs');
+    row('mTot', kg(X, R.out.machine.t * 1000));
   } else if (t === 'cse') {
     top(nf(X, Um)); row('std', stdOf(X, 'cse')); row('ins', insRow(X, I)); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
   } else if (t === 'gab') {

@@ -10,6 +10,7 @@ import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
+import { sySpec } from './parts/synchronous-condenser.js';
 import { filterOf, filterName } from './parts/harmonic-filter.js';
 import { plateCtx } from './plates.js';
 import { isSecurity } from './perimeter.js';
@@ -108,6 +109,7 @@ export function schedule(S, d) {
       const pl = R.out && R.out.plan;
       spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
+    else if (it.type === 'syncon') spec = sySpec(P);
     else if (it.type === 'hfilter') {
       const F = filterOf(P, plateCtx({ d, S }).hz), pl = R.out && R.out.plan, u = v => +v.toPrecision(3);
       spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + filterName(P) + ', ' + (P.conn === 'estar' ? 'earthed' : 'unearthed') + ' star, C ' + [F.C1, F.C2].filter(Boolean).map(u).join('/') + ' µF, L ' + [F.L1, F.L2].filter(Boolean).map(u).join('/') + ' mH' + (F.R ? ', R ' + u(F.R) + ' Ω' : '') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
@@ -157,8 +159,10 @@ export function schedule(S, d) {
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
     if (R.item.type === 'nwall') for (const [k, v] of Object.entries(noiseWallArea(R.P))) noise[k] += v;
     if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
-    if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
+    if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || R.out.bund.depth || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (R.item.type === 'statcom') { const w = statcomWorks(R.P, R.out); wall += w.wall; paved += w.paved; }
+    // (a synchronous condenser is slabs, lane and halls all over, its bund counted above)
+    if (R.item.type === 'syncon') { paved += R.out.paved; wall += R.out.wall; }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
   for (const yi of S.yards) if (yi.house) paved += Math.abs(area(yi.house));

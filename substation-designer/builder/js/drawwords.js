@@ -102,6 +102,7 @@ const ID = new Map([
   ['phase-shifting transformer differential (primary)', 'Diferensial primer trafo penggeser fasa'], ['phase-shifting transformer differential (secondary)', 'Diferensial sekunder trafo penggeser fasa'],
   ['neutral earthing resistor', 'Resistor pentanahan netral (NGR)'], ['earthing resistor', 'Resistor pentanahan netral (NGR)'],
   ['shunt reactor', 'Reaktor shunt'], ['capacitor bank', 'Bank kapasitor'], ['marshalling kiosk', 'Marshalling kiosk'], ['kiosk', 'Kiosk'],
+  ['synchronous condenser', 'Kondensor sinkron'], ['machine hall', 'Ruang mesin'], ['excitation and starting', 'Eksitasi dan pengasutan'],
   ['harmonic filter bank', 'Filter harmonisa'], ['filter bank', 'Filter harmonisa'],
   ['oil separator', 'Separator minyak'], ['soakaway', 'Sumur resapan'], ['fire wall', 'Firewall'], ['lightning mast', 'Tiang penangkal petir'],
   ['control building', 'Gedung kontrol'], ['control and relay building', 'Gedung kontrol dan rele'], ['control and relay rooms', 'Ruang kontrol dan rele'],
@@ -131,6 +132,8 @@ const ID = new Map([
   ['oil temperature', 'Suhu minyak'], ['winding temperature', 'Suhu belitan'], ['ammeter', 'Amperemeter'], ['voltmeter', 'Voltmeter'], ['wattmeter', 'Wattmeter'],
   ['varmeter', 'Varmeter'], ['revenue meter, watt-hour (0.2s core)', 'Meter transaksi, kWh (inti 0.2S)'], ['revenue meter, var-hour (0.2s core)', 'Meter transaksi, kVArh (inti 0.2S)'],
   ['revenue meter 0.2s', 'Meter transaksi 0.2S'],
+  ['machine protection', 'Proteksi mesin'], ['machine differential', 'Diferensial mesin'], ['loss of excitation', 'Kehilangan eksitasi'], ['overexcitation (v/hz)', 'Eksitasi lebih (V/Hz)'],
+  ['stator earth fault', 'Gangguan tanah stator'], ['bearing temperature and vibration', 'Suhu dan getaran bantalan'],
   ['protection and metering, device numbers (ansi/ieee c37.2; indicating instruments iec 60617)', 'Proteksi dan pengukuran, nomor perangkat (ANSI/IEEE C37.2; instrumen penunjuk IEC 60617)'],
   ['gas-insulated, fixed breakers, iec 62271-203', 'Berisolasi gas, PMT tetap, IEC 62271-203'],
   ['gas-insulated, fixed breakers, iec 62271-200', 'Berisolasi gas, PMT tetap, IEC 62271-200'],
@@ -175,6 +178,7 @@ const ID_NAMES = [
   [/^PST bay (\d+)$/i, 'Bay PST $1'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],
   [/^diameter (\d+) \((.+)\)$/i, m => 'Diameter ' + m[1] + ' (' + m[2].split(', ').map(nameId).join(', ') + ')'],
+  [/^condenser (\d+)$/i, 'Kondensor $1'],
   [/^main bus$/i, 'Busbar utama'], [/^transfer bus$/i, 'Busbar transfer'], [/^main (\d+)$/i, 'Utama $1'], [/^bus zone (\d+)$/i, 'Zona busbar $1'], [/^bus (\d+)$/i, 'Busbar $1'],
   [/^(\d[\d.]*) kV switchyard$/i, 'Switchyard $1 kV'], [/^(\d[\d.]*) kV indoor switchgear$/i, 'Kubikel $1 kV'], [/^(\d[\d.]*) kV gas-insulated switchgear$/i, 'GIS $1 kV'],
   [/^(\d[\d.]*) kV main bus$/i, 'Busbar utama $1 kV'], [/^(\d[\d.]*) kV transfer bus$/i, 'Busbar transfer $1 kV'], [/^(\d[\d.]*) kV bus section (\d+)$/i, 'Busbar $1 kV seksi $2'],
@@ -270,6 +274,8 @@ const ID_PATTERNS = [
   // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
   [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
     m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
+  // A synchronous condenser's lines on the diagram
+  [/^(\d) poles$/i, m => m[1] + ' kutub'], [/^flywheel (\d+) MWs$/i, m => 'roda gila ' + m[1] + ' MWs'],
   // A hybrid module and the tags of what it holds, as the bay's list writes it
   [/^hybrid switchgear module \((.+?)\)(, normally open|, normally closed)?$/i, m => 'Modul switchgear hybrid (' + m[1] + ')' + (m[2] ? SWITCH_ID[m[2].slice(2).toLowerCase()] : '')],
   // An item and what the project does with it

@@ -51,6 +51,7 @@ const DESC = {
   tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
+  syncon: ['Includes its step-up transformer and machine hall.', 'syncon condenser rotating machine flywheel inertia short-circuit strength Mvar reactive'],
   hfilter: ['Includes its own fence.', 'filter harmonics tuned detuned high pass C-type MSCDN capacitor air core reactor resistor'],
   statcom: ['', 'static synchronous compensator SVC FACTS VSC converter Mvar reactive voltage control'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
@@ -116,7 +117,7 @@ const SLD_PARTS = {
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end'], ['gab', 'Gas-to-air bushings']],
-  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
+  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor'], ['syncon', 'Synchronous condenser']],
 };
 SLD_PARTS.tx.splice(4, 0, ['statcom', 'STATCOM']);
 // The single line diagram's list: electrical parts only

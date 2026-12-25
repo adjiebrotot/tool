@@ -43,6 +43,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', hyb: 'Hybrid module', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gab: 'Gas-to-air bushings', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', pst: 'Phase-shifting transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
 NAME_OF.nwall = 'Noise wall';
 NAME_OF.statcom = 'STATCOM';
+NAME_OF.syncon = 'Synchronous condenser';
 // A line under the single line diagram symbol, per type
 const SLD_WORDS = {
   cb: 'The IEC 60617 circuit breaker, tagged Q0 in its bay.', cbdt: 'The same IEC 60617 circuit breaker as a live tank one, tagged Q0.',
@@ -57,6 +58,7 @@ const SLD_WORDS = {
   tx3: 'Three windings, the LV beside the other two, with the three ratings, tagged TR1.', reactor: 'The shunt reactor to earth, tagged R1.',
   hfilter: 'The filter\'s capacitor, reactor and resistor as its type connects them, tagged Z1.',
   pst: 'Two windings in line with an arrow through both and φ, its ends marked S and L, tagged PST1.',
+  syncon: 'The step-up transformer, the generator breaker and the machine, a circle with MS over a sine, tagged SC1.',
   capbank: 'The capacitor bank to earth, tagged C1.', ner: 'The resistor from the neutral to earth, tagged NER1.',
   aux: 'The auxiliary transformer off the lower voltage busbar, tagged AT1.',
   statcom: 'The coupling transformer, the reactor and the IEC 60617 converter with its capacitor, tagged STC1.',

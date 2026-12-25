@@ -202,6 +202,7 @@ export function cableRoutes(d, S, foot) {
       else if (isTx(it.type) || twoEnded(it.type)) add(ref(it), rootRef, 'ctrl', 4, 'Transformer marshalling');
       else if (isSw(it)) add(ref(it), rootRef, 'ctrl', 16, 'Switchgear control');
       else if (it.type === 'aux') add(ref(it), rootRef, 'lv', 1, 'LVAC supply');
+      else if (it.type === 'syncon') add(ref(it), rootRef, 'ctrl', 8, 'Condenser control and protection');
       else if (it.type === 'dg') add(ref(it), rootRef, 'lv', 1, 'Standby supply');
     }
     for (const yi of S.yards || []) if (yi.house) add({ id: yi.id, name: yi.yard.name, foot: yi.house }, rootRef, 'ctrl', 2 * Math.max(1, yi.yard.bays.length), 'Switchgear control');

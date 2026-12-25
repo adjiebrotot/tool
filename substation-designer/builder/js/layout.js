@@ -181,6 +181,7 @@ function itemSub(it, defn, P) {
   if (it.type === 'pst') return P.mva + ' MVA ' + P.hv + ' kV ±' + P.ang + '°';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'capbank') return P.mvar + ' Mvar';
+  if (it.type === 'syncon') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'hfilter') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'statcom') return '±' + P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'bld') return P.label;
