@@ -47,6 +47,7 @@ import { Geo, place, xf, roundedRun } from './geo.js';
 import { Detail, face } from './parts/detail.js';
 import { wallRun, louvres } from './parts/buildings.js';
 import { fenceOf } from './plot.js';
+import { planDucts, drawInside, drawOutside } from './gasduct.js';
 
 const D2R = Math.PI / 180;
 const r2 = v => Math.round(v * 100) / 100;
@@ -567,7 +568,7 @@ function hvGisBay(g, p, G, own, bus) {
   }
   // Cable end: from the breaker's lower flange back to the sealing end module over the basement
   const out = { cables: [] }, nc = p.nc || 1;
-  const lower = p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse'));
+  const lower = !p.duct && (p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse')));
   if (lower) {
     np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(0), sCE, F + 0.6 * k], rM * 0.7, 'alu'));
     mk(np(g.cyl(X(0), sCE, F + 0.0, rM * 0.85, 1.05 * k, 'alu')), own('cse'));
@@ -575,6 +576,16 @@ function hvGisBay(g, p, G, own, bus) {
     if (own('vt')) mk(np(g.cyl(X(0), sCE, F + 1.05 * k, rM * 0.9, 0.75 * k, 'alu')), own('vt'));
     if (own('sa')) mk(np(g.cylAx([X(0), sCE - rM, F + 0.35 * k], [X(0), sCE - rM - 0.45, F + 0.35 * k], 0.14, 'alu')), own('sa'));
     for (let i = 0; i < 3; i++) for (let j = 0; j < nc; j++) out.cables.push({ k: i, at: [X((i - 1) * 0.16), sCE + (j - (nc - 1) / 2) * 0.12, F] });
+  }
+  // Bushings outside: the link back to a riser in the cable end's place, its duct up and out of the hall (gasduct.js)
+  if (p.duct) {
+    const rE = rM * 0.85, sVT = (sCB + rM + sCE) / 2, link = [X(0), sCE, F + 0.6 * k];
+    np(g.cylAx([X(0), sCB + rM * 0.8, link[2]], link, rM * 0.7, 'alu'));
+    mk(np(g.cyl(X(0), sCE, F + 0.35 * k, rE, 0.95 * k, 'alu')), own('cse'));
+    if (own('es')) mk(np(g.cylAx([X(0), sCE, F + 0.85 * k], [X(0), sCE + rM + 0.25, F + 0.85 * k], 0.09, 'alu')), own('es'));
+    if (own('vt')) mk(np(g.cyl(X(0), sVT, link[2], rM * 0.9, 0.95 * k, 'alu')), own('vt'));
+    if (own('sa')) mk(np(g.cylAx([X(0), sCE - rE + 0.05, F + 1.1 * k], [X(0), sCE - rE - 0.4, F + 1.1 * k], 0.14, 'alu')), own('sa'));
+    out.riser = { x: X(0), s: sCE, z: F + 1.3 * k, r: rE };
   }
   if (p.part === 'bt' || p.part === 'riser') np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(p.part === 'bt' ? w : -w), sCB + rM * 0.8, F + 0.6 * k], rM * 0.6, 'alu'));
   if (p.role === 'vt' && own('vt')) mk(np(g.cyl(X(0), sBus, zBus + rM, rM * 0.9, 0.8 * k, 'alu')), own('vt'));
@@ -596,7 +607,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
 
   // The building
   const gb = new Geo();
-  building(gb, G, yard);
+  const doors = building(gb, G, yard);
   put(drop(gb), yard.id, 'bld');
 
   // Busbars: copper bars through the panels of their section
@@ -656,7 +667,10 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     // (a single-core XLPE cable carries about 700 A at 24 kV, 600 A at 36 kV, 1000 A at 72.5 kV and over)
     return Math.max(1, Math.min(4, Math.ceil(I / (c.Um <= 24 ? 700 : c.Um <= 40.5 ? 600 : 1000))));
   };
-  const reps = new Map();
+  const reps = new Map(), ducts = planDucts(S, yard, G, inv, doors, d.yards.filter(v => v !== yard && isIndoor(v)).map(v => {
+    const H = houseOf(lineup(d, v)), at = xf([v.x, v.y, 0], v.rot * D2R);
+    return [[H.u0, H.s0], [H.u1, H.s0], [H.u1, H.s1], [H.u0, H.s1]].map(q => at([q[0], q[1], 0]));
+  }));
   for (const bay of yard.bays) {
     const ps = G.panels.filter(p => p.bay === bay);
     if (!ps.length) continue;
@@ -666,6 +680,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     const g = new Geo(), outs = [];
     for (const p of ps) {
       p.nc = nCab(bay);
+      if (!p.part && ducts.has(bay.id)) p.duct = ducts.get(bay.id);
       const builder = gear === 'mc' ? mcPanel : G.hv ? hvGisBay : gisPanel;
       const pOwn = t => {
         if (p.part === 'bt') return t === 'ds' ? null : own(t);
@@ -673,6 +688,11 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         return own(t);
       };
       outs.push(builder(g, p, G, pOwn, !!p.bus));
+    }
+    if (ps[0].duct) {
+      const R = outs[0].riser;
+      drawInside(g, ps[0].duct, R.x, R.s, R.z, R.r, G, ps[0].w);
+      drawOutside(g, ps[0].duct, R.x, R.s, R.r);
     }
     put(drop(g), bay.id, 'eq');
     // The bay's frame: along s (front to back) from the middle of its first panel, so its
@@ -714,7 +734,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     const cab = outs.flatMap(o => o.cables);
     if (cab.length) {
       const T = G.trench, o = G.outer, zt = T.z + 0.2;
-      const tx = bay.feeds && S.items[bay.feeds.item], ends = tx && (tx.term[bay.feeds.w + 'Cable'] || tx.term[bay.feeds.w]);
+      const tx = bay.feeds && S.items[bay.feeds.item], ends = tx && tx.item.type !== 'gab' && (tx.term[bay.feeds.w + 'Cable'] || tx.term[bay.feeds.w]);
       // (a cable run by hand from the panel's connection point, outside the back wall, takes over from there)
       const cse = byType.cse, gland = [], hand = !!cse && (d.wires || []).some(w => [w.a, w.b].some(e => e && e.o === cse && e.t === 'end'));
       const toTx = !hand && !!(ends && ends.length);
@@ -773,10 +793,10 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     const uA = Math.min(...ps.map(p => p.u0)), uB = Math.max(...ps.map(p => p.u1));
     const x0 = G.outer.s0, x1 = G.outer.s1, strip = [[x0, -(uB - uc)], [x1, -(uB - uc)], [x1, -(uA - uc)], [x0, -(uA - uc)]].map(v => W([v[0], v[1], 0]));
     // One section for each kind of panel: the first of its kind and size is drawn
-    const sig = [roleOf(bay), ps.map(p => p.part + ':' + p.w).join(','), bay.eq.map(e => e.type).sort().join(','), ps[0].nc].join('|');
+    const sig = [roleOf(bay), ps.map(p => p.part + ':' + p.w).join(','), bay.eq.map(e => e.type).sort().join(','), ps[0].nc, ps[0].duct ? 'duct' : ''].join('|');
     const noSec = reps.has(sig);
     if (!noSec) reps.set(sig, bay.id);
-    S.bays.push({ id: bay.id, yardId: yard.id, bay, F, x0, x1, strip, conds: [], cables, placed, c, sf, indoor: true, panels: ps, noSec, like: reps.get(sig) });
+    S.bays.push({ id: bay.id, yardId: yard.id, bay, F, x0, x1, strip, conds: [], cables, placed, c, sf, indoor: true, panels: ps, noSec, like: reps.get(sig), ...(ps[0].duct ? { duct: ps[0].duct } : {}) });
     S.labels.push({ o: bay.id, text: bay.name, at: W([x1 + 1.5, 0, 0]), kind: 'bay', yaw, spare: false });
   }
   // Yard title beside the building, on the first side that is clear

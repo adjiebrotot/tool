@@ -24,7 +24,7 @@ const SH = 'paint';   // the enclosures' light grey, inside and out of doors
 export const go = (p, u, d) => p.map((v, i) => v + u[i] * d);
 
 // Outside diameter of the enclosure, of its flanges, and the spacing between two
-const ONE = [[72.5, 0.2, 0.3, 0.33], [145, 0.241, 0.343, 0.368], [172, 0.241, 0.343, 0.368], [242, 0.307, 0.406, 0.457], [300, 0.307, 0.406, 0.457], [362, 0.375, 0.483, 0.559], [420, 0.508, 0.648, 0.711], [550, 0.508, 0.648, 0.711], [800, 0.676, 0.775, 1.0]];
+const ONE = [[72.5, 0.2, 0.3, 0.36], [145, 0.241, 0.343, 0.368], [172, 0.241, 0.343, 0.368], [242, 0.307, 0.406, 0.457], [300, 0.307, 0.406, 0.457], [362, 0.375, 0.483, 0.559], [420, 0.508, 0.648, 0.711], [550, 0.508, 0.648, 0.711], [800, 0.676, 0.775, 1.0]];
 const THREE = [[72.5, 0.4, 0.51], [145, 0.52, 0.64], [170, 0.52, 0.64], [245, 0.65, 0.78]];
 /* The enclosure for a class: r and R the radius of the shell and of its flanges, f the spacing of
    three, e from a turn's middle to its flanges, n how many enclosures a circuit has */
@@ -95,14 +95,16 @@ export function bellows(g, a, u, D) {
   const s = k => go(go(a, u, k), h, D.R + 0.034);
   d.tube([s(-0.01), go(s(L * 0.3), h, 0.05), go(s(L * 0.7), h, 0.05), s(L + 0.01)], 0.012, 'cu');
 }
-/* A run through the corner points pts, square at each: flanges at both ends, a turn at each corner.
-   swell: the longest leg over 12 m gets a bellows (POWERGRID asks for one where parts move apart). */
-export function run(g, pts, D, { a = true, b = true, swell = true } = {}) {
+/* A run through the corner points pts: flanges at both ends, a turn at each corner. swell: how far
+   along a leg its bellows stands, null for none (POWERGRID: where the ground or the heat moves the
+   parts apart); as a rule one on each leg over 7 m. */
+export const swells = (i, L) => (L > 7 ? 1.1 : null);
+export function run(g, pts, D, { a = true, b = true, swell = swells } = {}) {
   const U = pts.slice(1).map((p, i) => norm(sub(p, pts[i])));
   pts.slice(1).forEach((q, i) => {
     const p = pts[i], u = U[i], s0 = i ? D.e : 0, L = len(sub(q, p)), s1 = L - (i < U.length - 1 ? D.e : 0);
-    if (swell && s1 - s0 > 7 && Math.abs(u[2]) < 0.1) {
-      const m = s0 + 1.1;
+    const m = Math.abs(u[2]) < 0.1 ? swell(i, s1 - s0) : null;
+    if (m != null && m > s0 + 0.05 && m + BELLOWS < s1 - 0.05) {
       pipe(g, go(p, u, s0), go(p, u, m), D); bellows(g, go(p, u, m), u, D); pipe(g, go(p, u, m + BELLOWS), go(p, u, s1), D);
     } else pipe(g, go(p, u, s0), go(p, u, s1), D);
     if (i) turn(g, p, U[i - 1], u, D, { through: Math.abs(u[2]) > 0.9 && u[2] > 0 ? 'v' : 'u', vent: u[2] < -0.9 });
@@ -173,14 +175,14 @@ export function setDown(g, x, y, u, draw) {
 export function wallSeal(g, zs, D, t) {
   const h = D.R + 0.1, z0 = zs[0] - h, z1 = zs[zs.length - 1] + h, d = new Detail(g), zm = (z0 + z1) / 2;
   for (const [x, s] of [[0, 1], [-t, -1]]) {
-    flat(g.box(x + s * 0.008, 0, z0, 0.016, 2 * h, z1 - z0, 'steelw'));
-    plate(d, [x, 0, zm], [s, 0, 0], rrect(2 * h, z1 - z0, 0.02, 2), 0.012, 'steelw', { u: [0, 1, 0], holes: zs.map(z => [0, z - zm, D.r + 0.02]) });
+    flat(g.box(x + s * 0.008, 0, z0, 0.016, 2 * h, z1 - z0, 'galv'));
+    plate(d, [x, 0, zm], [s, 0, 0], rrect(2 * h, z1 - z0, 0.02, 2), 0.012, 'galv', { u: [0, 1, 0], holes: zs.map(z => [0, z - zm, D.r + 0.02]) });
     for (const z of zs) g.rev([x + s * 0.01, 0, z], [s, 0, 0], [[0, D.r + 0.07], [0.02, D.r + 0.07], [0.03, D.r + 0.045], [0.06, D.r + 0.012], [0.12, D.r + 0.012], [0.12, D.r - 0.002]], 'rubber', 28);
     const at = [];
     for (const y of [-1, 1]) for (let i = 0, n = Math.max(2, Math.round((z1 - z0) / 0.3)); i <= n; i++) at.push([x + s * 0.012, y * (h - 0.035), z0 + 0.035 + (z1 - z0 - 0.07) * i / n]);
     bolts(g, at, [s, 0, 0], 0.01);
   }
   const hood = strip([[0, 0.1], [0.02, 0.06], [0.3, 0], [0.3, -0.04]], 0.004);
-  flat(g.box(0.15, 0, z1 + 0.02, 0.3, 2 * h + 0.1, 0.05, 'steelw'));
-  d.ext([0.002, h + 0.05, z1 + 0.02], [0, -1, 0], 2 * h + 0.1, hood, 'steelw', { u: [1, 0, 0] });
+  flat(g.box(0.15, 0, z1 + 0.02, 0.3, 2 * h + 0.1, 0.05, 'galv'));
+  d.ext([0.002, h + 0.05, z1 + 0.02], [0, -1, 0], 2 * h + 0.1, hood, 'galv', { u: [1, 0, 0] });
 }
