@@ -28,10 +28,11 @@ import { lineup } from './indoor.js';
 
 export { PLANT };
 const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', hfilter: 'Harmonic filter', aux: 'Station service', pst: 'PST bay' };
+PLANT_BAY.statcom = 'STATCOM';
 // (neither side of a phase-shifting transformer is a lower voltage's: its bays run as those of any plant)
 const runs = (type, w) => (twoEnded(type) ? 'hv' : w);
 const nm = t => (DEFS[t] && (DEFS[t].short || DEFS[t].name)) || t;
-const lower = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+const lower = s => s && !/^[A-Z]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;   // (STATCOM stays as it is)
 
 /* ---- Where on the diagram --------------------------------------------------------------- */
 // The band (voltage level) a point is on, or the nearest
@@ -251,6 +252,7 @@ function plantFor(d, y, type) {
   // the room its bushings were given (a fire wall is its own, Arrange gives it one where needed)
   const same = d.items.find(i => i.type === type && i.P && Object.keys(r.P).every(k => +i.P[k] === +r.P[k]));
   if (same) { const P = Object.assign({}, same.P, r.P); delete P.fw; delete P.fwTo; delete P.fwH; r.P = P; }
+  if (type === 'statcom' && isIndoor(y)) r.P.hvTerm = 'cable';   // (a switchboard feeds it by cable)
   return r;
 }
 // Which winding of an item a bay of yard y connects to: the one nearer its voltage
@@ -322,6 +324,7 @@ function newPlant(d, type, y, P, at) {
   const id = E.addItem(d, type, at[0], at[1], { noCheck: true, P: Object.assign({}, P) });
   const it = d.items.find(i => i.id === id);
   if (y) it.yard = y.id;
+  if (type === 'statcom' && y && isIndoor(y)) it.rot = 180;   // (its HV side to the switchboard, which Arrange stands it east of)
   return it;
 }
 // A unique bay name of the yard: base and the first free number

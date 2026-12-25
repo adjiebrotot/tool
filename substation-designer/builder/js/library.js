@@ -47,6 +47,7 @@ import './parts/noise-wall.js';
 import './parts/capacitor-bank.js';
 import './parts/harmonic-filter.js';
 import './parts/gas-air-bushing.js';
+import './parts/statcom.js';
 import './parts/earthing-resistor.js';
 import './parts/earthing-transformer.js';
 import './parts/auxiliary-transformer.js';

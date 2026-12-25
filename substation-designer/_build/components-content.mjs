@@ -353,6 +353,28 @@ export const CONTENT = {
       ['Why is a fifth harmonic filter tuned to 4.7?', 'The tuned order rises when capacitor units fail, and it moves with temperature and tolerance. Starting at about 4.7 keeps it under the fifth, where the filter is inductive and does not resonate with the network.'],
     ],
   },
+  'statcom': {
+    kw: 'STATCOM CAD model',
+    desc: 'A whole STATCOM on its own ground: coupling transformer, MV yard, air core reactors, converter in a building or in containers, and dry coolers, from ±20 to ±300 Mvar.',
+    lead: 'A converter that gives or takes reactive power within about two cycles, with everything it needs around it, from the coupling transformer to the coolers.',
+    about: [
+      'A STATCOM (static synchronous compensator) makes a voltage of its own behind a reactor. When that voltage is higher than the grid\'s, it gives reactive power. When it is lower, it takes it. It gives and takes the same Mvar, so one rated ±100 Mvar has a range of 200 Mvar.',
+      'The plant stands in one line from the bay back. First the coupling transformer in its bund, which brings the grid voltage down to between 8 and 36 kV. Then the MV yard behind a fence, with arresters, voltage transformers, a disconnector, and the resistors that charge the converter before its breaker bypasses them. Then the phase reactors, the wall they enter through on six bushings, the converter, and the coolers at the back.',
+      'The converter is a delta. Between each two phases hangs one branch: half a reactor, a string of cells, and the other half of the reactor. A cell is a bridge of IGBTs with its own capacitor, and together the cells of a branch build the voltage in small steps. The model stacks them in racks on insulators: 18 to a branch at 22 kV, 28 at 36 kV. A wave made of that many steps needs no harmonic filter, so none is drawn.',
+      'The reactors have no iron core, so their field spreads into the space around them and heats any closed loop of steel. The fence beside them therefore has links of glass fibre, and the coils stand 1.7 diameters apart. Deionised water cools the cells and gives its heat to the dry coolers outdoors, which always number one more than the losses need.',
+    ],
+    variants: {
+      'building': 'The cells stand in a hall with the cooling plant and the control room behind it. Makers build it this way at any rating, and it is the default here above 50 Mvar.',
+      'containers': 'Up to 50 Mvar one container holds all three branches. Above that each branch has its own. Cooling and control go in a container of their own, and everything arrives wired and tested.',
+    },
+    keys: ['mv', 'oil', 'coolers', 'pitch'],
+    faq: [
+      ['What is the difference between a STATCOM and an SVC?', 'An SVC switches capacitors and reactors with thyristors, so what it gives falls with the square of the voltage: at 80% voltage it is down to 64% of its Mvar. A STATCOM holds its current, so it still gives 80%. It also answers faster and takes less ground, because it needs no banks of capacitors and no filters.'],
+      ['How much space does a 100 Mvar STATCOM need?', 'About 45 × 17 m at 132 kV, with its coupling transformer and in a building. In containers it is 50 × 15 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter.'],
+      ['Does a STATCOM always need a transformer?', 'No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 26 to a branch, where the ±100 Mvar one behind its transformer has 18.'],
+      ['Why does a STATCOM have charging resistors?', 'The capacitors in its cells are empty when it is switched on, and would draw a large current from the grid. The resistors limit it for the first few seconds. Then a breaker beside them closes and carries the current past them.'],
+    ],
+  },
   'neutral-earthing-resistor': {
     kw: 'Neutral earthing resistor CAD model',
     desc: 'An outdoor neutral earthing resistor (NER): stainless steel elements in a louvred enclosure on a galvanised stand, sized by its rating, with a cable box or a bushing.',

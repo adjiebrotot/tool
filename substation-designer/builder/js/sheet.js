@@ -1657,6 +1657,12 @@ function yardGeom(S, yi, d, k, T, xy, leg = 0) {
     const along = yi.G.on(leg, x, yEnd)[1];
     if (sg * along > sg * sMax) sMax = along + sg * 2 / k;
   }
+  // (and past a STATCOM one of these bays ends on, whose plant goes on far beyond the bay)
+  for (const b of bays) {
+    const R = b.bay.feeds && S.items[b.bay.feeds.item];
+    if (!R || R.item.type !== 'statcom') continue;
+    for (const q of footprint(R)) { const s = yi.G.on(leg, q[0], q[1])[1]; if (sg * s > sg * sMax) sMax = s + sg * 2 / k; }
+  }
   return { U, sMax, sg, c0, c1, c, at, bays, n0 };
 }
 /* Where the busbars bend before leg `leg`: both legs' axes run on to the corner, the angle they turn

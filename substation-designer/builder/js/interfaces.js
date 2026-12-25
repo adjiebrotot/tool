@@ -22,6 +22,7 @@ export const REVIEW = {
   reactor: ['IEC 60076-6', 'Verify the neutral lead, bushing centres, radiator envelope and oil containment.'],
   capbank: ['IEC 60871-1', 'Check rack spacing, series groups, discharge devices and access inside the fence.'],
   hfilter: ['IEC 61642 / IEC 60871-1 / IEC 60076-6', 'Check the tuning and every part\'s harmonic current against the harmonic study, and the coils\' clearance to steel with the maker.'],
+  statcom: ['IEC 62927 / IEEE 1052 / IEC 60076', 'Check the wall bushing centres, the reactors\' magnetic clearance, cooler noise, transformer oil containment and the auxiliary supply.'],
   ner: ['IEC 60076-25', 'Check rated current, duration, entry clearances and ventilation.'],
   zig: ['IEC 60076-6', 'Check the zero sequence impedance, its short-time rating and the neutral connection.'],
   aux: ['IEC 60076', 'Confirm the mounting, HV termination and LV cable exit.'],

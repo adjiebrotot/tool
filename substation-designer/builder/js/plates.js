@@ -79,6 +79,8 @@ const ROOMS = {
   lv:    { en: ['LV AC AND DC ROOM'], id: ['RUANG PANEL AC DAN DC'] },
   relay: { en: ['CONTROL AND RELAY ROOM'], id: ['RUANG KONTROL DAN RELE'] },
   swgr:  { en: ['SWITCHROOM', 'Danger: high voltage'], id: ['RUANG KUBIKEL', 'Bahaya tegangan tinggi'], pict: 'hv' },
+  valve: { en: ['VALVE HALL', 'Danger: high voltage'], id: ['VALVE HALL', 'Bahaya tegangan tinggi'], pict: 'hv' },
+  cool:  { en: ['COOLING PLANT ROOM'], id: ['RUANG SISTEM PENDINGIN'] },
 };
 
 // The rows of a rating plate: [English, Bahasa Indonesia]
@@ -115,6 +117,7 @@ const LBL = {
   ftype: ['Filter type', 'Jenis filter'], order: ['Tuned order', 'Orde tuning'], Q: ['Quality factor', 'Faktor kualitas'], ohm: ['Resistance', 'Tahanan'],
   ang: ['Phase shift at no load', 'Pergeseran fasa tanpa beban'], pkind: ['Design', 'Jenis'], insSL: ['Insulation level, S and L', 'Tingkat isolasi, sisi S dan L'],
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
+  uconv: ['Converter bus voltage', 'Tegangan busbar konverter'], cells: ['Cells per branch', 'Jumlah sel per cabang'],
 };
 const TITLE = {
   tx: ['POWER TRANSFORMER', 'TRANSFORMATOR TENAGA'], tx3: ['THREE-WINDING TRANSFORMER', 'TRANSFORMATOR TENAGA TIGA BELITAN'], reactor: ['SHUNT REACTOR', 'REAKTOR SHUNT'], aux: ['AUXILIARY TRANSFORMER', 'TRAFO PEMAKAIAN SENDIRI'],
@@ -128,6 +131,7 @@ const TITLE = {
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
   gab: ['GAS-TO-AIR BUSHINGS', 'BUSHING GAS-UDARA'],
+  statcom: ['STATCOM', 'STATCOM'],
 };
 const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
@@ -148,6 +152,7 @@ const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ne
   cb: 'ALB', cbdt: 'ADB', hyb: 'AHM', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
   hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF',
   gab: 'AGB' };
+STD.statcom = 'IEC 62927'; STD_US.statcom = 'IEEE 1052'; CODE.statcom = 'ASV';
 // The piece of a harmonic filter a plate is on (its prim's part); the cans' plates carry none
 const PIECE = { bank: 'hfilter', coil: 'fcoil', coil2: 'fcoil', res: 'fres' };
 // Values worded on the plate
@@ -163,6 +168,7 @@ const VAL = {
   single: ['Single-tuned', 'Single tuned'], double: ['Double-tuned', 'Double tuned'], hp: ['High-pass', 'High pass'], c: ['C-type', 'Tipe C'],
   gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
   c4: ['Fluoronitrile mixture', 'Campuran fluoronitril'], air: ['Dry air', 'Udara kering'],
+  mmc: ['Delta, modular multilevel', 'Delta, modular multilevel'], diw: ['Deionised water, to outdoor air', 'Air deionisasi, dibuang ke udara luar'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -194,7 +200,7 @@ const tstr = (v, d) => typeof v === 'string' && v.trim() ? v.trim() : d;
 /* ---- What a placard says -------------------------------------------------------------------- */
 /* The picture of placard q (a prim with pic) in design X. Plain data: its JSON is its key. */
 export function picSpec(q, X) {
-  const k = q.pic, R = ownerOf(X, q.o), t = typeOf(R);
+  const k = q.pic, R = q.as || ownerOf(X, q.o), t = typeOf(R);   // (as: a piece another one carries, a STATCOM's transformer)
   const w = Math.round(q.s[0] * 1000) / 1000, h = Math.round(q.s[2] * 1000) / 1000, base = { k, w, h };
   if (SIGN_TXT[k]) return Object.assign(base, { fam: X.fam, txt: SIGN_TXT[k][X.id ? 'id' : 'en'].map(s => X.id ? s : en(X, s)) });
   switch (k) {
@@ -369,6 +375,12 @@ function plate(X, q, R, t) {
     const M = (R && R.out && R.out.mass) || {};
     if (M.total) { row('mOil', kg(X, M.oil * 1000)); row('mTot', kg(X, M.total * 1000)); row('mShip', kg(X, M.ship * 1000)); }
     dia = { v: 'YN' };
+  } else if (t === 'statcom') {
+    const mvar = +P.mvar || 100, own = P.tr !== 'none' || P.hv > 72.5, pl = (R && R.out && R.out.plan) || {};
+    top(nf(X, mvar) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'statcom'));
+    row('power', '±' + nf(X, mvar, 1) + ' Mvar'); row('volt', nf(X, P.hv, 1) + ' kV'); row('curr', nf(X, amps(mvar * 1000, P.hv), 1) + ' A');
+    if (own) row('uconv', nf(X, P.mv, 1) + ' kV');
+    row('freq', hz + ' Hz'); row('phases', '3'); row('conn', V(X, 'mmc')); row('cells', pl.cells); row('cooling', V(X, 'diw')); row('insHV', insTxt(X, insul(P.hv)));
   } else if (t === 'aux') {
     const kva = +P.kva || 500, lv = 0.4;
     top(nf(X, kva) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'aux'));

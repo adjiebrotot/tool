@@ -141,6 +141,9 @@ export function fixesOf(S, d, c) {
   } else if (c.code === 'bund' && f && f.item) {
     const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * oilIn(R) / 1000, dp = up(P.bundD * need / vol, 0.05);
     if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
+  } else if (/^stc-/.test(c.code) && f && f.item) {
+    // (without the figure given, a STATCOM takes the one its rating asks for)
+    fix('Size it for its rating', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P); for (const k of { 'stc-pitch': ['pitch'], 'stc-cool': ['coolers'], 'stc-hall': ['hallD', 'hallH'] }[c.code]) delete it.P[k]; return it.id; });
   } else if (c.code === 'shield-out' || c.code === 'no-shield') {
     fix('Put masts where they are needed', 'On clear ground, each where it shields the most, until the rolling sphere touches no conductor', D => mastsFor(D, S)[0]);
   } else if (c.code === 'road-fence' && f && f.item) {

@@ -182,6 +182,7 @@ function itemSub(it, defn, P) {
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'hfilter') return P.mvar + ' Mvar ' + P.hv + ' kV';
+  if (it.type === 'statcom') return '±' + P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'bld') return P.label;
   if (it.type === 'mast') return P.h + ' m';
   if (it.type === 'nwall') return P.H + ' m';

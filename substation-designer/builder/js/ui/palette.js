@@ -52,6 +52,7 @@ const DESC = {
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
   hfilter: ['Includes its own fence.', 'filter harmonics tuned detuned high pass C-type MSCDN capacitor air core reactor resistor'],
+  statcom: ['', 'static synchronous compensator SVC FACTS VSC converter Mvar reactive voltage control'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
   zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
   aux: ['', 'auxiliary station service supply'],
@@ -117,6 +118,7 @@ const SLD_PARTS = {
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end'], ['gab', 'Gas-to-air bushings']],
   tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
+SLD_PARTS.tx.splice(4, 0, ['statcom', 'STATCOM']);
 // The single line diagram's list: electrical parts only
 export function sldEntries() {
   const out = [

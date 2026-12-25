@@ -16,6 +16,7 @@ import { isSecurity } from './perimeter.js';
 import { noiseWallArea } from './parts/noise-wall.js';
 import { classOf } from './parts/common.js';
 import { holds } from './hybrid.js';
+import { statcomSpec, statcomWorks } from './parts/statcom.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -102,6 +103,7 @@ export function schedule(S, d) {
       spec = P.mva + ' MVA, ' + P.hv + ' kV, ±' + P.ang + '° in ±' + Math.round(P.steps) + ' steps, ' + ({ quad: 'quadrature booster, two cores', hex: 'symmetrical, single core' }[P.kind] || 'symmetrical, two cores') + (R.out && R.out.twoTanks ? ' in two tanks' : ' in one tank') + ', ' + cool + ', Z ' + P.z + ' %, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+    else if (it.type === 'statcom') spec = statcomSpec(P, R.out) + massTxt(R);
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
       spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
@@ -156,6 +158,7 @@ export function schedule(S, d) {
     if (R.item.type === 'nwall') for (const [k, v] of Object.entries(noiseWallArea(R.P))) noise[k] += v;
     if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
+    if (R.item.type === 'statcom') { const w = statcomWorks(R.P, R.out); wall += w.wall; paved += w.paved; }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
   for (const yi of S.yards) if (yi.house) paved += Math.abs(area(yi.house));

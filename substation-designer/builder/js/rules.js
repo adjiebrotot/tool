@@ -161,6 +161,7 @@ export const ITEM_RULES = {
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
   hfilter: { solid: true, cross: ['trench'], why: 'a harmonic filter bank' },
   gab: { solid: true, cross: ['trench'], why: 'a set of gas-to-air bushings' },
+  statcom: { solid: true, cross: ['fw', 'trench'], why: 'a STATCOM' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
   zig: { solid: true, cross: ['trench'], why: 'an earthing transformer' },
   aux: { solid: true, cross: ['trench'], why: 'an auxiliary transformer' },

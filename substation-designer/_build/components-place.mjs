@@ -31,12 +31,14 @@ const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
 const SLD = { cb: 'cb', cbdt: 'cb', hyb: 'hyb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gab: 'gab', gantry: 'line',
   hfilter: 'hfilter',
+  statcom: 'statcom',
   pst: 'pst',
   tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
 const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', hyb: 'Hybrid module', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
   hfilter: 'Harmonic filter bank',
+  statcom: 'STATCOM',
   pst: 'Phase-shifting transformer', gab: 'Gas-to-air bushings',
   gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
 
@@ -76,9 +78,11 @@ const SCENES = {
   reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
   hfilter: { where: 'a 132 kV harmonic filter bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'hfilter', x: 29 }]) },
+  statcom: { where: 'a 132 kV STATCOM bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'statcom', 47.5) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
   hfilter: 'hfilter',
+  statcom: 'statcom',
   pst: 'pst',
   vt: 'lineVt', cbdt: 'lineDt', hyb: 'lineHyb', cse: 'cable', gab: 'gab', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
 
