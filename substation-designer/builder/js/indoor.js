@@ -667,6 +667,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     // (a single-core XLPE cable carries about 700 A at 24 kV, 600 A at 36 kV, 1000 A at 72.5 kV and over)
     return Math.max(1, Math.min(4, Math.ceil(I / (c.Um <= 24 ? 700 : c.Um <= 40.5 ? 600 : 1000))));
   };
+  G.doors = doors;   // (where a duct's supports keep clear: gasduct.js spotFor)
   const reps = new Map(), ducts = planDucts(S, yard, G, inv, doors, d.yards.filter(v => v !== yard && isIndoor(v)).map(v => {
     const H = houseOf(lineup(d, v)), at = xf([v.x, v.y, 0], v.rot * D2R);
     return [[H.u0, H.s0], [H.u1, H.s0], [H.u1, H.s1], [H.u0, H.s1]].map(q => at([q[0], q[1], 0]));

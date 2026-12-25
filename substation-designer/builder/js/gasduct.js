@@ -24,6 +24,12 @@ const boxOf = pts => ({ x0: Math.min(...pts.map(p => p[0])), y0: Math.min(...pts
 // The set of bushings a bay feeds through a duct, with its place in the layout, or null
 export const gabOf = (S, bay) => { const R = bay && bay.feeds && S.items[bay.feeds.item]; return R && R.item.type === 'gab' && R.out.duct ? R : null; };
 
+/* Whether a switchyard's bays can end in gas-to-air bushings: the panels of a gas-insulated line-up of a
+   high voltage (IEC 62271-203). Switchgear to 40.5 kV (IEC 62271-200) takes cables only, and an outdoor
+   bay ends in conductors of its own. */
+export const takesBushings = y => !!y && isIndoor(y) && gearOf(y) === 'gis' && (y.Um || classOf(y.kv).Um) > 40.5;
+export const NO_BUSHINGS = 'Gas-to-air bushings go on the panels of GIS over 40.5 kV.';
+
 /* What stands on the site, as boxes in the hall's frame: solid (no duct over it), and ground no support may
    stand on (roads, trenches) */
 const FLAT = ['road', 'trench', 'duct'], LINE = ['fence', 'gate', 'barrier'];
@@ -38,6 +44,63 @@ function sitting(S, inv, own) {
   }
   return { solid, ground };
 }
+
+/* The other panels' cables, buried out of the hall: a line's straight out under the front wall, a
+   transformer's by the back (indoor.js) */
+function cablesOf(S, G, not) {
+  const o = G.outer;
+  return G.panels.filter(p => !p.part && !not.includes(p) && p.bay.eq.some(e => e.type === 'cse')).map(p => {
+    const back = p.bay.feeds && S.items[p.bay.feeds.item], h = { x0: p.uc - 0.4, x1: p.uc + 0.4, type: 'cable' };
+    return back ? { ...h, y0: o.s1, y1: o.s1 + 1.5 } : { ...h, y0: o.s0 - 400, y1: o.s0 };
+  });
+}
+
+/* Where a new set of bushings stands for a panel: in front of the hall on the panel's own line, or as
+   near it as its foundations, its live ends and its duct have room; behind the hall where the front has
+   none. it: the set (rated already, on the panel already); lay: layout.js layout. Gives { x, y, rot }. */
+export function spotFor(d, yard, bay, it, lay) {
+  const was = [it.x, it.y, it.rot], rad = (yard.rot || 0) * Math.PI / 180, co = Math.cos(rad), si = Math.sin(rad);
+  const out = p => [yard.x + p[0] * co - p[1] * si, yard.y + p[0] * si + p[1] * co], inv = p => { const x = p[0] - yard.x, y = p[1] - yard.y; return [x * co + y * si, -x * si + y * co, p[2] || 0]; };
+  const put = v => { const p = out([v.u, v.s]); it.x = Math.round(p[0] * 100) / 100; it.y = Math.round(p[1] * 100) / 100; it.rot = (((yard.rot || 0) - 90 * v.side) % 360 + 360) % 360; };
+  const S = lay(d), R = S.items[it.id], yi = S.yards.find(y => y.id === yard.id), G = yi && yi.indoor, p = G && G.panels.find(q => q.bay.id === bay.id && !q.part);
+  if (!R || !p || !R.out.duct) { [it.x, it.y, it.rot] = was; return null; }
+  const o = G.outer, f = R.out.foot, T = R.out.term.hv, c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI), hw = c.Um >= 245 ? 0.24 + 0.0004 * c.Um : 0.1;
+  const tx = Math.max(...T.map(q => -q[0])), ty = Math.max(...T.map(q => Math.abs(q[1]))) + hw, pe = N.pe / 1000, pp = N.pp / 1000;
+  const { solid, ground } = sitting(S, inv, it.id), cabs = cablesOf(S, G, [p]), live = [];
+  for (const Q of Object.values(S.items)) if (Q.item.type === 'gab' && Q !== R) live.push(boxOf(Q.term.hv.map(inv)));
+  for (const b of S.bays) if (!b.indoor && b.strip) solid.push(boxOf(b.strip.map(inv)));
+  for (const y of S.yards) if (y.house && y !== yi) solid.push(boxOf(y.house.map(inv)));
+  const site = S.site && S.site.fence ? S.site.fence.map(inv) : null, hall = { x0: o.u0, y0: o.s0, x1: o.u1, y1: o.s1 };
+  const list = [];
+  for (const side of [-1, 1]) for (let i = 0; i <= 24; i++) for (let k = -16; k <= 16; k++) {
+    // (from the wall: room to walk past, and for the duct to come down; along it: half metres off the panel's line)
+    const dist = f.x + 3 + i, u = p.uc + k * 0.75, s = (side < 0 ? o.s0 : o.s1) + side * dist;
+    const foot = { x0: u - f.y, x1: u + f.y, y0: s - f.x, y1: s + f.x }, sT = s + side * tx;
+    const top = { x0: u - ty, x1: u + ty, y0: Math.min(s, sT) - hw, y1: Math.max(s, sT) + hw };
+    const hit = (L, b) => L.some(q => area(q, b.x0, b.y0, b.x1, b.y1));
+    if (hit([...solid, hall], grow(foot, 1)) || hit([...solid.filter(q => q.type !== 'gab'), hall], grow(top, pe)) || hit([...ground, ...cabs], grow(foot, 0.3)) || hit(live, grow(top, pp + 0.3))) continue;
+    if (site && [[foot.x0, foot.y0], [foot.x1, foot.y0], [foot.x1, foot.y1], [foot.x0, foot.y1]].some(q => !inside(q, site) || toArea2(q, site) < 2)) continue;
+    list.push({ side, u, s, cost: i + (k ? 5 + Math.abs(k) * 0.75 * 1.5 : 0) + (side > 0 ? 12 : 0) });
+  }
+  list.sort((a, b) => a.cost - b.cost);
+  // The first of them its duct reaches cleanly, and no other's worse for it
+  const others = S.yards.filter(y => y.house && y !== yi).map(y => y.house);
+  const bad = () => {
+    const a = it.rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), Q = { ...R, toWorld: q => [it.x + q[0] * ca - q[1] * sa, it.y + q[0] * sa + q[1] * ca, q[2]] };
+    return [...planDucts({ ...S, items: { ...S.items, [it.id]: Q } }, yard, G, inv, G.doors, others).values()].reduce((n, v) => n + (v.blocked ? 100 : 0) + v.miss * 10 + (v.roads.length ? 5 : 0), 0);
+  };
+  let best = null;
+  for (let i = 0, n = 0; i < list.length && n < 24; i += Math.max(1, Math.floor(n / 6)), n++) {
+    put(list[i]);
+    const v = bad();
+    if (!best || v < best.v) best = { v, at: [it.x, it.y, it.rot] };
+    if (!v) break;
+  }
+  if (!best) { [it.x, it.y, it.rot] = was; return null; }
+  [it.x, it.y, it.rot] = best.at;
+  return { x: it.x, y: it.y, rot: it.rot };
+}
+const toArea2 = (p, pg) => Math.min(...pg.map((q, i) => toSeg(p, q.slice(0, 2), pg[(i + 1) % pg.length].slice(0, 2))));
 
 /* The shortest way from the wall to the set, square at every turn. from: the first point a turn may stand
    at, dir the way out of the wall; to: the last, back: the bearing the duct arrives on. Legs no shorter
@@ -106,6 +169,7 @@ export function planDucts(S, yard, G, inv, doors, others = []) {
   const seen = new Set(), todo = list.filter(v => !seen.has(v.R.item.id) && seen.add(v.R.item.id));
   if (!todo.length) return new Map();
   const { solid, ground } = sitting(S, inv), o = G.outer;
+  ground.push(...cablesOf(S, G, list.map(v => v.p)));
   const halls = [{ x0: o.u0, y0: o.s0, x1: o.u1, y1: o.s1, hall: true }];
   for (const pts of others) halls.push(boxOf(pts.map(p => inv([p[0], p[1], 0]))));
   const inDoor = doors.front.filter(q => q.type === 'door').map(q => ({ x0: q.a - 0.2, x1: q.b + 0.2, y0: o.s0 - 3, y1: o.s0 })).concat(doors.back.filter(q => q.type === 'door').map(q => ({ x0: q.a - 0.2, x1: q.b + 0.2, y0: o.s1, y1: o.s1 + 3 })));
@@ -287,7 +351,7 @@ export function ductRules(d, S, foot, add) {
     fed.set(R.item.id, b);
     const Um = y.Um || classOf(y.kv).Um;
     if (!isIndoor(y)) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Only a GIS panel feeds gas-to-air bushings. An outdoor bay ends in conductors of its own.');
-    else if (gearOf(y) !== 'gis' || Um <= 40.5) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Gas-to-air bushings go on GIS over 40.5 kV. This switchgear takes cables only.');
+    else if (!takesBushings(y)) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Gas-to-air bushings go on GIS over 40.5 kV. This switchgear takes cables only.');
     else if (classOf(R.P.hv).Um < Um - 0.01) add('error', 'gab-kv', [R.item.id, b.id], nm(R) + ' is rated for ' + R.P.hv + ' kV on a ' + y.kv + ' kV panel', 'Set its voltage to ' + y.kv + ' kV.');
   }
   // The live ends: apart from each other, from the next set's and from the buildings

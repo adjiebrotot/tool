@@ -8,7 +8,7 @@ import { DEFS } from './library.js';
 import { bayAxis } from './spacing.js';
 import { gap } from './generator.js';
 import { copyWires } from './conductors.js';
-import { gearOf } from './indoor.js';
+import { takesBushings } from './gasduct.js';
 import { classOf } from './classes.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
@@ -40,7 +40,7 @@ export function addFree(d, yardId, type, p, o = {}) {
    lies where the hall does, turned as the hall is). null for gear nothing outdoors goes on from. */
 export function openGround(d, gis) {
   const Um = gis.Um || classOf(gis.kv).Um, same = y => !y.indoor && Math.abs((y.Um || classOf(y.kv).Um) - Um) < 0.01;
-  if (gearOf(gis) !== 'gis' || Um <= 40.5) return null;
+  if (!takesBushings(gis)) return null;
   const has = d.yards.find(y => same(y) && !y.buses.length) || d.yards.find(same);
   if (has) return has;
   const y = newYard(d, gis.kv, { scheme: 'sbb', x: gis.x, y: gis.y, rot: gis.rot || 0, name: gis.kv + ' kV line entries' });

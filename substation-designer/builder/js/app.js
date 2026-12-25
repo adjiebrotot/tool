@@ -20,6 +20,7 @@ import { isIndoor } from './indoor.js';
 import { isTx } from './windings.js';
 import { earthed } from './fixes.js';
 import * as SL from './sldedit.js';
+import { takesBushings } from './gasduct.js';
 import { arrange, isFresh, clearRoutes } from './arrange.js';
 import { refit } from './refit.js';
 import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
@@ -894,7 +895,9 @@ app.bendRoute = function (id, p, to) {
 function yardBy(m) {
   let y = null, best = Infinity;
   for (const v of app.d.yards) if (!v.indoor) { const s = E.yardSpot(v, m[0], m[1]), L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = v; } }
-  return y;
+  // (nearer a GIS's gas-to-air bushings, or with no yard outdoors: the open ground of that GIS, standalone.js openGround)
+  for (const i of app.d.items) if (i.type === 'gab') { const v = app.d.yards.find(q => q.id === i.yard && takesBushings(q)), L = Math.hypot(i.x - m[0], i.y - m[1]); if (v && L < best) { best = L; y = v; } }
+  return y || app.d.yards.find(takesBushings) || null;
 }
 function dropTarget(part, at) {
   const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
@@ -921,6 +924,7 @@ function dropTarget(part, at) {
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
   if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (isTx(f.item.type) || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
+  if (part.kind === 'item' && part.type === 'gab') { const g = SL.bushingsAt(app.d, f, at.m); if (g) return g; }
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
@@ -1109,6 +1113,10 @@ function sldAdd(part) {
     const r = earthTarget(part.type, f.item);
     if (r.warn) { toast(r.warn, 'warn'); return; }
     t = r.sl;
+  } else if (part.kind === 'item' && part.type === 'gab') {
+    const g = f && bay ? SL.bushingsAt(app.d, f, [0, 0]) : null;
+    if (g && g.warn) { toast(g.warn, 'warn'); return; }
+    t = g ? g.sl : f && f.kind === 'bus' && takesBushings(f.yard) ? { kind: 'busBay', type: 'gab', yard: f.yard.id, bus: f.bus.id, w: 'hv', insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 } : { kind: 'loose', type: 'gab' };
   } else if (part.kind === 'item' && SL.PLANT.includes(part.type)) {
     if (bay && !(bay.feeds && app.d.items.some(i => i.id === bay.feeds.item)) && !bay.inline && bay.kind !== 'coupler' && bay.kind !== 'spare') t = { kind: 'feed', type: part.type, bay: bay.id };
     else if (f && f.kind === 'bus') t = { kind: 'busBay', type: part.type, yard: f.yard.id, bus: f.bus.id, insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 };

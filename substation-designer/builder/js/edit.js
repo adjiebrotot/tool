@@ -11,6 +11,7 @@ import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ri
 import { isLow, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
 import { isIndoor, lineup } from './indoor.js';
+import { spotFor } from './gasduct.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
@@ -537,6 +538,7 @@ export function reorderEq(d, bayId, ids) {
 /* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
    centred on its column, its near side 2.5 m past the bay's last piece. */
 export function placeAtEnd(d, y, bay, it) {
+  if (isIndoor(y) && it.type === 'gab') { it.yard = y.id; return !!spotFor(d, y, bay, it, layout); }   // (by the hall, clear of what is there)
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
   // (on a diameter's circuit A, before bus 1: out the other way)

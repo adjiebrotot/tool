@@ -11,6 +11,7 @@ import { isIndoor, lineup, GEAR, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
 import { isTx, windsOf, windOf, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
 import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, isDiam, isFree, colOf, PLANT, gridOf, enText, bendsOf, bendRun } from '../model.js';
+import { takesBushings } from '../gasduct.js';
 import { midFree, placeFree } from '../standalone.js';
 import { shiftGrid } from '../sheetset.js';
 import { draftPanel } from './sheetpanel.js';
@@ -506,14 +507,14 @@ export function createInspector(app, host) {
     }
     // Where its line or cable comes from: a constraint of the site, which Arrange and the checks read
     if (!board) for (const e of bay.eq) { const r = entryField(e); if (r) g.appendChild(r); }
-    const fed = app.d.items.filter(i => PLANT.includes(i.type));
+    const air = bay.feeds && (app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'gab', fed = app.d.items.filter(i => PLANT.includes(i.type) && (i.type !== 'gab' || takesBushings(y) || bay.feeds && bay.feeds.item === i.id));
     // (a winding another bay or a conductor is on: the reader is asked which stays)
     const feed = (label, f) => askSwap(app, f ? crowdOf(app.d, app.S, Object.assign({ bay: bay.id }, f)) : [], edit => connect(label, f, edit), () => render());
     const connect = (label, f, off) => edit(label, d => { if (off) off(d); const q = findAny(d, bay.id); if (!q) return; if (f) q.bay.feeds = f; else delete q.bay.feeds; });
     if (fed.length || bay.feeds) {
       const to = select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
-        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : 'hv' }) });
-      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: windsOf((app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
+        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds && (app.d.items.find(i => i.id === v) || {}).type !== 'gab' ? bay.feeds.w : 'hv' }) });
+      g.appendChild(!bay.feeds || air ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: windsOf((app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
     }
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
