@@ -736,6 +736,8 @@ export function swapText(d, bayId, type, opts) {
 function putModule(d, y, bay, opts) {
   const T = swapFor(y, bay, opts);
   if (!T) return null;
+  // (the breakers of the yard's next bays, and the busbars set out for them, stay as they were)
+  if (yardBreaker(y) === 'cbdt') y.cbType = 'cbdt'; else delete y.cbType;
   const e = T.brk, c = figs(y), head = T.bus ? T.out[T.out.length - 1] : null, wide = v => lenOf(c, v.type, v.P);
   const shut = !bay.inline && !diamBay(y, bay), std0 = shut ? standard(y, bay) : null, had = std0 && std0.get(e), start = head && head.x - wide(head) / 2;
   for (const q of bay.eq) if (q.link && T.out.some(o => o.id === q.link.from)) q.link = { ...q.link, from: e.id };

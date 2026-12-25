@@ -610,7 +610,9 @@ function companions(X) {
     const o = X.was0.get(it.id), a0 = bayAxis(p.y0, bay0, F0), a1 = bayAxis(p.y, bay, F1), [x, v] = a0.to(o.x, o.y);
     // (by the breaker nearest it, or, that gone, the piece nearest it)
     const kept = bay0.eq.filter(e => bay.eq.some(q => q.id === e.id)), pool = kept.filter(isBrk).length ? kept.filter(isBrk) : kept;
-    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], now = by && bay.eq.find(q => q.id === by.id);
+    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], on = by && bay.eq.find(q => q.id === by.id);
+    // (where a breaker became a hybrid module the kiosks stay by their cable trench: the module has a cabinet of its own)
+    const now = bay.eq.some(e => e.type === 'hyb' && bay0.eq.some(v => v.id === e.id && v.type !== 'hyb')) ? null : on;
     const w0 = wide(p.y0, bay0), k = wide(p.y, bay) / w0, edge = Math.abs(v) + 0.8 > w0 / 2;   // (between two columns, it stays between them)
     const q = a1.out(x + (now ? now.x - by.x : 0), edge && !bay.inline ? v * k : v);
     if (Math.hypot(q[0] - o.x, q[1] - o.y) < 0.006 && near0(a0.deg, a1.deg)) continue;
