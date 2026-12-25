@@ -1944,6 +1944,8 @@ function primRect(p) {
 function siteScene(d, S = layoutPlant(d)) {
   const bounds = itemBounds(S);
   const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
+  // (the sealing ends a bay's cables come up at by a phase-shifting transformer, and the bends below them)
+  for (const e of S.ends || []) strips.push({ r: ofPts(e.room), b: S.bays.find(b => b.id === e.o) || { bay: {} } });
   const exits = [];
   for (const b of S.bays) {
     if (b.bay.kind !== 'line') continue;
@@ -2095,7 +2097,7 @@ function fitSite(ctx) {
   const apronsTo = () => {
     for (const T of txs) {
       const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-      if (face - K - bundOut <= 2) continue;
+      if (face - K - bundOut <= 2 || (sc.S.ends || []).some(e => e.item === T.id)) continue;
       const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
       const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
       items.push(a); aprons.push({ x: T.x, w: Wr, T });

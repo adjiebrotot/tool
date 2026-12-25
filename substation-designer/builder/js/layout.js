@@ -1098,7 +1098,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     // (they are the transformer's: what keeps clear of it keeps clear of them)
     for (const p of place(far.prims, T([X, 0, 0]), yaw, it.item.id, 'item')) S.prims.push(p);
     const xs = far.prims.filter(p => p.k === 'box').flatMap(p => [p.c[0] - p.s[0] / 2, p.c[0] + p.s[0] / 2]), r = Math.max(...ys) + 1;
-    S.ends.push({ o: bay.id, item: it.item.id, poly: [[Math.min(...xs), -r], [Math.max(...xs), -r], [Math.max(...xs), r], [Math.min(...xs), r]].map(p => at([p[0], p[1], 0])) });
+    const rect = (x0, x1) => [[x0, -r], [x1, -r], [x1, r], [x0, r]].map(p => at([p[0], p[1], 0]));
+    S.ends.push({ o: bay.id, item: it.item.id, poly: rect(Math.min(...xs), Math.max(...xs)), room: rect(Math.min(...xs), far.ends[0][0] + (straight ? 0 : 2.5)) });
     cab.forEach((v, i) => {
       const n = ra.indexOf(i), j = re[n], lane = (n - (cab.length - 1) / 2) * 0.35, top = inv(at(far.term[j].t)), P0 = A[i], P1 = E[j];
       const side = (m, h) => [m[0] - h[1] * lane, m[1] + h[0] * lane];
