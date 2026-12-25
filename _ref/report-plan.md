@@ -3,7 +3,7 @@
 Second version, after Adjie's review, and built: every tool in part B has its report. How a report is written,
 changed and checked is in `_ref/report-guide.md`; where the two differ, the guide is newer.
 
-Contents: A. what every report shares · B. the content, tool by tool · C. the button and the loading card ·
+Contents: A. what every report shares · B. the content, tool by tool · C. the button and the dialog ·
 D. how it is built · E. how it is judged and checked · F. decisions.
 
 ---
@@ -451,7 +451,7 @@ Same sections, with these differences:
 
 ---
 
-## C. The button and the loading card
+## C. The button and the dialog
 
 ### C1. Where it sits
 
@@ -481,16 +481,18 @@ Same sections, with these differences:
 - While a tool works its run button says `aria-busy`. Guides and checks wait on that, since "the run button
   is on" no longer means "it has finished".
 
-### C3. The loading card
+### C3. The dialog
 
-- A small card in the corner, a sheet at the bottom of a phone. It never covers the page or stops the
-  reader from using it.
-- It draws a page that fills with lines as the work moves, names the step (Reading the results, Drawing the
+- The site's Saved dialog, the one after every download, open from the click with its ad below. One dialog
+  from start to end: no card in the corner first.
+- While the report is made it draws a page that fills with lines as the work moves, names the step (Reading the results, Drawing the
   figures, Laying out the pages) and shows a bar that follows the real progress.
-- Then "Your report is ready", with the pages and size, and Download again in case the browser held the
-  file back. A failure says so and offers Try again.
-- It is announced to screen readers, can be closed at any time, and stays still for a reader who asked for
-  less motion.
+- Close is off until the file has been handed to the browser, and so are Esc and a click outside. No time is
+  added: the wait is the report's own. Where nothing has moved for a minute (a dead connection) Close comes on.
+- Then "✓ Saved", with the file's name, its pages and size, and Download again in case the browser held the
+  file back. The work is shown over the room these words take, so Close and the ad do not move under the
+  pointer. A failure says so and offers Try again.
+- It is announced to screen readers, and stays still for a reader who asked for less motion.
 
 ---
 
@@ -501,7 +503,7 @@ Same sections, with these differences:
 - **The PDF is laid out in the background**, in a Web Worker, so the page stays free. Where a browser
   refuses one, the same code runs on the page.
 - **Files.**
-  - `report/button.js`: the button's states, the loading card, the download.
+  - `report/button.js`: the button's states, the work shown in the Saved dialog, the download.
   - `report/compose.js`: numbering, references, the sentence helpers and the disclaimer.
   - `report/pdf.js`: the page, header, footer, contents, tables and figures (pdfmake).
   - `report/fonts/`: DM Sans with the characters it lacks (Greek, ₂, currency signs) and digits of one
