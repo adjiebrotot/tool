@@ -122,6 +122,8 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
     for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
     E.fitLand(d, S, extent(d, S), false, edges);
+    // (a synchronous condenser takes the land out by its own depth: the poles it came down on have their room now)
+    if (d.items.some(i => i.type === 'syncon')) for (const id of clearWatch(d, layoutPlant(d), asWas, S0)) out.add(id);
   }
   return out;
 }

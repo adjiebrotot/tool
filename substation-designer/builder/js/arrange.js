@@ -839,6 +839,8 @@ function whole(d) {
 function repair(d, np, nw, hold) {
   const back = holdFast(d, hold);
   const feeds = feedMap(d), touched = new Set(), sig0 = sigOf(d);
+  // (which edge of the land each road ends on: a road moved out past a synchronous condenser may come close to another)
+  const edges = d.items.some(i => i.type === 'syncon') ? E.roadEdges(d) : null;
   const mark = id => touched.add(id);
   // New bays toward the plant they connect to; a lower voltage yard drawn new goes beyond its transformers
   for (const y of d.yards) {
@@ -932,6 +934,6 @@ function repair(d, np, nw, hold) {
   const S = (ids.size && clearRoutes(d, ids, null, hold)) || layoutPlant(d);
   // (and the lights and cameras off all of it, once more where the land went out and took its fence along)
   if (ids.size) clearWatch(d, S);
-  if (E.fitLand(d, S, extent(d, S), false) && ids.size) clearWatch(d, layoutPlant(d));
+  if (E.fitLand(d, S, extent(d, S), false, edges) && ids.size) clearWatch(d, layoutPlant(d));
   return {};
 }

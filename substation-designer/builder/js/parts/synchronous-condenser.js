@@ -583,7 +583,7 @@ function bearing(g, d, x, zb, zs, l, w, rs) {
   for (const s of [-1, 1]) { d.cylAx([x + s * (l / 2 + 0.03), 0, zs], [x + s * (l / 2 + 0.07), 0, zs], r * 0.8, 'steelw'); d.box(x, s * (r + 0.03), zs - 0.03, l * 0.8, 0.08, 0.06, 'paintd'); }
   bolts(g, [-1, 1].flatMap(s => [-1, 1].map(t => [x + t * l * 0.28, s * (r + 0.035), zs + 0.03])), UP, 0.02);
   bolts(g, [-1, 1].flatMap(s => [-1, 1].map(t => [x + t * l * 0.35, s * (w / 2 + 0.05), zb + 0.05])), UP, 0.024);
-  d.cylAx([x, -r * 0.85, zs + r * 0.45], [x, -r + 0.02, zs + r * 0.45], 0.03, 'steelw');
+  d.cylAx([x, -r * 0.85, zs + r * 0.45], [x, -r, zs + r * 0.45], 0.03, 'steelw');
   dial(g, [x, -r - 0.005, zs + r * 0.45], [0, -1, 0], 0.05);
 }
 // The guard over a coupling between two shaft ends: a yellow half barrel on its two sides

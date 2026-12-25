@@ -645,13 +645,15 @@ export function clearWatch(d, S, d0, S0) {
   const list = d.items.filter(i => WATCH.has(i.type) && !i.pin && i.st !== 'ex');
   if (!list.length) return [];
   const FP = fenceOf(d.site).pg, G = openGround(d, S), G0 = S0 && openGround(d0, S0), out = [];
+  // (a pole a synchronous condenser came down on may be the depth of its hall from open ground)
+  const far = d.items.some(i => i.type === 'syncon') ? 40 : 12;
   const bad = (g, x, y, h, m = 0.3) => !g.clear(x, y, m) || g.rects.some(q => q.it.type === 'road' && g.inRect(q, x, y, m)) || g.under(x, y, h);
   for (const it of list) {
     const h = P_(it).H, o = d0 && d0.items.find(i => i.id === it.id);
     if (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h))) continue;
     const alone = (x, y) => !d.items.some(i => i !== it && WATCH.has(i.type) && Math.hypot(i.x - x, i.y - y) < 2), home = sdist([it.x, it.y], FP) > 0;
     let to = null;
-    for (let r = 1; r <= 12 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
+    for (let r = 1; r <= far && !to; r++) for (let k = 0; k < 16 && !to; k++) {
       const x = it.x + r * Math.cos(k * Math.PI / 8), y = it.y + r * Math.sin(k * Math.PI / 8);
       if (!bad(G, x, y, h, 0.8) && !G.rects.some(q => G.inRect(q, x, y, 0.8)) && !G.onBend(x, y, 1) && !G.swing(x, y) && alone(x, y) && (!home || sdist([x, y], FP) > 2.9)) to = [x, y];
     }
