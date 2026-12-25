@@ -31,6 +31,7 @@ import * as NET from './net.js';
 import { isEmpty, isSecurity, lineHeld, lay, mirror, placeWatch, clearWatch, PERIMETER, WATCH } from './perimeter.js';
 import { sigOf } from './sldedit.js';
 import { bearingVec } from './lines.js';
+import { liftRings, setRings } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -588,6 +589,7 @@ export function clearRoutes(d, ids, was = null, hold = new Set()) {
     for (const B of S.bays) { const r = ofPts(B.strip); strips.add(r); own.set(r, B.id); all.push(r); if (ids.has(B.id)) targets.push(r); }
     for (const [id, b] of bounds) {
       if (!isFinite(b.x0) || !S.items[id] || CIVIL.has(S.items[id].item.type)) continue;
+      if (S.items[id].item.type === 'nwall') continue;   // (trenches pass under it, and the road ends at the side that lifts out)
       all.push(b); own.set(b, id);
       if (ids.has(id)) targets.push(b);
     }
@@ -656,9 +658,10 @@ export function arrange(d) {
   // (a bay the diagram put a piece into, took one out of or reordered is a bay it changed)
   for (const y of d.yards) for (const b of y.bays) if (b.eq.some(e => np.has(e.id))) np.add(b.id);
   const was = (d.wires || []).some(w => w.pts) ? clone(d) : null;
+  const rings = liftRings(d, d, true);   // (noise walls: put back round their transformers)
   let rep;
   try { rep = fresh ? whole(d) : repair(d, np, nw, hold); }
-  finally { delete d.arr; preTurn = 0; }
+  finally { delete d.arr; preTurn = 0; setRings(d, rings); }
   if (was) { const g0 = gridOf(was), g1 = gridOf(d); carryWires(d, was, layoutPlant(was), layoutPlant(d), [g0[0] - g1[0], g0[1] - g1[1]], true); }
   // What moved of what was on the plan before, and what was placed new
   const after = sigOf(d);

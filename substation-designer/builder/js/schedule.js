@@ -11,6 +11,7 @@ import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
 import { isSecurity } from './perimeter.js';
+import { noiseWallArea } from './parts/noise-wall.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -130,6 +131,7 @@ export function schedule(S, d) {
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
   const roads = { asph: 0, conc: 0, grav: 0 };
   let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0, barrier = 0;
+  const noise = { steel: 0, conc: 0, block: 0 };
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') { const a = R.out.area != null ? R.out.area : R.P.L * R.P.W; road += a; roads[roads[R.P.surf] == null ? 'asph' : R.P.surf] += a; }
@@ -137,6 +139,7 @@ export function schedule(S, d) {
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
+    if (R.item.type === 'nwall') for (const [k, v] of Object.entries(noiseWallArea(R.P))) noise[k] += v;
     if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
@@ -150,6 +153,7 @@ export function schedule(S, d) {
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
+  for (const k of Object.keys(noise)) if (noise[k]) rows.push({ group: 'Site works', desig: '', item: 'Noise walls', spec: NOISE[k], unit: 'm² face', qty: r1(noise[k]) });
   if (barrier) rows.push({ group: 'Site works', desig: '', item: 'Barrier fences', spec: 'round equipment with low live parts, with gates', unit: 'm', qty: r1(barrier) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; r.status = sm.any ? STATUS[r.st || 'new'].name : ''; delete r.st; }
@@ -158,6 +162,7 @@ export function schedule(S, d) {
 
 /* The fence by the metre, less its gates; each gate, lighting pole and camera pole by what it is.
    Pieces built alike share a row, their tags with them (LP1 to LP12 as a range) */
+const NOISE = { steel: 'absorbing steel panels between posts', conc: 'precast concrete, absorbing inner layer', block: 'slotted masonry blocks' };
 const FILL = { chain: 'chain link', weld: 'welded mesh panels', fine: 'anti-climb mesh', pal: 'steel palisade', wall: 'precast concrete panels', sheet: 'steel sheet' };
 const TOPS = { out: ', five strands of barbed wire', y: ', barbed wire on arms both ways', coil: ', razor wire coil' };
 function securityOf(R) {

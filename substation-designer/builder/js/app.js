@@ -47,6 +47,7 @@ import * as SA from './standalone.js';
 import { isOpen, settle, deviations } from './findings.js';
 import * as CN from './conductors.js';
 import { onSld } from './parts/connection.js';
+import { roundOne, byPlant } from './noisewalls.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -790,6 +791,7 @@ app.addItem = function (type, at) {
     const m = app.view === 'plan' && stage.map ? stage.centre() : null;
     p = m || [app.d.site.W / 2, app.d.site.D / 2];
   }
+  if (type === 'nwall' && !at) p = byPlant(app.S, app.d, p, app.sel);   // (from the list: round the transformer selected, else the nearest with none)
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2, { S: app.S }), { pick: true });
   if (id) app.select(id);
 };
@@ -1036,6 +1038,7 @@ app.previewDrop = function (part, at) {
       id = E.addItem(d, part.type, t.at[0], t.at[1], { S: app.S });
       const it = part.type === 'gate' && d.items.find(i => i.id === id), on = it && PM.gateTo(d, id, [it.x, it.y], true);
       text = on && on.on ? nm + ' ' + on.label.replace(/^In/, 'in') : nm + ' at ' + enText(app.d, t.at);
+      if (part.type === 'nwall') { const T = roundOne(app.S, app.d, t.at); if (T) text = nm + ' round ' + app.nameOf(T.item.id); }
     } else if (part.kind === 'yard') {
       const kv = nextKv();
       id = E.addYard(d, kv, t.at);

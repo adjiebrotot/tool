@@ -30,6 +30,7 @@ import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
 import { PERIMETER, WATCH } from './perimeter.js';
+import { ratedWalls } from './noisewalls.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -113,6 +114,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   // Fire separation between oil-filled plant, and to buildings
   const oily = items.filter(R => isOily(R.item.type) && oilIn(R) >= 1000), og = R => oilGround(R, foot);
   const walls = items.filter(R => R.item.type === 'fw');
+  walls.push(...ratedWalls(S));   // (and the sides of a noise wall built as one)
   for (let i = 0; i < oily.length; i++) {
     for (let j = i + 1; j < oily.length; j++) {
       const A = oily[i], B = oily[j], G = oilClearance(Math.max(oilIn(A), oilIn(B))).other;

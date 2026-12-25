@@ -19,6 +19,8 @@
                 moved apart along the busbars
      kiosks     by their breaker
      barriers   round the equipment they fence off
+     noise      round its transformer, as far off its bund on every side as it was
+     walls
      the site   what stood past a yard that grew (a road, a building, another yard) moves out by as
                 much; a lower voltage yard keeps its incomers in line with their transformers; the
                 fence goes to the land's new line, its gates, lights and cameras with it
@@ -47,6 +49,7 @@ import { isTx, isLow } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
 import { ofLine, lineToLand, clearWatch, PERIMETER, WATCH } from './perimeter.js';
+import { liftRings, setRings } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -72,6 +75,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
   if (off) { was = clone(was); for (const v of [...was.yards, ...was.items]) { v.x = R2(v.x + off[0]); v.y = R2(v.y + off[1]); } }
   const X = context(d, was, S0, off || [0, 0]), ends0 = new Map(d.items.filter(it => it.type === 'road').map(it => [it.id, endsOf(it)]));
   const edited = new Map(d.items.map(it => [it.id, placeOf(it)])), yards = JSON.stringify(d.yards);
+  const rings = stay ? null : liftRings(d, was);   // (noise walls: put back round their transformers once those stand)
   keepBays(was, d);
   const hold = X.hold = heldIds(d), back = holdFast(d, hold);
   for (const it of d.items) if (hold.has(it.id)) X.held.add(it.id);
@@ -89,6 +93,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     enclosures(X);
   }
   back(d);
+  setRings(d, rings);
   // What moved past what the edit itself moved
   const out = new Set(), sig = y => new Map(y.bays.map(b => [b.id, JSON.stringify([b.col, b.side, b.span, y.x, y.y, y.rot, b.eq.map(e => [e.id, e.x])])]));
   for (const it of d.items) if (edited.has(it.id) && edited.get(it.id) !== placeOf(it)) out.add(it.id);

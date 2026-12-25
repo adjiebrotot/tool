@@ -22,6 +22,7 @@ import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
 import { PERIMETER } from './perimeter.js';
+import { wallsOf } from './noisewalls.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
 import { rsGeom, rsRuns } from './rolling.js';
@@ -1359,6 +1360,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     const strips = S.bays.map(b => { const pg = b.strip.map(xy); return [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]; });
     for (const R of Object.values(S.items)) {
       if (DEFS[R.item.type].route) continue;
+      if (R.item.type === 'nwall') { for (const w of wallsOf(R)) solid.push(pbox(w.pg.map(xy))); continue; }   // (its transformer's tag goes inside it)
       let pg; try { pg = footprint(R).map(xy); } catch (e) { continue; }
       solid.push([Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]);
     }
