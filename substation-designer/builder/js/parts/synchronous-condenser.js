@@ -433,7 +433,7 @@ function machine(g, O, P) {
         const y = t * w * 0.62, zq = zc + R * 0.78;
         g.cyl(xk, y, zq - 0.35, 0.3, 0.62, 'paint'); d.cyl(xk, y, zq + 0.27, 0.35, 0.05, 'paint'); boltCircle(g, [xk, y, zq + 0.32], 0.315, 12, UP, 0.013);
       }
-      pipes.push([xm - L2 + (s > 0 ? 1.3 : 0.5), w * 0.62 + 0.3, zc + R * 0.78 + 0.05]);
+      if (s < 0) pipes.push([xk, w * 0.62 + 0.3, zc + R * 0.78 - 0.12]);
       g.box(xm, s * (w - 0.12), zf, M.Lb - 0.4, 0.5, M.hs - 0.35, 'paintd');
       d.box(xm, s * (w + 0.08), zf, M.Lb - 0.3, 0.34, 0.05, 'steelw');
       bolts(g, Array.from({ length: 8 }, (_, i) => [x0 + 0.5 + (M.Lb - 1) * i / 7, s * (w + 0.19), zf + 0.05]), UP, 0.03);
@@ -538,4 +538,297 @@ function guard(d, a, b, zs, r, zf) {
   const l = Math.abs(a - b) - 0.04, x = Math.min(a, b) + 0.02, arc = k => Array.from({ length: 13 }, (_, i) => [k * Math.cos(Math.PI * i / 12), k * Math.sin(Math.PI * i / 12)]);
   lie(d.ext([x, 0, zs], X, l, [...arc(r), ...arc(r - 0.012).reverse()], 'warn', { u: Y }));
   for (const s of [-1, 1]) d.box(x + l / 2, s * (r - 0.006), zf, l, 0.012, zs - zf, 'warn');
+}
+
+/* ---- The flywheel: a round ribbed casing on its skid between two bearings, split at the shaft --- */
+function flywheel(g, O, P) {
+  const d = new Detail(g), { F, xf, zs } = O, zb = FL + 0.1, rs = 0.16, x0 = xf - F.lc / 2, x1 = xf + F.lc / 2, R = F.rc;
+  flat(g.cylAx([x0, 0, zs], [x1, 0, zs], R, 'tank'));
+  d.rev([x0, 0, zs], X, [[0, 0.3], [0, R * 0.96], [0.05, R], [F.lc - 0.05, R], [F.lc, R * 0.96], [F.lc, 0.3]], 'paint', 56);
+  const ribs = Math.max(2, Math.round(F.lc / 0.55));
+  for (let i = 0; i <= ribs; i++) d.rev([x0 + 0.04 + (F.lc - 0.12) * i / ribs, 0, zs], X, [[0, R - 0.02], [0, R + 0.06], [0.04, R + 0.06], [0.04, R - 0.02]], 'paint', 56);
+  for (const s of [-1, 1]) {
+    // Radial stiffeners and the bolted cover round the shaft on each end, the split flange along each side
+    const x = s < 0 ? x0 : x1;
+    for (let i = 0; i < 8; i++) { const t = (i + 0.5) * Math.PI / 4, c = Math.cos(t), k = Math.sin(t); d.ext([x, c * R * 0.3, zs + k * R * 0.3], [0, c, k], R * 0.63, [[0, -0.012], [0.06, -0.012], [0.06, 0.012], [0, 0.012]], 'paint', { u: [s, 0, 0] }); }
+    d.rev([x, 0, zs], [s, 0, 0], [[-0.02, 0.42], [0.07, 0.42], [0.07, 0.22], [0.12, 0.22], [0.12, 0]], 'paintd', 32);
+    boltCircle(g, [x + s * 0.07, 0, zs], 0.36, 16, [s, 0, 0], 0.016);
+    d.box(xf, s * (R + 0.07), zs - 0.035, F.lc, 0.16, 0.07, 'paint');
+    const n = Math.max(3, Math.round(F.lc / 0.22));
+    bolts(g, Array.from({ length: n }, (_, i) => [x0 + 0.1 + (F.lc - 0.2) * i / (n - 1), s * (R + 0.11), zs + 0.035]), UP, 0.02);
+  }
+  // The skid it is delivered on: two beams, and the plates on them that carry the casing
+  const yb = R * 0.72, hb = zs - Math.sqrt(R * R - yb * yb) - zb;
+  for (const s of [-1, 1]) {
+    d.box(xf, s * yb, zb, F.L + 0.1, 0.26, 0.03, 'steelw');
+    flat(g.box(xf, s * yb, zb, F.L, 0.2, 0.2, 'steel'));
+    steel(d, [xf - F.L / 2, s * yb, zb + 0.1], [xf + F.L / 2, s * yb, zb + 0.1], heb(0.2), UP, 'paintd');
+    for (const f of [-0.42, 0.42]) d.box(xf + f * F.lc, s * yb, zb + 0.18, 0.04, 0.5, hb - 0.08, 'paint');
+    bolts(g, [-1, 1].map(t => [xf + t * F.L / 2, s * (yb + 0.115), zb + 0.03]), UP, 0.03);
+  }
+  for (const s of [-1, 1]) bearing(g, d, xf + s * (F.lc / 2 + 0.41), zb, zs, 0.4, Math.min(1.5, R * 0.9), rs);
+  // Its shaft, and the coupling to the machine in its guard
+  const m1 = O.xm + O.M.L / 2, a = xf - F.L / 2;
+  g.cylAx([m1 - 0.1, 0, zs], [xf + F.L / 2, 0, zs], rs, 'steelw');
+  d.rev([(m1 + a) / 2 - 0.13, 0, zs], X, [[0, rs], [0, 0.3], [0.12, 0.3], [0.12, 0.27], [0.14, 0.27], [0.14, 0.3], [0.26, 0.3], [0.26, rs]], 'steelw', 28);
+  guard(d, a + 0.04, m1 + 0.02, zs, 0.38, FL + O.hb);
+  // At 3000 rev/min the pump that keeps the casing evacuated; slower ones turn in air, with vents
+  if (+P.poles === 2) {
+    const y = R + 0.85, x = xf - 0.15;
+    g.box(xf, y, FL, 0.95, 0.55, 0.12, 'steelw');
+    g.box(x, y, FL + 0.12, 0.42, 0.34, 0.4, 'paintd'); d.cylAx([x + 0.21, y, FL + 0.32], [x + 0.6, y, FL + 0.32], 0.13, 'indO');
+    d.tube(roundedRun([[x, y, FL + 0.5], [x, y, zs + 0.3], [x, R * 0.9, zs + 0.3]], 0.12), 0.04, 'galv');
+    dial(g, [x, y - 0.175, FL + 0.38], [0, -1, 0], 0.05);
+  } else for (const s of [-1, 1]) { d.cyl(xf, s * R * 0.4, zs + R * 0.88, 0.14, R * 0.12 + 0.2, 'paint'); d.cyl(xf, s * R * 0.4, zs + R + 0.18, 0.2, 0.05, 'paintd'); }
+  const ye = -Math.max(R + 0.25, yb + 0.35);
+  d.tube([[xf - F.L / 2 + 0.2, -yb - 0.1, zb + 0.14], [xf - F.L / 2 + 0.2, ye, zb + 0.04], [xf - F.L / 2 + 0.2, ye, -0.5]], 0.012, 'cu').earthTail = true;
+}
+
+/* ---- Lube oil, water pumps and their pipes ------------------------------------------------------ */
+function auxiliaries(g, O, P) {
+  const d = new Detail(g), { M, F, xm } = O, w = M.W / 2, k = clamp(Math.pow(P.mvar / 125, 0.3), 0.7, 1.4), zf = FL + O.hb;
+  /* The lube and jacking oil skid on the rooms' side, in its drip tray: the tank with two pumps and the
+     emergency one on it, twin filters and the plate cooler */
+  const l = r2(2.6 * k), dp = r2(1.25 * k), h = r2(0.95 * k), x = xm + M.Lb * 0.36, y = -(w + 1.15 + dp / 2), zt = FL + 0.12 + h;
+  g.box(x, y, FL, l + 0.3, dp + 0.3, 0.12, 'kerb');
+  g.box(x, y, FL + 0.12, l, dp, h, 'tank');
+  d.box(x, y, zt, l + 0.06, dp + 0.06, 0.02, 'steelw');
+  for (let i = 0; i < 3; i++) {
+    const px = x - l * 0.36 + i * l * 0.17, py = y - dp * 0.2, m = i < 2 ? 'indO' : 'paintd';
+    d.cyl(px, py, zt + 0.02, 0.15, 0.04, 'steelw'); d.cyl(px, py, zt + 0.06, 0.06, 0.12, 'paintd');
+    d.rev([px, py, zt + 0.18], UP, [[0, 0], [0, 0.13], [0.36, 0.13], [0.37, 0.14], [0.46, 0.12], [0.47, 0]], m, 20);
+    d.box(px, py - 0.15, zt + 0.32, 0.12, 0.08, 0.12, 'cab');
+    d.tube(roundedRun([[px, py + 0.04, zt + 0.1], [px, y + dp * 0.14, zt + 0.1], [px, y + dp * 0.14, zt + 0.3], [x + l * 0.2, y + dp * 0.14, zt + 0.3]], 0.05), 0.035, 'steelw');
+  }
+  for (const s of [-1, 1]) { const px = x + l * 0.2 + s * 0.13; d.cyl(px, y + dp * 0.1, zt + 0.02, 0.1, 0.55, 'paint'); d.cyl(px, y + dp * 0.1, zt + 0.57, 0.12, 0.05, 'steelw'); }
+  d.box(x + l * 0.4, y - dp * 0.05, zt + 0.02, 0.24, 0.5 * k, 0.75, 'paintd');
+  dial(g, [x + l * 0.05, y - dp / 2 - 0.01, FL + 0.12 + h * 0.6], [0, -1, 0], 0.06);
+  d.box(x - l * 0.3, y - dp / 2 - 0.008, FL + 0.3, 0.05, 0.016, h * 0.6, 'glass');       // its level glass
+  // Oil out to every bearing and back, along the block's edge
+  const pl = (M.L - M.Lb) / 2, ends = [-1, 1].map(s => [xm + s * (M.Lb / 2 + pl * 0.66), zf, M.W * 0.4]).concat(F ? [-1, 1].map(s => [O.xf + s * (F.lc / 2 + 0.41), FL + 0.1, Math.min(1.5, F.rc * 0.9)]) : []);
+  const a = Math.min(...ends.map(e => e[0]), x) - 0.2, b = Math.max(...ends.map(e => e[0]), x + l * 0.3) + 0.2, reach = Math.max(w + 0.62, F ? F.rc + 0.36 : 0);
+  for (const [i, r] of [[0, 0.045], [1, 0.07]]) {
+    const yp = -(reach + i * 0.2), zp = FL + 0.13, xs = x + l * 0.12 + i * 0.3, zs = zt - 0.15 - i * 0.2;
+    d.cylAx([a, yp, zp], [b, yp, zp], r, 'steelw');
+    for (let q = a + 0.4; q < b; q += 2) d.box(q, yp, FL, 0.06, r * 2.4, zp - r - FL + 0.01, 'galv');
+    d.tube(roundedRun([[xs, yp, zp], [xs, yp, zs], [xs, y + dp / 2 - 0.02, zs]], 0.08), r, 'steelw');
+    for (const [e, zb, wd] of ends) d.tube(roundedRun([[e + (i - 0.5) * 0.2, yp, zp], [e + (i - 0.5) * 0.2, yp, zb + 0.24 + i * 0.16], [e + (i - 0.5) * 0.2, -wd / 2 + 0.1, zb + 0.24 + i * 0.16]], 0.08), r * 0.7, 'steelw');
+  }
+  if (P.cool === 'air') return;
+  /* The cooling water: two pumps and the expansion vessel on the coolers' side, the flow and the return up to
+     the machine's coolers and out through the wall */
+  const R = r2(0.09 * k), ye = O.yb + 0.3, zo = FL + 0.9, zr = FL + 0.4, xo = clearOf(O, xm + M.Lb * 0.1 + 1.0, 0.2), xr = clearOf(O, xo + 0.7, 0.2, xo + 0.5), wx = xo - 1.0, wy = w + (M.hood ? 0.9 : M.h2 ? 1.2 : 1.9);
+  g.box(wx, wy, FL, 2.3, 0.8, 0.12, 'steelw');
+  for (const s of [-1, 1]) {
+    const px = wx + s * 0.55 - 0.1;
+    d.rev([px - 0.1, wy, FL + 0.44], X, [[0, 0], [0, 0.17], [0.05, 0.2], [0.15, 0.2], [0.2, 0.17], [0.2, 0]], 'phB', 24);
+    d.cylAx([px + 0.1, wy, FL + 0.44], [px + 0.55, wy, FL + 0.44], 0.13, 'phB');
+    d.box(px + 0.12, wy, FL + 0.12, 0.72, 0.34, 0.2, 'steelw');
+    d.cyl(px, wy, FL + 0.6, R * 0.8, 0.32, 'galv');
+    d.cylAx([px, wy - R - 0.14, FL + 0.74], [px, wy, FL + 0.74], 0.015, 'steelw');
+    d.ringAx([px, wy - R - 0.14, FL + 0.74], Y, 0.08, 0.011, 'valve', [6, 20]);
+  }
+  d.cylAx([wx - 0.8, wy, zo], [wx + 0.6, wy, zo], R, 'galv');
+  d.rev([wx - 0.95, wy + 0.18, FL + 0.12], UP, [[0, 0], [0, 0.1], [0.1, 0.1], [0.14, 0.19], [0.6, 0.19], [0.68, 0.1], [0.69, 0]], 'valve', 24);
+  d.tube(roundedRun([[wx + 0.6, wy, zo], [xo, wy, zo], [xo, ye, zo]], 0.12), R, 'galv');
+  const top = O.pipes.filter(p => p[1] > 0), zh = Math.min(...top.map(p => p[2])), yh = top[0][1] + 0.3, xs = top.map(p => p[0]), up = wx - 1.05;
+  d.tube(roundedRun([[wx - 0.8, wy, zo], [up, wy, zo], [up, wy, zh], [up, yh, zh]], 0.12), R, 'galv');
+  d.cylAx([Math.min(...xs, up) - 0.1, yh, zh], [Math.max(...xs, up) + 0.1, yh, zh], R, 'galv');
+  d.cylAx([Math.min(...xs) - 0.1, yh, zh + 0.32], [Math.max(...xs, xr) + 0.1, yh, zh + 0.32], R, 'galv');
+  for (const p of top) for (const z of [zh, zh + 0.32]) { d.cylAx([p[0], p[1] - 0.05, z], [p[0], yh, z], R * 0.7, 'galv'); d.cylAx([p[0], p[1], z], [p[0], p[1] + 0.03, z], R * 0.7 + 0.05, 'galv'); }
+  d.tube(roundedRun([[xr, yh, zh + 0.32], [xr, wy + 0.65, zh + 0.32], [xr, wy + 0.65, zr], [xr, ye, zr]], 0.12), R, 'galv');
+  O.water = { x: [xo, xr], z: [zo, zr], R };
+  if (O.hall) for (const [q, z] of [[xo, zo], [xr, zr]]) d.cylAx([q, O.yb - 0.02, z], [q, O.yb + 0.03, z], R + 0.07, 'alu');
+}
+
+/* ---- The machine hall --------------------------------------------------------------------------- */
+/* A clad wall along ax: ribbed sheet outside, a flat liner inside, from z0 to z1, its outer face at c looking
+   the way s says; ops the openings { a, b, sill, head }. The drawings keep plain pieces. */
+function cladding(g, ax, c, s, a, b, z0, z1, ops = [], m = 'paintd') {
+  const d = new Detail(g), x = ax === 'x', P = 0.3;
+  const box = (G, u, v, z, l, t, h, mat) => x ? G.box(u, v, z, l, t, h, mat) : G.box(v, u, z, t, l, h, mat);
+  const bit = (u0, u1, zA, zB, over) => {
+    if (u1 - u0 < 0.02 || zB - zA < 0.02) return;
+    const q = flat(box(g, (u0 + u1) / 2, c - s * TW / 2, zA, u1 - u0, TW, zB - zA, m)), low = c - s * 0.035, inn = c - s * 0.09, pg = [[u0, inn], [u0, low]];
+    if (over) q.noPlan = 1;
+    box(d, (u0 + u1) / 2, c - s * (TW - 0.015), zA, u1 - u0, 0.03, zB - zA, 'paint');
+    // The sheet's outline in plan, its ribs outward, drawn up the wall (its y across the wall: up x u)
+    for (let i = Math.ceil((u0 + 0.1 - a) / P); a + i * P + 0.1 < u1; i++) { const v = a + i * P; pg.push([v - 0.07, low], [v - 0.045, c], [v + 0.045, c], [v + 0.07, low]); }
+    pg.push([u1, low], [u1, inn]);
+    lie(d.ext([0, 0, zA], UP, zB - zA, x ? pg : pg.map(([p, q2]) => [p, -q2]), m, { u: x ? X : Y, flat: true }));
+  };
+  let u = a;
+  for (const o of ops.slice().sort((p, q) => p.a - q.a)) {
+    const lo = o.sill || z0;
+    bit(u, o.a, z0, z1); bit(o.a, o.b, z0, lo); bit(o.a, o.b, o.head, z1, true);
+    // Flashings round it
+    for (const v of [o.a, o.b]) box(d, v, c - s * TW / 2, lo, 0.07, TW + 0.05, o.head - lo + 0.03, 'roof');
+    box(d, (o.a + o.b) / 2, c - s * TW / 2, o.head - 0.02, o.b - o.a + 0.07, TW + 0.05, 0.07, 'roof');
+    if (o.sill) box(d, (o.a + o.b) / 2, c - s * TW / 2, lo - 0.05, o.b - o.a + 0.07, TW + 0.09, 0.07, 'roof');
+    fill(g, d, ax, c, s, o, box);
+    u = o.b;
+  }
+  bit(u, b, z0, z1);
+}
+// What fills an opening: a personnel door, a roller door or a louvre
+function fill(g, d, ax, c, s, o, box) {
+  const w = o.b - o.a, m = (o.a + o.b) / 2, cc = c - s * TW / 2, z = o.sill || FL, h = o.head - z, N = ax === 'x' ? [0, s, 0] : [s, 0, 0];
+  if (o.kind === 'louvre') {
+    high(flat(box(g, m, cc, z, w, TW * 0.5, h, 'galv')));
+    box(d, m, cc - s * 0.02, z, w, 0.03, h, 'fan');
+    louvre(d, ax, s, c - s * 0.045, o.a + 0.03, o.b - 0.03, z + 0.03, h - 0.05);
+    return;
+  }
+  if (o.kind === 'roller') {
+    high(flat(box(g, m, cc, z, w, 0.05, h, 'door')));
+    const n = Math.round(h / 0.12), pg = [[0, 0]];
+    for (let i = 0; i < n; i++) pg.push([0.03, h * i / n], [0.045, h * (i + 0.4) / n], [0.03, h * (i + 0.9) / n]);
+    strake(d, ax, s, cc, o.a, o.b, z, [...pg, [0.03, h], [0, h]], 'door');
+    box(d, m, cc - s * 0.01, z, w, 0.03, h - 0.01, 'door');
+    for (const v of [o.a + 0.06, o.b - 0.06]) box(d, v, cc - s * 0.02, z, 0.12, 0.1, h, 'galv');
+    box(d, m, c - s * (TW + 0.32), o.head + 0.02, w + 0.3, 0.6, 0.6, 'galv');              // the drum's box, inside
+    for (const v of [o.a - 0.25, o.b + 0.25]) box(d, v, c + s * 0.3, 0, 0.16, 0.16, 1.0, 'warn');
+    return;
+  }
+  const n = o.leaves || 1, lw = w / n;
+  for (let i = 0; i < n; i++) {
+    const u = o.a + (i + 0.5) * lw, k = i || o.hinge === 'b' ? -1 : 1;
+    box(g, u, cc, z, lw - 0.02, 0.05, h, 'door').noPlan = 1;
+    box(d, u + k * (lw / 2 - 0.12), cc + s * 0.05, z + 1.0, 0.14, 0.05, 0.024, 'alu');
+    box(d, u, cc + s * 0.03, z + 0.03, lw - 0.1, 0.012, 0.2, 'galv');
+    for (const v of [0.22, h - 0.36]) box(d, u - k * (lw / 2 - 0.05), cc + s * 0.04, z + v, 0.05, 0.03, 0.14, 'galv');
+  }
+  swing(g, ax, cc, TW, { ...o, side: s }, FL);
+  // A canopy and a lamp over it, what it says, and the threshold's slab
+  box(d, m, c + s * 0.3, o.head + 0.14, w + 0.3, 0.64, 0.05, 'roof');
+  box(d, m, c + s * 0.05, o.head + 0.3, 0.26, 0.12, 0.12, 'sign');
+  const at = z + h * 0.78, u = o.a + lw / 2;
+  placard(g, ax === 'x' ? [u, cc + s * 0.028, at] : [cc + s * 0.028, u, at], N, Math.min(0.45, lw - 0.25), 0.3, o.room ? 'room' : 'ear', o.room ? { room: o.room } : {});
+  box(g, m, c + s * 0.35, 0, w + 0.4, 0.7, FL - 0.02, 'conc');
+}
+// A ribbed roof sheet l wide drawn down its slope from the point p at the ridge, `run` long
+function sheeting(d, p, dir, u, run, l) {
+  const n = Math.round(l / 0.33), pg = [];
+  for (let i = 0; i < n; i++) { const x = -l / 2 + l * (i + 0.5) / n; pg.push([x - l / n / 2, 0], [x - 0.045, 0], [x - 0.02, 0.038], [x + 0.02, 0.038], [x + 0.045, 0]); }
+  pg.push([l / 2, 0]);
+  return lid(lie(d.ext(p, dir, run, [...pg, ...pg.slice().reverse().map(([a, b]) => [a, b - 0.06])], 'roof', { u, flat: true })));
+}
+const gutter = (d, xa, xb, y, z) => steel(d, [xa, y, z], [xb, y, z], strip([[-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07], [0.07, 0.06]], 0.005), UP, 'paint');
+const outlined = (g, pts) => Object.assign(g.tube(pts, 0.005, 'roof'), { only2d: true, noPlan: 1 });
+
+function hall(g, O, P, labels) {
+  const d = new Detail(g), { x0, x1, ya, yb, yc, H, W, L, zi, M } = O, r = tubeR(O), xm = (x0 + x1) / 2;
+  // Openings: the rotor's roller door on the shaft line, a door out at both ends, louvres low on the coolers' side
+  const rw = r2(clamp(M.W + 0.6, 3.6, W - 3.4)), rh = r2(Math.min(FL + O.hb + M.H + 0.3, H - 1.7)), ry = clamp(0, ya + rw / 2 + 0.7, yb - rw / 2 - 0.7);
+  const dy = yb - (ry + rw / 2) > 2.2 ? ry + rw / 2 + 0.75 : ya + 0.35, dx = clearOf(O, x1 - 1.2, 0.5, x0 + 1, x1 - 0.7);
+  const ends = [{ kind: 'roller', a: ry - rw / 2, b: ry + rw / 2, head: rh }, { kind: 'door', a: dy, b: dy + 1.0, head: FL + 2.1 }];
+  const side = [{ kind: 'door', a: dx - 0.5, b: dx + 0.5, head: FL + 2.1, hinge: 'b' }];
+  if (P.cool !== 'air') for (const f of [0.14, 0.3]) { const v = clearOf(O, x0 + L * f, 0.9); if (side.every(o => Math.abs((o.a + o.b) / 2 - v) > 2.2)) side.push({ kind: 'louvre', a: v - 0.9, b: v + 0.9, sill: FL + 1.0, head: FL + 2.6 }); }
+  cladding(g, 'x', yb, 1, x0, x1, FL, H, side); cladding(g, 'x', ya, -1, x0, x1, FL, H);
+  cladding(g, 'y', x0, -1, ya + TW, yb - TW, FL, H, ends); cladding(g, 'y', x1, 1, ya + TW, yb - TW, FL, H);
+  for (const x of [x0, x1]) for (const y of [ya, yb]) d.box(x, y, FL, 0.16, 0.16, H - FL, 'roof');       // corner flashings
+
+  /* The frames: columns and rafters, purlins between them, the gables over the eaves. The roof pitches 6
+     degrees both ways from a ridge over the hall's middle. */
+  const zr = y => H + (W / 2 - Math.abs(y - yc)) * PITCH, inn = TW + 0.17;
+  for (const x of O.cols) for (const y of [ya + inn, yb - inn]) {
+    flat(g.box(x, y, FL, 0.3, 0.3, H - FL, 'steel'));
+    steel(d, [x, y, FL + 0.02], [x, y, H - 0.1], heb(0.3), Y, 'steel');
+    d.box(x, y, FL, 0.46, 0.46, 0.03, 'steel'); anchors(g, x, y, FL + 0.03, 0.46);
+    lid(steel(d, [x, y, zr(y) - 0.36], [x, yc, zr(yc) - 0.36], ipe(0.4), UP, 'steel'));
+  }
+  const og = 0.25, oh = 0.35, np = Math.max(2, Math.round(W / 2 / 1.7)), l = L + 2 * og, cos = Math.cos(Math.atan(PITCH)), sin = PITCH * cos;
+  for (const s of [-1, 1]) for (let i = 0; i <= np; i++) { const y = yc + s * (0.15 + (W / 2 - 0.5) * i / np); lid(steel(d, [x0 + TW, y, zr(y) - 0.08], [x1 - TW, y, zr(y) - 0.08], upn(0.14), UP, 'galv')); }
+  const ze = H - oh * PITCH;
+  for (const s of [-1, 1]) {
+    const yg = yc + s * (W / 2 + oh + 0.07), yw = s > 0 ? yb : ya;
+    sheeting(d, [xm, yc, zr(yc) + 0.06], [0, s * cos, -sin], [-s, 0, 0], (W / 2 + oh) / cos, l);
+    for (const x of [x0 - og, x1 + og]) lid(lie(steel(d, [x, yc, zr(yc) - 0.03], [x, yc + s * (W / 2 + oh), ze - 0.03], rrect(0.02, 0.24), UP, 'roof')));
+    gutter(d, x0 - og, x1 + og, yg, ze - 0.08);
+    lid(d.box(xm, yc + s * (W / 2 + oh / 2), ze - 0.05, l, oh, 0.015, 'paint'));
+    // Downpipes at the corners: to the ground on the coolers' side, onto the rooms' roof on the other
+    for (const x of [x0 + 0.4, x1 - 0.4]) d.tube(roundedRun([[x, yg, ze - 0.14], [x, yg, ze - 0.28], [x, yw + s * 0.07, ze - 0.7], [x, yw + s * 0.07, s > 0 ? 0.02 : ROOMH + 0.12]], 0.08), 0.05, 'paint');
+  }
+  lid(lie(d.ext([x0 - og, yc, zr(yc) + 0.11], X, l, strip([[-0.3, -0.3 * PITCH], [0, 0], [0.3, -0.3 * PITCH]], 0.004), 'roof', { u: Y })));
+  for (const x of [x0, x1 - TW]) lie(d.ext([x, yc, H], X, TW, [[-W / 2, 0], [W / 2, 0], [0, W / 2 * PITCH]], 'paintd', { u: Y }));
+  { // Its outline on the elevations
+    const E = [[yc - W / 2 - oh, ze + 0.06], [yc, zr(yc) + 0.1], [yc + W / 2 + oh, ze + 0.06]];
+    for (const x of [x0 - og, x1 + og]) outlined(g, E.map(p => [x, ...p]));
+    for (const p of E) outlined(g, [[x0 - og, ...p], [x1 + og, ...p]]);
+  }
+  for (const f of [0.22, 0.5, 0.78]) {   // extract cowls on the coolers' slope
+    const x = x0 + L * f, y = yc + W * 0.14, z = zr(y) + 0.05;
+    lid(g.box(x, y, z - 0.12, 0.95, 0.95, 0.42, 'paint')); lid(d.rev([x, y, z + 0.3], UP, [[0, 0], [0, 0.42], [0.26, 0.42], [0.26, 0.62], [0.3, 0.62], [0.44, 0.4], [0.5, 0]], 'galv', 28));
+  }
+  /* A travelling crane on brackets off the columns, parked at the rotor's end: runway beams and rails, two
+     girders on their end carriages, the hoist */
+  const zc = zi + r + 0.55, rail = [ya + inn + 0.45, yb - inn - 0.45], cx = x0 + 2.6, span = rail[1] - rail[0], ym = (rail[0] + rail[1]) / 2;
+  for (const [i, y] of rail.entries()) {
+    high(flat(g.box(xm, y, zc - 0.3, L - 0.5, 0.15, 0.3, 'steel')));
+    steel(d, [x0 + TW + 0.05, y, zc - 0.15], [x1 - TW - 0.05, y, zc - 0.15], ipe(0.3), UP, 'warn');
+    d.box(xm, y, zc, L - 0.5, 0.05, 0.05, 'steelw');
+    for (const x of O.cols) d.box(x, y + (i ? 0.13 : -0.13), zc - 0.52, 0.16, 0.6, 0.22, 'steel');
+    d.box(cx, y, zc + 0.05, 2.6, 0.2, 0.28, 'warn');
+  }
+  for (const s of [-1, 1]) { high(flat(g.box(cx + s * 0.75, ym, zc + 0.33, 0.3, span, 0.5, 'steel'))); lie(d.box(cx + s * 0.75, ym, zc + 0.33, 0.3, span, 0.5, 'warn')); }
+  d.box(cx, ym + 1, zc + 0.83, 1.9, 1.1, 0.25, 'paintd'); d.cylAx([cx - 0.45, ym + 1, zc + 0.72], [cx + 0.45, ym + 1, zc + 0.72], 0.17, 'steelw');
+  for (const s of [-1, 1]) d.cyl(cx + s * 0.12, ym + 1, zc - 0.7, 0.012, 1.4, 'steelw');
+  d.box(cx, ym + 1, zc - 1.05, 0.4, 0.22, 0.38, 'warn'); d.ringAx([cx, ym + 1, zc - 1.18], X, 0.1, 0.028, 'steelw', [8, 20]);
+  // Two of the frames' columns earthed to the grid outside
+  riser(g, x0 - 0.01, ya + 0.6, 0.6, -1, 0); riser(g, x1 + 0.01, yb - 0.5, 0.6);
+  labels.push({ text: 'Machine hall', at: [x0 + 2.6, ya + 1.6, FL] });
+}
+
+/* The electrical rooms along the hall's -y side under a lean-to roof: batteries, LV and DC, excitation with the
+   starting converter, protection and control. Gives where its cables come in. */
+const ROOMH = 4.3;
+function rooms(g, O, labels) {
+  const d = new Detail(g), { x0, x1, ya, a } = O, dp = a - 0.9, y0 = ya - dp, lo = r2(ROOMH - dp * 0.1), X0 = r2(x0 + 0.3), X1 = r2(x1 - 0.3), len = X1 - X0, xm = (X0 + X1) / 2;
+  g.box(xm, (y0 + ya) / 2, 0, len, dp, FL, 'conc').onSlab = true;
+  let x = X0;
+  const cells = [['bat', 'Battery', 0.14], ['lv', 'LVAC and DC', 0.24], ['swgr', 'Excitation and starting', 0.38], ['relay', 'Relay and control', 0.24]].map(([id, text, f]) => { const w = len * f, c = { id, text, x0: x, x1: x + w, m: x + w / 2 }; x += w; return c; });
+  const ops = cells.map(c => ({ kind: 'door', a: c.x0 + 0.55, b: c.x0 + (c.id === 'swgr' ? 2.35 : 1.55), leaves: c.id === 'swgr' ? 2 : 1, head: FL + 2.1, room: c.id })), big = cells[2];
+  if (big.x1 - big.x0 > 4.8) ops.push({ kind: 'louvre', a: big.x1 - 2.0, b: big.x1 - 0.4, sill: FL + 0.5, head: FL + 1.7 });
+  cladding(g, 'x', y0, -1, X0, X1, FL, lo, ops);
+  cladding(g, 'y', X0, -1, y0 + TW, ya, FL, lo); cladding(g, 'y', X1, 1, y0 + TW, ya, FL, lo);
+  for (const v of [X0, X1 - TW]) lie(d.ext([v, ya, lo], X, TW, [[0, 0], [0, ROOMH - lo], [-dp, 0]], 'paintd', { u: Y }));
+  for (const c of cells.slice(1)) g.box(c.x0, (y0 + ya) / 2, FL, 0.12, dp - 2 * TW, lo - FL - 0.05, 'paint');
+  // The roof falls 1 in 10 away from the hall into its own gutter
+  const og = 0.2, oh = 0.25, sl = Math.hypot(1, 0.1), ze = lo - oh * 0.1, yg = y0 - oh - 0.07;
+  sheeting(d, [xm, ya, ROOMH + 0.06], [0, -1, -0.1], X, (dp + oh) * sl, len + 2 * og);
+  for (const v of [X0 - og, X1 + og]) lid(lie(steel(d, [v, ya, ROOMH - 0.02], [v, y0 - oh, ze - 0.02], rrect(0.02, 0.18), UP, 'roof')));
+  gutter(d, X0 - og, X1 + og, yg, ze - 0.06);
+  for (const v of [X0 + 0.25, X1 - 0.25]) d.tube(roundedRun([[v, yg, ze - 0.12], [v, yg, ze - 0.25], [v, y0 - 0.06, ze - 0.5], [v, y0 - 0.06, 0.02]], 0.07), 0.04, 'paint');
+  const E = [[ya, ROOMH + 0.1], [y0 - oh, ze + 0.08]];
+  for (const v of [X0 - og, X1 + og]) outlined(g, E.map(p => [v, ...p]));
+  outlined(g, [[X0 - og, ...E[1]], [X1 + og, ...E[1]]]);
+  // Panels in a row along the hall's wall, facing the aisle; the batteries on a rack of two tiers in their kerb
+  for (const c of cells) {
+    const w = c.x1 - c.x0 - 0.5, y = ya - 0.45;
+    if (c.id === 'bat') {
+      g.box(c.m, y, FL, w, 0.7, 0.1, 'kerb');
+      flat(g.box(c.m, y, FL + 0.1, w - 0.1, 0.6, 1.0, 'batt'));
+      for (const z of [0.15, 0.7]) { d.box(c.m, y, FL + z, w - 0.1, 0.6, 0.05, 'steelw'); d.box(c.m, y, FL + z + 0.05, w - 0.2, 0.5, 0.33, 'batt'); for (const s of [-1, 1]) d.box(c.m, y + s * 0.12, FL + z + 0.38, w - 0.3, 0.03, 0.012, 'cu'); }
+      for (const s of [-1, 1]) for (const t of [-1, 1]) d.box(c.m + s * (w / 2 - 0.07), y + t * 0.28, FL + 0.1, 0.04, 0.04, 1.0, 'steelw');
+    } else {
+      const cw = c.id === 'swgr' ? 1.0 : 0.8, k = Math.max(1, Math.floor(w / cw));
+      for (let i = 0; i < k; i++) panel(g, 'x', c.m + (i - (k - 1) / 2) * cw, y, cw, 0.6, c.id === 'swgr' ? 2.3 : 2.1, FL);
+    }
+    labels.push({ text: c.text, at: [c.m, y0 + 1.5, FL] });
+  }
+  return terminalBox(g, r2(X1 + 0.24), r2(y0 + dp * 0.35));
+}
+/* The terminal box for the yard's control cables and the station's LV supply: on a plinth against the wall,
+   its door to +x, the cables up into its gland plate */
+function terminalBox(g, x, y) {
+  const d = new Detail(g);
+  g.box(x + 0.04, y, 0, 0.6, 1.3, 0.2, 'conc');
+  for (const s of [-1, 1]) d.box(x, y + s * 0.42, 0.2, 0.4, 0.06, 0.3, 'galv');
+  g.box(x, y, 0.5, 0.42, 1.0, 1.4, 'cab');
+  hatch(g, [x + 0.21, y, 0.55], X, 0.92, 1.28);
+  d.box(x + 0.02, y, 1.9, 0.5, 1.08, 0.04, 'paint');
+  placard(g, [x + 0.24, y, 1.55], X, 0.3, 0.1, 'label');
+  for (let i = 0; i < 5; i++) { const v = y - 0.32 + i * 0.16; gland(g, x, v, 0.5, 0.024); d.cyl(x, v, 0.18, 0.022, 0.29, 'cable'); }
+  riser(g, x + 0.1, y + 0.51, 0.75, 0, 1);
+  return [r2(x + 0.55), y, 0];
 }
