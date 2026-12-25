@@ -8,6 +8,9 @@ import { ruleIssues } from '../../builder/js/rules.js';
 import { applyDrop } from '../../builder/js/sldedit.js';
 import { arrange } from '../../builder/js/arrange.js';
 import { schedule } from '../../builder/js/schedule.js';
+import { addWire } from '../../builder/js/conductors.js';
+import { pointOf } from '../../builder/js/connect.js';
+import { addFree } from '../../builder/js/standalone.js';
 
 const mk = (P = {}) => make('gab', P), of = (o, f) => solid(o).filter(f);
 const ins = o => of(o, q => q.k === 'ins'), dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -48,8 +51,9 @@ assert.ok(mk({ gas: 'air' }).duct.D.r > base.duct.D.r * 1.2);
 assert.deepEqual([base, mk({ supStyle: 'tube' })].map(o => of(o, q => q.k === 'lat').length), [4, 0], 'four lattice posts, or tubes');
 
 // Nothing hangs in the air
+const post = q => (q.k === 'lat' ? { k: 'box', m: q.m, c: q.p.map((v, i) => (v + q.q[i]) / 2), s: [q.w, q.w, q.q[2] - q.p[2]] } : q);
 for (const P of [{}, { arr: 'row' }, { enc: 'single' }, { supStyle: 'tube' }, { mat: 'porc', arr: 'row', supStyle: 'tube' }, { hv: 66 }, { hv: 220 }, { hv: 400 }, { hv: 500, supStyle: 'tube' }, { ductZ: 8 }, { hv: 765 }]) {
-  const l = loose(solid(mk(P)).map(q => (q.k === 'lat' ? { k: 'box', m: q.m, c: q.p.map((v, i) => (v + q.q[i]) / 2), s: [q.w, q.w, q.q[2] - q.p[2]] } : q))); assert.deepEqual(l, [], JSON.stringify(P) + ' floats: ' + l.slice(0, 5));
+  const l = loose(solid(mk(P)).map(post)); assert.deepEqual(l, [], JSON.stringify(P) + ' floats: ' + l.slice(0, 5));
 }
 
 // On the 150 kV indoor template: dropped on its line panels, a set stands outside the wall, in line of sight of a duct that has its way
@@ -64,6 +68,9 @@ const codes = (d, S = layout(d)) => ruleIssues(d, S).filter(f => f.level !== 'in
     assert.equal(B.cables.length, 0, 'no cable beside the busduct');
     assert.ok(v.pts[0][0] === v.p.uc && v.paths.every(p => p.length >= 2), 'out of the wall on its own panel');
   }
+  // Outside the wall the busduct, its bellows and its set stand together on their own posts
+  { const B = S.bays.find(v => v.id === 'b1'), it = d.items.find(q => q.id === ids[1]), l = B.duct.paths[0], wall = it.y + mk({ hv: 150 }).duct.x + l[0][1] - l.at(-1)[1], out = S.prims.filter(q => !q.only2d && !q.pic && (q.o === it.id || (q.o === 'b1' && box([q]).hi[1] < wall - 0.3))).map(post);
+    assert.ok(out.filter(q => q.o === 'b1').length > 20); assert.deepEqual(loose(out.map(q => (q.k === 'tube' && q.pts.length < 2 ? { ...q, pts: [q.pts[0], q.pts[0]] } : q))).filter(k => !/cu$/.test(k)), []); }
   const rows = schedule(S, d); assert.equal(rows.filter(r => r.item === 'Gas-insulated busduct outside the building').length, 4); assert.equal(rows.find(r => r.item === 'Gas-to-air bushings').qty, 4);
   // Arrange leaves them where they are
   const at = JSON.stringify(d.items.filter(i => i.type === 'gab')); delete d.arr; arrange(d); assert.equal(JSON.stringify(d.items.filter(i => i.type === 'gab')), at); }
@@ -79,3 +86,20 @@ const codes = (d, S = layout(d)) => ruleIssues(d, S).filter(f => f.level !== 'in
   // (across the ring road in front of the hall, at a height a truck does not pass under)
   has('warn duct-low', (D, q) => { q.y = 5; q.P = { ...q.P, ductZ: 4 }; });
   assert.equal(it.rot, 90); }
+
+// On to a gantry and a tower: each phase on its own string, which points along the line it holds, and the jumpers one curve with the conductors from the bushings
+{ const { d } = gis(), id = drop(d, 'b0'), it = d.items.find(q => q.id === id), g = addFree(d, it.yard, 'gantry', [it.x, it.y - 8], { deg: -90 }), e = d.yards.flatMap(y => y.free || []).find(b => b.eq.some(q => q.type === 'gantry')).eq[0].id;
+  assert.ok(g); d.items.push({ id: 'tw1', type: 'tower', desig: 'T1', x: it.x, y: it.y - 53, rot: -90, P: { kv: 150 } });
+  let S = layout(d); addWire(d, pointOf(S, { o: id, t: 'hv' }), pointOf(S, { o: e, t: 't' })); S = layout(d); addWire(d, pointOf(S, { o: e, t: 'end' }), pointOf(S, { o: 'tw1', t: 'c1' }), { kind: 'line' }); S = layout(d);
+  const [c, l] = Object.values(S.wires), way = (a, b) => { const v = [b[0] - a[0], b[1] - a[1]], n = Math.hypot(...v); return v.map(x => x / n); };
+  for (let k = 0; k < 3; k++) {
+    const end = l.paths[k][0], t = S.prims.filter(q => q.k === 'tube' && q.o === e && q.phase === k && q.m === 'cond').at(-1).pts, off = q => Math.min(...[0, q.len].map(m => Math.hypot(...end.map((v, i) => v - q.p[i] - q.a[i] * m))));
+    const s = S.prims.filter(q => q.k === 'ins' && q.o === e).sort((a, b) => off(a) - off(b))[0]; assert.ok(off(s) < 1.2, 'phase ' + k + ' on a string');
+    assert.ok(Math.min(...t.map(p => Math.hypot(...end.map((v, i) => v - p[i])))) < 0.6, 'phase ' + k + ': its jumper goes to the string its line is on');
+    const u = way(end, l.paths[k].at(-1)), v = way([0, 0], s.a); assert.ok(Math.abs(u[0] * v[0] + u[1] * v[1]) > 0.998, 'string along its line');
+    const up = (a, b) => (b[2] - a[2]) / Math.hypot(b[0] - a[0], b[1] - a[1]), rise = Math.sign(u[0] * v[0] + u[1] * v[1]) * s.a[2] / Math.hypot(s.a[0], s.a[1]);
+    assert.ok(Math.abs(rise - up(end, l.paths[k].at(-1)) + 0.07) < 0.05, 'and at the slope the line leaves it');
+    const w = S.prims.filter(q => q.k === 'tube' && q.o === c.item.id && q.phase === k && q.m === 'cond')[0].pts, z = t[0][2] < t.at(-1)[2] ? t : t.slice().reverse();
+    assert.ok(Math.abs(Math.atan(up(w.at(-2), w.at(-1))) - Math.atan(up(z[0], z[1]))) < 0.12, 'no kink between the two');
+  }
+}
