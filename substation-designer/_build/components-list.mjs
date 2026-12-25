@@ -109,6 +109,17 @@ export const COMPONENTS = [
       { id: '10x7m', label: '10 m long, 7 m high', P: { L: 10, H: 7 } },
       { id: '14x9m', label: '14 m long, 9 m high', P: { L: 14, H: 9 } },
     ] },
+  { slug: 'noise-wall', type: 'nwall', name: 'Noise wall', group: 'Site and buildings', since: '2026-12-25',
+    variants: [
+      { id: '', label: 'Steel panels, three sides', P: { build: 'steel' } },
+      { id: 'closed', label: 'Steel panels, closed', P: { build: 'steel', sideE: 'wall' } },
+      { id: 'concrete', label: 'Precast concrete', P: { build: 'conc' } },
+      { id: 'masonry', label: 'Slotted masonry', P: { build: 'block' } },
+    ], main: '10x15m',
+    sizes: [
+      { id: '10x15m', label: '10 × 15 m, 5 m high', P: { L: 10, W: 15, H: 5 } },
+      { id: '11x20m', label: '11 × 20 m, 6.5 m high', P: { L: 11, W: 20, H: 6.5 } },
+    ] },
   { slug: 'lightning-mast', type: 'mast', name: 'Lightning mast', group: 'Structures',
     variants: [
       { id: 'lattice', label: 'Lattice', P: { style: 'lattice' } },

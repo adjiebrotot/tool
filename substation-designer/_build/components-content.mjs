@@ -348,6 +348,28 @@ export const CONTENT = {
       ['How thick should a concrete fire wall be?', 'One UK maker rates its precast panels at 1.5 hours for 120 mm, 3 hours for 160 mm and 4 hours for 200 mm.'],
     ],
   },
+  'noise-wall': {
+    kw: 'Transformer noise wall CAD model',
+    desc: 'A noise wall round a transformer or reactor, with walls on two, three or four sides, in absorbing steel panels, precast concrete or slotted masonry.',
+    lead: 'Walls round a transformer or reactor that keep its hum from the houses nearby, with an open side for the conductors and one that lifts out.',
+    about: [
+      'A transformer hums at 100 or 120 Hz and at multiples of it, and its fans add their own noise. A wall works where it stands between the tank and the listener, so it reaches above the tank and the coolers and runs past them at both ends. RUS puts the most a barrier can do at about 20 dB, and 15 dB for one that does not close all round. The inner face has to absorb: a hard wall sends the sound back across the yard.',
+      'Three sides are the usual arrangement. The fourth faces the high voltage bay, where the conductors come in and the cooling air with them. The side toward the road is steel panels between bolted posts, whatever the rest is built of, so that a crane can clear it when the transformer leaves. Closed on all four sides, the wall takes its air through acoustic louvres along the foot and has doors at two opposite corners.',
+      'In the Substation Designer the wall sizes itself to the transformer it is set round and moves with it. The checks look at the passage beside the coolers, the distance to live parts, the ways out and what the wall stands on.',
+    ],
+    variants: {
+      '': 'Steel cassettes 0.5 m high and 100 mm thick between HE posts 3 m apart, mineral wool behind a perforated inner sheet. The bay side is open.',
+      closed: 'The same panels on all four sides, with louvres along the foot, two doors and no roof.',
+      concrete: 'Panels 180 mm thick between grooved columns, dense concrete outside and ribbed wood fibre concrete inside.',
+      masonry: 'Hollow blocks whose slots open toward the transformer, with reinforced piers on the outside and a coping on top.',
+    },
+    keys: ['L', 'W', 'H'],
+    faq: [
+      ['How high should a transformer noise wall be?', 'Above the tank and its coolers, so that nobody outside sees them. The noise study sets the rest: the height that counts is the one that breaks the line to the nearest upper window.'],
+      ['Can a noise wall also be the fire wall?', 'A concrete or masonry one can, where the panel or the block is rated, it reaches the conservator, and that side has no door and no louvre. Steel panels with mineral wool are not taken as a fire wall here.'],
+      ['How close to the transformer can it stand?', 'IEC 61936-1 asks for a passage of at least 0.8 m. The model stands outside the bund, about 1 m from it at the ends and 1.4 m on the side with the oil valve.'],
+    ],
+  },
   'lightning-mast': {
     kw: 'Lightning mast CAD model',
     desc: 'A substation lightning mast (shield mast) as a lattice tower or a tapered tubular pole, 5 to 60 m.',

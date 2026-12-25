@@ -17,6 +17,7 @@ import { dropWires, copyWires } from './conductors.js';
 import { nearBay } from './cableway.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
+import { roundOne, fitRound } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -746,6 +747,8 @@ export function addItem(d, type, x, y, opts = {}) {
   if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
   // (a gate goes in the fence it is put down by, made as that fence is)
   if (type === 'gate') { const g = gateTo(d, null, [x, y], false, resolveParams(defn, it.P, {})); putGate({ items: [it] }, Object.assign(g, { id: it.id })); if (g.like) it.P = Object.assign(gateLike(g.like), it.P); }
+  // (a noise wall goes round the transformer or reactor it is put down by, sized to it)
+  if (type === 'nwall') try { const L = S || layout(d), T = roundOne(L, d, [x, y]); if (T) { const F = fitRound(L, d, T); Object.assign(it, F, { P: Object.assign(F.P, it.P) }); if (T.item.yard) it.yard = T.item.yard; } } catch (e) { /* as it was put down */ }
   d.items.push(it);
   return it.id;
 }

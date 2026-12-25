@@ -54,6 +54,12 @@
                    round the yard warn fence-none / fence-open; one through plant warn fence-over;
                    a gate in no fence warn gate-loose;
                    fire wall alone warn alone
+                   noise wall (noisewalls.js) round nothing warn nwall-alone, all open warn nwall-open;
+                   a side on other plant error nwall-over, on its own transformer's bund or coolers
+                   error nwall-cut, across a road warn nwall-road, in a bay error in-bay; under 0.8 m
+                   to the coolers warn nwall-near; live parts within N error nwall-live; lower than
+                   the coolers warn nwall-low; across the way the transformer leaves warn nwall-shut;
+                   too few ways out warn nwall-exit; closed with no louvres warn nwall-air
                    kiosk, building, mast, light, camera, generator or road under a strung conductor with
                    less than the clearance (building roof H, others N, road: 4.5 m vehicle + N)
                                                                                           warn under-wire
@@ -90,6 +96,7 @@ import { sdist } from './plot.js';
 import { isIndoor, roleOf } from './indoor.js';
 import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js';
 import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy } from './windings.js';
+import { noiseWallRules } from './noisewalls.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -142,6 +149,8 @@ export const ITEM_RULES = {
   fw: { solid: true, cross: ['tx', 'tx3', 'pst', 'reactor', 'nwall', 'trench'], near: { types: ['tx', 'tx3', 'pst', 'reactor', 'statcom', 'syncon'], m: 3 }, why: 'a fire wall' },
   // (a line on the ground round what it guards: only a road or a building in its way matters, barrierRules)
   barrier: { solid: false, ring: true, cross: [], inBay: true, why: 'a barrier fence' },
+  // (walls round a transformer: each side by itself, noisewalls.js)
+  nwall: { solid: false, ring: true, cross: [], inBay: true, why: 'a noise wall' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
   light: { solid: true, cross: ['trench'], inBay: true, why: 'a lighting pole' },
   cctv: { solid: true, cross: ['trench'], inBay: true, why: 'a camera pole' },
@@ -493,6 +502,7 @@ function siteRules(d, S, add) {
   }
   roadRules(S, items, foot, nm, add);
   barrierRules(items, foot, nm, add);
+  noiseWallRules(d, S, items, add);
   fenceRules(d, S, items, foot, nm, add);
   // A trench or duct runs beside the plinths, never under them
   const plinths = [];

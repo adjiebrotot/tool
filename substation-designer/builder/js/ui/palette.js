@@ -57,6 +57,7 @@ const DESC = {
   duct: ['Takes a trench\u2019s cables under a road.', 'duct bank crossing sleeve'],
   kiosk: ['', 'kiosk cabinet marshalling'],
   fw: ['Where plant stands closer than the fire separation allows.', 'fire wall barrier oil building'],
+  nwall: ['Sizes itself to the transformer or reactor it stands round.', 'sound acoustic barrier enclosure hum panel louvre absorb'],
   barrier: ['Round live parts too low to walk under.', 'internal safety fence enclosure screen mesh guard'],
   mast: ['', 'lightning mast shield'],
   fence: ['', 'perimeter security fence boundary chain link palisade weld mesh wall barbed wire'],

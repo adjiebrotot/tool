@@ -41,6 +41,7 @@ const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out
 const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+NAME_OF.nwall = 'Noise wall';
 // A line under the single line diagram symbol, per type
 const SLD_WORDS = {
   cb: 'The IEC 60617 circuit breaker, tagged Q0 in its bay.', cbdt: 'The same IEC 60617 circuit breaker as a live tank one, tagged Q0.',

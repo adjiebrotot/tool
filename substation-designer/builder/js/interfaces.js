@@ -24,6 +24,7 @@ export const REVIEW = {
   bld: ['IEC 61936-1 / IEC 62485-2', 'Check exit routes, panel withdrawal space and battery ventilation against the room layout.'],
   kiosk: ['IEC 60529 / IEC 62208', 'Verify the enclosure rating, cable entry and door swing above the plinth.'],
   fw: ['IEC 61936-1', 'Check the extent of the barrier against adjacent oil equipment. Verify the fire resistance of panels and joints separately.'],
+  nwall: ['IEC 61936-1 / IEC 60076-10', 'Check the height against the noise study, the gap to coolers and live parts, the ways out and the side the transformer leaves by.'],
   barrier: ['IEC 61936-1', 'Check the stand-off to every live part inside, the height, the bond to the earth grid and the lock on the gate.'],
   mast: ['IEEE 998', 'Check the finial elevation against the shielding study. Confirm wind loads and foundation reactions.'],
   fence: ['IEC 61936-1', 'Check the post footings against the wind on the mesh, the bonds to the earth grid and the ground under it.'],

@@ -179,6 +179,7 @@ function itemSub(it, defn, P) {
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'bld') return P.label;
   if (it.type === 'mast') return P.h + ' m';
+  if (it.type === 'nwall') return P.H + ' m';
   if (isSecurity(it)) return P.H + ' m';
   if (it.type === 'kiosk') return '';   // its designation says enough on a crowded yard
   return defn.short;
