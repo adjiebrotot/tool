@@ -240,7 +240,8 @@ function itemPoints(R, add) {
   if (ty === 'mast') add(id, 'tip', [[it.x, it.y, P.h]], { ...y, kv: null, label: nm + ' tip', takes: PEAK });
   const row = ph => (ph.length > 1 ? unit([ph.at(-1)[0] - ph[0][0], ph.at(-1)[1] - ph[0][1]]) : null);
   for (const w of ['hv', 'mv', 'lv', 'tv']) {
-    const box = T[w + 'Cable'], ph = box || T[w];
+    // (a phase-shifting transformer's L1 is where the bay its source side ends has it, and straight through to its load side)
+    const box = T[w + 'Cable'], ph = box || (ty === 'pst' && T[w] ? T[w].slice().reverse() : T[w]);
     if (!ph || !ph.length) continue;
     const m = midOf(ph), r = row(ph), off = [m[0] - it.x, m[1] - it.y];
     // (out from its row of bushings, away from the tank)
