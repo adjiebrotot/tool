@@ -23,15 +23,15 @@ const sw = (P, s) => val(P, s === 'a' ? 'swA' : 'swB');
    end, d: its designation, closed }. An earthing switch comes on the side of the disconnector it
    earths: the breaker's for a three-position switch, the circuit's for the fast one. desig: the
    module's own designation, its breaker's; the nth of a diameter's (Q02) has disconnectors Q21 and
-   Q22 and transformers T12, as the separate parts there. */
+   Q22 and transformers T12, as the separate parts there, and earthing switches Q25, Q26 and Q28. */
 export function devices(P, desig = 'Q0') {
-  const out = [], three = s => sw(P, s), n = (/^Q0([1-9])$/.exec(desig) || [])[1], ds = { a: n ? 'Q' + n + '1' : 'Q1', b: n ? 'Q' + n + '2' : 'Q9' }, ct = i => n ? 'T' + i + n : 'T' + i;
-  if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: ds.a, closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: 'Q51', closed: three('a') === 'earthed' });
+  const out = [], three = s => sw(P, s), n = (/^Q0([1-9])$/.exec(desig) || [])[1], ds = { a: n ? 'Q' + n + '1' : 'Q1', b: n ? 'Q' + n + '2' : 'Q9' }, ct = i => n ? 'T' + i + n : 'T' + i, es = n ? { a: 'Q' + n + '5', b: 'Q' + n + '6', line: 'Q' + n + '8' } : { a: 'Q51', b: 'Q52', line: 'Q8' };
+  if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: ds.a, closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: es.a, closed: three('a') === 'earthed' });
   if (hasCt(P, 'a')) out.push({ k: 'ct', s: 'a', d: ct(hasCt(P, 'b') ? 2 : 1) });
   out.push({ k: 'cb', s: null, d: desig, closed: val(P, 'state') === 'closed' });
   if (hasCt(P, 'b')) out.push({ k: 'ct', s: 'b', d: ct(1) });
-  if (hasSw(P, 'b')) out.push({ k: 'es', s: 'b', d: 'Q52', closed: three('b') === 'earthed' }, { k: 'ds', s: 'b', d: ds.b, closed: three('b') === 'closed' });
-  if (hasEs(P)) out.push({ k: 'es', s: 'b', d: 'Q8', closed: val(P, 'earthB') === 'closed', fast: true });
+  if (hasSw(P, 'b')) out.push({ k: 'es', s: 'b', d: es.b, closed: three('b') === 'earthed' }, { k: 'ds', s: 'b', d: ds.b, closed: three('b') === 'closed' });
+  if (hasEs(P)) out.push({ k: 'es', s: 'b', d: es.line, closed: val(P, 'earthB') === 'closed', fast: true });
   return out;
 }
 

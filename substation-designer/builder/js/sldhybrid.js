@@ -10,7 +10,7 @@ const LEN = 9, NODE = 3.4, GAP = 1.4, END = 1.8, SIDE = 12.6;   // a device; a b
    length. least(v): the least length of a device's place, for its tag. */
 export function hybPlan(P, desig, way = 1, least = () => 0) {
   const list = devices(P, desig), at = [];
-  const es = v => v && v.k === 'es', row = way < 0 ? list.slice().reverse() : list, end = v => END + (es(v) ? 3.6 : 0);   // (room for its tag)
+  const es = v => v && v.k === 'es', row = way < 0 ? list.slice().reverse() : list, end = v => END + (es(v) ? 3.6 : v.k === 'ct' ? 3 : 0);   // (room for its tag, for its ratings)
   let b = end(row[0]);
   row.forEach((v, i) => { const l = es(v) ? NODE : Math.max(LEN, least(v)); if (i && !es(v) && !es(row[i - 1])) b += GAP; at.push({ v, b0: b, b1: b + l }); b += l; });
   return { at, len: b + end(row[row.length - 1]), es: list.some(es) };
