@@ -99,7 +99,7 @@ export function resolveParams(defn, given, c) {
   // options dormant when changing variants or removing a blade.
   if (defn.type === 'ds') {
     if (P.variant === 'pg') P.es = 'none';
-    if (P.variant === 'kn') P.A = Math.max(P.A, kneeLeast(P, c));   // room for its three columns and its arm
+    if (P.variant === 'kn') P.A = Math.max(P.A, kneeLeast(P, c, given && Number.isFinite(parseFloat(given.A))));   // room for its three columns and its arm
     if (!['a', 'both'].includes(P.es)) P.earthA = 'open';
     if (!['b', 'both'].includes(P.es)) P.earthB = 'open';
   }

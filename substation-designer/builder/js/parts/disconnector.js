@@ -19,6 +19,7 @@ import { Detail, bolts, boltCircle, stays } from './detail.js';
 import { def, STATE, SUPH, r2, interp, DS_CB, DS_DB, DS_KN, SUPPORT, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
 import { circle, strip, U, gusset } from './shapes.js';
 import { cross, norm, sub } from '../geo.js';
+import { clearanceN } from '../classes.js';
 import { BUNDLE_SP } from './structures.js';
 import { PG_REACH, colR, column, moving, mechBox, rod, ES_G, UP, QUARTER, sweep, arc, earthBlade, ringAx, loopOf, jaw,
   flat, clamp, hotR, girth, mechFittings, keyLock, CH, frame, seat, tubeClamp, flatEnd, termPadAt } from './disconnectors.js';
@@ -418,8 +419,16 @@ function verticalBreak(g, y, o) {
    2.9 m at 420 kV (GE GW11A, Coelme OH), against 2.0, 2.9 and 4.4 m of a vertical break's blade. */
 // Between the hinge column and the operating insulator beside it, their sheds clear
 const besideOf = (P, c) => { const r = insR(P.insH).r; return r2(r + Math.max(r, r * girth(c, P.Ik || c.Ik || 40, P.A)) + 0.08); };
-// The least spacing its three columns and a pair of half-arms take
-export const kneeLeast = (P, c) => r2(besideOf(P, c) + 0.65);
+/* The least spacing its three columns and a pair of half-arms take; and where none is typed, also
+   what keeps the isolating distance (1.15 times N to 245 kV, IEC 62271-1's levels across it) between
+   the folded jaw, which stands out by its row of fingers and its horn, and the fixed contact's
+   column, or from 245 kV between the shield loops at either end. */
+export function kneeLeast(P, c, typed) {
+  const least = besideOf(P, c) + 0.65; if (typed) return r2(least);
+  const N = clearanceN(c.Um, c.LI, c.SI).pe / 1000, rf = insR(P.insH).rc * girth(c, P.Ik, P.A) * 1.7 + 0.03;
+  const ends = c.Um < 245 ? 0.08 + (P.horns === 'bt' ? 0.14 : 0) + rf : 0.53;
+  return r2(Math.max(least, besideOf(P, c) + bladeR(c, P.Ir, P.Ik) + fingersOf(P.Ir, P.Ik) * 0.026 + ends + N * (c.Um <= 245 ? 1.15 : 1)));
+}
 /* How far its live parts stand off the pole's centre line: from 245 kV a pair of shield loops either
    side of each end (0.75 m over them at 245 kV and 0.89 m above, Coelme OH), clear of an earthing
    blade that lies beside the columns. */
@@ -446,7 +455,7 @@ function kneeType(g, y, o) {
   const zp = zt + r2(0.16 + 0.0002 * c.Um) + rh + 0.02, zo = zp - 0.02, xc = A / 2 - 0.05, l = (xc - xh) / 2, k = clamp(2 * l / 1.5, 0.4, 1), xk = xh + l, zk = zp - h;
   // Folded, the jaw hangs beside the hinge, clear of the lower half's clamp
   const beside = rb + hs / 2 + 0.075, lean = Math.asin(clamp((beside - 2 * h) / l, 0, 0.6)), ratio = (Math.PI - lean) / QUARTER;
-  const yl = Math.max(0.07, rb * 0.8), yr = yl + 0.027, yk = yr + 0.035, ww = 2 * (yk + 0.02), zw = zt + 0.1, xg0 = xo - 0.2, xg1 = xh + 0.2;
+  const yl = Math.max(0.07, rb * 0.8), yr = yl + 0.027, yk = yr + 0.035, ww = 2 * (yk + 0.02), zw = zt + 0.1, xg0 = xo - 0.2, xg1 = xh + 0.15;
   const rl = rh + 0.06, M = kneeDrive(xo, zo, xh, zp, rl), N = 12, S3 = [-1, 1];
   // The tray over the two columns, the hinge's cheeks on it and the bevel gears' box
   flat(g.box((xg0 + xg1) / 2, y, zt, xg1 - xg0, ww, zw - zt, 'alu'));
@@ -510,7 +519,7 @@ function kneeType(g, y, o) {
     }
   });
   // The upper half: the knee's eye between the plates, its tube and the block the fingers hang on
-  const Lr = 0.11 * k, hold = 0.08 * k, xj = xc - Lr - hold, xt = xj - 0.07 * k, rp = rc + 0.003, xp = xj + hold * 0.3, tf = 0.006, xn = Math.min(xc - 0.07, xj - 0.02);
+  const Lr = 0.11 * k, hold = 0.08 * k, xj = xc - Lr - hold, xt = xj - 0.07 * k, rp = rc + 0.003, xp = xj + hold * 0.3, tf = 0.006, xn = xc - 0.04;
   moving(g, open, { k: 'seq', steps: up }, q => {
     const D = new Detail(q), zh = hs / 2 + 0.006;
     ax(D, [xk, zk], -wy + 0.004, wy - 0.004, rk, 'alu');
@@ -527,7 +536,7 @@ function kneeType(g, y, o) {
     flat(q.tube([[xj, y, zp], [xc + rc, y, zp]], rc + 0.008, 'cu'));
     // The horn: up from the finger block and aside, so that it passes beside the fixed contact's
     // frame and horn as the jaw tilts
-    if (horns) horn(q, [[xj + 0.006, y, zp + zh], [xj + 0.006, y, zp + zh + 0.02], [xj + 0.006, y + 0.056, zp + zh + 0.05], [xn, y + 0.056, zp + zh + 0.125]]);
+    if (horns) horn(q, [[xj + 0.006, y, zp + zh], [xj + 0.006, y, zp + zh + 0.02], [xj + 0.006, y + 0.056, zp + zh + 0.05], [xn, y + 0.056, zp + zh + 0.09]]);
   });
   for (const s of S3) moving(g, open, { k: 'seq', steps: [...up, { p: [xp, y + s * rp, zp], a: UP, ang: s * 0.13, t0: 0, t1: 0.16 }] }, q => {
     const D = new Detail(q), path = [[xj + hold * 0.1, rc + tf / 2], [xc - rc * 1.5, rc + tf / 2], [xc + rc * 0.8, rc + tf / 2], [xc + rc + 0.022 * k, rc + 0.012]].map(([x, v]) => [x, s * v]), F = strip(path, tf);
@@ -548,7 +557,7 @@ function kneeType(g, y, o) {
   d.rev([A / 2, y, zt], UP, [[0, o.rf - 0.004], [0.014, o.rf - 0.004], [0.014, 0.08], [0.05, 0.055], [zf - zt - 0.03, 0.05], [zf - zt - 0.01, 0.07], [zf - zt + 0.001, 0.07], [zf - zt + 0.001, 0]], 'alu');
   termPad(g, A / 2, y, zt + 0.06, 1, R, 0.05);
   // Its horn: up from the frame's back and over the arm's
-  if (horns) { const z1 = zp + hb + 0.022, zz = zp + hs / 2 + 0.21; horn(g, [[xu, y, z1 - 0.004], [xu, y, zz - 0.04], [xu - 0.04, y, zz], [xn - 0.05, y, zz]]); d.box(xu, y, z1, 0.05, 0.04, 0.014, 'cu'); }
+  if (horns) { const z1 = zp + hb + 0.022, zz = zp + hs / 2 + 0.16; horn(g, [[xu, y, z1 - 0.004], [xu, y, zz - 0.04], [xu - 0.04, y, zz], [xn - 0.05, y, zz]]); d.box(xu, y, z1, 0.05, 0.04, 0.014, 'cu'); }
   /* The shield loops, on edge either side of the hinge and of the fixed contact, on bars off the tray
      and the frame: the folded arm stands between one pair and its jaw closes between the other */
   if (yw) for (const s of S3) {
