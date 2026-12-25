@@ -122,7 +122,7 @@ def({
     { k: 'mount', label: 'Units mounted', opts: [['upright', 'Upright'], ['edge', 'On edge']], def: (c, P) => P.hv >= 110 ? 'edge' : 'upright' },
     { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['int', 'Internally fused'], ['ext', 'External fuses']], def: (c, P) => P.hv <= 35 ? 'ext' : 'fuseless' },
     { k: 'pitch', label: 'Phase spacing', unit: 'm', min: 1.5, max: 20, step: 0.05, def: (c, P) => filterDims(P).pitch, tip: P => 'At least ' + filterDims(P).pitch + ' m, for the air gaps and the coils.' },
-    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 1.5, max: 10, step: 0.1, def: (c, P) => Math.ceil((filterDims(P).N + 1.5) * 10) / 10, tip: P => 'From the racks. At least ' + Math.ceil((filterDims(P).N + 1.5) * 10) / 10 + ' m (IEC 61936-1).' }],
+    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 1.5, max: 10, step: 0.1, def: (c, P) => Math.ceil((filterDims(P).N + 1.5) * 10) / 10, tip: P => 'From the racks. At least ' + Math.ceil((filterDims(P).N + 1.5) * 10) / 10 + ' m.' }],
   build(P) {
     const g = new Geo(), d = new Detail(g), Z = filterDims(P), { F, cn, N, Nn, s, coils, res, ya } = Z, T = P.ftype;
     const pitch = Math.max(P.pitch, Z.pitch), ys = [-pitch, 0, pitch], term = { hv: [] };
