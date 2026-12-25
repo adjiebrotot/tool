@@ -165,9 +165,10 @@ function frameOf(g, d, s) {
 function sideOf(g, d, P, S, s) {
   const F = frameOf(g, d, s), H = P.H, zb = beamTop(s), { C } = S, lift = s.kind === 'lift', skin = P.finish === 'green' ? 'paintd' : 'paint';
   // The ground beam between the piles, a drain through it in every bay, and flush with the ground at a door
-  flat2d(F.box(-s.h0, s.L + s.h1, 0, 2 * s.half, -0.45, zb, 'conc', g));
+  const e0 = s.turn0 ? s.half : s.h0 + 0.08, e1 = s.turn1 ? s.half : s.h1 + 0.08;
+  flat2d(F.box(-e0, s.L + e1, 0, 2 * s.half, -0.45, zb, 'conc', g));
   for (const q of s.seg) {
-    F.box(q.c0 - (q.c0 ? 0 : s.h0), q.c1 + (q.c1 < s.L - 1e-6 ? 0 : s.h1), 0, 2 * s.half, -0.45, zb, 'conc');
+    F.box(q.c0 - (q.c0 ? 0 : e0), q.c1 + (q.c1 < s.L - 1e-6 ? 0 : e1), 0, 2 * s.half, -0.45, zb, 'conc');
     if (!lift && !q.door) for (const e of [-1, 1]) F.box((q.t0 + q.t1) / 2 - 0.1, (q.t0 + q.t1) / 2 + 0.1, e * s.half, 0.004, 0.03, 0.1, 'steelw');
   }
   // What it carries: posts and cassettes, columns and panels, or masonry
@@ -334,7 +335,7 @@ function doorIn(g, d, F, P, q, zb, zt, dp, T, skin) {
   F.box(a, b, dp, T, z1, z1 + J, 'tcov');
   F.box(a, b, dp, T + 0.1, zb, z0, 'cheq');
   const o = dp + T / 2 - 0.034, hs = q.end ? -1 : 1, th = hs > 0 ? a + J + 0.004 : b - J - 0.004, tl = th + hs * w;   // (hung on the corner's side)
-  F.box(a + J - 0.012, b - J + 0.012, o - 0.034, 0.012, z0, z1 + 0.01, 'rubber');
+  for (const [x, y, z] of [[a + J - 0.012, a + J + 0.03, z0], [b - J - 0.03, b - J + 0.012, z0], [a + J, b - J, z1 - 0.03]]) F.box(x, y, o - 0.034, 0.012, z, z1 + 0.01, 'rubber');
   flat2d(F.box(a, b, dp, T, zb, z1 + J, 'door', g));
   F.box(Math.min(th, tl), Math.max(th, tl), o, 0.058, z0 + 0.008, z1 - 0.004, 'door');
   const f = o + 0.029, bk = o - 0.029, T2 = (x, y) => [Math.min(x, y), Math.max(x, y)];
