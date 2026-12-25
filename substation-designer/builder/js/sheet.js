@@ -1619,6 +1619,7 @@ function planObstacles(V, xy) {
   return { boxes, segs, hits };
 }
 
+const FAR_PLANT = new Set(['statcom', 'syncon', 'pst', 'hfilter']);
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
    the line past the bays' far ends the bay dimensions hang from */
 // Whether two convex outlines meet
@@ -1642,7 +1643,9 @@ function yardGeom(S, yi, d, k, T, xy, leg = 0) {
   const n0 = c0 - Math.min(...all.map(b => b.bay.col)) + leg + 1;
   // The dimensions and grid bubbles go past the bays on the side that is clear: the front (+s)
   // unless plant or another switchyard's bays stand there (a transformer beside an LV yard)
-  const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1)) - pad;
+  // (and past the plant a bay ends on, where that goes on far beyond the bay: a STATCOM, a synchronous condenser)
+  const ends = bays.map(b => b.bay.feeds && S.items[b.bay.feeds.item]).filter(R => R && FAR_PLANT.has(R.item.type)).flatMap(R => footprint(R).map(q => yi.G.on(leg, q[0], q[1])[1]));
+  const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0), ...ends) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1), ...ends) - pad;
   const others = [];
   for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route || R.item.type === 'duct') continue; try { others.push(footprint(R).map(xy)); } catch (e) { /* no outline */ } }
   for (const b of S.bays) if ((b.yardId !== y.id || b.F.leg !== leg && inCol(b)) && b.strip) others.push(b.strip.map(xy));
@@ -1659,12 +1662,6 @@ function yardGeom(S, yi, d, k, T, xy, leg = 0) {
     const [x, yEnd] = line.end;
     const along = yi.G.on(leg, x, yEnd)[1];
     if (sg * along > sg * sMax) sMax = along + sg * 2 / k;
-  }
-  // (and past a STATCOM one of these bays ends on, whose plant goes on far beyond the bay)
-  for (const b of bays) {
-    const R = b.bay.feeds && S.items[b.bay.feeds.item];
-    if (!R || R.item.type !== 'statcom') continue;
-    for (const q of footprint(R)) { const s = yi.G.on(leg, q[0], q[1])[1]; if (sg * s > sg * sMax) sMax = s + sg * 2 / k; }
   }
   return { U, sMax, sg, c0, c1, c, at, bays, n0 };
 }

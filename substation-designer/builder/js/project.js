@@ -134,7 +134,10 @@ function projPlan(q, b, out) {
   if (q.k === 'box') {
     const c = boxCorners(q).filter((v, i) => i % 2 === 0).map(v => [v[0], v[1]]);
     const pts = [c[0], c[2], c[3], c[1]];
-    if (q.m === 'fence') out.push(Object.assign({ t: 'line', pts: [mid(pts[0], pts[3]), mid(pts[1], pts[2])], d }, b));
+    if (q.m === 'fence') {   // a mesh panel's line, along its long side
+      const len = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]), on = len(pts[0], pts[1]) >= len(pts[1], pts[2]) ? [mid(pts[0], pts[3]), mid(pts[1], pts[2])] : [mid(pts[0], pts[1]), mid(pts[3], pts[2])];
+      out.push(Object.assign({ t: 'line', pts: on, d }, b));
+    }
     else out.push(Object.assign({ t: 'poly', pts, d }, b));
     return;
   }
