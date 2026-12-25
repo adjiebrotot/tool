@@ -143,14 +143,15 @@ async function sld(S) {
   }
   await arranged(S);
 }
-// Arrange lays the plan out from the diagram; Checks then says what is left
+// Arrange asks which site works go in, then lays the plan out from the diagram; Checks then says what is left
 async function arranged(S) {
-  const { ev, shot, spec } = S;
+  const { ev, shot } = S;
   await S.view('plan');
-  await S.click('#sdbPlanbar [data-arrange]'); await S.page.waitForTimeout(2500); await ev(() => G.idle());
+  await S.click('#sdbPlanbar [data-arrange]');
+  await S.click('#sdbWorks .group-title .sdb-link');
+  await shot({ crop: [280, 175, 640, 400], say: 'site works', marks: [{ n: 1, sel: '#sdbWorks .sdb-qb-works' }, { n: 2, sel: '#sdbWorks .btn-primary' }] });
+  await S.click('#sdbWorks .btn-primary'); await S.page.waitForTimeout(2500); await ev(() => G.idle());
   S.log(await ev(() => G.toast()));
-  await ev(async () => { SDB.select(null); await G.idle(); const s = SDB.d.site; await G.frame(0, 0, s.W, s.D, [260, 128, 610, 420]); });
-  await shot({ crop: [250, 0], say: 'arranged', marks: [{ n: 1, sel: '#sdbViews [data-view="plan"]' }, { n: 2, sel: '#sdbPlanbar [data-arrange]' }] });
   await S.result(true);
 }
 /* ---- On the plan ---- */

@@ -132,7 +132,7 @@ async function job(id, path, theme) {
     tab: async t => { await S.click(`#sdbSide [data-tab="${t}"]`); await sleep(700); },
     findings: () => ev(() => [...document.querySelectorAll('#sdbChecks > *')].map(x => x.textContent.slice(0, 160))),
     /* The site on the plan beside the Checks panel. What Checks can put right is pictured first,
-       its buttons numbered (fix: true), then pressed in turn until nothing is left of them. */
+       its buttons numbered (fix: true, where it has any), then pressed in turn until none is left. */
     result: async (fix) => {
       await S.size(W, H);
       await ev(async () => { SDB.select(null); await G.idle(); });
@@ -140,7 +140,7 @@ async function job(id, path, theme) {
       const site = () => ev(async () => { const s = SDB.d.site; await G.frame(0, 0, s.W, s.D, [412, 132, 394, 414]); document.querySelector('#sdbChecks').scrollTop = 0; });
       const FIX = '#sdbChecks .sdb-chk-acts button:not(.sdb-link)', left = () => ev(sel => [...document.querySelectorAll(sel)].map(b => b.textContent), FIX);
       await site(); const todo = await left(); S.log('Checks offers', todo);
-      if (fix) await S.shot({ crop: [400, 60], say: 'to put right', marks: await ev(sel => { const seen = {}; return [...document.querySelectorAll(sel)].filter(b => G.rect(b)[1] + G.rect(b)[3] < 556 && !/ to it$/.test(b.textContent) && !seen[b.textContent] && (seen[b.textContent] = 1)).map((b, i) => ({ n: i + 1, rect: G.rect(b), says: b.textContent })); }, FIX) });
+      if (fix && todo.length) await S.shot({ crop: [400, 60], say: 'to put right', marks: await ev(sel => { const seen = {}; return [...document.querySelectorAll(sel)].filter(b => G.rect(b)[1] + G.rect(b)[3] < 556 && !/ to it$/.test(b.textContent) && !seen[b.textContent] && (seen[b.textContent] = 1)).map((b, i) => ({ n: i + 1, rect: G.rect(b), says: b.textContent })); }, FIX) });
       for (let i = 0; i < 12; i++) {
         const did = await ev(async sel => { const all = [...document.querySelectorAll(sel)], b = all.find(b => /to all/.test(b.textContent)) || all[0]; if (!b) return ''; const t = b.textContent; b.click(); await G.idle(); await G.nap(500); return t; }, FIX);
         if (!did) break; S.log('pressed', did);
