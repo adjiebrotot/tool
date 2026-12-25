@@ -298,7 +298,7 @@ export function turnOf(o) {
 }
 
 export function generate(input, onValidated) {
-  const o = { ...QB_DEFAULTS, ...input, txSize: null };
+  const o = { ...QB_DEFAULTS, ...input, txSize: null, barUp: 0 };
   lastFit = null;
   lastTrial = null;
   /* A refusal says what stops the design and what can help. Land: a larger plot, a smaller
@@ -374,7 +374,7 @@ export function generate(input, onValidated) {
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
-    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks) };
+    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks), barUp: barUp(S, blocks, options.barUp) };
   };
   let best = attempt(o);
   // Moving the yard cannot separate two leads attached to the same tank.
@@ -382,6 +382,12 @@ export function generate(input, onValidated) {
   if (best.txSize) {
     o.txSize = best.txSize;
     best = attempt(o);
+  }
+  // An open blade short of its room under a busbar: the bars hang higher, a step at a time
+  for (let i = 0; i < 5 && best.barUp; i++) {
+    const trial = attempt({ ...o, barUp: best.barUp });
+    if (trial.fit.note || !trial.fit.ok && trial.fit.off + trial.fit.bad > best.fit.off + best.fit.bad) break;
+    o.barUp = best.barUp; best = trial;
   }
   if (best.fit.note) return refuse(best.fit, best.fit.note);
   const tryLayout = alt => {
@@ -508,6 +514,7 @@ function candidate(o, seen) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   yardFigures(y, o);
+  if (o.barUp) y.fig.busZ = R2(c0.busZ + o.barUp);
   const sf = safety(y);
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
@@ -1269,6 +1276,13 @@ function transformerSize(S, blocks) {
   }
   return Object.keys(size).length ? size : null;
 }
+// How much higher than its voltage's height the main yard's busbars have to hang for the open blades
+// under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
+function barUp(S, blocks, now) {
+  const short = blocks.filter(f => f.code === 'blade-up' && S.buses[f.ids[1]]?.yardId === S.yards[0].id).map(f => f.m[1] - f.m[0]);
+  return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
+}
+
 // The outline of the generator's transformer, from the same figures its drawing uses.
 function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
 /* How many yard columns one transformer takes: its bund, the bund walls and a fire wall at each
