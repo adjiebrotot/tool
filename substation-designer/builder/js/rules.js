@@ -99,7 +99,7 @@ import { inTrench } from './parts/connection.js';
 import { linkRules, busesOf, wiresOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
-import { endsOf } from './net.js';
+import { endsOf, bendsOf } from './net.js';
 import { meet } from './grips.js';
 import { topZ } from './layout.js';
 import { sdist } from './plot.js';
@@ -508,6 +508,9 @@ function siteRules(d, S, add) {
   const items = Object.values(S.items || {});
   const foot = R => R.foot || itemFoot(R);
   const nm = R => R.item.desig || R.defn.desig;
+  // (the paving inside a road's bends and turnings, past its own rectangle)
+  const curves = new Map(items.filter(R => R.item.type === 'road' && S.net && S.net[R.item.id] && S.net[R.item.id].fil).map(R => [R, bendsOf(R.item, S.net[R.item.id])]));
+  const onBend = (road, pg) => (curves.get(road) || []).some(t => overlapArea(pg, t) > 0.05);
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const A = items[i], B = items[j], ra = ITEM_RULES[A.item.type], rb = ITEM_RULES[B.item.type];
     if (!ra || !rb || ra.ring || rb.ring) continue;
@@ -527,6 +530,9 @@ function siteRules(d, S, add) {
       const road = ta === 'road' ? A : tb === 'road' ? B : null;
       if (road) { const o = road === A ? B : A; add('error', 'road-over', [o.item.id, road.item.id], nm(road) + ' runs into ' + nm(o), 'A road keeps clear of plant and buildings. Move ' + (ITEM_RULES[o.item.type] || {}).why + ' off the road or the road round it.'); }
       else add('error', 'stands-on', [B.item.id, A.item.id], nm(B) + ' stands on ' + nm(A), cap(rb.why) + ' and ' + ra.why + ' cannot share the same ground. Move one of them.');
+    } else if ((ta === 'road') !== (tb === 'road')) {
+      const road = ta === 'road' ? A : B, o = road === A ? B : A;
+      if (onBend(road, groundOf(o))) add('error', 'road-over', [o.item.id, road.item.id], 'A bend of ' + nm(road) + ' runs into ' + nm(o), 'A road keeps clear of plant and buildings. Move ' + (ITEM_RULES[o.item.type] || {}).why + ' off the road or the road round it.');
     }
   }
   for (const R of items) {

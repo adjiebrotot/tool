@@ -120,10 +120,10 @@ def({
   type: 'pst', name: 'Phase-shifting transformer', short: 'Phase-shifting transformer', group: 'tx', desig: 'PST1', kind: 'item',
   grips: { rot: true },
   params: [
-    { k: 'mva', label: 'Rating', unit: 'MVA', min: 10, max: 3000, step: 10, def: c => (c.kv >= 330 ? 1000 : c.kv >= 200 ? 500 : 200) },
-    { k: 'hv', label: 'Voltage', unit: 'kV', min: 20, max: 800, step: 1, def: c => c.kv || 220 },
+    { k: 'mva', label: 'Rating', unit: 'MVA', min: 10, max: 3000, step: 10, def: c => (c.kv >= 330 ? 1000 : c.kv >= 200 ? 500 : c.kv >= 100 || !c.kv ? 200 : c.kv >= 50 ? 100 : c.kv >= 15 ? 40 : 20) },
+    { k: 'hv', label: 'Voltage', unit: 'kV', min: 10, max: 800, step: 1, def: c => c.kv || 220 },
     // (both its sides are at one voltage: the load side's is kept for what reads a winding's)
-    { k: 'lv', label: 'Load side', unit: 'kV', min: 20, max: 800, step: 1, def: (c, P) => P.hv, hide: true },
+    { k: 'lv', label: 'Load side', unit: 'kV', min: 10, max: 800, step: 1, def: (c, P) => P.hv, hide: true },
     { k: 'ang', label: 'Phase shift, each way', unit: '°', min: 5, max: 60, step: 1, def: () => 30 },
     { k: 'kind', label: 'Type', opts: [['sym', 'Symmetrical, two cores'], ['quad', 'Quadrature booster, two cores'], ['hex', 'Symmetrical, single core']], def: () => 'sym' },
     { k: 'tanks', label: 'Tanks', opts: [['one', 'Both cores in one'], ['two', 'Series and exciting units apart']], def: (c, P) => (P.hv >= 200 || frame(P) > 150 ? 'two' : 'one'), when: P => P.kind !== 'hex' },

@@ -541,20 +541,22 @@ export function reorderEq(d, bayId, ids) {
 
 /* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
    centred on its column, its near side 2.5 m past the bay's last piece. */
-/* A bay that ends in cable meets a phase-shifting transformer at sealing ends of its own (layout.js):
-   the room for those between the two. From a gantry, room for a span that falls no steeper than the
-   string it leaves. */
+/* How much further out than that: past the bays either side, where it is wider than its own bay. A bay
+   that ends in cable meets a phase-shifting transformer at sealing ends of its own (layout.js): the room
+   for those between the two. From a gantry, room for a span that falls no steeper than the string it
+   leaves. */
+// (one with a fence of its own has the bays beside it moved along: arrange.js besideBays)
+export const BROAD = new Set(['hfilter']);
 export function endRoom(bay, it, d) {
-  if (!twoEnded(it.type)) return 0;
   const end = bay.eq.reduce((m, e) => (!e.bus && (!m || e.x > m.x) ? e : m), null), w = bay.feeds && bay.feeds.item === it.id ? bay.feeds.w : 'hv';
   const T = end && layoutItem(d, Object.assign({}, it, { x: 0, y: 0, rot: 0 })).items[it.id], y = d.yards.find(v => v.bays.includes(bay));
   if (!T || !y) return 0;
-  const foot = itemFoot(T), t = T.term[w] && T.term[w][0], R = end.type === 'gantry' && t && layout(d, { drawingOnly: true, includeSite: false }).els[end.id];
-  let room = end.type === 'cse' ? 5.5 : 0;
+  const foot = itemFoot(T), t = T.term[w] && T.term[w][0], R = twoEnded(it.type) && end.type === 'gantry' && t && layout(d, { drawingOnly: true, includeSite: false }).els[end.id];
+  let room = twoEnded(it.type) && end.type === 'cse' ? 5.5 : 0;
   if (R && R.ends) room = Math.max(0, R.ends[0][0] - end.x + Math.max(0, R.ends[0][2] - t[2]) / (stringFall(R.P.strL) - 0.05) - (Math.max(...foot.map(p => p[0] * Math.sign(t[0]))) - Math.abs(t[0])) - 2.5);
   // (and past the bays either side where its pit is wider than its own bay)
   const G = colGrid(y), c = figs(y), pit = T.out.bund || { bx: 0, by: 0 }, hw = Math.max(pit.by, ...foot.map(p => Math.abs(p[1]))), out = Math.max(0, pit.bx - Math.max(...foot.map(p => Math.abs(p[0]))));
-  for (const b of y.bays) {
+  if (!BROAD.has(it.type)) for (const b of y.bays) {
     if (b === bay || b.feeds || b.inline || isEnd(b) || isEnd(bay) || b.side !== bay.side || !b.eq.length) continue;
     if (Math.abs(G.mid(b.col) - G.mid(bay.col)) - bayFigs(y, b, c).W / 2 < hw + 1) room = Math.max(room, Math.max(...b.eq.map(e => e.x + lenOf(c, e.type, e.P) / 2)) + 0.6 + out - end.x - 2.5);
   }
