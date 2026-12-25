@@ -258,6 +258,9 @@ function saddle(g, x, y, zt, r, zb, bh, bw, lean) {
   void D;
 }
 
+// Its mass, three poles on their frame, kg: about 2 t at 145 kV, 10.7 t at 245 kV (makers' figures); above, an estimate
+export const hybMass = Um => Math.round(interp([[72.5, 1700], [145, 2100], [245, 10700], [420, 17000]], Um)[0] / 100) * 100;
+
 def({
   type: 'hyb', name: 'Hybrid switchgear module', short: 'Hybrid module', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay', oneFrame: true, tieHalf,
   params: [

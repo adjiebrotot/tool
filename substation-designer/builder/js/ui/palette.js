@@ -25,6 +25,7 @@ const DESC = {
   yard: ['', 'switchyard voltage level'],
   cb: ['', 'breaker CB circuit SF6 pole'],
   cbdt: ['Carries its own CTs.', 'breaker dead tank bushings earthed'],
+  hyb: ['Breaker, disconnectors, earthing switches and CTs in one unit, for a tight site.', 'PASS MTS mixed technology compact combined GIS dead tank isolator'],
   ds: ['', 'isolator disconnector centre double vertical break pantograph'],
   es: ['Freestanding, for a point no disconnector earths.', 'earth ground support'],
   ct: ['', 'CT current'],
@@ -105,7 +106,7 @@ const SLD_GROUPS = [
   { id: 'wire', name: 'Conductors', cat: 'wire' },
 ];
 const SLD_PARTS = {
-  switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch']],
+  switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch'], ['hyb', 'Hybrid switchgear module']],
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],

@@ -11,6 +11,7 @@ import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
 import { isSecurity } from './perimeter.js';
+import { holds } from './hybrid.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -37,8 +38,9 @@ export function schedule(S, d) {
       if (P.es === 'a' || P.es === 'both') parts.push('bus side earth ' + P.earthA);
       if (P.es === 'b' || P.es === 'both') parts.push('line side earth ' + P.earthB);
     }
+    if (R.el.type === 'hyb') parts.push(...holds(P));
     if (R.el.type === 'cb') parts.push(({ quad: 'four breaks per pole', double: 'two breaks per pole', vac: 'vacuum interrupter' })[P.variant] || 'one break per pole');
-    if (P.state) parts.push('normally ' + P.state);
+    if (P.state) parts.push((R.el.type === 'hyb' ? 'breaker ' : '') + 'normally ' + P.state);
     if (R.el.type === 'sa') parts.push(P.units + ' unit' + (P.units > 1 ? 's' : ''));
     if (R.el.type === 'lt') {
       parts.push(R.live.map(l => 'L' + (l.k + 1)).join(' + '));

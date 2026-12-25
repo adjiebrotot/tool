@@ -64,6 +64,16 @@ export function clash(P) {
   const eA = is('es', 'a'), eB = is('es', 'b'), n1 = shut(is('ds', 'a')), n2 = n1 && shut(is('cb', null)), n3 = n2 && shut(dsB);
   return (n1 && eA && eA.closed) || (n2 && eB && eB.closed) || (n3 && fast && fast.closed) ? 'bus' : null;
 }
+// What it holds, in the words of the equipment schedule: what is bought, then a switch not standing as usual
+export function holds(P) {
+  const at = v => ({ both: 'both sides', a: 'bus side', b: 'line side' }[v]), out = ['disconnector and earthing switch ' + at(val(P, 'sides'))];
+  if (hasEs(P)) out.push('fast-acting line earthing switch');
+  out.push(val(P, 'cts') === 'none' ? 'no CTs' : 'CTs ' + at(val(P, 'cts')));
+  if (P && P.frame === 'pole') out.push('a frame for each pole');
+  for (const s of ['a', 'b']) if (hasSw(P, s) && sw(P, s) !== 'closed') out.push(at(s) + ' disconnector ' + (sw(P, s) === 'open' ? 'open' : 'open and earthed'));
+  if (hasEs(P) && val(P, 'earthB') === 'closed') out.push('line earthed');
+  return out;
+}
 /* What a module put into a bay takes the place of: the breaker nearest to where it is put, the current
    transformers and earthing switches beside that breaker, and the next disconnector on either side.
    run: the bay's pieces in line, in order, without those on a busbar; head: the disconnector on the

@@ -145,9 +145,9 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     const Ik = num(yi.c.Ik);
     for (const b of S.bays.filter(q => q.yardId === yi.id)) for (const R of b.placed) {
       const t = R.el.type, nmR = (R.el.desig || R.defn.desig) + ' in ' + b.bay.name;
-      if (Ik && (t === 'cb' || t === 'cbdt')) { const isc = num(R.P.Isc, R.P.Ib); if (isc && isc < Ik - 1e-6) add('rate-isc', 'error', R.el.id, nmR + ': breaking current under the fault level', 'It breaks ' + isc + ' kA; ' + yi.yard.name + ' can deliver ' + Ik + ' kA.', 'IEC 62271-100', [isc, Ik, 'kA']); }
+      if (Ik && (t === 'cb' || t === 'cbdt' || t === 'hyb')) { const isc = num(R.P.Isc, R.P.Ib); if (isc && isc < Ik - 1e-6) add('rate-isc', 'error', R.el.id, nmR + ': breaking current under the fault level', 'It breaks ' + isc + ' kA; ' + yi.yard.name + ' can deliver ' + Ik + ' kA.', 'IEC 62271-100', [isc, Ik, 'kA']); }
       if (Ik && (t === 'ds' || t === 'es')) { const ik = num(R.P.Ik); if (ik && ik < Ik - 1e-6) add('rate-ik', 'error', R.el.id, nmR + ': short-time current under the fault level', 'It carries ' + ik + ' kA; ' + yi.yard.name + ' can deliver ' + Ik + ' kA.', 'IEC 62271-102', [ik, Ik, 'kA']); }
-      const feed = t === 'cb' || t === 'cbdt' ? b.bay.feeds && S.items[b.bay.feeds.item] : null;
+      const feed = t === 'cb' || t === 'cbdt' || t === 'hyb' ? b.bay.feeds && S.items[b.bay.feeds.item] : null;
       if (feed && feed.P.mva) {
         const w = windOf(b.bay.feeds.w), kv = +feed.P[w] || yi.yard.kv, mva = mvaOf(feed.P, w), need = mva * 1000 / (Math.sqrt(3) * kv), ir = num(R.P.Ir, R.P.In);
         if (ir && ir < need) add('rate-ir', 'warn', R.el.id, nmR + ': rated current under what ' + (feed.item.desig || 'the transformer') + ' draws', 'It is rated ' + Math.round(ir) + ' A; ' + mva + ' MVA at ' + kv + ' kV draws ' + Math.round(need) + ' A.', 'IEC 62271-1', [ir, need, 'A']);

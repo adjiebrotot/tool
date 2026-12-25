@@ -5,6 +5,7 @@
 const P = {
   cb: '<path d="M12 2v6M12 16v6"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   cbdt: '<path d="M12 2v5M12 17v5"/><rect x="6.5" y="7" width="11" height="10" rx="3"/><path d="M9.5 12h5"/>',
+  hyb: '<path d="M12 2v5M9.8 7h4.4M12 11.5 8.6 6.8M12 11.5v1.5M12 18v4"/><rect x="9.5" y="13" width="5" height="5" rx=".8"/><path stroke-dasharray="4 1.8 .8 1.8" d="M5.5 4.4h13v15.2h-13z"/>',
   ds: '<path d="M12 2v6M10 8h4M12 22v-6M12 16 7.2 9.2"/><circle cx="12" cy="16" r=".9" fill="currentColor"/>',
   es: '<path d="M12 2v6M10 8h4M12 15 7.5 9"/><path d="M12 15v3M7 18h10M9 20h6M11 22h2"/>',
   ct: '<path d="M12 2v20"/><circle cx="12" cy="12" r="4.5"/>',

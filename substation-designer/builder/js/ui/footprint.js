@@ -49,7 +49,7 @@ const lenOf = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math
 const areaOf = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); };
 
 // What a piece of yard equipment is on the form: its switchgear field, the kind of bay it is in
-const EL_K = { ds: 'ds', es: 'ds', cb: 'cb', cbdt: 'cb' };
+const EL_K = { ds: 'ds', es: 'ds', cb: 'cb', cbdt: 'cb', hyb: 'cb' };
 const BAY_K = { line: 'line', cable: 'cable', tx: 'tx', spare: 'spare' };
 
 export function footprint(d, checked) {

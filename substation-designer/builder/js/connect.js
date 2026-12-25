@@ -21,6 +21,8 @@
    What each component has (t: what lands there):
      breaker, disconnector, CT, line trap    a, b   its two sides: conductor, tube (a pantograph under
                                                     its busbar, b alone)
+     hybrid switchgear module                a, b   its two bushings: conductor, tube (a is the
+                                                    busbar's, tied to it as a disconnector is)
      earth switch, VT, CVT, arrester         t      its top terminal: conductor, tube
      post insulator                          t      its clamps: tube, conductor
      cable sealing end                       t      its top terminal: conductor, tube
@@ -137,7 +139,7 @@ const BARE = ['cond', 'tube'], CLAMP = ['tube', 'cond'], CABLE = ['cable'], DEAD
 // (what stands on its own and can be put on a neutral: its arrester, earth switch, CT or insulator)
 const SOLO = ['sa', 'es', 'ct', 'pi'];
 // Bay equipment with a mechanism or a terminal box at its foot, which a control cable goes to
-const CUBICLE = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt'];
+const CUBICLE = ['cb', 'cbdt', 'hyb', 'ds', 'es', 'ct', 'vt', 'cvt'];
 /* Why a point holds no more than it does: { slots, why } */
 const SLOTS = {
   gear: [1, 'It stands in one circuit. A second would share its protection and load a terminal rated for one.'],

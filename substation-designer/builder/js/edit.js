@@ -659,7 +659,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   if (list.some(e => e.desig === el.desig)) el.desig = nextDesig(list, el.desig);
   // (with no place given: beside the last of its kind, else a breaker's CTs by the breaker)
   if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && !diamBay(y, bay)) {
-    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt');
+    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb');
     if (like.length) opts = Object.assign({}, opts, { after: like[like.length - 1].id });
     else if (type === 'ct' && brk) opts = Object.assign({}, opts, { after: brk.id });
   }
