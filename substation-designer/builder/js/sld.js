@@ -424,6 +424,9 @@ function bayBoxes(sc, B, y) {
   if (con && con.item.type === 'syncon') {
     out.push(con.out.unit ? BX('TRANSFORMER PROTECTION', ['87T', '64REF', '50/51', '50N/51N'], 'ct') : BX('FEEDER PROTECTION', ['50/51', '50N/51N'], 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
     meter(['A', 'V', 'W', 'var']); if (hv) rev();
+    // (its own devices under the bay's, fed from the plant itself)
+    if (con.out.unit) out.push(BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], 'own'));
+    out.push(BX('MACHINE PROTECTION', ['87G', '40', '24', '59N', '25', '38/39'], 'own'));
   } else if (f && f.w === 'hv') {
     const tx = sc.X.S.items[f.item], hasOltc = !tx || (tx.P.oltc || 'oltc') === 'oltc';
     const fns = ['87T', '64REF', '50/51', '50N/51N']; if (hasOltc) fns.push('90');
@@ -484,7 +487,7 @@ function drawProt(sc, bayId, x, y0, dir, boxes, o, px = PX, beyond = false) {
     const yt = dir > 0 ? cur : cur - b.h;
     let [ix, iy] = drawBox(sc, bx, yt, b, o);
     if (beyond) ix = bx + WB + 2;
-    const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : [ct, vt];
+    const feeds = b.src === 'ct' ? [ct] : b.src === 'vt' ? [vt] : b.src === 'own' ? [] : [ct, vt];
     feeds.forEach((p, j) => {
       if (!p) return;
       const xt = x + px - 8 + ((i * 2 + j) % 7) * 1.1, ya = p.y - (p.k === 'ct' ? 1.7 : 0);
@@ -1546,7 +1549,7 @@ function itemBox(sc, x, yt, type, o) {
 /* A synchronous condenser with what stands before it: its step-up transformer, the branch to the unit's
    auxiliary transformer and the generator breaker, then the machine, a circle with its letters over a
    sine (IEC 60617: MS, a synchronous motor; IEEE 315: SYN). Gives the y of its far end. */
-const syncHeight = P => (ownTx(P) ? 42 : 24);
+const syncHeight = P => (ownTx(P) ? 37 : 22);
 function machineSym(sc, c, r, o) {
   sc.circ(c, r, C_EQ, o);
   if (r > 3) sc.txt(c[0], c[1] - 0.1, SYM === 'ieee' ? 'SYN' : 'MS', FS.item, 'sd-s', 'middle', o);
@@ -1555,22 +1558,22 @@ function machineSym(sc, c, r, o) {
   sc.pl(pts, C_EQ, o);
 }
 function syncSym(sc, x, y, dir, P, lab, o) {
-  sc.used.add('syncon');
-  let ym = y + dir * 1.5;
+  for (const k of ['syncon', 'cb', 'aux']) sc.used.add(k);
+  let yt = y;
   if (ownTx(P)) {
     const T = syTx(P);
-    for (const k of ['tx', 'cb', 'aux']) sc.used.add(k);
-    const yt = txSym(sc, x, y, dir, T, 'hv', o, 1, { oltc: T.oltc }), yb = yt + dir * 2, xa = x - 7;
-    sc.pl([[x, yt], [x, yb + dir * 1]], C_COND, o);
-    sc.dot([x, yb], o);
-    sc.pl([[x, yb], [xa, yb], [xa, yb + dir * 1.5]], C_COND, o);
-    for (const v of [3.2, 5.6]) sc.circ([xa, yb + dir * v], 1.7, C_EQ, o);
-    sc.pl([[xa, yb + dir * 7.3], [xa, yb + dir * 8.6]], C_COND, o);
-    arrow(sc, xa, yb + dir * 8.6, dir, o);
-    contact(sc, frame(x, yb + dir * 4.15, 0, dir, 0.7), 'cb', o, true);
-    ym = yb + dir * 7.3;
+    sc.used.add('tx');
+    yt = txSym(sc, x, y, dir, T, 'hv', o, 1, { oltc: T.oltc });
     lab[1].forEach((l, i) => sc.txt(x + 6.2, (dir > 0 ? y : yt) + 3 + i * RP, l, FS.rt, 'sd-s sd-soft', 'start', o));
-  } else sc.pl([[x, y], [x, ym]], C_COND, o);
+  }
+  const yb = yt + dir * 2, xa = x - 7, ym = yb + dir * 7.3;
+  sc.pl([[x, yt], [x, yb + dir * 1]], C_COND, o);
+  sc.dot([x, yb], o);
+  sc.pl([[x, yb], [xa, yb], [xa, yb + dir * 1.5]], C_COND, o);
+  for (const v of [3.2, 5.6]) sc.circ([xa, yb + dir * v], 1.7, C_EQ, o);
+  sc.pl([[xa, yb + dir * 7.3], [xa, yb + dir * 8.6]], C_COND, o);
+  arrow(sc, xa, yb + dir * 8.6, dir, o);
+  contact(sc, frame(x, yb + dir * 4.15, 0, dir, 0.7), 'cb', o, true);
   machineSym(sc, [x, ym + dir * 4.5], 4.5, o);
   plateText(sc, x + 6.2, Math.min(ym, ym + dir * 9) + 2.2, lab[0], lab[2], o);
   return ym + dir * 9;
@@ -1636,12 +1639,6 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     yEnd = syncSym(sc, x, y, dir, P, [E && E.B ? eqTag(sc.X.names, E.B.bay.id, it.desig) : it.desig,
       T ? [T.mva + ' MVA, ' + kv(T.hv) + '/' + kv(T.lv) + ' kV', T.vector + ', Z ' + num1(T.z) + ' %', 'DETC \u00b15 %'] : [],
       [P.mvar + ' Mvar, ' + kvs(machineKv(P)), P.poles + ' poles', P.mws > 0 ? 'flywheel ' + num1(P.mws) + ' MWs' : '']], o);
-    const yb = Math.min(y, yEnd) + 1;
-    if (!loose && sc.X.prot) {
-      const fn = ['87G', '40', '24', '59N', '25', '38/39'];
-      if (T) itemBox(sc, x + px + 42, yb, 'tx', o);
-      drawBox(sc, x + px + 42, yb + (T ? 20.5 : 0), BX('MACHINE PROTECTION', fn, null), o);
-    }
   } else if (it.type === 'zig') {
     const e = zigPlate(sc.X, it);
     yEnd = dir > 0 ? zigSym(sc, x, y, x, e) : y + dir * 1.5;

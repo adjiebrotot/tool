@@ -166,6 +166,7 @@ const ID_NAMES = [
   [/^busbar vt (\d+)$/i, 'PT busbar $1'], [/^station service (\d+)$/i, 'Pemakaian sendiri $1'], [/^future bay (\d+)$/i, 'Bay rencana $1'], [/^future bay$/i, 'Bay rencana'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],
   [/^diameter (\d+) \((.+)\)$/i, m => 'Diameter ' + m[1] + ' (' + m[2].split(', ').map(nameId).join(', ') + ')'],
+  [/^condenser (\d+)$/i, 'Kondensor $1'],
   [/^main bus$/i, 'Busbar utama'], [/^transfer bus$/i, 'Busbar transfer'], [/^main (\d+)$/i, 'Utama $1'], [/^bus zone (\d+)$/i, 'Zona busbar $1'], [/^bus (\d+)$/i, 'Busbar $1'],
   [/^(\d[\d.]*) kV switchyard$/i, 'Switchyard $1 kV'], [/^(\d[\d.]*) kV indoor switchgear$/i, 'Kubikel $1 kV'], [/^(\d[\d.]*) kV gas-insulated switchgear$/i, 'GIS $1 kV'],
   [/^(\d[\d.]*) kV main bus$/i, 'Busbar utama $1 kV'], [/^(\d[\d.]*) kV transfer bus$/i, 'Busbar transfer $1 kV'], [/^(\d[\d.]*) kV bus section (\d+)$/i, 'Busbar $1 kV seksi $2'],
