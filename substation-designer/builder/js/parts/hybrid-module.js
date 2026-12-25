@@ -188,7 +188,7 @@ function linkage(g, fs, { u, o0, o, up, ang, drives, st, hB, fast }) {
     flat(g.cylAx(f.p(u, o1), f.p(u, o1 + dep), Math.min(w, hB) / 2, 'cab'));
     g.ext(f.p(u, o1), e, dep, rrect(w, hB, 0.02, 2), 'cab', { u: v });
     plate(g, f.p(u, o1 + dep), e, rrect(w + 0.012, hB + 0.012, 0.024, 2), 0.01, 'paint', { u: v });
-    for (const a of [-1, 1]) for (const b of [-1, 1]) D.cylAx(f.p(u + a * (hB / 2 - 0.025), o0 - 0.04, b * 0.115), f.p(u + a * (hB / 2 - 0.025), o1, b * 0.115), 0.011, 'galv');
+    for (const a of [-1, 1]) for (const b of [-1, 1]) D.cylAx(f.p(u + a * (hB / 2 - 0.025), 0.05, b * 0.115), f.p(u + a * (hB / 2 - 0.025), o1, b * 0.115), 0.011, 'galv');
     const on = (a, b, k = 0) => f.p(u + b, o1 + dep + 0.01 + k, a), W = Math.min(0.11, hB * 0.55), up2 = sq * 1;
     g.ext(on(0.04, 0), e, 0.008, rrect(W + 0.03, W + 0.03, 0.03, 3), 'rubber', { u: v });
     g.ext(on(0.04, 0, 0.008), e, 0.003, rrect(W, W, 0.02, 2), st === 'closed' ? 'indC' : st === 'earthed' ? 'warn' : 'indO', { u: v });
