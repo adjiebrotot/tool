@@ -664,6 +664,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (S.tl && exit) ctx.noStub = true;
     const held = el.type === 'gantry' && S.strung.line.has(el.id);
     if (held) ctx.noStub = true;
+    // (its line goes to the phase-shifting transformer the bay feeds, not out of the site)
+    if (el.type === 'gantry' && bay.feeds && P.stub && S.items[bay.feeds.item] && twoEnded(S.items[bay.feeds.item].item.type)) P.stub = 0;
     if (S.ewNone && el.type === 'gantry') ctx.ew = S.strung.ew.has(el.id) ? 'clamps' : 'none';
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
