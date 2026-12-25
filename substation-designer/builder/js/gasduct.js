@@ -352,7 +352,9 @@ export function ductRules(d, S, foot, add) {
   for (const y of d.yards) for (const b of y.bays) {
     const R = b.feeds && S.items[b.feeds.item];
     if (!R || R.item.type !== 'gab') continue;
-    fed.set(R.item.id, b);
+    const first = fed.get(R.item.id);
+    if (first) add('error', 'gab-twice', [b.id, first.id], b.name + ' and ' + first.name + ' share ' + nm(R), 'Each panel needs bushings of its own. Add a set for ' + b.name + '.');
+    else fed.set(R.item.id, b);
     const Um = y.Um || classOf(y.kv).Um;
     if (!isIndoor(y)) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Only a GIS panel feeds gas-to-air bushings. An outdoor bay ends in conductors of its own.');
     else if (!takesBushings(y)) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Gas-to-air bushings go on GIS over 40.5 kV. This switchgear takes cables only.');

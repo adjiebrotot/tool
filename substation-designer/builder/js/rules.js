@@ -40,6 +40,7 @@
                    a line's route passing over another bay                                 warn entry-over
      bushings      gas-to-air bushings fed by an outdoor bay or by gear to 40.5 kV                block feed-type
                    a set rated under its panel's voltage                                  error gab-kv
+                   two panels on one set                                                  error gab-twice
                    a set on no panel, or with nothing on its terminals                    warn gab-unfed, gab-open
                    terminals nearer than Npp to each other or the next set, or N to a
                    building                                                               error gab-phase, gab-near
@@ -249,6 +250,7 @@ export function ruleIssues(d, S) {
     const fed = {};
     for (const bay of y.bays) for (const f of feedsOf(bay)) {
       const k = f.item + ':' + f.w;
+      if ((d.items.find(i => i.id === f.item) || {}).type === 'gab') continue;   // (gab-twice)
       if (fed[k]) add('warn', 'feed-twice', [bay.id, fed[k].id], bay.name + ' and ' + fed[k].name + ' share one winding', 'Check that each can carry the whole load, and whether the two need interlocking.');
       else fed[k] = bay;
     }
@@ -257,6 +259,7 @@ export function ruleIssues(d, S) {
   const allFed = {};
   for (const y of d.yards) for (const bay of y.bays) for (const f of feedsOf(bay)) {
     const k = f.item + ':' + f.w;
+    if ((d.items.find(i => i.id === f.item) || {}).type === 'gab') continue;   // (gab-twice)
     if (allFed[k] && allFed[k].y !== y) add('warn', 'feed-twice', [bay.id, allFed[k].bay.id], bay.name + ' and ' + allFed[k].bay.name + ' share one winding', 'Two switchyards meet on one winding. Check the interlocking between the two bays.');
     allFed[k] = { y, bay };
   }

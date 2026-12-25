@@ -127,6 +127,17 @@ export const FOUND = {
   'entry-back': ['Line turns back over its own yard', 'Jalur penghantar berbalik melintasi switchyard'],
   'entry-over': ['Line passes over another bay', 'Jalur penghantar melintas di atas bay lain'],
   'entry-cross': ['Lines cross outside the fence', 'Jalur penghantar bersilangan di luar pagar'],
+  // Gas-to-air bushings and the busduct to them
+  'gab-kv': ['Bushings rated under their panel\'s voltage', 'Tegangan pengenal bushing lebih rendah dari tegangan bay GIS'],
+  'gab-unfed': ['Gas-to-air bushings on no panel', 'Bushing gas-udara belum terhubung ke bay GIS'],
+  'gab-open': ['Nothing on the terminals of the bushings', 'Terminal bushing gas-udara belum tersambung ke konduktor'],
+  'gab-twice': ['Two panels on one set of bushings', 'Dua bay GIS terhubung ke satu set bushing gas-udara'],
+  'gab-phase': ['Terminals of the bushings too close together', 'Jarak antarterminal bushing gas-udara terlalu dekat'],
+  'gab-near': ['Bushings too close to another set or a building', 'Bushing gas-udara terlalu dekat ke bushing lain atau bangunan'],
+  'duct-way': ['Busduct with no clear way', 'Jalur GIB terhalang'],
+  'duct-live': ['Busduct too close to a live conductor', 'GIB terlalu dekat ke konduktor bertegangan'],
+  'duct-span': ['Busduct with too few places to stand', 'Jarak antarpenyangga GIB terlalu jauh'],
+  'duct-low': ['Busduct too low over a road', 'GIB terlalu rendah di atas jalan'],
   // Items on the ground, trenches, cables and roads
   'foundation': ['Foundations clash', 'Pondasi berbenturan'],
   'stands-on': ['Two items on the same ground', 'Dua peralatan menempati lokasi yang sama'],
