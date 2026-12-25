@@ -409,6 +409,6 @@ def({
       D.tube(hose(pts), 0.016, 'cable');
       D.cyl(x, y, zr + tw / 2, 0.024, 0.03, 'brass');
     }
-    return { prims: g.p, term };
+    return { prims: g.p, term, land: { reach: 0.12 } };
   },
 });
