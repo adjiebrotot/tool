@@ -22,6 +22,7 @@ import { classOf, safety } from './classes.js';
 import { layout, layoutItem } from './layout.js';
 import { itemFoot, groundOf, overlapArea } from './rules.js';
 import { heldIds } from './pins.js';
+import { bendsOf } from './net.js';
 import { noiseWallPlan, NW_KEY, NW_SIDES } from './parts/noise-wall.js';
 import { WT } from './parts/power.js';
 
@@ -138,6 +139,8 @@ function liveBy(L, from, box, H) {
 /* ---- What a side runs into --------------------------------------------------------------------- */
 const strips = S => (S.bays || []).filter(b => b.placed && b.placed.length && b.strip);
 // (a side that lifts out may stand across a paved road, which ends there for the transformer to leave by)
+// (a road's paving and kerb reach past its own rectangle where it bends or another turns in)
+const onBend = (S, Q, pg) => { const n = (S.net || {})[Q.item.id], b = boxOf(pg); return !!n && !!n.fil && bendsOf(Q.item, n).some(t => !apart(b, boxOf(t)) && overlapArea(pg, t) > 0.001); };
 function hits(S, R, own, s, pg) {
   const out = [], b = boxOf(pg);
   for (const Q of Object.values(S.items || {})) {
@@ -145,6 +148,7 @@ function hits(S, R, own, s, pg) {
     if (isWall(Q)) { if (wallsOf(Q).some(q => overlapArea(pg, q.pg) > 0.02)) out.push(Q); continue; }
     const g = groundOf(Q);
     if (!apart(b, boxOf(g)) && overlapArea(pg, g) > 0.02) out.push(Q);
+    else if (Q.item.type === 'road' && onBend(S, Q, pg)) out.push(Q);
   }
   for (const y of S.yards || []) if (y.house && overlapArea(pg, y.house) > 0.02) out.push({ item: { id: y.id, type: 'bld', desig: 'the ' + y.yard.name + ' building' } });
   return out;
@@ -357,7 +361,7 @@ export function noiseWallFixes(S, d, c, fix) {
   const doors = () => { if (R.P.door !== 'two') fix('Put a door at both ends', '', set({ door: 'two' })); };
   if (c.code === 'nwall-alone') { const to = roundOne(S, d, [R.item.x, R.item.y], 60); if (to) refit(to, 'Set it round ' + nm(to)); }
   else if (['nwall-over', 'nwall-cut', 'nwall-near', 'nwall-live'].includes(c.code) && T) refit(T, 'Fit it to ' + nm(T));
-  else if (c.code === 'nwall-road') { const Q = {}; for (const s of W) if (s.kind === 'wall' && overlapArea(s.pg, itemFoot(S.items[c.ids[1]])) > 0.02) Q[NW_KEY[s.k]] = 'lift'; fix('Make that side lift out', '', set(Q)); }
+  else if (c.code === 'nwall-road') { const Q = {}; for (const s of W) if (s.kind === 'wall' && overlapArea(s.pg, itemFoot(S.items[c.ids[1]])) > 0.02) Q[NW_KEY[s.k]] = 'lift'; if (Object.keys(Q).length) fix('Make that side lift out', '', set(Q)); else if (T) refit(T, 'Fit it to ' + nm(T)); }
   else if (c.code === 'nwall-low' && T) { const h = up(humTop(T) + 0.1, 0.1); if (h <= 12) fix('Raise it to ' + num(h) + ' m', '', set({ H: h })); }
   else if (c.code === 'nwall-shut' && T) fix('Make that side lift out', '', set({ [NW_KEY[leavesBy(R, T)]]: 'lift' }));
   else if (c.code === 'nwall-exit') doors();
