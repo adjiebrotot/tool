@@ -48,6 +48,7 @@ import { fitGround, pitSize } from './ground.js';
 import { isIndoor, buildIndoor } from './indoor.js';
 import { built, placed as put, nameOf, again, kept } from './keep.js';
 import { mirrors, wayRound, beside } from './round.js';
+import { stringFall } from './parts/line-gantry.js';
 
 const D2R = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000;
 
@@ -1078,7 +1079,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
 
   // The slack of a span that leaves its gantry (P) no steeper than the string it hangs from (line-gantry.js)
   function strainedAt(P, a, b) {
-    const e = Math.max(0.5, P.strL), string = (0.15 + Math.min(1.4, 0.3 * e)) / e, chord = (a[2] - b[2]) / Math.max(0.5, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    const string = stringFall(P.strL), chord = (a[2] - b[2]) / Math.max(0.5, Math.hypot(b[0] - a[0], b[1] - a[1]));
     return Math.min(0.012, Math.max(0.0005, (8 / 3) * ((string - chord) / 4) ** 2 * (string > chord)));
   }
   /* A side of a phase-shifting transformer turned to the bay, ahead of where its run ends (a) and no

@@ -23,6 +23,7 @@ import { layout, layoutItem } from './layout.js';
 import { itemFoot } from './rules.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
   yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlans, lvPlan } from './generator.js';
+import { stringFall } from './parts/line-gantry.js';
 import { isTx, isLow, twoEnded, outlineOf, cabled, resistorsOf } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
@@ -401,6 +402,20 @@ function outAt(d, hv, t, w) {
   const R = layoutItem(d, t.it).items[t.it.id], T = R && (R.term[w + 'Cable'] || R.term[w]), F = frame(hv);
   return T && T.length ? T.reduce((a, p) => a + F.us(p[0], p[1])[0], 0) / T.length : t.u;
 }
+// Where the bays start whose gantries reach across to a phase-shifting transformer, for spans that fall no steeper than their strings
+function spanEnd(d, hv, side, inc, tOf) {
+  let far = 0, S = null;
+  for (const b of inc) {
+    const it = tOf(b).it, g = b.eq.reduce((m, e) => (!m || e.x > m.x ? e : m), null);
+    if (!twoEnded(it.type) || !g || g.type !== 'gantry') continue;
+    S = S || layoutPlant(d);
+    const R = S.els[g.id], T = S.items[it.id] && S.items[it.id].term[b.feeds.w], Y = hv.rot * D2R;
+    if (!R || !R.ends || !T) continue;
+    const at = Math.max(...T.map(p => side * (-(p[0] - hv.x) * Math.sin(Y) + (p[1] - hv.y) * Math.cos(Y))));
+    far = Math.max(far, at + Math.max(0, R.ends[0][2] - T[0][2]) / (stringFall(R.P.strL) - 0.05) + R.ends[0][0]);
+  }
+  return R2(far);
+}
 function placeLV(d, ly, hv, list, feeds, road) {
   const inc = ly.bays.filter(b => b.feeds && isLow(b.feeds.w) && list.some(t => t.it.id === b.feeds.item));
   if (!inc.length) return false;
@@ -431,7 +446,7 @@ function placeLV(d, ly, hv, list, feeds, road) {
   const inLen = Math.max(...inc.map(lastX)), cable = inc.some(b => cabled(tOf(b).P, b.feeds.w));
   // (and the trench to a switchboard their third winding feeds, along the road before the sealing ends)
   const third = cable && d.yards.some(q => isIndoor(q) && q.bays.some(b => b.feeds && isLow(b.feeds.w) && list.some(t => t.it.type === 'tx3' && t.it.id === b.feeds.item)));
-  const sLV = reach + (road ? 6.5 : 0) + inLen + (cable ? third ? 4.2 : 2.5 : 3.5);
+  const sLV = Math.max(reach + (road ? 6.5 : 0) + inLen + (cable ? third ? 4.2 : 2.5 : 3.5), spanEnd(d, hv, side, inc, tOf));
   const p = frame(hv).w(u0, side * sLV);
   ly.x = R2(p[0]); ly.y = R2(p[1]);
   return true;
