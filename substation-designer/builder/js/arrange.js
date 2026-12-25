@@ -24,7 +24,7 @@ import { itemFoot } from './rules.js';
 import { lvCable } from './parts/power.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
   yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlans, lvPlan } from './generator.js';
-import { isTx, isLow, isOily, oilIn, outlineOf, cabled, resistorsOf } from './windings.js';
+import { isTx, isLow, outlineOf, cabled, resistorsOf } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
 import * as NET from './net.js';
@@ -215,47 +215,7 @@ export function spreadRow(d, y, feeds, only) {
       if (n > 0) { E.shiftCols(d, y, B.bay.col, n); added += n; }
     }
   }
-  for (const bay of y.bays) for (const f of feedsOf(bay)) {
-    const it = d.items.find(i => i.id === f.item), own = it && WIDE.has(it.type) && ownerOf(feeds, it);
-    if (own && own.bay === bay && (!only || only({ bay, it }))) added += giveRoom(d, y, bay, it);
-  }
   return added;
-}
-/* Plant with a site of its own, longer than the yard's bays and wider (a STATCOM). It stands on the open
-   side of the busbars, away from the transformers and the works past them, and what is beside it moves
-   along until it is clear of their equipment, and G from their oil (IEC 61936-1). */
-export const WIDE = new Set(['statcom']);
-// The open side of a yard: the one no transformer is on, where there is one
-export function openSide(d, y) {
-  if (isIndoor(y) || isDiam(y) || y.scheme === 'mtb') return undefined;
-  const on = sd => y.bays.some(b => !b.inline && !isEnd(b) && b.side === sd && b.feeds && isTx((d.items.find(i => i.id === b.feeds.item) || {}).type));
-  return on(-1) && !on(1) ? 1 : on(1) && !on(-1) ? -1 : undefined;
-}
-// Room for one at the end of its bay. Gives how many columns were put in.
-export function giveRoom(d, y, bay, it) {
-  if (isIndoor(y) || isEnd(bay) || bay.inline) return 0;
-  const W = figs(y).W, sg = isDiam(y) ? Math.sign(frame(y).us(it.x, it.y)[1]) || 1 : bay.side, g = plantGeom(d, y, bay, it);
-  const far = q => q.eq.reduce((m, e) => Math.max(m, e.x * q.side * sg), 0), front = far(bay) + 2.5;
-  const oil = i => { const R = isOily(i.type) && layoutItem(d, i).items[i.id]; return R ? oilIn(R) || 0 : 0; };
-  // The most columns short of what any bay on that side asks, left of it (-1) or right (1)
-  const short = way => {
-    const G = colGrid(y);
-    let n = 0, from = bay.col;
-    for (const q of y.bays) {
-      if (q === bay || q.inline || isEnd(q) || Math.sign(q.col - bay.col) !== way) continue;
-      let need = (q.kind === 'spare' ? q.side === sg : far(q) > front) ? g.hu + W / 2 : 0;
-      for (const f of feedsOf(q)) {
-        const o = d.items.find(i => i.id === f.item), oq = o && ownerOf(feedMap(d), o);
-        if (oq && oq.bay === q && (isDiam(y) ? Math.sign(frame(y).us(o.x, o.y)[1]) : q.side) === sg) need = Math.max(need, g.hu + plantGeom(d, y, q, o).hu + Math.max(1.3, oilClearance(Math.max(oil(it), oil(o), 1)).other));
-      }
-      const k = Math.ceil((need - Math.abs(G.mid(q.col) - G.mid(bay.col))) / W - 1e-6);
-      if (k > n) { n = k; if (way > 0) from = q.col; }
-      else if (k > 0 && way > 0) from = Math.min(from, q.col);
-    }
-    if (n > 0) E.shiftCols(d, y, from, n);
-    return n;
-  };
-  return short(-1) + short(1);
 }
 // Fire walls at the ends of transformers that face a neighbour closer than the oil separation
 function fireWalls(d, y, feeds, only) {
@@ -346,7 +306,7 @@ function sideFor(d, y, bay, feeds, txSide) {
     const it = d.items.find(i => i.id === bay.feeds.item);
     if (!it) return bay.side;
     const own = ownerOf(feeds, it);
-    if (own && own.bay === bay) return (WIDE.has(it.type) && openSide(d, y)) || txSide;
+    if (own && own.bay === bay) return txSide;
     return null;   // (toward its plant, once that stands)
   }
   // A line or cable whose end says where it comes from (el.entry): the side of the busbars facing it

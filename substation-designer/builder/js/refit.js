@@ -121,8 +121,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     if (X.turned) for (const [id, v] of edges) edges.set(id, v.map(k => k && ring[(ring.indexOf(k) + X.turned) % 4]));
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
     for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
-    // (and once more where the land went out and took its fence, its road and the lights by them along)
-    if (E.fitLand(d, S, extent(d, S), false, edges)) for (const id of clearWatch(d, layoutPlant(d), asWas, S0)) out.add(id);
+    E.fitLand(d, S, extent(d, S), false, edges);
   }
   return out;
 }

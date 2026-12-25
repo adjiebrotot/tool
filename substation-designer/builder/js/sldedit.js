@@ -22,7 +22,6 @@ import { addEarthing, addResistor, earthed } from './fixes.js';
 import { isTx, isLow, windsOf, valuesOf, earthedBy } from './windings.js';
 import { pointOf, addWire, kindFor, alongBus, mates, crowd, circuitsAt, sameKv, kvWords } from './conductors.js';
 import { trenchWith } from './cableway.js';
-import { WIDE, openSide, giveRoom } from './arrange.js';
 import { isEmpty, isSecurity } from './perimeter.js';
 
 export { PLANT };
@@ -476,7 +475,6 @@ export function applyDrop(d, part, t) {
     // (on a diameter: teed off the way the Quick Builder takes a transformer off it)
     E.diameterCircuit(d, y, f.bay, 'tx', side, { name: isTx(t.type) ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, d.items.filter(i => PLANT.includes(i.type)).length); it.x = p[0]; it.y = p[1]; }
-    else if (WIDE.has(t.type)) giveRoom(d, y, f.bay, it);
     return { id: it.id, label: 'Connect ' + lower(nm(t.type)) + ' to ' + f.bay.name, text: nm(t.type) + ' ' + it.desig + ' on the end of ' + f.bay.name + (isTx(t.type) ? ', its ' + pf.w.toUpperCase() + ' side' : ''), target: t.bay };
   }
   if (t.kind === 'busBay') {
@@ -486,11 +484,10 @@ export function applyDrop(d, part, t) {
     // Quick Builder's station service panels)
     const panel = isIndoor(y) && !isTx(t.type);
     const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[t.type]) : undefined) : bayName(y, isLow(pf.w) ? 'Incomer' : PLANT_BAY[t.type]);
-    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', Object.assign({ feeds: { item: it.id, w: pf.w }, name }, WIDE.has(t.type) ? { side: openSide(d, y) } : {}, t.end ? { end: t.end } : { insert: t.insert }));
+    const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', Object.assign({ feeds: { item: it.id, w: pf.w }, name }, t.end ? { end: t.end } : { insert: t.insert }));
     const bay = findAny(d, bid).bay;
     if (t.dir) bay.sldDir = t.dir;
     if (!E.placeAtEnd(d, y, bay, it)) { const p = belowWorks(d, 1); it.x = p[0]; it.y = p[1]; }
-    else if (WIDE.has(t.type)) giveRoom(d, y, bay, it);
     return { id: it.id, label: 'Add ' + lower(nm(t.type)) + ' with its bay', text: nm(t.type) + ' ' + it.desig + ' with ' + bay.name + ' on ' + y.name + (t.end && isEnd(bay) ? ', ' + endWord(t.end) : ''), target: t.yard };
   }
   if (t.kind === 'loose') {
