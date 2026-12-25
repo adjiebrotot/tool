@@ -11,7 +11,12 @@ import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
 import { sySpec } from './parts/synchronous-condenser.js';
+import { filterOf, filterName } from './parts/harmonic-filter.js';
+import { plateCtx } from './plates.js';
 import { isSecurity } from './perimeter.js';
+import { noiseWallArea } from './parts/noise-wall.js';
+import { classOf } from './parts/common.js';
+import { holds } from './hybrid.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -38,8 +43,9 @@ export function schedule(S, d) {
       if (P.es === 'a' || P.es === 'both') parts.push('bus side earth ' + P.earthA);
       if (P.es === 'b' || P.es === 'both') parts.push('line side earth ' + P.earthB);
     }
+    if (R.el.type === 'hyb') parts.push(...holds(P));
     if (R.el.type === 'cb') parts.push(({ quad: 'four breaks per pole', double: 'two breaks per pole', vac: 'vacuum interrupter' })[P.variant] || 'one break per pole');
-    if (P.state) parts.push('normally ' + P.state);
+    if (P.state) parts.push((R.el.type === 'hyb' ? 'breaker ' : '') + 'normally ' + P.state);
     if (R.el.type === 'sa') parts.push(P.units + ' unit' + (P.units > 1 ? 's' : ''));
     if (R.el.type === 'lt') {
       parts.push(R.live.map(l => 'L' + (l.k + 1)).join(' + '));
@@ -92,20 +98,29 @@ export function schedule(S, d) {
       const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling, z = +P.z > 0 ? +P.z : (P.hv >= 220 ? 14 : P.mva >= 30 ? 12 : 8);
       spec = ratings(it.type, P) + ' MVA, ' + ratio(it.type, P) + (P.tv > 0 && R.term && R.term.tv ? '/' + P.tv : '') + ' kV, ' + P.vector + ', ' + cool + ', Z ' + (three ? [z, P.zhl, P.zml].join('/') : z) + ' %, ' + (P.oltc === 'detc' ? 'DETC ' + (P.taps || '±5 %') : 'OLTC ' + (P.taps || '±10 %')) + ', ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     }
+    else if (it.type === 'pst') {
+      const cool = { ONAN: 'ONAN', ONAF: 'ONAN/ONAF', OFAF: 'OFAF' }[P.cooling] || P.cooling;
+      spec = P.mva + ' MVA, ' + P.hv + ' kV, ±' + P.ang + '° in ±' + Math.round(P.steps) + ' steps, ' + ({ quad: 'quadrature booster, two cores', hex: 'symmetrical, single core' }[P.kind] || 'symmetrical, two cores') + (R.out && R.out.twoTanks ? ' in two tanks' : ' in one tank') + ', ' + cool + ', Z ' + P.z + ' %, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
+    }
     else if (it.type === 'reactor') spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + Math.round(P.oil).toLocaleString('en') + ' L oil' + massTxt(R);
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
       spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
     else if (it.type === 'syncon') spec = sySpec(P);
+    else if (it.type === 'hfilter') {
+      const F = filterOf(P, plateCtx({ d, S }).hz), pl = R.out && R.out.plan, u = v => +v.toPrecision(3);
+      spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + filterName(P) + ', ' + (P.conn === 'estar' ? 'earthed' : 'unearthed') + ' star, C ' + [F.C1, F.C2].filter(Boolean).map(u).join('/') + ' µF, L ' + [F.L1, F.L2].filter(Boolean).map(u).join('/') + ' mH' + (F.R ? ', R ' + u(F.R) + ' Ω' : '') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
+    }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' && P.lower !== 'ring' ? ', tilt-down, floodlit' : ', floodlit') : '');
     else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
     else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
+    else if (it.type === 'gab') spec = gabSpec(P);
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'ner', 'zig', 'aux'].includes(it.type);
+    const plate = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'gab', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
     const key = of(it.id) + '|' + it.type + '|' + spec;
     const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
@@ -132,6 +147,7 @@ export function schedule(S, d) {
   if (pitN('draw') + pitN('joint') + pitN('end')) rows.push({ group: 'Site works', desig: '', item: 'Cable pit', spec: 'trench ends, junctions and duct draw pits', unit: 'no.', qty: pitN('draw') + pitN('joint') + pitN('end') });
   const roads = { asph: 0, conc: 0, grav: 0 };
   let road = 0, trench = 0, ducts = 0, wall = 0, bund = 0, paved = 0, barrier = 0;
+  const noise = { steel: 0, conc: 0, block: 0 };
   for (const R of Object.values(S.items)) {
     // A piece's own area and run, as its build measured them: short of a bend it turns at, the arc added
     if (R.item.type === 'road') { const a = R.out.area != null ? R.out.area : R.P.L * R.P.W; road += a; roads[roads[R.P.surf] == null ? 'asph' : R.P.surf] += a; }
@@ -139,6 +155,7 @@ export function schedule(S, d) {
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
+    if (R.item.type === 'nwall') for (const [k, v] of Object.entries(noiseWallArea(R.P))) noise[k] += v;
     if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || R.out.bund.depth || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     // (a synchronous condenser is slabs, lane and halls all over, its bund counted above)
@@ -154,6 +171,7 @@ export function schedule(S, d) {
   if (ducts) rows.push({ group: 'Site works', desig: '', item: 'Duct crossings', spec: 'concrete-encased banks under roads', unit: 'm', qty: r1(ducts) });
   if (trench) rows.push({ group: 'Site works', desig: '', item: 'Cable trenches', spec: 'precast, covered', unit: 'm', qty: r1(trench) });
   if (wall) rows.push({ group: 'Site works', desig: '', item: 'Fire walls', spec: 'reinforced concrete', unit: 'm² face', qty: r1(wall) });
+  for (const k of Object.keys(noise)) if (noise[k]) rows.push({ group: 'Site works', desig: '', item: 'Noise walls', spec: NOISE[k], unit: 'm² face', qty: r1(noise[k]) });
   if (barrier) rows.push({ group: 'Site works', desig: '', item: 'Barrier fences', spec: 'round equipment with low live parts, with gates', unit: 'm', qty: r1(barrier) });
   if (bund) rows.push({ group: 'Site works', desig: '', item: 'Oil containment', spec: 'bund pits, gross volume', unit: 'm³', qty: r1(bund) });
   for (const r of rows) { if (r.desc == null) r.desc = r.spec || ''; if (r.rating == null) r.rating = ''; r.status = sm.any ? STATUS[r.st || 'new'].name : ''; delete r.st; }
@@ -162,6 +180,7 @@ export function schedule(S, d) {
 
 /* The fence by the metre, less its gates; each gate, lighting pole and camera pole by what it is.
    Pieces built alike share a row, their tags with them (LP1 to LP12 as a range) */
+const NOISE = { steel: 'absorbing steel panels between posts', conc: 'precast concrete, absorbing inner layer', block: 'slotted masonry blocks' };
 const FILL = { chain: 'chain link', weld: 'welded mesh panels', fine: 'anti-climb mesh', pal: 'steel palisade', wall: 'precast concrete panels', sheet: 'steel sheet' };
 const TOPS = { out: ', five strands of barbed wire', y: ', barbed wire on arms both ways', coil: ', razor wire coil' };
 function securityOf(R) {
@@ -209,7 +228,7 @@ function boardRows(S, names, of) {
       const role = roleOf(B.bay), types = B.bay.eq.map(e => e.type);
       for (const p of B.panels || []) {
         const kind = p.part || role, own = p.part === 'riser' ? types.filter(t => t === 'ds') : p.part === 'bt' ? types.filter(t => t !== 'ds') : types;
-        const holds = [...new Set(own)].map(t => partName(t, gear, G.hv)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
+        const holds = [...new Set(own)].map(t => partName(t, gear, G.hv, B.duct)).filter(Boolean).map(t => t.charAt(0).toLowerCase() + t.slice(1)).join(', ');
         const desc = GEAR[gear].label + ', ' + Math.round(p.w * 1000) + ' mm wide' + (holds ? ', ' + holds : '');
         const rating = head + (kind === 'vt' ? '' : ', ' + p.Ir + ' A') + ', busbars ' + G.Ibus + ' A';
         const key = of(B.bay.id) + '|' + y.id + '|' + kind + '|' + desc + '|' + rating;
@@ -217,6 +236,7 @@ function boardRows(S, names, of) {
         e.qty++; e.bays.push(B.bay.name); e.ds.add(names.bays[B.bay.id] + (p.part === 'bt' ? '.1' : p.part === 'riser' ? '.2' : ''));
         panels.set(key, e);
       }
+      if (B.duct) rows.push(ductRow(B, y, names, of));
       const cse = (B.placed || []).find(R => R.el.type === 'cse'), size = cse && cse.P.cable ? String(cse.P.cable) : 'Cu XLPE';
       for (const cb of B.cables || []) {
         let L = 0;
@@ -232,6 +252,18 @@ function boardRows(S, names, of) {
   for (const e of panels.values()) { e.desig = [...e.ds].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', '); delete e.ds; rows.push(e); }
   for (const e of cables.values()) { e.qty = r1(e.qty); e.spec = e.desc + ', ' + e.rating; rows.push(e); }
   return rows;
+}
+
+// A set of gas-to-air bushings by its nameplate, and the duct a panel's circuit goes to it in: its length from the bay to the set
+const GAS = { sf6: 'SF6', c4: 'fluoronitrile mixture', air: 'dry air' };
+function gabSpec(P) {
+  const c = classOf(P.hv);
+  return P.hv + ' kV, Um ' + c.Um + ' kV' + (c.LI ? ', LIWV ' + c.LI + ' kV' : '') + ', ' + P.Ir + ' A, ' + GAS[P.gas] + ', ' + (P.mat === 'porc' ? 'porcelain' : 'composite') + ' insulators, ' + P.creep + ' mm/kV creepage';
+}
+function ductRow(B, y, names, of) {
+  const v = B.duct, P = v.R.P, n = v.D.n, L = v.paths.reduce((a, p) => a + p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1], q[2] - p[i][2]), 0), 0);
+  const desc = (n > 1 ? 'one enclosure per phase' : 'three phases in one enclosure') + ', Ø' + Math.round(v.D.r * 2000) + ' mm, ' + GAS[P.gas] + (v.posts.length ? ', on ' + v.posts.length + (v.posts.length === 1 ? ' support' : ' supports') : '') + ', to ' + (v.R.item.desig || 'GAB1');
+  return { st: of(B.bay.id), group: 'Indoor switchgear', desig: names.bays[B.bay.id], item: 'Gas-insulated busduct outside the building', desc, rating: y.kv + ' kV, Um ' + y.Um + ' kV, ' + P.Ir + ' A', unit: n > 1 ? 'm (3 phases)' : 'm', qty: r1(L) };
 }
 
 export function scheduleCSV(rows, d, S = null) {

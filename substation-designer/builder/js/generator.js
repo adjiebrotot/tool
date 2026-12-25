@@ -1794,7 +1794,7 @@ function placeSecondary(ctx) {
   const trenchX = {};
   for (const yd of d.yards) for (const side of [1, -1]) {
     if (isIndoor(yd)) continue;
-    const cbs = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
+    const cbs = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb')).filter(Boolean);
     if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
   }
   // The trench strips themselves (0.9 m wide): a kiosk stands against one, never on one
@@ -1824,7 +1824,7 @@ function placeSecondary(ctx) {
     const co = Math.cos(F.yaw), si = Math.sin(F.yaw);
     const local = p => { const x = p[0] - F.origin[0], y = p[1] - F.origin[1]; return [x * co + y * si, -x * si + y * co]; };
     const tbox = trenches.map(P => ofPts(P.map(local)));
-    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
+    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt' || R.el.type === 'hyb')) {
     const tx = trenchX[B.yardId + ':' + bay.side];
     // Against the trench where it runs past this breaker (a breaker and a half diameter has three)
     const xt = tx != null && Math.abs(cb.el.x + 1.6 - tx) < 0.6 ? tx : cb.el.x + 1.6;
@@ -1944,6 +1944,8 @@ function primRect(p) {
 function siteScene(d, S = layoutPlant(d)) {
   const bounds = itemBounds(S);
   const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
+  // (the sealing ends a bay's cables come up at by a phase-shifting transformer, and the bends below them)
+  for (const e of S.ends || []) strips.push({ r: ofPts(e.room), b: S.bays.find(b => b.id === e.o) || { bay: {} } });
   const exits = [];
   for (const b of S.bays) {
     if (b.bay.kind !== 'line') continue;
@@ -2080,7 +2082,7 @@ function fitSite(ctx) {
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
-  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3', 'pst'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
   const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
   const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
@@ -2097,7 +2099,7 @@ function fitSite(ctx) {
   const apronsTo = () => {
     for (const T of txs) {
       const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-      if (face - K - bundOut <= 2) continue;
+      if (face - K - bundOut <= 2 || (sc.S.ends || []).some(e => e.item === T.id)) continue;
       const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
       const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
       items.push(a); aprons.push({ x: T.x, w: Wr, T });
@@ -2368,7 +2370,7 @@ function fitSite(ctx) {
       // (a yard turned square to the one above, its busbars running along y: the trench too)
       const turned = Math.round(yd.rot / 90) % 2 !== 0;
       const cbs = [];
-      for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[turned ? 0 : 1]);
+      for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt' || Rr.el.type === 'hyb') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[turned ? 0 : 1]);
       if (!cbs.length) continue;
       cbs.sort((a, b) => a - b);
       if (turned) {

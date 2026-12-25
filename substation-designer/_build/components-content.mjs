@@ -40,6 +40,27 @@ export const CONTENT = {
       ['Where are the grading capacitors and closing resistors of a dead tank breaker?', 'Inside the tank, beside the interrupters. Nothing of them shows from outside.'],
     ],
   },
+  'hybrid-switchgear-module': {
+    kw: 'Hybrid switchgear module CAD model',
+    desc: 'Three gas-filled poles on a steel frame, each with a breaker, disconnectors, earthing switches and current transformers between two bushings.',
+    lead: 'A hybrid module of the PASS type: the breaker, disconnectors, earthing switches and CTs of a bay in one unit, from 66 to 400 kV.',
+    about: [
+      'A hybrid module (also called mixed technology or compact switchgear) puts the breaker, the disconnectors and their earthing switches of each pole in one casing filled with SF6. The current transformers slip over the necks of its bushings. The busbar and the line stay in open air. It is chosen for a tight site, or to renew an old bay on its own ground, and IEC 62271-205 covers it.',
+      'Each disconnector is a three-position switch: closed, open, or open with the breaker\'s side earthed. A fast-acting earthing switch outside the line disconnector earths the circuit, and it can close onto a live line without damage. No blade shows from outside, so each switch has a view port and its drive a position indicator.',
+      'At 132 kV the module is 3.35 m long. Put in place of a live tank breaker, its two disconnectors and its CTs, it brings the line gantry of the Substation Designer\'s 132/33 kV zone substation from 30.7 m to 15.8 m from the busbar.',
+      'Up to 245 kV the three poles stand on one frame, closer together than the phases of the switchyard, and the outer two lean out until their terminals are at the phase spacing. Above that each pole has a frame of its own. The bushing length follows the voltage class.',
+    ],
+    variants: {
+      'both-sides': 'A disconnector with its earthing switch on each side of the breaker, and a fast-acting earthing switch on the line. A line bay then needs only its voltage transformers, arresters and gantry.',
+      'busbar-side': 'One disconnector, between the busbar and the breaker, and no line earthing switch. It fits a transformer bay, which has no line disconnector.',
+    },
+    keys: ['bushL', 'tilt', 'pp', 'Isc'],
+    faq: [
+      ['What is the difference between hybrid switchgear and GIS?', 'Gas-insulated switchgear (GIS) has its busbars in gas as well, and no part of a bay stands in open air. A hybrid module has only its switches in gas, and its bushings connect it to a busbar in open air. It takes more ground than GIS and costs less.'],
+      ['Can a hybrid module connect to a double busbar?', 'This one has a single connection to a busbar. On a double busbar, keep the two busbar disconnectors in front of it and give it a disconnector on the line side only. Makers also sell a module with three bushings, which has both busbar disconnectors inside.'],
+      ['What does PASS stand for?', 'Plug and Switch System, the name ABB gave its hybrid module, which Hitachi Energy makes today. Other makers call theirs hybrid, compact or mixed technology switchgear.'],
+    ],
+  },
   disconnector: {
     kw: 'Disconnector CAD model',
     desc: 'Centre break, double break, vertical break and pantograph disconnectors, with insulator columns, base frame, mechanism and an earthing blade option.',
@@ -180,6 +201,22 @@ export const CONTENT = {
     keys: ['supH', 'insH', 'cable'],
     faq: [],
   },
+  'gas-to-air-bushings': {
+    kw: 'Gas-to-air bushing CAD model',
+    desc: 'Three SF6-to-air bushings on a steel support beside a GIS building, where the gas-insulated busduct ends and the overhead line begins.',
+    lead: 'Three SF6-to-air bushings on a steel support beside a GIS building, where a panel\'s gas-insulated busduct ends and an overhead line or an outdoor conductor takes over.',
+    about: [
+      'A gas-to-air bushing takes a conductor out of gas-insulated switchgear into open air. The gas of the switchgear insulates the conductor inside the bushing, and the sheds of a composite or porcelain insulator do it outside. A set of three lets a GIS panel feed an overhead line with no cable between them. It is designated GAB1.',
+      'Up to 161 kV the three phases share one enclosure, which ends in a head with three necks. The middle bushing stands upright and the outer two lean 45 degrees, which puts the terminals 1.56 m apart at 132 kV. From 220 kV each phase has an enclosure of its own, and the bushings stand upright at the phase spacing of an outdoor yard: 4.5 m at 220 kV and 7.5 m at 400 kV.',
+      'The insulator is 1.26 m long at 132 kV, 1.98 m at 220 kV and 3.3 m at 400 kV, the arcing distances of a maker\'s catalogue. A dirtier site needs more creepage, which comes from deeper sheds first and a longer insulator after that. Dry air instead of SF6 makes the enclosures about a quarter wider.',
+      'Connect a line panel of a GIS to the set in the Substation Designer and the busduct between them is drawn too: up from the panel, over the switchgear, out through a sealed opening in the wall and along steel supports no more than 12 m apart. The checks ask for 5.5 m under a busduct that crosses a road.',
+    ],
+    keys: ['bushL', 'termZ', 'ductZ', 'Ir'],
+    faq: [
+      ['How does a gas-insulated substation connect to an overhead line?', 'Through gas-to-air bushings outside the building, or through a cable. With bushings, a busduct filled with the switchgear\'s gas runs from the panel through the wall to three bushings, and the line or the jumpers of a gantry land on their terminals. A cable needs a termination in the panel and another at the foot of the line.'],
+      ['How high are the terminals of gas-to-air bushings?', 'The model has them 6.35 m above the ground at 132 kV and 11.3 m at 400 kV. IEC 61936-1 asks for N + 2250 mm under live parts, which is 3.55 m at 132 kV. They end up higher because the busduct first passes over the switchgear inside the building.'],
+    ],
+  },
   'line-entry-gantry': {
     kw: 'Line entry gantry CAD model',
     desc: 'A lattice, tubular or H-section substation gantry with its beam, earth wire peaks and the insulator strings that take an overhead line into a bay.',
@@ -249,6 +286,25 @@ export const CONTENT = {
       ['How much space does a 60 MVA 132/33/11 kV transformer need?', 'The tank is 6.65 × 3 m before its radiators, and the whole unit on its bund takes 8.9 × 13.45 m. It holds 30000 L of oil, so IEC 61936-1 asks for 10 m to the next transformer or a fire wall between them.'],
     ],
   },
+  'phase-shifting-transformer': {
+    kw: 'Phase-shifting transformer CAD model',
+    desc: 'A phase-shifting transformer with its source and load bushings, one or two tanks, tap changers, radiators and conservators on an oil bund, from 150 MVA 132 kV to 1000 MVA 400 kV.',
+    lead: 'A transformer in series with a line that turns the voltage angle between its two ends, up to 30 degrees either way in these sizes, and so sets how much power the line takes.',
+    about: [
+      'Power on a meshed network splits between parallel paths by their impedance, so one line can be full while the next is half empty. A phase-shifting transformer (PST) in one of them turns its voltage angle, which pushes power onto that path or off it. Both ends are at the same voltage. IEC/IEEE 60076-57-1202 calls them S, the source side, and L, the load side.',
+      'Most have two cores. The series unit adds a voltage to the line, and the exciting unit supplies that voltage and carries the tap changers and the neutral. At 132 kV the 200 MVA size has both in one tank. From 200 kV, or from about 150 MVA wound, they stand in two tanks side by side in one pit, joined by ducts that carry the leads between them under oil. The single core type is smaller and has no neutral.',
+      'The angle sets the size as much as the rating does. The cores of a symmetrical PST carry 2 sin(α/2) of the throughput: 52% at 30 degrees and all of it at 60. At 200 MVA and 132 kV that is 98 t with its oil for 10 degrees, 210 t for 30 and 391 t for 60.',
+      'In a layout it stands at the end of a bay on its S side. The L side goes on to a line gantry, a tower or a cable, or to a second bay in the same switchyard or in another at the same voltage. The checks find two sides at different voltages, and both sides on one busbar.',
+    ],
+    keys: ['ang', 'L', 'W', 'H', 'oil'],
+    faq: [
+      ['What is the difference between a phase-shifting transformer and a power transformer?', 'A power transformer joins two voltages. A phase-shifting transformer has the same voltage on both ends and changes the angle between them, so it stands in series with a line and steers the power through it.'],
+      ['What is a quadrature booster?', 'A phase-shifting transformer that adds its voltage square to the source voltage. The load side voltage then rises with the angle, by about 15% at 30 degrees. A symmetrical one keeps both ends the same length at every angle, and at 30 degrees its cores are about a tenth smaller.'],
+      ['How much power does one degree of phase shift move?', 'About V²/X times the sine of the angle, with X the reactance of the loop, the transformer included. At 400 kV and 20 Ω that is 140 MW for one degree.'],
+      ['How much space does a 500 MVA 220 kV phase-shifting transformer need?', 'Two tanks of 9.23 × 3.77 m, before their radiators, in one pit of 14.7 × 15.5 m. The two hold 215000 L of oil, so IEC 61936-1 asks for 15 m to the next transformer or a fire wall between them.'],
+      ['What protects a phase-shifting transformer?', 'Two differential relays, as IEEE C37.245 describes. 87P compares the currents at the S and L ends with the exciting unit\'s, and 87S compares the secondary circuits of the two units. Both are on the single line diagram when protection is shown.'],
+    ],
+  },
   'shunt-reactor': {
     kw: 'Shunt reactor CAD model',
     desc: 'An oil-immersed shunt reactor with radiators, conservator and bushings, on its oil bund.',
@@ -274,6 +330,27 @@ export const CONTENT = {
     faq: [
       ['What is the difference between a fuseless and an externally fused capacitor bank?', 'An externally fused bank has a fuse on each unit, which blows when the unit fails. A fuseless bank puts many elements in series, so one failed element only shorts a small part of the string, and is protected by unbalance current instead.'],
       ['What is an internally fused capacitor unit?', 'Each element inside the can has its own small fuse, so a failed element drops out and the can stays in service with a little less capacitance. The cans of a group are in parallel, and the unbalance protection counts the blown elements. Makers offer them at any voltage.'],
+    ],
+  },
+  'harmonic-filter-bank': {
+    kw: 'Harmonic filter bank CAD model',
+    desc: 'An outdoor AC harmonic filter bank: capacitor racks, air core reactors and resistors in a fence, as a C-type, single-tuned, double-tuned or high-pass filter.',
+    lead: 'A capacitor bank with a reactor, and often a resistor, tuned to draw harmonic current off the busbar, in a fence of its own.',
+    about: [
+      'A harmonic filter gives the harmonic currents of converters, arc furnaces and wind or solar plants a low impedance path to the star point. Its capacitor and its reactor resonate at the tuned order, so that harmonic flows into the filter and not into the network. At the power frequency it is a capacitor bank and supplies its rated Mvar.',
+      'The capacitor stands on the line side and the reactor on the neutral side, so the reactor and the resistor are insulated for a part of the line voltage only. An H-bridge CT in the racks of each phase finds a failed can. The gate is interlocked with the earthing switch, as on a capacitor bank.',
+      'An air core reactor has no iron to hold its field, which heats any steel nearby. The model keeps half a coil diameter clear around the winding, and a whole one to steel that forms a loop, such as the racks and the fence. The coils stand on aluminium columns, each earthed by itself. The room they need makes a filter larger than a capacitor bank of the same rating.',
+    ],
+    variants: {
+      'c-type': 'A second capacitor cancels the reactor at the power frequency, so the resistor beside them loses almost nothing. Common for the third harmonic at transmission voltages.',
+      'single-tuned': 'One capacitor and one reactor for one harmonic, with no resistor and the least loss.',
+      'double-tuned': 'Two harmonics on one line side capacitor. The second reactor, capacitor and resistor stand side by side at the neutral.',
+      'high-pass': 'A resistor beside the reactor damps the tuned order and the harmonics above it.',
+    },
+    keys: ['h', 'conn', 'mount', 'pitch', 'fenceM'],
+    faq: [
+      ['What is the difference between a harmonic filter and a capacitor bank?', 'The size of the reactor. A capacitor bank has a small one, or none, to limit the inrush current. A filter\'s reactor is chosen with the capacitor so that the two resonate at a harmonic. Both supply reactive power.'],
+      ['Why is a fifth harmonic filter tuned to 4.7?', 'The tuned order rises when capacitor units fail, and it moves with temperature and tolerance. Starting at about 4.7 keeps it under the fifth, where the filter is inductive and does not resonate with the network.'],
     ],
   },
   'neutral-earthing-resistor': {
@@ -346,6 +423,28 @@ export const CONTENT = {
     faq: [
       ['How high should a transformer fire wall be?', 'At least to the top of the conservator, IEC 61936-1 says. Some utilities take it to the top of the bushings.'],
       ['How thick should a concrete fire wall be?', 'One UK maker rates its precast panels at 1.5 hours for 120 mm, 3 hours for 160 mm and 4 hours for 200 mm.'],
+    ],
+  },
+  'noise-wall': {
+    kw: 'Transformer noise wall CAD model',
+    desc: 'A noise wall round a transformer or reactor, with walls on two, three or four sides, in absorbing steel panels, precast concrete or slotted masonry.',
+    lead: 'Walls round a transformer or reactor that keep its hum from the houses nearby, with an open side for the conductors and one that lifts out.',
+    about: [
+      'A transformer hums at 100 or 120 Hz and at multiples of it, and its fans add their own noise. A wall works where it stands between the tank and the listener, so it reaches above the tank and the coolers and runs past them at both ends. RUS puts the most a barrier can do at about 20 dB, and 15 dB for one that does not close all round. The inner face has to absorb: a hard wall sends the sound back across the yard.',
+      'Three sides are the usual arrangement. The fourth faces the high voltage bay, where the conductors come in and the cooling air with them. The side toward the road is steel panels between bolted posts, whatever the rest is built of, so that a crane can clear it when the transformer leaves. Closed on all four sides, the wall takes its air through acoustic louvres along the foot and has doors at two opposite corners.',
+      'In the Substation Designer the wall sizes itself to the transformer it is set round and moves with it. The checks look at the passage beside the coolers, the distance to live parts, the ways out and what the wall stands on.',
+    ],
+    variants: {
+      '': 'Steel cassettes 0.5 m high and 100 mm thick between HE posts 3 m apart, mineral wool behind a perforated inner sheet. The bay side is open.',
+      closed: 'The same panels on all four sides, with louvres along the foot, two doors and no roof.',
+      concrete: 'Panels 180 mm thick between grooved columns, dense concrete outside and ribbed wood fibre concrete inside.',
+      masonry: 'Hollow blocks whose slots open toward the transformer, with reinforced piers on the outside and a coping on top.',
+    },
+    keys: ['L', 'W', 'H'],
+    faq: [
+      ['How high should a transformer noise wall be?', 'Above the tank and its coolers, so that nobody outside sees them. The noise study sets the rest: the height that counts is the one that breaks the line to the nearest upper window.'],
+      ['Can a noise wall also be the fire wall?', 'A concrete or masonry one can, where the panel or the block is rated, it reaches the conservator, and that side has no door and no louvre. Steel panels with mineral wool are not taken as a fire wall here.'],
+      ['How close to the transformer can it stand?', 'IEC 61936-1 asks for a passage of at least 0.8 m. The model stands outside the bund, about 1 m from it at the ends and 1.4 m on the side with the oil valve.'],
     ],
   },
   'lightning-mast': {

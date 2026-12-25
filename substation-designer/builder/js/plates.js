@@ -35,6 +35,9 @@ import { zigMass } from './parts/earthing-transformer.js';
 import { kioskMass } from './parts/marshalling-kiosk.js';
 import { dgMass } from './parts/diesel-generator.js';
 import { machineKv, syRpm } from './parts/synchronous-condenser.js';
+import { filterOf, filterDims, orderOf } from './parts/harmonic-filter.js';
+import { classOf } from './parts/common.js';
+import { hybMass } from './parts/hybrid-module.js';
 
 export const BRAND = { en: 'Adjiebrotot Power Industry Pty Ltd', id: 'PT Adjiebrotot Listrikindo Industri', url: 'www.adjiebrotots.com' };
 const FAMILY = { iso: 'iso', bs: 'iso', sni: 'iso', as: 'as', asme: 'ansi' };
@@ -104,36 +107,55 @@ const LBL = {
   band: ['Blocking band', 'Rentang frekuensi yang diblokir'], R: ['Resistance at 20 °C', 'Tahanan pada 20 °C'], time: ['Rated time', 'Durasi pengenal'],
   Uph: ['Rated voltage, phase to earth', 'Tegangan pengenal, fasa ke tanah'], Usys: ['System voltage', 'Tegangan sistem'], In0: ['Rated neutral current', 'Arus netral pengenal'],
   icls: ['Induced current class', 'Kelas arus induksi'],
+  gasI: ['Insulating gas', 'Gas isolasi'], creepD: ['Creepage distance', 'Jarak rambat'],
   element: ['Resistor elements', 'Elemen resistor'], IP: ['Degree of protection', 'Tingkat proteksi'], Z0: ['Zero-sequence impedance', 'Impedansi urutan nol'],
   aux: ['Station service winding', 'Belitan pemakaian sendiri'], conn: ['Connection', 'Hubungan belitan'], reg: ['Regulation', 'Jenis pengaturan'],
   out: ['Rated output', 'Daya pengenal'], dis: ['Discharge device', 'Pelepasan muatan'], diel: ['Dielectric', 'Dielektrik'],
   fuse: ['Unit protection', 'Proteksi unit'], tcat: ['Temperature category', 'Kategori suhu'], prp: ['Prime power, PRP', 'Daya prime, PRP'],
   esp: ['Standby power, ESP', 'Daya standby, ESP'], pf: ['Power factor', 'Faktor daya'], speed: ['Speed', 'Putaran'], fuel: ['Fuel tank', 'Tangki bahan bakar'],
   fly: ['Flywheel energy', 'Energi roda gila'],
+  ftype: ['Filter type', 'Jenis filter'], order: ['Tuned order', 'Orde tuning'], Q: ['Quality factor', 'Faktor kualitas'], ohm: ['Resistance', 'Tahanan'],
+  ang: ['Phase shift at no load', 'Pergeseran fasa tanpa beban'], pkind: ['Design', 'Jenis'], insSL: ['Insulation level, S and L', 'Tingkat isolasi, sisi S dan L'],
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
 };
 const TITLE = {
   tx: ['POWER TRANSFORMER', 'TRANSFORMATOR TENAGA'], tx3: ['THREE-WINDING TRANSFORMER', 'TRANSFORMATOR TENAGA TIGA BELITAN'], reactor: ['SHUNT REACTOR', 'REAKTOR SHUNT'], aux: ['AUXILIARY TRANSFORMER', 'TRAFO PEMAKAIAN SENDIRI'],
   zig: ['EARTHING TRANSFORMER', 'TRAFO PENTANAHAN'], ner: ['NEUTRAL EARTHING RESISTOR', 'NEUTRAL GROUNDING RESISTOR (NGR)'],
+  hfilter: ['HARMONIC FILTER BANK', 'FILTER HARMONISA'], fcoil: ['AIR CORE REACTOR', 'REAKTOR INTI UDARA'], fres: ['FILTER RESISTOR', 'RESISTOR FILTER'],
+  pst: ['PHASE-SHIFTING TRANSFORMER', 'TRANSFORMATOR PENGGESER FASA (PST)'],
   capbank: ['CAPACITOR UNIT', 'UNIT KAPASITOR'], ct: ['CURRENT TRANSFORMER', 'TRANSFORMATOR ARUS (CT)'], vt: ['VOLTAGE TRANSFORMER', 'TRANSFORMATOR TEGANGAN (PT)'],
   cvt: ['CAPACITOR VOLTAGE TRANSFORMER', 'CAPACITOR VOLTAGE TRANSFORMER (CVT)'], sa: ['SURGE ARRESTER', 'LIGHTNING ARRESTER (LA)'], lt: ['LINE TRAP', 'WAVE TRAP'],
   cb: ['CIRCUIT BREAKER', 'PEMUTUS TENAGA (PMT)'], cbdt: ['CIRCUIT BREAKER, DEAD TANK', 'PEMUTUS TENAGA (PMT), DEAD TANK'],
+  hyb: ['HYBRID SWITCHGEAR MODULE', 'MODUL SWITCHGEAR HYBRID'],
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   syncon: ['SYNCHRONOUS CONDENSER', 'KONDENSOR SINKRON'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
+  gab: ['GAS-TO-AIR BUSHINGS', 'BUSHING GAS-UDARA'],
 };
 const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
-  ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840', syncon: 'IEC 60034-1' };
+  pst: 'IEC/IEEE 60076-57-1202',
+  hyb: 'IEC 62271-205', ds: 'IEC 62271-102', es: 'IEC 62271-102', kiosk: 'IEC 61439-1', dg: 'ISO 8528-1', cse: 'IEC 60840',
+  hfilter: 'IEC 61642', fcoil: 'IEC 60076-6',
+  gab: 'IEC 60137', syncon: 'IEC 60034-1' };
 // The same plates for a US sheet (ASME Y14): the IEEE, ANSI and UL standards the makers rate to there
 const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57.21', aux: 'IEEE C57.12.00', zig: 'IEEE C57.32', ner: 'IEEE C57.32', capbank: 'IEEE 18',
   ct: 'IEEE C57.13', vt: 'IEEE C57.13', cvt: 'IEEE C93.1', sa: 'IEEE C62.11', lt: 'IEEE C93.3', cb: 'IEEE C37.04', cbdt: 'IEEE C37.04',
-  ds: 'IEEE C37.30.1', es: 'IEEE C37.30.1', kiosk: 'UL 508A', dg: 'ISO 8528-1', cse: 'IEEE 48', syncon: 'IEEE C50.12' };
+  pst: 'IEC/IEEE 60076-57-1202',
+  ds: 'IEEE C37.30.1', es: 'IEEE C37.30.1', kiosk: 'UL 508A', dg: 'ISO 8528-1', cse: 'IEEE 48',
+  hfilter: 'IEEE 1531', fcoil: 'IEEE C57.16',
+  gab: 'IEEE C37.017', syncon: 'IEEE C50.12' };
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
 const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
-  cb: 'ALB', cbdt: 'ADB', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS', syncon: 'ASC' };
+  pst: 'APS',
+  cb: 'ALB', cbdt: 'ADB', hyb: 'AHM', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS',
+  hfilter: 'AHF', fcoil: 'ARC', fres: 'ARF',
+  gab: 'AGB', syncon: 'ASC' };
+// The piece of a harmonic filter a plate is on (its prim's part); the cans' plates carry none
+const PIECE = { bank: 'hfilter', coil: 'fcoil', coil2: 'fcoil', res: 'fres' };
 // Values worded on the plate
 const VAL = {
+  psym: ['Symmetrical, two cores', 'Simetris, dua inti'], pquad: ['Quadrature booster, two cores', 'Quadrature booster, dua inti'], phex: ['Symmetrical, single core', 'Simetris, satu inti'],
   mineral: ['Mineral oil, IEC 60296', 'Minyak mineral, IEC 60296'], oltc: ['On-load, motor drive', 'OLTC, penggerak motor'],
   detc: ['Off-circuit, hand wheel', 'DETC, manual'], spring: ['Spring, motor charged', 'Pegas, charging dengan motor'], motor: ['Motor and manual', 'Motor dan manual'],
   manual: ['Manual', 'Manual'], sf6: ['SF6 gas', 'Gas SF6'], vac: ['Vacuum', 'Vakum'], poly: ['Silicone rubber', 'Karet silikon'], porc: ['Porcelain', 'Porselen'],
@@ -141,7 +163,9 @@ const VAL = {
   int: ['Internal fuses', 'Fuse internal'], ext: ['External fuse', 'Fuse eksternal'], fuseless: ['Fuseless', 'Tanpa fuse'],
   solid: ['Star, neutral solidly earthed', 'Bintang, netral ditanahkan langsung'], ngr: ['Star, neutral through a reactor', 'Bintang, netral ditanahkan melalui reaktor'],
   fixed: ['Fixed', 'Tetap'], vsr: ['Variable, on-load', 'Dapat diatur saat berbeban'], cont: ['cont.', 'kontinu'], ss: ['Stainless steel', 'Baja tahan karat'],
+  single: ['Single-tuned', 'Single tuned'], double: ['Double-tuned', 'Double tuned'], hp: ['High-pass', 'High pass'], c: ['C-type', 'Tipe C'],
   gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
+  c4: ['Fluoronitrile mixture', 'Campuran fluoronitril'], air: ['Dry air', 'Udara kering'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -232,13 +256,13 @@ function tagOf(X, R, t) {
 function devName(X, R, t) {
   const dg = String((R && R.el && R.el.desig) || '').toUpperCase(), kind = R && R.bay ? R.bay.kind : '';
   if (X.id) {
-    if (t === 'cb' || t === 'cbdt') return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
+    if (t === 'cb' || t === 'cbdt' || t === 'hyb') return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
     if (t === 'ds') return /^Q1\b/.test(dg) ? 'PMS REL-1' : /^Q2\b/.test(dg) ? 'PMS REL-2' : /^Q9/.test(dg) ? 'PMS LINE' : 'PMS';
     if (t === 'es') return 'PMS TANAH';
     if (isTx(t)) return 'TRAFO';
     return up(t);
   }
-  const s = t === 'cb' || t === 'cbdt' ? 'Circuit breaker' : t === 'ds' ? (/^Q1\b/.test(dg) ? 'Bus 1 disconnector' : /^Q2\b/.test(dg) ? 'Bus 2 disconnector' : /^Q9/.test(dg) ? 'Line disconnector' : 'Disconnector')
+  const s = t === 'cb' || t === 'cbdt' || t === 'hyb' ? 'Circuit breaker' : t === 'ds' ? (/^Q1\b/.test(dg) ? 'Bus 1 disconnector' : /^Q2\b/.test(dg) ? 'Bus 2 disconnector' : /^Q9/.test(dg) ? 'Line disconnector' : 'Disconnector')
     : t === 'es' ? 'Earth switch' : isTx(t) ? 'Transformer' : (DEFS[t] && DEFS[t].short) || '';
   return up(en(X, s));
 }
@@ -272,11 +296,12 @@ function serialOf(X, q) {
   return String(X.year % 100).padStart(2, '0') + '-' + String(100000 + h % 800000);
 }
 function plate(X, q, R, t) {
+  if (t === 'hfilter') t = PIECE[q.part] || 'capbank';
   const P = (R && R.P) || {}, c = (R && R.c) || {}, y = (R && R.yard) || {}, ix = X.id ? 1 : 0, hz = X.hz;
   const head = { brand: X.id ? BRAND.id : BRAND.en, url: BRAND.url, title: TITLE[t] ? (X.id ? TITLE[t][1] : up(en(X, TITLE[t][0]))) : up(nameOf(X, R, t)), std: stdOf(X, t) };
   const rows = [], row = (k, v) => { if (v != null && v !== '') rows.push([L(X, k), String(v)]); };
   const kind = t || 'np';
-  const sn = t === 'capbank' ? null : serialOf(X, q);
+  const sn = t === 'capbank' ? null : serialOf(X, q.part ? { o: q.o, pic: q.pic + q.part } : q);
   const typeRow = s => row('type', (CODE[t] || 'APX') + ' ' + s);
   const top = s => { typeRow(s); if (sn) row('serial', sn); row('year', X.year); };
   const f = R && (R.el || R.c) ? figOf(R) : { Ir: 2000, Irf: 1250, Ik: 40, tk: 1 };
@@ -327,6 +352,18 @@ function plate(X, q, R, t) {
     const M = (R && R.out && R.out.mass) || {}, tot = (M.total || 0) * 1000, oil = (M.oil || 0) * 1000;
     if (tot) { row('mCore', kg(X, (tot - oil) * 0.62)); row('mOil', kg(X, oil)); row('mTot', kg(X, tot)); row('mShip', kg(X, (M.ship || 0) * 1000)); }
     dia = { v: P.vector || 'YNyn0d11' };
+  } else if (t === 'pst') {
+    const mva = +P.mva || 500, fan = P.cooling === 'ONAF';
+    top(nf(X, mva) + '/' + nf(X, P.hv) + '/' + nf(X, P.ang));
+    row('std', stdOf(X, 'pst')); row('pkind', V(X, { quad: 'pquad', hex: 'phex' }[P.kind] || 'psym'));
+    row('power', (fan ? nf(X, mva * 0.75, 1) + ' / ' : '') + nf(X, mva, 1) + ' MVA'); row('cooling', fan ? 'ONAN / ONAF' : P.cooling || 'ONAN');
+    row('volt', nf(X, P.hv, 1) + ' kV'); row('curr', nf(X, amps(mva * 1000, P.hv), 1) + ' A');
+    row('freq', hz + ' Hz'); row('phases', '3');
+    row('ang', '±' + nf(X, P.ang, 1) + '°'); row('taps', '±' + Math.round(+P.steps || 16)); row('tapch', V(X, 'oltc'));
+    row('imp', nf(X, +P.z || 0, 1) + ' % (' + nf(X, mva, 1) + ' MVA, ±' + nf(X, P.ang, 1) + '°)');
+    row('insSL', insTxt(X, insul(P.hv))); row('rise', '60 / 65 K'); row('oil', V(X, 'mineral')); row('oilV', nf(X, Math.round(+P.oil || 0)) + ' L');
+    const M = (R && R.out && R.out.mass) || {};
+    if (M.total) { row('mOil', kg(X, M.oil * 1000)); row('mTot', kg(X, M.total * 1000)); row('mShip', kg(X, M.ship * 1000)); }
   } else if (t === 'reactor') {
     const mvar = +P.mvar || 50;
     top(nf(X, mvar) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'reactor'));
@@ -366,12 +403,25 @@ function plate(X, q, R, t) {
     row('R', nf(X, P.ohm, 2) + ' Ω'); row('freq', hz + ' Hz'); row('rise', '760 K'); row('element', V(X, 'steelEl')); row('IP', 'IP23');
     row('mass', kg(X, nerMass(P)));
   } else if (t === 'capbank') {
-    const pl = (R && R.out && R.out.plan) || {}, kvar = pl.kvar || 500, ser = pl.series || 1;
-    const Uu = P.kv / Math.sqrt(3) / ser, C = kvar * 1000 / (2 * Math.PI * hz * (Uu * 1000) ** 2) * 1e6;
+    const own = (R && R.out && R.out.plan) || {}, pl = (q.part === 'second' && own.second) || own, kvar = pl.kvar || 500, ser = pl.series || 1;
+    const Uu = pl.u || P.kv / Math.sqrt(3) / ser, C = kvar * 1000 / (2 * Math.PI * hz * (Uu * 1000) ** 2) * 1e6;
     typeRow(nf(X, kvar) + '/' + nf(X, Uu, 2)); row('year', X.year); row('std', stdOf(X, 'capbank'));
     row('out', nf(X, kvar) + ' kvar'); row('volt', nf(X, Uu, 2) + ' kV'); row('cap', nf(X, C, 2) + ' µF'); row('freq', hz + ' Hz');
     row('fuse', V(X, P.fuse === 'int' ? 'int' : P.fuse === 'ext' ? 'ext' : 'fuseless')); row('dis', V(X, 'dis')); row('diel', V(X, 'film'));
     row('tcat', '−40/C'); row('mass', kg(X, 12 + kvar * 0.1));
+  } else if (t === 'hfilter' || t === 'fcoil' || t === 'fres') {
+    const F = filterOf(P, hz), two = q.part === 'coil2', cn = filterDims(P).cn, n3 = v => +(+v).toPrecision(3);
+    if (t === 'hfilter') {
+      top(nf(X, P.mvar) + '/' + nf(X, P.hv)); row('std', stdOf(X, t)); row('ftype', V(X, P.ftype)); row('order', orderOf(P).split('/').map(v => nf(X, v, 2)).join(' / '));
+      if (F.R) row('Q', nf(X, P.q, 1));
+      row('out', nf(X, P.mvar) + ' Mvar'); row('volt', nf(X, P.hv, 1) + ' kV'); row('curr', nf(X, F.I) + ' A'); row('freq', hz + ' Hz'); row('insHV', insTxt(X, insul(P.hv)));
+    } else if (t === 'fcoil') {
+      const mH = n3(two ? F.L2 : F.L1);
+      top(nf(X, mH, 2) + '-' + nf(X, F.I)); row('std', stdOf(X, t)); row('L', nf(X, mH, 2) + ' mH'); row('curr', nf(X, F.I) + ' A'); row('order', orderOf(P).split('/').map(v => nf(X, v, 2)).join(' / ')); row('freq', hz + ' Hz'); row('ins', insRow(X, insul(cn.kv, cn.Um, cn.LI)));
+    } else {
+      const ohm = n3(F.R);
+      top(nf(X, ohm, 1) + '-' + nf(X, n3(F.kW))); row('ohm', nf(X, ohm, 1) + ' Ω'); row('power', nf(X, n3(F.kW)) + ' kW'); row('freq', hz + ' Hz'); row('ins', insRow(X, insul(cn.kv, cn.Um, cn.LI))); row('element', V(X, 'steelEl')); row('IP', 'IP23');
+    }
   } else if (t === 'ct') {
     const ir = pos(P.Ir) || f.Irf, Ik = pos(P.Ik) || f.Ik;
     top(nf(X, Um)); row('std', stdOf(X, 'ct')); row('ins', insRow(X, I)); row('freq', hz + ' Hz');
@@ -406,6 +456,13 @@ function plate(X, q, R, t) {
     row('quench', V(X, vac ? 'vac' : 'sf6'));
     if (!vac) { row('sf6', '0' + dp(X) + '6 MPa abs'); row('sf6m', kg(X, Math.max(2, Um * (t === 'cbdt' ? 0.16 : 0.05)))); }
     row('mech', V(X, 'spring')); row('ctrl', '110 V DC'); row('temp', '−25 / +40 °C'); row('mass', kg(X, (t === 'cbdt' ? 900 : 250) + Um * 9));
+  } else if (t === 'hyb') {
+    const ir = pos(P.Ir) || f.Irf, isc = pos(P.Isc) || f.Ik;
+    top(nf(X, Um) + '-' + nf(X, isc)); row('std', stdOf(X, 'hyb')); row('volt', nf(X, Um, 1) + ' kV'); row('curr', nf(X, ir) + ' A'); row('freq', hz + ' Hz');
+    row('Isc', nf(X, isc, 1) + ' kA'); row('Ik', nf(X, isc, 1) + ' kA, ' + nf(X, f.tk || 1) + ' s'); row('Ip', nf(X, isc * (hz === 60 ? 2.6 : 2.5), 1) + ' kA');
+    row('Ud', I.AC + ' kV'); row('Up', I.LI + ' kV'); row('seq', 'O - 0' + dp(X) + '3 s - CO - 3 min - CO');
+    if (P.cts !== 'none') { row('ratio', tstr(P.ratio, ir + '-' + Math.round(ir / 2) + '/1 A')); rows.push([L(X, 'core'), coresOf(P, Um)]); }
+    row('sf6', '0' + dp(X) + '68 MPa abs'); row('ctrl', '110 V DC'); row('temp', '−30 / +40 °C'); row('mass', kg(X, hybMass(Um)));
   } else if (t === 'ds' || t === 'es') {
     const ir = pos(P.Ir) || f.Irf, Ik = pos(P.Ik) || f.Ik;
     top((t === 'ds' ? String(P.variant || 'cb').toUpperCase() + ' ' : '') + nf(X, Um)); row('std', stdOf(X, t));
@@ -434,6 +491,10 @@ function plate(X, q, R, t) {
     row('mTot', kg(X, R.out.machine.t * 1000));
   } else if (t === 'cse') {
     top(nf(X, Um)); row('std', stdOf(X, 'cse')); row('ins', insRow(X, I)); row('freq', hz + ' Hz'); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc'));
+  } else if (t === 'gab') {
+    const c0 = classOf(P.hv), J = insul(P.hv, c0.Um, c0.LI);
+    top(nf(X, J.Um) + '/' + nf(X, P.Ir)); row('std', stdOf(X, 'gab')); row('ins', insRow(X, J)); row('curr', nf(X, P.Ir) + ' A'); row('freq', hz + ' Hz');
+    row('gasI', V(X, P.gas)); row('housing', V(X, P.mat === 'poly' ? 'poly' : 'porc')); row('creepD', nf(X, P.creep * J.Um) + ' mm');
   } else {
     top(''); if (stdOf(X, t)) row('std', stdOf(X, t));
   }

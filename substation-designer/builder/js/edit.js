@@ -8,15 +8,19 @@ import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures, raiseSpan } from './generator.js';
-import { isLow, windsOf, findWinding, cabled } from './windings.js';
+import { isLow, twoEnded, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
+import { stringFall } from './parts/line-gantry.js';
 import { isIndoor, lineup } from './indoor.js';
+import { spotFor, facing } from './gasduct.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
 import { dropWires, copyWires } from './conductors.js';
 import { nearBay } from './cableway.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
+import { roundOne, fitRound } from './noisewalls.js';
+import { standsFor } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -253,7 +257,9 @@ export function addBay(d, yardId, kind, opts = {}) {
     const it = kind === 'tx' && isLow(bay.feeds.w) && d.items.find(i => i.id === bay.feeds.item);
     if (it && !dia) {
       const c = figs(y), sa = bay.eq.find(e => e.type === 'sa' && !e.bus && !e.link);
-      if (txCabled(d, it)[bay.feeds.w] && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
+      // (the load side of a phase-shifting transformer whose source side is on this yard too comes back by cable)
+      if (sa && twoEnded(it.type) && y.bays.some(b => b !== bay && feedsOf(b).some(f => f.item === it.id))) bay.eq.push(newEl(d, 'cse', R2(sa.x + gap(c, sa, { type: 'cse' })), { desig: 'X1' }));
+      else if (txCabled(d, it)[bay.feeds.w] && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
       else if (sa) { const G = { type: 'gantry', P: { stub: 0 } }; bay.eq.push(newEl(d, 'gantry', R2(sa.x + gap(c, sa, G)), { desig: 'G1', P: G.P })); }
     }
   } else if (kind === 'tx') addTransformerFor(d, y, bay);
@@ -280,7 +286,7 @@ function fitYard(y, kind) {
    put beside bays that stand takes its own. A figure typed for the yard is kept. */
 function fitBay(y, bay) {
   if (bay.inline || !bay.eq.length) return;
-  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => e.type === 'ds' && e.bus).map(e => e.bus)).size > 1;
+  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).map(e => e.bus)).size > 1;
   const probe = Object.assign({}, y, { fig: {} }), now = bayFigs(y, bay), first = !y.bays.some(b => b !== bay && b.eq.length);
   yardFigures(probe, { scheme: two ? 'dbb' : y.scheme, lines: bay.kind === 'line' ? 1 : 0 });
   for (const k of ['p', 'W']) {
@@ -536,7 +542,29 @@ export function reorderEq(d, bayId, ids) {
 
 /* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
    centred on its column, its near side 2.5 m past the bay's last piece. */
+/* How much further out than that: past the bays either side, where it is wider than its own bay. A bay
+   that ends in cable meets a phase-shifting transformer at sealing ends of its own (layout.js): the room
+   for those between the two. From a gantry, room for a span that falls no steeper than the string it
+   leaves. */
+// (one with a fence of its own has the bays beside it moved along: arrange.js besideBays)
+export const BROAD = new Set(['hfilter']);
+export function endRoom(bay, it, d) {
+  const end = bay.eq.reduce((m, e) => (!e.bus && (!m || e.x > m.x) ? e : m), null), w = bay.feeds && bay.feeds.item === it.id ? bay.feeds.w : 'hv';
+  const T = end && layoutItem(d, Object.assign({}, it, { x: 0, y: 0, rot: 0 })).items[it.id], y = d.yards.find(v => v.bays.includes(bay));
+  if (!T || !y) return 0;
+  const foot = itemFoot(T), t = T.term[w] && T.term[w][0], R = twoEnded(it.type) && end.type === 'gantry' && t && layout(d, { drawingOnly: true, includeSite: false }).els[end.id];
+  let room = twoEnded(it.type) && end.type === 'cse' ? 5.5 : 0;
+  if (R && R.ends) room = Math.max(0, R.ends[0][0] - end.x + Math.max(0, R.ends[0][2] - t[2]) / (stringFall(R.P.strL) - 0.05) - (Math.max(...foot.map(p => p[0] * Math.sign(t[0]))) - Math.abs(t[0])) - 2.5);
+  // (and past the bays either side where its pit is wider than its own bay)
+  const G = colGrid(y), c = figs(y), pit = T.out.bund || { bx: 0, by: 0 }, hw = Math.max(pit.by, ...foot.map(p => Math.abs(p[1]))), out = Math.max(0, pit.bx - Math.max(...foot.map(p => Math.abs(p[0]))));
+  if (!BROAD.has(it.type)) for (const b of y.bays) {
+    if (b === bay || b.feeds || b.inline || isEnd(b) || isEnd(bay) || b.side !== bay.side || !b.eq.length) continue;
+    if (Math.abs(G.mid(b.col) - G.mid(bay.col)) - bayFigs(y, b, c).W / 2 < hw + 1) room = Math.max(room, Math.max(...b.eq.map(e => e.x + lenOf(c, e.type, e.P) / 2)) + 0.6 + out - end.x - 2.5);
+  }
+  return R2(room);
+}
 export function placeAtEnd(d, y, bay, it) {
+  if (isIndoor(y) && it.type === 'gab') { it.yard = y.id; return !!spotFor(d, y, bay, it, layout); }   // (by the hall, clear of what is there)
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
   // (on a diameter's circuit A, before bus 1: out the other way)
@@ -553,7 +581,9 @@ export function placeAtEnd(d, y, bay, it) {
     const R = layoutItem(d, it).items[it.id];
     if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy));
   } catch (e) { /* a plain allowance */ }
-  const sx = last + 2.5 - near;
+  const sx = last + 2.5 + endRoom(bay, it, d) - near;
+  // (its load side to the bay, where that is the side this bay takes)
+  if (twoEnded(it.type) && bay.feeds && bay.feeds.item === it.id && isLow(bay.feeds.w)) it.rot = (it.rot + 180) % 360;
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
   const p = G.at(G.gr.mid(bay.col), bay.side * sx, G.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
@@ -591,6 +621,13 @@ export function addBoard(d, kv, at) {
   return y.id;
 }
 
+// One more like the phase-shifting transformer a bay was copied with, at the end of the copy
+function anotherLike(d, y, bay, it) {
+  const id = addItem(d, it.type, 0, 0, { noCheck: true, P: Object.assign({}, it.P) }), at = d.items.find(i => i.id === id);
+  at.yard = y.id;
+  bay.feeds = { item: id, w: 'hv' };
+  placeAtEnd(d, y, bay, at);
+}
 /* A transformer at the end of a transformer bay, its HV side to the bay, and the bay fed to it. */
 export function addTransformerFor(d, y, bay, P = {}, type = 'tx') {
   const c = figs(y);
@@ -633,7 +670,7 @@ export function duplicateBay(d, bayId) {
   if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
   if (isEnd(bay)) { delete bay.feeds; const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col); toColumn(d, y, bay, plain.length ? Math.max(...plain) + 1 : 0, 1); }
-  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}, it && it.type === 'tx3' ? 'tx3' : 'tx'); }
+  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); if (it && twoEnded(it.type)) anotherLike(d, y, bay, it); else addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}, it && it.type === 'tx3' ? 'tx3' : 'tx'); }
   else delete bay.feeds;
   return bay.id;
 }
@@ -649,6 +686,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   // The rules say first whether this part goes into this bay (the app shows the reason)
   const fit = eqFits(y, bay, type);
   if (fit && fit.level === 'block') throw new Error(fit.text);
+  if (type === 'hyb') { const id = putModule(d, y, bay, opts); if (id) return id; }
   const el = newEl(d, type, 0, { P: opts.P ? JSON.parse(JSON.stringify(opts.P)) : {} });
   if (opts.rot === 180) el.rot = 180;
   // (off the busbars a pantograph has nothing over it to reach for)
@@ -657,7 +695,7 @@ export function addEquipment(d, bayId, type, opts = {}) {
   if (list.some(e => e.desig === el.desig)) el.desig = nextDesig(list, el.desig);
   // (with no place given: beside the last of its kind, else a breaker's CTs by the breaker)
   if (opts.x == null && !opts.after && !isIndoor(y) && DEFS[type].role !== 'end' && !diamBay(y, bay)) {
-    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt');
+    const run0 = list.filter(e => !e.bus && !e.link && e.x >= 0), like = run0.filter(e => e.type === type), brk = run0.find(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb');
     if (like.length) opts = Object.assign({}, opts, { after: like[like.length - 1].id });
     else if (type === 'ct' && brk) opts = Object.assign({}, opts, { after: brk.id });
   }
@@ -712,6 +750,45 @@ export function addEquipment(d, bayId, type, opts = {}) {
   pushOut(y, bay, was);
   return el.id;
 }
+/* A hybrid module put into a bay with a breaker takes that breaker's place, and its disconnectors',
+   its earthing switches' and its CTs' (hybrid.js standsFor). What follows closes up to it, as the
+   builder's own bays stand; between two busbars it stands where the breaker stood. */
+export function swapFor(y, bay, opts = {}) {
+  if (isFree(bay) || isIndoor(y)) return null;
+  const list = bay.eq.slice().sort((a, b) => a.x - b.x), across = bay.inline || isEnd(bay), B = across ? null : readBay(y, bay);
+  const ties = list.filter(e => e.bus && !e.link), heads = B ? B.ties.filter(t => t.dir > 0).map(t => t.e) : ties.slice(0, 1);
+  const at = opts.after && bay.eq.find(e => e.id === opts.after);
+  // (where a span leaves for another busbar, the bus disconnector stays: the span rises clear of the busbar from what stands past it)
+  const head = heads.length === 1 && heads[0].type === 'ds' && !diamBay(y, bay) && !list.some(e => e.bus && e.link) ? heads[0] : null;
+  const run = B ? B.run : list.filter(e => !e.bus && !e.link);
+  return standsFor(run, head, opts.x != null ? opts.x : at ? at.x : null);
+}
+// The same in words, for the preview of a drop: ' in place of Q1, Q0 and T1', or nothing
+export function swapText(d, bayId, type, opts) {
+  const f = type === 'hyb' && findAny(d, bayId), T = f && swapFor(f.yard, f.bay, opts);
+  const l = T ? [T.brk, ...T.out].sort((a, b) => a.x - b.x).map(e => e.desig || DEFS[e.type].desig) : [];
+  return l.length ? ' in place of ' + (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : '') + l[l.length - 1] : '';
+}
+function putModule(d, y, bay, opts) {
+  const T = swapFor(y, bay, opts);
+  if (!T) return null;
+  // (the breakers of the yard's next bays, and the busbars set out for them, stay as they were)
+  if (yardBreaker(y) === 'cbdt') y.cbType = 'cbdt'; else delete y.cbType;
+  const e = T.brk, c = figs(y), head = T.bus ? T.out[T.out.length - 1] : null, wide = v => lenOf(c, v.type, v.P);
+  const shut = !bay.inline && !diamBay(y, bay), std0 = shut ? standard(y, bay) : null, had = std0 && std0.get(e), start = head && head.x - wide(head) / 2;
+  for (const q of bay.eq) if (q.link && T.out.some(o => o.id === q.link.from)) q.link = { ...q.link, from: e.id };
+  for (const o of T.out) removeAny(d, o.id);
+  e.type = 'hyb'; e.P = Object.assign(T.P, opts.P ? JSON.parse(JSON.stringify(opts.P)) : {}); e.rot = 0;
+  if (head) e.bus = head.bus;
+  if (bay.inline && head) e.x = R2(start + wide(e) / 2);
+  if (!std0) return e.id;
+  const std1 = standard(y, bay);
+  for (const q of bay.eq) {
+    const a = q === e && head ? null : q === e ? had : std0.get(q), b = std1.get(q);
+    if (b != null) q.x = R2(a == null || Math.abs(q.x - a) < 0.011 ? b : q.x + b - a);
+  }
+  return e.id;
+}
 // The next designation free in a bay: F1 taken gives F2. A switch skips the numbers that say what a
 // switch does (Q0 a breaker, Q5 to Q9 earthing and line switches).
 function nextDesig(list, desig) {
@@ -742,10 +819,14 @@ export function addItem(d, type, x, y, opts = {}) {
     for (const yd of d.yards) { const dd = Math.hypot(yd.x - x, yd.y - y); if (dd < bd) { bd = dd; best = yd; } }
     if (best) it.yard = best.id;
   }
+  // (gas-to-air bushings are for the GIS they are put down by, and face its hall)
+  if (type === 'gab') { const g = facing(d, it.x, it.y); if (g) { it.yard = g.yard.id; if (opts.rot == null) it.rot = g.rot; } }
   // (a kiosk serves the bay it is put down by)
   if (type === 'kiosk' && S) { const B = nearBay(S, [it.x, it.y]); if (B) { it.bays = [B.id]; it.yard = B.yardId; } }
   // (a gate goes in the fence it is put down by, made as that fence is)
   if (type === 'gate') { const g = gateTo(d, null, [x, y], false, resolveParams(defn, it.P, {})); putGate({ items: [it] }, Object.assign(g, { id: it.id })); if (g.like) it.P = Object.assign(gateLike(g.like), it.P); }
+  // (a noise wall goes round the transformer or reactor it is put down by, sized to it)
+  if (type === 'nwall') try { const L = S || layout(d), T = roundOne(L, d, [x, y]); if (T) { const F = fitRound(L, d, T); Object.assign(it, F, { P: Object.assign(F.P, it.P) }); if (T.item.yard) it.yard = T.item.yard; } } catch (e) { /* as it was put down */ }
   d.items.push(it);
   return it.id;
 }

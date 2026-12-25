@@ -30,7 +30,7 @@
 import { DEFS, resolveParams, stateTag } from './library.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
-import { isTx, isOily, isLow, ratio, ratings } from './windings.js';
+import { isTx, isOily, isLow, twoEnded, ratio, ratings } from './windings.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, strained, arch, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
@@ -47,12 +47,14 @@ import { busAt } from './connect.js';
 import { fitGround, pitSize } from './ground.js';
 import { isIndoor, buildIndoor } from './indoor.js';
 import { built, placed as put, nameOf, again, kept } from './keep.js';
+import { mirrors, wayRound, beside } from './round.js';
+import { stringFall } from './parts/line-gantry.js';
 
 const D2R = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000;
 
 // During automatic placement only the arrangement geometry is needed.
 export function layout(d, { drawingOnly = false, includeSite = true, pins = null } = {}) {
-  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, wires: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [] };
+  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, wires: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [], ends: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.peaks = !(d.site && d.site.peaks === false);   // the portals carry earthwire peaks
   S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
@@ -63,6 +65,7 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   S.fit = fitGround(d, S.net, it => resolveParams(DEFS[it.type], it.P, itemCtx(d, it)), it => madeOf(S, d, it).b.out);
   // (the fence, its gates, the lights and the cameras go with the site, not with the plant)
   for (const it of d.items) if (includeSite || !isSecurity(it)) buildItem(S, d, it);
+  S.mirrors = mirrors(d);   // (the bays on the load side of a phase-shifting transformer: round.js)
   for (const y of d.yards) buildYard(S, d, y);
   const rows = pins ? null : portalRows(S);
   if (rows) return layout(d, { drawingOnly, includeSite, pins: rows });
@@ -175,12 +178,16 @@ export function layoutRoutes(d, ids, net) {
 }
 function itemSub(it, defn, P) {
   if (isTx(it.type)) return ratings(it.type, P) + ' MVA ' + ratio(it.type, P) + ' kV';
+  if (it.type === 'pst') return P.mva + ' MVA ' + P.hv + ' kV ±' + P.ang + '°';
   if (it.type === 'reactor') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'capbank') return P.mvar + ' Mvar';
   if (it.type === 'syncon') return P.mvar + ' Mvar ' + P.hv + ' kV';
+  if (it.type === 'hfilter') return P.mvar + ' Mvar ' + P.hv + ' kV';
   if (it.type === 'bld') return P.label;
   if (it.type === 'mast') return P.h + ' m';
+  if (it.type === 'nwall') return P.H + ' m';
   if (isSecurity(it)) return P.H + ' m';
+  if (it.type === 'gab') return P.hv + ' kV';
   if (it.type === 'kiosk') return '';   // its designation says enough on a crowded yard
   return defn.short;
 }
@@ -578,6 +585,7 @@ function higher(tops, el, p) {
 
 function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   const F = bayFrame(yard, c, bay, busMap, G), W = F.toWorld, gr = G.gr, from = S.prims.length;   // (where the bay's own begin)
+  if (S.mirrors.has(bay.id)) F.ph = F.ph.map(y => -y);
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
   // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
@@ -622,6 +630,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   // wherever it stands, as in a yard turned square to the transformers)
   const exits = el => !plant.some(({ f, it, at }) => {
     const ahead = (at[0] - el.x) * (el.rot === 180 ? -1 : 1);
+    if (f === bay.feeds && twoEnded(it.item.type)) return true;   // (by cable round to it, where it is not ahead)
     return ahead > 0 || (f === bay.feeds && it.term && it.term[f.w + 'Cable'] && el.type === 'cse');
   });
   // (a diameter's circuit A to plant before bus 1: its pieces out past its landing, walked last)
@@ -659,6 +668,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (S.tl && exit) ctx.noStub = true;
     const held = el.type === 'gantry' && S.strung.line.has(el.id);
     if (held) ctx.noStub = true;
+    // (its line goes to the phase-shifting transformer the bay feeds, not out of the site)
+    if (el.type === 'gantry' && bay.feeds && P.stub && S.items[bay.feeds.item] && twoEnded(S.items[bay.feeds.item].item.type)) P.stub = 0;
     if (S.ewNone && el.type === 'gantry') ctx.ew = S.strung.ew.has(el.id) ? 'clamps' : 'none';
     const reaches = !!(bus && defn.reachesBus && defn.reachesBus(P));
     if (reaches) {
@@ -678,7 +689,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const termsOf = out => out.term.map(t => { const o = {}; for (const k of Object.keys(t)) o[k] = toBay(t[k]); return o; });
     let b = make(P), out = b.out, term = termsOf(out), stag = null;
     // A bus disconnector under its busbar goes on the diagonal: one pole under each busbar phase.
-    if (bus && !reaches && !along && !el.link && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
+    if (bus && !reaches && !along && !el.link && !defn.oneFrame && defn.role === 'series' && term.length === F.ph.length && term.every(t => t.a && t.b)) {
       const bxs = F.ph.map((y, k) => inv(nearestOnBus(bus, k, W([el.x, y, 0])))[0]);
       const lo = Math.min(...bxs), hi = Math.max(...bxs), reach = Math.max(...term.map(t => Math.abs(t.b[0] - t.a[0])));
       const dir = feederDir(el, (lo + hi) / 2);
@@ -892,6 +903,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         // A bus section takes its busbars' ends, as does a bay at a busbar's end: a slack jumper up
         // from the dead end, beside the other phases (they run parallel to it, a phase spacing away)
         if (along) { push([pt, lq], 'riser', slack); return; }
+        // A hybrid module's poles stand in one row under the middle phase: the droppers from the outer
+        // phases hang as deep as keeps them clear of it
+        if (R.defn.oneFrame) { push(clearDrop(pt, lq, S.prims.filter(p => p.o === bus.id && p.k === 'tube' && p.phase != null && p.phase !== k), W, Npp + (bundleN(c.Um) > 1 ? 0.32 : 0.1), zMin), 'riser', null); return; }
         // Straight up to the busbar, unless that passes too near another of its phases: then
         // along at terminal height and straight up under the phase, or (when that would cross
         // back over the equipment) up first, across under the busbar, and up to it.
@@ -956,6 +970,15 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       // The bushings of a transformer turned to the bay: phase k to the bushing nearest it.
       const order = F.ph.map((y, i) => i).sort((a, b) => F.ph[a] - F.ph[b]);
       const kk = bush.map((v, i) => [inv(v)[1], i]).sort((a, b) => a[0] - b[0]).map(v => v[1])[order.indexOf(k)];
+      if (twoEnded(it.item.type)) {
+        // Either side alike: over to it where it faces the bay, else by cable round to it
+        if (at && at.end && at.end.el.type === 'cse') { Pk[key] = { ru, cse: at.end, kk }; return; }
+        if (last && last.el.type === 'cse') { Pk[key] = { ru, cse: last, kk }; return; }
+        const land = !at && last && last.ends && last.ends[k], a = at ? at.pt : land;
+        if (!a) return;
+        if (!faces(it, w, a, F1 === bay.feedA ? -1 : 1)) { Pk[key] = { ru, from: a, kk }; return; }
+        if (!land) { const e = inv(bush[kk]), p = arch(a, e); push(p || [a, e], 'run', p ? null : down); return; }
+      }
       if (it.term[w + 'Cable']) {
         // By cable: from a sealing end at the bay (the bay's own, or one drawn here)
         if (at && at.end && at.end.el.type === 'cse') Pk[key] = { ru, cse: at.end, kk };
@@ -965,7 +988,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         // Open bushings past a landing gantry: a slack span from the gantry's dead end over the
         // road, down to the bushing, the jumper loop under the beam on the bay side
         const a = last.ends[k], b = inv(bush[kk]);
-        push([a, b], 'span', { zMin, slack: 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t0: 0, t1: 1.0, keep: true } : null);
+        push([a, b], 'span', { zMin, slack: twoEnded(it.item.type) ? strainedAt(last.P, a, b) : 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t0: 0, t1: 1.0, keep: true } : null);
       } else if (at && w === 'hv') { const e = inv(bush[kk]), p = arch(at.pt, e); push(p || [at.pt, e], 'run', p ? null : down); }
       // An LV incomer with no landing gantry, to open bushings across the road, is drawn by cable
       // as it always was (a design made before the gantry keeps its drawing)
@@ -1063,6 +1086,68 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     }
   }
 
+  // The slack of a span that leaves its gantry (P) no steeper than the string it hangs from (line-gantry.js)
+  function strainedAt(P, a, b) {
+    const string = stringFall(P.strL), chord = (a[2] - b[2]) / Math.max(0.5, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    return Math.min(0.012, Math.max(0.0005, (8 / 3) * ((string - chord) / 4) ** 2 * (string > chord)));
+  }
+  /* A side of a phase-shifting transformer turned to the bay, ahead of where its run ends (a) and no
+     further to the side than that: a conductor goes straight over to its bushings */
+  function faces(it, w, a, dir) {
+    const b = it.term[w].map(inv), o = inv(it.toWorld([0, 0, 0])), n = inv(it.toWorld([w === 'hv' ? 1 : -1, 0, 0]));
+    const ahead = (Math.min(...b.map(p => p[0] * dir)) - a[0] * dir), aside = Math.abs(b.reduce((s, p) => s + p[1], 0) / b.length);
+    return (n[0] - o[0]) * dir < -0.9 && ahead > 0.5 && aside <= Math.max(4, ahead);
+  }
+  /* The cables to a side of a phase-shifting transformer: from the bay's sealing ends below ground round to
+     sealing ends of its own beside the bund, and up from those to its terminals. base: where phase k's cable
+     goes down, in the bay's frame. False where there is no room for them. */
+  function cablesRound(it, w, cab, base, dir) {
+    const out = w === 'hv' ? 1 : -1, bush = it.term[w], T = xf([it.item.x, it.item.y, 0], it.yaw), pit = it.out.bund ? it.out.bund.bx : 4;
+    const X = out * (pit + 1.6), ys = it.out.term[w].map(p => p[1]), Pc = resolveParams(DEFS.cse, {}, c);
+    const far = DEFS.cse.build(Pc, { c, ph: ys.map(y => y * out), W: F.W, live: [] }), yaw = it.yaw + (out > 0 ? 0 : Math.PI), at = xf(T([X, 0, 0]), yaw);
+    const unit = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, O = W([0, 0, 0]), go = unit(O, W([dir, 0, 0])), into = unit(T([out, 0, 0]), T([0, 0, 0]));
+    const A = cab.map(v => W(base(v))), E = far.ends.map(p => at([p[0], p[1], 0])), mid = l => l.reduce((s, p) => [s[0] + p[0] / l.length, s[1] + p[1] / l.length], [0, 0]), on = (p, h, m) => [p[0] + h[0] * m, p[1] + h[1] * m];
+    const a = mid(A), e = mid(E), left = (p, m, h) => (p[1] - m[1]) * h[0] - (p[0] - m[0]) * h[1], rank = (l, m, h) => l.map((p, i) => [left(p, m, h), i]).sort((p, q) => p[0] - q[0]).map(v => v[1]);
+    const ra = rank(A, a, go), re = rank(E, e, into), depth = -0.9, ahead = (e[0] - a[0]) * go[0] + (e[1] - a[1]) * go[1], straight = go[0] * into[0] + go[1] * into[1] > 0.9 && Math.abs(left(e, a, go)) < 2 && ahead > 0.3;
+    const from = on(a, go, 2), to = on(e, into, -2), way = straight ? null : wayRound({ from, dir: go, to, into }, between(it));
+    if (!straight && !way) return false;
+    // (they are the transformer's: what keeps clear of it keeps clear of them)
+    for (const p of place(far.prims, T([X, 0, 0]), yaw, it.item.id, 'item')) S.prims.push(p);
+    const xs = far.prims.filter(p => p.k === 'box').flatMap(p => [p.c[0] - p.s[0] / 2, p.c[0] + p.s[0] / 2]), r = Math.max(...ys) + 1;
+    const rect = (x0, x1) => [[x0, -r], [x1, -r], [x1, r], [x0, r]].map(p => at([p[0], p[1], 0]));
+    S.ends.push({ o: bay.id, item: it.item.id, poly: rect(Math.min(...xs), Math.max(...xs)), room: rect(Math.min(...xs), far.ends[0][0] + (straight ? 0 : 2.5)) });
+    cab.forEach((v, i) => {
+      const n = ra.indexOf(i), j = re[n], lane = (n - (cab.length - 1) / 2) * 0.35, top = inv(at(far.term[j].t)), P0 = A[i], P1 = E[j];
+      const side = (m, h) => [m[0] - h[1] * lane, m[1] + h[0] * lane];
+      const line = straight ? [] : [on(P0, go, 1), side(on(a, go, 1), go), ...beside(way, lane, go, into), side(on(e, into, -1), into), on(P1, into, -1)];
+      const path = [[P0[0], P0[1], P0[2]], [P0[0], P0[1], depth], ...line.map(p => [p[0], p[1], depth]), [P1[0], P1[1], depth], [P1[0], P1[1], far.ends[j][2]]];
+      const pts = roundedRun(path.filter((p, q) => !q || Math.hypot(...p.map((m, z) => m - path[q - 1][z])) > 0.02), 0.6), ov = (bay.runs && bay.runs[v.ru]) || {};
+      cables.push({ pts, k: v.k, ru: v.ru, d: ov.d || 90, n: 1 });
+      S.prims.push({ k: 'tube', pts, r: ov.d ? ov.d / 2000 : 0.045, m: 'cable', o: bay.id, ru: v.ru, L: 'cond', ck: 'cable' });
+      const q = inv(bush[j]); perK[v.k].runs.push({ ru: v.ru, pts: arch(top, q) || hang([top, q], down), kind: 'run' });
+    });
+    return true;
+  }
+  // What a cable goes round: the plant and the buildings, and the bays of every yard
+  function between(it) {
+    const out = [];
+    for (const R of Object.values(S.items)) {
+      const b = R.out.bund || R.out.foot;
+      const h = R.out.bund ? [b.bx, b.by] : ['bld', 'capbank'].includes(R.item.type) ? (b ? [b.x, b.y] : [R.P.L / 2, R.P.W / 2]) : null;
+      if (h && h.every(v => v > 0)) out.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(s => R.toWorld([s[0] * h[0], s[1] * h[1], 0])));
+    }
+    for (const y of d.yards) {
+      if (isIndoor(y)) continue;
+      const cy = figs(y), Gy = ground(y), map = Object.fromEntries(y.buses.map(b => [b.id, { bus: b, k0: 0, k1: 0, u0: 0, u1: 0, s: b.s }]));
+      for (const b of allBays(y)) {
+        if (b.inline || isEnd(b) || !b.eq.length) continue;
+        const f = bayFrame(y, cy, b, map, Gy), xs = [0, ...b.eq.map(q => q.x)], x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+        out.push([[x0, -1], [x1, -1], [x1, 1], [x0, 1]].map(p => f.toWorld([p[0], p[1] * f.W / 2, 0])));
+      }
+    }
+    return out;
+  }
+
   // A cable to the transformer: a sealing end at the bay, then down below ground and along.
   for (const [F1, key, dir] of [[bay.feeds, 'cable', 1], [bay.feedA, 'cableA', -1]]) {
     const cab = perK.map((Pk, k) => Pk[key] && Object.assign({ k }, Pk[key])).filter(Boolean);
@@ -1077,6 +1162,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       for (const p of place(cse.prims, [xt, 0, 0], 0)) g.p.push(p);
     }
     const ctr = [it.item.x, it.item.y], depth = -0.9;
+    if (twoEnded(it.item.type) && cablesRound(it, w, cab, v => (v.from ? [xt + cse.ends[v.k][0], F.ph[v.k], cse.ends[v.k][2]] : v.cse.ends[v.k]), dir)) {
+      for (const v of cab) if (v.from) { const t = cse.term[v.k]; perK[v.k].runs.push({ ru: v.ru, pts: hang([v.from, [xt + t.t[0], t.t[1], t.t[2]]], hung), kind: 'run' }); }
+      continue;
+    }
     for (const v of cab) {
       const y = F.ph[v.k];
       let base;
@@ -1261,6 +1350,29 @@ function nearestOnBusLocal(bus, k, W, inv, exit, entry) {
 
 
 // Distance in the x-z plane from point p to segment a-b.
+// A dropper cut only as slack as keeps it `need` off the busbar's other phases (their conductors as drawn)
+function clearDrop(a, b, wires, W, need, zMin) {
+  const box = [W(a), W(b)], lo = [0, 1].map(i => Math.min(box[0][i], box[1][i]) - need), hi = [0, 1].map(i => Math.max(box[0][i], box[1][i]) + need), off = [];
+  for (const w of wires) for (let i = 1; i < w.pts.length; i++) {
+    const p = w.pts[i - 1], q = w.pts[i];
+    if ([0, 1].some(j => Math.max(p[j], q[j]) < lo[j] || Math.min(p[j], q[j]) > hi[j])) continue;
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 0.25));
+    for (let k = 0; k <= n; k++) off.push([0, 1, 2].map(j => p[j] + (q[j] - p[j]) * k / n));
+  }
+  let best = null, bd = -1;
+  for (let s = 0.006; s < 0.2; s *= 1.25) {
+    const pts = hang([a, b], { zMin, slack: s, dmax: 3 }), on = pts.map(W);
+    let m = Infinity;
+    for (const p of off) for (let i = 1; i < on.length; i++) m = Math.min(m, distSeg(p, on[i - 1], on[i]));
+    if (m > bd + 0.005) { bd = m; best = pts; }
+    if (m >= need) break;
+  }
+  return best;
+}
+function distSeg(p, a, b) {
+  const d = [0, 1, 2].map(i => b[i] - a[i]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / L2)) : 0;
+  return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1], a[2] + d[2] * t - p[2]);
+}
 function distXZ(p, a, b) {
   const dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz;
   let t = L2 ? ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / L2 : 0; t = Math.max(0, Math.min(1, t));

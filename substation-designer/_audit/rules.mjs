@@ -101,6 +101,13 @@ const res = await page.evaluate(async () => {
   site('transformer on a transformer', 'zone132', d => [{ id: 'x1', type: 'tx', x: tx0(d).x + 1, y: tx0(d).y, rot: tx0(d).rot, desig: 'TR9', P: {} }], 'stands-on', 'error');
   site('building on a bay', 'zone132', d => { const b = d.yards[0].bays[1]; return [{ id: 'x1', type: 'bld', x: d.yards[0].x + (b.col + 0.5) * 20, y: d.yards[0].y + 20, rot: 0, desig: 'B9', P: {} }]; }, 'in-bay', 'error');
   site('road into a transformer', 'zone132', d => [{ id: 'x1', type: 'road', x: tx0(d).x, y: tx0(d).y, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }], 'road-over', 'error');
+  { // (inside a road's bend, past the rectangles of the two roads that meet there)
+    const N = await import('./js/net.js'), d = gen('gis150'), S0 = layout(d), rd = d.items.find(i => i.type === 'road' && S0.net[i.id].arcs.some(q => q.ri > 0));
+    const t = N.bendsOf(rd, S0.net[rd.id])[6], p = [0, 1].map(k => t[0][k] * 0.55 + t[1][k] * 0.45);
+    d.items.push({ id: 'x1', type: 'kiosk', x: p[0], y: p[1], rot: 0, desig: 'K9', P: {} });
+    const f = find(d, 'road-over');
+    ok('a kiosk on the bend of a road', f.length && f[0].level === 'error' && /^A bend/.test(f[0].title), JSON.stringify(f.map(v => v.title)));
+  }
   {
     const d = gen('zone132');
     d.items.push({ id: 'x1', type: 'road', x: 5, y: -60, rot: 0, desig: 'RD9', P: { L: 20, W: 5 } }, { id: 'x2', type: 'trench', x: 5, y: -60, rot: 90, desig: 'W9', P: { L: 12, W: 0.9 } });

@@ -54,10 +54,10 @@ export const cabH = P => Math.pow(kA(P), 0.3);
 export const studR = Ir => 0.0255 * Math.pow(Ir / 2000, 0.6);
 
 /* ---- The tank ----------------------------------------------------------------------------------- */
-const COVER = 0.032;                                                          // an end cover's thickness at its rim
+export const COVER = 0.032;                                                   // an end cover's thickness at its rim
 /* One pole's tank along x, about (0, y, z): r its radius, L half its length to the end flanges. Two
    breaks take three castings, joined either side of the middle, and domed covers. */
-function tank(g, y, z, r, L, two) {
+export function tank(g, y, z, r, L, two) {
   const F = r + 0.038, dome = two ? r * 0.3 : 0.012, j = Math.min(0.75, L * 0.35), n = 2 * Math.round(4 + F * 13);
   flat(g.cylAx([-L, y, z], [L, y, z], r, 'tank'));
   for (const s of [-1, 1]) {
@@ -103,15 +103,18 @@ function heaters(g, y, z, r, L, two, xt, zt0) {
   }
 }
 
+// A bushing's radii by its length, over its sheds and its body, and its taper: straight in silicone
+export const bushR = P => { const ri = insR(P.bushL); return { ri, I: { r: ri.r * 1.05, rc: ri.rc * 1.6 }, tp: P.mat === 'poly' ? [0.98, 0.98] : [1.04, 0.84] }; };
+
 /* ---- A bushing and the current transformers on its neck ------------------------------------------ */
 /* b the point it is set out from, d the way it leans. Along d: the neck cast on the tank, the CT
    housing round it (Lct long, Rct its radius), the bushing's flange, its insulator, the cap and the
    terminal. s which end of the pole. v is shorter than 1 on the middle pole of a common frame whose
    outer poles lean: its bushings are that much shorter, so all the terminals are at one height. */
 function bushing(g, P, c, b, v, s, r, Rct, Lc0) {
-  const K = Math.hypot(...v), d = v.map(u => u / K), Lct = Lc0 * K, at = L => along(b, v, L), p0 = at(0.15), p1 = at(0.15 + Lc0), pb = at(0.21 + Lc0), p2 = along(pb, v, P.bushL), p3 = along(p2, v, 0.18);
-  const ri = insR(P.bushL), I = { r: ri.r * 1.05, rc: ri.rc * 1.6 }, tp = P.mat === 'poly' ? [0.98, 0.98] : [1.04, 0.84];
-  const neck = Math.min(0.13 + 0.0002 * c.Um, r * 0.72), foot = Math.min(I.r, I.rc * 1.22) * tp[0], head = Math.min(I.r, I.rc * 1.22) * tp[1];
+  const K = Math.hypot(...v), d = v.map(u => u / K), Lct = Lc0 * K, at = L => along(b, v, L), p0 = at(0.15), p1 = at(0.15 + Lc0), pb = at(0.21 + Lc0);
+  const { I, tp } = bushR(P);
+  const neck = Math.min(0.13 + 0.0002 * c.Um, r * 0.72), foot = Math.min(I.r, I.rc * 1.22) * tp[0];
   const top = 0.15 * K + Lct;
   // The neck starts where its foot is well inside the tank
   const down = -(0.8 * dt.rt(c) - r * 0.5) / Math.max(0.5, d[2]);
@@ -125,12 +128,18 @@ function bushing(g, P, c, b, v, s, r, Rct, Lc0) {
   flat(g.cylAx(p1, pb, Rct * 0.75, 'tank'));
   g.rev(p1, d, [[-0.01, fb], [0.028, fb], [0.028, foot + 0.018], [0.06, foot + 0.012], [0.118, foot + 0.012], [0.118, foot - 0.004]], 'alu', 28);
   boltCircle(g, along(p1, d, 0.028), (fb + foot + 0.018) / 2 + 0.004, 12, d, 0.012);
+  return { p0, ...head(g, P, c, pb, v, s) };
+}
+/* The bushing itself from its base pb along v: the insulator, the cap, the stud and the terminal pad
+   (the hybrid module's too). s which end of the pole its pad points to. */
+export function head(g, P, c, pb, v, s) {
+  const K = Math.hypot(...v), d = v.map(u => u / K), p2 = along(pb, v, P.bushL), p3 = along(p2, v, 0.18), { ri, I, tp } = bushR(P), rt = Math.min(I.r, I.rc * 1.22) * tp[1];
   const q = g.insAx(pb, p2, I.r, I.rc, P.mat);
   Object.assign(q, { bare: true, sh: 'slim', tp });
   // The cap: its flange on the insulator, the cover over it and the stud up through the cover
-  const rs = studR(P.Ir), rh = head + 0.012;
+  const rs = studR(P.Ir), rh = rt + 0.012;
   flat(g.cylAx(p2, p3, 0.12, 'alu'));
-  g.rev(p2, d, rounded([[-0.058, head - 0.004], [-0.058, rh], [-0.012, rh], [-0.012, rh + 0.022], [0.034, rh + 0.022, 0.008], [0.046, rh - 0.006], [0.062, Math.max(rs + 0.03, rh * 0.6), 0.01], [0.092, rs + 0.02], [0.092, rs], [0.18 * K, rs], [0.18 * K, 0]], 2), 'alu', 24);
+  g.rev(p2, d, rounded([[-0.058, rt - 0.004], [-0.058, rh], [-0.012, rh], [-0.012, rh + 0.022], [0.034, rh + 0.022, 0.008], [0.046, rh - 0.006], [0.062, Math.max(rs + 0.03, rh * 0.6), 0.01], [0.092, rs + 0.02], [0.092, rs], [0.18 * K, rs], [0.18 * K, 0]], 2), 'alu', 24);
   /* The terminal pad on the stud, level where the yard's conductors land: its middle is the terminal.
      The drawings show the pad alone. */
   const w = palmW(P.Ir), t = termT(P.Ir), four = P.Ir > 3150, L0 = Math.min(0.05, rs + 0.012), o = [p3[0] - s * L0, p3[1], p3[2]];
@@ -145,7 +154,7 @@ function bushing(g, P, c, b, v, s, r, Rct, Lc0) {
     g.ringAx(m, d, R + 0.035 - rr, rr, 'alu', [12, 36]);
     cross4(g, along(p2, d, 0.03), d, R + 0.035 - rr);
   }
-  return { p0, p2, pb, term: [p3[0] + s * 0.12, p3[1], p3[2]], halfW: Math.max(ri.r * 1.1, c.Um >= 245 ? 0.2 + 0.0004 * c.Um + 0.04 : 0) };
+  return { p2, pb, term: [p3[0] + s * 0.12, p3[1], p3[2]], halfW: Math.max(ri.r * 1.1, c.Um >= 245 ? 0.2 + 0.0004 * c.Um + 0.04 : 0) };
 }
 
 /* ---- The drive ----------------------------------------------------------------------------------- */
@@ -168,7 +177,7 @@ function crank(g, x, y, z, zl, r, two, x0) {
   return w / 2;
 }
 // The shaft's tubular housing along y from ya to yb, clamped at each end
-function shaft(g, x, ya, yb, z) {
+export function shaft(g, x, ya, yb, z) {
   if (Math.abs(yb - ya) < 0.02) return;
   const s = Math.sign(yb - ya), f = [[0, 0.075], [0.022, 0.075], [0.022, 0.046]], L = Math.abs(yb - ya);
   flat(g.cylAx([x, ya, z], [x, yb, z], 0.046, 'tank'));
