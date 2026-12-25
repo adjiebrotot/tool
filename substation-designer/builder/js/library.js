@@ -65,7 +65,7 @@ export function bayQuantity(R) {
 }
 
 // The lists a component is picked from run in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'fence', 'gate', 'light', 'cctv', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
+const ORDER = ['cb', 'cbdt', 'hyb', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gab', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'pst', 'reactor', 'bld', 'kiosk', 'fw', 'nwall', 'barrier', 'mast', 'fence', 'gate', 'light', 'cctv', 'trench', 'road', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];

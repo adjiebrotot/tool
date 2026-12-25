@@ -84,7 +84,7 @@ export function schedule(S, d) {
   const items = new Map();
   for (const R of Object.values(S.items)) {
     const it = R.item, P = R.P;
-    if (['road', 'trench', 'fw', 'barrier'].includes(it.type) || isSecurity(it)) continue;
+    if (['road', 'trench', 'fw', 'nwall', 'barrier'].includes(it.type) || isSecurity(it)) continue;
     let spec = '', desc = '';
     if (isTx(it.type)) {
       const three = it.type === 'tx3';
@@ -103,7 +103,7 @@ export function schedule(S, d) {
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'kiosk') spec = P.L + ' × ' + P.W + ' × ' + P.H + ' m';
     // Plant carries its nameplate as its rating; a building or a mast its size as its description
-    const plate = ['tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux'].includes(it.type);
+    const plate = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'ner', 'zig', 'aux'].includes(it.type);
     if (!plate) { desc = spec; }
     const key = of(it.id) + '|' + it.type + '|' + spec;
     const e = items.get(key) || { st: of(it.id), group: 'Plant and buildings', desig: '', ds: [], item: R.defn.name, desc, rating: plate ? spec : '', spec, unit: 'no.', qty: 0 };
@@ -137,7 +137,7 @@ export function schedule(S, d) {
     if (R.item.type === 'trench') trench += R.out.run != null ? R.out.run : R.P.L;
     if (R.item.type === 'fw') wall += R.P.L * R.P.H;
     if (R.item.type === 'barrier') barrier += 2 * (R.P.L + R.P.W);
-    if (['tx', 'tx3', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
+    if (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && R.P.fw && R.P.fw !== 'none') wall += (R.P.fw === 'both' ? 2 : 1) * (2 * R.out.bund.bx + 1.2) * R.P.fwH;
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }

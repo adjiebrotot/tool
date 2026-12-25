@@ -8,7 +8,7 @@
 import { DEFS, resolveParams } from './library.js';
 import { findAny, figs, nextId, insulationAt } from './model.js';
 import { itemFoot, neutralOf, neutralKvs, trenchNet, gapBetween } from './rules.js';
-import { isTx, brought, resistorsOf } from './windings.js';
+import { isTx, isOily, oilIn, brought, resistorsOf } from './windings.js';
 import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
 import { placeBeside } from './arrange.js';
@@ -138,7 +138,7 @@ export function fixesOf(S, d, c) {
     });
     else if (tx && c.code === 'neutral') fix('Take the resistor off it', 'Its neutral goes straight to earth', D => { const t = D.items.find(i => i.id === id); for (const n of lost.length ? lost : [{ k: 'ner' }]) delete t[n.k]; return id; });
   } else if (c.code === 'bund' && f && f.item) {
-    const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * P.oil / 1000, dp = up(P.bundD * need / vol, 0.05);
+    const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * oilIn(R) / 1000, dp = up(P.bundD * need / vol, 0.05);
     if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
   } else if (c.code === 'shield-out' || c.code === 'no-shield') {
     fix('Put masts where they are needed', 'On clear ground, each where it shields the most, until the rolling sphere touches no conductor', D => mastsFor(D, S)[0]);
@@ -181,7 +181,7 @@ export function fixesOf(S, d, c) {
    between them, as long as the plant's bund and 0.6 m past it each end, as high as its own fire
    wall would be; null where there is no room for one. */
 function wallFor(S, c) {
-  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && (isTx(R.item.type) || R.item.type === 'reactor') && (c.code !== 'oil-tx' || R.item.id === ids[0]));
+  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && isOily(R.item.type) && (c.code !== 'oil-tx' || R.item.id === ids[0]));
   const oid = ids.find(i => i !== A.item.id), O = S.items[oid], yi = S.yards.find(y => y.id === oid), pg = O ? itemFoot(O) : yi && yi.house;
   if (!A || !pg) return null;
   const r = A.yaw, ax = [Math.cos(r), Math.sin(r)], ay = [-Math.sin(r), Math.cos(r)], own = itemFoot(A), dot = (p, a) => (p[0] - A.item.x) * a[0] + (p[1] - A.item.y) * a[1];

@@ -262,7 +262,7 @@ function itemPoints(R, add) {
       add(id, k, [q], { ...y, kv: +P.un || null, label: nm + (out.boxed ? ' cable box' : ' bushing'), takes: out.boxed ? ['neu'] : ['neu', 'cond', 'tube'], also: ['cond', 'tube', 'cable'], ...room('ner'), neutral: 'ner', lead: [t] });
       continue;
     }
-    const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
+    const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor' || ty === 'pst', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
     const x = big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
     add(id, k, [q], { ...y, kv: (lv ? +P[w] : +P.hv || +P.kv) || null, label: nm + (isTx(ty) ? ' ' + w.toUpperCase() + ' neutral' : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
   }
@@ -274,7 +274,7 @@ function itemPoints(R, add) {
     if (sw) { const q = out.ce ? [out.ce[0] + (out.ce[0] > 0 ? -1.2 : 1.2), out.ce[1], 0] : [1.2, -f.y - 0.6, 0]; add(id, 'mv', [W(q)], { ...y, kv: null, label: nm + ', switchgear cables', takes: CABLE }); }
   } else if (ty === 'dg') add(id, 'g', [W([-f.x - 0.1, 0, 0])], { ...y, kv: LV, label: nm + ' terminals', takes: ['lv'], ...room('src'), rank: 3 });
   if (out.mb) add(id, 'mb', [W(out.mb)], { ...y, kv: null, label: nm + ', marshalling box', takes: ['ctrl'] });
-  else if (['capbank', 'aux', 'zig', 'ner', 'dg', 'reactor'].includes(ty)) add(id, 'aux', [W([ty === 'ner' ? f.x : -f.x, -f.y * 0.6, 0])], { ...y, kv: null, label: nm + ', terminal box', takes: ['ctrl'] });
+  else if (['capbank', 'hfilter', 'aux', 'zig', 'ner', 'dg', 'reactor', 'pst', 'statcom', 'syncon'].includes(ty)) add(id, 'aux', [W([ty === 'ner' ? f.x : -f.x, -f.y * 0.6, 0])], { ...y, kv: null, label: nm + ', terminal box', takes: ['ctrl'] });
   // Its earth stud, where its earthing conductor goes into the ground
   const st = (out.prims || []).find(p => p.earthTail), q = st && (st.pts ? st.pts.at(-1) : st.c);
   if (q) { const e = W(q); add(id, 'pe', [[e[0], e[1], 0]], { ...y, kv: null, label: nm + ', earth stud', takes: ['earth'] }); }

@@ -55,7 +55,7 @@ export function placeFor(d, ids) {
 export function wallAt(S, p, from, r) {
   let best = null;
   const try1 = (id, pg, deep, name) => { const e = edgeNear(p, pg), g = -sdist(p, pg); if (g < r && g > -2 && (!best || g < best.g)) best = { id, pg, deep, g, e, name }; };
-  for (const R of Object.values(S.items)) if (['bld', 'kiosk', 'tx', 'tx3', 'reactor'].includes(R.item.type)) try1(R.item.id, groundOf(R), R.item.type === 'bld' || R.item.type === 'kiosk' ? 0.3 : 0.05, R.item.desig);
+  for (const R of Object.values(S.items)) if (['bld', 'kiosk', 'tx', 'tx3', 'pst', 'reactor', 'statcom', 'syncon'].includes(R.item.type)) try1(R.item.id, groundOf(R), R.item.type === 'bld' || R.item.type === 'kiosk' ? 0.3 : 0.05, R.item.desig);
   for (const y of S.yards) if (y.house) try1(y.id, y.house, 0.3, y.yard.name);
   if (!best) return null;
   let q = null;

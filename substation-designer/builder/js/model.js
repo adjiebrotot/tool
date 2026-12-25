@@ -534,7 +534,7 @@ export const feedsOf = bay => [bay.feeds, bay.feedA].filter(f => f && f.item);
 export const feedsItem = (bay, id) => feedsOf(bay).some(f => f.item === id);
 /* Plant a bay may feed, and what stands beside a transformer and goes where it goes: the resistor on
    its neutral (ner; nerM on a three-winding unit's MV), the earthing transformer on a delta winding (et) and that one's own resistor. */
-export const PLANT = ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'aux'];
+export const PLANT = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'aux', 'gab'];
 export function beside(d, it) {
   const at = id => id && d.items.find(i => i.id === id), et = at(it.et);
   return [at(it.ner), at(it.nerM), et, et && at(et.ner)].filter(Boolean);

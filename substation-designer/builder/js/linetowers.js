@@ -18,7 +18,7 @@ const R2 = v => Math.round(v * 100) / 100, deg = u => R2((Math.atan2(u[1], u[0])
 export const reachOf = Um => 2 * (25 + 0.06 * Um);
 const BETWEEN = 3;
 // Clear ground round a tower's legs, by what stands there
-const ROOM = { road: 4, trench: 1, duct: 1, bld: 3, tx: 3, tx3: 3, reactor: 3 };
+const ROOM = { road: 4, trench: 1, duct: 1, bld: 3, tx: 3, tx3: 3, pst: 3, reactor: 3, statcom: 3, syncon: 3 };
 
 // The lines out of design d (S its layout) with a span longer than its gantry takes: { row, F, D, reach }, D the span
 export function longLines(d, S, land = landOf(d.site)) {

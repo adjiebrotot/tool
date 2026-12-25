@@ -25,7 +25,7 @@ import { arrangementChecks, edgeRoom } from './clearances.js';
 import { sdist, pip, edgeNear } from './plot.js';
 import { roleOf, gearText } from './indoor.js';
 import { isEnd, feedsOf, insulationAt } from './model.js';
-import { isTx, windOf, mvaOf } from './windings.js';
+import { isTx, isOily, oilIn, oilGround, windOf, mvaOf } from './windings.js';
 import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
@@ -88,7 +88,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const foot = R => footprint(R);
   for (const R of items) {
     const it = R.item, P = R.P;
-    if (isTx(it.type) || it.type === 'reactor') {
+    if (isOily(it.type) || it.type === 'gab') {
       const hvY = insulationAt(d, P.hv), sfH = safety(hvY);
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));
       // (a cable connection is enclosed and earthed, as an LV cable box is)
@@ -101,29 +101,29 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
         if (lvTop < sfL.H / 1000 && open(w, sfL, lvY.Um)) add(w + '-low', 'warn', it.id, (it.desig || R.defn.desig) + ': ' + W + ' bushings low', W + ' terminals at ' + m2(lvTop) + ' m, under H = ' + m2(sfL.H / 1000) + ' m for ' + P[w] + ' kV. Fit a terminal box or cable box, or a barrier fence round it.', citing(sfL, 'H'), [lvTop, sfL.H / 1000, 'm', 'H']);
       }
       // Bund
-      const bund = R.out.bund;
-      if (bund && P.oil > 0) {
+      const bund = R.out.bund, oil = oilIn(R);
+      if (bund && oil > 0) {
         // Only the open space holds oil: under the grating, or the voids of a stone fill
-        const vol = bund.vol != null ? bund.vol : bund.area * (P.bundD || 0.9), need = bund.need != null ? bund.need : 1.1 * P.oil / 1000;
-        const water = Math.max(0, need - 1.1 * P.oil / 1000);
-        if (vol < need - 0.05) add('bund', 'warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'It holds ' + vol.toFixed(1) + ' m³' + (bund.fill === 'stone' ? ' in the voids of the stone (40%)' : '') + ' and needs ' + need.toFixed(1) + ' m³: 110% of the ' + (P.oil / 1000).toFixed(1) + ' m³ of oil' + (water > 0 ? ' and ' + water.toFixed(1) + ' m³ of fire water' : '') + '.', 'AS 2067, RUS 1724E-302, IEC 61936-1 oil containment', [vol, need, 'm³']);
+        const vol = bund.vol != null ? bund.vol : bund.area * (P.bundD || 0.9), need = bund.need != null ? bund.need : 1.1 * oil / 1000;
+        const water = Math.max(0, need - 1.1 * oil / 1000);
+        if (vol < need - 0.05) add('bund', 'warn', it.id, (it.desig || R.defn.desig) + ': bund too small', 'It holds ' + vol.toFixed(1) + ' m³' + (bund.fill === 'stone' ? ' in the voids of the stone (40%)' : '') + ' and needs ' + need.toFixed(1) + ' m³: 110% of the ' + (oil / 1000).toFixed(1) + ' m³ of oil' + (water > 0 ? ' and ' + water.toFixed(1) + ' m³ of fire water' : '') + '.', 'AS 2067, RUS 1724E-302, IEC 61936-1 oil containment', [vol, need, 'm³']);
       }
     }
   }
   // Fire separation between oil-filled plant, and to buildings
-  const oily = items.filter(R => (isTx(R.item.type) || R.item.type === 'reactor') && R.P.oil >= 1000);
+  const oily = items.filter(R => isOily(R.item.type) && oilIn(R) >= 1000), og = R => oilGround(R, foot);
   const walls = items.filter(R => R.item.type === 'fw');
   for (let i = 0; i < oily.length; i++) {
     for (let j = i + 1; j < oily.length; j++) {
-      const A = oily[i], B = oily[j], G = oilClearance(Math.max(A.P.oil, B.P.oil)).other;
-      const dd = polyDist(foot(A), foot(B));
+      const A = oily[i], B = oily[j], G = oilClearance(Math.max(oilIn(A), oilIn(B))).other;
+      const dd = polyDist(og(A), og(B));
       if (dd >= G) continue;
-      if (wallBetween(A, foot(B), walls, B)) { add('fire-ok', 'info', [A.item.id, B.item.id], (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
-      add('oil-tx', 'error', [A.item.id, B.item.id], A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(A.P.oil, B.P.oil).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation', [dd, G, 'm', 'G']);
+      if (wallBetween(A, og(B), walls, B)) { add('fire-ok', 'info', [A.item.id, B.item.id], (A.item.desig) + ' and ' + B.item.desig + ': fire wall between', m2(dd) + ' m apart (under G = ' + G + ' m), with a fire wall between them.', 'IEC 61936-1 transformer fire separation'); continue; }
+      add('oil-tx', 'error', [A.item.id, B.item.id], A.item.desig + ' and ' + B.item.desig + ' too close for their oil', m2(dd) + ' m apart; with ' + Math.max(oilIn(A), oilIn(B)).toLocaleString('en') + ' L of oil IEC 61936-1 asks for G = ' + G + ' m, or a fire wall between them.', 'IEC 61936-1 transformer fire separation', [dd, G, 'm', 'G']);
     }
-    for (const Bd of items.filter(R => R.item.type === 'bld')) {
-      const A = oily[i], G = oilClearance(A.P.oil);
-      const dd = polyDist(foot(A), foot(Bd));
+    for (const Bd of items.filter(R => ['bld', 'statcom', 'syncon'].includes(R.item.type) && R !== oily[i])) {
+      const A = oily[i], G = oilClearance(oilIn(A));
+      const dd = polyDist(og(A), foot(Bd));
       const wall = dd < G.combustible && wallBetween(A, foot(Bd), walls);
       if (wall) add('fire-ok', 'info', [Bd.item.id, A.item.id], A.item.desig + ' and ' + (Bd.item.desig || 'the building') + ': fire wall between', m2(dd) + ' m from the building (under ' + (dd < G.other ? G.other : G.combustible) + ' m), with a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
       else if (dd < G.other) add('oil-bld', 'error', [Bd.item.id, A.item.id], A.item.desig + ' too close to ' + (Bd.item.desig || 'the building'), m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m (' + G.combustible + ' m to a combustible wall), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation', [dd, G.other, 'm', 'G']);
@@ -131,7 +131,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
     }
     // The building of an indoor switchboard
     for (const yi of S.yards) if (yi.house) {
-      const A = oily[i], G = oilClearance(A.P.oil), dd = polyDist(foot(A), yi.house), nmB = 'the ' + yi.yard.name + ' building';
+      const A = oily[i], G = oilClearance(oilIn(A)), dd = polyDist(og(A), yi.house), nmB = 'the ' + yi.yard.name + ' building';
       if (dd < G.other && wallBetween(A, yi.house, walls)) add('fire-ok', 'info', [yi.id, A.item.id], A.item.desig + ' and ' + nmB + ': fire wall between', m2(dd) + ' m from the building (under ' + G.other + ' m), with a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation');
       else if (dd < G.other) add('oil-house', 'error', [yi.id, A.item.id], A.item.desig + ' too close to ' + nmB, m2(dd) + ' m from the building. IEC 61936-1 asks for ' + G.other + ' m (' + G.combustible + ' m to a combustible wall), or a fire-resistant wall facing the transformer.', 'IEC 61936-1 transformer fire separation', [dd, G.other, 'm', 'G']);
     }
@@ -209,7 +209,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
       continue;
     }
     if (ins < (road ? -0.01 : 0)) add('item-out', 'error', R.item.id, (R.item.desig || R.defn.desig) + (R.item.type === 'road' ? ' runs off the land' : road ? ' outside the land' : ' outside the fence'), 'Move it inside, or make the site larger.', '');
-    else if ((isTx(R.item.type) || R.item.type === 'reactor') && R.term.hv) {
+    else if ((isOily(R.item.type) || R.item.type === 'gab') && R.term.hv) {
       const sf = safety(insulationAt(d, R.P.hv)), E = sf.E / 1000;
       const w = Math.min(...R.term.hv.map(inset));
       if (w < E) add('tx-fence', 'error', R.item.id, R.item.desig + ' too close to the fence', 'HV bushings ' + m2(w) + ' m inside the fence, under E = ' + m2(E) + ' m.', citing(sf, 'E'), [w, E, 'm', 'E']);
@@ -370,8 +370,9 @@ export function footprint(R) {
    is oil-filled plant too): a wall item across the way from the middle of A to the nearest of it,
    or a wall of A's or B's own on that side. */
 function wallBetween(A, pg, walls, B = null) {
-  const a = [A.item.x, A.item.y], b = nearOn(a, pg);
-  if (ownWall(A, B ? [B.item.x, B.item.y] : b) || (B && ownWall(B, a))) return true;
+  const mid = R => { const p = R.out.oilAt; return p ? R.toWorld([(p[0] + p[2]) / 2, (p[1] + p[3]) / 2, 0]).slice(0, 2) : [R.item.x, R.item.y]; };
+  const a = mid(A), b = nearOn(a, pg);
+  if (ownWall(A, B ? mid(B) : b) || (B && ownWall(B, a))) return true;
   return walls.some(W => footprint(W).some((p, i, w) => segX(a, b, p, w[(i + 1) % w.length])));
 }
 // A transformer's own fire walls stand at its ±y ends: is one on the side of `other`?

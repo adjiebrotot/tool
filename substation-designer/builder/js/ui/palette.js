@@ -84,14 +84,14 @@ const SLD_DESC = {
 const GROUPS = [
   { id: 'levels', name: 'Switchyards and busbars', cat: 'bus', keys: ['yard', 'board', 'bus', 'pi'] },
   { id: 'bays', name: 'Whole bays', cat: 'bays', keys: ['bay:line', 'bay:cable', 'bay:tx', 'bay:coupler', 'bay:section', 'bay:vt', 'bay:spare'] },
-  { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'ds', 'es'] },
+  { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'hyb', 'ds', 'es'] },
   { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
-  { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
+  { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'gab', 'tower'] },
   { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_GROUPS.flatMap(([, l]) => l.map(k => 'wire:' + k)), subs: CONN_GROUPS },
-  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
+  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'ner', 'aux'] },
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
-  { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'mast'] },
+  { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'nwall', 'mast'] },
   { id: 'secure', name: 'Fence, lighting and cameras', cat: 'site', keys: ['fence', 'gate', 'light', 'cctv'] },
 ];
 const SLD_GROUPS = [
@@ -144,7 +144,7 @@ export function entries() {
   add('bus', { kind: 'bus' }, 'Busbar'); add('yard', { kind: 'yard' }, 'Switchyard'); add('board', { kind: 'board' }, 'Indoor switchboard');
   for (const [k, name] of CONN_KINDS) add('wire:' + k, { kind: 'wire', type: k }, name);
   for (const t of Object.keys(DEFS)) if (DEFS[t].kind !== 'wire') add(t, { kind: DEFS[t].kind === 'bay' ? 'eq' : 'item', type: t }, DEFS[t].name);
-  return GROUPS.flatMap(g => g.keys.map(k => Object.assign({ group: g.id }, all.get(k))));
+  return GROUPS.flatMap(g => g.keys.filter(k => all.has(k)).map(k => Object.assign({ group: g.id }, all.get(k))));
 }
 
 // What the drag card says about where a part can go

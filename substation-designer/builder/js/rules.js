@@ -130,16 +130,16 @@ const WHERE_GOES = {
    A trench meets a road only through a duct crossing (rule trench-road), so neither lists the
    other. */
 export const ITEM_RULES = {
-  tx: { solid: true, cross: ['fw', 'trench'], why: 'a transformer' },
-  tx3: { solid: true, cross: ['fw', 'trench'], why: 'a transformer' },
-  reactor: { solid: true, cross: ['fw', 'trench'], why: 'a shunt reactor' },
+  tx: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
+  tx3: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
+  reactor: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a shunt reactor' },
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
   zig: { solid: true, cross: ['trench'], why: 'an earthing transformer' },
   aux: { solid: true, cross: ['trench'], why: 'an auxiliary transformer' },
   bld: { solid: true, cross: ['trench'], why: 'a building' },
   kiosk: { solid: true, cross: ['trench'], inBay: true, why: 'a marshalling kiosk' },
-  fw: { solid: true, cross: ['tx', 'tx3', 'reactor', 'trench'], near: { types: ['tx', 'tx3', 'reactor'], m: 3 }, why: 'a fire wall' },
+  fw: { solid: true, cross: ['tx', 'tx3', 'pst', 'reactor', 'nwall', 'trench'], near: { types: ['tx', 'tx3', 'pst', 'reactor', 'statcom', 'syncon'], m: 3 }, why: 'a fire wall' },
   // (a line on the ground round what it guards: only a road or a building in its way matters, barrierRules)
   barrier: { solid: false, ring: true, cross: [], inBay: true, why: 'a barrier fence' },
   mast: { solid: true, cross: ['trench'], inBay: true, why: 'a lightning mast' },
@@ -151,8 +151,8 @@ export const ITEM_RULES = {
   // (by its legs and their foundations: what its arms and its line pass over is a matter of clearance)
   tower: { solid: true, cross: ['trench', 'duct'], why: 'a transmission tower' },
   dg: { solid: true, cross: ['trench', 'duct'], why: 'a standby generator' },
-  trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable trench' },
-  duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable duct' },
+  trench: { solid: false, cross: ['bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'gab', 'ner', 'zig', 'aux', 'fw', 'nwall', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable trench' },
+  duct: { solid: false, cross: ['road', 'bld', 'kiosk', 'trench', 'duct', 'tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'gab', 'ner', 'zig', 'aux', 'fw', 'nwall', 'mast', 'light', 'cctv', 'dg'], inBay: true, why: 'a cable duct' },
   road: { solid: false, cross: ['road', 'duct'], why: 'a road' },
 };
 
@@ -527,7 +527,7 @@ function barrierRules(items, foot, nm, add) {
     if (B.item.type !== 'barrier') continue;
     const pg = foot(B), runs = pg.map((p, i) => { const q = pg[(i + 1) % pg.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / L * 0.05, ny = (q[0] - p[0]) / L * 0.05; return [[p[0] + nx, p[1] + ny], [q[0] + nx, q[1] + ny], [q[0] - nx, q[1] - ny], [p[0] - nx, p[1] - ny]]; });
     for (const R of items) {
-      if (!['road', 'bld', 'kiosk', 'tx', 'tx3', 'reactor', 'fw'].includes(R.item.type)) continue;
+      if (!['road', 'bld', 'kiosk', 'tx', 'tx3', 'pst', 'reactor', 'statcom', 'syncon', 'fw', 'nwall'].includes(R.item.type)) continue;
       if (runs.some(r => overlapArea(r, foot(R)) > 0.02)) add('warn', 'barrier-over', [B.item.id, R.item.id], nm(B) + ' runs ' + (R.item.type === 'road' ? 'across ' : 'into ') + nm(R), R.item.type === 'road' ? 'A barrier fence across a road closes it.' : 'Its posts stand where ' + nm(R) + ' does.');
     }
   }
@@ -542,7 +542,7 @@ function fenceRules(d, S, items, foot, nm, add) {
   }
   for (const R of items) if (R.item.type === 'gate' && ((S.net || {})[R.item.id] || {}).loose) add('warn', 'gate-loose', [R.item.id], nm(R) + ' stands in no fence', 'Move it onto a fence, or take it out.');
   for (const s of T.runs) for (const R of items) {
-    if (!['bld', 'kiosk', 'tx', 'tx3', 'reactor', 'capbank', 'ner', 'zig', 'aux', 'fw', 'dg'].includes(R.item.type)) continue;
+    if (!['bld', 'kiosk', 'tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'gab', 'ner', 'zig', 'aux', 'fw', 'nwall', 'dg'].includes(R.item.type)) continue;
     // (a fence may end against a building's wall)
     const pg = foot(R), L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(1, Math.ceil(L / 0.25));
     let k = 0;
@@ -817,7 +817,7 @@ const FOOT = new WeakMap();
 // The ground a piece of plant takes, its oil bund with it
 export function groundOf(R) {
   const B = R.out && R.out.bund;
-  return B && B.bx ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([v[0] * (B.bx + 0.2), v[1] * (B.by + 0.2), 0])) : itemFoot(R);
+  return B && B.bx && !B.at ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([v[0] * (B.bx + 0.2), v[1] * (B.by + 0.2), 0])) : itemFoot(R);
 }
 export function itemFoot(R) {
   let f = FOOT.get(R);

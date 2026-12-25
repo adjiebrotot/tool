@@ -30,7 +30,7 @@
 import { DEFS, resolveParams, stateTag } from './library.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
-import { isTx, isLow, ratio, ratings } from './windings.js';
+import { isTx, isOily, isLow, ratio, ratings } from './windings.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, strained, arch, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
@@ -1592,8 +1592,8 @@ function siteWorks(S, d, g, o) {
     // Each bund's pit, piped to the nearest side of the perimeter drain
     for (const it of d.items) {
       const Ri = S.items[it.id];
-      if (!Ri || !Ri.out || !Ri.out.bund || !(isTx(it.type) || it.type === 'reactor')) continue;
-      const B = Ri.out.bund, p = Ri.toWorld([-(B.bx + 0.25 + 0.7), -B.by + 0.5, 0]);
+      if (!Ri || !Ri.out || !Ri.out.bund || !isOily(it.type)) continue;
+      const B = Ri.out.bund, at = B.at || [0, 0], p = Ri.toWorld([at[0] - (B.bx + 0.25 + 0.7), at[1] - B.by + 0.5, 0]);
       const opts = FP ? [edgeNear(p, DR).q] : [[di, p[1]], [W - di, p[1]], [p[0], di], [p[0], D - di]].filter(q => q[0] >= di - 0.01 && q[0] <= W - di + 0.01 && q[1] >= di - 0.01 && q[1] <= D - di + 0.01);
       const q = opts.sort((u, v) => Math.hypot(u[0] - p[0], u[1] - p[1]) - Math.hypot(v[0] - p[0], v[1] - p[1]))[0];
       if (!q) continue;

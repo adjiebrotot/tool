@@ -9,6 +9,12 @@ import { oilGeom, hvNeutral, lvNeutral, hvCable, lvCable } from './parts/power.j
 
 const near = (a, kv) => Math.abs(a - kv) <= 0.15 * kv;
 export const isTx = t => t === 'tx' || t === 'tx3';
+/* Plant that may hold oil: a phase-shifting transformer, a shunt reactor, and the step-up transformer of a
+   STATCOM or a synchronous condenser too (its oil in out.oil, none at 0, and its ground in out.oilAt,
+   [x0, y0, x1, y1] in the item's own frame: the rest of the plant is not what burns). */
+export const isOily = t => isTx(t) || ['pst', 'reactor', 'statcom', 'syncon'].includes(t);
+export const oilIn = R => (R.out && R.out.oil != null ? +R.out.oil : +R.P.oil) || 0;
+export const oilGround = (R, foot) => { const b = R.out && R.out.oilAt; return b ? [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].map(p => R.toWorld([p[0], p[1], 0])) : foot(R); };
 export const windsOf = t => (t === 'tx3' ? ['hv', 'mv', 'lv'] : t === 'tx' ? ['hv', 'lv'] : ['hv']);
 // A feed's winding (bay.feeds.w): 'mv' or 'lv', and anything else is the HV
 export const windOf = w => (w === 'lv' || w === 'mv' ? w : 'hv');
