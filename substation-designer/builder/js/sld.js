@@ -566,7 +566,7 @@ export function sldScene(S, d) {
   if (d.items.some(i => i.type === 'gab')) throughGantries(sc.X, d);
   const bare = y => (sc.X.thru && !y.yard.buses.length ? 0 : 1);   // (what stands outdoors by a GIS's bushings is drawn over it)
   const yards = S.yards.filter(y => !(sc.X.thru && !bare(y) && !y.yard.bays.length && (y.yard.free || []).every(b => sc.X.thru.has(b.id)))).sort((a, b) => (b.yard.kv || 0) - (a.yard.kv || 0) || bare(a) - bare(b));
-  const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0));
+  const bands = yards.map((yi, i) => planBand(sc, S, yi, i === 0 || !yards.slice(0, i).some(bare)));
   const allB = bands.flatMap(b => b.bays);
 
   /* The ends of bays, and what each one does: a free end (arrow and name), a closed one (a
@@ -612,6 +612,8 @@ export function sldScene(S, d) {
     const t = E.last && (E.endEl ? 't' : sidesOf(S, E.last.id, E.tap && E.tap.side === 'A' ? -1 : 1)[1]);
     // (joined on by hand from its end: no line or cable goes off the site there, unless it is one)
     if (!E.mode) E.mode = E.closed ? 'closed' : E.last && wired(sc.X, E.last.id, t) && (!E.endEl || E.endEl.type === 'cse' || E.B.bay.kind !== 'line') ? 'join' : 'free';
+    // (a line that comes in over arresters or a VT on its way to gas-to-air bushings: its gantry keeps its arrow)
+    if (sc.X.thru && E.mode === 'join' && isFree(E.B.bay) && E.endEl && E.endEl.type === 'gantry') E.mode = 'free';
     E.link = E.feeds && E.last ? linkOf(sc.X, E.B.bay, { o: E.last.id, t }, { o: E.feeds.item, t: E.feeds.w }) : null;
   }
   for (const E of ends) { E.X = sc.X; E.extra = endLen(E); }
@@ -655,7 +657,7 @@ export function sldScene(S, d) {
   const alone = [...txPlan.values()].filter(p => !p.hv.length && !p.lv.length), tied = p => ['hv', 'mv', 'lv', 'tv'].some(t => wired(sc.X, p.it.id, t));
   let yl = (bands.length ? bands[bands.length - 1].zoneTop + bands[bands.length - 1].zoneH : 0) + 6;
   const put = (p, x) => {
-    if (p.it.type === 'gab') sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 16, dir: 1 });   // (its gas end: what a panel feeds)
+    if (p.it.type === 'gab') sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 19, dir: 1 });   // (its gas end: what a panel feeds)
     else if (!wired(sc.X, p.it.id, 'hv')) sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 3, dir: -1 });
     port(sc.X, p.it.id, 'hv', x, yl + 3, true);
     sc.pl([[x, yl + 3], [x, yl + 5]], C_COND, p.it.id);
@@ -951,7 +953,7 @@ function endLen(E) {
   if (E.mode === 'closed') return 4 + LINE;
   if (E.mode === 'join') return (E.endType === 'cable' ? 3.4 : 0) + 4 + names * LINE;
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
-  if (E.mode === 'decor' && E.tx.it.type === 'gab') return 11 + (wired(E.X, E.tx.it.id, 'hv') ? 2 : 7) + 2 + names * LINE;
+  if (E.mode === 'decor' && E.tx.it.type === 'gab') return 14 + (wired(E.X, E.tx.it.id, 'hv') ? 4 : 7) + 2 + names * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && E.tx.it.type;
     return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : 8);
@@ -1470,9 +1472,9 @@ function endAt(sc, E, x, y, o) {
     // Out in gas to the bushings, then the line: its arrow and name, or what is joined on by hand
     const it = E.tx.it, ya = gabSym(sc, E.tx, x, y, dir, E.last && E.last.type === 'cse' ? E.last.id : o);
     if (wired(sc.X, it.id, 'hv')) {
-      sc.pl([[x, ya], [x, ya + dir * 2]], C_COND, o);
-      port(sc.X, it.id, 'hv', x, ya + dir * 2, true);
-      sc.txt(x + 2.6, dir > 0 ? ya + 1.6 + LINE : ya - 2, E.title, FS.bay, 'sd-sb', 'start', o);
+      sc.pl([[x, ya], [x, ya + dir * 4]], C_COND, o);
+      port(sc.X, it.id, 'hv', x, ya + dir * 4, true);
+      sc.txt(x + 2.6, dir > 0 ? ya + 2.8 + LINE : ya - 3.2, E.title, FS.bay, 'sd-sb', 'start', o);
       return;
     }
     sc.pl([[x, ya], [x, ya + dir * 4.5]], C_COND, o);
@@ -1541,15 +1543,15 @@ function gabSym(sc, p, x, y, dir, duct) {
   const o = p.it.id, P = p.R.P;
   sc.used.add('gab');
   ductSym(sc, x, y, dir, 1, duct, o);
-  sc.pick(x - 2, y, x + 2, y + dir * 8, duct); sc.pick(x - 2.4, y + dir * 8, x + 2.4, y + dir * 11, o);
-  plateText(sc, x + 3.8, dir > 0 ? y + 8.6 : y - 10.4, p.it.desig, [kvs(P.hv) + ', ' + P.Ir + ' A'], o);
-  return y + dir * 11;
+  sc.pick(x - 2, y, x + 2, y + dir * 11, duct); sc.pick(x - 2.4, y + dir * 11, x + 2.4, y + dir * 14, o);
+  plateText(sc, x + 3.8, dir > 0 ? y + 12.4 : y - 14, p.it.desig, [kvs(P.hv) + ', ' + P.Ir + ' A'], o);
+  return y + dir * 14;
 }
 function ductSym(sc, x, y, dir, k, duct, o) {
   const q = (a, b) => [x + a * k, y + dir * b * k];
-  sc.pl([q(0, 0), q(0, 8)], C_COND, duct);
-  for (const a of [-1.2, 1.2]) sc.pl([q(a, 0.6), q(a, 8)], C_EQ, duct);
-  sc.pl([q(-1.8, 8), q(1.8, 8), q(0, 11), q(-1.8, 8)], C_EQ, o);
+  sc.pl([q(0, 0), q(0, 11)], C_COND, duct);
+  for (const a of [-1.2, 1.2]) sc.pl([q(a, 0.6), q(a, 11)], C_EQ, duct);
+  sc.pl([q(-1.8, 11), q(1.8, 11), q(0, 14), q(-1.8, 11)], C_EQ, o);
 }
 /* What a transformer's nameplate says on the diagram: its tag and the lines under it */
 // The resistor on an item's neutral, and an earthing transformer, as the diagram writes them
@@ -1597,7 +1599,7 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   const it = p.it, P = p.R.P, o = it.id;
   let lab = null, yEnd = y, px = 6.2;
   // (a set on no panel: its air terminal is up where a conductor lands, its duct hangs open)
-  if (it.type === 'gab') { gabSym(sc, p, x, y + dir * 11, -dir, o); sc.circ([x, y + dir * 11.8], 0.8, C_COND, o); return y + dir * 12.6; }
+  if (it.type === 'gab') { gabSym(sc, p, x, y + dir * 14, -dir, o); sc.circ([x, y + dir * 14.8], 0.8, C_COND, o); return y + dir * 15.6; }
   port(sc.X, o, w0 || 'hv', x, y - dir * 1.2);
   if (it.type === 'tx') {
     sc.used.add('tx');
@@ -1863,7 +1865,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (['vt', 'cvt', 'sa', 'es'].includes(k)) shunt(sc, k, V(xs, yc - 2.4, s * 0.95));
     else if (k === 'line') { sc.pl([[xs, yc + 2], [xs, yc - 0.6]], C_COND); arrow(sc, xs, yc - 0.6, -1); }
     else if (k === 'cse') { sc.pl([[xs - 1.2, yc + 1.6], [xs + 1.2, yc + 1.6], [xs, yc - 0.3], [xs - 1.2, yc + 1.6]], C_EQ); sc.pl([[xs, yc - 0.3], [xs, yc - 2.4]], 'sd-cable sd-l'); }
-    else if (k === 'gab') ductSym(sc, xs, yc + 2.2, -1, 0.4);
+    else if (k === 'gab') ductSym(sc, xs, yc + 2.2, -1, 0.32);
     else if (k === 'tx') txSym(sc, xs, yc - 2.6, 1, null, 'hv', null, 0.36);
     else if (k === 'tx3') tx3Sym(sc, xs - 1, yc - 2.4, 1, null, 'hv', null, 0.32);
     else if (k === 'zig') { sc.circ([xs, yc], 2.2, C_EQ); winding(sc, [xs, yc], 1.4, 'zn'); }
