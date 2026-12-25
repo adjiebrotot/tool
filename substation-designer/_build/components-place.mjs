@@ -30,11 +30,11 @@ const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf
 
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
 const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gantry: 'line',
-  tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
+  tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', statcom: 'statcom', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
 const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
-  gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
+  gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', statcom: 'STATCOM', ner: 'Neutral earthing resistor' };
 
 /* ---- The bays -------------------------------------------------------------------------------
    A row of pieces along the bay, x in metres from the busbar post, in the order a bay has them
@@ -63,9 +63,10 @@ const SCENES = {
   tx3: { where: 'a 132/33/11 kV transformer bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'tx3', 28.5) },
   reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
+  statcom: { where: 'a 132 kV STATCOM bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'statcom', 47.5) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
-  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
+  vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank', statcom: 'statcom' };
 
 /* ---- Outlines and terminals from the builder ------------------------------------------------ */
 const want = new Map();

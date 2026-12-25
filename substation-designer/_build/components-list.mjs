@@ -77,6 +77,17 @@ export const COMPONENTS = [
       { id: '20mvar-132kv', label: '20 Mvar 132 kV', P: { mvar: 20, kv: 132 } },
       { id: '50mvar-220kv', label: '50 Mvar 220 kV', P: { mvar: 50, kv: 220 } },
     ] },
+  { slug: 'statcom', type: 'statcom', name: 'STATCOM', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [
+      { id: 'building', label: 'In a building', P: { house: 'hall' } },
+      { id: 'containers', label: 'In containers', P: { house: 'cont' } },
+    ], main: '100mvar-132kv',
+    sizes: [
+      { id: '20mvar-33kv', label: '±20 Mvar 33 kV', P: { mvar: 20, hv: 33 } },
+      { id: '100mvar-132kv', label: '±100 Mvar 132 kV', P: { mvar: 100, hv: 132 } },
+      { id: '150mvar-220kv', label: '±150 Mvar 220 kV', P: { mvar: 150, hv: 220 } },
+      { id: '300mvar-400kv', label: '±300 Mvar 400 kV', P: { mvar: 300, hv: 400 } },
+    ] },
   { slug: 'neutral-earthing-resistor', type: 'ner', name: 'Neutral earthing resistor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '20ohm-33kv',
     sizes: [
