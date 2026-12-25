@@ -21,14 +21,16 @@ const sw = (P, s) => val(P, s === 'a' ? 'swA' : 'swB');
 
 /* Its devices in order from the busbar out, each { k: its kind as a part (cb, ds, es, ct), s: its
    end, d: its designation, closed }. An earthing switch comes on the side of the disconnector it
-   earths: the breaker's for a three-position switch, the circuit's for the fast one. */
-export function devices(P) {
-  const out = [], three = s => sw(P, s);
-  if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: 'Q1', closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: 'Q51', closed: three('a') === 'earthed' });
-  if (hasCt(P, 'a')) out.push({ k: 'ct', s: 'a', d: hasCt(P, 'b') ? 'T2' : 'T1' });
-  out.push({ k: 'cb', s: null, d: 'Q0', closed: val(P, 'state') === 'closed' });
-  if (hasCt(P, 'b')) out.push({ k: 'ct', s: 'b', d: 'T1' });
-  if (hasSw(P, 'b')) out.push({ k: 'es', s: 'b', d: 'Q52', closed: three('b') === 'earthed' }, { k: 'ds', s: 'b', d: 'Q9', closed: three('b') === 'closed' });
+   earths: the breaker's for a three-position switch, the circuit's for the fast one. desig: the
+   module's own designation, its breaker's; the nth of a diameter's (Q02) has disconnectors Q21 and
+   Q22 and transformers T12, as the separate parts there. */
+export function devices(P, desig = 'Q0') {
+  const out = [], three = s => sw(P, s), n = (/^Q0([1-9])$/.exec(desig) || [])[1], ds = { a: n ? 'Q' + n + '1' : 'Q1', b: n ? 'Q' + n + '2' : 'Q9' }, ct = i => n ? 'T' + i + n : 'T' + i;
+  if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: ds.a, closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: 'Q51', closed: three('a') === 'earthed' });
+  if (hasCt(P, 'a')) out.push({ k: 'ct', s: 'a', d: ct(hasCt(P, 'b') ? 2 : 1) });
+  out.push({ k: 'cb', s: null, d: desig, closed: val(P, 'state') === 'closed' });
+  if (hasCt(P, 'b')) out.push({ k: 'ct', s: 'b', d: ct(1) });
+  if (hasSw(P, 'b')) out.push({ k: 'es', s: 'b', d: 'Q52', closed: three('b') === 'earthed' }, { k: 'ds', s: 'b', d: ds.b, closed: three('b') === 'closed' });
   if (hasEs(P)) out.push({ k: 'es', s: 'b', d: 'Q8', closed: val(P, 'earthB') === 'closed', fast: true });
   return out;
 }
@@ -42,8 +44,8 @@ export function unfold(bay, y) {
   if (!bay.eq.some(isHyb)) return bay.eq;
   return bay.eq.flatMap(e => {
     if (!isHyb(e)) return [e];
-    const way = lineWay(e, bay, y), list = devices(e.P).filter(v => v.k !== 'es' || v.fast), n0 = list.findIndex(v => v.k === 'cb'), tie = list[0].k === 'ds' ? 0 : n0;
-    return list.map((v, i) => Object.assign({ id: e.id, type: v.k, desig: v.k === 'cb' ? e.desig || v.d : v.d, x: e.x + way * (i - n0) * 0.05, of: e, P: { ...(v.k === 'ds' ? { es: v.s === 'a' ? 'b' : 'a' } : {}) } },
+    const way = lineWay(e, bay, y), list = devices(e.P, e.desig || 'Q0').filter(v => v.k !== 'es' || v.fast), n0 = list.findIndex(v => v.k === 'cb'), tie = list[0].k === 'ds' ? 0 : n0;
+    return list.map((v, i) => Object.assign({ id: e.id, type: v.k, desig: v.d, x: e.x + way * (i - n0) * 0.05, of: e, P: { ...(v.k === 'ds' ? { es: v.s === 'a' ? 'b' : 'a' } : {}) } },
       e.bus && i === tie ? { bus: e.bus } : {}, e.link && i === tie ? { link: e.link } : {}));
   });
 }

@@ -29,6 +29,8 @@ import { liveWires, sidesOf, linkOf, wired, port, drawJoins } from './sldjoin.js
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
 import { say, pen, styleOf } from './drawstyle.js';
+import { isHyb, lineWay, hasCt } from './hybrid.js';
+import { hybPlan, drawHyb } from './sldhybrid.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
 const GAP = 1.8;            // between two stations along a bay
@@ -139,6 +141,8 @@ function series(sc, type, F, o, cores = 0, closed = false) {
   const T = F.T;
   if (type === 'cb' || type === 'cbdt') contact(sc, F, 'cb', o, closed);
   else if (type === 'ds') contact(sc, F, 'ds', o, closed);
+  // (a hybrid module where there is no room for what it holds: on a second busbar's leg, in the key)
+  else if (type === 'hyb') { contact(sc, F, 'cb', o, closed); sc.pl([T(-3.4, -4.3), T(3.4, -4.3), T(3.4, 4.3), T(-3.4, 4.3), T(-3.4, -4.3)], 'sd-thin sd-l', o, 'dd'); }
   else if (type === 'ct') {
     // The primary through a ring for each core, each core's secondary lead out of its own ring
     // (IEC 60617 S00882, form 1, for single line diagrams): the rings stacked along the primary,
@@ -337,6 +341,7 @@ function ratingLines(sc, e) {
   const P = R.P || {}, f = figOf(R), Um = R.c.Um, kv = R.c.kv;
   switch (e.type) {
     case 'cb': case 'cbdt': return [num1(pos(P.Ir) || f.Irf).replace(/\.0$/, '') + ' A, ' + kaS(pos(P.Isc) || f.Ik)];
+    case 'hyb': return [num1(pos(P.Ir) || f.Irf).replace(/\.0$/, '') + ' A, ' + kaS(pos(P.Isc) || f.Ik)].concat(hasCt(P, 'a') || hasCt(P, 'b') ? [P.ratio, coreLine(coresOf(P, Um))] : []);
     case 'ds': return [Math.round(pos(P.Ir) || f.Irf) + ' A'];
     case 'es': return [kaS(pos(P.Ik) || f.Ik, f.tk)];
     case 'ct': { const ir = pos(P.Ir) || f.Irf; return [tstr(P.ratio, ir + '-' + Math.round(ir / 2) + '/1 A'), coreLine(coresOf(P, Um))]; }
@@ -363,7 +368,7 @@ function plnName(sc, bayId, e) {
   const B = (sc.X.S.bays || []).find(b => b.id === bayId), kind = B && B.bay ? B.bay.kind : '';
   const dg = String(e.desig || '').toUpperCase();
   switch (e.type) {
-    case 'cb': case 'cbdt': return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
+    case 'cb': case 'cbdt': case 'hyb': return kind === 'coupler' ? 'PMT KOPEL' : 'PMT';
     case 'ds': return /^Q1\b/.test(dg) ? 'PMS REL-1' : /^Q2\b/.test(dg) ? 'PMS REL-2' : /^Q9/.test(dg) ? 'PMS LINE' : 'PMS';
     case 'es': return 'PMS TANAH';
     case 'ct': return 'CT';
@@ -378,7 +383,7 @@ function plnName(sc, bayId, e) {
 const isClosed = e => stateOf(e) === 'closed';
 function useOf(e) {
   const t = e.type === 'cbdt' ? 'cb' : e.type, st = stateOf(e);
-  if (!st) return t;
+  if (!st || t === 'hyb') return t;
   return t === 'es' ? (st === 'closed' ? 'esc' : 'es') : (st === 'open' ? t + 'o' : t);
 }
 /* A station's label: its tag, then its ratings in the small type, down from yc */
@@ -386,6 +391,19 @@ function eqLabel(sc, e, bayId, x, yc, anchor, o, dy = 0) {
   const lines = ratingLines(sc, e);
   sc.txt(x, yc + 0.75 + dy, tagOf(sc, bayId, e), FS.el, 'sd-s', anchor, o);
   lines.forEach((l, i) => sc.txt(x, yc + 0.75 + dy + (i + 1) * RP, clip(l), FS.rt, 'sd-s sd-soft', anchor, o));
+}
+/* A hybrid module's place on the diagram, and drawn there with the symbols and labels the separate
+   parts have (sldhybrid.js). way: along the bay, or -1 back along it; flat: along a busbar. */
+const partOf = (X, e) => (X.S.els && X.S.els[e.id]) || { P: e.P || {}, c: {}, yard: null };
+function hybAt(X, bay, e, way = 1, least) { const R = partOf(X, e); return hybPlan(R.P, e.desig || 'Q0', way * (R.yard ? lineWay(e, bay, R.yard) : 1), least); }
+const hybTag = (sc, bayId) => v => tagOf(sc, bayId, { type: v.k, desig: v.d, P: {} }) + (v.closed ? '' : ' N.O.');
+function hybOn(sc, e, bayId, x, y, dir, plan, flat) {
+  const R = partOf(sc.X, e), rl = ratingLines(sc, e), pln = q => plnName(sc, bayId, q);
+  const D = drawHyb(sc, { V, H, frame, series, shunt, useOf, FS, RP, cores: coresOf(R.P, R.c.Um || 145).split(',').length,
+    tag: q => q.type === 'es' ? eqTag(sc.X.names, bayId, q.desig) : tagOf(sc, bayId, q), over: q => q.type === 'es' ? pln(q) : '',
+    lines: k => k === 'cb' ? rl.slice(0, 1) : k === 'ct' ? rl.slice(1).map(clip) : [rl[0].split(',')[0]] }, e, x, y, dir, plan, flat, { eq: C_EQ, thin: 'sd-thin sd-l' });
+  sc.pick(D.box.x0, D.box.y0, D.box.x1, D.box.y1, e.id);
+  for (const q of D.cts) (sc.X.pts[bayId] = sc.X.pts[bayId] || []).push(flat ? { k: 'ct', x: q.x, y: q.y + 1.7, down: true } : { k: 'ct', x: q.x, y: q.y });
 }
 /* The rating lines of a bay part, for the equipment schedule */
 export const ratingTextOf = (S, e) => ratingLines({ X: { S } }, e);
@@ -536,13 +554,13 @@ function stations(X, bay, els, junction, way = 1) {
     last = e;
     if (role === 'end') { endType = e.type === 'cse' ? 'cable' : 'line'; endEl = e; }
     else if (role === 'shunt') st.push({ e, k: 'shunt', len: SHUNT });
-    else st.push({ e, k: 'series', len: SLEN[e.type] || 6 });
+    else st.push({ e, k: 'series', len: isHyb(e) ? hybAt(X, bay, e, way).len : SLEN[e.type] || 6 });
     if (junction.has(e.id) && role !== 'end') st.push({ k: 'node', id: e.id, len: 4 });
   }
   return { st, endType, endEl, last };
 }
 // From the busbar to a bay's first station: its busbar disconnectors, or the room a join takes
-const legOf = B => B.A && (B.A.lead.length || B.loose) ? LEG : 0;
+const legOf = B => B.A && (B.A.lead.length || B.loose) ? LEG : B.A && B.A.tied ? 5 : 0;
 const lenOf = st => st.reduce((s, x) => s + x.len + GAP, 0);
 function wrapName(s, w, size) {
   const max = Math.max(6, Math.floor(w / (size * 0.56)));
@@ -799,11 +817,14 @@ function planBand(sc, S, yi, isTop) {
     if (!bay.eq.length) B.kind = 'spare';
     else if (A.far && A.lead.length && bay.inline && rowOf(A.far.bus) === leadRow) B.kind = 'inline';
     else if (A.far && A.lead.length && isDiam(y) && rowOf(A.far.bus) !== leadRow) B.kind = 'diam';
+    // (a hybrid module on a busbar holds its own disconnector: it stands in the line, the busbar's conductor to its end)
+    else if (A.far && isHyb(A.far)) { A.core.push(A.far); A.byp.push({ el: A.far, bus: A.far.bus, from: A.far.id, far: true, plain: true }); }
     else if (A.far) { A.byp.push({ el: A.far, bus: A.far.bus, from: A.core.length ? A.core[A.core.length - 1].id : null, far: true }); }
+    if (B.kind === 'normal' && A.lead.length === 1 && isHyb(A.lead[0])) { A.tied = A.lead.pop(); A.core.unshift(A.tied); }
     const junction = new Set(A.byp.map(b => b.from).concat(A.taps.map(t => t.from)));
     if (B.kind === 'inline') {
       B.st = stations(sc.X, bay, [A.lead[0], ...A.core, A.far], new Set()).st;
-      for (const q of B.st) if (q.e) q.len = Math.max(q.len, 22, lw(tagOf(sc, bay.id, q.e), FS.el) + 2);
+      for (const q of B.st) if (q.e) q.len = isHyb(q.e) ? hybAt(sc.X, bay, q.e, 1, v => lw(hybTag(sc, bay.id)(v), FS.el) + 2).len : Math.max(q.len, 22, lw(tagOf(sc, bay.id, q.e), FS.el) + 2);
       B.len = lenOf(B.st) + GAP;
     } else if (B.kind === 'diam') {
       // A side with no circuit on it yet keeps its tee point, where one can be drawn on
@@ -853,7 +874,7 @@ function planBand(sc, S, yi, isTop) {
     const labR = Math.max(TXTW + 4, bay.feeds && (S.items[bay.feeds.item] || { item: {} }).item.type === 'tx3' ? (sc.X.nerOf.has(bay.feeds.item) ? 76 : 58) : 0, bay.eq.some(e => e.type === 'cvt') ? 58 : 0, spread + 20, A.byp.length ? OFF + 5 * (A.byp.length - 1) + TXTW + 4 : 0, A.taps.length ? OFF + TXTW + 4 : 0);
     // (a name put before the tag, PLN's, takes more: beside each of two busbar legs, and over an
     // earthing switch on the left of the bay)
-    const pln = WST && WST.std === 'sni', legW = legs > 1 && pln ? Math.max(0, ...A.lead.map(l => lw(tagOf(sc, bay.id, l), FS.el))) + 5 : 0, esW = pln && bay.eq.some(e => e.type === 'ds') ? lw('PMS TANAH', FS.rt) + 5 : 0;
+    const pln = WST && WST.std === 'sni', legW = legs > 1 && pln ? Math.max(0, ...A.lead.map(l => lw(tagOf(sc, bay.id, l), FS.el))) + 5 : 0, esW = pln && bay.eq.some(e => e.type === 'ds' || isHyb(e)) ? lw('PMS TANAH', FS.rt) + 5 : 0;
     B.px = labR + 7;
     // Boxes go in a column past the end of a bay that simply ends; one that runs on to a transformer keeps them beside it
     B.beyond = B.kind === 'normal' && !bay.feeds && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
@@ -1106,6 +1127,7 @@ function drawStations(sc, x, y0, dir, st, o, way = 1, open = false) {
       const e = s.e, oe = e.id, [near, far] = sidesOf(sc.X.S, oe, way);
       port(sc.X, oe, near, x, ya, open && s === st[0]); port(sc.X, oe, far, x, yb, s === st[st.length - 1]);
       sc.X.hit.st[oe] = { bay: o, x, y0: ya, y1: yb, dir };
+      if (isHyb(e)) { hybOn(sc, e, o, x, ya, dir, hybAt(sc.X, sc.X.S.els[oe] ? sc.X.S.els[oe].bay : null, e, way), false); y = yb; continue; }
       sc.pick(x - 3, ya, x + 3, yb, oe);
       series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
       sc.used.add(useOf(e));
@@ -1225,6 +1247,11 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
       sc.pl([[Math.min(...xs), yN], [Math.max(...xs), yN]], C_COND, o);
       sc.dot([x, yN], o);
     }
+  } else if (A.tied && !B.loose) {
+    const yb = Y(rowOf(B.leadBus)), up = linkOf(sc.X, B.bay, { o: A.tied.bus, t: 'u' }, { o: A.tied.id, t: sidesOf(sc.X.S, A.tied.id)[0] });
+    yN = yOuter + dir * 5;
+    if (up && up !== 'cut') handLink(sc, x, yb, yN, up); else sc.pl([[x, yb], [x, yN]], C_COND, o);
+    sc.dot([x, yb], o); at(B.leadBus, x);
   } else {
     yN = B.loose ? yOuter + dir * LEG : Y(rowOf(B.leadBus));
     if (!B.loose) { sc.dot([x, yN], o); at(B.leadBus, x); }
@@ -1238,6 +1265,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
   A.byp.forEach((bp, i) => {
     const pt = nodes[bp.from] || [x, res.y];
     const xb = x + OFF + i * 5, yb = Y(rowOf(bp.bus));
+    if (bp.plain) { sc.pl([pt, [xb, pt[1]], [xb, yb]], C_COND, o); sc.dot(pt, o); sc.dot([xb, yb], o); at(bp.bus, xb); return; }
     const sg = Math.sign(yb - pt[1]) || 1;
     const yS0 = yOuter + dir * LEG / 2;
     const yS = (yS0 - pt[1]) * (yS0 - yb) < 0 && Math.abs(yS0 - pt[1]) > 6 ? yS0 : (pt[1] + yb) / 2;
@@ -1362,6 +1390,7 @@ function drawInline(sc, band, B, xc, Y, at) {
     }
     const xm = x + s.len / 2, e = s.e;
     { const [near, far] = sidesOf(sc.X.S, e.id); port(sc.X, e.id, near, x, yr); port(sc.X, e.id, far, x + s.len, yr); }
+    if (isHyb(e)) { hybOn(sc, e, o, x, yr, 1, hybAt(sc.X, B.bay, e, 1, v => lw(hybTag(sc, o)(v), FS.el) + 2), true); x += s.len; continue; }
     sc.pick(x, yr - 3, x + s.len, yr + 3, e.id);
     // The station is widened to fit its tag; the conductor runs on to the symbol's own leads
     const h = (SLEN[e.type] || 6) / 2;
@@ -1379,7 +1408,7 @@ function drawInline(sc, band, B, xc, Y, at) {
   }
   sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
   at(A.far.bus, x, 'R');
-  const ytx = yr + (B.st.some(s => DEFS[s.e.type] && DEFS[s.e.type].role === 'shunt') ? 14 : 8);
+  const ytx = yr + (B.st.some(s => DEFS[s.e.type] && DEFS[s.e.type].role === 'shunt') ? 14 : B.st.some(s => isHyb(s.e)) ? 17 : 8);
   sc.txt(xc, ytx, B.title, FS.bay, 'sd-sb', 'middle', o);
   if (sc.X.prot && B.boxes.length) {
     // Beside each other under the bay, fed from its CT
@@ -1767,7 +1796,7 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null, stat = null) 
   const word = s => st ? say(s, Object.assign({}, st, { case: 'mixed' })) : s;
   for (const p of prims) if (p.t === 'pk' && !print) out.push('<rect class="sd-pick"' + dat(p) + ' x="' + X(p.x0) + '" y="' + Y(p.y0) + '" width="' + f2((p.x1 - p.x0) * k) + '" height="' + f2((p.y1 - p.y0) * k) + '"/>');
   for (const p of prims) {
-    if (p.t === 'pl') out.push('<polyline class="' + p.cls + is(p) + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
+    if (p.t === 'pl') out.push('<polyline class="' + p.cls + is(p) + '"' + dat(p) + ' points="' + P(p.pts) + '"' + sw(p.cls) + (p.dash === 'dd' ? ' stroke-dasharray="' + (print ? [2.4, 0.7, 0.4, 0.7].map(v => f2(v * k)).join(' ') : '6 2 1 2') + '"' : p.dash ? ' stroke-dasharray="' + (print ? f2(1.4 * k) + ' ' + f2(0.9 * k) : '3 2') + '"' : '') + '/>');
     else if (p.t === 'pg') out.push('<polygon class="' + p.cls + is(p) + '"' + dat(p) + ' points="' + P(p.pts) + '"/>');
     else if (p.t === 'c') out.push('<circle class="' + p.cls + is(p) + '"' + dat(p) + ' cx="' + X(p.c[0]) + '" cy="' + Y(p.c[1]) + '" r="' + f2(p.r * k) + '"' + (p.bare ? ' stroke="none"' : p.cls === 'sd-dot' ? '' : sw(p.cls)) + '/>');
     else if (p.t === 'tx') out.push('<text class="' + p.cls + '"' + dat(p) + ' x="' + X(p.x) + '" y="' + Y(p.y) + '" text-anchor="' + p.anchor + '" font-size="' + f2(p.size * k * ts) + '"' + (p.rot ? ' transform="rotate(' + p.rot + ' ' + X(p.x) + ' ' + Y(p.y) + ')"' : '') + '>' + esc(word(p.s)) + '</text>');
@@ -1778,7 +1807,7 @@ export function sldSvg(prims, k, ox, oy, print, ts = 1, st = null, stat = null) 
 /* ---- The key to the symbols, for the sheet's side column ----------------------------------- */
 const KEY = [
   ['bus', 'Busbar'], ['cb', 'Circuit breaker'], ['cbo', 'Circuit breaker, normally open'], ['ds', 'Disconnector'],
-  ['dso', 'Disconnector, normally open'], ['es', 'Earthing switch'], ['esc', 'Earthing switch, normally closed'],
+  ['dso', 'Disconnector, normally open'], ['hyb', 'Hybrid switchgear module'], ['es', 'Earthing switch'], ['esc', 'Earthing switch, normally closed'],
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
@@ -1797,7 +1826,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
   rows.slice(0, n).forEach(([k, name], i) => {
     const yc = y + i * rowH + rowH / 2 - 1;
     if (k === 'bus') sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], C_BUS);
-    else if (['cb', 'ds'].includes(k)) series(sc, k, V(xs, yc, s), undefined, 0, true);
+    else if (['cb', 'ds', 'hyb'].includes(k)) series(sc, k, V(xs, yc, s), undefined, 0, true);
     else if (k === 'wd') { series(sc, 'cb', V(xs, yc, s), undefined, 0, true); plugs(sc, V(xs, yc, s)); }
     else if (['cbo', 'dso'].includes(k)) series(sc, k.slice(0, 2), V(xs, yc, s));
     else if (['ct', 'lt'].includes(k)) series(sc, k, V(xs, yc, s));
