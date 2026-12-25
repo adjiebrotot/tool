@@ -933,7 +933,7 @@ function endLen(E) {
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && E.tx.it.type;
-    if (t === 'hfilter') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + filterSym(null, 0, 0, 1, E.tx.R.P) + 2;
+    if (t === 'hfilter') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + filterSym(null, 0, 0, 1, E.tx.R.P) + 2 + (E.d.draw && E.d.draw.prot ? 14 : 0);
     return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : 8);
   }
   return (E.endType === 'cable' ? 11.5 : 7) + 2 + names * LINE;
@@ -1558,7 +1558,7 @@ function filterSym(sc, x, y, dir, P, o, k = 1) {
     coil(0, b); b += 5.7; pl([[0, b - 1.2], [0, b]]); dot(b);
     if (T === 'double') { const m = (b0 + b) / 2; cap(-4.4, m - 0.6); pl([[0, b0], [-4.4, b0], [-4.4, m - 0.6]]); pl([[-4.4, m + 0.6], [-4.4, b], [0, b]]); }
     pl([[0, b0], [4.4, b0]]); pl([[4.4, b], [0, b]]); res(4.4, b0, b);
-    pl([[0, b], [0, b + 1.2]]); b += 1.2;
+    pl([[0, b], [0, b + 2]]); b += 2;
   }
   if (P.conn === 'estar') { if (sc) earth(sc, frame(...A(0, b), 0, dir, k), 0, o); return (b + 1.5) * k; }
   if (P.conn === 'star') { for (const a of [-1.3, 1.3]) pl([[0, b], [a, b + 0.9]]); return (b + 1.1) * k; }
@@ -1645,7 +1645,9 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   }
   const ys = Math.min(y, yEnd) + 2.6;
   if (lab) plateText(sc, x + px, ys, lab[0], lab[1], o);
-  if (lab && !loose) itemBox(sc, x + px + 42, Math.min(y, yEnd) + 1, it.type, o);
+  // (a filter's under its star point: beside it stand the bay's own boxes)
+  if (lab && !loose && it.type === 'hfilter') itemBox(sc, x + px, dir > 0 ? yEnd + 2 : yEnd - 14, it.type, o);
+  else if (lab && !loose) itemBox(sc, x + px + 42, Math.min(y, yEnd) + 1, it.type, o);
   sc.pick(x - 5, y, x + 5, yEnd, o);
   return yEnd;
 }
