@@ -293,7 +293,7 @@ export const CONTENT = {
     keys: ['mv', 'oil', 'coolers', 'pitch'],
     faq: [
       ['What is the difference between a STATCOM and an SVC?', 'An SVC switches capacitors and reactors with thyristors, so what it gives falls with the square of the voltage: at 80% voltage it is down to 64% of its Mvar. A STATCOM holds its current, so it still gives 80%. It also answers faster and takes less ground, because it needs no banks of capacitors and no filters.'],
-      ['How much space does a 100 Mvar STATCOM need?', 'About 43 × 18 m at 132 kV, with its coupling transformer and in a building. In containers it is 48 × 16 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter.'],
+      ['How much space does a 100 Mvar STATCOM need?', 'About 45 × 17 m at 132 kV, with its coupling transformer and in a building. In containers it is 50 × 15 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter.'],
       ['Does a STATCOM always need a transformer?', 'No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 26 to a branch, where the ±100 Mvar one behind its transformer has 18.'],
       ['Why does a STATCOM have charging resistors?', 'The capacitors in its cells are empty when it is switched on, and would draw a large current from the grid. The resistors limit it for the first few seconds. Then a breaker beside them closes and carries the current past them.'],
     ],

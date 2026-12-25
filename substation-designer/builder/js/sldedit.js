@@ -29,7 +29,7 @@ export { PLANT };
 const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
 PLANT_BAY.statcom = 'STATCOM';
 const nm = t => (DEFS[t] && (DEFS[t].short || DEFS[t].name)) || t;
-const lower = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+const lower = s => s && !/^[A-Z]{2}/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;   // (STATCOM stays as it is)
 
 /* ---- Where on the diagram --------------------------------------------------------------- */
 // The band (voltage level) a point is on, or the nearest
