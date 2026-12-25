@@ -150,10 +150,11 @@ function cap(g, p, r, a = UP) { new Detail(g).rev(p, a, [[-0.02, r + 0.004], [0.
 function elbow(g, p, r) { new Detail(g).sph(p[0], p[1], p[2], r + 0.012, 'alu'); }
 
 /* A piece of bay equipment as the library draws it, set down in this yard. Its x runs back to the
-   converter (-1) or out to the bay (1). Gives its terminals here, in the order of ys. */
+   converter (-1) or out to the bay (1). Its rating plate stays its own (plates.js reads it from `as`).
+   Gives its terminals here, in the order of ys. */
 function gear(g, type, given, c, ys, x, y = 0, yaw = 0) {
   const P = vals(type, given, c), out = DEFS[type].build(P, { c, ph: ys, W: c.W, live: [] }), W = xf([x, y, 0], yaw), as = { type, P, c };
-  for (const q of place(out.prims, [x, y, 0], yaw)) { delete q.mv; if (q.pic) q.as = as; g.p.push(q); }
+  for (const q of place(out.prims, [x, y, 0], yaw)) { delete q.mv; if (q.pic === 'np') q.as = as; if (q.pic !== 'label') g.p.push(q); }
   return out.term.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, W(v)])));
 }
 
@@ -190,10 +191,13 @@ function plant(P) {
     for (const [j, k] of [[-1, a], [1, b]]) inner.push({ i, j, k, y: y0 + j * e, out: wallBushing(g, y0 + j * e, Z.zw, B.wt, c, Ib) });
     const coils = side ? [[y0 - s2, Z.z0, -1], [y0 + s2, Z.z0, 1]] : [[y0, Z.zUp, -1], [y0, Z.z0, 1]];
     for (const [y, z, j] of coils) {
-      const up = !side && j < 0, t = coil(g, [xr, y, z], K, P.noise === 'all');
+      const up = !side && j < 0, t = coil(g, [xr, y, z], K, P.noise === 'all', side ? 0 : j);
       if (up) stackPosts(g, [xr, y], z, K, Z); else coilPosts(g, [xr, y], z, K, c);
-      // To the wall: from the foot of the upper half, the head of the lower one
-      const w = inner[inner.length - (j < 0 ? 2 : 1)].out, p = up ? [t.xi, y, t.zb] : [t.xi, y, t.zt];
+      // To the wall: from the foot of the upper half, the head of the lower one. A lead that drops to a
+      // container's bushing starts from a tube on the arm, clear of the lower half
+      const w = inner[inner.length - (j < 0 ? 2 : 1)].out;
+      let p = [...t.in, up ? t.zb : t.zt];
+      if (up && !hall) { const e = Npp + 0.12, a = t.dir, h = [p[0] + a[0] * e, p[1] + a[1] * e, p[2]]; g.tube([[p[0] - a[0] * 0.1, p[1] - a[1] * 0.1, p[2] + rb], [h[0], h[1], h[2] + rb]], rb, 'cond'); cap(g, [h[0], h[1], h[2] + rb], rb, [...a, 0]); p = h; }
       lead(g, sagged(p, w, 0.05), rb * 0.55, nb);
       // To the bus: a flexible lead from its post, up a tube first to the head of an upper half
       const yl = y0 + j * s2, q = up ? [t.xo, y, t.zt] : [t.xo, y, t.zb];
@@ -240,7 +244,7 @@ function plant(P) {
     xT = xf0 + T.bund.bx + 1.75;                                                      // (the valve pit of the bund stands between it and the fence)
     if (!wall) xT = Math.max(xT, oilClearance(P.oil).other + 0.1 + tP.W / 2 + 0.6);
     const as = { type: 'tx', P: tP, c: classOf(P.hv), mass: T.mass }, move = xf([xT, 0, 0], 0);
-    for (const q of place(T.prims, [xT, 0, 0], 0)) { if (q.pic) q.as = as; g.p.push(q); }
+    for (const q of place(T.prims, [xT, 0, 0], 0)) { if (q.pic === 'np') q.as = as; g.p.push(q); }
     hvT = T.term.hv.map(move);
     const lv = T.term.lv.map(move);
     ys.forEach((y, k) => lead(g, sagged(lv[k], [xa + 0.12, y, zc], 0.045, 14), rt * 0.55, Il > 1600 ? 2 : 1));
@@ -306,8 +310,9 @@ function wallBushing(g, y, z, wt, c, I) {
 /* ---- The phase reactors ------------------------------------------------------------------------- */
 /* An air core coil: aluminium wound in resin, in concentric packages with cooling ducts between them,
    between two spiders of blades on edge that carry the current in and out. p the middle of its foot.
-   xo, xi: where its leads land on the arms to the bus and to the wall; zb, zt: the pads at foot and head. */
-function coil(g, p, K, hood) {
+   turn: the arm to the wall is the next one to the side (-1, 1) from the middle. xo and in: where its leads
+   land on the arms to the bus and to the wall, dir the way that arm points; zb, zt: the pads at foot and head. */
+function coil(g, p, K, hood, turn = 0) {
   const d = new Detail(g), [x, y, z] = p, R = K.D / 2, H = K.H, wind = 0.034, duct = 0.03, arms = 12, bl = 0.09, a0 = i => i * 2 * Math.PI / arms;
   flat(g.cyl(x, y, z, R, H, 'coil')).bore = R - wind;
   for (let i = 0; i < K.packs; i++) d.cyl(x, y, z, R - i * (wind + duct), H, 'enamel').bore = R - i * (wind + duct) - wind;
@@ -323,8 +328,8 @@ function coil(g, p, K, hood) {
     d.box(x + q * Math.cos(a), y + q * Math.sin(a), z + 0.004, duct, 0.014, H - 0.004, 'sign', a);
     if (!(i % 2)) d.box(x + (R + 0.006) * Math.cos(b), y + (R + 0.006) * Math.sin(b), z, 0.008, 0.05, H, 'sign', b);
   }
-  const tz = [z - bl / 2, z + H + bl / 2];
-  for (const v of tz) for (const s of [-1, 1]) bolts(g, palm(g, [x + s * (R + 0.01), y, v], [s, 0, 0], UP, 0.15, 0.12, 0.014), UP, 0.012);
+  const tz = [z - bl / 2, z + H + bl / 2], ai = Math.PI - turn * Math.PI / 6, dir = [Math.cos(ai), Math.sin(ai)];
+  for (const v of tz) for (const a of [[1, 0], dir]) bolts(g, palm(g, [x + a[0] * (R + 0.01), y + a[1] * (R + 0.01), v], [...a, 0], UP, 0.15, 0.12, 0.014), UP, 0.012);
   // A sound shield: a glass fibre drum round it, open at foot and head for the air, held off the coil on brackets
   if (hood) {
     const r = R + 0.16, h0 = z - 0.02, h = H + 0.1;
@@ -333,7 +338,7 @@ function coil(g, p, K, hood) {
     for (let i = 0; i < 6; i++) { const a = a0(2 * i + 1); for (const v of [z + 0.1, z + H - 0.1]) d.box(x + (R + 0.085) * Math.cos(a), y + (R + 0.085) * Math.sin(a), v, 0.17, 0.05, 0.03, 'sign', a); }
     flat(g.cyl(x, y, h0, r + 0.03, h, 'paint'));
   }
-  return { xo: x + R + 0.11, xi: x - R - 0.11, zb: tz[0] + 0.012, zt: tz[1] + 0.012 };
+  return { xo: x + R + 0.11, in: [x + dir[0] * (R + 0.11), y + dir[1] * (R + 0.11)], dir, zb: tz[0] + 0.012, zt: tz[1] + 0.012 };
 }
 const around = (K, n, f) => { for (let i = 0; i < n; i++) { const a = (i + 0.5) * 2 * Math.PI / n; f(K.D * 0.36 * Math.cos(a), K.D * 0.36 * Math.sin(a), a); } };
 const postsOf = K => (K.D > 1.6 ? 8 : 6);
@@ -376,7 +381,7 @@ function yard(g, { x0, x1, yF, yb, gate, gaps }) {
     for (let i = 0; i < k; i++) {
       // (the panels at the front corners are glass fibre)
       const p = on((i + 0.5) / k), w = L / k - 0.08, grp = out[0] && k > 2 && (i === 0 || i === k - 1), S = (u, v) => (al ? [u, v] : [v, u]);
-      if (grp) { g.box(p[0], p[1], 0.08, ...S(w, 0.03), fh - 0.12, 'sign').only3d = true; flat(g.box(p[0], p[1], 0.08, ...S(w, 0.03), fh - 0.12, 'fence')); for (const v of [0.35, 1.2, 2.05]) d.box(p[0], p[1], v, ...S(w, 0.05), 0.05, 'paint'); }
+      if (grp) { g.box(p[0], p[1], 0.08, ...S(w + 0.02, 0.03), fh - 0.12, 'sign').only3d = true; flat(g.box(p[0], p[1], 0.08, ...S(w + 0.02, 0.03), fh - 0.12, 'fence')); for (const v of [0.35, 1.2, 2.05]) d.box(p[0], p[1], v, ...S(w + 0.02, 0.05), 0.05, 'paint'); }
       else { g.box(p[0], p[1], 0.05, ...S(w + 0.08, 0.03), fh - 0.1, 'fence'); d.cylAx([...on(i / k), fh - 0.05], [...on((i + 1) / k), fh - 0.05], 0.02, 'galv'); }
     }
     if (out[0] || out[1]) { const p = on((Math.floor(k / 2) + 0.5) / k); placard(g, [p[0] + out[0] * 0.02, p[1] + out[1] * 0.02, 1.6], [...out, 0], 0.45, 0.3, 'hv', { back: 'sign' }); }
@@ -595,7 +600,7 @@ function containers(g, P, Z, { S, s2, wall, labels }) {
   // Set against a fire wall where there is one: past the containers each way and over them
   if (wall) fireWall(g, d, -0.15, 0.3, 2 * half + 2, F + CH + 1.0);
   if (one) {
-    container(g, d, { cx: x0 - CW / 2, cy: 0, L: L1, W: CW, H: CH, F, ax: 'y', door: 1, end: 1, ac: [-L1 / 4, L1 / 4], tag: true });
+    container(g, d, { cx: x0 - CW / 2, cy: 0, L: L1, W: CW, H: CH, F, ax: 'y', door: 1, end: 1, ac: [0.6, L1 / 4 + 0.8], tag: true });
     // One row to a branch along the back of it, the string up and down the two tiers
     const cols = clamp(Math.ceil(nc / 2), 2, Math.floor((S - 0.35) / CELL.p));
     for (const y of [-S, 0, S]) ends.push(cellRow(g, { ax: 'y', u0: y - cols * CELL.p / 2, dir: 1, v: x0 - CW + 0.85, front: 1, cols, T: 2, n: Math.min(nc, 2 * cols), z0: F + 0.12, c: low }));
@@ -682,7 +687,7 @@ function container(g, d, { cx, cy, L, W, H, F, ax, door, end, ac = [], roofAc, t
     d.tube([[...out(1.14, 0.67), F + 1.05], [...out(1.18, 0.47), F + 1.02], [...low, 1.05], [...low, 0]], 0.021, 'galv');
   }
   if (plate) placard(g, [...P(end * (L / 2 + 0.006), -W / 2 + 0.42), F + 1.6], uDir.map(v => v * end || 0), 0.42, 0.3, 'np', { back: 'steelw' });
-  if (tag) placard(g, [...P(L / 2 - (ax === 'x' ? 0.8 : 1.2), W / 2 + 0.004), F + H - 0.55], vDir, 0.9, 0.3, 'label');
+  if (tag) placard(g, [...P(L / 2 - (ax === 'x' ? 0.8 : 1.2), W / 2 + 0.004), F + H - 0.55], vDir, 0.9, 0.3, 'label', { back: 'sign' });
   // Air conditioners on the long side away from the reactors, or on the roof
   for (const u of ac) {
     const o = P(u, -W / 2), nn = vDir.map(v => -v || 0), f = face(g, [o[0], o[1], F + 0.6], nn), on = k => [o[0] + nn[0] * k, o[1] + nn[1] * k, F + 1.9];

@@ -170,7 +170,7 @@ const tstr = (v, d) => typeof v === 'string' && v.trim() ? v.trim() : d;
 /* ---- What a placard says -------------------------------------------------------------------- */
 /* The picture of placard q (a prim with pic) in design X. Plain data: its JSON is its key. */
 export function picSpec(q, X) {
-  const k = q.pic, R = ownerOf(X, q.o), t = typeOf(R);
+  const k = q.pic, R = q.as || ownerOf(X, q.o), t = typeOf(R);   // (as: a piece another one carries, a STATCOM's transformer)
   const w = Math.round(q.s[0] * 1000) / 1000, h = Math.round(q.s[2] * 1000) / 1000, base = { k, w, h };
   if (SIGN_TXT[k]) return Object.assign(base, { fam: X.fam, txt: SIGN_TXT[k][X.id ? 'id' : 'en'].map(s => X.id ? s : en(X, s)) });
   switch (k) {
