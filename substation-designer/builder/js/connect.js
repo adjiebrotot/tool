@@ -47,6 +47,7 @@
      marshalling kiosk                       base   control and LV cables
      standby generator                       g      its terminal box: LV cable
      anything with a cubicle                 base (bay equipment), mb (a marshalling box), aux: control cable
+     fire wall, noise wall, barrier fence    pe alone: they carry no circuit
      anything on the ground                  base (bay equipment), pe (its earth stud): earth conductor
 
    How many (SLOTS). A terminal is rated for the pull and the current of the conductor on it (IEC
