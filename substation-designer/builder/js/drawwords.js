@@ -102,6 +102,9 @@ const ID = new Map([
   ['control building', 'Gedung kontrol'], ['control and relay building', 'Gedung kontrol dan rele'], ['control and relay rooms', 'Ruang kontrol dan rele'],
   ['relay and control', 'Rele dan kontrol'], ['lv supplies', 'Suplai tegangan rendah'], ['lvac and dc', 'Suplai AC dan DC'], ['battery', 'Baterai'],
   ['telecom', 'Telekomunikasi'], ['standby diesel generator', 'Genset diesel cadangan'], ['diesel generator', 'Genset diesel'], ['arc gas duct', 'Saluran buang gas busur api'],
+  // The STATCOM: the plant and its parts named on the plan
+  ['statcom', 'STATCOM'], ['statcom protection', 'Proteksi STATCOM'], ['coupling transformer', 'Trafo kopling'], ['mv yard', 'Switchyard MV'], ['phase reactors', 'Reaktor fasa'],
+  ['valve hall', 'Valve hall'], ['converter', 'Konverter'], ['cooling plant', 'Sistem pendingin'], ['dry coolers', 'Dry cooler'], ['control', 'Kontrol'],
   // Bays and panels
   ['future bay', 'Bay rencana'], ['future bay (space kept)', 'Bay rencana (lahan disiapkan)'], ['future diameter', 'Diameter rencana'],
   ['bus coupler', 'Kopel'], ['transfer coupler', 'Kopel transfer'], ['bus riser', 'Bus riser'], ['bus tie', 'Bus tie'], ['main bus', 'Busbar utama'],
@@ -159,6 +162,7 @@ for (const [en, id] of Object.values(FOUND)) ID.set(en.toLowerCase(), id);
 // Names the tool gives (a bay, a busbar, a switchyard), which a reader may have kept
 const ID_NAMES = [
   [/^line (\d+)$/i, 'Penghantar $1'], [/^transformer (\d+)$/i, 'Trafo $1'], [/^feeder (\d+)$/i, 'Penyulang $1'], [/^incomer (\d+)$/i, 'Incoming $1'], [/^cable (\d+)$/i, 'Kabel $1'], [/^stand-alone (\d+)$/i, 'Peralatan nonbay $1'],
+  [/^statcom (\d+)$/i, 'STATCOM $1'],
   [/^bus section$/i, 'Bus section'], [/^bus section (\d+)$/i, 'Busbar seksi $1'], [/^bus coupler$/i, 'Kopel'], [/^transfer coupler$/i, 'Kopel transfer'],
   [/^busbar vt (\d+)$/i, 'PT busbar $1'], [/^station service (\d+)$/i, 'Pemakaian sendiri $1'], [/^future bay (\d+)$/i, 'Bay rencana $1'], [/^future bay$/i, 'Bay rencana'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],

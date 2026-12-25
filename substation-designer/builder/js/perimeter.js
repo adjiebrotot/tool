@@ -634,6 +634,11 @@ function openGround(d, S) {
     const lo = k => Math.min(...two.map(q => q[k] - q[k + 2] / 2)), hi = k => Math.max(...two.map(q => q[k] + q[k + 2] / 2));
     pits.push([(lo(0) + hi(0)) / 2, (lo(1) + hi(1)) / 2, hi(0) - lo(0), hi(1) - lo(1)]);
   }
+  // (a STATCOM's ground whole, with the open places in its yard)
+  for (const R of Object.values(S.items || {})) if (R.item.type === 'statcom' && R.out.foot) {
+    const f = R.out.foot, q = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => R.toWorld([a * f.x, b * f.y, 0])), of = (k, m) => m(...q.map(p => p[k]));
+    pits.push([(of(0, Math.min) + of(0, Math.max)) / 2, (of(1, Math.min) + of(1, Math.max)) / 2, of(0, Math.max) - of(0, Math.min), of(1, Math.max) - of(1, Math.min)]);
+  }
   return Object.assign(groundWays(d, S), {
     clear: (x, y, m) => !on(x, y, m) && !pits.some(q => Math.abs(x - q[0]) < q[2] / 2 + m && Math.abs(y - q[1]) < q[3] / 2 + m), under: (x, y, h) => over(x, y, 0, b => b[3] < h + N),
     swing: (x, y) => gates.some(g => { const v = sub([x, y], g.p); return Math.abs(dot(v, g.u)) < g.W / 2 + 0.5 && Math.abs(dot(v, g.n)) < (g.P.kind === 'slide' ? 1 : g.P.kind === 'swing2' ? g.W / 2 : g.W) + 0.8; }),
@@ -651,7 +656,7 @@ export function clearWatch(d, S, d0, S0) {
     if (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h))) continue;
     const alone = (x, y) => !d.items.some(i => i !== it && WATCH.has(i.type) && Math.hypot(i.x - x, i.y - y) < 2), home = sdist([it.x, it.y], FP) > 0;
     let to = null;
-    for (let r = 1; r <= 12 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
+    for (let r = 1; r <= 30 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
       const x = it.x + r * Math.cos(k * Math.PI / 8), y = it.y + r * Math.sin(k * Math.PI / 8);
       if (!bad(G, x, y, h, 0.8) && !G.rects.some(q => G.inRect(q, x, y, 0.8)) && !G.onBend(x, y, 1) && !G.swing(x, y) && alone(x, y) && (!home || sdist([x, y], FP) > 2.9)) to = [x, y];
     }

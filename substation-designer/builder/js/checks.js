@@ -30,6 +30,7 @@ import { busesOf } from './conductors.js';
 import { fencedOff, livePts, barriers, minHeight } from './fencing.js';
 import { settle, deviations } from './findings.js';
 import { PERIMETER, WATCH } from './perimeter.js';
+import { statcomIssues } from './parts/statcom.js';
 
 const mm = v => Math.round(v * 1000);
 const m2 = v => (Math.round(v * 100) / 100).toFixed(2);
@@ -88,6 +89,7 @@ export function runChecks(S, d, rules = ruleIssues(d, S)) {
   const foot = R => footprint(R);
   for (const R of items) {
     const it = R.item, P = R.P;
+    if (it.type === 'statcom') for (const f of statcomIssues(P, it.desig || R.defn.desig)) add(f.rule, f.level, it.id, f.title, f.text, f.ref);
     if (isOily(it.type) || it.type === 'gab') {
       const hvY = insulationAt(d, P.hv), sfH = safety(hvY);
       const hvTop = Math.min(...(R.term.hv || []).map(t => t[2]));

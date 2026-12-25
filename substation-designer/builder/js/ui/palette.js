@@ -49,6 +49,7 @@ const DESC = {
   tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
+  statcom: ['', 'static synchronous compensator SVC FACTS VSC converter Mvar reactive voltage control'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
   zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
   aux: ['', 'auxiliary station service supply'],
@@ -111,6 +112,7 @@ const SLD_PARTS = {
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
   tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
+SLD_PARTS.tx.splice(4, 0, ['statcom', 'STATCOM']);
 // The single line diagram's list: electrical parts only
 export function sldEntries() {
   const out = [

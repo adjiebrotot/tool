@@ -143,6 +143,13 @@ export function statcomIssues(P, tag) {
   return out;
 }
 
+// Its line in the equipment schedule, and what it adds to the civil works: fire walls and paving, m2
+export function statcomSpec(P, out) {
+  const own = ownTx(P), n = v => Math.round(v).toLocaleString('en');
+  return '±' + P.mvar + ' Mvar, ' + P.hv + ' kV, ' + (own ? 'converter at ' + P.mv + ' kV' : 'no transformer') + ', in ' + (P.house === 'hall' ? 'a building' : 'containers') + ', ' + (out && out.plan ? out.plan.cells : cellsOf(P)) + ' cells a branch, ' + P.coolers + ' dry coolers' + (own ? ', ' + n(P.oil) + ' L oil' : '');
+}
+export const statcomWorks = (P, out) => ({ wall: (out.works && out.works.wall) || 0, paved: (out.works && out.works.paved) || 0 });
+
 const flat = q => { q.only2d = true; return q; };
 // A conductor of n tubes side by side, 0.1 m apart across the way it runs
 function lead(g, pts, r, n = 1) {
@@ -281,6 +288,8 @@ function plant(P) {
     prims: place(g.p, [-m, 0, 0], 0), term: { hv: hvT.map(back) }, foot: { x: r2((x9 - x8) / 2), y: r2(Yf) }, mb: back(B.mb),
     labels: labels.map(l => ({ text: l.text, at: back(l.at) })), oil: own ? P.oil : 0,
     plan: { cells: cellsOf(P), coil: K, loss: lossOf(P.mvar), fans: fansOf(P.mvar), kv, amps: Ib, coolers: C.n, S, wall: -m, zw: Z.zw },
+    // (the building's slab, containers stand over the rock; the bund's own paving is counted with it)
+    works: { paved: hall ? r2(2 * B.front * -B.back) : 0, wall: r2((B.wall ? 2 * B.wall.y * B.wall.h : 0) + (own && P.fw !== 'none' ? (P.fw === 'both' ? 2 : 1) * (2 * T.bund.bx + 1.2) * tP.fwH : 0)) },
   };
   if (own) {
     const h = tP.W / 2 + 0.6;
@@ -540,7 +549,7 @@ function building(g, P, Z, { S, wall, labels }) {
   d.cyl(mb[0], mb[1], -0.05, 0.05, F + 0.36, 'steelw');
 
   return {
-    half: r2(W / 2 + 1.85), front: W / 2, back: xe, wt, wall: wall ? { x: -wt / 2, y: W / 2 + ov } : null, gaps: [], mb: [mb[0], mb[1] + 0.2, 0], pipes: [xe, ypl], pz: F, width: W,
+    half: r2(W / 2 + 1.85), front: W / 2, back: xe, wt, wall: wall ? { x: -wt / 2, y: W / 2 + ov, h: Hf } : null, gaps: [], mb: [mb[0], mb[1] + 0.2, 0], pipes: [xe, ypl], pz: F, width: W,
     // From a bushing's inner end to the first cell of its row, by a corner over the aisle
     join(inner) { for (const q of inner) { const p = [-wt - 0.24 - 0.85 * c.ins, q.y, Z.zw], e = ends[q.i][q.j < 0 ? 0 : 1].first, x = e[0] + CC.p / 2 + 0.12; d.tube([p, [x, p[1], p[2]], [x, e[1], Math.max(e[2] + 0.2, p[2] - 0.6)], e], 0.035, 'alu'); } },
   };
@@ -660,7 +669,7 @@ function containers(g, P, Z, { S, s2, wall, labels }) {
   for (const s of [-1, 1]) d.box(mb[0] + s * 0.33, mb[1], 0.1, 0.06, 0.35, 0.45, 'galv');
   d.cyl(mb[0], mb[1], -0.05, 0.05, 0.62, 'steelw');
   return {
-    half: r2(Math.max(half + (one ? 2.0 : 0.6), Ls / 2 + 2.0)), front: half, back: xBack, wt, wall: wall ? { x: -0.15, y: half + 1 } : null,
+    half: r2(Math.max(half + (one ? 2.0 : 0.6), Ls / 2 + 2.0)), front: half, back: xBack, wt, wall: wall ? { x: -0.15, y: half + 1, h: F + CH + 1 } : null,
     gaps: one || wall ? [] : [[-S + CW / 2, -CW / 2], [CW / 2, S - CW / 2]], mb: [mb[0], mb[1] + 0.25, 0], pipes: [xBack, yb], pz: F + 0.12, width: Math.max(2 * half, Ls),
     join(inner) {
       for (const q of inner) {

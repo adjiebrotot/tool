@@ -1721,6 +1721,7 @@ export function createView3d(app, host, msg) {
       if (isTx(t)) { if (has(P.mva)) parts.push(ratings(t, P) + ' MVA'); if (has(P.hv) && has(P.lv)) parts.push(ratio(t, P) + ' kV'); }
       else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
+      else if (t === 'statcom') { if (has(P.mvar)) parts.push('±' + P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }
       parts.push(size);
       hud.focus({ name, state: '', sub: parts.join(' · '), op: '', dims: dimsOn });

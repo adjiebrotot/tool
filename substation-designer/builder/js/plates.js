@@ -76,6 +76,8 @@ const ROOMS = {
   lv:    { en: ['LV AC AND DC ROOM'], id: ['RUANG PANEL AC DAN DC'] },
   relay: { en: ['CONTROL AND RELAY ROOM'], id: ['RUANG KONTROL DAN RELE'] },
   swgr:  { en: ['SWITCHROOM', 'Danger: high voltage'], id: ['RUANG KUBIKEL', 'Bahaya tegangan tinggi'], pict: 'hv' },
+  valve: { en: ['VALVE HALL', 'Danger: high voltage'], id: ['VALVE HALL', 'Bahaya tegangan tinggi'], pict: 'hv' },
+  cool:  { en: ['COOLING PLANT ROOM'], id: ['RUANG SISTEM PENDINGIN'] },
 };
 
 // The rows of a rating plate: [English, Bahasa Indonesia]
@@ -109,6 +111,7 @@ const LBL = {
   fuse: ['Unit protection', 'Proteksi unit'], tcat: ['Temperature category', 'Kategori suhu'], prp: ['Prime power, PRP', 'Daya prime, PRP'],
   esp: ['Standby power, ESP', 'Daya standby, ESP'], pf: ['Power factor', 'Faktor daya'], speed: ['Speed', 'Putaran'], fuel: ['Fuel tank', 'Tangki bahan bakar'],
   supply: ['Rated voltage', 'Tegangan pengenal'], encl: ['Enclosure', 'Bahan panel'], core: ['Core', 'Inti'], wdg: ['Winding', 'Belitan'],
+  uconv: ['Converter bus voltage', 'Tegangan busbar konverter'], cells: ['Cells per branch', 'Jumlah sel per cabang'],
 };
 const TITLE = {
   tx: ['POWER TRANSFORMER', 'TRANSFORMATOR TENAGA'], tx3: ['THREE-WINDING TRANSFORMER', 'TRANSFORMATOR TENAGA TIGA BELITAN'], reactor: ['SHUNT REACTOR', 'REAKTOR SHUNT'], aux: ['AUXILIARY TRANSFORMER', 'TRAFO PEMAKAIAN SENDIRI'],
@@ -118,6 +121,7 @@ const TITLE = {
   cb: ['CIRCUIT BREAKER', 'PEMUTUS TENAGA (PMT)'], cbdt: ['CIRCUIT BREAKER, DEAD TANK', 'PEMUTUS TENAGA (PMT), DEAD TANK'],
   ds: ['DISCONNECTOR', 'PEMISAH (PMS)'], es: ['EARTHING SWITCH', 'PEMISAH TANAH (PMS TANAH)'], kiosk: ['MARSHALLING KIOSK', 'MARSHALLING KIOSK'],
   dg: ['DIESEL GENERATING SET', 'GENSET DIESEL'], cse: ['CABLE SEALING END', 'TERMINASI KABEL'],
+  statcom: ['STATCOM', 'STATCOM'],
 };
 const STD = { tx: 'IEC 60076-1', tx3: 'IEC 60076-1', reactor: 'IEC 60076-6', aux: 'IEC 60076-1', zig: 'IEC 60076-6', ner: 'IEEE C57.32', capbank: 'IEC 60871-1',
   ct: 'IEC 61869-2', vt: 'IEC 61869-3', cvt: 'IEC 61869-5', sa: 'IEC 60099-4', lt: 'IEC 60353', cb: 'IEC 62271-100', cbdt: 'IEC 62271-100',
@@ -129,6 +133,7 @@ const STD_US = { tx: 'IEEE C57.12.00', tx3: 'IEEE C57.12.00', reactor: 'IEEE C57
 const stdOf = (X, t) => (X.st && X.st.std === 'asme' && STD_US[t]) || STD[t] || '';
 const CODE = { tx: 'ATT', tx3: 'ATW', reactor: 'ATR', aux: 'ATD', zig: 'ATZ', ner: 'ANR', capbank: 'ACU', ct: 'AIC', vt: 'AIV', cvt: 'ACV', sa: 'ASA', lt: 'ALT',
   cb: 'ALB', cbdt: 'ADB', ds: 'ADS', es: 'AES', kiosk: 'AMK', dg: 'AGS', cse: 'ACS' };
+STD.statcom = 'IEC 62927'; STD_US.statcom = 'IEEE 1052'; CODE.statcom = 'ASV';
 // Values worded on the plate
 const VAL = {
   mineral: ['Mineral oil, IEC 60296', 'Minyak mineral, IEC 60296'], oltc: ['On-load, motor drive', 'OLTC, penggerak motor'],
@@ -139,6 +144,7 @@ const VAL = {
   solid: ['Star, neutral solidly earthed', 'Bintang, netral ditanahkan langsung'], ngr: ['Star, neutral through a reactor', 'Bintang, netral ditanahkan melalui reaktor'],
   fixed: ['Fixed', 'Tetap'], vsr: ['Variable, on-load', 'Dapat diatur saat berbeban'], cont: ['cont.', 'kontinu'], ss: ['Stainless steel', 'Baja tahan karat'],
   gs: ['Galvanised steel', 'Baja galvanis'], ps: ['Painted steel', 'Baja dicat'], al: ['Aluminium, powder coated', 'Aluminium powder coating'],
+  mmc: ['Delta, modular multilevel', 'Delta, modular multilevel'], diw: ['Deionised water, to outdoor air', 'Air deionisasi, dibuang ke udara luar'],
 };
 const L = (X, k) => X.id ? LBL[k][1] : en(X, LBL[k][0]);
 const dp = X => X.st.dec === ',' ? ',' : '.';
@@ -332,6 +338,12 @@ function plate(X, q, R, t) {
     const M = (R && R.out && R.out.mass) || {};
     if (M.total) { row('mOil', kg(X, M.oil * 1000)); row('mTot', kg(X, M.total * 1000)); row('mShip', kg(X, M.ship * 1000)); }
     dia = { v: 'YN' };
+  } else if (t === 'statcom') {
+    const mvar = +P.mvar || 100, own = P.tr !== 'none' || P.hv > 72.5, pl = (R && R.out && R.out.plan) || {};
+    top(nf(X, mvar) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'statcom'));
+    row('power', '±' + nf(X, mvar, 1) + ' Mvar'); row('volt', nf(X, P.hv, 1) + ' kV'); row('curr', nf(X, amps(mvar * 1000, P.hv), 1) + ' A');
+    if (own) row('uconv', nf(X, P.mv, 1) + ' kV');
+    row('freq', hz + ' Hz'); row('phases', '3'); row('conn', V(X, 'mmc')); row('cells', pl.cells); row('cooling', V(X, 'diw')); row('insHV', insTxt(X, insul(P.hv)));
   } else if (t === 'aux') {
     const kva = +P.kva || 500, lv = 0.4;
     top(nf(X, kva) + '/' + nf(X, P.hv)); row('std', stdOf(X, 'aux'));

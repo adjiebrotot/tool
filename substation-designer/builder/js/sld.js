@@ -29,6 +29,7 @@ import { liveWires, sidesOf, linkOf, wired, port, drawJoins } from './sldjoin.js
 import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
 import { say, pen, styleOf } from './drawstyle.js';
+import { ownTx } from './parts/statcom.js';
 
 const C_EQ = 'sd-eq sd-l', C_COND = 'sd-cond sd-l', C_BUS = 'sd-bus sd-l';
 const GAP = 1.8;            // between two stations along a bay
@@ -932,6 +933,7 @@ function endLen(E) {
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && E.tx.it.type;
+    if (t === 'statcom') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + statLen(ownTx(E.tx.R.P));
     return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : 8);
   }
   return (E.endType === 'cable' ? 11.5 : 7) + 2 + names * LINE;
@@ -1534,6 +1536,29 @@ function itemBox(sc, x, yt, type, o) {
   if (isTx(type)) drawBox(sc, x, yt, BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], null), o);
   else if (type === 'reactor') drawBox(sc, x, yt, BX('REACTOR PROTECTION', ['87R', '50/51', '63B'], null), o);
   else if (type === 'capbank') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
+  else if (type === 'statcom') drawBox(sc, x, yt, BX('STATCOM PROTECTION', ['87T', '50/51', '59', '46'], null), o);
+}
+
+/* A STATCOM in frame T, its supply coming in at 0: its coupling transformer where it has one, the phase
+   reactor and the converter, a box with the sign of a converter (IEC 60617: AC on one side of the
+   diagonal, DC on the other), the capacitor it holds its DC in under it. Gives how far it goes. */
+const statLen = own => (own ? 8.5 : 0) + 17.8;
+function statcomSym(sc, F, own, o) {
+  const T = F.T, s = F.s, b0 = own ? 8.5 : 0, k = b0 + 1 + 5 + 0.8, h = 3.8, m = k + h;
+  if (own) for (const b of [2.5, 6]) sc.circ(T(0, b), 2.5 * s, C_EQ, o);
+  sc.pl([T(0, b0), T(0, b0 + 1)], own ? C_EQ : C_COND, o);
+  sc.pl(bumps(F, b0 + 1, b0 + 6, 3), C_EQ, o);
+  sc.pl([T(0, b0 + 6), T(0, k)], C_EQ, o);
+  sc.pl([T(-h, k), T(h, k), T(h, k + 2 * h), T(-h, k + 2 * h), T(-h, k)], C_EQ, o);
+  sc.pl([T(-h, k + 2 * h), T(h, k)], C_EQ, o);
+  // (the waves and the two lines stand upright whichever way the bay goes)
+  const put = (p, l) => l.map(([u, v]) => [p[0] + u * s, p[1] + v * s]), a = T(-1.7, m - 1.8), d = T(1.9, m + 1.9);
+  sc.pl(put(a, Array.from({ length: 13 }, (_, i) => [-1.5 + 3 * i / 12, -0.65 * Math.sin(i / 12 * 2 * Math.PI)])), C_EQ, o);
+  for (const v of [-0.5, 0.5]) sc.pl(put(d, [[-1.2, v], [1.2, v]]), C_EQ, o);
+  const e = k + 2 * h;
+  sc.pl([T(0, e), T(0, e + 0.9)], C_EQ, o);
+  for (const b of [e + 0.9, e + 1.9]) sc.pl([T(-1.8, b), T(1.8, b)], C_EQ, o);
+  return e + 1.9;
 }
 
 /* An item on the end of a conductor at (x, y) going on in dir: a transformer (winding w0 met
@@ -1582,6 +1607,10 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     earth(sc, frame(x, y + dir * 9, 0, dir, 1), 0, o);
     yEnd = y + dir * 10.5;
     lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.hv)]];
+  } else if (it.type === 'statcom') {
+    sc.used.add('statcom');
+    yEnd = y + dir * statcomSym(sc, frame(x, y, 0, dir, 1), ownTx(P), o);
+    lab = [it.desig, ['±' + P.mvar + ' Mvar', ownTx(P) ? kvs(P.hv).replace(' kV', '') + '/' + kvs(P.mv) : kvs(P.hv)]];
   } else if (it.type === 'capbank') {
     sc.used.add('capbank');
     sc.pl([[x, y], [x, y + dir * 2]], C_COND, o);
@@ -1782,6 +1811,7 @@ const KEY = [
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
+  ['statcom', 'STATCOM'],
   ['zig', 'Earthing transformer, zigzag'],
   ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
   ['wd', 'Withdrawable, its isolating contacts'],
@@ -1810,6 +1840,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (k === 'zig') { sc.circ([xs, yc], 2.2, C_EQ); winding(sc, [xs, yc], 1.4, 'zn'); }
     else if (k === 'aux') { sc.circ([xs, yc - 1], 1.2, C_EQ); sc.circ([xs, yc + 0.8], 1.2, C_EQ); }
     else if (k === 'reactor') sc.pl(bumps(V(xs, yc - 1.8, s), 0, 7.5, 3), C_EQ);
+    else if (k === 'statcom') statcomSym(sc, V(xs, yc - 2.5, 0.31), false);
     else if (k === 'capbank') { sc.pl([[xs - 1.8, yc - 0.4], [xs + 1.8, yc - 0.4]], C_EQ); sc.pl([[xs - 1.8, yc + 0.6], [xs + 1.8, yc + 0.6]], C_EQ); sc.pl([[xs, yc - 2], [xs, yc - 0.4]], C_EQ); sc.pl([[xs, yc + 0.6], [xs, yc + 2]], C_EQ); }
     else if (k.startsWith('is-')) { sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], 'sd-cond sd-l sd-' + k); if (k === 'is-rm') sc.pl([[xs - 1.2, yc - 1.2], [xs + 1.2, yc + 1.2]], 'sd-rmx'), sc.pl([[xs - 1.2, yc + 1.2], [xs + 1.2, yc - 1.2]], 'sd-rmx'); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');
