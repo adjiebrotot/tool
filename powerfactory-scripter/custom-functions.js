@@ -28,7 +28,7 @@
      category : picker <optgroup> and samples-page grouping
      summary  : one line, what it returns and when to use it
      returns  : what lands in the CSV column
-     args     : [{ name, hint }], hint says which PF attribute to feed it
+     args     : [{ name, hint }], hint says which PowerFactory attribute to feed it
      tune     : constants the user is expected to edit (display only)
      study    : which Study Type it suits
      code     : the Python body, inserted into the editor verbatim

@@ -227,7 +227,7 @@ Conditional visibility is driven by the `.cond-hidden` CSS class (`display: none
   contingencyMode: {
     elementTypes: [            // array of element type rows
       {
-        query: "*.ElmLne",     // wildcard PF object query — all matched objects are candidates
+        query: "*.ElmLne",     // wildcard PowerFactory object query — all matched objects are candidates
         filterAttr: "",        // optional attribute to filter by (e.g. "e:Unom", "loc_name")
         filterOp: ">=",        // ">=" | "<=" | "==" | "!=" | ">" | "<"
         filterVal: "",         // numeric, plain string, or glob string (e.g. "North*")
@@ -555,7 +555,7 @@ Conditionally emits:
 
 Emits exactly one study runner function based on `studyType`:
 
-| `studyType` | Generated function | PF command objects used |
+| `studyType` | Generated function | PowerFactory command objects used |
 |---|---|---|
 | `steady_state` | `run_study_steady_state(app)` | `ComLdf` |
 | `harmonic` | `run_study_harmonic(app)` | `ComHldf` |
@@ -814,7 +814,7 @@ Contingency mode resolves PowerFactory elements at runtime using `GetCalcRelevan
 ### Element Type Rows
 
 Each row specifies:
-- **Element Query**: wildcard PF query (e.g. `*.ElmLne`, `*.ElmSym`)
+- **Element Query**: wildcard PowerFactory query (e.g. `*.ElmLne`, `*.ElmSym`)
 - **Filter Attribute**: optional attribute to filter candidates (e.g. `e:Unom`, `loc_name`)
 - **Operator**: comparison operator (numeric: `>=`, `<=`, `==`, `!=`, `>`, `<`; string/blacklisted: `==` or `!=` only)
 - **Filter Value**: numeric, plain string, or glob string (e.g. `North*` — case-insensitive fnmatch)
@@ -939,8 +939,8 @@ When these files are absent the tool works fully; smart autocomplete is simply u
 | `app.GetActiveProject()` | §3.1 | Checks | Verify active project |
 | `app.GetActiveStudyCase()` | §3.2 | Checks | Verify active study case |
 | `app.GetActiveScenario()` | §3.1 | Checks | Verify active operating scenario |
-| `app.Show()` / `app.Hide()` | §3.1 | Checks | Control PF window visibility |
-| `app.GetCalcRelevantObjects(query)` | §3.3 | Input resolution; attribute output; contingency candidate resolution | Resolve PF objects by class filter string |
+| `app.Show()` / `app.Hide()` | §3.1 | Checks | Control PowerFactory window visibility |
+| `app.GetCalcRelevantObjects(query)` | §3.3 | Input resolution; attribute output; contingency candidate resolution | Resolve PowerFactory objects by class filter string |
 | `app.GetFromStudyCase(classname)` | §3.2 | Study helpers; ElmRes access | Get or create object from active study case |
 | `app.GetOutputWindow()` | §3.9 | Dynamic study helpers | Access output window for clearing before simulation |
 | `outputWindow.Clear()` | §4 | Dynamic study helpers | Clear output window before each run |

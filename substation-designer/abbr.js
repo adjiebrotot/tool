@@ -19,7 +19,6 @@ SharedAbbr.glossary('substation-designer', {
   ONAF:  ['Oil Natural, Air Forced', 'transformer cooling with fans on the radiators'],
   ONAN:  ['Oil Natural, Air Natural', 'transformer cooling with no pumps or fans'],
   PLC:   ['Power Line Carrier', 'signals sent along the line conductors themselves, kept in the line by a line trap'],
-  SF6:   ['Sulphur Hexafluoride', 'the gas that quenches the arc in most high voltage breakers'],
   SLD:   ['Single Line Diagram', 'the circuit of the substation, one line standing for the three phases'],
   SIWV:  ['Switching Impulse Withstand Voltage', 'the switching surge the insulation is rated to withstand, from 300 kV up'],
   Um:    ['Highest voltage for equipment', 'the rated voltage IEC uses to set insulation levels, above the nominal'],
@@ -31,5 +30,5 @@ SharedAbbr.glossary('substation-designer', {
    an entry set to null takes the term off that page only. */
 SharedAbbr.glossary('substation-designer/builder', {
   AIS: null, BIL: null, CB: null, CT: null, CVT: null, GA: null, GIS: null, LIWV: null,
-  NER: null, ONAF: null, ONAN: null, SF6: null, SIWV: null, SLD: null, Um: null, VT: null,
+  NER: null, ONAF: null, ONAN: null, SIWV: null, SLD: null, Um: null, VT: null,
 });

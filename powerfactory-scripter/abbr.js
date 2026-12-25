@@ -7,7 +7,6 @@
 
 /* ── PowerFactory Scripter (and its samples page) ── */
 SharedAbbr.glossary('powerfactory-scripter', {
-  AC:   ['Alternating Current', 'the mains supply, where current reverses direction each cycle'],
   API:  ['Application Programming Interface', 'here, the PowerFactory Python folder a script imports from'],
   EMT:  ['Electromagnetic Transient', 'the instantaneous-value simulation. Slower than RMS, but it keeps switching and waveform detail'],
   HVDC: ['High Voltage Direct Current', 'a DC link used to move bulk power or tie two AC systems together'],
@@ -17,8 +16,6 @@ SharedAbbr.glossary('powerfactory-scripter', {
      would bury the terms that actually need explaining. So are N-1 and N-2:
      the page names the element count next to them every time they appear. */
   Op:   ['Operator', 'the comparison the filter applies to the value, such as = or >'],
-  'p.u.': ['per unit', 'a quantity scaled against its rated base, so 1.0 is nameplate'],
-  PF:   ['PowerFactory', 'the DIgSILENT PowerFactory power system simulator'],
   RMS:  ['Root Mean Square', 'the phasor-domain dynamic simulation, fast enough for stability studies'],
   SG:   ['Synchronous Generator', 'the rotating machine most large power stations use'],
   THD:  ['Total Harmonic Distortion', 'how much harmonic content distorts a waveform, as a share of the fundamental']

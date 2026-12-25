@@ -8,7 +8,6 @@
 /* ── WEM Constraint Checker (Western Australian electricity market) ── */
 SharedAbbr.glossary('wemconstraint-checker', {
   LHS: ['Left-Hand Side', 'the flow side of the constraint equation, what is actually flowing'],
-  MW:  ['Megawatt', 'a million watts of active power'],
   RHS: ['Right-Hand Side', 'the limit side of the constraint equation, what the flow has to stay under'],
   WEM: ['Wholesale Electricity Market', 'the Western Australian electricity market']
 });

@@ -196,8 +196,8 @@ use-progress-bar: Use progress bar (tqdm)
 open-pf-window: Open PowerFactory window
   Checkbox: true or false. Default false.
   Open the PowerFactory window while the script runs (slower). Off by default.
-  Tip on the page: Show the PF GUI (app.Show()) while running. Default is headless (app.Hide()) for
-  speed.
+  Tip on the page: Show the PowerFactory GUI (app.Show()) while running. Default is headless
+  (app.Hide()) for speed.
 save-intermediate: Save intermediate results every X minutes
   Checkbox: true or false. Default false.
   Save the results every save-interval-minutes while a long run goes on, so a stop does not lose

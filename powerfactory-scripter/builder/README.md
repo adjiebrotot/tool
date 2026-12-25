@@ -350,7 +350,7 @@ and `# @end`. `runtime-loader.js` reads them, resolves needs transitively, dedup
 collects every top-level name for the reserved set. `_audit/runtime/live/loader.py` does the same in
 Python and statically checks every section (needs, docstrings, ASCII, each section loads alone).
 
-## 7. PowerFactory facts the code relies on (verified live on PF 2024)
+## 7. PowerFactory facts the code relies on (verified live on PowerFactory 2024)
 
 - Time attributes of `ComInc` / `ComSim` use the project's display unit (ms on some projects):
   they are always written in seconds through `SetAttributeModeInternal(1)`.

@@ -191,7 +191,7 @@
       </div>
       <div class="section-body">
         <div class="form-row">
-          <label>API Path <span class="tip-icon" data-tip="Path to the PF Python API folder containing powerfactory.pyd (Windows) or .so (Linux).">?</span></label>
+          <label>API Path <span class="tip-icon" data-tip="Path to the PowerFactory Python API folder containing powerfactory.pyd (Windows) or .so (Linux).">?</span></label>
           <div>
             <input type="text" id="pf-api-path" data-no-persist placeholder="C:\Program Files\DIgSILENT\PowerFactory 2022 SP1\Python\3.8" autocomplete="off" />
           </div>
@@ -248,7 +248,7 @@
       </div>
       <div class="section-body">
         <div class="info-box" id="input-info-box">
-          <span id="input-info-brief">Set PowerFactory object parameters before each simulation. Enter the object using its PF path and class (e.g. <code>Gen.ElmSym</code>) and the parameter to modify (e.g. <code>e:qgini</code>).</span>
+          <span id="input-info-brief">Set PowerFactory object parameters before each simulation: the object by its path and class (e.g. <code>Gen.ElmSym</code>), then the parameter (e.g. <code>e:qgini</code>).</span>
           <button class="info-more-toggle" onclick="toggleInfoExtra('input-info-extra', this)">More ▾</button>
           <div class="info-extra" id="input-info-extra">
             <code>GetCalcRelevantObjects()</code> resolves the object query; <code>SetAttribute()</code> writes the value before each run.<br/>
@@ -265,8 +265,8 @@
               <tr>
                 <th>#</th>
                 <th>Name <span class="tip-icon" data-tip="Python identifier used as the column header in the results CSV.">?</span></th>
-                <th>Object <span class="tip-icon" data-tip="PF object query (e.g. Gen.ElmSym, *.ElmDsl). Wildcards match all objects of that class.">?</span></th>
-                <th>Attribute <span class="tip-icon" data-tip="Writable numeric/boolean PF parameter to set via SetAttribute() before each run (e.g. e:qgini, e:usetp).">?</span></th>
+                <th>Object <span class="tip-icon" data-tip="PowerFactory object query (e.g. Gen.ElmSym, *.ElmDsl). Wildcards match all objects of that class.">?</span></th>
+                <th>Attribute <span class="tip-icon" data-tip="Writable numeric/boolean PowerFactory parameter to set via SetAttribute() before each run (e.g. e:qgini, e:usetp).">?</span></th>
                 <th class="col-lb"><span class="th-two-line">Lower<br>Bound</span></th>
                 <th class="col-ub"><span class="th-two-line">Upper<br>Bound</span></th>
                 <th class="col-step"><span class="th-two-line" id="th-step-label">Step<br>Size</span> <span class="tip-icon" data-tip="Both bounds are included: lb=0, ub=10, step=0.5 gives [0, 0.5, …, 10]. Integer attributes have no step: pick Range or List here instead.">?</span></th>
@@ -294,7 +294,7 @@
           <button class="info-more-toggle" onclick="toggleInfoExtra('custom-info-extra', this)">More ▾</button>
           <div class="info-extra" id="custom-info-extra">
             <strong>Row 1 (Variable name):</strong> label cell <code>Variable name</code>, then one name per column.<br/>
-            <strong>Row 2 (Object):</strong> label cell <code>Object</code>, then PF query per column (e.g. <code>Grid.ElmTerm</code>).<br/>
+            <strong>Row 2 (Object):</strong> label cell <code>Object</code>, then PowerFactory query per column (e.g. <code>Grid.ElmTerm</code>).<br/>
             <strong>Row 3 (Attribute):</strong> label cell <code>Attribute</code>, then attribute name per column.<br/>
             <strong>Rows 4+ (Data):</strong> first cell = scenario label, then numeric values.<br/>
             Wildcard queries (e.g. <code>*.ElmSym</code>) apply the value to all matched objects simultaneously. Sheet name must be <code>Sheet1</code>.
@@ -321,7 +321,7 @@
           Specify one or more wildcard element queries. The script resolves all matching objects at runtime, then iterates through each contingency (N-1: one element tripped; N-2: two elements tripped simultaneously). A base case (all in service) is always included as the first run.
           <button class="info-more-toggle" onclick="toggleInfoExtra('contingency-info-extra', this)">More ▾</button>
           <div class="info-extra" id="contingency-info-extra">
-            <strong>Element Query:</strong> wildcard PF query (e.g. <code>*.ElmLne</code>, <code>*.ElmSym</code>).<br/>
+            <div><strong>Element Query:</strong> wildcard PowerFactory query (e.g. <code>*.ElmLne</code>, <code>*.ElmSym</code>).</div>
             <strong>Filter Attribute:</strong> optional attribute to filter resolved objects (e.g. <code>e:Unom</code>, <code>loc_name</code>).<br/>
             <strong>Filter Value:</strong> numeric (e.g. <code>66</code>), plain string, or wildcard string (e.g. <code>North*</code>, a case-insensitive glob).<br/>
             <strong>N-2 / Combine:</strong> when unchecked, pairs are formed within each element type only (line × line, generator × generator). When checked, pairs cross element types too.<br/>
@@ -333,7 +333,7 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Element Query <span class="tip-icon" data-tip="A wildcard PF query. Every object it matches becomes a contingency candidate, for example *.ElmLne.">?</span></th>
+                <th>Element Query <span class="tip-icon" data-tip="A wildcard PowerFactory query. Every object it matches becomes a contingency candidate, for example *.ElmLne.">?</span></th>
                 <th>Filter Attribute <span class="tip-icon" data-tip="Optional attribute to filter candidates (e.g. e:Unom, loc_name).">?</span></th>
                 <th>Op</th>
                 <th>Filter Value <span class="tip-icon" data-tip="A number (66), plain text, or a wildcard such as North*. Wildcard matching ignores case.">?</span></th>
@@ -371,8 +371,8 @@
           <span>Read results from PowerFactory after each simulation. <strong>Scalar</strong> reads a single value from any object; <strong>Timeseries</strong> captures a signal over time (dynamic studies only); <strong>Custom</strong> lets you write your own Python calculation.</span>
           <button class="info-more-toggle" onclick="toggleInfoExtra('output-info-extra', this)">More ▾</button>
           <div class="info-extra" id="output-info-extra">
-            <strong>Scalar</strong> uses <code>obj.GetAttribute()</code> on static result variables (e.g. <code>m:u1</code>, <code>c:loading</code>) after solving; check the PF result variable browser for available keys.<br/>
-            <strong>Timeseries</strong> requires a Dynamic RMS or EMT study type. Use the PF variable key (e.g. <code>m:u1</code>, <code>m:I:bus1</code>), the same as the result variable browser, not the descriptive label.<br/>
+            <strong>Scalar</strong> uses <code>obj.GetAttribute()</code> on static result variables (e.g. <code>m:u1</code>, <code>c:loading</code>) after solving; check the PowerFactory result variable browser for available keys.<br/>
+            <strong>Timeseries</strong> requires a Dynamic RMS or EMT study type. Use the PowerFactory variable key (e.g. <code>m:u1</code>, <code>m:I:bus1</code>), the same as the result variable browser, not the descriptive label.<br/>
             <strong>Custom Calculation</strong> arguments must be names of other defined Input or Output Variables. It must return exactly one scalar, and a value it could not read arrives as <code>None</code>. Pick a ready-made one from <strong>Insert a pre-made function</strong> above the editor, or see the <a href="samples/#custom-fn-library" target="_blank" rel="noopener">custom function library</a>.<br/>
             All variable names must be unique across inputs and outputs.
           </div>
@@ -469,7 +469,7 @@
         </div>
         <div class="checkbox-row">
           <input type="checkbox" id="open-pf-window" />
-          <label for="open-pf-window">Open PowerFactory window <span class="tip-icon" data-tip="Show the PF GUI (app.Show()) while running. Default is headless (app.Hide()) for speed.">?</span></label>
+          <label for="open-pf-window">Open PowerFactory window <span class="tip-icon" data-tip="Show the PowerFactory GUI (app.Show()) while running. Default is headless (app.Hide()) for speed.">?</span></label>
         </div>
         <div class="checkbox-row">
           <input type="checkbox" id="save-intermediate" onchange="onSaveIntermediateChange()" />

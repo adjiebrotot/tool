@@ -557,7 +557,7 @@ function buildElmResHelpers(cfg) {
 
   return `
 # ── ELMRES / TIMESERIES HELPERS ─────────────────────────────────
-# ElmRes results are read directly in-memory via the PF API.
+# ElmRes results are read directly in-memory via the PowerFactory API.
 # Workflow per simulation run:
 #   1. ensure_elmres_variables() — called ONCE before ComInc (registers variables)
 #   2. _read_elmres_inmemory()   — called per run: Load → FindColumn → GetValue → Release
@@ -932,7 +932,7 @@ function buildInputSpecs(cfg) {
     const fp = cfg.customMode.scenarioFilePath || 'SCENARIO_FILE_PATH_HERE';
     code += `# Custom mode: load scenario file (3-row header format)
 # Row 1 — Variable name: label cell ("Variable name"), then one name per variable column.
-# Row 2 — Object:        label cell ("Object"), then the PF object query per column.
+# Row 2 — Object:        label cell ("Object"), then the PowerFactory object query per column.
 # Row 3 — Attribute:     label cell ("Attribute"), then the attribute name per column.
 # Rows 4+ are data rows (one scenario per row; first cell is the scenario label).
 # Wildcard object queries (e.g. *.ElmSym) are supported: the value is applied to all
