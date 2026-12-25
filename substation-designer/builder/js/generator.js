@@ -361,7 +361,8 @@ export function generate(input, onValidated) {
     const dn = normalise(d);
     const S = buildLayout(dn, { drawingOnly: true });
     const findings = runChecks(S, dn);
-    const blocks = findings.filter(f => f.sev === 'error' || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
+    // (a vertical break's open blade is only reported: its yards are laid out as they were before that check)
+    const blocks = findings.filter(f => f.sev === 'error' && (f.code !== 'blade-up' || o.dsType === 'kn') || ['overlap','under-plinth','live-near','under-wire'].includes(f.code));
     fit.off = blocks.filter(f => SITE_RULES.has(f.code)).length;
     fit.bad = blocks.length - fit.off;
     fit.ok = !blocks.length && !fit.looseGate;
@@ -383,7 +384,7 @@ export function generate(input, onValidated) {
     o.txSize = best.txSize;
     best = attempt(o);
   }
-  // An open blade short of its room under a busbar: the bars hang higher, a step at a time
+  // An open knee type short of its room under a busbar: the bars hang higher, a step at a time
   for (let i = 0; i < 5 && best.barUp; i++) {
     const trial = attempt({ ...o, barUp: best.barUp });
     if (trial.fit.note || !trial.fit.ok && trial.fit.off + trial.fit.bad > best.fit.off + best.fit.bad) break;
@@ -514,7 +515,7 @@ function candidate(o, seen) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   yardFigures(y, o);
-  if (o.barUp && o.scheme !== 'mtb') y.fig.busZ = R2(c0.busZ + o.barUp);
+  if (o.barUp) y.fig.busZ = R2(c0.busZ + o.barUp);
   const sf = safety(y);
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
@@ -860,7 +861,7 @@ function buildBays(ctx) {
     const k = cols.findIndex(v => v && v.kind === 'section'), span = sectionSpan;
     y.buses.push({ id: 'u1', name: 'Bus section 1', s: 0, to: k - 1 }, { id: 'u2', name: 'Bus section 2', s: 0, from: k + span });
   } else if (S === 'dbb') y.buses.push({ id: 'u1', name: 'Bus 1', s: 0 }, { id: 'u2', name: 'Bus 2', s: S2 });
-  else if (S === 'mtb') y.buses.push({ id: 'u1', name: 'Main bus', s: 0, ...(o.barUp && { z: R2(c.busZ + o.barUp) }) }, { id: 'u2', name: 'Transfer bus', s: -S2 });
+  else if (S === 'mtb') y.buses.push({ id: 'u1', name: 'Main bus', s: 0 }, { id: 'u2', name: 'Transfer bus', s: -S2 });
   else y.buses.push({ id: 'u1', name: 'Main bus', s: 0 });
 
   const busOf = col => S === 'sbbs' ? (col < cols.findIndex(v => v && v.kind === 'section') ? 'u1' : 'u2') : 'u1';
@@ -1276,9 +1277,8 @@ function transformerSize(S, blocks) {
   }
   return Object.keys(size).length ? size : null;
 }
-// How much higher than its voltage's height the main yard's busbars have to hang for the open blades
-// under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
-// (beside a transfer busbar the main one alone: the bypasses keep their room to the steel)
+// How much higher than its voltage's height the main yard's busbars have to hang for the open knee
+// types under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
 function barUp(blocks, now) {
   const short = blocks.filter(f => f.code === 'blade-up').map(f => f.m[1] - f.m[0]);
   return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
@@ -2574,8 +2574,8 @@ function fitSite(ctx) {
           if (t.route && (!best || t.route.L < best.route.L)) best = t;
         }
         // What the network does not reach is tried once more with its turns closer together and one
-        // turn more, for a kiosk in a pocket of the plant or a lane narrower than the step
-        if (!best && step > 1) { step = 0.25; for (const t of todo) t.route = route(t.box, t.id, connected, t.bund, null); best = todo.filter(t => t.route).sort((a, b) => a.route.L - b.route.L)[0]; }
+        // turn more: a knee type's longer frame can leave a kiosk in a pocket of the plant
+        if (!best && step > 1 && y.dsType === 'kn') { step = 0.25; for (const t of todo) t.route = route(t.box, t.id, connected, t.bund, null); best = todo.filter(t => t.route).sort((a, b) => a.route.L - b.route.L)[0]; }
         if (!best) break;
         best.route.segs.forEach((s, i) => {
           const it = add('wc' + best.id + '_' + i, s[0], s[1], s[2], s[3], W, 'W2', 'off');
