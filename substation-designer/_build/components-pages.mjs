@@ -40,10 +40,11 @@ const lower = s => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slic
 const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 // What the elevation's callouts call a piece (components-place.mjs NAME), to leave its own out
-const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
+const NAME_OF = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', hyb: 'Hybrid module', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer', vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end', gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor', aux: 'Auxiliary transformer', bld: 'Control building', kiosk: 'Marshalling kiosk', fw: 'Fire wall', mast: 'Lightning mast', dg: 'Diesel generator' };
 // A line under the single line diagram symbol, per type
 const SLD_WORDS = {
   cb: 'The IEC 60617 circuit breaker, tagged Q0 in its bay.', cbdt: 'The same IEC 60617 circuit breaker as a live tank one, tagged Q0.',
+  hyb: 'The devices it holds, each with its own IEC 60617 symbol and tag, inside a dash-dot line. The key shows the breaker alone.',
   ds: 'The IEC 60617 disconnector, tagged Q1, Q2 or Q9 by where it stands.', es: 'The IEC 60617 earthing switch to earth, tagged Q8.',
   ct: 'The IEC 60617 current transformer on the line, tagged T1.', vt: 'The IEC 60617 voltage transformer to earth, tagged T5.',
   cvt: 'The capacitor voltage transformer to earth, tagged T5.', sa: 'The IEC 60617 surge arrester to earth, tagged F1.',
