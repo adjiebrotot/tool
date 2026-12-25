@@ -39,6 +39,7 @@ import './parts/lightning-mast.js';
 import './parts/power-transformer.js';
 import './parts/three-winding-transformer.js';
 import './parts/shunt-reactor.js';
+import './parts/synchronous-condenser.js';
 import './parts/fire-wall.js';
 import './parts/barrier.js';
 import './parts/capacitor-bank.js';

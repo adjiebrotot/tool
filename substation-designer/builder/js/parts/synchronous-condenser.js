@@ -31,7 +31,7 @@ import { Detail, bolts, boltCircle, placard, dial, gland, hatch } from './detail
 import { steel, heb, ipe, upn, rrect, strip } from './shapes.js';
 import { def, r2, Geo, riser, classOf, anchors, cabinet, DEFS } from './common.js';
 import { oilClearance } from '../classes.js';
-import { txDims, oilGeom, bushing, ratingPlate, handWheel, WT } from './power.js';
+import { txDims, oilGeom, bushing, ratingPlate, WT } from './power.js';
 import { fireWallGeom } from './fire-wall.js';
 import { TIP } from './cooling.js';
 import { clamp, swing, circle, panel } from './buildings.js';
@@ -143,6 +143,12 @@ export function syPlan(P) {
   // The hall's columns, about 6 m apart
   const nb = Math.max(2, Math.round(L / 6));
   O.cols = hall ? Array.from({ length: nb + 1 }, (_, i) => r2(clamp(O.x0 + L * i / nb, O.x0 + TW + 0.17, O.x1 - TW - 0.17))) : [];
+  if (P.cool === 'air') {
+    // The air's two ducts out of the machine's +y side, [x, width]; a frame that would stand in one moves along
+    const lo = O.xm - M.Lb / 2 + (M.hood ? 0.2 : 0.4), hi = O.xm + M.Lb / 2 - (M.hood ? 2.0 : 0.4), dw = clamp((hi - lo) / 2 - 0.25, 0.6, 2.2);
+    O.ducts = [[r2(lo + dw / 2), r2(dw)], [r2(hi - dw / 2), r2(dw)]];
+    O.cols = O.cols.map(c => c > lo - 0.35 && c < hi + 0.35 ? r2(c < (lo + hi) / 2 ? lo - 0.35 : hi + 0.35) : c);
+  }
   return O;
 }
 
@@ -831,4 +837,163 @@ function terminalBox(g, x, y) {
   for (let i = 0; i < 5; i++) { const v = y - 0.32 + i * 0.16; gland(g, x, v, 0.5, 0.024); d.cyl(x, v, 0.18, 0.022, 0.29, 'cable'); }
   riser(g, x + 0.1, y + 0.51, 0.75, 0, 1);
   return [r2(x + 0.55), y, 0];
+}
+
+/* ---- Outdoors: the electrical rooms in containers on piers -------------------------------------- */
+function containers(g, O) {
+  const len = O.x1 - O.x0, two = len > 14, L = r2(Math.min(12.19, two ? (len - 2) / 2 : len - 1)), y = O.ya - 2.4, x = O.x1 - 0.4 - L / 2;
+  container(g, x, y, L, 3.0, 'relay');
+  if (two) container(g, r2(x - L - 1.4), y, L, 3.0, 'lv');
+  return terminalBox(g, r2(x + L / 2 + 0.24), y - 0.5);
+}
+function container(g, x, y, L, W, room) {
+  const d = new Detail(g), z = 0.8, H = 3.1, n = Math.max(2, Math.round(L / 3)), xa = x - L / 2 + 0.1, xb = x + L / 2 - 0.1, zt = z - 0.15 + H;
+  for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { const px = x - L / 2 + 0.35 + (L - 0.7) * i / n, py = y + s * (W / 2 - 0.25); g.box(px, py, 0, 0.5, 0.5, 0.35, 'conc'); g.box(px, py, 0.35, 0.26, 0.26, z - 0.5, 'galv'); }
+  flat(g.box(x, y, z - 0.15, L, W, H, 'cab'));
+  d.box(x, y, z - 0.15, L, W, 0.16, 'steelw');
+  d.box(x, y, z, L - 0.12, W - 0.12, H - 0.25, 'paint');
+  // Its long sides corrugated, drawn round as one outline
+  const k = Math.max(6, Math.round((L - 0.2) / 0.28)), p = (xb - xa) / k, side = s => {
+    const q = [];
+    for (let i = 0; i < k; i++) { const u = xa + i * p; q.push([u, s * (W / 2 - 0.005)], [u + p * 0.3, s * (W / 2 - 0.005)], [u + p * 0.42, s * (W / 2 - 0.04)], [u + p * 0.88, s * (W / 2 - 0.04)]); }
+    return [...q, [xb, s * (W / 2 - 0.005)]];
+  };
+  lie(d.ext([0, y, z], UP, H - 0.25, [...side(-1), ...side(1).reverse()], 'paint', { u: X, flat: true }));
+  for (const s of [-1, 1]) for (const t of [-1, 1]) d.box(x + s * (L / 2 - 0.08), y + t * (W / 2 - 0.08), z - 0.15, 0.16, 0.16, H - 0.05, 'paintd');
+  d.box(x, y, zt - 0.12, L + 0.1, W + 0.1, 0.12, 'roof');
+  // The door with its landing and steps on -y
+  const dx = x + L / 2 - 1.2, yw = y - W / 2, zl = z - 0.05;
+  d.box(dx, yw - 0.02, z + 0.02, 1.0, 0.05, 2.1, 'door'); d.box(dx - 0.38, yw - 0.07, z + 1.0, 0.14, 0.05, 0.024, 'alu');
+  swing(g, 'x', yw, 0.02, { a: dx - 0.5, b: dx + 0.5, side: -1 }, z);
+  placard(g, [dx, yw - 0.047, z + 1.65], [0, -1, 0], 0.45, 0.3, 'room', { room });
+  g.box(dx, yw - 0.5, zl - 0.05, 1.4, 0.95, 0.05, 'cheq');
+  for (const s of [-1, 1]) for (const v of [0.08, 0.92]) { d.box(dx + s * 0.65, yw - v, 0, 0.06, 0.06, zl - 0.05, 'galv'); if (v > 0.5 || s > 0) d.cyl(dx + s * 0.65, yw - v, zl, 0.021, 1.0, 'galv'); }
+  flat(g.box(dx - 1.15, yw - 0.5, 0.05, 0.9, 0.95, zl - 0.2, 'steel'));
+  for (let i = 1; i <= 3; i++) lie(d.box(dx - 0.7 - i * 0.27 + 0.13, yw - 0.5, zl - i * zl / 4 - 0.03, 0.27, 0.85, 0.03, 'galv'));
+  for (const s of [-1, 1]) steel(d, [dx - 0.68, yw - 0.5 + s * 0.43, zl - 0.1], [dx - 1.62, yw - 0.5 + s * 0.43, 0.05], rrect(0.012, 0.2), UP, 'galv');
+  d.tube([[dx + 0.65, yw - 0.08, zl + 0.99], [dx + 0.65, yw - 0.92, zl + 0.99], [dx - 0.65, yw - 0.92, zl + 0.99], [dx - 1.55, yw - 0.92, 0.95]], 0.021, 'galv'); d.cyl(dx - 1.55, yw - 0.92, 0, 0.021, 0.95, 'galv');
+  // Two air conditioners on the end wall away from the bus
+  for (const s of [-1, 1]) { d.box(x - L / 2 - 0.2, y + s * 0.7, z + 0.7, 0.42, 0.85, 1.7, 'cab'); louvre(d, 'y', -1, x - L / 2 - 0.41, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 1.55, 0.7); louvre(d, 'y', -1, x - L / 2 - 0.41, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 0.85, 0.4); }
+  flat(g.box(x - L / 2 - 0.2, y, z + 0.7, 0.42, 2.25, 1.7, 'cab'));
+  riser(g, x + L / 2 + 0.01, y + W / 2 - 0.3, 1.0);
+}
+
+/* ---- Dry coolers: V-type units along the +y side, their fans blowing up ------------------------- */
+const CW = 2.3, CH = 2.35;       // a unit's width and height
+function coolers(g, O) {
+  const d = new Detail(g), { K, yb, x0, x1, water: Q } = O, gap = 1.0, R = Q.R;
+  for (let r = 0, n = 0; r < K.rows; r++) {
+    const y = yb + 1.5 + CW / 2 + r * 3.6, m = Math.min(K.row, K.units - n), tot = m * K.len + (m - 1) * gap, xs = (x0 + x1) / 2 - tot / 2, last = xs + (m - 1) * (K.len + gap);
+    g.box((x0 + x1) / 2, y, 0, tot + 0.4, CW + 0.3, 0.12, 'conc').onSlab = true;
+    for (let i = 0; i < m; i++, n++) vCooler(g, d, xs + i * (K.len + gap), y, K.len, K.n, n);
+    /* Flow and return along the foot of the units on the hall's side, to a pair of branches at each unit's
+       near end; a second row's come round the end of the first */
+    for (const k of [0, 1]) {
+      const z = k ? 0.32 : 0.62, yp = y - CW / 2 - 0.35 - k * 0.28, near = xs - 0.3, a = r ? near - 0.35 - k * 0.3 : Math.min(near, Q.x[k]), b = r ? last - 0.3 : Math.max(last - 0.3, Q.x[k]);
+      d.cylAx([a, yp, z], [b, yp, z], R, 'galv');
+      for (let u = a + 0.5; u < b; u += 2.4) d.box(u, yp, 0, 0.08, 0.16, z - R + 0.01, 'galv');
+      if (!r) d.tube(roundedRun([[Q.x[k], yb + 0.3, Q.z[k]], [Q.x[k], yp, Q.z[k]], [Q.x[k], yp, z]], 0.1), R, 'galv');
+      else d.tube(roundedRun([[near, yp - 3.6, z], [a, yp - 3.6, z], [a, yp, z], [a + 0.3, yp, z]], 0.15), R, 'galv');
+      const v = y + (k ? 0.28 : -0.28);
+      for (let i = 0; i < m; i++) { const u = xs + i * (K.len + gap) - 0.3 + k * 0.14; d.tube(roundedRun([[u, yp, z], [u, v, z], [u, v, 0.9], [u + 0.22, v, 0.9]], 0.08), R * 0.7, 'galv'); }
+    }
+  }
+}
+function vCooler(g, d, x0, y, L, n, no) {
+  const w = CW, zb = 0.55, zt = CH - 0.18, xm = x0 + L / 2, rf = 0.45, ro = rf + TIP, k = Math.ceil(n / 3);
+  flat(g.box(xm, y, zb, L, w, zt - zb + 0.06, 'cab'));
+  // Two slanting fin blocks that meet at the foot, their tube sheets, legs, and the closed ends
+  for (const s of [-1, 1]) {
+    lie(d.ext([x0 + 0.06, y, 0], X, L - 0.12, [[s * 0.1, zb], [s * 0.26, zb], [s * (w / 2 - 0.02), zt], [s * (w / 2 - 0.18), zt]], 'rad', { u: Y, flat: true }));
+    for (let i = 0; i <= k; i++) {
+      const x = x0 + 0.1 + (L - 0.2) * i / k, yl = y + s * (w / 2 - 0.08);
+      lie(d.ext([x - 0.015, y, 0], X, 0.03, [[s * 0.08, zb - 0.02], [s * 0.3, zb - 0.02], [s * (w / 2 + 0.01), zt], [s * (w / 2 - 0.2), zt]], 'paint', { u: Y, flat: true }));
+      g.box(x, yl, 0.12, 0.08, 0.08, zt - 0.12, 'galv'); d.box(x, yl, 0.12, 0.2, 0.18, 0.012, 'galv'); d.box(x, y + s * w / 4, zb - 0.08, 0.06, w / 2, 0.08, 'galv');
+    }
+    d.cylAx([x0 - 0.05, y + s * 0.28, 0.72], [x0 - 0.05, y + s * (w / 2 - 0.2), zt - 0.08], 0.05, 'cu');                  // its header
+    d.cylAx([x0 + 0.08, y + s * 0.28, 0.9], [x0 - 0.12, y + s * 0.28, 0.9], 0.055, 'cu');
+  }
+  for (const x of [x0 + 0.01, x0 + L - 0.05]) lie(d.ext([x, y, 0], X, 0.04, [[-0.12, zb], [0.12, zb], [w / 2 - 0.18, zt], [-w / 2 + 0.18, zt]], 'paint', { u: Y }));
+  // The deck with a fan in each opening; a few pieces each, as a plant has dozens
+  const at = Array.from({ length: 2 * n }, (_, i) => [x0 + 0.25 + 1.2 * ((i >> 1) + 0.5), y + (i % 2 ? 0.56 : -0.56)]), hole = c => Array.from({ length: 20 }, (_, i) => [c[0] - xm + ro * Math.cos(i * Math.PI / 10), c[1] - y + ro * Math.sin(i * Math.PI / 10)]);
+  lie(d.ext([xm, y, zt], UP, 0.06, [[-L / 2, -w / 2], [L / 2, -w / 2], [L / 2, w / 2], [-L / 2, w / 2]], 'paint', { u: X, holes: at.map(hole) }));
+  for (const [i, [cx, cy]] of at.entries()) {
+    d.rev([cx, cy, zt], UP, [[0, ro + 0.03], [0.15, ro + 0.03], [0.165, ro + 0.06], [0.18, ro + 0.06], [0.17, ro], [0, ro], [0, ro + 0.03]], 'fan', 28);
+    g.rotor([cx, cy, zt + 0.07], [0, 0, -1], { r: rf, rh: 0.13, n: 5, w: 0.1, ph: i * 0.7 + no });
+    for (const R of [0.17, 0.32, 0.46]) d.ringAx([cx, cy, zt + 0.185], UP, R, 0.004, 'fan', [4, 24]);
+    for (const t of [0.3, 0.3 + Math.PI / 2]) d.cylAx([cx - 0.49 * Math.cos(t), cy - 0.49 * Math.sin(t), zt + 0.18], [cx + 0.49 * Math.cos(t), cy + 0.49 * Math.sin(t), zt + 0.18], 0.008, 'fan');
+    d.cyl(cx, cy, zt + 0.12, 0.09, 0.06, 'steelw');
+    circle(g, cx, cy, CH + 0.02, rf);
+  }
+  d.box(x0 + L - 0.4, y - w / 2 - 0.05, 0.95, 0.5, 0.2, 0.7, 'cab');                       // its fans' control box, on a leg
+}
+
+/* ---- Open air cooling: the filter house and the exhaust on the +y side, ducted to the machine ---- */
+function filters(g, O) {
+  const d = new Detail(g), { M, yb, ducts } = O, zf = FL + O.hb, w = M.W / 2, z = zf + (M.hood ? M.Hf + 0.12 : M.Hf * 0.42), h = M.hood ? Math.max(0.7, (M.H - M.Hf) * 0.72) : M.Hf * 0.38;
+  const [[xa, la], [xb, lb]] = ducts, y0 = M.hood ? M.W * 0.42 - 0.04 : w - 0.05, out = yb + (O.hall ? 0 : -0.6);
+  const duct = (x, wd, y1) => {
+    g.box(x, (y0 + y1) / 2, z, wd, y1 - y0, h, 'galv');
+    for (let y = y0 + 0.5; y < y1 - 0.2; y += 1.1) d.box(x, y, z - 0.03, wd + 0.06, 0.05, h + 0.06, 'galv');
+    if (O.hall) d.box(x, yb - TW / 2, z - 0.08, wd + 0.16, TW + 0.06, h + 0.16, 'roof');
+  };
+  const legs = (x, wd, ys, zt) => { for (const s of [-1, 1]) for (const v of ys) { const px = x + s * wd; g.box(px, v, 0, 0.45, 0.45, 0.2, 'conc'); g.box(px, v, 0.2, 0.14, 0.14, zt - 0.2, 'galv'); d.box(px, v, 0.2, 0.28, 0.28, 0.015, 'galv'); } };
+  // In: a tall house of filter cells, louvred on three sides, standing on legs at the wall
+  const fw = la + 0.3, fh = r2(Math.max(2.6, h + 1.5)), fz = r2(Math.max(1.2, z + h / 2 - fh / 2)), fy = out + 1.4;
+  duct(xa, la, out + 0.5);
+  flat(g.box(xa, fy, fz, fw, 2.0, fh, 'cab'));
+  d.box(xa, fy, fz, fw, 1.9, fh, 'paint'); d.box(xa, fy, fz + fh, fw + 0.2, 2.2, 0.08, 'roof');
+  louvre(d, 'x', 1, fy + 0.95, xa - fw / 2 + 0.08, xa + fw / 2 - 0.08, fz + 0.25, fh - 0.4);
+  for (const s of [-1, 1]) louvre(d, 'y', s, xa + s * fw / 2, fy - 0.8, fy + 0.85, fz + 0.25, fh - 0.4);
+  legs(xa, fw / 2 - 0.12, [fy - 0.8, fy + 0.8], fz);
+  riser(g, xa + fw / 2 - 0.04, fy + 0.8, 0.8);
+  // Out: a duct that turns up, a rain hood over its mouth
+  const ye = out + 1.0, zt = z + h + 1.4;
+  duct(xb, lb, ye + 0.55);
+  g.box(xb, ye, z + h * 0.5, lb + 0.04, 1.14, zt - z - h * 0.5, 'galv');
+  d.box(xb, ye, zt + 0.35, lb + 0.5, 1.6, 0.07, 'galv');
+  for (const s of [-1, 1]) for (const t of [-1, 1]) d.box(xb + s * (lb / 2 - 0.05), ye + t * 0.5, zt, 0.05, 0.05, 0.36, 'galv');
+  legs(xb, lb / 2 - 0.1, [ye + 0.4], z);
+  // The lube oil's own small cooler, past the ducts towards the rotor's end
+  const K = O.K, cx = Math.max(O.x0 + 0.5, xa - fw / 2 - 1.0 - K.len), cy = out + 1.9;
+  g.box(cx + K.len / 2, cy, 0, K.len + 0.4, 2.6, 0.12, 'conc').onSlab = true;
+  vCooler(g, d, cx, cy, K.len, K.n, 0);
+  const xs = O.xm + M.Lb * 0.36 - 0.6, ys = -(w + 1.0);
+  for (const i of [0, 1]) {   // oil from the skid, under the floor, and up to it
+    const v = cy + (i ? 0.28 : -0.28), u = cx - 0.3 - i * 0.18;
+    d.tube(roundedRun([[cx - 0.1, v, 0.9], [u, v, 0.9], [u, v, -0.2]], 0.08), 0.04, 'steelw');
+    d.tube([[xs + i * 0.2, ys, FL + 0.5], [xs + i * 0.2, ys, FL - 0.05]], 0.04, 'steelw');
+  }
+}
+
+/* ---- Hydrogen: cylinders in a roofed, open sided store by the lane, and the machine's vent over the roof -- */
+function gasStore(g, O) {
+  const d = new Detail(g), x = (O.xp0 + O.xp1) / 2, y = r2(O.hy - 1.6), L = 3.6, W = 2.0;
+  g.box(x, y, 0, L + 0.4, W + 0.4, 0.15, 'conc').onSlab = true;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) { g.box(x + s * L / 2, y + t * W / 2, 0.15, 0.08, 0.08, 2.35 + t * 0.12, 'galv'); d.box(x + s * L / 2, y + t * W / 2, 0.15, 0.18, 0.18, 0.012, 'galv'); }
+  high(flat(g.box(x, y, 2.45, L + 0.4, W + 0.5, 0.08, 'roof')));
+  lie(d.ext([x - L / 2 - 0.2, y, 2.45], X, L + 0.4, [[-W / 2 - 0.25, -0.05], [W / 2 + 0.25, 0.2], [W / 2 + 0.25, 0.24], [-W / 2 - 0.25, -0.01]], 'roof', { u: Y, flat: true }));
+  for (const [u, v, a, b] of [[x, y + W / 2, L, 0.01], [x - L / 2, y, 0.01, W], [x + L / 2, y, 0.01, W]]) g.box(u, v, 0.25, a, b, 1.9, 'weld');
+  // Two pallets of twelve, each cylinder to the manifold on the back
+  for (const s of [-1, 1]) {
+    const px = x + s * 0.85, py = y - 0.1;
+    flat(g.box(px, py, 0.15, 1.3, 1.0, 1.8, 'cab'));
+    d.box(px, py, 0.15, 1.3, 1.0, 0.12, 'steelw');
+    for (const z of [0.7, 1.35]) for (const [u, v, a, b] of [[0, -0.5, 1.3, 0.03], [0, 0.5, 1.3, 0.03], [-0.65, 0, 0.03, 1.0], [0.65, 0, 0.03, 1.0]]) d.box(px + u, py + v, z, a, b, 0.05, 'galv');
+    for (let i = 0; i < 12; i++) d.rev([px + ((i % 4) - 1.5) * 0.31, py + ((i >> 2) - 1) * 0.31, 0.27], UP, [[0, 0], [0, 0.115], [1.35, 0.115], [1.45, 0.08], [1.5, 0.035], [1.56, 0.035], [1.56, 0.045], [1.66, 0.045], [1.66, 0]], 'valve', 14);
+    d.cylAx([px - 0.6, y + W / 2 - 0.1, 1.98], [px + 0.6, y + W / 2 - 0.1, 1.98], 0.02, 'brass');
+    d.tube([[px, py + 0.31, 1.9], [px, y + W / 2 - 0.1, 1.98]], 0.012, 'brass');
+  }
+  d.box(x, y + W / 2 - 0.08, 1.0, 0.5, 0.06, 0.7, 'paint'); dial(g, [x - 0.1, y + W / 2 - 0.11, 1.45], [0, -1, 0], 0.06); dial(g, [x + 0.1, y + W / 2 - 0.11, 1.45], [0, -1, 0], 0.06);
+  d.tube([[x, y + W / 2 - 0.08, 1.7], [x, y + W / 2 - 0.1, 1.98]], 0.02, 'brass');
+  riser(g, x - L / 2 - 0.05, y - W / 2, 0.6, -1, 0);
+  // The feed goes to the hall below ground; the vent stands well over the roof, clear of the crane
+  d.tube([[x + 0.15, y + W / 2 - 0.08, 1.0], [x + 0.15, y + W / 2 - 0.08, -0.3]], 0.02, 'brass');
+  const zc = FL + O.hb + O.M.hs + O.M.W / 2, xv = O.xm, top = O.hall ? O.H + O.W / 2 * PITCH + 2.0 : zc + 4;
+  if (O.hall) {
+    const yv = O.yb + 0.16;
+    d.tube(roundedRun([[xv, O.M.W * 0.25, zc - O.M.W * 0.08], [xv, O.M.W * 0.25, zc + 0.3], [xv, yv, zc + 0.3], [xv, yv, top]], 0.15), 0.045, 'galv');
+    for (let z = zc + 1; z < O.H - 0.6; z += 1.8) d.box(xv, O.yb + 0.08, z, 0.14, 0.18, 0.04, 'galv');
+  } else d.tube([[xv, 0, zc - 0.1], [xv, 0, top]], 0.045, 'galv');
+  d.rev([xv, O.hall ? O.yb + 0.16 : 0, top], UP, [[0, 0.045], [0.02, 0.1], [0.1, 0.1], [0.14, 0]], 'galv', 14);
 }
