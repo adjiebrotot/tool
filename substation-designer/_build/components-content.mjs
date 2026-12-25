@@ -180,6 +180,22 @@ export const CONTENT = {
     keys: ['supH', 'insH', 'cable'],
     faq: [],
   },
+  'gas-to-air-bushings': {
+    kw: 'Gas-to-air bushing CAD model',
+    desc: 'Three SF6-to-air bushings on a steel support beside a GIS building, where the gas-insulated busduct ends and the overhead line begins.',
+    lead: 'Three SF6-to-air bushings on a steel support beside a GIS building, where a panel\'s gas-insulated busduct ends and an overhead line or an outdoor conductor takes over.',
+    about: [
+      'A gas-to-air bushing takes a conductor out of gas-insulated switchgear into open air. The gas of the switchgear insulates the conductor inside the bushing, and the sheds of a composite or porcelain insulator do it outside. A set of three lets a GIS panel feed an overhead line with no cable between them. It is designated GAB1.',
+      'Up to 161 kV the three phases share one enclosure, which ends in a head with three necks. The middle bushing stands upright and the outer two lean 45 degrees, which puts the terminals 1.56 m apart at 132 kV. From 220 kV each phase has an enclosure of its own, and the bushings stand upright at the phase spacing of an outdoor yard: 4.5 m at 220 kV and 7.5 m at 400 kV.',
+      'The insulator is 1.26 m long at 132 kV, 1.98 m at 220 kV and 3.3 m at 400 kV, the arcing distances of a maker\'s catalogue. A dirtier site needs more creepage, which comes from deeper sheds first and a longer insulator after that. Dry air instead of SF6 makes the enclosures about a quarter wider.',
+      'Connect a line panel of a GIS to the set in the Substation Designer and the busduct between them is drawn too: up from the panel, over the switchgear, out through a sealed opening in the wall and along steel supports no more than 12 m apart. The checks ask for 5.5 m under a busduct that crosses a road.',
+    ],
+    keys: ['bushL', 'termZ', 'ductZ', 'Ir'],
+    faq: [
+      ['How does a gas-insulated substation connect to an overhead line?', 'Through gas-to-air bushings outside the building, or through a cable. With bushings, a busduct filled with the switchgear\'s gas runs from the panel through the wall to three bushings, and the line or the jumpers of a gantry land on their terminals. A cable needs a termination in the panel and another at the foot of the line.'],
+      ['How high are the terminals of gas-to-air bushings?', 'The model has them 6.35 m above the ground at 132 kV and 11.3 m at 400 kV. IEC 61936-1 asks for N + 2250 mm under live parts, which is 3.55 m at 132 kV. They end up higher because the busduct first passes over the switchgear inside the building.'],
+    ],
+  },
   'line-entry-gantry': {
     kw: 'Line entry gantry CAD model',
     desc: 'A lattice, tubular or H-section substation gantry with its beam, earth wire peaks and the insulator strings that take an overhead line into a bay.',
