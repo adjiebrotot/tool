@@ -134,6 +134,7 @@ export const ITEM_RULES = {
   tx3: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a transformer' },
   reactor: { solid: true, cross: ['fw', 'nwall', 'trench'], why: 'a shunt reactor' },
   capbank: { solid: true, cross: ['trench'], why: 'a capacitor bank' },
+  hfilter: { solid: true, cross: ['trench'], why: 'a harmonic filter bank' },
   ner: { solid: true, cross: ['trench'], why: 'an earthing resistor' },
   zig: { solid: true, cross: ['trench'], why: 'an earthing transformer' },
   aux: { solid: true, cross: ['trench'], why: 'an auxiliary transformer' },

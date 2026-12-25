@@ -59,6 +59,8 @@ export function filterOf(P, f = 50) {
 }
 // The tuned order as it is written: 4.7, or 10.8/12.8
 export const orderOf = P => { const F = P.ftype === 'double' ? [P.h, Math.max(P.h2 || 0, P.h + 0.5)] : [P.h]; return F.map(v => Math.round(v * 100) / 100).join('/'); };
+// The filter in a few words, for the drawings: C-type, h = 3, Q = 2
+export const filterName = P => (FILTERS.find(f => f[0] === P.ftype) || FILTERS[0])[1] + ', h = ' + orderOf(P) + (P.ftype === 'single' ? '' : ', Q = ' + P.q);
 
 /* A coil for mh and amps: its diameter D and the height H of its winding. The energy it holds sets its size:
    L I2 = 533 a K D^5 joule, a = H / D and K Nagaoka's coefficient, the constant from ONE's 132 kV coils and
@@ -111,15 +113,16 @@ def({
   grips: { rot: true },
   params: [{ k: 'mvar', label: 'Rating', unit: 'Mvar', min: 1, max: 400, step: 1, def: c => MVAR.find(r => (c.kv || 33) <= r[0])[1], tip: 'At the power frequency, all three phases.' },
     { k: 'hv', label: 'Voltage', unit: 'kV', min: 1, max: 800, step: 1, def: c => c.kv || 33 },
-    { k: 'ftype', label: 'Filter type', opts: FILTERS, def: (c, P) => P.hv >= 110 ? 'c' : 'single' },
-    { k: 'h', label: 'Tuned order', min: 1.8, max: 50, step: 0.1, def: (c, P) => ({ c: 3, hp: 10.8 })[P.ftype] || 4.7 },
-    { k: 'h2', label: 'Second tuned order', min: 2.3, max: 60, step: 0.1, def: (c, P) => Math.round((P.h + 2) * 10) / 10, when: P => P.ftype === 'double' },
-    { k: 'q', label: 'Quality factor', min: 0.5, max: 30, step: 0.5, def: (c, P) => ({ c: 2, double: 5 })[P.ftype] || 3, when: P => P.ftype !== 'single' },
+    { k: 'ftype', label: 'Filter type', opts: FILTERS, def: (c, P) => P.hv >= 110 ? 'c' : 'single', tipOpts: {
+      single: 'one harmonic, with the least loss.', double: 'two harmonics on one HV capacitor.', hp: 'the tuned order and all above it, at a higher loss.', c: 'damps like a high-pass, with almost no loss at the power frequency.' } },
+    { k: 'h', label: 'Tuned order', min: 1.8, max: 50, step: 0.1, def: (c, P) => ({ c: 3, hp: 10.8 })[P.ftype] || 4.7, tip: P => P.ftype === 'single' || P.ftype === 'double' ? 'A little under the harmonic, 4.7 for the fifth, so that drift never tunes it above.' : '' },
+    { k: 'h2', label: 'Second tuned order', min: 2.3, max: 60, step: 0.1, def: (c, P) => Math.round((P.h + 2) * 10) / 10, when: P => P.ftype === 'double', tip: P => 'At least ' + Math.round((P.h + 0.5) * 10) / 10 + '.' },
+    { k: 'q', label: 'Quality factor', min: 0.5, max: 30, step: 0.5, def: (c, P) => ({ c: 2, double: 5 })[P.ftype] || 3, when: P => P.ftype !== 'single', tip: P => P.ftype === 'double' ? 'The resistor over the impedance of the parallel circuit.' : 'The resistor over the reactor\u2019s ohms at the tuned order. Lower damps a wider band.' },
     { k: 'conn', label: 'Star point', opts: [['star', 'Unearthed'], ['estar', 'Earthed']], def: (c, P) => P.hv > 34.5 ? 'estar' : 'star' },
     { k: 'mount', label: 'Units mounted', opts: [['upright', 'Upright'], ['edge', 'On edge']], def: (c, P) => P.hv >= 110 ? 'edge' : 'upright' },
     { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['int', 'Internally fused'], ['ext', 'External fuses']], def: (c, P) => P.hv <= 35 ? 'ext' : 'fuseless' },
-    { k: 'pitch', label: 'Phase spacing', unit: 'm', min: 1.5, max: 20, step: 0.05, def: (c, P) => filterDims(P).pitch },
-    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 1.5, max: 10, step: 0.1, def: (c, P) => Math.ceil((filterDims(P).N + 1.5) * 10) / 10 }],
+    { k: 'pitch', label: 'Phase spacing', unit: 'm', min: 1.5, max: 20, step: 0.05, def: (c, P) => filterDims(P).pitch, tip: P => 'At least ' + filterDims(P).pitch + ' m, for the air gaps and the coils.' },
+    { k: 'fenceM', label: 'Fence clearance', unit: 'm', min: 1.5, max: 10, step: 0.1, def: (c, P) => Math.ceil((filterDims(P).N + 1.5) * 10) / 10, tip: P => 'From the racks. At least ' + Math.ceil((filterDims(P).N + 1.5) * 10) / 10 + ' m (IEC 61936-1).' }],
   build(P) {
     const g = new Geo(), d = new Detail(g), Z = filterDims(P), { F, cn, N, Nn, s, coils, res, ya } = Z, T = P.ftype;
     const pitch = Math.max(P.pitch, Z.pitch), ys = [-pitch, 0, pitch], term = { hv: [] };
@@ -200,6 +203,7 @@ def({
       // A double-tuned filter's second capacitor: its head at the middle of the filter, its foot on the neutral bus
       const G = new Geo(), Q = capRacks(G, new Detail(G), Object.assign(Z.second.P, { baseH: r2(zB - 0.4), pitch, conn: '' }), Z.second.plan);
       const x2 = xn - Math.max(0.6, Nn + 0.3) - Q.Lt / 2, zq = Q.topZ(0) + 0.08, W = p => [p[0] + x2, p[1], p[2]];
+      for (const q of G.p) if (q.pic === 'np') q.part = 'second';
       g.p.push(...place(G.p, [x2, 0, 0], 0));
       for (const [k, y] of ys.entries()) {
         for (const e of Q.ends[k].neutral) {
@@ -235,7 +239,8 @@ def({
     const pl = Z.main.plan, more = Z.second ? Z.second.plan : null, can = canOf(Z.main.P, pl, B.edge);
     return { prims: place(g.p, [dx, 0, 0], 0), term, foot: { x: (fx1 - xb) / 2, y: fy }, gate: { x: fx0 + dx, w: gw },
       coils: coils.map(c => ({ x: c.x + dx, r: c.r, z: c.z, h: c.H })), res,
-      plan: { series: pl.ns, parallel: pl.np, cans: 3 * (pl.ns * pl.np + (more ? more.ns * more.np : 0)), kvar: Math.round(can.kvar), stacks: B.S, u: F.Uc / S3 / (pl.ns - Z.aux), aux: Z.aux } };
+      plan: { series: pl.ns, parallel: pl.np, cans: 3 * (pl.ns * pl.np + (more ? more.ns * more.np : 0)), kvar: Math.round(can.kvar), stacks: B.S, u: F.Uc / S3 / (pl.ns - Z.aux), aux: Z.aux,
+        second: more && { series: more.ns, kvar: Math.round(canOf(Z.second.P, more).kvar), u: F.Uc2 / S3 / more.ns } } };
 
     // A cable that hangs down from a at a coil's terminal and swings in level to b
     function bow(a, b, n = 12) {

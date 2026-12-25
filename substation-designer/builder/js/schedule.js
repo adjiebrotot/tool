@@ -10,6 +10,8 @@ import { GEAR, ROLE, roleOf, partName } from './indoor.js';
 import { STATUS, statusMap } from './status.js';
 import { feedsItem } from './model.js';
 import { CONN_KINDS, isLive } from './parts/connection.js';
+import { filterOf, filterName } from './parts/harmonic-filter.js';
+import { plateCtx } from './plates.js';
 import { isSecurity } from './perimeter.js';
 
 const r1 = v => Math.round(v * 10) / 10;
@@ -95,6 +97,10 @@ export function schedule(S, d) {
     else if (it.type === 'capbank') {
       const pl = R.out && R.out.plan;
       spec = P.mvar + ' Mvar, ' + P.kv + ' kV, ' + ({ hbridge: 'H-bridge', estar: 'earthed star' }[P.conn] || 'double star') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar, ' + pl.series + ' in series' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
+    }
+    else if (it.type === 'hfilter') {
+      const F = filterOf(P, plateCtx({ d, S }).hz), pl = R.out && R.out.plan, u = v => +v.toPrecision(3);
+      spec = P.mvar + ' Mvar, ' + P.hv + ' kV, ' + filterName(P) + ', ' + (P.conn === 'estar' ? 'earthed' : 'unearthed') + ' star, C ' + [F.C1, F.C2].filter(Boolean).map(u).join('/') + ' µF, L ' + [F.L1, F.L2].filter(Boolean).map(u).join('/') + ' mH' + (F.R ? ', R ' + u(F.R) + ' Ω' : '') + (pl ? ', ' + pl.cans + ' units of about ' + pl.kvar + ' kvar' : '') + ({ ext: ', external fuses', int: ', internal fuses' }[P.fuse] || ', fuseless');
     }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' && P.lower !== 'ring' ? ', tilt-down, floodlit' : ', floodlit') : '');
