@@ -53,8 +53,10 @@ const grow = P => clamp(2 * (0.06 + 0.07 * Math.sqrt(Math.max(1, P.hv) / 132)) *
 // Two cores in one tank stand in line along it and share its ends
 const ALONG = P => (P.kind === 'hex' ? 1.1 : twoTanks(P) ? 1 : 1.45);
 const OIL = P => (P.kind === 'hex' ? 1.1 : twoTanks(P) ? 2 : 1.7);
+// Between the phases: the transformer's spacing, never under the clearance
+const apart = kv => { const c = classOf(kv); return Math.max(hvGap(kv), clearanceN(c.Um, c.LI, c.SI).pp / 1000 + 0.1); };
 const base = P => txDefaults(frame(P), P.hv);
-const lengthOf = P => r2(Math.max(Math.ceil(2 * (hvGap(P.hv) + 0.9) * 20) / 20, 2.3 * Math.pow(frame(P), 0.25) * ALONG(P) + 3 * grow(P), twoTanks(P) ? 6 : 0));
+const lengthOf = P => r2(Math.max(Math.ceil(2 * (apart(P.hv) + 0.9) * 20) / 20, 2.3 * Math.pow(frame(P), 0.25) * ALONG(P) + 3 * grow(P), twoTanks(P) ? 6 : 0));
 const oilOf = P => {
   const D = base(P), k = grow(P);
   return Math.round(OIL(P) * (txOil(frame(P), P.hv) + 600 * D.H * k * (D.L + 3 * D.W)) / 100) * 100;
@@ -77,20 +79,24 @@ export function rowsOf(P) {
   return { inn, rise, a: clamp(Math.asin(clamp((N + 0.4 - (P.W - 2 * inn)) / (2 * h), 0, 0.5)), rad(6), rad(30)), N };
 }
 
+// Between its phases as they stand: the outer ones keep to the cover
+const spaceOf = P => Math.min(P.hvS, P.L / 2 - trOf(P.hv) - 0.2);
+
 /* ---- Outlines ---------------------------------------------------------------------------------- */
 // One tank (the only one, or either of two), as oilGeom and tank.js take it
 export function pstDims(P) {
-  const two = twoTanks(P), row = x => ({ x, y: P.hvS, kv: P.hv, mul: 1.12 });
-  return { fit: true, across: true, single: false, hv: P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, terms: [row(P.W / 2 - 0.5), row(0.5 - P.W / 2)], mva: frame(P), hvK: P.hv,
+  // (over the exciting unit its conductors hang a little lower and wider than the bushings' tops stand)
+  const two = twoTanks(P), row = x => ({ x, y: spaceOf(P) + (two ? 0.25 : 0), kv: P.hv, mul: two ? 1.08 : 1.12 });
+  return { fit: true, across: true, single: false, hv: P.hv, hvS: spaceOf(P), hvX: P.W / 2 - 0.5, terms: [row(P.W / 2 - 0.5), row(0.5 - P.W / 2)], mva: frame(P), hvK: P.hv,
     L: P.L, W: P.W, H: P.H, radN: P.radN, cooler: P.cooling === 'OFAF' ? P.cooler : null, bundM: P.bundM, oil: P.oil / (two ? 2 : 1), cooling: P.cooling,
     bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
 /* Where all of it stands: xs and xe the middles of the series and exciting tanks, xp the L posts, and the
    pit round both, whose middle is the item's */
 export function pstGeom(P) {
-  const D = pstDims(P), G = oilGeom(D);
-  if (!twoTanks(P)) return { D, G, xs: 0, xe: null, xp: null, bx: G.bx, by: G.by, area: G.area };
-  const right = 0.6 + P.bundM, left = Math.max(right, POST + 0.55), bx = r2((2 * P.W + P.gap + right + left) / 2), by = G.by;
+  const D = pstDims(P), G = oilGeom(D), over = G.clen / 2 + 0.4 - P.W / 2;   // (a long conservator, past the walls)
+  if (!twoTanks(P)) { const more = Math.max(0, P.W / 2 + over - G.bx); return { D, G: { ...G, bx: G.bx + more }, xs: 0, xe: null, xp: null, bx: G.bx + more, by: G.by, area: G.area + 4 * more * G.by }; }
+  const right = Math.max(over, 0.6 + P.bundM), left = Math.max(right, POST + 0.55), bx = r2((2 * P.W + P.gap + right + left) / 2), by = G.by;
   const xs = bx - right - P.W / 2, xe = xs - P.W - P.gap, xp = xe - P.W / 2 - POST, px = P.W / 2 + 0.4, py = P.L / 2 + 0.4;
   const beams = Math.max(0, P.gap - 0.8) + Math.max(0, bx + xe - px);
   return { D, G: { ...G, px, py }, xs, xe, xp, bx, by, area: Math.max(1, 4 * bx * by - 8 * px * py - beams - 3 * 0.55), px, py };
@@ -115,9 +121,9 @@ def({
   grips: { rot: true },
   params: [
     { k: 'mva', label: 'Rating', unit: 'MVA', min: 10, max: 3000, step: 10, def: c => (c.kv >= 330 ? 1000 : c.kv >= 200 ? 500 : 200) },
-    { k: 'hv', label: 'Voltage', unit: 'kV', min: 20, max: 550, step: 1, def: c => c.kv || 220 },
+    { k: 'hv', label: 'Voltage', unit: 'kV', min: 20, max: 800, step: 1, def: c => c.kv || 220 },
     // (both its sides are at one voltage: the load side's is kept for what reads a winding's)
-    { k: 'lv', label: 'Load side', unit: 'kV', min: 20, max: 550, step: 1, def: (c, P) => P.hv, hide: true },
+    { k: 'lv', label: 'Load side', unit: 'kV', min: 20, max: 800, step: 1, def: (c, P) => P.hv, hide: true },
     { k: 'ang', label: 'Phase shift, each way', unit: '°', min: 5, max: 60, step: 1, def: () => 30 },
     { k: 'kind', label: 'Type', opts: [['sym', 'Symmetrical, two cores'], ['quad', 'Quadrature booster, two cores'], ['hex', 'Symmetrical, single core']], def: () => 'sym' },
     { k: 'tanks', label: 'Tanks', opts: [['one', 'Both cores in one'], ['two', 'Series and exciting units apart']], def: (c, P) => (P.hv >= 200 || frame(P) > 150 ? 'two' : 'one'), when: P => P.kind !== 'hex' },
@@ -130,7 +136,7 @@ def({
     { k: 'W', label: 'Tank width', unit: 'm', min: 1.6, max: 8, step: 0.05, def: (c, P) => r2(Math.min(4.2, base(P).W + (twoTanks(P) ? 0 : 0.2)) + Math.max(0, grow(P)) * 0.5 + Math.min(0, grow(P))) },
     { k: 'H', label: 'Tank height', unit: 'm', min: 1.6, max: 8, step: 0.05, def: (c, P) => Math.max(2.2, base(P).H) },
     { k: 'gap', label: 'Between the tanks', unit: 'm', min: 2, max: 8, step: 0.1, def: () => 2.6, when: twoTanks },
-    { k: 'hvS', label: 'Bushing spacing', unit: 'm', min: 0.4, max: 8, step: 0.05, def: (c, P) => r2(Math.max(0.4, Math.min(P.L / 2 - 0.9, hvGap(P.hv)))) },
+    { k: 'hvS', label: 'Bushing spacing', unit: 'm', min: 0.4, max: 11, step: 0.05, def: (c, P) => r2(Math.max(0.4, Math.min(P.L / 2 - 0.9, apart(P.hv)))) },
     { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 1200000, step: 100, def: (c, P) => oilOf(P) },
     { k: 'radN', label: 'Radiator banks per end', min: 0, max: 6, step: 1, def: (c, P) => (frame(P) < 10 ? 1 : frame(P) < 100 ? 2 : 3) },
     { ...BUNDM, def: (c, P) => marginOf(P) }, FILL, WATER,
@@ -179,24 +185,24 @@ function unit(P, D, G, o) {
   const wide = gelWidth({ hvK: P.hv, oil: D.oil }), hang = { main: { y: L / 2 + 0.12 - wide / 2, z: ZP + 0.12 + 1.6 }, tap: { y: L / 2 - 0.3 }, drain: { y: L / 2 + 0.02 - wide } };
   const DD = { ...D, shell: txTank, oct: T ? Math.min(T.oct, G.clen * 0.3) : 0, single: !T, hang };
   if (one) oilUnit(g, DD, G); else txTank(g, DD, G);
-  const out = {}, row = s => [-1, 0, 1].map(i => leaning(g, s * (W / 2 - S.inn), i * P.hvS, zc, P.hv, s, S, P.mat));
+  const out = {}, row = s => [-1, 0, 1].map(i => leaning(g, s * (W / 2 - S.inn), i * spaceOf(P), zc, P.hv, s, S, P.mat));
   if (S) { out.S = row(1); out.L = row(-1); }
-  const hn = o.hn ? { x: W / 2 - 0.45, y: -(S ? Math.min(L / 2 - 0.35, P.hvS + Math.max(0.75, trOf(P.hv) + 0.55)) : L / 2 - 0.55), kv: NK } : null;
+  const hn = o.hn ? { x: W / 2 - 0.45, y: -(S ? Math.min(L / 2 - 0.35, spaceOf(P) + Math.max(0.75, trOf(P.hv) + 0.55)) : L / 2 - 0.55), kv: NK } : null;
   if (hn) out.n = bushing(g, hn.x, hn.y, zc, hn.kv, { mul: 0.7, mat: P.mat, dir: X, ct: true, ctDir: [0, -1], foot: true });
   out.mb = marshallingBox(g, W, L, M.z, M);
   // What the pipe to the relay and the conservator's posts take of the cover, and the turrets where they lean
   const ks = Math.max(0.2, Math.min(G.clen * 0.32, W / 2 - 0.55)), busy = [0, 0.35, 0.7, 1.05].map(v => [-0.12 * W, L / 2 - 1.05 + v, 0.15]);
   busy.push([-ks, L / 2 - 0.2, 0.2], [ks, L / 2 - 0.2, 0.2]);
-  if (S) for (const s of [-1, 1]) for (const i of [-1, 0, 1]) busy.push([s * (W / 2 - S.inn), i * P.hvS, trOf(P.hv) + 0.2]);
+  if (S) for (const s of [-1, 1]) for (const i of [-1, 0, 1]) busy.push([s * (W / 2 - S.inn), i * spaceOf(P), trOf(P.hv) + 0.2]);
   // The first tap changer's head, its shaft down the wall clear of the stiffeners
   const ribs = wallBays(L).ribs, free = y => ribs.every(b => Math.abs(b - y) > 0.2), pitch = T ? Math.max(2 * T.R + 0.45, Math.min(2.2, (L - 3) / T.heads)) : 0;
-  let headY = T ? (S ? P.hvS / 2 : Math.min(L / 2 - 1.5, pitch * (T.heads - 1) / 2 + 0.3)) : null;
+  let headY = T ? (S ? spaceOf(P) / 2 : Math.min(L / 2 - 1.5, pitch * (T.heads - 1) / 2 + 0.3)) : null;
   for (let k = 1; T && k < 10 && !free(headY); k++) headY = [headY - k * 0.05, headY + k * 0.05].find(free) ?? headY;
   /* The fittings every unit carries. The exciting one has no bushings but its neutral: it is given a low
      voltage's, spaced to set its heads apart */
-  const Pf = { ...P, mva: frame(P), oil: D.oil, vector: '', tv: null, lvS: P.hvS, lv: P.hv };
+  const Pf = { ...P, mva: frame(P), oil: D.oil, vector: '', tv: null, hvS: spaceOf(P), lvS: spaceOf(P), lv: P.hv };
   if (!S) { Pf.hv = 20; Pf.hvS = pitch / 0.7; }
-  fittings(g, Pf, DD, G, { cable: true, hn, T, term: { n: out.n }, M, headY, plain: !T, busy, lns: [], rows: S ? [{ y: 0, S: P.hvS, kv: P.hv }] : [],
+  fittings(g, Pf, DD, G, { cable: true, hn, T, term: { n: out.n }, M, headY, plain: !T, busy, lns: [], rows: S ? [{ y: 0, S: spaceOf(P), kv: P.hv }] : [],
     spans: one ? [] : [[Math.min(...o.ducts.ys) - o.ducts.r - 0.25, Math.max(...o.ducts.ys) + o.ducts.r + 0.25]], wall: T ? [[hang.tap.y, 0.16]] : [] });
   out.prims = g.p;
   return out;
@@ -205,7 +211,9 @@ function unit(P, D, G, o) {
 /* A bushing that leans out towards s (1 the +x side, -1 the -x) by S.a: the upright one turned about a point
    on its axis just over the cover, its turret rising out of a flanged collar */
 function leaning(g, x, y, z, kv, s, S, mat) {
-  const own = new Geo(), t = bushing(own, 0, 0, 0, kv, { mul: 1.12, mat, dir: [s, 0], ct: true }), d = new Detail(g);
+  const own = new Geo(), t = bushing(own, 0, 0, 0, kv, { mul: 1.12, mat, dir: [s, 0], ct: true }), d = new Detail(g), tr = trOf(kv), box = kv >= 66;
+  // (the bracket its current transformers' terminal box is held off the turret by)
+  if (box) own.box(s * tr * 0.95, 0, thOf(kv) / 2 - 0.05, 0.16, 0.16, 0.1, 'cab');
   const c = Math.cos(S.a), k = Math.sin(S.a) * s, turn = v => [v[0] * c + v[2] * k, v[1], v[2] * c - v[0] * k];
   const at = v => { const q = turn([v[0], v[1], v[2] + S.rise]); return [x + q[0], y + q[1], z + q[2]]; };
   for (const q of own.p) {
@@ -224,7 +232,8 @@ function leaning(g, x, y, z, kv, s, S, mat) {
     if (q.k === 'ring' && !q.a) { g.add({ ...n, only2d: true }); n.a = turn(up); n.only3d = true; }
     g.add(n);
   }
-  const tr = trOf(kv);
+  // The conduit from that box, on down to the cover
+  if (box) { const a = at([s * (tr + 0.06), 0, 0.03]); d.tube(roundedRun([a, [a[0] + s * 0.03, y, a[2] - 0.05], [a[0] + s * 0.03, y, z + 0.02]], 0.03), 0.016, 'galv'); }
   g.cylAx(at([0, 0, -S.rise - 0.1]), at([0, 0, 0.01]), tr, 'tank');
   d.rev([x, y, z], up, [[0, tr + 0.13], [0.025, tr + 0.13], [0.025, tr + 0.07], [0.11, tr + 0.02], [0.11, tr - 0.05]], 'tank', 36);
   boltCircle(g, [x, y, z + 0.025], tr + 0.1, kv >= 220 ? 20 : 14, up, 0.013);
@@ -307,7 +316,7 @@ function ground(g, P, { xs, xe, bx, px, py }) {
    bushings' terminals so that they keep their clearance to all that stands on the cover below. The columns
    stand on piers in the pit, clear of the rails. */
 function loadPosts(g, P, Q, from) {
-  const c = classOf(P.hv), d = new Detail(g), ins = c.ins, ir = insR(ins), nb = bundleN(c.Um), z = from[0][2], S = Math.max(P.hvS, 2.25), floor = -(P.bundD || 0.9) - 0.25, zb = z - 0.16 - ins;
+  const c = classOf(P.hv), d = new Detail(g), ins = c.ins, ir = insR(ins), nb = bundleN(c.Um), z = from[0][2], S = Math.max(spaceOf(P), 2.25), floor = -(P.bundD || 0.9) - 0.25, zb = z - 0.16 - ins;
   return from.map((p, i) => {
     const y = Math.sign(Math.round(p[1] * 1e6)) * S, x = Q.xp, top = [x, y, z];
     g.box(x, y, floor, 0.7, 0.7, -floor, 'conc');
