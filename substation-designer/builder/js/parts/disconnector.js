@@ -525,9 +525,9 @@ function kneeType(g, y, o) {
       D.cylAx([xp, y + s * rp, zp - zh - 0.012], [xp, y + s * rp, zp + zh + 0.012], 0.006, 'steelw').pin = 1;
     }
     flat(q.tube([[xj, y, zp], [xc + rc, y, zp]], rc + 0.008, 'cu'));
-    // The horn: up from the finger block, its tip short of the fixed contact's frame, which it would
-    // meet as the jaw tilts
-    if (horns) horn(q, [[xj + 0.012, y, zp + zh], [xj + 0.012, y, zp + zh + 0.03], [xn, y, zp + zh + 0.125]]);
+    // The horn: up from the finger block and aside, so that it passes beside the fixed contact's
+    // frame and horn as the jaw tilts
+    if (horns) horn(q, [[xj + 0.006, y, zp + zh], [xj + 0.006, y, zp + zh + 0.02], [xj + 0.006, y + 0.056, zp + zh + 0.05], [xn, y + 0.056, zp + zh + 0.125]]);
   });
   for (const s of S3) moving(g, open, { k: 'seq', steps: [...up, { p: [xp, y + s * rp, zp], a: UP, ang: s * 0.13, t0: 0, t1: 0.16 }] }, q => {
     const D = new Detail(q), path = [[xj + hold * 0.1, rc + tf / 2], [xc - rc * 1.5, rc + tf / 2], [xc + rc * 0.8, rc + tf / 2], [xc + rc + 0.022 * k, rc + 0.012]].map(([x, v]) => [x, s * v]), F = strip(path, tf);
@@ -539,10 +539,10 @@ function kneeType(g, y, o) {
     slab(xc - rc * 1.5 - 0.02 * k, xc - rc * 1.5, rc + tf, rc + tf + 0.005, 'steelw');
   });
   // The fixed contact: the copper tube, the frame that holds it and the post on the column's cap
-  const hb = hs / 2 + 0.055, xu = xc + rc + 0.09, zf = zp - hb - 0.025;
+  const hb = hs / 2 + 0.055, xu = xc + rc + 0.09, zf = zp - hb - 0.025, lip = Math.min(0.035, rc + 0.01);
   g.cyl(xc, y, zp - hb - 0.004, rc, 2 * hb + 0.008, 'cu');
   flat(g.box((xc + xu) / 2, y, zf, xu - xc + 0.06, 0.06, 0.025, 'alu')); flat(g.box(xu, y, zp - hb, 0.03, 0.06, 2 * hb, 'alu')); flat(g.box((xc + xu) / 2, y, zp + hb, xu - xc + 0.06, 0.06, 0.022, 'alu'));
-  d.ext([0, y + 0.03, zp], BACK, 0.06, [[xc - 0.035, -hb - 0.025], [xu + 0.018, -hb - 0.025], [xu + 0.018, hb + 0.01], [xu + 0.006, hb + 0.022], [xc - 0.032, hb + 0.022], [xc - 0.032, hb], [xu - 0.018, hb], [xu - 0.018, -hb], [xc - 0.035, -hb]], 'alu', { u: [1, 0, 0] });
+  d.ext([0, y + 0.03, zp], BACK, 0.06, [[xc - lip, -hb - 0.025], [xu + 0.018, -hb - 0.025], [xu + 0.018, hb + 0.01], [xu + 0.006, hb + 0.022], [xc - lip, hb + 0.022], [xc - lip, hb], [xu - 0.018, hb], [xu - 0.018, -hb], [xc - lip, -hb]], 'alu', { u: [1, 0, 0] });
   for (const z of [zp + hb + 0.022, zf]) { const s = z > zp ? 1 : -1; bolts(g, [[xc, y, z]], [0, 0, s], 0.012); }   // its end screws
   flat(g.cyl(A / 2, y, zt, 0.13, 0.1, 'alu'));
   d.rev([A / 2, y, zt], UP, [[0, o.rf - 0.004], [0.014, o.rf - 0.004], [0.014, 0.08], [0.05, 0.055], [zf - zt - 0.03, 0.05], [zf - zt - 0.01, 0.07], [zf - zt + 0.001, 0.07], [zf - zt + 0.001, 0]], 'alu');
