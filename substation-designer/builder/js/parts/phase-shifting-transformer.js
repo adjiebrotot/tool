@@ -170,7 +170,7 @@ def({
 function finish(P, Q, g, term, mb, mb2) {
   const two = twoTanks(P), m = massOf(P.oil, false), tops = [...term.hv, ...term.lv].map(t => t[2]);
   return {
-    prims: g.p, term, mb, mb2, lowZ: Math.min(...tops) - 0.3, foot: { x: Q.bx - P.bundM, y: Math.max(P.L / 2 + Q.G.radD + 0.5, Q.G.cy + Q.G.cr + 0.1) },
+    prims: g.p, term, mb, mb2, leadX: two ? Q.xe - P.W / 2 - 0.45 : P.W / 2 + 0.45, lowZ: Math.min(...tops) - 0.3, foot: { x: Q.bx - P.bundM, y: Math.max(P.L / 2 + Q.G.radD + 0.5, Q.G.cy + Q.G.cr + 0.1) },
     bund: bundOut({ ...Q.D, oil: P.oil }, Q), mass: two ? { ...m, ship: Math.round(m.ship / 2) } : m, consTop: Q.G.consTop, twoTanks: two,
     route: { dir: [-1, 0], x: -(Q.bx + WT), w: P.W + 0.6 },   // rolled out on its rails towards -x, the posts taken down first
   };

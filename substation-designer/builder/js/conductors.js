@@ -16,7 +16,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree, feedsOf } from './model.js';
-import { isTx, windOf, resistorsOf } from './windings.js';
+import { isTx, twoEnded, sideName, windOf, resistorsOf } from './windings.js';
 import { safety } from './classes.js';
 import { isLive, overhead, inTrench } from './parts/connection.js';
 import { Geo, hang, roundedRun, sub } from './geo.js';
@@ -94,7 +94,7 @@ export function syncFeeds(d) {
     const cur = v.bay[v.k];
     if (cur && cur.item === v.plant.id && cur.w === v.w && cur.by === v.id) continue;
     if (cur && cur.by && cur.by !== v.id && wiresOf(d).some(i => i.id === cur.by)) continue;
-    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (isTx(v.plant.type) ? '\u2019s ' + v.w.toUpperCase() + ' side' : '');
+    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (isTx(v.plant.type) || twoEnded(v.plant.type) ? '\u2019s ' + sideName(v.plant.type, v.w) : '');
     v.bay[v.k] = { item: v.plant.id, w: v.w, by: v.id };
   }
   return said;

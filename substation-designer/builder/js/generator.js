@@ -2078,7 +2078,7 @@ function fitSite(ctx) {
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
-  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3', 'pst'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
   const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
   const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];

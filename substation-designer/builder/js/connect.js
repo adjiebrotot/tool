@@ -249,7 +249,7 @@ function itemPoints(R, add) {
       continue;
     }
     const kv = +P[w] || (w === 'hv' ? +P.hv || +P.kv : 0) || null;
-    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + w.toUpperCase() + (box ? ' cable box' : ' bushings'), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
+    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + (ty === 'pst' ? (w === 'lv' ? 'load' : 'source') + ' side' : w.toUpperCase() + (box ? ' cable box' : ' bushings')), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
   }
   /* A neutral: its cable leaves it level, clear of the tank, and drops to the ground. A reactor
      with a neutral reactor of its own has it joined already. */
@@ -263,7 +263,7 @@ function itemPoints(R, add) {
       continue;
     }
     const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor' || ty === 'pst', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
-    const x = big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
+    const x = out.leadX != null ? out.leadX : big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
     add(id, k, [q], { ...y, kv: (lv ? +P[w] : +P.hv || +P.kv) || null, label: nm + (isTx(ty) ? ' ' + w.toUpperCase() + ' neutral' : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
   }
   // Its own cables: a building's entry, a kiosk's foot, a generator's terminal box, a marshalling box

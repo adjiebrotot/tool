@@ -30,7 +30,7 @@
 import { DEFS, resolveParams, stateTag } from './library.js';
 import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
-import { isTx, isOily, isLow, ratio, ratings } from './windings.js';
+import { isTx, isOily, isLow, twoEnded, ratio, ratings } from './windings.js';
 import { safety, ratingsOf } from './classes.js';
 import { Geo, place, xf, span, strained, arch, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
@@ -47,12 +47,13 @@ import { busAt } from './connect.js';
 import { fitGround, pitSize } from './ground.js';
 import { isIndoor, buildIndoor } from './indoor.js';
 import { built, placed as put, nameOf, again, kept } from './keep.js';
+import { mirrors, wayRound, beside } from './round.js';
 
 const D2R = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000;
 
 // During automatic placement only the arrangement geometry is needed.
 export function layout(d, { drawingOnly = false, includeSite = true, pins = null } = {}) {
-  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, wires: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [] };
+  const S = { drawingOnly, prims: [], labels: [], bays: [], yards: [], els: {}, items: {}, wires: {}, conds: [], buses: {}, site: null, portals: [], legs: new Set(), ewTips: [], earthwires: [], pins, spanAt: [], ends: [] };
   S.net = analyse(d);   // how the road and trench pieces join (net.js)
   S.peaks = !(d.site && d.site.peaks === false);   // the portals carry earthwire peaks
   S.ewLink = !!(d.site && d.site.ewLink);     // earthwires strung from structure to structure
@@ -63,6 +64,7 @@ export function layout(d, { drawingOnly = false, includeSite = true, pins = null
   S.fit = fitGround(d, S.net, it => resolveParams(DEFS[it.type], it.P, itemCtx(d, it)), it => madeOf(S, d, it).b.out);
   // (the fence, its gates, the lights and the cameras go with the site, not with the plant)
   for (const it of d.items) if (includeSite || !isSecurity(it)) buildItem(S, d, it);
+  S.mirrors = mirrors(d);   // (the bays on the load side of a phase-shifting transformer: round.js)
   for (const y of d.yards) buildYard(S, d, y);
   const rows = pins ? null : portalRows(S);
   if (rows) return layout(d, { drawingOnly, includeSite, pins: rows });
@@ -577,6 +579,7 @@ function higher(tops, el, p) {
 
 function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   const F = bayFrame(yard, c, bay, busMap, G), W = F.toWorld, gr = G.gr, from = S.prims.length;   // (where the bay's own begin)
+  if (S.mirrors.has(bay.id)) F.ph = F.ph.map(y => -y);
   const inv = worldToBay(F);
   // Adjacent, aligned gantries share one column, pier and earthwire peak.
   // (found within 5 mm, not by an exact key: a turned yard's sines leave crumbs that would split
@@ -621,6 +624,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   // wherever it stands, as in a yard turned square to the transformers)
   const exits = el => !plant.some(({ f, it, at }) => {
     const ahead = (at[0] - el.x) * (el.rot === 180 ? -1 : 1);
+    if (f === bay.feeds && twoEnded(it.item.type)) return true;   // (by cable round to it, where it is not ahead)
     return ahead > 0 || (f === bay.feeds && it.term && it.term[f.w + 'Cable'] && el.type === 'cse');
   });
   // (a diameter's circuit A to plant before bus 1: its pieces out past its landing, walked last)
@@ -955,6 +959,15 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       // The bushings of a transformer turned to the bay: phase k to the bushing nearest it.
       const order = F.ph.map((y, i) => i).sort((a, b) => F.ph[a] - F.ph[b]);
       const kk = bush.map((v, i) => [inv(v)[1], i]).sort((a, b) => a[0] - b[0]).map(v => v[1])[order.indexOf(k)];
+      if (twoEnded(it.item.type)) {
+        // Either side alike: over to it where it faces the bay, else by cable round to it
+        if (at && at.end && at.end.el.type === 'cse') { Pk[key] = { ru, cse: at.end, kk }; return; }
+        if (last && last.el.type === 'cse') { Pk[key] = { ru, cse: last, kk }; return; }
+        const land = !at && last && last.ends && last.ends[k], a = at ? at.pt : land;
+        if (!a) return;
+        if (!faces(it, w, a, F1 === bay.feedA ? -1 : 1)) { Pk[key] = { ru, from: a, kk }; return; }
+        if (!land) { const e = inv(bush[kk]), p = arch(a, e); push(p || [a, e], 'run', p ? null : down); return; }
+      }
       if (it.term[w + 'Cable']) {
         // By cable: from a sealing end at the bay (the bay's own, or one drawn here)
         if (at && at.end && at.end.el.type === 'cse') Pk[key] = { ru, cse: at.end, kk };
@@ -1062,6 +1075,62 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     }
   }
 
+  /* A side of a phase-shifting transformer turned to the bay, ahead of where its run ends (a) and no
+     further to the side than that: a conductor goes straight over to its bushings */
+  function faces(it, w, a, dir) {
+    const b = it.term[w].map(inv), o = inv(it.toWorld([0, 0, 0])), n = inv(it.toWorld([w === 'hv' ? 1 : -1, 0, 0]));
+    const ahead = (Math.min(...b.map(p => p[0] * dir)) - a[0] * dir), aside = Math.abs(b.reduce((s, p) => s + p[1], 0) / b.length);
+    return (n[0] - o[0]) * dir < -0.9 && ahead > 0.5 && aside <= Math.max(4, ahead);
+  }
+  /* The cables to a side of a phase-shifting transformer: from the bay's sealing ends below ground round to
+     sealing ends of its own beside the bund, and up from those to its terminals. base: where phase k's cable
+     goes down, in the bay's frame. False where there is no room for them. */
+  function cablesRound(it, w, cab, base, dir) {
+    const out = w === 'hv' ? 1 : -1, bush = it.term[w], T = xf([it.item.x, it.item.y, 0], it.yaw), pit = it.out.bund ? it.out.bund.bx : 4;
+    const X = out * (pit + 1.6), ys = it.out.term[w].map(p => p[1]), Pc = resolveParams(DEFS.cse, {}, c);
+    const far = DEFS.cse.build(Pc, { c, ph: ys.map(y => y * out), W: F.W, live: [] }), yaw = it.yaw + (out > 0 ? 0 : Math.PI), at = xf(T([X, 0, 0]), yaw);
+    const unit = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, O = W([0, 0, 0]), go = unit(O, W([dir, 0, 0])), into = unit(T([out, 0, 0]), T([0, 0, 0]));
+    const A = cab.map(v => W(base(v))), E = far.ends.map(p => at([p[0], p[1], 0])), mid = l => l.reduce((s, p) => [s[0] + p[0] / l.length, s[1] + p[1] / l.length], [0, 0]), on = (p, h, m) => [p[0] + h[0] * m, p[1] + h[1] * m];
+    const a = mid(A), e = mid(E), left = (p, m, h) => (p[1] - m[1]) * h[0] - (p[0] - m[0]) * h[1], rank = (l, m, h) => l.map((p, i) => [left(p, m, h), i]).sort((p, q) => p[0] - q[0]).map(v => v[1]);
+    const ra = rank(A, a, go), re = rank(E, e, into), depth = -0.9, ahead = (e[0] - a[0]) * go[0] + (e[1] - a[1]) * go[1], straight = go[0] * into[0] + go[1] * into[1] > 0.9 && Math.abs(left(e, a, go)) < 2 && ahead > 0.3;
+    const from = on(a, go, 2), to = on(e, into, -2), way = straight ? null : wayRound({ from, dir: go, to, into }, between(it));
+    if (!straight && !way) return false;
+    // (they are the transformer's: what keeps clear of it keeps clear of them)
+    for (const p of place(far.prims, T([X, 0, 0]), yaw, it.item.id, 'item')) S.prims.push(p);
+    const xs = far.prims.filter(p => p.k === 'box').flatMap(p => [p.c[0] - p.s[0] / 2, p.c[0] + p.s[0] / 2]), r = Math.max(...ys) + 1;
+    S.ends.push({ o: bay.id, item: it.item.id, poly: [[Math.min(...xs), -r], [Math.max(...xs), -r], [Math.max(...xs), r], [Math.min(...xs), r]].map(p => at([p[0], p[1], 0])) });
+    cab.forEach((v, i) => {
+      const n = ra.indexOf(i), j = re[n], lane = (n - (cab.length - 1) / 2) * 0.35, top = inv(at(far.term[j].t)), P0 = A[i], P1 = E[j];
+      const side = (m, h) => [m[0] - h[1] * lane, m[1] + h[0] * lane];
+      const line = straight ? [] : [on(P0, go, 1), side(on(a, go, 1), go), ...beside(way, lane, go, into), side(on(e, into, -1), into), on(P1, into, -1)];
+      const path = [[P0[0], P0[1], P0[2]], [P0[0], P0[1], depth], ...line.map(p => [p[0], p[1], depth]), [P1[0], P1[1], depth], [P1[0], P1[1], far.ends[j][2]]];
+      const pts = roundedRun(path.filter((p, q) => !q || Math.hypot(...p.map((m, z) => m - path[q - 1][z])) > 0.02), 0.6), ov = (bay.runs && bay.runs[v.ru]) || {};
+      cables.push({ pts, k: v.k, ru: v.ru, d: ov.d || 90, n: 1 });
+      S.prims.push({ k: 'tube', pts, r: ov.d ? ov.d / 2000 : 0.045, m: 'cable', o: bay.id, ru: v.ru, L: 'cond', ck: 'cable' });
+      perK[v.k].runs.push({ ru: v.ru, pts: hang([top, inv(bush[j])], down), kind: 'run' });
+    });
+    return true;
+  }
+  // What a cable goes round: the plant and the buildings, and the bays of every yard
+  function between(it) {
+    const out = [];
+    for (const R of Object.values(S.items)) {
+      const b = R.out.bund || R.out.foot;
+      const h = R.out.bund ? [b.bx, b.by] : ['bld', 'capbank'].includes(R.item.type) ? (b ? [b.x, b.y] : [R.P.L / 2, R.P.W / 2]) : null;
+      if (h && h.every(v => v > 0)) out.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(s => R.toWorld([s[0] * h[0], s[1] * h[1], 0])));
+    }
+    for (const y of d.yards) {
+      if (isIndoor(y)) continue;
+      const cy = figs(y), Gy = ground(y), map = Object.fromEntries(y.buses.map(b => [b.id, { bus: b, k0: 0, k1: 0, u0: 0, u1: 0, s: b.s }]));
+      for (const b of allBays(y)) {
+        if (b.inline || isEnd(b) || !b.eq.length) continue;
+        const f = bayFrame(y, cy, b, map, Gy), xs = [0, ...b.eq.map(q => q.x)], x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+        out.push([[x0, -1], [x1, -1], [x1, 1], [x0, 1]].map(p => f.toWorld([p[0], p[1] * f.W / 2, 0])));
+      }
+    }
+    return out;
+  }
+
   // A cable to the transformer: a sealing end at the bay, then down below ground and along.
   for (const [F1, key, dir] of [[bay.feeds, 'cable', 1], [bay.feedA, 'cableA', -1]]) {
     const cab = perK.map((Pk, k) => Pk[key] && Object.assign({ k }, Pk[key])).filter(Boolean);
@@ -1076,6 +1145,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       for (const p of place(cse.prims, [xt, 0, 0], 0)) g.p.push(p);
     }
     const ctr = [it.item.x, it.item.y], depth = -0.9;
+    if (twoEnded(it.item.type) && cablesRound(it, w, cab, v => (v.from ? [xt + cse.ends[v.k][0], F.ph[v.k], cse.ends[v.k][2]] : v.cse.ends[v.k]), dir)) {
+      for (const v of cab) if (v.from) { const t = cse.term[v.k]; perK[v.k].runs.push({ ru: v.ru, pts: hang([v.from, [xt + t.t[0], t.t[1], t.t[2]]], hung), kind: 'run' }); }
+      continue;
+    }
     for (const v of cab) {
       const y = F.ph[v.k];
       let base;

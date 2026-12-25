@@ -3,7 +3,7 @@
    an HV and an LV; a three-winding one (tx3) an MV between them, on the LV's side of its tank. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs } from './model.js';
+import { figs, allBays, feedsOf } from './model.js';
 import { groups3, tx3Dims } from './parts/three-winding-transformer.js';
 import { pstOutline } from './parts/phase-shifting-transformer.js';
 import { oilGeom, hvNeutral, lvNeutral, hvCable, lvCable } from './parts/power.js';
@@ -24,12 +24,17 @@ export const windsOf = t => (t === 'tx3' ? ['hv', 'mv', 'lv'] : t === 'tx' || t 
 export const windOf = w => (w === 'lv' || w === 'mv' ? w : 'hv');
 export const isLow = w => w === 'lv' || w === 'mv';
 export const twoEnded = t => t === 'pst';
+// What a side is called: 'HV side', and on a phase-shifting transformer 'source side' or 'load side'
+export const sideName = (t, w) => (twoEnded(t) ? (isLow(w) ? 'load' : 'source') : windOf(w).toUpperCase()) + ' side';
+// The side of one the next bay takes: its source side, then its load side
+export const freeSide = (d, it) => (twoEnded(it.type) && d.yards.some(y => allBays(y).some(b => feedsOf(b).some(f => f.item === it.id && !isLow(f.w)))) ? 'lv' : 'hv');
 export const lowFeed = (d, f) => !!f && isLow(f.w) && !twoEnded((d.items.find(i => i.id === f.item) || {}).type);
 // What a winding is rated at, and its voltage (P: the transformer's values)
 export const mvaOf = (P, w) => +(w === 'mv' && P.mvaM != null ? P.mvaM : w === 'lv' && P.mvaL != null ? P.mvaL : P.mva) || 0;
 export const kvOf = (P, w) => +P[windOf(w)] || 0;
 // Whether a winding is cabled at the tank: a cable box or a cable connection
-export const cabled = (P, w) => (w === 'hv' ? hvCable(P) : lvCable(w === 'mv' ? { lvTerm: P.mvTerm, lv: P.mv } : P));
+// (a phase-shifting transformer, told by its angle, has open bushings on both sides)
+export const cabled = (P, w) => (P.ang != null ? false : w === 'hv' ? hvCable(P) : lvCable(w === 'mv' ? { lvTerm: P.mvTerm, lv: P.mv } : P));
 /* A placed transformer's values, as a search over the design reads them: what is set on a two-winding
    unit, and on a three-winding one with what it takes from its switchyard, whose windings follow. */
 export function valuesOf(d, it) {

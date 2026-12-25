@@ -19,13 +19,15 @@ import * as E from './edit.js';
 import { extent } from './generator.js';
 import { turnable } from './sld.js';
 import { addEarthing, addResistor, earthed } from './fixes.js';
-import { isTx, isLow, windsOf, valuesOf, earthedBy } from './windings.js';
+import { isTx, isLow, twoEnded, freeSide, sideName, windsOf, valuesOf, earthedBy } from './windings.js';
 import { pointOf, addWire, kindFor, alongBus, mates, crowd, circuitsAt, sameKv, kvWords } from './conductors.js';
 import { trenchWith } from './cableway.js';
 import { isEmpty, isSecurity } from './perimeter.js';
 
 export { PLANT };
-const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service' };
+const PLANT_BAY = { tx: 'Transformer', tx3: 'Transformer', reactor: 'Reactor', capbank: 'Capacitor bank', aux: 'Station service', pst: 'PST bay' };
+// (neither side of a phase-shifting transformer is a lower voltage's: its bays run as those of any plant)
+const runs = (type, w) => (twoEnded(type) ? 'hv' : w);
 const nm = t => (DEFS[t] && (DEFS[t].short || DEFS[t].name)) || t;
 const lower = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 
@@ -251,6 +253,8 @@ function plantFor(d, y, type) {
 }
 // Which winding of an item a bay of yard y connects to: the one nearer its voltage
 function windingFor(d, it, y) {
+  // (a phase-shifting transformer: its source side, then its load side)
+  if (twoEnded(it.type)) return freeSide(d, it);
   if (!isTx(it.type)) return 'hv';
   const iy = (it.yard && d.yards.find(v => v.id === it.yard)) || y;
   const P = resolveParams(DEFS[it.type], it.P || {}, figs(iy)), off = w => Math.abs(+P[w] - y.kv);
@@ -259,9 +263,9 @@ function windingFor(d, it, y) {
 /* A winding with something on it already keeps the voltage it is at: why a switchyard of another
    voltage cannot be wired to it, or null. (One with nothing on it takes the yard's: rateFor.) */
 function heldAt(d, it, w, y) {
-  const on = (kv, by) => !kv || sameKv(+kv, y.kv) ? null : it.desig + (isTx(it.type) ? '\u2019s ' + w.toUpperCase() + ' side' : '') + ' is at ' + kvWords(+kv) + ' with ' + by + ' on it, and ' + y.name + ' at ' + kvWords(y.kv) + '.';
-  for (const v of d.yards) for (const b of allBays(v)) if (feedsOf(b).some(f => f.item === it.id && (f.w || 'hv') === w)) { const no = on(v.kv, b.name); if (no) return no; }
-  for (const q of d.wires || []) if ([q.a, q.b].some(e => e && e.o === it.id && e.t === w)) { const no = on(q.P && q.P.kv, q.desig || 'a conductor'); if (no) return no; }
+  const on = (kv, by) => !kv || sameKv(+kv, y.kv) ? null : it.desig + (isTx(it.type) ? '\u2019s ' + sideName(it.type, w) : '') + ' is at ' + kvWords(+kv) + ' with ' + by + ' on it, and ' + y.name + ' at ' + kvWords(y.kv) + '.';
+  for (const v of d.yards) for (const b of allBays(v)) if (feedsOf(b).some(f => f.item === it.id && (twoEnded(it.type) || (f.w || 'hv') === w))) { const no = on(v.kv, b.name); if (no) return no; }
+  for (const q of d.wires || []) if ([q.a, q.b].some(e => e && e.o === it.id && (twoEnded(it.type) ? windsOf(it.type).includes(e.t) : e.t === w))) { const no = on(q.P && q.P.kv, q.desig || 'a conductor'); if (no) return no; }
   return null;
 }
 /* What a join is about to be put on top of (connect.js crowd), for the reader to be asked about: a
@@ -473,7 +477,7 @@ export function applyDrop(d, part, t) {
     // (on a diameter: teed off the way the Quick Builder takes a transformer off it)
     E.diameterCircuit(d, y, f.bay, 'tx', side, { name: isTx(t.type) ? 'Transformer ' + it.desig.replace(/^\D+/, '') : it.desig });
     if (!E.placeAtEnd(d, y, f.bay, it)) { const p = belowWorks(d, d.items.filter(i => PLANT.includes(i.type)).length); it.x = p[0]; it.y = p[1]; }
-    return { id: it.id, label: 'Connect ' + lower(nm(t.type)) + ' to ' + f.bay.name, text: nm(t.type) + ' ' + it.desig + ' on the end of ' + f.bay.name + (isTx(t.type) ? ', its ' + pf.w.toUpperCase() + ' side' : ''), target: t.bay };
+    return { id: it.id, label: 'Connect ' + lower(nm(t.type)) + ' to ' + f.bay.name, text: nm(t.type) + ' ' + it.desig + ' on the end of ' + f.bay.name + (isTx(t.type) || twoEnded(t.type) ? ', its ' + sideName(t.type, pf.w) : ''), target: t.bay };
   }
   if (t.kind === 'busBay') {
     const y = d.yards.find(v => v.id === t.yard), pf = plantFor(d, y, t.type);
@@ -536,7 +540,7 @@ export function wireTarget(d, H, from, at, S = null) {
     if (f && f.kind === 'bus') {
       const y = f.yard, bd = bandOf(H, y.id), held = heldAt(d, it, from.w, y);
       if (held) return { warn: held };
-      return { kind: 'busBay', yard: y.id, bus: f.bus.id, item: it.id, w: from.w, insert: insertCol(y, bd, m[0], dirFor(y, 'tx', from.w, isTop(H, bd))) };
+      return { kind: 'busBay', yard: y.id, bus: f.bus.id, item: it.id, w: from.w, insert: insertCol(y, bd, m[0], dirFor(y, 'tx', runs(it.type, from.w), isTop(H, bd))) };
     }
     // (to a winding of other plant: a conductor between the two)
     return joinTarget(d, pointOf(S, { o: it.id, t: from.w }), joinNear(H, S, m, 5, null), null, S);
@@ -562,7 +566,7 @@ export function applyWire(d, t, S) {
     return { id: w.id, label: 'Join ' + t.text, text: w.desig + ', ' + t.text + (dug.length ? ', with a cable trench on the plan' : '') };
   }
   const it = d.items.find(i => i.id === t.item);
-  const side = it && isTx(it.type) ? '’s ' + t.w.toUpperCase() + ' side' : '';
+  const side = it && (isTx(it.type) || twoEnded(it.type)) ? '’s ' + sideName(it.type, t.w) : '';
   if (t.kind === 'feed') {
     const f = findAny(d, t.bay);
     setFeed(f.bay, t.side, { item: t.item, w: t.w });
@@ -573,7 +577,7 @@ export function applyWire(d, t, S) {
   if (t.kind === 'busBay') {
     const y = d.yards.find(v => v.id === t.yard);
     const panel = isIndoor(y) && !isTx(it.type);
-    const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[it.type]) : undefined) : bayName(y, isLow(t.w) ? 'Incomer' : PLANT_BAY[it.type] || 'Transformer');
+    const name = isIndoor(y) ? (panel ? bayName(y, PLANT_BAY[it.type]) : undefined) : bayName(y, isLow(runs(it.type, t.w)) ? 'Incomer' : PLANT_BAY[it.type] || 'Transformer');
     const bid = E.addBay(d, y.id, panel ? 'cable' : 'tx', { insert: t.insert, feeds: { item: t.item, w: t.w }, name });
     const bay = findAny(d, bid).bay;
     const kv = rateFor(d, it, t.w, y);
@@ -599,7 +603,7 @@ export function bayOrder(d, H, bayId, m) {
     return { yard: f.yard.id, id: bayId, stand: ea.end < 0 ? 'start' : 'end', text: 'In line at the ' + (ea.end < 0 ? 'start' : 'end') + ' of the busbar', label };
   }
   const fed = f.bay.feeds && d.items.find(i => i.id === f.bay.feeds.item);
-  const nat = dirFor(f.yard, f.bay.kind, f.bay.feeds && f.bay.feeds.w, isTop(H, band));
+  const nat = dirFor(f.yard, f.bay.kind, f.bay.feeds && runs(fed && fed.type, f.bay.feeds.w), isTop(H, band));
   // (one in line at an end comes back across the busbar, the way its kind goes or the side it is dragged to)
   const back = isEnd(f.bay), mine = back ? (f.bay.sldDir || nat) : me.dir;
   const want = !solo && (back || Number.isInteger(me.col)) && turnable(f.yard, f.bay, fed ? fed.type : null) ? sideAt(band, m) : 0;

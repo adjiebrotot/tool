@@ -38,12 +38,12 @@ import { itemFoot, overlapArea, gapBetween } from './rules.js';
 import { layoutItem } from './layout.js';
 import { yardFigures, lvFigures, sizeSwitchgear, layoutPlant, extent, lenOf, busClear } from './generator.js';
 import { standard, respread, readBay, slacks, pushOut, overrun, lastX, bayAxis, plantRoom } from './spacing.js';
-import { feedMap, ownerOf, spreadRow, clearRoutes } from './arrange.js';
+import { feedMap, ownerOf, spreadRow, clearRoutes, hasLines } from './arrange.js';
 import { carryWires, wiresOf } from './conductors.js';
 import { endsOf, setEnds } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
 import { behind, livePts } from './fencing.js';
-import { isTx, isLow } from './windings.js';
+import { isTx, isLow, twoEnded, lowFeed } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
 import { ofLine, lineToLand, clearWatch, PERIMETER, WATCH } from './perimeter.js';
@@ -237,14 +237,14 @@ function turnWith(X, p) {
 // (a bay that went along the busbars by the width of another, or the origin set back for one that stays)
 const slid = p => { const a = colGrid(p.y0), b = colGrid(p.y); return !near0(p.e.x, p.y.x) || !near0(p.e.y, p.y.y) || !(a.even && b.even) && p.y.bays.some(q => { const o = p.y0.bays.find(v => v.id === q.id); return o && !isEnd(q) && !near0(a.mid(o.col), b.mid(q.col), 0.004); }); };
 function figures(X) {
-  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => v.feeds && isLow(v.feeds.w)), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
+  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => lowFeed(d, v.feeds)), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
   const sized = (d, feeds, y) => {
     const q = Object.assign({}, y, { fig: {} }), up = hvOf(d, feeds, y);
     if (up) lvFigures(q, figs(up).W);
     else {
       const txs = d.items.filter(it => isTx(it.type) && (ownerOf(feeds, it) || {}).y === y).map(it => it.id);
       const low = d.yards.find(v => v !== y && !isIndoor(v) && v.kv < y.kv && v.bays.some(b => b.feeds && isLow(b.feeds.w) && txs.includes(b.feeds.item)));
-      yardFigures(q, { scheme: y.scheme, lines: y.bays.some(b => b.kind === 'line') ? 1 : 0, txs: txs.length, lvMode: low ? 'outdoor' : 'none', lv: low ? low.kv : 0 });
+      yardFigures(q, { scheme: y.scheme, lines: hasLines(d, y) ? 1 : 0, txs: txs.length, lvMode: low ? 'outdoor' : 'none', lv: low ? low.kv : 0 });
     }
     return q.fig;
   };
@@ -565,7 +565,7 @@ function enclosures(X) {
 function companions(X) {
   const { d, was, S0 } = X;
   const foot = (w, it) => { try { return itemFoot(layoutItem(w, it).items[it.id]); } catch (e) { return null; } };
-  const txs = d.items.filter(it => isTx(it.type) && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
+  const txs = d.items.filter(it => (isTx(it.type) || twoEnded(it.type)) && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
   let S1 = null;
   const walls = txs.length ? d.items.filter(it => it.type === 'fw' && X.was0.has(it.id) && !X.held.has(it.id)) : [];
   for (const tx of txs) {
