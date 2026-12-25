@@ -276,6 +276,27 @@ export const CONTENT = {
       ['What is an internally fused capacitor unit?', 'Each element inside the can has its own small fuse, so a failed element drops out and the can stays in service with a little less capacitance. The cans of a group are in parallel, and the unbalance protection counts the blown elements. Makers offer them at any voltage.'],
     ],
   },
+  'harmonic-filter-bank': {
+    kw: 'Harmonic filter bank CAD model',
+    desc: 'An outdoor AC harmonic filter bank: capacitor racks, air core reactors and resistors in a fence, as a C-type, single-tuned, double-tuned or high-pass filter.',
+    lead: 'A capacitor bank with a reactor, and often a resistor, tuned to draw harmonic current off the busbar, in a fence of its own.',
+    about: [
+      'A harmonic filter gives the harmonic currents of converters, arc furnaces and wind or solar plants a low impedance path to the star point. Its capacitor and its reactor resonate at the tuned order, so that harmonic flows into the filter and not into the network. At the power frequency it is a capacitor bank and supplies its rated Mvar.',
+      'The capacitor stands on the line side and the reactor on the neutral side, so the reactor and the resistor are insulated for a part of the line voltage only. An H-bridge CT in the racks of each phase finds a failed can. The gate is interlocked with the earthing switch, as on a capacitor bank.',
+      'An air core reactor has no iron to hold its field, which heats any steel nearby. The model keeps half a coil diameter clear around the winding, and a whole one to steel that forms a loop, such as the racks and the fence. The coils stand on aluminium columns, each earthed by itself. The room they need makes a filter larger than a capacitor bank of the same rating.',
+    ],
+    variants: {
+      'c-type': 'A second capacitor cancels the reactor at the power frequency, so the resistor beside them loses almost nothing. Common for the third harmonic at transmission voltages.',
+      'single-tuned': 'One capacitor and one reactor for one harmonic, with no resistor and the least loss.',
+      'double-tuned': 'Two harmonics on one line side capacitor. The second reactor, capacitor and resistor stand side by side at the neutral.',
+      'high-pass': 'A resistor beside the reactor damps the tuned order and the harmonics above it.',
+    },
+    keys: ['h', 'conn', 'mount', 'pitch', 'fenceM'],
+    faq: [
+      ['What is the difference between a harmonic filter and a capacitor bank?', 'The size of the reactor. A capacitor bank has a small one, or none, to limit the inrush current. A filter\'s reactor is chosen with the capacitor so that the two resonate at a harmonic. Both supply reactive power.'],
+      ['Why is a fifth harmonic filter tuned to 4.7?', 'The tuned order rises when capacitor units fail, and it moves with temperature and tolerance. Starting at about 4.7 keeps it under the fifth, where the filter is inductive and does not resonate with the network.'],
+    ],
+  },
   'neutral-earthing-resistor': {
     kw: 'Neutral earthing resistor CAD model',
     desc: 'An outdoor neutral earthing resistor (NER): stainless steel elements in a louvred enclosure on a galvanised stand, sized by its rating, with a cable box or a bushing.',

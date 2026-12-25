@@ -22,6 +22,7 @@
 
 import { DEFS, stateOf, stateTag } from './library.js';
 import { groups3 } from './parts/three-winding-transformer.js';
+import { filterName } from './parts/harmonic-filter.js';
 import { isTx, isLow, windOf, ratings, earthedBy } from './windings.js';
 import { SCHEMES, colOf, colGrid, isEnd, isFree, feedsOf, PLANT, isDiam, teeOf } from './model.js';
 import { designations, eqTag } from './names.js';
@@ -932,6 +933,7 @@ function endLen(E) {
   if (E.mode === 'to') return 7 + 2 + 2 * LINE;
   if (E.mode === 'decor') {
     const t = E.tx && E.tx.it.type;
+    if (t === 'hfilter') return (panelCable(E.S, E) ? 8.5 : 0) + 4 + filterSym(null, 0, 0, 1, E.tx.R.P) + 2 + (E.d.draw && E.d.draw.prot ? 14 : 0);
     return (panelCable(E.S, E) ? 8.5 : 0) + 4 + (isTx(t) ? 15.5 + 3 + 7 + 2 * LINE + 2 : t === 'aux' ? 8.5 + 3 + 7 + 2 * LINE : t === 'zig' ? 20 : t === 'reactor' ? 12 : 8);
   }
   return (E.endType === 'cable' ? 11.5 : 7) + 2 + names * LINE;
@@ -1533,7 +1535,34 @@ function itemBox(sc, x, yt, type, o) {
   if (!sc.X.prot) return;
   if (isTx(type)) drawBox(sc, x, yt, BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], null), o);
   else if (type === 'reactor') drawBox(sc, x, yt, BX('REACTOR PROTECTION', ['87R', '50/51', '63B'], null), o);
+  else if (type === 'hfilter') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
   else if (type === 'capbank') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
+}
+
+/* A harmonic filter from a point (x, y) of its conductor (IEC 60617): the capacitor, the reactor, and
+   beside it what the kind of filter has there, a resistor and a second capacitor; its star point under it,
+   earthed or not. Gives back its length; with no scene only that. */
+function filterSym(sc, x, y, dir, P, o, k = 1) {
+  const T = P.ftype, A = (a, b) => [x + a * k, y + dir * b * k], pl = (pts, c = C_EQ) => sc && sc.pl(pts.map(p => A(...p)), c, o), dot = b => sc && k === 1 && sc.dot(A(0, b), o);
+  const cap = (a, b) => { pl([[a - 1.8, b], [a + 1.8, b]]); pl([[a - 1.8, b + 1.2], [a + 1.8, b + 1.2]]); };
+  const coil = (a, b) => sc && sc.pl(bumps(frame(...A(a, b), 0, dir, k), 0, 4.5, 3), C_EQ, o);
+  const res = (a, b0, b1) => { const m = (b0 + b1) / 2; pl([[a, b0], [a, m - 2]]); pl([[a - 0.9, m - 2], [a + 0.9, m - 2], [a + 0.9, m + 2], [a - 0.9, m + 2], [a - 0.9, m - 2]]); pl([[a, m + 2], [a, b1]]); };
+  let b = 4.4;
+  pl([[0, 0], [0, 2]], C_COND); cap(0, 2); pl([[0, 3.2], [0, b]]);
+  if (T === 'single' || T === 'double') { coil(0, b); b += 4.5; pl([[0, b], [0, b + 1.2]]); b += 1.2; }
+  if (T !== 'single') {
+    // The parts side by side, between the nodes at b0 and b
+    const b0 = b;
+    dot(b0); b += 1.2; pl([[0, b0], [0, b]]);
+    if (T === 'c') { cap(0, b); pl([[0, b + 1.2], [0, b + 2.4]]); b += 2.4; }
+    coil(0, b); b += 5.7; pl([[0, b - 1.2], [0, b]]); dot(b);
+    if (T === 'double') { const m = (b0 + b) / 2; cap(-4.4, m - 0.6); pl([[0, b0], [-4.4, b0], [-4.4, m - 0.6]]); pl([[-4.4, m + 0.6], [-4.4, b], [0, b]]); }
+    pl([[0, b0], [4.4, b0]]); pl([[4.4, b], [0, b]]); res(4.4, b0, b);
+    pl([[0, b], [0, b + 2]]); b += 2;
+  }
+  if (P.conn === 'estar') { if (sc) earth(sc, frame(...A(0, b), 0, dir, k), 0, o); return (b + 1.5) * k; }
+  if (P.conn === 'star') { for (const a of [-1.3, 1.3]) pl([[0, b], [a, b + 0.9]]); return (b + 1.1) * k; }
+  return b * k;
 }
 
 /* An item on the end of a conductor at (x, y) going on in dir: a transformer (winding w0 met
@@ -1591,6 +1620,11 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
     earth(sc, frame(x, y + dir * 4.6, 0, dir, 1), 0, o);
     yEnd = y + dir * 6;
     lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.kv || 0)]];
+  } else if (it.type === 'hfilter') {
+    sc.used.add('hfilter');
+    yEnd = y + dir * filterSym(sc, x, y, dir, P, o);
+    px = P.ftype === 'single' ? 6.2 : 8;
+    lab = [it.desig, [P.mvar + ' Mvar, ' + kvs(P.hv), filterName(P)]];
   } else if (it.type === 'zig') {
     const e = zigPlate(sc.X, it);
     yEnd = dir > 0 ? zigSym(sc, x, y, x, e) : y + dir * 1.5;
@@ -1611,7 +1645,9 @@ function drawItem(sc, p, x, y, dir, w0, d, S, loose) {
   }
   const ys = Math.min(y, yEnd) + 2.6;
   if (lab) plateText(sc, x + px, ys, lab[0], lab[1], o);
-  if (lab && !loose) itemBox(sc, x + px + 42, Math.min(y, yEnd) + 1, it.type, o);
+  // (a filter's under its star point: beside it stand the bay's own boxes)
+  if (lab && !loose && it.type === 'hfilter') itemBox(sc, x + px, dir > 0 ? yEnd + 2 : yEnd - 14, it.type, o);
+  else if (lab && !loose) itemBox(sc, x + px + 42, Math.min(y, yEnd) + 1, it.type, o);
   sc.pick(x - 5, y, x + 5, yEnd, o);
   return yEnd;
 }
@@ -1782,7 +1818,7 @@ const KEY = [
   ['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer'],
   ['sa', 'Surge arrester'], ['lt', 'Line trap'], ['line', 'Overhead line'], ['cse', 'Cable sealing end and cable'],
   ['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'],
-  ['zig', 'Earthing transformer, zigzag'],
+  ['hfilter', 'Harmonic filter bank'], ['zig', 'Earthing transformer, zigzag'],
   ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
   ['wd', 'Withdrawable, its isolating contacts'],
   ['is-ex', 'Existing'], ['is-fu', 'Future'], ['is-rm', 'To be removed'],
@@ -1811,6 +1847,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (k === 'aux') { sc.circ([xs, yc - 1], 1.2, C_EQ); sc.circ([xs, yc + 0.8], 1.2, C_EQ); }
     else if (k === 'reactor') sc.pl(bumps(V(xs, yc - 1.8, s), 0, 7.5, 3), C_EQ);
     else if (k === 'capbank') { sc.pl([[xs - 1.8, yc - 0.4], [xs + 1.8, yc - 0.4]], C_EQ); sc.pl([[xs - 1.8, yc + 0.6], [xs + 1.8, yc + 0.6]], C_EQ); sc.pl([[xs, yc - 2], [xs, yc - 0.4]], C_EQ); sc.pl([[xs, yc + 0.6], [xs, yc + 2]], C_EQ); }
+    else if (k === 'hfilter') filterSym(sc, xs - 0.6, yc - 2.5, 1, { ftype: 'hp', conn: '' }, undefined, 0.4);
     else if (k.startsWith('is-')) { sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], 'sd-cond sd-l sd-' + k); if (k === 'is-rm') sc.pl([[xs - 1.2, yc - 1.2], [xs + 1.2, yc + 1.2]], 'sd-rmx'), sc.pl([[xs - 1.2, yc + 1.2], [xs + 1.2, yc - 1.2]], 'sd-rmx'); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');
     else if (k === 'ner') { sc.pl([[xs - 0.8, yc - 2], [xs + 0.8, yc - 2], [xs + 0.8, yc + 1], [xs - 0.8, yc + 1], [xs - 0.8, yc - 2]], C_EQ); sc.pl([[xs, yc + 1], [xs, yc + 2.2]], C_EQ); }

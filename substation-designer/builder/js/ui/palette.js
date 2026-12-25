@@ -49,6 +49,7 @@ const DESC = {
   tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
+  hfilter: ['Includes its own fence.', 'filter harmonics tuned detuned high pass C-type MSCDN capacitor air core reactor resistor'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
   zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
   aux: ['', 'auxiliary station service supply'],
@@ -74,6 +75,7 @@ const SLD_DESC = {
   board: ['Metal-clad or gas-insulated.', 'switchboard switchgear indoor panel MV medium voltage'],
   bus: ['', 'busbar main reserve transfer second'],
   capbank: ['', 'capacitor shunt'],
+  hfilter: ['', 'filter harmonics tuned high pass C-type capacitor reactor'],
   cb: ['Live or dead tank, as its switchyard.', 'breaker CB circuit'],
   'bay:section': ['Cuts a single busbar into two sections.', 'bus section sectionaliser sectionalizer tie breaker'],
   'bay:vt': ['', 'busbar VT voltage transformer metering panel switchboard'],
@@ -110,7 +112,7 @@ const SLD_PARTS = {
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
   line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
-  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
+  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
 };
 // The single line diagram's list: electrical parts only
 export function sldEntries() {

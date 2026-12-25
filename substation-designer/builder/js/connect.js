@@ -34,6 +34,7 @@
      transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
+     harmonic filter bank                    hv     conductor, tube
      neutral earthing resistor               n      neutral cable; on a roof bushing a conductor, tube too
      tower or pole                           c1, c2 its circuits' dead ends towards the substation:
                                                     overhead line, conductor
