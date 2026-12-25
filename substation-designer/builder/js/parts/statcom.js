@@ -95,7 +95,7 @@ const vals = (type, given, c) => {
   }
   return P;
 };
-export const txOf = P => vals('tx', { mva: P.mvar, hv: P.hv, lv: P.mv, vector: 'YNd1', oltc: 'detc', taps: '+/-5 %, 5 positions', lvTerm: 'bush', lvS: Math.max(0.62, phaseOf(P.mv) - 0.2), oil: P.oil, fw: P.fw }, classOf(P.hv));
+export const txOf = P => vals('tx', { mva: P.mvar, hv: P.hv, lv: P.mv, vector: 'YNd1', oltc: 'detc', taps: '+/-5 %, 5 positions', hvTerm: P.hvTerm, lvTerm: 'bush', lvS: Math.max(0.62, phaseOf(P.mv) - 0.2), oil: P.oil, fw: P.fw }, classOf(P.hv));
 
 def({
   type: 'statcom', name: 'STATCOM', short: 'STATCOM', group: 'tx', desig: 'STC1', kind: 'item',
@@ -105,6 +105,7 @@ def({
     { k: 'mvar', label: 'Rating (±)', unit: 'Mvar', min: 5, max: 500, step: 5, def: c => { const kv = (c && c.kv) || 132; return kv <= 36 ? 20 : kv <= 72.5 ? 50 : kv <= 170 ? 100 : kv <= 245 ? 150 : 300; }, tip: 'It gives and takes the same Mvar.' },
     { k: 'hv', label: 'Grid voltage', unit: 'kV', min: 6, max: 800, step: 1, def: c => (c && c.kv) || 132 },
     { k: 'tr', label: 'Coupling transformer', opts: [['own', 'Its own'], ['none', 'None']], def: (c, P) => (P.hv <= 36 ? 'none' : 'own'), when: P => P.hv <= 72.5, tipOpts: { none: 'the converter works at the yard\'s voltage, up to about 69 kV.' } },
+    { k: 'hvTerm', label: 'HV connection', opts: [['bush', 'Open'], ['cable', 'Cable']], def: () => 'bush', tipOpts: P => ({ cable: ownTx(P) ? 'into a cable box on its transformer.' : 'up to sealing ends in its own yard.' }) },
     { k: 'mv', label: 'Converter bus voltage', unit: 'kV', min: 6, max: 69, step: 0.1, def: (c, P) => mvFor(P.mvar), when: ownTx, tip: 'Sets the cells in series and the MV clearances. 8 to 36 kV is usual.' },
     { k: 'house', label: 'Converter in', opts: [['hall', 'Building'], ['cont', 'Containers']], def: (c, P) => (P.mvar <= 50 ? 'cont' : 'hall'), tipOpts: P => ({ cont: oneBox(P) ? 'one for all three branches, usual to 50 Mvar.' : 'one for each branch of the delta.' }) },
     { k: 'xr', label: 'Phase reactors', unit: '%', min: 5, max: 30, step: 1, def: () => 15, tip: 'On the converter\'s rating. Sets the size of the coils.' },
@@ -177,7 +178,9 @@ function elbow(g, p, r) { new Detail(g).sph(p[0], p[1], p[2], r + 0.012, 'alu');
 function gear(g, type, given, c, ys, x, y = 0, yaw = 0) {
   const P = vals(type, given, c), out = DEFS[type].build(P, { c, ph: ys, W: c.W, live: [] }), W = xf([x, y, 0], yaw), as = { type, P, c };
   for (const q of place(out.prims, [x, y, 0], yaw)) { delete q.mv; if (q.pic === 'np') q.as = as; if (q.pic !== 'label') g.p.push(q); }
-  return out.term.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, W(v)])));
+  const T = out.term.map(t => Object.fromEntries(Object.entries(t).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, W(v)])));
+  if (out.ends) T.ends = out.ends.map(W);
+  return T;
 }
 
 /* ---- The plant --------------------------------------------------------------------------------- */
@@ -185,7 +188,7 @@ function gear(g, type, given, c, ys, x, y = 0, yaw = 0) {
    transformer on +x, the converter and its coolers on -x. Then all of it is moved so its ground is
    centred on the origin. */
 function plant(P) {
-  const g = new Geo(), Z = heights(P), { c, N, Npp, K, side } = Z, own = ownTx(P), S = P.pitch, kv = busKv(P), pm = phaseOf(kv);
+  const g = new Geo(), Z = heights(P), { c, N, Npp, K, side } = Z, own = ownTx(P), dug = !own && P.hvTerm === 'cable', S = P.pitch, kv = busKv(P), pm = phaseOf(kv);
   const Ib = branchAmps(P), Il = Ib * Math.sqrt(3), hall = P.house === 'hall', wall = own && P.fire === 'wall', labels = [];
   const rt = clamp(0.03 + Il / 90000, 0.035, 0.065), rb = clamp(0.028 + Ib / 90000, 0.03, 0.05), nb = Ib > 900 ? 2 : 1;      // the bus and leads, tubes
   const ct = { ...c, busType: 'tubular', tube: 2 * rt / 0.8 }, cb = { ...c, busType: 'tubular', tube: 2 * rb / 0.8 };
@@ -195,7 +198,7 @@ function plant(P) {
   const xr = r2(Math.max(1.55 * K.D, K.D / 2 + reach + 0.75)), xp = r2(xr + Math.max(1.1 * K.D, K.D / 2 + 0.95));
   const pb = r2(Npp + 0.55), xL = r2(Math.max(xr + 1.55 * K.D, xp + 0.6)), xC = xL + 0.68, xb = [xC + 2 * pb, xC + pb, xC], x2 = r2(xb[0] + 1.05);
   const xq = r2(x2 + 1.0), x1 = r2(xq + 1.0), xd = r2(x1 + 1.45), xv = r2(xd + 1.5), xa = r2(xv + 1.15), ys = [-pm, 0, pm];
-  const xf0 = own ? r2(xa + 1.5) : r2(xa + 2.2);                                     // the fence across the front
+  const xf0 = r2(xa + (own ? 1.5 : dug ? 2.7 : 2.2));                                     // the fence across the front
   const branch = [[-S, 0, 1], [0, 1, 2], [S, 2, 0]];                                 // the delta: AB, BC, CA
   const yLead = branch.flatMap(([y, a, b]) => [[y - s2, a], [y + s2, b]]);
 
@@ -244,34 +247,38 @@ function plant(P) {
   const ir = { Ir: Math.max(630, Math.ceil(Il / 250) * 250) }, ck = { ...c, kv };
   const qb = gear(g, 'cb', { ...ir, supH: stand('cb', 'a') }, c, ys, xq, 0, Math.PI), ds = gear(g, 'ds', { ...ir, es: 'a', supH: stand('ds', 'a') }, c, ys, xd);
   const vt = gear(g, 'vt', { supH: stand('vt', 't') - 0.12 }, ck, ys, xv), sa = gear(g, 'sa', { supH: stand('sa', 't') - 0.12 }, ck, ys, xa);
-  const start = own ? null : post(xa + 1.1);
+  // With no transformer: the sealing ends of its cables, or the posts the bay's conductors come to
+  const cse = dug && gear(g, 'cse', { supH: stand('cse', 't') - 0.12 }, ck, ys, xa + 1.5), start = own || dug ? null : post(xa + 1.1);
   const by = (l, y) => l.reduce((a, t) => (Math.abs(Object.values(t)[0][1] - y) < Math.abs(Object.values(a)[0][1] - y) ? t : a));
   ys.forEach((y, k) => {
-    const q = by(qb, y), D = by(ds, y), V = by(vt, y), A = by(sa, y), hi = q.a[0] > q.b[0] ? [q.a, q.b] : [q.b, q.a];
+    const q = by(qb, y), D = by(ds, y), V = by(vt, y), A = by(sa, y), E = cse && by(cse, y), hi = q.a[0] > q.b[0] ? [q.a, q.b] : [q.b, q.a];
     // From the posts on the converter's side to the phase's own tube, under the others
     g.tube([[x2 + 0.16, y, zc], [xb[k], y, zc], [xb[k], y, z2]], rt, 'cond'); elbow(g, [xb[k], y, zc], rt); tee(g, [xb[k], y, z2], rt);
     lead(g, sagged([x2 + 0.14, y, zc], hi[1], 0.05), rt * 0.5, 2); lead(g, sagged(hi[0], [x1 - 0.14, y, zc], 0.05), rt * 0.5, 2);
     resistor(g, [x2, y, zc], [x1, y, zc], rt);
     g.tube([[x1 - 0.16, y, zc], [D.a[0] - 0.02, y, zc]], rt, 'cond');
     // On to the arresters, with a drop to the VT and to the arrester under it
-    const xe = own ? A.t[0] : start[k].t[0] + 0.2;
+    const xe = own ? A.t[0] : E ? E.t[0] : start[k].t[0] + 0.2;
     g.tube([[D.b[0] + 0.02, y, zc], [xe + 0.12, y, zc]], rt, 'cond'); cap(g, [xe + 0.12, y, zc], rt, X);
-    for (const T of [V, A]) { g.tube([[T.t[0], y, zc], [T.t[0], T.t[1], T.t[2]]], 0.018, 'cond'); tee(g, [T.t[0], y, zc], rt); }
+    // (a flat palm on the end of the tube for the bay's own conductors)
+    if (start) palm(g, [xe + 0.1, y, zc], X, UP, 0.17, 0.1, 0.014);
+    for (const T of E ? [V, A, E] : [V, A]) { g.tube([[T.t[0], y, zc], [T.t[0], T.t[1], T.t[2]]], 0.018, 'cond'); tee(g, [T.t[0], y, zc], rt); }
   });
 
   // ---- The coupling transformer in its bund
-  let xT = 0, T = null, tP = null, hvT;
+  let xT = 0, T = null, tP = null, hvT, hvC = null;
   if (own) {
     tP = txOf(P); T = DEFS.tx.build(tP);
     xT = xf0 + T.bund.bx + 1.75;                                                      // (the valve pit of the bund stands between it and the fence)
     if (!wall) xT = Math.max(xT, oilClearance(P.oil).other + 0.1 + tP.W / 2 + 0.6);
     const as = { type: 'tx', P: tP, c: classOf(P.hv), mass: T.mass }, move = xf([xT, 0, 0], 0);
     for (const q of place(T.prims, [xT, 0, 0], 0)) { if (q.pic === 'np') q.as = as; g.p.push(q); }
-    hvT = T.term.hv.map(move);
+    hvT = T.term.hv.map(move); hvC = T.term.hvCable && T.term.hvCable.map(move);
     const lv = T.term.lv.map(move);
     ys.forEach((y, k) => lead(g, sagged(lv[k], [xa + 0.12, y, zc], 0.045, 14), rt * 0.55, Il > 1600 ? 2 : 1));
     labels.push({ text: 'Coupling transformer', at: [xT, T.foot.y * 0.55, 0.3] });
-  } else hvT = start.map(t => [t.t[0] + 0.1, t.t[1], t.t[2]]);
+  } else if (cse) { hvT = cse.map(t => t.t); hvC = cse.ends; }
+  else hvT = start.map(t => [t.t[0] + 0.41, t.t[1], t.t[2] + 0.007]);
 
   // ---- The fence round the MV yard, from one end of the wall to the other, on crushed rock
   const yF = r2(Math.max(S + (side ? s2 : 0) + 1.55 * K.D, yEnd + 0.3 + N + 0.9, pm + 2.6));
@@ -283,9 +290,10 @@ function plant(P) {
   B.join(inner);
 
   // ---- All of it centred on its ground
-  const x9 = own ? xT + T.foot.x : xf0 + 0.35, x8 = C.x0, Yf = Math.max(yF + 0.1, B.half, C.half, own ? T.foot.y : 0), m = (x9 + x8) / 2, back = v => [v[0] - m, v[1], v[2]];
+  // (the bund's kerb reaches 1.3 m past it at the most: a gantry's footing may stand 2.5 m off)
+  const x9 = own ? xT + Math.max(T.foot.x, T.bund.bx - 1.05) : xf0 + 0.35, x8 = C.x0, Yf = Math.max(yF + 0.1, B.half, C.half, own ? T.foot.y : 0), m = (x9 + x8) / 2, back = v => [v[0] - m, v[1], v[2]];
   const out = {
-    prims: place(g.p, [-m, 0, 0], 0), term: { hv: hvT.map(back) }, foot: { x: r2((x9 - x8) / 2), y: r2(Yf) }, mb: back(B.mb),
+    prims: place(g.p, [-m, 0, 0], 0), term: { hv: hvT.map(back), ...(hvC && { hvCable: hvC.map(back) }) }, foot: { x: r2((x9 - x8) / 2), y: r2(Yf) }, mb: back(B.mb),
     labels: labels.map(l => ({ text: l.text, at: back(l.at) })), oil: own ? P.oil : 0,
     plan: { cells: cellsOf(P), coil: K, loss: lossOf(P.mvar), fans: fansOf(P.mvar), kv, amps: Ib, coolers: C.n, S, wall: -m, zw: Z.zw },
     // (the building's slab, containers stand over the rock; the bund's own paving is counted with it)
@@ -727,11 +735,13 @@ function container(g, d, { cx, cy, L, W, H, F, ax, door, end, ac = [], roofAc, t
     for (let i = 0; i < 9; i++) f.panel(0, 0.12 + i * 0.06, 0.66, 0.025, 0.4, 0.008, 'steelw');
     d.rev(on(0.4), nn, [[0.002, 0], [0.002, 0.25], [0.02, 0.27], [0.02, 0.28], [0, 0.28]], 'fan', 24);
     for (const r of [0.1, 0.18, 0.25]) d.ringAx(on(0.42), nn, r, 0.004, 'steelw');
+    { const [x, y, z] = on(0.416), u = nn[0] ? [0, 0.275] : [0.275, 0]; d.cylAx([x, y, z - 0.275], [x, y, z + 0.275], 0.004, 'steelw'); d.cylAx([x - u[0], y - u[1], z], [x + u[0], y + u[1], z], 0.004, 'steelw'); }
   }
   if (roofAc) for (const u of [L * 0.18, -L * 0.2]) {
     const p = P(u, 0);
     box(u, 0, F + H - 0.02, 1.5, 1.2, 0.55, 'cab', g).noPlan = 1; circle(g, ...p, F + H + 0.6, 0.42);
     d.rev([...p, F + H + 0.53], UP, [[0.002, 0], [0.002, 0.38], [0.05, 0.42], [0.05, 0.44], [0, 0.44]], 'fan', 24); for (const r of [0.14, 0.27, 0.4]) d.ringAx([...p, F + H + 0.575], UP, r, 0.005, 'steelw');
+    for (const [a, e] of [[0.43, 0], [0, 0.43]]) d.cylAx([p[0] - a, p[1] - e, F + H + 0.57], [p[0] + a, p[1] + e, F + H + 0.57], 0.005, 'steelw');
   }
 }
 
@@ -789,7 +799,7 @@ function fan(g, d, x, y, z, R, ph) {
   d.rev([x, y, z], UP, [[0, R + 0.1], [0.03, R + 0.04], [0.16, R + 0.012], [0.2, R + 0.03], [0.2, R + 0.05], [0.15, R + 0.03], [0.02, R + 0.07], [0, R + 0.1]], 'fan', 26);
   d.cyl(x, y, z + 0.002, R, 0.004, 'rubber');
   g.rotor([x, y, z + 0.1], UP, { r: R, rh: R * 0.28, n: 7, w: 0.09, ph });
-  for (const r of [0.38, 0.62, 0.86, 1.06]) d.ringAx([x, y, z + 0.225 + 0.02 * (1.1 - r)], UP, R * r, 0.0045, 'steelw', [4, 26]);
+  for (const r of [0.38, 0.62, 0.86, 1.06]) d.ringAx([x, y, z + 0.2245], UP, R * r, 0.0045, 'steelw', [4, 26]);
   for (const a of [0, Math.PI / 2]) { const u = R * 1.07; d.cylAx([x - u * Math.cos(a), y - u * Math.sin(a), z + 0.215], [x + u * Math.cos(a), y + u * Math.sin(a), z + 0.215], 0.006, 'steelw'); }
   d.cyl(x, y, z + 0.13, R * 0.2, 0.13, 'steelw');
 }

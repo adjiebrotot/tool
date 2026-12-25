@@ -249,6 +249,7 @@ function plantFor(d, y, type) {
   // the room its bushings were given (a fire wall is its own, Arrange gives it one where needed)
   const same = d.items.find(i => i.type === type && i.P && Object.keys(r.P).every(k => +i.P[k] === +r.P[k]));
   if (same) { const P = Object.assign({}, same.P, r.P); delete P.fw; delete P.fwTo; delete P.fwH; r.P = P; }
+  if (type === 'statcom' && isIndoor(y)) r.P.hvTerm = 'cable';   // (a switchboard feeds it by cable)
   return r;
 }
 // Which winding of an item a bay of yard y connects to: the one nearer its voltage
