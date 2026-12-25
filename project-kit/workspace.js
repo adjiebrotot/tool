@@ -3586,18 +3586,18 @@
   var A4 = { v: 'a4', r: 297 / 210 };
   function exportPdf() {
     if (!S.acts.length) return;
-    var n = gPages(A4).length, btn = $('ganttPdfBtn'), out = [];
-    busy(btn, true);
-    (function next(i) {
-      if (i >= n) {
-        busy(btn, false);
-        saveBlob(new Blob([F.pdf(out)], { type: 'application/pdf' }), fileBase() + '-gantt.pdf');
-        return;
+    var n = gPages(A4).length, list = [], one = function (i) { return function () { return { svg: D.toSvg(exportScene('gantt', i, A4)), w: 297, h: 210, pad: 7 }; }; };
+    for (var i = 0; i < n; i++) list.push(one(i));
+    ToolReport.make({
+      title: 'Making your PDF', file: fileBase() + '-gantt.pdf', failed: 'The PDF could not be made',
+      files: ['../page-pdf/page-pdf.js'],
+      run: function (at) {
+        return PagePDF.sheets(list, {
+          title: (P.name || 'Project') + ': Gantt chart', creator: 'tool.adjiebrotots.com/gantt-chart-maker', cancelled: at.stopped,
+          onProgress: function (f, k) { at.step('Drawing page ' + k + ' of ' + n + '…'); at.to(f); }
+        });
       }
-      D.toImageBlob(exportScene('gantt', i, A4), 'image/jpeg', 0.92).then(function (r) {
-        return r.blob.arrayBuffer().then(function (buf) { out.push({ data: new Uint8Array(buf), w: r.w, h: r.h }); next(i + 1); });
-      }).catch(function (e) { busy(btn, false); alert('The PDF could not be made: ' + e.message); });
-    })(0);
+    });
   }
   /* The Share menu's rows follow the pages: a chart split over pages offers the PNG of
      the page shown and a ZIP of them all; one page, the PNG alone. */

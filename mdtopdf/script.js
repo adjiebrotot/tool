@@ -5,31 +5,11 @@
      Markdown Reader & Markdown → PDF Converter
      - Renders Markdown with optional LaTeX, code highlighting,
        Mermaid diagrams/charts, and an auto Table of Contents.
-     - Exports a high-quality, paginated, vector PDF via the browser's
-       native print pipeline. Pages are composed manually so we can:
-         * keep headings with their following content (no orphan headings)
-         * split long paragraphs / lists across pages
-         * split tables across pages and REPEAT the header rows
-         * stamp a "Made using…" watermark on random pages only
-     - PDF is ALWAYS rendered in LIGHT mode (dark is display-only).
+     - Makes a paginated A4 PDF with real text, vector maths and diagrams,
+       links and a contents page, and downloads it: ../page-pdf/ lays the
+       pages out and writes the file, with no print dialog.
+     - The PDF is ALWAYS on white paper (dark is display-only).
      ════════════════════════════════════════════════════════════════ */
-
-  // ── Watermark logo (logos/logo.svg), base64-inlined so the PDF is self-contained ──
-  const WM_LOGO_SRC = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgdmlld0JveD0iMCAwIDY4MCA2ODAiIHJvbGU9ImltZyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8dGl0bGU+QXJjaGVkIEEgTG9nbzwvdGl0bGU+CiAgPGRlc2M+QSBzbGVlayB3aGl0ZSBsZXR0ZXIgQSB3aG9zZSBsZWdzIGZvbGxvdyB0aGUgY2lyY2xlIGN1cnZhdHVyZSwgc3Bhbm5pbmcgODAlIG9mIHRoZSBjaXJjbGUgaGVpZ2h0PC9kZXNjPgoKICA8Y2lyY2xlIGN4PSIzNDAiIGN5PSIzNDAiIHI9IjMwMCIgZmlsbD0iIzAwNTJjYyIvPgoKICA8IS0tIExlZnQgbGVnOiAxMTPCsCB0byAyNDXCsCBjbG9ja3dpc2Ugb24gcj0yNTAgLS0+CiAgPHBhdGggZD0iTSAyNDIsNTcwIEEgMjUwLDI1MCAwIDAgMSAyMzQsMTEzIiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPgoKICA8IS0tIFRvcCBhcmNoOiAyNDXCsCB0byAyOTXCsCBjbG9ja3dpc2Ugb24gcj0yNTAgLS0+CiAgPHBhdGggZD0iTSAyMzQsMTEzIEEgMjUwLDI1MCAwIDAgMSA0NDYsMTEzIiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPgoKICA8IS0tIFJpZ2h0IGxlZzogMjk1wrAgdG8gNjfCsCBjbG9ja3dpc2Ugb24gcj0yNTAgLS0+CiAgPHBhdGggZD0iTSA0NDYsMTEzIEEgMjUwLDI1MCAwIDAgMSA0MzgsNTcwIiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPgoKICA8IS0tIENyb3NzYmFyIC0tPgogIDxsaW5lIHgxPSIxMTMiIHkxPSIzNTQiIHgyPSI1NjciIHkyPSIzNTQiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNDIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K';
-
-  // ── Page geometry (px @96dpi ≈ A4) ──
-  const PAGE_W = 794;            // 210mm
-  const PAGE_H = 1123;           // 297mm
-  const PAD_X  = 64;
-  const PAD_Y  = 72;
-  // Conservative content height — leaves a little slack so margin-collapse /
-  // sub-pixel rounding never bleeds into a phantom extra page.
-  const CONTENT_H = PAGE_H - PAD_Y * 2 - 14;
-  const CONTENT_W = PAGE_W - PAD_X * 2;
-  // Minimum vertical room that must remain after a heading for it to stay on a
-  // page. If less than this is left, the heading is pushed to the next page so
-  // it is never stranded alone at the bottom (requirement 3).
-  const MIN_AFTER_HEADING = 120;
 
   // ── State ──
   const state = {
@@ -72,15 +52,13 @@
 
   // ── Element refs ──
   let mdBody, docScroll, workspace, dropZone, fileInput, themeToggle,
-      pdfStage, overlay, overlayMsg, hljsLight, hljsDark, editToggle, mdEditor,
-      printTip;
+      pdfStage, hljsLight, hljsDark, editToggle, mdEditor;
 
   /* ────────────────────────────────────────────────────────────────
      THEME
      ──────────────────────────────────────────────────────────────── */
   // The reader's day or night is theme.js's to keep, as on every tool; this
-  // only flips the page (and the PDF's always-light pass) and matches the
-  // code colours to it.
+  // only flips the page and matches the code colours to it.
   function applyTheme(light) {
     document.body.classList.toggle('light', light);
     syncThemeParts();
@@ -229,9 +207,8 @@
     const nodes = Array.from(root.querySelectorAll('.mermaid'));
     if (!nodes.length) return;
     nodes.forEach((n, i) => n.id = 'mmd-' + Date.now().toString(36) + '-' + i);
-    try {
-      mermaid.run({ nodes }).catch(() => {});
-    } catch (e) {}
+    // Labels are measured as they are drawn, so their typeface has to be there first.
+    return Promise.resolve(document.fonts && document.fonts.load('16px "DM Sans"')).catch(() => {}).then(() => mermaid.run({ nodes })).catch(() => {});
   }
 
   // Wrap each table in a horizontally scrollable box that can be dragged/panned
@@ -576,456 +553,12 @@
     if (state.diagram) prepMermaidBlocks(mdBody);
     if (state.code) highlightCode(mdBody);
     if (state.latex) renderMath(mdBody);
-    if (state.diagram) runMermaid(mdBody);
+    state.drawing = state.diagram ? runMermaid(mdBody) : null;
     enhanceTables(mdBody);
 
     // Content changed — drop any stale floating header and re-evaluate.
     clearStickyHeader();
     scheduleSticky();
-  }
-
-  /* ────────────────────────────────────────────────────────────────
-     PDF PAGINATION
-     ──────────────────────────────────────────────────────────────── */
-  const ctx = { content: null };
-
-  function newPage() {
-    const page = document.createElement('div');
-    page.className = 'pdf-page';
-    const content = document.createElement('div');
-    content.className = 'pdf-page-content md-body';
-    page.appendChild(content);
-    pdfStage.appendChild(page);
-    ctx.content = content;
-    return content;
-  }
-
-  function overflowing() {
-    return ctx.content.scrollHeight > CONTENT_H;
-  }
-
-  // Does this table overflow `maxWidth`? We clone it into an offscreen probe
-  // constrained to exactly `maxWidth`, mirroring the real page, and check
-  // whether the table is forced wider than that (its min-content exceeds the
-  // available width even with full text wrapping). This is deterministic —
-  // measuring "natural width" inside a shrink-to-fit container is not, because
-  // browsers resolve a width:100% table's percentage against such a container
-  // inconsistently.
-  function tableOverflows(table, maxWidth) {
-    const probe = document.createElement('div');
-    probe.className = 'md-body';
-    probe.style.cssText =
-      'position:absolute;visibility:hidden;left:-99999px;top:0;width:' + maxWidth + 'px';
-    const clone = table.cloneNode(true);
-    probe.appendChild(clone);
-    document.body.appendChild(probe);
-    const exceeds = clone.scrollWidth > maxWidth + 1;
-    document.body.removeChild(probe);
-    return exceeds;
-  }
-
-  // Shrink a table's font size and cell padding (in place) until it fits
-  // within maxWidth, or until a minimum readable size is reached.
-  function shrinkTableToFit(table, maxWidth) {
-    let fontSize = 0.92;
-    let padX = 12;
-    let padY = 8;
-    const minFont = 0.55;
-    while (tableOverflows(table, maxWidth) && fontSize > minFont) {
-      fontSize = Math.round((fontSize - 0.05) * 100) / 100;
-      padX = Math.max(3, padX - 1);
-      padY = Math.max(2, padY - 0.5);
-      table.style.fontSize = fontSize + 'rem';
-      table.querySelectorAll('th,td').forEach(c => {
-        c.style.padding = padY + 'px ' + padX + 'px';
-      });
-    }
-  }
-
-  function isHeading(node) {
-    return node.nodeType === 1 && /^H[1-6]$/.test(node.tagName);
-  }
-
-  // Remove trailing heading(s) from the current page (so a heading that would
-  // otherwise be left alone follows its content onto the next page). Only peels
-  // if non-heading content remains, to avoid emptying the page entirely.
-  function peelTrailingHeadings() {
-    const c = ctx.content;
-    const peeled = [];
-    while (c.lastElementChild && isHeading(c.lastElementChild)) {
-      let hasOther = false;
-      for (const el of c.children) { if (!isHeading(el)) { hasOther = true; break; } }
-      if (!hasOther) break;
-      peeled.unshift(c.removeChild(c.lastElementChild));
-    }
-    return peeled;
-  }
-
-  // Break a string of words into individual " word" text nodes; clone inline
-  // elements as atomic tokens. Used to flow long paragraphs across pages.
-  function tokenize(node) {
-    const tokens = [];
-    node.childNodes.forEach(child => {
-      if (child.nodeType === 3) {
-        const parts = child.textContent.split(/(\s+)/);
-        parts.forEach(p => { if (p.length) tokens.push(document.createTextNode(p)); });
-      } else {
-        tokens.push(child.cloneNode(true));
-      }
-    });
-    return tokens;
-  }
-
-  // Flow an inline-content block (paragraph, etc.) across pages by words.
-  function splitInline(node) {
-    const tokens = tokenize(node);
-    let seg = node.cloneNode(false);
-    ctx.content.appendChild(seg);
-    for (const tok of tokens) {
-      seg.appendChild(tok);
-      if (overflowing()) {
-        seg.removeChild(tok);
-        if (!seg.childNodes.length) {
-          // a single token taller than a page — accept it (clipped)
-          seg.appendChild(tok);
-          continue;
-        }
-        newPage();
-        seg = node.cloneNode(false);
-        ctx.content.appendChild(seg);
-        // skip leading whitespace token at the top of a fresh segment
-        if (!(tok.nodeType === 3 && !tok.textContent.trim())) seg.appendChild(tok);
-      }
-    }
-  }
-
-  // Split a list across pages, one <li> at a time, preserving numbering.
-  function splitList(list) {
-    const items = Array.from(list.children).filter(el => el.tagName === 'LI');
-    const ordered = list.tagName === 'OL';
-    let startAt = ordered ? (parseInt(list.getAttribute('start'), 10) || 1) : 1;
-    let counter = startAt;
-
-    function freshList(start) {
-      const l = list.cloneNode(false);
-      if (ordered) l.setAttribute('start', start);
-      ctx.content.appendChild(l);
-      return l;
-    }
-    let cur = freshList(counter);
-    for (const li of items) {
-      cur.appendChild(li);
-      if (overflowing()) {
-        cur.removeChild(li);
-        if (!cur.children.length) { cur.appendChild(li); counter++; continue; }
-        newPage();
-        cur = freshList(counter);
-        cur.appendChild(li);
-      }
-      counter++;
-    }
-  }
-
-  // Split a table across pages, repeating the header rows on every page.
-  function splitTable(table) {
-    const thead = table.querySelector('thead');
-    let rows;
-    const tbody = table.querySelector('tbody');
-    if (tbody) rows = Array.from(tbody.children).filter(r => r.tagName === 'TR');
-    else rows = Array.from(table.querySelectorAll('tr')).filter(r => !thead || !thead.contains(r));
-
-    function freshTable() {
-      const t = table.cloneNode(false);
-      if (thead) t.appendChild(thead.cloneNode(true));
-      const tb = document.createElement('tbody');
-      t.appendChild(tb);
-      ctx.content.appendChild(t);
-      return tb;
-    }
-    let body = freshTable();
-    for (const row of rows) {
-      body.appendChild(row);
-      if (overflowing()) {
-        body.removeChild(row);
-        if (!body.children.length) { body.appendChild(row); continue; }
-        newPage();
-        body = freshTable();
-        body.appendChild(row);
-      }
-    }
-  }
-
-  // Shrink oversized atomic media (images / diagrams) to fit one page.
-  function fitMedia(node) {
-    node.querySelectorAll && node.querySelectorAll('img, svg').forEach(m => {
-      m.style.maxHeight = (CONTENT_H - 10) + 'px';
-      m.style.maxWidth = '100%';
-      m.style.height = 'auto';
-    });
-    if (node.tagName === 'IMG' || node.tagName === 'SVG') {
-      node.style.maxHeight = (CONTENT_H - 10) + 'px';
-      node.style.height = 'auto';
-    }
-  }
-
-  function splittable(node) {
-    const t = node.tagName;
-    return t === 'TABLE' || t === 'UL' || t === 'OL' ||
-           t === 'P' || t === 'BLOCKQUOTE' || /^H[1-6]$/.test(t);
-  }
-
-  // Flow a block across pages starting on the CURRENT page (which may already
-  // hold content, e.g. a preceding heading). Splittable blocks are divided;
-  // atomic media is scaled to fit and accepted.
-  function flowBlock(node) {
-    const t = node.tagName;
-    if (t === 'TABLE') return splitTable(node);
-    if (t === 'UL' || t === 'OL') return splitList(node);
-    if (t === 'P' || t === 'BLOCKQUOTE' || /^H[1-6]$/.test(t)) return splitInline(node);
-    fitMedia(node);
-    ctx.content.appendChild(node);
-  }
-
-  // Place a block alone on an (assumed empty) page; split if taller than a page.
-  function placeOnEmpty(node) {
-    ctx.content.appendChild(node);
-    if (!overflowing()) return;
-    ctx.content.removeChild(node);
-    flowBlock(node);
-  }
-
-  function pageOnlyHeadings() {
-    const c = ctx.content;
-    if (!c.childElementCount) return false;
-    for (const el of c.children) { if (!isHeading(el)) return false; }
-    return true;
-  }
-
-  function placeBlock(node) {
-    // Tables wider than the page get their font size and cell padding
-    // shrunk in place until they fit within the page width.
-    if (node.tagName === 'TABLE' && tableOverflows(node, CONTENT_W)) {
-      shrinkTableToFit(node, CONTENT_W);
-    }
-    if (ctx.content.childElementCount === 0) {
-      placeOnEmpty(node);
-      return;
-    }
-    // Heading guard: ensure enough room remains after it for following content,
-    // so a heading is never stranded alone at the foot of a page (req. 3).
-    if (isHeading(node)) {
-      ctx.content.appendChild(node);
-      const room = CONTENT_H - ctx.content.scrollHeight;
-      if (overflowing() || room < MIN_AFTER_HEADING) {
-        ctx.content.removeChild(node);
-        newPage();
-        ctx.content.appendChild(node);
-      }
-      return;
-    }
-    // Normal block.
-    ctx.content.appendChild(node);
-    if (overflowing()) {
-      ctx.content.removeChild(node);
-      if (pageOnlyHeadings()) {
-        // The page holds nothing but heading(s): flow this block right after
-        // them so the heading keeps its content instead of being orphaned.
-        if (splittable(node)) { flowBlock(node); }
-        else {
-          // Atomic block can't be split — move the heading(s) along with it.
-          const moved = peelAllHeadings();
-          newPage();
-          moved.forEach(h => ctx.content.appendChild(h));
-          placeOnEmpty(node);
-        }
-      } else {
-        const moved = peelTrailingHeadings();
-        newPage();
-        moved.forEach(h => ctx.content.appendChild(h));
-        placeOnEmpty(node);
-      }
-    }
-  }
-
-  // Remove every (heading-only) child from the current page.
-  function peelAllHeadings() {
-    const c = ctx.content;
-    const peeled = [];
-    while (c.firstElementChild) peeled.push(c.removeChild(c.firstElementChild));
-    return peeled;
-  }
-
-  function buildPages(sourceBody) {
-    pdfStage.innerHTML = '';
-    newPage();
-    // The on-screen inline TOC is replaced by dedicated TOC page(s) (built
-    // below), so keep it out of the flowing content here.
-    const blocks = Array.from(sourceBody.children)
-      .filter(b => !(b.classList && (b.classList.contains('md-toc') || b.classList.contains('md-render-note'))));
-    blocks.forEach(b => {
-      // Unwrap the screen-only drag/scroll box so the PDF paginates the bare
-      // table exactly as before (header repetition, shrink-to-fit, etc.).
-      if (b.classList && b.classList.contains('table-scroll')) {
-        const t = b.querySelector(':scope > table');
-        if (t) { placeBlock(t.cloneNode(true)); return; }
-      }
-      placeBlock(b.cloneNode(true));
-    });
-    // Drop a trailing empty page if one was created.
-    const last = pdfStage.lastElementChild;
-    if (last && !last.querySelector('.pdf-page-content').childElementCount) last.remove();
-    namespacePdfAnchors();
-
-    // Build the dedicated Table of Contents on its own page(s), prepended to the
-    // document, with the page number each section lands on (requirement 1).
-    if (state.toc) {
-      const contentPages = Array.from(pdfStage.querySelectorAll('.pdf-page'));
-      buildTocPages(contentPages);
-    }
-  }
-
-  // Build dedicated Table-of-Contents page(s) and move them to the front of the
-  // document. Each entry links to its heading and shows the absolute page number
-  // that section starts on (counting the TOC pages themselves, which come first).
-  function buildTocPages(contentPages) {
-    // Collect headings in document order, noting which CONTENT page each starts
-    // on (0-based). Split headings keep their id only on the first segment.
-    const heads = [];
-    contentPages.forEach((page, ci) => {
-      page.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]').forEach(h => {
-        heads.push({ id: h.id, level: +h.tagName.charAt(1), text: h.textContent, ci });
-      });
-    });
-    if (heads.length < 2) return; // mirror the inline-TOC threshold
-
-    const title = document.createElement('div');
-    title.className = 'pdf-toc-title';
-    title.textContent = 'Table of Contents';
-
-    const items = heads.map(h => {
-      const li = document.createElement('li');
-      li.className = 'lvl-' + h.level;
-      const a = document.createElement('a');
-      a.className = 'pdf-toc-label';
-      a.href = '#' + h.id;
-      a.textContent = h.text;
-      const dots = document.createElement('span');
-      dots.className = 'pdf-toc-dots';
-      const num = document.createElement('span');
-      num.className = 'pdf-toc-pageno';
-      num.dataset.ci = h.ci;        // resolved to an absolute page number below
-      num.textContent = '0';
-      li.appendChild(a);
-      li.appendChild(dots);
-      li.appendChild(num);
-      return li;
-    });
-
-    // Flow the TOC onto fresh page(s): the title sits atop the first TOC page,
-    // entries fill down and continue onto further pages as needed.
-    newPage();
-    ctx.content.appendChild(title);
-    function freshTocList() {
-      const ul = document.createElement('ul');
-      ul.className = 'pdf-toc-list';
-      ctx.content.appendChild(ul);
-      return ul;
-    }
-    let ul = freshTocList();
-    for (const li of items) {
-      ul.appendChild(li);
-      if (overflowing()) {
-        ul.removeChild(li);
-        newPage();
-        ul = freshTocList();
-        ul.appendChild(li);
-      }
-    }
-
-    // The pages just appended (beyond the content pages) are the TOC pages —
-    // move them, in order, to the very front of the document.
-    const allPages = Array.from(pdfStage.querySelectorAll('.pdf-page'));
-    const tocPages = allPages.slice(contentPages.length);
-    const tocPageCount = tocPages.length;
-    const firstContent = contentPages[0];
-    tocPages.forEach(p => pdfStage.insertBefore(p, firstContent));
-
-    // Now that the TOC's own length is known, resolve each entry's absolute page
-    // number: TOC pages occupy 1..tocPageCount, content follows.
-    pdfStage.querySelectorAll('.pdf-toc-pageno').forEach(span => {
-      const ci = parseInt(span.dataset.ci, 10) || 0;
-      span.textContent = String(tocPageCount + ci + 1);
-    });
-  }
-
-  // Stamp a centred page number (1, 2, 3, …) on every page (requirement 2).
-  function addPageNumbers() {
-    const pages = Array.from(pdfStage.querySelectorAll('.pdf-page'));
-    pages.forEach((page, i) => {
-      const n = document.createElement('div');
-      n.className = 'pdf-pagenum';
-      n.textContent = String(i + 1);
-      page.appendChild(n);
-    });
-  }
-
-  // Heading ids are cloned verbatim from #mdBody, so the same id now exists both
-  // on the hidden on-screen copy and on the printed pages. With duplicate ids the
-  // browser resolves a Table-of-Contents fragment link to the FIRST match in DOM
-  // order — the hidden on-screen heading — which renders on no page, so the PDF
-  // link goes nowhere. Re-namespacing every id (and matching TOC href) inside the
-  // print stage guarantees each "#…" link resolves to the printed heading, giving
-  // a genuinely clickable Table of Contents in the exported PDF.
-  function namespacePdfAnchors() {
-    const PFX = 'pdfdoc-';
-    const seen = new Set();
-    // Only re-id headings — they are the sole link targets. (Mermaid SVGs carry
-    // ids referenced internally via url(#…); leave those untouched.)
-    pdfStage.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]').forEach(h => {
-      // A split heading can repeat its id across segments; keep the first so the
-      // link lands at the start of the section.
-      if (seen.has(h.id)) { h.removeAttribute('id'); return; }
-      seen.add(h.id);
-      h.id = PFX + h.id;
-    });
-    // Point fragment links (Table of Contents + in-text heading links) at them.
-    pdfStage.querySelectorAll('a[href^="#"]').forEach(a => {
-      const slug = decodeURIComponent(a.getAttribute('href').slice(1));
-      if (seen.has(slug)) a.setAttribute('href', '#' + PFX + slug);
-    });
-  }
-
-  function addWatermarks() {
-    const pages = Array.from(pdfStage.querySelectorAll('.pdf-page'));
-    const n = pages.length;
-    if (!n) return;
-
-    // Random pages only — never every page (requirement 5).
-    let count;
-    if (n === 1) count = 1;
-    else count = Math.min(n - 1, Math.max(1, Math.round(n * 0.4)));
-
-    const idx = pages.map((_, i) => i);
-    for (let i = idx.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [idx[i], idx[j]] = [idx[j], idx[i]];
-    }
-    idx.slice(0, count).forEach(i => {
-      const wm = document.createElement('div');
-      wm.className = 'pdf-watermark';
-      const img = document.createElement('img');
-      img.src = WM_LOGO_SRC;
-      img.alt = '';
-      const span = document.createElement('span');
-      span.textContent = 'Made using tool.adjiebrotots.com/mdtopdf';
-      wm.appendChild(img);
-      wm.appendChild(span);
-      pages[i].appendChild(wm);
-    });
-  }
-
-  function raf2() {
-    return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
   }
 
   /* ── Markdown download (Task 2) ──
@@ -1052,66 +585,52 @@
     return name;
   }
 
-  /* ── PDF download (Task 1 / 3) ──
-     A real, paginated PDF with selectable text and a clickable Table of
-     Contents is produced by the browser's native print pipeline — provided
-     the user picks a PDF *writer* ("Save as PDF") rather than a rasterising
-     system *printer* ("Microsoft Print to PDF"). We surface that guidance in a
-     one-time tip before opening the print dialog. */
-  function requestPDF() {
+  /* ── PDF download ──
+     The document on screen is copied onto A4 pages (../page-pdf/flow.js) and the
+     pages are written down as a PDF (../page-pdf/page-pdf.js): text stays text,
+     maths, code and diagrams stay sharp, links and contents work. The file goes
+     straight to the reader's downloads. */
+  const PAPER = { w: 794, h: 1123, x: 64, y: 72 };      // A4 at 96 dots an inch, and its margins
+  function downloadPDF() {
     if (state.editing) setEditing(false);
     if (!state.text) { showEmptyNote('Nothing to put in a PDF yet: this document is empty. Press Edit to write some Markdown, or open a file.'); return; }
-    let skip = false;
-    try { skip = localStorage.getItem('md2pdf-skiptip') === '1'; } catch (e) {}
-    if (skip || !printTip) { runPrint(); return; }
-    const skipBox = document.getElementById('printTipSkip');
-    if (skipBox) skipBox.checked = false;
-    printTip.classList.add('visible');
-    printTip.setAttribute('aria-hidden', 'false');
+    ToolReport.make({
+      title: 'Making your PDF', file: mdFilename().replace(/\.[^.]+$/, '') + '.pdf',
+      failed: 'The PDF could not be made', other: 'Something in this document could not be laid out.',
+      files: ['../page-pdf/page-pdf.js', '../page-pdf/flow.js'],
+      run: writePDF
+    });
   }
-
-  function closePrintTip() {
-    if (!printTip) return;
-    printTip.classList.remove('visible');
-    printTip.setAttribute('aria-hidden', 'true');
-  }
-
-  let afterPrintBound = null;
-  async function runPrint() {
-    if (state.editing) setEditing(false);
-    if (!state.text) return;
-    showOverlay('Laying out pages…');
-    const wasDark = !document.body.classList.contains('light');
-    if (wasDark) applyTheme(true); // PDF is always light
-    await raf2();
-
+  async function writePDF(at) {
+    const heads = Array.from(mdBody.querySelectorAll('h1,h2,h3,h4,h5,h6')).filter(h => h.id && h.textContent.trim() && !h.closest('.md-toc'));
+    const h1 = heads.find(h => h.tagName === 'H1');
+    const job = PagePDF.open({ title: h1 ? h1.textContent.trim() : mdFilename().replace(/\.[^.]+$/, ''), creator: 'tool.adjiebrotots.com/mdtopdf' });
     try {
-      buildPages(mdBody);
-      addWatermarks();
-      addPageNumbers();
-      await raf2();
-    } catch (e) {
-      console.error(e);
-      hideOverlay();
-      if (wasDark) applyTheme(false);
-      alert('Sorry — something went wrong laying out the PDF.');
-      return;
-    }
-
-    const cleanup = () => {
-      pdfStage.innerHTML = '';
-      if (wasDark) applyTheme(false);
-      hideOverlay();
-      window.removeEventListener('afterprint', afterPrintBound);
-      afterPrintBound = null;
-    };
-    afterPrintBound = cleanup;
-    window.addEventListener('afterprint', afterPrintBound);
-
-    hideOverlay();
-    // Let the overlay paint-out before opening the modal print dialog.
-    await raf2();
-    window.print();
+      at.step('Loading the typefaces…');
+      await state.drawing;
+      // The contents on screen are replaced by a page of their own, with page numbers.
+      const blocks = Array.from(mdBody.childNodes).filter(b => !(b.classList && (b.classList.contains('md-toc') || b.classList.contains('md-render-note')))).map(b => {
+        const c = b.cloneNode(true);
+        if (c.nodeType === 1) c.querySelectorAll('.table-scroll').forEach(w => w.replaceWith(...w.childNodes));
+        return c.nodeType === 1 && c.classList.contains('table-scroll') ? c.firstElementChild : c;
+      });
+      const flow = new PageFlow.Flow(pdfStage, PAPER), ready = await PageFlow.dress(pdfStage, blocks, job);
+      let last = performance.now();
+      for (const [i, b] of ready.entries()) {
+        if (at.stopped()) return null;
+        flow.place(b);
+        if (performance.now() - last < 50) continue;
+        at.step('Laying out the pages… ' + flow.pages.length); at.to(0.15 + 0.4 * i / ready.length);
+        await new Promise(r => setTimeout(r));
+        last = performance.now();
+      }
+      const pages = await PageFlow.close(flow, job, { toc: heads.map(h => ({ id: h.id, label: h.textContent.trim(), depth: +h.tagName[1] })), contents: state.toc });
+      PageFlow.stamp(pages, 'Made using tool.adjiebrotots.com/mdtopdf');
+      at.step('Writing the PDF…');
+      if (!await job.add(pages, { w: 595.28, h: 841.89, cancelled: at.stopped, onProgress: f => at.to(0.55 + 0.4 * f) })) return null;
+      const out = await job.finish();
+      return { blob: out.blob, pages: out.pages, note: out.missing ? out.missing + (out.missing === 1 ? ' picture left out (its site blocks copying)' : ' pictures left out (their sites block copying)') : '' };
+    } finally { pdfStage.textContent = ''; job.close(); }
   }
 
   /* ────────────────────────────────────────────────────────────────
@@ -1155,16 +674,13 @@
     reader.readAsText(file);
   }
 
-  function showOverlay(msg) { overlayMsg.textContent = msg || ''; overlay.classList.add('visible'); }
-  function hideOverlay() { overlay.classList.remove('visible'); }
-
   /* ────────────────────────────────────────────────────────────────
      SAMPLE DOCUMENT
      ──────────────────────────────────────────────────────────────── */
   const SAMPLE = [
     '# Markdown → PDF — Feature Tour',
     '',
-    'This sample demonstrates every feature of the reader. Toggle **LaTeX**, **Code**, **Diagrams & Charts**, and the **Table of Contents** in the toolbar above, then press **⬇ PDF** to see the print-ready output.',
+    'This sample uses every feature of the reader. Turn each on or off in the toolbar above, then press **⬇ PDF** to download it.',
     '',
     '## Typography & Emphasis',
     '',
@@ -1266,8 +782,6 @@
     fileInput   = document.getElementById('fileInput');
     themeToggle = document.getElementById('themeToggle');
     pdfStage    = document.getElementById('pdfStage');
-    overlay     = document.getElementById('pdfOverlay');
-    overlayMsg  = document.getElementById('pdfOverlayMsg');
     hljsLight   = document.getElementById('hljsLight');
     hljsDark    = document.getElementById('hljsDark');
     editToggle  = document.getElementById('editToggleBtn');
@@ -1275,7 +789,7 @@
 
     if (typeof marked !== 'undefined') marked.setOptions({ gfm: true });
     if (typeof mermaid !== 'undefined') {
-      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose', fontFamily: '"DM Sans", sans-serif', themeVariables: { fontFamily: '"DM Sans", sans-serif' } });
     }
 
     // Theme: theme.js has already put the reader's day or night on the page.
@@ -1320,24 +834,8 @@
 
     editToggle.addEventListener('click', () => setEditing(!state.editing));
 
-    document.getElementById('downloadBtn').addEventListener('click', requestPDF);
+    document.getElementById('downloadBtn').addEventListener('click', downloadPDF);
     document.getElementById('downloadMdBtn').addEventListener('click', downloadMarkdown);
-
-    // Print-tip modal wiring.
-    printTip = document.getElementById('printTip');
-    document.getElementById('printTipGo').addEventListener('click', () => {
-      const skipBox = document.getElementById('printTipSkip');
-      if (skipBox && skipBox.checked) {
-        try { localStorage.setItem('md2pdf-skiptip', '1'); } catch (e) {}
-      }
-      closePrintTip();
-      runPrint();
-    });
-    document.getElementById('printTipCancel').addEventListener('click', closePrintTip);
-    printTip.addEventListener('click', e => { if (e.target === printTip) closePrintTip(); });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && printTip.classList.contains('visible')) closePrintTip();
-    });
 
     // Feature toggles → re-render.
     const toggleMap = { tgLatex: 'latex', tgCode: 'code', tgDiagram: 'diagram', tgToc: 'toc' };

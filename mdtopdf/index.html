@@ -52,7 +52,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-25",
   "screenshot": "https://tool.adjiebrotots.com/og/mdtopdf.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -77,7 +77,15 @@
       "name": "Why can't I select or search the text in my PDF?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links."
+        "text": "Its pages are pictures, which is what a scan or a driver such as Microsoft Print to PDF makes of them. In a PDF downloaded here the text is text: you can select it, search it and copy it, and the table of contents and the bookmarks lead to each section."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is a picture missing from my PDF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A web page may show a picture from any site, but it can only copy one into a file if that site allows it. Where it does not, the PDF has a frame with the picture's description and a link to it. Host the picture where copying is allowed, as raw.githubusercontent.com does, and download the PDF again."
       }
     },
     {
@@ -124,6 +132,8 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
   <link rel="stylesheet" href="../shared.css?v=20261225">
   <link rel="stylesheet" href="../quick-utility.css?v=20261222">
+  <link rel="stylesheet" href="../report/button.css">
+  <link rel="stylesheet" href="../page-pdf/page-pdf.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
@@ -212,36 +222,8 @@
 
 </div><!-- #workspace -->
 
-<!-- ── OFFSCREEN PDF PAGINATION STAGE ── -->
-<div id="pdfStage" aria-hidden="true" data-no-abbr></div>
-
-<!-- ── PRINT TIP MODAL (how to get a selectable / clickable PDF) ── -->
-<div id="printTip" aria-hidden="true">
-  <div class="print-tip-card" role="dialog" aria-modal="true" aria-labelledby="printTipTitle">
-    <div class="print-tip-title" id="printTipTitle">📄 Save a real, selectable PDF</div>
-    <p class="print-tip-text">
-      A print dialog will open next. For text you can select, search &amp; copy
-      and a clickable Table of Contents, set the <strong>Destination</strong> to:
-    </p>
-    <div class="print-tip-do">✓ “Save as PDF” &nbsp;<span>(Chrome / Edge)</span>, or “Save to PDF” / print from Firefox &amp; Safari</div>
-    <div class="print-tip-dont">⚠ Avoid “Microsoft Print to PDF” &amp; other system <em>printer</em> drivers: they flatten the page into an image, so the text can’t be selected or searched and the contents aren’t clickable.</div>
-    <label class="print-tip-skip">
-      <input type="checkbox" id="printTipSkip"> Don’t show this again
-    </label>
-    <div class="print-tip-actions">
-      <button class="btn-secondary" id="printTipCancel" type="button">Cancel</button>
-      <button class="btn-primary" id="printTipGo" type="button">Open print dialog</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── PDF PROGRESS OVERLAY ── -->
-<div id="pdfOverlay">
-  <div class="pdf-overlay-card">
-    <div class="spinner"></div>
-    <div class="pdf-overlay-msg" id="pdfOverlayMsg">Laying out pages…</div>
-  </div>
-</div>
+<!-- ── WHERE THE PAGES OF THE PDF ARE LAID OUT (off screen) ── -->
+<div class="pdf-stage" id="pdfStage" aria-hidden="true" data-no-abbr></div>
 
 <!-- Bottom ad (Multiplex 1) and the questions, from faq.json (node _ref/faq-bake.mjs) -->
 <div class="qu-foot">
@@ -251,7 +233,11 @@
     <h2 id="faqTitle">Markdown to PDF questions</h2>
     <details>
       <summary><h3>Why can't I select or search the text in my PDF?</h3></summary>
-      <p>It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links.</p>
+      <p>Its pages are pictures, which is what a scan or a driver such as Microsoft Print to PDF makes of them. In a PDF downloaded here the text is text: you can select it, search it and copy it, and the table of contents and the bookmarks lead to each section.</p>
+    </details>
+    <details>
+      <summary><h3>Why is a picture missing from my PDF?</h3></summary>
+      <p>A web page may show a picture from any site, but it can only copy one into a file if that site allows it. Where it does not, the PDF has a frame with the picture's description and a link to it. Host the picture where copying is allowed, as raw.githubusercontent.com does, and download the PDF again.</p>
     </details>
     <details>
       <summary><h3>Why does Markdown ignore my line breaks?</h3></summary>
@@ -271,7 +257,7 @@
 
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-25">25 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -295,6 +281,7 @@
 <script src="../dropdown.js"></script>
 <script src="../chart-kit.js"></script>
 <script src="../shared.js?v=20261225"></script>
+<script src="../report/button.js"></script>
 <script src="script.js"></script>
 <script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>

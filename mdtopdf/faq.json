@@ -6,7 +6,13 @@
     {
       "q": "Why can't I select or search the text in my PDF?",
       "a": [
-        "It was printed through a driver such as Microsoft Print to PDF, which can turn each page into a picture. In the print dialog, set the destination to Save as PDF (Chrome, Edge) or Save to PDF (Firefox). The text then stays text, and the table of contents keeps its links."
+        "Its pages are pictures, which is what a scan or a driver such as Microsoft Print to PDF makes of them. In a PDF downloaded here the text is text: you can select it, search it and copy it, and the table of contents and the bookmarks lead to each section."
+      ]
+    },
+    {
+      "q": "Why is a picture missing from my PDF?",
+      "a": [
+        "A web page may show a picture from any site, but it can only copy one into a file if that site allows it. Where it does not, the PDF has a frame with the picture's description and a link to it. Host the picture where copying is allowed, as raw.githubusercontent.com does, and download the PDF again."
       ]
     },
     {

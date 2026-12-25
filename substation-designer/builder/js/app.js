@@ -1571,7 +1571,7 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
     const o = { rs: app.rs && v !== 'sld' };
     if (k === 'svg') X.exportSVG(app.S, app.d, v, o);
     else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v, o); }
-    else if (k === 'pdf') { X.exportPDF(app.S, app.d, v, o); toast('Choose Save as PDF in the print dialog. The page size is the sheet’s.'); }
+    else if (k === 'pdf') X.exportPDF(app.S, app.d, v, o);
     else if (k === 'dxf') X.exportDXF(app.S, app.d, v, o);
     else if (k === 'glb') { toast('Building the 3D model…'); const blob = await view3d.exportGLB(); X.download(blob, X.slug(app.d.meta.title) + '.glb'); }
     else if (k === 'csv') X.exportCSV(app.S, app.d);
