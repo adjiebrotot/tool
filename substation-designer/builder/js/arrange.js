@@ -680,6 +680,10 @@ export function arrange(d) {
 /* A site drawn from nothing, laid out whole the builder's way. */
 function whole(d) {
   const feeds = feedMap(d);
+  // (gas-to-air bushings a panel feeds: outside the hall, once the hall and the works round it stand)
+  const sets = d.items.filter(it => it.type === 'gab' && (feeds.get(it.id) || []).some(f => isIndoor(f.y)));
+  d.items = d.items.filter(it => !sets.includes(it));
+  const setsOut = () => { for (const it of sets.splice(0)) { const f = feeds.get(it.id).find(v => isIndoor(v.y)); d.items.push(it); E.placeAtEnd(d, f.y, f.bay, it); laid.add(it.id); } };
   const outdoor = d.yards.filter(y => !isIndoor(y)).sort((a, b) => b.kv - a.kv);
   const boards = d.yards.filter(y => isIndoor(y)).sort((a, b) => b.kv - a.kv);
   const hv = outdoor[0] || null, laid = new Set();
@@ -817,11 +821,13 @@ function whole(d) {
       lay(d);
       if (like && like.P) for (const it of d.items) if (it.type === 'fence') it.P = Object.assign({}, it.P, like.P, { L: it.P.L });
     }
+    setsOut();
     const none = !poles.length && !d.items.some(it => WATCH.has(it.type));
     if (site) try { placeWatch(d, layout(d, { drawingOnly: true }), { lights: none || had('light'), cameras: none || had('cctv') }); } catch (e) { console.error(e); }
     else d.items.push(...poles);
   }
   if (!site) for (const b of [own, own2]) if (b) placeEast(d, b);
+  setsOut();
   if (!site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), !civil); }
   mirror(d);
   const n = d.yards.length, k = laid.size;
@@ -906,6 +912,7 @@ function repair(d, np, nw, hold) {
     const own = ownerOf(feeds, it);
     if (own) continue;
     const ib = (feeds.get(it.id) || []).find(f => isIndoor(f.y));
+    if (ib && it.type === 'gab') { E.placeAtEnd(d, ib.y, ib.bay, it); mark(it.id); continue; }   // (outside the wall its panel faces)
     const S = ib ? layoutPlant(d) : null, house = S && (S.yards.find(v => v.id === ib.y.id) || {}).house;
     const ref = house ? ofPts(house) : extent(d), [hx, hy] = halfOf(d, it);
     const p = freeSpot(busyNow(), ref.x1 + hx + 4, (ref.y0 + ref.y1) / 2, hx, hy);

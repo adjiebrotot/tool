@@ -146,7 +146,7 @@ export function viewShapes(S, view, d) {
       const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2, win = b.F.secWin || [-hw, hw];
       const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: win[0], dmax: win[1] });
       // (a switchboard's section shows its room and a metre or two outside it: the cables run on)
-      const far = b.indoor ? 1.5 : 8, lo = b.x0 - far, hi = b.x1 + far;
+      const far = b.indoor ? 1.5 : 8, set = ductReach(b, h), lo = Math.min(b.x0 - far, set[0]), hi = Math.max(b.x1 + far, set[1]);
       let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
       layerSection(b, shapes);
       if (b.indoor) for (const s of shapes) if (s.pts && s.t !== 'line') s.pts = s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
@@ -243,6 +243,13 @@ function layerSection(b, shapes) {
     s.ly = s.L === 'bus' ? (cuts(s) ? 'cut' : 'bey') : own.has(s.o) || byO.has(s.o) ? 'cut' : 'bey';
     if (below(s)) s.hid = 1;
   }
+}
+// As far as a panel's gas-to-air bushings, where they stand on the cut: straight out from the panel (gasduct.js)
+function ductReach(b, h) {
+  const v = b.duct;
+  if (!v || v.blocked || v.pts.length > 2) return [Infinity, -Infinity];
+  const xs = [-1, 1].map(q => { const p = v.R.toWorld([q * (v.R.out.foot.x + 1), 0, 0]); return (p[0] - b.F.origin[0]) * h[0] + (p[1] - b.F.origin[1]) * h[1]; });
+  return [Math.min(...xs), Math.max(...xs)];
 }
 function clipX(pts, lo, hi) {
   const out = [];
@@ -1838,7 +1845,7 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
   const o = [], b = V.bay, yi = S.yards.find(y => y.id === b.yardId), G = yi && yi.indoor, fn = T.note, hn = T.h.note;
   if (!G) return '';
   const I = G.inner, top = G.Hr + 0.6, gear = G.gear;
-  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  o.push(level(X(Math.min(bb.x0, ductReach(b, V.h)[0])) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
     // Over the roof: the operating aisle, the panel, the access corridor behind it, and the room
     const pts = [I.s0, 0, G.D, I.s1];
@@ -1874,6 +1881,13 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
       o.push('<circle class="sd-ldot" cx="' + f2(X(m.x)) + '" cy="' + f2(Y(m.z)) + '" r="0.45"/>');
       o.push(haloed(tx, y, m.s, 'sd-t sd-t-el', 'start', 0, fn));
     }
+  }
+  // The gas-to-air bushings outside, where they stand on the cut: their tag, and their terminals over the ground
+  const reach = ductReach(b, V.h);
+  if (reach[0] < reach[1]) {
+    const R = b.duct.R, t = R.term.hv[1], at = (t[0] - b.F.origin[0]) * V.h[0] + (t[1] - b.F.origin[1]) * V.h[1], left = at < 0, xd = X(left ? reach[0] : reach[1]) + (left ? 17 : -4);
+    if (d.draw.labels !== false) o.push(haloed(X(at), Y(t[2]) - 3, R.item.desig || 'GAB1', 'sd-t sd-t-el', 'middle', 0, fn));
+    if (d.draw.dims !== false) o.push(dim([xd, Y(0)], [xd, Y(t[2])], 0, t[2], sw, null, T));
   }
   return o.join('');
 }

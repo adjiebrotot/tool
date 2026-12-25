@@ -47,7 +47,7 @@ import { Geo, place, xf, roundedRun } from './geo.js';
 import { Detail, face } from './parts/detail.js';
 import { wallRun, louvres } from './parts/buildings.js';
 import { fenceOf } from './plot.js';
-import { planDucts, drawInside, drawOutside } from './gasduct.js';
+import { planDucts, drawInside, drawOutside, ductSig } from './gasduct.js';
 
 const D2R = Math.PI / 180;
 const r2 = v => Math.round(v * 100) / 100;
@@ -795,7 +795,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     const uA = Math.min(...ps.map(p => p.u0)), uB = Math.max(...ps.map(p => p.u1));
     const x0 = G.outer.s0, x1 = G.outer.s1, strip = [[x0, -(uB - uc)], [x1, -(uB - uc)], [x1, -(uA - uc)], [x0, -(uA - uc)]].map(v => W([v[0], v[1], 0]));
     // One section for each kind of panel: the first of its kind and size is drawn
-    const sig = [roleOf(bay), ps.map(p => p.part + ':' + p.w).join(','), bay.eq.map(e => e.type).sort().join(','), ps[0].nc, ps[0].duct ? 'duct' : ''].join('|');
+    const sig = [roleOf(bay), ps.map(p => p.part + ':' + p.w).join(','), bay.eq.map(e => e.type).sort().join(','), ps[0].nc, ps[0].duct ? ductSig(ps[0].duct) : ''].join('|');
     const noSec = reps.has(sig);
     if (!noSec) reps.set(sig, bay.id);
     S.bays.push({ id: bay.id, yardId: yard.id, bay, F, x0, x1, strip, conds: [], cables, placed, c, sf, indoor: true, panels: ps, noSec, like: reps.get(sig), ...(ps[0].duct ? { duct: ps[0].duct } : {}) });

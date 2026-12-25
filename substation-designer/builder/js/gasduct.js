@@ -238,6 +238,10 @@ export function planDucts(S, yard, G, inv, doors, others = []) {
   }));
 }
 
+/* What a panel's section shows of its duct: the whole way to a set straight ahead of it, else as far as the
+   first turn. Panels that show the same share one section (indoor.js). */
+export const ductSig = v => (v.pts.length > 2 || v.blocked ? 'duct' : ['duct', Math.hypot(v.pts[1][0] - v.pts[0][0], v.pts[1][1] - v.pts[0][1]).toFixed(2), JSON.stringify(v.R.P)].join(' '));
+
 /* One enclosure's corners in space, from the wall to the set: up or down just outside the wall and just
    before the set where the heights differ, the three of a circuit one behind another there. */
 function line3(v, i) {
