@@ -88,12 +88,18 @@ export function syCoolers(P, len) {
 
 /* Its step-up transformer, as the library's own power transformer: every figure this part does not set is
    that component's default. The tank is as wide as it takes to keep the bus's earthed tubes, which rise at the
-   LV side, the clearance N from the HV terminals. */
+   LV side, the clearance N from the HV terminals, and the conservator with its pipe clear of them. */
 export function syTx(P) {
-  const given = { mva: P.tmva, hv: P.hv, lv: P.ug, vector: 'YNd1', lvTerm: 'bush', lvS: syBus(P).S, oltc: 'detc', taps: '+/-5 %, 5 positions' }, c = classOf(P.hv), T = {};
-  for (const p of DEFS.tx.params) {
-    T[p.k] = given[p.k] != null ? given[p.k] : typeof p.def === 'function' ? p.def(c, T) : p.def;
-    if (p.k === 'W') T.W = r2(Math.max(T.W, Math.min(P.hv > 300 ? 4.7 : 4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + syBus(P).de / 2 + 1)));
+  const B = syBus(P), c = classOf(P.hv), least = Math.min(P.hv > 300 ? 4.7 : 4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + B.de / 2 + 1);
+  const given = { mva: P.tmva, hv: P.hv, lv: P.ug, vector: 'YNd1', lvTerm: 'bush', lvS: B.S, oltc: 'detc', taps: '+/-5 %, 5 positions' };
+  let T;
+  for (let W = least, k = 0; k < 12; k++, W = T.W + 0.1) {
+    T = {};
+    for (const p of DEFS.tx.params) {
+      T[p.k] = given[p.k] != null ? given[p.k] : typeof p.def === 'function' ? p.def(c, T) : p.def;
+      if (p.k === 'W') T.W = r2(Math.max(T.W, W));
+    }
+    if (oilGeom(txDims(T)).cx > 0.45 - T.W / 2) break;      // (the conservator between the two rows of bushings)
   }
   return T;
 }
@@ -259,7 +265,7 @@ function busduct(g, O) {
     }
     // Joints in the run, clear of the gable, the breaker and the machine's end
     const n = Math.max(2, Math.ceil((hx - tb.x) / 3.2));
-    for (let k = 1; k < n; k++) { const x = hx + (tb.x - hx) * k / n; if (Math.abs(x - O.x1) > 0.5 && Math.abs(x - (O.xp0 + 1.4)) > 1.6) ring([x, y, zi], X, 0.035, 0.09); }
+    for (let k = 1; k < n; k++) { const x = hx + (tb.x - hx) * k / n; if (Math.abs(x - O.x1) > 0.5 && Math.abs(x - O.xp1 + 0.2) > 0.3 && Math.abs(x - (O.xp0 + 1.4)) > 1.6) ring([x, y, zi], X, 0.035, 0.09); }
     // The enclosures joined to one another at both ends of the run
     if (i < 1) for (const x of [hx - 0.75, tb.x + 0.75]) d.box(x, y + B.S / 2, zi - 0.03, 0.06, B.S - 2 * r + 0.04, 0.012, 'cu');
   }
@@ -1020,7 +1026,7 @@ function gasStore(g, O) {
   riser(g, x - L / 2 - 0.05, y - W / 2, 0.6, -1, 0);
   // The feed goes to the hall below ground; the vent stands well over the roof, clear of the crane
   d.tube([[x + 0.15, y + W / 2 - 0.08, 1.0], [x + 0.15, y + W / 2 - 0.08, -0.3]], 0.02, 'brass');
-  const zc = FL + O.hb + O.M.hs + O.M.W / 2, xv = O.xm, top = O.hall ? O.H + O.W / 2 * PITCH + 2.0 : zc + 4;
+  const zc = FL + O.hb + O.M.hs + O.M.W / 2, xv = (O.xm - O.M.Lb / 2 + boxAt(O).x - 0.8) / 2, top = O.hall ? O.H + O.W / 2 * PITCH + 2.0 : zc + 4;
   if (O.hall) {
     const yv = O.yb + 0.16;
     d.tube(roundedRun([[xv, O.M.W * 0.25, zc - O.M.W * 0.08], [xv, O.M.W * 0.25, zc + 0.3], [xv, yv, zc + 0.3], [xv, yv, top]], 0.15), 0.045, 'galv');
