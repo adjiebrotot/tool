@@ -31,6 +31,8 @@
      busbar                                  u      anywhere along it: conductor, tube
      busbar and span portals                 p0a..  their peaks: shield wire
      switchboard panel                       end    its cable out of the building, external: HV and MV cable
+     phase-shifting transformer              hv, lv its source and load side, at one voltage, and n: as
+                                                    a transformer's
      transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
@@ -240,7 +242,8 @@ function itemPoints(R, add) {
   if (ty === 'mast') add(id, 'tip', [[it.x, it.y, P.h]], { ...y, kv: null, label: nm + ' tip', takes: PEAK });
   const row = ph => (ph.length > 1 ? unit([ph.at(-1)[0] - ph[0][0], ph.at(-1)[1] - ph[0][1]]) : null);
   for (const w of ['hv', 'mv', 'lv', 'tv']) {
-    const box = T[w + 'Cable'], ph = box || T[w];
+    // (a phase-shifting transformer's L1 is where the bay its source side ends has it, and straight through to its load side)
+    const box = T[w + 'Cable'], ph = box || (ty === 'pst' && T[w] ? T[w].slice().reverse() : T[w]);
     if (!ph || !ph.length) continue;
     const m = midOf(ph), r = row(ph), off = [m[0] - it.x, m[1] - it.y];
     // (out from its row of bushings, away from the tank)
@@ -251,7 +254,7 @@ function itemPoints(R, add) {
       continue;
     }
     const kv = +P[w] || (w === 'hv' ? +P.hv || +P.kv : 0) || null;
-    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + w.toUpperCase() + (box ? ' cable box' : ' bushings'), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
+    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + (ty === 'pst' ? (w === 'lv' ? 'load' : 'source') + ' side' : w.toUpperCase() + (box ? ' cable box' : ' bushings')), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
   }
   /* A neutral: its cable leaves it level, clear of the tank, and drops to the ground. A reactor
      with a neutral reactor of its own has it joined already. */
@@ -265,7 +268,7 @@ function itemPoints(R, add) {
       continue;
     }
     const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor' || ty === 'pst', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
-    const x = big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
+    const x = out.leadX != null ? out.leadX : big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
     add(id, k, [q], { ...y, kv: (lv ? +P[w] : +P.hv || +P.kv) || null, label: nm + (isTx(ty) ? ' ' + w.toUpperCase() + ' neutral' : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
   }
   // Its own cables: a building's entry, a kiosk's foot, a generator's terminal box, a marshalling box

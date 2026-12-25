@@ -1944,6 +1944,8 @@ function primRect(p) {
 function siteScene(d, S = layoutPlant(d)) {
   const bounds = itemBounds(S);
   const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
+  // (the sealing ends a bay's cables come up at by a phase-shifting transformer, and the bends below them)
+  for (const e of S.ends || []) strips.push({ r: ofPts(e.room), b: S.bays.find(b => b.id === e.o) || { bay: {} } });
   const exits = [];
   for (const b of S.bays) {
     if (b.bay.kind !== 'line') continue;
@@ -2078,7 +2080,7 @@ function fitSite(ctx) {
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
-  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3', 'pst'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
   const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
   const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
@@ -2095,7 +2097,7 @@ function fitSite(ctx) {
   const apronsTo = () => {
     for (const T of txs) {
       const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-      if (face - K - bundOut <= 2) continue;
+      if (face - K - bundOut <= 2 || (sc.S.ends || []).some(e => e.item === T.id)) continue;
       const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
       const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
       items.push(a); aprons.push({ x: T.x, w: Wr, T });

@@ -8,8 +8,9 @@ import { classOf, yardClass, safety } from './classes.js';
 import { eqFits, itemFits, itemFoot } from './rules.js';
 import { layout, layoutItem } from './layout.js';
 import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures, raiseSpan } from './generator.js';
-import { isLow, windsOf, findWinding, cabled } from './windings.js';
+import { isLow, twoEnded, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
+import { stringFall } from './parts/line-gantry.js';
 import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
@@ -254,7 +255,9 @@ export function addBay(d, yardId, kind, opts = {}) {
     const it = kind === 'tx' && isLow(bay.feeds.w) && d.items.find(i => i.id === bay.feeds.item);
     if (it && !dia) {
       const c = figs(y), sa = bay.eq.find(e => e.type === 'sa' && !e.bus && !e.link);
-      if (txCabled(d, it)[bay.feeds.w] && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
+      // (the load side of a phase-shifting transformer whose source side is on this yard too comes back by cable)
+      if (sa && twoEnded(it.type) && y.bays.some(b => b !== bay && feedsOf(b).some(f => f.item === it.id))) bay.eq.push(newEl(d, 'cse', R2(sa.x + gap(c, sa, { type: 'cse' })), { desig: 'X1' }));
+      else if (txCabled(d, it)[bay.feeds.w] && sa) { sa.type = 'cse'; sa.desig = 'X1'; delete sa.P; }
       else if (sa) { const G = { type: 'gantry', P: { stub: 0 } }; bay.eq.push(newEl(d, 'gantry', R2(sa.x + gap(c, sa, G)), { desig: 'G1', P: G.P })); }
     }
   } else if (kind === 'tx') addTransformerFor(d, y, bay);
@@ -537,6 +540,25 @@ export function reorderEq(d, bayId, ids) {
 
 /* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
    centred on its column, its near side 2.5 m past the bay's last piece. */
+/* A bay that ends in cable meets a phase-shifting transformer at sealing ends of its own (layout.js):
+   the room for those between the two. From a gantry, room for a span that falls no steeper than the
+   string it leaves. */
+export function endRoom(bay, it, d) {
+  if (!twoEnded(it.type)) return 0;
+  const end = bay.eq.reduce((m, e) => (!e.bus && (!m || e.x > m.x) ? e : m), null), w = bay.feeds && bay.feeds.item === it.id ? bay.feeds.w : 'hv';
+  const T = end && layoutItem(d, Object.assign({}, it, { x: 0, y: 0, rot: 0 })).items[it.id], y = d.yards.find(v => v.bays.includes(bay));
+  if (!T || !y) return 0;
+  const foot = itemFoot(T), t = T.term[w] && T.term[w][0], R = end.type === 'gantry' && t && layout(d, { drawingOnly: true, includeSite: false }).els[end.id];
+  let room = end.type === 'cse' ? 5.5 : 0;
+  if (R && R.ends) room = Math.max(0, R.ends[0][0] - end.x + Math.max(0, R.ends[0][2] - t[2]) / (stringFall(R.P.strL) - 0.05) - (Math.max(...foot.map(p => p[0] * Math.sign(t[0]))) - Math.abs(t[0])) - 2.5);
+  // (and past the bays either side where its pit is wider than its own bay)
+  const G = colGrid(y), c = figs(y), pit = T.out.bund || { bx: 0, by: 0 }, hw = Math.max(pit.by, ...foot.map(p => Math.abs(p[1]))), out = Math.max(0, pit.bx - Math.max(...foot.map(p => Math.abs(p[0]))));
+  for (const b of y.bays) {
+    if (b === bay || b.feeds || b.inline || isEnd(b) || isEnd(bay) || b.side !== bay.side || !b.eq.length) continue;
+    if (Math.abs(G.mid(b.col) - G.mid(bay.col)) - bayFigs(y, b, c).W / 2 < hw + 1) room = Math.max(room, Math.max(...b.eq.map(e => e.x + lenOf(c, e.type, e.P) / 2)) + 0.6 + out - end.x - 2.5);
+  }
+  return R2(room);
+}
 export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
@@ -554,7 +576,9 @@ export function placeAtEnd(d, y, bay, it) {
     const R = layoutItem(d, it).items[it.id];
     if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy));
   } catch (e) { /* a plain allowance */ }
-  const sx = last + 2.5 - near;
+  const sx = last + 2.5 + endRoom(bay, it, d) - near;
+  // (its load side to the bay, where that is the side this bay takes)
+  if (twoEnded(it.type) && bay.feeds && bay.feeds.item === it.id && isLow(bay.feeds.w)) it.rot = (it.rot + 180) % 360;
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
   const p = G.at(G.gr.mid(bay.col), bay.side * sx, G.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
@@ -592,6 +616,13 @@ export function addBoard(d, kv, at) {
   return y.id;
 }
 
+// One more like the phase-shifting transformer a bay was copied with, at the end of the copy
+function anotherLike(d, y, bay, it) {
+  const id = addItem(d, it.type, 0, 0, { noCheck: true, P: Object.assign({}, it.P) }), at = d.items.find(i => i.id === id);
+  at.yard = y.id;
+  bay.feeds = { item: id, w: 'hv' };
+  placeAtEnd(d, y, bay, at);
+}
 /* A transformer at the end of a transformer bay, its HV side to the bay, and the bay fed to it. */
 export function addTransformerFor(d, y, bay, P = {}, type = 'tx') {
   const c = figs(y);
@@ -634,7 +665,7 @@ export function duplicateBay(d, bayId) {
   if (!isIndoor(y) && !isEnd(bay)) retie(y, bay);
   // (a copy of a bay at a busbar's end goes across the busbar, past the last column)
   if (isEnd(bay)) { delete bay.feeds; const plain = y.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col); toColumn(d, y, bay, plain.length ? Math.max(...plain) + 1 : 0, 1); }
-  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}, it && it.type === 'tx3' ? 'tx3' : 'tx'); }
+  if (src.feeds && src.feeds.w === 'hv' && !isIndoor(y)) { delete bay.feeds; const it = d.items.find(i => i.id === src.feeds.item); if (it && twoEnded(it.type)) anotherLike(d, y, bay, it); else addTransformerFor(d, y, bay, it ? Object.assign({}, it.P) : {}, it && it.type === 'tx3' ? 'tx3' : 'tx'); }
   else delete bay.feeds;
   return bay.id;
 }

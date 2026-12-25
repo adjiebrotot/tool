@@ -112,6 +112,8 @@ export const FOUND = {
   'feed-twice': ['Two bays on one transformer winding', 'Dua bay pada satu belitan trafo'],
   'feed-type': ['Bay feeds plant that takes no bay', 'Bay memasok daya ke peralatan yang tidak semestinya'],
   'end-mismatch': ['Bay end does not suit the transformer terminals', 'Ujung bay tidak sesuai dengan terminal trafo'],
+  'pst-kv': ['Phase-shifting transformer between two voltages', 'Trafo penggeser fasa menghubungkan dua tegangan yang berbeda'],
+  'pst-loop': ['Phase-shifting transformer with both sides on one busbar', 'Kedua sisi trafo penggeser fasa terhubung ke busbar yang sama'],
   'winding-unfed': ['Transformer winding without a bay', 'Belitan trafo belum terhubung ke bay'],
   'winding-kv': ['Winding voltages out of order', 'Urutan tegangan belitan trafo tidak sesuai'],
   'winding-mva': ['Winding rated above the HV winding', 'Daya belitan MV atau LV melebihi daya belitan HV'],

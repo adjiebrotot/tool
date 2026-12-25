@@ -31,11 +31,13 @@ const data = fs.existsSync(JSON_OUT) ? JSON.parse(fs.readFileSync(JSON_OUT, 'utf
 // The SLD key symbol each type is drawn with (sld.js KEY), where it has one
 const SLD = { cb: 'cb', cbdt: 'cb', ds: 'dso', es: 'es', ct: 'ct', vt: 'vt', cvt: 'cvt', sa: 'sa', lt: 'lt', cse: 'cse', gantry: 'line',
   hfilter: 'hfilter',
+  pst: 'pst',
   tx: 'tx', tx3: 'tx3', reactor: 'reactor', capbank: 'capbank', ner: 'ner', aux: 'aux' };
 // What a callout calls each piece
 const NAME = { cb: 'Circuit breaker', cbdt: 'Dead tank breaker', ds: 'Disconnector', es: 'Earthing switch', ct: 'Current transformer',
   vt: 'Voltage transformer', cvt: 'CVT', sa: 'Surge arrester', lt: 'Line trap', pi: 'Post insulator', cse: 'Cable sealing end',
   hfilter: 'Harmonic filter bank',
+  pst: 'Phase-shifting transformer',
   gantry: 'Gantry', tx: 'Power transformer', tx3: 'Three-winding transformer', reactor: 'Shunt reactor', capbank: 'Capacitor bank', ner: 'Neutral earthing resistor' };
 
 /* ---- The bays -------------------------------------------------------------------------------
@@ -63,12 +65,15 @@ const SCENES = {
   tx: { where: 'a 132/33 kV transformer bay', pieces: TX_BAY },
   // (its resistor would stand on the far side, by the MV neutral)
   tx3: { where: 'a 132/33/11 kV transformer bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'tx3', 28.5) },
+  // (in series: the line leaves from its load side)
+  pst: { where: 'a 132 kV line with a phase-shifting transformer in it', out: 'To the overhead line', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'pst', 28.5).concat([{ t: 'gantry', x: 40 }]) },
   reactor: { where: 'a 132 kV shunt reactor bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'reactor') },
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
   hfilter: { where: 'a 132 kV harmonic filter bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'hfilter', x: 29 }]) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
   hfilter: 'hfilter',
+  pst: 'pst',
   vt: 'lineVt', cbdt: 'lineDt', cse: 'cable', tx: 'tx', tx3: 'tx3', ner: 'tx', reactor: 'reactor', capbank: 'capbank' };
 
 /* ---- Outlines and terminals from the builder ------------------------------------------------ */
@@ -148,6 +153,7 @@ const escX = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // Where the conductor meets a piece: in at L, out at R, from the builder's own terminals
 function ends(t, term) {
+  if (t === 'pst') return { L: term.hv, R: term.lv };
   if (term.a && term.b) return term.a[0] <= term.b[0] ? { L: term.a, R: term.b } : { L: term.b, R: term.a };
   const p = term.hv || term.t || term.d || term.n || term.a;
   return { L: p, R: p };

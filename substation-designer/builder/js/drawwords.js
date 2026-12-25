@@ -96,6 +96,8 @@ const ID = new Map([
   ['cable end module', 'Modul terminasi kabel'], ['duct crossing', 'Perlintasan saluran kabel'],
   // Transformers, plant and buildings
   ['power transformer', 'Trafo tenaga'], ['three-winding transformer', 'Trafo tiga belitan'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],
+  ['phase-shifting transformer', 'Trafo penggeser fasa (PST)'], ['source side', 'Sisi sumber'], ['load side', 'Sisi beban'],
+  ['phase-shifting transformer differential (primary)', 'Diferensial primer trafo penggeser fasa'], ['phase-shifting transformer differential (secondary)', 'Diferensial sekunder trafo penggeser fasa'],
   ['neutral earthing resistor', 'Resistor pentanahan netral (NGR)'], ['earthing resistor', 'Resistor pentanahan netral (NGR)'],
   ['shunt reactor', 'Reaktor shunt'], ['capacitor bank', 'Bank kapasitor'], ['marshalling kiosk', 'Marshalling kiosk'], ['kiosk', 'Kiosk'],
   ['harmonic filter bank', 'Filter harmonisa'], ['filter bank', 'Filter harmonisa'],
@@ -164,6 +166,7 @@ const ID_NAMES = [
   [/^bus section$/i, 'Bus section'], [/^bus section (\d+)$/i, 'Busbar seksi $1'], [/^bus coupler$/i, 'Kopel'], [/^transfer coupler$/i, 'Kopel transfer'],
   [/^busbar vt (\d+)$/i, 'PT busbar $1'], [/^station service (\d+)$/i, 'Pemakaian sendiri $1'], [/^future bay (\d+)$/i, 'Bay rencana $1'], [/^future bay$/i, 'Bay rencana'],
   [/^harmonic filter (\d+)$/i, 'Filter harmonisa $1'],
+  [/^PST bay (\d+)$/i, 'Bay PST $1'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],
   [/^diameter (\d+) \((.+)\)$/i, m => 'Diameter ' + m[1] + ' (' + m[2].split(', ').map(nameId).join(', ') + ')'],
   [/^main bus$/i, 'Busbar utama'], [/^transfer bus$/i, 'Busbar transfer'], [/^main (\d+)$/i, 'Utama $1'], [/^bus zone (\d+)$/i, 'Zona busbar $1'], [/^bus (\d+)$/i, 'Busbar $1'],
@@ -220,6 +223,8 @@ const ID_PATTERNS = [
   [/^(?:\+ (\d+) more\. )?register: (.+)$/i, m => (m[1] ? '+ ' + m[1] + ' lainnya. ' : '') + 'Daftar lengkap: ' + m[2]],
   [/^([≥≤=\w ]*\d[\d.]* \S+) to (\d[\d.]* \S+)$/, m => m[1] + ' sampai ' + m[2]],
   [/^(single|double)-tuned, (h = .+)$/i, m => m[1] + ' tuned, ' + m[2]], [/^high-pass, (h = .+)$/i, m => 'High pass, ' + m[1]], [/^C-type, (h = .+)$/i, m => 'Tipe C, ' + m[1]],
+  // (a phase-shifting transformer on the single line diagram: its angle and its tap changer's steps)
+  [/^±(\S+)°, (symmetrical|quadrature)$/i, m => '±' + m[1] + '°, ' + (/^s/i.test(m[2]) ? 'simetris' : 'kuadratur')], [/^±(\d+) steps$/i, m => '±' + m[1] + ' tap'],
   [/^extension (.+)$/i, m => 'Perluasan ' + m[1]], [/^to (.+)$/i, m => 'Ke ' + m[1]],
   [/^match line (\S+), see above$/i, m => 'Garis sambung ' + m[1] + ', lihat di atas'], [/^match line (\S+), see below$/i, m => 'Garis sambung ' + m[1] + ', lihat di bawah'],
   [/^shielded to the height marked, sphere R (\S+) m$/i, m => 'Terlindung sampai tinggi yang ditandai, bola R ' + m[1] + ' m'],

@@ -9,7 +9,7 @@ import { classOf } from '../classes.js';
 import { voltageFields, clearanceGroup, standardGroup, KVS } from './standard.js';
 import { isIndoor, lineup, GEAR, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
-import { isTx, windsOf, windOf, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
+import { isTx, windsOf, twoEnded, freeSide, sideName, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
 import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, isDiam, isFree, colOf, PLANT, gridOf, enText, bendsOf, bendRun } from '../model.js';
 import { midFree, placeFree } from '../standalone.js';
 import { shiftGrid } from '../sheetset.js';
@@ -34,6 +34,8 @@ import { holdPerimeter, isEmpty, isSecurity, gateTo } from '../perimeter.js';
 import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme } from '../edit.js';
 
 const R2 = v => Math.round(v * 100) / 100;
+// What a bay may connect to on a transformer: its windings, or the two sides of a phase-shifting one
+const sidesOf = it => (it && twoEnded(it.type) ? [['hv', 'Source side'], ['lv', 'Load side']] : windsOf(it && it.type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']));
 const R3 = v => Math.round(v * 1000) / 1000;
 // What a switchboard panel takes (rules.js INDOOR_EQ)
 const DESIG_TIP = 'Letter code of DIN 40719-2.';
@@ -512,8 +514,8 @@ export function createInspector(app, host) {
     const connect = (label, f, off) => edit(label, d => { if (off) off(d); const q = findAny(d, bay.id); if (!q) return; if (f) q.bay.feeds = f; else delete q.bay.feeds; });
     if (fed.length || bay.feeds) {
       const to = select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
-        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : 'hv' }) });
-      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: windsOf((app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
+        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : freeSide(app.d, fed.find(i => i.id === v) || {}) }) });
+      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: sidesOf(app.d.items.find(i => i.id === bay.feeds.item)), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
     }
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
@@ -660,7 +662,7 @@ export function createInspector(app, host) {
     for (const yy of app.d.yards) for (const b of yy.bays) if (b.feeds && b.feeds.item === it.id) feeders.push([yy, b]);
     if (feeders.length) {
       const l = h('div', { class: 'sdb-list' });
-      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + windOf(b.feeds.w).toUpperCase() + ' side', null));
+      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + sideName(it.type, b.feeds.w), null));
       wrap.appendChild(group('Connected bays', l));
     }
     if (isTx(it.type) || it.type === 'zig') wrap.appendChild(earthing(it));
