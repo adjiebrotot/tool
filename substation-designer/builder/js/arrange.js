@@ -92,7 +92,7 @@ function standAtEnd(d, y, bay, it, w) {
   // (at the end of a bay standing in line at a busbar's end: on along the busbar)
   if (isEnd(bay) || (bay.feedA && bay.feedA.item === it.id)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
   const g = plantGeom(d, y, bay, it), F = frame(y);
-  const sx = lastX(bay) + 2.5 + E.endRoom(bay, it) + g.near, p = F.w(F.mid(bay.col), bay.side * sx, F.legOf(bay.col));
+  const sx = lastX(bay) + 2.5 + E.endRoom(bay, it, d) + g.near, p = F.w(F.mid(bay.col), bay.side * sx, F.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
   it.rot = facing(y, bay, isLow(w) && inRow(it.type));
   if (!it.yard) it.yard = y.id;
@@ -724,7 +724,7 @@ function whole(d) {
       if (!own || own.y !== y) continue;
       const g = standAtEnd(d, y, own.bay, it, own.w);
       laid.add(it.id);
-      if (inRow(it.type)) out.push({ it, u: colGrid(y).mid(own.bay.col), bay: own.bay, sx: lastX(own.bay) + 2.5 + E.endRoom(own.bay, it) + g.near, bx: g.near, by: g.hu, P: g.P, G: g.G, cable: cabled(g.P, 'lv') });
+      if (inRow(it.type)) out.push({ it, u: colGrid(y).mid(own.bay.col), bay: own.bay, sx: lastX(own.bay) + 2.5 + E.endRoom(own.bay, it, d) + g.near, bx: g.near, by: g.hu, P: g.P, G: g.G, cable: cabled(g.P, 'lv') });
     }
     fireWalls(d, y, feeds);
     return out;
@@ -911,7 +911,7 @@ function repair(d, np, nw, hold) {
     const y = own.y;
     if (!atEnd(d, y, own.bay, it) || nw.has(it.id)) { standAtEnd(d, y, own.bay, it, own.w); placedNow.add(it.id); mark(it.id); continue; }
     const g = plantGeom(d, y, own.bay, it), F = frame(y), [u, s] = F.us(it.x, it.y);
-    const need = lastX(own.bay) + 2.5 + E.endRoom(own.bay, it) + g.near;
+    const need = lastX(own.bay) + 2.5 + E.endRoom(own.bay, it, d) + g.near;
     if (s * own.bay.side < need - 0.01) { const p = F.w(u, own.bay.side * need); it.x = R2(p[0]); it.y = R2(p[1]); mark(it.id); }
   }
   // Neighbouring plant clear of each other, fire walls where the oil asks

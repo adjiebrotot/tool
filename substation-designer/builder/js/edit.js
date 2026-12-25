@@ -10,6 +10,7 @@ import { layout, layoutItem } from './layout.js';
 import { gap, run, busClear, endGap, legOff, lenOf, diameterGeom, diameterEq, ringCircuit, sectionRun, busSpacing, sizeSwitchgear, placeKiosks, yardFigures, raiseSpan } from './generator.js';
 import { isLow, twoEnded, windsOf, findWinding, cabled } from './windings.js';
 import { portalCw, tubularAt } from './parts/structures.js';
+import { stringFall } from './parts/line-gantry.js';
 import { isIndoor, lineup } from './indoor.js';
 import { endsOf, setEnds, paramsOf } from './net.js';
 import { holdPerimeter, lineHeld, gateTo, gateLike, putGate } from './perimeter.js';
@@ -539,8 +540,18 @@ export function reorderEq(d, bayId, ids) {
 /* Plant at the end of a bay, the way a transformer stands at the end of its bay: turned to it,
    centred on its column, its near side 2.5 m past the bay's last piece. */
 /* A bay that ends in cable meets a phase-shifting transformer at sealing ends of its own (layout.js):
-   the room for those between the two */
-export const endRoom = (bay, it) => { const last = Math.max(0, ...bay.eq.map(e => e.x)); return twoEnded(it.type) && bay.eq.some(e => e.type === 'cse' && !e.bus && e.x > last - 0.1) ? 5.5 : 0; };
+   the room for those between the two. From a gantry, room for a span that falls no steeper than the
+   string it leaves. */
+export function endRoom(bay, it, d) {
+  if (!twoEnded(it.type)) return 0;
+  const end = bay.eq.reduce((m, e) => (!e.bus && (!m || e.x > m.x) ? e : m), null), w = bay.feeds && bay.feeds.item === it.id ? bay.feeds.w : 'hv';
+  if (!end || end.type === 'cse') return end ? 5.5 : 0;
+  if (end.type !== 'gantry') return 0;
+  const R = layout(d, { drawingOnly: true, includeSite: false }).els[end.id], T = layoutItem(d, Object.assign({}, it, { x: 0, y: 0, rot: 0 })).items[it.id];
+  if (!R || !R.ends || !T || !T.term[w]) return 0;
+  const t = T.term[w][0], edge = Math.max(...itemFoot(T).map(p => p[0] * Math.sign(t[0])));
+  return Math.max(0, R2(R.ends[0][0] - end.x + Math.max(0, R.ends[0][2] - t[2]) / (stringFall(R.P.strL) - 0.05) - (edge - Math.abs(t[0])) - 2.5));
+}
 export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
@@ -558,7 +569,7 @@ export function placeAtEnd(d, y, bay, it) {
     const R = layoutItem(d, it).items[it.id];
     if (R) near = Math.min(...itemFoot(R).map(p => p[0] * ox + p[1] * oy));
   } catch (e) { /* a plain allowance */ }
-  const sx = last + 2.5 + endRoom(bay, it) - near;
+  const sx = last + 2.5 + endRoom(bay, it, d) - near;
   // (its load side to the bay, where that is the side this bay takes)
   if (twoEnded(it.type) && bay.feeds && bay.feeds.item === it.id && isLow(bay.feeds.w)) it.rot = (it.rot + 180) % 360;
   if (A) { it.x = R2(A.o[0] + sx * ox); it.y = R2(A.o[1] + sx * oy); return true; }
