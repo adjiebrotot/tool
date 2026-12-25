@@ -41,6 +41,7 @@ import './parts/three-winding-transformer.js';
 import './parts/shunt-reactor.js';
 import './parts/fire-wall.js';
 import './parts/barrier.js';
+import './parts/noise-wall.js';
 import './parts/capacitor-bank.js';
 import './parts/earthing-resistor.js';
 import './parts/earthing-transformer.js';
