@@ -155,7 +155,7 @@ def({
       c.zt = c.z + c.H + BLADE + 0.007; c.zb = c.z - BLADE - 0.007;    // its terminals, over and under the spiders
       c.reach = c.r + s + 0.06;                                        // the ends of their pads from the axis
     });
-    const [c1, c2] = coils, last = c2 || c1, xn = last.x - last.r - last.D - 0.15, zB = Math.max(1.3, r2(cn.ins + 0.6)), ha = Math.max(0.4, r2(cn.ins * 0.9)), zA = zB + 0.1 + ha;
+    const [c1, c2] = coils, last = c2 || c1, xn = last.x - last.r - last.D - 0.15, zB = Math.max(1.3, r2(cn.ins + (P.conn === 'estar' ? 0.6 : 0.85))), ha = Math.max(0.4, r2(cn.ins * 0.9)), zA = zB + 0.1 + ha;
     for (const y of ys) for (const c of coils) coil(c, y);
 
     // The foot of the racks, both halves of a phase, to a post insulator on the end of their base
@@ -263,7 +263,10 @@ def({
       }
       bolts(g, feet, [0, 0, 1], 0.012); bolts(g, caps, [0, 0, 1], 0.009);
       airCoil(g, d, x, y, c.z, { r, h: c.H, packs: 2 + Math.round(c.D), arms: 2 * np, rings: P.hv >= 220, m: 'enamel' });
-      const arm = (sx, z) => { bolts(g, palm(g, [x + sx * (r - 0.08), y, z], [sx, 0, 0], [0, 0, 1], c.reach - r + 0.08, 0.1, 0.014), [0, 0, 1], 0.011); };
+      const arm = (sx, z) => {
+        bolts(g, palm(g, [x + sx * (r - 0.08), y, z], [sx, 0, 0], [0, 0, 1], c.reach - r + 0.08, 0.1, 0.014), [0, 0, 1], 0.011);
+        g.box(x + sx * (r + c.reach) / 2, y, z, c.reach - r, 0.1, 0.014, 'alu').only2d = true;
+      };
       if (c2 && c === c1) { arm(1, c.zb); arm(-1, c.zt); }
       else { arm(1, c.zt); arm(-1, c.zb); if (T !== 'c') arm(-1, c.zt); }
       placard(g, [x, y - r - 0.002, 1.7 > c.z + 0.1 ? 1.7 : c.z + 0.25], [0, -1, 0], 0.16, 0.1, 'np', { back: 'steelw', part: c === c2 ? 'coil2' : 'coil' });

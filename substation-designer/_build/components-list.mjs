@@ -77,6 +77,18 @@ export const COMPONENTS = [
       { id: '20mvar-132kv', label: '20 Mvar 132 kV', P: { mvar: 20, kv: 132 } },
       { id: '50mvar-220kv', label: '50 Mvar 220 kV', P: { mvar: 50, kv: 220 } },
     ] },
+  { slug: 'harmonic-filter-bank', type: 'hfilter', name: 'Harmonic filter bank', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [
+      { id: 'c-type', label: 'C-type', P: { ftype: 'c' } },
+      { id: 'single-tuned', label: 'Single-tuned', P: { ftype: 'single' } },
+      { id: 'double-tuned', label: 'Double-tuned', P: { ftype: 'double' } },
+      { id: 'high-pass', label: 'High-pass', P: { ftype: 'hp' } },
+    ], main: '50mvar-132kv',
+    sizes: [
+      { id: '10mvar-33kv', label: '10 Mvar 33 kV', P: { mvar: 10, hv: 33 } },
+      { id: '50mvar-132kv', label: '50 Mvar 132 kV', P: { mvar: 50, hv: 132 } },
+      { id: '100mvar-220kv', label: '100 Mvar 220 kV', P: { mvar: 100, hv: 220 } },
+    ] },
   { slug: 'neutral-earthing-resistor', type: 'ner', name: 'Neutral earthing resistor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '20ohm-33kv',
     sizes: [
