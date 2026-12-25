@@ -70,6 +70,7 @@ const codes = (d, S = layout(d)) => ruleIssues(d, S).filter(f => f.level !== 'in
   }
   // Outside the wall the busduct, its bellows and its set stand together on their own posts
   { const B = S.bays.find(v => v.id === 'b1'), it = d.items.find(q => q.id === ids[1]), l = B.duct.paths[0], wall = it.y + mk({ hv: 150 }).duct.x + l[0][1] - l.at(-1)[1], out = S.prims.filter(q => !q.only2d && !q.pic && (q.o === it.id || (q.o === 'b1' && box([q]).hi[1] < wall - 0.3))).map(post);
+    const bel = out.filter(q => q.o === 'b1' && q.k === 'rev' && q.m === 'galv' && q.prof.length > 20); assert.ok(bel.length && bel.every(q => q.prof[0][0] <= 0.03 && q.prof.at(-1)[0] >= 0.39), 'a bellows reaches into both its flanges');
     assert.ok(out.filter(q => q.o === 'b1').length > 20); assert.deepEqual(loose(out.map(q => (q.k === 'tube' && q.pts.length < 2 ? { ...q, pts: [q.pts[0], q.pts[0]] } : q))).filter(k => !/cu$/.test(k)), []); }
   const rows = schedule(S, d); assert.equal(rows.filter(r => r.item === 'Gas-insulated busduct outside the building').length, 4); assert.equal(rows.find(r => r.item === 'Gas-to-air bushings').qty, 4);
   // Arrange leaves them where they are
