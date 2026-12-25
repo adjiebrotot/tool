@@ -66,8 +66,9 @@ export function channel(g, x, y, z, dx, dy, h, flip = 1) {
 export const wire = (g, d, pts, r) => { g.tube(pts, r, 'cond').only2d = true; d.tube(pts, r, 'alu'); };
 
 /* The racks of a bank, their middle on the origin and the line at +x: P its figures (kv the voltage across
-   a phase), plan its cans (capPlan). aux: how many series groups at the neutral end are a bank of their
-   own, tapped where it meets the rest (a C-type filter's). Gives back where the leads leave. */
+   a phase, fuseOut a fuse bus further out from upright cans), plan its cans (capPlan). aux: how many series
+   groups at the neutral end are a bank of their own, tapped where it meets the rest (a C-type filter's).
+   Gives back where the leads leave. */
 export function capRacks(g, d, P, plan, aux = 0) {
   const L = P.L, rw = P.rw, ns = plan.ns, edge = P.mount === 'edge';
   const n = clamp(Math.round(P.tiers), 1, ns);   // no tier without a series group
@@ -113,9 +114,10 @@ export function capRacks(g, d, P, plan, aux = 0) {
   const tap = aux ? G[aux - 1] : null, met = Q => Q === mid || Q === tap;   // where the two halves of a phase join
   /* A group's two ends: i, the one at its frame's voltage, and o, the other, one group away. Fused
      cans have their fuse at o. node() gives where a lead is clamped there, bus() where the fuse bus runs. */
+  const fo = can.w / 2 + 0.13 + (P.fuseOut || 0);
   const sgn = (R, q) => edge ? (R.second ? 1 : -1) * (q === 'o' ? 1 : -1) : q === 'o' ? 1 : -1;
   const node = (R, x, q) => at(R, x, stud, sgn(R, q) * bq);
-  const bus = (R, x, q) => fuse !== 'ext' || q === 'i' ? node(R, x, q) : edge ? at(R, x, stud + 0.17, sgn(R, q) * (bq + 0.1)) : at(R, x, stud + 0.2, can.w / 2 + 0.13);
+  const bus = (R, x, q) => fuse !== 'ext' || q === 'i' ? node(R, x, q) : edge ? at(R, x, stud + 0.17, sgn(R, q) * (bq + 0.1)) : at(R, x, stud + 0.2, fo);
   const rl = clamp(0.007 + I / 60000, 0.008, 0.02);   // the leads, by the bank's current
   const rt = P.kv > 300 ? 0.06 : P.kv > 200 ? 0.04 : P.kv > 100 ? 0.03 : 0.022;   // the line bus, wider at a higher voltage against corona
   const rh = Math.max(rl, rt * 0.4);   // the leads at the head of a stack
@@ -244,7 +246,7 @@ export function capRacks(g, d, P, plan, aux = 0) {
             g.tube([p0, p1], 0.015, 'alu').only2d = true;
             steel(g, sx > 0 ? p0 : p1, sx > 0 ? p1 : p0, R.side > 0 ? a.map(([m, h]) => [-m, h]).reverse() : a, [0, 0, 1], 'alu');
             // held a bushing's length off the rack by bus supports: on plates at the head of the posts, or on arms out from the frame
-            const ab = edge ? stud + 0.17 : stud + 0.2, as = ab - 0.17, bb = edge ? sgn(R, q) * (bq + 0.1) : can.w / 2 + 0.13, bp = yf - rowOff;
+            const ab = edge ? stud + 0.17 : stud + 0.2, as = ab - 0.17, bb = edge ? sgn(R, q) * (bq + 0.1) : fo, bp = yf - rowOff;
             for (const x of [0.12, ...stands.filter(v => v > 0.2)]) {
               porcelain(at(R, R.x + sx * x, as, bb), e);
               if (edge) box3(R.x + sx * x, (lugA + as) / 2, bb, 0.05, as - lugA, 0.05, 'galv').only3d = true;
@@ -316,12 +318,13 @@ export function capRacks(g, d, P, plan, aux = 0) {
 
 export const BLADE = 0.07;    // a spider's blades, on edge
 /* The winding of an air core reactor from z up, r its radius and h its height: aluminium wound in
-   concentric packages between two spiders of arms blades, the first along +x. */
-export function airCoil(g, d, x, y, z, { r, h, packs, arms, rings, wind = 0.028, duct = 0.026 }) {
+   concentric packages between two spiders of arms blades, the first along +x, finished in m. */
+export function airCoil(g, d, x, y, z, { r, h, packs, arms, rings, m = 'coil', wind = 0.028, duct = 0.026 }) {
   const blade = BLADE;
   const star = Array.from({ length: arms }, (_, i) => { const a = i * 2 * Math.PI / arms, c = Math.cos(a), s = Math.sin(a), R = r + 0.012, t = 0.006, b = a + Math.PI / arms, q = t / Math.sin(Math.PI / arms); return [[R * c + t * s, R * s - t * c], [R * c - t * s, R * s + t * c], [q * Math.cos(b), q * Math.sin(b)]]; }).flat();
-  g.cyl(x, y, z, r, h, 'coil').bore = r - wind;
-  for (let i = 1; i < packs; i++) d.cyl(x, y, z, r - i * (wind + duct), h, 'coil').bore = r - i * (wind + duct) - wind;
+  const outer = g.cyl(x, y, z, r, h, 'coil'); outer.bore = r - wind;
+  if (m !== 'coil') { outer.only2d = true; d.cyl(x, y, z, r, h, m).bore = r - wind; }
+  for (let i = 1; i < packs; i++) d.cyl(x, y, z, r - i * (wind + duct), h, m).bore = r - i * (wind + duct) - wind;
   for (const zs of [z - blade, z + h]) d.ext([x, y, zs], [0, 0, 1], blade, star, 'alu', { u: [1, 0, 0] });
   // Fibreglass sticks between the packages keep the cooling ducts open
   for (let i = 0; i < arms; i++) { const a = (i + 0.5) * 2 * Math.PI / arms, q = r - wind - duct / 2; d.box(x + q * Math.cos(a), y + q * Math.sin(a), z + 0.004, duct, 0.012, h - 0.002, 'sign', a); }
@@ -347,9 +350,9 @@ export function postCT(g, d, x, y, hi, lead) {
 
 /* The bank's earthing switch, open: the neutral (at zN, on insulators hi high) on its jaw, an earthed blade on a
    hinge under it that swings up into the jaw. Its key frees the gate only once the bank is earthed.
-   Gives back the height of its jaw. */
-export function bankSwitch(g, d, ex, ey, zN, hi) {
-  const he = clamp(hi * 0.6, 0.3, 0.9), zh = Math.max(0.9, zN - 0.12 - he), zj = zh + he + 0.03, yh = ey + 0.3;
+   he: its insulator's own height. Gives back the height of its jaw. */
+export function bankSwitch(g, d, ex, ey, zN, hi, he = clamp(hi * 0.6, 0.3, 0.9)) {
+  const zh = Math.max(0.9, zN - 0.12 - he), zj = zh + he + 0.03, yh = ey + 0.3;
   pedestal(g, ex, ey, zh - 0.1, 'tube', 0.075);
   channel(g, ex, ey + 0.12, zh - 0.1, 0.1, 0.56, 0.1);
   g.ins(ex, ey, zh, he, 0.075, 0.042);

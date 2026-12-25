@@ -81,7 +81,7 @@ export function filterDims(P) {
   const own = (kv, x) => ({ kv, mvar: kv * kv / x }), rack = (Q, more = 0, even = false) => {
     const p = capPlan(Q); if (even && p.ns % 2) p.ns++;
     const ns = p.ns + more, plan = { uph: p.uph * ns / p.ns, ns, np: p.np, tiers: Math.ceil(ns / 2) };
-    const R = { mvar: Q.mvar * ns / p.ns, kv: Q.kv, mount: P.mount, fuse: P.fuse, tiers: plan.tiers };
+    const R = { mvar: Q.mvar * ns / p.ns, kv: Q.kv, mount: P.mount, fuse: P.fuse, fuseOut: 0.18, tiers: plan.tiers };
     R.rw = rackWidth(R, plan); R.L = rackLength(plan); R.stacks = stacksOf(R.tiers);
     return { P: R, plan };
   };
@@ -96,7 +96,7 @@ export function filterDims(P) {
     res = { n, l: r2(1.25 * k), w: r2(0.85 * k), h: r2(Math.max(0.95 * k, n > 1 ? 0 : Nn + 0.5)) };
   }
   // How far a phase reaches to the side of its middle, and the least that phases stand apart
-  const half = q => q.rw / 2 + (P.fuse === 'ext' ? P.mount === 'edge' ? 0.2 : 0.125 : 0), wide = 2 * half(main.P) + (main.plan.uph >= 100 ? 0.26 : 0);
+  const half = q => q.rw / 2 + (P.fuse === 'ext' ? 0.24 : 0), wide = 2 * half(main.P) + (main.plan.uph >= 100 ? 0.26 : 0);
   const D = Math.max(...coils.map(c => c.D)), ya = T === 'c' ? r2(D / 2 + s + 0.12) : 0.45;
   const pitch = Math.ceil(20 * Math.max(wide + nv.pp / 1000 + 0.1, 1.5 * D, D + s + nn.pp / 1000 + 0.1, ya + D / 2 + nn.pp / 1000, (res ? res.w : 0) + nn.pp / 1000 + 0.2, second ? 2 * half(second.P) + nn.pp / 1000 + 0.3 : 0)) / 20;
   return { F, cv, cn, N, Nn, s, main, aux, second, coils, res, half, ya, pitch };
@@ -132,7 +132,7 @@ def({
 
     /* The racks. Each phase is an H-bridge with a CT across its middle; the line lands on the bus round the
        head of the last stack, on a pad facing the bay. */
-    const base = clamp(classOf(P.hv).ins, 0.45, 2.2), B = capRacks(g, d, Object.assign(Z.main.P, { baseH: base, pitch, conn: 'hbridge' }), Z.main.plan, Z.aux);
+    const base = clamp(classOf(P.hv).ins, 0.6, 2.2), B = capRacks(g, d, Object.assign(Z.main.P, { baseH: base, pitch, conn: 'hbridge' }), Z.main.plan, Z.aux);
     const zN = B.z0 - 0.3, xT = -B.Lt / 2, zh = B.topZ(B.S - 1) + 0.08, xh = B.xs[B.S - 1] + B.xe;
     for (const y of ys) {
       d.cylAx([xh, y - 0.08, zh], [xh, y + 0.08, zh], B.rt + 0.012, 'alu');
@@ -172,7 +172,7 @@ def({
 
     /* The neutral bus, on post insulators under each arrester; the arrester stands on it, and the lead to
        its head comes from the coil's top terminal, or past the coil from a C-type's tap. */
-    const yb1 = pitch + ya, ey = yb1 + 0.6, yct = -(pitch + Math.max(0.5, Z.second ? Z.half(Z.second.P) + 0.15 : 0, res ? res.w / 2 : 0) + Nn + 0.35);
+    const yb1 = pitch + ya, ey = yb1 + Math.max(0.6, Nn), yct = -(pitch + Math.max(0.5, Z.second ? Z.half(Z.second.P) + 0.15 : 0, res ? res.w / 2 : 0) + Nn + 0.35);
     for (const y of ys) {
       const x = xn, y1 = y + ya, zp = zB - rn - 0.02 - cn.ins, r = insR(cn.ins);
       pedestal(g, x, y1, zp);
@@ -187,7 +187,7 @@ def({
     g.tube([[xn, yct, zB], [xn, yb1, zB]], rn, 'alu');
 
     // Its earthing switch, whose key frees the gate, and at the other end its CT to earth or its voltage transformer
-    const hs = cn.ins, zj = bankSwitch(g, d, xn, ey, zB, hs);
+    const zj = bankSwitch(g, d, xn, ey, zB, cn.ins, r2(Nn + 0.14));
     g.tube([[xn, yb1, zB], [xn, ey, zj + 0.012]], 0.016, 'alu');
     if (P.conn === 'estar') postCT(g, d, xn - 0.31, yct - 0.3, cn.ins, (sx, zc) => {
       if (sx > 0) g.tube([[xn, yct, zB], [xn, yct - 0.3, zc + 0.275]], rn, 'alu');
@@ -219,7 +219,7 @@ def({
        and a coil's diameter; then the terminal box beside the gate, outside so it is reached with the filter
        live. The whole is then set on its middle. */
     const E = Nn + 1.5, m = Math.max(P.fenceM, N + 1.5), rk = Math.max(Z.half(Z.main.P), B.yL) + (Z.main.plan.uph >= 100 ? 0.16 : 0);
-    const fy = r2(Math.max(pitch + rk + m, pitch + Math.max(...coils.map(c => c.r + Math.max(c.D, E))), ey + Math.max(E, 1.9), -yct + 0.3 + 0.25 + E));
+    const fy = r2(Math.max(pitch + rk + m, pitch + Math.max(...coils.map(c => c.r + Math.max(c.D, E))), ey + Math.max(E, Nn + 1.6), -yct + 0.3 + 0.25 + E));
     const fx0 = xE - E, fx1 = xh + 0.3 + m, xb = fx0 - 0.5, dx = -(xb + fx1) / 2, gw = 3;
     bankFence(g, d, fx0, fx1, fy, gw);
     placard(g, [fx0 - 0.02, -gw / 2 - 0.55, 1.55], [-1, 0, 0], 0.3, 0.2, 'np', { back: 'steelw', part: 'bank' });
@@ -257,7 +257,7 @@ def({
         riser(g, px + sx * 0.064, py, 0.42, sx, 0);
       }
       bolts(g, feet, [0, 0, 1], 0.012); bolts(g, caps, [0, 0, 1], 0.009);
-      airCoil(g, d, x, y, c.z, { r, h: c.H, packs: 2 + Math.round(c.D), arms: 2 * np, rings: P.hv >= 220 });
+      airCoil(g, d, x, y, c.z, { r, h: c.H, packs: 2 + Math.round(c.D), arms: 2 * np, rings: P.hv >= 220, m: 'enamel' });
       const arm = (sx, z) => { bolts(g, palm(g, [x + sx * (r - 0.08), y, z], [sx, 0, 0], [0, 0, 1], c.reach - r + 0.08, 0.1, 0.014), [0, 0, 1], 0.011); };
       if (c2 && c === c1) { arm(1, c.zb); arm(-1, c.zt); }
       else { arm(1, c.zt); arm(-1, c.zb); if (T !== 'c') arm(-1, c.zt); }
@@ -302,7 +302,7 @@ def({
     /* The resistor of a phase: stainless steel grids in louvred boxes, one on another on insulators, in series
        from the top one down to the neutral. Gives back how far it reaches. */
     function resistor(y) {
-      const { n, l, w, h } = res, lb = Math.max(0.3, r2(cn.ins * 0.8)), xF = xr - lb - Math.max(0.35, 0.7 * Nn), X = xF - l / 2, hb = Math.max(0.25, r2(cn.ins * 0.6)), zs = 0.55, z0 = zs + 0.1 + cn.ins + 0.012;
+      const { n, l, w, h } = res, lb = Math.max(r2(Nn + 0.08), r2(cn.ins * 0.8)), xF = xr - lb - Math.max(0.35, 0.7 * Nn), X = xF - l / 2, hb = Math.max(0.25, r2(cn.ins * 0.6)), zs = 0.55, z0 = zs + 0.1 + cn.ins + 0.012;
       const lv = i => z0 + i * (h + 0.16 + hb), legs = [-1, 1].flatMap(a => [-1, 1].map(b => [X + a * (l / 2 - 0.09), y + b * (w / 2 - 0.07)])), ri = insR(cn.ins), rb = insR(hb);
       // Its stand: a footing, four legs and a frame of channels, earthed at two corners
       g.box(X, y, 0, l + 0.5, w + 0.5, 0.15, 'conc');
