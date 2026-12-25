@@ -48,7 +48,7 @@ import { behind, livePts } from './fencing.js';
 import { isTx, isLow, twoEnded, lowFeed } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
-import { ofLine, lineToLand, clearWatch, PERIMETER, WATCH } from './perimeter.js';
+import { ofLine, lineToLand, clearWatch, gatesOf, PERIMETER, WATCH } from './perimeter.js';
 import { liftRings, setRings } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -125,8 +125,33 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     const edges = E.roadEdges(asWas), ring = ['s', 'e', 'n', 'w'];
     if (X.turned) for (const [id, v] of edges) edges.set(id, v.map(k => k && ring[(ring.indexOf(k) + X.turned) % 4]));
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
+    if (!X.turned) for (const id of gatesAlong(d, was, ends0, edges, hold)) out.add(id);
     for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
     E.fitLand(d, S, extent(d, S), false, edges);
+  }
+  return out;
+}
+
+/* A road that leaves by a gate and was moved over takes the gate along its fence with it, and the gates
+   beside that one, post to post. ends0: where the roads ended before, edges: the edges of the land
+   their ends are on. Gives the ids of the gates it moved. */
+function gatesAlong(d, was, ends0, edges, hold) {
+  const G = gatesOf(d), stood = new Map(gatesOf(was).map(g => [g.id, g.p])), out = [];
+  const still = g => stood.has(g.id) && Math.hypot(g.p[0] - stood.get(g.id)[0], g.p[1] - stood.get(g.id)[1]) < 0.01;
+  for (const it of d.items) {
+    if (it.type !== 'road' || !edges.has(it.id) || !ends0.has(it.id)) continue;
+    const e1 = endsOf(it), e0 = ends0.get(it.id);
+    edges.get(it.id).forEach((side, k) => {
+      if (!side) return;
+      const off = (g, p) => (p[0] - g.p[0]) * g.u[0] + (p[1] - g.p[1]) * g.u[1];
+      const g = G.find(v => !v.ped && still(v) && !out.includes(v.id) && Math.abs(v.u[0]) < 0.1 === (side === 'w' || side === 'e') && Math.hypot(e0[k][0] - v.p[0], e0[k][1] - v.p[1]) < 12 && Math.abs(off(v, e0[k])) < v.W / 2);
+      const m = g ? R2(off(g, e1[k]) - off(g, e0[k])) : 0;
+      if (Math.abs(m) < 0.05) return;
+      const set = [g];
+      for (let i = 0; i < set.length; i++) for (const v of G) if (!set.includes(v) && still(v) && [v.a, v.b].some(p => [set[i].a, set[i].b].some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5))) set.push(v);
+      if (set.some(v => hold.has(v.id))) return;
+      for (const v of set) { v.it.x = R2(v.it.x + g.u[0] * m); v.it.y = R2(v.it.y + g.u[1] * m); out.push(v.id); }
+    });
   }
   return out;
 }
