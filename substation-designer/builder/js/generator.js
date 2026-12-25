@@ -2523,7 +2523,7 @@ function fitSite(ctx) {
             const t = (k + 0.5) / n, sx = dx ? (dx > 0 ? tb.x1 - 0.35 : tb.x0 + 0.35) : tb.x0 + 0.1 + (tb.x1 - tb.x0 - 0.2) * t, sy = dy ? (dy > 0 ? tb.y1 - 0.35 : tb.y0 + 0.35) : tb.y0 + 0.1 + (tb.y1 - tb.y0 - 0.2) * t;
             take(straight(sx, sy, dx, dy, net, id));
             // Two runs: out a way first, then along to the network
-            for (let L1 = 1.5; L1 <= 30 && !(best && best.L <= L1); L1 += 1.5) {
+            for (let L1 = step; L1 <= 30 && !(best && best.L <= L1); L1 += step) {
               const px = sx + dx * L1, py = sy + dy * L1, r1 = dx ? rc(Math.min(sx, px), sy - W / 2, Math.max(sx, px), sy + W / 2) : rc(sx - W / 2, Math.min(sy, py), sx + W / 2, Math.max(sy, py));
               if (!clear(r1, dx ? 'x' : 'y', [id])) break;
               if (bund && hits(rc(px - W / 2, py - W / 2, px + W / 2, py + W / 2), bund, 0.2)) continue;   // (it turns once it is out through the bund wall)
@@ -2531,13 +2531,19 @@ function fitSite(ctx) {
                 if (ex === dx && ey === dy || ex === -dx && ey === -dy) continue;
                 const v = straight(px, py, ex, ey, net, id);
                 if (v && (!best || v.L + L1 < best.L)) best = { L: v.L + L1, segs: [[sx, sy, px, py]].concat(v.segs) };
+                // Three runs, on the second try: out up to 4 m, along up to 15 m, then on to the network
+                if (step < 1 && L1 <= 4) for (let L2 = 0.5; L2 <= 15 && !(best && best.L <= L1 + L2); L2 += 0.5) {
+                  const qx = px + ex * L2, qy = py + ey * L2, h = W / 2;
+                  if (!clear(rc(Math.min(px, qx) - h, Math.min(py, qy) - h, Math.max(px, qx) + h, Math.max(py, qy) + h), ex ? 'x' : 'y', [id])) break;
+                  for (const s of [1, -1]) { const u = straight(qx, qy, s * ey, s * ex, net, id); if (u && (!best || u.L + L1 + L2 < best.L)) best = { L: u.L + L1 + L2, segs: [[sx, sy, px, py], [px, py, qx, qy]].concat(u.segs) }; }
+                }
               }
             }
           }
         }
         return best;
       };
-      let todo = [];
+      let todo = [], step = 1.5;   // (how far apart a route's turns are tried)
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
       for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
       if (lvb) todo.push({ id: 'lvb', box: lvb.r });
@@ -2552,6 +2558,9 @@ function fitSite(ctx) {
           if (near.length) t.route = route(t.box, t.id, near, t.bund, t.route);
           if (t.route && (!best || t.route.L < best.route.L)) best = t;
         }
+        // What the network does not reach is tried once more with its turns closer together and one
+        // turn more, for a kiosk in a pocket of the plant or a lane narrower than the step
+        if (!best && step > 1) { step = 0.25; for (const t of todo) t.route = route(t.box, t.id, connected, t.bund, null); best = todo.filter(t => t.route).sort((a, b) => a.route.L - b.route.L)[0]; }
         if (!best) break;
         best.route.segs.forEach((s, i) => {
           const it = add('wc' + best.id + '_' + i, s[0], s[1], s[2], s[3], W, 'W2', 'off');
