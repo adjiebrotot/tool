@@ -234,7 +234,7 @@
   'powerfactory-scripter':()=>[7,sky(74,14)+desk(112)+laptop(r('border-strong',60,47,.8,54)),
     mv(FADE,'',code([['accent',16,26],['accent2',21,32],['accent',21,22],['muted',26,24],['accent2',21,28],['accent',16,20]],4) +
      mv(run(30,36),org(84,0),r('accent-strong',68,56,32,2.6,1))+mv(show(35),'',l('accent',1.5,'M84 58v4m0 13v5')+o('s-accent',84,65.5,3.5,'stroke-width="1.5"')+o('s-accent',84,71,3.5,'stroke-width="1.5"'))+mv(run(38,44),org(84,0),r('accent-strong',68,80,32,2.6,1))+mv(show(45),'',l('accent',1.5,'M74 83v6m18-6v6')+p('gold','M71 88h7L74 93zm18 0h7L92 93z'))),
-    mv(STAMP,org(82,104),'<g transform="rotate(-8 82 104)">'+r('cast',52,95,64,22,4)+'<rect x="50" y="93" width="64" height="22" rx="4" fill="#0052CC"/>'+t('',81,107,'PowerFactory',8).replace('class=""','fill="#fff"')+'<path d="M114 105v6a4 4 0 0 1-4 4h-6z" fill="#E4002B"/></g>')],
+    mv(STAMP,org(94,104),'<g transform="rotate(-8 94 104)">'+r('cast',80,91,30,30,4)+'<rect x="78" y="89" width="30" height="30" rx="4" fill="#0052CC"/>'+t('',92,109,'PF',17).replace('class=""','fill="#fff"')+'<path d="M108 105v10a4 4 0 0 1-4 4h-10z" fill="#E4002B"/></g>')],
 
   borrowingcapacity:()=>{
    function by(a){return '0%,100%{transform:'+a+'}46%,76%{transform:none}';}

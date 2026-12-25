@@ -134,7 +134,7 @@ a line, `r(c, x, y, w, h, radius, a)`, `o(c, x, y, r, a)` a circle, `e(c, x, y, 
 | `transmission-line-router` | A map. The straight line from A to B would cross the lake, so the route goes round it, each tower strung to the last. |
 | `dynamic-line-rating-simulator` | One span through a day: the conductors run hot and sag, the wind comes, leans the tree and cools them. |
 | `pscad-scripter` | A script types itself over running three-phase waves; the PSCAD mark lands. |
-| `powerfactory-scripter` | A script builds a two-bus network beside it; the PowerFactory nameplate lands. |
+| `powerfactory-scripter` | A script builds a two-bus network beside it; the PF mark lands. |
 | `borrowingcapacity` | The bank's van drives to the house as the bar fills; at the limit the light turns red and the van stops. |
 | `costofliving-comparator` | The same basket on a counter before two cities (Jakarta by Monas, Perth by its towers): one coin here, five there. |
 | `dcasimulator` | A coin every pay day, whatever the price does: a buy on the candles (green up, red down), a taller stack. |
