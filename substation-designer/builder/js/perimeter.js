@@ -19,6 +19,8 @@ import { DEFS, resolveParams } from './library.js';
 import { postOf } from './parts/gate.js';
 import { endsOf, setEnds } from './net.js';
 import { meet, gateAt, setGate } from './grips.js';
+import { groundOf } from './rules.js';
+import { PLANT } from './model.js';
 import { area, segNear, sdist, pip, selfCross, fenceOf, offset, centroid, gateEdgeOf, isPoly, compass, GATE_SIDES } from './plot.js';
 
 const D2R = Math.PI / 180, TOL = 0.3, ON = 0.5, LINE = Math.sin(10 * D2R);
@@ -628,6 +630,8 @@ function openGround(d, S) {
     };
   };
   const on = grid(busy), over = grid(air), gates = gatesOf(d), pits = [];
+  // (a pole stands on nothing of a piece of plant's own ground, open or not: a STATCOM's yard, a condenser's lane)
+  const plots = Object.values(S.items).filter(R => PLANT.includes(R.item.type)).map(groundOf);
   // (the soakaway, the oil separator before it, and the pipe between the two)
   const D = S.site && S.site.drain, two = D ? [D.soakaway, D.separator].filter(Boolean) : [];
   if (two.length) {
@@ -635,12 +639,12 @@ function openGround(d, S) {
     pits.push([(lo(0) + hi(0)) / 2, (lo(1) + hi(1)) / 2, hi(0) - lo(0), hi(1) - lo(1)]);
   }
   return Object.assign(groundWays(d, S), {
-    clear: (x, y, m) => !on(x, y, m) && !pits.some(q => Math.abs(x - q[0]) < q[2] / 2 + m && Math.abs(y - q[1]) < q[3] / 2 + m), under: (x, y, h) => over(x, y, 0, b => b[3] < h + N),
+    clear: (x, y, m) => !on(x, y, m) && !plots.some(pg => sdist([x, y], pg) > -0.35) && !pits.some(q => Math.abs(x - q[0]) < q[2] / 2 + m && Math.abs(y - q[1]) < q[3] / 2 + m), under: (x, y, h) => over(x, y, 0, b => b[3] < h + N),
     swing: (x, y) => gates.some(g => { const v = sub([x, y], g.p); return Math.abs(dot(v, g.u)) < g.W / 2 + 0.5 && Math.abs(dot(v, g.n)) < (g.P.kind === 'slide' ? 1 : g.P.kind === 'swing2' ? g.W / 2 : g.W) + 0.8; }),
   });
 }
 /* The lights and cameras a change left something standing on, or a road laid over, moved to the nearest open
-   ground, up to 12 m off (d0, S0: before the change, S: after). One in the way of something before stays. */
+   ground, up to 40 m off, a machine hall being that deep (d0, S0: before the change, S: after). One in the way of something before stays. */
 export function clearWatch(d, S, d0, S0) {
   const list = d.items.filter(i => WATCH.has(i.type) && !i.pin && i.st !== 'ex');
   if (!list.length) return [];
@@ -653,7 +657,7 @@ export function clearWatch(d, S, d0, S0) {
     if (!both && (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h)))) continue;
     const alone = (x, y) => !d.items.some(i => i !== it && WATCH.has(i.type) && Math.hypot(i.x - x, i.y - y) < 2), home = sdist([it.x, it.y], FP) > 0;
     let to = null;
-    for (let r = 1; r <= 12 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
+    for (let r = 1; r <= 40 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
       const x = it.x + r * Math.cos(k * Math.PI / 8), y = it.y + r * Math.sin(k * Math.PI / 8);
       if (!bad(G, x, y, h, 0.8) && !G.rects.some(q => G.inRect(q, x, y, 0.8)) && !G.onBend(x, y, 1) && !G.swing(x, y) && alone(x, y) && (!home || sdist([x, y], FP) > 2.9)) to = [x, y];
     }
