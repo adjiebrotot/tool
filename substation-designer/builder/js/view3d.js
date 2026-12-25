@@ -76,7 +76,7 @@ const MAT = {
   chain: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'chain', tile: 0.2121, net: 1 }, weld: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weld', tile: 0.2, net: 1 }, weldf: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weldf', tile: 0.0762, net: 1 },
   // A noise wall's faces (parts/noise-wall.js): sheet perforated with 7 mm holes 10 mm apart, 400 x 200 mm blockwork, and its slotted
   // face. run: the texture runs along the piece, whatever way it is turned
-  perf: { c: 0xb4bab6, r: 0.6, m: 0.1, t: 'perf', tile: 0.08, run: 1 }, blk: { c: 0xaaa69c, r: 0.95, t: 'blk', tile: 0.4, run: 1 }, blks: { c: 0xa39f95, r: 0.95, t: 'blks', tile: 0.4, run: 1 },
+  perf: { c: 0x9da4a0, r: 0.6, m: 0.1, t: 'perf', tile: 0.08, run: 1 }, blk: { c: 0xaaa69c, r: 0.95, t: 'blk', tile: 0.4, run: 1 }, blks: { c: 0xa39f95, r: 0.95, t: 'blks', tile: 0.4, run: 1 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
   // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
