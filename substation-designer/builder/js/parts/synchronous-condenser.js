@@ -88,7 +88,9 @@ export function syCoolers(P, len) {
 
 /* Its step-up transformer, as the library's own power transformer: every figure this part does not set is
    that component's default. The tank is as wide as it takes to keep the bus's earthed tubes, which rise at the
-   LV side, the clearance N from the HV terminals, and the conservator with its pipe clear of them. */
+   LV side, the clearance N from the HV terminals and clear of the conservator, and a small one as long as it
+   takes for the pipes of the breather and the drain to pass beside them. */
+const BOOT = 0.33;               // the least radius of the enclosure round an LV bushing
 export function syTx(P) {
   const B = syBus(P), c = classOf(P.hv), least = Math.min(P.hv > 300 ? 4.7 : 4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + B.de / 2 + 1);
   const given = { mva: P.tmva, hv: P.hv, lv: P.ug, vector: 'YNd1', lvTerm: 'bush', lvS: B.S, oltc: 'detc', taps: '+/-5 %, 5 positions' };
@@ -97,6 +99,7 @@ export function syTx(P) {
     T = {};
     for (const p of DEFS.tx.params) {
       T[p.k] = given[p.k] != null ? given[p.k] : typeof p.def === 'function' ? p.def(c, T) : p.def;
+      if (p.k === 'L') T.L = r2(Math.max(T.L, 2 * (B.S + Math.max(B.de / 2, BOOT) + 1.95)));
       if (p.k === 'W') T.W = r2(Math.max(T.W, W));
     }
     if (oilGeom(txDims(T)).cx > 0.45 - T.W / 2) break;      // (the conservator between the two rows of bushings)
@@ -254,7 +257,7 @@ function busduct(g, O) {
     bellows(d, [tb.x, y, tb.z + tb.h + 0.1], r);
     if (O.own) {
       // Over the transformer's LV bushing: a wider boot down to the cover, so the bushing can be reached
-      const R = Math.max(r, 0.33), zb = O.G.zc + 0.03, zk = Math.min(zi - r - 0.2, O.G.zc + 0.95);
+      const R = Math.max(r, BOOT), zb = O.G.zc + 0.03, zk = Math.min(zi - r - 0.2, O.G.zc + 0.95);
       g.cyl(hx, y, zb, R, zk - zb, 'paint');
       d.cyl(hx, y, zb, R + 0.05, 0.03, 'alu');
       boltCircle(g, [hx, y, zb + 0.03], R + 0.028, 14, UP, 0.01);
@@ -1026,7 +1029,7 @@ function gasStore(g, O) {
   riser(g, x - L / 2 - 0.05, y - W / 2, 0.6, -1, 0);
   // The feed goes to the hall below ground; the vent stands well over the roof, clear of the crane
   d.tube([[x + 0.15, y + W / 2 - 0.08, 1.0], [x + 0.15, y + W / 2 - 0.08, -0.3]], 0.02, 'brass');
-  const zc = FL + O.hb + O.M.hs + O.M.W / 2, xv = (O.xm - O.M.Lb / 2 + boxAt(O).x - 0.8) / 2, top = O.hall ? O.H + O.W / 2 * PITCH + 2.0 : zc + 4;
+  const zc = FL + O.hb + O.M.hs + O.M.W / 2, xv = clearOf(O, (O.xm - O.M.Lb / 2 + boxAt(O).x - 0.8) / 2, 0.2), top = O.hall ? O.H + O.W / 2 * PITCH + 2.0 : zc + 4;
   if (O.hall) {
     const yv = O.yb + 0.16;
     d.tube(roundedRun([[xv, O.M.W * 0.25, zc - O.M.W * 0.08], [xv, O.M.W * 0.25, zc + 0.3], [xv, yv, zc + 0.3], [xv, yv, top]], 0.15), 0.045, 'galv');
