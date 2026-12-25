@@ -223,10 +223,17 @@ def({
     return {
       prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, wall: O.own && O.wall ? (2 * O.by + 0.4) * O.wall : 0,
       paved: 4 * O.hx * O.hy - (bund ? 4 * (bund.bx + 0.25) * (bund.by + 0.25) : 0), oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
-      lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P) },
+      lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P) }, entry: entryOf(O),
     };
   },
 });
+
+/* Where a cable trench comes in, along the wall of the relay room, and what it goes round: the hall with
+   all that leans on it, and the transformer's bund. [x0, y0, x1, y1] in the item's own frame. */
+function entryOf(O) {
+  const y = O.ya - O.a + 0.9;
+  return { at: [O.x1 - 0.24 * O.L, y - 0.75, O.x1 - 0.4, y - 0.15], round: [[-O.hx, y + 0.35, O.xp1, O.hy], ...(O.own ? [[O.xt - O.bx, -O.by, O.xt + O.bx, O.by]] : [])] };
+}
 
 /* ---- The ground: the hall's or the machine's slab, the foundation block, the lane --------------- */
 function ground(g, O) {

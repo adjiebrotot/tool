@@ -71,10 +71,10 @@ function plantGeom(d, y, bay, it) {
   if (isTx(it.type)) {
     const iy = (it.yard && d.yards.find(v => v.id === it.yard)) || y;
     const P = resolveParams(DEFS[it.type], it.P || {}, figs(iy)), G = outlineOf(it.type, P);
-    return { hu: G.by + 0.25, near: G.bx + 0.25, P, G };
+    return { hu: G.by + 0.25, near: G.bx + 0.25, P, G, oil: P.oil };
   }
   const probe = Object.assign({}, it, { x: 0, y: 0, rot: facing(y, bay) });
-  let hu = 1.5, near = 1.5;
+  let hu = 1.5, near = 1.5, oil = 0;
   try {
     const R = layoutItem(d, probe).items[it.id];
     if (R) {
@@ -82,9 +82,10 @@ function plantGeom(d, y, bay, it) {
       const pts = itemFoot(R);
       hu = Math.max(0.5, ...pts.map(p => Math.abs(p[0] * ux + p[1] * uy)));
       near = Math.max(0.5, ...pts.map(p => -(p[0] * ox + p[1] * oy)));
+      oil = (R.out && R.out.oil) || 0;
     }
   } catch (e) { /* a plain allowance */ }
-  return { hu, near };
+  return { hu, near, oil };
 }
 // Plant at the end of its bay: centred on the column, its near side 2.5 m past the last piece
 function standAtEnd(d, y, bay, it, w) {
@@ -191,6 +192,9 @@ function sizeYards(d, feeds, outdoor, only = null) {
     }
   }
 }
+/* The ground kept between neighbours: a way past, but beside a synchronous condenser the distance its
+   building, or the oil of its own transformer, asks of the oil next to it (IEC 61936-1) */
+const between = (A, B) => ([A, B].some(q => q.it.type === 'syncon') ? Math.max(1.3, ...[A, B].map(q => oilClearance(q.g.oil || 0).other + 0.3)) : 1.3);
 /* ---- Plant along a yard's row ---------------------------------------------------------------
    Plant at the ends of neighbouring bays on one side keeps 1.3 m between bunds or outlines: where
    it would be closer, the bays from the later one on move along (they take their plant with
@@ -211,7 +215,7 @@ export function spreadRow(d, y, feeds, only) {
     for (let i = 1; i < row.length; i++) {
       const A = row[i - 1], B = row[i];
       if (only && !only(A) && !only(B)) continue;
-      const G = colGrid(y), n = Math.ceil((A.g.hu + B.g.hu + 1.3 - (G.mid(B.bay.col) - G.mid(A.bay.col))) / W - 1e-6);
+      const G = colGrid(y), n = Math.ceil((A.g.hu + B.g.hu + between(A, B) - (G.mid(B.bay.col) - G.mid(A.bay.col))) / W - 1e-6);
       if (n > 0) { E.shiftCols(d, y, B.bay.col, n); added += n; }
     }
   }

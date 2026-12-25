@@ -720,7 +720,7 @@ export function trenchNet(S) {
   while (todo.length) { const i = todo.pop(); for (let j = 0; j < net.length; j++) if (!seen.has(j) && !(i < roots.length && j < roots.length) && gapBetween(at[i], at[j]) < LINK_GAP) { seen.add(j); todo.push(j); } }
   const polys = at.filter((_, i) => seen.has(i)), none = !route.length || !roots.length;
   return { roots, reached: net.filter((_, i) => seen.has(i)), polys, none, cutRoutes: net.filter((_, i) => !seen.has(i)),
-    cut: none ? [] : items.filter(R => (R.item.type === 'kiosk' || isTx(R.item.type) || isSw(R)) && !polys.some(p => gapBetween(groundOf(R), p) < LINK_GAP)) };
+    cut: none ? [] : items.filter(R => (R.item.type === 'kiosk' || R.item.type === 'syncon' || isTx(R.item.type) || isSw(R)) && !polys.some(p => gapBetween(groundOf(R), p) < LINK_GAP)) };
 }
 
 /* The secondary side: a kiosk for every bay, and the cable routes that reach every kiosk,
