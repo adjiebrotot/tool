@@ -1495,6 +1495,23 @@ answers live, and as `⬇ Report` in the primary colour beside `⬇ CSV` on the 
   tool: `_ref/report-plan.md`. Check with
   `node _ref/report-check.mjs <tool>`.
 
+### A document or a drawing as a PDF (`page-pdf/`)
+
+A `⬇ PDF` button downloads the file. It never calls `window.print()`, opens a dialog that explains the
+print window, or puts a picture of the page in a PDF.
+
+- `ToolReport.make({ title, file, failed, files, run })` in `report/button.js` shows the work in the same
+  Saved dialog as a report and saves the file. `files` are loaded on the first click, so a page pays
+  nothing for a PDF nobody asks for. Choices the PDF needs (paper, contents) sit on the page, not in a dialog.
+- `page-pdf/page-pdf.js` writes what the browser has laid out, HTML or SVG, as a PDF: text in embedded
+  typefaces, lines and fills as vectors, links, bookmarks. `PagePDF.sheets([{ svg, w, h }])` is the whole
+  job for a drawing. A script DM Sans lacks comes from Fontsource, the slices in use only.
+- `page-pdf/flow.js` breaks a long document into pages first (Markdown to PDF, EPUB to PDF): headings stay
+  with their text, tables repeat their header, a picture is never cut. Styles: `page-pdf/page-pdf.css`.
+- A picture on a site that refuses to be copied (CORS) becomes a frame with its description and a link, and
+  the Saved dialog counts them.
+- Typefaces: `_ref/page-pdf-font.py`. Check with `node _ref/pdf-check.mjs [tool]`.
+
 ### 4. Check it
 
 `node _ref/button-check.mjs` (`ONLY=<path>` for one page) loads every page and

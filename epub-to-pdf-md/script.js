@@ -5,12 +5,11 @@
      EPUB Reader, EPUB → PDF and EPUB → Markdown
      - epub.js opens the book and rebuilds it as clean page content.
      - markdown.js writes it as Markdown (alone, or zipped with its pictures).
-     - paginate.js lays it out on paper-sized pages, which the browser's own
-       print saves as a PDF with selectable text and clickable contents.
+     - paginate.js lays it out on paper-sized pages and writes them as a PDF
+       with selectable text and clickable contents (../page-pdf/).
      This file is the page: the reader, its toolbar and the two downloads.
      ════════════════════════════════════════════════════════════════ */
 
-  const WM_TEXT = 'Made using tool.adjiebrotots.com/epub-to-pdf-md';
   const CACHE_KEY = 'abt:save:epub-to-pdf-md:v1';
   const $ = id => document.getElementById(id);
 
@@ -56,9 +55,8 @@
     box.textContent = message;
     box.hidden = !message;
   }
-  function showOverlay(msg, canStop) {
+  function showOverlay(msg) {
     $('pdfOverlayMsg').textContent = msg;
-    $('pdfOverlayStop').hidden = !canStop;
     overlay.classList.add('visible');
   }
   const hideOverlay = () => overlay.classList.remove('visible');
@@ -273,61 +271,17 @@
   }
 
   /* ── PDF ── */
-  let stopped = false;
-  function setPaper() {
-    const s = EpubPages.SIZES[state.page] || EpubPages.SIZES.a4;
-    $('paper').textContent = '@page { size: ' + s.w + 'px ' + s.h + 'px; margin: 0; }';
-  }
-  function watermarks() {
-    // On a few pages chosen at random, never on all of them, nor the cover.
-    const pages = Array.from(pdfStage.querySelectorAll('.pdf-page:not(.is-cover)'));
-    const count = Math.min(12, pages.length === 1 ? 1 : Math.max(1, Math.round((pages.length - 1) * 0.4)));
-    for (let i = pages.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pages[i], pages[j]] = [pages[j], pages[i]]; }
-    pages.slice(0, count).forEach(p => {
-      const w = document.createElement('div');
-      w.className = 'pdf-watermark';
-      const img = document.createElement('img');
-      img.src = '../logos/logo.svg'; img.alt = '';
-      const t = document.createElement('span'); t.textContent = WM_TEXT;
-      w.append(img, t); p.appendChild(w);
+  function downloadPDF() {
+    if (!state.book) return;
+    ToolReport.make({
+      title: 'Making your PDF', file: baseName() + '.pdf',
+      failed: 'The PDF could not be made', other: 'The pages of this book could not be laid out.',
+      files: ['../page-pdf/page-pdf.js', '../page-pdf/flow.js'],
+      run: async at => {
+        const out = await EpubPages.write(state.book, { stage: pdfStage, page: state.page, text: state.text, newPage: state.newPage, toc: state.toc, images: state.images, step: at.step, to: at.to, stopped: at.stopped });
+        return out && { blob: out.blob, pages: out.pages, note: out.missing ? out.missing + (out.missing === 1 ? ' picture' : ' pictures') + ' could not be read' : '' };
+      }
     });
-  }
-  async function runPrint() {
-    const body = document.body, wasDark = !body.classList.contains('light'), wasTitle = document.title, spot = state.source ? null : findSpot();
-    stopped = false;
-    showOverlay('Laying out pages…', true);
-    if (wasDark) body.classList.add('light');     // paper is white
-    setPaper();
-    const tidy = () => {
-      pdfStage.textContent = '';
-      body.classList.remove('printing');
-      if (wasDark) body.classList.remove('light');
-      document.title = wasTitle;
-      hideOverlay();
-      if (spot) goToSpot(spot);
-    };
-    await new Promise(r => setTimeout(r, 60));
-    try { await document.fonts.ready; } catch (e) {}
-    let count = 0;
-    try {
-      count = await EpubPages.build(state.book, {
-        stage: pdfStage, page: state.page, text: state.text, newPage: state.newPage, toc: state.toc, images: state.images,
-        onProgress: (f, n) => { $('pdfOverlayMsg').textContent = 'Laying out pages… ' + n.toLocaleString('en') + ' (' + Math.round(f * 100) + '%)'; },
-        cancelled: () => stopped
-      });
-      if (count) watermarks();
-    } catch (e) {
-      console.error(e); tidy();
-      alert('The pages of this book could not be laid out.');
-      return;
-    }
-    if (!count) { tidy(); return; }
-    body.classList.add('printing');
-    document.title = baseName();                   // the name the PDF is saved under
-    hideOverlay();
-    window.addEventListener('afterprint', tidy, { once: true });
-    await new Promise(r => setTimeout(r, 80));
-    window.print();
   }
 
   /* ── Dialogs ── */
@@ -401,12 +355,10 @@
     $('downloadMdBtn').addEventListener('click', requestMarkdown);
     $('mdTextBtn').addEventListener('click', () => { closeDialog(); saveText(); });
     $('mdZipBtn').addEventListener('click', () => { closeDialog(); saveZip(); });
-    $('downloadBtn').addEventListener('click', () => { if (state.book) openDialog($('printTip'), $('printTipGo')); });
+    $('downloadBtn').addEventListener('click', downloadPDF);
     $('pageSel').addEventListener('change', e => { state.page = e.target.value; saveState(); });
     $('newPageChk').addEventListener('change', e => { state.newPage = e.target.checked; saveState(); });
-    $('printTipGo').addEventListener('click', () => { closeDialog(); runPrint(); });
-    $('pdfOverlayStop').addEventListener('click', () => { stopped = true; });
-    document.querySelectorAll('.print-tip').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cancel]')) closeDialog(); }));
+    document.querySelectorAll('.ask').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-cancel]')) closeDialog(); }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDialog(); });
 
     mdBody.addEventListener('click', e => {
@@ -422,7 +374,7 @@
     if (window.ResizeObserver) new ResizeObserver(measure).observe(toolbar);
     let raf = 0, timer = 0;
     window.addEventListener('scroll', () => {
-      if (!state.book || state.source || document.body.classList.contains('printing')) return;
+      if (!state.book || state.source) return;
       if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (state.book) trackChapter(); });
       clearTimeout(timer);
       timer = setTimeout(() => { if (state.book && !state.source) { state.spot = findSpot(); saveState(); } }, 400);

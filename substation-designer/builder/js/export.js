@@ -1,4 +1,4 @@
-/* Files: the sheet as SVG, PNG and PDF (printed), the drawing as DXF, the model as GLB, the
+/* Files: the sheet as SVG, PNG and PDF, the drawing as DXF, the model as GLB, the
    schedule as CSV and the design as JSON. Everything is made in this browser; nothing is sent. */
 
 import { draw, sheetFile } from './sheet.js';
@@ -67,21 +67,14 @@ export function exportPNGData(dataUrl, d) {
   fetch(dataUrl).then(r => r.blob()).then(b => download(b, slug(d.meta.title) + '-3d.png'));
 }
 
-/* PDF: the browser prints the sheet at its true size (Save as PDF in the print dialog). */
+/* PDF: the sheet at its true size, its lines and words as they are (../../page-pdf/). */
 export function exportPDF(S, d, view, opts = {}) {
   const out = draw(S, d, view, { print: true, rs: !!opts.rs });
-  const f = document.createElement('iframe');
-  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-  f.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(f);
-  const doc = f.contentDocument;
-  doc.open();
-  doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + (d.meta.title || 'Substation').replace(/</g, '&lt;') + ' ' + viewName(S, view) + '</title><style>@page{size:' + out.map.SW + 'mm ' + out.map.SH + 'mm;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block;width:' + out.map.SW + 'mm;height:' + out.map.SH + 'mm}</style></head><body>' + out.svg + '</body></html>');
-  doc.close();
-  setTimeout(() => {
-    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) { /* a blocked print leaves the frame */ }
-    setTimeout(() => f.remove(), 60000);
-  }, 250);
+  return ToolReport.make({
+    title: 'Making your PDF', file: sheetFile(S, d, view) + '.pdf', failed: 'The PDF could not be made', first: 'Drawing the sheet…',
+    files: ['../page-pdf/page-pdf.js'],
+    run: at => PagePDF.sheets([{ svg: out.svg, w: out.map.SW, h: out.map.SH }], { title: (d.meta.title || 'Substation') + ', ' + viewName(S, view).replace(/-/g, ' '), creator: 'tool.adjiebrotots.com/substation-designer', cancelled: at.stopped, onProgress: at.to })
+  });
 }
 
 export function exportDXF(S, d, view, opts = {}) {

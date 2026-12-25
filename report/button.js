@@ -27,6 +27,16 @@
    The work is shown in the site's Saved dialog (SharedSaved in shared.js), open
    from the click: its Close is off until the file is in the reader's downloads,
    or could not be made, and then the same dialog says so.
+
+   A tool that makes another file on the page (a document or a drawing as a PDF)
+   shows its work in the same dialog:
+
+       ToolReport.make({
+         title: 'Making your PDF', file: 'notes.pdf', failed: 'The PDF could not be made',
+         files: ['../page-pdf/page-pdf.js'],                  // loaded on the first click
+         run: function(at){ at.step('Laying out the pages…'); at.to(0.4); if(at.stopped()) return;
+                            return promiseOf({ blob, file, pages, note: '2 pictures left out' }); }
+       });
    ────────────────────────────────────────────────────────────────────────── */
 (function(global){
   'use strict';
@@ -106,6 +116,7 @@
         q('.report-track').setAttribute('aria-valuenow', Math.round(at * 100));
         for(; shown < marks.length && at >= (shown + 1) / (marks.length + 0.5); shown++) marks[shown].classList.add('on');
       },
+      free: dlg.free,
       done: function(name, size, again){ clearTimeout(idle); dlg.done(name, size, W.again, again); },
       fail: function(text, retry){
         clearTimeout(idle);
@@ -126,6 +137,30 @@
   function size(n){ return n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB'; }
   // Two frames, so what was just put on screen is painted before a long step starts.
   function painted(){ return new Promise(function(r){ if(document.hidden) return setTimeout(r, 0); requestAnimationFrame(function(){ requestAnimationFrame(r); }); }); }
+
+  T.make = function(o){
+    var W = WORDS[WORDS[o.lang] ? o.lang : 'en'], stopped = false, begun = performance.now();
+    var view = openView({ title: o.title, again: W.again, retry: W.retry, failed: o.failed }, o.file, function(){ stopped = true; });
+    var soon = setTimeout(view.free, 5000);           // a long one can be called off
+    view.step(o.first || '');
+    view.to(0.02);
+    return painted().then(function(){ return inOrder((o.files || []).map(function(f){ return HERE + f; })); }).then(function(){
+      return stopped ? null : o.run({ step: view.step, to: view.to, stopped: function(){ return stopped; } });
+    }).then(function(out){
+      if(stopped || !out) return null;
+      var name = out.file || o.file;
+      T.last = { blob: out.blob, name: name, pages: out.pages, ms: Math.round(performance.now() - begun) };
+      view.to(1);
+      save(out.blob, name);
+      view.done(name, [out.pages ? W.pages(out.pages) : '', size(out.blob.size), out.note].filter(Boolean).join(', '), function(){ save(out.blob, name); });
+      return out;
+    }).catch(function(e){
+      if(global.console) console.warn(e);
+      T.last = { error: String(e && e.stack || e) };
+      if(!stopped) view.fail(e && e.net ? W.net : o.other || '', function(){ T.make(o); });
+      return null;
+    }).then(function(out){ clearTimeout(soon); return out; });
+  };
 
   T.attach = function(o){
     var btn = o.button, lang = WORDS[o.lang] ? o.lang : 'en', W = WORDS[lang], making = null;

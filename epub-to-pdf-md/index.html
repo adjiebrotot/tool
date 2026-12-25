@@ -58,7 +58,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-22",
+  "dateModified": "2026-12-25",
   "screenshot": "https://tool.adjiebrotots.com/og/epub-to-pdf-md.jpg",
   "offers": {
     "@type": "Offer",
@@ -138,8 +138,9 @@
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
   <link rel="stylesheet" href="../shared.css?v=20261225">
   <link rel="stylesheet" href="../quick-utility.css?v=20261222">
+  <link rel="stylesheet" href="../report/button.css">
+  <link rel="stylesheet" href="../page-pdf/page-pdf.css">
   <link rel="stylesheet" href="style.css">
-  <style id="paper">@page { size: 794px 1123px; margin: 0; }</style>
 </head>
 <body class="light">
 <script src="../theme.js"></script>
@@ -220,7 +221,25 @@
   <div class="doc-scroll" id="docScroll">
     <!-- Display ad (Display 4): the left gutter, on a wide screen (quick-utility.css) -->
     <div class="qu-rail-host qu-rail-doc"><div class="ad-slot qu-rail"><ins data-ad-client="ca-pub-8730116101825381" data-ad-slot="3134432708"></ins></div></div>
-    <div class="book-line" data-no-abbr><span class="book-title" id="bookTitle"></span><span class="book-by" id="bookBy"></span></div>
+    <div class="book-line" data-no-abbr><span class="book-title" id="bookTitle"></span><span class="book-by" id="bookBy"></span>
+      <span class="book-paper">
+        <label class="tb-field">
+          <span class="tb-toggle-label">PDF paper</span>
+          <select class="tb-select" id="pageSel">
+            <option value="a4" selected>A4</option>
+            <option value="letter">US Letter</option>
+            <option value="a5">A5 (book size)</option>
+          </select>
+        </label>
+        <label class="tb-toggle">
+          <span class="toggle-switch">
+            <input type="checkbox" id="newPageChk" checked>
+            <span class="toggle-track"><span class="toggle-knob"></span></span>
+          </span>
+          <span class="tb-toggle-label">Chapters on a new page</span>
+        </label>
+      </span>
+    </div>
     <p class="fixed-note" id="fixedNote" hidden>This is a fixed-layout book, such as a comic or a picture book. Its text and pictures are shown in reading order, not in their original places on the page.</p>
     <article class="md-paper" id="docView" data-no-abbr>
       <div class="md-body" id="mdBody"></div>
@@ -230,46 +249,15 @@
 
 </div><!-- #workspace -->
 
-<!-- ── PAGES FOR PRINT (off screen) ── -->
-<div id="pdfStage" aria-hidden="true" data-no-abbr></div>
-
-<!-- ── PDF: PAPER, AND HOW TO SAVE A REAL PDF ── -->
-<div class="print-tip" id="printTip" aria-hidden="true">
-  <div class="print-tip-card" role="dialog" aria-modal="true" aria-labelledby="printTipTitle">
-    <div class="print-tip-title" id="printTipTitle">📄 Save the book as a PDF</div>
-    <div class="print-tip-opts">
-      <label class="tb-field">
-        <span class="tb-toggle-label">Paper</span>
-        <select class="tb-select" id="pageSel">
-          <option value="a4" selected>A4</option>
-          <option value="letter">US Letter</option>
-          <option value="a5">A5 (book size)</option>
-        </select>
-      </label>
-      <label class="tb-toggle">
-        <span class="toggle-switch">
-          <input type="checkbox" id="newPageChk" checked>
-          <span class="toggle-track"><span class="toggle-knob"></span></span>
-        </span>
-        <span class="tb-toggle-label">Chapters on a new page</span>
-      </label>
-    </div>
-    <p class="print-tip-text">A print dialog opens next. Set its <strong>Destination</strong> to:</p>
-    <div class="print-tip-do">✓ “Save as PDF” <span>(Chrome, Edge, Safari)</span> or “Save to PDF” <span>(Firefox)</span></div>
-    <div class="print-tip-dont">⚠ Avoid “Microsoft Print to PDF” and other printer drivers: they turn each page into an image, so the text can’t be searched and the contents can’t be clicked.</div>
-    <div class="print-tip-actions">
-      <button class="btn-secondary" data-cancel type="button">Cancel</button>
-      <button class="btn-primary" id="printTipGo" type="button">Open print dialog</button>
-    </div>
-  </div>
-</div>
+<!-- ── WHERE THE PAGES OF THE PDF ARE LAID OUT (off screen) ── -->
+<div class="pdf-stage" id="pdfStage" aria-hidden="true" data-no-abbr></div>
 
 <!-- ── MARKDOWN: WITH OR WITHOUT THE PICTURES ── -->
-<div class="print-tip" id="mdTip" aria-hidden="true">
-  <div class="print-tip-card" role="dialog" aria-modal="true" aria-labelledby="mdTipTitle">
-    <div class="print-tip-title" id="mdTipTitle">Save the book as Markdown</div>
-    <p class="print-tip-text" id="mdTipText"></p>
-    <div class="print-tip-actions">
+<div class="ask" id="mdTip" aria-hidden="true">
+  <div class="ask-card" role="dialog" aria-modal="true" aria-labelledby="mdTipTitle">
+    <div class="ask-title" id="mdTipTitle">Save the book as Markdown</div>
+    <p class="ask-text" id="mdTipText"></p>
+    <div class="ask-actions">
       <button class="btn-secondary" data-cancel type="button">Cancel</button>
       <button class="btn-secondary" id="mdTextBtn" type="button">Text only (.md)</button>
       <button class="btn-primary" id="mdZipBtn" type="button">With pictures (.zip)</button>
@@ -282,7 +270,6 @@
   <div class="pdf-overlay-card" role="status">
     <div class="spinner"></div>
     <div class="pdf-overlay-msg" id="pdfOverlayMsg"></div>
-    <button class="btn-secondary btn-sm" id="pdfOverlayStop" type="button" hidden>Cancel</button>
   </div>
 </div>
 
@@ -314,7 +301,7 @@
 
 <footer class="page-footer">
   <section class="page-footer-info">
-    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-22">22 December 2026</time></span></p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-25">25 December 2026</time></span></p>
     <div style="display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
       <img loading="lazy" src="../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
       <div style="display:flex;align-items:center;gap:10px">
@@ -337,6 +324,7 @@
 <script src="epub.js"></script>
 <script src="markdown.js"></script>
 <script src="paginate.js"></script>
+<script src="../report/button.js"></script>
 <script src="script.js"></script>
 <script src="../quick-utility.js?v=20261222"></script>
 <script src="../bmc.js" defer></script>
