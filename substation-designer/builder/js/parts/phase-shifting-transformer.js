@@ -325,7 +325,7 @@ function loadPosts(g, P, Q, from) {
     g.ins(x, y, zb, ins, ir.r, ir.rc, P.mat);
     g.cyl(x, y, zb + ins, ir.rc * 1.7, 0.06, 'alu');
     d.box(x, y, zb + ins + 0.06, 0.2, nb > 1 ? BUNDLE_SP + 0.14 : 0.14, 0.05, 'alu');
-    if (P.hv >= 220) { g.ring(x, y, zb + ins - 0.06, ir.r + 0.16, 0.03); for (const k of [-1, 1]) d.cylAx([x, y + k * ir.rc, zb + ins + 0.02], [x, y + k * (ir.r + 0.16), zb + ins - 0.06], 0.012, 'alu'); }
+    if (P.hv >= 220) { g.ring(x, y, zb + ins - 0.2, ir.r + 0.16, 0.03); for (const k of [-1, 1]) d.cylAx([x, y + k * ir.rc, zb + ins + 0.02], [x, y + k * (ir.r + 0.16), zb + ins - 0.2], 0.012, 'alu'); }
     // The conductor, hung a little slack, its two halves apart from 300 kV
     const len = Math.hypot(x - p[0], y - p[1]), sag = 0.012 * len, lay = off => Array.from({ length: 13 }, (_, j) => {
       const t = j / 12, w = off * Math.min(1, t * 6, 1);
