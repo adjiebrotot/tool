@@ -259,7 +259,7 @@ function saddle(g, x, y, zt, r, zb, bh, bw, lean) {
 }
 
 def({
-  type: 'hyb', name: 'Hybrid switchgear module', short: 'Hybrid module', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay', oneFrame: true,
+  type: 'hyb', name: 'Hybrid switchgear module', short: 'Hybrid module', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay', oneFrame: true, tieHalf,
   params: [
     Object.assign({}, STATE('hyb'), { label: 'Breaker, normally' }),
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Of the breaker, the switches and the bushings alike. Makers go to 5000 A.' },

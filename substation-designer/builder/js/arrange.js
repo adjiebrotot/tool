@@ -914,7 +914,7 @@ function repair(d, np, nw, hold) {
   // Kiosks for new bays, where the site has kiosks
   if (d.items.some(i => i.type === 'kiosk')) {
     const only = new Set();
-    for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) if (nw.has(b.id) && b.eq.some(e => e.type === 'cb' || e.type === 'cbdt') && !d.items.some(i => i.type === 'kiosk' && (i.bays || []).includes(b.id))) only.add(b.id);
+    for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) if (nw.has(b.id) && b.eq.some(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb') && !d.items.some(i => i.type === 'kiosk' && (i.bays || []).includes(b.id))) only.add(b.id);
     if (only.size) try { placeKiosks({ d, o: { kiosks: true }, only }); } catch (e) { console.error(e); }
   }
   // Roads and trenches off what was placed or moved

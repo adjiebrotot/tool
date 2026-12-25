@@ -54,7 +54,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const near0 = (a, b, t = 0.004) => Math.abs(a - b) <= t;
 const isRoute = it => !!(DEFS[it.type] && DEFS[it.type].route);
 const deg360 = a => ((a % 360) + 360) % 360;
-const isBrk = e => e.type === 'cb' || e.type === 'cbdt';
+const isBrk = e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb';
 const placeOf = it => it.x + ',' + it.y + ',' + (it.rot || 0);
 
 // A yard's own frame: u along its busbars, s across them
@@ -475,10 +475,10 @@ function shiftOf(bay0, bay, x0) {
    change busbars change places, and one whose place is taken stays where it is until it is free. */
 function retied(y0, bay0, y, bay) {
   if (bay.inline || isEnd(bay)) return;
-  const ties = bay.eq.filter(e => e.type === 'ds' && e.bus && !e.link);
+  const ties = bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus && !e.link);
   if (!ties.some(e => { const q = bay0.eq.find(v => v.id === e.id); return q && near0(q.x, e.x) && (q.bus || '') !== e.bus; })) return;
   const s0 = standard(y0, bay0), s1 = standard(y, bay), spots = ties.map(e => R2(s1.get(e)));
-  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => v.type === 'ds' && v.bus && near0(x, q.x, 0.6)); };
+  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => (v.type === 'ds' || v.type === 'hyb') && v.bus && near0(x, q.x, 0.6)); };
   ties.forEach((e, i) => {
     if (!under(e) || spots.some((s, k) => k !== i && Math.abs(s - spots[i]) < 0.5)) return;
     e.x = spots[i];
