@@ -93,7 +93,7 @@ export function syTx(P) {
   const given = { mva: P.tmva, hv: P.hv, lv: P.ug, vector: 'YNd1', lvTerm: 'bush', lvS: syBus(P).S, oltc: 'detc', taps: '+/-5 %, 5 positions' }, c = classOf(P.hv), T = {};
   for (const p of DEFS.tx.params) {
     T[p.k] = given[p.k] != null ? given[p.k] : typeof p.def === 'function' ? p.def(c, T) : p.def;
-    if (p.k === 'W') T.W = r2(Math.max(T.W, Math.min(4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + syBus(P).de / 2 + 1)));
+    if (p.k === 'W') T.W = r2(Math.max(T.W, Math.min(P.hv > 300 ? 4.7 : 4.2, clearanceN(c.Um, c.LI, c.SI).pe / 1000 + syBus(P).de / 2 + 1)));
   }
   return T;
 }
@@ -398,7 +398,7 @@ function platform(g, O) {
       for (const h of [0.55, 1.0]) d.tube([[x + s * sw / 2, a, za + h], [x + s * sw / 2, b, zb + h]], 0.019, 'galv');
       for (const f of [0.04, 0.5, 0.96]) d.cyl(x + s * sw / 2, a + (b - a) * f, za + (zb - za) * f - 0.05, 0.019, 1.05, 'galv');
     }
-    for (let i = 1; i < n; i++) lie(d.box(x, a + (b - a) * i / n, za + (zb - za) * i / n - 0.03, sw - 0.02, 0.26, 0.03, 'galv'));
+    for (let i = 1; i < n; i++) lie(d.box(x, a + (b - a) * i / n, za + (zb - za) * i / n - 0.03, sw - 0.01, 0.26, 0.03, 'galv'));
     high(flat(g.cylAx([x, a, za - 0.1], [x, b, zb - 0.1], 0.1, 'steel')));
   };
   flight(sx, y0, zp, yl, z1); flight(lx, yl, z1, y0, 0.12);
@@ -899,8 +899,8 @@ function container(g, x, y, L, W, room) {
   for (const s of [-1, 1]) steel(d, [dx - 0.68, yw - 0.5 + s * 0.43, zl - 0.1], [dx - 1.62, yw - 0.5 + s * 0.43, 0.05], rrect(0.012, 0.2), UP, 'galv');
   d.tube([[dx + 0.65, yw - 0.08, zl + 0.99], [dx + 0.65, yw - 0.92, zl + 0.99], [dx - 0.65, yw - 0.92, zl + 0.99], [dx - 1.55, yw - 0.92, 0.95]], 0.021, 'galv'); d.cyl(dx - 1.55, yw - 0.92, 0, 0.021, 0.95, 'galv');
   // Two air conditioners on the end wall away from the bus
-  for (const s of [-1, 1]) { d.box(x - L / 2 - 0.2, y + s * 0.7, z + 0.7, 0.42, 0.85, 1.7, 'cab'); louvre(d, 'y', -1, x - L / 2 - 0.41, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 1.55, 0.7); louvre(d, 'y', -1, x - L / 2 - 0.41, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 0.85, 0.4); }
-  flat(g.box(x - L / 2 - 0.2, y, z + 0.7, 0.42, 2.25, 1.7, 'cab'));
+  for (const s of [-1, 1]) { d.box(x - L / 2 - 0.14, y + s * 0.7, z + 0.7, 0.42, 0.85, 1.7, 'cab'); louvre(d, 'y', -1, x - L / 2 - 0.35, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 1.55, 0.7); louvre(d, 'y', -1, x - L / 2 - 0.35, y + s * 0.7 - 0.36, y + s * 0.7 + 0.36, z + 0.85, 0.4); }
+  flat(g.box(x - L / 2 - 0.14, y, z + 0.7, 0.42, 2.25, 1.7, 'cab'));
   riser(g, x + L / 2 + 0.01, y + W / 2 - 0.3, 1.0);
 }
 
@@ -1010,10 +1010,11 @@ function gasStore(g, O) {
     flat(g.box(px, py, 0.15, 1.3, 1.0, 1.8, 'cab'));
     d.box(px, py, 0.15, 1.3, 1.0, 0.12, 'steelw');
     for (const z of [0.7, 1.35]) for (const [u, v, a, b] of [[0, -0.5, 1.3, 0.03], [0, 0.5, 1.3, 0.03], [-0.65, 0, 0.03, 1.0], [0.65, 0, 0.03, 1.0]]) d.box(px + u, py + v, z, a, b, 0.05, 'galv');
+    for (const u of [-0.63, 0.63]) for (const v of [-0.48, 0.48]) d.box(px + u, py + v, 0.27, 0.05, 0.05, 1.68, 'galv');
     for (let i = 0; i < 12; i++) d.rev([px + ((i % 4) - 1.5) * 0.31, py + ((i >> 2) - 1) * 0.31, 0.27], UP, [[0, 0], [0, 0.115], [1.35, 0.115], [1.45, 0.08], [1.5, 0.035], [1.56, 0.035], [1.56, 0.045], [1.66, 0.045], [1.66, 0]], 'valve', 14);
-    d.cylAx([px - 0.6, y + W / 2 - 0.1, 1.98], [px + 0.6, y + W / 2 - 0.1, 1.98], 0.02, 'brass');
-    d.tube([[px, py + 0.31, 1.9], [px, y + W / 2 - 0.1, 1.98]], 0.012, 'brass');
+    for (const u of [-0.155, 0.155]) d.tube([[px + u, py + 0.31, 1.88], [px + u, py + 0.31, 1.98], [px + u, y + W / 2 - 0.1, 1.98]], 0.012, 'brass');
   }
+  d.cylAx([x - 1.45, y + W / 2 - 0.1, 1.98], [x + 1.45, y + W / 2 - 0.1, 1.98], 0.02, 'brass');
   d.box(x, y + W / 2 - 0.08, 1.0, 0.5, 0.06, 0.7, 'paint'); dial(g, [x - 0.1, y + W / 2 - 0.11, 1.45], [0, -1, 0], 0.06); dial(g, [x + 0.1, y + W / 2 - 0.11, 1.45], [0, -1, 0], 0.06);
   d.tube([[x, y + W / 2 - 0.08, 1.7], [x, y + W / 2 - 0.1, 1.98]], 0.02, 'brass');
   riser(g, x - L / 2 - 0.05, y - W / 2, 0.6, -1, 0);

@@ -11,6 +11,7 @@
   "fence.tag": "its name on the plan",
   "gate.open": "which way its leaves swing on the plan and on the walk (S.site.leaves); shut, the model is the same (parts/gate.mjs)",
   "gate.tag": "its name on the plan",
+  "syncon.tr": "only up to 27 kV, the voltages machines are wound for: over that it always has a transformer (parts/syncon.mjs)",
   "light.watt": "the schedule",
   "light.tag": "its name on the plan",
   "cctv.fov": "the coverage drawn on the plan (parts/cctv.mjs)",
