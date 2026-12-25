@@ -12,6 +12,8 @@
 import { portal, portalHalf, setDown, wallSeal, run, joint, cover, pipe, bond, exitZ, levels, go, BELLOWS } from './parts/gas-duct.js';
 import { Detail } from './parts/detail.js';
 import { steel, rhs } from './parts/shapes.js';
+import { classOf, clearanceN } from './classes.js';
+import { gearOf, isIndoor } from './indoor.js';
 
 const SPAN = 6.5, FAR = 12;             // a support every 6.5 m, at most 12 (AZZ CGIT: sections to 18 m)
 const UP = [0, 0, 1];
@@ -268,3 +270,67 @@ export function drawOutside(g, v, x, s, r0) {
   for (const q of v.posts) setDown(g, q.at[0], q.at[1], q.u, h => { portal(h, 0, levels(D, v.zr), D, { style: v.style }); });
   if (zs.length > 1) for (const q of v.posts) setDown(g, q.at[0], q.at[1], q.u, h => bond(h, 0.3, levels(D, v.zr), D));
 }
+
+/* ---- What can be wrong with a set of bushings and its duct (rules.js calls it) ------------------------ */
+const m2 = v => Math.round(v * 100) / 100 + ' m', mm = v => Math.max(0, Math.round(v * 1000)) + ' mm';
+const inside = (p, pg) => { let c = false; for (let i = 0, j = pg.length - 1; i < pg.length; j = i++) if ((pg[i][1] > p[1]) !== (pg[j][1] > p[1]) && p[0] < (pg[j][0] - pg[i][0]) * (p[1] - pg[i][1]) / (pg[j][1] - pg[i][1]) + pg[i][0]) c = !c; return c; };
+const toSeg = (p, a, b) => { const d = b.map((v, i) => v - a[i]), L = d.reduce((s, v) => s + v * v, 0) || 1, t = Math.max(0, Math.min(1, d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / L)); return Math.hypot(...d.map((v, i) => a[i] + v * t - p[i])); };
+const toArea = (p, pg) => (inside(p, pg) ? 0 : Math.min(...pg.map((q, i) => toSeg(p.slice(0, 2), q.slice(0, 2), pg[(i + 1) % pg.length].slice(0, 2)))));
+export const ROAD_CLEAR = 5.5;   // under a busduct over a road (POWERGRID GIS specification)
+export function ductRules(d, S, foot, add) {
+  const sets = Object.values(S.items).filter(R => R.item.type === 'gab');
+  if (!sets.length) return;
+  const nm = R => R.item.desig || R.defn.desig, fed = new Map(), wired = new Set((d.wires || []).flatMap(w => [w.a, w.b]).filter(e => e && e.t === 'hv').map(e => e.o));
+  for (const y of d.yards) for (const b of y.bays) {
+    const R = b.feeds && S.items[b.feeds.item];
+    if (!R || R.item.type !== 'gab') continue;
+    fed.set(R.item.id, b);
+    const Um = y.Um || classOf(y.kv).Um;
+    if (!isIndoor(y)) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Only a GIS panel feeds gas-to-air bushings. An outdoor bay ends in conductors of its own.');
+    else if (gearOf(y) !== 'gis' || Um <= 40.5) add('block', 'feed-type', [b.id, R.item.id], b.name + ' feeds ' + nm(R), 'Gas-to-air bushings go on GIS over 40.5 kV. This switchgear takes cables only.');
+    else if (classOf(R.P.hv).Um < Um - 0.01) add('error', 'gab-kv', [R.item.id, b.id], nm(R) + ' is rated for ' + R.P.hv + ' kV on a ' + y.kv + ' kV panel', 'Set its voltage to ' + y.kv + ' kV.');
+  }
+  // The live ends: apart from each other, from the next set's and from the buildings
+  const ends = R => { const c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI); return { N: N.pe / 1000, Npp: N.pp / 1000, hw: c.Um >= 245 ? 0.24 + 0.0004 * c.Um : 0.1, t: R.term.hv }; };
+  const halls = S.yards.filter(y => y.house).map(y => ({ id: y.id, name: y.yard.name, pg: y.house, top: y.indoor.Hr + 0.66 }))
+    .concat(Object.values(S.items).filter(R => R.item.type === 'bld').map(R => ({ id: R.item.id, name: nm(R), pg: foot(R), top: (R.P.H || 4) + 0.6 })));
+  const E = new Map(sets.map(R => [R, ends(R)])), dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  sets.forEach((R, i) => {
+    const e = E.get(R), id = R.item.id;
+    if (!fed.has(id)) add('warn', 'gab-unfed', [id], nm(R) + ' is on no panel', 'Pick it as what a line panel of the GIS feeds.');
+    if (!wired.has(id)) add('warn', 'gab-open', [id], 'Nothing lands on the terminals of ' + nm(R), 'Run a line or conductors to them.');
+    const own = Math.min(dist(e.t[0], e.t[1]), dist(e.t[1], e.t[2])) - 2 * e.hw;
+    if (own < e.Npp - 0.001) add('error', 'gab-phase', [id], nm(R) + ': terminals too close together', 'They clear each other by ' + mm(own) + '. Allow ' + mm(e.Npp) + '.', [Math.max(0, own), e.Npp, 'mm', 'N']);
+    for (const Q of sets.slice(i + 1)) {
+      const f = E.get(Q), need = Math.max(e.Npp, f.Npp), gap = Math.min(...e.t.flatMap(p => f.t.map(q => dist(p, q)))) - e.hw - f.hw;
+      if (gap < need - 0.001) add('error', 'gab-near', [id, Q.item.id], nm(R) + ' and ' + nm(Q) + ': terminals too close', 'They clear each other by ' + mm(gap) + '. Allow ' + mm(need) + '.', [Math.max(0, gap), need, 'mm', 'N']);
+    }
+    for (const H of halls) {
+      const gap = Math.min(...e.t.map(p => Math.hypot(toArea(p, H.pg), Math.max(0, p[2] - H.top)))) - e.hw;
+      if (gap < e.N - 0.001) add('error', 'gab-near', [id, H.id], nm(R) + ' is too close to ' + H.name, 'Its terminals are ' + m2(Math.max(0, gap)) + ' from the building. Allow ' + m2(e.N) + '.', [Math.max(0, gap), e.N, 'm', 'N']);
+    }
+  });
+  // The ducts: a clear way, ground to stand on, height over a road, and no live part near them
+  for (const b of S.bays) {
+    const v = b.duct;
+    if (!v) continue;
+    const yi = S.yards.find(y => y.id === b.yardId), Y = yi.yard, co = Math.cos((Y.rot || 0) * Math.PI / 180), si = Math.sin((Y.rot || 0) * Math.PI / 180), ids = [v.R.item.id, b.id], name = 'The busduct of ' + b.bay.name;
+    const at = p => [Y.x + p[0] * co - p[1] * si, Y.y + p[0] * si + p[1] * co, p[2]], paths = v.paths.map(P => P.map(at)), over = S.bays.find(q => !q.indoor && q.strip && q.placed.length && paths[0].some((p, i) => { const n = i && Math.ceil(dist(p, paths[0][i - 1])); for (let k = 0; k < n; k++) if (inside(p.map((c, j) => c + (paths[0][i - 1][j] - c) * k / n), q.strip)) return true; return false; }));
+    if (v.blocked || over) add('error', 'duct-way', over ? [...ids, over.id] : ids, name + ' has no clear way', (over ? 'It runs through ' + over.bay.name + '.' : 'Something stands between the hall and ' + nm(v.R) + '.') + ' Move the bushings.');
+    else if (v.miss || v.far > FAR + 0.05) add('warn', 'duct-span', ids, name + ' has nowhere to stand', 'It spans ' + m2(v.far) + '. Leave open ground for a support at least every ' + FAR + ' m.', [v.far, FAR, 'm', '', 'max']);
+    if (v.over != null && v.over < ROAD_CLEAR - 0.005) add('warn', 'duct-low', [...ids, ...v.roads], name + ' is low over a road', 'It clears the road by ' + m2(v.over) + '. Set the clear height under it to ' + ROAD_CLEAR + ' m.', [v.over, ROAD_CLEAR, 'm']);
+    const segs = paths.flatMap(P => P.slice(1).map((q, i) => [P[i], q])), lo = [0, 1].map(j => Math.min(...segs.flat().map(p => p[j]))), hi = [0, 1].map(j => Math.max(...segs.flat().map(p => p[j])));
+    let worst = null;
+    for (const p of S.prims) {
+      if (p.k !== 'tube' || p.only2d || p.only3d || p.planOnly || !(p.m === 'cond' || ((p.L === 'cond' || p.L === 'bus') && p.m === 'alu')) || p.L === 'site') continue;
+      const sf = (yiOf(S, p) || yi).sf, need = sf.N / 1000;
+      for (let i = 1; i < p.pts.length; i++) {
+        const a = p.pts[i - 1], c = p.pts[i];
+        if ([0, 1].some(j => Math.max(a[j], c[j]) < lo[j] - need || Math.min(a[j], c[j]) > hi[j] + need)) continue;
+        for (let k = 0, n = Math.max(1, Math.ceil(dist(a, c) / 0.4)); k <= n; k++) { const q = a.map((x, j) => x + (c[j] - x) * k / n); for (const [f, g] of segs) { const gap = toSeg(q, f, g) - v.D.R - p.r; if (gap < need - 0.001 && gap < (worst ? worst.gap : Infinity)) worst = { gap, need, o: p.o }; } }
+      }
+    }
+    if (worst) add('error', 'duct-live', [...ids, worst.o], name + ' is too close to a live conductor', 'They clear each other by ' + mm(worst.gap) + '. Allow ' + mm(worst.need) + '.', [Math.max(0, worst.gap), worst.need, 'mm', 'N']);
+  }
+}
+const yiOf = (S, p) => S.yards.find(y => y.id === (p.yardId || (S.buses[p.o] || {}).yardId));
