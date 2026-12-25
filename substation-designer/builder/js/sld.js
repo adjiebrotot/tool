@@ -421,7 +421,9 @@ function bayBoxes(sc, B, y) {
   if (f && f.w === 'hv') {
     const tx = sc.X.S.items[f.item], hasOltc = !tx || (tx.P.oltc || 'oltc') === 'oltc';
     const fns = ['87T', '64REF', '50/51', '50N/51N']; if (hasOltc) fns.push('90');
-    out.push(BX('TRANSFORMER PROTECTION', fns, 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
+    // (a STATCOM's own functions stand here, its coupling transformer having a fixed ratio)
+    if (tx && tx.item.type === 'statcom') out.push(BX('STATCOM PROTECTION', (ownTx(tx.P) ? ['87T', '64REF'] : []).concat('50/51', '50N/51N', '59', '46'), 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
+    else out.push(BX('TRANSFORMER PROTECTION', fns, 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'));
     meter(['A', 'W', 'var']); if (hv) rev();
   } else if (f && isLow(f.w)) {
     const fns = ['50/51', '50N/51N', '27/59']; if (sc.X.nerOf.has(f.item + (f.w === 'mv' ? ':mn' : ''))) fns.push('51NS');
@@ -1536,7 +1538,6 @@ function itemBox(sc, x, yt, type, o) {
   if (isTx(type)) drawBox(sc, x, yt, BX('TRANSFORMER MOUNTED', ['63', '63B', '26', '71', '49'], null), o);
   else if (type === 'reactor') drawBox(sc, x, yt, BX('REACTOR PROTECTION', ['87R', '50/51', '63B'], null), o);
   else if (type === 'capbank') drawBox(sc, x, yt, BX('BANK PROTECTION', ['50/51', '59', '46'], null), o);
-  else if (type === 'statcom') drawBox(sc, x, yt, BX('STATCOM PROTECTION', ['87T', '50/51', '59', '46'], null), o);
 }
 
 /* A STATCOM in frame T, its supply coming in at 0: its coupling transformer where it has one, the phase
