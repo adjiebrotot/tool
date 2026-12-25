@@ -44,7 +44,7 @@ import { clamp, wallRun, louvres, panel, circle } from './buildings.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], UP = [0, 0, 1];
 const FLOOR = { hall: 0.3, cont: 0.6 };
-const CELL = { w: 0.62, d: 0.95, h: 0.5, p: 0.72, tier: 0.95 };   // a cell: along its row, deep, high; from cell to cell, from tier to tier
+const CELL = { hall: { d: 0.95, h: 0.5, tier: 0.95 }, cont: { d: 0.75, h: 0.44, tier: 0.8 } };   // a cell: deep, high, and from tier to tier
 const CLEN = 12.2, CW = 3.0, CH = 3.2;    // a converter container
 const FAN = 0.91;
 
@@ -61,6 +61,11 @@ const mvFor = q => (q <= 25 ? 8 : q <= 35 ? 11 : q <= 50 ? 13.8 : q <= 75 ? 17.5
 export const branchAmps = P => P.mvar * 1000 / (3 * busKv(P));
 // Cells in a branch: its peak voltage with a tenth in hand, and one or two spare
 export const cellsOf = P => { const n = Math.ceil(busKv(P) * Math.SQRT2 * 1.1 / 2.1); return n + Math.max(1, Math.round(n * 0.05)); };
+// From cell to cell along a row: the module is as wide as its current asks
+const cellW = P => r2(clamp(0.26 + branchAmps(P) / 2700, 0.34, 0.72));
+/* One container holds all three branches to 50 Mvar, where their cells fit in three rows end to end:
+   at the voltage of a yard with no transformer there can be too many */
+export const oneBox = P => P.mvar <= 50 && Math.ceil(cellsOf(P) / 3) * cellW(P) <= 3.3;
 /* A half reactor: its share of the reactors' Mvar sets its size (an air core coil's Mvar goes with
    the fourth power of its diameter at one current density) */
 export function coilOf(P) {
@@ -75,10 +80,10 @@ const phaseOf = kv => r2(mvClass(kv).Npp + 0.6);       // between the phases of 
 export function pitchMin(P) {
   const { D } = coilOf(P), { N, Npp } = mvClass(busKv(P)), s = 1.72 * D, pm = phaseOf(busKv(P));
   const lead = P.react === 'side' ? s / 2 : (Npp + 0.55) / 2, sup = pm + 2 * (N + 0.4);
-  return Math.max(P.react === 'side' ? 2 * s : s, lead + sup, P.house === 'cont' ? (P.mvar > 50 ? CW + 1.4 : 3.6) : 4 * CELL.d + 0.4);
+  return Math.max(P.react === 'side' ? 2 * s : s, lead + sup, P.house === 'cont' ? (oneBox(P) ? 3.6 : CW + 1.4) : 4 * CELL.hall.d + 0.4);
 }
-const tiersOf = H => clamp(Math.floor((H - FLOOR.hall - 2.6) / CELL.tier), 2, 5);
-const hallMin = P => { const n = cellsOf(P), T = tiersOf(P.hallH), cols = Math.ceil(n / 2 / T); return 2.4 + mvClass(busKv(P)).c.ins + cols * CELL.p + 1.8; };
+const tiersOf = H => clamp(Math.floor((H - FLOOR.hall - 2.6) / CELL.hall.tier), 2, 5);
+const hallMin = P => { const n = cellsOf(P), T = tiersOf(P.hallH), cols = Math.ceil(n / 2 / T); return 2.4 + mvClass(busKv(P)).c.ins + cols * cellW(P) + 1.8; };
 
 /* The transformer: a power transformer (parts/power-transformer.js) of the rating, its bushings open on
    both sides and its taps off circuit, the converter doing the regulating */
@@ -101,7 +106,7 @@ def({
     { k: 'hv', label: 'Grid voltage', unit: 'kV', min: 6, max: 800, step: 1, def: c => (c && c.kv) || 132 },
     { k: 'tr', label: 'Coupling transformer', opts: [['own', 'Its own'], ['none', 'None']], def: (c, P) => (P.hv <= 36 ? 'none' : 'own'), when: P => P.hv <= 72.5, tipOpts: { none: 'the converter works at the yard\'s voltage, up to about 69 kV.' } },
     { k: 'mv', label: 'Converter bus voltage', unit: 'kV', min: 6, max: 69, step: 0.1, def: (c, P) => mvFor(P.mvar), when: ownTx, tip: 'Sets the cells in series and the MV clearances. 8 to 36 kV is usual.' },
-    { k: 'house', label: 'Converter in', opts: [['hall', 'Building'], ['cont', 'Containers']], def: (c, P) => (P.mvar <= 50 ? 'cont' : 'hall'), tipOpts: P => ({ cont: P.mvar > 50 ? 'one for each branch of the delta.' : 'one for all three branches, usual to 50 Mvar.' }) },
+    { k: 'house', label: 'Converter in', opts: [['hall', 'Building'], ['cont', 'Containers']], def: (c, P) => (P.mvar <= 50 ? 'cont' : 'hall'), tipOpts: P => ({ cont: oneBox(P) ? 'one for all three branches, usual to 50 Mvar.' : 'one for each branch of the delta.' }) },
     { k: 'xr', label: 'Phase reactors', unit: '%', min: 5, max: 30, step: 1, def: () => 15, tip: 'On the converter\'s rating. Sets the size of the coils.' },
     { k: 'react', label: 'Reactor halves', opts: [['stack', 'One on the other'], ['side', 'Side by side']], def: () => 'stack', tip: 'Each branch has half its reactor at either end.' },
     { k: 'coolers', label: 'Dry coolers', min: 2, max: 10, step: 1, def: (c, P) => coolersFor(P.mvar), tip: 'One more than the losses need by default.' },
@@ -128,6 +133,16 @@ function heights(P) {
 }
 
 /* ---- Small shared pieces ---------------------------------------------------------------------- */
+/* What is wrong with a STATCOM as it is set, for the checks (checks.js): [{ rule, level, title, text }] */
+export function statcomIssues(P, tag) {
+  const out = [], S = Math.ceil(pitchMin(P) * 10 - 1e-6) / 10, need = coolersFor(P.mvar) - 1, H = heights(P), hall = P.house === 'hall', D = Math.max(6, Math.ceil(hallMin(P) * 2) / 2), Hh = r2(H.zw + 1.6);
+  if (P.pitch < S - 0.01) out.push({ rule: 'stc-pitch', level: 'error', title: tag + '\u2019s branches too close together', text: r2(P.pitch) + ' m apart; its reactors and MV clearances need ' + S + ' m.' });
+  if (P.coolers < need) out.push({ rule: 'stc-cool', level: 'warn', title: tag + ' has too few dry coolers', text: P.coolers + ' for losses of about ' + lossOf(P.mvar) + ' kW, which need ' + need + ' and one spare.' });
+  else if (P.coolers < need + 1) out.push({ rule: 'stc-cool', level: 'warn', title: tag + ' has no spare dry cooler', text: 'Its losses of about ' + lossOf(P.mvar) + ' kW need all ' + P.coolers + '.' });
+  if (hall && (P.hallD < D - 0.01 || P.hallH < Hh)) out.push({ rule: 'stc-hall', level: 'warn', title: tag + '\u2019s valve hall too small', text: P.hallD < D - 0.01 ? r2(P.hallD) + ' m deep; ' + cellsOf(P) + ' cells to a branch need ' + D + ' m.' : r2(P.hallH) + ' m high; its wall bushings at ' + H.zw + ' m need ' + Hh + ' m.' });
+  return out;
+}
+
 const flat = q => { q.only2d = true; return q; };
 // A conductor of n tubes side by side, 0.1 m apart across the way it runs
 function lead(g, pts, r, n = 1) {
@@ -187,7 +202,7 @@ function plant(P) {
   // ---- The wall bushings, and the coils in front of them
   const inner = [];
   for (const [i, [y0, a, b]] of branch.entries()) {
-    const e = !hall && P.mvar > 50 ? Math.min(s2, CW / 2 - 0.55) : s2;
+    const e = !hall && !oneBox(P) ? Math.min(s2, CW / 2 - 0.55) : s2;
     for (const [j, k] of [[-1, a], [1, b]]) inner.push({ i, j, k, y: y0 + j * e, out: wallBushing(g, y0 + j * e, Z.zw, B.wt, c, Ib) });
     const coils = side ? [[y0 - s2, Z.z0, -1], [y0 + s2, Z.z0, 1]] : [[y0, Z.zUp, -1], [y0, Z.z0, 1]];
     for (const [y, z, j] of coils) {
@@ -405,36 +420,37 @@ function yard(g, { x0, x1, yF, yb, gate, gaps }) {
 /* A row of cells along ax from u0 towards dir, cols long and T tiers high, on post insulators; front the
    way their covers face across the row. The string runs up and down the columns from the first. n: how
    many cells it has. Gives the ends of its string. */
-function cellRow(g, { ax, u0, dir, v, front, cols, T, n, z0, c }) {
+function cellRow(g, { ax, u0, dir, v, front, cols, T, n, z0, ins, C }) {
   const d = new Detail(g), at = (u, w, z) => (ax === 'x' ? [u0 + dir * u, v + front * w, z] : [v + front * w, u0 + dir * u, z]);
-  const L = cols * CELL.p, zi = z0 + 0.12, zb = zi + c.ins, R = insR(c.ins), nn = ax === 'x' ? [0, front, 0] : [front, 0, 0];
+  const L = cols * C.p, w = C.p - 0.08, D = C.d / 2, zi = z0 + 0.12, zb = zi + ins, R = insR(ins), nn = ax === 'x' ? [0, front, 0] : [front, 0, 0];
   const box = (u, w, z, a, b, h, m, to = d) => { const p = at(u, w, z); return to.box(p[0], p[1], z, ...(ax === 'x' ? [a, b] : [b, a]), h, m); };
   // Its feet and the frame they carry; posts of glass fibre up through the tiers
   const k = Math.max(1, Math.ceil(L / 2.4)), ends = [];
   for (let i = 0; i <= k; i++) for (const s of [-1, 1]) {
-    const u = 0.08 + (L - 0.16) * i / k, p = at(u, s * 0.36, 0);
-    d.box(p[0], p[1], z0, 0.2, 0.2, 0.12, 'galv'); g.ins(p[0], p[1], zi, c.ins, R.r * 0.72, R.rc * 0.8).only3d = true;
-    box(u, s * 0.44, zb, 0.07, 0.05, T * CELL.tier - 0.12, 'sign');
+    const u = 0.08 + (L - 0.16) * i / k, p = at(u, s * (D - 0.115), 0);
+    d.box(p[0], p[1], z0, 0.2, 0.2, 0.12, 'galv'); g.ins(p[0], p[1], zi, ins, R.r * 0.72, R.rc * 0.8).only3d = true;
+    box(u, s * (D - 0.035), zb, 0.07, 0.05, T * C.tier - 0.12, 'sign');
+    if (s < 0) box(u, -D - 0.05, zb + 0.06, 0.05, 0.22, 0.03, 'sign');        // the clip that holds the coolant headers to it
   }
-  flat(box(L / 2, 0, z0, L, CELL.d, c.ins + 0.2 + T * CELL.tier, 'cab', g));
-  for (let t = 0; t < T; t++) for (const s of [-1, 1]) box(L / 2, s * 0.33, zb + t * CELL.tier, L, 0.06, 0.1, 'sign');
+  flat(box(L / 2, 0, z0, L, C.d, ins + 0.2 + T * C.tier, 'cab', g));
+  for (let t = 0; t < T; t++) for (const s of [-1, 1]) box(L / 2, s * (D - 0.145), zb + t * C.tier, L, 0.06, 0.1, 'sign');
   let m = 0;
   for (let i = 0; i < cols; i++) for (let t = 0; t < T; t++) {
     if (m++ >= n) break;
-    const z = zb + (i % 2 ? T - 1 - t : t) * CELL.tier + 0.1, u = (i + 0.5) * CELL.p;
-    box(u, -0.06, z, CELL.w, CELL.d - 0.2, CELL.h, 'inox');                          // the capacitor's case
-    box(u, 0.34, z + 0.02, CELL.w - 0.05, 0.2, CELL.h - 0.06, 'cab');                // the bridge in front of it
-    const f = face(g, at(u, 0.44, z), nn);
-    f.panel(0, 0.1, CELL.w * 0.42, 0.2, 0, 0.012, 'steelw'); f.panel(CELL.w * 0.3, 0.13, 0.06, 0.14, 0, 0.014, 'indO');
-    for (const s of [-1, 1]) f.panel(s * CELL.w * 0.36, 0.34, 0.07, 0.05, 0, 0.03, 'cu');
-    ends.push(at(u, 0.47, z + 0.36));
+    const z = zb + (i % 2 ? T - 1 - t : t) * C.tier + 0.1, u = (i + 0.5) * C.p;
+    box(u, -0.06, z, w, C.d - 0.2, C.h, 'inox');                          // the capacitor's case
+    box(u, D - 0.135, z + 0.02, w - 0.04, 0.2, C.h - 0.06, 'cab');        // the bridge in front of it
+    const f = face(g, at(u, D - 0.035, z), nn);
+    f.panel(0, 0.1, w * 0.42, 0.17, 0, 0.012, 'steelw'); f.panel(w * 0.33, 0.12, w * 0.12, 0.12, 0, 0.014, 'indO');
+    for (const s of [-1, 1]) f.panel(s * w * 0.33, C.h - 0.15, w * 0.13, 0.05, 0, 0.03, 'cu');
+    ends.push(at(u, D - 0.005, z + C.h - 0.13));
   }
   // The string from cell to cell: copper up the column, over to the next at its head or foot
   for (let i = 1; i < ends.length; i++) d.tube([ends[i - 1], ends[i]], 0.018, 'cu');
   // Cooling: a header each way along the foot, plastic risers at the row's back
-  for (const s of [0, 0.12]) d.cylAx(at(0, -0.52 - s, zb + 0.05), at(L, -0.52 - s, zb + 0.05), 0.035, 'poly');
-  for (let i = 0; i < cols; i++) { const p = at((i + 0.5) * CELL.p, -0.5, 0); d.cyl(p[0], p[1], zb, 0.016, (T - 1) * CELL.tier + 0.4, 'poly'); }
-  return { first: ends[0], last: ends[ends.length - 1], back: at(L, -0.58, zb + 0.05) };
+  for (const s of [0.045, 0.12]) d.cylAx(at(0, -D - s, zb + 0.05), at(L, -D - s, zb + 0.05), 0.032, 'poly');
+  for (let i = 0; i < cols; i++) { const p = at((i + 0.5) * C.p, -D - 0.025, 0); d.cyl(p[0], p[1], zb, 0.016, (T - 1) * C.tier + 0.4, 'poly'); }
+  return { first: ends[0], last: ends[ends.length - 1], back: at(L, -D - 0.12, zb + 0.05), z: zb + 0.05 };
 }
 
 /* ---- The converter in a building ----------------------------------------------------------------- */
@@ -495,8 +511,8 @@ function building(g, P, Z, { S, wall, labels }) {
   louvres(g, 'x', -D / 2 + 0.6, y0 - 0.012, H - 1.2, 1.4, 0.7); d.box(-D / 2 + 0.6, y0 - 0.005, H - 1.24, 1.5, 0.02, 0.78, 'steelw');
 
   // ---- The cells: each branch two rows, out along one and back along the other
-  const nc = cellsOf(P), T = tiersOf(H), xh = -wt - 1.25 - c.ins, cols = Math.max(1, Math.min(Math.ceil(nc / 2 / T), Math.floor((D + xh - 1.0) / CELL.p)));
-  const ends = [-S, 0, S].map(y => [-1, 1].map(s => cellRow(g, { ax: 'x', u0: xh, dir: -1, v: y + s * S / 4, front: -s, cols, T, n: Math.min(cols * T, s < 0 ? Math.ceil(nc / 2) : Math.floor(nc / 2)), z0: F, c })));
+  const nc = cellsOf(P), T = tiersOf(H), CC = { ...CELL.hall, p: cellW(P) }, xh = -wt - 1.25 - c.ins, cols = Math.max(1, Math.min(Math.ceil(nc / 2 / T), Math.floor((D + xh - 1.0) / CC.p)));
+  const ends = [-S, 0, S].map(y => [-1, 1].map(s => cellRow(g, { ax: 'x', u0: xh, dir: -1, v: y + s * S / 4, front: -s, cols, T, n: Math.min(cols * T, s < 0 ? Math.ceil(nc / 2) : Math.floor(nc / 2)), z0: F, ins: c.ins, C: CC })));
   const xm = (xe + xb) / 2;
   labels.push({ text: 'Valve hall', at: [xb + 1.1, 0, F] }, { text: 'Cooling plant', at: [xm - 0.2, y0 + t + third / 2, F] }, { text: 'LVAC and DC', at: [xm, 0, F] }, { text: 'Control', at: [xm + 0.3, y1 - t - third / 2, F] });
   // The rows' two far ends joined, and their coolant led back to the plant through the wall behind
@@ -526,7 +542,7 @@ function building(g, P, Z, { S, wall, labels }) {
   return {
     half: r2(W / 2 + 1.85), front: W / 2, back: xe, wt, wall: wall ? { x: -wt / 2, y: W / 2 + ov } : null, gaps: [], mb: [mb[0], mb[1] + 0.2, 0], pipes: [xe, ypl], pz: F, width: W,
     // From a bushing's inner end to the first cell of its row, by a corner over the aisle
-    join(inner) { for (const q of inner) { const p = [-wt - 0.24 - 0.85 * c.ins, q.y, Z.zw], e = ends[q.i][q.j < 0 ? 0 : 1].first; d.tube([p, [e[0] + 0.45, p[1], p[2]], [e[0] + 0.45, e[1], Math.max(e[2] + 0.2, p[2] - 0.6)], e], 0.035, 'alu'); } },
+    join(inner) { for (const q of inner) { const p = [-wt - 0.24 - 0.85 * c.ins, q.y, Z.zw], e = ends[q.i][q.j < 0 ? 0 : 1].first, x = e[0] + CC.p / 2 + 0.12; d.tube([p, [x, p[1], p[2]], [x, e[1], Math.max(e[2] + 0.2, p[2] - 0.6)], e], 0.035, 'alu'); } },
   };
 }
 // A fire wall of precast panels, its middle plane at x: w long, h high under its coping
@@ -595,21 +611,23 @@ function plantRoom(g, d, x0, y0, y1, F, out) {
 /* To 50 Mvar one container across the ends of the three reactors holds all the cells; above that each
    branch has its own, end on to its reactor. Behind them the one with the cooling plant and control. */
 function containers(g, P, Z, { S, s2, wall, labels }) {
-  const d = new Detail(g), c = Z.c, F = FLOOR.cont, one = P.mvar <= 50, wt = wall ? 0.42 : 0.08, nc = cellsOf(P), ends = [];
-  const L1 = r2(Math.max(CLEN, 2 * S + 2 * s2 + 1.6)), half = one ? L1 / 2 : S + CW / 2, x0 = wall ? -0.36 : 0, depth = one ? CW : CLEN, low = { ins: 0.35 };
+  const d = new Detail(g), c = Z.c, F = FLOOR.cont, one = oneBox(P), wt = wall ? 0.42 : 0.08, nc = cellsOf(P), CC = { ...CELL.cont, p: cellW(P) }, vr = 1.22 - CC.d / 2, ends = [];
+  const L1 = r2(Math.max(CLEN, 2 * S + 2 * s2 + 1.6)), half = one ? L1 / 2 : S + CW / 2, x0 = wall ? -0.36 : 0, depth = one ? CW : CLEN, row = { z0: F + 0.12, ins: 0.35, C: CC };
   // Set against a fire wall where there is one: past the containers each way and over them
   if (wall) fireWall(g, d, -0.15, 0.3, 2 * half + 2, F + CH + 1.0);
   if (one) {
     container(g, d, { cx: x0 - CW / 2, cy: 0, L: L1, W: CW, H: CH, F, ax: 'y', door: 1, end: 1, ac: [0.6, L1 / 4 + 0.8], tag: true });
-    // One row to a branch along the back of it, the string up and down the two tiers
-    const cols = clamp(Math.ceil(nc / 2), 2, Math.floor((S - 0.35) / CELL.p));
-    for (const y of [-S, 0, S]) ends.push(cellRow(g, { ax: 'y', u0: y - cols * CELL.p / 2, dir: 1, v: x0 - CW + 0.85, front: 1, cols, T: 2, n: Math.min(nc, 2 * cols), z0: F + 0.12, c: low }));
+    // One row to a branch along the back of it, the string up and down its tiers
+    const fit = Math.max(1, Math.floor((S - Z.Npp - 0.05) / CC.p)), T = Math.ceil(nc / 2) <= fit ? 2 : 3, cols = Math.min(fit, Math.ceil(nc / T)), v = x0 - CW / 2 - vr;
+    for (const y of [-S, 0, S]) ends.push(cellRow(g, { ax: 'y', u0: y - cols * CC.p / 2, dir: 1, v, front: 1, cols, T, n: Math.min(nc, T * cols), ...row }));
     labels.push({ text: 'Converter', at: [x0 - 0.6, S / 2, F] });
   } else {
-    const cols = Math.min(Math.ceil(nc / 2), Math.floor((CLEN - 2.6 - c.ins) / CELL.p));
+    // Two rows to a branch along the sides of its own, out and back as in a hall
+    const fit = Math.floor((CLEN - 2.4 - c.ins) / CC.p), T = Math.ceil(nc / 4) <= fit ? 2 : 3, cols = Math.min(fit, Math.ceil(nc / 2 / T));
     [-S, 0, S].forEach((y, i) => {
       container(g, d, { cx: x0 - CLEN / 2, cy: y, L: CLEN, W: CW, H: CH, F, ax: 'x', door: 1, end: -1, roofAc: true, tag: i === 0 });
-      ends.push(cellRow(g, { ax: 'x', u0: x0 - 1.35 - c.ins, dir: -1, v: y - 0.62, front: 1, cols, T: 2, n: Math.min(nc, 2 * cols), z0: F + 0.12, c: low }));
+      const two = [-1, 1].map(s => cellRow(g, { ax: 'x', u0: x0 - 1.2 - c.ins, dir: -1, v: y + s * vr, front: -s, cols, T, n: Math.min(T * cols, s < 0 ? Math.ceil(nc / 2) : Math.floor(nc / 2)), ...row })), [p, q] = two.map(e => e.last);
+      ends.push(two); d.tube([p, [p[0], p[1], p[2] + 0.2], [q[0], q[1], q[2] + 0.2], q], 0.025, 'cu');
     });
     labels.push({ text: 'Converter', at: [x0 - CLEN / 2, S / 2, 0.1] });
   }
@@ -623,6 +641,12 @@ function containers(g, P, Z, { S, s2, wall, labels }) {
     const x = xh - k, ye = S + 0.95;
     d.cylAx([x, -ye, zb], [x, ye, zb], 0.055, 'inox');
     for (const y of [-S, 0, S]) d.tube([[x, y + 0.75 + k * 0.8, zb], [xk + 0.02, y + 0.75 + k * 0.8, zb]], 0.04, 'inox');
+    // In by the end wall, down and along to the rows
+    for (const [i, y] of [-S, 0, S].entries()) for (const [j, e] of ends[i].entries()) if (!!j === !!k) d.tube([[xk - 0.02, y + 0.75 + k * 0.8, zb], [xk + 0.25, y + 0.75 + k * 0.8, zb], [xk + 0.25, e.back[1], zb], [xk + 0.25, e.back[1], e.z], e.back], 0.032, 'poly');
+  }
+  else for (const [i, k] of [0.12, 0.045].entries()) {
+    const x = x0 - CW / 2 - vr - CC.d / 2 - k, z = ends[0].z;
+    d.cylAx([x, ends[0].back[1] - 1, z], [x, ends[2].back[1], z], 0.032, 'poly'); d.tube([[xk - 0.02, yb + i * 0.22, zb], [x, yb + i * 0.22, zb], [x, yb + i * 0.22, z]], 0.032, 'poly');
   }
   if (!one) for (const y of [-S - 0.8, -S / 2, S / 2, S + 0.8]) { d.cyl(xh - 0.11, y, 0, 0.05, zb - 0.06, 'galv'); d.box(xh - 0.11, y, zb - 0.1, 0.45, 0.08, 0.045, 'galv'); d.box(xh - 0.11, y, 0, 0.3, 0.3, 0.1, 'conc'); }
   g.box(xs, 0, 0, 3.6, Ls + 0.8, 0.08, 'conc');
@@ -639,10 +663,9 @@ function containers(g, P, Z, { S, s2, wall, labels }) {
     half: r2(Math.max(half + (one ? 2.0 : 0.6), Ls / 2 + 2.0)), front: half, back: xBack, wt, wall: wall ? { x: -0.15, y: half + 1 } : null,
     gaps: one || wall ? [] : [[-S + CW / 2, -CW / 2], [CW / 2, S - CW / 2]], mb: [mb[0], mb[1] + 0.25, 0], pipes: [xBack, yb], pz: F + 0.12, width: Math.max(2 * half, Ls),
     join(inner) {
-      const zt = Math.min(F + CH - 0.45, Z.zw + 0.25);
       for (const q of inner) {
-        const a = [-wt - 0.24 - 0.85 * c.ins, q.y, Z.zw], R = ends[q.i], e = q.j < 0 ? R.first : R.last;
-        d.tube(one ? [a, [a[0], e[1], a[2]], [a[0] - 0.05, e[1], e[2]], e] : q.j < 0 ? [a, [a[0], e[1], a[2]], [a[0], e[1], e[2]], e] : [a, [a[0], a[1], zt], [e[0], a[1], zt], [e[0], a[1], e[2]], e], 0.03, 'alu');
+        const a = [-wt - 0.24 - 0.85 * c.ins, q.y, Z.zw], R = ends[q.i], e = one ? (q.j < 0 ? R.first : R.last) : R[q.j < 0 ? 0 : 1].first, x = e[0] + CC.p / 2 + 0.1;
+        d.tube(one ? [a, [a[0], e[1], a[2]], [a[0] - 0.05, e[1], e[2]], e] : [a, [x, a[1], a[2]], [x, e[1], e[2]], e], 0.03, 'alu');
       }
     },
   };
