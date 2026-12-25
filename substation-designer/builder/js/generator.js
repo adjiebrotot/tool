@@ -2011,7 +2011,10 @@ function fitSite(ctx) {
   for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + (inHV ? 1.9 : 1.0));
   for (const s of hvStrips) if (s.b.bay.side === sd) inner = Math.max(inner, out(edgeOut(s.r)) + (c.kv >= 220 ? 3 : 1.5));
   // (a synchronous condenser reaches further out than the transformers do: the road runs past it)
-  for (const v of Object.values(sc.items)) if (v.type === 'syncon' && out(edgeOut(v.box)) > out(y.y)) inner = Math.max(inner, out(edgeOut(v.box)) + 1.0);
+  for (const [id, v] of Object.entries(sc.items)) if (v.type === 'syncon') {
+    const R = sc.S.items[id], F = R.out.foot, far = out(edgeOut(ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.toWorld([a * F.x, b * F.y, 0])))));
+    if (far > out(y.y)) inner = Math.max(inner, far + 1.0);
+  }
   if (!isFinite(inner)) inner = out(y.y) + 6;
   const roadY = sd * (inner + K + Wr / 2);
   const roadOut = out(roadY) + Wr / 2 + K;                    // outer edge of the road, outward measure
