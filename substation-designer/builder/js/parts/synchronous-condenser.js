@@ -157,8 +157,8 @@ def({
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
   params: [
-    { k: 'mvar', label: 'Rating, overexcited', unit: 'Mvar', min: 10, max: 500, step: 1, def: c => c.kv <= 40 ? 20 : c.kv <= 100 ? 40 : c.kv <= 170 ? 60 : c.kv <= 300 ? 125 : 250, tip: 'Underexcited it takes in about half of this.' },
     { k: 'hv', label: 'Connection voltage', unit: 'kV', min: 3, max: 800, step: 1, def: c => c.kv || 132 },
+    { k: 'mvar', label: 'Rating, overexcited', unit: 'Mvar', min: 10, max: 500, step: 1, def: (c, P) => P.hv <= 40 ? 20 : P.hv <= 100 ? 40 : P.hv <= 170 ? 60 : P.hv <= 300 ? 125 : 250, tip: 'Underexcited it takes in about half of this.' },
     { k: 'tr', label: 'Step-up transformer', opts: [['own', 'Its own'], ['none', 'None, at the machine voltage']], def: (c, P) => P.hv > MACHINE_KV ? 'own' : 'none', when: P => P.hv <= MACHINE_KV },
     { k: 'ug', label: 'Machine voltage', unit: 'kV', min: 3, max: MACHINE_KV, step: 0.1, def: (c, P) => typicalKv(P.mvar), when: P => ownTx(P) },
     { k: 'tmva', label: 'Transformer rating', unit: 'MVA', min: 10, max: 700, step: 1, def: (c, P) => Math.ceil(P.mvar * 1.15 / 5) * 5, when: P => ownTx(P), tip: 'At least the rating of the machine.' },
