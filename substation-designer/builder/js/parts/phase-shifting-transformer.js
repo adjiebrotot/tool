@@ -7,9 +7,9 @@
    sides keep one length (symmetrical), or tan a where the voltage is added square to the source's (a
    quadrature booster). So much of the throughput is what its series winding carries, and its exciting
    winding as much again: each has the frame of a two-winding transformer of that rating (share, frame).
-   Against built ones: 1630 MVA 400 kV, 18 degrees, 780 t each of its two tanks (Terna, Rondissone; here 727);
-   2500 MVA 400 kV, 20 degrees, 905 t each (Amprion, Hanekenfaehr; here 1030); a 230 kV pair in California with
-   a range of 111 degrees, 264 and 283 t each without oil (Siemens Energy; here about 280).
+   Against built ones: 1630 MVA 400 kV, 18 degrees, 780 t each of its two tanks (Terna, Rondissone; here 640);
+   2500 MVA 400 kV, 20 degrees, 905 t each (Amprion, Hanekenfaehr; here 910); a 230 kV pair in California with
+   a range of 111 degrees, 264 and 283 t each without oil (Siemens Energy; here about 270).
 
    One tank or two. Two cores share a tank in the smaller ones (300 MVA 138 kV at 25 degrees), and from about
    200 kV, or some 150 MVA wound, they stand in two tanks: the series unit, with the S bushings along one long

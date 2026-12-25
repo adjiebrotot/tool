@@ -63,6 +63,14 @@ export const COMPONENTS = [
       { id: '200mva-220-110-33kv', label: '200 MVA 220/110/33 kV', P: { mva: 200, mvaM: 200, mvaL: 80, hv: 220, mv: 110, lv: 33 } },
       { id: '500mva-400-220-33kv', label: '500 MVA 400/220/33 kV', P: { mva: 500, mvaM: 500, mvaL: 150, hv: 400, mv: 220, lv: 33 } },
     ] },
+  { slug: 'phase-shifting-transformer', type: 'pst', name: 'Phase-shifting transformer', group: 'Transformers and reactive plant', since: '2026-12-25',
+    variants: [{ id: '', P: {} }], main: '200mva-132kv',
+    sizes: [
+      { id: '150mva-132kv-single-core', label: '150 MVA 132 kV, single core', P: { mva: 150, hv: 132, kind: 'hex' } },
+      { id: '200mva-132kv', label: '200 MVA 132 kV', P: { mva: 200, hv: 132 } },
+      { id: '500mva-220kv', label: '500 MVA 220 kV', P: { mva: 500, hv: 220 } },
+      { id: '1000mva-400kv', label: '1000 MVA 400 kV', P: { mva: 1000, hv: 400 } },
+    ] },
   { slug: 'shunt-reactor', type: 'reactor', name: 'Shunt reactor', group: 'Transformers and reactive plant',
     variants: [{ id: '', P: {} }], main: '50mvar-132kv',
     sizes: [

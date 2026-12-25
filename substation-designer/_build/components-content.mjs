@@ -249,6 +249,25 @@ export const CONTENT = {
       ['How much space does a 60 MVA 132/33/11 kV transformer need?', 'The tank is 6.65 × 3 m before its radiators, and the whole unit on its bund takes 8.9 × 13.45 m. It holds 30000 L of oil, so IEC 61936-1 asks for 10 m to the next transformer or a fire wall between them.'],
     ],
   },
+  'phase-shifting-transformer': {
+    kw: 'Phase-shifting transformer CAD model',
+    desc: 'A phase-shifting transformer with its source and load bushings, one or two tanks, tap changers, radiators and conservators on an oil bund, from 150 MVA 132 kV to 1000 MVA 400 kV.',
+    lead: 'A transformer in series with a line that turns the voltage angle between its two ends, up to 30 degrees either way in these sizes, and so sets how much power the line takes.',
+    about: [
+      'Power on a meshed network splits between parallel paths by their impedance, so one line can be full while the next is half empty. A phase-shifting transformer (PST) in one of them turns its voltage angle, which pushes power onto that path or off it. Both ends are at the same voltage. IEC/IEEE 60076-57-1202 calls them S, the source side, and L, the load side.',
+      'Most have two cores. The series unit adds a voltage to the line, and the exciting unit supplies that voltage and carries the tap changers and the neutral. At 132 kV the 200 MVA size has both in one tank. From 200 kV, or from about 150 MVA wound, they stand in two tanks side by side in one pit, joined by ducts that carry the leads between them under oil. The single core type is smaller and has no neutral.',
+      'The angle sets the size as much as the rating does. The cores of a symmetrical PST carry 2 sin(α/2) of the throughput: 52% at 30 degrees and all of it at 60. At 200 MVA and 132 kV that is 98 t with its oil for 10 degrees, 210 t for 30 and 391 t for 60.',
+      'In a layout it stands at the end of a bay on its S side. The L side goes on to a line gantry, a tower or a cable, or to a second bay in the same switchyard or in another at the same voltage. The checks find two sides at different voltages, and both sides on one busbar.',
+    ],
+    keys: ['ang', 'L', 'W', 'H', 'oil'],
+    faq: [
+      ['What is the difference between a phase-shifting transformer and a power transformer?', 'A power transformer joins two voltages. A phase-shifting transformer has the same voltage on both ends and changes the angle between them, so it stands in series with a line and steers the power through it.'],
+      ['What is a quadrature booster?', 'A phase-shifting transformer that adds its voltage square to the source voltage. The load side voltage then rises with the angle, by about 15% at 30 degrees. A symmetrical one keeps both ends the same length at every angle, and at 30 degrees its cores are about a tenth smaller.'],
+      ['How much power does one degree of phase shift move?', 'About V²/X times the sine of the angle, with X the reactance of the loop, the transformer included. At 400 kV and 20 Ω that is 140 MW for one degree.'],
+      ['How much space does a 500 MVA 220 kV phase-shifting transformer need?', 'Two tanks of 9.23 × 3.77 m, before their radiators, in one pit of 14.7 × 15.5 m. The two hold 215000 L of oil, so IEC 61936-1 asks for 15 m to the next transformer or a fire wall between them.'],
+      ['What protects a phase-shifting transformer?', 'Two differential relays, as IEEE C37.245 describes. 87P compares the currents at the S and L ends with the exciting unit\'s, and 87S compares the secondary circuits of the two units. Both are on the single line diagram when protection is shown.'],
+    ],
+  },
   'shunt-reactor': {
     kw: 'Shunt reactor CAD model',
     desc: 'An oil-immersed shunt reactor with radiators, conservator and bushings, on its oil bund.',
