@@ -150,6 +150,7 @@ def({
     zs.forEach((z, i) => {
       const zm = 1.32 + 0.25 * i, y = -half - 0.1 - 0.025 * i, x = xf - 0.02;
       gasMonitor(w, xf - 0.005, -half, zm, -1);
+      d.cylAx([xf - 0.09, -half, zm], [xf - 0.108, -half, zm], 0.012, 'brass');   // (the dial's stem)
       d.tube([[x, -half - 0.03, zm + 0.02], [x, y, zm + 0.06], [x, y, z - D.r * 0.5], [x + 0.02, -D.r * 0.85, z - D.r * 0.5]], 0.007, 'cu');
     });
     placard(w, [xf - 0.006, -half, 1.32 + 0.25 * n], [-1, 0, 0], 0.13, 0.09, 'np');
