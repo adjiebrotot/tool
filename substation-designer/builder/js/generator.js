@@ -374,7 +374,7 @@ export function generate(input, onValidated) {
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
-    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks), barUp: barUp(S, blocks, options.barUp) };
+    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks), barUp: barUp(blocks, options.barUp) };
   };
   let best = attempt(o);
   // Moving the yard cannot separate two leads attached to the same tank.
@@ -1279,8 +1279,8 @@ function transformerSize(S, blocks) {
 // How much higher than its voltage's height the main yard's busbars have to hang for the open blades
 // under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
 // (beside a transfer busbar the main one alone: the bypasses keep their room to the steel)
-function barUp(S, blocks, now) {
-  const short = blocks.filter(f => f.code === 'blade-up' && S.buses[f.ids[1]]?.yardId === S.yards[0].id).map(f => f.m[1] - f.m[0]);
+function barUp(blocks, now) {
+  const short = blocks.filter(f => f.code === 'blade-up').map(f => f.m[1] - f.m[0]);
   return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
 }
 
