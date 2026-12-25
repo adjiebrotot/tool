@@ -13,6 +13,7 @@ export const FOUND = {
   'wire': ['Conductors too close to another phase', 'Jarak konduktor ke fasa lain terlalu dekat'],
   'wire-steel': ['Conductors too close to steelwork', 'Jarak konduktor ke struktur baja terlalu dekat'],
   'blade': ['Open blade too close to the next phase', 'Pisau PMS yang terbuka terlalu dekat ke fasa sebelahnya'],
+  'blade-up': ['Open blade too close to a conductor above it', 'Pisau PMS yang terbuka terlalu dekat ke konduktor di atasnya'],
   'gantry-steel': ['Phase too close to the gantry steel', 'Jarak fasa ke struktur gantry terlalu dekat'],
   'portal-steel': ['Phase too close to the busbar portal', 'Jarak fasa ke portal busbar terlalu dekat'],
   'bay-gap': ['Neighbouring bays too close', 'Dua bay yang bersebelahan terlalu rapat'],

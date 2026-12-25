@@ -130,6 +130,30 @@ function segDist(p1, q1, p2, q2) {
   return Math.sqrt(dot(x, x));
 }
 
+/* A blade that opens upward (a vertical break's, a knee type's), against the conductors of the other
+   phases: along the way its tip or its knee goes, which the drawings show, with the head it carries
+   there. A conductor crossing low over it leaves room for the one that opens lower. */
+function bladeChecks(S, segments, names, add) {
+  for (const w of S.prims) {
+    const R = w.k === 'tube' && w.m === 'sym' && w.only2d && S.els[w.o];
+    if (!R || R.el.type !== 'ds' || !['vb', 'kn'].includes(R.P.variant)) continue;
+    const { F } = R, off = l => { const o = F.toWorld([0, F.ph[l.k], 0]); return Math.abs((w.pts[0][1] - o[1]) * Math.cos(F.yaw) - (w.pts[0][0] - o[0]) * Math.sin(F.yaw)); };
+    const l = R.live.reduce((a, b) => (off(b) < off(a) ? b : a)), zs = w.pts.map(p => p[2]), z1 = Math.max(...zs);
+    if (z1 < l.lowZ + 0.6 * (l.top - l.lowZ)) continue;            // (a jaw's or an earthing blade's way, lower down)
+    const head = Math.max(0.03, Math.min(0.4, l.top - z1));
+    let near = null;
+    for (const s of segments) {
+      if (!s.sf || s.term || s.yard === R.yard.id && s.p.phase === l.k) continue;
+      const need = Math.max(s.sf.Npp, S.yards.find(y => y.id === R.yard.id).sf.Npp) / 1000, m = need + head;
+      if ([0, 1, 2].some(i => s.lo[i] - m > Math.max(...w.pts.map(p => p[i])) || s.hi[i] + m < Math.min(...w.pts.map(p => p[i])))) continue;
+      for (let i = 1; i < w.pts.length; i++) { const gap = segDist(w.pts[i - 1], w.pts[i], s.a, s.b) - s.r - head; if (gap < need - 0.001 && gap < (near?.gap ?? Infinity)) near = { gap, need, o: s.p.o }; }
+    }
+    if (near) add('blade-up', 'error', [R.el.id, near.o], names(R.el.id) + ': open blade too close to ' + names(near.o),
+      'It comes within ' + Math.round(Math.max(0, near.gap) * 1000) + ' mm of another phase, under ' + Math.round(near.need * 1000) + ' mm. Raise the conductor' + (R.P.variant === 'vb' ? ', or use a knee type, which opens lower.' : ' or move it aside.'),
+      S.yards.find(y => y.id === R.yard.id).sf.ref, [Math.max(0, near.gap), near.need, 'mm', 'N']);
+  }
+}
+
 // Sweep the rendered wire segments (including each subconductor), not
 // phase centrelines. Keep the worst infringement per pair of owners.
 function wireChecks(S, bays, yards, names, add) {
@@ -168,6 +192,7 @@ function wireChecks(S, bays, yards, names, add) {
       reach = Math.max(reach, sf.N/1000, sf.Npp/1000);
     }
   });
+  bladeChecks(S, segments, names, add);
   segments.sort((a,b) => a.lo[0]-b.lo[0]);
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];

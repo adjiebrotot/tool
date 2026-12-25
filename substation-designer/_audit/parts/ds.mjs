@@ -2,6 +2,10 @@
    nothing stands clear of what carries it. mechanisms.mjs tests that nothing meets in the stroke. */
 import { assert, make, solid, box, near, CLASSES } from './lib.mjs';
 import { clearanceN } from '../../builder/js/classes.js';
+import { generate } from '../../builder/js/generator.js';
+import { normalise, figs } from '../../builder/js/model.js';
+import { layout } from '../../builder/js/layout.js';
+import { runChecks } from '../../builder/js/checks.js';
 
 const VARIANTS = ['cb', 'db', 'vb', 'pg', 'kn'], ONE = { ph: [0] };
 const ds = (variant, P = {}, kv = 132, o = ONE) => { const p = make('ds', { variant, ...P }, kv, o); return { ...p, s: solid(p) }; };
@@ -110,4 +114,15 @@ for (const v of VARIANTS) for (const kv of [33, 132, 400]) for (const state of [
   const G = groups(ds(v, { state, es: 'both', horns: 'bt', support: 'individual', ...P }, kv).s), hung = v === 'pg' && state === 'open';
   assert.equal(G.length, hung ? 2 : 1, `${v} ${kv} kV ${state} ${JSON.stringify(P)}: something stands clear, ${G.slice(1).map(g => g[0].k + ' ' + g[0].m + ' at ' + box(g).lo.map(x => x.toFixed(2))).join('; ')}`);
   if (hung) assert.ok(box(G[1]).lo[2] > box(G[0]).hi[2] + 1, 'the open gap under the busbar');
+}
+
+/* Under a low busbar a vertical break's open blade comes too near another phase where a knee type's
+   does not, and neither does under the height the Quick Builder gives it. */
+for (const [kv, low] of [[132, 2], [220, 2], [400, 1.5]]) {
+  const up = (variant, dz) => {
+    const d = normalise(generate({ kv, scheme: 'sbb', busType: 'strung', dsType: variant, lines: 2, txs: 0, spares: 0, lvMode: 'none' })), y = d.yards[0];
+    if (dz) y.fig.busZ = figs(y).busZ - dz;
+    return runChecks(layout(d), d).filter(f => f.code === 'blade-up').length;
+  };
+  assert.deepEqual([up('vb', 0), up('kn', 0), up('kn', low)], [0, 0, 0], kv + ' kV: a knee type clears a low busbar'); assert.ok(up('vb', low) > 0, kv + ' kV: a vertical break does not');
 }
