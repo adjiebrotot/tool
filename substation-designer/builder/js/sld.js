@@ -522,7 +522,7 @@ function analyse(bay) {
     for (const e of main) {
       if (e.x < xb0) { before.push(e); continue; }
       if (far) { if (!e.bus) after.push(e); continue; }
-      if (e.bus) { if (!core.length) lead.push(e); else far = e; }
+      if (e.bus) { if (!core.length && !isHyb(lead[lead.length - 1])) lead.push(e); else far = e; }   // (a hybrid module is a run of its own)
       else core.push(e);
     }
   }
