@@ -167,7 +167,7 @@ def phase0():
     if not run("0.1", "buildImports", "sys.path.append + import powerfactory", cp_import):
         # Without the module nothing else can run.
         info("FATAL: cannot import 'powerfactory'. Check API_PATH and that you")
-        info("are running PowerFactory's bundled Python (3.12 for PF 2024).")
+        info("are running PowerFactory's bundled Python (3.12 for PowerFactory 2024).")
         return False
 
     # --- 0.2  Connection  (mirrors buildPreparation) -----------------------
@@ -237,7 +237,7 @@ def phase0():
     # --- 0.4  Generated-script Python dependencies -------------------------
     #   The generated scripts always import pandas + numpy; matplotlib/tqdm/
     #   scipy/skopt are conditional on options. Missing ones break the script
-    #   even though the PF API is fine — so probe them here.
+    #   even though the PowerFactory API is fine — so probe them here.
     def cp_deps():
         required = ["pandas", "numpy"]
         optional = ["matplotlib", "tqdm", "scipy", "skopt"]
@@ -919,7 +919,7 @@ def phase7():
             for r in probe:
                 info(f"   row {r:>5}: GetValue(r,0)={res.GetValue(r, 0)!r}   "
                      f"GetValue(r,{sfcol})={res.GetValue(r, sfcol)!r}")
-            # Some PF builds expose the time axis at column index -1.
+            # Some PowerFactory builds expose the time axis at column index -1.
             try:
                 info(f"   GetValue(0,-1)={res.GetValue(0,-1)!r}  "
                      f"GetValue({nrow-1},-1)={res.GetValue(nrow-1,-1)!r}")

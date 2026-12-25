@@ -66,7 +66,7 @@ const TIP_OUTPUT_OBJ = {
 };
 const TIP_OUTPUT_ATTR = {
   attribute:  'Result variable key read by GetAttribute(), for example m:u1, c:loading or m:P.',
-  timeseries: 'Variable key from the PF result variable browser, for example m:u1 or m:I:bus1.',
+  timeseries: 'Variable key from the PowerFactory result variable browser, for example m:u1 or m:I:bus1.',
 };
 const TIP_METRIC = {
   maximum:          '<strong>Maximum:</strong> the highest value the signal reaches over the whole simulation window.',
@@ -344,7 +344,7 @@ async function fetchReferenceData() {
     }
   } catch (e) {
     if (badge) { badge.textContent = '⚠ Variable DB offline'; badge.className = 'ref-badge offline'; }
-    console.warn('PF reference data not loaded:', e.message);
+    console.warn('PowerFactory reference data not loaded:', e.message);
   }
 }
 
@@ -723,7 +723,7 @@ function getObjectSuggestions(typed, includeEvents = true) {
   return results.slice(0, 40);
 }
 
-// Extract PF class from an object query: "Grid.ElmTerm" → "ElmTerm", "Fault.EvtShc" → "EvtShc"
+// Extract PowerFactory class from an object query: "Grid.ElmTerm" → "ElmTerm", "Fault.EvtShc" → "EvtShc"
 function extractPfClass(objectQuery) {
   if (!objectQuery) return null;
   const m = objectQuery.match(/\.(Elm[A-Za-z0-9]+|Sta[A-Za-z0-9]+|Evt[A-Za-z0-9]+|Typ[A-Za-z0-9]+)\s*$/);

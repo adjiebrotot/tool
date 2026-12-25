@@ -12,23 +12,18 @@
 
 /* ── PSCAD Scripter ── */
 SharedAbbr.glossary('pscad-scripter', {
-  AC:    ['Alternating Current', 'a supply whose current reverses direction each cycle'],
   API:   ['Application Programming Interface', 'here, the PSCAD Automation Library a script drives PSCAD through'],
   CCT:   ['Critical Clearing Time', 'the longest a fault can last before the machines lose synchronism'],
-  DC:    ['Direct Current', 'a supply whose current flows one way'],
   DFT:   ['Discrete Fourier Transform', 'the sum that turns a window of a waveform into its harmonics'],
   EMT:   ['Electromagnetic Transient', 'a simulation of the instantaneous waveforms themselves, not of phasors'],
   EMTDC: ['Electromagnetic Transients including DC', 'the solver PSCAD compiles a case for and runs it on'],
   FFT:   ['Fast Fourier Transform', 'the quick way to compute a Discrete Fourier Transform'],
   FRT:   ['Fault Ride Through', 'staying connected and recovering through a fault, as a grid code requires'],
-  HV:    ['High Voltage'],
   HVDC:  ['High Voltage Direct Current', 'a DC link used to move bulk power or tie two AC systems together'],
-  LV:    ['Low Voltage'],
   LVRT:  ['Low Voltage Ride Through', 'the voltage against time curve a plant has to stay above through a fault'],
   MHI:   ['Manitoba Hydro International', 'the company that makes PSCAD and publishes its Automation Library'],
   MMC:   ['Modular Multilevel Converter', 'the converter most modern HVDC and large STATCOM schemes use'],
   PLL:   ['Phase Locked Loop', 'the control block a converter tracks the grid angle with'],
-  'p.u.': ['per unit', 'a quantity scaled against its rated base, so 1.0 is nameplate'],
   RMS:   ['Root Mean Square', 'the effective value of a waveform over a cycle, what a meter reads'],
   RoCoF: ['Rate of Change of Frequency', 'how fast the frequency moves, in Hz per second'],
   SG:    ['Synchronous Generator', 'the rotating machine most large power stations use'],
