@@ -209,9 +209,10 @@ function unit(P, D, G, o) {
 }
 
 /* A bushing that leans out towards s (1 the +x side, -1 the -x) by S.a: the upright one turned about a point
-   on its axis just over the cover, its turret rising out of a flanged collar */
+   on its axis just over the cover, its turret rising out of a flanged collar. The arcing horns face the middle
+   of the tank, clear of the conductor that comes in from outside */
 function leaning(g, x, y, z, kv, s, S, mat) {
-  const own = new Geo(), t = bushing(own, 0, 0, 0, kv, { mul: 1.12, mat, dir: [s, 0], ct: true }), d = new Detail(g), tr = trOf(kv), box = kv >= 66;
+  const own = new Geo(), t = bushing(own, 0, 0, 0, kv, { mul: 1.12, mat, dir: [-s, 0], ctDir: [s, 0], ct: true }), d = new Detail(g), tr = trOf(kv), box = kv >= 66;
   // (the bracket its current transformers' terminal box is held off the turret by)
   if (box) own.box(s * tr * 0.95, 0, thOf(kv) / 2 - 0.05, 0.16, 0.16, 0.1, 'cab');
   const c = Math.cos(S.a), k = Math.sin(S.a) * s, turn = v => [v[0] * c + v[2] * k, v[1], v[2] * c - v[0] * k];

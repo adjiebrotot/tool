@@ -978,7 +978,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         // Open bushings past a landing gantry: a slack span from the gantry's dead end over the
         // road, down to the bushing, the jumper loop under the beam on the bay side
         const a = last.ends[k], b = inv(bush[kk]);
-        push([a, b], 'span', { zMin, slack: 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t0: 0, t1: 1.0, keep: true } : null);
+        push([a, b], 'span', { zMin, slack: twoEnded(it.item.type) ? strainedAt(last.P, a, b) : 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t0: 0, t1: 1.0, keep: true } : null);
       } else if (at && w === 'hv') { const e = inv(bush[kk]), p = arch(at.pt, e); push(p || [at.pt, e], 'run', p ? null : down); }
       // An LV incomer with no landing gantry, to open bushings across the road, is drawn by cable
       // as it always was (a design made before the gantry keeps its drawing)
@@ -1076,6 +1076,11 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     }
   }
 
+  // The slack of a span that leaves its gantry (P) no steeper than the string it hangs from (line-gantry.js)
+  function strainedAt(P, a, b) {
+    const e = Math.max(0.5, P.strL), string = (0.15 + Math.min(1.4, 0.3 * e)) / e, chord = (a[2] - b[2]) / Math.max(0.5, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    return Math.min(0.012, Math.max(0.0005, (8 / 3) * ((string - chord) / 4) ** 2 * (string > chord)));
+  }
   /* A side of a phase-shifting transformer turned to the bay, ahead of where its run ends (a) and no
      further to the side than that: a conductor goes straight over to its bushings */
   function faces(it, w, a, dir) {
@@ -1109,7 +1114,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       const pts = roundedRun(path.filter((p, q) => !q || Math.hypot(...p.map((m, z) => m - path[q - 1][z])) > 0.02), 0.6), ov = (bay.runs && bay.runs[v.ru]) || {};
       cables.push({ pts, k: v.k, ru: v.ru, d: ov.d || 90, n: 1 });
       S.prims.push({ k: 'tube', pts, r: ov.d ? ov.d / 2000 : 0.045, m: 'cable', o: bay.id, ru: v.ru, L: 'cond', ck: 'cable' });
-      perK[v.k].runs.push({ ru: v.ru, pts: hang([top, inv(bush[j])], down), kind: 'run' });
+      const q = inv(bush[j]); perK[v.k].runs.push({ ru: v.ru, pts: arch(top, q) || hang([top, q], down), kind: 'run' });
     });
     return true;
   }
