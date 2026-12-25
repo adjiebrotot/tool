@@ -18,7 +18,10 @@
    turns back as far as the one below it turns (seq in geo.js), so the scissor rises and falls
    straight; its strips close on a copper tube hung in loops from the busbar, and opening they
    part first and then the arms fold nearly flat. Its pedestal is set so the busbar falls inside
-   the arms' reach (made from 72.5 kV).
+   the arms' reach (made from 72.5 kV). Knee type: a level arm of two halves joined by a knee. The
+   lower half stands up on its hinge and the other folds down beside it, both in the plane of the
+   insulators, so the jaw at its end draws straight back off the fixed contact and the switch rises
+   by about half its arm (Coelme OH, GE GW11, Siemens Energy KR).
 
    An integral earthing switch lies folded along the base frame, beside the column line, and
    rises to a fixed contact under the terminal it earths.
@@ -158,7 +161,8 @@ export function jaw(q, O, e, s, o) {
    dashed. The blade (a tube, radius r) carries six contact fingers that slide onto a copper bar
    as it comes upright, up to a stop; a spring in a barrel on its shaft balances its weight. Over
    40 kA (heavy) the bar is 31 mm thick, not 16, with a hood over the contact, and there are two
-   braids to the frame, not one (Hapam TEC). */
+   braids to the frame, not one (Hapam TEC). rest: how far in from the hinge the folded blade's rest
+   stands, where that is not 0.22 m from its end. */
 export function earthBlade(g, o) {
   const { xh, s, y, yc, zf1, zt, xs, closed, heavy, zpad } = o, zr = o.zr || zf1 + 0.16, rE = o.r || 0.026, only2 = q => { q.only2d = true; return q; };
   // The tip stops clear under the bracket its contact hangs from
@@ -174,7 +178,7 @@ export function earthBlade(g, o) {
   bolts(g, [[xh, yc + sy * 0.075, zr]], [0, sy, 0], 0.024);
   // The rest, a cradle that holds the folded blade (a short one by its contact block), on an arm off
   // the side of the frame
-  const short = Lb < 0.38, xr = xh - s * Math.max(0.16, Lb - 0.22), za = zf1 - 0.045, hw = short ? gap + 0.03 : rE + 0.005, zc0 = zr - (short ? 0.049 : rE + 0.001);
+  const short = Lb < 0.38, xr = xh - s * (o.rest || Math.max(0.16, Lb - 0.22)), za = zf1 - 0.045, hw = short ? gap + 0.03 : rE + 0.005, zc0 = zr - (short ? 0.049 : rE + 0.001);
   only2(g.box(xr, yc, zf1 + 0.03, 0.06, 0.1, zc0 - 0.003 - zf1 - 0.03, 'galv'));
   d.box(xr, (y + yc) / 2 + sy * 0.06, za, 0.05, Math.abs(yc - y) - 0.1, 0.008, 'galv');
   d.box(xr, yc, za, 0.05, 0.03, zc0 - 0.008 - za, 'galv');
@@ -232,8 +236,9 @@ export function girth(c, Ik, l) {
    out of line), a pointer on it that says open or closed, the socket for the hand crank on the side
    with its padlockable shutter, the crank in its clips below, the position indicator window and
    the control cables in their conduit (Acrastyle, Siemens Energy 3DV8, Hapam: manual or motor
-   operation, padlock, auxiliary switches). zb is the underside of the shaft's top bearing. */
-export function mechFittings(g, x, y, m, zb, open) {
+   operation, padlock, auxiliary switches). zb is the underside of the shaft's top bearing; turn -1
+   where the shaft opens the other way round. */
+export function mechFittings(g, x, y, m, zb, open, turn = 1) {
   const d = new Detail(g), zt = m.z + m.h + 0.04, xs = x + m.w / 2;
   d.cyl(x, y, zt + 0.075, 0.045, 0.03, 'galv');                                                  // shaft coupling
   boltCircle(g, [x, y, zt + 0.105], 0.032, 4, UP, 0.007);
@@ -250,7 +255,7 @@ export function mechFittings(g, x, y, m, zb, open) {
   }
   // The pointer, turning with the shaft over its two marks
   d.box(x, y, zt + 0.001, 0.2, 0.2, 0.003, 'steelw');
-  moving(g, open, { k: 'rot', p: [x, y, zt], a: UP, ang: QUARTER }, q => { new Detail(q).ext([x, y, zt + 0.106], UP, 0.005, [[0.03, -0.016], [0.1, -0.004], [0.1, 0.004], [0.03, 0.016]], 'warn', { u: [0, -1, 0] }); });
+  moving(g, open, { k: 'rot', p: [x, y, zt], a: UP, ang: turn * QUARTER }, q => { new Detail(q).ext([x, y, zt + 0.106], UP, 0.005, [[0.03, -0.016], [0.1, -0.004], [0.1, 0.004], [0.03, 0.016]], 'warn', { u: [0, -1, 0] }); });
   const zc = m.z + m.h * 0.62;
   d.cylAx([xs, y, zc], [xs + 0.035, y, zc], 0.03, 'steelw');                                    // hand crank socket
   d.box(xs + 0.006, y, zc - 0.1, 0.012, 0.07, 0.05, 'steelw');                                  // its shutter, padlocked
