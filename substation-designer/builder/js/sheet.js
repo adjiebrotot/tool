@@ -2658,7 +2658,7 @@ function legendRows(S, V, d) {
 function paramNote(R) {
   const P = R.P, tg = stateTag(R.el), st = tg === 'N.O.' ? ', normally open' : tg === 'N.C.' ? ', normally closed' : '';
   if (R.el.type === 'ds') {
-    const kind = { cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant];
+    const kind = { cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph', kn: 'knee type' }[P.variant];
     const closed = [P.earthA === 'closed' && 'bus', P.earthB === 'closed' && 'line'].filter(Boolean);
     const earth = closed.length ? ', ' + closed.join(' and ') + ' earth closed' : P.es !== 'none' ? ', earthing switch' : '';
     return ', ' + kind + st + earth;

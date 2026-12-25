@@ -33,7 +33,7 @@ export function schedule(S, d) {
     const P = R.P, y = R.yard || {}, kv = R.c.kv;
     const parts = [];
     if (R.el.type === 'ds') {
-      parts.push(({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant]));
+      parts.push(({ cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph', kn: 'knee type' }[P.variant]));
       if (P.es === 'a' || P.es === 'both') parts.push('bus side earth ' + P.earthA);
       if (P.es === 'b' || P.es === 'both') parts.push('line side earth ' + P.earthB);
     }

@@ -33,7 +33,7 @@ import { PG_REACH, colR, column, moving, mechBox, rod, ES_G, UP, QUARTER, sweep,
    turns flat across the bay, a vertical break one stands up, a knee type's folds up between its own
    shields). The generator picks a variant by the same figures. */
 export function bladeReach(P, c) {
-  if (P.variant === 'kn') { const w = loopY(P, c) + 0.03; return { reach: Math.max(0.17, w), halfW: Math.max(0.17, w) }; }
+  if (P.variant === 'kn') { const w = loopY(P, c) + 0.03; return { reach: Math.max(0.175, w), halfW: Math.max(0.175, w) }; }
   const reach = P.variant === 'vb' ? 0.25 : P.variant === 'db' ? P.A / 2 + 0.05 : P.A / 2 + 0.1;
   return { reach, halfW: c.Um >= 300 ? 0.34 : 0.15 };
 }

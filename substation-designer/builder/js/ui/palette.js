@@ -25,7 +25,7 @@ const DESC = {
   yard: ['', 'switchyard voltage level'],
   cb: ['', 'breaker CB circuit SF6 pole'],
   cbdt: ['Carries its own CTs.', 'breaker dead tank bushings earthed'],
-  ds: ['', 'isolator disconnector centre double vertical break pantograph'],
+  ds: ['', 'isolator disconnector centre double vertical break pantograph knee'],
   es: ['Freestanding, for a point no disconnector earths.', 'earth ground support'],
   ct: ['', 'CT current'],
   vt: ['', 'VT PT potential inductive'],

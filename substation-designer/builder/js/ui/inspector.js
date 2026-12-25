@@ -38,7 +38,7 @@ const R3 = v => Math.round(v * 1000) / 1000;
 // What a switchboard panel takes (rules.js INDOOR_EQ)
 const DESIG_TIP = 'Letter code of DIN 40719-2.';
 const PANEL_PARTS = ['cb', 'ds', 'es', 'ct', 'vt', 'sa', 'cse'];
-const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
+const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)'], ['kn', 'Knee type']];
 const FIG = [
   ['W', 'Bay width', 'm'],
   ['p', 'Phase spacing in a bay', 'm', 'Centre to centre. Open blades still need the phase to phase clearance.'],

@@ -1,8 +1,9 @@
 /* The disconnector's parameters, each doing what it does in life, and the piece holding together:
    nothing stands clear of what carries it. mechanisms.mjs tests that nothing meets in the stroke. */
-import { assert, make, solid, box, near } from './lib.mjs';
+import { assert, make, solid, box, near, CLASSES } from './lib.mjs';
+import { clearanceN } from '../../builder/js/classes.js';
 
-const VARIANTS = ['cb', 'db', 'vb', 'pg'], ONE = { ph: [0] };
+const VARIANTS = ['cb', 'db', 'vb', 'pg', 'kn'], ONE = { ph: [0] };
 const ds = (variant, P = {}, kv = 132, o = ONE) => { const p = make('ds', { variant, ...P }, kv, o); return { ...p, s: solid(p) }; };
 const cu = p => p.s.filter(q => q.m === 'cu' && q.only3d), ins = p => p.s.filter(q => q.k === 'ins');
 // Contact fingers: copper strips 21.8 mm wide (at the usual pitch), and the blade's or arm's tube
@@ -11,15 +12,29 @@ const blade = p => Math.max(...p.s.filter(q => q.k === 'tube' && q.m === 'alu').
 const high = p => box(p.s).hi[2], size = (q, i) => box([q]).size[i];
 
 // Type: its columns, and a current path that joins its two terminals
-for (const [v, n] of [['cb', 2], ['db', 3], ['vb', 3], ['pg', 2]]) assert.equal(ins(ds(v)).length, n, v + ' columns');
+for (const [v, n] of [['cb', 2], ['db', 3], ['vb', 3], ['pg', 2], ['kn', 3]]) assert.equal(ins(ds(v)).length, n, v + ' columns');
 
-// Position: a centre or double break turns flat across the bay, a vertical break stands up, a pantograph folds down off its busbar
+// Position: a centre or double break turns flat across the bay, a vertical break stands up, a pantograph folds down off its busbar, a knee type folds up beside itself
 for (const v of ['cb', 'db']) {
   const shut = box(ds(v).s.filter(q => q.k === 'tube' && q.m === 'alu')), open = box(ds(v, { state: 'open' }).s.filter(q => q.k === 'tube' && q.m === 'alu'));
   assert.ok(shut.size[0] > 1 && shut.size[1] < 0.2 && open.size[1] > 0.6, v + ' turns across the bay');
   near(shut.hi[2], open.hi[2], 0.01, v + ' stays level');
 }
 near(high(ds('vb', { state: 'open' })) - high(ds('vb')), 1.5, 0.35, 'a vertical break stands its blade up');
+/* A knee type's folded arm stands 0.55 to 0.85 of the way a vertical break's blade does (Coelme OH, GE
+   GW11A), in its insulators' plane and on their side of the break, and the open gap holds the isolating
+   distance at any rating: 1.15 times N to 245 kV, N above. */
+for (const { kv } of CLASSES) {
+  const over = v => { const p = ds(v, { state: 'open' }, kv); return p.live[0].top - p.live[0].lowZ; };
+  assert.ok(over('kn') > 0.55 * over('vb') && over('kn') < 0.85 * over('vb'), kv + ' kV: a knee type folds lower than a vertical break');
+  for (const P of [{}, { Ir: 4000, Ik: 63 }, { horns: 'bt' }]) {
+    const p = ds('kn', { state: 'open', ...P }, kv), l = p.live[0], arm = box(p.s.filter(q => q.mv && q.mv.k === 'seq' && box([q]).lo[2] > l.lowZ));
+    assert.ok(arm.hi[1] <= l.halfW + 1e-9 && arm.lo[1] >= -l.halfW - 1e-9 && arm.hi[2] <= l.top + 1e-6, kv + ' kV: the arm keeps within its reach');
+    // (the far side: what stands still and live past the middle, its horn too)
+    const far = box(p.s.filter(q => !q.mv && ['alu', 'cu'].includes(q.m) && box([q]).lo[2] > l.lowZ - 0.13 && box([q]).lo[0] > 0)).lo[0], N = clearanceN(p.c.Um, p.c.LI, p.c.SI).pe / 1000;
+    assert.ok(far - arm.hi[0] >= N * (kv <= 220 ? 1.15 : 1) - 0.005, `${kv} kV ${JSON.stringify(P)}: an open gap of ${(far - arm.hi[0]).toFixed(2)} m`);
+  }
+}
 {
   const top = p => box(p.s.filter(q => q.k === 'tube' && q.m === 'alu')).hi[2], bar = p => p.s.find(q => q.k === 'cyl' && q.m === 'cu').p[2];
   const a = ds('pg'), b = ds('pg', { state: 'open' });
@@ -32,10 +47,10 @@ for (const v of VARIANTS) {
   const p = ds(v, { insH: 2 }); near(p.live[0].lowZ - p.live[0].insBase, 2, 1e-9, v + ' insulator height');
   near(ins(p).filter(q => q.p[0] === ins(p)[0].p[0]).reduce((s, q) => s + q.len + 0.08, 0), 2, 1e-6, v + ' insulator column');
 }
-for (const v of ['cb', 'db', 'vb']) { const x = ins(ds(v, { A: 2 })).map(q => q.p[0]); near(Math.max(...x) - Math.min(...x), 2, 1e-9, v + ' column spacing'); near(blade(ds(v, { A: 2 })), blade(ds(v, { A: 3 })), 1e-9); }
+for (const v of ['cb', 'db', 'vb', 'kn']) { const x = ins(ds(v, { A: 2 })).map(q => q.p[0]); near(Math.max(...x) - Math.min(...x), 2, 1e-9, v + ' column spacing'); near(blade(ds(v, { A: 2 })), blade(ds(v, { A: 3 })), 1e-9); }
 
 // Earthing switches: none, on the side asked for, or both; closed, the blade stands up under its terminal
-for (const v of ['cb', 'db', 'vb']) {
+for (const v of ['cb', 'db', 'vb', 'kn']) {
   const shafts = p => p.s.filter(q => q.k === 'tube' && q.m === 'cu').map(q => Math.sign(q.pts[0][0]));   // its braids
   assert.deepEqual(['none', 'a', 'b', 'both'].map(es => shafts(ds(v, { es })).join()), ['', '-1', '1', '-1,1'], v + ' earthing switch sides');
   const up = (P, s) => ds(v, { es: 'both', state: 'open', ...P }).s.some(q => q.k === 'tube' && q.m === 'alu' && q.pts[0][0] === q.pts[1][0] && Math.sign(q.pts[0][0]) === s && Math.abs(q.pts[0][2] - q.pts[1][2]) > 0.5 && Math.abs(q.pts[0][1]) > 0.15);
@@ -43,14 +58,14 @@ for (const v of ['cb', 'db', 'vb']) {
 }
 
 // Arcing horns: a pair at every break, the closed pair crossing one over the other
-for (const [v, n] of [['cb', 2], ['db', 4], ['vb', 2]]) {
+for (const [v, n] of [['cb', 2], ['db', 4], ['vb', 2], ['kn', 2]]) {
   const horn = p => p.s.filter(q => q.k === 'tube' && q.m === 'cu' && q.r === 0.012);
   assert.equal(horn(ds(v)).length, 0); assert.equal(horn(ds(v, { horns: 'bt' })).length, n, v + ' horns');
 }
 
 /* Rated current: 4 fingers at 1600 A, 6 at 2500, 10 at 3150, 12 at 4000 (Hapam SGF), a thicker tube
    and a terminal pad with more bolts. */
-for (const v of ['cb', 'vb']) assert.deepEqual([1600, 2500, 3150, 4000].map(Ir => fingers(ds(v, { Ir }))), [4, 6, 10, 12], v + ' fingers by rated current');
+for (const v of ['cb', 'vb', 'kn']) assert.deepEqual([1600, 2500, 3150, 4000].map(Ir => fingers(ds(v, { Ir }))), [4, 6, 10, 12], v + ' fingers by rated current');
 assert.deepEqual([1600, 2500, 3150, 4000].map(Ir => fingers(ds('db', { Ir }))), [8, 12, 20, 24], 'two contacts on a double break');
 for (const v of VARIANTS) {
   assert.ok(blade(ds(v, { Ir: 4000 })) > blade(ds(v)) && blade(ds(v)) > blade(ds(v, { Ir: 1250 })), v + ' tube by rated current');
@@ -61,7 +76,8 @@ for (const v of VARIANTS) {
 /* Short-time current: a finger for every 12.5 kA at least, stouter insulators for the force between
    the phases, and a stouter earthing blade with a second braid over 40 kA. */
 assert.deepEqual([25, 50, 63, 80].map(Ik => fingers(ds('cb', { Ir: 1250, Ik }))), [4, 4, 6, 8], 'fingers by short-time current');
-for (const v of VARIANTS) { const r = Ik => ins(ds(v, { Ik }))[0].r; assert.ok(r(25) < r(40) && r(40) < r(63), v + ' insulators by short-time current'); }
+for (const v of VARIANTS) { const r = Ik => ins(ds(v, { Ik })).at(v === 'kn' ? -1 : 0).r;   // (a knee type's first only turns)
+  assert.ok(r(25) < r(40) && r(40) < r(63), v + ' insulators by short-time current'); }
 {
   const braid = Ik => ds('cb', { es: 'a', Ik }).s.filter(q => q.k === 'tube' && q.m === 'cu').length, r = Ik => Math.max(...ds('cb', { es: 'a', Ik }).s.filter(q => q.k === 'tube' && q.m === 'alu' && Math.abs(q.pts[0][1]) > 0.15).map(q => q.r));
   assert.deepEqual([40, 50, 63].map(braid), [1, 2, 2]); assert.ok(r(25) < r(63), 'the earthing blade by short-time current');

@@ -72,8 +72,8 @@ for (const cooling of ['ONAF', 'OFAF']) {
   assert.equal(fans.length, 8);
   assert.ok(fans.every(q => q.only3d && Math.abs(q.a[0]) === 1 && Math.abs(q.c[0]) > 1));
 }
-for (const variant of ['cb', 'db', 'vb', 'pg']) {
-  const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv && q.p);
+for (const variant of ['cb', 'db', 'vb', 'pg', 'kn']) {
+  const q = make('ds', { variant }).prims.find(q => q.only3d && q.mv && q.p && distance(movePrim(q, q.mv, 0, 1).p, q.p) > 0.01);   // (not a hub on its own shaft)
   assert.ok(q, variant + ' moving fittings');
   const [fitting] = place([q], [2, -1, 3], 0.83);
   const open = movePrim(fitting, fitting.mv, 0, 1);
@@ -111,7 +111,7 @@ for (const state of ['closed', 'open']) {
     }
   }
 }
-for (const variant of ['cb', 'db', 'vb', 'pg']) {
+for (const variant of ['cb', 'db', 'vb', 'pg', 'kn']) {
   const closed = make('ds', { variant }), open = make('ds', { variant, state: 'open' });
   assert.deepEqual(open.term, closed.term);
   assert.notDeepEqual(open.prims.filter(q => q.mv).map(q => q.pts), closed.prims.filter(q => q.mv).map(q => q.pts));

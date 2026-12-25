@@ -197,7 +197,7 @@ const basis = t => BASIS_ID.reduce((s, [re, b]) => s.replace(re, b), t);
 // Texts the sheets put together, whole. Each takes the match and gives the Indonesian.
 // The 16 points of the compass, as Indonesian drawings shorten them (utara, timur, selatan, barat)
 const ID_COMPASS = { N: 'U', NNE: 'UTL', NE: 'TL', ENE: 'TTL', E: 'T', ESE: 'TTg', SE: 'Tg', SSE: 'STg', S: 'S', SSW: 'SBD', SW: 'BD', WSW: 'BBD', W: 'B', WNW: 'BBL', NW: 'BL', NNW: 'UBL' };
-const SWITCH_ID = { 'centre break': ' tipe center break', 'double break': ' tipe double break', 'vertical break': ' tipe vertical break', pantograph: ' tipe pantograf',
+const SWITCH_ID = { 'centre break': ' tipe center break', 'double break': ' tipe double break', 'vertical break': ' tipe vertical break', pantograph: ' tipe pantograf', 'knee type': ' tipe knee',
   'i-type': ', tipe I', 't-type': ', tipe T', 'four breaks': ', empat ruang pemutus per fasa', vacuum: ', vakum', 'normally open': ', normal terbuka', 'normally closed': ', normal tertutup',
   'earthing switch': ' dengan pemisah tanah', 'bus earth closed': ', pemisah tanah sisi busbar tertutup', 'line earth closed': ', pemisah tanah sisi penghantar tertutup',
   'bus and line earth closed': ', pemisah tanah sisi busbar dan sisi penghantar tertutup' };
@@ -253,7 +253,7 @@ const ID_PATTERNS = [
     (/not shown/i.test(m[2]) ? 'Grid pentanahan tidak digambar.' : m[2].replace(/^the earth grid \((IEEE \S+)\) is shown chain-dotted (\S+) m below FGL, under (\S+) mm of crushed rock\.$/i, 'Grid pentanahan ($1) digambar dengan garis strip-titik pada kedalaman $2 m dari FGL, di bawah lapisan batu pecah setebal $3 mm.'))],
   [/^symbols to (.+?)\. designations as on the plan\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah.'],
   // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
-  [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
+  [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|knee type|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
     m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
   // An item and what the project does with it
   [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],

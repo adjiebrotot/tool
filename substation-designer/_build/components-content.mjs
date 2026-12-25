@@ -42,12 +42,12 @@ export const CONTENT = {
   },
   disconnector: {
     kw: 'Disconnector CAD model',
-    desc: 'Centre break, double break, vertical break and pantograph disconnectors, with insulator columns, base frame, mechanism and an earthing blade option.',
-    lead: 'Four kinds of outdoor disconnector, each with its insulator columns, current path, base frame, motor mechanism and support, at any voltage class from 33 to 500 kV.',
+    desc: 'Centre break, double break, vertical break, pantograph and knee type disconnectors, with insulators, base frame, mechanism and earthing blade option.',
+    lead: 'Five kinds of outdoor disconnector, each with its insulator columns, current path, base frame, motor mechanism and support, at any voltage class from 33 to 500 kV.',
     about: [
       'A disconnector (an isolator) opens a circuit with no load on it, to give a visible gap for maintenance. It is designated Q1, Q2 or Q9 in a bay, and an earthing switch is often built onto the same frame. IEC 62271-102 covers both.',
-      'The column spacing, insulator height and overall height follow a maker\'s published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.50 m of insulator for a centre break. The double break uses 2.13 m and 1.43 m respectively.',
-      'Arcing horns are an option on the three turning types: a copper horn on each side of every break, so the arc from a bus transfer, or from the small charging current of an unloaded busbar, burns on the horns and not on the contacts. With an earthing blade, one key passes between the main mechanism and the earthing drive, and it only turns out of the main lock once the main blades are open.',
+      'The column spacing, insulator height and overall height follow a maker\'s published table, interpolated by the highest voltage for equipment Um. At 132 kV (Um 145 kV) that is 1.7 m between columns and 1.50 m of insulator for a centre break. The double break uses 2.13 m and 1.43 m respectively. The knee type takes 2.19 m over its three columns.',
+      'Arcing horns are an option on every type but the pantograph: a copper horn on each side of every break, so the arc from a bus transfer, or from the small charging current of an unloaded busbar, burns on the horns and not on the contacts. With an earthing blade, one key passes between the main mechanism and the earthing drive, and it only turns out of the main lock once the main blades are open.',
       'The rated current sets the number of contact fingers, the blade tube and the terminal pads. The short-time current sets how stout the post insulators are, since the force between the phases goes with its square, and above 40 kA the earthing blade gets a second braid.',
     ],
     variants: {
@@ -55,11 +55,12 @@ export const CONTENT = {
       'double-break': 'A centre column turns one blade that opens at both ends. Three columns, two gaps, and a narrower swing than a centre break.',
       'vertical-break': 'The blade is hinged on one column. An operating insulator beside it turns a crank that lifts the blade upright, helped by a spring. It takes the least room across the bay.',
       pantograph: 'Two scissors side by side, whose upper arms cross and close on a copper tube hung from the busbar above. Used under a busbar to save a bay\'s length.',
+      'knee-type': 'An arm in two halves with a knee between them. It folds up over its own insulators and stands about two thirds as high as an open vertical break, for a place under a busbar or a crossing conductor.',
     },
     keys: ['supH', 'insH', 'A'],
     faq: [
       ['What is the difference between a disconnector and a circuit breaker?', 'A circuit breaker interrupts load and fault current. A disconnector only opens a circuit that carries no current, to give a visible isolation gap, so it is opened after the breaker and closed before it.'],
-      ['Which disconnector type takes the least space?', 'Across the bay, the vertical break: its blade lifts upright instead of swinging sideways. Along the bay, the pantograph: it sits under the busbar and needs no span of its own.'],
+      ['Which disconnector type takes the least space?', 'Across the bay, the vertical break and the knee type: their arms lift upright instead of swinging sideways, the knee type\'s to about two thirds of the height. Along the bay, the pantograph: it sits under the busbar and needs no span of its own.'],
       ['Is a disconnector the same as an isolator?', 'Yes. IEC calls it a disconnector; isolator is the older British and Indian name for the same switch.'],
     ],
   },
