@@ -12,7 +12,8 @@
 //
 // A Quick Utility (a page that loads quick-utility.css) has no "What this assumes": its
 // questions are a list of <details> under the bottom ad, each answer folded, written where
-// the page keeps the faq markers (inside the drawer on a full-page tool).
+// the page keeps the faq markers (inside the drawer on a full-page tool). So are the questions of
+// a tool's front page that carries the markers (cable-designer-simulator/).
 //
 // Why static: the assumptions list is drawn by script from the reader's plan, so a crawler
 // that does not run JavaScript sees an empty card. The questions are written into the HTML,
@@ -36,6 +37,8 @@ const TITLE = { en: 'Questions', id: 'Pertanyaan' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const isUtility = (html) => /quick-utility\.css/.test(html);
+// A tool's front page (the Cable Designer's) has no "What this assumes" either, only the markers.
+const isFront = (html) => !/class="assumes-card\b/.test(html) && html.includes(START);
 
 // Every page with a "What this assumes" card, and every Quick Utility, as a path from the
 // root ending in '/'.
@@ -48,7 +51,7 @@ export function faqPages() {
       if (statSync(p).isDirectory()) { walk(p); continue; }
       if (name !== 'index.html') continue;
       const html = readFileSync(p, 'utf8');
-      if (/class="assumes-card\b/.test(html) || isUtility(html))
+      if (/class="assumes-card\b/.test(html) || isUtility(html) || isFront(html))
         out.push(relative(ROOT, dir).split('\\').join('/') + '/');
     }
   })(ROOT);
@@ -110,7 +113,7 @@ const isFaqLd = (body) => { try { return JSON.parse(body)['@type'] === 'FAQPage'
 export function applyFaq(html, page) {
   const f = load(page);
   if (!f) return html;
-  const block = (isUtility(html) ? utilityCard : card)(f.items, f.title);
+  const block = (isUtility(html) || isFront(html) ? utilityCard : card)(f.items, f.title);
   if (BLOCK_RE.test(html)) html = html.replace(BLOCK_RE, () => block);
   else {
     const m = html.match(/<section class="assumes-card\b[\s\S]*?<\/section>\n/);

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cable Designer &amp; Simulator: Ampacity and Fields by FEM</title>
+<meta name="description" content="Design a power cable layer by layer, lay it in soil, ducts, air, a tunnel or the seabed, and get its ampacity, temperature and magnetic field by the finite element method. Free.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cable Designer &amp; Simulator">
+<meta property="og:description" content="Draw a cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the seabed, and solve their temperature, magnetic and electric fields by finite elements, beside IEC 60287.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:locale" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cable Designer &amp; Simulator">
+<meta name="twitter:description" content="Draw a cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the seabed, and solve their temperature, magnetic and electric fields by finite elements, beside IEC 60287.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Cable Designer & Simulator",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/",
+  "description": "Design a power cable from its conductor to its jacket, group cables into circuits, and lay them in soil, ducts, a trench, a trough, open air, a tunnel or the seabed. The tool meshes the cross-section and solves the magnetic, thermal and electric fields by the finite element method, finds each circuit's ampacity, and sets the result beside IEC 60287. It also covers the daily load cycle, emergency overload, short circuit and cables that cross other circuits or hot pipes.",
+  "applicationCategory": "DesignApplication",
+  "applicationSubCategory": "Power cable ampacity",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-26",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "inLanguage": "en",
+  "alternateName": [
+    "Cable Ampacity Calculator",
+    "Underground Cable FEM Simulator",
+    "Power Cable Cross-Section Designer"
+  ],
+  "keywords": "cable ampacity calculator, underground cable rating, IEC 60287 calculator, cable FEM simulation, duct bank ampacity, cable magnetic field, sheath losses, subsea cable rating, HVDC cable rating, cable crossing derating, cable cross-section drawing",
+  "featureList": [
+    "19 cable templates from 0.6/1 kV to 400 kV AC and 320 kV HVDC, every layer editable",
+    "Cross-section and stripped side view of the cable, drawn to scale while it is edited",
+    "Single-core and multi-core cables in flat, trefoil, vertical or free positions, dragged on a drawing to scale",
+    "Buried, open air, tunnel and subsea installations, with soil layers and soil that dries out",
+    "Ducts, duct banks, backfill, troughs, steel casings, raceways, shield plates, earth conductors, heat sources and hot pipes",
+    "Finite element magnetic, thermal and electric fields with skin effect, proximity effect and sheath, armour and pipe losses",
+    "Ampacity of every circuit at once, or temperatures from given currents",
+    "Daily load cycle, emergency overload and short circuit",
+    "Crossings with other circuits, pipes and heat sources at any angle",
+    "Every result beside the same figure by IEC 60287",
+    "PNG, SVG and CSV exports, a design file and a link that opens the design"
+  ],
+  "hasPart": [
+    {
+      "@type": "WebApplication",
+      "name": "Cable Designer & Simulator canvas",
+      "url": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/"
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to use the Cable Designer & Simulator",
+      "url": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/"
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is this a replacement for CYMCAP?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It is a simplified tool in the same spirit, for concept work, teaching and a second opinion. It solves the cross-section by finite elements, adds the daily cycle, emergency overload, short circuit and crossings, and shows IEC 60287 beside the result. It leaves out joints and terminations, cable forces, a library of makers' cables and a record of how a study was approved. A final rating still needs the data sheet and an engineer's review."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the finite element result differ from IEC 60287?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For cables in uniform soil the two agree within about 1%. They part where the standard simplifies: it spaces heat evenly round a trefoil, uses fitted formulas for sheath and armour losses, and turns a duct bank or backfill into an equivalent soil. The finite element model solves the drawn shape instead. A gap of several percent on a three-core armoured cable or a crowded bank is expected, and the Results tab shows which quantity causes it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are cable crossings handled?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Add a crossing from Components and set what crosses: another circuit, pipes or a heat source, with its depth and angle. The tool works out how far the extra heat spreads along the conductor, in the way of IEC 60287-3-3, and lowers the ampacity until the hottest point meets its limit. The Crossing view draws the plan and the conductor temperature along the route. The soil around the crossing counts as uniform."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can it show soil drying out around hot cables?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Turn on Soil dries out in the Scene tab and give the critical temperature and the dry resistivity. Wherever the soil passes that temperature it takes the dry value, and the solution repeats until the boundary settles. With it off, the soil keeps one resistivity however hot the jacket gets, which is optimistic for a cable that runs near its limit all day."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What are the cable templates based on?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../logos/logo.svg">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../logos/apple-touch-icon.png">
+<script src="../pwa.js" defer></script>
+<link rel="preload" href="../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/hero-thermal.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../dark.css">
+<link rel="stylesheet" href="../light.css">
+<link rel="stylesheet" href="../shared.css?v=20261225">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../theme.js"></script>
+<div class="container cdl">
+  <nav class="cdl-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/">←<span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+    <div class="cdl-top-r">
+      <a class="btn-theme lang-toggle" id="langToggle" href="id/" hreflang="id" title="Bahasa Indonesia">ID</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <section class="cdl-hero" aria-labelledby="cdlTitle">
+      <div class="cdl-copy">
+        <h1 id="cdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg>Cable Designer &amp; Simulator</h1>
+        <p class="cdl-lead">Draw a power cable layer by layer, lay it in the ground, in air or under the sea, and find its ampacity by the finite element method.</p>
+        <a class="btn-primary cdl-cta" href="builder/">Open the designer</a>
+        <p class="cdl-alt">or read <a href="guides/">the guide</a></p>
+      </div>
+      <figure class="cdl-stage">
+        <div class="cdl-shot cdl-heat"><img src="img/hero-thermal.webp" width="1400" height="857" alt="Temperature around two 150 kV circuits in a 2 by 3 concrete duct bank: isotherms from 20 °C at the ground to 90 °C in the middle conductors" fetchpriority="high"></div>
+        <div class="cdl-shot cdl-mag"><img src="img/hero-magnetic.webp" width="560" height="595" alt="The magnetic field and flux lines around a trefoil" loading="lazy"><span class="cdl-chip">Magnetic field</span></div>
+        <div class="cdl-shot cdl-cut"><img src="img/hero-cable.webp" width="1320" height="425" alt="A 132 kV XLPE cable cut across, and from the side with each layer cut back: jacket, aluminium sheath, insulation screen, insulation, conductor screen, copper conductor" loading="lazy"></div>
+      </figure>
+    </section>
+
+    <ol class="cdl-steps" aria-label="How it works">
+      <li><span class="cdl-n" aria-hidden="true">1</span><div><h2>Build the cable</h2><p>Start from one of 19 templates, 0.6/1 kV to 400 kV, and change any layer.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">2</span><div><h2>Lay it out</h2><p>Drag circuits, ducts, backfill and pipes on a drawing to scale.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">3</span><div><h2>Simulate</h2><p>Ampacity, temperature, magnetic and electric fields, losses and crossings.</p></div></li>
+    </ol>
+
+    <section class="card cdl-sec" aria-labelledby="cdlReady">
+      <div class="cdl-head">
+        <h2 id="cdlReady">Start from a ready layout</h2>
+        <a href="guides/#start">How to start →</a>
+      </div>
+      <ul class="cdl-ready">
+        <li><a href="builder/#load&amp;v=1&amp;qs=flat132"><img src="img/flat132.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV, flat</b><span>Single point bonded</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=trefoil132"><img src="img/trefoil132.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV, two trefoils</b><span>Bonded at both ends</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=bank150"><img src="img/bank150.webp" alt="" loading="lazy" width="640" height="400"><b>150 kV duct bank</b><span>Two circuits, 2 × 3</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=trench33"><img src="img/trench33.webp" alt="" loading="lazy" width="640" height="400"><b>33 kV three-core</b><span>Selected backfill</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=ladder33"><img src="img/ladder33.webp" alt="" loading="lazy" width="640" height="400"><b>33 kV on a ladder</b><span>Open air</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=tunnel400"><img src="img/tunnel400.webp" alt="" loading="lazy" width="640" height="400"><b>400 kV tunnel</b><span>Forced ventilation</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=export220"><img src="img/export220.webp" alt="" loading="lazy" width="640" height="400"><b>220 kV export cable</b><span>Under the seabed</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=hvdc320"><img src="img/hvdc320.webp" alt="" loading="lazy" width="640" height="400"><b>±320 kV HVDC pair</b><span>Field inversion</span></a></li>
+        <li><a href="builder/#load&amp;v=1&amp;qs=crossing"><img src="img/crossing.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV over a steam pipe</b><span>A crossing</span></a></li>
+      </ul>
+    </section>
+
+    <!-- Display ad (Display 3): between the two content cards, below the hero and its button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="card cdl-sec" aria-labelledby="cdlClose">
+      <div class="cdl-head">
+        <h2 id="cdlClose">Checked against published ratings</h2>
+        <a href="guides/#accuracy">Every comparison →</a>
+      </div>
+      <div class="cdl-scroll"><table class="cdl-t">
+        <thead><tr><th scope="col">Case in CIGRE TB 880</th><th scope="col">Published, A</th><th scope="col">This tool, A</th><th scope="col">Difference</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">132 kV trefoil, single point bonded</th><td>886</td><td>885</td><td>−0.1%</td></tr>
+          <tr><th scope="row">The same, bonded at both ends</th><td>803</td><td>809</td><td>+0.7%</td></tr>
+          <tr><th scope="row">The same cables in buried ducts</th><td>680</td><td>676</td><td>−0.6%</td></tr>
+          <tr><th scope="row">±320 kV HVDC pair at 70 °C</th><td>2,311</td><td>2,312</td><td>0.0%</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cdl-note">Sixteen more scenes, from steam pipes to armoured export cables, were solved a second time with Gmsh and scikit-fem. The two agree within 0.25% on current.</p>
+    </section>
+
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <details>
+      <summary><h3>Is this a replacement for CYMCAP?</h3></summary>
+      <p>No. It is a simplified tool in the same spirit, for concept work, teaching and a second opinion. It solves the cross-section by finite elements, adds the daily cycle, emergency overload, short circuit and crossings, and shows IEC 60287 beside the result. It leaves out joints and terminations, cable forces, a library of makers' cables and a record of how a study was approved. A final rating still needs the data sheet and an engineer's review.</p>
+    </details>
+    <details>
+      <summary><h3>Why does the finite element result differ from IEC 60287?</h3></summary>
+      <p>For cables in uniform soil the two agree within about 1%. They part where the standard simplifies: it spaces heat evenly round a trefoil, uses fitted formulas for sheath and armour losses, and turns a duct bank or backfill into an equivalent soil. The finite element model solves the drawn shape instead. A gap of several percent on a three-core armoured cable or a crowded bank is expected, and the Results tab shows which quantity causes it.</p>
+    </details>
+    <details>
+      <summary><h3>How are cable crossings handled?</h3></summary>
+      <p>Add a crossing from Components and set what crosses: another circuit, pipes or a heat source, with its depth and angle. The tool works out how far the extra heat spreads along the conductor, in the way of IEC 60287-3-3, and lowers the ampacity until the hottest point meets its limit. The Crossing view draws the plan and the conductor temperature along the route. The soil around the crossing counts as uniform.</p>
+    </details>
+    <details>
+      <summary><h3>Can it show soil drying out around hot cables?</h3></summary>
+      <p>Yes. Turn on Soil dries out in the Scene tab and give the critical temperature and the dry resistivity. Wherever the soil passes that temperature it takes the dry value, and the solution repeats until the boundary settles. With it off, the soil keeps one resistivity however hot the jacket gets, which is optimistic for a cable that runs near its limit all day.</p>
+    </details>
+    <details>
+      <summary><h3>What are the cable templates based on?</h3></summary>
+      <p>They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../disclaimer/">Disclaimer</a> · <a href="../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></p>
+    <div class="cdl-made">
+      <img loading="lazy" src="../logos/australian.png" alt="Australian flag" class="cdl-flag">
+      <div><img loading="lazy" src="../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (FEM, XLPE...). -->
+<script src="../shared.js?v=20261225" defer></script>
+<script src="abbr.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Kept a conductor under 90 °C? Keep my coffee at 60!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

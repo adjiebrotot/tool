@@ -1,5 +1,6 @@
 /* The Results tab: the answer first, then every cable, the standard beside it, and what the study adds. */
 
+import { assumes } from './assumes.js';
 import { h, show } from './dom.js';
 import { lineChart } from './charts.js';
 import { labelName } from './stage.js';
@@ -34,7 +35,7 @@ export function createResults(app, box) {
     const E = o.el.filter((q, i) => all[i].ci === ci && q.max > 0), lim = k0.lim.E; if (E.length) out.push(sec('Electric field, kV/mm', null, table(['Cable', 'At conductor', 'At screen', 'Peak'], E.map(q => [nm(o.el.indexOf(q)), show(q.inner, 2), show(q.outer, 2), show(q.max, 2)])), fieldNote(lim, E)));
     const pts = o.rep.parts.filter(p => p.W > 0.005 || p.I > 0.5); if (pts.length) out.push(sec('Metal around the cables', null, table(['Part', 'W/m', 'A', '°C'], pts.map(p => [p.name, show(p.W, 2), n1(p.I), n1(p.T)]))));
     if (o.rep.air.length) out.push(sec('Air inside', null, table(['Space', '°C'], o.rep.air.map(a => [a.name.replace(/^Inside /, ''), n1(a.T)]))));
-    out.push(ground(o)); box.replaceChildren(...out.filter(Boolean));
+    out.push(ground(o)); const as = assumes(d, o, ci); if (as) out.push(sec('What this assumes', null, as)); box.replaceChildren(...out.filter(Boolean));
   }
   function limit(o, c, ci, amp, cross) {
     const who = i => { const s = nm(i); return s; }, lim = o.rep.cables.find(k => k.id === c.hot)?.lim; if (c.stuck) return 'Its surroundings are already hotter than its limit, so it can carry nothing.';
@@ -44,8 +45,8 @@ export function createResults(app, box) {
   function fieldNote(lim, E) { const t = [lim ? `The limit is ${lim}${Math.max(...E.map(q => q.max)) > lim ? ', which is exceeded' : ''}.` : '', E.some(q => q.inv) ? 'Hot insulation conducts, so the field moves to its cool side.' : ''].filter(Boolean).join(' '); return t ? h('div', { class: 'cds-sec-s', style: 'padding-top:5px', text: t }) : null; }
   /* The same layout by the formulas of IEC 60287. */
   function standard(o, ci, amp) {
-    const s = o.std; if (!s) return null; if (!s.ok) return sec('Beside IEC 60287', s.why); const a = s.cables.filter((_, i) => o.rep.cables[i].ci === ci), b = o.rep.cables.filter(k => k.ci === ci), hot = b.reduce((m, k, i) => k.Tc > b[m].Tc ? i : m, 0), p = b[hot], q = a[hot], If = o.rep.circuits[ci].I, Is = s.circuits[ci].I, row = (n, x, y, dp, f = 1) => [n, show(x * f, dp), show(y * f, dp), Number.isFinite(y) && Math.abs(y) > 1e-9 ? pc((x / y - 1) * 100) : '–'];
-    const R = [amp ? row('Ampacity, A', If, Is, 0) : row('Conductor, °C', p.Tc, q.Tc, 1)]; if (p.Rac && q.Rac) R.push(row(o.rep.circuits[ci].dc ? 'Resistance, µΩ/m' : 'AC resistance, µΩ/m', p.Rac, q.Rac, 2, 1e6)); if (!o.rep.circuits[ci].dc && p.sh.length) R.push([`Sheath loss factor`, show(p.l1, 3), show(q.l1c + q.l1e, 3), (p.l1 - q.l1c - q.l1e >= 0 ? '+' : '−') + Math.abs(p.l1 - q.l1c - q.l1e).toFixed(3)]); if (p.arm) R.push([`Armour loss factor`, show(p.l2, 3), show(q.l2, 3), (p.l2 - q.l2 >= 0 ? '+' : '−') + Math.abs(p.l2 - q.l2).toFixed(3)]); R.push(row('Jacket, °C', p.Tj, q.Tj, 1));
+    const s = o.std; if (!s) return null; if (!s.ok) return sec('Beside IEC 60287', s.why); const a = s.cables.filter((_, i) => o.rep.cables[i].ci === ci), b = o.rep.cables.filter(k => k.ci === ci), hot = b.reduce((m, k, i) => k.Tc > b[m].Tc ? i : m, 0), p = b[hot], q = a[hot], If = o.rep.circuits[ci].I, Is = s.circuits[ci].I, row = (n, x, y, dp, f = 1) => [n, show(x * f, dp), show(y * f, dp), Number.isFinite(y) && Math.abs(y) > 1e-9 ? pc((x / y - 1) * 100) : '–'], df = (n, x, y, dp, u = '') => { const v = +(x - y).toFixed(dp); return [n, show(x, dp), show(y, dp), (v < 0 ? '−' : '+') + Math.abs(v).toFixed(dp) + u]; };
+    const R = [amp ? row('Ampacity, A', If, Is, 0) : df('Conductor, °C', p.Tc, q.Tc, 1, ' K')]; if (p.Rac && q.Rac) R.push(row(o.rep.circuits[ci].dc ? 'Resistance, µΩ/m' : 'AC resistance, µΩ/m', p.Rac, q.Rac, 2, 1e6)); if (!o.rep.circuits[ci].dc && p.sh.length) R.push(df('Sheath loss factor', p.l1, q.l1c + q.l1e, 3)); if (p.arm && Math.max(p.l2, q.l2) >= 5e-4) R.push(df('Armour loss factor', p.l2, q.l2, 3)); R.push(df('Jacket, °C', p.Tj, q.Tj, 1, ' K'));
     return sec('Beside IEC 60287', null, table(['', 'FEM', 'IEC 60287', 'Difference'], R), h('div', { class: 'cds-sec-s', style: 'padding-top:5px', text: (o.day ? 'At a constant load. ' : '') + (s.skip.length ? 'The standard leaves out ' + s.skip.join(', ') + '.' : '') }));
   }
   function day(o, ci) {

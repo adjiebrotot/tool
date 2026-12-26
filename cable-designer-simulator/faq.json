@@ -1,0 +1,34 @@
+{
+  "en": [
+    {
+      "q": "Is this a replacement for CYMCAP?",
+      "a": [
+        "No. It is a simplified tool in the same spirit, for concept work, teaching and a second opinion. It solves the cross-section by finite elements, adds the daily cycle, emergency overload, short circuit and crossings, and shows IEC 60287 beside the result. It leaves out joints and terminations, cable forces, a library of makers' cables and a record of how a study was approved. A final rating still needs the data sheet and an engineer's review."
+      ]
+    },
+    {
+      "q": "Why does the finite element result differ from IEC 60287?",
+      "a": [
+        "For cables in uniform soil the two agree within about 1%. They part where the standard simplifies: it spaces heat evenly round a trefoil, uses fitted formulas for sheath and armour losses, and turns a duct bank or backfill into an equivalent soil. The finite element model solves the drawn shape instead. A gap of several percent on a three-core armoured cable or a crowded bank is expected, and the Results tab shows which quantity causes it."
+      ]
+    },
+    {
+      "q": "How are cable crossings handled?",
+      "a": [
+        "Add a crossing from Components and set what crosses: another circuit, pipes or a heat source, with its depth and angle. The tool works out how far the extra heat spreads along the conductor, in the way of IEC 60287-3-3, and lowers the ampacity until the hottest point meets its limit. The Crossing view draws the plan and the conductor temperature along the route. The soil around the crossing counts as uniform."
+      ]
+    },
+    {
+      "q": "Can it show soil drying out around hot cables?",
+      "a": [
+        "Yes. Turn on Soil dries out in the Scene tab and give the critical temperature and the dry resistivity. Wherever the soil passes that temperature it takes the dry value, and the solution repeats until the boundary settles. With it off, the soil keeps one resistivity however hot the jacket gets, which is optimistic for a cable that runs near its limit all day."
+      ]
+    },
+    {
+      "q": "What are the cable templates based on?",
+      "a": [
+        "They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design."
+      ]
+    }
+  ]
+}

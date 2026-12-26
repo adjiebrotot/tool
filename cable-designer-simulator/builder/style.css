@@ -1,6 +1,7 @@
 /* The builder's own styles. The full-screen shell (canvas, floating docks, toolbar, dialogs) follows
    substation-designer/builder; the rest is this tool's. Colours come from light.css and dark.css. */
 @import url('../../fonts.css');
+html { scrollbar-gutter: auto; }
 body { --cds-mono: 'DM Mono', ui-monospace, Consolas, monospace; --cds-err: var(--negative-em); --cds-warn: var(--warning-text); --cds-sel: #f47230; }
 
 /* ---- The shell ---- */
@@ -459,3 +460,6 @@ body.cds-modal-open { overflow: hidden; }
 .cds-xt.is-n { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .cds-sim.needs-run:not(:disabled) { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .cds-insp .cds-fold > summary + * { border-top: 0; }
+.cds-assumes { margin: 4px 0 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.45; color: var(--muted); }
+.cds-assumes li { padding: 6px 0; border-top: 1px solid var(--border); }
+.cds-assumes b { color: var(--text); font-weight: 600; }
