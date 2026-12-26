@@ -332,7 +332,9 @@ Same sections, with these differences:
    rate per period, and a subsection (2.3.1, 2.3.2, …) for each loan type in the comparison and no other, which a
    sentence before them points to. A subsection is that type's card on
    `financingvscash/loan-types/` written for a study: how it works, its formulas, one offer of this run put
-   through them. Its markets, Quick Starts, charts and advice stay on the page. The effective rate closes it.
+   through them, and a figure of that offer, what each repayment is made of beside the debt still owed, in the
+   page's colours. A loan of a single payment has no figure. Its markets, Quick Starts, comparisons and advice stay
+   on the page. The effective rate closes it.
 3. **Assumptions.** Kept: starting cash and its return, same price either way, each offer scored at the
    end of its own term, future or today's money. Left out: the per-period rate conversion.
 4. **Input Data.** Purchase · Loan offers, one column each (type, term, frequency, rate, down payment,

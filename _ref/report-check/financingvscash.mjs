@@ -12,22 +12,39 @@ const loan = (name, financeRate, termPeriods, more) => Object.assign({ name, fin
 const PPY = { weekly: 52, fortnightly: 26, monthly: 12, yearly: 1 };
 const pay = (b, r, n, left = 0) => r ? (b - left / (1 + r) ** n) * r / (1 - (1 + r) ** -n) : (b - left) / n;
 const root = f => { let a = -0.5, b = 5; for (let i = 0; i < 200; i++) { const m = (a + b) / 2; if (f(m) > 0) b = m; else a = m; } return (a + b) / 2; };
+/* A loan's figure measured: its debt line and its bars, against the loan worked out above. '' where they agree. */
+function misdrawn(svg, x) {
+  const n = x.R.length, line = (svg.match(/<path d="([^"]+)" stroke="#3A71C8"/) || [])[1], bad = [];
+  if (!line) return 'there is no debt line';
+  const P = [...line.matchAll(/([\d.]+) ([\d.]+)/g)].map(m => [+m[1], +m[2]]), [x0, y0] = P[0], [xn, base] = P[P.length - 1], per = x.L / (base - y0), off = Math.max(x.L, ...x.B) * 0.004;
+  const seen = P.slice(1).map(([a, b]) => [Math.round((a - x0) / (xn - x0) * n), (base - b) * per]).filter(([i, v], j, all) => !(i === n && j < all.length - 1));
+  seen.forEach(([i, v]) => { if (Math.abs(v - x.B[i - 1]) > off) bad.push('debt after ' + i + ' drawn at ' + v.toFixed(0) + ', it is ' + x.B[i - 1].toFixed(0)); });
+  if (n <= 300 && seen.length !== n) bad.push(seen.length + ' points for ' + n + ' periods');
+  const bars = {}; for (const m of svg.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="([\d.]+)" fill="#(1F8A6B|B45309)"/g)) { const b = bars[m[1]] = bars[m[1]] || { p: 0, i: 0 }; b[m[4] === '1F8A6B' ? 'p' : 'i'] += +m[3]; }
+  const H = Object.values(bars), paid = x.R.map((v, i) => ({ v, i: x.I[i] })).filter(q => q.v > 0.005), once = paid.length === 1;
+  if (H.length === paid.length) { // the last may be cut short; a loan paid once shows all its interest in that one bar
+    const cut = !once && paid[paid.length - 1].v > 3 * Math.max(...paid.slice(0, -1).map(q => q.v)), use = cut ? paid.length - 1 : paid.length, unit = Math.max(...paid.slice(0, use).map(q => q.v)) / Math.max(...H.slice(0, use).map(h => h.p + h.i));
+    for (let j = 0; j < use; j++) { const all = (H[j].p + H[j].i) * unit, part = once ? x.interest : Math.max(0, Math.min(paid[j].v, paid[j].i)), slack = paid[j].v * 0.02 + 0.03 * unit; if (Math.abs(all - paid[j].v) > slack || Math.abs(H[j].i * unit - part) > slack) bad.push('repayment ' + (j + 1) + ' drawn as ' + all.toFixed(0) + ' with ' + (H[j].i * unit).toFixed(0) + ' of interest, it is ' + paid[j].v.toFixed(0) + ' with ' + part.toFixed(0)); }
+    if (cut !== /stroke-width="3.5"/.test(svg)) bad.push('the cut in the last bar');
+  } else if (n <= 60 || !/<path d="M[^"]*Z" fill="#1F8A6B"/.test(svg)) bad.push(H.length + ' bars for ' + paid.length + ' repayments');
+  return bad.slice(0, 3).join('; ');
+}
 function score(s, C, A, rf, conv, priced) {
   const m = PPY[s.freq], n = s.termPeriods, price = !priced ? C : s.priceType === 'amount' ? s.priceValue || C : C * (1 - (s.priceValue || 0) / 100), down = price * (s.downPaymentPct || 0) / 100, S = price - down;
   const share = s.feeType === 'pct', how = s.feeTreatment || 'upfront', f = s.feeAmt || 0, L = S <= 0 ? 0 : how === 'discount' && share ? S / (1 - f / 100) : how === 'upfront' ? S : S + (share ? S * f / 100 : f), fee = S <= 0 ? 0 : share ? (how === 'discount' ? L : S) * f / 100 : f, day = down + (how === 'upfront' ? fee : 0);
   if (day > A + 1e-9 || how === 'discount' && share && f >= 100) return null;
   const per = y => conv === 'nominal' ? y / 100 / m : (1 + y / 100) ** (1 / m) - 1, band = i => (s.ratePeriods || []).find(p => i <= p.toPeriod), at = i => per(s.rateMode === 'schedule' && band(i) ? (band(i).type === 'floating' ? (band(i).rateMin + band(i).rateMax) / 2 : band(i).rate) : s.financeRate), k = s.ioPeriods || 0, R = [], named = i => s.paymentMode === 'schedule' ? s.paymentPeriods.find(p => i <= p.toPeriod).amount : s.knownPayment;
-  let b = L, kr = null, interest = 0;
+  let b = L, kr = null, interest = 0; const B = [], I = []; // the debt after each repayment, and the interest of each period
   if (s.loanType === 'knownPayment') { kr = root(r => { let x = L; for (let i = 1; i <= n; i++) x = x * (1 + r) - named(i); return x; }); }
   if (L > 0) for (let i = 1; i <= n; i++) {
     const r = kr ?? at(i), due = b * r, left = n - i + 1; let p;
     if (s.loanType === 'flat') p = L / n + L * r; else if (i === n) p = b + due;
     else if (s.loanType === 'knownPayment') p = named(i); else if (s.loanType === 'bullet') p = 0; else if (s.loanType === 'interestOnly') p = i <= k ? due : pay(b, r, left); else if (s.loanType === 'deferred') p = i <= k ? 0 : pay(b, r, left);
     else p = pay(b, r, left, s.loanType === 'balloon' ? L * s.residualPct / 100 : 0);
-    const it = s.loanType === 'flat' ? L * r : due; interest += it; b += it - p; R.push(p);
+    const it = s.loanType === 'flat' ? L * r : due; interest += it; b += it - p; R.push(p); B.push(b); I.push(it);
   }
   const g = (1 + rf / 100) ** (1 / m), end = R.reduce((w, p) => w * g - p - (s.adminFee || 0), A - day) * (R.length ? 1 : g ** n), cash = (A - C) * g ** n;
-  return { name: s.name, nb: end - cash, end, interest, years: n / m, price, type: s.loanType, L, R, k, r1: kr ?? at(1) };
+  return { name: s.name, nb: end - cash, end, interest, years: n / m, price, type: s.loanType, L, R, B, I, k, r1: kr ?? at(1) };
 }
 
 export default {
@@ -63,6 +80,8 @@ export default {
     seven: { code: state({ inflationToggle: true, purchaseCost: '40,000', availableCash: '90,000' }, [loan('Bank', 6, 48), loan('Flat', 4, 48, { loanType: 'flat', downPaymentPct: 10 }), loan('Interest first', 6, 48, { loanType: 'interestOnly', ioPeriods: 12 }), loan('Residual', 6, 48, { loanType: 'balloon', residualPct: 20, feeAmt: 2, feeType: 'pct', feeTreatment: 'discount' }), loan('Store plan', 0, 48, { loanType: 'knownPayment', knownPayment: 950 }), loan('At the end', 6, 48, { loanType: 'bullet' }), loan('Later', 6, 48, { loanType: 'deferred', ioPeriods: 12, feeAmt: 300, feeTreatment: 'capitalise' })]) },
     // Every type with no interest in it.
     free: { code: state({}, [loan('Equal parts', 0, 10), loan('Interest first', 0, 24, { loanType: 'interestOnly', ioPeriods: 6 }), loan('Residual', 0, 24, { loanType: 'balloon', residualPct: 50 }), loan('Later', 0, 24, { loanType: 'deferred', ioPeriods: 6 }), loan('At the end', 0, 12, { loanType: 'bullet' })]) },
+    // Loans of hundreds of repayments: a lump at the end of them, a late start, and repayments that do not cover the interest at first.
+    long: { code: state({ purchaseCost: '400,000', availableCash: '900,000' }, [loan('Interest to the end', 6, 360, { loanType: 'interestOnly', ioPeriods: 360 }), loan('A third left', 6, 240, { loanType: 'balloon', residualPct: 33 }), loan('Ten years on', 5, 120, { loanType: 'bullet' }), loan('Two years off', 6, 360, { loanType: 'deferred', ioPeriods: 24 }), loan('Small, then large', 0, 156, { freq: 'weekly', loanType: 'knownPayment', knownPayment: 1000, paymentMode: 'schedule', paymentPeriods: [{ toPeriod: 52, amount: 200 }, { toPeriod: 156, amount: 4800 }] })]) },
     // One short loan, in today's money.
     today: { code: state({ inflationToggle: true, purchaseCost: '1,200', availableCash: '3,000', inflationRate: '6' }, [loan('Twenty weekly payments', 0, 20, { freq: 'weekly', feeAmt: 15 })]) },
     // Optimise: one setting that turns the answer over, two at once, and one that is a list.
@@ -76,9 +95,9 @@ export default {
   take: () => {
     const T = ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table' && b.rows.some(r => r[0] === 'Net Benefit')), cols = {};
     T.forEach((t, k) => t.rows.forEach(r => { cols[r[0]] = (cols[r[0]] || []).concat(r.slice(k ? 1 : 2)); }));
-    return Object.assign({ cols, parts: ToolReport.last.model.sections[1].blocks.filter(b => b.t === 'h3').map(b => b.n + ' ' + b.text), tested: (ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table')[1] || { rows: [] }).rows }, window.__persist.snapshot());
+    return Object.assign({ cols, figs: ToolReport.last.model.sections[1].blocks.filter(b => b.t === 'fig').map(b => ({ text: b.text, svg: b.pic.svg })), parts: ToolReport.last.model.sections[1].blocks.filter(b => b.t === 'h3').map(b => b.n + ' ' + b.text), tested: (ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table')[1] || { rows: [] }).rows }, window.__persist.snapshot());
   },
-  facts: ({ __fields, __extra: E, cols, parts, tested }) => {
+  facts: ({ __fields, __extra: E, cols, figs, parts, tested }) => {
     const F = Object.fromEntries(Object.entries(__fields).map(([k, v]) => [k.slice(2), v]));
     const num = v => +String(v).replace(/,/g, ''), C = num(F.purchaseCost), A = num(F.availableCash), rf = num(F.baseRf), out = [];
     const cell = (what, got, wanted) => out.push([5, what, got === wanted ? /^/ : wanted + ' in the table, where it says ' + got]);
@@ -93,7 +112,9 @@ export default {
     Object.entries(LOAN).forEach(([t, title]) => {
       const own = lent.filter(r => r.type === t), x = own.find(r => Math.abs(r.interest) > 0.005) || own[0];
       if (!x) return out.push([2, 'no part on a type that is not used: ' + title, new RegExp('^(?!.*' + title + ')', 's')]);
-      const n = x.R.length, last = x.R[n - 1], after = x.R[Math.min(x.k, n - 1)];
+      const n = x.R.length, fig = figs.find(f => f.text === 'Repayments and debt of ' + { annuity: 'an amortizing loan', flat: 'a flat-rate loan', interestOnly: 'an interest-only loan', balloon: 'a balloon loan', knownPayment: 'a loan with known repayments', bullet: 'a bullet loan', deferred: 'a loan with a deferred start' }[t]), wrong = n < 2 ? fig && 'a figure for a single payment' : fig ? misdrawn(fig.svg, x) : 'no figure';
+      out.push([2, 'the figure of ' + x.name, wrong ? wrong : /^/]);
+      const last = x.R[n - 1], after = x.R[Math.min(x.k, n - 1)];
       out.push([2, 'a part on ' + title, title], [2, 'its number in the headings', parts[used.indexOf(t)] === '2.3.' + (used.indexOf(t) + 1) + ' ' + title ? /^/ : 'a heading ' + title + ', where it has ' + parts.join(', ')], [2, 'what ' + x.name + ' borrows', 'borrows ' + F.currencySymbol + grp(x.L, Math.abs(x.L - Math.round(x.L)) < 0.005 ? 0 : 2)]);
       ({ interestOnly: [x.R[0], after], balloon: [x.R[0], last], bullet: [last], deferred: [after] }[t] || [x.R[0]]).filter(v => v > 0.005).forEach(v => out.push([2, 'a repayment of ' + x.name, P(v)]));
       if (Math.abs(x.r1) > 1e-9 && x.r1 > 0 && x.years !== n) out.push([2, 'the rate for one period of ' + x.name, grp(x.r1 * 100, 6).replace(/\.?0+$/, '') + '% a ']);
