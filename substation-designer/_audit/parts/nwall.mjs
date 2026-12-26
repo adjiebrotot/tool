@@ -21,7 +21,7 @@ const all4 = { sideW: 'wall', sideE: 'wall', sideS: 'wall', sideN: 'wall' }, clo
 assert.deepEqual(base.foot, { x: 5, y: 7.5 });
 assert.deepEqual(NW_SIDES.map(k => base.P[NW_KEY[k]]), ['wall', 'open', 'wall', 'lift']);
 assert.deepEqual(noiseWallPlan(base.P).sides.map(s => s.k), ['s', 'n', 'w']);
-// Its figures are the makers': 100 mm cassettes on an HE post in bays of 3 m, 180 mm panels in bays of 4.5 m
+// Its figures are the makers': cassettes 2960 x 500 x 100 mm (ALPHAfon HB.S), 7 in panels in bays of 4.56 m (Durisol), 200 mm blocks (Soundblox)
 assert.deepEqual(BUILDS.map(build => [mk({ build }).P.T, mk({ build }).P.span]), [[0.1, 3], [0.18, 4.5], [0.2, 4]]);
 
 /* H, L, W: topped at H whatever it is built of, on its middles, the drawings' outline the same height;
@@ -67,6 +67,14 @@ for (const build of ['conc', 'block']) {
   assert.equal(R({}), 'sn'); assert.equal(R({ T: RATED_T[build] - 0.02 }), ''); assert.equal(R({ door: 's' }), 'n'); assert.equal(R({ air: 'foot' }), '');
 }
 assert.equal(plan({}).sides.filter(s => s.rated).length, 0);
+// 2 h: Durisol's tested absorptive panel is 7 in (178 mm); hollow blocks need 150 mm (Singapore Fire Code, annex 3A, A2.1, 8)
+assert.ok(RATED_T.conc >= 0.178 && RATED_T.block >= 0.15);
+/* The piles hold the wind at every height in the bays each construction comes with, by Broms' method for a
+   short pile in clay of 50 kPa: 1.3 kPa on the wall and 1.5 times that load, as for its posts */
+for (const build of BUILDS) for (const H of [2, 3.5, 5, 7, 9, 12]) {
+  const o = mk({ build, H }), q = o.prims.find(v => v.hid), D = 2 * q.r, F = 1.5 * 1.3 * o.P.span * H, k = 9 * 50 * D, f = F / k, M = F * (H / 2 + 1.5 * D + f / 2);
+  assert.ok(-q.p[2] >= 1.5 * D + f + Math.sqrt(4 * M / k), `${build} ${H} m: a pile ${-q.p[2]} m deep and ${D} m across`);
+}
 /* lining: the perforated sheet, the wood fibre ribs or the slotted blocks on the inside, or on both faces */
 for (const [build, m] of [['steel', 'perf'], ['conc', 'fcr'], ['block', 'blks']]) {
   const face = lining => {
