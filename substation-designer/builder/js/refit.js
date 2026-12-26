@@ -50,6 +50,7 @@ import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
 import { ofLine, lineToLand, clearWatch, gatesOf, PERIMETER, WATCH } from './perimeter.js';
 import { liftRings, setRings } from './noisewalls.js';
+import { twoBars } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -646,7 +647,7 @@ function companions(X) {
     const kept = bay0.eq.filter(e => bay.eq.some(q => q.id === e.id)), pool = kept.filter(isBrk).length ? kept.filter(isBrk) : kept;
     const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], on = by && bay.eq.find(q => q.id === by.id);
     // (where a breaker became a hybrid module the kiosks stay by their cable trench: the module has a cabinet of its own)
-    const now = bay.eq.some(e => e.type === 'hyb' && bay0.eq.some(v => v.id === e.id && v.type !== 'hyb')) ? null : on;
+    const now = bay.eq.some(e => e.type === 'hyb' && bay0.eq.some(v => v.id === e.id && (v.type !== 'hyb' || twoBars(v.P) !== twoBars(e.P)))) ? null : on;
     const w0 = wide(p.y0, bay0), k = wide(p.y, bay) / w0, edge = Math.abs(v) + 0.8 > w0 / 2;   // (between two columns, it stays between them)
     const q = a1.out(x + (now ? now.x - by.x : 0), edge && !bay.inline ? v * k : v);
     if (Math.hypot(q[0] - o.x, q[1] - o.y) < 0.006 && near0(a0.deg, a1.deg)) continue;

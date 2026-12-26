@@ -113,7 +113,7 @@ import { feedsOf, allBays, PLANT, diamBay, breakersOf, isDiam } from './model.js
 import { ownTx } from './parts/synchronous-condenser.js';
 import { isTx, windsOf, windOf, isLow, mvaOf, ratio, valuesOf, brought, earthedBy, twoEnded, sideName } from './windings.js';
 import { noiseWallRules } from './noisewalls.js';
-import { isHyb, unfold, clash } from './hybrid.js';
+import { isHyb, unfold, clash, twoBars, busBehind } from './hybrid.js';
 
 const LIVE = ['line', 'cable', 'tx', 'coupler'];
 
@@ -399,15 +399,16 @@ function interlock(bay, e, S, add) {
 }
 /* A hybrid module's own interlocks: an earthing switch closed on its closed line disconnector, or on
    the busbar through its closed contacts; and a voltage nobody makes one for. */
-function moduleRules(bay, e, S, add) {
+function moduleRules(y, bay, e, S, add) {
   const R = S?.els?.[e.id], why = clash(R ? R.P : e.P), nm = e.desig || DEFS.hyb.desig;
   if (why) add('block', 'ds-interlock', [e.id, bay.id], nm + (why === 'line' ? ' has its line disconnector and line earthing switch closed together' : ' would earth the busbar'),
     why === 'line' ? 'Open the line earthing switch before closing the disconnector.' : 'Open its breaker or a disconnector before closing the earthing switch.');
   if (R && (R.c.Um < 72.5 || R.c.Um > 420)) add('warn', 'hyb-kv', [e.id, bay.id], nm + ': no hybrid module at this voltage', 'Makers sell them from 72.5 to 420 kV. Use a separate breaker, disconnectors and CTs.');
+  if (twoBars(e.P) && !busBehind(e, bay, y)) add('warn', 'hyb-bars', [e.id, bay.id], nm + ': its rear bushing meets no busbar', 'Tie it to the busbar nearest its circuit with another behind that one, or give it one busbar bushing.');
 }
 function bayRules(d, y, bay, bh, add, S) {
   const eq = unfold(bay, y).slice().sort((a, b) => a.x - b.x);
-  for (const e of bay.eq) if (isHyb(e)) moduleRules(bay, e, S, add);
+  for (const e of bay.eq) if (isHyb(e)) moduleRules(y, bay, e, S, add);
   const nm = e => (e.desig || (DEFS[e.type] && DEFS[e.type].desig) || e.type);
   if (bay.kind === 'spare' && eq.length) add('warn', 'spare-holds', [bay.id], bay.name + ' is a future bay with equipment in it', 'Change its kind to the circuit it now is.');
   // Into the bay, and how many

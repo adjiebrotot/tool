@@ -32,7 +32,8 @@ import { isPoly } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { cabledIn } from '../earth.js';
 import { holdPerimeter, isEmpty, isSecurity, gateTo } from '../perimeter.js';
-import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme } from '../edit.js';
+import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme, setBars } from '../edit.js';
+import { busBehind, twoBars } from '../hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 // What a bay may connect to on a transformer: its windings, or the two sides of a phase-shifting one
@@ -395,7 +396,7 @@ export function createInspector(app, host) {
       two(select({ label: 'From', value: b.from != null ? String(b.from) : '', opts: colOpts, onChange: v => set('Change where the busbar starts', bb => { if (v === '') delete bb.from; else bb.from = +v; }) }),
         select({ label: 'To', value: b.to != null ? String(b.to) : '', opts: colOpts, onChange: v => set('Change where the busbar ends', bb => { if (v === '') delete bb.to; else bb.to = +v; }) }))));
     const tied = [];
-    for (const bay of y.bays) for (const e of bay.eq) if (e.bus === b.id) tied.push([bay, e]);
+    for (const bay of y.bays) for (const e of bay.eq) if (e.bus === b.id || (busBehind(e, bay, y) || {}).id === b.id) tied.push([bay, e]);
     const tl = h('div', { class: 'sdb-list' });
     for (const [bay, e] of tied) tl.appendChild(row(e.id, bay.name + ' ' + e.desig, DEFS[e.type].short || DEFS[e.type].name, null));
     if (!tied.length) tl.appendChild(h('div', { class: 'sdb-empty', text: 'Nothing is tied to it yet.' }));
@@ -626,8 +627,13 @@ export function createInspector(app, host) {
       loose ? null : select({ label: 'Tied to busbar', value: e.bus || '', opts: busOpts, onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) }),
       loose ? null : select({ label: 'High-level span from', value: e.link ? e.link.from : '', opts: [['', 'None (in the run)']].concat(others.map(o => [o.id, (o.desig || DEFS[o.type].desig) + ', ' + (DEFS[o.type].short || DEFS[o.type].name)])),
         tip: 'A strung span over the busbars, for a tee, a coupler return or a transfer bypass.', onChange: v => set('Span to ' + (e.desig || 'it'), el => { if (v) el.link = { from: v }; else delete el.link; }) })));
-    const apply = (label, fn) => set(label, el => { el.P = Object.assign({}, el.P); fn(el.P); });
-    const pg = group(h('div', { class: 'group-title' }, 'Dimensions and type', restore(() => set('Restore defaults', el => { el.P = {}; }))), ...params(defn, e.P, c, apply));
+    // (a hybrid module's second busbar bushing takes the bay's two bus disconnectors' place, or gives it back)
+    const apply = (label, fn) => edit(label, d => {
+      const f = findAny(d, e.id); if (!f) return;
+      const P = Object.assign({}, f.el.P); fn(P);
+      if (e.type === 'hyb' && twoBars(P) !== twoBars(f.el.P)) setBars(d, e.id, P.bars || 'one'); else f.el.P = P;
+    });
+    const pg = group(h('div', { class: 'group-title' }, 'Dimensions and type', restore(() => set('Restore defaults', el => { el.P = e.type === 'hyb' && twoBars(el.P) ? { bars: 'two' } : {}; }))), ...params(defn, e.P, c, apply));
     wrap.appendChild(pg);
     wrap.appendChild(actions(alone ? btn('Duplicate', () => app.duplicate(bay.id), 'duplicate') : btn('Section', () => app.showSection('sec:' + bay.id), 'view'), alone ? null : btn('Stand on its own', () => app.standAlone(e.id)), delBtn('Delete', e.id)));
     return wrap;

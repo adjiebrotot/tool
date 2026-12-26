@@ -287,7 +287,7 @@ function fitYard(y, kind) {
    put beside bays that stand takes its own. A figure typed for the yard is kept. */
 function fitBay(y, bay) {
   if (bay.inline || !bay.eq.length) return;
-  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).map(e => e.bus)).size > 1;
+  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).flatMap(e => [e.bus, (busBehind(e, bay, y) || {}).id || e.bus])).size > 1;
   const probe = Object.assign({}, y, { fig: {} }), now = bayFigs(y, bay), first = !y.bays.some(b => b !== bay && b.eq.length);
   yardFigures(probe, { scheme: two ? 'dbb' : y.scheme, lines: bay.kind === 'line' ? 1 : 0 });
   for (const k of ['p', 'W']) {
@@ -826,9 +826,10 @@ export function setBars(d, id, n) {
   } else {
     const far = B && busBehind(e, bay, y), k = far && nearOf(e, bay, y), at = s => P[s] || HYB[s];
     if (far) {
-      const ds = (bus, i, s) => newEl(d, 'ds', 0, { bus, desig: 'Q' + i, P: Object.assign(y.dsType === 'pg' ? { variant: 'pg' } : {}, at(s) === 'closed' ? {} : open(at(s))) });
+      // (each just past its busbar and the module past them, for the order they stand in)
+      const ds = (bus, i, s) => newEl(d, 'ds', bay.side * y.buses.find(u => u.id === bus).s + 0.5, { bus, desig: 'Q' + i, P: Object.assign(y.dsType === 'pg' ? { variant: 'pg' } : {}, at(s) === 'closed' ? {} : open(at(s))) });
       bay.eq.push(ds(e.bus, k, 'swA'), ds(far.id, 3 - k, 'swC'));
-      delete e.bus; delete P.swA; P.sides = 'b';
+      delete e.bus; delete P.swA; P.sides = 'b'; e.x += 1;
       moved = true;
     }
     delete P.bars; delete P.swC;
@@ -1000,9 +1001,12 @@ export function removeAny(d, id) {
     d.yards = d.yards.filter(y => y !== f.yard);
     for (const it of d.items) if (it.yard === id) delete it.yard;
   } else if (f.kind === 'bus') {
-    // (a hybrid module under it with a bushing to the busbar behind stays on that one)
-    const over = f.yard.bays.flatMap(b => b.eq.filter(e => e.bus === id).map(e => [e, busBehind(e, b, f.yard)])).filter(v => v[1]);
-    for (const [e, u] of over) { e.bus = u.id; e.P = Object.assign({}, e.P, { swA: e.P.swC || HYB.swC, swC: e.P.swA || HYB.swA }); }
+    // (a hybrid module under it with a bushing to the busbar behind goes on that one, its run with it)
+    const over = f.yard.bays.flatMap(b => b.eq.filter(e => e.bus === id).map(e => [e, busBehind(e, b, f.yard), b])).filter(v => v[1]);
+    for (const [e, u, b] of over) {
+      for (const q of b.eq) if (q === e || !q.bus) q.x = R2(q.x + b.side * (u.s - f.bus.s));
+      e.bus = u.id; e.P = Object.assign({}, e.P, { swA: e.P.swC || HYB.swC, swC: e.P.swA || HYB.swA });
+    }
     f.yard.buses = f.yard.buses.filter(b => b !== f.bus);
     for (const b of f.yard.bays) { for (const e of b.eq) if (e.bus === id) delete e.bus; if (b.bus === id) b.bus = f.yard.buses[0] ? f.yard.buses[0].id : ''; }
   } else if (f.kind === 'bay') {
