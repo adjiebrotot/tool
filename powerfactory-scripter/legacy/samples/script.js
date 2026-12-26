@@ -1,33 +1,3 @@
-(function initTheme() {
-  const btn = document.getElementById('themeToggle');
-  const apply = (light) => {
-    document.body.classList.toggle('light', light);
-    btn.textContent = light ? '🌙 Dark' : '☀️ Light';
-  };
-  apply(localStorage.getItem('pf-theme') !== 'dark');
-  btn.addEventListener('click', () => {
-    const next = !document.body.classList.contains('light');
-    apply(next);
-    localStorage.setItem('pf-theme', next ? 'light' : 'dark');
-  });
-})();
-
-function toggleSection(id) {
-  const card = document.getElementById(id);
-  const header = card.querySelector('.section-header');
-  const body = card.querySelector('.section-body');
-  if (!body) return;
-  const collapsed = header.classList.contains('collapsed');
-  if (collapsed) {
-    header.classList.remove('collapsed');
-    body.classList.remove('hidden');
-  } else {
-    header.classList.add('collapsed');
-    body.classList.add('hidden');
-  }
-}
-
-
 /* ================================================================
    CUSTOM FUNCTION LIBRARY
    Rendered from ../custom-functions.js, the same file the Scripter's
@@ -126,60 +96,17 @@ function toggleFnCat(titleEl) {
   titleEl.setAttribute('aria-expanded', String(open));
 }
 
-/* A link such as samples/#custom-fn-library must open the card it points at,
-   because every card but the FAQ and the model list starts collapsed. */
-function openCardFromHash() {
-  const id = (location.hash || '').replace('#', '');
-  if (!id) return;
-  const card = document.getElementById(id);
-  if (!card) return;
-
-  /* A deep link to one function, samples/#fn-<id>, has to open the library
-     card and the collapsed category that function sits in as well. */
-  if (card.classList.contains('fn-card')) {
-    const library = document.getElementById('custom-fn-library');
-    if (library) {
-      library.querySelector('.section-header')?.classList.remove('collapsed');
-      library.querySelector('.section-body')?.classList.remove('hidden');
-    }
-    const title = card.closest('.fn-cat')?.querySelector('.fn-cat-title');
-    if (title && title.classList.contains('collapsed')) toggleFnCat(title);
-    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-
-  if (!card.classList.contains('section-card')) return;
-  const header = card.querySelector('.section-header');
-  const body   = card.querySelector('.section-body');
-  if (header && body) {
-    header.classList.remove('collapsed');
-    body.classList.remove('hidden');
-  }
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/* A link to one function, samples/#fn-<id>, opens the category it sits in. */
+function openFnFromHash() {
+  const card = document.getElementById(location.hash.slice(1));
+  if (!card || !card.classList.contains('fn-card')) return;
+  const title = card.closest('.fn-cat')?.querySelector('.fn-cat-title');
+  if (title && title.classList.contains('collapsed')) toggleFnCat(title);
+  card.scrollIntoView({ block: 'start' });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.section-card').forEach((card) => {
-    const header = card.querySelector('.section-header');
-    const body = card.querySelector('.section-body');
-    if (!header || !body || card.id === 'faq' || card.id === 'models') return;
-    header.classList.add('collapsed');
-    body.classList.add('hidden');
-  });
   renderCustomFnLibrary();
-  openCardFromHash();
+  openFnFromHash();
 });
-
-window.addEventListener('hashchange', openCardFromHash);
-
-function toggleFaq(questionEl) {
-  const answer = questionEl.nextElementSibling;
-  const open = answer.classList.contains('open');
-  if (open) {
-    answer.classList.remove('open');
-    questionEl.classList.remove('open');
-  } else {
-    answer.classList.add('open');
-    questionEl.classList.add('open');
-  }
-}
+window.addEventListener('hashchange', openFnFromHash);

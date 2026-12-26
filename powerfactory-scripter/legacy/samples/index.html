@@ -52,7 +52,7 @@
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-10-25",
+  "dateModified": "2026-12-26",
   "screenshot": "https://tool.adjiebrotots.com/og/powerfactory-scripter.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -180,50 +180,56 @@
 <link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
 <script src="../../../pwa.js" defer></script>
 <link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
 <link rel="stylesheet" href="../../../dark.css">
 <link rel="stylesheet" href="../../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../../guide-shared.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="light">
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
 <script src="../../../theme.js"></script>
 
-<!-- HEADER -->
-<header>
-  <div class="header-left">
-    <div class="header-text">
-      <div class="header-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/> <path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/> <path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/> </svg>PowerFactory Scripter</div>
-      <div class="header-subtitle">Samples &amp; Guides</div>
+<div class="container gd sm">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Legacy Scripter</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the Legacy Scripter</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
     </div>
-    <div class="header-nav">
-      <a class="btn-theme btn-back" href="../" rel="noopener">← Back to Legacy Scripter</a>
-    </div>
-  </div>
-  <div class="header-right">
-    <button class="btn-theme" id="themeToggle">☀️ Light</button>
-  </div>
-</header>
+  </nav>
 
-<!-- MAIN CONTENT -->
-<main>
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M6.5 8 3 12l3.5 4"/> <path stroke="var(--accent)" d="M17.5 8 21 12l-3.5 4"/> <path stroke="var(--accent2)" d="M13 4.5 9.5 12.5h4L10.5 19.5"/> </svg>Samples &amp; guides</h1>
+      <p class="gd-lead">Six worked studies for the PowerFactory <a href="../">Legacy Scripter</a>, each with what to enter, how to run the script and the output to expect. After them comes a library of functions for a Custom Calculation output.</p>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="#sample-1">Start with sample 01</a>
+        <a class="gd-skip" href="#custom-fn-library">Custom function library</a>
+      </div>
+    </header>
 
-  <!-- HERO -->
-  <div class="page-hero">
-    <h1>Samples &amp; Guides</h1>
-  </div>
+    <nav class="gd-toc pg-toc" aria-label="On this page">
+      <a href="#models">Models used</a>
+      <a href="#sample-1">01 Loss factor</a>
+      <a href="#sample-2">02 Minimum losses</a>
+      <a href="#sample-3">03 Rotor angle</a>
+      <a href="#sample-4">04 N-1 contingency</a>
+      <a href="#sample-5">05 Harmonic filter</a>
+      <a href="#sample-6">06 Inrush</a>
+      <a href="#custom-fn-library">Custom functions</a>
+      <a href="#faq">Questions</a>
+    </nav>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        BUILT-IN MODELS USED
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="models">
-    <div class="section-header" onclick="toggleSection('models')">
-      <h3>Built-in Models Used</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="models-body">
-      <p class="hint" style="margin-top:0;">The samples use three example projects that come with PowerFactory.
+    <section class="card gd-sec" id="models" aria-labelledby="models-h">
+      <h2 id="models-h">Built-in models used</h2>
+      <p class="hint">The samples use three example projects that come with PowerFactory.
         Open the one a sample names and you are ready to run it. There is nothing to build.</p>
 
       <div class="model-grid">
@@ -242,26 +248,20 @@
              needs.</p>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 01 · TRANSMISSION LOSS FACTOR
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-1">
-    <div class="section-header" onclick="toggleSection('sample-1')">
-      <span class="sample-num">01</span>
-      <h3>Transmission Loss Factor: Generation Shift (Steady State Study Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-01-transmission-loss-factor" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-1-body">
+    <section class="card gd-sec" id="sample-1" aria-labelledby="sample-1-h">
+      <div class="pg-head">
+        <h2 id="sample-1-h"><span class="pg-num">01</span>Transmission loss factor: generation shift (steady state study)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-01-transmission-loss-factor" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Measure how each generator's MW output shifts the active-power flow on Line 5-7 and
           Line 7-8: the generation-shift (transmission loss) factors. The load flow sets
@@ -273,9 +273,7 @@
 
       <!-- 2 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>Slack machine: <code>G1.ElmSym</code> (Bus 1); its dispatch is an output, not an input</li>
           <li>Dispatchable generators: <code>G2.ElmSym</code> (Bus 2), <code>G3.ElmSym</code> (Bus 3); swept via <code>pgini</code></li>
@@ -285,11 +283,9 @@
         </ul>
       </div>
 
-      <!-- 3 What to Input -->
+      <!-- 3 What to input -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> What to Input
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> What to input</h3>
         <div class="readonly-fields">
 
           <div class="readonly-group-title">Initialisation</div>
@@ -377,7 +373,7 @@
 
       <!-- Steps 4 5 6 -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">4</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -404,11 +400,9 @@
         </div>
       </div>
 
-      <!-- 8 Expected Output -->
+      <!-- 8 Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">8</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">8</span> Expected output</h3>
         <p class="hint">The script writes a CSV: the swept inputs, the convergence flag, then the three outputs.
           Real values from a Nine-bus run (rounded):</p>
         <pre class="output-preview">G2_dispatch,G3_dispatch,Converge?,G1_dispatch,Line_5_7_MW,Line_7_8_MW
@@ -434,27 +428,20 @@
           <code>m:P:bus1</code> from-end convention): as G2 at Bus&nbsp;7 ramps up it pushes more power back along
           Line&nbsp;5-7 and more forward into Line&nbsp;7-8 toward Load&nbsp;C.</p>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 02 · MINIMUM SYSTEM LOSSES
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-2">
-    <div class="section-header" onclick="toggleSection('sample-2')">
-      <span class="sample-num">02</span>
-      <h3>Minimum System Losses (Optimisation Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-02-minimum-system-losses" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-2-body">
+    <section class="card gd-sec" id="sample-2" aria-labelledby="sample-2-h">
+      <div class="pg-head">
+        <h2 id="sample-2-h"><span class="pg-num">02</span>Minimum system losses (optimisation)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-02-minimum-system-losses" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Use a Bayesian optimiser to find the <code>G2</code> and <code>G3</code> dispatch that
           minimises total network active-power losses. The slack machine <code>G1</code> balances
@@ -465,9 +452,7 @@
 
       <!-- 2 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>Slack machine: <code>G1.ElmSym</code>, balances each candidate dispatch</li>
           <li>Optimised variables: <code>G2.ElmSym</code> / <code>G3.ElmSym</code> <code>pgini</code></li>
@@ -478,11 +463,9 @@
         </ul>
       </div>
 
-      <!-- 3 What to Input -->
+      <!-- 3 What to input -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> What to Input
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> What to input</h3>
         <div class="readonly-fields">
 
           <div class="readonly-group-title">Initialisation</div>
@@ -578,7 +561,7 @@
 
       <!-- Steps 4 5 6 -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">4</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -605,11 +588,9 @@
         </div>
       </div>
 
-      <!-- 8 Expected Output -->
+      <!-- 8 Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">8</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">8</span> Expected output</h3>
         <p class="hint">The script prints the best objective value and writes every evaluation to the CSV.
           <code>*.ElmNet</code> matches two grids, <code>Nine-bus System</code> and
           PowerFactory's auto-generated <code>Summary Grid</code>, which reports the same <code>c:LossP</code>,
@@ -635,33 +616,26 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
           (<code>Nine-bus System.ElmNet</code>) instead of the wildcard to read it directly. The optimiser enforces
           no generator or thermal limits beyond your bounds, so check the result is physical.</p>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- Display ad (Display 3): between samples 02 and 03 (.ad-slot in shared.css) -->
-  <div class="ad-slot">
+    <!-- Display ad (Display 3): between samples 02 and 03 (.ad-slot in shared.css) -->
+    <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+    </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 03 · ROTOR ANGLE STABILITY vs FAULT-CLEARING TIME
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-3">
-    <div class="section-header" onclick="toggleSection('sample-3')">
-      <span class="sample-num">03</span>
-      <h3>Rotor Angle Stability (RMS Dynamic Study Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-03-rotor-angle-stability" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-3-body">
+    <section class="card gd-sec" id="sample-3" aria-labelledby="sample-3-h">
+      <div class="pg-head">
+        <h2 id="sample-3-h"><span class="pg-num">03</span>Rotor angle stability (RMS dynamic study)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-03-rotor-angle-stability" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Apply a three-phase fault, clear it by opening a breaker after a fixed delay, and sweep that
           fault-clearing time from 0.1&nbsp;s to 1&nbsp;s with an RMS simulation at each value.
@@ -673,9 +647,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- 2 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>Study case: <code>02- Five Cycles Classical SG Model</code> (RMS, classical synchronous-machine models)</li>
           <li>Fault cleared by <code>Switch Event.EvtSwitch</code> in the study case's simulation event list</li>
@@ -686,11 +658,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         </ul>
       </div>
 
-      <!-- 3 What to Input -->
+      <!-- 3 What to input -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> What to Input
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> What to input</h3>
         <div class="readonly-fields">
 
           <div class="readonly-group-title">Initialisation</div>
@@ -748,8 +718,8 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
               <div class="form-row"><label>Object</label><input type="text" readonly value="G2.ElmSym" /></div>
               <div class="form-row"><label>Attribute</label><input type="text" readonly value="c:firel" /></div>
               <div class="form-row"><label>Metric</label><select disabled><option>Maximum</option></select></div>
-              <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent2);">
-                <input type="checkbox" checked disabled style="accent-color:var(--accent2);" />
+              <div class="check-row">
+                <input type="checkbox" checked disabled />
                 Output graph (Time vs variable, saved as .png in <code>{output_dir}/graph</code>)
               </div>
             </div>
@@ -776,8 +746,8 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
               <div class="form-row"><label>Object</label><input type="text" readonly value="G3.ElmSym" /></div>
               <div class="form-row"><label>Attribute</label><input type="text" readonly value="c:firel" /></div>
               <div class="form-row"><label>Metric</label><select disabled><option>Maximum</option></select></div>
-              <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent2);">
-                <input type="checkbox" checked disabled style="accent-color:var(--accent2);" />
+              <div class="check-row">
+                <input type="checkbox" checked disabled />
                 Output graph (Time vs variable, saved as .png in <code>{output_dir}/graph</code>)
               </div>
             </div>
@@ -805,8 +775,8 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
               <input type="text" readonly value="stability_verdict" style="max-width:180px" />
             </div>
             <div class="output-var-body">
-              <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:6px;">Custom Function</div>
-              <pre style="background:#0B1120;border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-family:var(--mono);font-size:12px;color:var(--accent);line-height:1.7;margin:0;overflow-x:auto;">def stability_verdict(G2_rotor_angle_max, G2_rotor_angle_min, G3_rotor_angle_max, G3_rotor_angle_min):
+              <div class="readonly-group-title">Custom Function</div>
+              <pre class="fn-card-code">def stability_verdict(G2_rotor_angle_max, G2_rotor_angle_min, G3_rotor_angle_max, G3_rotor_angle_min):
     g2_lost = G2_rotor_angle_max &gt; 170 and G2_rotor_angle_min &lt; -170
     g3_lost = G3_rotor_angle_max &gt; 170 and G3_rotor_angle_min &lt; -170
     return "Not Stable" if (g2_lost or g3_lost) else "Stable"</pre>
@@ -821,7 +791,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- Steps 4 5 6 -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">4</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -848,11 +818,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         </div>
       </div>
 
-      <!-- 8 Expected Output -->
+      <!-- 8 Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">8</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">8</span> Expected output</h3>
         <p class="hint">The script writes a summary CSV: the swept clearing time, the convergence flag, the maximum and
           minimum <code>c:firel</code> of each machine (degrees), and the <code>stability_verdict</code>. Rotor-angle
           plots for <code>G2</code> and <code>G3</code> are saved as <code>.png</code> in
@@ -887,27 +855,20 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         <p class="hint">Both are <code>G2_rotor_angle_max</code> plots from <code>{output_dir}/graph/</code>. The damped swing
           against the runaway saturation is what crossing the critical clearing time looks like.</p>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 04 · N-1 LINE CONTINGENCY: WILDCARD APPROACH
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-4">
-    <div class="section-header" onclick="toggleSection('sample-4')">
-      <span class="sample-num">04</span>
-      <h3>N-1 Line Contingency (Contingency Study Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-04-n1-line-contingency" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-4-body">
+    <section class="card gd-sec" id="sample-4" aria-labelledby="sample-4-h">
+      <div class="pg-head">
+        <h2 id="sample-4-h"><span class="pg-num">04</span>N-1 line contingency (contingency study)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-04-n1-line-contingency" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Assess the steady-state impact of losing any single transmission line. The
           Contingency problem type resolves every matching line at runtime from a wildcard query,
@@ -918,9 +879,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- 2 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>N-1 contingency mode</li>
           <li>All six lines are 230&nbsp;kV, so the filter <code>e:Unom ≥ 220</code> keeps all of them</li>
@@ -930,9 +889,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- 3 Configuration -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> Configuration
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> Configuration</h3>
         <p class="objective-text" style="margin-bottom:10px;">
           Select Contingency as the Problem Type. Contingency Config replaces the Input
           Variables section, which is hidden.
@@ -953,10 +910,10 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
           </div>
           <div class="readonly-group-title">Contingency Config</div>
           <div class="dyn-table-wrapper">
-            <table class="dyn-table" style="min-width:480px;">
+            <table class="dyn-table">
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th style="width:6%">#</th>
                   <th>Element Query</th>
                   <th>Filter Attribute</th>
                   <th>Op</th>
@@ -965,7 +922,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
               </thead>
               <tbody>
                 <tr>
-                  <td style="text-align:center;color:var(--muted);font-size:12px;">1</td>
+                  <td>1</td>
                   <td><input type="text" readonly value="*.ElmLne" /></td>
                   <td><input type="text" readonly value="e:Unom" /></td>
                   <td><select disabled><option>>=</option></select></td>
@@ -983,9 +940,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- 4 Output Variables -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">4</span> Output Variables
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">4</span> Output variables</h3>
         <div class="readonly-fields">
           <div class="readonly-group-title">Output Variables</div>
 
@@ -1016,7 +971,7 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
 
       <!-- 5 Running -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">5</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -1043,11 +998,9 @@ G2_dispatch,G3_dispatch,Converge?,total_losses_Nine-bus System,total_losses_Summ
         </div>
       </div>
 
-      <!-- 9 Expected Output -->
+      <!-- 9 Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">9</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">9</span> Expected output</h3>
         <p class="hint">The script writes a summary CSV covering all nine buses and six lines. The first two columns are
           the contingency and its convergence status; the rest are the outputs, each named after the variable and
           the element's <code>loc_name</code> (e.g. <code>bus_voltage_Bus 5</code>,
@@ -1063,28 +1016,21 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         <p class="hint"><code>Converge? = False</code> on a row means the load flow did not solve with that line tripped.
           Scan the loading columns for post-contingency overloads (&gt;100%).</p>
       </div>
-
-    </div>
-  </div>
+    </section>
 
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 05 · HVDC HARMONIC FILTER TUNING
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-5">
-    <div class="section-header" onclick="toggleSection('sample-5')">
-      <span class="sample-num">05</span>
-      <h3>HVDC Harmonic Filter Tuning (Harmonic Optimisation Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-05-harmonic-filter-optimisation" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-5-body">
+    <section class="card gd-sec" id="sample-5" aria-labelledby="sample-5-h">
+      <div class="pg-head">
+        <h2 id="sample-5-h"><span class="pg-num">05</span>HVDC harmonic filter tuning (harmonic optimisation)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-05-harmonic-filter-optimisation" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- Built-in model -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">i</span> Built-in Model
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">i</span> Built-in model</h3>
         <p class="objective-text">
           The Resonance Studies project, study case
           <code>01.1 Simplified Network Model</code>: a 400&nbsp;kV / 50&nbsp;Hz system with an HVDC converter
@@ -1096,9 +1042,7 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Use a Bayesian optimiser to tune the HVDC 11th-harmonic filter
           (<code>HVDC Filter1 11th.ElmFilter</code>) so it minimises the voltage distortion at the HVDC
@@ -1110,12 +1054,10 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         </p>
       </div>
 
-      <!-- 2 Model Preparation -->
+      <!-- 2 Model preparation -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Model Preparation (one-time, before generating code)
-        </div>
-        <p class="hint" style="margin-top:0;">The shipped study case has no harmonic source and two parallel filter banks, so the 11th filter has
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Model preparation (one-time, before generating code)</h3>
+        <p class="hint">The shipped study case has no harmonic source and two parallel filter banks, so the 11th filter has
           almost no measurable effect on its own. Two changes in PowerFactory turn it into a single-bank tuning
           study, which is standard practice in HVDC filter design, where the converter is a harmonic current source
           and one bank is studied at a time.</p>
@@ -1131,9 +1073,7 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
 
       <!-- 3 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>Study case: <code>01.1 Simplified Network Model</code> (balanced harmonic load flow, <code>ComHldf</code>)</li>
           <li>Optimised element: <code>HVDC Filter1 11th.ElmFilter</code> (single-tuned shunt filter)</li>
@@ -1144,11 +1084,9 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         </ul>
       </div>
 
-      <!-- 4 What to Input -->
+      <!-- 4 What to input -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">4</span> What to Input
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">4</span> What to input</h3>
         <div class="readonly-fields">
 
           <div class="readonly-group-title">Initialisation</div>
@@ -1237,7 +1175,7 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
 
       <!-- Steps -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">5</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -1250,7 +1188,7 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
           <span class="step-badge">7</span>
           <div>
             <div>Paste the code into your Python environment and run it.</div>
-            <div class="step-note">Do the Model Preparation above first. The 60 evaluations each run a balanced load flow and a
+            <div class="step-note">Do the Model preparation above first. The 60 evaluations each run a balanced load flow and a
               <code>ComHldf</code> harmonic load flow. Requires <code>pip install scikit-optimize</code>.</div>
           </div>
         </div>
@@ -1265,11 +1203,9 @@ Line 4-5,True,0.839,1.020,0.989,,40.29,8.34</pre>
         </div>
       </div>
 
-      <!-- Expected Output -->
+      <!-- Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">9</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">9</span> Expected output</h3>
         <p class="hint">The script prints the best objective value and writes every evaluation to the CSV: the two filter
           parameters, the convergence flag, then the busbar THD. A spread of rows from a 60-evaluation run
           (rounded):</p>
@@ -1305,33 +1241,26 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
           minimum. The optimiser enforces no filter or busbar limits beyond your bounds, so check the winning design
           is physically sensible.</p>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- Display ad (Display 3): between samples 05 and 06 (.ad-slot in shared.css) -->
-  <div class="ad-slot">
+    <!-- Display ad (Display 3): between samples 05 and 06 (.ad-slot in shared.css) -->
+    <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+    </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        SAMPLE 06 · TRANSFORMER ENERGISATION INRUSH (EMT)
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="sample-6">
-    <div class="section-header" onclick="toggleSection('sample-6')">
-      <span class="sample-num">06</span>
-      <h3>Transformer Energisation Inrush (EMT Time-Domain Demonstration)</h3>
-      <a class="dl-json-link qa-open" href="../?qs=sample-06-transformer-energisation-emt" title="Open this scenario in the Legacy Scripter" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="sample-6-body">
+    <section class="card gd-sec" id="sample-6" aria-labelledby="sample-6-h">
+      <div class="pg-head">
+        <h2 id="sample-6-h"><span class="pg-num">06</span>Transformer energisation inrush (EMT time domain)</h2>
+        <a class="btn-theme qa-open" href="../?qs=sample-06-transformer-energisation-emt" title="Open this scenario in the Legacy Scripter">Try it</a>
+      </div>
 
       <!-- Built-in model -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">i</span> Built-in Model
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">i</span> Built-in model</h3>
         <p class="objective-text">
           The Switching Transients project, study case
           <code>03.1 Transformer Energisation I</code>: a 400&nbsp;/&nbsp;110&nbsp;kV, 50&nbsp;Hz network where
@@ -1343,9 +1272,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
       <!-- 1 Objective -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> Objective
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> Objective</h3>
         <p class="objective-text">
           Energise transformer <code>TRF1</code> by closing breaker <code>CB4</code>, sweeping the
           closing time across one 50&nbsp;Hz cycle (0 to 0.02&nbsp;s) with an EMT simulation at each
@@ -1357,9 +1284,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
       <!-- 2 Assumptions -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> Assumptions
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> Assumptions</h3>
         <ul class="assumption-list">
           <li>Study case: <code>03.1 Transformer Energisation I</code> (EMT, <code>ComInc</code> with <code>iopt_sim = 'ins'</code> then <code>ComSim</code>), operating scenario <code>Transformer Energisation</code></li>
           <li>Energised transformer: <code>TRF1.ElmTr2</code>, monitored on the HV-side phase currents</li>
@@ -1370,11 +1295,9 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         </ul>
       </div>
 
-      <!-- 3 What to Input -->
+      <!-- 3 What to input -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">3</span> What to Input
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">3</span> What to input</h3>
         <div class="readonly-fields">
 
           <div class="readonly-group-title">Initialisation</div>
@@ -1432,8 +1355,8 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
               <div class="form-row"><label>Object</label><input type="text" readonly value="TRF1.ElmTr2" /></div>
               <div class="form-row"><label>Attribute</label><input type="text" readonly value="m:I:bushv:A" /></div>
               <div class="form-row"><label>Metric</label><select disabled><option>Maximum</option></select></div>
-              <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent2);">
-                <input type="checkbox" checked disabled style="accent-color:var(--accent2);" />
+              <div class="check-row">
+                <input type="checkbox" checked disabled />
                 Output graph (Time vs variable, saved as .png in <code>{output_dir}/graph</code>)
               </div>
             </div>
@@ -1448,8 +1371,8 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
               <div class="form-row"><label>Object</label><input type="text" readonly value="TRF1.ElmTr2" /></div>
               <div class="form-row"><label>Attribute</label><input type="text" readonly value="m:I:bushv:B" /></div>
               <div class="form-row"><label>Metric</label><select disabled><option>Maximum</option></select></div>
-              <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent2);">
-                <input type="checkbox" checked disabled style="accent-color:var(--accent2);" />
+              <div class="check-row">
+                <input type="checkbox" checked disabled />
                 Output graph (Time vs variable, saved as .png in <code>{output_dir}/graph</code>)
               </div>
             </div>
@@ -1464,8 +1387,8 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
               <div class="form-row"><label>Object</label><input type="text" readonly value="TRF1.ElmTr2" /></div>
               <div class="form-row"><label>Attribute</label><input type="text" readonly value="m:I:bushv:C" /></div>
               <div class="form-row"><label>Metric</label><select disabled><option>Maximum</option></select></div>
-              <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--accent2);">
-                <input type="checkbox" checked disabled style="accent-color:var(--accent2);" />
+              <div class="check-row">
+                <input type="checkbox" checked disabled />
                 Output graph (Time vs variable, saved as .png in <code>{output_dir}/graph</code>)
               </div>
             </div>
@@ -1481,7 +1404,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
       <!-- Steps -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Running the Code</div>
+        <h3 class="sub-section-title">Running the code</h3>
         <div class="step-row">
           <span class="step-badge">4</span>
           <span>Click ⚡ Generate Code in the tool.</span>
@@ -1509,11 +1432,9 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         </div>
       </div>
 
-      <!-- Expected Output -->
+      <!-- Expected output -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">8</span> Expected Output
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">8</span> Expected output</h3>
         <p class="hint">The script writes a summary CSV: the swept closing time, the convergence flag, then the peak HV
           current per phase (kA). The inrush waveforms are saved as <code>.png</code> in
           <code>{output_dir}/graph/</code>, one per phase per closing time. Real values from a run (rounded):</p>
@@ -1554,20 +1475,14 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
           </figure>
         </div>
       </div>
-
-    </div>
-  </div>
+    </section>
 
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        CUSTOM FUNCTION LIBRARY
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="custom-fn-library">
-    <div class="section-header" onclick="toggleSection('custom-fn-library')">
-      <h3>Custom Function Library: Pre-Made Scripts for a Custom Calculation Output</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="custom-fn-library-body">
+    <section class="card gd-sec" id="custom-fn-library" aria-labelledby="custom-fn-library-h">
+      <h2 id="custom-fn-library-h">Custom function library: scripts for a Custom Calculation output</h2>
 
       <p class="objective-text">
         A Custom Calculation output runs your own Python on every iteration and writes what it
@@ -1578,9 +1493,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
       <!-- 1 Rules -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">1</span> What a Custom Function Must Do
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">1</span> What a custom function must do</h3>
         <ul class="assumption-list">
           <li>Return one scalar: a number, a string, <code>True</code> / <code>False</code>, or
             <code>None</code>. Never a tuple: one function is one column.</li>
@@ -1597,15 +1510,13 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
       <!-- 2 The library -->
       <div class="sub-section">
-        <div class="sub-section-title">
-          <span class="step-badge">2</span> The Library
-        </div>
+        <h3 class="sub-section-title"><span class="step-badge">2</span> The library</h3>
         <div id="custom-fn-list"></div>
       </div>
 
       <!-- 3 Using one -->
       <div class="sub-section steps-section">
-        <div class="steps-title">Using One</div>
+        <h3 class="sub-section-title">Using one</h3>
         <div class="step-row">
           <span class="step-badge">1</span>
           <span>In Output Variables, add a variable and set its type to
@@ -1636,27 +1547,18 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
             result becomes a CSV column.</span>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        FAQ
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="faq">
-    <div class="section-header" onclick="toggleSection('faq')">
-      <h3>Frequently Asked Questions</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="faq-body">
+    <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
       <div class="faq-list">
 
         <!-- Q1 · API Path -->
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            How do I find the API Path?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>How do I find the API Path?</h3>
           <div class="faq-answer">
             <p>The API Path points to the PowerFactory Python API folder, inside the <code>Python</code> folder of your PowerFactory installation, which holds one sub-folder per Python version. For example:</p>
             <p><code>C:\Program Files\DIgSILENT\PowerFactory 2024\Python\3.10\</code></p>
@@ -1666,13 +1568,10 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
         <!-- Q2 · Study Types -->
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            What does each Study Type do?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>What does each Study Type do?</h3>
           <div class="faq-answer">
-            <div class="table-wrap explainer faq-table-wrapper">
-            <table class="faq-table">
+            <div class="table-wrap explainer">
+            <table class="ref-table">
               <thead>
                 <tr>
                   <th>Study Type</th>
@@ -1709,10 +1608,7 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
 
         <!-- Q4 · Python vs Notebook -->
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            Python File vs. Notebook: which should I use?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>Python File vs. Notebook: which should I use?</h3>
           <div class="faq-answer">
             <p>Python File (<code>.py</code>): best for production use, scheduled runs, or importing the script as a module. Run it from a terminal or your IDE.</p>
             <p>Notebook (<code>.ipynb</code>): best for exploratory work, step-by-step debugging, or inline plots and tables next to the code. Open it in Jupyter.</p>
@@ -1720,27 +1616,25 @@ filter_tuning_order,filter_rated_power,Converge?,THD_HVDC_bus
         </div>
 
       </div>
-    </div>
-  </div>
+    </section>
 
-</main>
 
-<!-- FOOTER -->
-<footer class="app-footer">
-  <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-  <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-10-25">25 October 2026</time></span></p>
-  <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
-    <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
-    <div style="display:flex;align-items:center;gap:10px">
-      <img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-      <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+    <section class="gd-end">
+      <p>Ready to generate a script of your own?</p>
+      <a class="btn-primary gd-open" href="../">Open the Legacy Scripter</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/">Disclaimer</a> · <a href="../../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <img loading="lazy" src="../../../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-      <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
-    </div>
-  </div>
-</footer>
+  </footer>
+</div>
 
 <script src="../../../dropdown.js"></script>
 

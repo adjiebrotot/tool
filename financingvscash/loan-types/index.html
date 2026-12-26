@@ -52,7 +52,7 @@
   "applicationCategory": "FinanceApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-09-22",
+  "dateModified": "2026-12-26",
   "screenshot": "https://tool.adjiebrotots.com/og/financingvscash-loan-types.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -166,10 +166,12 @@
 <link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
 <script src="../../pwa.js" defer></script>
 <link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../guide-shared.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 </head>
@@ -177,39 +179,46 @@
 <!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
 <script src="../../theme.js"></script>
 
-<!-- HEADER -->
-<header>
-  <div class="header-left">
-    <div class="header-text">
-      <div class="header-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" style="vertical-align:-0.18em;margin-right:.2em;flex-shrink:0" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect stroke="var(--accent)" x="2" y="6" width="20" height="12" rx="2"/> <circle stroke="var(--accent2)" cx="12" cy="12" r="2.5"/> <path stroke="var(--accent)" d="M6 12h.01M18 12h.01"/> </svg>Finance vs Cash</div>
-      <div class="header-subtitle">Loan Types Explained</div>
+<div class="container gd lt">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Finance vs Cash</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the calculator</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
     </div>
-    <div class="header-nav">
-      <a class="back-link" href="../" rel="noopener">Back to the tool</a>
-    </div>
-  </div>
-  <div class="header-right">
-    <button class="btn-theme" id="themeToggle">☀️ Light</button>
-  </div>
-</header>
+  </nav>
 
-<!-- MAIN CONTENT -->
-<main>
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect stroke="var(--accent)" x="2" y="6" width="20" height="12" rx="2"/> <circle stroke="var(--accent2)" cx="12" cy="12" r="2.5"/> <path stroke="var(--accent)" d="M6 12h.01M18 12h.01"/> </svg>Loan types explained</h1>
+      <p class="gd-lead">Lenders sell seven repayment structures under many more names. Here is each one with its formula, the markets you are likely to meet it in, and a worked example you can open in <a href="../">Finance vs Cash</a>.</p>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="#shapes">See the seven shapes</a>
+        <a class="gd-skip" href="#identify">Which one am I being sold?</a>
+      </div>
+    </header>
 
-  <!-- HERO -->
-  <div class="page-hero">
-    <h1>Loan Types Explained</h1>
-  </div>
+    <nav class="gd-toc pg-toc" aria-label="On this page">
+      <a href="#reading">The formulas</a>
+      <a href="#shapes">The seven shapes</a>
+      <a href="#type-1">Amortizing</a>
+      <a href="#type-2">Flat rate</a>
+      <a href="#type-3">Interest-only</a>
+      <a href="#type-4">Balloon</a>
+      <a href="#type-5">Known repayment</a>
+      <a href="#type-6">Bullet</a>
+      <a href="#type-7">Deferred start</a>
+      <a href="#compare">Side by side</a>
+      <a href="#identify">Which one is it?</a>
+      <a href="#faq">Questions</a>
+    </nav>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        READING THE FORMULAS
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="reading">
-    <div class="section-header" onclick="toggleSection('reading')">
-      <h3>Reading the Formulas</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="reading-body">
+    <section class="card gd-sec" id="reading" aria-labelledby="reading-h">
+      <h2 id="reading-h">Reading the formulas</h2>
       <p class="objective-text">Six letters carry every formula on this page. Learn them once and the seven
         structures become variations on one idea: money you owe grows by the interest rate, and
         payments push it back down.</p>
@@ -236,8 +245,8 @@
           is a <code>$40,500</code> loan, and that is the <span class="tex">P</span> every formula uses.</li>
       </ul>
 
-      <div class="sub-section" style="margin-top:22px;">
-        <div class="sub-section-title"><span class="step-badge">r</span> Turning a Yearly Rate into a Monthly One</div>
+      <div class="sub-section">
+        <h3 class="sub-section-title">Turning a yearly rate into a monthly one</h3>
         <p class="objective-text">There are two honest ways to do this, and which one is right depends on how the
           lender quoted the rate. The tool calls the choice <strong>Rate Convention</strong>, on the Assumptions tab.</p>
         <div class="eq-block" data-no-abbr>
@@ -252,19 +261,14 @@
           down would charge <code>0.857%</code> and understate what the contract actually says. Every example on
           this page uses the convention its own Quick Start preset uses, and says which.</p>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        AT A GLANCE
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="shapes">
-    <div class="section-header" onclick="toggleSection('shapes')">
-      <h3>The Seven Shapes</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="shapes-body">
-      <p class="hint" style="margin-top:0;">Each line is what you still owe, from the day you sign to the day the
+    <section class="card gd-sec" id="shapes" aria-labelledby="shapes-h">
+      <h2 id="shapes-h">The seven shapes</h2>
+      <p class="hint">Each line is what you still owe, from the day you sign to the day the
         loan ends. The shape of that line is the loan type. Click one to jump to it.</p>
 
       <div class="shape-grid">
@@ -304,29 +308,25 @@
           <div class="shape-spark" data-spark="deferred"></div>
         </a>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
-  <div class="ad-slot">
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+    </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        01 · AMORTIZING
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-1">
-    <div class="section-header" onclick="toggleSection('type-1')">
-      <span class="type-num">01</span>
-      <h3>Amortizing: the Equal Instalment</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-1-body">
+    <section class="card gd-sec" id="type-1" aria-labelledby="type-1-h">
+      <div class="pg-head">
+        <h2 id="type-1-h"><span class="pg-num">01</span>Amortizing: the equal instalment</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">You pay the same amount every period, and that amount is sized so
           the debt lands exactly on zero at the end. Interest is charged on what you still owe, so as the balance
           falls the interest shrinks and a bigger slice of the same payment goes to the principal.</p>
@@ -341,7 +341,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = P \times \dfrac{r\,(1 + r)^{n}}{(1 + r)^{n} - 1}</span></div>
           <div class="eq"><span class="lhs tex">\text{interest}</span><span class="tex">{} = \text{balance} \times r</span><span class="cmt">this period</span></div>
@@ -353,8 +353,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Car, the scenario
+        <h3 class="sub-section-title">Example</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → Car, the scenario
           called 5yr loan, 10% down.</span></div>
         <p class="objective-text">A $45,000 car, 10% down, over five years at 8.4%. The deposit is
           $4,500, so <span class="tex">P = \$40{,}500</span>, <span class="tex">n = 60</span>, and at the effective convention
@@ -398,24 +398,19 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        02 · FLAT RATE
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-2">
-    <div class="section-header" onclick="toggleSection('type-2')">
-      <span class="type-num">02</span>
-      <h3>Flat Rate: Interest on the Original Amount</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-2-body">
+    <section class="card gd-sec" id="type-2" aria-labelledby="type-2-h">
+      <div class="pg-head">
+        <h2 id="type-2-h"><span class="pg-num">02</span>Flat rate: interest on the original amount</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">Interest is worked out once, on the amount you first borrowed, and
           the same interest is charged every period for the whole term. Repaying the loan does not reduce it. You go
           on paying interest on money you handed back months ago.</p>
@@ -431,7 +426,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\text{interest}</span><span class="tex">{} = P \times r</span><span class="cmt">every period, never changes</span></div>
           <div class="eq"><span class="lhs tex">\text{principal}</span><span class="tex">{} = \dfrac{P}{n}</span><span class="cmt">every period, never changes</span></div>
@@ -443,8 +438,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example A: an Indonesian motorbike credit</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Motorbike, which
+        <h3 class="sub-section-title">Example A: an Indonesian motorbike credit</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → Motorbike, which
           also switches Rate Convention to Nominal, because the deal is quoted per month.</span></div>
         <p class="objective-text">A motorbike costs <code>Rp 35,000,000</code> with <code>20%</code> down, financed
           over <code>36 months</code> at 0.9% a month flat, written up as
@@ -487,17 +482,14 @@
           </div>
         </div>
 
-        <div class="callout">
-          <span class="callout-icon">▸</span>
-          <span>Why 10.8% becomes 21.03%. Averaged across the term you only have about half the
+        <p class="gd-note">Why 10.8% becomes 21.03%. Averaged across the term you only have about half the
             money, because you are giving it back the whole way through. Paying a full year of interest on money you
             only half have is roughly double the rate. That doubling is a rule of thumb you can use on any flat
-            quote, anywhere.</span>
-        </div>
+            quote, anywhere.</p>
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example B: Murabaha cost-plus financing</div>
+        <h3 class="sub-section-title">Example B: Murabaha cost-plus financing</h3>
         <p class="objective-text">A bank buys a machine for <code>$50,000</code> and sells it to you for
           <code>$60,000</code>, payable in <code>48 equal instalments</code> of <code>$1,250</code>. No interest rate
           is quoted at all, only a fixed <code>$10,000</code> margin. That is a flat rate loan with
@@ -529,24 +521,19 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        03 · INTEREST-ONLY
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-3">
-    <div class="section-header" onclick="toggleSection('type-3')">
-      <span class="type-num">03</span>
-      <h3>Interest-Only: Pay the Rent on the Money First</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-3-body">
+    <section class="card gd-sec" id="type-3" aria-labelledby="type-3-h">
+      <div class="pg-head">
+        <h2 id="type-3-h"><span class="pg-num">03</span>Interest-only: pay the rent on the money first</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">For the first <span class="tex">k</span> periods you pay only the interest.
           None of it touches the principal, so the debt sits exactly where it started. After that the loan turns into
           an ordinary amortizing one, sized to clear the untouched balance over whatever term is left.</p>
@@ -562,7 +549,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = P \times r</span><span class="cmt">while the period number is at or below <span class="tex">k</span></span></div>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = P \times \dfrac{r\,(1 + r)^{n-k}}{(1 + r)^{n-k} - 1}</span><span class="cmt">afterwards</span></div>
@@ -572,8 +559,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example A: an investor home loan</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → House, then set
+        <h3 class="sub-section-title">Example A: an investor home loan</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → House, then set
           the first scenario's Loan Type to Interest-only with 60 interest-only periods. No preset opens
           on this shape, because it is a choice you add to an ordinary loan.</span></div>
         <p class="objective-text">A <code>$650,000</code> property with <code>20%</code> down gives
@@ -615,7 +602,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example B: a bridging loan, pure interest-only</div>
+        <h3 class="sub-section-title">Example B: a bridging loan, pure interest-only</h3>
         <p class="objective-text">You borrow <code>$80,000</code> at <code>10%</code> for <code>12 months</code> to
           cover a settlement gap, and repay the principal in one lump when your other property sells. Here
           <span class="tex">k = n = 12</span> and <span class="tex">r = 0.797414\%</span>.</p>
@@ -639,30 +626,25 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
-  <div class="ad-slot">
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+    </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        04 · BALLOON / RESIDUAL
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-4">
-    <div class="section-header" onclick="toggleSection('type-4')">
-      <span class="type-num">04</span>
-      <h3>Balloon or Residual: Stop Paying Before the Debt Is Gone</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-4-body">
+    <section class="card gd-sec" id="type-4" aria-labelledby="type-4-h">
+      <div class="pg-head">
+        <h2 id="type-4-h"><span class="pg-num">04</span>Balloon or residual: stop paying before the debt is gone</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">The instalments are sized to pay the debt down to an agreed leftover amount,
           the residual, instead of down to zero. That residual falls due in one lump on the final day. You
           then refinance it, sell the asset to cover it, or pay it off.</p>
@@ -679,7 +661,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = \left(P - \dfrac{R}{(1 + r)^{n}}\right) \times \dfrac{r\,(1 + r)^{n}}{(1 + r)^{n} - 1}</span></div>
           <div class="eq"><span class="lhs tex">\text{final payment}</span><span class="tex">{} = \mathrm{PMT} + R</span></div>
@@ -689,8 +671,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Car, the scenario
+        <h3 class="sub-section-title">Example</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → Car, the scenario
           called 5yr with 35% balloon. It is the same loan as card 01, so the two sit side by side on one
           chart.</span></div>
         <p class="objective-text">The same $45,000 car, now with a 35% residual.
@@ -732,24 +714,19 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        05 · KNOWN REPAYMENT
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-5">
-    <div class="section-header" onclick="toggleSection('type-5')">
-      <span class="type-num">05</span>
-      <h3>Known Repayment: Work the Rate Out Backwards</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-5-body">
+    <section class="card gd-sec" id="type-5" aria-labelledby="type-5-h">
+      <div class="pg-head">
+        <h2 id="type-5-h"><span class="pg-num">05</span>Known repayment: work the rate out backwards</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">This is not a different shape of loan. It is the same arithmetic with a
           different unknown. A seller tells you the price and the monthly payment but never the rate, so you
           work the rate out from the payments instead of the payments from the rate.</p>
@@ -765,7 +742,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\text{balance}_{i}</span><span class="tex">{} = \text{balance}_{i-1} \times (1 + r) - \text{payment}_{i}</span></div>
           <div class="eq"><span class="lhs tex">\text{find}\ \ r</span><span class="tex">\quad\text{such that}\quad \text{balance}_{n} = 0</span></div>
@@ -777,8 +754,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example A: the plan that really is free</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Phone, the
+        <h3 class="sub-section-title">Example A: the plan that really is free</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → Phone, the
           scenario called 12 x $150. All three scenarios in that preset quote an instalment and no
           rate.</span></div>
         <p class="objective-text">An <code>$1,800</code> phone, offered as twelve payments of $150.
@@ -810,7 +787,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example B: the same phone, two plans that are not</div>
+        <h3 class="sub-section-title">Example B: the same phone, two plans that are not</h3>
         <p class="objective-text">The same preset offers the same <code>$1,800</code> phone as
           24 payments of $82 or 36 payments of $57. Neither quotes a rate. Solve
           both and they land within a whisker of each other, a little over <code>9%</code> a year, so the rate is not
@@ -850,24 +827,19 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        06 · BULLET
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-6">
-    <div class="section-header" onclick="toggleSection('type-6')">
-      <span class="type-num">06</span>
-      <h3>Bullet: One Payment, at the Very End</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-6-body">
+    <section class="card gd-sec" id="type-6" aria-labelledby="type-6-h">
+      <div class="pg-head">
+        <h2 id="type-6-h"><span class="pg-num">06</span>Bullet: one payment, at the very end</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">No instalments at all. Interest is added to the debt every period and then earns
           interest itself, and the whole thing is settled in a single payment at maturity.</p>
         <p class="objective-text">Used where there is nothing to repay from until the project finishes or the asset
@@ -882,7 +854,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\text{balance}_{i}</span><span class="tex">{} = \text{balance}_{i-1} \times (1 + r)</span><span class="cmt">nothing is paid, so nothing comes off</span></div>
           <div class="eq"><span class="lhs tex">\text{final payment}</span><span class="tex">{} = P \times (1 + r)^{n}</span></div>
@@ -893,8 +865,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>No Quick Start preset opens on this shape, because
+        <h3 class="sub-section-title">Example</h3>
+        <div class="qs-badge"><span>No Quick Start preset opens on this shape, because
           it is not a retail product. Enter it by hand: set Loan Type to Bullet, and the term and rate
           below.</span></div>
         <p class="objective-text">A block of land held for two years. You borrow
@@ -922,30 +894,25 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
-  <div class="ad-slot">
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
     <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
+    </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        07 · DEFERRED START
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="type-7">
-    <div class="section-header" onclick="toggleSection('type-7')">
-      <span class="type-num">07</span>
-      <h3>Deferred Start: the Payment Holiday That Is Not Free</h3>
-      <a class="dl-json-link qa-open" href="../" title="Open this scenario in the tool" onclick="event.stopPropagation()">Try it</a>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="type-7-body">
+    <section class="card gd-sec" id="type-7" aria-labelledby="type-7-h">
+      <div class="pg-head">
+        <h2 id="type-7-h"><span class="pg-num">07</span>Deferred start: the payment holiday that is not free</h2>
+        <a class="btn-theme qa-open" href="../" title="Open this scenario in the tool">Try it</a>
+      </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">1</span> Definition</div>
+        <h3 class="sub-section-title">Definition</h3>
         <p class="objective-text">You pay nothing for the first <span class="tex">k</span> periods, but interest
           still runs and is added to the debt. Normal instalments then start on a bigger balance with
           fewer periods left to clear it.</p>
@@ -961,7 +928,7 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">2</span> Formula</div>
+        <h3 class="sub-section-title">Formula</h3>
         <div class="eq-block" data-no-abbr>
           <div class="eq"><span class="lhs tex">\text{balance after the holiday}</span><span class="tex">{} = P \times (1 + r)^{k}</span></div>
           <div class="eq"><span class="lhs tex">\mathrm{PMT}</span><span class="tex">{} = P \times (1 + r)^{k} \times \dfrac{r\,(1 + r)^{n-k}}{(1 + r)^{n-k} - 1}</span></div>
@@ -971,8 +938,8 @@
       </div>
 
       <div class="sub-section">
-        <div class="sub-section-title"><span class="step-badge">3</span> Example</div>
-        <div class="qs-badge"><span class="qs-icon">▸</span><span>In the tool: Quick Start → Deferred. It opens
+        <h3 class="sub-section-title">Example</h3>
+        <div class="qs-badge"><span>In the tool: Quick Start → Deferred. It opens
           on the loan-balance chart, because the lesson here is the shape of that line.</span></div>
         <p class="objective-text">Buy now, pay nothing for twelve months. A <code>$6,000</code>
           fit-out financed at <code>19.9%</code> over <code>36 months</code> with the first <code>12 months</code>
@@ -1010,19 +977,13 @@
           </div>
         </div>
       </div>
+    </section>
 
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        THE SAME LOAN, SIX WAYS
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="compare">
-    <div class="section-header" onclick="toggleSection('compare')">
-      <h3>The Same Loan, Six Ways</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="compare-body">
+    <section class="card gd-sec" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">The same loan, six ways</h2>
       <p class="objective-text">One amount, one term, one quoted rate: the car loan from card 01,
         <code>$40,500</code> over <code>60 monthly payments</code> at <code>8.4%</code> a year. Only the structure
         changes.</p>
@@ -1103,29 +1064,21 @@
         </div>
       </div>
 
-      <div class="callout">
-        <span class="callout-icon">▸</span>
-        <span>The one number worth memorising. Flat rate and interest-only both charge exactly
+      <p class="gd-note">The one number worth memorising. Flat rate and interest-only both charge exactly
           <code>$16,388.24</code> of interest here, because both charge <code>$273.14</code> a month on the full
           <code>$40,500</code> for all 60 months. The difference is that the interest-only borrower still has the
           <code>$40,500</code>, while the flat-rate borrower has been giving it back the whole time. That is why one
           of them prices at 8.40% and the other at 15.25%, on the same cash. The
           effective rate is the only number that sees the difference, and it is printed beside every scenario in the
-          tool.</span>
-      </div>
-    </div>
-  </div>
+          tool.</p>
+    </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        WHICH ONE AM I BEING SOLD
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="identify">
-    <div class="section-header" onclick="toggleSection('identify')">
-      <h3>Which One Am I Being Sold?</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="identify-body">
-      <p class="hint" style="margin-top:0;">Lenders rarely use these names. What they say, where they say it, and
+    <section class="card gd-sec" id="identify" aria-labelledby="identify-h">
+      <h2 id="identify-h">Which one am I being sold?</h2>
+      <p class="hint">Lenders rarely use these names. What they say, where they say it, and
         what it means:</p>
       <div class="table-wrap explainer">
         <table class="ref-table">
@@ -1171,31 +1124,20 @@
           </tbody>
         </table>
       </div>
-      <div class="callout">
-        <span class="callout-icon">▸</span>
-        <span>Whatever the label, ask for two numbers: the cash price and
+      <p class="gd-note">Whatever the label, ask for two numbers: the cash price and
           every payment with its date. Those two are enough to price any of the seven structures,
-          and the tool will do it for you.</span>
-      </div>
-    </div>
-  </div>
+          and the tool will do it for you.</p>
+    </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
+    <!-- ═══════════════════════════════════════════════════════════════
        FAQ
   ═══════════════════════════════════════════════════════════════ -->
-  <div class="section-card" id="faq">
-    <div class="section-header" onclick="toggleSection('faq')">
-      <h3>Frequently Asked Questions</h3>
-      <span class="toggle-icon">▾</span>
-    </div>
-    <div class="section-body" id="faq-body">
+    <section class="card gd-sec" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
       <div class="faq-list">
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            What is the difference between an amortizing loan and a flat rate loan?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>What is the difference between an amortizing loan and a flat rate loan?</h3>
           <div class="faq-answer">
             <p>An amortizing loan charges interest on what you still owe, so the interest shrinks every period as the
               balance falls. A flat rate loan charges interest on the original amount for the whole term, so it never
@@ -1207,10 +1149,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            Why does a 0.9% per month flat rate really cost about 21% a year?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>Why does a 0.9% per month flat rate really cost about 21% a year?</h3>
           <div class="faq-answer">
             <p>Because you are charged interest on money you have already paid back. By the last month of a
               three-year flat loan you owe about one thirty-sixth of what you borrowed, but you are still charged
@@ -1223,10 +1162,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            The seller quoted me a monthly payment but no interest rate. How do I work it out?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>The seller quoted me a monthly payment but no interest rate. How do I work it out?</h3>
           <div class="faq-answer">
             <p>Compare the instalments against the cash price, not the sticker price. Run the balance
               forward one period at a time, balance times one plus the rate, minus the payment, and find the rate that
@@ -1239,10 +1175,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            Is a balloon or residual payment on a car loan a good idea?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>Is a balloon or residual payment on a car loan a good idea?</h3>
           <div class="faq-answer">
             <p>It lowers the monthly payment and raises the total interest, because the residual slice of the debt
               sits there earning interest for the whole term instead of being paid down.</p>
@@ -1255,10 +1188,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            Does a payment holiday at the start of a loan cost anything?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>Does a payment holiday at the start of a loan cost anything?</h3>
           <div class="faq-answer">
             <p>Usually yes. On a deferred start the interest still runs during the holiday and is added to the debt,
               so repayments begin on a larger balance with fewer periods left to clear it.</p>
@@ -1271,10 +1201,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            What is a bullet loan?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>What is a bullet loan?</h3>
           <div class="faq-answer">
             <p>A bullet loan has no instalments at all. Interest is added to the debt every period and the whole
               thing, principal plus rolled up interest, is settled in one payment at maturity.</p>
@@ -1285,10 +1212,7 @@
         </div>
 
         <div class="faq-item">
-          <div class="faq-question" onclick="toggleFaq(this)">
-            Which loan type should I choose?
-            <span class="faq-toggle">▾</span>
-          </div>
+          <h3>Which loan type should I choose?</h3>
           <div class="faq-answer">
             <p>Usually the structure comes with the product, and with the market you are borrowing in, rather than
               being yours to pick. What you can control is the rate, the term, the size of any residual, and whether
@@ -1300,27 +1224,26 @@
         </div>
 
       </div>
-    </div>
-  </div>
+    </section>
 
-</main>
 
-<!-- FOOTER -->
-<footer class="app-footer">
-  <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-  <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-09-22">22 September 2026</time></span></p>
-  <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:4px;align-items:center">
-    <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" style="grid-row:1/3;height:36px;width:auto;object-fit:contain">
-    <div style="display:flex;align-items:center;gap:10px">
-      <img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-      <span style="color:var(--muted);font-size:0.76rem">Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span>
+    <section class="gd-end">
+      <p>Got an offer in front of you?</p>
+      <a class="btn-primary gd-open" href="../">Open the calculator</a>
+      <a class="gd-more" href="../guides/">Or read the guide</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge" style="height:16px;width:auto;flex-shrink:0;border-radius:3px">
-      <span style="color:var(--muted);font-size:0.76rem">Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
-    </div>
-  </div>
-</footer>
+  </footer>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script src="../../dropdown.js"></script>

@@ -28,7 +28,7 @@ page's data, so a silent change to an example's numbers fails the run.
   "$803.61 more than without"), computed from *rounded* components, because a
   reader works those differences out by subtracting two printed figures;
 - the figures repeated inside the FAQ answers and the JSON-LD, read with
-  `textContent` so a collapsed answer still counts.
+  `textContent`, so an answer counts wherever it sits on the page.
 
 ## 3. What the page shows
 

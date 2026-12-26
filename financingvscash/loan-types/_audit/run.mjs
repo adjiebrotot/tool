@@ -322,16 +322,6 @@ await page.waitForTimeout(250);
 console.log('\n── Page health ───────────────────────────────────────────────');
 check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 
-/* Open every card so every chart is asked to draw itself. */
-await page.evaluate(() => {
-  document.querySelectorAll('.section-card').forEach(card => {
-    card.querySelector('.section-header')?.classList.remove('collapsed');
-    card.querySelector('.section-body')?.classList.remove('hidden');
-  });
-  window.renderAll();
-});
-await page.waitForTimeout(250);
-
 const slots = await page.$$eval('.chart-slot', els => els.map(el => ({
   chart: el.dataset.chart, view: el.dataset.view,
   svgs: el.querySelectorAll('svg').length,
@@ -477,7 +467,7 @@ check('the structured data repeats the residual payment', ldText.includes('14,80
 /* Every card names the markets the structure is sold in. A definition without
    one is an edit that lost it. */
 console.log('\n── Jurisdictions and Quick Start pointers ────────────────────');
-const wheres = await page.$$eval('.section-card[id^="type-"]', cards => cards.map(c => ({
+const wheres = await page.$$eval('.gd-sec[id^="type-"]', cards => cards.map(c => ({
   id: c.id,
   rows: c.querySelectorAll('.where-row').length,
   chips: c.querySelectorAll('.where-chip').length
