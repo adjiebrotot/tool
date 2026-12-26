@@ -22,6 +22,7 @@
                    line es with no line ds on its line side                               warn es-line
                    hyb: its line ds and line es closed together, or its busbar earthed    block ds-interlock
      voltage       hyb outside 72.5 to 420 kV                                             warn hyb-kv
+                   hyb with two busbar bushings and no busbar behind its own              warn hyb-bars
      order         CT outside the breaker zone (past the line ds, before the bus ds)     warn ct-zone
                    VT/CVT between breaker and line ds                                     warn vt-line
                    VT/CVT/arrester on the bus side of the breaker                         warn line-side

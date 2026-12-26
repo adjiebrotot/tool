@@ -8,6 +8,9 @@
    Each end of a pole, from the tank up: a cast neck with ring current transformers round it, the
    housing of a three-position disconnector and earthing switch, the bushing. An end without a
    disconnector has its bushing on the neck (3AP1 DTC, in the maker's section).
+   With two bushings to busbars (PASS M0 DBB, Enel's form Y1) a third neck stands at the busbar's end:
+   the middle bushing upright, the end ones leaning out, a switch under each, and the drives at the
+   line's end. The middle one goes to the busbar over the module, the end one to the busbar behind.
 
      ratings      PASS M00 72.5 kV 2000 A 31.5 kA, M0 145 and 170 kV 3150 A 40 kA, M0S 245 kV 4000 A
                   50 kA, 420 kV 5000 A 63 kA. 3AP1 DTC 145 kV 3150 A 40 kA, 245 kV 4000 A 63 kA.
@@ -26,9 +29,20 @@
      frame        a crossbeam on two columns with crossed ties (M0), two beams on four columns from
                   245 kV (M0S), two columns under each pole on its own. Saddle plates bolted on the
                   beam's sides hold each tank
-     mass         PASS M0 1.9 to 2.3 t, M0S 245 kV 10.7 t (makers' declarations)
+     mass         PASS M0 145 to 170 kV 2.27 t, M0S 245 kV 10.7 t (makers' declarations). Judged at 72.5 kV
+                  and at 420 kV, where no maker's figure was found; one mass for one or two busbar bushings
 
-   The housings' sizes are scaled off the makers' sections against a printed dimension. */
+   Sources: PASS M0 operation manual (ABB, 2013) with its drawings 2GJA708357 (fig. 6: the end bushings
+   lean 26 to 27 degrees, the middle one stands upright) and 2GJA700338; ABB PASS brochure (ratings);
+   environmental declarations of the PASS M0 (ABB, ANPA 2) and the M0S 245 kV (Hitachi Energy, EPDItaly);
+   ABB Review 3/2015, pp. 42 to 47 (M0S 420 kV: insulators 3.6 m long, 350 kg, p. 46; fig. 6, three
+   bushings on a common frame) and 4/2005, pp. 36 to 38 (M0 DBB); Siemens 3AP1 DTC brochure; GE HYpact
+   brochure L3-0124, 2017 (p. 9, under two busbars); GSCH002 Hybrid Modules ed. 08 (Enel group, 2026),
+   Annex C, the limits _audit/parts/hyb.mjs holds the defaults to: feet of the bushings, height and
+   spacing of the terminals at 72.5, 145 and 245 kV.
+   Judged: the housings' sizes (scaled off the makers' sections against a printed dimension), the tank's
+   height, and a frame for each pole over 245 kV (the M0S 420 kV has a common one, on offer in the panel:
+   with this yard's phase spacing its tanks stand 4.7 m apart, so it brings nothing closer). */
 
 import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, PLINTH, pad, anchors, riser, cabinet } from './common.js';
@@ -295,7 +309,7 @@ def({
       tipOpts: P => P.bars === 'two' ? { a: 'with two busbar bushings they stay on the line side.', both: 'with two busbar bushings they stay on the line side.' } : { both: 'the zones of the busbar and the line overlap across the breaker.' } },
     { k: 'ratio', label: 'CT ratio', text: true, def: c => { const I = c.Irf || 1250; return `${I}-${Math.round(I / 2)}/1 A`; }, when: P => P.cts !== 'none' },
     { k: 'cores', label: 'CT cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', eg: ['0.2S', '5P20, 5P20, TPY, 0.5, 0.2S'], when: P => P.cts !== 'none', tip: 'Class of each, on each side that has them. Five fit at most.' },
-    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame'], ['pole', 'A frame per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
+    { k: 'frame', label: 'Poles', opts: [['common', 'Common frame'], ['pole', 'A frame per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Makers build both at 245 kV.' },
     { k: 'mech', label: 'Breaker drive', opts: [['common', 'One for three poles'], ['pole', 'One per pole']], def: c => c.Um <= 170 ? 'common' : 'pole', when: P => P.frame !== 'pole', tipOpts: { pole: 'needed for single-pole reclosing.' } },
     MAT,
     { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(BUSH, c.Um)[0]), tip: 'A little over the strike distance to ground.' },
@@ -306,7 +320,7 @@ def({
       const G = geom(P, c), k = ((c.p || P.pp) - Math.max(P.pp, G.ppMin)) / ((G.a.w + G.b.w) / 2);
       return k <= 0 ? 0 : Math.min(35, Math.round(Math.asin(Math.min(0.57, k)) / RAD * 2) / 2);
     }, when: P => P.frame !== 'pole', tip: 'Of the whole pole, to bring its terminals to the yard\'s phase spacing.' },
-    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1.5, max: 6, step: 0.05, def: c => r2(Math.round(interp(AXIS, c.Um)[0] * 20) / 20) },
+    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1.7, max: 6, step: 0.05, def: c => r2(Math.round(interp(AXIS, c.Um)[0] * 20) / 20) },
   ],
   len: (P, c) => 2 * reach(P, c) + 0.1,
   build(P, ctx) {

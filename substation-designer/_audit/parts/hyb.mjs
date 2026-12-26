@@ -2,7 +2,8 @@
    has, and that nothing of it floats (parts.mjs runs it). */
 import { assert, make, solid, box, near, loose, CLASSES } from './lib.mjs';
 import { geom, coresIn, hybMass } from '../../builder/js/parts/hybrid-module.js';
-import { devices, unfold, clash } from '../../builder/js/hybrid.js';
+import { devices, unfold, clash, busBehind, nearOf } from '../../builder/js/hybrid.js';
+import { safety } from '../../builder/js/classes.js';
 
 const E = (v, m) => assert.ok(v, m), T = 'hyb', MADE = [66, 110, 132, 220, 275, 330, 400];
 const n = (P, f, kv = 132) => solid(make(T, P, kv)).filter(f).length;
@@ -30,10 +31,27 @@ const hangs = p => { const all = solid(p), at = all.filter(dial).map(q => box([q
   E(at(150).h < 4.8, '170 kV: the terminals');
   // Arcing distance 1.304 m at 145 kV and 1.633 m at 170 kV (PASS M0 operation manual, ABB 2013): the insulator is longer
   E(make(T, {}, 132).P.bushL > 1.304 && make(T, {}, 132).P.bushL < 1.5 && make(T, {}, 150).P.bushL > 1.633);
-  // An insulator of the 420 kV PASS M0S is 3.6 m long (ABB Review 3/2015, p. 45)
+  // An insulator of the 420 kV PASS M0S is 3.6 m long (ABB Review 3/2015, p. 46)
   near(make(T, {}, 400).P.bushL, 3.6);
   // 2270 kg, PASS M0 145 to 170 kV (ABB declaration EPD I - ANPA - 2); 10 689 kg, PASS M0S 245 kV (Hitachi Energy, EPDItaly)
   near(hybMass(145), 2270, 50); near(hybMass(170), 2270, 50); near(hybMass(245), 10689, 50);
+}
+// bars: a third bushing to a second busbar. The middle one stands upright between two that lean out, a switch and its view port under each
+{
+  const at = kv => { const p = make(T, { bars: 'two' }, kv), t = p.term[1]; return { p, mid: Math.abs(t.a[0] - t.c[0]), line: Math.abs(t.a[0] - t.b[0]), over: Math.abs(t.b[0] - t.c[0]), h: Math.max(t.a[2], t.b[2], t.c[2]), foot: Math.min(...ins(p).map(q => q.p[2])) }; };
+  /* GSCH002 ed. 08 (Enel group, 2026), Annex C, form Y1: neighbouring terminals 0.89, 1.725 and 2.475 m apart or more at 72.5, 145
+     and 245 kV, the outer two 3.0, 5.0 and 6.5 m apart at most; heights as for two bushings */
+  for (const [kv, apart, over, hi] of [[66, 0.89, 3, 3.8], [132, 1.725, 5, 4.7], [220, 2.475, 6.5, 6]]) { const v = at(kv); E(Math.min(v.mid, v.line) >= apart && v.over <= over && v.h <= hi && v.foot >= 2.25, `${kv} kV: ${[v.mid, v.line, v.over, v.h, v.foot].map(q => q.toFixed(2))}`); }
+  for (const { kv } of CLASSES) for (const P of [{ bars: 'two' }, { bars: 'two', sides: 'a', es: 'none' }, { bars: 'two', frame: 'pole', cts: 'none' }]) {
+    const p = make(T, P, kv), h = kv + ' kV ' + JSON.stringify(P), l = hangs(p);
+    assert.equal(l.length, 0, h + ': hangs in the air: ' + [...new Set(l)].join('; '));
+    assert.equal(ins(p).length, 9, h); assert.equal(solid(p).filter(port).length, P.sides === 'a' ? 6 : 9, h + ': a view port a pole at each disconnector');
+    // (each terminal is as far from the ones beside it as the phases are held from earth)
+    const t = p.term[1]; E(Math.min(Math.abs(t.a[0] - t.c[0]), Math.abs(t.a[0] - t.b[0])) > safety(p.c).N / 1000, h + ': its own bushings');
+  }
+  const up3 = solid(make(T, { bars: 'two', lean: 0 })).filter(q => q.k === 'ins').map(q => Math.round(Math.acos(q.a[2]) * 180 / Math.PI)).sort((a, b) => a - b); assert.deepEqual(up3, [0, 0, 0, 18, 18, 18, 18, 18, 18]);
+  E(make(T, {}).term[1].c === undefined, 'one bushing to a busbar as it was');
+  const S = P => JSON.stringify(solid(make(T, { bars: 'two', ...P }))); assert.equal(new Set(['closed', 'open', 'earthed'].map(swC => S({ swC }))).size, 3, 'three positions of the rear disconnector');
 }
 // swA, swB, earthB: the position each drive shows; state: the breaker's own window
 {
@@ -101,5 +119,12 @@ for (const kv of [66, 132, 220, 400]) { const p = make(T, {}, kv); E(2 * p.term[
   assert.equal(u.map(e => e.type + (e.bus ? '*' : '')).join(' '), 'ds* cb ct ds es sa'); E(u.filter(e => e.of).every(e => e.id === 'm'));
   assert.equal(clash({}), null); assert.equal(clash({ earthB: 'closed' }), 'line'); assert.equal(clash({ earthB: 'closed', swB: 'open' }), null);
   assert.equal(clash({ swA: 'closed', swB: 'earthed' }), 'bus'); assert.equal(clash({ swB: 'earthed', state: 'open' }), null);
+  // With two busbar bushings it holds the bay's two busbar disconnectors: on the near busbar and the one behind it
+  assert.equal(say({ bars: 'two' }), 'Q1 Q51 Q2 Q53 Q0 T1 Q52 Q9 Q8');
+  const y2 = { scheme: 'dbb', buses: [{ id: 'b1', s: 0 }, { id: 'b2', s: 22 }], bays: [] }, m2 = { id: 'm', type: T, bus: 'b2', x: 23, P: { bars: 'two' } }, bay2 = { kind: 'line', side: 1, eq: [m2] };
+  assert.equal(busBehind(m2, bay2, y2).id, 'b1'); assert.equal(nearOf(m2, bay2, y2), 2);
+  assert.deepEqual(unfold(bay2, y2).filter(e => e.type === 'ds').map(e => e.bus || '').sort(), ['', 'b1', 'b2']);
+  assert.equal(busBehind({ ...m2, bus: 'b1' }, bay2, y2), null); assert.equal(busBehind({ ...m2, bus: 'b1' }, { ...bay2, side: -1 }, y2).id, 'b2');
+  assert.equal(clash({ bars: 'two', swA: 'open', swC: 'closed', swB: 'earthed' }), 'bus'); assert.equal(clash({ bars: 'two', swA: 'open', swC: 'open', swB: 'earthed' }), null);
   E(hybMass(72.5) < hybMass(145) && hybMass(170) < hybMass(245) && hybMass(245) < hybMass(420), 'mass');
 }

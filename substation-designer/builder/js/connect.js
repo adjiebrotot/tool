@@ -23,6 +23,7 @@
                                                     its busbar, b alone)
      hybrid switchgear module                a, b   its two bushings: conductor, tube (a is the
                                                     busbar's, tied to it as a disconnector is)
+                                             c      with two busbar bushings, the rear busbar's
      earth switch, VT, CVT, arrester         t      its top terminal: conductor, tube
      post insulator                          t      its clamps: tube, conductor
      cable sealing end                       t      its top terminal: conductor, tube
