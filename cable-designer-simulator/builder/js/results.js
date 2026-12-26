@@ -1,0 +1,70 @@
+/* The Results tab: the answer first, then every cable, the standard beside it, and what the study adds. */
+
+import { h, show } from './dom.js';
+import { lineChart } from './charts.js';
+import { labelName } from './stage.js';
+
+const n0 = v => show(v, 0), n1 = v => show(v, 1), pc = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+const sec = (t, s, ...k) => h('section', { class: 'cds-sec' }, h('h3', { text: t }), s ? h('div', { class: 'cds-sec-s', text: s }) : null, ...k);
+export const table = (head, body, o = {}) => h('div', { class: 'cds-scroll' }, h('table', { class: 'cds-t' }, h('thead', null, h('tr', null, head.map(t => h('th', { scope: 'col', text: t })))), h('tbody', null, body.map((r, i) => { const tr = h('tr', { class: o.pick && o.pick(i) ? 'is-pick' : null, 'data-id': o.go ? String(i) : null }, r.map(c => c && c.nodeType ? h('td', null, c) : h('td', { text: c ?? '–' }))); if (o.go) tr.addEventListener('click', () => o.go(i)); return tr; }))));
+const kpi = (l, v, u) => h('div', { class: 'cds-kpi' }, h('div', { class: 'cds-kpi-l', text: l }), h('div', { class: 'cds-kpi-v' }, v, u ? h('small', { text: ' ' + u }) : null));
+const time = t => t < 1 ? Math.round(t * 60) + ' min' : t < 48 ? (+t.toFixed(1)) + ' h' : (+(t / 24).toFixed(1)) + ' days';
+
+export function createResults(app, box) {
+  const nm = i => labelName(app.d, app.P[i]);
+  function ampacity(o, ci) { return o.day ? o.day.I[ci] : o.rep.circuits[ci].I; }
+  function render() {
+    const r = app.res; if (!r) { box.replaceChildren(h('div', { class: 'cds-empty', text: 'Press Simulate to fill this in.' })); return; }
+    const o = r.out, d = app.d, C = o.rep.circuits.map((c, i) => [c, i]).filter(([c]) => c && c.on), picked = app.sel && app.sel.kind === 'circuit' ? o.rep.circuits.findIndex(c => c && c.id === app.sel.id && c.on) : -1, ci = picked >= 0 ? picked : C[0][1], c = o.rep.circuits[ci], amp = o.find[ci], cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, I = ampacity(o, ci), out = [];
+    if (app.stale) { box.replaceChildren(h('div', { class: 'cds-stale', role: 'status', text: 'The layout changed since this was solved. Press Simulate to update.' })); return; }
+    // the answer
+    if (C.length > 1) out.push(h('div', { class: 'cds-sec-s', style: 'margin-bottom:8px;font-weight:700', text: c.name }));
+    out.push(h('div', { class: 'cds-kpis' }, kpi(amp ? 'Ampacity' : 'Current', n0(I * cross), 'A'), kpi('Hottest conductor', n1(o.day ? Math.max(...o.day.T.filter(q => q.ci === ci).flatMap(q => q.T)) : c.Tc), '°C'), kpi('Power', n0(c.S * I / (c.I || 1) * cross), c.dc ? 'MW' : 'MVA')));
+    out.push(sec('What limits it', null, h('div', { class: 'cds-sec-s', style: 'color:var(--text);font-size:.86rem', text: limit(o, c, ci, amp, cross) })));
+    if (o.note) out.push(h('div', { class: 'cds-stale', text: 'The temperatures were still moving after the last pass. Allow more passes, or loosen the tolerance.' }));
+    if (C.length > 1) out.push(sec('Circuits', null, table(['Circuit', 'A', c.dc ? 'MW' : 'MVA', '°C', 'W/m'], C.map(([q, i]) => [q.name, n0(ampacity(o, i) * (o.cross ? o.cross.f[i] : 1)), n0(q.S * ampacity(o, i) / (q.I || 1) * (o.cross ? o.cross.f[i] : 1)), n1(q.Tc), n1(q.W)]), { pick: i => C[i][1] === ci, go: i => app.select({ kind: 'circuit', id: C[i][0].id }) })));
+    // the study's own
+    if (o.day) out.push(day(o, ci)); if (o.emer) out.push(emer(o, ci)); if (o.sc) out.push(short(o, ci));
+    if (o.cross) out.push(sec('At the crossings', null, table(['Circuit', 'Without, A', 'With, A', 'Factor'], C.map(([q, i]) => [q.name, n0(ampacity(o, i)), n0(ampacity(o, i) * o.cross.f[i]), o.cross.f[i].toFixed(3)])), h('button', { type: 'button', class: 'cds-link', text: 'Open the Crossing view', onclick: () => app.setView('X') })));
+    // every cable
+    const K = o.rep.cables.filter(k => k.ci === ci), all = o.rep.cables; out.push(sec('By cable', null, table(['Cable', 'Conductor °C', 'Sheath °C', 'Jacket °C'], K.map(k => [nm(all.indexOf(k)), n1(k.Tc), k.Ts === null ? '–' : n1(k.Ts), n1(k.Tj)]), { go: i => app.enter(K[i].id) }), h('div', { style: 'height:8px' }), table(['Losses, W/m', 'Conductor', 'Dielectric', 'Sheath', ...(K.some(k => k.arm) ? ['Armour'] : [])], K.map(k => [nm(all.indexOf(k)), show(k.Wc, 2), show(k.Wd, 2), show(k.Ws, 2), ...(K.some(q => q.arm) ? [show(k.Wa, 2)] : [])]))));
+    out.push(standard(o, ci, amp)); const k0 = K.reduce((a, b) => b.Tc > a.Tc ? b : a);
+    // sheath volts, earth conductors and the like
+    const sh = K.filter(k => k.sh.length); if (sh.length && !c.dc) { const single = d.circuits[ci].bond !== 'both'; out.push(sec(single ? 'Sheath voltage' : 'Sheath current', null, table(['Cable', single ? 'V/km' : 'A', single ? 'V/km per 100 A' : '% of conductor'], sh.map(k => { const q = k.sh.reduce((a, b) => (single ? b.E > a.E : b.I > a.I) ? b : a), v = single ? q.E : q.I; return [nm(all.indexOf(k)), n1(v), n1(v / (k.I || 1) * 100)]; })))); }
+    const E = o.el.filter((q, i) => all[i].ci === ci && q.max > 0), lim = k0.lim.E; if (E.length) out.push(sec('Electric field', null, table(['Cable', 'At conductor', 'At screen', 'Peak'], E.map(q => [nm(o.el.indexOf(q)), show(q.inner, 2), show(q.outer, 2), show(q.max, 2)])), h('div', { class: 'cds-sec-s', text: 'kV/mm' + (lim ? '. The limit is ' + lim + (Math.max(...E.map(q => q.max)) > lim ? ', which is exceeded.' : '.') : '.') + (E.some(q => q.inv) ? ' The hot side carries less field than the cool side.' : '') })));
+    const pts = o.rep.parts.filter(p => p.W > 0.005 || p.I > 0.5); if (pts.length) out.push(sec('Metal around the cables', null, table(['Part', 'W/m', 'A', '°C'], pts.map(p => [p.name, show(p.W, 2), n1(p.I), n1(p.T)]))));
+    if (o.rep.air.length) out.push(sec('Air inside', null, table(['Space', '°C'], o.rep.air.map(a => [a.name, n1(a.T)]))));
+    out.push(ground(o)); box.replaceChildren(...out.filter(Boolean));
+  }
+  function limit(o, c, ci, amp, cross) {
+    const who = i => { const s = nm(i); return s; }, lim = o.rep.cables.find(k => k.id === c.hot)?.lim; if (c.stuck) return 'Its surroundings are already hotter than its limit, so it can carry nothing.';
+    if (!amp) return c.Tc > lim.c + 0.05 ? `${who(o.rep.cables.findIndex(k => k.id === c.hot))} is over its ${lim.c} °C limit by ${(c.Tc - lim.c).toFixed(1)} °C.` : `Nothing: ${(lim.c - c.Tc).toFixed(1)} °C is left below the ${lim.c} °C limit.`;
+    const L = c.limit; if (cross < 1) return `The crossing, which takes ${((1 - cross) * 100).toFixed(1)}% off.`; if (!L) return '–'; const k = o.rep.cables[L.i]; return L.kind === 'c' ? `The conductor of ${who(L.i)} reaches ${k.lim.c} °C first.` : L.kind === 's' ? `The jacket of ${who(L.i)} reaches ${k.lim.s} °C first.` : `The conductor of ${who(L.i)} comes first.`;
+  }
+  /* The same layout by the formulas of IEC 60287. */
+  function standard(o, ci, amp) {
+    const s = o.std; if (!s) return null; if (!s.ok) return sec('Beside IEC 60287', s.why); const a = s.cables.filter((_, i) => o.rep.cables[i].ci === ci), b = o.rep.cables.filter(k => k.ci === ci), hot = b.reduce((m, k, i) => k.Tc > b[m].Tc ? i : m, 0), p = b[hot], q = a[hot], If = o.rep.circuits[ci].I, Is = s.circuits[ci].I, row = (n, x, y, dp, f = 1) => [n, show(x * f, dp), show(y * f, dp), Number.isFinite(y) && Math.abs(y) > 1e-9 ? pc((x / y - 1) * 100) : '–'];
+    const R = [amp ? row('Ampacity, A', If, Is, 0) : row('Conductor, °C', p.Tc, q.Tc, 1)]; if (p.Rac && q.Rac) R.push(row(o.rep.circuits[ci].dc ? 'Resistance, µΩ/m' : 'AC resistance, µΩ/m', p.Rac, q.Rac, 2, 1e6)); if (!o.rep.circuits[ci].dc && p.sh.length) R.push([`Sheath loss factor`, show(p.l1, 3), show(q.l1c + q.l1e, 3), (p.l1 - q.l1c - q.l1e >= 0 ? '+' : '−') + Math.abs(p.l1 - q.l1c - q.l1e).toFixed(3)]); if (p.arm) R.push([`Armour loss factor`, show(p.l2, 3), show(q.l2, 3), (p.l2 - q.l2 >= 0 ? '+' : '−') + Math.abs(p.l2 - q.l2).toFixed(3)]); R.push(row('Jacket, °C', p.Tj, q.Tj, 1));
+    return sec('Beside IEC 60287', null, table(['', 'FEM', 'IEC 60287', 'Difference'], R), h('div', { class: 'cds-sec-s', style: 'padding-top:5px', text: (o.day ? 'At a constant load. ' : '') + (s.skip.length ? 'The standard leaves out ' + s.skip.join(', ') + '.' : '') }));
+  }
+  function day(o, ci) {
+    const q = o.day, h0 = Array.from({ length: q.NT + 1 }, (_, i) => i * 24 / q.NT), T = q.T.filter(z => z.ci === ci), one = T.filter((z, i) => T.findIndex(y => y.i === z.i) === i);
+    return sec('Through the day', `Rating factor ${q.M[ci].toFixed(3)} on ${n0(o.rep.circuits[ci].I)} A at a constant load.`, lineChart({ x: 'Hour', y: 'Conductor, °C', sx: 4, span: 10, series: one.map((z, i) => ({ name: nm(z.i), i, x: h0, y: h0.map((_, j) => z.T[j % q.NT]) })), marks: [{ y: one[0].lim, name: 'Limit' }], fx: v => String(Math.floor(v) % 24).padStart(2, '0') + ':' + String(Math.floor(v % 1 * 60)).padStart(2, '0'), fy: v => v.toFixed(1) + ' °C' }), lineChart({ x: 'Hour', y: 'Load, A', sx: 4, h: 130, zero: true, series: [{ name: 'Load', x: h0, y: h0.map((_, j) => q.load[ci][j % q.NT] * q.I[ci]) }], fx: v => String(Math.floor(v) % 24).padStart(2, '0') + ':00', fy: v => n0(v) + ' A' }));
+  }
+  function emer(o, ci) {
+    const q = o.emer, T = q.T.filter(z => z.ci === ci), one = T.filter((z, i) => T.findIndex(y => y.i === z.i) === i), end = q.hours ? q.hours * 1.6 : q.t[q.t.length - 1] / 3600, days = end > 72, x = q.t.map(t => t / 3600 / (days ? 24 : 1)), cut = Math.max(2, x.findIndex(v => v * (days ? 24 : 1) >= end) + 1 || x.length), I = o.rep.circuits[ci].I;
+    return sec('Emergency overload', q.find === 'time' ? (q.hours === null ? `${n0(q.over * I)} A can stay on.` : `${n0(q.over * I)} A may last ${time(q.hours)}, until ${nm(q.who)} reaches ${one[0].lim} °C.`) : `${n0(q.over * I)} A for ${time(q.hours)}, ${q.over.toFixed(2)} times the rating.`, lineChart({ x: days ? 'Days' : 'Hours', y: 'Conductor, °C', span: 10, series: one.map((z, i) => ({ name: nm(z.i), i, x: x.slice(0, cut), y: z.T.slice(0, cut) })), marks: [{ y: one[0].lim, name: 'Emergency limit' }], fx: v => (+v.toPrecision(3)) + (days ? ' days' : ' h'), fy: v => v.toFixed(1) + ' °C' }));
+  }
+  function short(o, ci) {
+    const seen = new Set(), R = []; o.sc.forEach((q, i) => { if (o.rep.cables[i].ci !== ci || seen.has(app.P[i].c.id)) return; seen.add(app.P[i].c.id); R.push(['Conductor', n0(q.con.A) + ' mm²', q.con.T0 + ' to ' + q.con.T1, show(q.con.ad, 1), show(q.con.I, 1)]); if (q.sh) for (const p of q.sh.parts) R.push([p.name, n0(p.A) + ' mm²', p.T0 + ' to ' + p.T1, show(p.ad, 1), show(p.I, 1)]); });
+    return sec('Short circuit, ' + app.d.study.tsc + ' s', 'IEC 60949. The last column counts the heat that leaves during the fault.', table(['', 'Metal', '°C', 'Adiabatic, kA', 'kA'], R));
+  }
+  /* The magnetic field a person stands in. */
+  function ground(o) {
+    if (!o.f.ar && !o.f.ad) return null; const air = app.d.scene.type === 'air', y = air ? 0 : app.opt.zp, xs = app.P.map(k => k.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, half = Math.max(10, (Math.max(...xs) - Math.min(...xs)) * 1.5), X = Array.from({ length: 121 }, (_, i) => mid - half + i * half / 60), B = X.map(x => app.field.at('B', x, y) ?? NaN), top = Math.max(...B.filter(Number.isFinite)); if (air || !(top >= 0)) return null;
+    const sea = app.d.scene.type === 'subsea', H = h('input', { class: 'txt-input', type: 'number', min: 0, max: 20, step: 0.5, value: app.opt.zp, style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Height of the profile, m' }), Lm = h('input', { class: 'txt-input', type: 'number', min: 0, value: app.opt.lim ?? '', placeholder: 'None', style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Limit to draw, µT' });
+    H.addEventListener('change', () => { app.opt.zp = Math.max(0, Math.min(20, +H.value || 0)); app.optChanged(); render(); }); Lm.addEventListener('change', () => { app.opt.lim = +Lm.value > 0 ? +Lm.value : null; app.optChanged(); render(); });
+    return sec('Magnetic field above the ' + (sea ? 'seabed' : 'ground'), `Highest ${show(top, top < 10 ? 2 : 1)} µT.`, h('div', { style: 'display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:.82rem' }, h('label', null, 'Height ', H, ' m'), h('label', null, 'Limit ', Lm, ' µT')), lineChart({ x: 'Across the route, m', y: 'Flux density, µT', zero: true, series: [{ name: 'Flux density', x: X, y: B }], marks: app.opt.lim ? [{ y: app.opt.lim, name: 'Limit' }] : [], fx: v => v.toFixed(1) + ' m', fy: v => show(v, v < 10 ? 2 : 1) + ' µT' }));
+  }
+  return { render };
+}

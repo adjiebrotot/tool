@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" class="cds-html">
+<head>
+  <!-- A guide's live demo opens this page in a frame as ?demo: guide-demo.js keeps it off the reader's own storage. -->
+  <script>if(self!==top&&/[?&]demo(&|$)/.test(location.search))document.write('<script src="../../guide-demo.js"><\/script>')</script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cable Designer &amp; Simulator | Adjie Brotools</title>
+<meta name="description" content="Design a power cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the seabed, and get ampacity, temperature, magnetic and electric fields by finite elements in your browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/builder/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cable Designer &amp; Simulator">
+<meta property="og:description" content="Draw a cable layer by layer, lay it in soil, ducts, air, a tunnel or the seabed, and solve its heat, magnetic and electric fields by finite elements. Checked against IEC 60287. Runs in your browser.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/builder/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cable Designer &amp; Simulator">
+<meta name="twitter:description" content="Draw a cable layer by layer, lay it in soil, ducts, air, a tunnel or the seabed, and solve its heat, magnetic and electric fields by finite elements. Checked against IEC 60287. Runs in your browser.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Cable Designer & Simulator",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/",
+  "description": "Draw a cable layer by layer, lay it in soil, ducts, air, a tunnel or the seabed, and solve its heat, magnetic and electric fields by finite elements. Checked against IEC 60287. Runs in your browser.",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-26",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "inLanguage": "en",
+  "alternateName": ["Cable Ampacity Calculator", "Underground Cable FEM Simulator"],
+  "keywords": "cable ampacity calculator, underground cable rating, IEC 60287 calculator, cable FEM simulation, duct bank ampacity, cable magnetic field, sheath losses, subsea cable rating, HVDC cable rating, cable cross section drawing",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Cable Designer & Simulator",
+    "url": "https://tool.adjiebrotots.com/cable-designer-simulator/"
+  },
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": { "@id": "https://www.adjiebrotots.com/#person" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Cable Designer & Simulator", "item": "https://tool.adjiebrotots.com/cable-designer-simulator/" },
+    { "@type": "ListItem", "position": 3, "name": "Designer", "item": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/" }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/stage.js">
+<link rel="modulepreload" href="js/engine/build.js">
+</head>
+<body class="light cds-page">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+
+<!-- THE APP fills the screen: the drawing underneath, everything else floats over it. The design is
+     drawn by js/app.js and saved as one object in the mini cache (Persist extra), so no field in here
+     is saved on its own (data-no-persist). -->
+<main class="cds-app" id="cdsApp" data-no-persist>
+
+  <section class="cds-canvas" id="cdsCanvas" aria-label="Drawing" data-no-abbr data-bmc-ignore>
+    <div class="cds-stage" id="cdsStage" tabindex="0" aria-label="The cables in their surroundings, to scale"></div>
+    <div class="cds-cross" id="cdsCross" hidden></div>
+  </section>
+
+  <!-- Top: the title, the drawing actions, the way back -->
+  <div class="cds-top">
+    <section class="cds-brand cds-card" aria-label="About this tool">
+      <h1 class="cds-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg><span>Cable Designer &amp; Simulator</span></h1>
+      <div class="cds-brand-sub"><a href="../">About</a></div>
+    </section>
+
+    <div class="cds-toolbar cds-card" id="cdsToolbar" role="toolbar" aria-label="Drawing">
+      <button class="btn-bare cds-tb" id="cdsUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button class="btn-bare cds-tb" id="cdsRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      <span class="cds-tb-sep" aria-hidden="true"></span>
+      <div class="seg-group cds-views" id="cdsViews" role="group" aria-label="View" data-seg-fit="off">
+        <button class="seg-btn active" type="button" data-view="lay" title="Layout (1)">Layout</button>
+        <button class="seg-btn" type="button" data-view="T" title="Temperature (2)">Thermal</button>
+        <button class="seg-btn" type="button" data-view="B" title="Magnetic flux density (3)">Magnetic</button>
+        <button class="seg-btn" type="button" data-view="E" title="Electric field in the insulation (4)">Electric</button>
+        <button class="seg-btn" type="button" data-view="J" title="Current density in the metal (5)">Losses</button>
+        <button class="seg-btn" type="button" data-view="X" title="What crosses the route (6)">Crossing</button>
+      </div>
+      <span class="cds-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare cds-tb" id="cdsZoomOut" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <button class="btn-bare cds-tb" id="cdsZoomIn" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button class="btn-bare cds-tb" id="cdsFit" type="button" title="Fit in view (F)" aria-label="Fit in view">⟳</button>
+      <span class="cds-tb-sep" aria-hidden="true"></span>
+      <button class="btn-bare cds-tb cds-tb-text" id="cdsQsBtn" type="button" title="Start from a ready layout" aria-label="Quick start: a ready layout"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.5 4.8 13.2h6L10 21.5l9.2-11.4h-6.6z"/></svg><span>Quick start</span></button>
+      <button class="btn-bare cds-tb cds-tb-icon" id="cdsSave" type="button" data-icon="save" title="Save to a file (Ctrl+S)" aria-label="Save the design to a file"></button>
+      <button class="btn-bare cds-tb cds-tb-icon" id="cdsOpen" type="button" data-icon="open" title="Open a saved design" aria-label="Open a saved design"></button>
+      <input type="file" id="cdsOpenInput" accept=".json,application/json" hidden>
+      <button class="btn-bare cds-tb cds-tb-icon cds-tb-clear" id="cdsClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
+      <button class="btn-primary cds-sim" id="cdsSim" type="button" title="Solve the fields (S)"><span class="cds-play" aria-hidden="true">▶</span> <span class="cds-sim-word">Simulate</span></button>
+      <button class="btn-bare cds-tb cds-export" id="cdsExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cdsExportMenu" title="Export" aria-label="Export">⬇</button>
+    </div>
+
+    <nav class="cds-nav header-nav" aria-label="Site">
+      <a class="btn-theme btn-back cds-back" href="https://tool.adjiebrotots.com/" title="Other tools"><span aria-hidden="true">←</span><span class="nav-long">&nbsp;Other Tools</span><span class="nav-short">&nbsp;Others</span></a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </nav>
+  </div>
+
+  <div class="cds-menu cds-card" id="cdsExportMenu" role="menu" hidden data-no-abbr>
+    <div class="cds-menu-head">This view</div>
+    <button type="button" role="menuitem" data-export="png">⬇ PNG <span>the view as an image</span></button>
+    <button type="button" role="menuitem" data-export="svg">⬇ SVG <span>the drawing, as vectors</span></button>
+    <div class="cds-menu-head">Results</div>
+    <button type="button" role="menuitem" data-export="csv" data-needs-run>⬇ CSV <span>ampacity, temperatures and losses</span></button>
+    <button type="button" role="menuitem" data-export="field" data-needs-run>⬇ CSV <span>the field at every node</span></button>
+    <div class="cds-menu-head">The design</div>
+    <button type="button" role="menuitem" data-export="json">⬇ JSON <span>the design file</span></button>
+    <button type="button" role="menuitem" data-export="link">🔗 Copy link <span>opens this design</span></button>
+  </div>
+
+  <!-- Over the drawing: what the view in use can show. js/app.js fills it. -->
+  <div class="cds-viewbar cds-card" id="cdsViewbar"></div>
+
+  <!-- A field view with no result, or one that no longer fits the layout -->
+  <div class="cds-ask cds-card" id="cdsAsk" role="status" hidden></div>
+  <!-- The scale of the field on screen -->
+  <div class="cds-legend cds-card" id="cdsLegend" hidden></div>
+
+  <div id="cdsAgent"></div>
+  <div class="warning cds-alert" id="cdsAlert" role="alert"></div>
+
+  <!-- Left: the cables and the components -->
+  <aside class="cds-dock cds-palette" id="cdsPalette" aria-label="Cables and components">
+    <div class="cds-dock-head cds-side-head">
+      <span class="cds-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs cds-tabs" role="tablist">
+        <button class="ctrl-tab active" data-pal="cables" role="tab" aria-selected="true" aria-controls="cdsPalCables" type="button">Cables</button>
+        <button class="ctrl-tab" data-pal="parts" role="tab" aria-selected="false" aria-controls="cdsPalParts" type="button">Components</button>
+      </div>
+      <button type="button" class="btn-bare cds-dock-fold" id="cdsPalToggle" aria-expanded="true" aria-controls="cdsPalBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="cds-dock-body" id="cdsPalBody">
+      <div class="cds-pal-side" id="cdsPalCables" role="tabpanel">
+        <div class="cds-pal-head"><input class="txt-input cds-pal-search" id="cdsPalSearch" type="search" placeholder="Search, e.g. 33 kV" aria-label="Search the cables" autocomplete="off" spellcheck="false"></div>
+        <div class="cds-pal-list" id="cdsPalList"></div>
+      </div>
+      <div class="cds-pal-side" id="cdsPalParts" role="tabpanel" hidden><div class="cds-pal-list" id="cdsPartList"></div></div>
+    </div>
+  </aside>
+
+  <!-- Right: what is picked, the scene, the run and its results -->
+  <aside class="cds-dock cds-side" id="cdsSide" aria-label="Properties, Scene, Simulation and Results">
+    <div class="cds-dock-head cds-side-head">
+      <span class="cds-grip" aria-hidden="true">⠿</span>
+      <div class="ctrl-tabs cds-tabs" role="tablist">
+        <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><span>Properties</span></button>
+        <button class="ctrl-tab" data-tab="scene" role="tab" aria-selected="false" aria-controls="tab-scene" type="button"><span>Scene</span></button>
+        <button class="ctrl-tab" data-tab="sim" role="tab" aria-selected="false" aria-controls="tab-sim" type="button"><span>Simulation</span><span class="cds-badge cds-lv-error" id="cdsErrCount" hidden></span></button>
+        <button class="ctrl-tab" data-tab="res" role="tab" aria-selected="false" aria-controls="tab-res" type="button"><span>Results</span></button>
+      </div>
+      <button type="button" class="btn-bare cds-dock-fold" id="cdsSideToggle" aria-expanded="true" aria-controls="cdsSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
+    </div>
+    <div class="cds-dock-body cds-panels" id="cdsSideBody">
+      <div class="ctrl-panel cds-insp active" id="tab-props" role="tabpanel"></div>
+      <div class="ctrl-panel cds-insp" id="tab-scene" role="tabpanel"></div>
+      <div class="ctrl-panel cds-insp" id="tab-sim" role="tabpanel"></div>
+      <div class="ctrl-panel cds-insp" id="tab-res" role="tabpanel"></div>
+    </div>
+    <!-- Display ad: its own strip under the panel, outside what re-renders, so it loads once per
+         visit and never moves next to a field. Desktop only with room to spare. -->
+    <div class="cds-ad" id="cdsAd">
+      <ins class="adsbygoogle" style="display:inline-block;width:300px;height:250px" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045"></ins>
+      <script>if(document.getElementById('cdsAd').offsetWidth)(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+  </aside>
+
+  <!-- Where the pointer is and what the field is there -->
+  <div class="cds-status" id="cdsStatus" aria-live="off" data-no-abbr data-bmc-ignore></div>
+
+  <!-- Bottom: the footer in one quiet line. -->
+  <footer class="cds-foot" id="cdsFoot">
+    <button type="button" class="cds-foot-more" id="cdsFootMore" aria-expanded="false" aria-controls="cdsFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
+    <span class="cds-foot-item footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
+    <span class="cds-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></span>
+    <span class="cds-foot-item"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
+    <span class="cds-foot-item"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
+  </footer>
+</main>
+
+<!-- The cable being edited: its layers, and the cable drawn from them -->
+<div class="cds-overlay" id="cdsCable" hidden data-no-persist>
+  <div class="cds-dlg cds-ed" role="dialog" aria-modal="true" aria-labelledby="cdsCableTitle" tabindex="-1" id="cdsCableDlg"></div>
+</div>
+
+<!-- Ready layouts, on a first visit and from Quick start -->
+<div class="cds-overlay" id="cdsStart" hidden data-no-persist>
+  <div class="cds-dlg" role="dialog" aria-modal="true" aria-labelledby="cdsStartTitle" tabindex="-1">
+    <div class="cds-dlg-head">
+      <h2 id="cdsStartTitle">Start a layout</h2>
+      <button type="button" class="btn-bare cds-dlg-close" id="cdsStartClose" data-icon="close" title="Close" aria-label="Close"></button>
+    </div>
+    <div class="cds-dlg-body" id="cdsStartBody"></div>
+  </div>
+</div>
+
+<div class="cds-toasts" id="cdsToasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
+
+<script src="../../dropdown.js"></script>
+<script src="../../shared.js?v=20261225"></script>
+<script src="../abbr.js"></script>
+<script type="module" src="js/app.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer data-bmc-drag></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Rated a cable here? A coffee keeps the next tool coming!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

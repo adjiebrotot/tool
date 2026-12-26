@@ -16,7 +16,7 @@ export const SCENE = {
   type: 'buried', f: 50, tAir: 25, tSoil: 20, rho: 1, cv: SOIL_CV, layers: [], dry: false, tCrit: 50, rhoDry: 2.5, surf: 'iso', hSurf: 15,
   solar: 0, wind: 0, absorb: 0.4, emis: 0.9, mount: 'free',
   tun: { shape: 'circ', w: 3, h: 3, wall: 0.2, rho: 1, d: 10, x: 0, tin: 20, v: 0, L: 500 },
-  tSea: 10, rhoSea: 0.7, cvSea: 3.0, water: 0.1, wd: 40
+  tSea: 10, rhoSea: 0.7, cvSea: 3.0, water: 0.1
 };
 export const fillScene = s => ({ ...SCENE, ...(s || {}), tun: { ...SCENE.tun, ...(s?.tun || {}) }, layers: (s?.layers || []).map(q => ({ ...q })) });
 export const PART = {
@@ -28,7 +28,7 @@ export const PART = {
   ecc: { mat: 'cu', area: 240, bond: 'open', circuit: null },
   plate: { shape: 'plate', w: 1, t: 5, h: 0.1, ang: 0, mat: 'steel', mu: 200, rho: null }
 };
-export const CIRCUIT = { form: 'flat', s: 250, x: 0, d: 1, np: 1, gs: 500, poles: 2, order: 'ABC', load: { mode: 'amp', I: 500, S: 100 }, lf: 1, curve: null, bond: 'single', minor: [1, 1, 1], share: 'equal', on: true, pos: null };
+export const CIRCUIT = { form: 'flat', s: 250, x: 0, d: 1, np: 1, gs: 500, poles: 2, order: 'ABC', load: { mode: 'amp', I: 500, S: 100 }, lf: 0.8, curve: null, bond: 'single', minor: [1, 1, 1], share: 'equal', on: true, pos: null };
 export function fillDoc(d) {
   const o = { v: 1, name: d?.name || '', cables: (d?.cables || []).map(fillCable), circuits: (d?.circuits || []).map(c => ({ ...CIRCUIT, ...c, load: { ...CIRCUIT.load, ...(c.load || {}) }, minor: [...(c.minor || [1, 1, 1])], pos: c.pos ? c.pos.map(p => ({ ...p })) : null })), parts: (d?.parts || []).map(p => ({ ...(PART[p.type] || {}), ...p })), scene: fillScene(d?.scene), crossings: (d?.crossings || []).map(c => ({ ang: 90, d: 0.5, kind: 'heat', W: 50, n: 1, s: 0.25, z: 0, ...c })), study: { kind: 'amp', ...STUDY, ...(d?.study || {}) }, mesh: { ...MESH, ...(d?.mesh || {}) } };
   return o;
