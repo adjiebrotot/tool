@@ -4,7 +4,8 @@
    Drawn after the makers' instruction books and outline tables: Hapam SGF 72.5 to 145 kV (centre
    break), Coelme CBD, TCB, SLOB and VR2D (centre, double and vertical break, pantograph), Southern
    States EV-2 (vertical break), Siemens Energy BC, EVL and DAL, GE Vernova S3CD and SX, Hitachi
-   Energy GW55. What the ratings do:
+   Energy GW55; the knee type after Hapam VKSBIII, Coelme OH, GE Vernova SPO, GE GW11A and Hitachi
+   Energy GW57 (its own notes below). What the ratings do:
    - rated current: contact fingers, 4 at 1600 A, 6 at 2500 A, 10 at 3150 A, 12 at 4000 A (Hapam SGF);
      the blade tube; the foils round a turning head; the terminal pad, 80 x 20 mm with 4 holes to
      1600 A, 100 x 20 with 4 to 2500 A, 150 x 25 with 6 to 4000 A, 200 x 30 with 12 above (Coelme TCB, CBD);
@@ -405,19 +406,29 @@ function verticalBreak(g, y, o) {
 }
 
 /* ---- Knee type ------------------------------------------------------------------------------- */
-/* Two half-arms and a knee, all in the plane of the insulators: every maker folds the arm upright on
-   its hinge column, none folds it out across the phases (Coelme OH, whose arm "moves on a vertical
-   plane"; GE GW11; Siemens Energy KR). The operating insulator stands outside the hinge column and
-   turns a pair of bevel gears in a box on its head; their crank pushes a rod to a lever on the lower
-   half's hub, straight in line with it at either end of the stroke, so no pull on the arm can drive
-   it back. A rack and pinion in the knee turns the upper half back about twice as far as the lower
-   one turns, so the jaw leaves its contact almost level and the arm ends upright beside itself. The
-   knee's pin is under the arm, by half of what sets the two tubes apart when folded.
+/* Two half-arms and a knee, all in the plane of the insulators: every disconnector sold as a knee
+   type folds its arm upright on the hinge column (Coelme OH, whose arm "moves on a vertical plane";
+   GE Vernova SPO, "in a vertical plane"; the outlines of Hapam VKSBIII and GE GW11A; the pictures of
+   Hitachi Energy GW57 and Yongde GW17). None folds it out across the phases: the one switch found
+   that folds flat is a side break for line poles, 69 to 138 kV (Cleaveland/Price RL-C, US 9,899,166).
+   They are made from 72.5 kV (Yongde GW17), in Europe from 245 kV. The operating insulator stands
+   outside the hinge column and turns a pair of bevel gears in a box on its head; their crank pushes a
+   rod to a lever on the lower half's hub, straight in line with it at either end of the stroke, so no
+   pull on the arm can drive it back. A rack and pinion in the knee turns the upper half back about
+   twice as far as the lower one turns, so the jaw leaves its contact almost level and the arm ends
+   upright beside itself. The knee's pin is under the arm, by half of what sets the two tubes apart
+   when folded.
    The jaw's fingers close on the fixed contact, an upright copper tube held in a frame on the far
    column, only once they are round it: they part first when it opens (Coelme OH).
-   Folded, it stands over its insulators by about 1.2 m at 126 kV, 1.9 to 2.1 m at 245 kV and 2.7 to
-   2.9 m at 420 kV (GE GW11A, Coelme OH), against 2.0, 2.9 and 4.4 m of a vertical break's blade. */
-// Between the hinge column and the operating insulator beside it, their sheds clear
+   Folded, it stands over its terminals by 1.7 to 2.1 m at 245 kV, 2.0 to 2.6 m at 362 kV, 2.3 to
+   2.9 m at 420 kV and 2.7 to 3.5 m at 550 kV (Hapam, Coelme, both GE), 0.56 to 0.68 of the way from
+   its hinge column to the fixed contact. Hapam's vertical break of the same spacing rises 2.7, 3.3,
+   3.8 and 4.5 m, so its knee type stands 0.59 to 0.63 as high. At 126 kV the GW11A's table gives
+   1.19 m; the arm drawn at 123 kV stands 1.04 m, by the proportion of the others.
+   Both halves are the same length, as on the Hapam and the Coelme. The horns and the sizes under
+   123 kV are judged. */
+// Between the hinge column and the operating insulator beside it, their sheds clear: 0.40 m at 245 kV
+// and 0.52 m at 550 kV (425 and 600 mm on the GE SPO)
 const besideOf = (P, c) => { const r = insR(P.insH).r; return r2(r + Math.max(r, r * girth(c, P.Ik || c.Ik || 40, P.A)) + 0.08); };
 /* The least spacing its three columns and a pair of half-arms take; and where none is typed, also
    what keeps the isolating distance (1.15 times N to 245 kV, IEC 62271-1's levels across it) between
@@ -430,9 +441,10 @@ export function kneeLeast(P, c, typed) {
   return r2(Math.max(least, besideOf(P, c) + bladeR(c, P.Ir, P.Ik) + fingersOf(P.Ir, P.Ik) * 0.026 + ends + N * (c.Um <= 245 ? 1.15 : 1)));
 }
 /* How far its live parts stand off the pole's centre line: from 245 kV a pair of shield loops either
-   side of each end (0.75 m over them at 245 kV and 0.89 m above, Coelme OH), clear of an earthing
-   blade that lies beside the columns. */
-const loopY = (P, c) => (c.Um < 245 ? 0 : Math.max(c.Um < 300 ? 0.345 : 0.415, insR(P.insH).r * girth(c, P.Ik || c.Ik || 40, P.A) + 0.26));
+   side of each end, 0.75 m over them at 245 kV and 0.89 m above (Coelme OH; the GE SPO's are 0.5 m,
+   0.8 m from 362 kV and 1.0 m at 550 kV). With an earthing switch they stand wider, clear of its
+   blade beside the columns (judged). */
+const loopY = (P, c) => (c.Um < 245 ? 0 : Math.max(c.Um < 300 ? 0.345 : 0.415, insR(P.insH).r * girth(c, P.Ik || c.Ik || 40, P.A) + (P.es && P.es !== 'none' ? 0.26 : 0.09)));
 // A shield loop on edge: a tube bent to a rectangle with round corners, in the plane of the arm
 function shieldLoop(q, x0, x1, z0, z1, y, r = 0.03) {
   const e = Math.min(x1 - x0, z1 - z0) * 0.36, pts = [];
@@ -716,7 +728,7 @@ def({
       db: 'the blade opens at both ends and swings to either side of the pole.',
       vb: 'allows tight phase spacing, but needs height above it.',
       pg: 'reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV.',
-      kn: 'the arm folds up over its own insulators, about two thirds as high as a vertical break.' } },
+      kn: 'the arm folds up over its own insulators, about two thirds as high as a vertical break. Made from 72.5 kV.' } },
     STATE('ds'),
     SUPH,
     { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(interp(P.variant === 'db' ? DS_DB : DS_CB, c.Um)[2] / 1000) },

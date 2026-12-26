@@ -39,6 +39,21 @@ for (const { kv } of CLASSES) {
     assert.ok(far - arm.hi[0] >= N * (kv <= 220 ? 1.15 : 1) - 0.005, `${kv} kV ${JSON.stringify(P)}: an open gap of ${(far - arm.hi[0]).toFixed(2)} m`);
   }
 }
+/* The makers' tables of knee types, in mm, least and greatest: from the hinge column to the fixed
+   contact's, the folded arm over the terminals, and across its shield loops. Hapam VKSBIII (2013),
+   D and C - B: 2600, 3000, 3500, 4000, 4800 and 1700, 1950, 1990, 2255, 2685 at 245, 300, 362, 420
+   and 550 kV. Coelme OH (01/2019), A, E - C1 and D: 3320, 4190, 4190, 4550, 5260; 2095, 2475, 2475,
+   2652, 3015; 750, then 890. GE Vernova SPO (GEA-N50223, 2025), B, C and E: 3000, 3000, 3700, 4200,
+   5350; 1700, 1700, 2500, 2700, 3500; 500, 500, 800, 800, 1000. GE GW11A at 252, 363, 420 and 550 kV,
+   C - B: 1944, 2604, 2932, 3404. */
+for (const [kv, a, h, w] of [[220, [2600, 3320], [1700, 2095], [500, 750]], [275, [3000, 4190], [1700, 2475], [500, 890]], [330, [3500, 4190], [1990, 2604], [800, 890]],
+  [400, [4000, 4550], [2255, 2932], [800, 890]], [500, [4800, 5350], [2685, 3500], [890, 1000]]]) {
+  const p = ds('kn', { state: 'open' }, kv), l = p.live[0], x = [...new Set(ins(p).map(q => q.p[0]))].sort((m, n) => m - n);
+  for (const [name, v, [lo, hi]] of [['hinge column to fixed contact', x[2] - x[1], a], ['arm over the terminals', l.top - p.term[0].a[2], h], ['over the shields', 2 * l.halfW, w]])
+    assert.ok(v * 1000 > lo - 5 && v * 1000 < hi + 5, `${kv} kV knee type, ${name}: ${(v * 1000).toFixed(0)} mm, makers ${lo} to ${hi}`);
+}
+// With an earthing switch the shields stand clear of its blade
+assert.ok(ds('kn', { es: 'a' }, 400).live[0].halfW > ds('kn', {}, 400).live[0].halfW + 0.03, 'the shields clear an earthing blade');
 {
   const top = p => box(p.s.filter(q => q.k === 'tube' && q.m === 'alu')).hi[2], bar = p => p.s.find(q => q.k === 'cyl' && q.m === 'cu').p[2];
   const a = ds('pg'), b = ds('pg', { state: 'open' });
@@ -137,4 +152,14 @@ for (const [kv, low] of [[132, 2], [220, 2], [400, 1.5]]) {
   const cb = yard('cb'), vb = yard('vb'), kn = yard('kn');
   assert.ok(kn.z > 11 && kn.up === 0, 'the busbar rises over a knee type');
   assert.ok(cb.z == null && cb.up === 0 && vb.z == null && vb.up > 0, 'and not for a centre break or a vertical break');
+}
+/* Knee types and pantographs are made from 72.5 kV (Yongde GW17: 72.5, 123, 145 and 245 kV): below
+   it the Quick Builder refuses one, and one that a design holds stays, with a finding. */
+for (const [kv, dsType, codes] of [[33, 'kn', ['kn-kv']], [66, 'kn', []], [33, 'pg', ['pg-kv']], [66, 'pg', []], [33, 'vb', []]]) {
+  const yard = t => generate({ kv, scheme: 'sbb', busType: 'strung', dsType: t, lines: 1, txs: 0, spares: 0, lvMode: 'none' });
+  assert.equal(!yard(dsType), codes.length > 0, kv + ' kV Quick Builder, ' + dsType);
+  const d = yard('cb'), q = d.yards[0].bays[0].eq.find(e => e.type === 'ds'); q.P = { ...q.P, variant: dsType };
+  const D = normalise(d), S = layout(D);
+  assert.equal(S.els[q.id].P.variant, dsType, kv + ' kV keeps its ' + dsType);
+  assert.deepEqual([...new Set(runChecks(S, D).map(f => f.code).filter(c => c === 'kn-kv' || c === 'pg-kv'))], codes, kv + ' kV ' + dsType);
 }

@@ -324,6 +324,7 @@ function bayChecks(b, yi, S, d, add) {
     const bare = !F || F.low;
     if (low && bare) add('live-low', 'error', R.el.id, nm + ': live parts too low', 'In ' + bay.name + ' the lowest live part is at ' + m2(Math.min(...lows)) + ' m, under H = ' + m2(H) + ' m. Raise the support, or put a barrier fence round it.', citing(sf, 'H'), [Math.min(...lows), H, 'm', 'H']);
     if (R.el.type === 'ds' && R.P.variant === 'pg' && c.Um < 72.5) add('pg-kv', 'warn', R.el.id, nm + ': no pantograph at this voltage', 'They are made from 72.5 kV. At ' + c.kv + ' kV use a centre or vertical break.', 'Makers\' ranges');
+    if (R.el.type === 'ds' && R.P.variant === 'kn' && c.Um < 72.5) add('kn-kv', 'warn', R.el.id, nm + ': no knee type at this voltage', 'They are made from 72.5 kV. At ' + c.kv + ' kV use a centre or vertical break.', 'Makers\' ranges');
     if (sunk && bare) add('base-low', 'error', R.el.id, nm + ': insulation base too low', 'The base of its insulation is ' + m2(Math.min(...bases)) + ' m up; it should be at least ' + m2(B0) + ' m where people walk.', sf.typed.includes('base') ? citing(sf, 'base') : B0 > 2.25 ? 'AS 2067 ground clearance' : 'IEC 61936-1 7.2', [Math.min(...bases), B0, 'm']);
     // Phase to phase across the bay
     const ph = R.term.map(t => (t.a || t.t || t.b)[1]);
