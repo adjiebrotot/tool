@@ -473,6 +473,11 @@ h1.sdb-title span { text-wrap: balance; }
 .sdb-swap-pick { display: grid; gap: 3px; margin-bottom: 5px; font-size: .8rem; }
 .sdb-swap-pick select { width: 100%; }
 .sdb-swap-q { margin: 0 0 4px; font-size: .84rem; }
+/* What Arrange adds besides the SLD (ui/works.js) */
+.sdb-works .field-group { margin-top: 0; }
+.sdb-works .group-title { display: flex; align-items: center; gap: 8px; }
+.sdb-works .group-title .sdb-link { margin-left: auto; }
+.sdb-works > .field-sub { margin: 8px 0 2px; }
 .sdb-pt .field-sub.is-over { color: var(--sdb-warn); }
 .sdb-pal-head { padding: 8px 10px 6px; }
 .sdb-pal-search { width: 100%; padding: 7px 11px; font-size: .86rem; }

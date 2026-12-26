@@ -19,6 +19,7 @@ import { schedule } from '../builder/js/schedule.js';
 import { setVoltage } from '../builder/js/ui/standard.js';
 
 const verbose = process.argv.includes('--verbose');
+const WORKS = { building: true, roads: true, trenches: true, kiosks: true, lights: true, cameras: true };   // (picked in Arrange)
 let n = 0, bad = 0;
 const ok = (name, pass, detail) => { n++; if (!pass) bad++; if (!pass || verbose) console.log((pass ? '  ok   ' : '  FAIL ') + name + (pass || detail == null ? '' : ': ' + detail)); };
 const found = d => { const S = layout(d); sldScene(S, d); return { S, C: runChecks(S, d, ruleIssues(d, S)) }; };
@@ -44,7 +45,7 @@ function draw(kvs, count, boards, order = 'levels') {
     SL.applyWire(d, t); SL.track(d, sig, true);
   }
   for (const y of low) for (let i = 0; i < 3; i++) drop({ kind: 'bay', type: 'cable' }, [5000, 0], y.buses[0].id);
-  arrange(d);
+  arrange(d, WORKS);
   return d;
 }
 
@@ -98,7 +99,7 @@ for (const [id, t] of Object.entries(T)) {
   const d = normalise(clone(t.design || t)), hv = d.yards[0];
   const target = SL.dropTarget(d, sldScene(layout(d), d).hit, { kind: 'item', type: 'tx3' }, { m: [1e5, 0], o: hv.buses[0].id, kind: 'sld' });
   if (target.warn) { ok(id + ': one more unit', false, target.warn); continue; }
-  const sig = SL.sigOf(d); SL.applyDrop(d, { kind: 'item', type: 'tx3' }, target); SL.track(d, sig, true); arrange(d);
+  const sig = SL.sigOf(d); SL.applyDrop(d, { kind: 'item', type: 'tx3' }, target); SL.track(d, sig, true); arrange(d, WORKS);
   const e = errsOf(d); ok(id + ': a three-winding unit dropped on its busbar and arranged', units(d).length === 1 && !e.length, e.join('; '));
 }
 

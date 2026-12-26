@@ -13,7 +13,8 @@
 //   R2  THE BUTTON'S STATES. Off with the run button on once an input moves, on again (and the run
 //       button off) when the input is put back, hidden while there is no answer.
 //   R3  A FILE ARRIVES, named after the tool and the minute, and the page is as it was: same theme,
-//       same zoom, no error, the loading card at "ready".
+//       same zoom, no error. The Saved dialog is up from the click, its ad slot with it and its Close
+//       off until the file has come, and then says Saved over the file's name.
 //   R4  THE PAPER. Every page after the cover has its header, every page its footer with the right
 //       page and total, and every section starts on a page of its own. (Needs pdftotext.)
 //   R5  THE WORDS. Six sections, and the References before the last where a source is cited; no "you", no em dash, no engine, nothing unfilled; a sentence
@@ -112,11 +113,14 @@ async function one(tool, name, run, first) {
     }
     const look = () => ({ light: document.body.classList.contains('light'), dpr: devicePixelRatio, y: scrollY, w: document.documentElement.scrollWidth });
     // As the page stood when the click reached it, after Playwright has scrolled to the button.
-    await page.evaluate(([src, id]) => { const look = eval(src); document.getElementById(id).addEventListener('click', () => { window.__was = look(); }, { capture: true, once: true }); }, ['(' + look + ')', ids[0]]);
+    await page.evaluate(([src, id]) => { const look = eval(src); document.getElementById(id).addEventListener('click', () => { window.__was = look(); }, { capture: true, once: true });
+      // And the dialog, once the click has been answered and as the file is handed over.
+      const dlg = () => { const o = document.querySelector('.dl-note-overlay.is-open'), r = o && o.querySelector('.report-work'); return { up: !!r && r.getClientRects().length > 0, ad: !!o && !!o.querySelector('.dl-note-ad ins'), off: !!o && o.querySelector('.dl-note-close').disabled }; };
+      document.addEventListener('click', e => { if (e.target.id === id) window.__dlg0 = dlg(); else if (e.target.matches('a[download]')) window.__dlg1 = dlg(); }); }, ['(' + look + ')', ids[0]]);
     const wait = page.waitForEvent('download', { timeout: 40000 }).catch(() => null); await page.click('#' + ids[0]); const dl = await wait;
     if (!dl) { check(who, 'R3 a file arrives', false, JSON.stringify(await page.evaluate(() => ToolReport.last))); return; }
     const pdf = join(TMP, slug + '-' + name.replace(/\W+/g, '-') + '.pdf'); await dl.saveAs(pdf);
-    await page.waitForFunction(() => /ready|siap/i.test((document.querySelector('.report-card') || {}).innerText || ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { const x = document.querySelector('.dl-note-overlay.is-open .dl-note-close'); return x && !x.disabled; }, null, { timeout: 5000 }).catch(() => {});
     const l0 = await page.evaluate(() => window.__was), l1 = await page.evaluate(look), m = await page.evaluate(() => ToolReport.last.model), pages = await page.evaluate(() => ToolReport.last.pages);
     if (KEEP) {
       const base = join(KEEP, name.replace(/\W+/g, '-')); mkdirSync(KEEP, { recursive: true }); copyFileSync(pdf, base + '.pdf');
@@ -125,7 +129,10 @@ async function one(tool, name, run, first) {
     }
     check(who, 'R3 the file is named after the tool and the minute', new RegExp('^' + slug + (lang === 'id' ? '-laporan-' : '-report-') + '\\d{8}-\\d{4}\\.pdf$').test(dl.suggestedFilename()), dl.suggestedFilename());
     check(who, 'R3 the page is as it was', JSON.stringify(l0) === JSON.stringify(l1), JSON.stringify([l0, l1]));
-    check(who, 'R3 the card says it is ready', await page.evaluate(() => /ready|siap/i.test((document.querySelector('.report-card') || {}).innerText || '')));
+    const d = await page.evaluate(() => { const o = document.querySelector('.dl-note-overlay.is-open'), q = s => o && o.querySelector(s); return { at: window.__dlg0, saving: window.__dlg1, title: o && q('h2').textContent, file: o && q('.dl-note-files li').dataset.file, off: o && q('.dl-note-close').disabled, work: !!q('.report-work') }; });
+    check(who, 'R3 the dialog is up from the click, with its ad slot and Close off', !!d.at && d.at.up && d.at.ad && d.at.off, JSON.stringify(d.at));
+    check(who, 'R3 Close is off until the file is handed over', !!d.saving && d.saving.up && d.saving.off, JSON.stringify(d.saving));
+    check(who, 'R3 then it says Saved, over the file, and closes', /^✓ (Saved|Tersimpan)$/.test(d.title) && d.file === dl.suggestedFilename() && d.off === false && !d.work, JSON.stringify(d));
     check(who, 'R3 no page errors', !errs.length, errs.join(' | '));
 
     /* The paper */

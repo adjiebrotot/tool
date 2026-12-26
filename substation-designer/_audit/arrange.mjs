@@ -2,7 +2,8 @@
 //
 // A blank site drawn on the diagram: a 132 kV level with two lines and two transformers, a 33 kV
 // level wired to their LV windings, four cables. Arrange must lay it out whole with no error
-// findings, kiosks, roads, a building and land round it.
+// findings, kiosks, roads, a building and land round it where those are picked. With nothing picked
+// it must put in nothing the diagram does not draw, and with each of the works alone only that one.
 //
 // The same site with its lines coming from the west and its cables leaving square to them (an entry
 // bearing on each end): Arrange must turn the 132 kV bays to face west and the 33 kV yard square
@@ -16,7 +17,8 @@
 // Every template edited on the diagram: a line bay dropped between its first two bays, a
 // transformer dropped on its busbar's far end, an arrester into its first line bay. Arrange
 // must leave no error finding the template did not have after the edits, must place what the
-// diagram added, and must leave the plan's transformers that no edit touched where they stood.
+// diagram added, and must leave the plan's transformers that no edit touched where they stood. Of the
+// site works it may offer only kiosks for the new bays, where the site has kiosks, and put in none unasked.
 //
 //   node substation-designer/_audit/arrange.mjs [template ...] [--verbose]
 import { readFileSync } from 'node:fs';
@@ -29,7 +31,7 @@ const { blankDesign, normalise, clone } = await import(B + 'model.js');
 const { layout } = await import(B + 'layout.js');
 const { sldScene } = await import(B + 'sld.js');
 const SL = await import(B + 'sldedit.js');
-const { arrange, isFresh } = await import(B + 'arrange.js');
+const { arrange, isFresh, offered } = await import(B + 'arrange.js');
 const { refit, keepDiagonal } = await import(B + 'refit.js');
 const { layoutPlant } = await import(B + 'generator.js');
 const { runChecks } = await import(B + 'checks.js');
@@ -41,6 +43,22 @@ const only = args.filter(a => !a.startsWith('--'));
 let failed = 0;
 const fail = (what) => { failed++; console.log('  FAIL ' + what); };
 const errs = d => { const S = layout(d); return runChecks(S, d, ruleIssues(d, S)).filter(c => c.sev === 'error').map(c => c.code + ' ' + c.title); };
+
+// The site works a reader picks in the app (ui/works.js), by the type of item each puts in
+const TYPES = { building: 'bld', roads: 'road', trenches: 'trench', kiosks: 'kiosk', masts: 'mast', lights: 'light', cameras: 'cctv' };
+const WORKS = { building: true, roads: true, trenches: true, kiosks: true, lights: true, cameras: true };
+function picked(d0) {
+  const keys = offered(d0).keys;
+  if (keys.slice().sort().join() !== Object.keys(TYPES).sort().join()) fail('a fresh site is offered ' + (keys.join(', ') || 'nothing'));
+  for (const set of [[], ...keys.map(k => [k]), keys]) {
+    const d = clone(d0), rep = arrange(d, Object.fromEntries(set.map(k => [k, true]))), e = errs(normalise(d)), what = set.join(', ') || 'nothing';
+    const got = keys.filter(k => d.items.some(i => i.type === TYPES[k]));
+    if (got.slice().sort().join() !== set.slice().sort().join()) fail('with ' + what + ' picked, Arrange put in ' + (got.join(', ') || 'nothing'));
+    if (rep.warn) fail('with ' + what + ' picked: ' + rep.text);
+    if (!d.items.some(i => i.type === 'fence')) fail('with ' + what + ' picked, the fence is gone');
+    for (const x of e) fail('with ' + what + ' picked: ' + x);
+  }
+}
 
 /* ---- A blank site, drawn on the diagram (ent: where its lines come from and its cables go) ---- */
 const blank = (name, ent) => {
@@ -70,7 +88,8 @@ const blank = (name, ent) => {
     lv.bays.filter(b => !b.feeds && !b.inline).forEach((b, k) => { const e = b.eq.find(e => e.type === 'gantry' || e.type === 'cse'); if (e) e.entry = ent.lv[k]; });
   }
   if (!isFresh(d)) fail('the drawn site is not fresh');
-  const t0 = Date.now(), rep = arrange(d), ms = Date.now() - t0;
+  if (!ent) picked(clone(d));
+  const t0 = Date.now(), rep = arrange(d, WORKS), ms = Date.now() - t0;
   const e = errs(normalise(d));
   const has = t => d.items.some(i => i.type === t);
   console.log(name.padEnd(9) + String(ms).padStart(5) + ' ms  errors ' + e.length + '  | ' + rep.text);
@@ -132,7 +151,12 @@ for (const [k, tpl] of Object.entries(T)) {
   for (const y of d.yards) for (const b of y.bays) if (b.feeds) feeds.set(b.feeds.item, (feeds.get(b.feeds.item) || []).concat(b.id));
   const still = d.items.filter(i => i.type === 'tx' && !np.has(i.id) && !(feeds.get(i.id) || []).some(id => np.has(id))).map(i => [i.id, i.x, i.y]);
   const e1 = errs(d);
-  const t0 = Date.now(), rep = arrange(d), ms = Date.now() - t0;
+  // (what stands there besides the diagram: only kiosks are offered, and none come unasked)
+  const kiosks = v => v.items.filter(i => i.type === 'kiosk').length, bare = clone(d), o = offered(d).keys;
+  if (o.some(w => w !== 'kiosks') || (o.length > 0) !== kiosks(d) > 0) fail(k + ': offers ' + (o.join(', ') || 'nothing') + ' for its new bays');
+  arrange(bare);
+  if (kiosks(bare) !== kiosks(d)) fail(k + ': kiosks put in unasked');
+  const t0 = Date.now(), rep = arrange(d, WORKS), ms = Date.now() - t0;
   const e2 = errs(normalise(d));
   const fresh = e2.filter(e => !e1.includes(e));
   console.log(k.padEnd(8) + ' ' + String(ms).padStart(5) + ' ms  errors after the edits ' + String(e1.length).padStart(2) + ', after Arrange ' + e2.length + '  | ' + rep.text);

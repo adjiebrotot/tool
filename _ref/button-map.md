@@ -17,7 +17,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | Close a panel, modal or card; nothing is lost | ✕ (`SharedIcon` close) | bare | Finance vs Cash scenario editor (top right) · Rent vs Own Sensitivity chart and compare popups · World Clock Time Travel panel, pinned place card · Transmission Line Router drawing dialog |
 | Finish an editor; the work is already kept | `✓ Done`, pinned to the bottom of the scroll | primary | Finance vs Cash scenario editor |
 | Close and keep (worded) | `Keep it, close` | primary | Random Picker winner banner |
-| Back out of a confirmation | `Cancel` beside the action | secondary | Markdown to PDF print tip (`Cancel` · `Open print dialog`) · Canvas Builder confirm (`Cancel` · `Proceed`) |
+| Back out of a confirmation | `Cancel` beside the action | secondary | EPUB to PDF/MD Markdown dialog (`Cancel` · `Text only (.md)` · `With pictures (.zip)`) · Canvas Builder confirm (`Cancel` · `Proceed`) |
 | Leave a tour | `Skip tour` | link | every tool with a tour |
 | Go to another page | `← Other Tools`, `← Back`, `← Back to checker` | secondary (header) | every tool |
 
@@ -108,7 +108,7 @@ fill), secondary (soft fill and border), bare (nothing until hovered) or link.
 | PowerFactory | validation errors marked `✕` | `⚠` | 1 |
 | Canvas Builder | `⊗` and `×` deletes, `💾 Save`, `📂 Load`, `✨ Sample` | bin, floppy `Save`, folder `Open`, `Sample` | 1, 4 |
 | Random Picker | `🗑 Remove from list` | bin `Remove from list` | 4 |
-| Markdown to PDF | `📂 New file`, `✏️ Edit` / `👁 Preview`, `✕ Avoid …` | `+ New file`, pencil `Edit` / eye `Preview`, `⚠ Avoid …` | 4, 1 |
+| Markdown to PDF | `📂 New file`, `✏️ Edit` / `👁 Preview` | `+ New file`, pencil `Edit` / eye `Preview` | 4, 1 |
 | Video to GIF | `📂 Load Video`, `⚙ Convert to GIF` | folder `Open video`, `▶ Convert to GIF` | 4 |
 | WEM Checker | `📥 Export CSV`, `📊 Upload XLSX`, `⚡ Check` | `⬇ CSV`, folder `Open XLSX`, `▶ Check` | 4 |
 | Graph Visualiser | Visualise with a magnifier | `▶ Visualise` | 4 |

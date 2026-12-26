@@ -77,7 +77,7 @@ for (const k of sites.length ? sites : Object.keys(T)) {
       put.push(y.name);
     }
     if (!put.length) continue;
-    const t0 = Date.now(); arrange(d);
+    const t0 = Date.now(); arrange(d, { kiosks: true });
     const list = found(normalise(d)), bad = list.filter(c => c.sev === 'error' && !was.has(text(c)) && !(KNOWN[k + ' ' + type] || /^$/).test(text(c)));
     for (const t of stoodIn(d)) if (!in0.has(t)) bad.push({ code: 'stood-in', title: t.slice(9), text: '' });
     n++; if (bad.length) failed++;

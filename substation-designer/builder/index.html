@@ -86,7 +86,8 @@
 <link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
-<link rel="stylesheet" href="../../shared.css?v=20261223">
+<link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../report/button.css">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it the
      plan, the sections and every file but the 3D model still work. -->
@@ -155,7 +156,7 @@
     <div class="sdb-menu-head">This view</div>
     <button type="button" role="menuitem" data-export="svg">⬇ SVG <span>the sheet, as vectors</span></button>
     <button type="button" role="menuitem" data-export="png">⬇ PNG <span>the sheet as an image</span></button>
-    <button type="button" role="menuitem" data-export="pdf">⬇ PDF <span>print the sheet</span></button>
+    <button type="button" role="menuitem" data-export="pdf">⬇ PDF <span>the sheet, at its paper size</span></button>
     <button type="button" role="menuitem" data-export="dxf">⬇ DXF <span>for CAD, in layers</span></button>
     <div class="sdb-menu-head">The whole design</div>
     <button type="button" role="menuitem" data-export="glb">⬇ GLB <span>the 3D model</span></button>
@@ -309,8 +310,9 @@
 <div class="sdb-toasts" id="sdbToasts" role="status" aria-live="polite" data-no-abbr data-no-persist></div>
 
 <script src="../../dropdown.js"></script>
-<script src="../../shared.js?v=20261223"></script>
+<script src="../../shared.js?v=20261225"></script>
 <script src="../abbr.js"></script>
+<script src="../../report/button.js"></script>
 <script type="module" src="js/app.js"></script>
 <!--/email_off-->
 <script src="../../bmc.js" defer data-bmc-drag></script>

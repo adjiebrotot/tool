@@ -11,6 +11,10 @@ A tool's Download Report (the PDF study of its result), for a new tool or an exi
 `.claude/skills/tool-report/SKILL.md`. A tool that has one (`<tool>/report.js`) keeps it true: a new or
 changed input, option, rule or figure goes into the report too, in both languages, a dataset is cited only
 while its own figures are in use, and `node _ref/report-check.mjs <tool>` passes.
+A button that saves a document or a drawing as a PDF downloads the file: `ToolReport.make` with
+`page-pdf/`, never `window.print()`, a print dialog or a picture of the page. See "A document or a
+drawing as a PDF" in the design reference; check with `node _ref/pdf-check.mjs [tool]` after a change to
+`page-pdf/`, `report/button.js`, or the PDF of Markdown to PDF, EPUB to PDF, the Gantt Chart Maker or the Substation Designer.
 Every date a reader enters, in any tool, new or changed, is a date picker: a plain
 `<input type="date">` (never a text field with a `yyyy-mm-dd` placeholder), which `SharedDate`
 in `shared.js` dresses on its own (a day with its hour: `<input type="datetime-local">`). Every

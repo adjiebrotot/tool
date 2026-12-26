@@ -22,7 +22,21 @@
    ready  the result on screen is for the inputs on screen: on
 
    data() is read once, at the click, so a report is of the result that was on
-   screen then, whatever the reader does while it is made.
+   screen then.
+
+   The work is shown in the site's Saved dialog (SharedSaved in shared.js), open
+   from the click: its Close is off until the file is in the reader's downloads,
+   or could not be made, and then the same dialog says so.
+
+   A tool that makes another file on the page (a document or a drawing as a PDF)
+   shows its work in the same dialog:
+
+       ToolReport.make({
+         title: 'Making your PDF', file: 'notes.pdf', failed: 'The PDF could not be made',
+         files: ['../page-pdf/page-pdf.js'],                  // loaded on the first click
+         run: function(at){ at.step('Laying out the pages…'); at.to(0.4); if(at.stopped()) return;
+                            return promiseOf({ blob, file, pages, note: '2 pictures left out' }); }
+       });
    ────────────────────────────────────────────────────────────────────────── */
 (function(global){
   'use strict';
@@ -30,13 +44,13 @@
   var T = global.ToolReport = global.ToolReport || {};
   var WORDS = {
     en: { link: 'Download Report', title: 'Preparing your report', load: 'Opening the report writer…', draw: 'Drawing the figures…', write: 'Laying out the pages…',
-          done: 'Your report is ready', pages: function(n){ return n + (n === 1 ? ' page' : ' pages'); }, again: 'Download again', retry: 'Try again',
+          pages: function(n){ return n + (n === 1 ? ' page' : ' pages'); }, again: 'Download again', retry: 'Try again',
           failed: 'The report could not be made', net: 'A file it needs did not load. Check your connection.', other: 'Something in this result could not be written up.',
-          stale: 'Run the tool again to report on the new inputs.', close: 'Close' },
+          stale: 'Run the tool again to report on the new inputs.' },
     id: { link: 'Unduh Laporan', title: 'Menyiapkan laporan', load: 'Memuat komponen laporan…', draw: 'Menggambar grafik…', write: 'Menata halaman…',
-          done: 'Laporan siap', pages: function(n){ return n + ' halaman'; }, again: 'Unduh lagi', retry: 'Coba lagi',
+          pages: function(n){ return n + ' halaman'; }, again: 'Unduh lagi', retry: 'Coba lagi',
           failed: 'Laporan gagal dibuat', net: 'Ada berkas yang gagal dimuat. Periksa koneksi internetmu.', other: 'Ada bagian dari hasil ini yang tidak bisa dimasukkan ke laporan.',
-          stale: 'Hitung ulang dulu supaya laporannya memakai angka terbaru.', close: 'Tutup' }
+          stale: 'Hitung ulang dulu supaya laporannya memakai angka terbaru.' }
   };
 
   /* ── What the click brings in ── */
@@ -79,45 +93,36 @@
     };
   }
 
-  /* ── The card ── */
-  var card = null;
-  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function openCard(W, onClose){
-    if(card) card.remove();
-    var el = card = document.createElement('div');
-    el.className = 'report-card';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
+  /* ── The work, in the Saved dialog ── */
+  var STALL_MS = 60000;                 // no step forward for this long (a dead connection): Close works
+  function openView(W, file, stop){
+    var el = document.createElement('div');
+    el.className = 'report-work';
     el.innerHTML = '<svg class="report-sheet" viewBox="0 0 52 68" fill="none" aria-hidden="true"><path class="page" d="M5 2h30l12 12v48a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z"/>' +
       '<path class="line" pathLength="1" d="M12 14h16"/><path class="line" pathLength="1" d="M12 23h28"/><path class="line" pathLength="1" d="M12 30h22"/>' +
       '<rect class="bar" x="12" y="46" width="6" height="8" rx="1"/><rect class="bar" x="21" y="41" width="6" height="13" rx="1"/><rect class="bar" x="30" y="37" width="6" height="17" rx="1"/>' +
       '<path class="line" pathLength="1" d="M12 60h28"/></svg>' +
-      '<p class="report-title">' + esc(W.title) + '</p><p class="report-step"></p>' +
-      '<div class="report-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(W.title) + '"><div class="report-fill"></div></div>' +
-      '<button type="button" class="report-close" aria-label="' + esc(W.close) + '">' + (global.SharedIcon ? SharedIcon.svg('close') : '') + '</button>';
-    document.body.appendChild(el);
-    var q = function(s){ return el.querySelector(s); }, marks = el.querySelectorAll('.line,.bar'), order = [0, 1, 2, 3, 4, 5, 6], shown = 0, at = 0;
-    var close = function(){ clearTimeout(timer); el.remove(); if(card === el) card = null; if(onClose) onClose(); };
-    var timer = 0;
-    q('.report-close').addEventListener('click', close);
+      '<div><p class="report-step" role="status"></p>' +
+      '<div class="report-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="report-fill"></div></div></div>';
+    var q = function(s){ return el.querySelector(s); }, marks = el.querySelectorAll('.line,.bar'), shown = 0, at = 0, idle = 0;
+    q('.report-track').setAttribute('aria-label', W.title);
+    var dlg = global.SharedSaved.wait({ title: W.title, body: el, file: file, stop: function(){ clearTimeout(idle); stop(); } });
+    function moved(){ clearTimeout(idle); idle = setTimeout(dlg.free, STALL_MS); }
     return {
-      close: close,
-      step: function(text){ if(q('.report-step').textContent !== text) q('.report-step').textContent = text; },
+      step: function(text){ moved(); if(q('.report-step').textContent !== text) q('.report-step').textContent = text; },
       to: function(p){
         at = Math.max(at, Math.min(1, p));
         q('.report-fill').style.transform = 'scaleX(' + at.toFixed(3) + ')';
         q('.report-track').setAttribute('aria-valuenow', Math.round(at * 100));
-        for(; shown < order.length && at >= (shown + 1) / (order.length + 0.5); shown++) marks[order[shown]].classList.add('on');
+        for(; shown < marks.length && at >= (shown + 1) / (marks.length + 0.5); shown++) marks[shown].classList.add('on');
       },
-      end: function(cls, title, text, label, act){
-        el.classList.add(cls);
-        q('.report-title').textContent = title;
+      free: dlg.free,
+      done: function(name, size, again){ clearTimeout(idle); dlg.done(name, size, W.again, again); },
+      fail: function(text, retry){
+        clearTimeout(idle);
+        el.classList.add('is-failed');
         q('.report-step').textContent = text;
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'report-act'; b.textContent = label;
-        b.addEventListener('click', act);
-        el.appendChild(b);
-        if(cls === 'is-done') timer = setTimeout(close, 20000);
+        dlg.fail(W.failed, W.retry, retry);
       }
     };
   }
@@ -133,6 +138,30 @@
   // Two frames, so what was just put on screen is painted before a long step starts.
   function painted(){ return new Promise(function(r){ if(document.hidden) return setTimeout(r, 0); requestAnimationFrame(function(){ requestAnimationFrame(r); }); }); }
 
+  T.make = function(o){
+    var W = WORDS[WORDS[o.lang] ? o.lang : 'en'], stopped = false, begun = performance.now();
+    var view = openView({ title: o.title, again: W.again, retry: W.retry, failed: o.failed }, o.file, function(){ stopped = true; });
+    var soon = setTimeout(view.free, 5000);           // a long one can be called off
+    view.step(o.first || '');
+    view.to(0.02);
+    return painted().then(function(){ return inOrder((o.files || []).map(function(f){ return HERE + f; })); }).then(function(){
+      return stopped ? null : o.run({ step: view.step, to: view.to, stopped: function(){ return stopped; } });
+    }).then(function(out){
+      if(stopped || !out) return null;
+      var name = out.file || o.file;
+      T.last = { blob: out.blob, name: name, pages: out.pages, ms: Math.round(performance.now() - begun) };
+      view.to(1);
+      save(out.blob, name);
+      view.done(name, [out.pages ? W.pages(out.pages) : '', size(out.blob.size), out.note].filter(Boolean).join(', '), function(){ save(out.blob, name); });
+      return out;
+    }).catch(function(e){
+      if(global.console) console.warn(e);
+      T.last = { error: String(e && e.stack || e) };
+      if(!stopped) view.fail(e && e.net ? W.net : o.other || '', function(){ T.make(o); });
+      return null;
+    }).then(function(out){ clearTimeout(soon); return out; });
+  };
+
   T.attach = function(o){
     var btn = o.button, lang = WORDS[o.lang] ? o.lang : 'en', W = WORDS[lang], making = null;
     var base = o.base || (HERE + '../' + o.tool + '/');
@@ -145,7 +174,7 @@
     function make(){
       if(making || o.state() !== 'ready') return making;
       var when = new Date(), input = o.data(), stopped = false, begun = performance.now();
-      var view = openCard(W, function(){ stopped = true; r.stop(); });
+      var view = openView(W, o.tool.replace(/\//g, '-') + '-report-00000000-0000.pdf', function(){ stopped = true; r.stop(); making = null; sync(); });
       var r = renderer(function(p){ if(!stopped){ view.step(W.write); view.to(0.45 + 0.55 * p); } });
       view.step(W.load);
       view.to(0.05);
@@ -164,15 +193,15 @@
             T.last = { model: model, blob: blob, pages: out.pages, name: model.file, ms: Math.round(performance.now() - begun) };
             view.to(1);
             save(blob, model.file);
-            view.end('is-done', W.done, W.pages(out.pages) + ', ' + size(blob.size), W.again, function(){ save(blob, model.file); });
+            view.done(model.file, W.pages(out.pages) + ', ' + size(blob.size), function(){ save(blob, model.file); });
           });
         });
       }).catch(function(e){
         r.stop();
         if(global.console) console.warn(e);
         T.last = { error: String(e && e.stack || e) };
-        if(!stopped) view.end('is-failed', W.failed, e && e.net ? W.net : W.other, W.retry, function(){ view.close(); make(); });
-      }).then(function(){ making = null; sync(); });
+        if(!stopped) view.fail(e && e.net ? W.net : W.other, make);
+      }).then(function(){ if(!stopped){ making = null; sync(); } });
       sync();
       return making;
     }

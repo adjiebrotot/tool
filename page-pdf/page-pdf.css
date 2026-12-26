@@ -1,0 +1,47 @@
+/* The pages a document is laid out on before they are written as a PDF
+   (flow.js, page-pdf.js). They stand off the screen, on white paper whatever
+   the theme: the day tokens of light.css are set here again. The text itself
+   (.md-body) is styled by each tool. */
+.pdf-stage {
+  position: absolute; left: -100000px; top: 0; width: 794px;
+  --panel: #FFFFFF; --text: #14203A; --muted: #4C5B76; --border: #DCE3F0; --accent: #3A71C8; --accent-strong: #0052CC;
+  --input-bg: rgba(20,32,58,0.045); --bg-subtle: #F8FBFF;
+  color: var(--text); color-scheme: light;
+  /* What the browser measures is what the file says: plain letters at their true widths. */
+  font-variant-ligatures: none; text-rendering: geometricPrecision; -webkit-text-size-adjust: none; text-size-adjust: none;
+}
+.pdf-page { position: relative; background: #ffffff; overflow: hidden; contain: strict; box-sizing: border-box; }   /* strict: one page's layout never waits on another's */
+.pdf-page.is-cover { display: flex; align-items: center; justify-content: center; }
+.pdf-page-content { position: relative; z-index: 1; }
+.pdf-pagenum { position: absolute; left: 0; right: 0; bottom: 30px; z-index: 2; text-align: center; font-size: 11px; color: #9aa7bd; }
+.pdf-watermark { position: absolute; right: 30px; bottom: 26px; z-index: 2; display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 600; color: #9aa7bd; opacity: 0.78; }
+.pdf-watermark.is-low { bottom: 10px; }      /* a small page has no room for it beside the page number */
+.pdf-watermark img { width: 15px; height: 15px; opacity: 0.85; }
+
+/* A block on paper: nothing scrolls, so nothing may run off the side. */
+.pdf-stage .md-body { overflow-wrap: anywhere; }
+.pdf-stage .md-body table { overflow-wrap: break-word; }
+.pdf-stage .md-body pre { white-space: pre-wrap; overflow: hidden; tab-size: 4; }
+.pdf-stage .md-body pre code { white-space: inherit; }
+.pdf-stage .md-body :is(p.eq, .mermaid) { overflow: visible; }
+.pdf-stage .md-body .crammed { table-layout: fixed; }
+.pdf-stage .md-body .crammed :is(td, th) { overflow-wrap: anywhere; }
+.pdf-stage .md-body thead th { font-size: 1em; }
+.pdf-stage .md-body p.run { margin: 0; }
+/* The rest of a block begun on the page before. */
+.pdf-stage .md-body .cont { margin-top: 0; padding-top: 0; border-top: 0; text-indent: 0; }
+.pdf-stage .md-body :is(blockquote, aside).cont { padding-top: 0.4em; }
+.pdf-stage .md-body li.cont { list-style: none; }
+.pdf-stage .md-body pre.cont { padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* The contents page(s) */
+.pdf-stage .pdf-toc-title { font-weight: 800; font-size: 1.7em; letter-spacing: -0.02em; margin: 0 0 0.9em; padding-bottom: 0.3em; border-bottom: 2px solid var(--border); }
+.pdf-stage .md-body .pdf-toc-list { list-style: none; margin: 0; padding: 0; }
+.pdf-stage .md-body .pdf-toc-list li { display: flex; align-items: baseline; gap: 8px; margin: 0.5em 0; line-height: 1.4; }
+.pdf-stage .md-body .pdf-toc-list .lvl-1 { font-weight: 700; }
+.pdf-stage .md-body .pdf-toc-list .lvl-2 { padding-left: 18px; }
+.pdf-stage .md-body .pdf-toc-list .lvl-3 { padding-left: 36px; }
+.pdf-stage .md-body .pdf-toc-list .lvl-4 { padding-left: 54px; font-size: 0.95em; }
+.pdf-stage .md-body .pdf-toc-label { flex: 0 1 auto; color: var(--text); text-decoration: none; }
+.pdf-toc-dots { flex: 1 1 auto; min-width: 14px; border-bottom: 1px dotted var(--muted); position: relative; bottom: 0.25em; opacity: 0.55; }
+.pdf-toc-pageno { flex: 0 0 auto; padding-left: 4px; color: var(--muted); font-size: 0.9em; font-variant-numeric: tabular-nums; }

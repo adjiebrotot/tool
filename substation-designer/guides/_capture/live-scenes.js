@@ -84,7 +84,7 @@ export const SCENES = [
   },
   {
     // From an empty diagram: a voltage level, its bays and transformer, the lower level wired to it,
-    // then Arrange, which lays the plan out from it.
+    // then Arrange, which asks for the site works and lays the plan out.
     name: 'sld',
     async run(S) {
       const { win, doc } = S, idle = () => S.until((w) => !w.SDB.busy(), 20000, 'the tool');
@@ -132,7 +132,9 @@ export const SCENES = [
       await put('bay:cable', low); await put('bay:cable', low, { after: 700 });
       S.mark('Press Arrange');
       await view(S, 'plan', 700);
-      await S.click('#sdbPlanbar [data-arrange]', { after: 400 }); await idle(); await S.wait(600);
+      await S.click('#sdbPlanbar [data-arrange]', { after: 700 });
+      for (const k of ['Control building', 'Roads', 'Cable trenches', 'Marshalling kiosks']) await S.click(`#sdbWorks label[for="${[...doc.querySelectorAll('#sdbWorks .toggle-label')].find((l) => l.textContent.trim() === k).htmlFor}"]`, { after: 250 });
+      await S.click('#sdbWorks .btn-primary', { after: 400 }); await idle(); await S.wait(600);
       await S.click('#sdbFit', { after: 700 });
       await park(S, 640, 770);
       await S.wait(2200);

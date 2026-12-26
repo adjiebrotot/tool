@@ -21,7 +21,7 @@ import { isTx } from './windings.js';
 import { earthed } from './fixes.js';
 import * as SL from './sldedit.js';
 import { takesBushings, hallAt } from './gasduct.js';
-import { arrange, isFresh, clearRoutes } from './arrange.js';
+import { arrange, isFresh, clearRoutes, offered } from './arrange.js';
 import { refit } from './refit.js';
 import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
 import { createAside } from './aside.js';
@@ -36,6 +36,7 @@ import { createDrawPanel } from './ui/drawpanel.js';
 import { createSheetPanel } from './ui/sheetpanel.js';
 import { createInspector } from './ui/inspector.js';
 import { askSwap } from './ui/swap.js';
+import { askWorks } from './ui/works.js';
 import { renderChecks, renderSchedule } from './ui/panels.js';
 import { createStart } from './ui/start.js';
 import { createDrawStyle } from './ui/drawstyle.js';
@@ -1194,13 +1195,35 @@ app.reorder = function (o) {
 // The diagram as a new order would leave it, for the preview while a bay or a symbol is dragged
 app.previewOrder = o => o ? sldPreview(o, (d, t) => ({ id: SL.applyOrder(d, t), text: t.text })) : null;
 
-/* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ---- */
+/* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ----
+   What the diagram does not draw is asked first (ui/works.js) and only what is picked goes in. A site
+   laid out whole and not changed since can be asked again: it is laid out anew from what it was. */
+let whole = null;   // the last site laid out whole: { was: the design before it, from and to: its keys before and after, rev, works }
+const planKey = d => JSON.stringify(Object.assign(normalise(clone(d)), { draw: 0, meta: 0 }));
+const laidWhole = () => !!whole && !arrDue() && planKey(app.d) === whole.to;
 const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
 app.arrange = function () {
-  if (PM.isEmpty(app.d)) { toast('There is nothing to lay out yet.', 'warn'); return null; }
-  if (!arrDue()) { toast('The plan matches the SLD already.'); return null; }
+  app.settle();
+  if (PM.isEmpty(app.d)) { toast('There is nothing to lay out yet.', 'warn'); return; }
+  const again = laidWhole();
+  if (!again && !arrDue()) { toast('The plan matches the SLD already.'); return; }
+  const o = offered(again ? normalise(JSON.parse(whole.was)) : app.d);
+  if (!o.keys.length) { app.layOut({}); return; }
+  askWorks(o, o.bays ? { kiosks: true } : whole && (again || planKey(app.d) === whole.from) ? whole.works : {}, works => app.layOut(works, again));
+};
+// The plan laid out with the works picked ({ key: true }); again: in place of the one just laid out
+app.layOut = function (works, again = false) {
+  const was = again ? whole.was : JSON.stringify(app.d);
   let rep = null;
-  app.commit('Arrange the plan', d => { rep = arrange(d); }, { force: true, fit: true, track: false });
+  app.commit('Arrange the plan', d => {
+    if (again) {
+      const { draw, meta } = d;
+      for (const k of Object.keys(d)) delete d[k];
+      Object.assign(d, normalise(JSON.parse(was)), { draw, meta });
+    }
+    rep = arrange(d, works);
+  }, { force: true, fit: true, track: false });
+  if (rep && rep.whole) { whole = { was, from: planKey(JSON.parse(was)), to: planKey(app.d), rev: app.rev, works }; arrNote(); }
   // (the line that said the plan was behind is put away with it)
   if (rep && arrToast) { arrToast.remove(); arrToast = null; }
   if (rep) toast(rep.text, rep.warn ? 'warn' : 'ok', true);
@@ -1213,7 +1236,7 @@ function arrNote() {
   const txt = !due ? '' : isFresh(app.d) ? 'Not laid out yet' : n === 1 ? '1 change on the diagram' : n + ' changes on the diagram';
   for (const b of document.querySelectorAll('[data-arrange]')) {
     b.classList.toggle('is-due', due);
-    b.title = due ? 'Lay out the plan from the SLD' : 'The plan matches the SLD';
+    b.title = due ? 'Lay out the plan from the SLD' : whole && whole.rev === app.rev ? 'Choose the site works again' : 'The plan matches the SLD';
   }
   for (const nEl of document.querySelectorAll('[data-arr-note]')) { nEl.textContent = txt; nEl.hidden = !txt; }
   for (const b of document.querySelectorAll('#sdbViews .seg-btn')) b.classList.toggle('is-due', due && b.dataset.view !== 'sld');
@@ -1588,7 +1611,7 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
     const o = { rs: app.rs && v !== 'sld' };
     if (k === 'svg') X.exportSVG(app.S, app.d, v, o);
     else if (k === 'png') { if (app.view === '3d') { const u = view3d.snapshot(); if (u) X.exportPNGData(u, app.d); } else await X.exportPNG(app.S, app.d, v, o); }
-    else if (k === 'pdf') { X.exportPDF(app.S, app.d, v, o); toast('Choose Save as PDF in the print dialog. The page size is the sheet’s.'); }
+    else if (k === 'pdf') X.exportPDF(app.S, app.d, v, o);
     else if (k === 'dxf') X.exportDXF(app.S, app.d, v, o);
     else if (k === 'glb') { toast('Building the 3D model…'); const blob = await view3d.exportGLB(); X.download(blob, X.slug(app.d.meta.title) + '.glb'); }
     else if (k === 'csv') X.exportCSV(app.S, app.d);

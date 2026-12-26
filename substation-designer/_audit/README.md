@@ -89,7 +89,10 @@ on a square side stands in line at that end of the busbar and leaves the yard un
 east and west stand in line at both ends of the 132 kV busbar with the transformers across it. Every
 template edited on the diagram (a line bay put in between its first bays, a transformer on its
 busbar, an arrester in a line bay) must come out of Arrange with no error the edits did not leave,
-what was added placed, and the transformers no edit touched where they stood.
+what was added placed, and the transformers no edit touched where they stood. The site works are the
+reader's pick (`builder/js/ui/works.js`): with none picked nothing but the diagram, the land and the
+fence is laid out, each picked alone adds only itself, and an existing plan is offered only kiosks for
+its new bays.
 
 Run `node substation-designer/_audit/plant.mjs [template ...] [type ...]` (no browser, about a minute a
 template) after a change to a piece of plant's size, to where a new bay goes, or to what the refit and Arrange

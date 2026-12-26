@@ -526,7 +526,7 @@ Small helpers alongside the finance and engineering tools. They are not the site
 
 - URL: https://tool.adjiebrotots.com/epub-to-pdf-md/
 - Best for: anyone who wants to read an EPUB without installing an app, print it or keep it as a PDF, or turn a book into Markdown for notes or an AI chat.
-- What it does: an online EPUB reader for EPUB 2 and EPUB 3 books, with the cover, pictures, footnotes, tables, maths, a table of contents, a jump to any chapter and four text sizes. EPUB to PDF lays the book out on A4, US Letter or A5 pages with page numbers, a contents page that links to each chapter, selectable text and table headers repeated on every page; the PDF is saved through the browser's own print dialog. EPUB to Markdown (EPUB to MD) writes one .md file with headings, lists, tables, code, footnotes and LaTeX maths, alone or in a .zip with an images folder.
+- What it does: an online EPUB reader for EPUB 2 and EPUB 3 books, with the cover, pictures, footnotes, tables, maths, a table of contents, a jump to any chapter and four text sizes. EPUB to PDF lays the book out on A4, US Letter or A5 pages with page numbers, a contents page that links to each chapter, selectable text and table headers repeated on every page, and downloads it straight away, with no print dialog. EPUB to Markdown (EPUB to MD) writes one .md file with headings, lists, tables, code, footnotes and LaTeX maths, alone or in a .zip with an images folder.
 - Limits: a book locked with DRM cannot be opened, and Kindle files (MOBI, AZW3) are another format. The publisher's own fonts and page design are not kept, and a fixed-layout book such as a comic is shown in reading order.
 - Privacy: the book is unpacked, read and converted inside the browser and never uploaded.
 
@@ -534,7 +534,7 @@ Small helpers alongside the finance and engineering tools. They are not the site
 
 - URL: https://tool.adjiebrotots.com/mdtopdf/
 - Best for: users who want to read Markdown comfortably or convert Markdown to a polished PDF without uploading the document.
-- What it does: reads Markdown full-screen with LaTeX math, code highlighting, Mermaid diagrams, and an auto table of contents, then exports a high-quality, print-ready, paginated PDF — entirely in the browser.
+- What it does: reads Markdown full-screen with LaTeX math, code highlighting, Mermaid diagrams, and an auto table of contents, then downloads it as an A4 PDF, with no print dialog: selectable text, vector maths and diagrams, working links, bookmarks, a contents page and page numbers. It is all done in the browser.
 
 #### Video to GIF Converter
 

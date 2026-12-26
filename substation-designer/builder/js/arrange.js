@@ -5,7 +5,9 @@
    (generator.js): a bay's equipment spaced by its working clearances from the busbar out, plant
    standing at the end of its bay turned to it, transformers far enough apart for their bunds and
    fire walls where the oil asks for them, a lower voltage yard beyond its transformers with its
-   incomers under them, kiosks beside the breakers, the roads, buildings and land round it all.
+   incomers under them, and the land round it all. What the diagram does not draw (the control
+   building, roads, trenches, kiosks, masts, lights, cameras) goes in only where the reader picked it
+   (works; ui/works.js asks), laid out by the builder's rules too.
 
    A site drawn on the diagram from nothing (arr.fresh) is laid out whole that way. A plan that
    exists (a template, a Quick Builder design, a plan laid out before) moves as little as it can:
@@ -45,6 +47,31 @@ export function isFresh(d) {
   if (!a || !a.fresh || isEmpty(d)) return false;
   const np = new Set(a.np || []);
   return d.yards.every(y => np.has(y.id)) && d.items.every(i => np.has(i.id) || isSecurity(i));
+}
+
+/* ---- What the diagram does not draw --------------------------------------------------------
+   The site works the reader picks from (works: { key: true }), none of them put in unasked. Laid
+   out whole, a site is offered them all, but where its land or fence line is the reader's own; in
+   a plan that exists, only kiosks for its new bays, where the site has kiosks. */
+const ownWorks = d => d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || !!d.site.land || !!d.site.fenceLine || lineHeld(d);
+// The transformers an indoor substation's higher voltage board feeds, with their panels
+const hallTx = (d, hb) => hb.bays.filter(b => b.feeds && b.feeds.w === 'hv').sort((a, b) => a.col - b.col)
+  .map(b => ({ it: d.items.find(i => i.id === b.feeds.item && isTx(i.type)), bay: b })).filter(t => t.it);
+// What Arrange can add to a design as it stands: { keys, hall: an indoor substation, bays: for its new bays }
+export function offered(d) {
+  if (isEmpty(d)) return { keys: [] };
+  if (!isFresh(d) || heldIds(d).size) return { keys: kioskless(d, new Set((d.arr && d.arr.nw) || [])).size ? ['kiosks'] : [], bays: true };
+  if (ownWorks(d)) return { keys: [] };
+  if (d.yards.some(y => !isIndoor(y))) return { keys: ['building', 'masts', 'roads', 'trenches', 'kiosks', 'lights', 'cameras'] };
+  const hb = d.yards.slice().sort((a, b) => b.kv - a.kv)[0];
+  return hb && hallTx(d, hb).length ? { keys: ['building', 'roads', 'trenches', 'lights', 'cameras'], hall: true } : { keys: [] };
+}
+// The new bays with a breaker and no kiosk, on a site that has kiosks
+function kioskless(d, nw) {
+  const only = new Set();
+  if (!d.items.some(i => i.type === 'kiosk')) return only;
+  for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) if (nw.has(b.id) && b.eq.some(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb') && !d.items.some(i => i.type === 'kiosk' && (i.bays || []).includes(b.id))) only.add(b.id);
+  return only;
 }
 
 /* ---- The yard's own frame: u along the busbars, s across them ------------------------------ */
@@ -759,8 +786,9 @@ function layIn({ d, S }) {
 }
 
 /* ---- Arrange --------------------------------------------------------------------------------
-   Gives { text, warn } to tell the reader what it did. */
-export function arrange(d) {
+   works: the site works to put in (offered), none unless said. Gives { text, warn } to tell the
+   reader what it did. */
+export function arrange(d, works = {}) {
   if (isEmpty(d)) return { text: 'There is nothing to lay out yet.' };
   // (what is pinned or stands there already keeps its place: the rest is arranged round it)
   const before = sigOf(d), hold = heldIds(d), fresh = isFresh(d) && !hold.size;
@@ -770,7 +798,7 @@ export function arrange(d) {
   const was = (d.wires || []).some(w => w.pts) ? clone(d) : null;
   const rings = liftRings(d, d, true);   // (noise walls: put back round their transformers)
   let rep;
-  try { rep = fresh ? whole(d) : repair(d, np, nw, hold); }
+  try { rep = fresh ? whole(d, works) : repair(d, np, nw, hold, works); }
   finally { delete d.arr; preTurn = 0; setRings(d, rings); }
   if (was) { const g0 = gridOf(was), g1 = gridOf(d); carryWires(d, was, layoutPlant(was), layoutPlant(d), [g0[0] - g1[0], g0[1] - g1[1]], true); }
   // What moved of what was on the plan before, and what was placed new
@@ -791,9 +819,10 @@ export function arrange(d) {
 }
 
 /* A site drawn from nothing, laid out whole the builder's way. */
+const WORDS = [['building', 'bld', 'a control building'], ['roads', 'road', 'roads'], ['trenches', 'trench', 'trenches'], ['kiosks', 'kiosk', 'kiosks'], ['masts', 'mast', 'lightning masts'], ['lights', 'light', 'lighting'], ['cameras', 'cctv', 'cameras']];
 // Does a yard take the load side of a phase-shifting transformer? (it stands facing it, never square to it)
 const acrossShift = (d, y) => y.bays.some(b => b.feeds && isLow(b.feeds.w) && d.items.some(i => i.id === b.feeds.item && twoEnded(i.type)));
-function whole(d) {
+function whole(d, works) {
   const feeds = feedMap(d);
   // (of two at one voltage, the one the phase-shifting transformers between them stand by first)
   const src = y => y.bays.filter(b => b.feeds && !isLow(b.feeds.w) && d.items.some(i => i.id === b.feeds.item && twoEnded(i.type))).length;
@@ -804,10 +833,11 @@ function whole(d) {
   const outdoor = d.yards.filter(y => !isIndoor(y)).sort((a, b) => b.kv - a.kv || src(b) - src(a));
   const boards = d.yards.filter(y => isIndoor(y)).sort((a, b) => b.kv - a.kv);
   const hv = outdoor[0] || null, laid = new Set();
-  const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', masts: false, kiosks: true, plainLines: true });
+  const o = Object.assign({}, QB_DEFAULTS, { txs: 0, lvMode: 'none', siteMode: 'auto', plainLines: true });
+  for (const k of ['building', 'roads', 'trenches', 'kiosks', 'masts']) o[k] = !!works[k];
   let ctx = null, list = [];
-  // (the site works the reader has drawn already, which Arrange leaves to them)
-  const civil = d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || d.site.land || d.site.fenceLine || lineHeld(d);
+  // (a site the reader gave its land or fence line, which Arrange leaves to them)
+  const civil = ownWorks(d);
   sizeYards(d, feeds, outdoor);
   const plantRow = y => {
     const txSide = y.scheme === 'mtb' ? 1 : -1;
@@ -854,8 +884,7 @@ function whole(d) {
      and the switchroom the transformers feed at its east end, the transformers in a row behind. */
   let inHV = false;
   const hb = !hv && boards[0];
-  const hbTx = hb ? hb.bays.filter(b => b.feeds && b.feeds.w === 'hv').sort((a, b) => a.col - b.col)
-    .map(b => ({ it: d.items.find(i => i.id === b.feeds.item && isTx(i.type)), bay: b })).filter(t => t.it) : [];
+  const hbTx = hb ? hallTx(d, hb) : [];
   if (hbTx.length) {
     inHV = true;
     const lvy = boards.find(b => b !== hb && b.kv < hb.kv && b.bays.some(x => x.feeds && isLow(x.feeds.w) && hbTx.some(t => t.it.id === x.feeds.item))) || null;
@@ -871,15 +900,15 @@ function whole(d) {
   // (a second one beside it, where a three-winding transformer feeds both)
   const own2 = own && boards.find(b => b !== own && b.kv < hv.kv && b.bays.some(x => x.feeds && isLow(x.feeds.w) && list.some(t => t.it.type === 'tx3' && t.it.id === x.feeds.item))) || null;
   if (!inHV) for (const b of boards) if (b !== own && b !== own2) { if (!hv && b === boards[0]) { b.rot = 0; b.x = 0; b.y = 0; } else placeEast(d, b); }
-  // Kiosks beside the breakers, then the roads, the buildings, the trenches and the land
-  const works = (hv || inHV) && !civil;
+  // The kiosks, roads, buildings, trenches and masts picked, and the land
+  const pass = (hv || inHV) && !civil;
   /* Plant no bay stands it at. With the site works laid out, the earthing resistors, the station
      service transformers and the standby generators go where the builder puts its own, by their
      transformers and behind the control building, once the roads are down (fitSite, ctx.keep);
      the rest, and all of it without the works, by the works. */
   const loose = d.items.filter(it => !laid.has(it.id) && !CIVIL.has(it.type) && it.type !== 'kiosk' && !isSecurity(it));
   const keep = { ner: new Map(), aux: [], dg: [] }, kept = [];
-  if (works) for (const it of loose) {
+  if (pass) for (const it of loose) {
     const K = { it, hx: 0, hy: 0 };
     [K.hx, K.hy] = halfOf(d, it);
     const tx = it.type === 'ner' && d.items.find(t => isTx(t.type) && resistorsOf(t.type).some(n => t[n.k] === it.id));
@@ -901,9 +930,9 @@ function whole(d) {
     wait.delete(it.id);
   }
   const ners = () => { for (const tx of d.items) if (isTx(tx.type)) for (const o of beside(d, tx)) if (!held.has(o)) placeNer(d, busy, o, tx, feeds); };
-  if (!works) ners();
+  if (!pass) ners();
   let site = false, warn = false;
-  if (works) {
+  if (pass) {
     const sheet = d.draw.sheet;
     // (the fence is laid round the works again once they stand, made as the one there is)
     const line = d.items.filter(it => PERIMETER.has(it.type)), like = line.find(it => it.type === 'fence');
@@ -941,23 +970,24 @@ function whole(d) {
       if (like && like.P) for (const it of d.items) if (it.type === 'fence') it.P = Object.assign({}, it.P, like.P, { L: it.P.L });
     }
     setsOut();
-    const none = !poles.length && !d.items.some(it => WATCH.has(it.type));
-    if (site) try { placeWatch(d, layout(d, { drawingOnly: true }), { lights: none || had('light'), cameras: none || had('cctv') }); } catch (e) { console.error(e); }
-    else d.items.push(...poles);
+    const lights = !!works.lights || had('light'), cameras = !!works.cameras || had('cctv');
+    if (site && (lights || cameras)) try { placeWatch(d, layout(d, { drawingOnly: true }), { lights, cameras }); } catch (e) { console.error(e); }
+    else if (!site) d.items.push(...poles);
   }
   if (!site) for (const b of [own, own2]) if (b) placeEast(d, b);
   setsOut();
   if (!site) { const S = layoutPlant(d); E.fitLand(d, S, extent(d, S), !civil); }
   mirror(d);
-  const n = d.yards.length, k = laid.size;
+  const n = d.yards.length, k = laid.size, put = WORDS.filter(([w, type]) => works[w] && d.items.some(i => i.type === type)).map(w => w[2]);
+  const adds = put.length > 1 ? put.slice(0, -1).join(', ') + ' and ' + put[put.length - 1] : put[0];
   return {
-    text: 'Laid out ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ' and ' + k + ' plant item' + (k === 1 ? '' : 's') : '') + (site ? ', with the roads, buildings and trenches' : '') + '.' + (warn ? ' The roads and buildings did not fit round it.' : ''),
-    warn,
+    text: 'Laid out ' + n + (n === 1 ? ' voltage level' : ' voltage levels') + (k ? ' and ' + k + ' plant item' + (k === 1 ? '' : 's') : '') + (site && put.length ? ', with ' + adds : '') + '.' + (warn ? ' The site works did not fit round it.' : ''),
+    warn, whole: !civil,   // (whole: laid out with the works offered, so it can be asked again with others)
   };
 }
 
 /* A plan that exists: what the diagram changed is placed, the rest moves only where it must. */
-function repair(d, np, nw, hold) {
+function repair(d, np, nw, hold, works) {
   const back = holdFast(d, hold), edges = E.roadEdges(d);
   const feeds = feedMap(d), touched = new Set(), sig0 = sigOf(d);
   const mark = id => touched.add(id);
@@ -1041,12 +1071,11 @@ function repair(d, np, nw, hold) {
     const p = freeSpot(busyNow(), ref.x1 + hx + 4, (ref.y0 + ref.y1) / 2, hx, hy, clearOfOil(d, it, new Set([...nw].filter(id => !placedNow.has(id)))));
     if (p) { it.x = p[0]; it.y = p[1]; placedNow.add(it.id); mark(it.id); }
   }
-  // Kiosks for new bays, where the site has kiosks
+  // Kiosks for the new bays, where picked
+  const only = works.kiosks ? kioskless(d, nw) : new Set();
+  if (only.size) try { placeKiosks({ d, o: { kiosks: true }, only }); } catch (e) { console.error(e); }
+  // (and off the ones they came down on, a bay moved aside with its plant too)
   if (d.items.some(i => i.type === 'kiosk')) {
-    const only = new Set();
-    for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) if (nw.has(b.id) && b.eq.some(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb') && !d.items.some(i => i.type === 'kiosk' && (i.bays || []).includes(b.id))) only.add(b.id);
-    if (only.size) try { placeKiosks({ d, o: { kiosks: true }, only }); } catch (e) { console.error(e); }
-    // (and the ones they came down on, a bay moved aside with its plant too)
     const fresh = new Set(d.yards.flatMap(y => y.bays.filter(b => nw.has(b.id) || np.has(b.id) || touched.has(y.id)).map(b => b.id)));
     if (fresh.size) for (const id of E.clearKiosks(d, fresh, new Set(hold || []))) mark(id);
   }

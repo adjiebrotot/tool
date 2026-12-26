@@ -156,7 +156,7 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 1)
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261223">
+<link rel="stylesheet" href="${up}shared.css?v=20261225">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="../../components/components.css">
 <link rel="stylesheet" href="../howto.css">
@@ -292,7 +292,7 @@ ${others.map(s => `        <li><a href="../${s}/"><img src="../media/${s}/done-1
   </footer>
 </div>
 <!-- Deferred: the page paints without them. They add the abbreviation tooltips (DXF, GLB, CVT...). -->
-<script src="${up}shared.js?v=20261223" defer></script>
+<script src="${up}shared.js?v=20261225" defer></script>
 <script src="../../abbr.js" defer></script>
 <script src="../howto.js"></script>
 <script>
