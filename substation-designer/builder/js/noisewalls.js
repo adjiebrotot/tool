@@ -175,8 +175,9 @@ const along = (R, Q, s) => overlapArea(widened(R, s), itemFoot(Q)) / (Math.min(s
 // (its piles stand clear of the ones that cross)
 const piled = (S, R, s) => {
   const q = noiseWallPlan(R.P).sides.find(v => v.k === s.k), T = Object.values(S.items || {}).filter(Q => Q.item.type === 'trench');
+  const r = Math.max(0.25, pileR(R.P.H));
   return !!q && [0, ...q.sup.map(v => v.t), q.L].some(t => {
-    const c = R.toWorld([q.a[0] + q.u[0] * t, q.a[1] + q.u[1] * t, 0]), pg = rect(c[0] - 0.25, c[1] - 0.25, c[0] + 0.25, c[1] + 0.25);
+    const c = R.toWorld([q.a[0] + q.u[0] * t, q.a[1] + q.u[1] * t, 0]), pg = rect(c[0] - r, c[1] - r, c[0] + r, c[1] + r);
     return T.some(Q => overlapArea(pg, itemFoot(Q)) > 0.002);
   });
 };
@@ -253,7 +254,7 @@ export function fitRound(S, d, T) {
     under = true;
     return false;
   };
-  const OUT = { w: [1.42, 1.6, 1.8, 2.1, 2.5, 3], s: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], n: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], e: own.s || own.n ? [0.9, 1.2, 0.7, 0.5] : [0.5, 0.7, 0.9, 1.2] };   // (off the foundations of its own fire walls where there is room)
+  const OUT = { w: [1.42, 1.6, 1.8, 2.1, 2.5, 3], s: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], n: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], e: own.s || own.n ? [1.05, 1.3, 0.9, 0.7, 0.5] : [0.5, 0.7, 0.9, 1.2] };   // (off the foundations of its own fire walls where there is room)
   let best = null;
   const want = mine ? 2 : 3;
   const h1 = Math.min(12, up(top + 0.5, 0.5)), h0 = Math.min(h1, up(top + 0.1, 0.1));
