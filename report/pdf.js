@@ -64,6 +64,7 @@
   var DRAW = {
     p: function(b){ return { text: run(b.text), margin: [0, 0, 0, 8.5 * air] }; },
     h: function(b){ return { text: [{ text: b.n, color: ACCENT }, '   '].concat(rich(b.text)), style: 'h2', margin: [0, 8 * air, 0, 6 * air], id: 's' + b.n }; },
+    h3: function(b){ return { text: [{ text: b.n, color: ACCENT }, '   '].concat(rich(b.text)), style: 'h3', margin: [0, 5 * air, 0, 5 * air], id: 's' + b.n }; },
     ul: function(b){
       return { stack: b.items.map(function(t){
         return { columns: [{ width: 13, canvas: [{ type: 'ellipse', x: 3, y: 6.4, r1: 1.7, r2: 1.7, color: ACCENT }] }, { width: '*', text: run(t) }], margin: [0, 0, 0, 2.6 * air], unbreakable: true };
@@ -134,7 +135,7 @@
     var out = [], is = function(i, t){ return blocks[i] && blocks[i].t === t; };
     for(var i = 0; i < blocks.length; i++){
       var held = [], b = blocks[i];
-      if(b.t === 'h'){ held.push(DRAW.h(b)); b = blocks[++i]; }
+      while(b && (b.t === 'h' || b.t === 'h3')){ held.push(DRAW[b.t](b)); b = blocks[++i]; }
       if(b && b.t === 'p' && blocks[i + 1] && (/^(fig|eq|metrics|pairs)$/.test(blocks[i + 1].t) || short(blocks[i + 1]))){ held.push(DRAW.p(b)); b = blocks[++i]; }
       // What stands over a long table goes to the next page with it when only the table's first rows would not fit:
       // room for them is kept under the caption, and the table then starts inside that room.
@@ -163,17 +164,19 @@
     var C = m.cover, content = [], ends = [];
     var row = function(k, v, link){ return [{ text: k, color: MUTED, fontSize: 9 }, { text: v, fontSize: 9, link: link || undefined, color: link ? ACCENT : INK }]; };
     var toc = [];
-    // The contents stay on the cover: where every heading would not fit, the sections alone.
-    var heads = m.sections.reduce(function(n, s){ return n + 1 + s.blocks.filter(function(b){ return b.t === 'h'; }).length; }, 0);
+    // The contents stay on the cover: where every heading would not fit, those of the third level go first, then all but the sections.
+    var many = function(t){ return m.sections.reduce(function(n, s){ return n + s.blocks.filter(function(b){ return b.t === t; }).length; }, 0); };
+    var heads = m.sections.length + many('h'), deep = heads + many('h3') <= 26;
+    if(deep) heads += many('h3');
     var tight = heads > 19, lh = heads > 21 ? 1.06 : 1.2;
     m.sections.forEach(function(s, i){
       var line = function(n, t, id, sub){
         var z = sub ? 8.9 : 10.2;
-        return [{ text: n, color: sub ? MUTED : ACCENT, bold: !sub, fontSize: z, lineHeight: lh, linkToDestination: id }, { text: rich(t), bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh, linkToDestination: id },
+        return [{ text: n, color: sub ? MUTED : ACCENT, bold: !sub, fontSize: z, lineHeight: lh, linkToDestination: id }, { text: rich(t), bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh, linkToDestination: id, margin: [sub === 'h3' ? 10 : 0, 0, 0, 0] },
                 { pageReference: id, alignment: 'right', bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh }];
       };
       toc.push(line(String(i + 1), s.title, 'sec' + (i + 1)));
-      s.blocks.forEach(function(b){ if(b.t === 'h' && heads <= 26) toc.push(line(b.n, b.text, 's' + b.n, true)); });
+      s.blocks.forEach(function(b){ if(heads <= 26 && (b.t === 'h' || b.t === 'h3' && deep)) toc.push(line(b.n, b.text, 's' + b.n, b.t)); });
     });
     content.push({ columns: [{ width: 30, svg: MARK }, { width: '*', text: 'Adjie Brotools', bold: true, fontSize: 12, margin: [11, 7.5, 0, 0] }] },
       { text: C.title, fontSize: 30, bold: true, lineHeight: 1.12, margin: [0, 46, 40, 10] },
@@ -195,7 +198,7 @@
       pageSize: 'A4', pageMargins: [L, 74, RGT, 62], content: content,
       info: { title: C.title + ': ' + (slant ? C.subtitle.replace(/\*/g, '') : C.subtitle), author: 'Adjie Brotools', subject: m.name, creator: m.url, producer: m.url },
       defaultStyle: { font: 'Report', fontSize: 9.9, lineHeight: 1.15, color: INK },
-      styles: { h2: { fontSize: 13, bold: true, lineHeight: 1.1 } },
+      styles: { h2: { fontSize: 13, bold: true, lineHeight: 1.1 }, h3: { fontSize: 10.8, bold: true, lineHeight: 1.1 } },
       header: function(page){
         if(page === 1) return null;
         return { stack: [{ columns: [{ text: C.title, bold: true, color: INK }, { text: m.when.long, alignment: 'right' }], fontSize: 7.8, color: MUTED }, rule(BODY, 5)], margin: [L, 34, RGT, 0] };

@@ -329,7 +329,8 @@ Same sections, with these differences:
    earning."
 2. **Methodology.** Both paths from the same cash, Net Benefit as a formula, then Loan type calculation: the
    amount borrowed (and a fee inside it), the debt from one repayment to the next, the yearly rate turned into a
-   rate per period, and a part for each loan type in the comparison and no other. A part is that type's card on
+   rate per period, and a subsection (2.3.1, 2.3.2, …) for each loan type in the comparison and no other, which a
+   sentence before them points to. A subsection is that type's card on
    `financingvscash/loan-types/` written for a study: how it works, its formulas, one offer of this run put
    through them. Its markets, Quick Starts, charts and advice stay on the page. The effective rate closes it.
 3. **Assumptions.** Kept: starting cash and its return, same price either way, each offer scored at the

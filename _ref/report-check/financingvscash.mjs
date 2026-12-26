@@ -76,9 +76,9 @@ export default {
   take: () => {
     const T = ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table' && b.rows.some(r => r[0] === 'Net Benefit')), cols = {};
     T.forEach((t, k) => t.rows.forEach(r => { cols[r[0]] = (cols[r[0]] || []).concat(r.slice(k ? 1 : 2)); }));
-    return Object.assign({ cols, tested: (ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table')[1] || { rows: [] }).rows }, window.__persist.snapshot());
+    return Object.assign({ cols, parts: ToolReport.last.model.sections[1].blocks.filter(b => b.t === 'h3').map(b => b.n + ' ' + b.text), tested: (ToolReport.last.model.sections[4].blocks.filter(b => b.t === 'table')[1] || { rows: [] }).rows }, window.__persist.snapshot());
   },
-  facts: ({ __fields, __extra: E, cols, tested }) => {
+  facts: ({ __fields, __extra: E, cols, parts, tested }) => {
     const F = Object.fromEntries(Object.entries(__fields).map(([k, v]) => [k.slice(2), v]));
     const num = v => +String(v).replace(/,/g, ''), C = num(F.purchaseCost), A = num(F.availableCash), rf = num(F.baseRf), out = [];
     const cell = (what, got, wanted) => out.push([5, what, got === wanted ? /^/ : wanted + ' in the table, where it says ' + got]);
@@ -88,11 +88,13 @@ export default {
     /* Section 2: a part for each loan type on the board and none for the others, with one offer's own figures in it. */
     const LOAN = { annuity: 'Amortizing loan', flat: 'Flat-rate loan', interestOnly: 'Interest-only loan', balloon: 'Balloon loan', knownPayment: 'Known repayment', bullet: 'Bullet loan', deferred: 'Deferred start' };
     const lent = (E.optimise ? [all[E.active]] : ok).filter(r => r && r.R.length), P = v => F.currencySymbol + grp(v, v < 100000 ? 2 : 0);
+    const used = [...new Set(lent.map(r => r.type))], short = { annuity: 'amortizing', flat: 'flat rate', interestOnly: 'interest-only', balloon: 'balloon', knownPayment: 'known repayment', bullet: 'bullet', deferred: 'deferred start' }, points = used.map((t, i) => '2.3.' + (i + 1) + ' (' + short[t] + ')');
+    out.push([2, 'where each loan type is described', (used.length > 1 ? 'subsections ' : 'subsection ') + points.join(', ').replace(/, (?=[^,]*$)/, ' and ') + '.']);
     Object.entries(LOAN).forEach(([t, title]) => {
       const own = lent.filter(r => r.type === t), x = own.find(r => Math.abs(r.interest) > 0.005) || own[0];
       if (!x) return out.push([2, 'no part on a type that is not used: ' + title, new RegExp('^(?!.*' + title + ')', 's')]);
       const n = x.R.length, last = x.R[n - 1], after = x.R[Math.min(x.k, n - 1)];
-      out.push([2, 'a part on ' + title, title], [2, 'what ' + x.name + ' borrows', 'borrows ' + F.currencySymbol + grp(x.L, Math.abs(x.L - Math.round(x.L)) < 0.005 ? 0 : 2)]);
+      out.push([2, 'a part on ' + title, title], [2, 'its number in the headings', parts[used.indexOf(t)] === '2.3.' + (used.indexOf(t) + 1) + ' ' + title ? /^/ : 'a heading ' + title + ', where it has ' + parts.join(', ')], [2, 'what ' + x.name + ' borrows', 'borrows ' + F.currencySymbol + grp(x.L, Math.abs(x.L - Math.round(x.L)) < 0.005 ? 0 : 2)]);
       ({ interestOnly: [x.R[0], after], balloon: [x.R[0], last], bullet: [last], deferred: [after] }[t] || [x.R[0]]).filter(v => v > 0.005).forEach(v => out.push([2, 'a repayment of ' + x.name, P(v)]));
       if (Math.abs(x.r1) > 1e-9 && x.r1 > 0 && x.years !== n) out.push([2, 'the rate for one period of ' + x.name, grp(x.r1 * 100, 6).replace(/\.?0+$/, '') + '% a ']);
     });

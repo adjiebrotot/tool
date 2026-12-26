@@ -92,13 +92,14 @@ function loanTypes(d, input, R, F, L, where, lead){
     if(add) d.math('fee_add'); if(ded) d.math('fee_ded');
     where(sL, ['S', 'price less any down payment'], add && ['F', 'one-off fee'], ded && ['f', 'the fee as a share of the loan']);
   }
-  d.p(!inside.length && price, owes && 'The debt grows by its interest each period and falls by what is repaid. The last repayment clears whatever is left.', owes && types.includes('flat') && 'A flat-rate loan charges its interest differently, as its own part below sets out.');
+  d.p(!inside.length && price, owes && 'The debt grows by its interest each period and falls by what is repaid. The last repayment clears whatever is left.', owes && types.includes('flat') && 'A flat-rate loan charges its interest differently, as subsection {sub:' + LOAN.flat + '} sets out.');
   if(owes){ d.math(moving ? 'balance_sched' : 'balance'); where(sL, ['B', 'debt after repayment k'], moving ? ['rk', 'loan rate for period k'] : sr); }
   if(L.some(x => x.type !== 'knownPayment' && x.sc.freq !== 'yearly' && (!still || x.o.rates.some(p => p.max > 0)))){
     d.p(I.rateConvention === 'nominal' ? 'Loan rates are entered as nominal annual rates, so the rate for one period is the yearly rate divided by the repayments in a year.' : 'Loan rates are entered as effective annual rates, so the rate for one period is the one that compounds back to the yearly rate over a year.');
     d.math(I.rateConvention === 'nominal' ? 'rate_nominal' : 'rate_effective'); where(sr, ['m', 'repayments a year']);
   }
-  if(input.today && I.inflationRate > 0) d.p('The worked examples below give amounts as the lender charges them, in the money of the date they fall on.');
+  d.p('The calculation specific to ' + (types.length > 1 ? 'each loan type is described in subsections ' : 'the loan type used is described in subsection ') + R.list(types.map(t => '{sub:' + LOAN[t] + '} (' + TYPE[t].toLowerCase() + ')')) + '.',
+    input.today && I.inflationRate > 0 && 'The worked example' + (types.length > 1 ? 's there give' : ' there gives') + ' amounts as the lender charges them, in the money of the date they fall on.');
 
   types.forEach(t => {
     const own = L.filter(x => x.type === t), zero = still && own.every(free), moves = own.some(varies), full = fixed && own.every(whole), ends = !full && (!fixed || own.some(whole));
@@ -106,7 +107,7 @@ function loanTypes(d, input, R, F, L, where, lead){
     // The setting that makes the type what it is, and whether an offer leaves it at zero.
     const knob = { interestOnly: ['interest-only period', 'ioPeriods', x => !x.o.span], deferred: ['payment holiday', 'ioPeriods', x => !x.o.span], balloon: ['residual', 'residualPct', x => !(x.n.residualAmt > EPS)] }[t], bare = !!knob && !tested(knob[1]) && fixed && own.every(knob[2]);
     let split = false; // a formula with the level repayment in it, which a rate of zero has no use for
-    d.h(LOAN[t]);
+    d.h3(LOAN[t]);
     const say = (...s) => d.p(...s, own.length > 1 && (own.length > 3 ? R.cap(R.count(own.length)) + ' of the offers' : R.list(own.map(x => x.q))) + ' are of this type.');
     const equal = s => { say(s, !zero && 'Each is part interest and part principal, which pays off the debt.'); d.math('annuity'); where(sR, sL, sr); split = true; };
     if(t === 'knownPayment'){
