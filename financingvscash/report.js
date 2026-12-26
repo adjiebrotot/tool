@@ -69,8 +69,156 @@ function known(o, input, F, taken){
   return x;
 }
 
+/* ── How each loan type is worked out ──
+   What loan-types/ explains, for the types on the board and no other: how the
+   type works, its formulas, and every offer of that type put through them and
+   drawn, never a loan made up for the purpose. A line there that changes is
+   changed here too. */
+const LOAN = { annuity: 'Amortizing loan', flat: 'Flat-rate loan', interestOnly: 'Interest-only loan', balloon: 'Balloon loan', knownPayment: 'Known repayment', bullet: 'Bullet loan', deferred: 'Deferred start' };
+const SHAPE = { annuity: 'amortizing loans', flat: 'flat-rate loans', interestOnly: 'interest-only loans', balloon: 'balloon loans', knownPayment: 'loans with known repayments', bullet: 'bullet loans', deferred: 'loans with a deferred start' };
+const mid = p => (p.min + p.max) / 2;
+
+// one: the report is about a single offer; as: which of its settings, where they are tested ('as entered').
+function loanTypes(d, input, R, F, L, where, one, as){
+  const I = input.I, types = [...new Set(L.map(x => x.type))], S = input.sweep;
+  const tested = k => !!S && S.specs.some(s => s.key === k), reaches = (k, v) => !!S && S.specs.some((s, i) => s.key === k && S.values[i].includes(v));
+  const rows = x => x.n.amort.schedule, varies = x => x.o.rates.some(p => Math.abs(mid(p) - mid(x.o.rates[0])) > 1e-9), free = x => Math.abs(x.n.totalInterest) < EPS;
+  const whole = x => x.o.span >= x.n.n - 1, still = !tested('financeRate') && !tested('rateShift'), fixed = !tested('ioPeriods') && !tested('term');
+  const sL = ['L', 'amount borrowed'], sr = ['r', 'loan rate per repayment period'], sR = ['R', 'repayment'], sRn = ['Rn', 'last repayment'];
+
+  d.h('Loan type calculation');
+  const down = L.filter(x => x.n.down > EPS).length, inside = L.filter(x => x.n.fee > EPS && x.n.feeTreatment !== 'upfront'), held = x => x.n.feeTreatment === 'discount' && x.sc.feeType === 'pct', ded = inside.some(held), add = inside.some(x => !held(x));
+  const owes = types.some(t => t !== 'flat'), moving = L.some(varies), price = 'The amount borrowed is the price' + (down === L.length && !tested('downPaymentPct') ? ' less the down payment.' : down || tested('downPaymentPct') ? ' less any down payment.' : '.');
+  if(inside.length){
+    d.p(price, 'A fee that is not paid on the day becomes part of the debt' + (ded ? '. Where it is a percentage held back from the advance, the loan is made larger so that what arrives still covers the price' : '') + ', and interest is charged on it.');
+    if(add) d.math('fee_add'); if(ded) d.math('fee_ded');
+    where(sL, ['S', 'price less any down payment'], add && ['F', 'one-off fee'], ded && ['f', 'the fee as a share of the loan']);
+  }
+  d.p(!inside.length && price, owes && 'The debt grows by its interest each period and falls by what is repaid. The last repayment clears whatever is left.', owes && types.includes('flat') && 'A flat-rate loan charges its interest differently, as subsection {sub:' + LOAN.flat + '} sets out.');
+  if(owes){ d.math(moving ? 'balance_sched' : 'balance'); where(sL, ['B', 'debt after repayment k'], moving ? ['rk', 'loan rate for period k'] : sr); }
+  if(L.some(x => x.type !== 'knownPayment' && x.sc.freq !== 'yearly' && (!still || x.o.rates.some(p => p.max > 0)))){
+    d.p(I.rateConvention === 'nominal' ? 'Loan rates are entered as nominal annual rates, so the rate for one period is the yearly rate divided by the repayments in a year.' : 'Loan rates are entered as effective annual rates, so the rate for one period is the one that compounds back to the yearly rate over a year.');
+    d.math(I.rateConvention === 'nominal' ? 'rate_nominal' : 'rate_effective'); where(sr, ['m', 'repayments a year']);
+  }
+  d.p('The calculation specific to ' + (types.length > 1 ? 'each loan type is described in subsections ' : 'the loan type used is described in subsection ') + R.list(types.map(t => '{sub:' + LOAN[t] + '} (' + TYPE[t].toLowerCase() + ')')) + '.',
+    (types.length > 1 ? 'Each' : 'It') + ' is worked through there with the ' + (L.length > 1 ? 'loans’' : 'loan’s') + ' own figures.',
+    input.today && I.inflationRate > 0 && 'Amounts there are as the lender charges them, in the money of the date they fall on.');
+
+  let drawn = false;
+  types.forEach(t => {
+    const own = L.filter(x => x.type === t), zero = still && own.every(free), moves = own.some(varies), full = fixed && own.every(whole), ends = !full && (!fixed || own.some(whole));
+    const level = moves ? 'The repayments after that' : 'Equal repayments then', clear = 'equal repayments clear the debt from the start.';
+    // The setting that makes the type what it is, and whether an offer leaves it at zero.
+    const knob = { interestOnly: ['interest-only period', 'ioPeriods', x => !x.o.span], deferred: ['payment holiday', 'ioPeriods', x => !x.o.span], balloon: ['residual', 'residualPct', x => !(x.n.residualAmt > EPS)] }[t], bare = !!knob && !tested(knob[1]) && fixed && own.every(knob[2]);
+    let split = false; // a formula with the level repayment in it, which a rate of zero has no use for
+    d.h3(LOAN[t]);
+    const say = (...s) => d.p(...s);
+    const equal = s => { say(s, !zero && 'Each is part interest and part principal, which pays off the debt.'); d.math('annuity'); where(sR, sL, sr); split = true; };
+    if(t === 'knownPayment'){
+      say('The lender names the repayments and not the rate, so the calculation runs backwards. The rate is the one that leaves the debt at exactly zero after the last repayment. No formula gives it directly, so it is found by trial, running the whole loan again at each rate tried.');
+      d.math('known'); where(sL, sr);
+    }
+    else if(!tested('term') && own.every(x => x.n.n === 1)){ say('The loan lasts a single period, so one payment returns the amount borrowed' + (zero ? ', and no interest is charged.' : ' with the interest of that period.')); d.math('once'); where(sL, sr); }
+    else if(zero && (t === 'annuity' || t === 'flat')){ say('No interest is charged, so the amount borrowed is split into equal repayments.'); d.math('zero'); where(sR, sL); }
+    else if(t === 'annuity' && moves){
+      say('Each repayment covers the interest on the debt that is left, and the rest of it, the principal, pays off debt. When the rate changes, the repayment is worked out again on the debt and the periods that are left, so that the debt still ends at zero. Between changes it stays the same.');
+      d.math('annuity_sched'); d.math('split_sched'); split = true;
+    }
+    else if(t === 'annuity'){
+      say('Every repayment is the same size, set so that the debt is exactly zero after the last one. Part of it is the interest on the debt that is left, and the rest, the principal, pays off debt. As the debt falls, the interest shrinks and the principal grows.');
+      d.math('annuity'); d.math('split'); where(sR, sL, sr); split = true;
+    }
+    else if(t === 'flat'){
+      say('Interest is worked out once, on the amount first borrowed, and the same interest is charged with every repayment, however much has been repaid by then. The part that pays off debt, the principal, is also the same each time. Nothing compounds.');
+      d.math('flat'); d.math('flat_total'); where(sR, sL, sr);
+    }
+    else if(t === 'interestOnly' && full){ say('Every repayment covers interest alone, so the debt never falls. The last one also returns the whole amount borrowed.'); d.math('io_full'); where(sL, sr, sRn); }
+    else if(bare) equal('No ' + knob[0] + ' is entered, so ' + clear);
+    else if(t === 'interestOnly'){
+      say('The first repayments cover interest alone. None of that touches the debt, which stays at the amount borrowed. ' + level + ' clear it in the periods that are left' + (ends ? ', unless interest alone runs to the end: the last repayment then returns the whole amount.' : '.'));
+      d.math('io_part'); where(sL, sr, ['q', 'repayments of interest alone']); split = true;
+    }
+    else if(t === 'balloon'){
+      say('The repayments bring the debt down to an agreed amount, the residual, instead of to zero. The present value of the residual, at the loan rate, is taken out of the loan first, and the repayments are set to pay off the rest. The residual itself falls due with the last repayment.');
+      d.math('balloon'); where(sR, sL, sr, ['rho', 'residual, as a share of the amount borrowed'], sRn); split = true;
+    }
+    else if(t === 'bullet'){
+      say(zero ? 'Nothing is paid until the end. No interest is charged, so one payment then returns the amount borrowed.' : 'Nothing is paid until the end. The interest of each period is added to the debt and is charged interest itself from then on, and one payment settles all of it.');
+      d.math('bullet'); if(!moves && !zero) d.math('bullet_total'); where(sRn, sL, sr);
+    }
+    else if(full){ say('The payment holiday lasts until the last repayment, which settles the whole debt.', !zero && 'The interest of each period is added to the debt until then.'); d.math('bullet'); where(sRn, sL, sr); }
+    else {
+      say('Nothing is paid during the payment holiday' + (zero ? '. ' : ', but interest still runs and is added to the debt. ') + level + ' clear the ' + (zero ? '' : 'larger ') + 'debt in the periods that are left' + (ends ? ', unless the holiday lasts until the last repayment, which then settles all of it.' : '.'));
+      d.math('deferred'); where(sL, sr, ['h', 'periods in the payment holiday'], ['Bh', 'debt when the holiday ends']); split = true;
+    }
+    d.p(moves && t !== 'annuity' && 'Where the rate changes over the term, each period is charged the rate of its own date' + (split ? ', and the repayment is worked out again whenever the rate moves.' : '.'),
+      split && (reaches('financeRate', 0) || own.some(x => rows(x).some(p => Math.abs(p.rate) < 1e-12))) && 'Where the rate is zero, what is to be paid off is split equally over the repayments instead.',
+      knob && split && !bare && (reaches(knob[1], 0) || own.some(knob[2])) && 'Where no ' + knob[0] + ' is entered, ' + clear);
+    /* The offers themselves, each with its own figures, then all of them drawn. A single payment has no shape to show. */
+    const o = x => ({ input, R, F, varies: varies(x), free: free(x), whole: whole(x), cut: cutShort(x), without: knob && !bare && knob[2](x) ? ', with no ' + knob[0] : '' }), show = own.filter(x => x.n.n > 1), pics = show.length ? loanFigures(show, as, R, F, input) : [];
+    const each = own.map(x => example(x, as ? R.cap(as) + ', the offer' : one ? 'The offer' : x.q, o(x)) + (x.n.n > 1 ? halfway(x, o(x)) : '')), names = pics.map((_, i) => '{fig:type-' + t + i + '}');
+    const draws = pics.length > 0 && R.list(names) + (pics.length > 1 ? ' draw ' : ' draws ') + (own.length === 1 ? 'this loan' : show.length < own.length ? R.list(show.map(x => x.q)) : own.length === 2 ? 'both loans' : 'the ' + R.count(own.length) + ' loans') + (drawn ? ' in the same way.' : ', the repayments on the left and the debt on the right.');
+    if(own.length === 1) d.p(each[0], draws); else { d.bullets(each); d.p(draws); }
+    if(!pics.length) return;
+    drawn = true;
+    pics.forEach((pic, i) => d.fig('type-' + t + i, pic, 'Repayments and debt of ' + (show.length > 1 ? 'the ' + SHAPE[t] + (pics.length > 1 ? ' (' + (i + 1) + ' of ' + pics.length + ')' : '') : one ? 'the offer' + (as ? ' ' + as : '') : show[0].q)));
+    // What the figures show: a sentence that holds for every loan is said once, one that does not names its own.
+    const says = new Map(); show.forEach(x => shown(x, o(x)).filter(Boolean).forEach(q => says.set(q, (says.get(q) || []).concat(x.q))));
+    d.p(...[...says].map(([q, who]) => q.replace(/ (on|of) \u0001/, who.length === show.length ? '' : ' $1 ' + R.list(who))), show.some(x => x.floats) && 'A floating rate is drawn at the middle of its range.');
+  });
+}
+
+// One offer put through its type's formulas, with the figures of its own schedule.
+function example(x, who, o){
+  const { R, F } = o, S = x.n.amort.schedule, n = S.length, first = S[0], last = S[n - 1], k = Math.min(x.o.span, n), t = x.type, f = x.freq, cur = o.input.symbol;
+  const span = c => R.group(c) + ' ' + f + (c === 1 ? '' : 's'), opening = c => 'the first ' + (c === 1 ? f : span(c)), per = r => (r < 0 ? '−' : '') + R.group(Math.abs(r * 100), 6).replace(/\.?0+$/, '') + '% a ' + f;
+  // A repayment and its two parts, rounded so that the parts make the whole.
+  const part = p => { const dp = Math.abs(p.payment) < 100000 ? 2 : 0, u = Math.pow(10, dp), a = Math.round(p.payment * u), i = Math.round(p.interest * u), g = v => cur + R.group(Math.abs(v) / u, dp); return { all: g(a), interest: g(i), principal: g(a - i), none: i === 0 }; };
+  const A = part(first), Z = part(last), Y = mid(x.o.rates[0]), range = x.o.rates[0].max - x.o.rates[0].min > 1e-9 ? ' (the middle of its range)' : '';
+  const borrows = who + ' borrows ' + F.E(first.startBal);
+  if(t === 'knownPayment'){
+    const same = x.o.pays.every(p => Math.abs(p.amount - x.o.pays[0].amount) < EPS);
+    return borrows + (n === 1 ? ' and repays it with one payment of ' + A.all + '.' : same ? ' and repays ' + A.all + ' a ' + f + ' over ' + span(n) + '.' : ' and repays it over ' + span(n) + ', starting at ' + A.all + ' a ' + f + '.')
+      + (o.free ? ' What is repaid is exactly the amount borrowed, so the rate is zero.' : x.n.totalInterest < 0 ? ' What is repaid is less than the amount borrowed, so the rate is below zero.' : ' The rate that brings the debt to zero is ' + per(first.rate) + ', and the interest of the first ' + f + ' comes to ' + A.interest + '.');
+  }
+  const rate = !o.varies && o.free ? ' at no interest' : (o.varies ? ', opening at ' : ' at ') + F.pc(Y) + ' a year' + range + (f === 'year' || !(Y > 0) ? '' : ', or ' + per(first.rate));
+  const start = borrows + ' over ' + span(n) + rate + o.without, all = A.none ? ', all of it principal.' : ', made up of ' + A.interest + ' of interest and ' + A.principal + ' of principal.';
+  if(n === 1) return start + '. It is repaid in one payment of ' + A.all + (A.none ? '.' : ', of which ' + A.interest + ' is interest.');
+  const equal = () => start + '. ' + (o.varies ? 'The first repayment is ' + A.all + all : o.free ? 'The repayment is ' + A.all + ' a ' + f + '.' : 'The repayment is ' + A.all + ' a ' + f + '. The first is made up of ' + A.interest + ' of interest and ' + A.principal + ' of principal, the last of ' + Z.interest + ' and ' + Z.principal + '.');
+  if(t === 'flat') return o.free ? equal() : start + '. Each repayment is ' + A.principal + ' of principal and ' + A.interest + ' of interest, ' + A.all + ' in all. The interest comes to ' + F.P(x.n.totalInterest) + ' by the end.';
+  if(t === 'bullet' || (t === 'deferred' && o.whole)) return start + '. Nothing is due until the last ' + f + ', when one payment of ' + Z.all + ' settles it' + (o.free ? '.' : ', of which ' + part({ payment: last.payment, interest: x.n.totalInterest }).interest + ' is interest.');
+  if(t === 'balloon' && x.n.residualAmt > EPS) return start + ', with a residual of ' + F.pc(x.sc.residualPct) + ', or ' + F.E(x.n.residualAmt) + '. ' + (o.varies ? 'The first repayment is ' + A.all : 'The repayment is ' + A.all + ' a ' + f) + ', and the last one, with the residual in it, is ' + Z.all + '.';
+  if(t === 'interestOnly' && o.whole) return start + '. ' + (o.free ? 'Nothing is due until the last ' + f + ', when ' + Z.all + ' is returned.' : o.varies ? 'The first repayment is ' + A.all + ', all of it interest, and the last one, with the amount borrowed in it, is ' + Z.all + '.' : 'It pays ' + A.all + ' of interest a ' + f + ', and ' + Z.all + ' in the last ' + f + '.');
+  if(t === 'interestOnly' && k) return start + '. ' + (o.free ? 'Nothing is due for ' + opening(k) + ', and ' : o.varies ? 'The first repayment is ' + A.all + ', all of it interest, and the first after the interest-only period is ' : 'It pays ' + A.all + ' of interest ' + (k === 1 ? '' : 'a ' + f + ' ') + 'for ' + opening(k) + ', and ') + part(S[k]).all + (o.varies && !o.free ? '.' : ' a ' + f + ' after that.');
+  if(t === 'deferred' && k) return start + '. Nothing is paid for ' + opening(k) + (o.free ? '' : ', and the debt grows to ' + F.P(S[k].startBal)) + '. ' + (o.varies ? 'The first repayment after that is ' + part(S[k]).all + '.' : 'The repayment after that is ' + part(S[k]).all + ' a ' + f + '.');
+  return equal();
+}
+
+// A last payment that dwarfs the others is cut short in a figure, or they could not be read.
+function cutShort(x){ const S = x.n.amort.schedule, most = Math.max(0, ...S.slice(0, -1).map(p => p.payment)); return most > EPS && S[S.length - 1].payment > 3 * most; }
+// How far a loan that is paid off all along has come by the middle of its term.
+function halfway(x, o){
+  const S = x.n.amort.schedule, n = S.length, half = Math.floor(n / 2), k = Math.min(x.o.span, n), t = x.type;
+  if(t !== 'knownPayment' && (o.free || t === 'flat' || t === 'bullet' || ((t === 'interestOnly' || t === 'deferred') && k) || (t === 'balloon' && x.n.residualAmt > EPS))) return '';
+  return ' After ' + half + ' of the ' + n + ' ' + x.freq + 's, ' + Math.round(S[half - 1].endBal / S[0].startBal * 100) + '% of the amount borrowed is still owed.';
+}
+// What a loan's figure shows, beyond what its type's text has said. " of \u0001" is where the loan is named, if it has to be.
+function shown(x, o){
+  const S = x.n.amort.schedule, n = S.length, k = Math.min(x.o.span, n), t = x.type, f = x.freq, L = S[0].startBal, late = 'the last ' + f, of = ' of \u0001', on = ' on \u0001';
+  const cut = o.cut && 'In the figure the last repayment' + of + ' is cut short and marked with its full amount.';
+  if(t === 'knownPayment') return ['The last repayment' + of + ' brings the debt to zero.', x.n.amort.negAm && 'The debt' + on + ' grows wherever a repayment does not cover the interest.'];
+  if(t === 'bullet' || (t === 'deferred' && o.whole)) return ['The left side' + of + ' is empty until ' + late + '.', o.free ? 'The debt' + on + ' stays level until then.' : 'The debt' + on + ' grows ' + (o.varies ? '' : 'by more each ' + f + ', ') + 'up to the marked point, which is the size of the one payment.'];
+  if(t === 'interestOnly' && o.whole) return ['The debt' + on + ' stays level until ' + late + ', when it is returned all at once.', cut];
+  if(t === 'interestOnly' && k) return ['The debt' + on + ' stays level for the first ' + (k === 1 ? f : k + ' ' + f + 's') + ' and falls ' + (o.free ? 'in equal steps after that.' : 'after that, once the repayments hold principal too.')];
+  if(t === 'balloon' && x.n.residualAmt > EPS) return ['The debt' + on + ' falls to the dashed line, the residual, and the last repayment returns what is left.', cut];
+  if(t === 'deferred' && k) return ['The left side' + of + ' is empty during the payment holiday, while the debt ' + (S[k].startBal > L + EPS ? 'grows to the marked point.' : 'stays level.') + ' The repayments after that bring it down to zero.'];
+  if(o.free) return ['Every repayment' + of + ' is principal alone, so the debt falls in equal steps.'];
+  if(t === 'flat') return ['The interest in the last repayment' + of + ' is as large as in the first, although the debt has been falling all along. It is charged on the dashed line, the amount first borrowed.'];
+  return [o.varies ? 'The repayments' + of + ' change size where the rate does.' : 'Interest, the upper part of each repayment' + of + ', thins out towards the end, so the debt falls slowly at first and faster later.'];
+}
+
 /* ── What both reports say ── */
-function methodology(d, input, R, F, X, sweep){
+function methodology(d, input, R, F, X, as){
   const I = input.I, any = f => X.some(f), one = X.length === 1, D = any(x => x.n.down > EPS), F0 = any(x => x.dayFee), a = any(x => x.n.adminFee > EPS), L = X.filter(x => x.loan);
   d.section('Methodology');
   d.h('Two paths from the same cash');
@@ -84,38 +232,13 @@ function methodology(d, input, R, F, X, sweep){
   d.p((L.some(x => x.out >= 0) ? 'When the last repayment is due, each path is left with cash or with a shortfall counted as money owed, and the two can be compared directly.' : 'Once the loan is repaid, nothing is owed on either path, so what is left can be compared directly.') + ' The difference is the Net Benefit: above zero, financing leaves the buyer with more; below zero, paying cash does.');
   d.math('nb');
   if(L.length){
-    d.h(one && !sweep ? 'The repayments' : 'Repayments');
-    const at = rows => rows.length && d.where(rows), types = [...new Set(L.map(x => x.type))], seen = {}, sym = (...rows) => rows.filter(s => s && !seen[s[0]] && (seen[s[0]] = 1));
-    types.forEach(t => {
-      const own = L.filter(x => x.type === t), sched = own.some(x => x.sc.rateMode === 'schedule'), zero = own.every(x => x.n.totalInterest < EPS), ownL = ['L', 'amount borrowed'], r = ['r', 'loan rate per repayment period'], many = types.length > 1;
-      const head = many ? 'With ' + (/^[aeiou]/i.test(TYPE[t]) ? 'an ' : 'a ') + { annuity: 'amortizing loan', flat: 'flat-rate loan', interestOnly: 'interest-only loan', balloon: 'balloon loan', knownPayment: 'plan that quotes only its repayments', bullet: 'bullet loan', deferred: 'deferred start' }[t] + ', ' : '';
-      const say = s => d.p(many ? head + s : R.cap(s));
-      if(t === 'annuity' && zero){ say('no interest is charged, so the amount borrowed is split into equal repayments.'); d.math('zero'); at(sym(['R', 'repayment'], ownL)); }
-      else if(t === 'annuity' && sched){ say('each repayment covers the interest due and part of the debt. When the rate changes, the repayment is worked out again on the debt and the repayments that are left.'); d.math('annuity_sched'); at(sym(['Bk', 'debt left before repayment k'], ['rk', 'loan rate for period k'])); }
-      else if(t === 'annuity'){ say('every repayment is the same. It covers the interest due on the debt that is left, and the rest of it pays off debt.'); d.math('annuity'); at(sym(['R', 'repayment'], ownL, r)); }
-      else if(t === 'flat'){ say('interest is charged on the amount first borrowed until the end, whatever has been repaid by then.'); d.math('flat'); at(sym(['R', 'repayment'], ownL, r)); }
-      else if(t === 'interestOnly'){
-        const whole = x => x.o.span >= x.sc.termPeriods - 1, full = own.every(whole), some = !full && own.some(whole);
-        say(full ? 'the repayments cover interest alone, and the last one also returns the whole amount borrowed.' : 'the first repayments cover interest alone. The rest are equal and pay the debt off' + (some ? ', except where interest alone runs to the end: there the last one returns the whole amount.' : '.'));
-        d.math(full ? 'io_full' : 'io_part'); at(sym(ownL, r, full ? ['Rn', 'last repayment'] : ['q', 'repayments of interest alone']));
-      }
-      else if(t === 'balloon'){ say('part of the debt, the residual, is left to the end and falls due with the last repayment. The repayments before it are smaller for that.'); d.math('balloon'); at(sym(['R', 'repayment'], ownL, r, ['rho', 'residual, as a share of the amount borrowed'], ['Rn', 'last repayment'])); }
-      else if(t === 'knownPayment'){ say('the lender names the repayments and not the rate. The rate is the one at which the repayments pay off the amount borrowed exactly.'); d.math('known'); at(sym(ownL, r)); }
-      else if(t === 'bullet'){ say('nothing is paid until the end. Interest is added to the debt each period, and one payment settles all of it.'); d.math('bullet'); at(sym(['Rn', 'the one payment'], ownL, r)); }
-      else { say('nothing is paid during the payment holiday, and the interest of those periods is added to the debt. Equal repayments then pay it off.'); d.math('deferred'); at(sym(ownL, r, ['h', 'periods in the payment holiday'], ['Bh', 'debt when the holiday ends'])); }
-      if(sched && t !== 'annuity') d.p('The rate changes over the term. Each period is charged the rate of its date, and the repayment is worked out again whenever the rate moves.');
-    });
-    const inside = L.filter(x => x.n.fee > EPS && x.n.feeTreatment !== 'upfront'), ded = inside.some(x => x.n.feeTreatment === 'discount' && x.sc.feeType === 'pct'), add = inside.some(x => !(x.n.feeTreatment === 'discount' && x.sc.feeType === 'pct'));
-    if(inside.length){
-      d.p('A fee that is not paid on the day becomes part of the debt' + (ded ? '. Where it is a percentage held back from the advance, the loan is made larger so that what arrives still covers the price' : '') + ', and interest is charged on it.');
-      if(add) d.math('fee_add'); if(ded) d.math('fee_ded');
-      d.where([['S', 'price less the down payment'], add && ['F', 'the fee'], ded && ['f', 'the fee as a share of the loan']]);
-    }
+    const seen = {}, where = (...rows) => { const fresh = rows.filter(r => r && !seen[r[0]]); fresh.forEach(r => { seen[r[0]] = 1; }); if(fresh.length) d.where(fresh); };
+    loanTypes(d, input, R, F, L, where, one, as);
     d.h('What a loan costs a year');
     const Fx = L.some(x => x.n.fee > EPS), ax = L.some(x => x.n.adminFee > EPS);
     d.p('Loans of different shapes are compared by their effective rate: the yearly rate at which the repayments are worth exactly the amount borrowed.' + (Fx || ax ? ' The all-in rate counts the fees as well, which makes it the one to hold against the return on cash.' : ''));
-    d.math('eff'); d.where([['re', 'effective rate per repayment period'], ['m', 'repayments a year']]);
-    if(Fx || ax){ d.math('allin' + (Fx ? '_f' : '') + (ax ? '_a' : '')); d.where([['ra', 'all-in rate per repayment period'], Fx && ['F', 'one-off fee'], ax && !a && ['a', 'admin fee on each repayment']]); }
+    d.math('eff'); where(['re', 'effective rate per repayment period'], ['m', 'repayments a year']);
+    if(Fx || ax){ d.math('allin' + (Fx ? '_f' : '') + (ax ? '_a' : '')); where(['ra', 'all-in rate per repayment period'], Fx && ['F', 'one-off fee'], ax && !a && ['a', 'admin fee on each repayment']); }
   }
   if(input.today && I.inflationRate > 0){
     d.h('Today’s money');
@@ -334,8 +457,79 @@ function draw(R, el, datasets, x, y){
   return pic;
 }
 const R2 = v => String(+(+v).toFixed(2));
+// A figure drawn as an SVG, 700 wide: its letters (over: the ground's colour, kept clear around them), and the picture it makes.
+const text = (x, y, s, o) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (o.size || 11.5) + '" fill="' + (o.fill || css('--chart-text')) + '" text-anchor="' + (o.anchor || 'middle') + '"' + (o.turn ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') + (o.bold ? ' font-weight="700"' : '') + (o.over ? ' paint-order="stroke" stroke="' + o.over + '" stroke-width="4"' : '') + '>' + String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
+function drawing(R, out, h){
+  const pic = R.vector('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 ' + h.toFixed(0) + '">' + out + '</svg>');
+  pic.svg = pic.svg.replace('<svg ', '<svg width="' + pic.w + '" height="' + pic.h + '" '); // a size of its own, for whatever opens it as a picture
+  return pic;
+}
 // Money on an axis, short: $1.2m, $45k.
 function tick(cur, step){ return v => { const a = Math.abs(v), s = a >= 1e9 ? [1e9, 'b'] : a >= 1e6 ? [1e6, 'm'] : a >= 1e4 ? [1e3, 'k'] : [1, '']; return (v < 0 ? '−' : '') + cur + String(+(a / s[0]).toFixed(s[1] ? 2 : a < 10 && a % 1 ? 2 : 0)).replace(/\B(?=(\d{3})+(?!\d))/g, s[1] ? '' : ',') + s[1]; }; }
+
+// The loans of one type as their lenders run them, each under its own name: what every repayment is made of, and the debt after it.
+// Three to a picture at most. The colours are those of the Loan Types page.
+const PART = { principal: '#1F8A6B', interest: '#B45309', debt: '#3A71C8' };
+const COUNT = { week: [1, 2, 4, 13, 26, 52, 104, 156, 260], fortnight: [1, 2, 4, 13, 26, 52, 78, 130, 260], month: [1, 2, 3, 6, 12, 24, 36, 48, 60, 120], year: [1, 2, 3, 5, 10] };
+function loanFigures(all, as, R, F, input){
+  const S = x => x.n.amort.schedule, most = x => { const P = S(x).map(p => p.payment); return cutShort(x) ? Math.max(...P.slice(0, -1)) * 1.6 : Math.max(...P) * 1.02; };
+  // What the last lump settles stands to the end, and then goes at once.
+  const lump = x => { const P = S(x), last = P[P.length - 1].payment; return P.filter(p => p.payment > EPS).length === 1 ? last : x.type === 'balloon' && x.n.residualAmt > EPS ? x.n.residualAmt : cutShort(x) && x.type === 'interestOnly' ? P[0].startBal : 0; };
+  const peak = x => Math.max(S(x)[0].startBal, lump(x), ...S(x).map(p => p.endBal)) * 1.13;
+  // Loans repaid as often as each other are drawn to one scale, unless one of them would be too small in it to read.
+  const alike = all.every(x => x.freq === all[0].freq), scale = (f, same) => { const v = all.map(f), top = Math.max(...v); return x => same && Math.min(...v) >= top * 0.3 ? top : f(x); };
+  const to = { n: scale(x => x.n.n, alike), pay: scale(most, alike), debt: scale(peak, true) }, count = Math.ceil(all.length / 3), pics = [];
+  for(let i = 0, at = 0; i < count; i++){
+    const few = Math.ceil((all.length - at) / (count - i)), group = all.slice(at, at + few), H = all.length > 1 ? 108 : 130, row = H + 98; at += few;
+    pics.push(R.stage(700, {}, () => drawing(R, group.map((x, j) => '<g>' + loanRow(x, as, j * row, H, { n: to.n(x), pay: to.pay(x), debt: to.debt(x) }, lump(x), R, F, input) + '</g>').join(''), few * row - 12)));
+  }
+  return pics;
+}
+// One loan: its name, its repayments on the left and its debt on the right, from y down, H high, to the scale given.
+function loanRow(x, as, y0, H, to, lump, R, F, input){
+  const S = x.n.amort.schedule, n = S.length, t = x.type, L = S[0].startBal, last = S[n - 1], k = Math.min(x.o.span, n), once = S.filter(p => p.payment > EPS).length === 1, sum = x.n.totalInterest, less = sum < -EPS, res = t === 'balloon' && x.n.residualAmt > EPS, cut = cutShort(x);
+  const T = y0 + 46, base = T + H, pt = v => v.toFixed(2), short = tick(input.symbol), every = COUNT[x.freq].find(c => to.n / c <= 6) || Math.ceil(to.n / 6), ink = css('--text'), muted = css('--muted'), grid = css('--chart-grid');
+  const name = x.name.length > 60 ? x.name.slice(0, 58) + '…' : x.name;
+  let out = text(0, y0 + 13, name + (as ? ', ' + as : ''), { anchor: 'start', bold: 1, size: 12.5, fill: ink });
+  const panel = (from, title, max, at) => { // its frame: round steps up the side, the periods along the foot
+    const pow = Math.pow(10, Math.floor(Math.log10(max / 5))), ends = q => Math.ceil(max / q - 1e-9) * q, step = [10, 5, 2.5, 2, 1].map(q => q * pow).filter(q => max / q <= 5 + 1e-9 && max / q > 2).reduce((a, q) => ends(q) < ends(a) - 1e-9 * max ? q : a), top = ends(step), marks = [];
+    for(let v = 0; v <= top + step / 2; v += step) marks.push(v);
+    const x0 = from + 10 + Math.max(...marks.map(v => short(v).length)) * 6.6, w = from + 326 - x0, y = v => base - Math.min(v, top) / top * H;
+    marks.forEach(v => { out += '<line x1="' + pt(x0) + '" y1="' + pt(y(v)) + '" x2="' + pt(x0 + w) + '" y2="' + pt(y(v)) + '" stroke="' + grid + '" stroke-width="' + (v ? 0.7 : 1.2) + '"/>' + text(x0 - 6, y(v) + 4, short(v), { anchor: 'end' }); });
+    for(let i = at ? every : 0; i <= to.n; i += every) out += text(x0 + (i - at) / to.n * w, base + 16, i, {});
+    out += text(from, y0 + 33, title, { anchor: 'start', size: 12, fill: ink }) + text(x0 + w / 2, base + 33, R.cap(x.freq) + 's', { size: 12 });
+    return { x0, w, y };
+  };
+
+  /* The repayments: principal below, interest on top, or one colour where less is repaid than was borrowed. */
+  const P = panel(0, 'Each repayment', to.pay, 0.5), slot = P.w / to.n, end = P.x0 + n * slot, bars = once || slot >= 4.2;
+  const whole = once && !less ? L : 0, split = p => less ? p.payment : Math.max(0, Math.min(p.payment, whole || p.principal)), box = (a, w, lo, hi, c) => hi - lo > 1e-9 ? '<rect x="' + pt(a) + '" y="' + pt(P.y(hi)) + '" width="' + pt(w) + '" height="' + pt(P.y(lo) - P.y(hi)) + '" fill="' + c + '"/>' : '';
+  const bar = (p, a, w) => { const low = split(p), y = P.y(low); out += box(a, w, 0, low, PART.principal) + box(a, w, low, p.payment, PART.interest) + (bars && y - P.y(p.payment) > 5 && base - y > 5 ? '<rect x="' + pt(a) + '" y="' + pt(y - 0.6) + '" width="' + pt(w) + '" height="1.2" fill="#FFFFFF"/>' : ''); };
+  const thick = Math.min(24, Math.max(once ? 14 : bars ? 3 : 5, slot * 0.78)), left = i => Math.min(P.x0 + (i + 0.5) * slot - thick / 2, end - thick);
+  if(bars) S.forEach((p, i) => { if(p.payment > EPS) bar(p, left(i), thick); });
+  else { // too many to tell apart: one band for each part, a step at each repayment
+    const own = cut ? S.slice(0, -1) : S, band = (f, c) => { let path = 'M' + pt(P.x0) + ' ' + pt(base), was = base; own.forEach((p, i) => { const y = P.y(f(p)); if(Math.abs(y - was) > 0.04){ path += 'H' + pt(P.x0 + i * slot) + 'V' + pt(y); was = y; } }); return '<path d="' + path + 'H' + pt(P.x0 + own.length * slot) + 'V' + pt(base) + 'Z" fill="' + c + '"/>'; };
+    if(!less && sum > EPS) out += band(p => p.payment, PART.interest);
+    out += band(split, PART.principal);
+    if(cut) bar(last, end - thick, thick);
+  }
+  if(cut){ const a = bars ? left(n - 1) : end - thick, y = P.y(last.payment); out += '<path d="M' + pt(a - 3) + ' ' + pt(y + 17) + 'L' + pt(a + thick + 3) + ' ' + pt(y + 11) + '" stroke="#FFFFFF" stroke-width="3.5" fill="none"/>' + text(a - 6, y + 13, F.P(last.payment), { anchor: 'end', fill: ink, over: '#FFFFFF' }); }
+  const key = less ? [['Repayment', PART.principal, 78]] : [['Principal', PART.principal, 68]].concat(sum > EPS ? [['Interest', PART.interest, 62]] : []); let kx = P.x0 + P.w - key.reduce((w, q) => w + q[2] + 14, -14);
+  key.forEach(q => { out += '<rect x="' + pt(kx) + '" y="' + (y0 + 24) + '" width="13" height="10" rx="2" fill="' + q[1] + '"/>' + text(kx + 19, y0 + 33, q[0], { anchor: 'start', size: 12, fill: ink }); kx += q[2] + 14; });
+
+  /* The debt. */
+  const D = panel(362, 'Debt still owed', to.debt, 0), X = i => D.x0 + i / to.n * D.w, gap = Math.ceil(n / 300);
+  let line = 'M' + pt(X(0)) + ' ' + pt(D.y(L)); S.forEach((p, i) => { const j = i + 1; if(j === n && lump) line += 'L' + pt(X(n)) + ' ' + pt(D.y(lump)); if(j % gap === 0 || j === k || j >= n - 1) line += 'L' + pt(X(j)) + ' ' + pt(D.y(p.endBal)); });
+  out += '<path d="' + line + 'L' + pt(X(0)) + ' ' + pt(base) + 'Z" fill="' + PART.debt + '" fill-opacity="0.12"/>';
+  const level = (v, says, up) => { out += '<path d="M' + pt(D.x0) + ' ' + pt(D.y(v)) + 'H' + pt(D.x0 + D.w) + '" stroke="' + muted + '" stroke-width="1.4" stroke-dasharray="6 4" fill="none"/>' + text(up ? D.x0 + D.w : D.x0 + 7, D.y(v) + (up || base - D.y(v) < 22 ? -6 : 15), says, { anchor: up ? 'end' : 'start', fill: ink, over: up ? '#FFFFFF' : '#E7EEF8' }); }; // the ground: the page, or the wash under the debt
+  if(t === 'flat' && sum > EPS) level(L, 'Interest is charged on ' + F.E(L), true);
+  if(res) level(x.n.residualAmt, 'Residual, ' + F.E(x.n.residualAmt));
+  out += '<path d="' + line + '" stroke="' + PART.debt + '" stroke-width="2.2" stroke-linejoin="round" fill="none"/>';
+  // The most the debt grows to, where nothing is paid at first.
+  const at = once ? n : t === 'deferred' && k && k < n ? k : 0, high = once ? last.payment : at ? S[at].startBal : 0, far = at > to.n * 0.6;
+  if(at && high > L + EPS) out += '<circle cx="' + pt(X(at)) + '" cy="' + pt(D.y(high)) + '" r="4.2" fill="' + PART.debt + '" stroke="#FFFFFF" stroke-width="1.6"/>' + text(X(at) + (far ? 4 : -4), D.y(high) - 9, F.P(high), { anchor: far ? 'end' : 'start', fill: ink, over: '#FFFFFF' });
+  return out;
+}
 
 function figures(x, R, input, F){
   const W = x.W, D = input.debt, yrs = x.years >= 2, u = yrs ? W.upy : 1, unit = yrs ? 'Years' : R.cap(W.unit) + 's', cur = input.symbol, mode = input.today ? 'today’s money' : 'money of each date';
@@ -553,9 +747,8 @@ function sweepFigure(z, R, F, input){
   });
   return R.stage(700, {}, () => { // two settings: a map of the tested combinations, a colour for each result
     const mix = (a, b, t) => { const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), p = h(a), q = h(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * t)).join(',') + ')'; };
-    const bad = css('--gold'), mid = '#E6EBF3', good = css('--line-a'), ink = css('--text'), soft = css('--chart-text'), A = S.values[0], B = S.values[1], L = 96, T = 12, W = 700 - L - 14, cw = W / A.length, ch = Math.max(9, Math.min(34, 380 / B.length)), H = ch * B.length;
+    const bad = css('--gold'), mid = '#E6EBF3', good = css('--line-a'), ink = css('--text'), A = S.values[0], B = S.values[1], L = 96, T = 12, W = 700 - L - 14, cw = W / A.length, ch = Math.max(9, Math.min(34, 380 / B.length)), H = ch * B.length;
     const lo = Math.min(z.bestV, z.worstV), hi = Math.max(z.bestV, z.worstV), shade = v => { let t = hi > lo ? (v - lo) / (hi - lo) : 0.5; if(!S.hi) t = 1 - t; return t < 0.5 ? mix(bad, mid, t * 2) : mix(mid, good, t * 2 - 1); };
-    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), text = (x, y, s, o) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="' + (o.size || 11.5) + '" fill="' + (o.fill || soft) + '" text-anchor="' + (o.anchor || 'middle') + '"' + (o.turn ? ' transform="rotate(-90 ' + x + ' ' + y + ')"' : '') + (o.bold ? ' font-weight="700"' : '') + '>' + esc(s) + '</text>';
     const short = (sp, v) => sp.kind === 'list' ? FEE_PAID[v] : sp.unit === 'money' ? tick(cur)(+v) : (sp.unit === 'pp' && v > 0 ? '+' : '') + R2(v).replace('-', '−') + (/^%/.test(sp.unit || '') ? '%' : ''), y = j => T + H - (j + 1) * ch; let out = '';
     const cells = cw >= 52 && ch >= 16, every = (n, room, need) => Math.max(1, Math.ceil(need / (room / n))), sx = every(A.length, W, S.specs[0].kind === 'list' ? 150 : 46), sy = every(B.length, H, 15);
     B.forEach((_, j) => A.forEach((_, i) => { const v = S.v[i + j * A.length], x = L + i * cw; out += '<rect x="' + x.toFixed(2) + '" y="' + y(j).toFixed(2) + '" width="' + cw.toFixed(2) + '" height="' + ch.toFixed(2) + '" fill="' + (v == null ? '#FFFFFF' : shade(v)) + '" stroke="#FFFFFF" stroke-width="' + (cells ? 1 : 0.3) + '"/>';
@@ -568,9 +761,7 @@ function sweepFigure(z, R, F, input){
     const ky = T + H + 60, steps = 24, bw = 180, bx = L + 90; for(let k = 0; k < steps; k++) out += '<rect x="' + (bx + k * bw / steps).toFixed(2) + '" y="' + (ky - 9) + '" width="' + (bw / steps + 0.4).toFixed(2) + '" height="10" fill="' + shade(lo + (hi - lo) * (k + 0.5) / steps) + '"/>';
     const e = v => S.kind === 'pct' ? R2(v) + '%' : tick(cur)(v); out += text(bx - 7, ky, e(lo), { anchor: 'end' }) + text(bx + bw + 7, ky, e(hi), { anchor: 'start' });
     let kx = bx + bw + 80; out += '<rect x="' + kx + '" y="' + (ky - 10) + '" width="16" height="12" fill="none" stroke="' + ink + '" stroke-width="2"/>' + text(kx + 23, ky, 'Best tested', { anchor: 'start' }); if(own){ kx += 108; out += '<rect x="' + kx + '" y="' + (ky - 10) + '" width="16" height="12" fill="none" stroke="' + ink + '" stroke-width="2" stroke-dasharray="4 3"/>' + text(kx + 23, ky, 'As entered', { anchor: 'start' }); }
-    const pic = R.vector('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 ' + (ky + 10).toFixed(0) + '">' + out + '</svg>');
-    pic.svg = pic.svg.replace('<svg ', '<svg width="' + pic.w + '" height="' + pic.h + '" '); // a size of its own, for whatever opens it as a picture
-    return pic;
+    return drawing(R, out, ky + 10);
   });
 }
 
@@ -578,7 +769,7 @@ function sweepReport(d, input, R, F){
   const z = sweepFacts(input, R, F), S = z.S, I = input.I, b = z.base, pic = sweepFigure(z, R, F, input), changed = what(z), skipped = z.total - z.ran, solid = b.n ? b : z.best;
   d.cover({ title: 'Loan Offer Study', subtitle: 'What ' + changed + (z.two || S.specs[0].key === 'rateShift' ? ' do' : ' does') + ' to the result of financing ' + F.a(I.purchaseCost) + ' purchase', of: ['Tested', z.total + (z.two ? ' combinations' : ' settings') + ' of one loan offer'] });
   sweepSummary(d, z, R, F, input);
-  methodology(d, input, R, F, [solid], true);
+  methodology(d, input, R, F, [solid], b.n ? 'as entered' : 'at the best setting tested');
   d.h('Testing the settings');
   d.p('The whole calculation is repeated for ' + (z.two ? 'each of the ' + z.total + ' combinations of ' + changed : 'each of the ' + z.total + ' settings') + ', and the results are ranked by ' + z.goal + ', the ' + (S.hi ? 'highest' : 'lowest') + ' first.');
   d.section('Assumptions');

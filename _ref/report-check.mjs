@@ -73,7 +73,7 @@ const buttons = ([rid, bid]) => { const r = document.getElementById(rid), b = bi
 
 // A report's words and tables as plain text, for reading and judging.
 const words = m => [m.cover.title + ': ' + m.cover.subtitle].concat(...m.sections.map((s, i) => ['', '## ' + (i + 1) + ' ' + s.title].concat(...s.blocks.map(b =>
-  b.t === 'h' ? ['', '### ' + b.n + ' ' + b.text] : b.t === 'p' ? [b.text] : b.t === 'ul' ? b.items.map(t => '- ' + t) : b.t === 'metrics' ? b.items.map(q => '[key figure] ' + q.label + ': ' + q.value + (q.sub ? ' (' + q.sub + ')' : ''))
+  b.t === 'h' || b.t === 'h3' ? ['', (b.t === 'h' ? '### ' : '#### ') + b.n + ' ' + b.text] : b.t === 'p' ? [b.text] : b.t === 'ul' ? b.items.map(t => '- ' + t) : b.t === 'metrics' ? b.items.map(q => '[key figure] ' + q.label + ': ' + q.value + (q.sub ? ' (' + q.sub + ')' : ''))
     : b.t === 'pairs' ? b.rows.map(r => '| ' + r.join(' | ')) : b.t === 'where' ? b.rows.map(r => '  [symbol] ' + r[1]) : b.t === 'eq' ? ['(equation ' + b.n + ')'] : b.t === 'fig' ? ['[figure ' + b.n + '] ' + b.text]
       : b.t === 'refs' ? b.items.map(r => '[' + r.n + '] ' + r.text + (r.url ? ' ' + r.url : ''))
       : ['[table ' + (b.n || '') + '] ' + b.text, '| ' + b.cols.map(c => c.head.replace(/\n/g, ' ')).join(' | ')].concat(b.rows.map(r => '| ' + r.join(' | ')), b.note ? ['  note: ' + b.note] : []))))).join('\n').replace(/\u00a0/g, ' ') + '\n';

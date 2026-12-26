@@ -327,8 +327,14 @@ Same sections, with these differences:
    catches up. / The closest is 60mo Monthly @ 5%, which ends about $730 behind after five years. The
    difference is small next to the $6,500 of interest it pays, because the cash it leaves free keeps
    earning."
-2. **Methodology.** Both paths from the same cash, Net Benefit as a formula, the effective rate, and the
-   repayment formula of each loan type in the comparison only.
+2. **Methodology.** Both paths from the same cash, Net Benefit as a formula, then Loan type calculation: the
+   amount borrowed (and a fee inside it), the debt from one repayment to the next, the yearly rate turned into a
+   rate per period, and a subsection (2.3.1, 2.3.2, …) for each loan type in the comparison and no other, which a
+   sentence before them points to. A subsection is that type's card on
+   `financingvscash/loan-types/` written for a study: how it works, its formulas, and every offer of that type
+   put through them and drawn under its own name, what each repayment is made of beside the debt still owed, in the
+   page's colours. No loan is made up as an example. A loan of a single payment has no figure. Its markets, Quick Starts, comparisons and advice stay
+   on the page. The effective rate closes it.
 3. **Assumptions.** Kept: starting cash and its return, same price either way, each offer scored at the
    end of its own term, future or today's money. Left out: the per-period rate conversion.
 4. **Input Data.** Purchase · Loan offers, one column each (type, term, frequency, rate, down payment,

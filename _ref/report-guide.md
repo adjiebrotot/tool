@@ -73,6 +73,8 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
 })(window);
 ```
 
+- `d.h3('Amortizing loan')` is a part within the part above it (2.3.1 under 2.3), for the few places where one has
+  parts of its own; `{sub:Amortizing loan}` becomes its number, 2.3.1. The contents list it where the cover has room.
 - `{fig:key}`, `{tab:key}` and `{sec:Assumptions}` become "Figure 2", "Table 3", "Section 3" in any text. A name
   that points at nothing throws.
 - **Sources**: a standard, a rule of law or a dataset this run really rests on is cited where it is used.

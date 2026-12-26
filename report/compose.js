@@ -14,7 +14,8 @@
 
    In any text, {fig:cap}, {tab:build} and {sec:Assumptions} become the number
    that figure, table or section ends up with. A name with no figure, table or
-   section behind it is an error, so a report never points at nothing.
+   section behind it is an error, so a report never points at nothing. A part
+   within a heading's part (d.h3) is {sub:Its title}, which prints as 2.3.1.
 
    A standard, a law or a dataset the study rests on is given once with
    d.source(key, …) and cited in a sentence as {ref:key}, which prints as [1].
@@ -225,7 +226,7 @@
   // A number keeps its unit, and a figure its number, on one line: the space between them does not break.
   function tie(s){
     return s.replace(/(\d) (?=(?:MW|GW|kW|MWh|GWh|MVA|Mvar|kV|A|km|m|bn|t|million|billion|trillion|thousand|tonnes?|hours?|years?|months?|juta|miliar|triliun|ribu|tahun|bulan)\b)/g, '$1\u00a0')
-      .replace(/\b(Figures?|Tables?|Section|Equations?|Gambar|Tabel|Bagian|Persamaan) (?=\d)/g, '$1\u00a0').replace(/\bRp (?=\d)/g, 'Rp\u00a0');
+      .replace(/\b(Figures?|Tables?|Section|subsections?|Equations?|Gambar|Tabel|Bagian|Persamaan) (?=\d)/g, '$1\u00a0').replace(/\bRp (?=\d)/g, 'Rp\u00a0');
   }
 
   /* ── The same helpers in Indonesian: 1.234,5 and "Rp1,2 miliar" ── */
@@ -276,7 +277,9 @@
     cover: function(c){ this.model.cover = c; },
     section: function(title){ this.sections.push({ title: title, blocks: [] }); this.names['sec:' + title] = this.says.sec + ' ' + this.sections.length; this.sub = 0; },
     put: function(b){ this.sections[this.sections.length - 1].blocks.push(b); return b; },
-    h: function(title){ this.sub++; this.put({ t: 'h', n: this.sections.length + '.' + this.sub, text: title }); },
+    h: function(title){ this.sub++; this.deep = 0; this.put({ t: 'h', n: this.sections.length + '.' + this.sub, text: title }); },
+    // A part of the part above it: 2.3.1 under 2.3.
+    h3: function(title){ var n = this.sections.length + '.' + this.sub + '.' + (++this.deep); this.names['sub:' + title] = n; this.put({ t: 'h3', n: n, text: title }); },
     // Sentences may come with gaps (a false, an empty string) where a plan has nothing to say.
     p: function(){ var s = [].concat.apply([], arguments).filter(Boolean).join(' '); if(s) this.put({ t: 'p', text: s }); },
     bullets: function(items){ items = items.filter(Boolean); if(items.length) this.put({ t: 'ul', items: items }); },
@@ -314,7 +317,7 @@
       var names = this.names, cited = this.cited;
       var cite = function(s){ return s.replace(/ ?\{ref:([^}]+)\}/g, function(m, ks){ return (m[0] === ' ' ? '\u00a0' : '') + '[' + numbers(ks.split(',').map(function(k){ return cited.indexOf(k) + 1; })) + ']'; }); };
       var fill = function(v){
-        if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : cite(v).replace(/\{((?:fig|tab|sec):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
+        if(typeof v === 'string') return tie(v.indexOf('{') < 0 ? v : cite(v).replace(/\{((?:fig|tab|sec|sub):[^}]+)\}/g, function(_, k){ if(!names[k]) throw new Error('Nothing is called ' + k); return names[k]; }));
         if(Array.isArray(v)) return v.map(fill);
         if(v && typeof v === 'object' && !v.svg && !v.src){ var o = {}; Object.keys(v).forEach(function(k){ o[k] = fill(v[k]); }); return o; }
         return v;
