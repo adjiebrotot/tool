@@ -11284,10 +11284,50 @@
     "text": false
    },
    {
+    "k": "bars",
+    "label": "Busbar bushings",
+    "unit": "",
+    "tip": "Two have a disconnector each, and choose the busbar in place of the bay's own two.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "one",
+      "One"
+     ],
+     [
+      "two",
+      "Two, for a double busbar"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "swA",
     "label": "Busbar side, normally",
     "unit": "",
     "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "closed",
+      "Closed"
+     ],
+     [
+      "open",
+      "Open"
+     ],
+     [
+      "earthed",
+      "Earthed"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "swC",
+    "label": "Rear busbar, normally",
+    "unit": "",
+    "tip": "Its disconnector to the busbar behind the one it stands under.",
     "tipOpts": null,
     "opts": [
      [
@@ -11413,7 +11453,7 @@
     "k": "frame",
     "label": "Poles",
     "unit": "",
-    "tip": "Usually common up to 245 kV.",
+    "tip": "Makers build both at 245 kV.",
     "tipOpts": null,
     "opts": [
      [
@@ -11530,141 +11570,11 @@
      "Ir": 2000,
      "Isc": 40,
      "sides": "both",
+     "bars": "one",
      "swA": "closed",
+     "swC": "open",
      "swB": "closed",
      "es": "b",
-     "earthB": "open",
-     "cts": "b",
-     "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S",
-     "frame": "common",
-     "mech": "common",
-     "mat": "porc",
-     "bushL": 0.75,
-     "tilt": 18,
-     "pp": 0.85,
-     "lean": 30,
-     "tankZ": 2.2,
-     "shedPitch": 65
-    },
-    "dims": {
-     "L": 2.73,
-     "W": 4.22,
-     "H": 4.55
-    },
-    "glb": 2106572
-   },
-   "hybrid-switchgear-module-both-sides-132kv": {
-    "variant": "both-sides",
-    "size": "132kv",
-    "title": "Hybrid switchgear module, Disconnectors both sides, 132 kV",
-    "P": {
-     "state": "closed",
-     "Ir": 2000,
-     "Isc": 40,
-     "sides": "both",
-     "swA": "closed",
-     "swB": "closed",
-     "es": "b",
-     "earthB": "open",
-     "cts": "b",
-     "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S",
-     "frame": "common",
-     "mech": "common",
-     "mat": "porc",
-     "bushL": 1.4,
-     "tilt": 18,
-     "pp": 1.45,
-     "lean": 29.5,
-     "tankZ": 2.35,
-     "shedPitch": 65
-    },
-    "dims": {
-     "L": 3.26,
-     "W": 6.21,
-     "H": 5.54
-    },
-    "glb": 2269500
-   },
-   "hybrid-switchgear-module-both-sides-220kv": {
-    "variant": "both-sides",
-    "size": "220kv",
-    "title": "Hybrid switchgear module, Disconnectors both sides, 220 kV",
-    "P": {
-     "state": "closed",
-     "Ir": 2000,
-     "Isc": 40,
-     "sides": "both",
-     "swA": "closed",
-     "swB": "closed",
-     "es": "b",
-     "earthB": "open",
-     "cts": "b",
-     "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S",
-     "frame": "common",
-     "mech": "pole",
-     "mat": "porc",
-     "bushL": 2,
-     "tilt": 18,
-     "pp": 2.5,
-     "lean": 30,
-     "tankZ": 2.6,
-     "shedPitch": 65
-    },
-    "dims": {
-     "L": 4.16,
-     "W": 9.52,
-     "H": 6.66
-    },
-    "glb": 2660288
-   },
-   "hybrid-switchgear-module-both-sides-400kv": {
-    "variant": "both-sides",
-    "size": "400kv",
-    "title": "Hybrid switchgear module, Disconnectors both sides, 400 kV",
-    "P": {
-     "state": "closed",
-     "Ir": 2000,
-     "Isc": 40,
-     "sides": "both",
-     "swA": "closed",
-     "swB": "closed",
-     "es": "b",
-     "earthB": "open",
-     "cts": "b",
-     "ratio": "1250-625/1 A",
-     "cores": "5P20, 5P20, 0.5, 0.2S",
-     "frame": "pole",
-     "mech": "pole",
-     "mat": "porc",
-     "bushL": 3.2,
-     "tilt": 18,
-     "pp": 4.7,
-     "lean": 0,
-     "tankZ": 3.05,
-     "shedPitch": 65
-    },
-    "dims": {
-     "L": 5.84,
-     "W": 17.85,
-     "H": 8.78
-    },
-    "glb": 3297936
-   },
-   "hybrid-switchgear-module-busbar-side-66kv": {
-    "variant": "busbar-side",
-    "size": "66kv",
-    "title": "Hybrid switchgear module, Disconnector on the busbar side, 66 kV",
-    "P": {
-     "state": "closed",
-     "Ir": 2000,
-     "Isc": 40,
-     "sides": "a",
-     "swA": "closed",
-     "swB": "closed",
-     "es": "none",
      "earthB": "open",
      "cts": "b",
      "ratio": "1250-625/1 A",
@@ -11675,16 +11585,156 @@
      "bushL": 0.75,
      "tilt": 18,
      "pp": 1,
+     "lean": 29,
+     "tankZ": 1.7,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 2.65,
+     "W": 4.88,
+     "H": 3.81
+    },
+    "glb": 2109800
+   },
+   "hybrid-switchgear-module-both-sides-132kv": {
+    "variant": "both-sides",
+    "size": "132kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 132 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "bars": "one",
+     "swA": "closed",
+     "swC": "open",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 1.4,
+     "tilt": 18,
+     "pp": 1.6,
+     "lean": 30,
+     "tankZ": 1.7,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 3.15,
+     "W": 6.53,
+     "H": 4.56
+    },
+    "glb": 2284824
+   },
+   "hybrid-switchgear-module-both-sides-220kv": {
+    "variant": "both-sides",
+    "size": "220kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 220 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "bars": "one",
+     "swA": "closed",
+     "swC": "open",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 2,
+     "tilt": 18,
+     "pp": 2.65,
      "lean": 29.5,
-     "tankZ": 2.2,
+     "tankZ": 2.1,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 3.97,
+     "W": 9.9,
+     "H": 5.87
+    },
+    "glb": 2661620
+   },
+   "hybrid-switchgear-module-both-sides-400kv": {
+    "variant": "both-sides",
+    "size": "400kv",
+    "title": "Hybrid switchgear module, Disconnectors both sides, 400 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "both",
+     "bars": "one",
+     "swA": "closed",
+     "swC": "open",
+     "swB": "closed",
+     "es": "b",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "pole",
+     "mech": "pole",
+     "mat": "porc",
+     "bushL": 3.6,
+     "tilt": 18,
+     "pp": 4.7,
+     "lean": 0,
+     "tankZ": 2.45,
+     "shedPitch": 65
+    },
+    "dims": {
+     "L": 5.79,
+     "W": 17.85,
+     "H": 8.11
+    },
+    "glb": 3418916
+   },
+   "hybrid-switchgear-module-busbar-side-66kv": {
+    "variant": "busbar-side",
+    "size": "66kv",
+    "title": "Hybrid switchgear module, Disconnector on the busbar side, 66 kV",
+    "P": {
+     "state": "closed",
+     "Ir": 2000,
+     "Isc": 40,
+     "sides": "a",
+     "bars": "one",
+     "swA": "closed",
+     "swC": "open",
+     "swB": "closed",
+     "es": "none",
+     "earthB": "open",
+     "cts": "b",
+     "ratio": "1250-625/1 A",
+     "cores": "5P20, 5P20, 0.5, 0.2S",
+     "frame": "common",
+     "mech": "common",
+     "mat": "porc",
+     "bushL": 0.75,
+     "tilt": 18,
+     "pp": 1.05,
+     "lean": 30,
+     "tankZ": 1.7,
      "shedPitch": 65
     },
     "dims": {
      "L": 2.54,
-     "W": 4.49,
-     "H": 4.55
+     "W": 5.01,
+     "H": 3.81
     },
-    "glb": 1753196
+    "glb": 1756440
    },
    "hybrid-switchgear-module-busbar-side-132kv": {
     "variant": "busbar-side",
@@ -11695,7 +11745,9 @@
      "Ir": 2000,
      "Isc": 40,
      "sides": "a",
+     "bars": "one",
      "swA": "closed",
+     "swC": "open",
      "swB": "closed",
      "es": "none",
      "earthB": "open",
@@ -11707,17 +11759,17 @@
      "mat": "porc",
      "bushL": 1.4,
      "tilt": 18,
-     "pp": 1.65,
-     "lean": 29,
-     "tankZ": 2.35,
+     "pp": 1.7,
+     "lean": 30,
+     "tankZ": 1.7,
      "shedPitch": 65
     },
     "dims": {
      "L": 3.02,
-     "W": 6.57,
-     "H": 5.54
+     "W": 6.73,
+     "H": 4.56
     },
-    "glb": 1916132
+    "glb": 1925412
    },
    "hybrid-switchgear-module-busbar-side-220kv": {
     "variant": "busbar-side",
@@ -11728,7 +11780,9 @@
      "Ir": 2000,
      "Isc": 40,
      "sides": "a",
+     "bars": "one",
      "swA": "closed",
+     "swC": "open",
      "swB": "closed",
      "es": "none",
      "earthB": "open",
@@ -11740,17 +11794,17 @@
      "mat": "porc",
      "bushL": 2,
      "tilt": 18,
-     "pp": 2.75,
-     "lean": 29.5,
-     "tankZ": 2.6,
+     "pp": 2.85,
+     "lean": 29,
+     "tankZ": 2.1,
      "shedPitch": 65
     },
     "dims": {
-     "L": 3.84,
-     "W": 9.96,
-     "H": 6.66
+     "L": 3.75,
+     "W": 10.27,
+     "H": 5.87
     },
-    "glb": 2306928
+    "glb": 2308236
    },
    "hybrid-switchgear-module-busbar-side-400kv": {
     "variant": "busbar-side",
@@ -11761,7 +11815,9 @@
      "Ir": 2000,
      "Isc": 40,
      "sides": "a",
+     "bars": "one",
      "swA": "closed",
+     "swC": "open",
      "swB": "closed",
      "es": "none",
      "earthB": "open",
@@ -11771,19 +11827,19 @@
      "frame": "pole",
      "mech": "pole",
      "mat": "porc",
-     "bushL": 3.2,
+     "bushL": 3.6,
      "tilt": 18,
-     "pp": 5,
+     "pp": 4.95,
      "lean": 0,
-     "tankZ": 3.05,
+     "tankZ": 2.45,
      "shedPitch": 65
     },
     "dims": {
-     "L": 5.4,
+     "L": 5.5,
      "W": 17.85,
-     "H": 8.78
+     "H": 8.11
     },
-    "glb": 2885784
+    "glb": 3006752
    }
   }
  }
