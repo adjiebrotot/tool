@@ -66,7 +66,7 @@ export function lineWay(e, bay, y) {
 /* The busbar the bushing at a module's end reaches: the next one behind the busbar the module is on,
    away from its circuit, over the same column. Null where it has no such bushing or no busbar is there. */
 export function busBehind(e, bay, y) {
-  if (!isHyb(e) || !twoBars(e.P) || !e.bus || e.link || !y || bay.inline || bay.end || bay.free) return null;
+  if (!isHyb(e) || !twoBars(e.P) || !e.bus || e.link || !y || bay.inline || bay.end || bay.free || bay.kind === 'coupler') return null;
   const u = y.buses.find(b => b.id === e.bus), way = lineWay(e, bay, y) * bay.side;
   if (!u) return null;
   return y.buses.filter(b => way * (u.s - b.s) > 0.5 && (b.from == null || bay.col >= b.from) && (b.to == null || bay.col <= b.to)).sort((a, b) => way * (b.s - a.s))[0] || null;

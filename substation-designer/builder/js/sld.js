@@ -31,7 +31,7 @@ import { ratingsOf as CL_RT } from './classes.js';
 import { isIndoor, gearOf, GEAR } from './indoor.js';
 import { ownTx, syTx, machineKv } from './parts/synchronous-condenser.js';
 import { say, pen, styleOf } from './drawstyle.js';
-import { isHyb, lineWay, hasCt } from './hybrid.js';
+import { isHyb, lineWay, hasCt, twoBars, busBehind, nearOf } from './hybrid.js';
 import { hybPlan, drawHyb } from './sldhybrid.js';
 import { ownTx as statTx } from './parts/statcom.js';
 
@@ -398,12 +398,12 @@ function eqLabel(sc, e, bayId, x, yc, anchor, o, dy = 0) {
 /* A hybrid module's place on the diagram, and drawn there with the symbols and labels the separate
    parts have (sldhybrid.js). way: along the bay, or -1 back along it; flat: along a busbar. */
 const partOf = (X, e) => (X.S.els && X.S.els[e.id]) || { P: e.P || {}, c: {}, yard: null };
-function hybAt(X, bay, e, way = 1, least) { const R = partOf(X, e); return hybPlan(R.P, e.desig || 'Q0', way * (R.yard ? lineWay(e, bay, R.yard) : 1), least, !!WST && WST.std === 'sni'); }
+function hybAt(X, bay, e, way = 1, least) { const R = partOf(X, e); return hybPlan(R.P, e.desig || 'Q0', way * (R.yard ? lineWay(e, bay, R.yard) : 1), least, !!WST && WST.std === 'sni', R.yard && bay ? nearOf(e, bay, R.yard) : 2); }
 const hybTag = (sc, bayId) => v => tagOf(sc, bayId, { type: v.k, desig: v.d, P: {} }) + (v.closed ? '' : ' N.O.');
 function hybOn(sc, e, bayId, x, y, dir, plan, flat) {
   const R = partOf(sc.X, e), rl = ratingLines(sc, e), pln = q => plnName(sc, bayId, q);
   const D = drawHyb(sc, { V, H, frame, series, shunt, useOf, FS, RP, cores: coresOf(R.P, R.c.Um || 145).split(',').length,
-    tag: q => q.type === 'es' ? eqTag(sc.X.names, bayId, q.desig) : tagOf(sc, bayId, q), over: q => q.type === 'es' ? pln(q) : '',
+    wide: t => lw(t, FS.el), tag: q => q.type === 'es' ? eqTag(sc.X.names, bayId, q.desig) : tagOf(sc, bayId, q), over: q => q.type === 'es' ? pln(q) : '',
     lines: k => k === 'cb' ? rl.slice(0, 1) : k === 'ct' ? rl.slice(1).map(clip) : [rl[0].split(',')[0]] }, e, x, y, dir, plan, flat, { eq: C_EQ, thin: 'sd-thin sd-l' });
   sc.pick(D.box.x0, D.box.y0, D.box.x1, D.box.y1, e.id);
   for (const q of D.cts) (sc.X.pts[bayId] = sc.X.pts[bayId] || []).push(flat ? { k: 'ct', x: q.x, y: q.y + 1.7, down: true } : { k: 'ct', x: q.x, y: q.y });
@@ -919,11 +919,12 @@ function planBand(sc, S, yi, isTop) {
     B.boxes = !sc.X.prot ? [] : B.kind === 'diam' ? [BX('CIRCUIT PROTECTION', y.kv >= 220 ? ['21', '87L', '67N', '79'] : ['21', '67N', '79', '25'], 'ct'), BX('BREAKER FAIL', ['50BF'], 'ct'), BX('METERING', ['A', 'W', 'var'], 'ctvt')] : bayBoxes(sc, B, y);
     B.protH = boxesH(B.boxes);
     // Room it takes left and right of its centre line
-    const legs = B.kind === 'normal' ? A.lead.length : 0, spread = legs > 1 ? (legs - 1) * 5 : 0;
+    const legs = B.kind === 'normal' ? A.lead.length || (A.core[0] && isHyb(A.core[0]) && twoBars(A.core[0].P) ? 2 : 0) : 0, spread = legs > 1 ? (legs - 1) * 5 : 0;
     const labR = Math.max(TXTW + 4, bay.feeds && (S.items[bay.feeds.item] || { item: {} }).item.type === 'tx3' ? (sc.X.nerOf.has(bay.feeds.item) ? 76 : 58) : 0, bay.eq.some(e => e.type === 'cvt') ? 58 : 0, spread + 20, A.byp.length ? OFF + 5 * (A.byp.length - 1) + TXTW + 4 : 0, A.taps.length ? OFF + TXTW + 4 : 0);
     // (a name put before the tag, PLN's, takes more: beside each of two busbar legs, and over an
     // earthing switch on the left of the bay)
-    const pln = WST && WST.std === 'sni', legW = legs > 1 && pln ? Math.max(0, ...A.lead.map(l => lw(tagOf(sc, bay.id, l), FS.el))) + 5 : 0, esW = pln && bay.eq.some(e => e.type === 'ds' || isHyb(e)) ? lw('PMS TANAH', FS.rt) + 5 : 0;
+    const pln = WST && WST.std === 'sni', mod = legs > 1 && !A.lead.length ? hybAt(sc.X, bay, A.core[0]).fork.at.filter(q => q.v.k === 'ds').map(q => hybTag(sc, bay.id)(q.v)) : null,
+      legW = legs > 1 && pln ? Math.max(0, ...(mod || A.lead.map(l => tagOf(sc, bay.id, l))).map(t => lw(t, FS.el))) + (mod ? 7 : 5) : 0, esW = pln && bay.eq.some(e => e.type === 'ds' || isHyb(e)) ? lw('PMS TANAH', FS.rt) + 5 : 0;
     B.px = labR + 7;
     // Boxes go in a column past the end of a bay that simply ends; one that runs on to a transformer keeps them beside it
     B.beyond = B.kind === 'normal' && (!bay.feeds || toAir(S, bay.feeds)) && !(B.ends[0] && B.ends[0].closed) && B.boxes.length > 0;
@@ -1165,22 +1166,27 @@ function drawBand(sc, band) {
 // The parts of a station row, along a bay at x from y0 in dir. Gives where it ends and the nodes
 // a return leg or a tapped circuit starts from.
 // (open: the first part is not joined to what comes before it)
-function drawStations(sc, x, y0, dir, st, o, way = 1, open = false) {
+function drawStations(sc, x, y0, dir, st, o, way = 1, open = false, legs = null) {
   let y = y0;
   const nodes = {};
   const seg = (a, b) => { if (Math.abs(b - a) > 1e-6) sc.pl([[x, a], [x, b]], C_COND, o); };
   for (const s of st) {
-    if (!open || s !== st[0]) seg(y, y + dir * GAP);
+    // (a hybrid module with a bushing to each of two busbars: its two legs run on to them)
+    const mod = s.e && isHyb(s.e) ? hybAt(sc.X, sc.X.S.els[s.e.id] ? sc.X.S.els[s.e.id].bay : null, s.e, way) : null, F = mod && mod.way > 0 ? mod.fork : null;
+    if (F) for (const k of ['a', 'c']) port(sc.X, s.e.id, k, x + F[k], y + dir * GAP, (open && s === st[0]) || (k === 'c' && !legs));
+    if (F && s === st[0] && legs) for (const k of legs) sc.pl([[x + F[k], y], [x + F[k], y + dir * GAP]], C_COND, o);
+    else if (!open || s !== st[0]) { seg(y, y + dir * GAP); if (F) sc.pl([[x, y + dir * GAP], [x + F.a, y + dir * GAP]], C_COND, o); }
     y += dir * GAP;
     const ya = y, yb = y + dir * s.len, yc = (ya + yb) / 2;
+    if (F && !(legs && legs.includes('c'))) openEnd(sc, x + F.c, ya, -dir, o, wired(sc.X, s.e.id, 'c'));
     if (open && s === st[0] && s.e) openEnd(sc, x, ya, -dir, o, wired(sc.X, s.e.id, sidesOf(sc.X.S, s.e.id, way)[0]));
     if (s.k === 'cut') { openEnd(sc, x, ya, dir, o); openEnd(sc, x, yb, -dir, o); }
     else if (s.k === 'wire') handLink(sc, x, ya, yb, s.id);
     else if (s.k === 'series') {
       const e = s.e, oe = e.id, [near, far] = sidesOf(sc.X.S, oe, way);
-      port(sc.X, oe, near, x, ya, open && s === st[0]); port(sc.X, oe, far, x, yb, s === st[st.length - 1]);
+      if (!F) port(sc.X, oe, near, x, ya, open && s === st[0]); port(sc.X, oe, far, x, yb, s === st[st.length - 1]);
       sc.X.hit.st[oe] = { bay: o, x, y0: ya, y1: yb, dir };
-      if (isHyb(e)) { hybOn(sc, e, o, x, ya, dir, hybAt(sc.X, sc.X.S.els[oe] ? sc.X.S.els[oe].bay : null, e, way), false); y = yb; continue; }
+      if (isHyb(e)) { hybOn(sc, e, o, x, ya, dir, mod, false); y = yb; continue; }
       sc.pick(x - 3, ya, x + 3, yb, oe);
       series(sc, e.type, V(x, yc), oe, e.type === 'ct' ? coresOf(sc.X.S.els[e.id] ? sc.X.S.els[e.id].P : {}, (sc.X.S.els[e.id] || { c: {} }).c.Um).split(',').length : 0, isClosed(e));
       sc.used.add(useOf(e));
@@ -1269,7 +1275,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
     nameAt(sc, B.ends[0].title, x, ye, dir, o);
     return;
   }
-  let yN;
+  let yN, legs = null;
   const nodes = {};
   if (A.lead.length) {
     yN = yOuter + dir * LEG;
@@ -1303,8 +1309,16 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
   } else if (A.tied && !B.loose) {
     const yb = Y(rowOf(B.leadBus)), up = linkOf(sc.X, B.bay, { o: A.tied.bus, t: 'u' }, { o: A.tied.id, t: sidesOf(sc.X.S, A.tied.id)[0] });
     yN = yOuter + dir * 5;
-    if (up && up !== 'cut') handLink(sc, x, yb, yN, up); else sc.pl([[x, yb], [x, yN]], C_COND, o);
-    sc.dot([x, yb], o); at(B.leadBus, x);
+    const F = hybAt(sc.X, B.bay, A.tied, 1).fork, far = F && busBehind(A.tied, B.bay, band.y);
+    if (F) {
+      legs = far ? ['a', 'c'] : ['a'];
+      for (const [bus, k] of [[A.tied.bus, 'a'], ...(far ? [[far.id, 'c']] : [])]) {
+        const xi = x + F[k], y0 = Y(rowOf(bus)), on = linkOf(sc.X, B.bay, { o: bus, t: 'u' }, { o: A.tied.id, t: k });
+        if (on === 'cut') openEnd(sc, xi, yN, -dir, o, wired(sc.X, A.tied.id, k));
+        else { if (on) handLink(sc, xi, y0, yN, on); else sc.pl([[xi, y0], [xi, yN]], C_COND, o); sc.dot([xi, y0], on || o); at(bus, xi); }
+      }
+    } else if (up && up !== 'cut') handLink(sc, x, yb, yN, up); else sc.pl([[x, yb], [x, yN]], C_COND, o);
+    if (!F) { sc.dot([x, yb], o); at(B.leadBus, x); }
   } else {
     yN = B.loose ? yOuter + dir * LEG : Y(rowOf(B.leadBus));
     if (!B.loose) { sc.dot([x, yN], o); at(B.leadBus, x); }
@@ -1312,7 +1326,7 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
   const main = B.ends[0];
   const lenAll = lenOf(main.st);
   sc.pick(x - 8, yN, x + 9, yN + dir * (lenAll + 2), o);
-  const res = drawStations(sc, x, yN, dir, main.st, o, 1, B.loose);
+  const res = drawStations(sc, x, yN, dir, main.st, o, 1, B.loose, legs);
   Object.assign(nodes, res.nodes);
   // Return legs: a coupler's other busbar, a transfer bypass
   A.byp.forEach((bp, i) => {
