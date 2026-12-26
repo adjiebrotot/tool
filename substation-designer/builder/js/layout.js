@@ -39,15 +39,16 @@ import { cvtDims } from './parts/instr.js';
 import { HANGER } from './parts/disconnector.js';
 import { onPhase } from './parts/line.js';
 import { pickMesh, gridGeom, connectEarth } from './earth.js';
-import { isPoly, landOf, fenceOf, offset, sdist, edgeNear, centroid, area as pgArea } from './plot.js';
-import { fenceLoop, segsOf, gatesOf, mainGate, rawGate, groundWays, isSecurity } from './perimeter.js';
+import { isPoly, landOf, fenceOf, offset, sdist, edgeNear, centroid } from './plot.js';
+import { fenceLoop, segsOf, gatesOf, mainGate, rawGate, groundWays, paving, drainOf, isSecurity } from './perimeter.js';
 import { buildLines, lineRoutes } from './lines.js';
 import { buildWires, nearestOnBus } from './conductors.js';
 import { busAt } from './connect.js';
 import { fitGround, pitSize } from './ground.js';
-import { isIndoor, buildIndoor } from './indoor.js';
+import { isIndoor, buildIndoor, hallOf } from './indoor.js';
 import { built, placed as put, nameOf, again, kept } from './keep.js';
-import { mirrors, wayRound, beside } from './round.js';
+import { mirrors } from './round.js';
+import { sealingEnds, cableWays } from './cableends.js';
 import { stringFall } from './parts/line-gantry.js';
 
 const D2R = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000;
@@ -228,11 +229,31 @@ function bayFrame(yard, c, bay, busMap, G) {
   return { O, phi, ph, W, origin: o, yaw, toWorld: xf(o, yaw), inline: !!bay.inline, end: B ? bay.end : 0, leg: k };
 }
 
+// What a cable goes round: the plant and the buildings, and the bays of every yard
+function between(S, d) {
+  const out = [];
+  for (const R of Object.values(S.items)) {
+    const b = R.out.bund || R.out.foot;
+    const h = ['statcom', 'syncon'].includes(R.item.type) ? [R.out.foot.x, R.out.foot.y] : R.out.bund ? [b.bx, b.by] : ['bld', 'capbank', 'hfilter'].includes(R.item.type) ? (b ? [b.x, b.y] : [R.P.L / 2, R.P.W / 2]) : null;
+    if (h && h.every(v => v > 0)) out.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(s => R.toWorld([s[0] * h[0], s[1] * h[1], 0])));
+  }
+  for (const y of d.yards) {
+    if (isIndoor(y)) { out.push(hallOf(d, y)); continue; }
+    const cy = figs(y), Gy = ground(y), map = Object.fromEntries(y.buses.map(b => [b.id, { bus: b, k0: 0, k1: 0, u0: 0, u1: 0, s: b.s }]));
+    for (const b of allBays(y)) {
+      if (b.inline || isEnd(b) || !b.eq.length) continue;
+      const f = bayFrame(y, cy, b, map, Gy), xs = [0, ...b.eq.map(q => q.x)], x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+      out.push([[x0, -1], [x1, -1], [x1, 1], [x0, 1]].map(p => f.toWorld([p[0], p[1] * f.W / 2, 0])));
+    }
+  }
+  return out;
+}
+
 function busZ(c, bus) { return bus.z != null ? bus.z : c.busZ; }
 function busType(yard, bus) { return bus.type || yard.busType || 'strung'; }
 
 function buildYard(S, d, yard) {
-  if (isIndoor(yard)) return buildIndoor(S, d, yard);   // a switchboard in its building (indoor.js)
+  if (isIndoor(yard)) return buildIndoor(S, d, yard, { between: () => between(S, d) });   // a switchboard in its building (indoor.js)
   const c = figs(yard), sf = safety(yard);
   const cols = yard.bays.filter(b => !b.inline && !isEnd(b)).map(b => b.col);
   const inl = yard.bays.filter(b => b.inline);
@@ -1103,50 +1124,19 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
      sealing ends of its own beside the bund, and up from those to its terminals. base: where phase k's cable
      goes down, in the bay's frame. False where there is no room for them. */
   function cablesRound(it, w, cab, base, dir) {
-    const out = w === 'hv' ? 1 : -1, bush = it.term[w], T = xf([it.item.x, it.item.y, 0], it.yaw), pit = it.out.bund ? it.out.bund.bx : 4;
-    const X = out * (pit + 1.6), ys = it.out.term[w].map(p => p[1]), Pc = resolveParams(DEFS.cse, {}, c);
-    const far = DEFS.cse.build(Pc, { c, ph: ys.map(y => y * out), W: F.W, live: [] }), yaw = it.yaw + (out > 0 ? 0 : Math.PI), at = xf(T([X, 0, 0]), yaw);
-    const unit = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, O = W([0, 0, 0]), go = unit(O, W([dir, 0, 0])), into = unit(T([out, 0, 0]), T([0, 0, 0]));
-    const A = cab.map(v => W(base(v))), E = far.ends.map(p => at([p[0], p[1], 0])), mid = l => l.reduce((s, p) => [s[0] + p[0] / l.length, s[1] + p[1] / l.length], [0, 0]), on = (p, h, m) => [p[0] + h[0] * m, p[1] + h[1] * m];
-    const a = mid(A), e = mid(E), left = (p, m, h) => (p[1] - m[1]) * h[0] - (p[0] - m[0]) * h[1], rank = (l, m, h) => l.map((p, i) => [left(p, m, h), i]).sort((p, q) => p[0] - q[0]).map(v => v[1]);
-    const ra = rank(A, a, go), re = rank(E, e, into), depth = -0.9, ahead = (e[0] - a[0]) * go[0] + (e[1] - a[1]) * go[1], straight = go[0] * into[0] + go[1] * into[1] > 0.9 && Math.abs(left(e, a, go)) < 2 && ahead > 0.3;
-    const from = on(a, go, 2), to = on(e, into, -2), way = straight ? null : wayRound({ from, dir: go, to, into }, between(it));
-    if (!straight && !way) return false;
-    // (they are the transformer's: what keeps clear of it keeps clear of them)
-    for (const p of place(far.prims, T([X, 0, 0]), yaw, it.item.id, 'item')) S.prims.push(p);
-    const xs = far.prims.filter(p => p.k === 'box').flatMap(p => [p.c[0] - p.s[0] / 2, p.c[0] + p.s[0] / 2]), r = Math.max(...ys) + 1;
-    const rect = (x0, x1) => [[x0, -r], [x1, -r], [x1, r], [x0, r]].map(p => at([p[0], p[1], 0]));
-    S.ends.push({ o: bay.id, item: it.item.id, poly: rect(Math.min(...xs), Math.max(...xs)), room: rect(Math.min(...xs), far.ends[0][0] + (straight ? 0 : 2.5)) });
+    const O = W([0, 0, 0]), G1 = W([dir, 0, 0]), l = Math.hypot(G1[0] - O[0], G1[1] - O[1]) || 1, A = cab.map(v => W(base(v))), Q = sealingEnds(S, it, w, c, F.W);
+    const way = cableWays(A, [(G1[0] - O[0]) / l, (G1[1] - O[1]) / l], Q, between(S, d)), depth = -0.9;
+    if (!way) return false;
+    Q.put(bay.id, way.straight);
     cab.forEach((v, i) => {
-      const n = ra.indexOf(i), j = re[n], lane = (n - (cab.length - 1) / 2) * 0.35, top = inv(at(far.term[j].t)), P0 = A[i], P1 = E[j];
-      const side = (m, h) => [m[0] - h[1] * lane, m[1] + h[0] * lane];
-      const line = straight ? [] : [on(P0, go, 1), side(on(a, go, 1), go), ...beside(way, lane, go, into), side(on(e, into, -1), into), on(P1, into, -1)];
-      const path = [[P0[0], P0[1], P0[2]], [P0[0], P0[1], depth], ...line.map(p => [p[0], p[1], depth]), [P1[0], P1[1], depth], [P1[0], P1[1], far.ends[j][2]]];
+      const { j, line } = way.list[i], top = inv(Q.top(j)), P0 = A[i], P1 = Q.E[j];
+      const path = [[P0[0], P0[1], P0[2]], [P0[0], P0[1], depth], ...line.map(p => [p[0], p[1], depth]), [P1[0], P1[1], depth], [P1[0], P1[1], Q.z[j]]];
       const pts = roundedRun(path.filter((p, q) => !q || Math.hypot(...p.map((m, z) => m - path[q - 1][z])) > 0.02), 0.6), ov = (bay.runs && bay.runs[v.ru]) || {};
       cables.push({ pts, k: v.k, ru: v.ru, d: ov.d || 90, n: 1 });
       S.prims.push({ k: 'tube', pts, r: ov.d ? ov.d / 2000 : 0.045, m: 'cable', o: bay.id, ru: v.ru, L: 'cond', ck: 'cable' });
-      const q = inv(bush[j]); perK[v.k].runs.push({ ru: v.ru, pts: arch(top, q) || hang([top, q], down), kind: 'run' });
+      const q = inv(Q.bush[j]); perK[v.k].runs.push({ ru: v.ru, pts: arch(top, q) || hang([top, q], down), kind: 'run' });
     });
     return true;
-  }
-  // What a cable goes round: the plant and the buildings, and the bays of every yard
-  function between(it) {
-    const out = [];
-    for (const R of Object.values(S.items)) {
-      const b = R.out.bund || R.out.foot;
-      const h = R.out.bund ? [b.bx, b.by] : ['bld', 'capbank'].includes(R.item.type) ? (b ? [b.x, b.y] : [R.P.L / 2, R.P.W / 2]) : null;
-      if (h && h.every(v => v > 0)) out.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(s => R.toWorld([s[0] * h[0], s[1] * h[1], 0])));
-    }
-    for (const y of d.yards) {
-      if (isIndoor(y)) continue;
-      const cy = figs(y), Gy = ground(y), map = Object.fromEntries(y.buses.map(b => [b.id, { bus: b, k0: 0, k1: 0, u0: 0, u1: 0, s: b.s }]));
-      for (const b of allBays(y)) {
-        if (b.inline || isEnd(b) || !b.eq.length) continue;
-        const f = bayFrame(y, cy, b, map, Gy), xs = [0, ...b.eq.map(q => q.x)], x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
-        out.push([[x0, -1], [x1, -1], [x1, 1], [x0, 1]].map(p => f.toWorld([p[0], p[1] * f.W / 2, 0])));
-      }
-    }
-    return out;
   }
 
   // A cable to the transformer: a sealing end at the bay, then down below ground and along.
@@ -1625,7 +1615,7 @@ function earthGrid(g, d, S, f, W, D, P) {
 function siteWorks(S, d, g, o) {
   const { f, W, D } = o, R = { drain: null, pits: [] };
   // o.fence: the fence as an outline when the site is not a rectangle; C the middle of the yard
-  const FP = o.fence, C = FP ? centroid(FP) : [W / 2, D / 2];
+  const FP = o.fence;
   const only3d = p => { if (p) p.only3d = true; return p; }, noPlan = p => { if (p) p.noPlan = true; return p; }, plan = p => { if (p) p.planOnly = true; return p; };
   // Rough ground footprints (circles) of everything the items drew, to keep new things clear
   const busy = [], own = new Set(d.items.filter(isSecurity).map(i => i.id));
@@ -1646,37 +1636,15 @@ function siteWorks(S, d, g, o) {
     }
     return true;
   };
-  const { rects, inRect } = groundWays(d, S);
+  const { rects, inRect } = groundWays(d, S), road = paving(d, S);
   // Perimeter drain: dashes 1.2 m inside the fence, broken at the gate, the roads and the plant
   const di = f + 1.2, DR = FP ? offset(FP, -1.2).pg : null;
   const ring = FP ? (DR ? DR.concat([DR[0]]) : null) : [[di, di], [W - di, di], [W - di, D - di], [di, D - di], [di, di]];
   const gt = o.gate ? o.gate.p : null, gwid = o.gate ? o.gate.W : 0;
   const open = (x, y) => (gt && Math.hypot(gt[0] - x, gt[1] - y) < gwid / 2 + 3.5) || rects.some(r => r.it.type === 'road' && inRect(r, x, y, 0.3)) || !clear(x, y, 0.6);
-  const roomy = FP ? !!DR && Math.abs(pgArea(DR)) > 400 && Math.min(...[0, 1].map(k => Math.max(...DR.map(p => p[k])) - Math.min(...DR.map(p => p[k])))) > 12 : W - 2 * di > 12 && D - 2 * di > 12;
-  if (roomy) {
-    // The soakaway, in the corner farthest from the gate (on an outline, the farthest it fits in)
-    const corners = FP ? DR : [[di, di], [W - di, di], [W - di, D - di], [di, D - di]];
-    const sw = 4, sh = 2.4;
-    let far, sx, sy;
-    if (!FP) {
-      far = gt ? corners.reduce((a, c) => Math.hypot(c[0] - gt[0], c[1] - gt[1]) > Math.hypot(a[0] - gt[0], a[1] - gt[1]) ? c : a) : corners[2];
-      sx = far[0] + (far[0] < W / 2 ? 3.4 : -3.4); sy = far[1] + (far[1] < D / 2 ? 3 : -3);
-    } else {
-      const ref = gt || C, byFar = corners.slice().sort((a, c) => Math.hypot(c[0] - ref[0], c[1] - ref[1]) - Math.hypot(a[0] - ref[0], a[1] - ref[1]));
-      const fits = (x, y) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([u, v]) => sdist([x + u * sw / 2, y + v * sh / 2], FP) > 1.5)
-        && [[-1, 1], [1, 1]].every(([u, v]) => sdist([x + u * 1.5, y + Math.sign(C[1] - y) * (sh / 2 + 2.2) + v * 0.8], FP) > 1.5);
-      for (const c of byFar) {
-        const ux = C[0] - c[0], uy = C[1] - c[1], L = Math.hypot(ux, uy) || 1;
-        for (let t = 3; t < Math.min(40, L); t += 1) {
-          const x = c[0] + ux / L * t, y = c[1] + uy / L * t;
-          if (fits(x, y)) { far = c; sx = x; sy = y; break; }
-        }
-        if (far) break;
-      }
-      if (!far) { far = byFar[0]; sx = C[0]; sy = C[1]; }
-    }
-    // (on an outline the separator goes toward the middle of the yard, as it does on a rectangle)
-    const sgn = FP ? (C[1] >= sy ? 1 : -1) : (far[1] < D / 2 ? 1 : -1);
+  const pit0 = drainOf(d, S);
+  if (pit0) {
+    const { far, sx, sy, sgn, sw, sh } = pit0;
     for (let i = 0; i < ring.length - 1; i++) {
       const a = ring[i], b = ring[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
       for (let t = 0; t < L; t += 6.5) {
@@ -1686,7 +1654,7 @@ function siteWorks(S, d, g, o) {
       }
       for (let t = 20; t < L - 10; t += 40) {            // a catch pit
         const x = a[0] + tx * t, y = a[1] + ty * t;
-        if (open(x, y)) continue;
+        if (open(x, y) || road([[x - 0.5, y - 0.5], [x + 0.5, y - 0.5], [x + 0.5, y + 0.5], [x - 0.5, y + 0.5]])) continue;
         pit(g, x, y, 0.7, 0, 'round', only3d, plan, noPlan); R.pits.push([x, y, 'catch']);
       }
     }

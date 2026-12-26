@@ -95,7 +95,8 @@ Run `node substation-designer/_audit/plant.mjs [template ...] [type ...]` (no br
 template) after a change to a piece of plant's size, to where a new bay goes, or to what the refit and Arrange
 do with it: each type of plant (transformers, reactor, capacitor and filter banks, STATCOM, synchronous
 condenser) is dropped on the first busbar of every switchyard with a new bay for it, then arranged. It must reach its
-bay, add no error finding, stand on ground of its own, and leave no kiosk or pole inside a bay's equipment.
+bay, add no error finding, stand on ground of its own, and leave no kiosk or pole inside a bay's equipment,
+no cable from a switchgear hall running through plant, and nothing on the soakaway.
 
 Run `node substation-designer/_audit/threewinding.mjs` (no browser, about half a minute) after a change
 to `builder/js/windings.js`, to `parts/three-winding-transformer.js` or to what Arrange does with a lower

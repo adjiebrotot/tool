@@ -138,17 +138,48 @@ function liveBy(L, from, box, H) {
 
 /* ---- What a side runs into --------------------------------------------------------------------- */
 const strips = S => (S.bays || []).filter(b => b.placed && b.placed.length && b.strip);
+// The foundations of the bays' equipment: a gantry's column stands on the edge of its bay, and half its foot outside
+const FEET = new WeakMap();
+const feetOf = S => {
+  const of = o => (S.els[o] || (S.bays || []).find(b => b.id === o) || {}).bay;   // (a column two bays share is the bay's own)
+  if (!FEET.has(S)) FEET.set(S, S.prims.filter(p => p.k === 'box' && p.m === 'conc' && p.c[2] - p.s[2] / 2 < 0.1 && of(p.o)).map(p => {
+    const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
+    return { bay: of(p.o), pg: rect(-p.s[0] / 2, -p.s[1] / 2, p.s[0] / 2, p.s[1] / 2).map(v => [p.c[0] + v[0] * c - v[1] * s, p.c[1] + v[0] * s + v[1] * c]) };
+  }));
+  return FEET.get(S);
+};
 // (a side that lifts out may stand across a paved road, which ends there for the transformer to leave by)
 // (a road's paving and kerb reach past its own rectangle where it bends or another turns in)
 const onBend = (S, Q, pg) => { const n = (S.net || {})[Q.item.id], b = boxOf(pg); return !!n && !!n.fil && bendsOf(Q.item, n).some(t => !apart(b, boxOf(t)) && overlapArea(pg, t) > 0.001); };
-function hits(S, R, own, s, pg) {
-  const out = [], b = boxOf(pg);
+// The road a plant leaves by ends under the side that lifts out: its open end by the middle of that side
+function endsUnder(S, Q, pg) {
+  const n = (S.net || {})[Q.item.id], m = [0, 1].map(i => pg.reduce((t, p) => t + p[i] / pg.length, 0)), L = +Q.P.L / 2;
+  return [-1, 1].some((k, i) => { const e = Q.toWorld([k * L, 0, 0]); return (!n || !n.ends || n.ends[i].kind === 'dead') && Math.hypot(e[0] - m[0], e[1] - m[1]) < +Q.P.W / 2 + 3; });
+}
+// Whether a road runs straight through a side, which can then lift out to let it by. One that goes along it cannot
+const through = (S, R, Q, s, wide) => Math.abs(Math.cos((Q.yaw || 0) - (R.yaw || 0))) > 0.8 === (s.k === 'w' || s.k === 'e') && !onBend(S, Q, wide || widened(R, s));
+const widened = (R, s) => { const [x0, y0, x1, y1] = s.box; return rect(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3).map(p => R.toWorld([p[0], p[1], 0])); };   // (with its footings, off a road and its kerb)
+// A trench passes under a side and never along it: how much of the side has one beneath, where that is more than one crossing it
+const along = (R, Q, s) => overlapArea(widened(R, s), itemFoot(Q)) / (Math.min(s.box[2] - s.box[0], s.box[3] - s.box[1]) + 0.6) > (+Q.P.W || 0.6) * 1.5 + 0.3;
+// (its piles stand clear of the ones that cross)
+const piled = (S, R, s) => {
+  const q = noiseWallPlan(R.P).sides.find(v => v.k === s.k), T = Object.values(S.items || {}).filter(Q => Q.item.type === 'trench');
+  return !!q && [0, ...q.sup.map(v => v.t), q.L].some(t => {
+    const c = R.toWorld([q.a[0] + q.u[0] * t, q.a[1] + q.u[1] * t, 0]), pg = rect(c[0] - 0.25, c[1] - 0.25, c[0] + 0.25, c[1] + 0.25);
+    return T.some(Q => overlapArea(pg, itemFoot(Q)) > 0.002);
+  });
+};
+// (fit: where one is to stand, which no road runs through)
+function hits(S, R, own, s, pg, fit = false) {
+  const out = [], b = boxOf(pg), wide = widened(R, s);
   for (const Q of Object.values(S.items || {})) {
-    if (Q === R || own.includes(Q) || AWAY.has(Q.item.type) || (Q.item.type === 'road' && s.kind === 'lift')) continue;
+    if (Q === R || own.includes(Q)) continue;
+    if (Q.item.type === 'trench' && along(R, Q, s)) { out.push(Q); continue; }
+    if (AWAY.has(Q.item.type)) continue;
+    if (Q.item.type === 'road') { if (!(s.kind === 'lift' && (endsUnder(S, Q, pg) || (!fit && through(S, R, Q, s, wide)))) && (overlapArea(wide, groundOf(Q)) > 0.02 || onBend(S, Q, wide))) out.push(Q); continue; }
     if (isWall(Q)) { if (wallsOf(Q).some(q => overlapArea(pg, q.pg) > 0.02)) out.push(Q); continue; }
     const g = groundOf(Q);
     if (!apart(b, boxOf(g)) && overlapArea(pg, g) > 0.02) out.push(Q);
-    else if (Q.item.type === 'road' && onBend(S, Q, pg)) out.push(Q);
   }
   for (const y of S.yards || []) if (y.house && overlapArea(pg, y.house) > 0.02) out.push({ item: { id: y.id, type: 'bld', desig: 'the ' + y.yard.name + ' building' } });
   return out;
@@ -171,22 +202,22 @@ export function fitRound(S, d, T) {
   const L = liveOf(S, d).filter(v => { const b = boxOf(rect(-g.x - 5, -g.y - 5, g.x + 5, g.y + 5).map(p => T.toWorld([p[0] + g.at[0], p[1] + g.at[1], 0]))); return !apart(b, [Math.min(v.a[0], v.b[0]), Math.min(v.a[1], v.b[1]), Math.max(v.a[0], v.b[0]), Math.max(v.a[1], v.b[1])], v.N); });
   const base = resolveParams(DEFS.nwall, {}, classOf(132));
   // One arrangement: how far each side is from the bund, which are closed, how high
-  const make = (o, shut, H) => {
+  const make = (o, shut, H, span = base.span) => {
     const x0 = g.at[0] - g.x - o.w, x1 = g.at[0] + g.x + o.e, y0 = g.at[1] - g.y - o.s, y1 = g.at[1] + g.y + o.n;
-    const W = up(y1 - y0, 0.1), l = up(x1 - x0, 0.1), p = [x0 + l / 2, (y0 + y1) / 2], P = Object.assign({}, base, { L: l, W, H, sideW: shut.w || 'open', sideE: shut.e || 'open', sideS: shut.s || 'open', sideN: shut.n || 'open' });
+    const W = up(y1 - y0, 0.1), l = up(x1 - x0, 0.1), p = [x0 + l / 2, (y0 + y1) / 2], P = Object.assign({}, base, { L: l, W, H, span, sideW: shut.w || 'open', sideE: shut.e || 'open', sideS: shut.s || 'open', sideN: shut.n || 'open' });
     const at = T.toWorld([p[0], p[1], 0]), R = { item: { type: 'nwall', id: null }, defn: DEFS.nwall, P, yaw: T.yaw || 0, toWorld: q => T.toWorld([q[0] + p[0], q[1] + p[1], q[2] || 0]) };
     return { P, at, R };
   };
   const line = ((S.site && S.site.runs) || []).map(r => { const l = Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]) || 1, x = -(r.b[1] - r.a[1]) / l * 0.3, y = (r.b[0] - r.a[0]) / l * 0.3; return [[r.a[0] - x, r.a[1] - y], [r.b[0] - x, r.b[1] - y], [r.b[0] + x, r.b[1] + y], [r.a[0] + x, r.a[1] + y]]; });
-  let under = false;   // (a side was held up by a conductor alone: a lower wall may pass under it)
+  let under = false;   // (under: a side was held up by a conductor alone: a lower wall may pass under it)
   const clear = (M, k) => {
     const s = wallsOf(M.R).find(v => v.k === k);
-    if (!s || hits(S, M.R, [T], s, s.pg).length || toPlant(T, M.R, s.box, M.P.H).cut || [...strips(S).map(b => b.strip), ...line].some(q => overlapArea(s.pg, q) > 0.02)) return false;
+    if (!s || hits(S, M.R, [T], s, s.pg, true).length || toPlant(T, M.R, s.box, M.P.H).cut || [...strips(S).map(b => b.strip), ...line, ...feetOf(S).map(f => f.pg)].some(q => overlapArea(s.pg, q) > 0.02)) return false;
     if (!liveBy(L, M.R, s.box, M.P.H)) return true;
     under = true;
     return false;
   };
-  const OUT = { w: [1.42, 1.6, 1.8, 2.1, 2.5, 3], s: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], n: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], e: [0.5, 0.7, 0.9, 1.2] };
+  const OUT = { w: [1.42, 1.6, 1.8, 2.1, 2.5, 3], s: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], n: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], e: own.s || own.n ? [0.9, 1.2, 0.7, 0.5] : [0.5, 0.7, 0.9, 1.2] };   // (off the foundations of its own fire walls where there is room)
   let best = null;
   const h1 = Math.min(12, up(top + 0.5, 0.5)), h0 = Math.min(h1, up(top + 0.1, 0.1));
   for (let H = h1; H > h0 - 0.05 && !(best && (best.n === 3 || !under)); H = R2(H - 0.1)) for (const e of [0.4, 0.1, -0.3, -0.8]) {
@@ -200,12 +231,23 @@ export function fitRound(S, d, T) {
     const M = make(o, shut, H);
     for (const k of Object.keys(shut)) if (!clear(M, k)) delete shut[k];
     const n = Object.keys(shut).length + (own.s ? 1 : 0) + (own.n ? 1 : 0);
-    if (!best || n > best.n) best = { n, M: make(o, shut, H) };
+    if (!best || n > best.n) best = { n, M: make(o, shut, H), o, shut, H };
     if (n === 3) break;
+  }
+  // Its piles beside a trench that crosses under it, not in it: the posts closer, or a side a little further out
+  const foul = M => wallsOf(M.R).filter(s => piled(S, M.R, s)).length, near = [];
+  let least = foul(best.M);
+  if (least) {
+    for (const w of [0, 0.2, 0.4, 0.6]) for (const n of [0, 0.3, 0.6]) for (const s of [0, 0.3, 0.6]) for (const less of [0, 0.3, 0.6, 0.9]) if (!(own.s && s) && !(own.n && n)) near.push([w + n + s + less / 3, { w: best.o.w + w, s: best.o.s + s, n: best.o.n + n }, base.span - less]);
+    for (const [, o, span] of near.sort((p, q) => p[0] - q[0])) {
+      const M = make(Object.assign({}, best.o, o), best.shut, best.H, span), n = foul(M);
+      if (n < least && Object.keys(best.shut).every(k => clear(M, k))) { best.M = M; least = n; if (!n) break; }
+    }
   }
   const { P, at } = best.M, out = { L: P.L, W: P.W, H: P.H };
   if (!NW_SIDES.some(k => P[NW_KEY[k]] !== 'open')) { P.sideS = P.sideN = 'wall'; P.sideW = 'lift'; }   // (nothing fits: as it comes, for the checks to say what is in the way)
   for (const k of NW_SIDES) if (P[NW_KEY[k]] !== base[NW_KEY[k]]) out[NW_KEY[k]] = P[NW_KEY[k]];
+  if (P.span !== base.span) out.span = R2(P.span);
   return { x: R2(at[0]), y: R2(at[1]), rot: deg360(R2((T.yaw || 0) / D2R)), P: out };
 }
 
@@ -310,10 +352,10 @@ export function noiseWallRules(d, S, items, add) {
     for (const s of W) for (const Q of hits(S, R, own, s, s.pg)) { if (!on.has(Q)) on.set(Q, []); on.get(Q).push(s); }
     for (const [Q, ss] of on) {
       const road = Q.item.type === 'road', name = Q.item.desig || Q.defn.desig;
-      if (road) add('warn', 'nwall-road', [id, Q.item.id], me + ' stands across ' + name, 'Set its ' + list(ss.map(s => SIDE_NAME[s.k])) + ' to a wall that lifts out, or move it off the road.');
+      if (road) add('warn', 'nwall-road', [id, Q.item.id], me + ' stands across ' + name, ss.some(s => s.kind === 'lift' || !through(S, R, Q, s)) ? 'Move it off the road, or make it smaller.' : 'Set its ' + list(ss.map(s => SIDE_NAME[s.k])) + ' to a wall that lifts out, or move it off the road.');
       else add('error', 'nwall-over', [id, Q.item.id], me + ' runs into ' + name, 'Its ' + list(ss.map(s => SIDE_NAME[s.k])) + (ss.length > 1 ? ' stand' : ' stands') + ' where ' + name + ' does.');
     }
-    for (const b of strips(S)) if (W.some(s => overlapArea(s.pg, b.strip) > 0.25)) { add('error', 'in-bay', [id, b.id], me + ' is inside ' + b.bay.name, 'A noise wall stands on the bay\'s equipment area. Move it clear of the bay.'); break; }
+    for (const b of strips(S)) if (W.some(s => overlapArea(s.pg, b.strip) > 0.25 || feetOf(S).some(f => f.bay === b.bay && overlapArea(s.pg, f.pg) > 0.02))) { add('error', 'in-bay', [id, b.id], me + ' is inside ' + b.bay.name, 'A noise wall stands on the bay\'s equipment area. Move it clear of the bay.'); break; }
     for (const Q of own) {
       const by = W.map(s => Object.assign({ s }, toPlant(Q, R, s.box, P.H))), cut = by.filter(v => v.cut), near = by.filter(v => !v.cut && v.gap < AISLE - 0.005).sort((a, b) => a.gap - b.gap);
       if (cut.length) add('error', 'nwall-cut', [id, Q.item.id], me + ' cuts into ' + nm(Q), 'Its ' + list(cut.map(v => SIDE_NAME[v.s.k])) + (cut.length > 1 ? ' stand' : ' stands') + ' on the bund or on what belongs to ' + nm(Q) + '. Make the wall larger.');
@@ -361,7 +403,7 @@ export function noiseWallFixes(S, d, c, fix) {
   const doors = () => { if (R.P.door !== 'two') fix('Put a door at both ends', '', set({ door: 'two' })); };
   if (c.code === 'nwall-alone') { const to = roundOne(S, d, [R.item.x, R.item.y], 60); if (to) refit(to, 'Set it round ' + nm(to)); }
   else if (['nwall-over', 'nwall-cut', 'nwall-near', 'nwall-live'].includes(c.code) && T) refit(T, 'Fit it to ' + nm(T));
-  else if (c.code === 'nwall-road') { const Q = {}; for (const s of W) if (s.kind === 'wall' && overlapArea(s.pg, itemFoot(S.items[c.ids[1]])) > 0.02) Q[NW_KEY[s.k]] = 'lift'; if (Object.keys(Q).length) fix('Make that side lift out', '', set(Q)); else if (T) refit(T, 'Fit it to ' + nm(T)); }
+  else if (c.code === 'nwall-road') { const Q = {}; const road = S.items[c.ids[1]], on = W.filter(s => hits(S, R, inside(items, R), s, s.pg).includes(road)); if (on.every(s => s.kind === 'wall' && through(S, R, road, s))) for (const s of on) Q[NW_KEY[s.k]] = 'lift'; if (Object.keys(Q).length) fix('Make that side lift out', '', set(Q)); else if (T) refit(T, 'Fit it to ' + nm(T)); }
   else if (c.code === 'nwall-low' && T) { const h = up(humTop(T) + 0.1, 0.1); if (h <= 12) fix('Raise it to ' + num(h) + ' m', '', set({ H: h })); }
   else if (c.code === 'nwall-shut' && T) fix('Make that side lift out', '', set({ [NW_KEY[leavesBy(R, T)]]: 'lift' }));
   else if (c.code === 'nwall-exit') doors();

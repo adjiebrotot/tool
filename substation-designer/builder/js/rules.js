@@ -296,6 +296,7 @@ export function ruleIssues(d, S) {
   // Each transformer winding is connected to something
   const drawn = w => Object.keys(allFed).some(k => k.endsWith(':' + w));
   for (const it of d.items) if (twoEnded(it.type)) sideRules(d, S, it, allFed, add);
+  endRules(d, S, add);
   for (const it of d.items) {
     if (!isTx(it.type)) continue;
     const R = S && S.items && S.items[it.id], nm = it.desig || 'Transformer';
@@ -317,8 +318,7 @@ export function ruleIssues(d, S) {
   return out.sort((a, b) => order[a.level] - order[b.level]);
 }
 
-/* A phase-shifting transformer: both sides in circuit, at one voltage, and not on one busbar. The
-   cable sealing ends it has on the side away from its bays (S.ends) stand on ground of their own. */
+/* A phase-shifting transformer: both sides in circuit, at one voltage, and not on one busbar. */
 function sideRules(d, S, it, allFed, add) {
   const nm = it.desig || 'PST', V = valuesOf(d, it), kv = +V.hv;
   const off = ['hv', 'lv'].filter(w => !allFed[it.id + ':' + w]);
@@ -332,11 +332,15 @@ function sideRules(d, S, it, allFed, add) {
     const a = busesOf(d, src.b, false), b = busesOf(d, q.b, false);
     if (a.size === 1 && b.size === 1 && [...a][0] === [...b][0]) { add('warn', 'pst-loop', [it.id, src.b.id, q.b.id], nm + ' has both sides on one busbar', 'It would only drive a current round itself. Put its load side on another busbar or bus section, or on a line.'); break; }
   }
+}
+
+/* The cable sealing ends plant has beside it, where its cables come up (S.ends), stand on ground of their own */
+function endRules(d, S, add) {
   for (const E of (S && S.ends) || []) {
-    if (E.item !== it.id) continue;
+    const it = S.items[E.item].item, nm = it.desig || S.items[E.item].defn.desig;
     const R = Object.values(S.items).find(q => q.item !== it && (ITEM_RULES[q.item.type] || {}).solid && overlapArea(E.poly, q.foot || itemFoot(q)) > 0.05);
     const b = !R && S.bays.find(q => q.placed && q.placed.length && q.strip && (q.bay.kind === 'free' ? stoodOn(q).some(p => overlapArea(E.poly, p) > 0.05) : overlapArea(E.poly, q.strip) > 0.25));
-    if (R || b) add('error', R ? 'stands-on' : 'in-bay', [it.id, R ? R.item.id : b.id], nm + ': its cable sealing ends stand on ' + (R ? R.item.desig || R.defn.desig : b.bay.name), 'They stand on its far side, where the cable from its other bay comes up. Move one of the two.');
+    if (R || b) add('error', R ? 'stands-on' : 'in-bay', [it.id, R ? R.item.id : b.id], nm + ': its cable sealing ends stand on ' + (R ? R.item.desig || R.defn.desig : b.bay.name), (twoEnded(it.type) ? 'They stand on its far side, where the cable from its other bay comes up.' : 'They stand on its HV side, where its cables come up.') + ' Move one of the two.');
   }
 }
 

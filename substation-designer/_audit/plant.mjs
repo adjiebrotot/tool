@@ -3,7 +3,9 @@
 //
 // Each type is put on the first busbar of every yard on the diagram and the plan arranged. That must leave
 // no error finding the template did not have, no two pieces, buildings, roads or bends of a road on the
-// same ground, and no kiosk, lamp or camera pole in a bay's equipment. A type a yard does not take (gas-to-air bushings outdoors) is left out there.
+// same ground, no kiosk, lamp or camera pole in a bay's equipment, no cable from a switchgear hall through
+// plant, and nothing on the soakaway. A type a yard does not take (gas-to-air bushings outdoors) is left
+// out there.
 //
 //   node substation-designer/_audit/plant.mjs [template ...] [type ...] [--verbose]
 import { readFileSync } from 'node:fs';
@@ -21,7 +23,9 @@ const { arrange } = await import(B + 'arrange.js');
 const { refit, keepDiagonal } = await import(B + 'refit.js');
 const { layoutPlant } = await import(B + 'generator.js');
 const { runChecks } = await import(B + 'checks.js');
-const { ruleIssues } = await import(B + 'rules.js');
+const { ruleIssues, groundOf, overlapArea } = await import(B + 'rules.js');
+const { sdist } = await import(B + 'plot.js');
+const { isTx } = await import(B + 'windings.js');
 
 const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8'));
 const args = process.argv.slice(2), verbose = args.includes('--verbose'), named = args.filter(a => !a.startsWith('--'));
@@ -42,6 +46,19 @@ function stoodIn(d) {
     const own = S.prims.filter(q => q.o === R.item.id && low(q)).map(box).filter(b => b && b[4] < 2 && b[4] > -0.2), lo = i => Math.min(...own.map(b => b[i])) + 0.02, hi = i => Math.max(...own.map(b => b[i])) - 0.02;
     const w = [lo(0), lo(1), hi(2), hi(3)];
     for (const [o, b] of eq) if (b[0] < w[2] && b[2] > w[0] && b[1] < w[3] && b[3] > w[1]) out.add('stood-in ' + R.item.desig + ' in ' + S.els[o].el.desig + ' of ' + (S.els[o].bay || {}).name);
+  }
+  // (a switchgear hall's cable comes up beside open-air plant, never through it or another piece)
+  const plots = Object.values(S.items).filter(R => PLANT.includes(R.item.type)).map(R => [R, groundOf(R)]);
+  for (const B of S.bays) for (const c of (B.indoor && B.cables) || []) for (const [R, pg] of plots) {
+    const f = B.bay.feeds, own = f && f.item === R.item.id;
+    if (own && (isTx(R.item.type) || R.term[f.w + 'Cable'])) continue;   // (into its cable box)
+    if (c.pts.some((p, i) => i && [0, 0.25, 0.5, 0.75, 1].some(t => sdist([0, 1].map(j => c.pts[i - 1][j] + (p[j] - c.pts[i - 1][j]) * t), pg) > 0.1))) out.add('stood-in cable of ' + B.bay.name + ' in ' + R.item.desig);
+  }
+  // (nothing stands on the soakaway or its separator, and no road runs over them)
+  const D = S.site && S.site.drain;
+  for (const [x, y, w, h] of D ? [D.soakaway, D.separator] : []) for (const R of Object.values(S.items)) {
+    if (!['road', 'light', 'cctv', 'kiosk', ...PLANT].includes(R.item.type)) continue;
+    if (overlapArea([[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]], groundOf(R)) > 0.02) out.add('stood-in ' + R.item.desig + ' in the soakaway');
   }
   return [...out];
 }

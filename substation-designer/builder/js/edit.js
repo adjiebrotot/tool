@@ -557,7 +557,7 @@ export function endRoom(bay, it, d) {
   let room = twoEnded(it.type) && end.type === 'cse' ? 5.5 : 0;
   if (R && R.ends) room = Math.max(0, R.ends[0][0] - end.x + Math.max(0, R.ends[0][2] - t[2]) / (stringFall(R.P.strL) - 0.05) - (Math.max(...foot.map(p => p[0] * Math.sign(t[0]))) - Math.abs(t[0])) - 2.5);
   // (and past the bays either side where its pit is wider than its own bay)
-  const G = colGrid(y), c = figs(y), pit = T.out.bund || { bx: 0, by: 0 }, hw = Math.max(pit.by, ...foot.map(p => Math.abs(p[1]))), out = Math.max(0, pit.bx - Math.max(...foot.map(p => Math.abs(p[0]))));
+  const G = colGrid(y), c = figs(y), pit = T.out.bund || { bx: 0, by: 0 }, hw = Math.max(pit.by, ...foot.map(p => Math.abs(p[1]))), out = Math.max(0, pit.bx + (pit.bx ? 0.6 : 0) - Math.max(...foot.map(p => Math.abs(p[0]))));   // (with the pit's wall and a gap)
   if (!BROAD.has(it.type)) for (const b of y.bays) {
     if (b === bay || b.feeds || b.inline || isEnd(b) || isEnd(bay) || b.side !== bay.side || !b.eq.length) continue;
     if (Math.abs(G.mid(b.col) - G.mid(bay.col)) - bayFigs(y, b, c).W / 2 < hw + 1) room = Math.max(room, Math.max(...b.eq.map(e => e.x + lenOf(c, e.type, e.P) / 2)) + 0.6 + out - end.x - 2.5);

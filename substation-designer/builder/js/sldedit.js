@@ -13,7 +13,7 @@
 import { DEFS, BAY_KINDS, resolveParams } from './library.js';
 import { findAny, figs, isEnd, allBays, feedsOf, PLANT, isDiam, diamBay } from './model.js';
 import { CLASSES } from './classes.js';
-import { isIndoor } from './indoor.js';
+import { AIR, isIndoor } from './indoor.js';
 import { eqFits } from './rules.js';
 import * as E from './edit.js';
 import { extent } from './generator.js';
@@ -324,7 +324,7 @@ function newPlant(d, type, y, P, at) {
   const id = E.addItem(d, type, at[0], at[1], { noCheck: true, P: Object.assign({}, P) });
   const it = d.items.find(i => i.id === id);
   if (y) it.yard = y.id;
-  if (type === 'statcom' && y && isIndoor(y)) it.rot = 180;   // (its HV side to the switchboard, which Arrange stands it east of)
+  if (AIR.has(type) && y && isIndoor(y)) it.rot = 180;   // (its HV side to the switchboard, which Arrange stands it east of)
   return it;
 }
 // A unique bay name of the yard: base and the first free number

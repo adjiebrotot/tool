@@ -181,7 +181,7 @@ export function capRacks(g, d, P, plan, aux = 0) {
       }
       // What the rails rest on: an angle across from post to post at their height
       const zr = z + zRail, ct = mid && mid.j === j && mid.T === first[j] + t;
-      for (const x of [...stands, ...(stub ? [0] : [])]) if (x || !edge || !ct) steel(g, [X + x, y - yf, zr - 0.04], [X + x, y + yf, zr - 0.04], angle(0.04), [0, 0, 1], 'galv');
+      for (const x of [...stands, ...(stub ? [0] : [])]) if (x || !edge || !ct) { const o = X + x + (x < 0 ? 0 : x ? 0.035 : 0.025); steel(g, [o, y - yf, zr - 0.04], [o, y + yf, zr - 0.04], angle(0.04), [0, 0, 1], 'galv'); }   // (against the posts' outer legs)
       if (stub) for (const e of [-1, 1]) upright(X, y + e * yf, z + 0.08, edge ? zr - z - 0.08 : (fuse === 'ext' ? stud - 0.16 : lugA - 0.05), 1, e, 0.05);
     }
     bolts(g, pins);

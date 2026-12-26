@@ -18,7 +18,8 @@ import { DEFS, resolveParams } from './library.js';
 import { figs, isEnd, feedsOf, PLANT, beside, besideOf, colGrid, ground as yardGround, bayDeg, gridOf, clone, isDiam, diamBay } from './model.js';
 import { carryWires } from './conductors.js';
 import { safety, oilClearance } from './classes.js';
-import { isIndoor, lineup } from './indoor.js';
+import { AIR, isIndoor, lineup } from './indoor.js';
+import { WT } from './parts/power.js';
 import { layout, layoutItem } from './layout.js';
 import { itemFoot, groundOf, overlapArea } from './rules.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
@@ -595,6 +596,12 @@ function halfOf(d, it) {
   } catch (e) { /* a plain allowance */ }
   return [2, 2];
 }
+// ...with the ground of the sealing ends its cables come up at beside it, where a switchgear hall feeds it
+function halfWithEnds(d, it, S) {
+  const h = halfOf(d, it), E = ((S || layoutPlant(d)).ends || []).find(e => e.item === it.id);
+  if (E) for (const p of E.room) { h[0] = Math.max(h[0], Math.abs(p[0] - it.x)); h[1] = Math.max(h[1], Math.abs(p[1] - it.y)); }
+  return h;
+}
 // An earthing resistor beside its transformer: at one of its ends along the row, else nearby
 function placeNer(d, busy, ner, tx, feeds) {
   tx = d.items.find(t => t.et === tx.id) || tx;
@@ -691,10 +698,17 @@ export function clearRoutes(d, ids, was = null, hold = new Set()) {
   offBends(d, ids, was, hold, back, last);
   return null;
 }
+// The valve pit its bund drains to, outside the bund's corner on the side the plant leaves by (parts/power.js)
+function oilPit(R) {
+  const B = R.out && R.out.bund;
+  if (!B || !B.bx) return [];
+  const [x, y] = B.at || [0, 0], xs = x - B.bx - WT - 0.7, ys = y - B.by + 0.5;
+  return [[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([xs + v[0] * 0.6, ys + v[1] * 0.6, 0]))];
+}
 /* The same for a bend: where its paving runs over what was placed or moved, the two roads that meet
    there go out together, as little as clears it. One that ran over it before (was) is left as it is. */
 function offBends(d, ids, was, hold, back, S) {
-  const feet = v => Object.values(v.items).filter(R => ids.has(R.item.id) && !CIVIL.has(R.item.type) && R.item.type !== 'nwall' && !WATCH.has(R.item.type)).map(R => [R.item.id, groundOf(R)]);
+  const feet = v => Object.values(v.items).filter(R => ids.has(R.item.id) && !CIVIL.has(R.item.type) && R.item.type !== 'nwall' && !WATCH.has(R.item.type)).flatMap(R => [groundOf(R), ...oilPit(R)].map(pg => [R.item.id, pg]));
   const roads = v => v.items.filter(i => i.type === 'road');
   const met = (v, list) => {
     if (!list.length || !roads(v).length) return [];
@@ -703,6 +717,13 @@ function offBends(d, ids, was, hold, back, S) {
     return out;
   };
   const held = new Set(was ? met(was.d, feet(was.S)).map(m => m.id) : []), list = feet(S).filter(([id]) => !held.has(id));
+  // How much of the plant a road's straight run comes within 1 m of, moved by (dx, dy)
+  const plant = Object.values(S.items).filter(R => !CIVIL.has(R.item.type) && R.item.type !== 'nwall' && !WATCH.has(R.item.type)).map(R => groundOf(R));
+  const onto = (it, dx, dy) => {
+    const P = NET.paramsOf(it), r = (it.rot || 0) * D2R, c = Math.cos(r), s = Math.sin(r), hl = +P.L / 2, hw = +P.W / 2 + 1.15;
+    const pg = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(v => [it.x + dx + v[0] * c - v[1] * s, it.y + dy + v[0] * s + v[1] * c]);
+    return plant.reduce((t, q) => t + overlapArea(pg, q), 0);
+  };
   let moved = false;
   for (let i = 0; i < 30; i++) {
     const m = met(d, list)[0];
@@ -712,8 +733,10 @@ function offBends(d, ids, was, hold, back, S) {
       return k < 0 ? null : { it, p: e[k], u: [(e[k][0] - e[1 - k][0]), (e[k][1] - e[1 - k][1])] };
     }).filter(Boolean);
     if (two.length !== 2) break;
-    // (each of them out along the other's way)
-    for (const [a, b] of [two, two.slice().reverse()]) { const L = Math.hypot(...b.u) || 1; NET.moveRoute(d, a.it.id, R2(b.u[0] / L * 0.5), R2(b.u[1] / L * 0.5)); }
+    // (each of them out along the other's way; one that would run onto something there stays, and the other goes alone)
+    const step = two.map((a, i) => { const u = two[1 - i].u, L = Math.hypot(...u) || 1; return { it: a.it, dx: R2(u[0] / L * 0.5), dy: R2(u[1] / L * 0.5) }; });
+    const open = step.filter(v => onto(v.it, v.dx, v.dy) <= onto(v.it, 0, 0) + 0.02);
+    for (const v of open.length ? open : step) NET.moveRoute(d, v.it.id, v.dx, v.dy);
     back(d);
     moved = true;
   }
@@ -873,7 +896,7 @@ function whole(d) {
   const b = rest.length && extent(Object.assign({}, d, { items: d.items.filter(it => !loose.includes(it)) }));
   const wait = new Set(loose.map(it => it.id));
   for (const it of rest) {
-    const [hx, hy] = halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy, clearOfOil(d, it, wait));
+    const [hx, hy] = (AIR.has(it.type) || isTx(it.type)) && (feeds.get(it.id) || []).some(f => isIndoor(f.y)) ? halfWithEnds(d, it) : halfOf(d, it), p = freeSpot(busy, b.x1 + hx + 4, (b.y0 + b.y1) / 2, hx, hy, clearOfOil(d, it, wait));
     if (p) { it.x = p[0]; it.y = p[1]; }
     wait.delete(it.id);
   }
@@ -1014,7 +1037,7 @@ function repair(d, np, nw, hold) {
     const ib = (feeds.get(it.id) || []).find(f => isIndoor(f.y));
     if (ib && it.type === 'gab') { E.placeAtEnd(d, ib.y, ib.bay, it); mark(it.id); continue; }   // (outside the wall its panel faces)
     const S = ib ? layoutPlant(d) : null, house = S && (S.yards.find(v => v.id === ib.y.id) || {}).house;
-    const ref = house ? ofPts(house) : extent(d), [hx, hy] = halfOf(d, it);
+    const ref = house ? ofPts(house) : extent(d), [hx, hy] = S ? halfWithEnds(d, it, S) : halfOf(d, it);
     const p = freeSpot(busyNow(), ref.x1 + hx + 4, (ref.y0 + ref.y1) / 2, hx, hy, clearOfOil(d, it, new Set([...nw].filter(id => !placedNow.has(id)))));
     if (p) { it.x = p[0]; it.y = p[1]; placedNow.add(it.id); mark(it.id); }
   }

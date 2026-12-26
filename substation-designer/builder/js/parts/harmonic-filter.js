@@ -363,7 +363,7 @@ def({
         const zt = z + 0.14 + i * (h - 0.35) / tiers;
         d.ext([x, y - tw / 2, zt + th], [0, 1, 0], tw, comb, 'steelw', { u: [1, 0, 0] });
         for (const a of [-1, 1]) d.box(x + a * (hl - 0.03), y, zt, 0.05, w - 0.03, 0.03, mt);
-        for (const a of [-1, 1]) for (const b of [-1, 1]) d.cylAx([x + a * (hl - 0.05), y + b * tw * 0.35, zt + 0.03], [x + a * tl / 2, y + b * tw * 0.35, zt + 0.03], 0.018, 'porc');
+        for (const a of [-1, 1]) for (const b of [-1, 1]) d.cylAx([x + a * (hl - 0.05), y + b * tw * 0.35, zt + 0.03], [x + a * (tl / 2 - 0.045), y + b * tw * 0.35, zt + 0.03], 0.018, 'porc');
       }
       // The roof sheet, and over it the canopy on spacers, wide of the sides
       d.box(x, y, z + h, l, w, 0.012, mt);

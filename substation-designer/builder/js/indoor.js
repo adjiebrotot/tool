@@ -43,7 +43,10 @@ import { DEFS, resolveParams } from './library.js';
 import { figs, colGrid } from './model.js';
 import { isTx, isLow, mvaOf, valuesOf } from './windings.js';
 import { safety } from './classes.js';
-import { Geo, place, xf, roundedRun } from './geo.js';
+import { Geo, place, xf, roundedRun, arch, hang } from './geo.js';
+import { sealingEnds, cableWays } from './cableends.js';
+import { dress, landOn, outside } from './parts/leads.js';
+import { bundleN, bundleParts } from './parts/structures.js';
 import { Detail, face } from './parts/detail.js';
 import { wallRun, louvres } from './parts/buildings.js';
 import { fenceOf } from './plot.js';
@@ -236,6 +239,14 @@ export function trenchRoute(d, a, b) {
   const pts = [a].concat(path, [b]).filter((q, n, l) => !n || dist(q, l[n - 1]) > 0.05);
   const len = pts.reduce((t, q, n) => n ? t + dist(q, pts[n - 1]) : 0, 0);
   return len > 2 * dist(a, b) + 10 ? null : pts;
+}
+
+// Plant whose bushings stand in air, which a panel's cables come up beside (cableends.js)
+export const AIR = new Set(['pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon']);
+/* The hall's four corners on the site */
+export function hallOf(d, yard) {
+  const o = lineup(d, yard).outer, at = xf([yard.x, yard.y, 0], yard.rot * D2R);
+  return [[o.u0, o.s0], [o.u1, o.s0], [o.u1, o.s1], [o.u0, o.s1]].map(v => at([v[0], v[1], 0]).slice(0, 2));
 }
 
 /* The building's outline in the yard frame, and its size, for the generator to place it. */
@@ -597,7 +608,7 @@ function hvGisBay(g, p, G, own, bus) {
 }
 
 /* ---- The board --------------------------------------------------------------------------- */
-export function buildIndoor(S, d, yard, { busMap } = {}) {
+export function buildIndoor(S, d, yard, { busMap, between } = {}) {
   const G = lineup(d, yard), c = G.c, sf = safety(yard), Y = yard.rot * D2R, yx = xf([yard.x, yard.y, 0], Y);
   const inv = v => { const dx = v[0] - yard.x, dy = v[1] - yard.y, co = Math.cos(Y), si = Math.sin(Y); return [dx * co + dy * si, -dx * si + dy * co, v[2] || 0]; };
   const cols = yard.bays.filter(b => !b.inline).map(b => b.col);
@@ -732,7 +743,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     // Cables: down from the terminations into the trench; to a transformer out by a sleeve in
     // the back wall and on below ground to its cable box, a feeder by a duct under the aisle
     // and out through the front wall towards the boundary
-    const cables = [];
+    const cables = [], conds = [];
     const cab = outs.flatMap(o => o.cables);
     if (cab.length) {
       const T = G.trench, o = G.outer, zt = T.z + 0.2;
@@ -742,6 +753,11 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
       const toTx = !hand && !!(ends && ends.length);
       const gc = new Geo();
       const byK = [0, 1, 2].map(k => cab.filter(v => v.k === k));
+      // (plant whose bushings stand in air: up in sealing ends of its own, and leads from those)
+      const xk = byK.map(l => l.reduce((t, v) => t + v.at[0], 0) / (l.length || 1)), bare = toTx && between && (AIR.has(tx.item.type) || isTx(tx.item.type)) && !tx.term[bay.feeds.w + 'Cable'] && byK.every(l => l.length) && ends.length > 2;
+      const go = bare && [yx([0, 1, 0]), yx([0, 0, 0])], Q = bare && sealingEnds(S, tx, bay.feeds.w, c, c.W);
+      const ways = bare && cableWays(xk.map(x => yx([x, o.s1 + 0.9, 0])), [go[0][0] - go[1][0], go[0][1] - go[1][1]], Q, between(), (a, b) => trenchRoute(d, a, b));
+      if (ways) Q.put(bay.id, ways.straight);
       byK.forEach((list, k) => {
         if (!list.length) return;
         const xs = list.map(v => v.at[0]), x = xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -751,7 +767,15 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
         const sw = o.s1 + 0.9 + (k - 1) * 0.25;
         gland.push(yx([x, sw, -0.9]));
         if (hand) pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9]];
-        else if (toTx) {
+        else if (ways) {
+          const { j, line } = ways.list[k], E = Q.E[j];
+          pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9], ...line.map(q => inv([q[0], q[1], -0.9])), inv([E[0], E[1], -0.9]), inv([E[0], E[1], Q.z[j]])];
+          const top = Q.top(j), L = arch(top, Q.bush[j]) || hang([top, Q.bush[j]], { zMin: sf.H, slack: 0.004, dmax: 1 }), n = bundleN(c.Um), r = c.cond / 2, g = new Geo();
+          const tubes = n > 1 ? bundleParts(L, n, r, { t0: 0.5, t1: 0.5 }) : [{ k: 'tube', pts: L, r, m: 'cond', st: outside(r) }];
+          conds.push({ pts: L, kind: 'run', k, local: L.map(inv), rigid: false, n, d: Math.round(2000 * r), d0: Math.round(2000 * r) });
+          if (!S.drawingOnly) dress(g, tubes.filter(q => q.k === 'tube'), null, { as: 'term', dir: null, on: landOn(tx) }, { A: c.Irf, Um: c.Um });
+          for (const q of tubes.concat(g.p)) S.prims.push(Object.assign(q, { o: bay.id, L: 'cond', phase: k, ck: 'run', yardId: yard.id }));
+        } else if (toTx) {
           // Out through the back wall into the power cable trench along it (the generator's
           // collector, 0.9 m off the wall), along it and out to the cable box below ground
           const E = inv(ends[Math.min(ends.length - 1, k)]);
@@ -798,7 +822,7 @@ export function buildIndoor(S, d, yard, { busMap } = {}) {
     const sig = [roleOf(bay), ps.map(p => p.part + ':' + p.w).join(','), bay.eq.map(e => e.type).sort().join(','), ps[0].nc, ps[0].duct ? ductSig(ps[0].duct) : ''].join('|');
     const noSec = reps.has(sig);
     if (!noSec) reps.set(sig, bay.id);
-    S.bays.push({ id: bay.id, yardId: yard.id, bay, F, x0, x1, strip, conds: [], cables, placed, c, sf, indoor: true, panels: ps, noSec, like: reps.get(sig), ...(ps[0].duct ? { duct: ps[0].duct } : {}) });
+    S.bays.push({ id: bay.id, yardId: yard.id, bay, F, x0, x1, strip, conds, cables, placed, c, sf, indoor: true, panels: ps, noSec, like: reps.get(sig), ...(ps[0].duct ? { duct: ps[0].duct } : {}) });
     S.labels.push({ o: bay.id, text: bay.name, at: W([x1 + 1.5, 0, 0]), kind: 'bay', yaw, spare: false });
   }
   // Yard title beside the building, on the first side that is clear

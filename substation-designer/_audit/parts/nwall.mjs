@@ -150,7 +150,10 @@ assert.ok(fitted > 15, 'only ' + fitted);
   by('nwall-near', (w, P, d) => { const t = d.items.find(i => i.id === t0.id); t.P = Object.assign({}, t.P, { bundM: 0 }); d.items = d.items.filter(i => i !== w); const S = layout(d), F = fitRound(S, d, S.items[t.id]); d.items.push(Object.assign(w, F)); w.P.sideE = 'wall'; w.P.L -= 0.2; go(w, -0.1, 0); });
   by('nwall-exit', (w, P) => { P.sideE = 'wall'; P.door = 'none'; P.air = 'foot'; P.H = 4; }); by('nwall-air', (w, P) => { P.sideE = 'wall'; P.air = 'none'; });
   by('nwall-live', (w, P) => { P.H = 9; P.sideE = 'wall'; P.L += 3; go(w, 1.5, 0); }, 'error');
-  by('nwall-road', (w, P) => { P.L += 6; P.sideW = 'wall'; go(w, -3, 0); }); by('in-bay', (w, P) => { P.L += 8; P.sideE = 'wall'; P.H = 2; go(w, 4, 0); }, 'error', false);
+  // (a road straight through its ends, which then lift out; one along its side has to have the wall moved)
+  by('nwall-road', (w, P) => { P.L += 11; P.sideW = 'wall'; go(w, -5.5, 0); });
+  { const d = clone(d0), w = d.items.find(i => i.id === id); w.P.L += 6; go(w, -3, 0); const S = layout(d), c = runChecks(S, d).find(v => v.code === 'nwall-road'); assert.ok(/^Move it off/.test(c.text), c.text); assert.ok(!/lift/.test(fixesOf(S, d, c)[0].label)); fixesOf(S, d, c)[0].run(d); assert.ok(!bad(d).some(v => v.code === 'nwall-road')); }
+  by('in-bay', (w, P) => { P.L += 8; P.sideE = 'wall'; P.H = 2; go(w, 4, 0); }, 'error', false);
   by('nwall-over', (w, P, d) => { addItem(d, 'kiosk', w.x + (P.L / 2) * Math.cos(r) * -1, w.y + (P.L / 2) * Math.sin(r) * -1, { noCheck: true }); }, 'error', false);
 }
 
