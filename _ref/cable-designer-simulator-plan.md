@@ -18,6 +18,12 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
 - **Cable editor.** Two drawings under every tab: the cross section, and a side view with each layer
   stripped back. 19 templates, not every one listed in C5.
+- **No rating to give.** A given current that would take a conductor past 600 °C stops the run and says so. A
+  cable over its limit before any current flows gets 0 A, and the rest of the layout keeps its rating (`edge`).
+- **Touching trefoil in soil** takes T3 × 1.6 in the IEC 60287 column, and T1 × 1.07 (to 35 kV) or 1.16 under a
+  screen of wires over no more than half the girth, as TB 880 does.
+- **Pictures.** Every view exports as PNG and SVG, the Crossing view included, and each chart in Results as PNG.
+  The charts have no Share or embed button.
 - **Quick starts** and templates are modules (`js/templates.js`, `js/model.js`), not JSON files.
 - **App language.** English. The about page, the guide and the AI page are in both languages.
 - **Not built:** Download Report, and a card on the home page. Both wait until asked for.

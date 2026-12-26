@@ -8,7 +8,7 @@ const niceStep = (span, n) => { const r = span / Math.max(1, n), p = 10 ** Math.
 const S = v => +v.toFixed(1), tidy = v => String(+v.toPrecision(6)).replace('-', '−');
 
 /* o: { series: [{ name, x[], y[], dash, i }], x: 'Hour', y: 'Conductor, °C', w, h, marks: [{ y|x, name }],
-        fx(v), fy(v): the figures in the reading, zero: the scale starts at 0, log } */
+        fx(v), fy(v): the figures in the reading, zero: the scale starts at 0, save(host): keeps it as a picture } */
 export function lineChart(o) {
   const W = o.w || 340, H = o.h || 190, L = 40, R = 10, T = 18, B = 32, all = o.series.filter(s => s.x.length); const host = h('div', { class: 'cds-chart' }); if (!all.length) return host;
   let x0 = Infinity, x1 = -Infinity, y0 = o.zero ? 0 : Infinity, y1 = -Infinity; for (const s of all) for (let i = 0; i < s.x.length; i++) { const x = s.x[i], y = s.y[i]; if (!Number.isFinite(y)) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -25,5 +25,6 @@ export function lineChart(o) {
   const at = (s, x) => { let a = 0, b = s.x.length - 1; if (x <= s.x[0]) return s.y[0]; if (x >= s.x[b]) return s.y[b]; while (b - a > 1) { const m = a + b >> 1; if (s.x[m] <= x) a = m; else b = m; } const t = (x - s.x[a]) / (s.x[b] - s.x[a] || 1); return s.y[a] + (s.y[b] - s.y[a]) * t; };
   const show = e => { const r = svg.getBoundingClientRect(), x = Math.max(x0, Math.min(x1, x0 + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (x1 - x0))); g.removeAttribute('hidden'); g.innerHTML = `<path class="cds-mark" d="M${S(X(x))} ${T}V${H - B}"/>` + all.map((s, k) => { const y = at(s, x); return Number.isFinite(y) ? `<circle cx="${S(X(x))}" cy="${S(Y(y))}" r="4" fill="${seriesColour(s.i ?? k)}" stroke="var(--panel)" stroke-width="2"/>` : ''; }).join(''); tip.hidden = false; tip.innerHTML = `<div>${esc(fx(x))}</div>` + all.slice(0, 9).map((s, k) => `<div><i style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${seriesColour(s.i ?? k)}"></i>${esc(s.name)} <b>${esc(fy(at(s, x)))}</b></div>`).join(''); const px = X(x) / W * r.width; tip.style.left = (px > r.width / 2 ? Math.max(0, px - tip.offsetWidth - 10) : px + 10) + 'px'; tip.style.top = '20px'; if (o.onMove) o.onMove(x); };
   const hide = () => { g.setAttribute('hidden', ''); g.innerHTML = ''; tip.hidden = true; }; svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show); svg.addEventListener('pointerleave', hide);
+  if (o.save) host.append(h('button', { type: 'button', class: 'btn-bare cds-chart-save', title: 'Save the chart as PNG', 'aria-label': 'Save the chart as PNG', onclick: () => o.save(host) }, '⬇'));
   if (all.length > 1) host.append(h('div', { class: 'cds-key' }, all.map((s, k) => h('span', null, h('i', { style: 'background:' + seriesColour(s.i ?? k) }), s.name)))); return host;
 }

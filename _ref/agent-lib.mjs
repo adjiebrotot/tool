@@ -1170,7 +1170,7 @@ export async function cdsReference() {
   return [
     { title: 'CABLE TEMPLATES', lines: ['The id is what cable.<id>=<template> names.', ...T.TEMPLATES.map(t => { const c = M.clean({ cables: [T.template(t.tpl)] }).cables[0]; return '- ' + t.tpl + ': ' + t.name + '. ' + mm(c); })] },
     { title: 'CABLE SETTINGS (cable.<id>.<setting>)', lines: cable },
-    { title: 'CIRCUIT SETTINGS (circuit.<id>.<setting>)', lines: ['- cable: the id of the cable it is laid with', ...of(S.CIRCUIT_F, [ac1, dcd], doc.circuits[0])] },
+    { title: 'CIRCUIT SETTINGS (circuit.<id>.<setting>)', lines: ['- cable: the id of the cable it is laid with', ...of(S.CIRCUIT_F, [ac1, dcd], doc.circuits[0]), '- lf: Load factor, the load of a day. number 0.05 to 1; default 1', '- curve: Load of each hour instead of a load factor. 24 numbers from 00:00, separated by commas, in % of the highest or in any unit (45,42,40,40,42,50,65,80,90,95,96,95,92,90,90,92,95,100,98,92,82,70,60,50). lf and curve count with study.kind=day'] },
     { title: 'PART SETTINGS (part.<id>.<setting>), BY TYPE', lines: parts },
     { title: 'CROSSING SETTINGS (crossing.<id>.<setting>)', lines: ['- cable: the id of the crossing cable, when kind is circuit', ...of(S.CROSS_F, [{ c: S.CROSS, doc, scene: doc.scene }], S.CROSS)] },
     { title: 'SCENE SETTINGS (scene.<setting>)', lines: [...of(S.SCENE_F, [doc.scene], doc.scene), '- layers: soil in layers, from the top, each as <down to, m>,<resistivity, K·m/W>, separated by ; (0.6,0.9;1.5,1.4). Below the last one the soil is scene.rho'] },

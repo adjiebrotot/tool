@@ -30,6 +30,7 @@ export const dielectric = (c, L, f) => {   // capacitance F/m and loss W/m of on
   const C = TAU * L.p.eps * EPS0 / Math.log(b / a); return { C, W: c.sys === 'dc' ? 0 : TAU * f * C * (L.p.U0 * 1000) ** 2 * L.p.tan, a: a / 1000, b: b / 1000, E: L.p.U0 / (a * Math.log(b / a)), Eo: L.p.U0 / (b * Math.log(b / a)) };
 };
 
+const TOP = 600;   // °C: past this a conductor is lost, whatever the arithmetic says
 export class Section {
   constructor(doc, say = () => {}) {
     this.doc = doc = fillDoc(doc); const bad = check(doc).filter(q => q.sev === 'e'); if (bad.length) { const e = new Error(bad[0].msg); e.findings = bad; throw e; }
@@ -157,22 +158,27 @@ export class Section {
      over: the load is scaled by it (used for a fixed multiple). */
   steady(find, I, { say = () => {}, tol = this.doc.mesh.tol, max = this.doc.mesh.max } = {}) {
     const { C, th, F, doc } = this, { doms, P, amb } = C, nc = doc.circuits.length; I = I.map((v, c) => this.on[c] ? Math.max(find[c] ? 1 : 0, v) : 0);
-    let last = null, live, k0 = true, note = '';
+    const set = I.map((v, c) => this.on[c] && !find[c]), any = set.some(Boolean); let last = null, live, k0 = true, note = '', was = null, jump = 1;
     for (let it = 1; ; it++) {
       live = this.relax(it === 1); say('solve', it, last);
       const loss = this.em(I, it === 1 || this.moved > 0.02);
       if (k0 || live) { const kk = e => this.kOf(e); if (doc.scene.dry) { const nk = new Float64Array(F.nt); for (const e of th.els) nk[e] = this.kOf(e); th.factor(e => nk[e]); this.dryK = nk; } else th.factor(kk); k0 = false; }
       const { b0, bc } = this.loads(loss), S0 = th.solve(b0, true), S = bc.map(b => th.solve(b, false));
-      const x = this.scale(find, S0, S, I), nI = I.map((v, c) => v * Math.sqrt(x[c]));
+      const x = this.scale(find, S0, S, I), nI = I.map((v, c) => find[c] && this.on[c] ? Math.max(1, v * Math.sqrt(x[c])) : v * Math.sqrt(x[c]));   // (1 A keeps a circuit that can carry nothing in the equations)
       const u = Float64Array.from(S0.u); S.forEach((s, c) => { if (x[c]) for (let i = 0; i < u.length; i++) u[i] += x[c] * s.u[i]; });
       const nT = doms.map(d => amb + th.meanEls(d.els, u, true)), dT = Math.max(...nT.map((v, i) => Math.abs(v - this.T[i]))), dI = Math.max(0, ...nI.map((v, c) => I[c] ? Math.abs(v / I[c] - 1) : 0));
-      this.moved = dT; const damp = live && it > 6 ? 0.7 : 1; this.T = this.T.map((v, i) => v + damp * (nT[i] - v)); this.Tf = th.full(u, amb); this.u = u; this.loss = loss.map((v, i) => v * x[this.owner[i]]);
+      // A current that is given can heat its conductor for ever: more heat, more resistance, more heat
+      if (any) for (const k of P) if (set[k.ci] && k.dom.con.some(d => nT[d] > TOP && nT[d] >= this.T[d])) throw Object.assign(new Error(`${doc.circuits[k.ci].name || 'A circuit'} cannot settle at ${Math.round(I[k.ci]).toLocaleString('en-US')} A: its conductor would pass ${TOP} °C.`), { plain: true, ids: [doc.circuits[k.ci].id] });
+      for (const k of P) if (this.stuck.includes(k.ci) && k.dom.con.some(d => nT[d] > TOP)) throw Object.assign(new Error(`${doc.circuits[k.ci].name || 'A circuit'} passes ${TOP} °C before any current flows.`), { plain: true });
+      // Close to that point each pass closes little of the gap: take the rest of it in one step
+      const d = nT.map((v, i) => v - this.T[i]); let go = 1; if (any && was && jump === 1 && it > 2) { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { a += d[i] * was[i]; b += was[i] * was[i]; } const q = b ? a / b : 0; if (q > 0.2 && q < 1) go = Math.min(12, 1 / (1 - q)); } was = d; jump = go;
+      const damp = go > 1 ? go : live && it > 6 ? 0.7 : 1; this.moved = dT * go; this.T = this.T.map((v, i) => v + damp * (nT[i] - v)); this.Tf = th.full(u, amb); this.u = u; this.loss = loss.map((v, i) => v * x[this.owner[i]]);
       this.airT = S0.air.map((v, j) => amb + v + S.reduce((s, q, c) => s + x[c] * q.air[j], 0));
       for (const f of this.films) if (f.kind === 'round') f.Ts = amb + th.meanEdges(f.edges, u, true);
       I = nI; this.passes = it; last = { I: Math.max(...I), dT };
       if ((dT < tol && dI < 1e-4) || it >= max) { if (it >= max) note = 'unsettled'; break; }
     }
-    this.I = I; this.note = note; return this;
+    for (const c of this.stuck) I[c] = 0; this.I = I; this.note = note; return this;
   }
   /* x[c]: how the loss of each circuit has to be scaled. */
   scale(find, S0, S, I) {

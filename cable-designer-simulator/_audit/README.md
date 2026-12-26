@@ -16,6 +16,7 @@ node cable-designer-simulator/_audit/run.mjs exact iec  # the sections you need
 | `cross` | Crossings against a three-dimensional solution (Fourier transform along the route) and IEC 60287-3-3 | 6%; 0.5% |
 | `time` | Step response against the exponential integral, daily factor against IEC 60853-1 | 3%; 6% |
 | `mesh1` to `mesh4` | 500 random scenes: all mesh, no lost region | none may fail |
+| `edge` | Layouts with no rating: a current no cable survives, a cable over its limit when cold, a cable that cannot be made | said in words, never as a figure |
 | `balance` | Heat out equals heat made; deeper carries less; a shifted layout is the same layout | 0.1% |
 
 `ref.json` is made by `ref.py`, which shares no code with the page. To make it again:
@@ -34,7 +35,9 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
 | `edit` `draw` | The cable editor, and both drawings measured against the numbers typed |
 | `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
-| `files` `links` | Save, open, Share and AI links bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
+| `nothing` | The same layouts in the builder, and the keyboard in the cable editor after a reset |
+| `widths` | The top row at 14 widths, 390 to 1920 px |
+| `files` `links` | Save, open, Share and AI links, and the pictures of a chart and of the Crossing view. They bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
 | `phone` | 390 px wide |
 | `starts1` to `starts3` | Every Quick start, solved |
 

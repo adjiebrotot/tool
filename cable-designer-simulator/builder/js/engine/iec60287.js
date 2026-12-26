@@ -62,7 +62,9 @@ function inside(k, tre) {
     }
   }
   const wires = sl.length === 1 && sl[0].wires;
-  if (tre && sl.length) { if (wires) { T1 *= 1.07; T3 *= 1.16; } else T3 *= 1.6; }
+  // Three touching in soil (IEC 60287-2-1, 4.2.4.3): the jacket passes heat over part of its girth, and so does
+  // the insulation under a screen of wires that covers no more than half of it.
+  if (tre && sl.length) { T3 *= 1.6; if (wires && wires.n * wires.d <= 0.5 * Math.PI * (sl[0].r0 + sl[0].r1)) T1 *= c.U > 35 ? 1.16 : 1.07; }
   return { T1, T2, T3, n };
 }
 
@@ -73,6 +75,7 @@ export function iec(doc0, { find = null, I0 = null } = {}) {
   if (doc.parts.some(p => p.type === 'plate')) skip.add('the steel or metal plate'); if (D.some(q => DUCT[q.mat]?.metal)) skip.add('loss in the metal duct'); if (s.layers.length && !air) skip.add('the soil layers'); if (s.surf === 'conv' && !air && !sea) skip.add('the film on the ground surface');
   if (doc.parts.some(p => p.type === 'ecc' && p.bond === 'bonded')) skip.add('current in the earth conductor'); if (sea && P.some(k => k.d < 0)) return { ok: false, why: 'The standard has no formula for a cable lying on the seabed.' };
   if (doc.parts.some(p => p.type === 'fill' && p.pts)) skip.add('the shape of the backfill');
+  if (P.some(k => on[k.ci] && find_[k.ci] && k.L.p.lim.s)) skip.add('the jacket limit');
 
   // one record per cable
   const Q = P.map((k, i) => {

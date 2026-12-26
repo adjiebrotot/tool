@@ -67,6 +67,8 @@ export const CIRCUIT_F = [
     { k: 'share', l: 'Parallel cables share', t: 'seg', show: q => q.c.np > 1 && q.cab.sys !== 'dc' && !one(q), o: [['equal', 'Equally'], ['imp', 'By impedance']] }]],
   ['', [{ k: 'bond', l: 'Sheath bonding', t: 'sel', w: 1, show: q => q.cab.sys !== 'dc', o: [['single', 'Single point'], ['both', 'Both ends'], ['cross', 'Cross-bonded']] }, N('minor.0', 'Minor section 1', 'm', 1, 5000, { show: q => q.c.bond === 'cross' && !one(q) }), N('minor.1', 'Minor section 2', 'm', 1, 5000, { show: q => q.c.bond === 'cross' && !one(q) }), N('minor.2', 'Minor section 3', 'm', 1, 5000, { w: 1, show: q => q.c.bond === 'cross' && !one(q) })], q => q.cab.sys !== 'dc']
 ];
+/* The load of a day, which the panel draws in its own way. curve: 24 numbers, in % of the highest or in any unit. */
+export const DAY_F = [N('lf', 'Load factor', '', 0.05, 1, { step: 0.05 }), { k: 'curve', l: 'Load of each hour', t: 'day', w: 1 }];
 
 /* ---- Components --- ctx: { c: part, doc, scene } */
 const XY = [N('x', 'Position x', 'm', -500, 500, { step: 0.05 }), depthField()], NAME = { k: 'name', l: 'Name', t: 'text', w: 1 };

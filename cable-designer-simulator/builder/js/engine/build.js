@@ -4,6 +4,7 @@
    In the document x runs across and d is the depth (m, down from the ground or seabed; negative is
    above it, which is how heights in open air are kept). */
 
+import { shortCircuit } from './studies.js';
 import { layers, samples, layerR20, fillCable } from './cable.js';
 import { circle, areaFix, inPoly } from './mesh.js';
 import { DUCT, FILL, METAL, SOIL_CV, CONDUCTOR } from './materials.js';
@@ -108,7 +109,9 @@ export function check(doc, P = place(doc)) {
   const on = P.filter(k => doc.circuits[k.ci].on), ground = s.type !== 'air';
   if (!on.length) e('Every circuit is out of service.');
   for (const k of P) {
-    if (k.L.core.some(q => !(q.r1 > q.r0)) || !(k.De > 0)) e(`${k.c.name} has a layer with no thickness.`, k.c.id);
+    if (k.c.con.shape === 'hollow' && k.c.con.di >= k.c.con.d) e(`The duct inside the conductor of ${k.c.name} is as wide as the conductor.`, k.c.id);
+    else if (['con', 'ins'].some(n => !k.L.core.some(q => q.key === n)) || k.L.core.some(q => !(q.r1 > q.r0)) || !(k.De > 0)) e(`${k.c.name} has a layer with no thickness.`, k.c.id);
+    else { const { shape, area, d, di } = k.c.con; if (shape !== 'sector' && area > Math.PI / 4 * (d * d - (shape === 'hollow' ? di * di : 0)) * 1.002) w(`${k.c.name}: ${+area.toFixed(0)} mm² of metal does not fit in a ${+d.toFixed(1)} mm conductor.`, k.c.id); }
     if (doc.circuits[k.ci].load.mode !== 'amp' && !(doc.circuits[k.ci].load.mode === 'cur' ? doc.circuits[k.ci].load.I >= 0 : doc.circuits[k.ci].load.S >= 0)) e(`${doc.circuits[k.ci].name || 'A circuit'} has no load.`, doc.circuits[k.ci].id);
   }
   const O = [...P.filter(k => !k.duct).map(k => ({ n: nm(k), id: k.id, x: k.x, y: -k.d, r: k.De / 2 })), ...D.map(q => ({ n: q.name || 'Duct', id: q.parent || q.id, x: q.x, y: -q.d, r: q.do / 2000 })), ...doc.parts.filter(q => q.type === 'heat').map(q => ({ n: q.name || 'Heat source', id: q.id, x: q.x, y: -q.d, r: q.dia / 2000 + q.ins / 1000 })), ...doc.parts.filter(q => q.type === 'ecc').map(q => ({ n: q.name || 'Earth conductor', id: q.id, x: q.x, y: -q.d, r: eccD(q) / 2000 }))];
@@ -135,7 +138,8 @@ export function check(doc, P = place(doc)) {
   if (s.type === 'tunnel') { const [, q] = tunnelPolys(s.tun); for (const k of P) if (!k.duct && !inPoly(q.pts, k.x, -k.d)) w(`${nm(k)} is outside the tunnel.`, k.id); }
   if (ground) for (const p of doc.parts) for (const q of partPolys(p)) if (q.role !== 'hole' && q.pts.some(v => v[1] > 1e-6)) e(`${p.name || 'A component'} rises above the ground.`, p.id);
   if (P.length > 40) w('More than 40 cables. This will take a while.');
-  return out;
+  if (doc.study?.kind === 'sc') for (const k of new Map(on.map(k => [k.c.id, k])).values()) { const t = doc.study, q = shortCircuit(k.c, k.L, { tsc: +t.tsc, ti: t.ti, tf: t.tf, ts: t.ts }); if (!(q.con.ad > 0)) e(`${k.c.name}: its conductor has to end the fault hotter than it starts.`, 'study'); else if (q.sh && !(q.sh.ad > 0)) e(`${k.c.name}: its sheath starts the fault hotter than it may end it.`, 'study'); }
+  return out.filter((f, i) => out.findIndex(g => g.msg === f.msg) === i);
 }
 
 /* Everything the solver needs. */

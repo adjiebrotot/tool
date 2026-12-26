@@ -25,7 +25,7 @@ const app = window.CDS = { d: M.blank(), P: [], sel: null, cable: null, multi: [
 
 /* ---- Said in passing ---- */
 function toast(msg, kind, act) { const t = h('div', { class: 'cds-toast' + (kind ? ' cds-toast-' + kind : '') }, h('span', { class: 'cds-toast-msg', text: msg }), act ? h('button', { type: 'button', class: 'btn-secondary', text: act[0], onclick: () => { t.remove(); act[1](); } }) : null), box = $('cdsToasts'); while (box.children.length > 2) box.firstChild.remove(); box.append(t); requestAnimationFrame(() => t.classList.add('show')); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, act ? 7000 : 4200); }
-app.toast = toast; limits.say = m => toast(m, 'warn');
+app.toast = toast; app.crossed = () => app.d.crossings.length > 0 && (app.d.scene.type === 'buried' || app.d.scene.type === 'subsea'); limits.say = m => toast(m, 'warn');
 
 /* ---- The document and its history ---- */
 const undo = [], redo = [];
@@ -110,12 +110,12 @@ app.simulate = () => {
 function heard(m) {
   const r = app.run; if (!r || m.id !== r.id) return;
   if (m.step) { const T = { mesh: ['Making the mesh', 0.05], solve: ['Solving, pass ' + m.n, 0.2 + 0.6 * (1 - 1 / (1 + (m.n || 0) * 0.35))], fields: ['Drawing the fields', 0.85], day: ['Following the day', 0.9], emer: ['Following the overload', 0.9] }[m.step]; if (T) { r.text = T[0]; r.frac = T[1]; ask(); } return; }
-  app.run = null; if (m.error) { app.failed = m.findings ? 'The layout has to change first.' : 'This layout could not be solved: ' + m.error; if (m.findings) app.findings = m.findings; ask(); bar(); return; }
+  app.run = null; if (m.error) { app.failed = m.findings ? 'The layout has to change first.' : m.plain ? m.error : 'This layout could not be solved: ' + m.error; app.failIds = m.ids || null; if (m.findings) app.findings = m.findings; ask(); bar(); return; }
   app.res = { key: r.key, out: m.done }; app.field = new Field(m.done); app.stale = app.res.key !== app.key; app.opt.hour = m.done.day ? 18 : null; app.blocked = false; if (!phone()) setTab('res', true); app.refresh(); ask(); bar(); app.took = (performance.now() - r.at) / 1000; document.dispatchEvent(new CustomEvent('cds:done'));
 }
 app.hotIndex = () => { const k = app.res && app.res.out.rep.cables; if (!k) return 0; let b = 0; k.forEach((q, i) => { if (q.on && q.Tc > k[b].Tc) b = i; }); return b; };
 app.findingRow = f => h('button', { type: 'button', class: 'cds-find' + (f.sev === 'e' ? ' is-stop' : ''), text: f.msg, onclick: () => app.goTo(f.ids) });
-app.goTo = ids => { const id = (ids || []).map(i => i.includes('.') && !known(i) ? i.split('.')[0] : i), own = [...new Set(id)].filter(known); if (own.length > 1) app.setMulti(own); else if (own.length) app.setMulti(own); else if (ids && ids[0] === 'scene') setTab('scene'); else if (app.d.cables.some(c => c.id === ids?.[0])) { editor.open(ids[0]); return; } if (app.view === 'X') setView('lay'); };
+app.goTo = ids => { const id = (ids || []).map(i => i.includes('.') && !known(i) ? i.split('.')[0] : i), own = [...new Set(id)].filter(known); if (own.length > 1) app.setMulti(own); else if (own.length) app.setMulti(own); else if (ids && ids[0] === 'scene') setTab('scene'); else if (ids && ids[0] === 'study') setTab('sim'); else if (app.d.cables.some(c => c.id === ids?.[0])) { editor.open(ids[0]); return; } if (app.view === 'X') setView('lay'); };
 
 /* The card over a view with nothing to show: what to press, how far it is, or what stops it. */
 const askBox = $('cdsAsk'); let askKey = '';
@@ -127,7 +127,7 @@ function ask() {
   askBox.replaceChildren(...(show1 === 'run' ? [T(r.text + '…'), h('div', { class: 'cds-bar' }, h('i', { style: 'width:' + r.frac * 100 + '%' })), go('Cancel', () => stop(), 'btn-secondary')]
     : show1 === 'press' ? [T(app.stale ? 'The layout changed' : 'Press Simulate to see ' + want), app.stale ? P('Press Simulate to update ' + want + '.') : null, go('▶ Simulate', app.simulate)]
     : show1 === 'empty' ? [T('Nothing laid yet'), P('Take a cable from the left, or start from a ready layout.'), go('Quick start', () => app.openStart())]
-    : show1 === 'fail' ? [T(app.failed), go('Try again', app.simulate)] : [T('Fix this before a run'), h('ul', null, bad.slice(0, 6).map(f => h('li', null, app.findingRow(f)))), bad.length > 6 ? P('And ' + (bad.length - 6) + ' more, under Simulation.') : null]).filter(Boolean));
+    : show1 === 'fail' ? [T(app.failed), app.failIds ? go('Change its load', () => { app.goTo(app.failIds); setTab('props', true); }) : go('Try again', app.simulate)] : [T('Fix this before a run'), h('ul', null, bad.slice(0, 6).map(f => h('li', null, app.findingRow(f)))), bad.length > 6 ? P('And ' + (bad.length - 6) + ' more, under Simulation.') : null]).filter(Boolean));
 }
 
 /* ---- Views ---- */
@@ -145,7 +145,7 @@ app.optChanged = () => { stage.render(); save(); };
 /* The bar of a view: only what that view has. */
 let barKey = '';
 function bar() {
-  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'); sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.fresh(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X';
+  const o = app.opt, v = app.view, f = onField(), key = [v, f, JSON.stringify(o), !!app.run, f && !!app.res.out.day].join(); const sb = $('cdsSim'); sb.disabled = !!app.run; sb.classList.toggle('is-done', app.fresh()); sb.querySelector('.cds-sim-word').textContent = app.run ? 'Solving' : 'Simulate'; for (const b of document.querySelectorAll('[data-needs-run]')) b.disabled = !app.fresh(); for (const b of document.querySelectorAll('[data-export="png"], [data-export="svg"]')) b.disabled = v === 'X' && !app.crossed();
   if (key === barKey || document.activeElement && $('cdsViewbar').contains(document.activeElement) && document.activeElement.type === 'range') return; barKey = key;
   const sw = (k, t, tip) => h('label', { class: 'cds-roofs', title: tip || null }, h('span', { text: t }), h('span', { class: 'toggle-switch' }, (() => { const i = h('input', { type: 'checkbox', 'aria-label': t, 'data-opt': k }); i.checked = !!o[k]; i.addEventListener('change', () => { o[k] = i.checked; app.optChanged(); }); return i; })(), h('span', { class: 'toggle-track' }, h('span', { class: 'toggle-knob' }))));
   const pick = (k, t, l, tip) => { const s = h('select', { class: 'sel-sm', 'aria-label': t, 'data-opt': k }, l.map(([a, b]) => h('option', { value: a, text: b }))); s.value = String(o[k]); s.addEventListener('change', () => { o[k] = k === 'snap' && s.value === 'auto' ? 'auto' : +s.value; app.optChanged(); }); return h('label', { class: 'cds-snap', title: tip || null }, h('span', { text: t }), s); };
@@ -209,7 +209,7 @@ const menu = $('cdsExportMenu'), exBtn = $('cdsExport');
 function menuOpen(on) { menu.hidden = !on; exBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const r = exBtn.getBoundingClientRect(), a = $('cdsApp').getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(a.width - 300, r.right - a.left - 292)) + 'px'; menu.style.top = r.bottom - a.top + 8 + 'px'; const f = menu.querySelector('button:not(:disabled)'); if (f) f.focus(); } }
 exBtn.addEventListener('click', e => { e.stopPropagation(); menuOpen(menu.hidden); }); document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== exBtn) menuOpen(false); });
 menu.addEventListener('keydown', e => { const l = [...menu.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); l[(i + 1) % l.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); l[(i - 1 + l.length) % l.length].focus(); } else if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); exBtn.focus(); } });
-for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); else if (k === 'json') F.saveJSON(app.d); else { const u = await F.linkOf(app.d); try { await navigator.clipboard.writeText(u); toast('Link copied.'); } catch { prompt('Copy this link', u); } } } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
+for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if ((k === 'png' || k === 'svg') && app.view === 'X') await cross.file(k); else if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); else if (k === 'json') F.saveJSON(app.d); else { const u = await F.linkOf(app.d); try { await navigator.clipboard.writeText(u); toast('Link copied.'); } catch { prompt('Copy this link', u); } } } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
 $('cdsFootMore').addEventListener('click', () => { const f = $('cdsFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('cdsFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });
 
 /* ---- Ready layouts ---- */

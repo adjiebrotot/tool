@@ -128,7 +128,7 @@ Keys are applied in the order of the link, so a cable comes before a circuit tha
 `scene.type` is buried, air, tunnel or subsea. Set it before the other scene keys.
 
 JSON
-`json=<design>` replaces the whole design, in the form Save writes. Use it only when the keys cannot say it: cables at free positions, a backfill of any outline, or a daily load curve hour by hour. A qs before it is replaced. Write it compactly and leave out every setting that is at its default.
+`json=<design>` replaces the whole design, in the form Save writes. Use it only when the keys cannot say it: cables at free positions, or a backfill of any outline. A qs before it is replaced. Write it compactly and leave out every setting that is at its default.
 
 {"name":"<name>","cables":[<cable>,...],"circuits":[<circuit>,...],"parts":[<part>,...],"crossings":[<crossing>,...],"scene":{...},"study":{...}}
 
@@ -318,6 +318,8 @@ REFERENCE: CIRCUIT SETTINGS (circuit.<id>.<setting>)
 - minor.0: Minor section 1. number 1 to 5000, m; default 1
 - minor.1: Minor section 2. number 1 to 5000, m; default 1
 - minor.2: Minor section 3. number 1 to 5000, m; default 1
+- lf: Load factor, the load of a day. number 0.05 to 1; default 1
+- curve: Load of each hour instead of a load factor. 24 numbers from 00:00, separated by commas, in % of the highest or in any unit (45,42,40,40,42,50,65,80,90,95,96,95,92,90,90,92,95,100,98,92,82,70,60,50). lf and curve count with study.kind=day
 
 REFERENCE: PART SETTINGS (part.<id>.<setting>), BY TYPE
 

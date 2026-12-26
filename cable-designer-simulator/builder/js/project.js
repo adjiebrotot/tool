@@ -30,4 +30,17 @@ export async function viewFile(app, kind) {
   if (kind === 'svg') { download(new Blob([wrap(sel(a.innerHTML) + (last ? `<image width="${W}" height="${H}" href="${cv.toDataURL('image/png')}"/>` : '') + over)], { type: 'image/svg+xml' }), name + '.svg'); return; }
   const q = 2, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W * q; c.height = H * q; x.scale(q, q); x.drawImage(await picture(wrap(sel(a.innerHTML)), W, H), 0, 0, W, H); if (last) x.drawImage(cv, 0, 0, W, H); x.drawImage(await picture(wrap(over), W, H), 0, 0, W, H); const blob = await new Promise(ok => c.toBlob(ok, 'image/png')); download(blob, name + '.png');
 }
+/* Drawings of a panel, one under the other, as a file that stands on its own.
+   parts: [{ title, host }], where host holds the svg and, for a chart of several lines, its key. */
+export async function pictureOf(app, name, parts, kind) {
+  const css = await faces(), st = getComputedStyle(document.body), real = s => s.replace(/var\((--[\w-]+)\)/g, (_, v) => st.getPropertyValue(v).trim() || '#888'), esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), P = 18; let y = P, W = 0, out = '';
+  const all = parts.map(p => { const svg = p.host.querySelector('svg'), b = svg.viewBox.baseVal; W = Math.max(W, b.width + 2 * P); return { ...p, svg, w: b.width, h: b.height, key: [...p.host.querySelectorAll('.cds-key span')].map(q => [q.textContent, q.querySelector('i').style.background]) }; });
+  for (const p of all) {
+    out += `<text x="${P}" y="${y + 13}" class="t">${esc(p.title)}</text>`; y += 26; const c = p.svg.cloneNode(true); c.querySelector('[data-cross]')?.remove(); out += `<svg x="${P}" y="${y}" width="${p.w}" height="${p.h}" viewBox="0 0 ${p.w} ${p.h}">${new XMLSerializer().serializeToString(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`; y += p.h + 8;
+    let x = P; for (const [t, col] of p.key) { const w = t.length * 6.8 + 30; if (x > P && x + w > W - P) { x = P; y += 18; } out += `<rect x="${x}" y="${y + 6}" width="14" height="3" rx="1.5" fill="${col}"/><text x="${x + 20}" y="${y + 11}" class="k">${esc(t)}</text>`; x += w; } y += p.key.length ? 28 : 10;
+  }
+  const H = y + 14, sheet = real(`<rect width="${W}" height="${H}" fill="var(--panel)"/>${out}<text x="${W - P}" y="${H - 10}" text-anchor="end" class="m">tool.adjiebrotots.com</text>`), look = real(`${css}text{font-family:'DM Mono',monospace;font-size:10.5px;fill:var(--muted)}.t{font:700 14px 'DM Sans',sans-serif;fill:var(--text)}.k,.cds-xt.is-n{font-family:'DM Sans',sans-serif;font-size:12px;fill:var(--text)}.cds-xt.is-n{font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:3px}.cds-xt.is-b{font-size:12.5px;fill:var(--text)}.m{font-family:'DM Sans',sans-serif}.cds-axis,.cds-grid{stroke:var(--border)}.cds-grid{stroke-opacity:.7}.cds-mark{stroke:var(--text);stroke-opacity:.5;stroke-dasharray:4 3}`), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>${look}</style>${sheet}</svg>`, file = slug(app.d.name) + '-' + slug(name);
+  if (kind === 'svg') { download(new Blob([svg], { type: 'image/svg+xml' }), file + '.svg'); return; }
+  const q = 3, c = document.createElement('canvas'); c.width = W * q; c.height = H * q; c.getContext('2d').drawImage(await picture(svg, W, H), 0, 0, c.width, c.height); download(await new Promise(ok => c.toBlob(ok, 'image/png')), file + '.png');
+}
 export async function linkOf(d) { const p = await window.SharedShare.pack({ s: { d } }); return location.origin + location.pathname + '#open=design&s=' + p; }

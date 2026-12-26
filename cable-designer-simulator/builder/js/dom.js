@@ -26,7 +26,7 @@ export const show = (v, d = 1) => v === null || v === undefined || !Number.isFin
 const tip = t => t ? h('span', { class: 'tip-icon', 'data-tip': t, tabindex: '0', role: 'img', 'aria-label': 'About this field' }, '?') : null;
 const labelTip = (id, cls, label, t) => h('span', { class: 'cds-tw' }, h('label', { class: cls, for: id, text: label }), tip(t));
 const labelRow = (id, o, right) => h('div', { class: 'cds-lab' }, labelTip(id, 'field-label', o.label, o.tip), h('span', { class: 'cds-lab-fill' }), right || null);
-const resetBtn = (o, what) => h('button', { type: 'button', class: 'btn-bare cds-reset', title: 'Back to ' + what, 'aria-label': 'Back to the default for ' + o.label, onclick: () => o.onChange(null) }, '↺');
+const resetBtn = (o, what) => h('button', { type: 'button', class: 'btn-bare cds-reset', 'data-of': o.k, title: 'Back to ' + what, 'aria-label': 'Back to the default for ' + o.label, onclick: () => o.onChange(null) }, '↺');
 
 // Told when a typed number is held to its limits (the app shows it): limits.say(text)
 export const limits = { say: null };

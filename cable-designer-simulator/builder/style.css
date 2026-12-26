@@ -207,10 +207,21 @@ body.cds-modal-open { overflow: hidden; }
 .cds-dlg-close { min-width: 34px; height: 34px; }
 .cds-dlg-close .ico { width: 18px; height: 18px; }
 .cds-dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 1400px) {
+@media (max-width: 1535px) {   /* the name takes two lines from here down: its links move to the footer */
   .cds-brand-sub { display: none; }
   .cds-foot-own { display: inline; }
+}
+@media (max-width: 1400px) {
   .cds-viewbar { max-width: calc(100% - 24px); top: calc(var(--cds-dock-top) + 4px); }
+}
+/* One row of toolbar beside the name: its two lines keep their width. */
+@media (min-width: 1280px) and (max-width: 1400px) {
+  .cds-top { gap: 8px; }
+  .cds-brand { flex-shrink: 0; width: 150px; }
+  .cds-tb-text span { display: none; }
+  .cds-tb-text { padding: 0 8px; }
+  .cds-views .seg-btn { padding: 6px 7px; }
+  .cds-tb-sep { margin: 0 2px; }
 }
 @media (max-width: 1280px) {
   .cds-app { --cds-pal-w: 240px; --cds-side-w: 360px; }
@@ -396,6 +407,8 @@ body.cds-modal-open { overflow: hidden; }
 .cds-chart .cds-axis { stroke: var(--border); }
 .cds-chart .cds-grid { stroke: var(--border); stroke-opacity: .7; }
 .cds-chart .cds-mark { stroke: var(--text); stroke-opacity: .5; stroke-dasharray: 4 3; }
+.cds-chart-save { position: absolute; top: -8px; right: 0; min-width: 26px; height: 24px; padding: 0; font-size: 13px; color: var(--muted); border-radius: var(--radius-sm); }
+.cds-chart-save:hover { color: var(--accent-strong); background: var(--input-bg); }
 .cds-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: .76rem; color: var(--text); }
 .cds-key span { display: inline-flex; align-items: center; gap: 6px; }
 .cds-key i { width: 14px; height: 3px; border-radius: 2px; }
@@ -449,7 +462,7 @@ body.cds-modal-open { overflow: hidden; }
 .cds-cross [data-x] { cursor: move; }
 .cds-cross [data-turn] { cursor: grab; }
 
-@media (max-width: 1280px) { .cds-views .seg-btn { padding: 6px 9px; } }
+@media (max-width: 1279px) { .cds-views .seg-btn { padding: 6px 9px; } }
 @media (max-width: 860px) {
   .cds-ed-main { grid-template-columns: minmax(0, 1fr); }
   .cds-ed-tpl { display: none; }

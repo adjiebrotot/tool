@@ -6,6 +6,7 @@
      cross    crossings against a three-dimensional solution, by Fourier transform along the route
      time     daily and emergency studies against IEC 60853
      mesh     500 random scenes (mesh1 to mesh4: a quarter each): every one meshes, no sliver outside the cables, areas exact
+     edge     layouts with no rating: a current no cable survives, a cable over its limit when cold, a cable that cannot be made
      balance  heat in equals heat out, and small moves make small changes                              */
 
 import fs from 'node:fs';
@@ -124,6 +125,19 @@ for (const part of [1, 2, 3, 4]) if (on('mesh') || on('mesh' + part)) {
     try { const t1 = Date.now(), C = compile(doc), M = makeMesh(C.geo, C.opt), F = new Fem(M); slow = Math.max(slow, Date.now() - t1); let A = 0, m = 90; const cabR = new Set(C.regs.map((r, j) => r.obj === 'cable' ? j : -1)); for (let e = 0; e < F.nt; e++) { A += F.area[e]; if (!(F.area[e] > 0)) throw Error('an element of no area'); if (!cabR.has(F.r[e])) { const v = [0, 1, 2].map(j => [F.X[2 * F.T[6 * e + j]], F.X[2 * F.T[6 * e + j] + 1]]); for (let j = 0; j < 3; j++) { const [a, b, c] = [v[j], v[(j + 1) % 3], v[(j + 2) % 3]], q = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), (b[0] - a[0]) * (c[0] - a[0]) + (b[1] - a[1]) * (c[1] - a[1]))) * 180 / Math.PI; m = Math.min(m, q); } } } if (m < worst) { worst = m; bad1 = JSON.stringify({ circuits, parts, scene: doc.scene.type, l: doc.scene.layers }); } if (new Set(F.r).size < C.regs.length) { const miss = C.regs.filter((r, j) => !F.r.includes(j) && r.obj === 'cable'); if (miss.length) throw Error('lost region ' + miss[0].name); } area += A; } catch (e) { thrown++; if (thrown < 6) { console.log('   ', e.message, JSON.stringify({ circuits, parts, scene: doc.scene.type, l: doc.scene.layers, tun: doc.scene.tun.shape }).slice(0, process.env.SHOW ? 9999 : 700)); } }
   }
   yes(`${n} scenes meshed, ${skipped} turned away by the checks`, thrown === 0, thrown + ' failed'); console.log(`       smallest angle outside the cables ${worst.toFixed(2)} degrees, slowest ${slow} ms, ${((Date.now() - t0) / 1000).toFixed(0)} s in all`); if (process.env.SHOW) console.log(bad1);
+}
+
+if (on('edge')) {
+  head('edge'); const flat = (I, c = {}, sc = {}, st = {}) => ({ cables: [{ ...C132, ...c }], circuits: [circ({ form: 'flat', s: 250, load: I ? { mode: 'cur', I } : { mode: 'amp' } })], scene: sc, study: st }), why = d => { try { const o = run(d); return o.rep.circuits[0]; } catch (e) { return e; } };
+  const seen = [500, 1000, 1500, 1800].map(I => why(flat(I))); yes('a high current still settles, hotter each time', seen.every((c, i) => c.Tc > (i ? seen[i - 1].Tc : 20)), seen.map(c => c.Tc?.toFixed(1)).join(' '));
+  { const S = new Section(flat(1800)); S.steady([false], [1800]); S.steady([false], S.I); const r = S.report().cables.reduce((a, b) => b.Tc > a.Tc ? b : a); const again = new Section(flat(1800)); again.steady([false], [1800], { tol: 1e-5 }); ok('the long step lands where the short ones do', r.Tc, Math.max(...again.report().cables.map(k => k.Tc)), 5e-4, '°C'); }
+  for (const I of [2300, 3000, 20000]) { const e = why(flat(I)); yes(`${I} A is refused in words, with no figures`, e.plain && /cannot settle at/.test(e.message), e.message || 'ran'); }
+  for (const [n, d] of [['soil hotter than the limit', flat(0, { lim: { c: 30 } }, { tSoil: 35 })], ['jacket limit at the soil temperature', flat(0, { lim: { s: 20 } }, { tSoil: 20 })]]) { const c = why(d); yes(n + ': it carries nothing, and the run goes on', c.I === 0 && c.stuck && Number.isFinite(c.Tc), c.message || c.Tc.toFixed(1)); }
+  { const e = why(flat(0, { U: 800, ins: { ...C132.ins, tan: 0.2, eps: 20 } })); yes('dielectric loss alone past 600 °C is refused in words', e.plain, e.message); }
+  { const two = { cables: [C132, { ...C132, id: 'b', lim: { c: 25 } }], circuits: [circ({ x: -1 }), circ({ id: '2', cable: 'b', x: 1 })], scene: { tSoil: 24 } }, o = run(two).rep.circuits; yes('beside one that can carry nothing, the other keeps its rating', o[0].I > 500 && o[1].I === 0, o.map(c => c.I.toFixed(0)).join(' ')); }
+  const said = d => check(fillDoc(d)).filter(f => f.sev === 'e').map(f => f.msg);
+  { const m = said(flat(0, { con: { mat: 'cu', area: 630, shape: 'hollow', di: 45, d: 20 } })); yes('a duct wider than its conductor is one finding', m.length === 1 && /as wide as the conductor/.test(m[0]), m.join(' | ')); }
+  yes('a fault that ends colder than it starts is a finding', /hotter than it starts/.test(said(flat(0, {}, {}, { kind: 'sc', ti: 250, tf: 50, tsc: 1 })).join())); yes('and the usual fault is not', !said(flat(0, {}, {}, { kind: 'sc', tsc: 1 })).length);
 }
 
 if (on('balance')) {

@@ -54,7 +54,7 @@ export function createInspector(app, el) {
   }
   /* Redrawn after the change that asked for it, so that Tab has reached the next field first. */
   const F = { props, scene, sim }; let due = new Set(), timer = 0;
-  function keep(box, f) { const a = document.activeElement, k = a && box.contains(a) ? a.dataset.k || a.closest('[data-k]')?.dataset.k : null, val = a && a.dataset ? a.dataset.val : null, top = box.parentElement.scrollTop; f(); if (k) { const q = [...box.querySelectorAll('[data-k]')].find(z => z.dataset.k === k), t = q && (val ? q.querySelector(`[data-val="${val}"]`) : q); if (t) { t.focus({ preventScroll: true }); if (t.select && t.type !== 'checkbox') t.select(); } } box.parentElement.scrollTop = top; }
+  function keep(box, f) { const a = document.activeElement, k = a && box.contains(a) ? a.dataset.of || a.dataset.k || a.closest('[data-k]')?.dataset.k : null, val = a && a.dataset ? a.dataset.val : null, top = box.parentElement.scrollTop; f(); if (k) { const q = [...box.querySelectorAll('[data-k]')].find(z => z.dataset.k === k), t = q && (val ? q.querySelector(`[data-val="${val}"]`) : q); if (t) { t.focus({ preventScroll: true }); if (t.select && t.type !== 'checkbox') t.select(); } } box.parentElement.scrollTop = top; }
   const draw = k => keep(el[k], () => { el[k].replaceChildren(...F[k]().filter(Boolean)); });
   function render(now) { if (now) { clearTimeout(timer); timer = 0; draw(app.tab() in F ? app.tab() : 'props'); return; } due.add(app.tab()); if (!timer) timer = setTimeout(() => { timer = 0; const l = [...due]; due = new Set(); for (const k of l) if (k in F && k === app.tab()) draw(k); }, 0); }
   return { render };

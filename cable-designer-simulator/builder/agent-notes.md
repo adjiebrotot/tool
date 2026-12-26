@@ -113,7 +113,7 @@ Keys are applied in the order of the link, so a cable comes before a circuit tha
 
 ## Json
 
-`json=<design>` replaces the whole design, in the form Save writes. Use it only when the keys cannot say it: cables at free positions, a backfill of any outline, or a daily load curve hour by hour. A qs before it is replaced. Write it compactly and leave out every setting that is at its default.
+`json=<design>` replaces the whole design, in the form Save writes. Use it only when the keys cannot say it: cables at free positions, or a backfill of any outline. A qs before it is replaced. Write it compactly and leave out every setting that is at its default.
 
 {"name":"<name>","cables":[<cable>,...],"circuits":[<circuit>,...],"parts":[<part>,...],"crossings":[<crossing>,...],"scene":{...},"study":{...}}
 
