@@ -17,8 +17,23 @@ const hangs = p => { const all = solid(p), at = all.filter(dial).map(q => box([q
 {
   const both = make(T, {}), a = make(T, { sides: 'a', es: 'none' }), b = make(T, { sides: 'b' });
   assert.deepEqual([both, a, b].map(p => solid(p).filter(port).length), [6, 3, 3], 'a view port a pole at each disconnector');
-  E(a.term[1].a[2] > a.term[1].b[2] + 0.5 && b.term[1].b[2] > b.term[1].a[2] + 0.5, 'the end without a switch is lower');
+  E(a.term[1].a[2] > a.term[1].b[2] + 0.35 && b.term[1].b[2] > b.term[1].a[2] + 0.35, 'the end without a switch is lower');
   near(both.term[1].a[2], both.term[1].b[2], 1e-9);
+}
+// Its defaults beside published figures
+{
+  const at = kv => { const p = make(T, {}, kv), t = p.term, foot = Math.min(...solid(p).filter(q => q.k === 'ins').map(q => q.p[2])); return { p, foot, h: t[1].a[2], long: t[1].b[0] - t[1].a[0], phase: t[2].a[1] - t[1].a[1] }; };
+  /* Hybrid modules, GSCH002 ed. 08 (Enel group, 2026), Annex C: the bushings' feet 2.25 m up or more, the terminals 3.8 m up at
+     most at 72.5 kV, 3.8 to 4.7 m at 145 kV and 6.0 m at most at 245 kV, and 0.89, 1.725 and 2.475 m apart or more along the bay */
+  for (const [kv, lo, hi, apart] of [[66, 0, 3.8, 0.89], [132, 3.8, 4.7, 1.725], [220, 0, 6, 2.475]]) { const v = at(kv); E(v.foot >= 2.25 && v.h >= lo && v.h <= hi && v.long >= apart, `${kv} kV: ${[v.foot, v.h, v.long].map(q => q.toFixed(2))}`); }
+  // (the same table's 4.7 m for the 170 kV module too: its longer bushings stand 0.1 m over it here)
+  E(at(150).h < 4.8, '170 kV: the terminals');
+  // Arcing distance 1.304 m at 145 kV and 1.633 m at 170 kV (PASS M0 operation manual, ABB 2013): the insulator is longer
+  E(make(T, {}, 132).P.bushL > 1.304 && make(T, {}, 132).P.bushL < 1.5 && make(T, {}, 150).P.bushL > 1.633);
+  // An insulator of the 420 kV PASS M0S is 3.6 m long (ABB Review 3/2015, p. 45)
+  near(make(T, {}, 400).P.bushL, 3.6);
+  // 2270 kg, PASS M0 145 to 170 kV (ABB declaration EPD I - ANPA - 2); 10 689 kg, PASS M0S 245 kV (Hitachi Energy, EPDItaly)
+  near(hybMass(145), 2270, 50); near(hybMass(170), 2270, 50); near(hybMass(245), 10689, 50);
 }
 // swA, swB, earthB: the position each drive shows; state: the breaker's own window
 {
@@ -86,5 +101,5 @@ for (const kv of [66, 132, 220, 400]) { const p = make(T, {}, kv); E(2 * p.term[
   assert.equal(u.map(e => e.type + (e.bus ? '*' : '')).join(' '), 'ds* cb ct ds es sa'); E(u.filter(e => e.of).every(e => e.id === 'm'));
   assert.equal(clash({}), null); assert.equal(clash({ earthB: 'closed' }), 'line'); assert.equal(clash({ earthB: 'closed', swB: 'open' }), null);
   assert.equal(clash({ swA: 'closed', swB: 'earthed' }), 'bus'); assert.equal(clash({ swB: 'earthed', state: 'open' }), null);
-  E(hybMass(72.5) < hybMass(145) && hybMass(145) < hybMass(245) && hybMass(245) < hybMass(420), 'mass');
+  E(hybMass(72.5) < hybMass(145) && hybMass(170) < hybMass(245) && hybMass(245) < hybMass(420), 'mass');
 }

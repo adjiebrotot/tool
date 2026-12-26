@@ -32,7 +32,7 @@
 
 import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, PLINTH, pad, anchors, riser, cabinet } from './common.js';
-import { DT_BUSH, gasMonitor, mechCab } from './breakers.js';
+import { gasMonitor, mechCab } from './breakers.js';
 import { tank, tankR, shaft, head, bushR, cabH } from './breaker-dead-tank.js';
 import { rounded, cross } from '../geo.js';
 import { rrect, lug, plate, steel, gusset, upn, heb } from './shapes.js';
@@ -45,6 +45,10 @@ const along = (p, d, L) => p.map((v, i) => v + d[i] * L);
 const hose = (p, n = 2) => (n ? hose([p[0], ...p.slice(1).flatMap((b, i) => { const a = p[i], at = f => a.map((v, j) => v + (b[j] - v) * f); return [...(i ? [at(0.25)] : []), ...(i < p.length - 2 ? [at(0.75)] : [])]; }), p[p.length - 1]], n - 1) : p);
 
 /* ---- Its sizes ----------------------------------------------------------------------------------- */
+// By Um, m: a bushing (its insulator a little over the arcing distance), a switch's housing, the tank's axis over ground
+const BUSH = [[36, 0.55], [72.5, 0.75], [145, 1.4], [170, 1.65], [245, 2.0], [362, 2.95], [420, 3.6], [550, 4.0]];
+const HOUSE = [[72.5, 0.34], [145, 0.42], [170, 0.42], [245, 0.7], [420, 0.95], [550, 1.2]];
+const AXIS = [[170, 1.7], [245, 2.1], [420, 2.45], [550, 2.75]];
 // Ring cores on a neck, as the list of them says
 export const coresIn = P => Math.max(1, Math.min(5, String(P.cores || '').split(',').filter(s => s.trim()).length));
 const two = c => c.Um > 420;                                                 // breaks in series, in a longer tank
@@ -54,7 +58,7 @@ const two = c => c.Um > 420;                                                 // 
 export function geom(P, c) {
   const t = P.tilt * RAD, r = tankR(P, c), F = r + 0.038, any = hasCt(P, 'a') || hasCt(P, 'b');
   const Rn = Math.min(0.13 + 0.0002 * c.Um, r * 0.72), Rct = any ? 0.24 + 0.0005 * c.Um : Rn + 0.07, Rds = 0.15 + 0.0006 * c.Um;
-  const Lct = any ? 0.14 + 0.08 * coresIn(P) : 0.12, Lds = 0.42 + 0.0024 * c.Um, foot = bushR(P).I, Rb = Math.min(foot.r, foot.rc * 1.22) * bushR(P).tp[0];
+  const Lct = any ? 0.14 + 0.08 * coresIn(P) : 0.12, Lds = interp(HOUSE, c.Um)[0], foot = bushR(P).I, Rb = Math.min(foot.r, foot.rc * 1.22) * bushR(P).tp[0];
   // (the housings' lower rims clear the tank's end flange however far they lean)
   const u0 = Math.max(r + 0.1, (F + 0.03 + Rct * Math.sin(t)) / Math.cos(t));
   const sep = Math.max(0.35 + 0.0026 * c.Um, 2 * (Math.max(Rct, Rds, Rb + 0.05) * Math.cos(t) - u0 * Math.sin(t)) + 0.1);
@@ -258,8 +262,8 @@ function saddle(g, x, y, zt, r, zb, bh, bw, lean) {
   void D;
 }
 
-// Its mass, three poles on their frame, kg: about 2 t at 145 kV, 10.7 t at 245 kV (makers' figures); above, an estimate
-export const hybMass = Um => Math.round(interp([[72.5, 1700], [145, 2100], [245, 10700], [420, 17000]], Um)[0] / 100) * 100;
+// Its mass, three poles on their frame, kg: 2270 for the 145 to 170 kV module, 10 689 at 245 kV (makers' declarations). At 72.5 and 420 kV judged
+export const hybMass = Um => Math.round(interp([[72.5, 1700], [145, 2270], [170, 2270], [245, 10690], [420, 17000]], Um)[0] / 100) * 100;
 
 def({
   type: 'hyb', name: 'Hybrid switchgear module', short: 'Hybrid module', group: 'switch', desig: 'Q0', role: 'series', kind: 'bay', oneFrame: true, tieHalf,
@@ -280,7 +284,7 @@ def({
     { k: 'frame', label: 'Poles', opts: [['common', 'Common frame'], ['pole', 'A frame per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
     { k: 'mech', label: 'Breaker drive', opts: [['common', 'One for three poles'], ['pole', 'One per pole']], def: c => c.Um <= 170 ? 'common' : 'pole', when: P => P.frame !== 'pole', tipOpts: { pole: 'needed for single-pole reclosing.' } },
     MAT,
-    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(DT_BUSH, c.Um)[0]), tip: 'A little over the strike distance to ground.' },
+    { k: 'bushL', label: 'Bushing length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => r2(interp(BUSH, c.Um)[0]), tip: 'A little over the strike distance to ground.' },
     { k: 'tilt', label: 'Bushing tilt', unit: '°', min: 12, max: 35, step: 1, def: () => 18, tip: 'Of each bushing from the pole\'s upright, along the bay.' },
     { k: 'pp', label: 'Pole spacing', unit: 'm', min: 0.75, max: 6, step: 0.05, def: (c, P) => { const G = geom(P, c); return r2(Math.ceil(Math.max(G.ppMin, c.p - (G.a.w + G.b.w) / 4) * 20 - 1e-6) / 20); }, when: P => P.frame !== 'pole', tip: 'Of the tanks, closer than the yard\'s phase spacing.' },
     { k: 'lean', label: 'Outer pole lean', unit: '°', min: 0, max: 35, step: 0.5, def: (c, P) => {
@@ -288,7 +292,7 @@ def({
       const G = geom(P, c), k = ((c.p || P.pp) - Math.max(P.pp, G.ppMin)) / ((G.a.w + G.b.w) / 2);
       return k <= 0 ? 0 : Math.min(35, Math.round(Math.asin(Math.min(0.57, k)) / RAD * 2) / 2);
     }, when: P => P.frame !== 'pole', tip: 'Of the whole pole, to bring its terminals to the yard\'s phase spacing.' },
-    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1.7, max: 6, step: 0.05, def: c => r2(Math.round((2 + 0.0025 * c.Um) * 20) / 20) },
+    { k: 'tankZ', label: 'Tank axis height', unit: 'm', min: 1.5, max: 6, step: 0.05, def: c => r2(Math.round(interp(AXIS, c.Um)[0] * 20) / 20) },
   ],
   len: (P, c) => 2 * reach(P, c) + 0.1,
   build(P, ctx) {
@@ -391,13 +395,17 @@ def({
       }
       if (xl) for (const q of [-yc, yc]) ties(g, [-xl, q], [xl, q], rc, PLINTH + 0.4, zh - 0.12);
       riser(g, xs[xs.length - 1] + rc + 0.01, yc, 0.7); riser(g, xs[0] - rc - 0.01, -yc, 0.7, -1);
-      const w = xl ? Math.max(0.9, 2 * xl - 0.2) : 0.85, d = 0.45, yk = yc + rc + 0.1, ye = yk + d / 2;
-      if (xl) for (const zz of [zc + hc * 0.16, zc + hc * 0.84]) D.box(0, yc + rc + 0.03, zz - 0.04, 2 * xl + 0.14, 0.06, 0.08, 'galv');
-      lcc(0, ye, w, d, hc, zc, { y: yc + rc - 0.01, xs: xl ? [-w / 2 + 0.1, w / 2 - 0.1] : [0] });
+      /* The control cabinet stands past the end of the beam, clear of the outer tank over it: on two legs
+         of its own, tied to the beam by a bracket */
+      const w = xl ? 2 * xl + 0.3 : 0.85, d = 0.45, h = Math.min(1.15, zr + 0.5 - 0.45), z = 0.45, yk = half + 0.16, ye = yk + d / 2, zi = zr - tw / 2;
+      for (const x of xs) { D.box(x, (half + yk) / 2 - 0.03, zb - bh, bw * 0.7, yk - half + 0.1, 0.06, 'galv'); }
+      for (const s of [-1, 1]) { pad(g, s * (w / 2 - 0.06), ye, 0.34, PLINTH); D.box(s * (w / 2 - 0.06), ye, PLINTH, 0.18, 0.18, 0.015, 'steel'); D.box(s * (w / 2 - 0.06), ye, PLINTH + 0.015, 0.07, 0.07, z - PLINTH - 0.015, 'galv'); }
+      mechCab(g, 0, ye, z, w, d, h, [0, 1], null);
+      pipes(0, ye, z);
       for (const s of [-1, 1]) {
         trough(s * xt, -half, half);
-        const xi = s * Math.min(xt, w / 2 - 0.1), z1 = zc + hc + 0.12;
-        D.tube(Math.abs(xi - s * xt) < 0.02 ? [[xi, ye, zr - tw / 2], [xi, ye, zc + hc]] : hose([[s * xt, ye, zr - tw / 2], [s * xt, ye, z1], [xi, ye, z1], [xi, ye, zc + hc]], 1), 0.026, 'galv');
+        const xi = s * Math.min(xt, w / 2 - 0.1);
+        D.tube(Math.abs(xi - s * xt) < 0.02 ? [[xi, half - 0.03, zi], [xi, yk + 0.02, zi]] : hose([[s * xt, half - 0.03, zi], [s * xt, half + 0.07, zi], [xi, half + 0.09, zi], [xi, yk + 0.02, zi]], 1), 0.026, 'galv');
       }
     }
     /* The conduits: from each CT box, each switch's drive and the breaker's, round the outside of the
