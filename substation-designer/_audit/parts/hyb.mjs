@@ -4,6 +4,10 @@ import { assert, make, solid, box, near, loose, CLASSES } from './lib.mjs';
 import { geom, coresIn, hybMass } from '../../builder/js/parts/hybrid-module.js';
 import { devices, unfold, clash, busBehind, nearOf } from '../../builder/js/hybrid.js';
 import { safety } from '../../builder/js/classes.js';
+import { generate, TEMPLATES } from '../../builder/js/generator.js';
+import { addEquipment, setBars } from '../../builder/js/edit.js';
+import { layout } from '../../builder/js/layout.js';
+import { runChecks } from '../../builder/js/checks.js';
 
 const E = (v, m) => assert.ok(v, m), T = 'hyb', MADE = [66, 110, 132, 220, 275, 330, 400];
 const n = (P, f, kv = 132) => solid(make(T, P, kv)).filter(f).length;
@@ -127,4 +131,18 @@ for (const kv of [66, 132, 220, 400]) { const p = make(T, {}, kv); E(2 * p.term[
   assert.equal(busBehind({ ...m2, bus: 'b1' }, bay2, y2), null); assert.equal(busBehind({ ...m2, bus: 'b1' }, { ...bay2, side: -1 }, y2).id, 'b2');
   assert.equal(clash({ bars: 'two', swA: 'open', swC: 'closed', swB: 'earthed' }), 'bus'); assert.equal(clash({ bars: 'two', swA: 'open', swC: 'open', swB: 'earthed' }), null);
   E(hybMass(72.5) < hybMass(145) && hybMass(170) < hybMass(245) && hybMass(245) < hybMass(420), 'mass');
+}
+// In a double busbar bay: its second busbar bushing takes the two busbar disconnectors' place and gives it back as it was
+{
+  const d = generate({ ...TEMPLATES.find(t => t.id === 'dbb150').o, cables: 0 }), told = () => runChecks(layout(d), d).filter(r => r.sev === 'error' || /^hyb-|^isolate|^phase|^earth/.test(r.code)).map(r => r.title);
+  for (const kind of ['line', 'tx']) {
+    const bay = () => d.yards[0].bays.find(b => b.kind === kind), say = () => bay().eq.map(e => [e.type, e.bus || '', e.x, e.desig, JSON.stringify(e.P)].join(' ')).sort();
+    addEquipment(d, bay().id, T, {});
+    const was = say(), m = bay().eq.find(e => e.type === T).id;
+    setBars(d, m, 'two');
+    assert.deepEqual([bay().eq.filter(e => e.type === 'ds').length, unfold(bay(), d.yards[0]).filter(e => e.type === 'ds' && e.bus).length], [0, 2], kind);
+    const R = layout(d).els[m]; for (const t of R.term) E(t.c, kind + ': a bushing to the rear busbar');
+    assert.deepEqual(told(), [], kind);
+    setBars(d, m, 'one'); assert.deepEqual(say(), was, kind + ': back as it was');
+  }
 }
