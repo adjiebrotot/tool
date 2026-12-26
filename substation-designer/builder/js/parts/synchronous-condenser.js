@@ -7,25 +7,44 @@
    unit's auxiliary transformer; then the machine, its shaft along x with the flywheel at the transformer's
    end, in a hall or outdoors; and at -x the door the rotor comes out by. A three tube isolated phase bus
    runs over all of it. The electrical rooms lean on the hall's -y side and the dry coolers stand along +y.
-   That is how Siemens Energy draws its standard plant (Grid Stability brochure, 2023) and how the plants at
-   Robertstown, Puessi and Kiisa stand.
+   That is how Siemens Energy draws its standard plant (Grid Stabilization brochure, December 2023) and how
+   the plants at Robertstown, Puessi and Kiisa stand.
 
    What the ratings shape, and from which figures:
-     machine    125 Mvar, four poles: 8 m long, over 5 m tall, over 170 t (ElectraNet, Davenport); 60 Mvar:
-                111 t (SKM's machine data). The rest in proportion. Two poles make it longer and slimmer
-                (cylindrical rotor), more poles shorter and wider. Hydrogen puts it in a round pressure hull.
-     voltage    11 to 20 kV: 12 kV at 120 Mvar (Buronga), 15 kV at 210 (Bakersfield), 18 kV at 330 (Andritz)
-     flywheel   E = m v2 / 4 for a solid disc. The rim runs at up to 300 m/s for a forging at 3000 rev/min and
-                260 m/s for discs at 1500, near the discs of 3.5 m or so in Andritz's drawing, and slower for a
-                small one, which is kept 0.3 times as wide as its radius. It turns in a
-                vacuum or in air in a round steel casing between two bearings.
-     cooling    about 1.3 % of the rating as heat, 70 kW to a dry cooler's fan, up to 2 x 9 fans to a V-type
-                unit (Siemens). Open air cooling takes filters and ducts in their place.
+     machine    two poles, about 300 Mvar: 13 x 4 x 4 m and 360 t at Hoheneck, 13 x 4.6 x 5.69 m and 268 t at
+                Oberottmarshausen (Amprion); 125 Mvar: about 170 t (ElectraNet's four, ABC News 2021).
+                Four poles, 60 MVA: 111 t (SKM, Synchronous Condenser Machine Data). Eight poles, 120 MVA at
+                750 rev/min: the lower half 110 t, the rotor 85 t (Transgrid, Buronga); 250 MVA: two halves of
+                150 t (Ararat); its square housing, higher than it is wide, after the drawing and the photo of
+                Buronga in Andritz's brochure (2026). The rest in proportion; the length and width with four
+                poles and all of a machine with six are judged between these.
+     poles      four or six up to 100 Mvar, two above (GE's talk at ERCOT, 2013; ABB's four pole range ends at
+                85 MVA). Eight at 120 to 250 MVA are Andritz's.
+     voltage    13.8 kV from +25 to +175 Mvar and 18 kV at +332 (GE), 15.0 at 210 MVA and 18.0 at 330 (Andritz),
+                up to 20 kV at +500 (Siemens Energy)
+     flywheel   E = m v2 / 4 for a solid disc. Its rim at up to 325 m/s for a forging at 3000 rev/min gives
+                Moneypoint's 130 t for about 3500 MWs and the length of Robertstown's, just under 6 m (Siemens
+                Energy); 200 m/s for discs at 1500 and less gives Lister Drive's 40 t (ABB and Statkraft) and
+                the 5 m or so of Andritz's drawing. In a vacuum at 3000 rev/min, in air below that.
+     cooling    about 1.3 % of the rating as heat (0.7 to 1.1 % ABB, 1.6 % GE, 1 to 2 % with the auxiliaries in
+                ARENA's report of 2023), up to 2 x 9 fans to a V-type unit (Siemens). 70 kW to a fan is judged.
+                Room for the coolers' air: 1.5 m to a wall, 3 m between rows, 1.8 m from end to end (Evapco,
+                eco-Air layout bulletin 320-E, V configuration); at Cilfynydd the rows are drawn as far apart.
+                Hydrogen is made from about 200 Mvar (GE, NTPC), and air does up to 330 MVA (Andritz).
+     screen     along the coolers' far side, solid and absorbing toward them, 0.5 to 0.7 m over their top
+                (Cilfynydd: 4.3 to 4.5 m beside coolers of 3.8 m; Sweco, acoustic report C01, 2025). It stands
+                2.5 m off, the least distance to a wall for units of 2 x 8 and 2 x 9 fans in Kaltra's Mistral-W
+                manual, more than Evapco's 1.5 m because it is higher than the fans.
+     bus        diameter and spacing by the current: AZZ Calvert's isolated phase bus, 3500 to 20 000 A
      hall       Hurlie (SSEN Transmission): eaves 12.8 m, a 6 degree portal roof, a hall 18.8 m wide beside
-                rooms on two floors; Wexford 450 m2 and 13.1 m; Kellistown 12.15 m; Kildare 540 m2 and 10 m.
-     outdoors   Tucuma (Andritz, 165 MVA) and the solar farms at Finley and Darlington Point (ABB)
-   The step-up transformer is star to delta (YNd1, ElectraNet's specification), its LV bushings inside the
-   bus's enclosures. IEC 60034-1 and 60034-3, IEEE C50.12 and C50.13; the fire separation G of IEC 61936-1. */
+                rooms on two floors; Moffat: 30 x 20 m, 13 m to the ridge; Irish ones 450 to 504 m2 and 12 to
+                14 m high (An Bord Pleanala's reports)
+     fire       a wall between the transformer and the hall at Moffat, Cilfynydd (9 m) and Puessi; none at
+                Hurlie, where it stands about 35 m off. So both are offered.
+     outdoors   Tucuma (Andritz, 165 MVA, open air) and the solar farms at Finley and Darlington Point (ABB)
+   Judged, with no figure found: the transformer 1.15 times the machine's rating (Buronga's are 1.0) and star
+   to delta, the platform's and the auxiliary transformer's sizes, the crane's place, the aisles.
+   IEC 60034-1 and 60034-3, IEEE C50.12 and C50.13; the fire separation G of IEC 61936-1. */
 
 import { place, roundedRun } from '../geo.js';
 import { Detail, bolts, boltCircle, placard, dial, gland, hatch } from './detail.js';
@@ -37,12 +56,16 @@ import { fireWallGeom } from './fire-wall.js';
 import { TIP } from './cooling.js';
 import { clamp, swing, circle, panel } from './buildings.js';
 import './power-transformer.js';
+import './noise-wall.js';
 
 const UP = [0, 0, 1], X = [1, 0, 0], Y = [0, 1, 0], PH = [-1, 0, 1];
 const FL = 0.15;                 // the hall's floor over finished ground
 const TW = 0.12;                 // a clad wall: sheet, insulation and liner
 const LP = 5.2;                  // the breaker's platform, along the bus
 const APRON = 1.2;
+const CW = 2.3, CH = 2.35;       // a dry cooler's width and height
+const SIDE = 1.5, ROW = 3, END = 1.8;   // room for its air: to the hall's wall, to the next row, from end to end (Evapco)
+const AIR = 2.5, OVER = 0.6;     // the noise screen: off the coolers (Kaltra, units of 2 x 8 and 2 x 9 fans) and over their top
 const PITCH = Math.tan(6 * Math.PI / 180);
 const half = v => Math.ceil(v * 2 - 1e-9) / 2;
 const flat = q => { if (q) q.only2d = true; return q; };                     // the drawings' plain shape
@@ -55,7 +78,7 @@ const lie = q => { if (q) q.noWalk = true; return q; };                      // 
 const MACHINE_KV = 27;
 export const ownTx = P => P.tr !== 'none' || P.hv > MACHINE_KV;
 export const machineKv = P => ownTx(P) ? P.ug : P.hv;
-const typicalKv = q => q <= 30 ? 11 : q <= 100 ? 13.8 : q <= 200 ? 15 : q <= 350 ? 18 : 20;
+const typicalKv = q => q <= 30 ? 11 : q <= 175 ? 13.8 : q <= 300 ? 15 : q <= 400 ? 18 : 20;
 export const syAmps = P => P.mvar * 1000 / (Math.sqrt(3) * machineKv(P));
 export const syRpm = (P, hz = 50) => 120 * hz / +P.poles;
 // Its line in the equipment schedule
@@ -66,30 +89,31 @@ export function sySpec(P) {
 }
 
 /* The machine: L over its bearings, Lb the frame, W, Hf the frame and H the top of the coolers over its feet,
-   hs the shaft over them, t its mass */
+   hs the shaft over them and rs its radius, t its mass. At 125 Mvar, by its poles: the length, width and
+   height (m), the shaft's radius, the mass (t); `tall` for the frame and coolers of a slow one in one housing. */
+const AT125 = { 2: [10, 3.4, 4.3, 0.17, 187], 4: [8, 3.9, 5.1, 0.17, 170], 6: [7, 4.7, 6.4, 0.25, 230], 8: [6.4, 5.5, 8.1, 0.33, 300] };
 export function syMachine(P) {
-  const q = P.mvar / 125, two = +P.poles === 2, h2 = P.cool === 'h2';
-  const long = { 2: 1.25, 4: 1, 6: 0.88, 8: 0.8 }[P.poles], wide = { 2: 0.87, 4: 1, 6: 1.1, 8: 1.18 }[P.poles];
-  const L = r2(8 * Math.pow(q, 0.33) * long * (h2 ? 0.95 : 1)), W = r2(3.9 * Math.pow(q, 0.22) * wide);
-  const hood = !two && !h2, H = r2(h2 ? W + 0.15 : (two ? 3.9 : 5.1 * wide) * Math.pow(q, 0.22)), Hf = hood ? r2(H * 0.66) : H;
-  return { L, Lb: r2(L * 0.66), W, H, Hf, hs: r2(h2 ? W / 2 + 0.15 : hood ? H * 0.33 : H * 0.46), hood, two, h2, t: Math.round(170 * Math.pow(q, 0.6) * (two ? 1.25 : 1) * (h2 ? 0.95 : 1)) };
+  const q = P.mvar / 125, two = +P.poles === 2, tall = +P.poles > 4, h2 = P.cool === 'h2', [l, w, h, s, m] = AT125[P.poles];
+  const L = r2(l * Math.pow(q, 0.33) * (h2 ? 0.95 : 1)), W = r2(w * Math.pow(q, 0.22));
+  const hood = !two && !h2, H = r2(h2 ? W + 0.15 : h * Math.pow(q, 0.22)), Hf = hood ? r2(H * (tall ? 0.72 : 0.66)) : H;
+  return { L, Lb: r2(L * 0.66), W, H, Hf, hs: r2(h2 ? W / 2 + 0.15 : hood ? H * 0.33 : H * 0.46), rs: r2(s * Math.pow(q, 0.25)), hood, two, tall: tall && !h2, h2, t: Math.round(m * Math.pow(q, 0.6) * (h2 ? 0.95 : 1)) };
 }
 /* The flywheel for its stored energy: r its radius and w its width (m), t its mass, rc and lc its casing's
-   radius and length, L with its two bearings. Null for none. */
+   radius and length, xb its bearings from its middle, L all of it. Null for none. */
 export function syFly(P) {
   if (!(P.mws > 0)) return null;
-  const om = 2 * Math.PI * 50 / (P.poles / 2), e = P.mws * 1e6 / (0.25 * 7850 * Math.PI * om * om);           // r4 w
-  const r = r2(clamp(Math.pow(e / 0.3, 0.2), 0.5, Math.min(2, (+P.poles === 2 ? 300 : 260) / om))), w = Math.max(0.1, e / r ** 4), lc = r2(w + 0.5);
-  return { r, w, t: Math.round(7850 * Math.PI * r * r * w / 1000), rc: r2(r + 0.18), lc, L: r2(lc + 1.3) };
+  const two = +P.poles === 2, om = 2 * Math.PI * 50 / (P.poles / 2), e = P.mws * 1e6 / (0.25 * 7850 * Math.PI * om * om);           // r4 w
+  const r = r2(clamp(Math.pow(e / (two ? 1.8 : 0.3), 0.2), 0.5, (two ? 325 : 200) / om)), w = Math.max(0.1, e / r ** 4), lc = r2(w + 0.5), end = two ? 1.75 : 0.5 + 0.6 * r;
+  return { r, w, t: Math.round(7850 * Math.PI * r * r * w / 1000), rc: r2(r + 0.18), lc, xb: r2(lc / 2 + end * 0.6), L: r2(lc + 2 * end) };
 }
 // The three phase bus: each tube's diameter and how far apart they are
-export function syBus(P) { const de = r2(clamp(0.34 + syAmps(P) * 0.00006, 0.5, 0.95)); return { de, S: r2(Math.max(de + 0.28, 0.8)) }; }
+export function syBus(P) { const de = r2(clamp(0.44 + syAmps(P) * 0.000035, 0.5, 1.2)); return { de, S: r2(Math.max(de * 1.5, 0.8)) }; }
 // The dry coolers: fans in all, and the units they make on a side `len` long, in rows
 export function syCoolers(P, len) {
   if (P.cool === 'air') return { fans: 4, units: 1, n: 2, row: 1, rows: 1, len: 2.9 };     // (the lube oil's own)
   const want = Math.max(2, Math.ceil((13 * P.mvar + 0.1 * P.mws) * 1.15 / 140)), units = Math.ceil(want / Math.min(9, Math.max(2, Math.floor((len - 1.5) / 1.2)))), n = Math.ceil(want / units), l = r2(n * 1.2 + 0.5);
-  const row = Math.max(1, Math.floor((len + 1) / (l + 1)));
-  return { fans: 2 * n * units, units, n, row, rows: Math.ceil(units / row), len: l };
+  const rows = Math.ceil(units / Math.max(1, Math.floor((len + END) / (l + END))));
+  return { fans: 2 * n * units, units, n, row: Math.ceil(units / rows), rows, len: l };
 }
 
 /* Its step-up transformer, as the library's own power transformer: every figure this part does not set is
@@ -124,7 +148,7 @@ const heights = P => {
   return { B, M, F, T, G, hb, wall, zi: r2(Math.max(G ? G.consTop + 0.35 : 0, wall ? wall + 0.35 : 0, top + 0.6) + B.de / 2) };
 };
 const hallL = P => half(1.7 + line(P) + Math.max(4.5, syMachine(P).L * 0.7));
-const hallW = P => half(syMachine(P).W + 8.4);
+const hallW = P => half(syMachine(P).W + 8.4 + Math.min(5, P.mvar / 50));
 const hallH = P => { const h = heights(P); return Math.ceil(Math.max(h.zi + h.B.de / 2 + 2.5, FL + h.hb + h.M.H + 4) * 5) / 5; };
 
 /* Where everything stands, in the item's own frame: x from the transformer's bund at the +x edge back to
@@ -133,7 +157,8 @@ export function syPlan(P) {
   const own = ownTx(P), h = heights(P), { B, M, G, T, F } = h, hall = P.house !== 'open';
   const reach = r2(Math.max(M.W / 2 + 0.62, F ? F.rc + 0.36 : 0)), least = [reach + 2.0, M.W / 2 + 2.6];
   const L = hall ? Math.max(P.L, half(line(P) + 3.5)) : r2(line(P) + 3.2), W = hall ? Math.max(P.W, half(least[0] + least[1])) : r2(least[0] + least[1]), H = hall ? Math.max(P.H, r2(h.zi + B.de / 2 + 1.9)) : 0;
-  const K = syCoolers(P, L), a = hall ? (P.mvar > 100 ? 5.5 : 4.5) : 5.6, b = P.cool === 'air' ? 4.4 : r2(1.9 + K.rows * 2.4 + (K.rows - 1) * 1.2 + 0.4);
+  const K = syCoolers(P, L), a = hall ? (P.mvar > 100 ? 5.5 : 4.5) : 5.6, quiet = P.noise === 'cool' && P.cool !== 'air';
+  const past = SIDE + K.rows * CW + (K.rows - 1) * ROW, b = P.cool === 'air' ? 4.4 : r2(past + (quiet ? AIR + 0.6 : 0.9));       // past: the coolers' far side
   // Off the shaft line: the lube oil pipes run past the frame and the flywheel at `reach`, and past them on -y
   // stands the neutral's cubicle; on +y the pumps along the wall leave an aisle
   const O = { own, hall, ...h, L, W, H, K, a, b, reach };
@@ -157,6 +182,8 @@ export function syPlan(P) {
   O.yc = r2(clamp((a - b) / 2, least[1] - W / 2, W / 2 - least[0]));
   O.ya = r2(O.yc - W / 2); O.yb = r2(O.yc + W / 2);                            // its long walls
   O.hx = r2(s); O.hy = r2(Math.max(a - O.ya, b + O.yb, (O.by || 0) + 0.3));
+  // The screen's middle line, past the ends of the coolers as far as the hall goes
+  if (quiet) { const l = Math.min(L / 2, (K.row * (K.len + END) - END) / 2 + AIR); O.screen = { x: r2((O.x0 + O.x1) / 2), y: r2(O.yb + past + AIR + 0.1), L: r2(2 * l), H: r2(CH + OVER) }; }
   // The shaft line, from the flywheel at +x to the slip rings at -x
   let u = O.x1 - 1.7;
   O.zs = r2(FL + h.hb + M.hs);
@@ -184,15 +211,16 @@ def({
     { k: 'tr', label: 'Step-up transformer', opts: [['own', 'Its own'], ['none', 'None, at the machine voltage']], def: (c, P) => P.hv > MACHINE_KV ? 'own' : 'none', when: P => P.hv <= MACHINE_KV },
     { k: 'ug', label: 'Machine voltage', unit: 'kV', min: 3, max: MACHINE_KV, step: 0.1, def: (c, P) => typicalKv(P.mvar), when: P => ownTx(P) },
     { k: 'tmva', label: 'Transformer rating', unit: 'MVA', min: 10, max: 700, step: 1, def: (c, P) => Math.ceil(P.mvar * 1.15 / 5) * 5, when: P => ownTx(P), tip: 'At least the rating of the machine.' },
-    { k: 'poles', label: 'Poles', opts: [['2', '2, cylindrical rotor'], ['4', '4, salient poles'], ['6', '6, salient poles'], ['8', '8, salient poles']], def: (c, P) => P.mvar > 350 ? '2' : '4', tip: P => syRpm(P) + ' rev/min at 50 Hz, ' + syRpm(P, 60) + ' at 60 Hz.' },
+    { k: 'poles', label: 'Poles', opts: [['2', '2, cylindrical rotor'], ['4', '4, salient poles'], ['6', '6, salient poles'], ['8', '8, salient poles']], def: (c, P) => P.mvar > 100 ? '2' : '4', tip: P => syRpm(P) + ' rev/min at 50 Hz, ' + syRpm(P, 60) + ' at 60 Hz.' },
     { k: 'mws', label: 'Flywheel energy', unit: 'MWs', min: 0, max: 4000, step: 10, def: (c, P) => Math.round(P.mvar * 6 / 50) * 50, tip: 'At rated speed, besides the rotor of the machine. 0 leaves the flywheel out.' },
-    { k: 'cool', label: 'Cooling', opts: [['water', 'Closed air, water to dry coolers'], ['air', 'Open air through filters'], ['h2', 'Hydrogen, water to dry coolers']], def: () => 'water', tipOpts: { h2: 'usual above 300 Mvar. The gas store makes a hazardous area round it.' } },
+    { k: 'cool', label: 'Cooling', opts: [['water', 'Closed air, water to dry coolers'], ['air', 'Open air through filters'], ['h2', 'Hydrogen, water to dry coolers']], def: () => 'water', tipOpts: { h2: 'made from about 200 Mvar. The gas store makes a hazardous area round it.' } },
     { k: 'start', label: 'Starting', opts: [['sfc', 'Static frequency converter'], ['pony', 'Pony motor']], def: (c, P) => P.mvar > 100 ? 'sfc' : 'pony' },
     { k: 'house', label: 'Housing', opts: [['hall', 'Machine hall'], ['open', 'Outdoor machine, containers']], def: () => 'hall' },
     { k: 'L', label: 'Hall length', unit: 'm', min: 10, max: 70, step: 0.5, def: (c, P) => hallL(P), when: P => P.house !== 'open', tip: 'The default leaves room to draw the rotor out through the end door.' },
     { k: 'W', label: 'Hall width', unit: 'm', min: 7, max: 30, step: 0.5, def: (c, P) => hallW(P), when: P => P.house !== 'open', tip: 'Without the electrical rooms beside it.' },
     { k: 'H', label: 'Eaves height', unit: 'm', min: 5, max: 20, step: 0.1, def: (c, P) => hallH(P), when: P => P.house !== 'open', tip: 'The default lets the crane pass over the busduct.' },
     { k: 'fire', label: 'Transformer to hall', opts: [['wall', 'Fire wall'], ['gap', 'Separation G kept']], def: () => 'wall', when: P => ownTx(P) },
+    { k: 'noise', label: 'Noise screens', opts: [['none', 'None'], ['cool', 'Along the coolers']], def: () => 'none', when: P => P.cool !== 'air' },
   ],
   build(P) {
     const g = new Geo(), O = syPlan(P), labels = [];
@@ -203,7 +231,7 @@ def({
       for (const q of place(t.prims, [O.xt, 0, 0], 0)) { if (q.pic) q.unit = 'tx'; g.add(q); }   // (its plate is the transformer's: plates.js)
       hv = t.term.hv.map(p => [p[0] + O.xt, p[1], p[2]]);
       bund = { ...t.bund, at: [O.xt, 0] };
-      unit = { P: O.T, mass: t.mass };
+      unit = { P: O.T, mass: t.mass, wall: O.wall ? O.xw : null, exit: 1 };   // (wall: its fire wall across the lane; exit: the lane goes out along +y)
       oilAt = [O.xt - t.foot.x, -t.foot.y, O.xt + t.foot.x, t.foot.y];
       if (O.wall) {
         const w = new Geo();
@@ -219,9 +247,10 @@ def({
     if (O.hall) hall(g, O, P, labels);
     const mb = O.hall ? rooms(g, O, labels) : containers(g, O);
     if (P.cool === 'air') filters(g, O, P); else coolers(g, O);
+    if (O.screen) screen(g, O.screen);
     if (O.M.h2) gasStore(g, O);
     return {
-      prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, wall: O.own && O.wall ? (2 * O.by + 0.4) * O.wall : 0,
+      prims: g.p, term: { hv }, mb, foot: { x: O.hx, y: O.hy }, labels, wall: O.own && O.wall ? (2 * O.by + 0.4) * O.wall : 0, noise: O.screen ? O.screen.L * O.screen.H : 0,
       paved: 4 * O.hx * O.hy - (bund ? 4 * (bund.bx + 0.25) * (bund.by + 0.25) : 0), oil: O.own ? O.T.oil : 0, oilAt, bund, unit,
       lowZ: Math.min(...hv.map(p => p[2])) - 0.3, machine: { t: O.M.t, fly: O.F ? O.F.t : 0, amps: syAmps(P), reach: O.reach }, entry: entryOf(O),
     };
@@ -465,10 +494,10 @@ function platform(g, O) {
 /* ---- The machine -------------------------------------------------------------------------------- */
 const neutralAt = O => ({ x: O.xm - O.M.Lb * 0.24, y: -(O.reach + 0.8), l: 1.7, d: 0.9, h: 2.1 });
 function machine(g, O, P) {
-  const d = new Detail(g), { M, xm, zs } = O, zf = FL + O.hb, w = M.W / 2, L2 = M.Lb / 2, rs = r2(0.17 * Math.pow(P.mvar / 125, 0.25)), tb = boxAt(O), pipes = [];
+  const d = new Detail(g), { M, xm, zs } = O, zf = FL + O.hb, w = M.W / 2, L2 = M.Lb / 2, rs = M.rs, tb = boxAt(O), pipes = [];
   const x0 = xm - L2, x1 = xm + L2, sec = (pg, x, l, m) => lie(d.ext([x, 0, zf], X, l, pg, m, { u: Y, flat: true }));
-  /* The stator's frame: a ribbed welded box, chamfered over the shoulders; a two pole machine's is arched, a
-     hydrogen cooled one's a round pressure hull on side feet */
+  /* The stator's frame: a ribbed welded box, chamfered over the shoulders; a slow machine's is square, one
+     housing with the coolers over it, and a hydrogen cooled one's a round pressure hull on side feet */
   if (M.h2) {
     const R = w, zc = zf + M.hs, n = Math.max(4, Math.round(M.Lb / 0.8));
     flat(g.cylAx([x0, 0, zc], [x1, 0, zc], R, 'tank'));
@@ -489,17 +518,17 @@ function machine(g, O, P) {
       bolts(g, Array.from({ length: 8 }, (_, i) => [x0 + 0.5 + (M.Lb - 1) * i / 7, s * (w + 0.19), zf + 0.05]), UP, 0.03);
     }
   } else {
-    const arch = e => { const p = [[-w - e, 0], [w + e, 0]], h = M.Hf - w * 0.62; for (let i = 0; i <= 20; i++) { const t = Math.PI * i / 20; p.push([(w + e) * Math.cos(t), h + (w * 0.62 + e) * Math.sin(t)]); } return p; };
-    const box = e => { const c = Math.min(0.35, w * 0.2); return [[-w - e, 0], [w + e, 0], [w + e, M.Hf - c], [w - c, M.Hf + e], [-w + c, M.Hf + e], [-w - e, M.Hf - c]]; };
-    const shape = M.two ? arch : box, n = Math.max(3, Math.round(M.Lb / 0.95)), at = i => x0 + M.Lb * i / n;
+    const c = M.two ? Math.min(0.6, w * 0.32) : M.tall ? 0.03 : Math.min(0.35, w * 0.2);
+    const shape = e => [[-w - e, 0], [w + e, 0], [w + e, M.Hf - c], [w - c, M.Hf + e], [-w + c, M.Hf + e], [-w - e, M.Hf - c]];
+    const n = Math.max(3, Math.round(M.Lb / 0.95)), at = i => x0 + M.Lb * i / n;
     flat(g.box(xm, 0, zf, M.Lb, M.W, M.Hf, 'tank'));
-    d.box(xm, 0, zf + 0.1, M.Lb - 0.1, M.W - 0.3, M.Hf - (M.two ? w * 0.62 : 0.4), 'paintd');           // (what stops the walk)
+    d.box(xm, 0, zf + 0.1, M.Lb - 0.1, M.W - 0.3, M.Hf - c - 0.05, 'paintd');           // (what stops the walk)
     sec(shape(0), x0, M.Lb, 'paintd');
     for (let i = 0; i <= n; i++) { const t = i === 0 || i === n ? 0.05 : 0.025; sec(shape(0.05), i === n ? x1 - t : i ? at(i) - t / 2 : x0, t, 'paintd'); }
     const R = Math.min(w * 0.86, M.hs - 0.06, M.Hf - M.hs - 0.02), k = Math.max(3, Math.round(M.Lb / 1.1));
     for (const s of [-1, 1]) {
       // The cover over the windings' ends, round the shaft
-      d.rev([xm + s * L2, 0, zs], [s, 0, 0], [[0, R], [0.1, R], [0.26, R * 0.84], [0.32, R * 0.42], [0.32, 0]], 'paintd', 44);
+      d.rev([xm + s * L2, 0, zs], [s, 0, 0], M.hood && !M.tall ? [[0, R], [0.1, R], [0.26, R * 0.84], [0.32, R * 0.42], [0.32, 0]] : [[0, R], [0.1, R], [0.1, R * 0.52], [0.2, R * 0.46], [0.2, 0]], 'paintd', 44);
       boltCircle(g, [xm + s * (L2 + 0.1), 0, zs], R * 0.95, 24, [s, 0, 0], 0.016);
       // Its feet on the sole plates, held down to the block, and the inspection covers (the nameplate has the last bay on -y)
       d.box(xm, s * (w + 0.14), zf, M.Lb, 0.34, 0.06, 'steelw');
@@ -507,44 +536,46 @@ function machine(g, O, P) {
       if (!M.two || P.cool === 'air') for (let i = 0; i < n; i++) if (s > 0 || i < n - 1 && Math.abs((at(i) + at(i + 1)) / 2 - neutralAt(O).x) > 0.9) d.box((at(i) + at(i + 1)) / 2, s * (w + 0.012), zf + M.Hf * 0.28, M.Lb / n * 0.55, 0.025, M.Hf * 0.3, 'paint');
     }
   }
-  /* Coolers. Over a salient pole machine a housing with the water boxes of its coolers on +y; beside a two
-     pole one, along both sides at the foot. Open air comes in and goes out by ducts (filters()). */
+  /* Coolers. Over a salient pole machine a housing with the water boxes of its coolers on +y; inside a two
+     pole one's frame, their covers on its +y side. Open air comes in and goes out by ducts (filters()). */
   if (M.hood) {
-    const hx1 = tb.x - tb.l / 2 - 0.25, hx0 = x0 + 0.12, hw = M.W * 0.84, z0 = zf + M.Hf, hh = M.H - M.Hf, hl = hx1 - hx0, hm = (hx0 + hx1) / 2;
+    const hx1 = tb.x - tb.l / 2 - 0.25, hx0 = x0 + (M.tall ? 0 : 0.12), hw = M.W * (M.tall ? 1 : 0.84), k = M.tall ? 0.03 : 0.2, z0 = zf + M.Hf, hh = M.H - M.Hf, hl = hx1 - hx0, hm = (hx0 + hx1) / 2;
     flat(g.box(hm, 0, z0, hl, hw, hh, 'cab'));
-    lie(d.ext([hx0, 0, z0], X, hl, [[-hw / 2, 0], [hw / 2, 0], [hw / 2, hh - 0.2], [hw / 2 - 0.2, hh], [-hw / 2 + 0.2, hh], [-hw / 2, hh - 0.2]], 'paint', { u: Y, flat: true }));
+    lie(d.ext([hx0, 0, z0], X, hl, [[-hw / 2, 0], [hw / 2, 0], [hw / 2, hh - k], [hw / 2 - k, hh], [-hw / 2 + k, hh], [-hw / 2, hh - k]], M.tall ? 'paintd' : 'paint', { u: Y, flat: true }));
     const n = P.cool === 'air' ? 0 : hl > 3.2 ? 3 : 2;
     for (let i = 0; i < n; i++) {
       const x = hx0 + hl * (i + 0.5) / n, bw = hl / n * 0.72, bh = Math.max(0.4, hh - 0.5), zq = z0 + (hh - 0.2 - bh) * 0.6;
-      d.box(x, hw / 2 + 0.11, zq, bw, 0.24, bh, 'paintd');                       // a cooler's water box
+      d.box(x, hw / 2 + 0.11, zq, bw, 0.24, bh, M.tall ? 'paint' : 'paintd');                       // a cooler's water box
       bolts(g, [-1, 1].flatMap(s => [0.1, 0.5, 0.9].map(f => [x + s * (bw / 2 - 0.05), hw / 2 + 0.23, zq + bh * f])), Y, 0.013);
       pipes.push([x, hw / 2 + 0.23, zq + 0.12]);
     }
     hatch(g, [hm, -hw / 2, z0 + 0.12], [0, -1, 0], hl * 0.45, hh - 0.5);
+    if (M.tall) ladder(d, hx0 - 0.3, -w * 0.66, zf, z0 + hh, hx0);
     for (const s of [-1, 1]) for (const f of [0.15, 0.85]) d.ext([hx0 + hl * f - 0.015, s * hw * 0.32, z0 + hh - 0.01], X, 0.03, [[-0.09, 0], [0.09, 0], [0.05, 0.16], [-0.05, 0.16]], 'galv', { u: Y });
-  } else if (!M.h2 && P.cool !== 'air') for (const s of [-1, 1]) {
-    // (short of the neutral's cubicle on -y)
-    const a = s > 0 ? xm - M.Lb * 0.31 : neutralAt(O).x + 1.0, l = xm + M.Lb * 0.31 - a, hh = M.Hf * 0.3;
-    g.box(a + l / 2, s * (w + 0.55), zf + 0.06, l, 0.5, hh, 'paint');
-    for (const f of [1, 3, 5]) d.box(a + l * f / 6, s * (w + 0.815), zf + 0.15, l * 0.28, 0.05, hh - 0.2, 'paintd');
-    if (s > 0) pipes.push([a + l / 6, w + 0.84, zf + 0.3], [a + l * 5 / 6, w + 0.84, zf + 0.3]);
+  } else if (!M.h2 && P.cool !== 'air') {
+    for (const f of [-0.3, 0.3]) {
+      const x = xm + f * M.Lb, bw = M.Lb * 0.24, bh = M.Hf * 0.4;
+      d.box(x, w + 0.11, zf + 0.3, bw, 0.2, bh, 'paint');
+      bolts(g, [-1, 1].flatMap(s => [0.08, 0.5, 0.92].map(v => [x + s * (bw / 2 - 0.05), w + 0.21, zf + 0.3 + bh * v])), Y, 0.013);
+      pipes.push([x, w + 0.21, zf + 0.45]);
+    }
   }
   // The line terminals' box on the frame, under the bus
-  const low = M.hood ? 0 : 0.25;
+  const low = M.h2 ? 0.25 : 0;
   g.box(tb.x, 0, tb.z - low, tb.l, tb.w, tb.h + low, 'paint');
   if (low) for (const s of [-1, 1]) for (const t of [-1, 1]) { const y = t * Math.min(w * 0.85, tb.w / 2 - 0.1); steel(d, [tb.x + s * 0.6, y, zf + M.hs + w * 0.3], [tb.x + s * 0.6, y, tb.z - low], heb(0.1), X, 'paintd'); }
   for (const s of [-1, 1]) hatch(g, [tb.x, s * tb.w / 2, tb.z + 0.1], [0, s, 0], tb.l - 0.3, tb.h - 0.2);
   // The shaft, and its bearings on their pedestals outboard of the frame
   const pl = (M.L - M.Lb) / 2;
   g.cylAx([O.xe - 0.4, 0, zs], [xm + M.L / 2 + 0.05, 0, zs], rs, 'steelw');
-  for (const s of [-1, 1]) bearing(g, d, xm + s * (L2 + pl * 0.66), zf, zs, pl * 0.42, M.W * 0.4, rs);
+  for (const s of [-1, 1]) bearing(g, d, xm + s * (L2 + pl * 0.66), zf, zs, pl * 0.42, Math.min(2, M.W * 0.4), rs);
   // The neutral's leads out of the frame's -y side to the star point's cubicle, its earthing transformer inside
   const nc = neutralAt(O), nz = Math.min(FL + nc.h - 0.75, zf + M.Hf * 0.5);
   g.box(nc.x, nc.y, FL, nc.l, nc.d, nc.h, 'cab');
   hatch(g, [nc.x, nc.y - nc.d / 2, FL + 0.08], [0, -1, 0], nc.l * 0.8, nc.h - 0.2);
   g.box(nc.x, (nc.y + nc.d / 2 - w) / 2, nz, 0.8, -nc.y - nc.d / 2 - w + 0.1, 0.55, 'paint');
   // The nameplate, and the frame earthed at two corners
-  ratingPlate(g, [x1 - M.Lb / 8, -w - (M.h2 ? 0.132 : 0.002), zf + (M.h2 ? 0.55 : Math.min(1.45, M.Hf * 0.72))], [0, -1, 0], 0.4, 0.5);
+  ratingPlate(g, [x1 - M.Lb / 8, -w - (M.h2 ? 0.132 : 0.002), zf + (M.h2 ? Math.max(0.55, Math.min(1.45, M.hs - 0.75)) : Math.min(1.45, M.Hf * 0.72))], [0, -1, 0], 0.4, 0.5);
   for (const [s, t] of [[-1, -1], [1, 1]]) {
     const x = xm + s * (L2 - 0.2), y = t * (w + 0.36);
     d.box(x, t * (w + 0.18), zf + 0.09, 0.05, 0.4, 0.03, 'brass');
@@ -573,9 +604,20 @@ function machine(g, O, P) {
     for (const s of [-1, 1]) d.box(px, s * (R - 0.03), zs - R - 0.02, 1.1, 0.12, 0.3, 'paintd');
   }
 }
+// A caged ladder up the end of a tall housing, xw its face, to the coolers on the roof
+function ladder(d, x, y, z0, z1, xw) {
+  for (const s of [-1, 1]) d.cylAx([x, y + s * 0.22, z0], [x, y + s * 0.22, z1 + 1.0], 0.022, 'galv');
+  for (let z = z0 + 0.3; z <= z1; z += 0.3) d.cylAx([x, y - 0.22, z], [x, y + 0.22, z], 0.011, 'galv');
+  for (let z = z0 + 0.6, n = Math.ceil((z1 - z0 - 0.8) / 2), k = 0; k <= n; k++) for (const s of [-1, 1]) d.box((x + xw) / 2, y + s * 0.22, z + (z1 - z0 - 0.8) * k / n, xw - x + 0.02, 0.04, 0.01, 'galv');
+  const arc = Array.from({ length: 11 }, (_, i) => { const t = Math.PI * (0.5 + i / 10); return [x + 0.7 * Math.cos(t), y + 0.36 * Math.sin(t)]; }), hoops = Math.max(1, Math.round((z1 + 0.9 - z0 - 2.3) / 0.9));
+  for (let i = 0; i <= hoops; i++) { const z = z0 + 2.3 + (z1 + 0.9 - z0 - 2.3) * i / hoops; d.tube([[x, y + 0.22, z], ...arc.map(p => [...p, z]), [x, y - 0.22, z]], 0.012, 'galv'); }
+  for (const i of [2, 5, 8]) d.cylAx([...arc[i], z0 + 2.3], [...arc[i], z1 + 0.9], 0.01, 'galv');
+}
 // A bearing pedestal: a tapered steel box, the round housing across its top, split at the shaft, its thermometer
-function bearing(g, d, x, zb, zs, l, w, rs) {
-  const r = rs * 1.9, h = zs - zb;
+const seat = (zb, zs, rs) => zs - zb > 2.2 ? r2(zs - rs * 1.9 - 0.45) : zb;      // a high shaft's bearings stand on concrete
+function bearing(g, d, x, zf, zs, l, w, rs) {
+  const r = rs * 1.9, zb = seat(zf, zs, rs), h = zs - zb;
+  if (zb > zf) g.box(x, 0, zf, l + 0.3, w + 0.5, zb - zf, 'conc');
   flat(g.box(x, 0, zb, l, w, h, 'tank'));
   d.box(x, 0, zb, l + 0.14, w + 0.2, 0.05, 'steelw');
   lie(d.ext([x - l / 2, 0, zb + 0.05], X, l, [[-w / 2, 0], [w / 2, 0], [r, h - 0.05], [-r, h - 0.05]], 'paintd', { u: Y, flat: true }));
@@ -595,7 +637,7 @@ function guard(d, a, b, zs, r, zf) {
 
 /* ---- The flywheel: a round ribbed casing on its skid between two bearings, split at the shaft --- */
 function flywheel(g, O, P) {
-  const d = new Detail(g), { F, xf, zs } = O, zb = FL + 0.1, rs = 0.16, x0 = xf - F.lc / 2, x1 = xf + F.lc / 2, R = F.rc;
+  const d = new Detail(g), { F, xf, zs } = O, two = O.M.two, zb = FL + 0.1, rs = O.M.rs, x0 = xf - F.lc / 2, x1 = xf + F.lc / 2, R = F.rc;
   flat(g.cylAx([x0, 0, zs], [x1, 0, zs], R, 'tank'));
   d.rev([x0, 0, zs], X, [[0, 0.3], [0, R * 0.96], [0.05, R], [F.lc - 0.05, R], [F.lc, R * 0.96], [F.lc, 0.3]], 'paint', 56);
   const ribs = Math.max(2, Math.round(F.lc / 0.55));
@@ -610,23 +652,42 @@ function flywheel(g, O, P) {
     const n = Math.max(3, Math.round(F.lc / 0.22));
     bolts(g, Array.from({ length: n }, (_, i) => [x0 + 0.1 + (F.lc - 0.2) * i / (n - 1), s * (R + 0.11), zs + 0.035]), UP, 0.02);
   }
-  // The skid it is delivered on: two beams, and the plates on them that carry the casing
-  const yb = R * 0.72, hb = zs - Math.sqrt(R * R - yb * yb) - zb;
-  for (const s of [-1, 1]) {
-    d.box(xf, s * yb, zb, F.L + 0.1, 0.26, 0.03, 'steelw');
-    flat(g.box(xf, s * yb, zb, F.L, 0.2, 0.2, 'steel'));
-    steel(d, [xf - F.L / 2, s * yb, zb + 0.1], [xf + F.L / 2, s * yb, zb + 0.1], heb(0.2), UP, 'paintd');
-    for (const f of [-0.42, 0.42]) d.box(xf + f * F.lc, s * yb, zb + 0.18, 0.04, 0.5, hb - 0.08, 'paint');
-    bolts(g, [-1, 1].map(t => [xf + t * F.L / 2, s * (yb + 0.115), zb + 0.03]), UP, 0.03);
+  const yb = R * 0.72;
+  if (two) {
+    // The deep box skid it is delivered on, with the casing let into it and the bearings on its two ends
+    const zt = r2(zs - Math.max(0.55, R * 0.45)), sw = r2(2 * R * 0.94), hk = zt - zb, n = Math.max(2, Math.round((F.L - 1.8) / 0.85));
+    g.box(xf, 0, zb, F.L, sw, hk, 'paint');
+    d.box(xf, 0, zt - 0.05, F.L + 0.1, sw + 0.1, 0.05, 'paint'); d.box(xf, 0, zb, F.L + 0.1, sw + 0.16, 0.05, 'paint');
+    for (const s of [-1, 1]) {
+      const y = s * sw / 2;
+      for (let i = 0; i < n; i++) d.box(xf + (F.L - 1.8) * ((i + 0.5) / n - 0.5), y, zb + 0.16, 0.5, 0.02, Math.min(0.26, hk * 0.3), 'rubber');
+      for (const t of [-1, 1]) d.cylAx([xf + t * (F.L / 2 - 0.45), y - s * 0.02, zb + hk * 0.52], [xf + t * (F.L / 2 - 0.45), y + s * 0.03, zb + hk * 0.52], Math.min(0.32, hk * 0.32), 'paint');
+      bolts(g, Array.from({ length: n + 1 }, (_, i) => [xf + (F.L - 0.4) * (i / n - 0.5), y + s * 0.05, zb + 0.05]), UP, 0.024);
+      // The seal round the shaft at each end of the casing
+      d.rev([s < 0 ? x0 : x1, 0, zs], [s, 0, 0], [[0.1, 0], [0.1, rs + 0.16], [0.42, rs + 0.1], [0.42, 0]], 'paint', 28);
+      bearing(g, d, xf + s * F.xb, zt, zs, 0.55, Math.min(1.4, R), rs);
+    }
+  } else {
+    // Two beams, and the plates on them that carry the casing
+    const hb = zs - Math.sqrt(R * R - yb * yb) - zb;
+    for (const s of [-1, 1]) {
+      d.box(xf, s * yb, zb, F.L + 0.1, 0.26, 0.03, 'steelw');
+      flat(g.box(xf, s * yb, zb, F.L, 0.2, 0.2, 'steel'));
+      steel(d, [xf - F.L / 2, s * yb, zb + 0.1], [xf + F.L / 2, s * yb, zb + 0.1], heb(0.2), UP, 'paintd');
+      for (const f of [-0.42, 0.42]) d.box(xf + f * F.lc, s * yb, zb + 0.18, 0.04, 0.5, hb - 0.08, 'paint');
+      bolts(g, [-1, 1].map(t => [xf + t * F.L / 2, s * (yb + 0.115), zb + 0.03]), UP, 0.03);
+      bearing(g, d, xf + s * F.xb, zb, zs, clamp((F.L - F.lc) * 0.18, 0.35, 0.7), Math.min(1.5, R * 0.9), rs);
+    }
   }
-  for (const s of [-1, 1]) bearing(g, d, xf + s * (F.lc / 2 + 0.41), zb, zs, 0.4, Math.min(1.5, R * 0.9), rs);
   // Its shaft, and the coupling to the machine in its guard
   const m1 = O.xm + O.M.L / 2, a = xf - F.L / 2;
-  g.cylAx([m1 - 0.1, 0, zs], [xf + F.L / 2, 0, zs], rs, 'steelw');
+  const far = two ? xf + F.xb + 0.42 : xf + F.L / 2;
+  g.cylAx([m1 - 0.1, 0, zs], [far, 0, zs], rs, 'steelw');
+  d.cylAx([far - 0.1, 0, zs], [far + 0.06, 0, zs], rs + 0.05, 'paint');      // the free end's cover
   d.rev([(m1 + a) / 2 - 0.13, 0, zs], X, [[0, rs], [0, 0.3], [0.12, 0.3], [0.12, 0.27], [0.14, 0.27], [0.14, 0.3], [0.26, 0.3], [0.26, rs]], 'steelw', 28);
   guard(d, a + 0.04, m1 + 0.02, zs, 0.38, FL + O.hb);
   // At 3000 rev/min the pump that keeps the casing evacuated; slower ones turn in air, with vents
-  if (+P.poles === 2) {
+  if (two) {
     const y = R + 0.85, x = xf - 0.15;
     g.box(xf, y, FL, 0.95, 0.55, 0.12, 'steelw');
     g.box(x, y, FL + 0.12, 0.42, 0.34, 0.4, 'paintd'); d.cylAx([x + 0.21, y, FL + 0.32], [x + 0.6, y, FL + 0.32], 0.13, 'indO');
@@ -658,7 +719,7 @@ function auxiliaries(g, O, P) {
   dial(g, [x + l * 0.05, y - dp / 2 - 0.01, FL + 0.12 + h * 0.6], [0, -1, 0], 0.06);
   d.box(x - l * 0.3, y - dp / 2 - 0.008, FL + 0.3, 0.05, 0.016, h * 0.6, 'glass');       // its level glass
   // Oil out to every bearing and back, along the block's edge
-  const pl = (M.L - M.Lb) / 2, ends = [-1, 1].map(s => [xm + s * (M.Lb / 2 + pl * 0.66), zf, M.W * 0.4]).concat(F ? [-1, 1].map(s => [O.xf + s * (F.lc / 2 + 0.41), FL + 0.1, Math.min(1.5, F.rc * 0.9)]) : []);
+  const pl = (M.L - M.Lb) / 2, ends = [-1, 1].map(s => [xm + s * (M.Lb / 2 + pl * 0.66), seat(zf, O.zs, M.rs), Math.min(2, M.W * 0.4)]).concat(F ? [-1, 1].map(s => [O.xf + s * F.xb, M.two ? r2(O.zs - Math.max(0.55, F.rc * 0.45)) : seat(FL + 0.1, O.zs, M.rs), M.two ? Math.min(1.4, F.rc) : Math.min(1.5, F.rc * 0.9)]) : []);
   const a = Math.min(...ends.map(e => e[0]), x) - 0.2, b = Math.max(...ends.map(e => e[0]), x + l * 0.3) + 0.2;
   for (const [i, r] of [[0, 0.045], [1, 0.07]]) {
     const yp = -(O.reach + i * 0.2), zp = FL + 0.13, xs = x + l * 0.12 + i * 0.3, zs = zt - 0.15 - i * 0.2;
@@ -932,11 +993,10 @@ function container(g, x, y, L, W, room) {
 }
 
 /* ---- Dry coolers: V-type units along the +y side, their fans blowing up ------------------------- */
-const CW = 2.3, CH = 2.35;       // a unit's width and height
 function coolers(g, O) {
-  const d = new Detail(g), { K, yb, x0, x1, water: Q } = O, gap = 1.0, R = Q.R;
+  const d = new Detail(g), { K, yb, x0, x1, water: Q } = O, gap = END, R = Q.R;
   for (let r = 0, n = 0; r < K.rows; r++) {
-    const y = yb + 1.5 + CW / 2 + r * 3.6, m = Math.min(K.row, K.units - n), tot = m * K.len + (m - 1) * gap, xs = (x0 + x1) / 2 - tot / 2, last = xs + (m - 1) * (K.len + gap);
+    const y = yb + SIDE + CW / 2 + r * (CW + ROW), m = Math.min(K.row, K.units - n), tot = m * K.len + (m - 1) * gap, xs = (x0 + x1) / 2 - tot / 2, last = xs + (m - 1) * (K.len + gap);
     g.box((x0 + x1) / 2, y, 0, tot + 0.4, CW + 0.3, 0.12, 'conc').onSlab = true;
     for (let i = 0; i < m; i++, n++) vCooler(g, d, xs + i * (K.len + gap), y, K.len, K.n, n);
     /* Flow and return along the foot of the units on the hall's side, to a pair of branches at each unit's
@@ -946,7 +1006,7 @@ function coolers(g, O) {
       d.cylAx([a, yp, z], [b, yp, z], R, 'galv');
       for (let u = a + 0.5; u < b; u += 2.4) d.box(u, yp, 0, 0.08, 0.16, z - R + 0.01, 'galv');
       if (!r) d.tube(roundedRun([[Q.x[k], yb + 0.3, Q.z[k]], [Q.x[k], yp, Q.z[k]], [Q.x[k], yp, z]], 0.1), R, 'galv');
-      else d.tube(roundedRun([[near, yp - 3.6, z], [a, yp - 3.6, z], [a, yp, z], [a + 0.3, yp, z]], 0.15), R, 'galv');
+      else d.tube(roundedRun([[near, yp - CW - ROW, z], [a, yp - CW - ROW, z], [a, yp, z], [a + 0.3, yp, z]], 0.15), R, 'galv');
       const v = y + (k ? 0.28 : -0.28);
       for (let i = 0; i < m; i++) { const u = xs + i * (K.len + gap) - 0.3 + k * 0.14; d.tube(roundedRun([[u, yp, z], [u, v, z], [u, v, 0.9], [u + 0.22, v, 0.9]], 0.08), R * 0.7, 'galv'); }
     }
@@ -979,6 +1039,13 @@ function vCooler(g, d, x0, y, L, n, no) {
     circle(g, cx, cy, CH + 0.02, rf);
   }
   d.box(x0 + L - 0.4, y - w / 2 - 0.05, 0.95, 0.5, 0.2, 0.7, 'cab');                       // its fans' control box, on a leg
+}
+
+/* The coolers' noise screen: one side of the library's noise wall (noise-wall.js), its absorbing face to them.
+   Both its ends are open, for the air and for whoever is behind it. */
+function screen(g, { x, y, L, H }) {
+  const w = DEFS.nwall.build({ L, W: 4, H, sideW: 'open', sideE: 'open', sideS: 'open', sideN: 'wall', build: 'steel', T: 0.1, span: 3, lining: 'in', door: 'none', air: 'none', airH: 1, finish: 'grey' });
+  for (const q of place(w.prims, [x, y - 2, 0], 0)) g.add(q);
 }
 
 /* ---- Open air cooling: the filter house and the exhaust on the +y side, ducted to the machine ---- */
@@ -1025,7 +1092,7 @@ function filters(g, O, P) {
 
 /* ---- Hydrogen: cylinders in a roofed, open sided store by the lane, and the machine's vent over the roof -- */
 function gasStore(g, O) {
-  const d = new Detail(g), x = (O.xp0 + O.xp1) / 2, y = r2(O.hy - 1.6), L = 3.6, W = 2.0;
+  const d = new Detail(g), x = (O.xp0 + O.xp1) / 2, y = r2(O.hy - 1.6 - (O.screen ? AIR : 0)), L = 3.6, W = 2.0;       // (clear of the way behind a screen)
   g.box(x, y, 0, L + 0.4, W + 0.4, 0.15, 'conc').onSlab = true;
   for (const s of [-1, 1]) for (const t of [-1, 1]) { g.box(x + s * L / 2, y + t * W / 2, 0.15, 0.08, 0.08, 2.35 + t * 0.12, 'galv'); d.box(x + s * L / 2, y + t * W / 2, 0.15, 0.18, 0.18, 0.012, 'galv'); }
   high(flat(g.box(x, y, 2.45, L + 0.4, W + 0.5, 0.08, 'roof')));

@@ -2,6 +2,7 @@
    the busduct a GIS panel sends to them, on the 150 kV indoor template. */
 import { make, solid, box, near, assert, classOf, loose } from './lib.mjs';
 import { clearanceN } from '../../builder/js/parts/common.js';
+import { ductOf, headR, ringR, liveR } from '../../builder/js/parts/gas-duct.js';
 import { TEMPLATES, generate } from '../../builder/js/generator.js';
 import { layout } from '../../builder/js/layout.js';
 import { ruleIssues } from '../../builder/js/rules.js';
@@ -20,7 +21,7 @@ const base = mk(), b400 = mk({ hv: 400 });
 
 // Three bushings and three terminals, an enclosure for all or one each, at every voltage of the library
 for (const hv of [66, 110, 132, 150, 220, 275, 330, 400, 500, 765]) for (const P of [{}, { enc: 'single' }, { arr: 'row' }]) {
-  const o = mk({ hv, ...P }), { Um, LI, SI } = classOf(hv), need = clearanceN(Um, LI, SI).pp / 1000, hw = Um >= 245 ? 0.24 + 0.0004 * Um : 0.1, t = o.term.hv;
+  const o = mk({ hv, ...P }), { Um, LI, SI } = classOf(hv), need = clearanceN(Um, LI, SI).pp / 1000, hw = liveR(Um, o.P.gas), t = o.term.hv;
   assert.equal(t.length, 3); assert.equal(ins(o).length, 3, 'bushings ' + hv);
   assert.equal(o.duct.zs.length, o.P.hv <= 230 && o.P.enc === 'three' ? 1 : 3);
   assert.ok(Math.min(dist(t[0], t[1]), dist(t[1], t[2])) - 2 * hw >= need - 1e-6, hv + ' kV: terminals hold Npp');
@@ -30,6 +31,24 @@ assert.equal(mk({ hv: 400, enc: 'three' }).duct.zs.length, 3, 'one enclosure for
 
 // hv: the arcing distances of the PABS catalogue
 for (const [hv, L] of [[66, 0.6], [132, 1.26], [220, 1.98], [275, 2.2], [400, 3.3], [500, 3.83]]) { const o = mk({ hv }); near(o.P.bushL, L, 1e-9, hv + ' kV'); near(ins(o)[0].len, L, 1e-6); }
+// The sizes of the makers' drawings and tables, each within what they give
+{ const core = hv => 2 * ins(mk({ hv }))[0].rc, um = hv => classOf(hv).Um;
+  // Core between the sheds: Siemens 8DN8 (E50001-G620-A122, 2011) 213 mm at 145 kV, ABB ELK-04 C (2GHV008915, 2015) 232; Siemens 8DN9 (2014) 222 at 245; 8DQ1 (2014) 336 at 420
+  for (const [hv, a, b] of [[132, 0.205, 0.235], [220, 0.215, 0.235], [400, 0.325, 0.345]]) assert.ok(core(hv) >= a && core(hv) <= b, hv + ' kV core ' + core(hv));
+  // Shield and corona ring: PABS (GE Vernova PTR-0236, 2020), D5 and D14: 240 to 290 mm at 72.5 to 170 kV, 310 at 245 and 300, 420 at 362, 455 at 420, 610 at 550 and 800; ring 750 at 420 and 550, 1100 at 800, none below
+  for (const [hv, w] of [[66, 0.24], [132, 0.29], [220, 0.31], [275, 0.31], [330, 0.42], [400, 0.455], [500, 0.61], [765, 0.61]]) near(2 * headR(um(hv)), w, 0.002, hv + ' kV shield');
+  for (const [hv, w] of [[220, 0], [330, 0], [400, 0.75], [500, 0.75], [765, 1.1]]) { near(2 * ringR(um(hv)), w, 1e-9); const R = of(mk({ hv }), q => q.k === 'ring' && q.a && q.R > 0.2); assert.equal(R.length, w ? 3 : 0, hv + ' kV rings'); if (w) near(2 * (R[0].R + R[0].r), w, 1e-6); }
+  // Every shield covers the end of its insulator, composite or porcelain, in any gas
+  for (const hv of [36, 66, 132, 220, 330, 400, 500, 765]) for (const gas of ['sf6', 'air']) for (const mat of ['poly', 'porc']) { const q = ins(mk({ hv, gas, mat }))[0]; assert.ok(q.rc * 1.22 * (mat === 'porc' ? 0.86 : 1) + 0.013 <= headR(um(hv), gas), hv + gas + mat); }
+  // Insulator to the stud's top 293 mm at 145 kV, 335 at 420 (PABS, L11); foot 166 to 211 mm (Siemens, ABB)
+  for (const [hv, L] of [[132, 0.293], [400, 0.335]]) { const o = mk({ hv, arr: 'row' }), q = ins(o)[1]; near(o.term.hv[1][2] - q.p[2] - q.len, L, 1e-6, hv + ' kV stud'); }
+  // Terminals of a fan: 1.69 m apart at 145 kV (8DN8, section C-C)
+  { const t = base.term.hv; near(dist(t[0], t[1]), 1.69, 0.03, 'terminals of the fan'); }
+  // Three-phase shell 501 to 515 mm over flanges of 557 to 564 (8DN8); one a phase 241 over 343 at 145 kV and 508 over 648 at 420 (AZZ CGIT)
+  { const d = ductOf(145, true, 'sf6'), a = ductOf(145, false, 'sf6'), b = ductOf(420, false, 'sf6'); assert.ok(2 * d.r >= 0.5 && 2 * d.r <= 0.525 && 2 * d.R >= 0.555 && 2 * d.R <= 0.585); near(2 * a.r, 0.241, 1e-9); near(2 * a.R, 0.343, 1e-9); near(2 * b.r, 0.508, 1e-9); near(2 * b.R, 0.648, 1e-9); }
+  // Dry air at 420 kV: 1200 mm between the phases (Siemens Energy 8VQ3, 2024)
+  near(ductOf(420, false, 'air').f, 1.2, 1e-9);
+}
 // creep: deeper sheds to 3.7 times the length, a longer insulator past that
 { const a = mk({ creep: 20 }), b = mk({ creep: 31 }), c = mk({ creep: 53 });
   near(a.P.bushL, b.P.bushL, 1e-9); assert.ok(ins(b)[0].r > ins(a)[0].r); assert.ok(c.P.bushL > b.P.bushL); near(c.P.bushL, 53 * 145 / 1000 / 3.7, 0.01); }

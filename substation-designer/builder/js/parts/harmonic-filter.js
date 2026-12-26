@@ -3,7 +3,7 @@
 
    A shunt filter gives a harmonic a short way to the star point and its reactive power at the power
    frequency. The capacitor stands on the line side, the air core reactor between it and the neutral,
-   so the reactor and the resistor need little insulation (IEEE 1531, CIGRE, MSCDN design by Lacerda):
+   so the reactor and the resistor need less insulation (IEC/TR 62001; Lacerda et al. on 400 kV MSCDN):
      single-tuned  C1, L1
      double-tuned  C1, L1, then L2, C2 and R side by side
      high-pass     C1, then L1 and R side by side
@@ -19,8 +19,22 @@
    between the axes of two coils. So each coil stands on aluminium columns, earthed one by one, and its
    leads leave it radially at opposite sides.
 
-   Judged, no source found: harmonic currents of 0.3 of the rated current at each tuned order, 150 kW of
-   resistor to a cubic metre of box, a quarter of the line voltage for the insulation of the neutral side. */
+   Checked against published filters, whose coils and resistors filterOf gives back within 2%: the Quebec to
+   New England C-type (315 kV, 49 Mvar, h 3, Q 2, 60 Hz: 1349 ohm, 671 mH, 10.48 and 1.31 uF; PSCAD help,
+   Passive Filter Design) and four branches of a 34.5 kV rolling mill (Energies 2020, 13, 4540, table 2: a
+   C-type at 2.6, a tuned one at 4.08, high-pass at 6 and 10 with Q 5 and 3). Its 7.23 mH, 230 A coil is 1.0 m across and 1.25 m tall
+   (table 5); coilOf gives 0.96 and 1.16.
+     Q       C-type 1 to 2.3, its order 3 in many HVDC filters (Akbari et al., arXiv 1911.07311); high-pass
+             0.5 to 5 (Memon et al., arXiv 1605.06684). A fifth is tuned to about 4.7 (EasyPower).
+     boxes   120 kW to a cubic metre: Frizlen FS 33432 takes 66 kW in 0.995 x 0.49 x 1.1 m, IP23. Widap's stacks
+             take 50 to 95. Rated at twice the loss (NEPSI). Three boxes at their largest take 2.9 MW.
+     volts   the capacitor's are the sum of all its harmonics, not their root mean square (ONE, IEC 60871-1)
+
+   Judged, no source found. Harmonic currents of 0.3 of the rated current at each tuned order: a 34.5 kV filter
+   was measured at 0.12 (METU thesis on SVCs), one in resonance at 0.37 (Keentel), and IEEE 18 lets a capacitor
+   carry 1.35 of its rated current in all. A quarter of the line voltage for the class of the neutral side: a
+   third harmonic C-type holds 0.24 there in service, and arresters limit what comes above that. Q 5 in a
+   double-tuned filter. */
 
 import { Detail, bolts, placard } from './detail.js';
 import { def, r2, classOf, clearanceN, Geo, pad, insR, pedestal, riser, anchors } from './common.js';
@@ -36,12 +50,13 @@ export const FILTERS = [['single', 'Single-tuned'], ['double', 'Double-tuned'], 
 /* The filter's electrical figures at f Hz, from its Mvar at the rated voltage, its tuned orders and its
    quality factor. x are reactances at f, ohm: xc = X h2 / (h2 - 1) with X = V2 / Q, xl = xc / h2. A C-type has
    xc = X and xl = x2c = X / (h2 - 1). Two single-tuned arms of half the Mvar make a double-tuned one with
-   the same impedance. R = q h xl, or q times the tank's own impedance in a double-tuned filter. */
+   the same impedance. R is q times what stands beside it at the tuned order: h xl in a high-pass, the coil
+   less its capacitor, X / h, in a C-type, and the tank's own impedance in a double-tuned filter. */
 export function filterOf(P, f = 50) {
   const V = P.hv, h = P.h, T = P.ftype, h2 = T === 'double' ? Math.max(P.h2 || 0, h + 0.5) : 0, X = V * V / P.mvar, I = P.mvar * 1000 / (S3 * V), w = 2 * Math.PI * f;
   const arm = (n, k = 1) => { const c = k * X * n * n / (n * n - 1); return [c, c / (n * n)]; };
   let xc, xl, x2c = 0, x2l = 0, R = 0;
-  if (T === 'c') { xc = X; xl = x2c = X / (h * h - 1); R = P.q * h * xl; }
+  if (T === 'c') { xc = X; xl = x2c = X / (h * h - 1); R = P.q * X / h; }
   else if (T === 'double') {
     const [xa, La] = arm(h, 2), [xb, Lb] = arm(h2, 2), Ca = 1 / xa, Cb = 1 / xb, D = La * Ca - Lb * Cb, C = Ca + Cb, M = La + Lb;
     xc = 1 / C; xl = La * Lb / M; x2l = D * D / (C * C * M); x2c = D * D / (Ca * Cb * C * M * M); R = P.q * Math.sqrt(x2l * x2c);
@@ -50,8 +65,9 @@ export function filterOf(P, f = 50) {
   const beside = n => (T === 'c' ? n * xl - x2c / n : T === 'double' ? 1 / (1 / (n * x2l) - n / x2c || 1e-9) : n * xl);
   const loss = (n, a) => { const b = beside(n); return a * a * R * b * b / (R * R + b * b); };
   const tank = n => { const b = Math.abs(beside(n)); return R * b / Math.hypot(R, b); };
-  const orders = h2 ? [h, h2] : [h], add = 1 + KH / h;
+  const orders = h2 ? [h, h2] : [h], add = 1 + KH / h, vl = xl * (1 + KH * (h + h2)), vt = T === 'double' ? tank(1) + KH * orders.reduce((a, n) => a + tank(n), 0) : 0;
   return { I, h, h2, xc, xl, x2c, x2l, R, X,
+    Un: S3 * I * (vl + vt) / 1000,                                     // what the coils hold from the neutral, as a line voltage, kV
     C1: 1e6 / (w * xc), L1: 1e3 * xl / w, C2: x2c ? 1e6 / (w * x2c) : 0, L2: x2l ? 1e3 * x2l / w : 0,
     Uc: S3 * I * xc * add / 1000,                                      // the main capacitor's rated voltage, kV line to line
     Uc2: T === 'c' ? S3 * I * x2c * add / 1000 : T === 'double' ? S3 * I * (tank(1) + KH * Math.hypot(...orders.map(tank))) / 1000 : 0,
@@ -70,14 +86,14 @@ function coilOf(mh, amps, kv) {
   const D = clamp((mh / 1000 * amps * amps / (533 * a * K)) ** 0.2, 0.6, 3.6);
   return { D: r2(D), H: r2(a * D), np: D < 1 ? 4 : D < 1.9 ? 6 : 8 };
 }
-// The neutral side's voltage for insulation: the reactor's arrester holds it to about a quarter of the line's
-const lowSide = kv => classOf(Math.max(kv / 4, Math.min(kv, 33)));
+// The class of the neutral side: a quarter of the line's voltage, or what its coils hold in service where a low order asks for more
+const lowSide = (kv, un) => classOf(Math.max(kv / 4, Math.min(kv, 33), un));
 // How far a lead passes the side of a coil, by the impulse level (GE MIRPC-002: 285 mm at 150 kV, 665 at 350, 1045 at 550)
 const beside = c => r2(0.0019 * c.LI);
 
 /* Every size the build and the defaults share, from the ratings */
 export function filterDims(P) {
-  const F = filterOf(P), cv = classOf(P.hv), cn = lowSide(P.hv), nv = clearanceN(cv.Um, cv.LI, cv.SI), nn = clearanceN(cn.Um, cn.LI, cn.SI);
+  const F = filterOf(P), cv = classOf(P.hv), cn = lowSide(P.hv, F.Un), nv = clearanceN(cv.Um, cv.LI, cv.SI), nn = clearanceN(cn.Um, cn.LI, cn.SI);
   const N = nv.pe / 1000, Nn = nn.pe / 1000, s = beside(cn), T = P.ftype;
   // The racks: the main capacitor's cans, and under them in whole tiers a C-type's second one
   const own = (kv, x) => ({ kv, mvar: kv * kv / x }), rack = (Q, more = 0, even = false) => {
@@ -91,10 +107,10 @@ export function filterDims(P) {
   const main = rack(Q1, aux), second = T === 'double' ? rack(own(F.Uc2, F.x2c), 0, true) : null;
   const coils = [coilOf(F.L1, F.I, P.hv)];
   if (T === 'double') coils.push(coilOf(F.L2, F.I * F.x2c / Math.abs(F.x2c - F.x2l) * (1 + KH), P.hv));
-  // The resistor: louvred boxes one on another, a second and a third where one would be too tall
+  // The resistor: louvred boxes one on another, a second and a third where one would be too tall; 120 kW to a cubic metre
   let res = null;
   if (F.R) {
-    const v = Math.max(0.35, F.kW / 150), n = v > 5 ? 3 : v > 1.3 ? 2 : 1, k = clamp((v / n) ** (1 / 3), 0.7, 2);
+    const v = Math.max(0.35, F.kW / 120), n = v > 5 ? 3 : v > 1.3 ? 2 : 1, k = clamp((v / n) ** (1 / 3), 0.7, 2);
     res = { n, l: r2(1.25 * k), w: r2(0.85 * k), h: r2(Math.max(0.95 * k, n > 1 ? 0 : Nn + 0.5)) };
   }
   // How far a phase reaches to the side of its middle, and the least that phases stand apart
@@ -117,7 +133,7 @@ def({
       single: 'one harmonic, with the least loss.', double: 'two harmonics on one HV capacitor.', hp: 'the tuned order and all above it, at a higher loss.', c: 'damps like a high-pass, with almost no loss at the power frequency.' } },
     { k: 'h', label: 'Tuned order', min: 1.8, max: 50, step: 0.1, def: (c, P) => ({ c: 3, hp: 10.8 })[P.ftype] || 4.7, tip: P => P.ftype === 'single' || P.ftype === 'double' ? 'A little under the harmonic, 4.7 for the fifth, so that drift never tunes it above.' : '' },
     { k: 'h2', label: 'Second tuned order', min: 2.3, max: 60, step: 0.1, def: (c, P) => Math.round((P.h + 2) * 10) / 10, when: P => P.ftype === 'double', tip: P => 'At least ' + Math.round((P.h + 0.5) * 10) / 10 + '.' },
-    { k: 'q', label: 'Quality factor', min: 0.5, max: 30, step: 0.5, def: (c, P) => ({ c: 2, double: 5 })[P.ftype] || 3, when: P => P.ftype !== 'single', tip: P => P.ftype === 'double' ? 'The resistor over the impedance of the parallel circuit.' : 'The resistor over the reactor\u2019s ohms at the tuned order. Lower damps a wider band.' },
+    { k: 'q', label: 'Quality factor', min: 0.5, max: 30, step: 0.5, def: (c, P) => ({ c: 2, double: 5 })[P.ftype] || 3, when: P => P.ftype !== 'single', tip: P => P.ftype === 'double' ? 'The resistor over the impedance of the parallel circuit.' : 'The resistor over the ohms ' + (P.ftype === 'c' ? 'of the reactor and its capacitor' : 'of the reactor') + ' at the tuned order. Lower damps a wider band.' },
     { k: 'conn', label: 'Star point', opts: [['star', 'Unearthed'], ['estar', 'Earthed']], def: (c, P) => P.hv > 34.5 ? 'estar' : 'star' },
     { k: 'mount', label: 'Units mounted', opts: [['upright', 'Upright'], ['edge', 'On edge']], def: (c, P) => P.hv >= 110 ? 'edge' : 'upright' },
     { k: 'fuse', label: 'Unit protection', opts: [['fuseless', 'Fuseless strings'], ['int', 'Internally fused'], ['ext', 'External fuses']], def: (c, P) => P.hv <= 35 ? 'ext' : 'fuseless' },

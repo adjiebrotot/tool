@@ -191,7 +191,7 @@ export const ITEM_RULES = {
 
 // Tuning figures, in metres
 const KIOSK_REACH = 50;      // a kiosk serves bays within this (CT and VT cable burden)
-const NEAR_NER = 15;         // an earthing resistor stands within this of its transformer
+export const NEAR_NER = 15;         // an earthing resistor stands within this of its transformer
 const LINK_GAP = 0.5;        // trench and duct footprints touch within this
 const VEHICLE = 4.5;         // a low loader with a transformer on it: the vehicle profile under live parts
 
@@ -385,7 +385,8 @@ function indoorBayRules(d, y, bay, bh, add, S) {
       if (isFinite(+kv) && +kv > 0 && !twoEnded(it.type) && Math.abs(+kv - y.kv) / y.kv > 0.15) add('error', 'feed-kv', [bay.id, it.id], bay.name + ' (' + y.kv + ' kV) feeds a ' + kv + ' kV winding', 'Change the transformer\'s ' + windOf(bay.feeds.w).toUpperCase() + ' rating, or feed it from the ' + kv + ' kV switchgear.');
     }
     const R = S && S.items && S.items[bay.feeds.item];
-    if (R && R.term && isTx(R.item.type) && R.term[bay.feeds.w] && !R.term[bay.feeds.w + 'Cable']) add('warn', 'end-mismatch', [bay.id, R.item.id], bay.name + ' is cabled, but ' + (R.item.desig || 'its transformer') + ' has open ' + bay.feeds.w.toUpperCase() + ' bushings', 'Give the transformer a cable box on that side (' + bay.feeds.w.toUpperCase() + ' connection).');
+    // (none where its cable comes up in sealing ends beside it: cableends.js)
+    if (R && R.term && isTx(R.item.type) && R.term[bay.feeds.w] && !R.term[bay.feeds.w + 'Cable'] && !(S.ends || []).some(e => e.o === bay.id && e.item === R.item.id)) add('warn', 'end-mismatch', [bay.id, R.item.id], bay.name + ' is cabled, but ' + (R.item.desig || 'its transformer') + ' has open ' + bay.feeds.w.toUpperCase() + ' bushings', 'Give the transformer a cable box on that side (' + bay.feeds.w.toUpperCase() + ' connection).');
   }
 }
 

@@ -36,7 +36,7 @@ import { DEFS } from './library.js';
 import { figs, isEnd, clone, findAny, beside, besideIds, besideOf, colGrid, ground, bendsOf, carryOver, bayFigs, isDiam } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
-import { itemFoot, overlapArea, gapBetween } from './rules.js';
+import { itemFoot, overlapArea, gapBetween, NEAR_NER } from './rules.js';
 import { layoutItem } from './layout.js';
 import { yardFigures, lvFigures, sizeSwitchgear, layoutPlant, extent, lenOf, busClear } from './generator.js';
 import { standard, respread, readBay, slacks, pushOut, overrun, lastX, bayAxis, plantRoom } from './spacing.js';
@@ -739,7 +739,7 @@ function sheet(X, p, r0, r1) {
     const o = X.was0.get(it.id), t0 = X.was0.get(tx.id);
     if (!o || !t0 || placeOf(o) !== placeOf(it) || placeOf(t0) !== placeOf(tx) || !same(t0.P, tx.P)) continue;
     const leg = F.leg(it.x, it.y), pts = (outline(X, it) || []).map(v => F.on(leg, v[0], v[1]));
-    if (pts.length) things.push({ o: it, by: true, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
+    if (pts.length) things.push({ o: it, by: tx, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
   }
   for (const it of loose.filter(isRoute)) things.push({ o: it, route: endsOf(it).map(v => F.us(v[0], v[1])), hw: ((it.P && +it.P.W) || (it.type === 'road' ? 4.5 : 0.9)) / 2, go: [[0, 0], [0, 0]] });
   const box = t => t.route ? { lo: [0, 1].map(k => Math.min(t.route[0][k], t.route[1][k]) - t.hw), hi: [0, 1].map(k => Math.max(t.route[0][k], t.route[1][k]) + t.hw) } : t;
@@ -767,6 +767,21 @@ function sheet(X, p, r0, r1) {
     if (t.route) t.route.forEach((v, i) => { if (v[0] > r0.lo[0] && v[0] < r0.hi[0]) t.go[i][0] = map(v[0]) - v[0]; });
     else if (!t.o.buses && !t.by) { const u = (t.lo[0] + t.hi[0]) / 2; if (u > r0.lo[0] && u < r0.hi[0]) t.go[0] = map(u) - u; }
   }
+  // (but never out of reach of the transformer it earths, while there is clear ground where it stood or
+  // a step along from it)
+  const stay = t => {
+    const g = F.d(t.go[0], t.go[1], t.leg), f = outline(X, t.o), T = outline(X, t.by);
+    if (!f || !T || gapBetween(f.map(v => [v[0] + g[0], v[1] + g[1]]), T) <= NEAR_NER) return null;
+    return [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3].find(du => !things.some(q => {
+      if (q === t || q.by && !du) return false;
+      const a = q.route ? q.route.map((v, i) => [v[0] + q.go[i][0], v[1] + q.go[i][1]]) : null;
+      return [0, 1].every(k => {
+        const lo = a ? Math.min(a[0][k], a[1][k]) - q.hw : q.lo[k] + (q.by ? 0 : q.go[k]), hi = a ? Math.max(a[0][k], a[1][k]) + q.hw : q.hi[k] + (q.by ? 0 : q.go[k]), u = k ? 0 : du;
+        return lo < t.hi[k] + u + 0.3 && hi > t.lo[k] + u - 0.3;
+      });
+    }));
+  };
+  for (const t of things) if (t.by && !near0(t.go[1], 0)) { const u = stay(t); if (u != null) t.go = [u, 0]; }
   for (const t of things) {
     if (t.route) {
       if (t.go.every(g => near0(g[0], 0) && near0(g[1], 0))) continue;

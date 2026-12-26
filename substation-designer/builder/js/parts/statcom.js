@@ -16,23 +16,47 @@
      ratings    containers to 50 Mvar with all three branches in one, 50 to 175 Mvar with one to a
                 branch, a building above and at any rating (Siemens Energy); 40 to 425 Mvar, to 69 kV
                 with no transformer (Hitachi Energy)
-     hall       about 10 x 15 m for a transformer tank of 2 x 5 m (EP 3888218 B1); 330 m2 for the
-                whole building at Transpower's Otahuhu
-     reactors   air core, outdoors, the halves one on top of the other (Bikaner) or side by side; no
-                piece of metal within half a diameter of the coil, no closed loop of steel (fence,
-                portal, reinforcement) within one diameter, 1.7 diameters between the middles of two
-                phases (makers' installation manuals). So the fence has links of glass fibre
+     delta      the usual form of an MMC STATCOM, with a reactor to each branch, a resistor and a
+                switch to charge it (EP 3888218 B1); half reactors one on the other, outdoors, resistors
+                with a bypass breaker (Bikaner). Siemens Energy and the drawings of Dublin Array have
+                one whole reactor to a branch instead
+     filter     none: "harmonically self-compensated, no filters required" (Siemens Energy, 2024),
+                "lower order harmonic filters not needed" (Hitachi Energy, 2023), able to run without
+                one, a small high pass at the most (Bikaner)
+     bus        20 kV at 100 MVA (IPST 2023, 23IPST012), 33 kV at 120 MVA (Behrouzian, Chalmers), 35 kV
+                at 100 Mvar (Dongguan, China Southern Power Grid: T&D World, 2013), 38.4 kV at 167 Mvar
+                (Tewksbury, ISO New England), 51.8 kV at 300 Mvar (PJM proposal 2025 W1-241)
+     cells      26 in a branch at 35 kV with two spare (Dongguan), 9 at 10.3 kV (Spudic and Geyer,
+                2017): 2.3 kV of the peak to a cell gives both. Spare: two or 5 %, whichever is more
+                (Bikaner)
+     losses     1.05 % of the rating at full output (Dongguan), about 1 % (arXiv 2608.07174), under
+                0.8 % for the converter alone (FGI, Sinopak)
+     reactors   0.10 to 0.15 pu is typical (Appl. Sci. 2020, 10, 2490); air core, outdoors. Diameter
+                and height by Mvar from Shanghai Zhiyue's table (BKGKL, 1 to 10 Mvar at 10 kV); about
+                2 m across in EP 3888218 B1. No piece of metal within half a diameter of the coil, no
+                closed loop of steel (fence, portal, reinforcement) within one diameter, 1.7 diameters
+                between the middles of two phases (makers' installation manuals). So the fence has
+                links of glass fibre
+     hall       10 x 15 m (EP 3888218 B1); 11.9 m deep and 7.25 m high with 8.3 m of service rooms
+                behind it (Dublin Array, planning drawing of 2024); 13.2 m, 6.7 to 7.6 m and 7.5 m
+                (Sceirde Rocks, 2024); foundation 21 x 26 m for +/-264.5 Mvar (Fern Road, California,
+                2023); about 10 m high for +/-300 Mvar (Siemens Energy, Kusenhorst). Two racks to a
+                branch, as at Dublin Array. A rack 1.35 m deep (Sinopak's 35 kV valve tower, 3.82 x
+                1.35 x 2.55 m for 42 modules) to 1.65 m (Dublin Array)
+     container  12.2 x 3.2 m (Dongguan), 14 x 2.7 x 2.9 m for 35 kV to 50 Mvar (FGI)
      cooling    deionised water in a closed loop, two pumps each able to carry it all, outdoor water to
-                air coolers with at least one more than the losses need (Bikaner, EirGrid); about 80 kW
-                for a 0.9 m fan (dry cooler ranges of two rows of fans, 2.2 to 2.8 m wide)
+                air coolers with at least one more than the losses need (Bikaner, EirGrid); 60 to 90 kW
+                for a 0.91 m fan, one every 2.1 m (Alfa Laval AlfaBlue BDMS 904, EN 1048); two rows of
+                five fans in 11.6 x 2.3 m (Dublin Array)
      fire       the hall stands G from the transformer's oil (IEC 61936-1), or its wall on that side is a
                 fire wall, higher than the roof and wider than the hall
      noise      sound shields on the reactors, barriers at the coolers (EirGrid)
    Standards: IEC 62927 and IEEE 1052 (STATCOM), IEC 62477-2 (converter safety), IEC 60137 (wall
    bushings), IEC 60076-6 (reactors).
 
-   Judged, no source found: the losses (0.9 % of the rating at full output), the size of a coil for its
-   Mvar, the voltage a cell gives (2.1 kV), the size of a cell and the depth of the service rooms. */
+   Judged, no source found: how wide a cell is for its current, its height and the height from tier to
+   tier (0.68 m in a container, 0.95 m in a hall; Sinopak's 42 modules in a tower 2.55 m high give
+   the order), and the bus voltage at 25 to 75 Mvar, which keeps a branch between 1 and 1.5 kA. */
 
 import { Detail, bolts, boltCircle, face, hatch, placard } from './detail.js';
 import { def, DEFS, r2, classOf, clearanceN, Geo, insR, pad, riser, cabinet } from './common.js';
@@ -44,9 +68,10 @@ import { clamp, wallRun, louvres, panel, circle } from './buildings.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], UP = [0, 0, 1];
 const FLOOR = { hall: 0.3, cont: 0.6 };
-const CELL = { hall: { d: 0.95, h: 0.5, tier: 0.95 }, cont: { d: 0.75, h: 0.44, tier: 0.8 } };   // a cell: deep, high, and from tier to tier
-const CLEN = 12.2, CW = 3.0, CH = 3.2;    // a converter container
-const FAN = 0.91;
+const CELL = { hall: { d: 1.35, h: 0.5, tier: 0.95 }, cont: { d: 0.75, h: 0.44, tier: 0.68 } };   // a cell: deep, high, and from tier to tier
+const UCELL = 2.3;                        // the peak voltage a cell gives, kV
+const CLEN = 12.2, CW = 3.0, CH = 2.9;    // a converter container
+const FAN = 0.91, FANX = 2.1;             // a cooler's fan, and from fan to fan along it
 
 /* ---- What the ratings ask --------------------------------------------------------------------- */
 export const ownTx = P => P.tr !== 'none' || P.hv > 72.5;
@@ -56,21 +81,21 @@ export const busKv = P => (ownTx(P) ? P.mv : P.hv);
 export const lossOf = mvar => 9 * mvar;
 const fansOf = mvar => (mvar <= 25 ? 4 : mvar <= 120 ? 6 : 10);
 export const coolersFor = mvar => Math.max(1, Math.ceil(lossOf(mvar) / (80 * fansOf(mvar)))) + 1;
-// Bus voltages converters are built at, for a branch current of 1 to 2 kA
-const mvFor = q => (q <= 25 ? 8 : q <= 35 ? 11 : q <= 50 ? 13.8 : q <= 75 ? 17.5 : q <= 100 ? 22 : q <= 150 ? 27.5 : q <= 200 ? 33 : 36);
+// Bus voltages converters are built at, for a branch current of 1 to 2.4 kA
+const mvFor = q => (q <= 25 ? 8 : q <= 35 ? 11 : q <= 50 ? 13.8 : q <= 75 ? 17.5 : q <= 100 ? 22 : q <= 150 ? 33 : q <= 200 ? 38.5 : q <= 300 ? 52 : 69);
 export const branchAmps = P => P.mvar * 1000 / (3 * busKv(P));
-// Cells in a branch: its peak voltage with a tenth in hand, and one or two spare
-export const cellsOf = P => { const n = Math.ceil(busKv(P) * Math.SQRT2 * 1.1 / 2.1); return n + Math.max(1, Math.round(n * 0.05)); };
+// Cells in a branch: its peak voltage with a tenth in hand, and two spare or 5 %, whichever is more
+export const cellsOf = P => { const n = Math.ceil(busKv(P) * Math.SQRT2 * 1.1 / UCELL); return n + Math.max(2, Math.ceil(n * 0.05)); };
 // From cell to cell along a row: the module is as wide as its current asks
 const cellW = P => r2(clamp(0.26 + branchAmps(P) / 2700, 0.34, 0.72));
 /* One container holds all three branches to 50 Mvar, where their cells fit in three rows end to end:
    at the voltage of a yard with no transformer there can be too many */
 export const oneBox = P => P.mvar <= 50 && Math.ceil(cellsOf(P) / 3) * cellW(P) <= 3.3;
-/* A half reactor: its share of the reactors' Mvar sets its size (an air core coil's Mvar goes with
-   the fourth power of its diameter at one current density) */
+/* A half reactor: its share of the reactors' Mvar sets its size, a line through a maker's table of dry
+   air core reactors from 1 to 10 Mvar */
 export function coilOf(P) {
-  const q = P.mvar * P.xr / 100 / 6, D = r2(clamp(1.2 * Math.pow(q, 0.25), 0.7, 2.9)), I = branchAmps(P);
-  return { D, H: r2(0.8 * D + 0.25 + busKv(P) / 200), packs: I < 600 ? 2 : I < 1200 ? 3 : 4 };
+  const q = P.mvar * P.xr / 100 / 6, D = r2(1.35 * Math.pow(q, 0.2)), I = branchAmps(P);
+  return { D, H: r2(0.5 * D + 0.6), packs: I < 600 ? 2 : I < 1200 ? 3 : 4 };
 }
 const mvClass = kv => { const c = classOf(kv), n = clearanceN(c.Um, c.LI, c.SI); return { c, N: n.pe / 1000, Npp: n.pp / 1000 }; };
 const phaseOf = kv => r2(mvClass(kv).Npp + 0.6);       // between the phases of the MV yard
@@ -80,9 +105,16 @@ const phaseOf = kv => r2(mvClass(kv).Npp + 0.6);       // between the phases of 
 export function pitchMin(P) {
   const { D } = coilOf(P), { N, Npp } = mvClass(busKv(P)), s = 1.72 * D, pm = phaseOf(busKv(P));
   const lead = P.react === 'side' ? s / 2 : (Npp + 0.55) / 2, sup = pm + 2 * (N + 0.4);
-  return Math.max(P.react === 'side' ? 2 * s : s, lead + sup, P.house === 'cont' ? (oneBox(P) ? 3.6 : CW + 1.4) : 4 * CELL.hall.d + 0.4);
+  return Math.max(P.react === 'side' ? 2 * s : s, lead + sup, P.house === 'cont' ? (oneBox(P) ? 3.6 : CW + 1.4) : 2 * CELL.hall.d + 2.3);
 }
 const tiersOf = H => clamp(Math.floor((H - FLOOR.hall - 2.6) / CELL.hall.tier), 2, 5);
+/* The tiers and columns of a row of n cells in a hall of T tiers at the most and room for fit columns:
+   three tiers or more, and as few places left empty as can be */
+const rackOf = (n, T, fit) => {
+  let best = null;
+  for (let t = Math.min(3, T); t <= T; t++) { const cols = Math.ceil(n / t), left = cols * t - n; if (cols <= fit && (!best || left < best.left)) best = { T: t, cols, left }; }
+  return best || { T, cols: Math.max(1, Math.min(Math.ceil(n / T), fit)) };
+};
 const hallMin = P => { const n = cellsOf(P), T = tiersOf(P.hallH), cols = Math.ceil(n / 2 / T); return 2.4 + mvClass(busKv(P)).c.ins + cols * cellW(P) + 1.8; };
 
 /* The transformer: a power transformer (parts/power-transformer.js) of the rating, its bushings open on
@@ -106,7 +138,7 @@ def({
     { k: 'hv', label: 'Grid voltage', unit: 'kV', min: 6, max: 800, step: 1, def: c => (c && c.kv) || 132 },
     { k: 'tr', label: 'Coupling transformer', opts: [['own', 'Its own'], ['none', 'None']], def: (c, P) => (P.hv <= 36 ? 'none' : 'own'), when: P => P.hv <= 72.5, tipOpts: { none: 'the converter works at the yard\'s voltage, up to about 69 kV.' } },
     { k: 'hvTerm', label: 'HV connection', opts: [['bush', 'Open'], ['cable', 'Cable']], def: () => 'bush', tipOpts: P => ({ cable: ownTx(P) ? 'into a cable box on its transformer.' : 'up to sealing ends in its own yard.' }) },
-    { k: 'mv', label: 'Converter bus voltage', unit: 'kV', min: 6, max: 69, step: 0.1, def: (c, P) => mvFor(P.mvar), when: ownTx, tip: 'Sets the cells in series and the MV clearances. 8 to 36 kV is usual.' },
+    { k: 'mv', label: 'Converter bus voltage', unit: 'kV', min: 6, max: 69, step: 0.1, def: (c, P) => mvFor(P.mvar), when: ownTx, tip: 'Sets the cells in series and the MV clearances. 8 to 60 kV is usual.' },
     { k: 'house', label: 'Converter in', opts: [['hall', 'Building'], ['cont', 'Containers']], def: (c, P) => (P.mvar <= 50 ? 'cont' : 'hall'), tipOpts: P => ({ cont: oneBox(P) ? 'one for all three branches, usual to 50 Mvar.' : 'one for each branch of the delta.' }) },
     { k: 'xr', label: 'Phase reactors', unit: '%', min: 5, max: 30, step: 1, def: () => 15, tip: 'On the converter\'s rating. Sets the size of the coils.' },
     { k: 'react', label: 'Reactor halves', opts: [['stack', 'One on the other'], ['side', 'Side by side']], def: () => 'stack', tip: 'Each branch has half its reactor at either end.' },
@@ -117,7 +149,7 @@ def({
     { ...FW, when: ownTx },
     { k: 'pitch', label: 'Branch spacing', unit: 'm', min: 2.5, max: 14, step: 0.1, def: (c, P) => Math.ceil(pitchMin(P) * 10 - 1e-6) / 10, tip: 'Keeps the coils 1.7 diameters apart by default.' },
     { k: 'hallH', label: 'Hall height', unit: 'm', min: 5, max: 16, step: 0.1, def: (c, P) => r2(Math.max(7, heights(P).zw + 2.6)), when: P => P.house === 'hall' },
-    { k: 'hallD', label: 'Valve hall depth', unit: 'm', min: 5, max: 30, step: 0.5, def: (c, P) => Math.max(8, Math.ceil(hallMin(P) * 2) / 2), when: P => P.house === 'hall', tip: 'From the wall with the bushings to the service rooms.' },
+    { k: 'hallD', label: 'Valve hall depth', unit: 'm', min: 5, max: 30, step: 0.5, def: (c, P) => Math.max(10, Math.ceil(hallMin(P) * 2) / 2), when: P => P.house === 'hall', tip: 'From the wall with the bushings to the service rooms.' },
   ],
   build(P) { return plant(P); },
 });
@@ -378,7 +410,7 @@ const postsOf = K => (K.D > 1.6 ? 8 : 6);
    loop of metal lies under the coil */
 function coilPosts(g, [x, y], z, K, c) {
   const R = insR(c.ins), feet = [], heads = [], zi = z - 0.09 - c.ins - 0.02;
-  g.slab(Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r = K.D * 0.36 + 0.36; return [x + r * Math.cos(a), y + r * Math.sin(a)]; }), 0, 0.2, 'conc');
+  g.slab(Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, r = K.D / 2 + 0.45; return [x + r * Math.cos(a), y + r * Math.sin(a)]; }), 0, 0.2, 'conc');
   around(K, postsOf(K), (dx, dy, a) => {
     const X0 = x + dx, Y0 = y + dy, s0 = Math.sign(Math.cos(a));
     g.box(X0, Y0, 0.2, 0.22, 0.22, 0.02, 'alu'); g.cyl(X0, Y0, 0.22, 0.07, zi - 0.24, 'alu', 0.055); g.box(X0, Y0, zi - 0.02, 0.17, 0.17, 0.02, 'alu');
@@ -474,7 +506,7 @@ function cellRow(g, { ax, u0, dir, v, front, cols, T, n, z0, ins, C }) {
 /* The valve hall behind the wall with the bushings, as wide as the three branches, and a lower annexe
    across its back: the cooling plant, LV and batteries, and control. */
 function building(g, P, Z, { S, wall, labels }) {
-  const d = new Detail(g), c = Z.c, F = FLOOR.hall, t = 0.25, wt = wall ? 0.35 : t, W = r2(3 * S + 1.4), D = P.hallD, H = Math.max(P.hallH, Z.zw + 1.2), Ha = 4.2, A = 5.2;
+  const d = new Detail(g), c = Z.c, F = FLOOR.hall, t = 0.25, wt = wall ? 0.35 : t, W = r2(3 * S + 1.4), D = P.hallD, H = Math.max(P.hallH, Z.zw + 1.2), Ha = 4.2, A = 7.5;
   const xb = -D, xe = -D - A, y0 = -W / 2, y1 = W / 2, yi = W / 2 - t, up = 0.6, ti = 0.2, skin = { skin: true };
   g.box((xe - 1) / 2, 0, 0, -(xe - 1), W + 2, 0.1, 'conc');
   g.box(xe / 2, 0, 0, -xe + 0.05, W + 0.1, F, 'conc');
@@ -528,7 +560,7 @@ function building(g, P, Z, { S, wall, labels }) {
   louvres(g, 'x', -D / 2 + 0.6, y0 - 0.012, H - 1.2, 1.4, 0.7); d.box(-D / 2 + 0.6, y0 - 0.005, H - 1.24, 1.5, 0.02, 0.78, 'steelw');
 
   // ---- The cells: each branch two rows, out along one and back along the other
-  const nc = cellsOf(P), T = tiersOf(H), CC = { ...CELL.hall, p: cellW(P) }, xh = -wt - 1.25 - c.ins, cols = Math.max(1, Math.min(Math.ceil(nc / 2 / T), Math.floor((D + xh - 1.0) / CC.p)));
+  const nc = cellsOf(P), CC = { ...CELL.hall, p: cellW(P) }, xh = -wt - 1.25 - c.ins, { T, cols } = rackOf(Math.ceil(nc / 2), tiersOf(H), Math.floor((D + xh - 1.0) / CC.p));
   const ends = [-S, 0, S].map(y => [-1, 1].map(s => cellRow(g, { ax: 'x', u0: xh, dir: -1, v: y + s * S / 4, front: -s, cols, T, n: Math.min(cols * T, s < 0 ? Math.ceil(nc / 2) : Math.floor(nc / 2)), z0: F, ins: c.ins, C: CC })));
   const xm = (xe + xb) / 2;
   labels.push({ text: 'Valve hall', at: [xb + 1.1, 0, F] }, { text: 'Cooling plant', at: [xm - 0.2, y0 + t + third / 2, F] }, { text: 'LVAC and DC', at: [xm, 0, F] }, { text: 'Control', at: [xm + 0.3, y1 - t - third / 2, F] });
@@ -600,8 +632,8 @@ function ahu(g, d, x, y, H, F) {
 /* The water plant: two pumps on a skid, one in use, the deioniser and the expansion vessel, the three
    way valve, the mains out to the coolers. x0 the inner face of the wall they leave by, out that wall's
    outer face and where along it. */
-function plantRoom(g, d, x0, y0, y1, F, out) {
-  const xm = x0 + 1.75, y = (y0 + y1) / 2 + 0.35, zp = F + 0.62, z = zp - 0.1;
+function plantRoom(g, d, x0, y0, y1, F, out, slim) {
+  const xm = x0 + (slim ? 1.3 : 1.75), y = (y0 + y1) / 2 + 0.35, zp = F + 0.62, z = zp - 0.1;
   g.box(xm, y, F, 2.4, 1.5, 0.14, 'galv');
   for (const s of [-1, 1]) {
     const v = y + s * 0.42;
@@ -613,11 +645,12 @@ function plantRoom(g, d, x0, y0, y1, F, out) {
   }
   d.cylAx([xm + 0.26, y - 0.5, zp + 0.88], [xm + 0.26, y + 0.5, zp + 0.88], 0.06, 'inox'); d.cylAx([xm + 0.95, y - 0.5, z], [xm + 0.95, y + 0.5, z], 0.06, 'inox');
   // The deioniser and the expansion vessel, on their feet
-  for (const [v, r, h, m] of [[y + 0.42, 0.22, 1.4, 'inox'], [y - 0.35, 0.18, 1.2, 'tank']]) {
-    const u = xm + 1.45;
+  // (behind the skid in a room, past its end in a container)
+  for (const [a, b, r, h, m] of slim ? [[0.86, 1.15, 0.22, 1.4, 'inox'], [0.2, 1.15, 0.18, 1.2, 'tank']] : [[1.45, 0.42, 0.22, 1.4, 'inox'], [1.45, -0.35, 0.18, 1.2, 'tank']]) {
+    const u = xm + a, v = y + b;
     g.cyl(u, v, F + 0.15, r, h, m).only3d = true; d.sph(u, v, F + 0.15 + h, r * 0.98, m); flat(g.cyl(u, v, F, r, h + 0.2, 'cab'));
     for (const a of [0.5, 2.6, 4.7]) d.cyl(u + r * 0.8 * Math.cos(a), v + r * 0.8 * Math.sin(a), F, 0.02, 0.2, 'steel');
-    d.cylAx([xm + 0.95, v, z], [u, v, z], 0.03, 'inox');
+    if (slim) d.tube([[xm + 0.95, y + 0.45, z], [xm + 0.95, y + 0.78, z], [u, y + 0.78, z], [u, v, z]], 0.03, 'inox'); else d.cylAx([xm + 0.95, v, z], [u, v, z], 0.03, 'inox');
   }
   // The mains to the coolers, through the back wall
   for (const [k, e] of [[0, 0.88], [0.32, 0.6]]) d.tube([[xm + 0.26, y - 0.5, zp + e], [xm + 0.26, out[1] + k, zp + e], [out[0] - 0.02, out[1] + k, zp + e]], 0.06, 'inox');
@@ -668,7 +701,7 @@ function containers(g, P, Z, { S, s2, wall, labels }) {
   if (!one) for (const y of [-S - 0.8, -S / 2, S / 2, S + 0.8]) { d.cyl(xh - 0.11, y, 0, 0.05, zb - 0.06, 'galv'); d.box(xh - 0.11, y, zb - 0.1, 0.45, 0.08, 0.045, 'galv'); d.box(xh - 0.11, y, 0, 0.3, 0.3, 0.1, 'conc'); }
   g.box(xs, 0, 0, 3.6, Ls + 0.8, 0.08, 'conc');
   // Inside it: the pumps at one end, the boards along the back at the other
-  plantRoom(g, d, xs - 1.4, -Ls / 2 + 0.5, -Ls / 2 + 3.2, F + 0.12, [xBack, yb]);
+  plantRoom(g, d, xs - 1.4, -Ls / 2 + 1.3, -Ls / 2 + 4.6, F + 0.12, [xBack, yb], true);
   for (let i = 0; i < 6; i++) panel(g, 'y', 0.4 + i * 0.8, xs - 1.05, 0.8, 0.6, 2.05, F + 0.12, 'cab', 1);
   labels.push({ text: 'Cooling plant', at: [xs, -Ls / 2 + 2.9, F] }, { text: 'Control', at: [xs + 0.3, 2.4, F] });
   // Its terminal box, on a stand at the end of the service container
@@ -749,7 +782,7 @@ function container(g, d, { cx, cy, L, W, H, F, ax, door, end, ac = [], roofAc, t
 /* A row of table coolers behind the converter: a finned coil lying flat on legs, two rows of fans over
    it drawing the air up through, the water in and out at the end near the plant. One stands by. */
 function coolerRow(g, P, B, labels) {
-  const d = new Detail(g), nF = fansOf(P.mvar) / 2, N = Math.round(P.coolers), pf = FAN + 0.22, L = nF * pf + 0.3, W = 2 * pf + 0.1, gap = 1.0, zc = 1.05, R = FAN / 2;
+  const d = new Detail(g), nF = fansOf(P.mvar) / 2, N = Math.round(P.coolers), pf = FAN + 0.22, L = nF * FANX + 0.4, W = 2 * pf + 0.1, gap = 1.0, zc = 1.05, R = FAN / 2;
   const per = Math.max(2, Math.floor((B.width + gap + 1.5) / (W + gap))), rows = Math.ceil(N / per), scr = P.noise !== 'none', x9 = B.back - (scr ? 3.0 : 2.4);
   let half = 0, no = 0;
   for (let r = 0; r < rows; r++) {
@@ -775,8 +808,8 @@ function coolerRow(g, P, B, labels) {
       g.box(xc, y, zc, L - 0.06, W - 0.08, 0.34, 'rad');
       for (let i = 0, k = Math.round(L / 0.16); i < k; i++) d.box(xc - L / 2 + 0.06 + (L - 0.12) * (i + 0.5) / k, y, zc - 0.006, 0.012, W - 0.1, 0.012, 'galv');
       g.box(xc, y, zc + 0.34, L, W, 0.62, 'cab'); for (const s of [-1, 1]) d.box(xc, y + s * (W / 2 + 0.004), zc - 0.02, L, 0.02, 0.38, 'galv');
-      for (let i = 1; i < nF; i++) for (const s of [-1, 1]) d.box(xc - L / 2 + 0.15 + i * pf, y + s * (W / 2 + 0.003), zc + 0.36, 0.02, 0.012, 0.58, 'paintd');
-      for (let i = 0; i < nF; i++) for (const s of [-1, 1]) fan(g, d, xc - L / 2 + 0.15 + (i + 0.5) * pf, y + s * pf / 2, zc + 0.96, R, no * 0.7 + i + (s > 0 ? 0.5 : 0));
+      for (let i = 1; i < nF; i++) for (const s of [-1, 1]) d.box(xc - L / 2 + 0.2 + i * FANX, y + s * (W / 2 + 0.003), zc + 0.36, 0.02, 0.012, 0.58, 'paintd');
+      for (let i = 0; i < nF; i++) for (const s of [-1, 1]) fan(g, d, xc - L / 2 + 0.2 + (i + 0.5) * FANX, y + s * pf / 2, zc + 0.96, R, no * 0.7 + i + (s > 0 ? 0.5 : 0));
       // Headers up the end, their stubs with a valve each down to the mains; the fans' switch box
       for (const [k, v, zz] of [[0, -0.3, zc + 0.08], [0.26, 0.35, zc + 0.26]]) {
         d.cylAx([x1 + 0.09, y - W / 2 + 0.15, zz], [x1 + 0.09, y + W / 2 - 0.15, zz], 0.045, 'inox'); d.tube([[x1 + 0.09, y + v, zz], [xh + k, y + v, zz], [xh + k, y + v, 0.5]], 0.04, 'inox');

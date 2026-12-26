@@ -76,7 +76,7 @@ export const CONTENT = {
       'double-break': 'A centre column turns one blade that opens at both ends. Three columns, two gaps, and a narrower swing than a centre break.',
       'vertical-break': 'The blade is hinged on one column. An operating insulator beside it turns a crank that lifts the blade upright, helped by a spring. It takes the least room across the bay.',
       pantograph: 'Two scissors side by side, whose upper arms cross and close on a copper tube hung from the busbar above. Used under a busbar to save a bay\'s length.',
-      'knee-type': 'An arm in two halves with a knee between them. It folds up over its own insulators and stands about two thirds as high as an open vertical break, for a place under a busbar or a crossing conductor.',
+      'knee-type': 'An arm in two halves with a knee between them. It folds up over its own insulators and stands about two thirds as high as an open vertical break, for a place under a busbar or a crossing conductor. Makers offer it from 72.5 kV.',
     },
     keys: ['supH', 'insH', 'A'],
     faq: [
@@ -208,14 +208,14 @@ export const CONTENT = {
     lead: 'Three SF6-to-air bushings on a steel support beside a GIS building, where a panel\'s gas-insulated busduct ends and an overhead line or an outdoor conductor takes over.',
     about: [
       'A gas-to-air bushing takes a conductor out of gas-insulated switchgear into open air. The gas of the switchgear insulates the conductor inside the bushing, and the sheds of a composite or porcelain insulator do it outside. A set of three lets a GIS panel feed an overhead line with no cable between them. It is designated GAB1.',
-      'Up to 161 kV the three phases share one enclosure, which ends in a head with three necks. The middle bushing stands upright and the outer two lean 45 degrees, which puts the terminals 1.56 m apart at 132 kV. From 220 kV each phase has an enclosure of its own, and the bushings stand upright at the phase spacing of an outdoor yard: 4.5 m at 220 kV and 7.5 m at 400 kV.',
-      'The insulator is 1.26 m long at 132 kV, 1.98 m at 220 kV and 3.3 m at 400 kV, the arcing distances of a maker\'s catalogue. A dirtier site needs more creepage, which comes from deeper sheds first and a longer insulator after that. Dry air instead of SF6 makes the enclosures about a quarter wider.',
+      'Up to 161 kV the three phases share one enclosure, which ends in a head with three necks. The middle bushing stands upright and the outer two lean 45 degrees, which puts the terminals 1.68 m apart at 132 kV. From 220 kV each phase has an enclosure of its own, and the bushings stand upright at the phase spacing of an outdoor yard: 4.5 m at 220 kV and 7.5 m at 400 kV.',
+      'The insulator is 1.26 m long at 132 kV, 1.98 m at 220 kV and 3.3 m at 400 kV, the arcing distances of a maker\'s catalogue. A dirtier site needs more creepage, which comes from deeper sheds first and a longer insulator after that. Dry air instead of SF6 makes the insulators and the enclosures about a quarter wider.',
       'Connect a line panel of a GIS to the set in the Substation Designer and the busduct between them is drawn too: up from the panel, over the switchgear, out through a sealed opening in the wall and along steel supports no more than 12 m apart. The checks ask for 5.5 m under a busduct that crosses a road.',
     ],
     keys: ['bushL', 'termZ', 'ductZ', 'Ir'],
     faq: [
       ['How does a gas-insulated substation connect to an overhead line?', 'Through gas-to-air bushings outside the building, or through a cable. With bushings, a busduct filled with the switchgear\'s gas runs from the panel through the wall to three bushings, and the line or the jumpers of a gantry land on their terminals. A cable needs a termination in the panel and another at the foot of the line.'],
-      ['How high are the terminals of gas-to-air bushings?', 'The model has them 6.35 m above the ground at 132 kV and 11.3 m at 400 kV. IEC 61936-1 asks for N + 2250 mm under live parts, which is 3.55 m at 132 kV. They end up higher because the busduct first passes over the switchgear inside the building.'],
+      ['How high are the terminals of gas-to-air bushings?', 'The model has them 6.45 m above the ground at 132 kV and 11.45 m at 400 kV. IEC 61936-1 asks for N + 2250 mm under live parts, which is 3.55 m at 132 kV. They end up higher because the busduct first passes over the switchgear inside the building.'],
     ],
   },
   'line-entry-gantry': {
@@ -360,8 +360,8 @@ export const CONTENT = {
     lead: 'A converter that gives or takes reactive power within about two cycles, with everything it needs around it, from the coupling transformer to the coolers.',
     about: [
       'A STATCOM (static synchronous compensator) makes a voltage of its own behind a reactor. When that voltage is higher than the grid\'s, it gives reactive power. When it is lower, it takes it. It gives and takes the same Mvar, so one rated ±100 Mvar has a range of 200 Mvar.',
-      'The plant stands in one line from the bay back. First the coupling transformer in its bund, which brings the grid voltage down to between 8 and 36 kV. Then the MV yard behind a fence, with arresters, voltage transformers, a disconnector, and the resistors that charge the converter before its breaker bypasses them. Then the phase reactors, the wall they enter through on six bushings, the converter, and the coolers at the back.',
-      'The converter is a delta. Between each two phases hangs one branch: half a reactor, a string of cells, and the other half of the reactor. A cell is a bridge of IGBTs with its own capacitor, and together the cells of a branch build the voltage in small steps. The model stacks them in racks on insulators: 18 to a branch at 22 kV, 28 at 36 kV. A wave made of that many steps needs no harmonic filter, so none is drawn.',
+      'The plant stands in one line from the bay back. First the coupling transformer in its bund, which brings the grid voltage down to between 8 and 69 kV. Then the MV yard behind a fence, with arresters, voltage transformers, a disconnector, and the resistors that charge the converter before its breaker bypasses them. Then the phase reactors, the wall they enter through on six bushings, the converter, and the coolers at the back.',
+      'The converter is a delta. Between each two phases hangs one branch: half a reactor, a string of cells, and the other half of the reactor. A cell is a bridge of IGBTs with its own capacitor, and together the cells of a branch build the voltage in small steps. The model stacks them in racks on insulators: 17 to a branch at 22 kV, 38 at 52 kV, two of them spare. A wave made of that many steps needs no harmonic filter, so none is drawn.',
       'The reactors have no iron core, so their field spreads into the space around them and heats any closed loop of steel. The fence beside them therefore has links of glass fibre, and the coils stand 1.7 diameters apart. Deionised water cools the cells and gives its heat to the dry coolers outdoors, which always number one more than the losses need.',
     ],
     variants: {
@@ -371,8 +371,8 @@ export const CONTENT = {
     keys: ['mv', 'oil', 'coolers', 'pitch'],
     faq: [
       ['What is the difference between a STATCOM and an SVC?', 'An SVC switches capacitors and reactors with thyristors, so what it gives falls with the square of the voltage: at 80% voltage it is down to 64% of its Mvar. A STATCOM holds its current, so it still gives 80%. It also answers faster and takes less ground, because it needs no banks of capacitors and no filters.'],
-      ['How much space does a 100 Mvar STATCOM need?', 'About 45 × 17 m at 132 kV, with its coupling transformer and in a building. In containers it is 50 × 15 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter.'],
-      ['Does a STATCOM always need a transformer?', 'No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 26 to a branch, where the ±100 Mvar one behind its transformer has 18.'],
+      ['How much space does a 100 Mvar STATCOM need?', 'About 52 × 20 m at 132 kV, with its coupling transformer and in a building. In containers it is 53 × 15 m. The MV yard and the reactors stand between the transformer and the converter, and fill more than the 10 m IEC 61936-1 asks for with 42700 L of oil.'],
+      ['Does a STATCOM always need a transformer?', 'No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 25 to a branch, where the ±100 Mvar one behind its transformer has 17.'],
       ['Why does a STATCOM have charging resistors?', 'The capacitors in its cells are empty when it is switched on, and would draw a large current from the grid. The resistors limit it for the first few seconds. Then a breaker beside them closes and carries the current past them.'],
     ],
   },
@@ -382,9 +382,9 @@ export const CONTENT = {
     lead: 'A synchronous machine that runs on the grid with no turbine behind it, drawn as a whole plant from the transformer\'s bushings to the door the rotor comes out of.',
     about: [
       'A synchronous condenser is a synchronous motor with no load on its shaft. Its excitation sets its reactive power: overexcited it supplies Mvar as a capacitor bank does, and underexcited it absorbs them as a reactor does. The rotor turns in step with the grid, so the machine also adds inertia and short-circuit current. A grid runs short of both when wind and solar plants replace its generators.',
-      'A flywheel on the same shaft adds stored energy without a larger machine. It runs in a round casing between two bearings of its own. At 125 Mvar the four-pole machine weighs about 170 t and a flywheel for 750 MWs another 44 t.',
+      'A flywheel on the same shaft adds stored energy without a larger machine. It runs in a round casing between two bearings of its own. At 125 Mvar the two-pole machine weighs about 190 t and a flywheel for 750 MWs another 35 t.',
       'The step-up transformer stands nearest the bay, in its bund. A fire wall separates it from the hall, which IEC 61936-1 asks for when the two stand closer than the distance for its oil. Three busduct tubes cross over the wall to the generator circuit breaker and go on to the machine. The unit\'s auxiliary transformer is on a branch before the breaker, so the pumps and the starting drive have a supply while the machine stands still. In a yard of 27 kV or less the machine can connect without a transformer.',
-      'Dry coolers stand along one side, and the relay, excitation and starting rooms along the other. The rotor comes out through the door at the far end, so the apron outside it stays clear.',
+      'Dry coolers stand along one side, and the relay, excitation and starting rooms along the other. A noise screen can stand along the coolers, 0.6 m higher than they are and 2.5 m off, so they still get their air. The rotor comes out through the door at the far end, so the apron outside it stays clear.',
     ],
     variants: {
       hall: 'The machine in a hall with a travelling crane, its rooms along one side. Turn the roofs off in the builder\'s 3D view to see inside.',
@@ -394,7 +394,7 @@ export const CONTENT = {
     faq: [
       ['What is the difference between a synchronous condenser and a STATCOM?', 'A STATCOM makes its reactive power with power electronics. It answers faster, but its current is limited to about its rating and it has no inertia of its own. A synchronous condenser is a rotating machine: it feeds several times its rated current into a fault, and its rotor resists a change of frequency before any controller acts.'],
       ['How does a synchronous condenser start?', 'A static frequency converter feeds the machine at a rising frequency, or a small pony motor on the shaft turns it up to speed. It is then synchronised and the generator circuit breaker closes. The model takes a pony motor up to 100 Mvar and a converter above that.'],
-      ['How much space does a synchronous condenser need?', 'About 40 × 21 m for 60 Mvar at 132 kV and 48 × 27 m for 250 Mvar at 400 kV, with the transformer, the hall, the rooms and the coolers.'],
+      ['How much space does a synchronous condenser need?', 'About 42 × 22 m for 60 Mvar at 132 kV and 56 × 33 m for 250 Mvar at 400 kV, with the transformer, the hall, the rooms and the coolers.'],
       ['What protects a synchronous condenser?', 'The machine has its own differential (87G), loss of excitation (40), overexcitation (24), stator earth fault (59N), and bearing temperature and vibration (38/39). The step-up transformer has the usual transformer protection. Both are on the single line diagram when protection is shown.'],
     ],
   },

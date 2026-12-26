@@ -23,7 +23,8 @@ import { safety, oilClearance } from './classes.js';
 import { AIR, isIndoor, lineup } from './indoor.js';
 import { WT } from './parts/power.js';
 import { layout, layoutItem } from './layout.js';
-import { itemFoot, groundOf, overlapArea } from './rules.js';
+import { itemFoot, groundOf, overlapArea, trenchNet, gapBetween } from './rules.js';
+import { trenchTo } from './cableway.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
   yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlans, lvPlan } from './generator.js';
 import { stringFall } from './parts/line-gantry.js';
@@ -53,7 +54,8 @@ export function isFresh(d) {
 /* ---- What the diagram does not draw --------------------------------------------------------
    The site works the reader picks from (works: { key: true }), none of them put in unasked. Laid
    out whole, a site is offered them all, but where its land or fence line is the reader's own; in
-   a plan that exists, only kiosks for its new bays, where the site has kiosks. */
+   a plan that exists, only kiosks for its new bays and trenches to what is new, where the site has
+   kiosks and trenches. */
 const ownWorks = d => d.items.some(i => CIVIL.has(i.type) || i.type === 'kiosk') || !!d.site.land || !!d.site.fenceLine || lineHeld(d);
 // The transformers an indoor substation's higher voltage board feeds, with their panels
 const hallTx = (d, hb) => hb.bays.filter(b => b.feeds && b.feeds.w === 'hv').sort((a, b) => a.col - b.col)
@@ -61,12 +63,19 @@ const hallTx = (d, hb) => hb.bays.filter(b => b.feeds && b.feeds.w === 'hv').sor
 // What Arrange can add to a design as it stands: { keys, hall: an indoor substation, bays: for its new bays }
 export function offered(d) {
   if (isEmpty(d)) return { keys: [] };
-  if (!isFresh(d) || heldIds(d).size) return { keys: kioskless(d, new Set((d.arr && d.arr.nw) || [])).size ? ['kiosks'] : [], bays: true };
+  if (!isFresh(d) || heldIds(d).size) {
+    const nw = new Set((d.arr && d.arr.nw) || []), kiosks = kioskless(d, nw).size > 0;
+    return { keys: [...(kiosks ? ['kiosks'] : []), ...(trenched(d) && (kiosks || wired(d, nw).length) ? ['trenches'] : [])], bays: true };
+  }
   if (ownWorks(d)) return { keys: [] };
   if (d.yards.some(y => !isIndoor(y))) return { keys: ['building', 'masts', 'roads', 'trenches', 'kiosks', 'lights', 'cameras'] };
   const hb = d.yards.slice().sort((a, b) => b.kv - a.kv)[0];
   return hb && hallTx(d, hb).length ? { keys: ['building', 'roads', 'trenches', 'lights', 'cameras'], hall: true } : { keys: [] };
 }
+// A site whose control building has trenches to run on from
+const trenched = d => d.items.some(i => i.type === 'trench' || i.type === 'duct') && d.items.some(i => i.type === 'bld');
+// What is new and takes control or power cables: a transformer, a condenser, a kiosk, an indoor switchboard's building
+const wired = (d, nw) => [...d.items.filter(i => nw.has(i.id) && (isTx(i.type) || i.type === 'syncon' || i.type === 'kiosk')), ...d.yards.filter(y => nw.has(y.id) && isIndoor(y))].map(v => v.id);
 // The new bays with a breaker and no kiosk, on a site that has kiosks
 function kioskless(d, nw) {
   const only = new Set();
@@ -122,6 +131,7 @@ function plantGeom(d, y, bay, it) {
 function standAtEnd(d, y, bay, it, w) {
   // (at the end of a bay standing in line at a busbar's end: on along the busbar)
   if (isEnd(bay) || (bay.feedA && bay.feedA.item === it.id)) { E.placeAtEnd(d, y, bay, it); if (!it.yard) it.yard = y.id; return plantGeom(d, y, bay, it); }
+  E.arresterOut(bay, it, d);
   const g = plantGeom(d, y, bay, it), F = frame(y);
   const sx = lastX(bay) + 2.5 + E.endRoom(bay, it, d) + g.near, p = F.w(F.mid(bay.col), bay.side * sx, F.legOf(bay.col));
   it.x = R2(p[0]); it.y = R2(p[1]);
@@ -1076,7 +1086,9 @@ function repair(d, np, nw, hold, works) {
   }
   // Kiosks for the new bays, where picked
   const only = works.kiosks ? kioskless(d, nw) : new Set();
+  const had = new Set(d.items.map(i => i.id));
   if (only.size) try { placeKiosks({ d, o: { kiosks: true }, only }); } catch (e) { console.error(e); }
+  const kiosksNew = d.items.filter(i => i.type === 'kiosk' && !had.has(i.id)).map(i => i.id);
   // (and off the ones they came down on, a bay moved aside with its plant too)
   if (d.items.some(i => i.type === 'kiosk')) {
     const fresh = new Set(d.yards.flatMap(y => y.bays.filter(b => nw.has(b.id) || np.has(b.id) || touched.has(y.id)).map(b => b.id)));
@@ -1095,5 +1107,11 @@ function repair(d, np, nw, hold, works) {
   if (ids.size) clearWatch(d, S);
   // (a road pushed out toward the edge of the land goes no further: only one that ran out over it does)
   if (E.fitLand(d, S, extent(d, S), false, edges) && ids.size) clearWatch(d, layoutPlant(d));
+  // Trenches to what is new, where picked: the shortest way from the ones that reach the control building
+  if (works.trenches && trenched(d)) try {
+    const L = layout(d), cut = new Set(trenchNet(L).cut.map(R => R.item.id)), at = L.yards.filter(y => y.house && !trenchNet(L).polys.some(p => gapBetween(y.house, p) < 0.5)).map(y => y.id);
+    const to = wired(d, new Set([...nw, ...kiosksNew])).filter(id => cut.has(id) || at.includes(id));
+    if (to.length) trenchTo(d, L, to, layout);
+  } catch (e) { console.error(e); }
   return {};
 }

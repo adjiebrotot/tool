@@ -830,7 +830,9 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         const n = Math.ceil(L / (1.5 * c.pitch)), pts = [a];
         for (let i = 1; i < n; i++) { const p = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n]; if (!out()) supportIns(g, p, c); pts.push(p); }
         pts.push(b);
-        for (let i = 0; i < pts.length - 1; i++) push([pts[i], pts[i + 1]], 'run');
+        // (out to an arrester that stands by its plant, past the bay's end: tube from post to post, as the rest of such a yard)
+        const tube = (tubularYard || c.Um >= 245) && placed.some(R => R.el.type === 'sa' && R.term[k] && R.term[k].t.every((v, j) => Math.abs(v - b[j]) < 1e-6));
+        for (let i = 0; i < pts.length - 1; i++) push([pts[i], pts[i + 1]], 'run', tube ? null : hung, tube);
       } else if (keep == null) push([a, b], 'run');
       // a bundle closes onto the shunt's terminal over a metre, its lower conductors kept up
       else push([a, b], 'run', Object.assign({}, hung, { floor: keep }), false, { t0: 1, t1: 1, keep: true });
@@ -1043,7 +1045,16 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         // road, down to the bushing, the jumper loop under the beam on the bay side
         const a = last.ends[k], b = inv(bush[kk]);
         push([a, b], 'span', { zMin, slack: twoEnded(it.item.type) ? strainedAt(last.P, a, b) : 0.012, dmax: 1.6 }, false, bundleN(c.Um) > 1 ? { t0: 0, t1: 1.0, keep: true } : null);
-      } else if (at && w === 'hv') { const e = inv(bush[kk]), p = arch(at.pt, e); push(p || [at.pt, e], 'run', p ? null : down); }
+      } else if (at && w === 'hv') {
+        const e = inv(bush[kk]), p = arch(at.pt, e);
+        // (from an arrester down to lower terminals: drawn tighter where it would sag near the arrester's earthed base)
+        let how = down;
+        if (!p && at.keep != null && e[2] < at.pt[2]) {
+          const z0 = at.keep - N - 0.02, near = o => hang([at.pt, e], o).some(v => Math.hypot(Math.max(0, Math.hypot(v[0] - at.pt[0], v[1] - at.pt[1]) - 0.2), v[2] - z0) < N + 0.05);
+          for (const s of [0.004, 0.002, 0.001, 0.0005]) { how = Object.assign({}, down, { slack: s }); if (!near(how)) break; }
+        }
+        push(p || [at.pt, e], 'run', p ? null : how);
+      }
       // An LV incomer with no landing gantry, to open bushings across the road, is drawn by cable
       // as it always was (a design made before the gantry keeps its drawing)
       else if (at) Pk[key] = { ru, from: at.pt, kk };
@@ -1276,7 +1287,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const O = W([0, 0, 0]), turn = v => sub(W(v), O);
     if (!S.drawingOnly) {
       for (const R of placed) { const T = R.term[k]; if (T && !['pi', 'gantry'].includes(R.el.type)) for (const key in T) { const o = key === 'a' ? T.b : key === 'b' ? T.a : null; pads.set(padKey(T[key]), { n: 0, m: 0, dir: o ? turn(sub(o, T[key])) : turn([(landOn(R).dir || 1) * (R.el.rot === 180 ? -1 : 1), 0, 0]), on: landOn(R) }); } }
-      for (const F1 of [bay.feeds, bay.feedA]) { const it = F1 && S.items[F1.item]; for (const v of (it && it.term[F1.w]) || []) pads.set(padKey(inv(v)), { n: 0, m: 0, dir: null, on: landOn(it) }); }
+      for (const F1 of [bay.feeds, bay.feedA]) { const it = F1 && S.items[F1.item]; for (const v of (it && it.term[F1.w]) || []) pads.set(padKey(inv(v)), { n: 0, m: 0, dir: null, on: landOn(it, F1.w) }); }
       for (const r of runs) for (const p of [r.pts[0], r.pts.at(-1)]) { const v = pads.get(padKey(p)); if (v) v.m++; }
     }
     const landAt = p => { const v = pads.get(padKey(p)); return v ? { dir: v.dir, on: v.on } : {}; };
@@ -1743,7 +1754,7 @@ function siteWorks(S, d, g, o) {
   }
   // A trench's pit, drawn back along it until it is clear of the plinths beside it (at a joint, along
   // either trench); null where the trench's end is under one
-  const plinths = S.prims.filter(q => q.k === 'box' && (q.m === 'conc' || q.m === 'kerb') && !q.only2d && (q.L === 'item' || q.L === 'bld') && q.c[2] - q.s[2] / 2 < 0.05 && q.c[2] + q.s[2] / 2 > 0.08);
+  const plinths = S.prims.filter(q => q.k === 'box' && (q.m === 'conc' || q.m === 'kerb') && !q.only2d && (q.L === 'item' || q.L === 'bld' || q.L === 'eq') && q.c[2] - q.s[2] / 2 < 0.05 && q.c[2] + q.s[2] / 2 > 0.03);
   for (const R of Object.values(S.items)) if (R.item.type === 'bld') plinths.push({ c: [R.item.x, R.item.y], s: [R.P.L + 2, R.P.W + 2], yaw: R.yaw });   // (a building's with its apron)
   for (const r of rects) if (r.it.type === 'road') plinths.push({ c: [r.x, r.y], s: [2 * r.hl, 2 * r.hw], yaw: r.yaw, road: true });
   const clearPit = (e, sz, joint) => {

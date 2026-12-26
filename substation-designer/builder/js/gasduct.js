@@ -9,13 +9,13 @@
 
    Everything is worked out in the hall's frame: u along the line-up, s across it (front s < 0), z up. */
 
-import { portal, portalHalf, setDown, wallSeal, run, joint, cover, pipe, bond, exitZ, levels, go, BELLOWS } from './parts/gas-duct.js';
+import { portal, portalHalf, setDown, wallSeal, run, joint, cover, pipe, bond, exitZ, levels, go, liveR, BELLOWS } from './parts/gas-duct.js';
 import { Detail } from './parts/detail.js';
 import { steel, rhs } from './parts/shapes.js';
 import { classOf, clearanceN } from './classes.js';
 import { gearOf, isIndoor, lineup } from './indoor.js';
 
-const SPAN = 6.5, FAR = 12;             // a support every 6.5 m, at most 12 (AZZ CGIT: sections to 18 m)
+const SPAN = 6.5, FAR = 12;             // a support every 6.5 m, at most 12 (parts/gas-duct.js says why)
 const UP = [0, 0, 1];
 const area = (p, x0, y0, x1, y1) => p.x0 < x1 - 1e-6 && p.x1 > x0 + 1e-6 && p.y0 < y1 - 1e-6 && p.y1 > y0 + 1e-6;
 const grow = (b, m) => ({ ...b, x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m });
@@ -78,7 +78,7 @@ export function spotFor(d, yard, bay, it, lay) {
   const put = v => { const p = out([v.u, v.s]); it.x = Math.round(p[0] * 100) / 100; it.y = Math.round(p[1] * 100) / 100; it.rot = (((yard.rot || 0) - 90 * v.side) % 360 + 360) % 360; };
   const S = lay(d), R = S.items[it.id], yi = S.yards.find(y => y.id === yard.id), G = yi && yi.indoor, p = G && G.panels.find(q => q.bay.id === bay.id && !q.part);
   if (!R || !p || !R.out.duct) { [it.x, it.y, it.rot] = was; return null; }
-  const o = G.outer, f = R.out.foot, T = R.out.term.hv, c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI), hw = c.Um >= 245 ? 0.24 + 0.0004 * c.Um : 0.1;
+  const o = G.outer, f = R.out.foot, T = R.out.term.hv, c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI), hw = liveR(c.Um, R.P.gas);
   const tx = Math.max(...T.map(q => -q[0])), ty = Math.max(...T.map(q => Math.abs(q[1]))) + hw, pe = N.pe / 1000, pp = N.pp / 1000;
   const { solid, ground } = sitting(S, inv, it.id), cabs = cablesOf(S, G, [p]), live = [];
   for (const Q of Object.values(S.items)) if (Q.item.type === 'gab' && Q !== R) live.push(boxOf(Q.term.hv.map(inv)));
@@ -375,7 +375,7 @@ export function ductRules(d, S, foot, add) {
     else if (classOf(R.P.hv).Um < Um - 0.01) add('error', 'gab-kv', [R.item.id, b.id], nm(R) + ' is rated for ' + R.P.hv + ' kV on a ' + y.kv + ' kV panel', 'Set its voltage to ' + y.kv + ' kV.');
   }
   // The live ends: apart from each other, from the next set's and from the buildings
-  const ends = R => { const c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI); return { N: N.pe / 1000, Npp: N.pp / 1000, hw: c.Um >= 245 ? 0.24 + 0.0004 * c.Um : 0.1, t: R.term.hv }; };
+  const ends = R => { const c = classOf(R.P.hv), N = clearanceN(c.Um, c.LI, c.SI); return { N: N.pe / 1000, Npp: N.pp / 1000, hw: liveR(c.Um, R.P.gas), t: R.term.hv }; };
   const halls = S.yards.filter(y => y.house).map(y => ({ id: y.id, name: y.yard.name, pg: y.house, top: y.indoor.Hr + 0.66 }))
     .concat(Object.values(S.items).filter(R => R.item.type === 'bld').map(R => ({ id: R.item.id, name: nm(R), pg: foot(R), top: (R.P.H || 4) + 0.6 })));
   const E = new Map(sets.map(R => [R, ends(R)])), dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);

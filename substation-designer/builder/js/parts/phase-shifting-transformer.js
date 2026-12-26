@@ -170,7 +170,7 @@ def({
 function finish(P, Q, g, term, mb, mb2) {
   const two = twoTanks(P), m = massOf(P.oil, false), tops = [...term.hv, ...term.lv].map(t => t[2]);
   return {
-    prims: g.p, term, mb, mb2, leadX: two ? Q.xe - P.W / 2 - 0.45 : P.W / 2 + 0.45, lowZ: Math.min(...tops) - 0.3, foot: { x: Q.bx - P.bundM, y: Math.max(P.L / 2 + Q.G.radD + 0.5, Q.G.cy + Q.G.cr + 0.1) },
+    prims: g.p, term, ...(two && { land: { h: 0, d: 0, at: { lv: { h: 0, d: 0, reach: postReach(P) } } } }), mb, mb2, leadX: two ? Q.xe - P.W / 2 - 0.45 : P.W / 2 + 0.45, lowZ: Math.min(...tops) - 0.3, foot: { x: Q.bx - P.bundM, y: Math.max(P.L / 2 + Q.G.radD + 0.5, Q.G.cy + Q.G.cr + 0.1) },
     bund: bundOut({ ...Q.D, oil: P.oil }, Q), mass: two ? { ...m, ship: Math.round(m.ship / 2) } : m, consTop: Q.G.consTop, twoTanks: two,
     route: { dir: [-1, 0], x: -(Q.bx + WT), w: P.W + 0.6 },   // rolled out on its rails towards -x, the posts taken down first
   };
@@ -316,6 +316,8 @@ function ground(g, P, { xs, xe, bx, px, py }) {
    From each L bushing over the exciting unit to a post insulator on a steel column past it, level with the
    bushings' terminals so that they keep their clearance to all that stands on the cover below. The columns
    stand on piers in the pit, clear of the rails. */
+// How far a lead that dips runs out level first, over the cap of the post and the clamp on it
+const postReach = P => { const c = classOf(P.hv); return r2(Math.max(insR(c.ins).rc * 1.7 + 0.04, bundleN(c.Um) > 1 ? BUNDLE_SP / 2 + 0.1 : 0)); };
 function loadPosts(g, P, Q, from) {
   const c = classOf(P.hv), d = new Detail(g), ins = c.ins, ir = insR(ins), nb = bundleN(c.Um), z = from[0][2], S = Math.max(spaceOf(P), 2.25), floor = -(P.bundD || 0.9) - 0.25, zb = z - 0.16 - ins;
   return from.map((p, i) => {
@@ -325,6 +327,8 @@ function loadPosts(g, P, Q, from) {
     g.ins(x, y, zb, ins, ir.r, ir.rc, P.mat);
     g.cyl(x, y, zb + ins, ir.rc * 1.7, 0.06, 'alu');
     d.box(x, y, zb + ins + 0.06, 0.2, nb > 1 ? BUNDLE_SP + 0.14 : 0.14, 0.05, 'alu');
+    // Its clamps hold the conductor's halves, and between them stands the pad the lead lands on
+    for (const off of nb > 1 ? [-BUNDLE_SP / 2, 0, BUNDLE_SP / 2] : [0]) d.box(x, y + off, z - 0.05, 0.12, off ? 0.07 : 0.1, 0.05, 'alu');
     if (P.hv >= 220) { g.ring(x, y, zb + ins - 0.2, ir.r + 0.16, 0.03); for (const k of [-1, 1]) d.cylAx([x, y + k * ir.rc, zb + ins + 0.02], [x, y + k * (ir.r + 0.16), zb + ins - 0.2], 0.012, 'alu'); }
     // The conductor, hung a little slack, its two halves apart from 300 kV
     const len = Math.hypot(x - p[0], y - p[1]), sag = 0.012 * len, lay = off => Array.from({ length: 13 }, (_, j) => {
