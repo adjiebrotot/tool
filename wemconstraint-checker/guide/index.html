@@ -97,238 +97,209 @@
 <link rel="stylesheet" href="../../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
 <link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="style.css">
 <script src="../../dropdown.js"></script>
 <script src="../../chart-kit.js"></script>
 <script src="../../shared.js?v=20261225"></script>
 <script src="../abbr.js"></script>
-<link rel="stylesheet" href="../style.css">
-<style>
-  .guide{max-width:880px}
-  .guide .gd-card{padding:20px 24px}
-  .guide h2{margin:0 0 8px;font-size:1.05rem;font-weight:700}
-  .guide h3{margin:0 0 6px;font-size:.95rem;font-weight:700;color:var(--txt);
-    text-transform:none;letter-spacing:0}
-  .guide p{margin:0 0 10px;font-size:.9rem;line-height:1.55}
-  .gd-step{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--bdr)}
-  .gd-step:last-child{border-bottom:none}
-  .gd-num{flex-shrink:0;width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--inv);
-    font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center}
-  .gd-body{flex:1}
-  .gd-body ul{margin:6px 0 0;padding-left:18px}
-  .gd-body li{font-size:.88rem;line-height:1.55;margin-bottom:4px}
-  .gd-body code{font-family:'DM Mono',monospace;font-size:.82rem;background:var(--inp);
-    padding:1px 6px;border-radius:5px}
-  .gd-tag{display:inline-block;font-family:'DM Mono',monospace;font-size:.78rem;font-weight:600;
-    background:var(--inp);border:1px solid var(--bdr);border-radius:6px;padding:1px 8px;margin:0 2px}
-  /* Scenario examples */
-  .gd-ex{border:1px solid var(--bdr);border-radius:12px;padding:0;margin-top:12px;overflow:hidden}
-  .gd-ex+.gd-ex{margin-top:14px}
-  .gd-ex-h{padding:11px 16px;background:var(--inp);font-weight:700;font-size:.92rem;
-    display:flex;align-items:center;gap:8px}
-  .gd-ex-h .pin{color:var(--acc)}
-  .gd-ex-b{padding:12px 16px}
-  .gd-ex-b p{margin:0 0 8px;font-size:.86rem;color:var(--muted);line-height:1.5}
-  .gd-set{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.86rem;align-items:start}
-  .gd-set dt{font-weight:700;color:var(--txt);white-space:nowrap}
-  .gd-set dd{margin:0;line-height:1.5}
-</style>
 </head>
 <body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
 <script src="../../theme.js"></script>
-<div class="wrap guide">
+<div class="container gd wg">
 
-<!-- HEADER -->
-<section class="hdr card">
-  <div>
-    <h1>How to Invoke Constraints</h1>
-  </div>
-  <div class="hdr-r">
-    <a class="btn-theme btn-back" href="../index.html">← Back to checker</a>
-    <button id="themeBtn" class="btn-t">☀️ Light</button>
-  </div>
-</section>
-
-<!-- INTRO -->
-<section class="card gd-card">
-  <h2>What "invoking" means</h2>
-  <p>A constraint equation is enforced only when its <strong>Constraint Set</strong> is
-  invoked. In the control room one or more sets are placed in force for the current
-  network condition, and every equation in those sets is then checked against the
-  dispatch. This tool reproduces that: pick the sets in force, then narrow the active
-  equations by constraint type and contingency.</p>
-  <p>The three filters combine with AND. An equation is checked only when its set is
-  invoked <em>and</em> its constraint type is selected <em>and</em> its contingency is
-  selected.</p>
-</section>
-
-<!-- STEPS -->
-<section class="card gd-card">
-  <h2 style="margin-bottom:8px">Steps</h2>
-
-  <div class="gd-step">
-    <div class="gd-num">1</div>
-    <div class="gd-body">
-      <h3>Load the data</h3>
-      <p style="margin:0">Constraint equations and generator limits load automatically.
-      Upload a dispatch <code>.xlsx</code> (drag and drop works anywhere) and set the
-      demand forecast in MW.</p>
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← WEM Constraint Checker</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../">Open the checker</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
     </div>
-  </div>
+  </nav>
 
-  <div class="gd-step">
-    <div class="gd-num">2</div>
-    <div class="gd-body">
-      <h3>Invoke constraint sets</h3>
-      <p style="margin:0 0 6px">In the Constraint Set column, tick every
-      set in force. Multiple sets can be invoked at once.</p>
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path stroke="var(--accent)" d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/> <rect stroke="var(--accent)" x="9" y="2" width="6" height="4" rx="1"/> <path stroke="var(--accent2)" d="m8.5 13.5 2.5 2.5 4.5-5"/> </svg>How to invoke constraints</h1>
+      <p class="gd-lead">Pick the constraint sets in force, narrow them by type and contingency, then check a dispatch against what is left.</p>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="#steps">See the steps</a>
+        <a class="gd-skip" href="#examples">Worked examples</a>
+      </div>
+    </header>
+
+    <nav class="gd-toc pg-toc" aria-label="On this page">
+      <a href="#invoking">What invoking means</a>
+      <a href="#steps">Steps</a>
+      <a href="#examples">Worked examples</a>
+      <a href="#defaults">Defaults</a>
+    </nav>
+
+    <section class="card gd-sec" id="invoking" aria-labelledby="invoking-h">
+      <h2 id="invoking-h">What "invoking" means</h2>
+      <p>A constraint equation is enforced only when its <strong>Constraint Set</strong> is
+      invoked. In the control room one or more sets are placed in force for the current
+      network condition, and every equation in those sets is then checked against the
+      dispatch. This tool reproduces that: pick the sets in force, then narrow the active
+      equations by constraint type and contingency.</p>
+      <p>The three filters combine with AND. An equation is checked only when its set is
+      invoked <em>and</em> its constraint type is selected <em>and</em> its contingency is
+      selected.</p>
+    </section>
+
+    <!-- STEPS -->
+    <section class="card gd-sec" id="steps" aria-labelledby="steps-h">
+      <h2 id="steps-h">Steps</h2>
+
+      <ol class="wg-steps">
+      <li>
+          <h3>Load the data</h3>
+          <p>Constraint equations and generator limits load automatically.
+          Upload a dispatch <code>.xlsx</code> (drag and drop works anywhere) and set the
+          demand forecast in MW.</p>
+      </li>
+
+      <li>
+          <h3>Invoke constraint sets</h3>
+          <p>In the Constraint Set column, tick every
+          set in force. Multiple sets can be invoked at once.</p>
+          <ul>
+            <li><span class="wg-tag">NIL</span> is the base set and is always active. It cannot be unticked.</li>
+            <li>Use the search box to find a set by ID, and <span class="wg-tag">All</span> / <span class="wg-tag">None</span> to bulk select. <span class="wg-tag">None</span> leaves NIL on.</li>
+            <li>Invoking a set automatically selects its contingencies in the Contingency column.</li>
+          </ul>
+      </li>
+
+      <li>
+          <h3>Filter by constraint type (optional)</h3>
+          <p>Narrow the active equations by the kind of limit they
+          protect. All types are selected by default.</p>
+          <ul>
+            <li>Thermal: conductor and plant current ratings.</li>
+            <li>Transient Stability: post fault rotor angle stability.</li>
+            <li>Voltage Stability: voltage collapse margins.</li>
+            <li>Other: remaining limit types.</li>
+          </ul>
+      </li>
+
+      <li>
+          <h3>Filter by contingency (optional)</h3>
+          <p>A contingency is the credible outage an equation defends
+          against. The list shows only the contingencies that belong to the invoked sets, and
+          all are selected by default.</p>
+          <ul>
+            <li><span class="wg-tag">NIL</span> here means the intact, pre contingency network.</li>
+            <li>Deselect any contingency to drop its equations from the check.</li>
+            <li>Search, <span class="wg-tag">All</span>, and <span class="wg-tag">None</span> act on the visible contingencies.</li>
+          </ul>
+      </li>
+
+      <li>
+          <h3>Check and read the result</h3>
+          <p>The summary next to the heading shows how many equations the
+          current filters invoke. Press Check to evaluate them, then review
+          the violated and passed tables. Export the full result to CSV from the header.</p>
+      </li>
+      </ol>
+
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- SCENARIO EXAMPLES -->
+    <section class="card gd-sec" id="examples" aria-labelledby="examples-h">
+      <h2 id="examples-h">Worked examples</h2>
+      <p>Match your situation to one of these, then set the three filters as shown. The set
+      IDs and contingency names below are illustrative, use the ones in force for your case.</p>
+
+      <div class="wg-ex">
+        <h3>Routine check, intact network</h3>
+          <p>Nothing is out of service, you want to test a dispatch against the base limits.</p>
+          <dl class="wg-set">
+            <dt>Constraint Set</dt><dd>Leave defaults: <span class="wg-tag">NIL</span> only.</dd>
+            <dt>Constraint Type</dt><dd>All selected.</dd>
+            <dt>Contingency</dt><dd>All selected.</dd>
+          </dl>
+      </div>
+
+      <div class="wg-ex">
+        <h3>A set has been invoked for a planned outage</h3>
+          <p>The control room has placed one set in force, for example for a planned line
+          outage, and you want to check the dispatch against it plus the base set.</p>
+          <dl class="wg-set">
+            <dt>Constraint Set</dt><dd>Search the invoked ID, for example <code>AMT-CTE 81</code>, and tick it. NIL stays on.</dd>
+            <dt>Constraint Type</dt><dd>All selected.</dd>
+            <dt>Contingency</dt><dd>All selected, its contingencies are added automatically.</dd>
+          </dl>
+      </div>
+
+      <div class="wg-ex">
+        <h3>Several sets in force at once</h3>
+          <p>More than one set is invoked, for example a line outage set and a transformer
+          outage set together.</p>
+          <dl class="wg-set">
+            <dt>Constraint Set</dt><dd>Tick each set in force, for example <code>AMT-CTE 81</code> and <code>ALB522</code>. NIL stays on.</dd>
+            <dt>Constraint Type</dt><dd>All selected.</dd>
+            <dt>Contingency</dt><dd>All selected.</dd>
+          </dl>
+      </div>
+
+      <div class="wg-ex">
+        <h3>Only thermal ratings of interest</h3>
+          <p>You are screening for conductor and plant rating breaches only and want to ignore
+          stability limits.</p>
+          <dl class="wg-set">
+            <dt>Constraint Set</dt><dd>The set(s) in force, NIL stays on.</dd>
+            <dt>Constraint Type</dt><dd>Click <span class="wg-tag">None</span>, then tick only Thermal.</dd>
+            <dt>Contingency</dt><dd>All selected.</dd>
+          </dl>
+      </div>
+
+      <div class="wg-ex">
+        <h3>Pre contingency (steady state) limits only</h3>
+          <p>You want only the equations that apply to the intact network, with no outage
+          defended against.</p>
+          <dl class="wg-set">
+            <dt>Constraint Set</dt><dd>The set(s) in force, NIL stays on.</dd>
+            <dt>Constraint Type</dt><dd>All selected.</dd>
+            <dt>Contingency</dt><dd>Click <span class="wg-tag">None</span>, then tick only <span class="wg-tag">NIL</span>.</dd>
+          </dl>
+      </div>
+
+    </section>
+
+    <!-- DEFAULTS -->
+    <section class="card gd-sec" id="defaults" aria-labelledby="defaults-h">
+      <h2 id="defaults-h">Defaults</h2>
       <ul>
-        <li><span class="gd-tag">NIL</span> is the base set and is always active. It cannot be unticked.</li>
-        <li>Use the search box to find a set by ID, and <span class="gd-tag">All</span> / <span class="gd-tag">None</span> to bulk select. <span class="gd-tag">None</span> leaves NIL on.</li>
-        <li>Invoking a set automatically selects its contingencies in the Contingency column.</li>
+        <li>Constraint Set: only NIL invoked.</li>
+        <li>Constraint Type: all selected.</li>
+        <li>Contingency: all selected.</li>
       </ul>
+      <p>Equations with no
+      Constraint Set ID belong to no set and are never invoked.</p>
+    </section>
+
+    <section class="gd-end">
+      <p>Know which sets are in force?</p>
+      <a class="btn-primary gd-open" href="../">Open the checker</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
     </div>
-  </div>
-
-  <div class="gd-step">
-    <div class="gd-num">3</div>
-    <div class="gd-body">
-      <h3>Filter by constraint type (optional)</h3>
-      <p style="margin:0 0 6px">Narrow the active equations by the kind of limit they
-      protect. All types are selected by default.</p>
-      <ul>
-        <li>Thermal: conductor and plant current ratings.</li>
-        <li>Transient Stability: post fault rotor angle stability.</li>
-        <li>Voltage Stability: voltage collapse margins.</li>
-        <li>Other: remaining limit types.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="gd-step">
-    <div class="gd-num">4</div>
-    <div class="gd-body">
-      <h3>Filter by contingency (optional)</h3>
-      <p style="margin:0 0 6px">A contingency is the credible outage an equation defends
-      against. The list shows only the contingencies that belong to the invoked sets, and
-      all are selected by default.</p>
-      <ul>
-        <li><span class="gd-tag">NIL</span> here means the intact, pre contingency network.</li>
-        <li>Deselect any contingency to drop its equations from the check.</li>
-        <li>Search, <span class="gd-tag">All</span>, and <span class="gd-tag">None</span> act on the visible contingencies.</li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="gd-step">
-    <div class="gd-num">5</div>
-    <div class="gd-body">
-      <h3>Check and read the result</h3>
-      <p style="margin:0">The summary next to the heading shows how many equations the
-      current filters invoke. Press Check to evaluate them, then review
-      the violated and passed tables. Export the full result to CSV from the header.</p>
-    </div>
-  </div>
-
-</section>
-
-<!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
-<div class="ad-slot">
-  <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
-  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </footer>
 </div>
-
-<!-- SCENARIO EXAMPLES -->
-<section class="card gd-card">
-  <h2>Worked examples</h2>
-  <p>Match your situation to one of these, then set the three filters as shown. The set
-  IDs and contingency names below are illustrative, use the ones in force for your case.</p>
-
-  <div class="gd-ex">
-    <div class="gd-ex-h"><span class="pin">●</span> Routine check, intact network</div>
-    <div class="gd-ex-b">
-      <p>Nothing is out of service, you want to test a dispatch against the base limits.</p>
-      <dl class="gd-set">
-        <dt>Constraint Set</dt><dd>Leave defaults: <span class="gd-tag">NIL</span> only.</dd>
-        <dt>Constraint Type</dt><dd>All selected.</dd>
-        <dt>Contingency</dt><dd>All selected.</dd>
-      </dl>
-    </div>
-  </div>
-
-  <div class="gd-ex">
-    <div class="gd-ex-h"><span class="pin">●</span> A set has been invoked for a planned outage</div>
-    <div class="gd-ex-b">
-      <p>The control room has placed one set in force, for example for a planned line
-      outage, and you want to check the dispatch against it plus the base set.</p>
-      <dl class="gd-set">
-        <dt>Constraint Set</dt><dd>Search the invoked ID, for example <code>AMT-CTE 81</code>, and tick it. NIL stays on.</dd>
-        <dt>Constraint Type</dt><dd>All selected.</dd>
-        <dt>Contingency</dt><dd>All selected, its contingencies are added automatically.</dd>
-      </dl>
-    </div>
-  </div>
-
-  <div class="gd-ex">
-    <div class="gd-ex-h"><span class="pin">●</span> Several sets in force at once</div>
-    <div class="gd-ex-b">
-      <p>More than one set is invoked, for example a line outage set and a transformer
-      outage set together.</p>
-      <dl class="gd-set">
-        <dt>Constraint Set</dt><dd>Tick each set in force, for example <code>AMT-CTE 81</code> and <code>ALB522</code>. NIL stays on.</dd>
-        <dt>Constraint Type</dt><dd>All selected.</dd>
-        <dt>Contingency</dt><dd>All selected.</dd>
-      </dl>
-    </div>
-  </div>
-
-  <div class="gd-ex">
-    <div class="gd-ex-h"><span class="pin">●</span> Only thermal ratings of interest</div>
-    <div class="gd-ex-b">
-      <p>You are screening for conductor and plant rating breaches only and want to ignore
-      stability limits.</p>
-      <dl class="gd-set">
-        <dt>Constraint Set</dt><dd>The set(s) in force, NIL stays on.</dd>
-        <dt>Constraint Type</dt><dd>Click <span class="gd-tag">None</span>, then tick only Thermal.</dd>
-        <dt>Contingency</dt><dd>All selected.</dd>
-      </dl>
-    </div>
-  </div>
-
-  <div class="gd-ex">
-    <div class="gd-ex-h"><span class="pin">●</span> Pre contingency (steady state) limits only</div>
-    <div class="gd-ex-b">
-      <p>You want only the equations that apply to the intact network, with no outage
-      defended against.</p>
-      <dl class="gd-set">
-        <dt>Constraint Set</dt><dd>The set(s) in force, NIL stays on.</dd>
-        <dt>Constraint Type</dt><dd>All selected.</dd>
-        <dt>Contingency</dt><dd>Click <span class="gd-tag">None</span>, then tick only <span class="gd-tag">NIL</span>.</dd>
-      </dl>
-    </div>
-  </div>
-
-</section>
-
-<!-- DEFAULTS -->
-<section class="card gd-card">
-  <h2>Defaults</h2>
-  <ul style="margin:6px 0 0;padding-left:18px">
-    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px">Constraint Set: only NIL invoked.</li>
-    <li style="font-size:.88rem;line-height:1.6;margin-bottom:4px">Constraint Type: all selected.</li>
-    <li style="font-size:.88rem;line-height:1.6">Contingency: all selected.</li>
-  </ul>
-  <p style="margin:12px 0 0;font-size:.85rem;color:var(--muted)">Equations with no
-  Constraint Set ID belong to no set and are never invoked.</p>
-</section>
-
-</div><!-- /wrap -->
-<script>
-  const tb=document.getElementById('themeBtn');
-  tb.onclick=()=>{
-    document.body.classList.toggle('light');
-    tb.textContent=document.body.classList.contains('light')?'🌙 Dark':'☀️ Light';
-  };
-</script>
+<!--/email_off-->
 <script src="../../bmc.js" defer></script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Invoked the equation? Now invoke a coffee for me!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
 </body>

@@ -16,34 +16,6 @@
    scaled down to nothing on a phone.
 ============================================================================ */
 
-/* ── Theme ────────────────────────────────────────────────────────────────── */
-(function initTheme() {
-  const btn = document.getElementById('themeToggle');
-  const apply = (light) => {
-    document.body.classList.toggle('light', light);
-    btn.textContent = light ? '🌙 Dark' : '☀️ Light';
-  };
-  apply(localStorage.getItem('fvc-theme') !== 'dark');
-  btn.addEventListener('click', () => {
-    const next = !document.body.classList.contains('light');
-    apply(next);
-    localStorage.setItem('fvc-theme', next ? 'light' : 'dark');
-  });
-})();
-
-/* ── Cards and FAQ ────────────────────────────────────────────────────────── */
-function toggleSection(id) {
-  const card = document.getElementById(id);
-  if (!card) return;
-  const header = card.querySelector('.section-header');
-  const body = card.querySelector('.section-body');
-  if (!body) return;
-  const collapsed = header.classList.contains('collapsed');
-  header.classList.toggle('collapsed', !collapsed);
-  body.classList.toggle('hidden', !collapsed);
-  if (collapsed) renderAll();
-}
-
 /* ── Formulas ─────────────────────────────────────────────────────────────
    Every formula on the page is written as LaTeX in a .tex element and typeset
    here by KaTeX. The ones in an equation block get display style, so their
@@ -62,13 +34,6 @@ function toggleSection(id) {
     el.classList.add('tex-raw');
   });
 })();
-
-function toggleFaq(questionEl) {
-  const answer = questionEl.nextElementSibling;
-  const open = answer.classList.contains('open');
-  answer.classList.toggle('open', !open);
-  questionEl.classList.toggle('open', !open);
-}
 
 /* ============================================================================
    THE ENGINE
@@ -565,7 +530,6 @@ const RENDERERS = {
 
 function renderAll() {
   document.querySelectorAll('.chart-slot').forEach(slot => {
-    /* A collapsed card measures zero wide, so it is drawn when it opens. */
     const w = Math.round(slot.clientWidth);
     if (!w) return;
     if (slot.dataset.renderedAt === String(w)) return;
@@ -590,33 +554,13 @@ function renderCmpLegend() {
   ).join('');
 }
 
-/* A link to #type-4 has to open the card it points at, because most of them
-   start closed. */
-function openCardFromHash() {
-  const id = (location.hash || '').replace('#', '');
-  if (!id) return;
-  const card = document.getElementById(id);
-  if (!card || !card.classList.contains('section-card')) return;
-  card.querySelector('.section-header')?.classList.remove('collapsed');
-  card.querySelector('.section-body')?.classList.remove('hidden');
-  renderAll();
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-const OPEN_AT_LOAD = ['reading', 'shapes', 'type-1'];
-
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.section-card').forEach(card => {
-    if (OPEN_AT_LOAD.includes(card.id)) return;
-    card.querySelector('.section-header')?.classList.add('collapsed');
-    card.querySelector('.section-body')?.classList.add('hidden');
-  });
   renderCmpLegend();
   renderAll();
-  openCardFromHash();
+  /* The charts have just added their height, so a link to #type-4 is taken there again. */
+  const id = location.hash.slice(1);
+  if (id) document.getElementById(id)?.scrollIntoView();
 });
-
-window.addEventListener('hashchange', openCardFromHash);
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {

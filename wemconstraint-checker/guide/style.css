@@ -1,0 +1,20 @@
+/* How to invoke constraints: a guide page on guide-shared.css. The steps carry lists, so they run
+   down the page, and each worked example is its three filter settings. */
+.pg-toc { margin: 0 0 18px; padding-top: 0; border-top: 0; }
+.wg .gd-sec p, .wg .gd-sec li { font-size: .95rem; line-height: 1.65; }
+.wg .gd-sec p { margin: 0 0 10px; color: var(--text); max-width: 62rem; }
+.wg .gd-sec p em { font-weight: inherit; font-style: italic; }
+.wg .gd-sec > :last-child { margin-bottom: 0; }
+.wg .gd-sec ul { list-style: disc; margin: 0 0 10px; padding-left: 1.3em; }
+.wg .gd-sec ul li { margin: 0 0 5px; }
+.wg .gd-sec h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.wg-steps { list-style: none; margin: 0; padding: 0; counter-reset: wg; }
+.wg-steps > li { counter-increment: wg; position: relative; padding: 14px 0 6px 40px; border-top: 1px dashed var(--border); }
+.wg-steps > li:first-child { border-top: 0; }
+.wg-steps > li::before { content: counter(wg); position: absolute; left: 0; top: 14px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-strong); color: var(--text-inv); font-size: .82rem; font-weight: 700; }
+.wg-tag { padding: 1px 6px; border-radius: var(--radius-sm); background: var(--input-bg); font-family: 'DM Mono', monospace; font-size: .88em; }
+.wg-ex { margin-top: 12px; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.wg-set { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: .9rem; line-height: 1.55; }
+.wg-set dt { font-weight: 600; color: var(--text); }
+.wg-set dd { margin: 0; color: var(--muted); }
+@media (max-width: 480px) { .wg-set { grid-template-columns: 1fr; gap: 0; } .wg-set dd { margin-bottom: 8px; } }
