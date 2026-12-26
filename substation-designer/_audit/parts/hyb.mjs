@@ -8,6 +8,8 @@ import { generate, TEMPLATES } from '../../builder/js/generator.js';
 import { addEquipment, setBars } from '../../builder/js/edit.js';
 import { layout } from '../../builder/js/layout.js';
 import { runChecks } from '../../builder/js/checks.js';
+import { normalise } from '../../builder/js/model.js';
+import { read } from '../joints.mjs';
 
 const E = (v, m) => assert.ok(v, m), T = 'hyb', MADE = [66, 110, 132, 220, 275, 330, 400];
 const n = (P, f, kv = 132) => solid(make(T, P, kv)).filter(f).length;
@@ -145,4 +147,11 @@ for (const kv of [66, 132, 220, 400]) { const p = make(T, {}, kv); E(2 * p.term[
     assert.deepEqual(told(), [], kind);
     setBars(d, m, 'one'); assert.deepEqual(say(), was, kind + ': back as it was');
   }
+}
+// Its busbar leads go over the corona shield of the cap they leave and meet nothing, single, twin and quad
+for (const kv of [66, 220, 330, 400, 500]) {
+  const d = generate({ ...TEMPLATES.find(t => t.id === 'dbb150').o, kv, busType: 'strung', dsType: 'cb', cables: 0 });
+  for (const b of d.yards[0].bays) if (['line', 'tx'].includes(b.kind)) addEquipment(d, b.id, T, { P: { bars: 'two' } });
+  const q = read(normalise(d)), cond = q.clashes.filter(c => [c.i, c.j].some(i => q.P[i].L === 'cond'));
+  assert.deepEqual([q.loose.length, q.hung.length, cond.map(c => q.names[c.i] + ' in ' + q.names[c.j])], [0, 0, []], kv + ' kV leads');
 }

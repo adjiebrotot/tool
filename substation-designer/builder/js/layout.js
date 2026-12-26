@@ -919,8 +919,27 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       /* A hybrid module's poles stand in one row under the middle phase: the droppers from the outer
          phases hang as deep as keeps them clear of it, and of the module's other bushings, which are on
          other conductors; where no depth does both, over towards the next pole as they rise. */
+      /* A quad bundle opens past the shield of the cap it leaves, over OPEN of its length, and closes to its
+         clamp over as much as keeps it off the busbar's own conductors either side of that */
+      const OPEN = 1.2, opened = (pts, u) => {
+        if (bundleN(c.Um) < 4) return undefined;
+        const on = pts.map(W), end = on.at(-1), own = S.prims.filter(p => p.o === u.id && p.k === 'tube' && p.phase === k).flatMap(p => p.pts.slice(1).map((q, i) => [p.pts[i], q])).filter(l => distSeg(end, ...l) < 1.5);
+        const gap = t1 => Math.min(1, ...bundleParts(on, 4, c.cond / 2, { t0: OPEN, t1 }).filter(p => p.k === 'tube').flatMap(p => p.pts.slice(1).flatMap((q, i) => Array.from({ length: 9 }, (_, n) => q.map((v, j) => p.pts[i][j] + (v - p.pts[i][j]) * n / 8)))).filter(p => Math.hypot(...p.map((v, j) => v - end[j])) > 0.12).flatMap(p => own.map(l => distSeg(p, ...l))));
+        return { t0: OPEN, t1: [0.5, 0.8, 1.2, 1.6].map(t => [t, Math.min(gap(t), c.cond + 0.02)]).reduce((a, b) => (b[1] > a[1] + 1e-6 ? b : a))[0], keep: true };
+      };
+      // (the corona shield round the cap it leaves, whose tube the conductor goes over: breaker-dead-tank.js)
+      const shield = pt => {
+        const far = (R.live && R.live[k] && R.live[k].halfW) || 0, rr = 0.04 + 0.0003 * (c.Um - 245), r0 = far - 0.005 - rr;
+        if (c.Um < 245 || r0 <= 0) return [];
+        // (a quad bundle's lower pair comes down from the lead's middle as the bundle opens)
+        const quad = bundleN(c.Um) >= 4;
+        return Array.from({ length: 16 }, (_, i) => {
+          const p = [pt[0] - 0.12 * Math.sign(pt[0] - R.el.x) + r0 * Math.cos(i * Math.PI / 8), pt[1] + r0 * Math.sin(i * Math.PI / 8), pt[2] - 0.15];
+          return { p, d: rr + c.cond / 2 + 0.03 + (quad ? BUNDLE_SP / 2 * Math.min(1, Math.hypot(p[0] - pt[0], p[1] - pt[1]) / OPEN) : 0) + 0.01, own: quad ? 0.45 : 0.25 };
+        });
+      };
       const moduleDrop = (pt, q0) => {
-        const wires = S.prims.filter(p => p.o === bus.id && p.k === 'tube' && p.phase != null && p.phase !== k), halfW = R.live && R.live[k] ? R.live[k].halfW || 0 : 0, thick = bundleN(c.Um) > 1 ? 0.25 : 0, held = [];
+        const wires = S.prims.filter(p => p.o === bus.id && p.k === 'tube' && p.phase != null && p.phase !== k), halfW = R.live && R.live[k] ? R.live[k].halfW || 0 : 0, thick = bundleN(c.Um) > 1 ? 0.25 : 0, held = shield(pt);
         R.term.forEach((t, i) => { for (const [n, p] of Object.entries(t)) if (i !== k || Math.abs(p[0] - pt[0]) > 0.01) for (let j = 0; j < (n === 'c' ? 6 : 1); j++) held.push({ p: [p[0] + (j || -0.12) * Math.sign(p[0] - R.el.x), p[1], j ? p[2] : p[2] - 0.15], o: i === k, d: (i === k ? N : Npp) + thick + (j ? 0.1 : Math.max(0.15, halfW)) }); });
         const row = R.term.map(t => t.a[1]).sort((a, b) => a - b), step = Math.min(row[1] - row[0], row[2] - row[1]) / 12, to = pt[1] > row[1] + 0.01 ? -1 : pt[1] < row[1] - 0.01 ? 1 : 0;
         const taps = to ? Array.from({ length: 9 }, (_, i) => (i ? tapOn(bus, k, [pt[0], pt[1] + i * step * to, pt[2]]).q : q0)) : [q0];
@@ -934,7 +953,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         const { q: q0, w } = tapOn(bus, k, pt), mod = R.defn.oneFrame && !R.stag && !along && Math.hypot(q0[0] - pt[0], q0[1] - pt[1]) >= 0.3 ? moduleDrop(pt, q0) : null, lq = mod ? mod.q : q0;
         if (bus.type !== 'tubular' && bundleN(c.Um) > 1) bundleClamp(g, lq, c, !along, w);
         else clamps.push(g.box(lq[0], lq[1], lq[2] - 0.08, 0.16, bus.type === 'tubular' ? 0.45 : 0.32, 0.16, 'alu'));
-        if (mod) { push(mod.pts, 'riser', null); return; }
+        if (mod) { push(mod.pts, 'riser', null); runs.at(-1).bund = opened(mod.pts, bus); return; }
         if (R.stag || Math.hypot(lq[0] - pt[0], lq[1] - pt[1]) < 0.3) { push([pt, lq], 'riser', null); return; }
         // A bus section takes its busbars' ends, as does a bay at a busbar's end: a slack jumper up
         // from the dead end, beside the other phases (they run parallel to it, a phase spacing away)
@@ -966,7 +985,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
         const { q: lq, w } = tapOn(u, k, pt), dir = Math.sign(lq[0] - pt[0]), far = Math.abs(lq[0] - pt[0]);
         if (u.type !== 'tubular' && bundleN(c.Um) > 1) bundleClamp(g, lq, c, !along, w);
         else clamps.push(g.box(lq[0], lq[1], lq[2] - 0.08, 0.16, u.type === 'tubular' ? 0.45 : 0.32, 0.16, 'alu'));
-        if (far < 1.5 * c.pitch) push(clearDrop(pt, [lq], S.prims.filter(p => p.k === 'tube' && p.phase != null && ((p.o === u.id && p.phase !== k) || p.o === bus.id)), [], W, Npp + 0.1, zMin).pts, 'riser', null);
+        if (far < 1.5 * c.pitch) push(clearDrop(pt, [lq], S.prims.filter(p => p.k === 'tube' && p.phase != null && ((p.o === u.id && p.phase !== k) || p.o === bus.id)), shield(pt), W, Npp + 0.1, zMin).pts, 'riser', null), runs.at(-1).bund = opened(runs.at(-1).pts, u);
         else {
           const z = Math.max(H + 0.4, c.sup + c.ins + 0.5), xa = pt[0] + dir * Math.max(1, N, ...bus.phases.map((ph, j) => dir * (inv(nearestOnBus(bus, j, W(pt)))[0] - pt[0]) + N + 0.3)), n = Math.max(1, Math.ceil(Math.abs(lq[0] - xa) / (1.5 * c.pitch)));
           const posts = Array.from({ length: n + 1 }, (_, i) => [xa + (lq[0] - xa) * i / n, pt[1], z]);
@@ -1396,8 +1415,10 @@ function clearDrop(a, taps, wires, held, W, need, zMin) {
       // (no more than the terminal it leaves is clear of them itself)
       for (let k = 0; k <= n; k++) { const v = [0, 1, 2].map(j => p[j] + (q[j] - p[j]) * k / n); off.push({ p: v, d: Math.min(need, Math.hypot(...v.map((x, j) => x - box[0][j])) - 0.01) }); }
     }
-    for (const h of held) off.push({ p: W(h.p), d: h.d, o: h.o });
+    for (const h of held) { const p = W(h.p); off.push({ p, d: Math.min(h.d, Math.hypot(...p.map((x, j) => x - box[0][j])) - 0.01), o: h.o }); }
     const ways = []; for (let s = 0.006; s < 0.2; s *= 1.25) ways.push(() => hang([a, b], { zMin, slack: s, dmax: 3 }));
+    // (and out level over the corona shield of the cap it leaves, before it dips)
+    const out = held.find(h => h.own); if (out) for (let s = 0.006; s < 0.2; s *= 1.25) ways.push(() => levelOut(hang([a, b], { zMin, slack: s, dmax: 3 }), out.own));
     // (up first, then over, where it hangs too near one of the module's bushings)
     if (held.length) for (const h of [0.5, 0.7, 0.9]) for (const o of [0.05, 0.3]) ways.push(() => { const m = [a[0] + (b[0] - a[0]) * o, a[1] + (b[1] - a[1]) * o, a[2] + (b[2] - a[2]) * h]; return Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t; return a.map((v, j) => u * u * v + 2 * u * t * m[j] + t * t * b[j]); }); });
     for (const way of ways) {
@@ -1410,6 +1431,17 @@ function clearDrop(a, taps, wires, held, W, need, zMin) {
     }
   }
   return best;
+}
+// A hanging lead held up where it leaves its terminal (up: its slope there, off the stiffness of its lug and barrel), its dip taken up over 2 m
+function levelOut(pts, up) {
+  const [a, n] = pts, run = p => Math.hypot(p[0] - a[0], p[1] - a[1]), s1 = run(n), fall = s1 > 0.05 ? (a[2] - n[2]) / s1 + up : 0, S = Math.min(2, run(pts.at(-1)) / 2);
+  if (fall <= 0) return pts;
+  const out = [a];
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], m = run(p) < S ? Math.max(1, Math.ceil((run(q) - run(p)) / 0.2)) : 1;
+    for (let k = 1; k <= m; k++) { const v = p.map((x, j) => x + (q[j] - x) * k / m), s = run(v); out.push(s < S ? [v[0], v[1], v[2] + fall * s * (1 - s / S) ** 2] : v); }
+  }
+  return out;
 }
 function distSeg(p, a, b) {
   const d = [0, 1, 2].map(i => b[i] - a[i]), L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / L2)) : 0;
