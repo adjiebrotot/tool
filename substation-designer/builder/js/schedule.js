@@ -162,7 +162,7 @@ export function schedule(S, d) {
     if (R.out.bund) { bund += R.out.bund.area * (R.P.bundD || R.out.bund.depth || 0.9); paved += 4 * (R.out.bund.bx + 0.25) * (R.out.bund.by + 0.25); }
     if (R.item.type === 'statcom') { const w = statcomWorks(R.P, R.out); wall += w.wall; paved += w.paved; }
     // (a synchronous condenser is slabs, lane and halls all over, its bund counted above)
-    if (R.item.type === 'syncon') { paved += R.out.paved; wall += R.out.wall; }
+    if (R.item.type === 'syncon') { paved += R.out.paved; wall += R.out.wall; noise.steel += R.out.noise; }
     if (['bld', 'dg', 'kiosk'].includes(R.item.type) && R.out.foot) paved += 4 * R.out.foot.x * R.out.foot.y;
   }
   for (const yi of S.yards) if (yi.house) paved += Math.abs(area(yi.house));
