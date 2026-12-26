@@ -4,7 +4,7 @@
     "case7": "https://www.cableizer.com/static/pdf/tb880/CIGRE_TB_880_Case_7_Dtp.926a87e54244.pdf",
     "groft": "https://docs.groftdesign.net/papers/TB880.pdf"
   },
-  "note": "Published results of CIGRE Technical Brochure 880 as these three reports print them. 'guess' names what the reports do not state and we had to assume.",
+  "note": "Published results of CIGRE Technical Brochure 880 as these three reports print them. 'guess' names what the reports do not state and we had to assume. Not compared: case 3 (230 kV cables in an oil-filled steel pipe, a filling the tool does not have), and cases 0-3, 1 and 4, whose dimensions the report does not print.",
   "cases": [
     { "id": "0-1 single", "I": 886.17, "Wc": 31.0365, "Ws": 2.4117, "Wd": 0.3851 },
     { "id": "0-1 both", "I": 803.16, "Wc": 25.49, "Ws": 9.34, "Wd": 0.385, "fem": 808.4 },

@@ -13,6 +13,8 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Accuracy.** The largest difference in current from Gmsh and scikit-fem is 0.11% over 16 scenes (`ref`), and
   published TB 880 ratings come out within 0.7% (`tb880`), apart from the
   case in a trough, 6.8%, where the report leaves sizes out and its own FEM program is 3.3% off.
+- **TB 880 cases left out.** Case 3 is three 230 kV cables in an oil-filled steel pipe: the tool has no oil
+  filling and no convection in a liquid. Cases 0-3, 1 and 4 are printed without their dimensions.
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
