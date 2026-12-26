@@ -3,8 +3,10 @@
    Walls round a transformer or a reactor that hold back the hum of its core (100 or 120 Hz and its
    harmonics) and the noise of its fans. A screen works as far as it breaks the line of sight from the
    tank to who hears it; its inner face takes sound in, or the hum would only be thrown to the other
-   side. 10 dB is an ordinary result and 15 dB a good one (RUS 1724E-300, 5.2.12.5). It is a ring of
-   up to four sides, no roof, each of them a wall, a wall that lifts out, or open:
+   side. A barrier takes off about 20 dB at most, 15 dB where it does not close all round (RUS
+   1724E-300, 5.2.12.5). Sweco has 9 m fire walls on three sides of a step-up transformer and 7 m on the
+   fourth, and 4.3 to 4.5 m beside coolers 3.8 m high (Cilfynydd Grid Stability, 2025, 5.2.7). It is a
+   ring of up to four sides, no roof, each of them a wall, a wall that lifts out, or open:
 
      open      toward the HV bay as a rule: the conductors pass there and cooling air comes in. The
                usual arrangement is three sides (NIOSH, two 300 MVA autotransformers; Liander,
@@ -16,18 +18,26 @@
 
      steel   sheet steel cassettes 500 mm high, 60 mm of mineral wool behind a perforated inner sheet
              (7 mm holes 10 mm apart), slid between the flanges of HEB posts and packed there
-             (ALPHAfon HB.S: 2960 x 500 x 100 mm, 25 dB, HE 140 to 200 posts)
+             (ALPHAfon HB.S: 2960 x 500 x 100 mm, 25 dB, HE 140 to 200 posts). It weighs 14 kg/m2:
+             Sweco asks 10 at the coolers but 20 at the transformers, which the other two pass
      conc    precast panels between grooved concrete columns: dense concrete outside, a ribbed layer of
-             wood fibre concrete inside (Durisol: bays of 4.5 m; 180 mm on concrete columns is
-             listed as a 2 h fire wall). A side of it with no door and no louvre counts as one
-     block   hollow blocks laid in courses, their slots open to the transformer (Soundblox), with
-             reinforced piers outside. It counts as a fire wall in the same way
+             wood fibre concrete inside (Durisol: bays of 4.56 m, to 13 m high; 7 in panels on
+             concrete posts, absorbing on both faces, are ULC tested for 2 h). A side of it with no
+             door and no louvre counts as a fire wall
+     block   hollow blocks laid in courses, their slots open to the transformer (Soundblox, 200, 250
+             or 300 mm), with reinforced piers outside. Plain hollow blocks of 150 mm give 2 h
+             (Singapore Fire Code, annex 3A), and such slotted walls stand as the fire protection
+             between NIOSH's two transformers: 200 mm counts in the same way
 
    All of it stands on a ground beam between bored piles, which keep out of the bund's walls where a
    pad would not. The beam is flush with the ground under a side that lifts out. A closed enclosure
    takes its cooling air through acoustic louvres along the foot. The doors open outwards on a panic
-   bar, and two of them stand at opposite corners (Northern Powergrid NSP/007/020). Posts at the
-   corners and the doors, and every third one between, are bonded to the earth grid.
+   bar, and two of them stand at opposite corners. Posts at the corners and the doors, and every third
+   one between, are bonded to the earth grid.
+
+   Judged, no source read: the masonry's piers and their spacing, the rating of blocks slotted in both
+   faces, the louvres, the doors with their places, the bonding, and the piles, which hold the wind in
+   clay of 50 kPa by Broms' method in bays of any width it takes.
 
    noiseWallPlan() says what stands where, for the drawing here, the checks and the placing
    (noisewalls.js). In 3D the posts, cassettes and columns have their real edges, round a core that
@@ -138,7 +148,7 @@ def({
     for (const s of plan.sides) sideOf(g, d, P, S, s);
     for (const c of plan.corner) cornerOf(g, d, P, S, c, plan);
     // Bored piles under every support, drawn hidden
-    const pr = pileR(H), pd = r2(1 + 0.35 * H);
+    const pr = pileR(H), pd = r2(1 + 0.35 * H + 0.1 * Math.max(0, P.span - 3));   // (deeper where the posts are further apart, for their share of the wind)
     const pile = p => { g.cyl(p[0], p[1], -pd, pr, pd - 0.3, 'conc').hid = 1; };
     for (const c of plan.corner) pile(c.p);
     for (const s of plan.sides) for (const q of s.sup) pile([s.a[0] + s.u[0] * q.t, s.a[1] + s.u[1] * q.t]);

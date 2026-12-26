@@ -6,7 +6,7 @@ import { clearanceN } from '../../builder/js/parts/common.js';
 
 const mk = (P = {}) => make('hfilter', P), of = (o, f) => solid(o).filter(f);
 const cans = o => of(o, q => q.k === 'ext' && q.m === 'paint' && q.len > 0.05), winding = o => of(o, q => q.m === 'enamel' && q.k === 'cyl');
-const TYPES = ['single', 'double', 'hp', 'c'], CASES = [{}, { ftype: 'single' }, { ftype: 'hp' }, { ftype: 'double' }, { hv: 11 }, { hv: 33 }, { hv: 33, ftype: 'hp' }, { hv: 33, ftype: 'double' }, { hv: 33, ftype: 'double', mount: 'edge' }, { hv: 33, ftype: 'c', fuse: 'int' }, { hv: 220 }, { hv: 220, ftype: 'double' }, { hv: 400 }, { hv: 400, conn: 'star' }];
+const TYPES = ['single', 'double', 'hp', 'c'], CASES = [{}, { ftype: 'single' }, { ftype: 'hp' }, { ftype: 'double' }, { hv: 11 }, { hv: 33 }, { hv: 33, ftype: 'hp' }, { hv: 33, ftype: 'double' }, { hv: 33, ftype: 'double', mount: 'edge' }, { hv: 33, ftype: 'c', fuse: 'int' }, { hv: 220 }, { hv: 220, ftype: 'double' }, { hv: 400 }, { hv: 400, conn: 'star' }, { h: 1.8 }, { hv: 220, ftype: 'double', h: 1.8, h2: 2.3 }];
 
 /* The filter's impedance at order n, ohm, worked out here from the parts it says it has */
 const C = (re, im = 0) => ({ re, im }), add = (a, b) => C(a.re + b.re, a.im + b.im), inv = a => { const m = a.re ** 2 + a.im ** 2; return C(a.re / m, -a.im / m); }, par = (...l) => inv(l.map(inv).reduce(add)), mod = a => Math.hypot(a.re, a.im);
@@ -25,6 +25,27 @@ for (const f of [50, 60]) for (const hv of [11, 33, 132, 400]) for (const ftype 
 }
 // ONE's 132 kV, 50 Mvar C-type at the third harmonic has 9.14 uF; two single-tuned arms of 5 Mvar are one double-tuned filter of 10
 near(filterOf({ hv: 132, mvar: 50, ftype: 'c', h: 3, q: 2 }).C1, 9.135, 0.01);
+/* Published filters at 60 Hz: the Quebec to New England C-type (PSCAD help, Passive Filter Design) and the
+   34.5 kV rolling mill's four branches (Energies 2020, 13, 4540, table 2; its 27 and 22.5 uF at orders 4.08
+   and 10 do not resonate there with the coils beside them, so those two are left out) */
+{ const is = (P, want) => { const F = filterOf(P, 60); for (const k in want) near(F[k] / want[k], 1, 0.025, k + ' of ' + JSON.stringify(P)); };
+  is({ hv: 315, mvar: 49, ftype: 'c', h: 3, q: 2 }, { R: 1349, L1: 671, C2: 10.48, C1: 1.31 });
+  is({ hv: 34.5, mvar: 10, ftype: 'c', h: 2.6, q: 5.9 }, { R: 269, L1: 54.9, C2: 127.6, C1: 22.32 });
+  is({ hv: 34.5, mvar: 10.8, ftype: 'single', h: 4.08 }, { L1: 18.7 });
+  is({ hv: 34.5, mvar: 12.5, ftype: 'hp', h: 6, q: 5 }, { R: 81.6, L1: 7.23, C1: 27 });
+  is({ hv: 34.5, mvar: 12.3, ftype: 'hp', h: 10, q: 3 }, { R: 28.9, L1: 2.6 });
+  // Table 5: the coil of the high-pass at 6 is 0.995 m across and 1.255 m tall
+  const c = filterDims({ ...mk({ hv: 34.5, mvar: 12.5, ftype: 'hp', h: 6, q: 5 }).P }).coils[0]; near(c.D / 0.995, 1, 0.12); near(c.H / 1.255, 1, 0.12); }
+// Q: C-type 1 to 2.3 and its order 3 (arXiv 1911.07311), high-pass 0.5 to 5 (arXiv 1605.06684); a fifth tuned to 4.7 (EasyPower)
+{ const c = mk().P, p = mk({ ftype: 'hp' }).P; assert.ok(c.h === 3 && c.q >= 1 && c.q <= 2.3 && p.q >= 0.5 && p.q <= 5 && mk({ hv: 33 }).P.h === 4.7); }
+/* The resistor's boxes: no more than 123 kW to a cubic metre, a Frizlen FS 33432 (66 kW, 0.995 x 0.49 x 1.1 m),
+   up to three of the largest box, at any voltage and rating */
+for (const hv of [11, 33, 132, 400, 800]) for (const ftype of ['c', 'hp', 'double']) for (const mvar of [1, 10, 50, 200, 360]) {
+  const P = mk({ hv, ftype, mvar }).P, { F, res: b } = filterDims(P); assert.ok(F.kW <= 123 * b.n * b.l * b.w * b.h, 'box for ' + F.kW + ' kW'); }
+// The neutral side's class holds what the coils and the tank stand at in service, every harmonic added, at any order
+for (const hv of [11, 66, 132, 220, 400, 765]) for (const [ftype, h, h2] of [['c', 1.8], ['c', 2.5], ['c', 3], ['single', 1.8], ['single', 4.7], ['hp', 1.8], ['double', 1.8, 2.3], ['double', 4.7, 6.7]]) {
+  const P = mk({ hv, ftype, h, ...(h2 ? { h2 } : {}) }).P, F = filterOf(P), up = n => mod(add(Zof(P, n), C(0, F.xc / n))), v = Math.sqrt(3) * F.I * (up(1) + 0.3 * [h, h2].filter(Boolean).reduce((a, n) => a + up(n), 0)) / 1000;
+  assert.ok(filterDims(P).cn.Um >= v - 1e-6, hv + ' kV ' + ftype + ' ' + h + ' holds ' + v.toFixed(0) + ' kV'); }
 { const D = { hv: 33, mvar: 10, ftype: 'double', h: 4.7, h2: 6.7, q: 1e6 }, a = h => ({ hv: 33, mvar: 5, ftype: 'single', h });
   for (const n of [1, 3, 5.5, 11]) near(mod(Zof(D, n)) / mod(par(Zof(a(4.7), n), Zof(a(6.7), n))), 1, 1e-3, 'double-tuned at ' + n); }
 assert.equal(orderOf({ ftype: 'double', h: 4.7, h2: 3 }), '4.7/5.2'); assert.equal(filterName({ ftype: 'c', h: 3, q: 2 }), 'C-type, h = 3, Q = 2');
