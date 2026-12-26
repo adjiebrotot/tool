@@ -104,7 +104,8 @@ await ctx.addInitScript(() => {
 
 const totals = new Map();
 
-for (const file of pages(ROOT)) {
+const ONLY = process.env.ONLY || process.argv[2] || '';
+for (const file of pages(ROOT).filter(f => relative(ROOT, f).startsWith(ONLY))) {
   const rel = relative(ROOT, file);
   const page = await ctx.newPage();
   const errors = [];

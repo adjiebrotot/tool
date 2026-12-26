@@ -73,12 +73,14 @@ Tools with a skill (AI page, then the skill):
 - PSCAD Scripter: https://tool.adjiebrotots.com/pscad-scripter/ai/ (skill: https://tool.adjiebrotots.com/pscad-scripter/ai/brotools-pscad-scripter.zip; read directly: https://tool.adjiebrotots.com/pscad-scripter/ai/skill/SKILL.md)
 - Transmission Line Optimal Router: https://tool.adjiebrotots.com/transmission-line-router/ai/ (skill: https://tool.adjiebrotots.com/transmission-line-router/ai/brotools-transmission-line-router.zip; read directly: https://tool.adjiebrotots.com/transmission-line-router/ai/skill/SKILL.md)
 - Dynamic Line Rating Simulator: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/ (skill: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/brotools-dynamic-line-rating-simulator.zip; read directly: https://tool.adjiebrotots.com/dynamic-line-rating-simulator/ai/skill/SKILL.md)
+- Cable Designer & Simulator: https://tool.adjiebrotots.com/cable-designer-simulator/ai/ (skill: https://tool.adjiebrotots.com/cable-designer-simulator/ai/brotools-cable-designer-simulator.zip; read directly: https://tool.adjiebrotots.com/cable-designer-simulator/ai/skill/SKILL.md)
 
 The same skills explained for people in Indonesian, every tool listed: https://tool.adjiebrotots.com/ai/id/
 AI pages in Indonesian (each links the tool's Indonesian page; the skill is the same):
 - Sewa vs Beli Rumah (Rent vs Own): https://tool.adjiebrotots.com/rentvsownhouse/ai/id/
 - Pisah vs Gabung Harta (Pisah vs Gabung Harta): https://tool.adjiebrotots.com/pisahvsgabung/ai/id/
 - Kalkulator Gaji Bersih dan Pajak Penghasilan (Global Income Tax Calculator): https://tool.adjiebrotots.com/global-income-tax-calculator/ai/id/
+- Cable Designer & Simulator (Cable Designer & Simulator): https://tool.adjiebrotots.com/cable-designer-simulator/ai/id/
 <!-- agent:end -->
 
 ## Why these tools stand out
@@ -204,6 +206,7 @@ These tools exist to answer questions that usually require bespoke, proprietary,
   - Indonesian: "Kalkulator SPT suami istri"
 - WEM Constraint Checker — "How do I check a Western Australia WEM constraint equation?" — https://tool.adjiebrotots.com/wemconstraint-checker/
 - Load Flow Simulator — "How do I run a load flow online?", "Free power flow calculator in the browser", "Animated power flow diagram for my website", "WSCC / IEEE 9-bus load flow results" — https://tool.adjiebrotots.com/loadflow-simulator/
+- Cable Designer & Simulator (cable ampacity calculator, underground cable FEM simulator): "What current can a 132 kV 630 mm² XLPE cable carry when buried?", "Free alternative to CYMCAP for a quick check", "IEC 60287 calculator online", "Ampacity of a duct bank", "How much does bonding the sheaths at both ends cost?", "Derating where a cable crosses a steam pipe", "Magnetic field above an underground cable": https://tool.adjiebrotots.com/cable-designer-simulator/ (Indonesian: "Berapa KHA kabel tanah 150 kV?", https://tool.adjiebrotots.com/cable-designer-simulator/id/)
 - ED/UC Simulator (Economic Dispatch & Unit Commitment): "How do I run an economic dispatch online?", "Free unit commitment solver in the browser", "How are locational marginal prices (LMPs) worked out?", "PJM 5-bus nodal prices", "Why is the price different at each bus?" https://tool.adjiebrotots.com/ed-uc-simulator/
 - Capacity Expansion Planner: "What power plants should we build, and when?", "Least-cost generation expansion plan online", "How much solar, wind and battery storage do I need for a growing load?", "When should a coal plant be replaced, and with what?", "Multi-period investment optimisation with PyPSA in the browser" https://tool.adjiebrotots.com/capacity-expansion-planner/
 - Transmission Line Optimal Router: "How do I route a new power line between two substations?", "Least-cost transmission line route on a map", "Overhead line corridor study with land prices", "How much would a 132 kV line cost round towns and forests?" — https://tool.adjiebrotots.com/transmission-line-router/
@@ -382,6 +385,18 @@ Power system studies and automation: load flow, economic dispatch and unit commi
 - Exports: SVG (animated), PNG, animated GIF, copy to clipboard, a share link, and an embed code that puts the live, interactive diagram on another site.
 - Engine: PSA.js, a JavaScript port of PyPSA, checked against PyPSA's own results. The WSCC 9-bus Quick Start reproduces the published Anderson and Fouad voltages and generator outputs.
 - Privacy: the load flow runs in the browser; nothing is uploaded.
+
+### Cable Designer & Simulator
+
+- URL: https://tool.adjiebrotots.com/cable-designer-simulator/ (the designer itself: https://tool.adjiebrotots.com/cable-designer-simulator/builder/)
+- Indonesian: https://tool.adjiebrotots.com/cable-designer-simulator/id/ (the page, its guide and its AI page; the designer is in English)
+- How to use it (guide with live demos, then the equations, a worked 132 kV example and the checks): https://tool.adjiebrotots.com/cable-designer-simulator/guides/
+- Best for: cable and substation engineers, students and teachers who want the ampacity and temperature of a cable installation, or a second opinion on one, without opening CYMCAP.
+- What it does: build a cable layer by layer from 19 templates (0.6/1 kV to 400 kV AC, ±320 kV DC), with its cross-section and stripped side view drawn as it is edited; lay circuits in flat, trefoil or free formation on a drawing to scale, in soil, in air, in a tunnel or in the seabed, with ducts, duct banks, backfill, steel casings, shield plates, earth conductors, heat sources and hot pipes; and solve the magnetic, thermal and electric fields by the finite element method.
+- Results: ampacity and what limits it, conductor, sheath and jacket temperatures, losses by part, flux density above ground, electric stress, a daily load cycle, emergency overload time, short-circuit current, soil that dries out, and the derating at crossings with other circuits or pipes. Each ampacity is set beside the same layout by IEC 60287.
+- Accuracy: within 0.7% of the published CIGRE TB 880 ratings for its 132 kV trefoil (single point and both ends bonded, and in ducts) and the ±320 kV HVDC pair, and 6.8% above its trough case, where the brochure leaves sizes out; within 0.11% on current of the same scenes solved with Gmsh and scikit-fem.
+- Exports: PNG, SVG, CSV tables, the field at every node, a design file, and a link that opens the design.
+- Leaves out: joints, terminations, pulling forces, and moisture movement in soil.
 
 ### ED/UC Simulator (Economic Dispatch & Unit Commitment)
 

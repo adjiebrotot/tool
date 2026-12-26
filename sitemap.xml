@@ -3847,6 +3847,66 @@
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/"/>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/id/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/"/>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/builder/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/guides/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/"/>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/"/>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/ai/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/"/>
+  </url>
+  <url>
+    <loc>https://tool.adjiebrotots.com/cable-designer-simulator/ai/id/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/id/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/ai/"/>
+  </url>
   <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->
   <url>
     <loc>https://tool.adjiebrotots.com/substation-designer/</loc>

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cara memakai Cable Designer &amp; Simulator | Adjie Brotools</title>
+<meta name="description" content="Cara merancang kabel daya, menggelarnya, lalu membaca KHA, suhu, medan magnet, dan medan listriknya. Lengkap dengan rumus, contoh hitungan kabel 132 kV, dan perbandingan dengan CIGRE TB 880.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/">
+<link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/">
+<link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Cara memakai Cable Designer &amp; Simulator">
+<meta property="og:description" content="Setiap langkah diperagakan langsung, lengkap dengan rumus, contoh hitungan kabel 132 kV, dan perbandingan dengan hasil yang sudah dipublikasikan.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator-id.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cable Designer &amp; Simulator, tool gratis di Adjie Brotools">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_AU">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cara memakai Cable Designer &amp; Simulator">
+<meta name="twitter:description" content="Setiap langkah diperagakan langsung, lengkap dengan rumus, contoh hitungan kabel 132 kV, dan perbandingan dengan hasil yang sudah dipublikasikan.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator-id.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "Cara memakai Cable Designer & Simulator",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/",
+  "description": "Rancang kabel lapis demi lapis, tempatkan sirkit dan komponen pada gambar, atur kondisi di sekitarnya, jalankan simulasi, lalu baca KHA, suhu, dan medan kabelnya.",
+  "inLanguage": "id",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Cable Designer & Simulator",
+    "url": "https://tool.adjiebrotots.com/cable-designer-simulator/id/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Rancang kabelnya",
+      "text": "Pilih template atau buat kabel baru, lalu atur setiap lapisannya. Gambar penampang dan tampak sampingnya langsung berubah mengikuti angka yang kamu ketik."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Atur penggelarannya",
+      "text": "Tempatkan sirkit, ducting, backfill, pipa, dan persilangan pada gambar. Kondisi di sekitar kabel diatur di tab Scene."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Jalankan simulasinya",
+      "text": "Tekan Simulate. Tab Results menampilkan kemampuan hantar arus (KHA) dan bagian yang membatasinya, sedangkan suhu, medan magnet, dan medan listrik digambar di tampilan masing-masing."
+    }
+  ],
+  "totalTime": "PT10M"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/id/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/id/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Cara memakai Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../logos/logo.svg">
+<link rel="manifest" href="../../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../../logos/apple-touch-icon.png">
+<script src="../../../pwa.js" defer></script>
+<link rel="preload" href="../../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../fonts.css">
+<link rel="stylesheet" href="../../../dark.css">
+<link rel="stylesheet" href="../../../light.css">
+<link rel="stylesheet" href="../../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Situs">
+    <a class="btn-theme btn-back" href="../../id/">← Cable Designer &amp; Simulator</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../../builder/">Buka <em>tool</em>-nya</a>
+      <a id="langToggle" class="btn-theme" href="../" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg>Cara memakai Cable Designer &amp; Simulator</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../../builder/">Buka <em>tool</em>-nya</a>
+        <a class="gd-skip" href="#screen">Lihat langkah-langkahnya</a>
+        <a class="gd-skip" href="#how">Langsung ke cara hitungnya</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">Ringkasnya</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Rancang kabelnya</h3>
+          <p>Pilih <em>template</em> atau buat kabel baru, lalu atur setiap lapisannya. Gambar penampang dan tampak sampingnya langsung berubah mengikuti angka yang kamu ketik.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Atur penggelarannya</h3>
+          <p>Tempatkan sirkit, <em>ducting</em>, <em>backfill</em>, pipa, dan persilangan pada gambar. Kondisi di sekitar kabel diatur di tab Scene.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Jalankan simulasinya</h3>
+          <p>Tekan Simulate. Tab Results menampilkan kemampuan hantar arus (KHA) dan bagian yang membatasinya, sedangkan suhu, medan magnet, dan medan listrik digambar di tampilan masing-masing.</p>
+        </li>
+      </ol>
+      <nav class="gd-toc" aria-label="Di halaman ini">
+        <a href="#screen">Tampilan layar</a>
+        <a href="#start">Quick start</a>
+        <a href="#cable">Merancang kabel</a>
+        <a href="#lay">Menggelar sirkit</a>
+        <a href="#parts">Komponen</a>
+        <a href="#scene">Kondisi sekitar</a>
+        <a href="#read">Simulasi dan hasilnya</a>
+        <a href="#studies">Studi lainnya</a>
+        <a href="#crossing">Persilangan</a>
+        <a href="#share">Simpan dan bagikan</a>
+        <a href="#magnetic">Medan magnet dan rugi-rugi</a>
+        <a href="#thermal">Panas dan KHA</a>
+        <a href="#m-cross">Panas di persilangan</a>
+        <a href="#worked">Contoh hitungan</a>
+        <a href="#sensitivity">Yang paling berpengaruh</a>
+        <a href="#accuracy">Akurasi</a>
+        <a href="#limits">Yang tidak dihitung</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Bagian 1</span>
+      <h2>Cara memakai <em>tool</em> ini</h2>
+      <p>Bagian ini mengikuti urutan pemakaian <em>tool</em>, yang tampilannya berbahasa Inggris. Setiap peragaan memakai <em>tool</em> yang asli, jadi kamu bisa menontonnya atau langsung mencobanya sendiri.</p>
+    </div>
+
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">Tampilan layar</h2>
+      <p class="gd-sub">Area gambar memenuhi seluruh jendela, sedangkan panelnya melayang di atasnya. Arahkan kursor ke salah satu butir di daftar untuk melihat letaknya.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="800" role="img" aria-label="Cable Designer & Simulator dengan satu sirkit 132 kV formasi flat: daftar kabel di kiri, gambar di tengah, panel Properties di kanan, toolbar di atas.">
+            <span class="gd-box" data-b="1" style="--x:11.2%;--y:1.4%;--w:72.4%;--h:6.2%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:.8%;--y:10%;--w:21.6%;--h:84%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:23.4%;--y:10%;--w:46.2%;--h:84%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:70.6%;--y:10%;--w:28.4%;--h:84%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1">
+            <h3><em>Toolbar</em></h3>
+            <p>Berisi tombol <em>undo</em> dan <em>redo</em>, enam tampilan, <em>zoom</em>, Quick start, simpan dan buka berkas, Simulate, serta Export di ujung kanan.</p>
+          </li>
+          <li data-b="2">
+            <h3>Cables dan Components</h3>
+            <p>Berisi semua yang bisa kamu tempatkan. Kabel rancanganmu berada di urutan teratas, disusul 19 <em>template</em> dari 0,6/1 kV sampai 400 kV.</p>
+          </li>
+          <li data-b="3">
+            <h3>Gambar</h3>
+            <p>Menampilkan penampang jalur kabel sesuai skala. Pilihan untuk tampilan yang sedang dibuka ada di baris di atasnya.</p>
+          </li>
+          <li data-b="4">
+            <h3>Properties, Scene, Simulation, Results</h3>
+            <p>Berisi sifat objek yang dipilih, kondisi di sekitar kabel, studi yang dijalankan, dan hasilnya.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Kedua panel samping bisa dilipat dengan tombol panahnya dan digeser dengan menyeret judulnya, sehingga area gambar bisa memenuhi layar.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="start" aria-labelledby="start-h">
+      <h2 id="start-h">Quick start</h2>
+      <p class="gd-sub">Ada sembilan contoh siap pakai: sirkit tertanam, <em>duct bank</em>, galian dengan <em>backfill</em>, udara terbuka, terowongan, dua contoh kabel laut, dan satu persilangan. Daftar contoh ini muncul saat <em>tool</em> pertama kali dibuka. Setelah itu, kamu bisa membukanya lagi lewat Quick start di <em>toolbar</em>.</p>
+      <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Membuka contoh dan menghitungnya</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pilih contohnya</h3><p>Setiap kartu menampilkan pratinjau susunannya. Pilihan Blank dimulai dari tanah kosong bersuhu 20 °C dengan tahanan jenis termal 1 K·m/W.</p></li>
+          <li><h3>Tekan Simulate</h3><p><em>Tool</em> menyusun <em>mesh</em>, lalu menghitung medan magnet dan panas secara bergantian sampai hasil keduanya konvergen. Proses ini biasanya selesai dalam beberapa detik.</p></li>
+          <li><h3>Baca KHA-nya</h3><p>Tab Results terbuka dan menampilkan arus, suhu konduktor terpanas, serta bagian yang membatasinya.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Setelah kamu mengubah <em>input</em> apa pun, hasil lama ditandai kedaluwarsa sampai simulasi dijalankan lagi.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="cable" aria-labelledby="cable-h">
+      <h2 id="cable-h">Merancang kabel</h2>
+      <p class="gd-sub">Editor kabel dibuka dari ikon pensil di Properties atau dari New cable di panel kiri. <em>Template</em> ada di kiri, lapisan kabel dibagi dalam beberapa tab, dan gambarnya ada di bawah.</p>
+      <div class="gd-demo" data-demo="cable" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Mengubah satu lapisan dan melihat gambarnya</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Buka editornya</h3><p>Pilih sirkit, lalu klik ikon pensil di samping namanya.</p></li>
+          <li><h3>Ganti konduktornya</h3><p>Ketik luas penampang yang baru. Diameternya mengikuti ukuran yang lazim, dan semua lapisan di luarnya ikut bergeser.</p></li>
+          <li><h3>Ganti isolasinya</h3><p>Setiap tab berisi satu bagian kabel. Lapisan yang sedang kamu ubah disorot di kedua gambar.</p></li>
+          <li><h3>Mulai dari <em>template</em> lain</h3><p>Memilih <em>template</em> lain akan mengganti semua lapisan sekaligus, dan perubahan itu berlaku di semua sirkit yang memakai kabel ini.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Tab</th><th>Isinya</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Conductor</th><td data-l="Isinya">Jumlah inti, AC atau DC, tegangan, bahan, luas penampang, bentuk, diameter, tahanan, pita, dan tabir konduktor</td></tr>
+          <tr><th scope="row">Insulation</th><td data-l="Isinya">XLPE, EPR, PE, PVC, kertas minyak, PPL, atau kertas <em>mass-impregnated</em>, beserta permitivitas, faktor rugi dielektrik, tahanan jenis termal, dan konduktivitas DC</td></tr>
+          <tr><th scope="row">Screen and sheath</th><td data-l="Isinya">Susunan inti, tabir logam (kawat, pita, atau foil), selubung logam, dan selubung dalam</td></tr>
+          <tr><th scope="row">Armour and jacket</th><td data-l="Isinya">Bantalan, perisai kawat atau pita, dan selubung luar</td></tr>
+          <tr><th scope="row">Limits</th><td data-l="Isinya">Suhu kontinu, darurat, dan hubung singkat, serta batas opsional untuk suhu selubung luar dan medan listrik</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Angka berwarna abu-abu adalah nilai standar untuk bahan yang dipilih (IEC 60228 dan IEC 60287). Timpa dengan angka dari <em>datasheet</em> kalau ada. Kosongkan kolomnya untuk kembali ke nilai standar.</li>
+        <li>Perubahan pada satu kabel berlaku di semua sirkit yang memakainya. Kalau kamu ingin mempertahankan versi lama sekaligus versi barunya, buat kabel baru dan gelar sebagai sirkit terpisah.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="lay" aria-labelledby="lay-h">
+      <h2 id="lay-h">Menggelar sirkit</h2>
+      <p class="gd-sub">Kabel ditempatkan sebagai satu sirkit: tiga kabel berinti tunggal untuk AC, dua kutub untuk DC, atau satu kabel berinti banyak. Formasi awalnya ditentukan oleh pilihan Lay as di atas daftar kabel.</p>
+      <div class="gd-demo" data-demo="lay" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Menempatkan sirkit, memindahkannya, dan mengubah formasinya</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Tambahkan sirkit kedua</h3><p>Seret kabel dari daftar ke tempat yang kamu mau. Kalau hanya diklik, kabel itu ditempatkan di samping yang sudah ada.</p></li>
+          <li><h3>Pindahkan</h3><p>Seluruh kabel dalam satu sirkit bergeser bersama, dan jaraknya otomatis dibulatkan. Garis ukurannya ikut menyesuaikan.</p></li>
+          <li><h3>Ubah formasinya</h3><p>Pilihannya <em>flat</em>, vertikal, dan <em>trefoil</em>, baik rapat maupun berjarak. Titik tengah dan kedalamannya tetap.</p></li>
+          <li><h3>Pindahkan satu kabel saja</h3><p>Klik dua kali sebuah kabel untuk mengaturnya secara terpisah. Formasinya berubah menjadi Custom, dan setiap posisi bisa kamu isi dengan angka.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Beberapa sirkit bisa digabungkan. Pilih semuanya, lalu tekan Ctrl+G. Misalnya, enam kabel dari dua sirkit menjadi satu sirkit dengan dua kabel per fasa, dan di Properties kamu bisa memilih apakah arusnya terbagi rata atau mengikuti impedansi.</li>
+        <li>Pentanahan selubung logam diatur per sirkit: <em>single point bonding</em>, ditanahkan di kedua ujung, atau <em>cross bonding</em> dengan panjang setiap <em>minor section</em>.</li>
+        <li>Kabel yang saling tumpang tindih ditandai dan disebutkan namanya sebelum simulasi dijalankan.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="parts" aria-labelledby="parts-h">
+      <h2 id="parts-h">Komponen</h2>
+      <p class="gd-sub">Semua benda selain kabel ada di tab Components: tempat kabel digelar, sumber panas, logam di dekat kabel, persilangan, dan <em>probe</em> untuk membaca medan.</p>
+      <div class="gd-demo" data-demo="parts" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap"><em>Backfill</em>, pipa panas, dan <em>probe</em></span></figure>
+        <ol class="gd-steps">
+          <li><h3>Tambahkan <em>backfill</em></h3><p>Kotak pasir termal ditempatkan di sekeliling sirkit. Ukuran dan tahanan jenis termalnya diatur di Properties.</p></li>
+          <li><h3>Tambahkan sumber panas</h3><p>Suhu pipa uap dianggap tetap di bagian dalam lapisan isolasinya. Untuk sumber panas lain, isi besar panasnya dalam W/m.</p></li>
+          <li><h3>Baca nilai di satu titik</h3><p>Setiap kali simulasi selesai, <em>probe</em> menampilkan nilai semua medan di titik itu. Untuk melihat perubahannya di sepanjang garis, pakai Probe line.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Komponen</th><th>Perannya dalam model</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Duct, duct bank, trough, steel casing</th><td data-l="Perannya dalam model">Berisi udara atau bahan pengisi, dengan konveksi dan radiasi di celahnya. Pada selongsong baja juga timbul arus eddy.</td></tr>
+          <tr><th scope="row">Trench and backfill</th><td data-l="Perannya dalam model">Tanah dengan tahanan jenis termal yang berbeda. Kamu bisa membiarkannya ikut mengering atau menetapkannya sebagai pasir termal.</td></tr>
+          <tr><th scope="row">Heat source, steam or hot water pipe</th><td data-l="Perannya dalam model">Panasnya ditentukan langsung, atau suhunya ditentukan di balik lapisan isolasi</td></tr>
+          <tr><th scope="row">Earth conductor</th><td data-l="Perannya dalam model">Dialiri arus induksi kalau ditanahkan di kedua ujung</td></tr>
+          <tr><th scope="row">Shield plate, raceway</th><td data-l="Perannya dalam model">Mengubah medan magnet di atas permukaan tanah, dan pelatnya sendiri ikut panas</td></tr>
+          <tr><th scope="row">Crossing</th><td data-l="Perannya dalam model">Sirkit lain, pipa, atau sumber panas yang memotong jalur kabel</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="scene" aria-labelledby="scene-h">
+      <h2 id="scene-h">Kondisi sekitar</h2>
+      <p class="gd-sub">Tab Scene menentukan apa yang mengelilingi kabel: tanah, udara terbuka, terowongan, atau dasar laut. Isian suhu dan bahan berubah mengikuti pilihan itu.</p>
+      <div class="gd-demo" data-demo="scene" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Tanah yang lebih kering, lalu daerah yang mengering</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Suhu dan tahanan jenis termal tanah</h3><p>Isi dengan suhu tanah pada bulan terpanas dan tahanan jenis termal saat tanah paling kering, keduanya di kedalaman kabel. Selain kabelnya sendiri, kedua angka inilah yang paling memengaruhi KHA.</p></li>
+          <li><h3>Hitung juga tanah yang mengering</h3><p>Aktifkan <strong>Soil dries out</strong>, lalu isi suhu kritis dan tahanan jenis termal tanah kering. Bagian tanah yang lebih panas dari suhu kritis akan memakai nilai tanah kering.</p></li>
+          <li><h3>Jalankan lagi simulasinya</h3><p>Garis putus-putus menunjukkan tepi daerah yang mengering.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Lapisan tanah disusun dari permukaan ke bawah, masing-masing sampai kedalaman tertentu.</li>
+        <li>Di udara terbuka, matahari, angin, dan cara pemasangan menentukan pelepasan panas dari selubung luar. Di terowongan, kecepatan ventilasi dan panjang terowongan menentukan suhu udara di sekitar kabel.</li>
+        <li>Untuk kabel tertanam, permukaan tanah dianggap bersuhu sama dengan tanahnya, sesuai IEC 60287. Untuk kabel yang dangkal, pilihan Cooled by air lebih cocok.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="read" aria-labelledby="read-h">
+      <h2 id="read-h">Simulasi dan hasilnya</h2>
+      <p class="gd-sub">Satu kali simulasi mengisi semua tampilan. Di tampilan yang belum ada hasilnya, akan muncul permintaan untuk menekan Simulate.</p>
+      <div class="gd-demo" data-demo="read" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Suhu, medan magnet, medan listrik, dan rugi-rugi</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Thermal</h3><p>Menampilkan garis isoterm dan suhu konduktor di samping setiap kabel. Aktifkan Heat flow untuk melihat arah aliran panasnya.</p></li>
+          <li><h3>Magnetic</h3><p>Menampilkan kerapatan fluks dalam µT beserta garis fluksnya. Phase menggeser sudut fasa arus dalam satu siklus.</p></li>
+          <li><h3>Electric</h3><p>Menampilkan kuat medan di dalam isolasi. Pada kabel AC, nilai tertingginya ada di tabir konduktor.</p></li>
+          <li><h3>Losses</h3><p>Menampilkan kerapatan arus di setiap logam, termasuk arus yang terdesak ke tepi konduktor dan arus eddy di selubung logam.</p></li>
+        </ol>
+      </div>
+      <div class="gd-demo" data-demo="results" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Tab Results</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Bagian yang membatasi</h3><p>Menyebutkan kabel yang paling dulu mencapai batas suhunya, beserta nilai suhunya.</p></li>
+          <li><h3>Rugi-rugi setiap kabel</h3><p>Merinci panas yang timbul di konduktor, isolasi, selubung logam, dan perisai.</p></li>
+          <li><h3>Perbandingan dengan IEC 60287</h3><p>Menghitung susunan yang sama dengan rumus standar, lengkap dengan selisihnya. Hal yang tidak dicakup standar juga disebutkan.</p></li>
+          <li><h3>Asumsi yang dipakai</h3><p>Mencantumkan penyederhanaan yang berlaku untuk desainmu, beserta angkanya.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Nilai medan di posisi kursor ditulis di kiri bawah gambar beserta koordinatnya.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="studies" aria-labelledby="studies-h">
+      <h2 id="studies-h">Studi lainnya</h2>
+      <p class="gd-sub">Jenis studi dan <em>mesh</em> diatur di tab Simulation. Pilihan awalnya Ampacity, yaitu KHA.</p>
+      <div class="gd-demo" data-demo="studies" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Lama beban lebih yang diizinkan</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pilih studinya</h3><p>Emergency overload memerlukan dua angka: beban sebelumnya dan beban lebihnya.</p></li>
+          <li><h3>Tekan Simulate</h3><p>Suhu awal kabel dihitung dari beban sebelumnya, lalu perubahannya diikuti dari waktu ke waktu.</p></li>
+          <li><h3>Baca lamanya</h3><p>Kurva suhunya naik sampai batas darurat, dan jumlah jamnya tertulis di atas kurva.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Studi</th><th>Yang dicari</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ampacity</th><td data-l="Yang dicari">Arus yang membuat konduktor pertama mencapai batas suhunya. Setiap sirkit bisa dihitung KHA-nya atau ditetapkan arusnya.</td></tr>
+          <tr><th scope="row">Given currents</th><td data-l="Yang dicari">Suhu dan rugi-rugi pada arus yang kamu isi</td></tr>
+          <tr><th scope="row">Daily cycle</th><td data-l="Yang dicari">Arus puncak untuk beban yang berulang setiap hari, dari faktor beban atau 24 nilai per jam, beserta faktor pengalinya</td></tr>
+          <tr><th scope="row">Emergency overload</th><td data-l="Yang dicari">Lama beban lebih yang diizinkan, atau besar beban lebih untuk waktu tertentu</td></tr>
+          <tr><th scope="row">Short circuit</th><td data-l="Yang dicari">Arus gangguan yang sanggup ditahan setiap logam selama waktu tertentu (IEC 60949)</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Mesh and solver di bagian bawah tab punya pilihan Coarse sampai Fine. Untuk contoh siap pakai, selisih arus antara Medium dan Fine sekitar 0,1%. Di ponsel, pilihan awalnya Coarse.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="crossing" aria-labelledby="crossing-h">
+      <h2 id="crossing-h">Persilangan</h2>
+      <p class="gd-sub">Di persilangan dengan sumber panas lain, pemanasan tambahan hanya terjadi di sepanjang beberapa meter kabel, dan sebagian panasnya dialirkan konduktor ke bagian yang lebih dingin. Karena itu, tampilan Crossing memakai denah jalur kabel.</p>
+      <div class="gd-demo" data-demo="crossing" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Kabel 132 kV di atas pipa uap</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Buka persilangannya</h3><p>Denahnya menunjukkan jalur kabel dan benda yang memotongnya sesuai sudutnya. Di bawahnya ada kurva suhu konduktor di sepanjang jalur.</p></li>
+          <li><h3>Tekan Simulate</h3><p>KHA diturunkan sampai titik terpanasnya tepat di batas suhu.</p></li>
+          <li><h3>Ubah sudutnya</h3><p>Putar pipanya dengan menyeret <em>handle</em>-nya. Semakin sejajar dengan kabel, semakin panjang bagian yang panas dan semakin rendah KHA-nya.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Kamu bisa menambahkan semua persilangan yang ada di jalur itu. Pengaruhnya dihitung bersama-sama sesuai jaraknya.</li>
+        <li>Persilangan berlaku untuk kabel di dalam tanah dan di dasar laut.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="share" aria-labelledby="share-h">
+      <h2 id="share-h">Simpan dan bagikan</h2>
+      <p class="gd-sub">Desainmu tersimpan di <em>browser</em> ini, jadi masih ada saat kamu berkunjung lagi. Semua yang bisa kamu unduh ada di menu Export.</p>
+      <div class="gd-demo" data-demo="share" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Isi menu Export</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Buka Export</h3><p>PNG dan SVG menyimpan tampilan yang sedang dibuka. Ada juga dua berkas CSV, satu untuk tabel hasil dan satu untuk nilai medan di setiap <em>node</em>.</p></li>
+          <li><h3>Salin tautannya</h3><p>Tautan ini memuat seluruh desain: kabel, tata letak, kondisi sekitar, dan studinya. Siapa pun yang membukanya cukup menekan Simulate untuk mendapat hasil yang sama.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Berkas desainnya berformat JSON. Tombol Save membuat berkas itu, dan Open membukanya kembali.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Pintasan <em>keyboard</em></h2>
+      <ul class="gd-kbd">
+        <li><kbd>S</kbd> jalankan simulasi</li>
+        <li><kbd>1-6</kbd> ganti tampilan, dari Layout sampai Crossing</li>
+        <li><kbd>F</kbd> sesuaikan gambar dengan layar</li>
+        <li><kbd>+</kbd> <kbd>−</kbd> <em>zoom</em></li>
+        <li><kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd> <em>undo</em> dan <em>redo</em></li>
+        <li><kbd>Ctrl+D</kbd> gandakan</li>
+        <li><kbd>Ctrl+G</kbd> gabungkan menjadi satu sirkit</li>
+        <li><kbd>Ctrl+Shift+G</kbd> pisahkan lagi</li>
+        <li><kbd>Arrows</kbd> geser objek yang dipilih; tambah Shift untuk langkah lebih besar</li>
+        <li><kbd>Alt</kbd> geser tanpa menempel ke <em>grid</em></li>
+        <li><kbd>Enter</kbd> ubah kabel pada sirkit yang dipilih</li>
+        <li><kbd>Delete</kbd> hapus objek yang dipilih</li>
+        <li><kbd>Ctrl+S</kbd> simpan ke berkas</li>
+        <li><kbd>Esc</kbd> hentikan simulasi atau batalkan pilihan</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Bagian 2</span>
+      <h2>Cara angkanya dihitung</h2>
+      <p>Bagian ini menjelaskan persamaan yang diselesaikan <em>tool</em>, satu contoh perhitungan manual, dan seberapa dekat hasilnya dengan perhitungan yang sudah dipublikasikan.</p>
+    </div>
+
+    <section class="gd-sec card" id="magnetic" aria-labelledby="magnetic-h">
+      <h2 id="magnetic-h">Medan magnet dan rugi-rugi</h2>
+      <p class="gd-sub">Penampang dibagi menjadi segitiga-segitiga kecil yang rapat di sekitar kabel dan renggang di tempat yang jauh. Pada <em>mesh</em> itulah <em>tool</em> menghitung potensial vektor magnetik, dengan semua konduktor, selubung logam, dan baja ikut dimodelkan.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Medan magnet</span> \[ \nabla \cdot (\nu \nabla A) = -\sigma\,(E - j\omega A) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Kerapatan fluks</span> \[ B = |\nabla A| \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Rugi-rugi di satu logam</span> \[ W = \int_{S} \frac{|J|^2}{\sigma}\, dS \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(A\) potensial vektor magnetik searah kabel, Wb/m</li>
+        <li>\(\nu\) reluktivitas, kebalikan dari permeabilitas</li>
+        <li>\(\sigma\) konduktivitas logam pada suhunya, S/m</li>
+        <li>\(E\) jatuh tegangan per meter logam itu, V/m</li>
+        <li>\(\omega\) frekuensi sudut, 2π kali frekuensi</li>
+        <li>\(j\) bilangan imajiner; \(E\) dan \(A\) berupa fasor</li>
+        <li>\(B\) kerapatan fluks, T</li>
+        <li>\(J\) kerapatan arus, \(\sigma(E - j\omega A)\), A/m²</li>
+        <li>\(S\) luas penampang logam, dengan \(dS\) sebagai bagian kecilnya, m²</li>
+        <li>\(W\) rugi-rugi, W/m</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>Cara pentanahan menentukan jatuh tegangannya. Selubung logam yang ditanahkan di kedua ujung punya jatuh tegangan yang sama, dan jumlah arusnya nol. Pada <em>single point bonding</em>, setiap selubung punya nilainya sendiri dan arus totalnya nol, sehingga yang tersisa hanya arus eddy.</li>
+        <li><em>Skin effect</em> dan <em>proximity effect</em> ikut terhitung dari penyelesaian yang sama. Konduktor pilin dan Milliken memakai ks dan kp dari IEC 60287-1-1.</li>
+        <li>Rugi-rugi perisai baja pada kabel berinti tiga dihitung dengan IEC 60287, kecuali kalau kamu memilih memakai hasil perhitungan medan. Kawat perisai dipilin, dan penampang dua dimensi tidak bisa menggambarkan bagaimana pilinan itu membuat arus di dalamnya saling meniadakan.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="thermal" aria-labelledby="thermal-h">
+      <h2 id="thermal-h">Panas dan KHA</h2>
+      <p class="gd-sub">Rugi-rugi hasil perhitungan medan magnet menjadi sumber panas pada <em>mesh</em> yang sama. Ketika konduktor memanas, tahanannya naik, sehingga kedua medan dihitung ulang sampai suhunya tidak berubah lagi.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Panas</span> \[ \nabla \cdot (k \nabla T) = -q \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Permukaan di udara atau air</span> \[ q_s = h\,(T_s - T_a) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">KHA</span> \[ I = \min_{i} \sqrt{\frac{T_{\max,i} - T_{0,i}}{r_i}} \] <small>untuk semua kabel, diulang selama tahanannya masih berubah</small></div>
+      </div>
+      <ul class="gd-where">
+        <li>\(T\) suhu, °C</li>
+        <li>\(k\) konduktivitas termal, kebalikan dari tahanan jenis termal yang diisikan, W/m·K</li>
+        <li>\(q\) panas yang timbul per volume dari rugi-rugi logam dan dielektrik, W/m³</li>
+        <li>\(q_s\) panas yang keluar dari permukaan, W/m²</li>
+        <li>\(h\) koefisien perpindahan panas konveksi dan radiasi di permukaan, W/m²·K</li>
+        <li>\(T_s,\ T_a\) suhu permukaan dan suhu udara atau air</li>
+        <li>\(T_{\max,i}\) batas suhu konduktor kabel \(i\)</li>
+        <li>\(T_{0,i}\) suhu konduktor itu tanpa arus, akibat suhu sekitar, rugi dielektrik, dan sumber panas lain</li>
+        <li>\(r_i\) kenaikan suhunya per ampere kuadrat, dengan semua kabel lain ikut berbeban</li>
+        <li>\(I\) KHA, A</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>Jauh dari kabel, batas luar <em>mesh</em> berbentuk lingkaran. Pengaruh tanah di luarnya diperhitungkan di tepi lingkaran itu, sehingga tanah tidak dianggap habis di sana.</li>
+        <li>Pada AC, medan listrik ditentukan oleh kapasitansi isolasi. Pada DC, penentunya adalah konduktivitas isolasi yang naik seiring suhu, sehingga kuat medan tertinggi pada kabel yang panas bisa berpindah ke sisi luar isolasi.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="m-cross" aria-labelledby="m-cross-h">
+      <h2 id="m-cross-h">Panas di persilangan</h2>
+      <p class="gd-sub">Penampang dua dimensi tidak bisa menunjukkan panas yang mengalir searah kabel. Untuk persilangan, <em>tool</em> memakai hasil perhitungan penampang, lalu menghitung neraca panas satu konduktor dari meter ke meter di sepanjang jalur dengan pendekatan seperti pada IEC 60287-3-3.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Neraca panas di sepanjang konduktor</span> \[ \frac{1}{R_L}\frac{d^2 T}{dz^2} = \frac{T - T_a - T_u(z)}{R_t} - W \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(z\) jarak dari titik persilangan di sepanjang jalur, m</li>
+        <li>\(T\) suhu konduktor, °C</li>
+        <li>\(T_a\) suhu sekitar, °C</li>
+        <li>\(T_u\) kenaikan suhu tanah di posisi kabel akibat benda yang bersilangan, °C</li>
+        <li>\(R_L\) tahanan termal searah konduktor, K/(W·m)</li>
+        <li>\(R_t\) tahanan termal dari konduktor ke sekitarnya, diambil dari hasil penampang, K·m/W</li>
+        <li>\(W\) rugi-rugi konduktor pada suhu itu, W/m</li>
+      </ul>
+      <p class="gd-sub" style="margin-top:16px">Pada contoh siap pakai persilangan, pipa uap bersuhu 120 °C berada 0,9 m di bawah kabel. Karena tembaga penghantar panas yang baik, panasnya menyebar sepanjang beberapa meter, dan suhu puncaknya lebih rendah daripada hasil hitungan penampang saja.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Contoh hitungan: 132 kV, formasi <em>flat</em></h2>
+      <p class="gd-sub">Contoh ini memakai Quick start pertama: tiga kabel XLPE tembaga 630 mm² dengan jarak 250 mm dan kedalaman 1 m, <em>single point bonding</em>, di tanah bersuhu 20 °C dengan tahanan jenis termal 1 K·m/W. Kabel tengah, yang paling panas, dihitung manual memakai IEC 60287.</p>
+      <div class="gd-calc">
+        <h3>Dari 70 K menjadi 1.010 A</h3>
+        <p>Suhu konduktor tengah boleh naik 70 K di atas suhu tanah. Kenaikan itu terpakai oleh panasnya sendiri dan panas dari kedua kabel di sampingnya.</p>
+        <ol>
+          <li><span class="gd-calc-l">Kenaikan suhu yang diizinkan</span><span class="gd-calc-w">90 − 20 °C</span><b>70,0 K</b></li>
+          <li><span class="gd-calc-l">Tahanan pada 90 °C</span><span class="gd-calc-w">36,09 µΩ/m untuk DC, ditambah 6,0% karena <em>skin effect</em> dan 0,3% karena <em>proximity effect</em></span><b>38,37 µΩ/m</b></li>
+          <li><span class="gd-calc-l">Isolasi, selubung luar, tanah</span><span class="gd-calc-w"><var>T</var><sub>1</sub> 0,420, <var>T</var><sub>3</sub> 0,054, <var>T</var><sub>4</sub> 0,632</span><b>1,106 K·m/W</b></li>
+          <li><span class="gd-calc-l">Kenaikan dari panas sendiri</span><span class="gd-calc-w">39,13 W/m di konduktor, 0,54 di selubung logam, 0,39 di isolasi</span><b>44,0 K</b></li>
+          <li><span class="gd-calc-l">Kenaikan dari dua kabel di sampingnya</span><span class="gd-calc-w">2 × 39,15 W/m, masing-masing melalui tahanan termal tanah 0,332 K·m/W</span><b>26,0 K</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Arus</span><span class="gd-calc-w">√(39,13 W/m ÷ 38,37 µΩ/m)</span><b>1.009,9 A</b></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Kabel tengah</th><th>IEC 60287</th><th><em>Tool</em> ini</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">KHA</th><td data-l="IEC 60287">1.009,9 A</td><td data-l="Tool ini">1.010,9 A</td></tr>
+          <tr><th scope="row">Rugi-rugi konduktor</th><td data-l="IEC 60287">39,13 W/m</td><td data-l="Tool ini">39,32 W/m</td></tr>
+          <tr><th scope="row">Rugi-rugi selubung logam</th><td data-l="IEC 60287">0,54 W/m</td><td data-l="Tool ini">0,49 W/m</td></tr>
+          <tr><th scope="row">Suhu selubung logam</th><td data-l="IEC 60287">73,5 °C</td><td data-l="Tool ini">73,4 °C</td></tr>
+          <tr><th scope="row">Suhu konduktor di kabel luar</th><td data-l="IEC 60287">85,3 °C</td><td data-l="Tool ini">85,3 °C</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Kedua kabel di sampingnya menghabiskan lebih dari sepertiga jatah 70 K itu. Kalau kabel tengah digelar sendirian, hitungan yang sama menghasilkan 1.275 A.</li>
+        <li>Kabel luar 4,7 °C lebih dingin karena hanya punya satu kabel tetangga yang dekat. Jadi, KHA sirkit ini ditentukan oleh kabel tengah saja.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad: before the sensitivity card (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">Yang paling berpengaruh</h2>
+      <p class="gd-sub">Setiap batang menunjukkan perubahan KHA ketika satu <em>input</em> pada contoh 132 kV formasi <em>flat</em> diubah dan simulasinya diulang.</p>
+      <figure class="gd-tornado">
+        <figcaption>KHA ketika satu <em>input</em> diubah<small>Kasus dasar: Quick start 132 kV formasi <em>flat</em>, 1.011 A. Setiap angka dihitung dengan <em>engine</em> yang sama dengan <em>tool</em>.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo"><em>Input</em> diturunkan</span><span class="gd-tn-k-hi"><em>Input</em> dinaikkan (atau diganti)</span></div>
+        <ol>
+          <li style="--lo:0;--hi:-1"><span class="gd-tn-name">Pentanahan selubung logam<small><em>single point</em> → kedua ujung</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−332 A</span></span></li>
+          <li style="--lo:-0.69;--hi:0.74"><span class="gd-tn-name">Konduktor<small>630 → 400 / 1.000 mm²</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−230 A</span><span>+247 A</span></span></li>
+          <li style="--lo:0.4;--hi:-0.44"><span class="gd-tn-name">Tahanan jenis termal tanah<small>1 → 0,7 / 1,5 K·m/W</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+134 A</span><span>−147 A</span></span></li>
+          <li style="--lo:0;--hi:-0.35"><span class="gd-tn-name">Tanah yang mengering<small>tidak ada → di atas 50 °C, menjadi 2,5 K·m/W</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−116 A</span></span></li>
+          <li style="--lo:-0.28;--hi:0.21"><span class="gd-tn-name">Jarak antarkabel<small>250 → 100 / 500 mm</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−92 A</span><span>+70 A</span></span></li>
+          <li style="--lo:0.16;--hi:-0.25"><span class="gd-tn-name">Kedalaman<small>1 → 0,7 / 2 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+52 A</span><span>−84 A</span></span></li>
+          <li style="--lo:0.21;--hi:-0.23"><span class="gd-tn-name">Suhu tanah<small>20 → 10 / 30 °C</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+71 A</span><span>−76 A</span></span></li>
+          <li style="--lo:0;--hi:-0.2"><span class="gd-tn-name">Sirkit kedua<small>tidak ada → 1 m dari sirkit pertama</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−65 A</span></span></li>
+          <li style="--lo:-0.19;--hi:0"><span class="gd-tn-name">Batas suhu konduktor<small>90 → 80 °C</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−63 A</span><span>0</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Baca dari atas: batang terpanjang menunjukkan <em>input</em> yang paling menentukan hasilnya. Angka-angkanya dihitung dengan skrip <code>guides/_sensitivity.mjs</code>.</p>
+      </figure>
+      <ul class="gd-facts">
+        <li>Kalau selubung logam ditanahkan di kedua ujung, arus sirkulasi mengalir di selubung aluminium. Pada jarak antarkabel 250 mm, rugi-rugi selubung logam lebih besar daripada rugi-rugi konduktor, sehingga sepertiga KHA hilang. Merapatkan kabel mengurangi arus sirkulasi itu, padahal dari sisi panas kabel sebaiknya berjauhan.</li>
+        <li>Ketika ukuran konduktor diubah, isolasi dan lapisan di luarnya dibiarkan sama.</li>
+        <li>Tanah yang mengering menurunkan KHA 116 A walaupun yang kering hanya cincin di sekitar kabel, karena seluruh panas kabel harus melewatinya.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="accuracy" aria-labelledby="accuracy-h">
+      <h2 id="accuracy-h">Akurasi</h2>
+      <p class="gd-sub"><em>Engine</em> ini diuji dengan empat jenis pembanding: rumus eksak, standar IEC, perhitungan yang sudah dipublikasikan, dan program elemen hingga lain.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Kasus CIGRE TB 880</th><th>Acuan</th><th><em>Tool</em> ini</th><th>Selisih</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">132 kV <em>trefoil</em>, <em>single point bonding</em></th><td data-l="Acuan">886 A</td><td data-l="Tool ini">885 A</td><td data-l="Selisih">−0,1%</td></tr>
+          <tr><th scope="row">Kabel yang sama, ditanahkan di kedua ujung</th><td data-l="Acuan">803 A</td><td data-l="Tool ini">809 A</td><td data-l="Selisih">+0,7%</td></tr>
+          <tr><th scope="row">Kabel yang sama di dalam <em>ducting</em> tertanam <sup>1</sup></th><td data-l="Acuan">680 A</td><td data-l="Tool ini">676 A</td><td data-l="Selisih">−0,6%</td></tr>
+          <tr><th scope="row">Kabel yang sama di dalam <em>trough</em> berisi pasir <sup>1</sup></th><td data-l="Acuan">755 A</td><td data-l="Tool ini">806 A</td><td data-l="Selisih">+6,8%</td></tr>
+          <tr><th scope="row">Sepasang kabel HVDC ±320 kV pada 70 °C</th><td data-l="Acuan">2.311 A</td><td data-l="Tool ini">2.312 A</td><td data-l="Selisih">0,0%</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px"><sup>1</sup> Laporan acuannya tidak mencantumkan ukuran <em>ducting</em> (diasumsikan 150/160 mm) dan <em>trough</em> (diasumsikan 0,5 × 0,3 m di bagian dalam), sehingga selisih kedua kasus ini juga dipengaruhi asumsi tersebut. Angka acuannya diambil dari laporan <a href="https://docs.groftdesign.net/papers/TB880.pdf" target="_blank" rel="noopener">Groft Design</a> dan <a href="https://www.cableizer.com/" target="_blank" rel="noopener">Cableizer</a>.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Pembanding</th><th>Yang diuji</th><th>Selisih terbesar</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Rumus eksak</th><td data-l="Yang diuji">Kenaikan suhu, <em>skin effect</em>, kerapatan fluks di atas permukaan tanah, medan listrik AC dan DC</td><td data-l="Selisih terbesar">0,9%</td></tr>
+          <tr><th scope="row">IEC 60287, susunan sederhana</th><td data-l="Yang diuji"><em>Flat</em>, <em>trefoil</em>, tanah kering, <em>ducting</em>, udara, pipa uap, sepasang kabel HVDC</td><td data-l="Selisih terbesar">1,0% pada arus</td></tr>
+          <tr><th scope="row">IEC 60287, kabel berinti tiga berperisai baja</th><td data-l="Yang diuji">Rugi-rugi selubung logam dan perisai dari rumus empiris</td><td data-l="Selisih terbesar">3,6% pada arus</td></tr>
+          <tr><th scope="row">Gmsh dan scikit-fem</th><td data-l="Yang diuji">Enam belas kasus dengan <em>mesh</em> dan <em>solver</em> dari program lain</td><td data-l="Selisih terbesar">0,11% pada arus</td></tr>
+          <tr><th scope="row">Solusi numerik tiga dimensi</th><td data-l="Yang diuji">Suhu konduktor pada jarak 0 sampai 4 m dari persilangan</td><td data-l="Selisih terbesar">1,5%</td></tr>
+          <tr><th scope="row">IEC 60853-1</th><td data-l="Yang diuji">Faktor pengali untuk siklus beban harian</td><td data-l="Selisih terbesar">3,8%</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Untuk <em>trefoil</em> yang ditanahkan di kedua ujung, selisihnya dengan standar 0,9%. Dalam kasus ini, standarnyalah yang menyederhanakan: rugi-rugi selubung logam dianggap merata di sekeliling kabel yang saling menempel.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">Yang tidak dihitung</h2>
+      <p class="gd-sub">Modelnya berupa penampang dari jalur kabel yang lurus, dengan kondisi yang tetap atau berubah perlahan.</p>
+      <ul class="gd-facts">
+        <li>Sambungan, terminasi, tekukan, dan gaya tarik kabel tidak dimodelkan. Sambungan sering lebih panas daripada kabel di dekatnya.</li>
+        <li>Perpindahan air di dalam tanah tidak dimodelkan. Tanah dianggap basah atau kering berdasarkan suhunya saja, tanpa memperhitungkan musim kering sebelumnya.</li>
+        <li>Di persilangan, tanah dianggap seragam, tanpa <em>backfill</em> atau lapisan.</li>
+        <li><em>Template</em> kabel mengikuti konstruksi yang lazim. Sebelum KHA-nya dipakai dalam desain, masukkan diameter dan tahanan dari <em>datasheet</em> kabelmu.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Pakai di AI-mu</h2>
+        <p class="gd-sub">Pasang <em>skill</em> <em>tool</em> ini di Claude, ChatGPT, atau Grok, lalu ceritakan kabel dan jalurnya dengan bahasa sehari-hari. AI-mu akan merinci asumsi yang dipakainya dan mengirim satu tautan yang membuka desain itu di sini.</p>
+      </div>
+      <a class="btn-primary" href="../../ai/id/">Ambil <em>skill</em>-nya</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Siap menghitung kabelmu sendiri?</p>
+      <a class="btn-primary gd-open" href="../../builder/">Buka <em>tool</em>-nya</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">Ini proyek hobi saya dan terbuka untuk kolaborasi. <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../../disclaimer/id/">Penafian</a> · <a href="../../../privacy/id/">Kebijakan Privasi</a> · <a href="https://blog.adjiebrotots.com/id/" hreflang="id">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../../logos/australian.png" alt="Bendera Australia" class="gd-flag">
+      <div><img loading="lazy" src="../../../logos/gpl.png" alt="GNU GPL"><span>Berlisensi <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: kode sumbernya terbuka dan bebas dipakai, diubah, serta dibagikan.</span></div>
+      <div><img loading="lazy" src="../../../logos/indonesian.png" alt="Lencana Indonesia"><span>Dibuat di Australia oleh <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, insinyur asal Indonesia.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (AC, HVDC...). -->
+<script src="../../../shared.js?v=20261225" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (the English guide's scenes, through guide-id.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../../guide-tex.js"></script>
+<script src="../../../guide-live.js"></script>
+<script src="../../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Konduktor boleh sampai 90 °C, tapi kopi saya cukup 60 °C saja!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

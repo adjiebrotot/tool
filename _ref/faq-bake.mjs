@@ -12,8 +12,8 @@
 //
 // A Quick Utility (a page that loads quick-utility.css) has no "What this assumes": its
 // questions are a list of <details> under the bottom ad, each answer folded, written where
-// the page keeps the faq markers (inside the drawer on a full-page tool). So are the questions of
-// a tool's front page that carries the markers (cable-designer-simulator/).
+// the page keeps the faq markers (inside the drawer on a full-page tool). A tool's front page
+// that already keeps its questions folded (class qu-faq, cable-designer-simulator/) stays so.
 //
 // Why static: the assumptions list is drawn by script from the reader's plan, so a crawler
 // that does not run JavaScript sees an empty card. The questions are written into the HTML,
@@ -37,8 +37,8 @@ const TITLE = { en: 'Questions', id: 'Pertanyaan' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const isUtility = (html) => /quick-utility\.css/.test(html);
-// A tool's front page (the Cable Designer's) has no "What this assumes" either, only the markers.
-const isFront = (html) => !/class="assumes-card\b/.test(html) && html.includes(START);
+// A tool's front page (the Cable Designer's) has no "What this assumes" either: its list is folded.
+const isFront = (html) => !/class="assumes-card\b/.test(html) && html.includes(START) && /class="qu-faq\b/.test(html);
 
 // Every page with a "What this assumes" card, and every Quick Utility, as a path from the
 // root ending in '/'.

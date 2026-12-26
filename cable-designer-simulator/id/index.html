@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cable Designer &amp; Simulator: KHA, Suhu, dan Medan Magnet Kabel (FEM)</title>
+<meta name="description" content="Rancang kabel daya lapis demi lapis, gelar di tanah, ducting, udara, terowongan, atau dasar laut, lalu hitung KHA, suhu, dan medan magnetnya dengan metode elemen hingga. Gratis.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/id/">
+<link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/id/">
+<link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cable Designer &amp; Simulator">
+<meta property="og:description" content="Rancang kabel lapis demi lapis, tentukan cara penggelarannya, lalu hitung suhu, medan magnet, dan medan listriknya dengan metode elemen hingga. Hasilnya disandingkan dengan IEC 60287.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/id/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator-id.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cable Designer &amp; Simulator, tool gratis di Adjie Brotools">
+<meta property="og:locale" content="id_ID">
+<meta property="og:locale:alternate" content="en_AU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cable Designer &amp; Simulator">
+<meta name="twitter:description" content="Rancang kabel lapis demi lapis, tentukan cara penggelarannya, lalu hitung suhu, medan magnet, dan medan listriknya dengan metode elemen hingga. Hasilnya disandingkan dengan IEC 60287.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator-id.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Cable Designer & Simulator",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/id/",
+  "description": "Rancang kabel daya dari konduktor sampai selubung luar, susun menjadi sirkit, lalu gelar di tanah, ducting, galian, trough, udara terbuka, terowongan, atau dasar laut. Medan magnet, panas, dan medan listriknya dihitung dengan metode elemen hingga. Hasilnya berupa KHA setiap sirkit beserta perbandingannya dengan IEC 60287. Siklus beban harian, beban lebih darurat, hubung singkat, serta persilangan dengan sirkit lain atau pipa panas juga bisa dihitung.",
+  "applicationCategory": "DesignApplication",
+  "applicationSubCategory": "KHA kabel daya",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "dateModified": "2026-12-26",
+  "screenshot": "https://tool.adjiebrotots.com/og/cable-designer-simulator-id.jpg",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "inLanguage": "id",
+  "alternateName": [
+    "Kalkulator KHA Kabel",
+    "Simulasi Kabel Tanah dengan FEM",
+    "Desain Penampang Kabel Daya"
+  ],
+  "keywords": "kalkulator KHA kabel, kemampuan hantar arus kabel tanah, perhitungan IEC 60287, simulasi FEM kabel, KHA duct bank, medan magnet kabel, rugi-rugi selubung logam, KHA kabel laut, kabel HVDC, persilangan kabel",
+  "featureList": [
+    "19 template kabel dari 0,6/1 kV sampai 400 kV AC dan 320 kV HVDC, setiap lapisannya bisa diubah",
+    "Gambar penampang dan tampak samping kabel sesuai skala",
+    "Kabel berinti tunggal dan berinti banyak dalam formasi flat, trefoil, vertikal, atau posisi bebas",
+    "Penggelaran di tanah, udara terbuka, terowongan, atau dasar laut, termasuk tanah berlapis dan pengeringan tanah",
+    "Ducting, duct bank, backfill, trough, selongsong baja, pelat peredam medan magnet, konduktor pentanahan, sumber panas, dan pipa panas",
+    "Medan magnet, panas, dan medan listrik dengan metode elemen hingga, termasuk skin effect, proximity effect, serta rugi-rugi selubung logam, perisai, dan pipa baja",
+    "KHA semua sirkit sekaligus, atau suhu pada arus tertentu",
+    "Siklus beban harian, beban lebih darurat, dan hubung singkat",
+    "Persilangan dengan sirkit lain, pipa, dan sumber panas pada sudut berapa pun",
+    "Setiap hasil disandingkan dengan IEC 60287",
+    "Ekspor PNG, SVG, dan CSV, berkas desain, serta tautan yang membuka desainmu"
+  ],
+  "hasPart": [
+    {
+      "@type": "WebApplication",
+      "name": "Cable Designer & Simulator canvas",
+      "url": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/"
+    },
+    {
+      "@type": "HowTo",
+      "name": "Cara memakai Cable Designer & Simulator",
+      "url": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/"
+    }
+  ],
+  "author": {
+    "@type": "Person",
+    "@id": "https://www.adjiebrotots.com/#person",
+    "name": "Adjie Brotosukmono",
+    "url": "https://www.adjiebrotots.com/"
+  },
+  "publisher": {
+    "@id": "https://www.adjiebrotots.com/#person"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/id/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/id/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "id",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/id/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Apakah tool ini bisa menggantikan CYMCAP?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tidak, karena tool ini jauh lebih sederhana. Kegunaannya untuk desain konsep, belajar, dan mengecek ulang hasil perhitungan lain. Penampang kabel dihitung dengan metode elemen hingga dan hasilnya disandingkan dengan IEC 60287. Siklus beban harian, beban lebih darurat, hubung singkat, dan persilangan juga bisa dihitung. Yang tidak tersedia adalah perhitungan sambungan dan terminasi, gaya mekanis pada kabel, katalog kabel dari pabrikan, serta lembar pengesahan studi. Untuk KHA yang final, kamu tetap memerlukan datasheet dan pemeriksaan seorang insinyur."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Kenapa hasil elemen hingga bisa berbeda dari IEC 60287?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Untuk kabel di tanah yang seragam, selisih keduanya hanya sekitar 1%. Selisihnya melebar pada kasus yang disederhanakan oleh standar: panas dianggap merata di sekeliling trefoil, rugi-rugi selubung logam dan perisai dihitung dengan rumus empiris, dan duct bank atau backfill diganti dengan tanah yang setara. Metode elemen hingga menghitung langsung geometri seperti yang kamu gambar. Karena itu, selisih beberapa persen wajar terjadi pada kabel berinti tiga yang berperisai atau pada duct bank yang padat. Tab Results menunjukkan besaran mana yang menyebabkannya."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Bagaimana pengaruh persilangan kabel dihitung?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tambahkan Crossing dari tab Components, lalu tentukan apa yang memotong jalur kabelmu (sirkit lain, pipa, atau sumber panas) beserta kedalaman dan sudutnya. Dengan pendekatan seperti pada IEC 60287-3-3, tool menghitung seberapa jauh panas tambahan itu merambat di sepanjang konduktor, lalu menurunkan KHA sampai suhu titik terpanasnya tepat di batas. Tampilan Crossing menggambarkan denah jalur kabel dan suhu konduktor di sepanjang jalur itu. Tanah di sekitar persilangan dianggap seragam."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Apakah tanah yang mengering di sekitar kabel panas ikut dihitung?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ya, kalau pilihan Soil dries out di tab Scene diaktifkan. Isi suhu kritis dan tahanan jenis termal tanah kering. Bagian tanah yang lebih panas dari suhu kritis akan memakai nilai tanah kering, dan perhitungannya diulang sampai batas daerah kering itu tidak bergeser lagi. Kalau pilihan ini dimatikan, tahanan jenis termal tanah tetap sama sepanas apa pun selubung luarnya. Akibatnya, hasilnya bisa terlalu optimistis untuk kabel yang sepanjang hari bekerja di dekat batas suhunya."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Template kabelnya dibuat berdasarkan apa?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Konstruksinya mengikuti kabel yang lazim untuk tegangan dan ukurannya, dengan tahanan konduktor dari IEC 60228 dan sifat bahan dari IEC 60287. Tidak ada template yang mewakili produk pabrikan tertentu. Pilih yang paling mirip, lalu masukkan diameter, tebal, dan tahanan dari datasheet kabelmu. Gambarnya langsung mengikuti angka yang kamu ketik, dan kabel yang sudah kamu ubah tersimpan di dalam desain."
+      }
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../img/hero-thermal.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="light">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container cdl">
+  <nav class="cdl-top" aria-label="Situs">
+    <a class="btn-theme btn-back" href="https://tool.adjiebrotots.com/id/">←<span class="nav-long">&nbsp;<em>Tool</em> Lainnya</span><span class="nav-short">&nbsp;Lainnya</span></a>
+    <div class="cdl-top-r">
+      <a class="btn-theme lang-toggle" id="langToggle" href="../" hreflang="en" lang="en" title="English version">EN</a>
+      <button class="btn-theme" id="themeToggle" type="button">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <main>
+    <section class="cdl-hero" aria-labelledby="cdlTitle">
+      <div class="cdl-copy">
+        <h1 id="cdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg>Cable Designer &amp; Simulator</h1>
+        <p class="cdl-lead">Rancang kabel daya lapis demi lapis, tentukan cara penggelarannya, lalu hitung kemampuan hantar arus (KHA) dan suhunya dengan metode elemen hingga.</p>
+        <a class="btn-primary cdl-cta" href="../builder/" hreflang="en">Buka <em>tool</em>-nya</a>
+        <p class="cdl-alt">atau baca <a href="../guides/id/">panduannya</a></p>
+      </div>
+      <figure class="cdl-stage">
+        <div class="cdl-shot cdl-heat"><img src="../img/hero-thermal.webp" width="1400" height="857" alt="Suhu di sekitar dua sirkit 150 kV di dalam duct bank beton 2 × 3: isoterm dari 20 °C di permukaan tanah sampai 90 °C di konduktor tengah" fetchpriority="high"></div>
+        <div class="cdl-shot cdl-mag"><img src="../img/hero-magnetic.webp" width="560" height="595" alt="Medan magnet dan garis fluks di sekitar kabel formasi trefoil" loading="lazy"><span class="cdl-chip">Medan magnet</span></div>
+        <div class="cdl-shot cdl-cut"><img src="../img/hero-cable.webp" width="1320" height="425" alt="Penampang dan tampak samping kabel XLPE 132 kV, dengan lapisan yang dikupas satu per satu dari selubung luar sampai konduktor tembaga" loading="lazy"></div>
+      </figure>
+    </section>
+
+    <ol class="cdl-steps" aria-label="Cara kerjanya">
+      <li><span class="cdl-n" aria-hidden="true">1</span><div><h2>Rancang kabelnya</h2><p>Pilih satu dari 19 <em>template</em> kabel 0,6/1 kV sampai 400 kV, lalu sesuaikan setiap lapisannya.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">2</span><div><h2>Atur penggelarannya</h2><p>Tempatkan sirkit, <em>ducting</em>, <em>backfill</em>, dan pipa pada gambar berskala.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">3</span><div><h2>Jalankan simulasinya</h2><p>Hasilnya berupa KHA, suhu, medan magnet, medan listrik, rugi-rugi, dan pengaruh persilangan.</p></div></li>
+    </ol>
+
+    <section class="card cdl-sec" aria-labelledby="cdlReady">
+      <div class="cdl-head">
+        <h2 id="cdlReady">Mulai dari contoh siap pakai</h2>
+        <a href="../guides/id/#start">Cara memulainya →</a>
+      </div>
+      <ul class="cdl-ready">
+        <li><a href="../builder/#load&amp;v=1&amp;qs=flat132"><img src="../img/flat132.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV formasi <em>flat</em></b><span><em>Single point bonding</em></span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=trefoil132"><img src="../img/trefoil132.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV, dua sirkit <em>trefoil</em></b><span>Ditanahkan di kedua ujung</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=bank150"><img src="../img/bank150.webp" alt="" loading="lazy" width="640" height="400"><b><em>Duct bank</em> 150 kV</b><span>Dua sirkit, susunan 2 × 3</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=trench33"><img src="../img/trench33.webp" alt="" loading="lazy" width="640" height="400"><b>Kabel 33 kV berinti tiga</b><span><em>Backfill</em> pasir termal</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=ladder33"><img src="../img/ladder33.webp" alt="" loading="lazy" width="640" height="400"><b>33 kV di rak kabel</b><span>Udara terbuka</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=tunnel400"><img src="../img/tunnel400.webp" alt="" loading="lazy" width="640" height="400"><b>Terowongan kabel 400 kV</b><span>Ventilasi paksa</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=export220"><img src="../img/export220.webp" alt="" loading="lazy" width="640" height="400"><b>Kabel laut 220 kV</b><span>Tertanam di dasar laut</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=hvdc320"><img src="../img/hvdc320.webp" alt="" loading="lazy" width="640" height="400"><b>Sepasang kabel HVDC ±320 kV</b><span>Inversi medan listrik</span></a></li>
+        <li><a href="../builder/#load&amp;v=1&amp;qs=crossing"><img src="../img/crossing.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV di atas pipa uap</b><span>Persilangan</span></a></li>
+      </ul>
+    </section>
+
+    <!-- Display ad (Display 3): between the two content cards, below the hero and its button (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8730116101825381" data-ad-slot="9911594045" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="card cdl-sec" aria-labelledby="cdlClose">
+      <div class="cdl-head">
+        <h2 id="cdlClose">Diuji terhadap perhitungan yang sudah dipublikasikan</h2>
+        <a href="../guides/id/#accuracy">Semua perbandingannya →</a>
+      </div>
+      <div class="cdl-scroll"><table class="cdl-t">
+        <thead><tr><th scope="col">Kasus di CIGRE TB 880</th><th scope="col">Acuan, A</th><th scope="col"><em>Tool</em> ini, A</th><th scope="col">Selisih</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">132 kV <em>trefoil</em>, <em>single point bonding</em></th><td>886</td><td>885</td><td>−0,1%</td></tr>
+          <tr><th scope="row">Kabel yang sama, ditanahkan di kedua ujung</th><td>803</td><td>809</td><td>+0,7%</td></tr>
+          <tr><th scope="row">Kabel yang sama di dalam <em>ducting</em> tertanam</th><td>680</td><td>676</td><td>−0,6%</td></tr>
+          <tr><th scope="row">Sepasang kabel HVDC ±320 kV pada 70 °C</th><td>2.311</td><td>2.312</td><td>0,0%</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cdl-note">Enam belas kasus lain, dari pipa uap sampai kabel laut berperisai, dihitung ulang dengan Gmsh dan scikit-fem. Selisih arusnya paling besar 0,11%.</p>
+    </section>
+
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Pertanyaan</h2>
+    <details>
+      <summary><h3>Apakah tool ini bisa menggantikan CYMCAP?</h3></summary>
+      <p>Tidak, karena tool ini jauh lebih sederhana. Kegunaannya untuk desain konsep, belajar, dan mengecek ulang hasil perhitungan lain. Penampang kabel dihitung dengan metode elemen hingga dan hasilnya disandingkan dengan IEC 60287. Siklus beban harian, beban lebih darurat, hubung singkat, dan persilangan juga bisa dihitung. Yang tidak tersedia adalah perhitungan sambungan dan terminasi, gaya mekanis pada kabel, katalog kabel dari pabrikan, serta lembar pengesahan studi. Untuk KHA yang final, kamu tetap memerlukan datasheet dan pemeriksaan seorang insinyur.</p>
+    </details>
+    <details>
+      <summary><h3>Kenapa hasil elemen hingga bisa berbeda dari IEC 60287?</h3></summary>
+      <p>Untuk kabel di tanah yang seragam, selisih keduanya hanya sekitar 1%. Selisihnya melebar pada kasus yang disederhanakan oleh standar: panas dianggap merata di sekeliling trefoil, rugi-rugi selubung logam dan perisai dihitung dengan rumus empiris, dan duct bank atau backfill diganti dengan tanah yang setara. Metode elemen hingga menghitung langsung geometri seperti yang kamu gambar. Karena itu, selisih beberapa persen wajar terjadi pada kabel berinti tiga yang berperisai atau pada duct bank yang padat. Tab Results menunjukkan besaran mana yang menyebabkannya.</p>
+    </details>
+    <details>
+      <summary><h3>Bagaimana pengaruh persilangan kabel dihitung?</h3></summary>
+      <p>Tambahkan Crossing dari tab Components, lalu tentukan apa yang memotong jalur kabelmu (sirkit lain, pipa, atau sumber panas) beserta kedalaman dan sudutnya. Dengan pendekatan seperti pada IEC 60287-3-3, tool menghitung seberapa jauh panas tambahan itu merambat di sepanjang konduktor, lalu menurunkan KHA sampai suhu titik terpanasnya tepat di batas. Tampilan Crossing menggambarkan denah jalur kabel dan suhu konduktor di sepanjang jalur itu. Tanah di sekitar persilangan dianggap seragam.</p>
+    </details>
+    <details>
+      <summary><h3>Apakah tanah yang mengering di sekitar kabel panas ikut dihitung?</h3></summary>
+      <p>Ya, kalau pilihan Soil dries out di tab Scene diaktifkan. Isi suhu kritis dan tahanan jenis termal tanah kering. Bagian tanah yang lebih panas dari suhu kritis akan memakai nilai tanah kering, dan perhitungannya diulang sampai batas daerah kering itu tidak bergeser lagi. Kalau pilihan ini dimatikan, tahanan jenis termal tanah tetap sama sepanas apa pun selubung luarnya. Akibatnya, hasilnya bisa terlalu optimistis untuk kabel yang sepanjang hari bekerja di dekat batas suhunya.</p>
+    </details>
+    <details>
+      <summary><h3>Template kabelnya dibuat berdasarkan apa?</h3></summary>
+      <p>Konstruksinya mengikuti kabel yang lazim untuk tegangan dan ukurannya, dengan tahanan konduktor dari IEC 60228 dan sifat bahan dari IEC 60287. Tidak ada template yang mewakili produk pabrikan tertentu. Pilih yang paling mirip, lalu masukkan diameter, tebal, dan tahanan dari datasheet kabelmu. Gambarnya langsung mengikuti angka yang kamu ketik, dan kabel yang sudah kamu ubah tersimpan di dalam desain.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
+  </main>
+
+  <footer>
+    <p class="footer-collab">Ini proyek hobi saya dan terbuka untuk kolaborasi. <em>Tool</em> ini gratis dipakai. Kalau organisasimu butuh <em>tool</em> khusus atau pelatihan, <a href="mailto:hi@adjiebrotots.com?subject=Kolaborasi">mari ngobrol</a>. Kalau menemukan <em>bug</em> atau punya pertanyaan, kirim saja ke <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/id/">Penafian</a> · <a href="../../privacy/id/">Kebijakan Privasi</a> · <a href="https://blog.adjiebrotots.com/id/" hreflang="id">Blog</a> · <span class="footer-updated">Diperbarui <time datetime="2026-12-26">26 Desember 2026</time></span></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Bendera Australia" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Berlisensi <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>: kode sumbernya terbuka dan bebas dipakai, diubah, serta dibagikan.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Lencana Indonesia"><span>Dibuat di Australia oleh <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, insinyur asal Indonesia.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (FEM, XLPE...). -->
+<script src="../../shared.js?v=20261225" defer></script>
+<script src="../abbr.js" defer></script>
+<script>
+  /* The theme toggle (theme.js draws it and saves a reader's pick). */
+  document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
+</script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Konduktor boleh sampai 90 °C, tapi kopi saya cukup 60 °C saja!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>

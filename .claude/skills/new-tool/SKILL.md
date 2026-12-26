@@ -152,7 +152,7 @@ www.adjiebrotots.com into one maker. Then register the tool site-wide:
   never the whole page; `w`/`h` crop it). Then (with the repo served on :8412)
   `node _ref/og.mjs <tool>` draws `og/<tool>.jpg`: look at it at about 400 px wide, and if the
   shot is a thin strip or the icon came instead ("shot found nothing"), fix the selector.
-  `node _ref/og.mjs --tags` writes `og:image`, its size and alt, and the large Twitter card
+  `node _ref/og.mjs --tags <tool>` writes `og:image`, its size and alt, and the large Twitter card
   into every page of the tool.
 - `node _ref/updated.mjs` stamps the tool's `WebApplication` with `dateModified` (its sitemap
   `<lastmod>`), a free `offers` and its card as `screenshot`, and ends the footer's

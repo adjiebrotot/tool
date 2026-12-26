@@ -119,6 +119,7 @@ export function createStage(app, host) {
   }
   function paint(f, o, q) {
     const Z = { x: V.x, d: V.d, s: V.s * q }, r = f.paint(o.field, Z, cv.width, cv.height, { ...o.paint, night: night() }); last = { sc: r.sc, v: r.v, q, w: cv.width, h: cv.height }; ctx.putImageData(r.im, 0, 0);
+    if (o.dry) { ctx.beginPath(); for (const l of f.dryLine(o.dry)) l.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](cv.width / 2 + (x - V.x) * Z.s, cv.height / 2 - (y + V.d) * Z.s)); ctx.lineJoin = 'round'; ctx.setLineDash([7 * q, 4 * q]); ctx.lineWidth = 2 * q; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]); }
     if (o.mesh) { const { X, T, nt } = f.m, bb = f.bb, ox = cv.width / 2 - V.x * Z.s, oy = cv.height / 2 - V.d * Z.s, x0 = -ox / Z.s, x1 = (cv.width - ox) / Z.s, y1 = oy / Z.s, y0 = (oy - cv.height) / Z.s; ctx.beginPath(); for (let e = 0; e < nt; e++) { const b = 4 * e; if (bb[b] > x1 || bb[b + 1] < x0 || bb[b + 2] > y1 || bb[b + 3] < y0) continue; const i = 2 * T[6 * e], j = 2 * T[6 * e + 1], k = 2 * T[6 * e + 2]; ctx.moveTo(ox + X[i] * Z.s, oy - X[i + 1] * Z.s); ctx.lineTo(ox + X[j] * Z.s, oy - X[j + 1] * Z.s); ctx.lineTo(ox + X[k] * Z.s, oy - X[k + 1] * Z.s); ctx.closePath(); } ctx.lineWidth = 0.6 * q; ctx.strokeStyle = o.field === 'T' || night() ? 'rgba(255,255,255,.34)' : 'rgba(20,32,58,.3)'; ctx.stroke(); }
   }
   /* Figures on the contour lines below the hottest cable, and arrows along the heat. */

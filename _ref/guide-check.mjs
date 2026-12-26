@@ -14,7 +14,8 @@
      D. fetches the solver (a run it starts was not solved ahead: run
         node _ref/presolve.mjs), or
      E. changes the reader's own storage on the guide page, or
-     F. (an Indonesian guide) opens a page that is not in Indonesian.
+     F. (an Indonesian guide) opens a page that is not in Indonesian, unless the tool is in
+        English only (TOOL.lang 'en' in guides/id/scenes.js).
 
    The screen's still scene must outline every part it names.
 
@@ -81,6 +82,7 @@ for (const { dir, name: tool } of GUIDES) {
     page.on('pageerror', e => pageErrors.push(e.message));
     await page.goto(base + dir);
     const scenes = await page.evaluate(() => GuideLive.ready.then(() => GuideLive.scenes.SCENES.map(s => ({ name: s.name, still: !!s.still }))));
+    const english = await page.evaluate(() => GuideLive.scenes.TOOL.lang === 'en');
     const onPage = await page.evaluate(() => GuideLive.demos.map(d => d.name));
     for (const n of onPage) if (!scenes.some(s => s.name === n)) fail(`${tool} (${theme}): the page has a demo "${n}" with no scene`);
     const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
@@ -103,7 +105,7 @@ for (const { dir, name: tool } of GUIDES) {
       if (errs.length) bad.push('the tool threw: ' + errs.slice(0, 3).join(' | '));
       if (!demo || !demo.demo || !demo.store || !demo.ga) bad.push('the tool did not open in demo mode (guide-demo.js in its <head>)');
       if (solver.length > n0) bad.push('fetched the solver (run node _ref/presolve.mjs)');
-      if (idGuide && demo && !/^id\b/i.test(demo.lang)) bad.push(`opened a page in "${demo.lang}", not the Indonesian one`);
+      if (idGuide && !english && demo && !/^id\b/i.test(demo.lang)) bad.push(`opened a page in "${demo.lang}", not the Indonesian one`);
       if (boxes) bad.push(boxes + ' part(s) of the screen not outlined');
       if (bad.length) fail(label + ': ' + bad.join('; '));
       else { passed++; console.log(`PASS ${label}` + (sc.still ? '' : `: ${r.marks.length} steps, ${(r.ms / 1000).toFixed(1)} s`)); }

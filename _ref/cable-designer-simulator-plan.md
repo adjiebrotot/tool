@@ -1,8 +1,26 @@
 # Plan: Cable Designer & Simulator
 
-Status: for Adjie's review, nothing built. A simplified CYMCAP in the browser: draw a cable, lay cables
+Status: approved and built, December 2026. A simplified CYMCAP in the browser: draw a cable, lay cables
 out in the ground, in air or under the sea, and solve the magnetic, thermal and electric fields by the
-Finite Element Method (FEM).
+Finite Element Method (FEM). Where the build departs from the plan below, "As built" is right.
+
+## As built
+
+- **Engine.** Nothing from Gmsh or scikit-fem ships. `builder/js/engine/` holds the mesher (rings on every
+  layer, graded soil, constrained Delaunay in `vendor/cdt.js`), six-node triangles, and a sparse LDLᵀ solver
+  ordered by approximate minimum degree (`vendor/amd.js`, a port of CSparse, LGPL 2.1 or later, kept in a
+  file of its own; licences in `vendor/LICENSES.txt`). It runs in a Web Worker.
+- **Accuracy.** The largest difference in current from Gmsh and scikit-fem is 0.11% over 16 scenes (`ref`), and
+  published TB 880 ratings come out within 0.7% (`tb880`), apart from the
+  case in a trough, 6.8%, where the report leaves sizes out and its own FEM program is 3.3% off.
+- **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
+- **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
+  3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
+- **Cable editor.** Two drawings under every tab: the cross section, and a side view with each layer
+  stripped back. 19 templates, not every one listed in C5.
+- **Quick starts** and templates are modules (`js/templates.js`, `js/model.js`), not JSON files.
+- **App language.** English. The about page, the guide and the AI page are in both languages.
+- **Not built:** Download Report, and a card on the home page. Both wait until asked for.
 
 Contents: A. decisions · B. engine · C. UI · D. modifiable variables · E. physics · F. test plan ·
 G. files and build order · H. limits and risks.
@@ -362,11 +380,13 @@ under 500 ms each.
 
 ```
 cable-designer-simulator/
-  index.html  style.css  abbr.js  faq.json  agent-notes.md  guides/  ai/  id/
+  index.html  style.css  abbr.js  faq.json  img/  guides/  ai/  id/
   builder/
-    index.html  style.css  cables.json (templates)  quickstarts.json
-    js/  app  model  stage  palette  inspector  cable-editor  section  field  results  project
-    js/engine/  mesh  p2  ldl  magnetic  electric  thermal  crossing  transient  iec60287  worker  vendor/
+    index.html  style.css  agent-notes.md
+    js/  app  model  schema  templates  stage  palette  inspector  cable-editor  section  field
+         crossing-view  charts  results  assumes  project  agent  dom
+    js/engine/  build  mesh  fem  sparse  magnetic  electric  thermal  rating  studies  crossing  cable
+                materials  iec60287  run  worker  vendor/
   _audit/  run.mjs  ui.mjs  iec-replay.mjs  ref.py  ref.json  tb880.json  README.md
 ```
 

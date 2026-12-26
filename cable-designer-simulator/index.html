@@ -23,16 +23,25 @@
 <meta name="description" content="Design a power cable layer by layer, lay it in soil, ducts, air, a tunnel or the seabed, and get its ampacity, temperature and magnetic field by the finite element method. Free.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
+<link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/id/">
+<link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/">
 <link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cable Designer &amp; Simulator">
 <meta property="og:description" content="Draw a cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the seabed, and solve their temperature, magnetic and electric fields by finite elements, beside IEC 60287.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cable Designer &amp; Simulator, a free tool on Adjie Brotools">
 <meta property="og:locale" content="en_AU">
+<meta property="og:locale:alternate" content="id_ID">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Cable Designer &amp; Simulator">
 <meta name="twitter:description" content="Draw a cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the seabed, and solve their temperature, magnetic and electric fields by finite elements, beside IEC 60287.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,6 +54,7 @@
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
   "dateModified": "2026-12-26",
+  "screenshot": "https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -197,13 +207,13 @@
       <figure class="cdl-stage">
         <div class="cdl-shot cdl-heat"><img src="img/hero-thermal.webp" width="1400" height="857" alt="Temperature around two 150 kV circuits in a 2 by 3 concrete duct bank: isotherms from 20 °C at the ground to 90 °C in the middle conductors" fetchpriority="high"></div>
         <div class="cdl-shot cdl-mag"><img src="img/hero-magnetic.webp" width="560" height="595" alt="The magnetic field and flux lines around a trefoil" loading="lazy"><span class="cdl-chip">Magnetic field</span></div>
-        <div class="cdl-shot cdl-cut"><img src="img/hero-cable.webp" width="1320" height="425" alt="A 132 kV XLPE cable cut across, and from the side with each layer cut back: jacket, aluminium sheath, insulation screen, insulation, conductor screen, copper conductor" loading="lazy"></div>
+        <div class="cdl-shot cdl-cut"><img src="img/hero-cable.webp" width="1320" height="425" alt="A 132 kV XLPE cable cut across, and from the side with each layer cut back from the jacket to the copper conductor" loading="lazy"></div>
       </figure>
     </section>
 
     <ol class="cdl-steps" aria-label="How it works">
       <li><span class="cdl-n" aria-hidden="true">1</span><div><h2>Build the cable</h2><p>Start from one of 19 templates, 0.6/1 kV to 400 kV, and change any layer.</p></div></li>
-      <li><span class="cdl-n" aria-hidden="true">2</span><div><h2>Lay it out</h2><p>Drag circuits, ducts, backfill and pipes on a drawing to scale.</p></div></li>
+      <li><span class="cdl-n" aria-hidden="true">2</span><div><h2>Lay it out</h2><p>Place circuits, ducts, backfill and pipes on a drawing to scale.</p></div></li>
       <li><span class="cdl-n" aria-hidden="true">3</span><div><h2>Simulate</h2><p>Ampacity, temperature, magnetic and electric fields, losses and crossings.</p></div></li>
     </ol>
 
@@ -245,7 +255,7 @@
           <tr><th scope="row">±320 kV HVDC pair at 70 °C</th><td>2,311</td><td>2,312</td><td>0.0%</td></tr>
         </tbody>
       </table></div>
-      <p class="cdl-note">Sixteen more scenes, from steam pipes to armoured export cables, were solved a second time with Gmsh and scikit-fem. The two agree within 0.25% on current.</p>
+      <p class="cdl-note">Sixteen more scenes, from steam pipes to armoured export cables, were solved again with Gmsh and scikit-fem. The currents agree within 0.11%.</p>
     </section>
 
   <!-- faq:start -->

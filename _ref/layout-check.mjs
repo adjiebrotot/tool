@@ -63,6 +63,12 @@ const PLOT = [[51.4588375, 6.7310152], [51.4604398, 6.7315542], [51.4602448, 6.7
 const openSample = async p => { await p.evaluate(() => document.getElementById('sampleBtn').click()); await p.waitForFunction(() => document.getElementById('workspace').offsetHeight > 0); };
 const openOptimise = async p => { await p.evaluate(() => document.querySelector('.ctrl-panel [data-opt]').click()); await p.waitForFunction(() => document.querySelector('.opt-modal').offsetHeight > 0); };
 const STATES = {
+  'cable-designer-simulator/builder/': [
+    ['Cable editor', async p => { await p.waitForFunction(() => window.CDS?.ready); await p.evaluate(() => { const c = window.CDS; document.getElementById('cdsStartClose').click(); c.quick('flat132'); c.editCable('k1'); }); }],
+    ['Circuit selected', p => p.evaluate(() => { document.querySelector('.cds-dlg-close:not(#cdsStartClose)')?.click(); const c = window.CDS; c.select({ kind: 'circuit', id: 'c1' }); c.setTab('props'); })],
+    ['Scene', p => p.evaluate(() => window.CDS.setTab('scene'))],
+    ['Simulation', p => p.evaluate(() => window.CDS.setTab('sim'))],
+  ],
   'substation-designer/builder/': [
     ['Quick Builder', async p => { await p.waitForFunction(() => window.SDB?.S); await p.evaluate(() => document.querySelector('#sdbStartMode [data-val="qb"]').click()); }],
     ['Quick Builder, a plot by its size', p => pickOption(p, 'siteMode', 'fixed')],

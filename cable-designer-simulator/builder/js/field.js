@@ -103,6 +103,14 @@ export class Field {
     const v = this.raster('A', V, W, H, null, a), k = 24 / (top || 1), ink = o.night ? [255, 255, 255] : [20, 32, 58];
     for (let r = 1, i = W; r < H; r++) for (let q = 0; q < W; q++, i++) { if (!q) continue; const b = Math.floor(v[i] * k); if (b !== Math.floor(v[i - 1] * k) || b !== Math.floor(v[i - W] * k)) { const p = px[i], w = 0.55; px[i] = (255 << 24 | Math.round(lerp(p >> 16 & 255, ink[2], w)) << 16 | Math.round(lerp(p >> 8 & 255, ink[1], w)) << 8 | Math.round(lerp(p & 255, ink[0], w))) >>> 0; } }
   }
+  /* Where the soil has dried out: the line of its critical temperature, as chains of points. */
+  dryLine(Tc) {
+    if (this.dryL && this.dryL.Tc === Tc) return this.dryL.L; const { X, T, r, nt, regs } = this.m, a = this.f.T, link = new Map(), at = new Map(), L = [], S = [[0, 3, 5], [3, 1, 4], [5, 4, 2], [3, 4, 5]];
+    const cut = (i, j) => { if ((a[i] < Tc) === (a[j] < Tc)) return null; const k = i < j ? i + '_' + j : j + '_' + i; if (!at.has(k)) { const t = (Tc - a[i]) / (a[j] - a[i]); at.set(k, [lerp(X[2 * i], X[2 * j], t), lerp(X[2 * i + 1], X[2 * j + 1], t)]); } return k; };
+    for (let e = 0; e < nt; e++) if (regs[r[e]].soil) for (const q of S) { const [i, j, k] = q.map(c => T[6 * e + c]), c = [cut(i, j), cut(j, k), cut(k, i)].filter(Boolean); if (c.length === 2) for (const [u, w] of [c, [c[1], c[0]]]) { if (!link.has(u)) link.set(u, []); link.get(u).push(w); } }
+    const run = k => { const out = []; let c = k; while (c) { out.push(at.get(c)); const n = link.get(c); link.delete(c); c = n.find(w => link.has(w)); if (!c && n.includes(k) && out.length > 2) out.push(at.get(k)); } return out; };
+    for (const [k, n] of [...link]) if (n.length === 1 && link.has(k)) L.push(run(k)); for (const k of [...link.keys()]) if (link.has(k)) L.push(run(k)); this.dryL = { Tc, L }; return L;
+  }
   /* Values along a line from (x0, y0) to (x1, y1), y up. */
   line(kind, x0, y0, x1, y1, n = 201, hour) { const L = Math.hypot(x1 - x0, y1 - y0), s = [], v = []; for (let i = 0; i < n; i++) { const t = i / (n - 1); s.push(t * L); v.push(this.at(kind, lerp(x0, x1, t), lerp(y0, y1, t), hour)); } return { s, v }; }
 }

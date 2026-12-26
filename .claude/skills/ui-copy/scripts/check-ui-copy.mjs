@@ -186,7 +186,7 @@ function* inside(l, role) {
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', times: '×', rarr: '→', hellip: '…', deg: '°' };
 const decode = t => t.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] || m);
 function* html(src) {
-  let clean = src.replace(/<!--[\s\S]*?-->|<(script|style|head|footer|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, m => m.replace(/[^\n]/g, ' '));
+  let clean = src.replace(/<!-- agent:start -->[\s\S]*?<!-- agent:end -->|<!--[\s\S]*?-->|<(script|style|head|footer|svg|noscript|template)\b[\s\S]*?<\/\1>/gi, m => m.replace(/[^\n]/g, ' '));
   // Questions and answers are read as prose, not on the way to something else
   for (const m of [...clean.matchAll(/<(\w+)[^>]*\bclass="(?:[^"]*[\s-])?faq\b[^"]*"[^>]*>/gi)]) {
     let deep = 0, end = clean.length;

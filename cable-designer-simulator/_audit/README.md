@@ -26,4 +26,16 @@ node -e "import('./cases.mjs').then(m=>fs.writeFileSync('cases.json',JSON.string
 python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam three export ducts pipe milliken hvdc film
 ```
 
-`ui.mjs` drives the builder in a browser.
+`ui.mjs` drives the builder in a browser, as a reader does. It takes section names too:
+
+| Section | Checks |
+| --- | --- |
+| `vars` | Every variable, changed once, asks for a new run; put back, it does not |
+| `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
+| `edit` `draw` | The cable editor, and both drawings measured against the numbers typed |
+| `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
+| `files` `links` | Save, open, Share and AI links bring back the same design and ampacity |
+| `phone` | 390 px wide |
+| `starts1` to `starts3` | Every Quick start, solved |
+
+`../guides/_sensitivity.mjs` works out the guide's bar chart.

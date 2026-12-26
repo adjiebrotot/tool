@@ -30,5 +30,37 @@
         "They are typical constructions for their voltage and size, with conductor resistances from IEC 60228 and material properties from IEC 60287. They are not any maker's product. Pick the nearest one, then type the diameters, thicknesses and resistances from your data sheet: the drawing follows as you type, and the edited cable stays in your design."
       ]
     }
+  ],
+  "id": [
+    {
+      "q": "Apakah tool ini bisa menggantikan CYMCAP?",
+      "a": [
+        "Tidak, karena tool ini jauh lebih sederhana. Kegunaannya untuk desain konsep, belajar, dan mengecek ulang hasil perhitungan lain. Penampang kabel dihitung dengan metode elemen hingga dan hasilnya disandingkan dengan IEC 60287. Siklus beban harian, beban lebih darurat, hubung singkat, dan persilangan juga bisa dihitung. Yang tidak tersedia adalah perhitungan sambungan dan terminasi, gaya mekanis pada kabel, katalog kabel dari pabrikan, serta lembar pengesahan studi. Untuk KHA yang final, kamu tetap memerlukan datasheet dan pemeriksaan seorang insinyur."
+      ]
+    },
+    {
+      "q": "Kenapa hasil elemen hingga bisa berbeda dari IEC 60287?",
+      "a": [
+        "Untuk kabel di tanah yang seragam, selisih keduanya hanya sekitar 1%. Selisihnya melebar pada kasus yang disederhanakan oleh standar: panas dianggap merata di sekeliling trefoil, rugi-rugi selubung logam dan perisai dihitung dengan rumus empiris, dan duct bank atau backfill diganti dengan tanah yang setara. Metode elemen hingga menghitung langsung geometri seperti yang kamu gambar. Karena itu, selisih beberapa persen wajar terjadi pada kabel berinti tiga yang berperisai atau pada duct bank yang padat. Tab Results menunjukkan besaran mana yang menyebabkannya."
+      ]
+    },
+    {
+      "q": "Bagaimana pengaruh persilangan kabel dihitung?",
+      "a": [
+        "Tambahkan Crossing dari tab Components, lalu tentukan apa yang memotong jalur kabelmu (sirkit lain, pipa, atau sumber panas) beserta kedalaman dan sudutnya. Dengan pendekatan seperti pada IEC 60287-3-3, tool menghitung seberapa jauh panas tambahan itu merambat di sepanjang konduktor, lalu menurunkan KHA sampai suhu titik terpanasnya tepat di batas. Tampilan Crossing menggambarkan denah jalur kabel dan suhu konduktor di sepanjang jalur itu. Tanah di sekitar persilangan dianggap seragam."
+      ]
+    },
+    {
+      "q": "Apakah tanah yang mengering di sekitar kabel panas ikut dihitung?",
+      "a": [
+        "Ya, kalau pilihan Soil dries out di tab Scene diaktifkan. Isi suhu kritis dan tahanan jenis termal tanah kering. Bagian tanah yang lebih panas dari suhu kritis akan memakai nilai tanah kering, dan perhitungannya diulang sampai batas daerah kering itu tidak bergeser lagi. Kalau pilihan ini dimatikan, tahanan jenis termal tanah tetap sama sepanas apa pun selubung luarnya. Akibatnya, hasilnya bisa terlalu optimistis untuk kabel yang sepanjang hari bekerja di dekat batas suhunya."
+      ]
+    },
+    {
+      "q": "Template kabelnya dibuat berdasarkan apa?",
+      "a": [
+        "Konstruksinya mengikuti kabel yang lazim untuk tegangan dan ukurannya, dengan tahanan konduktor dari IEC 60228 dan sifat bahan dari IEC 60287. Tidak ada template yang mewakili produk pabrikan tertentu. Pilih yang paling mirip, lalu masukkan diameter, tebal, dan tahanan dari datasheet kabelmu. Gambarnya langsung mengikuti angka yang kamu ketik, dan kabel yang sudah kamu ubah tersimpan di dalam desain."
+      ]
+    }
   ]
 }

@@ -4,7 +4,7 @@
 //   node _ref/og.mjs                     # writes og/<name>.jpg for every entry in CARDS
 //   node _ref/og.mjs borrowingcapacity   # only the cards whose name starts with that
 // Pages without a card of their own (guides, the PowerFactory reference, sub-pages) use their
-// tool's card: `node _ref/og.mjs --tags` writes the og:image / twitter tags into every page.
+// tool's card: `node _ref/og.mjs --tags [tool]` writes the og:image / twitter tags into every page, or one tool's.
 //
 // A card is read at about 400 px wide in a chat app's link preview, so it follows the rules the three sites
 // share: one subject, at most two or three elements, 2 to 4 punchy words in thick type, strong contrast, the
@@ -39,6 +39,8 @@ export const CARDS = [
   ['home', ''],
   ['home-id', 'id/'],
   ['borrowingcapacity', 'borrowingcapacity/'],
+  ['cable-designer-simulator', 'cable-designer-simulator/'],
+  ['cable-designer-simulator-id', 'cable-designer-simulator/id/'],
   ['canvasbuilder', 'canvasbuilder/'],
   ['capacity-expansion-planner', 'capacity-expansion-planner/'],
   ['costofliving-comparator', 'costofliving-comparator/'],
@@ -89,6 +91,8 @@ export const CARDS = [
 export function cardFor(p) {
   let best = CARDS[0];
   for (const c of CARDS) if (p.startsWith(c[1]) && c[1].length >= best[1].length) best = c;
+  // An Indonesian page below a tool (its guide) takes the tool's Indonesian card
+  if (/\/id\/$/.test(p) && !best[0].endsWith('-id')) best = CARDS.find(c => c[0] === best[0] + '-id') || best;
   return best;
 }
 
@@ -98,6 +102,8 @@ export const LOOK = {
   'home': { hook: ['Free tools,', 'right in', 'your browser.'], shot: { sel: '.tool-grid, .tools, main', w: 1100, h: 760 } },
   'home-id': { hook: ['*Tool* gratis,', 'langsung di', '*browser*-mu.'], shot: { sel: '.tool-grid, .tools, main', w: 1100, h: 760 } },
   'borrowingcapacity': { hook: ['How much', 'will the bank', 'lend you?'], click: [QS], shot: { sel: '#chartCanvas' } },
+  'cable-designer-simulator': { hook: ['How many', 'amps before', 'it cooks?'], shot: { sel: '.cdl-ready li:nth-child(3) img' } },
+  'cable-designer-simulator-id': { hook: ['Kabelmu', 'sanggup', 'berapa ampere?'], shot: { sel: '.cdl-ready li:nth-child(3) img' } },
   'canvasbuilder': { hook: ['Your business', 'on one page.', 'Pitch-ready.'], click: ['button:has-text("Sample")'], shot: { sel: '#theCanvas', w: 760, h: 350 } },
   'capacity-expansion-planner': { hook: ['Solar, wind', 'or gas?', 'Least cost wins.'], click: [QS], wait: 6000, shot: { sel: '#capCanvas' } },
   'costofliving-comparator': { hook: ['Same life.', 'New city.', 'What pay?'], click: ['[data-preset="sea"]'], shot: [{ clip: { x: 254, y: 542, w: 218, h: 124 } }, { clip: { x: 696, y: 542, w: 218, h: 136 } }] },
@@ -261,7 +267,7 @@ async function draw(only) {
 
 // Every published page: its og:image is its card, with the size, an alt and the large
 // Twitter card. Pages that are moved stubs (noindex) are left alone.
-function tags() {
+function tags(only = '') {
   const files = [];
   (function walk(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -277,6 +283,8 @@ function tags() {
     if (/<meta name="robots" content="noindex/.test(h) || !/<meta property="og:title"/.test(h)) continue;
     const rel = path.relative(ROOT, path.dirname(f)).split(path.sep).join('/');
     const p = rel ? rel + '/' : '';
+    // (the AI pages are written whole, tags included, by _ref/agent-doc.mjs)
+    if (!p.startsWith(only) || /(^|\/)ai\/(id\/)?$/.test(p)) continue;
     const [name] = cardFor(p);
     const [, cardPage] = cardFor(p);
     const cardHtml = fs.readFileSync(path.join(ROOT, cardPage, 'index.html'), 'utf8');
@@ -298,5 +306,5 @@ function tags() {
 const arg = process.argv[2];
 // pathToFileURL, not `file://` + the path: on Windows the raw path is D:\... and never matches.
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (arg === '--tags') tags(); else await draw(arg);
+  if (arg === '--tags') tags(process.argv[3]); else await draw(arg);
 }

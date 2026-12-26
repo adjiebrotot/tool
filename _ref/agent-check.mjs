@@ -429,7 +429,7 @@ try {
     else {
       check('A1', `${P.page} opens with no error`, live.errs.length === 0, list(live.errs, 2));
       const gone = D.fields.filter(f => !live.byKey[f.key]).map(f => f.key);
-      check('A1', `${P.page} reference: each of its ${D.fields.length} fields is a live saved control`, D.fields.length + live.lists.length > 0 && gone.length === 0, gone.length ? list(gone) : '');
+      check('A1', `${P.page} reference: each of its ${D.fields.length} fields is a live saved control`, D.fields.length + live.lists.length + (P.families || []).length > 0 && gone.length === 0, gone.length ? list(gone) : '');
       const badOpts = [];
       for (const f of D.fields.filter(f => f.options)) {
         const lf = live.byKey[f.key];

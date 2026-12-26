@@ -214,6 +214,16 @@ export const PAGES = [
   // NASA POWER when it is rated. A CSV file cannot travel in a link.
   { page: 'dynamic-line-rating-simulator', url: '/dynamic-line-rating-simulator/', lang: 'en', notes: 'dynamic-line-rating-simulator/agent-notes.md',
     insertBefore: '<section class="layout">' },
+  // The cable designer: no form fields, the design is saved whole; a Quick Start, then one key a setting
+  // (cable., circuit., part., crossing., scene., study., mesh.). The reader presses Simulate.
+  { page: 'cable-designer-simulator/builder', url: '/cable-designer-simulator/builder/', lang: 'en', notes: 'cable-designer-simulator/builder/agent-notes.md',
+    insertBefore: '<!-- AI-CARD -->', quickStarts: cdsQuickStarts, reference: cdsReference, probe: cdsProbe, solved: cdsSolved,
+    families: ['cable.', 'circuit.', 'part.', 'crossing.', 'scene.', 'study.', 'mesh.'],
+    virtual: [{ key: 'scene.tSoil', min: -20, max: 60, value: '20' }, { key: 'scene.rho', min: 0.1, max: 20, value: '1' }],
+    virtualRead: cdsVirtualRead, virtualWrite: cdsVirtualWrite,
+    // The panel's words for the settings an AI page's example names ({ label, unit, options }).
+    names: k => ({ area: { label: 'Cross-section', unit: 'mm²' }, form: { label: 'Formation', options: { tre: 'Trefoil, touching' } }, d: { label: 'Depth', unit: 'm' },
+      bond: { label: 'Sheath bonding', options: { both: 'Both ends' } }, rho: { label: 'Soil resistivity', unit: 'K·m/W' }, tSoil: { label: 'Soil temperature', unit: '°C' } })[k.split('.').pop()] },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────
@@ -1123,6 +1133,64 @@ export function pfbSolved() {
 // once it has booted.
 export async function pfbVirtualRead(key) { const A = window.__PXB_AGENT || window.__PFB_AGENT; await A.ready; return A.get(key); }
 export async function pfbVirtualWrite([key, value]) { const A = window.__PXB_AGENT || window.__PFB_AGENT; await A.ready; A.set(key, value); }
+
+// Cable Designer & Simulator. Its settings are one table (builder/js/schema.js), its cables and layouts another (templates.js).
+export async function cdsQuickStarts() {
+  for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready); i++) await new Promise(r => setTimeout(r, 50));
+  const at = f => import(new URL('js/' + f, location.href).href), T = await at('templates.js'), S = await at('schema.js'), M = await at('model.js');
+  const flat = (F, o, b, ctx) => F.filter(f => f.k !== 'name' && f.k !== 'on' && f.k !== 'cable').map(f => [f, S.get(o, f.k), S.get(b, f.k)]).filter(([f, v, d]) => v != null && String(v) !== String(d)).map(([f, v]) => f.k + ' ' + v).join(', ');
+  const items = T.QUICKSTARTS.map(q => {
+    const d = M.clean(q.doc()), parts = [];
+    for (const c of d.cables) parts.push('cable ' + c.id + ' ' + c.name + (c.tpl ? ' (' + c.tpl + ')' : ''));
+    for (const c of d.circuits) { const b = M.clean({ cables: [d.cables.find(k => k.id === c.cable)], circuits: [{ cable: c.cable }] }).circuits[0]; parts.push('circuit ' + c.id + ' "' + c.name + '" on ' + c.cable + (['form', 's', 'x', 'd', 'bond'].map(k => ', ' + k + ' ' + c[k]).join(''))); }
+    for (const c of d.parts) parts.push('part ' + c.id + ' "' + c.name + '" (' + c.type + ') ' + flat(S.flat(S.PART_F[c.type]), c, {}));
+    for (const c of d.crossings) parts.push('crossing ' + c.id + ' "' + c.name + '" ' + flat(S.flat(S.CROSS_F), c, S.CROSS));
+    const sc = flat(S.flat(S.SCENE_F), d.scene, M.clean({}).scene); if (sc) parts.push('scene ' + sc);
+    return { key: q.id, title: q.name, values: {}, extra: parts.join('.\n    '), extraLabel: 'Holds' };
+  });
+  return { groups: [{ title: '', items }], short: ['qs takes one of: ' + items.map(it => it.key + ' (' + it.title + ')').join(', ') + '. Each opens a ready layout. Change what differs with the keys of its parts, whose ids the reference lists.'] };
+}
+export async function cdsReference() {
+  for (let i = 0; i < 200 && !(window.CDS && window.CDS.ready); i++) await new Promise(r => setTimeout(r, 50));
+  const at = f => import(new URL('js/' + f, location.href).href), T = await at('templates.js'), S = await at('schema.js'), M = await at('model.js');
+  const base = M.clean({ cables: [T.template(T.TEMPLATES[0].tpl)] }), cab = base.cables[0], doc = M.clean({ cables: [{ ...cab, id: 'k1' }], circuits: [{ cable: 'k1' }] });
+  const val = (v, ...c) => { for (const x of c) { try { const r = typeof v === 'function' ? v(x) : v; if (r !== undefined) return r; } catch { /* the next one */ } } return ''; };
+  const line = (f, ctx, dflt) => {
+    const l = val(f.l, ...ctx), u = val(f.u, ...ctx), d = dflt ? S.get(dflt, f.k) : undefined, seen = new Map();
+    if (f.o) for (const c of ctx) { try { for (const [v, w] of typeof f.o === 'function' ? f.o(c) : f.o) if (!seen.has(String(v))) seen.set(String(v), w); } catch { /* the next one */ } }
+    const kind = f.t === 'num' ? (f.int ? 'whole number' : 'number') + ' ' + f.min + ' to ' + f.max + (u ? ', ' + u : '') : f.t === 'bool' ? 'on or off' : f.t === 'text' ? 'text' : 'one of ' + [...seen].map(([v, w]) => v === String(w) ? v : v + ' (' + w + ')').join(', ');
+    return '- ' + f.k + ': ' + l + '. ' + kind + (f.std ? '; auto = the usual value' : '') + (d !== undefined && d !== null && d !== '' ? '; default ' + (typeof d === 'boolean' ? (d ? 'on' : 'off') : d) : '');
+  };
+  const of = (groups, ctx, dflt) => S.flat(groups).filter(f => f.k !== 'cable').map(f => line(f, ctx, dflt));
+  const one = { c: doc.circuits[0], doc, scene: doc.scene, cab: doc.cables[0] }, dcd = { ...one, cab: { ...cab, cores: 1, sys: 'dc' } }, ac1 = { ...one, cab: { ...cab, cores: 1, sys: 'ac' } }, c3 = { ...cab, cores: 3 };
+  const cable = []; for (const t of S.CABLE) for (const g of t.groups) { cable.push('', '[' + t.name + ': ' + g[0] + ']'); for (const f of g[1]) cable.push(line(f, [c3, cab])); }
+  const partCtx = t => { const c = M.clean({ parts: [{ type: t }] }).parts[0]; return [c, [{ c, doc, scene: doc.scene }]]; };
+  const parts = []; for (const t of Object.keys(S.PART_F)) { const [c, ctx] = partCtx(t); parts.push('', '[' + t + ': ' + S.PART_NAME[t] + ']', ...of(S.PART_F[t], ctx, c)); }
+  const mm = c => [c.cores + ' core' + (c.cores > 1 ? 's' : ''), c.con.area + ' mm² ' + (c.con.mat === 'cu' ? 'copper' : 'aluminium'), c.ins.mat.toUpperCase() + ' ' + c.ins.t + ' mm', c.sys === 'dc' ? 'DC' : ''].filter(Boolean).join(', ');
+  return [
+    { title: 'CABLE TEMPLATES', lines: ['The id is what cable.<id>=<template> names.', ...T.TEMPLATES.map(t => { const c = M.clean({ cables: [T.template(t.tpl)] }).cables[0]; return '- ' + t.tpl + ': ' + t.name + '. ' + mm(c); })] },
+    { title: 'CABLE SETTINGS (cable.<id>.<setting>)', lines: cable },
+    { title: 'CIRCUIT SETTINGS (circuit.<id>.<setting>)', lines: ['- cable: the id of the cable it is laid with', ...of(S.CIRCUIT_F, [ac1, dcd], doc.circuits[0])] },
+    { title: 'PART SETTINGS (part.<id>.<setting>), BY TYPE', lines: parts },
+    { title: 'CROSSING SETTINGS (crossing.<id>.<setting>)', lines: ['- cable: the id of the crossing cable, when kind is circuit', ...of(S.CROSS_F, [{ c: S.CROSS, doc, scene: doc.scene }], S.CROSS)] },
+    { title: 'SCENE SETTINGS (scene.<setting>)', lines: [...of(S.SCENE_F, [doc.scene], doc.scene), '- layers: soil in layers, from the top, each as <down to, m>,<resistivity, K·m/W>, separated by ; (0.6,0.9;1.5,1.4). Below the last one the soil is scene.rho'] },
+    { title: 'STUDY SETTINGS (study.<setting>)', lines: of(S.STUDY_F, [doc.study], doc.study) },
+    { title: 'MESH SETTINGS (mesh.<setting>)', lines: of(S.MESH_F, [doc.mesh], doc.mesh) }
+  ];
+}
+// The design on screen, by id, for a kept link's "probe".
+export function cdsProbe() {
+  const A = window.CDS; if (!A) return {}; const by = l => Object.fromEntries(l.map(o => [o.id, JSON.parse(JSON.stringify(o))])), d = A.d;
+  return { counts: { cables: d.cables.length, circuits: d.circuits.length, parts: d.parts.length, crossings: d.crossings.length }, cable: by(d.cables), circuit: by(d.circuits), part: by(d.parts), crossing: by(d.crossings), scene: JSON.parse(JSON.stringify(d.scene)), study: JSON.parse(JSON.stringify(d.study)), mesh: JSON.parse(JSON.stringify(d.mesh)) };
+}
+// A link never simulates: the check presses the button a reader would, then waits for the answer.
+export function cdsSolved() {
+  const A = window.CDS; if (!A || !A.ready || !A.d.circuits.length) return false;
+  if (!A.fresh()) { if (!A.run && !window.__cdsAsked) { window.__cdsAsked = true; document.getElementById('cdsSim').click(); } return false; }
+  return A.res.out.rep.circuits.filter(Boolean).every(c => c.I > 0 && Number.isFinite(c.Tc));
+}
+export function cdsVirtualRead(key) { return window.__CDS_AGENT.get(key); }
+export function cdsVirtualWrite([key, value]) { window.__CDS_AGENT.set(key, value); }
 
 // PowerFactory Scripter (the form): each Quick Start is a sample configuration (samples/json-samples/<key>.json). The values are
 // the form fields it sets, as a link carries them; the tables come with the sample and are said in a line (no "=" in the text).

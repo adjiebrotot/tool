@@ -1,0 +1,89 @@
+{
+ "skill": "brotools-cable-designer-simulator",
+ "tool": "Cable Designer & Simulator",
+ "site": "https://tool.adjiebrotots.com",
+ "format": "load link version 1",
+ "whyMax": 200,
+ "pages": [
+  {
+   "page": "cable-designer-simulator/builder",
+   "url": "/cable-designer-simulator/builder/",
+   "base": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/",
+   "lang": "en",
+   "title": "Cable Designer & Simulator",
+   "reference": "references/cable-designer-simulator-builder.md",
+   "decides": "How much current a power cable can carry where it is laid, and how hot it runs at a given current. The tool holds the cable layer by layer (conductor, insulation, screen, sheath, armour, jacket) and the cross-section of the route: circuits in flat, trefoil or free formation, ducts, duct banks, backfill, troughs, earth conductors, steam pipes and other heat sources, in soil, in air, in a tunnel or in the seabed, with crossings of other circuits and pipes. It solves the magnetic, thermal and electric fields with finite elements and sets the ampacity beside IEC 60287. It also does a daily load cycle, an emergency overload and the short-circuit rating.",
+   "important": [],
+   "fields": [
+    {
+     "key": "scene.tSoil",
+     "label": "scene.tSoil",
+     "group": "",
+     "kind": "number",
+     "min": -20,
+     "max": 60,
+     "default": "20"
+    },
+    {
+     "key": "scene.rho",
+     "label": "scene.rho",
+     "group": "",
+     "kind": "number",
+     "min": 0.1,
+     "max": 20,
+     "default": "1"
+    }
+   ],
+   "lists": [],
+   "families": [
+    "cable.",
+    "circuit.",
+    "part.",
+    "crossing.",
+    "scene.",
+    "study.",
+    "mesh."
+   ],
+   "json": true,
+   "run": true,
+   "quickStarts": [
+    {
+     "key": "flat132",
+     "title": "132 kV, flat"
+    },
+    {
+     "key": "trefoil132",
+     "title": "132 kV, two trefoils"
+    },
+    {
+     "key": "bank150",
+     "title": "150 kV duct bank"
+    },
+    {
+     "key": "trench33",
+     "title": "33 kV three-core in a trench"
+    },
+    {
+     "key": "ladder33",
+     "title": "33 kV on a ladder"
+    },
+    {
+     "key": "tunnel400",
+     "title": "400 kV tunnel"
+    },
+    {
+     "key": "export220",
+     "title": "220 kV export cable"
+    },
+    {
+     "key": "hvdc320",
+     "title": "±320 kV HVDC pair"
+    },
+    {
+     "key": "crossing",
+     "title": "132 kV over a steam pipe"
+    }
+   ]
+  }
+ ]
+}

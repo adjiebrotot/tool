@@ -34,6 +34,8 @@ import { ROOT, SITE, AI_RULES, WHY_MAX, buildLink } from './agent-lib.mjs';
    name    the tool's name for people
    nameId  its name on the Indonesian AI page, when the tool has an Indonesian page and a
            name of its own there (default: name); backId, a shorter one for its back button
+   idAbout true when the tool itself is in English only and the pages around it (<tool>/id/, its guide
+           and its AI page) are in Indonesian too
    use     when an assistant should reach for the skill (the YAML description's trigger) */
 export const TOOLS = [
   { tool: 'rentvsownhouse', research: 'mortgage and loan rates, rents and prices, tax, duty and fee schedules, inflation, salaries and fees for the user\'s place and date (central banks, tax offices, statistics agencies, lenders)', main: 'rentvsownhouse', name: 'Rent vs Own', nameId: 'Sewa vs Beli Rumah',
@@ -78,6 +80,8 @@ export const TOOLS = [
     use: 'routing a new overhead transmission or power line between two substations or points at least cost: the corridor, route length, angle points and cost over land use (farmland, forest, towns, roads, existing lines) from OpenStreetMap, with land prices, an easement width and avoided areas.' },
   { tool: 'dynamic-line-rating-simulator', domain: 'Engineering', research: 'the coordinates of the substations or line the user names (OpenStreetMap), the conductor strung on it (the network operator\'s line data or the conductor maker\'s datasheet: diameter, AC resistance at two temperatures), its design (maximum) temperature, and the static rating weather the operator uses in that country', main: 'dynamic-line-rating-simulator', name: 'Dynamic Line Rating Simulator',
     use: 'the ampacity (current rating) of an overhead line conductor by IEEE 738 and CIGRE TB 601, and its dynamic line rating (DLR) hour by hour from NASA POWER weather at the line or the user\'s own CSV: static against dynamic rating, firm rating, hours below static, the duration curve, and the conductor temperature under a load (steady state or transient).' },
+  { tool: 'cable-designer-simulator', domain: 'Engineering', idAbout: true, research: 'the cable itself (the maker\'s datasheet: conductor size and diameter, insulation, sheath and jacket thickness, the maximum conductor temperature), the soil\'s thermal resistivity and temperature at laying depth for that place (the network operator\'s cable standard or a published soil survey), and the usual depth, spacing and sheath bonding of the user\'s utility', main: 'cable-designer-simulator/builder', name: 'Cable Designer & Simulator',
+    use: 'the ampacity (current rating) and temperature of power cables with the finite element method, like a small CYMCAP: a cable built layer by layer, circuits in flat, trefoil or free formation, buried, in ducts, a duct bank, a trough, a tunnel, open air or the seabed (HVAC export and HVDC), sheath bonding and losses, soil that dries out, backfill, steam pipes and cable crossings, the magnetic field above the route, electric stress, a daily load cycle, emergency overload and short circuit, beside IEC 60287.' },
 ];
 
 export const toolOf = page => page.split('/')[0];
@@ -86,8 +90,12 @@ export const skillName = T => 'brotools-' + T.tool;
 export const refName = page => page.replace(/\//g, '-') + '.md';
 // lang 'id': the tool's Indonesian AI page.
 export const aiUrl = (T, lang = 'en') => SITE + '/' + T.tool + '/ai/' + (lang === 'id' ? 'id/' : '');
-// The page an Indonesian AI page is about: the id twin of the tool's main page, else any id page (null: none).
-export const idMainOf = (T, models) => models.find(M => M.P.page === T.main + '/id') || models.find(M => M.P.lang === 'id') || null;
+// The page an Indonesian AI page is about: the id twin of the tool's main page, else any id page, else the
+// English app itself when only the pages around it are in Indonesian (T.idAbout) (null: none).
+export const idMainOf = (T, models) => models.find(M => M.P.page === T.main + '/id') || models.find(M => M.P.lang === 'id')
+  || (T.idAbout && models.find(M => M.P.page === T.main)) || null;
+// The Indonesian page a reader opens: that page, or the tool's own Indonesian page about it.
+const idUrlOf = (T, M) => T.idAbout ? '/' + T.tool + '/id/' : M.P.url;
 const nameIn = (T, lang) => lang === 'id' ? T.nameId || T.name : T.name;
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -355,7 +363,8 @@ function demoRows(M, demo, lang = 'en') {
   for (const [k, v] of demo.pairs) {
     if (k === 'v' || k === 'note' || k === 'json' || k === 'run' || k.startsWith('why.')) continue;
     const f = M.byKey[k];
-    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : k;
+    const nm = !f && M.P.names && M.P.names(k);   // a list key's setting, in the panel's words (P.names)
+    let label = k === 'qs' ? 'Quick Start' : f ? (f.label || k) : nm ? nm.label : k;
     let value = k === 'qs' ? v : f && f.options ? ((f.options.find(o => o.value === v) || {}).label || v)
       : f && f.money && Number.isFinite(Number(v)) ? Number(v).toLocaleString(LOCALE[lang], { maximumFractionDigits: 4 }) : shown(v, lang);
     if (f && !f.options) {
@@ -369,6 +378,7 @@ function demoRows(M, demo, lang = 'en') {
         if (pre(f)) value = pre(f) + value;
       }
     }
+    if (nm) value = (nm.options && nm.options[v]) || value + (nm.unit ? ' ' + nm.unit : '');
     // Stated by the user: the value as written, as 180k or 1.2m, or a choice's words, in the request.
     const n = Number(v);
     const forms = [String(v)];
@@ -659,7 +669,7 @@ export function aiPage(T, models, demo, lang = 'en') {
   // From <tool>/ai/ (or <tool>/ai/id/): the site root, the skill's zip, the tool page, the guide, the hub.
   const up = ID ? '../../../' : '../../';
   const zipHref = (ID ? '../' : '') + zipName;
-  const toolHref = ID ? M.P.url.replace('/' + T.tool + '/', '../../') : '../';
+  const toolHref = ID ? idUrlOf(T, M).replace('/' + T.tool + '/', '../../') : '../';
   const guide = ID && existsSync(join(ROOT, T.tool, 'guides', 'id', 'index.html')) ? '../../guides/id/'
     : existsSync(join(ROOT, T.tool, 'guides', 'index.html')) ? (ID ? '../../guides/' : '../guides/') : '';
   const hub = up + 'ai/' + (ID ? 'id/' : '');
@@ -670,7 +680,7 @@ export function aiPage(T, models, demo, lang = 'en') {
   H.push(pageTop({ up, lang, alts, comment: `from ${esc(M.P.notes)} and the tool itself: edit those, then run it.`, title, desc, url, image: `https://tool.adjiebrotots.com/og/${T.tool}${ogId ? '-id' : ''}.jpg`,
     ld: {
     '@context': 'https://schema.org', '@type': 'HowTo', name: title, url, description: desc, inLanguage: lang,
-    isPartOf: { '@type': 'WebApplication', name: toolName, url: SITE + (ID ? M.P.url : '/' + T.tool + '/') },
+    isPartOf: { '@type': 'WebApplication', name: toolName, url: SITE + (ID ? idUrlOf(T, M) : '/' + T.tool + '/') },
     step: [
       { '@type': 'HowToStep', name: W.stepDownload, text: W.stepDownloadText(zipName) },
       { '@type': 'HowToStep', name: W.stepInstall, text: W.stepInstallText },
@@ -750,8 +760,9 @@ export { AI_RULES };
    Its examples are the Indonesian conversations only. */
 export const HUB_URL = SITE + '/ai/';
 export const HUB_URL_ID = SITE + '/ai/id/';
-function metaDesc(M) {
-  const html = readFileSync(join(ROOT, M.P.page, 'index.html'), 'utf8');
+const metaDesc = M => descOf(M.P.page);
+function descOf(page) {
+  const html = readFileSync(join(ROOT, page, 'index.html'), 'utf8');
   const m = /<meta name="description" content="([^"]*)"/.exec(html);
   return m ? m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"') : '';
 }
@@ -796,10 +807,10 @@ export function aiHub(list, lang = 'en') {   // list: [{ T, models, demo, demoId
     const M = own ? idM : models.find(m => m.P.page === T.main) || models[0];
     const d = own ? demoId || demo : demo;
     const ex = { ...d, link: canonicalLink(M.base, d.pairs) };
-    const aboutId = ID ? homeIdDesc(T) : '';
+    const aboutId = ID ? homeIdDesc(T) || (T.idAbout ? esc(descOf(T.tool + '/id')) : '') : '';
     return { T, M, own, name: skillName(T), title: own ? nameIn(T, 'id') : T.name, glyph: glyph(T, M),
       about: aboutId || esc(metaDesc(M)), aboutLang: ID && !aboutId ? 'en' : '', domain: domainOf(T),
-      ai: up + T.tool + '/ai/' + (own ? 'id/' : ''), open: own ? up + M.P.url.replace(/^\//, '') : up + T.tool + '/',
+      ai: up + T.tool + '/ai/' + (own ? 'id/' : ''), open: own ? up + idUrlOf(T, M).replace(/^\//, '') : up + T.tool + '/',
       demo: ex, rows: demoRows(M, ex, own ? 'id' : 'en') };
   });
   // The cards (and the example dropdown) grouped by category, in the home page's order, then by name.

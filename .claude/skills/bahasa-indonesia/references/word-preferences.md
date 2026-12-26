@@ -87,3 +87,10 @@ The three-winding transformer (24 Dec 2026) is *trafo tiga belitan*, and its rat
 HV, MV and LV sides *primer*, *sekunder* and *tersier*. The site's security (24 Dec 2026): *pagar keliling*
 (*pagar pengaman* stays the barrier round low live parts), *pintu gerbang*, *tiang lampu penerangan*,
 *kamera CCTV*.
+The Cable Designer & Simulator's pages (26 Dec 2026): *KHA (kemampuan hantar arus)*, sirkit, tahanan jenis
+termal tanah, pentanahan, konduktor, isolasi, inti (*berinti tunggal*, *berinti tiga*), tabir (screen),
+perisai (armour), selubung logam, selubung dalam, selubung luar, penggelaran (menggelar kabel), persilangan,
+hubung singkat, arus gangguan, beban lebih darurat, siklus beban harian, arus sirkulasi, arus eddy,
+rugi-rugi, kabel laut, rak kabel, terowongan, tampak samping (side view); the English *trefoil*, *flat*,
+*ducting*, *duct bank*, *backfill*, *trough*, *single point bonding*, *cross bonding*, *skin effect* and
+*proximity effect* stay, as cable engineers say them.

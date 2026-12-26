@@ -109,6 +109,12 @@ function model(P, read, qs, notes) {
     checkExample(D, own.endsWith('(id)') ? 'id' : 'en');
     M.demo = { ...D.example, link: D.link, state: D.exampleState };
   } else M.demo = { ...M.example, link: M.link, state: M.exampleState };
+  // An English app whose surrounding pages are in Indonesian too (idAbout): that AI page's conversation.
+  if (P.lang !== 'id' && S['ai page example (id)'] && TOOLS.some(T => T.idAbout && T.main === P.page)) {
+    const D = { ...M, example: parseExample(S['ai page example (id)']) };
+    checkExample(D, 'id');
+    M.demoId = { ...D.example, link: D.link, state: D.exampleState };
+  }
   return M;
 }
 
@@ -508,8 +514,9 @@ for (const T of TOOLS) {
   outputs.push([join(T.tool, 'ai', 'index.html'), aiPage(T, ms, main.demo)]);
   // A tool with an Indonesian page: its AI page in Indonesian too, on the id page's example.
   const idMain = idMainOf(T, ms);
-  if (idMain) outputs.push([join(T.tool, 'ai', 'id', 'index.html'), aiPage(T, ms, idMain.demo, 'id')]);
-  hub.push({ T, models: ms, demo: main.demo, demoId: idMain && idMain.demo });
+  const demoId = idMain && (idMain.demoId || idMain.demo);
+  if (idMain) outputs.push([join(T.tool, 'ai', 'id', 'index.html'), aiPage(T, ms, demoId, 'id')]);
+  hub.push({ T, models: ms, demo: main.demo, demoId });
 }
 if (hub.length) outputs.push([join('ai', 'index.html'), aiHub(hub)]);
 if (hub.some(x => x.demoId)) outputs.push([join('ai', 'id', 'index.html'), aiHub(hub, 'id')]);

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VYTV157ST0"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    // Analytics cookies wait for a yes in the EEA, the UK and Switzerland (asked by consent.js); ads there are non-personalised until Google's consent message says otherwise.
+    gtag('consent', 'default', {analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+    gtag('consent', 'default', {analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted'});
+    try { var abtConsent = localStorage.getItem('abt-consent'); if (abtConsent) gtag('consent', 'update', {analytics_storage: abtConsent}); } catch (e) {}
+    gtag('js', new Date());
+
+    gtag('config', 'G-VYTV157ST0');
+  </script>
+  <!-- Google AdSense (skipped inside a guide demo: guide-demo.js pauses it) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8730116101825381"
+       crossorigin="anonymous"></script>
+  <script src="../../consent.js" defer></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use the Cable Designer &amp; Simulator | Adjie Brotools</title>
+<meta name="description" content="Build a power cable, lay it out, run the finite element model and read ampacity, temperature, magnetic and electric fields. Then the equations, a worked 132 kV example and the checks against CIGRE TB 880.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<link rel="alternate" hreflang="en" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<link rel="alternate" hreflang="id" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/id/">
+<link rel="alternate" hreflang="x-default" href="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<link rel="sitemap" type="application/xml" href="https://tool.adjiebrotots.com/sitemap.xml">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to use the Cable Designer &amp; Simulator">
+<meta property="og:description" content="Every step as a live demo, then the equations, a worked 132 kV rating and the checks against published results.">
+<meta property="og:url" content="https://tool.adjiebrotots.com/cable-designer-simulator/guides/">
+<meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cable Designer &amp; Simulator, a free tool on Adjie Brotools">
+<meta property="og:locale" content="en_AU">
+<meta property="og:locale:alternate" content="id_ID">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to use the Cable Designer &amp; Simulator">
+<meta name="twitter:description" content="Every step as a live demo, then the equations, a worked 132 kV rating and the checks against published results.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use the Cable Designer & Simulator",
+  "url": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/",
+  "description": "Build a cable layer by layer, lay circuits and components on the drawing, set the scene, simulate, and read the ampacity and the fields.",
+  "inLanguage": "en",
+  "isPartOf": {
+    "@type": "WebApplication",
+    "name": "Cable Designer & Simulator",
+    "url": "https://tool.adjiebrotots.com/cable-designer-simulator/"
+  },
+  "step": [
+    {
+      "@type": "HowToStep",
+      "name": "Build the cable",
+      "text": "Pick a template, or start a new cable, and set each layer. The cross-section and the side view follow what you type."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Lay it out",
+      "text": "Place circuits, ducts, backfill, pipes and crossings on the drawing. The Scene tab says what is around them."
+    },
+    {
+      "@type": "HowToStep",
+      "name": "Simulate and read",
+      "text": "Press Simulate. The Results tab gives the ampacity and what limits it; each view draws one field."
+    }
+  ],
+  "totalTime": "PT10M"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Adjie Brotools",
+      "item": "https://tool.adjiebrotots.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "How to use the Cable Designer & Simulator",
+      "item": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/"
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../logos/logo.svg">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../logos/apple-touch-icon.png">
+<script src="../../pwa.js" defer></script>
+<link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../dark.css">
+<link rel="stylesheet" href="../../light.css">
+<link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../guide-shared.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+</head>
+<body class="light" data-guide-live="scenes.js">
+<!--email_off--><!-- Cloudflare: show the email address as written, so readers and crawlers see it -->
+<script src="../../theme.js"></script>
+<div class="container gd">
+
+  <nav class="gd-top" aria-label="Site">
+    <a class="btn-theme btn-back" href="../">← Cable Designer &amp; Simulator</a>
+    <div class="gd-top-r">
+      <a class="btn-primary gd-open gd-open-top" href="../builder/">Open the designer</a>
+      <a id="langToggle" class="btn-theme" href="id/" hreflang="id" lang="id" title="Versi Bahasa Indonesia">ID</a>
+      <button class="btn-theme" id="themeToggle" type="button">☀️ Light</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="gd-hero">
+      <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg>How to use the Cable Designer &amp; Simulator</h1>
+      <div class="gd-hero-btns">
+        <a class="btn-primary gd-open" href="../builder/">Open the designer</a>
+        <a class="gd-skip" href="#screen">Read the steps</a>
+        <a class="gd-skip" href="#how">See how the numbers work</a>
+      </div>
+    </header>
+
+    <section class="gd-sec card" id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h">The short version</h2>
+      <ol class="gd-three">
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">1</span>Build the cable</h3>
+          <p>Pick a template, or start a new cable, and set each layer. The cross-section and the side view follow what you type.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">2</span>Lay it out</h3>
+          <p>Place circuits, ducts, backfill, pipes and crossings on the drawing. The Scene tab says what is around them.</p>
+        </li>
+        <li>
+          <h3><span class="gd-n" aria-hidden="true">3</span>Simulate and read</h3>
+          <p>Press Simulate. The Results tab gives the ampacity and what limits it; each view draws one field.</p>
+        </li>
+      </ol>
+      <nav class="gd-toc" aria-label="On this page">
+        <a href="#screen">The screen</a>
+        <a href="#start">Quick start</a>
+        <a href="#cable">Build a cable</a>
+        <a href="#lay">Lay out circuits</a>
+        <a href="#parts">Components</a>
+        <a href="#scene">Set the scene</a>
+        <a href="#read">Simulate and read</a>
+        <a href="#studies">Other studies</a>
+        <a href="#crossing">Crossings</a>
+        <a href="#share">Save and share</a>
+        <a href="#magnetic">Magnetic field and losses</a>
+        <a href="#thermal">Heat and ampacity</a>
+        <a href="#m-cross">Heat at a crossing</a>
+        <a href="#worked">Worked example</a>
+        <a href="#sensitivity">What moves it most</a>
+        <a href="#accuracy">Accuracy</a>
+        <a href="#limits">What it leaves out</a>
+      </nav>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="use">
+      <span class="gd-part-k">Part 1</span>
+      <h2>Using the tool</h2>
+      <p>In the order a first visit meets it. Every demo is the tool itself: watch it, or press Try it and take over.</p>
+    </div>
+
+    <section class="gd-sec card" id="screen" aria-labelledby="screen-h">
+      <h2 id="screen-h">The screen</h2>
+      <p class="gd-sub">The drawing fills the window and the panels float over it. Point at a part in the list to see where it is.</p>
+      <div class="gd-layout gd-layout-side">
+        <figure class="gd-shot">
+          <div class="gd-shot-frame" data-shot="layout" data-w="1280" data-h="800" role="img" aria-label="The Cable Designer & Simulator with a flat 132 kV circuit: cables on the left, the drawing in the middle, the properties on the right, the toolbar above.">
+            <span class="gd-box" data-b="1" style="--x:11.2%;--y:1.4%;--w:72.4%;--h:6.2%"><b>1</b></span>
+            <span class="gd-box" data-b="2" style="--x:.8%;--y:10%;--w:21.6%;--h:84%"><b>2</b></span>
+            <span class="gd-box" data-b="3" style="--x:23.4%;--y:10%;--w:46.2%;--h:84%"><b>3</b></span>
+            <span class="gd-box" data-b="4" style="--x:70.6%;--y:10%;--w:28.4%;--h:84%"><b>4</b></span>
+          </div>
+        </figure>
+        <ol class="gd-key">
+          <li data-b="1">
+            <h3>Toolbar</h3>
+            <p>Undo and redo, the six views, zoom, Quick start, save and open, Simulate, and Export at the end.</p>
+          </li>
+          <li data-b="2">
+            <h3>Cables and Components</h3>
+            <p>What you can lay. Cables of your own design come first, then 19 templates from 0.6/1 kV to 400 kV.</p>
+          </li>
+          <li data-b="3">
+            <h3>The drawing</h3>
+            <p>The cross-section of the route, to scale. The bar above it holds the options of the view you are in.</p>
+          </li>
+          <li data-b="4">
+            <h3>Properties, Scene, Simulation, Results</h3>
+            <p>Whatever is selected, its surroundings, the study to run, and the answer.</p>
+          </li>
+        </ol>
+      </div>
+      <p class="gd-sub">Both side panels fold with their chevron and move by their title bar, so the drawing can take the whole screen.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="start" aria-labelledby="start-h">
+      <h2 id="start-h">Quick start</h2>
+      <p class="gd-sub">Nine ready layouts: buried circuits, a duct bank, a trench, open air, a tunnel, two subsea cables and a crossing. A first visit opens on them; later they are behind Quick start in the toolbar.</p>
+      <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Load a layout and solve it</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick a layout</h3><p>Each card draws what it holds. Blank starts from bare soil at 20 °C and 1 K·m/W.</p></li>
+          <li><h3>Press Simulate</h3><p>The mesh is built and the magnetic and thermal fields are solved in turn until they agree, usually in a few seconds.</p></li>
+          <li><h3>Read the ampacity</h3><p>The Results tab opens with the current, the hottest conductor and what limits it.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Change anything over the top of a layout and the result is marked out of date until you simulate again.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="cable" aria-labelledby="cable-h">
+      <h2 id="cable-h">Build a cable</h2>
+      <p class="gd-sub">The cable editor opens from the pencil in Properties, or from New cable in the left panel. Templates are on the left, the layers in tabs, the drawing underneath.</p>
+      <div class="gd-demo" data-demo="cable" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Change a layer and watch the drawing</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the editor</h3><p>Select a circuit, then the pencil beside its name.</p></li>
+          <li><h3>Change the conductor</h3><p>Type a new cross-section. The usual diameter for that size follows, and every layer outside it moves out.</p></li>
+          <li><h3>Change the insulation</h3><p>Each tab holds one part of the cable, and the layer you are editing is lit in both drawings.</p></li>
+          <li><h3>Start from another template</h3><p>A template replaces every layer at once. The circuits that use this cable follow.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Tab</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Conductor</th><td data-l="What it holds">Cores, AC or DC, voltage, material, cross-section, shape, diameter, resistance, tape and conductor screen</td></tr>
+          <tr><th scope="row">Insulation</th><td data-l="What it holds">XLPE, EPR, PE, PVC, oil-filled paper, PPL or mass-impregnated paper; permittivity, loss factor, thermal resistivity, DC conductivity</td></tr>
+          <tr><th scope="row">Screen and sheath</th><td data-l="What it holds">Core lay-up, metallic screen (wires, tape or foil), sheath, inner jacket</td></tr>
+          <tr><th scope="row">Armour and jacket</th><td data-l="What it holds">Bedding, armour wires or tape, jacket</td></tr>
+          <tr><th scope="row">Limits</th><td data-l="What it holds">Continuous, emergency and short-circuit temperature; optional limits for the jacket surface and the electric field</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>A grey value is what the standard gives for the materials chosen (IEC 60228, IEC 60287). Type over it with the figure on a data sheet; clear the field to go back.</li>
+        <li>A cable edited here changes in every circuit that uses it. To keep both, make a new cable and lay it as another circuit.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="lay" aria-labelledby="lay-h">
+      <h2 id="lay-h">Lay out circuits</h2>
+      <p class="gd-sub">A cable is laid as a circuit: three cables of one phase each for AC, two poles for DC, or one multicore cable. Lay as, above the list, sets how it arrives.</p>
+      <div class="gd-demo" data-demo="lay" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Lay a circuit, move it, change its formation</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Lay a second circuit</h3><p>Carry a cable from the list to where you want it. Clicking it places it beside what is already there.</p></li>
+          <li><h3>Move it</h3><p>The whole circuit moves together and snaps to round distances. Dimensions follow as it goes.</p></li>
+          <li><h3>Change the formation</h3><p>Flat, vertical, trefoil, touching or spaced. The centre and the depth stay where they were.</p></li>
+          <li><h3>Move one cable</h3><p>Double-click a cable to work on that cable alone. The formation turns to Custom, and every position is a field.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Loose circuits can be joined: select them and press Ctrl+G. Six cables become one circuit with two cables a phase, and Properties asks whether they share the current equally or by impedance.</li>
+        <li>Sheath bonding belongs to the circuit: single point, both ends, or cross-bonded with the length of each minor section.</li>
+        <li>Cables that overlap are named and marked before a run, so nothing impossible is solved.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="parts" aria-labelledby="parts-h">
+      <h2 id="parts-h">Components</h2>
+      <p class="gd-sub">Everything that is not a cable is under Components: what holds the cables, what heats them, metal near them, crossings, and probes that read the fields.</p>
+      <div class="gd-demo" data-demo="parts" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Backfill, a hot pipe and a probe</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Add backfill</h3><p>A block of thermal sand round the circuit. Its size and resistivity are in Properties.</p></li>
+          <li><h3>Add a heat source</h3><p>A steam pipe is held at a temperature behind its insulation; other sources give a known heat in W/m.</p></li>
+          <li><h3>Read a point</h3><p>A probe lists every field at its place after each run. A probe line draws one along a line.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Component</th><th>What it does in the model</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Duct, duct bank, trough, steel casing</th><td data-l="What it does in the model">Air or fill inside, with convection and radiation across the gap. A steel casing also draws eddy currents.</td></tr>
+          <tr><th scope="row">Trench and backfill</th><td data-l="What it does in the model">Soil of another resistivity. It may dry out with the rest, or be held as thermal sand.</td></tr>
+          <tr><th scope="row">Heat source, steam or hot water pipe</th><td data-l="What it does in the model">Known heat, or known temperature behind insulation</td></tr>
+          <tr><th scope="row">Earth conductor</th><td data-l="What it does in the model">Carries induced current when bonded at both ends</td></tr>
+          <tr><th scope="row">Shield plate, raceway</th><td data-l="What it does in the model">Changes the magnetic field above ground, and heats up doing it</td></tr>
+          <tr><th scope="row">Crossing</th><td data-l="What it does in the model">Another circuit, pipe or heat source across the route</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="scene" aria-labelledby="scene-h">
+      <h2 id="scene-h">Set the scene</h2>
+      <p class="gd-sub">The Scene tab says what surrounds the cables: buried, in air, in a tunnel or under the sea. Each one asks for its own temperatures and materials.</p>
+      <div class="gd-demo" data-demo="scene" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Drier soil, then a dry zone</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Soil temperature and resistivity</h3><p>Use the warmest month and the driest soil you expect at that depth: these two move the rating most after the cable itself.</p></li>
+          <li><h3>Let the soil dry out</h3><p>Turn on <strong>Soil dries out</strong> and give the critical temperature and the dry resistivity. Soil hotter than that takes the dry value.</p></li>
+          <li><h3>Simulate again</h3><p>The dashed line is the edge of the dry zone.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Soil layers go down from the surface, each to its own depth.</li>
+        <li>In air, sun, wind and mounting set how the jacket loses heat. In a tunnel, the ventilation speed and length set how warm the air is where the cables are.</li>
+        <li>A buried scene keeps the ground surface at soil temperature, as IEC 60287 does. Cooled by air suits shallow cables better.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="read" aria-labelledby="read-h">
+      <h2 id="read-h">Simulate and read</h2>
+      <p class="gd-sub">One run fills every view. A view with nothing to show yet asks you to press Simulate.</p>
+      <div class="gd-demo" data-demo="read" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Thermal, magnetic, electric, losses</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Thermal</h3><p>Isotherms, and the conductor temperature beside each cable. Heat flow draws where the heat goes.</p></li>
+          <li><h3>Magnetic</h3><p>Flux density in µT with the flux lines. Phase turns the current through its cycle.</p></li>
+          <li><h3>Electric</h3><p>The stress inside the insulation, highest at the conductor screen on an AC cable.</p></li>
+          <li><h3>Losses</h3><p>Current density in every piece of metal: crowding in the conductor, eddy currents in the sheath.</p></li>
+        </ol>
+      </div>
+      <div class="gd-demo" data-demo="results" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">The Results tab</span></figure>
+        <ol class="gd-steps">
+          <li><h3>What limits it</h3><p>The cable that reaches its limit first, and at which temperature.</p></li>
+          <li><h3>Losses by cable</h3><p>Where the heat is made: conductor, insulation, sheath, armour.</p></li>
+          <li><h3>Beside IEC 60287</h3><p>The same layout by the standard's formulas, with the difference. What the standard cannot describe is named.</p></li>
+          <li><h3>What this assumes</h3><p>The simplifications that touch this design, with their figures.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>The field under the pointer is written at the bottom left of the drawing, with its position.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="studies" aria-labelledby="studies-h">
+      <h2 id="studies-h">Other studies</h2>
+      <p class="gd-sub">The Simulation tab holds the study and the mesh. Ampacity is the default.</p>
+      <div class="gd-demo" data-demo="studies" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">How long an overload may last</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Pick the study</h3><p>Emergency overload asks for the load before it, and the overload.</p></li>
+          <li><h3>Simulate</h3><p>The cables start warm from that load and are followed in time.</p></li>
+          <li><h3>Read how long</h3><p>The curve climbs to the emergency limit; the hours are written above it.</p></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Study</th><th>What it answers</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ampacity</th><td data-l="What it answers">The current that brings the first conductor to its limit. Each circuit can be rated, or held at a current of its own.</td></tr>
+          <tr><th scope="row">Given currents</th><td data-l="What it answers">Temperatures and losses at the currents you type</td></tr>
+          <tr><th scope="row">Daily cycle</th><td data-l="What it answers">The peak current for a load that repeats every day, from a load factor or 24 hourly values, and the rating factor</td></tr>
+          <tr><th scope="row">Emergency overload</th><td data-l="What it answers">How long an overload may last, or how much can be carried for a given time</td></tr>
+          <tr><th scope="row">Short circuit</th><td data-l="What it answers">The fault current each metal withstands for a given time (IEC 60949)</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Mesh and solver, at the bottom of the tab, goes from Coarse to Fine. Medium is within about 0.1% of Fine on current for the ready layouts; a phone starts on Coarse.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="crossing" aria-labelledby="crossing-h">
+      <h2 id="crossing-h">Crossings</h2>
+      <p class="gd-sub">A cable that crosses another heat source is hot over a few metres only, and its conductor carries part of that heat away along the route. The Crossing view works in plan for that reason.</p>
+      <div class="gd-demo" data-demo="crossing" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">132 kV over a steam pipe</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open the crossing</h3><p>The plan shows the route and what crosses it, at its angle. Under it, the conductor temperature along the route.</p></li>
+          <li><h3>Simulate</h3><p>The rating falls until the hottest point is back at the limit.</p></li>
+          <li><h3>Change the angle</h3><p>Turn the pipe by its handle. The closer it runs to parallel, the longer the hot stretch and the lower the rating.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Add as many as the route has: they are taken together, each at its own distance.</li>
+        <li>Crossings apply to buried and subsea cables.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="share" aria-labelledby="share-h">
+      <h2 id="share-h">Save and share</h2>
+      <p class="gd-sub">The design is kept in this browser between visits. Export holds everything you can take away.</p>
+      <div class="gd-demo" data-demo="share" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">Export, and what is in it</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Open Export</h3><p>PNG and SVG save the view on screen. The two CSV files hold the result tables, and the field at every node.</p></li>
+          <li><h3>Copy a link</h3><p>The link carries the whole design: cables, layout, scene and study. Whoever opens it presses Simulate and gets the same answer.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>JSON is the design file. Save writes it, and Open reads it back.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-keys" aria-labelledby="keys-h">
+      <h2 id="keys-h">Keyboard shortcuts</h2>
+      <ul class="gd-kbd">
+        <li><kbd>S</kbd> Simulate</li>
+        <li><kbd>1–6</kbd> the views, Layout to Crossing</li>
+        <li><kbd>F</kbd> fit in view</li>
+        <li><kbd>+</kbd> <kbd>−</kbd> zoom</li>
+        <li><kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd> undo and redo</li>
+        <li><kbd>Ctrl+D</kbd> duplicate</li>
+        <li><kbd>Ctrl+G</kbd> group into one circuit</li>
+        <li><kbd>Ctrl+Shift+G</kbd> ungroup</li>
+        <li><kbd>Arrows</kbd> nudge the selection; Shift for bigger steps</li>
+        <li><kbd>Alt</kbd> no snap while moving</li>
+        <li><kbd>Enter</kbd> edit the cable of the selected circuit</li>
+        <li><kbd>Delete</kbd> remove the selection</li>
+        <li><kbd>Ctrl+S</kbd> save to a file</li>
+        <li><kbd>Esc</kbd> stop a run, or clear the selection</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================== -->
+    <div class="gd-part" id="how">
+      <span class="gd-part-k">Part 2</span>
+      <h2>How the numbers work</h2>
+      <p>What the tool solves, one rating worked by hand, and how close the results come to published ones.</p>
+    </div>
+
+    <section class="gd-sec card" id="magnetic" aria-labelledby="magnetic-h">
+      <h2 id="magnetic-h">Magnetic field and losses</h2>
+      <p class="gd-sub">The section is cut into triangles, fine round each cable and coarse far away. On them the tool solves for the magnetic vector potential, with every conductor, sheath and steel part in place.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Magnetic field</span> \[ \nabla \cdot (\nu \nabla A) = -\sigma\,(E - j\omega A) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Flux density</span> \[ B = |\nabla A| \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Loss in one metal part</span> \[ W = \int_{S} \frac{|J|^2}{\sigma}\, dS \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(A\) magnetic vector potential along the cable, Wb/m</li>
+        <li>\(\nu\) reluctivity, one over the permeability</li>
+        <li>\(\sigma\) conductivity of the metal at its own temperature, S/m</li>
+        <li>\(E\) voltage drop per metre of that metal part, V/m</li>
+        <li>\(\omega\) 2π times the frequency</li>
+        <li>\(j\) the imaginary unit: \(E\) and \(A\) are phasors</li>
+        <li>\(B\) flux density, T</li>
+        <li>\(J\) current density, \(\sigma(E - j\omega A)\), A/m²</li>
+        <li>\(S\) cross-section of the part, and \(dS\) a small piece of it, m²</li>
+        <li>\(W\) loss, W/m</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>The voltage drop is what the bonding decides. Sheaths bonded at both ends share one value and a net current of zero between them; a single-point sheath has its own value and no net current, so only eddy currents are left.</li>
+        <li>Skin and proximity effect come out of the same solution. A stranded or Milliken conductor counts with the ks and kp of IEC 60287-1-1.</li>
+        <li>Steel armour on a three-core cable takes its loss from IEC 60287 unless you choose the field: the wires are twisted, and a flat cut cannot show how that cancels the currents in them.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="thermal" aria-labelledby="thermal-h">
+      <h2 id="thermal-h">Heat and ampacity</h2>
+      <p class="gd-sub">The losses go into the same triangles as heat. Conductors warm up, their resistance rises, and the two fields are solved again until the temperatures stop moving.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Heat</span> \[ \nabla \cdot (k \nabla T) = -q \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Surface in air or water</span> \[ q_s = h\,(T_s - T_a) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Ampacity</span> \[ I = \min_{i} \sqrt{\frac{T_{\max,i} - T_{0,i}}{r_i}} \] <small>over every cable, repeated as the resistances change</small></div>
+      </div>
+      <ul class="gd-where">
+        <li>\(T\) temperature, °C</li>
+        <li>\(k\) thermal conductivity, one over the resistivity in the fields, W/m·K</li>
+        <li>\(q\) heat made per volume: metal losses and the dielectric loss, W/m³</li>
+        <li>\(q_s\) heat leaving a surface, W/m²</li>
+        <li>\(h\) heat transfer by convection and radiation at the surface, W/m²·K</li>
+        <li>\(T_s,\ T_a\) temperature of the surface and of the air or water</li>
+        <li>\(T_{\max,i}\) limit of the conductor in cable \(i\)</li>
+        <li>\(T_{0,i}\) its temperature with no current: ambient, dielectric loss and other heat</li>
+        <li>\(r_i\) its rise per ampere squared, with every other cable in place</li>
+        <li>\(I\) ampacity, A</li>
+      </ul>
+      <ul class="gd-facts">
+        <li>Far from the cables the mesh ends in a circle, and what lies beyond is matched there, so the ground does not stop at an edge.</li>
+        <li>The electric field on AC follows from the capacitance of the insulation. On DC it follows from its conductivity, which rises with temperature, so a hot cable can have its highest stress on the outside.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="m-cross" aria-labelledby="m-cross-h">
+      <h2 id="m-cross-h">Heat at a crossing</h2>
+      <p class="gd-sub">A cross-section cannot show heat that moves along the cable. For a crossing, the tool takes the section it has solved and balances the heat of one conductor metre by metre along the route, in the way of IEC 60287-3-3.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Balance along the conductor</span> \[ \frac{1}{R_L}\frac{d^2 T}{dz^2} = \frac{T - T_a - T_u(z)}{R_t} - W \]</div>
+      </div>
+      <ul class="gd-where">
+        <li>\(z\) distance along the route from the crossing, m</li>
+        <li>\(T\) conductor temperature, °C</li>
+        <li>\(T_a\) ambient temperature, °C</li>
+        <li>\(T_u\) heating of the soil at the cable by what crosses, °C</li>
+        <li>\(R_L\) thermal resistance along the conductor, K/(W·m)</li>
+        <li>\(R_t\) thermal resistance from conductor to ambient, taken from the solved section, K·m/W</li>
+        <li>\(W\) conductor loss at that temperature, W/m</li>
+      </ul>
+      <p class="gd-sub" style="margin-top:16px">The steam pipe in the ready layout sits 0.9 m under the cables at 120 °C. Copper is a good conductor of heat, so the hot spot spreads over several metres and its peak is lower than the section alone would say.</p>
+    </section>
+
+    <!-- In-article ad: between cards, away from demos and buttons (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="ca-pub-8730116101825381" data-ad-slot="1433722275"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="worked" aria-labelledby="worked-h">
+      <h2 id="worked-h">Worked example: 132 kV, flat</h2>
+      <p class="gd-sub">The first ready layout: three 630 mm² copper XLPE cables, 250 mm apart, 1 m deep, sheaths bonded at a single point, in soil of 1 K·m/W at 20 °C. By hand with IEC 60287, for the middle cable, which is the hottest.</p>
+      <div class="gd-calc">
+        <h3>From 70 K to 1,010 A</h3>
+        <p>The middle conductor may rise 70 K. Its own heat and its two neighbours use that up.</p>
+        <ol>
+          <li><span class="gd-calc-l">Room to heat up</span><span class="gd-calc-w">90 − 20 °C</span><b>70.0 K</b></li>
+          <li><span class="gd-calc-l">Resistance at 90 °C</span><span class="gd-calc-w">36.09 µΩ/m with DC; 6.0% more for skin effect and 0.3% for proximity</span><b>38.37 µΩ/m</b></li>
+          <li><span class="gd-calc-l">Insulation, jacket, soil</span><span class="gd-calc-w"><var>T</var><sub>1</sub> 0.420, <var>T</var><sub>3</sub> 0.054, <var>T</var><sub>4</sub> 0.632</span><b>1.106 K·m/W</b></li>
+          <li><span class="gd-calc-l">Rise from its own heat</span><span class="gd-calc-w">39.13 W/m in the conductor, 0.54 in the sheath, 0.39 in the insulation</span><b>44.0 K</b></li>
+          <li><span class="gd-calc-l">Rise from the two neighbours</span><span class="gd-calc-w">2 × 39.15 W/m, each through 0.332 K·m/W of soil</span><b>26.0 K</b></li>
+          <li class="gd-calc-total"><span class="gd-calc-l">Current</span><span class="gd-calc-w">√(39.13 W/m ÷ 38.37 µΩ/m)</span><b>1,009.9 A</b></li>
+        </ol>
+      </div>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Middle cable</th><th>IEC 60287</th><th>The tool</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Ampacity</th><td data-l="IEC 60287">1,009.9 A</td><td data-l="The tool">1,010.9 A</td></tr>
+          <tr><th scope="row">Conductor loss</th><td data-l="IEC 60287">39.13 W/m</td><td data-l="The tool">39.32 W/m</td></tr>
+          <tr><th scope="row">Sheath loss</th><td data-l="IEC 60287">0.54 W/m</td><td data-l="The tool">0.49 W/m</td></tr>
+          <tr><th scope="row">Sheath temperature</th><td data-l="IEC 60287">73.5 °C</td><td data-l="The tool">73.4 °C</td></tr>
+          <tr><th scope="row">Outer conductors</th><td data-l="IEC 60287">85.3 °C</td><td data-l="The tool">85.3 °C</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>The neighbours cost more than a third of the 70 K. Without them, the same arithmetic gives 1,275 A.</li>
+        <li>The outer cables run 4.7 °C cooler because each has only one near neighbour, so the circuit is rated by its middle cable alone.</li>
+      </ul>
+    </section>
+
+    <!-- Multiplex ad: before the sensitivity card (.ad-slot in shared.css) -->
+    <div class="ad-slot">
+      <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-8730116101825381" data-ad-slot="4659267360"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <section class="gd-sec card" id="sensitivity" aria-labelledby="sensitivity-h">
+      <h2 id="sensitivity-h">What moves it most</h2>
+      <p class="gd-sub">Each bar changes one input of the same layout and solves it again.</p>
+      <figure class="gd-tornado">
+        <figcaption>Ampacity when one input moves<small>Base case: the 132 kV, flat layout, 1,011 A. Measured on the tool's own engine.</small></figcaption>
+        <div class="gd-tn-legend"><span class="gd-tn-k-lo">Input lowered</span><span class="gd-tn-k-hi">Input raised (or changed)</span></div>
+        <ol>
+          <li style="--lo:0;--hi:-1"><span class="gd-tn-name">Sheath bonding<small>single point → both ends</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−332 A</span></span></li>
+          <li style="--lo:-0.69;--hi:0.74"><span class="gd-tn-name">Conductor<small>630 → 400 / 1,000 mm²</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−230 A</span><span>+247 A</span></span></li>
+          <li style="--lo:0.4;--hi:-0.44"><span class="gd-tn-name">Soil resistivity<small>1 → 0.7 / 1.5 K·m/W</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+134 A</span><span>−147 A</span></span></li>
+          <li style="--lo:0;--hi:-0.35"><span class="gd-tn-name">Soil that dries out<small>off → above 50 °C, to 2.5 K·m/W</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−116 A</span></span></li>
+          <li style="--lo:-0.28;--hi:0.21"><span class="gd-tn-name">Axial spacing<small>250 → 100 / 500 mm</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−92 A</span><span>+70 A</span></span></li>
+          <li style="--lo:0.16;--hi:-0.25"><span class="gd-tn-name">Depth<small>1 → 0.7 / 2 m</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+52 A</span><span>−84 A</span></span></li>
+          <li style="--lo:0.21;--hi:-0.23"><span class="gd-tn-name">Soil temperature<small>20 → 10 / 30 °C</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>+71 A</span><span>−76 A</span></span></li>
+          <li style="--lo:0;--hi:-0.2"><span class="gd-tn-name">A second circuit<small>none → 1 m clear of the first</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>0</span><span>−65 A</span></span></li>
+          <li style="--lo:-0.19;--hi:0"><span class="gd-tn-name">Conductor limit<small>90 → 80 °C</small></span><span class="gd-tn-track"><i class="gd-tn-lo"></i><i class="gd-tn-hi"></i></span><span class="gd-tn-val"><span>−63 A</span><span>0</span></span></li>
+        </ol>
+        <p class="gd-tn-note">Read it from the top: the longest bar is the input the answer rests on most. Measured by <code>_sensitivity.mjs</code>, beside this page.</p>
+      </figure>
+      <ul class="gd-facts">
+        <li>Bonding both ends lets current circulate in the aluminium sheaths. At this spacing they lose more heat than the conductors do, and a third of the rating goes. Closer cables would help there, which is the opposite of what the thermal side wants.</li>
+        <li>The conductor test keeps the insulation and the layers outside it as they are.</li>
+        <li>Soil that dries out costs 116 A although only a ring round the cables turns dry: the heat of every cable has to pass through it.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="accuracy" aria-labelledby="accuracy-h">
+      <h2 id="accuracy-h">Accuracy</h2>
+      <p class="gd-sub">The engine is held against four kinds of answers: formulas that are exact, the standard, published ratings, and a second finite element program.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>CIGRE TB 880 case</th><th>Published</th><th>The tool</th><th>Difference</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">132 kV trefoil, single point bonded</th><td data-l="Published">886 A</td><td data-l="The tool">885 A</td><td data-l="Difference">−0.1%</td></tr>
+          <tr><th scope="row">The same, bonded at both ends</th><td data-l="Published">803 A</td><td data-l="The tool">809 A</td><td data-l="Difference">+0.7%</td></tr>
+          <tr><th scope="row">The same in buried ducts <sup>1</sup></th><td data-l="Published">680 A</td><td data-l="The tool">676 A</td><td data-l="Difference">−0.6%</td></tr>
+          <tr><th scope="row">The same in a filled trough <sup>1</sup></th><td data-l="Published">755 A</td><td data-l="The tool">806 A</td><td data-l="Difference">+6.8%</td></tr>
+          <tr><th scope="row">±320 kV HVDC pair at 70 °C</th><td data-l="Published">2,311 A</td><td data-l="The tool">2,312 A</td><td data-l="Difference">0.0%</td></tr>
+        </tbody>
+      </table></div>
+      <p class="gd-sub" style="margin-top:16px"><sup>1</sup> The reports do not print the size of the duct (150/160 mm assumed) or of the trough (0.5 × 0.3 m inside assumed), so these two test the assumption as much as the tool. Published figures come from the reports by <a href="https://docs.groftdesign.net/papers/TB880.pdf" target="_blank" rel="noopener">Groft Design</a> and <a href="https://www.cableizer.com/" target="_blank" rel="noopener">Cableizer</a>.</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Held against</th><th>What</th><th>Largest difference</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Exact formulas</th><td data-l="What">Temperature rise, skin effect, flux density above ground, AC and DC electric field</td><td data-l="Largest difference">0.9%</td></tr>
+          <tr><th scope="row">IEC 60287, simple layouts</th><td data-l="What">Flat, trefoil, dry soil, ducts, air, a steam pipe, an HVDC pair</td><td data-l="Largest difference">1.0% on current</td></tr>
+          <tr><th scope="row">IEC 60287, three-core with steel armour</th><td data-l="What">Sheath and armour losses from fitted formulas</td><td data-l="Largest difference">3.6% on current</td></tr>
+          <tr><th scope="row">Gmsh and scikit-fem</th><td data-l="What">Sixteen layouts meshed and solved again by separate code</td><td data-l="Largest difference">0.11% on current</td></tr>
+          <tr><th scope="row">A three-dimensional solution</th><td data-l="What">Conductor temperature 0 to 4 m from a crossing</td><td data-l="Largest difference">1.5%</td></tr>
+          <tr><th scope="row">IEC 60853-1</th><td data-l="What">Rating factor of a daily cycle</td><td data-l="Largest difference">3.8%</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>Trefoil with both ends bonded differs from the standard by 0.9%, and here the standard is the one that simplifies: it spaces the sheath losses evenly round touching cables.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h">What it leaves out</h2>
+      <p class="gd-sub">The model is a cross-section of a straight route in steady or slowly changing conditions.</p>
+      <ul class="gd-facts">
+        <li>Joints, terminations, bends and pulling forces are not modelled. A joint often runs hotter than the cable beside it.</li>
+        <li>Moisture does not move: soil is wet or dry by its temperature, with no memory of the last dry season.</li>
+        <li>At a crossing the soil counts as uniform, without backfill or layers.</li>
+        <li>The templates are typical constructions. Before a rating goes into a design, type in the diameters and resistances from the data sheet.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card gd-ai" id="ai" aria-labelledby="ai-h">
+      <div>
+        <h2 id="ai-h">✨ Use it in your AI</h2>
+        <p class="gd-sub">Install this tool's skill in Claude, ChatGPT or Grok and describe the cable and the route in plain words. Your AI lists what it assumed and sends one link that opens the design here, ready to simulate.</p>
+      </div>
+      <a class="btn-primary" href="../ai/">Get the skill</a>
+    </section>
+
+    <section class="gd-end">
+      <p>Ready to rate one?</p>
+      <a class="btn-primary gd-open" href="../builder/">Open the designer</a>
+    </section>
+  </main>
+
+  <footer>
+    <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
+    <p class="footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a></p>
+    <div class="gd-made">
+      <img loading="lazy" src="../../logos/australian.png" alt="Australian flag" class="gd-flag">
+      <div><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"><span>Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.</span></div>
+      <div><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"><span>Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span></div>
+    </div>
+  </footer>
+</div>
+<!-- Deferred: the page paints without them. They add the abbreviation tooltips (AC, HVDC...). -->
+<script src="../../shared.js?v=20261225" defer></script>
+<script src="../abbr.js" defer></script>
+<!-- The demos: the real tool, played live in frames (scenes.js). -->
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="../../guide-tex.js"></script>
+<script src="../../guide-live.js"></script>
+<script src="../../guide-shared.js"></script>
+<!--/email_off-->
+<script src="../../bmc.js" defer></script>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="adjiebrotot" data-description="Support me on Buy me a coffee!" data-message="Kept a conductor under 90 °C? Keep my coffee at 60!" data-color="#FF813F" data-position="Right" data-x_margin="16" data-y_margin="16"></script>
+</body>
+</html>
