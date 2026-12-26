@@ -116,14 +116,24 @@ export function makeMesh(G, o = {}) {
   // straight edges: trenches, layers of soil, the ground, plates
   const src = G.stacks.map(k => source(k, 0)), pseg = [];
   for (const q of G.polys || []) { const n = q.pts.length; let s = Infinity; for (let i = 0; i < n; i++) { const a = q.pts[i], b = q.pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 1e-9) s = Math.min(s, L); pseg.push([a[0], a[1], b[0], b[1]]); } for (let i = 0; i < n; i++) { const a = q.pts[i], b = q.pts[(i + 1) % n]; src.push({ h: q.h || s / 4, d: (x, y) => segDist(x, y, a[0], a[1], b[0], b[1]) }); } }
+  const key = new Map(), kk = (x, y) => Math.round(x * 1e6) + ',' + Math.round(y * 1e6), node = (x, y) => { const k = kk(x, y); let i = key.get(k); if (i === undefined) key.set(k, i = add(x, y)); return i; };
+  let lines = [...pseg, ...(G.segs || [])];
   for (const s of G.strips || []) {
-    const c = Math.cos(s.a || 0), t = Math.sin(s.a || 0), n = Math.max(6, Math.round(s.w / s.h)), at = (u, v) => [s.x + c * u - t * v, s.y + t * u + c * v], rows = [];
-    for (let j = 0; j <= s.m; j++) { const v = -s.t / 2 * Math.cos(Math.PI * j / s.m), row = []; for (let i = 0; i <= n; i++) row.push(add(...at(-s.w / 2 + s.w * i / n, v))); rows.push(row); }
-    chain([...rows[0], ...rows.slice(1, -1).map(r => r[n]), ...[...rows[s.m]].reverse(), ...rows.slice(1, -1).reverse().map(r => r[0])], true);
+    const c = Math.cos(s.a || 0), t = Math.sin(s.a || 0), n = Math.max(6, Math.round(s.w / s.h)), at = (u, v) => [s.x + c * u - t * v, s.y + t * u + c * v], rows = [], W = s.w / 2, V = s.t / 2;
+    const us = Array.from({ length: n + 1 }, (_, i) => -W + s.w * i / n), vs = Array.from({ length: s.m + 1 }, (_, j) => -V * Math.cos(Math.PI * j / s.m)), pin = (l, v) => { let b = 0; l.forEach((q, i) => { if (Math.abs(q - v) < Math.abs(l[b] - v)) b = i; }); if (Math.abs(l[b] - v) < 1e-7) return l[b]; if (b > 0 && b < l.length - 1 && !l.held?.has(l[b])) l[b] = v; else l.push(v); (l.held ||= new Set()).add(v); l.sort((p, q) => p - q); return v; };
+    // a line that runs into the plate stops at its face, where the plate gets a node
+    lines = lines.flatMap(q => {
+      const lo = (x, y) => [c * (x - s.x) + t * (y - s.y), -t * (x - s.x) + c * (y - s.y)], a = lo(q[0], q[1]), b = lo(q[2], q[3]), d = [b[0] - a[0], b[1] - a[1]]; let t0 = 0, t1 = 1;
+      for (const [p, v] of [[-d[0], a[0] + W], [d[0], W - a[0]], [-d[1], a[1] + V], [d[1], V - a[1]]]) { if (Math.abs(p) < 1e-15) { if (v < 0) return [q]; continue; } const r = v / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
+      if (t1 - t0 < 1e-12) return [q]; const out = [], cut = z => { let u = a[0] + d[0] * z, v = a[1] + d[1] * z; if (V - Math.abs(v) < 1e-9) { v = Math.sign(v) * V; u = pin(us, u); } else { u = Math.sign(u) * W; v = pin(vs, v); } return at(u, v); };
+      if (t0 > 1e-12) out.push([q[0], q[1], ...cut(t0)]); if (t1 < 1 - 1e-12) out.push([...cut(t1), q[2], q[3]]); return out;
+    });
+    s.n = us.length - 1; s.k = vs.length - 1; for (const v of vs) rows.push(us.map(u => node(...at(u, v))));
+    chain([...rows[0], ...rows.slice(1, -1).map(r => r[s.n]), ...[...rows[s.k]].reverse(), ...rows.slice(1, -1).reverse().map(r => r[0])], true);
     const a = at(-s.w / 2, 0), b = at(s.w / 2, 0), h = s.w / n; src.push({ h, d: (x, y) => segDist(x, y, a[0], a[1], b[0], b[1]) - s.t / 2 }); s.box = { c, t };
   }
   const sizeAt = (x, y) => { let h = hmax; for (const s of src) h = Math.min(h, s.h + g * Math.max(0, s.d(x, y))); return h; };
-  const segs = planar([...pseg, ...(G.segs || [])], 1e-6), key = new Map(), node = (x, y) => { const k = Math.round(x * 1e6) + ',' + Math.round(y * 1e6); let i = key.get(k); if (i === undefined) key.set(k, i = add(x, y)); return i; };
+  const segs = planar(lines, 1e-6);
   // the outer circle, with a node wherever a line meets it
   const ang = []; for (const [a, b] of segs) for (const [x, y] of [a, b]) if (Math.abs(Math.hypot(x - G.cx, y - G.cy) - R) < 1e-6) ang.push((Math.atan2(y - G.cy, x - G.cx) + TAU) % TAU);
   const na = Math.max(32, Math.ceil(TAU * R / hmax)), marks = [...ang]; for (let i = 0; i < na; i++) { const t = TAU * i / na; if (!marks.some(q => { const d = Math.abs(q - t); return Math.min(d, TAU - d) < 0.4 * TAU / na; })) marks.push(t); }

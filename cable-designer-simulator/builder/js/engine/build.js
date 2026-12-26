@@ -129,6 +129,8 @@ export function check(doc, P = place(doc)) {
     else if (ground && o.y - o.r > 1e-6 && s.type !== 'subsea') w(`${o.n} is above ground, so it is rated in open air.`, o.id);
     if (s.type !== 'air') for (const q of s.layers) if (Math.abs(o.y + q.d) < o.r) e(`${o.n} sits on the boundary between two soil layers.`, o.id);
   }
+  const metal = polys.filter(q => q.line || doc.parts.find(p => p.id === q.id)?.type === 'plate'), sides = q => q.line ? [q.line] : q.pts.map((a, i) => [a, q.pts[(i + 1) % q.pts.length]]), hit = ([a, b], [c, d]) => { const z = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return z(a, b, c) * z(a, b, d) < 0 && z(c, d, a) * z(c, d, b) < 0 || [[a, [c, d]], [b, [c, d]], [c, [a, b]], [d, [a, b]]].some(([p, [u, v]]) => sd(p[0], p[1], u, v) < 0.004); };
+  for (let i = 0; i < metal.length; i++) for (let j = i + 1; j < metal.length; j++) if (metal[i].id !== metal[j].id && sides(metal[i]).some(a => sides(metal[j]).some(b => hit(a, b))) && !out.some(f => f.ids[0] === metal[i].id && f.ids[1] === metal[j].id)) e(`${metal[i].n} and ${metal[j].n} touch. Leave a gap or make them one.`, metal[i].id, metal[j].id);
   if (s.type === 'subsea') for (const k of P) if (!k.duct && Math.abs(k.d) < k.De / 2 && k.d > -k.De / 2 + 1e-6) e(`${nm(k)} is half in the seabed. Lay it on top or bury it.`, k.id);
   if (s.type === 'tunnel') { const [, q] = tunnelPolys(s.tun); for (const k of P) if (!k.duct && !inPoly(q.pts, k.x, -k.d)) w(`${nm(k)} is outside the tunnel.`, k.id); }
   if (ground) for (const p of doc.parts) for (const q of partPolys(p)) if (q.role !== 'hole' && q.pts.some(v => v[1] > 1e-6)) e(`${p.name || 'A component'} rises above the ground.`, p.id);
