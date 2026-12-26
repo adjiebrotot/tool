@@ -5,6 +5,7 @@ import { grp } from './_lib.mjs';
 const keyed = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [(typeof v === 'boolean' ? 'c:' : 'v:') + k, v]));
 const state = (fields, offers, vars) => new Function('__persist.load(' + JSON.stringify({ __fields: keyed(Object.assign({ purchaseCost: '20,000', availableCash: '30,000', baseRf: '4.5', rateConvention: 'nominal', optTarget: 'netBenefit', inflationToggle: false, inflationRate: '2.5', offerPricing: false, currencySymbol: '$', chartMetric: 'wealth', optMetric: 'netBenefit' }, fields)),
   __extra: Object.assign({ scenarios: offers, active: 0 }, vars ? { optimise: { vars } } : {}) }) + ')');
+const step = (toPeriod, rate, to) => to ? { toPeriod, type: 'floating', rate, rateMin: rate, rateMax: to } : { toPeriod, type: 'fixed', rate };
 const loan = (name, financeRate, termPeriods, more) => Object.assign({ name, financeRate, termPeriods, freq: 'monthly', loanType: 'annuity' }, more);
 
 /* ---- The tool's arithmetic, by code of its own ---- */
@@ -15,18 +16,18 @@ function score(s, C, A, rf, conv, priced) {
   const m = PPY[s.freq], n = s.termPeriods, price = !priced ? C : s.priceType === 'amount' ? s.priceValue || C : C * (1 - (s.priceValue || 0) / 100), down = price * (s.downPaymentPct || 0) / 100, S = price - down;
   const share = s.feeType === 'pct', how = s.feeTreatment || 'upfront', f = s.feeAmt || 0, L = S <= 0 ? 0 : how === 'discount' && share ? S / (1 - f / 100) : how === 'upfront' ? S : S + (share ? S * f / 100 : f), fee = S <= 0 ? 0 : share ? (how === 'discount' ? L : S) * f / 100 : f, day = down + (how === 'upfront' ? fee : 0);
   if (day > A + 1e-9 || how === 'discount' && share && f >= 100) return null;
-  const per = y => conv === 'nominal' ? y / 100 / m : (1 + y / 100) ** (1 / m) - 1, band = i => (s.ratePeriods || []).find(p => i <= p.toPeriod), at = i => per(s.rateMode === 'schedule' && band(i) ? (band(i).rate ?? (band(i).rateMin + band(i).rateMax) / 2) : s.financeRate), k = s.ioPeriods || 0, R = [];
+  const per = y => conv === 'nominal' ? y / 100 / m : (1 + y / 100) ** (1 / m) - 1, band = i => (s.ratePeriods || []).find(p => i <= p.toPeriod), at = i => per(s.rateMode === 'schedule' && band(i) ? (band(i).type === 'floating' ? (band(i).rateMin + band(i).rateMax) / 2 : band(i).rate) : s.financeRate), k = s.ioPeriods || 0, R = [], named = i => s.paymentMode === 'schedule' ? s.paymentPeriods.find(p => i <= p.toPeriod).amount : s.knownPayment;
   let b = L, kr = null, interest = 0;
-  if (s.loanType === 'knownPayment') { kr = root(r => { let x = L; for (let i = 0; i < n; i++) x = x * (1 + r) - s.knownPayment; return x; }); }
+  if (s.loanType === 'knownPayment') { kr = root(r => { let x = L; for (let i = 1; i <= n; i++) x = x * (1 + r) - named(i); return x; }); }
   if (L > 0) for (let i = 1; i <= n; i++) {
     const r = kr ?? at(i), due = b * r, left = n - i + 1; let p;
     if (s.loanType === 'flat') p = L / n + L * r; else if (i === n) p = b + due;
-    else if (s.loanType === 'knownPayment') p = s.knownPayment; else if (s.loanType === 'bullet') p = 0; else if (s.loanType === 'interestOnly') p = i <= k ? due : pay(b, r, left); else if (s.loanType === 'deferred') p = i <= k ? 0 : pay(b, r, left);
+    else if (s.loanType === 'knownPayment') p = named(i); else if (s.loanType === 'bullet') p = 0; else if (s.loanType === 'interestOnly') p = i <= k ? due : pay(b, r, left); else if (s.loanType === 'deferred') p = i <= k ? 0 : pay(b, r, left);
     else p = pay(b, r, left, s.loanType === 'balloon' ? L * s.residualPct / 100 : 0);
     const it = s.loanType === 'flat' ? L * r : due; interest += it; b += it - p; R.push(p);
   }
   const g = (1 + rf / 100) ** (1 / m), end = R.reduce((w, p) => w * g - p - (s.adminFee || 0), A - day) * (R.length ? 1 : g ** n), cash = (A - C) * g ** n;
-  return { name: s.name, nb: end - cash, end, interest, years: n / m, price };
+  return { name: s.name, nb: end - cash, end, interest, years: n / m, price, type: s.loanType, L, R, k, r1: kr ?? at(1) };
 }
 
 export default {
@@ -53,12 +54,23 @@ export default {
     dropped: { code: state({ purchaseCost: '9,000', availableCash: '9,500' }, [loan('Bank loan', 3, 24), loan('Big deposit', 6, 24, { downPaymentPct: 90, feeAmt: 2000 }), loan('All of it a fee', 6, 24, { feeAmt: 100, feeType: 'pct', feeTreatment: 'discount' }), loan('Twelve small ones', 6, 12, { loanType: 'knownPayment', knownPayment: 700 })]) },
     // Nine offers of every length, two with one name, one with a long name, ranked by interest.
     many: { code: state({ optTarget: 'lowestInterest', baseRf: '7' }, [loan('Bank', 6, 60), loan('Bank', 8, 36), loan('Credit union member loan with a repayment every fortnight', 5.5, 130, { freq: 'fortnightly' }), loan('Weekly plan', 9, 104, { freq: 'weekly', adminFee: 1 }), loan('Once a year', 6.5, 5, { freq: 'yearly' }), loan('Flat', 4, 48, { loanType: 'flat' }), loan('Fee in the loan', 5, 60, { feeAmt: 3, feeType: 'pct', feeTreatment: 'capitalise' }), loan('Fee held back', 5, 60, { feeAmt: 3, feeType: 'pct', feeTreatment: 'discount' }), loan('Short and dear', 9, 6)]) },
+    // Loan types at the ends of their settings: a holiday to the very end, no interest-only period, no residual, one payment.
+    ends: { code: state({ rateConvention: 'ear' }, [loan('Nothing until the end', 6, 24, { loanType: 'deferred', ioPeriods: 24 }), loan('No interest-only period', 6, 24, { loanType: 'interestOnly', ioPeriods: 0 }), loan('No residual', 6, 24, { loanType: 'balloon', residualPct: 0 }), loan('One payment', 6, 1, { freq: 'yearly', loanType: 'flat' })]) },
+    // Rates that move, one of them floating, in every type that can take them.
+    moving: { code: state({ rateConvention: 'ear', purchaseCost: '400,000', availableCash: '900,000' }, [loan('Fixed, then floating', 5.8, 360, { rateMode: 'schedule', ratePeriods: [step(24, 5.8), step(360, 5, 8.5)] }), loan('Interest first', 6, 120, { loanType: 'interestOnly', ioPeriods: 24, rateMode: 'schedule', ratePeriods: [step(12, 6), step(120, 7)] }), loan('Residual', 6, 60, { loanType: 'balloon', residualPct: 30, rateMode: 'schedule', ratePeriods: [step(12, 0), step(60, 6)] }), loan('Later', 9, 36, { loanType: 'deferred', ioPeriods: 6, rateMode: 'schedule', ratePeriods: [step(12, 4, 6), step(36, 9)] }), loan('At the end', 5, 24, { loanType: 'bullet', rateMode: 'schedule', ratePeriods: [step(12, 5), step(24, 6)] })]) },
+    mixed: { code: state({ rateConvention: 'ear' }, [loan('Three months off', 6, 24, { loanType: 'deferred', ioPeriods: 3 }), loan('None off', 6, 24, { loanType: 'deferred', ioPeriods: 0 }), loan('All off', 6, 24, { loanType: 'deferred', ioPeriods: 24 }), loan('First month', 6, 24, { loanType: 'interestOnly', ioPeriods: 1 }), loan('Stepped', 0, 12, { loanType: 'knownPayment', knownPayment: 1000, paymentMode: 'schedule', paymentPeriods: [{ toPeriod: 6, amount: 1500 }, { toPeriod: 12, amount: 2000 }] })]) },
+    // All seven types at once, each with a part of its own in section 2: the longest contents there can be.
+    seven: { code: state({ inflationToggle: true, purchaseCost: '40,000', availableCash: '90,000' }, [loan('Bank', 6, 48), loan('Flat', 4, 48, { loanType: 'flat', downPaymentPct: 10 }), loan('Interest first', 6, 48, { loanType: 'interestOnly', ioPeriods: 12 }), loan('Residual', 6, 48, { loanType: 'balloon', residualPct: 20, feeAmt: 2, feeType: 'pct', feeTreatment: 'discount' }), loan('Store plan', 0, 48, { loanType: 'knownPayment', knownPayment: 950 }), loan('At the end', 6, 48, { loanType: 'bullet' }), loan('Later', 6, 48, { loanType: 'deferred', ioPeriods: 12, feeAmt: 300, feeTreatment: 'capitalise' })]) },
+    // Every type with no interest in it.
+    free: { code: state({}, [loan('Equal parts', 0, 10), loan('Interest first', 0, 24, { loanType: 'interestOnly', ioPeriods: 6 }), loan('Residual', 0, 24, { loanType: 'balloon', residualPct: 50 }), loan('Later', 0, 24, { loanType: 'deferred', ioPeriods: 6 }), loan('At the end', 0, 12, { loanType: 'bullet' })]) },
     // One short loan, in today's money.
     today: { code: state({ inflationToggle: true, purchaseCost: '1,200', availableCash: '3,000', inflationRate: '6' }, [loan('Twenty weekly payments', 0, 20, { freq: 'weekly', feeAmt: 15 })]) },
     // Optimise: one setting that turns the answer over, two at once, and one that is a list.
     'sweep-one': { code: state({}, [loan('Dealer loan', 6, 48, { feeAmt: 250 })], [{ key: 'financeRate', start: 0, end: 10, steps: 21 }]) },
     'sweep-two': { code: state({ availableCash: '25,000' }, [loan('Dealer loan', 4, 36, { downPaymentPct: 10 })], [{ key: 'financeRate', start: 2, end: 8, steps: 7 }, { key: 'term', start: 12, end: 72, steps: 6 }]) },
-    'sweep-fee': { code: state({}, [loan('Dealer loan', 6, 48, { feeAmt: 3, feeType: 'pct' })], [{ key: 'feeTreatment', start: 0, end: 0, steps: 3, pick: ['upfront', 'capitalise', 'discount'] }]) }
+    'sweep-fee': { code: state({}, [loan('Dealer loan', 6, 48, { feeAmt: 3, feeType: 'pct' })], [{ key: 'feeTreatment', start: 0, end: 0, steps: 3, pick: ['upfront', 'capitalise', 'discount'] }]) },
+    'sweep-residual': { code: state({ baseRf: '7' }, [loan('Dealer loan', 6, 48, { loanType: 'balloon', residualPct: 0, feeAmt: 200, feeTreatment: 'capitalise' })], [{ key: 'residualPct', start: 0, end: 40, steps: 21 }]) },
+    'sweep-holiday': { code: state({}, [loan('Dealer loan', 6, 24, { loanType: 'deferred', ioPeriods: 0 })], [{ key: 'ioPeriods', start: 0, end: 24, steps: 5 }]) }
   },
   // The state, and the comparison table as the report prints it: a column for each offer.
   take: () => {
@@ -73,6 +85,17 @@ export default {
     const all = E.scenarios.map(s => score(s, C, A, rf, F.rateConvention, F.offerPricing)), ok = all.filter(Boolean), real = F.inflationToggle ? y => (1 + num(F.inflationRate) / 100) ** -y : () => 1;
     ok.forEach(r => { r.nb *= real(r.years); if (Math.abs(r.nb) < 0.006) r.nb = 0; r.end *= real(r.years); });
     const M = v => { const a = Math.abs(v), d = C < 10000 || (a >= 0.005 && a < 10) ? 2 : 0; return (v < 0 && +a.toFixed(d) ? '−' : '') + F.currencySymbol + grp(a, d); };
+    /* Section 2: a part for each loan type on the board and none for the others, with one offer's own figures in it. */
+    const LOAN = { annuity: 'Amortizing loan', flat: 'Flat-rate loan', interestOnly: 'Interest-only loan', balloon: 'Balloon loan', knownPayment: 'Known repayment', bullet: 'Bullet loan', deferred: 'Deferred start' };
+    const lent = (E.optimise ? [all[E.active]] : ok).filter(r => r && r.R.length), P = v => F.currencySymbol + grp(v, v < 100000 ? 2 : 0);
+    Object.entries(LOAN).forEach(([t, title]) => {
+      const own = lent.filter(r => r.type === t), x = own.find(r => Math.abs(r.interest) > 0.005) || own[0];
+      if (!x) return out.push([2, 'no part on a type that is not used: ' + title, new RegExp('^(?!.*' + title + ')', 's')]);
+      const n = x.R.length, last = x.R[n - 1], after = x.R[Math.min(x.k, n - 1)];
+      out.push([2, 'a part on ' + title, title], [2, 'what ' + x.name + ' borrows', 'borrows ' + F.currencySymbol + grp(x.L, Math.abs(x.L - Math.round(x.L)) < 0.005 ? 0 : 2)]);
+      ({ interestOnly: [x.R[0], after], balloon: [x.R[0], last], bullet: [last], deferred: [after] }[t] || [x.R[0]]).filter(v => v > 0.005).forEach(v => out.push([2, 'a repayment of ' + x.name, P(v)]));
+      if (Math.abs(x.r1) > 1e-9 && x.r1 > 0 && x.years !== n) out.push([2, 'the rate for one period of ' + x.name, grp(x.r1 * 100, 6).replace(/\.?0+$/, '') + '% a ']);
+    });
     if (E.optimise) { // one offer, tested: every row of a one-setting table is worked out again
       const V = E.optimise.vars, s = E.scenarios[E.active], v = V[0], K = { fee: { 'Paid upfront': 'upfront', 'Added to the loan': 'capitalise', 'Deducted from the advance': 'discount' } }.fee;
       if (V.length === 1) tested.forEach(r => cell('the Net Benefit at ' + r[0], r[1], M(score(Object.assign({}, s, { [v.key]: K[r[0]] || parseFloat(r[0]) }), C, A, rf, F.rateConvention, F.offerPricing).nb)));
