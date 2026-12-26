@@ -1,0 +1,29 @@
+[
+ {
+  "quick": "crossing",
+  "why": "a crossing, and a circuit bonded at both ends",
+  "date": "2026-12-26",
+  "hash": "#open=design&s=zbVXbjts2EP0V4zyzhijFTsq3dJuHAEFRwL0BQR5oibIZS6JCUvZuDP9UP6FfVsxQl_VmX4ShSA7nXDi8IkBdUdHnDCUFOt0aKMgiX53-Wrmz8Su9CtHodtXb3kCg1PvGBKjP1xeL__n0-4fVtshWbfvfv6uHgdY6T0ulQHgKUNAlBP6EkkVOkx2d2-oIhZKWa2801LbIBMJR95Q7RK-7ylQQVGWRrQuBykJlAj7PoLqhaQT0FJzCHPUpuglETnVFTNuObp4pw_hfrjf3M7YLS3GPDSOndRtaaPr5mKi7KZy3C5TnKQr2MIdzlWG_nLNUUNxXcNm_XnObdjwxPZ3rqLJnHHZQ24zJkgKNfqJhxrVna3kjYp9t1w3GqXcsFtRGoLexPELlmztIein568LMxMuLGvncK4LpoaIfjMBB97yqtk0zpdybhrbeKKpeB6t9-yPaeHFQtW6CEagbqmMcLNg3AheotyQW1yI3REI7zGi6WZbGBbKmNSVuAl9PP4Ir1ptX1SWglusrpykzSzz_mq3yYWGwgsJJUva-gcLxLIv8p22RlQNuXwRK68vBxnTJakccJKCcLd9kAo9MVUXS_SzQ9Sz3IUAx0N7xFc0FnK-Mh8L7Xx5AWDUT3bqK5W97CHwcN-2gZEZqNPXkiMGfZ0R711HZexeP5DjbkV0-SyGF_ML31VNK821gU9HdTsr3bmZg7BcPCd5KTt1kYoN5KSVz0GvPBFDu0nTmmQ32g7fcEWqqXCC-tz75Ne6cbaDyyUUyiZWzC4wf81X-abZMfPA2pjT-6H6lmZzkDoOvyRXBQeC445Gk_67Rnrm_WOIjE9D74PyeKHsjYFq60SxK64aObFR7w0YauN1NjY00Bru0EDjy96LpbmTrfKmervGsdrRdwnbm4SfWjfrbjtqmTBA4ztZvCTnHnDiSCVIDKL0LwXaHuxa-e97hT4wM42hR8vvkOUnm4CtE1-1OwhduzUa7juahcxuTPFeQ5_6AkoSosnr8w413m7B87ELS9e-kUJeeEkKyGd3ymNwS4lBxyxlrT86uNL06pFqkTkTvSlNno7npbRvb7tEN5I0ttSfeHm3LktEtlkT83O7rOQpLRzapqX6DQmsqO7QQ-A3qzTuBAwtKiprakovpbbPfTcrrWO9MUgd_pAJvt9vtfw",
+  "circuits": 1,
+  "parts": 0,
+  "crossings": 1,
+  "study": "amp",
+  "amps": [
+   690.4
+  ]
+ },
+ {
+  "quick": "trench33",
+  "why": "a backfill, three-core cables, dry soil, a daily load and a heat source",
+  "date": "2026-12-26",
+  "hash": "#open=design&s=z3VZdjts2EL6K8D1zDcpaZzd8S7YpGiAoCmzbFAj2gaboNWNJVEjKXnfhc-QePUJ7sWKGkuwt0h6gL15K1Px838x8s8-IUM-o6WcPVQp0urVQqKpi92uRtsHaK-ODLVxX6CIF25ktBIxeNzZCfXp-afDbh5_eFVXx19eikrJo2z__KO4G-t4H-rwSiMcIBW0g8AtUVdFdR-FbnaBg6GsdrIaqpBSIW92Te-PbXpsEQbku5eJaoHZQUiAsJVQ3NI2Ang67OJ_6fDoJJPb0jJTNtn6-MXF6v7h9eeO6eM7tqektBH13K2D7OUbS3XScbQXMfjpF9zgf5xTj-hzkX8Mf1t9OuM0WR6aGcYlL_jqoV5KZKgUafWR79l-eiNIL4853IyYObnyAWgn0Lpkt1HL1ApI-p_z5TMtEyj9y5LjPiLaHSmGwAo-65682rmkml2vbkOmJTvUIdvnSkQ7tRcIxWdtQwIOH2ugmWoFNQ4mMDx3UbcXgq0W5EjhA3SxWYz4lN1U7zIi6uTSNj9SZzhqcBD7vLgDuTUZYvajPucSE1nGSZrqyc53nV3O_vDvTWENhV5L3voFCu6-qq-qpktIMOD0IGBfM4FKetI0nJjJadrdcSYEnqCu5WDJiubhdCXQ9F_4xQq0Ibu95VpcCPtQ2QOHN2zsQYs2Ut74mZnXbQ-D9aHQPVUqqS7OZemMI-xnW2neU-9onkoPWddQ4n0pRivKBpzaQS_tl0FQsmvDcA72faRiF43traxuKclKViRHmxpQ4if9A_j8Avvw28CXXv9dhLP7Y_jw7s4u32uzGN088WjMVBzq8FtjS3-tpjDOcPVNSh-M8M32ak-PofaZ9jLm1TPsY8werUxH9EIzlonEVblaXdaidJpGmScsMf4TAz1CvpcBHqGs5CmtWjPddzEqTQ2fg0djOXoz9egjO1hDYUJkE0hsXslW6966hcCPGkoZ9xNjoow3E38OIN9ci3QWXsp-w9d_RxZKs4hA2JAHRQ2B7z08kIdE3OnC6B0fVlwJ6HX1YM7kCtiUJZ75bP3SkGZtgWRYH3m3zFnOBpOTAm3DLvwdNYsh9nNPPui2niibXZXB7fvzAXUrb7J52ZJkh8Fkubgg4n9lxopbPmm-Cj9F1jyMXMQ01q_OO8aDWR9qsmnYz4U0k2pWkGZBj1_g9eSsXlLgfiNRXpORsnlzLYEnrSkp53oyb-RTPy8vmDfSFBM_Wbmgh8CPU9a3AI1NBXNiNowagfwHc7zb79cyULGnZPVGCp9Pp9Dc",
+  "circuits": 2,
+  "parts": 2,
+  "crossings": 0,
+  "study": "day",
+  "amps": [
+   408.8,
+   378.4
+  ]
+ }
+]

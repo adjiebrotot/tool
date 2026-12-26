@@ -34,7 +34,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
 | `edit` `draw` | The cable editor, and both drawings measured against the numbers typed |
 | `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
-| `files` `links` | Save, open, Share and AI links bring back the same design and ampacity |
+| `files` `links` | Save, open, Share and AI links bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
 | `phone` | 390 px wide |
 | `starts1` to `starts3` | Every Quick start, solved |
 
