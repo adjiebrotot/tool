@@ -31,9 +31,9 @@ export function createResults(app, box) {
     out.push(standard(o, ci, amp)); const k0 = K.reduce((a, b) => b.Tc > a.Tc ? b : a);
     // sheath volts, earth conductors and the like
     const sh = K.filter(k => k.sh.length); if (sh.length && !c.dc) { const single = d.circuits[ci].bond !== 'both'; out.push(sec(single ? 'Sheath voltage' : 'Sheath current', null, table(['Cable', single ? 'V/km' : 'A', single ? 'V/km per 100 A' : '% of conductor'], sh.map(k => { const q = k.sh.reduce((a, b) => (single ? b.E > a.E : b.I > a.I) ? b : a), v = single ? q.E : q.I; return [nm(all.indexOf(k)), n1(v), n1(v / (k.I || 1) * 100)]; })))); }
-    const E = o.el.filter((q, i) => all[i].ci === ci && q.max > 0), lim = k0.lim.E; if (E.length) out.push(sec('Electric field', null, table(['Cable', 'At conductor', 'At screen', 'Peak'], E.map(q => [nm(o.el.indexOf(q)), show(q.inner, 2), show(q.outer, 2), show(q.max, 2)])), h('div', { class: 'cds-sec-s', text: 'kV/mm' + (lim ? '. The limit is ' + lim + (Math.max(...E.map(q => q.max)) > lim ? ', which is exceeded.' : '.') : '.') + (E.some(q => q.inv) ? ' The hot side carries less field than the cool side.' : '') })));
+    const E = o.el.filter((q, i) => all[i].ci === ci && q.max > 0), lim = k0.lim.E; if (E.length) out.push(sec('Electric field, kV/mm', null, table(['Cable', 'At conductor', 'At screen', 'Peak'], E.map(q => [nm(o.el.indexOf(q)), show(q.inner, 2), show(q.outer, 2), show(q.max, 2)])), fieldNote(lim, E)));
     const pts = o.rep.parts.filter(p => p.W > 0.005 || p.I > 0.5); if (pts.length) out.push(sec('Metal around the cables', null, table(['Part', 'W/m', 'A', '°C'], pts.map(p => [p.name, show(p.W, 2), n1(p.I), n1(p.T)]))));
-    if (o.rep.air.length) out.push(sec('Air inside', null, table(['Space', '°C'], o.rep.air.map(a => [a.name, n1(a.T)]))));
+    if (o.rep.air.length) out.push(sec('Air inside', null, table(['Space', '°C'], o.rep.air.map(a => [a.name.replace(/^Inside /, ''), n1(a.T)]))));
     out.push(ground(o)); box.replaceChildren(...out.filter(Boolean));
   }
   function limit(o, c, ci, amp, cross) {
@@ -41,6 +41,7 @@ export function createResults(app, box) {
     if (!amp) return c.Tc > lim.c + 0.05 ? `${who(o.rep.cables.findIndex(k => k.id === c.hot))} is over its ${lim.c} °C limit by ${(c.Tc - lim.c).toFixed(1)} °C.` : `Nothing: ${(lim.c - c.Tc).toFixed(1)} °C is left below the ${lim.c} °C limit.`;
     const L = c.limit; if (cross < 1) return `The crossing, which takes ${((1 - cross) * 100).toFixed(1)}% off.`; if (!L) return '–'; const k = o.rep.cables[L.i]; return L.kind === 'c' ? `The conductor of ${who(L.i)} reaches ${k.lim.c} °C first.` : L.kind === 's' ? `The jacket of ${who(L.i)} reaches ${k.lim.s} °C first.` : `The conductor of ${who(L.i)} comes first.`;
   }
+  function fieldNote(lim, E) { const t = [lim ? `The limit is ${lim}${Math.max(...E.map(q => q.max)) > lim ? ', which is exceeded' : ''}.` : '', E.some(q => q.inv) ? 'Hot insulation conducts, so the field moves to its cool side.' : ''].filter(Boolean).join(' '); return t ? h('div', { class: 'cds-sec-s', style: 'padding-top:5px', text: t }) : null; }
   /* The same layout by the formulas of IEC 60287. */
   function standard(o, ci, amp) {
     const s = o.std; if (!s) return null; if (!s.ok) return sec('Beside IEC 60287', s.why); const a = s.cables.filter((_, i) => o.rep.cables[i].ci === ci), b = o.rep.cables.filter(k => k.ci === ci), hot = b.reduce((m, k, i) => k.Tc > b[m].Tc ? i : m, 0), p = b[hot], q = a[hot], If = o.rep.circuits[ci].I, Is = s.circuits[ci].I, row = (n, x, y, dp, f = 1) => [n, show(x * f, dp), show(y * f, dp), Number.isFinite(y) && Math.abs(y) > 1e-9 ? pc((x / y - 1) * 100) : '–'];

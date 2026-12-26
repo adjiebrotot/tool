@@ -125,7 +125,7 @@ function ask() {
   const key = show1 + v + app.stale + (r ? r.text : '') + (app.failed || '') + (show1 === 'bad' ? bad.map(b => b.msg).join() : ''); const sim = $('cdsSim'); sim.classList.toggle('needs-run', !empty && !app.fresh() && !r); if (key === askKey) { if (r) askBox.querySelector('i').style.width = r.frac * 100 + '%'; return; } askKey = key; askBox.hidden = !show1; if (!show1) return;
   const go = (t, f, c) => h('button', { type: 'button', class: c || 'btn-primary', onclick: f }, t), T = t => h('div', { class: 'cds-ask-t', text: t }), P = t => h('div', { class: 'cds-ask-s', text: t });
   askBox.replaceChildren(...(show1 === 'run' ? [T(r.text + '…'), h('div', { class: 'cds-bar' }, h('i', { style: 'width:' + r.frac * 100 + '%' })), go('Cancel', () => stop(), 'btn-secondary')]
-    : show1 === 'press' ? [T(app.stale ? 'The layout changed' : 'Press Simulate to see ' + want), P(app.stale ? 'Press Simulate to update ' + want + '.' : 'The drawing stays editable. Any change asks for a new run.'), go('▶ Simulate', app.simulate)]
+    : show1 === 'press' ? [T(app.stale ? 'The layout changed' : 'Press Simulate to see ' + want), app.stale ? P('Press Simulate to update ' + want + '.') : null, go('▶ Simulate', app.simulate)]
     : show1 === 'empty' ? [T('Nothing laid yet'), P('Take a cable from the left, or start from a ready layout.'), go('Quick start', () => app.openStart())]
     : show1 === 'fail' ? [T(app.failed), go('Try again', app.simulate)] : [T('Fix this before a run'), h('ul', null, bad.slice(0, 6).map(f => h('li', null, app.findingRow(f)))), bad.length > 6 ? P('And ' + (bad.length - 6) + ' more, under Simulation.') : null]).filter(Boolean));
 }

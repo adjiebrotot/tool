@@ -458,3 +458,4 @@ body.cds-modal-open { overflow: hidden; }
 .cds-xt.is-b { font-size: 12.5px; fill: var(--text); }
 .cds-xt.is-n { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .cds-sim.needs-run:not(:disabled) { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.cds-insp .cds-fold > summary + * { border-top: 0; }
