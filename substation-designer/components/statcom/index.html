@@ -129,7 +129,7 @@
       "name": "How much space does a 100 Mvar STATCOM need?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "About 45 × 17 m at 132 kV, with its coupling transformer and in a building. In containers it is 50 × 15 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter."
+        "text": "About 52 × 20 m at 132 kV, with its coupling transformer and in a building. In containers it is 53 × 15 m. The MV yard and the reactors stand between the transformer and the converter, and fill more than the 10 m IEC 61936-1 asks for with 42700 L of oil."
       }
     },
     {
@@ -137,7 +137,7 @@
       "name": "Does a STATCOM always need a transformer?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 26 to a branch, where the ±100 Mvar one behind its transformer has 18."
+        "text": "No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 25 to a branch, where the ±100 Mvar one behind its transformer has 17."
       }
     },
     {
@@ -206,8 +206,8 @@
       <div class="cmp-what">
         <div class="cmp-prose">
           <p>A STATCOM (static synchronous compensator) makes a voltage of its own behind a reactor. When that voltage is higher than the grid's, it gives reactive power. When it is lower, it takes it. It gives and takes the same Mvar, so one rated ±100 Mvar has a range of 200 Mvar.</p>
-          <p>The plant stands in one line from the bay back. First the coupling transformer in its bund, which brings the grid voltage down to between 8 and 36 kV. Then the MV yard behind a fence, with arresters, voltage transformers, a disconnector, and the resistors that charge the converter before its breaker bypasses them. Then the phase reactors, the wall they enter through on six bushings, the converter, and the coolers at the back.</p>
-          <p>The converter is a delta. Between each two phases hangs one branch: half a reactor, a string of cells, and the other half of the reactor. A cell is a bridge of IGBTs with its own capacitor, and together the cells of a branch build the voltage in small steps. The model stacks them in racks on insulators: 18 to a branch at 22 kV, 28 at 36 kV. A wave made of that many steps needs no harmonic filter, so none is drawn.</p>
+          <p>The plant stands in one line from the bay back. First the coupling transformer in its bund, which brings the grid voltage down to between 8 and 69 kV. Then the MV yard behind a fence, with arresters, voltage transformers, a disconnector, and the resistors that charge the converter before its breaker bypasses them. Then the phase reactors, the wall they enter through on six bushings, the converter, and the coolers at the back.</p>
+          <p>The converter is a delta. Between each two phases hangs one branch: half a reactor, a string of cells, and the other half of the reactor. A cell is a bridge of IGBTs with its own capacitor, and together the cells of a branch build the voltage in small steps. The model stacks them in racks on insulators: 17 to a branch at 22 kV, 38 at 52 kV, two of them spare. A wave made of that many steps needs no harmonic filter, so none is drawn.</p>
           <p>The reactors have no iron core, so their field spreads into the space around them and heats any closed loop of steel. The fence beside them therefore has links of glass fibre, and the coils stand 1.7 diameters apart. Deionised water cools the cells and gives its heat to the dry coolers outdoors, which always number one more than the losses need.</p>
         </div>
         <aside class="cmp-sld" aria-label="Single line diagram symbol">
@@ -236,7 +236,7 @@
           <h2 id="dl-h">Download</h2>
           <div class="cmp-field"><span class="cmp-l" id="cmpVarL">Type</span><div class="seg-group seg-fill cmp-seg" role="group" aria-labelledby="cmpVarL"><button type="button" class="seg-btn active" data-variant="building" aria-pressed="true">In a building</button><button type="button" class="seg-btn" data-variant="containers" aria-pressed="false">In containers</button></div></div>
           <label class="cmp-field"><span class="cmp-l">Size</span><select id="cmpSize"><option value="20mvar-33kv">±20 Mvar 33 kV</option><option value="100mvar-132kv" selected>±100 Mvar 132 kV</option><option value="150mvar-220kv">±150 Mvar 220 kV</option><option value="300mvar-400kv">±300 Mvar 400 kV</option></select></label>
-          <p class="cmp-dims" id="cmpDims" aria-live="polite">44.77 × 17.15 × 7.99 m (L × W × H)</p>
+          <p class="cmp-dims" id="cmpDims" aria-live="polite">52.42 × 19.55 × 7.83 m (L × W × H)</p>
           <div class="cmp-btns">
             <button class="btn-primary" type="button" data-get="dxf">⬇ DXF drawing</button>
             <button class="btn-theme" type="button" data-get="dxf3d">⬇ 3D DXF</button>
@@ -258,18 +258,18 @@
       <p class="gd-sub">Overall size, foundations and bund included, and the figures it is drawn from.</p>
 <details class="cmp-fold" open><summary>In a building</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Converter bus voltage <span class="th-unit">kV</span></th><th scope="col">Transformer oil <span class="th-unit">L</span></th><th scope="col">Dry coolers</th><th scope="col">Branch spacing <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">±20 Mvar 33 kV</th><td data-l="L × W × H, m">34.41 × 17.15 × 7.65</td><td data-l="Converter bus voltage, kV">8</td><td data-l="Transformer oil, L">13,800</td><td data-l="Dry coolers">2</td><td data-l="Branch spacing, m">4.2</td></tr>
-<tr><th scope="row">±100 Mvar 132 kV</th><td data-l="L × W × H, m">44.77 × 17.15 × 7.99</td><td data-l="Converter bus voltage, kV">22</td><td data-l="Transformer oil, L">42,700</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.2</td></tr>
-<tr><th scope="row">±150 Mvar 220 kV</th><td data-l="L × W × H, m">47.76 × 17.15 × 8.72</td><td data-l="Converter bus voltage, kV">27.5</td><td data-l="Transformer oil, L">73,400</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.2</td></tr>
-<tr><th scope="row">±300 Mvar 400 kV</th><td data-l="L × W × H, m">57.07 × 18.05 × 10.78</td><td data-l="Converter bus voltage, kV">36</td><td data-l="Transformer oil, L">152,900</td><td data-l="Dry coolers">5</td><td data-l="Branch spacing, m">4.2</td></tr>
+<tr><th scope="row">±20 Mvar 33 kV</th><td data-l="L × W × H, m">40.91 × 19.55 × 7.65</td><td data-l="Converter bus voltage, kV">8</td><td data-l="Transformer oil, L">13,800</td><td data-l="Dry coolers">2</td><td data-l="Branch spacing, m">5</td></tr>
+<tr><th scope="row">±100 Mvar 132 kV</th><td data-l="L × W × H, m">52.42 × 19.55 × 7.83</td><td data-l="Converter bus voltage, kV">22</td><td data-l="Transformer oil, L">42,700</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">5</td></tr>
+<tr><th scope="row">±150 Mvar 220 kV</th><td data-l="L × W × H, m">57.29 × 19.55 × 8.72</td><td data-l="Converter bus voltage, kV">33</td><td data-l="Transformer oil, L">73,400</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">5</td></tr>
+<tr><th scope="row">±300 Mvar 400 kV</th><td data-l="L × W × H, m">59.17 × 19.55 × 10.78</td><td data-l="Converter bus voltage, kV">52</td><td data-l="Transformer oil, L">152,900</td><td data-l="Dry coolers">5</td><td data-l="Branch spacing, m">5</td></tr>
 </tbody></table></div>
 </details>
 <details class="cmp-fold"><summary>In containers</summary>
 <div class="gd-table-wrap cmp-scroll"><table class="gd-table cmp-sizes"><thead><tr><th scope="col">Size</th><th scope="col">L × W × H <span class="th-unit">m</span></th><th scope="col">Converter bus voltage <span class="th-unit">kV</span></th><th scope="col">Transformer oil <span class="th-unit">L</span></th><th scope="col">Dry coolers</th><th scope="col">Branch spacing <span class="th-unit">m</span></th></tr></thead><tbody>
-<tr><th scope="row">±20 Mvar 33 kV</th><td data-l="L × W × H, m">29.3 × 14.47 × 6.14</td><td data-l="Converter bus voltage, kV">8</td><td data-l="Transformer oil, L">13,800</td><td data-l="Dry coolers">2</td><td data-l="Branch spacing, m">3.6</td></tr>
-<tr><th scope="row">±100 Mvar 132 kV</th><td data-l="L × W × H, m">50.07 × 15.27 × 7.54</td><td data-l="Converter bus voltage, kV">22</td><td data-l="Transformer oil, L">42,700</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.4</td></tr>
-<tr><th scope="row">±150 Mvar 220 kV</th><td data-l="L × W × H, m">53.06 × 15.27 × 8.72</td><td data-l="Converter bus voltage, kV">27.5</td><td data-l="Transformer oil, L">73,400</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.4</td></tr>
-<tr><th scope="row">±300 Mvar 400 kV</th><td data-l="L × W × H, m">62.37 × 18.05 × 10.78</td><td data-l="Converter bus voltage, kV">36</td><td data-l="Transformer oil, L">152,900</td><td data-l="Dry coolers">5</td><td data-l="Branch spacing, m">4.4</td></tr>
+<tr><th scope="row">±20 Mvar 33 kV</th><td data-l="L × W × H, m">31.51 × 14.47 × 6.08</td><td data-l="Converter bus voltage, kV">8</td><td data-l="Transformer oil, L">13,800</td><td data-l="Dry coolers">2</td><td data-l="Branch spacing, m">3.6</td></tr>
+<tr><th scope="row">±100 Mvar 132 kV</th><td data-l="L × W × H, m">53.42 × 15.27 × 7.54</td><td data-l="Converter bus voltage, kV">22</td><td data-l="Transformer oil, L">42,700</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.4</td></tr>
+<tr><th scope="row">±150 Mvar 220 kV</th><td data-l="L × W × H, m">58.29 × 15.27 × 8.72</td><td data-l="Converter bus voltage, kV">33</td><td data-l="Transformer oil, L">73,400</td><td data-l="Dry coolers">3</td><td data-l="Branch spacing, m">4.4</td></tr>
+<tr><th scope="row">±300 Mvar 400 kV</th><td data-l="L × W × H, m">72.67 × 18.05 × 10.78</td><td data-l="Converter bus voltage, kV">52</td><td data-l="Transformer oil, L">152,900</td><td data-l="Dry coolers">5</td><td data-l="Branch spacing, m">4.4</td></tr>
 </tbody></table></div>
 </details>
     </section>
@@ -283,7 +283,7 @@
 <tr><th scope="row">Grid voltage</th><td data-l="Default">132 kV</td><td></td></tr>
 <tr><th scope="row">Coupling transformer</th><td data-l="Default">Its own</td><td><dl class="cmp-opts"><div><dt>None</dt><dd>The converter works at the yard's voltage, up to about 69 kV.</dd></div></dl></td></tr>
 <tr><th scope="row">HV connection</th><td data-l="Default">Open</td><td><dl class="cmp-opts"><div><dt>Cable</dt><dd>Into a cable box on its transformer.</dd></div></dl></td></tr>
-<tr><th scope="row">Converter bus voltage</th><td data-l="Default">22 kV</td><td>Sets the cells in series and the MV clearances. 8 to 36 kV is usual.</td></tr>
+<tr><th scope="row">Converter bus voltage</th><td data-l="Default">22 kV</td><td>Sets the cells in series and the MV clearances. 8 to 60 kV is usual.</td></tr>
 <tr><th scope="row">Converter in</th><td data-l="Default">Building</td><td><dl class="cmp-opts"><div><dt>Containers</dt><dd>One for each branch of the delta.</dd></div></dl></td></tr>
 <tr><th scope="row">Phase reactors</th><td data-l="Default">15 %</td><td>On the converter's rating. Sets the size of the coils.</td></tr>
 <tr><th scope="row">Reactor halves</th><td data-l="Default">One on the other</td><td>Each branch has half its reactor at either end.</td></tr>
@@ -292,9 +292,9 @@
 <tr><th scope="row">Transformer oil</th><td data-l="Default">42,700 L</td><td>Sets the fire separation G and the bund.</td></tr>
 <tr><th scope="row">Transformer to converter</th><td data-l="Default">Fire separation G</td><td><dl class="cmp-opts"><div><dt>Fire separation G</dt><dd>G is 10 m for its oil (IEC 61936-1).</dd></div><div><dt>Fire wall</dt><dd>The wall with the bushings, higher than the roof and wider than the hall.</dd></div></dl></td></tr>
 <tr><th scope="row">Fire walls</th><td data-l="Default">None</td><td>Needed at an end closer to a neighbour than the separation G.</td></tr>
-<tr><th scope="row">Branch spacing</th><td data-l="Default">4.2 m</td><td>Keeps the coils 1.7 diameters apart by default.</td></tr>
-<tr><th scope="row">Hall height</th><td data-l="Default">7.34 m</td><td></td></tr>
-<tr><th scope="row">Valve hall depth</th><td data-l="Default">8 m</td><td>From the wall with the bushings to the service rooms.</td></tr>
+<tr><th scope="row">Branch spacing</th><td data-l="Default">5 m</td><td>Keeps the coils 1.7 diameters apart by default.</td></tr>
+<tr><th scope="row">Hall height</th><td data-l="Default">7.18 m</td><td></td></tr>
+<tr><th scope="row">Valve hall depth</th><td data-l="Default">10 m</td><td>From the wall with the bushings to the service rooms.</td></tr>
 </tbody></table></div>
     </section>
 
@@ -312,8 +312,8 @@
       <h2 id="faq-h">Questions</h2>
       <div class="cmp-faq">
         <details><summary>What is the difference between a STATCOM and an SVC?</summary><p>An SVC switches capacitors and reactors with thyristors, so what it gives falls with the square of the voltage: at 80% voltage it is down to 64% of its Mvar. A STATCOM holds its current, so it still gives 80%. It also answers faster and takes less ground, because it needs no banks of capacitors and no filters.</p></details>
-        <details><summary>How much space does a 100 Mvar STATCOM need?</summary><p>About 45 × 17 m at 132 kV, with its coupling transformer and in a building. In containers it is 50 × 15 m. A good part of that is fire separation: the transformer holds 42700 L of oil, so IEC 61936-1 asks for 10 m from it to the converter.</p></details>
-        <details><summary>Does a STATCOM always need a transformer?</summary><p>No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 26 to a branch, where the ±100 Mvar one behind its transformer has 18.</p></details>
+        <details><summary>How much space does a 100 Mvar STATCOM need?</summary><p>About 52 × 20 m at 132 kV, with its coupling transformer and in a building. In containers it is 53 × 15 m. The MV yard and the reactors stand between the transformer and the converter, and fill more than the 10 m IEC 61936-1 asks for with 42700 L of oil.</p></details>
+        <details><summary>Does a STATCOM always need a transformer?</summary><p>No. Converters are built for up to about 69 kV, and there the reactors connect straight to the busbar. More voltage means more cells in series, though: the ±20 Mvar model at 33 kV has 25 to a branch, where the ±100 Mvar one behind its transformer has 17.</p></details>
         <details><summary>Why does a STATCOM have charging resistors?</summary><p>The capacitors in its cells are empty when it is switched on, and would draw a large current from the grid. The resistors limit it for the first few seconds. Then a breaker beside them closes and carries the current past them.</p></details>
         <details><summary>Can I use these files in my own drawings?</summary><p>Yes, under CC BY-NC 4.0: use them in your own layouts, models and drawings for non-commercial work, with credit to adjiebrotot. They are generic outlines sized from typical catalogue figures, so swap in the maker's drawing for detailed design.</p></details>
         <details><summary>Can I use them in commercial work?</summary><p>Yes, with a commercial licence, which is free. Write to hi@adjiebrotots.com with the project or the company, and the licence comes back by email.</p></details>
@@ -378,7 +378,7 @@
   /* The theme toggle (theme.js draws it and saves a reader's pick). */
   document.getElementById('themeToggle').addEventListener('click', function () { document.body.classList.toggle('light'); });
 </script>
-<script type="application/json" id="cmpData">{"type":"statcom","slug":"statcom","name":"STATCOM","variants":[{"id":"building","label":"In a building","P":{"house":"hall"}},{"id":"containers","label":"In containers","P":{"house":"cont"}}],"sizes":[{"id":"20mvar-33kv","label":"±20 Mvar 33 kV","P":{"mvar":20,"hv":33}},{"id":"100mvar-132kv","label":"±100 Mvar 132 kV","P":{"mvar":100,"hv":132}},{"id":"150mvar-220kv","label":"±150 Mvar 220 kV","P":{"mvar":150,"hv":220}},{"id":"300mvar-400kv","label":"±300 Mvar 400 kV","P":{"mvar":300,"hv":400}}],"main":"100mvar-132kv","dims":{"statcom-building-20mvar-33kv":{"L":34.41,"W":17.15,"H":7.65},"statcom-building-100mvar-132kv":{"L":44.77,"W":17.15,"H":7.99},"statcom-building-150mvar-220kv":{"L":47.76,"W":17.15,"H":8.72},"statcom-building-300mvar-400kv":{"L":57.07,"W":18.05,"H":10.78},"statcom-containers-20mvar-33kv":{"L":29.3,"W":14.47,"H":6.14},"statcom-containers-100mvar-132kv":{"L":50.07,"W":15.27,"H":7.54},"statcom-containers-150mvar-220kv":{"L":53.06,"W":15.27,"H":8.72},"statcom-containers-300mvar-400kv":{"L":62.37,"W":18.05,"H":10.78}}}</script>
+<script type="application/json" id="cmpData">{"type":"statcom","slug":"statcom","name":"STATCOM","variants":[{"id":"building","label":"In a building","P":{"house":"hall"}},{"id":"containers","label":"In containers","P":{"house":"cont"}}],"sizes":[{"id":"20mvar-33kv","label":"±20 Mvar 33 kV","P":{"mvar":20,"hv":33}},{"id":"100mvar-132kv","label":"±100 Mvar 132 kV","P":{"mvar":100,"hv":132}},{"id":"150mvar-220kv","label":"±150 Mvar 220 kV","P":{"mvar":150,"hv":220}},{"id":"300mvar-400kv","label":"±300 Mvar 400 kV","P":{"mvar":300,"hv":400}}],"main":"100mvar-132kv","dims":{"statcom-building-20mvar-33kv":{"L":40.91,"W":19.55,"H":7.65},"statcom-building-100mvar-132kv":{"L":52.42,"W":19.55,"H":7.83},"statcom-building-150mvar-220kv":{"L":57.29,"W":19.55,"H":8.72},"statcom-building-300mvar-400kv":{"L":59.17,"W":19.55,"H":10.78},"statcom-containers-20mvar-33kv":{"L":31.51,"W":14.47,"H":6.08},"statcom-containers-100mvar-132kv":{"L":53.42,"W":15.27,"H":7.54},"statcom-containers-150mvar-220kv":{"L":58.29,"W":15.27,"H":8.72},"statcom-containers-300mvar-400kv":{"L":72.67,"W":18.05,"H":10.78}}}</script>
 <script type="module" src="../component.js"></script>
 <!--/email_off-->
 </body>

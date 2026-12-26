@@ -874,7 +874,7 @@ function hall(g, O, P, labels) {
   { // Its outline on the elevations
     const E = [[yc - W / 2 - oh, ze + 0.06], [yc, zr(yc) + 0.1], [yc + W / 2 + oh, ze + 0.06]];
     for (const x of [x0 - og, x1 + og]) outlined(g, E.map(p => [x, ...p]));
-    for (const p of E) outlined(g, [[x0 - og, ...p], [x1 + og, ...p]]);
+    for (const [y, z] of E) outlined(g, [[x0 - og, y, z - 0.02], [x1 + og, y, z - 0.02]]);   // (seen end on a line is a dot of 20 mm, which would stand up over the ridge)
   }
   for (const f of [0.22, 0.5, 0.78]) {   // extract cowls on the coolers' slope
     const x = x0 + L * f, y = yc + W * 0.14, z = zr(y) + 0.05;

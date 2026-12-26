@@ -14,7 +14,7 @@
      "db": "the blade opens at both ends and swings to either side of the pole.",
      "vb": "allows tight phase spacing, but needs height above it.",
      "pg": "reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV.",
-     "kn": "the arm folds up over its own insulators, about two thirds as high as a vertical break."
+     "kn": "the arm folds up over its own insulators, about two thirds as high as a vertical break. Made from 72.5 kV."
     },
     "opts": [
      [
@@ -943,10 +943,10 @@
     },
     "dims": {
      "L": 5.83,
-     "W": 16.09,
+     "W": 16.08,
      "H": 9.98
     },
-    "glb": 3572356
+    "glb": 3572360
    }
   }
  },
@@ -8673,7 +8673,7 @@
     "k": "q",
     "label": "Quality factor",
     "unit": "",
-    "tip": "The resistor over the reactor’s ohms at the tuned order. Lower damps a wider band.",
+    "tip": "The resistor over the ohms of the reactor and its capacitor at the tuned order. Lower damps a wider band.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -8774,11 +8774,11 @@
      "fenceM": 1.9
     },
     "dims": {
-     "L": 12.54,
+     "L": 12.64,
      "W": 11.24,
      "H": 5.44
     },
-    "glb": 6915340
+    "glb": 6919412
    },
    "harmonic-filter-bank-c-type-50mvar-132kv": {
     "variant": "c-type",
@@ -8798,11 +8798,11 @@
      "fenceM": 2.8
     },
     "dims": {
-     "L": 15.67,
+     "L": 15.81,
      "W": 15.4,
      "H": 8.88
     },
-    "glb": 12520660
+    "glb": 12555792
    },
    "harmonic-filter-bank-c-type-100mvar-220kv": {
     "variant": "c-type",
@@ -8822,11 +8822,11 @@
      "fenceM": 3.6
     },
     "dims": {
-     "L": 24.57,
+     "L": 24.51,
      "W": 19.5,
      "H": 8.26
     },
-    "glb": 18250812
+    "glb": 19179800
    },
    "harmonic-filter-bank-single-tuned-10mvar-33kv": {
     "variant": "single-tuned",
@@ -8942,11 +8942,11 @@
      "fenceM": 2.8
     },
     "dims": {
-     "L": 17.78,
+     "L": 17.84,
      "W": 15.84,
      "H": 7.56
     },
-    "glb": 11662360
+    "glb": 12460404
    },
    "harmonic-filter-bank-double-tuned-100mvar-220kv": {
     "variant": "double-tuned",
@@ -8966,11 +8966,11 @@
      "fenceM": 3.6
     },
     "dims": {
-     "L": 28.08,
+     "L": 28.18,
      "W": 19.36,
      "H": 6.94
     },
-    "glb": 19279748
+    "glb": 19426776
    },
    "harmonic-filter-bank-high-pass-10mvar-33kv": {
     "variant": "high-pass",
@@ -9014,11 +9014,11 @@
      "fenceM": 2.8
     },
     "dims": {
-     "L": 13.91,
+     "L": 13.99,
      "W": 14.64,
      "H": 6.24
     },
-    "glb": 8635976
+    "glb": 8644048
    },
    "harmonic-filter-bank-high-pass-100mvar-220kv": {
     "variant": "high-pass",
@@ -9038,11 +9038,11 @@
      "fenceM": 3.6
     },
     "dims": {
-     "L": 17.05,
+     "L": 17.11,
      "W": 19.36,
      "H": 9.58
     },
-    "glb": 13091684
+    "glb": 13902304
    }
   }
  },
@@ -9113,7 +9113,7 @@
     "k": "mv",
     "label": "Converter bus voltage",
     "unit": "kV",
-    "tip": "Sets the cells in series and the MV clearances. 8 to 36 kV is usual.",
+    "tip": "Sets the cells in series and the MV clearances. 8 to 60 kV is usual.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -9299,16 +9299,16 @@
      "oil": 13800,
      "fire": "gap",
      "fw": "none",
-     "pitch": 4.2,
+     "pitch": 5,
      "hallH": 7,
-     "hallD": 8
+     "hallD": 10
     },
     "dims": {
-     "L": 34.41,
-     "W": 17.15,
+     "L": 40.91,
+     "W": 19.55,
      "H": 7.65
     },
-    "glb": 12610264
+    "glb": 12601628
    },
    "statcom-building-100mvar-132kv": {
     "variant": "building",
@@ -9328,16 +9328,16 @@
      "oil": 42700,
      "fire": "gap",
      "fw": "none",
-     "pitch": 4.2,
-     "hallH": 7.34,
-     "hallD": 8
+     "pitch": 5,
+     "hallH": 7.18,
+     "hallD": 10
     },
     "dims": {
-     "L": 44.77,
-     "W": 17.15,
-     "H": 7.99
+     "L": 52.42,
+     "W": 19.55,
+     "H": 7.83
     },
-    "glb": 17321436
+    "glb": 17618364
    },
    "statcom-building-150mvar-220kv": {
     "variant": "building",
@@ -9348,7 +9348,7 @@
      "hv": 220,
      "tr": "own",
      "hvTerm": "bush",
-     "mv": 27.5,
+     "mv": 33,
      "house": "hall",
      "xr": 15,
      "react": "stack",
@@ -9357,16 +9357,16 @@
      "oil": 73400,
      "fire": "gap",
      "fw": "none",
-     "pitch": 4.2,
-     "hallH": 7.49,
-     "hallD": 8
+     "pitch": 5,
+     "hallH": 7.25,
+     "hallD": 10
     },
     "dims": {
-     "L": 47.76,
-     "W": 17.15,
+     "L": 57.29,
+     "W": 19.55,
      "H": 8.72
     },
-    "glb": 18434080
+    "glb": 18746412
    },
    "statcom-building-300mvar-400kv": {
     "variant": "building",
@@ -9377,7 +9377,7 @@
      "hv": 400,
      "tr": "own",
      "hvTerm": "bush",
-     "mv": 36,
+     "mv": 52,
      "house": "hall",
      "xr": 15,
      "react": "stack",
@@ -9386,16 +9386,16 @@
      "oil": 152900,
      "fire": "gap",
      "fw": "none",
-     "pitch": 4.2,
-     "hallH": 8.03,
-     "hallD": 8
+     "pitch": 5,
+     "hallH": 7.85,
+     "hallD": 10
     },
     "dims": {
-     "L": 57.07,
-     "W": 18.05,
+     "L": 59.17,
+     "W": 19.55,
      "H": 10.78
     },
-    "glb": 22825996
+    "glb": 24815860
    },
    "statcom-containers-20mvar-33kv": {
     "variant": "containers",
@@ -9417,14 +9417,14 @@
      "fw": "none",
      "pitch": 3.6,
      "hallH": 7,
-     "hallD": 8
+     "hallD": 10
     },
     "dims": {
-     "L": 29.3,
+     "L": 31.51,
      "W": 14.47,
-     "H": 6.14
+     "H": 6.08
     },
-    "glb": 12574844
+    "glb": 12582100
    },
    "statcom-containers-100mvar-132kv": {
     "variant": "containers",
@@ -9446,14 +9446,14 @@
      "fw": "none",
      "pitch": 4.4,
      "hallH": 7,
-     "hallD": 8
+     "hallD": 10
     },
     "dims": {
-     "L": 50.07,
+     "L": 53.42,
      "W": 15.27,
      "H": 7.54
     },
-    "glb": 18048892
+    "glb": 18369556
    },
    "statcom-containers-150mvar-220kv": {
     "variant": "containers",
@@ -9464,7 +9464,7 @@
      "hv": 220,
      "tr": "own",
      "hvTerm": "bush",
-     "mv": 27.5,
+     "mv": 33,
      "house": "cont",
      "xr": 15,
      "react": "stack",
@@ -9475,14 +9475,14 @@
      "fw": "none",
      "pitch": 4.4,
      "hallH": 7,
-     "hallD": 8
+     "hallD": 10
     },
     "dims": {
-     "L": 53.06,
+     "L": 58.29,
      "W": 15.27,
      "H": 8.72
     },
-    "glb": 19168532
+    "glb": 20288984
    },
    "statcom-containers-300mvar-400kv": {
     "variant": "containers",
@@ -9493,7 +9493,7 @@
      "hv": 400,
      "tr": "own",
      "hvTerm": "bush",
-     "mv": 36,
+     "mv": 52,
      "house": "cont",
      "xr": 15,
      "react": "stack",
@@ -9504,14 +9504,14 @@
      "fw": "none",
      "pitch": 4.4,
      "hallH": 7,
-     "hallD": 8
+     "hallD": 10
     },
     "dims": {
-     "L": 62.37,
+     "L": 72.67,
      "W": 18.05,
      "H": 10.78
     },
-    "glb": 23782340
+    "glb": 25349028
    }
   }
  },
@@ -9615,7 +9615,7 @@
     "unit": "",
     "tip": "",
     "tipOpts": {
-     "h2": "usual above 300 Mvar. The gas store makes a hazardous area round it."
+     "h2": "made from about 200 Mvar. The gas store makes a hazardous area round it."
     },
     "opts": [
      [
@@ -9713,6 +9713,24 @@
      ]
     ],
     "text": false
+   },
+   {
+    "k": "noise",
+    "label": "Noise screens",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "cool",
+      "Along the coolers"
+     ]
+    ],
+    "text": false
    }
   ],
   "files": {
@@ -9731,17 +9749,18 @@
      "cool": "water",
      "start": "pony",
      "house": "hall",
-     "L": 19.5,
-     "W": 12,
+     "L": 21.5,
+     "W": 13,
      "H": 10,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 39.7,
-     "W": 21.3,
-     "H": 10.8
+     "L": 41.7,
+     "W": 22.3,
+     "H": 10.84
     },
-    "glb": 8312260
+    "glb": 8442052
    },
    "synchronous-condenser-hall-125mvar-220kv": {
     "variant": "hall",
@@ -9751,24 +9770,25 @@
      "hv": 220,
      "mvar": 125,
      "tr": "own",
-     "ug": 15,
+     "ug": 13.8,
      "tmva": 145,
-     "poles": "4",
+     "poles": "2",
      "mws": 750,
      "cool": "water",
      "start": "sfc",
      "house": "hall",
-     "L": 20.5,
-     "W": 12.5,
+     "L": 27,
+     "W": 14.5,
      "H": 10.6,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 41.54,
-     "W": 22.8,
-     "H": 11.42
+     "L": 48.03,
+     "W": 24.8,
+     "H": 11.5
     },
-    "glb": 8887748
+    "glb": 9227692
    },
    "synchronous-condenser-hall-250mvar-400kv": {
     "variant": "hall",
@@ -9778,24 +9798,25 @@
      "hv": 400,
      "mvar": 250,
      "tr": "own",
-     "ug": 18,
+     "ug": 15,
      "tmva": 290,
-     "poles": "4",
+     "poles": "2",
      "mws": 1500,
      "cool": "water",
      "start": "sfc",
      "house": "hall",
-     "L": 24.5,
-     "W": 13,
+     "L": 32,
+     "W": 17.5,
      "H": 12,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 48.1,
-     "W": 26.9,
-     "H": 12.84
+     "L": 55.6,
+     "W": 33.1,
+     "H": 13.02
     },
-    "glb": 12367616
+    "glb": 12696268
    },
    "synchronous-condenser-open-60mvar-132kv": {
     "variant": "open",
@@ -9812,17 +9833,18 @@
      "cool": "water",
      "start": "pony",
      "house": "open",
-     "L": 19.5,
-     "W": 12,
+     "L": 21.5,
+     "W": 13,
      "H": 10,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 36.63,
+     "L": 38.28,
      "W": 19.07,
-     "H": 7.6
+     "H": 7.63
     },
-    "glb": 7257604
+    "glb": 7302468
    },
    "synchronous-condenser-open-125mvar-220kv": {
     "variant": "open",
@@ -9832,24 +9854,25 @@
      "hv": 220,
      "mvar": 125,
      "tr": "own",
-     "ug": 15,
+     "ug": 13.8,
      "tmva": 145,
-     "poles": "4",
+     "poles": "2",
      "mws": 750,
      "cool": "water",
      "start": "sfc",
      "house": "open",
-     "L": 20.5,
-     "W": 12.5,
+     "L": 27,
+     "W": 14.5,
      "H": 10.6,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 37.09,
-     "W": 22.33,
+     "L": 42.28,
+     "W": 19.15,
      "H": 8.69
     },
-    "glb": 7808064
+    "glb": 7909832
    },
    "synchronous-condenser-open-250mvar-400kv": {
     "variant": "open",
@@ -9859,24 +9882,25 @@
      "hv": 400,
      "mvar": 250,
      "tr": "own",
-     "ug": 18,
+     "ug": 15,
      "tmva": 290,
-     "poles": "4",
+     "poles": "2",
      "mws": 1500,
      "cool": "water",
      "start": "sfc",
      "house": "open",
-     "L": 24.5,
-     "W": 13,
+     "L": 32,
+     "W": 17.5,
      "H": 12,
-     "fire": "wall"
+     "fire": "wall",
+     "noise": "none"
     },
     "dims": {
-     "L": 42.36,
-     "W": 30.17,
+     "L": 47.96,
+     "W": 24.09,
      "H": 10.75
     },
-    "glb": 11169036
+    "glb": 11246404
    }
   }
  },
@@ -10291,7 +10315,7 @@
      "W": 15.56,
      "H": 5
     },
-    "glb": 764612
+    "glb": 764624
    },
    "noise-wall-concrete-11x20m": {
     "variant": "concrete",
@@ -10347,7 +10371,7 @@
      "W": 15.76,
      "H": 5
     },
-    "glb": 424704
+    "glb": 424716
    },
    "noise-wall-masonry-11x20m": {
     "variant": "masonry",
@@ -10829,7 +10853,7 @@
      "W": 16.03,
      "H": 9.31
     },
-    "glb": 10562968
+    "glb": 10564912
    },
    "phase-shifting-transformer-1000mva-400kv": {
     "variant": "",
@@ -10868,7 +10892,7 @@
      "W": 21.05,
      "H": 11.51
     },
-    "glb": 11372812
+    "glb": 11378644
    }
   }
  },
@@ -11071,17 +11095,17 @@
      "bushL": 0.6,
      "pp": 2,
      "tilt": 45,
-     "ductZ": 3.9,
-     "termZ": 5.1,
+     "ductZ": 3.87,
+     "termZ": 5.15,
      "supStyle": "lattice",
      "shedPitch": 50
     },
     "dims": {
      "L": 2.49,
-     "W": 1.98,
-     "H": 5.48
+     "W": 2.21,
+     "H": 5.58
     },
-    "glb": 1001264
+    "glb": 1001256
    },
    "gas-to-air-bushings-132kv": {
     "variant": "",
@@ -11098,17 +11122,17 @@
      "bushL": 1.26,
      "pp": 3,
      "tilt": 45,
-     "ductZ": 4.58,
-     "termZ": 6.35,
+     "ductZ": 4.56,
+     "termZ": 6.45,
      "supStyle": "lattice",
      "shedPitch": 50
     },
     "dims": {
      "L": 2.52,
-     "W": 3.07,
-     "H": 6.95
+     "W": 3.26,
+     "H": 7.09
     },
-    "glb": 1160500
+    "glb": 1118016
    },
    "gas-to-air-bushings-220kv": {
     "variant": "",
@@ -11126,16 +11150,16 @@
      "pp": 4.5,
      "tilt": 45,
      "ductZ": 5.5,
-     "termZ": 9.25,
+     "termZ": 9.4,
      "supStyle": "lattice",
      "shedPitch": 50
     },
     "dims": {
      "L": 1.93,
-     "W": 9.67,
-     "H": 9.25
+     "W": 9.41,
+     "H": 9.4
     },
-    "glb": 2262892
+    "glb": 2210268
    },
    "gas-to-air-bushings-400kv": {
     "variant": "",
@@ -11153,16 +11177,16 @@
      "pp": 7.5,
      "tilt": 45,
      "ductZ": 5.48,
-     "termZ": 11.3,
+     "termZ": 11.45,
      "supStyle": "lattice",
      "shedPitch": 50
     },
     "dims": {
      "L": 2.03,
-     "W": 15.81,
-     "H": 11.3
+     "W": 15.75,
+     "H": 11.45
     },
-    "glb": 2790432
+    "glb": 2790408
    },
    "gas-to-air-bushings-500kv": {
     "variant": "",
@@ -11180,16 +11204,16 @@
      "pp": 9,
      "tilt": 45,
      "ductZ": 5.48,
-     "termZ": 11.85,
+     "termZ": 12,
      "supStyle": "lattice",
      "shedPitch": 50
     },
     "dims": {
      "L": 2.03,
-     "W": 18.91,
-     "H": 11.85
+     "W": 18.75,
+     "H": 12
     },
-    "glb": 3322244
+    "glb": 3322224
    }
   }
  },

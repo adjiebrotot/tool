@@ -81,7 +81,7 @@ const SCENES = {
   capbank: { where: 'a 132 kV capacitor bank bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'capbank', x: 25 }]) },
   hfilter: { where: 'a 132 kV harmonic filter bay', pieces: TX_BAY.filter(p => !['ner', 'tx', 'sa'].includes(p.t)).concat([{ t: 'hfilter', x: 29 }]) },
   statcom: { where: 'a 132 kV STATCOM bay', pieces: swap(TX_BAY.filter(p => p.t !== 'ner'), 'tx', 'statcom', 51.3) },
-  syncon: { where: 'a 132 kV synchronous condenser bay', pieces: TX_BAY.filter(p => !['ner', 'tx'].includes(p.t)).concat([{ t: 'syncon', x: 43.5 }]) },
+  syncon: { where: 'a 132 kV synchronous condenser bay', pieces: TX_BAY.filter(p => !['ner', 'tx'].includes(p.t)).concat([{ t: 'syncon', x: 46 }]) },
 };
 const SCENE_OF = { cb: 'line', ds: 'line', es: 'line', ct: 'line', cvt: 'line', sa: 'line', lt: 'line', gantry: 'line', pi: 'line',
   hfilter: 'hfilter',
