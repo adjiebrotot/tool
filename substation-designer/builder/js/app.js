@@ -20,6 +20,7 @@ import { isIndoor } from './indoor.js';
 import { isTx } from './windings.js';
 import { earthed } from './fixes.js';
 import * as SL from './sldedit.js';
+import { takesBushings, hallAt } from './gasduct.js';
 import { arrange, isFresh, clearRoutes, offered } from './arrange.js';
 import { refit } from './refit.js';
 import { judge, laidOut as laid, PLACE_RULES } from './verdict.js';
@@ -48,6 +49,7 @@ import * as SA from './standalone.js';
 import { isOpen, settle, deviations } from './findings.js';
 import * as CN from './conductors.js';
 import { onSld } from './parts/connection.js';
+import { roundOne, byPlant } from './noisewalls.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'substation-designer';
@@ -791,6 +793,7 @@ app.addItem = function (type, at) {
     const m = app.view === 'plan' && stage.map ? stage.centre() : null;
     p = m || [app.d.site.W / 2, app.d.site.D / 2];
   }
+  if (type === 'nwall' && !at) p = byPlant(app.S, app.d, p, app.sel);   // (from the list: round the transformer selected, else the nearest with none)
   const id = app.commit('Add ' + (DEFS[type].short || DEFS[type].name).toLowerCase(), d => E.addItem(d, type, Math.round(p[0] * 2) / 2, Math.round(p[1] * 2) / 2, { S: app.S }), { pick: true });
   if (id) app.select(id);
 };
@@ -813,6 +816,7 @@ app.addPart = function (part) {
   else if (part.kind === 'yard') app.addYard();
   else if (part.kind === 'eq') app.addEquipment(part.type);
   else if (part.kind === 'item' && DEFS[part.type].route) app.startRoute(part.type);
+  else if (part.kind === 'item' && part.type === 'gab' && selBay()) { const g = SL.bushingsAt(app.d, findAny(app.d, app.sel), [0, 0]); if (g && g.sl) planSl(part, g.sl); else toast(g ? g.warn : 'They go on the end of a line panel.', 'warn'); }
   else if (part.kind === 'item') app.addItem(part.type);
 };
 
@@ -895,7 +899,9 @@ app.bendRoute = function (id, p, to) {
 function yardBy(m) {
   let y = null, best = Infinity;
   for (const v of app.d.yards) if (!v.indoor) { const s = E.yardSpot(v, m[0], m[1]), L = Math.abs(s.s) + Math.max(0, -s.u); if (L < best) { best = L; y = v; } }
-  return y;
+  // (nearer a GIS's gas-to-air bushings, or with no yard outdoors: the open ground of that GIS, standalone.js openGround)
+  for (const i of app.d.items) if (i.type === 'gab') { const v = app.d.yards.find(q => q.id === i.yard && takesBushings(q)), L = Math.hypot(i.x - m[0], i.y - m[1]); if (v && L < best) { best = L; y = v; } }
+  return y || app.d.yards.find(takesBushings) || null;
 }
 function dropTarget(part, at) {
   const f = at.o && at.o !== 'site' ? findAny(app.d, at.o) : null;
@@ -922,6 +928,11 @@ function dropTarget(part, at) {
      a transformer, reactor, capacitor bank or auxiliary transformer dropped on a bay no plant
      connects to goes on the bay's end, the bay fed to it */
   if (part.kind === 'item' && (part.type === 'ner' || part.type === 'zig') && f && f.kind === 'item' && (isTx(f.item.type) || (part.type === 'ner' && f.item.type === 'zig'))) return earthTarget(part.type, f.item);
+  if (part.kind === 'item' && part.type === 'gab') {
+    // (on the lettering of a panel or on the floor beside the row: the nearest panel of that hall)
+    const y = hallAt(app.S, app.d, at.m), g = SL.bushingsAt(app.d, f, at.m) || (y && SL.bushingsAt(app.d, { kind: 'yard', yard: y }, at.m));
+    if (g) return g;
+  }
   if (part.kind === 'item' && SL.PLANT.includes(part.type) && f && (f.kind === 'bay' || f.kind === 'el') && !f.bay.inline && f.bay.kind !== 'coupler' && f.bay.kind !== 'spare' && !(f.bay.feeds && app.d.items.some(i => i.id === f.bay.feeds.item)))
     return { sl: { kind: 'feed', type: part.type, bay: f.bay.id } };
   if (part.kind === 'item' || part.kind === 'yard' || part.kind === 'board') return { at: [Math.round(at.m[0] * 2) / 2, Math.round(at.m[1] * 2) / 2] };
@@ -1027,16 +1038,18 @@ app.previewDrop = function (part, at) {
       id = SA.addFree(d, t.free.id, part.type, t.at);
       text = nm + ' on its own, ' + t.free.name;
     } else if (part.kind === 'eq') {
+      const swap = E.swapText(d, t.bay.id, part.type, { x: t.x, after: t.after });
       id = E.addEquipment(d, t.bay.id, part.type, { x: t.x, after: t.after });
       target = t.bay.id;
       const after = t.after && findAny(app.d, t.after);
-      text = nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : after ? ', after ' + (after.el.desig || DEFS[after.el.type].short || DEFS[after.el.type].name) : '');
+      text = swap ? nm + swap + ' in ' + t.bay.name : nm + ' into ' + t.bay.name + (t.x != null ? ', x = ' + t.x.toFixed(2) + ' m' : after ? ', after ' + (after.el.desig || DEFS[after.el.type].short || DEFS[after.el.type].name) : '');
     } else if (part.kind === 'item' && DEFS[part.type].route) {
       return { S: app.S, ids: [], moved: [], text: 'Start drawing the ' + ROUTE_WORD[part.type] + ' here' };
     } else if (part.kind === 'item') {
       id = E.addItem(d, part.type, t.at[0], t.at[1], { S: app.S });
       const it = part.type === 'gate' && d.items.find(i => i.id === id), on = it && PM.gateTo(d, id, [it.x, it.y], true);
       text = on && on.on ? nm + ' ' + on.label.replace(/^In/, 'in') : nm + ' at ' + enText(app.d, t.at);
+      if (part.type === 'nwall') { const T = roundOne(app.S, app.d, t.at); if (T) text = nm + ' round ' + app.nameOf(T.item.id); }
     } else if (part.kind === 'yard') {
       const kv = nextKv();
       id = E.addYard(d, kv, t.at);
@@ -1110,6 +1123,10 @@ function sldAdd(part) {
     const r = earthTarget(part.type, f.item);
     if (r.warn) { toast(r.warn, 'warn'); return; }
     t = r.sl;
+  } else if (part.kind === 'item' && part.type === 'gab') {
+    const g = f && bay ? SL.bushingsAt(app.d, f, [0, 0]) : null;
+    if (g && g.warn) { toast(g.warn, 'warn'); return; }
+    t = g ? g.sl : f && f.kind === 'bus' && takesBushings(f.yard) ? { kind: 'busBay', type: 'gab', yard: f.yard.id, bus: f.bus.id, w: 'hv', insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 } : { kind: 'loose', type: 'gab' };
   } else if (part.kind === 'item' && SL.PLANT.includes(part.type)) {
     if (bay && !(bay.feeds && app.d.items.some(i => i.id === bay.feeds.item)) && !bay.inline && bay.kind !== 'coupler' && bay.kind !== 'spare') t = { kind: 'feed', type: part.type, bay: bay.id };
     else if (f && f.kind === 'bus') t = { kind: 'busBay', type: part.type, yard: f.yard.id, bus: f.bus.id, insert: Math.max(-1, ...f.yard.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1 };
@@ -1192,7 +1209,7 @@ app.arrange = function () {
   if (!again && !arrDue()) { toast('The plan matches the SLD already.'); return; }
   const o = offered(again ? normalise(JSON.parse(whole.was)) : app.d);
   if (!o.keys.length) { app.layOut({}); return; }
-  askWorks(o, o.bays ? { kiosks: true } : whole && (again || planKey(app.d) === whole.from) ? whole.works : {}, works => app.layOut(works, again));
+  askWorks(o, o.bays ? { kiosks: true, trenches: true } : whole && (again || planKey(app.d) === whole.from) ? whole.works : {}, works => app.layOut(works, again));
 };
 // The plan laid out with the works picked ({ key: true }); again: in place of the one just laid out
 app.layOut = function (works, again = false) {

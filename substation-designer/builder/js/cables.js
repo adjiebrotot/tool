@@ -24,7 +24,7 @@
 
 import { endsOf, paramsOf, wallT } from './net.js';
 import { feedsOf } from './model.js';
-import { isTx, windsOf, isLow, mvaOf } from './windings.js';
+import { isTx, windsOf, isLow, mvaOf, twoEnded } from './windings.js';
 import { inTrench } from './parts/connection.js';
 
 export const REACH = 3;           // plant this close to a trench (m) has its cables pulled in
@@ -199,9 +199,10 @@ export function cableRoutes(d, S, foot) {
     for (const it of d.items) {
       if (!R(it.id)) continue;
       if (it.type === 'kiosk') add(ref(it), rootRef, 'ctrl', 4 * Math.max(1, (it.bays || []).length), 'Bay control and protection');
-      else if (isTx(it.type)) add(ref(it), rootRef, 'ctrl', 4, 'Transformer marshalling');
+      else if (isTx(it.type) || twoEnded(it.type)) add(ref(it), rootRef, 'ctrl', 4, 'Transformer marshalling');
       else if (isSw(it)) add(ref(it), rootRef, 'ctrl', 16, 'Switchgear control');
       else if (it.type === 'aux') add(ref(it), rootRef, 'lv', 1, 'LVAC supply');
+      else if (it.type === 'syncon') add(ref(it), rootRef, 'ctrl', 8, 'Condenser control and protection');
       else if (it.type === 'dg') add(ref(it), rootRef, 'lv', 1, 'Standby supply');
     }
     for (const yi of S.yards || []) if (yi.house) add({ id: yi.id, name: yi.yard.name, foot: yi.house }, rootRef, 'ctrl', 2 * Math.max(1, yi.yard.bays.length), 'Switchgear control');

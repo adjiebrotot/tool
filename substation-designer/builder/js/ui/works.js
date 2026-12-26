@@ -10,7 +10,7 @@ let open = null;
 export function askWorks(o, on, go) {
   if (open) open();
   const back = document.activeElement, works = Object.fromEntries(o.keys.map(k => [k, !!on[k]]));
-  const label = k => k === 'building' && o.hall ? 'Control and relay rooms' : k === 'kiosks' && o.bays ? 'Kiosks for the new bays' : LABEL[k];
+  const label = k => k === 'building' && o.hall ? 'Control and relay rooms' : k === 'kiosks' && o.bays ? 'Kiosks for the new bays' : k === 'trenches' && o.bays ? 'Cable trenches to what is new' : LABEL[k];
   const rows = o.keys.map(k => toggle({ label: label(k), value: works[k], onChange: v => { works[k] = v; said(); } }));
   const every = () => o.keys.every(k => works[k]);
   const all = h('button', { type: 'button', class: 'btn-bare sdb-link', onclick: () => {

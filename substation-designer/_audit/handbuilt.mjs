@@ -50,7 +50,7 @@ const T = JSON.parse(readFileSync(join(ROOT, 'builder', 'templates.json'), 'utf8
 const PAL = sldEntries(), PLAN = entries();
 const PLANT = ['tx', 'reactor', 'capbank', 'aux'];
 // The fields Properties shows (ui/inspector.js)
-const DS_TYPES = ['cb', 'db', 'vb', 'pg'];
+const DS_TYPES = ['cb', 'db', 'vb', 'pg', 'kn'];
 const ROTS = [0, 90, 180, 270];
 const sortX = eq => eq.slice().sort((a, b) => a.x - b.x);
 const R2 = v => Math.round(v * 100) / 100;

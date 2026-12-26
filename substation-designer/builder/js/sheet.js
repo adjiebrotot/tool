@@ -18,12 +18,15 @@ import { marksSvg, marksOn, piecesOf, INKS } from './marks.js';
 import { cutLine, cutOf, revsOf, notesOn, sideOf } from './sheetset.js';
 import { DEFS, stateTag, bayQuantity } from './library.js';
 import { footprint } from './checks.js';
+import { itemFoot } from './rules.js';
 import { designations } from './names.js';
 import { sldScene, sldSvg, sldKey, SLD_FS_MIN, SLD_TS_MAX, ratingTextOf } from './sld.js';
 import { eqTag } from './names.js';
 import { PERIMETER } from './perimeter.js';
+import { wallsOf } from './noisewalls.js';
 import { pip } from './plot.js';
 import { partName, ROLE, roleOf, gearOf } from './indoor.js';
+import { devices } from './hybrid.js';
 import { rsGeom, rsRuns } from './rolling.js';
 import { styleOf, say, caps, len, ftin, level as levelText, dateText, scaleText, scalesFor, limits, pen, greyOf, mix, SCALES_METRIC, sheetLabel } from './drawstyle.js';
 
@@ -146,8 +149,12 @@ export function viewShapes(S, view, d) {
       const h = [Math.cos(b.F.yaw), Math.sin(b.F.yaw)], hw = b.F.W / 2, win = b.F.secWin || [-hw, hw];
       const all = project(S.prims, { mode: 'elev', o: [b.F.origin[0], b.F.origin[1]], h, dmin: win[0], dmax: win[1] });
       // (a switchboard's section shows its room and a metre or two outside it: the cables run on)
-      const far = b.indoor ? 1.5 : 8, lo = b.x0 - far, hi = b.x1 + far;
+      const far = b.indoor ? 1.5 : 8, set = ductReach(b, h), lo = Math.min(b.x0 - far, set[0]), long = b.bay.feeds && S.items[b.bay.feeds.item], on = long && long.item.type === 'syncon' && !b.indoor ? long : null;
+      // (through a synchronous condenser it runs on to the far end of its hall)
+      const hi = Math.max(b.x1 + far, set[1], on ? 2 + Math.max(...itemFoot(on).map(p => (p[0] - b.F.origin[0]) * h[0] + (p[1] - b.F.origin[1]) * h[1])) : -Infinity);
       let shapes = all.filter(s => { const bb = bboxOf([s]); return bb.x1 >= lo && bb.x0 <= hi; });
+      // (and through the hall, not onto its near wall)
+      if (on) shapes = shapes.filter(s => s.o !== on.item.id || !(s.dh < -on.out.machine.reach));
       layerSection(b, shapes);
       if (b.indoor) for (const s of shapes) if (s.pts && s.t !== 'line') s.pts = s.pts.map(p => [Math.min(hi, Math.max(lo, p[0])), p[1]]);
       // Kiosks and plant seen past the bay's ends say nothing about the bay: leave them out, so
@@ -156,7 +163,7 @@ export function viewShapes(S, view, d) {
       // So do trenches and other civil works off the bay's ends; one that runs along the cut is
       // drawn as far as the bay goes.
       const a0 = b.x0 - 2, a1 = b.x1 + 2;
-      shapes = shapes.filter(s => { if (s.ly !== 'bey' && s.L !== 'site') return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
+      shapes = shapes.filter(s => { if ((s.ly !== 'bey' && s.L !== 'site') || (on && s.o === on.item.id)) return true; const bb = bboxOf([s]); return bb.x1 >= a0 && bb.x0 <= a1; });
       for (const s of shapes) if (s.L === 'site' && s.t === 'poly' && s.pts) s.pts = s.pts.map(p => [Math.min(a1, Math.max(a0, p[0])), p[1]]);
       for (const s of shapes) if (s.t === 'line' && s.pts.length > 1) s.pts = clipX(s.pts, lo, hi);
       return { kind: 'sec', bay: b, shapes, h, hRange: [lo, hi], letter: secLetter(S, b.id), typ: S.bays.filter(x => x.noSec && x.like === b.id).map(x => x.id) };
@@ -243,6 +250,13 @@ function layerSection(b, shapes) {
     s.ly = s.L === 'bus' ? (cuts(s) ? 'cut' : 'bey') : own.has(s.o) || byO.has(s.o) ? 'cut' : 'bey';
     if (below(s)) s.hid = 1;
   }
+}
+// As far as a panel's gas-to-air bushings, where they stand on the cut: straight out from the panel (gasduct.js)
+function ductReach(b, h) {
+  const v = b.duct;
+  if (!v || v.blocked || v.pts.length > 2) return [Infinity, -Infinity];
+  const xs = [-1, 1].map(q => { const p = v.R.toWorld([q * (v.R.out.foot.x + 1), 0, 0]); return (p[0] - b.F.origin[0]) * h[0] + (p[1] - b.F.origin[1]) * h[1]; });
+  return [Math.min(...xs), Math.max(...xs)];
 }
 function clipX(pts, lo, hi) {
   const out = [];
@@ -1359,6 +1373,7 @@ function planAnnot(S, d, xy, P, k, sw, opts, T, rot, V) {
     const strips = S.bays.map(b => { const pg = b.strip.map(xy); return [Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]; });
     for (const R of Object.values(S.items)) {
       if (DEFS[R.item.type].route) continue;
+      if (R.item.type === 'nwall') { for (const w of wallsOf(R)) solid.push(pbox(w.pg.map(xy))); continue; }   // (its transformer's tag goes inside it)
       let pg; try { pg = footprint(R).map(xy); } catch (e) { continue; }
       solid.push([Math.min(...pg.map(q => q[0])), Math.min(...pg.map(q => q[1])), Math.max(...pg.map(q => q[0])), Math.max(...pg.map(q => q[1]))]);
     }
@@ -1606,6 +1621,7 @@ function planObstacles(V, xy) {
   return { boxes, segs, hits };
 }
 
+const FAR_PLANT = new Set(['statcom', 'syncon', 'pst', 'hfilter']);
 /* A switchyard's frame on the plan: U(u, s) to paper, its bays, the columns they use and sMax,
    the line past the bays' far ends the bay dimensions hang from */
 // Whether two convex outlines meet
@@ -1629,7 +1645,9 @@ function yardGeom(S, yi, d, k, T, xy, leg = 0) {
   const n0 = c0 - Math.min(...all.map(b => b.bay.col)) + leg + 1;
   // The dimensions and grid bubbles go past the bays on the side that is clear: the front (+s)
   // unless plant or another switchyard's bays stand there (a transformer beside an LV yard)
-  const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0)) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1)) - pad;
+  // (and past the plant a bay ends on, where that goes on far beyond the bay: a STATCOM, a synchronous condenser)
+  const ends = bays.map(b => b.bay.feeds && S.items[b.bay.feeds.item]).filter(R => R && FAR_PLANT.has(R.item.type)).flatMap(R => footprint(R).map(q => yi.G.on(leg, q[0], q[1])[1]));
+  const edge = sg => sg > 0 ? Math.max(...bays.map(b => b.bay.side > 0 ? b.x1 : -b.x0), ...ends) + pad : Math.min(...bays.map(b => b.bay.side > 0 ? b.x0 : -b.x1), ...ends) - pad;
   const others = [];
   for (const R of Object.values(S.items)) { if (DEFS[R.item.type].route || R.item.type === 'duct') continue; try { others.push(footprint(R).map(xy)); } catch (e) { /* no outline */ } }
   for (const b of S.bays) if ((b.yardId !== y.id || b.F.leg !== leg && inCol(b)) && b.strip) others.push(b.strip.map(xy));
@@ -1808,6 +1826,8 @@ function secAnnot(S, d, V, X, Y, P, k, sw, bb, T) {
    The section is cut on the panel's middle phase, across the room: the operating aisle in front,
    the panel, the access corridor behind, the trench under the cable compartment. Under it the
    room's widths; up the right its levels; in the aisle each part named on a leader. */
+// The switchyards the notes name the busbars of: one that is only the open ground of a GIS has none (standalone.js)
+const withBus = S => { const l = S.yards.filter(yi => (yi.yard.buses || []).length); return l.length ? l : S.yards; };
 function indoorSub(d, V) {
   const b = V.bay, nm = designations(d).bays, p = b.panels[0], tag = nm[b.id] ? nm[b.id] + ' ' : '';
   const typ = (V.typ || []).map(id => nm[id]).filter(Boolean);
@@ -1836,7 +1856,7 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
   const o = [], b = V.bay, yi = S.yards.find(y => y.id === b.yardId), G = yi && yi.indoor, fn = T.note, hn = T.h.note;
   if (!G) return '';
   const I = G.inner, top = G.Hr + 0.6, gear = G.gear;
-  o.push(level(X(bb.x0) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
+  o.push(level(X(Math.min(bb.x0, ductReach(b, V.h)[0])) - Math.min(2 * k, 8) + 0.65 * hn + 0.5, Y(0), 0, T, 'FGL ', true));
   if (d.draw.dims !== false) {
     // Over the roof: the operating aisle, the panel, the access corridor behind it, and the room
     const pts = [I.s0, 0, G.D, I.s1];
@@ -1856,7 +1876,7 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
       const own = V.shapes.filter(s => s.o === R.el.id && s.ly === 'cut');
       if (!own.length) continue;
       const q = bboxOf(own), cx = Math.max(q.x0, Math.min(q.x1, (q.x0 + q.x1) / 2)), cz = (q.y0 + q.y1) / 2;
-      const nm = partName(R.el.type, gear, G.hv), tg = stateTag(R.el);
+      const nm = partName(R.el.type, gear, G.hv, b.duct), tg = stateTag(R.el);
       marks.push({ x: cx, z: cz, s: (R.el.desig || R.defn.desig) + (tg ? ' ' + tg : '') + (nm ? '  ' + nm : '') });
     }
     marks.sort((a, e) => e.z - a.z);
@@ -1872,6 +1892,13 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
       o.push('<circle class="sd-ldot" cx="' + f2(X(m.x)) + '" cy="' + f2(Y(m.z)) + '" r="0.45"/>');
       o.push(haloed(tx, y, m.s, 'sd-t sd-t-el', 'start', 0, fn));
     }
+  }
+  // The gas-to-air bushings outside, where they stand on the cut: their tag, and their terminals over the ground
+  const reach = ductReach(b, V.h);
+  if (reach[0] < reach[1]) {
+    const R = b.duct.R, t = R.term.hv[1], at = (t[0] - b.F.origin[0]) * V.h[0] + (t[1] - b.F.origin[1]) * V.h[1], left = at < 0, xd = X(left ? reach[0] : reach[1]) + (left ? 17 : -4);
+    if (d.draw.labels !== false) o.push(haloed(X(at), Y(t[2]) - 3, R.item.desig || 'GAB1', 'sd-t sd-t-el', 'middle', 0, fn));
+    if (d.draw.dims !== false) o.push(dim([xd, Y(0)], [xd, Y(t[2])], 0, t[2], sw, null, T));
   }
   return o.join('');
 }
@@ -2204,7 +2231,7 @@ export function stdNotes(S, d, V) {
     // (IEEE 315 on a sheet to ASME; Australia's AS/NZS 1102 takes its symbols from IEC 60617)
     add('symbols', 'Symbols to ' + (ST.std === 'asme' ? 'IEEE 315' : ST.std === 'as' ? 'AS/NZS 1102 (IEC 60617)' : 'IEC 60617') + '. Designations as on the plan.');
     add('order', 'Each bay shows its equipment in the order it stands in the bay. ' + (d.draw && d.draw.prot ? 'Protection and metering are shown by device number (IEEE C37.2); settings and secondary wiring are not.' : 'Protection, control and metering circuits are not shown.'));
-    for (const yi of S.yards) { const yd = yi.yard; add('yards', yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
+    for (const yi of withBus(S)) { const yd = yi.yard; add('yards', yd.name + ': ' + (SCHEMES[yd.scheme] || '').toLowerCase() + ', Um ' + yd.Um + ' kV, LIWV ' + yd.LI + ' kV' + (yd.SI ? ', SIWV ' + yd.SI + ' kV' : '') + '.'); }
     return o;
   }
   add('units', imp ? 'All dimensions in feet and inches and levels in feet above ' + fgl : ST.dimu === 'mm' ? 'All dimensions in millimetres and levels in metres above ' + fgl : 'All dimensions in metres and levels in metres above ' + fgl);
@@ -2214,7 +2241,7 @@ export function stdNotes(S, d, V) {
   if (V.kind !== 'plan') add('footings', 'Foundations are typical, 1.2 m deep, shown dashed. ' + (S.site && S.site.gridShown === false ? 'The earth grid is not shown.' : 'The earth grid (IEEE 80) is shown chain-dotted 0.6 m below FGL, under 150 mm of crushed rock.'));
   if (V.kind === 'plan') add('marks', 'Section marks, letters A, B and on, refer to the section sheets listed under reference drawings. The structure grid numbers the lines between bays along the busbars.');
   if (!S.yards.length) return o;
-  add('busbars', 'Busbars: ' + S.yards.map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
+  add('busbars', 'Busbars: ' + withBus(S).map(yi => yi.yard.name + ', ' + (SCHEMES[yi.yard.scheme] || '').toLowerCase()).join('; ') + '.');
   const tables = [...new Set(S.yards.map(yi => { const r = String(yi.sf.ref); return r.startsWith('IEC') ? r.split(',')[0].trim() : r; }))];
   add('clear', 'Clearances in the table to ' + tables.join(' and ') + ': N phase to earth and phase to phase, H the least height of live parts over access ways, E from live parts to the fence.');
   add('tags', 'Tags in the IEC 81346 form with the older DIN 40719-2 letter codes: =A01 is a bay, then -Q0 the circuit breaker, -Q1 a busbar disconnector, -T1 an instrument transformer, -F1 an arrester. ' + (V.kind === 'plan' ? 'The bay tag stands at the bay\'s end; the reference drawings give each bay\'s name. The plan shows tags only: what each tag is and its rating are in the equipment table.' : V.kind === 'cut' ? '' : 'The bay tag stands on the bay title.'));
@@ -2608,7 +2635,7 @@ function legendRows(S, V, d) {
   const rate = e => { try { return ratingTextOf(S, e).filter(Boolean).join(', '); } catch (err) { return ''; } };
   if (V.kind === 'sec') {
     const nm = designations(d);
-    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.indoor ? partName(R.el.type, gearOf(R.yard), R.c.Um > 40.5) || R.defn.name : R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
+    return V.bay.placed.map(R => [eqTag(nm, V.bay.id, R.el.desig || R.defn.desig), R.indoor ? partName(R.el.type, gearOf(R.yard), R.c.Um > 40.5, V.bay.duct) || R.defn.name : R.defn.name + paramNote(R), '×' + bayQuantity(R), rate(R.el)]);
   }
   const groups = new Map();
   const add = (tag, name, rating) => {
@@ -2658,11 +2685,12 @@ function legendRows(S, V, d) {
 function paramNote(R) {
   const P = R.P, tg = stateTag(R.el), st = tg === 'N.O.' ? ', normally open' : tg === 'N.C.' ? ', normally closed' : '';
   if (R.el.type === 'ds') {
-    const kind = { cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph' }[P.variant];
+    const kind = { cb: 'centre break', db: 'double break', vb: 'vertical break', pg: 'pantograph', kn: 'knee type' }[P.variant];
     const closed = [P.earthA === 'closed' && 'bus', P.earthB === 'closed' && 'line'].filter(Boolean);
     const earth = closed.length ? ', ' + closed.join(' and ') + ' earth closed' : P.es !== 'none' ? ', earthing switch' : '';
     return ', ' + kind + st + earth;
   }
+  if (R.el.type === 'hyb') return ' (' + devices(P, R.el.desig || 'Q0').map(v => v.d).join(', ') + ')' + st;
   if (R.el.type === 'cb') return ', ' + ({ single: 'I-type', double: 'T-type', quad: 'T-type, four breaks', vac: 'vacuum' }[P.variant]) + st;
   return st;
 }

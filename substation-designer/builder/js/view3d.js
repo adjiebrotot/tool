@@ -22,6 +22,7 @@ import { createWalkHud } from './ui/walkhud.js';
 import { DEFS, stateOf } from './library.js';
 import { isTx, ratio, ratings } from './windings.js';
 import { statusMap } from './status.js';
+import { filterName } from './parts/harmonic-filter.js';
 import { plateCtx, picSpec, drawPic, picPixels, picSurface, hash } from './plates.js';
 
 export function loadThree() {
@@ -74,6 +75,9 @@ const MAT = {
   inox: { c: 0xc8cbcc, r: 0.42, m: 0.35 },
   // Meshes at their true size (parts/barrier.js): 50 mm chain link, 50 x 200 mm and 76.2 x 12.7 mm welded
   chain: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'chain', tile: 0.2121, net: 1 }, weld: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weld', tile: 0.2, net: 1 }, weldf: { c: 0xd2d6d8, r: 0.5, m: 0.4, t: 'weldf', tile: 0.0762, net: 1 },
+  // A noise wall's faces (parts/noise-wall.js): sheet perforated with 7 mm holes 10 mm apart, 400 x 200 mm blockwork, and its slotted
+  // face. run: the texture runs along the piece, whatever way it is turned
+  perf: { c: 0x9da4a0, r: 0.6, m: 0.1, t: 'perf', tile: 0.08, run: 1 }, blk: { c: 0xaaa69c, r: 0.95, t: 'blk', tile: 0.4, run: 1 }, blks: { c: 0xa39f95, r: 0.95, t: 'blks', tile: 0.4, run: 1 },
   // A breaker's position indicator: red closed, green open (IEC 62271-1)
   indC: { c: 0xc62828, r: 0.5 }, indO: { c: 0x2e7d32, r: 0.5 },
   // Trench covers: galvanised chequer plate, moulded composite with a grip pattern; the timber they are stacked on
@@ -94,6 +98,7 @@ const fineOf = q => q.only3d && !q.pic && (q.fine != null ? q.fine : q.k === 'bo
 const NO_SHADOW = new Set(['road', 'asph', 'stone', 'gravel', 'trench', 'fence', 'chain', 'weld', 'weldf']);
 // A material seen through: its texture is wires on a clear ground
 const isNet = m => !!(MAT[m] && MAT[m].net);
+const runs = m => !!(MAT[m] && (MAT[m].net || MAT[m].run));
 // Fence rails and posts share the fence material in the model; only the panel (a box) is mesh
 // A conductor that says its strands (st, parts/leads.js) wears them
 const matOf = q => (q.m === 'fence' && q.k !== 'box' ? 'galv' : q.st && q.m === 'cond' ? 'strand' : q.m);
@@ -184,6 +189,23 @@ function texture(kind) {
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = g(195 + rnd() * 25 | 0); c.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); }
     });
     t.userData = { mean: 0.6 };
+  } else if (kind === 'perf') {   // perforated sheet: 7 mm holes 10 mm apart, 8 by 8 of them, the wool dark behind
+    t = canvasTex(256, (c, n) => {
+      const s = n / 8;
+      c.fillStyle = g(226); c.fillRect(0, 0, n, n);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = g(70); c.beginPath(); c.arc((i + 0.5) * s, (j + 0.5) * s, 0.35 * s, 0, 6.3); c.fill(); }
+    });
+    t.userData = { mean: 0.65 };
+  } else if (kind === 'blk' || kind === 'blks') {   // blockwork in running bond, two courses of 400 x 200 mm: plain, or with two slots a block
+    t = canvasTex(256, (c, n) => {
+      const j = n / 40;
+      grain(c, n, 200, 34, rnd);
+      for (const [y, x0] of [[0, 0], [n / 2, n / 2]]) {
+        c.fillStyle = g(150); c.fillRect(0, y, n, j); c.fillRect(x0, y, j, n / 2);
+        if (kind === 'blks') for (let i = 0; i < 2; i++) { c.fillStyle = g(38); c.fillRect((x0 + n * (0.27 + 0.5 * i)) % n, y + n * 0.11, n * 0.042, n * 0.3); }
+      }
+    });
+    t.userData = { mean: kind === 'blk' ? 0.74 : 0.66 };
   } else if (kind === 'chain' || kind === 'weld' || kind === 'weldf') {
     /* [cells across, cells up, wire in px] of a 256 px tile. Its smaller copies are drawn, not averaged: true wires
        under a pixel wide would fade to nothing, so they thicken with distance and end as an even grey veil */
@@ -312,7 +334,7 @@ function lattice(q, out) {
    A chain-link panel instead runs along its own length and up its height. */
 function projUV(g, tile, q) {
   const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), k = 1 / tile;
-  const bent = q.k === 'ext' && isNet(q.m), c = bent ? q.a[0] : Math.cos(q.yaw || 0), s = bent ? q.a[1] : Math.sin(q.yaw || 0), fence = bent || isNet(q.m) && q.k === 'box';
+  const bent = q.k === 'ext' && runs(q.m), c = bent ? q.a[0] : Math.cos(q.yaw || 0), s = bent ? q.a[1] : Math.sin(q.yaw || 0), fence = bent || runs(q.m) && q.k === 'box';
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     if (fence) { uv[i * 2] = (bent || q.s[0] >= q.s[1] ? x * c + y * s : y * c - x * s) * k; uv[i * 2 + 1] = z * k; continue; }
@@ -1719,8 +1741,12 @@ export function createView3d(app, host, msg) {
     } else if (R && R.item) {
       const P = R.P || {}, t = R.item.type, D = DEFS[t], name = app.nameOf(w.o), has = v => v != null && v !== '';
       if (isTx(t)) { if (has(P.mva)) parts.push(ratings(t, P) + ' MVA'); if (has(P.hv) && has(P.lv)) parts.push(ratio(t, P) + ' kV'); }
+      else if (t === 'pst') parts.push(P.mva + ' MVA', P.hv + ' kV', '±' + P.ang + '°');
       else if (t === 'reactor') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else if (t === 'capbank') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); }
+      else if (t === 'syncon') { if (has(P.mvar)) parts.push(P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); if (P.mws > 0) parts.push('flywheel ' + P.mws + ' MWs'); }
+      else if (t === 'hfilter') parts.push(P.mvar + ' Mvar', P.hv + ' kV', filterName(P));
+      else if (t === 'statcom') { if (has(P.mvar)) parts.push('±' + P.mvar + ' Mvar'); if (has(P.hv)) parts.push(P.hv + ' kV'); }
       else { const k = t === 'bld' && P.label ? P.label : D ? D.name : ''; if (k && !name.toLowerCase().includes(k.toLowerCase())) parts.push(k); }
       parts.push(size);
       hud.focus({ name, state: '', sub: parts.join(' · '), op: '', dims: dimsOn });

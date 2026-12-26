@@ -72,7 +72,10 @@ const told = (name, mut, code) => { const d = clone(site); mut(d, t0(d)); const 
 told('a lower winding rated above the HV', (d, t) => { t.P.mvaM = 90; }, 'winding-mva');
 told('the MV and LV voltages the wrong way round', (d, t) => { t.P.mv = 11; t.P.lv = 33; }, 'winding-kv');
 told('a feed at the voltage of the other winding', (d, t) => { t.P.mv = 11; t.P.lv = 33; }, 'feed-kv');
-told('open bushings on a level fed by cable', (d, t) => { t.P.lvTerm = 'bush'; }, 'end-mismatch');
+// (a hall's cables to open bushings come up in sealing ends beside the unit, which is no mismatch)
+{ const d = clone(site), t = t0(d); t.P.lvTerm = 'bush'; const { S, C } = found(d), b = d.yards.flatMap(y => y.bays).find(b => b.feeds && b.feeds.item === t.id && b.feeds.w === 'lv');
+  ok('open bushings on a level fed by cable have sealing ends', S.ends.some(e => e.item === t.id && e.o === b.id) && !C.some(c => c.code === 'end-mismatch'), C.map(c => c.code).join()); }
+told('a bay that ends in sealing ends before open bushings', (d, t) => { t.P.mvTerm = 'bush'; }, 'end-mismatch');
 told('a bund too small for its oil', (d, t) => { t.P.bundD = 0.1; }, 'bund');
 { // Two units too near for their oil: the wall offered between them puts it right
   const d = told('two units too near for their oil', (e, t) => { t.x += 9; }, 'oil-tx'), { S, C } = found(d), c = C.find(v => v.code === 'oil-tx'), f = c && fixesOf(S, d, c)[0];

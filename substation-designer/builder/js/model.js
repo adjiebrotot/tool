@@ -87,8 +87,10 @@ export const diamBay = (y, bay) => isDiam(y) && !!bay && new Set(bay.eq.filter(e
    before the last breaker's (B, past the second); the same point between two breakers. */
 export function teeOf(eq, side) {
   const run = eq.filter(e => !e.bus && !e.link && DEFS[e.type] && DEFS[e.type].role === 'series').sort((a, b) => a.x - b.x);
-  const brk = run.map((e, i) => e.type === 'cb' || e.type === 'cbdt' ? i : -1).filter(i => i >= 0);
-  return brk.length < 2 ? null : run[brk[side === 'A' ? 1 : brk.length - 1] - 2] || null;
+  const brk = run.map((e, i) => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb' ? i : -1).filter(i => i >= 0);
+  // (a hybrid module holds its own disconnector: the piece before it, not the one before that)
+  const k = brk.length < 2 ? -1 : brk[side === 'A' ? 1 : brk.length - 1];
+  return k < 0 ? null : run[k - (run[k].type === 'hyb' ? 1 : 2)] || null;
 }
 
 // A new design: its land, fenced, with a gate in the fence and nothing in it yet
@@ -328,7 +330,7 @@ export function normalise(src) {
     const yard = mark({
       id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um,
       LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: deg360(num(y.rot, 0)),
-      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), dsType: ['cb', 'db', 'vb', 'pg'].includes(y.dsType) ? y.dsType : 'cb',
+      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), dsType: ['cb', 'db', 'vb', 'pg', 'kn'].includes(y.dsType) ? y.dsType : 'cb',
       busType: y.busType === 'tubular' ? 'tubular' : 'strung',
       fig: {}, clr: { basis: y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec' }, buses: [], bays: [],
     }, y);
@@ -534,7 +536,7 @@ export const feedsOf = bay => [bay.feeds, bay.feedA].filter(f => f && f.item);
 export const feedsItem = (bay, id) => feedsOf(bay).some(f => f.item === id);
 /* Plant a bay may feed, and what stands beside a transformer and goes where it goes: the resistor on
    its neutral (ner; nerM on a three-winding unit's MV), the earthing transformer on a delta winding (et) and that one's own resistor. */
-export const PLANT = ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'aux'];
+export const PLANT = ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'aux', 'gab'];
 export function beside(d, it) {
   const at = id => id && d.items.find(i => i.id === id), et = at(it.et);
   return [at(it.ner), at(it.nerM), et, et && at(et.ner)].filter(Boolean);

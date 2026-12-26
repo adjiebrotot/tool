@@ -19,6 +19,8 @@
                 moved apart along the busbars
      kiosks     by their breaker
      barriers   round the equipment they fence off
+     noise      round its transformer, as far off its bund on every side as it was
+     walls
      the site   what stood past a yard that grew (a road, a building, another yard) moves out by as
                 much; a lower voltage yard keeps its incomers in line with their transformers; the
                 fence goes to the land's new line, its gates, lights and cameras with it
@@ -34,19 +36,21 @@ import { DEFS } from './library.js';
 import { figs, isEnd, clone, findAny, beside, besideIds, besideOf, colGrid, ground, bendsOf, carryOver, bayFigs, isDiam } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
-import { itemFoot, overlapArea, gapBetween } from './rules.js';
+import { itemFoot, overlapArea, gapBetween, NEAR_NER } from './rules.js';
 import { layoutItem } from './layout.js';
 import { yardFigures, lvFigures, sizeSwitchgear, layoutPlant, extent, lenOf, busClear } from './generator.js';
 import { standard, respread, readBay, slacks, pushOut, overrun, lastX, bayAxis, plantRoom } from './spacing.js';
-import { feedMap, ownerOf, spreadRow, clearRoutes } from './arrange.js';
+import { feedMap, ownerOf, spreadRow, clearRoutes, hasLines } from './arrange.js';
 import { carryWires, wiresOf } from './conductors.js';
 import { endsOf, setEnds } from './net.js';
 import { baseW, portalCw, girderD } from './parts/structures.js';
 import { behind, livePts } from './fencing.js';
-import { isTx, isLow } from './windings.js';
+import { isTx, isLow, twoEnded, lowFeed } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast, keepBays } from './pins.js';
-import { ofLine, lineToLand, clearWatch, PERIMETER, WATCH } from './perimeter.js';
+import { ofLine, lineToLand, clearWatch, gatesOf, PERIMETER, WATCH } from './perimeter.js';
+import { liftRings, setRings } from './noisewalls.js';
+import { twoBars } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -54,7 +58,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const near0 = (a, b, t = 0.004) => Math.abs(a - b) <= t;
 const isRoute = it => !!(DEFS[it.type] && DEFS[it.type].route);
 const deg360 = a => ((a % 360) + 360) % 360;
-const isBrk = e => e.type === 'cb' || e.type === 'cbdt';
+const isBrk = e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb';
 const placeOf = it => it.x + ',' + it.y + ',' + (it.rot || 0);
 
 // A yard's own frame: u along its busbars, s across them
@@ -72,6 +76,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
   if (off) { was = clone(was); for (const v of [...was.yards, ...was.items]) { v.x = R2(v.x + off[0]); v.y = R2(v.y + off[1]); } }
   const X = context(d, was, S0, off || [0, 0]), ends0 = new Map(d.items.filter(it => it.type === 'road').map(it => [it.id, endsOf(it)]));
   const edited = new Map(d.items.map(it => [it.id, placeOf(it)])), yards = JSON.stringify(d.yards);
+  const rings = stay ? null : liftRings(d, was);   // (noise walls: put back round their transformers once those stand)
   keepBays(was, d);
   const hold = X.hold = heldIds(d), back = holdFast(d, hold);
   for (const it of d.items) if (hold.has(it.id)) X.held.add(it.id);
@@ -89,6 +94,7 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
     enclosures(X);
   }
   back(d);
+  setRings(d, rings);
   // What moved past what the edit itself moved
   const out = new Set(), sig = y => new Map(y.bays.map(b => [b.id, JSON.stringify([b.col, b.side, b.span, y.x, y.y, y.rot, b.eq.map(e => [e.id, e.x])])]));
   for (const it of d.items) if (edited.has(it.id) && edited.get(it.id) !== placeOf(it)) out.add(it.id);
@@ -105,23 +111,52 @@ export function refit(d, was, S0, grow = false, { stay = false } = {}) {
   wires(X, out);
   if (out.size || grew || grow) {
     out.land = true;
-    const ids = new Set(out);
+    const ids = new Set(out), fresh = new Set();
     // (a bay put in or given another place, with the plant at its end)
     for (const { y0, y } of X.pairs) for (const b of y.bays) {
       const o = y0.bays.find(q => q.id === b.id);
       if (o && o.col === b.col && o.side === b.side && (o.end || 0) === (b.end || 0)) continue;
+      fresh.add(b.id);
       if (o || grew || grow) ids.add(b.id);
       const it = b.feeds && d.items.find(i => i.id === b.feeds.item);
       if (it && X.yardOf.get(it.id) === y.id) { ids.add(it.id); for (const o of besideIds(d, it)) ids.add(o); }
     }
+    if (!stay && fresh.size) for (const id of E.clearKiosks(d, fresh, X.held)) { out.add(id); ids.add(id); }
     const S = !stay && clearRoutes(d, ids, S0 ? { d: asWas, S: S0 } : null, hold) || layoutPlant(d);
     // (a road that ran out over the edge of the land still does, unless the edit itself moved it)
     // (the land turned with its yards: on the edge that edge turned to)
     const edges = E.roadEdges(asWas), ring = ['s', 'e', 'n', 'w'];
     if (X.turned) for (const [id, v] of edges) edges.set(id, v.map(k => k && ring[(ring.indexOf(k) + X.turned) % 4]));
     for (const it of d.items) if (it.type === 'road') { const o = asWas.items.find(i => i.id === it.id); if (!o || !same(endsOf(o), ends0.get(it.id)) && !off) edges.delete(it.id); }
+    if (!X.turned) for (const id of gatesAlong(d, was, ends0, edges, hold)) out.add(id);
     for (const id of clearWatch(d, S, asWas, S0)) out.add(id);
-    E.fitLand(d, S, extent(d, S), false, edges);
+    // (the lights and cameras once more where the land went out and took its fence along, as Arrange does)
+    const land = () => JSON.stringify([d.site.W, d.site.D, d.site.e0, d.site.n0]), l0 = land();
+    if (E.fitLand(d, S, extent(d, S), false, edges) && land() !== l0) for (const id of clearWatch(d, layoutPlant(d), asWas, S0)) out.add(id);
+  }
+  return out;
+}
+
+/* A road that leaves by a gate and was moved over takes the gate along its fence with it, and the gates
+   beside that one, post to post. ends0: where the roads ended before, edges: the edges of the land
+   their ends are on. Gives the ids of the gates it moved. */
+function gatesAlong(d, was, ends0, edges, hold) {
+  const G = gatesOf(d), stood = new Map(gatesOf(was).map(g => [g.id, g.p])), out = [];
+  const still = g => stood.has(g.id) && Math.hypot(g.p[0] - stood.get(g.id)[0], g.p[1] - stood.get(g.id)[1]) < 0.01;
+  for (const it of d.items) {
+    if (it.type !== 'road' || !edges.has(it.id) || !ends0.has(it.id)) continue;
+    const e1 = endsOf(it), e0 = ends0.get(it.id);
+    edges.get(it.id).forEach((side, k) => {
+      if (!side) return;
+      const off = (g, p) => (p[0] - g.p[0]) * g.u[0] + (p[1] - g.p[1]) * g.u[1];
+      const g = G.find(v => !v.ped && still(v) && !out.includes(v.id) && Math.abs(v.u[0]) < 0.1 === (side === 'w' || side === 'e') && Math.hypot(e0[k][0] - v.p[0], e0[k][1] - v.p[1]) < 12 && Math.abs(off(v, e0[k])) < v.W / 2);
+      const m = g ? R2(off(g, e1[k]) - off(g, e0[k])) : 0;
+      if (Math.abs(m) < 0.05) return;
+      const set = [g];
+      for (let i = 0; i < set.length; i++) for (const v of G) if (!set.includes(v) && still(v) && [v.a, v.b].some(p => [set[i].a, set[i].b].some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5))) set.push(v);
+      if (set.some(v => hold.has(v.id))) return;
+      for (const v of set) { v.it.x = R2(v.it.x + g.u[0] * m); v.it.y = R2(v.it.y + g.u[1] * m); out.push(v.id); }
+    });
   }
   return out;
 }
@@ -237,14 +272,14 @@ function turnWith(X, p) {
 // (a bay that went along the busbars by the width of another, or the origin set back for one that stays)
 const slid = p => { const a = colGrid(p.y0), b = colGrid(p.y); return !near0(p.e.x, p.y.x) || !near0(p.e.y, p.y.y) || !(a.even && b.even) && p.y.bays.some(q => { const o = p.y0.bays.find(v => v.id === q.id); return o && !isEnd(q) && !near0(a.mid(o.col), b.mid(q.col), 0.004); }); };
 function figures(X) {
-  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => v.feeds && isLow(v.feeds.w)), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
+  const hvOf = (d, feeds, y) => { const b = y.bays.find(v => lowFeed(d, v.feeds)), it = b && d.items.find(i => i.id === b.feeds.item), own = it && ownerOf(feeds, it); return own && own.y !== y ? own.y : null; };
   const sized = (d, feeds, y) => {
     const q = Object.assign({}, y, { fig: {} }), up = hvOf(d, feeds, y);
     if (up) lvFigures(q, figs(up).W);
     else {
       const txs = d.items.filter(it => isTx(it.type) && (ownerOf(feeds, it) || {}).y === y).map(it => it.id);
       const low = d.yards.find(v => v !== y && !isIndoor(v) && v.kv < y.kv && v.bays.some(b => b.feeds && isLow(b.feeds.w) && txs.includes(b.feeds.item)));
-      yardFigures(q, { scheme: y.scheme, lines: y.bays.some(b => b.kind === 'line') ? 1 : 0, txs: txs.length, lvMode: low ? 'outdoor' : 'none', lv: low ? low.kv : 0 });
+      yardFigures(q, { scheme: y.scheme, lines: hasLines(d, y) ? 1 : 0, txs: txs.length, lvMode: low ? 'outdoor' : 'none', lv: low ? low.kv : 0 });
     }
     return q.fig;
   };
@@ -475,10 +510,10 @@ function shiftOf(bay0, bay, x0) {
    change busbars change places, and one whose place is taken stays where it is until it is free. */
 function retied(y0, bay0, y, bay) {
   if (bay.inline || isEnd(bay)) return;
-  const ties = bay.eq.filter(e => e.type === 'ds' && e.bus && !e.link);
+  const ties = bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus && !e.link);
   if (!ties.some(e => { const q = bay0.eq.find(v => v.id === e.id); return q && near0(q.x, e.x) && (q.bus || '') !== e.bus; })) return;
   const s0 = standard(y0, bay0), s1 = standard(y, bay), spots = ties.map(e => R2(s1.get(e)));
-  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => v.type === 'ds' && v.bus && near0(x, q.x, 0.6)); };
+  const under = e => { const q = bay0.eq.find(v => v.id === e.id); return !q || !q.bus || near0(s0.get(q) ?? 1e9, q.x, 0.6) || [...s0].some(([v, x]) => (v.type === 'ds' || v.type === 'hyb') && v.bus && near0(x, q.x, 0.6)); };
   ties.forEach((e, i) => {
     if (!under(e) || spots.some((s, k) => k !== i && Math.abs(s - spots[i]) < 0.5)) return;
     e.x = spots[i];
@@ -565,7 +600,7 @@ function enclosures(X) {
 function companions(X) {
   const { d, was, S0 } = X;
   const foot = (w, it) => { try { return itemFoot(layoutItem(w, it).items[it.id]); } catch (e) { return null; } };
-  const txs = d.items.filter(it => isTx(it.type) && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
+  const txs = d.items.filter(it => (isTx(it.type) || twoEnded(it.type)) && X.was0.has(it.id) && (placeOf(X.was0.get(it.id)) !== placeOf(it) || !same(X.was0.get(it.id).P, it.P)));
   let S1 = null;
   const walls = txs.length ? d.items.filter(it => it.type === 'fw' && X.was0.has(it.id) && !X.held.has(it.id)) : [];
   for (const tx of txs) {
@@ -610,7 +645,9 @@ function companions(X) {
     const o = X.was0.get(it.id), a0 = bayAxis(p.y0, bay0, F0), a1 = bayAxis(p.y, bay, F1), [x, v] = a0.to(o.x, o.y);
     // (by the breaker nearest it, or, that gone, the piece nearest it)
     const kept = bay0.eq.filter(e => bay.eq.some(q => q.id === e.id)), pool = kept.filter(isBrk).length ? kept.filter(isBrk) : kept;
-    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], now = by && bay.eq.find(q => q.id === by.id);
+    const by = pool.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0], on = by && bay.eq.find(q => q.id === by.id);
+    // (where a breaker became a hybrid module the kiosks stay by their cable trench: the module has a cabinet of its own)
+    const now = bay.eq.some(e => e.type === 'hyb' && bay0.eq.some(v => v.id === e.id && (v.type !== 'hyb' || twoBars(v.P) !== twoBars(e.P)))) ? null : on;
     const w0 = wide(p.y0, bay0), k = wide(p.y, bay) / w0, edge = Math.abs(v) + 0.8 > w0 / 2;   // (between two columns, it stays between them)
     const q = a1.out(x + (now ? now.x - by.x : 0), edge && !bay.inline ? v * k : v);
     if (Math.hypot(q[0] - o.x, q[1] - o.y) < 0.006 && near0(a0.deg, a1.deg)) continue;
@@ -703,7 +740,7 @@ function sheet(X, p, r0, r1) {
     const o = X.was0.get(it.id), t0 = X.was0.get(tx.id);
     if (!o || !t0 || placeOf(o) !== placeOf(it) || placeOf(t0) !== placeOf(tx) || !same(t0.P, tx.P)) continue;
     const leg = F.leg(it.x, it.y), pts = (outline(X, it) || []).map(v => F.on(leg, v[0], v[1]));
-    if (pts.length) things.push({ o: it, by: true, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
+    if (pts.length) things.push({ o: it, by: tx, leg, lo: [0, 1].map(k => Math.min(...pts.map(v => v[k]))), hi: [0, 1].map(k => Math.max(...pts.map(v => v[k]))), go: [0, 0] });
   }
   for (const it of loose.filter(isRoute)) things.push({ o: it, route: endsOf(it).map(v => F.us(v[0], v[1])), hw: ((it.P && +it.P.W) || (it.type === 'road' ? 4.5 : 0.9)) / 2, go: [[0, 0], [0, 0]] });
   const box = t => t.route ? { lo: [0, 1].map(k => Math.min(t.route[0][k], t.route[1][k]) - t.hw), hi: [0, 1].map(k => Math.max(t.route[0][k], t.route[1][k]) + t.hw) } : t;
@@ -731,6 +768,21 @@ function sheet(X, p, r0, r1) {
     if (t.route) t.route.forEach((v, i) => { if (v[0] > r0.lo[0] && v[0] < r0.hi[0]) t.go[i][0] = map(v[0]) - v[0]; });
     else if (!t.o.buses && !t.by) { const u = (t.lo[0] + t.hi[0]) / 2; if (u > r0.lo[0] && u < r0.hi[0]) t.go[0] = map(u) - u; }
   }
+  // (but never out of reach of the transformer it earths, while there is clear ground where it stood or
+  // a step along from it)
+  const stay = t => {
+    const g = F.d(t.go[0], t.go[1], t.leg), f = outline(X, t.o), T = outline(X, t.by);
+    if (!f || !T || gapBetween(f.map(v => [v[0] + g[0], v[1] + g[1]]), T) <= NEAR_NER) return null;
+    return [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3].find(du => !things.some(q => {
+      if (q === t || q.by && !du) return false;
+      const a = q.route ? q.route.map((v, i) => [v[0] + q.go[i][0], v[1] + q.go[i][1]]) : null;
+      return [0, 1].every(k => {
+        const lo = a ? Math.min(a[0][k], a[1][k]) - q.hw : q.lo[k] + (q.by ? 0 : q.go[k]), hi = a ? Math.max(a[0][k], a[1][k]) + q.hw : q.hi[k] + (q.by ? 0 : q.go[k]), u = k ? 0 : du;
+        return lo < t.hi[k] + u + 0.3 && hi > t.lo[k] + u - 0.3;
+      });
+    }));
+  };
+  for (const t of things) if (t.by && !near0(t.go[1], 0)) { const u = stay(t); if (u != null) t.go = [u, 0]; }
   for (const t of things) {
     if (t.route) {
       if (t.go.every(g => near0(g[0], 0) && near0(g[1], 0))) continue;

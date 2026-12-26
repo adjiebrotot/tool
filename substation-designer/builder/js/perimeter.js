@@ -17,8 +17,10 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { postOf } from './parts/gate.js';
-import { endsOf, setEnds } from './net.js';
+import { endsOf, setEnds, bendsOf } from './net.js';
 import { meet, gateAt, setGate } from './grips.js';
+import { groundOf, overlapArea } from './rules.js';
+import { PLANT } from './model.js';
 import { area, segNear, sdist, pip, selfCross, fenceOf, offset, centroid, gateEdgeOf, isPoly, compass, GATE_SIDES } from './plot.js';
 
 const D2R = Math.PI / 180, TOL = 0.3, ON = 0.5, LINE = Math.sin(10 * D2R);
@@ -628,19 +630,21 @@ function openGround(d, S) {
     };
   };
   const on = grid(busy), over = grid(air), gates = gatesOf(d), pits = [];
+  // (a pole stands on nothing of a piece of plant's own ground, open or not: a STATCOM's yard, a condenser's lane)
+  const plots = Object.values(S.items).filter(R => PLANT.includes(R.item.type)).map(groundOf);
   // (the soakaway, the oil separator before it, and the pipe between the two)
-  const D = S.site && S.site.drain, two = D ? [D.soakaway, D.separator].filter(Boolean) : [];
+  const ways = groundWays(d, S), D = S.site ? S.site.drain : drainOf(d, S), two = D ? [D.soakaway, D.separator].filter(Boolean) : [];
   if (two.length) {
     const lo = k => Math.min(...two.map(q => q[k] - q[k + 2] / 2)), hi = k => Math.max(...two.map(q => q[k] + q[k + 2] / 2));
     pits.push([(lo(0) + hi(0)) / 2, (lo(1) + hi(1)) / 2, hi(0) - lo(0), hi(1) - lo(1)]);
   }
-  return Object.assign(groundWays(d, S), {
-    clear: (x, y, m) => !on(x, y, m) && !pits.some(q => Math.abs(x - q[0]) < q[2] / 2 + m && Math.abs(y - q[1]) < q[3] / 2 + m), under: (x, y, h) => over(x, y, 0, b => b[3] < h + N),
+  return Object.assign(ways, {
+    clear: (x, y, m) => !on(x, y, m) && !plots.some(pg => sdist([x, y], pg) > -0.35) && !pits.some(q => Math.abs(x - q[0]) < q[2] / 2 + m && Math.abs(y - q[1]) < q[3] / 2 + m), under: (x, y, h) => over(x, y, 0, b => b[3] < h + N),
     swing: (x, y) => gates.some(g => { const v = sub([x, y], g.p); return Math.abs(dot(v, g.u)) < g.W / 2 + 0.5 && Math.abs(dot(v, g.n)) < (g.P.kind === 'slide' ? 1 : g.P.kind === 'swing2' ? g.W / 2 : g.W) + 0.8; }),
   });
 }
 /* The lights and cameras a change left something standing on, or a road laid over, moved to the nearest open
-   ground, up to 12 m off (d0, S0: before the change, S: after). One in the way of something before stays. */
+   ground, up to 40 m off, a machine hall being that deep (d0, S0: before the change, S: after). One in the way of something before stays. */
 export function clearWatch(d, S, d0, S0) {
   const list = d.items.filter(i => WATCH.has(i.type) && !i.pin && i.st !== 'ex');
   if (!list.length) return [];
@@ -648,16 +652,73 @@ export function clearWatch(d, S, d0, S0) {
   const bad = (g, x, y, h, m = 0.3) => !g.clear(x, y, m) || g.rects.some(q => q.it.type === 'road' && g.inRect(q, x, y, m)) || g.under(x, y, h);
   for (const it of list) {
     const h = P_(it).H, o = d0 && d0.items.find(i => i.id === it.id);
-    if (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h))) continue;
+    // (two carried along with the fence onto the same ground: one of them goes)
+    const share = (l, v) => l.some(i => i.id !== v.id && WATCH.has(i.type) && Math.hypot(i.x - v.x, i.y - v.y) < 0.8), both = share(d.items, it) && !(o && share(d0.items, o));
+    if (!both && (!bad(G, it.x, it.y, h) || (G0 && o && bad(G0, o.x, o.y, h)))) continue;
     const alone = (x, y) => !d.items.some(i => i !== it && WATCH.has(i.type) && Math.hypot(i.x - x, i.y - y) < 2), home = sdist([it.x, it.y], FP) > 0;
     let to = null;
-    for (let r = 1; r <= 12 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
+    for (let r = 1; r <= 40 && !to; r++) for (let k = 0; k < 16 && !to; k++) {
       const x = it.x + r * Math.cos(k * Math.PI / 8), y = it.y + r * Math.sin(k * Math.PI / 8);
       if (!bad(G, x, y, h, 0.8) && !G.rects.some(q => G.inRect(q, x, y, 0.8)) && !G.onBend(x, y, 1) && !G.swing(x, y) && alone(x, y) && (!home || sdist([x, y], FP) > 2.9)) to = [x, y];
     }
     if (to) { it.x = R2(to[0]); it.y = R2(to[1]); out.push(it.id); }
   }
   return out;
+}
+const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
+// Whether a road runs over an outline on the site: its straight run, its bends and where a branch turns in, kerb and all
+export function paving(d, S) {
+  const pgs = groundWays(d, S).rects.filter(r => r.it.type === 'road').flatMap(r => {
+    const N = (S.net && S.net[r.it.id]) || {}, on = (u, v) => [r.x + u * r.c - v * r.s, r.y + u * r.s + v * r.c], out = r.b > r.a ? [[on(r.a, -r.hw), on(r.b, -r.hw), on(r.b, r.hw), on(r.a, r.hw)]] : [];
+    for (const A of N.arcs || []) for (let k = 0; k < 6; k++) {
+      const p = [k, k + 1].map(i => A.a0 + (A.a1 - A.a0) * i / 6), at = (q, a) => on(A.cx + q * Math.cos(a), A.cy + q * Math.sin(a)), ri = A.ri - (A.wide ? A.wide.e : 0) - 0.15, ro = A.ro + 0.15;
+      out.push([at(ri, p[0]), at(ro, p[0]), at(ro, p[1]), at(ri, p[1])]);
+    }
+    return N.fil ? out.concat(bendsOf(r.it, N)) : out;
+  });
+  return pg => pgs.some(q => overlapArea(pg, q) > 0.005);
+}
+/* Where the yard's drain goes to ground: the soakaway (sx, sy, sw by sh), in the corner farthest from the gate
+   (on an outline, the farthest it fits in), and the oil separator before it, on its side sgn towards the
+   middle of the yard; far, the drain's corner it leaves from. Off the roads and their bends (paving). Null on a
+   site too small for them. */
+export function drainOf(d, S) {
+  const s = d.site, W = s.W, D = s.D, FP = isPoly(s) ? fenceOf(s).pg : null, C = FP ? centroid(FP) : [W / 2, D / 2], di = s.fence + 1.2, DR = FP ? offset(FP, -1.2).pg : null;
+  const roomy = FP ? !!DR && Math.abs(area(DR)) > 400 && Math.min(...[0, 1].map(k => Math.max(...DR.map(p => p[k])) - Math.min(...DR.map(p => p[k])))) > 12 : W - 2 * di > 12 && D - 2 * di > 12;
+  if (!roomy) return null;
+  const main = s.raw || !gatesOf(d).length ? null : mainGate(d), gt = main ? main.p : null, sw = 4, sh = 2.4, off = sh / 2 + 2.2, ow = 3, oh = 1.6;
+  const corners = FP ? DR : [[di, di], [W - di, di], [W - di, D - di], [di, D - di]];
+  // (whether a road runs over it there, or over its separator, on the side v of it)
+  const road = paving(d, S), box = (x, y, w, h) => [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]];
+  const paved = (x, y, v) => [box(x, y, sw, sh), box(x, y + v * off, ow, oh)].some(road);
+  let far, sx, sy;
+  if (!FP) {
+    far = gt ? corners.reduce((a, c) => Math.hypot(c[0] - gt[0], c[1] - gt[1]) > Math.hypot(a[0] - gt[0], a[1] - gt[1]) ? c : a) : corners[2];
+    const ix = far[0] < W / 2 ? 1 : -1, iy = far[1] < D / 2 ? 1 : -1, x0 = far[0] + ix * 3.4, y0 = far[1] + iy * 3;
+    sx = x0; sy = y0;
+    // (off a road that goes by that corner: along the fence or in from it, to the nearest open ground)
+    if (paved(x0, y0, iy)) {
+      const on = [...Object.values(S.items).filter(R => PLANT.includes(R.item.type) || R.item.type === 'bld' || R.item.type === 'kiosk').map(groundOf), ...(S.bays || []).map(b => b.strip), ...(S.yards || []).map(y => y.house)].filter(Boolean);
+      const open = (x, y) => !paved(x, y, iy) && !on.some(pg => overlapArea(pg, box(x, y, sw, sh)) + overlapArea(pg, box(x, y + iy * off, ow, oh)) > 0.02);
+      find: for (let t = 0.5; t < 30; t += 0.5) for (const [u, v] of [[1, 0], [0, 1], [1, 1]]) if (open(x0 + ix * u * t, y0 + iy * v * t)) { sx = x0 + ix * u * t; sy = y0 + iy * v * t; break find; }
+    }
+  } else {
+    const ref = gt || C, byFar = corners.slice().sort((a, c) => Math.hypot(c[0] - ref[0], c[1] - ref[1]) - Math.hypot(a[0] - ref[0], a[1] - ref[1]));
+    const fits = (x, y) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([u, v]) => sdist([x + u * sw / 2, y + v * sh / 2], FP) > 1.5)
+      && [[-1, 1], [1, 1]].every(([u, v]) => sdist([x + u * 1.5, y + Math.sign(C[1] - y) * off + v * 0.8], FP) > 1.5);
+    for (const any of [false, true]) for (const c of far ? [] : byFar) {
+      const ux = C[0] - c[0], uy = C[1] - c[1], L = Math.hypot(ux, uy) || 1;
+      for (let t = 3; t < Math.min(40, L); t += 1) {
+        const x = c[0] + ux / L * t, y = c[1] + uy / L * t;
+        if (fits(x, y) && (any || !paved(x, y, C[1] >= y ? 1 : -1))) { far = c; sx = x; sy = y; break; }
+      }
+      if (far) break;
+    }
+    if (!far) { far = byFar[0]; sx = C[0]; sy = C[1]; }
+  }
+  // (on an outline the separator goes toward the middle of the yard, as it does on a rectangle)
+  const sgn = FP ? (C[1] >= sy ? 1 : -1) : (far[1] < D / 2 ? 1 : -1);
+  return { far, sx, sy, sw, sh, sgn, soakaway: [sx, sy, sw, sh], separator: [sx, sy + sgn * off, ow, oh] };
 }
 /* The roads, trenches and ducts as they lie: rects, oriented rectangles, a and b where the straight run of each
    starts and ends; onBend, whether a point is within m of a bend or of the corner a branch turns in on */
@@ -677,7 +738,6 @@ export function groundWays(d, S) {
       corners.push([k[0], k[1], T + 0.5]);
     }
   }
-  const inRect = (r, x, y, m) => { const dx = x - r.x, dy = y - r.y, u = dx * r.c + dy * r.s, v = -dx * r.s + dy * r.c; return Math.abs(u) <= r.hl + m && Math.abs(v) <= r.hw + m; };
   const onBend = (x, y, m) => bends.some(q => { const r = Math.hypot(x - q[0], y - q[1]); return r > q[2] - m && r < q[3] + m; }) || corners.some(q => Math.hypot(x - q[0], y - q[1]) < q[2] + m);
   return { rects, inRect, onBend };
 }

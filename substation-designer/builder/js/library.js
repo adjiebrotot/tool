@@ -24,7 +24,8 @@
 import { DEFS, SWITCH_STATE, stateOf, stateTag } from './parts/common.js';
 import './parts/breaker-live-tank.js';
 import './parts/breaker-dead-tank.js';
-import './parts/disconnector.js';
+import './parts/hybrid-module.js';
+import { kneeLeast } from './parts/disconnector.js';
 import './parts/earthing-switch.js';
 import './parts/current-transformer.js';
 import './parts/voltage-transformer.js';
@@ -38,10 +39,16 @@ import './parts/transmission-tower.js';
 import './parts/lightning-mast.js';
 import './parts/power-transformer.js';
 import './parts/three-winding-transformer.js';
+import './parts/phase-shifting-transformer.js';
 import './parts/shunt-reactor.js';
+import './parts/synchronous-condenser.js';
 import './parts/fire-wall.js';
 import './parts/barrier.js';
+import './parts/noise-wall.js';
 import './parts/capacitor-bank.js';
+import './parts/harmonic-filter.js';
+import './parts/gas-air-bushing.js';
+import './parts/statcom.js';
 import './parts/earthing-resistor.js';
 import './parts/earthing-transformer.js';
 import './parts/auxiliary-transformer.js';
@@ -65,7 +72,7 @@ export function bayQuantity(R) {
 }
 
 // The lists a component is picked from run in this order; a type not named here follows the rest.
-const ORDER = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'reactor', 'bld', 'kiosk', 'fw', 'barrier', 'mast', 'fence', 'gate', 'light', 'cctv', 'trench', 'road', 'capbank', 'zig', 'ner', 'aux'];
+const ORDER = ['cb', 'cbdt', 'hyb', 'ds', 'es', 'ct', 'vt', 'cvt', 'sa', 'lt', 'pi', 'cse', 'gab', 'gantry', 'tower', 'wire', 'tx', 'tx3', 'pst', 'reactor', 'bld', 'kiosk', 'fw', 'nwall', 'barrier', 'mast', 'fence', 'gate', 'light', 'cctv', 'trench', 'road', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'ner', 'aux'];
 {
   const all = Object.assign({}, DEFS);
   for (const k of Object.keys(DEFS)) delete DEFS[k];
@@ -99,6 +106,7 @@ export function resolveParams(defn, given, c) {
   // options dormant when changing variants or removing a blade.
   if (defn.type === 'ds') {
     if (P.variant === 'pg') P.es = 'none';
+    if (P.variant === 'kn') P.A = Math.max(P.A, kneeLeast(P, c, given && Number.isFinite(parseFloat(given.A))));   // room for its three columns and its arm
     if (!['a', 'both'].includes(P.es)) P.earthA = 'open';
     if (!['b', 'both'].includes(P.es)) P.earthB = 'open';
   }

@@ -77,6 +77,7 @@ const ID = new Map([
   ['circuit breaker (live tank), i-type', 'Pemutus tenaga (live tank), tipe I'], ['circuit breaker (live tank), t-type', 'Pemutus tenaga (live tank), tipe T'],
   ['circuit breaker (live tank), vacuum', 'Pemutus tenaga (live tank), vakum'], ['dead tank breaker', 'Pemutus tenaga dead tank'],
   ['sf6 circuit breaker', 'Pemutus tenaga SF6'], ['vacuum circuit breaker', 'Pemutus tenaga vakum'], ['withdrawable vacuum circuit breaker', 'Pemutus tenaga vakum withdrawable'],
+  ['hybrid switchgear module', 'Modul switchgear hybrid'],
   ['disconnector', 'Pemisah (PMS)'], ['disconnector, normally open', 'Pemisah, normal terbuka'], ['disconnector, centre break', 'Pemisah tipe center break'],
   ['disconnector, centre break, normally open', 'Pemisah tipe center break, normal terbuka'], ['disconnector, centre break, earthing switch', 'Pemisah tipe center break dengan pemisah tanah'],
   ['disconnector, double break', 'Pemisah tipe double break'], ['disconnector, double break, normally open', 'Pemisah tipe double break, normal terbuka'],
@@ -93,15 +94,23 @@ const ID = new Map([
   ['line gantry', 'Gantry penghantar'], ['transmission tower', 'Tower transmisi'], ['post insulator support', 'Penyangga isolator tumpu'], ['post insulator', 'Isolator tumpu'],
   // Cables
   ['cable sealing end', 'Terminasi kabel'], ['cable sealing end and cable', 'Kabel dan terminasinya'], ['cable terminations', 'Terminasi kabel'],
+  ['gas-to-air bushings', 'Bushing gas-udara'], ['busduct and gas-to-air bushing', 'GIB dan bushing gas-udara'], ['busduct module', 'Modul GIB'],
   ['cable end module', 'Modul terminasi kabel'], ['duct crossing', 'Perlintasan saluran kabel'],
   // Transformers, plant and buildings
   ['power transformer', 'Trafo tenaga'], ['three-winding transformer', 'Trafo tiga belitan'], ['auxiliary transformer', 'Trafo pemakaian sendiri (PS)'], ['aux transformer', 'Trafo pemakaian sendiri (PS)'],
+  ['phase-shifting transformer', 'Trafo penggeser fasa (PST)'], ['source side', 'Sisi sumber'], ['load side', 'Sisi beban'],
+  ['phase-shifting transformer differential (primary)', 'Diferensial primer trafo penggeser fasa'], ['phase-shifting transformer differential (secondary)', 'Diferensial sekunder trafo penggeser fasa'],
   ['neutral earthing resistor', 'Resistor pentanahan netral (NGR)'], ['earthing resistor', 'Resistor pentanahan netral (NGR)'],
   ['shunt reactor', 'Reaktor shunt'], ['capacitor bank', 'Bank kapasitor'], ['marshalling kiosk', 'Marshalling kiosk'], ['kiosk', 'Kiosk'],
+  ['synchronous condenser', 'Kondensor sinkron'], ['machine hall', 'Ruang mesin'], ['excitation and starting', 'Eksitasi dan pengasutan'],
+  ['harmonic filter bank', 'Filter harmonisa'], ['filter bank', 'Filter harmonisa'],
   ['oil separator', 'Separator minyak'], ['soakaway', 'Sumur resapan'], ['fire wall', 'Firewall'], ['lightning mast', 'Tiang penangkal petir'],
   ['control building', 'Gedung kontrol'], ['control and relay building', 'Gedung kontrol dan rele'], ['control and relay rooms', 'Ruang kontrol dan rele'],
   ['relay and control', 'Rele dan kontrol'], ['lv supplies', 'Suplai tegangan rendah'], ['lvac and dc', 'Suplai AC dan DC'], ['battery', 'Baterai'],
   ['telecom', 'Telekomunikasi'], ['standby diesel generator', 'Genset diesel cadangan'], ['diesel generator', 'Genset diesel'], ['arc gas duct', 'Saluran buang gas busur api'],
+  // The STATCOM: the plant and its parts named on the plan
+  ['statcom', 'STATCOM'], ['statcom protection', 'Proteksi STATCOM'], ['coupling transformer', 'Trafo kopling'], ['mv yard', 'Switchyard MV'], ['phase reactors', 'Reaktor fasa'],
+  ['valve hall', 'Valve hall'], ['converter', 'Konverter'], ['cooling plant', 'Sistem pendingin'], ['dry coolers', 'Dry cooler'], ['control', 'Kontrol'],
   // Bays and panels
   ['future bay', 'Bay rencana'], ['future bay (space kept)', 'Bay rencana (lahan disiapkan)'], ['future diameter', 'Diameter rencana'],
   ['bus coupler', 'Kopel'], ['transfer coupler', 'Kopel transfer'], ['bus riser', 'Bus riser'], ['bus tie', 'Bus tie'], ['main bus', 'Busbar utama'],
@@ -123,12 +132,15 @@ const ID = new Map([
   ['oil temperature', 'Suhu minyak'], ['winding temperature', 'Suhu belitan'], ['ammeter', 'Amperemeter'], ['voltmeter', 'Voltmeter'], ['wattmeter', 'Wattmeter'],
   ['varmeter', 'Varmeter'], ['revenue meter, watt-hour (0.2s core)', 'Meter transaksi, kWh (inti 0.2S)'], ['revenue meter, var-hour (0.2s core)', 'Meter transaksi, kVArh (inti 0.2S)'],
   ['revenue meter 0.2s', 'Meter transaksi 0.2S'],
+  ['machine protection', 'Proteksi mesin'], ['machine differential', 'Diferensial mesin'], ['loss of excitation', 'Kehilangan eksitasi'], ['overexcitation (v/hz)', 'Eksitasi lebih (V/Hz)'],
+  ['stator earth fault', 'Gangguan tanah stator'], ['bearing temperature and vibration', 'Suhu dan getaran bantalan'],
   ['protection and metering, device numbers (ansi/ieee c37.2; indicating instruments iec 60617)', 'Proteksi dan pengukuran, nomor perangkat (ANSI/IEEE C37.2; instrumen penunjuk IEC 60617)'],
   ['gas-insulated, fixed breakers, iec 62271-203', 'Berisolasi gas, PMT tetap, IEC 62271-203'],
   ['gas-insulated, fixed breakers, iec 62271-200', 'Berisolasi gas, PMT tetap, IEC 62271-200'],
   ['metal-clad, air-insulated, withdrawable breakers, iec 62271-200', 'Metal-clad, berisolasi udara, PMT withdrawable, IEC 62271-200'],
   // What the plant's status says, and the plant added for it
   ['new', 'Baru'], ['existing', 'Eksisting'], ['future', 'Rencana'], ['to be removed', 'Dibongkar'], ['removed', 'Dibongkar'],
+  ['noise wall', 'Dinding peredam bising'],
   ['barrier fence', 'Pagar pengaman'], ['security fence', 'Pagar keliling'], ['gate', 'Pintu gerbang'], ['lighting pole', 'Tiang lampu penerangan'], ['cctv camera', 'Kamera CCTV'],
   ['earthing transformer (zigzag)', 'Trafo pentanahan (zigzag)'], ['earthing transformer, zigzag', 'Trafo pentanahan (zigzag)'],
   ['earthing transformer', 'Trafo pentanahan'], ['highest point cut', 'Titik tertinggi potongan'], ['site', 'Seluruh gardu induk'],
@@ -159,10 +171,14 @@ for (const [en, id] of Object.values(FOUND)) ID.set(en.toLowerCase(), id);
 // Names the tool gives (a bay, a busbar, a switchyard), which a reader may have kept
 const ID_NAMES = [
   [/^line (\d+)$/i, 'Penghantar $1'], [/^transformer (\d+)$/i, 'Trafo $1'], [/^feeder (\d+)$/i, 'Penyulang $1'], [/^incomer (\d+)$/i, 'Incoming $1'], [/^cable (\d+)$/i, 'Kabel $1'], [/^stand-alone (\d+)$/i, 'Peralatan nonbay $1'],
+  [/^statcom (\d+)$/i, 'STATCOM $1'],
   [/^bus section$/i, 'Bus section'], [/^bus section (\d+)$/i, 'Busbar seksi $1'], [/^bus coupler$/i, 'Kopel'], [/^transfer coupler$/i, 'Kopel transfer'],
   [/^busbar vt (\d+)$/i, 'PT busbar $1'], [/^station service (\d+)$/i, 'Pemakaian sendiri $1'], [/^future bay (\d+)$/i, 'Bay rencana $1'], [/^future bay$/i, 'Bay rencana'],
+  [/^harmonic filter (\d+)$/i, 'Filter harmonisa $1'],
+  [/^PST bay (\d+)$/i, 'Bay PST $1'],
   [/^spare bay (\d+)$/i, 'Bay cadangan $1'], [/^future diameter$/i, 'Diameter rencana'], [/^diameter (\d+)$/i, 'Diameter $1'],
   [/^diameter (\d+) \((.+)\)$/i, m => 'Diameter ' + m[1] + ' (' + m[2].split(', ').map(nameId).join(', ') + ')'],
+  [/^condenser (\d+)$/i, 'Kondensor $1'],
   [/^main bus$/i, 'Busbar utama'], [/^transfer bus$/i, 'Busbar transfer'], [/^main (\d+)$/i, 'Utama $1'], [/^bus zone (\d+)$/i, 'Zona busbar $1'], [/^bus (\d+)$/i, 'Busbar $1'],
   [/^(\d[\d.]*) kV switchyard$/i, 'Switchyard $1 kV'], [/^(\d[\d.]*) kV indoor switchgear$/i, 'Kubikel $1 kV'], [/^(\d[\d.]*) kV gas-insulated switchgear$/i, 'GIS $1 kV'],
   [/^(\d[\d.]*) kV main bus$/i, 'Busbar utama $1 kV'], [/^(\d[\d.]*) kV transfer bus$/i, 'Busbar transfer $1 kV'], [/^(\d[\d.]*) kV bus section (\d+)$/i, 'Busbar $1 kV seksi $2'],
@@ -197,7 +213,7 @@ const basis = t => BASIS_ID.reduce((s, [re, b]) => s.replace(re, b), t);
 // Texts the sheets put together, whole. Each takes the match and gives the Indonesian.
 // The 16 points of the compass, as Indonesian drawings shorten them (utara, timur, selatan, barat)
 const ID_COMPASS = { N: 'U', NNE: 'UTL', NE: 'TL', ENE: 'TTL', E: 'T', ESE: 'TTg', SE: 'Tg', SSE: 'STg', S: 'S', SSW: 'SBD', SW: 'BD', WSW: 'BBD', W: 'B', WNW: 'BBL', NW: 'BL', NNW: 'UBL' };
-const SWITCH_ID = { 'centre break': ' tipe center break', 'double break': ' tipe double break', 'vertical break': ' tipe vertical break', pantograph: ' tipe pantograf',
+const SWITCH_ID = { 'centre break': ' tipe center break', 'double break': ' tipe double break', 'vertical break': ' tipe vertical break', pantograph: ' tipe pantograf', 'knee type': ' tipe knee',
   'i-type': ', tipe I', 't-type': ', tipe T', 'four breaks': ', empat ruang pemutus per fasa', vacuum: ', vakum', 'normally open': ', normal terbuka', 'normally closed': ', normal tertutup',
   'earthing switch': ' dengan pemisah tanah', 'bus earth closed': ', pemisah tanah sisi busbar tertutup', 'line earth closed': ', pemisah tanah sisi penghantar tertutup',
   'bus and line earth closed': ', pemisah tanah sisi busbar dan sisi penghantar tertutup' };
@@ -216,6 +232,9 @@ const ID_PATTERNS = [
   [/^file (.+)$/i, m => 'Berkas ' + m[1]], [/^(\d+) of (\d+)$/i, m => m[1] + ' dari ' + m[2]], [/^\+ (\d+) more$/i, m => '+ ' + m[1] + ' lainnya'], [/^\+ (\d+) more, see the schedule$/i, m => '+ ' + m[1] + ' lainnya, lihat daftar peralatan'],
   [/^(?:\+ (\d+) more\. )?register: (.+)$/i, m => (m[1] ? '+ ' + m[1] + ' lainnya. ' : '') + 'Daftar lengkap: ' + m[2]],
   [/^([≥≤=\w ]*\d[\d.]* \S+) to (\d[\d.]* \S+)$/, m => m[1] + ' sampai ' + m[2]],
+  [/^(single|double)-tuned, (h = .+)$/i, m => m[1] + ' tuned, ' + m[2]], [/^high-pass, (h = .+)$/i, m => 'High pass, ' + m[1]], [/^C-type, (h = .+)$/i, m => 'Tipe C, ' + m[1]],
+  // (a phase-shifting transformer on the single line diagram: its angle and its tap changer's steps)
+  [/^±(\S+)°, (symmetrical|quadrature)$/i, m => '±' + m[1] + '°, ' + (/^s/i.test(m[2]) ? 'simetris' : 'kuadratur')], [/^±(\d+) steps$/i, m => '±' + m[1] + ' tap'],
   [/^extension (.+)$/i, m => 'Perluasan ' + m[1]], [/^to (.+)$/i, m => 'Ke ' + m[1]],
   [/^match line (\S+), see above$/i, m => 'Garis sambung ' + m[1] + ', lihat di atas'], [/^match line (\S+), see below$/i, m => 'Garis sambung ' + m[1] + ', lihat di bawah'],
   [/^shielded to the height marked, sphere R (\S+) m$/i, m => 'Terlindung sampai tinggi yang ditandai, bola R ' + m[1] + ' m'],
@@ -253,8 +272,12 @@ const ID_PATTERNS = [
     (/not shown/i.test(m[2]) ? 'Grid pentanahan tidak digambar.' : m[2].replace(/^the earth grid \((IEEE \S+)\) is shown chain-dotted (\S+) m below FGL, under (\S+) mm of crushed rock\.$/i, 'Grid pentanahan ($1) digambar dengan garis strip-titik pada kedalaman $2 m dari FGL, di bawah lapisan batu pecah setebal $3 mm.'))],
   [/^symbols to (.+?)\. designations as on the plan\.$/i, m => 'Simbol mengikuti ' + m[1] + '. Tag sama dengan tag pada denah.'],
   // A breaker or a switch with its make, its normal position and its earthing switches, as the bay's list writes them
-  [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
+  [/^((?:circuit breaker|disconnector|earthing switch)(?: \([a-z ]+\))?)((?:, (?:centre break|double break|vertical break|pantograph|knee type|I-type|T-type|four breaks|vacuum|normally open|normally closed|earthing switch|(?:bus|line|bus and line) earth closed))+)$/i,
     m => m[2].slice(2).split(', ').reduce((t, p) => t + SWITCH_ID[p.toLowerCase()], /^disconnector$/i.test(m[1]) ? 'Pemisah' : /^earthing/i.test(m[1]) ? 'Pemisah tanah' : /^circuit breaker$/i.test(m[1]) ? 'Pemutus tenaga' : word(m[1]))],
+  // A synchronous condenser's lines on the diagram
+  [/^(\d) poles$/i, m => m[1] + ' kutub'], [/^flywheel (\d+) MWs$/i, m => 'roda gila ' + m[1] + ' MWs'],
+  // A hybrid module and the tags of what it holds, as the bay's list writes it
+  [/^hybrid switchgear module \((.+?)\)(, normally open|, normally closed)?$/i, m => 'Modul switchgear hybrid (' + m[1] + ')' + (m[2] ? SWITCH_ID[m[2].slice(2).toLowerCase()] : '')],
   // An item and what the project does with it
   [/^(.+), (existing|new|future|to be removed)$/i, m => { const n = idWhole(m[1]); return n != null ? n + ', ' + low(word(m[2])) : null; }],
   // Where a figure comes from: a clause or a table of a standard, or the designer's own

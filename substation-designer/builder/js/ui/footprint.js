@@ -49,7 +49,7 @@ const lenOf = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math
 const areaOf = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); };
 
 // What a piece of yard equipment is on the form: its switchgear field, the kind of bay it is in
-const EL_K = { ds: 'ds', es: 'ds', cb: 'cb', cbdt: 'cb' };
+const EL_K = { ds: 'ds', es: 'ds', cb: 'cb', cbdt: 'cb', hyb: 'cb' };
 const BAY_K = { line: 'line', cable: 'cable', tx: 'tx', spare: 'spare' };
 
 export function footprint(d, checked) {
@@ -87,12 +87,14 @@ export function footprint(d, checked) {
       if (!solid.length) continue;
       if (type === 'mast') { const b = bboxOf(solid); plant.push(['c', V([(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]), 'pv-mast', 'mast', Math.max(0.9, (b.x1 - b.x0) / 2)]); continue; }
       if (type === 'bld') { plant.push(['pg', boxPts(bboxOf(solid)), 'pv-bld', 'bld']); continue; }
-      if (isTx(type)) {
+      if (isTx(type) || type === 'pst') {
         // The bund, the largest slab under it; the tank, the largest body on it
         const big = cls => list.filter(sh => sh.cls === cls && sh.t === 'poly').sort((p, q) => areaOf(q.pts) - areaOf(p.pts))[0];
         const bund = big('conc'), tank = big('eq');
         under.push(['pg', boxPts(bboxOf(bund ? [bund] : solid)), 'pv-bund', 'tx']);
         if (tank) plant.push(['pg', boxPts(bboxOf([tank])), 'pv-tank', 'tx']);
+        const pair = I.out && I.out.twoTanks && tank && list.find(sh => sh !== tank && sh.cls === 'eq' && sh.t === 'poly' && areaOf(sh.pts) > 0.95 * areaOf(tank.pts));
+        if (pair) plant.push(['pg', boxPts(bboxOf([pair])), 'pv-tank', 'tx']);
         for (const sh of list) if (sh.cls === 'cable' && sh.t === 'line') cables.push(['pl', thin(sh.pts).map(V), 'pv-cable', 'hvc']);
         continue;
       }

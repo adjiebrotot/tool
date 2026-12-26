@@ -27,6 +27,15 @@ export function interp(rows, Um) {
    SGF, Hapam SSBIII and GSSB, Hitachi Energy SDF). */
 export const DS_CB = [[36, 700, 1000, 450], [72.5, 1000, 1400, 770], [123, 1500, 1813, 1220], [145, 1700, 2093, 1500], [170, 2000, 2261, 1700], [245, 2600, 3131, 2300], [300, 2600, 3481, 2650], [362, 3300, 4080, 3150], [420, 4100, 5007, 3650], [550, 5200, 6000, 4400]];
 export const DS_DB = [[36, 950, 795, 500], [72.5, 1500, 1326, 1000], [123, 1800, 1744, 1150], [145, 2130, 1917, 1430], [170, 2450, 2417, 1800], [245, 3200, 2980, 2500], [300, 3200, 2980, 2500], [420, 5280, 4595, 3500], [550, 6600, 5700, 4400]];
+/* A knee type's column spacing (mm) by Um, over its three columns, the operating insulator's to the
+   fixed contact's: 1920 mm at 126 kV and 5760 mm at 550 kV (GE GW11A). At 245 to 420 kV between the
+   GW11A's (3125, 4200 and 4760 mm at 252, 363 and 420 kV) and the Coelme OH's, whose shields either
+   side of the break take some of the gap. From its hinge column that is 3.1, 3.8, 4.1, 4.5 and 5.2 m
+   at 245, 300, 362, 420 and 550 kV, where the makers have 2.6 to 3.3, 3.0 to 4.2, 3.5 to 4.2, 4.0 to
+   4.6 and 4.8 to 5.4 m (Hapam VKSBIII, GE Vernova SPO, Coelme OH; 4.0 m in IPTO's specification
+   TD-63 at 420 kV). Under 123 kV, where no maker's table was found, on the class's own isolating
+   distance. */
+export const DS_KN = [[36, 950], [72.5, 1350], [123, 1920], [145, 2150], [170, 2450], [245, 3500], [300, 4200], [362, 4500], [420, 5000], [550, 5760]];
 
 /* ---- Structures ------------------------------------------------------------------------
    Equipment stands on galvanised steel supports bolted to concrete plinths that stand a little
@@ -171,7 +180,7 @@ export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain']
    N.O. or N.C. by its tag where it stands other than its kind usually does. Breakers and
    disconnectors are closed in service unless set open (a normally open bus section, bypass or
    standby feeder); earthing switches are open. Saved designs carry no state and keep these. */
-export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open' };
+export const SWITCH_STATE = { cb: 'closed', cbdt: 'closed', ds: 'closed', es: 'open', hyb: 'closed' };
 export const STATE = type => ({
   k: 'state', label: 'Normally', opts: [['closed', 'Closed'], ['open', 'Open']], def: () => SWITCH_STATE[type],
   tip: type === 'es' ? 'Marked N.C. on the drawings when closed.' : 'Marked N.O. on the drawings when open.',

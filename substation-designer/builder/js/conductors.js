@@ -16,7 +16,7 @@
 
 import { DEFS, resolveParams } from './library.js';
 import { figs, findAny, PLANT, nextId, isDiam, ground, allBays, isFree, feedsOf } from './model.js';
-import { isTx, windOf, resistorsOf } from './windings.js';
+import { isTx, twoEnded, sideName, windOf, resistorsOf } from './windings.js';
 import { safety } from './classes.js';
 import { isLive, overhead, inTrench } from './parts/connection.js';
 import { Geo, hang, roundedRun, sub } from './geo.js';
@@ -25,6 +25,7 @@ import { dress, landOn, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
 import { gantryClamp } from './lines.js';
 import { landOf, sdist } from './plot.js';
+import { busBehind } from './hybrid.js';
 import { nearestOnBus, alongBus, points, pointOf, refOf, kindFor, accepts, forgetPoints, wiresAt, levelOf, mates, circuitsAt, takeOff, sameKv, kvWords, hasLevel, aKind, listed, LEVEL } from './connect.js';
 export * from './connect.js';
 
@@ -82,7 +83,7 @@ export function syncFeeds(d) {
   for (const it of wiresOf(d)) {
     if (!isLive(kindOf(it))) continue;
     for (const [w, e] of [[it.a, it.b], [it.b, it.a]]) {
-      const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
+      const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && i.type !== 'gab' && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
       const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
@@ -94,7 +95,7 @@ export function syncFeeds(d) {
     const cur = v.bay[v.k];
     if (cur && cur.item === v.plant.id && cur.w === v.w && cur.by === v.id) continue;
     if (cur && cur.by && cur.by !== v.id && wiresOf(d).some(i => i.id === cur.by)) continue;
-    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (isTx(v.plant.type) ? '\u2019s ' + v.w.toUpperCase() + ' side' : '');
+    if (!cur) said = 'Connected ' + v.bay.name + ' to ' + (v.plant.desig || 'the plant') + (isTx(v.plant.type) || twoEnded(v.plant.type) ? '\u2019s ' + sideName(v.plant.type, v.w) : '');
     v.bay[v.k] = { item: v.plant.id, w: v.w, by: v.id };
   }
   return said;
@@ -107,6 +108,7 @@ export function busesOf(d, bay, far = true) {
   while (next.length) {
     const b = next.pop();
     for (const e of b.eq) if (e.bus && buses.has(e.bus)) got.add(e.bus);
+    for (const e of b.eq) { const u = busBehind(e, b, d.yards.find(y => y.bays.includes(b))); if (u) got.add(u.id); }
     for (const w of live) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) {
       if (of.get(p.o) !== b) continue;
       if (buses.has(q.o)) got.add(q.o);
@@ -395,7 +397,8 @@ function fitOn(S, it, p, at, P, c) {
   let lift = 0;
   for (const b of S.bays) for (const v of b.conds || []) if (same(v.pts[0]) || same(v.pts.at(-1))) lift++;
   for (const id in S.wires) if (id !== it.id && S.wires[id].paths) for (const v of S.wires[id].paths) if (same(v[0]) || same(v.at(-1))) lift++;
-  return { as: 'term', dir: o ? sub(o[0], o[1]) : null, lift, many: lift > 0, on: landOn(R || I) };
+  const on = landOn(R || I, p.t), run = o && dist3(o[0], o[1]) > 1e-6 ? sub(o[0], o[1]) : R && on.stem ? sub(R.toWorld([1, 0, 0]), R.toWorld([0, 0, 0])) : null;
+  return { as: 'term', dir: run, lift, many: lift > 0, on };
 }
 // A path moved s to its side between its ends, which stay where they are
 function beside(path, s) {
@@ -581,6 +584,7 @@ export function runByHand(d, S, bayId, key) {
    own has no phases of its own: the first conductor run to it from a bay, a busbar or a winding
    numbers them, so the outer two change places where they would land the other way round. */
 export function buildWires(S, d, string) {
+  settleGantries(S, d);
   strain(S, d, string);
   S.arms = new Map();
   const alone = e => { const R = e && e.o && S.els[e.o]; return R && isFree(R.bay) ? R.bay : null; }, known = new Set();
@@ -611,6 +615,36 @@ export function buildWires(S, d, string) {
     if (!R.out.nolabel) S.labels.push({ o: it.id, text: it.desig || 'C', sub: '', at: middle(R), route: R.route, kind: 'wire' });
   }
 }
+/* The phase order of the gantries standing on their own, before their strings are hung: each string is
+   aimed at the phase its line goes to, so the order is settled first, in the turn buildWires takes. */
+function settleGantries(S, d) {
+  const bays = new Map(), gantry = b => b.eq.some(e => S.els[e.id] && S.els[e.id].byHand && e.type === 'gantry');
+  const at = e => { const R = e && e.o && S.els[e.o]; return R && isFree(R.bay) ? R.bay : null; };
+  const left = wiresOf(d).filter(w => { for (const e of [w.a, w.b]) { const b = at(e); if (b) bays.set(b.id, b); } return isLive(kindOf(w)); });
+  if (![...bays.values()].some(gantry)) return;
+  const known = new Set(), numbered = e => { const k = e && e.o && armsOf(pointOf(S, e)), b = at(e); return k ? known.has(k) : !!(e && e.o) && (!b || known.has(b.id)); };
+  while (left.length) {
+    const w = left.splice(Math.max(0, left.findIndex(q => numbered(q.a) || numbered(q.b))), 1)[0], A = pointOf(S, w.a), B = pointOf(S, w.b);
+    // (one drawn with bends is left to buildWires, which has its route)
+    const flip = A && B && !(w.pts && w.pts.length) && A.ph.length > 2 && B.ph.length > 2 && phasesOf([], A, B, [-1, 0, 1], w.P && w.P.ord === 'keep').flip;
+    let turned = false;
+    for (const e of [w.b, w.a]) { const b = at(e); if (!b || known.has(b.id)) continue; if (flip && !turned) { swapPhases(S, b); turned = true; } known.add(b.id); }
+    for (const E of [A, B]) if (armsOf(E)) known.add(armsOf(E));
+  }
+}
+/* How steeply the conductor from a set of gas-to-air bushings comes up to a gantry's jumpers, m a metre
+   for each phase: the two hang as one there, with nothing under the joint. Null for any other. */
+function riseOf(S, d, id) {
+  for (const w of wiresOf(d)) for (const [e, far] of [[w.a, w.b], [w.b, w.a]]) {
+    if (e.o !== id || e.t !== 't' || kindOf(w) !== 'cond' || (w.pts && w.pts.length) || !far.o || !S.items[far.o] || S.items[far.o].item.type !== 'gab') continue;
+    const A = pointOf(S, far), B = pointOf(S, e), y = wireYard(d, w), yi = y && S.yards.find(v => v.id === y.id);
+    if (!A || !B || A.ph.length !== B.ph.length) continue;
+    const F = phasesOf([], A, B, [-1, 0, 1], w.P && w.P.ord === 'keep'), sag = resolveParams(DEFS.wire, w.P, yi ? yi.c : wireFigs(d, w)).sag / 100, out = [];
+    F.paths.forEach((p, k) => { const q = p[0], t = p.at(-1); out[F.to[k]] = (t[2] - q[2]) / Math.max(0.5, hyp(q, t)) + 4 * sag; });
+    return out;
+  }
+  return null;
+}
 /* A gantry whose line is run by hand: its strings pull towards where the span goes, each phase to its
    own, and its jumpers hang from them (lines.js draws the automatic ones the same way). The towers a
    line is on go first, so that the gantries pull towards their strings as they hang. */
@@ -623,6 +657,7 @@ function strain(S, d, string) {
     const A = pointOf(S, e), B = pointOf(S, far), first = firstBend(w, e);
     if (!A) continue;
     R.strained = done = true;
+    R.rise = riseOf(S, d, e.o);
     const c = R.c, F = { R, c, Um: c.Um, ends: [] }, out = A.dir || [1, 0];
     // (joined at this end alone, straight on out)
     const to = B && !first ? phasesOf([], A, B, [-c.p, 0, c.p], w.P.ord === 'keep').paths : null;
@@ -682,6 +717,9 @@ function stringTowers(S, d, string) {
 }
 function swapPhases(S, bay) {
   for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].term) S.els[e.id].term.reverse();
+  // (a gantry's dead ends with its jumpers: the line past it keeps the order)
+  for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].ends) S.els[e.id].ends = S.els[e.id].ends.slice().reverse();
+  for (const e of bay.eq) if (S.els[e.id] && S.els[e.id].pins) S.els[e.id].pins = S.els[e.id].pins.slice().reverse();
   // (a primitive is never written to once it is out: the same piece stands in other layouts, keep.js)
   S.prims.forEach((p, i) => { if (p.phase != null && (p.o === bay.id || (S.els[p.o] && S.els[p.o].bay === bay))) S.prims[i] = Object.assign({}, p, { phase: 2 - p.phase }); });
   forgetPoints(S);

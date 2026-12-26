@@ -159,6 +159,9 @@ export function gantryString(g, a, b, c, o = {}) {
   return { pad };
 }
 
+// How steeply a tension string falls from the girder to its dead end, by its length (m per m)
+export const stringFall = strL => { const e = Math.max(0.5, strL); return (0.15 + Math.min(1.4, 0.3 * e)) / e; };
+
 /* ---- Line entry gantry --------------------------------------------------------------------- */
 def({
   type: 'gantry', name: 'Line entry gantry', short: 'Line gantry', group: 'line', desig: 'G1', role: 'end', kind: 'bay',

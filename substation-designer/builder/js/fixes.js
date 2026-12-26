@@ -8,7 +8,7 @@
 import { DEFS, resolveParams } from './library.js';
 import { findAny, figs, nextId, insulationAt } from './model.js';
 import { itemFoot, neutralOf, neutralKvs, trenchNet, gapBetween } from './rules.js';
-import { isTx, brought, resistorsOf } from './windings.js';
+import { isTx, isOily, oilIn, brought, resistorsOf } from './windings.js';
 import { classOf, safety } from './classes.js';
 import { fencedOff, livePts, roundThem, standOff, minHeight } from './fencing.js';
 import { placeBeside } from './arrange.js';
@@ -19,6 +19,7 @@ import { sdist } from './plot.js';
 import { crossing, gateForRoad, mainGate, gateSpot, gateLike, fenceRound, PERIMETER, mirror } from './perimeter.js';
 import { endsOf, setEnds } from './net.js';
 import { meet } from './grips.js';
+import { noiseWallFixes } from './noisewalls.js';
 
 const R2 = v => Math.round(v * 100) / 100, D2R = Math.PI / 180;
 const up = (v, s) => R2(Math.ceil(v / s - 1e-6) * s);
@@ -138,8 +139,11 @@ export function fixesOf(S, d, c) {
     });
     else if (tx && c.code === 'neutral') fix('Take the resistor off it', 'Its neutral goes straight to earth', D => { const t = D.items.find(i => i.id === id); for (const n of lost.length ? lost : [{ k: 'ner' }]) delete t[n.k]; return id; });
   } else if (c.code === 'bund' && f && f.item) {
-    const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * P.oil / 1000, dp = up(P.bundD * need / vol, 0.05);
+    const R = S.items[c.o], B = R.out.bund, P = R.P, vol = B.vol != null ? B.vol : B.area * P.bundD, need = B.need != null ? B.need : 1.1 * oilIn(R) / 1000, dp = up(P.bundD * need / vol, 0.05);
     if (dp <= 4) fix('Deepen it to ' + num(dp) + ' m', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P, { bundD: dp }); return it.id; });
+  } else if (/^stc-/.test(c.code) && f && f.item) {
+    // (without the figure given, a STATCOM takes the one its rating asks for)
+    fix('Size it for its rating', '', D => { const it = findAny(D, c.o).item; it.P = Object.assign({}, it.P); for (const k of { 'stc-pitch': ['pitch'], 'stc-cool': ['coolers'], 'stc-hall': ['hallD', 'hallH'] }[c.code]) delete it.P[k]; return it.id; });
   } else if (c.code === 'shield-out' || c.code === 'no-shield') {
     fix('Put masts where they are needed', 'On clear ground, each where it shields the most, until the rolling sphere touches no conductor', D => mastsFor(D, S)[0]);
   } else if (c.code === 'road-fence' && f && f.item) {
@@ -173,7 +177,7 @@ export function fixesOf(S, d, c) {
   } else if (c.code === 'fence-low' || c.code === 'fence-au') {
     const h = S.yards.some(y => y.c && y.c.basis === 'au') ? 2.5 : 1.8;
     fix('Raise it to ' + num(h) + ' m', '', D => { for (const it of D.items) if (PERIMETER.has(it.type) && resolveParams(DEFS[it.type], it.P || {}, {}).H < h) it.P = Object.assign({}, it.P, { H: h }); mirror(D); return c.o; });
-  }
+  } else if (f && f.item && f.item.type === 'nwall') noiseWallFixes(S, d, c, fix);
   return out;
 }
 
@@ -181,7 +185,7 @@ export function fixesOf(S, d, c) {
    between them, as long as the plant's bund and 0.6 m past it each end, as high as its own fire
    wall would be; null where there is no room for one. */
 function wallFor(S, c) {
-  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && (isTx(R.item.type) || R.item.type === 'reactor') && (c.code !== 'oil-tx' || R.item.id === ids[0]));
+  const ids = c.ids, A = ids.map(i => S.items[i]).find(R => R && isOily(R.item.type) && (c.code !== 'oil-tx' || R.item.id === ids[0]));
   const oid = ids.find(i => i !== A.item.id), O = S.items[oid], yi = S.yards.find(y => y.id === oid), pg = O ? itemFoot(O) : yi && yi.house;
   if (!A || !pg) return null;
   const r = A.yaw, ax = [Math.cos(r), Math.sin(r)], ay = [-Math.sin(r), Math.cos(r)], own = itemFoot(A), dot = (p, a) => (p[0] - A.item.x) * a[0] + (p[1] - A.item.y) * a[1];

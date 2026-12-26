@@ -25,7 +25,8 @@ const DESC = {
   yard: ['', 'switchyard voltage level'],
   cb: ['', 'breaker CB circuit SF6 pole'],
   cbdt: ['Carries its own CTs.', 'breaker dead tank bushings earthed'],
-  ds: ['', 'isolator disconnector centre double vertical break pantograph'],
+  hyb: ['Breaker, disconnectors, earthing switches and CTs in one unit, for a tight site.', 'PASS MTS mixed technology compact combined GIS dead tank isolator'],
+  ds: ['', 'isolator disconnector centre double vertical break pantograph knee'],
   es: ['Freestanding, for a point no disconnector earths.', 'earth ground support'],
   ct: ['', 'CT current'],
   vt: ['', 'VT PT potential inductive'],
@@ -46,17 +47,23 @@ const DESC = {
   'wire:ctrl': ['From equipment to a kiosk, a switchboard or the control building.', 'wire multicore protection breaker disconnector CT VT marshalling box'],
   tower: ['Stands outside the fence, or inside it to support a long span.', 'support mid span pylon pole monopole lattice transmission overhead line'],
   tx: ['', 'transformer power bund conservator radiators bushings'],
+  pst: ['Steers the power in a line by turning its voltage angle.', 'PST phase shifter shifting transformer quadrature booster angle regulating power flow'],
   tx3: ['', 'transformer three winding tertiary power bund conservator radiators bushings HV MV LV autotransformer'],
   reactor: ['', 'reactor shunt'],
   capbank: ['Includes its own fence.', 'capacitor shunt frame'],
+  syncon: ['Includes its step-up transformer and machine hall.', 'syncon condenser rotating machine flywheel inertia short-circuit strength Mvar reactive'],
+  hfilter: ['Includes its own fence.', 'filter harmonics tuned detuned high pass C-type MSCDN capacitor air core reactor resistor'],
+  statcom: ['', 'static synchronous compensator SVC FACTS VSC converter Mvar reactive voltage control'],
   ner: ['Earths the transformer it is dropped on.', 'NER resistor earthing neutral'],
   zig: ['Earths the transformer it is dropped on.', 'zigzag earthing transformer neutral NEC delta winding'],
   aux: ['', 'auxiliary station service supply'],
+  gab: ['Takes a GIS panel\u2019s circuit out to a line.', 'SF6 air bushing GIS GIB busduct outdoor termination line entry'],
   bld: ['Relay, control and battery rooms, or switchgear.', 'control building relay'],
   dg: ['', 'standby diesel generator genset emergency station supply enclosure'],
   duct: ['Takes a trench\u2019s cables under a road.', 'duct bank crossing sleeve'],
   kiosk: ['', 'kiosk cabinet marshalling'],
   fw: ['Where plant stands closer than the fire separation allows.', 'fire wall barrier oil building'],
+  nwall: ['Sizes itself to the transformer or reactor it stands round.', 'sound acoustic barrier enclosure hum panel louvre absorb'],
   barrier: ['Round live parts too low to walk under.', 'internal safety fence enclosure screen mesh guard'],
   mast: ['', 'lightning mast shield'],
   fence: ['', 'perimeter security fence boundary chain link palisade weld mesh wall barbed wire'],
@@ -73,6 +80,7 @@ const SLD_DESC = {
   board: ['Metal-clad or gas-insulated.', 'switchboard switchgear indoor panel MV medium voltage'],
   bus: ['', 'busbar main reserve transfer second'],
   capbank: ['', 'capacitor shunt'],
+  hfilter: ['', 'filter harmonics tuned high pass C-type capacitor reactor'],
   cb: ['Live or dead tank, as its switchyard.', 'breaker CB circuit'],
   'bay:section': ['Cuts a single busbar into two sections.', 'bus section sectionaliser sectionalizer tie breaker'],
   'bay:vt': ['', 'busbar VT voltage transformer metering panel switchboard'],
@@ -84,14 +92,14 @@ const SLD_DESC = {
 const GROUPS = [
   { id: 'levels', name: 'Switchyards and busbars', cat: 'bus', keys: ['yard', 'board', 'bus', 'pi'] },
   { id: 'bays', name: 'Whole bays', cat: 'bays', keys: ['bay:line', 'bay:cable', 'bay:tx', 'bay:coupler', 'bay:section', 'bay:vt', 'bay:spare'] },
-  { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'ds', 'es'] },
+  { id: 'switch', name: 'Switchgear', cat: 'switch', keys: ['cb', 'cbdt', 'hyb', 'ds', 'es'] },
   { id: 'instr', name: 'Instrument transformers', cat: 'instr', keys: ['ct', 'vt', 'cvt'] },
-  { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'tower'] },
+  { id: 'line', name: 'Arresters and line ends', cat: 'line', keys: ['sa', 'lt', 'gantry', 'cse', 'gab', 'tower'] },
   { id: 'wire', name: 'Conductors and cables', cat: 'wire', keys: CONN_GROUPS.flatMap(([, l]) => l.map(k => 'wire:' + k)), subs: CONN_GROUPS },
-  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'tx3', 'reactor', 'capbank', 'zig', 'ner', 'aux'] },
+  { id: 'tx', name: 'Transformers and reactive plant', cat: 'tx', keys: ['tx', 'tx3', 'pst', 'reactor', 'capbank', 'hfilter', 'statcom', 'syncon', 'zig', 'ner', 'aux'] },
   { id: 'build', name: 'Buildings and kiosks', cat: 'site', keys: ['bld', 'kiosk', 'dg'] },
   { id: 'ways', name: 'Roads and trenches', cat: 'site', keys: ['road', 'trench', 'duct'] },
-  { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'mast'] },
+  { id: 'guard', name: 'Barriers and lightning masts', cat: 'site', keys: ['barrier', 'fw', 'nwall', 'mast'] },
   { id: 'secure', name: 'Fence, lighting and cameras', cat: 'site', keys: ['fence', 'gate', 'light', 'cctv'] },
 ];
 const SLD_GROUPS = [
@@ -105,12 +113,13 @@ const SLD_GROUPS = [
   { id: 'wire', name: 'Conductors', cat: 'wire' },
 ];
 const SLD_PARTS = {
-  switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch']],
+  switch: [['cb', 'Circuit breaker'], ['ds', 'Disconnector'], ['es', 'Earthing switch'], ['hyb', 'Hybrid switchgear module']],
   instr: [['ct', 'Current transformer'], ['vt', 'Voltage transformer'], ['cvt', 'Capacitor voltage transformer']],
   protect: [['sa', 'Surge arrester'], ['lt', 'Line trap']],
-  line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end']],
-  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor']],
+  line: [['gantry', 'Overhead line entry'], ['cse', 'Cable sealing end'], ['gab', 'Gas-to-air bushings']],
+  tx: [['tx', 'Power transformer'], ['tx3', 'Three-winding transformer'], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter bank'], ['aux', 'Auxiliary transformer'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor'], ['syncon', 'Synchronous condenser']],
 };
+SLD_PARTS.tx.splice(4, 0, ['statcom', 'STATCOM']);
 // The single line diagram's list: electrical parts only
 export function sldEntries() {
   const out = [
@@ -144,7 +153,7 @@ export function entries() {
   add('bus', { kind: 'bus' }, 'Busbar'); add('yard', { kind: 'yard' }, 'Switchyard'); add('board', { kind: 'board' }, 'Indoor switchboard');
   for (const [k, name] of CONN_KINDS) add('wire:' + k, { kind: 'wire', type: k }, name);
   for (const t of Object.keys(DEFS)) if (DEFS[t].kind !== 'wire') add(t, { kind: DEFS[t].kind === 'bay' ? 'eq' : 'item', type: t }, DEFS[t].name);
-  return GROUPS.flatMap(g => g.keys.map(k => Object.assign({ group: g.id }, all.get(k))));
+  return GROUPS.flatMap(g => g.keys.filter(k => all.has(k)).map(k => Object.assign({ group: g.id }, all.get(k))));
 }
 
 // What the drag card says about where a part can go

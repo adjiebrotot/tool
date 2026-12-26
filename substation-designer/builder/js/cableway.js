@@ -55,7 +55,7 @@ export function placeFor(d, ids) {
 export function wallAt(S, p, from, r) {
   let best = null;
   const try1 = (id, pg, deep, name) => { const e = edgeNear(p, pg), g = -sdist(p, pg); if (g < r && g > -2 && (!best || g < best.g)) best = { id, pg, deep, g, e, name }; };
-  for (const R of Object.values(S.items)) if (['bld', 'kiosk', 'tx', 'tx3', 'reactor'].includes(R.item.type)) try1(R.item.id, groundOf(R), R.item.type === 'bld' || R.item.type === 'kiosk' ? 0.3 : 0.05, R.item.desig);
+  for (const R of Object.values(S.items)) if (['bld', 'kiosk', 'tx', 'tx3', 'pst', 'reactor', 'statcom', 'syncon'].includes(R.item.type)) try1(R.item.id, groundOf(R), R.item.type === 'bld' || R.item.type === 'kiosk' ? 0.3 : 0.05, R.item.desig);
   for (const y of S.yards) if (y.house) try1(y.id, y.house, 0.3, y.yard.name);
   if (!best) return null;
   let q = null;
@@ -75,7 +75,7 @@ function standing(S) {
       out.push({ pg: [[-a, -b], [a, -b], [a, b], [-a, b]].map(v => [p.c[0] + v[0] * c - v[1] * s, p.c[1] + v[0] * s + v[1] * c]) });
     } else if (p.k === 'cyl' && Math.min(p.p[2], p.p[2] + p.a[2] * p.len) <= 0.4) { const r = p.r; out.push({ pg: [[-r, -r], [r, -r], [r, r], [-r, r]].map(v => [p.p[0] + v[0], p.p[1] + v[1]]) }); }
   }
-  for (const R of Object.values(S.items)) if (!['trench', 'duct', 'road', 'barrier', 'wire'].includes(R.item.type)) out.push({ pg: groundOf(R) });
+  for (const R of Object.values(S.items)) if (!['trench', 'duct', 'road', 'barrier', 'nwall', 'wire'].includes(R.item.type)) out.push({ pg: groundOf(R) });
   for (const y of S.yards) if (y.house) out.push({ pg: y.house });
   return out;
 }
@@ -85,6 +85,7 @@ export function mastsFor(d, S) {
   const half = Math.max(1.1, mastFoot(resolveParams(DEFS.mast, { h }, classOf(132)))), fence = fenceOf(d.site).pg, N = Math.max(...S.yards.map(y => y.sf.N)) / 1000;
   const taken = standing(S).map(o => o.pg);
   for (const R of Object.values(S.items)) if (['trench', 'duct', 'road'].includes(R.item.type)) taken.push(itemFoot(R));
+  for (const R of Object.values(S.items)) if (R.item.type === 'nwall') taken.push(itemFoot(R));   // (a trench may pass under it, a mast stands clear)
   // (its steel is narrow at the height of the conductors: N and half a metre from the live parts)
   const near = livePoints(S, 1).concat(S.bays.flatMap(b => b.placed.flatMap(R => (R.term || []).flatMap(t => Object.values(t).map(v => R.toWorld(v))))));
   const free = p => sdist(p, fence) > half + 0.3 && !taken.some(g => -sdist(p, g) < half + 0.2) && !near.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < N + 1);
@@ -205,7 +206,7 @@ function nearestWay(d, S, ids) {
   const aims = aim.map(t => {
     const pgs = [t.pg], left = N.cutRoutes.slice();
     for (let more = true; more;) { more = false; for (let i = left.length; i--;) if (pgs.some(p => gapBetween(p, itemFoot(left[i])) < 0.5)) { pgs.push(itemFoot(left[i])); left.splice(i, 1); more = true; } }
-    return { id: t.id, walls: [{ pg: t.pg, deep: S.items[t.id] && S.items[t.id].item.type !== 'kiosk' ? 0.05 : 0.3 }], lanes: pgs.slice(1).map(pg => ({ pg })), spots: [] };
+    return { id: t.id, walls: [{ pg: t.pg, deep: S.items[t.id] && S.items[t.id].item.type !== 'kiosk' ? (S.items[t.id].item.type === 'syncon' ? 0 : 0.05) : 0.3 }], lanes: pgs.slice(1).map(pg => ({ pg })), spots: [] };
   });
   return search(d, S, { p0: aim[0].pg[0], W, starts, aims });
 }
@@ -234,9 +235,10 @@ function search(d, S, { p0, W, starts, aims }) {
   for (const R of starts.pieces) {
     const [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
     each(itemFoot(R).map(inG), 0.4, (i, g, q) => {
-      const t = Math.max(0, Math.min(L, (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1])), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
+      const far = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1], t = Math.max(0, Math.min(L, far)), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
       skirt[i] = 1;
-      if (off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
+      // (not from past its end, where a branch would leave beside it)
+      if (Math.abs(far - t) < 0.01 && off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
     });
   }
   const M = W / 2 + EDGE, ring = (wall, fn) => each(wall, M + STEP, (i, g) => { if (g < -M && !shut[i]) fn(i); });
@@ -273,7 +275,9 @@ function search(d, S, { p0, W, starts, aims }) {
       const j = y * nx + x;
       if (shut[j] && goal[j] < 0) break;
       if (skirt[j] && goal[j] < 0) continue;
-      const v = j * 8 + k * 2 + (n > 1 ? 1 : 0), w = f.off + n * STEP;
+      // (its length from the centre line it leaves, not from the cell beside that)
+      const at = XY(i), run = n * STEP + (at[0] - f.on[0]) * DIR[k][0] + (at[1] - f.on[1]) * DIR[k][1];
+      const v = j * 8 + k * 2 + (run > 0.999 ? 1 : 0), w = f.off + n * STEP;
       if (w < best[v]) { best[v] = w; prev[v] = -2 - i; Q.push(w, v); }
       break;
     }
@@ -301,7 +305,11 @@ function search(d, S, { p0, W, starts, aims }) {
   const k0 = DIR[cells[0] >> 1 & 3], k1 = DIR[end >> 1 & 3], iE = end >> 3, aim = aims[goal[iE]];
   if (f0.u) { const den = k0[0] * f0.u[1] - k0[1] * f0.u[0], t = ((f0.on[0] - pts[0][0]) * f0.u[1] - (f0.on[1] - pts[0][1]) * f0.u[0]) / den; pts[0] = [pts[0][0] + k0[0] * t, pts[0][1] + k0[1] * t]; }
   else if (f0.wall) pts[0] = into(pts[0], [-k0[0], -k0[1]], f0.wall, f0.deep) || pts[0];
-  if (!lane[iE]) { const w = walls[lanes.get(iE)]; pts.push(into(pts.pop(), k1, w.wall, w.deep)); }
+  if (!lane[iE]) {
+    // (and never too short a piece to be drawn: a little further in)
+    const w = walls[lanes.get(iE)], p = into(pts.pop(), k1, w.wall, w.deep), b = pts.at(-1), more = 1.01 - Math.hypot(p[0] - b[0], p[1] - b[1]);
+    pts.push(more > 0 ? [p[0] + k1[0] * more, p[1] + k1[1] * more] : p);
+  }
   else if (lane[iE] === 1 && aim.centre) {
     // (on to the centre line of the trench it joins, straight ahead)
     const R = lanes.get(iE), [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], p = pts.at(-1), den = k1[0] * u[1] - k1[1] * u[0];
@@ -311,6 +319,6 @@ function search(d, S, { p0, W, starts, aims }) {
 }
 // An end run on, straight ahead, until it is this far inside a wall: null where it passes it by
 function into(p, u, wall, deep) {
-  for (let t = 0; t <= 2; t += 0.05) { const q = [p[0] + u[0] * t, p[1] + u[1] * t]; if (sdist(q, wall) >= deep) return q; }
+  for (let t = 0; t <= 2; t += 0.01) { const q = [p[0] + u[0] * t, p[1] + u[1] * t]; if (sdist(q, wall) >= deep) return q; }
   return null;
 }

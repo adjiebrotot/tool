@@ -17,7 +17,8 @@ import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
 import { layoutItem } from './layout.js';
 import { gap, dsHalf, busClear, endGap, lenOf, sectionRun, diameterGeom } from './generator.js';
-import { isTx, outlineOf } from './windings.js';
+import { isTx, twoEnded, outlineOf } from './windings.js';
+import { HYB, busBehind } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -52,9 +53,12 @@ export function readBay(y, bay, eq = bay.eq) {
   return { at, ties, spans: eq.filter(e => at(e) != null && e.link), head, front, tail, run: main.filter(e => !back.includes(e) && !past.includes(e)), past, back };
 }
 const len = (c, e) => lenOf(c, e.type, e.P);
+// How far past its busbar's line a piece tied to it stands: a hybrid module's terminals are right under the busbar
+const under = (c, e) => { const f = DEFS[e.type] && DEFS[e.type].tieHalf; return e.type === 'ds' ? dsHalf(c, e.P) : f ? f(resolveParams(DEFS[e.type], e.P || {}, c), c) : 0; };
 // The least place of the first piece past a bus disconnector: off its poles and the busbar's steel
 function firstAt(c, B, e) {
   if (!B.head) return null;
+  if (B.head.e.type === 'hyb') return Math.max(B.head.at + under(c, B.head.e) + gap(c, B.head.e, e), B.front + busClear(c, len(c, e), { variant: 'pg' }));
   return B.head.e.type === 'ds' ? B.front + busClear(c, len(c, e), B.head.e.P) : B.head.at + gap(c, B.head.e, e);
 }
 // (between a diameter's breakers its circuits tee off: 1.5 m more past the piece the span leaves)
@@ -71,7 +75,7 @@ export function standard(y, bay, eq = bay.eq) {
     return out;
   }
   const B = readBay(y, bay, eq);
-  for (const t of B.ties) out.set(t.e, t.at + (t.e.type === 'ds' ? t.dir * dsHalf(c, t.e.P) : 0));
+  for (const t of B.ties) out.set(t.e, t.at + t.dir * under(c, t.e));
   for (const e of B.spans) out.set(e, B.at(e));
   let x = 0;
   B.run.forEach((e, i) => { x = i ? x + gap(c, B.run[i - 1], e) + (isDiam(y) ? tee(eq, B.run[i - 1]) : 0) : firstAt(c, B, e) ?? 0; out.set(e, x); });
@@ -123,10 +127,10 @@ export function sectionOf(y, bay) {
 }
 function respanSection(y0, bay0, y, bay, now, had) {
   const a = sectionOf(y0, bay0), b = sectionOf(y, bay), n0 = bay0.span || 1, c = figs(y);
-  const ds = now.filter(e => e.type === 'ds').sort((p, q) => p.x - q.x), first = ds[0], end = ds.length > 1 ? ds[ds.length - 1] : null;
+  const ds = now.filter(e => e.type === 'ds' || (e.type === 'hyb' && e.bus)).sort((p, q) => p.x - q.x), first = ds[0], end = ds.length > 1 ? ds[ds.length - 1] : null;
   // (a blade that would swing within N of the next phase opens upward: the builder's own choice of
   // type follows the figures, one the reader picked stays)
-  for (const e of ds) if (((e.P && e.P.variant) || null) === a.variant && a.variant !== b.variant) { e.P = Object.assign({}, e.P); if (b.variant) e.P.variant = b.variant; else delete e.P.variant; }
+  for (const e of ds) if (e.type === 'ds' && ((e.P && e.P.variant) || null) === a.variant && a.variant !== b.variant) { e.P = Object.assign({}, e.P); if (b.variant) e.P.variant = b.variant; else delete e.P.variant; }
   const mid = bay.eq.filter(e => e !== first && e !== end).sort((p, q) => p.x - q.x);
   const seq = [first, ...mid, end].filter(Boolean);
   // (a longer one at an end stands as much further in)
@@ -170,9 +174,14 @@ export function flipSide(y, bay, side) {
     bay.side = side;
     return;
   }
-  const out = (sg, t) => sg * t.at, front = sg => Math.max(0, ...B.ties.map(t => out(sg, t)));
-  const step = front(side / bay.side) - front(1);
-  for (const t of B.ties) t.e.x = R2(t.e.x - t.at + (side / bay.side) * t.at);
+  // (a hybrid module with a bushing to each of two busbars: the one behind it is the one it now stands
+  // under, and each keeps the switch that was closed on it)
+  const far = new Map(B.ties.map(t => [t, busBehind(t.e, bay, y)])), to = t => far.get(t) ? side * far.get(t).s : (side / bay.side) * t.at;
+  const step = Math.max(0, ...B.ties.map(to)) - Math.max(0, ...B.ties.map(t => t.at));
+  for (const t of B.ties) {
+    t.e.x = R2(t.e.x - t.at + to(t));
+    if (far.get(t)) { t.e.bus = far.get(t).id; t.e.P = Object.assign({}, t.e.P, { swA: (t.e.P && t.e.P.swC) || HYB.swC, swC: (t.e.P && t.e.P.swA) || HYB.swA }); }
+  }
   for (const e of B.spans) e.x = R2(e.x - B.at(e) + (side / bay.side) * B.at(e));
   for (const e of [...B.run, ...B.past]) e.x = R2(e.x + step);
   bay.side = side;
@@ -244,7 +253,7 @@ export function bayAxis(y, bay, F = null) {
    its far one (far). A transformer by its bund and walls, as the builder spaces them; other plant
    by its own outline. */
 export function plantRoom(d, y, it, turn = 180) {
-  if (isTx(it.type)) {
+  if (isTx(it.type) || twoEnded(it.type)) {
     const iy = (it.yard && d.yards.find(v => v.id === it.yard)) || y;
     const P = resolveParams(DEFS[it.type], it.P || {}, figs(iy)), G = outlineOf(it.type, P);
     const c = Math.abs(Math.cos(turn * D2R)), s = Math.abs(Math.sin(turn * D2R)), bx = G.bx + 0.25, by = G.by + 0.25;

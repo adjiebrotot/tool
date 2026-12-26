@@ -156,8 +156,9 @@ function palm(g, T, w, n, S, front = 0) {
    it. on what the terminal is there: { h, n }, its metal's face h from the point the conductor ends on, on
    the side n (over it, or under it where the conductor hangs down from it; a blade's side) */
 const PAD = 0.008;   // half a terminal pad's thickness: the point is in its middle unless the equipment says otherwise
-// What a piece of a layout has its terminals say (its build's land). Plant's are the tops of its bushings
-export const landOn = R => R.land || (R.out && R.out.land) || (R.item ? { h: 0, d: 0 } : {});
+// What a piece of a layout has its terminals say (its build's land; at: one winding's w, where they are not
+// all alike). Plant's are the tops of its bushings
+export const landOn = (R, w) => { const l = R.land || (R.out && R.out.land) || (R.item ? { h: 0, d: 0 } : {}); return (w && l.at && l.at[w]) || l; };
 function laid(v, dir, on = {}) {
   const h = level(v), w = dir && level(dir), k = on.h ?? PAD;
   if (on.n) { const n = on.n, a = dot(v, n), b = go(v, n, -a); return Math.abs(a) > 0.8 ? { up: true, w: on.w || [0, 0, -1], n: a > 0 ? n : n.map(x => -x), h: k } : { up: false, w: norm(b).map(x => -x), n, h: k }; }
@@ -171,48 +172,55 @@ function halves(g, p, v, r, w) {
   heads(g, [0.18, 0.5, 0.82].flatMap(f => [1, -1].map(q => go(go(go(p, v, L * f), s, q * x), k, e + 0.012))), k, 0.009);
   return L;
 }
+// How far a lead goes out level before it dips, over a terminal whose pad runs on past its point (land's reach, or its
+// len where the lead leaves along it).
+// rise: how steeply it has to rise to clear the pad by itself (a bundle's barrels lie lower on it)
+const past = (on, up, v, dir, rise = -0.02) => (!on || up || v[2] >= rise ? 0 : on.reach || (on.len && dir && level(v) && dot(level(v), level(dir) || [0, 0, 1]) > 0.5 ? on.len : 0));
 /* A compression terminal, or a bolted one (kind bolt), for a stranded conductor of radius r: its
    pad on the terminal, straight on, angled or square to the conductor as that leaves it. Where many
    land on one terminal their pads lie across it, one on the other, each barrel from its pad's side. */
 export function lug(g, T, v, r, { kind = 'comp', dir = null, lift = 0, many = false, on } = {}) {
   const S = lugOf(r * 2000), d = new Detail(g), B = S.od / 2, { up, w, n, h } = laid(v, dir, on), z = h + lift * S.t, F = go(T, n, z), sL = S.barrel;
   // (lying, the barrel leaves over the terminal's edge, its underside level with the pad's, and meets the conductor)
-  const edge = !up && !many && !on?.n && v[2] < -0.15 ? 0.045 : 0, c = up ? F : go(many ? go(T, v, S.w / 2 - 0.004) : edge ? go(T, level(v), edge) : T, n, z + B), a0 = v;
-  if (!up) v = norm(sub(go(T, v, sL + 0.08 + edge), c));
-  if (many) across(g, F, a0, up, w, n, S); else palm(g, F, w, n, S, up ? B * 1.05 : 0.004 + edge);
+  const far = past(on, up, v, dir), edge = far && !many ? far : !up && !many && !on?.n && v[2] < -0.15 ? 0.045 : 0, out = many && far ? far - S.w / 2 : 0, c = up ? F : go(many ? go(out ? go(T, level(v), out) : T, v, S.w / 2 - 0.004) : edge ? go(T, level(v), edge) : T, n, z + B), a0 = v;
+  if (!up) v = norm(sub(go(T, v, sL + 0.08 + edge + out), c));
+  if (many) across(g, out ? go(F, level(a0), out) : F, a0, up, w, n, S); else palm(g, F, w, n, S, up ? B * 1.05 : 0.004 + edge);
   if (kind === 'bolt') {
     near(d.rev(c, v, [[0, 0], [0, S.t * 0.6], [B * 0.9, B * 0.95], [B * 0.9, 0]], 'alu', 10));
-    return (many && !up ? S.w / 2 : 0) + B * 0.8 + halves(g, go(c, v, B * 0.8), v, r, w) * 0.6;
+    return out + (many && !up ? S.w / 2 : 0) + B * 0.8 + halves(g, go(c, v, B * 0.8), v, r, w) * 0.6;
   }
   const a = Math.min(sL * 0.3, B * 1.1), m = 0.022;
   near(d.rev(c, v, [[-0.002, 0], [-0.002, B * 0.9], [a * 0.75, B * 0.97], [a, B], [a, B * 0.8], [sL - m, B * 0.8], [sL - m, B], [sL - 0.008, B], [sL, r * 1.12]], 'alu', 12));
   near(d.ext(go(c, v, a), v, sL - m - a, circle(B * 1.03, 6), 'alu', { flat: true }));
-  return (many && !up ? S.w / 2 : 0) + sL + edge - 0.025 + (up ? z : 0);
+  return out + (many && !up ? S.w / 2 : 0) + sL + edge - 0.025 + (up ? z : 0);
 }
 // A pad laid square across a conductor that leaves along v, its middle on the terminal
 function across(g, F, v, up, w, n, S) { const s = up ? w : norm(cross(n, v)); palm(g, go(F, s, -S.L / 2), s, n, S); }
+// The way a stem or a connector's barrel points, for the cap that goes on over its end: level, along dir where
+// that is known, or upright, whatever the slope of the lead that leaves it
+const axisOf = (v, dir) => { const a = Math.abs(v[2]) > 0.8 ? null : level(v), b = a && dir && level(dir); return !a ? (Math.abs(v[2]) > 0.8 ? [0, 0, Math.sign(v[2])] : v) : b && Math.abs(dot(a, b)) > 0.15 ? (dot(a, b) < 0 ? b.map(x => -x) : b) : a; };
 // The conductors of a bundle meeting on one terminal: a palm wide enough for a barrel to each, a bolted
 // clamp (bolt), or a braid and a barrel (flex)
 export function bundleLug(g, T, paths, r, { kind = 'comp', dir = null, lift = 0, many = false, on } = {}) {
   let ways = paths.map(P => norm(sub(reach(P, 0.3), P[0])));
-  const S = lugOf(r * 2000), d = new Detail(g), B = S.od / 2, v = norm(ways.reduce((a, u) => go(a, u, 1), [0, 0, 0])), { up, w, n, h } = laid(v, dir, on), z = h + lift * S.t, F = go(T, n, z), stem = on && on.stem, c = up ? F : stem ? T : go(T, n, z + S.t / 2), f = up ? w : level(v).map(x => -x);
+  const S = lugOf(r * 2000), d = new Detail(g), B = S.od / 2, v = norm(ways.reduce((a, u) => go(a, u, 1), [0, 0, 0])), { up, w, n, h } = laid(v, dir, on), z = h + lift * S.t, F = go(T, n, z), stem = on && on.stem, edge = past(on, up, v, dir, 0.15), c = up ? F : stem ? T : go(edge ? go(T, level(v), edge) : T, n, z + S.t / 2), f = up ? w : level(v).map(x => -x);
   const open = Math.min(...ways.flatMap((a, i) => ways.slice(i + 1).map(b => len(sub(a, b)))), 2), s0 = Math.min(0.16, S.od * 1.06 / Math.max(0.2, open)), P = { ...S, L: 0.114, w: Math.max(S.w, 0.102), ny: 2 };
-  if (stem) near(d.rev(go(T, v, -0.03), v, [[0, 0], [0, B * 1.5], [0.05, B * 1.5], [0.05, 0]], 'alu', 12)); else if (many) across(g, F, v, up, w, n, P); else palm(g, F, w, n, P, up ? B : 0.004);
+  if (stem) near(d.rev(go(T, axisOf(v, dir), -0.03), axisOf(v, dir), [[0, 0], [0, B * 1.5], [0.05, B * 1.5], [0.05, 0]], 'alu', 12)); else if (many) across(g, edge ? go(F, level(v), edge - P.w / 2) : F, v, up, w, n, P); else palm(g, F, w, n, P, up ? B : 0.004 + edge);
   // A web from the palm out to the barrels, thick as the pad
   const side = norm(cross(UP, f)), hw = Math.max(P.w / 2, ...ways.map(u => Math.abs(dot(u, side)) * s0 + B * 0.8));
   if (up) near(d.rev(c, v, [[0, 0], [0, B * 1.2], [s0, B * 0.9], [s0, 0]], 'alu', 12));
   else near(d.ext(go(c, cross(f, side), -S.t / 2), cross(f, side), S.t, [[0, -P.w / 2], [0, P.w / 2], [-s0 - B * 0.5, hw], [-s0 - B * 0.5, -hw]], 'alu', { u: f }));
   // (each barrel from the web to its own conductor)
-  const f0 = kind === 'flex' ? 0.1 : 0, Lb = S.barrel * 0.85, s1 = s0 + f0 + Lb + (up ? z : 0), aim = paths.map(P => sub(reach(P, s1), c));
+  const f0 = kind === 'flex' ? 0.1 : 0, Lb = S.barrel * 0.85, s1 = s0 + f0 + Lb + (up ? z : 0), aim = paths.map(P => sub(reach(P, s1 + edge), c));
   ways = aim.map(norm);
-  if (kind === 'bolt') return s0 + (up ? z : 0) + ways.map(u => halves(g, go(c, u, s0 - B * 0.5), u, r, w))[0] * 0.6;
+  if (kind === 'bolt') return edge + s0 + (up ? z : 0) + ways.map(u => halves(g, go(c, u, s0 - B * 0.5), u, r, w))[0] * 0.6;
   for (const [i, u] of ways.entries()) {
     const L = Math.max(0.08, len(aim[i]) - s0 - f0), p = go(c, u, s0 + f0), a = norm(cross(u, Math.abs(u[2]) > 0.8 ? w : UP));
     if (f0) near(d.ext(go(go(c, u, s0 - 0.02), a, -B * 0.9), a, B * 1.8, strip(Array.from({ length: 7 }, (_, j) => [(f0 + 0.03) * j / 6, -0.02 * Math.sin(Math.PI * j / 6) ** 2]), 0.012), 'cu', { u }));
     near(d.rev(p, u, [[-B * 0.4, 0], [-B * 0.4, B * 0.7], [B * 0.3, B], [B * 0.3, B * 0.8], [L - 0.02, B * 0.8], [L - 0.02, B], [L, r * 1.12]], 'alu', 10));
     near(d.ext(go(p, u, B * 0.3), u, L - 0.02 - B * 0.3, circle(B * 1.03, 6), 'alu', { flat: true }));
   }
-  return s1 - 0.025;
+  return s1 + edge - 0.025;
 }
 /* A tube's end at a terminal: a rounded cap, a split clamp round the tube and braids (or, rigid, a
    plate: 'bolt' from the clamp, 'weld' from the tube itself) from it to the pad, so the tube grows and the terminal is not pushed. More braids carry
@@ -220,7 +228,7 @@ export function bundleLug(g, T, paths, r, { kind = 'comp', dir = null, lift = 0,
 export function tubeEnd(g, T, v, R, { A = 2000, rigid = false, dir = null, lift = 0, on } = {}) {
   const d = new Detail(g), over = (on && on.len) || 0, gap = (rigid ? 0.05 : Math.max(0.12, 1.5 * R)) + (on && on.up ? on.h : 0) + (dir && level(v) && dot(level(v), level(dir) || v) > 0.5 ? Math.max(0, over - 0.05) : 0), w0 = 0.07 + 0.3 * R, { up, w, n, h } = laid(v, dir, on), S = { ...lugOf(40), L: 0.114, w: 0.102 };
   const s = norm(cross(v, Math.abs(v[2]) > 0.8 ? w : UP)), k = cross(v, s), at = (x, a, q) => go(go(go(T, v, x), s, Math.cos(a) * q), k, Math.sin(a) * q), E = gap + R * 0.55;
-  if (on && on.stem) near(d.rev(go(T, v, -0.03), v, [[0, 0], [0, 0.045], [0.045, 0.045], [0.045, 0]], 'alu', 12)); else palm(g, go(T, n, h + lift * S.t), w, n, S, up ? 0.05 : 0.03);
+  if (on && on.stem) near(d.rev(go(T, axisOf(v, dir), -0.03), axisOf(v, dir), [[0, 0], [0, 0.045], [0.045, 0.045], [0.045, 0]], 'alu', 12)); else palm(g, go(T, n, h + lift * S.t), w, n, S, up ? 0.05 : 0.03);
   d.rev(go(T, v, gap), v, [[0, 0], [R * 0.06, R * 0.45], [R * 0.25, R * 0.82], [R * 0.55, R]], 'alu', 16);
   // The clamp: two halves and their bolts
   if (rigid !== 'weld') {

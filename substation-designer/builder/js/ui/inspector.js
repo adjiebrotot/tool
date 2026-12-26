@@ -9,8 +9,9 @@ import { classOf } from '../classes.js';
 import { voltageFields, clearanceGroup, standardGroup, KVS } from './standard.js';
 import { isIndoor, lineup, GEAR, partName, gearOf, roleOf } from '../indoor.js';
 import { addEarthing, addResistor } from '../fixes.js';
-import { isTx, windsOf, windOf, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
+import { isTx, windsOf, twoEnded, freeSide, sideName, findWinding, brought, earthedBy, valuesOf } from '../windings.js';
 import { SCHEMES, figs, bayFigs, findAny, thingOf, isEnd, isDiam, isFree, colOf, PLANT, gridOf, enText, bendsOf, bendRun } from '../model.js';
+import { takesBushings } from '../gasduct.js';
 import { midFree, placeFree } from '../standalone.js';
 import { shiftGrid } from '../sheetset.js';
 import { draftPanel } from './sheetpanel.js';
@@ -31,14 +32,17 @@ import { isPoly } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { cabledIn } from '../earth.js';
 import { holdPerimeter, isEmpty, isSecurity, gateTo } from '../perimeter.js';
-import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme } from '../edit.js';
+import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme, setBars } from '../edit.js';
+import { busBehind, twoBars } from '../hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
+// What a bay may connect to on a transformer: its windings, or the two sides of a phase-shifting one
+const sidesOf = it => (it && twoEnded(it.type) ? [['hv', 'Source side'], ['lv', 'Load side']] : windsOf(it && it.type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']));
 const R3 = v => Math.round(v * 1000) / 1000;
 // What a switchboard panel takes (rules.js INDOOR_EQ)
 const DESIG_TIP = 'Letter code of DIN 40719-2.';
 const PANEL_PARTS = ['cb', 'ds', 'es', 'ct', 'vt', 'sa', 'cse'];
-const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)']];
+const DS_TYPES = [['cb', 'Centre break'], ['db', 'Double break'], ['vb', 'Vertical break'], ['pg', 'Pantograph (bus side)'], ['kn', 'Knee type']];
 const FIG = [
   ['W', 'Bay width', 'm'],
   ['p', 'Phase spacing in a bay', 'm', 'Centre to centre. Open blades still need the phase to phase clearance.'],
@@ -392,7 +396,7 @@ export function createInspector(app, host) {
       two(select({ label: 'From', value: b.from != null ? String(b.from) : '', opts: colOpts, onChange: v => set('Change where the busbar starts', bb => { if (v === '') delete bb.from; else bb.from = +v; }) }),
         select({ label: 'To', value: b.to != null ? String(b.to) : '', opts: colOpts, onChange: v => set('Change where the busbar ends', bb => { if (v === '') delete bb.to; else bb.to = +v; }) }))));
     const tied = [];
-    for (const bay of y.bays) for (const e of bay.eq) if (e.bus === b.id) tied.push([bay, e]);
+    for (const bay of y.bays) for (const e of bay.eq) if (e.bus === b.id || (busBehind(e, bay, y) || {}).id === b.id) tied.push([bay, e]);
     const tl = h('div', { class: 'sdb-list' });
     for (const [bay, e] of tied) tl.appendChild(row(e.id, bay.name + ' ' + e.desig, DEFS[e.type].short || DEFS[e.type].name, null));
     if (!tied.length) tl.appendChild(h('div', { class: 'sdb-empty', text: 'Nothing is tied to it yet.' }));
@@ -506,19 +510,19 @@ export function createInspector(app, host) {
     }
     // Where its line or cable comes from: a constraint of the site, which Arrange and the checks read
     if (!board) for (const e of bay.eq) { const r = entryField(e); if (r) g.appendChild(r); }
-    const fed = app.d.items.filter(i => PLANT.includes(i.type));
+    const air = bay.feeds && (app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'gab', fed = app.d.items.filter(i => PLANT.includes(i.type) && (i.type !== 'gab' || takesBushings(y) || bay.feeds && bay.feeds.item === i.id));
     // (a winding another bay or a conductor is on: the reader is asked which stays)
     const feed = (label, f) => askSwap(app, f ? crowdOf(app.d, app.S, Object.assign({ bay: bay.id }, f)) : [], edit => connect(label, f, edit), () => render());
     const connect = (label, f, off) => edit(label, d => { if (off) off(d); const q = findAny(d, bay.id); if (!q) return; if (f) q.bay.feeds = f; else delete q.bay.feeds; });
     if (fed.length || bay.feeds) {
       const to = select({ label: 'Connects to', value: bay.feeds ? bay.feeds.item : '', opts: [['', 'Nothing (ends at its last piece)']].concat(fed.map(i => [i.id, i.desig + ', ' + (DEFS[i.type].short || DEFS[i.type].name)])),
-        onChange: v => feed('Connect the bay', v && { item: v, w: bay.feeds ? bay.feeds.w : 'hv' }) });
-      g.appendChild(!bay.feeds ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: windsOf((app.d.items.find(i => i.id === bay.feeds.item) || {}).type === 'tx3' ? 'tx3' : 'tx').map(w => [w, w.toUpperCase() + ' bushings']), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
+        onChange: v => { const it = fed.find(i => i.id === v) || {}; feed('Connect the bay', v && { item: v, w: bay.feeds && it.type !== 'gab' ? bay.feeds.w : freeSide(app.d, it) }); } });
+      g.appendChild(!bay.feeds || air ? to : two(to, select({ label: 'Winding', value: bay.feeds.w, opts: sidesOf(app.d.items.find(i => i.id === bay.feeds.item)), onChange: v => feed('Change the winding', { item: bay.feeds.item, w: v }) })));
     }
     wrap.appendChild(g);
     const list = bay.eq.slice().sort((a, b) => a.x - b.x);
     const el = h('div', { class: 'sdb-list' });
-    const pn = t => board ? partName(t, gearOf(y), y.Um > 40.5) || DEFS[t].name : DEFS[t].short || DEFS[t].name;
+    const pn = t => board ? partName(t, gearOf(y), y.Um > 40.5, air) || DEFS[t].name : DEFS[t].short || DEFS[t].name;
     for (const e of list) el.appendChild(row(e.id, e.desig || DEFS[e.type].desig, pn(e.type) + (e.bus ? ', on ' + busName(y, e.bus) : '') + (e.link ? ', spanned' : ''), board ? null : e.x.toFixed(2) + ' m', [iconBtn('trash', 'Delete ' + (e.desig || 'it'), () => app.remove(e.id))]));
     if (!list.length) el.appendChild(h('div', { class: 'sdb-empty', text: bay.kind === 'spare' ? (board ? 'Spare: its place is kept in the line-up.' : 'Future: its column is kept.') : 'No equipment yet.' }));
     const typeSel = h('select', { class: 'sel-sm', 'aria-label': 'Equipment to add' });
@@ -584,7 +588,7 @@ export function createInspector(app, host) {
   /* ---- A part of a switchboard panel: its designation, the busbar it plugs onto, its ratings ---- */
   const PANEL_KEYS = ['state', 'Ir', 'Isc', 'Ik', 'ratio', 'cores', 'cls', 'Ur', 'cable'];
   function panelPartPanel(y, bay, e) {
-    const defn = DEFS[e.type], c = figs(y), R = app.S.els[e.id], gear = gearOf(y), nm = partName(e.type, gear, y.Um > 40.5) || defn.name;
+    const defn = DEFS[e.type], c = figs(y), R = app.S.els[e.id], gear = gearOf(y), nm = partName(e.type, gear, y.Um > 40.5, (app.S.bays.find(b => b.id === bay.id) || {}).duct) || defn.name;
     const set = (label, fn) => edit(label, d => { const f = findAny(d, e.id); if (f) fn(f.el, f.bay, f.yard); });
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name], [bay.id, bay.name]]));
@@ -623,8 +627,13 @@ export function createInspector(app, host) {
       loose ? null : select({ label: 'Tied to busbar', value: e.bus || '', opts: busOpts, onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) }),
       loose ? null : select({ label: 'High-level span from', value: e.link ? e.link.from : '', opts: [['', 'None (in the run)']].concat(others.map(o => [o.id, (o.desig || DEFS[o.type].desig) + ', ' + (DEFS[o.type].short || DEFS[o.type].name)])),
         tip: 'A strung span over the busbars, for a tee, a coupler return or a transfer bypass.', onChange: v => set('Span to ' + (e.desig || 'it'), el => { if (v) el.link = { from: v }; else delete el.link; }) })));
-    const apply = (label, fn) => set(label, el => { el.P = Object.assign({}, el.P); fn(el.P); });
-    const pg = group(h('div', { class: 'group-title' }, 'Dimensions and type', restore(() => set('Restore defaults', el => { el.P = {}; }))), ...params(defn, e.P, c, apply));
+    // (a hybrid module's second busbar bushing takes the bay's two bus disconnectors' place, or gives it back)
+    const apply = (label, fn) => edit(label, d => {
+      const f = findAny(d, e.id); if (!f) return;
+      const P = Object.assign({}, f.el.P); fn(P);
+      if (e.type === 'hyb' && twoBars(P) !== twoBars(f.el.P)) setBars(d, e.id, P.bars || 'one'); else f.el.P = P;
+    });
+    const pg = group(h('div', { class: 'group-title' }, 'Dimensions and type', restore(() => set('Restore defaults', el => { el.P = e.type === 'hyb' && twoBars(el.P) ? { bars: 'two' } : {}; }))), ...params(defn, e.P, c, apply));
     wrap.appendChild(pg);
     wrap.appendChild(actions(alone ? btn('Duplicate', () => app.duplicate(bay.id), 'duplicate') : btn('Section', () => app.showSection('sec:' + bay.id), 'view'), alone ? null : btn('Stand on its own', () => app.standAlone(e.id)), delBtn('Delete', e.id)));
     return wrap;
@@ -660,7 +669,7 @@ export function createInspector(app, host) {
     for (const yy of app.d.yards) for (const b of yy.bays) if (b.feeds && b.feeds.item === it.id) feeders.push([yy, b]);
     if (feeders.length) {
       const l = h('div', { class: 'sdb-list' });
-      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + windOf(b.feeds.w).toUpperCase() + ' side', null));
+      for (const [yy, b] of feeders) l.appendChild(row(b.id, b.name, yy.name + ', ' + sideName(it.type, b.feeds.w), null));
       wrap.appendChild(group('Connected bays', l));
     }
     if (isTx(it.type) || it.type === 'zig') wrap.appendChild(earthing(it));

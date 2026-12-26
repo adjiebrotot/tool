@@ -298,7 +298,7 @@ export function turnOf(o) {
 }
 
 export function generate(input, onValidated) {
-  const o = { ...QB_DEFAULTS, ...input, txSize: null };
+  const o = { ...QB_DEFAULTS, ...input, txSize: null, barUp: 0 };
   lastFit = null;
   lastTrial = null;
   /* A refusal says what stops the design and what can help. Land: a larger plot, a smaller
@@ -348,6 +348,7 @@ export function generate(input, onValidated) {
     return refuse({}, 'Quick Builder can place up to three transformers on the second side of a ring. Choose a breaker and a half for more.');
   if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
     return refuse({}, 'There is no 33 kV pantograph. Choose a centre break, and a scheme without transfer bypasses.');
+  if (o.kv < 66 && o.dsType === 'kn') return refuse({}, 'Knee types are made from 72.5 kV. Choose a centre or vertical break.');
   if (o.siteMode === 'fixed') {
     if (o.plot && (!Array.isArray(o.plot.ll) || o.plot.ll.length < 3 ||
         !o.plot.ll.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))))
@@ -374,7 +375,7 @@ export function generate(input, onValidated) {
     if (!fit.ok) fit.reason = fit.looseGate ? 'The entrance does not have room for a full gate.' :
       fit.off ? 'The equipment or its required clearance extends beyond the available site.' :
       blocks[0].title + '. ' + blocks[0].text;
-    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks) };
+    return { d, S, fit, txSize: !options.txSize && transformerSize(S, blocks), barUp: barUp(blocks, options.barUp) };
   };
   let best = attempt(o);
   // Moving the yard cannot separate two leads attached to the same tank.
@@ -382,6 +383,12 @@ export function generate(input, onValidated) {
   if (best.txSize) {
     o.txSize = best.txSize;
     best = attempt(o);
+  }
+  // An open knee type short of its room under a busbar: the bars hang higher, a step at a time
+  for (let i = 0; i < 5 && best.barUp; i++) {
+    const trial = attempt({ ...o, barUp: best.barUp });
+    if (trial.fit.note || !trial.fit.ok && trial.fit.off + trial.fit.bad > best.fit.off + best.fit.bad) break;
+    o.barUp = best.barUp; best = trial;
   }
   if (best.fit.note) return refuse(best.fit, best.fit.note);
   const tryLayout = alt => {
@@ -508,6 +515,7 @@ function candidate(o, seen) {
   const y = newYard(d, c0.kv, { scheme: o.scheme, busType: o.busType, dsType: o.dsType, x: 0, y: 0, name: c0.kv + ' kV switchyard' });
   d.yards.push(y);
   yardFigures(y, o);
+  if (o.barUp) y.fig.busZ = R2(c0.busZ + o.barUp);
   const sf = safety(y);
   const c = figs(y);
   const ctx = { d, o, y, c, sf, items: [], walls: [], earthing: vectorOf(o, c0.kv).earth };
@@ -1269,6 +1277,13 @@ function transformerSize(S, blocks) {
   }
   return Object.keys(size).length ? size : null;
 }
+// How much higher than its voltage's height the main yard's busbars have to hang for the open knee
+// types under them (blade-up): what is short and a little more, the shortest way to a bar being a slanted one.
+function barUp(blocks, now) {
+  const short = blocks.filter(f => f.code === 'blade-up').map(f => f.m[1] - f.m[0]);
+  return short.length ? R2(now + Math.ceil(Math.max(...short) * 12) / 10) : 0;
+}
+
 // The outline of the generator's transformer, from the same figures its drawing uses.
 function txOutline(P) { return oilGeom({ L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil }); }
 /* How many yard columns one transformer takes: its bund, the bund walls and a fire wall at each
@@ -1794,7 +1809,7 @@ function placeSecondary(ctx) {
   const trenchX = {};
   for (const yd of d.yards) for (const side of [1, -1]) {
     if (isIndoor(yd)) continue;
-    const cbs = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt')).filter(Boolean);
+    const cbs = yd.bays.filter(b => !b.inline && !isEnd(b) && b.side === side && b.eq.length).map(b => b.eq.find(e => e.type === 'cb' || e.type === 'cbdt' || e.type === 'hyb')).filter(Boolean);
     if (cbs.length) trenchX[yd.id + ':' + side] = Math.min(...cbs.map(e => e.x)) + 1.2 + 0.4;
   }
   // The trench strips themselves (0.9 m wide): a kiosk stands against one, never on one
@@ -1824,7 +1839,7 @@ function placeSecondary(ctx) {
     const co = Math.cos(F.yaw), si = Math.sin(F.yaw);
     const local = p => { const x = p[0] - F.origin[0], y = p[1] - F.origin[1]; return [x * co + y * si, -x * si + y * co]; };
     const tbox = trenches.map(P => ofPts(P.map(local)));
-    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt')) {
+    for (const cb of B.placed.filter(R => R.el.type === 'cb' || R.el.type === 'cbdt' || R.el.type === 'hyb')) {
     const tx = trenchX[B.yardId + ':' + bay.side];
     // Against the trench where it runs past this breaker (a breaker and a half diameter has three)
     const xt = tx != null && Math.abs(cb.el.x + 1.6 - tx) < 0.6 ? tx : cb.el.x + 1.6;
@@ -1944,6 +1959,8 @@ function primRect(p) {
 function siteScene(d, S = layoutPlant(d)) {
   const bounds = itemBounds(S);
   const strips = S.bays.map(b => ({ r: ofPts(b.strip), b }));
+  // (the sealing ends a bay's cables come up at by a phase-shifting transformer, and the bends below them)
+  for (const e of S.ends || []) strips.push({ r: ofPts(e.room), b: S.bays.find(b => b.id === e.o) || { bay: {} } });
   const exits = [];
   for (const b of S.bays) {
     if (b.bay.kind !== 'line') continue;
@@ -2008,6 +2025,11 @@ function fitSite(ctx) {
   let inner = -Infinity;
   for (const T of txs) inner = Math.max(inner, out(edgeOut(T.bund)) + (inHV ? 1.9 : 1.0));
   for (const s of hvStrips) if (s.b.bay.side === sd) inner = Math.max(inner, out(edgeOut(s.r)) + (c.kv >= 220 ? 3 : 1.5));
+  // (a synchronous condenser reaches further out than the transformers do: the road runs past it)
+  for (const [id, v] of Object.entries(sc.items)) if (v.type === 'syncon') {
+    const R = sc.S.items[id], F = R.out.foot, far = out(edgeOut(ofPts([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => R.toWorld([a * F.x, b * F.y, 0])))));
+    if (far > out(y.y)) inner = Math.max(inner, far + 1.0);
+  }
   if (!isFinite(inner)) inner = out(y.y) + 6;
   const roadY = sd * (inner + K + Wr / 2);
   const roadOut = out(roadY) + Wr / 2 + K;                    // outer edge of the road, outward measure
@@ -2078,7 +2100,7 @@ function fitSite(ctx) {
   const bb0 = extent(d, lvb ? layoutPlant(d) : sc.S);
   const L0 = c.kv >= 220 ? 30 : 22, Wb0 = c.kv >= 220 ? 12 : 10;     // the control building
   let Cb = isFinite(bb0.x0) ? rc(bb0.x0, bb0.y0, bb0.x1, bb0.y1) : null;
-  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
+  for (const r of allStrips.concat(Object.values(sc.items).filter(v => ['kiosk', 'tx', 'tx3', 'pst'].includes(v.type)).map(v => v.box), txs.map(T => T.bund)))
     Cb = Cb ? rc(Math.min(Cb.x0, r.x0), Math.min(Cb.y0, r.y0), Math.max(Cb.x1, r.x1), Math.max(Cb.y1, r.y1)) : r;
   const Rr = ROAD.R, Rc = Rr + Wr / 2, half = Wr / 2 + K, mR = c.kv >= 220 ? 6 : 5;
   const dirOf = h => [Math.round(Math.cos(h * Math.PI / 180)), Math.round(Math.sin(h * Math.PI / 180))];
@@ -2095,7 +2117,7 @@ function fitSite(ctx) {
   const apronsTo = () => {
     for (const T of txs) {
       const face = out(roadY) - Wr / 2, bundOut = out(edgeOut(T.bund));
-      if (face - K - bundOut <= 2) continue;
+      if (face - K - bundOut <= 2 || (sc.S.ends || []).some(e => e.item === T.id)) continue;
       const len = face - (bundOut + 0.3), ym = sd * (face - len / 2);
       const a = { id: 'rda' + (aprons.length + 1), type: 'road', x: R2(T.x), y: R2(ym), rot: sd > 0 ? 270 : 90, desig: 'RD1', P: { L: R2(len), W: Wr, R: 6, cl: 'off', tag: 'off' } };
       items.push(a); aprons.push({ x: T.x, w: Wr, T });
@@ -2366,7 +2388,7 @@ function fitSite(ctx) {
       // (a yard turned square to the one above, its busbars running along y: the trench too)
       const turned = Math.round(yd.rot / 90) % 2 !== 0;
       const cbs = [];
-      for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[turned ? 0 : 1]);
+      for (const b of bays) for (const Rr of b.placed) if (Rr.el.type === 'cb' || Rr.el.type === 'cbdt' || Rr.el.type === 'hyb') cbs.push(b.F.toWorld([Rr.el.x + Rr.len / 2 + 0.9, 0, 0])[turned ? 0 : 1]);
       if (!cbs.length) continue;
       cbs.sort((a, b) => a - b);
       if (turned) {
@@ -2523,7 +2545,7 @@ function fitSite(ctx) {
             const t = (k + 0.5) / n, sx = dx ? (dx > 0 ? tb.x1 - 0.35 : tb.x0 + 0.35) : tb.x0 + 0.1 + (tb.x1 - tb.x0 - 0.2) * t, sy = dy ? (dy > 0 ? tb.y1 - 0.35 : tb.y0 + 0.35) : tb.y0 + 0.1 + (tb.y1 - tb.y0 - 0.2) * t;
             take(straight(sx, sy, dx, dy, net, id));
             // Two runs: out a way first, then along to the network
-            for (let L1 = 1.5; L1 <= 30 && !(best && best.L <= L1); L1 += 1.5) {
+            for (let L1 = step; L1 <= 30 && !(best && best.L <= L1); L1 += step) {
               const px = sx + dx * L1, py = sy + dy * L1, r1 = dx ? rc(Math.min(sx, px), sy - W / 2, Math.max(sx, px), sy + W / 2) : rc(sx - W / 2, Math.min(sy, py), sx + W / 2, Math.max(sy, py));
               if (!clear(r1, dx ? 'x' : 'y', [id])) break;
               if (bund && hits(rc(px - W / 2, py - W / 2, px + W / 2, py + W / 2), bund, 0.2)) continue;   // (it turns once it is out through the bund wall)
@@ -2531,15 +2553,27 @@ function fitSite(ctx) {
                 if (ex === dx && ey === dy || ex === -dx && ey === -dy) continue;
                 const v = straight(px, py, ex, ey, net, id);
                 if (v && (!best || v.L + L1 < best.L)) best = { L: v.L + L1, segs: [[sx, sy, px, py]].concat(v.segs) };
+                // Three runs, on the second try: out up to 4 m, along up to 15 m, then on to the network
+                if (step < 1 && L1 <= 4) for (let L2 = 0.5; L2 <= 15 && !(best && best.L <= L1 + L2); L2 += 0.5) {
+                  const qx = px + ex * L2, qy = py + ey * L2, h = W / 2;
+                  if (!clear(rc(Math.min(px, qx) - h, Math.min(py, qy) - h, Math.max(px, qx) + h, Math.max(py, qy) + h), ex ? 'x' : 'y', [id])) break;
+                  for (const s of [1, -1]) { const u = straight(qx, qy, s * ey, s * ex, net, id); if (u && (!best || u.L + L1 + L2 < best.L)) best = { L: u.L + L1 + L2, segs: [[sx, sy, px, py], [px, py, qx, qy]].concat(u.segs) }; }
+                }
               }
             }
           }
         }
         return best;
       };
-      let todo = [];
+      let todo = [], step = 1.5;   // (how far apart a route's turns are tried)
       for (const [id, v] of Object.entries(sc.items)) if (v.type === 'kiosk') todo.push({ id, box: v.box });
       for (const T of txs) todo.push({ id: T.id, box: T.tank, bund: T.bund });
+      // (a synchronous condenser at its relay room, the trench going round its hall and its bund)
+      for (const [id, v] of Object.entries(sc.items)) if (v.type === 'syncon') {
+        const R = sc.S.items[id], q = ([a, b, x, y2]) => ofPts([[a, b], [x, b], [x, y2], [a, y2]].map(p => R.toWorld([p[0], p[1], 0])));
+        for (const r of R.out.entry.round) busyItems.push({ id: id + ':in', r: q(r) });
+        todo.push({ id, box: q(R.out.entry.at) });
+      }
       if (lvb) todo.push({ id: 'lvb', box: lvb.r });
       if (lvb2) todo.push({ id: 'lvb2', box: lvb2.r });
       while (todo.length) {
@@ -2552,6 +2586,9 @@ function fitSite(ctx) {
           if (near.length) t.route = route(t.box, t.id, near, t.bund, t.route);
           if (t.route && (!best || t.route.L < best.route.L)) best = t;
         }
+        // What the network does not reach is tried once more with its turns closer together and one
+        // turn more: a knee type's longer frame can leave a kiosk in a pocket of the plant
+        if (!best && step > 1 && y.dsType === 'kn') { step = 0.25; for (const t of todo) t.route = route(t.box, t.id, connected, t.bund, null); best = todo.filter(t => t.route).sort((a, b) => a.route.L - b.route.L)[0]; }
         if (!best) break;
         best.route.segs.forEach((s, i) => {
           const it = add('wc' + best.id + '_' + i, s[0], s[1], s[2], s[3], W, 'W2', 'off');

@@ -21,6 +21,9 @@
    What each component has (t: what lands there):
      breaker, disconnector, CT, line trap    a, b   its two sides: conductor, tube (a pantograph under
                                                     its busbar, b alone)
+     hybrid switchgear module                a, b   its two bushings: conductor, tube (a is the
+                                                    busbar's, tied to it as a disconnector is)
+                                             c      with two busbar bushings, the rear busbar's
      earth switch, VT, CVT, arrester         t      its top terminal: conductor, tube
      post insulator                          t      its clamps: tube, conductor
      cable sealing end                       t      its top terminal: conductor, tube
@@ -31,9 +34,13 @@
      busbar                                  u      anywhere along it: conductor, tube
      busbar and span portals                 p0a..  their peaks: shield wire
      switchboard panel                       end    its cable out of the building, external: HV and MV cable
+     phase-shifting transformer              hv, lv its source and load side, at one voltage, and n: as
+                                                    a transformer's
      transformer, reactor, capacitor bank,   hv, mv, lv, tv   open bushings: conductor, tube; a cable box: HV
      earthing and auxiliary transformer             and MV cable; an auxiliary transformer's lv: LV cable
                                              n, mn, ln  its HV, MV and LV neutral: neutral cable, conductor, tube
+     harmonic filter bank                    hv     conductor, tube
+     gas-to-air bushings                     hv     their air terminals: conductor, tube
      neutral earthing resistor               n      neutral cable; on a roof bushing a conductor, tube too
      tower or pole                           c1, c2 its circuits' dead ends towards the substation:
                                                     overhead line, conductor
@@ -47,6 +54,7 @@
      marshalling kiosk                       base   control and LV cables
      standby generator                       g      its terminal box: LV cable
      anything with a cubicle                 base (bay equipment), mb (a marshalling box), aux: control cable
+     fire wall, noise wall, barrier fence    pe alone: they carry no circuit
      anything on the ground                  base (bay equipment), pe (its earth stud): earth conductor
 
    How many (SLOTS). A terminal is rated for the pull and the current of the conductor on it (IEC
@@ -137,7 +145,7 @@ const BARE = ['cond', 'tube'], CLAMP = ['tube', 'cond'], CABLE = ['cable'], DEAD
 // (what stands on its own and can be put on a neutral: its arrester, earth switch, CT or insulator)
 const SOLO = ['sa', 'es', 'ct', 'pi'];
 // Bay equipment with a mechanism or a terminal box at its foot, which a control cable goes to
-const CUBICLE = ['cb', 'cbdt', 'ds', 'es', 'ct', 'vt', 'cvt'];
+const CUBICLE = ['cb', 'cbdt', 'hyb', 'ds', 'es', 'ct', 'vt', 'cvt'];
 /* Why a point holds no more than it does: { slots, why } */
 const SLOTS = {
   gear: [1, 'It stands in one circuit. A second would share its protection and load a terminal rated for one.'],
@@ -205,6 +213,8 @@ function bayPoints(R, add) {
       const ph = has.map(t => W(t[k])), far = has.map(t => W(t[k === 'a' ? 'b' : 'a'])), m = midOf(ph), f = midOf(far), first = (k === 'a') === (xa <= xb);
       add(id, k, ph, { ...y, label: nm + (free ? (first ? ', first side' : ', second side') : first ? ', busbar side' : ', line side'), dir: unit([m[0] - f[0], m[1] - f[1]]), takes: BARE, ...room(ty === 'ds' ? 'ds' : ty === 'pi' ? 'post' : 'gear'), side: first ? -1 : 1, ...one });
     }
+    // (a hybrid module's bushing to the busbar behind)
+    if (has.every(t => t.c)) { const ph = has.map(t => W(t.c)), m = midOf(ph), f = midOf(has.map(t => W(t.a))); add(id, 'c', ph, { ...y, label: nm + ', rear busbar side', dir: unit([m[0] - f[0], m[1] - f[1]]), takes: BARE, ...room('gear'), side: -1 }); }
   } else if (has.length) add(id, 'b', has.map(t => W(t.b)), { ...y, label: nm + ', circuit side', takes: BARE, ...room('ds') });
   if (top.length) add(id, 't', top.map(t => W(t.t)), { ...y, label: nm + (role === 'support' ? ', clamps' : ty === 'gantry' ? ', jumpers' : ''), takes: role === 'support' ? CLAMP : BARE, ...room(role === 'support' ? 'post' : ty === 'gantry' ? 'jump' : ty === 'cse' ? 'term' : 'top'), ...(['sa', 'es', 'vt', 'cvt'].includes(ty) ? { stub: true } : {}) });
   if (R.ends && R.ends.length) {
@@ -238,7 +248,8 @@ function itemPoints(R, add) {
   if (ty === 'mast') add(id, 'tip', [[it.x, it.y, P.h]], { ...y, kv: null, label: nm + ' tip', takes: PEAK });
   const row = ph => (ph.length > 1 ? unit([ph.at(-1)[0] - ph[0][0], ph.at(-1)[1] - ph[0][1]]) : null);
   for (const w of ['hv', 'mv', 'lv', 'tv']) {
-    const box = T[w + 'Cable'], ph = box || T[w];
+    // (a phase-shifting transformer's L1 is where the bay its source side ends has it, and straight through to its load side)
+    const box = T[w + 'Cable'], ph = box || (ty === 'pst' && T[w] ? T[w].slice().reverse() : T[w]);
     if (!ph || !ph.length) continue;
     const m = midOf(ph), r = row(ph), off = [m[0] - it.x, m[1] - it.y];
     // (out from its row of bushings, away from the tank)
@@ -249,7 +260,10 @@ function itemPoints(R, add) {
       continue;
     }
     const kv = +P[w] || (w === 'hv' ? +P.hv || +P.kv : 0) || null;
-    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + w.toUpperCase() + (box ? ' cable box' : ' bushings'), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
+    // (gas-to-air bushings: the air side alone. The panel's busduct is no conductor on it,
+    // and what lands here is of the switchyard outdoors it comes from, not of the hall)
+    if (ty === 'gab') { add(id, w, ph, { yard: null, kv, dir, label: nm + ' air terminals', takes: BARE, ...room('bush') }); continue; }
+    add(id, w, ph, { ...y, kv, dir, label: nm + ' ' + (ty === 'pst' ? (w === 'lv' ? 'load' : 'source') + ' side' : w.toUpperCase() + (box ? ' cable box' : ' bushings')), takes: box ? CABLE : BARE, ...room(box ? 'box' : 'bush'), wind: w, ...(w === 'hv' && (ty === 'zig' || ty === 'aux') ? { stub: true } : {}) });
   }
   /* A neutral: its cable leaves it level, clear of the tank, and drops to the ground. A reactor
      with a neutral reactor of its own has it joined already. */
@@ -262,8 +276,8 @@ function itemPoints(R, add) {
       add(id, k, [q], { ...y, kv: +P.un || null, label: nm + (out.boxed ? ' cable box' : ' bushing'), takes: out.boxed ? ['neu'] : ['neu', 'cond', 'tube'], also: ['cond', 'tube', 'cable'], ...room('ner'), neutral: 'ner', lead: [t] });
       continue;
     }
-    const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
-    const x = big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
+    const lv = k !== 'n', w = { mn: 'mv', ln: 'lv' }[k] || 'hv', big = isTx(ty) || ty === 'reactor' || ty === 'pst', sg = big ? (lv ? -1 : 1) : Math.sign(l[0]) || 1;
+    const x = out.leadX != null ? out.leadX : big ? sg * (P.W / 2 + (L[w + 'Cable'] ? 1.2 : 0.45)) : sg * (f.x + 0.15), o = W([x, l[1], l[2]]);
     add(id, k, [q], { ...y, kv: (lv ? +P[w] : +P.hv || +P.kv) || null, label: nm + (isTx(ty) ? ' ' + w.toUpperCase() + ' neutral' : ' neutral'), takes: ['neu', 'cond', 'tube'], also: ['cable'], ...room('wind'), neutral: 'wind', dir: unit([o[0] - q[0], o[1] - q[1]]), lead: [q, o, [o[0], o[1], -0.6]] });
   }
   // Its own cables: a building's entry, a kiosk's foot, a generator's terminal box, a marshalling box
@@ -274,7 +288,7 @@ function itemPoints(R, add) {
     if (sw) { const q = out.ce ? [out.ce[0] + (out.ce[0] > 0 ? -1.2 : 1.2), out.ce[1], 0] : [1.2, -f.y - 0.6, 0]; add(id, 'mv', [W(q)], { ...y, kv: null, label: nm + ', switchgear cables', takes: CABLE }); }
   } else if (ty === 'dg') add(id, 'g', [W([-f.x - 0.1, 0, 0])], { ...y, kv: LV, label: nm + ' terminals', takes: ['lv'], ...room('src'), rank: 3 });
   if (out.mb) add(id, 'mb', [W(out.mb)], { ...y, kv: null, label: nm + ', marshalling box', takes: ['ctrl'] });
-  else if (['capbank', 'aux', 'zig', 'ner', 'dg', 'reactor'].includes(ty)) add(id, 'aux', [W([ty === 'ner' ? f.x : -f.x, -f.y * 0.6, 0])], { ...y, kv: null, label: nm + ', terminal box', takes: ['ctrl'] });
+  else if (['capbank', 'hfilter', 'aux', 'zig', 'ner', 'dg', 'reactor', 'pst', 'statcom', 'syncon'].includes(ty)) add(id, 'aux', [W([ty === 'ner' ? f.x : -f.x, -f.y * 0.6, 0])], { ...y, kv: null, label: nm + ', terminal box', takes: ['ctrl'] });
   // Its earth stud, where its earthing conductor goes into the ground
   const st = (out.prims || []).find(p => p.earthTail), q = st && (st.pts ? st.pts.at(-1) : st.c);
   if (q) { const e = W(q); add(id, 'pe', [[e[0], e[1], 0]], { ...y, kv: null, label: nm + ', earth stud', takes: ['earth'] }); }
