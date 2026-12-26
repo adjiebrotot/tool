@@ -1,7 +1,7 @@
 /* The STATCOM: what each parameter does, in figures, that its converter is a whole delta behind six
    bushings, and that nothing hangs in the air. */
 import { make, solid, box, near, loose, assert, classOf, CLASSES } from './lib.mjs';
-import { statcomIssues, cellsOf, busKv, ownTx, pitchMin } from '../../builder/js/parts/statcom.js';
+import { statcomIssues, cellsOf, busKv, ownTx, pitchMin, lossOf, coilOf, branchAmps } from '../../builder/js/parts/statcom.js';
 import { oilClearance } from '../../builder/js/classes.js';
 
 const mk = (P = {}) => make('statcom', P), of = (o, k, m) => solid(o).filter(q => q.k === k && q.m === m);
@@ -14,7 +14,7 @@ const CASES = [{}, { house: 'cont' }, { react: 'side' }, { hv: 33, mvar: 20 }, {
 for (const P of CASES) {
   const o = mk(P), t = JSON.stringify(P);
   assert.equal(cells(o), 3 * cellsOf(o.P), 'the cells of three branches ' + t);
-  assert.ok(cellsOf(o.P) * 2.1 >= 1.1 * Math.SQRT2 * busKv(o.P), 'they carry the peak of the bus voltage ' + t);
+  assert.ok((cellsOf(o.P) - 2) * 2.3 >= 1.1 * Math.SQRT2 * busKv(o.P), 'they carry the peak of the bus voltage with two out ' + t);
   assert.equal(coils(o).length, 6, 'half a reactor at each end of a branch ' + t);
   // (but what its breaker and its disconnector show on their own: a gauge and two braces, a few mm off their frames)
   const alone = new Set(['cb', 'ds'].flatMap(k => loose(solid(make(k, {}, busKv(o.P))))));
@@ -30,6 +30,21 @@ for (const P of CASES) {
   assert.equal(!!o.oil, ownTx(o.P), 'oil only with a transformer ' + t);
   if (o.oil) { assert.ok(o.bund && o.bund.at && o.bund.vol >= o.bund.need - 1e-6, 'its bund ' + t); assert.ok(o.P.fire === 'wall' ? o.works.wall > 0 : o.oilAt[0] - o.plan.wall >= oilClearance(o.oil).other, 'G or a fire wall ' + t); }
 }
+/* What was published, and what the part gives for it */
+{ // Cells: 35 kV delta, 26 to a branch with two spare (China Southern Power Grid, Dongguan, T&D World 2013); 9 at 10.3 kV (Spudic and Geyer, 2017)
+  assert.equal(cellsOf(mk({ hv: 35, mvar: 100 }).P), 26, 'the cells of Dongguan'); assert.equal(cellsOf({ mvar: 20, hv: 132, tr: 'own', mv: 10.3 }), 9, 'the cells of a 10.3 kV converter');
+  // Losses at full output: 1.05 % at Dongguan, about 1 % the most (arXiv 2608.07174), under 0.8 % the converter alone (FGI, Sinopak)
+  for (const q of [20, 100, 300]) assert.ok(lossOf(q) / (10 * q) >= 0.8 && lossOf(q) / (10 * q) <= 1.05, 'losses of ' + q + ' Mvar');
+  // A dry cooler's fan of 0.91 m carries 60 to 90 kW in a unit of four, 2.1 m from fan to fan (Alfa Laval AlfaBlue BDMS 904, EN 1048)
+  for (const q of [20, 100, 300]) { const o = mk({ mvar: q }), n = o.plan.fans * (o.plan.coolers - 1), l = of(o, 'rotor', 'fan').filter(f => f.c[0] < o.plan.wall && f.a[2] === 1).map(f => +f.c[0].toFixed(2)), x = [...new Set(l)].sort((a, b) => a - b); assert.ok(lossOf(q) / n <= 90, 'the fans of ' + q + ' Mvar'); near(x[1] - x[0], 2.1, 0.011, 'fan to fan'); }
+  // Air core coils of 1, 2, 5 and 10 Mvar, diameter by height, m (Shanghai Zhiyue, BKGKL, 10 kV)
+  for (const [q, D, H] of [[1, 1.4, 1.28], [2, 1.5, 1.32], [5, 1.84, 1.51], [10, 2.16, 1.68]]) { const k = coilOf({ mvar: q * 40, xr: 15, hv: 132, tr: 'own', mv: 22 }); near(k.D, D, 0.06, q + ' Mvar coil across'); near(k.H, H, 0.06, q + ' Mvar coil high'); }
+  // Bus voltages: 167 Mvar at 38.4 kV (ISO New England, Tewksbury), 300 Mvar at 51.8 kV (PJM 2025 W1-241)
+  near(busKv(mk({ hv: 345, mvar: 170 }).P), 38.4, 0.2); near(busKv(mk({ hv: 765, mvar: 300 }).P), 51.8, 0.3); for (const q of [25, 50, 100, 200, 300]) assert.ok(branchAmps(mk({ hv: 400, mvar: q, house: 'hall' }).P) <= 1950, 'the current of ' + q + ' Mvar');
+  // Halls 10 to 13.2 m deep, 7.25 to 10 m high, service rooms of 7.5 to 8.3 m behind (EP 3888218 B1; Dublin Array and Sceirde Rocks planning drawings, 2024; Siemens Energy Kusenhorst)
+  for (const q of [100, 300]) { const o = mk({ hv: 400, mvar: q }), l = of(o, 'box', 'conc').map(b => box([b])).filter(b => Math.abs(b.hi[2] - 0.3) < 0.001 && b.size[0] > 12)[0]; assert.ok(o.P.hallD >= 10 && o.P.hallD <= 13.2 && o.P.hallH >= 7 && o.P.hallH <= 10); near(l.size[0] - o.P.hallD, 7.5, 0.1, 'the service rooms'); }
+  // One container to 50 Mvar, 12.2 m by 3 m by 2.9 m (Siemens Energy 2025; FGI 14 x 2.7 x 2.9 m; Dongguan 12.2 x 3.2 m)
+  const w = of(mk({ mvar: 50 }), 'box', 'paintd').map(b => box([b]).size); assert.ok(w.some(s => Math.abs(s[1] - 12.16) < 0.02 && Math.abs(s[0] - 2.96) < 0.02), 'the converter container'); }
 // As set for each voltage, nothing for the checks to say
 for (const c of CLASSES) { const o = make('statcom', { hv: c.kv }); assert.deepEqual(statcomIssues(o.P, 'STC1'), [], c.kv + ' kV'); }
 
