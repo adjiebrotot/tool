@@ -1714,7 +1714,7 @@ function siteWorks(S, d, g, o) {
   }
   // A trench's pit, drawn back along it until it is clear of the plinths beside it (at a joint, along
   // either trench); null where the trench's end is under one
-  const plinths = S.prims.filter(q => q.k === 'box' && (q.m === 'conc' || q.m === 'kerb') && !q.only2d && (q.L === 'item' || q.L === 'bld') && q.c[2] - q.s[2] / 2 < 0.05 && q.c[2] + q.s[2] / 2 > 0.08);
+  const plinths = S.prims.filter(q => q.k === 'box' && (q.m === 'conc' || q.m === 'kerb') && !q.only2d && (q.L === 'item' || q.L === 'bld' || q.L === 'eq') && q.c[2] - q.s[2] / 2 < 0.05 && q.c[2] + q.s[2] / 2 > 0.03);
   for (const R of Object.values(S.items)) if (R.item.type === 'bld') plinths.push({ c: [R.item.x, R.item.y], s: [R.P.L + 2, R.P.W + 2], yaw: R.yaw });   // (a building's with its apron)
   for (const r of rects) if (r.it.type === 'road') plinths.push({ c: [r.x, r.y], s: [2 * r.hl, 2 * r.hw], yaw: r.yaw, road: true });
   const clearPit = (e, sz, joint) => {

@@ -206,7 +206,7 @@ function nearestWay(d, S, ids) {
   const aims = aim.map(t => {
     const pgs = [t.pg], left = N.cutRoutes.slice();
     for (let more = true; more;) { more = false; for (let i = left.length; i--;) if (pgs.some(p => gapBetween(p, itemFoot(left[i])) < 0.5)) { pgs.push(itemFoot(left[i])); left.splice(i, 1); more = true; } }
-    return { id: t.id, walls: [{ pg: t.pg, deep: S.items[t.id] && S.items[t.id].item.type !== 'kiosk' ? 0.05 : 0.3 }], lanes: pgs.slice(1).map(pg => ({ pg })), spots: [] };
+    return { id: t.id, walls: [{ pg: t.pg, deep: S.items[t.id] && S.items[t.id].item.type !== 'kiosk' ? (S.items[t.id].item.type === 'syncon' ? 0 : 0.05) : 0.3 }], lanes: pgs.slice(1).map(pg => ({ pg })), spots: [] };
   });
   return search(d, S, { p0: aim[0].pg[0], W, starts, aims });
 }
@@ -319,6 +319,6 @@ function search(d, S, { p0, W, starts, aims }) {
 }
 // An end run on, straight ahead, until it is this far inside a wall: null where it passes it by
 function into(p, u, wall, deep) {
-  for (let t = 0; t <= 2; t += 0.05) { const q = [p[0] + u[0] * t, p[1] + u[1] * t]; if (sdist(q, wall) >= deep) return q; }
+  for (let t = 0; t <= 2; t += 0.01) { const q = [p[0] + u[0] * t, p[1] + u[1] * t]; if (sdist(q, wall) >= deep) return q; }
   return null;
 }
