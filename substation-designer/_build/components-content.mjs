@@ -382,9 +382,9 @@ export const CONTENT = {
     lead: 'A synchronous machine that runs on the grid with no turbine behind it, drawn as a whole plant from the transformer\'s bushings to the door the rotor comes out of.',
     about: [
       'A synchronous condenser is a synchronous motor with no load on its shaft. Its excitation sets its reactive power: overexcited it supplies Mvar as a capacitor bank does, and underexcited it absorbs them as a reactor does. The rotor turns in step with the grid, so the machine also adds inertia and short-circuit current. A grid runs short of both when wind and solar plants replace its generators.',
-      'A flywheel on the same shaft adds stored energy without a larger machine. It runs in a round casing between two bearings of its own. At 125 Mvar the four-pole machine weighs about 170 t and a flywheel for 750 MWs another 44 t.',
+      'A flywheel on the same shaft adds stored energy without a larger machine. It runs in a round casing between two bearings of its own. At 125 Mvar the two-pole machine weighs about 190 t and a flywheel for 750 MWs another 35 t.',
       'The step-up transformer stands nearest the bay, in its bund. A fire wall separates it from the hall, which IEC 61936-1 asks for when the two stand closer than the distance for its oil. Three busduct tubes cross over the wall to the generator circuit breaker and go on to the machine. The unit\'s auxiliary transformer is on a branch before the breaker, so the pumps and the starting drive have a supply while the machine stands still. In a yard of 27 kV or less the machine can connect without a transformer.',
-      'Dry coolers stand along one side, and the relay, excitation and starting rooms along the other. The rotor comes out through the door at the far end, so the apron outside it stays clear.',
+      'Dry coolers stand along one side, and the relay, excitation and starting rooms along the other. A noise screen can stand along the coolers, 0.6 m higher than they are and 2.5 m off, so they still get their air. The rotor comes out through the door at the far end, so the apron outside it stays clear.',
     ],
     variants: {
       hall: 'The machine in a hall with a travelling crane, its rooms along one side. Turn the roofs off in the builder\'s 3D view to see inside.',
@@ -394,7 +394,7 @@ export const CONTENT = {
     faq: [
       ['What is the difference between a synchronous condenser and a STATCOM?', 'A STATCOM makes its reactive power with power electronics. It answers faster, but its current is limited to about its rating and it has no inertia of its own. A synchronous condenser is a rotating machine: it feeds several times its rated current into a fault, and its rotor resists a change of frequency before any controller acts.'],
       ['How does a synchronous condenser start?', 'A static frequency converter feeds the machine at a rising frequency, or a small pony motor on the shaft turns it up to speed. It is then synchronised and the generator circuit breaker closes. The model takes a pony motor up to 100 Mvar and a converter above that.'],
-      ['How much space does a synchronous condenser need?', 'About 40 × 21 m for 60 Mvar at 132 kV and 48 × 27 m for 250 Mvar at 400 kV, with the transformer, the hall, the rooms and the coolers.'],
+      ['How much space does a synchronous condenser need?', 'About 42 × 22 m for 60 Mvar at 132 kV and 56 × 33 m for 250 Mvar at 400 kV, with the transformer, the hall, the rooms and the coolers.'],
       ['What protects a synchronous condenser?', 'The machine has its own differential (87G), loss of excitation (40), overexcitation (24), stator earth fault (59N), and bearing temperature and vibration (38/39). The step-up transformer has the usual transformer protection. Both are on the single line diagram when protection is shown.'],
     ],
   },
