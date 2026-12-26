@@ -9,24 +9,33 @@
      swA, swB where each stands in service
      es       a fast-acting earthing switch on the circuit, outside the disconnector (b), or none
      earthB   where it stands
-     cts      the ends with current transformers, between the breaker and the disconnector */
+     cts      the ends with current transformers, between the breaker and the disconnector
+     bars     its bushings to busbars: one, or two for a double busbar. With two (PASS M0 DBB, and
+              the makers' like forms) the middle bushing, a, goes to the busbar the module stands
+              under and the one at its end, c, to the next busbar behind it (busBehind), each through
+              a three-position switch of its own; its transformers are on the circuit's side
+     swC      where the switch to the busbar behind stands */
 
-export const HYB = { state: 'closed', sides: 'both', swA: 'closed', swB: 'closed', es: 'b', earthB: 'open', cts: 'b' };
+export const HYB = { state: 'closed', sides: 'both', swA: 'closed', swB: 'closed', es: 'b', earthB: 'open', cts: 'b', bars: 'one', swC: 'open' };
 export const isHyb = e => !!e && e.type === 'hyb';
 const val = (P, k) => (P && P[k] != null ? P[k] : HYB[k]);
-export const hasSw = (P, s) => ['both', s].includes(val(P, 'sides'));
-export const hasCt = (P, s) => ['both', s].includes(val(P, 'cts'));
+export const twoBars = P => val(P, 'bars') === 'two';
+export const hasSw = (P, s) => (twoBars(P) && s !== 'b') || ['both', s].includes(val(P, 'sides'));
+export const hasCt = (P, s) => twoBars(P) ? s === 'b' && val(P, 'cts') !== 'none' : ['both', s].includes(val(P, 'cts'));
 export const hasEs = P => val(P, 'es') === 'b';
-const sw = (P, s) => val(P, s === 'a' ? 'swA' : 'swB');
+const sw = (P, s) => val(P, 'sw' + s.toUpperCase());
 
 /* Its devices in order from the busbar out, each { k: its kind as a part (cb, ds, es, ct), s: its
    end, d: its designation, closed }. An earthing switch comes on the side of the disconnector it
    earths: the breaker's for a three-position switch, the circuit's for the fast one. desig: the
    module's own designation, its breaker's; the nth of a diameter's (Q02) has disconnectors Q21 and
-   Q22 and transformers T12, as the separate parts there, and earthing switches Q25, Q26 and Q28. */
-export function devices(P, desig = 'Q0') {
+   Q22 and transformers T12, as the separate parts there, and earthing switches Q25, Q26 and Q28.
+   near: which of a double busbar's two, 1 or 2, the module stands under, for one with a bushing to
+   each: Q1 goes to busbar 1 and Q2 to busbar 2, as the separate disconnectors do. */
+export function devices(P, desig = 'Q0', near = 2) {
   const out = [], three = s => sw(P, s), n = (/^Q0([1-9])$/.exec(desig) || [])[1], ds = { a: n ? 'Q' + n + '1' : 'Q1', b: n ? 'Q' + n + '2' : 'Q9' }, ct = i => n ? 'T' + i + n : 'T' + i, es = n ? { a: 'Q' + n + '5', b: 'Q' + n + '6', line: 'Q' + n + '8' } : { a: 'Q51', b: 'Q52', line: 'Q8' };
-  if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: ds.a, closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: es.a, closed: three('a') === 'earthed' });
+  if (twoBars(P)) for (const [s, b] of [['c', 3 - near], ['a', near]]) out.push({ k: 'ds', s, d: 'Q' + b, closed: three(s) === 'closed' }, { k: 'es', s, d: b === 1 ? 'Q51' : 'Q53', closed: three(s) === 'earthed' });
+  else if (hasSw(P, 'a')) out.push({ k: 'ds', s: 'a', d: ds.a, closed: three('a') === 'closed' }, { k: 'es', s: 'a', d: es.a, closed: three('a') === 'earthed' });
   if (hasCt(P, 'a')) out.push({ k: 'ct', s: 'a', d: ct(hasCt(P, 'b') ? 2 : 1) });
   out.push({ k: 'cb', s: null, d: desig, closed: val(P, 'state') === 'closed' });
   if (hasCt(P, 'b')) out.push({ k: 'ct', s: 'b', d: ct(1) });
@@ -44,15 +53,28 @@ export function unfold(bay, y) {
   if (!bay.eq.some(isHyb)) return bay.eq;
   return bay.eq.flatMap(e => {
     if (!isHyb(e)) return [e];
-    const way = lineWay(e, bay, y), list = devices(e.P, e.desig || 'Q0').filter(v => v.k !== 'es' || v.fast), n0 = list.findIndex(v => v.k === 'cb'), tie = list[0].k === 'ds' ? 0 : n0;
-    return list.map((v, i) => Object.assign({ id: e.id, type: v.k, desig: v.d, x: e.x + way * (i - n0) * 0.05, of: e, P: { ...(v.k === 'ds' ? { es: v.s === 'a' ? 'b' : 'a' } : {}) } },
-      e.bus && i === tie ? { bus: e.bus } : {}, e.link && i === tie ? { link: e.link } : {}));
+    const way = lineWay(e, bay, y), two = twoBars(e.P), far = busBehind(e, bay, y), list = devices(e.P, e.desig || 'Q0', nearOf(e, bay, y)).filter(v => v.k !== 'es' || v.fast), n0 = list.findIndex(v => v.k === 'cb'), tie = two ? 1 : list[0].k === 'ds' ? 0 : n0;
+    return list.map((v, i) => Object.assign({ id: e.id, type: v.k, desig: v.d, x: e.x + way * (i - n0) * 0.05, of: e, P: { ...(v.k === 'ds' ? { es: v.s === 'b' ? 'a' : 'b' } : {}) } },
+      two && !i && far ? { bus: far.id } : {}, e.bus && i === tie ? { bus: e.bus } : {}, e.link && i === tie ? { link: e.link } : {}));
   });
 }
 // Which way along the bay its circuit lies from it: 1 out from the busbars, -1 where its own busbar is past it
 export function lineWay(e, bay, y) {
   const u = e.bus && !bay.inline && !bay.end && !bay.free && y.buses.find(b => b.id === e.bus);
   return u && bay.side * u.s > e.x + 0.5 ? -1 : 1;
+}
+/* The busbar the bushing at a module's end reaches: the next one behind the busbar the module is on,
+   away from its circuit, over the same column. Null where it has no such bushing or no busbar is there. */
+export function busBehind(e, bay, y) {
+  if (!isHyb(e) || !twoBars(e.P) || !e.bus || e.link || !y || bay.inline || bay.end || bay.free) return null;
+  const u = y.buses.find(b => b.id === e.bus), way = lineWay(e, bay, y) * bay.side;
+  if (!u) return null;
+  return y.buses.filter(b => way * (u.s - b.s) > 0.5 && (b.from == null || bay.col >= b.from) && (b.to == null || bay.col <= b.to)).sort((a, b) => way * (b.s - a.s))[0] || null;
+}
+// Which of the two, 1 or 2 in the order the switchyard names them, it stands under
+export function nearOf(e, bay, y) {
+  const far = busBehind(e, bay, y);
+  return far && y.buses.indexOf(far) > y.buses.findIndex(b => b.id === e.bus) ? 1 : 2;
 }
 /* What cannot stand closed together in it, or null: the interlocks a maker builds in. 'line': the line
    disconnector and the fast earthing switch. 'bus': the busbar through closed contacts to an earthing
@@ -61,16 +83,17 @@ export function clash(P) {
   const on = devices(P), is = (k, s, fast) => on.find(v => v.k === k && v.s === s && !!v.fast === !!fast), shut = v => !v || v.closed;
   const fast = is('es', 'b', true), dsB = is('ds', 'b');
   if (dsB && dsB.closed && fast && fast.closed) return 'line';
-  const eA = is('es', 'a'), eB = is('es', 'b'), n1 = shut(is('ds', 'a')), n2 = n1 && shut(is('cb', null)), n3 = n2 && shut(dsB);
+  const two = twoBars(P), eC = two && is('es', 'c'), eA = eC && eC.closed ? eC : is('es', 'a'), eB = is('es', 'b'), n1 = two ? is('ds', 'a').closed || is('ds', 'c').closed : shut(is('ds', 'a')), n2 = n1 && shut(is('cb', null)), n3 = n2 && shut(dsB);
   return (n1 && eA && eA.closed) || (n2 && eB && eB.closed) || (n3 && fast && fast.closed) ? 'bus' : null;
 }
 // What it holds, in the words of the equipment schedule: what is bought, then a switch not standing as usual
 export function holds(P) {
-  const at = v => ({ both: 'both sides', a: 'bus side', b: 'line side' }[v]), out = ['disconnector and earthing switch ' + at(val(P, 'sides'))];
+  const at = v => ({ both: 'both sides', a: 'bus side', b: 'line side' }[v]), out = [twoBars(P) ? 'disconnector and earthing switch to each of two busbars' + (hasSw(P, 'b') ? ' and line side' : '') : 'disconnector and earthing switch ' + at(val(P, 'sides'))];
   if (hasEs(P)) out.push('fast-acting line earthing switch');
-  out.push(val(P, 'cts') === 'none' ? 'no CTs' : 'CTs ' + at(val(P, 'cts')));
+  out.push(val(P, 'cts') === 'none' ? 'no CTs' : 'CTs ' + at(twoBars(P) ? 'b' : val(P, 'cts')));
   if (P && P.frame === 'pole') out.push('a frame for each pole');
-  for (const s of ['a', 'b']) if (hasSw(P, s) && sw(P, s) !== 'closed') out.push(at(s) + ' disconnector ' + (sw(P, s) === 'open' ? 'open' : 'open and earthed'));
+  for (const s of ['a', 'b']) if (hasSw(P, s) && sw(P, s) !== 'closed') out.push((twoBars(P) && s === 'a' ? 'front busbar' : at(s)) + ' disconnector ' + (sw(P, s) === 'open' ? 'open' : 'open and earthed'));
+  if (twoBars(P)) out.push('rear busbar disconnector ' + { closed: 'closed', open: 'open', earthed: 'open and earthed' }[sw(P, 'c')]);
   if (hasEs(P) && val(P, 'earthB') === 'closed') out.push('line earthed');
   return out;
 }

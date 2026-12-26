@@ -34,9 +34,9 @@ import { Detail, bolts, boltCircle, placard } from './detail.js';
 import { def, STATE, r2, interp, MAT, Geo, PLINTH, pad, anchors, riser, cabinet } from './common.js';
 import { gasMonitor, mechCab } from './breakers.js';
 import { tank, tankR, shaft, head, bushR, cabH } from './breaker-dead-tank.js';
-import { rounded, cross } from '../geo.js';
+import { rounded, cross, place } from '../geo.js';
 import { rrect, lug, plate, steel, gusset, upn, heb } from './shapes.js';
-import { HYB, hasSw, hasCt, hasEs } from '../hybrid.js';
+import { HYB, hasSw, hasCt, hasEs, twoBars } from '../hybrid.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], RAD = Math.PI / 180;
 const flat = q => { if (q) q.only2d = true; return q; };                     // for the arrangement drawings alone
@@ -48,6 +48,9 @@ const hose = (p, n = 2) => (n ? hose([p[0], ...p.slice(1).flatMap((b, i) => { co
 // By Um, m: a bushing (its insulator a little over the arcing distance), a switch's housing, the tank's axis over ground
 const BUSH = [[36, 0.55], [72.5, 0.75], [145, 1.4], [170, 1.65], [245, 2.0], [362, 2.95], [420, 3.6], [550, 4.0]];
 const HOUSE = [[72.5, 0.34], [145, 0.42], [170, 0.42], [245, 0.7], [420, 0.95], [550, 1.2]];
+/* Between the terminals of neighbouring bushings along a pole with three. At least 0.89, 1.725 and 2.475 m
+   at 72.5, 145 and 245 kV (GSCH002); 1.8 to 2.0 m up to 170 kV (HYpact). Above, as the clearances grow */
+const APART = [[72.5, 1.2], [145, 1.95], [170, 2.05], [245, 2.95], [420, 4.5], [550, 5.5]];
 const AXIS = [[170, 1.7], [245, 2.1], [420, 2.45], [550, 2.75]];
 // Ring cores on a neck, as the list of them says
 export const coresIn = P => Math.max(1, Math.min(5, String(P.cores || '').split(',').filter(s => s.trim()).length));
@@ -61,13 +64,19 @@ export function geom(P, c) {
   const Lct = any ? 0.14 + 0.08 * coresIn(P) : 0.12, Lds = interp(HOUSE, c.Um)[0], foot = bushR(P).I, Rb = Math.min(foot.r, foot.rc * 1.22) * bushR(P).tp[0];
   // (the housings' lower rims clear the tank's end flange however far they lean)
   const u0 = Math.max(r + 0.1, (F + 0.03 + Rct * Math.sin(t)) / Math.cos(t));
-  const sep = Math.max(0.35 + 0.0026 * c.Um, 2 * (Math.max(Rct, Rds, Rb + 0.05) * Math.cos(t) - u0 * Math.sin(t)) + 0.1);
+  const out = (u0 + Lct + Lds + 0.24 + P.bushL) * Math.sin(t), wide = Math.max(Rct, Rds, Rb + 0.05), both = twoBars(P);
+  /* With two bushings to busbars the middle one stands upright: the necks are as far apart as keeps its
+     terminal clear of the ones either side, which are on other conductors */
+  const clear = both ? Math.max(2 * wide + 0.1, interp(APART, c.Um)[0] - out) : 0;
+  const sep = Math.max(0.35 + 0.0026 * c.Um, 2 * (wide * Math.cos(t) - u0 * Math.sin(t)) + 0.1, clear), sepC = both ? Math.max(2 * wide + 0.1, 0.92 * sep) : 0;
   const L = sep / 2 + 0.3 + 0.001 * c.Um + (two(c) ? 0.3 : 0);
   const end = k => {
-    const ds = hasSw(P, k), es = k === 'b' && hasEs(P), u1 = u0 + Lct, H = ds ? Lds : es ? 0.3 : 0, u2 = u1 + H, ub = u2 + 0.06, Lc = ub + P.bushL + 0.18;
-    return { ds, es, ct: hasCt(P, k), u1, u2, H, ub, Lc, x: sep / 2 + Lc * Math.sin(t) + 0.12, w: Lc * Math.cos(t) };
+    const up = both && k === 'a', q = up ? 0 : t, ds = hasSw(P, k), es = k === 'b' && hasEs(P);
+    // (its neck shorter by what the others lose in height as they lean)
+    const u1 = u0 + (up ? Math.max(0.12, Lct - (u0 + Lct + Lds + 0.24 + P.bushL) * (1 - Math.cos(t))) : Lct), H = ds ? Lds : es ? 0.3 : 0, u2 = u1 + H, ub = u2 + 0.06, Lc = ub + P.bushL + 0.18;
+    return { ds, es, ct: hasCt(P, k), t: q, at: sep / 2 + (k === 'c' ? sepC : 0), u1, u2, H, ub, Lc, x: sep / 2 + (k === 'c' ? sepC : 0) + Lc * Math.sin(q) + 0.12, w: Lc * Math.cos(q) };
   };
-  return { t, r, F, Rn, Rct, Rds, Rb, Lct, Lds, u0, sep, L, a: end('a'), b: end('b'), ppMin: 2 * Math.max(Rct, Rds) + 0.25 };
+  return { t, r, F, Rn, Rct, Rds, Rb, Lct, Lds, u0, sep, sepC, L, a: end('a'), b: end('b'), c: both ? end('c') : null, ppMin: 2 * Math.max(Rct, Rds) + 0.25 };
 }
 // Poles as the module sets them: their spacing and how far the outer ones are turned out
 export function poles(P, c) {
@@ -77,9 +86,12 @@ export function poles(P, c) {
 // The breaker's drive on the tank's end: how far it reaches past the end flange, and its size
 const DRV = P => ({ w: 0.5, d: 0.56, h: Math.max(0.52, 0.6 * cabH(P)) });
 const driveEnd = (P, c, G) => G.L + 0.032 + (two(c) ? G.r * 0.3 : 0.012) + 0.24 + DRV(P).w + 0.03;
-const reach = (P, c) => { const G = geom(P, c); return Math.max(G.a.x + 0.12, G.b.x + 0.12, driveEnd(P, c, G)); };
-// How far its busbar side terminals stand from its middle, along the bay
-export const tieHalf = (P, c) => geom(P, c).a.x;
+/* How far a pole goes either side of the middle of its tank, along the bay: [towards the line, towards
+   the busbar]. The drive is at the busbar's end; with two bushings to busbars, at the line's */
+const spanOf = (P, c, G) => G.c ? [Math.max(G.b.x + 0.12, driveEnd(P, c, G)), G.c.x + 0.12] : Array(2).fill(Math.max(G.a.x + 0.12, G.b.x + 0.12, driveEnd(P, c, G)));
+const reach = (P, c) => { const [p, q] = spanOf(P, c, geom(P, c)); return (p + q) / 2; };
+// How far the terminals to the busbar it stands under are from its middle, along the bay
+export const tieHalf = (P, c) => { const G = geom(P, c), [p, q] = spanOf(P, c, G); return G.a.x - (q - p) / 2; };
 
 /* ---- A pole's own frame -------------------------------------------------------------------------- */
 /* Points and directions of the pole at y, turned lean about its tank's axis (at height zt): x along the
@@ -92,8 +104,8 @@ const poleFrame = (y, zt, lean) => {
 /* ---- One end of a pole --------------------------------------------------------------------------- */
 /* s its end along x, E its figures (geom), sg the side its CT box is on. Gives p(u, o, q): the point u
    along the neck, o outwards from it along the bay and q across. */
-function endFrame(fr, s, G) {
-  const d = fr.dir(s * Math.sin(G.t), 0, Math.cos(G.t)), e = fr.dir(s * Math.cos(G.t), 0, -Math.sin(G.t)), v = fr.dir(0, 1, 0), b = fr.at(s * G.sep / 2, 0, 0);
+function endFrame(fr, s, E) {
+  const d = fr.dir(s * Math.sin(E.t), 0, Math.cos(E.t)), e = fr.dir(s * Math.cos(E.t), 0, -Math.sin(E.t)), v = fr.dir(0, 1, 0), b = fr.at(s * E.at, 0, 0);
   return { s, d, e, v, p: (u, o = 0, q = 0) => b.map((k, i) => k + u * d[i] + o * e[i] + q * v[i]) };
 }
 function housings(g, P, c, G, E, f, sg) {
@@ -272,13 +284,15 @@ def({
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Of the breaker, the switches and the bushings alike. Makers go to 5000 A.' },
     { k: 'Isc', label: 'Short-circuit breaking current', unit: 'kA', min: 1, max: 125, step: 0.5, def: c => c.Ik || 40, tip: 'Also what its switches carry for a short time. Preferred: 31.5, 40, 50, 63 kA.' },
     { k: 'sides', label: 'Disconnectors', opts: [['both', 'Both sides'], ['a', 'Busbar side'], ['b', 'Line side']], def: () => HYB.sides, tip: 'Each is combined with an earthing switch for the breaker\'s side of it.',
-      tipOpts: { a: 'the line side needs a disconnector of its own in the bay.', b: 'the busbar side needs disconnectors of its own in the bay, one for each busbar.' } },
-    { k: 'swA', label: 'Busbar side, normally', opts: [['closed', 'Closed'], ['open', 'Open'], ['earthed', 'Earthed']], def: () => HYB.swA, when: P => P.sides !== 'b' },
+      tipOpts: P => ({ a: 'the line side needs a disconnector of its own in the bay.', b: P.bars === 'two' ? 'the two to the busbars stay.' : 'the busbar side needs disconnectors of its own in the bay, one for each busbar.' }) },
+    { k: 'bars', label: 'Busbar bushings', opts: [['one', 'One'], ['two', 'Two, for a double busbar']], def: () => HYB.bars, tip: 'Two have a disconnector each, and choose the busbar in place of the bay\'s own two.' },
+    { k: 'swA', label: 'Busbar side, normally', opts: [['closed', 'Closed'], ['open', 'Open'], ['earthed', 'Earthed']], def: () => HYB.swA, when: P => P.sides !== 'b' || P.bars === 'two' },
+    { k: 'swC', label: 'Rear busbar, normally', opts: [['closed', 'Closed'], ['open', 'Open'], ['earthed', 'Earthed']], def: () => HYB.swC, when: P => P.bars === 'two', tip: 'Its disconnector to the busbar behind the one it stands under.' },
     { k: 'swB', label: 'Line side, normally', opts: [['closed', 'Closed'], ['open', 'Open'], ['earthed', 'Earthed']], def: () => HYB.swB, when: P => P.sides !== 'a' },
     { k: 'es', label: 'Line earthing switch', opts: [['b', 'Fast acting'], ['none', 'None']], def: () => HYB.es, tip: 'Earths the circuit. It can close onto a live one without damage.' },
     { k: 'earthB', label: 'Line earthing, normally', opts: [['open', 'Open'], ['closed', 'Closed']], def: () => HYB.earthB, when: P => P.es === 'b' },
     { k: 'cts', label: 'Current transformers', opts: [['b', 'Line side'], ['a', 'Busbar side'], ['both', 'Both sides'], ['none', 'None']], def: () => HYB.cts,
-      tipOpts: { both: 'the zones of the busbar and the line overlap across the breaker.' } },
+      tipOpts: P => P.bars === 'two' ? { a: 'with two busbar bushings they stay on the line side.', both: 'with two busbar bushings they stay on the line side.' } : { both: 'the zones of the busbar and the line overlap across the breaker.' } },
     { k: 'ratio', label: 'CT ratio', text: true, def: c => { const I = c.Irf || 1250; return `${I}-${Math.round(I / 2)}/1 A`; }, when: P => P.cts !== 'none' },
     { k: 'cores', label: 'CT cores', text: true, def: () => '5P20, 5P20, 0.5, 0.2S', eg: ['0.2S', '5P20, 5P20, TPY, 0.5, 0.2S'], when: P => P.cts !== 'none', tip: 'Class of each, on each side that has them. Five fit at most.' },
     { k: 'frame', label: 'Poles', opts: [['common', 'Common frame'], ['pole', 'A frame per pole']], def: c => c.Um <= 245 ? 'common' : 'pole', tip: 'Usually common up to 245 kV.' },
@@ -297,44 +311,56 @@ def({
   len: (P, c) => 2 * reach(P, c) + 0.1,
   build(P, ctx) {
     const g = new Geo(), D = new Detail(g), c = ctx.c, { G, own, pp, lean } = poles(P, c), { r, F, L } = G, zt = P.tankZ, term = [];
-    const ys = own ? ctx.ph.slice() : ctx.ph.map(y => Math.sign(y) * pp), line = ctx.lineSide || 1, big = c.Um > 170;
+    /* With two bushings to busbars it is built with its line at -x, where its drives are, and turned
+       about at the end where the line is the other way */
+    const both = !!G.c, turn = both && (ctx.lineSide || 1) > 0, ph = turn ? ctx.ph.map(y => -y) : ctx.ph;
+    const ys = own ? ph.slice() : ph.map(y => Math.sign(y) * pp), line = both ? -1 : ctx.lineSide || 1, big = c.Um > 170;
     const drv = DRV(P), solo = own || P.mech === 'pole', order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]), mid = order[1];
     // The frame's figures: the beams' tops, depth and width, where they stand along the bay
     const bh = Math.min(0.28, 0.18 + 0.0002 * c.Um), bw = big ? 0.18 : 0.2, zb = zt - r - 0.05, zh = zb - bh, rc = 0.075 + 0.00025 * c.Um;
-    const xl = own || big ? Math.max(0.42, L - 0.4) : 0, xs = xl ? [-xl, xl] : [0], xt = xl + bw / 2 + 0.11, zr = zb - bh / 2, tw = 0.09;
+    const xl = own || big ? Math.max(0.42, L - 0.4) : 0, xs = [...(xl ? [-xl, xl] : [0]), ...(both ? [G.c.at] : [])], zr = zb - bh / 2, tw = 0.09;
+    const x0 = xs[0], x1 = xs[xs.length - 1], xm = (x0 + x1) / 2, tx = [x0 - bw / 2 - 0.11, x1 + bw / 2 + 0.11];   // (the cable troughs, outside the beams)
+    const re = both ? r * 0.92 : r, xe = both ? G.c.at + G.Rn + 0.2 : L;                       // the housing of the third bushing in line with the tank: its radius, where it ends
 
     /* ---- The poles ---- */
-    const F3 = { a: [], b: [] }, cond = [];
+    const F3 = { a: [], b: [], c: [] }, cond = [];
     const fr = ys.map(y => poleFrame(y, zt, Math.sign(y) * lean));
     let end = 0;
     ys.forEach((y, i) => {
       end = tank(g, y, zt, r, L, two(c)).end;
       const sg = y < 0 ? -1 : 1, T = {};
       let lowZ = Infinity, insBase = Infinity, halfW = 0;
-      for (const s of [-1, 1]) {
-        const k = s * line < 0 ? 'a' : 'b', E = G[k], f = endFrame(fr[i], s, G);
+      for (const [s, k] of [[-1, line > 0 ? 'a' : 'b'], [1, line > 0 ? 'b' : 'a'], ...(both ? [[1, 'c']] : [])]) {
+        const E = G[k], f = endFrame(fr[i], s, E);
         F3[k][i] = f;
         const B = housings(g, P, c, G, E, f, sg);
-        T[s < 0 ? 'a' : 'b'] = B.term;
+        T[k === 'c' ? k : s < 0 ? 'a' : 'b'] = B.term;
         lowZ = Math.min(lowZ, B.p2[2]); insBase = Math.min(insBase, B.pb[2]); halfW = Math.max(halfW, B.halfW);
         if (E.ct) cond.push({ i, s, q: f.p(G.u0 + G.Lct / 2 - Math.min(0.24, G.Lct - 0.03) / 2, 0, sg * (G.Rct + 0.03)), d: f.d, sg });
       }
       term.push(T);
       ctx.live.push({ k: i, lowZ, insBase, halfW });
-      for (const x of xs) saddle(g, x, y, zt, r, zb, bh, bw, Math.sign(y) * lean);
+      for (const x of xs) saddle(g, x, y, zt, both && x === x1 ? re : r, zb, bh, bw, Math.sign(y) * lean);
+      if (both) {
+        // Past the breaker, behind a barrier insulator between two flanges: the housing the third bushing stands on
+        const p0 = L + 0.032, n = 2 * Math.round(4 + F * 13), at = x => [x, y, zt];
+        flat(g.cylAx(at(p0), at(xe), re, 'tank')); flat(g.cylAx(at(xe - 0.05), at(xe + 0.03), F, 'tank'));
+        g.rev(at(p0), X, rounded([[0, 0], [0, F - 0.006], [0.03, F - 0.006], [0.03, F], [0.07, F], [0.07, re, 0.03], [xe - p0 - 0.05, re, 0.02], [xe - p0 - 0.05, F], [xe - p0 + 0.03, F], [xe - p0 + 0.03, re * 0.9], [xe - p0 + 0.042, re * 0.7], [xe - p0 + 0.042, 0]], 3), 'tank', 32);
+        boltCircle(g, at(p0 + 0.07), r + 0.02, n, X, 0.012); boltCircle(g, at(xe + 0.03), r + 0.02, n, X, 0.013);
+      }
       // The gas: one compartment a pole, its density monitor on the end away from the drive
-      gasMonitor(g, L + 0.032, y - 0.05, zt - r * 0.47, 1);
+      gasMonitor(g, both ? xe + 0.03 : L + 0.032, y - 0.05, zt - r * 0.47, 1);
       for (const x of [-1, 1]) plate(g, [x * 0.09 - 0.007, y, zt + r - 0.012], X, lug(0.09, 0.09, 0.022), 0.014, 'tank', { u: Z });
     });
 
     /* ---- The switches ---- */
     const drives = own ? [0, 1, 2] : [mid];
-    for (const k of ['a', 'b']) {
+    for (const k of both ? ['a', 'b', 'c'] : ['a', 'b']) {
       const E = G[k], f = F3[k], list = own ? [[0], [1], [2]] : [order], s = f[0].s;
       const pull = (gland, i) => cond.push({ i, s, q: gland, d: f[i].d, sg: ys[i] < 0 ? 1 : -1, round: true, f: f[i] });
       const row = o => { for (const l of list) { const fs = l.map(i => f[i]), at = own ? [0] : [1], K = linkage(g, fs, Object.assign({ drives: at }, o)); for (const j of at) pull(K.gland(j), l[j]); } };
       const oL = Math.max(G.Rds + 0.13, G.Rct + 0.05), uS = E.u1 + E.H * (E.es ? 0.29 : 0.46), hB = Math.min(0.3, E.H * 0.36);
-      if (E.ds) { const st = k === 'a' ? P.swA : P.swB; row({ u: uS, o0: G.Rds, o: oL, up: -1, ang: TURN[st] * RAD, st, hB }); }
+      if (E.ds) { const st = k === 'a' ? P.swA : k === 'b' ? P.swB : P.swC; row({ u: uS, o0: G.Rds, o: oL, up: -1, ang: TURN[st] * RAD, st, hB }); }
       if (E.es) row({ u: E.ds ? E.u1 + E.H * 0.7 : E.u1 + E.H * 0.5, o0: E.ds ? G.Rds : G.Rb + 0.005, o: Math.max(oL, (E.ds ? G.Rds : G.Rb) + 0.16), up: 1, ang: (P.earthB === 'closed' ? 40 : 0) * RAD, st: P.earthB === 'closed' ? 'earthed' : 'open', hB: E.ds ? hB : 0.2, fast: true });
     }
     void drives;
@@ -360,7 +386,7 @@ def({
     const half = pp + F + 0.16, yT = i => (own ? [ys[i] - F - 0.14, ys[i] + F + 0.14] : [-half, half]);
     const trough = (x, y0, y1) => {
       D.box(x, (y0 + y1) / 2, zr - tw / 2, tw, y1 - y0, tw, 'galv');
-      const bx = x - Math.sign(x) * 0.11, n = own ? [y0 + 0.04, y1 - 0.04] : [y0 + 0.1, -pp / 2, pp / 2, y1 - 0.1];   // (carried on brackets off the beam)
+      const bx = x + (x < xm ? 0.11 : -0.11), n = own ? [y0 + 0.04, y1 - 0.04] : [y0 + 0.1, -pp / 2, pp / 2, y1 - 0.1];   // (carried on brackets off the beam)
       for (const y of n) D.box((x + bx) / 2, y, zr - tw / 2 - 0.012, 0.13, 0.05, 0.012, 'galv');
     };
     const lcc = (x, y, w, d, h, zc, back) => {
@@ -372,17 +398,17 @@ def({
     if (own) order.forEach((i, n) => {
       const y = ys[i], last = n === 2;
       for (const x of xs) { post(x, y); const bat = beam(g, x, y - F - 0.12, y + F + 0.12, zb, bh, bw); for (const q of [-1, 1]) bat(y + q * (F + 0.1)); }
-      ties(g, [-xl, y], [xl, y], rc, PLINTH + 0.4, zh - 0.12);
-      riser(g, xl + rc + 0.01, y, 0.7);
+      xs.slice(1).forEach((x, j) => ties(g, [xs[j], y], [x, y], rc, PLINTH + 0.4, zh - 0.12));
+      riser(g, x1 + rc + 0.01, y, 0.7);
       // The pole's own box for its cables, the module's control cabinet at the last one
       const w = last ? Math.max(0.8, 2 * xl - 0.3) : 0.5, d = last ? 0.45 : 0.28, h = last ? hc : 0.6, z = last ? zc : 0.9, yk = y + rc + 0.07;
-      for (const zz of [z + h * 0.16, z + h * 0.84]) D.box(0, y + rc + 0.03, zz - 0.04, 2 * xl + 0.1, 0.06, 0.08, 'galv');
-      if (last) lcc(0, yk + d / 2, w, d, h, z, { y: yk - 0.02, xs: [-w / 2 + 0.1, w / 2 - 0.1] });
-      else { cabinet(g, 0, yk + d / 2, z, w, d, h, false); placard(g, [0, yk + d, z + h * 0.6], Y, 0.14, 0.1, 'np'); pipes(0, yk + d / 2, z); }
+      for (const zz of [z + h * 0.16, z + h * 0.84]) D.box(xm, y + rc + 0.03, zz - 0.04, x1 - x0 + 0.1, 0.06, 0.08, 'galv');
+      if (last) lcc(xm, yk + d / 2, w, d, h, z, { y: yk - 0.02, xs: [xm - w / 2 + 0.1, xm + w / 2 - 0.1] });
+      else { cabinet(g, xm, yk + d / 2, z, w, d, h, false); placard(g, [xm, yk + d, z + h * 0.6], Y, 0.14, 0.1, 'np'); pipes(xm, yk + d / 2, z); }
       for (const s of [-1, 1]) {
-        const [y0, y1] = yT(i); trough(s * xt, y0, y1);
-        const xi = s * (w / 2 - 0.12), ye = yk + d / 2, zt1 = z + h + 0.16;
-        D.tube(hose([[s * xt, Math.min(ye, y1 - 0.05), zr - tw / 2], [s * xt, ye, zt1], [xi, ye, zt1], [xi, ye, z + h]], 1), 0.026, 'galv');
+        const [y0, y1] = yT(i), xt = tx[s < 0 ? 0 : 1]; trough(xt, y0, y1);
+        const xi = xm + s * (w / 2 - 0.12), ye = yk + d / 2, zt1 = z + h + 0.16;
+        D.tube(hose([[xt, Math.min(ye, y1 - 0.05), zr - tw / 2], [xt, ye, zt1], [xi, ye, zt1], [xi, ye, z + h]], 1), 0.026, 'galv');
       }
     });
     else {
@@ -393,29 +419,36 @@ def({
         for (const q of [-half + 0.02, -pp / 2, -yc, yc, pp / 2, half - 0.02]) bat(q);
         ties(g, [x, -yc], [x, yc], rc, PLINTH + 0.4, zh - 0.12);
       }
-      if (xl) for (const q of [-yc, yc]) ties(g, [-xl, q], [xl, q], rc, PLINTH + 0.4, zh - 0.12);
-      riser(g, xs[xs.length - 1] + rc + 0.01, yc, 0.7); riser(g, xs[0] - rc - 0.01, -yc, 0.7, -1);
+      for (const q of [-yc, yc]) xs.slice(1).forEach((x, j) => ties(g, [xs[j], q], [x, q], rc, PLINTH + 0.4, zh - 0.12));
+      riser(g, x1 + rc + 0.01, yc, 0.7); riser(g, x0 - rc - 0.01, -yc, 0.7, -1);
       /* The control cabinet stands past the end of the beam, clear of the outer tank over it: on two legs
          of its own, tied to the beam by a bracket */
       const w = xl ? 2 * xl + 0.3 : 0.85, d = 0.45, h = Math.min(1.15, zr + 0.5 - 0.45), z = 0.45, yk = half + 0.16, ye = yk + d / 2, zi = zr - tw / 2;
-      for (const x of xs) { D.box(x, (half + yk) / 2 - 0.03, zb - bh, bw * 0.7, yk - half + 0.1, 0.06, 'galv'); }
+      for (const x of xs.slice(0, xl ? 2 : 1)) D.box(x, (half + yk) / 2 - 0.03, zb - bh, bw * 0.7, yk - half + 0.1, 0.06, 'galv');
       for (const s of [-1, 1]) { pad(g, s * (w / 2 - 0.06), ye, 0.34, PLINTH); D.box(s * (w / 2 - 0.06), ye, PLINTH, 0.18, 0.18, 0.015, 'steel'); D.box(s * (w / 2 - 0.06), ye, PLINTH + 0.015, 0.07, 0.07, z - PLINTH - 0.015, 'galv'); }
       mechCab(g, 0, ye, z, w, d, h, [0, 1], null);
       pipes(0, ye, z);
       for (const s of [-1, 1]) {
-        trough(s * xt, -half, half);
-        const xi = s * Math.min(xt, w / 2 - 0.1);
-        D.tube(Math.abs(xi - s * xt) < 0.02 ? [[xi, half - 0.03, zi], [xi, yk + 0.02, zi]] : hose([[s * xt, half - 0.03, zi], [s * xt, half + 0.07, zi], [xi, half + 0.09, zi], [xi, yk + 0.02, zi]], 1), 0.026, 'galv');
+        const xt = tx[s < 0 ? 0 : 1], xi = s * Math.min(Math.abs(tx[0]), w / 2 - 0.1);
+        trough(xt, -half, half);
+        // (the far one's cables come along the beams' ends in a trough of their own)
+        if (both && s > 0) { const xb = xi - 0.04; D.box((xb + xt) / 2, half + tw / 2, zr - tw / 2, xt - xb + tw, tw, tw, 'galv'); D.tube([[xi, half + tw - 0.02, zi], [xi, yk + 0.02, zi]], 0.026, 'galv'); continue; }
+        D.tube(Math.abs(xi - xt) < 0.02 ? [[xi, half - 0.03, zi], [xi, yk + 0.02, zi]] : hose([[xt, half - 0.03, zi], [xt, half + 0.07, zi], [xi, half + 0.09, zi], [xi, yk + 0.02, zi]], 1), 0.026, 'galv');
       }
     }
     /* The conduits: from each CT box, each switch's drive and the breaker's, round the outside of the
        tank and down into the trough */
     for (const { i, s, q, d, sg, round, f } of cond) {
-      const y = ys[i] + sg * (F + 0.06), x = s * xt, R = G.Rct + 0.06, a = along(q, d, -0.09);
+      const y = ys[i] + sg * (F + 0.06), x = tx[s < 0 ? 0 : 1], R = G.Rct + 0.06, a = along(q, d, -0.09);
       const pts = !round ? [q, a, [a[0] + (x - a[0]) * 0.35, y, zt + r * 0.25], [x, y, zr + 0.22], [x, y, zr + tw / 2]]
         : [q, a, f.p(G.u0 + G.Lct * 0.45, R * 0.72, sg * R * 0.72), f.p(G.u0 - 0.03, R * 0.25, sg * R), [x + s * 0.12, y, zt], [x, y, zr + 0.22], [x, y, zr + tw / 2]];
       D.tube(hose(pts), 0.016, 'cable');
       D.cyl(x, y, zr + tw / 2, 0.024, 0.03, 'brass');
+    }
+    if (both) {
+      const [p, q] = spanOf(P, c, G), dx = (p - q) / 2, w = v => (turn ? [-v[0] - dx, -v[1], v[2]] : [v[0] + dx, v[1], v[2]]);
+      const T3 = term.map(t => (turn ? { a: w(t.b), b: w(t.a), c: w(t.c) } : { a: w(t.a), b: w(t.b), c: w(t.c) }));
+      return { prims: place(g.p, [turn ? -dx : dx, 0, 0], turn ? Math.PI : 0), term: T3, land: { reach: 0.12 } };
     }
     return { prims: g.p, term, land: { reach: 0.12 } };
   },
