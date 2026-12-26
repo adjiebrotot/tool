@@ -168,10 +168,10 @@ export function compile(doc) {
       }
       const r = reg(o); k.regs.push([r, q]); return r;
     };
-    const subl = (q, n) => { const w = q.r1 - q.r0; if (q.key === 'con') return 4; const p = TAU * q.r1 / n * 1.6; return Math.max(q.key === 'ins' ? 2 : 1, Math.min(8, Math.round(w / p))); };
+    const subl = (q, n) => { const w = q.r1 - q.r0; if (q.key === 'con') return 4; const p = TAU * q.r1 / n * 1.6; return Math.max(q.key === 'ins' ? (dc ? 6 : 3) : 1, Math.min(8, Math.round(w / p))); };
     const build = (list, n, ff, smp, core, cx, cy, outerTop) => {   // outside in
       const L2 = [...list].reverse(), st = { s: smp, r: [], reg: [], m: [], round: smp.rd, inner: 'solid' };
-      L2.forEach((q, i) => { const g = smp.rd ? (i === 0 && outerTop ? 0.9997 : ff) : 1; st.r.push(q.r1 / 1000 * g); st.reg.push(region(q, core, cx, cy)); st.m.push(subl(q, n)); });
+      L2.forEach((q, i) => { const g = smp.rd ? (i === 0 && outerTop ? 0.9997 : ff) : 1; let r = q.r1 / 1000 * g; if (i) r = Math.min(r, st.r[i - 1] - 0.6 * (L2[i - 1].r1 - L2[i - 1].r0) / 1000); st.r.push(r); st.reg.push(region(q, core, cx, cy)); st.m.push(subl(q, n)); });   // a foil keeps its thickness where the outer ring is drawn in
       return st;
     };
     const coreAt = (i, outerTop) => {

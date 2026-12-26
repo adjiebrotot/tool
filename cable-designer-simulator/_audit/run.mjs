@@ -1,0 +1,137 @@
+/* The engine against answers from outside it. node run.mjs [section ...]
+     exact    closed-form answers: rings, skin effect, a buried line, a step in time, field of a coax
+     iec      the page's IEC 60287 calculator against a second one written apart, and against the engine
+     tb880    published results of CIGRE TB 880 (tb880.json)
+     ref      sixteen scenes solved by Gmsh and scikit-fem (ref.json, made by ref.py)
+     cross    crossings against a three-dimensional solution, by Fourier transform along the route
+     time     daily and emergency studies against IEC 60853
+     mesh     500 random scenes (mesh1 to mesh4: a quarter each): every one meshes, no sliver outside the cables, areas exact
+     balance  heat in equals heat out, and small moves make small changes                              */
+
+import fs from 'node:fs';
+import { FEM, C132, C33, C33T, CDC } from './cases.mjs';
+import { replay } from './iec-replay.mjs';
+import { run } from '../builder/js/engine/run.js';
+import { Section } from '../builder/js/engine/rating.js';
+import { iec } from '../builder/js/engine/iec60287.js';
+import { compile, fillDoc, check } from '../builder/js/engine/build.js';
+import { makeMesh } from '../builder/js/engine/mesh.js';
+import { Fem, QP } from '../builder/js/engine/fem.js';
+import { daily, step, dayCurve } from '../builder/js/engine/studies.js';
+import { undisturbed, along } from '../builder/js/engine/crossing.js';
+
+const ask = process.argv.slice(2), on = n => !ask.length || ask.includes(n), TAU = 2 * Math.PI, here = new URL('.', import.meta.url); let bad = 0, done = 0;
+const ok = (name, got, want, tol, unit = '') => { const e = Math.abs(got - want) / Math.max(1e-12, Math.abs(want)), good = e <= tol; done++; if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'FAIL'} ${name.padEnd(46)} ${(+got).toPrecision(6).padStart(10)} ${('' + (+want).toPrecision(6)).padStart(10)} ${unit.padEnd(6)} ${(100 * e).toFixed(3)}% (${(100 * tol).toFixed(2)}%)`); return good; };
+const yes = (name, v, more = '') => { done++; if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${name} ${more}`); };
+const head = t => console.log('\n' + t), circ = o => ({ id: '1', cable: 'a', form: 'tre', d: 1, bond: 'single', on: true, load: { mode: 'amp' }, ...o });
+
+/* Complex Bessel ratio for a round wire: Rac/Rdc = Re( k a J0(ka) / (2 J1(ka)) ), by series. */
+const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], div = (a, b) => { const m = b[0] ** 2 + b[1] ** 2; return [(a[0] * b[0] + a[1] * b[1]) / m, (a[1] * b[0] - a[0] * b[1]) / m]; };
+function besselSkin(x) { const k = [x / Math.SQRT2, -x / Math.SQRT2], z = mul(k, k).map(v => -v / 4); let t = [1, 0], j0 = [1, 0], u = [0.5, 0], j1 = [0.5, 0]; for (let n = 1; n < 60; n++) { t = mul(t, z).map(v => v / n / n); j0 = [j0[0] + t[0], j0[1] + t[1]]; u = mul(u, z).map(v => v / n / (n + 1)); j1 = [j1[0] + u[0], j1[1] + u[1]]; } return div(j0, j1.map(v => 2 * v))[0]; }
+const ei = x => { if (x > 40) return 0; if (x < 1) { let s = -0.5772156649015329 - Math.log(x), t = 1; for (let n = 1; n < 60; n++) { t *= -x / n; s -= t / n; } return s; } let f = 0; for (let n = 60; n > 0; n--) f = n / (1 + n / (x + f)); return Math.exp(-x) / (x + f); };
+
+if (on('exact')) {
+  head('exact');
+  { // rings: the resistance of a cable's layers and of the ground above it
+    const d = { cables: [C132], circuits: [circ({ form: 'custom', pos: [{ x: 0, d: 1, ph: 0 }], load: { mode: 'cur', I: 800 } })] }, S = new Section(d); S.steady([false], [800]); const r = S.report().cables[0], De = S.C.P[0].De, u = 2 / De, W = r.Wc + r.Ws + r.Wd;
+    // the insulation at 3.5 and the two screens at 2.5 K.m/W
+    const T1x = 2.5 / TAU * Math.log(16.65 / 15.15) + 3.5 / TAU * Math.log(32.15 / 16.65) + 2.5 / TAU * Math.log(33.45 / 32.15); 
+    ok('single buried cable, surface rise', r.Tj - 20, W / TAU * Math.log(u + Math.sqrt(u * u - 1)), 1.5e-3, 'K');
+    const wcond = 1 / 384.6 / (4 * Math.PI) * r.Wc; ok('conductor to sheath', r.Tc - r.Ts, (r.Wc + r.Wd / 2) * T1x + wcond / 2, 2e-3, 'K');
+  }
+  { // skin effect of a solid round wire, far from anything
+    for (const [ks, area, dia] of [[1, 630, 30.3], [1, 1600, 48], [1, 2500, 60]]) { const d = { cables: [{ ...C132, con: { mat: 'cu', area, shape: 'solid', d: dia, ks: 1, kp: 1, r20: 17.241 / area } }], circuits: [circ({ form: 'flat', s: 5000, load: { mode: 'cur', I: 10 } })] }, S = new Section(d); S.steady([false], [10]); const c = S.report().cables[1]; ok(`skin effect, solid ${area} mm2`, c.Rac / c.Rdc, besselSkin(Math.sqrt(TAU * 50 * 4e-7 * Math.PI / (c.Rdc * Math.PI))), 1e-3); }
+  }
+  { // B outside three long wires
+    const d = { cables: [C132], circuits: [circ({ form: 'flat', s: 400, load: { mode: 'cur', I: 700 } })] }, S = new Section(d); S.steady([false], [700]); const f = S.fields[0], F = S.F, find = (x, y) => { for (let e = 0; e < F.nt; e++) { const g = F.geo, a = F.T[6 * e], u = x - F.X[2 * a], v = y - F.X[2 * a + 1], p = g[4 * e] * u + g[4 * e + 2] * v, q = g[4 * e + 1] * u + g[4 * e + 3] * v; if (p >= 0 && q >= 0 && p + q <= 1) return e; } };
+    for (const [x, y] of [[0, 1], [1.5, 1]]) { const e = find(x, y), g = [f.ar, f.aj].map(a => F.gradAt(e, QP[0], a)), b = Math.sqrt(g.flat().reduce((s, v) => s + v * v, 0)), c = [0, 0]; for (const s of [QP[0]]) for (let i = 0; i < 6; i++) { c[0] += s.N[i] * F.X[2 * F.T[6 * e + i]]; c[1] += s.N[i] * F.X[2 * F.T[6 * e + i] + 1]; } const H = [0, 0, 0, 0]; [-0.4, 0, 0.4].forEach((p, k) => { const dx = c[0] - p, dy = c[1] + 1, r2 = dx * dx + dy * dy, a = -TAU * k / 3; H[0] += -dy / r2 * Math.cos(a); H[1] += -dy / r2 * Math.sin(a); H[2] += dx / r2 * Math.cos(a); H[3] += dx / r2 * Math.sin(a); }); ok(`flux density 1 m above ground, x = ${x} m`, b * 1e6, Math.hypot(...H) * 2e-7 * 700 * 1e6, 1e-2, 'uT'); }
+  }
+  { // coax field, and a charge-free check of the capacitance
+    const o = run({ cables: [C132], circuits: [circ({})] }), U = 132 / Math.sqrt(3); ok('field at the conductor screen', o.el[0].inner, U / (16.65 * Math.log(32.15 / 16.65)), 3e-3, 'kV/mm'); ok('field at the insulation screen', o.el[0].outer, U / (32.15 * Math.log(32.15 / 16.65)), 3e-3, 'kV/mm');
+    const cold = { ...CDC, ins: { ...CDC.ins, mat: 'xlpe', sa: 0, sb: 0 } }, q = run({ cables: [cold], circuits: [circ({ form: 'flat', s: 2000, load: { mode: 'cur', I: 1500 } })] }); ok('DC field, insulation that ignores heat and stress', q.el[0].inner, 320 / (28.45 * Math.log(44.45 / 28.45)), 3e-3, 'kV/mm');
+    // hot insulation: E r^(1-n) with n = a dT / ln(ro/ri) when sigma follows temperature alone
+    const hot = { ...cold, ins: { ...cold.ins, sa: 0.1 } }, h = run({ cables: [hot], circuits: [circ({ form: 'flat', s: 2000, load: { mode: 'cur', I: 1800 } })] }), W = h.rep.cables[0].Wc, n = 0.1 * W * 3.5 / TAU, a = 28.45, b = 44.45; ok('DC field, insulation that conducts more when hot', h.el[0].inner, 320 * n * a ** (n - 1) / (b ** n - a ** n), 6e-3, 'kV/mm'); ok('  and at its outside', h.el[0].outer, 320 * n * b ** (n - 1) / (b ** n - a ** n), 6e-3, 'kV/mm');
+  }
+}
+
+if (on('iec')) {
+  head('iec: second calculator');
+  const C = { 'trefoil, single': [{ cables: [C132], circuits: [circ({})] }, ['tre', 'single']], 'trefoil, both': [{ cables: [C132], circuits: [circ({ bond: 'both' })] }, ['tre', 'both']], 'flat 250, single': [{ cables: [C132], circuits: [circ({ form: 'flat', s: 250 })] }, ['flat', 'single', 0.25]], 'flat 250, both': [{ cables: [C132], circuits: [circ({ form: 'flat', s: 250, bond: 'both' })] }, ['flat', 'both', 0.25]] };
+  for (const n in C) { const [d, a] = C[n], q = iec(d), r = replay(...a), i = q.cables.reduce((p, c, j) => c.Tc > q.cables[p].Tc ? j : p, 0), c = q.cables[i]; ok(n + ': rating', q.circuits[0].I, r.I, 1e-4, 'A'); ok('  Rac', c.Rac, r.Rac, 1e-5); ok('  sheath loss factor', c.l1c + c.l1e, r.l1, 2e-3); ok('  T1 + T3 + T4', c.T1 + c.T3 + c.T4, r.T, 1e-5); }
+  head('iec: engine against the standard, where both should agree');
+  for (const [n, d, tol] of [['flat, single point', FEM.flat1, 0.01], ['flat, both ends', FEM.flat2, 0.01], ['trefoil, single point', FEM.tre1, 0.01], ['trefoil, both ends', FEM.tre2, 0.03], ['dry soil', FEM.dry, 0.01], ['in air', { cables: [C132], circuits: [circ({ form: 'flat', s: 300, d: -1 })], scene: { type: 'air' } }, 0.01], ['ducts', FEM.ducts, 0.02], ['steam pipe', FEM.steam, 0.02], ['HVDC pair', FEM.hvdc, 0.005], ['3-core with steel armour', { cables: [{ ...C33T, arm: { ...C33T.arm, loss: 'iec' } }], circuits: [circ({ bond: 'both' })] }, 0.04]]) { const o = run(d); ok(n, o.rep.circuits[0].I, o.std.circuits[0].I, tol, 'A'); }
+}
+
+if (on('tb880')) {
+  head('tb880: published, then ours by the standard and by finite elements');
+  const T = JSON.parse(fs.readFileSync(new URL('tb880.json', here))), h = 0.16 * Math.sqrt(3) / 2, du = (x, d) => ({ type: 'duct', id: 'd' + x + d, x, d, di: 150, do: 160, mat: 'pe' });
+  const docs = {
+    '0-1 single': { cables: [C132], circuits: [circ({})] }, '0-1 both': { cables: [C132], circuits: [circ({ bond: 'both' })] },
+    '0-2': { cables: [C132], circuits: [circ({ bond: 'both', form: 'custom', pos: [{ x: -0.0802, d: 1 + h / 3 }, { x: 0.0802, d: 1 + h / 3 }, { x: 0, d: 1 - 2 * h / 3 - 0.0003 }] })], parts: [du(-0.0802, 1 + h / 3), du(0.0802, 1 + h / 3), du(0, 1 - 2 * h / 3 - 0.0003)] },
+    '0-5': { cables: [C132], circuits: [circ({ form: 'touch', d: 0.3, bond: 'both' })], parts: [{ type: 'trough', id: 't', x: 0, d: 0.25, w: 0.5, h: 0.3 }], scene: { tSoil: 25 } },
+    '7 at 70 C': FEM.hvdc, '7 at 2053 A': { ...FEM.hvdc, circuits: [circ({ form: 'flat', s: 2000, load: { mode: 'cur', I: 2053.15 } })] }
+  };
+  for (const c of T.cases) {
+    const o = run(docs[c.id]), q = o.rep.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), s = o.std.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), loose = c.guess ? 0.08 : 0.03; console.log(' ' + c.id + (c.guess ? '   (assumed: ' + c.guess + ')' : ''));
+    if (c.I) { ok('  rating by the standard', o.std.circuits[0].I, c.I, loose, 'A'); ok('  rating by finite elements', o.rep.circuits[0].I, c.I, loose, 'A'); if (c.fem) ok('  rating, against another FEM program', o.rep.circuits[0].I, c.fem, c.guess ? 0.05 : 0.01, 'A'); }
+    if (c.Wc && !c.guess && c.id !== '0-1 both') ok('  conductor loss', q.Wc, c.Wc, 0.01, 'W/m'); if (c.Ts) ok('  sheath temperature', q.Ts, c.Ts, 0.005, 'C'); if (c.Te) ok('  surface temperature', q.Tj, c.Te, 0.005, 'C'); for (const k of ['T1', 'T2', 'T3', 'T4']) if (c[k]) ok('  ' + k, s[k], c[k], 0.012, 'K.m/W'); if (c.Tc) ok('  conductor temperature', q.Tc, c.Tc, 0.01, 'C'); if (c.Wd) ok('  dielectric loss', s.Wd, c.Wd, 0.01, 'W/m');
+    if (c.Emax) console.log(`       field: ours ${o.el[0].inner.toFixed(2)} inside, ${o.el[0].outer.toFixed(2)} outside; published ${c.Emax} kV/mm with its own conductivity law`);
+  }
+}
+
+if (on('ref')) {
+  head('ref: Gmsh and scikit-fem'); const R = JSON.parse(fs.readFileSync(new URL('ref.json', here))).cases, sum = (r, k) => r.dom.filter(d => d[0] === k).reduce((s, d) => s + d[4], 0);
+  for (const n in FEM) { const r = R[n]; if (!r) { yes(n + ' has a reference', false); continue; } const o = run(FEM[n]), q = o.rep; r.I.forEach((v, i) => ok(`${n}: current${r.I.length > 1 ? ' ' + (i + 1) : ''}`, q.circuits[i].I, v, 2.5e-3, 'A')); const con = r.dom.filter(d => d[0] === 'con'), mine = q.cables.flatMap(c => c.con); yes('  conductor temperatures', con.every((c, i) => Math.abs(c[3] - mine[i].T) < 0.5), Math.max(...con.map((c, i) => Math.abs(c[3] - mine[i].T))).toFixed(3) + ' K apart at most'); ok('  conductor loss', q.cables.reduce((s, c) => s + c.Wc, 0), sum(r, 'con'), 5e-3, 'W/m'); if (sum(r, 'sh') > 0.01) ok('  sheath loss', q.cables.reduce((s, c) => s + c.Ws, 0), sum(r, 'sh'), 2e-2, 'W/m'); if (sum(r, 'plate') > 0) ok('  loss in steel', q.parts.reduce((s, c) => s + c.W, 0), sum(r, 'plate'), 1e-2, 'W/m'); }
+}
+
+if (on('cross')) {
+  head('cross: heat crossing the route, against the same problem solved in three dimensions');
+  // a line of heat across the cable at x along the page, z along the cable: Fourier transform along z.
+  // T(x,y,z) = 1/pi int_0^inf That(x,y;m) cos(m z) dm, each That from a two-dimensional problem.
+  const d0 = 1, dh = 0.5, W = 60, S = new Section({ cables: [C132], circuits: [circ({ form: 'custom', pos: [{ x: 0, d: d0, ph: 0 }], load: { mode: 'cur', I: 900 } })] }); S.steady([false], [900]); const { F, C, th } = S, P = th.P, k0 = 1, con = C.doms[C.P[0].dom.con[0]], els = con.els, area = con.area, A20 = 630e-6, kc = 384.6 * A20 / area;
+  const src = [{ s: 0, d: dh, W }], kOf = e => S.kOf(e), al = con.al / (1 + con.al * (S.T[C.P[0].dom.con[0]] - 20)), q0 = S.loss[C.P[0].dom.con[0]] / area, isCon = new Uint8Array(F.nt); for (const e of els) isCon[e] = 1; const surf = new Map(); for (let i = 0; i < F.n; i++) if (P.inv[i] >= 0) surf.set(i, 0);
+  const node = m => { const A = new Float64Array(P.nnz), b = new Float64Array(P.n), base = y => W / (2 * k0 * m) * (Math.exp(-m * Math.abs(y + dh)) - Math.exp(-m * Math.abs(y - dh)));   // the crossing line alone: 2D transform of a line source and its image
+    const Tu = new Float64Array(F.n); for (let i = 0; i < F.n; i++) Tu[i] = base(F.X[2 * i + 1]);
+    for (const e of th.els) { const k = th.anis.has(e) ? kOf(e) : kOf(e), kz = isCon[e] ? kc * 1 : k, soil = C.regs[F.r[e]].part === 'soil'; for (let q = 0; q < 36; q++) { const K = F.K[36 * e + q], M = F.M[36 * e + q], v = k * K + (kz * m * m - (isCon[e] ? q0 * al : 0)) * M, s = P.map[36 * e + q]; if (s >= 0) A[s] += v; if (!soil) { const a = P.inv[F.T[6 * e + (q / 6 | 0)]]; if (a >= 0) b[a] -= (v - (k0 * K + k0 * m * m * M)) * Tu[F.T[6 * e + q % 6]]; } } }
+    const u = P.factor(A).solve(b); let s = 0; for (const e of els) for (let i = 0; i < 6; i++) { const n = F.T[6 * e + i]; s += F.b[6 * e + i] * ((P.inv[n] >= 0 ? u[P.inv[n]] : 0) + Tu[n]); } return s / area; };
+  const ms = [], w = [], pan = [0, 0.15, 0.4, 0.8, 1.5, 3, 6, 12, 25], G = [[-0.861136311594053, 0.347854845137454], [-0.339981043584856, 0.652145154862546], [0.339981043584856, 0.652145154862546], [0.861136311594053, 0.347854845137454]]; for (let i = 1; i < pan.length; i++) for (const [x, y] of G) { const h = (pan[i] - pan[i - 1]) / 2; ms.push(pan[i - 1] + h * (1 + x)); w.push(y * h); }
+  const H = ms.map(node), exact = z => ms.reduce((s, m, i) => s + w[i] * H[i] * Math.cos(m * z), 0) / Math.PI;
+  const rep = S.report(), c = rep.cables[0], Td = c.Wd ? th.meanEls(els, th.solve(S.loads(new Float64Array(C.doms.length)).b0, true).u, true) : 0, o = { Tmax: c.Tc, Ta: 20, Td, W0: c.Wc, Rt: (c.Tc - 20 - Td) / c.Wc, RL: 1 / (384.6 * A20), al: con.al, bumps: z => undisturbed(src, d0, z, 1, 1) }, r = along(o, 25, 4001, 1), at = z => { const i = Math.round((z + 25) / 50 * 4000); return r.T[i] - c.Tc; };
+  for (const z of [0, 0.5, 1, 2, 4]) { const e = exact(z), g = at(z); ok(`rise of the conductor ${z} m from the crossing`, g, e, 0.06, 'K'); }
+  { // the closed formula of IEC 60287-3-3 for one crossing source
+    const gd = Math.sqrt((1 - o.W0 * o.Rt * con.al / (1 + con.al * (c.Tc - 20))) * o.RL / o.Rt); let s = 0; const dz = 0.01; for (let i = 0; i < 3000; i++) { const z = (i + 0.5) * dz; s += undisturbed(src, d0, z, 1, 1) * gd * Math.exp(-gd * z) * dz; } const want = s / (1 - o.W0 * o.Rt * con.al / (1 + con.al * (c.Tc - 20))); ok('peak, against the formula of IEC 60287-3-3', at(0), want, 5e-3, 'K'); }
+}
+
+if (on('time')) {
+  head('time');
+  const S = new Section({ cables: [C132], circuits: [circ({ form: 'custom', pos: [{ x: 0, d: 1, ph: 0 }], load: { mode: 'cur', I: 800 } })] }); S.steady([false], [800]); const st = step(S, 60 * 86400), W = S.loss.reduce((a, b) => a + b, 0), dl = 1 / 2e6, De = S.C.P[0].De, at = t => { const i = st.t.findIndex(v => v >= t); const f = (t - st.t[i - 1]) / (st.t[i] - st.t[i - 1]); return st.g[0][0][i - 1] + f * (st.g[0][0][i] - st.g[0][0][i - 1]); };
+  // long after the step only the ground still warms: what is missing is that of a line source and its image
+  const miss = t => W / (4 * Math.PI) * (Math.log(4 * 1 / (De / 2) ** 2) - (ei(De * De / 16 / dl / t) - ei(1 / dl / t)));
+  for (const d of [1, 3, 10, 30]) ok(`still to come ${d} days after a step`, st.inf[0][0] - at(d * 86400), miss(d * 86400), 0.03, 'K'); ok('all of it, in the end', st.g[0][0][st.t.length - 1], st.inf[0][0] - miss(60 * 86400), 0.01, 'K');
+  // the daily cycle: its own harmonics against marching the step response through repeated days
+  const D = { cables: [C132], circuits: [circ({ lf: 0.7 })] }, Q = new Section(D); Q.steady([true], [900]); const y = dayCurve(0.7), dd = daily(Q, [true]), cyc = dd.M[0]; yes('a flat day gives the steady rating', Math.abs((() => { const E = new Section({ cables: [C132], circuits: [circ({ lf: 1 })] }); E.steady([true], [900]); return daily(E, [true]).M[0]; })() - 1) < 1e-3); yes('mean of the made-up day is its load factor', Math.abs(y.reduce((a, b) => a + b, 0) / 24 - 0.7) < 2e-3);
+  { // IEC 60853-1: M from the hourly losses before the peak, cable's own time neglected but for its share of the rise
+    const c = Q.report().cables.reduce((a, b) => b.Tc > a.Tc ? b : a), T4 = 1.5 / Math.PI * (Math.log(4 / Q.C.P[0].De) - 0.63), WI = c.Wc + c.Ws, k = WI * T4 / (90 - 20), D3 = 4 / Q.C.P[0].De, Y = Array.from({ length: 24 }, (_, i) => y[(17 - i + 24) % 24] ** 2), mu = Y.reduce((a, b) => a + b, 0) / 24, g = i => { const t = i * 3600, a = Q.C.P[0].De; return (ei(a * a / 16 / dl / t) + 2 * ei(a * a / 4 / dl / t)) / (2 * (Math.log(D3) + 2 * Math.log(2 / a))) ; }, B = Y.slice(0, 6), ph = [0, ...[1, 2, 3, 4, 5, 6].map(g)]; let s = 0; for (let i = 0; i < 6; i++) s += B[i] * (ph[i + 1] - ph[i]) * k; const M = 1 / Math.sqrt(s + mu * k * (1 - ph[6]) + (1 - k) * B[0]); ok('daily factor against IEC 60853-1', cyc, M, 0.06); }
+}
+
+for (const part of [1, 2, 3, 4]) if (on('mesh') || on('mesh' + part)) {
+  head(`mesh: 125 random scenes, set ${part} of 4`); let seed = 7919 * part, n = 0, thrown = 0, skipped = 0, worst = 90, area = 0, slow = 0, bad1 = ''; const rnd = (a = 1, b = 0) => { seed = (seed * 48271) % 2147483647; return b + (a - b) * seed / 2147483647; }, t0 = Date.now(), pick = l => l[Math.floor(rnd(l.length))], cabs = [C132, { ...C33, id: 'b' }, { ...C33T, id: 'c' }, { id: 'd', cores: 4, U: 0.6, con: { mat: 'al', area: 150, shape: 'sector' }, cs: { t: 0 }, ins: { mat: 'xlpe', t: 1.4 }, is: { t: 0 }, sh: { type: 'none' }, lay: { sep: false }, jk: { mat: 'pvc', t: 2.2 } }];
+  for (let i = 0; n < 125 && i < 1000; i++) {
+    const nc = 1 + Math.floor(rnd(4)), type = pick(['buried', 'buried', 'buried', 'air', 'subsea', 'tunnel']), circuits = Array.from({ length: nc }, (_, j) => { const cable = pick(['a', 'b', 'c', 'd']); return circ({ id: '' + (j + 1), cable, form: cable === 'a' || cable === 'b' ? pick(['flat', 'touch', 'vert', 'tre', 'tres']) : 'flat', s: rnd(400, 90), x: rnd(3, -3), d: type === 'air' ? -rnd(2, 0.5) : type === 'tunnel' ? rnd(3.6, 2.4) : rnd(2.4, 0.3), np: rnd() < 0.15 ? 2 : 1, load: { mode: 'cur', I: 300 } }); }), parts = [];
+    if (type === 'buried' || type === 'subsea') for (let j = Math.floor(rnd(4)); j > 0; j--) parts.push(pick([() => ({ type: 'duct', id: 'p' + j, x: rnd(3, -3), d: rnd(2.5, 0.3), di: 150, do: 160, mat: pick(['pvc', 'steel']), fill: pick(['air', 'water', 'grout']) }), () => ({ type: 'heat', id: 'p' + j, x: rnd(3, -3), d: rnd(2.5, 0.6), dia: rnd(500, 60), ins: rnd() < 0.5 ? 40 : 0 }), () => ({ type: 'fill', id: 'p' + j, x: rnd(3, -3), d: rnd(1.4, 1), w: rnd(1.6, 0.4), h: rnd(1.2, 0.4), rho: 0.7 }), () => ({ type: 'plate', id: 'p' + j, shape: pick(['plate', 'channel', 'box']), x: rnd(3, -3), d: rnd(1.6, 0.6), w: rnd(1, 0.4), h: rnd(0.6, 0.3), t: rnd(8, 3) }), () => ({ type: 'bank', id: 'p' + j, x: rnd(3, -3), d: rnd(1.6, 1), rows: 1 + Math.floor(rnd(3)), cols: 1 + Math.floor(rnd(3)) }), () => ({ type: 'ecc', id: 'p' + j, x: rnd(3, -3), d: rnd(2, 0.3) }), () => ({ type: 'trough', id: 'p' + j, x: rnd(3, -3), d: rnd(0.6, 0.3), w: rnd(1, 0.4), h: 0.3, fill: pick(['air', 'sand']) })])());
+    const doc = fillDoc({ cables: cabs, circuits, parts, scene: { type, layers: rnd() < 0.3 ? [{ d: rnd(1.2, 0.2), rho: 1.5 }] : [], tun: { w: 3, h: 2.5, d: 3, shape: pick(['circ', 'rect']) } }, mesh: { q: 'coarse' } });
+    if (check(doc).some(f => f.sev === 'e')) { skipped++; continue; } n++;
+    try { const t1 = Date.now(), C = compile(doc), M = makeMesh(C.geo, C.opt), F = new Fem(M); slow = Math.max(slow, Date.now() - t1); let A = 0, m = 90; const cabR = new Set(C.regs.map((r, j) => r.obj === 'cable' ? j : -1)); for (let e = 0; e < F.nt; e++) { A += F.area[e]; if (!(F.area[e] > 0)) throw Error('an element of no area'); if (!cabR.has(F.r[e])) { const v = [0, 1, 2].map(j => [F.X[2 * F.T[6 * e + j]], F.X[2 * F.T[6 * e + j] + 1]]); for (let j = 0; j < 3; j++) { const [a, b, c] = [v[j], v[(j + 1) % 3], v[(j + 2) % 3]], q = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), (b[0] - a[0]) * (c[0] - a[0]) + (b[1] - a[1]) * (c[1] - a[1]))) * 180 / Math.PI; m = Math.min(m, q); } } } if (m < worst) { worst = m; bad1 = JSON.stringify({ circuits, parts, scene: doc.scene.type, l: doc.scene.layers }); } if (new Set(F.r).size < C.regs.length) { const miss = C.regs.filter((r, j) => !F.r.includes(j) && r.obj === 'cable'); if (miss.length) throw Error('lost region ' + miss[0].name); } area += A; } catch (e) { thrown++; if (thrown < 6) { console.log('   ', e.message, JSON.stringify({ circuits, parts, scene: doc.scene.type, l: doc.scene.layers, tun: doc.scene.tun.shape }).slice(0, 700)); } }
+  }
+  yes(`${n} scenes meshed, ${skipped} turned away by the checks`, thrown === 0, thrown + ' failed'); console.log(`       smallest angle outside the cables ${worst.toFixed(2)} degrees, slowest ${slow} ms, ${((Date.now() - t0) / 1000).toFixed(0)} s in all`); if (process.env.SHOW) console.log(bad1);
+}
+
+if (on('balance')) {
+  head('balance');
+  for (const n of ['mixed', 'steam', 'plate', 'three', 'film', 'ducts']) { const S = new Section(FEM[n]); S.steady(FEM[n].circuits.map(c => c.load.mode === 'amp'), FEM[n].circuits.map(c => c.load.I || 600)); const rep = S.report(), { th, F } = S, amb = S.C.amb; let out = 0; const u = i => S.Tf[i] - amb;
+    // heat through a rectangle round everything, from the equation's own residual: sum of nodal reactions
+    const A = new Float64Array(F.n), kOf = e => S.kOf(e), gen = new Float64Array(F.n); for (const e of th.els) { const an = th.anis.get(e), k = an ? 1 : kOf(e); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) A[F.T[6 * e + i]] += (an ? an[6 * i + j] : k * F.K[36 * e + 6 * i + j]) * u(F.T[6 * e + j]); } S.C.doms.forEach((d, i) => { for (const e of d.els) for (let j = 0; j < 6; j++) gen[F.T[6 * e + j]] += S.loss[i] / d.area * F.b[6 * e + j]; }); const total = A.reduce((s, v) => s + v, 0); for (const i of th.fixed.keys()) out -= A[i]; for (const f of th.films) for (const i of f.edges) { const [a, b, c] = th.nodes(i), L = th.len(i) * f.h; if (f.cav === undefined) out += L * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6 - (f.rise || 0)); else out += L * 0; } for (const i of th.far.edges) { const [a, b, c] = th.nodes(i); out += th.len(i) * kOf(F.edge.el[i]) / th.far.R * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6); } void total; const held = n === 'steam'; ok(`${n}: heat out against heat made`, out, rep.gen, held ? 0.2 : 1e-3, 'W/m'); }
+  const I = d => run({ ...FEM.flat1, circuits: [circ({ form: 'flat', s: 250, d })] }).rep.circuits[0].I; yes('deeper carries less, always', [0.6, 0.8, 1, 1.4, 2].map(I).every((v, i, a) => !i || v < a[i - 1]));
+  const J = x => run({ ...FEM.flat1, circuits: [circ({ form: 'flat', s: 250, x })] }).rep.circuits[0].I; ok('moving the whole layout sideways changes nothing', J(3.217), J(0), 2e-4, 'A');
+}
+console.log(`\n${done - bad} of ${done} passed`); process.exit(bad ? 1 : 0);

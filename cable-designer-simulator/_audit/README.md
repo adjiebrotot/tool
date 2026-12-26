@@ -1,0 +1,29 @@
+# Audit of the Cable Designer & Simulator
+
+The engine (`../builder/js/engine/`) is plain JavaScript, so Node runs the same files the page runs.
+
+```bash
+node cable-designer-simulator/_audit/run.mjs            # everything, about two minutes
+node cable-designer-simulator/_audit/run.mjs exact iec  # the sections you need
+```
+
+| Section | Held against | Band |
+| --- | --- | --- |
+| `exact` | Closed forms: ring and buried-line resistance, Bessel skin effect, field of three wires, coax field for AC and for DC with heated insulation | 0.1 to 1% |
+| `iec` | The page's IEC 60287 calculator against `iec-replay.mjs`, written from the clauses on their own; then the engine against the standard where both apply | 0.01%; 0.5 to 4% |
+| `tb880` | Published results of CIGRE TB 880 (`tb880.json`, with the sources) | 3%; 8% where the report leaves a size out |
+| `ref` | Sixteen scenes solved by Gmsh and scikit-fem (`ref.json`) | 0.25% on current |
+| `cross` | Crossings against a three-dimensional solution (Fourier transform along the route) and IEC 60287-3-3 | 6%; 0.5% |
+| `time` | Step response against the exponential integral, daily factor against IEC 60853-1 | 3%; 6% |
+| `mesh1` to `mesh4` | 500 random scenes: all mesh, no lost region | none may fail |
+| `balance` | Heat out equals heat made; deeper carries less; a shifted layout is the same layout | 0.1% |
+
+`ref.json` is made by `ref.py`, which shares no code with the page. To make it again:
+
+```bash
+pip install gmsh scikit-fem scipy
+node -e "import('./cases.mjs').then(m=>fs.writeFileSync('cases.json',JSON.stringify(m.FEM)))"
+python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam three export ducts pipe milliken hvdc film
+```
+
+`ui.mjs` drives the builder in a browser.

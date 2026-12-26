@@ -85,7 +85,7 @@ export function iec(doc0, { find = null, I0 = null } = {}) {
   const ex = (q, Tc, Ts) => {   // resistance and loss factors at these temperatures
     const { k, c } = q, { L } = k, p = L.p, Rd = p.r20 / 1000 * (1 + p.a * (Tc - 20)), r = { Rd, ys: 0, yp: 0, l1c: 0, l1e: 0, l2: 0 }; if (q.dc || !on[k.ci]) { r.R = Rd; return r; }
     const con = L.core.find(z => z.key === 'con'), dc = k.L.S ? 2 * Math.sqrt(k.c.con.area / 0.9 / Math.PI) : 2 * con.r1, n = k.c.cores; r.ys = yskin(s.f, Rd, p.ks);
-    let sp = 0; if (n > 1) { sp = L.S ? dc + 2 * (L.core[L.core.length - 1].r1 - L.ro) : 2 * Math.hypot(L.cores[0].x, L.cores[0].y) * Math.sin(Math.PI / n); r.yp = yprox(s.f, Rd, p.kp, dc, sp, n === 2 ? 2 : 3) * (L.S ? 2 / 3 : 1); } else if (q.sh) { sp = (q.sh.form === 'flat' ? q.sh.s * Math.SQRT2 : q.sh.s) * 1000; r.yp = yprox(s.f, Rd, p.kp, dc, q.sh.form === 'flat' ? q.sh.s * 1000 * Math.cbrt(2) : sp); }
+    let sp = 0; if (n > 1) { sp = L.S ? dc + 2 * (L.core[L.core.length - 1].r1 - L.ro) : 2 * Math.hypot(L.cores[0].x, L.cores[0].y) * Math.sin(Math.PI / n); r.yp = yprox(s.f, Rd, p.kp, dc, sp, n === 2 ? 2 : 3) * (L.S ? 2 / 3 : 1); } else if (q.sh) { sp = q.sh.s * 1000; r.yp = yprox(s.f, Rd, p.kp, dc, sp); }
     const pipe = k.duct && DUCT[D.find(z => z.id === k.duct).mat]?.mat === 'steel' ? 1.5 : 1; r.R = Rd * (1 + pipe * (r.ys + r.yp)); const R = r.R;
     const G = q.sl.reduce((a, z) => a + z.A * 1e-6 / (z.metal.rho * z.lay * (1 + z.metal.a * (Ts - 20))), 0), Rs = G ? 1 / G : Infinity, z = q.sl[q.sl.length - 1], arm = [...L.core, ...L.outer].find(v => v.key === 'arm');
     const RA = arm ? arm.metal.rho * arm.lay / (arm.A * 1e-6) * (1 + arm.metal.a * (Ts - 23)) * (arm.wires ? Math.min(1.4, 1.2 + 0.0667 * Math.max(0, arm.wires.d - 2)) : 1) : Infinity;
