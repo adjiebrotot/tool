@@ -5,24 +5,31 @@
    bushings on a steel support beside the hall, the switchgear's own busduct brought out to them.
 
      bushing      a hollow insulator full of the duct's gas over a cast conical foot; a shield round its
-                  head, a stud up through it and a flat pad on the stud. Its length, its head and its
-                  rating by voltage from Passoni & Villa, PABS Air-to-SF6 bushings 72.5 to 800 kV:
-                  arcing distance 600 mm at 72.5 kV, 1260 at 100 to 170, 1980 at 245, 2200 at 300, 2750
-                  at 362, 3300 at 420, 3830 at 550 and 5000 at 800, head 290 to 330 mm; a corona ring
-                  750 mm across at 420 and 550 kV. Pads to NEMA CC 1
-     creepage     by the sheds first: deeper ones on the same insulator to about 3.7 times its length
-                  (IEC 60815 allows 4), a longer insulator past that
+                  head, a stud up through it and a flat pad on the stud, drilled to NEMA CC 1. By voltage from
+                  Passoni & Villa, PABS bushings 72.5 to 800 kV (GE Vernova, PTR-0236, June 2020, pages 6
+                  to 8): arcing distance 600 mm at 72.5 kV, 1260 at 100 to 170, 1980 at 245, 2200 at 300,
+                  2750 at 362, 3300 at 420, 3830 at 550 and 5000 at 800; insulator to the stud's top 288 to
+                  335 mm; shield 240 to 610 mm across; from 420 kV a corona ring 750 mm across, 1100 at 800
+     core         between the sheds 213 mm at 145 kV, 222 at 245 and 336 at 420, scaled off Siemens' own
+                  drawings (8DN8, E50001-G620-A122, 2011; 8DN9 and 8DQ1, 2014). ABB draws 232 at 145
+                  (ELK-04 C, 2015). The other classes go with the shields of PABS. 36 kV is judged
+     foot         180 mm high over its flange: 166 to 211 on the same drawings, whatever the voltage
+     dry air      the insulator a size up (INMR, on hollow insulators for gases other than SF6)
+     creepage     by the sheds first: deeper ones on the same insulator to 3.7 times its length, a longer
+                  insulator past that. PPC Insulators' catalogue of hollow insulators allows 3.5 to
+                  pollution level 2 and 4 above it, and PABS reaches 4 at 800 kV
      fan          to 170 kV: one three-phase enclosure ends in a head with three necks, the middle
-                  bushing upright and the outer two leaning 45 degrees (Siemens 8DN8, brochure
-                  E50001-G620-A122: terminals about 1.5 m apart at 145 kV)
+                  bushing upright and the outer two leaning 45 degrees, terminals 1.69 m apart at 145 kV
+                  (8DN8, section C-C, scaled off its 12200 mm)
      row          three upright bushings at the yard's phase spacing, a duct of its own to each
      enclosures   sizes, dry air's extra width and the way they run: gas-duct.js
      steel        a portal under the incoming duct, a column under each outer turn. One earth lead at
                   each, the three enclosures of a circuit bonded to each other where they arrive
                   (IEC 62271-203: the return current runs in them)
-     gas          a density monitor for each gas zone at eye level, piped up to its enclosure
+     gas          a density monitor for each gas zone (POWERGRID GIS specification), within easy reach
+                  (EirGrid OFS-SSS-413)
 
-   Judged, no source found: the insulators' core by voltage, the foot casting's height, the piping's run.
+   Judged, no source found: where the gas piping runs, the monitors at eye level, the ring's tube.
 
    Own frame: +x towards the panel that feeds it (the gas inlet), the conductors leave towards -x; the
    phases across, y; ground 0. */
@@ -34,14 +41,14 @@ import { palmW, termT, gasMonitor } from './breakers.js';
 import { CREEP } from './instr.js';
 import { studR } from './breaker-dead-tank.js';
 import { place, rounded, norm, add } from '../geo.js';
-import { ductOf, levels, gearH, exitZ, go, joint, pipe, cover, run, bond, column, portal, portalHalf, setDown, LOWEST } from './gas-duct.js';
+import { AIRB, headR, ringR, liveR, ductOf, levels, gearH, exitZ, go, joint, pipe, cover, run, bond, column, portal, portalHalf, setDown, LOWEST } from './gas-duct.js';
 
 const Z = [0, 0, 1], flat = q => { if (q) q.only2d = true; return q; }, rad = a => a * Math.PI / 180;
-// Insulator length between its castings (PABS: arcing distance; 36 kV judged) and the radius of its core
+// Insulator length between its castings (PABS: arcing distance; 36 kV judged), the radius of its core, and from its top to the pad on the stud
 const ARC = [[36, 0.45], [72.5, 0.6], [100, 1.26], [170, 1.26], [245, 1.98], [300, 2.2], [362, 2.75], [420, 3.3], [550, 3.83], [800, 5]];
-const CORE = [[36, 0.08], [72.5, 0.1], [145, 0.135], [170, 0.14], [245, 0.18], [300, 0.195], [362, 0.22], [420, 0.26], [550, 0.3], [800, 0.38]];
-const CF = 3.7;        // creepage over arcing distance the sheds are let reach
-const TIP = 0.18;      // from the insulator's top to the pad on the stud
+const CORE = [[36, 0.07], [72.5, 0.085], [100, 0.106], [170, 0.106], [245, 0.113], [300, 0.113], [362, 0.155], [420, 0.168], [550, 0.225], [800, 0.235]];
+const TIP = [[72.5, 0.288], [100, 0.293], [170, 0.293], [245, 0.307], [300, 0.295], [362, 0.333], [420, 0.335], [800, 0.335]];
+const FOOT = 0.18, CF = 3.7;        // the cast foot; creepage over arcing distance the sheds are let reach
 export const insLen = (hv, creep) => { const Um = classOf(hv).Um; return r2(Math.max(interp(ARC, Um)[0], creep * Um / 1000 / CF)); };
 // One enclosure for the three phases, and a fan of bushings on it, as built (never over 245 kV)
 export const isThree = P => P.enc === 'three' && P.hv <= 230;
@@ -52,14 +59,14 @@ export const isFan = P => isThree(P) && P.arr === 'fan';
    two, Lh the necks of the head, base each foot's place and dir its axis */
 export function setOf(P) {
   const { Um, LI, SI } = classOf(P.hv), three = isThree(P), fan = isFan(P), D = ductOf(Um, three, P.gas), S = ductOf(Um, false, P.gas);
-  const hf = 0.1 + 0.0002 * Um, Lb = 0.03 + hf + P.bushL + TIP, hw = Um >= 245 ? 0.24 + 0.0004 * Um : 0.1, t = fan ? rad(P.tilt) : 0, top = three ? 0 : 2 * D.f;
+  const tip = interp(TIP, Um)[0], Lb = 0.03 + FOOT + P.bushL + tip, hw = liveR(Um, P.gas), t = fan ? rad(P.tilt) : 0, top = three ? 0 : 2 * D.f;
   // The necks run out until the flanges of two clear each other and their terminals hold Npp
   const Npp = clearanceN(Um, LI, SI).pp / 1000;
   const Lh = fan ? Math.max(D.r + 0.1, S.R / Math.tan(t / 2) + 0.02, (Npp + 2 * hw) / 2 / Math.sin(t / 2) - Lb) : D.r + 0.1;
   const E = three ? Lh : D.e, pp = fan ? (Lh + Lb) * Math.sin(t) : Math.max(P.pp, 2 * D.e + 0.1);
-  const stack = fan ? (Lh + Lb) * Math.cos(t) : top + E + Lb, foot = stack - (TIP + P.bushL) * Math.cos(t);
+  const stack = fan ? (Lh + Lb) * Math.cos(t) : top + E + Lb, foot = stack - (tip + P.bushL) * Math.cos(t);
   const zi = Math.max(P.termZ - stack, 2.5 - foot, D.r + LOWEST), zs = levels(D, zi);
-  return { Um, three, fan, D, S, hf, Lb, hw, t, Lh, E, pp, stack, zi, zs, zf: zi + top + E, hl: Math.max(S.R + 0.05, 0.28), ...(three ? { xi: 2, xp: [0, 1.6] } : { xi: D.e + 1.15, xp: [D.e + 0.45] }) };
+  return { Um, three, fan, D, S, tip, Lb, hw, t, Lh, E, pp, stack, zi, zs, zf: zi + top + E, hl: Math.max(S.R + 0.05, 0.28), ...(three ? { xi: 2, xp: [0, 1.6] } : { xi: D.e + 1.15, xp: [D.e + 0.45] }) };
 }
 // Where the set brings its terminals with the duct at the clear height the reader gave
 const termAt = P => { const s = setOf({ ...P, termZ: 0 }); return Math.ceil((P.ductZ + s.D.R + s.stack) * 20) / 20; };
@@ -67,29 +74,29 @@ const termAt = P => { const s = setOf({ ...P, termZ: 0 }); return Math.ceil((P.d
 /* One bushing from the flange at b along its axis d: the cast foot, the insulator, the shield round its head,
    the stud and the pad the conductors land on, level and out to -x. Gives the terminal. */
 function bushing(g, b, d, P, s, k) {
-  const { Um, hf, S } = s, poly = P.mat === 'poly', tp = poly ? [1, 1] : [1.06, 0.86], cf = P.creep * Um / 1000 / P.bushL;
-  const rc = interp(CORE, Um)[0], proj = Math.max(0.025, Math.min(0.12, (cf - 1) * (P.shedPitch || 60) / 1000 / 1.62)), r = rc + proj;
-  const end = L => Math.min(r, rc * 1.22) * L, foot = end(tp[0]), head = end(tp[1]), p1 = go(b, d, hf), p2 = go(p1, d, P.bushL), p3 = go(p2, d, TIP), R = S.R;
+  const { Um, tip, S } = s, hf = FOOT, ka = P.gas === 'air' ? AIRB : 1, poly = P.mat === 'poly', tp = poly ? [1, 1] : [1.06, 0.86], cf = P.creep * Um / 1000 / P.bushL;
+  const rc = interp(CORE, Um)[0] * ka, proj = Math.max(0.025, Math.min(0.12, (cf - 1) * (P.shedPitch || 60) / 1000 / 1.62)), r = rc + proj;
+  const end = L => Math.min(r, rc * 1.22) * L, foot = end(tp[0]), head = end(tp[1]), p1 = go(b, d, hf), p2 = go(p1, d, P.bushL), p3 = go(p2, d, tip), R = S.R;
   flat(g.cylAx(b, p1, R, 'alu', foot + 0.02));
   g.rev(b, d, rounded([[0, R], [0.03, R], [0.03, R - 0.045], [0.05, R - 0.05, 0.01], [hf - 0.035, foot + 0.02, 0.02], [hf - 0.03, foot + 0.03], [hf, foot + 0.03], [hf, foot - 0.01]], 3), 'alu', 32);
   const heads = boltCircle(g, go(b, d, 0.03), R - 0.02, 2 * Math.round(3 + R * 13), d, 0.011);
   if (heads) heads.fine = true;
   Object.assign(g.insAx(p1, p2, r, rc, P.mat), { bare: true, sh: 'slim', tp });
-  // The head: a clamping flange inside a turned shield, wide and round edged (D5 of PABS), the stud through its cover
-  const rs = studR(P.Ir), Rs = head * 1.12 + 0.035, h0 = -0.035, h1 = 0.1;
+  // The head: a clamping flange inside a turned shield, round edged (D5 of PABS), the stud through its cover
+  const rs = studR(P.Ir), Rs = headR(Um, P.gas), h0 = -0.035, h1 = 0.1;
   flat(g.cylAx(go(p2, d, h0), go(p2, d, h1), Rs, 'alu'));
-  g.rev(p2, d, rounded([[-0.02, head - 0.006], [-0.02, head + 0.012], [h0, head + 0.014], [h0, Rs, 0.03], [h1, Rs, 0.03], [h1, rs + 0.045], [h1 + 0.015, rs + 0.03], [h1 + 0.015, rs], [TIP, rs], [TIP, 0]], 3), 'alu', 32);
+  g.rev(p2, d, rounded([[-0.02, head - 0.006], [-0.02, head + 0.012], [h0, head + 0.014], [h0, Rs, 0.03], [h1, Rs, 0.03], [h1, rs + 0.045], [h1 + 0.015, rs + 0.03], [h1 + 0.015, rs], [tip, rs], [tip, 0]], 3), 'alu', 32);
   const w = palmW(P.Ir), t = termT(P.Ir), four = P.Ir > 3150, L0 = rs + 0.012, T = [p3[0] - 0.235, p3[1], p3[2]];   // (at the pad's outer edge, so a lug lies on its holes and a conductor going down clears it)
   const q = flat(g.box(p3[0] - 0.12, T[1], T[2] - t, 0.24, w, t, 'alu'));
   q.phase = k;
   const holes = terminalPad(g, [p3[0] + L0, p3[1], p3[2] - t / 2], [-1, 0, 0], Z, 0.24 + L0, w, t, 'alu', { nx: four ? 4 : 2, ny: 2, p: 0.0445, r: 0.0072, back: L0 + rs });
   bolts(g, holes, Z, 0.012);
   bolts(g, holes.map(v => [v[0], v[1], v[2] - t]), [0, 0, -1], 0.012);
-  if (Um >= 245) {   // the corona ring, on a cross of flat bar
-    const Rr = 0.2 + 0.0004 * Um, rr = 0.04 + 0.0003 * (Um - 245), m = go(p2, d, 0.03);
-    flat(g.ring(p2[0], p2[1], p2[2], Rr, 0.035));
-    g.ringAx(m, d, Rr + 0.035 - rr, rr, 'alu', [12, 36]);
-    const R4 = Rr + 0.035 - rr, e = 0.022, u = norm([0, d[2], -d[1]]), v = norm(add([1, 0, 0], u));   // (square to a leaning bushing too)
+  if (ringR(Um)) {   // the corona ring over the shield, on a cross of flat bar held on the stud
+    const rr = interp([[550, 0.06], [800, 0.09]], Um)[0], Rr = ringR(Um) - rr, m = go(p2, d, h1 + rr);
+    flat(g.ring(...m, Rr, rr));
+    g.ringAx(m, d, Rr, rr, 'alu', [12, 36]);
+    const R4 = Rr, e = 0.022, u = norm([0, d[2], -d[1]]), v = norm(add([1, 0, 0], u));   // (square to a leaning bushing too)
     g.ext(m, d, 0.008, [[e, e], [e, R4], [-e, R4], [-e, e], [-R4, e], [-R4, -e], [-e, -e], [-e, -R4], [e, -R4], [e, -e], [R4, -e], [R4, e]], 'alu', { u: v });
   }
   return T;

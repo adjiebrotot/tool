@@ -3,14 +3,20 @@
 
      one a phase   the outside diameter, the flanges and the spacing of the enclosures by class (AZZ CGIT
                    data sheet: 241, 343 and 368 mm at 145 and 172 kV, 307, 406 and 457 at 242 and 300, 375,
-                   483 and 559 at 362, 508, 648 and 711 at 420 and 550). They run one above another, so a
-                   run takes the width of one and neighbours' runs stay apart
-     one for three to 245 kV, as wide as the switchgear's own line duct (indoor.js)
+                   483 and 559 at 362, 508, 648 and 711 at 420 and 550). Siemens draws the same: 309 mm at
+                   245 kV (8DN9, brochure of 2014), 522 mm over flanges of 640 at 420 (8DQ1, 2014).
+                   At 72.5 kV judged. They run one above another, so a run takes the width of one and
+                   neighbours' runs stay apart; POWERGRID asks for them side by side, one above another
+                   where the employer agrees (GIS specification, layout of the GIB)
+     one for three to 245 kV: 515 mm over flanges of 560 at 145 kV (Siemens 8DN8, E50001-G620-A122, line
+                   bay, scaled off its 3370 mm). The others go with it, judged
      dry air       a quarter wider: a 145 kV bay in clean air is 1000 mm wide (Siemens Energy 8VN1), the
-                   SF6 one 800 (8DN8)
+                   SF6 one 800 (8DN8). At 420 kV the phases stand 1200 mm apart (8VQ3, flyer of 2024)
      turns         a square angle housing, its far end closed by a bolted cover (Passoni & Villa, PABS)
      bellows       stainless steel, its tie rods across it, copper across it (POWERGRID GIS specification)
-     supports      a steel portal with a beam and a cradle under each enclosure
+     supports      a steel portal with a beam and a cradle under each enclosure. How far apart is judged
+                   (gasduct.js, at most 12 m): the 145 kV tube of the AZZ sheet, 26 kg/m and 7.6 mm of wall,
+                   then sags 27 mm, 1/440 of the span, and carries 15 MPa
 
    Lengths in metres. A run is drawn along a line of corner points, square at each. */
 
@@ -25,12 +31,13 @@ export const go = (p, u, d) => p.map((v, i) => v + u[i] * d);
 
 // Outside diameter of the enclosure, of its flanges, and the spacing between two
 const ONE = [[72.5, 0.2, 0.3, 0.36], [145, 0.241, 0.343, 0.368], [172, 0.241, 0.343, 0.368], [242, 0.307, 0.406, 0.457], [300, 0.307, 0.406, 0.457], [362, 0.375, 0.483, 0.559], [420, 0.508, 0.648, 0.711], [550, 0.508, 0.648, 0.711], [800, 0.676, 0.775, 1.0]];
-const THREE = [[72.5, 0.4, 0.51], [145, 0.52, 0.64], [170, 0.52, 0.64], [245, 0.65, 0.78]];
+const THREE = [[72.5, 0.4, 0.46], [145, 0.52, 0.58], [170, 0.52, 0.58], [245, 0.65, 0.71]];
+const AIRF = [[145, 1.25], [420, 1.2 / 0.711]];   // how much further apart in dry air
 /* The enclosure for a class: r and R the radius of the shell and of its flanges, f the spacing of
    three, e from a turn's middle to its flanges, n how many enclosures a circuit has */
 export function ductOf(Um, three, gas) {
   const k = gas === 'air' ? 1.25 : 1, [od, fl, f] = interp(three ? THREE : ONE, Um), r = od / 2 * k;
-  return { r, R: r + (fl - od) / 2, f: three ? 0 : f * k, e: r + 0.1, n: three ? 1 : 3, Um };
+  return { r, R: r + (fl - od) / 2, f: three ? 0 : f * (gas === 'air' ? interp(AIRF, Um)[0] : 1), e: r + 0.1, n: three ? 1 : 3, Um };
 }
 // The heights of a circuit's enclosures, the lowest at z
 export const levels = (D, z) => Array.from({ length: D.n }, (_, i) => z + i * D.f);
@@ -38,6 +45,15 @@ export const levels = (D, z) => Array.from({ length: D.n }, (_, i) => z + i * D.
    gear's height and 0.4 m, on a floor of 0.3), the wall plate clear of the lintel. H the gear's height. */
 export const gearH = Um => (Um <= 72.5 ? 2.9 : Um <= 170 ? 3.6 : 4.5);
 export const exitZ = (D, H) => Math.ceil((0.3 + Math.max(2.7, H + 0.4) + 0.15 + D.R + 0.1) * 20) / 20;
+
+/* The head of a bushing (gas-air-bushing.js says from where): the radius of the shield round it, and from
+   420 kV of the corona ring over that. Its live parts reach no further to the sides, which is what the
+   checks go by (gasduct.js). */
+export const AIRB = 1.25;   // dry air: the insulator a size up
+const HEAD = [[36, 0.1], [72.5, 0.12], [100, 0.145], [170, 0.145], [245, 0.155], [300, 0.155], [362, 0.21], [420, 0.228], [550, 0.305], [800, 0.305]];
+export const headR = (Um, gas) => interp(HEAD, Um)[0] * (gas === 'air' ? AIRB : 1);
+export const ringR = Um => (Um < 400 ? 0 : interp([[550, 0.375], [800, 0.55]], Um)[0]);
+export const liveR = (Um, gas) => Math.max(ringR(Um), headR(Um, gas));
 
 /* ---- Pieces ---------------------------------------------------------------------------------- */
 // Two flanges bolted up on c, the enclosure running along u
