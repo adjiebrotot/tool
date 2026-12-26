@@ -76,7 +76,7 @@ export const CONTENT = {
       'double-break': 'A centre column turns one blade that opens at both ends. Three columns, two gaps, and a narrower swing than a centre break.',
       'vertical-break': 'The blade is hinged on one column. An operating insulator beside it turns a crank that lifts the blade upright, helped by a spring. It takes the least room across the bay.',
       pantograph: 'Two scissors side by side, whose upper arms cross and close on a copper tube hung from the busbar above. Used under a busbar to save a bay\'s length.',
-      'knee-type': 'An arm in two halves with a knee between them. It folds up over its own insulators and stands about two thirds as high as an open vertical break, for a place under a busbar or a crossing conductor.',
+      'knee-type': 'An arm in two halves with a knee between them. It folds up over its own insulators and stands about two thirds as high as an open vertical break, for a place under a busbar or a crossing conductor. Makers offer it from 72.5 kV.',
     },
     keys: ['supH', 'insH', 'A'],
     faq: [

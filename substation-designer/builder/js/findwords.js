@@ -64,6 +64,7 @@ export const FOUND = {
   'rate-ik': ['Short-time current under the fault level', 'Arus ketahanan waktu singkat di bawah arus hubung singkat'],
   'rate-ir': ['Rated current under the load of the transformer', 'Arus pengenal di bawah arus beban trafo'],
   'pg-kv': ['Pantograph not made for this voltage', 'Pantograf tidak tersedia untuk tegangan ini'],
+  'kn-kv': ['Knee type not made for this voltage', 'PMS tipe knee tidak tersedia untuk tegangan ini'],
   'limited': ['Typed value limited to what can be drawn', 'Nilai dibatasi agar masih bisa digambar'],
   // Busbars and bays
   'no-busbar': ['Switchyard without a busbar', 'Switchyard tanpa busbar'],

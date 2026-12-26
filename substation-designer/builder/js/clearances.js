@@ -132,7 +132,13 @@ function segDist(p1, q1, p2, q2) {
 
 /* A blade that opens upward (a vertical break's, a knee type's), against the conductors of the other
    phases: along the way its tip or its knee goes, which the drawings show, with the head it carries
-   there. A conductor crossing low over it leaves room for the one that opens lower. */
+   there. A conductor crossing low over it leaves room for the one that opens lower.
+   The clearance holds with the blade in any position, partly open too (National Grid TS 3.02.02,
+   2.1.1). From 300 kV it is IEC 61936-1's between a rod and a conductor, 4.2 m at 420 kV, since the
+   blade ends in a tip; its 3.6 m is for two conductors side by side. How high the blade stands is the
+   maker's: over the terminals the tool draws 4.4 m at 420 kV and 5.5 m at 550 kV, where Hapam's
+   VSSBIII has 3.8 and 4.5 m and GE's CGVB-05 6.1 m at 550 kV, so a vertical break's finding is for
+   the drawn blade and a shorter one can clear. */
 function bladeChecks(S, segments, names, add) {
   for (const w of S.prims) {
     const R = w.k === 'tube' && w.m === 'sym' && w.only2d && S.els[w.o];
@@ -150,7 +156,7 @@ function bladeChecks(S, segments, names, add) {
     }
     // (a vertical break's is a warning: yards saved before this check were laid out without it)
     if (near) add('blade-up', R.P.variant === 'vb' ? 'warn' : 'error', [R.el.id, near.o], names(R.el.id) + ': open blade too close to ' + names(near.o),
-      'It comes within ' + Math.round(Math.max(0, near.gap) * 1000) + ' mm of another phase, under ' + Math.round(near.need * 1000) + ' mm. Raise the conductor' + (R.P.variant === 'vb' ? ', or use a knee type, which opens lower.' : ' or move it aside.'),
+      'It comes within ' + Math.round(Math.max(0, near.gap) * 1000) + ' mm of another phase, under ' + Math.round(near.need * 1000) + ' mm. Raise the conductor' + (R.P.variant === 'vb' && R.c.Um >= 72.5 ? ', or use a knee type, which opens lower.' : ' or move it aside.'),
       S.yards.find(y => y.id === R.yard.id).sf.ref, [Math.max(0, near.gap), near.need, 'mm', 'N']);
   }
 }

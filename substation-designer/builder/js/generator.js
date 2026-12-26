@@ -348,6 +348,7 @@ export function generate(input, onValidated) {
     return refuse({}, 'Quick Builder can place up to three transformers on the second side of a ring. Choose a breaker and a half for more.');
   if (o.kv < 66 && (o.dsType === 'pg' || o.scheme === 'mtb'))
     return refuse({}, 'There is no 33 kV pantograph. Choose a centre break, and a scheme without transfer bypasses.');
+  if (o.kv < 66 && o.dsType === 'kn') return refuse({}, 'Knee types are made from 72.5 kV. Choose a centre or vertical break.');
   if (o.siteMode === 'fixed') {
     if (o.plot && (!Array.isArray(o.plot.ll) || o.plot.ll.length < 3 ||
         !o.plot.ll.every(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))))

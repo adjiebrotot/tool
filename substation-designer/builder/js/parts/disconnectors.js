@@ -21,7 +21,7 @@
    the arms' reach (made from 72.5 kV). Knee type: a level arm of two halves joined by a knee. The
    lower half stands up on its hinge and the other folds down beside it, both in the plane of the
    insulators, so the jaw at its end draws straight back off the fixed contact and the switch rises
-   by about half its arm (Coelme OH, GE GW11, Siemens Energy KR).
+   by about six tenths of its arm (Hapam VKSBIII, Coelme OH, GE Vernova SPO).
 
    An integral earthing switch lies folded along the base frame, beside the column line, and
    rises to a fixed contact under the terminal it earths.
