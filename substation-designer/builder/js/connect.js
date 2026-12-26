@@ -23,6 +23,7 @@
                                                     its busbar, b alone)
      hybrid switchgear module                a, b   its two bushings: conductor, tube (a is the
                                                     busbar's, tied to it as a disconnector is)
+                                             c      with two busbar bushings, the rear busbar's
      earth switch, VT, CVT, arrester         t      its top terminal: conductor, tube
      post insulator                          t      its clamps: tube, conductor
      cable sealing end                       t      its top terminal: conductor, tube
@@ -212,6 +213,8 @@ function bayPoints(R, add) {
       const ph = has.map(t => W(t[k])), far = has.map(t => W(t[k === 'a' ? 'b' : 'a'])), m = midOf(ph), f = midOf(far), first = (k === 'a') === (xa <= xb);
       add(id, k, ph, { ...y, label: nm + (free ? (first ? ', first side' : ', second side') : first ? ', busbar side' : ', line side'), dir: unit([m[0] - f[0], m[1] - f[1]]), takes: BARE, ...room(ty === 'ds' ? 'ds' : ty === 'pi' ? 'post' : 'gear'), side: first ? -1 : 1, ...one });
     }
+    // (a hybrid module's bushing to the busbar behind)
+    if (has.every(t => t.c)) { const ph = has.map(t => W(t.c)), m = midOf(ph), f = midOf(has.map(t => W(t.a))); add(id, 'c', ph, { ...y, label: nm + ', rear busbar side', dir: unit([m[0] - f[0], m[1] - f[1]]), takes: BARE, ...room('gear'), side: -1 }); }
   } else if (has.length) add(id, 'b', has.map(t => W(t.b)), { ...y, label: nm + ', circuit side', takes: BARE, ...room('ds') });
   if (top.length) add(id, 't', top.map(t => W(t.t)), { ...y, label: nm + (role === 'support' ? ', clamps' : ty === 'gantry' ? ', jumpers' : ''), takes: role === 'support' ? CLAMP : BARE, ...room(role === 'support' ? 'post' : ty === 'gantry' ? 'jump' : ty === 'cse' ? 'term' : 'top'), ...(['sa', 'es', 'vt', 'cvt'].includes(ty) ? { stub: true } : {}) });
   if (R.ends && R.ends.length) {

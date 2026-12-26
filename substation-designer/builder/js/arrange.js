@@ -28,6 +28,7 @@ import { trenchTo } from './cableway.js';
 import { gap, dsHalf, busClear, lenOf, extent, QB_DEFAULTS, placeKiosks, siteWorks, sizeSwitchgear, layoutPlant, plantBounds,
   yardFigures, lvFigures, sectionRun, houseStation, squareRot, squareSpot, circuitPlans, lvPlan } from './generator.js';
 import { stringFall } from './parts/line-gantry.js';
+import { standard } from './spacing.js';
 import { isTx, isLow, twoEnded, outlineOf, cabled, resistorsOf, isOily, oilIn, oilGround } from './windings.js';
 import * as E from './edit.js';
 import { heldIds, holdFast } from './pins.js';
@@ -157,8 +158,10 @@ function respace(y, bay, exact) {
   let moved = false;
   const set = (e, x) => { x = R2(x); if (Math.abs(e.x - x) > 0.005) { e.x = x; moved = true; } };
   const ties = bay.eq.filter(e => e.bus && !e.link);
+  // (a hybrid module tied to a busbar has its bushing under it, and what follows a gap on)
+  const mod = ties.some(e => e.type === 'hyb') ? standard(y, bay) : null;
   if (exact) {
-    for (const e of ties) set(e, busAt(e) + dsHalf(c, e.P));
+    for (const e of ties) set(e, mod ? mod.get(e) : busAt(e) + dsHalf(c, e.P));
     for (const e of bay.eq) if (e.bus && e.link) set(e, busAt(e));
   }
   const main = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
@@ -167,7 +170,7 @@ function respace(y, bay, exact) {
   const front = Math.max(0, ...ties.map(busAt));
   // (laid out afresh, the run is summed unrounded as the builder sums it, so a bay drawn on the
   // diagram stands exactly as the builder's own bays: their gantries share their footings)
-  let at = front + busClear(c, lenOf(c, main[0].type, main[0].P), head ? head.P : {});
+  let at = mod ? mod.get(main[0]) : front + busClear(c, lenOf(c, main[0].type, main[0].P), head ? head.P : {});
   for (let i = 0; i < main.length; i++) {
     const e = main[i];
     if (i) at = (exact ? at : main[i - 1].x) + gap(c, main[i - 1], e);

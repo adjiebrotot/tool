@@ -18,6 +18,7 @@ import { itemFoot } from './rules.js';
 import { layoutItem } from './layout.js';
 import { gap, dsHalf, busClear, endGap, lenOf, sectionRun, diameterGeom } from './generator.js';
 import { isTx, twoEnded, outlineOf } from './windings.js';
+import { HYB, busBehind } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -173,9 +174,14 @@ export function flipSide(y, bay, side) {
     bay.side = side;
     return;
   }
-  const out = (sg, t) => sg * t.at, front = sg => Math.max(0, ...B.ties.map(t => out(sg, t)));
-  const step = front(side / bay.side) - front(1);
-  for (const t of B.ties) t.e.x = R2(t.e.x - t.at + (side / bay.side) * t.at);
+  // (a hybrid module with a bushing to each of two busbars: the one behind it is the one it now stands
+  // under, and each keeps the switch that was closed on it)
+  const far = new Map(B.ties.map(t => [t, busBehind(t.e, bay, y)])), to = t => far.get(t) ? side * far.get(t).s : (side / bay.side) * t.at;
+  const step = Math.max(0, ...B.ties.map(to)) - Math.max(0, ...B.ties.map(t => t.at));
+  for (const t of B.ties) {
+    t.e.x = R2(t.e.x - t.at + to(t));
+    if (far.get(t)) { t.e.bus = far.get(t).id; t.e.P = Object.assign({}, t.e.P, { swA: (t.e.P && t.e.P.swC) || HYB.swC, swC: (t.e.P && t.e.P.swA) || HYB.swA }); }
+  }
   for (const e of B.spans) e.x = R2(e.x - B.at(e) + (side / bay.side) * B.at(e));
   for (const e of [...B.run, ...B.past]) e.x = R2(e.x + step);
   bay.side = side;

@@ -21,7 +21,7 @@ import { segNear } from './plot.js';
 import { joinFree, copyFree } from './standalone.js';
 import { standard, readBay, slacks, pushOut, plantRoom, flipSide } from './spacing.js';
 import { roundOne, fitRound } from './noisewalls.js';
-import { standsFor } from './hybrid.js';
+import { HYB, standsFor, twoBars, busBehind, nearOf } from './hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
 const D2R = Math.PI / 180;
@@ -287,7 +287,7 @@ function fitYard(y, kind) {
    put beside bays that stand takes its own. A figure typed for the yard is kept. */
 function fitBay(y, bay) {
   if (bay.inline || !bay.eq.length) return;
-  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).map(e => e.bus)).size > 1;
+  const two = !isDiam(y) && y.scheme !== 'mtb' && new Set(bay.eq.filter(e => (e.type === 'ds' || e.type === 'hyb') && e.bus).flatMap(e => [e.bus, (busBehind(e, bay, y) || {}).id || e.bus])).size > 1;
   const probe = Object.assign({}, y, { fig: {} }), now = bayFigs(y, bay), first = !y.bays.some(b => b !== bay && b.eq.length);
   yardFigures(probe, { scheme: two ? 'dbb' : y.scheme, lines: bay.kind === 'line' ? 1 : 0 });
   for (const k of ['p', 'W']) {
@@ -783,6 +783,8 @@ export function swapText(d, bayId, type, opts) {
 function putModule(d, y, bay, opts) {
   const T = swapFor(y, bay, opts);
   if (!T) return null;
+  // (one with a bushing to each busbar of a double busbar: put in, then its bay's two bus disconnectors with it)
+  if (twoBars(opts.P)) { const { bars, ...P } = opts.P, id = putModule(d, y, bay, Object.assign({}, opts, { P })); setBars(d, id, bars); return id; }
   // (the breakers of the yard's next bays, and the busbars set out for them, stay as they were)
   if (yardBreaker(y) === 'cbdt') y.cbType = 'cbdt'; else delete y.cbType;
   const e = T.brk, c = figs(y), head = T.bus ? T.out[T.out.length - 1] : null, wide = v => lenOf(c, v.type, v.P);
@@ -799,6 +801,47 @@ function putModule(d, y, bay, opts) {
     if (b != null) q.x = R2(a == null || Math.abs(q.x - a) < 0.011 ? b : q.x + b - a);
   }
   return e.id;
+}
+/* A hybrid module's bushings to busbars (n: 'one' or 'two'). With two it takes the place of the two bus
+   disconnectors of a double busbar's bay as well, and stands under the nearer busbar; with one again,
+   the two stand before it. Each keeps whether it was closed, and what stands past them moves with them. */
+export function setBars(d, id, n) {
+  const f = findAny(d, id);
+  if (!f || f.kind !== 'el' || f.el.type !== 'hyb' || twoBars(f.el.P) === (n === 'two')) return false;
+  const { el: e, bay, yard: y } = f, P = Object.assign({}, e.P), plain = !isFree(bay) && !isIndoor(y) && !bay.inline && !isEnd(bay) && !diamBay(y, bay);
+  const std0 = plain ? standard(y, bay) : null, B = plain ? readBay(y, bay) : null, open = s => ({ state: s === 'closed' ? 'closed' : 'open' });
+  let moved = false;
+  if (n === 'two') {
+    P.bars = 'two';
+    const near = B && !e.bus && B.head && B.head.e.type === 'ds' && B.run.filter(q => DEFS[q.type].role === 'series')[0] === e ? B.head.e : null;
+    const u = near && busBehind({ type: 'hyb', x: near.x, P, bus: near.bus }, bay, y), far = u && B.ties.map(t => t.e).find(q => q.type === 'ds' && q.bus === u.id);
+    if (far) {
+      const shut = q => (q.P && q.P.state === 'open' ? 'open' : 'closed');
+      for (const [k, v] of [['swA', shut(near)], ['swC', shut(far)]]) if (v !== HYB[k]) P[k] = v; else delete P[k];
+      if (P.sides === 'b') delete P.sides;
+      e.bus = near.bus;
+      for (const q of [near, far]) removeAny(d, q.id);
+      moved = true;
+    }
+  } else {
+    const far = B && busBehind(e, bay, y), k = far && nearOf(e, bay, y), at = s => P[s] || HYB[s];
+    if (far) {
+      // (each just past its busbar and the module past them, for the order they stand in)
+      const ds = (bus, i, s) => newEl(d, 'ds', bay.side * y.buses.find(u => u.id === bus).s + 0.5, { bus, desig: 'Q' + i, P: Object.assign(y.dsType === 'pg' ? { variant: 'pg' } : {}, at(s) === 'closed' ? {} : open(at(s))) });
+      bay.eq.push(ds(e.bus, k, 'swA'), ds(far.id, 3 - k, 'swC'));
+      delete e.bus; delete P.swA; P.sides = 'b'; e.x += 1;
+      moved = true;
+    }
+    delete P.bars; delete P.swC;
+  }
+  e.P = P;
+  if (!plain || !(moved || e.bus)) return true;
+  const std1 = standard(y, bay);
+  for (const q of bay.eq) {
+    const a = q === e && moved ? null : std0.get(q), b = std1.get(q);
+    if (b != null) q.x = R2(a == null || Math.abs(q.x - a) < 0.011 ? b : q.x + b - a);
+  }
+  return true;
 }
 // The next designation free in a bay: F1 taken gives F2. A switch skips the numbers that say what a
 // switch does (Q0 a breaker, Q5 to Q9 earthing and line switches).
@@ -958,6 +1001,12 @@ export function removeAny(d, id) {
     d.yards = d.yards.filter(y => y !== f.yard);
     for (const it of d.items) if (it.yard === id) delete it.yard;
   } else if (f.kind === 'bus') {
+    // (a hybrid module under it with a bushing to the busbar behind goes on that one, its run with it)
+    const over = f.yard.bays.flatMap(b => b.eq.filter(e => e.bus === id).map(e => [e, busBehind(e, b, f.yard), b])).filter(v => v[1]);
+    for (const [e, u, b] of over) {
+      for (const q of b.eq) if (q === e || !q.bus) q.x = R2(q.x + b.side * (u.s - f.bus.s));
+      e.bus = u.id; e.P = Object.assign({}, e.P, { swA: e.P.swC || HYB.swC, swC: e.P.swA || HYB.swA });
+    }
     f.yard.buses = f.yard.buses.filter(b => b !== f.bus);
     for (const b of f.yard.bays) { for (const e of b.eq) if (e.bus === id) delete e.bus; if (b.bus === id) b.bus = f.yard.buses[0] ? f.yard.buses[0].id : ''; }
   } else if (f.kind === 'bay') {

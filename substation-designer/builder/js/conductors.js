@@ -25,6 +25,7 @@ import { dress, landOn, isTrefoil } from './parts/leads.js';
 import { network, along } from './cables.js';
 import { gantryClamp } from './lines.js';
 import { landOf, sdist } from './plot.js';
+import { busBehind } from './hybrid.js';
 import { nearestOnBus, alongBus, points, pointOf, refOf, kindFor, accepts, forgetPoints, wiresAt, levelOf, mates, circuitsAt, takeOff, sameKv, kvWords, hasLevel, aKind, listed, LEVEL } from './connect.js';
 export * from './connect.js';
 
@@ -107,6 +108,7 @@ export function busesOf(d, bay, far = true) {
   while (next.length) {
     const b = next.pop();
     for (const e of b.eq) if (e.bus && buses.has(e.bus)) got.add(e.bus);
+    for (const e of b.eq) { const u = busBehind(e, b, d.yards.find(y => y.bays.includes(b))); if (u) got.add(u.id); }
     for (const w of live) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) {
       if (of.get(p.o) !== b) continue;
       if (buses.has(q.o)) got.add(q.o);
