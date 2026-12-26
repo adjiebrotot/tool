@@ -18,7 +18,8 @@
 // transformer dropped on its busbar's far end, an arrester into its first line bay. Arrange
 // must leave no error finding the template did not have after the edits, must place what the
 // diagram added, and must leave the plan's transformers that no edit touched where they stood. Of the
-// site works it may offer only kiosks for the new bays, where the site has kiosks, and put in none unasked.
+// site works it may offer only kiosks for the new bays and trenches to what is new, where the site has
+// kiosks and trenches, and put in none unasked. Picked, a trench reaches all that is new.
 //
 //   node substation-designer/_audit/arrange.mjs [template ...] [--verbose]
 import { readFileSync } from 'node:fs';
@@ -145,19 +146,25 @@ for (const [k, tpl] of Object.entries(T)) {
   if (!line) fail(k + ': the line bay was not put in');
   if (!tx) fail(k + ': the transformer was not put in');
   // The transformers no edit touched, where they stood after the edits
-  const np = new Set((d.arr && d.arr.np) || []);
+  const np = new Set((d.arr && d.arr.np) || []), nws = new Set((d.arr && d.arr.nw) || []);
   for (const y of d.yards) for (const b of y.bays) if (b.eq.some(e => np.has(e.id))) np.add(b.id);
   const feeds = new Map();
   for (const y of d.yards) for (const b of y.bays) if (b.feeds) feeds.set(b.feeds.item, (feeds.get(b.feeds.item) || []).concat(b.id));
   const still = d.items.filter(i => i.type === 'tx' && !np.has(i.id) && !(feeds.get(i.id) || []).some(id => np.has(id))).map(i => [i.id, i.x, i.y]);
   const e1 = errs(d);
-  // (what stands there besides the diagram: only kiosks are offered, and none come unasked)
-  const kiosks = v => v.items.filter(i => i.type === 'kiosk').length, bare = clone(d), o = offered(d).keys;
-  if (o.some(w => w !== 'kiosks') || (o.length > 0) !== kiosks(d) > 0) fail(k + ': offers ' + (o.join(', ') || 'nothing') + ' for its new bays');
+  // (what stands there besides the diagram: only kiosks and trenches are offered, and none come unasked)
+  const count = (v, t) => v.items.filter(i => i.type === t).length, bare = clone(d), o = offered(d).keys;
+  if (o.some(w => w !== 'kiosks' && w !== 'trenches') || o.includes('kiosks') !== count(d, 'kiosk') > 0) fail(k + ': offers ' + (o.join(', ') || 'nothing') + ' for its new bays');
   arrange(bare);
-  if (kiosks(bare) !== kiosks(d)) fail(k + ': kiosks put in unasked');
+  if (count(bare, 'kiosk') !== count(d, 'kiosk')) fail(k + ': kiosks put in unasked');
+  const cutOff = v => { const S = layout(v); return runChecks(S, v).filter(c => c.code === 'cut-off').map(c => c.o); }, off0 = cutOff(d);
   const t0 = Date.now(), rep = arrange(d, WORKS), ms = Date.now() - t0;
   const e2 = errs(normalise(d));
+  if (o.includes('trenches')) {
+    const left = cutOff(d).filter(id => !off0.includes(id) || nws.has(id));
+    if (left.length) fail(k + ': no trench reaches ' + left.join(', '));
+    if (!cutOff(bare).some(id => nws.has(id))) fail(k + ': a trench laid unasked');
+  }
   const fresh = e2.filter(e => !e1.includes(e));
   console.log(k.padEnd(8) + ' ' + String(ms).padStart(5) + ' ms  errors after the edits ' + String(e1.length).padStart(2) + ', after Arrange ' + e2.length + '  | ' + rep.text);
   for (const e of fresh) fail(k + ': ' + e);

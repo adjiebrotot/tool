@@ -235,9 +235,10 @@ function search(d, S, { p0, W, starts, aims }) {
   for (const R of starts.pieces) {
     const [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
     each(itemFoot(R).map(inG), 0.4, (i, g, q) => {
-      const t = Math.max(0, Math.min(L, (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1])), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
+      const far = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1], t = Math.max(0, Math.min(L, far)), on = [a[0] + u[0] * t, a[1] + u[1] * t], off = Math.hypot(q[0] - on[0], q[1] - on[1]);
       skirt[i] = 1;
-      if (off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
+      // (not from past its end, where a branch would leave beside it)
+      if (Math.abs(far - t) < 0.01 && off <= STEP * 0.71 && (!from.has(i) || from.get(i).off > off)) from.set(i, { off, on, u });
     });
   }
   const M = W / 2 + EDGE, ring = (wall, fn) => each(wall, M + STEP, (i, g) => { if (g < -M && !shut[i]) fn(i); });
@@ -274,7 +275,9 @@ function search(d, S, { p0, W, starts, aims }) {
       const j = y * nx + x;
       if (shut[j] && goal[j] < 0) break;
       if (skirt[j] && goal[j] < 0) continue;
-      const v = j * 8 + k * 2 + (n > 1 ? 1 : 0), w = f.off + n * STEP;
+      // (its length from the centre line it leaves, not from the cell beside that)
+      const at = XY(i), run = n * STEP + (at[0] - f.on[0]) * DIR[k][0] + (at[1] - f.on[1]) * DIR[k][1];
+      const v = j * 8 + k * 2 + (run > 0.999 ? 1 : 0), w = f.off + n * STEP;
       if (w < best[v]) { best[v] = w; prev[v] = -2 - i; Q.push(w, v); }
       break;
     }
@@ -302,7 +305,11 @@ function search(d, S, { p0, W, starts, aims }) {
   const k0 = DIR[cells[0] >> 1 & 3], k1 = DIR[end >> 1 & 3], iE = end >> 3, aim = aims[goal[iE]];
   if (f0.u) { const den = k0[0] * f0.u[1] - k0[1] * f0.u[0], t = ((f0.on[0] - pts[0][0]) * f0.u[1] - (f0.on[1] - pts[0][1]) * f0.u[0]) / den; pts[0] = [pts[0][0] + k0[0] * t, pts[0][1] + k0[1] * t]; }
   else if (f0.wall) pts[0] = into(pts[0], [-k0[0], -k0[1]], f0.wall, f0.deep) || pts[0];
-  if (!lane[iE]) { const w = walls[lanes.get(iE)]; pts.push(into(pts.pop(), k1, w.wall, w.deep)); }
+  if (!lane[iE]) {
+    // (and never too short a piece to be drawn: a little further in)
+    const w = walls[lanes.get(iE)], p = into(pts.pop(), k1, w.wall, w.deep), b = pts.at(-1), more = 1.01 - Math.hypot(p[0] - b[0], p[1] - b[1]);
+    pts.push(more > 0 ? [p[0] + k1[0] * more, p[1] + k1[1] * more] : p);
+  }
   else if (lane[iE] === 1 && aim.centre) {
     // (on to the centre line of the trench it joins, straight ahead)
     const R = lanes.get(iE), [a, b] = endsOf(R.item, paramsOf(R.item)).map(inG), L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], p = pts.at(-1), den = k1[0] * u[1] - k1[1] * u[0];

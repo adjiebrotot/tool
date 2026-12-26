@@ -1209,7 +1209,7 @@ app.arrange = function () {
   if (!again && !arrDue()) { toast('The plan matches the SLD already.'); return; }
   const o = offered(again ? normalise(JSON.parse(whole.was)) : app.d);
   if (!o.keys.length) { app.layOut({}); return; }
-  askWorks(o, o.bays ? { kiosks: true } : whole && (again || planKey(app.d) === whole.from) ? whole.works : {}, works => app.layOut(works, again));
+  askWorks(o, o.bays ? { kiosks: true, trenches: true } : whole && (again || planKey(app.d) === whole.from) ? whole.works : {}, works => app.layOut(works, again));
 };
 // The plan laid out with the works picked ({ key: true }); again: in place of the one just laid out
 app.layOut = function (works, again = false) {

@@ -564,12 +564,22 @@ export function endRoom(bay, it, d) {
   }
   return R2(room);
 }
+/* Plant that stands well out past the bays beside it takes its bay's arrester along: near the
+   terminals it protects, not at the end of the bay it left behind. */
+const FAR_SA = 8;   // m
+export function arresterOut(bay, it, d) {
+  const sa = bay.eq.reduce((m, e) => !m || e.x > m.x ? e : m, null);
+  if (!sa || sa.type !== 'sa' || isEnd(bay)) return;
+  const far = endRoom(bay, it, d);
+  if (far > FAR_SA) sa.x = R2(sa.x + far);
+}
 export function placeAtEnd(d, y, bay, it) {
   if (isIndoor(y) && it.type === 'gab') { it.yard = y.id; return !!spotFor(d, y, bay, it, layout); }   // (by the hall, clear of what is there)
   if (isIndoor(y)) return false;
   const G = ground(y), deg = bayDeg(y, bay, G);
   // (on a diameter's circuit A, before bus 1: out the other way)
   if (bay.feedA && bay.feedA.item === it.id) return placeAtHead(d, y, bay, it, G);
+  arresterOut(bay, it, d);
   const last = bay.eq.reduce((m, e) => Math.max(m, e.x), 0);
   // (a bay at a busbar's end runs on along the busbar from that end)
   const A = isEnd(bay) ? endAxis(d, bay) : null;
