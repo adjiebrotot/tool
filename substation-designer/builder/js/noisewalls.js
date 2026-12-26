@@ -14,7 +14,13 @@
    The fit: outside the bund, clear of its walls and of the oil valve pit on the side the
    transformer leaves by, so 0.95 m from the bund at its ends and 1.4 m on that side. The side
    toward the HV bay is open, the one the transformer leaves by lifts out, and the two ends are
-   walls, but where a fire wall, a neighbour or a conductor is in the way. */
+   walls, but where a fire wall, a neighbour or a conductor is in the way.
+
+   A STATCOM and a synchronous condenser come with a transformer of their own, and the wall goes round
+   that. Their machines and coolers have housings and screens of their own. The bay is on one side of
+   it and the plant on the other, so the two ends are the walls, and the one toward a road lifts out.
+   At a condenser they reach back past its fire wall, which shuts the third side (Cilfynydd Grid
+   Stability, acoustic report, 2025: fire walls on three sides, a 7 m noise barrier to the fourth). */
 
 import { DEFS, resolveParams } from './library.js';
 import { figs, insulationAt } from './model.js';
@@ -23,7 +29,7 @@ import { layout, layoutItem } from './layout.js';
 import { itemFoot, groundOf, overlapArea } from './rules.js';
 import { heldIds } from './pins.js';
 import { bendsOf } from './net.js';
-import { noiseWallPlan, NW_KEY, NW_SIDES } from './parts/noise-wall.js';
+import { noiseWallPlan, NW_KEY, NW_SIDES, pileR } from './parts/noise-wall.js';
 import { WT } from './parts/power.js';
 
 const D2R = Math.PI / 180, R2 = v => Math.round(v * 100) / 100, deg360 = a => ((a % 360) + 360) % 360;
@@ -54,22 +60,27 @@ export function inside(items, R) {
   const out = [];
   for (const T of items) {
     if (!HUMS.has(T.item.type)) continue;
-    const [x, y] = into(R)(T.toWorld([0, 0, 0]));
+    const [, x, y] = [T.toWorld([0, 0, 0]), midOf(T)].map(p => into(R)(p)).map(p => [Math.hypot(p[0], p[1]), p[0], p[1]]).sort((a, b) => a[0] - b[0])[0];
     if (Math.abs(x) < R.P.L / 2 && Math.abs(y) < R.P.W / 2) out.push([Math.hypot(x, y), T]);
   }
   return out.sort((a, b) => a[0] - b[0]).map(v => v[1]);
 }
 // The ground plant takes with its bund's walls, half sizes and middle, in its own frame
+const OWN = new Set(['statcom', 'syncon']);          // (plant that brings its own transformer, in a corner of its ground)
+const ownTx = R => (OWN.has(R.item.type) && R.out.bund && R.out.bund.bx ? R.out.tx || (R.out.unit && R.out.unit.P) || null : null);
+// The middle of what a wall goes round, in the world
+const midOf = R => R.toWorld([...(ownTx(R) ? R.out.bund.at : [0, 0]), 0]);
 const groundIn = R => { const B = R.out.bund, at = (B && B.at) || [0, 0], F = R.out.foot || { x: 1.5, y: 1.5 }; return B && B.bx ? { x: B.bx + WT, y: B.by + WT, at } : { x: F.x, y: F.y, at: [0, 0] }; };
 // How high what hums reaches: the coolers and the tank under its cover, not the conservator or the bushings
 export function humTop(R) {
+  const T = ownTx(R), B = R.out.bund;
   let rad = 0, all = 0;
   for (const p of R.out.prims || []) {
-    const z = topOf(p);
-    if (p.only3d || z == null) continue;
+    const z = topOf(p), at = p.c || p.p;
+    if (p.only3d || z == null || (T && (Math.abs(at[0] - B.at[0]) > B.bx || Math.abs(at[1] - B.at[1]) > B.by))) continue;
     if (p.m === 'rad' || p.m === 'fan') rad = Math.max(rad, z); else if (p.m === 'tank' || p.m === 'paint' || p.m === 'cab') all = Math.max(all, z);
   }
-  const cover = ['tx', 'tx3', 'pst'].includes(R.item.type) ? +R.P.H || 0 : 0;
+  const cover = T ? +T.H || 0 : ['tx', 'tx3', 'pst'].includes(R.item.type) ? +R.P.H || 0 : 0;
   return Math.max(rad, cover) || all;
 }
 const topOf = p => (p.k === 'box' ? p.c[2] + p.s[2] / 2 : p.k === 'cyl' ? Math.max(p.p[2], p.p[2] + p.a[2] * p.len) : null);
@@ -83,7 +94,7 @@ function piecesOf(R) {
     let b = null, z0 = 0, z1 = 0;
     if (p.k === 'box') { const c = Math.abs(Math.cos(p.yaw || 0)), s = Math.abs(Math.sin(p.yaw || 0)), x = (p.s[0] * c + p.s[1] * s) / 2, y = (p.s[0] * s + p.s[1] * c) / 2; b = [p.c[0] - x, p.c[1] - y, p.c[0] + x, p.c[1] + y]; z0 = p.c[2] - p.s[2] / 2; z1 = p.c[2] + p.s[2] / 2; }
     else if (p.k === 'cyl') { const q = p.a.map((a, i) => p.p[i] + a * p.len), r = p.r; b = [Math.min(p.p[0], q[0]) - r, Math.min(p.p[1], q[1]) - r, Math.max(p.p[0], q[0]) + r, Math.max(p.p[1], q[1]) + r]; z0 = Math.min(p.p[2], q[2]); z1 = Math.max(p.p[2], q[2]); }
-    if (b && z1 > 0.03) v.push([...b, z0, z1, p.m === 'conc' || p.m === 'wall' || p.m === 'kerb']);
+    if (b && z1 > 0.045) v.push([...b, z0, z1, p.m === 'conc' || p.m === 'wall' || p.m === 'kerb']);
   }
   PIECES.set(R.out, v);
   return v;
@@ -169,6 +180,22 @@ const piled = (S, R, s) => {
     return T.some(Q => overlapArea(pg, itemFoot(Q)) > 0.002);
   });
 };
+// What plant has of concrete under the ground, footings and the valve pit of its bund, as boxes in its own frame
+const PADS = new WeakMap();
+function padsOf(R) {
+  if (!PADS.has(R.out)) PADS.set(R.out, (R.out.prims || []).filter(p => p.m === 'conc' && (p.k === 'box' ? p.c[2] - p.s[2] / 2 : p.k === 'cyl' ? Math.min(p.p[2], p.p[2] + p.a[2] * p.len) : 0) < -0.4).map(p => {
+    if (p.k !== 'box') return [p.p[0] - p.r, p.p[1] - p.r, p.p[0] + p.r, p.p[1] + p.r];
+    const c = Math.abs(Math.cos(p.yaw || 0)), s = Math.abs(Math.sin(p.yaw || 0)), x = (p.s[0] * c + p.s[1] * s) / 2, y = (p.s[0] * s + p.s[1] * c) / 2;
+    return [p.c[0] - x, p.c[1] - y, p.c[0] + x, p.c[1] + y];
+  }));
+  return PADS.get(R.out);
+}
+// How many of a wall's piles would be bored through one: a fire wall's footing reaches out past the wall
+function bored(S, R) {
+  const N = noiseWallPlan(R.P), at = [...N.corner.map(c => c.p), ...N.sides.flatMap(s => s.sup.map(q => [s.a[0] + s.u[0] * q.t, s.a[1] + s.u[1] * q.t]))].map(p => R.toWorld([p[0], p[1], 0]));
+  const hit = Object.values(S.items || {}).filter(Q => Q !== R && !isWall(Q) && !AWAY.has(Q.item.type) && Q.item.type !== 'road' && padsOf(Q).length);
+  return at.filter(p => hit.some(Q => { const q = into(Q)(p); return padsOf(Q).some(b => Math.hypot(Math.max(0, b[0] - q[0], q[0] - b[2]), Math.max(0, b[1] - q[1], q[1] - b[3])) < pileR(R.P.H) + 0.02); })).length;
+}
 // (fit: where one is to stand, which no road runs through)
 function hits(S, R, own, s, pg, fit = false) {
   const out = [], b = boxOf(pg), wide = widened(R, s);
@@ -189,16 +216,25 @@ function hits(S, R, own, s, pg, fit = false) {
 // The plant a wall let go at a point is for: the nearest with none yet, within m of it
 export function roundOne(S, d, at, m = 8, sel = null) {
   const items = Object.values(S.items || {}), rings = items.filter(isWall), taken = new Set(rings.flatMap(R => inside(items, R))), far = R => { const p = into(R)([at[0], at[1], 0]), g = groundIn(R); return Math.hypot(Math.max(0, Math.abs(p[0] - g.at[0]) - g.x), Math.max(0, Math.abs(p[1] - g.at[1]) - g.y)); };
-  const free = items.filter(R => ['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) && !taken.has(R));
+  const free = items.filter(R => (['tx', 'tx3', 'pst', 'reactor'].includes(R.item.type) || ownTx(R)) && !taken.has(R));
   return free.find(R => R.item.id === sel) || free.map(R => [far(R), R]).filter(v => v[0] <= m).sort((a, b) => a[0] - b[0]).map(v => v[1])[0] || null;
 }
 // Picked from the list, with no place given: by the plant selected, else the nearest to p that has none yet
 export function byPlant(S, d, p, sel) {
   const T = roundOne(S, d, p, Infinity, sel);
-  return T ? [T.item.x, T.item.y] : p;
+  return T ? (ownTx(T) ? midOf(T).slice(0, 2) : [T.item.x, T.item.y]) : p;
+}
+/* The two ends of a transformer that stands before its own plant: how far back they reach, past the fire
+   wall across the lane at a condenser, and the end it leaves by: where that lane goes, else toward the nearer road */
+const backOf = T => { const w = T.out.unit && T.out.unit.wall, g = groundIn(T); return w == null ? 0.1 : Math.max(0.1, g.at[0] - g.x - w + 0.5); };
+function endOut(S, T) {
+  if (T.out.unit && T.out.unit.exit) return T.out.unit.exit > 0 ? 'n' : 's';
+  const g = groundIn(T), roads = Object.values(S.items || {}).filter(R => R.item.type === 'road');
+  const far = s => { const p = T.toWorld([g.at[0], g.at[1] + s * (g.y + 4), 0]); return Math.min(1e6, ...roads.map(R => { const q = into(R)(p); return Math.hypot(Math.max(0, Math.abs(q[0]) - R.P.L / 2), Math.max(0, Math.abs(q[1]) - R.P.W / 2)); })); };
+  return far(1) < far(-1) - 0.5 ? 'n' : 's';
 }
 export function fitRound(S, d, T) {
-  const g = groundIn(T), top = humTop(T), fw = T.P.fw, own = { s: fw === 'both' || fw === 'l', n: fw === 'both' || fw === 'r' };
+  const g = groundIn(T), top = humTop(T), mine = ownTx(T), exit = mine ? endOut(S, T) : null, fw = T.P.fw, own = { s: fw === 'both' || fw === 'l', n: fw === 'both' || fw === 'r' };
   const L = liveOf(S, d).filter(v => { const b = boxOf(rect(-g.x - 5, -g.y - 5, g.x + 5, g.y + 5).map(p => T.toWorld([p[0] + g.at[0], p[1] + g.at[1], 0]))); return !apart(b, [Math.min(v.a[0], v.b[0]), Math.min(v.a[1], v.b[1]), Math.max(v.a[0], v.b[0]), Math.max(v.a[1], v.b[1])], v.N); });
   const base = resolveParams(DEFS.nwall, {}, classOf(132));
   // One arrangement: how far each side is from the bund, which are closed, how high
@@ -219,33 +255,35 @@ export function fitRound(S, d, T) {
   };
   const OUT = { w: [1.42, 1.6, 1.8, 2.1, 2.5, 3], s: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], n: [0.95, 0.85, 1.1, 1.3, 1.6, 2, 2.5], e: own.s || own.n ? [0.9, 1.2, 0.7, 0.5] : [0.5, 0.7, 0.9, 1.2] };   // (off the foundations of its own fire walls where there is room)
   let best = null;
+  const want = mine ? 2 : 3;
   const h1 = Math.min(12, up(top + 0.5, 0.5)), h0 = Math.min(h1, up(top + 0.1, 0.1));
-  for (let H = h1; H > h0 - 0.05 && !(best && (best.n === 3 || !under)); H = R2(H - 0.1)) for (const e of [0.4, 0.1, -0.3, -0.8]) {
-    const o = { w: 1.42, e, s: own.s ? -WT + 0.55 : 0.1, n: own.n ? -WT + 0.55 : 0.1 }, shut = {};
+  for (let H = h1; H > h0 - 0.05 && !(best && (best.n === want || !under)); H = R2(H - 0.1)) for (const e of [0.4, 0.1, -0.3, -0.8]) {
+    const o = { w: mine ? backOf(T) : 1.42, e, s: own.s ? -WT + 0.55 : 0.1, n: own.n ? -WT + 0.55 : 0.1 }, shut = {};
     const wide = { s: own.s ? null : 0.95, n: own.n ? null : 0.95 };
     const close = (k, kind, rest) => { for (const v of OUT[k]) { const M = make(Object.assign({}, o, rest, { [k]: v }), Object.assign({}, shut, { [k]: kind }), H); if (clear(M, k)) { o[k] = v; shut[k] = kind; return true; } } return false; };
     // The ends first (as long as they will be), then the side it leaves by between them
-    for (const k of ['s', 'n']) if (wide[k]) close(k, 'wall');
-    if (!close('w', 'lift')) close('e', 'wall');
+    for (const k of ['s', 'n']) if (wide[k]) close(k, k === exit ? 'lift' : 'wall');
+    if (!mine && !close('w', 'lift')) close('e', 'wall');
     // (a side found further out may bring an end that was clear into something: then it is left open)
     const M = make(o, shut, H);
     for (const k of Object.keys(shut)) if (!clear(M, k)) delete shut[k];
     const n = Object.keys(shut).length + (own.s ? 1 : 0) + (own.n ? 1 : 0);
     if (!best || n > best.n) best = { n, M: make(o, shut, H), o, shut, H };
-    if (n === 3) break;
+    if (n === want) break;
   }
   // Its piles beside a trench that crosses under it, not in it: the posts closer, or a side a little further out
-  const foul = M => wallsOf(M.R).filter(s => piled(S, M.R, s)).length, near = [];
+  // Nor in a footing: a side that ends at a fire wall then stops a little short of it
+  const foul = M => wallsOf(M.R).filter(s => piled(S, M.R, s)).length + bored(S, M.R), near = [];
   let least = foul(best.M);
   if (least) {
-    for (const w of [0, 0.2, 0.4, 0.6]) for (const n of [0, 0.3, 0.6]) for (const s of [0, 0.3, 0.6]) for (const less of [0, 0.3, 0.6, 0.9]) if (!(own.s && s) && !(own.n && n)) near.push([w + n + s + less / 3, { w: best.o.w + w, s: best.o.s + s, n: best.o.n + n }, base.span - less]);
+    for (const w of [0, 0.2, 0.4, 0.6]) for (const n of own.n ? [0, -0.3, -0.6, -0.9, -1.2, -1.5] : [0, 0.3, 0.6]) for (const s of own.s ? [0, -0.3, -0.6, -0.9, -1.2, -1.5] : [0, 0.3, 0.6]) for (const less of [0, 0.3, 0.6, 0.9]) near.push([w + Math.abs(n) + Math.abs(s) + less / 3, { w: best.o.w + (mine ? 0 : w), s: best.o.s + s, n: best.o.n + n }, base.span - less]);
     for (const [, o, span] of near.sort((p, q) => p[0] - q[0])) {
       const M = make(Object.assign({}, best.o, o), best.shut, best.H, span), n = foul(M);
       if (n < least && Object.keys(best.shut).every(k => clear(M, k))) { best.M = M; least = n; if (!n) break; }
     }
   }
   const { P, at } = best.M, out = { L: P.L, W: P.W, H: P.H };
-  if (!NW_SIDES.some(k => P[NW_KEY[k]] !== 'open')) { P.sideS = P.sideN = 'wall'; P.sideW = 'lift'; }   // (nothing fits: as it comes, for the checks to say what is in the way)
+  if (!NW_SIDES.some(k => P[NW_KEY[k]] !== 'open')) { P.sideS = P.sideN = 'wall'; P.sideW = mine ? 'open' : 'lift'; if (mine) P[NW_KEY[exit]] = 'lift'; }   // (nothing fits: as it comes, for the checks to say what is in the way)
   for (const k of NW_SIDES) if (P[NW_KEY[k]] !== base[NW_KEY[k]]) out[NW_KEY[k]] = P[NW_KEY[k]];
   if (P.span !== base.span) out.span = R2(P.span);
   return { x: R2(at[0]), y: R2(at[1]), rot: deg360(R2((T.yaw || 0) / D2R)), P: out };
@@ -259,8 +297,11 @@ function ownerIn(d, it) {
   let best = null;
   for (const t of d.items) {
     if (!HUMS.has(t.type)) continue;
-    const dx = t.x - it.x, dy = t.y - it.y, x = dx * Math.cos(r) + dy * Math.sin(r), y = -dx * Math.sin(r) + dy * Math.cos(r), m = Math.hypot(x, y);
-    if (Math.abs(x) < P.L / 2 && Math.abs(y) < P.W / 2 && (!best || m < best.m)) best = { t, m };
+    const R = OWN.has(t.type) ? plantOf(d, t) : null;
+    for (const p of [[t.x, t.y], ...(R ? [midOf(R)] : [])]) {
+      const dx = p[0] - it.x, dy = p[1] - it.y, x = dx * Math.cos(r) + dy * Math.sin(r), y = -dx * Math.sin(r) + dy * Math.cos(r), m = Math.hypot(x, y);
+      if (Math.abs(x) < P.L / 2 && Math.abs(y) < P.W / 2 && (!best || m < best.m)) best = { t, m };
+    }
   }
   return best && best.t;
 }
@@ -326,9 +367,15 @@ function fitTo(it, S, d, T) {
 }
 
 /* ---- The findings ------------------------------------------------------------------------------- */
-// Which way plant leaves, as a side of the wall round it: the side its removal route points at
-function leavesBy(R, T) {
-  const r = T.out.route;
+// Which way plant leaves, as a side of the wall round it: the side its removal route points at. The
+// transformer of a condenser or a STATCOM leaves by either end that is not shut
+function leavesBy(R, T, S) {
+  let r = T.out.route;
+  if (ownTx(T)) {
+    const W = wallsOf(R), k = v => leavesBy(R, { toWorld: T.toWorld, item: { type: '' }, out: { route: { dir: [0, v] } } });
+    if ([1, -1].some(v => !W.some(s => s.k === k(v) && s.kind === 'wall'))) return null;
+    r = { dir: [0, endOut(S, T) === 'n' ? 1 : -1] };
+  }
   if (!r || !r.dir) return null;
   const o = into(R)(T.toWorld([0, 0, 0])), p = into(R)(T.toWorld([r.dir[0], r.dir[1], 0])), x = p[0] - o[0], y = p[1] - o[1];
   return Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'e' : 'w') : y > 0 ? 'n' : 's';
@@ -369,7 +416,7 @@ export function noiseWallRules(d, S, items, add) {
     const top = humTop(T), shut = W.length === 4;
     if (P.H < top - 0.005) add('warn', 'nwall-low', [id, T.item.id], me + ' is lower than ' + nm(T), 'The tank and its coolers reach ' + num(top) + ' m: the noise passes over the wall.', [P.H, top, 'm']);
     // The way the transformer leaves
-    const k = leavesBy(R, T), s = k && W.find(v => v.k === k);
+    const k = leavesBy(R, T, S), s = k && W.find(v => v.k === k);
     if (s && s.kind === 'wall') add('warn', 'nwall-shut', [id, T.item.id], me + ' shuts ' + nm(T) + ' in', nm(T) + ' leaves by the ' + SIDE_NAME[k] + ' of the wall. Set it to a wall that lifts out.');
     const E = waysOut(R, W);
     if (E.n < E.need) add('warn', 'nwall-exit', [id], me + (E.n ? ' has one way out' : ' has no way out'), E.need > 1 ? 'Over 10 m long it needs a way out at both ends (IEC 61936-1).' : 'Give it a door.');
@@ -405,7 +452,7 @@ export function noiseWallFixes(S, d, c, fix) {
   else if (['nwall-over', 'nwall-cut', 'nwall-near', 'nwall-live'].includes(c.code) && T) refit(T, 'Fit it to ' + nm(T));
   else if (c.code === 'nwall-road') { const Q = {}; const road = S.items[c.ids[1]], on = W.filter(s => hits(S, R, inside(items, R), s, s.pg).includes(road)); if (on.every(s => s.kind === 'wall' && through(S, R, road, s))) for (const s of on) Q[NW_KEY[s.k]] = 'lift'; if (Object.keys(Q).length) fix('Make that side lift out', '', set(Q)); else if (T) refit(T, 'Fit it to ' + nm(T)); }
   else if (c.code === 'nwall-low' && T) { const h = up(humTop(T) + 0.1, 0.1); if (h <= 12) fix('Raise it to ' + num(h) + ' m', '', set({ H: h })); }
-  else if (c.code === 'nwall-shut' && T) fix('Make that side lift out', '', set({ [NW_KEY[leavesBy(R, T)]]: 'lift' }));
+  else if (c.code === 'nwall-shut' && T) fix('Make that side lift out', '', set({ [NW_KEY[leavesBy(R, T, S)]]: 'lift' }));
   else if (c.code === 'nwall-exit') doors();
   else if (c.code === 'nwall-air') fix('Put louvres along its foot', '', set({ air: 'foot' }));
 }

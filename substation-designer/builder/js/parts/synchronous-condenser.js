@@ -203,7 +203,7 @@ def({
       for (const q of place(t.prims, [O.xt, 0, 0], 0)) { if (q.pic) q.unit = 'tx'; g.add(q); }   // (its plate is the transformer's: plates.js)
       hv = t.term.hv.map(p => [p[0] + O.xt, p[1], p[2]]);
       bund = { ...t.bund, at: [O.xt, 0] };
-      unit = { P: O.T, mass: t.mass };
+      unit = { P: O.T, mass: t.mass, wall: O.wall ? O.xw : null, exit: 1 };   // (wall: its fire wall across the lane; exit: the lane goes out along +y)
       oilAt = [O.xt - t.foot.x, -t.foot.y, O.xt + t.foot.x, t.foot.y];
       if (O.wall) {
         const w = new Geo();

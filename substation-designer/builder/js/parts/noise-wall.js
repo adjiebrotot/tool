@@ -42,6 +42,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v *
 export const NW_SIDES = ['s', 'e', 'n', 'w'];
 export const NW_KEY = { s: 'sideS', e: 'sideE', n: 'sideN', w: 'sideW' };
 const DOOR = 1.12, DH = 2.1;      // the opening between two posts for a door, and its height
+export const pileR = H => r2(clamp(0.17 + 0.018 * H, 0.2, 0.4));      // the bored piles under its posts
 const CAP = 0.1;                  // coping on concrete and masonry
 const PIER = 0.4;                 // a masonry pier's width
 const LIFT_T = 0.1;               // the cassettes of a side that lifts out of a concrete or masonry wall
@@ -137,7 +138,7 @@ def({
     for (const s of plan.sides) sideOf(g, d, P, S, s);
     for (const c of plan.corner) cornerOf(g, d, P, S, c, plan);
     // Bored piles under every support, drawn hidden
-    const pr = r2(clamp(0.17 + 0.018 * H, 0.2, 0.4)), pd = r2(1 + 0.35 * H);
+    const pr = pileR(H), pd = r2(1 + 0.35 * H);
     const pile = p => { g.cyl(p[0], p[1], -pd, pr, pd - 0.3, 'conc').hid = 1; };
     for (const c of plan.corner) pile(c.p);
     for (const s of plan.sides) for (const q of s.sup) pile([s.a[0] + s.u[0] * q.t, s.a[1] + s.u[1] * q.t]);

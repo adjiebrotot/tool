@@ -3,7 +3,7 @@
    goes with it, and that each mistake is found and put right. */
 import { make, solid, box, near, loose, assert } from './lib.mjs';
 import { noiseWallPlan, noiseWallArea, noisePost, RATED_T, NW_KEY, NW_SIDES } from '../../builder/js/parts/noise-wall.js';
-import { wallsOf, humTop, ratedWalls, fitRound } from '../../builder/js/noisewalls.js';
+import { wallsOf, humTop, ratedWalls, fitRound, roundOne, byPlant, inside } from '../../builder/js/noisewalls.js';
 import { walkGrid, canStand, floorAt } from '../../builder/js/walk.js';
 import { layout } from '../../builder/js/layout.js';
 import { runChecks } from '../../builder/js/checks.js';
@@ -120,6 +120,24 @@ for (const t of TEMPLATES) {
     assert.ok(!W.some(s => s.k === 'w' && s.kind !== 'lift'), t.id + ' shuts it in'); });
 }
 assert.ok(fitted > 15, 'only ' + fitted);
+
+/* Round the transformer a STATCOM or a synchronous condenser brings: its two ends are walls, the one it
+   leaves by lifts out, the bay's side and the plant's own stay open, and at a condenser they reach past
+   the fire wall across its lane. It goes with the plant, and none is offered to one with no transformer */
+for (const type of ['statcom', 'syncon']) {
+  const d = normalise({ v: 1, site: { W: 160, D: 160 }, yards: tpl('zone132').yards.map(y => ({ ...y, bays: [], buses: [] })).slice(0, 1), items: [], els: {} });
+  d.items = []; const p = addItem(d, type, 80, 80, { noCheck: true, P: { hv: 132 } }), S0 = layout(d), T = S0.items[p], b = T.out.bund, at = T.toWorld([b.at[0], b.at[1], 0]);
+  assert.deepEqual(byPlant(S0, d, [0, 0], p).map(v => Math.round(v * 100)), at.slice(0, 2).map(v => Math.round(v * 100)), type);
+  const id = addItem(d, 'nwall', at[0], at[1], {}), S = layout(d), W = wallsOf(S.items[id]), w = d.items.find(i => i.id === id), t = d.items.find(i => i.id === p);
+  assert.deepEqual(W.map(s => s.k).sort(), ['n', 's'], type); assert.equal(W.filter(s => s.kind === 'lift').length, 1, type);
+  assert.deepEqual(inside(Object.values(S.items), S.items[id]).map(R => R.item.id), [p]); assert.ok(S.items[id].P.H >= humTop(T) && humTop(T) < T.out.unit?.P.H + 2 || type === 'statcom');
+  assert.deepEqual(bad(d, S).filter(c => c.code.startsWith('nwall') || c.ids.includes(id)).map(c => c.title), [], type);
+  const [x, y] = inFrame(d, w, t); near(y, b.at[1], 0.5); assert.ok(Math.abs(x) + S.items[id].P.L / 2 >= Math.abs(b.at[0]) + b.bx, type + ' as long as the bund');
+  if (type === 'syncon') { assert.ok(x - S.items[id].P.L / 2 < T.out.unit.wall, 'past its fire wall'); assert.equal(W.find(s => s.kind === 'lift').k, 'n', 'by its lane'); }
+  { const D = clone(d), v = D.items.find(i => i.id === p); v.x += 6; v.rot = (v.rot + 90) % 360; refit(D, clone(d), S); const q = inFrame(D, D.items.find(i => i.id === id), v); near(q[0], x, 0.03); near(q[1], y, 0.03); }
+  for (const k of ['sideN', 'sideS']) { const D = clone(d), v = D.items.find(i => i.id === id); v.P = Object.assign({}, v.P, { sideN: 'wall', sideS: 'wall' }); const Q = layout(D), c = runChecks(Q, D).find(c => c.code === 'nwall-shut'); assert.ok(c, type + ' shut in'); fixesOf(Q, D, c)[0].run(D); assert.ok(!bad(D).some(c => c.code === 'nwall-shut')); break; }
+  { const D = clone(d); D.items = D.items.filter(i => i.id === p); D.items[0].P = Object.assign({}, D.items[0].P, { hv: 22, tr: 'none' }); const Q = layout(D); assert.equal(roundOne(Q, D, [80, 80], 100), null, type + ' with no transformer'); }
+}
 
 // It goes with its transformer: dragged, turned, grown, and through Arrange; one pinned stays where it is
 {
