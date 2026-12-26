@@ -156,8 +156,9 @@ function palm(g, T, w, n, S, front = 0) {
    it. on what the terminal is there: { h, n }, its metal's face h from the point the conductor ends on, on
    the side n (over it, or under it where the conductor hangs down from it; a blade's side) */
 const PAD = 0.008;   // half a terminal pad's thickness: the point is in its middle unless the equipment says otherwise
-// What a piece of a layout has its terminals say (its build's land). Plant's are the tops of its bushings
-export const landOn = R => R.land || (R.out && R.out.land) || (R.item ? { h: 0, d: 0 } : {});
+// What a piece of a layout has its terminals say (its build's land; at: one winding's w, where they are not
+// all alike). Plant's are the tops of its bushings
+export const landOn = (R, w) => { const l = R.land || (R.out && R.out.land) || (R.item ? { h: 0, d: 0 } : {}); return (w && l.at && l.at[w]) || l; };
 function laid(v, dir, on = {}) {
   const h = level(v), w = dir && level(dir), k = on.h ?? PAD;
   if (on.n) { const n = on.n, a = dot(v, n), b = go(v, n, -a); return Math.abs(a) > 0.8 ? { up: true, w: on.w || [0, 0, -1], n: a > 0 ? n : n.map(x => -x), h: k } : { up: false, w: norm(b).map(x => -x), n, h: k }; }
@@ -193,13 +194,16 @@ export function lug(g, T, v, r, { kind = 'comp', dir = null, lift = 0, many = fa
 }
 // A pad laid square across a conductor that leaves along v, its middle on the terminal
 function across(g, F, v, up, w, n, S) { const s = up ? w : norm(cross(n, v)); palm(g, go(F, s, -S.L / 2), s, n, S); }
+// The way a stem or a connector's barrel points, for the cap that goes on over its end: level, along dir where
+// that is known, or upright, whatever the slope of the lead that leaves it
+const axisOf = (v, dir) => { const a = Math.abs(v[2]) > 0.8 ? null : level(v), b = a && dir && level(dir); return !a ? (Math.abs(v[2]) > 0.8 ? [0, 0, Math.sign(v[2])] : v) : b && Math.abs(dot(a, b)) > 0.15 ? (dot(a, b) < 0 ? b.map(x => -x) : b) : a; };
 // The conductors of a bundle meeting on one terminal: a palm wide enough for a barrel to each, a bolted
 // clamp (bolt), or a braid and a barrel (flex)
 export function bundleLug(g, T, paths, r, { kind = 'comp', dir = null, lift = 0, many = false, on } = {}) {
   let ways = paths.map(P => norm(sub(reach(P, 0.3), P[0])));
   const S = lugOf(r * 2000), d = new Detail(g), B = S.od / 2, v = norm(ways.reduce((a, u) => go(a, u, 1), [0, 0, 0])), { up, w, n, h } = laid(v, dir, on), z = h + lift * S.t, F = go(T, n, z), stem = on && on.stem, edge = past(on, up, v), c = up ? F : stem ? T : go(edge ? go(T, level(v), edge) : T, n, z + S.t / 2), f = up ? w : level(v).map(x => -x);
   const open = Math.min(...ways.flatMap((a, i) => ways.slice(i + 1).map(b => len(sub(a, b)))), 2), s0 = Math.min(0.16, S.od * 1.06 / Math.max(0.2, open)), P = { ...S, L: 0.114, w: Math.max(S.w, 0.102), ny: 2 };
-  if (stem) near(d.rev(go(T, v, -0.03), v, [[0, 0], [0, B * 1.5], [0.05, B * 1.5], [0.05, 0]], 'alu', 12)); else if (many) across(g, edge ? go(F, level(v), edge - P.w / 2) : F, v, up, w, n, P); else palm(g, F, w, n, P, up ? B : 0.004 + edge);
+  if (stem) near(d.rev(go(T, axisOf(v, dir), -0.03), axisOf(v, dir), [[0, 0], [0, B * 1.5], [0.05, B * 1.5], [0.05, 0]], 'alu', 12)); else if (many) across(g, edge ? go(F, level(v), edge - P.w / 2) : F, v, up, w, n, P); else palm(g, F, w, n, P, up ? B : 0.004 + edge);
   // A web from the palm out to the barrels, thick as the pad
   const side = norm(cross(UP, f)), hw = Math.max(P.w / 2, ...ways.map(u => Math.abs(dot(u, side)) * s0 + B * 0.8));
   if (up) near(d.rev(c, v, [[0, 0], [0, B * 1.2], [s0, B * 0.9], [s0, 0]], 'alu', 12));
@@ -222,7 +226,7 @@ export function bundleLug(g, T, paths, r, { kind = 'comp', dir = null, lift = 0,
 export function tubeEnd(g, T, v, R, { A = 2000, rigid = false, dir = null, lift = 0, on } = {}) {
   const d = new Detail(g), over = (on && on.len) || 0, gap = (rigid ? 0.05 : Math.max(0.12, 1.5 * R)) + (on && on.up ? on.h : 0) + (dir && level(v) && dot(level(v), level(dir) || v) > 0.5 ? Math.max(0, over - 0.05) : 0), w0 = 0.07 + 0.3 * R, { up, w, n, h } = laid(v, dir, on), S = { ...lugOf(40), L: 0.114, w: 0.102 };
   const s = norm(cross(v, Math.abs(v[2]) > 0.8 ? w : UP)), k = cross(v, s), at = (x, a, q) => go(go(go(T, v, x), s, Math.cos(a) * q), k, Math.sin(a) * q), E = gap + R * 0.55;
-  if (on && on.stem) near(d.rev(go(T, v, -0.03), v, [[0, 0], [0, 0.045], [0.045, 0.045], [0.045, 0]], 'alu', 12)); else palm(g, go(T, n, h + lift * S.t), w, n, S, up ? 0.05 : 0.03);
+  if (on && on.stem) near(d.rev(go(T, axisOf(v, dir), -0.03), axisOf(v, dir), [[0, 0], [0, 0.045], [0.045, 0.045], [0.045, 0]], 'alu', 12)); else palm(g, go(T, n, h + lift * S.t), w, n, S, up ? 0.05 : 0.03);
   d.rev(go(T, v, gap), v, [[0, 0], [R * 0.06, R * 0.45], [R * 0.25, R * 0.82], [R * 0.55, R]], 'alu', 16);
   // The clamp: two halves and their bolts
   if (rigid !== 'weld') {

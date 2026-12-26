@@ -1255,7 +1255,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const O = W([0, 0, 0]), turn = v => sub(W(v), O);
     if (!S.drawingOnly) {
       for (const R of placed) { const T = R.term[k]; if (T && !['pi', 'gantry'].includes(R.el.type)) for (const key in T) { const o = key === 'a' ? T.b : key === 'b' ? T.a : null; pads.set(padKey(T[key]), { n: 0, m: 0, dir: o ? turn(sub(o, T[key])) : turn([(landOn(R).dir || 1) * (R.el.rot === 180 ? -1 : 1), 0, 0]), on: landOn(R) }); } }
-      for (const F1 of [bay.feeds, bay.feedA]) { const it = F1 && S.items[F1.item]; for (const v of (it && it.term[F1.w]) || []) pads.set(padKey(inv(v)), { n: 0, m: 0, dir: null, on: landOn(it) }); }
+      for (const F1 of [bay.feeds, bay.feedA]) { const it = F1 && S.items[F1.item]; for (const v of (it && it.term[F1.w]) || []) pads.set(padKey(inv(v)), { n: 0, m: 0, dir: null, on: landOn(it, F1.w) }); }
       for (const r of runs) for (const p of [r.pts[0], r.pts.at(-1)]) { const v = pads.get(padKey(p)); if (v) v.m++; }
     }
     const landAt = p => { const v = pads.get(padKey(p)); return v ? { dir: v.dir, on: v.on } : {}; };

@@ -395,7 +395,8 @@ function fitOn(S, it, p, at, P, c) {
   let lift = 0;
   for (const b of S.bays) for (const v of b.conds || []) if (same(v.pts[0]) || same(v.pts.at(-1))) lift++;
   for (const id in S.wires) if (id !== it.id && S.wires[id].paths) for (const v of S.wires[id].paths) if (same(v[0]) || same(v.at(-1))) lift++;
-  return { as: 'term', dir: o ? sub(o[0], o[1]) : null, lift, many: lift > 0, on: landOn(R || I) };
+  const on = landOn(R || I, p.t), run = o && dist3(o[0], o[1]) > 1e-6 ? sub(o[0], o[1]) : R && on.stem ? sub(R.toWorld([1, 0, 0]), R.toWorld([0, 0, 0])) : null;
+  return { as: 'term', dir: run, lift, many: lift > 0, on };
 }
 // A path moved s to its side between its ends, which stay where they are
 function beside(path, s) {
