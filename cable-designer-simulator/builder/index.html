@@ -94,6 +94,11 @@
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261225">
 <link rel="stylesheet" href="style.css">
+<!-- three.js for the cable editor's 3D view, from its CDN, once the page is idle (js/cable-editor.js).
+     Without it the editor draws the flat cross-section. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
 <link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/stage.js">
 <link rel="modulepreload" href="js/engine/build.js">
