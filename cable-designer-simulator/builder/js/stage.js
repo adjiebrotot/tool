@@ -5,20 +5,27 @@ import { h, esc, show } from './dom.js';
 import { ducts, partPolys, tunnelPolys, eccD, cableName, phaseName } from './engine/build.js';
 import { radial } from './section.js';
 import { short } from './field.js';
+import { standOf, withStand } from './stand.js';
 import * as M from './model.js';
 
 const TAU = 2 * Math.PI, S = v => +v.toFixed(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const PAPER = {
-  day: { sky: '#eaf2fc', soil: '#e6dfd2', soil2: '#ddd3c1', fill: '#d9c48f', concrete: '#c9ccd2', water: '#d3e6f6', bed: '#ddd2b8', lining: '#b9bec7', air: '#f7faff', ink: '#14203a', soft: '#5d6980', grid: 'rgba(20,32,58,.09)', line: 'rgba(20,32,58,.6)', halo: '#fff' },
-  night: { sky: '#121c30', soil: '#2b2720', soil2: '#353027', fill: '#5b4c26', concrete: '#444b57', water: '#143350', bed: '#3a3424', lining: '#5a626f', air: '#182338', ink: '#eaf1ff', soft: '#a8b6cf', grid: 'rgba(234,241,255,.08)', line: 'rgba(234,241,255,.6)', halo: '#162033' }
+  day: { sky: '#eaf2fc', soil: '#e6dfd2', soil2: '#ddd3c1', fill: '#d9c48f', concrete: '#c9ccd2', water: '#d3e6f6', bed: '#ddd2b8', lining: '#b9bec7', air: '#f7faff', ink: '#14203a', soft: '#5d6980', grid: 'rgba(20,32,58,.09)', line: 'rgba(20,32,58,.6)', halo: '#fff', post: '#a9b2bf', edge: 'rgba(20,32,58,.28)' },
+  night: { sky: '#121c30', soil: '#2b2720', soil2: '#353027', fill: '#5b4c26', concrete: '#444b57', water: '#143350', bed: '#3a3424', lining: '#5a626f', air: '#182338', ink: '#eaf1ff', soft: '#a8b6cf', grid: 'rgba(234,241,255,.08)', line: 'rgba(234,241,255,.6)', halo: '#162033', post: '#4d5a6e', edge: 'rgba(234,241,255,.3)' }
 };
-const FILLS = { air: null, bentonite: '#b59b77', water: '#8fc0e8', sand: '#d8c79e' }, DUCTS = { pvc: '#7e8794', pe: '#3b414b', fibre: '#9a8f7e', earth: '#b4744e', steel: '#87949a', ss: '#a3adb5', al: '#b9c2cc' }, METALS = { steel: '#7b888e', ss: '#a3adb5', al: '#b9c2cc', cu: '#c4702f' };
+const FILLS = { air: null, bentonite: '#b59b77', water: '#8fc0e8', sand: '#d8c79e' }, DUCTS = { pvc: '#7e8794', pe: '#3b414b', fibre: '#9a8f7e', earth: '#b4744e', steel: '#87949a', ss: '#a3adb5', al: '#b9c2cc' }, METALS = { steel: '#7b888e', ss: '#a3adb5', al: '#b9c2cc', cu: '#c4702f', grp: '#c2a266' };
 
 /* ---- Geometry as SVG ---- */
 /* o: { night, field: the view when its field is up, sel, multi, labels(k) , dims, grid, insets, hot, bare: the things alone, no ground under them } */
 export function draw(d, P, V, W, H, o) {
   const C = PAPER[o.night ? 'night' : 'day'], s = V.s, X = x => W / 2 + (x - V.x) * s, Y = z => H / 2 + (z - V.d) * s, u = [], v = [], sc = d.scene, air = sc.type === 'air', sea = sc.type === 'subsea', poly = l => 'M' + l.map(p => S(X(p[0])) + ' ' + S(Y(-p[1]))).join('L') + 'Z', fv = !!o.field, line = o.field === 'T' ? 'rgba(255,255,255,.78)' : C.line, g0 = Y(0), circ = (x, z, r, a) => `<circle cx="${S(X(x))}" cy="${S(Y(z))}" r="${+(r * s).toFixed(2)}" ${a}/>`;
   const seen = (x, z, r) => X(x) + r * s > -20 && X(x) - r * s < W + 20 && Y(z) + r * s > -20 && Y(z) - r * s < H + 20;
+  /* What holds the cables in open air, and the ground it stands on. Over a field, its outline alone. */
+  function support(q) {
+    if (g0 < H && (!q || q.foot)) { u.push(`<rect y="${S(clamp(g0, 0, H))}" width="${W}" height="${S(clamp(H - g0, 0, H))}" fill="${C.soil}"/>`); v.push(`<path d="M0 ${S(g0)}H${W}" stroke="${C.ink}" stroke-width="2.2"${fv ? ' stroke-opacity=".6"' : ''}/>`); } if (!q) return;
+    const own = METALS[d.scene.sup.mat], look = { metal: own, rung: own, hang: own, edge: C.edge, post: C.post, wall: C.concrete }, by = new Map(); for (const { c, p } of q.items) { if (!by.has(c)) by.set(c, ''); by.set(c, by.get(c) + poly(p)); }
+    for (const c of ['wall', 'post', 'rung', 'metal', 'edge', 'hang']) if (by.has(c)) { const thin = c === 'metal' || c === 'hang' ? ` stroke="${own}" stroke-width="1.2" stroke-linejoin="round"` : ` stroke="${line}" stroke-width="${c === 'edge' ? 0 : 0.7}"`; if (fv) { if (c !== 'edge') v.push(`<path d="${by.get(c)}" fill="none" stroke="${line}" stroke-width=".8" stroke-opacity=".55"/>`); } u.push(`<path d="${by.get(c)}" fill="${look[c]}"${c === 'rung' ? ' fill-opacity=".55"' : ''}${thin}/>`); }
+  }
   // the ground
   if (!o.bare) u.push(`<rect width="${W}" height="${H}" fill="${sea ? C.water : C.sky}"/>`);
   if (sea && !o.bare) { const w = Y(-sc.wd); if (w > 0) u.push(`<rect width="${W}" height="${S(clamp(w, 0, H))}" fill="${C.sky}"/>`); }
@@ -32,6 +39,7 @@ export function draw(d, P, V, W, H, o) {
   if (o.grid && !fv) { const st = gridStep(s), x0 = V.x - W / 2 / s, z0 = V.d - H / 2 / s; let p = ''; for (let x = Math.ceil(x0 / st) * st; X(x) < W; x += st) p += `M${S(X(x))} 0V${H}`; for (let z = Math.ceil(z0 / st) * st; Y(z) < H; z += st) p += `M0 ${S(Y(z))}H${W}`; u.push(`<path d="${p}" stroke="${C.grid}"/>`); }
   // what stands in it
   if (sc.type === 'tunnel' && !o.bare) { const [a, b] = tunnelPolys(sc.tun); u.push(`<path d="${poly(a.pts)}" fill="${C.lining}"/><path d="${poly(b.pts)}" fill="${C.air}"/>`); v.push(`<path d="${poly(a.pts)}${poly(b.pts)}" fill="none" stroke="${line}"/>`); }
+  if (air && !o.bare) support(standOf(d, P));
   const parts = [...d.parts].sort((a, b) => rank(a) - rank(b)), sel = id => o.sel === id || (o.multi && o.multi.includes(id));
   for (const p of parts) {
     const on = sel(p.id), mark = on ? `stroke="var(--cds-sel)" stroke-width="2.4"` : `stroke="${line}" stroke-width="1"`;
@@ -76,6 +84,8 @@ function dims(d, P, o, X, Y, C, W, H) {
     if (d.scene.type === 'subsea' && top < -1e-3) { if (bot > 1e-3) out += arrow(x, Y(0), x, Y(bot), dimText(bot)); else if (bot < -0.02) out += arrow(x, Y(bot), x, Y(0), dimText(-bot)); }   // how far it is sunk in, or how high above
     else if (z > 0.02) out += arrow(x, Y(0), x, Y(z), dimText(z));
   }
+  // in open air, how high the lowest of them is, clear of what holds it
+  if (d.scene.type === 'air' && Y(0) < H - 4) { const z = Math.max(...l.map(q => q.d)), q = standOf(d, P); if (z < -0.05 && q) out += arrow(X(q.head[1]) + 34, Y(0), X(q.head[1]) + 34, Y(z), dimText(-z)); }
   return out;
 }
 /* How wide a text is drawn, px. */
@@ -111,8 +121,9 @@ export function createStage(app, host) {
     P.forEach(k => add(k.x, k.d, k.De / 2)); d.parts.forEach(p => add(p.x, p.d, Math.max((p.w || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03), Math.max((p.h || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03))); if (d.scene.type === 'tunnel') add(d.scene.tun.x, d.scene.tun.d, d.scene.tun.w / 2 + d.scene.tun.wall, (d.scene.tun.shape === 'rect' ? d.scene.tun.h : d.scene.tun.w) / 2 + d.scene.tun.wall);
     if (b[0] === Infinity) return [-1, -0.4, 1, 1.6]; if (d.scene.type === 'buried' && b[1] < 6) b[1] = Math.min(b[1], -0.12); if (d.scene.type === 'subsea' && b[1] < 6) { b[1] = Math.min(b[1], -0.3); b[3] = Math.max(b[3], 0.15); } return b;
   }
+  const scaleOf = (b, pad) => { const i = insets(); return Math.min(Math.max(60, W - i[0] - i[2]) / ((b[2] - b[0]) * pad), Math.max(60, H - i[1] - i[3]) / ((b[3] - b[1]) * pad)); };
   function frameBox(b, pad = 1.35, most = 20000) { size(); const i = insets(), w = Math.max(60, W - i[0] - i[2]), hh = Math.max(60, H - i[1] - i[3]); V.s = clamp(Math.min(w / Math.max(1e-4, (b[2] - b[0]) * pad), hh / Math.max(1e-4, (b[3] - b[1]) * pad)), 2, most); V.x = (b[0] + b[2]) / 2 - (i[0] + w / 2 - W / 2) / V.s; V.d = (b[1] + b[3]) / 2 - (i[1] + hh / 2 - H / 2) / V.s; draw1(); }
-  const fit = () => { const b = bounds(); frameBox([b[0] - 0.04, b[1], b[2] + 0.04, b[3] + 0.04], 1.5, 6000); };
+  const fit = () => { size(); const b = withStand(bounds(), app.d, app.P, q => scaleOf(q, 1.35)), k = app.d.scene.type === 'air' && app.P.length ? 1.2 : 1.5; frameBox([b[0] - 0.04, b[1], b[2] + 0.04, b[3] + 0.04], k, 6000); };
   function zoomTo(k) { frameBox([k.x - k.De / 2, k.d - k.De / 2, k.x + k.De / 2, k.d + k.De / 2], 1.25); }
   function zoom(f, px, py) { const i = insets(); px ??= (i[0] + W - i[2]) / 2; py ??= (i[1] + H - i[3]) / 2; const s1 = clamp(V.s * f, 2, 80000), x = V.x + (px - W / 2) / V.s, z = V.d + (py - H / 2) / V.s; V.s = s1; V.x = x - (px - W / 2) / s1; V.d = z - (py - H / 2) / s1; draw1(true); }
   const world = e => { const r = host.getBoundingClientRect(); return [V.x + (e.clientX - r.left - W / 2) / V.s, V.d + (e.clientY - r.top - H / 2) / V.s, e.clientX - r.left, e.clientY - r.top]; };
@@ -163,6 +174,8 @@ export function createStage(app, host) {
     for (const p of [...d.parts].sort((a, b) => rank(b) - rank(a))) { if (p.type === 'plate' && p.shape === 'plate') { const a = p.ang * Math.PI / 180, t = clamp((x - p.x) * Math.cos(a) + (z - p.d) * Math.sin(a), -p.w / 2, p.w / 2); if (Math.hypot(x - p.x - t * Math.cos(a), z - p.d - t * Math.sin(a)) < Math.max(near, p.t / 2000)) return { kind: 'part', id: p.id }; continue; } const l = partPolys(p); if (l.length && inside(l[0].pts, x, -z)) return { kind: 'part', id: p.id }; }
     return null;
   }
+  /* The support under the pointer: it is set in the Scene tab. */
+  const onStand = (x, z) => { if (app.d.scene.type !== 'air') return false; const q = standOf(app.d, app.P); return !!q && q.items.some(i => inside(i.p, x, -z)); };
   const inside = (P, x, y) => { let q = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) q = !q; return q; };
 
   /* ---- By hand ---- */
@@ -205,7 +218,7 @@ export function createStage(app, host) {
   });
   host.addEventListener('pointermove', e => {
     const [x, z, px, py] = world(e); if (touch.has(e.pointerId)) touch.set(e.pointerId, e); hover = [x, z]; app.onHover(x, z, px, py);
-    if (!act) { if (e.pointerType === 'mouse') { const q = pick(x, z); host.style.cursor = q ? 'pointer' : ''; } return; }
+    if (!act) { if (e.pointerType === 'mouse') { const q = pick(x, z) || onStand(x, z); host.style.cursor = q ? 'pointer' : ''; } return; }
     if (act.t === 'pinch') { const [a, b] = [...touch.values()]; if (!b) return; const L = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), r = host.getBoundingClientRect(); zoom(L / act.L, (a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top); act.L = L; return; }
     if (act.t === 'pan') { if (!act.moved && Math.hypot(e.clientX - act.sx, e.clientY - act.sy) < 4) return; act.moved = true; host.classList.add('is-panning'); V.x = act.x - (e.clientX - act.sx) / V.s; V.d = act.d - (e.clientY - act.sy) / V.s; draw1(true); return; }
     if (act.t === 'box') { act.x1 = x; act.z1 = z; box(); return; }
@@ -213,7 +226,7 @@ export function createStage(app, host) {
   });
   const up = e => {
     touch.delete(e.pointerId); host.classList.remove('is-panning', 'is-dragging'); const a = act; if (a && a.t === 'pinch') { act = touch.size ? null : null; return; } act = null; if (!a) return;
-    if (a.t === 'pan' && !a.moved && e.type === 'pointerup') app.select(null); if (a.t === 'box') { boxEl.hidden = true; const [x0, x1] = [Math.min(a.x, a.x1), Math.max(a.x, a.x1)], [z0, z1] = [Math.min(a.z, a.z1), Math.max(a.z, a.z1)], d = app.d, ids = [...d.circuits.filter((c, ci) => { const l = app.P.filter(k => k.ci === ci); return l.length && l.every(k => k.x > x0 && k.x < x1 && k.d > z0 && k.d < z1); }).map(c => c.id), ...d.parts.filter(p => p.x > x0 && p.x < x1 && p.d > z0 && p.d < z1).map(p => p.id)]; app.setMulti(ids); }
+    if (a.t === 'pan' && !a.moved && e.type === 'pointerup') { app.select(null); if (onStand(a.x + (a.sx - host.getBoundingClientRect().left - W / 2) / V.s, a.d + (a.sy - host.getBoundingClientRect().top - H / 2) / V.s)) app.goTo(['scene']); } if (a.t === 'box') { boxEl.hidden = true; const [x0, x1] = [Math.min(a.x, a.x1), Math.max(a.x, a.x1)], [z0, z1] = [Math.min(a.z, a.z1), Math.max(a.z, a.z1)], d = app.d, ids = [...d.circuits.filter((c, ci) => { const l = app.P.filter(k => k.ci === ci); return l.length && l.every(k => k.x > x0 && k.x < x1 && k.d > z0 && k.d < z1); }).map(c => c.id), ...d.parts.filter(p => p.x > x0 && p.x < x1 && p.d > z0 && p.d < z1).map(p => p.id)]; app.setMulti(ids); }
     if (a.t === 'drag' && a.on) app.settle(a.before, 'Move');
   };
   host.addEventListener('pointerup', up); host.addEventListener('pointercancel', e => { if (act && act.t === 'drag' && act.on) app.live(JSON.parse(act.before)); act = null; touch.delete(e.pointerId); });

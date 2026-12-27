@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { laid } from './engine/build.js';
 import { waterFilm } from './engine/thermal.js';
+import { HOLES } from './engine/support.js';
 
 const g = v => String(+(+v).toPrecision(4)), f1 = v => (+v).toFixed(1);
 export function assumes(d, o, ci) {
@@ -15,6 +16,12 @@ export function assumes(d, o, ci) {
   }
   if (s.type === 'tunnel') { const a = o.rep.air.find(q => /tunnel/i.test(q.name)); if (a) add(`The tunnel air is at ${f1(a.T)} °C,`, `warmed from ${g(s.tun.tin)} °C over ${g(s.tun.L)} m. This is the outlet end.`); }
   if (s.type === 'air' || s.type !== 'subsea' && o.rep.cables.some(k => k.d < 0)) add(s.wind > 0 ? `The wind is ${g(s.wind)} m/s across the cables,` : 'The air is still,', s.solar > 0 ? `with ${g(s.solar)} W/m² of sun.` : 'with no sun on the cables.');
+  if (o.support) {
+    const { mount, mat, shut } = o.support, it = { free: 'ladder', perf: 'tray', tray: 'tray', bracket: 'bracket', pole: 'cross-arm', tower: 'cross-arm' }[mount];
+    if (mount === 'tray' || mount === 'wall') add(mount === 'tray' ? 'No air rises through the tray,' : 'The wall keeps the air from one side,', mount === 'tray' ? 'so the cables cool as they do on a wall.' : 'and takes none of the heat itself.'); if (mount === 'perf') add(`The tray is ${HOLES * 100}% open,`, 'enough for the cables to cool as on a ladder.');
+    if (mat === 'grp') add(`The ${it} has no metal in it,`, 'so the field heats nothing there.'); else if (mount === 'free' && !shut) add('The rails of the ladder are joined at both ends,', 'so current circulates in them.');
+    if (mat === 'steel') add(`The steel has a relative permeability of ${g(s.sup.mu)},`, 'however strong the field.');
+  }
   if (cab && cab.cores > 1 && cab.sys !== 'dc' && ['steel', 'tape'].includes(cab.arm.type)) add(cab.arm.loss === 'fem' ? 'The armour loss is the field\'s,' : 'The armour loss is IEC 60287\'s,', cab.arm.loss === 'fem' ? 'which counts untwisted wires and can come out high.' : 'since a flat section cannot show the twist of the wires.');
   if (o.day) add('Every day repeats the last,', 'so the soil has warmed all it will.');
   if (o.cross && (s.layers.length || d.parts.some(p => p.type === 'fill' || p.type === 'bank'))) add(`The crossing is in soil of ${g(s.rho)} K·m/W throughout,`, 'without the layers, backfill or bank.');

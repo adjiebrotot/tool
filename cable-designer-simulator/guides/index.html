@@ -301,6 +301,7 @@
         <thead><tr><th>Component</th><th>What it does in the model</th></tr></thead>
         <tbody>
           <tr><th scope="row">Duct, duct bank, trough, steel casing</th><td data-l="What it does in the model">Air or fill inside, with convection and radiation across the gap. A steel casing also draws eddy currents.</td></tr>
+          <tr><th scope="row">Support, in open air only</th><td data-l="What it does in the model">A ladder, a tray, a wall, brackets, a pole or a tower. It sets how freely air reaches the cables, and metal in it heats up in their field.</td></tr>
           <tr><th scope="row">Trench and backfill</th><td data-l="What it does in the model">Soil of another resistivity. It may dry out with the rest, or be held as thermal sand.</td></tr>
           <tr><th scope="row">Heat source, steam or hot water pipe</th><td data-l="What it does in the model">Known heat, or known temperature behind insulation</td></tr>
           <tr><th scope="row">Earth conductor</th><td data-l="What it does in the model">Carries induced current when bonded at both ends</td></tr>
@@ -329,7 +330,8 @@
       </div>
       <ul class="gd-facts">
         <li>Soil layers go down from the surface, each to its own depth.</li>
-        <li>In air, sun, wind and mounting set how the jacket loses heat. In a tunnel, the ventilation speed and length set how warm the air is where the cables are.</li>
+        <li>In air, sun, wind and the support set how the jacket loses heat. In a tunnel, the ventilation speed and length set how warm the air is where the cables are.</li>
+        <li>A solid tray lowers a rating twice. No air rises through it, and a metal one warms up under the cables. The type of pole or tower leaves the rating alone; its height changes the magnetic field at the ground.</li>
         <li>A buried scene keeps the ground surface at soil temperature, as IEC 60287 does. Cooled by air suits shallow cables better.</li>
       </ul>
     </section>
@@ -396,6 +398,7 @@
           <tr><th scope="row">Daily cycle</th><td data-l="What it answers">The peak current for a load that repeats every day, from a load factor or 24 hourly values, and the rating factor</td></tr>
           <tr><th scope="row">Emergency overload</th><td data-l="What it answers">How long an overload may last, or how much can be carried for a given time</td></tr>
           <tr><th scope="row">Short circuit</th><td data-l="What it answers">The fault current each metal withstands for a given time (IEC 60949)</td></tr>
+          <tr><th scope="row">Compare supports</th><td data-l="What it answers">In open air, the ampacity on each type of support in each material, and the loss in the support</td></tr>
         </tbody>
       </table></div>
       <ul class="gd-facts">
@@ -488,6 +491,7 @@
         <li>The voltage drop is what the bonding decides. Sheaths bonded at both ends share one value and a net current of zero between them; a single-point sheath has its own value and no net current, so only eddy currents are left.</li>
         <li>Skin and proximity effect come out of the same solution. A stranded or Milliken conductor counts with the ks and kp of IEC 60287-1-1.</li>
         <li>Steel armour on a three-core cable takes its loss from IEC 60287 unless you choose the field: the wires are twisted, and a flat cut cannot show how that cancels the currents in them.</li>
+        <li>Rungs, brackets and cross-arms run across the route, which a flat cut cannot show either. Their loss is worked out from the field where they stand, and their heat is not given back to the cables. Ladder rails and trays run along the route and are solved with it.</li>
       </ul>
     </section>
 
@@ -512,6 +516,7 @@
         <li>\(I\) ampacity, A</li>
       </ul>
       <ul class="gd-facts">
+        <li>A cable on a tray with no openings loses heat as if it were fixed to a wall, the way IEC 60364-5-52 rates it, and half of the tray's own rise is added to its air temperature.</li>
         <li>Far from the cables the mesh ends in a circle, and what lies beyond is matched there, so the ground does not stop at an edge.</li>
         <li>The electric field on AC follows from the capacitance of the insulation. On DC it follows from its conductivity, which rises with temperature, so a hot cable can have its highest stress on the outside.</li>
       </ul>

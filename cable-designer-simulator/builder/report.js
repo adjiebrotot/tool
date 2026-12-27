@@ -42,7 +42,7 @@
     if(!many) system = R.an(system);
     var zs = K.map(function(q){ return q.d; }), z0 = min(zs), z1 = max(zs), m = function(x){ return v(+(+x).toFixed(3)) + ' m'; };
     var deep = (lies.length === 1 && lies[0] === 'in') ? (z1 - z0 < 0.0005 ? m(z0) + ' deep' : 'between ' + v(+z0.toFixed(2)) + ' and ' + v(+z1.toFixed(2)) + ' m deep') : '';
-    var TITLE = { amp: 'Ampacity of ', cur: 'Temperatures of ', day: 'Daily load of ', emer: 'Emergency overload of ', sc: 'Short circuit rating of ' }, title = (TITLE[idle && !sc ? (asked ? 'amp' : 'cur') : f.kind === 'amp' && !asked ? 'cur' : f.kind] || 'Study of ') + system + ' ' + where;
+    var TITLE = { amp: 'Ampacity of ', cur: 'Temperatures of ', day: 'Daily load of ', emer: 'Emergency overload of ', sc: 'Short circuit rating of ', sup: 'Supports for ' }, title = (TITLE[idle && !sc ? (asked ? 'amp' : 'cur') : f.kind === 'amp' && !asked ? 'cur' : f.kind] || 'Study of ') + system + ' ' + where;
 
     d.source('i11', 'IEC, *IEC 60287-1-1:2023, Electric cables - Calculation of the current rating - Part 1-1: Current rating equations (100 % load factor) and calculation of losses - General*.', 'https://webstore.iec.ch/en/publication/68118');
     d.source('i21', 'IEC, *IEC 60287-2-1:2023, Electric cables - Calculation of the current rating - Part 2-1: Thermal resistance - Calculation of thermal resistance*.', 'https://webstore.iec.ch/en/publication/68134');
@@ -50,10 +50,14 @@
     d.source('i853', 'IEC, *IEC 60853-2:1989, Calculation of the cyclic and emergency current rating of cables - Part 2*.', 'https://webstore.iec.ch/en/publication/3711');
     d.source('i949', 'IEC, *IEC 60949:1988, Calculation of thermally permissible short-circuit currents, taking into account non-adiabatic heating effects*.', 'https://webstore.iec.ch/en/publication/4016');
     d.source('i228', 'IEC, *IEC 60228:2004, Conductors of insulated cables*.', 'https://webstore.iec.ch/en/publication/1065');
+    d.source('i364', 'IEC, *IEC 60364-5-52:2009, Low-voltage electrical installations - Part 5-52: Selection and erection of electrical equipment - Wiring systems*.', 'https://webstore.iec.ch/en/publication/1878');
     d.source('ms', 'Morud, J.C. and Simonsen, A., *Heat transfer from partially buried pipes*, 16th Australasian Fluid Mechanics Conference, 2007.', 'https://people.eng.unimelb.edu.au/imarusic/proceedings/16/Morud.pdf');
     d.source('ohtc', 'Cableizer, *Overall heat transfer coefficient*, documentation.', 'https://www.cableizer.com/documentation/U_OHTC/');
 
     d.cover({ title: 'Cable Study Report', subtitle: title, of: ['Installation', f.name || 'Untitled'], pic: P.cover });
+
+    // What holds the cables up in open air, as a sentence has it: a ladder of steel, wall brackets of aluminium
+    var up = f.support, HOLD = { free: 'a ladder', perf: 'a perforated tray', tray: 'a solid tray', wall: 'a wall', bracket: 'wall brackets', pole: 'a pole', tower: 'a lattice tower' }, held = function(q){ return HOLD[q.mount] + (q.of ? ' of ' + low(q.of) : ''); }, itself = up && { free: 'the ladder', perf: 'the tray', tray: 'the tray', wall: 'the wall', bracket: 'the brackets', pole: 'the cross-arm', tower: 'the cross-arm' }[up.mount], takes = up && !up.bare && up.W >= 0.05;
 
     // What can be read off a figure or a table: a list, or a sentence where there is only one
     var read = function(items){ items = items.filter(Boolean); if(!items.length) return; if(items.length === 1) d.p(items[0]); else d.bullets(items); };
@@ -78,7 +82,7 @@
     d.p('{sec:Results} gives the temperatures, the losses and the limits of ' + (K.length > 1 ? 'every cable' : 'the cable') + (f.vary ? ', and how the ampacity moves with the ' + ground : '') + '.');
 
     function opening(){
-      return (/^\d/.test(system) ? 'In all, ' + system : T(system)) + ' ' + (many ? 'lie' : 'lies') + ' ' + where + (deep ? ', ' + deep : '') + (f.ducts && K.every(function(q){ return q.inDuct; }) ? ', in ducts' : '') + '.';
+      return (/^\d/.test(system) ? 'In all, ' + system : T(system)) + ' ' + (many ? 'lie' : 'lies') + ' ' + where + (deep ? ', ' + deep : '') + (f.ducts && K.every(function(q){ return q.inDuct; }) ? ', in ducts' : '') + (up ? ', ' + ({ wall: 'against ', pole: 'hung from ', tower: 'hung from ' }[up.mount] || 'on ') + held(up) : '') + '.';
     }
     function design1(){
       var D = f.designs.filter(function(q){ return live.some(function(k){ return P2(k) === q.id; }); });
@@ -93,8 +97,9 @@
       if(emer) return 'This study asks ' + (st.find === 'time' ? 'how long ' + (many ? 'the circuits' : 'the circuit') + ' can stay overloaded before a conductor passes its emergency limit.' : 'how large an overload ' + (many ? 'the circuits' : 'the circuit') + ' can take for ' + span(st.hours) + ' before a conductor passes its emergency limit.');
       if(sc) return 'This study asks how large a short circuit the ' + (live.length > 1 ? 'cables withstand' : 'cable withstands') + ' for ' + v(st.tsc) + ' s, and ' + (asked ? 'what ' + each + ' can carry in normal service.' : 'how warm ' + (live.length > 1 ? 'they get' : 'it gets') + ' in normal service.');
       if(day) return 'This study asks ' + (find.length || stuck.length ? 'how much ' + each + ' can carry ' + (steady ? 'over a day.' : 'at the peak of a day whose load rises and falls.') : 'how warm ' + (many ? 'they get' : 'it gets') + ' over a day' + (steady ? '.' : ' whose load rises and falls.'));
-      if(!asked) return 'This study asks how warm ' + (many ? 'they get' : 'it gets') + ' at the load ' + (many ? 'they have' : 'it has') + ' to carry.';
-      return 'This study asks how much current ' + each + ' can carry' + (given.length ? ', next to ' + (given.length === 1 ? 'one' : R.count(given.length)) + ' whose load is given.' : many ? ' when all of them are loaded at once.' : '.');
+      var also = f.sup ? ', and what another support would change' : '';
+      if(!asked) return 'This study asks how warm ' + (many ? 'they get' : 'it gets') + ' at the load ' + (many ? 'they have' : 'it has') + ' to carry' + also + '.';
+      return 'This study asks how much current ' + each + ' can carry' + (given.length ? ', next to ' + (given.length === 1 ? 'one' : R.count(given.length)) + ' whose load is given' : many ? ' when all of them are loaded at once' : '') + also + '.';
     }
     function answer(){
       var out = [];
@@ -126,6 +131,7 @@
       if(day) return day1();
       if(emer) return [emer1()];
       if(sc) return [sc1()];
+      if(f.sup) return [sup1()];
       return [];
     }
     function day1(){
@@ -179,6 +185,7 @@
       a.push((day ? T(still) + ' ' : emer ? 'At ' + (given.length ? 'the continuous current ' : 'the continuous rating ') : sc ? 'In normal service ' : hurt.length ? 'At the current' + (on.length > 1 ? 's' : '') + ' possible ' : given.length > 1 ? 'At these loads ' : 'At this load ') + (hurt.length ? 'away from ' + xing + ' ' : '') + (live.length > 1 ? 'the cables give off ' : 'the cable gives off ') + watt(L.all) + ' of heat for each metre of route, ' + part(L.con / L.all) + ' of it in the conductors.');
       if(rises) { if(rises.lo > 0) a.push('Of the rise from the ' + round1() + ' to the hottest conductor of each circuit, ' + (rises.even ? share(rises.hi) : share(rises.lo) + ' (' + rises.a.name + ') to ' + share(rises.hi) + ' (' + rises.b.name + ')') + ' lies outside the cable' + (rises.lo > 0.5 ? ', so the surroundings matter more to every one of them than its own layers.' : rises.hi < 0.5 ? '. The rest is taken up by its own layers.' : '. ' + Of(rises.out) + (rises.out.length > 1 ? ' owe' : ' owes') + ' more to the surroundings than to ' + (rises.out.length > 1 ? 'their' : 'its') + ' own layers.')); }
       else if(rise > 1 && out > 0) a.push('Of the ' + whole(rise) + ' between the ' + round1() + ' and ' + warmest + ', ' + (out < 0.95 ? 'less than 1 °C' : whole(out)) + ' lies outside the cable' + (out / rise > 0.5 ? ', so its surroundings matter more to the result than its own layers.' : '. The rest is taken up by its own layers.'));
+      if(takes) a.push(T(itself) + ' of ' + low(up.of) + (up.mount === 'bracket' ? ' take ' : ' takes ') + 'another ' + watt(up.W) + ' for each metre of route from the magnetic field.');
       if(f.dried) a.push('The soil next to the ' + cabs + ' passes ' + v(s.tCrit) + ' °C and dries out, which makes it harder for the heat to leave.');
       return a;
     }
@@ -227,6 +234,11 @@
       d.math('joule');
       d.where([['Wc', 'loss of the conductor (W/m)'], ['I', 'current (A)'], ['R', 'DC resistance at the conductor’s own temperature (Ω/m)']]);
     }
+    if(up && (up.parts.length || f.sup)){
+      var beside = f.sup || up.mount === 'free' || up.mount === 'perf' || up.mount === 'tray', acrossIt = f.sup || up.mount !== 'perf' && up.mount !== 'tray', lots = f.sup || up.mount === 'free' || up.mount === 'bracket';
+      d.p(beside && (f.sup ? 'The side rails of a metal ladder and the sheet of a metal tray are' : up.mount === 'free' ? 'The side rails of the ladder are' : 'The sheet of the tray is') + ' part of the section, so the currents in them are found with those of the cables.',
+        acrossIt && (f.sup ? 'Rungs, brackets and cross-arms run' : up.mount === 'free' ? 'The rungs run' : up.mount === 'bracket' ? 'The brackets run' : 'The cross-arm runs') + ' across the route, which a flat section cannot hold. ' + (lots ? 'Their' : 'Its') + ' loss is worked out from the field where ' + (lots ? 'they stand' : 'it stands') + ': the part of it along the member magnetises it, and the part through its flat side drives eddy currents in the sheet.');
+    }
     d.h('Heat');
     d.p('The losses are the heat sources of the thermal field:');
     d.math('heat');
@@ -239,7 +251,8 @@
       d.p('A surface in ' + (sea ? 'water' : 'air') + ' gives its heat away through a film:');
       d.math('film');
       d.where([['qs', 'heat leaving each square metre of the surface (W/m²)'], ['h', 'heat transfer coefficient (W/m²K)'], ['TsTa', 'temperatures of the surface and of the ' + (sea ? 'water' : 'air') + ' (°C)']]);
-      if(!sea) d.p('In still air the coefficient follows IEC 60287-2-1 {ref:i21} and covers convection and radiation together.', openAir && s.wind > 0 && 'With wind across the cable it follows the correlation of Churchill and Bernstein, with radiation added.', openAir && s.solar > 0 && 'The sun adds the share of its radiation that the jacket absorbs.');
+      if(!sea) d.p('In still air the coefficient follows IEC 60287-2-1 {ref:i21} and covers convection and radiation together.', openAir && s.wind > 0 && 'With wind across the cable it follows the correlation of Churchill and Bernstein, with radiation added.', openAir && s.solar > 0 && 'The sun adds the share of its radiation that the jacket absorbs.',
+        up && (up.mount === 'tray' || f.sup) && 'On a tray with no openings no air rises past the cables, and IEC 60364-5-52 rates them as if they were fixed to a wall {ref:i364}. The coefficient here is then that of a cable on a wall, and half of what the tray itself warms comes back to them.', up && (up.mount === 'perf' || f.sup) && 'A tray counts as perforated from ' + 100 * up.holes + '% of openings, and cables on it are then rated as in free air {ref:i364}.');
       else {
         d.p('For a cable in water the coefficient is the larger of two: one for the current that passes it, by the correlation of Churchill and Bernstein, and one for the flow that its own warmth sets up, by that of Churchill and Chu:');
         d.math('water');
@@ -307,6 +320,13 @@
       sea && 'The sea holds the seabed at ' + v(s.tSea) + ' °C, and the seabed has the same thermal resistivity everywhere, ' + v(s.rhoSea) + ' K·m/W.',
       wet && (f.film.still ? 'The sea takes ' + Math.round(f.film.h) + ' W/m²K from the ' + cabs + ', by the flow that ' + (K.length > 1 ? 'their' : 'its') + ' own warmth sets up. ' + (s.water > 0 ? 'The current of ' + v(s.water) + ' m/s is too slow to take more.' : 'The water itself is still.') : 'The sea passes the ' + cabs + ' at ' + v(s.water) + ' m/s and takes ' + Math.round(f.film.h) + ' W/m²K from ' + (K.length > 1 ? 'them.' : 'it.')),
       openAir && (s.wind > 0 ? 'A wind of ' + v(s.wind) + ' m/s blows across the ' + cabs + ', ' : 'The air round the ' + cabs + ' is still, ') + (s.solar > 0 ? 'with ' + v(s.solar) + ' W/m² of sun on ' + (K.length > 1 ? 'them.' : 'it.') : 'with no sun on ' + (K.length > 1 ? 'them.' : 'it.')),
+      up && !f.sup && up.mat === 'grp' && T(itself) + (up.mount === 'bracket' ? ' are' : ' is') + ' of glass fibre or wood, in which the magnetic field causes no loss.',
+      up && !up.bare && up.shut && T(itself) + ' has no room for its metal between the cables, so its loss is left out.',
+      up && (f.sup || !up.bare && !up.shut && up.mount === 'free') && 'The two side rails of a metal ladder are joined to each other at both ends, so a current can circulate in them.',
+      up && (f.sup || !up.bare && up.mount === 'perf') && 'A perforated tray is ' + 100 * up.holes + '% open, and its sheet conducts and magnetises less in proportion.',
+      up && (f.sup || !up.bare && up.mount !== 'perf' && up.mount !== 'tray') && 'The heat of ' + (f.sup ? 'rungs, brackets and cross-arms' : up.mount === 'free' ? 'the rungs' : itself) + ' leaves to the air and does not warm the cables.',
+      up && (f.sup || up.mat === 'steel') && 'The steel has a relative permeability of ' + v(s.sup.mu) + ', however strong the field.',
+      f.sup && 'Only the support changes in the comparison. The cables stay where they are, in the same air.',
       live.some(function(q){ return q.multi && !q.dc; }) && f.designs.some(function(q){ return q.cores > 1 && !q.dc && (q.armour === 'steel' || q.armour === 'tape') && q.armLoss === 'fem'; }) && 'The armour loss is that of the field, which counts the wires as untwisted and can come out high.',
       given.length > 0 && 'The load given is carried whether or not the limit allows it.',
       day && 'The load has the same shape every day, so the soil has warmed all it will.',
@@ -354,8 +374,8 @@
       (day || emer) && !airy && ['Heat capacity of the ' + (sea ? 'seabed' : 'soil'), v(sea ? s.cvSea : s.cv) + ' MJ/m³K'],
       s.dry && !sea && !airy && ['Soil dries out above', v(s.tCrit) + ' °C'], s.dry && !sea && !airy && ['Thermal resistivity of dry soil', v(s.rhoDry) + ' K·m/W'],
       (f.type === 'buried' || tun) && ['Ground surface', s.surf === 'iso' ? 'At soil temperature' : 'Cooled by air, ' + v(s.hSurf) + ' W/m²K'],
-      (airy || openAir || (!sea && s.surf === 'conv')) && ['Air temperature', v(s.tAir) + ' °C'], openAir && ['Wind', v(s.wind) + ' m/s'], openAir && ['Solar radiation', v(s.solar) + ' W/m²'], openAir && s.solar > 0 && ['Absorptivity of the jacket', v(s.absorb)], openAir && s.wind > 0 && ['Emissivity of the jacket', v(s.emis)], openAir && ['Mounting', s.mount === 'wall' ? 'Against a wall' : 'Free, or on a ladder'],
-      tun && [s.tun.shape === 'rect' ? 'Tunnel, inside' : 'Tunnel, inside diameter', (s.tun.shape === 'rect' ? v(s.tun.w) + ' × ' + v(s.tun.h) : v(s.tun.w)) + ' m'], tun && ['Depth of its centre', v(s.tun.d) + ' m'], tun && ['Lining', v(s.tun.wall) + ' m of ' + v(s.tun.rho) + ' K·m/W'], tun && ['Air speed in the tunnel', v(s.tun.v) + ' m/s'], tun && s.tun.v > 0 && ['Air at the inlet', v(s.tun.tin) + ' °C'], tun && s.tun.v > 0 && ['Length of the tunnel', v(s.tun.L) + ' m']]);
+      (airy || openAir || (!sea && s.surf === 'conv')) && ['Air temperature', v(s.tAir) + ' °C'], openAir && ['Wind', v(s.wind) + ' m/s'], openAir && ['Solar radiation', v(s.solar) + ' W/m²'], openAir && s.solar > 0 && ['Absorptivity of the jacket', v(s.absorb)], openAir && s.wind > 0 && ['Emissivity of the jacket', v(s.emis)], up && ['Support', up.name]].concat(up ? up.say.map(function(q){ return [q[0] === 'Material' ? 'Material of the support' : q[0], typeof q[1] === 'number' ? v(q[1]) + (q[2] ? ' ' + q[2] : '') : q[1]]; }) : [], [
+      tun && [s.tun.shape === 'rect' ? 'Tunnel, inside' : 'Tunnel, inside diameter', (s.tun.shape === 'rect' ? v(s.tun.w) + ' × ' + v(s.tun.h) : v(s.tun.w)) + ' m'], tun && ['Depth of its centre', v(s.tun.d) + ' m'], tun && ['Lining', v(s.tun.wall) + ' m of ' + v(s.tun.rho) + ' K·m/W'], tun && ['Air speed in the tunnel', v(s.tun.v) + ' m/s'], tun && s.tun.v > 0 && ['Air at the inlet', v(s.tun.tin) + ' °C'], tun && s.tun.v > 0 && ['Length of the tunnel', v(s.tun.L) + ' m']]));
     if(f.layers.length && !airy && !sea) { d.p('{tab:soil} lists the layers of the soil from the surface down.'); d.table('soil', { caption: 'Soil layers', cols: [{ head: 'From (m)', left: true }, { head: 'Down to (m)' }, { head: 'Thermal resistivity (K·m/W)' }], rows: f.layers.map(function(q, i){ return [i ? v(f.layers[i - 1].d) : '0', v(q.d), v(q.rho)]; }).concat([[v(f.layers[f.layers.length - 1].d), 'below', v(s.rho)]]) }); }
     var detail = function(a){ return R.cap(a.map(function(q){ return typeof q === 'string' ? low(q) : low(q[0]) + ' ' + (typeof q[1] === 'number' ? v(q[1]) + (q[2] ? (q[2] === '°' ? '°' : ' ' + q[2]) : '') : low(q[1])); }).join(', ')); };
     if(f.parts.length) { d.p('{tab:parts} lists what else ' + (airy ? 'stands' : 'lies') + ' in the section.'); d.table('parts', { caption: 'Components', cols: [{ head: 'Component', left: true, wrap: true }, { head: 'Across the\nroute (m)' }, { head: (airy ? 'Height' : 'Depth') + ' (m)' }, { head: 'Details', left: true, wrap: true }], rows: f.parts.slice(0, 24).map(function(p){ return [(p.name || p.kind) + (p.name && p.name.toLowerCase().indexOf(p.kind.toLowerCase()) < 0 ? ' (' + low(p.kind) + ')' : ''), v(+p.x.toFixed(3)), v(+(airy ? -p.d : p.d).toFixed(3)), detail(p.say)]; }), note: f.parts.length > 24 ? 'The first 24 of ' + f.parts.length + ' components are shown.' : '' }); }
@@ -377,9 +397,10 @@
     d.metrics(keys());
     if(f.unsettled) d.p('The temperatures had not come fully to rest when this run ended, so the figures below can still move a little.');
     if(day) dayR(); else if(emer) emerR(); else if(sc) scR();
+    if(f.sup) supR();
     circuitsR(); warmR(); lossR(); sheathR();
     if(crossed && f.cross.cables.length) crossR();
-    besideR(); if(f.vary) varyR(); if(f.eHot !== undefined && P.E) fieldR(); if(P.mag) magR(); restR();
+    besideR(); if(f.vary) varyR(); if(f.eHot !== undefined && P.E) fieldR(); if(P.mag) magR(); holdR(); restR();
 
     function keys(){
       var out = [], hc = K[hot.i];
@@ -658,8 +679,47 @@
       d.p('{fig:prof} shows the strength of the ' + (P.B ? '' : 'magnetic ') + 'field ' + v(q.y) + ' m above the ' + ground + (day && !P.B ? ', ' + still : '') + '.');
       d.fig('prof', P.mag, 'Magnetic flux density ' + v(q.y) + ' m above the ' + ground + kind);
       read([
-        'The field is highest ' + (Math.abs(q.at - q.mid) < 0.3 * Math.max(1, q.half / 10) ? 'above the middle of the ' + cabs : 'at ' + fx(q.at, 1) + ' m across the route') + ', at ' + B(q.top) + ', and falls to ' + B(side) + ' at the ' + (Math.abs((q.B[0] || 0) - (q.B[q.B.length - 1] || 0)) < 0.02 * q.top ? 'edges' : 'stronger edge') + ' of the figure, ' + v(+q.half.toFixed(1)) + ' m from the middle.',
+        'The field is highest ' + (Math.abs(q.at - q.mid) < 0.3 * Math.max(1, q.half / 10) ? (airy ? 'below' : 'above') + ' the middle of the ' + cabs : 'at ' + fx(q.at, 1) + ' m across the route') + ', at ' + B(q.top) + ', and falls to ' + B(side) + ' at the ' + (Math.abs((q.B[0] || 0) - (q.B[q.B.length - 1] || 0)) < 0.02 * q.top ? 'edges' : 'stronger edge') + ' of the figure, ' + v(+q.half.toFixed(1)) + ' m from the middle.',
         q.lim && (q.top > q.lim ? 'That is over the limit of ' + v(q.lim) + ' µT set for it.' : 'That is within the limit of ' + v(q.lim) + ' µT set for it.')
+      ]);
+    }
+    // The support the cables are on
+    function holdR(){
+      if(!up || !up.parts.length) return; var one = up.parts.length === 1, cross = up.parts.some(function(p){ return p.W !== undefined; }), w = function(x){ return x < 0.005 ? 'under 0.01' : fx(x, 2); }, a = f.loss.all, top = up.parts.reduce(function(x, y){ return y.T > x.T ? y : x; });
+      d.h('The support');
+      d.p('{tab:hold} gives the loss in ' + itself + ' of ' + low(up.of) + (day ? ', ' + still : '') + '.');
+      d.table('hold', { caption: 'Loss in the support', cols: [{ head: 'Part', left: true, wrap: true }].concat(cross ? [{ head: 'Heat of\none (W)' }, { head: 'Spacing\n(m)' }] : [], [{ head: 'Heat\n(W/m)' }, { head: 'Hottest place\n(°C)' }]), rows: up.parts.map(function(p){ return [p.name].concat(cross ? p.W === undefined ? ['–', '–'] : [w(p.W), v(p.span)] : [], [w(p.Wm), fx(p.T, 1)]); }) });
+      read([
+        up.W < 0.05 ? T(itself) + (up.mount === 'bracket' ? ' take' : ' takes') + ' next to no heat from the field.' : T(itself) + (up.mount === 'bracket' ? ' take ' : ' takes ') + watt(up.W) + ' for each metre of route' + (a > 0.05 ? ', against the ' + watt(a) + ' of the ' + cabs + '.' : '.'),
+        top.T - f.amb > 1 && 'The hottest place on ' + (one ? 'it' : 'the support') + ' is at ' + t(top.T) + (one ? '' : ', in the ' + low(top.name)) + ', with the air at ' + v(f.amb) + ' °C.'
+      ]);
+    }
+    // The same layout on every support: what a circuit gets on each
+    function gains(c){
+      var amp = c.find, of = function(q){ return amp ? q.I && q.I[c.ci] : q.Tc && q.Tc[c.ci]; }, L = f.sup.filter(function(q){ return typeof of(q) === 'number' && isFinite(of(q)); }), good = L.map(of), hi = amp ? max(good) : min(good), lo = amp ? min(good) : max(good), eps = amp ? 0.5 : 0.05, near = function(x){ return L.filter(function(q){ return Math.abs(of(q) - x) < eps; }); };
+      return { c: c, amp: amp, of: of, best: hi, worst: lo, gap: Math.abs(hi - lo), same: Math.abs(hi - lo) < 2 * eps, tops: near(hi), lows: near(lo), rel: hi > 0 ? 1 - lo / hi : 0 };
+    }
+    function onto(l){ var m = uniq(l.map(function(q){ return q.mount; })), shut = m.every(function(x){ return x === 'tray' || x === 'wall'; }); return l.length === 1 ? (l[0].mount === 'wall' ? 'against a wall' : 'on ' + held(l[0])) : m.length === 1 ? 'on ' + HOLD[m[0]] + ', whatever ' + (m[0] === 'bracket' ? 'their' : 'its') + ' material' : shut ? 'where no air rises past the cables, on a solid tray or against a wall' : ''; }
+    function moved(){ return on.filter(function(c){ return !c.stuck; }).map(gains).filter(function(g){ return g.best > 0; }).sort(function(a, b){ return (b.amp ? b.rel : b.gap / 100) - (a.amp ? a.rel : a.gap / 100); }); }
+    function sup1(){
+      var g = moved()[0]; if(!g) return ''; var n = many ? g.c.name : 'the circuit', u = function(x){ return g.amp ? A(x) : t(x); };
+      if(g.same) return 'Seven kinds of support were compared, and the choice between them makes no difference to ' + (g.amp ? 'the ampacity.' : 'the temperature of the conductors.');
+      var low1 = onto(g.lows), top1 = onto(g.tops);
+      return 'Seven kinds of support were compared. ' + (g.amp ? (many ? Of(g.c) : 'The circuit') + ' carries the least' : 'The hottest conductor of ' + n + ' is warmest') + (low1 ? ' ' + low1 : '') + ', ' + (g.amp ? 'with ' : 'at ') + u(g.worst) + (g.amp ? ', which is ' + pc(g.rel) + ' less than the ' + u(g.best) : ', which is ' + dT(r1(g.worst) - r1(g.best)) + ' above the ' + u(g.best)) + ' ' + (top1 || 'on the best of them') + '.';
+    }
+    function supR(){
+      var M = moved(); if(!M.length) return; var show = M.length > 2 ? M.slice(0, 1) : M.slice().sort(function(a, b){ return a.c.ci - b.c.ci; }), KIND = uniq(f.sup.map(function(q){ return q.mount; })), MAT = ['grp', 'al', 'ss', 'steel'], heads = [{ head: 'Support', left: true }, { head: 'No metal' }, { head: 'Aluminium' }, { head: 'Stainless steel' }, { head: 'Steel' }];
+      var NAME = function(m){ return f.sup.filter(function(q){ return q.mount === m; })[0].name; }, grid = function(cell){ return KIND.map(function(m){ return [NAME(m)].concat(MAT.map(function(k){ var q = f.sup.filter(function(z){ return z.mount === m && (z.mat === k || z.mat === null && k === 'grp'); })[0]; return q ? cell(q) : '–'; })); }); }, shut = uniq(f.sup.filter(function(q){ return q.shut; }).map(function(q){ return HOLD[q.mount]; }));
+      d.h('The supports compared');
+      d.p('The layout was solved again on each support, with everything else as it is. ' + (show.length > 1 ? '{tab:sup0} and {tab:sup1} give what each circuit gets' : '{tab:sup0} gives ' + (show[0].amp ? 'the ampacity' : 'the temperature of the hottest conductor') + (many ? ' of ' + show[0].c.name + (M.length > 1 ? ', the circuit that the support moves the most' : '') : '')) + ', and {tab:supW} the loss in the support.');
+      show.forEach(function(g, i){ d.table('sup' + i, { caption: 'The supports: ' + (g.amp ? 'ampacity' : 'hottest conductor') + (many ? ' of ' + g.c.name : '') + ' (' + (g.amp ? 'A' : '°C') + ')', cols: heads, rows: grid(function(q){ var x = g.of(q); return typeof x !== 'number' ? '–' : g.amp ? R.group(Math.round(x)) : fx(x, 1); }), note: i === show.length - 1 ? 'The first column is for glass fibre or wood, and for the wall itself.' : '' }); });
+      d.table('supW', { caption: 'The supports: loss in each (W/m)', cols: heads, rows: grid(function(q){ return q.mat === null || q.mat === 'grp' || q.W === null ? '–' : q.W < 0.05 ? 'under 0.1' : fx(q.W, 1); }), note: shut.length ? 'There is no room between the cables for the metal of ' + R.list(shut) + ', so its loss is left out.' : '' });
+      var W0 = f.sup.filter(function(q){ return q.W >= 0.05; }).sort(function(a, b){ return b.W - a.W; })[0], g = M[0], u = function(x){ return g.amp ? A(x) : t(x); }, at = function(k){ return g.of(f.sup.filter(function(q){ return q.mount === k[0] && q.mat === k[1]; })[0]); }, x = at(['free', 'grp']), y = at(['tray', 'grp']), z = at(['tray', 'steel']), eps = g.amp ? 0.5 : 0.05, num = function(p, q){ return typeof p === 'number' && typeof q === 'number'; }, dif = function(p, q){ return g.amp ? pc(1 - q / p) + (q < p ? ' less' : ' more') : dT(r1(q) - r1(p)) + (q > p ? ' warmer' : ' cooler'); }, me = many ? g.c.name : 'the circuit';
+      read([
+        g.same && 'No support changes ' + (g.amp ? 'an ampacity by as much as 1 A.' : 'a temperature by as much as 0.1 °C.'),
+        !g.same && num(x, y) && Math.abs(x - y) > eps && (g.amp ? 'On a solid tray without metal ' + me + ' carries ' + u(y) : 'On a solid tray without metal the hottest conductor of ' + me + ' is at ' + u(y)) + ', ' + dif(x, y) + ' than the ' + u(x) + ' on a ladder without metal, because less air reaches the cables.',
+        !g.same && num(y, z) && Math.abs(z - y) > eps && 'On a solid tray of steel it is ' + u(z) + ', another ' + dif(y, z) + ', with the heat of the sheet itself.',
+        W0 ? 'The most heat arises in ' + held(W0) + ', ' + watt(W0.W) + ' for each metre of route.' + (W0.T - f.amb > 1 ? ' Its hottest place is at ' + t(W0.T) + '.' : '') : 'No support takes as much as 0.1 W for each metre of route from the field.'
       ]);
     }
     function restR(){

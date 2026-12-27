@@ -70,11 +70,13 @@ export class Thermal {
   full(u, amb) { const { fem, P } = this, o = new Float64Array(fem.n).fill(NaN); for (const e of this.els) for (let i = 0; i < 6; i++) { const n = fem.T[6 * e + i], p = P.inv[n]; o[n] = amb + (p >= 0 ? u[p] : this.fixed.get(n) || 0); } return o; }
 }
 
-/* IEC 60287-2-1, Table 2: h = Z / De^g + E for cables in still air. */
-const AIR = { one: [0.21, 3.94, 0.60], h2: [0.21, 2.35, 0.50], tre: [0.96, 1.25, 0.20], h3: [0.62, 1.95, 0.25], v2: [1.42, 0.86, 0.25], v2s: [0.75, 2.80, 0.30], v3: [1.61, 0.42, 0.20], v3s: [1.31, 2.00, 0.20], wall1: [1.69, 0.63, 0.25], wallt: [0.94, 0.79, 0.20] };
-/* How a cable stands among the others in the same air: which row of the table it takes. */
-export function airRow(list, k, wall) {
-  const a = list[k], D = a.De, seen = new Set([k]), q = [k];
+/* IEC 60287-2-1, Table 2: h = Z / De^g + E for cables in still air. h2t and h3t, two and three side by side on a
+   sheet with no openings, are not in it: they take the 0.8 that a wall leaves one cable of the same table. */
+const AIR = { one: [0.21, 3.94, 0.60], h2: [0.21, 2.35, 0.50], tre: [0.96, 1.25, 0.20], h3: [0.62, 1.95, 0.25], v2: [1.42, 0.86, 0.25], v2s: [0.75, 2.80, 0.30], v3: [1.61, 0.42, 0.20], v3s: [1.31, 2.00, 0.20], wall1: [1.69, 0.63, 0.25], wallt: [0.94, 0.79, 0.20], h2t: [0.17, 1.88, 0.50], h3t: [0.50, 1.56, 0.25] };
+/* How a cable stands among the others in the same air: which row of the table it takes. mount: what holds them
+   ('wall', or 'tray' for a sheet with no openings; anything else leaves the air free). */
+export function airRow(list, k, mount) {
+  const tray = mount === 'tray', wall = tray || mount === 'wall', a = list[k], D = a.De, seen = new Set([k]), q = [k];
   while (q.length) { const i = q.pop(); list.forEach((b, j) => { if (!seen.has(j) && Math.hypot(b.x - list[i].x, b.y - list[i].y) < (b.De + list[i].De) / 2 + 0.1 * D) { seen.add(j); q.push(j); } }); }
   const g = [...seen].map(i => list[i]), xs = Math.max(...g.map(c => c.x)) - Math.min(...g.map(c => c.x)), ys = Math.max(...g.map(c => c.y)) - Math.min(...g.map(c => c.y));
   if (g.length === 1) {
@@ -83,7 +85,7 @@ export function airRow(list, k, wall) {
     return above >= 2 ? 'v3s' : above === 1 ? 'v2s' : 'one';
   }
   if (xs < 0.3 * D * g.length && ys > xs) return g.length === 2 ? 'v2' : 'v3';
-  if (ys < 0.3 * D) return g.length === 2 ? 'h2' : 'h3';
+  if (ys < 0.3 * D) return (g.length === 2 ? 'h2' : 'h3') + (tray ? 't' : '');
   return wall ? 'wallt' : 'tre';
 }
 /* The film on a cable in air, W/m2K at this surface rise. Wind: Churchill and Bernstein across the

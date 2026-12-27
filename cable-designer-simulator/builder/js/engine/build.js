@@ -10,6 +10,7 @@ import { circle, cutCircle, areaFix, inPoly } from './mesh.js';
 import { DUCT, FILL, METAL, SOIL_CV, CONDUCTOR } from './materials.js';
 import { airRow } from './thermal.js';
 import { wireNu } from './magnetic.js';
+import { metal as supMetal } from './support.js';
 
 const TAU = 2 * Math.PI, S3 = Math.sqrt(3);
 
@@ -17,9 +18,13 @@ export const SCENE = {
   type: 'buried', f: 50, tAir: 25, tSoil: 20, rho: 1, cv: SOIL_CV, layers: [], dry: false, tCrit: 50, rhoDry: 2.5, surf: 'iso', hSurf: 15,
   solar: 0, wind: 0, absorb: 0.4, emis: 0.9, mount: 'free',
   tun: { shape: 'circ', w: 3, h: 3, wall: 0.2, rho: 1, d: 10, x: 0, tin: 20, v: 0, L: 500 },
-  tSea: 10, rhoSea: 0.7, cvSea: 3.0, water: 0.1
+  tSea: 10, rhoSea: 0.7, cvSea: 3.0, water: 0.1,
+  /* What stands under the cables in open air (support.js). mat: 'grp' is glass fibre or wood, which no field sees.
+     t: its sheet, h: the side of a ladder or tray, p: from rung to rung, arm: the leg of an angle, all mm. span:
+     from support to support, m. */
+  sup: { mat: 'grp', t: 2, h: 100, p: 300, arm: 75, span: null, mu: 200 }
 };
-export const fillScene = s => ({ ...SCENE, ...(s || {}), tun: { ...SCENE.tun, ...(s?.tun || {}) }, layers: (s?.layers || []).map(q => ({ ...q })) });
+export const fillScene = s => ({ ...SCENE, ...(s || {}), tun: { ...SCENE.tun, ...(s?.tun || {}) }, sup: { ...SCENE.sup, ...(s?.sup || {}) }, layers: (s?.layers || []).map(q => ({ ...q })) });
 export const PART = {
   duct: { di: 150, do: 160, mat: 'pvc', rho: null, fill: 'air', rhoFill: null, rest: 'bottom', mu: 200 },
   bank: { rows: 2, cols: 3, px: 0.25, py: 0.25, w: 0.9, h: 0.65, rho: 1, cv: 2, di: 150, do: 160, mat: 'pvc', fill: 'air', rest: 'bottom' },
@@ -140,6 +145,7 @@ export function check(doc, P = place(doc)) {
   for (let i = 0; i < metal.length; i++) for (let j = i + 1; j < metal.length; j++) if (metal[i].id !== metal[j].id && sides(metal[i]).some(a => sides(metal[j]).some(b => hit(a, b))) && !out.some(f => f.ids[0] === metal[i].id && f.ids[1] === metal[j].id)) e(`${metal[i].n} and ${metal[j].n} touch. Leave a gap or make them one.`, metal[i].id, metal[j].id);
   if (s.type === 'tunnel') { const [, q] = tunnelPolys(s.tun); for (const k of P) if (!k.duct && !inPoly(q.pts, k.x, -k.d)) w(`${nm(k)} is outside the tunnel.`, k.id); }
   if (ground) for (const p of doc.parts) for (const q of partPolys(p)) if (q.role !== 'hole' && q.pts.some(v => v[1] > 1e-6)) e(`${p.name || 'A component'} rises above the ground.`, p.id);
+  if (s.type === 'air') { const { shut } = supMetal(doc, P); if (shut) w(shut === 'free' ? 'The ladder has no room for its rails, so their loss is left out.' : 'The tray has no room round the cables, so its loss is left out.', 'scene'); }
   if (P.length > 40) w('More than 40 cables. This will take a while.');
   if (doc.study?.kind === 'sc') for (const k of new Map(on.map(k => [k.c.id, k])).values()) { const t = doc.study, q = shortCircuit(k.c, k.L, { tsc: +t.tsc, ti: t.ti, tf: t.tf, ts: t.ts }); if (!(q.con.ad > 0)) e(`${k.c.name}: its conductor has to end the fault hotter than it starts.`, 'study'); else if (q.sh && !(q.sh.ad > 0)) e(`${k.c.name}: its sheath starts the fault hotter than it may end it.`, 'study'); }
   return out.filter((f, i) => out.findIndex(g => g.msg === f.msg) === i);
@@ -209,7 +215,8 @@ export function compile(doc) {
     stacks.push({ s: smp, round: true, r: [q.do / 2000 * 0.9997, q.di / 2000 * smp.fix], reg: [wall, fr], m: [Math.max(1, Math.min(10, Math.ceil((q.do - q.di) / 2000 / d)))], inner: 'free', kids: kids.map(z => z[1]) });
   }
   const held = [], heat = [];
-  for (const p of doc.parts) {
+  const sup = supMetal(doc, P); P.forEach(k => { k.onTray = null; });
+  for (const p of [...doc.parts, ...sup.parts]) {
     if (p.type === 'heat') {
       const r = p.dia / 2000, n = Math.max(24, Math.round(N * 0.75 / 4) * 4), smp = ring(p.x, p.d, n, r + p.ins / 1000), ff = smp.fix;
       const core = reg({ obj: 'heat', id: p.id, part: 'core', name: p.name || 'Heat source', k: 50, cv: 3e6 }), st = { s: smp, round: true, r: [], reg: [], m: [], inner: 'solid' };
@@ -221,10 +228,10 @@ export function compile(doc) {
       stacks.push({ s: smp, round: true, r: [dd / 2000], reg: [reg({ obj: 'ecc', id: p.id, part: 'ecc', name: p.name || 'Earth conductor', k: M.k, cv: M.cv * 1e6, dom: d })], m: [], inner: 'solid' });
     } else if (p.type === 'fill' || p.type === 'bank') polys.push({ pts: partPolys(p)[0].pts, reg: reg({ obj: p.type, id: p.id, part: 'fill', name: p.name || (p.type === 'bank' ? 'Duct bank' : 'Backfill'), k: 1 / p.rho, cv: p.cv * 1e6, soil: p.type === 'fill' && p.dry }) });
     else if (p.type === 'plate') {
-      const M = METAL[p.mat] || METAL.steel, mu = p.mat === 'steel' ? p.mu : 1, del = Math.sqrt(2 * (p.rho ?? M.rho) / (TAU * s.f * 4e-7 * Math.PI * mu)), nm = p.name || 'Plate', o = { obj: 'plate', id: p.id, part: 'metal', name: nm, k: M.k, cv: M.cv * 1e6, mu: mu > 1 ? mu : undefined };
-      const d = dom({ obj: 'plate', id: p.id, part: 'metal', name: nm, rho: p.rho ?? M.rho, al: M.a, mu }), r = reg({ ...o, dom: d });
+      const M = METAL[p.mat] || METAL.steel, mu = p.mat === 'steel' ? p.mu : 1, del = Math.sqrt(2 * (p.rho ?? M.rho) / (TAU * s.f * 4e-7 * Math.PI * mu)), nm = p.name || 'Plate', obj = p.id === 'sup' ? 'sup' : 'plate', o = { obj, id: p.id, tie: p.tie, part: 'metal', name: nm, k: M.k, cv: M.cv * 1e6, mu: mu > 1 ? mu : undefined };
+      const d = dom({ obj, id: p.id, tie: p.tie, w: p.w, part: 'metal', name: nm, rho: p.rho ?? M.rho, al: M.a, mu }), r = reg({ ...o, dom: d });
       if (p.shape === 'plate') strips.push({ x: p.x, y: -p.d, w: p.w, t: p.t / 1000, a: -p.ang * Math.PI / 180, reg: r, m: Math.max(2, Math.min(12, Math.ceil(p.t / 1000 / (0.9 * del)))), h: Math.max(p.t / 1000 * 1.5, p.w / 90) });
-      else { const h = Math.max(p.t / 1000 / 3, Math.min(p.t / 1000, 0.8 * del)), pp = partPolys(p); polys.push({ pts: pp[0].pts, reg: r, h }); if (pp[1]) polys.push({ pts: pp[1].pts, reg: -1, hole: p, h }); }
+      else { const near = obj === 'sup' ? 1.6 : 1, h = Math.max(p.t / 1000 / 3, Math.min(p.t / 1000 * near, 0.8 * del * near)), pp = partPolys(p); polys.push({ pts: pp[0].pts, reg: r, h }); if (pp[1]) polys.push({ pts: pp[1].pts, reg: -1, hole: p, h }); }
     }
   }
   // closed air spaces
@@ -246,6 +253,8 @@ export function compile(doc) {
   if (!air) { segs.push([cx - R, 0, cx + R, 0]); for (const l of Ls) if (l.d < R * 0.9) { const h = Math.sqrt(R * R - l.d * l.d); segs.push([cx - h, -l.d, cx + h, -l.d]); } }
   // the row of the IEC table each cable takes in the air it shares
   const spaces = new Map(); P.forEach((k, i) => { if (k.duct) return; const y = -k.d, c = cav.findIndex(q => q.pts && inPoly(q.pts, k.x, y)); k.cav = c; k.part = sea && laid(k.d, k.De / 2) === 'part'; k.open = c >= 0 || air || y > 0; if (k.open) { if (!spaces.has(c)) spaces.set(c, []); spaces.get(c).push(i); } });
-  for (const [, l] of spaces) { const g = l.map(i => ({ x: P[i].x, y: -P[i].d, De: P[i].De })); l.forEach((i, j) => { P[i].row = airRow(g, j, air && s.mount === 'wall'); }); }
-  return { doc, P, D, regs, doms, cav, amb, sea, air, held, heat, geo: { cx, cy, R, stacks, polys, strips, segs, bg }, opt: { g: q.g, refine: doc.mesh.refine | 0 }, rAir };
+  for (const [, l] of spaces) { const g = l.map(i => ({ x: P[i].x, y: -P[i].d, De: P[i].De })); l.forEach((i, j) => { P[i].row = airRow(g, j, air && s.mount); }); }
+  // a cable over a tray with no openings has the sheet under it
+  if (air && s.mount === 'tray') for (const k of P) if (!k.duct) k.onTray = sup.parts.find(p => Math.abs(k.x - p.x) < p.w / 2 && -k.d > -p.d - p.h / 2 && -k.d < -p.d + p.h / 2 + 1)?.tie ?? null;
+  return { doc, P, D, sup, regs, doms, cav, amb, sea, air, held, heat, geo: { cx, cy, R, stacks, polys, strips, segs, bg }, opt: { g: q.g, refine: doc.mesh.refine | 0 }, rAir };
 }

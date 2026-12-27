@@ -3,7 +3,8 @@
 import { h, iconBtn, select } from './dom.js';
 import { TEMPLATES } from './templates.js';
 import { thumb } from './section.js';
-import { clean } from './model.js';
+import { clean, toMount } from './model.js';
+import { MOUNT_NAME } from './schema.js';
 
 const P = d => `<svg class="cds-part-ico" viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, soil = '<path d="M2 5h30" stroke-opacity=".45"/>';
 /* What the panel offers: [key, name, line under it, picture, what it makes] */
@@ -27,6 +28,16 @@ export const COMPONENTS = [
     ['line', 'Probe line', 'A field along a line', P('<path d="M6 21 28 7" stroke-dasharray="4 3"/><circle cx="6" cy="21" r="2" fill="currentColor"/><circle cx="28" cy="7" r="2" fill="currentColor"/>'), { type: 'line', w: 2 }]]]
 ];
 
+/* What can hold the cables up in open air: [key, line under its name, picture] */
+const two = '<circle cx="13" cy="9" r="3"/><circle cx="21" cy="9" r="3"/>', HOLD = [
+  ['free', 'Rails and rungs', P(two + '<path d="M5 6v9M29 6v9M5 13h24M8 15v11M26 15v11"/>')],
+  ['perf', '30% of it open', P(two + '<path d="M5 6v8M29 6v8M8 15v11M26 15v11"/><path d="M5 13.5h24" stroke-dasharray="3.4 2.4"/>')],
+  ['tray', 'No openings', P(two + '<path d="M5 6v7.5h24V6M8 15v11M26 15v11"/>')],
+  ['wall', 'Fixed to it', P('<path d="M9 2v24M4 7l5-4M4 13l5-4M4 19l5-4M4 25l5-4"/><circle cx="12.6" cy="8" r="3"/><circle cx="12.6" cy="19" r="3"/>')],
+  ['bracket', 'Clear of the wall', P('<path d="M9 2v24M4 7l5-4M4 13l5-4M4 19l5-4M4 25l5-4M9 16h20M9 22l12-6"/><circle cx="17" cy="12.6" r="3"/><circle cx="25" cy="12.6" r="3"/>')],
+  ['pole', 'Hung from a cross-arm', P('<path d="M17 2v24M6 6h22M8 6v5M26 6v5M13 26h8"/><circle cx="8" cy="13.6" r="2.6"/><circle cx="26" cy="13.6" r="2.6"/>')],
+  ['tower', 'Hung from a cross-arm', P('<path d="M17 1 14 8 9 26M17 1l3 7 5 18M14 8h6M12 15l10 5M22 15l-10 5M5 8h24M7 8v3M27 8v3"/><circle cx="7" cy="13" r="2"/><circle cx="27" cy="13" r="2"/>')]];
+
 export function createPalette(app, list, parts, search) {
   let form = 'flat', ready = null; const designs = () => ready ||= clean({ cables: TEMPLATES.map(({ group, sub, ...c }) => c) }).cables;
   const FORMS = [['flat', 'Flat'], ['touch', 'Flat, touching'], ['vert', 'Vertical'], ['tre', 'Trefoil'], ['one', 'One cable']];
@@ -39,9 +50,15 @@ export function createPalette(app, list, parts, search) {
     out.push(h('button', { type: 'button', class: 'cds-pal-new', text: '+ New cable', onclick: () => app.newCable() }), h('div', { class: 'cds-pal-form' }, select({ label: 'Lay as', value: form, opts: FORMS, onChange: v => { form = v; }, tip: 'Three-core cables are always laid one at a time.' })));
     const mine = app.d.cables.filter(c => hit(c.name, 'my')); if (mine.length) out.push(h('div', { class: 'cds-cat-t', text: 'In this design' }), ...mine.map(c => { const n = app.d.circuits.filter(z => z.cable === c.id).length + app.d.crossings.filter(z => z.cable === c.id && z.kind === 'circuit').length; return h('div', { class: 'cds-pal-row' }, item({ key: c.id, name: c.name, sub: (n ? n + (n > 1 ? ' circuits' : ' circuit') : 'Not laid') + ', ' + c.U + ' kV', pic: thumb(c, 32), ...lay(c.id) }), h('span', { class: 'cds-pal-acts' }, iconBtn('edit', 'Edit ' + c.name, () => app.editCable(c.id)), iconBtn('duplicate', 'Duplicate ' + c.name, () => app.copyCable(c.id)), n ? null : iconBtn('trash', 'Delete ' + c.name, () => app.dropCable(c.id)))); }));
     let group = ''; const D = designs(); TEMPLATES.forEach((t, i) => { if (!hit(t.name, t.sub, t.group)) return; if (t.group !== group) { group = t.group; out.push(h('div', { class: 'cds-cat-t', text: group })); } out.push(item({ key: t.tpl, name: t.name, sub: t.sub, pic: thumb(D[i], 32), ...lay({ tpl: t.tpl }) })); });
-    if (q && out.length < 3) out.push(h('div', { class: 'cds-empty', text: 'No cable matches. Start one with New cable.' })); list.replaceChildren(...out);
+    if (q && out.length < 3) out.push(h('div', { class: 'cds-empty', text: 'No cable matches. Start one with New cable.' })); list.replaceChildren(...out); supports();
   }
-  parts.replaceChildren(...COMPONENTS.flatMap(([g, l]) => [h('div', { class: 'cds-cat-t', text: g }), ...l.map(([key, name, sub, pic, make]) => item({ key, name, sub, pic, drop: at => app.addPart(make, at), put: () => app.partPut(make) }))]));
+  /* In open air alone: one of them holds all the cables, so picking another takes its place. */
+  const held = h('div', { class: 'cds-hold' });
+  function supports() {
+    const s = app.d.scene, on = s.type === 'air', key = on ? s.mount : ''; held.hidden = !on; if (held.dataset.on === key) return; held.dataset.on = key;
+    held.replaceChildren(...on ? [h('div', { class: 'cds-cat-t', text: 'Supports' }), ...HOLD.map(([k, sub, pic]) => h('button', { type: 'button', class: 'cds-pal-item' + (k === s.mount ? ' is-on' : ''), 'aria-pressed': k === s.mount ? 'true' : 'false', 'data-hold': k, onclick: () => { if (k !== app.d.scene.mount) { app.refit = true; app.edit(d => toMount(d, k), 'Support'); } app.goTo(['scene']); held.querySelector(`[data-hold="${k}"]`).focus({ preventScroll: true }); } }, h('span', { html: pic, style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: MOUNT_NAME[k] }), h('span', { class: 'cds-pal-s', text: sub }))))] : []);
+  }
+  parts.replaceChildren(held, ...COMPONENTS.flatMap(([g, l]) => [h('div', { class: 'cds-cat-t', text: g }), ...l.map(([key, name, sub, pic, make]) => item({ key, name, sub, pic, drop: at => app.addPart(make, at), put: () => app.partPut(make) }))]));
   search.addEventListener('input', render); return { render };
 }
 /* An item that is clicked or carried onto the drawing. drop(null) puts it where there is room. Carried,

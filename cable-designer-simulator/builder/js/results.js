@@ -5,7 +5,9 @@ import { h, show } from './dom.js';
 import { lineChart } from './charts.js';
 import { labelName } from './stage.js';
 import { pictureOf } from './project.js';
-import { STUDY_F } from './schema.js';
+import { STUDY_F, MOUNT_NAME, SUP_MAT } from './schema.js';
+import { MOUNTS, MATS } from './engine/support.js';
+import { groundLine } from './field.js';
 
 const n0 = v => show(v, 0), n1 = v => show(v, 1), pc = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
 const sec = (t, s, ...k) => h('section', { class: 'cds-sec' }, h('h3', { text: t }), s ? h('div', { class: 'cds-sec-s', text: s }) : null, ...k);
@@ -28,7 +30,7 @@ export function createResults(app, box) {
     if (o.note) out.push(h('div', { class: 'cds-stale', text: 'The temperatures were still moving after the last pass. Allow more passes, or loosen the tolerance.' }));
     if (C.length > 1) out.push(sec('Circuits', null, table(['Circuit', 'A', c.dc ? 'MW' : 'MVA', '°C', 'W/m'], C.map(([q, i]) => [q.name, n0(ampacity(o, i) * (o.cross ? o.cross.f[i] : 1)), n0(q.S * ampacity(o, i) / (q.I || 1) * (o.cross ? o.cross.f[i] : 1)), n1(q.Tc), n1(q.W)]), { pick: i => C[i][1] === ci, go: i => app.select({ kind: 'circuit', id: C[i][0].id }) })));
     // the study's own
-    if (o.day && !c.stuck) out.push(day(o, ci)); if (o.emer && !c.stuck) out.push(emer(o, ci)); if (o.sc) out.push(short(o, ci));
+    if (o.day && !c.stuck) out.push(day(o, ci)); if (o.emer && !c.stuck) out.push(emer(o, ci)); if (o.sc) out.push(short(o, ci)); if (o.sup) out.push(...compare(o, ci, amp));
     if (o.cross) out.push(sec('At the crossings', null, table(['Circuit', 'Without, A', 'With, A', 'Factor'], C.map(([q, i]) => [q.name, n0(ampacity(o, i)), n0(ampacity(o, i) * o.cross.f[i]), o.cross.f[i].toFixed(3)])), h('button', { type: 'button', class: 'cds-link', text: 'Open the Crossing view', onclick: () => app.setView('X') })));
     // every cable
     const K = o.rep.cables.filter(k => k.ci === ci), all = o.rep.cables; out.push(sec('By cable', null, table(['Cable', 'Conductor °C', 'Sheath °C', 'Jacket °C'], K.map(k => [nm(all.indexOf(k)), n1(k.Tc), k.Ts === null ? '–' : n1(k.Ts), n1(k.Tj)]), { go: i => app.enter(K[i].id) }), h('div', { style: 'height:8px' }), table(['Losses, W/m', 'Conductor', 'Dielectric', 'Sheath', ...(K.some(k => k.arm) ? ['Armour'] : [])], K.map(k => [nm(all.indexOf(k)), show(k.Wc, 2), show(k.Wd, 2), show(k.Ws, 2), ...(K.some(q => q.arm) ? [show(k.Wa, 2)] : [])]))));
@@ -36,9 +38,10 @@ export function createResults(app, box) {
     // sheath volts, earth conductors and the like
     const sh = K.filter(k => k.sh.length); if (sh.length && !c.dc) { const single = d.circuits[ci].bond !== 'both'; out.push(sec(single ? 'Sheath voltage' : 'Sheath current', null, table(['Cable', single ? 'V/km' : 'A', single ? 'V/km per 100 A' : '% of conductor'], sh.map(k => { const q = k.sh.reduce((a, b) => (single ? b.E > a.E : b.I > a.I) ? b : a), v = single ? q.E : q.I; return [nm(all.indexOf(k)), n1(v), n1(v / (k.I || 1) * 100)]; })))); }
     const E = o.el.filter((q, i) => all[i].ci === ci && q.max > 0), lim = k0.lim.E; if (E.length) out.push(sec('Electric field, kV/mm', null, table(['Cable', 'At conductor', 'At screen', 'Peak'], E.map(q => [nm(o.el.indexOf(q)), show(q.inner, 2), show(q.outer, 2), show(q.max, 2)])), fieldNote(lim, E)));
-    const pts = o.rep.parts.filter(p => p.W > 0.005 || p.I > 0.5); if (pts.length) out.push(sec('Metal around the cables', null, table(['Part', 'W/m', 'A', '°C'], pts.map(p => [p.name, show(p.W, 2), n1(p.I), n1(p.T)]))));
+    const u = o.support; if (u && u.parts.length) out.push(sec('Support', null, table([MOUNT_NAME[u.mount] + ', ' + SUP_MAT[u.mat].toLowerCase(), 'W/m', 'Hottest °C'], u.parts.map(p => [p.name, show(p.Wm, p.Wm < 0.1 ? 3 : 2), n1(p.T)]))));
+    const pts = o.rep.parts.filter(p => p.id !== 'sup' && (p.W > 0.005 || p.I > 0.5)); if (pts.length) out.push(sec('Metal around the cables', null, table(['Part', 'W/m', 'A', '°C'], pts.map(p => [p.name, show(p.W, 2), n1(p.I), n1(p.T)]))));
     if (o.rep.air.length) out.push(sec('Air inside', null, table(['Space', '°C'], o.rep.air.map(a => [a.name.replace(/^Inside /, ''), n1(a.T)]))));
-    out.push(ground(o)); const as = assumes(d, o, ci); if (as) out.push(sec('What this assumes', null, as)); box.replaceChildren(...out.filter(Boolean));
+    out.push(ground()); const as = assumes(d, o, ci); if (as) out.push(sec('What this assumes', null, as)); box.replaceChildren(...out.filter(Boolean));
   }
   function limit(o, c, ci, amp, cross) {
     const who = i => { const s = nm(i); return s; }, lim = o.rep.cables.find(k => k.id === c.hot)?.lim; if (c.stuck) return 'It is over its limit before any current flows, so it can carry nothing.';
@@ -74,11 +77,19 @@ export function createResults(app, box) {
     const seen = new Set(), R = []; o.sc.forEach((q, i) => { if (o.rep.cables[i].ci !== ci || seen.has(app.P[i].c.id)) return; seen.add(app.P[i].c.id); R.push(['Conductor', n0(q.con.A) + ' mm²', q.con.T0 + ' to ' + q.con.T1, show(q.con.ad, 1), show(q.con.I, 1)]); if (q.sh) for (const p of q.sh.parts) R.push([p.name, n0(p.A) + ' mm²', p.T0 + ' to ' + p.T1, show(p.ad, 1), show(p.I, 1)]); });
     return sec('Short circuit, ' + app.d.study.tsc + ' s', 'IEC 60949. The last column counts the heat that leaves during the fault.', table(['', 'Metal', '°C', 'Adiabatic, kA', 'kA'], R));
   }
+  /* The layout on every support: a row for each, a column for each metal. */
+  function compare(o, ci, amp) {
+    const L = o.sup, val = q => amp ? q.I?.[ci] : q.Tc?.[ci], dp = amp ? 0 : 1, on = L.filter(q => Number.isFinite(val(q))), at = (m, k) => L.find(q => q.mount === m && (q.mat === k || q.mat === null)), good = (a, b) => amp ? val(b) > val(a) + 0.5 : val(b) < val(a) - 0.05, best = on.reduce((a, b) => good(a, b) ? b : a), worst = on.reduce((a, b) => good(b, a) ? b : a), full = q => MOUNT_NAME[q.mount].toLowerCase() + (q.mat ? ', ' + SUP_MAT[q.mat].toLowerCase() : ''), now = L.find(q => q.now);
+    const cell = (m, k, t) => { const q = at(m, k); return q.mat === null && k !== 'grp' ? '' : q.now ? h('b', { text: t(q) }) : t(q); }, head = ['', 'No metal', 'Aluminium', 'Stainless', 'Steel'], grid = t => table(head, MOUNTS.map(m => [MOUNT_NAME[m], ...MATS.map(k => cell(m, k, t))]), { pick: i => MOUNTS[i] === now.mount });
+    const gap = amp ? (1 - val(worst) / val(best)) * 100 : val(worst) - val(best), shut = [...new Set(L.filter(q => q.shut).map(q => MOUNT_NAME[q.mount].toLowerCase()))];
+    return [sec(amp ? 'Ampacity on each support, A' : 'Conductor on each support, °C', gap < 0.1 ? 'The support makes no difference here.' : `${amp ? 'Least' : 'Hottest'} on ${full(worst)}: ${show(val(worst), dp)}${amp ? ' A, ' + gap.toFixed(1) + '% below the best.' : ' °C, ' + gap.toFixed(1) + ' K above the coolest.'}`, grid(q => show(val(q), dp)), shut.length ? h('div', { class: 'cds-sec-s', style: 'padding-top:5px', text: `No room for the metal of the ${shut.join(' or the ')}, so its loss is left out.` }) : null),
+      sec('Loss in each support, W/m', null, grid(q => q.mat === 'grp' || q.mat === null ? '–' : q.W < 0.05 ? '<0.1' : show(q.W, 1)))];
+  }
   /* The magnetic field a person stands in. */
-  function ground(o) {
-    if (!o.f.ar && !o.f.ad) return null; const air = app.d.scene.type === 'air', y = air ? 0 : app.opt.zp, xs = app.P.map(k => k.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, half = Math.max(10, (Math.max(...xs) - Math.min(...xs)) * 1.5), X = Array.from({ length: 121 }, (_, i) => mid - half + i * half / 60), B = X.map(x => app.field.at('B', x, y) ?? NaN), top = Math.max(...B.filter(Number.isFinite)); if (air || !(top >= 0)) return null;
-    const sea = app.d.scene.type === 'subsea', H = h('input', { class: 'txt-input', type: 'number', min: 0, max: 20, step: 0.5, value: app.opt.zp, style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Height of the profile, m' }), Lm = h('input', { class: 'txt-input', type: 'number', min: 0, value: app.opt.lim ?? '', placeholder: 'None', style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Limit to draw, µT' });
-    H.addEventListener('change', () => { app.opt.zp = Math.max(0, Math.min(20, +H.value || 0)); app.optChanged(); render(); }); Lm.addEventListener('change', () => { app.opt.lim = +Lm.value > 0 ? +Lm.value : null; app.optChanged(); render(); });
+  function ground() {
+    const g = groundLine(app); if (!g) return null; const { X, B, top } = g;
+    const sea = app.d.scene.type === 'subsea', H = h('input', { class: 'txt-input', type: 'number', min: 0, max: g.most, step: 0.5, value: g.y, style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Height of the profile, m' }), Lm = h('input', { class: 'txt-input', type: 'number', min: 0, value: app.opt.lim ?? '', placeholder: 'None', style: 'width:5.4rem;padding:4px 8px;font-size:.82rem', 'aria-label': 'Limit to draw, µT' });
+    H.addEventListener('change', () => { app.opt.zp = Math.max(0, Math.min(g.most, +H.value || 0)); app.optChanged(); render(); }); Lm.addEventListener('change', () => { app.opt.lim = +Lm.value > 0 ? +Lm.value : null; app.optChanged(); render(); });
     return sec('Magnetic field above the ' + (sea ? 'seabed' : 'ground'), `Highest ${show(top, top < 10 ? 2 : 1)} µT.`, h('div', { style: 'display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:.82rem' }, h('label', null, 'Height ', H, ' m'), h('label', null, 'Limit ', Lm, ' µT')), lineChart({ save: keep('Magnetic field above the ' + (sea ? 'seabed' : 'ground')), x: 'Across the route, m', y: 'Flux density, µT', zero: true, series: [{ name: 'Flux density', x: X, y: B }], marks: app.opt.lim ? [{ y: app.opt.lim, name: 'Limit' }] : [], fx: v => v.toFixed(1) + ' m', fy: v => show(v, v < 10 ? 2 : 1) + ' µT' }));
   }
   return { render };

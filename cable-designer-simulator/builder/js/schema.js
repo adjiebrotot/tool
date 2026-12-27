@@ -8,6 +8,7 @@
 
 import { resolve, layers, usualD } from './engine/cable.js';
 import { DUCT, FILL } from './engine/materials.js';
+import { armed, sheet, SPAN } from './engine/support.js';
 
 const N = (k, l, u, min, max, o) => ({ k, l, u, min, max, t: 'num', ...o }), S = (k, l, o, x) => ({ k, l, o, t: 'sel', ...x }), G = (k, l, o, x) => ({ k, l, o, t: 'seg', ...x }), B = (k, l, x) => ({ k, l, t: 'bool', ...x });
 const opt = o => Object.entries(o).map(([k, v]) => [k, v.name]);
@@ -98,13 +99,18 @@ export const CROSS = { kind: 'circuit', on: true, z: 0, d: 0.5, ang: 90, cable: 
 
 /* ---- The scene ---- */
 const gnd = s => s.type === 'buried' || s.type === 'tunnel', open = s => s.type === 'air' || s.type === 'buried', surfC = s => gnd(s) && s.surf === 'conv';
+/* The supports of open air, named. The keys are engine/support.js's. */
+export const MOUNT_NAME = { free: 'Ladder', perf: 'Perforated tray', tray: 'Solid tray', wall: 'Against a wall', bracket: 'Wall brackets', pole: 'Pole', tower: 'Lattice tower' }, SUP_MAT = { grp: 'Glass fibre or wood', al: 'Aluminium', ss: 'Stainless steel', steel: 'Steel' };
+const laid = s => s.mount === 'free' || sheet(s.mount);
+export const supStd = (s, k) => k === 'sup.span' ? SPAN[s.mount] ?? null : undefined;
 export const SCENE_F = [
   ['', [G('type', 'Installation', [['buried', 'Buried'], ['air', 'Air'], ['tunnel', 'Tunnel'], ['subsea', 'Subsea']]), N('f', 'Frequency', 'Hz', 1, 400), N('tAir', 'Air temperature', '°C', -60, 90, { show: s => s.type !== 'subsea' })]],
   ['Sea and seabed', [N('tSea', 'Sea temperature', '°C', -5, 50), N('rhoSea', 'Seabed resistivity', 'K·m/W', 0.1, 10), N('cvSea', 'Seabed heat capacity', 'MJ/m³K', 0.1, 10), N('water', 'Water speed', 'm/s', 0, 5)], sceneIs('subsea')],
   ['Soil', [N('tSoil', 'Soil temperature', '°C', -20, 60), N('rho', 'Thermal resistivity', 'K·m/W', 0.1, 20), N('cv', 'Heat capacity', 'MJ/m³K', 0.1, 10)], gnd],
   ['Dry-out', [B('dry', 'Soil dries out'), N('tCrit', 'Critical temperature', '°C', 20, 120, { show: s => s.dry }), N('rhoDry', 'Dry resistivity', 'K·m/W', 0.1, 20, { show: s => s.dry })], gnd],
   ['Ground surface', [G('surf', 'Surface', [['iso', 'At soil temperature'], ['conv', 'Cooled by air']]), N('hSurf', 'Heat transfer', 'W/m²K', 1, 200, { show: surfC, w: 1 })], gnd],
-  ['Air', [N('solar', 'Solar radiation', 'W/m²', 0, 1500), N('wind', 'Wind speed', 'm/s', 0, 40), N('absorb', 'Absorptivity', '', 0, 1), N('emis', 'Emissivity', '', 0, 1), S('mount', 'Mounting', [['free', 'Free, or on a ladder'], ['wall', 'Against a wall']])], open],
+  ['Air', [N('solar', 'Solar radiation', 'W/m²', 0, 1500), N('wind', 'Wind speed', 'm/s', 0, 40), N('absorb', 'Absorptivity', '', 0, 1), N('emis', 'Emissivity', '', 0, 1)], open],
+  ['Support', [S('mount', 'Type', Object.entries(MOUNT_NAME), { w: 1 }), S('sup.mat', 'Material', Object.entries(SUP_MAT), { w: 1, show: s => s.mount !== 'wall' }), N('sup.mu', 'Relative permeability', '', 1, 5000, { show: s => s.mount !== 'wall' && s.sup.mat === 'steel' }), N('sup.t', 'Sheet thickness', 'mm', 0.5, 10, { show: s => s.sup.mat !== 'grp' && laid(s) }), N('sup.h', 'Side height', 'mm', 20, 400, { show: laid }), N('sup.p', 'Rung spacing', 'mm', 50, 2000, { show: s => s.mount === 'free' && s.sup.mat !== 'grp' }), N('sup.arm', 'Arm size', 'mm', 30, 400, { show: s => armed(s.mount), tip: 'The leg of an angle, a twelfth of that thick.' }), N('sup.span', s => s.mount === 'bracket' ? 'Between brackets' : 'Span', 'm', 0.1, 2000, { std: 1, show: s => armed(s.mount) && s.sup.mat !== 'grp' })], sceneIs('air')],
   ['Tunnel', [G('tun.shape', 'Shape', [['circ', 'Round'], ['rect', 'Rectangular']]), N('tun.w', s => s.tun.shape === 'circ' ? 'Diameter' : 'Width', 'm', 0.3, 30, { step: 0.1 }), N('tun.h', 'Height', 'm', 0.3, 30, { step: 0.1, show: s => s.tun.shape === 'rect' }), N('tun.x', 'Centre x', 'm', -500, 500), N('tun.d', 'Centre depth', 'm', 0.3, 500), N('tun.wall', 'Lining', 'm', 0.01, 3), N('tun.rho', 'Lining resistivity', 'K·m/W', 0.1, 10), N('tun.tin', 'Inlet air', '°C', -40, 60), N('tun.v', 'Air speed', 'm/s', 0, 30), N('tun.L', 'Length', 'm', 1, 50000)], sceneIs('tunnel')]
 ];
 function sceneIs(t) { return s => s.type === t; }
@@ -113,7 +119,7 @@ export const LAYER = [N('d', 'Down to', 'm', 0.02, 200, { step: 0.1 }), N('rho',
 /* ---- Study, mesh and solver ---- */
 const k = (...t) => q => t.includes(q.kind);
 export const STUDY_F = [
-  ['', [{ k: 'kind', l: 'Study', t: 'sel', w: 1, o: [['amp', 'Ampacity'], ['cur', 'Given currents'], ['day', 'Daily cycle'], ['emer', 'Emergency overload'], ['sc', 'Short circuit']] }]],
+  ['', [{ k: 'kind', l: 'Study', t: 'sel', w: 1, o: [['amp', 'Ampacity'], ['cur', 'Given currents'], ['day', 'Daily cycle'], ['emer', 'Emergency overload'], ['sc', 'Short circuit'], ['sup', 'Compare supports']] }]],
   ['Emergency', [N('lf0', 'Load before', 'of rating', 0, 1.2, { w: 1 }), G('find', 'Find', [['time', 'How long'], ['cur', 'How much']]), N('over', 'Overload', 'of rating', 0.5, 10, { show: q => q.find === 'time' }), N('hours', 'Duration', 'h', 0.02, 2000, { show: q => q.find === 'cur' })], k('emer')],
   ['Fault', [N('tsc', 'Duration', 's', 0.05, 5), N('ti', 'Conductor before', '°C', 0, 250, { std: 1 }), N('tf', 'Conductor after', '°C', 50, 400, { std: 1 }), N('ts', 'Sheath before', '°C', 0, 250, { std: 1 })], k('sc')]
 ];

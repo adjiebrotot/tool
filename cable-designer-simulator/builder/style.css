@@ -108,6 +108,8 @@ h1.cds-title span { text-wrap: balance; }
 .cds-pal-item:hover, .cds-pal-item:focus-visible { background: var(--input-bg); border-color: var(--border); outline: none; }
 .cds-pal-item:focus-visible { border-color: var(--accent); }
 .cds-pal-item.is-on { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: var(--accent); }
+.cds-hold[hidden] { display: none; }
+.cds-hold .cds-pal-item { cursor: pointer; }
 .cds-side-head { padding: 4px 6px 0 8px; align-items: stretch; }
 .cds-side-head .cds-grip, .cds-side-head .cds-dock-fold { align-self: center; }
 .cds-tabs.ctrl-tabs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; display: flex; gap: 2px; }

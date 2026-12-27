@@ -9,6 +9,8 @@
               which solves the seabed another way
      seamesh  60 random scenes of things half in the seabed: every one meshes, and the seabed runs along its edges
      mesh     500 random scenes (mesh1 to mesh4: a quarter each): every one meshes, no sliver outside the cables, areas exact
+     support  what holds cables up in open air: rungs and arms against members.mjs, which solves them another way,
+              the rails and the field far off against the circuits themselves, and 60 random layouts on every support
      edge     layouts with no rating: a current no cable survives, a cable over its limit when cold, a cable that cannot be made
      balance  heat in equals heat out, and small moves make small changes                              */
 
@@ -26,6 +28,9 @@ import { daily, step, dayCurve } from '../builder/js/engine/studies.js';
 import { undisturbed, along } from '../builder/js/engine/crossing.js';
 import { METHODS, buriedU, partU, outside } from '../builder/js/engine/seabed.js';
 import { waterFilm } from '../builder/js/engine/thermal.js';
+import { sheetMu, member, supportOf, MOUNTS, MATS } from '../builder/js/engine/support.js';
+import { bar, strip, slab } from './members.mjs';
+import { Field } from '../builder/js/field.js';
 
 const ask = process.argv.slice(2), on = n => !ask.length || ask.includes(n), TAU = 2 * Math.PI, here = new URL('.', import.meta.url); let bad = 0, done = 0;
 const ok = (name, got, want, tol, unit = '') => { const e = Math.abs(got - want) / Math.max(1e-12, Math.abs(want)), good = e <= tol; done++; if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'FAIL'} ${name.padEnd(46)} ${(+got).toPrecision(6).padStart(10)} ${('' + (+want).toPrecision(6)).padStart(10)} ${unit.padEnd(6)} ${(100 * e).toFixed(3)}% (${(100 * tol).toFixed(2)}%)`); return good; };
@@ -167,6 +172,33 @@ for (const part of [1, 2, 3, 4]) if (on('mesh') || on('mesh' + part)) {
   yes(`${n} scenes meshed, ${skipped} turned away by the checks`, thrown === 0, thrown + ' failed'); console.log(`       smallest angle outside the cables ${worst.toFixed(2)} degrees, slowest ${slow} ms, ${((Date.now() - t0) / 1000).toFixed(0)} s in all`); if (process.env.SHOW) console.log(bad1);
 }
 
+if (on('support')) {
+  head('support: rungs, brackets and arms, against sources on their surface'); const MU0 = 4e-7 * Math.PI, w = TAU * 50, rho = 13.8e-8;
+  for (const t of [1, 2, 6, 12]) { const a = sheetMu(200, rho, t / 1000, 50), b = slab(200, rho, t / 1000, 50); ok(`permeability of a ${t} mm sheet`, a[0], b[0], 2e-3); ok('and its lossy part', a[1], b[1], 2e-3); }
+  const flat0 = n => Array.from({ length: n }, () => [0, 0]);
+  for (const [n, L, b, d, t, mu, Hf] of [['a rung', 0.5, 0.041, 0.021, 0.002, 200, () => 800], ['a rung under a flat circuit', 0.7, 0.041, 0.021, 0.002, 200, u => 900 * Math.cos(3 * Math.PI * u)], ['a cross-arm', 2, 0.075, 0.075, 0.00625, 200, () => 200], ['a cross-arm of better steel', 2, 0.1, 0.1, 0.0083, 800, u => 300 * Math.sin(TAU * u)]]) {
+    const N = 100, Hx = Array.from({ length: N }, (_, i) => [Hf((i + 0.5) / N), 0]), A = (b + 2 * d) * t, a = 0.3 * (b + d), sum = l => l.reduce((p, q) => p + q, 0) * L / N, got = sum(member({ L, b, t, A, a, mu, rho, f: 50, Hx, By: flat0(N) })), want = sum(bar({ L, a, A, m: slab(mu, rho, t, 50), w, H0: Hx })); ok(`${n}, magnetised along it`, got, want, 0.03, 'W'); }
+  for (const [b, t, r] of [[0.041, 0.002, 2.84e-8], [0.041, 0.002, 13.8e-8], [0.075, 0.006, 2.84e-8], [0.2, 0.01, 2.84e-8], [0.4, 0.033, 2.84e-8]]) { const B = 1e-3, got = member({ L: 1, b, t, A: 2 * b * t, a: b / 3, mu: 1, rho: r, f: 50, Hx: flat0(60), By: Array.from({ length: 60 }, () => [B, 0]) })[0]; ok(`eddy currents in a flat side of ${b * 1000} mm`, got, strip({ b, s: t / r, w, B }), 0.02, 'W/m'); }
+
+  head('support: what stands beside the cables'); const up = (sup, mount, n = 'flat1', I = 0, o = {}) => ({ ...FEM[n], circuits: FEM[n].circuits.map(c => ({ ...c, d: -1, ...(I ? { load: { mode: 'cur', I } } : {}), ...o })), scene: { type: 'air', tAir: 35, mount, sup } });
+  // worked out before there were supports: glass fibre and a wall have to leave these as they were
+  for (const [n, m, I] of [['flat1', 'free', 1284.699278640465], ['flat1', 'wall', 1219.244518937167], ['tre2', 'free', 1029.867472356648], ['tre2', 'wall', 973.6599943190016]]) ok(`${n}, ${m}, with no metal`, run(up({ mat: 'grp' }, m, n)).rep.circuits[0].I, I, 1e-9, 'A');
+  { // the rails as two strips in a loop: the flux of the cables between them, over their resistance and inductance
+    const I = 1000, h = 0.05, t = 0.002, S = new Section(up({ mat: 'al', h: h * 1000, t: t * 1000 }, 'free', 'flat1', I)); S.steady([false], [I]); const o = S.report(), P = S.C.P, X = S.C.sup.parts.map(p => p.x), y = -S.C.sup.parts[0].d, got = o.parts.filter(p => p.id === 'sup');
+    const at = x => P.reduce((s, k, i) => { const g = -MU0 / TAU * Math.log(Math.hypot(x - k.x, y + k.d)) * I, q = TAU * i / 3; return [s[0] + g * Math.cos(q), s[1] - g * Math.sin(q)]; }, [0, 0]), a = at(X[0]), b = at(X[1]), T = got[0].T, R = 2.84e-8 * (1 + 4.03e-3 * (T - 20)) / (h * t), Lp = MU0 / Math.PI * Math.log((X[1] - X[0]) / (0.2235 * (h + t)));
+    ok('current round the rails of a ladder', got[0].I, w * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.hypot(2 * R, w * Lp), 0.03, 'A'); ok('and back in the other rail', got[1].I, got[0].I, 0.02, 'A'); }
+  { const o = run(up({ mat: 'grp' }, 'pole', 'flat1', 1000)), F = new Field(o), P = o.rep.cables.map((_, i) => compile(fillDoc(up({}, 'pole'))).P[i]); let low = Infinity, hi = 0; for (const [x, y] of [[0, -4], [3, -2], [-6, 0], [10, -8]]) { let r = [0, 0], j = [0, 0]; P.forEach((k, i) => { const dx = x - k.x, dy = y + k.d, g = 2e-7 * 1000 / (dx * dx + dy * dy), q = TAU * i / 3; r = [r[0] - g * dy * Math.cos(q), r[1] + g * dx * Math.cos(q)]; j = [j[0] - g * dy * Math.sin(q), j[1] + g * dx * Math.sin(q)]; }); const e = F.far(x, y) / Math.hypot(...r, ...j); low = Math.min(low, e); hi = Math.max(hi, e); } yes('the field metres away is that of the three currents, within 3%', low > 0.97 && hi < 1.03, `${low.toFixed(3)} to ${hi.toFixed(3)}`); }
+  { const I = (mount, mat, n, o) => run(up({ mat }, mount, n, 0, o)).rep.circuits[0].I, f = I('free', 'grp'), t = I('tray', 'grp'); yes('a tray with no openings carries less than a ladder, steel the least', t < f && I('tray', 'steel') < t && I('tray', 'ss') < t); const D = m => { const q = { cables: [CDC], circuits: [circ({ form: 'flat', s: 400, d: -1, load: { mode: 'cur', I: 1500 } })], scene: { type: 'air', mount: m, sup: { mat: 'steel' } } }; return run(q).support.W; }; yes('a steady current warms no support', D('tray') === 0 && D('free') === 0 && D('pole') === 0); }
+
+  head('support: 60 random layouts, each on a support of its own'); let seed = 9173, n = 0, thrown = 0, skipped = 0, bare = 0, more = ''; const rnd = (a = 1, b = 0) => { seed = (seed * 48271) % 2147483647; return b + (a - b) * seed / 2147483647; }, pick = l => l[Math.floor(rnd(l.length))], cabs = [C132, { ...C33, id: 'b' }, { ...C33T, id: 'c' }, { ...CDC, id: 'd' }], t0 = Date.now();
+  for (let i = 0; n < 60 && i < 600; i++) {
+    const circuits = Array.from({ length: 1 + Math.floor(rnd(4)) }, (_, j) => circ({ id: '' + (j + 1), cable: pick(['a', 'b', 'c', 'd']), form: pick(['flat', 'touch', 'vert', 'tre', 'tres']), s: rnd(500, 100), x: rnd(1.5, -1.5), d: -rnd(3, 0.4), load: { mode: 'cur', I: 300 } })), parts = []; for (let j = Math.floor(rnd(3)); j > 0; j--) parts.push(pick([() => ({ type: 'duct', id: 'p' + j, x: rnd(1.5, -1.5), d: -rnd(3, 0.4), di: 150, do: 160, mat: 'pvc', fill: 'air' }), () => ({ type: 'plate', id: 'p' + j, shape: 'plate', x: rnd(1.5, -1.5), d: -rnd(3, 0.4), w: rnd(0.8, 0.2), t: 4, ang: rnd(180) }), () => ({ type: 'ecc', id: 'p' + j, x: rnd(1.5, -1.5), d: -rnd(3, 0.4) })])());
+    const doc = fillDoc({ cables: cabs, circuits, parts, scene: { type: 'air', mount: MOUNTS[n % 7], sup: { mat: MATS[1 + n % 3], t: rnd(6, 0.8), h: rnd(200, 25), arm: rnd(120, 40) } }, mesh: { q: 'coarse' } }); if (check(doc).some(f => f.sev === 'e')) { skipped++; continue; } n++;
+    try { const C = compile(doc), F = new Fem(makeMesh(C.geo, C.opt)), have = new Set(F.r); if (C.sup.shut) bare++; for (let e = 0; e < F.nt; e++) if (!(F.area[e] > 0)) throw Error('an element of no area'); const lost = C.regs.find((r, j) => r.obj && !have.has(j)); if (lost) throw Error('nothing meshed in ' + lost.name); if (n % 5 === 0) { const o = run(doc); if (!(o.support.W >= 0) || !o.support.parts.every(p => Number.isFinite(p.T))) throw Error('no figure for ' + doc.scene.mount); } } catch (e) { thrown++; more ||= e.message; }
+  }
+  yes(`${n} layouts meshed, ${skipped} turned away by the checks`, n === 60 && !thrown, `${thrown} failed ${more}, ${bare} with no room for the metal, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+
 if (on('edge')) {
   head('edge'); const flat = (I, c = {}, sc = {}, st = {}) => ({ cables: [{ ...C132, ...c }], circuits: [circ({ form: 'flat', s: 250, load: I ? { mode: 'cur', I } : { mode: 'amp' } })], scene: sc, study: st }), why = d => { try { const o = run(d); return o.rep.circuits[0]; } catch (e) { return e; } };
   const seen = [500, 1000, 1500, 1800].map(I => why(flat(I))); yes('a high current still settles, hotter each time', seen.every((c, i) => c.Tc > (i ? seen[i - 1].Tc : 20)), seen.map(c => c.Tc?.toFixed(1)).join(' '));
@@ -181,10 +213,10 @@ if (on('edge')) {
 }
 
 if (on('balance')) {
-  head('balance');
-  for (const n of ['mixed', 'steam', 'plate', 'three', 'film', 'ducts']) { const S = new Section(FEM[n]); S.steady(FEM[n].circuits.map(c => c.load.mode === 'amp'), FEM[n].circuits.map(c => c.load.I || 600)); const rep = S.report(), { th, F } = S, amb = S.C.amb; let out = 0; const u = i => S.Tf[i] - amb;
+  head('balance'); for (const [n, mount] of [['ladder', 'free'], ['tray', 'tray']]) FEM[n] = { ...FEM.flat1, circuits: [circ({ form: 'flat', s: 250, d: -1 })], scene: { type: 'air', mount, sup: { mat: 'steel' } } };
+  for (const n of ['mixed', 'steam', 'plate', 'three', 'film', 'ducts', 'ladder', 'tray']) { const S = new Section(FEM[n]); S.steady(FEM[n].circuits.map(c => c.load.mode === 'amp'), FEM[n].circuits.map(c => c.load.I || 600)); const rep = S.report(), { th, F } = S, amb = S.C.amb; let out = 0; const u = i => S.Tf[i] - amb;
     // heat through a rectangle round everything, from the equation's own residual: sum of nodal reactions
-    const A = new Float64Array(F.n), kOf = e => S.kOf(e), gen = new Float64Array(F.n); for (const e of th.els) { const an = th.anis.get(e), k = an ? 1 : kOf(e); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) A[F.T[6 * e + i]] += (an ? an[6 * i + j] : k * F.K[36 * e + 6 * i + j]) * u(F.T[6 * e + j]); } S.C.doms.forEach((d, i) => { for (const e of d.els) for (let j = 0; j < 6; j++) gen[F.T[6 * e + j]] += S.loss[i] / d.area * F.b[6 * e + j]; }); const total = A.reduce((s, v) => s + v, 0); for (const i of th.fixed.keys()) out -= A[i]; for (const f of th.films) for (const i of f.edges) { const [a, b, c] = th.nodes(i), L = th.len(i) * f.h; if (f.cav === undefined) out += L * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6 - (f.rise || 0)); else out += L * 0; } for (const i of th.far.edges) { const [a, b, c] = th.nodes(i); out += th.len(i) * kOf(F.edge.el[i]) / th.far.R * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6); } void total; const held = n === 'steam'; ok(`${n}: heat out against heat made`, out, rep.gen, held ? 0.2 : 1e-3, 'W/m'); }
+    const A = new Float64Array(F.n), kOf = e => S.kOf(e), gen = new Float64Array(F.n); for (const e of th.els) { const an = th.anis.get(e), k = an ? 1 : kOf(e); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) A[F.T[6 * e + i]] += (an ? an[6 * i + j] : k * F.K[36 * e + 6 * i + j]) * u(F.T[6 * e + j]); } S.C.doms.forEach((d, i) => { for (const e of d.els) for (let j = 0; j < 6; j++) gen[F.T[6 * e + j]] += S.loss[i] / d.area * F.b[6 * e + j]; }); const total = A.reduce((s, v) => s + v, 0); for (const i of th.fixed.keys()) out -= A[i]; for (const f of th.films) for (const i of f.edges) { const [a, b, c] = th.nodes(i), L = th.len(i) * f.h; if (f.cav === undefined) out += L * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6 - (f.rise || 0)); else out += L * 0; } for (const i of th.far?.edges || []) { const [a, b, c] = th.nodes(i); out += th.len(i) * kOf(F.edge.el[i]) / th.far.R * (u(a) / 6 + u(b) / 6 + 4 * u(c) / 6); } void total; const held = n === 'steam'; ok(`${n}: heat out against heat made`, out, rep.gen, held ? 0.2 : 1e-3, 'W/m'); }
   const I = d => run({ ...FEM.flat1, circuits: [circ({ form: 'flat', s: 250, d })] }).rep.circuits[0].I; yes('deeper carries less, always', [0.6, 0.8, 1, 1.4, 2].map(I).every((v, i, a) => !i || v < a[i - 1]));
   const J = x => run({ ...FEM.flat1, circuits: [circ({ form: 'flat', s: 250, x })] }).rep.circuits[0].I; ok('moving the whole layout sideways changes nothing', J(3.217), J(0), 2e-4, 'A');
 }
