@@ -131,6 +131,23 @@ export const SCENES = [
     },
   },
   {
+    // An export cable brought up out of the seabed, and five formulas beside the answer.
+    name: 'subsea',
+    async run(S) {
+      await load(S, 'export220'); const c = S.win.CDS, fit = async () => { c.stage.fit(); await S.wait(900); }; await S.wait(300);
+      S.begin(); S.mark('Choose how it is laid');
+      await S.click(null, { at: cable(S, 0), after: 700 });
+      await S.focus('#tab-props', { pad: 10 });
+      await S.click(`${field('laid')} [data-val="part"]`, { after: 700 }); await S.focus(); await fit();
+      S.mark('Say how far it is sunk in');
+      await S.focus('#tab-props', { pad: 10 }); await S.fill(field('sunk'), '30', { after: 900 }); await S.focus(); await fit();
+      S.mark('Simulate and compare');
+      await run(S); await done(S); await S.click(view('T'), { after: 1500 });
+      const sec = () => [].find.call(S.doc.querySelectorAll('#tab-res .cds-sec h3'), (q) => q.textContent === 'Beside the subsea formulas').parentElement;
+      await S.reveal(sec, .1, 800); await S.focus('#cdsSide', { pad: 8 }); await S.moveTo(sec, { ms: 700 }); await S.wait(3000); await S.focus();
+    },
+  },
+  {
     name: 'read',
     async run(S) {
       await load(S, 'trefoil132', { sim: true, view: 'lay' }); const c = S.win.CDS;

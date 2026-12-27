@@ -18,6 +18,12 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
+- **Subsea.** A cable, duct, pipe or earth conductor may be buried, partly buried or in the water (`cutCircle` in
+  `mesh.js` puts nodes where the seabed meets it). The seabed is held at sea temperature; the film round what stands
+  in the water is the larger of forced and natural convection. Five formulas stand beside the answer (`seabed.js`):
+  IEC 60287, Carslaw & Jaeger, Morud & Simonsen, Ovuworie and OTC 23033. The last two were taken from Cableizer's
+  documentation, not from the papers, and checked against `_audit/strip.mjs` (`sea`, `seamesh`). Water depth was not
+  built: no figure depends on it.
 - **Cable editor.** Two drawings under every tab: the cross section, and a side view with each layer
   stripped back. 19 templates, not every one listed in C5.
 - **No rating to give.** A given current that would take a conductor past 600 °C stops the run and says so. A
