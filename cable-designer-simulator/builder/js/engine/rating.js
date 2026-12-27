@@ -141,7 +141,7 @@ export class Section {
       const g = f.cav !== undefined && cav[f.cav].gas; if (g && g.De) { live = true; const T4 = g.U / (1 + 0.1 * (g.V + g.Y * (this.airT?.[f.cav] ?? 60)) * g.De); f.h = 2 / (T4 * Math.PI * (f.kind === 'round' ? f.De * g.n : g.Di)); continue; }
       if (f.kind !== 'round') continue;
       live = true; const Ta = f.cav === undefined ? amb + f.rise : this.airT?.[f.cav] ?? amb + 15, Ts = f.Ts ?? Ta + 20;
-      f.h = s.type === 'subsea' && f.cav === undefined ? waterFilm(f.De, s.water) : airFilm({ row: f.row, De: f.De, dT: Ts - Ta, wind: f.cav === undefined ? s.wind : 0, emis: s.emis, Ts, Ta });
+      f.h = s.type === 'subsea' && f.cav === undefined ? waterFilm(f.De, s.water, Ts - Ta) : airFilm({ row: f.row, De: f.De, dT: Ts - Ta, wind: f.cav === undefined ? s.wind : 0, emis: s.emis, Ts, Ta });
     }
     return live || (s.dry && !this.C.air);
   }
@@ -205,7 +205,7 @@ export class Section {
       const con = k.dom.con.map((d, n) => { const j = at.get(d); return { T: this.T[d], W: loss[d], I: j !== undefined ? mag(f0.I[j]) : this.on[k.ci] ? this.I[k.ci] / Math.max(1, doc.circuits[k.ci].np | 0) : 0, Rdc: doms[d].R20 * (1 + doms[d].al * (this.T[d] - 20)) }; });
       const sh = k.dom.sh.map(([d, core]) => { const j = at.get(d); return { core, part: doms[d].part, T: this.T[d], W: loss[d], I: j !== undefined ? mag(f0.I[j]) : 0, E: j !== undefined ? mag(f0.E[j]) * 1000 : 0 }; }), arm = k.dom.arm !== null ? { T: this.T[k.dom.arm], W: loss[k.dom.arm], hyst: this.hy[k.dom.arm] || 0, I: at.has(k.dom.arm) ? mag(f0.I[at.get(k.dom.arm)]) : 0 } : null;
       const Wc = con.reduce((s, q) => s + q.W, 0), Ws = sh.reduce((s, q) => s + q.W, 0), Wa = arm ? arm.W : 0, Wd = this.Wd[i].W * k.c.cores, Rac = con[0].I > 0 ? con[0].W / con[0].I ** 2 : null;
-      return { id: k.id, name: cableName(doc, k), ci: k.ci, on: this.on[k.ci], x: k.x, d: k.d, ph: k.ph, duct: k.duct, Tc: Math.max(...con.map(q => q.T)), Ts: sh.length ? Math.max(...sh.map(q => q.T)) : null, Tj: amb + th.meanEdges(this.surf[i], this.u, true), con, sh, arm, Wc, Ws, Wa, Wd, W: Wc + Ws + Wa + Wd, Rac, Rdc: con[0].Rdc, l1: Wc ? Ws / Wc : 0, l2: Wc ? Wa / Wc : 0, I: con[0].I, C: this.Wd[i].C, E: this.Wd[i].E, lim: k.L.p.lim };
+      return { id: k.id, name: cableName(doc, k), ci: k.ci, on: this.on[k.ci], x: k.x, d: k.d, De: k.De, ph: k.ph, duct: k.duct, Tc: Math.max(...con.map(q => q.T)), Ts: sh.length ? Math.max(...sh.map(q => q.T)) : null, Tj: amb + th.meanEdges(this.surf[i], this.u, true), con, sh, arm, Wc, Ws, Wa, Wd, W: Wc + Ws + Wa + Wd, Rac, Rdc: con[0].Rdc, l1: Wc ? Ws / Wc : 0, l2: Wc ? Wa / Wc : 0, I: con[0].I, C: this.Wd[i].C, E: this.Wd[i].E, lim: k.L.p.lim };
     });
     const circuits = doc.circuits.map((c, ci) => { const ks = cables.filter(k => k.ci === ci), cab = doc.cables.find(q => q.id === c.cable), I = this.I[ci]; if (!ks.length) return null; const hot = ks.reduce((a, b) => b.Tc > a.Tc ? b : a); return { id: c.id, name: c.name || 'Circuit ' + (ci + 1), on: this.on[ci], I, S: cab.sys === 'dc' ? I * cab.U * (cab.cores > 1 ? 2 : c.poles) / 1000 : I * cab.U * (cab.cores === 2 ? 1 : Math.sqrt(3)) / 1000, dc: cab.sys === 'dc', Tc: hot.Tc, hot: hot.id, hotName: hot.name, W: ks.reduce((s, k) => s + k.W, 0), limit: this.limit?.[ci] || null, stuck: !!this.stuck?.includes(ci) }; });
     const parts = doms.map((d, i) => [d, i]).filter(([d]) => d.obj !== 'cable').map(([d, i]) => ({ id: d.id, name: d.name, W: loss[i], T: this.T[i], I: at.has(i) ? mag(f0.I[at.get(i)]) : 0 }));

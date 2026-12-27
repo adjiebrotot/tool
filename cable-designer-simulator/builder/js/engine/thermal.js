@@ -96,5 +96,11 @@ export function airFilm({ row, De, dT, wind, emis, Ts, Ta }) {
   const hr = 5.67e-8 * emis * ((Ts + 273.15) ** 2 + (Ta + 273.15) ** 2) * (Ts + Ta + 546.3);
   return Math.max(still, Nu * k / De + hr);
 }
-/* The same in water, for a cable lying on the seabed. */
-export function waterFilm(De, v) { const k = 0.58, nu = 1.3e-6, Pr = 9.4, Re = Math.max(0.02, v) * De / nu; return (0.3 + 0.62 * Math.sqrt(Re) * Math.cbrt(Pr) / (1 + (0.4 / Pr) ** (2 / 3)) ** 0.25 * (1 + (Re / 282000) ** 0.625) ** 0.8) * k / De; }
+/* The same in water at speed v, W/m2K: Churchill and Bernstein across the cable, or in slow water what
+   its own warmth sets moving (Churchill and Chu, round a level cylinder), whichever is the more. Sea
+   water near 10 °C. */
+export function waterFilm(De, v, dT = 5) {
+  const k = 0.58, nu = 1.3e-6, Pr = 9.4, al = nu / Pr, be = 1.6e-4, Re = Math.max(0, v || 0) * De / nu, Ra = 9.81 * be * Math.max(0.1, Math.abs(dT)) * De ** 3 / (nu * al);
+  const moved = (0.3 + 0.62 * Math.sqrt(Re) * Math.cbrt(Pr) / (1 + (0.4 / Pr) ** (2 / 3)) ** 0.25 * (1 + (Re / 282000) ** 0.625) ** 0.8), still = (0.6 + 0.387 * Ra ** (1 / 6) / (1 + (0.559 / Pr) ** (9 / 16)) ** (8 / 27)) ** 2;
+  return Math.max(moved, still) * k / De;
+}

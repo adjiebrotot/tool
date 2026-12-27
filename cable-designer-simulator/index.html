@@ -68,6 +68,7 @@
     "Cross-section and stripped side view of the cable, drawn to scale while it is edited",
     "Single-core and multi-core cables in flat, trefoil, vertical or free positions, dragged on a drawing to scale",
     "Buried, open air, tunnel and subsea installations, with soil layers and soil that dries out",
+    "Subsea cables buried, partly buried or in the water, beside IEC 60287, Carslaw & Jaeger, Morud & Simonsen, Ovuworie and OTC 23033",
     "Ducts, duct banks, backfill, troughs, steel casings, raceways, shield plates, earth conductors, heat sources and hot pipes",
     "Finite element magnetic, thermal and electric fields with skin effect, proximity effect and sheath, armour and pipe losses",
     "Ampacity of every circuit at once, or temperatures from given currents",
@@ -143,6 +144,14 @@
     },
     {
       "@type": "Question",
+      "name": "Can a subsea cable be partly buried or lie on the seabed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. In a subsea scene, Laid sets each circuit buried, partly buried or in the water, and a partly buried one takes the share of its height that is below the seabed. The finite element model solves all three. Beside it, the Results tab sets IEC 60287, Carslaw & Jaeger, Morud & Simonsen, Ovuworie and OTC 23033. IEC 60287 covers the fully buried cable only."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "How are cable crossings handled?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -195,7 +204,7 @@
     <section class="cdl-hero" aria-labelledby="cdlTitle">
       <div class="cdl-copy">
         <h1 id="cdlTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false" class="tool-glyph" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle stroke="var(--accent)" cx="12" cy="12" r="9"/><circle stroke="var(--accent)" cx="12" cy="12" r="5.6"/><circle stroke="var(--accent2)" cx="12" cy="12" r="2.2"/></svg>Cable Designer &amp; Simulator</h1>
-        <p class="cdl-lead">Draw a power cable layer by layer, lay it in the ground, in air or under the sea, and find its ampacity by the finite element method.</p>
+        <p class="cdl-lead">Draw a power cable layer by layer, lay it in the ground, in air or in the sea, and find its ampacity by the finite element method.</p>
         <a class="btn-primary cdl-cta" href="builder/">Open the designer</a>
         <p class="cdl-alt">or read <a href="guides/">the guide</a></p>
       </div>
@@ -226,6 +235,8 @@
         <li><a href="builder/#start=tunnel400"><img src="img/tunnel400.webp" alt="" loading="lazy" width="640" height="400"><b>400 kV tunnel</b><span>Forced ventilation</span></a></li>
         <li><a href="builder/#start=export220"><img src="img/export220.webp" alt="" loading="lazy" width="640" height="400"><b>220 kV export cable</b><span>Under the seabed</span></a></li>
         <li><a href="builder/#start=hvdc320"><img src="img/hvdc320.webp" alt="" loading="lazy" width="640" height="400"><b>±320 kV HVDC pair</b><span>Field inversion</span></a></li>
+        <li><a href="builder/#start=array66"><img src="img/array66.webp" alt="" loading="lazy" width="640" height="400"><b>66 kV array cable</b><span>Half buried in the seabed</span></a></li>
+        <li><a href="builder/#start=bundle320"><img src="img/bundle320.webp" alt="" loading="lazy" width="640" height="400"><b>±320 kV HVDC bundle</b><span>In the water, on the seabed</span></a></li>
         <li><a href="builder/#start=crossing"><img src="img/crossing.webp" alt="" loading="lazy" width="640" height="400"><b>132 kV over a steam pipe</b><span>A crossing</span></a></li>
       </ul>
     </section>
@@ -265,6 +276,10 @@
     <details>
       <summary><h3>Why does the finite element result differ from IEC 60287?</h3></summary>
       <p>For cables in uniform soil the two agree within about 1%. They part where the standard simplifies: it spaces heat evenly round a trefoil, uses fitted formulas for sheath and armour losses, and turns a duct bank or backfill into an equivalent soil. The finite element model solves the drawn shape instead. A gap of several percent on a three-core armoured cable or a crowded bank is expected, and the Results tab shows which quantity causes it.</p>
+    </details>
+    <details>
+      <summary><h3>Can a subsea cable be partly buried or lie on the seabed?</h3></summary>
+      <p>Yes. In a subsea scene, Laid sets each circuit buried, partly buried or in the water, and a partly buried one takes the share of its height that is below the seabed. The finite element model solves all three. Beside it, the Results tab sets IEC 60287, Carslaw &amp; Jaeger, Morud &amp; Simonsen, Ovuworie and OTC 23033. IEC 60287 covers the fully buried cable only.</p>
     </details>
     <details>
       <summary><h3>How are cable crossings handled?</h3></summary>

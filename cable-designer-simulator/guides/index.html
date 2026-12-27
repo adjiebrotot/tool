@@ -160,12 +160,14 @@
         <a href="#lay">Lay out circuits</a>
         <a href="#parts">Components</a>
         <a href="#scene">Set the scene</a>
+        <a href="#subsea">Subsea cables</a>
         <a href="#read">Simulate and read</a>
         <a href="#studies">Other studies</a>
         <a href="#crossing">Crossings</a>
         <a href="#export">Save and export</a>
         <a href="#magnetic">Magnetic field and losses</a>
         <a href="#thermal">Heat and ampacity</a>
+        <a href="#m-sea">Heat into the sea</a>
         <a href="#m-cross">Heat at a crossing</a>
         <a href="#worked">Worked example</a>
         <a href="#sensitivity">What moves it most</a>
@@ -223,7 +225,7 @@
 
     <section class="gd-sec card" id="start" aria-labelledby="start-h">
       <h2 id="start-h">Quick start</h2>
-      <p class="gd-sub">Nine ready layouts: buried circuits, a duct bank, a trench, open air, a tunnel, two subsea cables and a crossing. A first visit opens on them; later they are behind Quick start in the toolbar.</p>
+      <p class="gd-sub">Eleven ready layouts: buried circuits, a duct bank, a trench, open air, a tunnel, four subsea cables and a crossing. A first visit opens on them; later they are behind Quick start in the toolbar.</p>
       <div class="gd-demo" data-demo="start" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Load a layout and solve it</span></figure>
         <ol class="gd-steps">
@@ -332,6 +334,23 @@
       </ul>
     </section>
 
+    <section class="gd-sec card" id="subsea" aria-labelledby="subsea-h">
+      <h2 id="subsea-h">Subsea cables</h2>
+      <p class="gd-sub">A subsea circuit can be under the seabed, partly sunk into it, or resting on it with water all round. The less seabed there is round a cable, the cooler it runs.</p>
+      <div class="gd-demo" data-demo="subsea" data-w="1280" data-h="800">
+        <figure class="gd-screen"><span class="gd-cap">An export cable, buried and then partly exposed</span></figure>
+        <ol class="gd-steps">
+          <li><h3>Choose how it is laid</h3><p>Select the circuit. <strong>Laid</strong>, in Properties, offers Buried, Partly buried and In the water.</p></li>
+          <li><h3>Say how far it is sunk in</h3><p>Below the seabed is a share of the cable's height: 50% puts its centre on the surface.</p></li>
+          <li><h3>Simulate and compare</h3><p>The Results tab lists IEC 60287, Carslaw &amp; Jaeger, Morud &amp; Simonsen, Ovuworie and OTC 23033 beside the FEM ampacity.</p></li>
+        </ol>
+      </div>
+      <ul class="gd-facts">
+        <li>Water speed is in the Scene tab. At 0 the cable still cools, by the flow its own warmth sets up.</li>
+        <li>Ducts, pipes and earth conductors can stand partly in the seabed too.</li>
+      </ul>
+    </section>
+
     <section class="gd-sec card" id="read" aria-labelledby="read-h">
       <h2 id="read-h">Simulate and read</h2>
       <p class="gd-sub">One run fills every view. A view with nothing to show yet asks you to press Simulate.</p>
@@ -397,7 +416,7 @@
       </div>
       <ul class="gd-facts">
         <li>Add as many as the route has: they are taken together, each at its own distance.</li>
-        <li>Crossings apply to buried and subsea cables.</li>
+        <li>A crossing warms cables that are fully under the ground or the seabed. The sea holds the seabed's surface at its own temperature, so a cable lying there keeps its rating.</li>
       </ul>
     </section>
 
@@ -494,6 +513,57 @@
       <ul class="gd-facts">
         <li>Far from the cables the mesh ends in a circle, and what lies beyond is matched there, so the ground does not stop at an edge.</li>
         <li>The electric field on AC follows from the capacitance of the insulation. On DC it follows from its conductivity, which rises with temperature, so a hot cable can have its highest stress on the outside.</li>
+      </ul>
+    </section>
+
+    <section class="gd-sec card" id="m-sea" aria-labelledby="m-sea-h">
+      <h2 id="m-sea-h">Heat into the sea</h2>
+      <p class="gd-sub">The surface of the seabed is held at the temperature of the sea, and the part of the jacket in the water loses its heat through a film. The finite elements need nothing more, however deep the cable lies. The five formulas in Results differ in how they get from the jacket to the sea, and take everything inside the jacket from IEC 60287.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">Film of the water</span> \[ h = \frac{k_w}{D_e}\,\max(Nu_f,\ Nu_n) \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Partly buried, shared round the girth</span> \[ \frac{1}{R} = \pi D_e \left[ \frac{\theta}{\pi}\,\frac{1}{1/U_j + 1/h} + \left(1 - \frac{\theta}{\pi}\right) U_s \right] \] <small>\(R\) from inside the jacket to the sea, and \(\theta = \arccos H\)</small></div>
+      </div>
+      <p class="gd-sub" style="margin-top:16px">Each method has its own <var>U</var><sub>s</sub>, written here as <var>N</var> = <var>U</var><sub>s</sub><var>D</var><sub>e</sub> / 2<var>k</var>.</p>
+      <div class="gd-eqs">
+        <div class="gd-eq"><span class="gd-eq-l">IEC 60287, buried</span> \[ N = \frac{1}{1/B + \alpha} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Carslaw &amp; Jaeger, buried</span> \[ N = \frac{1}{1/B + \operatorname{arcosh}(H + 1/B_w)} \] <small>partly buried: the same with \(H = 1\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">Morud &amp; Simonsen, buried</span> \[ N = \frac{B}{\sqrt{1 + (B\alpha)^2 + 2B\alpha \coth\alpha}} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Morud &amp; Simonsen, partly buried</span> \[ N = \frac{\sin\theta}{\theta(\pi-\theta)} \int_{\theta}^{\pi} \frac{d\varphi}{C - \cos\varphi}, \quad C = H + \frac{\sin\theta}{\theta B} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Ovuworie, buried</span> \[ N = \frac{B \sinh\alpha}{\sqrt{(\cosh\alpha + B\alpha\sinh\alpha + r)^2 - (1+r)^2}} \]</div>
+        <div class="gd-eq"><span class="gd-eq-l">Ovuworie, partly buried</span> \[ N = \frac{2B\sin\theta}{(\pi-\theta)(1+r)}\, \frac{1}{\sqrt{1-K^2}} \arctan\sqrt{\frac{1-K}{1+K}}, \quad K = \frac{B\theta\sin\theta - H - r}{1+r} \] <small>where \(K > 1\): \(\sqrt{K^2-1}\) and \(\operatorname{artanh}\sqrt{(K-1)/(K+1)}\)</small></div>
+        <div class="gd-eq"><span class="gd-eq-l">OTC 23033, partly buried</span> \[ N = \frac{B}{\sqrt{(1+r)(1+2B)}} \] <small>buried: as Ovuworie</small></div>
+      </div>
+      <ul class="gd-where">
+        <li>\(h\) heat transfer from the jacket to the water, W/m²·K</li>
+        <li>\(k_w\) thermal conductivity of sea water, W/m·K</li>
+        <li>\(k\) thermal conductivity of the seabed, W/m·K</li>
+        <li>\(D_e\) diameter of the cable, m</li>
+        <li>\(Nu_f,\ Nu_n\) Nusselt numbers for flow past a cylinder (Churchill and Bernstein) and for still water (Churchill and Chu)</li>
+        <li>\(H\) depth of the centre over the radius, and \(\alpha = \operatorname{arcosh} H\)</li>
+        <li>\(\theta\) angle from the top of the cable to the seabed</li>
+        <li>\(\varphi\) the same angle, run over the buried part, and \(d\varphi\) a small step of it</li>
+        <li>\(U_j\) heat transfer through the jacket, W/m²·K</li>
+        <li>\(U_s\) heat transfer through jacket and seabed together, W/m²·K</li>
+        <li>\(B,\ B_w\) Biot numbers of the jacket and of the film: \(U_j D_e/2k\) and \(h D_e/2k\)</li>
+        <li>\(r\) \(B/B_w\)</li>
+      </ul>
+      <p class="gd-sub" style="margin-top:16px">The ±320 kV HVDC cable, its two poles 2 m apart, in a sea of 12 °C that moves at 0.1 m/s over a seabed of 0.7 K·m/W:</p>
+      <div class="gd-table-wrap"><table class="gd-table">
+        <thead><tr><th>Ampacity</th><th>1 m of cover</th><th>Half buried</th><th>In the water</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">The tool</th><td data-l="1 m of cover">2,428 A</td><td data-l="Half buried">3,236 A</td><td data-l="In the water">3,345 A</td></tr>
+          <tr><th scope="row">IEC 60287</th><td data-l="1 m of cover">2,427 A</td><td data-l="Half buried">No formula</td><td data-l="In the water">No formula</td></tr>
+          <tr><th scope="row">Carslaw &amp; Jaeger</th><td data-l="1 m of cover">2,426 A</td><td data-l="Half buried">3,305 A</td><td data-l="In the water">3,342 A</td></tr>
+          <tr><th scope="row">Morud &amp; Simonsen</th><td data-l="1 m of cover">2,427 A</td><td data-l="Half buried">3,254 A</td><td data-l="In the water">3,342 A</td></tr>
+          <tr><th scope="row">Ovuworie</th><td data-l="1 m of cover">2,426 A</td><td data-l="Half buried">3,252 A</td><td data-l="In the water">3,342 A</td></tr>
+          <tr><th scope="row">OTC 23033</th><td data-l="1 m of cover">2,426 A</td><td data-l="Half buried">3,263 A</td><td data-l="In the water">3,342 A</td></tr>
+        </tbody>
+      </table></div>
+      <ul class="gd-facts">
+        <li>The formulas come from <a href="https://people.eng.unimelb.edu.au/imarusic/proceedings/16/Morud.pdf" target="_blank" rel="noopener">Morud and Simonsen's paper</a> and, for Ovuworie and OTC 23033, from <a href="https://www.cableizer.com/documentation/U_OHTC/" target="_blank" rel="noopener">Cableizer's documentation</a>. Its page adds the jacket and the film to Ovuworie's buried result, which holds them already, so here they count once.</li>
+        <li>Ovuworie's partly buried formula is taken per metre of buried girth. A separate solution of the seabed agrees with it that way, within 7%.</li>
+        <li>Partly buried or in the water, the formulas rate each cable alone. Poles that touch warm each other, and only the finite elements count it.</li>
+        <li>A three-core cable parts from the formulas inside the jacket. IEC 60287 gives everything between the sheaths and the armour one resistivity, the inner jacket's 2.5 K·m/W, where the finite elements count the filler at 6. The 66 kV array cable, half buried, gets 890 A here and 1,082 to 1,117 A from the formulas.</li>
       </ul>
     </section>
 
@@ -605,6 +675,7 @@
           <tr><th scope="row">IEC 60287, simple layouts</th><td data-l="What">Flat, trefoil, dry soil, ducts, air, a steam pipe, an HVDC pair</td><td data-l="Largest difference">1.0% on current</td></tr>
           <tr><th scope="row">IEC 60287, three-core with steel armour</th><td data-l="What">Sheath and armour losses from fitted formulas</td><td data-l="Largest difference">3.6% on current</td></tr>
           <tr><th scope="row">Gmsh and scikit-fem</th><td data-l="What">Sixteen layouts meshed and solved again by separate code</td><td data-l="Largest difference">0.11% on current</td></tr>
+          <tr><th scope="row">The seabed mapped onto a strip</th><td data-l="What">Rise of a subsea cable's sheath over the sea, buried, partly buried and in the water</td><td data-l="Largest difference">2.2%</td></tr>
           <tr><th scope="row">A three-dimensional solution</th><td data-l="What">Conductor temperature 0 to 4 m from a crossing</td><td data-l="Largest difference">1.5%</td></tr>
           <tr><th scope="row">IEC 60853-1</th><td data-l="What">Rating factor of a daily cycle</td><td data-l="Largest difference">3.8%</td></tr>
         </tbody>

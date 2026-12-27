@@ -5,14 +5,16 @@ import { electric } from './electric.js';
 import { daily, emergency, shortCircuit } from './studies.js';
 import { crossings } from './crossing.js';
 import { iec } from './iec60287.js';
+import { METHODS } from './seabed.js';
 import { fillDoc } from './build.js';
 
 export function run(doc0, say = () => {}) {
   const t0 = performance.now(), doc = fillDoc(doc0), kind = doc.study.kind, S = new Section(doc, say), find = doc.circuits.map(c => c.load.mode === 'amp' && kind !== 'cur');
   // a first guess at the current from the standard makes the first pass a good one
-  let std = null; try { std = iec(doc, { find }); } catch { std = null; }
-  const I0 = doc.circuits.map((c, i) => find[i] ? (std?.ok && std.circuits[i].I > 1 ? std.circuits[i].I : 500) : circuitI(doc, c));
-  S.steady(find, I0, { say }); say('fields'); const rep = S.report(), out = { kind, rep, std, note: S.note, passes: S.passes, nodes: S.F.n, tris: S.F.nt, minAngle: S.F.minAngle, find };
+  let std = null, sea = null; try { std = iec(doc, { find }); } catch { std = null; }
+  if (doc.scene.type === 'subsea') sea = METHODS.map(([by, name]) => { let q = null; try { q = by === 'iec' ? std : iec(doc, { find, by }); } catch { q = null; } return { by, name, ...(q || { ok: false }) }; });
+  const near = std?.ok ? std : sea && sea.find(q => q.ok), I0 = doc.circuits.map((c, i) => find[i] ? (near && near.circuits[i].I > 1 ? near.circuits[i].I : 500) : circuitI(doc, c));
+  S.steady(find, I0, { say }); say('fields'); const rep = S.report(), out = { kind, rep, std, sea, note: S.note, passes: S.passes, nodes: S.F.n, tris: S.F.nt, minAngle: S.F.minAngle, find };
   const el = electric(S); out.el = el.cables; out.cross = crossings(S, rep, find);
   if (kind === 'day') { say('day'); out.day = daily(S, find); out.dayStd = null; }
   if (kind === 'emer') { say('emer'); out.emer = emergency(S, { lf0: +doc.study.lf0, over: +doc.study.over, hours: +doc.study.hours, find: doc.study.find }); }

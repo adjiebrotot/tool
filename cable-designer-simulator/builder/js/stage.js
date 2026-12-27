@@ -25,7 +25,9 @@ export function draw(d, P, V, W, H, o) {
   if (!air && !o.bare) {
     u.push(`<rect y="${S(clamp(g0, 0, H))}" width="${W}" height="${S(clamp(H - g0, 0, H))}" fill="${sea ? C.bed : C.soil}"/>`);
     if (!sea) { let top = 0; [...sc.layers].sort((a, b) => a.d - b.d).forEach((l, i) => { const y0 = clamp(Y(top), 0, H), y1 = clamp(Y(l.d), 0, H); if (y1 > y0) u.push(`<rect y="${S(y0)}" width="${W}" height="${S(y1 - y0)}" fill="${i % 2 ? C.soil : C.soil2}"/>`); v.push(`<path d="M0 ${S(Y(l.d))}H${W}" stroke="${line}" stroke-dasharray="7 5"/>`); top = l.d; }); }
-    v.push(`<path d="M0 ${S(g0)}H${W}" stroke="${fv && o.field === 'T' ? C.ink : C.ink}" stroke-width="2.2"/>`);
+    // the seabed stops at what is half in it
+    const half = !sea ? [] : [...P.filter(k => !k.duct).map(k => [k.x, k.d, k.De / 2]), ...ducts(d).map(q => [q.x, q.d, q.do / 2000]), ...d.parts.flatMap(p => p.type === 'heat' ? [[p.x, p.d, p.dia / 2000 + p.ins / 1000]] : p.type === 'ecc' ? [[p.x, p.d, eccD(p) / 2000]] : [])].filter(q => Math.abs(q[1]) < q[2]).map(([x, z, r]) => [X(x) - Math.sqrt(r * r - z * z) * s, X(x) + Math.sqrt(r * r - z * z) * s]).sort((a, b) => a[0] - b[0]);
+    v.push(`<path d="M0 ${S(g0)}${half.map(q => `H${S(clamp(q[0], 0, W))}M${S(clamp(q[1], 0, W))} ${S(g0)}`).join('')}H${W}" fill="none" stroke="${C.ink}" stroke-width="2.2"/>`);
   }
   if (o.grid && !fv) { const st = gridStep(s), x0 = V.x - W / 2 / s, z0 = V.d - H / 2 / s; let p = ''; for (let x = Math.ceil(x0 / st) * st; X(x) < W; x += st) p += `M${S(X(x))} 0V${H}`; for (let z = Math.ceil(z0 / st) * st; Y(z) < H; z += st) p += `M0 ${S(Y(z))}H${W}`; u.push(`<path d="${p}" stroke="${C.grid}"/>`); }
   // what stands in it
@@ -69,7 +71,11 @@ function dims(d, P, o, X, Y, C, W, H) {
   const c = d.circuits.find(q => q.id === o.sel) || (d.circuits.length === 1 ? d.circuits[0] : null); if (!c) return ''; const ci = d.circuits.indexOf(c), l = P.filter(k => k.ci === ci).sort((a, b) => a.x - b.x || a.d - b.d); if (!l.length) return ''; let out = '';
   let alt = 0; const low = Math.max(...l.map(k => Y(k.d + k.De / 2))), arrow = (x0, y0, x1, y1, t) => { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 16) return ''; const hz = Math.abs(x1 - x0) > Math.abs(y1 - y0), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, w = t.length * 6.8 + 10; const e = hz ? `M${S(x0)} ${S(y0 - 5)}v10M${S(x1)} ${S(y1 - 5)}v10` : `M${S(x0 - 5)} ${S(y0)}h10M${S(x1 - 5)} ${S(y1)}h10`; return `<path d="M${S(x0)} ${S(y0)}L${S(x1)} ${S(y1)}${e}" stroke="${C.ink}" stroke-opacity=".7" fill="none"/>${tag(mx, hz && L < w ? my + 14 + 19 * (alt++ % 2) : my, t, C)}`; };
   if (l.length > 1 && l.length < 10 && c.form !== 'tre') { const flat = l.every(k => Math.abs(k.d - l[0].d) < 1e-4), vert = l.every(k => Math.abs(k.x - l[0].x) < 1e-4); if (flat) for (let i = 1; i < l.length; i++) out += arrow(X(l[i - 1].x), low + 18, X(l[i].x), low + 18, dimText(l[i].x - l[i - 1].x)); else if (vert) { const r = Math.max(...l.map(k => X(k.x + k.De / 2))), z = [...l].sort((a, b) => a.d - b.d); for (let i = 1; i < z.length; i++) out += arrow(r + 26, Y(z[i - 1].d), r + 26, Y(z[i].d), dimText(z[i].d - z[i - 1].d)); } }
-  if (d.scene.type === 'buried' || d.scene.type === 'subsea') { const k = l[l.length - 1], x = X(k.x + k.De / 2) + 58, z = l.reduce((a, q) => a + q.d, 0) / l.length; if (z > 0.02) out += arrow(x, Y(0), x, Y(z), dimText(z)); }
+  if (d.scene.type === 'buried' || d.scene.type === 'subsea') {
+    const k = l[l.length - 1], x = X(k.x + k.De / 2) + 58, z = l.reduce((a, q) => a + q.d, 0) / l.length, top = Math.min(...l.map(q => q.d - q.De / 2)), bot = Math.max(...l.map(q => q.d + q.De / 2));
+    if (d.scene.type === 'subsea' && top < -1e-3) { if (bot > 1e-3) out += arrow(x, Y(0), x, Y(bot), dimText(bot)); else if (bot < -0.02) out += arrow(x, Y(bot), x, Y(0), dimText(-bot)); }   // how far it is sunk in, or how high above
+    else if (z > 0.02) out += arrow(x, Y(0), x, Y(z), dimText(z));
+  }
   return out;
 }
 /* How wide a text is drawn, px. */
@@ -101,7 +107,7 @@ export function createStage(app, host) {
   function bounds() {
     const P = app.P, d = app.d, b = [Infinity, Infinity, -Infinity, -Infinity], add = (x, z, rx, ry = rx) => { b[0] = Math.min(b[0], x - rx); b[1] = Math.min(b[1], z - ry); b[2] = Math.max(b[2], x + rx); b[3] = Math.max(b[3], z + ry); };
     P.forEach(k => add(k.x, k.d, k.De / 2)); d.parts.forEach(p => add(p.x, p.d, Math.max((p.w || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03), Math.max((p.h || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03))); if (d.scene.type === 'tunnel') add(d.scene.tun.x, d.scene.tun.d, d.scene.tun.w / 2 + d.scene.tun.wall, (d.scene.tun.shape === 'rect' ? d.scene.tun.h : d.scene.tun.w) / 2 + d.scene.tun.wall);
-    if (b[0] === Infinity) return [-1, -0.4, 1, 1.6]; if (d.scene.type === 'buried' && b[1] < 6) b[1] = Math.min(b[1], -0.12); if (d.scene.type === 'subsea' && b[1] < 6) b[1] = Math.min(b[1], -0.3); return b;
+    if (b[0] === Infinity) return [-1, -0.4, 1, 1.6]; if (d.scene.type === 'buried' && b[1] < 6) b[1] = Math.min(b[1], -0.12); if (d.scene.type === 'subsea' && b[1] < 6) { b[1] = Math.min(b[1], -0.3); b[3] = Math.max(b[3], 0.15); } return b;
   }
   function frameBox(b, pad = 1.35, most = 20000) { size(); const i = insets(), w = Math.max(60, W - i[0] - i[2]), hh = Math.max(60, H - i[1] - i[3]); V.s = clamp(Math.min(w / Math.max(1e-4, (b[2] - b[0]) * pad), hh / Math.max(1e-4, (b[3] - b[1]) * pad)), 2, most); V.x = (b[0] + b[2]) / 2 - (i[0] + w / 2 - W / 2) / V.s; V.d = (b[1] + b[3]) / 2 - (i[1] + hh / 2 - H / 2) / V.s; draw1(); }
   const fit = () => { const b = bounds(); frameBox([b[0] - 0.04, b[1], b[2] + 0.04, b[3] + 0.04], 1.5, 6000); };

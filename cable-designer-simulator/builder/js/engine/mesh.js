@@ -20,6 +20,14 @@ export function circle(x, y, N, phase = 0.5) {
 }
 /* The same area as the circle, on a polygon of N sides. */
 export const areaFix = N => Math.sqrt((TAU / N) / Math.sin(TAU / N));
+/* The same for a circle that a level line cuts h above its centre, the radius being r: a sample falls on
+   each of the two cuts (s.cut holds their places in the list), with even steps over the arc above and
+   even steps over the arc below. s.fix is the factor for its area. */
+export function cutCircle(x, y, N, h, r) {
+  const t = Math.acos(Math.max(-1, Math.min(1, h / r))), n = Math.max(2, Math.min(N - 2, Math.round(N * t / Math.PI))), s = [], a = 2 * t / n, b = (TAU - 2 * t) / (N - n);
+  for (let i = 0; i < N; i++) { const u = Math.PI / 2 - t + (i <= n ? i * a : n * a + (i - n) * b); s.push([x, y, Math.cos(u), Math.sin(u)]); }
+  s.cut = [0, n]; s.step = Math.max(a, b); s.fix = Math.sqrt(TAU / (n * Math.sin(a) + (N - n) * Math.sin(b))); return s;
+}
 
 const ringOf = (k, j) => k.s.map(([px, py, nx, ny]) => [px + nx * k.r[j], py + ny * k.r[j]]);
 const area2 = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - p[1] * q[0]; } return Math.abs(a); };
@@ -61,7 +69,7 @@ function planar(segs, tol) {
 /* G: { cx, cy, R, stacks, polys: [{pts, reg, h}], segs: [[x1,y1,x2,y2]], strips: [{x,y,w,t,a,reg,m}],
         bg(x,y) -> region }.  o: { g: growth, hmax }.  Returns { p, t, r }: points, triangles, regions. */
 export function makeMesh(G, o = {}) {
-  const g = o.g || 0.22, P = [], C = [], R = G.R, hmax = o.hmax || R / 7;
+  const g = o.g || 0.22, P = [], C = [], R = G.R, hmax = o.hmax || R / 7, key = new Map(), kk = (x, y) => Math.round(x * 1e6) + ',' + Math.round(y * 1e6), cuts = [];
   const add = (x, y) => { P.push(x, y); return P.length / 2 - 1; };
   const chain = (ids, closed) => { for (let i = 1; i < ids.length; i++) C.push([ids[i - 1], ids[i]]); if (closed) C.push([ids[ids.length - 1], ids[0]]); };
 
@@ -95,6 +103,7 @@ export function makeMesh(G, o = {}) {
     const n = k.s.length;
     for (let j = 0; j < k.r.length; j++) {
       const ids = ringOf(k, j).map(q => add(q[0], q[1])); chain(ids, true);
+      if (!j && k.s.cut) { const [b, a] = k.s.cut.map(i => { const v = ids[i], q = [P[2 * v], P[2 * v + 1]]; key.set(kk(...q), v); return q; }); cuts.push([a, b]); }
       if (j < k.r.length - 1) { const m = k.m && k.m[j] || 1; for (let q = 1; q < m; q++) { const u = q / m, r = k.r[j] + (k.r[j + 1] - k.r[j]) * u; for (const [px, py, nx, ny] of k.s) add(px + nx * r, py + ny * r); } }
     }
     const last = k.r.length - 1;
@@ -116,8 +125,10 @@ export function makeMesh(G, o = {}) {
   // straight edges: trenches, layers of soil, the ground, plates
   const src = G.stacks.map(k => source(k, 0)), pseg = [];
   for (const q of G.polys || []) { const n = q.pts.length; let s = Infinity; for (let i = 0; i < n; i++) { const a = q.pts[i], b = q.pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 1e-9) s = Math.min(s, L); pseg.push([a[0], a[1], b[0], b[1]]); } for (let i = 0; i < n; i++) { const a = q.pts[i], b = q.pts[(i + 1) % n]; src.push({ h: q.h || s / 4, d: (x, y) => segDist(x, y, a[0], a[1], b[0], b[1]) }); } }
-  const key = new Map(), kk = (x, y) => Math.round(x * 1e6) + ',' + Math.round(y * 1e6), node = (x, y) => { const k = kk(x, y); let i = key.get(k); if (i === undefined) key.set(k, i = add(x, y)); return i; };
+  const node = (x, y) => { const k = kk(x, y); let i = key.get(k); if (i === undefined) key.set(k, i = add(x, y)); return i; };
   let lines = [...pseg, ...(G.segs || [])];
+  // the seabed stops at what lies half in it, on the two nodes made for that
+  for (const [a, b] of cuts) lines = lines.flatMap(q => Math.abs(q[1] - a[1]) < 1e-9 && Math.abs(q[3] - a[1]) < 1e-9 && q[0] < a[0] && q[2] > b[0] ? [[q[0], q[1], ...a], [...b, q[2], q[3]]] : [q]);
   for (const s of G.strips || []) {
     const c = Math.cos(s.a || 0), t = Math.sin(s.a || 0), n = Math.max(6, Math.round(s.w / s.h)), at = (u, v) => [s.x + c * u - t * v, s.y + t * u + c * v], rows = [], W = s.w / 2, V = s.t / 2;
     const us = Array.from({ length: n + 1 }, (_, i) => -W + s.w * i / n), vs = Array.from({ length: s.m + 1 }, (_, j) => -V * Math.cos(Math.PI * j / s.m)), pin = (l, v) => { let b = 0; l.forEach((q, i) => { if (Math.abs(q - v) < Math.abs(l[b] - v)) b = i; }); if (Math.abs(l[b] - v) < 1e-7) return l[b]; if (b > 0 && b < l.length - 1 && !l.held?.has(l[b])) l[b] = v; else l.push(v); (l.held ||= new Set()).add(v); l.sort((p, q) => p - q); return v; };
@@ -163,7 +174,7 @@ export function makeMesh(G, o = {}) {
   const inside = (k, j, x, y) => {
     if (!k.round) return inPoly(ringPts(k, j), x, y);
     const [cx, cy, nx, ny] = k.s[0], n = k.s.length, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), r = k.r[j];
-    if (d >= r) return false; if (d <= r * Math.cos(Math.PI / n)) return true;
+    if (d >= r) return false; if (k.s.cut) return d <= r * Math.cos(k.s.step / 2) || inPoly(ringPts(k, j), x, y); if (d <= r * Math.cos(Math.PI / n)) return true;
     const st = TAU / n, u = Math.atan2(dy, dx) - Math.atan2(ny, nx), m = (Math.floor(u / st) + 0.5) * st;
     return d * Math.cos(u - m) < r * Math.cos(Math.PI / n);
   };

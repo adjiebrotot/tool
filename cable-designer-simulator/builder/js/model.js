@@ -1,7 +1,7 @@
 /* The document: what a new one holds, how one from a file is made safe, how circuits are
    grouped and taken apart, and which of its inputs a result stands on. */
 
-import { fillDoc, place, formation, PART, CIRCUIT, STUDY, MESH, SCENE } from './engine/build.js';
+import { fillDoc, place, formation, laid, PART, CIRCUIT, STUDY, MESH, SCENE } from './engine/build.js';
 import { fillCable, layers } from './engine/cable.js';
 import { CIRCUIT_F, PART_F, PART_NAME, CROSS_F, CROSS, SCENE_F, STUDY_F, MESH_F, LAYER, cableFields, flat, get, set, hold } from './schema.js';
 
@@ -53,6 +53,11 @@ export function recable(d, c, id) {
   if (b.sys === 'dc') { if (['tre', 'tres'].includes(c.form)) c.form = 'touch'; if (c.form === 'custom' && c.pos) { c.poles = Math.min(2, c.pos.length); c.np = Math.ceil(c.pos.length / c.poles); c.pos.forEach((p, i) => { p.ph = i % c.poles; }); } } else if (a.sys === 'dc' && c.form === 'custom') reform(d, c, 'flat');
 }
 export function shift(c, dx, dy) { if (c.form === 'custom' && c.pos) c.pos.forEach(p => { p.x = +(p.x + dx).toFixed(5); p.d = +(p.d + dy).toFixed(5); }); c.x = +(c.x + dx).toFixed(5); c.d = +(c.d + dy).toFixed(5); }
+/* How a circuit lies in the seabed: 'in', 'part' or 'out' as a whole, the depths of its top and bottom (m),
+   and how much of its height is below the seabed. */
+export function lying(d, c) { const l = spots(d, c), r = layers(cabOf(d, c)).De / 2000, at = l.map(p => laid(p.d, r)), top = Math.min(...l.map(p => p.d)) - r, bot = Math.max(...l.map(p => p.d)) + r; return { at: at.every(q => q === 'in') ? 'in' : at.every(q => q === 'out') ? 'out' : 'part', top, bot, share: bot / (bot - top) }; }
+/* Laid another way: under a metre of seabed, sunk by a share of its height, or resting on it. */
+export function lay(d, c, at, share = 0.5) { const q = lying(d, c); shift(c, 0, at === 'in' ? 1 - q.top : at === 'out' ? -q.bot : share * (q.bot - q.top) - q.bot); }
 /* After a cable is taken out of a custom circuit. */
 export function tidyPos(d, c) { const dc = cabOf(d, c).sys === 'dc', n = c.pos.length; if (dc) c.poles = Math.min(2, n); c.np = Math.max(1, Math.ceil(n / (dc ? c.poles : 3))); }
 /* Several single-core circuits become one. Returns what stops it, or null and does it. */
@@ -74,7 +79,7 @@ export function ungroup(d, cid) {
 export function toScene(d, type) {
   const from = d.scene.type; if (from === type) return; d.scene.type = type; const all = [...d.circuits.map(c => ({ get: () => centre(d, c), by: (x, y) => shift(c, x, y) })), ...d.parts.map(p => ({ get: () => [p.x, p.d], by: (x, y) => { p.x += x; p.d = +(p.d + y).toFixed(4); } }))];
   if (!all.length) return; const at = all.map(o => o.get()), mx = at.reduce((s, p) => s + p[0], 0) / at.length, my = at.reduce((s, p) => s + p[1], 0) / at.length, move = (x, y) => all.forEach(o => o.by(x, y));
-  if (type === 'tunnel') move(d.scene.tun.x - mx, d.scene.tun.d - my); else if (from === 'tunnel') move(0, (type === 'air' ? -1 : 1) - my); else if (type === 'air' && my > 0) move(0, -my - 1); else if (from === 'air' && my < 0) move(0, 1 - my);
+  if (type === 'tunnel') move(d.scene.tun.x - mx, d.scene.tun.d - my); else if (from === 'tunnel') move(0, (type === 'air' ? -1 : 1) - my); else if (type === 'air' && my > (from === 'subsea' ? -0.3 : 0)) move(0, -my - 1); else if (from === 'air' && my < 0 || from === 'subsea' && type === 'buried' && my < 0.3) move(0, 1 - my);
 }
 /* A spot clear of what is there, at the usual depth. */
 export function spare(d, wide = 0.3) {
