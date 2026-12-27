@@ -206,6 +206,8 @@ for (const theme of ['dark', 'light']) {
     check(`${tag}: no list left on the old per-tool classes`, !r.legacy.length, r.legacy.slice(0, 3).join(' | '));
 
     // One mouse open per page and theme.
+    // (a tool that opens on a start dialog has it closed first, the way a reader would)
+    if (await page.locator('[role="dialog"]:visible').count()) await page.keyboard.press('Escape');
     const vis = page.locator('select:visible:not([multiple]):not([disabled]):not([data-native])');
     if (await vis.count()) {
       const s = vis.first();

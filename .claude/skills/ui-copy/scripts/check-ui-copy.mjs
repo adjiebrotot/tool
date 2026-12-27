@@ -101,7 +101,7 @@ function lex(src, line = 1) {
         i++; parts.push(v); out.push({ t: 'tpl', parts, line: at }); continue;
       }
       if (PAIR[c]) { i++; const kids = group(PAIR[c]); out.push({ t: 'grp', v: c, kids, line: at }); continue; }
-      if (c === '/' && (!last || last.t === 'op' && last.v !== '++' && last.v !== '--' || last.t === 'id' && BEFORE_RE.has(last.v))) {
+      if (c === '/' && (!last || last.t === 'op' && last.v !== '++' && last.v !== '--' || last.t === 'id' && BEFORE_RE.has(last.v) && !(out[out.length - 2]?.t === 'op' && /^\??\.$/.test(out[out.length - 2].v)))) {
         let cls = false; i++;
         while (i < src.length && (cls || src[i] !== '/')) { if (src[i] === '\\') i++; else if (src[i] === '[') cls = true; else if (src[i] === ']') cls = false; else if (src[i] === '\n') break; i++; }
         i++; while (/[a-z]/.test(src[i] || '')) i++;
