@@ -248,7 +248,7 @@ ${P[k].map(stepHtml).join('\n')}
             <li>Section (key 3) cuts through a bay and shows how high each live part stands.</li>
             <li>3D (key 4) turns the whole yard. Walk puts you in it at eye height.</li>
             <li>Checks lists every clearance, fire and rating finding against IEC 61936-1. Fix it, or accept it with a reason that prints on the drawing.</li>
-            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and a CSV schedule.</li>
+            <li>Export gives SVG, PNG, PDF or DXF sheets, a GLB 3D model and the reports: the schedule, the lightning protection report and a fact sheet.</li>
           </ul>
           <p style="margin-top:14px"><a href="../">Everything the Designer can do</a></p>
         </div>
