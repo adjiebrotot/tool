@@ -517,12 +517,19 @@ layout is solved. The facts and the pictures are worked out in `builder/js/repor
    circuit, crossings (each only when it ran) · electric field · IEC 60287, or the published formulas for a cable at sea.
 3. **Assumptions.** Only what this layout rests on: one soil or its dry zone, the ground surface, wind and sun, the water, circuits
    out of service, how a given load, a day, an overload or a fault is read.
-4. **Input Data.** Each cable design drawn in section with its layers · the circuits, the layout, the position of each cable · the
-   surroundings, soil layers, components, crossings · the day, the overload or the fault.
+4. **Input Data.** With several designs, a table that sets them side by side, and one each for the data of the AC and the DC
+   cables · each design with its layers cut back, in isometric view on a transparent ground (`cable3d.js`, the editor's own 3D
+   model; the flat section where three.js or WebGL is missing), over the table of its layers · the circuits, the layout, the
+   position of each cable · the surroundings, soil layers, components, crossings · the day, the overload or the fault.
 5. **Results.** Key figures · the study that was asked for · what each circuit can carry and which conductor or jacket sets it ·
    temperatures · where the heat arises, resistances and loss factors · screens and sheaths · crossings · beside IEC 60287, with
    its thermal resistances, and beside the formulas for the sea · how the ground moves the ampacity (by IEC 60287, where its
    formulas hold) · electric field · magnetic field · other metal and enclosed air.
+
+Many cables and systems at once: every design, circuit and crossing has a name of its own (a blank one a number, a repeated
+one "(2)"), more than eight cables are labelled circuit by circuit, and past three or four circuits what a list would say of
+each goes into a table with one row a circuit. The runs under "Several cable designs and systems at once" in
+`_ref/report-check/cable-study-report.mjs` hold it to that, up to all 19 designs in one layout.
 
 Sources: IEC 60287-1-1 and 2-1 where their formulas are used, 60287-3-3 with a crossing, 60853-2 with an overload, 60949 with
 a fault, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.

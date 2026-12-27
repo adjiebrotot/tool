@@ -1,9 +1,8 @@
 /* What the Cable Study Report is written from: the facts of the run on screen in plain numbers, and its
    pictures. Loaded on the click (app.js); the words are in ../../report.js. */
 
-import { layoutPic, fieldPic, sectionPic, chart, lossPic, planPic, boundsOf, viewOf, layerList, W } from './drawn.js';
-import { labelName } from '../stage.js';
-import { ducts, laid, phaseName, eccD } from '../engine/build.js';
+import { layoutPic, fieldPic, camera, isoPic, sectionPic, chart, lossPic, planPic, boundsOf, viewOf, layerList, W } from './drawn.js';
+import { ducts, laid, phaseName, cableName, eccD } from '../engine/build.js';
 import { layerR20, u0 } from '../engine/cable.js';
 import { CONDUCTOR, INSULATION, JACKET, r20, ksKp } from '../engine/materials.js';
 import { waterFilm } from '../engine/thermal.js';
@@ -13,20 +12,31 @@ import { PART_F, PART_NAME, CROSS_F, partStd, get, flat } from '../schema.js';
 const tick = () => new Promise(r => setTimeout(r, 0));   // (between pictures, so the dialog's bar moves)
 const top = (a, f) => a.reduce((m, q, i) => f(q) > f(a[m]) ? i : m, 0), uniq = a => [...new Set(a)];
 
-// The design, with a name for a crossing that has none
-const drawnUp = app => { const d = JSON.parse(JSON.stringify(app.d)); d.crossings.forEach((x, i) => { x.name = (x.name || '').trim() || 'Crossing ' + (i + 1); }); return d; };
+// The design, with a name of its own for every cable, circuit and crossing: the words have nothing else to tell them by
+const drawnUp = app => { const d = JSON.parse(JSON.stringify(app.d)); const by = [...new Set([...d.circuits.map(c => c.cable), ...d.cables.map(c => c.id)])]; own([...d.cables].sort((a, b) => by.indexOf(a.id) - by.indexOf(b.id)), 'Cable'); own(d.circuits, 'Circuit'); own(d.crossings, 'Crossing'); return d; };
+function own(list, base) {
+  const used = new Set(), free = (n, i) => { let s = n; while (used.has(s)) s = `${n} (${i++})`; used.add(s); return s; };
+  // (a word that would not fit on a line of the page is cut)
+  for (const q of list) { q.name = (q.name || '').replace(/\s+/g, ' ').trim().replace(/[^\s/-]{29,}/g, w => w.slice(0, 27) + '…'); if (q.name) q.name = free(q.name, 2); } list.forEach((q, i) => { if (!q.name) q.name = free(base + ' ' + (i + 1), 2); });
+}
+/* What a cable is called in a picture: its circuit, short enough to stand beside it, and its phase. Two circuits never
+   share a short name. */
+function tagger(d, P) {
+  const names = d.circuits.map(c => c.name), cut = (s, n) => { if (s.length <= n) return s; const t = s.slice(0, n), i = t.lastIndexOf(' '); return (i > n * 0.6 ? t.slice(0, i) : t).trim() + '…'; };
+  return n => { const s = names.map(q => cut(q, n)), short = s.map((q, i) => s.indexOf(q) === i && s.lastIndexOf(q) === i ? q : cut(names[i], n - 4) + ' [' + (i + 1) + ']'); return (i, bare) => { const c = d.circuits[P[i].ci], ph = bare ? '' : phaseName(P[i]), own = P.filter(q => q.ci === P[i].ci); return own.length > 1 && !bare ? (d.circuits.length > 1 || !ph ? short[P[i].ci] + ' ' : '') + ph + (c.np > 1 ? P[i].g + 1 : '') : short[P[i].ci]; }; };
+}
 
 /* ---- The facts ---- */
 export function facts(app) {
-  const o = app.res.out, d = drawnUp(app), P = app.P, K = o.rep.cables, s = d.scene, st = d.study, on = i => !!(o.rep.circuits[i] && o.rep.circuits[i].on);
+  const o = app.res.out, d = drawnUp(app), named = new Map(app.P.map(k => [k.c.id, { ...k.c, name: d.cables.find(q => q.id === k.c.id).name }])), P = app.P.map(k => ({ ...k, c: named.get(k.c.id) })), K = o.rep.cables, s = d.scene, st = d.study, on = i => !!(o.rep.circuits[i] && o.rep.circuits[i].on);
   const f = { name: d.name.trim(), kind: o.kind, type: s.type, scene: s, study: st, amb: o.amb, unsettled: !!o.note };
 
   // The circuits in service, each with what its cables do
-  const cable = i => { const k = K[i], c = d.circuits[P[i].ci], own = P.filter(q => q.ci === P[i].ci), mates = own.filter(q => q.ph === P[i].ph), multi = P[i].c.cores > 1; return { i, ci: P[i].ci, name: k.name, label: labelName(d, P[i]), circuit: c.name || 'Circuit ' + (P[i].ci + 1), alone: own.length === 1, multi, ph: phaseName(P[i]), nth: mates.length > 1 ? mates.indexOf(P[i]) + 1 : 0, dc: P[i].c.sys === 'dc', x: P[i].x, d: P[i].d, De: P[i].De, lie: laid(P[i].d, P[i].De / 2), inDuct: P[i].duct, on: on(P[i].ci), ...pick(k, ['Tc', 'Ts', 'Tj', 'Wc', 'Wd', 'Ws', 'Wa', 'W', 'Rac', 'Rdc', 'l1', 'l2', 'I', 'C', 'E', 'lim']), sh: k.sh, el: o.el[i] }; };
+  const cable = i => { const k = K[i], c = d.circuits[P[i].ci], own = P.filter(q => q.ci === P[i].ci), mates = own.filter(q => q.ph === P[i].ph), multi = P[i].c.cores > 1; return { i, ci: P[i].ci, name: cableName(d, P[i]), circuit: c.name, alone: own.length === 1, multi, ph: phaseName(P[i]), nth: mates.length > 1 ? mates.indexOf(P[i]) + 1 : 0, dc: P[i].c.sys === 'dc', x: P[i].x, d: P[i].d, De: P[i].De, lie: laid(P[i].d, P[i].De / 2), inDuct: P[i].duct, on: on(P[i].ci), ...pick(k, ['Tc', 'Ts', 'Tj', 'Wc', 'Wd', 'Ws', 'Wa', 'W', 'Rac', 'Rdc', 'l1', 'l2', 'I', 'C', 'E', 'lim']), sh: k.sh, el: o.el[i] }; };
   f.cables = P.map((_, i) => cable(i));
   f.circuits = d.circuits.map((c, ci) => {
     const r = o.rep.circuits[ci], own = f.cables.filter(k => k.ci === ci); if (!r || !own.length) return null; const p0 = P[own[0].i], find = o.find[ci], If = o.day ? o.day.I[ci] : r.I, cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, limited = r.limit && K[r.limit.i], x = own.map(k => k.x), z = own.map(k => k.d);
-    const q = { ci, id: c.id, name: c.name || 'Circuit ' + (ci + 1), on: !!c.on, find, dc: p0.c.sys === 'dc', multi: p0.c.cores > 1, design: p0.c, U: p0.c.U, np: Math.max(1, c.np | 0), n: own.length, form: c.form, bond: c.bond, minor: c.minor, share: c.share, order: c.order, load: c.load, lf: c.lf, curve: c.curve && c.curve.length === 24 ? c.curve : null, cables: own };
+    const q = { ci, id: c.id, name: c.name, on: !!c.on, find, dc: p0.c.sys === 'dc', multi: p0.c.cores > 1, design: p0.c, U: p0.c.U, np: Math.max(1, c.np | 0), n: own.length, form: c.form, bond: c.bond, minor: c.minor, share: c.share, order: c.order, load: c.load, lf: c.lf, curve: c.curve && c.curve.length === 24 ? c.curve : null, cables: own };
     // Where the cables really lie, once ducts have taken them
     q.near = own.length > 1 ? own.map(k => Math.min(...own.filter(z => z !== k).map(z => Math.hypot(z.x - k.x, z.d - k.d)))) : []; q.gap = q.near.length ? Math.min(...q.near) : 0; q.even = q.near.length > 0 && Math.max(...q.near) - q.gap < 5e-4; q.touch = q.gap > 0 && q.gap < p0.De * 1.004;
     q.top = Math.min(...z); q.bot = Math.max(...z); q.mid = z.reduce((a, b) => a + b, 0) / z.length; q.wide = Math.max(...x) - Math.min(...x); q.lies = uniq(own.map(k => k.lie)); q.ducted = own.filter(k => k.inDuct).length; if (!c.on) return q;
@@ -90,21 +100,25 @@ function vary(d, o, f) {
 /* ---- The pictures ---- */
 export async function cableStudy(app, input, at = () => {}) {
   const R = ToolReport.words, { f, d, P, o } = facts(app), field = app.field, pics = {}, all = 6 + f.designs.length; let done = 0; const next = () => { at(++done / all); return tick(); };
-  const warm = (k, i) => f.cables[i].on ? [labelName(d, k), f.cables[i].Tc.toFixed(1) + ' °C'] : labelName(d, k), b = boundsOf(d, P), dry = f.dried && !f.day ? f.scene.tCrit : 0;
+  const b = boundsOf(d, P), dry = f.dried && !f.day ? f.scene.tCrit : 0, tag = tagger(d, P); f.byCircuit = P.length > 8 && d.circuits.length > 1;
+  /* A label for every cable, or of many only one for each circuit: at its middle cable, or at the one with the most.
+     of(i): the reading of cable i, most(i): what the one is picked by */
+  const near = tag(f.byCircuit ? 24 : 15), mid = i => { const c = f.circuits.find(q => q.ci === P[i].ci); return -Math.hypot(P[i].x - c.cables.reduce((a, q) => a + q.x, 0) / c.n, 0.2 * (P[i].d - c.top)); }, one = most => P.map((k, i) => P.every((q, j) => q.ci !== k.ci || most(j) < most(i) - 1e-9 || (j >= i && most(j) <= most(i) + 1e-9)));
+  const label = (of, most = mid) => { const pick = f.byCircuit && one(most); return (k, i) => { if (pick && !pick[i]) return ''; const t = near(i, f.byCircuit), v = of && f.cables[i].on ? of(i) : ''; return v ? [t, v] : t; }; };
   // (a day has no one temperature: the picture is of the hour its hottest conductor peaks)
   if (f.day) { const q = f.day.T.reduce((m, z) => Math.max(...z.T) > Math.max(...m.T) ? z : m), j = q.T.indexOf(Math.max(...q.T)); f.hour = j * 24 / f.day.NT; }
-  const say = f.day ? (k, i) => { const q = f.day.T.filter(z => z.i === i), j = Math.round(f.hour * f.day.NT / 24); return f.cables[i].on && q.length ? [labelName(d, k), Math.max(...q.map(z => z.T[j])).toFixed(1) + ' °C'] : labelName(d, k); } : warm, paint = f.day ? { hour: f.hour } : {};
+  const now = i => { if (!f.day) return f.cables[i].Tc; const q = f.day.T.filter(z => z.i === i), j = Math.round(f.hour * f.day.NT / 24); return q.length ? Math.max(...q.map(z => z.T[j])) : NaN; }, say = label(i => Number.isFinite(now(i)) ? now(i).toFixed(1) + ' °C' : '', i => f.cables[i].on && Number.isFinite(now(i)) ? now(i) : mid(i)), paint = f.day ? { hour: f.hour } : {};
   const cover = viewOf(b, 760, 350, 350, 1.3); pics.cover = await fieldPic(field, d, P, 'T', () => '', { view: cover, legend: false, dry, paint }); await next();
-  pics.layout = layoutPic(R, d, P); await next();
-  pics.sections = []; for (const q of f.designs) { pics.sections.push(sectionPic(R, q.c, q.L)); await next(); }
+  pics.layout = layoutPic(R, d, P, label()); await next();
+  pics.cables = []; const cam = await camera(); f.solid = !!cam; for (const q of f.designs) { pics.cables.push(cam ? isoPic(R, cam, q.c, q.L, f.designs.length > 1) : sectionPic(R, q.c, q.L)); await next(); } if (cam) cam.close();
   pics.T = await fieldPic(field, d, P, 'T', say, { dry, paint }); await next();
-  if (f.mag && f.live.some(k => k.I > 0)) { const v = viewOf(b, W, 300, 420, 2); pics.B = await fieldPic(field, d, P, 'B', (k, i) => f.cables[i].on ? [labelName(d, k), Math.round(f.cables[i].I).toLocaleString('en-US') + ' A'] : labelName(d, k), { view: v, rms: !f.mag.dc }); } await next();
-  if (f.loss.all > 0.01) pics.loss = lossPic(R, f.live.map(k => ({ name: k.label, ...pick(k, ['Wc', 'Wd', 'Ws', 'Wa']), W: k.Wc + k.Wd + k.Ws + k.Wa })));
+  if (f.mag && f.live.some(k => k.I > 0)) { const v = viewOf(b, W, 300, 420, 2); pics.B = await fieldPic(field, d, P, 'B', label(i => Math.round(f.byCircuit ? o.rep.circuits[P[i].ci].I : f.cables[i].I).toLocaleString('en-US') + ' A'), { view: v, rms: !f.mag.dc }); } await next();
+  const long = tag(24); if (f.loss.all > 0.01) pics.loss = lossPic(R, f.live.map(k => ({ name: long(k.i), ...pick(k, ['Wc', 'Wd', 'Ws', 'Wa']), W: k.Wc + k.Wd + k.Ws + k.Wa })));
   if (f.mag && f.mag.top > 0) pics.mag = chart(R, { x: 'Across the route, m', y: 'Magnetic flux density, µT', h: 240, zero: true, series: [{ name: 'Flux density', x: f.mag.X, y: f.mag.B }], marks: f.mag.lim ? [{ y: f.mag.lim, name: 'Limit' }] : [] });
-  const E = f.live.filter(k => k.el && k.el.prof && k.el.max > 0); if (E.length) { const k = E[top(E, q => q.el.max)]; f.eHot = k.i; pics.E = chart(R, { x: 'Distance from the centre of the core, mm', y: 'Electric field, kV/mm', h: 230, zero: true, series: [{ name: k.label, x: k.el.prof.map(q => q[0]), y: k.el.prof.map(q => q[1]) }], marks: k.lim.E ? [{ y: k.lim.E, name: 'Limit' }] : [] }); }
-  const few = l => l.slice().sort((a, b) => Math.max(...b.T) - Math.max(...a.T)).slice(0, 8), nm = i => labelName(d, P[i]), last = (T, x) => x.map((_, j) => T[j]);
-  if (f.day) { const x = Array.from({ length: f.day.NT + 1 }, (_, i) => i * 24 / f.day.NT), one = few(f.day.T.filter((z, i) => f.day.T.findIndex(y => y.i === z.i) === i && f.cables[z.i].on)), lims = uniq(one.map(z => z.lim)); f.dayDrawn = one.length; pics.day = chart(R, { x: 'Hour of the day', y: 'Conductor temperature, °C', sx: 3, span: 10, series: one.map(z => ({ name: nm(z.i), x, y: x.map((_, j) => z.T[j % f.day.NT]) })), marks: lims.map(v => ({ y: v, name: 'Limit' })) }); const L = f.on.filter(c => !c.stuck).slice(0, 8); if (L.length) pics.load = chart(R, { x: 'Hour of the day', y: 'Load, A', sx: 3, h: 210, zero: true, series: L.map(c => ({ name: c.name.slice(0, 40), x, y: x.map((_, j) => c.peak[j % f.day.NT] * c.I) })) }); }
-  if (f.emer && f.emer.one.length) { const q = f.emer, end = q.hours ? q.hours * (q.find === 'time' ? 1.6 : 1) : q.t[q.t.length - 1] / 3600, days = end > 72, u = days ? 24 : 1, x = q.t.map(t => t / 3600 / u), cut = Math.max(2, x.findIndex(v => v * u >= end * 0.9999) + 1 || x.length), one = few(q.one.filter(z => f.cables[z.i].on)); f.emerDrawn = one.length; pics.emer = chart(R, { x: days ? 'Days of overload' : 'Hours of overload', y: 'Conductor temperature, °C', span: 10, series: one.map(z => ({ name: nm(z.i), x: x.slice(0, cut), y: last(z.T, x.slice(0, cut)) })), marks: [...uniq(one.map(z => z.lim)).map(v => ({ y: v, name: 'Emergency limit' })), ...(q.find === 'time' && q.hours ? [{ x: q.hours / u, name: '' }] : [])] }); }
-  if (f.cross) { pics.plan = planPic(R, d, P); const one = f.cross.cables.slice().sort((a, b) => b.peak - a.peak).slice(0, 8); f.crossDrawn = one.length; if (one.length) pics.route = chart(R, { x: 'Along the route, m', y: 'Conductor temperature, °C', span: 5, series: one.map(q => ({ name: nm(q.i), x: q.z, y: q.T })), marks: [...uniq(one.map(q => q.lim)).map(v => ({ y: v, name: 'Limit' })), ...f.cross.on.map(x => ({ x: x.z, name: '' }))] }); }
+  const E = f.live.filter(k => k.el && k.el.prof && k.el.max > 0); if (E.length) { const k = E[top(E, q => q.el.max)]; f.eHot = k.i; pics.E = chart(R, { x: 'Distance from the centre of the core, mm', y: 'Electric field, kV/mm', h: 230, zero: true, series: [{ name: long(k.i), x: k.el.prof.map(q => q[0]), y: k.el.prof.map(q => q[1]) }], marks: k.lim.E ? [{ y: k.lim.E, name: 'Limit' }] : [] }); }
+  const few = l => l.slice().sort((a, b) => Math.max(...b.T) - Math.max(...a.T)).slice(0, 8), last = (T, x) => x.map((_, j) => T[j]);
+  if (f.day) { const x = Array.from({ length: f.day.NT + 1 }, (_, i) => i * 24 / f.day.NT), one = few(f.day.T.filter((z, i) => f.day.T.findIndex(y => y.i === z.i) === i && f.cables[z.i].on)), lims = uniq(one.map(z => z.lim)); f.dayDrawn = one.length; pics.day = chart(R, { x: 'Hour of the day', y: 'Conductor temperature, °C', sx: 3, span: 10, series: one.map(z => ({ name: long(z.i), x, y: x.map((_, j) => z.T[j % f.day.NT]) })), marks: lims.map(v => ({ y: v, name: 'Limit' })) }); const L = f.on.filter(c => !c.stuck).slice(0, 8); if (L.length) pics.load = chart(R, { x: 'Hour of the day', y: 'Load, A', sx: 3, h: 210, zero: true, series: L.map(c => ({ name: c.name.slice(0, 40), x, y: x.map((_, j) => c.peak[j % f.day.NT] * c.I) })) }); }
+  if (f.emer && f.emer.one.length) { const q = f.emer, end = q.hours ? q.hours * (q.find === 'time' ? 1.6 : 1) : q.t[q.t.length - 1] / 3600, days = end > 72, u = days ? 24 : 1, x = q.t.map(t => t / 3600 / u), cut = Math.max(2, x.findIndex(v => v * u >= end * 0.9999) + 1 || x.length), one = few(q.one.filter(z => f.cables[z.i].on)); f.emerDrawn = one.length; pics.emer = chart(R, { x: days ? 'Days of overload' : 'Hours of overload', y: 'Conductor temperature, °C', span: 10, series: one.map(z => ({ name: long(z.i), x: x.slice(0, cut), y: last(z.T, x.slice(0, cut)) })), marks: [...uniq(one.map(z => z.lim)).map(v => ({ y: v, name: 'Emergency limit' })), ...(q.find === 'time' && q.hours ? [{ x: q.hours / u, name: '' }] : [])] }); }
+  if (f.cross) { pics.plan = planPic(R, d, P); const one = f.cross.cables.slice().sort((a, b) => b.peak - a.peak).slice(0, 8); f.crossDrawn = one.length; if (one.length) pics.route = chart(R, { x: 'Along the route, m', y: 'Conductor temperature, °C', span: 5, series: one.map(q => ({ name: long(q.i), x: q.z, y: q.T })), marks: [...uniq(one.map(q => q.lim)).map(v => ({ y: v, name: 'Limit' })), ...f.cross.on.map(x => ({ x: x.z, name: '' }))] }); }
   await next(); input.f = f; input.pics = pics;
 }

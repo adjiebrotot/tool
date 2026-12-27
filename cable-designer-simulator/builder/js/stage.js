@@ -81,17 +81,19 @@ function dims(d, P, o, X, Y, C, W, H) {
 /* How wide a text is drawn, px. */
 let ruler = null; const wide = (t, font) => { ruler ||= document.createElement('canvas').getContext('2d'); ruler.font = font; return ruler.measureText(t).width; };
 const tag = (x, y, t, C) => { const w = Math.ceil(wide(t, "11.5px 'DM Sans'")) + 11; return `<rect x="${S(x - w / 2)}" y="${S(y - 9)}" width="${S(w)}" height="18" rx="5" fill="${C.halo}" fill-opacity=".92"/><text x="${S(x)}" y="${S(y + 4)}" text-anchor="middle" font-size="11.5" ${mono} fill="${C.ink}">${esc(t)}</text>`; };
-/* A label by every cable, kept clear of the cables and of each other. */
+/* A label by every cable, kept clear of the cables and of each other. o.frame: and inside the picture, for one that is printed. */
 function labels(d, P, o, X, Y, s, C, W, H) {
-  if (!o.label) return ''; const put = [], out = [], blocks = P.map(k => [X(k.x) - k.De / 2 * s, Y(k.d) - k.De / 2 * s, X(k.x) + k.De / 2 * s, Y(k.d) + k.De / 2 * s]), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  if (!o.label) return ''; const put = [], out = [], lines = [], blocks = P.map(k => [X(k.x) - k.De / 2 * s, Y(k.d) - k.De / 2 * s, X(k.x) + k.De / 2 * s, Y(k.d) + k.De / 2 * s]), hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   P.forEach((k, i) => {
     const t = o.label(k, i); if (!t) return; const x = X(k.x), y = Y(k.d), r = k.De / 2 * s; if (x < -50 || x > W + 50 || y < -50 || y > H + 50) return; const [a, b] = Array.isArray(t) ? t : [t, ''], w = Math.ceil(wide(a, "700 12px 'DM Sans'") + (b ? wide(b, "500 12px 'DM Mono'") + 5 : 0)) + 13, hh = 20;
     const mates = P.filter(q => q.ci === k.ci && q.g === k.g), mx = mates.reduce((q, z) => q + z.x, 0) / mates.length, my = mates.reduce((q, z) => q + z.d, 0) / mates.length, dx = k.x - mx, dy = k.d - my, g = 6, up = [x - w / 2, y - r - g - hh], dn = [x - w / 2, y + r + g], lf = [x - r - g - w, y - hh / 2], rt = [x + r + g, y - hh / 2], order = Math.abs(dy) > 1e-6 && Math.abs(dx) > 1e-6 ? (dx < 0 ? [lf, dn, up, rt] : [rt, dn, up, lf]) : Math.abs(dy) > 1e-6 && Math.abs(dx) < 1e-6 && mates.every(q => Math.abs(q.x - k.x) < 1e-6) ? [lf, rt, up, dn] : dy > 1e-6 ? [dn, rt, lf, up] : [up, dn, lf, rt];
-    for (let j = 1; j < 5; j++) order.push([up[0], up[1] - j * 23], [dn[0], dn[1] + j * 23]);
+    for (let j = 1; j < (o.frame ? 9 : 5); j++) order.push([up[0], up[1] - j * 23], [dn[0], dn[1] + j * 23]);
+    if (o.frame) { for (const p of order) p[0] = Math.max(3, Math.min(W - w - 3, p[0])); const all = order.splice(0); order.push(...all.filter(p => p[1] > 2 && p[1] + hh < H - 2 && !hit([p[0], p[1], p[0] + w, p[1] + hh], blocks[i]))); if (!order.length) order.push(all[0]); }
     const own = blocks[i], at = order.find(p => { const b = [p[0], p[1], p[0] + w, p[1] + hh]; return !put.some(q => hit(b, q)) && !blocks.some(q => q !== own && hit(b, q)); }) || order[0], far = Math.abs(at[1] - up[1]) > 24 && Math.abs(at[1] - dn[1]) > 24 && at[0] === up[0]; put.push([at[0] - 2, at[1] - 1, at[0] + w + 2, at[1] + hh + 1]);
-    out.push(`${far ? `<path d="M${S(x)} ${S(at[1] < y ? at[1] + hh : at[1])}L${S(x)} ${S(at[1] < y ? y - r : y + r)}" stroke="${C.ink}" stroke-opacity=".6"/>` : ''}<g class="cds-tag"><rect x="${S(at[0])}" y="${S(at[1])}" width="${S(w)}" height="${hh}" rx="6" fill="${C.halo}" fill-opacity=".94" stroke="${C.line}" stroke-opacity=".35"/><text x="${S(at[0] + 6)}" y="${S(at[1] + 14)}" font-size="12" font-weight="700" fill="${C.ink}">${esc(a)}${b ? `<tspan dx="5" ${mono} font-weight="500">${esc(b)}</tspan>` : ''}</text></g>`);
+    if (far) (o.frame ? lines : out).push(`<path d="M${S(x)} ${S(at[1] < y ? at[1] + hh : at[1])}L${S(x)} ${S(at[1] < y ? y - r : y + r)}" stroke="${C.ink}" stroke-opacity=".6"/>`);
+    out.push(`<g class="cds-tag"><rect x="${S(at[0])}" y="${S(at[1])}" width="${S(w)}" height="${hh}" rx="6" fill="${C.halo}" fill-opacity=".94" stroke="${C.line}" stroke-opacity=".35"/><text x="${S(at[0] + 6)}" y="${S(at[1] + 14)}" font-size="12" font-weight="700" fill="${C.ink}">${esc(a)}${b ? `<tspan dx="5" ${mono} font-weight="500">${esc(b)}</tspan>` : ''}</text></g>`);
   });
-  return out.join('');
+  return lines.join('') + out.join('');
 }
 
 /* ---- The stage ---- */
