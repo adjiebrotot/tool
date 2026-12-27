@@ -82,7 +82,7 @@ select.tb-control { font-weight:500; border-radius:var(--radius-sm); --sel-pad:2
 .btn:hover { transform:translate(-1px,-1px); box-shadow:var(--sticker-hover); }
 .btn:active { transform:translate(1px,1px); box-shadow:0 0 0 transparent; }
 .btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.btn-primary { background:var(--accent); color:var(--text-inv); box-shadow:var(--sticker-accent); }
+.btn-primary { border:none; background:var(--accent); color:var(--text-inv); box-shadow:var(--sticker-accent); }
 .btn-primary:hover { box-shadow:var(--sticker-accent-hover); }
 .btn .ico { width:15px; height:15px; }
 .dirty-dot { width:7px; height:7px; background:var(--negative-em); border-radius:50%;

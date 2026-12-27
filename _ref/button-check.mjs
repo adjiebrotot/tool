@@ -27,17 +27,23 @@
 //
 //   7. A sticky control card ends on screen at first load, so the button its
 //      form leads to (Simulate, Load, Reset) is visible before any scroll.
+//   8. ONE FILLED BUTTON. Every .btn-primary wears the shared offset shadow and no
+//      border, and a worded button filled with the accent is a .btn-primary, not a
+//      class of the tool's own.
+//   9. A RING OR A SHADOW, NEVER BOTH. A run button that is out of date (.needs-run)
+//      has shared.css's ring in place of its offset shadow, and no outline. Tried on
+//      every .btn-primary in both themes, and no other stylesheet may style it.
 //
 // and, for Finance vs Cash's editor:
 //
-//   8. Done is on screen with the panel scrolled to the middle of the form,
+//  10. Done is on screen with the panel scrolled to the middle of the form,
 //      on a desktop and on a phone.
-//   9. An edit survives every way out (Done, ✕, Esc), and there is no
+//  11. An edit survives every way out (Done, ✕, Esc), and there is no
 //      "close without saving" control left to hit by mistake.
 //
 // Run: node _ref/button-check.mjs            (ONLY=<path fragment> for one page)
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
-import { readdirSync, statSync, createReadStream, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, createReadStream, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, extname, normalize } from 'node:path';
@@ -140,6 +146,58 @@ const READ = () => {
   });
 };
 
+/* Filled buttons, at rest and out of date, in both themes. The wanted shadows are read from the
+   page's own tokens, so a new palette needs no change here. */
+const FILLED = () => {
+  const still = document.createElement('style'), probe = document.createElement('i'), out = { rest: [], ring: [], own: [] };
+  still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+  document.head.append(still); document.body.append(probe);
+  const value = (k, v) => { probe.style[k] = v; return getComputedStyle(probe)[k]; };
+  const was = document.body.classList.contains('light');
+  const name = el => (el.id ? '#' + el.id : '.' + [...el.classList].join('.')) + ' "' + el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '"';
+  for (const light of [true, false]) {
+    document.body.classList.toggle('light', light);
+    const theme = light ? ' (light)' : ' (dark)';
+    const sticker = value('boxShadow', 'var(--sticker-accent)'), accent = value('backgroundColor', 'var(--accent)');
+    const ring = value('boxShadow', '0 0 0 2px var(--card-bg), 0 0 0 4px var(--accent2)');
+    for (const el of document.querySelectorAll('button, a[class*=btn], [role=button]')) {
+      const cs = getComputedStyle(el);
+      if (!el.classList.contains('btn-primary')) {
+        // A chosen tab, pill or option is filled too: that says "on", not "press me".
+        const chosen = el.matches('.active, .on, .is-on, [aria-selected=true], [aria-pressed=true], [aria-current]');
+        if (!chosen && !el.closest('[class*="tour-"]') && /[a-z]{2}/i.test(el.textContent) &&
+            cs.backgroundColor === accent && cs.boxShadow !== sticker) out.own.push(name(el) + theme);
+        continue;
+      }
+      const due = el.classList.contains('needs-run');
+      el.classList.remove('needs-run');
+      if (cs.boxShadow !== sticker || cs.outlineStyle !== 'none' || parseFloat(cs.borderTopWidth)) out.rest.push(name(el) + theme);
+      el.classList.add('needs-run');
+      if (cs.boxShadow !== ring || cs.outlineStyle !== 'none') out.ring.push(name(el) + theme);
+      el.classList.toggle('needs-run', due);
+    }
+  }
+  document.body.classList.toggle('light', was); probe.remove(); still.remove();
+  return out;
+};
+
+/* Every rule that styles a .needs-run itself (not one that only looks for it, such as
+   .btn-row:has(.needs-run) .stale-note), in a stylesheet or a page's <style>. */
+function ringCopies(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith('.') || ['node_modules', '_ref', 'logos', 'assets', '_audit', 'audit'].includes(name)) continue;
+    const p = join(dir, name), rel = relative(ROOT, p);
+    if (statSync(p).isDirectory()) { ringCopies(p, out); continue; }
+    if (!/\.(css|html)$/.test(name) || rel === 'shared.css' || !rel.includes(ONLY)) continue;
+    const css = readFileSync(p, 'utf8');
+    if (!css.includes('.needs-run')) continue;
+    for (const [, sel] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*\}/g))
+      if (sel.split(',').some(s => s.replace(/\([^()]*\)/g, '').trim().split(/[\s>+~]+/).pop().includes('.needs-run')))
+        out.push(rel + ': ' + sel.trim().split('\n').pop().trim());
+  }
+  return out;
+}
+
 const CLOSE_NAME  = /\b(close|dismiss|tutup)\b/i;
 const DELETE_NAME = /\b(remove|delete|hapus|discard)\b|\bclear (all|the)\b|^clear$/i;
 const DUP_NAME    = /\b(duplicate|duplikat)\b|copy this (scenario|portfolio)/i;
@@ -205,10 +263,20 @@ for (const file of list) {
     .filter(d => d > 1));
   check(rel + ': a sticky control card ends on screen at first load', hang.length === 0,
     hang.length ? 'bottom hangs ' + hang.join(', ') + 'px under the fold' : '');
+  // 8 and 9. One filled button, and a ring or a shadow, never both.
+  const filled = await page.evaluate(FILLED);
+  report('a .btn-primary has the shared offset shadow, no border and no outline', filled.rest);
+  report('a worded button filled with the accent is a .btn-primary', filled.own);
+  report('out of date (.needs-run), the ring takes the place of the shadow', filled.ring);
   check(rel + ': no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
   await page.close();
 }
 await ctx.close();
+{
+  console.log('\nstylesheets');
+  const copies = ringCopies(ROOT);
+  check('only shared.css styles .needs-run', copies.length === 0, copies.join(' | '));
+}
 
 /* ── Finance vs Cash: the offer on the bar is the offer in the editor ──
    The loan offers are tabs on a bar with the selected one's form open under

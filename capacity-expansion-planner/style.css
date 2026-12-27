@@ -50,7 +50,6 @@ h1{font-size:1.85rem;margin:0 0 4px;}
    re-solves on its own: a change steps the results back and lights the button. */
 .stale-note{display:none;flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:700;color:var(--accent2);}
 body.is-stale .stale-note{display:block;}
-.btn-primary.needs-run{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--accent2);}
 .cx-result{transition:opacity var(--transition-fast);}
 body.is-stale .cx-result,body.is-stale #verdict{opacity:.45;}
 

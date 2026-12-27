@@ -41,7 +41,6 @@ body.light{
 /* The note over Find route shows only while there is something to find. */
 .stale-note{display:none;flex-basis:100%;margin:0 0 2px;font-size:.78rem;font-weight:700;color:var(--accent2);}
 .btn-row:has(.needs-run) .stale-note{display:block;}
-.btn-primary.needs-run{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--accent2);}
 
 /* The two ends: a lettered dot that matches the marker, the field, find and pick. */
 .end-dot{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:.68rem;font-weight:800;margin-right:7px;vertical-align:1px;color:var(--text-inv);background:var(--accent-strong);}
