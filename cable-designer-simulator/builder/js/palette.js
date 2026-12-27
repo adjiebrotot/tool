@@ -31,28 +31,29 @@ export function createPalette(app, list, parts, search) {
   let form = 'flat', ready = null; const designs = () => ready ||= clean({ cables: TEMPLATES.map(({ group, sub, ...c }) => c) }).cables;
   const FORMS = [['flat', 'Flat'], ['touch', 'Flat, touching'], ['vert', 'Vertical'], ['tre', 'Trefoil'], ['one', 'One cable']];
   function item(o) {
-    const b = h('button', { type: 'button', class: 'cds-pal-item', title: o.title || null, 'data-pal-key': o.key }, h('span', { html: o.pic, style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: o.name }), o.sub ? h('span', { class: 'cds-pal-s', text: o.sub }) : null)); dragOut(app, b, o.name, o.drop); return b;
+    const b = h('button', { type: 'button', class: 'cds-pal-item', title: o.title || null, 'data-pal-key': o.key }, h('span', { html: o.pic, style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: o.name }), o.sub ? h('span', { class: 'cds-pal-s', text: o.sub }) : null)); dragOut(app, b, o); return b;
   }
-  const lay = c => at => app.addCircuit(c, form, at);
+  const lay = c => ({ drop: at => app.addCircuit(c, form, at), put: () => app.circuitPut(c, form) });
   function render() {
     const q = search.value.trim().toLowerCase(), hit = (...t) => !q || q.split(/\s+/).every(w => t.join(' ').toLowerCase().includes(w)), out = [];
     out.push(h('button', { type: 'button', class: 'cds-pal-new', text: '+ New cable', onclick: () => app.newCable() }), h('div', { class: 'cds-pal-form' }, select({ label: 'Lay as', value: form, opts: FORMS, onChange: v => { form = v; }, tip: 'Three-core cables are always laid one at a time.' })));
-    const mine = app.d.cables.filter(c => hit(c.name, 'my')); if (mine.length) out.push(h('div', { class: 'cds-cat-t', text: 'In this design' }), ...mine.map(c => { const n = app.d.circuits.filter(z => z.cable === c.id).length + app.d.crossings.filter(z => z.cable === c.id && z.kind === 'circuit').length; return h('div', { class: 'cds-pal-row' }, item({ key: c.id, name: c.name, sub: (n ? n + (n > 1 ? ' circuits' : ' circuit') : 'Not laid') + ', ' + c.U + ' kV', pic: thumb(c, 32), drop: lay(c.id) }), h('span', { class: 'cds-pal-acts' }, iconBtn('edit', 'Edit ' + c.name, () => app.editCable(c.id)), iconBtn('duplicate', 'Duplicate ' + c.name, () => app.copyCable(c.id)), n ? null : iconBtn('trash', 'Delete ' + c.name, () => app.dropCable(c.id)))); }));
-    let group = ''; const D = designs(); TEMPLATES.forEach((t, i) => { if (!hit(t.name, t.sub, t.group)) return; if (t.group !== group) { group = t.group; out.push(h('div', { class: 'cds-cat-t', text: group })); } out.push(item({ key: t.tpl, name: t.name, sub: t.sub, pic: thumb(D[i], 32), drop: lay({ tpl: t.tpl }) })); });
+    const mine = app.d.cables.filter(c => hit(c.name, 'my')); if (mine.length) out.push(h('div', { class: 'cds-cat-t', text: 'In this design' }), ...mine.map(c => { const n = app.d.circuits.filter(z => z.cable === c.id).length + app.d.crossings.filter(z => z.cable === c.id && z.kind === 'circuit').length; return h('div', { class: 'cds-pal-row' }, item({ key: c.id, name: c.name, sub: (n ? n + (n > 1 ? ' circuits' : ' circuit') : 'Not laid') + ', ' + c.U + ' kV', pic: thumb(c, 32), ...lay(c.id) }), h('span', { class: 'cds-pal-acts' }, iconBtn('edit', 'Edit ' + c.name, () => app.editCable(c.id)), iconBtn('duplicate', 'Duplicate ' + c.name, () => app.copyCable(c.id)), n ? null : iconBtn('trash', 'Delete ' + c.name, () => app.dropCable(c.id)))); }));
+    let group = ''; const D = designs(); TEMPLATES.forEach((t, i) => { if (!hit(t.name, t.sub, t.group)) return; if (t.group !== group) { group = t.group; out.push(h('div', { class: 'cds-cat-t', text: group })); } out.push(item({ key: t.tpl, name: t.name, sub: t.sub, pic: thumb(D[i], 32), ...lay({ tpl: t.tpl }) })); });
     if (q && out.length < 3) out.push(h('div', { class: 'cds-empty', text: 'No cable matches. Start one with New cable.' })); list.replaceChildren(...out);
   }
-  parts.replaceChildren(...COMPONENTS.flatMap(([g, l]) => [h('div', { class: 'cds-cat-t', text: g }), ...l.map(([key, name, sub, pic, make]) => item({ key, name, sub, pic, drop: at => app.addPart(make, at) }))]));
+  parts.replaceChildren(...COMPONENTS.flatMap(([g, l]) => [h('div', { class: 'cds-cat-t', text: g }), ...l.map(([key, name, sub, pic, make]) => item({ key, name, sub, pic, drop: at => app.addPart(make, at), put: () => app.partPut(make) }))]));
   search.addEventListener('input', render); return { render };
 }
-/* An item that is clicked or carried onto the drawing. drop(null) puts it where there is room. */
-function dragOut(app, b, name, drop) {
+/* An item that is clicked or carried onto the drawing. drop(null) puts it where there is room. Carried,
+   its picture and name follow the pointer, and the thing itself is drawn, to scale, where it would land. */
+function dragOut(app, b, { name, pic, drop, put }) {
   let s = null, moved = false;
   b.addEventListener('pointerdown', e => { if (e.button !== 0) return; s = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse' }; moved = false; if (!s.touch) b.setPointerCapture(s.id); });
   b.addEventListener('pointermove', e => {
-    if (!s) return; if (!s.ghost) { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.hypot(dx, dy) < 6) return; if (s.touch && dy > dx) { s = null; return; } if (s.touch) b.setPointerCapture(s.id); s.ghost = h('div', { class: 'cds-drop-ghost', text: name }); document.body.append(s.ghost); moved = true; }
-    s.ghost.style.left = e.clientX + 'px'; s.ghost.style.top = e.clientY + 'px'; app.overStage(e);
+    if (!s) return; if (!s.card) { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.hypot(dx, dy) < 6) return; if (s.touch && dy > dx) { s = null; return; } if (s.touch) b.setPointerCapture(s.id); s.card = h('div', { class: 'cds-drag-card', 'aria-hidden': 'true' }, h('span', { html: pic, style: 'display:contents' }), h('b', { text: name })); s.put = put(); document.body.append(s.card); moved = true; }
+    app.overStage(e, s.put); const low = app.stage.ghostEnd(), y = low !== null && low - e.clientY < 110 ? Math.max(16, low - e.clientY + 8) : 16; s.card.style.left = Math.min(e.clientX + 16, innerWidth - s.card.offsetWidth - 8) + 'px'; s.card.style.top = Math.min(e.clientY + y, innerHeight - s.card.offsetHeight - 8) + 'px';
   });
-  const end = e => { if (!s) return; const g = s.ghost; s = null; if (!g) return; g.remove(); const at = e.type === 'pointerup' ? app.overStage(e, true) : null; app.overStage(null); if (at) drop(at); };
+  const end = e => { if (!s) return; const g = s.card, p = s.put; s = null; if (!g) return; const at = e.type === 'pointerup' ? app.overStage(e, p, true) : null; g.remove(); app.overStage(null); if (at) drop(at); };
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('click', () => { if (moved) { moved = false; return; } drop(null); });
 }
 

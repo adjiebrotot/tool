@@ -33,11 +33,13 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | --- | --- |
 | `vars` | Every variable, changed once, asks for a new run; put back, it does not |
 | `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
+| `tabs` | Simulation until the layout is solved, Results in its place after, and the way between them |
 | `edit` `draw` | The cable editor, and both drawings measured against the numbers typed |
 | `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
 | `nothing` | The same layouts in the builder, and the keyboard in the cable editor after a reset |
 | `widths` | The top row at 14 widths, 390 to 1920 px |
-| `files` `links` | Save, open, Share links and the links to the ready layouts, and the pictures of a chart and of the Crossing view. They bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
+| `ghost` | A cable and every component, drawn where it would land while it is carried, and laid there |
+| `files` `links` | Save and open bring back the same design and ampacity; the pictures of a chart and of the Crossing view; the about page's links to the ready layouts |
 | `phone` | 390 px wide |
 | `starts1` to `starts3` | Every Quick start, solved |
 

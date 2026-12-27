@@ -392,7 +392,7 @@ Power system studies and automation: load flow, economic dispatch and unit commi
 - What it does: build a cable layer by layer from 19 templates (0.6/1 kV to 400 kV AC, ±320 kV DC), with its cross-section and stripped side view drawn as it is edited; lay circuits in flat, trefoil or free formation on a drawing to scale, in soil, in air, in a tunnel or in the seabed, with ducts, duct banks, backfill, steel casings, shield plates, earth conductors, heat sources and hot pipes; and solve the magnetic, thermal and electric fields by the finite element method.
 - Results: ampacity and what limits it, conductor, sheath and jacket temperatures, losses by part, flux density above ground, electric stress, a daily load cycle, emergency overload time, short-circuit current, soil that dries out, and the derating at crossings with other circuits or pipes. Each ampacity is set beside the same layout by IEC 60287.
 - Accuracy: within 0.7% of the published CIGRE TB 880 ratings for its 132 kV trefoil (single point and both ends bonded, and in ducts) and the ±320 kV HVDC pair, and 6.8% above its trough case, where the brochure leaves sizes out; within 0.11% on current of the same scenes solved with Gmsh and scikit-fem.
-- Exports: PNG, SVG, CSV tables, the field at every node, a design file, and a link that opens the design.
+- Exports: PNG, SVG, CSV tables, the field at every node, and a design file.
 - Leaves out: joints, terminations, pulling forces, and moisture movement in soil.
 
 ### ED/UC Simulator (Economic Dispatch & Unit Commitment)

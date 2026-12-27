@@ -35,6 +35,8 @@ h1.cds-title span { text-wrap: balance; }
 .cds-tb-clear:hover:not(:disabled) { color: var(--negative-em); }
 .cds-tb-sep { width: 1px; height: 20px; margin: 0 5px; background: var(--border); flex-shrink: 0; }
 .cds-tb-text { gap: 6px; padding: 0 10px; font-size: .82rem; font-weight: 700; }
+.cds-export { flex-shrink: 0; margin-left: 6px; padding: 7px 15px; font-size: .84rem; white-space: nowrap; border-radius: var(--radius-pill); }
+.cds-export[aria-expanded="true"] { filter: brightness(1.06); }
 .cds-tb-text .tico { width: 15px; height: 15px; }
 .cds-views.seg-group { margin: 0 2px; flex-wrap: nowrap; flex-shrink: 0; }
 .cds-views .seg-btn { white-space: nowrap; transition: none; }
@@ -251,6 +253,8 @@ body.cds-modal-open { overflow: hidden; }
   .cds-tb-sep { display: none; }
   .cds-views .seg-btn { padding: 5px 6px; font-size: .74rem; }
   .cds-tb { min-width: 27px; height: 32px; font-size: 17px; padding: 0 3px; }
+  .cds-dl-word { display: none; }
+  .cds-export { margin-left: 4px; padding: 6px 10px; font-size: .8rem; }
   .cds-menu { top: 96px; right: 8px; left: auto !important; }
   .cds-palette { left: 8px; width: min(320px, calc(100vw - 16px)); max-height: calc(100% - var(--cds-dock-top) - 60px); }
   .cds-dock-head { cursor: default; }
@@ -290,12 +294,14 @@ body.cds-modal-open { overflow: hidden; }
 .cds-layer > svg { display: block; }
 .cds-layer text { font-family: 'DM Sans', sans-serif; }
 .cds-box { position: absolute; border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); pointer-events: none; }
-.cds-drop-ghost { position: fixed; z-index: 700; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 6px 11px 6px 8px; border-radius: var(--radius-pill); background: var(--panel-raised); border: 1px solid var(--accent); box-shadow: var(--shadow-lg); font-size: .8rem; font-weight: 700; transform: translate(12px, 10px); }
+.cds-drag-card { position: fixed; z-index: 700; pointer-events: none; display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 10px; background: var(--panel-raised); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: var(--shadow-lg); color: var(--text); font-size: .82rem; }
+.cds-drag-card > svg { flex: 0 0 auto; }
+body:has(> .cds-drag-card) .cds-ask { visibility: hidden; }   /* it lies over the ground where things are laid */
 
-/* ---- Toolbar ---- */
-.cds-sim { flex-shrink: 0; margin: 0 2px 0 6px; padding: 7px 15px; font-size: .86rem; white-space: nowrap; border-radius: var(--radius-pill); }
+/* ---- Toolbar, and the Simulate button of the Simulation tab ---- */
+.cds-sim { display: block; width: 100%; padding: 9px 15px; font-size: .9rem; }
 .cds-sim .cds-play { font-size: .74em; vertical-align: .08em; }
-.cds-sim.is-done:not(:hover) { background: transparent; color: var(--accent-strong); border-color: var(--border); box-shadow: none; }
+.cds-sim.is-done .cds-play { display: none; }
 .cds-tb-icon { padding: 0 4px; min-width: 30px; }
 
 /* ---- What a view can show ---- */
@@ -379,6 +385,7 @@ body.cds-modal-open { overflow: hidden; }
 .cds-day24 .txt-input { padding: 5px 6px; font-size: .8rem; text-align: right; }
 
 /* ---- Results ---- */
+.cds-res-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: .84rem; font-weight: 700; }
 .cds-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 4px; }
 .cds-kpi { padding: 10px 12px 11px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-subtle); min-width: 0; }
 .cds-kpi-l { font-size: .74rem; color: var(--muted); line-height: 1.3; }
@@ -466,8 +473,6 @@ body.cds-modal-open { overflow: hidden; }
   .cds-ask { bottom: 72px; padding: 12px 14px 14px; }
   .cds-legend { left: auto !important; right: 8px; bottom: auto; top: var(--cds-dock-top); width: 172px; padding: 7px 11px 5px; }
   .cds-views { overflow: visible; }
-  .cds-sim { position: sticky; right: -1px; z-index: 2; padding: 6px 11px; order: 9; box-shadow: 0 0 0 4px var(--panel); }
-  .cds-sim.is-done:not(:hover) { background: var(--panel); box-shadow: 0 0 0 4px var(--panel); }
   .cds-viewbar { top: auto; bottom: 86px; flex-wrap: nowrap; justify-content: flex-start; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
   .cds-viewbar:has(> :nth-child(4)) { border-radius: var(--radius-pill); }
   .cds-viewbar input[type=range] { width: 96px; }

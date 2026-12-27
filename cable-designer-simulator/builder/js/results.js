@@ -5,6 +5,7 @@ import { h, show } from './dom.js';
 import { lineChart } from './charts.js';
 import { labelName } from './stage.js';
 import { pictureOf } from './project.js';
+import { STUDY_F } from './schema.js';
 
 const n0 = v => show(v, 0), n1 = v => show(v, 1), pc = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
 const sec = (t, s, ...k) => h('section', { class: 'cds-sec' }, h('h3', { text: t }), s ? h('div', { class: 'cds-sec-s', text: s }) : null, ...k);
@@ -12,13 +13,14 @@ export const table = (head, body, o = {}) => h('div', { class: 'cds-scroll' }, h
 const kpi = (l, v, u) => h('div', { class: 'cds-kpi' }, h('div', { class: 'cds-kpi-l', text: l }), h('div', { class: 'cds-kpi-v' }, v, u ? h('small', { text: ' ' + u }) : null));
 const time = t => t < 1 ? Math.round(t * 60) + ' min' : t < 48 ? (+t.toFixed(1)) + ' h' : (+(t / 24).toFixed(1)) + ' days';
 
+const STUDY = Object.fromEntries(STUDY_F[0][1][0].o);
 export function createResults(app, box) {
   const nm = i => labelName(app.d, app.P[i]);
   function ampacity(o, ci) { return o.day ? o.day.I[ci] : o.rep.circuits[ci].I; }
   function render() {
-    const r = app.res; if (!r) { box.replaceChildren(h('div', { class: 'cds-empty', text: 'Press Simulate to fill this in.' })); return; }
-    const o = r.out, d = app.d, C = o.rep.circuits.map((c, i) => [c, i]).filter(([c]) => c && c.on), picked = app.sel && app.sel.kind === 'circuit' ? o.rep.circuits.findIndex(c => c && c.id === app.sel.id && c.on) : -1, ci = picked >= 0 ? picked : C[0][1], c = o.rep.circuits[ci], amp = o.find[ci], cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, I = ampacity(o, ci), out = [];
-    if (app.stale) { box.replaceChildren(h('div', { class: 'cds-stale', role: 'status', text: 'The layout changed since this was solved. Press Simulate to update.' })); return; }
+    if (!app.fresh()) { box.replaceChildren(); return; }   // the tab is Simulation then (app.js, syncTabs)
+    const o = app.res.out, d = app.d, C = o.rep.circuits.map((c, i) => [c, i]).filter(([c]) => c && c.on), picked = app.sel && app.sel.kind === 'circuit' ? o.rep.circuits.findIndex(c => c && c.id === app.sel.id && c.on) : -1, ci = picked >= 0 ? picked : C[0][1], c = o.rep.circuits[ci], amp = o.find[ci], cross = o.cross && o.cross.f[ci] < 0.9995 ? o.cross.f[ci] : 1, I = ampacity(o, ci), out = [];
+    out.push(h('div', { class: 'cds-res-head' }, h('span', { text: 'Study: ' + STUDY[d.study.kind] }), h('button', { type: 'button', class: 'cds-link', text: 'Simulation settings', onclick: () => app.setTab('sim') })));
     // the answer
     if (C.length > 1) out.push(h('div', { class: 'cds-sec-s', style: 'margin-bottom:8px;font-weight:700', text: c.name }));
     out.push(h('div', { class: 'cds-kpis' }, kpi(amp ? 'Ampacity' : 'Current', n0(I * cross), 'A'), kpi('Hottest conductor', n1(o.day ? Math.max(...o.day.T.filter(q => q.ci === ci).flatMap(q => q.T)) : c.Tc), '°C'), kpi('Power', n0(c.S * I / (c.I || 1) * cross), c.dc ? 'MW' : 'MVA')));

@@ -54,7 +54,7 @@
   "applicationCategory": "DesignApplication",
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
-  "dateModified": "2026-12-26",
+  "dateModified": "2026-12-27",
   "screenshot": "https://tool.adjiebrotots.com/og/cable-designer-simulator.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
@@ -141,8 +141,7 @@
       <button class="btn-bare cds-tb cds-tb-icon" id="cdsOpen" type="button" data-icon="open" title="Open a design file" aria-label="Open a design file"></button>
       <input type="file" id="cdsOpenInput" accept=".json,application/json" hidden>
       <button class="btn-bare cds-tb cds-tb-icon cds-tb-clear" id="cdsClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
-      <button class="btn-primary cds-sim" id="cdsSim" type="button" title="Solve the fields (S)"><span class="cds-play" aria-hidden="true">▶</span> <span class="cds-sim-word">Simulate</span></button>
-      <button class="btn-bare cds-tb cds-export" id="cdsExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cdsExportMenu" title="Export" aria-label="Export">⬇</button>
+      <button class="btn-primary cds-export" id="cdsExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cdsExportMenu" aria-label="Export" title="Download the view, the results or the design">⬇ <span class="cds-dl-word">Export</span></button>
     </div>
 
     <nav class="cds-nav header-nav" aria-label="Site">
@@ -160,7 +159,6 @@
     <button type="button" role="menuitem" data-export="field" data-needs-run>⬇ CSV <span>the field at every node</span></button>
     <div class="cds-menu-head">The design</div>
     <button type="button" role="menuitem" data-export="json">⬇ JSON <span>the design file</span></button>
-    <button type="button" role="menuitem" data-export="link">🔗 Copy link <span>opens this design</span></button>
   </div>
 
   <!-- Over the drawing: what the view in use can show. js/app.js fills it. -->
@@ -192,22 +190,27 @@
     </div>
   </aside>
 
-  <!-- Right: what is picked, the scene, the run and its results -->
-  <aside class="cds-dock cds-side" id="cdsSide" aria-label="Properties, Scene, Simulation and Results">
+  <!-- Right: what is picked, the scene, and the run: its settings until it is solved, then its results
+       in their place (js/app.js, syncTabs) -->
+  <aside class="cds-dock cds-side" id="cdsSide" aria-label="Properties, Scene and Simulation">
     <div class="cds-dock-head cds-side-head">
       <span class="cds-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs cds-tabs" role="tablist">
         <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><span>Properties</span></button>
         <button class="ctrl-tab" data-tab="scene" role="tab" aria-selected="false" aria-controls="tab-scene" type="button"><span>Scene</span></button>
         <button class="ctrl-tab" data-tab="sim" role="tab" aria-selected="false" aria-controls="tab-sim" type="button"><span>Simulation</span><span class="cds-badge cds-lv-error" id="cdsErrCount" hidden></span></button>
-        <button class="ctrl-tab" data-tab="res" role="tab" aria-selected="false" aria-controls="tab-res" type="button"><span>Results</span></button>
+        <button class="ctrl-tab" data-tab="res" role="tab" aria-selected="false" aria-controls="tab-res" type="button" hidden><span>Results</span></button>
       </div>
       <button type="button" class="btn-bare cds-dock-fold" id="cdsSideToggle" aria-expanded="true" aria-controls="cdsSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
     <div class="cds-dock-body cds-panels" id="cdsSideBody">
       <div class="ctrl-panel cds-insp active" id="tab-props" role="tabpanel"></div>
       <div class="ctrl-panel cds-insp" id="tab-scene" role="tabpanel"></div>
-      <div class="ctrl-panel cds-insp" id="tab-sim" role="tabpanel"></div>
+      <div class="ctrl-panel cds-insp" id="tab-sim" role="tabpanel">
+        <div class="cds-stale" id="cdsStale" role="status" hidden>The layout changed since the last run.</div>
+        <button class="btn-primary cds-sim" id="cdsSim" type="button" title="Simulate (S)"><span class="cds-play" aria-hidden="true">▶</span> <span class="cds-sim-word">Simulate</span></button>
+        <div id="cdsStudy"></div>
+      </div>
       <div class="ctrl-panel cds-insp" id="tab-res" role="tabpanel"></div>
     </div>
     <!-- Display ad: its own strip under the panel, outside what re-renders, so it loads once per
@@ -226,7 +229,7 @@
     <button type="button" class="cds-foot-more" id="cdsFootMore" aria-expanded="false" aria-controls="cdsFoot" aria-label="Show the whole footer" title="About, contact and licence"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4"/><circle cx="8" cy="4.7" r=".4" fill="currentColor"/></svg></button>
     <span class="cds-foot-item footer-collab">A hobby project, open to collaboration: <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a></span>
     <span class="cds-foot-item cds-foot-own"><a href="../">About</a> · <a href="../guides/">Guide</a></span>
-    <span class="cds-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-26">26 December 2026</time></span></span>
+    <span class="cds-foot-item footer-links"><a href="../../disclaimer/">Disclaimer</a> · <a href="../../privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="2026-12-27">27 December 2026</time></span></span>
     <span class="cds-foot-item"><img loading="lazy" src="../../logos/gpl.png" alt="GNU GPL"> Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a></span>
     <span class="cds-foot-item"><img loading="lazy" src="../../logos/australian.png" alt="Australian flag"><img loading="lazy" src="../../logos/indonesian.png" alt="Indonesian badge"> Made in Australia by <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>, an Indonesian engineer.</span>
   </footer>

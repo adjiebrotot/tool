@@ -22,6 +22,9 @@ const cable = (S, i) => { const k = S.win.CDS.P[i]; return at(S, k.x, k.d); };
 const round = (S, r = 110) => { const p = S.win.CDS.P.map((k) => at(S, k.x, k.d)), x = p.map((q) => q.x), y = p.map((q) => q.y); return { x: Math.min(...x) - r, y: Math.min(...y) - r, width: Math.max(...x) - Math.min(...x) + 2 * r, height: Math.max(...y) - Math.min(...y) + 2 * r }; };
 const field = (k, box = '#cdsSide') => `${box} [data-k="${k}"]`;
 const tab = (k) => `#cdsSide .ctrl-tab[data-tab="${k}"]`;
+/* Simulate, where the reader finds it: in its tab, or on the card over a field that has to be solved. */
+const run = async (S) => { await S.click(tab('sim'), { after: 500 }); await S.click('#cdsSim', { after: 100 }); };
+const card = (S) => S.click('#cdsAsk .btn-primary', { after: 100 });
 const view = (k) => `#cdsViews [data-view="${k}"]`;
 const park = (S) => S.glide(660, 330, 500);
 
@@ -42,7 +45,7 @@ export const SCENES = [
       await S.moveTo('[data-qs="trefoil132"]', { ms: 700 }); await S.wait(900);
       await S.click('[data-qs="flat132"]', { after: 1200 });
       S.mark('Press Simulate');
-      await S.focus('#cdsSim', { pad: 150 });
+      await S.click(tab('sim'), { after: 500 }); await S.focus('#cdsSide', { pad: 8 }); await S.wait(500);
       await S.click('#cdsSim', { after: 100 }); await S.focus(null, { ms: 500 }); await done(S); await S.wait(1200);
       S.mark('Read the ampacity');
       await S.focus('#tab-res', { pad: 16 });
@@ -104,7 +107,7 @@ export const SCENES = [
       S.mark('Read a point');
       await S.reveal('[data-pal-key="probe"]', .6, 600);
       await S.drag('[data-pal-key="probe"]', at(S, 0, 1.38), { after: 700 });
-      await S.click('#cdsSim', { after: 100 }); await done(S);
+      await run(S); await done(S);
       const id = c.d.parts.find((q) => q.type === 'probe').id; c.select({ kind: 'part', id }); await S.click(tab('props'), { after: 400 });
       await S.focus('#tab-props', { pad: 10 }); await S.wait(2600); await S.focus(); await S.wait(600);
     },
@@ -123,7 +126,7 @@ export const SCENES = [
       await S.reveal(dry, .45, 600); await S.click(dry, { after: 900 });
       await S.moveTo(field('rhoDry'), { ms: 600 }); await S.wait(1200);
       S.mark('Simulate again');
-      await S.focus(); await S.click('#cdsSim', { after: 100 }); await done(S); await S.wait(400);
+      await S.focus(); await card(S); await done(S); await S.wait(400);
       await S.click(view('T'), { after: 500 }); await S.focus([round(S, 150)], { pad: 60 }); await S.wait(3000); await S.focus();
     },
   },
@@ -166,7 +169,7 @@ export const SCENES = [
       await S.choose('#tab-sim select[data-k="kind"], #tab-sim [data-k="kind"] select', 'Emergency overload', { after: 900 });
       await S.fill(field('over'), '1.4', { after: 700 });
       S.mark('Simulate');
-      await S.focus(); await S.click('#cdsSim', { after: 100 }); await done(S); await S.wait(700);
+      await S.click('#cdsSim', { after: 100 }); await S.focus(); await done(S); await S.wait(700);
       S.mark('Read how long');
       const sec = () => [].find.call(S.doc.querySelectorAll('#tab-res .cds-sec h3'), (q) => q.textContent === 'Emergency overload').parentElement;
       await S.reveal(sec, .1, 800); await S.focus('#cdsSide', { pad: 8 }); await S.moveTo(sec, { ms: 700 }); await S.wait(3000); await S.focus();
@@ -177,22 +180,23 @@ export const SCENES = [
     async run(S) {
       await load(S, 'crossing');
       S.begin(); S.mark('Open the crossing'); await S.click(view('X'), { after: 1400 });
-      S.mark('Simulate'); await S.click('#cdsSim', { after: 100 }); await done(S);
+      S.mark('Simulate'); await card(S); await done(S);
       if (S.win.CDS.view !== 'X') await S.click(view('X'), { after: 300 }); await S.wait(2200);
       S.mark('Change the angle');
       const plan = await S.box('.cds-cross-plan svg'), h = await S.box('[data-turn] circle'), a = { x: h.x + h.width / 2, y: h.y + h.height / 2 }, m = { x: plan.x + plan.width / 2, y: plan.y + plan.height / 2 }, R = Math.hypot(a.x - m.x, a.y - m.y), t = Math.atan2(a.y - m.y, a.x - m.x), up = t < 0 ? 1 : -1;
       await S.drag(a, { x: m.x + R * Math.cos(t + up * .5), y: m.y + R * Math.sin(t + up * .5) }, { ms2: 1400, after: 700 });
-      await S.click('#cdsSim', { after: 100 }); await done(S); await S.wait(2400);
+      await card(S); await done(S); await S.wait(2400);
     },
   },
   {
-    name: 'share',
+    name: 'export',
     async run(S) {
       await load(S, 'bank150', { sim: true, view: 'T' });
-      S.begin(); S.mark('Open Export');
+      S.begin(); S.mark('Save the view');
       await S.focus('#cdsExport', { pad: 260 }); await S.click('#cdsExport', { after: 900 });
-      await S.moveTo('[data-export="png"]', { ms: 500 }); await S.wait(900); await S.moveTo('[data-export="csv"]', { ms: 500 }); await S.wait(1300);
-      S.mark('Copy a link'); await S.moveTo('[data-export="link"]', { ms: 700 }); await S.wait(2200);
+      await S.moveTo('[data-export="png"]', { ms: 500 }); await S.wait(1500);
+      S.mark('Save the figures'); await S.moveTo('[data-export="csv"]', { ms: 500 }); await S.wait(1000); await S.moveTo('[data-export="field"]', { ms: 400 }); await S.wait(1300);
+      S.mark('Save the design'); await S.moveTo('[data-export="json"]', { ms: 500 }); await S.wait(2200);
     },
   },
 ];
