@@ -39,33 +39,34 @@ function fan(lower) {
 }
 const DIRS = fan(false), DIRS_ALL = DIRS.concat(fan(true));
 
-/* The earthed objects of a laid-out design, as segments [a, b]. */
+/* The earthed objects of a laid-out design, as segments [a, b], each with its owner o
+   (wire: the shield wire it is a piece of). */
 const STEEL = new Set(['steel', 'galv']);
 export function earthed(S) {
-  const segs = [], masts = new Set();
+  const segs = [], masts = new Set(), put = (o, a, b, wire) => { const sg = [a, b]; sg.o = o; if (wire) sg.wire = wire; segs.push(sg); };
   for (const R of Object.values(S.items || {})) {
     if (R.item.type !== 'mast') continue;
     masts.add(R.item.id);
-    segs.push([[R.item.x, R.item.y, 0], [R.item.x, R.item.y, R.P.h]]);
+    put(R.item.id, [R.item.x, R.item.y, 0], [R.item.x, R.item.y, R.P.h]);
   }
   for (const p of S.prims || []) {
     if (p.L === 'tl') continue;   // the line's towers outside the fence (lines.js) shield the line, not the yard
     // (a shield wire, and the barbed wire on the earthed fence; not the small wires of a close view)
-    if (p.k === 'tube' && p.m === 'steelw' && p.pts && (!p.only3d || p.L === 'site')) { for (let i = 0; i < p.pts.length - 1; i++) segs.push([p.pts[i], p.pts[i + 1]]); continue; }
+    if (p.k === 'tube' && p.m === 'steelw' && p.pts && (!p.only3d || p.L === 'site')) { for (let i = 0; i < p.pts.length - 1; i++) put(p.o, p.pts[i], p.pts[i + 1], p.L !== 'site' && p.pts.some(q => q[2] > 4) && p); continue; }
     // A mast is its axis to the finial tip, above; a building has its own air terminals
     if (masts.has(p.o) || p.L === 'bld') continue;
-    if (p.k === 'lat' && p.p && p.q && Math.max(p.p[2], p.q[2]) > 4) segs.push([p.p, p.q]);
+    if (p.k === 'lat' && p.p && p.q && Math.max(p.p[2], p.q[2]) > 4) put(p.o, p.p, p.q);
     else if (p.k === 'cyl' && STEEL.has(p.m) && p.r >= 0.08 && p.len >= 1.5) {
       // a tubular pole or its peak
       const q = [p.p[0] + p.a[0] * p.len, p.p[1] + p.a[1] * p.len, p.p[2] + p.a[2] * p.len];
-      if (Math.max(p.p[2], q[2]) > 4) segs.push([p.p, q]);
+      if (Math.max(p.p[2], q[2]) > 4) put(p.o, p.p, q);
     } else if (p.k === 'box' && STEEL.has(p.m) && p.c[2] + p.s[2] / 2 > 4) {
       // a box girder (or a box column): its centre line along its longest side
       const [sx, sy, sz] = p.s, L = Math.max(sx, sy, sz);
       if (L < 2) continue;
       const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0);
       const u = sz === L ? [0, 0, 1] : sx === L ? [c, s, 0] : [-s, c, 0];
-      segs.push([[p.c[0] - u[0] * L / 2, p.c[1] - u[1] * L / 2, p.c[2] - u[2] * L / 2], [p.c[0] + u[0] * L / 2, p.c[1] + u[1] * L / 2, p.c[2] + u[2] * L / 2]]);
+      put(p.o, [p.c[0] - u[0] * L / 2, p.c[1] - u[1] * L / 2, p.c[2] - u[2] * L / 2], [p.c[0] + u[0] * L / 2, p.c[1] + u[1] * L / 2, p.c[2] + u[2] * L / 2]);
     }
   }
   return segs;

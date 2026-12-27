@@ -260,7 +260,7 @@ export const SCENES = [
     },
   },
   {
-    // Checks, a finding accepted with its reason, and the schedule.
+    // Checks, and a finding accepted with its reason.
     name: 'checks',
     async run(S) {
       await zone(S);
@@ -274,8 +274,6 @@ export const SCENES = [
       await S.click('.sdb-acc-go .btn-primary', { after: 900 });
       await S.reveal('#sdbChecks .sdb-lv-acc', 0.3, 600);
       await S.wait(1600);
-      S.mark('Schedule');
-      await S.click('#sdbSide [data-tab="sched"]', { after: 2000 });
       await S.focus();
       await park(S);
       await S.wait(1000);
@@ -301,7 +299,9 @@ export const SCENES = [
       await S.focus('#sdbToolbar', { pad: 40 });
       await S.click('#sdbExport', { after: 700 });
       await S.focus('#sdbExportMenu', { pad: 60 });
-      for (const k of ['svg', 'pdf', 'dxf', 'glb', 'csv']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(600); }
+      for (const k of ['svg', 'pdf', 'dxf', 'glb']) { await S.moveTo(`#sdbExportMenu [data-export="${k}"]`, { ms: 450 }); await S.wait(600); }
+      S.mark('Reports');
+      for (const k of ['[data-export="csv"]', '#sdbRepSchedule', '#sdbRepLightning', '#sdbRepFacts']) { await S.moveTo('#sdbExportMenu ' + k, { ms: 450 }); await S.wait(700); }
       await S.key('Escape', { after: 600 });
       await S.focus();
       await park(S);

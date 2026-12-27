@@ -20,6 +20,18 @@
     {
       "path": "builder/js/plates.js",
       "why": "The words painted on the danger signs and rating plates in the 3D model"
+    },
+    {
+      "path": "builder/report-schedule.js",
+      "why": "The words of a PDF report, a document of paragraphs read away from the tool"
+    },
+    {
+      "path": "builder/report-lightning.js",
+      "why": "The words of a PDF report, a document of paragraphs read away from the tool"
+    },
+    {
+      "path": "builder/report-facts.js",
+      "why": "The words of a PDF report, a document of paragraphs read away from the tool"
     }
   ],
   "keep": []

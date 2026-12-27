@@ -18,6 +18,7 @@ import { noiseWallArea } from './parts/noise-wall.js';
 import { classOf } from './parts/common.js';
 import { holds } from './hybrid.js';
 import { statcomSpec, statcomWorks } from './parts/statcom.js';
+import { KIND_WORD } from './cables.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // Mass of an oil-filled unit, for its foundation and its delivery route
@@ -269,12 +270,32 @@ function ductRow(B, y, names, of) {
   return { st: of(B.bay.id), group: 'Indoor switchgear', desig: names.bays[B.bay.id], item: 'Gas-insulated busduct outside the building', desc, rating: y.kv + ' kV, Um ' + y.Um + ' kV, ' + P.Ir + ' A', unit: n > 1 ? 'm (3 phases)' : 'm', qty: r1(L) };
 }
 
+/* The cables routed along the trenches (cables.js): what each run is for, from where to where, how
+   many alike, the length of each (m, null where it has no route) and the trenches it lies in. */
+export function cableRuns(S, d) {
+  const C = S && S.cables, name = id => (d.items.find(i => i.id === id) || {}).desig || '';
+  return ((C && C.list) || []).map(c => {
+    const via = [...new Set(c.via.map(name).filter(Boolean))];
+    return { kind: KIND_WORD[c.kind] || c.kind, why: c.why, from: c.from ? c.from.name : '', to: c.drawn || !c.to ? '' : c.to.name, drawn: !!c.drawn, ok: !!c.ok,
+             route: !c.ok ? 'No trench to run in' : via.length ? 'In ' + via.join(', ') : 'Direct buried', n: c.n, len: c.len != null ? c.len : null };
+  });
+}
+
 export function scheduleCSV(rows, d, S = null) {
   const st = rows.some(r => r.status);
   const q = v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const out = [['Group', 'Tags', 'Item', 'Description', 'Rating', 'Quantity', 'Unit', 'Bays'].concat(st ? ['Status'] : []).join(',')];
   for (const r of rows) out.push([r.group, r.desig, r.item, r.desc, r.rating, r.qty, r.unit, r.bays ? [...new Set(r.bays)].join('; ') : ''].concat(st ? [r.status] : []).map(q).join(','));
-  return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n' + deviationCSV(d, S, q);
+  return '﻿' + '# ' + (d.meta.title || 'Substation') + ', equipment schedule, concept stage\n' + out.join('\n') + '\n' + cableCSV(d, S, q) + deviationCSV(d, S, q);
+}
+
+// The cable routes, under the schedule in the same file
+function cableCSV(d, S, q) {
+  const L = cableRuns(S, d);
+  if (!L.length) return '';
+  const rows = [['Cable', 'For', 'From', 'To', 'Route', 'Quantity', 'Length of each (m)']];
+  for (const c of L) rows.push([c.kind, c.why, c.from, c.to || 'as drawn', c.route, c.n, c.len]);
+  return '\n# Cables, routed along the trenches\n' + rows.map(r => r.map(q).join(',')).join('\n') + '\n';
 }
 
 // The deviations accepted, under the schedule in the same file

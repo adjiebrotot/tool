@@ -13,7 +13,7 @@
          files: ['report-eq.js', 'report.js'], // in that folder, in order
          state: function(){ return 'ready'; }, // 'none' | 'busy' | 'stale' | 'ready'
          data: function(){ return {...}; },    // what report.js writes from
-         prepare: function(input){ … }         // optional: a promise of what it needs from the internet first (a map's tiles)
+         prepare: function(input, at){ … }     // optional: a promise of what it needs first (a map's tiles, a 3D view), put on input; at(0…1) moves the bar
        });                                     // lang: 'id' on an Indonesian page, with that report's own file in files
        report.sync();                          // whenever the state may have moved
 
@@ -24,6 +24,11 @@
 
    data() is read once, at the click, so a report is of the result that was on
    screen then.
+
+   A tool may have more than one report, each with a button of its own:
+
+       report: 'substation-fact-sheet',      // which one: the name it is defined under ('tool#report') and its file
+       label: false                          // the button keeps the words it has on the page
 
    The work is shown in the site's Saved dialog (SharedSaved in shared.js), open
    from the click: its Close is off until the file is in the reader's downloads,
@@ -42,6 +47,8 @@
 (function(global){
   'use strict';
   var HERE = (document.currentScript && document.currentScript.src || '').replace(/button\.js(\?.*)?$/, '');
+  // compose.js and pdf.js are asked for under this file's own ?v= stamp, so the three are always of one version
+  var STAMP = (/\?.*$/.exec(document.currentScript && document.currentScript.src || '') || [''])[0];
   var T = global.ToolReport = global.ToolReport || {};
   var WORDS = {
     en: { link: 'Download Report', title: 'Preparing your report', load: 'Opening the report writer…', draw: 'Drawing the figures…', write: 'Laying out the pages…',
@@ -75,10 +82,10 @@
     var done = new Promise(function(resolve, reject){ settle = resolve; fail = reject; });
     done.catch(function(){});
     function here(model){
-      return script(HERE + 'pdf.js').then(function(){ return T.renderHere(HERE, model, onProgress); }).then(settle, fail);
+      return script(HERE + 'pdf.js' + STAMP).then(function(){ return T.renderHere(HERE, model, onProgress); }).then(settle, fail);
     }
     try {
-      w = new Worker(HERE + 'pdf.js');
+      w = new Worker(HERE + 'pdf.js' + STAMP);
       w.onmessage = function(ev){
         var m = ev.data;
         if(m.progress != null) onProgress(m.progress);
@@ -175,18 +182,17 @@
     function make(){
       if(making || o.state() !== 'ready') return making;
       var when = new Date(), input = o.data(), stopped = false, begun = performance.now();
-      var view = openView(W, o.tool.replace(/\//g, '-') + '-report-00000000-0000.pdf', function(){ stopped = true; r.stop(); making = null; sync(); });
+      var view = openView(W, (o.report || o.tool.replace(/\//g, '-') + '-report') + '-00000000-0000.pdf', function(){ stopped = true; r.stop(); making = null; sync(); });
       var r = renderer(function(p){ if(!stopped){ view.step(W.write); view.to(0.45 + 0.55 * p); } });
       view.step(W.load);
       view.to(0.05);
-      making = inOrder([HERE + 'compose.js'].concat((o.files || ['report.js']).map(function(f){ return base + f; }))).then(function(){
+      making = inOrder([HERE + 'compose.js' + STAMP].concat((o.files || ['report.js']).map(function(f){ return base + f; }))).then(function(){
         if(stopped) return;
         view.step(W.draw);
         view.to(0.25);
-        return painted().then(function(){ return o.prepare && o.prepare(input); }).then(function(){
+        return painted().then(function(){ return o.prepare && o.prepare(input, function(p){ if(!stopped){ view.step(W.draw); view.to(0.25 + 0.2 * p); } }); }).then(function(){
           if(stopped) return;
-          var model = T.compose(o.tool, input, { when: when, lang: lang });
-          if(stopped) return;
+          var model = T.compose(o.tool, input, { when: when, lang: lang, report: o.report });
           view.step(W.write);
           view.to(0.45);
           return r.send(model).then(function(out){
@@ -207,7 +213,7 @@
       sync();
       return making;
     }
-    btn.textContent = o.label || W.link;
+    if(o.label !== false) btn.textContent = o.label || W.link;
     btn.addEventListener('click', make);
     sync();
     return { sync: sync, make: make };

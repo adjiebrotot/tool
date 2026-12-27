@@ -104,7 +104,7 @@
    "@type": "HowToStep",
    "position": 6,
    "name": "Export the drawings",
-   "text": "Choose a drawing style, then export the sheet as SVG, PNG, PDF or DXF, the model as GLB and the schedule as CSV.",
+   "text": "Choose a drawing style, then export the sheet as SVG, PNG, PDF or DXF, the model as GLB, the schedule as CSV, or one of the PDF reports.",
    "url": "https://tool.adjiebrotots.com/substation-designer/guides/#export",
    "image": "https://tool.adjiebrotots.com/substation-designer/guides/media/export-light.webp"
   }
@@ -252,7 +252,7 @@
         <a href="#views">Four views</a>
         <a href="#walk">Walk in 3D</a>
         <a href="#draw">Dimensions and sheets</a>
-        <a href="#checks">Checks and schedule</a>
+        <a href="#checks">Checks</a>
         <a href="#export">Export</a>
         <a href="#keys">Keyboard</a>
         <a href="#checks-basis">What it checks</a>
@@ -294,7 +294,7 @@
           <li data-b="1"><h3>Components and Draw</h3><p>What you can add, in groups, with a search box. Draw holds dimensions, notes and symbols.</p></li>
           <li data-b="2"><h3>Toolbar</h3><p>Undo, the four views, zoom, Quick start (⚡), save, open, clear and Export.</p></li>
           <li data-b="3"><h3>Drawing</h3><p>Drag to pan, scroll to zoom, click a piece to select it.</p></li>
-          <li data-b="4"><h3>Side panel</h3><p>Properties of what is selected, the Checks, the Sheets and the Schedule.</p></li>
+          <li data-b="4"><h3>Side panel</h3><p>Properties of what is selected, the Checks and the Sheets.</p></li>
         </ol>
       </div>
       <p class="gd-sub">Both panels move by their title bar and fold by their chevron.</p>
@@ -451,7 +451,7 @@
         <ol class="gd-steps">
           <li><h3>Click two connection points</h3><p>Only the points that take that kind at that voltage stay marked. The route between them keeps the clearances.</p></li>
           <li><h3>Change the route</h3><p>Drag the conductor to bend it, or drag an end to another point. Route it again undoes your bends.</p></li>
-          <li><h3>Say what it is</h3><p>Diameter, conductors per phase and make. It goes into the Schedule.</p></li>
+          <li><h3>Say what it is</h3><p>Diameter, conductors per phase and make. It goes into the schedule under Export.</p></li>
         </ol>
       </div>
       <details class="ht-more"><summary>What each kind connects</summary>
@@ -510,7 +510,7 @@
       <p class="gd-sub">Real busbars grow by extension and seldom match a textbook scheme. Set Busbar scheme to Own arrangement, and a bay, a busbar or a winding joins whatever you connect it to.</p>
       <div class="ht-feature">
         <!-- shot guide/own -->
-        <a class="ht-shot" data-full href="media/guide/own-1-light.webp"><img src="media/guide/own-1-light.webp" data-shot="media/guide/own-1" alt="A busbar with a 45 degree bend between its second and third bay, and the bend’s figures in Properties" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:75%;--y:62.96%;--w:17.63%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:19.28%;--y:66.13%"><span class="ht-b">2</span></span></a>
+        <a class="ht-shot" data-full href="media/guide/own-1-light.webp"><img src="media/guide/own-1-light.webp" data-shot="media/guide/own-1" alt="A busbar with a 45 degree bend between its second and third bay, and the bend’s figures in Properties" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:75%;--y:62.96%;--w:17.63%;--h:14.2%"><span class="ht-b">1</span></span><span class="ht-mark is-pt" style="--x:19.46%;--y:66.13%"><span class="ht-b">2</span></span></a>
         <!-- /shot -->
         <div>
           <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Add a bend turns the busbar between two bays, by any angle up to 135°.</span></li><li><span class="ht-b" aria-hidden="true">2</span><span>The bays after the bend follow it round.</span></li></ol>
@@ -564,7 +564,7 @@
       </div>
       <div class="ht-feature">
         <!-- shot guide/sheets -->
-        <a class="ht-shot" data-full href="media/guide/sheets-1-light.webp"><img src="media/guide/sheets-1-light.webp" data-shot="media/guide/sheets-1" alt="The Sheets tab with the numbered list of drawings beside the general arrangement plan" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:79.14%;--y:2.16%;--w:6.94%;--h:7.97%"><span class="ht-b">1</span></span></a>
+        <a class="ht-shot" data-full href="media/guide/sheets-1-light.webp"><img src="media/guide/sheets-1-light.webp" data-shot="media/guide/sheets-1" alt="The Sheets tab with the numbered list of drawings beside the general arrangement plan" width="1200" height="750" loading="lazy" decoding="async"><span class="ht-mark" style="--x:84.33%;--y:2.16%;--w:9.54%;--h:7.97%"><span class="ht-b">1</span></span></a>
         <!-- /shot -->
         <div>
           <ol class="ht-key"><li><span class="ht-b" aria-hidden="true">1</span><span>Sheets holds the drawing set: every sheet’s number and name, the title block, the revisions and your own notes.</span></li></ol>
@@ -577,13 +577,12 @@
     </section>
 
     <section class="gd-sec card" id="checks" aria-labelledby="checks-h">
-      <h2 id="checks-h">Checks and schedule</h2>
+      <h2 id="checks-h">Checks</h2>
       <div class="gd-demo" data-demo="checks" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The Checks and Schedule tabs</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The Checks tab</span></figure>
         <ol class="gd-steps">
           <li><h3>Read a finding</h3><p>Errors come first, each with its rule and figure. Click one to find the piece, in red on the drawing. Where one step puts it right, there is a button for it.</p></li>
           <li><h3>Accept a finding</h3><p>Accept with a reason keeps things as they are. The reason prints on the drawing’s deviation list.</p></li>
-          <li><h3>Read the schedule</h3><p>Every piece counted by type and rating, with its tags.</p></li>
         </ol>
       </div>
     </section>
@@ -594,12 +593,16 @@
         <figure class="gd-screen"><span class="gd-cap">Drawing style, then the Export menu</span></figure>
         <ol class="gd-steps">
           <li><h3>Choose a drawing style</h3><p>Under Sheets. Templates for Australia, the UK, the US and Indonesia set the drafting standard, units, language and phase names.</p></li>
-          <li><h3>Export</h3><p>The sheet on screen as SVG, PNG, PDF or DXF. The whole design as a GLB model or a CSV schedule. Save, beside it, writes the design file that Open reads back.</p></li>
+          <li><h3>Export</h3><p>The sheet on screen as SVG, PNG, PDF or DXF. The whole design as a GLB model. Save, beside it, writes the design file that Open reads back.</p></li>
+          <li><h3>Get a report</h3><p>Under Reports: the schedule as CSV or PDF, the lightning protection report and the substation fact sheet.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
         <li>The DXF is at true size in metres, or in feet with an imperial style, with a layer for each kind of line.</li>
         <li>The GLB keeps each piece of equipment under its designation, and opens in Blender and most 3D viewers.</li>
+        <li>The schedule counts every piece by type and rating, with its tags. The PDF adds the plan and the findings you accepted.</li>
+        <li>The lightning protection report says which conductors the rolling sphere reaches, and compares its radius with the largest stroke each switchyard’s insulation stands (IEEE 998).</li>
+        <li>The fact sheet is for readers outside the trade: 3D pictures that light up each part, side views and a plan. It also shows what sets the design apart, such as its type of disconnector.</li>
         <li>The design stays in this browser between visits. Save it to a file to move it to another computer.</li>
       </ul>
     </section>
