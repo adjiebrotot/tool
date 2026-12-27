@@ -15,21 +15,21 @@ export const PAPER = {
 const FILLS = { air: null, bentonite: '#b59b77', water: '#8fc0e8', sand: '#d8c79e' }, DUCTS = { pvc: '#7e8794', pe: '#3b414b', fibre: '#9a8f7e', earth: '#b4744e', steel: '#87949a', ss: '#a3adb5', al: '#b9c2cc' }, METALS = { steel: '#7b888e', ss: '#a3adb5', al: '#b9c2cc', cu: '#c4702f' };
 
 /* ---- Geometry as SVG ---- */
-/* o: { night, field: the view when its field is up, sel, multi, labels(k) , dims, grid, insets, hot } */
+/* o: { night, field: the view when its field is up, sel, multi, labels(k) , dims, grid, insets, hot, bare: the things alone, no ground under them } */
 export function draw(d, P, V, W, H, o) {
   const C = PAPER[o.night ? 'night' : 'day'], s = V.s, X = x => W / 2 + (x - V.x) * s, Y = z => H / 2 + (z - V.d) * s, u = [], v = [], sc = d.scene, air = sc.type === 'air', sea = sc.type === 'subsea', poly = l => 'M' + l.map(p => S(X(p[0])) + ' ' + S(Y(-p[1]))).join('L') + 'Z', fv = !!o.field, line = o.field === 'T' ? 'rgba(255,255,255,.78)' : C.line, g0 = Y(0), circ = (x, z, r, a) => `<circle cx="${S(X(x))}" cy="${S(Y(z))}" r="${+(r * s).toFixed(2)}" ${a}/>`;
   const seen = (x, z, r) => X(x) + r * s > -20 && X(x) - r * s < W + 20 && Y(z) + r * s > -20 && Y(z) - r * s < H + 20;
   // the ground
-  u.push(`<rect width="${W}" height="${H}" fill="${sea ? C.water : C.sky}"/>`);
-  if (sea) { const w = Y(-sc.wd); if (w > 0) u.push(`<rect width="${W}" height="${S(clamp(w, 0, H))}" fill="${C.sky}"/>`); }
-  if (!air) {
+  if (!o.bare) u.push(`<rect width="${W}" height="${H}" fill="${sea ? C.water : C.sky}"/>`);
+  if (sea && !o.bare) { const w = Y(-sc.wd); if (w > 0) u.push(`<rect width="${W}" height="${S(clamp(w, 0, H))}" fill="${C.sky}"/>`); }
+  if (!air && !o.bare) {
     u.push(`<rect y="${S(clamp(g0, 0, H))}" width="${W}" height="${S(clamp(H - g0, 0, H))}" fill="${sea ? C.bed : C.soil}"/>`);
     if (!sea) { let top = 0; [...sc.layers].sort((a, b) => a.d - b.d).forEach((l, i) => { const y0 = clamp(Y(top), 0, H), y1 = clamp(Y(l.d), 0, H); if (y1 > y0) u.push(`<rect y="${S(y0)}" width="${W}" height="${S(y1 - y0)}" fill="${i % 2 ? C.soil : C.soil2}"/>`); v.push(`<path d="M0 ${S(Y(l.d))}H${W}" stroke="${line}" stroke-dasharray="7 5"/>`); top = l.d; }); }
     v.push(`<path d="M0 ${S(g0)}H${W}" stroke="${fv && o.field === 'T' ? C.ink : C.ink}" stroke-width="2.2"/>`);
   }
   if (o.grid && !fv) { const st = gridStep(s), x0 = V.x - W / 2 / s, z0 = V.d - H / 2 / s; let p = ''; for (let x = Math.ceil(x0 / st) * st; X(x) < W; x += st) p += `M${S(X(x))} 0V${H}`; for (let z = Math.ceil(z0 / st) * st; Y(z) < H; z += st) p += `M0 ${S(Y(z))}H${W}`; u.push(`<path d="${p}" stroke="${C.grid}"/>`); }
   // what stands in it
-  if (sc.type === 'tunnel') { const [a, b] = tunnelPolys(sc.tun); u.push(`<path d="${poly(a.pts)}" fill="${C.lining}"/><path d="${poly(b.pts)}" fill="${C.air}"/>`); v.push(`<path d="${poly(a.pts)}${poly(b.pts)}" fill="none" stroke="${line}"/>`); }
+  if (sc.type === 'tunnel' && !o.bare) { const [a, b] = tunnelPolys(sc.tun); u.push(`<path d="${poly(a.pts)}" fill="${C.lining}"/><path d="${poly(b.pts)}" fill="${C.air}"/>`); v.push(`<path d="${poly(a.pts)}${poly(b.pts)}" fill="none" stroke="${line}"/>`); }
   const parts = [...d.parts].sort((a, b) => rank(a) - rank(b)), sel = id => o.sel === id || (o.multi && o.multi.includes(id));
   for (const p of parts) {
     const on = sel(p.id), mark = on ? `stroke="var(--cds-sel)" stroke-width="2.4"` : `stroke="${line}" stroke-width="1"`;
@@ -90,7 +90,7 @@ function labels(d, P, o, X, Y, s, C, W, H) {
 
 /* ---- The stage ---- */
 export function createStage(app, host) {
-  const base = h('div', { class: 'cds-layer' }), cv = h('canvas', { class: 'cds-field', 'aria-hidden': 'true' }), top = h('div', { class: 'cds-layer' }); host.append(base, cv, top);
+  const base = h('div', { class: 'cds-layer' }), cv = h('canvas', { class: 'cds-field', 'aria-hidden': 'true' }), top = h('div', { class: 'cds-layer' }), over = h('div', { class: 'cds-layer', 'data-ghost': '', 'aria-hidden': 'true' }); host.append(base, cv, top, over);
   const V = { x: 0, d: 0.6, s: 400 }; let W = 1, H = 1, frame = 0, idle = 0, hover = null, last = null; const ctx = cv.getContext('2d'), night = () => !document.body.classList.contains('light');
   const size = () => { const r = host.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height)); };
   /* The part of the screen the panels leave free: [left, top, right, bottom] */
@@ -115,8 +115,14 @@ export function createStage(app, host) {
     size(); const o = app.drawOpts(), g = draw(app.d, app.P, V, W, H, { ...o, night: night(), insets: insets() }), svg = s => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${s}</svg>`;
     base.innerHTML = svg(g.under); const f = o.field && app.field;
     if (f) { const q = idle ? 0.6 : Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * q); cv.height = Math.round(H * q); paint(f, o, q); cv.hidden = false; } else { cv.hidden = true; last = null; }
-    top.innerHTML = svg((f ? marks(o) : '') + g.over + (o.grid ? scaleMarks() : '')); app.onDraw(V, last);
+    top.innerHTML = svg((f ? marks(o) : '') + g.over + (o.grid ? scaleMarks() : '')); app.onDraw(V, last); if (carried) drawGhost();
   }
+  /* What is carried in from the left, where it would land: { d, P, id } holds that one thing, or null. */
+  let carried = null;
+  function ghost(g) { if (g === carried) return; carried = g; drawGhost(); }
+  function drawGhost() { if (!carried) { over.replaceChildren(); return; } const { d, P, id } = carried, g = draw(d, P, V, W, H, { night: night(), bare: true, sel: id, dims: app.drawOpts().dims, label: k => labelName(d, k) }); over.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g opacity=".62">${g.under}</g>${g.over}</svg>`; }
+  /* How far down the screen it reaches, px. */
+  const ghostEnd = () => carried ? Math.max(...[...over.querySelectorAll('g[opacity], .cds-tag, text')].map(e => e.getBoundingClientRect().bottom)) : null;
   function paint(f, o, q) {
     const Z = { x: V.x, d: V.d, s: V.s * q }, r = f.paint(o.field, Z, cv.width, cv.height, { ...o.paint, night: night() }); last = { sc: r.sc, v: r.v, q, w: cv.width, h: cv.height }; ctx.putImageData(r.im, 0, 0);
     if (o.dry) { ctx.beginPath(); for (const l of f.dryLine(o.dry)) l.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](cv.width / 2 + (x - V.x) * Z.s, cv.height / 2 - (y + V.d) * Z.s)); ctx.lineJoin = 'round'; ctx.setLineDash([7 * q, 4 * q]); ctx.lineWidth = 2 * q; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]); }
@@ -210,7 +216,7 @@ export function createStage(app, host) {
   const boxEl = h('div', { class: 'cds-box', hidden: true }); host.append(boxEl);
   function box() { const X = x => W / 2 + (x - V.x) * V.s, Y = z => H / 2 + (z - V.d) * V.s; boxEl.hidden = false; boxEl.style.cssText = `left:${Math.min(X(act.x), X(act.x1))}px;top:${Math.min(Y(act.z), Y(act.z1))}px;width:${Math.abs(X(act.x1) - X(act.x))}px;height:${Math.abs(Y(act.z1) - Y(act.z))}px`; }
   const ro = new ResizeObserver(() => { size(); request(); }); ro.observe(host);
-  return { V, render: request, now: render, fit, zoom, zoomTo, world, insets, bounds, pick, get size() { return [W, H]; }, get last() { return last; }, get busy() { return !!act; }, canvas: cv, showAt(x, z) { const i = insets(), px = W / 2 + (x - V.x) * V.s, py = H / 2 + (z - V.d) * V.s; if (px < i[0] || px > W - i[2] || py < i[1] || py > H - i[3]) fit(); } };
+  return { V, render: request, now: render, ghost, ghostEnd, fit, zoom, zoomTo, world, insets, bounds, pick, get size() { return [W, H]; }, get last() { return last; }, get busy() { return !!act; }, canvas: cv, showAt(x, z) { const i = insets(), px = W / 2 + (x - V.x) * V.s, py = H / 2 + (z - V.d) * V.s; if (px < i[0] || px > W - i[2] || py < i[1] || py > H - i[3]) fit(); } };
 }
 export const labelName = (d, k) => { const c = d.circuits[k.ci], ph = phaseName(k), many = d.circuits.length > 1; return ph ? (many ? (c.name || '').replace(/^(\S{1,14}).*$/, (m, a) => m.length <= 12 ? m : a) + ' ' : '') + ph + (c.np > 1 ? k.g + 1 : '') : c.name || cableName(d, k); };
 export { show };

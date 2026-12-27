@@ -26,12 +26,20 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   screen of wires over no more than half the girth, as TB 880 does.
 - **Pictures.** Every view exports as PNG and SVG, the Crossing view included, and each chart in Results as PNG.
   The charts have no Share or embed button.
+- **Simulate** is in the Simulation tab, on the card over a field that has to be solved, and on S. The toolbar
+  ends with Export, as the Substation Designer's does.
+- **Simulation and Results share one tab** (`syncTabs` in `js/app.js`): Simulation until the layout is solved,
+  Results after, Simulation again when the layout changes. Simulation settings in Results opens the study.
+- **Carrying from the left.** A card with the picture and the name follows the pointer, and the thing itself is
+  drawn, to scale, where it would land.
 - **Quick starts** and templates are modules (`js/templates.js`, `js/model.js`), not JSON files.
 - **Language.** English only, the about page and the guide included.
-- **Ready layouts by link.** `builder/#start=<key>` opens one over the kept design, and Undo brings that back.
-- **Not built:** Indonesian pages, AI support (AI page, skill, AI links), Download Report, and a card on the home
-  page. They wait until asked for. The first two were built, then dropped on 27 December 2026: commit `83b1e75`
-  has them.
+- **Ready layouts by link.** `builder/#start=<key>`, from the about page's pictures, opens one over the kept
+  design, and Undo brings that back. It is the only link the builder reads.
+- **Not built:** Indonesian pages, AI support (AI page, skill, AI links), Share links, Download Report, and a card on
+  the home page. They wait until asked for. The first two were built, then dropped on 27 December 2026: commit
+  `83b1e75` has them. Share links went the same day: the design format may still change while the tool is in
+  development, and a link would have to keep opening.
 
 Contents: A. decisions · B. engine · C. UI · D. modifiable variables · E. physics · F. test plan ·
 G. files and build order · H. limits and risks.
@@ -103,8 +111,8 @@ one toolbar on top. Three mockups came with this plan (thermal view, before a ru
 
 ### C1. Toolbar
 
-Undo, redo · **view switch** · zoom out, zoom in, fit · Quick start · save, open, clear · **▶ Simulate** ·
-⬇ Export · Other Tools · theme.
+Undo, redo · **view switch** · zoom out, zoom in, fit · Quick start · save, open, clear · **⬇ Export** ·
+Other Tools · theme.
 
 ### C2. Views (keys 1 to 6)
 
@@ -133,8 +141,8 @@ update". Renaming, zooming, switching view and recolouring never make a result o
 
 - **Properties.** The selected object: a cable, a circuit, a component or a crossing.
 - **Scene.** Buried, Air, Tunnel or Subsea, and its environment.
-- **Simulation.** Study, load, mesh, solver, and findings that block a run (an overlap, a cable above ground).
-- **Results.** Ampacity, hottest conductor, power; a table by cable; FEM beside IEC 60287 with the
+- **Simulation**, until the layout is solved. Simulate, study, load, mesh, solver, and findings that block a run (an overlap, a cable above ground).
+- **Results**, in its place once it is. Ampacity, hottest conductor, power; a table by cable; FEM beside IEC 60287 with the
   difference; what limits the rating. Where the standard has no formula for the layout, it says so.
 
 ### C5. Cable editor
@@ -169,7 +177,7 @@ derating at the crossing. Several crossings add up.
 ### C8. Phone and save
 
 On a phone the docks become bottom sheets, and the default mesh is coarser. The design is kept in the mini
-cache, a file and a Share link. Results are recomputed, not stored.
+cache and a file. Results are recomputed, not stored.
 
 ---
 
@@ -374,7 +382,7 @@ under 500 ms each.
 - Drag, snap, group, ungroup, enter a circuit, formations, undo and redo. Overlaps block a run and name both parts.
 - Crossing angle and depth change the route chart.
 - Cancel stops a run. A failed solve leaves a message, never a blank view or an old result.
-- Save, open and a Share link bring back the same design and the same ampacity.
+- Save and open bring back the same design and the same ampacity.
 - Phone width, day and night, keyboard only.
 - **Speed.** Three cables under 3 s, twelve under 10 s on a desktop, and the canvas stays responsive.
 

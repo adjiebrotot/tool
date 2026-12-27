@@ -1,4 +1,4 @@
-/* The document: what a new one holds, how one from a file or a link is made safe, how circuits are
+/* The document: what a new one holds, how one from a file is made safe, how circuits are
    grouped and taken apart, and which of its inputs a result stands on. */
 
 import { fillDoc, place, formation, PART, CIRCUIT, STUDY, MESH, SCENE } from './engine/build.js';

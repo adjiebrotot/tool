@@ -1,4 +1,4 @@
-/* Files and links: the design, the picture of a view, the figures of a run. */
+/* Files: the design, the picture of a view, the figures of a run. */
 
 import { ticks } from './field.js';
 
@@ -43,4 +43,3 @@ export async function pictureOf(app, name, parts, kind) {
   if (kind === 'svg') { download(new Blob([svg], { type: 'image/svg+xml' }), file + '.svg'); return; }
   const q = 3, c = document.createElement('canvas'); c.width = W * q; c.height = H * q; c.getContext('2d').drawImage(await picture(svg, W, H), 0, 0, c.width, c.height); download(await new Promise(ok => c.toBlob(ok, 'image/png')), file + '.png');
 }
-export async function linkOf(d) { const p = await window.SharedShare.pack({ s: { d } }); return location.origin + location.pathname + '#open=design&s=' + p; }

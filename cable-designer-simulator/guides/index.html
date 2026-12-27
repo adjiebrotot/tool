@@ -163,7 +163,7 @@
         <a href="#read">Simulate and read</a>
         <a href="#studies">Other studies</a>
         <a href="#crossing">Crossings</a>
-        <a href="#share">Save and share</a>
+        <a href="#export">Save and export</a>
         <a href="#magnetic">Magnetic field and losses</a>
         <a href="#thermal">Heat and ampacity</a>
         <a href="#m-cross">Heat at a crossing</a>
@@ -196,7 +196,7 @@
         <ol class="gd-key">
           <li data-b="1">
             <h3>Toolbar</h3>
-            <p>Undo and redo, the six views, zoom, Quick start, save and open, Simulate, and Export at the end.</p>
+            <p>Undo and redo, the six views, zoom, Quick start, save and open, and Export at the end.</p>
           </li>
           <li data-b="2">
             <h3>Cables and Components</h3>
@@ -207,8 +207,8 @@
             <p>The cross-section of the route, to scale. The bar above it holds the options of the view you are in.</p>
           </li>
           <li data-b="4">
-            <h3>Properties, Scene, Simulation, Results</h3>
-            <p>Whatever is selected, its surroundings, the study to run, and the answer.</p>
+            <h3>Properties, Scene, Simulation</h3>
+            <p>Whatever is selected, its surroundings, and the study to run. Once it is solved, Results takes the place of Simulation.</p>
           </li>
         </ol>
       </div>
@@ -228,12 +228,12 @@
         <figure class="gd-screen"><span class="gd-cap">Load a layout and solve it</span></figure>
         <ol class="gd-steps">
           <li><h3>Pick a layout</h3><p>Each card draws what it holds. Blank starts from bare soil at 20 °C and 1 K·m/W.</p></li>
-          <li><h3>Press Simulate</h3><p>The mesh is built and the magnetic and thermal fields are solved in turn until they agree, usually in a few seconds.</p></li>
-          <li><h3>Read the ampacity</h3><p>The Results tab opens with the current, the hottest conductor and what limits it.</p></li>
+          <li><h3>Press Simulate</h3><p>It is in the <strong>Simulation</strong> tab. The mesh is built and the magnetic and thermal fields are solved in turn until they agree, usually in a few seconds.</p></li>
+          <li><h3>Read the ampacity</h3><p>The Results tab replaces it, with the current, the hottest conductor and what limits it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>Change anything over the top of a layout and the result is marked out of date until you simulate again.</li>
+        <li>Change anything over the top of a layout and the Simulation tab comes back, until you simulate again.</li>
       </ul>
     </section>
 
@@ -360,7 +360,7 @@
 
     <section class="gd-sec card" id="studies" aria-labelledby="studies-h">
       <h2 id="studies-h">Other studies</h2>
-      <p class="gd-sub">The Simulation tab holds the study and the mesh. Ampacity is the default.</p>
+      <p class="gd-sub">The Simulation tab holds the study and the mesh. Ampacity is the default. After a run, <strong>Simulation settings</strong> at the top of Results opens the tab again.</p>
       <div class="gd-demo" data-demo="studies" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">How long an overload may last</span></figure>
         <ol class="gd-steps">
@@ -401,18 +401,18 @@
       </ul>
     </section>
 
-    <section class="gd-sec card" id="share" aria-labelledby="share-h">
-      <h2 id="share-h">Save and share</h2>
+    <section class="gd-sec card" id="export" aria-labelledby="export-h">
+      <h2 id="export-h">Save and export</h2>
       <p class="gd-sub">The design is kept in this browser between visits. Export holds everything you can take away.</p>
-      <div class="gd-demo" data-demo="share" data-w="1280" data-h="800">
+      <div class="gd-demo" data-demo="export" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">Export, and what is in it</span></figure>
         <ol class="gd-steps">
-          <li><h3>Open Export</h3><p>PNG and SVG save the view on screen. The two CSV files hold the result tables, and the field at every node.</p></li>
-          <li><h3>Copy a link</h3><p>The link carries the whole design: cables, layout, scene and study. Whoever opens it presses Simulate and gets the same answer.</p></li>
+          <li><h3>Save the view</h3><p>PNG and SVG save the drawing as it is on screen, with its field and scale.</p></li>
+          <li><h3>Save the figures</h3><p>One CSV file holds the result tables, the other the field at every node. Both need a run first.</p></li>
+          <li><h3>Save the design</h3><p>JSON is the design file, the same one Save writes. Open reads it back, and Simulate gives the same answer.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>JSON is the design file. Save writes it, and Open reads it back.</li>
         <li>The ⬇ on a chart in Results saves that chart as PNG.</li>
       </ul>
     </section>
