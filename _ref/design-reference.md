@@ -1349,6 +1349,8 @@ back to the start*
 }
 .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: var(--sticker-accent-hover); }
 .btn-primary:active { transform: translate(2px, 2px); box-shadow: 0 0 0 transparent; }
+/* Out of date: the ring takes the place of the offset shadow. */
+.btn-primary.needs-run { box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--accent2); }
 
 .btn-secondary {
   background: var(--panel);
@@ -1443,6 +1445,23 @@ does, so a box around it is noise; it is muted at rest, tinted on hover, and
 only the bin turns red. `rentvsownhouse/sensitivity`'s duplicate and delete in
 each scenario header are the model.
 
+**A filled button is `.btn-primary`, whatever it is called.** Run, Simulate, Check, Calculate and a filled
+`+ Add` all take the class (with `.btn-sm` in a tight row), never a class of their own with an accent
+fill. The fill, the offset shadow and every state come from `shared.css`; a tool sets layout only.
+
+**The run button has one look for each state**, and `financialfreedom`'s ▶ Simulate is the model:
+
+| State | Class | Edge |
+| --- | --- | --- |
+| Up to date | `.btn-primary` | the 2px offset shadow (`--sticker-accent`), no border |
+| Out of date | add `.needs-run` | a 2px gap and an `--accent2` ring, **in place of** the offset shadow |
+| Running, or nothing to run | `:disabled` | dimmed, no hover or press |
+
+The ring and the shadow are never on together. Both are the one `box-shadow`, so the ring replaces the
+shadow on its own; an `outline` for the ring leaves the shadow poking through the gap on two sides, which
+is how the Cable Designer's button went wrong. A script only toggles `.needs-run`, on a `.btn-primary`;
+no stylesheet but `shared.css` styles it.
+
 Two exceptions keep a box. An icon-only button in a **row of boxed buttons**
 (the chart export cluster `Share ⌄ ⟳`, the header's save and open, the
 JSON Visualiser's Expand / Collapse / bin) stays boxed, so the row reads as one
@@ -1517,7 +1536,10 @@ print window, or puts a picture of the page in a PDF.
 `node _ref/button-check.mjs` (`ONLY=<path>` for one page) loads every page and
 fails on a ✕ drawn as text, a picture lent to another job, a remove without
 the bin, an emoji standing in for an icon, an unnamed icon-only button, a
-`.btn-bare` with a fill, or a sticky sidebar that hangs under the fold. It
+`.btn-bare` with a fill, a sticky sidebar that hangs under the fold, a filled
+button without the shared shadow, or an out-of-date ring that is not the shared
+one (it puts `.needs-run` on every `.btn-primary`, in both themes, and reads the
+stylesheets for a private copy). It
 also drives Finance vs Cash's editor on a desktop and a phone and requires
 Done on screen halfway down the form and every way out to keep an edit.
 

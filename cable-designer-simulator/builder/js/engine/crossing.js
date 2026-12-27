@@ -15,7 +15,7 @@ import { layers, fillCable } from './cable.js';
 export function sources(doc, x, amb, rho) {
   if (x.kind === 'circuit') {
     const cab = doc.cables.find(c => c.id === x.cable); if (!cab) return [];
-    const r = iec({ cables: [cab], circuits: [{ id: 'x', cable: cab.id, form: x.form || 'flat', s: x.s0 || 250, x: 0, d: x.d, bond: x.bond || 'single', load: { mode: 'cur', I: x.I || 0 } }], scene: { ...doc.scene, type: doc.scene.type === 'subsea' ? 'subsea' : 'buried', dry: false, layers: [] } }, { find: [false] });
+    const seabed = doc.scene.type === 'subsea', ask = by => iec({ cables: [cab], circuits: [{ id: 'x', cable: cab.id, form: x.form || 'flat', s: x.s0 || 250, x: 0, d: x.d, bond: x.bond || 'single', load: { mode: 'cur', I: x.I || 0 } }], scene: { ...doc.scene, type: seabed ? 'subsea' : 'buried', dry: false, layers: [] } }, { find: [false], by }); let r = ask('iec'); if (seabed && r && !r.ok) r = ask('ms');   // too near the seabed for the standard
     if (!r || !r.ok) return []; const f = fillDoc({ cables: [cab], circuits: [{ id: 'x', cable: cab.id, form: x.form || 'flat', s: x.s0 || 250, x: 0, d: x.d }] }), De = layers(fillCable(cab)).De / 1000;
     return place0(f, De).map((p, i) => ({ s: p.x, d: p.d, W: r.cables[i].Wc + r.cables[i].Ws + r.cables[i].Wa + r.cables[i].Wd }));
   }
@@ -51,7 +51,7 @@ export function crossings(S, rep, find) {
   const S0 = S.th.solve(S.loads(new Float64Array(doms.length)).b0, true), far = Math.max(...X.map(x => Math.abs(x.z || 0))), out = []; let len = far + 20;
   const x0 = P.reduce((a, k) => a + k.x, 0) / P.length;
   P.forEach((k, i) => {
-    if (!S.on[k.ci] || k.open) return; const d0 = k.dom.con[0], q = rep.cables[i].con[0], T = q.T, Td = S.th.meanEls(doms[d0].els, S0.u, true), con = k.L.core.find(z => z.key === 'con'), A = k.c.con.area * 1e-6;
+    if (!S.on[k.ci] || k.open || k.part) return; const d0 = k.dom.con[0], q = rep.cables[i].con[0], T = q.T, Td = S.th.meanEls(doms[d0].els, S0.u, true), con = k.L.core.find(z => z.key === 'con'), A = k.c.con.area * 1e-6;
     const o = { Tmax: T, Ta: amb, Td, W0: q.W, Rt: (T - amb - Td) / q.W, RL: 1 / con.metal.k / (A * (k.c.cores > 1 ? 1 : 1)), al: doms[d0].al, bumps: z => all.reduce((a, c) => a + undisturbed(c.src, k.d, z - (c.x.z || 0) - (c.sin < 0.9999 ? (k.x - x0) * c.cos / c.sin : 0), c.sin, rho), 0) };
     if (!(q.W > 0)) return; o.lim = k.L.p.lim.c; const m = 1 / Math.sqrt(o.RL * (1 / o.Rt - o.W0 / (1 / o.al + T - 20))); len = Math.max(len, far + Math.min(80, 12 * m + 10)); out.push({ i, ci: k.ci, o });
   });

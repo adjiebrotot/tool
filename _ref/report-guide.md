@@ -52,8 +52,8 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
 
 **More than one report on a page** (the Substation Designer): one `attach` for each, with `report: 'substation-fact-sheet'` (the name its
 file takes; it is defined as `'<folder>#substation-fact-sheet'`) and `label: false`, which keeps the words the button has on the
-page. `pictures: input => …` may return a promise: what takes a while to draw (a 3D view) is put on `input` there, before `write`.
-`pictures: (input, at) => …` with many of them calls `at(0…1)` after each: the bar moves, and the dialog knows that the work goes on (after a
+page. `prepare: input => …` may return a promise: what takes a while to draw (a 3D view) is put on `input` there, before `write`.
+`prepare: (input, at) => …` with many pictures calls `at(0…1)` after each: the bar moves, and the dialog knows that the work goes on (after a
 minute without a step it lets the reader close it).
 
 ## 3. `report.js`
@@ -124,6 +124,10 @@ minute without a step it lets the reader close it).
 - **Letters**: the typeface holds Latin with its accents, Greek, digits, maths and currency signs. A name typed in
   another script (Cyrillic, Vietnamese's stacked accents, Arabic, Devanagari, Thai, Chinese, Japanese, Korean) prints
   as empty boxes in the text, though a chart's own canvas shows it. `_ref/report-font.py` makes the typeface.
+- **Something from the internet** (a map's tiles, a file of borders) is fetched by `prepare: function(input){ return
+  promise; }` in `ToolReport.attach`, after the click and before `write`, and left on `input`. It never rejects for a
+  missing picture: it leaves the piece out, with a time limit of its own, and `write` says only what is drawn
+  (`transmission-line-router/report-map.js`).
 - **A diagram or a map that is an SVG** goes in as one: `R.vector(textOrElement)` returns the picture (`maxH`, in
   points, limits its height). Give it the light theme's colours.
 

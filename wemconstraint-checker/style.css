@@ -79,10 +79,6 @@ body.light .tb-status{background:rgba(0,0,0,.04)}
 .sp .d{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;margin-top:.5em}
 .fallback-inp{font-size:.74rem;color:var(--wn-txt);cursor:pointer;text-decoration:underline;margin-left:4px}
 /* Buttons */
-.btn-p{background:var(--acc);color:var(--inv);border:none;border-radius:10px;
-  padding:9px 22px;font-weight:700;font-size:.88rem;cursor:pointer;transition:opacity .15s;
-  font-family:inherit;white-space:nowrap}
-.btn-p:hover{opacity:.88}
 .btn-s{background:var(--inp);color:var(--txt);border:1px solid var(--bdr);border-radius:10px;
   padding:7px 13px;font-weight:600;font-size:.82rem;cursor:pointer;transition:border-color .15s;
   font-family:inherit;white-space:nowrap}

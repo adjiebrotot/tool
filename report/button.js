@@ -12,7 +12,8 @@
          button: document.getElementById('reportBtn'),
          files: ['report-eq.js', 'report.js'], // in that folder, in order
          state: function(){ return 'ready'; }, // 'none' | 'busy' | 'stale' | 'ready'
-         data: function(){ return {...}; }     // what report.js writes from
+         data: function(){ return {...}; },    // what report.js writes from
+         prepare: function(input, at){ … }     // optional: a promise of what it needs first (a map's tiles, a 3D view), put on input; at(0…1) moves the bar
        });                                     // lang: 'id' on an Indonesian page, with that report's own file in files
        report.sync();                          // whenever the state may have moved
 
@@ -27,8 +28,7 @@
    A tool may have more than one report, each with a button of its own:
 
        report: 'substation-fact-sheet',      // which one: the name it is defined under ('tool#report') and its file
-       label: false,                         // the button keeps the words it has on the page
-       pictures: function(input, at){ … }    // what takes a while to draw (a 3D view): a promise, put on input before the words are written; at(0…1) moves the bar
+       label: false                          // the button keeps the words it has on the page
 
    The work is shown in the site's Saved dialog (SharedSaved in shared.js), open
    from the click: its Close is off until the file is in the reader's downloads,
@@ -190,7 +190,7 @@
         if(stopped) return;
         view.step(W.draw);
         view.to(0.25);
-        return painted().then(function(){ return o.pictures && o.pictures(input, function(p){ if(!stopped){ view.step(W.draw); view.to(0.25 + 0.2 * p); } }); }).then(function(){
+        return painted().then(function(){ return o.prepare && o.prepare(input, function(p){ if(!stopped){ view.step(W.draw); view.to(0.25 + 0.2 * p); } }); }).then(function(){
           if(stopped) return;
           var model = T.compose(o.tool, input, { when: when, lang: lang, report: o.report });
           view.step(W.write);

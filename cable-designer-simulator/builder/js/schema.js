@@ -56,7 +56,7 @@ export function follow(c, k) {
 
 /* ---- A circuit --- ctx: { c: circuit, cab, doc, scene } */
 const one = q => q.cab.cores > 1, sc = t => q => q.scene.type === t;
-export const depthField = (k = 'd') => ({ ...N(k, q => q.scene.type === 'air' ? 'Height' : q.scene.type === 'subsea' ? 'Depth in the seabed' : 'Depth', 'm', -200, 200, { step: 0.05 }), neg: q => q.scene.type === 'air' });
+export const depthField = (k = 'd') => ({ ...N(k, q => q.scene.type === 'air' ? 'Height' : q.scene.type === 'subsea' ? 'Centre below seabed' : 'Depth', 'm', -200, 200, { step: 0.05 }), neg: q => q.scene.type === 'air' });
 export const CIRCUIT_F = [
   ['', [{ k: 'name', l: 'Name', t: 'text', w: 1 }, { k: 'cable', l: 'Cable', t: 'sel', w: 1, o: q => q.doc.cables.map(c => [c.id, c.name]) }, B('on', 'In service')]],
   ['', [{ k: 'form', l: 'Formation', t: 'sel', show: q => !one(q), o: q => q.cab.sys === 'dc' ? [['flat', 'Side by side'], ['touch', 'Touching'], ['vert', 'Vertical'], ['custom', 'Custom']] : [['flat', 'Flat'], ['touch', 'Flat, touching'], ['vert', 'Vertical'], ['tre', 'Trefoil, touching'], ['tres', 'Trefoil, spaced'], ['custom', 'Custom']] },
@@ -100,7 +100,7 @@ export const CROSS = { kind: 'circuit', on: true, z: 0, d: 0.5, ang: 90, cable: 
 const gnd = s => s.type === 'buried' || s.type === 'tunnel', open = s => s.type === 'air' || s.type === 'buried', surfC = s => gnd(s) && s.surf === 'conv';
 export const SCENE_F = [
   ['', [G('type', 'Installation', [['buried', 'Buried'], ['air', 'Air'], ['tunnel', 'Tunnel'], ['subsea', 'Subsea']]), N('f', 'Frequency', 'Hz', 1, 400), N('tAir', 'Air temperature', '°C', -60, 90, { show: s => s.type !== 'subsea' })]],
-  ['Seabed', [N('tSea', 'Seabed temperature', '°C', -5, 50), N('rhoSea', 'Thermal resistivity', 'K·m/W', 0.1, 10), N('cvSea', 'Heat capacity', 'MJ/m³K', 0.1, 10), N('water', 'Water speed', 'm/s', 0, 5)], sceneIs('subsea')],
+  ['Sea and seabed', [N('tSea', 'Sea temperature', '°C', -5, 50), N('rhoSea', 'Seabed resistivity', 'K·m/W', 0.1, 10), N('cvSea', 'Seabed heat capacity', 'MJ/m³K', 0.1, 10), N('water', 'Water speed', 'm/s', 0, 5)], sceneIs('subsea')],
   ['Soil', [N('tSoil', 'Soil temperature', '°C', -20, 60), N('rho', 'Thermal resistivity', 'K·m/W', 0.1, 20), N('cv', 'Heat capacity', 'MJ/m³K', 0.1, 10)], gnd],
   ['Dry-out', [B('dry', 'Soil dries out'), N('tCrit', 'Critical temperature', '°C', 20, 120, { show: s => s.dry }), N('rhoDry', 'Dry resistivity', 'K·m/W', 0.1, 20, { show: s => s.dry })], gnd],
   ['Ground surface', [G('surf', 'Surface', [['iso', 'At soil temperature'], ['conv', 'Cooled by air']]), N('hSurf', 'Heat transfer', 'W/m²K', 1, 200, { show: surfC, w: 1 })], gnd],

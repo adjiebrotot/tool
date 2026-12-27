@@ -33,7 +33,7 @@ tables, tooltips, charts) rather than inventing new ones. Include the shared lay
 <link rel="stylesheet" href="../dark.css">
 <link rel="stylesheet" href="../light.css">
 <script>if(self!==top&&/(?:^#|&)embed=/.test(location.hash))document.documentElement.classList.add("abt-embed","abt-embed-wait");</script> <!-- an embedded chart says it is loading from the first paint (SharedShare) -->
-<link rel="stylesheet" href="../shared.css?v=20261225">   <!-- same ?v= as every page; see the note below -->
+<link rel="stylesheet" href="../shared.css?v=20261227">   <!-- same ?v= as every page; see the note below -->
 <link rel="stylesheet" href="style.css">   <!-- page-specific only -->
 ...
 <script src="../dropdown.js"></script>     <!-- every dropdown's open list (dropdown.css comes via shared.css) -->
@@ -126,6 +126,8 @@ Read **Buttons and Icons** in the design reference and find each button you need
       ASCII `+` add. No emoji in their place.
 - [ ] **Icon-only buttons are bare** (`.btn-bare`: no fill, no border) unless they sit in
       a row of boxed buttons; every one has a title and aria-label.
+- [ ] **Every filled button is `.btn-primary`** and restyles nothing: the shadow, the hover and the
+      out-of-date ring (`.needs-run`) are `shared.css`'s, and the ring and the shadow never show together.
 - [ ] **The wanted outcome is the easy one.** An editor applies edits as they are made, so
       closing it keeps the work and there is no "close without saving"; a long form pins its
       Done to the bottom; the main action is on screen at first load.
@@ -275,7 +277,7 @@ Scale the rigor to the risk:
   axis units, no em-dash, no red option, answer and caveats) alongside `_ref/quickstart-check.mjs`,
   `_ref/scenario-check.mjs`, `_ref/chart-check.mjs`, `_ref/tip-check.mjs` and `_ref/abbr-check.mjs`.
 - **Every tool** passes `node _ref/button-check.mjs` (one picture per job, bare icon buttons,
-  reachable main action), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
+  reachable main action, filled buttons and the out-of-date ring as `shared.css` draws them), `node _ref/dropdown-check.mjs` (every dropdown has the shared look
   and opens the shared list), `node _ref/layout-check.mjs <tool>` (fields on one line are a
   `.field-cols`, no missing, stray or doubled hairline, every group closes with air, segmented
   controls, switches and sliders keep the shared look, no words cut at a drawing's edge; a dialog,
@@ -343,11 +345,14 @@ A tool with Quick Start scenarios needs no Reset, provided each scenario opens
 from the defaults rather than from whatever is on screen.
 
 A gate is only honest if its states read at a glance (`financialfreedom` is the model):
-- **Ready / up to date**: solid accent fill, text in `var(--text-inv)`, never a hard-coded
+- The run button is a plain `.btn-primary`. Its look in every state is in `shared.css`; write no CSS
+  for it beyond layout, and never a filled button under a class of your own.
+- **Ready / up to date**: solid accent fill with the offset shadow, text in `var(--text-inv)`, never a hard-coded
   `#fff` (the dark accent is pale, so white text on it reads as greyed out). The same goes for
   every active tab, pill or segmented button filled with an accent.
-- **Out of date**: the moment an input changes, the button gets `.needs-run` (an `--accent2`
-  ring), a short note says to press it, and the results dim (`body.is-stale`) until it is run.
+- **Out of date**: the moment an input changes, a script adds `.needs-run` to the button
+  (`shared.css` swaps its offset shadow for an `--accent2` ring; never add an `outline` or a
+  `box-shadow` yourself), a short note says to press it, and the results dim (`body.is-stale`) until it is run.
 - **Disabled**: `shared.css` dims any native `:disabled` button and stops its hover and press
   effects. Never override `--accent` with a paler shade on a page that fills buttons with it.
 

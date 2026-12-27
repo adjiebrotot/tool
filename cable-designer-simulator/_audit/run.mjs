@@ -5,12 +5,16 @@
      ref      sixteen scenes solved by Gmsh and scikit-fem (ref.json, made by ref.py)
      cross    crossings against a three-dimensional solution, by Fourier transform along the route
      time     daily and emergency studies against IEC 60853
+     sea      a cable buried, half in the seabed and in the water: the engine and the five formulas against strip.mjs,
+              which solves the seabed another way
+     seamesh  60 random scenes of things half in the seabed: every one meshes, and the seabed runs along its edges
      mesh     500 random scenes (mesh1 to mesh4: a quarter each): every one meshes, no sliver outside the cables, areas exact
      edge     layouts with no rating: a current no cable survives, a cable over its limit when cold, a cable that cannot be made
      balance  heat in equals heat out, and small moves make small changes                              */
 
 import fs from 'node:fs';
 import { FEM, C132, C33, C33T, CDC } from './cases.mjs';
+import { soilHeat } from './strip.mjs';
 import { replay } from './iec-replay.mjs';
 import { run } from '../builder/js/engine/run.js';
 import { Section } from '../builder/js/engine/rating.js';
@@ -20,6 +24,8 @@ import { makeMesh } from '../builder/js/engine/mesh.js';
 import { Fem, QP } from '../builder/js/engine/fem.js';
 import { daily, step, dayCurve } from '../builder/js/engine/studies.js';
 import { undisturbed, along } from '../builder/js/engine/crossing.js';
+import { METHODS, buriedU, partU, outside } from '../builder/js/engine/seabed.js';
+import { waterFilm } from '../builder/js/engine/thermal.js';
 
 const ask = process.argv.slice(2), on = n => !ask.length || ask.includes(n), TAU = 2 * Math.PI, here = new URL('.', import.meta.url); let bad = 0, done = 0;
 const ok = (name, got, want, tol, unit = '') => { const e = Math.abs(got - want) / Math.max(1e-12, Math.abs(want)), good = e <= tol; done++; if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'FAIL'} ${name.padEnd(46)} ${(+got).toPrecision(6).padStart(10)} ${('' + (+want).toPrecision(6)).padStart(10)} ${unit.padEnd(6)} ${(100 * e).toFixed(3)}% (${(100 * tol).toFixed(2)}%)`); return good; };
@@ -113,6 +119,40 @@ if (on('time')) {
   const D = { cables: [C132], circuits: [circ({ lf: 0.7 })] }, Q = new Section(D); Q.steady([true], [900]); const y = dayCurve(0.7), dd = daily(Q, [true]), cyc = dd.M[0]; yes('a flat day gives the steady rating', Math.abs((() => { const E = new Section({ cables: [C132], circuits: [circ({ lf: 1 })] }); E.steady([true], [900]); return daily(E, [true]).M[0]; })() - 1) < 1e-3); yes('mean of the made-up day is its load factor', Math.abs(y.reduce((a, b) => a + b, 0) / 24 - 0.7) < 2e-3);
   { // IEC 60853-1: M from the hourly losses before the peak, cable's own time neglected but for its share of the rise
     const c = Q.report().cables.reduce((a, b) => b.Tc > a.Tc ? b : a), T4 = 1.5 / Math.PI * (Math.log(4 / Q.C.P[0].De) - 0.63), WI = c.Wc + c.Ws, k = WI * T4 / (90 - 20), D3 = 4 / Q.C.P[0].De, Y = Array.from({ length: 24 }, (_, i) => y[(17 - i + 24) % 24] ** 2), mu = Y.reduce((a, b) => a + b, 0) / 24, g = i => { const t = i * 3600, a = Q.C.P[0].De; return (ei(a * a / 16 / dl / t) + 2 * ei(a * a / 4 / dl / t)) / (2 * (Math.log(D3) + 2 * Math.log(2 / a))) ; }, B = Y.slice(0, 6), ph = [0, ...[1, 2, 3, 4, 5, 6].map(g)]; let s = 0; for (let i = 0; i < 6; i++) s += B[i] * (ph[i + 1] - ph[i]) * k; const M = 1 / Math.sqrt(s + mu * k * (1 - ph[6]) + (1 - k) * B[0]); ok('daily factor against IEC 60853-1', cyc, M, 0.06); }
+}
+
+if (on('sea')) {
+  head('sea: the formulas, as U R / k of the part in the seabed');
+  const Bs = [1, 5, 20], half = partU, worst = (l, f) => l.reduce((w, a) => { const e = f(...a); return Math.abs(e) > Math.abs(w[0]) ? [e, a] : w; }, [0, []]), near = (name, l, f, tol) => { const [e, a] = worst(l, f); yes(name.padEnd(62), Math.abs(e) <= tol, `${(100 * e).toFixed(2)}% at worst, H/R ${a.join(', ')} (${(100 * tol).toFixed(1)}%)`); };
+  const under = Bg => [1.05, 1.5, 3].flatMap(H => Bs.map(Bp => [H, Bp, Bg])), cut = Bg => [-0.9, -0.5, 0, 0.5, 0.9].flatMap(H => Bs.map(Bp => [H, Bp, Bg])), deep = ([H, Bp, Bg], m) => buriedU(m, H, Bp, Bg) / (soilHeat(H, Bp, Bg) / TAU) - 1, part = ([H, Bp, Bg], m) => half(m, H, Bp, Bg) / (soilHeat(H, Bp, Bg) / (TAU - 2 * Math.acos(H))) - 1;
+  near('Morud & Simonsen, buried', under(Infinity), (...a) => deep(a, 'ms'), 0.02); near('Ovuworie, buried, film on the seabed', [...under(20), ...under(5)], (...a) => deep(a, 'ov'), 0.015);
+  near('Carslaw & Jaeger, three radii down', Bs.flatMap(Bp => [[3, Bp, 20], [3, Bp, 5]]), (...a) => deep(a, 'cj'), 0.03); near('OTC 23033 is Ovuworie at the depth that just covers it', Bs.flatMap(Bp => [[1, Bp, 20], [1, Bp, 5]]), (H, Bp, Bg) => half('otc', 0, Bp, Bg) / buriedU('ov', H, Bp, Bg) - 1, 1e-4); near('  and against the true answer, all but covered', Bs.map(Bp => [0.99, Bp, 20]), (...a) => part(a, 'otc'), 0.15);
+  { // equation 12 of Morud & Simonsen, summed: what its equation 16 is the closed form of
+    const sum = (H, Bi) => { const b = Math.acos(H), C1 = Math.sqrt(1 - H * H), C2 = H + C1 / (b * Bi), n = 20000, dh = (Math.PI - b) / n; let s = 0; for (let i = 0; i < n; i++) s += dh / (C2 - Math.cos(b + (i + 0.5) * dh)); return C1 / b / (Math.PI - b) * s; };
+    near('Morud & Simonsen, half buried, against its own integral', cut(Infinity), (H, Bp) => half('ms', H, Bp, Infinity) / sum(H, Bp) - 1, 1e-6); }
+  near('Morud & Simonsen, half buried', cut(Infinity), (...a) => part(a, 'ms'), 0.1); near('Ovuworie, half buried, film on the seabed', [...cut(20), ...cut(5)], (...a) => part(a, 'ov'), 0.1); near('Ovuworie without a film is Morud & Simonsen', cut(Infinity), (H, Bp) => half('ov', H, Bp, 1e12) / half('ms', H, Bp, Infinity) - 1, 1e-6);
+  { const De = 0.1, R = De / 2, at = (m, a, H) => outside(m, a, H * R, De, 0.7, 0.05, 400); for (const [m, name] of METHODS.slice(1)) { const a = at(m, 'part', -0.9989), b = at(m, 'out', -1); yes(`${name}: lifted out of the seabed without a jump`, Math.abs(a + 0.05 - b - 0.05) / (b + 0.05) < 0.02, `${a.toFixed(4)} and ${b.toFixed(4)} K.m/W`); } }
+  head('sea: the engine, a cable whose sheath is thick copper so that the metal is at one temperature');
+  const cab = { id: 'a', U: 132, con: { mat: 'cu', area: 630, shape: 'stranded', d: 30.3 }, cs: { t: 1.5 }, ins: { mat: 'xlpe', t: 15.5 }, is: { t: 1.3 }, sh: { type: 'cu', t: 12 }, jk: { mat: 'pe', t: 4 } }, k = 1 / 0.7, water = 0.5, De = new Section({ cables: [cab], circuits: [circ({ form: 'custom', pos: [{ x: 0, d: 1, ph: 0 }] })] }).C.P[0].De;
+  for (const H of [5, 1.5, 1, 0.95, 0.5, 0, -0.5, -0.95, -1, -3]) {
+    const S = new Section({ cables: [cab], circuits: [circ({ form: 'custom', pos: [{ x: 0, d: H * De / 2, ph: 0 }], load: { mode: 'cur', I: 900 } })], scene: { type: 'subsea', tSea: 10, rhoSea: 0.7, water } }); S.steady([false], [900]); const r = S.report().cables[0], j = S.C.P[0].L.outer.find(z => z.key === 'jk'), Uw = TAU / (Math.PI * De * j.rho * Math.log(j.r1 / j.r0)), Bp = Uw * De / 2 / k, out = De / (1 / Uw + 1 / waterFilm(De, water, r.Tj - 10));
+    const Q = H <= -1 ? Math.PI * out : soilHeat(H === 1 ? 1.0005 : H, Bp) * k + (H < 1 ? Math.acos(H) * out : 0); ok(`sheath over the sea, ${H >= 1 ? 'buried' : H <= -1 ? 'in the water' : 'half buried'}, H/R ${H}`, r.Ts - 10, (r.Wc + r.Ws + r.Wd) / Q, 0.025, 'K');
+  }
+  head('sea: ratings beside the formulas, one HVDC cable');
+  const one = d => run({ cables: [CDC], circuits: [circ({ form: 'custom', pos: [{ x: 0, d, ph: 0 }] })], scene: { type: 'subsea', tSea: 10, rhoSea: 0.7 } }), Dc = one(1).rep.cables[0].De, seen = [];
+  for (const [n, d, tol] of [['1 m down', 1, 0.005], ['half buried', 0, 0.03], ['on the seabed', -Dc / 2, 0.005]]) { const o = one(d), I = o.rep.circuits[0].I; seen.push(I); for (const q of o.sea) if (q.by === 'iec' && d < 1) yes(`${n}: IEC 60287 gives none, and says why`, !q.ok && /no formula/.test(q.why)); else ok(`${n}: ${q.name}`, I, q.circuits[0].I, tol, 'A'); }
+  yes('the less seabed round it, the more it carries', seen[0] < seen[1] && seen[1] < seen[2], seen.map(v => v.toFixed(0)).join(' ')); { const [a, b] = [-0.9989, -1.0011].map(H => one(H * Dc / 2).rep.circuits[0].I); ok('and no jump as it leaves the seabed', a, b, 5e-3, 'A'); }
+}
+
+if (on('seamesh')) {
+  head('seamesh: 60 random scenes half in the seabed'); let seed = 4217, n = 0, thrown = 0, skipped = 0, more = ''; const rnd = (a = 1, b = 0) => { seed = (seed * 48271) % 2147483647; return b + (a - b) * seed / 2147483647; }, pick = l => l[Math.floor(rnd(l.length))], cabs = [C132, { ...C33, id: 'b' }, { ...C33T, id: 'c' }, { ...CDC, id: 'd' }], t0 = Date.now();
+  for (let i = 0; n < 60 && i < 900; i++) {
+    const circuits = Array.from({ length: 1 + Math.floor(rnd(3)) }, (_, j) => circ({ id: '' + (j + 1), cable: pick(['a', 'b', 'c', 'd']), form: pick(['flat', 'touch', 'vert', 'tre', 'tres']), s: rnd(400, 120), x: rnd(3, -3), d: rnd() < 0.8 ? rnd(0.12, -0.12) : rnd(1, -1), load: { mode: 'cur', I: 300 } })), parts = [];
+    for (let j = Math.floor(rnd(3)); j > 0; j--) parts.push(pick([() => ({ type: 'duct', id: 'p' + j, x: rnd(3, -3), d: rnd(0.12, -0.12), di: 150, do: 160, mat: pick(['pvc', 'steel']), fill: pick(['air', 'water']) }), () => ({ type: 'heat', id: 'p' + j, x: rnd(3, -3), d: rnd(0.4, -0.4), dia: rnd(500, 60), ins: rnd() < 0.5 ? 40 : 0 }), () => ({ type: 'ecc', id: 'p' + j, x: rnd(3, -3), d: rnd(0.01, -0.01) }), () => ({ type: 'fill', id: 'p' + j, x: rnd(3, -3), d: 0.5, w: 1, h: 0.3, rho: 0.7 })])());
+    const doc = fillDoc({ cables: cabs, circuits, parts, scene: { type: 'subsea' }, mesh: { q: 'coarse' } }); if (check(doc).some(f => f.sev === 'e')) { skipped++; continue; } n++;
+    try { const C = compile(doc), F = new Fem(makeMesh(C.geo, C.opt)), y = e => [0, 1, 2].map(j => F.X[2 * F.T[6 * e + j] + 1]), have = new Set(F.r); for (let e = 0; e < F.nt; e++) { if (!(F.area[e] > 0)) throw Error('an element of no area'); if (C.regs[F.r[e]].soil && Math.max(...y(e)) > 1e-6) throw Error('soil above the seabed'); if (F.r[e] === C.rAir && Math.min(...y(e)) < -1e-6) throw Error('water below it'); } const lost = C.regs.find((r, j) => r.obj && !have.has(j)); if (lost) throw Error('nothing meshed in ' + lost.name); } catch (e) { thrown++; more ||= e.message; }
+  }
+  yes(`${n} scenes meshed, ${skipped} turned away by the checks`, n === 60 && !thrown, `${thrown} failed ${more}, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
 
 for (const part of [1, 2, 3, 4]) if (on('mesh') || on('mesh' + part)) {

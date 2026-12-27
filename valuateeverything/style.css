@@ -182,7 +182,6 @@ td.note{font-family:'DM Sans',sans-serif;color:var(--muted);font-size:.8rem;whit
 .stale-note{display:none;flex-basis:100%;margin:0 0 4px;font-size:.78rem;font-weight:700;color:var(--accent2);}
 body.is-stale .stale-note{display:block;}
 body.is-stale main .card{opacity:.45;transition:opacity var(--motion-fast);}
-.btn-primary.needs-run{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--accent2);}
 
 /* ── Banners ── */
 .warning{margin:0 18px 14px;}

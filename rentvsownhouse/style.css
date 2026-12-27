@@ -99,8 +99,7 @@ body.light .radio-opt:hover{border-color:var(--accent);}
 .cagr-actions{display:flex;flex-wrap:wrap;gap:8px;}
 .cagr-row input{width:100%;min-width:0;background:var(--panel);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:.84rem;padding:8px 10px;outline:none;transition:border-color var(--motion-fast);}
 .cagr-row input:focus{border-color:var(--accent);}
-.cagr-btn{background:var(--accent);color:var(--text-inv);border:none;border-radius:var(--radius-sm);padding:8px 12px;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:opacity var(--motion-fast);}
-.cagr-btn:hover{opacity:.85;}
+.cagr-actions .btn-primary.btn-sm{flex:0 0 auto;padding:8px 12px;}
 .cagr-result{color:var(--accent2);font-size:.82rem;font-weight:700;line-height:1.4;min-height:1.2em;font-family:'DM Mono',monospace;}
 @media(max-width:520px){
   .cagr-row{grid-template-columns:1fr;}

@@ -37,7 +37,9 @@ build step, no server.
   explains only the selected one with `data-tip-options`.
 - **Buttons**: one picture per job from `SharedIcon` in `shared.js` (✕ closes, the bin
   deletes, duplicate, edit, save, open, clear-field), icon-only buttons bare (`.btn-bare`),
-  editors that keep the work on close. Find each button in `_ref/button-map.md`, see
+  editors that keep the work on close. Every filled button is `.btn-primary`, and a run button that
+  is out of date only gets the class `.needs-run`: `shared.css` draws both, so a tool's stylesheet
+  never sets their shadow, outline or border. Find each button in `_ref/button-map.md`, see
   **Buttons and Icons** in the design reference, and run `node _ref/button-check.mjs`.
 - **Rows of fields**: fields side by side go in a `.field-cols`; the hairline comes from the box
   the rows are in (`.field-group`, `.ctrl-panel`, `.field-stack`), never from the field, and a

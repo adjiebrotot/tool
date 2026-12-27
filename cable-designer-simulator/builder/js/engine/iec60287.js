@@ -2,10 +2,11 @@
    answer. What the standard has no formula for is left out and named in `skip`. */
 
 import { sheathLayers } from './cable.js';
-import { place, ducts, partPolys, cableName, fillDoc } from './build.js';
+import { place, ducts, partPolys, cableName, fillDoc, laid } from './build.js';
 import { DUCT, FILL } from './materials.js';
 import { dielectric, circuitI } from './rating.js';
-import { airRow } from './thermal.js';
+import { airRow, waterFilm } from './thermal.js';
+import { outside, extra } from './seabed.js';
 import { rsolve } from './sparse.js';
 import { inPoly } from './mesh.js';
 
@@ -68,20 +69,24 @@ function inside(k, tre) {
   return { T1, T2, T3, n };
 }
 
-export function iec(doc0, { find = null, I0 = null } = {}) {
+/* by: how a subsea cable reaches the sea, a method of seabed.js. All the rest stays the standard's. */
+export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   const doc = fillDoc(doc0), s = doc.scene, P = place(doc), D = ducts(doc), skip = new Set(), w = TAU * s.f, on = doc.circuits.map(c => !!c.on), sea = s.type === 'subsea', air = s.type === 'air';
   if (!P.length) return null; if (s.type === 'tunnel') return { ok: false, why: 'IEC 60287-2-3 covers tunnels. It is not worked out here.' };
   const amb = air ? s.tAir : sea ? s.tSea : s.tSoil, rhoE = sea ? s.rhoSea : s.rho, find_ = find || doc.circuits.map(c => c.load.mode === 'amp');
   if (doc.parts.some(p => p.type === 'plate')) skip.add('the steel or metal plate'); if (D.some(q => DUCT[q.mat]?.metal)) skip.add('loss in the metal duct'); if (s.layers.length && !air) skip.add('the soil layers'); if (s.surf === 'conv' && !air && !sea) skip.add('the film on the ground surface');
-  if (doc.parts.some(p => p.type === 'ecc' && p.bond === 'bonded')) skip.add('current in the earth conductor'); if (sea && P.some(k => k.d < 0)) return { ok: false, why: 'The standard has no formula for a cable lying on the seabed.' };
+  if (doc.parts.some(p => p.type === 'ecc' && p.bond === 'bonded')) skip.add('current in the earth conductor'); 
+  // the thing that touches the sea or the seabed: the cable, or the duct it is in
+  const yk = k => k.duct ? D.find(z => z.id === k.duct) : k, size = k => k.duct ? yk(k).do / 1000 : k.De, at = k => sea ? laid(yk(k).d, size(k) / 2) : 'in';
+  if (sea && by === 'iec' && P.some(k => at(k) !== 'in')) return { ok: false, why: 'IEC 60287 has no formula for a cable that is not fully buried.' };
   if (doc.parts.some(p => p.type === 'fill' && p.pts)) skip.add('the shape of the backfill');
   if (P.some(k => on[k.ci] && find_[k.ci] && k.L.p.lim.s)) skip.add('the jacket limit');
 
   // one record per cable
   const Q = P.map((k, i) => {
-    const c = doc.circuits[k.ci], G = P.filter(q => q.ci === k.ci && q.g === k.g), sh = k.c.cores === 1 && G.length === 3 ? shape(G) : null, tre = !!(sh && sh.form === 'tre' && sh.touch && !k.duct && !air), sl = sheathLayers(k.L);
+    const c = doc.circuits[k.ci], G = P.filter(q => q.ci === k.ci && q.g === k.g), sh = k.c.cores === 1 && G.length === 3 ? shape(G) : null, tre = !!(sh && sh.form === 'tre' && sh.touch && !k.duct && !air && G.every(z => at(z) === 'in')), sl = sheathLayers(k.L);
     const y = -k.d, box = doc.parts.find(p => (p.type === 'fill' || p.type === 'bank') && inPoly(partPolys(p)[0].pts, k.x, y)), tr = doc.parts.find(p => p.type === 'trough' && inPoly(partPolys(p)[1].pts, k.x, y));
-    const q = { k, i, c, G, sh, tre, sl, box, tr, in: inside(k, tre), dc: k.c.sys === 'dc', Wd: on[k.ci] ? dielectric(k.c, k.L, s.f).W : 0, open: air || y > 0 || (tr && tr.fill === 'air') };
+    const q = { k, i, c, G, sh, tre, sl, box, tr, at: at(k), in: inside(k, tre), dc: k.c.sys === 'dc', Wd: on[k.ci] ? dielectric(k.c, k.L, s.f).W : 0, open: air || !sea && y > 0 || (tr && tr.fill === 'air') };
     if (c.np > 1 && !q.dc) skip.add('unequal sharing between parallel cables'); if (sh && sh.form === 'gmd') skip.add('the exact positions, using their mean spacing');
     if (k.c.cores > 1 && k.c.cores !== 3) q.odd = true; return q;
   });
@@ -117,25 +122,39 @@ export function iec(doc0, { find = null, I0 = null } = {}) {
     r.Rs = Rs; r.RA = RA; return r;
   };
   // the ground: how one watt in cable j warms the surface of cable i
-  const yk = k => k.duct ? D.find(z => z.id === k.duct) : k, rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gb = p => { const a = Math.min(p.w, p.h), b = Math.max(p.w, p.h), rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = p.d / rb; return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0; };
-  const self = Q.map(q => {
-    if (q.open) return 0; const o = yk(q.k), De = q.k.duct ? o.do / 1000 : q.k.De, L = q.tre ? q.G.reduce((a, z) => a + z.d, 0) / 3 : o.d, u = 2 * L / De, r = rho(q);
-    if (q.tre) return 1.5 / Math.PI * r * (ln(2 * u) - 0.63); if (q.sh && q.sh.form === 'flat' && q.sh.touch && !q.k.duct && q.sl.length && !q.sl.every(z => z.wires)) { q.flat = true; return r * (0.475 * ln(2 * u) - 0.346); }
-    return r / TAU * ln(u + Math.sqrt(Math.max(0, u * u - 1)));
-  });
-  const M = Q.map((a, i) => Q.map((b, j) => {
-    if (a.open || b.open) return 0; const pa = yk(a.k), pb = yk(b.k), same = a.box && a.box === b.box, corr = same ? (rhoE - a.box.rho) / TAU * Gb(a.box) : 0; if (i === j) return self[i] + corr;
-    if ((a.tre || a.flat) && a.k.ci === b.k.ci && a.k.g === b.k.g) return corr; if (a.k.duct && a.k.duct === b.k.duct) return self[i] + corr; const r = same ? a.box.rho : rhoE; return r / TAU * ln(Math.hypot(pa.x - pb.x, pa.d + pb.d) / Math.hypot(pa.x - pb.x, pa.d - pb.d)) + corr;
-  }));
+  const rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gb = p => { const a = Math.min(p.w, p.h), b = Math.max(p.w, p.h), rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = p.d / rb; return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0; };
+  const wall = q => { if (!q.k.duct) return q.in.T3; const z = yk(q.k); return (z.rho ?? (DUCT[z.mat] || DUCT.pvc).rho) / TAU * ln(z.do / z.di); };
+  // the water's film round it, at the warmth of its surface
+  const wet = q => waterFilm(size(q.k), s.water, q.k.duct ? 5 : Tj[q.i] - amb), deep = q => sea ? extra(by, rhoE, wet(q)) : 0;
+  const own4 = q => {
+    if (q.open) return 0; const o = yk(q.k), De = size(q.k), r = rho(q), w = deep(q); if (q.at !== 'in') return outside(by, q.at, o.d, De, r, wall(q), wet(q));
+    const L = (q.tre ? q.G.reduce((a, z) => a + z.d, 0) / 3 : o.d) + w, u = Math.max(1, 2 * L / De), lone = r / TAU * ln(u + Math.sqrt(Math.max(0, u * u - 1)));
+    // what the method adds to a cable by itself is added to one in a group as well
+    const more = sea && by !== 'iec' ? outside(by, 'in', o.d, De, r, wall(q), wet(q)) - r / TAU * Math.acosh(Math.max(1, 2 * (o.d + w) / De)) : 0;
+    if (q.tre) return 1.5 / Math.PI * r * (ln(2 * u) - 0.63) + more; if (q.sh && q.sh.form === 'flat' && q.sh.touch && !q.k.duct && q.sl.length && !q.sl.every(z => z.wires)) { q.flat = true; return r * (0.475 * ln(2 * u) - 0.346) + more; }
+    return lone + more;
+  };
+  let self, M; const lay = () => {
+    self = Q.map(own4);
+    M = Q.map((a, i) => Q.map((b, j) => {
+      if (a.open || b.open) return 0; const pa = yk(a.k), pb = yk(b.k), same = a.box && a.box === b.box, corr = same ? (rhoE - a.box.rho) / TAU * Gb(a.box) : 0; if (i === j) return self[i] + corr;
+      if (a.k.duct && a.k.duct === b.k.duct) return self[i] + corr; if (a.at !== 'in' || b.at !== 'in') { skip.add('heat from one cable to another on the seabed'); return 0; }
+      if ((a.tre || a.flat) && a.k.ci === b.k.ci && a.k.g === b.k.g) return corr; const r = same ? a.box.rho : rhoE; return r / TAU * ln(Math.hypot(pa.x - pb.x, pa.d + pb.d + 2 * deep(a)) / Math.hypot(pa.x - pb.x, pa.d - pb.d)) + corr;
+    }));
+  };
   // heat sources that carry no current
-  const src = doc.parts.filter(p => p.type === 'heat').map(p => { const r = p.dia / 2000, ro = r + p.ins / 1000, u = p.d / ro, T = rhoE / TAU * ln(u + Math.sqrt(Math.max(0, u * u - 1))) + (p.ins ? p.rhoIns / TAU * ln(ro / r) : 0); return { p, W: p.mode === 'T' ? (p.T - amb) / T : p.W }; });
-  const ext = Q.map(q => q.open ? 0 : src.reduce((a, { p, W }) => a + W * rhoE / TAU * ln(Math.hypot(q.k.x - p.x, q.k.d + p.d) / Math.hypot(q.k.x - p.x, q.k.d - p.d)), 0));
+  const src = doc.parts.filter(p => p.type === 'heat').map(p => { const r = p.dia / 2000, ro = r + p.ins / 1000, u = Math.max(1.0001, p.d / ro), T = rhoE / TAU * ln(u + Math.sqrt(Math.max(0, u * u - 1))) + (p.ins ? p.rhoIns / TAU * ln(ro / r) : 0); return { p, W: p.mode === 'T' ? (p.T - amb) / T : p.W }; });
+  if (sea && src.some(({ p }) => laid(p.d, p.dia / 2000 + p.ins / 1000) !== 'in')) skip.add('the heat source on the seabed');
+  const ext = Q.map(q => q.open || q.at !== 'in' ? 0 : src.filter(({ p }) => !sea || laid(p.d, p.dia / 2000 + p.ins / 1000) === 'in').reduce((a, { p, W }) => a + W * rhoE / TAU * ln(Math.hypot(q.k.x - p.x, q.k.d + p.d) / Math.hypot(q.k.x - p.x, q.k.d - p.d)), 0));
   const rows = new Map(); for (const q of Q) if (q.open) { const key = q.tr ? q.tr.id : 'o'; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(q); } for (const l of rows.values()) { const g = l.map(q => ({ x: q.k.x, y: -q.k.d, De: q.k.De })); l.forEach((q, j) => { q.row = airRow(g, j, air && s.mount === 'wall'); }); }
   if (s.wind > 0 && Q.some(q => q.open && !q.tr)) skip.add('the wind');
 
   const nc = doc.circuits.length; let I = doc.circuits.map((c, i) => on[i] ? find_[i] ? I0?.[i] || 600 : circuitI(doc, c) : 0), Tc = Q.map(q => q.k.L.p.lim.c), Ts = Q.map((q, i) => Tc[i] - 12), Tj = Q.map(() => amb + 25), out;
   const v = s.dry && !sea && !air ? s.rhoDry / s.rho : 1, dx = s.tCrit - amb;
+  lay();
   for (let it = 0; it < 60; it++) {
+    const was = [...Tj];
+    if (sea && it) lay();   // the film follows the warmth of the cable
     const X = Q.map((q, i) => ex(q, Tc[i], Ts[i])), n = Q.map(q => q.k.c.cores), Ic = Q.map(q => on[q.k.ci] ? I[q.k.ci] / Math.max(1, q.c.np | 0) : 0), act = Q.map(q => q.k.c.sys !== 'dc' && q.k.c.cores === 4 ? 3 : q.k.c.cores);
     const Wc = Q.map((q, i) => Ic[i] ** 2 * X[i].R), W1 = Q.map((q, i) => act[i] * Wc[i] * (1 + X[i].l1c + X[i].l1e + X[i].l2)), Wt = Q.map((q, i) => W1[i] + n[i] * q.Wd);
     const T4x = Q.map((q, i) => {   // film in air, and the inside of a duct
@@ -152,7 +171,7 @@ export function iec(doc0, { find = null, I0 = null } = {}) {
     const nT = Q.map((q, i) => amb + b[i] + A[i].reduce((u, a, c) => u + a * x[c], 0)), dT = Math.max(...nT.map((t, i) => Math.abs(t - Tc[i])));
     Q.forEach((q, i) => { const xc = x[q.k.ci], wc = Wc[i] * xc, w1 = W1[i] * xc, wt = w1 + n[i] * q.Wd, tj = nT[i] - (wc + q.Wd / 2) * q.in.T1 - (act[i] * wc * (1 + X[i].l1c + X[i].l1e) + n[i] * q.Wd) * q.in.T2; Ts[i] += 0.8 * (nT[i] - (wc + q.Wd / 2) * q.in.T1 - Ts[i]); const o = tj - wt * q.in.T3; Tj[i] += 0.6 * (o - Tj[i]); if (q.tr) q.Tt = s.tAir + Q.reduce((a, z, j) => a + (z.tr === q.tr ? W1[j] * x[z.k.ci] : 0), 0) / (6 * (q.tr.w + q.tr.h)); if (q.k.duct) { const nk = Q.filter(p => p.k.duct === q.k.duct).length, z = D.find(p => p.id === q.k.duct), wall = nk * wt * (z.rho ?? DUCT[z.mat].rho) / TAU * ln(z.do / z.di); q.Tm = o - (wt * T4x[i] - wall) / 2; } });
     Tc = Tc.map((t, i) => t + 0.8 * (nT[i] - t)); I = I.map((q, c) => ask.includes(c) ? q * Math.sqrt(x[c]) : q);
-    out = { X, Wc: Wc.map((q, i) => q * x[Q[i].k.ci]), T4x, nT }; if (dT < 1e-4 && it > 3) break;
+    out = { X, Wc: Wc.map((q, i) => q * x[Q[i].k.ci]), T4x, nT }; if (dT < 1e-4 && it > 3 && Math.max(...Tj.map((t, i) => Math.abs(t - was[i]))) < 1e-3) break;
   }
   return { ok: true, skip: [...skip], circuits: doc.circuits.map((c, i) => ({ id: c.id, I: I[i], Tc: Math.max(-Infinity, ...Q.map((q, j) => q.k.ci === i ? out.nT[j] : -Infinity)) })),
     cables: Q.map((q, i) => ({ id: q.k.id, name: cableName(doc, q.k), Tc: out.nT[i], Ts: Ts[i], Tj: Tj[i], Rdc: out.X[i].Rd, Rac: out.X[i].R, ys: out.X[i].ys, yp: out.X[i].yp, l1c: out.X[i].l1c, l1e: out.X[i].l1e, l2: out.X[i].l2, Wc: out.Wc[i] * (q.k.c.cores === 4 ? 3 : q.k.c.cores), Ws: out.Wc[i] * (q.k.c.cores === 4 ? 3 : q.k.c.cores) * (out.X[i].l1c + out.X[i].l1e), Wa: out.Wc[i] * q.k.c.cores * out.X[i].l2, Wd: q.Wd * q.k.c.cores, T1: q.in.T1, T2: q.in.T2, T3: q.in.T3, T4: self[i] + out.T4x[i] })) };
