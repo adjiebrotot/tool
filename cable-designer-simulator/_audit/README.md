@@ -37,7 +37,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
 | `nothing` | The same layouts in the builder, and the keyboard in the cable editor after a reset |
 | `widths` | The top row at 14 widths, 390 to 1920 px |
-| `files` `links` | Save, open, Share and AI links, and the pictures of a chart and of the Crossing view. They bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
+| `files` `links` | Save, open, Share links and the links to the ready layouts, and the pictures of a chart and of the Crossing view. They bring back the same design and ampacity. `links.json` keeps real Share links: add to it, never change one |
 | `phone` | 390 px wide |
 | `starts1` to `starts3` | Every Quick start, solved |
 

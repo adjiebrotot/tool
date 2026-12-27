@@ -14,7 +14,6 @@ import { createCrossing } from './crossing-view.js';
 import { lineChart } from './charts.js';
 import { QUICKSTARTS, TEMPLATES, template } from './templates.js';
 import { CROSS, PART_NAME } from './schema.js';
-import { createAgent } from './agent.js';
 import * as M from './model.js';
 import * as F from './project.js';
 
@@ -238,7 +237,9 @@ app.restore = o => { if (!o || typeof o !== 'object') return; const v = o.opt &&
 if (window.SharedShare) SharedShare.state({ save: () => ({ d: app.d }), load: o => app.restore({ ...app.saved(), ...(o || {}), view: 'T' }) });
 if (window.Persist && Persist.init) { try { persist = Persist.init(NS, { extra: { save: app.saved, restore: app.restore }, onRestore: () => {}, debounce: 600 }); } catch (e) { console.warn('[Cable Designer] mini cache:', e); } }
 if (M.isEmpty(app.d) && !app.d.cables.length && phone()) app.d.mesh.q = 'coarse';
-createAgent(app); app.refit = true; up = true; setView(app.view); app.refresh(); setTab('props', true);
-app.linked = /^#(open|load|embed)\b/.test(location.hash); if (M.isEmpty(app.d) && !app.d.cables.length && !app.linked) app.openStart(); if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);
+app.refit = true; up = true; setView(app.view); app.refresh(); setTab('props', true);
+/* #start=<ready layout>, the about page's pictures: over the kept design, which Undo brings back; a reload keeps the edits. */
+const first = /^#start=([\w-]+)$/.exec(location.hash); if (first) { history.replaceState(null, '', location.pathname + location.search); app.quick(first[1]); }
+app.linked = /^#(open|embed)\b/.test(location.hash); if (M.isEmpty(app.d) && !app.d.cables.length && !app.linked) app.openStart(); if (window.SharedIcon && SharedIcon.hydrate) SharedIcon.hydrate(document);
 app.QUICKSTARTS = QUICKSTARTS; app.TEMPLATES = TEMPLATES; app.COMPONENTS = COMPONENTS; app.M = M; app.ready = true; document.dispatchEvent(new CustomEvent('cds:ready'));
 export { app };

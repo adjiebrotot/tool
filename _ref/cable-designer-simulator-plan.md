@@ -27,8 +27,11 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Pictures.** Every view exports as PNG and SVG, the Crossing view included, and each chart in Results as PNG.
   The charts have no Share or embed button.
 - **Quick starts** and templates are modules (`js/templates.js`, `js/model.js`), not JSON files.
-- **App language.** English. The about page, the guide and the AI page are in both languages.
-- **Not built:** Download Report, and a card on the home page. Both wait until asked for.
+- **Language.** English only, the about page and the guide included.
+- **Ready layouts by link.** `builder/#start=<key>` opens one over the kept design, and Undo brings that back.
+- **Not built:** Indonesian pages, AI support (AI page, skill, AI links), Download Report, and a card on the home
+  page. They wait until asked for. The first two were built, then dropped on 27 December 2026: commit `83b1e75`
+  has them.
 
 Contents: A. decisions · B. engine · C. UI · D. modifiable variables · E. physics · F. test plan ·
 G. files and build order · H. limits and risks.
@@ -166,7 +169,7 @@ derating at the crossing. Several crossings add up.
 ### C8. Phone and save
 
 On a phone the docks become bottom sheets, and the default mesh is coarser. The design is kept in the mini
-cache, a file, a Share link and an AI link. Results are recomputed, not stored.
+cache, a file and a Share link. Results are recomputed, not stored.
 
 ---
 
@@ -371,16 +374,15 @@ under 500 ms each.
 - Drag, snap, group, ungroup, enter a circuit, formations, undo and redo. Overlaps block a run and name both parts.
 - Crossing angle and depth change the route chart.
 - Cancel stops a run. A failed solve leaves a message, never a blank view or an old result.
-- Save, open, Share link and AI link bring back the same design and the same ampacity.
+- Save, open and a Share link bring back the same design and the same ampacity.
 - Phone width, day and night, keyboard only.
 - **Speed.** Three cables under 3 s, twelve under 10 s on a desktop, and the canvas stays responsive.
 
 ### F8. Site checks, this tool only
 
-`share-check`, `scenario-check`, `agent-check`, `button-check`, `dropdown-check`, `layout-check`, `theme-check`,
-`tip-check`, `abbr-check`, `guide-check`, `hreflang --check`, and the `ui-copy`, `check-copy.py` and
-`cek-tool.py` checkers. Then the `tool-auditor` agent audits it without having seen it built, and
-`bahasa-indonesia-reviewer` reads the Indonesian pages (PLN terms).
+`share-check`, `scenario-check`, `button-check`, `dropdown-check`, `layout-check`, `theme-check`,
+`tip-check`, `abbr-check`, `guide-check`, `hreflang --check`, and the `ui-copy` and `check-copy.py` checkers.
+Then the `tool-auditor` agent audits it without having seen it built.
 
 ---
 
@@ -388,11 +390,11 @@ under 500 ms each.
 
 ```
 cable-designer-simulator/
-  index.html  style.css  abbr.js  faq.json  img/  guides/  ai/  id/
+  index.html  style.css  abbr.js  faq.json  img/  guides/
   builder/
-    index.html  style.css  agent-notes.md
+    index.html  style.css
     js/  app  model  schema  templates  stage  palette  inspector  cable-editor  section  field
-         crossing-view  charts  results  assumes  project  agent  dom
+         crossing-view  charts  results  assumes  project  dom
     js/engine/  build  mesh  fem  sparse  magnetic  electric  thermal  rating  studies  crossing  cable
                 materials  iec60287  run  worker  vendor/
   _audit/  run.mjs  ui.mjs  iec-replay.mjs  ref.py  ref.json  tb880.json  README.md
@@ -403,7 +405,7 @@ cable-designer-simulator/
 | 1. Engine | Mesh, magnetic, thermal, electric, IEC 60287, worker, referee | F1, F2, F4 and F6 pass for buried cables |
 | 2. Builder | Canvas, docks, cable editor, templates, circuits, ducts, backfill, heat sources; buried and subsea; five views | F7 passes for them, and you have tried it |
 | 3. The rest | Air, tunnel, trough, crossings, dry-out, daily cycle, emergency, short circuit, DC | F3 and F5 pass, F4 in full |
-| 4. Site | About page, guide, FAQ, AI page, Indonesian pages, social card, sitemap | F8 passes and the audit is clean |
+| 4. Site | About page, guide, FAQ, social card, sitemap | F8 passes and the audit is clean |
 
 Download Report (the PDF study) comes after step 4, if you want it.
 

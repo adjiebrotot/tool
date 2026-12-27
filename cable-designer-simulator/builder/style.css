@@ -75,11 +75,6 @@ h1.cds-title span { text-wrap: balance; }
 .cds-views .seg-btn.is-due::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
 .cds-alert.warning { position: absolute; z-index: 40; top: calc(var(--cds-dock-top) + 48px); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); margin: 0; }
 .cds-alert:empty { display: none; }
-/* What an AI link set (SharedAgent): over the drawing, above the docks. */
-.cds-agent { position: absolute; z-index: 44; top: calc(var(--cds-dock-top) + 4px); left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); max-height: calc(100% - var(--cds-dock-top) - 56px); overflow: auto; pointer-events: none; border-radius: var(--radius-xl); }
-.cds-agent:empty { display: none; }
-.cds-agent > * { pointer-events: auto; }
-.cds-agent .agent-banner { margin: 0; box-shadow: var(--shadow); }
 .cds-dock { position: absolute; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); overflow: hidden; }
 .cds-dock-head { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 6px 6px 8px; border-bottom: 1px solid var(--border); cursor: grab; user-select: none; touch-action: none; }
 .cds-dock.is-dragging { box-shadow: 0 10px 40px color-mix(in srgb, var(--text) 18%, transparent); }
