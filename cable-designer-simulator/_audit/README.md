@@ -15,6 +15,8 @@ node cable-designer-simulator/_audit/run.mjs exact iec  # the sections you need
 | `ref` | Sixteen scenes solved by Gmsh and scikit-fem (`ref.json`) | 0.25% on current |
 | `cross` | Crossings against a three-dimensional solution (Fourier transform along the route) and IEC 60287-3-3 | 6%; 0.5% |
 | `time` | Step response against the exponential integral, daily factor against IEC 60853-1 | 3%; 6% |
+| `sea` | A cable buried, half in the seabed and in the water, against `strip.mjs` (the same soil mapped onto a strip and solved by finite differences); each of the five subsea formulas against it too | 2.5% on the engine; 2 to 15% on the formulas, which are approximations |
+| `seamesh` | 60 random scenes of cables, ducts and pipes half in the seabed: all mesh, soil below the seabed and water above it | none may fail |
 | `mesh1` to `mesh4` | 500 random scenes: all mesh, no lost region | none may fail |
 | `edge` | Layouts with no rating: a current no cable survives, a cable over its limit when cold, a cable that cannot be made | said in words, never as a figure |
 | `balance` | Heat out equals heat made; deeper carries less; a shifted layout is the same layout | 0.1% |
@@ -41,6 +43,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | `widths` | The top row at 14 widths, 390 to 1920 px |
 | `ghost` | A cable and every component, drawn where it would land while it is carried, and laid there |
 | `files` `links` | Save and open bring back the same design and ampacity; the pictures of a chart and of the Crossing view; the about page's links to the ready layouts |
+| `sea` | A circuit laid buried, partly buried and in the water, the table of formulas beside each answer, a design from before opening unchanged |
 | `phone` | 390 px wide |
 | `starts1` to `starts3` | Every Quick start, solved |
 

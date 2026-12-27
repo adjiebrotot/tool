@@ -13,6 +13,12 @@
       ]
     },
     {
+      "q": "Can a subsea cable be partly buried or lie on the seabed?",
+      "a": [
+        "Yes. In a subsea scene, Laid sets each circuit buried, partly buried or in the water, and a partly buried one takes the share of its height that is below the seabed. The finite element model solves all three. Beside it, the Results tab sets IEC 60287, Carslaw & Jaeger, Morud & Simonsen, Ovuworie and OTC 23033. IEC 60287 covers the fully buried cable only."
+      ]
+    },
+    {
       "q": "How are cable crossings handled?",
       "a": [
         "Add a crossing from Components and set what crosses: another circuit, pipes or a heat source, with its depth and angle. The tool works out how far the extra heat spreads along the conductor, in the way of IEC 60287-3-3, and lowers the ampacity until the hottest point meets its limit. The Crossing view draws the plan and the conductor temperature along the route. The soil around the crossing counts as uniform."
