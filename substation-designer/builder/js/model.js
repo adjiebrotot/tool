@@ -20,7 +20,8 @@
           (feedA: on a breaker-and-a-half diameter, the plant on its circuit A, before bus 1)
                          end: 1 or -1, the bay stands at that end of its busbar (bus), in line with
                          it (1 past its last column, -1 before its first); absent, across it at col
-   el     { id, type, x, dy?, rot, desig, bus?, link?{from}, entry?, diag?, P{} }
+                         flip: true, its phases taken off the busbars the other way round
+   el     { id, type, x, dy?, rot, desig, bus?, link?{from, len?}, entry?, diag?, P{} }
                          dy: set off the bay's centre line, across it (m); absent, on it
                          entry: a gantry or sealing end's line comes from this true bearing; absent, straight out
                          diag: true, a bus disconnector kept on the diagonal whatever stands close to
@@ -58,6 +59,7 @@ import { cleanAccept } from './findings.js';
 import { cleanStandard } from './standards.js';
 import { cleanMarks } from './marks.js';
 import { cleanSheetSet, viewIn, pruneSheets } from './sheetset.js';
+import { cleanUnder } from './underlay.js';
 
 /* 2: a line trap sits on the coupled phases only (P.phases, two by default); a design from
    before it, without that key, keeps a trap on all three phases. */
@@ -80,6 +82,10 @@ export const SCHEMES = {
    busbar a corner of the ring that takes a circuit of its own (y.nb). */
 export const isDiam = y => !!y && !y.indoor && (y.scheme === 'bh' || y.scheme === 'dbrk' || y.scheme === 'ring');
 export const breakersOf = y => y.scheme === 'dbrk' ? 2 : y.scheme === 'ring' ? (+y.nb === 3 ? 3 : 2) : 3;
+/* A main and transfer yard's transfer busbar runs behind the main one, or (y.tbus 'past') past the
+   bays: each bay goes on from its line side disconnector to one more on the transfer busbar, and its
+   circuit leaves by a span from the point between them. */
+export const isPast = y => !!y && !y.indoor && y.scheme === 'mtb' && y.tbus === 'past';
 // A bay that is a diameter: tied to two busbars, the breakers between them (a ring's other bays
 // are circuits on its busbars)
 export const diamBay = (y, bay) => isDiam(y) && !!bay && new Set(bay.eq.filter(e => e.bus && !e.link).map(e => e.bus)).size > 1;
@@ -138,8 +144,18 @@ export function figs(yard) {
   for (const k of ['p', 'W', 'pitch', 'sup', 'ins', 'busZ', 'spanZ', 'bp', 'cond', 'tube', 'Ir', 'Irf', 'Ik', 'tk']) if (isFinite(f[k]) && f[k] > 0) c[k] = +f[k];
   c.dsType = yard.dsType || 'cb';
   c.busType = yard.busType || 'strung';
+  if (c.busType === 'stacked' && yard.kv) Object.assign(c, stackFigs(yard, f.bp, c.busZ));
   c.basis = (yard.clr && yard.clr.basis) || 'iec';
   return c;
+}
+
+/* A busbar with its phases one above another on poles: bv the height between two phases, arm how far
+   the conductors stand off the poles, and bp how far the bays' disconnectors stand off the
+   conductors, clear of the poles (in place of a flat busbar's phase spacing across the bay). */
+function stackFigs(yard, h, bz) {
+  const sf = safety(yard), N = sf.N / 1000, bv = h > 0 ? +h : Math.ceil((sf.Npp / 1000 + 0.35) * 20) / 20;
+  const arm = Math.ceil((N + 0.17 + 0.011 * (bz + bv + 0.45)) * 20) / 20;   // (N past the pole at its foot: layout.js stackedBus)
+  return { bv, arm, bp: Math.ceil((arm + N + 0.6) * 20) / 20 };
 }
 
 /* The figures of one bay: its switchyard's, with the width and the phase spacing typed on it (bay.W,
@@ -155,6 +171,8 @@ export function bayFigs(y, b, c = figs(y)) {
 export function colGrid(y, c = figs(y)) {
   const own = new Map();
   if (!y.indoor) for (const b of y.bays) if (!b.inline && !isEnd(b)) { const f = bayFigs(y, b, c), o = own.get(b.col); own.set(b.col, o ? { W: Math.max(o.W, f.W), p: Math.max(o.p, f.p) } : { W: f.W, p: f.p }); }
+  // (a bus section with a length of its own, shared out over its columns)
+  if (!y.indoor) for (const b of y.bays) if (b.inline && +b.W > 0) for (let i = 0; i < (b.span || 1); i++) own.set(b.col + i, { W: +b.W / (b.span || 1), p: c.p });
   const odd = [...own].filter(v => Math.abs(v[1].W - c.W) > 1e-6).map(([i, f]) => [i, f.W - c.W]);
   const w = i => own.has(i) ? own.get(i).W : c.W;
   const edge = i => odd.reduce((u, [k, dw]) => k >= 0 && k < i ? u + dw : k < 0 && k >= i ? u - dw : u, i * c.W);
@@ -185,7 +203,7 @@ export function bendsOf(y) {
 export function bendRun(y, b, c = figs(y)) {
   const half = Math.abs(b.deg) / 2 * D2R, sg = Math.sign(b.deg), sf = safety(y), cw = portalCw(c.Um);
   const least = Math.max(1.5, ...y.buses.map(u => {
-    const strung = (u.type || y.busType) !== 'tubular', s = sg * u.s + c.bp;
+    const strung = !['tubular', 'rack'].includes(u.type || y.busType), s = sg * u.s + c.bp;
     if (!strung) return Math.max(0, s + 0.6) * Math.tan(half) + 1.2;
     return Math.max(Math.max(0, s + Math.max(1.8, sf.N / 1000 + cw / 2 + 0.5) / Math.cos(half) + cw) * Math.tan(half) + 0.6, s * Math.tan(half) + (strainLen(c.Um) + cw / 2 + 0.6) / Math.cos(half));
   }));
@@ -330,8 +348,8 @@ export function normalise(src) {
     const yard = mark({
       id: seen(str(y.id, 'y' + (++maxId))), name: str(y.name, c.kv + ' kV switchyard'), kv: c.kv, Um,
       LI: num(y.LI, top.LI), SI: Um > 245 ? num(y.SI, top.SI) : 0, x: num(y.x, 20), y: num(y.y, 40), rot: deg360(num(y.rot, 0)),
-      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), dsType: ['cb', 'db', 'vb', 'pg', 'kn'].includes(y.dsType) ? y.dsType : 'cb',
-      busType: y.busType === 'tubular' ? 'tubular' : 'strung',
+      scheme: SCHEMES[y.scheme] ? y.scheme : 'sbb', ...(y.scheme === 'ring' && +y.nb === 3 ? { nb: 3 } : {}), ...(y.scheme === 'mtb' && y.tbus === 'past' ? { tbus: 'past' } : {}), dsType: ['cb', 'db', 'vb', 'pg', 'kn'].includes(y.dsType) ? y.dsType : 'cb',
+      busType: ['tubular', 'stacked', 'rack'].includes(y.busType) ? y.busType : 'strung',
       fig: {}, clr: { basis: y.clr && BASES[y.clr.basis] ? y.clr.basis : 'iec' }, buses: [], bays: [],
     }, y);
     if (y.indoor === 'mc' || y.indoor === 'gis') yard.indoor = y.indoor;   // indoor switchgear (indoor.js); absent, an outdoor switchyard
@@ -354,12 +372,16 @@ export function normalise(src) {
     const readBay = b => {
       const bay = { id: seen(str(b.id, 'b' + (++maxId))), name: str(b.name, 'Bay'), kind: str(b.kind, 'custom'), col: Math.round(num(b.col, 0)), side: num(b.side, 1) < 0 ? -1 : 1, eq: [] };
       mark(bay, b);
-      for (const k of ['W', 'p']) if (!bay.inline && !b.inline && num(b[k], 0) > 0) bay[k] = Math.min(200, num(b[k], 0));   // (its own width and phase spacing)
+      for (const k of ['W', 'p']) if ((k === 'W' || (!bay.inline && !b.inline)) && num(b[k], 0) > 0) bay[k] = Math.min(200, num(b[k], 0));   // (its own width and phase spacing; a bus section's length)
+      // (a longer piece of busbar in front of a gas-insulated bay of an indoor board, m; absent, none)
+      if (yard.indoor && num(b.gap, 0) > 0) bay.gap = Math.min(20, num(b.gap, 0));
       if (b.inline) { bay.inline = true; bay.bus = str(b.bus, ''); bay.span = Math.max(1, Math.round(num(b.span, 1))); }
       // At an end of its busbar, in line with it; absent, across the busbar at its column, as before the field
       else if (+b.end === 1 || +b.end === -1) { bay.end = +b.end; bay.bus = str(b.bus, ''); }
       // (by: the conductor that connects them, where one is run by hand: conductors.js)
       for (const k of ['feeds', 'feedA']) if (b[k] && b[k].item) bay[k] = Object.assign({ item: String(b[k].item), w: windOf(b[k].w) }, typeof b[k].by === 'string' ? { by: b[k].by } : {});
+      // Its phases taken off the busbars the other way round (layout.js; a yard without busbars has none to turn)
+      if (b.flip === true && !b.inline) bay.flip = true;
       // Which way it leaves its busbar on the single line diagram, -1 up or 1 down, where the reader
       // turned it; absent, the way the diagram draws its kind, as before the field (sld.js)
       if (+b.sldDir === 1 || +b.sldDir === -1) bay.sldDir = +b.sldDir;
@@ -375,7 +397,7 @@ export function normalise(src) {
         // Kept on the diagonal under its busbar whatever stands next to it (refit.js); absent, on it
         // where its poles have room, as before the field
         if (e.diag === true && e.type === 'ds' && e.bus) el.diag = true;
-        if (e.link && e.link.from) el.link = { from: String(e.link.from) };
+        if (e.link && e.link.from) el.link = Object.assign({ from: String(e.link.from) }, num(e.link.len, 0) > 0 ? { len: Math.min(300, num(e.link.len, 0)) } : {});   // (len: how far off the span's inner gantry stands; absent, just past its drop)
         // Where the line or cable this end takes comes from (a gantry or sealing end where the circuit
         // leaves the site): a true bearing, degrees clockwise from north; absent, straight out of
         // the bay, as every design before the field
@@ -431,6 +453,9 @@ export function normalise(src) {
   const stds = (Array.isArray(src.stds) ? src.stds : []).map(cleanStandard).filter(Boolean);
   if (stds.length) d.stds = stds;
   if (src.nb === 'ask' || src.nb === 'never') d.nb = src.nb;
+  // A picture under the plan to trace over (underlay.js); absent, none
+  const under = cleanUnder(src.under);
+  if (under) d.under = under;
   const acc = cleanAccept(src.accept);
   if (acc.length) d.accept = acc;
   // The drawing set (sheetset.js) and what is drawn on it (marks.js)

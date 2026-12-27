@@ -15,7 +15,11 @@ import { onSld } from './parts/connection.js';
 
 // (a gantry's or a sealing end's far side is the same conductor as its near one)
 const T1 = t => t === 'end' ? 't' : t;
-export const liveWires = d => wiresOf(d).filter(w => onSld(kindOf(w)));
+// (one tapped off a strung span is joined, on the diagram, to the gantry the span ends on)
+export const liveWires = d => {
+  const bars = new Set(d.yards.flatMap(y => y.buses.map(b => b.id))), end = e => e && e.t === 'u' && !bars.has(e.o) ? { o: e.o, t: 't' } : e;
+  return wiresOf(d).filter(w => onSld(kindOf(w))).map(w => [w.a, w.b].some(e => e && e.t === 'u' && !bars.has(e.o)) ? Object.assign({}, w, { a: end(w.a), b: end(w.b) }) : w);
+};
 
 /* ---- What is joined in line ------------------------------------------------------------------ */
 /* The terminals of a piece of equipment, [towards the busbar, away from it], met going along the

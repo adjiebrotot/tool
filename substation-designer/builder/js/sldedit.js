@@ -111,11 +111,15 @@ export function insertCol(y, band, x, dir) {
    they do not, the bays right of x take the last columns of that section (order, in the order of
    their columns, for reorderBays), the section cutting the busbar before the first of them.
    Gives { col, order }, or { warn }. */
-function sectionCut(y, band, x) {
+export const ONE_BUS = 'A switchboard up to 40.5 kV has one busbar. A gas-insulated hall above that takes two.';
+export const NO_CUT = 'A bus section cuts a single or a double busbar. This one\u2019s breakers stand between its busbars.';
+function sectionCut(y, band, x, bus) {
   const used = usedCols(y), last = Math.max(-1, ...[...used]);
   if (!band) return { col: last + 1 };
   const span = id => { const b = y.bays.find(v => v.id === id); return b ? b.span || 1 : 1; };
-  const cuts = band.bays.filter(b => b.kind === 'inline');
+  // (bus: of several busbars, the one cut: another's sections stand beside it)
+  const sOf = id => (y.buses.find(u => u.id === id) || {}).s, own = b => !bus || Math.abs(sOf((y.bays.find(v => v.id === b.id) || {}).bus) - sOf(bus)) < 0.01;
+  const cuts = band.bays.filter(b => b.kind === 'inline' && own(b));
   const lo = cuts.filter(b => b.x <= x).sort((a, b) => b.x - a.x)[0], hi = cuts.filter(b => b.x > x).sort((a, b) => a.x - b.x)[0];
   const plain = band.bays.filter(b => b.kind !== 'inline' && Number.isInteger(b.col) && (!lo || b.col >= lo.col + span(lo.id)) && (!hi || b.col < hi.col));
   const left = plain.filter(b => b.x <= x).sort((a, b) => a.col - b.col), right = plain.filter(b => b.x > x).sort((a, b) => a.col - b.col);
@@ -367,7 +371,7 @@ export function dropTarget(d, H, part, at) {
   if (part.kind === 'yard' || part.kind === 'board') return { kind: part.kind };
   if (part.kind === 'bus') {
     const y = (f && f.yard) || yardOfBand;
-    if (y && isIndoor(y)) return { warn: 'A switchboard has one busbar, sectioned by its bus section panels.' };
+    if (y && isIndoor(y) && y.buses.length && !E.canPair(y)) return { warn: ONE_BUS };
     return { kind: 'bus', yard: y ? y.id : null };
   }
   if (part.kind === 'bay') {
@@ -381,7 +385,13 @@ export function dropTarget(d, H, part, at) {
       if (cut.warn) return { warn: cut.warn };
       return Object.assign({ kind: 'bay', yard: y.id, type: 'coupler', insert: cut.col, section: true }, cut.order ? { order: cut.order } : {});
     }
-    if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
+    // (of several busbars, the row it is dropped on or nearest to)
+    if (part.section && E.canCut(y) && y.buses.length) {
+      const rows = ((bd && bd.rows) || []).filter(r => r.buses.length).sort((a, b) => Math.abs(a.y - m[1]) - Math.abs(b.y - m[1])), on = rows.length ? rows[0].buses[0] : y.buses[0].id, cut = sectionCut(y, bd, m[0], on);
+      if (cut.warn) return { warn: cut.warn };
+      return Object.assign({ kind: 'bay', yard: y.id, type: 'coupler', insert: cut.col, section: true, cut: on }, cut.order ? { order: cut.order } : {});
+    }
+    if (part.section) return { warn: NO_CUT };
     // A circuit drawn on the open side of a diameter: the diameter's second circuit
     if (isDiam(y) && ['line', 'cable', 'tx'].includes(part.type)) {
       const e = openEnd(H, m, f);
@@ -465,7 +475,7 @@ export function applyDrop(d, part, t) {
     // (a bus section cutting the busbar between bays drawn above it and below it: the bays right
     // of it take the columns past it first)
     if (t.order) E.reorderBays(d, y.id, t.order);
-    const id = E.addBay(d, y.id, t.type, t.end ? { end: t.end } : t.insert != null ? { insert: t.insert } : {});
+    const id = E.addBay(d, y.id, t.type, t.end ? { end: t.end } : t.insert != null || t.cut ? { insert: t.insert, cut: t.cut } : {});
     if (!id) return { id: null, warn: t.type === 'coupler' ? 'A bus section goes between two bays. Draw the bays of the first section first.' : 'That cannot go there.' };
     const b = findAny(d, id);
     if (b && t.dir) b.bay.sldDir = t.dir;

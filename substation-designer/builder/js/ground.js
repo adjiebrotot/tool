@@ -43,9 +43,9 @@ export function fitGround(d, net, solve, out) {
   for (const tx of trenches.length ? of('tx', 'tx3', 'pst', 'reactor') : []) {
     const B = (out(tx) || {}).bund, F = frame(tx);
     if (!B) continue;
-    const o = [B.bx + WT, B.by + WT];
+    const o = [B.bx + WT, B.by + WT], mid = B.at || [0, 0];
     for (const { P, F: T, N } of trenches) for (const k of [0, 1]) {
-      const E = N.ends[k], q = F.in(T.out([(k ? 1 : -1) * P.L / 2, 0])), u = turned(T, F, [k ? -1 : 1, 0]);
+      const E = N.ends[k], q = F.in(T.out([(k ? 1 : -1) * P.L / 2, 0])).map((v, i) => v - (mid[i] || 0)), u = turned(T, F, [k ? -1 : 1, 0]);
       if (E.kind !== 'dead' || Math.abs(q[0]) >= o[0] || Math.abs(q[1]) >= o[1]) continue;
       const way = Math.min(...[0, 1].map(i => (Math.abs(u[i]) < 1e-6 ? Infinity : (Math.sign(u[i]) * o[i] - q[i]) / u[i])));
       const trim = mm(way + pitSize(P.W) / 2 + 0.05), most = P.L - N.ends[1 - k].trim;

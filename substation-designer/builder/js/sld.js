@@ -20,6 +20,7 @@
    sldScene(S, d) gives { prims, x0, y0, W, H, legend } in diagram units (y down, about a
    millimetre at full size); sheet.js fits it on the sheet and draws it with sldSvg. */
 
+import { isCoil } from './parts/earthing-resistor.js';
 import { DEFS, stateOf, stateTag } from './library.js';
 import { groups3 } from './parts/three-winding-transformer.js';
 import { filterName } from './parts/harmonic-filter.js';
@@ -243,13 +244,14 @@ function nerSym(sc, x, y, n, side = -1) {
   if (dx || dy) { const yj = n.under && dx ? y + 0.9 : y; sc.pl([[x, y], [x, yj], [x + dx, yj], [x + dx, y + dy]], C_EQ, o); x += dx; y += dy; }
   const tx = x + side * 2;
   sc.pl([[x, y], [x, y + 1.7]], C_EQ, o);
-  sc.pl([[x - 0.9, y + 1.7], [x + 0.9, y + 1.7], [x + 0.9, y + 5.7], [x - 0.9, y + 5.7], [x - 0.9, y + 1.7]], C_EQ, o);
+  if (n.coil) sc.pl(bumps(V(x, y + 1.7, 1), 0, 4, 3), C_EQ, o);   // (an arc suppression coil: a winding)
+  else sc.pl([[x - 0.9, y + 1.7], [x + 0.9, y + 1.7], [x + 0.9, y + 5.7], [x - 0.9, y + 5.7], [x - 0.9, y + 1.7]], C_EQ, o);
   sc.pl([[x, y + 5.7], [x, y + 7.2]], C_EQ, o);
   earth(sc, V(x, y, 1), 7.2, o);
   sc.pick(x - 3, y, x + 3, y + 10.2, o);
   sc.txt(tx, y + 2.8, n.tag, FS.el, 'sd-s', an, o);
   n.lines.forEach((l, i) => sc.txt(tx, y + 2.8 + (i + 1) * RP, l, FS.rt, 'sd-s sd-soft', an, o));
-  sc.used.add('ner');
+  sc.used.add(n.coil ? 'asc' : 'ner');
 }
 /* An earthing transformer from a point (x, y) on the conductor it earths, out to xe: one circle with
    a zigzag winding, its neutral down to earth or through its resistor, the words on its outer side. */
@@ -939,15 +941,23 @@ function planBand(sc, S, yi, isTop) {
       B.dir = B.h || B.turn || (y.scheme === 'own' ? (bay.side < 0 ? -1 : 1) : isTop ? -1 : 1);
       B.ends.push({ kind: 'main', dir: B.dir, st: [], name: bay.name, spare: true });
     } else {
+      /* A bay between two busbars whose circuit leaves by a span from the point between its line
+         side disconnector and the far one (a transfer busbar past the bays): the circuit is the
+         bay's own end, the far busbar's disconnector a bypass to that point. */
+      const inner = A.far && !isHyb(A.far) ? A.core.filter(e => roleOf(e) === 'end') : [], run = A.core.filter(e => !inner.includes(e));
+      let own = null;
+      if (inner.length === 1 && run.length) { A.core = run; own = { anchor: inner[0], items: [] }; for (const b of A.byp) if (b.from === inner[0].id) b.from = run[run.length - 1].id; junction.add(run[run.length - 1].id); }
+      // (or by a span back over the busbars from its last piece, the bay having no other end)
+      else if (A.taps.length === 1 && A.core.length && !A.core.some(e => roleOf(e) === 'end') && (A.taps[0].from === A.core[A.core.length - 1].id || roleOf(bay.eq.find(e => e.id === A.taps[0].from) || {}) === 'support') && !(A.far && isHyb(A.far))) own = A.taps.pop();
       const f = bay.feeds;
       B.dir = B.h || B.turn || (f && twoEnded(fed && fed.type) ? wayTo(sc.X, y, f) : f && isLow(f.w) ? -1 : f && !toAir(S, f) ? 1 : bay.kind === 'coupler' ? 1 : y.scheme === 'own' ? (bay.side < 0 ? -1 : 1) : isDiam(y) ? (leadRow === 0 ? -1 : 1) : isTop ? -1 : 1);
       // (tied to no busbar: off them, its first part open or joined by hand)
       B.loose = !A.lead.length && !isIndoor(y) && !(rec.conds || []).some(c => /(^|>)bus:/.test(c.ru || ''));
-      const s = stations(sc.X, bay, A.core, junction);
+      const s = stations(sc.X, bay, own ? [...A.core, ...own.items, ...(own.anchor ? [own.anchor] : [])] : A.core, junction);
       B.st = s.st;
       // A coupler closes on its other busbar: nothing goes on past it
       const last = A.core[A.core.length - 1];
-      const closed = (isFree(bay) && !s.endType) || A.byp.some(b => b.far) || (bay.kind === 'coupler' && !s.endType && !f) || (!!last && !s.endType && !f && A.byp.some(b => b.from === last.id));
+      const closed = !own && ((isFree(bay) && !s.endType) || A.byp.some(b => b.far) || (bay.kind === 'coupler' && !s.endType && !f) || (!!last && !s.endType && !f && A.byp.some(b => b.from === last.id)));
       B.ends.push({ kind: 'main', dir: B.dir, st: s.st, endType: s.endType, endEl: s.endEl, last: s.last || A.lead[A.lead.length - 1], name: bay.name, closed, feeds: f && !closed ? f : null });
       if (toAir(S, f)) Object.assign(B.ends[0], { endType: 'line', endEl: null });   // (no cable: its end module is the duct's)
       for (const t of A.taps) {
@@ -1510,6 +1520,9 @@ function protTurned(sc, B, ay, yLow, pts) {
 
 function drawInline(sc, band, B, xc, Y, at) {
   const A = B.A, o = B.bay.id, yr = Y(band.rowOf(A.lead[0].bus));
+  // (of several busbars: the first's section is lettered above it, any other's below, clear of the rest)
+  const ri = band.rows.findIndex(r => r.buses.some(u => u.id === A.lead[0].bus)), many = band.rows.length > 1, low = many && ri > 0;
+  const most = Math.max(0, ...B.st.map(s => s.e ? ratingLines(sc, s.e).length : 0)), tagY = n => low ? yr + 5.8 : yr - 4.6 - n * RP;
   let x = xc - B.len / 2;
   sc.pick(x, yr - 4, x + B.len, yr + 4, o);
   at(A.lead[0].bus, x, 'L');
@@ -1535,22 +1548,23 @@ function drawInline(sc, band, B, xc, Y, at) {
     sc.used.add(useOf(e));
     withdrawable(sc, e, H(xm, yr));
     const rl = ratingLines(sc, e);
-    sc.txt(xm, yr - 4.6 - rl.length * RP, tagOf(sc, o, e), FS.el, 'sd-s', 'middle', e.id);
-    rl.forEach((l, i) => sc.txt(xm, yr - 4.6 - (rl.length - 1 - i) * RP, clip(l), FS.rt, 'sd-s sd-soft', 'middle', e.id));
+    sc.txt(xm, tagY(rl.length), tagOf(sc, o, e), FS.el, 'sd-s', 'middle', e.id);
+    rl.forEach((l, i) => sc.txt(xm, tagY(rl.length) + (i + 1) * RP, clip(l), FS.rt, 'sd-s sd-soft', 'middle', e.id));
     if (e.type === 'ct') (sc.X.pts[o] = sc.X.pts[o] || []).push({ k: 'ct', x: xm, y: yr + 1.7, down: true });
     x += s.len;
   }
   sc.pl([[x, yr], [x + GAP, yr]], C_COND, o); x += GAP;
   at(A.far.bus, x, 'R');
   const ytx = yr + (B.st.some(s => DEFS[s.e.type] && DEFS[s.e.type].role === 'shunt') ? 14 : B.st.some(s => isHyb(s.e)) ? 17 : 8);
-  sc.txt(xc, ytx, B.title, FS.bay, 'sd-sb', 'middle', o);
+  sc.txt(xc, !many ? ytx : low ? Math.max(ytx, yr + 5.8 + most * RP + 4.4) : yr - 4.6 - most * RP - 4, B.title, FS.bay, 'sd-sb', 'middle', o);
+  const yb = many ? Math.max(ytx, Y(band.rows.length - 1) + 5.8 + most * RP + 5) : ytx;
   if (sc.X.prot && B.boxes.length) {
     // Beside each other under the bay, fed from its CT
     let bx = xc - (B.boxes.length * (WB + 4)) / 2;
     const ct = (sc.X.pts[o] || [])[0];
     B.boxes.forEach((b, i) => {
-      const [ix, iy] = drawBox(sc, bx, ytx + 4, b, o);
-      if (ct) sc.pl([[ct.x, ct.y + 0.3], [ct.x, ytx + 1.5], [bx + (WB + 2) / 2, ytx + 1.5], [bx + (WB + 2) / 2, ytx + 4]], 'sd-thin sd-l', o, true);
+      const [ix, iy] = drawBox(sc, bx, yb + 4, b, o);
+      if (ct) sc.pl([[ct.x, ct.y + 0.3], [ct.x, yb + 1.5], [bx + (WB + 2) / 2, yb + 1.5], [bx + (WB + 2) / 2, yb + 4]], 'sd-thin sd-l', o, true);
       bx += WB + 4; void ix; void iy;
     });
   }
@@ -1700,6 +1714,7 @@ function nerPlate(X, it, on = '') {
   const ner = X.nerOf.get(it.id + on);
   if (!ner) return null;
   const NP = X.S.items[ner.id].P, amp = Math.round(NP.un * 1000 / Math.sqrt(3) / NP.ohm);
+  if (isCoil(NP)) return { it: ner, on: it.id, under: it.type === 'zig', tag: ner.desig, coil: true, lines: [num1(NP.amps) + ' A, ' + num1(NP.un) + ' kV', 'arc suppr. coil'] };
   return { it: ner, on: it.id, under: it.type === 'zig', tag: ner.desig, lines: [num1(NP.ohm) + ' Ω', amp + ' A, ' + num1(NP.sec || 10) + ' s'] };
 }
 function zigPlate(X, it, on = null) {
@@ -2212,7 +2227,7 @@ const KEY = [
   ['pst', 'Phase-shifting transformer'],
   ['statcom', 'STATCOM'],
   ['syncon', 'Synchronous condenser'],
-  ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['prot', 'Protection or meter (device number)'],
+  ['future', 'Future bay'], ['ner', 'Neutral earthing resistor'], ['asc', 'Arc suppression coil'], ['prot', 'Protection or meter (device number)'],
   ['wd', 'Withdrawable, its isolating contacts'],
   ['is-ex', 'Existing'], ['is-fu', 'Future'], ['is-rm', 'To be removed'],
 ];
@@ -2248,6 +2263,7 @@ export function sldKey(used, x, y, w, maxH, print, rowH = 5.4, fs = 2.4, st = nu
     else if (k.startsWith('is-')) { sc.pl([[xs - 3.5, yc], [xs + 3.5, yc]], 'sd-cond sd-l sd-' + k); if (k === 'is-rm') sc.pl([[xs - 1.2, yc - 1.2], [xs + 1.2, yc + 1.2]], 'sd-rmx'), sc.pl([[xs - 1.2, yc + 1.2], [xs + 1.2, yc - 1.2]], 'sd-rmx'); }
     else if (k === 'future') sc.pl([[xs, yc + 2.2], [xs, yc - 2.2]], 'sd-future sd-l');
     else if (k === 'ner') { sc.pl([[xs - 0.8, yc - 2], [xs + 0.8, yc - 2], [xs + 0.8, yc + 1], [xs - 0.8, yc + 1], [xs - 0.8, yc - 2]], C_EQ); sc.pl([[xs, yc + 1], [xs, yc + 2.2]], C_EQ); }
+    else if (k === 'asc') { sc.pl(bumps(V(xs, yc - 2, 1), 0, 3, 3), C_EQ); sc.pl([[xs, yc + 1], [xs, yc + 2.2]], C_EQ); }
     else if (k === 'prot') { sc.circ([xs, yc], 2.1, C_EQ); sc.txt(xs, yc + 0.6, '87', 1.7, 'sd-s', 'middle'); }
     sc.txt(x + 11, yc + fs * 0.35, name, fs, 'sd-s', 'start');
   });

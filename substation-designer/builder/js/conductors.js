@@ -86,7 +86,9 @@ export function syncFeeds(d) {
       const plant = w.o && WIND.includes(w.t) && d.items.find(i => i.id === w.o && i.type !== 'gab' && PLANT.includes(i.type)), f = e.o && findAny(d, e.o);
       if (!plant || !f || f.kind !== 'el' || isFree(f.bay)) continue;
       const xs = f.bay.eq.filter(q => DEFS[q.type].role !== 'support').map(q => q.x), last = f.el.x >= Math.max(...xs) - 0.01, first = f.el.x <= Math.min(...xs) + 0.01;
-      const k = last && !(e.t === 'a' && xs.length > 1) ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
+      // (or the gantry its circuit leaves by over a span, wherever along the bay that stands)
+      const out = !isDiam(f.yard) && f.el.link && !f.el.bus && DEFS[f.el.type].role === 'end' && !f.bay.eq.some(q => q !== f.el && q.link && !q.bus);
+      const k = (last && !(e.t === 'a' && xs.length > 1)) || out ? 'feeds' : first && isDiam(f.yard) ? 'feedA' : null;
       if (k) live.set(f.bay.id + '/' + k, { bay: f.bay, k, plant, w: windOf(w.t), id: it.id });
     }
   }
@@ -99,6 +101,20 @@ export function syncFeeds(d) {
     v.bay[v.k] = { item: v.plant.id, w: v.w, by: v.id };
   }
   return said;
+}
+/* The plant a bay's circuit goes on to by conductors drawn by hand, through equipment standing on its own */
+export function reachesPlant(d, bay) {
+  const of = new Map(d.yards.flatMap(allBays).flatMap(b => b.eq.map(e => [e.id, b]))), seen = new Set([bay]), next = [bay], live = wiresOf(d).filter(w => isLive(kindOf(w)) && w.a.o && w.b.o);
+  while (next.length) {
+    const b = next.pop();
+    for (const w of live) for (const [p, q] of [[w.a, w.b], [w.b, w.a]]) {
+      if (of.get(p.o) !== b) continue;
+      if (WIND.includes(q.t) && d.items.some(i => i.id === q.o && PLANT.includes(i.type))) return true;
+      const n = of.get(q.o);
+      if (n && isFree(n) && !seen.has(n)) { seen.add(n); next.push(n); }
+    }
+  }
+  return false;
 }
 /* The busbars a bay is joined to: its own disconnectors' ties, a conductor drawn from it to a
    busbar, or one to a bay beside it that is. far: those reached through other bays too. */

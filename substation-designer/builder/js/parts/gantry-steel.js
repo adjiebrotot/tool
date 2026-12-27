@@ -189,7 +189,7 @@ export function postGantry(g, o) {
   const ax = h + (hsec ? 0.7 : 0.6), ay = b + 0.6, S = { kind: hsec ? 'hsec' : 'tubular', hx, hy, zTop, lw: tf || 0.05, proud: 0, legs: hsec, edge: ax / 2, h, b };
   // The beam bolts to end plates on stubs off the columns
   const end = hsec ? b / 2 + 0.02 : rt + 0.12, pw = hsec ? Math.max(0.34, h) : 0.56, yo = [Math.min(ya, yb), Math.max(ya, yb)];
-  for (const y of [ya, yb]) {
+  for (const y of o.one ? [(ya + yb) / 2] : [ya, yb]) {
     if (o.leg && !o.leg(0, y, zTop, S.kind, peak)) { if (peak > 0) tips.push([0, y, zTop + peak + 0.14]); continue; }
     built.push(y);
     const B = new Bolts(g);
@@ -247,6 +247,20 @@ export function postGantry(g, o) {
       tips.push([0, y, zTop + peak + 0.14]);
     }
     B.done();
+  }
+  // One column: the beam is a crossarm, an arm bolted to the column's stub each side
+  if (o.one) {
+    const B = new Bolts(g), zm = zBot + bd / 2, y0 = (ya + yb) / 2, m = hsec ? 'galv' : 'steel';
+    g.box(0, y0, zBot, 0.4, yo[1] - yo[0], bd, 'steel').only2d = true;
+    for (const s of [-1, 1]) {
+      const y1 = y0 + s * end, y2 = s > 0 ? yo[1] : yo[0], face = rrect(pw, bd, 0.02);
+      if (hsec) steel(d, [0, y1, zm], [0, y2, zm], I(bd, 0.3, 0.012, 0.022), Z, m); else steel(d, [0, y1, zm], [0, y2, zm], rhs(bd, 0.4, 0.012), Z, m);
+      for (const k of [0, -1]) plate(d, [0, y1 + s * k * 0.02, zm], [0, s, 0], face, 0.019, m);
+      plate(d, [0, y2, zm], [0, s, 0], rrect(0.4, bd, 0.02), 0.01, m);
+      B.put([0, s, 0], [-1, 1].flatMap(i => [-0.36, 0, 0.36].map(v => [i * (pw / 2 - 0.05), y1 + s * 0.02, zm + v * bd])), 0.018);
+    }
+    B.done();
+    return { ...S, tips, built, z0: Z0, rb, rt, bd };
   }
   // The beam and its two bolted joints
   const B = new Bolts(g), a = yo[0] + end, q = yo[1] - end, zm = zBot + bd / 2;

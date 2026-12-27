@@ -29,7 +29,7 @@
    Each component is in a file of its own (power-transformer.js, shunt-reactor.js, fire-wall.js, capacitor-bank.js, earthing-resistor.js, auxiliary-transformer.js); this file
    holds the pieces they share. */
 
-import { roundedRun } from '../geo.js';
+import { roundedRun, place } from '../geo.js';
 import { Detail, boltCircle, bolt, dial, stays, hatch, gland, face, placard } from './detail.js';
 import { Geo, insR, classOf, clearanceN, def, r2, pad, pedestal } from './common.js';
 import { CLASSES } from '../classes.js';
@@ -119,20 +119,36 @@ export function massOf(oil, reactor, ratio) {
   const o = (oil || 0) * 0.88 / 1000, tot = o * (ratio || (reactor ? 3.7 : 3.2));
   return { oil: Math.round(o), total: Math.round(tot), ship: Math.round(tot * (reactor ? 0.65 : 0.55)) };
 }
+/* A cooler bank on its own feet beside the tank, joined to it by two oil pipes (D.bankGap: the clear
+   way between them, m), as large units on 400 kV systems have it where the tank stands in an
+   enclosure or its ends are taken. s the end it stands at, y0 and y1 where it starts and stops along
+   the tank's axis, r how far its radiators reach either side of the pipes. Its radiators' reach goes
+   up with the rating, D.radN sets of four along it. */
+export function bankGeom(D) {
+  if (!(D.bankGap > 0) || !D.radOne || !(D.radN > 0)) return null;
+  const y0 = D.L / 2 + D.bankGap;
+  return { s: D.radOne === 1 ? 1 : -1, y0, y1: r2(y0 + D.radN * 2.4 + 0.3), r: r2(Math.min(3.4, 1.3 + 0.008 * (D.mva || 60))) };
+}
 /* The outline of an oil-filled unit, from its tank (L, W, H), radiator banks, bund margin and oil.
    bx, by: half sizes of the inside of the bund; area: its free area (plinth and rail beams out). */
 function oilGeom(D) {
-  const radD = D.radN > 0 ? RAD_D : 0;
+  const bank = bankGeom(D), radD = D.radN > 0 && !bank ? RAD_D : 0;
   const zb = ZP + ZR + ZS, zt = zb + D.H, zc = zt + 0.1;
   const px = D.W / 2 + 0.4, py = D.L / 2 + radD + 0.3;
   const end = D.across ? acrossEnd(D, radD, zc) : null;
-  const bx = D.W / 2 + 0.6 + D.bundM, by = Math.max(D.L / 2 + radD + 0.5 + D.bundM, D.byMin || 0, end ? end.cy + end.cr + 0.3 : 0);
-  const area = Math.max(1, 4 * bx * by - 4 * px * py - 2 * 0.5 * Math.max(0, bx - px));
+  let bx = D.W / 2 + 0.6 + D.bundM, by = Math.max(D.L / 2 + radD + 0.5 + D.bundM, D.byMin || 0, end ? end.cy + end.cr + 0.3 : 0), at = 0, plinths = 4 * px * py;
+  // (a cooler bank standing apart takes the bund out round it at its end, so the bund's middle moves: at)
+  if (bank) {
+    const far = bank.y1 + 0.5 + D.bundM;
+    at = bank.s * (far - by) / 2; by = (far + by) / 2; bx = Math.max(bx, bank.r + 0.2 + D.bundM); plinths += (2 * bank.r + 0.4) * (bank.y1 - bank.y0 + 0.4);
+  }
+  const area = Math.max(1, 4 * bx * by - plinths - 2 * 0.5 * Math.max(0, bx - px));
   /* Conservator: about 8.5% of the oil in a horizontal cylinder along the tank (most of its length),
      on brackets over the LV side. It keeps that volume; where it stands, not how long it is, keeps
      the bushing terminals N (phase to earth) from it. Open LV bushings put it between the two rows
      where there is room, else outboard of the LV row on a frame. */
-  if (end) return { radD, zb, zt, zc, px, py, bx, by, area, ...end };
+  const pit = bank ? { bank, at } : {};
+  if (end) return { radD, zb, zt, zc, px, py, bx, by, area, ...pit, ...end };
   const Vc = consVol(D);
   const fit = len => {
     let l = len, r = Math.sqrt(Vc / (Math.PI * l));
@@ -168,7 +184,7 @@ function oilGeom(D) {
   let pl = place(1.0);
   for (const lift of [0.75, 0.55]) { if (pl.ok) break; const q = place(lift); if (q.ok) pl = q; }
   const { cz, cx } = pl;
-  return { radD, zb, zt, zc, px, py, bx, by, area, clen, cx, cr, cy, cz, consTop: cz + cr };
+  return { radD, zb, zt, zc, px, py, bx, by, area, ...pit, clen, cx, cr, cy, cz, consTop: cz + cr };
 }
 const consVol = D => Math.max(0.15, 0.085 * (D.oil || 0) / 1000);
 /* A conservator across the +y end of the tank (D.across), over the radiators there, where both long
@@ -629,6 +645,8 @@ export function breather(g, x, y, zt, h, r) {
 
 /* ---- The bund: pit with stone fill, walls, sump, drain to an oil separator; fire walls ------- */
 export function bund(g, D, G) {
+  // (a bund whose middle is not the unit's: drawn about its own, then moved there)
+  if (G.at) { const own = new Geo(); bund(own, D, { ...G, at: 0 }); for (const q of place(own.p, [0, G.at, 0], 0)) g.p.push(q); return; }
   const { bx, by } = G, pit = -(D.bundD || 0.9), floor = pit - 0.25;
   g.box(0, 0, floor, 2 * bx, 2 * by, 0.25, 'conc');
   if (D.fill === 'stone') g.box(0, 0, pit, 2 * bx, 2 * by, -0.05 - pit, 'stone');
@@ -679,14 +697,16 @@ export function tertRow(P) {
   const sp = Math.max(0.4, bushGap(P.tv)), y = -(P.L / 2 - 0.35), x0 = -P.W / 2 + 0.45 + (lvNeutral(P.vector) ? 0.6 : 0);
   return { y, xs: [0, 1, 2].map(i => x0 + i * sp), sp };
 }
+// (closer than its valves and a way past them, it would hang on the tank)
+export const bankGapOf = P => (P.coolAt === 'l' || P.coolAt === 'r') && P.coolGap > 0 ? Math.max(0.8, P.coolGap) : 0;
 export function txDims(P) {
   const open = !lvCable(P), t = tertRow(P);
   return { fit: true, single: P.oltc === 'detc', hv: hvCable(P) ? 0 : P.hv, hvS: P.hvS, hvX: P.W / 2 - 0.5, lv: open ? P.lv : 0, lvX: open ? -P.W / 2 + 0.45 : null,
     boxY: open ? 0 : P.lvS + 0.55, boxX: open || boxUpTo(P.lv) ? 1.05 : r2(0.7 + 2 * encDims(P.lv).r), yMin: t ? t.y + 0.2 + P.tv / 1500 + 0.3 : null,
     mva: P.mva, lvY: open || !boxUpTo(P.lv) ? 0 : P.lvS + 0.8 + (P.lv > 20 ? 1.0 : 0.7) + 0.17,
-    L: P.L, W: P.W, H: P.H, radN: P.radN, cooler: P.cooling === 'OFAF' ? P.cooler : null, bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
+    L: P.L, W: P.W, H: P.H, radN: P.radN, cooler: P.cooling === 'OFAF' ? P.cooler : null, radOne: P.coolAt === 'l' ? -1 : P.coolAt === 'r' ? 1 : 0, bankGap: bankGapOf(P), bundM: P.bundM, oil: P.oil, cooling: P.cooling, bundD: P.bundD, fill: P.fill, water: P.water, fw: P.fw, fwH: P.fwH };
 }
-export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
+export const bundOut = (D, G) => ({ bx: G.bx, by: G.by, ...(G.at ? { at: [0, G.at] } : {}), area: G.area, depth: D.bundD, gross: G.area * D.bundD, vol: bundHolds(D, G.area, D.bundD), need: bundNeed(D), fill: D.fill || 'grating' });
 
 export const reS = (P, R) => reLean(P) ? reLean(P).s : Math.min(R.L / 2 - 0.8, Math.max(0.5 + P.hv / 160, hvGap(P.hv)));
 /* ---- Shunt reactor -------------------------------------------------------------------------- */

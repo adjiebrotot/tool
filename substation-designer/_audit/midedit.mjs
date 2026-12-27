@@ -143,7 +143,7 @@ function* edits(d) {
         yield [q + ': turned', d2 => { El(d2, e.id).rot = e.rot === 180 ? 0 : 180; }];
         if (e.type === 'ds' && e.bus && !e.link && y.scheme !== 'mtb' && bay.kind !== 'coupler' && y.scheme !== 'bh') for (const u of y.buses) if (u.id !== e.bus && y.buses.some(v => v.id !== u.id && Math.abs(v.s - u.s) > 0.1)) yield [q + ': tied to ' + u.name, d2 => { El(d2, e.id).bus = u.id; }];
         if ((e.type === 'cse' || e.type === 'gantry') && ['line', 'cable'].includes(bay.kind) && S0.els[e.id]?.exit) yield [q + ': the other line end', d2 => { const f = findAny(d2, e.id); E.retermLine(f.yard, f.bay, f.el, e.type === 'cse' ? 'gantry' : 'cse'); }];
-        for (const [w, P] of params(DEFS[e.type], e.P, c)) if (!(bay.inline && P.variant === 'pg')) yield [q + ': ' + w, d2 => { Object.assign(El(d2, e.id).P, P); }, { own: SIZE }];
+        for (const [w, P] of params(DEFS[e.type], e.P, c)) if (!(bay.inline && P.variant === 'pg')) yield [q + ': ' + w, d2 => { Object.assign(El(d2, e.id).P, P); }, { own: w === 'support beam' ? new RegExp(SIZE.source + '|foundations clash') : SIZE }];   // (a beam's masts stand where the busbar's own may)
       }
     }
   }
@@ -245,7 +245,7 @@ function standing(d, S) {
 function broken(d0, S0, M0, err0, r, o) {
   const { d, S } = r, by = o.by || [], M = standing(d, S), out = [];
   const nm = id => { const f = findAny(d, id); return f ? (f.el ? f.bay.name + ' ' + f.el.desig : f.bay ? f.bay.name : f.item ? f.item.desig : id) : id; };
-  for (const id of M0.stag) { const f = findAny(d, id); if (f && f.el.bus && f.el.type === 'ds' && !M.stag.has(id) && !by.includes(id) && !f.bay.eq.some(e => e !== f.el && e.type === 'ds' && e.bus === f.el.bus) && resolveParams(DEFS.ds, f.el.P, figs(f.yard)).variant !== 'pg' && !isEnd(f.bay)) out.push(['diagonal', nm(id) + ' fell back off the diagonal']); }
+  for (const id of M0.stag) { const f = findAny(d, id); if (f && f.el.bus && f.el.type === 'ds' && !M.stag.has(id) && !by.includes(id) && !f.bay.eq.some(e => e !== f.el && e.type === 'ds' && e.bus === f.el.bus) && resolveParams(DEFS.ds, f.el.P, figs(f.yard)).variant !== 'pg' && !isEnd(f.bay) && !f.yard.bays.some(b => b !== f.bay && b.col === f.bay.col && E.backToBack(f.yard, b, f.bay.side))) out.push(['diagonal', nm(id) + ' fell back off the diagonal']); }
   for (const y of d.yards) if (!isIndoor(y)) for (const b of y.bays) for (const e of b.eq) if (e.type === 'ds' && e.bus && !e.link && !b.inline && !isEnd(b) && !M0.stag.has(e.id) && !findAny(d0, e.id) && !M.stag.has(e.id) && !S.els[e.id].defn.reachesBus(S.els[e.id].P)) out.push(['diagonal', nm(e.id) + ' is new and stands off the diagonal']);
   for (const [id, g] of M.gaps) { if (by.includes(id)) continue; const was = M0.gaps.get(id), f = findAny(d, id), main = f.bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x), prev = main[main.indexOf(f.el) - 1]; if (by.includes(prev.id)) continue; if (g[0] < -0.02 && !(was && g[0] >= was[0] - 0.02)) out.push(['spacing', nm(id) + ' is ' + R2(-g[0]) + ' m short of its clearance from ' + prev.desig + (g[1] < 0 ? ', and overlaps it' : '')]); }
   for (const [id, p] of M0.plant) {

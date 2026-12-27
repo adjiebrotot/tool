@@ -99,9 +99,10 @@
 
    Each finding is { level: 'block' | 'error' | 'warn', rule, ids[], o, title, text, m? }.                */
 
+import { isCoil } from './parts/earthing-resistor.js';
 import { cableRoutes, network, outside, REACH, FULL } from './cables.js';
 import { inTrench } from './parts/connection.js';
-import { linkRules, busesOf, wiresOf } from './conductors.js';
+import { linkRules, busesOf, reachesPlant, wiresOf } from './conductors.js';
 import { onPhase } from './parts/line.js';
 import { DEFS, limited } from './library.js';
 import { endsOf, bendsOf } from './net.js';
@@ -511,7 +512,7 @@ function bayRules(d, y, bay, bh, add, S) {
   if (bay.kind === 'tx' && bay.feeds && (bay.feeds.w === 'hv' || twoEnded((d.items.find(i => i.id === bay.feeds.item) || {}).type)) && y.kv >= 33 && !eq.some(e => e.type === 'sa')) add('warn', 'tx-no-arrester', [bay.id], bay.name + ' has no surge arrester', 'Put an arrester close to the transformer terminals (IEC 60071-2 insulation co-ordination).');
   if (bay.kind === 'line' && !eq.some(e => e.type === 'gantry')) add('warn', 'no-end', [bay.id], bay.name + ' has no line entry gantry', 'An overhead line bay ends at a gantry that takes the line in.');
   if (bay.kind === 'cable' && !eq.some(e => e.type === 'cse')) add('warn', 'no-end', [bay.id], bay.name + ' has no cable sealing end', 'A cable bay ends at the sealing ends where the cable leaves the yard.');
-  if (bay.kind === 'tx' && !bay.feeds) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
+  if (bay.kind === 'tx' && !bay.feeds && !reachesPlant(d, bay)) add('warn', 'no-feed', [bay.id], bay.name + ' feeds no transformer', 'Pick the transformer and winding it feeds in its properties.');
   if (bay.kind === 'coupler' && y.buses.length >= 2 && busesOf(d, bay, false).size < 2) add('warn', 'coupler-one-bus', [bay.id], bay.name + ' ties to one busbar only', 'Tie its other disconnector to the second busbar.');
   // The winding fed has to be this yard's voltage
   for (const F of feedsOf(bay)) {
@@ -706,6 +707,8 @@ function nerRules(items, foot, nm, add) {
   for (const N of items) {
     if (N.item.type !== 'ner') continue;
     const by = near(N, [...txs, ...zigs]);
+    // (an arc suppression coil earths a whole network and stands where there is room, on a cable from the neutral)
+    if (!by.length && isCoil(N.P) && txs.concat(zigs).some(T => (T.item.type === 'zig' ? [+T.P.hv] : [+T.P.hv, +T.P.lv, +T.P.mv]).some(k => Math.abs(k - N.P.un) / N.P.un < 0.15))) continue;
     if (!by.length) { add('warn', 'ner-alone', [N.item.id], nm(N) + ' has no transformer beside it', 'It stands within ' + NEAR_NER + ' m of the transformer whose neutral it earths.'); continue; }
     const kvs = [].concat(...by.map(T => T.item.type === 'zig' ? [+T.P.hv] : neutralKvs(T.item.type, T.P)));
     if (!kvs.length) add('error', 'ner-no-neutral', [N.item.id, by[0].item.id], nm(N) + ' has no neutral to earth', nm(by[0]) + ' is ' + String(by[0].P.vector || 'YNd1') + ': no winding has a neutral point. Change its vector group (YN or yn), or put an earthing transformer on its delta side.');
@@ -902,7 +905,8 @@ const FOOT = new WeakMap();
 // The ground a piece of plant takes, its oil bund with it
 export function groundOf(R) {
   const B = R.out && R.out.bund;
-  return B && B.bx && !B.at ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([v[0] * (B.bx + 0.2), v[1] * (B.by + 0.2), 0])) : itemFoot(R);
+  const [ax, ay] = (B && B.at) || [0, 0];
+  return B && B.bx && (!B.at || isTx(R.item.type)) ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => R.toWorld([ax + v[0] * (B.bx + 0.2), ay + v[1] * (B.by + 0.2), 0])) : itemFoot(R);
 }
 export function itemFoot(R) {
   let f = FOOT.get(R);
@@ -913,7 +917,7 @@ function itemFoot0(R) {
   const P = R.P || {}, t = R.item.type;
   let hx, hy, cx = 0, cy = 0;
   const G = R.out && (R.out.stand || R.out.foot);   // (stand: the ground under a tower, whose arms reach further)
-  if (G) { hx = G.x; hy = G.y; }
+  if (G) { hx = G.x; hy = G.y; [cx, cy] = G.at || [0, 0]; }
   else if (['road', 'trench', 'bld', 'kiosk'].includes(t)) { hx = P.L / 2; hy = P.W / 2; }
   else if (t === 'fw') { hx = P.L / 2; hy = P.T / 2; }
   else {

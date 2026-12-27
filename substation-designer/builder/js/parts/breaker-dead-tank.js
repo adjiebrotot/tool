@@ -373,7 +373,7 @@ def({
     // (each pole's frame a little wider at its feet than the tank the bushings are set out on)
     const fw = Math.max(0.6, dt.rt(c) + 0.15);
     if (perPole) for (const y of ph) unit([y], y - fw, y + fw, Math.min(fw - 0.1, r * 0.72 + 0.1));
-    else { const ys = ph.slice().sort((a, b) => a - b); unit(ys, ys[0] - 0.6, ys[ys.length - 1] + 0.6); }
+    else { const ys = ph.slice().sort((a, b) => a - b); const o = c.busType === 'rack' && ctx.W ? Math.max(0.3, Math.min(0.6, ctx.W / 2 - ys[ys.length - 1] - 0.4)) : 0.6; unit(ys, ys[0] - o, ys[ys.length - 1] + o); }   // (between a rack's columns)
 
     ph.forEach((y, k) => {
       tank(g, y, zt, r, L, two);

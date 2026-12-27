@@ -106,7 +106,8 @@ export function pedestal(g, x, y, h, style = 'tube', r) {
 /* The support for a row of three poles, at each x in xs, with its top (the face the equipment
    bolts to) at h. Common: two legs just outside the outer phases and a beam (a steel channel)
    across them, knee braced; with more than one x the frames are tied together along the bay.
-   Individual: a column under each pole (dx moves pole k along x; r sets a tube's radius). Gives back null for
+   Individual: a column under each pole (dx moves pole k along x; r sets a tube's radius). Beam: one across
+   the whole bay (overBeam). Gives back null for
    individual supports, else { y0, y1, w } (the leg centre lines and the leg width). */
 export function support(g, ctx, P, xs, h, dx, r) {
   const ph = ctx.ph, off = dx || ph.map(() => 0);
@@ -116,6 +117,7 @@ export function support(g, ctx, P, xs, h, dx, r) {
     ph.forEach((y, k) => xs.forEach(x => pedestal(g, x + off[k], y, h, style, r)));
     return null;
   }
+  if (P.support === 'beam') return overBeam(g, ctx, xs, h, style, P.post !== false);
   const w = style === 'lattice' ? legW(h) : 2 * legR(h);
   const y0 = Math.min(...ph) - 0.45 - w / 2, y1 = Math.max(...ph) + 0.45 + w / 2;
   const bd = h > 4 ? 0.3 : 0.22, zl = h - bd;
@@ -160,6 +162,47 @@ export function support(g, ctx, P, xs, h, dx, r) {
   }
   return { y0, y1, w, bd };
 }
+/* A support with nothing under the poles: a lattice beam right across the bay from a leg on one
+   column line to a leg on the other, the poles on saddles across the beam. The ground below stays
+   clear, for a breaker under a disconnector as in a box or rack structure; the next bay's beam
+   lands on the same leg. in: the leg's inner face is the side a mechanism hangs on (x, its line). */
+function overBeam(g, ctx, xs, h, style, post) {
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2, spread = Math.max(...xs) - Math.min(...xs), half = (ctx.W || 2 * (Math.max(...ctx.ph) + 1)) / 2;
+  // (on a rack: two channels between its column lines, which the rack's own cross beams carry; a
+  // post under one end for the mechanism of what stands on it)
+  if (ctx.c && ctx.c.busType === 'rack') {
+    const pw = 0.09, two = spread > 0.4, xx = two ? [Math.min(...xs), Math.max(...xs)] : [x];
+    for (const q of xx) g.box(q, 0, h - 0.12, 0.09, 2 * half, 0.12, 'steel');
+    if (two) for (const y of [-half + 0.12, ...ctx.ph, half - 0.12]) g.box(x, y, h - 0.1, spread, 0.07, 0.08, 'steel');
+    if (two && post) { const n0 = g.p.length; pad(g, x, half - 0.12, 0.3, PLINTH); g.box(x, half - 0.12, PLINTH, pw, pw, h - 0.12 - PLINTH, 'steel'); for (const q of g.p.slice(n0)) q.foot = 'm'; }
+    return { y0: -half + 0.12, y1: half - 0.12, w: pw, bd: 0.12, x, in: true };
+  }
+  const w = style === 'lattice' ? Math.max(legW(h), 0.4) : 2 * legR(h), bw = Math.max(0.45, Math.min(1.2, spread * 0.45)), bd = Math.min(0.9, Math.max(0.4, half / 8)), sd = 0.16, zt = h - sd, zl = zt - bd;
+  for (const y of [-half, half]) {
+    const n0 = g.p.length;
+    if (style === 'lattice') {
+      pad(g, x, y, w + 0.5, PLINTH);
+      g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
+      anchors(g, x, y, PLINTH + 0.03, w + 0.14);
+      g.lat([x, y, PLINTH + 0.03], [x, y, zt], w);
+    } else {
+      pad(g, x, y, w + 0.45, PLINTH);
+      g.box(x, y, PLINTH, w + 0.22, w + 0.22, 0.03, 'steel');
+      anchors(g, x, y, PLINTH + 0.03, w + 0.22);
+      gussets(g, x, y, w / 2);
+      g.cyl(x, y, PLINTH + 0.03, w / 2, zt - PLINTH - 0.03, 'steel', w * 0.41);
+    }
+    riser(g, x + w / 2 + 0.01, y, PLINTH + 0.35);
+    for (const q of g.p.slice(n0)) q.foot = y < 0 ? 'a' : 'b';   // (one column with what stands in the same place: layout.js shareLegs)
+    g.box(x, y, zt - 0.03, Math.max(w, bw) + 0.12, w + 0.12, 0.03, 'steel');
+  }
+  // Two trusses side by side, tied across at the legs and under each pole
+  const e = bw / 2 - 0.1, chord = bd * 0.94;
+  for (const s of [-1, 1]) g.lat([x + s * e, -half + w / 2, zl + bd / 2], [x + s * e, half - w / 2, zl + bd / 2], chord > 0.45 ? 0.45 : chord);
+  const sw = 0.2, len = Math.max(bw, spread + 0.3);
+  for (const y of ctx.ph) for (const s of spread > 0.4 ? [-1, 1] : [0]) g.box(x, y + s * 0.13, zt, len, spread > 0.4 ? 0.1 : sw, sd, 'steel');
+  return { y0: -half, y1: half, w, bd: 0.3, x, in: true };
+}
 /* An outdoor control or operating mechanism cabinet: a steel box (w along x, d along y, h high,
    from z up) with a rain hood over it. */
 export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1, door = true) {
@@ -171,6 +214,10 @@ export function cabinet(g, x, y, z = 0.9, w = 0.6, d = 0.45, h = 1.1, door = tru
 
 /* ---- Parameter helpers ------------------------------------------------------------------- */
 export const SUPPORT = { k: 'support', label: 'Support structure', opts: [['common', 'Common, one for three phases'], ['individual', 'One per phase']] };
+// The same with the poles carried overhead (overBeam), for what may stand on a rack's steel
+export const SUPPORT_UP = { k: 'support', label: SUPPORT.label, opts: [...SUPPORT.opts, ['beam', 'Beam across the bay, clear below']], tip: 'The beam\u2019s legs stand on the bay\u2019s column lines, so a breaker can go under it. Set the support height to suit.' };
+// On a rack (a yard's busType) what it carries stands clear over the breakers
+export const upH = c => c.busType === 'rack' ? Math.round((c.sup + 1) * 100) / 100 : c.sup;
 export const SUPH = { k: 'supH', label: 'Support height', unit: 'm', min: 1, max: 20, step: 0.05, def: c => c.sup, tip: (P, c) => 'To the base of the insulation. At least ' + (c && c.basis === 'au' ? '2.44 m (AS 2067)' : '2.25 m (IEC 61936-1)') + ' where people walk.' };
 export const SUPSTYLE = { k: 'supStyle', label: 'Support steel', opts: [['lattice', 'Lattice'], ['tube', 'Tubular']], def: (c, P) => P.support === 'individual' || c.basis === 'au' ? 'tube' : 'lattice', tip: (P, c) => c && c.basis === 'au' ? 'Australian utilities ask for tubular steel without bracing.' : '' };
 export const MAT = { k: 'mat', label: 'Insulation', opts: [['porc', 'Porcelain'], ['poly', 'Composite (silicone)']], def: () => 'porc' };

@@ -53,6 +53,7 @@ export function pad(g, P, D) {
   const zb = ZP + (roll ? 2 * wr + 0.02 : 0) + ch, zt = ZP + D.Hc;
   const { L, W, fd, sealed } = D, open = P.hvTerm === 'bush', gapLo = sealed ? 0.14 : 0.55;
   // The LV wall carries no fins; the HV end has them when no cable box covers it
+  const one = !!P.one, ks = one ? [0] : [-1, 0, 1];   // (an arc suppression coil takes the neutral alone)
   const { d } = tank(g, D, { xc: 0, yc: 0, zb, zt, fins: open ? ['+v', '-v', '+u'] : ['+v', '-v'], gapLo });
   underbase(g, d, D, zb, ZP, ch, roll, wr);
   // ---- HV: open bushings on the cover, or plug-in bushings in an air-filled cable box on the +x end
@@ -61,18 +62,18 @@ export function pad(g, P, D) {
   const across = 2 * D.pitch + 2 * D.rs + 0.06 <= W, along = open && D.din && !across;
   if (open) {
     if (D.din) {
-      hv = [-1, 0, 1].map(i => across
+      hv = ks.map(i => across
         ? dinBushing(g, L / 2 - 0.08 - D.rs, i * D.pitch, zt, P.hv, true)
         : dinBushing(g, L / 2 - 0.1 - D.rs - (i + 1) * D.pitch, W * 0.1, zt, P.hv, true));
-    } else hv = [-1, 0, 1].map(i => bushing(g, L / 2 - 0.3 - (i + 1) * D.pitch, 0, zt, P.hv, { mul: 1.05, turret: 0.1, dir: [0, 1] }));
+    } else hv = ks.map(i => bushing(g, L / 2 - 0.3 - (i + 1) * D.pitch, 0, zt, P.hv, { mul: 1.05, turret: 0.1, dir: [0, 1] }));
   } else {
     const dx = 0.3 + P.hv * 0.006, w = Math.max(0.42, 3 * (0.11 + P.hv * 0.0045) + 0.1);
     const z1 = zt - 0.06, z0 = Math.max(ZP + 0.2, z1 - (0.55 + P.hv * 0.007)), h = z1 - z0, sp = (w - 0.12) / 3;
     const xb = cableBox(g, d, L / 2, 1, { dx, w, z0, z1 });
     placard(g, [L / 2 + dx + 0.022, 0, z0 + h * 0.62 + 0.07], [1, 0, 0], 0.2, 0.1, 'hv');
     d.tube([[L / 2 + 0.05, w / 2 + 0.005, z0 + 0.06], [L / 2 + 0.02, W / 2 + 0.01, z0 + 0.06]], 0.006, 'cu');   // bond to the tank
-    hv = [-1, 0, 1].map(i => [xb, i * sp, r2(z0 + h * 0.7)]);
-    hvCable = [-1, 0, 1].map(i => [xb, i * sp, z0]);
+    hv = ks.map(i => [xb, i * sp, r2(z0 + h * 0.7)]);
+    hvCable = ks.map(i => [xb, i * sp, z0]);
     for (const t of hvCable) g.cyl(t[0], t[1], z0 - 0.08, 0.035, 0.065, 'brass', 0.055);
     for (const t of hvCable) g.tube(roundedRun([[t[0], t[1], z0], [t[0], t[1], ZP - 0.1], [t[0] + 0.3, t[1], -0.6]], 0.24), 0.025, 'cable');
     floorDuct(d, xb, 0, 0.14, 2 * sp + 0.14, ZP);

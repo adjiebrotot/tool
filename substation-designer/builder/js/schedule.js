@@ -1,6 +1,7 @@
 /* The equipment schedule: what the design holds, counted the way a bill of quantities counts it
    (three-phase sets of bay equipment, single items of plant, lengths and areas of site works). */
 
+import { isCoil, coilKva } from './parts/earthing-resistor.js';
 import { bayQuantity } from './library.js';
 import { isTx, ratio, ratings } from './windings.js';
 import { designations, eqTag } from './names.js';
@@ -71,7 +72,7 @@ export function schedule(S, d) {
   // Busbars: length of each phase conductor or tube
   for (const yi of S.yards) for (const b of yi.yard && yi.indoor ? [] : yi.buses) {
     const L = b.u1 - b.u0;
-    const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : 'strung conductor, Ø' + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
+    const desc = (b.type === 'tubular' ? 'tubular, Ø' + Math.round(yi.c.tube * 1000) + ' mm' : (b.type === 'stacked' ? 'strung conductor, phases stacked on poles, Ø' : 'strung conductor, Ø') + Math.round(yi.c.cond * 1000) + ' mm') + ', at ' + b.z + ' m', rating = yi.yard.kv + ' kV, Um ' + yi.yard.Um + ' kV';
     rows.push({ st: of(b.bus.id), group: 'Busbars', desig: '', item: b.bus.name + ' (' + yi.yard.name + ')', desc, rating, spec: desc + ', ' + rating, unit: 'm (3 phases)', qty: r1(3 * L) });
   }
   // The conductors: the bays' own, by size, then those run by hand
@@ -117,7 +118,7 @@ export function schedule(S, d) {
     }
     else if (it.type === 'bld') spec = P.L + ' × ' + P.W + ' m, ' + P.H + ' m high' + (P.label ? ', ' + P.label : '');
     else if (it.type === 'mast') spec = P.h + ' m, ' + (P.style === 'tubular' ? 'tubular' : 'lattice') + (P.lights === 'flood' ? (P.style === 'tubular' && P.lower !== 'ring' ? ', tilt-down, floodlit' : ', floodlit') : '');
-    else if (it.type === 'ner') spec = P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
+    else if (it.type === 'ner') spec = isCoil(P) ? 'arc suppression coil, ' + P.amps + ' A at ' + P.un + ' kV, ' + coilKva(P) + ' kvar' : P.ohm + ' Ω, ' + Math.round(P.un * 1000 / Math.sqrt(3) / P.ohm) + ' A for ' + (P.sec || 10) + ' s';
     else if (it.type === 'zig') spec = P.hv + ' kV, ' + P.amps + ' A for ' + P.sec + ' s' + (P.aux ? ', ' + P.aux + ' kVA station winding' : '');
     else if (it.type === 'aux') spec = P.kva + ' kVA, ' + P.hv + ' kV';
     else if (it.type === 'gab') spec = gabSpec(P);

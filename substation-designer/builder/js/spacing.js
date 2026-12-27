@@ -11,7 +11,7 @@
      plant at the end of the bay: on its column, turned to it, its near side 2.5 m on. */
 
 import { DEFS, resolveParams } from './library.js';
-import { figs, isEnd, isFree, ground, bayDeg, freeAt, isDiam, diamBay, breakersOf } from './model.js';
+import { figs, isEnd, isFree, ground, bayDeg, freeAt, isDiam, isPast, diamBay, breakersOf } from './model.js';
 import { safety } from './classes.js';
 import { isIndoor } from './indoor.js';
 import { itemFoot } from './rules.js';
@@ -76,9 +76,9 @@ export function standard(y, bay, eq = bay.eq) {
   }
   const B = readBay(y, bay, eq);
   for (const t of B.ties) out.set(t.e, t.at + t.dir * under(c, t.e));
-  for (const e of B.spans) out.set(e, B.at(e));
+  for (const e of B.spans) out.set(e, B.at(e) + (c.busType === 'stacked' && e.type === 'ds' ? dsHalf(c, e.P) : 0));
   let x = 0;
-  B.run.forEach((e, i) => { x = i ? x + gap(c, B.run[i - 1], e) + (isDiam(y) ? tee(eq, B.run[i - 1]) : 0) : firstAt(c, B, e) ?? 0; out.set(e, x); });
+  B.run.forEach((e, i) => { x = i ? x + gap(c, B.run[i - 1], e) + (isDiam(y) || isPast(y) ? tee(eq, B.run[i - 1]) : 0) : firstAt(c, B, e) ?? 0; out.set(e, x); });
   return out;
 }
 const endOrder = eq => eq.filter(e => !e.link).sort((a, b) => (a.bus ? 0 : 1) - (b.bus ? 0 : 1) || a.x - b.x);
@@ -120,7 +120,8 @@ function outerOf(y0, bay, was, y, now) {
   return out;
 }
 /* A bus section: its disconnectors stand in from its two ends, the breaker midway. It takes the
-   columns the builder's would (bay.span; the caller moves the bays past it along). */
+   columns the builder's would (bay.span; the caller moves the bays past it along), or, given a length
+   of its own (bay.W), keeps its columns and that length. */
 export function sectionOf(y, bay) {
   const SR = sectionRun(figs(y), safety(y), y.dsType || 'cb', y.busType, (bay.eq.find(e => isBrk(e.type)) || { type: breakerOf(y) }).type, true);
   return { SR, W: figs(y).W, in1: SR.list[0].x, variant: SR.list[0].P.variant || null };
@@ -139,11 +140,11 @@ function respanSection(y0, bay0, y, bay, now, had) {
   let need = in1(first) + in1(end);
   for (let i = 1; i < seq.length; i++) need += gap(c, seq[i - 1], seq[i]);
   let span = n0 === a.SR.span ? b.SR.span : Math.max(n0, b.SR.span);
-  span = Math.max(span, Math.ceil(need / b.W - 1e-6));
+  span = bay.W > 0 ? n0 : Math.max(span, Math.ceil(need / b.W - 1e-6));
+  const L0 = bay0.W > 0 ? bay0.W : n0 * a.W, L1 = bay.W > 0 ? bay.W : span * b.W;
   // (nothing of it changed: it stands as it stood)
-  const same = span === n0 && Math.abs(a.W - b.W) < 1e-9 && Math.abs(a.in1 - b.in1) < 1e-9 && bay.eq.length === bay0.eq.length && bay.eq.every(e => had.has(e.id) && Math.abs(len(c, e) - lenOf(figs(y0), had.get(e.id).type, had.get(e.id).P)) < 0.005);
+  const same = span === n0 && Math.abs(L0 - L1) < 1e-9 && Math.abs(a.in1 - b.in1) < 1e-9 && bay.eq.length === bay0.eq.length && bay.eq.every(e => had.has(e.id) && Math.abs(len(c, e) - lenOf(figs(y0), had.get(e.id).type, had.get(e.id).P)) < 0.005);
   if (same) return false;
-  const L0 = n0 * a.W, L1 = span * b.W;
   let moved = false;
   const set = (e, x) => { x = R2(x); if (Math.abs(e.x - x) > 0.004) { e.x = x; moved = true; } };
   if (first) set(first, first.x + in1(first) - in0(first));

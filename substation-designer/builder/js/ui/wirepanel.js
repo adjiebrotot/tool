@@ -29,7 +29,7 @@ export function createWirePanel(app, kit) {
       if (p) {
         return h('div', { class: 'sdb-end' }, h('div', { class: 'sdb-end-t' }, h('span', { text: name }), h('button', { type: 'button', class: 'sdb-link', text: p.label, onclick: () => app.select(p.o) })),
           h('p', { class: 'field-sub', text: takesWords(p) + '.' }),
-          p.t === 'u' ? num({ label: 'Along the busbar', unit: 'm', value: r2(p.u), min: 0, max: 2000, step: 0.1, onChange: v => set('Move an end of ' + w.desig, q => { q[k].u = v || 0; }) }) : null);
+          p.t === 'u' ? num({ label: 'Along it', unit: 'm', value: r2(p.u), min: 0, max: 2000, step: 0.1, onChange: v => set('Move an end of ' + w.desig, q => { q[k].u = v || 0; }) }) : null);
       }
       const at = [w.x + e.at[0], w.y + e.at[1]];
       const put = (j, v) => set('Move an end of ' + w.desig, q => { q[k].at = q[k].at.slice(); q[k].at[j] = r3((v || 0) - (j ? N0 + q.y : E0 + q.x)); });

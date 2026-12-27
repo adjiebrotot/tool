@@ -2,7 +2,7 @@
    What it shares with the other arresters, line traps, post insulators and sealing ends is in line.js. */
 
 import { Detail, bolts } from './detail.js';
-import { def, SUPH, r2, SUPPORT, SUPSTYLE, MAT, Geo, support, legR, legW } from './common.js';
+import { def, SUPH, upH, r2, SUPPORT, SUPPORT_UP, SUPSTYLE, MAT, Geo, support, legR, legW } from './common.js';
 import { I, circle, pad, rrect, strip } from './shapes.js';
 import { bundleN, BUNDLE_SP } from './structures.js';
 import { rounded } from '../geo.js';
@@ -88,8 +88,8 @@ const SUPPORT_STYLE = { ...SUPSTYLE, def: (c, P) => (P.support === 'common' ? 'l
 
 def({
   type: 'pi', name: 'Post insulator support', short: 'Post insulator', group: 'bus', desig: 'P1', role: 'support', kind: 'bay',
-  params: [SUPH, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
-    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: () => 'individual' }, SUPPORT_STYLE, MAT,
+  params: [{ ...SUPH, def: upH }, { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: c => r2(c.ins) },
+    { k: 'support', label: SUPPORT.label, opts: SUPPORT_UP.opts, tip: SUPPORT_UP.tip, def: c => c.busType === 'rack' ? 'beam' : 'individual' }, SUPPORT_STYLE, MAT,
     { k: 'glaze', label: 'Glaze', opts: [['brown', 'Brown'], ['grey', 'Grey']], def: () => 'brown', when: P => P.mat !== 'poly',
       tip: 'Brown is the usual IEC glaze, grey the ANSI one.' },
     { k: 'cls', label: 'Bending strength', opts: [['auto', 'By voltage'], ...CLASSES.map(v => [v, v + ' kN (C' + v + ')'])], def: () => 'auto',

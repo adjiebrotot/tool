@@ -39,7 +39,7 @@ function sitting(S, inv, own) {
     const t = R.item.type, P = R.P;
     if (LINE.includes(t) || R.item.id === own) continue;
     const f = R.out.stand || R.out.foot || (P.L > 0 && (P.W || P.T) > 0 ? { x: P.L / 2, y: (P.W || P.T) / 2 } : { x: 0.6, y: 0.6 });
-    const b = { ...boxOf([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => inv(R.toWorld([a * f.x, e * f.y, 0])))), id: R.item.id, type: t };
+    const b = { ...boxOf([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, e]) => inv(R.toWorld([(f.at ? f.at[0] : 0) + a * f.x, (f.at ? f.at[1] : 0) + e * f.y, 0])))), id: R.item.id, type: t };
     (FLAT.includes(t) ? ground : solid).push(b);
   }
   return { solid, ground };

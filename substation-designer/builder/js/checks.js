@@ -281,7 +281,8 @@ function indoorChecks(yi, S, d, add) {
     if (feedsOf(bay).some(f => !S.items[f.item])) add('feed-gone', 'warn', b.id, bay.name + ' feeds a transformer that is gone', 'Pick the transformer it feeds in its properties, or clear it.');
   }
   const minAisle = G.gear === 'mc' ? Math.round((0.55 * G.D + 1.2) * 10) / 10 : G.hv ? 2.0 : 1.4;
-  if (G.aisle < minAisle - 0.005) add('aisle', 'warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(G.aisle) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out with room to pass it needs about ' : 'Moving a panel in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions', [G.aisle, minAisle, 'm']);
+  const room = G.aisle * (G.face ? 2 : 1);   // (two boards face to face share it)
+  if (room < minAisle - 0.005) add('aisle', 'warn', y.id, y.name + ': operating aisle too narrow', 'The aisle in front of the panels is ' + m2(room) + ' m. ' + (G.gear === 'mc' ? 'Drawing a breaker out with room to pass it needs about ' : 'Moving a panel in or out needs about ') + m2(minAisle) + ' m.', 'IEC 61936-1 7.5, maker\'s installation instructions', [room, minAisle, 'm']);
   const minRoom = G.gear === 'mc' ? Math.max(3.0, G.Hd + 0.3) : G.H + 0.5;
   if (G.room < minRoom - 0.005) add('room-low', 'warn', y.id, y.name + ': room too low', 'The clear height of the room is ' + m2(G.room) + ' m; ' + (G.gear === 'mc' ? 'the arc gas duct needs at least ' : 'lifting a panel in and its pressure relief need at least ') + m2(minRoom) + ' m.', 'IEC 62271-200 internal arc classification, maker\'s installation instructions', [G.room, minRoom, 'm']);
 }
@@ -356,7 +357,7 @@ function bayChecks(b, yi, S, d, add) {
 export function footprint(R) {
   const P = R.P, out = R.out;
   let hx, hy, cx = 0, cy = 0;
-  if (out.stand || out.foot) { hx = (out.stand || out.foot).x; hy = (out.stand || out.foot).y; }
+  if (out.stand || out.foot) { hx = (out.stand || out.foot).x; hy = (out.stand || out.foot).y; [cx, cy] = (out.stand || out.foot).at || [0, 0]; }
   else if (R.item.type === 'road' || R.item.type === 'trench' || R.item.type === 'bld' || R.item.type === 'kiosk') { hx = P.L / 2; hy = P.W / 2; }
   else if (R.item.type === 'fw') { hx = P.L / 2; hy = P.T / 2; }
   else {
