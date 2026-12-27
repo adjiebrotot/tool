@@ -108,6 +108,18 @@
       if(w < BODY - 1) node.margin = [(BODY - w) / 2, 0, 0, 0];
       return { stack: [node, caption(says.fig + ' ' + b.n, b.text, [0, 5, 0, 13])] };
     },
+    // A row of them is one piece. The number is set as the drawings' badges are.
+    cards: function(b){
+      var gap = b.per > 2 ? 13 : 17, w = (BODY - gap * (b.per - 1)) / b.per, small = b.per > 2, rows = [];
+      var one = function(c){
+        var size = small ? 9 : 10, head = { text: rich(c.title), bold: true, fontSize: size, lineHeight: 1.1 };
+        if(c.no) head = { columnGap: 0, columns: [{ width: 17, stack: [{ svg: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="6.5" fill="' + ACCENT + '"/><text x="6.5" y="9.1" font-size="' + (String(c.no).length > 1 ? 7 : 7.6) + '" font-weight="bold" fill="#ffffff" text-anchor="middle">' + c.no + '</text></svg>', width: 13, font: 'Report' }] }, { width: '*', text: head.text, bold: true, fontSize: size, lineHeight: 1.1, margin: [0, 0.4, 0, 0] }] };
+        head.margin = [0, c.pic ? 5 : 0, 0, 1];
+        return { width: w, stack: [c.pic ? { image: c.pic.src, width: w } : '', head, c.sub ? { text: rich(c.sub), fontSize: small ? 7.8 : 8, color: MUTED, lineHeight: 1.1, margin: [0, 0, 0, 2] } : '', c.text ? { text: run(c.text), fontSize: small ? 8.2 : 8.8, lineHeight: 1.1 } : ''].filter(Boolean) };
+      };
+      for(var i = 0; i < b.items.length; i += b.per) rows.push({ columns: b.items.slice(i, i + b.per).map(one), columnGap: gap, unbreakable: true, margin: [0, 1, 0, 11 * air] });
+      return { stack: rows };
+    },
     table: function(b){
       var cols = b.cols, n = cols.length, size = n > 10 ? 7.5 : 8.2, W = widths(b, size), GUT = gut(n);
       var cell = function(t, c, o){ var x = { text: c.wrap ? pieces(String(t)) : c.left ? rich(String(t)) : String(t), alignment: c.left ? 'left' : 'right', fontSize: size, lineHeight: 1.05 }; if(!c.left){ x.fontFeatures = ['tnum']; x.noWrap = String(t).indexOf('\n') < 0; } for(var k in o) x[k] = o[k]; return x; };
@@ -176,6 +188,9 @@
         out.push({ stack: held, unbreakable: true }, { stack: long });
         continue;
       }
+      // The same for pictures side by side: the first row stays with what stands over it, and the rest follow.
+      if(b && b.t === 'p' && is(i + 1, 'cards')){ held.push(DRAW.p(b)); b = blocks[++i]; }
+      if(b && b.t === 'cards'){ var set = DRAW.cards(b).stack; out.push({ stack: held.concat(set.shift()), unbreakable: true }); out.push.apply(out, set); continue; }
       if(b) held.push(DRAW[b.t](b));
       // A paragraph of ordinary length moves to the next page whole, never leaving a line of itself behind.
       if(b && b.t === 'p' && held.length === 1 && b.text.length < 900) held[0] = { stack: [held[0]], unbreakable: true };

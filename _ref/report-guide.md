@@ -53,6 +53,8 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
 **More than one report on a page** (the Substation Designer): one `attach` for each, with `report: 'substation-fact-sheet'` (the name its
 file takes; it is defined as `'<folder>#substation-fact-sheet'`) and `label: false`, which keeps the words the button has on the
 page. `pictures: input => …` may return a promise: what takes a while to draw (a 3D view) is put on `input` there, before `write`.
+`pictures: (input, at) => …` with many of them calls `at(0…1)` after each: the bar moves, and the dialog knows that the work goes on (after a
+minute without a step it lets the reader close it).
 
 ## 3. `report.js`
 
@@ -77,6 +79,9 @@ page. `pictures: input => …` may return a promise: what takes a while to draw 
 })(window);
 ```
 
+- `d.cards([{ no, pic, title, sub, text }], 3)` sets pictures side by side, 2 (or 3) to a row, each with its own title and
+  words under it, for things that are told apart by looking at them. They are not numbered as figures; `no` is a thing's
+  number in a drawing of the same things. Only `title` has to be there. `substation-designer/builder/report-facts.js` has both.
 - `d.h3('Amortizing loan')` is a part within the part above it (2.3.1 under 2.3), for the few places where one has
   parts of its own; `{sub:Amortizing loan}` becomes its number, 2.3.1. The contents list it where the cover has room.
 - `{fig:key}`, `{tab:key}` and `{sec:Assumptions}` become "Figure 2", "Table 3", "Section 3" in any text. A name

@@ -481,12 +481,16 @@ only write. A cover carries a 3D view of the design.
    A design with nothing live outdoors has no such report, and the button says so.
    Western Power and Horizon Power are cited while the radius is their 24 m.
 
-**Substation Fact Sheet** (its own sections: The Substation in Brief, What It Will Look Like, How It Works, The Site and Its
-Surroundings, Terms Used). For readers outside the trade: no equation, no abbreviation that is not explained. One set of numbers
-runs through the 3D view, the side views and the plan, and its table says what each thing does and how high it stands. Then
-one bay from the side with its parts, a transformer, the land, the oil, water, fire and noise measures the design has, and the
-clearances to the fence. IEC 61936-1 or AS 2067 is cited while the clearances are its own. No claim about cost, dates, jobs,
-fields or noise levels: the design does not hold them.
+**Substation Fact Sheet** (its own sections: The Substation in Brief, What It Will Look Like, What Sets It Apart, How It Works,
+The Site and Its Surroundings). For technical readers who are not of the trade: no equation, and what a thing does is said where
+it is shown, so there is no list of terms. A picture that is about something lights it up and darkens the rest a little: the whole
+site once for each kind of thing on it, with the number it has on the side views and the plan, then up to six close-ups of what
+other substations do differently. Those are picked by `builder/js/report/apart.js`, the least common first and always a type of
+disconnector: centre break or pantograph, dead tank or live tank, the busbar arrangement, gas-insulated switchgear, line traps
+and so on, each with a sentence or two worth knowing that is true of the kind wherever it is used. Then one bay from the side
+with its parts, a transformer, the land, the oil, water, fire and noise measures the design has, and the clearances to the fence.
+IEC 61936-1 or AS 2067 is cited while the clearances are its own. No claim about cost, dates, jobs, fields or noise levels: the
+design does not hold them.
 
 **Substation Schedule** (its own sections: Summary, Equipment and Works, Cables, Accepted Deviations, How the Quantities Are Made). The
 rows of the CSV, group by group, with the plan and its bay tags, the cables through the trenches and the findings accepted with

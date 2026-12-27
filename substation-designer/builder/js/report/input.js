@@ -2,6 +2,7 @@
    (app.js); the words are in report-schedule.js, report-lightning.js and report-facts.js beside the page. */
 
 import { facts, showBay, bayParts } from './facts.js';
+import { apart } from './apart.js';
 import { planOf, sidesOf, bayOf, sphereDrawn, sweepOf } from './drawn.js';
 import { lightning } from './lightning.js';
 import { camera } from './shots.js';
@@ -9,9 +10,9 @@ import { schedule, cableRuns } from '../schedule.js';
 import { designations } from '../names.js';
 import { mainGate } from '../perimeter.js';
 import { landOf, bbox } from '../plot.js';
-import { isTx } from '../windings.js';
 
 const OUT = { s: [0, -1], n: [0, 1], e: [1, 0], w: [-1, 0] };
+const WIDE = 0.46;    // how high, for its width, a picture is that shares its row with another
 const COVER = 0.47;   // the cover's picture, low enough for the contents to stay under it
 const tick = () => new Promise(r => setTimeout(r, 0));   // (between pictures, so the dialog's bar moves)
 
@@ -22,13 +23,13 @@ function frontOf(S, d) {
   const m = [(G.a[0] + G.b[0]) / 2, (G.a[1] + G.b[1]) / 2], b = bbox(landOf(d.site)), gap = { w: m[0] - b.x0, e: b.x1 - m[0], s: m[1] - b.y0, n: b.y1 - m[1] };
   return { k: Object.keys(gap).sort((a, c) => gap[a] - gap[c])[0], gate: m };
 }
-const beside = k => (k === 's' || k === 'n' ? 'e' : 's');
+const beside = k => (k === 's' || k === 'n' ? 'e' : 's'), back = k => ({ s: 'n', n: 's', e: 'w', w: 'e' })[k];
 // Looked at from over the corner between the gate's side and the one beside it
-const corner = (k, up) => { const a = OUT[k], b = OUT[beside(k)]; return [a[0] * 0.95 + b[0] * 0.7, a[1] * 0.95 + b[1] * 0.7, up]; };
+const corner = (k, up, t = 1) => { const a = OUT[k], b = OUT[beside(k)]; return [a[0] * 0.95 + b[0] * 0.7 * t, a[1] * 0.95 + b[1] * 0.7 * t, up]; };
 const siteBox = (S, d, h) => { const b = bbox(S.site.fence && S.site.fence.length > 2 ? S.site.fence : landOf(d.site)); return [b.x0, b.x1].flatMap(x => [b.y0, b.y1].flatMap(y => [[x, y, 0], [x, y, h]])); };
 
 /* ---- The fact sheet ---- */
-export async function factSheet(app, input) {
+export async function factSheet(app, input, at = () => {}) {
   const { S, d } = app, f = facts(app), F = f.features.map((q, i) => ({ ...q, no: i + 1 })), front = frontOf(S, d), pics = {};
   const marks = F.map(q => ({ n: q.no, at: q.mid, one: q.one }));
   pics.plan = planOf(S, d, { marks });
@@ -40,30 +41,31 @@ export async function factSheet(app, input) {
   const sb = showBay(S), parts = sb ? bayParts(S, sb, f.box) : [], kinds = [...new Set(parts.map(p => p.key))];
   if (sb) pics.bay = bayOf(S, d, sb.id, { marks: parts.map(p => ({ n: kinds.indexOf(p.key) + 1, x: p.x, h: p.h })), man: true });
   await tick();
+  const o = OUT[front.k], q = OUT[beside(front.k)], special = apart(S, d, f, p => p[0] * (o[0] + q[0]) + p[1] * (o[1] + q[1]));
   const cam = await camera(app);
+  // (the 3D pictures take most of the time)
+  let done = 0; const next = () => { at(++done / (F.length + special.length + 2)); return tick(); };
   if (cam) try {
-    const tall = Math.max(6, f.tall ? f.tall.h : 0, ...f.features.map(q => q.tall || 0)), box = siteBox(S, d, tall), one = q => (q.one ? near(q.at, S, front) : q.at);
+    const tall = Math.max(6, f.tall ? f.tall.h : 0, ...f.features.map(q => q.tall || 0)), box = siteBox(S, d, tall);
+    // From over the four corners of a thing, the one the reader sees the site from first
+    const round = up => [[front.k, 1], [front.k, -1], [back(front.k), 1], [back(front.k), -1]].map(([k, t]) => corner(k, up, t)), about = ids => ids.map(id => f.box.get(id)).filter(Boolean).flatMap(b => [b.x0, b.x1].flatMap(x => [b.y0, b.y1].flatMap(y => [[x, y, 0], [x, y, b.z1]])));
     pics.cover = cam.take({ from: corner(front.k, 0.42), pts: box, room: [-0.96, 0.96, -0.76, 0.74], crop: COVER });
-    await tick();
-    // (one number to a kind of thing here: the plan has every one of them)
-    pics.view = cam.take({ from: corner(front.k, 0.72), pts: box, room: [-0.94, 0.94, -0.9, 0.8], marks: F.map(q => ({ n: q.no, at: (q.one ? one(q) : [q.at[0]])[0] })) });
-    await tick();
-    const inside = f.yards.filter(y => y.indoor && f.box.get(y.id));
-    if (inside.length) {
-      const b = inside.map(y => f.box.get(y.id)), pts = b.flatMap(q => [q.x0, q.x1].flatMap(x => [q.y0, q.y1].flatMap(y => [[x, y, 0], [x, y, q.z1]])));
-      pics.inside = cam.take({ from: corner(front.k, 1.3), pts, roofs: false, fov: 32, room: [-0.86, 0.86, -0.84, 0.84] });
-      await tick();
+    await next();
+    // The whole site once for each thing on it, with that thing lit (a site deeper than it is wide from further round, to fill the picture)
+    const X = box.map(p => p[0]), Y = box.map(p => p[1]), across = Math.max(...X) - Math.min(...X), deep = Math.max(...Y) - Math.min(...Y), turn = (/[ew]/.test(front.k) ? across / deep : deep / across) > 1.3 ? 1.35 : 0.45;
+    const seen = await cam.each({ from: corner(front.k, 0.7, turn), pts: box, room: [-0.97, 0.97, -0.9, 0.9], crop: 0.52, px: 760 }, F.map(q => q.ids), next);
+    F.forEach((q, i) => { q.pic = seen[i]; });
+    // (those in a building last: its roof is taken off for them)
+    for (const q of special.slice().sort((a, b) => !!a.inside - !!b.inside)) {
+      const pts = about(q.glow), wide = q.glow.length > 1;
+      q.pic = cam.take({ from: round(q.inside ? 1.2 : wide ? 0.7 : 0.45), pts, glow: q.glow, roofs: !q.inside, fov: 34, room: wide ? [-0.86, 0.86, -0.72, 0.72] : [-0.72, 0.72, -0.68, 0.68], crop: WIDE, px: 1000 });
+      await next();
     }
-    const tx = Object.values(S.items).find(R => isTx(R.item.type));
-    if (tx) {
-      const q = f.box.get(tx.item.id), pts = [q.x0, q.x1].flatMap(x => [q.y0, q.y1].flatMap(y => [[x, y, 0], [x, y, q.z1]]));
-      pics.tx = cam.take({ from: corner(front.k, 0.5), pts, fov: 34, room: [-0.8, 0.8, -0.82, 0.82] });
-    }
+    const tx = f.tx[0];
+    if (tx) pics.tx = cam.take({ from: round(0.5), pts: about([tx.id]), glow: [tx.id], fov: 34, room: [-0.8, 0.8, -0.82, 0.82] });
   } finally { cam.close(); }
-  Object.assign(input, { f, F, pics, front: { side: f.compass(...OUT[front.k]), gate: !!front.gate }, sides: sides.map(k => f.compass(...OUT[k])), bay: sb ? { name: sb.bay.name, kind: sb.bay.kind, yard: (S.yards.find(y => y.id === sb.yardId) || { yard: {} }).yard.name, parts: kinds.map((k, i) => ({ n: i + 1, key: k, name: parts.find(p => p.key === k).name, h: Math.max(...parts.filter(p => p.key === k).map(p => p.h)), many: parts.filter(p => p.key === k).length })) } : null });
+  Object.assign(input, { f, F, special, pics, front: { side: f.compass(...OUT[front.k]), gate: !!front.gate }, sides: sides.map(k => f.compass(...OUT[k])), bay: sb ? { name: sb.bay.name, kind: sb.bay.kind, yard: (S.yards.find(y => y.id === sb.yardId) || { yard: {} }).yard.name, parts: kinds.map((k, i) => ({ n: i + 1, key: k, name: parts.find(p => p.key === k).name, h: Math.max(...parts.filter(p => p.key === k).map(p => p.h)), many: parts.filter(p => p.key === k).length })) } : null });
 }
-// Of several alike, the one nearest whoever looks from the front
-function near(at, S, front) { const o = OUT[front.k], b = OUT[beside(front.k)], v = p => p[0] * (o[0] + b[0]) + p[1] * (o[1] + b[1]); return [at.slice().sort((p, q) => v(q) - v(p))[0]]; }
 
 /* ---- The lightning protection report ---- */
 export async function lightningReport(app, input) {

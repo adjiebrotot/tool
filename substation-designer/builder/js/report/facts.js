@@ -6,6 +6,7 @@ import { SCHEMES, isDiam, feedsOf } from '../model.js';
 import { DEFS } from '../library.js';
 import { isTx, windsOf, isOily, oilIn, ratio, ratings } from '../windings.js';
 import { roleOf, GEAR } from '../indoor.js';
+import { isAuto } from '../parts/power.js';
 import { exitDirs } from '../lines.js';
 import { area, perimeter, landOf, compass, centroid, pip } from '../plot.js';
 import { gatesOf } from '../perimeter.js';
@@ -56,8 +57,8 @@ function yardsOf(S, d) {
 }
 
 /* Everything a picture can carry a number for, the large things first: { key, name, ids, h (the tallest, m),
-   at: [[x, y, z]] (what to point at on each), mid: [[x, y]] (its middle on the plan), one (nothing on a drawing to
-   number each of) }. */
+   at: [[x, y, z]] (what to point at on each), mid: [[x, y]] (its middle on the plan), ids (its owners in the model),
+   one (nothing on a drawing to number each of) }. */
 const KINDS = [
   ['tx', 'Power transformer', t => isTx(t)], ['pst', 'Phase-shifting transformer'], ['reactor', 'Shunt reactor'], ['capbank', 'Capacitor bank'], ['hfilter', 'Harmonic filter'], ['statcom', 'STATCOM'], ['syncon', 'Synchronous condenser'],
   ['gantry', 'Line gantry'], ['tower', 'Transmission tower'], ['bld', 'Control building'], ['mast', 'Lightning mast'], ['fw', 'Fire wall'], ['nwall', 'Noise wall'], ['zig', 'Earthing transformer'], ['ner', 'Neutral earthing resistor'], ['aux', 'Auxiliary transformer'], ['dg', 'Standby generator'],
@@ -73,7 +74,7 @@ export function featuresOf(S, d, B = boxes(S)) {
   const tip = id => { const b = B.get(id); return b && b.tip && [...b.tip, top(id)]; };
   for (const yi of S.yards) {
     const y = yi.yard;
-    if (yi.indoor) { const b = B.get(y.id); if (b) put('yard:' + y.id, y.name, [top(y.id)], { yard: y.id, indoor: true, kv: +y.kv }); continue; }
+    if (yi.indoor) { const b = B.get(y.id); if (b) put('yard:' + y.id, y.name, [top(y.id)], { yard: y.id, indoor: true, kv: +y.kv, ids: [y.id] }); continue; }
     // (a switchyard's number stands over the middle of its busbars, or of its bays where it has none)
     const ph = yi.buses.flatMap(b => b.phases.flat()), pts = ph.length ? ph : S.bays.filter(b => b.yardId === y.id).map(b => b.F.toWorld([(b.x0 + b.x1) / 2 || 0, 0, 5]));
     if (!pts.length) continue;
@@ -81,11 +82,11 @@ export function featuresOf(S, d, B = boxes(S)) {
     // (pointed at on the busbar nearest that middle)
     const on = yi.buses.filter(b => b.phases.length).map(b => { const l = b.phases[1] || b.phases[0], a = l[0], e = l[l.length - 1], p = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2]; return { p, z: high(l, p), D: Math.hypot(p[0] - c[0], p[1] - c[1]) }; }).sort((a, b) => a.D - b.D)[0];
     const ids = S.bays.filter(b => b.yardId === y.id).flatMap(b => [b.id, ...b.placed.map(R => R.el.id)]).concat(yi.buses.map(b => b.id));
-    put('yard:' + y.id, y.name, [on ? [...on.p, on.z, c] : [...c, 5, c]], { yard: y.id, kv: +y.kv, h: on ? round(yi.c.busZ, 1) : null, tall: round(Math.max(0, ...ids.map(i => (B.get(i) || { z1: 0 }).z1)), 1) });
+    put('yard:' + y.id, y.name, [on ? [...on.p, on.z, c] : [...c, 5, c]], { yard: y.id, kv: +y.kv, ids, h: on ? round(yi.c.busZ, 1) : null, tall: round(Math.max(0, ...ids.map(i => (B.get(i) || { z1: 0 }).z1)), 1) });
   }
   const items = Object.values(S.items);
   for (const [key, name, is] of KINDS) {
-    if (key === 'gantry') { put(key, name, Object.values(S.els).filter(R => R.el.type === 'gantry').map(R => tip(R.el.id))); continue; }
+    if (key === 'gantry') { const g = Object.values(S.els).filter(R => R.el.type === 'gantry').map(R => R.el.id); put(key, name, g.map(tip), { ids: g }); continue; }
     let L = items.filter(R => (is ? is(R.item.type) : R.item.type === key));
     if (key === 'gate') { const g = gatesOf(d).filter(q => !q.ped).map(q => q.id); L = L.filter(R => !g.length || g.includes(R.item.id)); }
     // (the tall poles light the yard; those along the fence are not worth a number)
@@ -94,7 +95,7 @@ export function featuresOf(S, d, B = boxes(S)) {
     const one = ['fence', 'road', 'light', 'gate'].includes(key);
     let own = name;
     if (key === 'bld' && L.length) { const s = [...new Set(L.map(R => R.P.label).filter(Boolean))]; if (s.length === 1) own = s[0]; else if (L.length > 1) own = 'Building'; }
-    put(key, own, key === 'road' ? roadsAt(S, L) : L.map(R => (['tower', 'mast', 'light'].includes(key) ? tip : top)(R.item.id)), { one, all, control: key === 'bld' && L.every(R => R.P.use === 'control') });
+    put(key, own, key === 'road' ? roadsAt(S, L) : L.map(R => (['tower', 'mast', 'light'].includes(key) ? tip : top)(R.item.id)), { one, all, ids: L.map(R => R.item.id), control: key === 'bld' && L.every(R => R.P.use === 'control') });
   }
   return out;
 }
@@ -143,7 +144,7 @@ export function facts(app) {
   const items = Object.values(S.items), of = t => items.filter(R => R.item.type === t);
   const tx = items.filter(R => isTx(R.item.type)).map(R => {
     const P = R.P, m = R.out && R.out.mass;
-    return { id: R.item.id, tag: R.item.desig || DEFS[R.item.type].name, type: R.item.type, mva: ratings(R.item.type, P), top: +P.mva || 0, ratio: ratio(R.item.type, P), winds: windsOf(R.item.type).map(w => +P[w]), vector: P.vector || '', cooling: P.cooling || '', oil: oilIn(R), mass: m && m.total, ship: m && m.ship, bund: !!(R.out && R.out.bund), h: round((B.get(R.item.id) || { z1: 0 }).z1, 1), status: sm.get(R.item.id) || 'new' };
+    return { id: R.item.id, tag: R.item.desig || DEFS[R.item.type].name, type: R.item.type, mva: ratings(R.item.type, P), top: +P.mva || 0, ratio: ratio(R.item.type, P), winds: windsOf(R.item.type).map(w => +P[w]), vector: P.vector || '', cooling: P.cooling || '', auto: isAuto(P.vector), oltc: P.oltc === 'oltc', steps: +(/(\d+)\s*(?:positions|pos)/i.exec(P.taps || '') || [])[1] || 0, oil: oilIn(R), mass: m && m.total, ship: m && m.ship, bund: !!(R.out && R.out.bund), h: round((B.get(R.item.id) || { z1: 0 }).z1, 1), status: sm.get(R.item.id) || 'new' };
   });
   const oily = items.filter(R => isOily(R.item.type) && oilIn(R) > 0);
   const lights = of('light'), gates = gatesOf(d), fences = of('fence'), blds = of('bld');

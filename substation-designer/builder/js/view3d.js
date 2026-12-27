@@ -2653,17 +2653,49 @@ export function createView3d(app, host, msg, print = false) {
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
   /* A picture for a report: { from: [direction], pts: [what to fill it with], room } or { eye, target },
-     with the roofs and the rolling sphere on or off, and where each point of `marks` falls on it.
-     The canvas holds it until the next one is taken. */
+     with the roofs and the rolling sphere on or off.
+     The canvas holds it until the next one is taken. dry: only the camera is put in its place. */
   function shoot(o) {
-    const w = host.clientWidth, hh = host.clientHeight;
     if (roofs !== (o.roofs !== false) || rsOn !== !!o.rs) { roofs = o.roofs !== false; rsOn = !!o.rs; rebuild(true); }
     camera.fov = o.fov || 38; camera.updateProjectionMatrix();
     if (o.eye) place(o.target, o.eye); else aim(o.pts, o.from, o.room || [-1, 1, -1, 1]);
     nearPlane(); nearFar();
+    if (!o.dry) renderer.render(scene, camera);
+    return renderer.domElement;
+  }
+  /* Which of the last picture is what these owners are: the same view with them white and all else black, for
+     report/shots.js to light them by, w pixels wide in the lower left corner of the canvas. through: as if
+     nothing stood in front of them. */
+  function mask(ids, w, through = false) {
+    const W = host.clientWidth, k = w / renderer.domElement.width, set = new Set(ids), solid = [], net = [], pos = [], own = new T.Scene(), made = [];
+    for (const q of app.S.prims) {
+      if (!set.has(q.o) || q.planOnly || q.only2d || q.L === 'tl' || isRotor(q) || swinging(q) || (!roofs && q.lid)) continue;
+      (isNet(matOf(q)) ? net : solid).push(...geomsOf(q));
+      if (q.k === 'ins') solid.push(...farOf(q));
+      if (q.k === 'tube' && (q.m === 'cond' || q.m === 'steelw')) for (let i = 0; i + 1 < q.pts.length; i++) pos.push(...q.pts[i], ...q.pts[i + 1]);
+    }
+    // (a fence's mesh is seen through, so it is lit less and hides nothing)
+    [[net, 0x6a6a6a, 0], [solid, 0xffffff, 1]].forEach(([l, color, order]) => {
+      const g = l.length && mergeKept(l, false, false);
+      if (!g) return;
+      const m = new T.Mesh(g, new T.MeshBasicMaterial({ color, toneMapped: false, fog: false, depthWrite: !!order, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.renderOrder = order; own.add(m); made.push(g, m.material);
+    });
+    if (pos.length) { const g = new L2.Geo(), m = new L2.Mat({ color: 0xffffff, linewidth: 1.6, worldUnits: false, toneMapped: false }); g.setPositions(pos); m.resolution.set(host.clientWidth || 1, host.clientHeight || 1); const l = new L2.Seg(g, m); l.frustumCulled = false; l.renderOrder = 1; own.add(l); made.push(g, m); }
+    const dark = new T.MeshBasicMaterial({ color: 0, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3 }), off = [], bg = scene.background;
+    const hide = o => { if (o && o.visible) { o.visible = false; off.push(o); } };
+    // (what is thin or see-through hides nothing either)
+    if (through) { hide(model); hide(ground.g); } else { for (const o of model.children) if (o.isLineSegments2) hide(o); for (const [k, e] of mCache) if (isNet(plainKey(k.split('#')[0]))) hide(e.mesh); if (fans) hide(fans.group); }
+    scene.background = new T.Color(0); scene.overrideMaterial = dark;
+    renderer.setViewport(0, 0, W * k, host.clientHeight * k);
     renderer.render(scene, camera);
-    const v = new T.Vector3();
-    return { canvas: renderer.domElement, w, h: hh, at: (o.marks || []).map(p => { v.set(...p).project(camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * hh, seen: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, far: camera.position.distanceTo(v.set(...p)) }; }) };
+    renderer.autoClear = false; renderer.render(own, camera); renderer.autoClear = true;
+    renderer.setViewport(0, 0, W, host.clientHeight);
+    scene.background = bg; scene.overrideMaterial = null;
+    for (const o of off) o.visible = true;
+    for (const o of made) o.dispose();
+    dark.dispose();
+    return renderer.domElement;
   }
   // Done with (a view for pictures): the browser keeps few drawing contexts, so this one is given back
   function dispose() {
@@ -2675,7 +2707,7 @@ export function createView3d(app, host, msg, print = false) {
     renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); renderer = null;
   }
 
-  const api = { show, hide, shoot, dispose, rebuild, prepare, leave: () => { leaving = true; }, get stale() { return !!renderer && !warming && !!built && built !== app.rev; },
+  const api = { show, hide, shoot, mask, dispose, rebuild, prepare, leave: () => { leaving = true; }, get stale() { return !!renderer && !warming && !!built && built !== app.rev; },
     // (stale by a few pieces: brought up to date in a moment, where a whole model is built by show() with its own progress)
     get behind() { return this.stale && unbuilt() <= 1500; }, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     // The fans, for the audit: how many there are, whether they are being turned and how far they have gone

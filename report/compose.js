@@ -292,6 +292,9 @@
     metrics: function(items){ this.put({ t: 'metrics', items: items }); },
     // pic: from R.picture (a drawn chart) or R.vector (an SVG). It prints as wide as the text, or as tall as pic.maxH (points; 540 if not given).
     fig: function(key, pic, caption){ this.names['fig:' + key] = this.says.fig + ' ' + (++this.n.fig); this.put({ t: 'fig', n: this.n.fig, pic: pic, text: caption }); },
+    /* Pictures side by side, n to a row, each with its own words under it: [{ no, pic, title, sub, text }], of which
+       only the title has to be there. no is the number it has in a drawing of the same things. */
+    cards: function(items, n){ items = items.filter(Boolean); if(items.length) this.put({ t: 'cards', per: n || 2, items: items }); },
     /* cols: [{ head, w, left }], a number's width left out to fit what it holds;
        rows of cells; total: how many rows at the foot are totals. A table with no
        caption has no number either, and stands for the heading above it. more

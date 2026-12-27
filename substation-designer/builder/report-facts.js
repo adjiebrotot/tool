@@ -19,6 +19,66 @@
     bh: 'three breakers in a row serve two circuits, so that any one breaker can be taken out with both circuits still connected', dbrk: 'each circuit has two breakers, one to each of two busbars', ring: 'the breakers form a ring, and each circuit is fed from both sides of it'
   };
 
+  /* What a design chose, in words for each kind that apart.js finds: [its name for one, for several, what is worth
+     knowing about it]. Each has to be true of the kind wherever it is used, not only of this design. */
+  var APART = {
+    'ds:cb': ['Centre-break disconnector', 'Centre-break disconnectors', 'Two insulators turn together, and the arms on them swing apart in the middle like a pair of saloon doors. The gap stays in plain sight, so anyone in the yard can see that the circuit is open.'],
+    'ds:db': ['Double-break disconnector', 'Double-break disconnectors', 'The insulator in the middle turns and swings one long blade clear of the contacts at both ends. One movement opens two gaps at once.'],
+    'ds:vb': ['Vertical-break disconnector', 'Vertical-break disconnectors', 'The blade lifts from one end until it stands upright, like a drawbridge. It needs height instead of width, so the three phases can stand close together.'],
+    'ds:pg': ['Pantograph disconnector', 'Pantograph disconnectors', 'The arms fold like scissors. To close, they reach straight up and grip a contact hung from the busbar overhead, much as a tram’s pantograph reaches its wire. Standing right under the busbar, it shortens the bay.'],
+    'ds:kn': ['Knee-type disconnector', 'Knee-type disconnectors', 'The arm has a joint in the middle, like a knee, and folds up over its own insulators. Open, it stands about two thirds as high as a blade that lifts in one piece.'],
+    'cb:single': ['Live-tank circuit breaker', 'Live-tank circuit breakers', 'The contacts that cut off a fault are in the chamber at the top of each column, at the full voltage of the circuit. A rod inside the column pulls them apart in a fraction of a second.'],
+    'cb:double': ['T-shaped circuit breaker', 'T-shaped circuit breakers', 'Each pole is a column with two chambers across its top, and the current is cut in both at once. With the work shared between them, the breaker can stand a higher voltage.'],
+    'cb:quad': ['Four-chamber circuit breaker', 'Four-chamber circuit breakers', 'Each pole cuts the current in four chambers at once. With the work shared between them, the breaker can stand some of the highest voltages in use.'],
+    'cb:vac': ['Vacuum circuit breaker', 'Vacuum circuit breakers', 'The contacts part inside a sealed bottle with the air pumped out. An arc has almost nothing to live on there, so it goes out in a fraction of a second.'],
+    cbdt: ['Dead-tank circuit breaker', 'Dead-tank circuit breakers', 'The contacts are inside an earthed metal tank, and leaning insulators take the circuit in and out of it. Rings round those insulators measure the current, which can save a separate row of current transformers.'],
+    hyb: ['Hybrid switchgear', 'Hybrid switchgear', 'One gas-filled casing for each phase holds the breaker and the switches that would otherwise stand in a row beside it. The bay takes much less ground, while the busbars and the lines stay in open air.'],
+    lt: ['Line trap', 'Line traps', 'The power line also carries messages between substations, as a faint high-frequency signal. This coil lets the power through and keeps the signal on the line.'],
+    'indoor:mc': ['Switchgear in steel cubicles', '', 'Each circuit has a steel cubicle of its own, side by side in a building. The breaker inside can be drawn out for maintenance, like a drawer.'],
+    pst: ['Phase-shifting transformer', 'Phase-shifting transformers', 'It shifts the timing of the voltage between its two ends, and that steers how much power flows down a line. It works like a valve for electricity.'],
+    statcom: ['STATCOM', 'STATCOMs', 'Power electronics raise or lower the voltage within a few hundredths of a second, following the network from moment to moment.'],
+    syncon: ['Synchronous condenser', 'Synchronous condensers', 'A large machine that spins without driving anything. Its turning weight resists sudden changes, which steadies a network that has many solar and wind farms.'],
+    hfilter: ['Harmonic filter', 'Harmonic filters', 'Coils and capacitors tuned to certain frequencies, like a radio. They take out the distortion that power electronics put into the current.'],
+    reactor: ['Shunt reactor', 'Shunt reactors', 'It looks like a transformer but passes no power on. The voltage of a long line creeps up when little power flows, and this draws it back down.'],
+    capbank: ['Capacitor bank', 'Capacitor banks', 'Racks of capacitors that hold the voltage up when demand is high. They are switched in when they are needed.'],
+    tower: ['Transmission tower', 'Transmission towers', 'The last structure of the overhead line stands on the site itself, and the conductors come down from it to the substation.'],
+    mast: ['Lightning mast', 'Lightning masts', 'It stands higher than what is round it, so that lightning ends on the mast and runs down to earth, away from the equipment.'],
+    nwall: ['Noise wall', 'Noise walls', 'Transformers hum. The wall keeps that hum from carrying to whoever is on the other side.'],
+    fw: ['Fire wall', 'Fire walls', 'It is built to stand in a fire long enough that what is behind it does not catch.'],
+    ner: ['Neutral earthing resistor', 'Neutral earthing resistors', 'When a line or a cable touches the earth, the current comes back through this stack of resistors. It holds that current down to what the equipment can stand.'],
+    zig: ['Earthing transformer', 'Earthing transformers', 'Some transformer windings have no connection to earth of their own. This one makes it, so that a fault to earth can be found and cut off.'],
+    dg: ['Standby generator', 'Standby generators', 'If every other supply is lost, it keeps the controls, the protection and the lights running.'],
+    cvt: ['Capacitor voltage transformer', 'Capacitor voltage transformers', 'The full voltage of the line is too much for any meter. A stack of capacitors divides it, and a small transformer in the base brings it down to a level that can be read.'],
+    'ct:tank': ['Hairpin current transformer', 'Hairpin current transformers', 'The conductor goes down inside the insulator, turns in the tank at the foot and comes back up. The rings that measure its current are in that tank, which keeps the weight low.'],
+    'ct:head': ['Top-core current transformer', 'Top-core current transformers', 'The conductor runs straight through the head at the top, and the rings round it there measure its current without touching it.'],
+    sa: ['Surge arrester', 'Surge arresters', 'Inside is a column of zinc oxide discs. They block the normal voltage, conduct the moment lightning raises it, and block again once the surge has gone to earth.'],
+    cse: ['Cable sealing end', 'Cable sealing ends', 'This is where a circuit goes underground. The cable comes up inside the insulator, which keeps the weather out and joins it to the equipment in the open air.']
+  };
+  // A thing's own card: its name, how many and where, and the words for it, some of which follow the design
+  function special(q, R){
+    var A = APART[q.key], where = q.where.map(function(w){ return (w[1] ? w[1] + ' in the ' : '') + w[0]; }), t = A ? A[2] : '', name = A ? A[q.n > 1 ? 1 : 0] : '', sub = q.n === 1 && where.length ? 'In the ' + q.where[0][0] : where.length ? R.list(where) : q.n > 1 ? q.n + ' on the site' : '';
+    var bars = q.type === 'tubular' ? 'aluminium tubes ' + q.tube + '\u00a0mm\u00a0across' : q.type === 'strung' ? 'bare conductors strung between steel frames' : '', twice = q.where.length < 2 && bars;
+    if(/^gantry/.test(q.key)){
+      name = q.n > 1 ? 'Line gantries' : 'Line gantry';
+      t = 'The overhead line' + (q.n > 1 ? 's end on frames of ' : ' ends on a frame of ') + ({ lattice: 'lattice steel', tubular: 'steel tube', hsec: 'steel beams' }[q.P.style] || 'steel') + ' up to ' + q.h + ' m high.' + (q.key === 'gantry:opgw' ? ' The earthwire that shields the line has optical fibres at its core, which carry the network’s own communications.' : ' Each takes the pull of its line and hands the conductors on to the equipment.');
+    }
+    if(q.key === 'indoor:gis'){
+      name = 'Gas-insulated switchgear';
+      t = 'The live parts are sealed in metal enclosures filled with an insulating gas, which takes far less room than open air. ' + (q.one ? 'All ' + q.panels + ' panels of the ' + q.kv + ' kV switchgear stand in a building of ' + q.L + ' × ' + q.W + ' m.' : 'A whole switchboard fits in a building.');
+    }
+    if(q.key === 'bus:tubular'){ name = 'Tubular busbars'; t = 'The busbars are aluminium tubes' + (q.where.length < 2 ? ' ' + q.tube + '\u00a0mm across' : '') + ', stiff enough to lie level on their insulators. Nothing has to be pulled tight, so no tall frames are needed to hold them.'; }
+    if(q.key === 'bus:strung'){ name = 'Strung busbars'; t = 'The busbars are bare conductors pulled tight between steel frames' + (q.where.length < 2 ? ', ' + q.z + ' m above the ground' : '') + '. Every circuit of the switchyard connects to them.'; }
+    if(q.key === 'bus:dbb'){ name = 'Double busbar'; t = 'Each circuit can be moved from one busbar to the other. A whole busbar can then be taken out for work while the circuits stay in service.' + (twice ? ' Both are ' + bars + '.' : ''); }
+    if(q.key === 'bus:mtb'){ name = 'Main and transfer busbar'; t = 'The second busbar stands by. When the breaker of a circuit needs work, the circuit is moved over to it and stays in service.' + (twice ? ' Both are ' + bars + '.' : ''); }
+    if(q.key === 'bus:sbbs'){ name = 'Busbar in sections'; t = (q.where.length < 2 ? 'The busbar is cut into ' + R.count(q.buses) + ' sections with a breaker between them' : 'The busbar is cut into sections with a breaker between them') + ', so a fault on one leaves the rest in service.' + (twice ? ' Its conductors are ' + bars.replace('bare conductors strung', 'bare and strung') + '.' : ''); }
+    if(q.key === 'bus:bh'){ name = 'Breaker and a half'; t = 'Two circuits share three breakers, which makes one and a half for each. Any one breaker can be taken out for maintenance with both circuits still in service.'; }
+    if(q.key === 'bus:dbrk'){ name = 'Two breakers to a circuit'; t = 'Every circuit has a breaker to each of the two busbars. Either breaker, or a whole busbar, can be taken out while the circuit stays in service.'; }
+    if(q.key === 'bus:ring'){ name = 'Breakers in a ring'; t = 'The breakers form a closed ring with the circuits between them. Each circuit is fed from two sides, so it stays in service with any one breaker taken out.'; }
+    // (a building's switchgear carries its kind in its name)
+    if(q.inside && q.one) sub = 'At ' + q.kv + ' kV';
+    return { pic: q.pic, title: name, sub: sub, text: t };
+  }
+
   function write(d, input, R){
     var f = input.f, P = input.pics, F = input.F, B = input.bay, Y = f.yards, m = f.meta;
     var n0 = function(x, u){ return R.group(x) + ' ' + u; }, many = function(n, one, more){ return R.count(n) + ' ' + (n === 1 ? one : more || one + 's'); };
@@ -61,15 +121,13 @@
     ].filter(Boolean) });
 
     /* 2 */
-    if(P.view || F.length){
+    if(F.length){
+      var lit = F.some(function(q){ return q.pic; });
       d.section('What It Will Look Like');
-      if(P.view){
-        d.p('{fig:view} shows the whole site from above its ' + (side ? side + (side.indexOf('-') < 0 ? 'ern' : '') + ' side' : 'edge') + '. ' + (F.length ? 'The numbers are explained in {tab:legend}, and the same numbers are used in every drawing of this section.' : ''));
-        d.fig('view', P.view, 'The substation from above');
-      }
-      if(F.length) d.table('legend', { caption: 'What stands on the site', cols: [{ head: 'No.' }, { head: 'What it is', left: true, wrap: true }, { head: 'What it does', left: true, wrap: true }, { head: 'Number' }, { head: 'Height' }], rows: F.map(function(q){
-        return [String(q.no), q.name, what(q, R, tx), q.key === 'road' || q.key === 'fence' || q.yard ? '' : String(q.all || q.n), q.key === 'road' ? '' : (q.yard ? q.tall || q.h : q.h) + ' m']; }),
-        note: 'Heights are above the level of the yard, to the highest part, and to that of the tallest where there are several.' + (Y.length ? ' A switchyard’s is that of its tallest equipment or structure' : '') + (Y.some(function(y){ return y.indoor; }) ? ', or of its building if it stands indoors' : '') + (Y.length ? '.' : '') });
+      d.p((lit ? 'Each picture shows the whole site from above its ' + (side ? side + (side.indexOf('-') < 0 ? 'ern' : '') + ' side' : 'edge') + ', with one kind of thing on it lit up. ' : 'These are the things that stand on the site. ') + 'The same numbers are used in the drawings that follow.');
+      d.cards(F.map(function(q){
+        var n = q.key === 'road' || q.key === 'fence' || q.yard ? 0 : q.all || q.n, m = q.key === 'road' ? 0 : q.yard ? q.tall || q.h : q.h;
+        return { no: q.no, pic: q.pic, title: q.name, sub: [n > 1 && n + ' of them', m && (n > 1 ? 'up to ' : '') + m + ' m high'].filter(Boolean).join(', '), text: what(q, R, tx) }; }), 3);
       if(P.sides){
         d.h('From the side');
         d.p('{fig:sides} looks at the site from ' + R.list(input.sides.map(function(s){ return 'the ' + s; })) + (input.front.gate ? ', the ' + input.sides[0] + ' being the side of the main gate' : '') + ', with the height of each numbered thing.' + (Y.some(function(y){ return !y.indoor; }) ? ' A switchyard is pointed at on its busbars.' : ''));
@@ -80,14 +138,16 @@
       d.h('From above');
       d.p('{fig:plan} is the plan of the site, drawn to scale' + (f.land.north ? ', with an arrow to the north' : ' with north at the top') + '.');
       d.fig('plan', P.plan, 'Plan of the site');
-      if(P.inside){
-        d.h('Inside the switchgear building');
-        d.p('With its roof taken off, {fig:inside} shows the enclosed switchgear of the ' + R.list(Y.filter(function(y){ return y.indoor; }).map(function(y){ return y.name; })) + '. From outside only the building is seen.');
-        d.fig('inside', P.inside, 'The switchgear inside its building, drawn without the roof');
-      }
     }
 
     /* 3 */
+    if(input.special.length){
+      d.section('What Sets It Apart');
+      d.p('Substations differ in the equipment they use and in how it is arranged. ' + (input.special.length > 1 ? 'These are choices made for this one' : 'This is a choice made for this one') + (input.special.some(function(q){ return q.pic; }) ? ', lit up where ' + (input.special.length > 1 ? 'they stand' : 'it stands') + '.' : '.'));
+      d.cards(input.special.map(function(q){ return special(q, R); }), 2);
+    }
+
+    /* 4 */
     if(Y.length || f.tx.length){
       d.section('How It Works');
       if(Y.length){
@@ -95,7 +155,8 @@
         d.p('Each line, cable and transformer connects to the substation through a bay: a row of equipment that switches the circuit, measures it and protects it.', 'The bays of one voltage are joined by busbars, the common conductors that power passes along from one bay to another.', '{tab:yards} lists ' + (Y.length > 1 ? 'the ' + many(Y.length, 'switchyard') : 'what the switchyard has') + '.');
         d.table('yards', { caption: Y.length > 1 ? 'The switchyards' : 'The switchyard', cols: [{ head: 'Switchyard', left: true, wrap: true }, { head: 'Built as', left: true, wrap: true }, { head: 'Busbars', left: true, wrap: true }, { head: 'Lines' }, { head: 'Cables' }, { head: 'Trans-\nformers' }, { head: 'Circuit\nbreakers' }, { head: 'Bays kept\nfor later' }],
           rows: Y.map(function(y){ return [y.name, y.indoor ? 'Indoors: ' + low(y.gear) : 'Outdoors, insulated by air', y.scheme, String(y.line.length), String(y.cable.length), String(y.tx.length), String(y.breakers), String(y.spare)]; }) });
-        var seen = {};
+        // (an arrangement with a picture of its own above has had its words there)
+        var seen = {}; input.special.forEach(function(q){ if(/^bus:/.test(q.key)) seen[q.key.slice(4)] = 1; });
         d.bullets(Y.map(function(y){
           if(seen[y.key]) return ''; seen[y.key] = 1;
           var t = y.key === 'sbbs' ? y.buses.length > 1 && 'the busbar is in ' + R.count(y.buses.length) + ' sections, so that a fault on one leaves the rest in service' : SCHEME[y.key];
@@ -110,14 +171,15 @@
       if(f.tx.length){
         var T = f.tx, oil = T.filter(function(t){ return t.oil; }), ship = Math.max.apply(null, T.map(function(t){ return t.ship || 0; }));
         d.h('Power transformers');
-        d.p(P.tx && '{fig:tx} shows one of the transformers as modelled.'.replace('one of the transformers', T.length > 1 ? 'one of the transformers' : 'the transformer'), 'A transformer’s rating in MVA is how much power it can pass.' , ship && (T.length > 1 ? 'Each' : 'It') + ' is brought in without its oil, as a load of about ' + ship + ' t' + (T.some(function(t){ return t.ship !== ship; }) ? ' for the heaviest' : '') + '.');
-        if(P.tx) d.fig('tx', P.tx, 'A power transformer in its place in the yard');
+        d.p(P.tx && '{fig:tx} lights up ' + (T.length > 1 ? 'one of the transformers' : 'the transformer') + ' in its place in the yard.', T.some(function(t){ return t.auto; }) && (T.every(function(t){ return t.auto; }) ? (T.length > 1 ? 'They are' : 'It is an') : 'Some are') + ' autotransformer' + (T.length > 1 ? 's' : '') + ': the two voltages share part of one winding, which makes the unit smaller and lighter than one with a winding for each.',
+          T.every(function(t){ return t.oltc; }) && (T.length > 1 ? 'Each has a tap changer' : 'It has a tap changer') + ' that adjusts the voltage' + (T[0].steps && T.every(function(t){ return t.steps === T[0].steps; }) ? ' over ' + T[0].steps + ' positions' : '') + ' while the transformer stays in service.', ship && (T.length > 1 ? 'Each' : 'It') + ' is brought in without its oil, as a load of about ' + ship + ' t' + (T.some(function(t){ return t.ship !== ship; }) ? ' for the heaviest' : '') + '.');
+        if(P.tx) d.fig('tx', P.tx, T.length > 1 ? 'One of the power transformers' : 'The power transformer');
         d.table('tx', { caption: 'The power transformers', cols: [{ head: 'Name', left: true, wrap: true }, { head: 'Rating\n(MVA)' }, { head: 'Voltages\n(kV)' }, { head: 'Cooling' }, { head: 'Insulating oil\n(litres)' }, { head: 'Weight with oil\n(t, about)' }],
           rows: T.map(function(t){ return [t.tag, t.mva, t.ratio, t.cooling, t.oil ? R.group(t.oil) : '–', t.mass ? R.group(t.mass) : '–']; }) });
       }
     }
 
-    /* 4 */
+    /* 5 */
     d.section('The Site and Its Surroundings');
     var gate = f.gates, L = f.land;
     d.h('Land and access');
@@ -144,15 +206,6 @@
       d.h('The substation’s own supply');
       d.p(f.has('aux') && R.cap(many(f.has('aux'), 'auxiliary transformer')) + (f.has('aux') > 1 ? ' supply' : ' supplies') + ' the substation’s own lighting, controls and cooling at low voltage.', f.has('dg') && (f.has('dg') > 1 ? R.cap(many(f.has('dg'), 'standby generator')) + ' take' : 'A standby generator takes') + ' over when that supply is lost.'.replace('that supply', f.has('aux') ? 'that supply' : 'the substation’s own supply'));
     }
-
-    /* 5 */
-    d.section('Terms Used');
-    d.p('{tab:terms} explains the terms that come up in this document.');
-    d.table('terms', { caption: 'Terms and what they mean', cols: [{ head: 'Term', left: true, wrap: true }, { head: 'Meaning', left: true, wrap: true }], rows: [
-      Y.length && ['Bay', 'The row of equipment that connects one line, cable or transformer to the busbars.'], Y.length && ['Busbar', 'A conductor that every bay of a switchyard connects to.'], brk && ['Circuit breaker', 'A switch that can cut off the large current of a fault.'],
-      Y.some(function(y){ return y.indoor && /gas/i.test(y.gear); }) && ['Gas-insulated switchgear', 'Switchgear whose live parts are sealed in metal enclosures filled with an insulating gas, which takes far less room than open air.'],
-      ['kV (kilovolt)', 'A thousand volts, the unit in which the voltage of a line or a switchyard is given.'], f.tx.length && ['MVA (megavolt-ampere)', 'A million volt-amperes, the unit in which a transformer’s capacity is given.'], Y.length && ['Switchyard', 'The part of a substation where the circuits of one voltage are switched.']
-    ].filter(Boolean) });
   }
 
   function low(s){ return /^[A-Z][A-Z]|^[A-Z]\d/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }

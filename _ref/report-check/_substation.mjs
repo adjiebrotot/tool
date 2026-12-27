@@ -2,7 +2,7 @@
 // Everything here runs in the page, so each function brings in what it needs by itself.
 export const TOOL = 'substation-designer/builder';
 export const page = {
-  tool: TOOL, run: null, wait: 100000,
+  tool: TOOL, run: null, wait: 170000,
   before: () => { localStorage.setItem('abt:ctrl:/substation-designer/builder/', '1'); },
   ready: () => !!window.SDB && !!SDB.S && typeof ToolReport !== 'undefined',
   // A template by its id, a design made by hand for the audits (hand:0 …), one at work with every status in it, or the bare land

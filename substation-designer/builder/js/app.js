@@ -1660,7 +1660,7 @@ const tellRep = (id, report, files, build, off) => {
   const b = $(id);
   b.addEventListener('click', () => menuOpen(false));
   return ToolReport.attach({ tool: 'substation-designer/builder', report, button: b, files, label: false, staleTitle: off.why,
-    state: () => (off.when() ? 'stale' : 'ready'), data: () => { checkNow(); return {}; }, pictures: input => import('./report/input.js').then(m => m[build](app, input)) });
+    state: () => (off.when() ? 'stale' : 'ready'), data: () => { checkNow(); return {}; }, pictures: (input, at) => import('./report/input.js').then(m => m[build](app, input, at)) });
 };
 const bare = { when: () => PM.isEmpty(app.d), why: 'The design is empty.' };
 reports.push(

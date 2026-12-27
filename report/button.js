@@ -28,7 +28,7 @@
 
        report: 'substation-fact-sheet',      // which one: the name it is defined under ('tool#report') and its file
        label: false,                         // the button keeps the words it has on the page
-       pictures: function(input){ … }        // what takes a while to draw (a 3D view): a promise, put on input before the words are written
+       pictures: function(input, at){ … }    // what takes a while to draw (a 3D view): a promise, put on input before the words are written; at(0…1) moves the bar
 
    The work is shown in the site's Saved dialog (SharedSaved in shared.js), open
    from the click: its Close is off until the file is in the reader's downloads,
@@ -190,7 +190,7 @@
         if(stopped) return;
         view.step(W.draw);
         view.to(0.25);
-        return painted().then(function(){ return o.pictures && o.pictures(input); }).then(function(){
+        return painted().then(function(){ return o.pictures && o.pictures(input, function(p){ if(!stopped){ view.step(W.draw); view.to(0.25 + 0.2 * p); } }); }).then(function(){
           if(stopped) return;
           var model = T.compose(o.tool, input, { when: when, lang: lang, report: o.report });
           view.step(W.write);

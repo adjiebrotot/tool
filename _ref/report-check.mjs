@@ -82,7 +82,7 @@ const buttons = ([rid, bid]) => { const r = document.getElementById(rid), b = bi
 // A report's words and tables as plain text, for reading and judging.
 const words = m => [m.cover.title + ': ' + m.cover.subtitle].concat(...m.sections.map((s, i) => ['', '## ' + (i + 1) + ' ' + s.title].concat(...s.blocks.map(b =>
   b.t === 'h' || b.t === 'h3' ? ['', (b.t === 'h' ? '### ' : '#### ') + b.n + ' ' + b.text] : b.t === 'p' ? [b.text] : b.t === 'ul' ? b.items.map(t => '- ' + t) : b.t === 'metrics' ? b.items.map(q => '[key figure] ' + q.label + ': ' + q.value + (q.sub ? ' (' + q.sub + ')' : ''))
-    : b.t === 'pairs' ? b.rows.map(r => '| ' + r.join(' | ')) : b.t === 'where' ? b.rows.map(r => '  [symbol] ' + r[1]) : b.t === 'eq' ? ['(equation ' + b.n + ')'] : b.t === 'fig' ? ['[figure ' + b.n + '] ' + b.text]
+    : b.t === 'pairs' ? b.rows.map(r => '| ' + r.join(' | ')) : b.t === 'where' ? b.rows.map(r => '  [symbol] ' + r[1]) : b.t === 'eq' ? ['(equation ' + b.n + ')'] : b.t === 'fig' ? ['[figure ' + b.n + '] ' + b.text] : b.t === 'cards' ? b.items.map(c => '[picture' + (c.no ? ' ' + c.no : '') + '] ' + c.title + (c.sub ? ' (' + c.sub + ')' : '') + ': ' + (c.text || ''))
       : b.t === 'refs' ? b.items.map(r => '[' + r.n + '] ' + r.text + (r.url ? ' ' + r.url : ''))
       : ['[table ' + (b.n || '') + '] ' + b.text, '| ' + b.cols.map(c => c.head.replace(/\n/g, ' ')).join(' | ')].concat(b.rows.map(r => '| ' + r.join(' | ')), b.note ? ['  note: ' + b.note] : []))))).join('\n').replace(/\u00a0/g, ' ') + '\n';
 const KEEP = (process.argv.find(a => a.startsWith('--keep=')) || '').slice(7);
@@ -164,6 +164,8 @@ async function one(key, name, run, first) {
       });
       const lost = m.sections.flatMap(s => s.blocks.filter(b => (b.t === 'table' || b.t === 'fig') && b.n && b.text)).filter(b => !P.some(t => new RegExp('^\\s*\\S+ ' + b.n + '\\. +' + b.text.trim().split(/\s/)[0].replace(/[^\p{L}\d]/gu, '.'), 'mu').test(t.replace(/\u00a0/g, ' ')))).map(b => b.t + ' ' + b.n);
       check(who, 'R4 every table and figure is on a page', !lost.length, lost.join(', '));
+      const gone = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'cards').flatMap(b => b.items)).filter(c => !P.some(t => t.replace(/\s+/g, ' ').includes(c.title.replace(/\u00a0/g, ' ').split(' ').slice(0, 2).join(' ')))).map(c => c.title);
+      check(who, 'R4 every picture with words under it is on a page', !gone.length, gone.join(', '));
       const past = [...execFileSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8', maxBuffer: 1e8 }).matchAll(/<word xMin="([\d.-]+)" yMin="[\d.-]+" xMax="([\d.-]+)"[^>]*>(.*?)<\/word>/g)].filter(w => +w[1] < 55.5 || +w[2] > 539.8).map(w => w[3]);
       check(who, 'R4 no text runs past the margins', !past.length, past.slice(0, 6).join(' '));
       check(who, 'R4 the contents stay on the cover', new RegExp('^\\s*1\\s+' + all[0] + '\\s*$', 'm').test(P[1] || ''));
@@ -179,7 +181,7 @@ async function one(key, name, run, first) {
     const want = (T.cites || {})[name], said0 = refs.map(r => r.text).join('\n');
     if (want === 0) check(who, 'R5 no source is cited', !refs.length, said0); else if (want) check(who, 'R5 the sources are those of the figures in use', (!want[0] || new RegExp(want[0]).test(said0)) && !(want[1] && new RegExp(want[1]).test(said0)), said0.slice(0, 300));
     const flat = t => { t = String(t).replace(/\u00a0/g, ' '); return lang === 'id' ? t.replace(/\*([^*]+)\*/g, '$1') : t; };
-    const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.text ? [b.text] : []).map(flat);
+    const text = i => m.sections[i].blocks.flatMap(b => b.t === 'ul' ? b.items : b.t === 'pairs' ? b.rows.map(r => r.join(' ')) : b.t === 'metrics' ? b.items.map(q => q.label + ' ' + q.value + ' ' + (q.sub || '')) : b.t === 'cards' ? b.items.flatMap(c => [c.title + (c.sub ? ' ' + c.sub : ''), c.text || '']) : b.text ? [b.text] : []).map(flat);
     const cells = m.sections.flatMap(s => s.blocks.filter(b => b.t === 'table').flatMap(b => b.rows.flat().concat(b.note || '')));
     const said = m.sections.flatMap((_, i) => text(i));
     for (const [what, rx, all] of [['unfilled', /undefined|NaN|Infinity|\bnull\b|\[object|[{}]|\.\.| ,| {2}/, 1], ['“you”', lang === 'id' ? /\b(kamu|anda|saya|kita)\b|\wmu\b(?<!\b(tamu|ilmu|bumu|jamu|semu|temu|bertemu|ketemu))/i : /\byou(r|rs)?\b/i], ['an em dash', /—/, 1], ['the engine', T.engine]]) {
@@ -191,7 +193,7 @@ async function one(key, name, run, first) {
     /* The figures */
     const facts = T.facts ? T.facts(await page.evaluate(T.take)) : [];
     for (const [sec, what, want] of facts) check(who, 'R6 section ' + sec + ' gives ' + what, want instanceof RegExp ? want.test(text(sec - 1).join(' ')) : text(sec - 1).join(' ').includes(want), 'wanted “' + want + '”');
-    const blank = await page.evaluate(async least => { const out = []; for (const s of ToolReport.last.model.sections) for (const b of s.blocks) if (b.t === 'fig') { const im = new Image(); im.src = b.pic.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(/^<svg[^>]* width=/.test(b.pic.svg) ? b.pic.svg : b.pic.svg.replace('<svg', '<svg width="' + b.pic.w + '" height="' + b.pic.h + '"')); await im.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 30; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.width, im.height * (b.pic.src ? 0.6 : 1), 0, 0, 60, 30); const d = g.getImageData(0, 0, 60, 30).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && d[i] + d[i + 1] + d[i + 2] < 700) ink++; if (ink < least) out.push(b.n + ' (' + ink + ')'); } return out; }, T.ink || 60);
+    const blank = await page.evaluate(async least => { const out = []; for (const s of ToolReport.last.model.sections) for (const b of s.blocks.flatMap(b => b.t === 'cards' ? b.items.filter(c => c.pic).map(c => ({ t: 'fig', n: c.title, pic: c.pic })) : [b])) if (b.t === 'fig') { const im = new Image(); im.src = b.pic.src || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(/^<svg[^>]* width=/.test(b.pic.svg) ? b.pic.svg : b.pic.svg.replace('<svg', '<svg width="' + b.pic.w + '" height="' + b.pic.h + '"')); await im.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 30; const g = c.getContext('2d'); g.drawImage(im, 0, 0, im.width, im.height * (b.pic.src ? 0.6 : 1), 0, 0, 60, 30); const d = g.getImageData(0, 0, 60, 30).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && d[i] + d[i + 1] + d[i + 2] < 700) ink++; if (ink < least) out.push(b.n + ' (' + ink + ')'); } return out; }, T.ink || 60);
     check(who, 'R7 every picture is drawn', !blank.length, blank.join(', '));
   } catch (e) { check(who, 'finishes', false, String(e.message || e).split('\n')[0]); } finally { await ctx.close(); }
 }
