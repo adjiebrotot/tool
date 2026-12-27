@@ -212,7 +212,11 @@ window.addEventListener('resize', () => { fitBar(); if (app.view === 'X') cross.
 
 /* ---- Toolbar ---- */
 $('cdsUndo').addEventListener('click', app.undo); $('cdsRedo').addEventListener('click', app.redo); for (const b of document.querySelectorAll('#cdsViews .seg-btn')) b.addEventListener('click', () => setView(b.dataset.view)); $('cdsZoomIn').addEventListener('click', () => stage.zoom(1.35)); $('cdsZoomOut').addEventListener('click', () => stage.zoom(1 / 1.35)); $('cdsFit').addEventListener('click', () => { if (app.cable) { const k = app.P.find(q => q.id === app.cable); if (k) { stage.zoomTo(k); return; } } stage.fit(); }); $('cdsSim').addEventListener('click', () => { if (app.fresh()) setTab('res'); else app.simulate(); });
-$('cdsSave').addEventListener('click', () => { F.saveJSON(app.d); toast('Saved the design to a file.'); }); $('cdsOpen').addEventListener('click', () => $('cdsOpenInput').click());
+$('cdsSave').addEventListener('click', () => {
+  try { F.saveJSON(app.d); toast('Saved the design to a file.'); }
+  catch (e) { console.error(e); toast('The design could not be saved: ' + (e && e.message ? e.message : e), 'error'); }
+});
+$('cdsOpen').addEventListener('click', () => $('cdsOpenInput').click());
 $('cdsOpenInput').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) f.text().then(t => app.openText(t, f.name)); });
 app.openText = (t, name) => { let o = null; try { o = F.designIn(JSON.parse(t)); } catch { o = null; } if (!o) { toast('That file is not a cable design.', 'error'); return false; } start.hidden || closeStart(); app.load(o, 'Open ' + name); toast('Opened ' + name + '.'); return true; };
 $('cdsClear').addEventListener('click', () => { if (M.isEmpty(app.d) && !app.d.cables.length) return; app.load({ scene: app.d.scene, mesh: app.d.mesh }, 'Clear', { view: 'lay' }); setView('lay'); toast('Cleared.', '', ['Undo', app.undo]); });
@@ -220,7 +224,7 @@ const menu = $('cdsExportMenu'), exBtn = $('cdsExport');
 function menuOpen(on) { menu.hidden = !on; exBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { const r = exBtn.getBoundingClientRect(), a = $('cdsApp').getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(a.width - 300, r.right - a.left - 292)) + 'px'; menu.style.top = r.bottom - a.top + 8 + 'px'; const f = menu.querySelector('button:not(:disabled)'); if (f) f.focus(); } }
 exBtn.addEventListener('click', e => { e.stopPropagation(); menuOpen(menu.hidden); }); document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== exBtn) menuOpen(false); });
 menu.addEventListener('keydown', e => { const l = [...menu.querySelectorAll('button:not(:disabled)')], i = l.indexOf(document.activeElement); if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); l[(i + 1) % l.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); l[(i - 1 + l.length) % l.length].focus(); } else if (e.key === 'Escape') { e.stopPropagation(); menuOpen(false); exBtn.focus(); } });
-for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if ((k === 'png' || k === 'svg') && app.view === 'X') await cross.file(k); else if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); else F.saveJSON(app.d); } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
+for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('click', async () => { menuOpen(false); const k = b.dataset.export; try { if ((k === 'png' || k === 'svg') && app.view === 'X') await cross.file(k); else if (k === 'png' || k === 'svg') await F.viewFile(app, k); else if (k === 'csv') F.resultsCSV(app.d, app.res.out); else if (k === 'field') F.fieldCSV(app.d, app.res.out); } catch (e) { console.error(e); toast('That could not be made: ' + e.message, 'error'); } });
 $('cdsFootMore').addEventListener('click', () => { const f = $('cdsFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('cdsFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });
 
 /* ---- Ready layouts ---- */
