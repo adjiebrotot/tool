@@ -12,7 +12,7 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   file of its own; licences in `vendor/LICENSES.txt`). It runs in a Web Worker.
 - **Accuracy.** The largest difference in current from Gmsh and scikit-fem is 0.11% over 16 scenes (`ref`), and
   seventy published runs by CYMCAP, Cableizer and others are compared figure by figure (`studies`). The IEC 60287
-  column is within 0.4% on all but a few of the 40 published ratings, and `WHY` in `_audit/studies.mjs` says what
+  column is within 0.8% on 32 of the 41 published ratings, and `WHY` in `_audit/studies.mjs` says what
   makes each wider gap. The field parts from them where the standard simplifies: three-core armoured cables (-6 to
   -7%), an unfilled trough (+6%), thick touching sheaths (+7%).
 - **TB 880 cases left out.** Case 3 is three 230 kV cables in an oil-filled steel pipe: the tool has no oil
@@ -26,6 +26,10 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Backfill past 3 to 1.** IEC's equivalent radius ends there. `blockG` solves the field round the block instead,
   as El-Kady and Horrocks did. At 1.3 by 0.4 m, 1 m down, it gives 1.440 and their table 1.484. The two methods do
   not meet at 3 to 1, so the IEC column steps there.
+- **Resting on TB 880 alone.** The 1.5 for one core inside steel armour: IEC 60287-1-1 gives it to pipes, and the
+  field finds it for three cores but not for one (case 6). The plain mean of the screen's and the sheath's diameter
+  in their reactance (case 1).
+- **An unfilled trough** counts no heat through its cover within 50 mm of the surface, taking it for sunlit.
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
