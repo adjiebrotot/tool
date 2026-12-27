@@ -14,6 +14,16 @@ const RAMPS = {
   E: { day: ramp(['#e8f7f2', '#a4dfcd', '#4bbd9d', '#0d8c6d', '#05604b', '#023d30']), night: ramp(['#0f2827', '#0c4c41', '#0a7a62', '#1fa585', '#72d0b5', '#d6f6ea']) },
   J: { day: ramp(['#fdeee2', '#fbc79f', '#f4925a', '#d95f1c', '#9c3b07', '#5c2002']), night: ramp(['#2a1a12', '#5f2a0c', '#a8460f', '#e2702c', '#f7ab78', '#ffe6d4']) }
 };
+/* Thirty-two places inside a pixel, no two in one row or column: a bit each in the mesh's coverage. */
+const DOTS = Array.from({ length: 32 }, (_, i) => [(i + 0.5) / 32 - 0.5, ((i & 1) << 4 | (i & 2) << 2 | i & 4 | (i & 8) >> 2 | (i & 16) >> 4) / 32 + 1 / 64 - 0.5]);
+/* Which of them a line covers, by its direction (DIR steps over half a turn) and how far the middle of
+   the pixel lies from it (OFF steps over reach): band for a line of half width hw, half for one side of its end.
+   A line under a pixel wide (hw 0) takes a pixel's height at each step along it, which keeps it crisp. */
+const DIR = 128, OFF = 256, HALF = 0.708;
+const dots = (reach, on) => { const M = new Int32Array((DIR + 1) * OFF); for (let j = 0; j <= DIR; j++) { const c = Math.cos(Math.PI * j / DIR), s = Math.sin(Math.PI * j / DIR); for (let k = 0; k < OFF; k++) { const d = ((k + 0.5) / OFF * 2 - 1) * reach; let m = 0; for (let i = 0; i < 32; i++) if (on(d, DOTS[i][0], DOTS[i][1], c, s)) m |= 1 << i; M[j * OFF + k] = m; } } return M; };
+const bands = new Map(), band = hw => { let b = bands.get(hw); if (!b) bands.set(hw, b = hw ? dots(hw + HALF, (d, x, y, c, s) => Math.abs(d + x * c + y * s) <= hw) : dots(0.5 + HALF, (d, x, y, c, s) => Math.abs(s) >= Math.abs(c) ? Math.abs(d + y * s) <= Math.abs(s) / 2 : Math.abs(d + x * c) <= Math.abs(c) / 2)); return b; };
+let halves = null; const half = () => halves ||= dots(HALF, (d, x, y, c, s) => d + x * s - y * c >= 0);
+const bits = m => { m -= m >>> 1 & 0x55555555; m = (m & 0x33333333) + (m >>> 2 & 0x33333333); return (m + (m >>> 4) & 0x0f0f0f0f) * 0x01010101 >>> 24; };
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
 
 export class Field {
@@ -91,12 +101,37 @@ export class Field {
     }
     return out;
   }
-  /* The picture of a view. o: { night, hour, contours, flux: phase or null, linear, lines } Returns ImageData. */
+  /* Every side of the mesh once: the middle node of a side is its number. */
+  sides() { if (this.side) return this.side; const { T, nt, np, n } = this.m, S = this.side = new Int32Array(2 * (n - np)); for (let e = 0; e < nt; e++) for (let k = 0; k < 3; k++) { const q = 2 * (T[6 * e + 3 + k] - np); S[q] = 2 * T[6 * e + k]; S[q + 1] = 2 * T[6 * e + (k + 1) % 3]; } return S; }
+  /* The mesh over a view, w pixels wide: the places of each pixel that a side covers, so that where many
+     meet they count once. The work follows the length of line on the screen, and is kept while the view stands. */
+  net(V, W, H, w) {
+    const key = [V.x, V.d, V.s, W, H, w].join(), was = this.kept; if (was && was.key === key) return was.a;
+    const { X } = this.m, S = this.sides(), a = was && was.a.length === W * H ? was.a.fill(0) : new Int32Array(W * H), s = V.s, ox = W / 2 - V.x * s, oy = H / 2 - V.d * s, thin = w < 1, hw = thin ? 0.5 : w / 2, B = band(thin ? 0 : hw), E = half(), R = hw + HALF, kb = OFF / (2 * R), ke = OFF / (2 * HALF);
+    for (let q = 0; q < S.length; q += 2) {
+      let i = S[q], j = S[q + 1]; if (X[i] > X[j]) { const t = i; i = j; j = t; } const ax = ox + X[i] * s, ay = oy - X[i + 1] * s, bx = ox + X[j] * s, by = oy - X[j + 1] * s; if (bx < -1 || ax > W + 1 || Math.max(ay, by) < -1 || Math.min(ay, by) > H + 1) continue;
+      const L = Math.hypot(bx - ax, by - ay); if (!L) continue; const ux = (bx - ax) / L, uy = (by - ay) / L, row = Math.round(Math.acos(Math.max(-1, Math.min(1, -uy))) / Math.PI * DIR) * OFF, flat = ux >= Math.abs(uy);
+      // along the longer axis (m), then over the few pixels across it (c): d from the line, t from its start
+      const [am, ac, dm, dc, um, uc, sm, sc, nm, nc] = flat ? [ax, ay, -uy, ux, ux, uy, 1, W, W, H] : [ay, ax, ux, -uy, uy, ux, W, 1, H, W], bm = flat ? bx : by, out = hw * Math.abs(dm), wide = (hw + (Math.abs(dm) + Math.abs(dc)) / 2) / Math.abs(dc), m1 = Math.min(nm - 1, Math.floor(Math.max(am, bm) + out));
+      for (let m = Math.max(0, Math.floor(Math.min(am, bm) - out)); m <= m1; m++) {
+        const g = m + 0.5 - am, mid = ac - dm * g / dc - 0.5, c0 = Math.max(0, Math.ceil(mid - wide)), c1 = Math.min(nc - 1, Math.floor(mid + wide)); let d = dm * g + dc * (c0 + 0.5 - ac), t = um * g + uc * (c0 + 0.5 - ac), p = m * sm + c0 * sc;
+        for (let c = c0; c <= c1; c++, d += dc, t += uc, p += sc) { const k = (d + R) * kb | 0; if (k < 0 || k >= OFF) continue; let z = B[row + k]; if (t < HALF) z = t <= -HALF ? 0 : z & E[row + ((t + HALF) * ke | 0)]; const u = t - L; if (u > -HALF) z = u >= HALF ? 0 : z & ~E[row + ((u + HALF) * ke | 0)]; a[p] |= z; }
+      }
+    }
+    this.kept = { key, a }; return a;
+  }
+  /* o: { w: pixels, ink: [r, g, b], a: how solid }. A line under a pixel wide is drawn a pixel wide and
+     fainter, once for each of the two triangles beside it, as a browser strokes them. */
+  drawNet(px, V, W, H, o) {
+    const a = this.net(V, W, H, o.w), [r, g, b] = o.ink, rgb = b << 16 | g << 8 | r, full = o.w < 1 ? 1 - (1 - o.a * o.w) ** 2 : o.a;
+    for (let i = 0; i < a.length; i++) { const m = a[i]; if (!m) continue; const w = full * bits(m) / 32, p = px[i]; px[i] = (p >>> 24 ? 255 << 24 | lerp(p >> 16 & 255, b, w) + 0.5 << 16 | lerp(p >> 8 & 255, g, w) + 0.5 << 8 | lerp(p & 255, r, w) + 0.5 : 255 * w + 0.5 << 24 | rgb) >>> 0; }
+  }
+  /* The picture of a view. o: { night, hour, contours, flux: phase or null, linear, lines, mesh } Returns ImageData. */
   paint(kind, V, W, H, o = {}) {
     const sc = this.scale(kind, o), col = this.colours(sc, o.night), v = this.raster(kind, V, W, H, o.hour ?? null), im = new ImageData(W, H), px = new Uint32Array(im.data.buffer), pack = c => (255 << 24 | Math.round(c[2]) << 16 | Math.round(c[1]) << 8 | Math.round(c[0])) >>> 0, face = col.map(pack), n = sc.n, light = kind === 'T' ? c => c.map(q => lerp(q, 255, 0.34)) : o.night ? c => c.map(q => lerp(q, 255, 0.24)) : c => c.map(q => lerp(q, 0, 0.2)), edge = col.map(c => pack(light(c))), band = new Int16Array(W * H), k = 1 / sc.step;
     for (let i = 0; i < v.length; i++) { const z = v[i]; if (z !== z) { band[i] = -1; continue; } const t = sc.log ? (z > 0 ? Math.log(z) / LN10 : -99) : z; let b = Math.floor((t - sc.lo) * k); b = b < 0 ? 0 : b >= n ? n - 1 : b; band[i] = b; px[i] = face[b]; }
     if (o.contours !== false) for (let r = 0, i = 0; r < H; r++) for (let c = 0; c < W; c++, i++) { const b = band[i]; if (b < 0) continue; const l = c ? band[i - 1] : b, u = r ? band[i - W] : b; if ((l >= 0 && l !== b) || (u >= 0 && u !== b)) px[i] = edge[Math.max(b, l, u)]; }
-    if (o.flux !== null && o.flux !== undefined && (this.f.ar || this.f.ad)) this.fluxLines(px, V, W, H, o); return { im, sc, v };
+    if (o.flux !== null && o.flux !== undefined && (this.f.ar || this.f.ad)) this.fluxLines(px, V, W, H, o); if (o.mesh) this.drawNet(px, V, W, H, o.mesh); else this.kept = null; return { im, sc, v };
   }
   fluxLines(px, V, W, H, o) {
     const { ar, aj, ad } = this.f, n = this.m.n, a = new Float32Array(n), c = Math.cos(o.flux), s = Math.sin(o.flux); let top = 0; for (let i = 0; i < n; i++) { const m = ar ? Math.hypot(ar[i], aj[i]) * Math.SQRT2 : 0, z = m + (ad ? Math.abs(ad[i]) : 0); if (z > top) top = z; a[i] = (ar ? (ar[i] * c - aj[i] * s) * Math.SQRT2 : 0) + (ad ? ad[i] : 0); }

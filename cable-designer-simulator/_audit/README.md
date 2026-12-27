@@ -33,6 +33,7 @@ python ref.py cases.json out flat1 flat2 tre1 tre2 mixed soil dry plate steam th
 | --- | --- |
 | `vars` | Every variable, changed once, asks for a new run; put back, it does not |
 | `run` `big` | The message before a run, Simulate, Cancel, and the speed of 3 and 12 cables. Run them alone: they time the machine |
+| `net` | The mesh over a field against the browser's own stroke of the same sides, and the time it adds to a frame of 30,000 triangles. Run it alone too |
 | `tabs` | Simulation until the layout is solved, Results in its place after, and the way between them |
 | `edit` `draw` | The cable editor, and both drawings measured against the numbers typed |
 | `group` `cross` `lay` `keys` | Dragging, snap, grouping, crossings, overlaps, undo and shortcuts |
