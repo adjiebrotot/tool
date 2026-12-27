@@ -569,7 +569,7 @@
         <li>The formulas come from <a href="https://people.eng.unimelb.edu.au/imarusic/proceedings/16/Morud.pdf" target="_blank" rel="noopener">Morud and Simonsen's paper</a> and, for Ovuworie and OTC 23033, from <a href="https://www.cableizer.com/documentation/U_OHTC/" target="_blank" rel="noopener">Cableizer's documentation</a>. Its page adds the jacket and the film to Ovuworie's buried result, which holds them already, so here they count once.</li>
         <li>Ovuworie's partly buried formula is taken per metre of buried girth. A separate solution of the seabed agrees with it that way, within 7%.</li>
         <li>Partly buried or in the water, the formulas rate each cable alone. Poles that touch warm each other, and only the finite elements count it.</li>
-        <li>A three-core cable parts from the formulas inside the jacket. IEC 60287 gives everything between the sheaths and the armour one resistivity, the inner jacket's 2.5 K·m/W, where the finite elements count the filler at 6. The 66 kV array cable, half buried, gets 890 A here and 1,082 to 1,117 A from the formulas.</li>
+        <li>A three-core cable parts from the formulas inside the jacket, where every formula uses IEC 60287. The standard counts less resistance between the sheaths and the armour than the finite elements find. The 66 kV array cable, half buried, gets 901 A here and 999 to 1,026 A from the formulas.</li>
       </ul>
     </section>
 
@@ -664,22 +664,27 @@
       <h2 id="accuracy-h">Accuracy</h2>
       <p class="gd-sub">The engine is held against four kinds of answers: formulas that are exact, the standard, published ratings, and a second finite element program.</p>
       <div class="gd-table-wrap"><table class="gd-table">
-        <thead><tr><th>CIGRE TB 880 case</th><th>Published</th><th>The tool</th><th>Difference</th></tr></thead>
+        <thead><tr><th>Published rating</th><th>Published</th><th>The tool</th><th>Its IEC 60287 column</th><th>Difference</th></tr></thead>
         <tbody>
-          <tr><th scope="row">132 kV trefoil, single point bonded</th><td data-l="Published">886 A</td><td data-l="The tool">885 A</td><td data-l="Difference">−0.1%</td></tr>
-          <tr><th scope="row">The same, bonded at both ends</th><td data-l="Published">803 A</td><td data-l="The tool">809 A</td><td data-l="Difference">+0.7%</td></tr>
-          <tr><th scope="row">The same in buried ducts <sup>1</sup></th><td data-l="Published">680 A</td><td data-l="The tool">676 A</td><td data-l="Difference">−0.6%</td></tr>
-          <tr><th scope="row">The same cables, flat and touching in an unfilled trough <sup>1</sup></th><td data-l="Published">755 A</td><td data-l="The tool">806 A</td><td data-l="Difference">+6.8%</td></tr>
-          <tr><th scope="row">±320 kV HVDC pair at 70 °C</th><td data-l="Published">2,311 A</td><td data-l="The tool">2,312 A</td><td data-l="Difference">0.0%</td></tr>
+          <tr><th scope="row">132 kV trefoil, single point bonded</th><td data-l="Published">886 A</td><td data-l="The tool">885 A</td><td data-l="Its IEC 60287 column">886 A</td><td data-l="Difference">−0.1%</td></tr>
+          <tr><th scope="row">The same, bonded at both ends</th><td data-l="Published">803 A</td><td data-l="The tool">809 A</td><td data-l="Its IEC 60287 column">803 A</td><td data-l="Difference">+0.7%</td></tr>
+          <tr><th scope="row">The same in buried ducts</th><td data-l="Published">680 A</td><td data-l="The tool">676 A</td><td data-l="Its IEC 60287 column">678 A</td><td data-l="Difference">−0.6%</td></tr>
+          <tr><th scope="row">The same cables, flat and touching in an unfilled trough <sup>1</sup></th><td data-l="Published">757 A</td><td data-l="The tool">799 A</td><td data-l="Its IEC 60287 column">754 A</td><td data-l="Difference">+5.6%</td></tr>
+          <tr><th scope="row">132 kV Milliken, flat, cross-bonded</th><td data-l="Published">1,460 A</td><td data-l="The tool">1,460 A</td><td data-l="Its IEC 60287 column">1,460 A</td><td data-l="Difference">0.0%</td></tr>
+          <tr><th scope="row">400 kV oil-filled, flat, cross-bonded</th><td data-l="Published">1,590 A</td><td data-l="The tool">1,597 A</td><td data-l="Its IEC 60287 column">1,590 A</td><td data-l="Difference">+0.4%</td></tr>
+          <tr><th scope="row">30 kV three-core array cable in the seabed <sup>2</sup></th><td data-l="Published">838 A</td><td data-l="The tool">786 A</td><td data-l="Its IEC 60287 column">839 A</td><td data-l="Difference">−6.3%</td></tr>
+          <tr><th scope="row">±320 kV HVDC pair at 70 °C</th><td data-l="Published">2,311 A</td><td data-l="The tool">2,312 A</td><td data-l="Its IEC 60287 column">2,311 A</td><td data-l="Difference">0.0%</td></tr>
+          <tr><th scope="row">400 kV in a duct bank, by CYMCAP</th><td data-l="Published">2,390 A</td><td data-l="The tool">2,385 A</td><td data-l="Its IEC 60287 column">2,388 A</td><td data-l="Difference">−0.2%</td></tr>
+          <tr><th scope="row">110 kV trefoil of ducts in backfill, by CYMCAP</th><td data-l="Published">747 A</td><td data-l="The tool">729 A</td><td data-l="Its IEC 60287 column">747 A</td><td data-l="Difference">−2.4%</td></tr>
         </tbody>
       </table></div>
-      <p class="gd-sub" style="margin-top:16px"><sup>1</sup> The reports do not print the size of the duct (150/160 mm assumed) or of the trough (0.5 × 0.3 m inside assumed), so these two test the assumption as much as the tool. Published figures come from the reports by <a href="https://docs.groftdesign.net/papers/TB880.pdf" target="_blank" rel="noopener">Groft Design</a> and <a href="https://www.cableizer.com/" target="_blank" rel="noopener">Cableizer</a>.</p>
+      <p class="gd-sub" style="margin-top:16px">The first eight are cases of CIGRE TB 880, as printed in the reports by <a href="https://www.cableizer.com/tb880/" target="_blank" rel="noopener">Cableizer</a>. The other two come from <a href="https://cms.eirgrid.ie/sites/default/files/publications/REP-001A-Cable-ratings-compendium.pdf" target="_blank" rel="noopener">EirGrid</a> and from <a href="https://elek.com/articles/comparison-of-cymcap-with-cable-hv-software-results/" target="_blank" rel="noopener">FKH Zurich</a>. Difference compares the tool with the published figure. <sup>1</sup> The standard lets no heat through a cover that lies in the sun, and the finite elements do. How well the cover cools is not printed: 10 W/m²K is assumed. <sup>2</sup> The standard counts less resistance between the cores and the armour than the finite elements find.</p>
       <div class="gd-table-wrap"><table class="gd-table">
         <thead><tr><th>Held against</th><th>What</th><th>Largest difference</th></tr></thead>
         <tbody>
           <tr><th scope="row">Exact formulas</th><td data-l="What">Temperature rise, skin effect, flux density above ground, AC and DC electric field</td><td data-l="Largest difference">0.9%</td></tr>
           <tr><th scope="row">IEC 60287, simple layouts</th><td data-l="What">Flat, trefoil, dry soil, ducts, air, a steam pipe, an HVDC pair</td><td data-l="Largest difference">1.0% on current</td></tr>
-          <tr><th scope="row">IEC 60287, three-core with steel armour</th><td data-l="What">Sheath and armour losses from fitted formulas</td><td data-l="Largest difference">3.6% on current</td></tr>
+          <tr><th scope="row">IEC 60287, three-core with steel armour</th><td data-l="What">Sheath and armour losses from fitted formulas</td><td data-l="Largest difference">3.0% on current</td></tr>
           <tr><th scope="row">Gmsh and scikit-fem</th><td data-l="What">Sixteen layouts meshed and solved again by separate code</td><td data-l="Largest difference">0.11% on current</td></tr>
           <tr><th scope="row">The seabed mapped onto a strip</th><td data-l="What">Rise of a subsea cable's sheath over the sea, buried, partly buried and in the water</td><td data-l="Largest difference">2.2%</td></tr>
           <tr><th scope="row">A three-dimensional solution</th><td data-l="What">Conductor temperature 0 to 4 m from a crossing</td><td data-l="Largest difference">1.5%</td></tr>
@@ -687,7 +692,9 @@
         </tbody>
       </table></div>
       <ul class="gd-facts">
-        <li>Trefoil with both ends bonded differs from the standard by 0.9%, and here the standard is the one that simplifies: it spaces the sheath losses evenly round touching cables.</li>
+        <li>Seventy published runs by CYMCAP, Cableizer and others are drawn again in the tool and compared figure by figure, from sheath losses to the field above ground.</li>
+        <li>The IEC 60287 column takes three things from CIGRE TB 880, where the standard is silent: eddy losses in sheaths bonded at both ends, skin and proximity effects half as large again inside steel armour, and the space under a corrugated sheath.</li>
+        <li>Trefoil with both ends bonded differs from the standard by 0.7%, and here the standard is the one that simplifies: it spaces the sheath losses evenly round touching cables.</li>
       </ul>
     </section>
 

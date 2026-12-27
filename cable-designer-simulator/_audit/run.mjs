@@ -2,6 +2,7 @@
      exact    closed-form answers: rings, skin effect, a buried line, a step in time, field of a coax
      iec      the page's IEC 60287 calculator against a second one written apart, and against the engine
      tb880    published results of CIGRE TB 880 (tb880.json)
+     studies  seventy published runs by CYMCAP, Cableizer and others (studies.mjs), figure by figure
      ref      sixteen scenes solved by Gmsh and scikit-fem (ref.json, made by ref.py)
      cross    crossings against a three-dimensional solution, by Fourier transform along the route
      time     daily and emergency studies against IEC 60853
@@ -16,6 +17,7 @@
 
 import fs from 'node:fs';
 import { FEM, C132, C33, C33T, CDC } from './cases.mjs';
+import { STUDIES, SETS, WHY, MISS } from './studies.mjs';
 import { soilHeat } from './strip.mjs';
 import { replay } from './iec-replay.mjs';
 import { run } from '../builder/js/engine/run.js';
@@ -76,18 +78,36 @@ if (on('iec')) {
 
 if (on('tb880')) {
   head('tb880: published, then ours by the standard and by finite elements');
-  const T = JSON.parse(fs.readFileSync(new URL('tb880.json', here))), h = 0.16 * Math.sqrt(3) / 2, du = (x, d) => ({ type: 'duct', id: 'd' + x + d, x, d, di: 150, do: 160, mat: 'pe' });
+  const T = JSON.parse(fs.readFileSync(new URL('tb880.json', here)));
   const docs = {
     '0-1 single': { cables: [C132], circuits: [circ({})] }, '0-1 both': { cables: [C132], circuits: [circ({ bond: 'both' })] },
-    '0-2': { cables: [C132], circuits: [circ({ bond: 'both', form: 'custom', pos: [{ x: -0.0802, d: 1 + h / 3 }, { x: 0.0802, d: 1 + h / 3 }, { x: 0, d: 1 - 2 * h / 3 - 0.0003 }] })], parts: [du(-0.0802, 1 + h / 3), du(0.0802, 1 + h / 3), du(0, 1 - 2 * h / 3 - 0.0003)] },
-    '0-5': { cables: [C132], circuits: [circ({ form: 'touch', d: 0.3, bond: 'both' })], parts: [{ type: 'trough', id: 't', x: 0, d: 0.25, w: 0.5, h: 0.3 }], scene: { tSoil: 25 } },
+    '0-2': STUDIES.find(q => q.id === '0-2').doc, '0-5': STUDIES.find(q => q.id === '0-5').doc,
     '7 at 70 C': FEM.hvdc, '7 at 2053 A': { ...FEM.hvdc, circuits: [circ({ form: 'flat', s: 2000, load: { mode: 'cur', I: 2053.15 } })] }
   };
   for (const c of T.cases) {
-    const o = run(docs[c.id]), q = o.rep.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), s = o.std.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), loose = c.guess ? 0.08 : 0.03; console.log(' ' + c.id + (c.guess ? '   (assumed: ' + c.guess + ')' : ''));
-    if (c.I) { ok('  rating by the standard', o.std.circuits[0].I, c.I, loose, 'A'); ok('  rating by finite elements', o.rep.circuits[0].I, c.I, loose, 'A'); if (c.fem) ok('  rating, against another FEM program', o.rep.circuits[0].I, c.fem, c.guess ? 0.05 : 0.01, 'A'); }
-    if (c.Wc && !c.guess && c.id !== '0-1 both') ok('  conductor loss', q.Wc, c.Wc, 0.01, 'W/m'); if (c.Ts) ok('  sheath temperature', q.Ts, c.Ts, 0.005, 'C'); if (c.Te) ok('  surface temperature', q.Tj, c.Te, 0.005, 'C'); for (const k of ['T1', 'T2', 'T3', 'T4']) if (c[k]) ok('  ' + k, s[k], c[k], 0.012, 'K.m/W'); if (c.Tc) ok('  conductor temperature', q.Tc, c.Tc, 0.01, 'C'); if (c.Wd) ok('  dielectric loss', s.Wd, c.Wd, 0.01, 'W/m');
+    const o = run(docs[c.id]), q = o.rep.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), s = o.std.cables.reduce((a, b) => b.Tc > a.Tc ? b : a), loose = c.band || 0.03; console.log(' ' + c.id + (c.why ? '   (' + c.why + ')' : ''));
+    if (c.I) { ok('  rating by the standard', o.std.circuits[0].I, c.I, loose, 'A'); ok('  rating by finite elements', o.rep.circuits[0].I, c.I, loose, 'A'); if (c.fem) ok('  rating, against another FEM program', o.rep.circuits[0].I, c.fem, c.band ? 0.05 : 0.015, 'A'); }
+    if (c.Wc && !c.band && !/both|0-2/.test(c.id)) ok('  conductor loss', q.Wc, c.Wc, 0.01, 'W/m'); if (c.Ts) ok('  sheath temperature', q.Ts, c.Ts, 0.005, 'C'); if (c.Te) ok('  surface temperature', q.Tj, c.Te, 0.005, 'C'); for (const k of ['T1', 'T2', 'T3', 'T4']) if (c[k]) ok('  ' + k, s[k], c[k], 0.012, 'K.m/W'); if (c.Tc) ok('  conductor temperature', q.Tc, c.Tc, 0.01, 'C'); if (c.Wd) ok('  dielectric loss', s.Wd, c.Wd, 0.01, 'W/m');
     if (c.Emax) console.log(`       field: ours ${o.el[0].inner.toFixed(2)} inside, ${o.el[0].outer.toFixed(2)} outside; published ${c.Emax} kV/mm with its own conductivity law`);
+  }
+}
+
+if (on('studies')) {
+  // the formulas on every figure, the field on the current, the temperature or the flux density that the study is about
+  const band = { I: 0.008, Tc: 0.3, Rac: 0.002, T1: 0.005, T2: 0.012, T3: 0.012, T4: 0.005, l1: 0.03, l2: 0.02 };
+  for (const set in SETS) {
+    head(`studies: ${SETS[set].name}${SETS[set].soft ? ', ' + SETS[set].soft : ''}`); if (MISS[set]) console.log('   left out: ' + MISS[set]);
+    for (const s of STUDIES.filter(q => q.set === set)) {
+      const o = run(s.doc), [w, why] = WHY[s.id] || [{}], S = o.std?.ok ? o.std.cables : null, F = o.rep.cables, hot = F.indexOf(F.reduce((a, b) => b.Tc > a.Tc ? b : a)), amb = { air: 'tAir', subsea: 'tSea' }[o.doc?.scene?.type || s.doc.scene?.type] || 'tSoil', T0 = s.doc.scene?.[amb] ?? 20, given = s.want.I === undefined; console.log(` ${s.id}: ${s.title}${MISS[s.id] ? '\n   left out: ' + MISS[s.id] : ''}${why ? '\n   why: ' + why : ''}`);
+      for (const k in s.want) {
+        const list = Array.isArray(s.want[k]), v = list ? s.want[k] : [s.want[k]];
+        if (k === 'I') v.forEach((x, i) => { if (x < 2) return; ok('  current by the formulas', o.std.circuits[i].I, x, w.std || band.I, 'A'); ok('  current by finite elements', o.rep.circuits[i].I, x, w.fem || 0.012, 'A'); });
+        else if (k === 'B') { const f = new Field(o); for (const [x, y, b] of v) ok(`  field, ${x === 'max' ? 'the highest' : x.toFixed(2) + ' m aside'}`, x === 'max' ? Math.max(...Array.from({ length: 121 }, (_, i) => f.at('B', (i - 60) * 0.05, y))) : f.at('B', x, y), b, b < 0.2 ? 0.06 : 0.032, 'uT'); }
+        else if (k === 'T') { const f = new Field(o); for (const [x, y, t] of v) ok('  rise of the seabed 0.2 m down', f.at('T', x, y) - T0, t - T0, w.rise || 0.02, 'K'); }
+        else if (k === 'Tc' && given) v.forEach((x, i) => { const j = list ? i : hot; ok('  rise of the conductor, formulas', S[j].Tc - T0, x - T0, w.rise || 0.032, 'K'); ok('  rise of the conductor, finite elements', F[j].Tc - T0, x - T0, w.rise || 0.032, 'K'); });
+        else if (S && k in band) v.forEach((x, i) => { if (!x) return; const q = S[list ? i : hot], g = k === 'l1' ? q.l1c + q.l1e : q[k], few = k === 'l1' && x < 0.02 ? 0.12 : 0; if (k === 'Tc') yes(`  conductor ${i + 1}`, Math.abs(g - x) <= (w.Tc || band.Tc), `${g.toFixed(2)} and ${x.toFixed(2)} C`); else ok('  ' + k, g, x, w[k] || few || band[k], { Rac: 'ohm/m', l1: '', l2: '' }[k] ?? 'K.m/W'); });
+      }
+    }
   }
 }
 

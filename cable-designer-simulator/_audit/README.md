@@ -11,7 +11,8 @@ node cable-designer-simulator/_audit/run.mjs exact iec  # the sections you need
 | --- | --- | --- |
 | `exact` | Closed forms: ring and buried-line resistance, Bessel skin effect, field of three wires, coax field for AC and for DC with heated insulation | 0.1 to 1% |
 | `iec` | The page's IEC 60287 calculator against `iec-replay.mjs`, written from the clauses on their own; then the engine against the standard where both apply | 0.01%; 0.5 to 4% |
-| `tb880` | Published results of CIGRE TB 880 (`tb880.json`, with the sources) | 3%; 8% where the report leaves a size out |
+| `tb880` | Published results of CIGRE TB 880 (`tb880.json`, with the sources) | 3%; 6% in an unfilled trough, where the standard and the field differ |
+| `studies` | Seventy published runs by CYMCAP, Cableizer and others (`studies.mjs`: the layouts, the printed figures, what each study leaves out, and why a gap is there), figure by figure | 0.8% on current by the formulas and 1.2% by finite elements; wider where `WHY` gives the reason |
 | `ref` | Sixteen scenes solved by Gmsh and scikit-fem (`ref.json`) | 0.25% on current |
 | `cross` | Crossings against a three-dimensional solution (Fourier transform along the route) and IEC 60287-3-3 | 6%; 0.5% |
 | `time` | Step response against the exponential integral, daily factor against IEC 60853-1 | 3%; 6% |

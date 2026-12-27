@@ -11,10 +11,21 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   ordered by approximate minimum degree (`vendor/amd.js`, a port of CSparse, LGPL 2.1 or later, kept in a
   file of its own; licences in `vendor/LICENSES.txt`). It runs in a Web Worker.
 - **Accuracy.** The largest difference in current from Gmsh and scikit-fem is 0.11% over 16 scenes (`ref`), and
-  published TB 880 ratings come out within 0.7% (`tb880`), apart from the
-  case in a trough, 6.8%, where the report leaves sizes out and its own FEM program is 3.3% off.
+  seventy published runs by CYMCAP, Cableizer and others are compared figure by figure (`studies`). The IEC 60287
+  column is within 0.4% on all but a few of the 40 published ratings, and `WHY` in `_audit/studies.mjs` says what
+  makes each wider gap. The field parts from them where the standard simplifies: three-core armoured cables (-6 to
+  -7%), an unfilled trough (+6%), thick touching sheaths (+7%).
 - **TB 880 cases left out.** Case 3 is three 230 kV cables in an oil-filled steel pipe: the tool has no oil
-  filling and no convection in a liquid. Cases 0-3, 1 and 4 are printed without their dimensions.
+  filling and no convection in a liquid.
+- **Corrugated sheath.** One layer to the reader, three rings to the solver (`rings` in `build.js`): the space under
+  the waves at 6 K·m/W, the metal at its mean diameter, and the next layer in the waves outside. Its path is a sine.
+- **Hollow conductor.** The mesh has the hole, so ks loses the part of IEC 60287-1-1 table 2 that stands for it.
+- **What the IEC column takes from CIGRE TB 880:** eddy loss with both ends bonded, F of it for every conductor
+  (`left`); 1 + 1.5 (ys + yp) inside steel armour, one core or three; cores with their own jackets as three
+  resistances side by side before the G curve. The factor 1.5 on the sheath loss of such cores is for steel armour.
+- **Backfill past 3 to 1.** IEC's equivalent radius ends there. `blockG` solves the field round the block instead,
+  as El-Kady and Horrocks did. At 1.3 by 0.4 m, 1 m down, it gives 1.440 and their table 1.484. The two methods do
+  not meet at 3 to 1, so the IEC column steps there.
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.

@@ -7,7 +7,7 @@
 import { shortCircuit } from './studies.js';
 import { layers, samples, layerR20, fillCable } from './cable.js';
 import { circle, cutCircle, areaFix, inPoly } from './mesh.js';
-import { DUCT, FILL, METAL, SOIL_CV, CONDUCTOR } from './materials.js';
+import { DUCT, FILL, METAL, SOIL_CV, CONDUCTOR, hole } from './materials.js';
 import { airRow } from './thermal.js';
 import { wireNu } from './magnetic.js';
 import { metal as supMetal } from './support.js';
@@ -62,6 +62,10 @@ export function formation(c, cab, De) {
 }
 
 const banks = p => { const o = []; for (let r = 0; r < p.rows; r++) for (let c = 0; c < p.cols; c++) o.push({ id: p.id + '.' + (r * p.cols + c + 1), type: 'duct', parent: p.id, name: `${p.name || 'Duct bank'} ${r * p.cols + c + 1}`, x: p.x + (c - (p.cols - 1) / 2) * p.px, d: p.d + (r - (p.rows - 1) / 2) * p.py, di: p.di, do: p.do, mat: p.mat, rho: p.rhoD ?? null, fill: p.fill, rhoFill: p.rhoFill ?? null, rest: p.rest, mu: p.mu ?? 200 }); return o; };
+/* A corrugated sheath is one layer to the reader, and three rings to the solver: the space under the waves,
+   the metal at its mean diameter, and what fills the waves from outside. */
+export const WAVE = 6;   // K.m/W of the space under the waves, as CIGRE TB 880 takes it
+export const rings = l => l.flatMap((q, i) => { if (!q.cor) return [q]; const a = q.r0 + q.cor / 2, b = a + q.t, up = l[i + 1]; return [{ key: 'wave', name: 'Space under the corrugations', r0: q.r0, r1: a, rho: WAVE, cv: 1 }, { ...q, r0: a, r1: b, cor: 0 }, { key: 'wave', name: up?.name || q.name, r0: b, r1: q.r1, rho: up?.rho || WAVE, cv: up?.cv || 1 }]; });
 export const ducts = doc => doc.parts.flatMap(p => p.type === 'duct' ? [p] : p.type === 'bank' ? banks(p) : []);
 
 /* Every cable where it really lies, with a duct pulling its contents to its floor or its centre.
@@ -173,14 +177,16 @@ export function compile(doc) {
   const cableStack = (k, ki) => {
     const { L, c } = k, x = k.x, y = -k.d, cir = doc.circuits[k.ci], dc = c.sys === 'dc', many = c.cores > 1, Nc = many ? Math.max(24, Math.round(N * 0.75 / 4) * 4) : N, fc = areaFix(Nc);
     k.dom = { con: [], sh: [], arm: null }; k.regs = [];
+    // ks holds the hole of a hollow conductor, which the mesh has too: it may not count twice
+    const h = c.con.shape === 'hollow' ? hole(c.con.d, c.con.di) : 1, sf = Math.min(1, L.p.ks / h), pull = { ks: sf, kp: sf * L.p.kp / L.p.ks, sk: L.p.ks };
     const region = (q, core, cx, cy) => {
       const o = { obj: 'cable', cab: ki, core, part: q.key, name: q.name, cv: (q.cv || 2) * 1e6, k: q.rho ? 1 / q.rho : 1 }, c0 = [cx, cy];
       if (q.metal) {
         const con = q.key === 'con', R20 = con ? L.p.r20 / 1000 * 1 : layerR20(q), al = q.metal.a, fillf = con ? 1 : Math.min(1, q.cover ?? (q.wires ? q.A / (Math.PI * (q.r1 ** 2 - q.r0 ** 2)) : 1));
         if (con) o.k = q.metal.k;
         else if (q.wires || q.key === 'arm') { const p = Math.min(0.97, fillf), kf = 0.25; o.k = [p * q.metal.k + (1 - p) * kf, 1 / (p / q.metal.k + (1 - p) / kf), c0]; }
-        else o.k = q.metal.k * (q.cor ? q.t / (q.t + q.cor) : 1);
-        const d = dom({ obj: 'cable', cab: ki, cir: k.ci, core, part: q.key, name: q.name, R20, al, str: !con && !!q.str, ks: con ? L.p.ks : 1, kp: con ? L.p.kp : 1, th: q.r1 - q.r0 });
+        else o.k = q.metal.k;
+        const d = dom({ obj: 'cable', cab: ki, cir: k.ci, core, part: q.key, name: q.name, R20, al, str: !con && !!q.str, ...(con ? pull : {}), th: q.r1 - q.r0 });
         o.dom = d; if (con) k.dom.con.push(d); else if (q.key === 'arm') k.dom.arm = d; else k.dom.sh.push([d, core]);
         if (q.metal.mu > 1) { if (q.wires) o.nu = { ...wireNu(q.metal.mu, q.ang, Math.min(0.985, fillf)), c: c0 }; else { const a = q.ang * Math.PI / 180, z = [Math.cos(a) / q.metal.mu, Math.sin(a) / q.metal.mu]; o.nu = { rr: z, tt: z, c: c0 }; } }
       }
@@ -188,7 +194,7 @@ export function compile(doc) {
     };
     const subl = (q, n) => { const w = q.r1 - q.r0; if (q.key === 'con') return 4; const p = TAU * q.r1 / n * 1.6; return Math.max(q.key === 'ins' ? (dc ? 6 : 3) : 1, Math.min(8, Math.round(w / p))); };
     const build = (list, n, ff, smp, core, cx, cy, outerTop) => {   // outside in
-      const L2 = [...list].reverse(), st = { s: smp, r: [], reg: [], m: [], round: smp.rd, inner: 'solid' };
+      const L2 = rings(list).reverse(), st = { s: smp, r: [], reg: [], m: [], round: smp.rd, inner: 'solid' };
       L2.forEach((q, i) => { const g = smp.rd ? (i === 0 && outerTop ? 0.9997 : ff) : 1; let r = q.r1 / 1000 * g; if (i) r = Math.min(r, st.r[i - 1] - 0.6 * (L2[i - 1].r1 - L2[i - 1].r0) / 1000); st.r.push(r); st.reg.push(region(q, core, cx, cy)); st.m.push(subl(q, n)); });   // a foil keeps its thickness where the outer ring is drawn in
       return st;
     };

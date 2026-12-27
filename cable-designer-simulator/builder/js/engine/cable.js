@@ -27,7 +27,7 @@ export const impregnated = c => ['oil', 'ppl', 'mi'].includes(c.ins.mat);
 
 /* Every value the standard fills in where the reader typed none. */
 export function resolve(c) {
-  const U0 = u0(c), I = INSULATION[c.ins.mat] || INSULATION.xlpe, J = JACKET[c.jk.mat] || JACKET.pe, K = JACKET[c.ij?.mat] || JACKET.pe, cm = CONDUCTOR[c.con.mat], [ks, kp] = ksKp(c.con.mat, c.con.shape, impregnated(c));
+  const U0 = u0(c), I = INSULATION[c.ins.mat] || INSULATION.xlpe, J = JACKET[c.jk.mat] || JACKET.pe, K = JACKET[c.ij?.mat] || JACKET.pe, cm = CONDUCTOR[c.con.mat], [ks, kp] = ksKp(c.con.mat, c.con.shape, impregnated(c), c.con);
   const sm = { pb: METAL.pb, al: METAL.al, cal: METAL.al, cu: METAL.cu, ss: METAL.ss }[c.sh.type], am = { steel: METAL.steel, tape: METAL.steel, ss: METAL.ss, al: METAL.al, cu: METAL.cu }[c.arm.type];
   return {
     U0, r20: or(c.con.r20, r20(c.con.mat, c.con.area)), a: or(c.con.a, cm.a), ks: or(c.con.ks, ks), kp: or(c.con.kp, kp),
@@ -52,7 +52,7 @@ function metalLayers(c, p, r, out) {
   if (c.sh.type !== 'none') {
     const t = c.sh.t, cor = c.sh.type === 'cal' ? or(c.sh.cor, 0) : 0;
     push('sh', { pb: 'Lead sheath', al: 'Aluminium sheath', cal: 'Corrugated aluminium sheath', cu: 'Copper sheath', ss: 'Stainless steel sheath' }[c.sh.type], t + cor, {
-      metal: p.sm, A: Math.PI * (2 * r + t + cor) * t, lay: cor ? Math.sqrt(1 + (Math.PI * cor / (2 * or(c.sh.pitch, 25))) ** 2) : 1, cor, t, cv: p.sm.cv });
+      metal: p.sm, A: Math.PI * (2 * r + t + cor) * t, lay: cor ? Math.sqrt(1 + (Math.PI * cor / or(c.sh.pitch, 25)) ** 2 / 2) : 1, cor, t, cv: p.sm.cv });
   }
   push('ij', 'Inner jacket', or(c.ij?.t, 0), { rho: p.rhoK, cv: p.cvK });
   return r;
