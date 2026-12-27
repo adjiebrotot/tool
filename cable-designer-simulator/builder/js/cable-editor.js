@@ -1,22 +1,27 @@
-/* The cable editor: one design, tab by tab, with the cable drawn under every tab as it stands. */
+/* The cable editor: one design, tab by tab, with the cable in 3D under every tab as it stands. */
 
 import { h, rows, group, iconBtn, show } from './dom.js';
 import { CABLE, cableStd, follow, get, set } from './schema.js';
 import { TEMPLATES, template } from './templates.js';
 import { dielectric } from './engine/rating.js';
+import { layers } from './engine/cable.js';
 import { sheet, thumb } from './section.js';
 import { clean, clone } from './model.js';
 
 const PART = { con: 'con', tape: 'tape', cs: 'cs', ins: 'ins', is: 'is', wb: 'wb', ms: 'ms', sh: 'sh', ij: 'ij', bed: 'bed', arm: 'arm', jk: 'jk' };
 export function createCableEditor(app, overlay, dlg) {
-  let id = null, tab = 'con', hi = null, back = null; const q = {}; let ready = null;
+  let id = null, tab = 'con', hi = null, back = null, view = null, coming = null; const q = {}; let ready = null;
   const cab = () => app.d.cables.find(c => c.id === id), laid = () => app.d.circuits.some(c => c.cable === id);
-  function open(cid) { id = cid; back = back || document.activeElement; hi = null; overlay.hidden = false; document.body.classList.add('cds-modal-open'); build(); dlg.focus(); }
+  // The 3D view and three.js, fetched once the page is idle and started by the first cable opened
+  const fetch3d = () => (coming ||= import('./cable3d.js').catch(() => { coming = null; }));
+  (window.requestIdleCallback || (f => setTimeout(f, 1500)))(fetch3d);
+  const start3d = () => fetch3d().then(m => { if (!m || view || !id) return; try { view = m.createView(); } catch { return; } drawing(); });   // (no WebGL: the flat drawing stays)
+  function open(cid) { view ? view.reset() : start3d(); id = cid; back = back || document.activeElement; hi = null; overlay.hidden = false; document.body.classList.add('cds-modal-open'); build(); dlg.focus(); }
   function close() { if (overlay.hidden) return; overlay.hidden = true; document.body.classList.remove('cds-modal-open'); id = null; if (back && back.isConnected) back.focus({ preventScroll: true }); back = null; app.refresh(); }
   function build() {
     const name = h('input', { class: 'txt-input', id: 'cdsCableTitle', type: 'text', maxlength: 80, 'aria-label': 'Cable name', spellcheck: 'false', autocomplete: 'off', 'data-k': 'name' }); name.addEventListener('change', () => app.edit(d => { d.cables.find(c => c.id === id).name = name.value.trim() || 'Cable'; }, 'Rename'));
     q.name = name; q.tabs = h('div', { class: 'seg-group cds-ed-tabs', role: 'tablist', 'data-seg-fit': 'off' }, CABLE.map(t => h('button', { type: 'button', class: 'seg-btn', role: 'tab', 'data-tab': t.id, text: t.name, onclick: () => { tab = t.id; hi = null; fields(); drawing(); } })));
-    q.tpl = h('div', { class: 'cds-ed-tpl' }); q.fields = h('div', { class: 'cds-ed-fields cds-insp' }); q.draw = h('div', { class: 'cds-ed-draw' }); q.foot = h('div', { class: 'cds-ed-foot' });
+    q.tpl = h('div', { class: 'cds-ed-tpl' }); q.fields = h('div', { class: 'cds-ed-fields cds-insp' }); q.draw = h('div', { class: 'cds-ed-draw' }); q.draw.innerHTML = '<svg role="img" aria-label="The cable with each layer cut back to show the next"></svg>'; q.svg = q.draw.firstChild; q.foot = h('div', { class: 'cds-ed-foot' });
     dlg.replaceChildren(h('div', { class: 'cds-dlg-head' }, h('div', { class: 'cds-ed-name' }, name), q.tabs, iconBtn('close', 'Close (Esc)', close, 'cds-dlg-close')), h('div', { class: 'cds-ed-main' }, q.tpl, h('div', { class: 'cds-ed-work' }, q.fields, q.draw)), q.foot);
     ready ||= clean({ cables: TEMPLATES.map(({ group: g, sub, ...c }) => c) }).cables; let g = ''; q.tpl.replaceChildren(...TEMPLATES.flatMap((t, i) => { const o = []; if (t.group !== g) { g = t.group; o.push(h('div', { class: 'cds-cat-t', text: g })); } o.push(h('button', { type: 'button', class: 'cds-pal-item', 'data-tpl': t.tpl, title: 'Start this cable again from it', onclick: () => use(t.tpl) }, h('span', { html: thumb(ready[i], 30), style: 'display:contents' }), h('span', { class: 'cds-pal-w' }, h('span', { class: 'cds-pal-n', text: t.name }), h('span', { class: 'cds-pal-s', text: t.sub })))); return o; }));
     q.fields.addEventListener('focusin', e => mark(e.target)); q.fields.addEventListener('pointerover', e => { if (!q.fields.contains(document.activeElement) || document.activeElement === q.fields) mark(e.target); }); render();
@@ -32,7 +37,9 @@ export function createCableEditor(app, overlay, dlg) {
     if (k) { const e = [...q.fields.querySelectorAll('[data-k]')].find(z => z.dataset.k === k), t = e && (v ? e.querySelector(`[data-val="${v}"]`) : e); if (t) { t.focus({ preventScroll: true }); if (t.select && t.type !== 'checkbox') t.select(); } } q.fields.scrollTop = top;
   }
   function drawing(c = cab()) {
-    if (!c) return; const W = Math.max(280, q.draw.clientWidth - 28), H = Math.round(Math.max(170, Math.min(320, dlg.clientHeight * 0.36))), s = sheet(c, W, H, { hi }); q.draw.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="The cable cut across, and from the side with each layer cut back">${s.svg}</svg>`; let L = s.L, e = null; try { e = dielectric(c, L, app.d.scene.f); } catch { e = null; }
+    if (!c) return; let L = null, e = null; try { L = layers(c); e = dielectric(c, L, app.d.scene.f); } catch { /* the figures it needs are left out */ }
+    const W = Math.max(280, q.draw.clientWidth), H = Math.round(Math.max(182, Math.min(332, dlg.clientHeight * 0.36 + 12))), s = L && sheet(c, L, W, H, hi); q.svg.setAttribute('viewBox', `0 0 ${W} ${H}`); q.svg.setAttribute('height', H); q.svg.innerHTML = s ? s.svg : '';
+    if (view) view.canvas.style.visibility = s ? '' : 'hidden'; if (view && s) { if (view.canvas.parentNode !== q.draw) q.draw.prepend(view.canvas); view.show(c, L, s.room, H, hi, q.svg); }
     const item = (t, v) => h('span', null, t + ' ', h('b', { text: v })); q.foot.replaceChildren(...[L && item('Overall diameter', show(L.De, 1) + ' mm'), e && item('Capacitance', show(e.C * 1e9, 3) + ' µF/km'), e && Number.isFinite(e.E) && item(c.sys === 'dc' ? 'Field at conductor, cold' : 'Peak field', show(e.E, 2) + ' kV/mm'), laid() ? null : h('button', { type: 'button', class: 'btn-secondary', style: 'margin-left:auto', text: 'Lay it', onclick: () => { const n = id; close(); app.addCircuit(n, null, null); } }), h('button', { type: 'button', class: 'btn-primary', style: laid() ? '' : 'margin-left:0', text: 'Done', onclick: close })].filter(Boolean));
   }
   overlay.addEventListener('pointerdown', e => { if (e.target === overlay) close(); });

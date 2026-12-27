@@ -18,8 +18,8 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.
-- **Cable editor.** Two drawings under every tab: the cross section, and a side view with each layer
-  stripped back. 19 templates, not every one listed in C5.
+- **Cable editor.** One 3D view under every tab (`cable3d.js`, three.js): cut flat at one end, which is the
+  cross section, and each layer stripped back at the other. 19 templates, not every one listed in C5.
 - **No rating to give.** A given current that would take a conductor past 600 °C stops the run and says so. A
   cable over its limit before any current flows gets 0 A, and the rest of the layout keeps its rating (`edge`).
 - **Touching trefoil in soil** takes T3 × 1.6 in the IEC 60287 column, and T1 × 1.07 (to 35 kV) or 1.16 under a
