@@ -497,7 +497,7 @@ body:has(> .cds-drag-card) .cds-ask { visibility: hidden; }   /* it lies over th
 .cds-xt { font-family: var(--cds-mono); font-size: 10.5px; fill: var(--muted); }
 .cds-xt.is-b { font-size: 12.5px; fill: var(--text); }
 .cds-xt.is-n { pointer-events: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
-.cds-sim.needs-run:not(:disabled) { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.cds-sim.needs-run { box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--accent2); }   /* the ring takes the place of the offset shadow */
 .cds-insp .cds-fold > summary + * { border-top: 0; }
 .cds-assumes { margin: 4px 0 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.45; color: var(--muted); }
 .cds-assumes li { padding: 6px 0; border-top: 1px solid var(--border); }

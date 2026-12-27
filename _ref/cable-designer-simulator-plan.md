@@ -30,12 +30,13 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   cable over its limit before any current flows gets 0 A, and the rest of the layout keeps its rating (`edge`).
 - **Touching trefoil in soil** takes T3 × 1.6 in the IEC 60287 column, and T1 × 1.07 (to 35 kV) or 1.16 under a
   screen of wires over no more than half the girth, as TB 880 does.
-- **Pictures.** Every view exports as PNG and SVG, the Crossing view included, and each chart in Results as PNG.
+- **Pictures.** Every view exports as PNG and SVG, the Crossing view included, and each chart in the results as PNG.
   The charts have no Share or embed button.
 - **Simulate** is in the Simulation tab, on the card over a field that has to be solved, and on S. The toolbar
   ends with Export, as the Substation Designer's does.
-- **Simulation and Results share one tab** (`syncTabs` in `js/app.js`): Simulation until the layout is solved,
-  Results after, Simulation again when the layout changes. Simulation settings in Results opens the study.
+- **The settings and the results share one tab, always named Simulation** (`syncTabs` in `js/app.js`): the settings
+  until the layout is solved, the results after, the settings again when the layout changes. Simulation settings,
+  at the top of the results, opens the study.
 - **Carrying from the left.** A card with the picture and the name follows the pointer, and the thing itself is
   drawn, to scale, where it would land.
 - **Quick starts** and templates are modules (`js/templates.js`, `js/model.js`), not JSON files.
@@ -148,7 +149,7 @@ update". Renaming, zooming, switching view and recolouring never make a result o
 - **Properties.** The selected object: a cable, a circuit, a component or a crossing.
 - **Scene.** Buried, Air, Tunnel or Subsea, and its environment.
 - **Simulation**, until the layout is solved. Simulate, study, load, mesh, solver, and findings that block a run (an overlap, a cable above ground).
-- **Results**, in its place once it is. Ampacity, hottest conductor, power; a table by cable; FEM beside IEC 60287 with the
+- **The results**, in the same tab once it is. The tab is still named Simulation. Ampacity, hottest conductor, power; a table by cable; FEM beside IEC 60287 with the
   difference; what limits the rating. Where the standard has no formula for the layout, it says so.
 
 ### C5. Cable editor

@@ -70,7 +70,7 @@
     {
       "@type": "HowToStep",
       "name": "Simulate and read",
-      "text": "Press Simulate. The Results tab gives the ampacity and what limits it; each view draws one field."
+      "text": "Press Simulate. The results give the ampacity and what limits it; each view draws one field."
     }
   ],
   "totalTime": "PT10M"
@@ -150,7 +150,7 @@
         </li>
         <li>
           <h3><span class="gd-n" aria-hidden="true">3</span>Simulate and read</h3>
-          <p>Press Simulate. The Results tab gives the ampacity and what limits it; each view draws one field.</p>
+          <p>Press Simulate. The results give the ampacity and what limits it; each view draws one field.</p>
         </li>
       </ol>
       <nav class="gd-toc" aria-label="On this page">
@@ -210,7 +210,7 @@
           </li>
           <li data-b="4">
             <h3>Properties, Scene, Simulation</h3>
-            <p>Whatever is selected, its surroundings, and the study to run. Once it is solved, Results takes the place of Simulation.</p>
+            <p>Whatever is selected, its surroundings, and the study to run. Once it is solved, the Simulation tab shows the results.</p>
           </li>
         </ol>
       </div>
@@ -231,11 +231,11 @@
         <ol class="gd-steps">
           <li><h3>Pick a layout</h3><p>Each card draws what it holds. Blank starts from bare soil at 20 °C and 1 K·m/W.</p></li>
           <li><h3>Press Simulate</h3><p>It is in the <strong>Simulation</strong> tab. The mesh is built and the magnetic and thermal fields are solved in turn until they agree, usually in a few seconds.</p></li>
-          <li><h3>Read the ampacity</h3><p>The Results tab replaces it, with the current, the hottest conductor and what limits it.</p></li>
+          <li><h3>Read the ampacity</h3><p>The results open in the same tab: the current, the hottest conductor and what limits it.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>Change anything over the top of a layout and the Simulation tab comes back, until you simulate again.</li>
+        <li>Change anything in a solved layout and the Simulation tab goes back to its settings, until you simulate again.</li>
       </ul>
     </section>
 
@@ -342,7 +342,7 @@
         <ol class="gd-steps">
           <li><h3>Choose how it is laid</h3><p>Select the circuit. <strong>Laid</strong>, in Properties, offers Buried, Partly buried and In the water.</p></li>
           <li><h3>Say how far it is sunk in</h3><p>Below the seabed is a share of the cable's height: 50% puts its centre on the surface.</p></li>
-          <li><h3>Simulate and compare</h3><p>The Results tab lists IEC 60287, Carslaw &amp; Jaeger, Morud &amp; Simonsen, Ovuworie and OTC 23033 beside the FEM ampacity.</p></li>
+          <li><h3>Simulate and compare</h3><p>The results list IEC 60287, Carslaw &amp; Jaeger, Morud &amp; Simonsen, Ovuworie and OTC 23033 beside the FEM ampacity.</p></li>
         </ol>
       </div>
       <ul class="gd-facts">
@@ -364,7 +364,7 @@
         </ol>
       </div>
       <div class="gd-demo" data-demo="results" data-w="1280" data-h="800">
-        <figure class="gd-screen"><span class="gd-cap">The Results tab</span></figure>
+        <figure class="gd-screen"><span class="gd-cap">The results</span></figure>
         <ol class="gd-steps">
           <li><h3>What limits it</h3><p>The cable that reaches its limit first, and at which temperature.</p></li>
           <li><h3>Losses by cable</h3><p>Where the heat is made: conductor, insulation, sheath, armour.</p></li>
@@ -379,7 +379,7 @@
 
     <section class="gd-sec card" id="studies" aria-labelledby="studies-h">
       <h2 id="studies-h">Other studies</h2>
-      <p class="gd-sub">The Simulation tab holds the study and the mesh. Ampacity is the default. After a run, <strong>Simulation settings</strong> at the top of Results opens the tab again.</p>
+      <p class="gd-sub">The Simulation tab holds the study and the mesh. Ampacity is the default. After a run it shows the results, and <strong>Simulation settings</strong> at the top of them goes back to the study.</p>
       <div class="gd-demo" data-demo="studies" data-w="1280" data-h="800">
         <figure class="gd-screen"><span class="gd-cap">How long an overload may last</span></figure>
         <ol class="gd-steps">
@@ -432,7 +432,7 @@
         </ol>
       </div>
       <ul class="gd-facts">
-        <li>The ⬇ on a chart in Results saves that chart as PNG.</li>
+        <li>The ⬇ on a chart in the results saves that chart as PNG.</li>
       </ul>
     </section>
 
@@ -518,7 +518,7 @@
 
     <section class="gd-sec card" id="m-sea" aria-labelledby="m-sea-h">
       <h2 id="m-sea-h">Heat into the sea</h2>
-      <p class="gd-sub">The surface of the seabed is held at the temperature of the sea, and the part of the jacket in the water loses its heat through a film. The finite elements need nothing more, however deep the cable lies. The five formulas in Results differ in how they get from the jacket to the sea, and take everything inside the jacket from IEC 60287.</p>
+      <p class="gd-sub">The surface of the seabed is held at the temperature of the sea, and the part of the jacket in the water loses its heat through a film. The finite elements need nothing more, however deep the cable lies. The five formulas in the results differ in how they get from the jacket to the sea, and take everything inside the jacket from IEC 60287.</p>
       <div class="gd-eqs">
         <div class="gd-eq"><span class="gd-eq-l">Film of the water</span> \[ h = \frac{k_w}{D_e}\,\max(Nu_f,\ Nu_n) \]</div>
         <div class="gd-eq"><span class="gd-eq-l">Partly buried, shared round the girth</span> \[ \frac{1}{R} = \pi D_e \left[ \frac{\theta}{\pi}\,\frac{1}{1/U_j + 1/h} + \left(1 - \frac{\theta}{\pi}\right) U_s \right] \] <small>\(R\) from inside the jacket to the sea, and \(\theta = \arccos H\)</small></div>
