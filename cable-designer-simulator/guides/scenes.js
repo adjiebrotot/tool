@@ -213,6 +213,7 @@ export const SCENES = [
       await S.focus('#cdsExport', { pad: 260 }); await S.click('#cdsExport', { after: 900 });
       await S.moveTo('[data-export="png"]', { ms: 500 }); await S.wait(1500);
       S.mark('Save the figures'); await S.moveTo('[data-export="csv"]', { ms: 500 }); await S.wait(1000); await S.moveTo('[data-export="field"]', { ms: 400 }); await S.wait(1300);
+      S.mark('Get the study'); await S.moveTo('#cdsRepStudy', { ms: 500 }); await S.wait(1800);
       S.mark('Save the design'); await S.key('Escape', { after: 400 }); await S.moveTo('#cdsSave', { ms: 500 }); await S.wait(2200);
     },
   },
