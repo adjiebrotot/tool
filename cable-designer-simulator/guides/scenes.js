@@ -150,7 +150,7 @@ export const SCENES = [
   {
     name: 'read',
     async run(S) {
-      await load(S, 'trefoil132', { sim: true, view: 'lay' }); const c = S.win.CDS;
+      await load(S, 'trefoil132', { sim: true, view: 'lay' }); const c = S.win.CDS; c.opt.ef = 'E';
       S.begin(); S.mark('Thermal');
       await S.click(view('T'), { after: 1400 });
       await S.click('#cdsViewbar label:has([data-opt="flow"])', { after: 1800 });
@@ -160,7 +160,7 @@ export const SCENES = [
       S.mark('Electric');
       await S.click(view('E'), { after: 500 }); c.stage.zoomTo(c.P[0]); await park(S); await S.wait(2400);
       S.mark('Losses');
-      await S.click(view('J'), { after: 2800 });
+      await S.click('#cdsViewbar [data-val="J"]', { after: 2800 });
       c.stage.fit(); await S.wait(700);
     },
   },
