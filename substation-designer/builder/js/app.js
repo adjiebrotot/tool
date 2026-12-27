@@ -1195,11 +1195,35 @@ app.reorder = function (o) {
 // The diagram as a new order would leave it, for the preview while a bay or a symbol is dragged
 app.previewOrder = o => o ? sldPreview(o, (d, t) => ({ id: SL.applyOrder(d, t), text: t.text })) : null;
 
+/* Plant moved on the diagram: its place there (item.sldAt, sld.js), nothing of the plan. m: what the
+   diagram says of where it stands (hit.moves), at: how far from its own place, [0, 0] back in it. */
+app.sldMoveOf = id => { const H = sldHit(); return (H && H.moves.find(m => m.id === id)) || null; };
+function setSldAt(it, by, at) {
+  const [x, y] = at.map(v => Math.round(v * 10) / 10 + 0);
+  if (x || y) it.sldAt = { x, y, by }; else delete it.sldAt;
+  return it;
+}
+let mvPv = { key: '', res: null };
+app.previewSldMove = function (m, at) {
+  app.settle();
+  const key = app.rev + '|' + m.id + '|' + at;
+  if (mvPv.key === key) return mvPv.res;
+  const d = Object.assign({}, app.d, { items: app.d.items.map(i => i.id === m.id ? setSldAt(Object.assign({}, i), m.by, at) : i) });
+  // (what earths it goes with it)
+  const it = d.items.find(i => i.id === m.id), et = it && d.items.find(i => i.id === it.et), ids = [it, et].filter(Boolean).flatMap(i => [i.id, i.ner, i.nerM]).filter(Boolean);
+  return (mvPv = { key, res: { S: app.S, d, id: m.id, ids } }).res;
+};
+app.sldMove = function (m, at, opts) {
+  app.commit('Move ' + app.nameOf(m.id) + ' on the SLD', d => { const it = d.items.find(i => i.id === m.id); if (it) setSldAt(it, m.by, at); }, Object.assign({ style: true }, opts));
+};
+app.sldReset = id => app.commit('Reset ' + app.nameOf(id) + ' on the SLD', d => { const it = d.items.find(i => i.id === id); if (it) delete it.sldAt; }, { style: true });
+
 /* ---- Arrange: the plan laid out from the single line diagram (arrange.js) ----
    What the diagram does not draw is asked first (ui/works.js) and only what is picked goes in. A site
    laid out whole and not changed since can be asked again: it is laid out anew from what it was. */
 let whole = null;   // the last site laid out whole: { was: the design before it, from and to: its keys before and after, rev, works }
-const planKey = d => JSON.stringify(Object.assign(normalise(clone(d)), { draw: 0, meta: 0 }));
+// (where plant was moved to on the diagram is none of the plan's)
+const planKey = d => { const c = normalise(clone(d)); for (const i of c.items) delete i.sldAt; return JSON.stringify(Object.assign(c, { draw: 0, meta: 0 })); };
 const laidWhole = () => !!whole && !arrDue() && planKey(app.d) === whole.to;
 const arrDue = () => SL.staleCount(app.d) > 0 || isFresh(app.d);
 app.arrange = function () {
@@ -1217,9 +1241,10 @@ app.layOut = function (works, again = false) {
   let rep = null;
   app.commit('Arrange the plan', d => {
     if (again) {
-      const { draw, meta } = d;
+      const { draw, meta } = d, moved = new Map(d.items.map(i => [i.id, i.sldAt]));
       for (const k of Object.keys(d)) delete d[k];
       Object.assign(d, normalise(JSON.parse(was)), { draw, meta });
+      for (const i of d.items) { const at = moved.get(i.id); if (at) i.sldAt = at; else delete i.sldAt; }
     }
     rep = arrange(d, works);
   }, { force: true, fit: true, track: false });
@@ -1335,6 +1360,14 @@ function nudge(dx, dy, big) {
   if (f.kind === 'el') {
     const s = (big ? 10 : 1) * app.snapEl() * (dx || dy);
     app.commit('Move ' + (f.el.desig || 'equipment'), d => { const g = findAny(d, f.el.id); g.el.x = Math.round((g.el.x + s) * 100) / 100; }, { merge: 'n' + f.el.id });
+    return true;
+  }
+  // (on the diagram, where it stands on the diagram)
+  if (app.view === 'sld' && f.kind === 'item') {
+    const m = app.sldMoveOf(f.item.id), s = big ? 10 : 1;
+    if (!m) return false;
+    const to = (v, a, b) => Math.min(Math.max(v, a), b);
+    app.sldMove(m, [to(m.dx + dx * s, m.lim[0], m.lim[2]), to(m.dy - dy * s, m.lim[1], m.lim[3])], { merge: 'ns' + m.id });
     return true;
   }
   const st = (big ? 10 : 1) * app.snapItem();

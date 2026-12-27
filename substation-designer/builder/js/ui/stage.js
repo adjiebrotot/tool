@@ -357,7 +357,9 @@ export function createStage(app, host) {
     if (kind === 'sld') {
       if (f.kind === 'bay' && !f.bay.inline) return { f, kind: 'sldbay', ids: [o, ...f.bay.eq.map(e => e.id)] };
       if (f.kind === 'el' && !f.el.bus && !f.el.link) return { f, kind: 'sldel', ids: [o] };
-      return null;
+      // Plant stands where the reader puts it, its wires after it
+      const mv = f.kind === 'item' ? app.sldMoveOf(o) : null;
+      return mv ? { f, kind: 'sldmove', ids: [o], mv } : null;
     }
     // A switchboard's panels stand in their line-up: a drag on any of it moves the whole board
     // (its place in the line-up is a panel's own property)
@@ -420,6 +422,20 @@ export function createStage(app, host) {
 
   // The model move a drag stands for, from the pointer's paper delta.
   function dragDelta(D, p0, p1) {
+    if (D.kind === 'sldmove') {
+      const m = D.mv, near = Math.min(5, 7 / cam.z / map.k), to = (v, i) => Math.min(Math.max(v, m.lim[i]), m.lim[i + 2]);
+      let x = m.dx + (p1[0] - p0[0]) / map.k, y = m.dy + (p1[1] - p0[1]) / map.k;
+      const g = [];
+      if (!mods.alt) {
+        // (into line with its own place, or with what it feeds)
+        const v = [0, m.inline].filter(q => q != null && Math.abs(q - x) < near).sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
+        x = v != null ? v : Math.round(x); y = Math.abs(y) < near ? 0 : Math.round(y);
+        if (v != null && y) g.push([[m.x + x, m.y], [m.x + x, m.y + y]]);
+        if (!y && x) g.push([[m.x, m.y], [m.x + x, m.y]]);
+      }
+      x = to(x, 0); y = to(y, 1);
+      return { at: [x, y], px: 0, py: 0, guides: g, label: x || y ? '' : 'Its own place' };
+    }
     // (on the single line diagram a drag is a place in the order, not a distance)
     if (D.kind === 'sldbay' || D.kind === 'sldel') {
       const m = map.toModel(p1[0], p1[1]), bay = D.kind === 'sldbay';
@@ -518,6 +534,8 @@ export function createStage(app, host) {
       });
     } else if (D.kind === 'gate') {
       app.moveGate(r.g);
+    } else if (D.kind === 'sldmove') {
+      if (r.at[0] !== D.mv.dx || r.at[1] !== D.mv.dy) app.sldMove(D.mv, r.at);
     } else if (D.kind === 'sldbay' || D.kind === 'sldel') {
       if (r.order) app.reorder(r.order);
     } else if (D.kind === 'bay') {
@@ -745,7 +763,8 @@ export function createStage(app, host) {
       gest.moved = true;
       if (!gest.pan) {
         // (a pinned thing does not follow the pointer: its pin says why)
-        const pin = pinOf(app.d, gest.o);
+        // (what is pinned is its place on the site, not on the diagram)
+        const pin = map.kind === 'sld' && app.sldMoveOf(gest.o) ? null : pinOf(app.d, gest.o);
         if (pin) app.toast(app.nameOf(gest.o) + (pin === 'own' ? ' is pinned.' : ' is pinned with its ' + (pin === 'bay' ? 'bay' : 'switchyard') + '.') + ' Take the pin off in Properties to move it.', 'warn');
         gest.D = pin ? null : dragPlan(gest.o);
         if (!gest.D) gest.pan = true;
@@ -769,6 +788,7 @@ export function createStage(app, host) {
     let g = '';
     // (on the single line diagram: the diagram as the new order would leave it)
     if (gest.D.kind === 'sldbay' || gest.D.kind === 'sldel') { const pv = app.previewOrder(r.order); g += pv && pv.warn == null ? sldPreview(pv) : sldPreview(null); }
+    else if (gest.D.kind === 'sldmove') g += sldPreview(app.previewSldMove(gest.D.mv, r.at));
     else if (r.svg) { for (const n of idx.get(gest.D.ids[0]) || []) n.classList.add('is-ghosted', 'is-drag'); g += r.svg; }
     else preview(gest.D, r.px, r.py);
     if (r.label) g += tipAt(e, r.label);
@@ -920,7 +940,7 @@ export function createStage(app, host) {
       return;
     }
     if (G.D && G.r) {
-      const sld = G.D.kind === 'sldbay' || G.D.kind === 'sldel', rev = app.rev;
+      const sld = G.D.kind.startsWith('sld'), rev = app.rev;
       if (!sld) ghost(net ? netPv.g : '');
       land(() => commitDrag(G.D, G.r), () => { if (net) clearNetPreview(); ghost(''); sldPreview(null); });
       if (!app.busy() && app.rev === rev) render();   // no commit to clear the drag preview

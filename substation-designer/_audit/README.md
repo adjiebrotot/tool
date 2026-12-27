@@ -101,6 +101,12 @@ reader's pick (`builder/js/ui/works.js`): with none picked nothing but the diagr
 fence is laid out, each picked alone adds only itself, and an existing plan is offered only kiosks for
 its new bays.
 
+Run `node substation-designer/_audit/sldmove.mjs` (no browser, about two minutes; `0/4` to
+`3/4` run a quarter each) after a change to how the single line diagram is drawn (`builder/js/sld.js`):
+every piece of plant is moved on it (`item.sldAt`) and must keep its symbol and words together, with
+conductors that stay square and join what they joined, nothing else on the diagram changed. It also
+puts transformers with their resistors side by side and finds no words over others.
+
 Run `node substation-designer/_audit/plant.mjs [template ...] [type ...]` (no browser, about a minute a
 template) after a change to a piece of plant's size, to where a new bay goes, or to what the refit and Arrange
 do with it: each type of plant (transformers, reactor, capacitor and filter banks, STATCOM, synchronous
@@ -219,7 +225,9 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   runs, `--3d` takes the 3D view in. Requires Playwright and the static server; about 30 seconds a
   design.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
-  one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2. Requires Playwright
+  one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2, one set of handles on
+  what is selected after each zoom, and plant dragged on the diagram (let go where the pointer is,
+  undone, kept over a visit, put back from Properties). Requires Playwright
   on the Node module path. Set `CHROMIUM_PATH` to use a system Chromium. Pass `--3d` to also exercise
   WebGL zoom, geometry reuse during an edit and undo, and PNG capture. Requires Three.js for that mode.
 

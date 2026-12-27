@@ -656,7 +656,9 @@ export function createInspector(app, host) {
     wrap.appendChild(crumbs([]));
     wrap.appendChild(head(it.type, defn.group, it.desig + ', ' + (defn.short || defn.name), defn.name, it.type === 'gate' ? 'Arrow keys nudge it along the fence (Shift for ten steps), R turns its swing round.' : 'Arrow keys nudge it (Shift for ten steps), R turns it.'));
     const on = it.type === 'gate' ? gateTo(app.d, it.id, [it.x, it.y], true) : null;
-    wrap.appendChild(group('Placement',
+    // (one moved on the diagram can go back to where the diagram puts it)
+    const back = it.sldAt ? h('button', { type: 'button', class: 'sdb-link', text: '↺ Reset on the SLD', onclick: () => app.sldReset(it.id) }) : null;
+    wrap.appendChild(group(back ? h('div', { class: 'group-title' }, 'Placement', back) : 'Placement',
       text({ label: 'Designation', value: it.desig, onChange: v => set('Rename ' + it.desig, i => { i.desig = v; }) }),
       on ? h('p', { class: 'field-sub', text: on.label }) : null,
       two(num({ label: 'East', unit: 'm', value: R3(it.x + E0), min: E0 - 5000, max: E0 + 5000, step: 0.5, onChange: v => set('Move ' + it.desig, i => { i.x = R3((v || 0) - E0); }) }),
