@@ -8,6 +8,7 @@ import { Thermal, airFilm, waterFilm } from './thermal.js';
 import { compile, check, fillDoc, cableName } from './build.js';
 import { rsolve } from './sparse.js';
 import { armour3 } from './iec60287.js';
+import { sheetFilm } from './support.js';
 
 const TAU = 2 * Math.PI, EPS0 = 8.854187817e-12;
 
@@ -50,13 +51,14 @@ export class Section {
 
   /* Which edge of the mesh is a surface of what. */
   surfaces() {
-    const { F, C } = this, { regs, P, doc, cav, amb } = C, s = doc.scene, E = F.edge, X = F.X, groups = new Map(), fixed = new Map(), far = [], surf = P.map(() => []);
+    const { F, C } = this, { regs, doms, P, doc, cav, amb } = C, s = doc.scene, E = F.edge, X = F.X, groups = new Map(), fixed = new Map(), far = [], surf = P.map(() => []);
     for (let i = 0; i < E.a.length; i++) {
       const a = regs[F.r[E.el[i]]], b = E.er[i] < 0 ? null : regs[F.r[E.er[i]]];
       const ka = a.obj === 'cable' ? a.cab : -1, kb = b && b.obj === 'cable' ? b.cab : -1; if (ka !== kb) { if (ka >= 0) surf[ka].push(i); if (kb >= 0) surf[kb].push(i); }
       if (a.th === (b ? b.th : false)) { if (!b && a.th) far.push(i); continue; }
       if (!b) { far.push(i); continue; }
       const solid = a.th ? a : b, gas = a.th ? b : a, nd = [E.a[i], E.b[i], F.np + i], round = solid.obj === 'cable' || (solid.obj === 'duct' && cav[gas.cav]?.id !== solid.id) || solid.obj === 'heat' || solid.obj === 'ecc';
+      if (solid.obj === 'sup') { const key = 'sup' + solid.tie, d = doms[solid.dom]; if (!groups.has(key)) groups.set(key, { kind: 'sheet', tie: solid.tie, w: d.w, up: s.mount === 'free', open: s.mount === 'perf', h: 6, rise: 0, edges: [] }); groups.get(key).edges.push(i); continue; }
       if (gas.cav === undefined && !round) { if (s.surf === 'conv' && s.type !== 'subsea') { if (!groups.has('g')) groups.set('g', { kind: 'ground', h: s.hSurf, rise: 0, edges: [] }); groups.get('g').edges.push(i); } else nd.forEach(n => fixed.set(n, 0)); continue; }
       const key = (gas.cav ?? 'o') + '|' + (round ? solid.obj + (solid.cab ?? solid.id) : 'wall');
       if (!groups.has(key)) {
@@ -97,6 +99,8 @@ export class Section {
         for (const a of arms) w.push({ k: [a] }); for (const m of mine) w.push({ k: [m] });
       }
     });
+    // the two rails of a ladder are one conductor, joined at every rung
+    const rails = new Map(); doms.forEach((d, i) => { if (d.obj === 'sup' && at.has(i)) { if (!rails.has(d.tie)) rails.set(d.tie, []); rails.get(d.tie).push(at.get(i)); } }); for (const k of rails.values()) w.push({ k });
     const used = new Set([...w.flatMap(g => g.k), ...cross.flatMap(c => c.sets.flat())]); ac.forEach((_, i) => { if (!used.has(i)) w.push({ k: [i] }); });
     // metal that belongs to no circuit warms with the nearest one that carries current
     this.owner = doms.map(d => { if (d.cir !== undefined) return d.cir; const o = this.F.centre(d.els[0]); let m = Infinity, b = 0; for (const k of P) if (this.on[k.ci]) { const q = Math.hypot(k.x - o[0], -k.d - o[1]); if (q < m) { m = q; b = k.ci; } } return b; });
@@ -139,7 +143,8 @@ export class Section {
     const { doc, amb, cav } = this.C, s = doc.scene; let live = false;
     for (const f of this.films) {
       const g = f.cav !== undefined && cav[f.cav].gas; if (g && g.De) { live = true; const T4 = g.U / (1 + 0.1 * (g.V + g.Y * (this.airT?.[f.cav] ?? 60)) * g.De); f.h = 2 / (T4 * Math.PI * (f.kind === 'round' ? f.De * g.n : g.Di)); continue; }
-      if (f.kind !== 'round') continue;
+      if (f.kind === 'sheet') { live = true; f.h = sheetFilm(f, f.Ts ?? amb + 10, amb, s.wind); continue; } if (f.kind !== 'round') continue;
+      if (f.cab !== null && this.C.P[f.cab].onTray !== null) { const t = this.films.find(q => q.kind === 'sheet' && q.tie === this.C.P[f.cab].onTray); if (t && t.Ts) f.rise += (f.rise ? 0.7 : 1) * ((t.Ts - amb) / 2 - f.rise); }   // half of it faces the sheet, whose heat swings with the current it allows
       live = true; const Ta = f.cav === undefined ? amb + f.rise : this.airT?.[f.cav] ?? amb + 15, Ts = f.Ts ?? Ta + 20;
       f.h = s.type === 'subsea' && f.cav === undefined ? waterFilm(f.De, s.water, Ts - Ta) : airFilm({ row: f.row, De: f.De, dT: Ts - Ta, wind: f.cav === undefined ? s.wind : 0, emis: s.emis, Ts, Ta });
     }
@@ -174,7 +179,7 @@ export class Section {
       const d = nT.map((v, i) => v - this.T[i]); let go = 1; if (any && was && jump === 1 && it > 2) { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { a += d[i] * was[i]; b += was[i] * was[i]; } const q = b ? a / b : 0; if (q > 0.2 && q < 1) go = Math.min(12, 1 / (1 - q)); } was = d; jump = go;
       const damp = go > 1 ? go : live && it > 6 ? 0.7 : 1; this.moved = dT * go; this.T = this.T.map((v, i) => v + damp * (nT[i] - v)); this.Tf = th.full(u, amb); this.u = u; this.loss = loss.map((v, i) => v * x[this.owner[i]]);
       this.airT = S0.air.map((v, j) => amb + v + S.reduce((s, q, c) => s + x[c] * q.air[j], 0));
-      for (const f of this.films) if (f.kind === 'round') f.Ts = amb + th.meanEdges(f.edges, u, true);
+      for (const f of this.films) if (f.kind === 'round' || f.kind === 'sheet') f.Ts = amb + th.meanEdges(f.edges, u, true);
       I = nI; this.passes = it; last = { I: Math.max(...I), dT };
       if ((dT < tol && dI < 1e-4) || it >= max) { if (it >= max) note = 'unsettled'; break; }
     }

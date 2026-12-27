@@ -1,6 +1,7 @@
 /* Files: the design, the picture of a view, the figures of a run. */
 
 import { ticks } from './field.js';
+import { MOUNT_NAME, SUP_MAT } from './schema.js';
 
 export const slug = t => (t || 'cable-layout').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'cable-layout';
 export function download(blob, name) { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
@@ -13,6 +14,8 @@ export function resultsCSV(d, o) {
   const R = [['Circuit', 'Current (A)', 'Power (MVA or MW)', 'Hottest conductor (°C)', 'Loss (W/m)', 'IEC 60287 current (A)', 'Factor at crossings']]; o.rep.circuits.forEach((c, i) => { if (c) R.push([c.name, c.on ? (o.day ? o.day.I[i] : c.I) : 0, c.S, c.Tc, c.W, o.std?.ok ? o.std.circuits[i].I : null, o.cross ? o.cross.f[i] : null]); });
   R.push([], ['Cable', 'x (m)', 'Depth (m)', 'Current (A)', 'Conductor (°C)', 'Sheath (°C)', 'Jacket (°C)', 'Conductor loss (W/m)', 'Dielectric loss (W/m)', 'Sheath loss (W/m)', 'Armour loss (W/m)', 'AC resistance (ohm/m)', 'Sheath voltage (V/km)', 'Peak electric field (kV/mm)', 'IEC 60287 conductor (°C)']);
   o.rep.cables.forEach((k, i) => R.push([k.name, k.x, k.d, k.I, k.Tc, k.Ts, k.Tj, k.Wc, k.Wd, k.Ws, k.Wa, k.Rac, k.sh.length ? Math.max(...k.sh.map(q => q.E)) : null, o.el[i]?.max || null, o.std?.ok ? o.std.cables[i].Tc : null]));
+  if (o.support?.parts.length) { R.push([], ['Support', 'Loss (W/m)', 'Hottest place (°C)']); for (const p of o.support.parts) R.push([MOUNT_NAME[o.support.mount] + ': ' + p.name, p.Wm, p.T]); }
+  if (o.sup) { R.push([], ['Support', 'Material', ...o.rep.circuits.flatMap(c => c ? [c.name + ' (A)', c.name + ' (°C)'] : []), 'Loss in the support (W/m)']); for (const q of o.sup) R.push([MOUNT_NAME[q.mount], q.mat ? SUP_MAT[q.mat] : null, ...o.rep.circuits.flatMap((c, i) => c ? [q.I?.[i], q.Tc?.[i]] : []), q.W]); }
   if (o.day) { R.push([], ['Hour', ...o.day.T.map(t => o.rep.cables[t.i].name + ' (°C)')]); for (let t = 0; t < o.day.NT; t += o.day.NT / 24) R.push([t * 24 / o.day.NT, ...o.day.T.map(q => q.T[t])]); } if (o.emer) { R.push([], ['Hours of overload', ...o.emer.T.map(t => o.rep.cables[t.i].name + ' (°C)')]); o.emer.t.forEach((t, j) => R.push([t / 3600, ...o.emer.T.map(q => q.T[j])])); }
   if (o.cross) { R.push([], ['Along the route (m)', ...o.cross.cables.map(q => q.name + ' (°C)')]); (o.cross.cables[0]?.z || []).forEach((z, j) => R.push([z, ...o.cross.cables.map(q => q.T[j])])); } download(csv(R), slug(d.name) + '-results.csv');
 }

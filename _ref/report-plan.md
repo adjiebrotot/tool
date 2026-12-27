@@ -512,9 +512,11 @@ layout is solved. The facts and the pictures are worked out in `builder/js/repor
 1. **Executive Summary.** "A 132 kV circuit lies in the ground, 1 m deep. Each of its three cables has a copper conductor of
    630 mm², insulated with XLPE. … The circuit can carry 1,011 A continuously, or 231 MVA. It is stopped there by the conductor
    of phase B, which reaches its limit of 90 °C first. … The formulas of IEC 60287 give 1,010 A." What is asked follows the
-   study: an ampacity, the temperatures of a given load, a day, an overload or a short circuit. A crossing gets a paragraph.
+   study: an ampacity, the temperatures of a given load, a day, an overload, a short circuit or the supports of open air set
+   side by side. A crossing gets a paragraph, and a support of metal its loss.
 2. **Methodology.** Losses · heat · current rating (only where an ampacity is asked) · the daily cycle, the overload, the short
-   circuit, crossings (each only when it ran) · electric field · IEC 60287, or the published formulas for a cable at sea.
+   circuit, crossings (each only when it ran) · the support, in open air, where it has metal or stops the air · electric field ·
+   IEC 60287, or the published formulas for a cable at sea.
 3. **Assumptions.** Only what this layout rests on: one soil or its dry zone, the ground surface, wind and sun, the water, circuits
    out of service, how a given load, a day, an overload or a fault is read.
 4. **Input Data.** With several designs, a table that sets them side by side, and one each for the data of the AC and the DC
@@ -532,7 +534,7 @@ each goes into a table with one row a circuit. The runs under "Several cable des
 `_ref/report-check/cable-study-report.mjs` hold it to that, up to all 19 designs in one layout.
 
 Sources: IEC 60287-1-1 and 2-1 where their formulas are used, 60287-3-3 with a crossing, 60853-2 with an overload, 60949 with
-a fault, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
+a fault, 60364-5-52 with a solid tray or the supports compared, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
 A run may lack: the standard (a tunnel, a cable that lies on the seabed), an ampacity (loads given), any current at all (a
 circuit over its limit without a load), a metal screen, a magnetic field above the ground (in air).
 

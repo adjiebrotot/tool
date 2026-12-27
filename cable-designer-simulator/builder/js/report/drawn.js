@@ -7,6 +7,7 @@ import { ticks } from '../field.js';
 import { SERIES } from '../charts.js';
 import { faces, picture } from '../project.js';
 import { formation } from '../engine/build.js';
+import { withStand } from '../stand.js';
 import { layers } from '../engine/cable.js';
 import { esc } from '../dom.js';
 
@@ -23,7 +24,7 @@ export function boundsOf(d, P) {
   const b = [Infinity, Infinity, -Infinity, -Infinity], s = d.scene, add = (x, z, rx, ry = rx) => { b[0] = Math.min(b[0], x - rx); b[1] = Math.min(b[1], z - ry); b[2] = Math.max(b[2], x + rx); b[3] = Math.max(b[3], z + ry); };
   P.forEach(k => add(k.x, k.d, k.De / 2)); d.parts.forEach(p => { if (p.type !== 'probe' && p.type !== 'line') add(p.x, p.d, Math.max((p.w || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03), Math.max((p.h || 0) / 2, (p.do || p.dia || 0) / 2000, 0.03)); });
   if (s.type === 'tunnel') add(s.tun.x, s.tun.d, s.tun.w / 2 + s.tun.wall, (s.tun.shape === 'rect' ? s.tun.h : s.tun.w) / 2 + s.tun.wall);
-  if (s.type === 'buried' && b[1] < 6) b[1] = Math.min(b[1], -0.12); if (s.type === 'subsea' && b[1] < 6) { b[1] = Math.min(b[1], -0.3); b[3] = Math.max(b[3], 0.15); } return b;
+  if (s.type === 'buried' && b[1] < 6) b[1] = Math.min(b[1], -0.12); if (s.type === 'subsea' && b[1] < 6) { b[1] = Math.min(b[1], -0.3); b[3] = Math.max(b[3], 0.15); } return withStand(b, d, P, q => viewOf(q).V.s, 14);
 }
 /* The view that holds them, w px wide and no taller than most. */
 export function viewOf(b, w = W, low = 270, most = 420, pad = 1.4) {

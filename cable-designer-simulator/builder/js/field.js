@@ -66,6 +66,14 @@ export class Field {
     const N = [a * (2 * a - 1), b * (2 * b - 1), c * (2 * c - 1), 4 * a * b, 4 * b * c, 4 * c * a]; let s = 0; for (let i = 0; i < 6; i++) s += N[i] * d.a[T[6 * e + i]]; return Number.isNaN(s) ? null : s;
   }
   at(kind, x, y, hour) { return this.read(kind, this.find(x, y), hour); }
+  /* The magnetic field of the balanced currents out in open air, also past the edge of the mesh, T rms: there
+     A = sum r^-n (a cos nt + b sin nt), from its values on the outer circle. Null too near the cables for that. */
+  far(x, y) {
+    const { X, np, geo } = this.m, f = this.f, u = [f.ar, f.aj, f.ad].filter(Boolean); if (!u.length) return null; const N = 6;
+    const c = this.harm ||= (() => { const l = []; for (let i = 0; i < np; i++) { const a = X[2 * i] - geo.cx, b = X[2 * i + 1] - geo.cy; if (Math.hypot(a, b) > geo.R * (1 - 1e-5)) l.push([Math.atan2(b, a), i]); } l.sort((p, q) => p[0] - q[0]); return u.map(v => Array.from({ length: N }, (_, n) => { let a = 0, b = 0; l.forEach(([t, i], j) => { const w = ((l[(j + 1) % l.length][0] - l[(j + l.length - 1) % l.length][0] + 4 * Math.PI) % (2 * Math.PI)) / 2; a += v[i] * Math.cos((n + 1) * t) * w; b += v[i] * Math.sin((n + 1) * t) * w; }); return [a / Math.PI, b / Math.PI]; })); })();
+    const r = Math.hypot(x - geo.cx, y - geo.cy), t = Math.atan2(y - geo.cy, x - geo.cx); if (r < 0.4 * geo.R) return null; let s = 0;
+    for (const h of c) { let br = 0, bt = 0; h.forEach(([a, b], n) => { const k = n + 1, q = k / r * (geo.R / r) ** k, C = Math.cos(k * t), S = Math.sin(k * t); br += q * (b * C - a * S); bt += q * (a * C + b * S); }); s += br * br + bt * bt; } return Math.sqrt(s);
+  }
   /* Where a quantity exists: a field in insulation, a current in metal. */
   live(kind, e) { if (kind === 'B' || kind === 'T') return true; const l = this.lives ??= {}; if (!l[kind]) { const a = kind === 'J' ? this.f.J : this.f.E, u = l[kind] = new Uint8Array(this.m.nt); if (kind === 'V') { for (let i = 0; i < u.length; i++) u[i] = this.live('E', i); } else for (let i = 0; i < u.length; i++) u[i] = a[3 * i] || a[3 * i + 1] || a[3 * i + 2] ? 1 : 0; } return !!l[kind][e]; }
 
@@ -155,3 +163,10 @@ export function ticks(sc) {
   const want = Math.min(6, sc.n), j = Math.max(1, Math.round(sc.n / want)), out = []; for (let i = 0; i <= sc.n; i += j) out.push([i / sc.n, short(sc.lo + i * sc.step)]); return out;
 }
 export const short = v => v === 0 ? '0' : Math.abs(v) >= 1e6 ? +(v / 1e6).toPrecision(3) + 'M' : Math.abs(v) >= 1e4 ? +(v / 1e3).toPrecision(3) + 'k' : String(+v.toPrecision(3));
+/* The field where people stand, on a line across the route: { y, X, B in µT, top, mid, half, most: how high the line can
+   go } or null. In open air only under cables that leave the room to stand. */
+export function groundLine(app) {
+  const o = app.res.out, P = app.P, air = app.d.scene.type === 'air'; if (!o.f.ar && !o.f.ad) return null; const low = air ? Math.min(...P.map(k => -k.d - k.De / 2)) : 0; if (air && low < 1.5) return null;
+  const most = air ? Math.min(20, Math.floor((low - 0.5) * 2) / 2) : 20, y = Math.min(app.opt.zp, most), xs = P.map(k => k.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, half = Math.max(10, (Math.max(...xs) - Math.min(...xs)) * 1.5), X = Array.from({ length: 121 }, (_, i) => mid - half + i * half / 60);
+  const B = X.map(x => { const far = air ? app.field.far(x, y) : null; return far !== null ? far * 1e6 : app.field.at('B', x, y) ?? NaN; }), top = Math.max(...B.filter(Number.isFinite)); return top >= 0 ? { y, X, B, top, mid, half, most } : null;
+}

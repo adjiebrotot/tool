@@ -9,9 +9,10 @@ import { airRow, waterFilm } from './thermal.js';
 import { outside, extra } from './seabed.js';
 import { rsolve } from './sparse.js';
 import { inPoly } from './mesh.js';
+import { metal } from './support.js';
 
 const TAU = 2 * Math.PI, ln = Math.log, sq = v => v * v;
-const AIRT = { one: [0.21, 3.94, 0.60], h2: [0.21, 2.35, 0.50], tre: [0.96, 1.25, 0.20], h3: [0.62, 1.95, 0.25], v2: [1.42, 0.86, 0.25], v2s: [0.75, 2.80, 0.30], v3: [1.61, 0.42, 0.20], v3s: [1.31, 2.00, 0.20], wall1: [1.69, 0.63, 0.25], wallt: [0.94, 0.79, 0.20] };
+const AIRT = { one: [0.21, 3.94, 0.60], h2: [0.21, 2.35, 0.50], tre: [0.96, 1.25, 0.20], h3: [0.62, 1.95, 0.25], v2: [1.42, 0.86, 0.25], v2s: [0.75, 2.80, 0.30], v3: [1.61, 0.42, 0.20], v3s: [1.31, 2.00, 0.20], wall1: [1.69, 0.63, 0.25], wallt: [0.94, 0.79, 0.20], h2t: [0.17, 1.88, 0.50], h3t: [0.50, 1.56, 0.25] };
 
 /* skin and proximity factors */
 export function yskin(f, R, ks) { const x = Math.sqrt(8 * Math.PI * f / R * 1e-7 * ks); return x <= 2.8 ? x ** 4 / (192 + 0.8 * x ** 4) : x <= 3.8 ? -0.136 - 0.0177 * x + 0.0563 * x * x : 0.354 * x - 0.733; }
@@ -75,7 +76,8 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   if (!P.length) return null; if (s.type === 'tunnel') return { ok: false, why: 'IEC 60287-2-3 covers tunnels. It is not worked out here.' };
   const amb = air ? s.tAir : sea ? s.tSea : s.tSoil, rhoE = sea ? s.rhoSea : s.rho, find_ = find || doc.circuits.map(c => c.load.mode === 'amp');
   if (doc.parts.some(p => p.type === 'plate')) skip.add('the steel or metal plate'); if (D.some(q => DUCT[q.mat]?.metal)) skip.add('loss in the metal duct'); if (s.layers.length && !air) skip.add('the soil layers'); if (s.surf === 'conv' && !air && !sea) skip.add('the film on the ground surface');
-  if (doc.parts.some(p => p.type === 'ecc' && p.bond === 'bonded')) skip.add('current in the earth conductor'); 
+  if (doc.parts.some(p => p.type === 'ecc' && p.bond === 'bonded')) skip.add('current in the earth conductor');
+  if (metal(doc, P).parts.length) skip.add(s.mount === 'free' ? 'the loss in the ladder' : 'the loss in the tray');
   // the thing that touches the sea or the seabed: the cable, or the duct it is in
   const yk = k => k.duct ? D.find(z => z.id === k.duct) : k, size = k => k.duct ? yk(k).do / 1000 : k.De, at = k => sea ? laid(yk(k).d, size(k) / 2) : 'in';
   if (sea && by === 'iec' && P.some(k => at(k) !== 'in')) return { ok: false, why: 'IEC 60287 has no formula for a cable that is not fully buried.' };
@@ -146,7 +148,7 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   const src = doc.parts.filter(p => p.type === 'heat').map(p => { const r = p.dia / 2000, ro = r + p.ins / 1000, u = Math.max(1.0001, p.d / ro), T = rhoE / TAU * ln(u + Math.sqrt(Math.max(0, u * u - 1))) + (p.ins ? p.rhoIns / TAU * ln(ro / r) : 0); return { p, W: p.mode === 'T' ? (p.T - amb) / T : p.W }; });
   if (sea && src.some(({ p }) => laid(p.d, p.dia / 2000 + p.ins / 1000) !== 'in')) skip.add('the heat source on the seabed');
   const ext = Q.map(q => q.open || q.at !== 'in' ? 0 : src.filter(({ p }) => !sea || laid(p.d, p.dia / 2000 + p.ins / 1000) === 'in').reduce((a, { p, W }) => a + W * rhoE / TAU * ln(Math.hypot(q.k.x - p.x, q.k.d + p.d) / Math.hypot(q.k.x - p.x, q.k.d - p.d)), 0));
-  const rows = new Map(); for (const q of Q) if (q.open) { const key = q.tr ? q.tr.id : 'o'; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(q); } for (const l of rows.values()) { const g = l.map(q => ({ x: q.k.x, y: -q.k.d, De: q.k.De })); l.forEach((q, j) => { q.row = airRow(g, j, air && s.mount === 'wall'); }); }
+  const rows = new Map(); for (const q of Q) if (q.open) { const key = q.tr ? q.tr.id : 'o'; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(q); } for (const l of rows.values()) { const g = l.map(q => ({ x: q.k.x, y: -q.k.d, De: q.k.De })); l.forEach((q, j) => { q.row = airRow(g, j, air && s.mount); }); }
   if (s.wind > 0 && Q.some(q => q.open && !q.tr)) skip.add('the wind');
 
   const nc = doc.circuits.length; let I = doc.circuits.map((c, i) => on[i] ? find_[i] ? I0?.[i] || 600 : circuitI(doc, c) : 0), Tc = Q.map(q => q.k.L.p.lim.c), Ts = Q.map((q, i) => Tc[i] - 12), Tj = Q.map(() => amb + 25), out;

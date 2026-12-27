@@ -28,12 +28,12 @@ export function clean(src) {
   });
   d.parts = arr(src.parts).slice(0, 60).filter(p => PART_F[p.type]).map((p, i) => { const o = { type: p.type, name: PART_NAME[p.type] + ' ' + (i + 1), x: 0, d: 1, ...clone(PART[p.type] || (p.type === 'line' ? { w: 4, ang: 0 } : {})) }; held(flat(PART_F[p.type]), p, o, b => ({ c: b, doc: d, scene: d.scene })); o.id = own(p.id, 'p', i); if (p.type === 'fill' && Array.isArray(p.pts) && p.pts.length > 2 && p.pts.length < 40 && p.pts.every(q => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]))) o.pts = p.pts.map(q => [+q[0], +q[1]]); return o; });
   d.crossings = arr(src.crossings).slice(0, 12).map((c, i) => { const o = { name: 'Crossing ' + (i + 1), ...CROSS }; held(flat(CROSS_F), c, o, b => ({ c: b, doc: d, scene: d.scene })); if (!known.includes(String(o.cable))) { o.cable = known[0] || null; if (o.kind === 'circuit' && !o.cable) o.kind = 'heat'; } o.id = own(c.id, 'x', i); return o; });
-  held(flat(STUDY_F), obj(src.study), d.study, () => d.study); held(flat(MESH_F), obj(src.mesh), d.mesh, () => d.mesh); return d;
+  held(flat(STUDY_F), obj(src.study), d.study, () => d.study); held(flat(MESH_F), obj(src.mesh), d.mesh, () => d.mesh); if (d.study.kind === 'sup' && d.scene.type !== 'air') d.study.kind = 'amp'; return d;
 }
 
 /* ---- What a result stands on ---- names, probes and cables not laid are left out */
 export function solveKey(d) {
-  const used = new Set([...d.circuits.map(c => c.cable), ...d.crossings.filter(x => x.on && x.kind === 'circuit').map(x => x.cable)]), s = { ...d.study }, need = { amp: [], cur: [], day: [], emer: ['lf0', 'find', 'over', 'hours'], sc: ['tsc', 'ti', 'tf', 'ts'] }[s.kind] || [];
+  const used = new Set([...d.circuits.map(c => c.cable), ...d.crossings.filter(x => x.on && x.kind === 'circuit').map(x => x.cable)]), s = { ...d.study }, need = { amp: [], cur: [], day: [], emer: ['lf0', 'find', 'over', 'hours'], sc: ['tsc', 'ti', 'tf', 'ts'], sup: [] }[s.kind] || [];
   const strip = o => { const { name, tpl, ...r } = o; return r; }, scene = d.scene, mesh = d.mesh.q === 'custom' ? d.mesh : { ...d.mesh, N: 0, g: 0 };
   return JSON.stringify([d.cables.filter(c => used.has(c.id)).map(strip), d.circuits.map(c => strip(s.kind === 'day' ? c : { ...c, lf: 1, curve: null })), d.parts.filter(p => p.type !== 'probe' && p.type !== 'line').map(strip), d.crossings.map(strip), scene, mesh, s.kind, need.map(k => s[k])]);
 }
@@ -75,14 +75,22 @@ export function ungroup(d, cid) {
   d.circuits.splice(at, 0, ...out); return out.map(q => q.id);
 }
 
+const things = d => [...d.circuits.map(c => ({ get: () => centre(d, c), by: (x, y) => shift(c, x, y) })), ...d.parts.map(p => ({ get: () => [p.x, p.d], by: (x, y) => { p.x += x; p.d = +(p.d + y).toFixed(4); } }))];
 /* ---- Moving between scenes ---- heights in open air are negative depths, and a tunnel takes its cables in */
 export function toScene(d, type) {
-  const from = d.scene.type; if (from === type) return; d.scene.type = type; const all = [...d.circuits.map(c => ({ get: () => centre(d, c), by: (x, y) => shift(c, x, y) })), ...d.parts.map(p => ({ get: () => [p.x, p.d], by: (x, y) => { p.x += x; p.d = +(p.d + y).toFixed(4); } }))];
+  const from = d.scene.type; if (from === type) return; d.scene.type = type; if (type !== 'air' && d.study.kind === 'sup') d.study.kind = 'amp'; const all = things(d);
   if (!all.length) return; const at = all.map(o => o.get()), mx = at.reduce((s, p) => s + p[0], 0) / at.length, my = at.reduce((s, p) => s + p[1], 0) / at.length, move = (x, y) => all.forEach(o => o.by(x, y));
   if (type === 'tunnel') move(d.scene.tun.x - mx, d.scene.tun.d - my); else if (from === 'tunnel') move(0, (type === 'air' ? -1 : 1) - my); else if (type === 'air' && my > (from === 'subsea' ? -0.3 : 0)) move(0, -my - 1); else if (from === 'air' && my < 0 || from === 'subsea' && type === 'buried' && my < 0.3) move(0, 1 - my);
 }
+/* Another support in open air. A pole or a tower takes what lies near the ground up to its arms, and what it took up
+   comes back down when it goes. */
+const LIFT = { pole: 7, tower: 12 };
+export function toMount(d, mount) {
+  const was = LIFT[d.scene.mount]; if (mount === d.scene.mount) return; d.scene.mount = mount; d.scene.sup.span = null; if (mount === 'tower' && d.scene.sup.mat === 'grp') d.scene.sup.mat = 'steel'; const all = things(d); if (d.scene.type !== 'air' || !all.length) return; const low = Math.min(...all.map(o => -o.get()[1])), up = LIFT[mount], to = up ? low < 4.5 || Math.abs(low - was) < 1e-3 ? up : null : Math.abs(low - was) < 1e-3 ? 1 : null;
+  if (to !== null) all.forEach(o => o.by(0, low - to));
+}
 /* A spot clear of what is there, at the usual depth. */
 export function spare(d, wide = 0.3) {
-  const P = place(d), s = d.scene, base = s.type === 'air' ? -1 : s.type === 'tunnel' ? s.tun.d : 1; if (!P.length && !d.parts.length) return [s.type === 'tunnel' ? s.tun.x : 0, base];
+  const P = place(d), s = d.scene, base = s.type === 'air' ? -(LIFT[s.mount] || 1) : s.type === 'tunnel' ? s.tun.d : 1; if (!P.length && !d.parts.length) return [s.type === 'tunnel' ? s.tun.x : 0, base];
   const r = Math.max(...P.map(k => k.x + k.De / 2), ...d.parts.map(p => p.x + Math.max(p.w || 0, (p.do || p.dia || 0) / 1000) / 2), -1e9); return [+(r + 0.25 + wide / 2).toFixed(2), P.length ? +P[P.length - 1].d.toFixed(2) : base];
 }

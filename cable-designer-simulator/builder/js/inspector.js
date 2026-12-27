@@ -1,7 +1,7 @@
 /* The right panel: Properties of what is picked, the Scene, and the Simulation. */
 
 import { h, rows, group, fold, iconBtn, num, seg, fmt } from './dom.js';
-import { CIRCUIT_F, PART_F, PART_NAME, CROSS_F, SCENE_F, STUDY_F, MESH_F, LAYER, partStd, get, set } from './schema.js';
+import { CIRCUIT_F, PART_F, PART_NAME, CROSS_F, SCENE_F, STUDY_F, MESH_F, LAYER, partStd, supStd, get, set } from './schema.js';
 import { dayCurve } from './engine/studies.js';
 import { thumb } from './section.js';
 import * as M from './model.js';
@@ -44,12 +44,12 @@ export function createInspector(app, el) {
     if (M.isEmpty(app.d)) return [h('div', { class: 'cds-empty', text: 'Nothing laid yet. Take a cable from the left, or start from a ready layout.' }), h('div', { class: 'cds-insp-acts' }, h('button', { type: 'button', class: 'btn-primary', text: 'Quick start', onclick: () => app.openStart() }))]; return [head('In this design'), list()];
   }
   function scene() {
-    const s = app.d.scene, out = SCENE_F.map(([title, F, show], i) => { if (show && !show(s)) return null; const r = rows(F, { ctx: s, get: k => get(s, k), set: (k, v) => app.edit(d => { if (k === 'type') { M.toScene(d, v); app.refit = true; } else set(d.scene, k, v); }, 'Scene') }); return r.length ? (i < 3 || title === 'Tunnel' || s.type === 'air' ? group(title || null, ...r) : fold('sc' + title, title, { open: true }, ...r)) : null; });
+    const s = app.d.scene, out = SCENE_F.map(([title, F, show], i) => { if (show && !show(s)) return null; const r = rows(F, { ctx: s, get: k => get(s, k), std: k => supStd(s, k), set: (k, v) => app.edit(d => { if (k === 'type') { M.toScene(d, v); app.refit = true; } else if (k === 'mount') { M.toMount(d, v); app.refit = true; } else set(d.scene, k, v); }, 'Scene') }); return r.length ? (i < 3 || title === 'Tunnel' || s.type === 'air' ? group(title || null, ...r) : fold('sc' + title, title, { open: true }, ...r)) : null; });
     if (s.type === 'buried' || s.type === 'tunnel') { const L = [...s.layers].sort((a, b) => a.d - b.d); out.splice(3, 0, fold('layers', 'Soil layers', { sum: L.length ? String(L.length) : 'None', open: L.length > 0 }, ...L.map((l, i) => group(h('div', { class: 'group-title' }, h('span', { text: 'Layer ' + (i + 1) }), h('span', { style: 'margin-left:auto' }), iconBtn('trash', 'Remove this layer', () => app.edit(d => { d.scene.layers = L.filter(q => q !== l); }, 'Soil layer'))), ...rows(LAYER.map(f => ({ ...f, k: 'layers.' + i + '.' + f.k })), { ctx: s, get: k => l[k.split('.')[2]], set: (k, v) => app.edit(d => { const q = d.scene.layers.sort((a, b) => a.d - b.d); q[i][k.split('.')[2]] = v; q.sort((a, b) => a.d - b.d); }, 'Soil layer') }))), L.length < 8 ? h('button', { type: 'button', class: 'cds-link', text: '+ Add a layer', onclick: () => app.edit(d => { const q = d.scene.layers; q.push({ d: +((q.length ? Math.max(...q.map(z => z.d)) : 0) + 0.6).toFixed(2), rho: d.scene.rho }); }, 'Soil layer') }) : null)); }
     return out;
   }
   function sim() {
-    const d = app.d, st = k => { const c = d.cables.find(q => d.circuits.some(z => z.cable === q.id)); return { ti: c?.lim.c ?? 90, tf: c?.lim.sc ?? 250, ts: (d.study.ti ?? c?.lim.c ?? 90) - 15 }[k]; }, out = STUDY_F.map(([t, F, show]) => show && !show(d.study) ? null : group(t || null, ...rows(F, { ctx: d.study, get: k => get(d.study, k), std: st, set: (k, v) => app.edit(z => set(z.study, k, v), 'Study') })));
+    const d = app.d, st = k => { const c = d.cables.find(q => d.circuits.some(z => z.cable === q.id)); return { ti: c?.lim.c ?? 90, tf: c?.lim.sc ?? 250, ts: (d.study.ti ?? c?.lim.c ?? 90) - 15 }[k]; }, out = STUDY_F.map(([t, F, show]) => show && !show(d.study) ? null : group(t || null, ...rows(d.scene.type === 'air' ? F : F.map(f => f.k === 'kind' ? { ...f, o: f.o.filter(q => q[0] !== 'sup') } : f), { ctx: d.study, get: k => get(d.study, k), std: st, set: (k, v) => app.edit(z => set(z.study, k, v), 'Study') })));
     if (d.study.kind === 'day') out.push(group('Daily load', d.circuits.length ? h('div', { style: 'padding-bottom:6px' }, d.circuits.map(c => h('button', { type: 'button', class: 'cds-list-item', onclick: () => app.select({ kind: 'circuit', id: c.id }) }, h('span', { text: c.name }), h('span', { text: c.curve ? 'Every hour' : 'Load factor ' + fmt(c.lf) })))) : h('div', { class: 'field-sub', text: 'Lay a circuit first.' })));
     const F = app.findings; if (F.length) out.push(group('To fix or to know', ...F.map(app.findingRow)));
     out.push(fold('mesh', 'Mesh and solver', { sum: { coarse: 'Coarse', medium: 'Medium', fine: 'Fine', custom: 'Custom' }[d.mesh.q] }, ...MESH_F.flatMap(([, Q]) => rows(Q, { ctx: d.mesh, get: k => get(d.mesh, k), set: (k, v) => app.edit(z => set(z.mesh, k, v), 'Mesh') }))));

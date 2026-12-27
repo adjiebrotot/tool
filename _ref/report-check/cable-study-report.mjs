@@ -36,7 +36,7 @@ export default {
   engine: /browser|canvas|click|button|GitHub|JavaScript|CDS|\bmesh|\bnodes?\b|triangle|tolerance|solver|\bpass(es)? of\b/i,
   cites: {
     flat132: ['IEC 60287-1-1:2023[^]*IEC 60228', '60853|60949|3-3|Morud|Cableizer'], 'its own resistance': ['IEC 60287-1-1', 'IEC 60228'], tunnel400: ['IEC 60287', '60853|60949|3-3|Morud'], crossing: ['3-3:2007', '60853|60949'],
-    array66: ['Morud[^]*Cableizer', '60853|60949'], 'an overload how long': ['IEC 60853-2', '60949'], 'a fault two designs': ['IEC 60949', '60853'],
+    array66: ['Morud[^]*Cableizer', '60853|60949'], ladder33: ['IEC 60287', '60364'], 'on a solid tray of steel': ['IEC 60364-5-52:2009'], 'supports compared': ['IEC 60364-5-52:2009'], 'an overload how long': ['IEC 60853-2', '60949'], 'a fault two designs': ['IEC 60949', '60853'],
   },
   runs: {
     flat132: { preset: 'flat132' }, trefoil132: { preset: 'trefoil132' }, bank150: { preset: 'bank150' }, trench33: { preset: 'trench33' }, ladder33: { preset: 'ladder33' }, tunnel400: { preset: 'tunnel400' },
@@ -68,6 +68,12 @@ export default {
     'a street overloaded': street([{}, {}, cur(800)], { kind: 'emer', find: 'cur', hours: 6 }),
     'a fault in a street': street([], { kind: 'sc' }),
     'cables on ladders and in free air': system('ladder33', [['hv132-630cu', '132 kV riser', { x: -1.5, d: -1.5, s: 200 }], ['mv33-3x300cu', '33 kV three-core', { x: 0.8, d: -1.5, bond: 'both' }], ['lv4-95cu', 'LV board', { x: 1.2, d: -1.5 }], ['dc320-2000cu', 'DC link', { x: 2.2, d: -1.5, s: 400 }], ['mv11-240al', '11 kV Aux', { d: -0.8, form: 'touch', ...cur(250) }]]),
+    'on a solid tray of steel': { preset: 'ladder33', code: edit(d => { d.scene.mount = 'tray'; d.scene.sup.mat = 'steel'; }) },
+    'on a ladder of aluminium at given loads': { preset: 'ladder33', code: edit(d => { d.scene.sup.mat = 'al'; d.study.kind = 'cur'; d.circuits.forEach(c => { c.load = { mode: 'cur', I: 900, S: 0 }; }); }) },
+    'hung from a pole of steel': { preset: 'ladder33', code: edit(d => { d.scene.mount = 'pole'; d.scene.sup.mat = 'steel'; d.circuits.forEach(c => { c.d = -7; }); }) },
+    'supports compared': { preset: 'ladder33', code: edit(d => { d.study.kind = 'sup'; }) },
+    'supports compared under one flat circuit at its load': { preset: 'flat132', code: edit(d => { d.scene.type = 'air'; d.scene.mount = 'bracket'; d.scene.sup.mat = 'steel'; d.circuits[0].d = -1.5; d.study.kind = 'sup'; d.circuits[0].load = { mode: 'cur', I: 1200, S: 0 }; }) },
+    'supports compared under a DC pair': system('ladder33', [['dc320-2000cu', 'DC link', { d: -1.5, s: 400 }]], { study: { kind: 'sup' } }),
     'a seabed with four systems': system('export220', [['sub66-3x500al', 'Array string 7', { x: 4, d: 0, bond: 'both' }], ['dc320-2000cu', 'Interconnector', { x: 9, d: 1, s: 1500 }], ['dc525-2500cu', 'Link in the water', { x: -6, d: -0.07, form: 'touch' }]], { scene: { water: 0.1 }, keep: true }),
     'cables in parallel and one pole': system('flat132', [['hv132-630cu', 'Double 132', { x: -2.5, np: 2, s: 200, share: 'imp', bond: 'both' }], ['dc525-2500cu', 'Mono pole', { poles: 1, s: 500 }], ['mv33-3x300cu', 'Twin three-core', { x: 1.5, np: 2, s: 300, bond: 'both' }], ['mv33-630cu', 'Triple 33', { x: 4, np: 3, form: 'tre', s: 400, bond: 'both' }]]),
     'designs and circuits of one name or none': system('flat132', [['hv132-630cu', 'Feeder', { x: -1, form: 'tre', bond: 'both' }], ['hv132-1200al', 'Feeder', { form: 'tre', bond: 'both' }, { name: '132 kV XLPE 630 mm² Cu' }], ['mv33-630cu', ' ', { x: 1, form: 'tre' }, { name: '   ' }]]),

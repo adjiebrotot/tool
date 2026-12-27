@@ -7,7 +7,9 @@ import { layerR20, u0 } from '../engine/cable.js';
 import { CONDUCTOR, INSULATION, JACKET, r20, ksKp } from '../engine/materials.js';
 import { waterFilm } from '../engine/thermal.js';
 import { iec } from '../engine/iec60287.js';
-import { PART_F, PART_NAME, CROSS_F, partStd, get, flat } from '../schema.js';
+import { PART_F, PART_NAME, CROSS_F, SCENE_F, MOUNT_NAME, SUP_MAT, partStd, supStd, get, flat } from '../schema.js';
+import { groundLine } from '../field.js';
+import { HOLES } from '../engine/support.js';
 
 const tick = () => new Promise(r => setTimeout(r, 0));   // (between pictures, so the dialog's bar moves)
 const top = (a, f) => a.reduce((m, q, i) => f(q) > f(a[m]) ? i : m, 0), uniq = a => [...new Set(a)];
@@ -46,7 +48,7 @@ export function facts(app) {
   }).filter(Boolean);
   f.on = f.circuits.filter(c => c.on); f.off = f.circuits.filter(c => !c.on); f.find = f.on.filter(c => c.find && !c.stuck); f.stuck = f.on.filter(c => c.stuck); f.given = f.on.filter(c => !c.find); f.live = f.cables.filter(k => k.on);
   const sum = k => f.live.reduce((a, q) => a + q[k], 0); f.loss = { con: sum('Wc'), ins: sum('Wd'), sh: sum('Ws'), arm: sum('Wa') }; f.loss.all = f.loss.con + f.loss.ins + f.loss.sh + f.loss.arm;
-  f.metal = o.rep.parts.filter(p => p.W > 0.005 || p.I > 0.5).map(p => pick(p, ['id', 'name', 'W', 'T', 'I'])); f.air = o.rep.air.map(a => ({ name: a.name.replace(/^Inside /, ''), T: a.T, tunnel: /tunnel/i.test(a.name) }));
+  f.metal = o.rep.parts.filter(p => p.id !== 'sup' && (p.W > 0.005 || p.I > 0.5)).map(p => pick(p, ['id', 'name', 'W', 'T', 'I'])); f.air = o.rep.air.map(a => ({ name: a.name.replace(/^Inside /, ''), T: a.T, tunnel: /tunnel/i.test(a.name) }));
 
   // The designs the layout uses, layer by layer
   const used = uniq(P.map(k => k.c.id)); f.designs = used.map(id => { const k = P.find(q => q.c.id === id), c = k.c; return design(c, k.L, f.cables.find(q => q.i === P.indexOf(k)).C, uniq(P.filter(q => q.c.id === id).map(q => d.circuits[q.ci].name))); });
@@ -67,16 +69,21 @@ export function facts(app) {
   f.day = o.day; f.emer = o.emer; if (o.emer) f.emer = { ...o.emer, one: o.emer.T.filter((z, i) => o.emer.T.findIndex(y => y.i === z.i) === i) };
   if (o.sc) { const seen = new Set(); f.sc = o.sc.map((q, i) => ({ ...q, i, design: P[i].c })).filter(q => on(P[q.i].ci) && !seen.has(q.design.id) && seen.add(q.design.id)); }
 
-  // The field above the ground, on the line the page draws it on
-  if (s.type !== 'air' && (o.f.ar || o.f.ad)) { const y = app.opt.zp, xs = P.map(k => k.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, half = Math.max(10, (Math.max(...xs) - Math.min(...xs)) * 1.5), X = Array.from({ length: 121 }, (_, i) => mid - half + i * half / 60), B = X.map(x => app.field.at('B', x, y) ?? NaN), hi = Math.max(...B.filter(Number.isFinite)); if (hi >= 0) f.mag = { y, X, B, top: hi, at: X[B.indexOf(hi)], mid, half, lim: app.opt.lim, ac: !!o.f.ar, dc: !!o.f.ad }; }
+  // What holds the cables up in open air, and the same layout on every other support
+  if (o.support) { const u = o.support, bare = u.mat === 'grp'; f.support = { ...u, name: MOUNT_NAME[u.mount], of: u.mat ? SUP_MAT[u.mat] : null, bare: bare || !u.mat, holes: HOLES, say: words(SCENE_F.filter(g => g[0] === 'Support'), { c: s }, bare ? ['mount', 'sup.t', 'sup.h', 'sup.p', 'sup.arm', 'sup.span'] : ['mount'], k => supStd(s, k), s) }; }
+  if (o.sup && f.live.some(k => k.I > 0.5)) f.sup = o.sup.map(q => ({ ...q, name: MOUNT_NAME[q.mount], of: q.mat ? SUP_MAT[q.mat] : null }));
+
+  // The field where people stand, on the line the page draws it on
+  const g = groundLine(app); if (g) f.mag = { ...g, at: g.X[g.B.indexOf(g.top)], lim: app.opt.lim, ac: !!o.f.ar, dc: !!o.f.ad };
 
   f.vary = vary(d, o, f); return { f, d, P, o };
 }
 const pick = (o, l) => Object.fromEntries(l.map(k => [k, o[k]])), range = l => ({ lo: Math.min(...l.flatMap(q => q.T)), hi: Math.max(...l.flatMap(q => q.T)) });
-/* The fields of a component or a crossing that apply to it, in the words of its panel. */
-function words(groups, ctx, skip, std) {
-  return flat(groups).filter(q => !skip.includes(q.k) && (!q.show || q.show(ctx))).map(q => {
-    const call = v => typeof v === 'function' ? v(ctx) : v, l = call(q.l), u = call(q.u) || ''; let v = get(ctx.c, q.k); if (v === null || v === undefined || v === '') v = std(q.k); if (v === undefined || v === null) return null;
+/* The fields of a component, a crossing or the scene that apply to it, in the words of its panel. of: what their
+   conditions are asked of. */
+function words(groups, ctx, skip, std, of = ctx) {
+  return flat(groups).filter(q => !skip.includes(q.k) && (!q.show || q.show(of))).map(q => {
+    const call = v => typeof v === 'function' ? v(of) : v, l = call(q.l), u = call(q.u) || ''; let v = get(ctx.c, q.k); if (v === null || v === undefined || v === '') v = std(q.k); if (v === undefined || v === null) return null;
     if (q.t === 'bool') return v ? l : null; if (q.o) { const hit = call(q.o).find(z => String(z[0]) === String(v)); return hit ? [l, hit[1], ''] : null; } return [l, +(+v).toPrecision(5), u];
   }).filter(Boolean);
 }
