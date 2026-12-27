@@ -1562,7 +1562,10 @@ function rsNote() {
 }
 $('sdbFit').addEventListener('click', () => { if (app.view === '3d') view3d.fit(); else stage.fit(); });
 $('sdbQsBtn').addEventListener('click', () => start.open());
-$('sdbSave').addEventListener('click', () => { X.exportJSON(app.d); toast('Saved the design to a file.'); });
+$('sdbSave').addEventListener('click', () => {
+  try { X.exportJSON(app.d); toast('Saved the design to a file.'); }
+  catch (e) { console.error(e); toast('The design could not be saved: ' + (e && e.message ? e.message : e), 'error'); }
+});
 $('sdbOpen').addEventListener('click', () => $('sdbOpenInput').click());
 $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
@@ -1615,7 +1618,6 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
     else if (k === 'dxf') X.exportDXF(app.S, app.d, v, o);
     else if (k === 'glb') { toast('Building the 3D model…'); const blob = await view3d.exportGLB(); X.download(blob, X.slug(app.d.meta.title) + '.glb'); }
     else if (k === 'csv') X.exportCSV(app.S, app.d);
-    else if (k === 'json') X.exportJSON(app.d);
   } catch (e) {
     console.error(e);
     toast(k === 'glb' ? 'The 3D model needs three.js from the jsDelivr CDN, and it did not load.' : 'That file could not be made: ' + (e && e.message ? e.message : e), 'error');
