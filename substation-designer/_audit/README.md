@@ -35,6 +35,13 @@ span within its limit, each tower joined from the gantry on, no findings, and no
 Add `--bench` for median timings over seven warm runs of generation, generation with a preview
 and Arrange on a fresh diagram, for both the default design and a larger yard.
 
+Run `node substation-designer/_audit/autosize.mjs` (no browser) after any change to where the Quick
+Builder puts things: on land "Sized to fit the design" every form has a layout, whatever switchgear,
+busbars and circuits are picked, so each of its forms (the ones that once had none, and a 500/132 kV
+station with lines on every side on each switchgear combination) must build with no error findings.
+`--part=0/4` to `3/4` run a quarter each, `--random=30` adds random forms for that many seconds
+(`--random=30,7` with a seed), and prints any that fails so it can be added to the list.
+
 Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
 site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
 (`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no

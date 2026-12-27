@@ -110,8 +110,10 @@ function itemCtx(d, it) {
 function crossedTrench(P, net) {
   const prims = [], half = P.L / 2;
   const bank = resolveParams(DEFS.duct, { n: P.W >= 1.1 ? 6 : 4 }, {});
+  // (a road that only touches the route's end takes no ducts)
+  const ducts = net.ducts.filter(([a, b]) => b - a >= 0.05);
   // Covers lifted off are lifted in the longest section only
-  const cuts = [-half, ...net.ducts.flat(), half], most = P.open ? Math.max(...cuts.map((x, i) => (i % 2 ? x - cuts[i - 1] : 0))) : 0;
+  const cuts = [-half, ...ducts.flat(), half], most = P.open ? Math.max(...cuts.map((x, i) => (i % 2 ? x - cuts[i - 1] : 0))) : 0;
   let run = 0, start = -half;
   function section(stop) {
     if (stop - start < 0.05) return;
@@ -123,7 +125,7 @@ function crossedTrench(P, net) {
     prims.push(...part.prims);
     run += part.run;
   }
-  for (const [a, b] of net.ducts) {
+  for (const [a, b] of ducts) {
     section(a);
     const duct = DEFS.duct.build({ ...bank, L: b - a });
     prims.push(...place(duct.prims, [(a + b) / 2, 0, 0], 0));
