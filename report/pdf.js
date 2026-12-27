@@ -28,6 +28,7 @@
     var cols = b.cols, n = cols.length, fixed = cols.every(function(c){ return c.w; });
     if(fixed) return cols.map(function(c){ return c.w; });
     var need = cols.map(function(c, j){ return Math.ceil(Math.max.apply(null, [wide(c.head, size)].concat(b.rows.map(function(r){ return wide(r[j], size); }))) + 1); });
+    if(cols.some(function(c){ return c.wrap; })) return shared(b, size, need);
     var nums = cols.filter(function(c, j){ return j && !c.w; }).length, few = nums <= 3 && n === nums + 1;
     if(few) return cols.map(function(c, j){ return j ? Math.max(need[j], 66) : Math.max(170, Math.min(need[0], BODY - 3 * 90)); });
     // Every number column would like 56 pt; where the names need the room, each gives up the same share of what it does not need.
@@ -38,6 +39,24 @@
     var used = 0, out = cols.map(function(c, j){ var w = j ? c.w || need[j] + Math.max(0, 56 - need[j]) * f : 0; used += +w || 0; return w; });
     out[0] = cols[0].w || Math.min(Math.max(need[0], 150), BODY - edge - used);
     return out;
+  }
+
+  /* A table with words in more than one column (wrap: true on each that may break): the others keep what they
+     hold, and those share the rest of the page by how much they have to say, none narrower than its longest word. */
+  function shared(b, size, need){
+    var cols = b.cols, n = cols.length, on = cols.map(function(c){ return !!c.wrap; }), W = need.slice(), room = BODY - 2 * gut(n) * (n - 1);
+    var low = cols.map(function(c, j){ return on[j] ? Math.ceil(Math.max.apply(null, [wide(c.head, size)].concat(b.rows.map(function(r){ return Math.max.apply(null, String(r[j]).split(/\s+/).map(function(w){ return wide(w, size); })); }))) + 1) : 0; });
+    cols.forEach(function(c, j){ if(!on[j]){ W[j] = Math.ceil(W[j] * 1.08); room -= W[j]; } });
+    var open = cols.map(function(c, j){ return j; }).filter(function(j){ return on[j]; }), last = open[open.length - 1], sum = function(){ return open.reduce(function(s, j){ return s + need[j]; }, 0); };
+    if(sum() <= room){ W[last] += room - sum(); return W; }
+    // Whichever would get less than its longest word takes that word's width, and the rest share again.
+    for(;;){
+      var all = sum(), j = open.filter(function(k){ return room * need[k] / all < low[k]; })[0];
+      if(j == null || open.length === 1) break;
+      W[j] = low[j]; room -= low[j]; open.splice(open.indexOf(j), 1);
+    }
+    var tot = sum(); open.forEach(function(k){ W[k] = Math.max(20, room * need[k] / tot); });
+    return W;
   }
 
   /* ── Blocks ── */
@@ -60,6 +79,11 @@
       var q = b.text || b;
       return q.split(WORD).filter(Boolean).map(function(w){ var n = { text: w }; if(WHOLE.test(w)) n.noWrap = true; if(b.italics === true) n.italics = true; return n; });
     }));
+  }
+  // The words of a cell that may break: "=B05-Q9" and "1250-625/1" are set whole, and break at their spaces alone.
+  function pieces(t){
+    if(!/\S[-\/]\S/.test(t) || slant) return rich(t);
+    return t.split(/(\s+)/).filter(Boolean).map(function(w){ return /\S[-\/]\S/.test(w) && w.length < 22 ? { text: w, noWrap: true } : { text: w }; });
   }
   var DRAW = {
     p: function(b){ return { text: run(b.text), margin: [0, 0, 0, 8.5 * air] }; },
@@ -86,18 +110,18 @@
     },
     table: function(b){
       var cols = b.cols, n = cols.length, size = n > 10 ? 7.5 : 8.2, W = widths(b, size), GUT = gut(n);
-      var cell = function(t, c, o){ var x = { text: c.left ? rich(String(t)) : String(t), alignment: c.left ? 'left' : 'right', fontSize: size, lineHeight: 1.05 }; if(!c.left){ x.fontFeatures = ['tnum']; x.noWrap = String(t).indexOf('\n') < 0; } for(var k in o) x[k] = o[k]; return x; };
+      var cell = function(t, c, o){ var x = { text: c.wrap ? pieces(String(t)) : c.left ? rich(String(t)) : String(t), alignment: c.left ? 'left' : 'right', fontSize: size, lineHeight: 1.05 }; if(!c.left){ x.fontFeatures = ['tnum']; x.noWrap = String(t).indexOf('\n') < 0; } for(var k in o) x[k] = o[k]; return x; };
       var foot = b.rows.length - b.total;
       var body = [cols.map(function(c){ return cell(c.head, c, { bold: true, color: MUTED, fontSize: size - 0.4 }); })].concat(b.rows.map(function(r, i){
         return r.map(function(t, j){ return cell(t, cols[j], i >= foot ? { bold: true } : null); });
       }));
-      var node = { table: { headerRows: 1, keepWithHeaderRows: b.rows.length > 22 ? 3 : 1, dontBreakRows: true, widths: W, body: body }, layout: {
+      var node = { table: { headerRows: 1, keepWithHeaderRows: short(b) ? 1 : 3, dontBreakRows: true, widths: W, body: body }, layout: {
         hLineWidth: function(i, t){ return i === 0 ? 0 : i === 1 || i === foot + 1 && b.total ? 0.9 : i === t.table.body.length ? 0.9 : 0.4; },
         hLineColor: function(i, t){ return i === 1 || i === t.table.body.length || i === foot + 1 && b.total ? '#8C99B0' : RULE; },
         vLineWidth: zero, paddingLeft: function(i){ return i ? GUT : 0; }, paddingRight: function(i, t){ return i === t.table.widths.length - 1 ? 0 : GUT; }, paddingTop: function(){ return 4; }, paddingBottom: function(){ return 3.2; } } };
       var out = b.text ? [caption(says.tab + ' ' + b.n, b.text, [0, 6, 0, 5]), node] : [node];
       out.push(b.note ? { text: rich(b.note), fontSize: 7.8, color: MUTED, lineHeight: 1.1, margin: [0, 5, 0, 14] } : { text: '', margin: [0, 0, 0, 13] });
-      return { stack: out, unbreakable: b.rows.length <= 22 };
+      return { stack: out, unbreakable: short(b) };
     },
     pairs: function(b){
       return { unbreakable: true, table: { widths: [190, '*'], body: b.rows.map(function(r){ return [{ text: rich(r[0]), color: MUTED, fontSize: 8.6, lineHeight: 1.05 }, { text: rich(r[1]), fontSize: 8.6, lineHeight: 1.05 }]; }) }, layout: {
@@ -130,7 +154,12 @@
 
   /* A heading stays with what follows it, and a figure with the line that
      introduces it: they are set as one piece that a page never splits. */
-  function short(b){ return b.t === 'table' && b.rows.length <= 22; }
+  function short(b){ return b.t === 'table' && b.rows.length <= 22 && (!b.cols.some(function(c){ return c.wrap; }) || tall(b) < 520); }
+  // About how high a table stands whose cells break over several lines (one higher than a page cannot be kept whole)
+  function tall(b){
+    var size = b.cols.length > 10 ? 7.5 : 8.2, W = widths(b, size);
+    return b.rows.reduce(function(h, r){ return h + 7.6 + size * 1.37 * Math.max.apply(null, r.map(function(t, j){ return b.cols[j].wrap ? Math.ceil(1.1 * wide(t, size) / W[j]) : 1; })); }, 50);
+  }
   function setBlocks(blocks){
     var out = [], is = function(i, t){ return blocks[i] && blocks[i].t === t; };
     for(var i = 0; i < blocks.length; i++){
@@ -158,6 +187,11 @@
     return out;
   }
 
+  // The height a cover's picture may have, so that the contents under it stay on the page
+  function coverRoom(C, lines){
+    var rows = function(t, size, w){ return Math.ceil(wide(t, size) / w); };
+    return Math.max(120, 706 - 30 - (30 + 44 * rows(C.title, 30, BODY - 40)) - (14 + 23 * rows(C.subtitle, 13, BODY - 60)) - 16 - (32 + 57 + 19 * (C.of ? rows(C.of[1], 9, BODY - 92) : 0)) - 30 - 22.2 * lines);
+  }
   // closer: the sections to set closer, by index. A mark of no size ends each section, to be asked afterwards where it came to stand.
   function lay(m, closer){
     slant = m.lang === 'id'; says = m.says || says;
@@ -166,9 +200,9 @@
     var toc = [];
     // The contents stay on the cover: where every heading would not fit, those of the third level go first, then all but the sections.
     var many = function(t){ return m.sections.reduce(function(n, s){ return n + s.blocks.filter(function(b){ return b.t === t; }).length; }, 0); };
-    var heads = m.sections.length + many('h'), deep = heads + many('h3') <= 26;
+    var heads = m.sections.length + (C.pic ? 0 : many('h')), deep = !C.pic && heads + many('h3') <= 26;
     if(deep) heads += many('h3');
-    var tight = heads > 19, lh = heads > 21 ? 1.06 : 1.2;
+    var tight = heads > 19 && !C.pic, lh = heads > 21 && !C.pic ? 1.06 : 1.2;
     m.sections.forEach(function(s, i){
       var line = function(n, t, id, sub){
         var z = sub ? 8.9 : 10.2;
@@ -176,15 +210,17 @@
                 { pageReference: id, alignment: 'right', bold: !sub, color: sub ? MUTED : INK, fontSize: z, lineHeight: lh }];
       };
       toc.push(line(String(i + 1), s.title, 'sec' + (i + 1)));
-      s.blocks.forEach(function(b){ if(heads <= 26 && (b.t === 'h' || b.t === 'h3' && deep)) toc.push(line(b.n, b.text, 's' + b.n, b.t)); });
+      s.blocks.forEach(function(b){ if(!C.pic && heads <= 26 && (b.t === 'h' || b.t === 'h3' && deep)) toc.push(line(b.n, b.text, 's' + b.n, b.t)); });
     });
     content.push({ columns: [{ width: 30, svg: MARK }, { width: '*', text: 'Adjie Brotools', bold: true, fontSize: 12, margin: [11, 7.5, 0, 0] }] },
-      { text: C.title, fontSize: 30, bold: true, lineHeight: 1.12, margin: [0, 46, 40, 10] },
-      { text: rich(C.subtitle), fontSize: 13, color: MUTED, lineHeight: 1.35, margin: [0, 0, 60, 24] },
+      { text: C.title, fontSize: 30, bold: true, lineHeight: 1.12, margin: [0, C.pic ? 24 : 46, 40, C.pic ? 6 : 10] },
+      { text: rich(C.subtitle), fontSize: 13, color: MUTED, lineHeight: 1.35, margin: [0, 0, 60, C.pic ? 14 : 24] },
       rule(BODY, 0, ACCENT, 2),
-      { table: { widths: [92, '*'], body: [row(says.made, m.name)].concat(C.of ? [row(C.of[0], C.of[1])] : [], [row(says.at, m.when.long), row(says.address, m.url, 'https://' + m.url)]) }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 2.6; }, paddingBottom: function(){ return 2.6; } }, margin: [0, 14, 0, 30] },
+      C.pic ? { image: C.pic.src, fit: [BODY, coverRoom(C, heads)], alignment: 'center', margin: [0, 14, 0, 0] } : '',
+      { table: { widths: [92, '*'], body: [row(says.made, m.name)].concat(C.of ? [row(C.of[0], C.of[1])] : [], [row(says.at, m.when.long), row(says.address, m.url, 'https://' + m.url)]) }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(){ return 2.6; }, paddingBottom: function(){ return 2.6; } }, margin: [0, 14, 0, C.pic ? 18 : 30] },
       { text: says.contents, fontSize: 13, bold: true, margin: [0, 0, 0, 8] },
       { table: { widths: [30, '*', 40], body: toc, dontBreakRows: true }, layout: { hLineWidth: zero, vLineWidth: zero, paddingLeft: zero, paddingRight: zero, paddingTop: function(i, t){ return i && t.table.body[i][0].bold ? (tight ? 3.4 : 5) : tight ? 0.3 : 1.1; }, paddingBottom: function(){ return tight ? 0.3 : 1.1; } } });
+    content = content.filter(Boolean);
     m.sections.forEach(function(s, i){
       content.push({ stack: [{ text: [{ text: String(i + 1), color: ACCENT }, '   ' + s.title], fontSize: 21, bold: true, lineHeight: 1.15, id: 'sec' + (i + 1) }, rule(BODY, 7)], margin: [0, 0, 0, 15], pageBreak: 'before' });
       var near = closer && closer.indexOf(i) >= 0, end = { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 0, y2: 0, lineWidth: 0, lineColor: '#ffffff' }] }, set;

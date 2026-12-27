@@ -791,7 +791,9 @@ export function fanSet(prims, matFor, opts = {}) {
   return { group: grp, sets, turn, n: sets.reduce((s, e) => s + e.at.length, 0), dispose() { for (const { mesh } of sets) mesh.dispose(); } };
 }
 
-export function createView3d(app, host, msg) {
+/* print: a view that is never on the screen, made to take pictures for a report (report/shots.js): in
+   daylight whatever the page's theme, with no pointer, keys or window to answer to. */
+export function createView3d(app, host, msg, print = false) {
   let renderer = null, scene = null, camera = null, controls = null, model = null, hi = null, ground = null;
   let picks = [], built = '', ro = null, raf = 0, shown = false, sun = null, matCache = {}, lineMats = [], env = null, hemi = null;
   /* What a rebuild keeps from the last one. Every edit lays the design out afresh, but most of
@@ -908,6 +910,7 @@ export function createView3d(app, host, msg) {
   function rsFree() { if (rsMats) { rsMats.canopy.dispose(); rsMats.mark.dispose(); rsMats = null; } }
 
   function cssColor(name, fallback) {
+    if (print) return new T.Color(fallback);
     const v = getComputedStyle(document.body).getPropertyValue(name).trim();
     try { return new T.Color(v || fallback); } catch (_) { return new T.Color(fallback); }
   }
@@ -1043,7 +1046,7 @@ export function createView3d(app, host, msg) {
       if (camAt && !walking && (camAt[0].distanceToSquared(camera.position) > 1e-6 || camAt[1].distanceToSquared(controls.target) > 1e-6)) setCam('');
       camAt = null;
     });
-    walkKeys();
+    if (!print) walkKeys();
     // Changing the drawing buffer on each wheel event stalls rendering and
     // shows a softer image. Keep its resolution stable throughout navigation.
     env = makeEnv();
@@ -1058,6 +1061,7 @@ export function createView3d(app, host, msg) {
     sun.shadow.normalBias = 0.04;
     sun.shadow.radius = 2.5;
     scene.add(sun); scene.add(sun.target);
+    if (print) return;
     ro = new ResizeObserver(resize); ro.observe(host);
     window.addEventListener('resize', resize);   // includes display-density changes
     // A click (no drag) picks; in a walk the view is for looking, and nothing is picked or operated from it
@@ -1072,7 +1076,7 @@ export function createView3d(app, host, msg) {
     new MutationObserver(() => { if (shown) { theme(); requestRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   function theme() {
-    const bg = cssColor('--bg', '#f0f4ff'), dark = !document.body.classList.contains('light');
+    const bg = cssColor('--bg', print ? '#dce8f6' : '#f0f4ff'), dark = !print && !document.body.classList.contains('light');
     scene.background = bg;
     if (scene.fog) scene.fog.color.copy(bg);
     // Night is the same yard under a dimmer sky, not a different place
@@ -1080,6 +1084,7 @@ export function createView3d(app, host, msg) {
     if (sun) sun.intensity = dark ? 1.9 : 2.6;
     if (ground) {
       ground.grass.material.color.set(dark ? 0x6f7a69 : 0xcfd6c4);
+      if (print) { ground.grass.material.color.set(0x9db083); if (ground.grass.material.map) { ground.grass.material.map.dispose(); ground.grass.material.map = null; ground.grass.material.needsUpdate = true; } }   // (plain, so what is printed on it reads)
       ground.yard.material.color.set(0xb0aa9c).multiplyScalar(dark ? 1.5 : 2.5);   // the rock texture averages mid grey
     }
     rsColours();
@@ -1088,7 +1093,7 @@ export function createView3d(app, host, msg) {
   function resize() {
     if (!renderer || !shown) return;
     const w = host.clientWidth || 1, hh = host.clientHeight || 1;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = print ? 2 : Math.min(window.devicePixelRatio || 1, 2);
     const canvas = renderer.domElement;
     if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(hh * ratio)) {
       renderer.setDrawingBufferSize(w, hh, ratio);
@@ -1129,7 +1134,7 @@ export function createView3d(app, host, msg) {
     for (const e of fans.sets) picks.push({ mesh: e.mesh, fans: e.at });
     model.add(fans.group);
   }
-  const still = () => !!(calm && calm.matches);
+  const still = () => print || !!(calm && calm.matches);
   function turnFans() {
     if (!fans || still()) return;
     const now = performance.now();
@@ -1312,7 +1317,7 @@ export function createView3d(app, host, msg) {
     if (model) { scene.remove(model); model.traverse(o => { if (o.geometry && !(o.userData && o.userData.cached)) o.geometry.dispose(); }); }
     const digs = app.S.prims.filter(q => q.dig);   // openings in the ground (a trench with covers off)
     const st = app.S.site, sk = [st.W, st.D, st.f].join(',') + (st.poly ? ';' + st.fence.map(p => p.join(' ')).join(',') : '') + digKey(digs);
-    if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
+    if (ground && sk !== siteKey) { scene.remove(ground.g); ground.grass.geometry.dispose(); ground.yard.geometry.dispose(); if (ground.grass.material.map) ground.grass.material.map.dispose(); ground.yard.material.map.dispose(); ground.grass.material.dispose(); ground.yard.material.dispose(); }
     for (const lm of lineMats) lm.dispose();
     lineMats = [];
     model = new T.Group();
@@ -1407,15 +1412,18 @@ export function createView3d(app, host, msg) {
     let fl = -1 + 2 * ins.l / w, fr = 1 - 2 * ins.r / w, fb = -1 + 2 * ins.b / hh, ft = 1 - 2 * ins.t / hh;
     if (fr - fl < 0.5) { fl = -1; fr = 1; }
     if (ft - fb < 0.5) { fb = -1; ft = 1; }
-    const fcx = (fl + fr) / 2, fcy = (fb + ft) / 2;
-    // Look from the south-west at the fenced yard (and the tops of gantries and masts), then
-    // move in and across until it fills most of the free area: each pass scales the distance by
-    // the room left and slides the view so the yard sits in the middle of that area.
-    const r = Math.hypot(st.W, st.D) / 2;
-    const dir = new T.Vector3(-0.55, -0.95, 0.62).normalize();
+    // Look from the south-west at the fenced yard (and the tops of gantries and masts)
     const pts = [];
-    for (const z of [0, 12]) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) pts.push(new T.Vector3(x, y, z));
-    const tgt = new T.Vector3((x0 + x1) / 2, (y0 + y1) / 2, 2);
+    for (const z of [0, 12]) for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) pts.push([x, y, z]);
+    aim(pts, [-0.55, -0.95, 0.62], [fl, fr, fb, ft]);
+  }
+  /* The eye placed along `from` (a direction out of the middle of pts), then moved in and across until
+     the points fill most of the free area [left, right, bottom, top] (-1 to 1): each pass scales the
+     distance by the room left and slides the view so they sit in the middle of that area. */
+  function aim(at, from, [fl, fr, fb, ft]) {
+    const st = app.S.site, fcx = (fl + fr) / 2, fcy = (fb + ft) / 2, r = Math.hypot(st.W, st.D) / 2;
+    const dir = new T.Vector3(...from).normalize(), pts = at.map(p => new T.Vector3(...p)), mid = i => (Math.min(...at.map(p => p[i])) + Math.max(...at.map(p => p[i]))) / 2;
+    const tgt = new T.Vector3(mid(0), mid(1), 2);
     camera.near = Math.max(0.2, r / 1000); camera.far = r * 40;
     let dist = r * 2.5;
     const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), -2), hit = new T.Vector3();
@@ -1499,7 +1507,7 @@ export function createView3d(app, host, msg) {
     // Escape steps back out of the walk rather than only clear the selection
     window.addEventListener('keydown', e => {
       if (!walking || !shown || typing(e.target)) return;
-      // (the keys that change a selection rest: one made from Checks or the Schedule is only looked at)
+      // (the keys that change a selection rest: one made from Checks is only looked at)
       const mod = e.ctrlKey || e.metaKey;
       if (e.code === 'Delete' || e.code === 'Backspace' || (mod ? e.code === 'KeyD' : e.code === 'KeyR')) { e.preventDefault(); e.stopPropagation(); return; }
       if (mod || e.altKey) return;
@@ -2644,7 +2652,30 @@ export function createView3d(app, host, msg) {
   // A PNG of what the 3D view shows
   function snapshot() { if (!renderer) return null; renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); }
 
-  const api = { show, hide, rebuild, prepare, leave: () => { leaving = true; }, get stale() { return !!renderer && !warming && !!built && built !== app.rev; },
+  /* A picture for a report: { from: [direction], pts: [what to fill it with], room } or { eye, target },
+     with the roofs and the rolling sphere on or off, and where each point of `marks` falls on it.
+     The canvas holds it until the next one is taken. */
+  function shoot(o) {
+    const w = host.clientWidth, hh = host.clientHeight;
+    if (roofs !== (o.roofs !== false) || rsOn !== !!o.rs) { roofs = o.roofs !== false; rsOn = !!o.rs; rebuild(true); }
+    camera.fov = o.fov || 38; camera.updateProjectionMatrix();
+    if (o.eye) place(o.target, o.eye); else aim(o.pts, o.from, o.room || [-1, 1, -1, 1]);
+    nearPlane(); nearFar();
+    renderer.render(scene, camera);
+    const v = new T.Vector3();
+    return { canvas: renderer.domElement, w, h: hh, at: (o.marks || []).map(p => { v.set(...p).project(camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * hh, seen: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, far: camera.position.distanceTo(v.set(...p)) }; }) };
+  }
+  // Done with (a view for pictures): the browser keeps few drawing contexts, so this one is given back
+  function dispose() {
+    hide(); cancelAnimationFrame(raf); raf = 0;
+    if (ro) ro.disconnect();
+    if (!renderer) return;
+    for (const e of mCache.values()) e.mesh.geometry.dispose();
+    mCache.clear(); gCache = new WeakMap(); rsFree();
+    renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); renderer = null;
+  }
+
+  const api = { show, hide, shoot, dispose, rebuild, prepare, leave: () => { leaving = true; }, get stale() { return !!renderer && !warming && !!built && built !== app.rev; },
     // (stale by a few pieces: brought up to date in a moment, where a whole model is built by show() with its own progress)
     get behind() { return this.stale && unbuilt() <= 1500; }, highlight, fit, look, lookAgain, preset, operate, exportGLB, snapshot, setRoofs, get roofs() { return roofs; }, setRs, get rs() { return rsOn; }, get shown() { return shown; },
     // The fans, for the audit: how many there are, whether they are being turned and how far they have gone

@@ -104,6 +104,9 @@ full table stays in the tool's `⬇ CSV`.
 | Tools | The part for this tool |
 | --- | --- |
 | Capacity Expansion, Dynamic Line Rating, ED/UC, Load Flow, Transmission Line Router | Indicative results from a simplified model. Not a substitute for a validated study tool, official market or network data, or a qualified engineer's judgement. Not to be used alone for any design, operating, safety, trading, investment or policy decision |
+| Substation Designer: lightning | A concept check of the layout by a simplified model, not a substitute for a shielding study in a validated program or a qualified engineer. No shielding stops every stroke |
+| Substation Designer: fact sheet | A concept: sizes, heights and looks change with the equipment bought and the detailed design. Not a commitment to what will be built, a survey, a safety assessment or a planning application |
+| Substation Designer: schedule | For planning at the concept stage. Not a bill of quantities for a tender, an order or construction |
 | Borrowing Capacity | An estimate, not a credit assessment, a pre-approval or an offer of finance. Only a lender can say what it will lend |
 | DCA Scenario Explorer, Portfolio | Past performance is not a reliable indicator of future performance. Prices come from Yahoo Finance, or Stooq as a fallback, and may be delayed, incomplete or wrong. A simulated asset is one random path |
 | Global Income Tax, Pisah vs Gabung | Tax rules change and differ by country. The estimate is not a tax return or a tax agent's advice |
@@ -454,6 +457,40 @@ Same sections, with these differences:
    - Figure 1, Price model across the feature on screen: slope of the line, where each item sits against
      it, listings furthest from it.
    - Tables: items to buy, price model terms, listings against the model (largest misses first).
+
+### 14. Substation Designer (three reports, built)
+
+They stand in the builder's Export menu under Reports, beside the CSV of the schedule, and are made from the design
+as it is drawn at the click. The facts and the pictures are worked out in `builder/js/report/`; `builder/report-*.js`
+only write. A cover carries a 3D view of the design.
+
+**Lightning Protection Report** (the six sections)
+
+1. **Executive Summary.** "The substation has 1,072 m of busbar and overhead conductor in the open, in the 132 kV
+   switchyard and the 33 kV switchyard. … The sphere reaches 422 m of the conductor, 39% of it, in 144 separate
+   stretches. … For the 132 kV switchyard and the 33 kV switchyard, 24 m is too large. The largest strokes that their
+   insulation stands, 3.8 and 0.9 kA, make spheres of 18.9 and 7.6 m, which reach 31% and 93% of their conductors."
+2. **Methodology.** The rolling sphere with a drawing of its principle, the stroke behind the radius (IEEE 998: striking
+   distance, allowable stroke, surge impedance with corona), what was tested.
+3. **Assumptions.** One radius for all, centre lines, what counts as earthed, what is left out. A line only where the
+   design has the thing (masts, buildings, lines, indoor switchgear).
+4. **Input Data.** The sphere · each outdoor switchyard (LIWV, highest live part, thinnest conductor, length) · what holds the
+   sphere up.
+5. **Results.** Key figures · the plan with its shielded zones and what is reached in red · a section of each switchyard · the busbars
+   and bays reached · the radius against each insulation · the share reached from 10 to 60 m · what one mast holds clear.
+   A design with nothing live outdoors has no such report, and the button says so.
+   Western Power and Horizon Power are cited while the radius is their 24 m.
+
+**Substation Fact Sheet** (its own sections: The Substation in Brief, What It Will Look Like, How It Works, The Site and Its
+Surroundings, Terms Used). For readers outside the trade: no equation, no abbreviation that is not explained. One set of numbers
+runs through the 3D view, the side views and the plan, and its table says what each thing does and how high it stands. Then
+one bay from the side with its parts, a transformer, the land, the oil, water, fire and noise measures the design has, and the
+clearances to the fence. IEC 61936-1 or AS 2067 is cited while the clearances are its own. No claim about cost, dates, jobs,
+fields or noise levels: the design does not hold them.
+
+**Substation Schedule** (its own sections: Summary, Equipment and Works, Cables, Accepted Deviations, How the Quantities Are Made). The
+rows of the CSV, group by group, with the plan and its bay tags, the cables through the trenches and the findings accepted with
+their reasons. No source.
 
 ---
 

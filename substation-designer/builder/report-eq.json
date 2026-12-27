@@ -1,0 +1,19 @@
+{
+  "radius": "S = 8\\, k\\, I_{s}^{\\,0.65}",
+  "current": "I_{s} = \\frac{2.2\\, V}{Z_{s}}",
+  "surge": "Z_{s} = 60 \\sqrt{ \\ln \\frac{2h}{R_{c}} \\cdot \\ln \\frac{2h}{r} }",
+  "corona": "R_{c} \\ln \\frac{2h}{R_{c}} = \\frac{V}{E_{0}}",
+  "mast": "d = \\sqrt{ H\\,(2S - H) } - \\sqrt{ z\\,(2S - z) }, \\qquad z < H \\le S",
+  "s_S": "S",
+  "s_k": "k",
+  "s_Is": "I_{s}",
+  "s_V": "V",
+  "s_Zs": "Z_{s}",
+  "s_h": "h",
+  "s_r": "r",
+  "s_Rc": "R_{c}",
+  "s_E0": "E_{0}",
+  "s_d": "d",
+  "s_H": "H",
+  "s_z": "z"
+}

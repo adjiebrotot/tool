@@ -711,17 +711,7 @@ button.sdb-chk-main:focus-visible { outline: none; }
 .sdb-chk-ref { color: var(--muted); font-size: .72rem; font-weight: 600; }
 .sdb-chk-basis { margin-top: 14px; font-size: .76rem; color: var(--muted); line-height: 1.5; }
 
-/* Schedule */
-.sdb-sched-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.sdb-sched-bar .sdb-muted { font-size: .78rem; }
-.sdb-sched-bar .btn-secondary { flex-shrink: 0; white-space: nowrap; }
 .sdb-muted { color: var(--muted); }
-.sdb-sched-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
-.sdb-sched-table th { text-align: left; font-weight: 700; color: var(--muted); padding: 5px 6px; border-bottom: 1px solid var(--border); position: sticky; top: -14px; background: var(--panel); }
-.sdb-sched-table td { font-family: inherit; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.sdb-sched-table td.n { font-family: var(--sdb-mono); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sdb-sched-table tr.grp td { padding-top: 12px; font-weight: 800; color: var(--accent-strong); border-bottom: 0; }
-.sdb-sched-table .spec { color: var(--muted); }
 
 /* ---- Bottom left: scale and pointer --------------------------------------------------------- */
 .sdb-status { position: absolute; z-index: 12; left: calc(var(--sdb-pal-w) + 24px); bottom: 38px; padding: 3px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--panel) 86%, transparent); color: var(--muted); font-size: .7rem; font-family: var(--sdb-mono); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
@@ -1209,6 +1199,3 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-planbar.is-tighter .sdb-snap, .sdb-planbar.is-tighter .sdb-roofs { gap: 4px; padding: 0 3px 0 6px; margin-left: 0; }
 .sdb-planbar.is-tighter .sdb-snap select { padding: 5px 20px 5px 6px; background-position: right 6px center; font-size: .78rem; }
 .sdb-viewbar.is-rows .sdb-snap { border-left: 0; }
-
-/* A cable with no trench to run in, in the cable schedule */
-.sdb-sched-table tr.sdb-sched-miss td { color: var(--error-text); }

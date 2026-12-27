@@ -50,6 +50,10 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
 
 **Nothing saved changes**: no id, name, `data-persist`, option value or key. No new input.
 
+**More than one report on a page** (the Substation Designer): one `attach` for each, with `report: 'substation-fact-sheet'` (the name its
+file takes; it is defined as `'<folder>#substation-fact-sheet'`) and `label: false`, which keeps the words the button has on the
+page. `pictures: input => …` may return a promise: what takes a while to draw (a 3D view) is put on `input` there, before `write`.
+
 ## 3. `report.js`
 
 ```js
@@ -89,6 +93,10 @@ your tool in `_ref/*.mjs`, and wait on `aria-busy` instead. No run button is eve
   `total: n` sets the last n rows as totals; `note` prints small under it. More than about ten number columns do
   not fit: split it and give the second part `more: true` (same number, "continued"). A long table keeps the rows
   that matter and its note says how many are left out.
+- **Words in several columns**: `wrap: true` on a column lets its cells break over lines, and such columns share the width the others
+  leave. Without it only the first column of words breaks.
+- `d.cover({ …, pic })` puts a picture (`R.picture`) under the title. The contents then list the sections alone.
+- `define(…, { basis: '…' })` replaces the disclaimer's sentence on what the results follow from, for a report without the six sections.
 - A figure or a short table follows a sentence that brings it in, and its insights come right after it.
 - **R**: `list(['a','b','c'])` "a, b and c" · `count(3)` "three" · `group(1234.5, 1)` "1,234.5" · `about(4409)`
   "about 4,400" · `near(x)` the rounded number · `money(4.8e9, '$')` "$4.8 billion" · `pct(0.123)` "12%" ·
@@ -147,6 +155,9 @@ tool's result, by code of their own.
 node _ref/report-check.mjs <tool> --keep=<folder> --pages       # PDFs, words as .txt, a picture of each page
 node _ref/report-check.mjs <tool> --runs=grow,nz --keep=<folder>
 ```
+
+A page with several reports has a check file for each (`tool: 'its/folder#report'`); what they share goes in a file whose name
+opens with `_`, as `_substation.mjs`. `node _ref/report-check.mjs substation-designer/builder` runs all three.
 
 Read every `.txt` you made, sections 1, 3 and 5 word for word, and look at the pages of two runs: nothing cut off,
 no table past the margin, no page holding two lines, figures legible.

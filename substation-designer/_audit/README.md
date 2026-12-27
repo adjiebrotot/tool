@@ -26,6 +26,11 @@ the builder, beside the `ui-copy` skill's checker, which reads the source. It re
 tooltip at three voltages and each kind of thing selected, on the IEC 61936-1 and the AS 2067 basis:
 none over 150 characters, and none about the basis not chosen. `LONG=1` lists the longest.
 
+The three PDF reports of the Export menu are checked with
+`node _ref/report-check.mjs substation-designer/builder` (or `substation-designer/builder#substation-fact-sheet` for one)
+after a change to `builder/report-*.js`, `builder/js/report/`, the schedule, the rolling sphere or the 3D model. What each
+holds is in `_ref/report-plan.md`, part B, entry 14.
+
 Run `node substation-designer/_audit/quickbuilder.mjs` (no browser) to check the actual line and
 cable exits across all seven busbar schemes, through lines over outdoor LV yards, ring capacity,
 fixed plots, saved direction settings, Arrange and trench connections. It also checks that each

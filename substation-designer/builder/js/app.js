@@ -37,7 +37,7 @@ import { createSheetPanel } from './ui/sheetpanel.js';
 import { createInspector } from './ui/inspector.js';
 import { askSwap } from './ui/swap.js';
 import { askWorks } from './ui/works.js';
-import { renderChecks, renderSchedule } from './ui/panels.js';
+import { renderChecks } from './ui/panels.js';
 import { createStart } from './ui/start.js';
 import { createDrawStyle } from './ui/drawstyle.js';
 import { LOOK_KEYS, SHOW_KEYS, sheetFor } from './drawstyle.js';
@@ -423,7 +423,7 @@ function checked(list, dev) {
   app.S.dev = dev || { list: [], stale: [] };
   waiting(false);
   const redraw = devSig(app.S.dev) !== was;
-  if (redraw) { sections(); if (app.view !== '3d' && !stageStale) stage.render({ force: true }); schedDirty = true; if (activeTab === 'sched') renderSched(); if (activeTab === 'sheets') sheetPanel.render(); }
+  if (redraw) { sections(); if (app.view !== '3d' && !stageStale) stage.render({ force: true }); if (activeTab === 'sheets') sheetPanel.render(); }
   else if (app.view !== '3d' && errs(found) !== lit) stage.mark();
   inspector.marks();
   showChecks();
@@ -442,7 +442,7 @@ function showChecks() {
 }
 
 /* ---- Layout, redraw ---- */
-let schedDirty = true, stageStale = false;
+let stageStale = false;
 // A successful edit already laid out this exact revision to check it.
 function refresh(opts = {}, scene, rules) {
   try { app.S = scene || layout(app.d); }
@@ -463,13 +463,11 @@ function refresh(opts = {}, scene, rules) {
   $('sdbUndo').disabled = !app.undo.length;
   $('sdbRedo').disabled = !app.redo.length;
   emptyMsg();
-  schedDirty = true;
   // (a change made in steps: the drawing is on the screen before the panels beside it are written)
   const beside = () => {
     rsNote();
     arrNote();
     if (!opts.keepPanel) inspector.render();
-    if (activeTab === 'sched') renderSched();
     if (activeTab === 'sheets' && !opts.keepPanel) sheetPanel.render();
     $('sdbUndo').title = app.undo.length ? 'Undo: ' + app.undo[app.undo.length - 1].label + ' (Ctrl+Z)' : 'Undo (Ctrl+Z)';
     $('sdbRedo').title = app.redo.length ? 'Redo: ' + app.redo[app.redo.length - 1].label + ' (Ctrl+Y)' : 'Redo (Ctrl+Y)';
@@ -1476,13 +1474,11 @@ function setTab(k) {
   for (const p of document.querySelectorAll('#sdbSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k);
   const side = $('sdbSide');
   if (side.classList.contains('is-folded')) fold(side, $('sdbSideToggle'), false);
-  if (k === 'sched' && schedDirty) renderSched();
   if (k === 'sheets') sheetPanel.render();
   if (back) $('sdbSideBody').scrollTop = tabTop[k] || 0;
 }
 app.tab = () => activeTab;
 app.topOf = (k, top) => { if (k === activeTab) $('sdbSideBody').scrollTop = top; else tabTop[k] = top; };
-function renderSched() { schedDirty = false; renderSchedule(app, $('sdbSched'), () => { checkNow(); X.exportCSV(app.S, app.d); }); }
 
 // Docks: fold, and drag by the title bar (double-click puts it back)
 function fold(dock, btn, on) {
@@ -1618,11 +1614,12 @@ $('sdbClear').addEventListener('click', () => {
 });
 
 // Export menu
-const menu = $('sdbExportMenu'), exBtn = $('sdbExport');
+const menu = $('sdbExportMenu'), exBtn = $('sdbExport'), reports = [];
 function menuOpen(on) {
   menu.hidden = !on;
   exBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
   if (on) {
+    for (const r of reports) r.sync();
     const r = exBtn.getBoundingClientRect(), pr = $('sdbApp').getBoundingClientRect();
     menu.style.left = Math.max(8, Math.min(pr.width - 300, r.right - pr.left - 292)) + 'px';
     menu.style.top = (r.bottom - pr.top + 8) + 'px';
@@ -1656,6 +1653,20 @@ for (const b of menu.querySelectorAll('[data-export]')) b.addEventListener('clic
     toast(k === 'glb' ? 'The 3D model needs three.js from the jsDelivr CDN, and it did not load.' : 'That file could not be made: ' + (e && e.message ? e.message : e), 'error');
   }
 });
+
+/* The PDF reports: their words, facts and pictures load on the click (the site's report engine, ../../../report/).
+   A row is off while the design has nothing to report on. */
+const tellRep = (id, report, files, build, off) => {
+  const b = $(id);
+  b.addEventListener('click', () => menuOpen(false));
+  return ToolReport.attach({ tool: 'substation-designer/builder', report, button: b, files, label: false, staleTitle: off.why,
+    state: () => (off.when() ? 'stale' : 'ready'), data: () => { checkNow(); return {}; }, pictures: input => import('./report/input.js').then(m => m[build](app, input)) });
+};
+const bare = { when: () => PM.isEmpty(app.d), why: 'The design is empty.' };
+reports.push(
+  tellRep('sdbRepSchedule', 'substation-schedule-report', ['report-schedule.js'], 'scheduleReport', bare),
+  tellRep('sdbRepLightning', 'substation-lightning-protection-report', ['report-eq.js', 'report-lightning.js'], 'lightningReport', { when: () => PM.isEmpty(app.d) || !rsSummary(app.S, app.d).n, why: 'No live conductor stands outdoors.' }),
+  tellRep('sdbRepFacts', 'substation-fact-sheet', ['report-facts.js'], 'factSheet', bare));
 
 // Footer
 $('sdbFootMore').addEventListener('click', () => { const f = $('sdbFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('sdbFootMore').setAttribute('aria-expanded', on ? 'true' : 'false'); });

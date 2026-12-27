@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261225">
-<link rel="stylesheet" href="../../report/button.css">
+<link rel="stylesheet" href="../../report/button.css?v=20261227">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the 3D view, from its CDN. It loads only when the 3D view opens; without it the
      plan, the sections and every file but the 3D model still work. -->
@@ -143,7 +143,7 @@
       <button class="btn-bare sdb-tb sdb-tb-icon" id="sdbOpen" type="button" data-icon="open" title="Open a design (JSON) or an underlay (DXF, PDF, PNG, JPG, SVG)" aria-label="Open a design, a survey or a picture"></button>
       <input type="file" id="sdbOpenInput" accept=".json,application/json" hidden>
       <button class="btn-bare sdb-tb sdb-tb-icon sdb-tb-clear" id="sdbClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
-      <button class="btn-primary sdb-export" id="sdbExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sdbExportMenu" title="Download the drawings, the model or the schedule">⬇ <span class="sdb-dl-word">Export</span></button>
+      <button class="btn-primary sdb-export" id="sdbExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sdbExportMenu" title="Download the drawings, the model or a report">⬇ <span class="sdb-dl-word">Export</span></button>
     </div>
 
     <nav class="sdb-nav header-nav" aria-label="Site">
@@ -160,7 +160,11 @@
     <button type="button" role="menuitem" data-export="dxf">⬇ DXF <span>for CAD, in layers</span></button>
     <div class="sdb-menu-head">The whole design</div>
     <button type="button" role="menuitem" data-export="glb">⬇ GLB <span>the 3D model</span></button>
-    <button type="button" role="menuitem" data-export="csv">⬇ CSV <span>equipment schedule</span></button>
+    <div class="sdb-menu-head">Reports</div>
+    <button type="button" role="menuitem" data-export="csv">⬇ Schedule <span>CSV</span></button>
+    <button type="button" role="menuitem" id="sdbRepSchedule">⬇ Schedule <span>PDF report</span></button>
+    <button type="button" role="menuitem" id="sdbRepLightning">⬇ Lightning Protection Report <span>PDF</span></button>
+    <button type="button" role="menuitem" id="sdbRepFacts">⬇ Substation Fact Sheet <span>PDF</span></button>
   </div>
 
   <!-- Over the drawing, one bar a view: the Plan's, the section to draw and the 3D camera.
@@ -252,15 +256,14 @@
     </div>
   </aside>
 
-  <!-- Right: Properties, Checks, Sheets and Schedule -->
-  <aside class="sdb-dock sdb-side" id="sdbSide" aria-label="Properties, Checks, Sheets and Schedule">
+  <!-- Right: Properties, Checks and Sheets -->
+  <aside class="sdb-dock sdb-side" id="sdbSide" aria-label="Properties, Checks and Sheets">
     <div class="sdb-dock-head sdb-side-head">
       <span class="sdb-grip" aria-hidden="true">⠿</span>
       <div class="ctrl-tabs sdb-tabs" role="tablist">
         <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Properties</span></button>
         <button class="ctrl-tab" data-tab="checks" role="tab" aria-selected="false" aria-controls="tab-checks" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.4"/></svg><span>Checks</span><span class="sdb-badge sdb-lv-error" id="sdbErrCount" hidden></span><span class="sdb-badge sdb-lv-warning" id="sdbWarnCount" hidden></span></button>
         <button class="ctrl-tab" data-tab="sheets" role="tab" aria-selected="false" aria-controls="tab-sheets" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h13v13M4 7.5h12.5v13H4z"/><path d="M10.5 16.5h6"/></svg><span>Sheets</span></button>
-        <button class="ctrl-tab" data-tab="sched" role="tab" aria-selected="false" aria-controls="tab-sched" type="button"><svg class="tico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Schedule</span></button>
       </div>
       <button type="button" class="btn-bare sdb-dock-fold" id="sdbSideToggle" aria-expanded="true" aria-controls="sdbSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>
@@ -268,7 +271,6 @@
       <div class="ctrl-panel active" id="tab-props" role="tabpanel"><div class="sdb-inspector" id="sdbInspector"></div></div>
       <div class="ctrl-panel" id="tab-checks" role="tabpanel"><div class="sdb-checks" id="sdbChecks"></div></div>
       <div class="ctrl-panel" id="tab-sheets" role="tabpanel"><div class="sdb-inspector" id="sdbSheets"></div></div>
-      <div class="ctrl-panel" id="tab-sched" role="tabpanel"><div class="sdb-sched" id="sdbSched"></div></div>
     </div>
     <!-- Display ad: its own strip under the panel, outside what re-renders, so it loads once per
          visit and never moves next to a field. Desktop only with room to spare. -->
@@ -311,7 +313,7 @@
 <script src="../../dropdown.js"></script>
 <script src="../../shared.js?v=20261225"></script>
 <script src="../abbr.js"></script>
-<script src="../../report/button.js"></script>
+<script src="../../report/button.js?v=20261227"></script>
 <script type="module" src="js/app.js"></script>
 <!--/email_off-->
 <script src="../../bmc.js" defer data-bmc-drag></script>

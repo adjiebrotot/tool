@@ -22,6 +22,11 @@
    The sources a run cites make its References, before the Disclaimer, in the
    order they are cited; a run that cites none has no such section.
 
+   A tool with more than one report defines each under its own name,
+   define('substation-designer/builder#substation-fact-sheet', {...}), and that
+   name is its file's. A report without the six sections says what it rests on
+   in basis, the sentence its Disclaimer opens with.
+
    A tool with an Indonesian page writes its Indonesian report on its own:
    define(tool, {...}, 'id'), with R speaking Indonesian and *a foreign word*
    set in italics. Its sections are {sec:Data Input}, {sec:Metodologi}, ….
@@ -267,13 +272,14 @@
 
   /* ── A report as it is written ── */
   function Doc(tool, def, o){
-    this.tool = tool; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.refs = {}; this.cited = []; this.n = { fig: 0, tab: 0, eq: 0 };
+    this.tool = tool; this.report = o.report; this.eq = eqs[tool] || {}; this.sections = []; this.names = {}; this.refs = {}; this.cited = []; this.n = { fig: 0, tab: 0, eq: 0 };
     var S = this.says = SAYS[o.lang] || SAYS.en;
     this.when = stamp(o.when, S);
     this.model = { v: 1, tool: tool, name: def.name, lang: o.lang, url: 'tool.adjiebrotots.com/' + tool + '/' + (o.lang === 'id' ? 'id/' : ''), when: this.when,
                    says: { fig: S.fig, tab: S.tab, contents: S.contents, made: S.made, at: S.at, address: S.address } };
   }
   Doc.prototype = {
+    // title, subtitle, of: [what it is of, its name]; pic: a picture under the title, with only the sections in the contents.
     cover: function(c){ this.model.cover = c; },
     section: function(title){ this.sections.push({ title: title, blocks: [] }); this.names['sec:' + title] = this.says.sec + ' ' + this.sections.length; this.sub = 0; },
     put: function(b){ this.sections[this.sections.length - 1].blocks.push(b); return b; },
@@ -323,7 +329,7 @@
         return v;
       };
       this.model.sections = fill(this.sections);
-      this.model.file = this.tool.replace(/\//g, '-') + '-' + this.says.file + '-' + this.when.file + '.pdf';
+      this.model.file = (this.report || this.tool.replace(/\//g, '-') + '-' + this.says.file) + '-' + this.when.file + '.pdf';
       return this.model;
     }
   };
@@ -333,7 +339,7 @@
     if(d.model.lang === 'id') return penafian(d, def);
     d.section('Disclaimer');
     d.p('This report was generated automatically by ' + d.model.url + ' on ' + d.when.long + '. It has not been reviewed by the creator of the tool.');
-    d.p('The results follow from the inputs in {sec:Input Data} and from the simplified model described in {sec:Methodology} and {sec:Assumptions}. The tool and this report are free and are provided as they are. They are general information and are not ' + def.advice + ' advice.');
+    d.p((def.basis || 'The results follow from the inputs in {sec:Input Data} and from the simplified model described in {sec:Methodology} and {sec:Assumptions}.') + ' The tool and this report are free and are provided as they are. They are general information and are not ' + def.advice + ' advice.');
     [].concat(def.disclaimer).forEach(function(s){ d.p(s); });
     d.p('To the maximum extent permitted by law, Adjie Brotosukmono, the creator of the tool, takes no responsibility and accepts no liability for the results shown by the tool or in this report, or for any loss that comes from relying on them. The person who generated this report is solely responsible for checking its inputs and results, and for any decision made with it.');
     d.p('Rights that the law does not allow to be excluded, including those under the Australian Consumer Law, are not affected. The full terms are at tool.adjiebrotots.com/disclaimer/.');
@@ -349,7 +355,7 @@
   }
 
   T.compose = function(tool, input, o){
-    var def = tools[tool + (o.lang === 'id' ? '|id' : '')];
+    var def = tools[tool + (o.report ? '#' + o.report : '') + (o.lang === 'id' ? '|id' : '')];
     if(!def) throw new Error('No report is written for ' + tool);
     var d = new Doc(tool, def, o);
     def.write(d, input, o.lang === 'id' ? R.id : R);
