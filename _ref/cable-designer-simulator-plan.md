@@ -43,8 +43,10 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Language.** English only, the about page and the guide included.
 - **Ready layouts by link.** `builder/#start=<key>`, from the about page's pictures, opens one over the kept
   design, and Undo brings that back. It is the only link the builder reads.
-- **Not built:** Indonesian pages, AI support (AI page, skill, AI links), Share links, Download Report, and a card on
-  the home page. They wait until asked for. The first two were built, then dropped on 27 December 2026: commit
+- **Cable Study Report.** Export, Reports: a PDF of the run on screen (`_ref/report-plan.md`, 15). The facts and the
+  pictures are worked out in `builder/js/report/`, the words in `builder/report.js`.
+- **Not built:** Indonesian pages, AI support (AI page, skill, AI links), Share links, and a card on the home page.
+  They wait until asked for. The first two were built, then dropped on 27 December 2026: commit
   `83b1e75` has them. Share links went the same day: the design format may still change while the tool is in
   development, and a link would have to keep opening.
 

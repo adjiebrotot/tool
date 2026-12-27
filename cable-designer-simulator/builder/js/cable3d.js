@@ -4,9 +4,10 @@
    idle; until then, or without WebGL, the flat cross-section stands in its place (section.js, sheet).
 
    It draws a frame only when something moved. Every surface shares one shader, a layer is one mesh, and
-   the cable is scaled to a diameter of 1, so the eye stays where the reader put it while they edit. */
+   the cable is scaled to a diameter of 1, so the eye stays where the reader put it while they edit.
+   The Cable Study Report takes its isometric pictures of the same model (createCamera, report/drawn.js). */
 
-import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BufferGeometry, BufferAttribute, MeshPhongMaterial, Color, DirectionalLight, HemisphereLight, Vector3, Quaternion } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Group, Mesh, BufferGeometry, BufferAttribute, MeshPhongMaterial, Color, DirectionalLight, HemisphereLight, Vector3, Quaternion } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { samples } from './engine/cable.js';
 import { tone, strands, segments, named } from './section.js';
@@ -74,43 +75,58 @@ function model(c, L) {
   return { at, parts };
 }
 
-/* ---- The view ---- */
+/* ---- What the editor's view and the report's camera share ---- */
+// The light goes with the eye, so no side of the cable is ever in the dark
+function light(scene, cam) { const sun = (x, y, z, i) => { const l = new DirectionalLight(0xffffff, i); l.position.set(x, y, z); cam.add(l, l.target); }; sun(-0.5, 1, 0.9, 2); sun(1, 0.1, 0.7, 1.1); sun(0, 0.9, -0.8, 0.9); scene.add(new HemisphereLight(0xffffff, 0x9aa3b0, 1.15), cam); }
+// The materials are kept and coloured again: with none left, three.js would compile the shader for every edit
+function painter() { const kept = []; return (i, col, metal) => { const m = kept[i] ||= new MeshPhongMaterial(); m.specular.set(metal ? col : 0x26282c); if (metal) m.specular.lerp(new Color(0xffffff), 0.35).multiplyScalar(0.5); m.shininess = metal ? 34 : 22; return m; }; }
+/* The cable c in the group body, in place of the one before. Gives where each layer shows along it. */
+function fill(body, paint, c, L) {
+  for (const m of body.children) m.geometry.dispose(); body.clear(); const M = model(c, L);
+  for (const { q, s, e } of M.parts) { const [f, g] = tone(c, q); for (const [sh, col] of [[s, f], [e, g]]) if (sh.i.length) { const m = new Mesh(sh.geometry, paint(body.children.length, col, !!q.metal && sh === s)); m.userData = { key: q.key, col }; m.material.color.set(col); body.add(m); } }
+  body.rotation.y = Math.PI / 2; body.scale.setScalar(1 / L.De); body.position.x = -LEN / 2; return M.at;
+}
+/* Points round the edge of every step, which hold the whole cable between them: f(x, y, z), in diameters. */
+function edges(L, at, f) {
+  const reach = (r, z) => { for (let i = 0; i < 24; i++) f(z / L.De - LEN / 2, r / L.De * Math.sin(TAU * i / 24), r / L.De * Math.cos(TAU * i / 24)); };
+  reach(L.De / 2, 0); for (const [l, [, z]] of at) reach(l.r1 + (!L.core.includes(l) ? 0 : L.S ? L.Rf - L.rCore : Math.hypot(L.cores[0].x, L.cores[0].y)), z);
+}
+/* The point of each layer that a label leads to, seen by cam (-1 to 1 each way): on the part of it that faces
+   the eye, which is the band it shows, its cut face when seen end on, or the cross-section when seen from behind. */
+function pointer(cam, L, at) {
+  const eye = cam.getWorldDirection(new Vector3()).negate(), up = new Vector3(0, 1, 0).applyQuaternion(cam.quaternion), right = new Vector3(1, 0, 0).applyQuaternion(cam.quaternion), along = eye.x, p = new Vector3();
+  // across the cable, in its own x and y: towards the eye, and the edge seen highest or nearest the labels
+  let fx = -eye.z, fy = eye.y, l = Math.hypot(fx, fy); if (l < 0.02) { fx = -up.z; fy = up.y; l = Math.hypot(fx, fy); } fx /= l; fy /= l; let sx = -fy, sy = fx; if (sy * (up.y + right.y * 0.5) - sx * (up.z + right.z * 0.5) < 0) { sx = -sx; sy = -sy; }
+  const dx = fx * 0.5 + sx * 0.866, dy = fy * 0.5 + sy * 0.866, back = along < -0.6, t = back ? 1 : Math.max(0, Math.min(1, (along - 0.72) / 0.2));
+  return q => {
+    const [a, b] = at.get(q), own = L.core.includes(q), r = q.r1 + (((q.r0 + q.r1) / 2) - q.r1) * t, z = back ? 0 : (a + b) / 2 + (b - a) / 2 * t; let x = 0, y = 0;
+    if (own) { const k = L.cores.reduce((m, n) => { const f = n => L.S ? Math.cos(n.rot) * dx + Math.sin(n.rot) * dy : n.x * dx + n.y * dy; return f(n) > f(m) + 1e-6 ? n : m; }), C = Math.cos(k.rot), D = Math.sin(k.rot); x = k.x; y = k.y; if (L.S) { const s = L.S.reduce((m, n) => { const f = n => (n[0] * C - n[1] * D) * dx + (n[0] * D + n[1] * C) * dy; return f(n) > f(m) ? n : m; }); x += s[0] * C - s[1] * D; y += s[0] * D + s[1] * C; } }
+    if (q.key === 'fill' && t > 0.5) { const n = L.cores.length, w = Array.from({ length: n }, (_, i) => Math.PI / 2 + TAU * (i + 0.5) / n).reduce((m, v) => Math.cos(v) * dx + Math.sin(v) * dy > Math.cos(m) * dx + Math.sin(m) * dy ? v : m); x = 0.93 * q.r1 * Math.cos(w) - r * dx; y = 0.93 * q.r1 * Math.sin(w) - r * dy; }   // between two cores
+    return p.set(z / L.De - LEN / 2, (y + r * dy) / L.De, -(x + r * dx) / L.De).project(cam);
+  };
+}
+
+/* ---- The view of the cable editor ---- */
 export function createView() {
   const ren = new WebGLRenderer({ antialias: true, alpha: true }), canvas = ren.domElement, scene = new Scene(), cam = new PerspectiveCamera(26, 1, 0.05, 60), body = new Group(), ctl = new OrbitControls(cam, canvas);
-  canvas.className = 'cds-ed-3d'; canvas.setAttribute('aria-hidden', 'true'); ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); body.rotation.y = Math.PI / 2; scene.add(body, cam);
-  // The light goes with the eye, so no side of the cable is ever in the dark
-  const sun = (x, y, z, i) => { const l = new DirectionalLight(0xffffff, i); l.position.set(x, y, z); cam.add(l, l.target); }; sun(-0.5, 1, 0.9, 2); sun(1, 0.1, 0.7, 1.1); sun(0, 0.9, -0.8, 0.9); scene.add(new HemisphereLight(0xffffff, 0x9aa3b0, 1.15));
+  canvas.className = 'cds-ed-3d'; canvas.setAttribute('aria-hidden', 'true'); ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); scene.add(body); light(scene, cam);
   ctl.enableDamping = true; ctl.dampingFactor = 0.14; ctl.rotateSpeed = 0.5; ctl.zoomToCursor = true; ctl.minDistance = 0.75;
   let c = null, L = null, at = null, key = '', W = 0, H = 0, raf = 0, far = 6, moved = false, rows = [];
   const draw = () => { raf ||= requestAnimationFrame(frame); };
   ctl.addEventListener('change', draw); ctl.addEventListener('start', () => { moved = true; }); canvas.addEventListener('webglcontextrestored', draw);
   function frame() { raf = 0; ctl.maxTargetRadius = Math.max(0, Math.min(1.3, 1.8 * (1 - cam.position.distanceTo(ctl.target) / far))); ctl.update(); ren.render(scene, cam); leaders(); }   // zoomed out, the cable is back in the middle
-  // The materials are kept and coloured again: with none left, three.js would compile the shader for every edit
-  const kept = [], paint = (i, col, metal) => { const m = kept[i] ||= new MeshPhongMaterial(); m.specular.set(metal ? col : 0x26282c); if (metal) m.specular.lerp(new Color(0xffffff), 0.35).multiplyScalar(0.5); m.shininess = metal ? 34 : 22; return m; };
-  function build() {
-    for (const m of body.children) m.geometry.dispose(); body.clear(); const M = model(c, L); at = M.at;
-    for (const { q, s, e } of M.parts) { const [f, g] = tone(c, q); for (const [sh, col] of [[s, f], [e, g]]) if (sh.i.length) { const m = new Mesh(sh.geometry, paint(body.children.length, col, !!q.metal && sh === s)); m.userData = { key: q.key, col }; body.add(m); } }
-    body.scale.setScalar(1 / L.De); body.position.x = -LEN / 2;
-  }
+  const paint = painter();
   /* As near as the whole cable can be seen from where the view starts, and its cross-section end on. */
   function home() {
     const q = new Quaternion(), v = new Vector3(), ty = Math.tan(cam.fov * Math.PI / 360) * 0.93, tx = ty * W / H; let d = LEN / 2 + 0.5 / ty; cam.position.copy(HOME); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); q.copy(cam.quaternion).invert();
-    const reach = (r, z) => { for (let i = 0; i < 24; i++) { v.set(z / L.De - LEN / 2, r / L.De * Math.sin(TAU * i / 24), r / L.De * Math.cos(TAU * i / 24)).applyQuaternion(q); d = Math.max(d, v.z + Math.abs(v.x) / tx, v.z + Math.abs(v.y) / ty); } };
-    reach(L.De / 2, 0); for (const [l, [, z]] of at) reach(l.r1 + (!L.core.includes(l) ? 0 : L.S ? L.Rf - L.rCore : Math.hypot(L.cores[0].x, L.cores[0].y)), z);
+    edges(L, at, (x, y, z) => { v.set(x, y, z).applyQuaternion(q); d = Math.max(d, v.z + Math.abs(v.x) / tx, v.z + Math.abs(v.y) / ty); });
     far = d; ctl.maxDistance = d * 1.7; ctl.target.set(0, 0, 0); cam.position.copy(HOME).multiplyScalar(d); ctl.update();
   }
-  /* The leader of each label, to the part of its layer that faces the eye: the band it shows, its cut face
-     when seen end on, or the cross-section when seen from behind. */
+  /* The leader of each label, to its layer. */
   function leaders() {
-    const eye = cam.getWorldDirection(new Vector3()).negate(), up = new Vector3(0, 1, 0).applyQuaternion(cam.quaternion), right = new Vector3(1, 0, 0).applyQuaternion(cam.quaternion), along = eye.x, p = new Vector3();
-    // across the cable, in its own x and y: towards the eye, and the edge seen highest or nearest the labels
-    let fx = -eye.z, fy = eye.y, l = Math.hypot(fx, fy); if (l < 0.02) { fx = -up.z; fy = up.y; l = Math.hypot(fx, fy); } fx /= l; fy /= l; let sx = -fy, sy = fx; if (sy * (up.y + right.y * 0.5) - sx * (up.z + right.z * 0.5) < 0) { sx = -sx; sy = -sy; }
-    const dx = fx * 0.5 + sx * 0.866, dy = fy * 0.5 + sy * 0.866, back = along < -0.6, t = back ? 1 : Math.max(0, Math.min(1, (along - 0.72) / 0.2));
+    const to = pointer(cam, L, at);
     rows.forEach(({ el, q }) => {
-      const [a, b] = at.get(q), own = L.core.includes(q), r = q.r1 + (((q.r0 + q.r1) / 2) - q.r1) * t, z = back ? 0 : (a + b) / 2 + (b - a) / 2 * t, line = el.children[0], dot = el.children[1]; let x = 0, y = 0;
-      if (own) { const k = L.cores.reduce((m, n) => { const f = n => L.S ? Math.cos(n.rot) * dx + Math.sin(n.rot) * dy : n.x * dx + n.y * dy; return f(n) > f(m) + 1e-6 ? n : m; }), C = Math.cos(k.rot), D = Math.sin(k.rot); x = k.x; y = k.y; if (L.S) { const s = L.S.reduce((m, n) => { const f = n => (n[0] * C - n[1] * D) * dx + (n[0] * D + n[1] * C) * dy; return f(n) > f(m) ? n : m; }); x += s[0] * C - s[1] * D; y += s[0] * D + s[1] * C; } }
-      if (q.key === 'fill' && t > 0.5) { const n = L.cores.length, w = Array.from({ length: n }, (_, i) => Math.PI / 2 + TAU * (i + 0.5) / n).reduce((m, v) => Math.cos(v) * dx + Math.sin(v) * dy > Math.cos(m) * dx + Math.sin(m) * dy ? v : m); x = 0.93 * q.r1 * Math.cos(w) - r * dx; y = 0.93 * q.r1 * Math.sin(w) - r * dy; }   // between two cores
-      p.set(z / L.De - LEN / 2, (y + r * dy) / L.De, -(x + r * dx) / L.De).project(cam); const X = (p.x + 1) / 2 * W, Y = (1 - p.y) / 2 * H, on = X > 0 && X < W && Y > 0 && Y < H, lx = +el.dataset.x, ly = +el.dataset.y;
+      const p = to(q), X = (p.x + 1) / 2 * W, Y = (1 - p.y) / 2 * H, on = X > 0 && X < W && Y > 0 && Y < H, lx = +el.dataset.x, ly = +el.dataset.y, line = el.children[0], dot = el.children[1];
       line.setAttribute('d', on ? `M${X.toFixed(1)} ${Y.toFixed(1)}L${lx - 6} ${ly}H${lx}` : ''); dot.setAttribute('cx', X.toFixed(1)); dot.setAttribute('cy', Y.toFixed(1)); dot.setAttribute('visibility', on ? 'visible' : 'hidden');
     });
   }
@@ -119,10 +135,29 @@ export function createView() {
     /* The cable c on w by h px. hi: the parts to light, labels: the svg of section.js's sheet. */
     show(cable, layers, w, h, hi, labels) {
       const k = JSON.stringify(cable), size = w !== W || h !== H, made = k !== key; if (made) { c = cable; L = layers; key = k; } if (size) { W = w; H = h; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-      if (made) build(); if (!moved && (made || size)) home(); for (const m of body.children) { const on = hi && hi.includes(m.userData.key); m.material.color.set(m.userData.col).lerp(SEL, on ? 0.7 : 0); m.material.emissive.copy(SEL).multiplyScalar(on ? 0.18 : 0); }
+      if (made) at = fill(body, paint, c, L); if (!moved && (made || size)) home(); for (const m of body.children) { const on = hi && hi.includes(m.userData.key); m.material.color.set(m.userData.col).lerp(SEL, on ? 0.7 : 0); m.material.emissive.copy(SEL).multiplyScalar(on ? 0.18 : 0); }
       const list = named(L); rows = [...labels.querySelectorAll('.cds-lbl')].map((el, i) => ({ el, q: list[i] })); cancelAnimationFrame(raf); frame();
     },
     /* Back to where the view starts, the next time a cable is shown. */
     reset() { moved = false; key = ''; }
+  };
+}
+
+/* ---- The report's camera ---- */
+/* Off the screen, looking along (1, 1, 1): the isometric view, with the cable running down to the right and its
+   stripped end in front. take(c, L, w, h, q): the cable as large as it goes in w by h, q pixels to each, with
+   nothing behind it, and where the label of a layer leads, in the same w by h. close() gives the graphics memory back. */
+export function createCamera() {
+  const ren = new WebGLRenderer({ antialias: true, alpha: true }), scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20), body = new Group(), paint = painter(), v = new Vector3();
+  ren.setPixelRatio(1); ren.setClearColor(0, 0); scene.add(body); light(scene, cam); cam.position.set(6, 6, 6); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+  return {
+    take(c, L, w, h, q) {
+      const at = fill(body, paint, c, L); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      edges(L, at, (x, y, z) => { v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); });
+      const u = Math.max((x1 - x0) / w, (y1 - y0) / h) * 1.01, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; Object.assign(cam, { left: mx - u * w / 2, right: mx + u * w / 2, bottom: my - u * h / 2, top: my + u * h / 2 }); cam.updateProjectionMatrix();
+      ren.setSize(w * q, h * q, false); ren.render(scene, cam); const src = ren.domElement.toDataURL('image/png'), to = pointer(cam, L, at);
+      return { src, w, h, to: l => { const p = to(l); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; } };
+    },
+    close() { for (const m of body.children) m.geometry.dispose(); ren.dispose(); ren.forceContextLoss(); }
   };
 }

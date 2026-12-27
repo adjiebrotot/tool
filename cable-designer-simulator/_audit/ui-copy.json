@@ -1,0 +1,8 @@
+{
+  "skip": [
+    {
+      "path": "builder/report.js",
+      "why": "The words of a PDF report, a document of paragraphs read away from the tool"
+    }
+  ]
+}

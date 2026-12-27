@@ -93,6 +93,7 @@
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
 <link rel="stylesheet" href="../../shared.css?v=20261227">
+<link rel="stylesheet" href="../../report/button.css?v=20261228">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the cable editor's 3D view, from its CDN, once the page is idle (js/cable-editor.js).
      Without it the editor draws the flat cross-section. -->
@@ -145,7 +146,7 @@
       <button class="btn-bare cds-tb cds-tb-icon" id="cdsOpen" type="button" data-icon="open" title="Open a design file" aria-label="Open a design file"></button>
       <input type="file" id="cdsOpenInput" accept=".json,application/json" hidden>
       <button class="btn-bare cds-tb cds-tb-icon cds-tb-clear" id="cdsClear" type="button" data-icon="trash" title="Clear the design" aria-label="Clear the design"></button>
-      <button class="btn-primary cds-export" id="cdsExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cdsExportMenu" aria-label="Export" title="Download the view or the results">⬇ <span class="cds-dl-word">Export</span></button>
+      <button class="btn-primary cds-export" id="cdsExport" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cdsExportMenu" aria-label="Export" title="Download the view, the results or a report">⬇ <span class="cds-dl-word">Export</span></button>
     </div>
 
     <nav class="cds-nav header-nav" aria-label="Site">
@@ -161,6 +162,8 @@
     <div class="cds-menu-head">Results</div>
     <button type="button" role="menuitem" data-export="csv" data-needs-run>⬇ CSV <span>ampacity, temperatures and losses</span></button>
     <button type="button" role="menuitem" data-export="field" data-needs-run>⬇ CSV <span>the field at every node</span></button>
+    <div class="cds-menu-head">Reports</div>
+    <button type="button" role="menuitem" id="cdsRepStudy">⬇ Cable Study Report <span>PDF</span></button>
   </div>
 
   <!-- Over the drawing: what the view in use can show. js/app.js fills it. -->
@@ -256,6 +259,7 @@
 
 <script src="../../dropdown.js"></script>
 <script src="../../shared.js?v=20261225"></script>
+<script src="../../report/button.js?v=20261228"></script>
 <script src="../abbr.js"></script>
 <script type="module" src="js/app.js"></script>
 <!--/email_off-->

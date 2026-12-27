@@ -107,6 +107,7 @@ full table stays in the tool's `⬇ CSV`.
 | Substation Designer: lightning | A concept check of the layout by a simplified model, not a substitute for a shielding study in a validated program or a qualified engineer. No shielding stops every stroke |
 | Substation Designer: fact sheet | A concept: sizes, heights and looks change with the equipment bought and the detailed design. Not a commitment to what will be built, a survey, a safety assessment or a planning application |
 | Substation Designer: schedule | For planning at the concept stage. Not a bill of quantities for a tender, an order or construction |
+| Cable Designer & Simulator | A simplified model of a cross-section, for study and comparison. Not a substitute for the cable's data sheet, a validated program or a qualified engineer |
 | Borrowing Capacity | An estimate, not a credit assessment, a pre-approval or an offer of finance. Only a lender can say what it will lend |
 | DCA Scenario Explorer, Portfolio | Past performance is not a reliable indicator of future performance. Prices come from Yahoo Finance, or Stooq as a fallback, and may be delayed, incomplete or wrong. A simulated asset is one random path |
 | Global Income Tax, Pisah vs Gabung | Tax rules change and differ by country. The estimate is not a tax return or a tax agent's advice |
@@ -501,6 +502,39 @@ design does not hold them.
 **Substation Schedule** (its own sections: Summary, Equipment and Works, Cables, Accepted Deviations, How the Quantities Are Made). The
 rows of the CSV, group by group, with the plan and its bay tags, the cables through the trenches and the findings accepted with
 their reasons. No source.
+
+### 15. Cable Designer & Simulator (Cable Study Report, built)
+
+It stands in the builder's Export menu under Reports and is made from the run on screen, so the button is off until the
+layout is solved. The facts and the pictures are worked out in `builder/js/report/` (`input.js`, `drawn.js`);
+`builder/report.js` only writes. The cover carries the temperature field.
+
+1. **Executive Summary.** "A 132 kV circuit lies in the ground, 1 m deep. Each of its three cables has a copper conductor of
+   630 mm², insulated with XLPE. … The circuit can carry 1,011 A continuously, or 231 MVA. It is stopped there by the conductor
+   of phase B, which reaches its limit of 90 °C first. … The formulas of IEC 60287 give 1,010 A." What is asked follows the
+   study: an ampacity, the temperatures of a given load, a day, an overload or a short circuit. A crossing gets a paragraph.
+2. **Methodology.** Losses · heat · current rating (only where an ampacity is asked) · the daily cycle, the overload, the short
+   circuit, crossings (each only when it ran) · electric field · IEC 60287, or the published formulas for a cable at sea.
+3. **Assumptions.** Only what this layout rests on: one soil or its dry zone, the ground surface, wind and sun, the water, circuits
+   out of service, how a given load, a day, an overload or a fault is read.
+4. **Input Data.** With several designs, a table that sets them side by side, and one each for the data of the AC and the DC
+   cables · each design with its layers cut back, in isometric view on a transparent ground (`cable3d.js`, the editor's own 3D
+   model; the flat section where three.js or WebGL is missing), over the table of its layers · the circuits, the layout, the
+   position of each cable · the surroundings, soil layers, components, crossings · the day, the overload or the fault.
+5. **Results.** Key figures · the study that was asked for · what each circuit can carry and which conductor or jacket sets it ·
+   temperatures · where the heat arises, resistances and loss factors · screens and sheaths · crossings · beside IEC 60287, with
+   its thermal resistances, and beside the formulas for the sea · how the ground moves the ampacity (by IEC 60287, where its
+   formulas hold) · electric field · magnetic field · other metal and enclosed air.
+
+Many cables and systems at once: every design, circuit and crossing has a name of its own (a blank one a number, a repeated
+one "(2)"), more than eight cables are labelled circuit by circuit, and past three or four circuits what a list would say of
+each goes into a table with one row a circuit. The runs under "Several cable designs and systems at once" in
+`_ref/report-check/cable-study-report.mjs` hold it to that, up to all 19 designs in one layout.
+
+Sources: IEC 60287-1-1 and 2-1 where their formulas are used, 60287-3-3 with a crossing, 60853-2 with an overload, 60949 with
+a fault, 60228 while a design keeps the resistance of that table, Morud and Simonsen and Cableizer for a cable at sea.
+A run may lack: the standard (a tunnel, a cable that lies on the seabed), an ampacity (loads given), any current at all (a
+circuit over its limit without a load), a metal screen, a magnetic field above the ground (in air).
 
 ---
 
