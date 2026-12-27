@@ -255,8 +255,14 @@ its own from the run in hand, under A3.
 4. **Input Data.** Ends and corridor · Costs · Land types (factor, price, avoided, gap) · Slope classes.
 5. **Results.**
    - Key figures: cost, route length, avoided land bypassed, angle points.
-   - Figure 1, Route map (land, route, straight line, scale and north): where the route leaves the
-     straight line, the land it uses most. Credited to OpenStreetMap contributors and AWS Terrain Tiles.
+   - Figure 1, Route map: OpenStreetMap's map of the whole surroundings, with the edge of the search corridor
+     outlined, the land coloured inside it, the route, the straight line, scale and north. Then where the route
+     leaves the straight line. Credited to OpenStreetMap contributors and AWS Terrain Tiles. Without the tiles it
+     is drawn on a plain field and the sentence does not name the map.
+   - Figure 2, Location: the country in its part of the world, the state or province in the country, and the route
+     on it. A province too small to see in the whole country is shown closer, with a box on the first panel. Borders
+     from Natural Earth, or BPS for Indonesia, each cited only where drawn (`borders/`, `_build/borders.mjs`). Left
+     out where the route is at sea or the borders do not load.
    - Table 1, Cost breakdown by land: the land with the most length, the land with the most cost, what
      slope adds.
    - Table 2, Slope by ground.

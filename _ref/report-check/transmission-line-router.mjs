@@ -11,11 +11,12 @@ export default {
   // Nothing from the internet: blank map tiles, no elevation tiles, and an empty map from Overpass.
   net: async page => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-    await page.route(/tile\.openstreetmap\.org/, r => r.fulfill({ contentType: 'image/png', body: png }));
+    await page.route(/tile\.openstreetmap\.org/, r => r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }));
     await page.route(/elevation-tiles|photon|nominatim/, r => r.abort());
     await page.route(/interpreter/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"elements":[]}' }));
   },
-  cites: { hunter: ['Terrain'], 'forest avoided, flat': ['OpenStreetMap', 'Terrain'] },
+  // The borders behind the locator are cited for the country drawn: BPS's for Indonesia, Natural Earth's elsewhere.
+  cites: { hunter: ['Natural Earth', 'Badan Pusat Statistik'], java: ['Badan Pusat Statistik', 'Natural Earth'], 'forest avoided, flat': ['OpenStreetMap', 'Terrain'], 'a long line, no elevation': ['Natural Earth', 'Terrain'] },
   engine: /pyorps|JavaScript|solver|browser|GitHub|GPU|run ?time/i,
   move: { id: 'approach', to: '420' },
   runs: {
