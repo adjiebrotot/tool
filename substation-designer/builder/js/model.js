@@ -411,6 +411,12 @@ export function normalise(src) {
     for (const { k } of resistorsOf(it.type)) if (typeof it[k] === 'string') item[k] = it[k];
     if (isTx(it.type) && typeof it.et === 'string') item.et = it.et;
     if (it.yard) item.yard = String(it.yard);
+    // Where the reader moved it to on the single line diagram, from its place there by what it is on
+    // (sld.js movedBy); absent, in its place, as before the field
+    if (it.sldAt && typeof it.sldAt === 'object') {
+      const at = k => Math.max(-300, Math.min(300, Math.round(num(it.sldAt[k], 0) * 10) / 10)) + 0;
+      if (at('x') || at('y')) item.sldAt = { x: at('x'), y: at('y'), by: str(it.sldAt.by, '') };
+    }
     if (Array.isArray(it.bays)) item.bays = it.bays.map(String);   // the bays a kiosk serves
     d.items.push(item);
     if (it.type === 'road' && it.P && (it.P.e1 === 'bendL' || it.P.e1 === 'bendR')) bends.push({ item, sd: it.P.e1 === 'bendL' ? 1 : -1 });

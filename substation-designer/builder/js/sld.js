@@ -214,9 +214,34 @@ function vector(v) {
   const m = /^\s*(YN|Y|D|ZN|Z)\s*(yn|y|d|zn|z)\s*(\d{1,2})?\s*(?:(yn|y|d|zn|z)\s*(\d{1,2}))?/i.exec(String(v || ''));
   return m ? { hv: m[1], lv: m[2], tv: m[4] || '' } : null;
 }
+/* ---- Plant the reader moved on the diagram ----
+   Each piece of plant has its place on the diagram: under the bay that feeds it, beside the
+   transformer it earths, in the row of what is not connected. Where the reader moved it, the item
+   holds how far from that place (sldAt: { x, y, by }, in diagram units), and by, what the place was
+   named by (the bay, the transformer). A piece since put on another bay is back in its place there:
+   what it was moved by is no longer about it. Its wires follow it, square. */
+const FAR = 300;   // the furthest it goes
+// How far it was moved from its place by what it is on; [0, 0] where it was not
+function movedBy(X, id, by) {
+  const at = X && X.moved && X.moved.get(id);
+  return at && at.by === by ? [at.x, at.y] : [0, 0];
+}
+/* The same within what its wires allow, lim [x0, y0, x1, y1], and noted for the drag (hit.moves): its
+   place (x, y) and where along it one may be let go in line with what it feeds (inline, an x). In a
+   bay drawn turned (drawTurned) x and y are across and along that bay: so is what comes back. */
+function shiftOf(X, id, by, x, y, lim, inline = null) {
+  if (!X || !X.hit || !X.hit.moves) return [0, 0];
+  const m = movedBy(X, id, by), t = X.turned, [mx, my] = t ? [-m[1], m[0]] : m;
+  const dx = Math.min(Math.max(mx, lim[0]), lim[2]), dy = Math.min(Math.max(my, lim[1]), lim[3]);
+  X.hit.moves.push({ id, by, x, y, inline, dx: t ? dy : dx, dy: t ? -dx : dy, lim: t ? [lim[1], -lim[2], lim[3], -lim[0]] : lim });
+  return [dx + 0, dy + 0];
+}
 // A neutral earthing resistor hanging from (x, y), its designation and rating to one side (-1 left)
 function nerSym(sc, x, y, n, side = -1) {
-  const o = n.it.id, tx = x + side * 2, an = side < 0 ? 'end' : 'start';
+  const o = n.it.id, an = side < 0 ? 'end' : 'start';
+  const [dx, dy] = shiftOf(sc.X, o, n.on, x, y, n.under ? [-FAR, 0, FAR, FAR] : side < 0 ? [-FAR, 0, 0, FAR] : [0, 0, FAR, FAR]);
+  if (dx || dy) { const yj = n.under && dx ? y + 0.9 : y; sc.pl([[x, y], [x, yj], [x + dx, yj], [x + dx, y + dy]], C_EQ, o); x += dx; y += dy; }
+  const tx = x + side * 2;
   sc.pl([[x, y], [x, y + 1.7]], C_EQ, o);
   sc.pl([[x - 0.9, y + 1.7], [x + 0.9, y + 1.7], [x + 0.9, y + 5.7], [x - 0.9, y + 5.7], [x - 0.9, y + 1.7]], C_EQ, o);
   sc.pl([[x, y + 5.7], [x, y + 7.2]], C_EQ, o);
@@ -229,10 +254,16 @@ function nerSym(sc, x, y, n, side = -1) {
 /* An earthing transformer from a point (x, y) on the conductor it earths, out to xe: one circle with
    a zigzag winding, its neutral down to earth or through its resistor, the words on its outer side. */
 function zigSym(sc, x, y, xe, e, side = xe > x ? 1 : -1) {
-  const o = e.it.id, r = 3, c = [xe, y + 1.6 + r], tx = xe + side * (r + 1), an = side < 0 ? 'end' : 'start';
+  const o = e.it.id, r = 3, an = side < 0 ? 'end' : 'start', y0 = y;
+  if (e.on) {
+    // (it keeps to its side of the conductor it earths)
+    const room = Math.abs(xe - x) - r - 1.5, m = shiftOf(sc.X, o, e.on, xe, y, x === xe ? [-FAR, 0, FAR, FAR] : side < 0 ? [-FAR, 0, room, FAR] : [-room, 0, FAR, FAR]);
+    xe += m[0]; y += m[1];
+  }
+  const c = [xe, y + 1.6 + r], tx = xe + side * (r + 1);
   sc.used.add('zig');
-  sc.pl([[x, y], [xe, y], [xe, y + 1.6]], C_COND, o);
-  if (x !== xe) sc.dot([x, y], o);
+  sc.pl([[x, y0], [xe, y0], [xe, y + 1.6]], C_COND, o);
+  if (x !== xe) sc.dot([x, y0], o);
   sc.circ(c, r, C_EQ, o); winding(sc, c, 1.8, 'zn', o);
   sc.pick(xe - r, y, xe + r, c[1] + r, o);
   sc.txt(tx, c[1] - 0.6, e.tag, FS.el, 'sd-s', an, o);
@@ -292,6 +323,7 @@ function tapArrow(sc, c, r, oltc, o) {
    terminal level with the far one: the HV and MV in line and the LV beside, or the LV met first and
    the MV beside. Neutrals and the tap changer as on two windings (opt.ner, by winding). Gives { y the
    far terminal, far its winding, w the one beside, x its terminal, px where the plate starts }. */
+const SIDE3 = 7.5;   // (the winding beside: its terminal, right of the other two)
 const IN_LINE = { hv: ['mv', 'lv'], mv: ['hv', 'lv'], lv: ['hv', 'mv'] };
 function tx3Sym(sc, x, y, dir, P, w0, o, s = 1, opt = {}) {
   const r = 4.5 * s, [far, w] = IN_LINE[w0], c1 = [x, y + dir * r], c2 = [x, y + dir * (r + 6.5 * s)], c3 = [x + 5.9 * s, y + dir * (r + 3.25 * s)];
@@ -602,7 +634,8 @@ export function sldScene(S, d) {
   SYM = WST.std === 'asme' ? 'ieee' : 'iec';
   // What every drawing routine reads: the design, its tags, the protection switch, and the points
   // a bay's CTs and VTs sit at (for the secondary leaders)
-  sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map(), hit: { st: {}, ends: [], terms: [] }, ports: new Map(), wires: liveWires(d), inline: new Set(), feeds: new Set() };
+  sc.X = { S, d, names: designations(d), prot: !!(d.draw && d.draw.prot), pts: {}, nerOf: S.nerOf || new Map(), hit: { st: {}, ends: [], terms: [], moves: [] }, ports: new Map(), wires: liveWires(d), inline: new Set(), feeds: new Set(),
+    moved: new Map(d.items.filter(i => i.sldAt).map(i => [i.id, i.sldAt])) };
   for (const y of d.yards) for (const b of y.bays) for (const f of feedsOf(b)) if (f.by) sc.X.feeds.add(f.by);
   if (d.items.some(i => i.type === 'gab')) throughGantries(sc.X, d);
   const bare = y => (sc.X.thru && !y.yard.buses.length ? 0 : 1);   // (what stands outdoors by a GIS's bushings is drawn over it)
@@ -617,11 +650,11 @@ export function sldScene(S, d) {
   const ends = [];
   for (const band of bands) for (const B of band.bays) for (const E of B.ends) { E.band = band; E.B = B; E.d = d; E.S = S; ends.push(E); }
   const feedEnd = (B, f) => B.ends.find(E => E.feeds === f) || B.ends.find(E => E.feeds) || null;
-  const txPlan = new Map();
+  const txPlan = new Map(), onTx = new Set([...((S.etOf && S.etOf.values()) || [])].map(i => i.id));
   for (const it of d.items) {
     const R = S.items[it.id];
     // (an earthing transformer on a winding is drawn with that transformer)
-    if (!R || !PLANT.includes(it.type) || (it.type === 'zig' && [...((S.etOf && S.etOf.values()) || [])].includes(it))) continue;
+    if (!R || !PLANT.includes(it.type) || (it.type === 'zig' && onTx.has(it.id))) continue;
     const hv = [], lv = [];
     for (const B of allB) for (const f of feedsOf(B.bay)) if (f.item === it.id) { const E = feedEnd(B, f); if (E) { E.fw = f.w; (isLow(f.w) && (isTx(it.type) || twoEnded(it.type)) ? lv : hv).push(E); } }
     const p = { it, R, hv, lv, zone: null, lvEnd: null, owner: null };
@@ -659,7 +692,7 @@ export function sldScene(S, d) {
     if (sc.X.thru && E.mode === 'join' && isFree(E.B.bay) && E.endEl && E.endEl.type === 'gantry') E.mode = 'free';
     E.link = E.feeds && E.last ? linkOf(sc.X, E.B.bay, { o: E.last.id, t }, { o: E.feeds.item, t: E.feeds.w }) : null;
   }
-  for (const E of ends) { E.X = sc.X; E.extra = endLen(E); }
+  for (const E of ends) { E.X = sc.X; E.extra = endLen(E) + awayOf(E); }
 
   // Each band's reach above its first busbar and below its last
   for (const band of bands) extents(band, sc);
@@ -675,9 +708,13 @@ export function sldScene(S, d) {
     // (each run across has a lane of its own, a three-winding unit's two after each other)
     band.lanes = txs.flatMap(p => [p.lvEnd ? [p, 'lv'] : null, p.side && p.side.ends.length ? [p, 'side'] : null].filter(Boolean));
     const routes = band.lanes.length;
+    // (one the reader moved down, or its resistor, takes the runs under all of them down with it)
+    // (and the first run stands clear of the resistors' words, which end lower than the transformers)
+    const hang = band.lanes.some(([p, k]) => k !== 'back' && (sc.X.nerOf.has(p.it.id) || sc.X.nerOf.has(p.it.id + ':mn')));
+    band.sink = Math.max(0, ...txs.map(p => sunk(sc.X, S, p))) + (hang ? 3 : 0);
     const stubs = band.stubs = txs.some(p => (!p.lvEnd && !p.back) || (p.side && !p.side.ends.length));
     for (const p of txs) if (p.back) { band.lanes.push([p, 'back']); band.low = stubs ? 14 : 4; }
-    band.zoneH = txs.length ? 3 + 15.5 + Math.max(stubs ? 3 + 7 + 2 * LINE + 2 : 0, 6 + routes * 2.6, band.low ? band.low + 2 + band.lanes.length * 2.6 : 0, txs.some(p => p.side && S.etOf && S.etOf.has(p.it.id)) ? 24 + routes * 2.6 : 0) + 4 : 14;
+    band.zoneH = txs.length ? 3 + 15.5 + Math.max(stubs ? 3 + 7 + 2 * LINE + 2 : 0, 6 + routes * 2.6, band.low ? band.low + 2 + band.lanes.length * 2.6 : 0, txs.some(p => p.side && S.etOf && S.etOf.has(p.it.id)) ? 24 + routes * 2.6 : 0) + 4 + band.sink : 14;
     y = band.zoneTop + band.zoneH - 3;
   });
   // Line the bands up across: each lower band under the transformers that feed it
@@ -691,7 +728,7 @@ export function sldScene(S, d) {
     } else band.ox = bands[0].ox;
   });
 
-  for (const band of bands) drawBand(sc, band);
+  for (const band of bands) { jogs(sc.X, band); drawBand(sc, band); }
   const far = [];
   for (const band of bands) for (const p of band.txs) drawZoneTx(sc, band, p, d, S, far);
   for (const q of far.reverse()) drawFar(sc, q);
@@ -700,7 +737,8 @@ export function sldScene(S, d) {
   const segs = bands.flatMap(b => (b.segs || []).filter(q => q.bus).map(q => ({ bus: q.bus.id, x0: q.x0, x1: q.x1, y: q.yr, at: u => alongRow(b, startOf(S, q.bus.id) + u, q) })));
   const alone = [...txPlan.values()].filter(p => !p.hv.length && !p.lv.length), tied = p => ['hv', 'mv', 'lv', 'tv'].some(t => wired(sc.X, p.it.id, t));
   let yl = (bands.length ? bands[bands.length - 1].zoneTop + bands[bands.length - 1].zoneH : 0) + 6;
-  const put = (p, x) => {
+  const row = yl0 => (p, x0, by) => {
+    const [dx, dy] = shiftOf(sc.X, p.it.id, by, x0, yl0 + 5, [-FAR, -FAR, FAR, FAR]), x = x0 + dx, yl = yl0 + dy;
     if (p.it.type === 'gab') sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 19, dir: 1 });   // (its gas end: what a panel feeds)
     else if (!wired(sc.X, p.it.id, 'hv')) sc.X.hit.terms.push({ item: p.it.id, w: 'hv', x, y: yl + 3, dir: -1 });
     port(sc.X, p.it.id, 'hv', x, yl + 3, true);
@@ -715,13 +753,17 @@ export function sldScene(S, d) {
     return { p, x: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0 };
   }).sort((a, b) => a.x - b.x);
   let xl = -Infinity;
-  for (const q of joined) { xl = Math.max(q.x, xl + 40); put(q.p, xl); if (q.p.it.type === 'tx3') xl += 20; }
+  for (const q of joined) { xl = Math.max(q.x, xl + 40); row(yl)(q.p, xl, 'joined'); if (q.p.it.type === 'tx3') xl += 20; }
   if (joined.length) yl += 36;
   const loose = alone.filter(p => !tied(p));
   if (loose.length) {
     sc.txt(0, yl, 'Not connected to a bay', FS.sub, 'sd-s sd-soft', 'start');
-    let x = 6;
-    for (const p of loose) { put(p, x); x += p.it.type === 'tx3' ? 54 : 34; }
+    let x = 6, r = -Infinity;
+    for (const p of loose) {
+      const room = plantRoom(sc, S, null, p.it) || [6, 28];
+      x = Math.max(x, r + room[0]); r = x + room[1];
+      row(yl)(p, x, '');
+    }
   }
   drawJoins(sc, {
     segs, cls: C_COND, cable: 'sd-cable sd-l', textBox: p => boxOf(p),
@@ -781,6 +823,7 @@ function hitOf(sc, bands, ends) {
   H.ends = ends.filter(E => E.x != null && !E.spare).map(E => ({ bay: E.B.bay.id, x: E.x, y: E.yEnd, dir: E.dir, mode: E.mode, item: E.tx ? E.tx.it.id : null, tap: E.kind === 'tap', side: E.tap ? E.tap.side : null, open: !!E.open,
     o: E.last ? E.last.id : null, t: E.last ? (E.endEl ? 't' : sidesOf(sc.X.S, E.last.id, E.tap && E.tap.side === 'A' ? -1 : 1)[1]) : null }));
   H.ports = [...sc.X.ports.values()];
+  for (const m of H.moves) if (m.inline != null) m.inline -= m.x;   // (as a move from its place)
   H.joins = bands.flatMap(b => (b.segs || []).filter(q => q.bus).map(q => ({ bus: q.bus.id, x0: q.x0, x1: q.x1, y: q.yr, u: x => rowAlong(b, x) - startOf(sc.X.S, q.bus.id) })));
   return H;
 }
@@ -935,11 +978,13 @@ function planBand(sc, S, yi, isTop) {
     if (isFree(bay)) { const t = lw(B.title, FS.bay, true) / 2 + 3; B.L = Math.max(B.L, t); B.R = Math.max(B.R, t); }
     if (B.kind === 'inline') B.L = Math.max(B.L, B.R);
     if (B.h && B.kind !== 'normal' && B.kind !== 'spare') B.h = 0;
+    B.plant = plantRoom(sc, S, bay, fed);
     band.bays.push(B);
   }
 
   // Columns: the bays above the busbars and those below are packed on their own, each by the
-  // room it needs, so one side's gaps do not widen the other
+  // room it needs, so one side's gaps do not widen the other, and the transformers at their ends
+  // each by the room its own words need, past the last one's
   const cols = new Map();
   for (const B of band.bays) {
     if (B.h) continue;   // (in line at a busbar's end: it takes no column)
@@ -947,13 +992,13 @@ function planBand(sc, S, yi, isTop) {
     const g = cols.get(B.col);
     if (B.kind === 'inline' || B.kind === 'diam') g.solo.push(B); else (B.dir < 0 ? g.up : g.down).push(B);
   }
-  let cu = 0, cd = 0, cur = 0;
+  let cu = 0, cd = 0, cur = 0, pu = -Infinity, pd = -Infinity;
   band.colX = {};
   for (const col of [...cols.keys()].sort((a, b) => a - b)) {
     const g = cols.get(col), x0 = Math.min(cu, cd);
     for (const B of g.solo) { const at = Math.max(cu, cd); B.x = at + B.L; cu = cd = at + B.L + B.R; }
-    for (const B of g.up) { B.x = cu + B.L; cu += B.L + B.R; }
-    for (const B of g.down) { B.x = cd + B.L; cd += B.L + B.R; }
+    for (const B of g.up) { B.x = Math.max(cu + B.L, pu + (B.plant || [0])[0]); cu = B.x + B.R; if (B.plant) pu = B.x + B.plant[1]; }
+    for (const B of g.down) { B.x = Math.max(cd + B.L, pd + (B.plant || [0])[0]); cd = B.x + B.R; if (B.plant) pd = B.x + B.plant[1]; }
     cur = Math.max(cu, cd);
     band.colX[col] = [x0, cur];
   }
@@ -973,6 +1018,27 @@ function planBand(sc, S, yi, isTop) {
   let ry = 0;
   band.rows.forEach((r, i) => { r.y = ry; ry += diamLen ? diamLen + 6 : ROWGAP; void i; });
   return band;
+}
+
+/* The room a bay's transformer takes left and right of the bay's line, its plate, its resistor and its
+   earthing transformer in, at the most the sheet letters them; null where the bay has none drawn at
+   its end (an incomer's is under the bay on its HV side). No bay: one that stands by itself. */
+function plantRoom(sc, S, bay, it) {
+  if (!it || !isTx(it.type) || !S.items[it.id]) return null;
+  if (bay && isLow(bay.feeds.w) && S.bays.some(r => feedsOf(r.bay).some(f => f.item === it.id && !isLow(f.w)))) return null;
+  const q = scene(), P = S.items[it.id].P;
+  q.X = Object.assign({}, sc.X, { ports: new Map(), hit: null });
+  const pl = txPlate(q, { it, R: S.items[it.id], hv: bay ? [{ B: { bay } }] : [], lv: [] }), opt = { ner: pl.ner, missingNer: it.ner && !pl.ner, oltc: pl.oltc };
+  const px = it.type === 'tx3' ? tx3Sym(q, 0, 0, 1, P, 'hv', it.id, 1, opt).px : (txSym(q, 0, 0, 1, P, 'hv', it.id, 1, opt), 6.2);
+  plateText(q, px, 2.6, pl.tag, pl.lines, it.id);
+  if (pl.et && pl.etW !== 'lv') zigSym(q, 0, 18, -11, pl.et);
+  let l = 0, r = 0;
+  for (const p of q.prims) {
+    if (p.t === 'pk') continue;
+    const w = p.t === 'tx' ? lw(p.s, p.size, /sd-sb/.test(p.cls)) : 0, b = p.t !== 'tx' ? bboxOf([p]) : p.anchor === 'end' ? { x0: p.x - w, x1: p.x } : { x0: p.x, x1: p.x + w };
+    l = Math.max(l, -b.x0); r = Math.max(r, b.x1);
+  }
+  return [l + 1.5, r + 1.5];
 }
 
 /* Where a busbar of the band runs, from its columns (relative to the band's left): [x0, x1]. A bay
@@ -1376,8 +1442,8 @@ function drawNormal(sc, band, B, x, Y, yTop, yBot, at) {
 function drawTurned(sc, band, B, ax, ay, dry) {
   const sub = scene(), o = B.bay.id;
   sub.used = dry ? new Set() : sc.used;
-  sub.X = Object.assign({}, sc.X, dry ? { hit: { st: {}, ends: [], terms: [] }, pts: {} } : {}, { prot: false, ports: new Map() });
-  const had = new Set(Object.keys(sub.X.hit.st)), t0 = sub.X.hit.terms.length, p0 = (sub.X.pts[o] || []).length;
+  sub.X = Object.assign({}, sc.X, dry ? { hit: { st: {}, ends: [], terms: [], moves: [] }, pts: {} } : {}, { prot: false, ports: new Map(), turned: true });
+  const had = new Set(Object.keys(sub.X.hit.st)), t0 = sub.X.hit.terms.length, m0 = sub.X.hit.moves.length, p0 = (sub.X.pts[o] || []).length;
   const keep = B.ends.map(E => [E.x, E.yEnd, E.o]);
   drawNormal(sub, band, B, 0, () => 0, 0, 0, () => {});
   // (u across the bay, v along it) to the diagram: v along the busbar, u up from it
@@ -1400,6 +1466,7 @@ function drawTurned(sc, band, B, ax, ay, dry) {
     }
     for (const q of sub.X.ports.values()) { const r = T(q.x, q.y); port(sc.X, q.o, q.t, r[0], r[1], q.loose); }
     for (const t of sc.X.hit.terms.slice(t0)) { const q = T(t.x, t.y); t.x = q[0]; t.y = q[1]; t.h = true; }
+    for (const m of sc.X.hit.moves.slice(m0)) { const q = T(m.x, m.y); m.x = q[0]; m.y = q[1]; }
     for (const E of B.ends) if (E.x != null && E.yEnd != null) { const q = T(E.x, E.yEnd); E.x = q[0]; E.yEnd = q[1]; }
   }
   let bb = bboxOf(out.filter(p => p.t !== 'pk'));
@@ -1560,9 +1627,11 @@ function endAt(sc, E, x, y, o) {
     // An auxiliary transformer fed by cable: the panel's terminations and the cable, then the transformer
     const p = E.tx;
     if (panelCable(sc.X.S, E)) y = cableEnd(sc, E, x, y, o);
-    onLine(sc, [[x, y], [x, y + dir * 4]], E, o);
-    sc.txt(x + 2.6, dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', 'start', o);
-    drawItem(sc, p, x, y + dir * 4, dir, E.feeds ? E.feeds.w : 'hv', E.d, E.S, false);
+    const [dx, dy] = shiftOf(sc.X, p.it.id, E.B.bay.id, x, y + dir * 4, dir > 0 ? [-FAR, 0, FAR, FAR] : [-FAR, -FAR, FAR, 0]), x1 = x + dx, y1 = y + dir * 4 + dy;
+    onLine(sc, dx ? [[x, y], [x, y + dir * 2.4], [x1, y + dir * 2.4], [x1, y1]] : [[x, y], [x, y1]], E, o);
+    // (the name on the side its conductor does not take)
+    sc.txt(x + (dx > 0 ? -2.6 : 2.6), dir > 0 ? y + 3 : y - 1.4, E.title, FS.el, 'sd-sb', dx > 0 ? 'end' : 'start', o);
+    drawItem(sc, p, x1, y1, dir, E.feeds ? E.feeds.w : 'hv', E.d, E.S, false);
     return;
   }
   if (E.mode === 'to') {
@@ -1631,11 +1700,11 @@ function nerPlate(X, it, on = '') {
   const ner = X.nerOf.get(it.id + on);
   if (!ner) return null;
   const NP = X.S.items[ner.id].P, amp = Math.round(NP.un * 1000 / Math.sqrt(3) / NP.ohm);
-  return { it: ner, tag: ner.desig, lines: [num1(NP.ohm) + ' Ω', amp + ' A, ' + num1(NP.sec || 10) + ' s'] };
+  return { it: ner, on: it.id, under: it.type === 'zig', tag: ner.desig, lines: [num1(NP.ohm) + ' Ω', amp + ' A, ' + num1(NP.sec || 10) + ' s'] };
 }
-function zigPlate(X, it) {
+function zigPlate(X, it, on = null) {
   const P = X.S.items[it.id].P, ner = nerPlate(X, it);
-  return { it, tag: it.desig, ner, missing: !!it.ner && !ner, lines: ['ZN' + (P.aux ? 'yn' : '') + ', ' + num1(P.amps) + ' A, ' + num1(P.sec) + ' s', P.aux ? 'aux ' + num1(P.aux) + ' kVA' : ''].filter(Boolean) };
+  return { it, on, tag: it.desig, ner, missing: !!it.ner && !ner, lines: ['ZN' + (P.aux ? 'yn' : '') + ', ' + num1(P.amps) + ' A, ' + num1(P.sec) + ' s', P.aux ? 'aux ' + num1(P.aux) + ' kVA' : ''].filter(Boolean) };
 }
 function txPlate(sc, p) {
   const it = p.it, P = p.R.P, E = p.hv[0] || p.lv[0], X = sc.X;
@@ -1648,10 +1717,10 @@ function txPlate(sc, p) {
   const nerI = nerPlate(X, it), et = X.S.etOf && X.S.etOf.get(it.id);
   if (it.type === 'tx3') {
     const nerM = nerPlate(X, it, ':mn');
-    return { tag, oltc, ner: { mv: nerM || (it.nerM ? 'missing' : null), lv: nerI || (it.ner ? 'missing' : null) }, et: et ? zigPlate(X, et) : null, etW: et ? earthedBy('tx3', P, +X.S.items[et.id].P.hv) : null,
+    return { tag, oltc, ner: { mv: nerM || (it.nerM ? 'missing' : null), lv: nerI || (it.ner ? 'missing' : null) }, et: et ? zigPlate(X, et, it.id) : null, etW: et ? earthedBy('tx3', P, +X.S.items[et.id].P.hv) : null,
       lines: [ratings('tx3', P) + ' MVA', [P.hv, P.mv, P.lv].map(k).join('/') + ' kV', [P.vector, cool].filter(Boolean).join(', '), 'Z ' + [z, P.zhl, P.zml].map(num1).join('/') + ' %', (oltc === 'oltc' ? 'OLTC ' : 'DETC ') + taps] };
   }
-  return { tag, oltc, ner: nerI, et: et ? zigPlate(X, et) : null, lines: [P.mva + ' MVA', k(P.hv) + '/' + k(P.lv) + ' kV', [P.vector, cool].filter(Boolean).join(', '), 'Z ' + z + ' %', (oltc === 'oltc' ? 'OLTC ' : 'DETC ') + taps] };
+  return { tag, oltc, ner: nerI, et: et ? zigPlate(X, et, it.id) : null, lines: [P.mva + ' MVA', k(P.hv) + '/' + k(P.lv) + ' kV', [P.vector, cool].filter(Boolean).join(', '), 'Z ' + z + ' %', (oltc === 'oltc' ? 'OLTC ' : 'DETC ') + taps] };
 }
 function plateText(sc, x, y, tag, lines, o, anchor = 'start') {
   sc.txt(x, y, tag, FS.item, 'sd-sb', anchor, o);
@@ -1883,13 +1952,54 @@ function lvWhere(d, lv) {
   return b ? 'To ' + b.desig + ', ' + b.P.label.charAt(0).toLowerCase() + b.P.label.slice(1) : 'To ' + k;
 }
 
+// Where the runs from the LV side start counting their lanes: under the lowest transformer of the band
+const lane0 = band => band.zoneTop + 3 + 15.5 + band.sink;
+/* The run from a winding at (x, yb), across in its lane yr, to the incomer L under it. Where the incomer
+   stands under another transformer whose own run is in a lower lane, the two would be drawn along one
+   line and read as joined: it goes down just left of that. */
+function runDown(band, idx, x, yb, yr, L) {
+  const xl = L.x;
+  if (Math.abs(xl - x) < 0.01) return [[xl, L.yEnd], [x, yb]];
+  const on = L.link !== 'cut' && band.lanes.some(([q, k], i) => i > idx && k !== 'back' && Math.abs(q.drop + (k === 'side' ? SIDE3 : 0) - xl) < 1);
+  return on ? [[xl, L.yEnd], [xl, L.yEnd - 1.5], [xl - 2.4, L.yEnd - 1.5], [xl - 2.4, yr], [x, yr], [x, yb]] : [[xl, L.yEnd], [xl, yr], [x, yr], [x, yb]];
+}
+// How far down the reader moved a transformer of the zone, or the resistor or earthing transformer on it
+function sunk(X, S, p) {
+  const id = p.it.id, y = movedBy(X, id, p.zone.B.bay.id)[1], et = S.etOf && S.etOf.get(id);
+  const ner = ['', ':mn'].map(k => X.nerOf.get(id + k)).filter(Boolean).map(n => movedBy(X, n.id, id)[1]);
+  const on = et ? movedBy(X, et.id, id)[1] + Math.max(0, ...[X.nerOf.get(et.id)].filter(Boolean).map(n => movedBy(X, n.id, et.id)[1])) : 0;
+  return Math.max(0, y) + Math.max(0, on, ...ner);
+}
+// How much further from its busbar the reader moved the plant at the end of a bay
+function awayOf(E) {
+  if (E.mode !== 'decor' || !E.tx || E.tx.it.type === 'gab' || E.B.h) return 0;
+  return Math.max(0, E.dir * movedBy(E.X, E.tx.it.id, E.B.bay.id)[1]);
+}
+// The lane over the row each moved transformer's conductor crosses in: its own where two would meet
+function jogs(X, band) {
+  const taken = [];
+  for (const p of band.txs) {
+    const x = band.ox + p.zone.xRel, dx = movedBy(X, p.it.id, p.zone.B.bay.id)[0];
+    p.drop = x + dx;
+    if (!dx) continue;
+    const a = Math.min(x, x + dx) - 1, b = Math.max(x, x + dx) + 1;
+    let k = 0;
+    while (k < 3 && taken.some(q => q[0] === k && q[1] < b && q[2] > a)) k++;
+    p.jog = k; taken.push([k, a, b]);
+  }
+}
 // A transformer in the zone under its band, joined to the bay above and the incomer below
 function drawZoneTx(sc, band, p, d, S, far = []) {
-  const E = p.zone, x = E.x, zt = band.zoneTop + 3;
-  onLine(sc, [[x, E.yEnd], [x, zt]], E, E.o);
+  const E = p.zone, x0 = E.x, z0 = band.zoneTop + 3, down = p.lvEnd || (p.mid && p.mid.ends[0]);
+  // Where the reader moved it to: its conductor across to it in a lane over the row they stand in,
+  // so a move up stops short of the end of its bay
+  const yh = -2.4 - (p.jog || 0) * 1.8, top = Math.max(E.yEnd, ...(p.hvMore || []).map(M => M.yEnd)) + 4 - yh - z0;
+  const [dx, dy] = shiftOf(sc.X, p.it.id, E.B.bay.id, x0, z0, [-FAR, Math.min(0, top), FAR, FAR], down && down.x != null ? down.x : null);
+  const x = p.x = x0 + dx, zt = p.zt = z0 + dy, yj = Math.min(z0, zt) - 1.2;
+  onLine(sc, dx ? [[x0, E.yEnd], [x0, Math.min(z0, zt) + yh], [x, Math.min(z0, zt) + yh], [x, zt]] : [[x0, E.yEnd], [x0, zt]], E, E.o);
   port(sc.X, p.it.id, p.w0 || 'hv', x, zt - 1.2);
   // (a second bay on the same winding: joined just above the transformer)
-  for (const M of p.hvMore || []) { const yj = zt - 1.2; onLine(sc, [[M.x, M.yEnd], [M.x, yj], [x, yj]], M, M.o); sc.dot([x, yj], M.o); }
+  for (const M of p.hvMore || []) { onLine(sc, [[M.x, M.yEnd], [M.x, yj], [x, yj]], M, M.o); sc.dot([x, yj], M.o); }
   const it = p.it, P = p.R.P, o = it.id;
   sc.used.add(it.type);
   if (twoEnded(it.type)) { drawZonePst(sc, band, p, far); return; }
@@ -1901,12 +2011,12 @@ function drawZoneTx(sc, band, p, d, S, far = []) {
   itemBox(sc, x + 6.2 + 42, zt, 'tx', o);
   if (p.lvEnd) {
     const L = p.lvEnd, idx = band.lanes.findIndex(q => q[0] === p && q[1] === 'lv');
-    const yr = yb + 4 + idx * 2.6;
+    const yr = lane0(band) + 4 + idx * 2.6;
     const xl = L.x;
     // (an earthing transformer on the side the run to the bay does not take)
     if (pl.et) zigSym(sc, x, yr, xl < x - 0.01 ? x + 11 : x - 11, pl.et);
     port(sc.X, o, 'lv', x, yr);
-    onLine(sc, Math.abs(xl - x) < 0.01 ? [[xl, L.yEnd], [x, yb]] : [[xl, L.yEnd], [xl, yr], [x, yr], [x, yb]], L, o);
+    onLine(sc, runDown(band, idx, x, yb, yr, L), L, o);
     for (const M of p.lvEnds.slice(1)) { onLine(sc, [[M.x, M.yEnd], [M.x, yr], [x, yr]], M, o); sc.dot([x, yr], o); if ((M.x - x) * (xl - x) > 0) sc.dot([Math.abs(M.x - x) < Math.abs(xl - x) ? M.x : xl, yr], o); }
   } else if (wired(sc.X, o, 'lv')) {
     sc.X.ports.set(o + '.lv', { o, t: 'lv', x, y: yb + 3, loose: true });
@@ -1926,7 +2036,7 @@ function drawZoneTx(sc, band, p, d, S, far = []) {
 /* A three-winding one there: its MV on down to its incomer, its LV from beside to its own, each across
    in its own lane. One whose switchyard is not the next band down is run round once all is drawn. */
 function drawZoneTx3(sc, band, p, pl, d, far) {
-  const x = p.zone.x, zt = band.zoneTop + 3, o = p.it.id, P = p.R.P;
+  const { x, zt } = p, o = p.it.id, P = p.R.P;
   const Q = tx3Sym(sc, x, zt, 1, P, 'hv', o, 1, { ner: pl.ner, oltc: pl.oltc }), yb = Q.y;
   sc.pick(x - 5, zt, Q.x + 3, yb, o);
   plateText(sc, x + Q.px, zt + 2.6, pl.tag, pl.lines, o);
@@ -1938,11 +2048,11 @@ function drawZoneTx3(sc, band, p, pl, d, far) {
       if (et) { if (side) zigSym(sc, xs, yb + 5, xs, et, 1); else zigSym(sc, x, yb + 1.6, x - 14, et); }
       continue;
     }
-    const yr = yb + 4 + band.lanes.findIndex(q => q[0] === p && q[1] === key) * 2.6, xl = L.x;
+    const idx = band.lanes.findIndex(q => q[0] === p && q[1] === key), yr = lane0(band) + 4 + idx * 2.6, xl = L.x;
     port(sc.X, o, run.w, xs, yr);
     if (et) { if (side) zigSym(sc, xs, yr, xs, et, 1); else zigSym(sc, x, yr, xl < x - 0.01 && !run.far ? x + 11 : x - 11, et); }
     if (run.far) { far.push({ o, run, xs, yb, yr }); continue; }
-    onLine(sc, Math.abs(xl - xs) < 0.01 ? [[xl, L.yEnd], [xs, yb]] : [[xl, L.yEnd], [xl, yr], [xs, yr], [xs, yb]], L, o);
+    onLine(sc, runDown(band, idx, xs, yb, yr, L), L, o);
     for (const M of run.ends.slice(1)) { onLine(sc, [[M.x, M.yEnd], [M.x, yr], [xs, yr]], M, o); sc.dot([xs, yr], o); if ((M.x - xs) * (xl - xs) > 0) sc.dot([Math.abs(M.x - xs) < Math.abs(xl - xs) ? M.x : xl, yr], o); }
   }
 }
@@ -2009,13 +2119,13 @@ function otherSide(sc, p, w, x, y, dir) {
   ls.forEach((l, i) => sc.txt(x, dir < 0 ? tip - 1.4 - (ls.length - 1 - i) * LINE : tip + 2.8 + i * LINE, l, FS.el, 'sd-s', 'middle', o));
 }
 function drawZonePst(sc, band, p, far) {
-  const x = p.zone.x, zt = band.zoneTop + 3, o = p.it.id, w = p.w0 === 'hv' ? 'lv' : 'hv', pl = pstPlate(sc, p);
+  const { x, zt } = p, o = p.it.id, w = p.w0 === 'hv' ? 'lv' : 'hv', pl = pstPlate(sc, p);
   const yb = pstSym(sc, x, zt, 1, p.R.P, p.w0, o), lane = k => band.lanes.findIndex(q => q[0] === p && q[1] === k) * 2.6;
   sc.pick(x - 5, zt, x + 5, yb, o);
   plateText(sc, x + 6.8, zt + 2.6, pl.tag, pl.lines, o);
   itemBox(sc, x + 6.8 + 42, zt, 'pst', o);
   if (!p.back && !p.lvEnd) { otherSide(sc, p, w, x, yb, 1); return; }
-  for (const [ends, yr, away] of [[p.lvEnds, yb + 4 + lane('lv'), p.far], [p.back || [], yb + (band.low || 4) + lane('back'), false]]) {
+  for (const [ends, yr, away] of [[p.lvEnds, lane0(band) + 4 + lane('lv'), p.far], [p.back || [], lane0(band) + (band.low || 4) + lane('back'), false]]) {
     if (!ends.length) continue;
     port(sc.X, o, w, x, yr);
     if (away) { far.push({ o, run: { ends }, xs: x, yb, yr }); continue; }

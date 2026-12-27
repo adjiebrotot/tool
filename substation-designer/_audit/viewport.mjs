@@ -61,9 +61,57 @@ try {
         await frame();
         if (host.firstElementChild !== svg || svg.getAttribute('viewBox') !== original) throw Error(view + ' stale camera after fit');
       }
+      // The handles of the plant selected are drawn again at each zoom, one set of them, never beside the last
+      document.querySelector('#sdbViews [data-view="plan"]').click();
+      await frame();
+      while (document.querySelector('.is-turning')) await frame();
+      const plan = host.firstElementChild, layers = ['.sd-grip-rot', '.sd-plant-ui', '.sd-gate-ui'];
+      SDB.select(SDB.d.items.find(it => it.type === 'bld').id);
+      for (let i = 0; i < 8; i++) {
+        host.dispatchEvent(new WheelEvent('wheel', { clientX: 602, clientY: 372, deltaY: i < 5 ? -120 : 120, cancelable: true }));
+        await frame(); await frame();
+        for (const q of layers) { const n = plan.querySelectorAll(q).length; if (n !== 1) throw Error(n + ' of ' + q + ' after a zoom'); }
+      }
+      SDB.select(null);
+      await frame();
+      if (plan.querySelector('.sd-plant-ui')) throw Error('Handles left with nothing selected');
       return load;
     });
     console.log(`DPR ${density} passed, template click ${result} ms`);
+    // Plant dragged on the diagram: it is let go under the pointer, the plan as it was, and undone, kept
+    // over a visit, nudged by the keys and put back from Properties
+    const spot = () => page.evaluate(() => {
+      const it = SDB.d.items.find(i => i.type === 'tx'), m = SDB.sldMoveOf(it.id), M = SDB.stage.map, c = document.querySelector('#sdbStage svg').getScreenCTM(), q = M.toPaper(m.x + m.dx, m.y + m.dy + 4.5);
+      return { id: it.id, x: c.a * q[0] + c.e, y: c.d * q[1] + c.f, k: c.a * M.k, dx: m.dx, dy: m.dy, at: it.sldAt || null, plan: [it.x, it.y, it.rot].join(), n: document.querySelectorAll('.sd-overlay .sd-gh, .is-ghosted').length };
+    });
+    const settled = async () => { await page.waitForFunction(() => !SDB.busy() && !document.querySelector('.is-landing, .is-turning')); await page.waitForTimeout(80); };
+    await page.evaluate(() => { SDB.openView('sld'); SDB.stage.fit(); });
+    await settled();
+    const s0 = await spot(), to = [s0.x - 26 * s0.k, s0.y + 9 * s0.k];
+    await page.mouse.move(s0.x, s0.y); await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(s0.x + (to[0] - s0.x) * i / 6, s0.y + (to[1] - s0.y) * i / 6);
+    assert.ok((await spot()).n > 0, 'the diagram shows where it goes');
+    await page.mouse.up(); await settled();
+    const s1 = await spot();
+    assert.ok(Math.abs(s1.dx + 26) <= 1 && Math.abs(s1.dy - 9) <= 1, 'moved by ' + s1.dx + ', ' + s1.dy);
+    assert.equal(s1.n, 0, 'the preview is gone'); assert.equal(s1.plan, s0.plan, 'the plan is as it was');
+    await page.keyboard.press('ArrowLeft'); await settled();
+    assert.equal((await spot()).dx, s1.dx - 1, 'nudged on the diagram'); assert.equal((await spot()).plan, s0.plan, 'and not on the plan');
+    await page.evaluate(() => { SDB.doUndo(); SDB.doUndo(); }); await settled();
+    assert.equal((await spot()).at, null, 'undone');
+    await page.evaluate(() => { SDB.doRedo(); }); await settled();
+    assert.deepEqual((await spot()).at, s1.at, 'done again');
+    await page.waitForTimeout(900);
+    await page.reload(); await page.waitForFunction(() => window.SDB && SDB.S && SDB.stage.map); await settled();
+    await page.evaluate(id => { SDB.openView('sld'); SDB.select(id); }, s0.id); await settled();
+    assert.deepEqual((await spot()).at, s1.at, 'kept over a visit');
+    await page.click('text=Reset on the SLD'); await settled();
+    const s2 = await spot();
+    assert.ok(!s2.at && s2.dx === 0 && s2.dy === 0, 'put back');
+    // (let go a little way from its own place, it is back in it)
+    await page.mouse.move(s2.x, s2.y); await page.mouse.down(); await page.mouse.move(s2.x + 30, s2.y); await page.mouse.move(s2.x + 2 * s2.k, s2.y - 3 * s2.k); await page.mouse.up(); await settled();
+    assert.equal((await spot()).at, null, 'its own place takes it back');
+    console.log(`DPR ${density}: plant dragged on the diagram`);
     if (check3d) {
       await page.setViewportSize({ width: 1024, height: 700 });
       await page.click('#sdbViews [data-view="3d"]');

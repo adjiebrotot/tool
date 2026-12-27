@@ -987,7 +987,7 @@ export function duplicateItem(d, id) {
   // (a gate's copy beside it, along its fence)
   if (it.type === 'gate') { const r = (it.rot || 0) * D2R, W = resolveParams(DEFS.gate, it.P || {}, {}).W; c.x = R2(it.x + (W + 1.5) * Math.cos(r)); c.y = R2(it.y + (W + 1.5) * Math.sin(r)); }
   // (a copied transformer has no earthing of its own until one is put on it)
-  delete c.ner; delete c.nerM; delete c.et;
+  delete c.ner; delete c.nerM; delete c.et; delete c.sldAt;
   d.items.push(c);
   return c.id;
 }
