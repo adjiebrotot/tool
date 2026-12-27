@@ -215,7 +215,6 @@ body.light tr:hover td{background:rgba(0,0,0,.03);}
 body.is-stale .stale-note{display:block;}
 body.is-stale main .card{opacity:.45;}
 main .card{transition:opacity var(--motion-fast,.15s);}
-.btn-primary.needs-run{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--accent2);}
 .metrics[hidden],.detail-section[hidden]{display:none;}
 
 /* ── Optimise mode ──────────────────────────────────────────────────────────

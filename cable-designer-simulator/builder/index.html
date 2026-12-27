@@ -92,7 +92,7 @@
 <link rel="preload" href="../../assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../dark.css">
 <link rel="stylesheet" href="../../light.css">
-<link rel="stylesheet" href="../../shared.css?v=20261225">
+<link rel="stylesheet" href="../../shared.css?v=20261227">
 <link rel="stylesheet" href="style.css">
 <!-- three.js for the cable editor's 3D view, from its CDN, once the page is idle (js/cable-editor.js).
      Without it the editor draws the flat cross-section. -->
@@ -193,8 +193,8 @@
     </div>
   </aside>
 
-  <!-- Right: what is picked, the scene, and the run: its settings until it is solved, then its results
-       in their place (js/app.js, syncTabs) -->
+  <!-- Right: what is picked, the scene, and the run: its settings until it is solved, then its results,
+       both in the Simulation tab, which keeps its name (js/app.js, syncTabs) -->
   <aside class="cds-dock cds-side" id="cdsSide" aria-label="Properties, Scene and Simulation">
     <div class="cds-dock-head cds-side-head">
       <span class="cds-grip" aria-hidden="true">⠿</span>
@@ -202,7 +202,6 @@
         <button class="ctrl-tab active" data-tab="props" role="tab" aria-selected="true" aria-controls="tab-props" type="button"><span>Properties</span></button>
         <button class="ctrl-tab" data-tab="scene" role="tab" aria-selected="false" aria-controls="tab-scene" type="button"><span>Scene</span></button>
         <button class="ctrl-tab" data-tab="sim" role="tab" aria-selected="false" aria-controls="tab-sim" type="button"><span>Simulation</span><span class="cds-badge cds-lv-error" id="cdsErrCount" hidden></span></button>
-        <button class="ctrl-tab" data-tab="res" role="tab" aria-selected="false" aria-controls="tab-res" type="button" hidden><span>Results</span></button>
       </div>
       <button type="button" class="btn-bare cds-dock-fold" id="cdsSideToggle" aria-expanded="true" aria-controls="cdsSideBody" title="Fold this panel" aria-label="Fold this panel">▾</button>
     </div>

@@ -183,16 +183,16 @@ app.probe = c => {
 /* ---- The parts of the page ---- */
 const stage = app.stage = createStage(app, $('cdsStage')), palette = createPalette(app, $('cdsPalList'), $('cdsPartList'), $('cdsPalSearch')), inspector = createInspector(app, { props: $('tab-props'), scene: $('tab-scene'), sim: $('cdsStudy') }), results = createResults(app, $('tab-res')), editor = app.editor = createCableEditor(app, $('cdsCable'), $('cdsCableDlg')), cross = createCrossing(app, $('cdsCross'));
 let tab = 'props'; const tabTop = {}; app.tab = () => tab;
-/* Simulation and Results are one place: the study until it is solved, then the answer. setup: the study opened again over an answer that still holds. */
-let setup = false;
+/* The Simulation tab holds two panels: the study until it is solved, then the answer. The tab keeps its name throughout. setup: the study opened again over an answer that still holds. */
+let setup = false; const simTab = document.querySelector('#cdsSide .ctrl-tab[data-tab="sim"]'), simPanel = () => app.fresh() && !setup ? 'res' : 'sim';
 function syncTabs() {
   if (app.fresh() && tab === 'sim' && $('tab-sim').contains(document.activeElement)) setup = true;   // a setting put back: the panel stays under the hand
-  const on = app.fresh() && !setup ? 'res' : 'sim', [show1, gone] = (on === 'res' ? ['res', 'sim'] : ['sim', 'res']).map(k => document.querySelector(`#cdsSide .ctrl-tab[data-tab="${k}"]`)); if (!show1.hidden && gone.hidden) return;
-  const a = document.activeElement, held = a === gone || $('tab-' + gone.dataset.tab).contains(a); show1.hidden = false; gone.hidden = true; if (held) show1.focus(); if (tab === gone.dataset.tab) showTab(on);
+  const on = simPanel(); simTab.setAttribute('aria-controls', 'tab-' + on); if (tab === on || tab !== 'sim' && tab !== 'res') return;
+  if ($('tab-' + tab).contains(document.activeElement)) simTab.focus(); showTab(on);
 }
-function showTab(k) { if (k !== tab) tabTop[tab] = $('cdsSideBody').scrollTop; const back = k !== tab; tab = k; for (const t of document.querySelectorAll('#cdsSide .ctrl-tab')) { const on = t.dataset.tab === k; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); } for (const p of document.querySelectorAll('#cdsSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k); if (k === 'res') results.render(); else inspector.render(true); if (back) $('cdsSideBody').scrollTop = tabTop[k] || 0; }
+function showTab(k) { if (k !== tab) tabTop[tab] = $('cdsSideBody').scrollTop; const back = k !== tab; tab = k; for (const t of document.querySelectorAll('#cdsSide .ctrl-tab')) { const on = t.dataset.tab === (k === 'res' ? 'sim' : k); t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); } for (const p of document.querySelectorAll('#cdsSideBody > .ctrl-panel')) p.classList.toggle('active', p.id === 'tab-' + k); if (k === 'res') results.render(); else inspector.render(true); if (back) $('cdsSideBody').scrollTop = tabTop[k] || 0; }
 function setTab(k, soft) { if (k === 'res' && !app.fresh()) k = 'sim'; setup = k === 'sim' && app.fresh(); if ($('cdsSide').classList.contains('is-folded') && !(soft && phone())) fold($('cdsSide'), $('cdsSideToggle'), false); showTab(k); syncTabs(); }
-app.setTab = setTab; for (const t of document.querySelectorAll('#cdsSide .ctrl-tab')) t.addEventListener('click', () => setTab(t.dataset.tab));
+app.setTab = setTab; for (const t of document.querySelectorAll('#cdsSide .ctrl-tab')) t.addEventListener('click', () => setTab(t === simTab ? simPanel() : t.dataset.tab));
 for (const t of document.querySelectorAll('#cdsPalette .ctrl-tab')) t.addEventListener('click', () => { for (const q of document.querySelectorAll('#cdsPalette .ctrl-tab')) { q.classList.toggle('active', q === t); q.setAttribute('aria-selected', q === t ? 'true' : 'false'); } $('cdsPalCables').hidden = t.dataset.pal !== 'cables'; $('cdsPalParts').hidden = t.dataset.pal !== 'parts'; if ($('cdsPalette').classList.contains('is-folded')) fold($('cdsPalette'), $('cdsPalToggle'), false); });
 for (const box of document.querySelectorAll('[role="tablist"]')) box.addEventListener('keydown', e => { const l = [...box.querySelectorAll('[role="tab"]:not([hidden])')], i = l.indexOf(document.activeElement); if (i < 0 || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); const t = l[(i + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length]; t.focus(); t.click(); });
 

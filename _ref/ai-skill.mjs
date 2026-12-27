@@ -575,7 +575,7 @@ ${JSON.stringify(ld, null, 2)}
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261225">
+<link rel="stylesheet" href="${up}shared.css?v=20261227">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="${up}ai-page.css">
 </head>

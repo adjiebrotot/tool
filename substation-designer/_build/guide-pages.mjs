@@ -156,7 +156,7 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 1)
 <link rel="stylesheet" href="${up}fonts.css">
 <link rel="stylesheet" href="${up}dark.css">
 <link rel="stylesheet" href="${up}light.css">
-<link rel="stylesheet" href="${up}shared.css?v=20261225">
+<link rel="stylesheet" href="${up}shared.css?v=20261227">
 <link rel="stylesheet" href="${up}guide-shared.css">
 <link rel="stylesheet" href="../../components/components.css">
 <link rel="stylesheet" href="../howto.css">

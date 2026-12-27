@@ -29,6 +29,11 @@ page on any click its own handler leaves unflipped, so it works on every page, a
 frame and an embed; a table cell coloured on purpose keeps its colour under the row hover.
 See "Day and night" in the design reference; check with `node _ref/theme-check.mjs <tool>`
 (site-wide after a change to `theme.js`, `shared.css`, `shared.js` or `guide-live.js`).
+Every filled button (Run, Simulate, Check, a filled Add) is `.btn-primary`, and one whose result is out of
+date gets `.needs-run`, nothing more: `shared.css` draws both, the ring in place of the offset shadow, never
+beside it. A tool's stylesheet never sets their fill, shadow, outline or border.
+See "A button wears only as much as its job needs" in the design reference; check with
+`ONLY=<tool> node _ref/button-check.mjs`.
 Fields side by side are a `.field-cols`, one row with one hairline: a field never draws a line of
 its own, the box its rows are stacked in does (`.field-group`, `.ctrl-panel`, `.field-stack`). A
 group's heading always has its hairline, whatever follows it, and a segmented control, a switch and a

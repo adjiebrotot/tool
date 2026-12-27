@@ -1,4 +1,4 @@
-/* The Results tab: the answer first, then every cable, the standard beside it, and what the study adds. */
+/* The results, in the Simulation tab: the answer first, then every cable, the standard beside it, and what the study adds. */
 
 import { assumes } from './assumes.js';
 import { h, show } from './dom.js';

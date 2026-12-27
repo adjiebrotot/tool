@@ -433,6 +433,10 @@ body.light .radio-opt.selected{background:rgba(139,184,248,0.10);}
 .btn-primary.is-disabled{opacity:.45;cursor:not-allowed;}
 .btn-primary.is-disabled:hover{opacity:.45;transform:none;box-shadow:var(--sticker-accent);}
 .btn-primary.is-disabled:active{transform:none;}
+/* Out of date: an input changed since the last run. The ring takes the PLACE of the offset
+   shadow (one box-shadow, never an outline beside it), so the two never collide. A tool only
+   toggles the class; it never restyles it. Held by _ref/button-check.mjs. */
+.btn-primary.needs-run{box-shadow:0 0 0 2px var(--card-bg),0 0 0 4px var(--accent2);}
 .btn-secondary{background:var(--panel);color:var(--text);border:1.5px solid var(--ink-line);border-radius:var(--radius-md);padding:10px 21px;font-weight:700;font-size:var(--fs-sm);cursor:pointer;box-shadow:var(--sticker);transition:box-shadow var(--transition-fast);font-family:inherit;}
 .btn-secondary:hover{transform:translate(-1px,-1px);box-shadow:var(--sticker-hover);}
 .btn-secondary:active{transform:translate(1px,1px);box-shadow:0 0 0 transparent;}

@@ -26,8 +26,10 @@ Read `.claude/skills/new-tool/SKILL.md`, then verify:
 4. **Root index.html** — not modified unless the user asked for it.
 4b. **Buttons** — run `node _ref/button-check.mjs` (ONLY=<path>): ✕ only closes, the bin
    only deletes, each job has its one picture from `SharedIcon` (`_ref/button-map.md`), no
-   emoji stands in for an icon, icon-only buttons are bare and named, and the sidebar's main
-   action is on screen at first load. Then judge what a script cannot: does closing any
+   emoji stands in for an icon, icon-only buttons are bare and named, the sidebar's main
+   action is on screen at first load, and every filled button and its out-of-date ring
+   (`.needs-run`) is the shared one. Change an input after a run and look at the button in both
+   themes: a ring or an offset shadow, never both. Then judge what a script cannot: does closing any
    editor or panel keep the reader's work, and is the outcome they want the easiest to reach?
 4c. **Dropdowns** — run `node _ref/dropdown-check.mjs` (ONLY=<path>): every select has the
    shared look from `dropdown.css` (font, border, fill, chevron, option colours), a mouse
