@@ -1110,7 +1110,7 @@ export function createStage(app, host) {
   /* The selected piece's handles: an end moves every end that meets it, the middle bends it */
   function drawHandles() {
     if (!svg) return;
-    const old = svg.querySelector('.sd-rt-handles');
+    const old = svg.querySelector('.sd-rt-handles:not(.sd-wire-ui)');
     if (old) old.remove();
     handles = null;
     drawGrips();
@@ -1230,7 +1230,8 @@ export function createStage(app, host) {
   // A corner always sizes on the slant, whatever the box's proportions: ↘↖ or ↙↗ by the quarter it is in
   function cornerCursor(dx, dy) { return dx * dy > 0 ? 'nwse-resize' : 'nesw-resize'; }
   function drawGrips() {
-    const old = svg.querySelector('.sd-grips');
+    // (by its own class: every layer of handles is a .sd-grips, and the gates' stand before this one)
+    const old = svg.querySelector('.sd-plant-ui');
     if (old) old.remove();
     grip = null;
     const it = app.sel && map && !route && map.kind !== 'sld' ? app.d.items.find(i => i.id === app.sel) : null;
@@ -1270,7 +1271,7 @@ export function createStage(app, host) {
       grip = { F, kind: 'elev', u };
     }
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    el.setAttribute('class', 'sd-grips');
+    el.setAttribute('class', 'sd-grips sd-plant-ui');
     el.innerHTML = g;
     svg.appendChild(el);
   }

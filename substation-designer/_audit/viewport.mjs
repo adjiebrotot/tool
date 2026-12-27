@@ -61,6 +61,20 @@ try {
         await frame();
         if (host.firstElementChild !== svg || svg.getAttribute('viewBox') !== original) throw Error(view + ' stale camera after fit');
       }
+      // The handles of the plant selected are drawn again at each zoom, one set of them, never beside the last
+      document.querySelector('#sdbViews [data-view="plan"]').click();
+      await frame();
+      while (document.querySelector('.is-turning')) await frame();
+      const plan = host.firstElementChild, layers = ['.sd-grip-rot', '.sd-plant-ui', '.sd-gate-ui'];
+      SDB.select(SDB.d.items.find(it => it.type === 'bld').id);
+      for (let i = 0; i < 8; i++) {
+        host.dispatchEvent(new WheelEvent('wheel', { clientX: 602, clientY: 372, deltaY: i < 5 ? -120 : 120, cancelable: true }));
+        await frame(); await frame();
+        for (const q of layers) { const n = plan.querySelectorAll(q).length; if (n !== 1) throw Error(n + ' of ' + q + ' after a zoom'); }
+      }
+      SDB.select(null);
+      await frame();
+      if (plan.querySelector('.sd-plant-ui')) throw Error('Handles left with nothing selected');
       return load;
     });
     console.log(`DPR ${density} passed, template click ${result} ms`);
