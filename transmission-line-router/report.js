@@ -23,9 +23,12 @@
 
   function write(d, input, R){
     var x = facts(input, R);
-    var map = R.stage(10, {}, function(){ return R.vector(input.svg()); });
+    var map = R.stage(10, {}, function(){ return R.vector(input.svg(input.view)); });
     map.maxH = 375;
+    x.place = input.place; x.view = !!input.view; x.onMap = x.view && !!input.view.base;
     d.source('osm', 'OpenStreetMap contributors, *OpenStreetMap*, map data under the Open Database License (ODbL).', 'https://www.openstreetmap.org/copyright');
+    d.source('ne', 'Natural Earth, *Admin 1 – States, Provinces*, 1:10m Cultural Vectors, version 5. Public domain.', 'https://www.naturalearthdata.com/downloads/10m-cultural-vectors/');
+    d.source('bps', 'Badan Pusat Statistik and OCHA, *Indonesia: Subnational Administrative Boundaries*, 2020, as published by geoBoundaries (CC BY 3.0 IGO). Provinces put together from their regencies.', 'https://www.geoboundaries.org/');
     d.source('tiles', 'Mapzen and Tilezen, *Terrain Tiles*, Registry of Open Data on AWS. Elevation drawn from open datasets such as SRTM, 3DEP and GMTED2010, courtesy of the U.S. Geological Survey.', 'https://registry.opendata.aws/terrain-tiles/');
     cover(d, x, R);
     summary(d, x, R);
@@ -346,6 +349,15 @@
     }
   }
 
+  // "West Java, Indonesia", or each country with its own provinces where the path runs through several.
+  function whereIs(place, R){
+    var THE = /^(United |Philippines|Netherlands|Gambia|Bahamas|Maldives|Solomon|Marshall|Falkland|Faroe|Cayman|Democratic Republic|Republic of|Dominican Republic|Central African|Czech Republic|Isle of)/;
+    return R.list(place.list.map(function(h){
+      var n = h.provinces.length, land = (n || !THE.test(h.name) ? '' : 'the ') + h.name;
+      return !n ? land : (n > 5 ? h.provinces[0] + ' to ' + h.provinces[n - 1] : R.list(h.provinces)) + (place.list.length > 1 ? ' (' + land + ')' : ', ' + land);
+    }));
+  }
+
   /* ── 5 ── */
   function results(d, x, R, map){
     var o = x.o, st = x.st;
@@ -363,7 +375,7 @@
     ].filter(Boolean));
 
     d.h('The route');
-    d.p('{fig:map} draws the path from ' + x.a + ' to ' + x.b + ' against the dashed straight line' + (x.land ? ', over the land the search read' : '') + '.' + (x.ravM && o.avoidRuns && o.avoidRuns.length ? ' Red marks where the path crosses avoided ground.' : ''));
+    d.p('{fig:map} draws the path from ' + x.a + ' to ' + x.b + ' against the dashed straight line' + (x.onMap ? ', on OpenStreetMap’s map {ref:osm}' : '') + '.' + (!x.view ? '' : ' The thin dark outline is the edge of the ' + (x.coarse ? 'corridor searched in detail' + (x.land ? ', and the colours are the sea, lakes and reserves the first pass read' : '') : 'search corridor' + (x.land ? ', and the land the search read is coloured inside it' : '')) + '.') + (x.ravM && o.avoidRuns && o.avoidRuns.length ? ' Red marks where the path crosses avoided ground.' : ''));
     d.fig('map', map, 'Route from ' + x.a + ' to ' + x.b);
     var where = x.near && !x.angles ? 'With no angle points, the path lies on the straight line.'
       : x.near ? 'The path stays close to the straight line, never more than ' + dist(Math.max(10, x.far.m), R) + ' from it.'
@@ -371,6 +383,10 @@
     var avoid = x.ravM ? 'Outside the approach zones, the path crosses ' + crossed(x.rav, R) + ', where the search found no way round inside the corridor.' : '';
     if(x.savM) avoid += (x.ravM ? ' Outside the same zones, the straight line would cross ' : 'Outside the approach zones, the straight line would cross ') + crossed(x.sav.slice(0, 3), R) + (x.sav.length > 3 ? ', among others' : '') + (x.ravM ? '.' : ', and the path crosses none of it.');
     d.p(where, avoid);
+    if(x.place){
+      d.p('{fig:place} places the route in ' + whereIs(x.place, R) + ' {ref:' + (x.place.list.some(function(h){ return h.c === 'IDN'; }) ? x.place.list.length > 1 ? 'ne,bps' : 'bps' : 'ne') + '}.');
+      d.fig('place', R.vector(x.place.svg), 'Location of the route: ' + whereIs(x.place, R));
+    }
 
     /* Cost by land */
     var top = x.cost, unit = top >= 1e10 ? 1e6 : top >= 1e6 ? 1e3 : 1, uw = unit === 1e6 ? ' million' : unit === 1e3 ? ' thousand' : '';

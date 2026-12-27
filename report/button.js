@@ -12,7 +12,8 @@
          button: document.getElementById('reportBtn'),
          files: ['report-eq.js', 'report.js'], // in that folder, in order
          state: function(){ return 'ready'; }, // 'none' | 'busy' | 'stale' | 'ready'
-         data: function(){ return {...}; }     // what report.js writes from
+         data: function(){ return {...}; },    // what report.js writes from
+         prepare: function(input){ … }         // optional: a promise of what it needs from the internet first (a map's tiles)
        });                                     // lang: 'id' on an Indonesian page, with that report's own file in files
        report.sync();                          // whenever the state may have moved
 
@@ -182,7 +183,8 @@
         if(stopped) return;
         view.step(W.draw);
         view.to(0.25);
-        return painted().then(function(){
+        return painted().then(function(){ return o.prepare && o.prepare(input); }).then(function(){
+          if(stopped) return;
           var model = T.compose(o.tool, input, { when: when, lang: lang });
           if(stopped) return;
           view.step(W.write);

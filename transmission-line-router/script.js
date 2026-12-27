@@ -732,11 +732,14 @@
     var latm = (S + N) / 2, kx = 111320 * Math.cos(latm * Math.PI / 180), ky = 110540;
     var padM = Math.max((N - S) * ky, (E - W) * kx) * 0.04 + 200;
     S -= padM / ky; N += padM / ky; W -= padM / kx; E += padM / kx;
+    // The report's map: a wider view than the land, on OpenStreetMap's map (report-map.js, frame).
+    var view = o.view;
     var wm = (E - W) * kx, hm = (N - S) * ky, sc = Math.min((o.mapW || MAP_W) / wm, (o.mapH || MAP_H) / hm), mw = wm * sc, mh = hm * sc;
     // In print the frame is at least minW wide, so a north-south line keeps its names and its key inside.
     var PAD = 16, W0 = Math.max(mw, (o.minW || 0) - 2 * PAD), X0 = PAD, parts = [], defs = [], y = PAD;
-    if (W0 > mw) { var more = (W0 - mw) / sc / 2 / kx; W -= more; E += more; wm = (E - W) * kx; mw = W0; }
-    var proj = function (q) { return [n1(X0 + (q[1] - W) / (E - W) * mw), n1(Y0 + (N - q[0]) / (N - S) * mh)]; };
+    if (view) { W0 = mw = view.w; mh = view.h; sc = view.scale; wm = mw / sc; }
+    else if (W0 > mw) { var more = (W0 - mw) / sc / 2 / kx; W -= more; E += more; wm = (E - W) * kx; mw = W0; }
+    var proj = view ? function (q) { var v = view.at(q); return [n1(X0 + v[0]), n1(Y0 + v[1])]; } : function (q) { return [n1(X0 + (q[1] - W) / (E - W) * mw), n1(Y0 + (N - q[0]) / (N - S) * mh)]; };
     if (o.title) { parts.push('<text x="' + X0 + '" y="' + (y + 15) + '" font-size="17" font-weight="700" fill="' + C.text + '">' + esc(o.title) + '</text>'); y += 26; }
     var summary = endName('start') + ' to ' + endName('finish') + (out && out.found ? ': ' + km(out.length, 1) + ', about ' + money(out.cost) + ', ' + out.angles.count + ' angle point' + (out.angles.count === 1 ? '' : 's') : '');
     if (o.summary !== false) {
@@ -744,7 +747,12 @@
       y += 24;
     }
     var Y0 = y;
-    parts.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + n1(mw) + '" height="' + n1(mh) + '" rx="10" fill="' + C.field + '" stroke="' + C.border + '"/>');
+    parts.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + n1(mw) + '" height="' + n1(mh) + '" rx="' + (view ? 0 : 10) + '" fill="' + C.field + '" stroke="' + C.border + '"/>');
+    if (view) {
+      defs.push('<clipPath id="tlFrame"><rect x="' + X0 + '" y="' + Y0 + '" width="' + mw + '" height="' + mh + '"/></clipPath>');
+      parts.push('<g clip-path="url(#tlFrame)">');
+      if (view.base) parts.push('<image x="' + X0 + '" y="' + Y0 + '" width="' + mw + '" height="' + mh + '" preserveAspectRatio="none" href="' + view.base + '"/>');
+    }
     // The land: blocks of the land picture, run together along each row and down the rows.
     if (lastLand) {
       var L0 = proj([lb[1][0], lb[0][1]]), L1 = proj([lb[0][0], lb[1][1]]), w = lastLand.w, h = lastLand.h;
@@ -772,11 +780,14 @@
       var hatchT = n1(7 / sx * 100) / 100, hatchS = n1(1.7 / sx * 100) / 100;
       defs.push('<pattern id="tlHatch" patternUnits="userSpaceOnUse" width="' + hatchT + '" height="' + hatchT + '"><path d="M0 ' + hatchT + 'L' + hatchT + ' 0M' + (-hatchT / 2) + ' ' + (hatchT / 2) + 'L' + (hatchT / 2) + ' ' + (-hatchT / 2) + 'M' + (hatchT / 2) + ' ' + (hatchT * 1.5) + 'L' + (hatchT * 1.5) + ' ' + (hatchT / 2) + '" stroke="#000" stroke-opacity="0.42" stroke-width="' + hatchS + '"/></pattern>');
       var g = '<g transform="translate(' + L0[0] + ' ' + L0[1] + ') scale(' + (Math.round(sx * 1e4) / 1e4) + ' ' + (Math.round(sy * 1e4) / 1e4) + ')">';
-      var hatch = '';
+      var hatch = '', over = view && view.base;      // over a map the land is a tint, and open land is left clear
+      // Mercator's rows grow away from the equator: each is put where its own latitude falls.
+      var rowY = !view ? function (v) { return v; } : function (v) { return Math.round((proj([lb[1][0] + (lb[0][0] - lb[1][0]) * v / bh, lb[0][1]])[1] - L0[1]) / sy * 100) / 100; };
       Object.keys(paths).sort(function (a, b) { return (a === 'open|0' ? -1 : 0) - (b === 'open|0' ? -1 : 0); }).forEach(function (c) {
         var key = c.split('|')[0], off = c.split('|')[1] === '1';
-        var d = paths[c].map(function (r) { return 'M' + r.x0 + ' ' + r.y0 + 'h' + (r.x1 - r.x0 + 1) + 'v' + (r.y1 - r.y0 + 1) + 'h-' + (r.x1 - r.x0 + 1) + 'z'; }).join('');
-        g += '<path d="' + d + '" fill="' + cssVar('--tl-' + key) + '" fill-opacity="' + (key === 'open' ? 0.22 : 0.78) + '"/>';
+        if (over && c === 'open|0') return;
+        var d = paths[c].map(function (r) { var top = rowY(r.y0); return 'M' + r.x0 + ' ' + top + 'h' + (r.x1 - r.x0 + 1) + 'v' + Math.round((rowY(r.y1 + 1) - top) * 100) / 100 + 'h-' + (r.x1 - r.x0 + 1) + 'z'; }).join('');
+        g += '<path d="' + d + '" fill="' + cssVar('--tl-' + key) + '" fill-opacity="' + (over ? (off ? 0.6 : 0.45) : key === 'open' ? 0.22 : 0.78) + '"/>';
         if (off) hatch += d;
       });
       if (hatch) g += '<path d="' + hatch + '" fill="url(#tlHatch)"/>';
@@ -784,7 +795,11 @@
     }
     // The lines, the angle points and the ends.
     var poly = function (line) { return line.map(proj).map(function (q) { return q[0] + ',' + q[1]; }).join(' '); };
-    if (ends.start && ends.finish) parts.push('<polyline points="' + poly([[ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon]]) + '" fill="none" stroke="' + C.straight + '" stroke-width="2" stroke-dasharray="7 5"/>');
+    if (view) [[C.bg, 4], [C.text, 1.5]].forEach(function (st) { view.edge.forEach(function (r) { parts.push('<polyline points="' + poly(r) + '" fill="none" stroke="' + st[0] + '" stroke-width="' + st[1] + '" stroke-linejoin="round"/>'); }); });
+    if (ends.start && ends.finish) {
+      if (view) parts.push('<polyline points="' + poly([[ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon]]) + '" fill="none" stroke="' + C.bg + '" stroke-width="4.5" stroke-opacity="0.7"/>');
+      parts.push('<polyline points="' + poly([[ends.start.lat, ends.start.lon], [ends.finish.lat, ends.finish.lon]]) + '" fill="none" stroke="' + C.straight + '" stroke-width="2" stroke-dasharray="7 5"/>');
+    }
     if (first) parts.push('<polyline points="' + poly(first) + '" fill="none" stroke="' + C.straight + '" stroke-width="3" stroke-dasharray="0.5 7" stroke-linecap="round"/>');
     if (out && out.found) {
       parts.push('<polyline points="' + poly(out.line) + '" fill="none" stroke="' + C.halo + '" stroke-width="7" stroke-opacity="0.85" stroke-linejoin="round" stroke-linecap="round"/>');
@@ -798,19 +813,29 @@
       if (o.nameMax && nm.length > o.nameMax) nm = nm.slice(0, o.nameMax - 1).replace(/[\s,]+$/, '') + '…';
       var tw = textW(nm, 12.5, true);
       var right = q[0] + 10 + tw < X0 + mw - 6, tx = right ? q[0] + 10 : q[0] - 10;
+      // On a map a name goes on the side the route does not leave by, where there is room.
+      if (view && out && out.found) {
+        var L1 = out.line.length, toward = wh === 'start' ? out.line[Math.min(L1 - 1, 2)] : out.line[Math.max(0, L1 - 3)];
+        if (proj(toward)[0] > q[0] && q[0] - 16 - tw > X0) { right = false; tx = q[0] - 10; }
+      }
       parts.push('<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (o.endR || 6.5) + '" fill="' + C.route + '" stroke="' + C.halo + '" stroke-width="' + (o.endR ? 1.4 : 2.2) + '"/>');
       parts.push('<text x="' + n1(tx) + '" y="' + n1(q[1] + 4) + '" font-size="12.5" font-weight="600" text-anchor="' + (right ? 'start' : 'end') + '" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">' + esc(nm) + '</text>');
     });
+    if (view) parts.push('</g><rect x="' + X0 + '" y="' + Y0 + '" width="' + mw + '" height="' + mh + '" fill="none" stroke="' + C.border + '"/>');
     // A scale bar and north; in print, in the other corner where an end's name is in the way.
     var near = function (x, yy) { return !!o.minW && ['start', 'finish'].some(function (w) { var q = ends[w] && proj([ends[w].lat, ends[w].lon]); return q && Math.abs(q[0] - x) < 190 && Math.abs(q[1] - yy) < 44; }); };
     var len = niceLen(wm / 5), lp = n1(len * sc), bx0 = near(X0 + 14, Y0 + mh - 16) ? X0 + mw - lp - 60 : X0 + 14, byy = Y0 + mh - 16;
+    var lenText = len >= 1000 ? grp(len / 1000) + ' km' : grp(len) + ' m';
+    if (view) parts.push('<rect x="' + n1(bx0 - 8) + '" y="' + (byy - 14) + '" width="' + n1(lp + 24 + textW(lenText, 11.5)) + '" height="22" rx="5" fill="' + C.bg + '" fill-opacity="0.88"/>');
     parts.push('<g stroke="' + C.text + '" stroke-width="1.6" fill="none"><path d="M' + bx0 + ' ' + (byy - 5) + 'v5h' + lp + 'v-5"/></g>');
-    parts.push('<text x="' + n1(bx0 + lp + 6) + '" y="' + (byy + 1) + '" font-size="11.5" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3" paint-order="stroke">' + (len >= 1000 ? grp(len / 1000) + ' km' : grp(len) + ' m') + '</text>');
+    parts.push('<text x="' + n1(bx0 + lp + 6) + '" y="' + (byy + 1) + '" font-size="11.5" fill="' + C.text + '" stroke="' + C.bg + '" stroke-width="3" paint-order="stroke">' + lenText + '</text>');
     var nx = near(X0 + mw - 18, Y0 + 24) ? X0 + 18 : X0 + mw - 18, ny = Y0 + 16;
+    if (view) parts.push('<rect x="' + (nx - 11) + '" y="' + (ny - 6) + '" width="22" height="36" rx="5" fill="' + C.bg + '" fill-opacity="0.88"/>');
     parts.push('<path d="M' + nx + ' ' + ny + 'l-5.5 13l5.5 -3.5l5.5 3.5z" fill="' + C.text + '"/><text x="' + nx + '" y="' + (ny + 25) + '" font-size="10.5" font-weight="700" text-anchor="middle" fill="' + C.text + '">N</text>');
     y = Y0 + mh + 16;
     // The key: a row a group, the names in one column.
-    var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), LABW = 76, FS = 12;
+    var kn = keyNow || { present: null, table: null, steep: 0 }, groups = keyGroups(kn.present, kn.table, kn.steep, true), clear = view && view.base, LABW = 76, FS = 12;
+    if (view) groups[0].items.push({ line: 'edge', label: 'Search corridor' });
     groups.forEach(function (gr) {
       parts.push('<text x="' + PAD + '" y="' + (y + 10) + '" font-size="' + FS + '" font-weight="600" fill="' + C.muted + '">' + gr.name + ':</text>');
       var x = PAD + LABW;
@@ -819,9 +844,11 @@
         if (x + iw > PAD + W0 && x > PAD + LABW) { x = PAD + LABW; y += 20; }
         if (it.line != null) {
           var dash = it.line === 'straight' ? ' stroke-dasharray="6 4"' : it.line === 'first' ? ' stroke-dasharray="0.5 5" stroke-linecap="round"' : '';
-          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line === 'avoid' ? (cssVar('--negative') || '#E63939') : it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
+          parts.push('<line x1="' + n1(x) + '" y1="' + (y + 6) + '" x2="' + n1(x + 18) + '" y2="' + (y + 6) + '" stroke="' + (it.line === 'avoid' ? (cssVar('--negative') || '#E63939') : it.line === 'edge' ? C.text : it.line ? C.straight : C.route) + '" stroke-width="' + (it.line === 'edge' ? 1.5 : it.line === 'straight' ? 2 : 3) + '"' + dash + '/>');
+        } else if (clear && it.key === 'open' && !it.off) {
+          parts.push('<rect x="' + n1(x + 3.5) + '" y="' + (y + 0.5) + '" width="11" height="11" rx="3" fill="' + C.bg + '" stroke="' + C.muted + '"/>');
         } else {
-          parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="' + cssVar('--tl-' + it.key) + '" fill-opacity="' + (it.key === 'open' ? 0.35 : 0.85) + '"/>');
+          parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="' + cssVar('--tl-' + it.key) + '" fill-opacity="' + (clear ? (it.off ? 0.75 : 0.6) : it.key === 'open' ? 0.35 : 0.85) + '"/>');
           if (it.off) parts.push('<rect x="' + n1(x + 3) + '" y="' + y + '" width="12" height="12" rx="3" fill="url(#tlKeyHatch)"/>');
         }
         parts.push('<text x="' + n1(x + 24) + '" y="' + (y + 10) + '" font-size="' + FS + '" fill="' + C.text + '">' + esc(it.label) + '</text>');
@@ -830,7 +857,7 @@
       y += 22;
     });
     defs.push('<pattern id="tlKeyHatch" patternUnits="userSpaceOnUse" width="5" height="5"><path d="M0 5L5 0M-2.5 2.5L2.5 -2.5M2.5 7.5L7.5 2.5" stroke="#000" stroke-opacity="0.42" stroke-width="1.3"/></pattern>');
-    var credit = 'Land use © OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
+    var credit = (clear ? 'Map and land use ©' : 'Land use ©') + ' OpenStreetMap contributors' + (out && out.terrain && (out.terrain.status === 'on' || out.terrain.status === 'part') ? ', elevation from AWS Terrain Tiles' : '');
     parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">' + esc(credit) + '</text>');
     y += 18;
     if (o.mark) { parts.push('<text x="' + PAD + '" y="' + (y + 8) + '" font-size="10.5" fill="' + C.muted + '">tool.adjiebrotots.com/transmission-line-router</text>'); y += 18; }
@@ -1691,13 +1718,15 @@
 
   /* ── Download Report ── */
   report = window.ToolReport && !(window.SharedShare && SharedShare.embedded) ? ToolReport.attach({
-    tool: TOOL, button: $('reportBtn'), files: ['report-eq.js', 'report.js'],
+    tool: TOOL, button: $('reportBtn'), files: ['report-eq.js', 'report-map.js', 'report.js'],
     staleTitle: 'The inputs changed. Find the route again to report on it.',
     state: function () { return !out || !out.found ? 'none' : running ? 'busy' : isStale() ? 'stale' : 'ready'; },
     data: function () {
       return { out: out, p: lastP, sym: shownSym, a: ends.start && ends.start.name, b: ends.finish && ends.finish.name,
-               present: lastLand && lastLand.present, svg: function () { var x = exportSvgText({ title: '', mark: false, summary: false, mapW: 720, mapH: 460, minW: 600, nameMax: 34, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
-    }
+               present: lastLand && lastLand.present, svg: function (view) { var x = exportSvgText({ title: '', mark: false, summary: false, view: view, mapW: 720, mapH: 460, minW: 600, nameMax: 34, dotR: 2.2, dotW: 1.2, endR: 4.5 }); return x.text; } };
+    },
+    // The map under the route and the borders of the locator, before a word is written.
+    prepare: function (input) { return TLRReportMap.prepare(input); }
   }) : null;
 
   /* ── Start ── */
