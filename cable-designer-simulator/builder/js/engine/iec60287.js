@@ -41,17 +41,37 @@ function shape(g) {
 const sum = (L, keys, all) => L.reduce((t, q) => t + (q.rho && (all || keys.includes(q.key)) && q.r0 > 0 ? q.rho / TAU * ln(q.r1 / q.r0) : 0), 0);
 
 /* Geometric factor of a block of backfill or a duct bank w wide and h high, its middle d down: 2 pi over the
-   resistivity times the resistance from its sides to the surface. The formula of IEC 60287-2-1 holds up to sides
-   of 3 to 1. Past that El-Kady and Horrocks solved the field round the block, and so does this: charge on
-   its sides, spread so that all of them stand at one potential, with its mirror image above the ground. */
+   resistivity times the resistance from its sides to the surface, IEC 60287-2-1. For sides of up to 3 to 1. */
 export function blockG(w, h, d) {
-  const a = Math.min(w, h), b = Math.max(w, h); if (!(d > h / 2)) return 0;
-  if (b <= 3 * a) { const rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = d / rb; return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0; }
-  const n = 14, cut = Array.from({ length: n + 1 }, (_, i) => -Math.cos(Math.PI * i / n) / 2), P = [];   // panels closer together at the corners, where the charge is
-  for (let i = 0; i < n; i++) { const p = cut[i], q = cut[i + 1]; for (const s of [-0.5, 0.5]) P.push([p * w, -d + s * h, q * w, -d + s * h], [s * w, -d + p * h, s * w, -d + q * h]); }
-  const pot = (x, y, [x0, y0, x1, y1]) => { const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, s = (x - x0) * ux + (y - y0) * uy, t = Math.abs((x - x0) * uy - (y - y0) * ux), F = v => { const r2 = v * v + t * t; return (r2 ? v * ln(r2) / 2 : 0) - v + (t ? t * Math.atan(v / t) : 0); }; return (F(L - s) - F(-s)) / L; };   // mean of ln r along the panel
-  const q = rsolve(P.map(i => { const x = (i[0] + i[2]) / 2, y = (i[1] + i[3]) / 2; return P.map(j => pot(x, -y, j) - pot(x, y, j)); }), P.map(() => 1));
-  return 1 / q.reduce((s, v) => s + v, 0);
+  const a = Math.min(w, h), b = Math.max(w, h), rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = d / rb;
+  return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0;
+}
+
+/* The same correction past 3 to 1, where that formula ends: what the soil outside the block, of resistivity re, adds
+   to one watt in cable j as cable i feels it, K.m/W. pts: the cables, { x from the block's middle, d down }.
+   No side is taken to stand at one temperature, as El-Kady and Horrocks had it: that rates a tall block 5 to 10%
+   too high (de Leon and Anders, IEEE Trans. Power Delivery 23(2), 2008). Heat bends where the soil changes as if
+   the sides gave off some of their own: that much on each piece of side, with its mirror image above the ground,
+   is found by going round until it settles. */
+export function blockC({ w, h, d, rho }, re, pts) {
+  const lam = (re - rho) / (re + rho), y0 = -d - h / 2, y1 = Math.min(0, h / 2 - d), P = [], near = Math.min(w, y1 - y0);
+  // a piece of side is short beside its distance from a cable, and near a corner
+  const cut = (a, b, u, v, n) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], far = Math.min(...pts.map(q => Math.hypot(m[0] - q.x, m[1] + q.d)), Math.max(near / 16, 2.5 * Math.min(u, v) + L)); if (n && (L > far * 0.5 || L > near)) { cut(a, m, u, v + L / 2, n - 1); cut(m, b, u + L / 2, v, n - 1); } else P.push({ a, b, m, L }); };
+  const side = (a, b, nx, ny) => { const k = P.length; cut(a, b, 0, 0, 9); for (const p of P.slice(k)) { p.n = [nx, ny]; p.t = [(b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]), (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1])]; } };
+  side([-w / 2, y0], [w / 2, y0], 0, -1); side([w / 2, y0], [w / 2, y1], 1, 0); side([-w / 2, y0], [-w / 2, y1], -1, 0); if (y1 < -1e-6) side([-w / 2, y1], [w / 2, y1], 0, 1);
+  // along and off a piece from (x, y); ln r and its slope summed over it
+  const at = (x, y, p) => { const X = x - p.a[0], Y = y - p.a[1]; return [X * p.t[0] + Y * p.t[1], X * p.t[1] - Y * p.t[0]]; };
+  const pot = (x, y, p) => { const [s, t] = at(x, y, p), F = v => { const r2 = v * v + t * t; return (r2 ? v * ln(r2) / 2 : 0) - v + (t ? t * Math.atan(v / t) : 0); }; return F(p.L - s) - F(-s); };
+  const slope = (x, y, p) => { const [s, t] = at(x, y, p), e = p.L - s, A = ln((s * s + t * t) / (e * e + t * t)) / 2, B = Math.abs(t) < 1e-12 ? 0 : Math.atan(e / t) + Math.atan(s / t); return [A * p.t[0] + B * p.t[1], A * p.t[1] - B * p.t[0]]; };
+  const K = P.map((p, i) => P.map((q, j) => { const g = i === j ? [0, 0] : slope(...p.m, q), m = slope(p.m[0], -p.m[1], q); return -lam / Math.PI * ((m[0] - g[0]) * p.n[0] - (m[1] + g[1]) * p.n[1]); }));
+  if (y1 < -1e-6) P.forEach((q, j) => { K[j][j] = lam - P.reduce((v, p, i) => i === j ? v : v + p.L * K[i][j], 0) / q.L; });   // half of what a piece gives off goes in, half out, and none of its image's
+  // the share of a cable's heat that meets a piece of side: the angle it is seen under
+  const seen = ({ a, b, m, n }, x, y) => { const X = a[0] - x, Y = a[1] - y, U = b[0] - x, V = b[1] - y; return Math.abs(Math.atan2(X * V - Y * U, X * U + Y * V)) * Math.sign((m[0] - x) * n[0] + (m[1] - y) * n[1]); };
+  const from = pts.map(q => {
+    const b = P.map(p => lam * rho / Math.PI * (seen(p, q.x, -q.d) - seen(p, q.x, q.d)) / p.L);
+    let c = b; for (let it = 0; it < 400; it++) { const e = K.map((r, i) => r.reduce((v, k, j) => v + k * c[j], b[i])), far = Math.max(...e.map((v, i) => Math.abs(v - c[i]))); c = e; if (far < 1e-7 * Math.max(...e.map(Math.abs))) break; } return c;
+  });
+  return pts.map(q => { const g = P.map(p => (pot(q.x, q.d, p) - pot(q.x, -q.d, p)) / TAU); return from.map(c => c.reduce((v, k, j) => v + k * g[j], 0)); });
 }
 
 /* Resistances inside the cable, K.m/W, with the number of loss-carrying cores n. */
@@ -147,7 +167,12 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
     r.Rs = Rs; r.RA = RA; return r;
   };
   // the ground: how one watt in cable j warms the surface of cable i
-  const rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gof = new Map(), Gb = p => { if (!Gof.has(p)) Gof.set(p, blockG(p.w, p.h, p.d)); return Gof.get(p); };
+  const rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gof = new Map();
+  // what the soil round the block of backfill or bank they share adds between cables i and j, by IEC 60287-2-1
+  const block = (p, i, j) => {
+    if (!Gof.has(p)) { const l = Q.filter(q => q.box === p); Gof.set(p, Math.max(p.w, p.h) <= 3 * Math.min(p.w, p.h) || p.rho === rhoE ? (rhoE - p.rho) / TAU * blockG(p.w, p.h, p.d) : { l, C: blockC(p, rhoE, l.map(q => ({ x: yk(q.k).x - p.x, d: yk(q.k).d }))) }); }
+    const c = Gof.get(p); return c.C ? c.C[c.l.indexOf(Q[i])][c.l.indexOf(Q[j])] : c;
+  };
   const wall = q => { if (!q.k.duct) return q.in.T3; const z = yk(q.k); return (z.rho ?? (DUCT[z.mat] || DUCT.pvc).rho) / TAU * ln(z.do / z.di); };
   // the water's film round it, at the warmth of its surface
   const wet = q => waterFilm(size(q.k), s.water, q.k.duct ? 5 : Tj[q.i] - amb), deep = q => sea ? extra(by, rhoE, wet(q)) : 0;
@@ -162,7 +187,7 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   let self, M; const lay = () => {
     self = Q.map(own4);
     M = Q.map((a, i) => Q.map((b, j) => {
-      if (a.open || b.open) return 0; const pa = yk(a.k), pb = yk(b.k), same = a.box && a.box === b.box, corr = same ? (rhoE - a.box.rho) / TAU * Gb(a.box) : 0; if (i === j) return self[i] + corr;
+      if (a.open || b.open) return 0; const pa = yk(a.k), pb = yk(b.k), same = a.box && a.box === b.box, corr = same ? block(a.box, i, j) : 0; if (i === j) return self[i] + corr;
       if (a.k.duct && a.k.duct === b.k.duct) return self[i] + corr; if (a.at !== 'in' || b.at !== 'in') { skip.add('heat from one cable to another on the seabed'); return 0; }
       if ((a.tre || a.flat) && a.k.ci === b.k.ci && a.k.g === b.k.g) return corr; const r = same ? a.box.rho : rhoE; return r / TAU * ln(Math.hypot(pa.x - pb.x, pa.d + pb.d + 2 * deep(a)) / Math.hypot(pa.x - pb.x, pa.d - pb.d)) + corr;
     }));

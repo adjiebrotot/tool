@@ -22,7 +22,7 @@ import { soilHeat } from './strip.mjs';
 import { replay } from './iec-replay.mjs';
 import { run } from '../builder/js/engine/run.js';
 import { Section } from '../builder/js/engine/rating.js';
-import { iec } from '../builder/js/engine/iec60287.js';
+import { iec, blockG, blockC } from '../builder/js/engine/iec60287.js';
 import { compile, fillDoc, check } from '../builder/js/engine/build.js';
 import { makeMesh } from '../builder/js/engine/mesh.js';
 import { Fem, QP } from '../builder/js/engine/fem.js';
@@ -74,6 +74,17 @@ if (on('iec')) {
   for (const n in C) { const [d, a] = C[n], q = iec(d), r = replay(...a), i = q.cables.reduce((p, c, j) => c.Tc > q.cables[p].Tc ? j : p, 0), c = q.cables[i]; ok(n + ': rating', q.circuits[0].I, r.I, 1e-4, 'A'); ok('  Rac', c.Rac, r.Rac, 1e-5); ok('  sheath loss factor', c.l1c + c.l1e, r.l1, 2e-3); ok('  T1 + T3 + T4', c.T1 + c.T3 + c.T4, r.T, 1e-5); }
   head('iec: engine against the standard, where both should agree');
   for (const [n, d, tol] of [['flat, single point', FEM.flat1, 0.01], ['flat, both ends', FEM.flat2, 0.01], ['trefoil, single point', FEM.tre1, 0.01], ['trefoil, both ends', FEM.tre2, 0.03], ['dry soil', FEM.dry, 0.01], ['in air', { cables: [C132], circuits: [circ({ form: 'flat', s: 300, d: -1 })], scene: { type: 'air' } }, 0.01], ['ducts', FEM.ducts, 0.02], ['steam pipe', FEM.steam, 0.02], ['HVDC pair', FEM.hvdc, 0.005], ['3-core with steel armour', { cables: [{ ...C33T, arm: { ...C33T.arm, loss: 'iec' } }], circuits: [circ({ bond: 'both' })] }, 0.04]]) { const o = run(d); ok(n, o.rep.circuits[0].I, o.std.circuits[0].I, tol, 'A'); }
+  head('iec: a block of backfill, its sides past 3 to 1 and its top at the ground');
+  const block = (w, h, d, rho, c, soil = 1) => ({ cables: [C132], circuits: c, parts: [{ type: 'fill', id: 'f', x: 0, d, w, h, rho }], scene: { rho: soil } }), least = l => Math.min(...l.map(c => c.I));
+  const spread = (w, h, d) => [0, 1].map(k => circ({ id: '' + (k + 1), form: 'custom', d, pos: [0, 1, 2].map(i => { const t = (k * 3 + i) / 6 + 1 / 12 - 0.5; return { x: w > h ? t * w : 0, d: w > h ? d : d + t * h }; }) }));
+  for (const [n, d, tol] of [['a trefoil low in a trench 0.35 by 1.4 m', block(0.35, 1.4, 0.75, 0.6, [circ({ d: 1.2 })]), 0.01], ['the same in a fill worse than the soil', block(0.35, 1.4, 0.75, 2.5, [circ({ d: 1.2 })]), 0.01], ['flat in a block 2.4 by 0.4 m', block(2.4, 0.4, 1, 0.6, [circ({ form: 'flat', s: 800 })]), 0.01], ['six in a column, 0.35 by 1.5 m', block(0.35, 1.5, 1.05, 0.6, spread(0.35, 1.5, 1.05)), 0.01], ['six in a row, 1.8 by 0.3 m', block(1.8, 0.3, 0.95, 1, spread(1.8, 0.3, 0.95), 0.6), 0.01]]) { const o = run(d); ok(n, least(o.rep.circuits), least(o.std.circuits), tol, 'A'); }
+  // F. de Leon and G. J. Anders, IEEE Trans. Power Delivery 23(2), 2008, figures 13 and 15, read off: three touching trefoils in a block of
+  // 0.5 in soil of 1 K.m/W. The paper leaves out the losses, so 1 / I^2 = a + b G is fitted to its IEC points and the growth past 3 to 1 is held
+  const three = d => [-1, 0, 1].flatMap(k => [[0, -2], [-1, 1], [1, 1]].map(([x, y]) => ({ x: 0.2 * k + x * 0.03306, d: d + y * 0.03306 / Math.sqrt(3) }))), mean = (w, h, d) => Math.max(...blockC({ w, h, d, rho: 0.5 }, 1, three(d)).map(r => r.reduce((a, b) => a + b) / r.length)) * TAU / 0.5;
+  for (const [n, a, b, at, L] of [['0.7 m wide', 2.2984e-6, 5.378e-7, v => [0.7, v, 2], [[2.1, 538.1], [2.5, 541.7], [3, 544.7], [3.5, 547.8], [4, 551.3]]], ['0.5 m high', 1.8581e-6, 5.679e-7, v => [v, 0.5, 1], [[1.5, 625.5], [2, 629.7], [2.5, 632.6], [3, 634.3], [4, 638.6]]]]) { const I = v => 1 / Math.sqrt(a + b * mean(...at(v))); for (const [v, A] of L.slice(1)) ok(`de Leon and Anders, ${n}, ${v} m by ${L[0][0]} m`, I(v) / I(L[0][0]), A / L[0][1], 0.006); }
+  for (const [w, h] of [[0.6, 1.2], [1, 0.5], [2, 0.4], [0.35, 1.2]]) { const at = z => iec(block(w, h, h / 2 + z, 0.6, [circ({ d: Math.max(0.3, h - 0.15) })])).circuits[0].I; ok(`${w} by ${h} m, level with the ground and 1 mm under`, at(0), at(0.001), 0.002, 'A'); }
+  { const C = blockC({ w: 1.5, h: 0.45, d: 1, rho: 0.6 }, 1, [{ x: -0.4, d: 1 }, { x: 0.3, d: 1.1 }]); ok('the block warms two cables alike, either way round', C[0][1], C[1][0], 0.01, 'K.m/W'); }
+  ok('a square block, the standard\'s factor against the solve', blockC({ w: 1, h: 1, d: 1.5, rho: 0.999 }, 1, [{ x: 0, d: 1.5 }])[0][0] * TAU / 0.001, blockG(1, 1, 1.5), 0.02);
 }
 
 if (on('tb880')) {

@@ -12,7 +12,7 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
   file of its own; licences in `vendor/LICENSES.txt`). It runs in a Web Worker.
 - **Accuracy.** The largest difference in current from Gmsh and scikit-fem is 0.11% over 16 scenes (`ref`), and
   seventy published runs by CYMCAP, Cableizer and others are compared figure by figure (`studies`). The IEC 60287
-  column is within 0.8% on 32 of the 41 published ratings, and `WHY` in `_audit/studies.mjs` says what
+  column is within 0.8% on 26 of the 41 published ratings, and `WHY` in `_audit/studies.mjs` says what
   makes each wider gap. The field parts from them where the standard simplifies: three-core armoured cables (-6 to
   -7%), an unfilled trough (+6%), thick touching sheaths (+7%).
 - **TB 880 cases left out.** Case 3 is three 230 kV cables in an oil-filled steel pipe: the tool has no oil
@@ -23,9 +23,16 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **What the IEC column takes from CIGRE TB 880:** eddy loss with both ends bonded, F of it for every conductor
   (`left`); 1 + 1.5 (ys + yp) inside steel armour, one core or three; cores with their own jackets as three
   resistances side by side before the G curve. The factor 1.5 on the sheath loss of such cores is for steel armour.
-- **Backfill past 3 to 1.** IEC's equivalent radius ends there. `blockG` solves the field round the block instead,
-  as El-Kady and Horrocks did. At 1.3 by 0.4 m, 1 m down, it gives 1.440 and their table 1.484. The two methods do
-  not meet at 3 to 1, so the IEC column steps there.
+- **Backfill past 3 to 1.** IEC's equivalent radius ends there (`blockG`). The 2023 edition has a table for it (Table 2),
+  which could not be read. El-Kady and Horrocks (1985), and CYMCAP after them, hold the sides of the block at one
+  temperature: right for a wide block, 5 to 10% too high for a tall one (de Leon and Anders, IEEE Trans. Power Delivery
+  23(2), 2008). Carrying the formula on does well for a tall block with its cables close together, and is 5 to 12% low
+  for cables spread along a block, or up to 24% high where the fill is worse than the soil. `blockC` therefore solves
+  the block with its two resistivities and no assumption about its sides. It is within 2% of the finite elements on
+  every shape tried, and grows with the height and width of the block as de Leon and Anders' own finite elements do, to
+  0.3%. CYMCAP's ratings of such blocks (FKH 01, 04, 06, EirGrid's 2.5 m bank) are 1 to 2% above it. The formula and the
+  solve do not quite meet at 3 to 1: the IEC column steps there by about 2% at most in a common fill, and by 6% in one of
+  2.5 times the soil's resistivity, where the formula itself is that far off.
 - **Resting on TB 880 alone.** The 1.5 for one core inside steel armour: IEC 60287-1-1 gives it to pipes, and the
   field finds it for three cores but not for one (case 6). The plain mean of the screen's and the sheath's diameter
   in their reactance (case 1).
