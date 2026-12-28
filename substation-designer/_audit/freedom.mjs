@@ -42,7 +42,7 @@ const T = JSON.parse(fs.readFileSync(new URL('../builder/templates.json', import
 const gen = id => M.normalise(JSON.parse(JSON.stringify(T[id].design)));
 const again = d => M.normalise(JSON.parse(JSON.stringify(d)));
 let n = 0, bad = 0;
-const PARTS = ['pins', 'standard', 'bays', 'conductors', 'points', 'arrangements', 'ground', 'sheets', 'cad', 'drawn'];   // (named alone, that part runs alone)
+const PARTS = ['pins', 'standard', 'bays', 'conductors', 'points', 'ends', 'arrangements', 'ground', 'sheets', 'cad', 'drawn'];   // (named alone, that part runs alone)
 let cur = '';
 const ok = (name, pass, detail) => { if (only && cur !== only && !name.includes(only)) return; n++; if (!pass) { bad++; console.log('FAIL  ' + name + (detail != null ? '\n        ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : '')); } else if (verbose) console.log('ok    ' + name); };
 const part = (name, fn) => { cur = name; if (PARTS.includes(only) && only !== name) return; try { fn(); } catch (e) { ok(name, false, String(e && e.stack || e)); } };
@@ -69,6 +69,15 @@ const worldU = (d, it) => { const y = d.yards[0], r = y.rot * Math.PI / 180; ret
 const bayOf = (d, kind, k = 0, y = 0) => d.yards[y].bays.filter(b => b.kind === kind)[k];
 
 /* ---- 4. Pins and neighbours ------------------------------------------------------------------ */
+// A yard drawn by hand, bay by bay
+const site = (kv, scheme, kinds, W = 260, D = 420) => {
+  const d = M.bareDesign(); d.site.W = W; d.site.D = D;
+  const id = E.addYard(d, kv, [60, 90]), y = d.yards.find(v => v.id === id); E.setScheme(d, y, scheme);
+  if (!y.buses.length) E.addBus(d, y.id);
+  for (const q of kinds) commit(d, w => E.addBay(w, y.id, q, {}));
+  return again(d);
+};
+
 part('pins', () => {
   const wide = d => { d.yards[0].fig.W = 14; d.yards[0].fig.p = 3.2; };
   const a = gen('zone132'), a0 = spots(a); commit(a, wide);
@@ -420,6 +429,18 @@ part('points', () => {
   }
 });
 
+part('ends', () => {
+  // A bay stands at the busbar's end wherever its busbars are one row, however they are named; with
+  // several, not on an arrangement of the reader's own nor where a transfer busbar takes the bypass
+  for (const scheme of ['sbb', 'own', 'mtb']) for (const at of ['start', 'end']) {
+    const d = site(132, 'sbb', ['line', 'line', 'line'], 140, 110), y = d.yards[0], b = y.bays.find(v => v.kind === 'line'); y.scheme = scheme;
+    ok('one busbar, ' + scheme + ': a bay stands at its ' + at, E.canStand(y, b) && E.standBay(d, b.id, at) === true && !!again(d).yards[0].bays.find(v => v.id === b.id).end);
+  }
+  for (const [scheme, can] of [['dbb', true], ['mtb', false], ['own', false]]) {
+    const d = site(132, scheme === 'own' ? 'dbb' : scheme, ['line', 'line'], 140, 110), y = d.yards[0]; y.scheme = scheme;
+    ok('two busbars, ' + scheme + ': ' + (can ? 'a' : 'no') + ' bay at the end', y.buses.length > 1 && E.canStand(y, y.bays.find(v => v.kind === 'line')) === can);
+  }
+});
 // How many a connection point takes (connect.js SLOTS, crowd), and what changing one does
 part('slots', () => {
   const found = (d, S, code) => runChecks(S, d, ruleIssues(d, S)).filter(c => c.code === code || c.rule === code);
@@ -648,13 +669,6 @@ part('cad', () => {
 part('drawn', () => {
   const all = d => { const S = layout(d); return { S, c: runChecks(S, d, ruleIssues(d, S)) }; };
   const errs = d => all(d).c.filter(c => c.sev === 'error' || c.sev === 'block').map(c => c.code + ': ' + c.title);
-  const site = (kv, scheme, kinds, W = 260, D = 420) => {
-    const d = M.bareDesign(); d.site.W = W; d.site.D = D;
-    const id = E.addYard(d, kv, [60, 90]), y = d.yards.find(v => v.id === id); E.setScheme(d, y, scheme);
-    if (!y.buses.length) E.addBus(d, y.id);
-    for (const q of kinds) commit(d, w => E.addBay(w, y.id, q, {}));
-    return again(d);
-  };
   // Whatever the voltage and the scheme, the bays drawn stand clear of each other and of the busbars
   for (const [kv, scheme] of [[70, 'dbb'], [150, 'dbb'], [275, 'ring'], [275, 'dbrk'], [500, 'bh'], [345, 'mtb'], [230, 'dbb']]) {
     const d = site(kv, scheme, ['line', 'line', 'line']), b = errs(d).filter(t => /clearance|too low/.test(t));
