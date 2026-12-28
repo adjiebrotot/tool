@@ -1271,8 +1271,8 @@ export function moveBay(d, bayId, col, side) {
    beside it. A single busbar (sectioned or not) has one end each way; with several, the bay stands
    at the end of the one it is on (its bus disconnector's, or bus: another's id), as a circuit
    carries straight on from the corner of a ring. A diameter, which runs between its busbars, has no
-   such end. Gives false when nothing changed, 'taken' when a bay already stands at that end. */
-export const canStand = (y, b) => !isIndoor(y) && !b.inline && !isFree(b) && !diamBay(y, b) && y.scheme !== 'own' && y.buses.length > 0;
+   such end, and a bay with a transfer busbar needs room across for its bypass. Gives false when nothing changed, 'taken' when a bay already stands at that end. */
+export const canStand = (y, b) => !isIndoor(y) && !b.inline && !isFree(b) && !diamBay(y, b) && !['own', 'mtb'].includes(y.scheme) && y.buses.length > 0;
 export function standBay(d, bayId, at, bus) {
   const f = findAny(d, bayId);
   if (!f || f.kind !== 'bay' || f.bay.inline) return false;
