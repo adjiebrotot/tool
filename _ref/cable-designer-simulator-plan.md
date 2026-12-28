@@ -29,7 +29,8 @@ Finite Element Method (FEM). Where the build departs from the plan below, "As bu
 - **Resting on TB 880 alone.** The 1.5 for one core inside steel armour: IEC 60287-1-1 gives it to pipes, and the
   field finds it for three cores but not for one (case 6). The plain mean of the screen's and the sheath's diameter
   in their reactance (case 1).
-- **An unfilled trough** counts no heat through its cover within 50 mm of the surface, taking it for sunlit.
+- **An unfilled trough** counts no heat through its cover, taking it for sunlit. Under soil the formula has no rule: the
+  cover stays out there too, and the results say that the soil over the trough is not counted.
 - **Referee scenes.** 16, not the 40 of F4: one for each kind of layout.
 - **Crossings** are held against a three-dimensional solution by Fourier transform along the route, not a
   3D Gmsh model (F5). Both need one uniform soil, and the transform has no mesh error of its own.

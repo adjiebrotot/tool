@@ -114,8 +114,9 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
     const con = L.core.find(z => z.key === 'con'), dc = k.L.S ? 2 * Math.sqrt(k.c.con.area / 0.9 / Math.PI) : 2 * con.r1, n = k.c.cores; r.ys = yskin(s.f, Rd, p.ks);
     let sp = 0; if (n > 1) { sp = L.S ? apart(k) : 2 * Math.hypot(L.cores[0].x, L.cores[0].y) * Math.sin(Math.PI / n); r.yp = yprox(s.f, Rd, p.kp, dc, sp, n === 2 ? 2 : 3) * (L.S ? 2 / 3 : 1); } else if (q.sh) { sp = q.sh.s * 1000; r.yp = yprox(s.f, Rd, p.kp, dc, sp); }
     const arm = [...L.core, ...L.outer].find(v => v.key === 'arm'), magnetic = !!arm && arm.metal.mu > 1;
-    // steel all round, a pipe or an armour, raises both effects by half (CIGRE TB 880, guidance point 25)
-    const pipe = magnetic || k.duct && DUCT[D.find(z => z.id === k.duct).mat]?.metal === 'steel' ? 1.5 : 1; r.R = Rd * (1 + pipe * (r.ys + r.yp)); const R = r.R;
+    // Steel all round raises both effects by half: an armour (CIGRE TB 880, guidance point 25), or a pipe that holds
+    // several phases (IEC 60287-1-1). Round one phase by itself a pipe is even on all sides and changes neither.
+    const pipe = magnetic || k.duct && DUCT[D.find(z => z.id === k.duct).mat]?.metal === 'steel' && (n > 1 || P.some(z => z !== k && z.duct === k.duct)) ? 1.5 : 1; r.R = Rd * (1 + pipe * (r.ys + r.yp)); const R = r.R;
     const G = q.sl.reduce((a, z) => a + z.A * 1e-6 / (z.metal.rho * z.lay * (1 + z.metal.a * (Ts - 20))), 0), Rs = G ? 1 / G : Infinity, z = q.sl[q.sl.length - 1];
     const RA = arm ? arm.metal.rho * arm.lay / (arm.A * 1e-6) * (1 + arm.metal.a * (Ts - 23)) * (arm.wires ? Math.min(1.4, 1.2 + 0.0667 * Math.max(0, arm.wires.d - 2)) : 1) : Infinity;
     if (z) {
@@ -173,8 +174,9 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   const rows = new Map(); for (const q of Q) if (q.open) { const key = q.tr ? q.tr.id : 'o'; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(q); } for (const l of rows.values()) { const g = l.map(q => ({ x: q.k.x, y: -q.k.d, De: q.k.De })); l.forEach((q, j) => { q.row = airRow(g, j, air && s.mount); }); }
   if (s.wind > 0 && Q.some(q => q.open && !q.tr)) skip.add('the wind');
 
-  // how much of an unfilled trough gives heat away, IEC 60287-2-1, 4.2.6.2: not the cover, where it lies open to the sun
-  const girth = t => t.w + 2 * t.h + (t.d - t.h / 2 - t.cover > 0.05 ? t.w : 0);
+  // how much of an unfilled trough gives heat away, IEC 60287-2-1, 4.2.6.2: not the cover, which may lie in the sun.
+  // The rule is for a cover level with the ground. Under soil the trough only gets warmer, so the cover stays out.
+  const girth = t => t.w + 2 * t.h; if (doc.parts.some(p => p.type === 'trough' && p.fill === 'air' && p.d - p.h / 2 - p.cover > 0.05)) skip.add('the soil over the trough');
   const nc = doc.circuits.length; let I = doc.circuits.map((c, i) => on[i] ? find_[i] ? I0?.[i] || 600 : circuitI(doc, c) : 0), Tc = Q.map(q => q.k.L.p.lim.c), Ts = Q.map((q, i) => Tc[i] - 12), Tj = Q.map(() => amb + 25), out;
   const v = s.dry && !sea && !air ? s.rhoDry / s.rho : 1, dx = s.tCrit - amb;
   lay();
