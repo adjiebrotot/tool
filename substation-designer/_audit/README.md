@@ -234,6 +234,10 @@ repo root first (`python3 -m http.server 8765` from the repo root; set `PORT` fo
   nothing behind, and a page closed straight after a drop has saved it. `--seeds`, `--from` pick the
   runs, `--3d` takes the 3D view in. Requires Playwright and the static server; about 30 seconds a
   design.
+- `underlay.mjs` — a picture to trace, in a browser: the diagram and the section answer a press while
+  it is measured or moved, its marks stay on it through a scale, a turn, a move, an undo and a redo,
+  and the tool ends with another view, another tool, another design or the picture gone. On a phone
+  two fingers move the sheet and mark nothing. Requires Playwright and the static server; ten seconds.
 - `viewport.mjs` — checks template loading with and without the generated designs, thumbnail reuse,
   one-frame wheel zoom, cursor anchoring and fit at display densities 1 and 2, one set of handles on
   what is selected after each zoom, and plant dragged on the diagram (let go where the pointer is,

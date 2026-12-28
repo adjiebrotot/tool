@@ -138,7 +138,8 @@ export const WHY = {
   '6': [{ fem: 0.02 }, 'The standard halves the loss between sheath and armour. The field finds its own split, 70 to 30.'],
   '9': [{ std: 0.025, T4: 0.03, l2: 0.25 }, 'The report\'s armour is 104.8 mm across, less than a circle round the three cores (112.3 mm), since it follows them. The tool draws it round.'],
   '10': [{ l1: 0.04, l2: 0.04 }, 'The report\'s sector is a little larger than the one the tool draws.'],
-  '01': [{ fem: 0.02 }, 'The standard holds the side of the backfill at one temperature. The field does not.'], '04': [{ fem: 0.02 }, 'As 01.'], '06': [{ fem: 0.03 }, 'As 01.'],
+  '01': [{ std: 0.012, fem: 0.02, Tc: 0.7 }, 'Past 3 to 1 CYMCAP holds the sides of the backfill at one temperature, as El-Kady and Horrocks did. The tool\'s formulas and the field do not.'], '04': [{ std: 0.018, fem: 0.02 }, 'As 01.'], '06': [{ std: 0.018, fem: 0.03 }, 'As 01.'],
+  'wide W': [{ std: 0.014 }, 'As FKH 01.'], 'wide S': [{ std: 0.014 }, 'As FKH 01.'], 'wide A': [{ std: 0.014 }, 'As FKH 01.'],
   '13': [{ std: 0.03, Tc: 3, l1: 0.16 }, 'CYMCAP 5.3 used the formula for cables that do not touch. The one for touching cables, used here, takes the thin copper tape for an even heat spreader, and the field shows it is not.'],
   'half on': [{ std: 0.03, fem: 0.025, Tc: 0.6 }, MULTI], 'all on': [{ rise: 0.045 }, MULTI], summer: [{ std: 0.045, fem: 0.03, Tc: 3 }, MULTI], winter: [{ std: 0.045, fem: 0.03, Tc: 3 }, MULTI],
   '3a': [{ rise: 0.06 }, 'The study\'s own seabed temperatures ask for 4% less loss in aluminium than its stated conductivity gives.'], '3b': [{ rise: 0.06 }, 'As 3a.'], '4a': [{ rise: 0.06 }, 'As 3a.'], '4b': [{ rise: 0.06 }, 'As 3a.']

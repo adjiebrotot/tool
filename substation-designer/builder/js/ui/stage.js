@@ -1102,7 +1102,7 @@ export function createStage(app, host) {
     drawRoute();
   }
   function startRoute(type, at) {
-    draft.stop(); wiring.stop();
+    draft.stop(); wiring.stop(); tracing.stop();
     route = { type, a: null, W: null, hover: null };
     host.classList.add('is-route'); host.parentNode.classList.add('has-route');
     if (app.sel) app.select(null);
@@ -1501,16 +1501,16 @@ export function createStage(app, host) {
   });
 
   /* ---- A picture under the plan ---- */
-  const tracing = createUnderlay(app, { host, toModel, map: () => map, svg: () => svg });
+  const tracing = createUnderlay(app, { host, toModel, map: () => map, svg: () => svg, stopTools: () => { draft.stop(); stopRoute(); wiring.stop(); } });
 
   /* ---- Drawing on the sheets ---- */
-  const wiring = createWiring(app, { host, toModel, tipAt, ghost, sldPreview, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
-  const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute: () => { stopRoute(); wiring.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+  const wiring = createWiring(app, { host, toModel, tipAt, ghost, sldPreview, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); tracing.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
+  const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute: () => { stopRoute(); wiring.stop(); tracing.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
 
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    under: tracing, render, current, lookAgain, prepare, freshen, hold: on => { held = on; }, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    under: tracing, render, current, lookAgain, prepare, freshen, hold: on => { held = on; }, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); tracing.stop(); }, draft, wiring, viewId,
     // Esc: the box open by the pointer, a point set, then the tool itself
     toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,

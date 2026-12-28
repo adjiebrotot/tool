@@ -43,6 +43,7 @@ export default {
     export220: { preset: 'export220' }, hvdc320: { preset: 'hvdc320' }, array66: { preset: 'array66' }, bundle320: { preset: 'bundle320' }, crossing: { preset: 'crossing' },
     'its own resistance': { preset: 'flat132', code: edit(d => { d.cables[0].con.r20 = 0.031; d.cables[0].tpl = null; }) },
     'loads given one too much': { preset: 'trefoil132', code: edit(d => { d.study.kind = 'cur'; d.circuits[0].load = { mode: 'cur', I: 1150, S: 0 }; d.circuits[1].load = { mode: 'pow', I: 0, S: 90 }; d.circuits[0].name = 'Upper Kiewa Valley Terminal Station to Mount Beauty, feeders'; }) },
+    'a tall trench of thermal sand': { preset: 'trefoil132', code: edit(d => { d.circuits.length = 1; d.circuits[0].x = 0; d.circuits[0].d = 1.2; d.parts = [{ id: 'f9', type: 'fill', name: 'Thermal sand', x: 0, d: 0.75, w: 0.4, h: 1.3, rho: 0.6 }]; }) },
     'one rated beside one given': { preset: 'bank150', code: edit(d => { d.circuits[1].load = { mode: 'cur', I: 400, S: 0 }; }) },
     'nothing left to carry': { preset: 'flat132', code: edit(d => { d.parts.push({ id: 'p9', type: 'heat', name: 'Steam main', x: 0, d: 1.35, dia: 200, mode: 'T', T: 180, W: 0, ins: 0, rhoIns: 25 }); }) },
     'a day by the hour and one by its factor': { preset: 'trefoil132', code: edit(d => { d.study.kind = 'day'; d.circuits[0].curve = [2, 2, 2, 2, 2, 3, 6, 9, 10, 9, 8, 7, 7, 6, 6, 6, 7, 9, 8, 6, 5, 4, 3, 2]; d.circuits[1].lf = 0.6; }) },
