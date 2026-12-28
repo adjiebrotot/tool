@@ -32,6 +32,7 @@ import { Detail, bolt, bolts } from './detail.js';
 import { rrect } from './shapes.js';
 import { tubularAt, strainLen, baseW, gantryCw, girderD, bundleN, bundleParts, lineStub, bundleSag, BUNDLE_SP } from './structures.js';
 import { linePull, gantryLoads, latticeGantry, postGantry, columnFittings, strainPlate, strainHole, peakHead, shackle, HOLE } from './gantry-steel.js';
+import { roundPole } from '../geo.js';
 
 const at = (p, e, k) => [p[0] + e[0] * k, p[1] + e[1] * k, p[2] + e[2] * k];
 const off = (p, n, k, z = 0) => [p[0] + n[0] * k, p[1] + n[1] * k, p[2] + z];
@@ -187,7 +188,7 @@ def({
     const fr = lat ? latticeGantry(g, { ...o, br: c.Um >= 245 ? 'x' : 'z' }) : postGantry(g, { ...o, h: P.style === 'hsec' });
     const face = lat ? cw / 2 : 0.2, N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000;
     // (one column stands in the way of the phase on its line: that one is dead-ended N clear of it, and goes round it)
-    const past = one ? r2(fr.rb + N + c.cond / 2 + 0.1) : 0, e = Math.max(0.5, P.strL, past - face);
+    const past = one ? r2(fr.rb + N + c.cond / 2 + 0.03) : 0, e = Math.max(0.5, P.strL, past - face + (one ? 0.45 : 0));
     // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
     // itself drops to the first tower). The gantry is a terminal support: the line is strained on
     // its side only, and the bay's downlead leaves the dead-end's jumper pad, looping under the
@@ -220,8 +221,8 @@ def({
       // The jumper from the dead-end's jumper pad under the girder, N + 0.1 m below its faces, to
       // the low point under its centre, where a span landing on the bay side meets it. A bay that
       // takes a downlead off the clamp draws its own from the clamp and drops this one (jl).
-      const jp = [], round = one && Math.abs(y) < past, to = round ? [r2(0.57 * past), y + 1.2 * past] : [0, y], Dp = pad[2] - (zc - D);
-      for (let j = 0; j <= 6; j++) { const u = j / 12, v = 2 * u; jp.push([pad[0] + (to[0] - pad[0]) * v, y + (to[1] - y) * v, r2(pad[2] - 4 * Dp * u * (1 - u))]); }
+      const jp = [], way = one && Math.abs(y) < past ? roundPole(pad, [0, past], past) : null, to = [0, way ? past : y], Dp = pad[2] - (zc - D);
+      for (let j = 0; j <= 6; j++) { const u = j / 12, v = 2 * u; const p = way ? way.along(v) : [pad[0] + (to[0] - pad[0]) * v, y + (to[1] - y) * v]; jp.push([...p, r2(pad[2] - 4 * Dp * u * (1 - u))]); }
       if (!ctx.noStub) put(jp, k, false, true);
       const t = jp[jp.length - 1];
       // d: where the bay's downlead lands
@@ -243,6 +244,7 @@ def({
     // ends: each phase's dead end on the line side, where a span off the gantry starts (a line to
     // its first tower, or a slack span to a transformer); tips: the earthwire clamps
     // beam: the girder's half width along the bay and its underside, which a downlead clears by N
-    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [], beam: { face, zBot }, ...(one ? { one } : {}) };
+    // (round: how far off its one column a conductor goes past it)
+    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [], beam: { face, zBot, ...(one ? { round: past } : {}) }, ...(one ? { one } : {}) };
   },
 });

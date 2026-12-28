@@ -44,6 +44,18 @@ if (one) {   // (each in a process of its own: a design's ids count up from the 
     if (bad.length) failed++;
     console.log((bad.length ? '  FAIL ' : '  ok   ') + n.padEnd(13) + q.steps + ' steps, ' + Object.keys(q.at).length + ' pieces' + bad.slice(0, 12).map(b => '\n        ' + b).join(''));
   }
+  // Line gantries of another kind in a ready design: one of a row tubular, all on one column
+  if (!named.length) {
+    const { M, layout } = await import('./real/hand.mjs'), G = await import('../builder/js/generator.js'), { runChecks } = await import('../builder/js/checks.js'), { ruleIssues } = await import('../builder/js/rules.js'), bad = [];
+    for (const [id, all, P] of [['bh400', false, { style: 'tubular' }], ['zone132', true, { style: 'tubular', cols: 'one' }], ['ren132', true, { style: 'hsec', cols: 'one' }]]) {
+      const d = M.normalise(G.generate(G.TEMPLATES.find(t => t.id === id).o)), g = d.yards[0].bays.flatMap(b => b.eq).filter(e => e.type === 'gantry');
+      for (const e of all ? g : g.slice(0, 1)) e.P = Object.assign({}, e.P, P);
+      const L = layout(d);
+      for (const c of runChecks(L, d, ruleIssues(d, L))) if (c.sev === 'error') bad.push(id + ' ' + JSON.stringify(P) + ': ' + c.title);
+    }
+    if (bad.length) failed++;
+    console.log((bad.length ? '  FAIL ' : '  ok   ') + 'line gantries of other kinds' + bad.map(b => '\n        ' + b).join(''));
+  }
   if (keep) writeFileSync(FILE, JSON.stringify(now).replace(/(\],|"at":\{)"/g, '$1\n"') + '\n');
   console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);
 }

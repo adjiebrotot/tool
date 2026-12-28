@@ -32,7 +32,7 @@ import { analyse } from './net.js';
 import { figs, isEnd, isFree, feedsOf, colGrid, bayFigs, ground, allBays, freeAt } from './model.js';
 import { isTx, isOily, isLow, twoEnded, ratio, ratings } from './windings.js';
 import { safety, ratingsOf } from './classes.js';
-import { Geo, place, xf, span, strained, arch, hang, roundedRun, downleadPath, mapMv, sub, len } from './geo.js';
+import { Geo, place, xf, span, strained, arch, hang, roundedRun, roundPole, downleadPath, mapMv, sub, len } from './geo.js';
 import { supportIns, portalFrame, gantryCw, portalCw, girderD, baseW, strainLen, strainString, pier, latColumn, bundleN, BUNDLE_SP, bundleParts, tubularAt, bundleSag, bundleClamp } from './parts/structures.js';
 import { dress, landOn, outside } from './parts/leads.js';
 import { cvtDims } from './parts/instr.js';
@@ -709,6 +709,14 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     S.legs.add({ p: W([x, y, z]), tag: style + '/' + (peak || 0) });
     return true;
   };
+  // (a span's portal shares its column with the next bay's, whichever kind each is of)
+  const spanLeg = (x, y, z, style, peak) => {
+    const p = W([x, y, z]);
+    for (const q of S.legs) if (q.span && Math.abs(q.p[0] - p[0]) < 0.005 && Math.abs(q.p[1] - p[1]) < 0.005) return false;
+    if (!leg(x, y, z, style, peak)) return false;
+    S.legs.add({ p, tag: style + '/' + (peak || 0), span: true });
+    return true;
+  };
   const els = bay.eq.slice().sort((a, b) => a.x - b.x);
   const N = sf.N / 1000, Npp = sf.Npp / 1000, H = sf.H / 1000;
   const tubularYard = ['tubular', 'rack'].includes(yard.busType);
@@ -836,7 +844,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const rec = { el, defn, P, term, mountId: mount?.id, live: ctx.live, len: defn.len ? defn.len(P, c) : 1, bay, yard, c, sf, F, toWorld: W, stag };
     // A gantry's line-side dead ends and earthwire clamps, in the bay's frame
     if (out.ends) { rec.ends = out.ends.map(toBay); rec.tips = (out.tips || []).map(toBay); }
-    if (out.beam) rec.beam = out.beam;
+    if (out.beam) rec.beam = out.beam.round ? { ...out.beam, y: dy } : out.beam;
     if (out.land) rec.land = out.land;
     if (out.pins?.length) { rec.pins = out.pins.map(toBay); rec.toBay = inv; }
     if (exit) rec.exit = true;
@@ -889,7 +897,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
   };
   // A downlead from a line's dead end to a terminal in the bay (geo.js downleadPath)
   const leadOf = (R, k, E) => R.ends && R.ends[k] && R.beam ? downleadPath(R.ends[k], E,
-    { gx: R.el.x, face: R.beam.face, zBot: R.beam.zBot, need: N + 0.1, zMin, Um: c.Um }) : null;
+    { gx: R.el.x, face: R.beam.face, zBot: R.beam.zBot, need: N + 0.1, zMin, Um: c.Um, round: R.beam.round, gy: R.beam.y }) : null;
   const leads = [];
   const perK = [];
   for (let k = 0; k < F.ph.length; k++) {
@@ -1241,8 +1249,8 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const by = { yard: yard.id, bay: bay.id, col: bay.col, side: bay.side, pad: baseW(portalCw(c.Um), c.spanZ + girderD(c.Um)) + 0.65 }, id = bay.id + '|' + G.R.el.id + '|';
     if (G.end) G.R.spanLen = Math.abs(xb - xa);
     if (set == null && !placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - xa) < 1.5)) S.spanAt.push({ ...by, key: id + 'a', x: xa, out: -dir });
-    // (its far portal is of the gantry's own kind, where that was chosen: tubular or lattice, with peaks or without)
-    const own = G.end && G.R.el.P || {}, tb = own.style ? own.style !== 'lattice' : tubularAt(c.Um), fpA = tb ? 0.2 : portalCw(c.Um) / 2;
+    // (a span given its length has its far portal of the gantry's own kind, where that was chosen: tubular or lattice, with peaks or without)
+    const own = set != null && G.R.el.P || {}, tb = own.style ? own.style !== 'lattice' : tubularAt(c.Um), fpA = tb ? 0.2 : portalCw(c.Um) / 2;
     const atA = { x: xa, dir, z: {}, tb, bare: own.peak === 0 }, atB = G.end ? null : { x: xb, dir: -dir, z: {} };
     portalsAt.push(atA);
     // (a span to a gantry is a line a conductor can be tapped off anywhere along it: connect.js)
@@ -1270,10 +1278,10 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
       strainString(g, pinB, pB, c.Um);
       // Meet the existing half-loop under the beam with a horizontal
       // tangent. A second sag here would put a kink at the shared point.
-      const loop = [];
+      const loop = [], gx = G.R.el.x, { round, y: gy = 0 } = G.R.beam || {}, way = round ? roundPole([pB[0] - gx, y - gy], [sp.to[0] - gx, sideways(G.R, k) - gy], round) : null;
       for (let i = 0; i <= 12; i++) {
-        const t = i / 12;
-        loop.push([pB[0] + (sp.to[0] - pB[0]) * t, y + (sideways(G.R, k) - y) * t, sp.to[2] + (pB[2] - sp.to[2]) * (1 - t) ** 2]);
+        const t = i / 12, p = way ? way.along(t).map((v, j) => v + (j ? gy : gx)) : [pB[0] + (sp.to[0] - pB[0]) * t, y + (sideways(G.R, k) - y) * t];
+        loop.push([p[0], p[1], sp.to[2] + (pB[2] - sp.to[2]) * (1 - t) ** 2]);
       }
       runs.push({ ru, pts: loop, kind: 'span', bund: { t0: 0, t1: 0.6, keep: true } });
     }
@@ -1378,6 +1386,11 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     const { runs, tees } = perK[k];
     let ru = '';
     const push = (pts, kind, how = hung) => runs.push({ ru, pts: how ? hang(pts, how) : pts, kind });
+    // (a conductor on the line of a gantry's one column goes round it)
+    for (const R of placed) if (R.beam && R.beam.round) for (const r of runs) {
+      const A = r.pts[0], B = r.pts.at(-1), { round, y: gy = 0 } = R.beam, way = r.lead || r.kind === 'span' ? null : roundPole([A[0] - R.el.x, A[1] - gy], [B[0] - R.el.x, B[1] - gy], round);
+      if (way) r.pts = r.pts.map(p => { const y = way.level(p[0] - R.el.x); return y == null ? p : [p[0], y + gy, p[2]]; });
+    }
     // Shunt equipment out of a run is teed up to the conductor over it (a downlead off a span),
     // else jumpered to the nearest terminal.
     for (const { t, r: tr } of tees) {
@@ -1466,7 +1479,7 @@ function buildBay(S, d, yard, c, sf, bay, busMap, G) {
     if (seen.some(x => Math.abs(x - p.x) < 1.5)) continue;
     if (placed.some(R => R.el.type === 'gantry' && Math.abs(R.el.x - p.x) < 1.5)) continue;
     seen.push(p.x);
-    const tips = portal(g, p.x, p.dir, p.z, F, c, leg, !S.peaks || p.bare ? 0 : Math.round((2 + c.Um / 200) * 10) / 10, !S.ewNone, p.tb);
+    const tips = portal(g, p.x, p.dir, p.z, F, c, spanLeg, !S.peaks || p.bare ? 0 : Math.round((2 + c.Um / 200) * 10) / 10, !S.ewNone, p.tb);
     if (tips && tips.length > 1) ptips.push({ x: p.x, tips });
   }
   // With peaks kept beside the masts and the earthwires not strung between the structures
