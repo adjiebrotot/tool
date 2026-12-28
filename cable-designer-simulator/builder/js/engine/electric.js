@@ -8,7 +8,7 @@ import { Pattern, rsolve } from './sparse.js';
 export function electric(S) {
   const { F, C } = S, E = new Float32Array(F.nt * 3), V = new Float32Array(F.n).fill(NaN), out = [], g = new Float64Array(6), h = new Float64Array(6);
   C.P.forEach((k, ci) => {
-    const p = k.L.p, dc = k.c.sys === 'dc', cores = k.c.cores, own = ['is', 'wb', 'ms', 'sh', 'ij'], U = p.U0, phase = c => dc ? [cores > 1 ? (c ? -1 : 1) : k.ph ? -1 : 1, 0] : cores === 2 ? [c ? -0.866 : 0.866, 0] : cores === 1 ? [1, 0] : c > 2 ? [0, 0] : [Math.cos(2 * Math.PI * c / 3), -Math.sin(2 * Math.PI * c / 3)];
+    const p = k.L.p, dc = k.c.sys === 'dc', cores = k.c.cores, own = ['is', 'wb', 'ms', 'wave', 'sh', 'ij'], U = p.U0, phase = c => dc ? [cores > 1 ? (c ? -1 : 1) : k.ph ? -1 : 1, 0] : cores === 2 ? [c ? -0.866 : 0.866, 0] : cores === 1 ? [1, 0] : c > 2 ? [0, 0] : [Math.cos(2 * Math.PI * c / 3), -Math.sin(2 * Math.PI * c / 3)];
     // which elements hold the field, which hold a voltage
     const hot = [], live = [], eps = new Map(), ground = []; const ring = k.L.outer.findIndex(q => q.metal);
     for (const [r, q] of k.regs) {

@@ -13,7 +13,9 @@ export function replay(form, bond, S = 0) {
     Rac = tc.map(rac); l = [0, 1, 2].map(i => {
       const R1 = 2.84e-8 * (1 + aS * (ts_[i] - 20)), Rs = Rs20 * (1 + aS * (ts_[i] - 20)), X = 2 * w * 1e-7 * f(2 * S / d), Xm = 2 * w * 1e-7 * f(2), m = w * 1e-7 / Rs, k = Rs / Rac[i], p = d / 2 / S, b1 = Math.sqrt(4 * pi * w / (1e7 * R1)), gs = 1 + (ts / Ds) ** 1.74 * (b1 * Ds / 1000 - 1.6), tail = (b1 * ts) ** 4 / 12e12, base = m * m / (1 + m * m) * p * p;
       const c = m <= 0.1 ? 0 : 1, eddy = form === 'tre' ? 3 * base * (1 + c * (1.14 * m ** 2.45 + 0.33) * p ** (0.92 * m + 1.66)) : i === 1 ? 6 * base * (1 + c * 0.86 * m ** 3.08 * p ** (1.4 * m + 0.7)) : i === 0 ? 1.5 * base * (1 + c * (4.7 * m ** 0.7 * p ** (0.16 * m + 2) + 21 * m ** 3.3 * p ** (1.47 * m + 5.06))) : 1.5 * base * (1 + c * (0.74 * (m + 2) * Math.sqrt(m) / (2 + (m - 0.3) ** 2) * p ** (m + 1) + 0.92 * m ** 3.7 * p ** (m + 2)));
-      let v = k * (gs * eddy + tail); if (bond === 'single') return v; if (form === 'tre') return v + k / (1 + (Rs / X) ** 2);
+      let v = k * (gs * eddy + tail); if (bond === 'single') return v;
+      // bonded at both ends, TB 880 keeps this much of the eddy loss: 5.3.6 of the standard, for any conductor
+      const Mf = form === 'tre' ? Rs / X : Rs / (X + Xm), Nf = form === 'tre' ? Mf : Rs / (X - Xm / 3); v *= (4 * Mf ** 2 * Nf ** 2 + (Mf + Nf) ** 2) / (4 * (Mf ** 2 + 1) * (Nf ** 2 + 1)); if (form === 'tre') return v + k / (1 + (Rs / X) ** 2);
       const P = X + Xm, Q = X - Xm / 3, A = 0.75 * P * P / (Rs * Rs + P * P), B = 0.25 * Q * Q / (Rs * Rs + Q * Q), D = 2 * Rs * P * Q * Xm / Math.sqrt(3) / ((Rs * Rs + Q * Q) * (Rs * Rs + P * P)); return v + (i === 1 ? k * Q * Q / (Rs * Rs + Q * Q) : k * (A + B + (i === 2 ? D : -D)));
     });
     const W = [0, 1, 2].map(i => I * I * Rac[i] * (1 + l[i]) + Wd), rise = i => form === 'tre' ? tre * W[i] : W.reduce((s, v, j) => s + v * (i === j ? alone : f(Math.hypot(2 * L, (i - j) * S) / Math.abs(i - j) / S) / 2 / pi), 0);

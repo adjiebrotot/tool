@@ -118,7 +118,7 @@ export class Section {
     this.mag(); const M = this.M; if (fresh || !this.R) { this.R = M.respond(this.f, this.ac.map(i => { const d = doms[i]; return this.sigma(d, i) * d.ks; })); this.emSolves++; }
     const G = this.groups.map(g => ({ k: g.k, I: g.z && this.on[g.c] ? [g.z[0] * I[g.c], g.z[1] * I[g.c]] : [0, 0] }));
     this.sols = M.circuit(this.R, G, this.cross); this.fields = this.sols.map(s => M.field(this.R, s));
-    this.fields.forEach((q, s) => { const w = this.sols[s].weight; this.ac.forEach((i, k) => { const d = doms[i]; let p = q.loss[k] * d.ks; if (d.part === 'con' && d.ks !== d.kp) { const J2 = q.I[k][0] ** 2 + q.I[k][1] ** 2, R = d.R20 * (1 + d.al * (this.T[i] - 20)); if (J2 > 0) { const a = skin(this.f, R, d.ks); p = J2 * R * (a + (p / (J2 * R) - a) * (d.kp / d.ks) ** 2); } } P[i] += w * p; }); for (const [r, h] of q.hyst) { P[regs[r].dom] += w * h; this.hy[regs[r].dom] += w * h; } });
+    this.fields.forEach((q, s) => { const w = this.sols[s].weight; this.ac.forEach((i, k) => { const d = doms[i]; let p = q.loss[k] * d.ks; if (d.part === 'con' && d.ks !== d.kp) { const J2 = q.I[k][0] ** 2 + q.I[k][1] ** 2, R = d.R20 * (1 + d.al * (this.T[i] - 20)); if (J2 > 0) { const a = skin(this.f, R, d.sk); p = J2 * R * (a + (p / (J2 * R) - a) * (d.kp / d.ks) ** 2); } } P[i] += w * p; }); for (const [r, h] of q.hyst) { P[regs[r].dom] += w * h; this.hy[regs[r].dom] += w * h; } });
     this.armour(P); return P;
   }
   /* Steel armour round several cores loses most through the twist of its wires, which a flat section

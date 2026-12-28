@@ -2,7 +2,7 @@
    answer. What the standard has no formula for is left out and named in `skip`. */
 
 import { sheathLayers } from './cable.js';
-import { place, ducts, partPolys, cableName, fillDoc, laid } from './build.js';
+import { place, ducts, partPolys, cableName, fillDoc, laid, WAVE } from './build.js';
 import { DUCT, FILL } from './materials.js';
 import { dielectric, circuitI } from './rating.js';
 import { airRow, waterFilm } from './thermal.js';
@@ -40,6 +40,20 @@ function shape(g) {
 
 const sum = (L, keys, all) => L.reduce((t, q) => t + (q.rho && (all || keys.includes(q.key)) && q.r0 > 0 ? q.rho / TAU * ln(q.r1 / q.r0) : 0), 0);
 
+/* Geometric factor of a block of backfill or a duct bank w wide and h high, its middle d down: 2 pi over the
+   resistivity times the resistance from its sides to the surface. The formula of IEC 60287-2-1 holds up to sides
+   of 3 to 1. Past that El-Kady and Horrocks solved the field round the block, and so does this: charge on
+   its sides, spread so that all of them stand at one potential, with its mirror image above the ground. */
+export function blockG(w, h, d) {
+  const a = Math.min(w, h), b = Math.max(w, h); if (!(d > h / 2)) return 0;
+  if (b <= 3 * a) { const rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = d / rb; return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0; }
+  const n = 14, cut = Array.from({ length: n + 1 }, (_, i) => -Math.cos(Math.PI * i / n) / 2), P = [];   // panels closer together at the corners, where the charge is
+  for (let i = 0; i < n; i++) { const p = cut[i], q = cut[i + 1]; for (const s of [-0.5, 0.5]) P.push([p * w, -d + s * h, q * w, -d + s * h], [s * w, -d + p * h, s * w, -d + q * h]); }
+  const pot = (x, y, [x0, y0, x1, y1]) => { const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, s = (x - x0) * ux + (y - y0) * uy, t = Math.abs((x - x0) * uy - (y - y0) * ux), F = v => { const r2 = v * v + t * t; return (r2 ? v * ln(r2) / 2 : 0) - v + (t ? t * Math.atan(v / t) : 0); }; return (F(L - s) - F(-s)) / L; };   // mean of ln r along the panel
+  const q = rsolve(P.map(i => { const x = (i[0] + i[2]) / 2, y = (i[1] + i[3]) / 2; return P.map(j => pot(x, -y, j) - pot(x, y, j)); }), P.map(() => 1));
+  return 1 / q.reduce((s, v) => s + v, 0);
+}
+
 /* Resistances inside the cable, K.m/W, with the number of loss-carrying cores n. */
 function inside(k, tre) {
   const { L, c } = k, n = c.cores, one = n === 1, sl = sheathLayers(L), own = one || (c.lay.sep && !L.S), out = {}; let T1, T2 = 0, T3 = 0;
@@ -50,12 +64,15 @@ function inside(k, tre) {
     T1 = sum(upto(iC, m1 < 0 ? lay.length : m1), 0, true); if (iM >= 0) T1 += sum(upto(iM, mE), 0, true);
     const from = iM >= 0 ? mE : (m1 < 0 ? lay.length : m1) - 1;
     if (iA >= 0) { T2 = sum(upto(from, iA), 0, true); T3 = sum(upto(iA, lay.length), 0, true); } else T3 = sum(upto(from, lay.length), 0, true);
-    const cor = lay.find(q => q.key === 'sh' && q.cor); if (cor && iA < 0) { const j = lay.filter(q => q.key === 'jk' || q.key === 'ij'); if (j.length) T3 = j[0].rho / TAU * ln(2 * j[0].r1 / (cor.r0 + cor.r1 + cor.t)) + sum(j.slice(1), 0, true); }
+    const cor = lay.find(q => q.key === 'sh' && q.cor); if (cor) T1 += WAVE / TAU * ln((cor.r0 + cor.cor / 2) / cor.r0);   // the space under the waves, to the mean inside of the sheath
+    if (cor && iA < 0) { const j = lay.filter(q => q.key === 'jk' || q.key === 'ij'); if (j.length) T3 = j[0].rho / TAU * ln(2 * j[0].r1 / (cor.r0 + cor.r1 + cor.t)) + sum(j.slice(1), 0, true); }
   } else {
     const O = L.outer, sh = L.core.some(q => q.metal && q.key !== 'con'), i0 = O.findIndex(q => q.key === 'arm'), i1 = O.findIndex(q => q.key === 'ms' || q.key === 'sh'), jk = O.filter((q, i) => i > Math.max(i0, i1) && q.key !== 'fill'), bed = O.filter((q, i) => i0 >= 0 && i > Math.max(0, i1) && i < i0 && q.key !== 'fill'), belt = O.find(q => q.key === 'belt'), wb = O.filter((q, i) => i1 > 0 && i < i1 && q.key === 'wb');
     if (sh && !L.S) {   // each core with its own metal: the space round them by the G curves (sheaths touching)
-      T1 = sum(L.core.slice(0, L.core.findIndex(q => q.metal && q.key !== 'con')), 0, true); const ij = L.core.filter(q => q.key === 'ij'), D = 2 * (ij.length ? ij[0].r0 : L.rCore), t = (ij.length ? ij[0].r1 - ij[0].r0 : 0) + bed.reduce((a, q) => a + q.r1 - q.r0, 0) + (belt ? belt.r1 - belt.r0 : 0), X = Math.max(0, t / D);
-      const G = TAU * (X <= 0.03 ? 0.00020238 + 2.03214 * X - 21.6667 * X * X : 0.0126529 + 1.101 * X - 4.56104 * X * X + 11.5093 * X ** 3); T2 = (ij[0]?.rho || L.p.rhoF) / (6 * Math.PI) * G; T3 = sum(jk, 0, true);
+      T1 = sum(L.core.slice(0, L.core.findIndex(q => q.metal && q.key !== 'con')), 0, true); const ij = L.core.filter(q => q.key === 'ij'), D = 2 * (ij.length ? ij[0].r0 : L.rCore), gap = Math.max(0, (+c.lay.gap || 0) / 2), thick = l => l.reduce((a, q) => a + q.r1 - q.r0, 0);
+      const G = X => TAU * (X <= 0.03 ? 0.00020238 + 2.03214 * X - 21.6667 * X * X : 0.0126529 + 1.101 * X - 4.56104 * X * X + 11.5093 * X ** 3), G0 = G(gap / D), G1 = G((gap + thick(bed) + (belt ? thick([belt]) : 0)) / D);
+      // three jackets side by side, then the filler, then what the bedding adds in its own material (CIGRE TB 880, guidance point 45)
+      T2 = sum(ij, 0, true) / n + (L.p.rhoF * G0 + (bed.length ? L.p.rhoB : L.p.rhoF) * (G1 - G0)) / (6 * Math.PI); T3 = sum(jk, 0, true);
     } else {
       const R1 = (belt || O[0]).r1; let G;
       if (L.S) { const s = L.core.find(q => q.key === 'ins'), t = 2 * (s.r1 - L.ro), dx = 2 * Math.sqrt(c.con.area / 0.9 / Math.PI), r1 = Math.max(...L.S.map(q => Math.hypot(...q))) + L.ro; G = (n === 3 ? 3 + 9 * t / (TAU * (dx + t) - t) : 4 + 16 * t / (TAU * (dx + t) - 2 * t)) * ln(R1 / r1); }
@@ -95,36 +112,42 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   const ex = (q, Tc, Ts) => {   // resistance and loss factors at these temperatures
     const { k, c } = q, { L } = k, p = L.p, Rd = p.r20 / 1000 * (1 + p.a * (Tc - 20)), r = { Rd, ys: 0, yp: 0, l1c: 0, l1e: 0, l2: 0 }; if (q.dc || !on[k.ci]) { r.R = Rd; return r; }
     const con = L.core.find(z => z.key === 'con'), dc = k.L.S ? 2 * Math.sqrt(k.c.con.area / 0.9 / Math.PI) : 2 * con.r1, n = k.c.cores; r.ys = yskin(s.f, Rd, p.ks);
-    let sp = 0; if (n > 1) { sp = L.S ? dc + 2 * (L.core[L.core.length - 1].r1 - L.ro) : 2 * Math.hypot(L.cores[0].x, L.cores[0].y) * Math.sin(Math.PI / n); r.yp = yprox(s.f, Rd, p.kp, dc, sp, n === 2 ? 2 : 3) * (L.S ? 2 / 3 : 1); } else if (q.sh) { sp = q.sh.s * 1000; r.yp = yprox(s.f, Rd, p.kp, dc, sp); }
-    const pipe = k.duct && DUCT[D.find(z => z.id === k.duct).mat]?.mat === 'steel' ? 1.5 : 1; r.R = Rd * (1 + pipe * (r.ys + r.yp)); const R = r.R;
-    const G = q.sl.reduce((a, z) => a + z.A * 1e-6 / (z.metal.rho * z.lay * (1 + z.metal.a * (Ts - 20))), 0), Rs = G ? 1 / G : Infinity, z = q.sl[q.sl.length - 1], arm = [...L.core, ...L.outer].find(v => v.key === 'arm');
+    let sp = 0; if (n > 1) { sp = L.S ? apart(k) : 2 * Math.hypot(L.cores[0].x, L.cores[0].y) * Math.sin(Math.PI / n); r.yp = yprox(s.f, Rd, p.kp, dc, sp, n === 2 ? 2 : 3) * (L.S ? 2 / 3 : 1); } else if (q.sh) { sp = q.sh.s * 1000; r.yp = yprox(s.f, Rd, p.kp, dc, sp); }
+    const arm = [...L.core, ...L.outer].find(v => v.key === 'arm'), magnetic = !!arm && arm.metal.mu > 1;
+    // Steel all round raises both effects by half: an armour (CIGRE TB 880, guidance point 25), or a pipe that holds
+    // several phases (IEC 60287-1-1). Round one phase by itself a pipe is even on all sides and changes neither.
+    const pipe = magnetic || k.duct && DUCT[D.find(z => z.id === k.duct).mat]?.metal === 'steel' && (n > 1 || P.some(z => z !== k && z.duct === k.duct)) ? 1.5 : 1; r.R = Rd * (1 + pipe * (r.ys + r.yp)); const R = r.R;
+    const G = q.sl.reduce((a, z) => a + z.A * 1e-6 / (z.metal.rho * z.lay * (1 + z.metal.a * (Ts - 20))), 0), Rs = G ? 1 / G : Infinity, z = q.sl[q.sl.length - 1];
     const RA = arm ? arm.metal.rho * arm.lay / (arm.A * 1e-6) * (1 + arm.metal.a * (Ts - 23)) * (arm.wires ? Math.min(1.4, 1.2 + 0.0667 * Math.max(0, arm.wires.d - 2)) : 1) : Infinity;
     if (z) {
-      const d = z.r0 + z.r1, solid = z.key === 'sh' || !z.wires, ts = z.cor ? z.t : z.r1 - z.r0, lead = z.metal.rho > 1e-7;
+      const d = z.r0 + z.r1, solid = z.key === 'sh' || !z.wires, ts = z.cor ? z.t : z.r1 - z.r0, lead = z.metal.rho > 1e-7, rs = z.metal.rho * (1 + z.metal.a * (Ts - 20));
+      // Eddy currents turn within the one layer, so they meet its resistance alone, not that of the wires beside it.
+      // Where current also flows round the bond, CIGRE TB 880 keeps F of them, whatever the conductor.
+      const Ro = rs * z.lay / (z.A * 1e-6), eddies = (S, pos) => solid ? eddy(w, Ro, R, d, S, pos, ts, 2 * z.r1, rs, lead) : 0, left = (M, N) => (4 * M * M * N * N + sq(M + N)) / (4 * (M * M + 1) * (N * N + 1));
       if (n === 1 && q.sh) {
-        const S = q.sh.s * 1000, X = 2e-7 * w * ln(2 * S / d), Xm = 2e-7 * w * ln(2), pos = q.sh.form === 'flat' ? (q.G.indexOf(k) === q.sh.mid ? 'mid' : ((k.ph - q.G[q.sh.mid].ph + 3) % 3 === 1 ? 'lag' : 'lead')) : 'tre';
-        const nonmag = arm && c.bond === 'both', Re = nonmag ? 1 / (1 / Rs + 1 / RA) : Rs, de = nonmag ? Math.sqrt((d * d + sq(arm.r0 + arm.r1)) / 2) : d;
+        const dm = q.sl.reduce((a, v) => a + v.r0 + v.r1, 0) / q.sl.length, S = q.sh.s * 1000, X = 2e-7 * w * ln(2 * S / dm), Xm = 2e-7 * w * ln(2), pos = q.sh.form === 'flat' ? (q.G.indexOf(k) === q.sh.mid ? 'mid' : ((k.ph - q.G[q.sh.mid].ph + 3) % 3 === 1 ? 'lag' : 'lead')) : 'tre';
+        const nonmag = arm && c.bond === 'both', Re = nonmag ? 1 / (1 / Rs + 1 / RA) : Rs, de = nonmag ? Math.sqrt((d * d + sq(arm.r0 + arm.r1)) / 2) : dm;
         const circ = (Rz, dd) => { const x1 = 2e-7 * w * ln(2 * S / dd); if (q.sh.form !== 'flat') return Rz / R / (1 + sq(Rz / x1)); const XX = 2e-7 * w * ln(2 * S / dd), PP = XX + Xm, QQ = XX - Xm / 3, a = 0.75 * PP * PP / (Rz * Rz + PP * PP), b = 0.25 * QQ * QQ / (Rz * Rz + QQ * QQ), t = 2 * Rz * PP * QQ * Xm / (Math.sqrt(3) * (Rz * Rz + PP * PP) * (Rz * Rz + QQ * QQ)); return pos === 'mid' ? Rz / R * QQ * QQ / (Rz * Rz + QQ * QQ) : Rz / R * (a + b + (pos === 'lag' ? t : -t)); };
         if (c.bond === 'both') {
           if (nonmag && arm.metal.mu > 1 && arm.wires) { const dA = arm.wires.d, dm = arm.r0 + arm.r1, be = Math.atan(Math.PI * dm / (arm.wires.lay || 1e9)), nA = arm.wires.n * (arm.wires.two ? 2 : 1), Hs = 2e-7 * ln(2 * S / d), H = Math.PI * 400 * nA * dA * dA / ((arm.wires.lay || 1e9) * dm) * 1e-7 * Math.sin(be), H1 = H * Math.cos(Math.PI / 4), H2 = H * Math.sin(Math.PI / 4), H3 = 0.4 * ((arm.cover > 0.9 ? 10 : 1) * sq(Math.cos(be)) - 1) * dA / dm * 1e-6, B1 = w * (Hs + H1 + H3), B2 = w * H2, tot = Re / R * (B2 * B2 + B1 * B1 + Re * B2) / (sq(Re + B2) + B1 * B1); r.l1c = tot / 2; r.l2 = tot / 2; }
           else { const t = circ(Re, de); r.l1c = nonmag ? t * Re / Rs : t; r.l2 = nonmag ? t * Re / RA : 0; }
-          if (solid) r.l1e = eddy(w, Rs, R, d, S, pos, ts, 2 * z.r1, z.metal.rho * (1 + z.metal.a * (Ts - 20)), lead);   // added to the circulating loss, as CIGRE TB 880 advises
-          if (solid && k.c.con.shape === 'milliken') { const M = q.sh.form === 'flat' ? Rs / (X + Xm) : Rs / X, N = q.sh.form === 'flat' ? Rs / (X - Xm / 3) : Rs / X, F = (4 * M * M * N * N + sq(M + N)) / (4 * (M * M + 1) * (N * N + 1)); r.l1e *= F; }
+          r.l1e = eddies(S, pos) * (q.sh.form === 'flat' ? left(Rs / (X + Xm), Rs / (X - Xm / 3)) : left(Rs / X, Rs / X));
         } else {
-          if (solid) r.l1e = eddy(w, Rs, R, d, S, pos, ts, 2 * z.r1, z.metal.rho * (1 + z.metal.a * (Ts - 20)), lead);
-          if (c.bond === 'cross') { const [a, b, e] = c.minor.map(Number), pp = b / a, qq = e / a; r.l1c = circ(Rs, d) * (pp * pp + qq * qq + 1 - pp - pp * qq - qq) / sq(pp + qq + 1); }
+          r.l1e = eddies(S, pos);
+          if (c.bond === 'cross') { const [a, b, e] = c.minor.map(Number), pp = b / a, qq = e / a; r.l1c = circ(Rs, dm) * (pp * pp + qq * qq + 1 - pp - pp * qq - qq) / sq(pp + qq + 1); }
         }
       } else if (n >= 3) {
         const e = L.S ? 0 : Math.hypot(L.cores[0].x, L.cores[0].y);
-        if (L.core.includes(z)) { const X = 2e-7 * w * ln(2 * sp / d); r.l1c = c.bond === 'both' ? (arm ? 1.5 : 1) * Rs / R / (1 + sq(Rs / X)) : 0; if (c.bond !== 'both' && solid) r.l1e = eddy(w, Rs, R, d, sp, 'tre', ts, 2 * z.r1, z.metal.rho, lead); }
-        else if (solid) { const u = Rs * 1e7 / w; r.l1e = L.S ? 0.94 * Rs / R * sq((2 * (Math.max(...L.S.map(v => Math.hypot(...v))) + L.ro) + (L.core.find(v => v.key === 'ins').r1 - L.ro) * 2) / d) / (1 + u * u) / 1 : Rs <= 1e-4 ? 3 * Rs / R * (sq(2 * e / d) / (1 + u * u) + (2 * e / d) ** 4 / (1 + 4 * u * u)) : 3.2 * w * w / (R * Rs) * sq(2 * e / d) * 1e-14; }
+        if (L.core.includes(z)) { const X = 2e-7 * w * ln(2 * sp / d); r.l1c = c.bond === 'both' ? (magnetic ? 1.5 : 1) * Rs / R / (1 + sq(Rs / X)) : 0; r.l1e = eddies(sp, 'tre') * (c.bond === 'both' ? left(Rs / X, Rs / X) : 1); }
+        else if (solid) { const u = Rs * 1e7 / w; r.l1e = L.S ? 0.94 * Rs / R * sq((2 * (Math.max(...L.S.map(v => Math.hypot(...v))) + L.ro) + (L.core.find(v => v.key === 'ins').r1 - L.ro) * 2) / d) / (1 + u * u) / 1 : Rs <= 1e-4 ? 3 * Rs / R * (sq(2 * e / d) / (1 + u * u) + (2 * e / d) ** 4 / (1 + 4 * u * u)) : 3.2 * w * w / (R * Rs) * sq(2 * e / d) * 1e-14;
+          if (magnetic && !arm.wires) { const dA = arm.r0 + arm.r1; r.l1e *= sq(1 + sq(d / dA) / (1 + dA / (arm.metal.mu * arm.A / (Math.PI * dA)))); } }   // steel tapes draw the field out through the sheath
       }
     }
     if (arm && n >= 3 && arm.metal.mu > 1) r.l2 = armour3(k, arm, R, RA, w, s.f) * (z && L.core.includes(z) ? Math.max(0, 1 - R / Rs * r.l1c) : 1);
     r.Rs = Rs; r.RA = RA; return r;
   };
   // the ground: how one watt in cable j warms the surface of cable i
-  const rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gb = p => { const a = Math.min(p.w, p.h), b = Math.max(p.w, p.h), rb = Math.exp(0.5 * a / b * (4 / Math.PI - a / b) * ln(1 + b * b / (a * a)) + ln(a / 2)), u = p.d / rb; return u > 1 ? ln(u + Math.sqrt(u * u - 1)) : 0; };
+  const rho = q => q.box ? q.box.rho : q.tr && q.tr.fill !== 'air' ? q.tr.rho : rhoE, Gof = new Map(), Gb = p => { if (!Gof.has(p)) Gof.set(p, blockG(p.w, p.h, p.d)); return Gof.get(p); };
   const wall = q => { if (!q.k.duct) return q.in.T3; const z = yk(q.k); return (z.rho ?? (DUCT[z.mat] || DUCT.pvc).rho) / TAU * ln(z.do / z.di); };
   // the water's film round it, at the warmth of its surface
   const wet = q => waterFilm(size(q.k), s.water, q.k.duct ? 5 : Tj[q.i] - amb), deep = q => sea ? extra(by, rhoE, wet(q)) : 0;
@@ -151,6 +174,9 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
   const rows = new Map(); for (const q of Q) if (q.open) { const key = q.tr ? q.tr.id : 'o'; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(q); } for (const l of rows.values()) { const g = l.map(q => ({ x: q.k.x, y: -q.k.d, De: q.k.De })); l.forEach((q, j) => { q.row = airRow(g, j, air && s.mount); }); }
   if (s.wind > 0 && Q.some(q => q.open && !q.tr)) skip.add('the wind');
 
+  // how much of an unfilled trough gives heat away, IEC 60287-2-1, 4.2.6.2: not the cover, which may lie in the sun.
+  // The rule is for a cover level with the ground. Under soil the trough only gets warmer, so the cover stays out.
+  const girth = t => t.w + 2 * t.h; if (doc.parts.some(p => p.type === 'trough' && p.fill === 'air' && p.d - p.h / 2 - p.cover > 0.05)) skip.add('the soil over the trough');
   const nc = doc.circuits.length; let I = doc.circuits.map((c, i) => on[i] ? find_[i] ? I0?.[i] || 600 : circuitI(doc, c) : 0), Tc = Q.map(q => q.k.L.p.lim.c), Ts = Q.map((q, i) => Tc[i] - 12), Tj = Q.map(() => amb + 25), out;
   const v = s.dry && !sea && !air ? s.rhoDry / s.rho : 1, dx = s.tCrit - amb;
   lay();
@@ -166,21 +192,23 @@ export function iec(doc0, { find = null, I0 = null, by = 'iec' } = {}) {
     });
     // conductor rise = own part + ground part, linear in the loss of each circuit
     const own = Q.map((q, i) => Wc[i] * q.in.T1 + act[i] * Wc[i] * (1 + X[i].l1c + X[i].l1e) * q.in.T2 + W1[i] * (q.in.T3 + T4x[i])), diel = Q.map((q, i) => q.Wd * q.in.T1 / 2 + n[i] * q.Wd * (q.in.T2 + q.in.T3 + T4x[i]));
-    const base = Q.map((q, i) => q.open ? s.tAir - amb + (q.tr ? 0 : s.absorb * s.solar * q.k.De * T4x[i]) : 0), row = i => doc.circuits.map((_, c) => (Q[i].k.ci === c ? own[i] : 0) + (Q[i].open ? Q[i].tr ? Q.reduce((a, q, j) => a + (q.k.ci === c && q.tr === Q[i].tr ? W1[j] : 0), 0) / (3 * 2 * (Q[i].tr.w + Q[i].tr.h)) : 0 : v * Q.reduce((a, q, j) => a + (q.k.ci === c ? M[i][j] * W1[j] : 0), 0)));
+    const base = Q.map((q, i) => q.open ? s.tAir - amb + (q.tr ? Q.reduce((a, z, j) => a + (z.tr === q.tr ? n[j] * z.Wd : 0), 0) / (3 * girth(q.tr)) : s.absorb * s.solar * q.k.De * T4x[i]) : 0), row = i => doc.circuits.map((_, c) => (Q[i].k.ci === c ? own[i] : 0) + (Q[i].open ? Q[i].tr ? Q.reduce((a, q, j) => a + (q.k.ci === c && q.tr === Q[i].tr ? W1[j] : 0), 0) / (3 * girth(Q[i].tr)) : 0 : v * Q.reduce((a, q, j) => a + (q.k.ci === c ? M[i][j] * W1[j] : 0), 0)));
     const rest = i => base[i] + diel[i] + v * ext[i] + (Q[i].open ? 0 : v * Q.reduce((a, q, j) => a + M[i][j] * n[j] * q.Wd, 0)) - (Q[i].open || v === 1 ? 0 : (v - 1) * dx);
     const A = Q.map((_, i) => row(i)), b = Q.map((_, i) => rest(i)), x = doc.circuits.map((_, c) => on[c] ? 1 : 0), ask = find_.map((f, c) => f && on[c] ? c : -1).filter(c => c >= 0);
     let open = ask; for (let t = 0; t < 12 && open.length; t++) { const pick = open.map(c => { let m = -Infinity, z = 0; Q.forEach((q, i) => { if (q.k.ci !== c) return; const r = q.k.L.p.lim.c - amb - b[i] - A[i].reduce((u, a, d) => d === c ? u : u + a * x[d], 0), u = r <= 0 ? 1e9 - r : A[i][c] / r; if (u > m) { m = u; z = i; } }); return z; }); const z = rsolve(open.map((_, r) => open.map(c => A[pick[r]][c])), open.map((_, r) => Q[pick[r]].k.L.p.lim.c - amb - b[pick[r]] - A[pick[r]].reduce((u, a, d) => open.includes(d) ? u : u + a * x[d], 0))); const neg = open.filter((_, r) => !(z[r] > 0)); if (neg.length) { neg.forEach(c => { x[c] = 0; }); open = open.filter(c => !neg.includes(c)); continue; } const d = Math.max(...open.map((c, r) => Math.abs(z[r] - x[c]) / z[r])); open.forEach((c, r) => { x[c] = z[r]; }); if (d < 1e-9) break; }
     const nT = Q.map((q, i) => amb + b[i] + A[i].reduce((u, a, c) => u + a * x[c], 0)), dT = Math.max(...nT.map((t, i) => Math.abs(t - Tc[i])));
-    Q.forEach((q, i) => { const xc = x[q.k.ci], wc = Wc[i] * xc, w1 = W1[i] * xc, wt = w1 + n[i] * q.Wd, tj = nT[i] - (wc + q.Wd / 2) * q.in.T1 - (act[i] * wc * (1 + X[i].l1c + X[i].l1e) + n[i] * q.Wd) * q.in.T2; Ts[i] += 0.8 * (nT[i] - (wc + q.Wd / 2) * q.in.T1 - Ts[i]); const o = tj - wt * q.in.T3; Tj[i] += 0.6 * (o - Tj[i]); if (q.tr) q.Tt = s.tAir + Q.reduce((a, z, j) => a + (z.tr === q.tr ? W1[j] * x[z.k.ci] : 0), 0) / (6 * (q.tr.w + q.tr.h)); if (q.k.duct) { const nk = Q.filter(p => p.k.duct === q.k.duct).length, z = D.find(p => p.id === q.k.duct), wall = nk * wt * (z.rho ?? DUCT[z.mat].rho) / TAU * ln(z.do / z.di); q.Tm = o - (wt * T4x[i] - wall) / 2; } });
+    Q.forEach((q, i) => { const xc = x[q.k.ci], wc = Wc[i] * xc, w1 = W1[i] * xc, wt = w1 + n[i] * q.Wd, tj = nT[i] - (wc + q.Wd / 2) * q.in.T1 - (act[i] * wc * (1 + X[i].l1c + X[i].l1e) + n[i] * q.Wd) * q.in.T2; Ts[i] += 0.8 * (nT[i] - (wc + q.Wd / 2) * q.in.T1 - Ts[i]); const o = tj - wt * q.in.T3; Tj[i] += 0.6 * (o - Tj[i]); if (q.tr) q.Tt = s.tAir + Q.reduce((a, z, j) => a + (z.tr === q.tr ? W1[j] * x[z.k.ci] + n[j] * z.Wd : 0), 0) / (3 * girth(q.tr)); if (q.k.duct) { const nk = Q.filter(p => p.k.duct === q.k.duct).length, z = D.find(p => p.id === q.k.duct), wall = nk * wt * (z.rho ?? DUCT[z.mat].rho) / TAU * ln(z.do / z.di); q.Tm = o - (wt * T4x[i] - wall) / 2; } });
     Tc = Tc.map((t, i) => t + 0.8 * (nT[i] - t)); I = I.map((q, c) => ask.includes(c) ? q * Math.sqrt(x[c]) : q);
     out = { X, Wc: Wc.map((q, i) => q * x[Q[i].k.ci]), T4x, nT }; if (dT < 1e-4 && it > 3 && Math.max(...Tj.map((t, i) => Math.abs(t - was[i]))) < 1e-3) break;
   }
   return { ok: true, skip: [...skip], circuits: doc.circuits.map((c, i) => ({ id: c.id, I: I[i], Tc: Math.max(-Infinity, ...Q.map((q, j) => q.k.ci === i ? out.nT[j] : -Infinity)) })),
     cables: Q.map((q, i) => ({ id: q.k.id, name: cableName(doc, q.k), Tc: out.nT[i], Ts: Ts[i], Tj: Tj[i], Rdc: out.X[i].Rd, Rac: out.X[i].R, ys: out.X[i].ys, yp: out.X[i].yp, l1c: out.X[i].l1c, l1e: out.X[i].l1e, l2: out.X[i].l2, Wc: out.Wc[i] * (q.k.c.cores === 4 ? 3 : q.k.c.cores), Ws: out.Wc[i] * (q.k.c.cores === 4 ? 3 : q.k.c.cores) * (out.X[i].l1c + out.X[i].l1e), Wa: out.Wc[i] * q.k.c.cores * out.X[i].l2, Wd: q.Wd * q.k.c.cores, T1: q.in.T1, T2: q.in.T2, T3: q.in.T3, T4: self[i] + out.T4x[i] })) };
 }
+/* Between the axes of sector-shaped cores: the conductor as a round one of its area, and the insulation of two. */
+const apart = k => 2 * Math.sqrt(k.c.con.area / 0.9 / Math.PI) + 2 * (k.L.core[k.L.core.length - 1].r1 - k.L.ro);
 /* Armour of a three-core cable, 60287-1-1, 5.4.3: steel wires, or tapes. */
 export function armour3(k, arm, R, RA, w, f) {
   const { L } = k, dA = arm.r0 + arm.r1, c = L.S ? 0.55 * (Math.max(...L.S.map(v => Math.hypot(...v))) + L.ro) : Math.hypot(L.cores[0].x, L.cores[0].y);
   if (arm.wires) return 1.23 * RA / R * sq(2 * c / dA) / (sq(2.77e6 * RA / w) + 1);
-  const de = arm.A / (Math.PI * dA), kk = 1 / (1 + dA / (300 * de)), s = L.S ? 1.5 * c : c * Math.sqrt(3); return (s * s * kk * kk * 1e-7 / (R * dA * de) + 2.23 * s * s * kk * kk * de * 1e-8 / (R * dA)) * f / 50;
+  const de = arm.A / (Math.PI * dA), kk = 1 / (1 + dA / (arm.metal.mu * de)), s = L.S ? apart(k) : c * Math.sqrt(3); return (s * s * kk * kk * 1e-7 / (R * dA * de) + 2.23 * s * s * kk * kk * de * 1e-8 / (R * dA)) * f / 50;
 }

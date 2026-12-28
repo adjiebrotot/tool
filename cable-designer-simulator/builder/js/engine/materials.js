@@ -51,8 +51,11 @@ export function r20(mat, area) {
   const t = (mat === 'al' ? R_AL : R_CU).find(q => Math.abs(q[0] - area) < 1e-9);
   return t ? t[1] : CONDUCTOR[mat].rho * 1e9 / area * 1.033;
 }
-/* ks and kp of IEC 60287-1-1 for the shapes offered, dry insulation or impregnated */
-export function ksKp(mat, shape, impregnated) {
+/* What a hole in the middle leaves of the skin effect, IEC 60287-1-1, table 2. */
+export const hole = (d, di) => di > 0 && d > di ? (d - di) / (d + di) * ((d + 2 * di) / (d + di)) ** 2 : 1;
+/* ks and kp of IEC 60287-1-1 for the shapes offered, dry insulation or impregnated. con: a hollow conductor's own size */
+export function ksKp(mat, shape, impregnated, con) {
+  if (shape === 'hollow' && con) return [hole(+con.d, +con.di), impregnated ? 0.8 : 1];
   if (shape === 'milliken') return mat === 'al' ? [0.25, 0.15] : [0.435, 0.37];
   return [1, impregnated ? 0.8 : 1];
 }
