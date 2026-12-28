@@ -32,6 +32,7 @@ import { Detail, bolt, bolts } from './detail.js';
 import { rrect } from './shapes.js';
 import { tubularAt, strainLen, baseW, gantryCw, girderD, bundleN, bundleParts, lineStub, bundleSag, BUNDLE_SP } from './structures.js';
 import { linePull, gantryLoads, latticeGantry, postGantry, columnFittings, strainPlate, strainHole, peakHead, shackle, HOLE } from './gantry-steel.js';
+import { roundPole } from '../geo.js';
 
 const at = (p, e, k) => [p[0] + e[0] * k, p[1] + e[1] * k, p[2] + e[2] * k];
 const off = (p, n, k, z = 0) => [p[0] + n[0] * k, p[1] + n[1] * k, p[2] + z];
@@ -169,6 +170,7 @@ def({
     { k: 'beamZ', label: 'Beam height', unit: 'm', min: 4, max: 40, step: 0.1, def: c => c.spanZ, tip: 'Where the line is strained off.' },
     { k: 'peak', label: 'Earthwire peak', unit: 'm', min: 0, max: 10, step: 0.1, def: c => r2(2 + c.Um / 200), tip: 'Of the columns above the beam, for a shield wire.' },
     { k: 'style', label: 'Structure', opts: [['lattice', 'Lattice steel'], ['tubular', 'Tubular steel'], ['hsec', 'H-section steel']], def: c => tubularAt(c.Um) ? 'tubular' : 'lattice' },
+    { k: 'cols', label: 'Columns', opts: [['two', 'Two, the beam between them'], ['one', 'One, the beam a crossarm']], def: () => 'two', when: P => P.style !== 'lattice' },
     { k: 'pull', label: 'Line pull, each phase', unit: 'kN', min: 2, max: 120, step: 1, def: c => linePull(c.Um), tip: 'Everyday tension. It sizes the steel, the anchor bolts and the strings.' },
     { k: 'strL', label: 'Tension string length', unit: 'm', min: 0.5, max: 8, step: 0.05, def: c => strainLen(c.Um), tip: 'With its fittings. Doubled from 300 kV, or where the pull is too much for one.' },
     { k: 'ins', label: 'Tension insulators', opts: [['glass', 'Toughened glass discs'], ['poly', 'Composite long rod']], def: () => 'glass' },
@@ -178,14 +180,15 @@ def({
   len: (P, c) => baseW(gantryCw(c.Um), P.beamZ),
   build(P, ctx) {
     const g = new Geo(), c = ctx.c, W = ctx.W, Zb = P.beamZ, term = [];
-    const cw = gantryCw(c.Um), gd = girderD(c.Um), wb = baseW(cw, Zb), lat = P.style === 'lattice';
+    const cw = gantryCw(c.Um), gd = girderD(c.Um), wb = baseW(cw, Zb), lat = P.style === 'lattice', one = !lat && P.cols === 'one', arm = Math.max(...ctx.ph.map(Math.abs)) + 0.35;
     // The girder's centre line at beamZ; the strings hang from its bottom chord
     const bd = Math.max(0.45, gd * 0.7), zBot = lat ? Zb - gd / 2 : Zb - bd / 2;
     const loads = gantryLoads(P, c, W, lat ? zBot + gd : zBot + r2(bd));
-    const o = { ya: -W / 2, yb: W / 2, leg: ctx.leg, zBot, gd, cw, wb, peak: P.peak, loads, phases: ctx.ph };
+    const o = { ya: one ? -arm : -W / 2, yb: one ? arm : W / 2, one, leg: ctx.leg, zBot, gd, cw, wb, peak: P.peak, loads, phases: ctx.ph };
     const fr = lat ? latticeGantry(g, { ...o, br: c.Um >= 245 ? 'x' : 'z' }) : postGantry(g, { ...o, h: P.style === 'hsec' });
-    const face = lat ? cw / 2 : 0.2, e = Math.max(0.5, P.strL);
-    const N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000;
+    const face = lat ? cw / 2 : 0.2, N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe / 1000;
+    // (one column stands in the way of the phase on its line: that one is dead-ended N clear of it, and goes round it)
+    const past = one ? r2(fr.rb + N + c.cond / 2 + 0.03) : 0, e = Math.max(0.5, P.strL, past - face + (one ? 0.45 : 0));
     // Strings fall away from the beam at about 17 degrees, as line strings on a gantry do (the line
     // itself drops to the first tower). The gantry is a terminal support: the line is strained on
     // its side only, and the bay's downlead leaves the dead-end's jumper pad, looping under the
@@ -199,6 +202,12 @@ def({
       for (const q of bundleParts(pts, nb, rc, { t0: nb > 1 ? 0 : 0.6, t1: stub ? 0 : 0.6 })) g.add(jl ? { ...q, stub, phase, jl } : { ...q, stub, phase });
     };
     ctx.ph.forEach((y, k) => {
+      // (on one column with no line going on, a span that lands on it ends at its own strings, clear of the column)
+      if (one && ctx.lands) {
+        const t = [ctx.lands * past, y, r2(zBot - 0.3)];
+        ends.push(t); term.push({ t, d: t }); ctx.live.push({ k, lowZ: t[2], insBase: null, halfW: 0.05 });
+        return;
+      }
       // The tension string off the bottom chord towards the line, and the line out of its clamp
       const zc = zBot - 0.1 - drop, b = [face + e, y, zc];
       // With a real span, lines.js fits the string and jumper once the tower is placed.
@@ -212,29 +221,30 @@ def({
       // The jumper from the dead-end's jumper pad under the girder, N + 0.1 m below its faces, to
       // the low point under its centre, where a span landing on the bay side meets it. A bay that
       // takes a downlead off the clamp draws its own from the clamp and drops this one (jl).
-      const jp = [], hp = 2 * pad[0], Dp = pad[2] - (zc - D);
-      for (let j = 0; j <= 6; j++) { const u = j / 12; jp.push([pad[0] - hp * u, y, r2(pad[2] - 4 * Dp * u * (1 - u))]); }
+      const jp = [], way = one && Math.abs(y) < past ? roundPole(pad, [0, past], past) : null, to = [0, way ? past : y], Dp = pad[2] - (zc - D);
+      for (let j = 0; j <= 6; j++) { const u = j / 12, v = 2 * u; const p = way ? way.along(v) : [pad[0] + (to[0] - pad[0]) * v, y + (to[1] - y) * v]; jp.push([...p, r2(pad[2] - 4 * Dp * u * (1 - u))]); }
       if (!ctx.noStub) put(jp, k, false, true);
       const t = jp[jp.length - 1];
       // d: where the bay's downlead lands
       term.push({ t, d: t });
-      ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: 0.2 });
+      ctx.live.push({ k, lowZ: r2(zc - D), insBase: null, halfW: one ? 0.05 : 0.2 });
     });
     // The earthwire across the gantry from peak to peak, and out to the first tower
     // (ctx.ew: 'none' where no shield wire is on this gantry, 'clamps' where one run by hand is)
     if (P.peak > 0 && fr.tips.length > 1 && !ctx.ew) g.tube(bundleSag(fr.tips[0], fr.tips[1]), 0.006, 'steelw');
     if (P.peak > 0 && P.stub > 0 && !ctx.noStub && !ctx.ew) for (const tp of fr.tips) g.tube(lineStub(tp, P.stub - tp[0], 0.85, tp[1] * -0.2), 0.006, 'steelw').stub = true;
     // What is fixed to each column this gantry builds (a neighbour may already stand on a shared one)
-    const opgw = P.peak > 0 && P.opgw !== 'none' && ctx.ew !== 'none' ? (P.opgw === 'both' ? [-W / 2, W / 2] : [W / 2]) : [];
+    const opgw = P.peak > 0 && P.opgw !== 'none' && ctx.ew !== 'none' ? (one ? [0] : P.opgw === 'both' ? [-W / 2, W / 2] : [W / 2]) : [];
     fr.built.forEach((y, i) => {
       const tip = fr.tips.find(t => t[1] === y);
       // (the wires leave the peak at the slopes lineStub and bundleSag give them)
       if (tip && ctx.ew !== 'none') peakHead(g, tip, tip[2] - (lat ? 0.168 : 0.132), -Math.sign(y) || 1);
-      columnFittings(g, { ...fr, zKink: lat ? zBot : 0 }, y, { climb: y === -W / 2, board: i === 0, opgw: opgw.includes(y), peak: P.peak });
+      columnFittings(g, { ...fr, zKink: lat ? zBot : 0 }, y, { climb: one || y === -W / 2, board: i === 0, opgw: opgw.includes(y), peak: P.peak });
     });
     // ends: each phase's dead end on the line side, where a span off the gantry starts (a line to
     // its first tower, or a slack span to a transformer); tips: the earthwire clamps
     // beam: the girder's half width along the bay and its underside, which a downlead clears by N
-    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [], beam: { face, zBot } };
+    // (round: how far off its one column a conductor goes past it)
+    return { prims: g.p, term, ends, pins, tips: P.peak > 0 ? fr.tips : [], beam: { face, zBot, ...(one ? { round: past } : {}) }, ...(one ? { one } : {}) };
   },
 });

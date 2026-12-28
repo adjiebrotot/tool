@@ -1831,7 +1831,7 @@ const withBus = S => { const l = S.yards.filter(yi => (yi.yard.buses || []).leng
 function indoorSub(d, V) {
   const b = V.bay, nm = designations(d).bays, p = b.panels[0], tag = nm[b.id] ? nm[b.id] + ' ' : '';
   const typ = (V.typ || []).map(id => nm[id]).filter(Boolean);
-  return tag + b.bay.name + (typ.length ? ', typical of ' + typ.join(', ') : '') + '. Panel ' + fm(p.w) + ' m wide, ' + fm(p.sp.D) + ' m deep';
+  return tag + b.bay.name + (typ.length ? ', typical of ' + typ.join(', ') : '') + '. Panel ' + fm(p.w) + ' m wide, ' + fm(p.D || p.sp.D) + ' m deep';
 }
 function levelsAt(L0, k, T, xr, sw) {
   const o = [], L = [];
@@ -1847,7 +1847,7 @@ function drawLevels(o, L0, Y, k, T, xr, sw) {
   for (const [v, n] of L) o.push(level(xr + 9, Y(v), v, T, '', false, v ? n : ''));
 }
 function roomLevels(G, yi) {
-  const lv = [[0, 'FGL'], [G.F, 'FFL'], [G.F + G.H, 'Top of panels'], [G.F + G.room, 'Ceiling'], [G.Hr, 'Roof'], [G.trench.z, 'Trench floor']];
+  const lv = [[0, 'FGL'], [G.F, 'FFL'], [G.F + G.H, 'Top of panels'], [G.F + G.room, 'Ceiling'], [G.Hr, 'Roof'], [G.trench.z, G.base ? 'Cable room floor' : 'Trench floor']];
   if (G.Hd > G.H + 0.05) lv.push([G.F + G.Hd, 'Arc gas duct']);
   for (const bus of yi.buses) if (bus.z > 0) lv.push([bus.z, 'Busbars']);
   return lv;
@@ -1869,7 +1869,8 @@ function indoorSecAnnot(S, d, V, X, Y, k, sw, bb, T) {
     const mid = (I.s0 + 0) / 2;
     if ((0 - I.s0) * k > tw('Operating aisle', fn) + 2) o.push(haloed(X(mid), Y(G.F + 0.12), 'Operating aisle', 'sd-t sd-t-bus', 'middle', 0, fn));
     const tm = (G.trench.s0 + G.trench.s1) / 2;
-    if ((G.trench.s1 - G.trench.s0) * k > tw('Cable trench', fn) + 1) o.push(haloed(X(tm), Y(G.trench.z + 0.12) - 0.4, 'Cable trench', 'sd-t sd-t-bus', 'middle', 0, fn));
+    const under = G.base ? 'Cable room' : 'Cable trench';
+    if ((G.trench.s1 - G.trench.s0) * k > tw(under, fn) + 1) o.push(haloed(X(tm), Y(G.trench.z + 0.12) - 0.4, under, 'sd-t sd-t-bus', 'middle', 0, fn));
     // Each part (IEC 81346 designation and what it is) at the panel front on a leader to it
     const marks = [];
     for (const R of b.placed) {

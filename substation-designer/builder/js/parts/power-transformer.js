@@ -49,6 +49,8 @@ def({
       bush: 'the LV bay ends at a gantry that carries the span over the road.' }) },
     { k: 'oil', label: 'Oil volume', unit: 'L', min: 0, max: 300000, step: 100, def: (c, P) => txOil(P.mva, P.hv, P.lv, P.vector) + zOil(P), tip: 'Sets the fire separation G and the bund.' },
     { k: 'radN', label: 'Radiator banks per end', min: 0, max: 6, step: 1, def: (c, P) => P.mva < 10 ? 1 : P.mva < 100 ? 2 : 3 },
+    { k: 'coolAt', label: 'Coolers at', opts: [['both', 'Both ends'], ['l', 'One end (−y)'], ['r', 'Other end (+y)']], def: () => 'both', when: P => P.radN > 0, tip: 'One end leaves the other free for the tap changer or a fire wall.' },
+    { k: 'coolGap', label: 'Cooler bank apart', unit: 'm', min: 0, max: 20, step: 0.1, def: () => 0, when: P => P.radN > 0 && P.coolAt !== 'both', tip: 'Clear way from the tank to a cooler bank on its own feet, joined by oil pipes. 0 hangs the coolers on the tank.' },
     { k: 'oltc', label: 'Tap changer', opts: [['oltc', 'On-load tap changer'], ['detc', 'Off-circuit tap changer']], def: () => 'oltc' },
     { k: 'taps', label: 'Tap range', text: true, def: () => '+/-10 %, 17 positions', eg: ['+/-10 %, 17 positions', '+/-16 %, 33 positions', '+/-5 %, 5 positions'], tip: 'Range and positions, e.g. +/-10 %, 17 positions.' },
     BUNDM, FILL, WATER,
@@ -95,13 +97,16 @@ def({
     const tops = term.hv.concat(term.lv).map(t => t[2]);
     return {
       prims: g.p, term, mb, lowZ: Math.min(...tops) - 0.3,
-      foot: { x: W / 2 + Math.max(lvBox ? lvBox.ext : 0.6, hvBox ? hvBox.ext : 0.6), y: L / 2 + G.radD + 0.5 },
+      foot: unitFoot(W / 2 + Math.max(lvBox ? lvBox.ext : 0.6, hvBox ? hvBox.ext : 0.6), L / 2 + G.radD + 0.5, G.bank),
       bund: bundOut(D, G), mass: massOf(P.oil, false),
       cable: { lv: cable, lvc, hv: hvc }, consTop: G.consTop,
       route: { dir: [-1, 0], x: -(G.bx + WT), w: W + 0.6 },   // rolled out on its rails towards -x
     };
   },
 });
+
+// What it stands on, from its middle; with a cooler bank apart, out to the bank's end (at: the middle of that)
+const unitFoot = (x, y, B) => (B ? { x: Math.max(x, B.r + 0.2), y: (y + B.y1 + 0.2) / 2, at: [0, B.s * (B.y1 + 0.2 - y) / 2] } : { x, y });
 
 const up = [0, 0, 1], X = [1, 0, 0], clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const flat = q => { q.only2d = true; return q; };          // the drawings' plain box or cylinder

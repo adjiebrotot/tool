@@ -32,7 +32,7 @@ import { isPoly } from '../plot.js';
 import { areaWords } from '../outline.js';
 import { cabledIn } from '../earth.js';
 import { holdPerimeter, isEmpty, isSecurity, gateTo } from '../perimeter.js';
-import { txCabled, retermTx, retermLine, singleBus, yardBreaker, setBreakers, setScheme, setBars } from '../edit.js';
+import { txCabled, retermTx, retermLine, singleBus, canStand, canPair, yardBreaker, setBreakers, setScheme, setTransfer, setBars } from '../edit.js';
 import { busBehind, twoBars } from '../hybrid.js';
 
 const R2 = v => Math.round(v * 100) / 100;
@@ -188,6 +188,7 @@ export function createInspector(app, host) {
     const d = app.d, s = d.site;
     const wrap = h('div');
     wrap.appendChild(head('design', 'site', d.meta.title || 'Substation', 'The design', !isEmpty(d) ? '' : 'Empty. Add a switchyard, or start from Quick start.'));
+    if (d.under) wrap.appendChild(app.tracePanel());   // (a picture being traced comes first)
     // A rectangle is sized by its width and depth; land of any shape by its corners, on the plan,
     // in 3D or on the map, and its fence set in from it unless the fence has corners of its own
     const poly = isPoly(s), st = app.S.site;
@@ -234,7 +235,7 @@ export function createInspector(app, host) {
       for (const it of items) il.appendChild(row(it.id, it.desig, it.name || DEFS[it.type].short || DEFS[it.type].name, null));
       wrap.appendChild(fold('plant', 'Plant and buildings', { sum: String(items.length) }, il));
     }
-    wrap.append(site, secure, earth, grid, nb);
+    wrap.append(site, ...(d.under ? [] : [app.tracePanel()]), secure, earth, grid, nb);
     return wrap;
   }
 
@@ -252,8 +253,9 @@ export function createInspector(app, host) {
     wrap.appendChild(group('Switchyard',
       text({ label: 'Name', value: y.name, onChange: v => set('Rename the switchyard', yy => { yy.name = v || yy.name; }) }),
       select({ label: 'Busbar scheme', value: y.scheme, opts: Object.keys(SCHEMES).map(k => [k, SCHEMES[k]]), sub: y.scheme === 'own' ? 'New bays connect to nothing until you run a conductor.' : 'For the bays added from now on.', onChange: v => set('Change the scheme', (yy, dd) => { setScheme(dd, yy, v); }, { grow: true }) }),
+      y.scheme === 'mtb' && !isIndoor(y) ? select({ label: 'Transfer busbar', value: y.tbus || '', opts: [['', 'Behind the main busbar'], ['past', 'Past the bays, beyond their disconnectors']].filter(o => !y.bays.some(b => b.eq.length) || o[0] === (y.tbus || '')), sub: y.bays.some(b => b.eq.length) ? 'Set by the bays that stand on it.' : 'Set it before the first bay.', onChange: v => set('Move the transfer busbar', (yy, dd) => { setTransfer(dd, yy, v === 'past'); }) }) : null,
       y.scheme === 'ring' ? select({ label: 'Breakers a diameter', value: y.nb === 3 ? '3' : '2', opts: [['2', 'Two, a circuit on each busbar beside them'], ['3', 'Three, two circuits between them']], sub: 'For the diameters added from now on.', onChange: v => set('Change the breakers a diameter', yy => { if (v === '3') yy.nb = 3; else delete yy.nb; }) }) : null,
-      two(select({ label: 'Busbars', value: y.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('Change the busbar type', yy => { yy.busType = v; }) }),
+      two(select({ label: 'Busbars', value: y.busType, opts: [['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts'], ['stacked', 'Strung, phases stacked on poles'], ['rack', 'Tubular, on one frame over the bays']], onChange: v => set('Change the busbar type', yy => { yy.busType = v; }) }),
         select({ label: 'Disconnectors', value: y.dsType, opts: DS_TYPES, onChange: v => set('Change the disconnector type', yy => { yy.dsType = v; }) })),
       select({ label: 'Breakers', value: yardBreaker(y), opts: [['cb', 'Live tank, with separate CTs'], ['cbdt', 'Dead tank, CTs in its bushings']], tip: 'Changes every bay in the switchyard.', onChange: v => set('Change the breakers', (yy, dd) => { setBreakers(dd, yy, v); }) })));
     wrap.appendChild(standardGroup(app, y, edit, voltageFields(y, set)));
@@ -275,7 +277,8 @@ export function createInspector(app, host) {
     }
     for (const [k, label, unit, tip] of figFor ? [] : FIG) {
       const custom = y.fig && y.fig[k] > 0;
-      rows.push(num({ label, unit, value: c[k], def: c0[k], custom, min: 0.01, max: 200, step: k === 'cond' || k === 'tube' ? 0.001 : 0.05, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) }));
+      const at = k === 'bp' && y.busType === 'stacked' ? 'bv' : k;   // (stacked: the height between the phases)
+      rows.push(num({ label, unit, value: c[at], def: c0[at], custom, min: 0.01, max: 200, step: k === 'cond' || k === 'tube' ? 0.001 : 0.05, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) }));
     }
     for (let i = 0; i < rows.length; i += 2) fg.appendChild(two(rows[i], rows[i + 1]));
     if (FIG.some(([k]) => y.fig && y.fig[k] > 0)) fg.appendChild(restore(() => set('Restore the layout figures', yy => { for (const [k] of FIG) delete yy.fig[k]; })));
@@ -309,12 +312,18 @@ export function createInspector(app, host) {
     ['aisle', 'Operating aisle', 'Room to rack a breaker out and walk past it. Also the escape route.'],
     ['rear', 'Behind the panels', 'Access to the busbar and cable covers, and pressure relief.'],
     ['end', 'At each end'],
+    ['end0', 'At the start', 'Where the first panel stands further in, or nearer the wall.'],
     ['room', 'Room height', 'Leaves space for the arc gas duct over the panels.'],
     ['ext', 'Kept for extension', 'Floor kept clear for future panels.'],
   ];
+  // (a gas-insulated hall of 52 kV and over: how deep its bays are, and the cable room it can stand over)
+  const HALL = [
+    ['deep', 'Bay depth', 'From the front of the bays to the back of their cable ends.'],
+    ['base', 'Cable room below', 'Its floor to the hall\u2019s floor. Leave it empty for a hall on the ground.'],
+  ];
   function boardPanel(y) {
     const c = figs(y), G = lineup(app.d, y), fig = y.fig || {};
-    const G0 = lineup(app.d, Object.assign({}, y, { fig: Object.fromEntries(Object.entries(fig).filter(([k]) => !ROOM.some(r => r[0] === k))) }));
+    const G0 = lineup(app.d, Object.assign({}, y, { fig: Object.fromEntries(Object.entries(fig).filter(([k]) => k !== 'busF' && k !== 'face' && !ROOM.concat(HALL).some(r => r[0] === k))) }));
     const set = (label, fn) => edit(label, d => { const f = findAny(d, y.id); if (f) fn(f.yard, d); });
     const wrap = h('div');
     wrap.appendChild(crumbs([]));
@@ -336,7 +345,13 @@ export function createInspector(app, host) {
     const rg = fold('room', 'The room', { sum: R2(G.inner.u1 - G.inner.u0) + ' × ' + R2(G.inner.s1 - G.inner.s0) + ' m' });
     const rows = ROOM.map(([k, label, tip]) => num({ label, unit: 'm', value: k === 'ext' ? G.ext : G[k], def: k === 'ext' ? G0.ext : G0[k], custom: fig[k] > 0, min: k === 'ext' ? 0.1 : 0.2, max: k === 'ext' ? 40 : 15, step: 0.05, tip,
       onChange: v => set('Change ' + label.toLowerCase(), yy => { yy.fig = yy.fig || {}; if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) }));
+    if (G.hv) for (const [k, label, tip] of HALL) {
+      const val = g => k === 'deep' ? R2(g.D) : g.base || null;
+      rows.push(num({ label, unit: 'm', value: val(G), def: val(G0), custom: fig[k] > 0, min: k === 'deep' ? R2(0.8 * G0.D) : 2.4, max: k === 'deep' ? R2(2 * G0.D) : 8, step: 0.05, tip, onChange: v => set('Change ' + label.toLowerCase(), yy => { if (v == null) delete yy.fig[k]; else yy.fig[k] = v; }) }));
+    }
     for (let i = 0; i < rows.length; i += 2) rg.appendChild(two(rows[i], rows[i + 1] || h('div')));
+    rg.appendChild(select({ label: 'In front of the aisle', value: G.face ? 'b' : '', opts: [['', 'A wall'], ['b', 'Another switchboard']], tip: 'Two boards face to face in one room share the aisle: give each half of it.', onChange: v => set('Change what faces the board', yy => { yy.fig = yy.fig || {}; if (v) yy.fig.face = 1; else delete yy.fig.face; }) }));
+    if (G.hv) rg.appendChild(select({ label: 'Busbars', value: G.front ? 'f' : '', opts: [['', 'Over the back of the bays'], ['f', 'Low, at the front of the bays']], onChange: v => set('Move the busbars', yy => { if (v) yy.fig.busF = 1; else delete yy.fig.busF; }) }));
     const dl = h('dl', { class: 'sdb-figs' });
     const fg = (k, v) => { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); };
     const o = G.outer, r = G.inner;
@@ -344,28 +359,28 @@ export function createInspector(app, host) {
     fg('Panel depth and height', R2(G.D) + ' × ' + R2(G.H) + ' m');
     fg('Room inside', R2(r.u1 - r.u0) + ' × ' + R2(r.s1 - r.s0) + ' × ' + R2(G.room) + ' m');
     fg('Building outside', R2(o.u1 - o.u0) + ' × ' + R2(o.s1 - o.s0) + ' m, ' + R2(G.Hr) + ' m high');
-    fg('Cable trench', R2(G.F - G.trench.z) + ' m below the floor');
+    if (!G.base) fg('Cable trench', R2(G.F - G.trench.z) + ' m below the floor');
     fg('Busbars', G.Ibus + ' A');
     rg.appendChild(dl);
-    if (ROOM.some(([k]) => fig[k] > 0)) rg.appendChild(restore(() => set('Restore the room figures', yy => { for (const [k] of ROOM) delete yy.fig[k]; })));
+    if (ROOM.concat(HALL, [['busF'], ['face']]).some(([k]) => fig[k] > 0)) rg.appendChild(restore(() => set('Restore the room figures', yy => { for (const [k] of ROOM.concat(HALL, [['busF'], ['face']])) delete yy.fig[k]; })));
     wrap.appendChild(rg);
     wrap.appendChild(fold('place', 'Place', { sum: placeSum(y) }, ...placeOf(y, 'switchboard', 'Panels turned', 'Anticlockwise from east. The room turns with them.')));
     // Busbar sections
     const bl = h('div', { class: 'sdb-list' });
     for (const b of y.buses) bl.appendChild(row(b.id, b.name, b.from != null ? 'columns ' + (b.from + 1) + ' to ' + (b.to + 1) : 'the whole board', null, [iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     if (!y.buses.length) bl.appendChild(h('div', { class: 'sdb-empty', text: 'No busbar yet.' }));
-    wrap.appendChild(group('Busbar sections', bl));
+    wrap.appendChild(group('Busbar sections', bl, canPair(y) ? h('button', { type: 'button', class: 'sdb-add', text: '+ Add second busbar', onclick: () => app.addBus(y.id) }) : null));
     // Panels
     const bays = y.bays.slice().sort((a, b) => a.col - b.col);
     const bayl = h('div', { class: 'sdb-list' });
     const KIND = { line: 'Feeder', cable: 'Feeder', tx: 'Incomer', vt: 'Busbar VT', coupler: 'Bus section', spare: 'Spare' };
-    const kindOf = b => roleOf(b) === 'txf' ? 'Transformer feeder' : KIND[b.kind] || 'Panel';
+    const kindOf = b => roleOf(b) === 'txf' ? 'Transformer feeder' : roleOf(b) === 'cpl' ? 'Bus coupler' : KIND[b.kind] || 'Panel';
     for (const b of bays) bayl.appendChild(row(b.id, b.name, kindOf(b) + ', ' + b.eq.length + ' pieces', 'col ' + (b.col + 1),
       [iconBtn('duplicate', 'Duplicate ' + b.name, () => app.duplicate(b.id)), iconBtn('trash', 'Delete ' + b.name, () => app.remove(b.id))]));
     const adds = h('div', { class: 'sdb-adds' });
     // (on the higher voltage side of an indoor substation the transformers are fed from the board)
     const feedsTx = !findWinding(app.d, y.kv, 'low', () => true) && !!findWinding(app.d, y.kv, 'hv', () => true);
-    for (const [k, label] of [['cable', 'Feeder'], ['tx', feedsTx ? 'Transformer feeder' : 'Incomer'], ['vt', 'Busbar VT'], ['coupler', 'Bus section'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
+    for (const [k, label] of [['cable', 'Feeder'], ['tx', feedsTx ? 'Transformer feeder' : 'Incomer'], ['vt', 'Busbar VT'], ['coupler', singleBus(y) ? 'Bus section' : 'Bus coupler'], ['spare', 'Spare panel']]) adds.appendChild(h('button', { type: 'button', class: 'sdb-add', text: '+ ' + label, onclick: () => app.addBay(k, y.id) }));
     wrap.appendChild(group('Panels', bayl, adds));
     wrap.appendChild(actions(delBtn('Delete the switchboard', y.id)));
     return wrap;
@@ -392,7 +407,7 @@ export function createInspector(app, host) {
       text({ label: 'Name', value: b.name, onChange: v => set('Rename the busbar', bb => { bb.name = v || bb.name; }) }),
       two(num({ label: 'Offset across', unit: 'm', value: b.s, min: -200, max: 200, step: 0.5, tip: 'From the yard origin. Front bays run out from the largest offset.', onChange: v => set('Move the busbar', bb => { bb.s = v || 0; }) }),
         num({ label: 'Height', unit: 'm', value: b.z != null ? b.z : c.busZ, def: c.busZ, custom: b.z != null, min: 2, max: 40, step: 0.1, onChange: v => set('Change the busbar height', bb => { if (v == null) delete bb.z; else bb.z = v; }) })),
-      select({ label: 'Construction', value: b.type || '', opts: [['', 'As the switchyard (' + (y.busType === 'tubular' ? 'tubular' : 'strung') + ')'], ['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('Change the busbar type', bb => { if (v) bb.type = v; else delete bb.type; }) }),
+      y.busType === 'stacked' || y.busType === 'rack' ? null : select({ label: 'Construction', value: b.type || '', opts: [['', 'As the switchyard (' + (y.busType === 'tubular' ? 'tubular' : 'strung') + ')'], ['strung', 'Strung conductor'], ['tubular', 'Tubular, on posts']], onChange: v => set('Change the busbar type', bb => { if (v) bb.type = v; else delete bb.type; }) }),
       two(select({ label: 'From', value: b.from != null ? String(b.from) : '', opts: colOpts, onChange: v => set('Change where the busbar starts', bb => { if (v === '') delete bb.from; else bb.from = +v; }) }),
         select({ label: 'To', value: b.to != null ? String(b.to) : '', opts: colOpts, onChange: v => set('Change where the busbar ends', bb => { if (v === '') delete bb.to; else bb.to = +v; }) }))));
     const tied = [];
@@ -485,16 +500,20 @@ export function createInspector(app, host) {
     const set = (label, fn) => edit(label, d => { const f = findAny(d, bay.id); if (f) fn(f.bay, f.yard, d); });
     const wrap = h('div');
     wrap.appendChild(crumbs([[y.id, y.name]]));
-    const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: 'Bus section', spare: 'Spare panel' };
+    const board = isIndoor(y), PANEL = { line: 'Feeder panel', cable: 'Feeder panel', tx: 'Incomer panel', vt: 'Busbar VT panel', coupler: roleOf(bay) === 'cpl' ? 'Bus coupler' : 'Bus section', spare: 'Spare panel' };
     const kindName = board ? (roleOf(bay) === 'txf' ? 'Transformer feeder' + (y.Um > 40.5 ? ' bay' : ' panel') : PANEL[bay.kind] || 'Panel') : BAY_KINDS[bay.kind] ? BAY_KINDS[bay.kind].name : bay.inline ? 'Bus section' : 'Bay';
-    // (a single busbar has ends a bay can stand at, in line with it, as a line passes straight on into it)
-    const ends = !board && !bay.inline && !isDiam(y) && y.buses.length && y.buses.every(u => Math.abs(u.s - y.buses[0].s) < 0.01);
+    // (a busbar has ends a bay can stand at, in line with it, as a line passes straight on into it: edit.js canStand)
+    const ends = !board && canStand(y, bay);
     wrap.appendChild(head(BAY_KINDS[bay.kind] ? 'bay:' + bay.kind : 'bay:spare', 'bays', bay.name, kindName + ' in ' + y.name));
     const g = group('Bay', text({ label: 'Name', value: bay.name, onChange: v => set('Rename the bay', b => { b.name = v || b.name; }) }));
+    // (a gas-insulated hall's bays stand apart where the busbar between them is longer)
+    if (board && y.Um > 40.5) g.appendChild(num({ label: 'Space before it', unit: 'm', value: bay.gap || 0, def: 0, custom: bay.gap > 0, min: 0, max: 20, step: 0.05, tip: 'From the bay before it in the line-up. The busbar runs on across.', onChange: v => set('Change the space before it', b => { if (v > 0) b.gap = v; else delete b.gap; }) }));
+    if (board && y.Um > 40.5 && bay.inline) { const G = lineup(app.d, y), ps = G.panels.filter(p => p.bay === bay || p.twins && p.twins.includes(bay)), L = R2(Math.max(...ps.map(p => p.u1)) - Math.min(...ps.map(p => p.u0))); g.appendChild(num({ label: 'Length', unit: 'm', value: L, def: R2(ps.reduce((a, p) => a + p.w, 0)), custom: bay.W > 0, min: 1, max: 60, step: 0.05, tip: 'From its breaker bay to its riser bay, over both.', onChange: v => set('Change the length', b => { if (v == null) delete b.W; else b.W = v; }) })); }
     if (!bay.inline && board) {
       g.appendChild(num({ label: 'Place in the line-up', value: bay.col + 1, min: 1, max: 200, step: 1, onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }));
     } else if (!bay.inline) {
       if (ends || isEnd(bay)) g.appendChild(select({ label: 'Stands', value: bay.end < 0 ? 'start' : bay.end > 0 ? 'end' : 'col', opts: [['col', 'Across the busbar, in a column'], ['start', 'In line, at the start of the busbar'], ['end', 'In line, at the end of the busbar']], onChange: v => app.standBay(bay.id, v) }));
+      if (isEnd(bay) && !singleBus(y)) g.appendChild(select({ label: 'On busbar', value: bay.bus, opts: y.buses.map(u => [u.id, u.name]), onChange: v => app.standBay(bay.id, bay.end < 0 ? 'start' : 'end', v) }));
       if (!isEnd(bay)) g.appendChild(two(num({ label: 'Column', value: bay.col + 1, min: 1, max: 200, step: 1, tip: y.rot ? 'Counted from the start of the busbars.' : 'Counted from the west end of the busbars.', onChange: v => app.moveBay(bay.id, Math.max(0, Math.round((v || 1) - 1)), bay.side) }),
         select({ label: 'Side', value: bay.side, opts: [[1, 'Front'], [-1, 'Back']], onChange: v => app.moveBay(bay.id, bay.col, +v) })));
     }
@@ -504,6 +523,9 @@ export function createInspector(app, host) {
       g.appendChild(two(own('W', 'Bay width', 'A front and a back bay share a column, so the wider one sets it.', 200),
         own('p', 'Phase spacing', '', 30)));
     }
+    if (!board && !bay.inline && bay.eq.some(e => e.bus)) g.appendChild(select({ label: 'Phase order', value: bay.flip ? 'r' : '', opts: [['', 'As built'], ['r', 'The other way round']], tip: 'Turns L1 to L3 across the bay, for two bays whose conductors meet without crossing.', onChange: v => set('Turn the phase order', b => { if (v) b.flip = true; else delete b.flip; }) }));
+    // A bus section's length between the busbars it joins: the builder's own takes whole columns
+    if (!board && bay.inline) g.appendChild(num({ label: 'Length', unit: 'm', value: R2(bay.W > 0 ? bay.W : (bay.span || 1) * figs(y).W), def: R2((bay.span || 1) * figs(y).W), custom: bay.W > 0, min: 2, max: 200, step: 0.05, tip: 'Along the busbars. The bays past it move with its end.', onChange: v => set('Change the section\u2019s length', b => { if (v == null) delete b.W; else b.W = v; }) }));
     for (const e of bay.eq) {
       const connection = lineConnection(bay, e);
       if (connection) g.appendChild(connection);
@@ -626,7 +648,10 @@ export function createInspector(app, host) {
         num({ label: 'Across the bay', unit: 'm', value: e.dy || 0, min: -30, max: 30, step: 0.05, tip: 'Left of the bay\u2019s centre line, looking out from the busbars. Alt+drag moves it on the plan.', onChange: v => set('Move ' + (e.desig || 'it') + ' across', el => { if (v) el.dy = Math.round(v * 100) / 100; else delete el.dy; }) }))]),
       loose ? null : select({ label: 'Tied to busbar', value: e.bus || '', opts: busOpts, onChange: v => set('Tie ' + (e.desig || 'it'), el => { if (v) el.bus = v; else delete el.bus; }) }),
       loose ? null : select({ label: 'High-level span from', value: e.link ? e.link.from : '', opts: [['', 'None (in the run)']].concat(others.map(o => [o.id, (o.desig || DEFS[o.type].desig) + ', ' + (DEFS[o.type].short || DEFS[o.type].name)])),
-        tip: 'A strung span over the busbars, for a tee, a coupler return or a transfer bypass.', onChange: v => set('Span to ' + (e.desig || 'it'), el => { if (v) el.link = { from: v }; else delete el.link; }) })));
+        tip: 'A strung span over the busbars, for a tee, a coupler return or a transfer bypass.', onChange: v => set('Span to ' + (e.desig || 'it'), el => { if (v) el.link = Object.assign({}, el.link, { from: v }); else delete el.link; }) })));
+    // How far off the gantry at the other end of its span stands: two circuits' spans may end on one
+    const run = e.link && e.type === 'gantry' && app.S.els[e.id] && app.S.els[e.id].spanLen;
+    if (run) wrap.firstChild.appendChild(num({ label: 'Span length', unit: 'm', value: R2(run), custom: e.link.len > 0, min: 3, max: 300, step: 0.5, tip: 'To the inner gantry. Give two spans of a diameter one place to end and they share it. Never short of the drop.', onChange: v => set('Change the span', el => { if (v == null || !(v > 0)) delete el.link.len; else el.link.len = v; }) }));
     // (a hybrid module's second busbar bushing takes the bay's two bus disconnectors' place, or gives it back)
     const apply = (label, fn) => edit(label, d => {
       const f = findAny(d, e.id); if (!f) return;

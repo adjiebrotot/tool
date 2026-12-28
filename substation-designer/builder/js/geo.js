@@ -265,8 +265,32 @@ export function bend(p, tp, q, tq, n = 8) {
    face its half width, zBot its underside) need m clear of the steel, it is cut slacker still.
    Returns the bend (b to q, where it joins the hanging part along tq) and the hanging part (q to
    E), or null where E is not out in the bay below the clamp. */
+// The way in plan from P to Q, both off a pole at the origin, that keeps R clear of the pole: the straight
+// lines that touch that circle and the arc between them. Null where the straight line is clear already,
+// (or one end stands at the pole). An end nearer than R brings the circle in to it. Gives the point a
+// share u along it, or the y level with x
+export function roundPole(P, Q, clear) {
+  const v = [Q[0] - P[0], Q[1] - P[1]], L = Math.hypot(...v), p = Math.hypot(P[0], P[1]), q = Math.hypot(Q[0], Q[1]), R = Math.min(clear, p, q);
+  const t = Math.max(0, Math.min(1, -(P[0] * v[0] + P[1] * v[1]) / (L * L || 1)));
+  if (L < 1e-6 || R < 0.5 * clear || Math.hypot(P[0] + v[0] * t, P[1] + v[1] * t) >= R - 1e-6) return null;
+  const x = v[1] * P[0] - v[0] * P[1], s = Math.abs(x) > 1e-6 ? Math.sign(x) : P[0] > Q[0] ? 1 : -1, reach = d => Math.acos(Math.min(1, R / d));
+  const a = Math.atan2(P[1], P[0]) + s * reach(p);
+  let w = s * (Math.atan2(Q[1], Q[0]) - s * reach(q) - a);
+  w = ((w % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  if (w > Math.PI) w = 0;
+  const pts = [[P[0], P[1]]], n = Math.max(2, Math.ceil(w / 0.15));
+  for (let i = 0; i <= n; i++) pts.push([R * Math.cos(a + s * w * i / n), R * Math.sin(a + s * w * i / n)]);
+  pts.push([Q[0], Q[1]]);
+  const at = [0];
+  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const mix = (i, f) => [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+  return {
+    along: u => { const d = u * at[at.length - 1]; let i = 0; while (i < pts.length - 2 && at[i + 1] < d) i++; return mix(i, at[i + 1] > at[i] ? (d - at[i]) / (at[i + 1] - at[i]) : 0); },
+    level: x => { for (let i = 0; i < pts.length - 1; i++) { const l = pts[i][0], h = pts[i + 1][0]; if ((x - l) * (x - h) <= 0 && Math.abs(h - l) > 1e-9) return mix(i, (x - l) / (h - l))[1]; } return null; },
+  };
+}
 export function downleadPath(b, E, o) {
-  const { gx, face, zBot, need, zMin = -Infinity, Um } = o;
+  const { gx, gy = 0, face, zBot, need, zMin = -Infinity, Um } = o;
   const into = Math.sign(gx - b[0]) || 1;
   if ((E[0] - b[0]) * into < 0.5 || E[2] > b[2] - 0.3) return null;
   const room = p => Math.hypot(Math.max(0, Math.abs(p[0] - gx) - face), Math.max(0, zBot - p[2]));
@@ -276,6 +300,14 @@ export function downleadPath(b, E, o) {
   const Lp = Math.max(0.2, Math.min(0.3 * (Math.abs(b[0] - gx) - face), 0.35 + 0.001 * Um));
   const b1 = b.map((v, i) => v + pad[i] * Lp);
   const floor = Math.min(E[2], Math.max(zMin, E[2] - 0.05));
+  // (round a gantry's one column, which stands on this phase's line)
+  const past = o.round ? roundPole([b[0] - gx, b[1] - gy], [E[0] - gx, E[1] - gy], o.round) : null;
+  const aside = L => {
+    if (!past) return L;
+    const to = p => { const y = past.level(p[0] - gx); return y == null ? p : [p[0], y + gy, p[2]]; };
+    const bd = L.bend.map(to), hangs = L.hang.map(to);
+    return { ...L, bend: bd, hang: hangs, q: hangs[0], tq: norm(sub(hangs[1], bd[bd.length - 2])) };
+  };
   let last = null;
   for (let s = 0.01; s <= 0.4 + 1e-9; s *= 1.12) {
     const cat = catenary(b1, E, s, 48);
@@ -290,9 +322,9 @@ export function downleadPath(b, E, o) {
     const clear = Math.min(...bd.concat(hangs).map(room));
     const p = hangs[hangs.length - 2], arrive = Math.atan2(p[2] - E[2], Math.hypot(E[0] - p[0], E[1] - p[1])) * 180 / Math.PI;
     last = { bend: bd, hang: hangs, q, tq, pad, clear, arrive };
-    if (clear >= need - 1e-6 && arrive <= 10) return last;
+    if (clear >= need - 1e-6 && arrive <= 10) return aside(last);
   }
-  return last;
+  return last && aside(last);
 }
 export function hang(pts, o = {}) {
   const s0 = o.slack == null ? 0.015 : o.slack, dmax = o.dmax == null ? 0.9 : o.dmax;

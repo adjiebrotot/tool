@@ -9,6 +9,8 @@
    Electricity 57-SDMS-01 give the louvres with mesh behind them, the canopy over an air gap, the enclosure
    on insulators 2.5 m up that is not earthed, and the earth terminal. Danotherm gives the tiers. */
 
+import { pad } from './auxiliary-transformer.js';
+import { auxDims, auxMass } from './small-tank.js';
 import { roundedRun, insR } from '../geo.js';
 import { Detail, hatch, gland, bolt, bolts, placard } from './detail.js';
 import { def, Geo, anchors, classOf } from './common.js';
@@ -32,6 +34,17 @@ import { steel, plate, gusset, strip, rrect, upn, angle, L as LEG } from './shap
    edge, and 1000 A 56 mm2 of plate, stamped into a zigzag 20 mm wide and up to 3 mm thick. */
 const TIER = 0.17, MOD = 1.1, PACK = 0.55, MJ_TIER = 7.5, MAX_TIERS = 9, MAX_MODS = 10;
 const PH = 0.12, PL = MOD - 0.2, HEAT = 0.5 * 760 / 1000, RHO = 0.95e-6, DENS = 7900;
+/* An arc suppression (Petersen) coil in its place: an oil-filled reactor from the neutral to earth,
+   tuned to the network's capacitance so that an earth fault's current is all but cancelled and the
+   arc goes out by itself (IEC 60076-6). It is rated by the inductive current it gives at the phase
+   voltage, for hours on end or two hours by custom, and most are adjusted while live by a motor that
+   moves the core. Its tank is a small transformer's of the same kVA (small-tank.js). */
+export const isCoil = P => P.dev === 'coil';
+export const coilKva = P => Math.max(50, Math.round(P.un / Math.sqrt(3) * P.amps));
+const asTank = P => ({ kva: coilKva(P), hv: P.un, mount: 'pad', hvTerm: nerCable(P) ? 'cable' : 'bush', tank: 'cons', bund: P.bund, noLv: true, one: true });
+export const coilMass = P => auxMass(asTank(P));
+// What the current to earth through it is limited to, and what limits it, in ohms
+export const nerOhm = P => isCoil(P) ? Math.round(P.un * 1000 / Math.sqrt(3) / P.amps * 10) / 10 : +P.ohm;
 export function nerSize(P) {
   const uph = P.un / Math.sqrt(3), amps = uph * 1000 / P.ohm, sec = P.sec || 10, mj = uph * amps * sec / 1000;
   const tiers = Math.max(2, Math.ceil(mj / MJ_TIER));
@@ -52,12 +65,12 @@ export function nerSize(P) {
 /* Its mass, kg: the elements with their rods and insulators, and an enclosure of about 50 kg a square
    metre with its frame. URJA's 57.6 MJ unit is 1320 kg; its 235 kg of elements in its
    own body give 1350. */
-export const nerMass = P => { const z = nerSize(P); return 1.3 * z.kg + 50 * 2 * ((z.L + z.W) * z.H + z.L * z.W); };
+export const nerMass = P => { if (isCoil(P)) return coilMass(P).kg; const z = nerSize(P); return 1.3 * z.kg + 50 * 2 * ((z.L + z.W) * z.H + z.L * z.W); };
 
 /* The neutral switch's compartment, between the resistor and the terminal end: a gap to earth all
    round a single pole, so it grows with the voltage */
 export const nerSwitch = P => (P.sw === 'iso' || P.sw === 'vc' ? 0.7 + 0.01 * P.un / Math.sqrt(3) : 0);
-export const nerRaised = P => P.mount === 'ins' && !nerCable(P);
+export const nerRaised = P => P.mount === 'ins' && !nerCable(P) && !isCoil(P);
 const STAND = 2.5;    // the lowest insulation of a raised unit over the ground (BHEL 5.2.5)
 
 /* Hot surface, ISO 7010 W017: a yellow triangle with three waves over a bar. It has no words. */
@@ -74,14 +87,21 @@ def({
   type: 'ner', name: 'Neutral earthing resistor', short: 'Earthing resistor', group: 'tx', desig: 'NER1', kind: 'item',
   // What a drag on its handles may size or turn (grips.js)
   grips: { rot: true },
-  params: [{ k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20 },
+  params: [{ k: 'dev', label: 'Earths through', opts: [['res', 'A resistor'], ['coil', 'An arc suppression coil']], def: () => 'res', tipOpts: { coil: 'an oil-filled reactor tuned to the network, so an earth fault burns out by itself.' } },
+    { k: 'ohm', label: 'Resistance', unit: 'Ω', min: 0.1, max: 1000, step: 0.1, def: () => 20, when: P => !isCoil(P) },
+    { k: 'amps', label: 'Coil current', unit: 'A', min: 5, max: 1000, step: 5, def: () => 100, when: isCoil, tip: 'The most it can be tuned to, at the phase voltage.' },
     { k: 'un', label: 'System voltage', unit: 'kV', min: 0.4, max: 132, step: 0.1, def: () => 33, tip: 'Of the winding whose neutral it earths.' },
-    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, tip: 'At the full earth fault current. 10 s is usual.' },
+    { k: 'sec', label: 'Time rating', unit: 's', min: 1, max: 60, step: 1, def: () => 10, when: P => !isCoil(P), tip: 'At the full earth fault current. 10 s is usual.' },
     { k: 'entry', label: 'Neutral entry', opts: [['auto', 'Cable box up to 11 kV, else a bushing'], ['cable', 'Cable box'], ['bush', 'Bushing on the roof']], def: () => 'auto', tipOpts: {
       bush: 'its earthed flange at least 2.9 m up.' } },
-    { k: 'sw', label: 'Neutral switch', opts: [['none', 'None'], ['iso', 'Isolator'], ['vc', 'Vacuum contactor']], def: () => 'none', tipOpts: { vc: 'to choose which of several neutrals is earthed.' } },
-    { k: 'mount', label: 'Stands on', opts: [['frame', 'A frame on its pad'], ['ins', 'Insulators on a raised stand']], def: () => 'frame', when: P => !nerCable(P), tipOpts: { ins: 'not earthed, so a fault inside cannot bypass the elements.' } }],
+    { k: 'sw', label: 'Neutral switch', opts: [['none', 'None'], ['iso', 'Isolator'], ['vc', 'Vacuum contactor']], def: () => 'none', when: P => !isCoil(P), tipOpts: { vc: 'to choose which of several neutrals is earthed.' } },
+    { k: 'bund', label: 'Oil containment', opts: [['none', 'None'], ['wall', 'Low walls round the plinth']], def: () => 'wall', when: isCoil, tip: 'Holds 110 % of the oil.' },
+    { k: 'mount', label: 'Stands on', opts: [['frame', 'A frame on its pad'], ['ins', 'Insulators on a raised stand']], def: () => 'frame', when: P => !nerCable(P) && !isCoil(P), tipOpts: { ins: 'not earthed, so a fault inside cannot bypass the elements.' } }],
   build(P) {
+    if (isCoil(P)) {
+      const g = new Geo(), A = asTank(P), T = pad(g, A, auxDims(A)), box = nerCable(P), t = T.term.hv[0], x = T.foot.x - 0.05;
+      return { prims: g.p, term: { n: t }, entry: box ? [T.term.hvCable[0][0] + 0.3, 0, -0.9] : [x, t[1], -0.9], boxed: box, foot: T.foot };
+    }
     /* Stainless steel elements on rods, stacked in tiers on porcelain standoffs, the tiers in series
        by copper links, inside a ventilated sheet steel enclosure (IP23): angle pillars, bolted covers
        with louvres low and high and vermin mesh behind them, a screened bottom, and a sloped canopy

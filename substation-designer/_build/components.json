@@ -187,7 +187,7 @@
     "k": "support",
     "label": "Support structure",
     "unit": "",
-    "tip": "",
+    "tip": "The beam’s legs stand on the bay’s column lines, so a breaker can go under it. Set the support height to suit.",
     "tipOpts": null,
     "opts": [
      [
@@ -197,6 +197,10 @@
      [
       "individual",
       "One per phase"
+     ],
+     [
+      "beam",
+      "Beam across the bay, clear below"
      ]
     ],
     "text": false
@@ -274,7 +278,7 @@
      "W": 5.01,
      "H": 3.21
     },
-    "glb": 1432356
+    "glb": 1432692
    },
    "disconnector-centre-break-66kv": {
     "variant": "centre-break",
@@ -302,7 +306,7 @@
      "W": 6.21,
      "H": 3.53
     },
-    "glb": 1563432
+    "glb": 1563792
    },
    "disconnector-centre-break-132kv": {
     "variant": "centre-break",
@@ -330,7 +334,7 @@
      "W": 8.23,
      "H": 4.46
     },
-    "glb": 1736064
+    "glb": 1736416
    },
    "disconnector-centre-break-220kv": {
     "variant": "centre-break",
@@ -358,7 +362,7 @@
      "W": 11.42,
      "H": 5.68
     },
-    "glb": 2349168
+    "glb": 2349516
    },
    "disconnector-centre-break-400kv": {
     "variant": "centre-break",
@@ -386,7 +390,7 @@
      "W": 17.58,
      "H": 7.6
     },
-    "glb": 2850248
+    "glb": 2850600
    },
    "disconnector-double-break-33kv": {
     "variant": "double-break",
@@ -414,7 +418,7 @@
      "W": 5.01,
      "H": 3.27
     },
-    "glb": 1541072
+    "glb": 1541420
    },
    "disconnector-double-break-66kv": {
     "variant": "double-break",
@@ -442,7 +446,7 @@
      "W": 6.21,
      "H": 3.77
     },
-    "glb": 1727092
+    "glb": 1727468
    },
    "disconnector-double-break-132kv": {
     "variant": "double-break",
@@ -470,7 +474,7 @@
      "W": 8.23,
      "H": 4.4
     },
-    "glb": 1890288
+    "glb": 1890640
    },
    "disconnector-double-break-220kv": {
     "variant": "double-break",
@@ -498,7 +502,7 @@
      "W": 11.92,
      "H": 5.91
     },
-    "glb": 2831924
+    "glb": 2832284
    },
    "disconnector-double-break-400kv": {
     "variant": "double-break",
@@ -526,7 +530,7 @@
      "W": 19.98,
      "H": 7.48
     },
-    "glb": 3398700
+    "glb": 3399052
    },
    "disconnector-vertical-break-33kv": {
     "variant": "vertical-break",
@@ -554,7 +558,7 @@
      "W": 5.01,
      "H": 3.86
     },
-    "glb": 1448076
+    "glb": 1448432
    },
    "disconnector-vertical-break-66kv": {
     "variant": "vertical-break",
@@ -582,7 +586,7 @@
      "W": 6.21,
      "H": 4.48
     },
-    "glb": 1575700
+    "glb": 1576068
    },
    "disconnector-vertical-break-132kv": {
     "variant": "vertical-break",
@@ -610,7 +614,7 @@
      "W": 8.23,
      "H": 6.14
     },
-    "glb": 1825284
+    "glb": 1825636
    },
    "disconnector-vertical-break-220kv": {
     "variant": "vertical-break",
@@ -638,7 +642,7 @@
      "W": 11.25,
      "H": 8.17
     },
-    "glb": 2598608
+    "glb": 2598956
    },
    "disconnector-vertical-break-400kv": {
     "variant": "vertical-break",
@@ -666,7 +670,7 @@
      "W": 16.08,
      "H": 11.57
     },
-    "glb": 3311408
+    "glb": 3311744
    },
    "disconnector-pantograph-33kv": {
     "variant": "pantograph",
@@ -694,7 +698,7 @@
      "W": 3.84,
      "H": 5.63
     },
-    "glb": 1365560
+    "glb": 1365912
    },
    "disconnector-pantograph-66kv": {
     "variant": "pantograph",
@@ -722,7 +726,7 @@
      "W": 5.04,
      "H": 5.95
     },
-    "glb": 1432428
+    "glb": 1432800
    },
    "disconnector-pantograph-132kv": {
     "variant": "pantograph",
@@ -750,7 +754,7 @@
      "W": 7.06,
      "H": 7.38
     },
-    "glb": 1609140
+    "glb": 1609496
    },
    "disconnector-pantograph-220kv": {
     "variant": "pantograph",
@@ -778,7 +782,7 @@
      "W": 10.09,
      "H": 9.63
     },
-    "glb": 2097632
+    "glb": 2097976
    },
    "disconnector-pantograph-400kv": {
     "variant": "pantograph",
@@ -806,7 +810,7 @@
      "W": 16.14,
      "H": 12.53
     },
-    "glb": 2591536
+    "glb": 2591900
    },
    "disconnector-knee-type-33kv": {
     "variant": "knee-type",
@@ -834,7 +838,7 @@
      "W": 5.01,
      "H": 3.5
     },
-    "glb": 1602096
+    "glb": 1602444
    },
    "disconnector-knee-type-66kv": {
     "variant": "knee-type",
@@ -862,7 +866,7 @@
      "W": 6.21,
      "H": 4.01
     },
-    "glb": 1734172
+    "glb": 1734552
    },
    "disconnector-knee-type-132kv": {
     "variant": "knee-type",
@@ -890,7 +894,7 @@
      "W": 8.23,
      "H": 5.37
     },
-    "glb": 1983744
+    "glb": 1984100
    },
    "disconnector-knee-type-220kv": {
     "variant": "knee-type",
@@ -918,7 +922,7 @@
      "W": 11.25,
      "H": 7.37
     },
-    "glb": 2929148
+    "glb": 2929500
    },
    "disconnector-knee-type-400kv": {
     "variant": "knee-type",
@@ -946,7 +950,7 @@
      "W": 16.08,
      "H": 9.98
     },
-    "glb": 3572360
+    "glb": 3572720
    }
   }
  },
@@ -3314,7 +3318,7 @@
     "k": "support",
     "label": "Support structure",
     "unit": "",
-    "tip": "",
+    "tip": "The beam’s legs stand on the bay’s column lines, so a breaker can go under it. Set the support height to suit.",
     "tipOpts": null,
     "opts": [
      [
@@ -3324,6 +3328,10 @@
      [
       "individual",
       "One per phase"
+     ],
+     [
+      "beam",
+      "Beam across the bay, clear below"
      ]
     ],
     "text": false
@@ -3501,7 +3509,7 @@
      "W": 3.5,
      "H": 3.06
     },
-    "glb": 363480
+    "glb": 363680
    },
    "post-insulator-66kv": {
     "variant": "",
@@ -3524,7 +3532,7 @@
      "W": 4.7,
      "H": 3.38
     },
-    "glb": 398068
+    "glb": 398268
    },
    "post-insulator-132kv": {
     "variant": "",
@@ -3547,7 +3555,7 @@
      "W": 6.71,
      "H": 4.32
     },
-    "glb": 467208
+    "glb": 467408
    },
    "post-insulator-220kv": {
     "variant": "",
@@ -3570,7 +3578,7 @@
      "W": 9.71,
      "H": 5.42
     },
-    "glb": 592032
+    "glb": 592232
    },
    "post-insulator-400kv": {
     "variant": "",
@@ -3593,7 +3601,7 @@
      "W": 15.8,
      "H": 7.28
     },
-    "glb": 970372
+    "glb": 970572
    }
   }
  },
@@ -3868,6 +3876,24 @@
     "text": false
    },
    {
+    "k": "cols",
+    "label": "Columns",
+    "unit": "",
+    "tip": "",
+    "tipOpts": null,
+    "opts": [
+     [
+      "two",
+      "Two, the beam between them"
+     ],
+     [
+      "one",
+      "One, the beam a crossarm"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "pull",
     "label": "Line pull, each phase",
     "unit": "kN",
@@ -3953,6 +3979,7 @@
      "beamZ": 7.5,
      "peak": 2.18,
      "style": "tubular",
+     "cols": "two",
      "pull": 8,
      "strL": 0.9,
      "ins": "glass",
@@ -3965,7 +3992,7 @@
      "W": 6.54,
      "H": 10.05
     },
-    "glb": 572668
+    "glb": 572880
    },
    "line-entry-gantry-66kv": {
     "variant": "",
@@ -3975,6 +4002,7 @@
      "beamZ": 9,
      "peak": 2.36,
      "style": "tubular",
+     "cols": "two",
      "pull": 8,
      "strL": 1.1,
      "ins": "glass",
@@ -3987,7 +4015,7 @@
      "W": 9.06,
      "H": 11.73
     },
-    "glb": 628796
+    "glb": 629000
    },
    "line-entry-gantry-132kv": {
     "variant": "",
@@ -3997,6 +4025,7 @@
      "beamZ": 11.5,
      "peak": 2.73,
      "style": "lattice",
+     "cols": "two",
      "pull": 10,
      "strL": 1.85,
      "ins": "glass",
@@ -4009,7 +4038,7 @@
      "W": 13.18,
      "H": 14.8
     },
-    "glb": 1100496
+    "glb": 1100704
    },
    "line-entry-gantry-220kv": {
     "variant": "",
@@ -4019,6 +4048,7 @@
      "beamZ": 15,
      "peak": 3.23,
      "style": "lattice",
+     "cols": "two",
      "pull": 20,
      "strL": 2.95,
      "ins": "glass",
@@ -4031,7 +4061,7 @@
      "W": 18.34,
      "H": 18.93
     },
-    "glb": 1443496
+    "glb": 1443584
    },
    "line-entry-gantry-400kv": {
     "variant": "",
@@ -4041,6 +4071,7 @@
      "beamZ": 21.5,
      "peak": 4.1,
      "style": "lattice",
+     "cols": "two",
      "pull": 40,
      "strL": 5.45,
      "ins": "glass",
@@ -4053,7 +4084,7 @@
      "W": 27.62,
      "H": 26.52
     },
-    "glb": 2327088
+    "glb": 2327256
    }
   }
  },
@@ -4267,6 +4298,37 @@
     "text": false
    },
    {
+    "k": "coolAt",
+    "label": "Coolers at",
+    "unit": "",
+    "tip": "One end leaves the other free for the tap changer or a fire wall.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "both",
+      "Both ends"
+     ],
+     [
+      "l",
+      "One end (−y)"
+     ],
+     [
+      "r",
+      "Other end (+y)"
+     ]
+    ],
+    "text": false
+   },
+   {
+    "k": "coolGap",
+    "label": "Cooler bank apart",
+    "unit": "m",
+    "tip": "Clear way from the tank to a cooler bank on its own feet, joined by oil pipes. 0 hangs the coolers on the tank.",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
     "k": "oltc",
     "label": "Tap changer",
     "unit": "",
@@ -4430,6 +4492,8 @@
      "lvTerm": "auto",
      "oil": 13800,
      "radN": 2,
+     "coolAt": "both",
+     "coolGap": 0,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4446,7 +4510,7 @@
      "W": 11.66,
      "H": 5.85
     },
-    "glb": 3648752
+    "glb": 3650528
    },
    "power-transformer-60mva-132-33kv": {
     "variant": "",
@@ -4470,6 +4534,8 @@
      "lvTerm": "auto",
      "oil": 29900,
      "radN": 2,
+     "coolAt": "both",
+     "coolGap": 0,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4486,7 +4552,7 @@
      "W": 13.2,
      "H": 7.22
     },
-    "glb": 4156708
+    "glb": 4158628
    },
    "power-transformer-160mva-220-66kv": {
     "variant": "",
@@ -4510,6 +4576,8 @@
      "lvTerm": "auto",
      "oil": 65200,
      "radN": 3,
+     "coolAt": "both",
+     "coolGap": 0,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4526,7 +4594,7 @@
      "W": 14.98,
      "H": 8.76
     },
-    "glb": 4693932
+    "glb": 4695840
    },
    "power-transformer-500mva-400-220kv": {
     "variant": "",
@@ -4550,6 +4618,8 @@
      "lvTerm": "auto",
      "oil": 131200,
      "radN": 3,
+     "coolAt": "both",
+     "coolGap": 0,
      "oltc": "oltc",
      "taps": "+/-10 %, 17 positions",
      "bundM": 1.5,
@@ -4566,7 +4636,7 @@
      "W": 18.05,
      "H": 11.25
     },
-    "glb": 6720260
+    "glb": 6722136
    }
   }
  },
@@ -5160,10 +5230,39 @@
   "kind": "item",
   "params": [
    {
+    "k": "dev",
+    "label": "Earths through",
+    "unit": "",
+    "tip": "",
+    "tipOpts": {
+     "coil": "an oil-filled reactor tuned to the network, so an earth fault burns out by itself."
+    },
+    "opts": [
+     [
+      "res",
+      "A resistor"
+     ],
+     [
+      "coil",
+      "An arc suppression coil"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "ohm",
     "label": "Resistance",
     "unit": "Ω",
     "tip": "",
+    "tipOpts": null,
+    "opts": null,
+    "text": false
+   },
+   {
+    "k": "amps",
+    "label": "Coil current",
+    "unit": "A",
+    "tip": "The most it can be tuned to, at the phase voltage.",
     "tipOpts": null,
     "opts": null,
     "text": false
@@ -5235,6 +5334,24 @@
     "text": false
    },
    {
+    "k": "bund",
+    "label": "Oil containment",
+    "unit": "",
+    "tip": "Holds 110 % of the oil.",
+    "tipOpts": null,
+    "opts": [
+     [
+      "none",
+      "None"
+     ],
+     [
+      "wall",
+      "Low walls round the plinth"
+     ]
+    ],
+    "text": false
+   },
+   {
     "k": "mount",
     "label": "Stands on",
     "unit": "",
@@ -5270,11 +5387,14 @@
     "size": "6ohm-11kv",
     "title": "Neutral earthing resistor, 6 Ω, 11 kV system",
     "P": {
+     "dev": "res",
      "ohm": 6,
+     "amps": 100,
      "un": 11,
      "sec": 10,
      "entry": "auto",
      "sw": "none",
+     "bund": "wall",
      "mount": "frame",
      "shedPitch": 65
     },
@@ -5283,18 +5403,21 @@
      "W": 1.62,
      "H": 2.87
     },
-    "glb": 813536
+    "glb": 816120
    },
    "neutral-earthing-resistor-20ohm-33kv": {
     "variant": "",
     "size": "20ohm-33kv",
     "title": "Neutral earthing resistor, 20 Ω, 33 kV system",
     "P": {
+     "dev": "res",
      "ohm": 20,
+     "amps": 100,
      "un": 33,
      "sec": 10,
      "entry": "auto",
      "sw": "none",
+     "bund": "wall",
      "mount": "frame",
      "shedPitch": 65
     },
@@ -5303,7 +5426,7 @@
      "W": 1.75,
      "H": 4.1
     },
-    "glb": 1869004
+    "glb": 1871432
    }
   }
  },

@@ -20,6 +20,13 @@ export function mirrors(d) {
     const src = on.find(v => !v.low);
     if (src) for (const v of on) if (v.low && v.b !== src.b && v.way === src.way) out.add(v.b.id);
   }
+  // (two bays back to back in one column of a single busbar: the back one's phases stand where the
+  // front one's do, each under its own busbar phase, so neither's droppers cross the other's)
+  for (const y of d.yards) if (!y.indoor && y.buses.length && y.buses.every(u => Math.abs(u.s - y.buses[0].s) < 0.01)) for (const b of y.bays || []) {
+    if (b.side < 0 && !b.inline && !isEnd(b) && y.bays.some(v => !v.inline && !isEnd(v) && v.col === b.col && v.side > 0 && v.eq.length)) out.add(b.id);
+  }
+  // (and those a reader turned: bay.flip, taken off the busbars the other way round)
+  for (const y of d.yards) for (const b of y.bays || []) if (b.flip) { if (out.has(b.id)) out.delete(b.id); else out.add(b.id); }
   return out;
 }
 

@@ -241,6 +241,11 @@ body.sdb-page { margin: 0; background: var(--bg); }
 .sd-svg .sd-pick:hover { fill: color-mix(in srgb, var(--accent) 5%, transparent); }
 .sd-svg [data-o] { cursor: pointer; }
 .sd-svg .sd-boundary[data-o] { pointer-events: stroke; }
+/* A picture under the plan to trace over (ui/underlay.js), and the two points measured on it */
+.sd-svg .sd-under { pointer-events: none; }
+.sd-svg .sd-under-pt { pointer-events: none; fill: none; stroke: var(--sd-sel); stroke-width: 1.6px; }
+.sd-svg .sd-under-pt path, .sd-svg .sd-under-pt line, .sd-svg .sd-under-pt circle { vector-effect: non-scaling-stroke; }
+.sdb-stage.is-tracing, .sdb-stage.is-tracing * { cursor: crosshair !important; }
 /* Hover and selection: the owner's whole set of shapes lights up */
 .sd-svg .is-hov:not(.sd-pick):not(text) { stroke: var(--accent-strong); }
 .sd-svg .is-sel:not(.sd-pick):not(text) { stroke: var(--sd-sel); stroke-width: 1.8; }

@@ -71,8 +71,11 @@ export function gearText(y) {
 const IR = [630, 1250, 1600, 2000, 2500, 3150, 4000];
 const ratingUp = I => IR.find(v => v >= I - 1e-6) || 4000;
 
-/* What a bay is in the line-up. */
+/* What a bay is in the line-up. A coupler with a disconnector on each of two busbars ties them in
+   one bay (a gas-insulated hall with two busbars); one with its breaker on a section and a riser on
+   the next is a bus section, as before. */
 export function roleOf(bay) {
+  if (!bay.inline && bay.kind === 'coupler' && new Set(bay.eq.filter(e => e.type === 'ds' && e.bus).map(e => e.bus)).size > 1) return 'cpl';
   if (bay.inline || bay.kind === 'coupler') return 'sec';
   if (bay.kind === 'tx' && bay.feeds && bay.feeds.w === 'hv') return 'txf';
   if (bay.kind === 'tx' || (bay.feeds && isLow(bay.feeds.w))) return 'inc';
@@ -80,7 +83,7 @@ export function roleOf(bay) {
   if (bay.kind === 'spare') return 'spare';
   return 'fdr';
 }
-export const ROLE = { inc: 'Incomer', txf: 'Transformer feeder', fdr: 'Feeder', sec: 'Bus section', vt: 'Busbar VT', spare: 'Spare', bt: 'Bus tie', riser: 'Bus riser' };
+export const ROLE = { inc: 'Incomer', txf: 'Transformer feeder', fdr: 'Feeder', sec: 'Bus section', cpl: 'Bus coupler', vt: 'Busbar VT', spare: 'Spare', bt: 'Bus tie', riser: 'Bus riser' };
 // What a part is called inside a panel of this gear, for the drawings and the schedule
 export function partName(type, gear, hv, duct = null) {
   if (duct && type === 'cse') return 'Busduct module';   // (its circuit leaves to gas-to-air bushings)
@@ -114,8 +117,13 @@ function roomFigs(yard, gear, Um, S) {
     ? { aisle: Um <= 17.5 ? 2.2 : Um <= 24 ? 2.5 : 3.2, rear: 1.0, end: 1.0, room: Math.max(3.5, Math.ceil((S.Hd + 0.6) * 10) / 10) }
     : Um <= 40.5 ? { aisle: 1.5, rear: 0.6, end: 1.0, room: Math.max(3.2, Math.ceil((S.Hd + 0.7) * 10) / 10) }
     : Um <= 72.5 ? { aisle: 2.5, rear: 1.2, end: 1.5, room: 6.0 } : { aisle: 3.0, rear: 1.5, end: 1.5, room: Um <= 170 ? 7.5 : 9.0 };
+  const hv = Um > 40.5;
+  // (end0: the space at the line-up's start, where it differs; face: no wall in front, another board across the aisle)
   const pick = (k, lo, hi) => isFinite(f[k]) && f[k] > 0 ? Math.max(lo, Math.min(hi, +f[k])) : def[k];
-  return { aisle: pick('aisle', 1.0, 8), rear: pick('rear', 0.2, 4), end: pick('end', 0.6, 6), room: pick('room', S.Hd + 0.3, 15), ext: isFinite(f.ext) && f.ext > 0 ? Math.min(40, +f.ext) : null, joinL: +f.joinL > 0, joinR: +f.joinR > 0 };
+  return { aisle: pick('aisle', 1.0, 8), rear: pick('rear', 0.2, 4), end: pick('end', 0.6, hv ? 20 : 6), end0: f.end0 > 0 ? Math.max(0.6, Math.min(20, +f.end0)) : null, face: +f.face > 0, room: pick('room', S.Hd + 0.3, 15), ext: isFinite(f.ext) && f.ext > 0 ? Math.min(40, +f.ext) : null, joinL: +f.joinL > 0, joinR: +f.joinR > 0,
+    // A high-voltage hall's own: how deep its bays are, its busbars at the front of them (else over
+    // their backs), and the height of the cable room it stands over (0, a hall on the ground)
+    deep: hv && f.deep > 0 ? Math.max(0.8 * S.D, Math.min(2 * S.D, +f.deep)) : null, front: hv && +f.busF > 0, base: hv && f.base > 0 ? Math.max(2.4, Math.min(8, +f.base)) : 0 };
 }
 
 /* The line-up: every panel in order along u, its size and rating, the busbar it hangs on, and
@@ -144,45 +152,74 @@ export function lineup(d, yard) {
   };
   const panels = [];
   let u = 0;
-  const add = (bay, role, part, Ir, bus) => {
-    const sp = panelSpec(gear, Um, Ir), p = { bay, role, part, Ir, bus, w: sp.w, sp, u0: r2(u), u1: r2(u + sp.w), uc: r2(u + sp.w / 2) };
+  // (gap: a longer piece of busbar in front of a gas-insulated bay, which stands that far off the last)
+  const hv0 = Um > 40.5, spare = b => hv0 && b.gap > 0 ? Math.min(20, +b.gap) : 0;
+  const add = (bay, role, part, Ir, bus, buses, off = 0) => {
+    const sp = panelSpec(gear, Um, Ir);
+    if (panels.length) u += off;
+    const p = { bay, role, part, Ir, bus, buses: buses || (bus ? [bus] : []), w: sp.w, sp, u0: r2(u), u1: r2(u + sp.w), uc: r2(u + sp.w / 2) };
     u += sp.w;
     panels.push(p);
     return p;
   };
+  const tied = b => [...new Set(b.eq.filter(e => e.bus && busIds.includes(e.bus)).map(e => e.bus))];
+  const done = new Set();
   for (const bay of bays) {
+    if (done.has(bay)) continue;
     const role = roleOf(bay);
+    // (sections of two busbars in the same columns: a tie breaker bay each, and one riser bay for both)
+    const twins = role === 'sec' && hv0 && bay.inline ? bays.filter(b => b.inline && b.col === bay.col) : [];
+    if (twins.length > 1) {
+      const ends = twins.map(b => { const cb = b.eq.find(e => e.type === 'cb' || e.type === 'cbdt'), far = b.eq.find(e => e.bus && e.bus !== (cb && cb.bus)); return [(cb && cb.bus) || b.bus || null, (far && far.bus) || null]; });
+      const ps = twins.map((b, i) => { done.add(b); return add(b, 'sec', 'bt', Ibus, ends[i][0], null, spare(b)); });
+      const R = add(bay, 'sec', 'riser', Ibus, ends[0][1], ends.map(e => e[1]).filter(Boolean), Math.max(0, (+bay.W || 0) - (ps[ps.length - 1].u1 - ps[0].u0) - ps[0].w));
+      R.twins = twins;
+      ps.forEach((p, i) => { p.riser = R; p.nth = i; });
+      continue;
+    }
     if (role === 'sec') {
       // The tie breaker on the first section, the riser (an isolating truck) on the second
       const cb = bay.eq.find(e => e.type === 'cb' || e.type === 'cbdt'), far = bay.eq.find(e => e.bus && e.bus !== (cb && cb.bus));
       const b1 = (cb && cb.bus) || bay.bus || busIds[0] || null;
       const b2 = (far && far.bus) || busIds.find(id => id !== b1) || b1;
-      add(bay, 'sec', 'bt', Ibus, b1);
-      add(bay, 'sec', 'riser', Ibus, b2);
+      const T = add(bay, 'sec', 'bt', Ibus, b1, null, spare(bay));
+      T.riser = add(bay, 'sec', 'riser', Ibus, b2, null, hv0 && +bay.W > 0 ? Math.max(0, +bay.W - 2 * T.w) : 0);
+      T.nth = 0;
       continue;
     }
     // A panel is as wide as its breaker's rated current: the reader's, else what its circuit needs
     const cb = bay.eq.find(e => e.type === 'cb' || e.type === 'cbdt'), set = cb && cb.P && +cb.P.Ir;
-    const Ir = set > 0 ? ratingUp(set) : role === 'inc' ? ratingUp(txA(bay) || Ibus) : role === 'txf' ? Math.max(Ifdr, ratingUp(txA(bay))) : Ifdr;
-    add(bay, role, null, Ir, busOf(bay));
+    const Ir = set > 0 ? ratingUp(set) : role === 'inc' ? ratingUp(txA(bay) || Ibus) : role === 'txf' ? Math.max(Ifdr, ratingUp(txA(bay))) : role === 'cpl' ? Ibus : Ifdr;
+    add(bay, role, null, Ir, busOf(bay), tied(bay).length ? tied(bay) : null, spare(bay));
   }
   const Lp = r2(u);
   const specs = panels.map(p => p.sp), base = panelSpec(gear, Um, Ifdr);
-  const D = Math.max(base.D, ...specs.map(s => s.D)), H = Math.max(base.H, ...specs.map(s => s.H)), Hd = Math.max(base.Hd, ...specs.map(s => s.Hd));
-  const R = roomFigs(yard, gear, Um, { Hd });
+  const D0 = Math.max(base.D, ...specs.map(s => s.D)), H = Math.max(base.H, ...specs.map(s => s.H)), Hd = Math.max(base.Hd, ...specs.map(s => s.Hd));
+  const R = roomFigs(yard, gear, Um, { Hd, D: D0 }), D = R.deep ? r2(R.deep) : D0;
   const ext = R.ext != null ? R.ext : r2(2 * base.w);
-  const tw = 0.25, F = 0.3, slab = 0.25;
-  const ua = -R.end, ub = r2(Lp + ext + R.end), sa = -R.aisle, sb = r2(D + R.rear);
+  if (R.deep) for (const p of panels) p.D = D;
+  const tw = 0.25, F = r2(0.3 + R.base), slab = 0.25;
+  const ua = -(R.end0 ?? R.end), ub = r2(Lp + ext + R.end), sa = -R.aisle, sb = r2(D + R.rear);
   const hv = Um > 40.5;
   // The trench under the cable compartments, as far as the back wall; deeper under a high-voltage bay
-  const trench = { s0: r2(gear === 'mc' ? 0.5 * D : hv ? 0.72 * D : D - 0.62), s1: sb, u0: Math.max(ua + 0.3, -0.3), u1: Math.min(ub - 0.3, Lp + ext + 0.3), z: r2(F - (hv ? 2.0 : 1.2)) };
+  // (a hall over a cable room has that room there, its floor at ground level)
+  const trench = { s0: r2(gear === 'mc' ? 0.5 * D : hv ? 0.72 * D : D - 0.62), s1: sb, u0: Math.max(ua + 0.3, -0.3), u1: Math.min(ub - 0.3, Lp + ext + 0.3), z: R.base ? 0.15 : r2(F - (hv ? 2.0 : 1.2)) };
   const Hr = r2(F + R.room + slab);
   return {
-    c, gear, Um, panels, Lp, D, H, Hd, ext, Ibus, Ifdr, aisle: R.aisle, rear: R.rear, end: R.end, room: R.room, tw, F, slab, Hr, hv, joinL: R.joinL, joinR: R.joinR,
+    c, gear, Um, panels, Lp, D, H, Hd, ext, Ibus, Ifdr, aisle: R.aisle, rear: R.rear, end: R.end, room: R.room, tw, F, slab, Hr, hv, joinL: R.joinL, joinR: R.joinR, base: R.base, front: R.front, face: R.face, end0: R.end0 ?? R.end,
+    // (the busbars, the breakers and the cable ends of a high-voltage bay, from its front)
+    at: hv ? (R.front ? { bus: 0.11 * D, cb: 0.41 * D, ce: 0.82 * D } : { bus: 0.62 * D, cb: 0.38 * D, ce: 0.86 * D }) : null,
+    rows: [...new Set(yard.buses.map(b => b.s))],
     inner: { u0: ua, u1: ub, s0: sa, s1: sb },
-    outer: { u0: r2(ua - tw), u1: r2(ub + tw), s0: r2(sa - tw), s1: r2(sb + tw) },
+    outer: { u0: r2(ua - tw), u1: r2(ub + tw), s0: r2(R.face ? sa : sa - tw), s1: r2(sb + tw) },
     trench,
   };
+}
+
+// How high a high-voltage bay's busbar of row i lies, and how big round it is
+export function busTube(G, i, sp) {
+  const k = sp.H / 2.9, rM = Math.min(0.3, sp.w * 0.36) * Math.max(1, k);
+  return G.front ? { z: G.F + (0.45 + 0.5 * i) * k, r: 0.23 * k } : { z: G.F + 2.25 * k - i * 2.15 * rM, r: rM };
 }
 
 /* A cable's way through the site's cable trenches (items of type trench or duct), from world point
@@ -267,6 +304,8 @@ function building(g, G, yard) {
     g.box((sd < 0 ? o.u0 : o.u1) + sd * 0.5, (o.s0 + o.s1) / 2, 0, 1, o.s1 - o.s0, 0.1, 'conc').only3d = true;
   }
   const slabBox = (u0, u1, s0, s1) => { if (u1 - u0 > 0.01 && s1 - s0 > 0.01) g.box((u0 + u1) / 2, (s0 + s1) / 2, 0, u1 - u0, s1 - s0, F, 'conc'); };
+  if (G.base) cableRoom(g, G);
+  else {
   slabBox(o.u0, o.u1, o.s0, T.s0);
   slabBox(o.u0, o.u1, T.s1, o.s1);
   slabBox(o.u0, T.u0, T.s0, T.s1);
@@ -277,6 +316,7 @@ function building(g, G, yard) {
   for (const u of [T.u0 - tb / 2, T.u1 + tb / 2]) g.box(u, (T.s0 + T.s1) / 2, zT, tb, T.s1 - T.s0, -zT, 'trench');
   // The back wall's footing closes the trench
   g.box((o.u0 + o.u1) / 2, (T.s1 + o.s1) / 2, zT - tb, o.u1 - o.u0, o.s1 - T.s1, -zT + tb, 'conc');
+  }
   // Chequer-plate covers over the trench in the corridor behind the panels (and past the line-up's ends)
   for (let u = T.u0; u < T.u1 - 1e-6; u += 1.0) {
     const w = Math.min(1.0, T.u1 - u) - 0.01;
@@ -297,19 +337,23 @@ function building(g, G, yard) {
   // (an end wall another room stands against: its door in the front wall, by that end)
   if (G.joinL) { endL.length = 0; front.push({ a: ua + 0.6, b: ua + 0.6 + Math.min(big, Lin / 3), type: 'door', head: bigHead, leaves: 2, side: -1 }); }
   if (G.joinR) { endR.length = 0; front.push({ a: ub - 1.6, b: ub - 0.6, type: 'door', head: F + 2.1, side: -1, hinge: 'b' }); }
-  if (Lin > 24) front.push({ a: (ua + ub) / 2 - 0.5, b: (ua + ub) / 2 + 0.5, type: 'door', head: F + 2.1, side: -1, hinge: 'a' });
+  // (a hall over a cable room: its plant comes in by the room below and up the hatch in the floor, and
+  // both ways out are by stairs down the end walls)
+  if (G.base && !G.joinL) { endL.length = 0; endL.push({ a: aisleMid - 0.5, b: aisleMid + 0.5, type: 'door', head: F + 2.1, side: -1, hinge: 'a' }); }
+  if (Lin > 24 && !G.base) front.push({ a: (ua + ub) / 2 - 0.5, b: (ua + ub) / 2 + 0.5, type: 'door', head: F + 2.1, side: -1, hinge: 'a' });
+  if (G.face) front.length = 0;   // (no wall there: the board across the aisle has the doors of its own ends)
   // Ventilation: low louvres in the front wall, high ones in the back (natural, cross flow)
   const nv = Math.max(1, Math.floor(Lin / 6));
   for (let i = 0; i < nv; i++) {
     const uc = ua + Lin * (i + 0.5) / nv;
-    if (!front.some(q => uc + 0.6 > q.a - 0.3 && uc - 0.6 < q.b + 0.3)) front.push({ a: uc - 0.5, b: uc + 0.5, type: 'win', sill: F + 0.3, head: F + 0.9, side: -1, m: 'door', vent: 1 });
+    if (!G.face && !front.some(q => uc + 0.6 > q.a - 0.3 && uc - 0.6 < q.b + 0.3)) front.push({ a: uc - 0.5, b: uc + 0.5, type: 'win', sill: F + 0.3, head: F + 0.9, side: -1, m: 'door', vent: 1 });
     back.push({ a: uc - 0.5, b: uc + 0.5, type: 'win', sill: F + G.room - 1.1, head: F + G.room - 0.5, side: 1, m: 'door', vent: 1 });
   }
   // The arc gas duct leaves the room through the right end wall (the back wall, where another
   // room stands against that end)
   if (G.gear === 'mc' && !G.joinR) endR.push({ a: r2(0.35 * G.D), b: r2(0.95 * G.D), type: 'win', sill: F + G.H, head: F + G.Hd, side: 1, m: 'paintd' });
   if (G.gear === 'mc' && G.joinR && G.panels.length) back.push({ a: r2(G.Lp - 0.7), b: r2(G.Lp - 0.1), type: 'win', sill: F + G.H, head: F + G.Hd, side: 1, m: 'paintd' });
-  wallRun(g, 'x', sa - tw / 2, o.u0, o.u1, tw, F, Hp, front);
+  if (!G.face) wallRun(g, 'x', sa - tw / 2, o.u0, o.u1, tw, F, Hp, front);
   wallRun(g, 'x', sb + tw / 2, o.u0, o.u1, tw, F, Hp, back);
   wallRun(g, 'y', ua - tw / 2, sa, sb, tw, F, Hp, endL);
   wallRun(g, 'y', ub + tw / 2, sa, sb, tw, F, Hp, endR);
@@ -317,14 +361,17 @@ function building(g, G, yard) {
   // Roof slab in bays (as it is poured), the coping on the parapet
   const nu = Math.max(1, Math.ceil((ub - ua) / 5)), ns = Math.max(1, Math.ceil((sb - sa) / 5));
   for (let i = 0; i < nu; i++) for (let j = 0; j < ns; j++) lid(g.box(ua + (ub - ua) * (i + 0.5) / nu, sa + (sb - sa) * (j + 0.5) / ns, Hr - slab, (ub - ua) / nu, (sb - sa) / ns, slab, 'roof'));
-  for (const [u, v, du, dv] of [[(o.u0 + o.u1) / 2, o.s0 + tw / 2, o.u1 - o.u0, tw + 0.06], [(o.u0 + o.u1) / 2, o.s1 - tw / 2, o.u1 - o.u0, tw + 0.06], [o.u0 + tw / 2, (sa + sb) / 2, tw + 0.06, sb - sa], [o.u1 - tw / 2, (sa + sb) / 2, tw + 0.06, sb - sa]]) lid(g.box(u, v, Hp, du, dv, 0.06, 'conc'));
+  for (const [u, v, du, dv] of [...(G.face ? [] : [[(o.u0 + o.u1) / 2, o.s0 + tw / 2, o.u1 - o.u0, tw + 0.06]]), [(o.u0 + o.u1) / 2, o.s1 - tw / 2, o.u1 - o.u0, tw + 0.06], [o.u0 + tw / 2, (sa + sb) / 2, tw + 0.06, sb - sa], [o.u1 - tw / 2, (sa + sb) / 2, tw + 0.06, sb - sa]]) lid(g.box(u, v, Hp, du, dv, 0.06, 'conc'));
   // Steps at the doors
+  if (G.base) { if (endL.length) stairs(g, o.u0, -1, aisleMid, F, o); if (endR.some(q => q.type === 'door')) stairs(g, o.u1, 1, aisleMid, F, o); }
+  else {
   for (const q of endL) g.box(o.u0 - 0.5, (q.a + q.b) / 2, 0.1, 1.0, q.b - q.a + 0.4, 0.1, 'conc');
   for (const q of endR.filter(q => q.type === 'door')) g.box(o.u1 + 0.5, (q.a + q.b) / 2, 0.1, 1.0, q.b - q.a + 0.4, 0.1, 'conc');
   for (const q of front.filter(q => q.type === 'door')) g.box((q.a + q.b) / 2, o.s0 - 0.5, 0.1, q.b - q.a + 0.4, 1.0, 0.1, 'conc');
+  }
   // Earth bar round the room at skirting height, lights in rows over the aisle (3D only)
   const dt = new Detail(g), zE = F + 0.3;
-  for (const [u0, u1, s] of [[ua, ub, sa + 0.03], [ua, ub, sb - 0.03]]) dt.box((u0 + u1) / 2, s, zE, u1 - u0, 0.006, 0.05, 'cu');
+  for (const [u0, u1, s] of [...(G.face ? [] : [[ua, ub, sa + 0.03]]), [ua, ub, sb - 0.03]]) dt.box((u0 + u1) / 2, s, zE, u1 - u0, 0.006, 0.05, 'cu');
   for (const [u, s0, s1] of [[ua + 0.03, sa, sb], [ub - 0.03, sa, sb]]) dt.box(u, (s0 + s1) / 2, zE, 0.006, s1 - s0, 0.05, 'cu');
   for (let u = ua + 1.5; u < ub - 1; u += 3) lid(dt.box(u, aisleMid, Hr - slab - 0.08, 1.25, 0.18, 0.08, 'sign'));
   // An overhead travelling crane in a high-voltage hall: rails on the long walls, the bridge
@@ -339,6 +386,45 @@ function building(g, G, yard) {
   }
   // The plan cut: the room's name in its aisle is the yard's title
   return { endL, endR, front, back };
+}
+
+/* The cable room under a gas-insulated hall: its walls and doors at ground level, the hall's floor
+   over it with the slot the cables come up by, and at one end the hatch the bays are lifted in by. */
+function cableRoom(g, G) {
+  const { tw, F, trench: T } = G, { u0: ua, u1: ub, s0: sa, s1: sb } = G.inner, o = G.outer, z0 = T.z, t = 0.25;
+  g.box((o.u0 + o.u1) / 2, (o.s0 + o.s1) / 2, 0, o.u1 - o.u0, o.s1 - o.s0, z0, 'conc').noPlan = 1;
+  const free = T.u0 - ua - 1.2, hs0 = Math.max(sa + 0.4, 0.25 * G.D), H = free > 2.4 && !G.joinL ? { u0: ua + 0.3, u1: ua + 0.3 + Math.min(4.95, free), s0: hs0, s1: Math.min(sb - 0.4, hs0 + 4.3) } : null;
+  const flr = (u0, u1, s0, s1) => { if (u1 - u0 > 0.01 && s1 - s0 > 0.01) g.box((u0 + u1) / 2, (s0 + s1) / 2, F - t, u1 - u0, s1 - s0, t, 'conc'); };
+  flr(T.u0, T.u1, o.s0, T.s0); flr(T.u0, T.u1, T.s1, o.s1); flr(T.u1, o.u1, o.s0, o.s1);
+  if (H) {
+    flr(o.u0, T.u0, o.s0, H.s0); flr(o.u0, T.u0, H.s1, o.s1); flr(o.u0, H.u0, H.s0, H.s1); flr(H.u1, T.u0, H.s0, H.s1);
+    // Its guard rails, taken out when something is lifted
+    for (const z of [0.55, 1.1]) for (const [a, b] of [[[H.u0, H.s0], [H.u1, H.s0]], [[H.u1, H.s0], [H.u1, H.s1]], [[H.u1, H.s1], [H.u0, H.s1]], [[H.u0, H.s1], [H.u0, H.s0]]]) g.cylAx([a[0], a[1], F + z], [b[0], b[1], F + z], 0.02, 'warn').noPlan = z < 1 ? 1 : undefined;
+    for (const [u, s] of [[H.u0, H.s0], [H.u1, H.s0], [H.u1, H.s1], [H.u0, H.s1]]) g.cyl(u, s, F, 0.025, 1.1, 'warn').noPlan = 1;
+  } else flr(o.u0, T.u0, o.s0, o.s1);
+  // The walls: a door the bays come in by under the hatch, and one out at the far end
+  const w = Math.min(3.6, sb - sa - 1), mid = H ? (H.s0 + H.s1) / 2 : (sa + sb) / 2, big = Math.max(sa + 0.2, Math.min(sb - 0.2 - w, mid - w / 2)), head = Math.min(F - t - 0.2, z0 + 3.4);
+  wallRun(g, 'x', sa - tw / 2, o.u0, o.u1, tw, z0, F, []);
+  wallRun(g, 'x', sb + tw / 2, o.u0, o.u1, tw, z0, F, []);
+  wallRun(g, 'y', ua - tw / 2, sa, sb, tw, z0, F, G.joinL ? [] : [{ a: big, b: big + w, type: 'door', head, leaves: 2, side: -1 }]);
+  wallRun(g, 'y', ub + tw / 2, sa, sb, tw, z0, F, G.joinR ? [] : [{ a: sb - 1.6, b: sb - 0.6, type: 'door', head: z0 + 2.1, side: 1, hinge: 'a' }]);
+}
+// A steel escape stair down an end wall at u, from the door in it at s = sm: a landing and a flight
+function stairs(g, u, dir, sm, F, o) {
+  const w = 1.1, uc = u + dir * (0.05 + w / 2), n = Math.max(2, Math.round(F / 0.18)), go = 0.25, rise = F / n, s0 = sm + 0.7, run = (n - 1) * go;
+  const dt = new Detail(g), np = q => { if (q) q.noPlan = 1; return q; };
+  g.box(uc, sm, F - 0.06, w, 1.4, 0.06, 'galv');
+  for (let i = 1; i < n; i++) g.box(uc, s0 + (i - 0.5) * go, F - i * rise - 0.04, w, go - 0.02, 0.04, 'galv');
+  for (const e of [-1, 1]) {
+    const x = uc + e * w / 2;
+    np(g.tube([[x, s0, F - 0.1], [x, s0 + run, rise - 0.05]], 0.05, 'galv'));
+    if (e === dir) {
+      for (const h of [0.55, 1.05]) np(g.tube([[x, sm - 0.7, F + h], [x, s0, F + h], [x, s0 + run, rise + h]], 0.02, 'galv'));
+      for (let k = 0; k <= 4; k++) np(dt.cylAx([x, s0 + run * k / 4, F - (F - rise) * k / 4], [x, s0 + run * k / 4, F - (F - rise) * k / 4 + 1.05], 0.02, 'galv'));
+    }
+    for (const s of [sm - 0.6, s0]) np(g.box(x, s, 0, 0.1, 0.1, F - 0.06, 'galv'));
+  }
+  g.box(uc, s0 + run + 0.4, 0, w + 0.3, 0.9, 0.12, 'conc');
 }
 
 /* ---- Panels ------------------------------------------------------------------------------ */
@@ -552,28 +638,37 @@ function hvGisBay(g, p, G, own, bus) {
   const X = x => p.uc + x, dt = new Detail(g);
   const mk = (q, o) => { if (q && o) q.o = o; return q; };
   const np = q => { if (q) q.noPlan = 1; return q; };
-  const sCB = 0.38 * D, sBus = 0.62 * D, sCE = 0.86 * D, rM = Math.min(0.3, w * 0.36) * Math.max(1, k), zBus = F + 2.25 * k;
-  // Local control cubicle at the front
-  np(g.box(X(0), 0.3, F, w - 0.08, 0.6, 2.2, 'paint'));
-  const fc = face(g, [X(0), -0.005, 0], [0, -1, 0]);
-  fc.panel(0, F + 1.2, w * 0.6, 0.6, 0, 0.004, 'paintd');
-  fc.panel(0, F + 1.65, w * 0.3, 0.12, 0, 0.004, 'glass');
-  for (const [z, m] of [[F + 1.0, 'indC'], [F + 0.9, 'indO']]) fc.panel(-w * 0.2, z, 0.05, 0.05, 0, 0.012, m);
+  const sCB = G.at.cb, sBus = G.at.bus, sCE = G.at.ce, rM = Math.min(0.3, w * 0.36) * Math.max(1, k), front = G.front;
+  // Its busbars, by their row; the riser of two sections has one from each
+  const tubes = p.buses.map(id => { const u = G.busRow(id); return Object.assign({ id, i: u }, busTube(G, u, sp)); });
+  const zl = front ? F + 1.27 * k : F + 0.6 * k;                                   // the way back from the breaker
+  // Local control cubicle at the front (over the busbars, where they lie there)
+  const zc = front ? F + (0.45 + 0.5 * (Math.max(1, G.rows.length) - 1) + 0.3) * k : F, hc = front ? Math.max(1.0, F + 2.2 * k - zc) : 2.2;
+  np(g.box(X(0), 0.3, zc, w - 0.08, 0.6, hc, 'paint'));
+  const fc = face(g, [X(0), -0.005, 0], [0, -1, 0]), zf = front ? zc - F - 0.75 : 0;
+  fc.panel(0, F + 1.2 + zf, w * 0.6, front ? 0.3 : 0.6, 0, 0.004, 'paintd');
+  fc.panel(0, F + 1.65 + zf, w * 0.3, 0.12, 0, 0.004, 'glass');
+  for (const [z, m] of [[F + 1.0, 'indC'], [F + 0.9, 'indO']]) fc.panel(-w * 0.2, z + zf, 0.05, 0.05, 0, 0.012, m);
   // Support frame
-  for (const s of [sCB, sCE]) np(g.box(X(0), s, F, w - 0.1, 0.12, 0.35 * k, 'galv'));
+  for (const s of front && bus ? [sBus, sCB, ...(p.role === 'cpl' || p.role === 'vt' ? [] : [sCE])] : [sCB, sCE]) np(g.box(X(0), s, F, w - 0.1, 0.12, s === sBus ? 0.2 * k : 0.35 * k, 'galv'));
   // (the back one on posts from the floor of the cable basement, which is open under it)
-  for (const x of [-1, 1]) np(g.box(X(x * (w / 2 - 0.12)), sCE, G.trench.z, 0.1, 0.1, F - G.trench.z, 'galv'));
+  if (!G.base) for (const x of [-1, 1]) np(g.box(X(x * (w / 2 - 0.12)), sCE, G.trench.z, 0.1, 0.1, F - G.trench.z, 'galv'));
   // Breaker: a vertical tank with its spring mechanism in front
   const cb = own('cb');
   if (cb || p.part === 'bt') {
     mk(np(g.cyl(X(0), sCB, F + 0.35 * k, rM, 1.75 * k, 'alu')), cb);
-    mk(np(g.box(X(0), sCB - rM - 0.25, F + 0.5 * k, Math.min(0.6, w - 0.1), 0.45, 1.0 * k, 'paintd')), cb);
+    mk(np(front ? g.box(X(0), sCB, F + 2.1 * k, Math.min(0.7, w - 0.1), 0.6, 0.3 * k, 'paintd') : g.box(X(0), sCB - rM - 0.25, F + 0.5 * k, Math.min(0.6, w - 0.1), 0.45, 1.0 * k, 'paintd')), cb);
     if (own('ct')) mk(np(g.ring(X(0), sCB, F + 0.55 * k, rM + 0.03, 0.06, 'alu')), own('ct'));
     if (own('ct')) mk(np(g.cyl(X(0), sCB, F + 0.42 * k, rM + 0.06, 0.28 * k, 'alu')), own('ct'));
   }
   // Disconnector and earthing switch module between the breaker and the busbar
-  const ds = own('ds') || own('es');
-  if (bus) {
+  const ds = own('ds') || own('es'), dsOf = id => own('ds', id) || ds;
+  if (front) {
+    // (one from each busbar straight into the breaker's side, one over the other; none on a busbar's own VT)
+    if (p.part !== 'riser' && p.role !== 'vt') for (const v of tubes) mk(np(g.cylAx([X(0), sBus + v.r, v.z], [X(0), sCB - rM * 0.9, v.z], v.r * 0.8, 'alu')), dsOf(v.id));
+  } else if (bus) {
+    const zBus = tubes[0].z;
+    for (const v of tubes.slice(1)) mk(np(g.cylAx([X(0), sCB + rM * 0.8, v.z], [X(0), sBus - v.r * 0.6, v.z], v.r * 0.7, 'alu')), dsOf(v.id));
     mk(np(g.cylAx([X(0), sCB, F + 2.1 * k], [X(0), sBus - rM * 0.6, zBus], rM * 0.75, 'alu')), ds);
     mk(np(g.cyl(X(0), sCB, F + 2.1 * k, rM * 0.8, 0.25 * k, 'alu')), ds);
     mk(dt.box(X(0), sCB, F + 2.35 * k, 0.25, 0.25, 0.15, 'paintd'), ds);              // its motor drive
@@ -582,10 +677,10 @@ function hvGisBay(g, p, G, own, bus) {
   const out = { cables: [] }, nc = p.nc || 1;
   const lower = !p.duct && (p.role === 'inc' || p.role === 'txf' || p.role === 'fdr' || (p.role === 'spare' && own('cse')));
   if (lower) {
-    np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(0), sCE, F + 0.6 * k], rM * 0.7, 'alu'));
-    mk(np(g.cyl(X(0), sCE, F + 0.0, rM * 0.85, 1.05 * k, 'alu')), own('cse'));
+    np(g.cylAx([X(0), sCB + rM * 0.8, zl], [X(0), sCE, zl], rM * 0.7, 'alu'));
+    mk(np(g.cyl(X(0), sCE, F + 0.0, rM * 0.85, (front ? 1.55 : 1.05) * k, 'alu')), own('cse'));
     if (own('es')) mk(np(g.cylAx([X(0), sCE, F + 0.85 * k], [X(0), sCE + rM + 0.25, F + 0.85 * k], 0.09, 'alu')), own('es'));
-    if (own('vt')) mk(np(g.cyl(X(0), sCE, F + 1.05 * k, rM * 0.9, 0.75 * k, 'alu')), own('vt'));
+    if (own('vt')) mk(np(g.cyl(X(0), sCE, F + (front ? 1.55 : 1.05) * k, rM * 0.9, 0.75 * k, 'alu')), own('vt'));
     if (own('sa')) mk(np(g.cylAx([X(0), sCE - rM, F + 0.35 * k], [X(0), sCE - rM - 0.45, F + 0.35 * k], 0.14, 'alu')), own('sa'));
     for (let i = 0; i < 3; i++) for (let j = 0; j < nc; j++) out.cables.push({ k: i, at: [X((i - 1) * 0.16), sCE + (j - (nc - 1) / 2) * 0.12, F] });
   }
@@ -599,17 +694,39 @@ function hvGisBay(g, p, G, own, bus) {
     if (own('sa')) mk(np(g.cylAx([X(0), sCE - rE + 0.05, F + 1.1 * k], [X(0), sCE - rE - 0.4, F + 1.1 * k], 0.14, 'alu')), own('sa'));
     out.riser = { x: X(0), s: sCE, z: F + 1.3 * k, r: rE };
   }
-  if (p.part === 'bt' || p.part === 'riser') np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(p.part === 'bt' ? w : -w), sCB + rM * 0.8, F + 0.6 * k], rM * 0.6, 'alu'));
-  if (p.role === 'vt' && own('vt')) mk(np(g.cyl(X(0), sBus, zBus + rM, rM * 0.9, 0.8 * k, 'alu')), own('vt'));
-  if (p.part === 'riser' && own('ds')) mk(np(g.cyl(X(0), sCB, F + 0.6 * k, rM * 0.7, 1.5 * k, 'alu')), own('ds'));
+  if (front || G.rows.length > 1 ? p.part === 'bt' : 0) {
+    // The tie: from the breaker back to the cable ends' line, across to the riser's bay and forward to
+    // its busbar; the ties of two busbars one over the other
+    const R = p.riser, z = zl + (p.nth || 0) * rM * 1.3, r = rM * 0.6, v = busTube(G, G.busRow(R.buses[p.nth || 0] || R.bus), sp), rp = 0.7 * v.r;
+    np(g.cylAx([X(0), sCB + rM * 0.8, z], [X(0), sCE + r, z], r, 'alu'));
+    np(g.cylAx([X(0), sCE, z], [R.uc, sCE, z], r, 'alu'));
+    np(g.cylAx([R.uc, sCE + r, z], [R.uc, sCB, z], r, 'alu'));
+    mk(np(g.cylAx([R.uc, sCB, Math.min(z, v.z) - rp], [R.uc, sCB, Math.max(z, v.z) + rp], rp * 1.1, 'alu')), own('ds', R.buses[p.nth || 0]));
+    mk(np(g.cylAx([R.uc, sCB, v.z], [R.uc, sBus, v.z], rp, 'alu')), own('ds', R.buses[p.nth || 0]));
+  } else if (p.part && !front && G.rows.length < 2) {
+    const to = p.part === 'bt' ? p.riser.uc - p.uc : p.tie.uc - p.uc;
+    np(g.cylAx([X(0), sCB + rM * 0.8, F + 0.6 * k], [X(to), sCB + rM * 0.8, F + 0.6 * k], rM * 0.6, 'alu'));
+  }
+  if (p.role === 'vt' && own('vt')) for (const v of tubes) mk(np(front ? g.cylAx([X(0), sBus + v.r, v.z], [X(0), sBus + v.r + 0.9 * k, v.z], v.r * 0.95, 'alu') : g.cyl(X(0), sBus, v.z + rM, rM * 0.9, 0.8 * k, 'alu')), own('vt'));
+  // (a coupler's breaker comes back to the other busbar beside itself)
+  if (p.role === 'cpl') np(g.cyl(X(0), sCB + rM * 1.9, F + 0.35 * k, rM * 0.7, 1.75 * k, 'alu'));
+  if (p.part === 'riser' && !front && G.rows.length < 2 && own('ds')) mk(np(g.cyl(X(0), sCB, F + 0.6 * k, rM * 0.7, 1.5 * k, 'alu')), own('ds'));
   // Plan: the bay's footprint, its modules as seen from above
   const ft = g.box(X(0), D / 2, F, w - 0.02, D, sp.H, 'paint'); ft.planOnly = 1;
+  // (in a hall with its busbars at the front: the breaker, the cable end and the busbars themselves)
+  if (front) {
+    if (p.part !== 'riser') g.ring(X(0), sCB, F + sp.H, rM, 0.02, 'sym').planOnly = 1;
+    if (lower || p.duct) g.ring(X(0), sCE, F + sp.H, rM * 0.85, 0.02, 'sym').planOnly = 1;
+    for (const x of [-1, 1]) g.tube([[X(x * rM * 0.7), sBus, F + sp.H], [X(x * rM * 0.7), p.part === 'riser' || p.part === 'bt' ? sCE : lower ? sCE : sCB, F + sp.H]], 0.004, 'sym').planOnly = 1;
+  }
   return out;
 }
 
 /* ---- The board --------------------------------------------------------------------------- */
 export function buildIndoor(S, d, yard, { busMap, between } = {}) {
   const G = lineup(d, yard), c = G.c, sf = safety(yard), Y = yard.rot * D2R, yx = xf([yard.x, yard.y, 0], Y);
+  G.busRow = id => Math.max(0, G.rows.indexOf((yard.buses.find(b => b.id === id) || {}).s));
+  for (const p of G.panels) if (p.riser) p.riser.tie = p;
   const inv = v => { const dx = v[0] - yard.x, dy = v[1] - yard.y, co = Math.cos(Y), si = Math.sin(Y); return [dx * co + dy * si, -dx * si + dy * co, v[2] || 0]; };
   const cols = yard.bays.filter(b => !b.inline).map(b => b.col);
   const yinfo = { id: yard.id, yard, c, sf, gr: colGrid(yard, c), buses: [], minC: cols.length ? Math.min(...cols) : 0, maxC: cols.length ? Math.max(...cols) : 0, indoor: G };
@@ -625,7 +742,7 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
   // Busbars: copper bars through the panels of their section
   const gear = G.gear, D = G.D;
   for (const bus of yard.buses) {
-    const ps = G.panels.filter(p => p.bus === bus.id);
+    const ps = G.panels.filter(p => p.buses.includes(bus.id));
     const u0 = ps.length ? Math.min(...ps.map(p => p.u0)) + 0.03 : 0, u1 = ps.length ? Math.max(...ps.map(p => p.u1)) - 0.03 : 0;
     const g = new Geo();
     let z = 0;
@@ -643,10 +760,11 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
         g.box((u0 + u1) / 2, sB, zB - 0.22 * kz, u1 - u0, 0.4, 0.44 * kz, 'steelw').noPlan = 1;    // the busbar tank
         [-1, 0, 1].forEach(i => g.cylAx([u0, sB + i * 0.1, zB], [u1, sB + i * 0.1, zB], 0.025, 'cu').noPlan = 1);
       } else {
-        const k = ps[0].sp.H / 2.9, rM = Math.min(0.3, ps[0].w * 0.36) * Math.max(1, k);
-        z = G.F + 2.25 * k;
-        g.cylAx([u0, 0.62 * D, z], [u1, 0.62 * D, z], rM, 'alu').noPlan = 1;
-        for (const p of ps) g.ring(p.u0, 0.62 * D, z, rM, 0.04, 'alu');
+        const v = busTube(G, G.busRow(bus.id), ps[0].sp), rM = v.r, sB = G.at.bus;
+        z = v.z;
+        const run = g.cylAx([u0, sB, z], [u1, sB, z], rM, 'alu');
+        if (!G.front) run.noPlan = 1;
+        for (const p of ps) g.ring(p.u0, sB, z, rM, 0.04, 'alu');
       }
     }
     put(g.p, bus.id, 'bus');
@@ -689,16 +807,17 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
     if (!ps.length) continue;
     const byType = {};
     for (const el of bay.eq) if (DEFS[el.type] && !byType[el.type]) byType[el.type] = el.id;
-    const own = t => byType[t] || (t === 'cb' && byType.cbdt) || null;
+    // (which: the busbar a disconnector is on, where a bay has one to each of two)
+    const own = (t, which) => (which && (bay.eq.find(e => e.type === t && e.bus === which) || {}).id) || byType[t] || (t === 'cb' && byType.cbdt) || null;
     const g = new Geo(), outs = [];
     for (const p of ps) {
       p.nc = nCab(bay);
       if (!p.part && ducts.has(bay.id)) p.duct = ducts.get(bay.id);
       const builder = gear === 'mc' ? mcPanel : G.hv ? hvGisBay : gisPanel;
-      const pOwn = t => {
-        if (p.part === 'bt') return t === 'ds' ? null : own(t);
+      const pOwn = (t, which) => {
+        if (p.part === 'bt') return t === 'ds' && !which ? null : own(t, which);
         if (p.part === 'riser') return t === 'ds' ? own('ds') : null;
-        return own(t);
+        return own(t, which);
       };
       outs.push(builder(g, p, G, pOwn, !!p.bus));
     }
@@ -746,17 +865,19 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
     const cables = [], conds = [];
     const cab = outs.flatMap(o => o.cables);
     if (cab.length) {
-      const T = G.trench, o = G.outer, zt = T.z + 0.2;
+      const T = G.trench, o = G.outer, zt = G.base ? -0.75 : T.z + 0.2;
       const tx = bay.feeds && S.items[bay.feeds.item], ends = tx && tx.item.type !== 'gab' && (tx.term[bay.feeds.w + 'Cable'] || tx.term[bay.feeds.w]);
       // (a cable run by hand from the panel's connection point, outside the back wall, takes over from there)
       const cse = byType.cse, gland = [], hand = !!cse && (d.wires || []).some(w => [w.a, w.b].some(e => e && e.o === cse && e.t === 'end'));
       const toTx = !hand && !!(ends && ends.length);
+      // (what it feeds stands in front of the building: out that way)
+      const ahead = toTx && !G.face && inv(ends[Math.min(ends.length - 1, 1)])[1] < o.s0;
       const gc = new Geo();
       const byK = [0, 1, 2].map(k => cab.filter(v => v.k === k));
       // (plant whose bushings stand in air: up in sealing ends of its own, and leads from those)
       const xk = byK.map(l => l.reduce((t, v) => t + v.at[0], 0) / (l.length || 1)), bare = toTx && between && (AIR.has(tx.item.type) || isTx(tx.item.type)) && !tx.term[bay.feeds.w + 'Cable'] && byK.every(l => l.length) && ends.length > 2;
       const go = bare && [yx([0, 1, 0]), yx([0, 0, 0])], Q = bare && sealingEnds(S, tx, bay.feeds.w, c, c.W);
-      const ways = bare && cableWays(xk.map(x => yx([x, o.s1 + 0.9, 0])), [go[0][0] - go[1][0], go[0][1] - go[1][1]], Q, between(), (a, b) => trenchRoute(d, a, b));
+      const ways = bare && cableWays(xk.map(x => yx([x, ahead ? o.s0 - 0.9 : o.s1 + 0.9, 0])), [go[0][0] - go[1][0], go[0][1] - go[1][1]].map(v => ahead ? -v : v), Q, between(), (a, b) => trenchRoute(d, a, b));
       if (ways) Q.put(bay.id, ways.straight);
       byK.forEach((list, k) => {
         if (!list.length) return;
@@ -764,12 +885,13 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
         for (const v of list) gc.tube(roundedRun([v.at, [v.at[0], v.at[1], zt + 0.1 + 0.06 * k], [x, v.at[1] + (toTx ? 0.1 : -0.1), zt + 0.06 * k]], 0.15), 0.022, 'cable').noPlan = 1;
         const s1 = list[0].at[1];
         let pts;
-        const sw = o.s1 + 0.9 + (k - 1) * 0.25;
+        const sw = ahead ? o.s0 - 0.9 + (k - 1) * 0.25 : o.s1 + 0.9 + (k - 1) * 0.25;
+        const wall = ahead ? [[x, T.s0 + 0.1, zt + 0.06 * k], [x, o.s0, -0.6]] : [[x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6]];
         gland.push(yx([x, sw, -0.9]));
         if (hand) pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9]];
         else if (ways) {
           const { j, line } = ways.list[k], E = Q.E[j];
-          pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9], ...line.map(q => inv([q[0], q[1], -0.9])), inv([E[0], E[1], -0.9]), inv([E[0], E[1], Q.z[j]])];
+          pts = [[x, s1, zt + 0.06 * k], ...wall, [x, sw, -0.9], ...line.map(q => inv([q[0], q[1], -0.9])), inv([E[0], E[1], -0.9]), inv([E[0], E[1], Q.z[j]])];
           const top = Q.top(j), L = arch(top, Q.bush[j]) || hang([top, Q.bush[j]], { zMin: sf.H, slack: 0.004, dmax: 1 }), n = bundleN(c.Um), r = c.cond / 2, g = new Geo();
           const tubes = n > 1 ? bundleParts(L, n, r, { t0: 0.5, t1: 0.5 }) : [{ k: 'tube', pts: L, r, m: 'cond', st: outside(r) }];
           conds.push({ pts: L, kind: 'run', k, local: L.map(inv), rigid: false, n, d: Math.round(2000 * r), d0: Math.round(2000 * r) });
@@ -779,7 +901,7 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
           // Out through the back wall into the power cable trench along it (the generator's
           // collector, 0.9 m off the wall), along it and out to the cable box below ground
           const E = inv(ends[Math.min(ends.length - 1, k)]);
-          pts = [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], [x, sw, -0.9], [E[0], sw, -0.9], E];
+          pts = [[x, s1, zt + 0.06 * k], ...wall, [x, sw, -0.9], [E[0], sw, -0.9], E];
           // Further than the transformers behind the building (an auxiliary transformer by the
           // control building): along the cable trenches, where the site has them
           if (Math.abs(E[1] - sw) > 8 || !isTx(tx.item.type)) {
@@ -788,10 +910,12 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
           }
         } else {
           // Out through the front wall under the aisle, straight on to the fence
-          const out0 = [x, o.s0 - 0.6 - 0.0, -0.9];
-          let sF = o.s0 - 3;
+          // (its own way: by the back wall where the cable ends stand by it, or another board fills the front)
+          const sg = G.face || G.front ? 1 : -1, s0 = sg > 0 ? o.s1 : o.s0;
+          const out0 = [x, s0 + sg * 0.6, -0.9];
+          let sF = s0 + sg * 3;
           if (fence) {
-            const A = yx([x, o.s0, 0]), Bp = yx([x, o.s0 - 400, 0]);
+            const A = yx([x, s0, 0]), Bp = yx([x, s0 + sg * 400, 0]);
             const hits = [];
             for (let i = 0; i < fence.length; i++) {
               const p = fence[i], q = fence[(i + 1) % fence.length];
@@ -800,16 +924,19 @@ export function buildIndoor(S, d, yard, { busMap, between } = {}) {
               const t1 = ((p[0] - A[0]) * (q[1] - p[1]) - (p[1] - A[1]) * (q[0] - p[0])) / den, t2 = ((p[0] - A[0]) * (Bp[1] - A[1]) - (p[1] - A[1]) * (Bp[0] - A[0])) / den;
               if (t1 > 0 && t2 >= 0 && t2 <= 1) hits.push(t1 * 400);
             }
-            if (hits.length) sF = o.s0 - Math.max(2, Math.min(...hits) - 1.0);
+            if (hits.length) sF = s0 + sg * Math.max(2, Math.min(...hits) - 1.0);
           }
-          pts = [[x, s1, zt + 0.06 * k], [x, T.s0 + 0.1, zt + 0.06 * k], [x, T.s0, -0.5], [x, o.s0, -0.5], out0, [x, Math.min(out0[1] - 0.5, sF), -0.9]];
+          pts = sg > 0 ? [[x, s1, zt + 0.06 * k], [x, T.s1 - 0.2, zt + 0.06 * k], [x, o.s1, -0.6], out0, [x, Math.max(out0[1] + 0.5, sF), -0.9]]
+            : [[x, s1, zt + 0.06 * k], [x, T.s0 + 0.1, zt + 0.06 * k], [x, T.s0, -0.5], [x, o.s0, -0.5], out0, [x, Math.min(out0[1] - 0.5, sF), -0.9]];
           // The duct under the aisle and the front wall
-          gc.cylAx([x, T.s0, -0.5], [x, o.s0 - 0.05, -0.5], 0.075, 'duct').noPlan = 1;
+          if (sg > 0) gc.cylAx([x, o.s1 - G.tw - 0.05, -0.6], [x, o.s1 + 0.05, -0.6], 0.075, 'duct').noPlan = 1;
+          else gc.cylAx([x, T.s0, -0.5], [x, o.s0 - 0.05, -0.5], 0.075, 'duct').noPlan = 1;
         }
         const run = roundedRun(pts, 0.6);
         const wp = run.map(yx);
         // The cable's own sleeve in the back wall
-        if (toTx || hand) gc.cylAx([x, o.s1 - G.tw - 0.05, -0.6], [x, o.s1 + 0.05, -0.6], 0.075, 'duct').noPlan = 1;
+        if (ahead) gc.cylAx([x, T.s0, -0.55], [x, o.s0 - 0.05, -0.55], 0.075, 'duct').noPlan = 1;
+        else if (toTx || hand) gc.cylAx([x, o.s1 - G.tw - 0.05, -0.6], [x, o.s1 + 0.05, -0.6], 0.075, 'duct').noPlan = 1;
         cables.push({ pts: wp, k, nc: list.length, to: hand ? 'hand' : toTx ? 'tx' : 'out' });
         S.prims.push(Object.assign({ k: 'tube', pts: wp, r: Math.min(0.06, 0.03 * Math.sqrt(list.length)), m: 'cable', o: bay.id, L: 'cond', ck: 'cable', yardId: yard.id }, toTx || hand ? {} : { out: 1 }));
       });

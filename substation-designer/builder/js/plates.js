@@ -19,6 +19,7 @@
    Nothing here touches the page until drawPic is called with a canvas, so the parts and the audits
    that run without a browser never load a font or a canvas. */
 
+import { isCoil, coilMass } from './parts/earthing-resistor.js';
 import { styleOf } from './drawstyle.js';
 import { words } from './drawwords.js';
 import { designations, eqTag } from './names.js';
@@ -408,6 +409,11 @@ function plate(X, q, R, t) {
     const M = zigMass(P);
     row('oilV', nf(X, M.oil) + ' L'); row('mTot', kg(X, M.kg));
     dia = { v: P.aux ? 'ZNyn11' : 'ZN' };
+  } else if (t === 'ner' && isCoil(P)) {
+    const Uph = P.un / Math.sqrt(3), M = coilMass(P);
+    top(nf(X, P.amps) + '/' + nf(X, P.un, 1)); row('std', stdOf(X, 'zig'));
+    row('Usys', nf(X, P.un, 1) + ' kV'); row('Uph', nf(X, Uph, 2) + ' kV'); row('In0', nf(X, P.amps) + ' A');
+    row('freq', hz + ' Hz'); row('cooling', 'ONAN'); row('oil', V(X, 'mineral')); row('oilV', nf(X, M.oil) + ' L'); row('mTot', kg(X, M.kg));
   } else if (t === 'ner') {
     const Uph = P.un / Math.sqrt(3), A = Uph * 1000 / (+P.ohm || 20);
     top(nf(X, P.ohm, 1) + '/' + nf(X, P.un, 1)); row('std', stdOf(X, 'ner'));

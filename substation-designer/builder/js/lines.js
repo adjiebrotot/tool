@@ -19,7 +19,7 @@
    shielding study (shield.js), the side elevations (sheet.js) and the design's extent. */
 
 import { DEFS, resolveParams } from './library.js';
-import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, downleadPath } from './geo.js';
+import { place, xf, Geo, hang, lerp, norm, sub, roundedRun, roundPole, downleadPath } from './geo.js';
 import { sdist } from './plot.js';
 import { bundleN, bundleParts, bundleClamp } from './parts/structures.js';
 import { dress } from './parts/leads.js';
@@ -193,8 +193,11 @@ export function gantryClamp(S, F, k, to) {
   const lead = R.lead && R.lead[k];
   if (lead && lead.defer) hangLead(S, R, k, R.toBay(b));
   else {
+    // (round the one column of a gantry that has one)
+    const lt = R.term[k].t, lp = R.toBay(pd), gx = R.el.x, { round, y: gy = 0 } = R.beam || {}, way = round ? roundPole([lt[0] - gx, lt[1] - gy], [lp[0] - gx, lp[1] - gy], round) : null;
     const jumper = Array.from({ length: 13 }, (_, i) => {
-      const a = i / 12, p = lerp(t, pd, a);
+      const a = i / 12, p = lerp(t, pd, a), w = way && way.along(a);
+      if (w) { const q = R.toWorld([w[0] + gx, w[1] + gy, 0]); p[0] = q[0]; p[1] = q[1]; }
       p[2] = t[2] + (pd[2] - t[2]) * a * a;
       if (R.rise) { const dz = pd[2] - t[2], s = Math.max(0, Math.min(dz, R.rise[k] * Math.hypot(pd[0] - t[0], pd[1] - t[1]))); p[2] = t[2] + s * a + (dz - s) * a * a; }   // (on from the slope of the conductor it carries, conductors.js riseOf)
       return p;
@@ -212,7 +215,7 @@ export function gantryClamp(S, F, k, to) {
 // down to the shunt equipment under it (the bay's), and the bay's record of them (conds).
 function hangLead(S, R, k, b) {
   const lead = R.lead[k], c = R.c, sf = R.sf, nb = bundleN(c.Um), r = c.cond / 2;
-  const L = downleadPath(b, lead.E, { gx: R.el.x, face: R.beam.face, zBot: R.beam.zBot, need: sf.N / 1000 + 0.1, zMin: sf.H / 1000 + 0.1, Um: c.Um });
+  const L = downleadPath(b, lead.E, { gx: R.el.x, face: R.beam.face, zBot: R.beam.zBot, need: sf.N / 1000 + 0.1, zMin: sf.H / 1000 + 0.1, Um: c.Um, round: R.beam.round, gy: R.beam.y });
   const bendPts = L ? L.bend : [b], hangPts = L ? L.hang.slice().reverse() : hang([lead.E, b], { slack: 0.004, dmax: 1 });
   const eq = new Geo(), cond = new Geo();
   if (L) for (const q of bundleParts(bendPts, nb, r, { t0: 0.6, t1: 0 })) eq.add({ ...q, phase: k });

@@ -622,11 +622,11 @@ export function gap(c, a, b) {
 /* A bus disconnector stands on the diagonal under its busbar, each pole's busbar side terminal
    right under its own phase (layout.js sets the poles out). Its centre (the middle pole) sits
    half a pole from the busbar's centre line, a pantograph right under it. */
-export function dsHalf(c, P) { return P && P.variant === 'pg' ? 0 : (lenOf(c, 'ds', P) - 0.9) / 2 + 0.34; }
+export function dsHalf(c, P) { return P && P.variant === 'pg' ? 0 : (lenOf(c, 'ds', P) - 0.9) / 2 + 0.34 + (c.busType === 'stacked' ? c.bp : 0); }
 // The busbar's own steel across the bay: portal legs (wire busbars) or support columns (tubular)
 function busSteel(c) {
   const { N } = Nof(c), cw = Math.min(1.2, 0.55 + 0.0014 * c.Um);
-  return { x: c.bp + (c.busType === 'tubular' ? 0.7 : Math.max(1.8, N + cw / 2 + 0.5)), cw, N };
+  return { x: c.busType === 'stacked' ? c.arm : c.busType === 'rack' ? c.bp : c.bp + (c.busType === 'tubular' ? 0.7 : Math.max(1.8, N + cw / 2 + 0.5)), cw, N };
 }
 /* From a busbar's centre line to the centre of the first equipment (length len) past it: clear
    of the diagonal disconnector's poles by the working clearance, and of the busbar's legs or
@@ -675,7 +675,7 @@ export function sectionRun(c, sf, dsType, busType, cbT, cut = true, more = 0) {
   /* Each section disconnector stands in from its end of the section, where the strung busbar is
      dead ended and its slack riser drops to the disconnector: far enough in that the riser keeps N
      phase to phase from the last bay's droppers on that side (0.8 m, up to N less 1.6 m). */
-  const end = R2(Math.max(0.8, R2(Np - 1.6), cut && busType === 'tubular' ? pastTube(c, sf) : 0) + more);
+  const end = R2(Math.max(0.8, R2(Np - 1.6), cut && (busType === 'tubular' || busType === 'rack') ? pastTube(c, sf) : 0) + more);
   const span = Math.ceil((dsLen(c, variant) + 2 * end + 2 * pitch) / c.W);
   const L = span * c.W, ql = dsLen(c, variant), P = () => variant !== dsType ? { variant } : {};
   return { span, variant, list: [
@@ -691,7 +691,7 @@ export function sectionRun(c, sf, dsType, busType, cbT, cut = true, more = 0) {
    clearance on (gap). x from the busbar's end; list as for run, its bus disconnector first. */
 export function endGap(c, sf, busType) {
   const N = sf.N / 1000, base = Math.max(0.8, R2(sf.Npp / 1000 - 1.6));
-  if (busType !== 'tubular') return R2(base + 0.4);
+  if (busType !== 'tubular' && busType !== 'rack') return R2(base + 0.4);
   // (the tube runs on past the last column and its last support stands set in from its end, as at
   // a bus section: layout.js tubeFreeEnd)
   const t = tubeFreeEnd(c, sf);
@@ -976,7 +976,7 @@ function buildBays(ctx) {
 /* High-level spans cross a busbar: keep the phase to phase clearance over its conductors and N
    over its portals, with the sag of a span of length L. */
 export function raiseSpan(y, c, sf, L) {
-  const strung = y.busType !== 'tubular';
+  const strung = y.busType !== 'tubular' && y.busType !== 'rack';
   const need = Math.max(c.busZ + sf.Npp / 1000, (strung ? c.busZ + 1.9 + 0.3 : c.busZ + 0.2) + sf.N / 1000) + 0.03 * L + 0.55 + 0.5;
   if (need > c.spanZ) { y.fig.spanZ = Math.ceil(need * 2) / 2; c.spanZ = y.fig.spanZ; }
 }

@@ -32,6 +32,7 @@
                                              end    its dead ends, external: overhead line, conductor
                                              peak0, peak1  external: shield wire
      busbar                                  u      anywhere along it: conductor, tube
+     span strung to a gantry                 u      anywhere along it: conductor, tube (o: the gantry)
      busbar and span portals                 p0a..  their peaks: shield wire
      switchboard panel                       end    its cable out of the building, external: HV and MV cable
      phase-shifting transformer              hv, lv its source and load side, at one voltage, and n: as
@@ -124,6 +125,10 @@ export function alongBus(B, p) {
   }
   return Object.assign(best, { L: run });
 }
+/* What a conductor can be joined to anywhere along it: the busbars, and the strung spans that end on
+   a gantry (named by the gantry they end on). */
+const linesOf = S => (S ? [...Object.values(S.buses || {}), ...Object.values(S.spans || {})] : []);
+const lineAt = (S, id) => (S.buses && S.buses[id]) || (S.spans && S.spans[id]);
 // (a switchboard's busbars run inside its panels: nothing is joined to them outside)
 export const bareBus = B => !!(B.phases && B.phases.length && B.phases[0].length > 1);
 function onBus(B, u) {
@@ -300,7 +305,7 @@ function itemPoints(R, add) {
 // The connection point an end names, laid out as it stands now; null when what it was on is gone
 export function pointOf(S, ref) {
   if (!S || !ref || !ref.o) return null;
-  const B = ref.t === 'u' && S.buses && S.buses[ref.o];
+  const B = ref.t === 'u' && lineAt(S, ref.o);
   if (B && !bareBus(B)) return null;
   if (B) {
     const q = onBus(B, ref.u || 0);
@@ -310,7 +315,7 @@ export function pointOf(S, ref) {
   return cache.get(S).by.get(ref.o + ':' + ref.t) || null;
 }
 // The busbars conductors can be joined to, each as the point at its start
-export const busPoints = S => Object.values((S && S.buses) || {}).filter(bareBus).map(B => pointOf(S, { o: B.id, t: 'u', u: 0 }));
+export const busPoints = S => linesOf(S).filter(bareBus).map(B => pointOf(S, { o: B.id, t: 'u', u: 0 }));
 
 export const accepts = (p, kind) => p.takes.includes(kind) || p.also.includes(kind);
 
@@ -327,7 +332,7 @@ export function pointAt(S, m, r, kind = null, want = null) {
     const fits = ok(p), s = dd + (fits ? 0 : 1000);
     if (!best || s < best.s) best = Object.assign({ s, dd, fits }, p);
   }
-  if ((!best || !best.fits) && (!kind || BARE.includes(kind))) for (const B of Object.values((S && S.buses) || {})) {
+  if ((!best || !best.fits) && (!kind || BARE.includes(kind))) for (const B of linesOf(S)) {
     if (!bareBus(B)) continue;
     const h = alongBus(B, m), half = B.phases.length > 1 ? hyp(nearestOnBus(B, 0, h.q), h.q) : 0;
     if (h.dd > half + r) continue;

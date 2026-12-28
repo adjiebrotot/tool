@@ -6,7 +6,7 @@ import { DEFS, resolveParams } from './library.js';
 import { figs, allBays, feedsOf } from './model.js';
 import { groups3, tx3Dims } from './parts/three-winding-transformer.js';
 import { pstOutline } from './parts/phase-shifting-transformer.js';
-import { oilGeom, hvNeutral, lvNeutral, hvCable, lvCable } from './parts/power.js';
+import { oilGeom, hvNeutral, lvNeutral, hvCable, lvCable, bankGapOf } from './parts/power.js';
 
 const near = (a, kv) => Math.abs(a - kv) <= 0.15 * kv;
 export const isTx = t => t === 'tx' || t === 'tx3';
@@ -74,6 +74,8 @@ export const earthedBy = (type, P, kv) => (type === 'tx3' && kv > 0 && near(+P.m
    how long it stands along its row, which its fire separation is measured from */
 export function outlineOf(type, P) {
   if (type === 'pst') return pstOutline(P);
-  const G = oilGeom(type === 'tx3' ? tx3Dims(P) : { L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil });
+  const G = oilGeom(type === 'tx3' ? tx3Dims(P) : { L: P.L, W: P.W, H: P.H, radN: P.radN, bundM: P.bundM, oil: P.oil, ...(P.coolGap > 0 ? { radOne: P.coolAt === 'l' ? -1 : 1, bankGap: bankGapOf(P), mva: P.mva } : {}) });
+  // (the room it asks for either side is what its cooler bank's side takes)
+  if (G.bank) return Object.assign({}, G, { by: G.by + Math.abs(G.at), foot: 2 * (G.bank.y1 + 0.2) });
   return Object.assign({}, G, { foot: type === 'tx3' ? 2 * Math.max(P.L / 2 + G.radD + 0.5, G.cy + G.cr + 0.1) : P.L + 2 * G.radD + 1.0 });
 }

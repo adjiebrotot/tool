@@ -47,6 +47,11 @@ station with lines on every side on each switchgear combination) must build with
 `--part=0/4` to `3/4` run a quarter each, `--random=30` adds random forms for that many seconds
 (`--random=30,7` with a seed), and prints any that fails so it can be added to the list.
 
+[Real substations](real/README.md): seven rebuilt through the builder's own steps from public drawings and
+aerial views, each with its sources and what differs. `node substation-designer/_audit/real.mjs` (no browser)
+checks that every step is still taken and every piece stands where its source has it; run it after a change to the
+builder's steps (`edit.js`, `standalone.js`, `conductors.js`), the layout or a component.
+
 Run `node substation-designer/_audit/plot.mjs` (no browser) after any change to the Quick Builder, the
 site layout or the roads: it fits designs into twelve real substation outlines from OpenStreetMap
 (`plots.json`, © OpenStreetMap contributors, ODbL). The plots that suit their template must fit with no

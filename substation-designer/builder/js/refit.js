@@ -171,6 +171,8 @@ export function keepDiagonal(d, S0, S) {
   for (const [id, R0] of Object.entries(S0.els)) {
     const R = R0.stag && S.els[id];
     if (!R || R.stag || R.el.diag || !R.el.bus || R.el.type !== 'ds' || R.el.link || isEnd(R.bay) || R.bay.inline) continue;
+    // (back to back with another bay: it stands out from under the busbar, clear of that one's)
+    if (R.yard.bays.some(b => b !== R.bay && b.col === R.bay.col && E.backToBack(R.yard, b, R.bay.side))) continue;
     const f = findAny(d, id);
     if (f && f.el && !(R.defn.reachesBus && R.defn.reachesBus(R.P))) { f.el.diag = true; n++; }
   }
@@ -178,7 +180,7 @@ export function keepDiagonal(d, S0, S) {
 }
 
 // The width of a bay's column
-const wide = (y, b) => b.inline ? figs(y).W : isEnd(b) ? bayFigs(y, b).W : colGrid(y).w(b.col);
+const wide = (y, b) => b.inline ? (b.W > 0 ? b.W / (b.span || 1) : figs(y).W) : isEnd(b) ? bayFigs(y, b).W : colGrid(y).w(b.col);
 
 /* ---- What stands where ---------------------------------------------------------------------- */
 function movedOver(d, was) {

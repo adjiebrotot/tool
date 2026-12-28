@@ -28,6 +28,7 @@
    on top for its height. A drag previews the item as it would be and commits on release. A gate
    drags along the fence, round a corner onto the next side, or out of it. */
 
+import { createUnderlay } from './underlay.js';
 import { draw, viewsOf, warmView, ghostSvg, sldGhost, effSheet, elevOrigin } from '../sheet.js';
 import { styleOf, scaleText, sheetLabel } from '../drawstyle.js';
 import { layoutItem, layoutRoutes } from '../layout.js';
@@ -134,6 +135,7 @@ export function createStage(app, host) {
     const reuse = current(v) && !opts.force && !svg.querySelector('.is-drag');
     if (reuse) {
       if (opts.fit || turned) { sheetKey = keyOf(v); fit(true); } else commitCam(true);
+      tracing.draw();
       mark();
       drawPorts();
       if (route) drawRoute();
@@ -172,6 +174,7 @@ export function createStage(app, host) {
     if (!cam || opts.fit || (key !== sheetKey && (prevKind !== map.kind || v !== 'plan' || !sheetKey.startsWith('plan')))) { sheetKey = key; fit(true); }
     else { sheetKey = key; commitCam(true); }
     if (route && map.kind !== 'plan') stopRoute();
+    tracing.draw();
     mark();
     drawPorts();
     if (route) drawRoute();
@@ -1497,6 +1500,9 @@ export function createStage(app, host) {
     land(() => app.dropPart(part, at), () => { sldPreview(null); ghost(''); });
   });
 
+  /* ---- A picture under the plan ---- */
+  const tracing = createUnderlay(app, { host, toModel, map: () => map, svg: () => svg });
+
   /* ---- Drawing on the sheets ---- */
   const wiring = createWiring(app, { host, toModel, tipAt, ghost, sldPreview, coarse: COARSE, stopTools: () => { draft.stop(); stopRoute(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
   const draft = createDraft(app, { host, toModel, toPaper, tipAt, ghost, viewId, stopRoute: () => { stopRoute(); wiring.stop(); }, handles: () => { if (svg && cam) drawHandles(); }, get map() { return map; }, get zoom() { return cam ? cam.z : 1; } });
@@ -1504,7 +1510,7 @@ export function createStage(app, host) {
   new ResizeObserver(() => { if (cam && !host.hidden) commitCam(); }).observe(host);
 
   return {
-    render, current, lookAgain, prepare, freshen, hold: on => { held = on; }, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
+    under: tracing, render, current, lookAgain, prepare, freshen, hold: on => { held = on; }, busy: () => !!(gest || dropEv), fit: () => fit(), mark, insets, startRoute, stopRoute: () => { stopRoute(); wiring.stop(); }, draft, wiring, viewId,
     // Esc: the box open by the pointer, a point set, then the tool itself
     toolEsc: () => draft.esc() || routeEsc() || wiring.esc(),
     centre: () => map && cam ? map.toModel(cam.cx, cam.cy) : null,

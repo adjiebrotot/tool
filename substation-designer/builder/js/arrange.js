@@ -162,7 +162,7 @@ function respace(y, bay, exact) {
   const mod = ties.some(e => e.type === 'hyb') ? standard(y, bay) : null;
   if (exact) {
     for (const e of ties) set(e, mod ? mod.get(e) : busAt(e) + dsHalf(c, e.P));
-    for (const e of bay.eq) if (e.bus && e.link) set(e, busAt(e));
+    for (const e of bay.eq) if (e.bus && e.link) set(e, busAt(e) + (c.busType === 'stacked' && e.type === 'ds' ? dsHalf(c, e.P) : 0));
   }
   const main = bay.eq.filter(e => !e.bus && !e.link).sort((a, b) => a.x - b.x);
   if (!main.length) return moved;

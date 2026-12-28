@@ -30,6 +30,8 @@ import { applyGrip } from './grips.js';
 import * as OL from './outline.js';
 import * as PM from './perimeter.js';
 import { createStage, PART_MIME, dragging } from './ui/stage.js';
+import { isPicture } from './ui/underlay.js';
+import { withPicture } from './underlay.js';
 import { limits } from './ui/fields.js';
 import { createPalette } from './ui/palette.js';
 import { createDrawPanel } from './ui/drawpanel.js';
@@ -486,7 +488,7 @@ function showAlert(t) { const a = $('sdbAlert'); a.textContent = t; }
 function emptyMsg() {
   const m = $('sdbCanvasMsg');
   if (app.view === '3d') return;
-  const empty = PM.isEmpty(app.d);
+  const empty = PM.isEmpty(app.d) && !(app.view === 'plan' && app.d.under);   // (a picture to trace over is a start)
   m.hidden = !empty;
   const k = app.view === 'sld' ? 'sld' : 'plan';
   if (empty && m.dataset.empty !== k) {
@@ -754,6 +756,7 @@ function planSl(part, t) {
 }
 app.addBus = function (yardId) {
   const y = yardId ? app.d.yards.find(v => v.id === yardId) : selYard();
+  if (y && y.indoor && y.buses.length && !E.canPair(y)) { toast(SL.ONE_BUS, 'warn'); return; }
   const id = app.commit('Add a busbar', d => { const yy = y ? d.yards.find(v => v.id === y.id) : ensureYard(d); return E.addBus(d, yy.id); }, { grow: true, pick: true });
   if (id) { app.select(id); if (app.grown) toast('The land grew to ' + app.grown + ' to fit it.'); }
 };
@@ -797,6 +800,8 @@ app.addItem = function (type, at) {
 };
 // The side of a diameter a new circuit goes on: a transformer past bus 2 and a line past bus 1, where free
 const sideOn = (y, bay, type) => { const o = E.openSides(y, bay), w = type === 'tx' ? 'B' : 'A'; return o.includes(w) ? w : o[0] || null; };
+// The busbar a bus section cuts where a yard has more than one: the one selected, else its first
+const cutOf = y => (y.buses.find(u => u.id === app.sel) || y.buses[0] || {}).id;
 app.addPart = function (part) {
   if (app.view === 'sld') { if (part.kind === 'wire') app.startWire(part.type); else sldAdd(part); return; }
   if (!(part.kind === 'item' && DEFS[part.type].route)) stage.stopRoute();
@@ -809,6 +814,11 @@ app.addPart = function (part) {
   }
   if (part.kind === 'bay' && part.type === 'vt' && !(selYard() || {}).indoor) toast('A busbar VT panel goes on a switchboard. Select one first.', 'warn');
   else if (part.kind === 'board') app.addBoard(app.view === 'plan' && stage.map ? stage.centre() : null);
+  else if (part.kind === 'bay' && part.section && selYard() && !E.singleBus(selYard())) {
+    // (of several busbars, the one selected or the first, past the bay selected or the last)
+    const y = selYard(), at = sb && y.bays.includes(sb) && !sb.inline ? sb.col + 1 : Math.max(-1, ...y.bays.map(b => b.col + (b.inline ? (b.span || 1) - 1 : 0))) + 1;
+    if (E.canCut(y)) app.addBay('coupler', y.id, { insert: at, cut: cutOf(y) }); else toast(SL.NO_CUT, 'warn');
+  }
   else if (part.kind === 'bay') app.addBay(part.type);
   else if (part.kind === 'bus') app.addBus();
   else if (part.kind === 'yard') app.addYard();
@@ -952,7 +962,9 @@ function dropTarget(part, at) {
   if (part.type === 'vt' && !(y && y.indoor)) return { warn: 'A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.' };
   // A coupler on a single busbar is a bus section: it cuts the busbar at the column it is dropped at
   if (y && spot && (part.type === 'coupler' || part.section) && E.singleBus(y)) return { yard: y, spot: { insert: spot.col } };
-  if (part.section) return { warn: 'A bus section cuts a single busbar. Two busbars are joined by a bus coupler.' };
+  // (of several busbars, the one it is dropped on or nearest to)
+  if (y && spot && part.section && E.canCut(y) && y.buses.length) return { yard: y, spot: { insert: spot.col, cut: y.buses.slice().sort((a, b) => Math.abs(a.s - spot.s) - Math.abs(b.s - spot.s))[0].id } };
+  if (part.section) return { warn: SL.NO_CUT };
   return { yard: y, spot: spot ? Object.assign({ col: spot.col, side: spot.side }, spot.end ? { end: spot.end } : {}) : {} };
 }
 // A conductor dropped from the parts list starts at the connection point it is let go on
@@ -1102,14 +1114,14 @@ function sldAdd(part) {
   let t;
   if (part.kind === 'yard' || part.kind === 'board') t = { kind: part.kind };
   else if (part.kind === 'bus') {
-    if (y && y.indoor) { toast('A switchboard has one busbar, sectioned by its bus section panels.', 'warn'); return; }
+    if (y && y.indoor && y.buses.length && !E.canPair(y)) { toast(SL.ONE_BUS, 'warn'); return; }
     t = { kind: 'bus', yard: y ? y.id : null };
   } else if (part.kind === 'bay') {
     if (part.type === 'vt' && !(y && y.indoor)) { toast('A busbar VT panel goes on a switchboard. Outdoors, put a VT into a bay.', 'warn'); return; }
-    if (part.section && y && !E.singleBus(y)) { toast('A bus section cuts a single busbar. Two busbars are joined by a bus coupler.', 'warn'); return; }
+    if (part.section && y && !E.canCut(y)) { toast(SL.NO_CUT, 'warn'); return; }
     const open = bay && y && ['line', 'cable', 'tx'].includes(part.type) ? E.openSides(y, bay) : [];
     if (open.length) t = { kind: 'circuit', yard: y.id, bay: bay.id, side: open.includes('B') ? 'B' : 'A', type: part.type };
-    else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section };
+    else t = { kind: 'bay', yard: y ? y.id : null, type: part.type, insert: bay && y && y.bays.includes(bay) && !bay.inline ? bay.col + 1 : undefined, section: part.section, cut: part.section && y && !E.singleBus(y) ? cutOf(y) : undefined };
   } else if (part.kind === 'eq') {
     if (!bay) { toast('Select a bay first.', 'warn'); return; }
     const by = findAny(app.d, bay.id).yard, type = part.brk ? SL.breakerOf(by) : part.type;
@@ -1325,11 +1337,11 @@ app.moveBay = function (bayId, col, side) {
   else if (!ok) toast('That column holds a bus section.', 'warn');
 };
 // A bay stood across its busbar in a column, or in line with it at its start or its end (edit.js standBay)
-app.standBay = function (bayId, at) {
+app.standBay = function (bayId, at, bus) {
   const f = findAny(app.d, bayId);
   if (!f) return;
   let r = false;
-  app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } } }, { place: true, grow: true });
+  app.commit('Move ' + f.bay.name, d => { r = E.standBay(d, bayId, at, bus); if (r === true) { try { clearRoutes(d, new Set([bayId])); } catch (e) { console.error(e); } } }, { place: true, grow: true });
   if (r === 'taken') toast('A bay already stands at that end of the busbar. Move it first.', 'warn');
 };
 app.toast = (m, s) => toast(m, s);
@@ -1596,13 +1608,21 @@ $('sdbSave').addEventListener('click', () => {
   catch (e) { console.error(e); toast('The design could not be saved: ' + (e && e.message ? e.message : e), 'error'); }
 });
 $('sdbOpen').addEventListener('click', () => $('sdbOpenInput').click());
+// The picture to trace over (ui/underlay.js)
+app.pickPicture = () => $('sdbOpenInput').click();
+app.showPlan = () => { if (app.view !== 'plan') openView('plan'); };
+app.renderPanel = () => inspector.render();
+app.showDesign = () => { app.select(null); };
+app.tracePanel = () => stage.under.panel();
+app.say = (text, kind) => toast(text, kind);
 $('sdbOpenInput').addEventListener('change', e => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  if (isPicture(file)) { stage.under.open(file); return; }
   file.text().then(txt => {
     let obj;
-    try { obj = JSON.parse(txt); } catch (_) { toast('That file is not a design: it is not JSON.', 'error'); return; }
+    try { obj = JSON.parse(txt); } catch (_) { toast('That file is neither a design (JSON) nor a picture to trace.', 'error'); return; }
     if (!obj || !Array.isArray(obj.yards)) { toast('That file is not a Substation Designer design.', 'error'); return; }
     app.load(obj, 'Opened ' + file.name, { file: true });
   });
@@ -1705,7 +1725,7 @@ document.addEventListener('keydown', e => {
 if (window.Persist && typeof Persist.init === 'function') {
   try {
     persist = Persist.init(NS, {
-      extra: { save: () => ({ d: app.d, view: app.view, sec: app.sec, qb: app.qb }), restore: obj => { restored = obj; } },
+      extra: { save: () => ({ d: withPicture(app.d), view: app.view, sec: app.sec, qb: app.qb }), restore: obj => { restored = obj; } },
       onRestore: () => {},
       debounce: 600,
     });
@@ -1716,7 +1736,7 @@ if (restored && restored.d && typeof restored.d === 'object') {
   app.d = PM.settleWatch(normalise(restored.d), layout);
   app.qb = restored.qb && typeof restored.qb === 'object' ? restored.qb : null;
   app.sec = typeof restored.sec === 'string' ? restored.sec : '';
-  first = PM.isEmpty(app.d);
+  first = PM.isEmpty(app.d) && !app.d.under;
 }
 const v0 = restored && ['plan', 'sec', '3d', 'sld'].includes(restored.view) ? restored.view : 'plan';
 refresh({ fit: true, view: v0 === '3d' ? 'plan' : v0 });

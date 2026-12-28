@@ -92,7 +92,9 @@ def({
     // be reached live, it drops until the insulation base is 2.25 m and the live parts H over it.
     const N = clearanceN(c.Um, c.LI, c.SI, c.clr).pe, H = Math.max(N + 2250, 2500) / 1000;
     const zp = P.deck === 'live' ? Math.max(0.6, Math.min(z0 - 2.25, z0 + P.insH - H)) : Math.max(0.6, z0 - 1.3);
-    const hx = 0.8, xR = hx + back, xs = [-0.55, ...sets.map(i => 0.55 + i * dx)], strips = indiv ? ph.map(y => [y - 0.6, y + 0.6]) : [[yLo - 0.75, yHi + 0.75]];
+    const hx = 0.8, xR = hx + back, xs = [-0.55, ...sets.map(i => 0.55 + i * dx)], rack = !indiv && c.busType === 'rack' && ctx.W ? ctx.W / 2 - 0.1 : 0;
+    // (on a rack's frame the platform hangs from its columns, between them)
+    const strips = indiv ? ph.map(y => [y - 0.6, y + 0.6]) : rack ? [[Math.max(-rack, yLo - 0.75), Math.min(rack, yHi + 0.75)]] : [[yLo - 0.75, yHi + 0.75]];
     const arm = 0.14, st = MP / 2 - 0.04;   // the crosshead's depth; the stand's legs, out from its middle
     const zPl = slip ? z0 - 0.15 : z0 - 0.09 - soH;                    // top of the mounting plate
     // The entrance bell under the base plate, the sealing sleeve below it onto the sheath
@@ -125,10 +127,10 @@ def({
     /* The platform: grating on beams across the bay (on one frame) or on a crosshead over each pedestal,
        bearers under the terminations' stands, rails and toe boards, and the ladder */
     function structure() {
-      support(g, ctx, P, xs, indiv ? zp - arm : zp);
+      support(g, ctx, rack ? { ...P, support: 'beam', post: false } : P, xs, indiv ? zp - arm : zp);
       const beam = indiv ? 0.037 : Math.max(0.2, legW(zp) * 0.7) / 2, S = upn(0.1);
       // A common platform over a wide phase spacing gets a leg under each beam at each phase too
-      if (!indiv && yHi - yLo > 5) for (const y of ph.slice(1, -1)) for (const x of xs) {
+      if (!indiv && !rack && yHi - yLo > 5) for (const y of ph.slice(1, -1)) for (const x of xs) {
         const w = legW(zp), zl = zp - (zp > 4 ? 0.3 : 0.22);
         pad(g, x, y, w + 0.24, PLINTH);
         g.box(x, y, PLINTH, w + 0.14, w + 0.14, 0.03, 'steel');
@@ -154,7 +156,7 @@ def({
         for (let y = ya + 1.3; y < yb - 0.15; y += 1.3) { d.cyl(xR, y, zp, 0.021, 1, 'steel'); if (Math.abs(((y - ya) / 1.3) % 2) < 0.01) d.cyl(-hx, y, zp, 0.021, 0.96, 'steel'); }
         for (const yy of [ya, yb]) {
           for (const x of [-hx, xR]) g.cyl(x, yy, zp, rail, 1.02, 'steel');
-          for (const [xa, xb] of !j && yy === ya ? [[-hx, -0.3], [0.3, xR]] : [[-hx, xR]]) {
+          for (const [xa, xb] of !j && yy === ya && !rack ? [[-hx, -0.3], [0.3, xR]] : [[-hx, xR]]) {
             g.cylAx([xa, yy, zp + 1], [xb, yy, zp + 1], rail, 'steel');
             d.cylAx([xa, yy, zp + 0.5], [xb, yy, zp + 0.5], 0.017, 'steel');
             d.box((xa + xb) / 2, yy, zp + 0.04, xb - xa, 0.015, 0.13, 'galv');
@@ -163,6 +165,7 @@ def({
         }
       });
       // The ladder up to the platform at its end, a locked gate at its head when it is worked dead
+      if (rack) return;   // (reached from a portable one)
       const ya = strips[0][0], yl = ya - 0.25;
       for (const x of [-0.22, 0.22]) {
         g.box(x, yl, 0, 0.05, 0.05, zp + 1, 'steel');

@@ -17,7 +17,7 @@
      above, corona rings and shields from 245 kV and a second set from 300 kV. */
 
 import { Detail, bolts, boltCircle, stays } from './detail.js';
-import { def, STATE, SUPH, r2, interp, DS_CB, DS_DB, DS_KN, SUPPORT, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
+import { def, STATE, SUPH, upH, r2, interp, DS_CB, DS_DB, DS_KN, SUPPORT, SUPPORT_UP, SUPSTYLE, MAT, Geo, insR, pedestal, support } from './common.js';
 import { circle, strip, U, gusset } from './shapes.js';
 import { cross, norm, sub } from '../geo.js';
 import { clearanceN } from '../classes.js';
@@ -730,7 +730,7 @@ def({
       pg: 'reaches up to the busbar right above it, so the poles stand on a diagonal. Made from 72.5 kV.',
       kn: 'the arm folds up over its own insulators, about two thirds as high as a vertical break. Made from 72.5 kV.' } },
     STATE('ds'),
-    SUPH,
+    { ...SUPH, def: upH },
     { k: 'insH', label: 'Insulator height', unit: 'm', min: 0.3, max: 6, step: 0.05, def: (c, P) => r2(interp(P.variant === 'db' ? DS_DB : DS_CB, c.Um)[2] / 1000) },
     { k: 'A', label: 'Column spacing', unit: 'm', min: 0.4, max: 9, step: 0.05, def: (c, P) => r2((P.variant === 'db' ? interp(DS_DB, c.Um)[0] : P.variant === 'pg' ? 600 : interp(P.variant === 'kn' ? DS_KN : DS_CB, c.Um)[0]) / 1000), when: P => P.variant !== 'pg', tip: 'Between the outer columns of one pole.' },
     { k: 'es', label: 'Earthing switch', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['a', 'On the busbar side'], ['b', 'On the line side'], ['both', 'Both sides']], def: () => 'none' },
@@ -743,7 +743,7 @@ def({
     { k: 'horns', label: 'Arcing horns', when: P => P.variant !== 'pg', opts: [['none', 'None'], ['bt', 'Bus-transfer horns']], def: () => 'none', tip: 'For opening bus-transfer, charging or magnetising currents (IEC 62271-102 Annex B).' },
     { k: 'Ir', label: 'Rated current', unit: 'A', min: 50, max: 12000, step: 50, def: c => c.Irf || 2000, tip: 'Sizes the blade and its contacts.' },
     { k: 'Ik', label: 'Short-time current', unit: 'kA', min: 1, max: 125, step: 1, def: c => c.Ik || 40, tip: 'Sizes the post insulators, the contacts and the earthing blades.' },
-    { k: 'support', label: SUPPORT.label, opts: SUPPORT.opts, def: (c, P) => P.variant === 'pg' || c.Um >= 300 ? 'individual' : 'common' },
+    { k: 'support', label: SUPPORT.label, opts: SUPPORT_UP.opts, tip: SUPPORT_UP.tip, def: (c, P) => P.variant === 'pg' || c.Um >= 300 ? 'individual' : c.busType === 'rack' ? 'beam' : 'common' },
     SUPSTYLE,
     MAT,
   ],
@@ -907,19 +907,20 @@ def({
       // One motor mechanism on an end leg. Its shaft rises past the beam's end to a lever level
       // with the poles' levers, in a bearing on a post off the beam, and one interpole tube
       // carries every pole's lever round with it
-      const ym = sup.y1 + sup.w / 2 + 0.22, xm = legs[0], yb = sup.y1 + sup.w / 2;
-      const mb = mechBox(g, xm, ym, zl - 0.025, false, sup.y1 + sup.w / 2);
+      // (under a beam across the bay, on the leg's inner face: the next bay's side is its own)
+      const io = sup.in ? -1 : 1, ym = sup.y1 + io * sup.w / 2 + io * 0.22, xm = sup.in ? sup.x : legs[0], yb = sup.y1 + io * sup.w / 2;
+      const mb = mechBox(g, xm, ym, zl - 0.025, false, yb);
       mechFittings(g, xm, ym, mb, zl - 0.09, open, way);
       if (esSides.length) keyLock(g, xm, ym, mb, keyAt === 0);
       g.box(xm, yb, zf0, 0.06, 0.06, zl - 0.085 - zf0, 'galv');                                  // bearing post
-      g.box(xm, (yb + ym + 0.05) / 2, zl - 0.085, 0.08, ym + 0.05 - yb, 0.025, 'galv');
+      g.box(xm, (yb + ym + io * 0.05) / 2, zl - 0.085, 0.08, io > 0 ? ym + 0.05 - yb : yb + 0.05 - ym, 0.025, 'galv');
       g.cyl(xm, ym, zl - 0.09, 0.04, 0.035, 'galv');
       const mt = lever(g, open, xm, ym, zl, rd, a0, way * QUARTER, 0.024);
       driveTrain(g, open, [xm, ym], mt, pins, xd + way * xoff, mt[1], zl, way * QUARTER);
       // The earthing switch drive on the other end leg, its shaft through the blade hinges
       for (const s of esSides) {
-        const xe = legAt(s), ye = sup.y0 - sup.w / 2 - 0.2;
-        keyLock(g, xe, ye, mechBox(g, xe, ye, zf1 + 0.06, true, sup.y0 - sup.w / 2, s === line ? 'b' : 'a'), keyAt === s);
+        const xe = sup.in ? sup.x + s * 0.28 : legAt(s), yf = sup.y0 - io * sup.w / 2, ye = yf - io * 0.2;
+        keyLock(g, xe, ye, mechBox(g, xe, ye, zf1 + 0.06, true, yf, s === line ? 'b' : 'a'), keyAt === s);
         rod(g, [xe, ye, zf1 + 0.06], [hinge(s), ye, zf1 + 0.06], 0.02);
         rod(g, [hinge(s), ye, zf1 + 0.06], [hinge(s), Math.max(...ctx.ph) + yo, zf1 + 0.06], 0.025);
       }
