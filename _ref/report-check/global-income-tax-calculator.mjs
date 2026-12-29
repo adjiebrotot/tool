@@ -1,5 +1,6 @@
 // What _ref/report-check.mjs needs to know about the Global Income Tax Calculator report.
 import { grp, sum } from './_lib.mjs';
+import { flowFacts } from './_income-tax.mjs';
 
 // One job per entry, typed into the form; the jobs after the first are added with + Add job.
 const jobs = (list, view = {}) => new Function(`const list = ${JSON.stringify(list)}, view = ${JSON.stringify(view)};
@@ -25,11 +26,14 @@ export default {
     'very high and very low': { preset: 'asia', code: jobs([{ country: 'GB', amount: '45,000,000' }, { country: 'GB', amount: '3,000' }]) },
     'non-resident': { preset: 'asia', code: jobs([{ country: 'AU', amount: '90,000', auRes: 'foreign' }, { country: 'SG', amount: '90,000', sgRes: 'nonres' }]) },
     'no pay beside a job': { preset: 'asia', code: jobs([au, { country: 'SG', amount: '0' }]) },
-    'four currencies, one not covered': { preset: 'asia', code: jobs([{ country: 'ID', amount: '900,000,000' }, { country: 'BE', amount: '12,000' }, { country: 'US', amount: '100,000', usState: 'TX' }, { country: 'NO', amount: '700,000' }], { cur: 'AUD', per: 'month', measure: 'amount' }) }
+    'cash added to the pay': { preset: 'asia', code: jobs([{ country: 'IT', amount: '14,000' }, { country: 'CH', amount: '95,000' }]) },
+    'more taken than paid': { preset: 'asia', code: jobs([{ country: 'JP', amount: '75,000' }]) },
+    'four currencies and one not covered': { preset: 'asia', code: jobs([{ country: 'ID', amount: '900,000,000' }, { country: 'BE', amount: '12,000' }, { country: 'US', amount: '100,000', usState: 'TX' }, { country: 'NO', amount: '700,000' }], { cur: 'AUD', per: 'month', measure: 'amount' }) }
   },
   open: k => document.querySelector('.quick-start-btn[data-preset="' + k + '"]').click(),
   take: () => { const g = window.__GSC; const jobs = g.JOBS().map(j => g.compute(j)); return { per: document.getElementById('dispPer').value, cur: document.getElementById('dispCur').value, fx: window.GSCEngine.FX,
-    jobs: jobs.map(r => r.notSupported ? null : { cur: r.cur, gross: r.gross, tax: r.incomeTax, social: r.social, other: r.other, benefit: r.benefit, net: r.net }),
+    flows: ToolReport.last.model.sections.flatMap(s => s.blocks).filter(b => b.t === 'fig' && b.pic.svg).map(b => b.pic.svg),
+    jobs: jobs.map(r => r.notSupported ? null : { cur: r.cur, gross: r.gross, tax: r.incomeTax, social: r.social, other: r.other, benefit: r.benefit, net: r.net, lines: r.lines.filter(l => ['tax', 'social', 'other', 'benefit'].includes(l.kind)).map(l => [l.kind, l.amount]) }),
     cards: document.getElementById('compareWrap').textContent }; },
   // Take-home worked again from its parts, the ranking and the shares.
   facts: d => {
@@ -49,6 +53,7 @@ export default {
       if (allNet) out.push([1, 'the least gross pay', near(Math.min(...paid.map(p => p.gross)))]);
       else { out.push([1, 'the most take-home', near(n[0])]); if (n[0] - n[1] >= 1) out.push([1, 'the lead over the next', near(n[0] - n[1])]); else out.push([1, 'that they are level', /same|level/]); }
     }
+    out.push(...flowFacts(ok, d.flows));
     return out;
   }
 };

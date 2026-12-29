@@ -1,12 +1,14 @@
 /* ──────────────────────────────────────────────────────────────────────────
-   The facts under the downloaded report, and its figure
+   The facts under the downloaded report, and its figures
 
    Everything the report says that is not words. Loaded on the click, before
    report.js (English) or report-id.js (Indonesian); neither works anything
    out for itself.
 
        var F = GitcReport, x = F.facts(input);      // input: what reportData() in script.js returns
-       var pic = F.draw(R, x, input, labels);       // the figure, with the labels a report gives it
+       var pic = F.draw(R, x, input, labels);       // the curve, with the labels a report gives it
+       var f = F.flow(j, shown, name);              // where a year of one job's pay goes
+       var pic = F.sankey(R, f, labels);            // and the diagram of it
 
    Every name, label, situation, year, note and reason in x is already in the page's
    language (labels-id.js on the Indonesian page). A job's rules and rows are the
@@ -52,6 +54,17 @@
      .same       every line lies on every other
 
    labels for draw(): xAxis, xAxisCur(cur), yPct, yAmount(cur), series(job), pctTick(number).
+
+   f = F.flow(j, shown, name), from the take-home block of j.rows, a year in the job's currency.
+   shown[i] is rows[i] as the report prints it, name(row) its name there. Null for a job with no pay.
+     is          'flow' · 'whole' (nothing is taken and nothing is added) · 'over' (more is taken than the pay)
+                 · 'odd' (a line gives money back, which a band cannot show)
+     gross, net  { v, shown } · adds: [{ label, v, shown }], cash that joins the pay on the way to take-home
+     cuts        what leaves the pay, in the table's order: { kind ('tax', 'social', 'other'), label, v, shown,
+                 parts: [{ label, v, shown }] (two or more, or none) }; a cut under half a unit is left out
+     leaves      every single tax and contribution, most first
+     taken       all of them together
+   labels for sankey(): gross, net (the two names), money(number), share(0..1).
    ────────────────────────────────────────────────────────────────────────── */
 (function(global){
   'use strict';
@@ -274,6 +287,128 @@
       var pic = R.picture(els.range.canvas);
       chart.destroy();
       return pic;
+    });
+  };
+
+  /* Where a year of one job's pay goes, read off the same rows as the table under the diagram. */
+  F.flow = function(j, shown, name){
+    if(!j.paid) return null;
+    var kinds = {}, rows = j.rows, from = 0, to = -1;
+    j.rules.forEach(function(l){ kinds[l.id] = l.kind; });
+    // The take-home block is the one that ends on two totals, a year and a month.
+    rows.forEach(function(r, i){ if(r.op == null && to < 0) from = i; if(to < 0 && r.op === '=' && rows[i + 1] && rows[i + 1].op === '=') to = i; });
+    if(to < 0) return null;
+    var item = function(i){ return { row: rows[i], v: rows[i].amount, shown: shown[i] }; };
+    var f = { gross: null, net: item(to), adds: [], cuts: [], leaves: [], taken: 0 }, odd = false;
+    for(var i = from + 1; i < to; i++){
+      var r = rows[i];
+      if(r.cls === 'start') f.gross = item(i);
+      if(r.op !== '−' && r.op !== '+') continue;
+      var o = item(i), parts = [];
+      if(r.cls === 'group') for(var k = i + 1; k < to && rows[k].op === ''; k++) if(rows[k].cls === 'part'){
+        if(rows[k].amount < -0.005) odd = true;
+        if(rows[k].amount >= 0.5) parts.push(item(k));
+      }
+      if(o.v < 0.5){ if(o.v < -0.005) odd = true; continue; }
+      if(parts.length === 1) o = parts[0];
+      o.kind = kinds[(parts[0] || o).row.id];
+      o.parts = parts.length > 1 ? parts : [];
+      (r.op === '+' ? f.adds : f.cuts).push(o);
+    }
+    if(!f.gross) return null;
+    f.cuts.forEach(function(c){ f.leaves = f.leaves.concat(c.parts.length ? c.parts : [c]); f.taken += c.v; });
+    // The table gives each rate and cap: the diagram names the line without them, where that still tells it from the others.
+    var all = f.leaves.concat(f.cuts.filter(function(c){ return c.parts.length; }), f.adds);
+    var bare = function(o){ return name(o.row).replace(/ \([^()]*\d[^()]*\)/g, ''); }, short = all.map(bare);
+    all.forEach(function(o, n){ o.label = short.indexOf(short[n]) === n && short.lastIndexOf(short[n]) === n ? short[n] : name(o.row); });
+    f.leaves = f.leaves.slice().sort(function(a, b){ return b.v - a.v; });
+    f.is = odd ? 'odd' : f.taken > f.gross.v + 0.5 || f.net.v < 0 ? 'over' : f.cuts.length || f.adds.length ? 'flow' : 'whole';
+    return f;
+  };
+
+  /* The diagram of it: gross pay on the left, a group of taxes or contributions in the middle where it has
+     several parts, and on the right the take-home pay and each single tax and contribution. A band is as wide as
+     its amount. The order is the table's in every column, so no two bands cross. */
+  F.sankey = function(R, f, L){
+    var W = 700, BAR = 12, FULL = 210, SIZE = 12, LEAD = 14.5, GAP = 9;
+    return R.stage(10, {}, function(){
+      var css = getComputedStyle(document.body), v = function(k){ return css.getPropertyValue(k).trim(); };
+      var ink = v('--text'), muted = v('--chart-text'), kept = v('--line-c'), COL = { tax: v('--gold'), social: v('--line-a'), other: v('--line-d') };
+      var pen = document.createElement('canvas').getContext('2d');
+      var wide = function(s, bold){ pen.font = (bold ? '600 ' : '400 ') + SIZE + 'px ' + css.fontFamily; return pen.measureText(s).width * 1.03; };
+      var wrap = function(s, room){
+        var out = [''];
+        s.split(' ').forEach(function(w){ var n = out.length - 1, t = out[n] ? out[n] + ' ' + w : w; if(out[n] && wide(t, true) > room) out.push(w); else out[n] = t; });
+        return out;
+      };
+      var k = FULL / (f.gross.v + f.adds.reduce(function(t, a){ return t + a.v; }, 0));
+      var figure = function(o){ return L.money(o.shown) + ' · ' + L.share(o.v / f.gross.v); };
+
+      // The column on the left: cash that joins the pay stands over it, since it goes to the take-home pay at the top.
+      var starts = f.adds.map(function(a){ return { o: a, say: wrap(a.label, 110), fig: L.money(a.shown) }; }).concat([{ o: f.gross, say: [L.gross], fig: L.money(f.gross.shown) }]);
+      var left = Math.max.apply(null, starts.map(function(s){ return Math.max(wide(s.fig), Math.max.apply(null, s.say.map(function(t){ return wide(t, true); }))); })) + 10;
+      var top = 0;
+      starts.forEach(function(s){ s.h = s.o.v * k; s.slot = Math.max(s.h, (s.say.length + 1) * LEAD); s.y = top + (s.slot - s.h) / 2; top += s.slot + GAP; });
+      // The column on the right: a slot for each, as tall as its band or its words, and the take-home pay level with where it leaves the gross pay.
+      var pay = starts[starts.length - 1], ROOM = 205, ends = [], mids = f.cuts.some(function(c){ return c.parts.length; });
+      var end = function(o, label, colour){
+        o.say = wrap(label, ROOM); o.fig = figure(o); o.h = o.v * k; o.colour = colour;
+        o.slot = Math.max(o.h, (o.say.length + 1) * LEAD); o.y = y + (o.slot - o.h) / 2; o.mid = y + o.slot / 2;
+        y += o.slot + GAP; ends.push(o);
+      };
+      var y = Math.max(0, pay.y - f.adds.reduce(function(t, a){ return t + a.v * k; }, 0) - Math.max(0, 2 * LEAD - f.net.v * k) / 2);
+      if(f.net.v >= 0.5) end(f.net, L.net, kept);
+      f.cuts.forEach(function(c){ (c.parts.length ? c.parts : [c]).forEach(function(p){ end(p, p.label, COL[c.kind] || muted); }); });
+
+      var H = Math.max(y, top) - GAP;
+
+      var right = W - 10 - Math.min(ROOM, Math.max.apply(null, ends.map(function(o){ return Math.max(wide(o.fig), Math.max.apply(null, o.say.map(function(t){ return wide(t, true); }))); }))) - BAR;
+      var XA = left + BAR, XC = right, XB = XA + (XC - XA) * 0.47, bands = [], bars = [], words = [];
+      var n1 = function(q){ return +q.toFixed(2); };
+      /* A band from one bar to another, level at both ends; via: its height in the middle column, where it passes groups.
+         Every band into that column bends alike, early enough that a group's name over its bar stays clear, so bands that
+         leave and arrive in one order never cross on the way. */
+      function band(x1, a, x2, b, h, colour, via){
+        var leg = function(p, q, m, n, bend){ var t = p + (q - p) * bend; return [[t, m], [t, n], [q, n]]; }, IN = 0.38;
+        var line = via == null ? [[x1, a]].concat(leg(x1, x2, a, b, x2 === XB ? IN : 0.5)) : [[x1, a]].concat(leg(x1, XB, a, via, IN), leg(XB, XB + BAR, via, via, 0.5), leg(XB + BAR, x2, via, b, 0.5));
+        var edge = function(d, back){ return (back ? line.slice().reverse() : line).map(function(q, i){ return (i ? i % 3 === 1 ? 'C' : ' ' : back ? 'L' : 'M') + n1(q[0]) + ' ' + n1(q[1] + d); }).join(''); };
+        bands.push('<path d="' + edge(0) + edge(Math.max(h, 1), true) + 'Z" fill="' + colour + '" fill-opacity="0.36"/>');
+      }
+      function bar(x, at, h, colour){ bars.push('<rect x="' + n1(x) + '" y="' + n1(at) + '" width="' + BAR + '" height="' + n1(Math.max(h, 1)) + '" fill="' + colour + '"/>'); }
+      function text(x, mid, say, fig, anchor){
+        var esc = function(s){ return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }, first = mid - say.length * LEAD / 2 + SIZE * 0.35;
+        say.concat(fig).forEach(function(t, i){
+          var last = i === say.length;
+          words.push('<text x="' + n1(x) + '" y="' + n1(first + i * LEAD) + '" font-size="' + SIZE + '"' + (last ? '' : ' font-weight="bold"') + ' fill="' + (last ? muted : ink) + '" text-anchor="' + anchor + '" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke">' + esc(t) + '</text>');
+        });
+      }
+
+      // Where each cut leaves the gross pay, under the take-home pay.
+      var out = pay.y, into = f.net.y;
+      starts.slice(0, -1).forEach(function(s){ band(XA, s.y, XC, into, s.h, kept); into += s.h; });
+      var own = f.net.h - (into - f.net.y);
+      if(f.net.v >= 0.5){ band(XA, out, XC, into, own, kept); out += own; }
+      // The groups stand between where they leave the pay and where their parts end, each clear of what is over it.
+      var floor = Math.max(f.net.y + f.net.h, out);
+      f.cuts.forEach(function(c){
+        var p = c.parts, h = c.v * k, colour = COL[c.kind] || muted;
+        if(!p.length){
+          var via = mids ? Math.max(out + (c.y - out) * 0.47, floor + 5) : null;
+          band(XA, out, XC, c.y, h, colour, via);
+          if(via != null) floor = via + Math.max(h, 1);
+        } else {
+          var goal = (p[0].y + p[p.length - 1].y + p[p.length - 1].h - h) / 2, at = Math.max(out + (goal - out) * 0.5, floor + 2 * LEAD + 7), sum = 0;
+          band(XA, out, XB, at, h, colour); bar(XB, at, h, colour);
+          text(XB + BAR / 2, at - LEAD - 3, [c.label], figure(c), 'middle');
+          p.forEach(function(q){ band(XB + BAR, at + sum, XC, q.y, q.h, colour); sum += q.h; });
+          floor = at + Math.max(h, 1);
+        }
+        H = Math.max(H, floor);
+        out += h;
+      });
+      starts.forEach(function(s){ bar(left, s.y, s.h, muted); text(left - 8, s.y + s.h / 2, s.say, s.fig, 'end'); });
+      ends.forEach(function(o){ bar(XC, o.y, o.h, o.colour); text(XC + BAR + 8, o.mid, o.say, o.fig, 'start'); });
+      return R.vector('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 ' + W + ' ' + Math.ceil(H + 8) + '">' + bands.join('') + bars.join('') + words.join('') + '</svg>');
     });
   };
 })(window);
