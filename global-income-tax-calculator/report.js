@@ -24,7 +24,7 @@
     function pc1(s){ return s == null ? '–' : (100 * s).toFixed(1) + '%'; }
     function none(v){ return Math.abs(v) < 0.5; }
     // Words written for the screen, set for a report.
-    function clean(s){ return String(s).replace(/\s*Set it under Details\./, '').replace(/Where you live/g, 'Place of residence').replace(/\bArt\. /g, 'Article ').replace(/\byour\b/g, 'the').replace(/(is|are) not loaded/g, '$1 not included').replace(/not loaded here/g, 'not included'); }
+    function clean(s){ return String(s).replace(/\s*Set it under Details\./, '').replace(/Where you live/g, 'Place of residence').replace(/\bArt\. /g, 'Article ').replace(/\byour share\b/g, 'employee share').replace(/\byour\b/g, 'the').replace(/(is|are) not loaded/g, '$1 not included').replace(/not loaded here/g, 'not included'); }
     function end(s){ return /[.!?]$/.test(s) ? s : s + '.'; }
     function curName(c){ return c === 'USD' ? 'US dollars' : c === 'EUR' ? 'euros' : c; }
     // A line's name, said for this job: what its figure is, where the page's name is wider than that.
@@ -489,10 +489,11 @@
     }
 
     d.h('Pay line by line');
+    var drawn = false;
     x.ok.forEach(function(j){
-      d.p('{tab:job' + j.n + '} follows a year of pay in ' + curName(j.cur) + ' for ' + name(j) + ', from gross pay to take-home pay.');
       var rows = [];
       var shown = breakdown(j).shown;
+      way(j, shown);
       j.rows.forEach(function(r, i){
         if(r.op == null){ rows.push([R.cap(r.sec), '', '', '']); return; }
         var lead = r.cls === 'band' ? '· ' : r.cls === 'part' || r.cls === 'aside' ? '– ' : r.op ? r.op + ' ' : '';
@@ -503,6 +504,29 @@
       d.table('job' + j.n, { caption: 'Job ' + j.n + ', ' + j.place + ': pay line by line, a year', cols: [{ head: 'Line', left: true, w: TEXT - 30 - figures - 52 - 128 }, { head: 'Amount', w: figures }, { head: 'Basis', left: true, w: 52 }, { head: 'Source', left: true, w: 128 }], rows: rows,
         note: 'Official: a government source. Secondary: a professional or payroll source citing the rule. Assumption: a stated modelling choice. A line beginning with a dot is one band of the tax above it.' });
     });
+    // Where a year of the pay goes, drawn over the table that lists it.
+    function way(j, shown){
+      var f = F.flow(j, shown, function(r){ return label(j, r.id, r.label); }), table = '{tab:job' + j.n + '}';
+      if(!f || f.is !== 'flow'){
+        d.p(table + ' follows a year of pay in ' + curName(j.cur) + ' for ' + name(j) + ', from gross pay to take-home pay.' + (!f ? '' : f.is === 'whole' ? ' Nothing is taken from it on the way.' : f.is === 'over' ? ' What is taken comes to more than the pay itself.' : ''));
+        return;
+      }
+      d.p('{fig:way' + j.n + '} follows a year of pay in ' + curName(j.cur) + ' for ' + name(j) + ', from gross pay' + (f.adds.length ? ' and the tax-free cash added to it' : '') + ' on the left to ' + (f.net.v < 0.5 ? 'what is taken from it' : f.leaves.length ? 'take-home pay and everything taken from it' : 'take-home pay') + ' on the right.',
+        !drawn && 'Each band is as wide as its amount, and each percentage is a share of gross pay.');
+      d.fig('way' + j.n, F.sankey(R, f, { gross: 'Gross pay', net: 'Take-home pay', money: function(v){ return full(v, j.cur); }, share: function(v){ return v < 0.0005 ? '<0.1%' : pc1(v); } }), 'Job ' + j.n + ', ' + j.place + ': where a year of pay goes');
+      d.p(largest(f), table + ' lists the same year line by line' + (drawn ? '.' : ', with the source of each rule.'));
+      drawn = true;
+    }
+    function largest(f){
+      var q = f.leaves, a = q[0], of = function(o){ return pc1(o.v / f.gross.v) + ' of gross pay'; };
+      if(!a) return '';
+      // A name with a comma in it closes with one: "MPF, employee share, is …".
+      var is = a.label + (/,/.test(a.label) ? ',' : '') + (/(contributions|repayments|savings)$/i.test(a.label) ? ' are' : ' is');
+      if(q.length === 1) return is + ' the only deduction, at ' + of(a) + '.';
+      if(a.v - q[1].v < 0.5) return 'The two largest deductions, ' + a.label + ' and ' + q[1].label + ', are the same size, at ' + of(a) + ' each.';
+      var part = pc(a.v / f.taken);
+      return is + ' the largest single deduction, at ' + of(a) + ' and ' + (part === '100%' ? 'almost all' : part) + ' of everything taken.';
+    }
   }
 
   global.ToolReport.define('global-income-tax-calculator', {

@@ -1,6 +1,7 @@
 // What _ref/report-check.mjs needs to know about the Indonesian Global Income Tax Calculator report: the same runs as
 // global-income-tax-calculator.mjs, typed the way the Indonesian page takes figures (120.000).
 import { grpId } from './_lib.mjs';
+import { flowFacts } from './_income-tax.mjs';
 
 // One job per entry, typed into the form; the jobs after the first are added with + Tambah pekerjaan.
 const jobs = (list, view = {}) => new Function(`const list = ${JSON.stringify(list)}, view = ${JSON.stringify(view)};
@@ -27,16 +28,19 @@ export default {
     'very high and very low': { preset: 'asia', code: jobs([{ country: 'GB', amount: '45.000.000' }, { country: 'GB', amount: '3.000' }]) },
     'non-resident': { preset: 'asia', code: jobs([{ country: 'AU', amount: '90.000', auRes: 'foreign' }, { country: 'SG', amount: '90.000', sgRes: 'nonres' }]) },
     'no pay beside a job': { preset: 'asia', code: jobs([au, { country: 'SG', amount: '0' }]) },
-    'four currencies, one not covered': { preset: 'asia', code: jobs([{ country: 'ID', amount: '900.000.000' }, { country: 'BE', amount: '12.000' }, { country: 'US', amount: '100.000', usState: 'TX' }, { country: 'NO', amount: '700.000' }], { cur: 'AUD', per: 'month', measure: 'amount' }) }
+    'cash added to the pay': { preset: 'asia', code: jobs([{ country: 'IT', amount: '14.000' }, { country: 'CH', amount: '95.000' }]) },
+    'more taken than paid': { preset: 'asia', code: jobs([{ country: 'JP', amount: '75.000' }]) },
+    'four currencies and one not covered': { preset: 'asia', code: jobs([{ country: 'ID', amount: '900.000.000' }, { country: 'BE', amount: '12.000' }, { country: 'US', amount: '100.000', usState: 'TX' }, { country: 'NO', amount: '700.000' }], { cur: 'AUD', per: 'month', measure: 'amount' }) }
   },
   open: k => document.querySelector('.quick-start-btn[data-preset="' + k + '"]').click(),
   take: () => { const g = window.__GSC; const jobs = g.JOBS().map(j => g.compute(j)); return { per: document.getElementById('dispPer').value, cur: document.getElementById('dispCur').value, fx: window.GSCEngine.FX,
-    jobs: jobs.map(r => r.notSupported ? null : { cur: r.cur, gross: r.gross, tax: r.incomeTax, social: r.social, other: r.other, benefit: r.benefit, net: r.net, target: r.solved ? r.target : null }) }; },
+    flows: ToolReport.last.model.sections.flatMap(s => s.blocks).filter(b => b.t === 'fig' && b.pic.svg).map(b => b.pic.svg),
+    jobs: jobs.map(r => r.notSupported ? null : { cur: r.cur, gross: r.gross, tax: r.incomeTax, social: r.social, other: r.other, benefit: r.benefit, net: r.net, lines: r.lines.filter(l => ['tax', 'social', 'other', 'benefit'].includes(l.kind)).map(l => [l.kind, l.amount]), target: r.solved ? r.target : null }) }; },
   // Take-home worked again from its parts, then the ranking, the lead and the shares.
   facts: d => {
     const out = [], div = d.per === 'month' ? 12 : 1, ok = d.jobs.filter(Boolean), paid = ok.filter(j => j.gross > 0);
     const curs = [...new Set(ok.map(j => j.cur))], cc = d.cur !== 'local' ? d.cur : curs.length === 1 ? curs[0] : 'USD', to = (v, a, b) => v / d.fx[a] * d.fx[b];
-    const net = j => j.gross - j.tax - j.social - j.other, esc = s => s.replace(/[.]/g, '\\.'), num = v => grpId(Math.round(v));
+    const net = j => j.gross - j.tax - j.social - j.other, esc = s => s.replace(/[.]/g, '\\.'), num = v => grpId(Math.round(Math.abs(v)));
     // A figure as printed: whole, or in millions to three figures where it would run past its box.
     const cut = t => t.includes(',') ? t.replace(/,?0+$/, '') : t;
     const near = v => { const a = Math.abs(v), s = a >= 1e5 ? 10 ** (Math.floor(Math.log10(a)) - 2) : a >= 1000 ? 100 : a >= 100 ? 10 : a >= 10 ? 1 : 0.1; return Math.round(a / s) * s; };
@@ -47,7 +51,7 @@ export default {
     paid.forEach(j => {
       const cur = d.cur === 'local' ? j.cur : d.cur;
       out.push([5, allNet ? 'the gross pay of a job' : 'take-home of a job, from its parts', money(to(allNet ? j.gross : net(j), j.cur, cur) / div)]);
-      out.push([5, 'its share of gross', grpId(net(j) / j.gross * 100, 1) + '% ' + (allNet ? 'jadi gaji bersih' : 'dari gaji kotor')]);
+      out.push([5, 'its share of gross', grpId(net(j) / j.gross * 100, 1).replace('-', '−') + '% ' + (allNet ? 'jadi gaji bersih' : 'dari gaji kotor')]);
     });
     if (paid.length > 1 && !same) {
       const of = j => to(allNet ? j.gross : net(j), j.cur, cc) / div, n = paid.map(of).sort((a, b) => allNet ? a - b : b - a), gap = Math.abs(n[0] - n[1]);
@@ -60,6 +64,7 @@ export default {
       const j = paid[0]; out.push([1, 'the pay the study is of', money((j.target !== null ? j.gross : net(j)) / div)]);
       if (j.gross - net(j) >= 0.5) out.push([1, 'what is taken from it', money((j.gross - net(j)) / div)]);
     }
+    out.push(...flowFacts(same ? ok.slice(0, 1) : ok, d.flows));
     return out;
   }
 };

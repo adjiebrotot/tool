@@ -395,7 +395,13 @@ Same sections, with these differences:
    - Table 1, Where the pay goes.
    - Figure 1, Take-home share across the pay range: share kept at this pay, where the lines cross, how
      fast each falls.
-   - Tables 2 onwards, take-home breakdown for each job, line by line, with its sources.
+   - For each job, a Sankey diagram of a year of its pay in its own currency, then its breakdown line by line
+     with the sources. Gross pay is on the left, take-home pay and every single tax and contribution on the
+     right, and a group with several parts (income tax, social contributions, other deductions) stands between
+     them. The insight under it is the largest single deduction, as a share of gross pay and of everything taken.
+     Tax-free cash (Italy's cuneo fiscale bonus) comes in beside the gross pay. There is no diagram where nothing
+     is taken, or where more is taken than the pay (a full year of flat contributions on almost no pay): the
+     table's sentence says so.
 
 ### 11. PPh 21 Pisah vs Gabung (English and Indonesian)
 

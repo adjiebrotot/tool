@@ -450,6 +450,19 @@
     }
     function head(j){ return label(j).replace(/ (\(|di )/g, '\n$1'); }
 
+    // Where a year of the pay goes, drawn over the tables that work it out. Gives what is read off it, for the sentence under it; null where there is no diagram.
+    var told = false;
+    function flow(j, name, unit){
+      var f = F.flow(j, j.rows.map(function(r){ return r.amount == null ? null : Math.round(r.amount); }), function(r){ return R.cap(plain(clean(r.label, j.cur))); });
+      if(!f || f.is !== 'flow') return null;
+      d.p('{fig:alur' + j.n + '} menunjukkan ke mana gaji setahun mengalir, yaitu dari gaji kotor' + (f.adds.length ? ' dan uang tunai bebas pajak' : '') + ' di sisi kiri ke ' + (f.net.v < 0.5 ? 'setiap potongan gaji' : f.leaves.length ? 'gaji bersih dan setiap potongan gaji' : 'gaji bersih') + ' di sisi kanan.',
+        !told && 'Lebar setiap aliran sebanding dengan jumlah uangnya, sedangkan persentase yang tertulis di gambar dihitung dari gaji kotor.');
+      told = true;
+      d.fig('alur' + j.n, F.sankey(R, f, { gross: 'Gaji kotor', net: 'Gaji bersih', money: function(v){ return full(v, j.cur); }, share: function(v){ return v < 0.0005 ? '<0,1%' : pc1(v); } }), 'Aliran dari gaji kotor ke ' + (f.net.v < 0.5 ? 'setiap potongan gaji' : 'gaji bersih') + name + ' (' + unit + ')');
+      // One job's largest deduction is told with its first table.
+      return { say: solo ? '' : biggest(j) };
+    }
+
     // One job line by line, a year in its own currency, as the rules read.
     function detail(j){
       var secs = [], unit = j.cur + ' per tahun', name = x.twins || x.one ? '' : ', ' + label(j);
@@ -477,12 +490,13 @@
           note: (bands && split ? 'Kolom Rincian memuat bagian dari angka di kolom Jumlah, dan kolom Perhitungan pajak memuat langkah untuk memperoleh pajaknya.' : bands ? 'Kolom Perhitungan pajak memuat langkah untuk memperoleh pajak di kolom Jumlah.' : split ? 'Kolom Rincian memuat bagian dari angka di kolom Jumlah.' : '') + (held.length ? ' Sudah diperhitungkan dalam pajak: ' + held.join('; ') + '.' : '') };
       };
       d.h(x.twins || x.one ? 'Rincian perhitungan' : 'Rincian ' + job(j));
+      var way = flow(j, name, unit);
       if(base){
-        d.p('{tab:' + key + 'a} menunjukkan langkah dari gaji kotor ke penghasilan kena pajak.');
+        d.p(way && way.say, '{tab:' + key + 'a} menunjukkan langkah dari gaji kotor ke penghasilan kena pajak.');
         var ta = sheet(base.rows);
         d.table(key + 'a', { caption: 'Penghasilan kena pajak' + name + ' (' + unit + ')', cols: ta.cols, total: 1, rows: ta.rows, note: ta.note });
       }
-      d.p('{tab:' + key + 'b} menunjukkan langkah dari gaji kotor ke gaji bersih.', !solo && biggest(j));
+      d.p(way && !base && way.say, '{tab:' + key + 'b} menunjukkan langkah dari gaji kotor ke gaji bersih.', !solo && !way && biggest(j));
       var tb = sheet(take.rows), own = paidBy ? paidBy.rows.filter(function(r){ return r.amount > 0.5; }) : [];
       d.table(key + 'b', { caption: 'Gaji bersih' + name + ' (' + unit + ')', cols: tb.cols, total: 2, rows: tb.rows,
         note: [tb.note, own.length && 'Tidak termasuk dalam gaji bersih: ' + own.map(function(r){ return lower(clean(r.label, j.cur)).replace(/^pemberi kerja/, 'iuran pemberi kerja') + ', sebesar ' + full(r.amount, j.cur); }).join('; ') + '.'].filter(Boolean).join(' ') });
