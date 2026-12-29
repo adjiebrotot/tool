@@ -27,7 +27,7 @@
 const STEP = 0.4;          // m: the highest the figure steps up
 const HEAD = 1.9;          // m: the room it needs over its floor (1.76 m and a helmet)
 const SPLIT = 1.0;         // m: a part with its underside below this stands on the ground
-const OVH_MAX = 3.4;       // m: a part with its underside above this is out of reach
+const OVH_MAX = 4.1;       // m: a part with its underside above this is over the roof of a truck, and out of reach
 const PIECE = 0.5;         // m: a long member is counted in pieces this long
 const NONE = 65535;
 export const WALK = { STEP, HEAD, R: 0.26, NONE };
@@ -232,7 +232,7 @@ export function walkGrid(S) {
   return { cell, nx, ny, W, D, fl, ov, occ, owners: list, leaves };
 }
 // Where a gate leaf stands at open fraction f: the end it hangs from (a sliding one's moves with it), its free end
-const leafFrom = (L, f = L.f) => L.slide ? [L.h[0] - L.d[0] * L.slide * f, L.h[1] - L.d[1] * L.slide * f] : L.h;
+export const leafFrom = (L, f = L.f) => L.slide ? [L.h[0] - L.d[0] * L.slide * f, L.h[1] - L.d[1] * L.slide * f] : L.h;
 export function leafEnd(L, f = L.f) {
   if (L.slide) { const h = leafFrom(L, f); return [h[0] + L.len * L.d[0], h[1] + L.len * L.d[1]]; }
   const a = L.sg * f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);

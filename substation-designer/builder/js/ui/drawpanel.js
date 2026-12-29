@@ -24,7 +24,7 @@ export function symbolIcon(k) {
   const f = v => Math.round(v * 1000) / 1000, Y = SYMBOLS[k];
   let b = [-0.5, -0.5, 0.5, 0.5];
   if (k === 'man') b = [-0.5, 0, 0.5, 1];
-  const o = Y.d.map(([t, l, shut]) => {
+  const o = Y.d.slice(0, Y.icon).map(([t, l, shut]) => {
     if (t[0] === 'c') return '<circle cx="' + f(l[0]) + '" cy="' + f(-l[1]) + '" r="' + f(l[2]) + '"' + (t === 'cf' ? ' fill="currentColor"' : '') + '/>';
     let s = ''; for (let i = 0; i < l.length; i += 2) s += (i ? 'L' : 'M') + f(l[i]) + ' ' + f(-l[i + 1]);
     return '<path d="' + s + (shut || t === 'f' ? 'Z' : '') + '"' + (t === 'f' ? ' fill="currentColor"' : '') + '/>';

@@ -1,11 +1,13 @@
 /* What the walk shows over the 3D view (view3d.js): a card at the foot of the free area naming
    what the figure faces (its name and, for a switch, whether it is open, then one line of facts)
-   with what it can do there (E operate, M size) or, facing nothing, the keys; a small
+   with what it can do there (E operate, M size) or, facing nothing, the keys; over it, a strip to
+   go on foot or in a vehicle; a small
    map of the yard in the top corner with the figure on it (a click there takes it there); on a
    touch screen a pad to walk with; and the lengths of the size drawn in the model. Only words and
    boxes: the 3D view decides what they say and where the labels go. */
 
 const ACTS = [['operate', 'E', ''], ['dims', 'M', 'Size']];
+const WHO = [['man', 'Person'], ['car', 'Car'], ['truck', 'Truck'], ['ctruck', 'Container truck']];
 
 export function createWalkHud(host, cb) {
   const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
@@ -13,8 +15,23 @@ export function createWalkHud(host, cb) {
   root.hidden = true;
   root.dataset.noAbbr = '';
 
+  // Who goes: the person or a vehicle
+  const foot = el('div', 'sdb-walk-foot', root), strip = el('div', 'seg-group sdb-walk-who sdb-card', foot), whoBtn = {};
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'Walk or drive');
+  strip.dataset.segFit = 'off';
+  strip.title = 'V: next';
+  for (const [k, label] of WHO) {
+    const b = el('button', 'seg-btn', strip);
+    b.type = 'button'; b.dataset.figure = k; b.textContent = label;
+    // (the focus stays off it: the arrows and Space drive, they do not press it again)
+    b.addEventListener('click', () => { b.blur(); cb.ride(k); });
+    whoBtn[k] = b;
+  }
+  let who = 'man';
+
   // The card
-  const card = el('div', 'sdb-walk-card sdb-card', root);
+  const card = el('div', 'sdb-walk-card sdb-card', foot);
   card.setAttribute('role', 'status');
   card.setAttribute('aria-live', 'polite');
   const what = el('div', 'sdb-walk-what', card), head = el('div', 'sdb-walk-head', what);
@@ -32,10 +49,13 @@ export function createWalkHud(host, cb) {
   // Facing nothing: the keys, and until something has been faced once, what to do
   const help = el('div', 'sdb-walk-keys', card);
   const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  help.innerHTML = (touch
-    ? 'Pad: walk, its edge: run.'
-    : '<kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>Esc</kbd> leave')
-    + '<span class="sdb-walk-hint">Face equipment to identify it.</span>';
+  const helpFor = walks => {
+    help.innerHTML = (touch
+      ? walks ? 'Pad: walk, its edge: run.' : 'Pad: drive, its edge: faster.'
+      : '<kbd>W A S D</kbd> ' + (walks ? 'walk' : 'drive') + ' <kbd>Shift</kbd> ' + (walks ? 'run' : 'faster') + ' <kbd>Esc</kbd> leave')
+      + '<span class="sdb-walk-hint">Face equipment to identify it.</span>';
+  };
+  helpFor(true);
 
   // The map
   const map = el('div', 'sdb-walk-map sdb-card', root);
@@ -78,12 +98,20 @@ export function createWalkHud(host, cb) {
   let ins = { l: 0, r: 0, t: 0, b: 0 }, dimW = [];
   // The card under the figure (the middle of the canvas), as near as the free area lets it
   const placeCard = () => {
-    const free = host.clientWidth - ins.l - ins.r, slack = Math.max(0, (free - card.offsetWidth) / 2);
+    const free = host.clientWidth - ins.l - ins.r, slack = Math.max(0, (free - Math.max(card.offsetWidth, strip.offsetWidth)) / 2);
     const shift = Math.max(-slack, Math.min(slack, host.clientWidth / 2 - ins.l - free / 2));
-    card.style.transform = shift ? 'translateX(' + shift.toFixed(1) + 'px)' : '';
+    foot.style.transform = shift ? 'translateX(' + shift.toFixed(1) + 'px)' : '';
   };
   return {
     stick,
+    // The figure chosen: marked at once, while its model may still be on its way
+    who: () => who,
+    figure(k) {
+      who = k;
+      for (const n in whoBtn) { whoBtn[n].classList.toggle('active', n === k); whoBtn[n].setAttribute('aria-pressed', n === k ? 'true' : 'false'); }
+      helpFor(k === 'man');
+      placeCard();
+    },
     show() { root.hidden = false; dimLayer.hidden = false; },
     hide() { root.hidden = true; dimLayer.hidden = true; release(); },
     // The free area between the panels and below the camera's bar, in px from each side of the canvas
