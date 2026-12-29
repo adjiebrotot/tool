@@ -24,7 +24,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google-site-verification" content="50UMav7esC2dSHXx5TNvjBPwYkYzXmS87Ezd7gfBotA" />
   <title>Adjie Brotools</title>
-  <meta name="description" content="Free finance and power system engineering tools by Adjie Brotosukmono: income tax, property, loans and investing, load flow, dispatch and PowerFactory and PSCAD scripts. Runs in your browser.">
+  <meta name="description" content="Free finance and power system engineering tools by Adjie Brotosukmono: income tax, property, loans and investing, load flow, cable ampacity, substation design, and PowerFactory and PSCAD scripts.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0f172a">
   <link rel="canonical" href="https://tool.adjiebrotots.com/">
@@ -1279,7 +1279,7 @@
             "name": "What is Adjie Brotools?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Adjie Brotools (Adjie Brotot Tools) is a collection of free, browser-based web tools at tool.adjiebrotots.com created by Adjie Brotosukmono, an Indonesian senior economics consultant and power system engineer based in Perth, Australia (https://www.adjiebrotots.com/about/). The tools cover three fields. Finance: income tax in 31 countries, Indonesian PPh 21 pisah harta vs gabung harta, rent-vs-buy modelling, Australian borrowing capacity, cash vs financing, DCA simulation and financial freedom. Power system engineering: load flow, economic dispatch and unit commitment, capacity expansion planning, and PowerFactory and PSCAD script generation. Project management: a Gantt chart maker and activity on arrow (AOA) diagram with the critical path. A few quick utilities (charts, file converters and everyday helpers) sit alongside."
+              "text": "Adjie Brotools (Adjie Brotot Tools) is a collection of free, browser-based web tools at tool.adjiebrotots.com created by Adjie Brotosukmono, an Indonesian senior economics consultant and power system engineer based in Perth, Australia (https://www.adjiebrotots.com/about/). The tools cover three fields. Finance: income tax in 31 countries, Indonesian PPh 21 pisah harta vs gabung harta, rent-vs-buy modelling, Australian borrowing capacity, cash vs financing, DCA simulation and financial freedom. Power system engineering: load flow, economic dispatch and unit commitment, capacity expansion planning, power cable ampacity by finite elements, substation layout in 2D and 3D, and PowerFactory and PSCAD script generation. Project management: a Gantt chart maker and activity on arrow (AOA) diagram with the critical path. A few quick utilities (charts, file converters and everyday helpers) sit alongside."
             }
           },
           {
@@ -1321,7 +1321,7 @@
       "Adjie Brotot Tools"
     ],
     "url": "https://tool.adjiebrotots.com/",
-    "description": "Free, privacy-first tools for finance, power system engineering and project management by Adjie Brotosukmono, an economics consultant and power system engineer: income tax, property, lending and investing; load flow, economic dispatch, capacity expansion and PowerFactory and PSCAD automation; and project schedules with Gantt charts and the critical path. A few quick utilities for charts, files and everyday questions sit alongside. Everything runs locally in the browser with no uploads.",
+    "description": "Free, privacy-first tools for finance, power system engineering and project management by Adjie Brotosukmono, an economics consultant and power system engineer: income tax, property, lending and investing; load flow, economic dispatch, capacity expansion, cable ampacity, substation design and PowerFactory and PSCAD automation; and project schedules with Gantt charts and the critical path. A few quick utilities for charts, files and everyday questions sit alongside. Everything runs locally in the browser with no uploads.",
     "publisher": { "@id": "https://www.adjiebrotots.com/#person" },
     "inLanguage": "en",
     "about": [
@@ -1338,8 +1338,8 @@
         "@type": "ItemList",
         "@id": "https://tool.adjiebrotots.com/#engineering",
         "name": "Engineering tools",
-        "description": "Power system studies in the browser: load flow, economic dispatch and unit commitment, capacity expansion, transmission line routing, dynamic line rating, WEM constraint equations, and PowerFactory and PSCAD automation.",
-        "numberOfItems": 8,
+        "description": "Power system studies in the browser: load flow, economic dispatch and unit commitment, capacity expansion, transmission line routing, dynamic line rating, cable ampacity, substation layout, WEM constraint equations, and PowerFactory and PSCAD automation.",
+        "numberOfItems": 10,
         "itemListElement": [
           {
             "@type": "ListItem",
@@ -1526,6 +1526,57 @@
                 "IEEE Std 738 and CIGRE TB 601 heat balance side by side, ported from pypacity",
                 "Static rating beside the dynamic rating: firm rating, median, hours below static and a duration curve",
                 "Conductor temperature under a load current, in steady state or as a transient"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "item": {
+              "@type": "WebApplication",
+              "name": "Cable Designer & Simulator",
+              "alternateName": ["Cable Ampacity Calculator", "Underground Cable FEM Simulator"],
+              "url": "https://tool.adjiebrotots.com/cable-designer-simulator/",
+              "hasPart": [
+                { "@type": "WebApplication", "name": "Cable Designer & Simulator canvas", "url": "https://tool.adjiebrotots.com/cable-designer-simulator/builder/" },
+                { "@type": "WebPage", "name": "How to use the Cable Designer & Simulator", "url": "https://tool.adjiebrotots.com/cable-designer-simulator/guides/" }
+              ],
+              "description": "Design a power cable layer by layer, lay circuits in soil, ducts, air, a tunnel or the sea, and find their ampacity, temperature and magnetic and electric fields by the finite element method, beside IEC 60287.",
+              "applicationCategory": "DesignApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "19 cable templates from 0.6/1 kV to 400 kV AC and 320 kV HVDC, every layer editable",
+                "Buried, duct bank, open air, tunnel and subsea installations, with backfill, steel casings, heat sources and hot pipes",
+                "Ampacity of every circuit, daily load cycle, emergency overload, short circuit and crossings",
+                "Finite element results beside IEC 60287, compared with the published ratings of CIGRE TB 880",
+                "A Cable Study Report as a PDF, with PNG, SVG and CSV exports"
+              ]
+            }
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "item": {
+              "@type": "WebApplication",
+              "name": "Substation Designer",
+              "alternateName": ["Substation Layout Designer", "Switchyard Layout Designer"],
+              "url": "https://tool.adjiebrotots.com/substation-designer/",
+              "hasPart": [
+                { "@type": "WebApplication", "name": "Substation Designer canvas", "url": "https://tool.adjiebrotots.com/substation-designer/builder/" },
+                { "@type": "WebPage", "name": "How to use the Substation Designer", "url": "https://tool.adjiebrotots.com/substation-designer/guides/" },
+                { "@type": "CollectionPage", "name": "Substation equipment CAD models", "url": "https://tool.adjiebrotots.com/substation-designer/components/" }
+              ],
+              "description": "Lay out an air-insulated substation by dragging in whole bays and parametric equipment, and get the single line diagram, plan, sections and a 3D model, checked against IEC 61936-1 clearances.",
+              "applicationCategory": "DesignApplication",
+              "operatingSystem": "Any",
+              "isAccessibleForFree": true,
+              "featureList": [
+                "Quick Builder that lays out a substation from its voltage, busbar scheme, transformers, land and circuits, plus nine templates from 66 kV to 400 kV",
+                "Seven busbar schemes, from a single busbar to breaker and a half and ring, at any voltage up to 800 kV",
+                "Checks of clearances, live part heights, fence distance and transformer fire separation against IEC 61936-1 or AS 2067",
+                "SVG, PNG, PDF, DXF and GLB exports, with an equipment schedule, a lightning protection report and a fact sheet",
+                "Free DXF and 3D CAD models of the equipment"
               ]
             }
           }
@@ -2400,6 +2451,64 @@
 
             <div class="tool-footer">
               <a class="tool-link" href="https://tool.adjiebrotots.com/dynamic-line-rating-simulator/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Engineering"
+          data-geography="Universal"
+          data-tags="Cables, Simulator"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="cable-designer-simulator" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/cable-designer-simulator/" target="_blank" rel="noopener noreferrer">Cable Designer &amp; Simulator</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">How many amps can a power cable carry? Build it layer by layer, lay it in soil, ducts, air or the sea, and solve its heat and fields by FEM, beside IEC 60287.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Cables</li>
+              <li>Simulator</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/cable-designer-simulator/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="tool-card"
+          data-status="Active"
+          data-domain="Engineering"
+          data-geography="Universal"
+          data-tags="Substations, CAD"
+          itemscope
+          itemtype="https://schema.org/WebApplication"
+        >
+          <div class="tool-anim" data-anim="substation-designer" aria-hidden="true"></div>
+          <div class="tool-body">
+            <div class="tool-top">
+              <h4 itemprop="name"><a href="https://tool.adjiebrotots.com/substation-designer/" target="_blank" rel="noopener noreferrer">Substation Designer</a></h4>
+              <span class="status-badge status-active" title="Active"><span class="visually-hidden">Active</span></span>
+            </div>
+
+            <p class="tool-description" itemprop="description">Drag bays and equipment onto a plan, and get the single-line diagram, sections and 3D model of a substation, checked against IEC 61936-1 clearances.</p>
+
+            <ul class="tool-tags" aria-label="Categories">
+              <li>Substations</li>
+              <li>CAD</li>
+            </ul>
+
+            <div class="tool-footer">
+              <a class="tool-link" href="https://tool.adjiebrotots.com/substation-designer/" target="_blank" rel="noopener noreferrer" itemprop="url">Open tool</a>
             </div>
           </div>
         </article>

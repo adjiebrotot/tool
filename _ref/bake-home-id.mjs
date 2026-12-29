@@ -40,7 +40,7 @@ const LABELS = {
   'Superannuation': 'Superannuation', 'Video': 'Video', 'Captions': 'Subtitle',
   'Scheduling': 'Penjadwalan', 'Planning': 'Perencanaan', 'Progress Tracking': 'Pemantauan Progres', 'Critical Path': 'Jalur Kritis',
   'Workflow': 'Alur Kerja', 'Organisation': 'Organisasi',
-  'Transmission': 'Transmisi', 'Generation': 'Pembangkitan', 'Simulator': 'Simulator', 'Scripter': 'Pembuat skrip',
+  'Transmission': 'Transmisi', 'Cables': 'Kabel listrik', 'Substations': 'Gardu induk', 'Generation': 'Pembangkitan', 'Simulator': 'Simulator', 'Scripter': 'Pembuat skrip',
 };
 
 // ---- Each card, by its data-anim key (the tool's folder). `desc` is written for an
@@ -57,6 +57,8 @@ const CARDS = {
   'ed-uc-simulator': { desc: 'Simulasikan <em>economic dispatch</em> dan <em>unit commitment</em> di <em>browser</em>: gambar jaringannya, lihat pembangkit mana yang menyala di setiap jam beserta biayanya, lalu cek harga listrik di setiap <em>node</em>.' },
   'transmission-line-router': { desc: 'Lewat mana sebaiknya saluran transmisi baru dibangun? Di peta OpenStreetMap, hubungkan dua gardu induk dengan rute paling murah yang sebisa mungkin menghindari permukiman, hutan, dan perairan.' },
   'dynamic-line-rating-simulator': { desc: 'Berapa arus yang sebenarnya masih sanggup dihantarkan saluran transmisimu saat angin bertiup dan suhu udara lebih rendah? Hitung kemampuan hantar arus konduktor setiap jam dari data cuaca dengan IEEE 738 dan CIGRE TB 601, lalu bandingkan dengan <em>rating</em> statisnya.' },
+  'cable-designer-simulator': { desc: 'Berapa arus yang sanggup dihantarkan sebuah kabel sebelum terlalu panas? Rancang kabelnya lapis demi lapis, tentukan apakah ditanam di tanah, dipasang di udara, atau digelar di laut, lalu hitung kemampuan hantar arus, suhu, dan medan magnetnya dengan metode elemen hingga, lengkap dengan pembanding menurut IEC 60287.' },
+  'substation-designer': { desc: 'Rancang gardu induk dengan menyeret <em>bay</em> dan peralatan ke denah. <em>Single line diagram</em>, gambar potongan, dan model 3D-nya ikut terbentuk, sementara jarak amannya langsung diperiksa menurut IEC 61936-1.' },
   'capacity-expansion-planner': { desc: 'Pembangkit apa yang perlu dibangun, dan kapan? Temukan bauran pembangkit surya, angin, gas, dan baterai yang paling murah untuk memenuhi kebutuhan listrik yang terus naik dari tahun ke tahun.' },
   'pisahvsgabung': { id: `${T}pisahvsgabung/id/`, desc: 'Pisah harta atau gabung harta? Bandingkan pajak penghasilan suami istri untuk kedua pilihan itu dan lihat mana yang lebih hemat bagi keluargamu.' },
   'financingvscash': { desc: 'Lebih baik bayar tunai, atau ambil kredit lalu investasikan uangnya? Hitung apakah cicilan itu benar-benar menguntungkanmu atau justru hanya menguntungkan bank.' },
@@ -154,8 +156,8 @@ const GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fil
 const TEXT = [
   ['<html lang="en">', '<html lang="id">'],
   [`<title>${TITLE_EN}</title>`, `<title>${TITLE_ID}</title>`],
-  ['<meta name="description" content="Free finance and power system engineering tools by Adjie Brotosukmono: income tax, property, loans and investing, load flow, dispatch and PowerFactory and PSCAD scripts. Runs in your browser.">',
-   '<meta name="description" content="Tool gratis dari Adjie Brotosukmono untuk keuangan dan teknik sistem tenaga listrik: pajak penghasilan, properti, pinjaman, investasi, load flow, economic dispatch, serta skrip PowerFactory dan PSCAD.">'],
+  ['<meta name="description" content="Free finance and power system engineering tools by Adjie Brotosukmono: income tax, property, loans and investing, load flow, cable ampacity, substation design, and PowerFactory and PSCAD scripts.">',
+   '<meta name="description" content="Tool gratis dari Adjie Brotosukmono untuk keuangan dan teknik sistem tenaga listrik: pajak penghasilan, properti, pinjaman, investasi, load flow, kemampuan hantar arus kabel, desain gardu induk, serta skrip PowerFactory dan PSCAD.">'],
   [`<link rel="canonical" href="${SITE}">`, `<link rel="canonical" href="${SITE}id/">`],
   [`<meta property="og:title" content="${TITLE_EN}">`, `<meta property="og:title" content="${TITLE_ID}">`],
   ['<meta property="og:description" content="Tools that actually help adjiebrotot (me) in everyday life to make intelligent, well-calculated decisions (and help with the work too). Shared to the world for you to use it as well, because why not.">',
@@ -304,7 +306,7 @@ function build(){
     '@type': 'CollectionPage',
     name: 'Adjie Brotools',
     url: `${SITE}id/`,
-    description: 'Tool gratis berbasis browser untuk keuangan, teknik sistem tenaga listrik, dan manajemen proyek: pajak penghasilan, properti, pinjaman, dan investasi; studi sistem tenaga listrik dan otomasi PowerFactory dan PSCAD; serta jadwal proyek dengan Gantt chart dan jalur kritis, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.',
+    description: 'Tool gratis berbasis browser untuk keuangan, teknik sistem tenaga listrik, dan manajemen proyek: pajak penghasilan, properti, pinjaman, dan investasi; studi sistem tenaga listrik, desain kabel dan gardu induk, serta otomasi PowerFactory dan PSCAD; serta jadwal proyek dengan Gantt chart dan jalur kritis, ditemani beberapa utilitas praktis. Semua hitungan berjalan lokal di browser tanpa unggah data.',
     inLanguage: 'id',
     isPartOf: { '@id': `${SITE}#website` },
     publisher: { '@id': 'https://www.adjiebrotots.com/#person' },
