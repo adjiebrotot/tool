@@ -435,7 +435,7 @@ for (const [rel, link] of [['index.html', /(<a href="components\/">Free CAD mode
 // where the paths sort (the sitemap runs home first, then by path)
 const SM = path.join(ROOT, 'sitemap.xml');
 let sm = fs.readFileSync(SM, 'utf8');
-const urls = [[BASE, '0.8'], [`${BASE}builder/`, '0.7'], [`${BASE}guides/`, '0.7', GUIDES_EDITED], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7', GUIDES_EDITED]), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
+const urls = [[BASE, '0.8'], [`${BASE}builder/`, '0.7'], [`${BASE}guides/`, '0.7'], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7', GUIDES_EDITED]), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
 const block = urls.map(([u, pr, day]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${day || EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
 const START = '  <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->', END = '  <!-- substation-designer:end -->';
 const wanted = `${START}\n${block}\n${END}`;

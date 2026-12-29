@@ -87,7 +87,7 @@ async function walk(S) {
   const y = await S.ev(() => { const y = SDB.d.yards[0], b = Object.entries(SDB.S.els).find(([, r]) => r.el.type === 'cb' && r.bay && r.bay.name === 'Line 1'); return [y.x, y.y, b[0]]; });
   await S.ev(([x, y]) => SDB.view3d.look([x + 14, y + 20, 2], [x - 2, y - 2, 12]), y); await S.page.waitForTimeout(3000);
   await S.click('#sdbCambar [data-cam="walk"]'); await S.page.waitForTimeout(9000);
-  await S.shot({ crop: [0, 0, 1200, 750], px: 1200, say: 'walk', marks: [{ n: 1, sel: '#sdbCambar [data-cam="walk"]' }, { n: 2, rect: await S.union(['#sdbCambar [data-cam="iso"]', '#sdbCambar [data-cam="west"]']) }, { n: 3, rect: await S.ev(() => { const a = G.rect(document.querySelector('#sdbRoofs').closest('label, .toggle-row, div')), b = G.rect(document.querySelector('#sdbCambar')); return [a[0], a[1], b[0] + b[2] - a[0] - 10, a[3]]; }) }, { n: 4, sel: '.sdb-walk-card' }] });
+  await S.shot({ crop: [0, 0, 1200, 750], px: 1200, say: 'walk', marks: [{ n: 1, sel: '#sdbCambar [data-cam="walk"]' }, { n: 2, rect: await S.union(['#sdbCambar [data-cam="iso"]', '#sdbCambar [data-cam="west"]']) }, { n: 3, rect: await S.ev(() => { const a = G.rect(document.querySelector('#sdbRoofs').closest('label, .toggle-row, div')), b = G.rect(document.querySelector('#sdbCambar')); return [a[0], a[1], b[0] + b[2] - a[0] - 10, a[3]]; }) }, { n: 4, sel: '.sdb-walk-card' }, { n: 5, sel: '.sdb-walk-who' }] });
 }
 /* Busbars and bays joined freely, with a bend */
 async function own(S) {

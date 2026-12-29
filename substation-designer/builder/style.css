@@ -1023,7 +1023,10 @@ body.sdb-modal-open { overflow: hidden; }
    bottom right on a touch screen; the size's figures on their own layer over the whole canvas */
 .sdb-walk { position: absolute; inset: 72px 12px 40px 12px; z-index: 2; pointer-events: none; container-type: inline-size; }
 /* The card: what the figure faces and what it can do there, or facing nothing, the keys */
-.sdb-walk-card { position: absolute; bottom: 8px; left: 0; right: 0; width: fit-content; max-width: min(720px, 100%); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 8px 8px 14px; pointer-events: auto; font-size: .84rem; line-height: 1.35; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* (the strip that picks the figure, over the card) */
+.sdb-walk-foot { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sdb-walk-who { pointer-events: auto; flex-wrap: nowrap; }
+.sdb-walk-card { width: fit-content; max-width: min(720px, 100%); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 8px 8px 14px; pointer-events: auto; font-size: .84rem; line-height: 1.35; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .sdb-walk-what { flex: 1 1 auto; min-width: 0; }
 .sdb-walk-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sdb-walk-name { min-width: 0; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
@@ -1065,11 +1068,11 @@ body.sdb-modal-open { overflow: hidden; }
 .sdb-walk-dim[hidden], .sdb-walk-stick[hidden] { display: none; }
 /* (walking, the bar keeps the camera and the two switches: Arrange is for the drawings) */
 .sdb-app.is-walking #sdbCambar .sdb-arr { display: none; }
-.sdb-app.is-walking ~ .sdb-toasts { bottom: 112px; }
+.sdb-app.is-walking ~ .sdb-toasts { bottom: 156px; }
 @media (pointer: coarse) {
-  .sdb-walk-card { bottom: 136px; }
+  .sdb-walk-foot { bottom: 136px; }
   .sdb-walk-map { transform: scale(.66); }
-  .sdb-app.is-walking ~ .sdb-toasts { bottom: 220px; }
+  .sdb-app.is-walking ~ .sdb-toasts { bottom: 264px; }
 }
 /* The live preview of a road or trench: its surface tinted, its kerbs and walls outlined */
 .sd-svg .sd-overlay .sd-gh.sd-rsf { stroke: none; fill: color-mix(in srgb, var(--sd-sel) 18%, var(--sd-paper)); }

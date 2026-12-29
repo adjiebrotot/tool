@@ -22,6 +22,10 @@
       "why": "The words painted on the danger signs and rating plates in the 3D model"
     },
     {
+      "path": "builder/js/figures.js",
+      "why": "Shader code, and the name painted on the vehicles in the 3D model"
+    },
+    {
       "path": "builder/report-schedule.js",
       "why": "The words of a PDF report, a document of paragraphs read away from the tool"
     },

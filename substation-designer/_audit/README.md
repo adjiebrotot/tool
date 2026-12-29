@@ -87,6 +87,11 @@ every text a sheet prints in Bahasa Indonesia has its Indonesian words. A text l
 busbar arrangement of `brownfield.mjs`, and checks that every rule has its title for the deviation
 register (`builder/js/findwords.js`).
 
+Run `node substation-designer/_audit/drive.mjs` (no browser, a few seconds) after any change to the walk's
+vehicles (`builder/js/drive.js`, `builder/models/`), the walk grid (`walk.js`) or the car and truck symbols
+(`marks.js`): each vehicle is as long as its symbol and its model, a model stays light to fetch, and on every
+template it finds room on a road, drives, turns, and stops at kerbs, plinths and shut gates.
+
 Run `node substation-designer/_audit/freedom.mjs` (no browser, about two minutes) after any change to
 what a designer may set by hand: pins and what the neighbours of a change do, typed voltages and named
 standards, a bay's own width and phase spacing, conductors and their routes, what each connection point

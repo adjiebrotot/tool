@@ -41,7 +41,8 @@ export const FILLS = [['', 'None'], ['paper', 'Blank, hides what is under it'], 
 
 /* The symbols, drawn in a unit square about their insertion point, x right and y up: 'l' a line
    through its points (closed by a 1 at the end), 'c' a circle [x, y, r], 'f' and 'cf' the same filled.
-   m: its real width in metres, drawn to the sheet's scale; mm: its width on paper, whatever the scale. */
+   m: its real width in metres, drawn to the sheet's scale; mm: its width on paper, whatever the scale;
+   icon: how many of its pieces its button shows, for one too fine to read there whole. */
 const PI = Math.PI, spokes = (n, r0, r1, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * PI / n; return ['l', [r0 * Math.cos(a), r0 * Math.sin(a), r1 * Math.cos(a), r1 * Math.sin(a)]]; });
 const ngon = (n, r, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * PI / n; return [r * Math.cos(a), r * Math.sin(a)]; }).flat();
 export const SYMBOLS = {
@@ -60,6 +61,8 @@ export const SYMBOLS = {
   tree: { name: 'Tree', m: 6, plan: true, d: [['c', [0, 0, 0.5]], ['cf', [0, 0, 0.03]], ...spokes(9, 0.12, 0.44, 0.2)] },
   car: { name: 'Car', m: 4.7, plan: true, d: [['l', [-0.5, -0.17, -0.47, -0.2, 0.44, -0.2, 0.5, -0.14, 0.5, 0.14, 0.44, 0.2, -0.47, 0.2, -0.5, 0.17], 1], ['l', [0.17, -0.17, 0.24, -0.14, 0.24, 0.14, 0.17, 0.17], 1], ['l', [-0.3, -0.15, -0.36, -0.13, -0.36, 0.13, -0.3, 0.15], 1]] },
   truck: { name: 'Truck', m: 12, plan: true, d: [['l', [-0.5, -0.104, 0.3, -0.104, 0.3, 0.104, -0.5, 0.104], 1], ['l', [0.33, -0.1, 0.5, -0.1, 0.5, 0.1, 0.33, 0.1], 1], ['l', [0.45, -0.09, 0.45, 0.09]]] },
+  // (a tractor and its skeletal 40 ft trailer, nothing on it: rails, cross members and the bolsters a container locks to)
+  ctruck: { name: 'Container truck', m: 16.1, plan: true, icon: 5, d: [['l', [0.37, -0.078, 0.5, -0.078, 0.5, 0.078, 0.37, 0.078], 1], ['l', [0.466, -0.07, 0.466, 0.07]], ['l', [0.37, -0.029, 0.258, -0.029]], ['l', [0.37, 0.029, 0.258, 0.029]], ['l', [-0.5, -0.078, 0.258, -0.078, 0.258, 0.078, -0.5, 0.078], 1], ['l', [0.258, -0.029, -0.5, -0.029]], ['l', [0.258, 0.029, -0.5, 0.029]], ['l', [0.244, -0.078, 0.244, 0.078]], ['l', [-0.122, -0.078, -0.122, 0.078]], ['l', [-0.486, -0.078, -0.486, 0.078]], ['l', [0.112, -0.029, 0.112, 0.029]], ['l', [-0.012, -0.029, -0.012, 0.029]], ['l', [-0.242, -0.029, -0.242, 0.029]], ['l', [-0.366, -0.029, -0.366, 0.029]]] },
   man: { name: 'Person', m: 1.75, elev: true, d: [['c', [0, 0.93, 0.07]], ['l', [0, 0.86, 0, 0.48]], ['l', [-0.12, 0, 0, 0.48, 0.12, 0]], ['l', [-0.17, 0.5, -0.1, 0.8, 0.1, 0.8, 0.17, 0.5]]] },
 };
 export const symbolsFor = v => Object.keys(SYMBOLS).filter(k => (!SYMBOLS[k].plan || v === 'plan') && (!SYMBOLS[k].elev || isElevView(v)) && (!SYMBOLS[k].m || isModelView(v)));

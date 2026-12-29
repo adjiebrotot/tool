@@ -18,6 +18,7 @@ import * as NET from './net.js';
 import { gateTo } from './perimeter.js';
 import { solidGeom } from './rolling.js';
 import { walkGrid, canStand, floorAt, freeNear, clearTo, focusOf, mapPixels } from './walk.js';
+import { DRIVE, ahead as heading, placeFor, parked, drive } from './drive.js';
 import { createWalkHud } from './ui/walkhud.js';
 import { DEFS, stateOf } from './library.js';
 import { isTx, ratio, ratings } from './windings.js';
@@ -1486,21 +1487,27 @@ export function createView3d(app, host, msg, print = false) {
      Walking up to a piece of equipment names it on a card with what it is, its voltage, its
      state and size: E opens or closes a breaker, disconnector or earthing switch, or a
      gate; M draws its size in the model. A click on the model selects nothing, and no handles
-     show. The figure is a rigged mannequin with idle, walk and run clips (models/walker.glb,
-     loaded the first time Walk is asked for); the helmet with the circled A is drawn here and
-     rides on its head bone. */
-  let walker = null, walkerLoad = null, walking = false, walkRaf = 0, walkT = 0;
+     show.
+     The strip over the card (or V) puts the reader in a car, a truck or a container truck instead
+     (ride), on the nearest road with room for it: the same keys drive it (drive.js), the eye turns
+     with it, and back on foot the person steps out beside the cab. Each figure is a small model of
+     its own (figures.js, models/) loaded the first time it is asked for, one in the scene at a time. */
+  let walker = null, walking = false, walkRaf = 0, walkT = 0;
+  let kind = 'man', V = null, riding = 0;   // which figure; a vehicle's place and motion (drive.js); the latest change asked for
   let WG = null;                       // the walk grid (walk.js), made when Walk starts and again when the design changes
   let wz = 0, wvz = 0;                 // the figure's feet height and its upward speed (it falls off a step)
   let wantDist = Math.hypot(4.2, 1.05), camD = wantDist;   // how far behind the figure the eye wants to be, and is
-  let fly = null;                      // the eye's flight down to the figure as Walk starts
+  const dists = {};                    // the same for the other figures, as the wheel left them
+  let turned = 0;                      // when a drag last turned the view (Infinity while it does)
+  let fly = null;                      // the eye's flight down to the figure as Walk starts, or to another
   let walkDirty = false, lastDraw = 0, frameT = 0, focusT = 0;
   let focus = null, glowMesh = null, dims = null, dimsOn = false, hud = null, mapKey = '';
   const keys = new Set();
   const WALK_KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  const ACT_KEYS = { KeyE: 'operate', KeyM: 'dims', Escape: 'back' };
+  const ACT_KEYS = { KeyE: 'operate', KeyM: 'dims', KeyV: 'next', Escape: 'back' };
   const WALK_SPEED = 1.45, RUN_SPEED = 3.9;   // m/s, near what the clips step at
   const EYE = 1.45, GRAV = 9.81;              // m above the feet the eye orbits; m/s² down
+  const REACH = 8;                            // m: how far ahead of its bumper a vehicle faces something (a gate in time to open it)
   function walkKeys() {
     const typing = t => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
     // Caught before the page's own keys, so the arrows walk rather than nudge the selection and
@@ -1518,6 +1525,7 @@ export function createView3d(app, host, msg, print = false) {
       if (k) { keys.add(k); return; }
       if (e.repeat) return;
       if (a === 'back') back();
+      else if (a === 'next') { const k = FIGURES; ride(k[(k.indexOf(hud ? hud.who() : kind) + 1) % k.length]); }
       else walkAct(a);
     }, true);
     window.addEventListener('keyup', e => {
@@ -1530,99 +1538,73 @@ export function createView3d(app, host, msg, print = false) {
     renderer.domElement.addEventListener('wheel', e => {
       if (!walking) return;
       e.preventDefault();
-      wantDist = Math.max(1.5, Math.min(30, wantDist * Math.pow(1.0015, e.deltaY)));
+      const D = DRIVE[kind];
+      wantDist = Math.max(D ? D.eye.near : 1.5, Math.min(D ? 60 : 30, wantDist * Math.pow(1.0015, e.deltaY)));
       walkDirty = true;
     }, { passive: false });
+    // A drag that turns the view: a vehicle's eye leaves it there a while before it comes back behind
+    controls.addEventListener('start', () => { turned = Infinity; });
+    controls.addEventListener('end', () => { turned = performance.now(); });
   }
-  function loadWalker() {
-    if (!walkerLoad) walkerLoad = (async () => {
-      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const gltf = await new GLTFLoader().loadAsync(new URL('../models/walker.glb', import.meta.url).href);
-      return (walker = makeWalker(gltf));
-    })().catch(e => { walkerLoad = null; throw e; });
-    return walkerLoad;
+  // A figure ready to draw: its model fetched and its materials compiled off the frame, so nothing stalls as it comes in
+  const FIGURES = ['man', 'car', 'truck', 'ctruck'], CALLED = { man: 'person', car: 'car', truck: 'truck', ctruck: 'container truck' };
+  async function figure(k) {
+    const f = await (await import('./figures.js')).loadFigure(T, k);
+    if (!f.ready) { try { await renderer.compileAsync(f.root, camera, scene); } catch (e) { /* made as it is first drawn */ } f.ready = true; }
+    return f;
   }
-  function makeWalker(gltf) {
-    const body = gltf.scene;
-    // Orange coveralls, dark grey joints
-    body.traverse(o => {
-      if (!o.isMesh) return;
-      const joint = /joint/i.test(o.material.name);
-      o.material = new T.MeshStandardMaterial({ color: joint ? 0x2c3034 : 0xe2702a, roughness: joint ? 0.55 : 0.8, metalness: joint ? 0.2 : 0 });
-      o.frustumCulled = false;
-    });
-    const upright = new T.Group();   // glTF is y up, the scene z up; the figure faces -y at yaw 0
-    upright.rotation.x = Math.PI / 2;
-    upright.add(body);
-    const root = new T.Group();
-    root.add(upright);
-    root.updateMatrixWorld(true);
-    const bone = n => body.getObjectByName('mixamorig' + n) || body.getObjectByName('mixamorig:' + n);   // the loader drops the colon
-    const top = bone('HeadTop_End'), head = bone('Head');
-    const s = 1.76 / Math.max(0.5, top.getWorldPosition(new T.Vector3()).z);   // a 1.76 m tall figure
-    upright.scale.setScalar(s);
-    root.updateMatrixWorld(true);
-    if (head && top) {
-      const hat = helmet(), tp = top.getWorldPosition(new T.Vector3()), hp = head.getWorldPosition(new T.Vector3());
-      hat.position.set(tp.x, tp.y + 0.012, hp.z + (tp.z - hp.z) * 0.58);
-      hat.updateMatrixWorld(true);
-      head.attach(hat);
+  // The yard's roads, for a vehicle to stand on
+  const roadsOf = S => Object.values(S.items || {}).filter(R => R.item.type === 'road' && R.P && R.P.L > 0).map(R => ({ x: +R.item.x, y: +R.item.y, hl: R.P.L / 2, yaw: R.yaw || 0 }));
+  /* Go on as another figure: into a vehicle on the nearest road with room for it, or out of it on foot */
+  async function ride(k) {
+    if (!walking || !walker || fly && !walker.root.parent || !FIGURES.includes(k) || k === (hud ? hud.who() : kind)) return;
+    const my = ++riding;
+    if (hud) hud.figure(k);
+    if (k === kind) return;
+    let f;
+    try { f = await figure(k); }
+    catch (e) { console.warn('[Substation Designer] figure:', e); if (walking && my === riding) { hud.figure(kind); app.toast('The ' + CALLED[k] + ' did not load. Check the connection and pick it again.', 'warn'); } return; }
+    if (!walking || my !== riding || !WG) return;
+    const at = walker.root.position, yaw = V ? V.yaw : walker.yaw, D = DRIVE[k];
+    let q;
+    if (D) q = placeFor(WG, D, at.x, at.y, yaw, roadsOf(app.S));
+    else {
+      // Out by the driver's door, facing the way it faces
+      const O = DRIVE[kind], [hx, hy] = heading(yaw), p = freeNear(WG, at.x + hx * O.L - hy * (O.w + 0.7), at.y + hy * O.L + hx * (O.w + 0.7), 30);
+      q = p && [p[0], p[1], yaw, p[2]];
     }
-    // A soft shadow under the feet: the sun's shadow map is drawn only when the model changes
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-    const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
-    const blob = new T.Mesh(new T.CircleGeometry(0.45, 24), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-    blob.position.z = 0.02; blob.renderOrder = 2;
-    root.add(blob);
-    root.traverse(o => { o.raycast = () => {}; });
-    const mixer = new T.AnimationMixer(body), act = {};
-    for (const n of ['idle', 'walk', 'run']) {
-      const clip = T.AnimationClip.findByName(gltf.animations, n);
-      if (!clip) continue;
-      act[n] = mixer.clipAction(clip);
-      act[n].play();
-      act[n].setEffectiveWeight(n === 'idle' ? 1 : 0);
-    }
-    return { root, mixer, act, yaw: 0, w: { idle: 1, walk: 0, run: 0 } };
+    if (!q) { hud.figure(kind); app.toast('No room here for the ' + CALLED[k] + '.', 'warn'); return; }
+    dists[kind] = wantDist;
+    scene.remove(walker.root);
+    walker = f; kind = k; keys.clear();
+    enter(q[0], q[1], q[2], D ? floorAt(WG, q[0], q[1]) : q[3]);
+    wantDist = camD = dists[k] || (D ? D.eye.far : Math.hypot(4.2, 1.05));
+    const [hx, hy] = heading(q[2]), t1 = new T.Vector3(...eyeAt()), low = D ? 0.3 : 0.25, n = Math.hypot(1, low);
+    const d1 = eyeClear(t1, -hx / n, -hy / n, low / n), p1 = t1.clone().add(new T.Vector3(-hx / n, -hy / n, low / n).multiplyScalar(d1));
+    fly = { t0: performance.now(), ms: 550, p0: camera.position.clone(), q0: controls.target.clone(), p1, q1: t1 };
+    controls.enabled = false;
+    setFocus(null); focusT = 0;
+    walkLoop();
   }
-  /* A safety helmet in blue: a shell a little longer than wide, a ridge from the back over the crown (stopping short of the logo), a short
-     peak at the front, and the circled A on its brow. Built z up, facing -y, its base at 0. */
-  function helmet() {
-    const r = 0.122, g = new T.Group();
-    const shell = new T.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.32, metalness: 0 });
-    const zUp = geo => geo.rotateX(Math.PI / 2);   // y up as three.js builds it, to z up
-    const dome = new T.Mesh(zUp(new T.SphereGeometry(r, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2)), shell);
-    const ridge = new T.Mesh(new T.TorusGeometry(r, r * 0.07, 8, 24, Math.PI * 0.55).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), shell);
-    const rim = new T.Mesh(zUp(new T.CylinderGeometry(r * 1.05, r * 1.08, r * 0.1, 40, 1, true)), shell);
-    rim.position.z = r * 0.02;
-    const peak = new T.Mesh(zUp(new T.CylinderGeometry(r * 1.0, r * 1.02, r * 0.05, 40, 1, false, -Math.PI * 0.38, Math.PI * 0.76)), shell);
-    peak.scale.set(1.08, 1.45, 1); peak.position.set(0, -r * 0.02, -r * 0.02);
-    rim.material = peak.material = new T.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.32, side: T.DoubleSide });
-    // The logo: a patch of a slightly larger sphere, as wide as it is tall where it sits
-    const tc = 1.02, half = 0.34, lg = new T.SphereGeometry(r * 1.006, 24, 12, Math.PI / 2 - half / Math.sin(tc), 2 * half / Math.sin(tc), tc - half, 2 * half);
-    const logo = new T.Mesh(zUp(lg), new T.MeshStandardMaterial({ map: logoTexture(), transparent: true, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-    g.add(dome, ridge, rim, peak, logo);
-    g.scale.set(1, 1.12, 1);
-    return g;
+  // The figure of the moment stood at (x, y), facing yaw, its feet or wheels at z
+  function enter(x, y, yaw, z) {
+    const D = DRIVE[kind];
+    wz = z; wvz = 0;
+    V = D ? parked(x, y, yaw, z) : null;
+    walker.yaw = yaw;
+    walker.root.position.set(x, y, z);
+    walker.root.rotation.set(0, 0, yaw, 'ZXY');
+    if (D) walker.pose(0, 0, 0, 0);
+    scene.add(walker.root);
   }
-  // The Adjie Brotools mark (logos/logo.svg) in a white ring
-  function logoTexture() {
-    const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
-    const c = cv.getContext('2d');
-    c.scale(n / 680, n / 680);
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(340, 340, 338, 0, Math.PI * 2); c.fill();
-    c.translate(340, 340); c.scale(0.84, 0.84); c.translate(-340, -340);
-    c.fillStyle = '#0052cc'; c.beginPath(); c.arc(340, 340, 300, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#ffffff'; c.lineWidth = 46;
-    c.stroke(new Path2D('M242 570A250 250 0 0 1 234 113A250 250 0 0 1 446 113A250 250 0 0 1 438 570'));
-    c.lineWidth = 42; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(113, 354); c.lineTo(567, 354); c.stroke();
-    const t = new T.CanvasTexture(cv);
-    t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-    return t;
+  // The point the eye turns round, and how far behind it the eye can be along (dx, dy, dz)
+  function eyeAt() {
+    const p = walker.root.position, D = DRIVE[kind];
+    if (!D) return [p.x, p.y, wz + EYE];
+    const [hx, hy] = heading(D.eye.x < 0 ? V.t : V.yaw);
+    return [p.x + hx * D.eye.x, p.y + hy * D.eye.x, V.z + D.eye.z];
   }
+  const eyeClear = (t, dx, dy, dz) => { const D = DRIVE[kind]; return Math.min(wantDist, Math.max(D ? D.eye.near : 0, clearTo(WG, t.x, t.y, t.z, dx, dy, dz, wantDist))); };
   async function startWalk() {
     if (walking || !app.S || !app.S.site) return;
     const st = app.S.site;
@@ -1650,6 +1632,7 @@ export function createView3d(app, host, msg, print = false) {
     walking = true;
     setCam('walk');
     wz = p[2]; wvz = 0; focus = null; focusT = 0; dimsOn = false;
+    if (kind !== 'man') { dists[kind] = wantDist; kind = 'man'; V = null; walker = null; wantDist = dists.man || Math.hypot(4.2, 1.05); }
     controls.enablePan = false; controls.enableZoom = false; controls.minDistance = 0.2; controls.maxDistance = Infinity;
     controls.enabled = false;
     // The flight down: from the eye as it is to a few metres behind the figure, a little above
@@ -1659,21 +1642,22 @@ export function createView3d(app, host, msg, print = false) {
     const d1 = clearTo(WG, t1.x, t1.y, t1.z, dir.x, dir.y, dir.z, wantDist);
     const p1 = t1.clone().addScaledVector(dir, d1);
     fly = { t0: performance.now(), ms: Math.max(500, Math.min(1300, 350 + 3.5 * cp.distanceTo(p1))), p0: cp.clone(), q0: tg.clone(), p1, q1: t1 };
-    if (!hud) hud = createWalkHud(host, { act: walkAct, teleport });
+    if (!hud) hud = createWalkHud(host, { act: walkAct, teleport, ride });
     walkClass(true);
-    hud.show(); hudFrame(); drawMap(); hud.focus(null);
+    hud.figure('man'); hud.show(); hudFrame(); drawMap(); hud.focus(null);
     walkLoop();
-    try { await loadWalker(); }
-    catch (e) { console.warn('[Substation Designer] walker:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height.', 'warn'); return; }
-    if (!walking) return;
-    walker.root.position.set(p[0], p[1], wz);
-    walker.yaw = walker.root.rotation.z = Math.atan2(fx, -fy);
-    scene.add(walker.root);
+    const my = ++riding;
+    let f;
+    try { f = await figure('man'); }
+    catch (e) { console.warn('[Substation Designer] figure:', e); if (walking) app.toast('The walking figure did not load (offline?). The view stays at eye height.', 'warn'); return; }
+    if (!walking || my !== riding) return;
+    walker = f;
+    enter(p[0], p[1], Math.atan2(fx, -fy), wz);
     walkLoop();
   }
   function stopWalk() {
     if (!walking) return;
-    walking = false;
+    walking = false; riding++;
     keys.clear(); fly = null;
     if (walkRaf) cancelAnimationFrame(walkRaf);
     walkRaf = 0;
@@ -1855,6 +1839,15 @@ export function createView3d(app, host, msg, print = false) {
   // A click on the map: the figure goes to the nearest spot it can stand on there
   function teleport(x, y) {
     if (!walking || !WG || !walker || fly) return;
+    if (V) {
+      const q = placeFor(WG, DRIVE[kind], x, y, V.yaw, roadsOf(app.S), 25);
+      if (!q) { app.toast('No room there for the ' + CALLED[kind] + '.', 'warn'); return; }
+      const off = camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0, 0, 1), q[2] - V.yaw);
+      enter(q[0], q[1], q[2], floorAt(WG, q[0], q[1]));
+      controls.target.set(...eyeAt()); camera.position.copy(controls.target).add(off);
+      walkDirty = true;
+      return;
+    }
     const p = freeNear(WG, x, y, 15);
     if (!p) { app.toast('There is nowhere to stand there.', 'warn'); return; }
     moveBy(p[0] - walker.root.position.x, p[1] - walker.root.position.y);
@@ -1970,6 +1963,7 @@ export function createView3d(app, host, msg, print = false) {
       walkRaf = requestAnimationFrame(walkFrame);
       return;
     }
+    if (V) { driveFrame(now, dt, active); walkRaf = requestAnimationFrame(walkFrame); return; }
     const root = W.root, G = WG;
     // Flat forward and right of the camera
     let fx = controls.target.x - camera.position.x, fy = controls.target.y - camera.position.y;
@@ -2043,6 +2037,43 @@ export function createView3d(app, host, msg, print = false) {
     // Drawn every frame while anything moves; standing still, often enough for the idle clip
     if (active || moving || wvz !== 0 || blending || walkDirty || now - lastDraw >= 33) { draw(); lastDraw = now; walkDirty = false; }
     walkRaf = requestAnimationFrame(walkFrame);
+  }
+  /* A frame at the wheel: the keys or the pad steer and drive it, the eye follows the way it points,
+     and what stands ahead of its bumper (behind it, backing up) is what it faces. Parked, nothing is drawn. */
+  function driveFrame(now, dt, active) {
+    const D = DRIVE[kind], root = walker.root, tg = controls.target, st = hud && hud.stick;
+    let go = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0), turn = (keys.has('l') ? 1 : 0) - (keys.has('r') ? 1 : 0), fast = keys.has('run');
+    if (st && st.on) { go = Math.abs(st.y) < 0.15 ? 0 : -st.y; turn = Math.abs(st.x) < 0.12 ? 0 : -st.x; fast = -st.y > 0.92; }
+    const yaw0 = V.yaw, st0 = V.st, z0 = V.z, up0 = V.up, n = Math.max(1, Math.ceil(dt / 0.04));
+    let rolled = 0;
+    for (let k = 0; k < n; k++) rolled += drive(WG, D, V, go, turn, fast, dt / n);
+    if (rolled) V.back = rolled < 0;
+    const moved = rolled !== 0 || Math.abs(V.st - st0) > 1e-4 || Math.abs(V.z - z0) > 1e-4 || Math.abs(V.up - up0) > 1e-4;
+    if (moved) {
+      root.position.set(V.x, V.y, V.z); wz = V.z;
+      root.rotation.set(-V.up, 0, V.yaw);
+      walker.pose(V.st, rolled, Math.atan2(Math.sin(V.t - V.yaw), Math.cos(V.t - V.yaw)), V.up);
+    }
+    // The eye: round with the vehicle, and back behind it once it drives on and the view is left alone
+    const off = camera.position.clone().sub(tg), [hx, hy] = heading(V.yaw), len = off.length() || 1;
+    let a = V.yaw - yaw0;
+    if (V.v > 1 && now - turned > 1500) { const b = Math.atan2(off.x * -hy + off.y * hx, -off.x * hx - off.y * hy); a += b * Math.min(1, dt * 1.2); }
+    if (Math.abs(a) > 1e-6) { const c = Math.cos(a), s = Math.sin(a), x = off.x; off.x = x * c - off.y * s; off.y = x * s + off.y * c; active = true; }
+    tg.set(...eyeAt());
+    off.multiplyScalar(1 / len);
+    const lim = eyeClear(tg, off.x, off.y, off.z);
+    camD = lim < camD ? lim : camD + (lim - camD) * Math.min(1, dt * 5);
+    if (Math.abs(camD - len) > 1e-3) active = true;
+    if (moved || active) camera.position.copy(tg).addScaledVector(off, camD);
+    controls.update();
+    if (now - focusT > 100) {
+      focusT = now;
+      // (what is ahead, or behind its tail while it backs up)
+      const [bx, by] = V.back ? heading(V.t).map(v => -v) : [hx, hy], n = V.back ? (D.t || D).b : D.f, w = focusOf(WG, V.x + bx * n, V.y + by * n, bx, by, REACH);
+      if ((w && w.o) !== (focus && focus.o)) setFocus(w);
+    }
+    if (hud) hud.me(tg.x, tg.y, Math.atan2(hy, hx));
+    if (moved || active || walkDirty) { draw(); lastDraw = now; walkDirty = false; }
   }
   // (cond: a bay's own conductor is picked by itself, not as its bay)
   function pick(x, y, cond) {
@@ -2714,7 +2745,7 @@ export function createView3d(app, host, msg, print = false) {
     get fans() { return { n: fans ? fans.n : 0, turning: !!fanRaf, ms: fanMs, at: fans ? fans.sets.flatMap(e => e.at.map(f => [f.c.x, f.c.y, f.c.z])) : [] }; },
     get cam() { return camName; }, set onCam(fn) { onCam = fn; }, get walking() { return walking; },
     // Where the figure is and what it faces (for the audit)
-    walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: Object.fromEntries(gateOpen), flying: !!fly, dims: dimsOn, dist: camD } : null };
+    walkInfo: () => walking ? { at: walker && walker.root.parent ? [walker.root.position.x, walker.root.position.y, wz] : null, face: [controls.target.x - camera.position.x, controls.target.y - camera.position.y], focus: focus ? focus.o : null, gate: Object.fromEntries(gateOpen), flying: !!fly, dims: dimsOn, dist: camD, kind, drive: V && { ...V } } : null };
   app.view3d = api;
   return api;
 }
