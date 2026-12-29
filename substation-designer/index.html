@@ -29,10 +29,15 @@
 <meta property="og:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
 <meta property="og:url" content="https://tool.adjiebrotots.com/substation-designer/">
 <meta property="og:site_name" content="Adjie Brotot Tools">
+<meta property="og:image" content="https://tool.adjiebrotots.com/og/substation-designer.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Substation Designer, a free tool on Adjie Brotools">
 <meta property="og:locale" content="en_AU">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Substation Designer">
 <meta name="twitter:description" content="Drag in whole bays and parametric equipment, size every piece, and get the single line diagram, plan, sections and a 3D model of a concept substation, checked against IEC 61936-1 clearances. Runs in your browser.">
+<meta name="twitter:image" content="https://tool.adjiebrotots.com/og/substation-designer.jpg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,7 +50,7 @@
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
   "dateModified": "2026-12-29",
-  "screenshot": "https://tool.adjiebrotots.com/og/home.jpg",
+  "screenshot": "https://tool.adjiebrotots.com/og/substation-designer.jpg",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "inLanguage": "en",
   "alternateName": [
@@ -132,6 +137,63 @@
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Adjie Brotools", "item": "https://tool.adjiebrotots.com/" },
     { "@type": "ListItem", "position": 2, "name": "Substation Designer", "item": "https://tool.adjiebrotots.com/substation-designer/" }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "url": "https://tool.adjiebrotots.com/substation-designer/",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What does the Substation Designer draw?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "One design gives a single line diagram, a general arrangement plan, a section through every bay, side elevations and a 3D model. Change a piece on any of them and the others follow. The sheets export as SVG, PNG, PDF and DXF, and the model as GLB. The reports are an equipment schedule, a lightning protection report and a fact sheet, all in PDF."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which busbar schemes and voltages can I lay out?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Seven schemes: single, sectionalised, double, main and transfer, breaker and a half, double breaker and ring. A switchyard takes any nominal voltage up to 800 kV, and its insulation level, clearances and equipment sizes follow. Nine worked templates run from 66 to 400 kV. You can also join the equipment point to point in an arrangement of your own."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which standards are the clearances checked against?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "IEC 61936-1 or AS 2067, whichever you pick for the switchyard. The checks cover phase to earth, phase to phase, the height of live parts, the distance to the fence and the separation between oil-filled transformers. If your utility has its own figure, type it over the standard's and name the document: the drawing prints it and the check cites it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use the drawings for construction?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, they are for concept design: feasibility, a land search, a budget layout or teaching. The equipment is a generic outline sized from typical catalogue figures. For detailed design, replace it with the makers' drawings, and have a qualified engineer check the clearances, the structures, the earthing and the protection for the site."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I fit a substation on a real piece of land?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Trace the plot on OpenStreetMap and mark the side with the public road. The Quick Builder then sets the switchyard square to the longest sides of the land, or at another angle where that leaves no room, and brings the entrance in from the road. If no layout fits, it keeps your drawing and says what failed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it cover gas-insulated substations?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In part. The tool is built around outdoor air-insulated yards, with an outdoor yard or an indoor switchboard on the lower voltage side. The Quick Builder can also put the higher voltage in a hall as indoor gas-insulated switchgear, from 33 to 150 kV, with busducts out to cables, lines or transformers. Hybrid switchgear modules can stand in an outdoor bay."
+      }
+    }
   ]
 }
 </script>
@@ -229,6 +291,36 @@
         <li><h3>Designations</h3><p>Tags in the IEC 81346 form on every view and the schedule</p></li>
       </ul>
     </section>
+
+  <!-- faq:start -->
+  <section class="qu-faq card" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <details>
+      <summary><h3>What does the Substation Designer draw?</h3></summary>
+      <p>One design gives a single line diagram, a general arrangement plan, a section through every bay, side elevations and a 3D model. Change a piece on any of them and the others follow. The sheets export as SVG, PNG, PDF and DXF, and the model as GLB. The reports are an equipment schedule, a lightning protection report and a fact sheet, all in PDF.</p>
+    </details>
+    <details>
+      <summary><h3>Which busbar schemes and voltages can I lay out?</h3></summary>
+      <p>Seven schemes: single, sectionalised, double, main and transfer, breaker and a half, double breaker and ring. A switchyard takes any nominal voltage up to 800 kV, and its insulation level, clearances and equipment sizes follow. Nine worked templates run from 66 to 400 kV. You can also join the equipment point to point in an arrangement of your own.</p>
+    </details>
+    <details>
+      <summary><h3>Which standards are the clearances checked against?</h3></summary>
+      <p>IEC 61936-1 or AS 2067, whichever you pick for the switchyard. The checks cover phase to earth, phase to phase, the height of live parts, the distance to the fence and the separation between oil-filled transformers. If your utility has its own figure, type it over the standard's and name the document: the drawing prints it and the check cites it.</p>
+    </details>
+    <details>
+      <summary><h3>Can I use the drawings for construction?</h3></summary>
+      <p>No, they are for concept design: feasibility, a land search, a budget layout or teaching. The equipment is a generic outline sized from typical catalogue figures. For detailed design, replace it with the makers' drawings, and have a qualified engineer check the clearances, the structures, the earthing and the protection for the site.</p>
+    </details>
+    <details>
+      <summary><h3>Can I fit a substation on a real piece of land?</h3></summary>
+      <p>Yes. Trace the plot on OpenStreetMap and mark the side with the public road. The Quick Builder then sets the switchyard square to the longest sides of the land, or at another angle where that leaves no room, and brings the entrance in from the road. If no layout fits, it keeps your drawing and says what failed.</p>
+    </details>
+    <details>
+      <summary><h3>Does it cover gas-insulated substations?</h3></summary>
+      <p>In part. The tool is built around outdoor air-insulated yards, with an outdoor yard or an indoor switchboard on the lower voltage side. The Quick Builder can also put the higher voltage in a hall as indoor gas-insulated switchgear, from 33 to 150 kV, with busducts out to cables, lines or transformers. Hybrid switchgear modules can stand in an outdoor bay.</p>
+    </details>
+  </section>
+  <!-- faq:end -->
   </main>
 
   <footer>
