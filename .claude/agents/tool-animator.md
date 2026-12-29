@@ -63,7 +63,7 @@ page next to nothing.
   the resting place in the style (`T(50, 75)`), and `opacity:0` on what only makes sense moving.
 - The last frame meets the first. A build-up is wrapped in `mv(FADE, …)`, which fades it out and
   restarts it unseen; anything that crosses the panel enters and leaves outside x 0 to 120.
-- **`home-anim.js` stays under 18.2 kB with `gzip -9`.** A new drawing costs 200 to 600 bytes: reuse
+- **`home-anim.js` stays under 24 kB with `gzip -9`.** A new drawing costs 200 to 600 bytes: reuse
   the kit, and pay for the rest by thinning ornaments in the heaviest drawings. Write it tight: arrow
   functions, no space after a comma or round an operator, one space a level, paths in their shortest
   form (SVGO's `convertPathData`), no decimal that changes nothing at the panel's size.
@@ -72,7 +72,7 @@ page next to nothing.
 
 - Every colour is a name in `PAINT`: `name day night`. As a class it fills, as `s-name` it
   strokes, and it turns with the theme by itself. Never a hex in a drawing, except a product's
-  own mark (PSCAD, PowerFactory), which looks the same day and night.
+  own mark (PSCAD, PowerFactory) and a heat map's colour scale, which look the same day and night.
 - `SITE` names are the page's tokens, for charts, cards and their lines: `accent`, `accent2`,
   `gold`, `panel`, `ink-line`, `border-strong`, `muted`, `text`, `text-inv`. `negative` (red)
   means a loss, a limit or a critical path, never decoration.
@@ -133,6 +133,8 @@ a line, `r(c, x, y, w, h, radius, a)`, `o(c, x, y, r, a)` a circle, `e(c, x, y, 
 | `loadflow-simulator` | Power runs along the wire from the station's transformer over a tower and a pole to the town; the per-unit voltage is read at both ends. |
 | `transmission-line-router` | A map. The straight line from A to B would cross the lake, so the route goes round it, each tower strung to the last. |
 | `dynamic-line-rating-simulator` | One span through a day: the conductors run hot and sag, the wind comes, leans the tree and cools them. |
+| `cable-designer-simulator` | A trench cut open: three cables in trefoil and a three-core beside them. The irregular mesh appears, then the heat spreads through it, a solved finite element result: its paths come from `node _ref/home-cable-fem.mjs`, never drawn by hand. |
+| `substation-designer` | A line bay, the transformer and the control building are dragged onto the plan; the plan tips over and the yard stands up on it, row by row, then the lines are strung. |
 | `pscad-scripter` | A script types itself over running three-phase waves; the PSCAD mark lands. |
 | `powerfactory-scripter` | A script builds a two-bus network beside it; the PF mark lands. |
 | `borrowingcapacity` | The bank's van drives to the house as the bar fills; at the limit the light turns red and the van stops. |

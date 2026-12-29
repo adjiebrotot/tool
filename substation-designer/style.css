@@ -108,6 +108,19 @@
 .sdl-checks h3 { margin: 0 0 2px; font-size: .95rem; font-weight: 700; }
 .sdl-checks p { margin: 0; font-size: .84rem; line-height: 1.45; color: var(--muted); }
 
+/* The questions, from faq.json (node _ref/faq-bake.mjs), folded as a Quick Utility's are */
+.qu-faq { padding: 22px 26px; margin-bottom: 18px; }
+.qu-faq h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 700; }
+.qu-faq details { border-top: 1px solid var(--border); }
+.qu-faq summary { display: flex; align-items: baseline; gap: 10px; padding: 11px 2px; cursor: pointer; list-style: none; }
+.qu-faq summary::-webkit-details-marker { display: none; }
+.qu-faq summary::before { content: ""; flex: none; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(-45deg); }
+.qu-faq details[open] > summary::before { transform: translateY(-3px) rotate(45deg); }
+.qu-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm); }
+.qu-faq summary h3 { margin: 0; font-size: .98rem; font-weight: 600; line-height: 1.4; }
+.qu-faq summary:hover h3 { color: var(--accent-strong); }
+.qu-faq p { max-width: 78ch; margin: 4px 0 14px 18px; font-size: .92rem; line-height: 1.65; color: var(--muted); }
+
 footer { padding: 6px 4px 24px; }
 .sdl-made { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 4px; align-items: center; }
 .sdl-made .sdl-flag { grid-row: 1 / 3; height: 36px; width: auto; object-fit: contain; }

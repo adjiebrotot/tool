@@ -23,7 +23,15 @@ const TOOL = path.join(HERE, '..');
 const ROOT = path.join(TOOL, '..');
 const SITE = 'https://tool.adjiebrotots.com';
 const BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-22', EDITED = '2026-12-25';
+const DATE = '2026-12-22', EDITED = '2026-12-29', GUIDES_EDITED = '2026-12-27';   // first out, last changed; the guides' own last change (EDITED in guide-pages.mjs)
+const EDITED_WORDS = new Date(EDITED + 'T00:00:00Z').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// The width and height a .webp states in its header, for og:image
+function webpSize(f) {
+  const b = fs.readFileSync(f), kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8L') { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
 const CHECK = process.argv.includes('--check');
 const DATA = JSON.parse(fs.readFileSync(path.join(HERE, 'components.json'), 'utf8'));
 const PLACE = JSON.parse(fs.readFileSync(path.join(HERE, 'components-place.json'), 'utf8'));
@@ -66,6 +74,7 @@ const SLD_WORDS = {
 
 /* ---- Shared page parts --------------------------------------------------------------------- */
 function head({ title, desc, url, up, ogTitle, image, imageAlt, ld, extra = '' }) {
+  const [iw, ih] = webpSize(path.join(ROOT, image.slice(SITE.length)));
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -100,6 +109,8 @@ function head({ title, desc, url, up, ogTitle, image, imageAlt, ld, extra = '' }
 <meta property="og:site_name" content="Adjie Brotot Tools">
 <meta property="og:locale" content="en_AU">
 <meta property="og:image" content="${image}">
+<meta property="og:image:width" content="${iw}">
+<meta property="og:image:height" content="${ih}">
 <meta property="og:image:alt" content="${esc(imageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(ogTitle)}">
@@ -123,7 +134,7 @@ ${extra}</head>`;
 function foot(up, scripts = '', models = false) {
   return `  <footer>
     <p class="footer-collab">A hobby project, open to collaboration. This tool is free to use. If your organisation could use a custom tool or training, <a href="mailto:hi@adjiebrotots.com?subject=Collaboration">let’s talk</a>. Bugs or questions: <a href="mailto:hi@adjiebrotots.com">hi@adjiebrotots.com</a> 🙂</p>
-    <p class="footer-links"><a href="${up}disclaimer/">Disclaimer</a> · <a href="${up}privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="${DATE}">14 December 2026</time></span></p>
+    <p class="footer-links"><a href="${up}disclaimer/">Disclaimer</a> · <a href="${up}privacy/">Privacy Policy</a> · <a href="https://blog.adjiebrotots.com/">Blog</a> · <span class="footer-updated">Updated <time datetime="${EDITED}">${EDITED_WORDS}</time></span></p>
     <div class="gd-made">
       <img loading="lazy" src="${up}logos/australian.png" alt="Australian flag" class="gd-flag">
       <div><img loading="lazy" src="${up}logos/gpl.png" alt="GNU GPL"><span>${models ? `The tool's code is licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>; the CAD models and drawings under <a href="${CCBYNC}" target="_blank" rel="license noopener">CC BY-NC 4.0</a>.` : `Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL</a>, free to use, modify, and share with source code disclosed.`}</span></div>
@@ -173,9 +184,11 @@ function page(C) {
   const up = '../../../', url = `${BASE}components/${C.slug}/`;
   const bay = D.kind === 'bay';
   const name = C.name, lname = lower(name);
-  const title = `${T.kw}: Free DXF and 3D Download | Substation Designer`;
+  const title = `${T.kw}: Free DXF and 3D Download`;
   const range = bay ? `${C.sizes[0].kv} to ${C.sizes[C.sizes.length - 1].kv} kV` : C.sizes.map(z => z.label).join(', ');
   const desc = `Free ${lname} CAD model: plan and elevations as DXF, the 3D model as GLB and 3D DXF, ${bay ? `sized for any voltage class from 33 to 500 kV` : `in ${C.sizes.length > 1 ? 'sizes from ' + C.sizes[0].label + ' to ' + C.sizes[C.sizes.length - 1].label : C.sizes[0].label}`}. ${T.desc}`;
+  // What a search result shows, about 160 characters: the long one above is cut there, and stays in the structured data
+  const meta = `Free ${lname} CAD model: plan and elevations as DXF, 3D model as GLB and 3D DXF, ${bay ? 'for any voltage class from 33 to 500 kV' : C.sizes.length > 1 ? 'from ' + C.sizes[0].label + ' to ' + C.sizes[C.sizes.length - 1].label : C.sizes[0].label}.`;
   const img = `${BASE}components/${C.slug}/img/${mainImg(C)}.webp`;
   const many = C.variants.length > 1;
   // The sizes a reader can pick: every voltage class for bay equipment, else the list's sizes
@@ -261,7 +274,7 @@ ${C.variants.map(V => `        <li><img src="img/${fileBase(C, V, mainZ)}.webp" 
   const others = COMPONENTS.filter(o => o.slug !== C.slug && o.group === C.group).concat(COMPONENTS.filter(o => o.slug !== C.slug && o.group !== C.group));
   const dims0 = (() => { const f = D.files[fileBase(C, C.variants[0], mainZ)]; return `${num(f.dims.L)} × ${num(f.dims.W)} × ${num(f.dims.H)} m (L × W × H)`; })();
 
-  return `${head({ title, desc, url, up, ogTitle: `${T.kw} (free DXF, GLB)`, image: img, imageAlt: `3D model of a ${lname}, drawn by the Substation Designer`, ld, extra: IMPORTMAP })}
+  return `${head({ title, desc: meta, url, up, ogTitle: `${T.kw} (free DXF, GLB)`, image: img, imageAlt: `3D model of a ${lname}, drawn by the Substation Designer`, ld, extra: IMPORTMAP })}
 ${top(up, '../', 'All components')}
   <main>
     <header class="gd-hero cmp-hero">
@@ -354,7 +367,7 @@ ${foot(up, `<script type="application/json" id="cmpData">${JSON.stringify(Object
 function hub() {
   const up = '../../', url = `${BASE}components/`;
   const title = 'Free Substation Equipment CAD Models: DXF and 3D | Substation Designer';
-  const desc = `Free CAD models of ${COMPONENTS.length} pieces of substation equipment: breakers, disconnectors, instrument transformers, arresters, power transformers, gantries and more, as DXF drawings, 3D DXF and GLB, sized for 33 to 500 kV.`;
+  const desc = `Free CAD models of ${COMPONENTS.length} pieces of substation equipment: breakers, disconnectors, transformers, gantries and more, as DXF, 3D DXF and GLB, for 33 to 500 kV.`;
   const ld = [
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Substation equipment CAD models', description: desc, url, inLanguage: 'en', isAccessibleForFree: true,
       isPartOf: { '@type': 'WebApplication', name: 'Substation Designer', url: BASE },
@@ -418,12 +431,12 @@ for (const [rel, link] of [['index.html', /(<a href="components\/">Free CAD mode
   if (CHECK) { console.log('out of date: substation-designer/' + rel + ' (the count of models)'); stale++; } else { fs.writeFileSync(f, now); console.log('wrote substation-designer/' + rel + ' (' + COMPONENTS.length + ' models)'); }
 }
 
-// The sitemap: the Designer, its guide, the how-to guides, the library and every component page, in one block
+// The sitemap: the Designer, its canvas, its guide, the how-to guides, the library and every component page, in one block
 // where the paths sort (the sitemap runs home first, then by path)
 const SM = path.join(ROOT, 'sitemap.xml');
 let sm = fs.readFileSync(SM, 'utf8');
-const urls = [[BASE, '0.8'], [`${BASE}guides/`, '0.7'], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7']), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
-const block = urls.map(([u, pr]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
+const urls = [[BASE, '0.8'], [`${BASE}builder/`, '0.7'], [`${BASE}guides/`, '0.7', GUIDES_EDITED], ...Object.keys(GUIDES).map(k => [`${BASE}guides/${k}/`, '0.7', GUIDES_EDITED]), [`${BASE}components/`, '0.7'], ...COMPONENTS.map(C => [`${BASE}components/${C.slug}/`, '0.6'])];
+const block = urls.map(([u, pr, day]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${day || EDITED}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n');
 const START = '  <!-- substation-designer:start (written by substation-designer/_build/components-pages.mjs) -->', END = '  <!-- substation-designer:end -->';
 const wanted = `${START}\n${block}\n${END}`;
 const at0 = sm.indexOf(START);

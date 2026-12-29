@@ -76,6 +76,7 @@ export const CARDS = [
   ['rentvsownhouse-sensitivity', 'rentvsownhouse/sensitivity/'],
   ['rentvsownhouse-sensitivity-id', 'rentvsownhouse/sensitivity/id/'],
   ['sankeycreator', 'sankeycreator/'],
+  ['substation-designer', 'substation-designer/'],
   ['swimlane-diagram-maker', 'swimlane-diagram-maker/'],
   ['transmission-line-router', 'transmission-line-router/'],
   ['dynamic-line-rating-simulator', 'dynamic-line-rating-simulator/'],
@@ -138,6 +139,7 @@ export const LOOK = {
   'rentvsownhouse-sensitivity': { hook: ['Which', 'assumption', 'matters most?'], shot: { sel: 'table.dt', w: 760, h: 470 } },
   'rentvsownhouse-sensitivity-id': { hook: ['Asumsi mana', 'yang paling', 'menentukan?'], shot: { sel: 'table.dt', w: 760, h: 470 } },
   'sankeycreator': { hook: ['Where does', 'it all', 'flow?'], click: [QS], shot: { sel: '#sankeySvg' } },
+  'substation-designer': { hook: ['Drag in', 'the bays.', 'Walk it in 3D.'], shot: { sel: '.sdl-3d', h: 270 } },
   'swimlane-diagram-maker': { hook: ['Who does', 'what,', 'in which lane?'], click: [QS], shot: { sel: '#slWrap' } },
   'valuateeverything': { hook: ['Is that', 'price', 'fair?'], click: [QS], shot: { sel: '.js-plotly-plot' } },
   'video-trimmer-captioner': { hook: ['Trim.', 'Caption.', 'Export.'], click: ['button:has-text("Load a sample")'], wait: 6000, shot: { sel: 'video, canvas' } },
@@ -281,6 +283,9 @@ function tags(only = '') {
     const p = rel ? rel + '/' : '';
     // (the AI pages are written whole, tags included, by _ref/agent-doc.mjs)
     if (!p.startsWith(only) || /(^|\/)ai\/(id\/)?$/.test(p)) continue;
+    // (a page with a picture of its own, such as a CAD model or a how-to guide, keeps it: its generator writes the tags)
+    const own = h.match(/<meta property="og:image" content="([^"]*)"/);
+    if (own && !own[1].startsWith(SITE + 'og/')) continue;
     const [name] = cardFor(p);
     const [, cardPage] = cardFor(p);
     const cardHtml = fs.readFileSync(path.join(ROOT, cardPage, 'index.html'), 'utf8');

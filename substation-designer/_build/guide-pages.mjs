@@ -17,7 +17,7 @@ import { FIGS } from './guide-figs.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), GUIDES = path.join(HERE, '..', 'guides');
 const SITE = 'https://tool.adjiebrotots.com', BASE = `${SITE}/substation-designer/`;
-const DATE = '2026-12-24', DATE_WORDS = '24 December 2026';
+const DATE = '2026-12-24', EDITED = '2026-12-27', DATE_WORDS = '27 December 2026';   // published, last changed (GUIDES_EDITED in components-pages.mjs is the same day)
 const CHECK = process.argv.includes('--check');
 const SHOTS = JSON.parse(fs.readFileSync(path.join(GUIDES, '_capture', 'howto.json'), 'utf8'));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -76,7 +76,7 @@ function page(slug) {
   const others = Object.keys(CONTENT).filter(s => s !== slug);
   const ld = [{
     '@context': 'https://schema.org', '@type': 'HowTo', name: C.h1.replace(/^How/, 'How'), description: C.desc, url, inLanguage: 'en',
-    image: { '@type': 'ImageObject', url: img, width: done[0].w, height: done[0].h }, keywords: C.keywords, datePublished: DATE, dateModified: DATE,
+    image: { '@type': 'ImageObject', url: img, width: done[0].w, height: done[0].h }, keywords: C.keywords, datePublished: DATE, dateModified: EDITED,
     about: [{ '@type': 'Thing', name: C.short }, { '@type': 'Thing', name: 'Substation design' }],
     tool: { '@type': 'HowToTool', name: 'Substation Designer', url: BASE },
     step: Object.keys(PATHS).map((k, i) => ({
@@ -142,7 +142,7 @@ ${COMPARE.map(([k, n, b, bf, bo, w, to]) => `          <tr${k === C.compare ? ' 
 <meta property="og:image:height" content="${done[0].h}">
 <meta property="og:image:alt" content="${esc(C.heroAlt)}">
 <meta property="article:published_time" content="${DATE}">
-<meta property="article:modified_time" content="${DATE}">
+<meta property="article:modified_time" content="${EDITED}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(C.h1)}">
 <meta name="twitter:description" content="${esc(C.og)}">
@@ -183,7 +183,7 @@ ${ld.map(o => `<script type="application/ld+json">\n${JSON.stringify(o, null, 1)
           <a class="btn-primary gd-open" href="#design">See the steps</a>
           <a class="gd-skip" href="../../builder/">Open the Substation Designer</a>
         </div>
-        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="${DATE}">${DATE_WORDS}</time>.</p>
+        <p class="ht-by">By <a href="https://www.adjiebrotots.com/about/" rel="author">Adjie Brotosukmono</a>. Updated <time datetime="${EDITED}">${DATE_WORDS}</time>.</p>
       </div>
       <figure class="ht-pic">
         <img src="../media/${slug}/done-1-light.webp" data-shot="../media/${slug}/done-1" alt="${esc(C.heroAlt)}" width="${done[0].w}" height="${done[0].h}" fetchpriority="high" decoding="async">
