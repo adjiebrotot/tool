@@ -44,7 +44,7 @@ app.wakers = id => { if (app.wakeOf && app.wakeOf.R === app.E.R && app.wakeOf.id
 app.since = () => { const R = app.E.R, b = app.base; return R && b ? { npc: Math.abs(R.npc - b.npc) < 5000 ? 0 : R.npc - b.npc, gwh: (R.sold - b.sold) / 1000 } : null; };
 
 /* ── The free part of the drawing, between the panels ── */
-app.inset = () => { const phone = innerWidth < 768, p = $('wfPal'), s = $('wfSide'), top = innerWidth < 1240 ? 184 : 146, open = (el, side) => (phone || el.classList.contains('is-folded') || el.classList.contains('is-free') ? 20 : el.offsetWidth + 30 + side); return { l: open(p, 0), r: open(s, 0), t: phone ? 150 : top, b: phone ? ($('wfSide').classList.contains('is-folded') && $('wfPal').classList.contains('is-folded') ? 90 : innerHeight * 0.52) : 46 }; };
+app.inset = () => { const phone = innerWidth < 768, p = $('wfPal'), s = $('wfSide'), top = innerWidth <= 1340 ? 184 : 146, open = (el, side) => (phone || el.classList.contains('is-folded') || el.classList.contains('is-free') ? 20 : el.offsetWidth + 30 + side); return { l: open(p, 0), r: open(s, 0), t: phone ? 150 : top, b: phone ? ($('wfSide').classList.contains('is-folded') && $('wfPal').classList.contains('is-folded') ? 90 : innerHeight * 0.52) : 46 }; };
 
 /* ── The map ── */
 app.map = createMap(stage, {
@@ -134,9 +134,13 @@ function viewbar() {
   if (v === 'earth') h = opt('Show', sel('earthShow', u.earthShow, [['depth', 'Cut and fill depth'], ['none', 'Levels only']], 'Show')) + opt('Contours', sel('contour', u.contour, [['', 'Auto'], ...[0.25, 0.5, 1, 2, 5].map(q => [String(q), q + ' m'])], 'Contours')) + opt('Roads', sw('roads', u.roads, 'Roads'));
   if (v === 'section') { const S = app.sec, L = S.list(); h = (L.length ? opt('Section', sel('secAt', S.now(), L, 'Section')) : '') + `<span class="fk-opt">${seg('secKind', S.kind, [['pad', 'Pad'], ['road', 'Road'], ['line', 'Line']], 'What to cut')}</span>` + opt('Ground before', sw('before', S.before, 'Ground before')); }
   if (v === '3d') h = `<span class="fk-opt"><span>Step</span>${seg('step', u.step, [[0, 'Raw land'], [1, 'Cut and fill'], [2, 'Finished']], 'Step')}</span><span class="fk-opt"><span>Look</span>${seg('cam', u.cam3, [['iso', 'Iso'], ['top', 'Top'], ['s', 'S'], ['e', 'E'], ['n', 'N'], ['w', 'W']], 'Look from')}</span>`;
+  const phone = innerWidth < 768, un = $('wfUndo').disabled ? ' disabled' : ''; if (phone && h && v !== 'map' && v !== '3d') h = `<button class="btn-bare fk-tb" type="button" data-thumb="undo" aria-label="Undo"${un}>↶</button>` + h;
+  const th = $('wfThumb'); th.hidden = !(phone && v === 'map'); if (!th.hidden) { const t = app.edit.tool && app.edit.tool.part.id, on = { boundary: t === 'boundary' || (!t && u.points), home: t === 'home', grid: t === 'grid' }; const now = [['boundary', 'Edge'], ['home', 'Home'], ['grid', 'Grid']].map(q => `<button type="button" data-thumb="${q[0]}" class="${on[q[0]] ? 'is-on' : ''}" aria-pressed="${!!on[q[0]]}">${app.icon(q[0])}${q[1]}</button>`).join('') + `<button type="button" data-thumb="undo"${un}>↶ Undo</button>`; if (th.innerHTML !== now && th.dataset.h !== now) { th.dataset.h = now; th.innerHTML = now; } }
   el.hidden = !h; if (h !== barHtml) { barHtml = h; el.innerHTML = h; }
 }
 $('wfViewbar').addEventListener('change', e => { const t = e.target; if (t.dataset.u) take(t.dataset.u, t.type === 'checkbox' ? t.checked : t.value); });
+// On a phone: Edge draws the boundary, or moves its corners once there is one
+[$('wfThumb'), $('wfViewbar')].forEach(q => q.addEventListener('click', e => { const b = e.target.closest('[data-thumb]'); if (!b) return; const k = b.dataset.thumb, t = app.edit.tool; if (k === 'undo') { app.hist.undo(); return; } if (t && t.part.id === k) app.edit.stop(); else if (k === 'boundary' && app.d.rings.length) { app.edit.stop(); app.ui.points = !app.ui.points; } else app.edit.start(byId(k)); refresh(); }));
 $('wfViewbar').addEventListener('click', e => { const b = e.target.closest('button[data-u]'); if (b) take(b.dataset.u, b.dataset.v); });
 function take(k, v) {
   const u = app.ui;
@@ -332,7 +336,8 @@ const pal = dock($('wfPal'), () => { status(); }), sideDock = dock($('wfSide'), 
 const palTabs = tabs($('wfPal'), 'pal-', () => { if (innerWidth < 768) { pal.fold(false); sideDock.fold(true); } });
 palTabs.pick('parts', true); side.pick('design', true); palette.draw();
 document.querySelectorAll('[data-phone]').forEach(b => b.addEventListener('click', () => { palTabs.pick(b.dataset.phone); pal.fold(false); sideDock.fold(true); }));
-if (innerWidth < 768) { pal.fold(true); sideDock.fold(true); }
+if (innerWidth < 1001) pal.fold(true);
+if (innerWidth < 768) sideDock.fold(true);
 $('wfViews').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) app.show(b.dataset.view); });
 $('wfUndo').addEventListener('click', () => app.hist.undo()); $('wfRedo').addEventListener('click', () => app.hist.redo());
 const zoom = f => { if (app.view === 'section') app.sec.zoomBy(f); else if (app.view === '3d') app.v3 && app.v3.zoom(f); else { const i = app.inset(), V = app.map.V; app.map.zoom(f, i.l + (V.w - i.l - i.r) / 2, i.t + (V.h - i.t - i.b) / 2); } };
@@ -343,7 +348,7 @@ menu($('wfExport'), $('wfMenu'), k => { if (k === 'share') share(); else if (k =
 $('wfFootMore').addEventListener('click', () => { const f = $('wfFoot'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); $('wfFootMore').setAttribute('aria-expanded', on); });
 document.addEventListener('keydown', e => { if (dialogOpen() || e.target.closest('input,select,textarea,[contenteditable]')) return; const v = { 1: 'map', 2: 'plan', 3: 'earth', 4: 'section', 5: '3d' }[e.key]; if (v && !e.ctrlKey && !e.metaKey && !e.altKey) { app.show(v); return; } if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return; app.edit.key(e); });
 new MutationObserver(() => { app.plan.reset(); barHtml = ''; refresh(); app.redraw(); if (app.v3) app.v3.theme(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-addEventListener('resize', () => { status(); app.redraw(); });
+addEventListener('resize', () => { status(); viewbar(); app.redraw(); });
 
 /* ── Start ── */
 let first = null, started = false;
