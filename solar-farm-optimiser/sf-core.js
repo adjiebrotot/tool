@@ -501,7 +501,7 @@ export async function search(S) {
     const pitch = glassW(D, m) / (c / 100), kW = tableKW(D, m, p), max = roomAt(m, pitch) * kW / 1000;
     let pac, pdc;
     if (goal.kind === 'most') { pdc = max; pac = pdc / ratio; if (D.gridMW > 0 && pac > D.gridMW) { pac = D.gridMW; pdc = pac * ratio; } }
-    else if (goal.count === 'dc') { pdc = goal.mw; pac = pdc / ratio; }
+    else if (goal.count === 'dc') { pdc = goal.mw; pac = pdc / ratio; if (D.gridMW > 0 && pac > D.gridMW * 1.0005) return null; }
     else { pac = goal.mw; pdc = pac * ratio; }
     if (!isFinite(pdc) || pdc <= 0) return null;
     const short = pdc > max * 1.0005; if (short && goal.kind !== 'most') { pdc = max; pac = pdc / ratio; }

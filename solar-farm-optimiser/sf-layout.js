@@ -11,7 +11,7 @@
 import * as F from './sf-core.js';
 import * as R from './sf-rows.js';
 import * as A from '../farm-kit/land.js';
-import { heightAt, slopeAt, SOURCES } from '../farm-kit/heights.js';
+import { heightAt, slopeAt } from '../farm-kit/heights.js';
 import * as G from '../farm-kit/earthworks.js';
 import * as W from '../farm-kit/cable.js';
 import * as B from '../farm-kit/battery.js';
@@ -27,6 +27,7 @@ export const DEFAULTS = () => ({
   roads: { ...F.ROWS }, parts: [], gone: [], works: [], spread: null
 });
 const DEG = F.D2R, TABLES = new Set(['track', 'fixed', 'ew', 'block']);
+const nameOf = i => 'ST' + String(i).padStart(2, '0');
 export const isTable = k => TABLES.has(k), isStation = k => k === 'station' || k === 'transformer';
 
 /* ── Sizes on the ground ── */
@@ -99,7 +100,7 @@ export function place(ctx, job, pick) {
   const holds = list.length; if (!job.E.dig) list = list.filter(t => t.v < 1e6);
   const need = want + nS * slots; if (list.length > need) { list.sort((a, b) => a.v - b.v); list.length = need; }
   // Stations: groups of equal size, each at the pair of places nearest its middle.
-  const stations = mine.map(p => ({ id: p.id, x: p.x, y: p.y, turn: p.turn || 0, mw: p.mw || K.stationMW, padL: p.padL || K.padL, padW: p.padW || K.padW, level: p.level, hand: true, kind: p.kind }));
+  const stations = mine.map(p => ({ id: p.id, x: p.x, y: p.y, turn: p.turn || 0, mw: p.mw || K.stationMW, padL: p.padL || K.padL, padW: p.padW || K.padW, level: p.level, name: p.name, hand: true, kind: p.kind }));
   if (nS && list.length) {
     const n = Math.min(nS + mine.length, list.length), each = Array.from({ length: n }, (_, i) => Math.floor((i + 1) * list.length / n) - Math.floor(i * list.length / n)), sh = W.share(list, each, [...mine.map(p => ({ x: p.x, y: p.y })), ...Array(Math.max(0, n - mine.length)).fill(null)]), gone = new Set();
     const by = new Map(); list.forEach((t, i) => by.set(t.k * 8192 + t.s, i));
@@ -116,7 +117,7 @@ export function place(ctx, job, pick) {
   }
   if (list.length > want) { list.sort((a, b) => a.v - b.v); list.length = want; }
   list.sort((a, b) => a.s - b.s || a.k - b.k);
-  stations.sort((a, b) => Math.round((b.y - a.y) / 200) || a.x - b.x).forEach((s, i) => { if (!s.id) s.id = 'S' + (i + 1); });
+  stations.sort((a, b) => Math.round((b.y - a.y) / 200) || a.x - b.x).forEach((s, i) => { if (!s.name) s.name = nameOf(i + 1); if (!s.id) s.id = s.name; });
   const first = list[0] || { x: 0, y: 0, k: 0, s: 0 };
   return { pick: { ...pick, pitch }, tables: list.map(t => ({ x: t.x, y: t.y, k: t.k, s: t.s })), stations, holds, south, first: { x: first.x, y: first.y, k: first.k, s: first.s }, short: list.length + have < Math.round(pick.pdc * 1000 / kW), count: rw.count };
 }
@@ -127,7 +128,8 @@ export function overlay(placed, job) {
   if (job.gone.length) { const near = (t, q) => Math.abs(t.x - q[0]) < 1.2 && Math.abs(t.y - q[1]) < 1.2, on = new Map(); for (const q of job.gone) { const k = Math.round(q[0] / 8) * 1e5 + Math.round(q[1] / 8); on.set(k, [...(on.get(k) || []), q]); } const hit = t => { const a = Math.round(t.x / 8), b = Math.round(t.y / 8); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = on.get((a + i) * 1e5 + b + j); if (l && l.some(q => near(t, q))) return true; } return false; }; tables = tables.filter(t => !hit(t)); stations = stations.filter(s => s.hand || !hit(s)); }
   // Tables give way to a part dropped on them, unless the reader told them to stay.
   const push = late.filter(p => p.push !== false && p.kind !== 'cable' && p.kind !== 'fence' && p.kind !== 'string'); if (push.length) { const fx = placed.pick.mount === 'fixed', D = job.D, a = across(D, placed.pick.mount, placed.pick.tilt), w = fx ? D.table.L : a, l = fx ? a : D.table.L; for (const p of push) { const r = outlineOf(p, job, isTable(p.kind) ? 0.3 : 1), b = A.box([r]); tables = tables.filter(t => t.x + w / 2 < b[0] || t.x - w / 2 > b[2] || t.y + l / 2 < b[1] || t.y - l / 2 > b[3] || !A.overlap(r, A.rect(t.x, t.y, w, l))); } }
-  const hand = [...base, ...late].filter(p => isTable(p.kind)).flatMap(p => tablesOf(p, job)), added = late.filter(p => isStation(p.kind)).map(p => ({ id: p.id, x: p.x, y: p.y, turn: p.turn || 0, mw: p.mw || job.K.stationMW, padL: p.padL || job.K.padL, padW: p.padW || job.K.padW, level: p.level, hand: true, kind: p.kind }));
+  const hand = [...base, ...late].filter(p => isTable(p.kind)).flatMap(p => tablesOf(p, job)), added = late.filter(p => isStation(p.kind)).map(p => ({ id: p.id, x: p.x, y: p.y, turn: p.turn || 0, mw: p.mw || job.K.stationMW, padL: p.padL || job.K.padL, padW: p.padW || job.K.padW, level: p.level, name: p.name, hand: true, kind: p.kind }));
+  const used = new Set([...stations, ...added].map(s => s.name)); let no = 0; added.forEach(s => { if (!s.name) { while (used.has(nameOf(++no))); s.name = nameOf(no); used.add(s.name); } });
   return { ...placed, tables: [...tables, ...hand], stations: [...stations, ...added] };
 }
 
@@ -161,7 +163,7 @@ export async function figure(ctx, job, placed, o = {}) {
   const worth = -(k.mwh * (top.kd + top.ke) + k.value * (top.vd * day + top.ve * eve)) * kW0 / 1000 * cut * after;
   const slopes = !!D.slopes, z = h ? (x, y) => heightAt(h, x, y) : () => 0, areaPost = pitch * (P.gap * (np - 1) + (D.table.L - P.gap * (np - 1))) / np, pads = [], ring = l.rings, box = ring.length ? A.box(ring) : [-500, -500, 500, 500];
   const locks = job.works.filter(w => w.kind === 'lock').map(w => w.r), zones = job.works.filter(w => w.kind === 'decide').map(w => w.r), hand = job.works.filter(w => w.kind !== 'lock' && w.kind !== 'decide');
-  const digs = (E.dig || zones.length > 0) && h && (!SOURCES[h.source] || SOURCES[h.source].dig);
+  const digs = (E.dig || zones.length > 0) && h && (!h.source || h.source.dig !== false);
   if (h && n) {
     const far = l.grid && (l.grid.x < box[0] - 600 || l.grid.x > box[2] + 600 || l.grid.y < box[1] - 600 || l.grid.y > box[3] + 600), pts = stations.map(s => [s.x, s.y]); if (l.grid && !far) pts.push([l.grid.x, l.grid.y]);
     const wb = A.box([...ring, ...(pts.length ? [pts] : []), ...hand.map(G.outline)]), win = [wb[0] - 40, wb[1] - 40, wb[2] + 40, wb[3] + 40], cell = (win[2] - win[0]) * (win[3] - win[1]) > 1.4e7 ? 4 : (win[2] - win[0]) * (win[3] - win[1]) > 8e6 ? 3 : 2;
@@ -328,7 +330,7 @@ function chain(ctx, job, pick, li, now, dug, bat) {
 /* What digging would seem to gain on dead flat ground, through the height map's own bumps
    alone (E11). The bumps are 0.3 m either way every 30 m for the open map. */
 function noise(job, base, h, n) {
-  const sd = h.source === 'survey' ? 0.03 : 0.3, cell = h.source === 'survey' ? 10 : 30, rnd = W.rng(11), nr = () => { let s = 0; for (let i = 0; i < 12; i++) s += rnd(); return s - 6; }, Wd = 40, Ht = 80, z = Float32Array.from({ length: Wd * Ht }, () => sd * nr()), at = (x, y) => { const u = Math.min(Wd - 1.01, x / cell), v = Math.min(Ht - 1.01, y / cell), i = u | 0, j = v | 0, a = u - i, b = v - j; return (z[j * Wd + i] * (1 - a) + z[j * Wd + i + 1] * a) * (1 - b) + (z[(j + 1) * Wd + i] * (1 - a) + z[(j + 1) * Wd + i + 1] * a) * b; };
+  const own = h.source && h.source.key === 'survey', sd = own ? 0.03 : 0.3, cell = own ? 10 : 30, rnd = W.rng(11), nr = () => { let s = 0; for (let i = 0; i < 12; i++) s += rnd(); return s - 6; }, Wd = 40, Ht = 80, z = Float32Array.from({ length: Wd * Ht }, () => sd * nr()), at = (x, y) => { const u = Math.min(Wd - 1.01, x / cell), v = Math.min(Ht - 1.01, y / cell), i = u | 0, j = v | 0, a = u - i, b = v - j; return (z[j * Wd + i] * (1 - a) + z[j * Wd + i + 1] * a) * (1 - b) + (z[(j + 1) * Wd + i] * (1 - a) + z[(j + 1) * Wd + i + 1] * a) * b; };
   const { P } = base, np = P.n, list = [], g = [], d = base.chains.find(c => c.gaps.length); if (!d) return 0; const pitch = Math.min(...d.gaps), ny = Math.floor((Ht - 1) * cell / 47); for (let s = 0; s < Math.min(24, ny); s++) for (let q = 0; q < 28; q++) { list.push({ x: q * pitch, y: s * 47 + 22, s }); for (let r = 0; r < np; r++) g.push(at(q * pitch + 5, s * 47 + 22 + (r - (np - 1) / 2) * P.gap)); }
   const o = { ...base, list, g: Float32Array.from(g), chains: R.chains(list, pitch, false, true) }, a = R.solve(o), b = R.solve({ ...o, S: job.S, soil: job.S.cut / 2 }); return Math.max(0, a.cost - b.cost) / list.length * n;
 }

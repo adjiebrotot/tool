@@ -7,9 +7,9 @@ import { box } from './land.js';
 
 const SITE = 'https://tiles.mapterhorn.com/', BACK = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/', C = 40075016.686, D2R = Math.PI / 180;
 export const SOURCES = {
-  mapterhorn: { name: 'Mapterhorn', credit: '© Mapterhorn', url: 'https://mapterhorn.com/attribution/', dig: true, datum: 'EGM2008' },
-  terrain: { name: 'AWS Terrain Tiles', credit: 'Terrain Tiles, Mapzen and others', url: 'https://registry.opendata.aws/terrain-tiles/', dig: false, datum: 'EGM96' },
-  survey: { name: 'Your survey', credit: 'the survey you loaded', dig: true, datum: 'the survey’s own' }
+  mapterhorn: { key: 'mapterhorn', name: 'Mapterhorn', credit: '© Mapterhorn', url: 'https://mapterhorn.com/attribution/', dig: true, datum: 'EGM2008' },
+  terrain: { key: 'terrain', name: 'AWS Terrain Tiles', credit: 'Terrain Tiles, Mapzen and others', url: 'https://registry.opendata.aws/terrain-tiles/', dig: false, datum: 'EGM96' },
+  survey: { key: 'survey', name: 'Your survey', credit: 'the survey you loaded', dig: true, datum: 'the survey’s own' }
 };
 const px = (lon, z, s) => (lon + 180) / 360 * s * 2 ** z, py = (lat, z, s) => (1 - Math.asinh(Math.tan(lat * D2R)) / Math.PI) / 2 * s * 2 ** z;
 const pixel = (lat, z, s) => C * Math.cos(lat * D2R) / (s * 2 ** z);
