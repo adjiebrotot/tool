@@ -1,0 +1,145 @@
+/* =============================================================================================
+   Wind Farm Site Optimiser: the part pages (components/ and components/<slug>/), on top of
+   guide-shared.css: what the part is, where it stands, its outline and DXF, what can be set.
+   Every drawing is an SVG in the page, coloured from the site tokens. Class prefix: .wp-
+   ============================================================================================= */
+
+.wp { max-width: 1120px; --cat: var(--accent); }
+.wp a:not(.btn-theme):not(.btn-primary) { color: var(--accent-strong); text-decoration: none; }
+.wp-turb { --cat: var(--accent); }
+.wp-grid { --cat: var(--gold); }
+.wp-batt { --cat: var(--accent2); }
+.wp-earth { --cat: color-mix(in srgb, var(--negative-em) 55%, var(--gold)); }
+.wp-site { --cat: var(--muted); }
+.wp-hero { padding-bottom: 18px; }
+.wp-hero .gd-lead { margin-bottom: 0; max-width: 54rem; }
+.wp-hero h1 { display: flex; align-items: center; gap: .32em; }
+.wp-hero h1 svg { flex: none; width: 1.05em; height: 1.05em; color: var(--cat); }
+
+/* ---- What it is: the words, its mark on the plan, and where it stands under them ----------- */
+.wp-what { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: start; }
+.wp-prose p { margin: 0 0 12px; max-width: 50rem; font-size: .96rem; line-height: 1.65; color: var(--text); }
+.wp-prose p:last-child { margin-bottom: 0; }
+.wp-onplan { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-subtle); text-align: center; }
+.wp-l { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.wp-onplan p { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--muted); }
+.wp-fig { margin: 18px 0 0; }
+.wp-fig figcaption { margin-top: 8px; font-size: .84rem; color: var(--muted); }
+.wp-frame { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-subtle); }
+.wp-place { display: block; width: 100%; min-width: 760px; height: auto; }
+.wp-place text { font: 600 12.5px 'DM Sans', sans-serif; fill: var(--muted); }
+.wp-place text.is-on { font-weight: 700; font-size: 14px; fill: var(--accent2); }
+.wp-place .gr { fill: none; stroke: var(--text); stroke-width: 1.6; }
+.wp-place .pl { fill: color-mix(in srgb, var(--accent) 62%, var(--text)); }
+.wp-place .pl .ln { fill: none; stroke: color-mix(in srgb, var(--accent) 62%, var(--text)); stroke-width: 1.8; }
+.wp-place .pl .thin { stroke-width: .9; }
+.wp-place .pl .thick { stroke-width: 5; }
+.wp-place .pl .dash { stroke-width: 2.4; stroke-dasharray: 9 5; }
+.wp-place .pl.is-on { fill: var(--accent2); }
+.wp-place .pl.is-on .ln { stroke: var(--accent2); stroke-width: 2.6; }
+.wp-place .pl.is-on .thin { stroke-width: 1.3; }
+.wp-place .pl.is-on .thick { stroke-width: 7; }
+.wp-mark { width: 130px; height: 130px; }
+.wp-mark * { fill: none; }
+.wp-mark .rot { stroke: color-mix(in srgb, var(--accent) 65%, transparent); stroke-width: 1.3; }
+.wp-mark .hub { fill: var(--panel); stroke: var(--text); stroke-width: 1.8; }
+.wp-mark .rd { stroke: color-mix(in srgb, var(--gold) 26%, var(--border)); stroke-width: 6; stroke-linecap: round; }
+.wp-mark .cb { stroke: var(--accent2); stroke-width: 2.2; }
+.wp-mark .mid { stroke: var(--gold); stroke-width: 1.2; stroke-dasharray: 7 5; }
+.wp-mark .grid { fill: color-mix(in srgb, var(--gold) 20%, var(--panel)); stroke: var(--gold); stroke-width: 1.8; }
+.wp-mark .out { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 8 4; }
+.wp-mark .batt { fill: color-mix(in srgb, var(--accent2) 20%, var(--panel)); stroke: var(--accent2); stroke-width: 1.8; }
+.wp-mark .is-full { fill: var(--accent2); }
+.wp-mark .pad { fill: color-mix(in srgb, var(--gold) 22%, var(--panel)); stroke: var(--muted); stroke-width: 1.4; }
+.wp-mark .fdn { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 3; }
+.wp-mark .fen, .wp-mark .mast { stroke: var(--muted); stroke-width: 1.6; }
+.wp-mark .t { fill: var(--text); font: 700 11px 'DM Sans', sans-serif; }
+.wp-mark .s { fill: var(--muted); font-weight: 600; }
+
+/* ---- Its outline, its curve, and the drawing to take --------------------------------------- */
+.wp-out { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; padding: 24px 28px 26px; margin-bottom: 18px; }
+.wp-out h2 { margin: 0 0 10px; font-size: 1.3rem; font-weight: 700; }
+.wp-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: end; }
+.wp-pair.has-curve { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+.wp-draw, .wp-curve { display: block; width: 100%; height: auto; overflow: visible; }
+.wp-draw text, .wp-curve text { font: 500 12px 'DM Sans', sans-serif; fill: var(--muted); }
+.wp-draw text.is-b, .wp-curve text.is-b { font-weight: 700; fill: var(--text); }
+.wp-draw text.is-name, .wp-curve text.is-name { font-weight: 700; font-size: 12.5px; }
+.wp .o { fill: none; stroke: color-mix(in srgb, var(--cat) 60%, var(--text)); stroke-width: 1.5; stroke-linejoin: round; }
+.wp .o.f1 { fill: color-mix(in srgb, var(--cat) 9%, var(--panel)); }
+.wp .o.f2 { fill: color-mix(in srgb, var(--cat) 24%, var(--panel)); }
+.wp .o.f3 { fill: color-mix(in srgb, var(--cat) 60%, var(--text)); }
+.wp .o.fcut { fill: color-mix(in srgb, var(--negative-em) 38%, var(--panel)); stroke: none; }
+.wp .o.ffill { fill: color-mix(in srgb, var(--accent) 40%, var(--panel)); stroke: none; }
+.wp .o.is-thin { stroke-width: 1; }
+.wp .o.is-dash { stroke-width: 1.1; stroke-dasharray: 6 4; stroke: var(--muted); }
+.wp .o.is-ground { stroke: var(--text); stroke-width: 1.8; }
+.wp .o.is-fence { stroke: var(--muted); stroke-width: 1.1; stroke-dasharray: 3 2; }
+.wp .o.is-mesh { stroke: var(--muted); stroke-width: 1; fill: color-mix(in srgb, var(--muted) 10%, transparent); }
+.wp .o.is-dim { stroke: var(--muted); stroke-width: 1; }
+.wp .o.is-axis { stroke: var(--muted); stroke-width: 1; }
+.wp .o.is-grid { stroke: var(--chart-grid); }
+.wp-line { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+.wp-at[hidden] { display: none; }
+.wp-at circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.wp-curvebox { position: relative; min-width: 0; }
+.wp-read { position: absolute; right: 14%; bottom: 24%; padding: 3px 9px; border-radius: var(--radius-sm); background: var(--panel); border: 1px solid var(--border); font-size: .78rem; font-weight: 700; color: var(--text); pointer-events: none; }
+.wp-get { display: flex; flex-direction: column; gap: 14px; align-content: start; }
+.wp-get h2 { margin-bottom: 0; }
+.wp-field { display: flex; flex-direction: column; gap: 6px; }
+.wp-field select { width: 100%; }
+.wp-dims { margin: 0; font-family: 'DM Mono', monospace; font-size: .86rem; color: var(--text); }
+.wp-get .btn-primary { align-self: flex-start; padding: 12px 24px; }
+.wp-get .btn-primary[aria-busy="true"] { opacity: .6; cursor: progress; }
+.wp-note { margin: 0; font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.wp-note.is-err { color: var(--negative); }
+
+/* ---- Tables, questions, tiles --------------------------------------------------------------- */
+.wp-set tbody th { width: 21%; }
+.wp-set td:nth-child(2) { width: 24%; color: var(--text); }
+.wp-soil { margin-top: 22px; }
+.wp-soil h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.wp-soil .gd-table-wrap { margin-top: 10px; }
+.wp-faq { margin: 0 0 18px; }
+.wp-faq > h2, .wp-more > h2 { margin: 26px 0 10px; font-size: 1.3rem; font-weight: 700; }
+.wp-faq details { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
+.wp-faq summary { display: flex; align-items: center; gap: 14px; padding: 13px 18px; cursor: pointer; list-style: none; }
+.wp-faq summary::-webkit-details-marker { display: none; }
+.wp-faq summary h3 { flex: 1; margin: 0; font-size: .98rem; font-weight: 700; line-height: 1.4; }
+.wp-faq summary::after { content: ""; flex: none; border: 5px solid transparent; border-top: 6px solid var(--muted); transform: translateY(3px); }
+.wp-faq details[open] > summary::after { transform: translateY(-3px) rotate(180deg); }
+.wp-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-lg); }
+.wp-faq details p { max-width: 78ch; margin: 0; padding: 0 18px 15px; font-size: .92rem; line-height: 1.65; color: var(--muted); }
+.wp-lib h2 { margin: 22px 0 0; font-size: 1.1rem; font-weight: 700; }
+.wp-lib > h2:first-child { margin-top: 0; }
+.wp-tiles { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.wp-tiles a { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 14px 8px 13px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); color: var(--text) !important; text-align: center; transition: border-color var(--motion-fast), transform var(--motion-fast); }
+.wp-tiles a:hover { border-color: var(--accent); transform: translateY(-2px); }
+.wp-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--cat) 14%, var(--panel)); color: var(--cat); }
+.wp-ic svg { width: 27px; height: 27px; }
+.wp-tiles b { margin-top: 9px; font-size: .86rem; font-weight: 700; line-height: 1.3; }
+.wp-more .wp-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.wp-soil .gd-sub { margin: 12px 0 0; font-size: .88rem; }
+.wp > footer { margin-top: 34px; }
+
+@media (max-width: 900px) {
+  .wp-out { grid-template-columns: minmax(0, 1fr); }
+  .wp-what { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .wp-onplan { flex-direction: row; flex-wrap: wrap; text-align: left; gap: 6px 16px; }
+  .wp-onplan .wp-l { width: 100%; }
+  .wp-onplan p { flex: 1; }
+  .wp-mark { width: 96px; height: 96px; }
+  .wp-more .wp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wp-set tbody th, .wp-set td:nth-child(2) { width: auto; }
+}
+@media (max-width: 600px) {
+  .wp.container { padding: 16px; }
+  .wp-out { padding: 18px 16px 20px; }
+  .wp-pair.has-curve { grid-template-columns: minmax(0, 1fr); }
+  .wp-curve { max-width: 300px; margin: 0 auto; }
+  .wp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .wp-more .wp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wp-get .btn-primary { align-self: stretch; }
+}

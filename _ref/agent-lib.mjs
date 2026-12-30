@@ -92,6 +92,7 @@ export function buildLink(base, pairs) {
    families    key prefixes the tool's adapter reads as a family (SharedAgent.register's
                family), e.g. ['el.'] for el.<name>.<param>: the docs' links and the checks
                accept any key with the prefix, and A1 sends one to see the tool read it
+   names       words for a key that has no field on the page, as the example conversation shows it: { key: [label, unit] }
    For _ref/agent-check.mjs:
    probe       optional, run IN the page once a link has applied: the facts a kept link's
                "probe" names (state beyond the fields); default: the scenario's __extra
@@ -214,6 +215,14 @@ export const PAGES = [
   // NASA POWER when it is rated. A CSV file cannot travel in a link.
   { page: 'dynamic-line-rating-simulator', url: '/dynamic-line-rating-simulator/', lang: 'en', notes: 'dynamic-line-rating-simulator/agent-notes.md',
     insertBefore: '<section class="layout">' },
+  // The wind farm builder has no form fields that stay put: the design is one saved object, and a link names a value in it by its
+  // path (money.price, land.home), its places in latitude and longitude, or a part of it in json. Three numbers stand in as boxes.
+  { page: 'wind-farm-optimiser/builder', url: '/wind-farm-optimiser/builder/', lang: 'en', notes: 'wind-farm-optimiser/agent-notes.md',
+    insertBefore: '<div class="wf-agent" id="wfAgent">', quickStarts: wfQuickStarts, reference: wfReference, probe: wfProbe, solved: wfSolved,
+    families: ['grid.', 'goal.', 'land.', 'tech.', 'hubs.', 'wind.', 'battery.', 'road.', 'cable.', 'pad.', 'base.', 'earth.', 'money.', 'loss.', 'unc.', 'sheet.'],
+    virtual: [{ key: 'money.disc', min: 0, max: 40, value: '7' }, { key: 'money.life', min: 1, max: 60, value: '30' }, { key: 'loss.run', min: 0, max: 60, value: '6' }],
+    virtualRead: wfVirtualRead, virtualWrite: wfVirtualWrite,
+    names: { name: ['Name'], boundary: ['Boundary'], connection: ['Grid connection, at'], 'grid.mw': ['Grid connection', 'MW'], 'land.home': ['Distance to homes', 'm'], 'wind.v': ['Average wind speed', 'm/s'], 'wind.h': ['Measured at', 'm'], 'money.price': ['Energy price', 'US$/MWh'] } },
 ];
 
 /* ── Probes (run in the page) ─────────────────────────────────────────────────
@@ -1123,6 +1132,39 @@ export function pfbSolved() {
 // once it has booted.
 export async function pfbVirtualRead(key) { const A = window.__PXB_AGENT || window.__PFB_AGENT; await A.ready; return A.get(key); }
 export async function pfbVirtualWrite([key, value]) { const A = window.__PXB_AGENT || window.__PFB_AGENT; await A.ready; A.set(key, value); }
+
+/* ── Wind Farm Site Optimiser (wind-farm-optimiser/builder/js/agent.js) ── */
+export async function wfQuickStarts() {
+  for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__WF_AGENT; if (!A) return null;
+  const at = (o, p) => p.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o), base = A.start(), items = [];
+  for (const key of ['collgar', 'warradarge', 'iea36']) {
+    const q = await fetch('../quick/' + key + '.json').then(r => r.json()), d = q.design;
+    const set = Object.keys(A.keys).filter(k => !/^(name|place|sheet)/.test(k)).map(k => [k, at(d, k), at(base, k)]).filter(([, v, b]) => v !== undefined && v !== b && typeof v !== 'object').map(([k, v]) => k + ' ' + v);
+    items.push({ key, title: q.name + ' (' + (d.place || '') + ')', values: {}, extra: set.join(', '), extraLabel: 'Sets' });
+  }
+  return { groups: [{ title: '', items }], short: ['qs takes one of: ' + items.map(it => it.key).join(', ') + '. Each opens a stored site with its layout; a link sends only what differs from it.'] };
+}
+export async function wfReference() {
+  for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100));
+  const A = window.__WF_AGENT, W = window.WindFarm; if (!A) return [];
+  const at = (o, p) => p.split('.').reduce((v, k) => (v == null ? undefined : v[k]), o), base = A.start(), num = v => String(v);
+  const names = { grid: 'Grid connection', goal: 'Goal', land: 'Land and what turbines keep away from', tech: 'Turbine', hubs: 'Hub height', wind: 'Wind', battery: 'Battery', road: 'Roads', cable: 'Cable', pad: 'Crane pads', base: 'Foundations', earth: 'Cut and fill', money: 'Money', loss: 'Losses besides wakes', unc: 'How sure the energy is (one standard deviation)', sheet: 'Drawings' }, L = []; let g = null;
+  Object.keys(A.keys).forEach(k => {
+    const q = A.keys[k], h = k.includes('.') ? names[k.split('.')[0]] : /^(tip|clear)$/.test(k) ? names.hubs : /^(near|along|rows)$/.test(k) ? 'Between turbines' : 'The farm', was = at(base, k); if (h !== g) { L.push('', '[' + h + ']'); g = h; }
+    const list = k === 'tech.type' ? W.catalogue.map(t => t.id + ' (' + t.name + ')') : q.list ? Object.keys(q.list).map(o => (q.list[o] && q.list[o] !== o ? o + ' (' + q.list[o] + ')' : o)) : [];
+    L.push(k + ': ' + q.label + '. ' + (q.t === 'num' ? 'Number, ' + num(q.lo) + ' to ' + num(q.hi) + (q.unit ? ' ' + q.unit : k === 'land.home' ? ' m, or tip heights' : '') : q.t === 'on' ? 'true or false' : q.t === 'pick' ? 'One of ' + list.join(', ') : 'Text, ' + q.max + ' characters at most') + '. ' + (k === 'sheet.date' ? 'YYYY-MM-DD, today by default.' : was == null || was === '' ? 'Empty by default.' : 'Default ' + was + '.'));
+  });
+  return [{ title: 'KEYS', lines: L }];
+}
+export function wfProbe() {
+  const W = window.WindFarm; if (!W || !W.d) return {};
+  const d = W.d, c = {}; d.items.forEach(q => { c[q.k] = (c[q.k] || 0) + 1; });
+  return { src: d.src, view: W.view, corners: d.rings.map(r => r.length), hub: !!d.hub, items: c, d: { name: d.name, grid: d.grid, goal: d.goal, land: d.land, hubs: d.hubs, tip: d.tip, near: d.near, tech: { type: d.tech.type, all: d.tech.all, price: d.tech.price }, wind: { v: d.wind.v, h: d.wind.h, rows: d.wind.table && d.wind.table.rows ? d.wind.table.rows.length : 0 }, battery: d.battery, money: d.money, loss: d.loss, unc: d.unc } };
+}
+export function wfSolved() { const W = window.WindFarm; return !!(W && W.E && W.E.R && W.E.R.n && !W.E.busy); }
+export async function wfVirtualRead(key) { for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100)); return window.__WF_AGENT.get(key); }
+export async function wfVirtualWrite([key, value]) { for (let i = 0; i < 200 && !(window.WindFarm && window.WindFarm.started && window.__WF_AGENT); i++) await new Promise(r => setTimeout(r, 100)); window.__WF_AGENT.set(key, value); }
 
 // PowerFactory Scripter (the form): each Quick Start is a sample configuration (samples/json-samples/<key>.json). The values are
 // the form fields it sets, as a link carries them; the tables come with the sample and are said in a line (no "=" in the text).
