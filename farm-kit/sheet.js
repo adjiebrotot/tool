@@ -26,8 +26,10 @@ export function clipLine(p, b) {
 /* An area cut to a rectangle. */
 export function clipArea(p, b) { let r = p; for (const [k, v, s] of [[0, b[0], 1], [0, b[2], -1], [1, b[1], 1], [1, b[3], -1]]) { const o = []; for (let i = 0; i < r.length; i++) { const a = r[(i + r.length - 1) % r.length], c = r[i], ia = s * (a[k] - v) >= 0, ic = s * (c[k] - v) >= 0; if (ia !== ic) { const t = (v - a[k]) / (c[k] - a[k]); o.push([a[0] + t * (c[0] - a[0]), a[1] + t * (c[1] - a[1])]); } if (ic) o.push(c); } r = o; if (!r.length) break; } return r; }
 
+/* Whether two boxes on the sheet, each turned its own way, touch. */
+function meets(a, b) { for (const [u, w] of [[a, b], [b, a]]) for (let i = 0; i < 2; i++) { const x = -(u[i + 1][1] - u[i][1]), y = u[i + 1][0] - u[i][0]; let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity; for (const v of u) { const d = v[0] * x + v[1] * y; p0 = Math.min(p0, d); p1 = Math.max(p1, d); } for (const v of w) { const d = v[0] * x + v[1] * y; q0 = Math.min(q0, d); q1 = Math.max(q1, d); } if (p1 <= q0 || q1 <= p0) return false; } return true; }
 export class Sheet {
-  constructor(paper) { this.paper = paper; [this.W, this.H] = PAPERS[paper]; this.k = Math.min(this.W / 1189, this.H / 841) > 0.85 ? 1 : 0.72; this.o = []; }
+  constructor(paper) { this.paper = paper; [this.W, this.H] = PAPERS[paper]; this.k = Math.min(this.W / 1189, this.H / 841) > 0.85 ? 1 : 0.72; this.o = []; this.words = []; }
   /* Letter heights for this paper: ISO 3098 steps, one down on the smaller sheet. */
   get t() { return this.k === 1 ? { s: 2.5, m: 3.5, l: 5, x: 7 } : { s: 1.8, m: 2.5, l: 3.5, x: 5 }; }
   path(d, o = {}) { if (!d) return; this.o.push(`<path d="${d}" fill="${o.fill || 'none'}"${o.fill && o.op != null ? ` fill-opacity="${o.op}"` : ''}${o.c === null ? '' : ` stroke="${o.c || '#000'}" stroke-width="${o.w || 0.25}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''} stroke-linejoin="round"${o.cap ? ` stroke-linecap="${o.cap}"` : ''}`}/>`); }
@@ -35,8 +37,13 @@ export class Sheet {
   lines(l, o = {}) { this.path(l.filter(p => p.length > 1).map(p => p.map((q, i) => (i ? 'L' : 'M') + r2(q[0]) + ' ' + r2(q[1])).join('') + (o.close ? 'Z' : '')).join(''), o); }
   rect(x, y, w, h, o = {}) { this.path(`M${r2(x)} ${r2(y)}h${r2(w)}v${r2(h)}h${r2(-w)}Z`, o); }
   circle(x, y, r, o = {}) { this.o.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="${o.fill || 'none'}" stroke="${o.c || '#000'}" stroke-width="${o.w || 0.25}"/>`); }
+  /* ── Words keep off words ── every text's own box is kept, turned as it is turned. open() says
+     whether a text would stand clear at a place, hold() keeps a place for one drawn later. */
+  words4(s, x, y, o = {}) { const h = o.h || this.t.m, w = wide(s, h, o.b), a = o.a === 'c' ? -w / 2 : o.a === 'r' ? -w : 0, b = o.v === 'm' ? h / 2 : o.v === 't' ? h : 0, t = (o.turn || 0) * Math.PI / 180, c = Math.cos(t), n = Math.sin(t), g = 0.25; return [[a - g, b - h - g], [a + w + g, b - h - g], [a + w + g, b + g], [a - g, b + g]].map(([u, v]) => [x + u * c - v * n, y + u * n + v * c]); }
+  hold(s, x, y, o) { this.words.push(this.words4(s, x, y, o)); }
+  open(s, x, y, o) { const q = this.words4(s, x, y, o); return !this.words.some(w => meets(w, q)); }
   text(s, x, y, o = {}) {
-    const h = o.h || this.t.m, z = h * EM, a = { l: 'start', c: 'middle', r: 'end' }[o.a || 'l'], base = o.v === 'm' ? y + h / 2 : o.v === 't' ? y + h : y;
+    this.hold(s, x, y, o); const h = o.h || this.t.m, z = h * EM, a = { l: 'start', c: 'middle', r: 'end' }[o.a || 'l'], base = o.v === 'm' ? y + h / 2 : o.v === 't' ? y + h : y;
     if (o.bare) { const w = wide(s, h, o.b) + 1.2 * this.k, x0 = o.a === 'c' ? x - w / 2 : o.a === 'r' ? x - w + 0.6 : x - 0.6; const box = `<rect x="${r2(x0)}" y="${r2(base - h - 0.5)}" width="${r2(w)}" height="${r2(h + 1)}" fill="#fff"/>`; this.o.push(o.turn ? `<g transform="rotate(${r2(o.turn)} ${r2(x)} ${r2(y)})">${box}</g>` : box); }
     this.o.push(`<text x="${r2(x)}" y="${r2(base)}" font-size="${r2(z)}" text-anchor="${a}"${o.b ? ' font-weight="700"' : ''} fill="${o.c || '#000'}"${o.turn ? ` transform="rotate(${r2(o.turn)} ${r2(x)} ${r2(y)})"` : ''}>${esc(s)}</text>`);
   }

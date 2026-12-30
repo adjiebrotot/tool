@@ -28,7 +28,7 @@ const tidy = v => +v.toPrecision(12);
 
 /* The job for the engine, from the fields and what the reader drew. lat: the land's own. */
 export function readJob(doc, lat) {
-  const j = DEFAULTS(), { D } = j; for (const [id, path, k] of MAP) { const v = num(id); if (isFinite(v)) set(j, path, k ? tidy(v * k) : v); }
+  const j = DEFAULTS(), { D } = j; for (const [id, path, k] of MAP) { const q = num(id), v = el(id).step === '1' ? Math.round(q) : q; if (isFinite(v)) set(j, path, k ? tidy(v * k) : v); }
   for (const [k, K] of Object.entries(PANEL)) { if (k === 'own' && !on('ownOn')) { delete D.panels.own; continue; } D.panels[k] = { ...(D.panels[k] || {}), name: k === 'own' ? txt('nameOwn') || 'My panel' : D.panels[k].name, wm2: num('wm2' + K), price: num('price' + K), gamma: tidy(-num('heat' + K) / 100), back: tidy(num('back' + K) / 100), shade: k === 'own' ? pick('shadeOwn') : D.panels[k].shade }; j.C.panel[k] = num('price' + K); }
   const day = parseFloat(el('priceDay').value), eve = parseFloat(el('priceEve').value), px = doc.price || {}; D.price = { ...D.price, day: isFinite(day) ? day : 0, eve: isFinite(eve) ? eve : isFinite(day) ? day : 0, ...(px.hours ? { hours: px.hours } : {}), ...(px.months ? { months: px.months } : {}), ...(px.stop ? { stop: px.stop } : {}) };
   D.gridMW = num('gridMW'); const most = pick('goal') === 'most', dc = pick('count') === 'dc'; D.goal = { ...D.goal, kind: most ? 'most' : 'set', count: !most && dc ? 'dc' : 'ac', mw: !most && dc ? num('panelMW') : D.gridMW }; if (most && !on('capOn')) D.gridMW = 0;

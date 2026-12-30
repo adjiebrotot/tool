@@ -99,17 +99,20 @@ export function place(ctx, job, pick) {
   }
   const holds = list.length; if (!job.E.dig) list = list.filter(t => t.v < 1e6);
   const need = want + nS * slots; if (list.length > need) { list.sort((a, b) => a.v - b.v); list.length = need; }
-  // Stations: groups of equal size, each at the pair of places nearest its middle.
+  // Stations: groups of equal size, each at the pair of places nearest its middle whose pad is
+  // all on clear ground. A group with none of its own takes the nearest elsewhere.
   const stations = mine.map(p => ({ id: p.id, x: p.x, y: p.y, turn: p.turn || 0, mw: p.mw || K.stationMW, padL: p.padL || K.padL, padW: p.padW || K.padW, level: p.level, name: p.name, hand: true, kind: p.kind }));
   if (nS && list.length) {
     const n = Math.min(nS + mine.length, list.length), each = Array.from({ length: n }, (_, i) => Math.floor((i + 1) * list.length / n) - Math.floor(i * list.length / n)), sh = W.share(list, each, [...mine.map(p => ({ x: p.x, y: p.y })), ...Array(Math.max(0, n - mine.length)).fill(null)]), gone = new Set();
     const by = new Map(); list.forEach((t, i) => by.set(t.k * 8192 + t.s, i));
+    const fits = (x, y) => fixed ? A.clear(g, x - padL / 2, y - padW / 2, x + padL / 2, y + padW / 2) : A.clear(g, x - padW / 2, y - padL / 2, x + padW / 2, y + padL / 2), pads = [];
+    const free = (x, y) => fits(x, y) && !pads.some(p => Math.abs(p.x - x) < (fixed ? padL : padW) + 1 && Math.abs(p.y - y) < (fixed ? padW : padL) + 1);
     for (let q = mine.length; q < n; q++) {
-      let best = null; for (let i = 0; i < list.length; i++) if (sh.own[i] === q && !gone.has(i)) {
+      let best = null; for (const own of [true, false]) { if (!best) for (let i = 0; i < list.length; i++) if ((sh.own[i] === q || !own) && !gone.has(i)) {
         const t = list[i], run = [i]; for (let w = 1; w < slots; w++) { const j = by.get((t.k + w) * 8192 + t.s); if (j == null || gone.has(j)) break; run.push(j); }
-        const e = list[run[run.length - 1]], x = (t.x + e.x) / 2, y = (t.y + e.y) / 2, d = Math.abs(x - sh.cx[q]) + Math.abs(y - sh.cy[q]) + (slots - run.length) * 400 + ((fixed ? e.y - t.y : e.x - t.x) > (slots - 1) * pitch + 1 ? 30 : 0); if (!best || d < best.d) best = { d, x, y, run };
-      }
-      if (!best) continue; best.run.forEach(i => gone.add(i));
+        const e = list[run[run.length - 1]], x = (t.x + e.x) / 2, y = (t.y + e.y) / 2, d = Math.abs(x - sh.cx[q]) + Math.abs(y - sh.cy[q]) + (slots - run.length) * 400 + ((fixed ? e.y - t.y : e.x - t.x) > (slots - 1) * pitch + 1 ? 30 : 0); if ((!best || d < best.d) && free(x, y)) best = { d, x, y, run };
+      } }
+      if (!best) continue; pads.push(best); const [hx, hy] = fixed ? [(padL + L) / 2, (padW + acr) / 2] : [(padW + acr) / 2, (padL + L) / 2]; list.forEach((t, i) => { if (Math.abs(t.x - best.x) < hx && Math.abs(t.y - best.y) < hy && !gone.has(i) && !best.run.includes(i)) best.run.push(i); }); best.run.forEach(i => gone.add(i));
       // A battery stands beside its station on the same strip.
       const off = cell ? (cell[1] + 3) / 2 : 0, s = { id: '', x: best.x - (fixed ? 0 : off), y: best.y - (fixed ? off : 0), turn: fixed ? 90 : 0, mw: K.stationMW, padL, padW: K.padW, kind: pick.inv === 'string' ? 'transformer' : 'station', slots: best.run.map(i => [list[i].k, list[i].s]) }; stations.push(s);
     }
@@ -177,7 +180,9 @@ export async function figure(ctx, job, placed, o = {}) {
     for (let i = 0; i < n; i++) for (let q = 0; q < np; q++) { const p = at(i, q); gp[i * np + q] = z0(p[0], p[1]); }
     // Lines of tables: placed ones by their row, a hand table beside them joins their line.
     const F0 = placed.first, pr = 2 * D.table.L + job.roads.gap + job.roads.road, along = t => fixed ? t.x : t.y, line = i => { const t = T[i]; if (t.s != null) return t.s; if (odd(i)) return 1e6 + i; const u = along(t) - along(F0) + (((F0.s % 2) + 2) % 2) * (D.table.L + job.roads.gap), q = Math.floor(u / pr + 0.25), r = u - q * pr; return Math.floor(F0.s / 2) * 2 + 2 * q + (r > (D.table.L + job.roads.gap) / 2 ? 1 : 0); };
-    const still = i => locks.some(r => A.inside(r, T[i].x, T[i].y)) || (zones.length > 0 && !zones.some(r => A.inside(r, T[i].x, T[i].y))), list = T.map((t, i) => ({ x: t.x, y: t.y, s: line(i), still: still(i) })), ch = R.chains(list, pitch, fixed, placed.south);
+    // Posts on locked ground, outside the areas the tool may change, or on ground shaped by hand keep the ground they have.
+    const byHand = (x, y) => { if (!W0) return false; const i = Math.floor((x - win[0]) / cell), j = Math.floor((y - win[1]) / cell); return i >= 0 && j >= 0 && i < W0.W && j < W0.H && W0.hard[j * W0.W + i] === 1; };
+    const held = locks.length || zones.length || W0 ? i => { let m = 0; for (let q = 0; q < np; q++) { const p = at(i, q); if (locks.some(r => A.inside(r, p[0], p[1])) || (zones.length > 0 && !zones.some(r => A.inside(r, p[0], p[1]))) || byHand(p[0], p[1])) m |= 1 << q; } return m; } : () => 0, list = T.map((t, i) => ({ x: t.x, y: t.y, s: line(i), still: held(i) })), ch = R.chains(list, pitch, fixed, placed.south);
     const base = { list, chains: ch, g: gp, cv: curves(ctx, job, pick, ratio || 1, slopes), V: worth, P, area: areaPost };
     const flat = R.solve(base); await tick(0.1);
     // The pads and the reader's own ground, by themselves.
@@ -187,7 +192,7 @@ export async function figure(ctx, job, placed, o = {}) {
     };
     const cellsUnder = (g, r, i, q) => { // paint one post's ground
       const d = r.ground[i * np + q] - gp[i * np + q]; if (Math.abs(d) < 0.004) return; const p = at(i, q), t = T[i], a = (t.turn || 0) * DEG, fx = (t.mount || m) === 'fixed', la = D.table.L / np, w = fx ? la : pitch, len = fx ? pitch : la, c = Math.cos(a), s = Math.sin(a), rr = Math.hypot(w, len) / 2, i0 = Math.max(0, Math.floor((p[0] - rr - g.x0) / cell)), i1 = Math.min(g.W - 1, Math.ceil((p[0] + rr - g.x0) / cell)), j0 = Math.max(0, Math.floor((p[1] - rr - g.y0) / cell)), j1 = Math.min(g.H - 1, Math.ceil((p[1] + rr - g.y0) / cell));
-      for (let y = j0; y <= j1; y++) for (let x = i0; x <= i1; x++) { const u = g.x0 + (x + 0.5) * cell - p[0], v = g.y0 + (y + 0.5) * cell - p[1], X = u * c - v * s, Y = u * s + v * c; if (X >= -w / 2 && X < w / 2 && Y >= -len / 2 && Y < len / 2) { const nn = y * g.W + x; g.D[nn] = (W0 ? W0.D[nn] : 0) + d; g.hard[nn] = 1; } }
+      for (let y = j0; y <= j1; y++) for (let x = i0; x <= i1; x++) { const u = g.x0 + (x + 0.5) * cell - p[0], v = g.y0 + (y + 0.5) * cell - p[1], X = u * c - v * s, Y = u * s + v * c; if (X >= -w / 2 && X < w / 2 && Y >= -len / 2 && Y < len / 2) { const nn = y * g.W + x; if (W0 && W0.hard[nn]) continue; g.D[nn] = (W0 ? W0.D[nn] : 0) + d; g.hard[nn] = 1; } }
     };
     const under = (w, r, dug) => {
       if (dug) { const W1 = Math.max(2, Math.ceil((win[2] - win[0]) / cell)), H1 = Math.max(2, Math.ceil((win[3] - win[1]) / cell)), g = { x0: win[0], y0: win[1], W: W1, H: H1, D: w.D0 || new Float32Array(W1 * H1), hard: w.hard || new Uint8Array(W1 * H1) }; for (let i = 0; i < n; i++) if (r.up[i]) for (let q = 0; q < np; q++) cellsUnder(g, r, i, q); w.D0 = g.D; w.hard = g.hard; }
@@ -209,7 +214,7 @@ export async function figure(ctx, job, placed, o = {}) {
       if (E.rule === 'even') {
         const bs = new Map(); T.forEach((t, i) => { if (t.k == null) return; const key = [Math.floor(t.k / job.roads.block), Math.floor(t.s / 2)], id = key.join(), b = bs.get(id) || { ids: [], key, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }, hw = (fixed ? D.table.L : pitch) / 2, hl = (fixed ? pitch : D.table.L) / 2; b.ids.push(i); b.x0 = Math.min(b.x0, t.x - hw); b.x1 = Math.max(b.x1, t.x + hw); b.y0 = Math.min(b.y0, t.y - hl); b.y1 = Math.max(b.y1, t.y + hl); bs.set(id, b); });
         const bl = [...bs.values()]; if (fixed) bl.forEach(b => b.key.reverse()); blocks = R.evenBlocks({ blocks: bl, height: z0, leave: E.leave });
-        const shaped = dz => { const g2 = new Float32Array(gp); bl.forEach((b, j) => { const f = blocks.planes[j]; for (const i of b.ids) if (!list[i].still) for (let q = 0; q < np; q++) { const p = at(i, q), v = f.at(p[0], p[1]) + dz; if (Math.abs(v - gp[i * np + q]) > E.leave) g2[i * np + q] = v; } }); return g2; };
+        const shaped = dz => { const g2 = new Float32Array(gp); bl.forEach((b, j) => { const f = blocks.planes[j]; for (const i of b.ids) for (let q = 0; q < np; q++) if (!(list[i].still >> q & 1)) { const p = at(i, q), v = f.at(p[0], p[1]) + dz; if (Math.abs(v - gp[i * np + q]) > E.leave) g2[i * np + q] = v; } }); return g2; };
         const net = g2 => { let c = 0, f = 0; for (let i = 0; i < g2.length; i++) { const d = gp[i] - g2[i]; if (d > 0) c += d; else f -= d; } return (S.pack * c - f) * areaPost + extra; };
         let lo = -0.5, hi = 0.5, g2 = shaped(0); for (let i = 0; i < 18; i++) { const md = (lo + hi) / 2; g2 = shaped(md); if (net(g2) > 0) lo = md; else hi = md; } r = R.solve({ ...base, g: g2 }); r.ground = g2;
       } else {
@@ -351,7 +356,7 @@ export async function optimise(ctx, job, say) {
   const few = []; for (const d of found.few) { if (few.length >= 5) break; if (d.short === found.best.short) few.push(d); } if (!few.includes(found.best)) few.unshift(found.best); few.length = Math.min(few.length, 5);
   const done = [], out = () => ({ few: done, best: done.length ? done.reduce((a, b) => better(D.goal, b.fig, a.fig) ? b : a) : null, found: { techs: found.techs.map(T => brief(T.best)), covers: found.covers, near: found.near.map(brief), gap: found.gap, tried: found.tried, why: found.why, lines: Object.fromEntries(Object.entries(found.lines).map(([r, z]) => [r, Object.values(z).map(brief).sort((a, b) => a.cover - b.cover)])), sizes: found.sizes(), wide, best: brief(found.best), short: found.best.short } });
   const picks = few.map(d => ({ d, pick: pickOf(d) })); hold.out = out;
-  for (const p of picks) { p.placed = place(ctx, job, p.pick); await say({ step: 5, left: picks.length - picks.indexOf(p) - 1, few: few.map(brief), trail, best: brief(found.best) }); }
+  for (const p of picks) { p.placed = overlay(place(ctx, job, p.pick), job); await say({ step: 5, left: picks.length - picks.indexOf(p) - 1, few: few.map(brief), trail, best: brief(found.best) }); }
   for (const p of picks) { p.fig = await figure(ctx, job, p.placed, { quick: true, tick: f => say({ step: f > 0.85 ? 6 : 7, share: (picks.indexOf(p) + f) / picks.length, left: picks.length - picks.indexOf(p), few: few.map(brief), trail, best: brief(found.best), partial: out }) }); done.push(p); }
   await say({ step: 8, trail, best: brief(found.best), few: few.map(brief), partial: out }); const r = out(); r.best.fig = await figure(ctx, job, r.best.placed, {}); return r;
 }

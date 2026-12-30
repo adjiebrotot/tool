@@ -7,13 +7,13 @@
  *     c + s <= x beside the inverters, or min(x, 1) at the grid connection. */
 
 /* Two prices, a day and an evening one. The best use needs no search: keep what the inverter
-   would waste first, then move daytime energy to the evening when the evening price times the
-   round trip beats the day's. cls names each step (0 day, 1 evening, 2 told to stop). */
+   would waste first and sell it at the better price, then move daytime energy to the evening when
+   the evening price times the round trip beats the day's. cls names each step (0 day, 1 evening, 2 told to stop). */
 export function twoPrice(x, cls, o) {
   const { P, E, eff, dt = 1, beside = true, day, eve } = o, n = x.length, cap = P * dt;
   const out = { s0: 0, s1: 0, d0: 0, d1: 0, stored: 0, spilt: 0, held: 0, moved: 0, x: 0 };
   const trace = o.trace ? { s: new Float32Array(n), c: new Float32Array(n), d: new Float32Array(n), e: new Float32Array(n) } : null;
-  const shift = eve * eff > day && E > 0 && P > 0;
+  const real = E > 0 && P > 0, shift = real && eve * eff > day, hold = real && eve > day, wait = real && eve < day;
   let e = 0, i = 0;
   while (i < n) {
     // A cycle runs from the end of one evening to the end of the next.
@@ -24,7 +24,7 @@ export function twoPrice(x, cls, o) {
     let ahead = 0; // charge still to come from waste, after losses
     const waste = k => beside ? Math.min(cap, Math.max(0, x[k] - (cls[k] === 2 ? 0 : 1)) * dt) : cls[k] === 2 ? Math.min(cap, Math.min(x[k], 1) * dt) : 0;
     for (let k = i; k < dayEnd; k++) ahead += waste(k) * eff;
-    const want = shift ? Math.min(E, room) : 0;
+    const want = hold ? Math.min(E, room) : 0;
     // Daytime energy moved to the evening, latest steps first, so waste keeps its place.
     let need = shift ? Math.max(0, want - e - ahead) : 0, take = null;
     if (need > 1e-9) {
@@ -35,6 +35,8 @@ export function twoPrice(x, cls, o) {
         if (c > 0) { take[k - i] = c; need -= c * eff; }
       }
     }
+    // An evening that pays less sells only what the hours after it can't, before they have waste to keep.
+    let after = 0; if (wait) for (let k = j; k < n && cls[k] !== 1 && !(waste(k) > 0); k++) if (cls[k] !== 2) after += Math.min(cap, Math.max(0, 1 - Math.min(x[k], 1)) * dt);
     let late = 0; if (take) for (const c of take) late += c * eff;
     for (let k = i; k < j; k++) {
       const eveN = cls[k] === 1, stop = cls[k] === 2, all = x[k] * dt, can = beside ? all : Math.min(all, dt), lim = stop ? 0 : dt;
@@ -47,9 +49,9 @@ export function twoPrice(x, cls, o) {
       let d = 0;
       if (c + m < 1e-12 && !stop) {
         const free = Math.max(0, lim - sold);
-        if (eveN) d = Math.min(cap, free, e);
+        if (eveN) d = Math.min(cap, free, Math.max(0, e - after));
         // By day, sell only what the evening has no room for, or what is in the way of more waste.
-        else { const over = shift ? e + ahead + late - Math.max(want, 0) : e; if (over > 1e-9) d = Math.min(cap, free, over, e); }
+        else { const over = hold ? e + ahead + late - Math.max(want, 0) : e; if (over > 1e-9) d = Math.min(cap, free, over, e); }
       }
       e -= d;
       if (eveN) { out.s1 += sold; out.d1 += d; } else { out.s0 += sold; out.d0 += d; }

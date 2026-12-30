@@ -42,7 +42,7 @@ function pairTable(cv, V, d, P) {
 
 /* o: { list, chains, g (Float32Array, n posts a table: the ground), cv (slope curves), V (US$ a
    table's year is worth), P (posts), S (soil) or null, soil (US$ a compacted m³), area (m² a
-   post stands for), last ({ c, a } to look beside), wide }.
+   post stands for), a table's still (one bit a post whose ground is not to change), last ({ c, a } to look beside), wide }.
    Returns c and a (steps), the ground each post ends on, energy changes and money. */
 export function solve(o) {
   const { list, g, cv, V, P, S, area, last } = o, n = list.length, np = P.n, mid = (np - 1) / 2, lam = o.soil || 0; let dig = !!S;
@@ -51,15 +51,15 @@ export function solve(o) {
   const costCut = dig ? S.cut - S.pack * lam : 0, topping = dig ? S.top * area : 0, maxA = Math.round(P.climb / DA);
   const climbV = new Float64Array(2 * maxA + 1); for (let j = -maxA; j <= maxA; j++) climbV[j + maxA] = -V * onCurve(CLIMB, cv.climb, j * DA);
   // One post: what its length costs, and the ground moved to bring it into range.
-  const post = (h, z) => {
+  const post = (h, z, held) => {
     let l = h - z; if (l >= P.lo - 1e-6 && l <= P.hi + 1e-6) return P.price * (l - P.usual);
-    if (!dig) return 1e9;
+    if (!dig || held) return 1e9;
     if (l < P.lo) return P.price * (P.lo - P.usual) + (P.lo - l) * area * costCut + topping; // dig down
     return P.price * (P.hi - P.usual) + (l - P.hi) * area * lam + topping; // fill up
   };
   const states = i => {
-    dig = !!S && !list[i].still;
-    const lock = list[i].fix, base = i * np; if (lock) { const v = 0; let s = climbV[lock.a + maxA] || 0; for (let q = 0; q < np; q++) s += Math.min(1e6, post(lock.c * DC + lock.a * DA * (q - mid) * P.gap, g[base + q])); return { C: [lock.c], A: [lock.a], K: [s + v] }; }
+    const still = list[i].still || 0; dig = !!S && still !== (1 << np) - 1;
+    const lock = list[i].fix, base = i * np; if (lock) { const v = 0; let s = climbV[lock.a + maxA] || 0; for (let q = 0; q < np; q++) s += Math.min(1e6, post(lock.c * DC + lock.a * DA * (q - mid) * P.gap, g[base + q], still >> q & 1)); return { C: [lock.c], A: [lock.a], K: [s + v] }; }
     let sy = 0, sz = 0, sq = 0; for (let q = 0; q < np; q++) { const y = (q - mid) * P.gap; sz += g[base + q]; sy += y * g[base + q]; sq += y * y; }
     const a0 = last ? last.a[i] : Math.round(sy / sq / DA), m = sz / np, C = [], A = [], K = [], wa = last ? o.full ? 5 : 1 : o.full ? 6 : dig ? 3 : 5;
     for (let j = Math.max(-maxA, a0 - wa); j <= Math.min(maxA, a0 + wa); j++) {
@@ -69,7 +69,7 @@ export function solve(o) {
       if (last) { const w = o.full ? 9 : 4; x0 = last.c[i] - w; x1 = last.c[i] + w; } else if (dig) { x0 = Math.floor((m + P.usual - (o.full ? 0.7 : 0.4)) / DC); x1 = Math.ceil((m + P.usual + (o.full ? 0.7 : 0.4)) / DC); }
       else { x0 = Math.ceil(lo / DC - 1e-6); x1 = Math.floor(hi / DC + 1e-6); }
       for (let x = x0; x <= x1; x++) {
-        let s = climbV[j + maxA]; for (let q = 0; q < np && s < 1e8; q++) s += post(x * DC + j * DA * (q - mid) * P.gap, g[base + q]);
+        let s = climbV[j + maxA]; for (let q = 0; q < np && s < 1e8; q++) s += post(x * DC + j * DA * (q - mid) * P.gap, g[base + q], still >> q & 1);
         if (s < 1e8) { C.push(x); A.push(j); K.push(s); }
       }
     }
@@ -115,7 +115,7 @@ export function finish(o) {
     dE[i] = up[i] ? onCurve(CLIMB, cv.climb, a[i] * DA) : 0; if (!up[i]) continue; built++;
     for (let q = 0; q < np; q++) {
       const h = c[i] * DC + a[i] * DA * (q - mid) * P.gap, z = g[i * np + q]; let f = z;
-      if (S && !list[i].still) { if (h - z < P.lo - 1e-6) f = h - P.lo; else if (h - z > P.hi + 1e-6) f = h - P.hi; }
+      if (S && !(list[i].still >> q & 1)) { if (h - z < P.lo - 1e-6) f = h - P.lo; else if (h - z > P.hi + 1e-6) f = h - P.hi; }
       fin[i * np + q] = f; const d = (z - f) * area; if (d > 0) cut += d; else fil -= d; if (Math.abs(z - f) > 0.005) worked += area;
       posts += P.price * (h - f - P.usual); metres += h - f;
     }
