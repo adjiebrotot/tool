@@ -17,14 +17,18 @@
   var R = {};
   // Moves on the squares: eight ways and the knight's and longer moves between them, so a road can cross a slope at a fair angle
   var MOVES = [];
-  (function(){ function g(a, b){ return b ? g(b, a % b) : a; } for(var i = -4; i <= 4; i++) for(var j = -4; j <= 4; j++) if((i || j) && g(Math.abs(i), Math.abs(j)) === 1) MOVES.push([i, j, Math.hypot(i, j)]); })();
+  (function(){ function g(a, b){ return b ? g(b, a % b) : a; } for(var i = -4; i <= 4; i++) for(var j = -4; j <= 4; j++) if((i || j) && g(Math.abs(i), Math.abs(j)) === 1) {
+    // The squares a long move passes over, so it can't leap across a strip of closed ground
+    var l = Math.hypot(i, j), n = Math.ceil(l), over = []; if(l > 1.5) for(var t = 1; t < n; t++) over.push([Math.round(i * t / n), Math.round(j * t / n)]);
+    MOVES.push([i, j, l, over]);
+  } })();
 
-  /* o: { at(x, y): the ground, closed(x, y): where no road may go, climb: %, cell: m, tilt }
+  /* o: { at(x, y): the ground, closed(x, y): where no road may go, climb: %, cell: m, box: the ground roads may use }
      path(a, b) → { path, len, straight } or null. */
   R.finder = function(o){
     var kept = new Map(), c = o.cell || 25, lim = (o.climb || 14) / 100;
     function free(ax, ay, bx, by, sa, sb){
-      var l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / 20));
+      var l = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(l / 10));
       for(var i = 1; i < n; i++){ var t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; if((sa && t * l < 60) || (sb && (1 - t) * l < 60)) continue; if(o.closed && o.closed(x, y)) return false; }
       return true;
     }
@@ -39,12 +43,42 @@
     function fine(ax, ay, bx, by, sa, sb){ return free(ax, ay, bx, by, sa, sb) && (!o.at || climbs(ax, ay, bx, by) <= lim + 1e-9); }
     function around(a, b){
       var len = Math.hypot(b.x - a.x, b.y - a.y);
-      for(var room = 0.35; room < 3; room *= 2.4){ var p = search(a, b, Math.max(500, len * room)); if(p) return p; }
+      if(parts && !meet(a, b)) return null;
+      for(var room = 0.35; room < 3; room *= 2.4){ var p = search(a, b, Math.max(500, len * room)); if(p) return p; if(!parts) parts = split(); if(!meet(a, b)) return null; }
       return null;
     }
+    /* Which ground hangs together, worked out the first time no way is found: every square a road can get to
+       from another has the same number. Two places in different parts are never searched for again. */
+    var parts = null;
+    function split(){
+      var B = o.box; if(!B) return {};
+      var x0 = Math.floor(B.x0 / c) * c, y0 = Math.floor(B.y0 / c) * c, nx = Math.ceil((B.x1 - x0) / c), ny = Math.ceil((B.y1 - y0) / c), N = nx * ny; if(!(N > 0) || N > 1500000) return {};
+      var of = new Int32Array(N), Z = o.at ? new Float32Array(N) : null, n = 0, k, i, j, stack = [];
+      for(k = 0; k < N; k++){ var x = x0 + (k % nx + 0.5) * c, y = y0 + (((k / nx) | 0) + 0.5) * c; if(o.closed && o.closed(x, y)) of[k] = -1; else if(Z) Z[k] = o.at(x, y); }
+      for(var s = 0; s < N; s++){
+        if(of[s]) continue; of[s] = ++n; stack.push(s);
+        while(stack.length){
+          k = stack.pop(); i = k % nx; j = (k / nx) | 0;
+          for(var m = 0; m < MOVES.length; m++){
+            var M = MOVES[m], mi = i + M[0], mj = j + M[1]; if(mi < 0 || mj < 0 || mi >= nx || mj >= ny) continue;
+            var t = mj * nx + mi; if(of[t] || (Z && Math.abs(Z[t] - Z[k]) / (M[2] * c) > lim)) continue;
+            for(var w = M[3], q = 0; q < w.length; q++) if(of[(j + w[q][1]) * nx + i + w[q][0]] < 0) break;
+            if(q === w.length){ of[t] = n; stack.push(t); }
+          }
+        }
+      }
+      return { of: of, x0: x0, y0: y0, nx: nx, ny: ny };
+    }
+    // The parts a place opens onto: a road may start on closed ground, so it looks as far round as a search does
+    function onto(p){
+      var i = Math.floor((p.x - parts.x0) / c), j = Math.floor((p.y - parts.y0) / c), out = {};
+      for(var u = -4; u <= 4; u++) for(var v = -4; v <= 4; v++){ var a = i + u, b = j + v; if(Math.abs(u) + Math.abs(v) > 4 || a < 0 || b < 0 || a >= parts.nx || b >= parts.ny) continue; var q = parts.of[b * parts.nx + a]; if(q > 0) out[q] = 1; }
+      return out;
+    }
+    function meet(a, b){ if(!parts.of) return true; if(Math.hypot(b.x - a.x, b.y - a.y) < 9 * c) return true; var A = onto(a), Q = onto(b); for(var k in A) if(Q[k]) return true; return false; }
     // A* over squares of c metres, no move steeper than allowed
     function search(a, b, room){
-      var x0 = Math.min(a.x, b.x) - room, y0 = Math.min(a.y, b.y) - room, nx = Math.ceil((Math.max(a.x, b.x) + room - x0) / c), ny = Math.ceil((Math.max(a.y, b.y) + room - y0) / c), s = c;
+      var x0 = Math.floor((Math.min(a.x, b.x) - room) / c) * c, y0 = Math.floor((Math.min(a.y, b.y) - room) / c) * c, nx = Math.ceil((Math.max(a.x, b.x) + room - x0) / c), ny = Math.ceil((Math.max(a.y, b.y) + room - y0) / c), s = c;
       while(nx * ny > 400000){ s *= 1.5; nx = Math.ceil((Math.max(a.x, b.x) + room - x0) / s); ny = Math.ceil((Math.max(a.y, b.y) + room - y0) / s); }
       var N = nx * ny, G = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N), Z = o.at ? new Float32Array(N).fill(NaN) : null, bar = new Uint8Array(N);
       var ai = Math.floor((a.x - x0) / s), aj = Math.floor((a.y - y0) / s), bi = Math.floor((b.x - x0) / s), bj = Math.floor((b.y - y0) / s), S = aj * nx + ai, T = bj * nx + bi;
@@ -61,8 +95,9 @@
         for(var m = 0; m < MOVES.length; m++){
           var mi = i + MOVES[m][0], mj = j + MOVES[m][1]; if(mi < 0 || mj < 0 || mi >= nx || mj >= ny) continue;
           var t = mj * nx + mi; if(shut[t] || no(t)) continue;
-          var l = MOVES[m][2] * s, mid = Math.round(j + MOVES[m][1] / 2) * nx + Math.round(i + MOVES[m][0] / 2);
-          if(MOVES[m][2] > 1.5 && no(mid)) continue;
+          var l = MOVES[m][2] * s, over = MOVES[m][3], w = 0;
+          while(w < over.length && !no((j + over[w][1]) * nx + i + over[w][0])) w++;
+          if(w < over.length) continue;
           if(Z){ var g = Math.abs(z(t) - z(k)) / l; if(g > lim) continue; }
           // A turn costs a little, so the road doesn't wander
           var d = G[k] + l * (1 + (from[k] >= 0 && turn(from[k], k, t) ? 0.04 : 0));

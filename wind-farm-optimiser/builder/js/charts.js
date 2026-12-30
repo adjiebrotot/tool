@@ -6,7 +6,7 @@ const nice = (lo, hi, n = 4) => { const r = (hi - lo) / n, p = 10 ** Math.floor(
    Lower is cheaper, and drawn lower */
 export function npcCurve(curve, o = {}) {
   const W = o.w || 320, Hh = o.h || 132, L = 38, R = 10, T = 8, B = 20, C = curve.slice().sort((a, b) => a.H - b.H).map(q => ({ H: q.H, v: q.npc / 1e6 })), best = Math.min(...C.map(q => q.v)), worst = Math.max(...C.map(q => q.v)), pad = Math.max(1, (worst - best) * 0.12), lo = best - pad, hi = worst + pad * 0.4, x0 = C[0].H, x1 = Math.max(C[C.length - 1].H, o.tip && o.tip < x0 + 400 ? Math.min(o.tip, C[C.length - 1].H + 15) : 0);
-  const X = v => L + (W - L - R) * (v - x0) / Math.max(1, x1 - x0), Y = v => T + (Hh - T - B) * (hi - v) / (hi - lo), near = C.filter(q => q.v <= best + 2), a = near[0].H, b = near[near.length - 1].H;
+  const X = v => L + (W - L - R) * (v - x0) / Math.max(1, x1 - x0), Y = v => T + (Hh - T - B) * (hi - v) / (hi - lo), near = C.filter(q => q.v <= best + (o.tie || 2e6) / 1e6), a = near[0].H, b = near[near.length - 1].H;
   let s = ''; if (b > a) s += `<rect x="${X(a).toFixed(1)}" y="${T}" width="${(X(b) - X(a)).toFixed(1)}" height="${Hh - T - B}" rx="3" fill="var(--accent2)" opacity=".16"/>`;
   nice(lo, hi, 3).forEach(v => { if (v < lo || v > hi) return; s += `<path d="M${L} ${Y(v).toFixed(1)}H${W - R}" stroke="var(--chart-grid)" stroke-width="1"/><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${num(v, Math.abs(hi - lo) < 4 ? 1 : 0)}</text>`; });
   const xs = nice(x0, x1, 4); xs.forEach(v => { s += `<text x="${X(v).toFixed(1)}" y="${Hh - 5}" text-anchor="middle">${short(v, 1)}</text>`; });

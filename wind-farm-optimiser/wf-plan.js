@@ -51,7 +51,9 @@
     var rings = J.rings || [];
     c.within = function(x, y){ if(!rings.length) return true; for(var i = 0; i < rings.length; i++) if(FL.inside([rings[i]], x, y)) return true; return false; };
     var out = J.hub && !c.within(J.hub.x, J.hub.y);
-    c.finder = FR.finder({ at: c.at, climb: c.E.climb, closed: function(x, y){ return c.shut(x, y) || (!out && !c.within(x, y)); } });
+    // Roads stay on the land, unless the grid connection is off it
+    var room = rings.length ? FL.box(rings.concat(J.hub ? [[[J.hub.x, J.hub.y]]] : [])) : null, far = out ? 2000 : 0;
+    c.finder = FR.finder({ at: c.at, climb: c.E.climb, box: room && { x0: room.x0 - far, y0: room.y0 - far, x1: room.x1 + far, y1: room.y1 + far }, closed: function(x, y){ return c.shut(x, y) || (!out && !c.within(x, y)); } });
     return c;
   };
   // Where turbines of one rotor and tip height may stand
@@ -81,12 +83,14 @@
   };
   function sum(o){ var s = 0; for(var k in o) s += o[k]; return s; }
 
-  /* The energy of a farm, with one or both wake methods. fine: small steps, for the figures shown */
+  /* The energy of a farm, with one or both wake methods. fine: small steps in direction, for the figures shown.
+     Speeds go by half a metre a second either way: with whole ones the error swings by 0.6% from one hub height
+     to another, enough to pick the wrong one. */
   P.energy = function(c, turbs, o){
     var J = c.J, all = turbs.map(function(t){ return { x: t.x, y: t.y, H: t.H, t: c.T[t.k], ghost: t.ghost }; }), n = 0, H = 0;
     turbs.forEach(function(t){ if(!t.ghost){ H += t.H; n++; } });
     H = n ? H / n : 100;
-    return WF.score(all, { wind: J.wind, ti: J.ti, rho: WF.density(J.rho, H, J.T), loss: J.loss, grid: J.grid, method: c.law ? c.law.method : o && o.method || 'main', cubic: c.law ? c.law.cubic : undefined, matrix: !!(o && o.matrix), per: o && o.fine ? 6 : 2, dv: o && o.fine ? 0.5 : 1 });
+    return WF.score(all, { wind: J.wind, ti: J.ti, rho: WF.density(J.rho, H, J.T), loss: J.loss, grid: J.grid, method: c.law ? c.law.method : o && o.method || 'main', cubic: c.law ? c.law.cubic : undefined, matrix: !!(o && o.matrix), per: o && o.fine ? 6 : 2, dv: 0.5 });
   };
   P.money = function(c, build, sold, mw, eve, battery){
     return FM.npc({ build: build, energy: sold, eveShare: eve, mw: mw, gridMw: c.J.grid || mw, M: c.J.money, battery: battery || null }, c.J.sure);
@@ -106,8 +110,11 @@
     var r = J.rows ? WF.rows(S, { seed: q.seed, tries: q.tries || 200, tick: say, stop: stop }) : WF.search(S, { seed: q.seed, moves: q.moves == null ? Math.min(q.each || 3000, 900000 / Math.max(1, free)) * Math.max(4, free) : q.moves, start: q.start, heat: q.heat, tick: say, stop: stop });
     if(!r.full) return { full: false, fits: (r.fits || 0) + held.filter(function(h){ return !h.ghost; }).length, k: q.k, H: q.H, n: q.n, seed: q.seed };
     var i = 0, turbs = r.turbs.map(function(t){ if(t.fixed){ var h = c.held[i++]; return { x: h.x, y: h.y, H: h.H, k: h.k, ghost: h.ghost, id: h.id, held: true }; } return { x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, H: q.H, k: q.k }; });
-    // Rounding to a tenth of a metre must not put one over a limit
-    turbs.forEach(function(t, j){ if(!t.held && !S.ok(t.x, t.y)){ t.x = r.turbs[j].x; t.y = r.turbs[j].y; } });
+    // Rounding to a tenth of a metre must not put one over a limit: take the nearest tenth that keeps to them all
+    turbs.forEach(function(t){
+      if(t.held || S.ok(t.x, t.y)) return; var X = t.x, Y = t.y, b = 1e9;
+      for(var u = -5; u <= 5; u++) for(var v = -5; v <= 5; v++){ var g = u * u + v * v, x = Math.round(X * 10 + u) / 10, y = Math.round(Y * 10 + v) / 10; if(g < b && S.ok(x, y)){ b = g; t.x = x; t.y = y; } }
+    });
     return Object.assign({ full: true, k: q.k, H: q.H, n: q.n, seed: q.seed, turbs: turbs, line: r.length }, P.quick(c, turbs, r.length));
   };
   // Net present cost with the full wake sum and straight roads
