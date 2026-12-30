@@ -107,7 +107,9 @@
       fields: F, f: 0, free: free, fixed: held, near: J.near, along: J.along || 0, axis: WF.mainWind(J.wind), hub: hub ? [hub] : [], line: c.line, worth: c.price * (1 - J.loss),
       ok: hub ? function(x, y){ return (x - hub.x) * (x - hub.x) + (y - hub.y) * (y - hub.y) >= hubGap && m.ok(x, y); } : m.ok, pick: m.pick, cost: groundCost, box: m.box, span: Math.max(m.box.x1 - m.box.x0, m.box.y1 - m.box.y0)
     };
-    var r = J.rows ? WF.rows(S, { seed: q.seed, tries: q.tries || 200, tick: say, stop: stop }) : WF.search(S, { seed: q.seed, moves: q.moves == null ? Math.min(q.each || 3000, 900000 / Math.max(1, free)) * Math.max(4, free) : q.moves, start: q.start, heat: q.heat, tick: say, stop: stop });
+    // A move costs more the more turbines there are and brings less: over 45 of them each gets fewer (150 on 200 km² end within 0.2% with a quarter of the moves)
+    var each = J.law ? Math.min(q.each || 3000, 900000 / Math.max(1, free)) : (q.each || 3000) * Math.pow(Math.min(1, 45 / Math.max(1, free)), 1.3);
+    var r = J.rows ? WF.rows(S, { seed: q.seed, tries: q.tries || 200, tick: say, stop: stop }) : WF.search(S, { seed: q.seed, moves: q.moves == null ? each * Math.max(4, free) : q.moves, start: q.start, heat: q.heat, tick: say, stop: stop });
     if(!r.full) return { full: false, fits: (r.fits || 0) + held.filter(function(h){ return !h.ghost; }).length, k: q.k, H: q.H, n: q.n, seed: q.seed };
     var i = 0, turbs = r.turbs.map(function(t){ if(t.fixed){ var h = c.held[i++]; return { x: h.x, y: h.y, H: h.H, k: h.k, ghost: h.ghost, id: h.id, held: true }; } return { x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, H: q.H, k: q.k }; });
     // Rounding to a tenth of a metre must not put one over a limit: take the nearest tenth that keeps to them all
